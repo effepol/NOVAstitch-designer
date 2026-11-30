@@ -12,6 +12,11 @@
 
 **Stato / Status.** Versione 0.1 (pre-release), quasi pronta. / Version 0.1 (pre-release), nearly ready. Scarica / Download: [Releases](../../releases).
 
+
+WHAT TO EXPECT IN THE NEXT RELEASE: fixxing pathing and branching, fixxing the divide segment tool, a couple of new kind of stitches, small bug fixxes
+
+WHAT TO NOT EXPECT UNTIL RELEASE 1.0 (end of december Circa): Definitive UI, Wiki and pdf Manual, Font Creator (compatible with inkstitch)
+
 <p align="center">
   <img src="docs/screenshots/tela-satin.png" alt="Satin a due binari sulla tela / Two-rail satin on the canvas" width="760"><br>
   <img src="docs/screenshots/sequenza-collegamenti.png" alt="Sequenza e collegamenti / Sequence and connections" width="375">
