@@ -37,7 +37,7 @@ The aim is to combine the best of the 2 approaches, version 1.0 minimum acceptab
 
 That is the immediate goal, longer term goals are more ambitious.
 
-NOVAstitch Designer plans to be one practical stp towards a more open future: less 30 years old propietary formats, more future proof files and workflows for the automation that will come, more details about that can be found (INSERT LINK) on this repository.
+NOVAstitch Designer plans to be one practical stp towards a more open future: less 30 years old propietary formats, more future proof files and workflows for the automation that will come, more details about that can be found (https://github.com/effepol/nsd-format) on this repository.
 
 In the meantime, here is what NOVAstitch Designer is today:
 
