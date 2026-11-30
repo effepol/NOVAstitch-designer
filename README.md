@@ -5,12 +5,16 @@
 </p>
 
 <p align="center">
-  <b>Digitalizzazione del ricamo, con le regole del mestiere.</b><br>
   <b>Embroidery digitizing, with the rules of the trade built in.</b><br>
-  Open source (GPL-3.0) · italiano e inglese · Windows e Linux
+  
+  Open source (GPL-3.0) · italiano and english · Windows and Linux
 </p>
 
-**Stato / Status.** Versione 0.1 (pre-release), quasi pronta. / Version 0.1 (pre-release), nearly ready. Scarica / Download: [Releases](../../releases).
+**Stato / Status.** Version 0.1 (pre-release), usable, nearly ready, Versione 0.1 (pre-release), utilizzabile, quasi pronta. /  Download: [Releases](../../releases).
+
+**What to expect in the near future:**
+**Next release** (first week of december), bug fixes, pathing and **branching tool fixes**, some new stitches.
+**1.0 release** (last week of december/first half of january 2027), more bug fixes, dual UI: Smart mode (easier forthe novice) and **Studio** (complete, for the pro or ambitious), **Font Generator** (you can punch (and release) your own fonts (compatible with inkstitch embroidery fonts), **DST to .nsd motor** (see my other repo about that) and integration: **you will be able to edit your DST files** with that, win, linux and macOS.
 
 <p align="center">
   <img src="docs/screenshots/tela-satin.png" alt="Satin a due binari sulla tela / Two-rail satin on the canvas" width="760"><br>
@@ -20,39 +24,22 @@
 
 ---
 
-## Italiano
-
-NOVAstitch Designer è un programma per **digitalizzare ricami a partire da disegni vettoriali**: si disegnano forme e linee, si sceglie come cucirle, il programma calcola i punti ed esporta per la macchina. È fatto da chi ricama per lavoro, per avvicinare gli strumenti professionali a chiunque, senza nascondere i parametri a chi li sa usare.
-
-### Strumenti da professionista
-- **Satin a due binari a click alternati**: binario sinistro, destro, sinistro… con nodi dritti o curvi; i binari non devono essere paralleli.
-- **Dividi e dirigi**: su una forma importata (per esempio una lettera) si tracciano i tagli e le direzioni dei punti, e si ottengono le colonne di satin, ciascuna con il suo angolo.
-- **Sequenza di cucitura sotto controllo**: ordine degli oggetti trascinabile, fermature, rasafili, stop; partenze e arrivi visibili su tutto il disegno; i **collegamenti** tra un oggetto e l'altro colorati (rosso rasafilo, blu salto, verde cucitura) e modificabili con un clic.
-- **Croce del cursore al decimo di millimetro**, griglia e griglia bersaglio, **zoom 1:1 reale** dopo una calibrazione con il righello.
-- **Percorso ago** e **simulatore della cucitura** per controllare ogni penetrazione.
-- **Effetti speciali**: satin su **schiuma 3D** con cappucci automatici, **3D a strati**, **appliqué** con posizionamento, tack-down e copertura, e appliqué a bordo libero.
-- **Patch e libreria**: griglie di copie indipendenti con ordine per colore o per copia.
-
-### Preset professionali per tessuto
-Tredici preset (cotone, maglia, piqué, pile, spugna, denim, pelle, cappellino…) con valori presi dalla letteratura tecnica del ricamo: compensazione della trazione, **sovrapposizione tra oggetti** contro le fessure, sottopunti di contorno, a zigzag e incrociati, doppio contorno sulla maglia. Ogni preset ha una **scheda per chi ricama** (stabilizzatore, topping, ago) e gli **avvisi** segnalano ciò che cucirebbe male: punti troppo fitti, satin troppo larghi, ordine sbagliato sui tessuti elastici. Ogni valore si può ritoccare a mano: il preset non lo sovrascrive più.
-
-### Facile da usare
-- Interfaccia **in italiano e in inglese**.
-- I valori giusti arrivano dal tessuto scelto: si comincia a ricamare senza conoscere ogni parametro.
-- In arrivo: modalità **Assistito**, in cui il programma applica le regole del mestiere e chi disegna sceglie solo tessuto, telaio, colori e tipo di riempimento; e le **lezioni guidate** (Apprentice Mode).
-
-### Per la produzione
-- **Scheda di lavoro PDF** per l'operatore: anteprima in scala, tabella colori, **metri di filo** superiore e spolina, ago, stabilizzatore, avvisi per cappellino, appliqué, schiuma e filo metallico.
-- Esportazione nei formati macchina più diffusi (DST, PES, JEF, EXP, VP3 e altri); telai delle macchine e telai personali, compresi quelli da cappello.
-
-### Formato aperto `.nsd`
-I progetti si salvano in `.nsd`: testo JSON leggibile, con schema pubblico, pensato come **standard aperto** per i disegni da ricamo modificabili. I file `.filum` si aprono.
-
----
-
 ## English
 
 NOVAstitch Designer is software for **digitizing embroidery from vector artwork**: draw shapes and lines, choose how to stitch them, and the program computes the stitches and exports them for the machine. It is made by people who embroider for a living, to bring professional tools within everyone's reach without hiding the parameters from those who know how to use them.
+
+Like many new projects appearing right now, NOVAstitch Designer was made possible by AI coding assistance. What it sets it apart is simple: most of those pojects are written by programmers who are building a digitizing program, NOVAstitch Designer is the opposite. It is being built by a digitizer who is writing a program.
+
+The aim is to combine the best of the 2 approaches, version 1.0 minimum acceptable product will be:
+-complete and powerful enough for a professional digitizer to do real work.
+-clear enough for a student (at the moment human only, easy for clankers will probably not come until 2.0) to learn proper digitizing tecnique on.
+-easy enough for a hobbist to to turn their own ideas into stitchable embroidery.
+
+That is the immediate goal, longer term goals are more ambitious.
+
+NOVAstitch Designer plans to be one practical stp towards a more open future: less 30 years old propietary formats, more future proof files and workflows for the automation that will come, more details about that can be found (INSERT LINK) on this repository.
+
+In the meantime, here is what NOVAstitch Designer is today:
 
 ### Professional tools
 - **Two-rail satin by alternate clicks**: left rail, right rail, left… with corner or curved nodes; rails need not be parallel.
@@ -69,23 +56,23 @@ Thirteen presets (cotton, knit, piqué, fleece, towel, denim, leather, cap…) w
 ### Easy to use
 - Interface **in Italian and English**.
 - The right values come from the fabric you choose: start embroidering without knowing every parameter.
-- Coming next: **Assisted** mode, where the program applies the rules of the trade and you only choose fabric, hoop, colours and fill type; and **guided lessons** (Apprentice Mode).
 
 ### For production
 - **PDF worksheet** for the operator: preview to scale, colour table, top and bobbin **thread length**, needle, stabilizer, notes for caps, appliqué, foam and metallic thread.
 - Export to the common machine formats (DST, PES, JEF, EXP, VP3 and more); machine hoops and your own hoops, cap frames included.
 
 ### Open `.nsd` format
-Projects are saved as `.nsd`: readable JSON text with a public schema, meant as an **open standard** for editable embroidery designs. `.filum` files open too.
+Projects are saved as `.nsd`: readable JSON text with a public schema, meant as an **open standard** for editable embroidery designs. `.
 
 ---
 
-## Crediti / Credits
+## Credits
 
-NOVAstitch Designer è una versione modificata di [Filum](https://github.com/benkl/filum) di Benjamin Kleinert e degli algoritmi di [Ink/Stitch](https://inkstitch.org), l'estensione per il ricamo di [Inkscape](https://inkscape.org). Grazie a tutti i loro autori. / NOVAstitch Designer is a modified version of benkl's Filum and of the algorithms of Ink/Stitch, the embroidery extension for Inkscape. Thanks to all their authors.
+NOVAstitch Designer is a modified version of benkl's [Filum](https://github.com/benkl/filum) and of the algorithms of [Ink/Stitch](https://inkstitch.org), the embroidery extension for [Inkscape](https://inkscape.org). **Thanks to all their authors.**
+  
 
-## Licenza / License
+## License
 
-GPL-3.0. Vedi `LICENSE`. Basato su Filum: vedi `NOTICE`. / Based on Filum: see `NOTICE`.
+GPL-3.0. Based on Filum: see `NOTICE`. ,`LICENSE`
 
 Copyright (c) 2026 Poletti Centro Cucito.
