@@ -17,5 +17,12 @@
   "m.split.panel.pieceEdited": "Un pezzo ha impostazioni diverse dagli altri: alla prossima modifica delle linee tornerà come gli altri.",
   "m.split.panel.broken": "Un pezzo o un collegamento è stato cancellato o cambiato a mano: alla prossima modifica il gruppo diventerà di satin normali.",
   "m.split.panel.unlink": "Scollega",
-  "m.split.unlinked": "Un pezzo del gruppo «Dividi e dirigi» è stato cambiato a mano: il gruppo ora è fatto di satin normali."
+  "m.split.unlinked": "Un pezzo del gruppo «Dividi e dirigi» è stato cambiato a mano: il gruppo ora è fatto di satin normali.",
+  "m.hint.twoRails.start": "Satin a due binari · clic sinistro punto dritto, clic destro punto curvo · binario 1, poi binario 2",
+  "m.hint.twoRails.next": "Satin a due binari · punto del binario {rail} · clic sinistro dritto, destro curvo · Esc annulla",
+  "m.hint.twoRails.ready": "Satin a due binari · punto del binario {rail} · Invio crea il satin · Esc annulla",
+  "m.hint.split.select": "Dividi e dirigi · seleziona una forma piena",
+  "m.hint.split.shape": "Dividi e dirigi · trascina col sinistro un taglio, col destro una direzione · Invio applica",
+  "m.hint.split.assisted": "Dividi e dirigi · trascina per tagliare · Invio applica",
+  "m.hint.split.group": "Dividi e dirigi · trascina le linee, l'inizio (cerchio) e la fine (quadrato) · Backspace toglie l'ultima linea"
 }

@@ -17,5 +17,12 @@
   "m.split.panel.pieceEdited": "One piece has settings different from the others: at the next change of the lines it will be like the others again.",
   "m.split.panel.broken": "A piece or a link was deleted or changed by hand: at the next change the group becomes plain satins.",
   "m.split.panel.unlink": "Unlink",
-  "m.split.unlinked": "A piece of the «Split and direct» group was changed by hand: the group is now plain satins."
+  "m.split.unlinked": "A piece of the «Split and direct» group was changed by hand: the group is now plain satins.",
+  "m.hint.twoRails.start": "Two-rail satin · left click straight point, right click curved point · rail 1, then rail 2",
+  "m.hint.twoRails.next": "Two-rail satin · point of rail {rail} · left click straight, right curved · Esc cancels",
+  "m.hint.twoRails.ready": "Two-rail satin · point of rail {rail} · Enter makes the satin · Esc cancels",
+  "m.hint.split.select": "Split and direct · select a filled shape",
+  "m.hint.split.shape": "Split and direct · drag with the left button for a cut, with the right one for a direction · Enter applies",
+  "m.hint.split.assisted": "Split and direct · drag to cut · Enter applies",
+  "m.hint.split.group": "Split and direct · drag the lines, the start (circle) and the end (square) · Backspace takes the last line away"
 }
