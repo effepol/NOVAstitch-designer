@@ -85,7 +85,7 @@ start([letterA()]);
 const plan = planSplit(doc(), { id: "a", cuts: A_CUTS, directions: [] });
 check(!!plan && plan.parts === 2 && plan.notOneColumn.length === 0, `m.9: two satins (${plan?.parts})`);
 runCommand("m.split.apply", { id: "a", cuts: A_CUTS, directions: [] });
-const made = doc().objects;
+const made = doc().objects.filter((o) => o.stitch.type === "satin");
 check(made.length === 2 && made.every((o) => o.stitch.type === "satin" && isRailSatin(o)), "m.9: both are two-rail satins of Filum");
 const belly = made.find((o) => inside([outline(o)], [3.3, 3.5]));
 const stem = made.find((o) => inside([outline(o)], [9, 1]));
@@ -160,7 +160,7 @@ const DIR: Line = [
   [4.0, 3.5],
 ];
 runCommand("m.split.apply", { id: "a", cuts: A_CUTS, directions: [DIR] });
-const b2 = doc().objects.find((o) => inside([outline(o)], [3.3, 3.5]));
+const b2 = doc().objects.filter((o) => o.stitch.type === "satin").find((o) => inside([outline(o)], [3.3, 3.5]));
 const want = Math.atan2(DIR[1][1] - DIR[0][1], DIR[1][0] - DIR[0][0]);
 // the rung nearest the line's place on the belly
 const offAngle = ([p, q]: [Vec2, Vec2]) => {

@@ -195,7 +195,7 @@ drawCanvasLayers(c2.ctx, { scale: 4, ox: 0, oy: 0 }, "over");
 check(c2.log.filter((x) => x.op === "stroke" && x.color === COLORS.cut).length === 2, "two brown cut lines in the preview");
 check(c2.log.filter((x) => x.op === "stroke" && x.color === COLORS.direction).length === 3, "three red direction lines in the preview");
 check(toolKey("m.split", "Enter") === true, "Enter applies");
-check(doc().objects.length === 3 && doc().objects.every((o) => isRailSatin(o)), "m.4 through the tool: three satins");
+check(doc().objects.filter((o) => o.stitch.type === "satin").length === 3 && doc().objects.every((o) => o.stitch.type !== "satin" || isRailSatin(o)), "m.4 through the tool: three satins");
 check(toasts().length === 0, "every part had its line: no warning");
 s().undo();
 check(doc().objects.length === 1 && doc().objects[0].id === "A", "m.5: one Annulla brings back the A");
@@ -205,7 +205,7 @@ s().select(["A"]);
 drag("m.split", [2.1, 7], [9.9, 7]);
 drag("m.split", [6, 11], [6, 14], 2);
 toolKey("m.split", "Enter");
-check(doc().objects.length === 2 && toasts().some((x) => x.startsWith("One or more parts have no direction line")), "m.6: a part without a line, warning in Studio");
+check(doc().objects.filter((o) => o.stitch.type === "satin").length === 2 && toasts().some((x) => x.startsWith("One or more parts have no direction line")), "m.6: a part without a line, warning in Studio");
 s().undo();
 
 // Esc drops the lines, Backspace the last one
@@ -227,7 +227,7 @@ const c3 = fakeCtx();
 drawCanvasLayers(c3.ctx, { scale: 4, ox: 0, oy: 0 }, "over");
 check(!c3.log.some((x) => x.color === COLORS.direction), "Assisted: no red lines");
 toolKey("m.split", "Enter");
-check(doc().objects.length === 2 && !toasts().some((x) => x.startsWith("One or more parts have no direction line")), "Assisted: the parts get the automatic direction, without the Studio warning");
+check(doc().objects.filter((o) => o.stitch.type === "satin").length === 2 && !toasts().some((x) => x.startsWith("One or more parts have no direction line")), "Assisted: the parts get the automatic direction, without the Studio warning");
 setModeSource(null);
 
 activateDrawingTool("select");

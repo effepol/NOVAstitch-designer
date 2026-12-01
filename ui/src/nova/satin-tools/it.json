@@ -8,5 +8,6 @@
   "m.tool.split": "Dividi e dirigi: trascina col tasto sinistro le linee di taglio (marroni), col destro le linee di direzione (rosse); Invio applica, Esc annulla",
   "m.twoRails.studioOnly": "Il satin a due binari si usa in Studio.",
   "m.split.selectShape": "Seleziona prima una forma piena da dividere.",
-  "m.split.nothing": "Questa forma non si può trasformare in satin."
+  "m.split.nothing": "Questa forma non si può trasformare in satin.",
+  "m.split.link": "collegamento"
 }

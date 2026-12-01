@@ -1,0 +1,296 @@
+// Module m, part 2 — the sewing sequence of a «Dividi e dirigi» group (26/11,
+// Architect's correction of 30/11): the program chooses the order of the
+// pieces and the way each is sewn, from the group's start to its end, so the
+// thread is never cut and never jumps inside a joined shape.
+//
+// The pieces touch along the cuts, so they form a graph; from the start piece
+// to the end piece runs the trunk, sewn in satin going forward. Every branch
+// leaving it is reached with running stitches inside the branch itself and
+// sewn in satin coming back, so every link ends up under a satin. Inside a
+// piece, the links run along its middle line, which its satin covers. A part
+// of the shape standing apart (the dot of an «i») is a branch too: reached
+// from the nearest point of a piece sewn after it, with two jumps (there and
+// back); whether a jump is trimmed is the machine's setting.
+//
+// After Ink/Stitch's «Auto-route satin columns» (lib/stitches/auto_satin.py,
+// GPL-3, credited in NOTICE): a walk from the start to the end that visits every
+// satin, going down side branches with running stitches and sewing them on the
+// way back. Pure functions: the command m.split.apply calls them.
+
+import type { Vec2 } from "../../types";
+
+/** A piece: its two rails, node by node (each pair a rung), from end 0 to end 1. */
+export interface Piece {
+  id: string;
+  rails: [Vec2[], Vec2[]];
+}
+
+/** One step of the sequence: a satin (reverse: sewn from end 1 to end 0), a running link, or a jump to a point. */
+export type Step = { kind: "satin"; id: string; reverse: boolean } | { kind: "run"; path: Vec2[] } | { kind: "jump"; to: Vec2 };
+
+const sub = (a: Vec2, b: Vec2): Vec2 => [a[0] - b[0], a[1] - b[1]];
+const add = (a: Vec2, b: Vec2): Vec2 => [a[0] + b[0], a[1] + b[1]];
+const mul = (a: Vec2, k: number): Vec2 => [a[0] * k, a[1] * k];
+const dot = (a: Vec2, b: Vec2) => a[0] * b[0] + a[1] * b[1];
+const len = (a: Vec2) => Math.hypot(a[0], a[1]);
+const mid = (a: Vec2, b: Vec2): Vec2 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+
+function inside(poly: Vec2[], q: Vec2): boolean {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [p, t] = [poly[i], poly[j]];
+    if (p[1] > q[1] !== t[1] > q[1] && q[0] < ((t[0] - p[0]) * (q[1] - p[1])) / (t[1] - p[1]) + p[0]) c = !c;
+  }
+  return c;
+}
+function distToPoly(poly: Vec2[], q: Vec2): number {
+  let best = Infinity;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i];
+    const e = sub(poly[(i + 1) % poly.length], a);
+    const l2 = dot(e, e);
+    const t = l2 < 1e-18 ? 0 : Math.max(0, Math.min(1, dot(sub(q, a), e) / l2));
+    best = Math.min(best, len(sub(q, add(a, mul(e, t)))));
+  }
+  return best;
+}
+
+/** A piece's middle line (the middles of its rungs) walked by length, and its outline. */
+class Column {
+  readonly mids: Vec2[];
+  readonly c: number[];
+  readonly L: number;
+  readonly outline: Vec2[];
+  constructor(readonly piece: Piece) {
+    const [a, b] = piece.rails;
+    const raw = a.map((p, i) => mid(p, b[i]));
+    this.mids = raw.filter((q, i) => i === 0 || len(sub(q, raw[i - 1])) > 1e-9);
+    if (this.mids.length === 1) this.mids.push(this.mids[0]);
+    this.c = [0];
+    for (let i = 1; i < this.mids.length; i++) this.c.push(this.c[i - 1] + len(sub(this.mids[i], this.mids[i - 1])));
+    this.L = this.c[this.c.length - 1];
+    this.outline = [...a, ...[...b].reverse()];
+  }
+  /** The point at arc length d along the middle line. */
+  at(d: number): Vec2 {
+    const x = Math.max(0, Math.min(this.L, d));
+    let i = 1;
+    while (i < this.c.length - 1 && this.c[i] < x) i++;
+    const seg = this.c[i] - this.c[i - 1];
+    return seg < 1e-12 ? this.mids[i] : add(this.mids[i - 1], mul(sub(this.mids[i], this.mids[i - 1]), (x - this.c[i - 1]) / seg));
+  }
+  /** Arc length of the middle line's point nearest q. */
+  project(q: Vec2): number {
+    let best = Infinity;
+    let at = 0;
+    for (let i = 1; i < this.mids.length; i++) {
+      const a = this.mids[i - 1];
+      const e = sub(this.mids[i], a);
+      const l2 = dot(e, e);
+      const t = l2 < 1e-18 ? 0 : Math.max(0, Math.min(1, dot(sub(q, a), e) / l2));
+      const d = len(sub(q, add(a, mul(e, t))));
+      if (d < best) (best = d), (at = this.c[i - 1] + t * (this.c[i] - this.c[i - 1]));
+    }
+    return at;
+  }
+  /** The middle line from arc length d0 to d1 (either way), with its corners. */
+  along(d0: number, d1: number): Vec2[] {
+    const out: Vec2[] = [this.at(d0)];
+    const lo = Math.min(d0, d1);
+    const hi = Math.max(d0, d1);
+    const inner = this.c.map((d, i) => [d, i] as const).filter(([d]) => d > lo + 1e-9 && d < hi - 1e-9);
+    if (d1 < d0) inner.reverse();
+    for (const [, i] of inner) out.push(this.mids[i]);
+    out.push(this.at(d1));
+    return out;
+  }
+  holds(q: Vec2, tol = 0.05): boolean {
+    return inside(this.outline, q) || distToPoly(this.outline, q) <= tol;
+  }
+}
+
+/** Where two pieces meet: the middle of an end rung of one lying in the other. */
+interface Touch {
+  a: number;
+  b: number;
+  at: Vec2;
+}
+
+/**
+ * The sewing sequence of the pieces from `start` to `end` (null: the
+ * leftmost and the rightmost end of the pieces, as Ink/Stitch does).
+ */
+export function sequence(pieces: Piece[], start: Vec2 | null, end: Vec2 | null): Step[] {
+  const cols = pieces.map((p) => new Column(p));
+  const n = cols.length;
+  if (!n) return [];
+  const ends = cols.flatMap((c) => [c.mids[0], c.mids[c.mids.length - 1]]);
+  const S = start ?? ends.reduce((p, q) => (q[0] < p[0] ? q : p));
+  const E = end ?? ends.reduce((p, q) => (q[0] > p[0] ? q : p));
+
+  // pieces that touch: an end of one inside the other (the parts overlap across each cut)
+  const touches: Touch[] = [];
+  for (let i = 0; i < n; i++)
+    for (const e of [cols[i].mids[0], cols[i].mids[cols[i].mids.length - 1]])
+      for (let j = 0; j < n; j++) if (j !== i && cols[j].holds(e)) touches.push({ a: i, b: j, at: e });
+  const neighbours = (i: number) => [...new Set(touches.flatMap((t) => (t.a === i ? [t.b] : t.b === i ? [t.a] : [])))];
+  const touchPoints = (i: number, j: number) => touches.filter((t) => (t.a === i && t.b === j) || (t.a === j && t.b === i)).map((t) => t.at);
+
+  // the piece a point lies in (else the nearest)
+  const pieceAt = (q: Vec2, among: number[] = cols.map((_, i) => i)) => {
+    const hold = among.filter((i) => cols[i].holds(q, 0));
+    const pool = hold.length ? hold : among;
+    return pool.reduce((p, i) => (distToPoly(cols[i].outline, q) < distToPoly(cols[p].outline, q) ? i : p), pool[0]);
+  };
+
+  // the parts of the shape: pieces joined through touches
+  const part = cols.map((_, i) => i);
+  const root = (i: number): number => (part[i] === i ? i : (part[i] = root(part[i])));
+  for (const t of touches) part[root(t.a)] = root(t.b);
+  const s0 = pieceAt(S);
+  const main = cols.map((_, i) => i).filter((i) => root(i) === root(s0));
+  const e0 = pieceAt(E, main);
+
+  // a tree over the joined pieces from the start piece (breadth first)
+  const parent = new Map<number, number>([[s0, -1]]);
+  const queue = [s0];
+  while (queue.length) {
+    const i = queue.shift()!;
+    for (const j of neighbours(i))
+      if (!parent.has(j)) {
+        parent.set(j, i);
+        queue.push(j);
+      }
+  }
+  const trunk: number[] = [];
+  for (let i = e0; i !== -1; i = parent.get(i)!) trunk.unshift(i);
+
+  // what hangs off each piece: joined children, and parts standing apart (reached by a jump)
+  type Child = { kind: "joined"; piece: number } | { kind: "apart"; piece: number; here: Vec2; there: Vec2; tree: Map<number, number> };
+  const children = new Map<number, Child[]>(cols.map((_, i) => [i, []]));
+  for (const [j, i] of parent) if (i >= 0 && !(trunk.includes(j) && trunk.includes(i))) children.get(i)!.push({ kind: "joined", piece: j });
+  // a part standing apart hangs off the nearest point of a piece of the joined part
+  const placed = new Set(main);
+  for (let guard = 0; guard < n && placed.size < n; guard++) {
+    let best: { from: number; to: number; here: Vec2; there: Vec2; d: number } | null = null;
+    for (const j of cols.map((_, k) => k).filter((k) => !placed.has(k)))
+      for (const i of placed)
+        for (const q of cols[j].mids) {
+          const d0 = cols[i].project(q);
+          const here = cols[i].at(d0);
+          const there = cols[j].at(cols[j].project(here));
+          const d = len(sub(here, there));
+          if (!best || d < best.d) best = { from: i, to: j, here, there, d };
+        }
+    if (!best) break;
+    // the part's own tree, from the piece reached
+    const tree = new Map<number, number>([[best.to, -1]]);
+    const q2 = [best.to];
+    while (q2.length) {
+      const i = q2.shift()!;
+      for (const j of neighbours(i))
+        if (!tree.has(j)) {
+          tree.set(j, i);
+          q2.push(j);
+        }
+    }
+    for (const [j, i] of tree) {
+      placed.add(j);
+      if (i >= 0) children.get(i)!.push({ kind: "joined", piece: j });
+    }
+    children.get(best.from)!.push({ kind: "apart", piece: best.to, here: best.here, there: best.there, tree });
+  }
+
+  const steps: Step[] = [];
+  let pos: Vec2 = S;
+  const runTo = (path: Vec2[]) => {
+    const pts = [pos, ...path].filter((q, i, arr) => i === 0 || len(sub(q, arr[i - 1])) > 1e-6);
+    if (pts.length > 1) steps.push({ kind: "run", path: pts });
+    pos = pts[pts.length - 1];
+  };
+
+  /**
+   * Sew piece i: enter at `entry` (arc length on its middle line), visit what
+   * hangs off it (inside it, which its satin covers), then sew it in satin
+   * ending at the end nearest `target`. Returns where the satin ended.
+   */
+  const sew = (i: number, entry: number, target: number): number => {
+    const c = cols[i];
+    const N = Math.abs(target) <= Math.abs(c.L - target) ? 0 : c.L;
+    const F = N === 0 ? c.L : 0;
+    // where each child hangs on this piece
+    const hung = children.get(i)!.map((ch) => {
+      if (ch.kind === "apart") return { ch, at: c.project(ch.here) };
+      const pts = touchPoints(i, ch.piece);
+      const at = pts.length ? c.project(pts.reduce((p, q) => (Math.abs(c.project(q) - entry) < Math.abs(c.project(p) - entry) ? q : p))) : c.project(cols[ch.piece].mids[0]);
+      return { ch, at };
+    });
+    const towardN = hung.filter((h) => (N === 0 ? h.at < entry : h.at > entry)).sort((p, q) => Math.abs(p.at - entry) - Math.abs(q.at - entry));
+    const towardF = hung.filter((h) => !towardN.includes(h)).sort((p, q) => Math.abs(p.at - entry) - Math.abs(q.at - entry));
+    let here = entry;
+    const go = (d: number) => {
+      runTo(c.along(here, d));
+      here = d;
+    };
+    const visit = (h: { ch: Child; at: number }) => {
+      go(h.at);
+      if (h.ch.kind === "apart") {
+        // a jump there, the part sewn as a branch, a jump back
+        steps.push({ kind: "jump", to: h.ch.there });
+        pos = h.ch.there;
+        const j = h.ch.piece;
+        const back = branch(j, cols[j].project(h.ch.there));
+        void back;
+        steps.push({ kind: "jump", to: c.at(h.at) });
+        pos = c.at(h.at);
+      } else {
+        const j = h.ch.piece;
+        const cj = cols[j];
+        const entryJ = cj.project(c.at(h.at));
+        runTo([cj.at(entryJ)]);
+        const endJ = branch(j, entryJ);
+        // back into this piece where the branch ended (its nearest touch with it)
+        const endPt = cj.at(endJ);
+        const pts = touchPoints(i, j);
+        const ret = pts.length ? pts.reduce((p, q) => (len(sub(q, endPt)) < len(sub(p, endPt)) ? q : p)) : endPt;
+        runTo([ret]);
+        here = c.project(ret);
+        runTo([c.at(here)]);
+      }
+    };
+    for (const h of towardN) visit(h);
+    for (const h of towardF) visit(h);
+    go(F);
+    steps.push({ kind: "satin", id: c.piece.id, reverse: F !== 0 });
+    pos = c.at(N);
+    return N;
+  };
+  /** A branch: reached inside itself at `entry`, sewn in satin back towards where it was entered. */
+  const branch = (j: number, entry: number): number => sew(j, entry, entry);
+
+  // the trunk, forward from the start to the end
+  let entry = cols[trunk[0]].project(S);
+  for (let k = 0; k < trunk.length; k++) {
+    const i = trunk[k];
+    const c = cols[i];
+    const next = trunk[k + 1];
+    let target: number;
+    if (next === undefined) target = c.project(E);
+    else {
+      const pts = touchPoints(i, next);
+      target = pts.length ? c.project(pts[0]) : c.project(cols[next].mids[0]);
+    }
+    const done = sew(i, entry, target);
+    if (next !== undefined) {
+      const cn = cols[next];
+      const from = c.at(done);
+      // into the next piece at the touch nearest where this one ended
+      const pts = touchPoints(i, next);
+      const to = pts.length ? pts.reduce((p, q) => (len(sub(q, from)) < len(sub(p, from)) ? q : p)) : cn.at(0);
+      runTo([to]);
+      entry = cn.project(to);
+      runTo([cn.at(entry)]);
+    }
+  }
+  return steps;
+}

@@ -120,7 +120,7 @@ const split = planSplit(base, {
 })!;
 const d = { ...split.doc, objects: split.doc.objects.map(bare) };
 const p = plan(d);
-check(p.coords.length > 100 && d.objects.every((_, k) => segments(p, k).length > 20), `the engine sews the three satins (${p.coords.length / 2} stitches)`);
+check(p.coords.length > 100 && d.objects.every((o, k) => o.stitch.type !== "satin" || segments(p, k).length > 20), `the engine sews the three satins (${p.coords.length / 2} stitches)`);
 const pts: Vec2[] = [];
 for (let i = 0; i < p.objects.length; i++) if (p.flags[i] === 0) pts.push([p.coords[2 * i], p.coords[2 * i + 1]]);
 const out = pts.filter((q) => !inside([A_OUT, A_HOLE], q) && !nearEdge([A_OUT, A_HOLE], q, 0.15));
@@ -130,7 +130,7 @@ check(pts.length > 100 && out.length === 0, `every needle point is inside the A 
 const la = planSplit({ ...emptyDoc(), threads: base.threads, objects: [letterA()] }, { id: "a", cuts: A_CUTS, directions: [] })!;
 const da = { ...la.doc, objects: la.doc.objects.map(bare) };
 const pa = plan(da);
-const bellyK = da.objects.findIndex((o) => inside([[...o.paths[0].nodes.map((n) => n.p), ...o.paths[1].nodes.map((n) => n.p).reverse()]], [3.3, 3.5]));
+const bellyK = da.objects.findIndex((o) => o.stitch.type === "satin" && inside([[...o.paths[0].nodes.map((n) => n.p), ...o.paths[1].nodes.map((n) => n.p).reverse()]], [3.3, 3.5]));
 const segsA = bellyK >= 0 ? segments(pa, bellyK) : [];
 // of two stitches in a row one lies on a rung (radial here), the other leans to step on
 const radial = segsA.map(([p0, p1]) => {

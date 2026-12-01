@@ -116,11 +116,11 @@ const plan = planSplit(doc(), { id: "A", cuts: [CUT1, CUT2], directions: [DIR_TO
 check(!!plan && plan.overlap === 0.2, "m.4: no preset, the parts overlap 0.2 mm");
 check(!!plan && plan.auto.length === 0, "m.4: every part has its direction line");
 runCommand("m.split.apply", { id: "A", cuts: [CUT1, CUT2], directions: [DIR_TOP, DIR_LEFT, DIR_RIGHT] });
-const made = doc().objects.filter((o) => o.id !== "before" && o.id !== "after");
+const made = doc().objects.filter((o) => o.id !== "before" && o.id !== "after" && o.stitch.type === "satin");
 check(made.length === 3, `m.4: three satins (${made.length})`);
 check(made.every((o) => o.stitch.type === "satin" && isRailSatin(o)), "m.4: every part is a two-rail satin of Filum");
 check(!doc().objects.some((o) => o.id === "A"), "m.4: the original A is replaced");
-check(doc().objects[0].id === "before" && doc().objects[4].id === "after", "m.4: the satins take the A's place in the sewing order");
+check(doc().objects[0].id === "before" && doc().objects[doc().objects.length - 1].id === "after", "m.4: the satins (and their links) take the A's place in the sewing order");
 check(made.every((o) => o.thread === "T1"), "m.4: the satins keep the A's thread");
 check(made.every((o) => o.stitch.type === "satin" && o.stitch.reverseRails === "none" && !o.stitch.guides?.length), "m.4: the node pairs are the rungs (rails never reversed)");
 
@@ -193,9 +193,9 @@ check(!!p6 && p6.auto.length === 1, "m.6: the part without a line gets the autom
 check(splitWarnings(p6!, "studio").includes("m.split.autoDirection"), "m.6: Studio warns about it");
 check(splitWarnings(p6!, "assisted").length === 0, "m.6: Assisted does not (there the direction is always automatic)");
 runCommand("m.split.apply", { id: "bar", cuts: [], directions: [] });
-const b6 = doc().objects[0];
+const b6 = doc().objects.filter((o) => o.stitch.type === "satin")[0];
 const ang6 = b6 ? rungAngles(b6) : [];
-check(doc().objects.length === 1 && isRailSatin(b6) && ang6.length >= 2 && ang6.every((a) => sameAngle(a, 120)), `m.6: the satin follows the bar: rungs across its middle line, perpendicular to the long side, 120° (${ang6.map((a) => a.toFixed(2)).join(", ")})`);
+check(doc().objects.filter((o) => o.stitch.type === "satin").length === 1 && isRailSatin(b6) && ang6.length >= 2 && ang6.every((a) => sameAngle(a, 120)), `m.6: the satin follows the bar: rungs across its middle line, perpendicular to the long side, 120° (${ang6.map((a) => a.toFixed(2)).join(", ")})`);
 
 // with a cut: one part has a line, the other not
 start([bar()]);
