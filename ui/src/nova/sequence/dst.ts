@@ -60,6 +60,11 @@ export function dstTrims(recs: DstRecord[]): number[] {
   return at;
 }
 
+/** The DST file's bytes. */
+export function exportDstBytes(doc: StitchDocument): Uint8Array {
+  return eng().export(JSON.stringify(doc), "dst", "{}");
+}
+
 /** The design exported to DST by Filum's engine. */
 export function exportDst(doc: StitchDocument): DstRecord[] {
   return readDst(eng().export(JSON.stringify(doc), "dst", "{}"));

@@ -93,13 +93,14 @@ impl Engine {
 
     /// Runs of an object on the design's fabric, with its thread's weight
     /// (the thread's own, else the design's).
-    fn runs_for(&mut self, obj: &Object, doc: &Document) -> Vec<Run> {
+    fn runs_for(&mut self, obj: &Object, doc: &Document, near: Option<Point>) -> Vec<Run> {
         let (fabric, weight) = (doc.fabric, doc.thread(&obj.thread).and_then(|t| t.weight).unwrap_or(doc.options.thread_weight));
         crate::prof!("runs_for (incl. generate)");
         let json = {
             crate::prof!("runs_for: json key");
             // everything stitches::generate reads, stitch patterns included
-            serde_json::to_string(&(&obj.paths, &obj.stitch, &obj.start, &obj.end, &obj.patterns)).unwrap_or_default()
+            // NOVAstitch («b parte 3»): the engine's start hint too, kept apart from the user's start
+            serde_json::to_string(&(&obj.paths, &obj.stitch, &obj.start, &obj.end, &obj.patterns, near.map(|p| [p.x, p.y]))).unwrap_or_default()
         };
         let knockdown = doc.options.knockdown;
         let k = key(&json, fabric, weight) ^ (knockdown as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15);
@@ -109,7 +110,7 @@ impl Engine {
         let mut profile = fabric.profile();
         profile.density_scale *= thread_density_scale(weight);
         profile.knockdown = knockdown;
-        let r = stitches::generate(obj, &profile);
+        let r = stitches::generate_with(obj, &profile, near);
         if self.cache.len() > 4000 {
             self.cache.clear();
         }
@@ -141,7 +142,7 @@ impl Engine {
 
     /// Runs of one object as drawn (without design options).
     pub fn object_runs(&mut self, doc: &Document, index: usize) -> Vec<Run> {
-        self.runs_for(&doc.objects[index], doc)
+        self.runs_for(&doc.objects[index], doc, None)
     }
 
     /// The object as it is stitched: with "remove overlaps" a fill loses the
@@ -261,18 +262,16 @@ impl Engine {
             let Some(obj) = self.stitched_in(doc, i, &mut scan) else { continue };
             // cut by what lies on top: with "keep underlay" the full underlay stays under it
             let keep_under = doc.options.keep_underlay && matches!(obj, Cow::Owned(_)) && matches!(obj.stitch, StitchParams::Fill(_));
-            let obj = match (obj.start, prev) {
-                (None, Some(p)) if starts_near(&obj.stitch) => {
-                    let mut o = obj.into_owned();
-                    o.start = Some([(p.x * 2.0).round() / 2.0, (p.y * 2.0).round() / 2.0]);
-                    Cow::Owned(o)
-                }
-                _ => obj,
+            // NOVAstitch («b parte 3»): the automatic start is a hint apart, not the object's start,
+            // so only a start the user set asks for the new start rules
+            let near = match (obj.start, prev) {
+                (None, Some(p)) if starts_near(&obj.stitch) => Some(pt((p.x * 2.0).round() / 2.0, (p.y * 2.0).round() / 2.0)),
+                _ => None,
             };
-            let mut runs: Vec<Run> = self.runs_for(&obj, doc).into_iter().filter(|r| !r.is_empty()).collect();
+            let mut runs: Vec<Run> = self.runs_for(&obj, doc, near).into_iter().filter(|r| !r.is_empty()).collect();
             if keep_under {
                 let full = Object { start: obj.start, ..doc.objects[i].clone() };
-                let (under, _) = split_underlay(self.runs_for(&full, doc));
+                let (under, _) = split_underlay(self.runs_for(&full, doc, near));
                 let (_, top) = split_underlay(runs);
                 runs = splice_underlay(&full, under, top);
             }
