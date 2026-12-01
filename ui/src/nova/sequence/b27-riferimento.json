@@ -1,0 +1,66 @@
+{
+  "fill tatami": {
+    "plan": "1514:cb03d3ea",
+    "dst": "5084:391c4145"
+  },
+  "fill contour": {
+    "plan": "1462:31a6e97a",
+    "dst": "4919:1314ec3a"
+  },
+  "fill spiral": {
+    "plan": "1445:767492a0",
+    "dst": "4868:94a6a4b2"
+  },
+  "fill radial": {
+    "plan": "1465:1a02ac87",
+    "dst": "4928:1b3f6ddb"
+  },
+  "fill hilbert": {
+    "plan": "1068:f4aa5ab",
+    "dst": "3746:435c153f"
+  },
+  "fill stipple": {
+    "plan": "350:a3798192",
+    "dst": "1592:4d9d5343"
+  },
+  "fill meander": {
+    "plan": "541:ef891808",
+    "dst": "2156:4087c5ed"
+  },
+  "fill guided": {
+    "plan": "1566:8758a371",
+    "dst": "5231:6d1ade5b"
+  },
+  "fill circular": {
+    "plan": "2104:1a472804",
+    "dst": "6845:66926e7b"
+  },
+  "fill flow": {
+    "plan": "1524:43ae12d6",
+    "dst": "5105:9d8359d8"
+  },
+  "fill curved": {
+    "plan": "1524:43ae12d6",
+    "dst": "5105:9d8359d8"
+  },
+  "fill cross": {
+    "plan": "459:8f04cee0",
+    "dst": "1919:5ab138be"
+  },
+  "fill tartan": {
+    "plan": "1265:f7c84d18",
+    "dst": "4328:1a4fb99f"
+  },
+  "fill tatami without underlay": {
+    "plan": "1154:b115a07e",
+    "dst": "3995:be726314"
+  },
+  "lines, satins, appliqué": {
+    "plan": "3483:13cbba5d",
+    "dst": "11135:c188272a"
+  },
+  "Stemma.filum": {
+    "plan": "12550:dfd93b25",
+    "dst": "38258:f567ab53"
+  }
+}
