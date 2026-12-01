@@ -199,6 +199,8 @@ pub(crate) struct Carve {
 }
 
 thread_local! {
+    /// NOVAstitch («b parte 3»): the start and end the user set, for the cross stitch (set around one fill).
+    static USER_ENDS: std::cell::Cell<Option<(Point, Option<Point>)>> = const { std::cell::Cell::new(None) };
     /// The carving of the tatami being sewn (set around one fill).
     static CARVE: std::cell::Cell<Option<Carve>> = const { std::cell::Cell::new(None) };
     /// The tatami being sewn starts in the middle (set around one fill).
@@ -1861,6 +1863,15 @@ pub fn fill_on(paths: &[SubPath], p: &FillParams, fabric: &crate::model::FabricP
 /// fill from it to where the rows begin, the underlay, then the rows (not from where the
 /// underlay ended). Without it, as before (the start is only a hint of where to begin).
 pub fn fill_on_ends(paths: &[SubPath], p: &FillParams, fabric: &crate::model::FabricProfile, start: Option<Point>, end: Option<Point>, user_start: bool) -> Vec<Run> {
+    // the cross stitch: its first cross nearest the user's S, its last nearest E
+    let ends = if user_start && p.method == FillMethod::Cross { start.map(|s| (s, end)) } else { None };
+    USER_ENDS.with(|c| c.set(ends));
+    let runs = fill_on_inner(paths, p, fabric, start, end, user_start);
+    USER_ENDS.with(|c| c.set(None));
+    runs
+}
+
+fn fill_on_inner(paths: &[SubPath], p: &FillParams, fabric: &crate::model::FabricProfile, start: Option<Point>, end: Option<Point>, user_start: bool) -> Vec<Run> {
     let mut rings = fill_rings(paths);
     let original = rings.clone();
     // Ink/Stitch "expand": the shape grows (or shrinks) before it is filled
@@ -2085,7 +2096,7 @@ fn fill_part(rings: &[Ring], whole: &[Ring], original: &[Ring], p: &FillParams, 
             p.cross_threads,
             p.travel_length,
             top_start,
-            &super::decor::CrossOpts { size_y: p.cross_size_y, dense: p.cross_dense, max_len: p.cross_max_length },
+            &super::decor::CrossOpts { size_y: p.cross_size_y, dense: p.cross_dense, max_len: p.cross_max_length, ends: USER_ENDS.with(|c| c.get()) },
             0,
         ),
         FillMethod::Tatami => tatami_ramp(
@@ -2205,12 +2216,21 @@ fn fill_part(rings: &[Ring], whole: &[Ring], original: &[Ring], p: &FillParams, 
                     push(last_run, q, f);
                 }
                 runs.extend(it);
-                return finish_at(runs, &rings, end, p.travel_length);
+                return finish_unless_cross(runs, &rings, end, p);
             }
         }
     }
     runs.extend(top);
-    finish_at(runs, &rings, end, p.travel_length)
+    finish_unless_cross(runs, &rings, end, p)
+}
+
+/// To the end point as below; not a cross stitch with the user's ends (NOVAstitch, «b parte 3»):
+/// its last cross is the one nearest E, and no straight stitch may show.
+fn finish_unless_cross(runs: Vec<Run>, rings: &[Ring], end: Option<Point>, p: &FillParams) -> Vec<Run> {
+    if p.method == FillMethod::Cross && USER_ENDS.with(|c| c.get()).is_some() {
+        return runs;
+    }
+    finish_at(runs, rings, end, p.travel_length)
 }
 
 /// Ink/Stitch "fill end" command: finish exactly at the end point, travelling inside the shape.

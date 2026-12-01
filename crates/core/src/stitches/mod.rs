@@ -23,6 +23,81 @@ use crate::model::{FabricProfile, Object, StitchParams};
 
 pub type Run = Vec<(Point, u8)>;
 
+/// NOVAstitch («b parte 3»): a closed path with the start the user set. It begins at the
+/// point of the path nearest S (a new node when it falls on a side), goes the whole way
+/// round, and with E continues over what it has sewn, the shorter way, to the point
+/// nearest E.
+fn loop_from(pts: &[Point], s: Point, e: Option<Point>) -> Vec<Point> {
+    let mut ring: Vec<Point> = pts.to_vec();
+    if ring.len() > 2 && ring[0].dist(*ring.last().unwrap()) < 1e-9 {
+        ring.pop();
+    }
+    if ring.len() < 2 {
+        return pts.to_vec();
+    }
+    // the nearest point of a side: (side k from ring[k] to ring[k+1], the point)
+    let on = |p: Point| -> (usize, Point) {
+        let mut best = (0, ring[0], f64::INFINITY);
+        for k in 0..ring.len() {
+            let (a, b) = (ring[k], ring[(k + 1) % ring.len()]);
+            let ab = b - a;
+            let l2 = ab.length_sq();
+            let t = if l2 > 1e-18 { ((p - a).dot(ab) / l2).clamp(0.0, 1.0) } else { 0.0 };
+            let q = a + ab * t;
+            if q.dist(p) < best.2 {
+                best = (k, q, q.dist(p));
+            }
+        }
+        (best.0, best.1)
+    };
+    let (k, q) = on(s);
+    let n = ring.len();
+    let mut out = vec![q];
+    for j in 1..=n {
+        let v = ring[(k + j) % n];
+        if v.dist(*out.last().unwrap()) > 1e-9 {
+            out.push(v);
+        }
+    }
+    if out.last().unwrap().dist(q) > 1e-9 {
+        out.push(q);
+    }
+    let Some(e) = e else { return out };
+    // the point nearest E, along the loop just sewn
+    let cum = crate::geom::cumulative_lengths(&out);
+    let total = *cum.last().unwrap();
+    let (ke, qe) = {
+        let mut best = (0, out[0], f64::INFINITY);
+        for i in 0..out.len() - 1 {
+            let (a, b) = (out[i], out[i + 1]);
+            let ab = b - a;
+            let l2 = ab.length_sq();
+            let t = if l2 > 1e-18 { ((e - a).dot(ab) / l2).clamp(0.0, 1.0) } else { 0.0 };
+            let p = a + ab * t;
+            if p.dist(e) < best.2 {
+                best = (i, p, p.dist(e));
+            }
+        }
+        (best.0, best.1)
+    };
+    let de = cum[ke] + out[ke].dist(qe);
+    if de < 1e-6 || total - de < 1e-6 {
+        return out;
+    }
+    if de <= total - de {
+        // forward again from the start, over the first stretch
+        let mut more: Vec<Point> = out[1..=ke].to_vec();
+        more.push(qe);
+        out.extend(more);
+    } else {
+        // back from the start (= the end of the loop), over the last stretch
+        let mut more: Vec<Point> = out[ke + 1..out.len() - 1].iter().rev().copied().collect();
+        more.push(qe);
+        out.extend(more);
+    }
+    out
+}
+
 /// Orient one running-stitch polyline for the object's start/end points
 /// (Ink/Stitch "starting point" / "ending point" commands).
 fn orient_polyline(mut pts: Vec<Point>, closed: bool, start: Option<Point>, end: Option<Point>) -> Vec<Point> {
@@ -221,7 +296,11 @@ fn generate_plain(obj: &Object, fabric: &FabricProfile, near: Option<Point>) -> 
                     let len = p.stitch_length();
                     let beans = p.beans();
                     // start applies to the first sub-path, end to the last
-                    let pts = orient_polyline(pts, sp.closed, if k == 0 { start } else { None }, if k + 1 == n { end } else { None });
+                    // NOVAstitch («b parte 3»): a closed path with the user's start begins exactly there
+                    let pts = match (sp.closed, k, obj.start) {
+                        (true, 0, Some(us)) => loop_from(&pts, Point::from_arr(us), if n == 1 { obj.end.map(Point::from_arr) } else { None }),
+                        _ => orient_polyline(pts, sp.closed, if k == 0 { start } else { None }, if k + 1 == n { end } else { None }),
+                    };
                     let mut s = match (&p.zigzag, &p.stem, &p.motif) {
                         (Some(z), _, _) => running::zigzag_stitch(&pts, z.spacing, z.width, z.pull_comp, z.angle, p.tolerance, sp.closed),
                         (None, Some(st), _) => decor::stem(&pts, p.length, st.width),
@@ -264,7 +343,8 @@ fn generate_plain(obj: &Object, fabric: &FabricProfile, near: Option<Point>) -> 
             // NOVAstitch (module j): a satin with its foam block is sewn over 3D foam
             if p.foam.is_some() { foam::foam(&obj.paths, &p, fabric) } else { satin::satin_on(&obj.paths, &p, fabric) }
         }
-        StitchParams::Applique(p) => applique::applique(&obj.paths, p, fabric.pull_comp, fabric.density_scale),
+        // NOVAstitch («b parte 3»): the user's start and end (the engine's hint was never used here)
+        StitchParams::Applique(p) => applique::applique_ends(&obj.paths, p, fabric.pull_comp, fabric.density_scale, obj.start.map(Point::from_arr), obj.end.map(Point::from_arr)),
         // NOVAstitch («b parte 3»): a start the user set is kept (`start` may be the engine's hint)
         StitchParams::Fill(p) => fill::fill_on_ends(&obj.paths, p, fabric, start, end, obj.start.is_some()),
         StitchParams::Layered3d(p) => layered3d::layered3d(&obj.paths, p, fabric),
@@ -406,5 +486,22 @@ mod pattern_tests {
         assert!(inside(&plain) > 20);
         assert_eq!(inside(&holed), 0, "no needle points inside the pattern");
         assert!(holed.len() < plain.len());
+    }
+}
+
+#[cfg(test)]
+mod loop_tests {
+    use super::*;
+    use crate::geom::pt;
+
+    #[test]
+    fn a_closed_path_begins_on_the_side_at_s_and_ends_the_shorter_way_at_e() {
+        let sq = vec![pt(0.0, 0.0), pt(10.0, 0.0), pt(10.0, 10.0), pt(0.0, 10.0), pt(0.0, 0.0)];
+        let out = loop_from(&sq, pt(10.5, 4.0), None);
+        assert!(out[0].dist(pt(10.0, 4.0)) < 1e-9 && out.last().unwrap().dist(pt(10.0, 4.0)) < 1e-9, "a new node on the side, the whole way round");
+        let out = loop_from(&sq, pt(10.5, 4.0), Some(pt(5.0, 10.5)));
+        assert!(out.last().unwrap().dist(pt(5.0, 10.0)) < 1e-9, "ends at the point nearest E");
+        // after the loop (6 points), on over the top-right corner: the shorter way
+        assert!(out[6..].iter().all(|q| q.y >= 4.0 - 1e-9 && q.x >= 5.0 - 1e-9), "{:?}", &out[6..]);
     }
 }
