@@ -100,11 +100,12 @@ import { installViewAids } from "./install";
   useStore.getState().setDoc({ ...emptyDoc(), threads: [{ id: "T1", name: "Rosso", color: "#cc0000", brand: "", code: "" }], objects: [square] });
   useStore.getState().select(["Q"]);
   activateDrawingTool("m.split");
-  setCanvasPointer("m.split", [20, 10]);
+  // (lines start on the shape's outline, module m part 2: the press is on the left edge)
+  setCanvasPointer("m.split", [0, 10]);
   check(cross().shown && !cross().vertical && !cross().horizontal, "m.7 «Dividi e dirigi», no line yet: the cross is there, no previous point");
-  toolPointer("m.split", ev("down", [20, 10]));
-  toolPointer("m.split", ev("move", [20.04, 30]));
-  setCanvasPointer("m.split", [20.04, 30]);
+  toolPointer("m.split", ev("down", [0, 10]));
+  toolPointer("m.split", ev("move", [0.04, 30]));
+  setCanvasPointer("m.split", [0.04, 30]);
   a = cross();
   check(!!a.shown && a.vertical && !a.horizontal, "m.7 «Dividi e dirigi», a cut drawn downwards: vertical arm aligned with where it started");
   toolPointer("m.split", ev("move", [35, 10.03]));
