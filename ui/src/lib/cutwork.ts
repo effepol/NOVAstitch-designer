@@ -8,6 +8,7 @@ import { t } from "../nova/i18n/filum";
 import type { DesignObject, StitchDocument, Vec2 } from "../types";
 import { flattenSubPath } from "./bezier";
 import { uid } from "./geometry";
+import { keepEnds } from "../nova/sequence/keepEnds";
 
 export interface CutworkSector {
   /** Direction range in degrees (0..180, may wrap: start > end). */
@@ -77,7 +78,7 @@ export function cutworkSegmentation(doc: StitchDocument, ids: string[], sectors:
     }
     return th.id;
   };
-  let pieces: { needle: number; obj: DesignObject }[] = [];
+  let pieces: { needle: number; obj: DesignObject; from: string }[] = [];
   for (const o of sel)
     for (const sp of o.paths) {
       const pts = flattenSubPath(sp, 0.2);
@@ -86,6 +87,7 @@ export function cutworkSegmentation(doc: StitchDocument, ids: string[], sectors:
       for (const [needle, piece] of segmentLine(pts, sectors))
         pieces.push({
           needle,
+          from: o.id,
           obj: {
             ...o,
             id: uid(),
@@ -94,13 +96,16 @@ export function cutworkSegmentation(doc: StitchDocument, ids: string[], sectors:
             paths: [{ closed: false, nodes: piece.map((p) => ({ p })) }],
             stitch: { type: "running", length: 1, tolerance: 0.2, repeats: 1, beanRepeats: 0, cutworkNeedle: needle + 1 },
             ties: "none",
-            start: undefined,
-            end: undefined,
             text: undefined,
             clone: undefined,
           },
         });
     }
+  // NOVAstitch («b parte 3»): the start and end go to the piece that holds them (or the nearest within 2 mm)
+  for (const o of sel) {
+    const mine = pieces.filter((p) => p.from === o.id);
+    keepEnds(o, mine.map((p) => p.obj)).forEach((obj, k) => (mine[k].obj = obj));
+  }
   if (sortByNeedle) pieces = pieces.map((p, k) => ({ ...p, k })).sort((a, b) => a.needle - b.needle || a.k - b.k);
   const made = pieces.map((p) => p.obj);
   const idset = new Set(sel.map((o) => o.id));

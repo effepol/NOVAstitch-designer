@@ -10,6 +10,7 @@ import { gradientLayers, gradientRefusal, plainGroupOf, removeGradientDoc } from
 import { defaultFill, normAngle, objectBounds, uid, unionBoxes, type Box } from "./geometry";
 import { withParent } from "./groups";
 import { pruneGroups } from "./layerRows";
+import { keepEnds } from "../nova/sequence/keepEnds";
 
 export { gradientLayers, gradientRefusal, repairGradients, reverseStops } from "./fillLayers";
 
@@ -123,14 +124,14 @@ export function makeGradient(objId: string, from: Vec2, to: Vec2, opts: Partial<
     thread,
     paths,
     group,
-    start: layer === 0 ? o.start : undefined,
-    end: undefined,
     stitch: { type: "fill", ...fill, angle, endRowSpacing: 0, gradient: { ...base, layer } },
   }));
+  // NOVAstitch («b parte 3»): the start and end go to the piece that holds them (or the nearest within 2 mm)
+  const layersKept = keepEnds(o, layers);
   s.commit((d) => {
     const i = d.objects.findIndex((x) => x.id === o.id);
     const objects = [...d.objects];
-    objects.splice(i, 1, ...layers);
+    objects.splice(i, 1, ...layersKept);
     // the gradient's group sits where the object was (in its group, if any)
     return pruneGroups({ ...d, objects, groupParents: withParent(d.groupParents, group, plainGroupOf(d, o)) });
   });
@@ -196,7 +197,8 @@ export function setStops(group: string, stops: StopEdit[], live = false, extra: 
     const first = layers[0];
     const g0 = (first.stitch as GradientFill).gradient;
     const gs: GradientStop[] = stops.map(({ pos, mid }) => ({ pos: Math.min(1, Math.max(0, pos)), mid }));
-    const next: DesignObject[] = stops.map((st, i) => {
+    // NOVAstitch («b parte 3»): the start and end go to the piece that holds them (or the nearest within 2 mm)
+    const next: DesignObject[] = keepEnds({ start: layers.find((l) => l.start)?.start, end: layers.find((l) => l.end)?.end }, stops.map((st, i) => {
       const src = layers[i] ?? first;
       return {
         ...src,
@@ -205,12 +207,10 @@ export function setStops(group: string, stops: StopEdit[], live = false, extra: 
         ...(layers[i] ? {} : { visible: true, locked: false }),
         name: `${first.name.replace(/ · colour \d+$/, "")} · colour ${i + 1}`,
         thread: st.thread,
-        start: i === 0 ? first.start : undefined,
-        end: undefined,
         group: first.group ?? group,
         stitch: { ...(src.stitch as GradientFill), type: "fill", gradient: { ...g0, ...extra, stops: gs, layer: i } },
       } as DesignObject;
-    });
+    }));
     const ids = new Set(layers.map((l) => l.id));
     const at = d.objects.findIndex((o) => ids.has(o.id));
     const rest = d.objects.filter((o) => !ids.has(o.id));

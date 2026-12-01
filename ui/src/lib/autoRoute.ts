@@ -10,6 +10,7 @@ import { autoSatin } from "./autoSatin";
 import { withParent } from "./groups";
 import { pruneGroups } from "./layerRows";
 import { safeSetItem } from "./storage";
+import { keepEnds } from "../nova/sequence/keepEnds";
 
 // ---------------------------------------------------------------------------
 // The action on the selection
@@ -49,16 +50,17 @@ export function autoRouteSelection(redwork = false): string | null {
       members: set.map((o) => o.id),
       lines: lines.length,
       parts: paths.length,
-      obj: {
-        ...first,
-        id: uid(),
-        name: `${first.name} (${redwork ? "redwork" : "routed"})`,
-        // its doubled stretches are meant (the overlap check leaves them alone)
-        routed: true,
-        paths: paths.map((pts) => ({ closed: false, nodes: pts.map((p) => ({ p })) })),
-        start: undefined,
-        end: undefined,
-      },
+      // NOVAstitch («b parte 3»): the lines' start and end stay, if they still lie on the route (or within 2 mm)
+      obj: keepEnds({ start: set.find((o) => o.start)?.start, end: set.find((o) => o.end)?.end }, [
+        {
+          ...first,
+          id: uid(),
+          name: `${first.name} (${redwork ? "redwork" : "routed"})`,
+          // its doubled stretches are meant (the overlap check leaves them alone)
+          routed: true,
+          paths: paths.map((pts) => ({ closed: false, nodes: pts.map((p) => ({ p })) })),
+        },
+      ])[0],
     });
   }
   if (!routes.length) return t("filum.messaggi.nothing_to_route");

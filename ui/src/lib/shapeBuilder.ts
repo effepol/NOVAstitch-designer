@@ -7,6 +7,7 @@ import { useStore } from "../store";
 import type { DesignObject } from "../types";
 import { layeredRefusal } from "./fillLayers";
 import { uid } from "./geometry";
+import { keepEnds } from "../nova/sequence/keepEnds";
 
 /** The selected objects the Shape Builder works on: visible closed fills. */
 export function builderTargets(): DesignObject[] {
@@ -36,8 +37,13 @@ export async function divideSelection() {
     const style = s.doc.objects.find((o) => o.id === part.owner);
     if (!style) continue;
     const list = byOwner.get(part.owner) ?? [];
-    list.push({ ...style, id: uid(), name: `${style.name} ${list.length + 1}`, paths: part.paths, start: undefined, end: undefined });
+    list.push({ ...style, id: uid(), name: `${style.name} ${list.length + 1}`, paths: part.paths });
     byOwner.set(part.owner, list);
+  }
+  // NOVAstitch («b parte 3»): the start and end go to the piece that holds them (or the nearest within 2 mm)
+  for (const [owner, list] of byOwner) {
+    const style = s.doc.objects.find((o) => o.id === owner);
+    if (style) byOwner.set(owner, keepEnds(style, list));
   }
   const made = [...byOwner.values()].flat();
   s.commit((d) => ({ ...d, objects: d.objects.flatMap((o) => (ids.includes(o.id) ? byOwner.get(o.id) ?? [] : [o])) }));

@@ -12,6 +12,7 @@ import { Dialog, Num, Row, Toggle } from "./ui";
 import "../output.css";
 import { safeSetItem } from "../lib/storage";
 import { t, tn, useLanguage } from "../nova/i18n/filum";
+import { keepEnds } from "../nova/sequence/keepEnds";
 
 /** Ink/Stitch's outline options (mm, threshold mm²). */
 interface OutlineParams {
@@ -149,7 +150,8 @@ export function RebuildShapesDialog({ onClose }: { onClose: () => void }) {
           out.push(o);
           continue;
         }
-        const rebuilt: DesignObject = { ...o, paths: r.paths, stitch: stitch(o), start: undefined, end: undefined };
+        // NOVAstitch («b parte 3»): the start and end stay when they still lie on (or within 2 mm of) the new shape
+        const rebuilt: DesignObject = keepEnds(o, [{ ...o, paths: r.paths, stitch: stitch(o) }])[0];
         if (keep) {
           const id = uid();
           out.push(o, { ...rebuilt, id, name: `${o.name} (shape)` });

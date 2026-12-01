@@ -10,6 +10,7 @@
 import type { DesignObject, SubPath, Vec2 } from "../types";
 import { fitPath, flattenSubPath } from "./bezier";
 import { resample } from "./connectLines";
+import { keepEnds } from "../nova/sequence/keepEnds";
 
 const STEP = 0.25;
 /** Closer than this: on top of each other (about a thread's width) (mm). */
@@ -158,5 +159,6 @@ function cutDoubled(o: DesignObject, s: Sampled, covered: Uint8Array[]): DesignO
     });
     flush();
   });
-  return paths.length ? { ...o, paths, start: undefined, end: undefined } : null;
+  // NOVAstitch («b parte 3»): the start and end go to the piece that holds them (or the nearest within 2 mm)
+  return paths.length ? keepEnds(o, [{ ...o, paths }])[0] : null;
 }

@@ -29,6 +29,7 @@ import { withParent } from "./groups";
 import { pruneGroups } from "./layerRows";
 import { connectLines, DEFAULT_CONNECT, type ConnectOptions } from "./connectLines";
 import { t, tn } from "../nova/i18n/filum";
+import { keepEnds } from "../nova/sequence/keepEnds";
 
 export type ConvertId = "fillToSatin" | "fillToStroke" | "satinToStroke" | "satinToRails" | "zigzagToSatin" | "patternSatin" | "breakApart" | "dedupe" | "connectLines";
 
@@ -385,16 +386,18 @@ export async function planBreakApart(sel: DesignObject[], o: { method: "simple" 
       continue;
     }
     // smaller parts sew last (on top), as in Ink/Stitch
-    const made = r.parts.map((p, i) => ({
-      ...f,
-      id: uid(),
-      name: r.parts.length > 1 ? `${f.name} ${i + 1}` : f.name,
-      paths: p.rings.map((rg, k) => (p.source[k] != null ? closed[p.source[k]!] : ring(rg))),
-      start: undefined,
-      end: undefined,
-      // each part is a shape of its own (a clone's link would rebuild it whole)
-      clone: undefined,
-    }));
+    // NOVAstitch («b parte 3»): the start and end go to the piece that holds them (or the nearest within 2 mm)
+    const made = keepEnds(
+      f,
+      r.parts.map((p, i) => ({
+        ...f,
+        id: uid(),
+        name: r.parts.length > 1 ? `${f.name} ${i + 1}` : f.name,
+        paths: p.rings.map((rg, k) => (p.source[k] != null ? closed[p.source[k]!] : ring(rg))),
+        // each part is a shape of its own (a clone's link would rebuild it whole)
+        clone: undefined,
+      })),
+    );
     parts += made.length;
     select.push(...made.map((m) => m.id));
     replace[f.id] = made;
@@ -465,7 +468,8 @@ export function planConnectLines(sel: DesignObject[], o: ConnectOptions): Conver
     // one object already as connected as it gets: left as it is
     if (objs.length === 1 && r.lines === objs[0].paths.filter((sp) => sp.nodes.length >= 2).length && !r.doubled && !r.bridged) continue;
     const [first, ...rest] = objs;
-    replace[first.id] = [{ ...first, paths: r.paths, start: first.start, end: undefined }];
+    // NOVAstitch («b parte 3»): the lines joined in one keep a start and an end of theirs, if it still lies on it
+    replace[first.id] = keepEnds({ start: objs.find((x) => x.start)?.start, end: objs.find((x) => x.end)?.end }, [{ ...first, paths: r.paths }]);
     for (const x of rest) replace[x.id] = [];
     select.push(first.id);
   }
