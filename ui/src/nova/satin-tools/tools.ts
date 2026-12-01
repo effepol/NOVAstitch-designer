@@ -371,6 +371,14 @@ export function registerSatinTools(): () => void {
         hover = null;
       },
       lastPoint: () => draft.clicks[draft.clicks.length - 1]?.p ?? null,
+      after: "guides",
+      // the canvas label of the moment: which rail the next click is on, and what Enter does
+      hint: () => {
+        const n = draft.clicks.length;
+        if (!n) return t("m.hint.twoRails.start");
+        const rail = n % 2 === 0 ? 1 : 2;
+        return t(Math.floor(n / 2) >= 2 ? "m.hint.twoRails.ready" : "m.hint.twoRails.next", { rail });
+      },
     }),
     registerDrawingTool({
       id: "m.split",
@@ -387,6 +395,13 @@ export function registerSatinTools(): () => void {
       },
       onDeactivate: resetSplit,
       lastPoint: () => (dragging ? (lines[dragging.index]?.line[1 - dragging.end] ?? null) : (pending?.line[0] ?? null)),
+      after: "guides",
+      // the canvas label of the moment: a group, a shape (no direction lines in Assisted), or nothing selected
+      hint: () => {
+        if (currentGroup()) return t("m.hint.split.group");
+        if (!targetObject()) return t("m.hint.split.select");
+        return t(currentMode() === "assisted" ? "m.hint.split.assisted" : "m.hint.split.shape");
+      },
     }),
   ];
   return () => offs.forEach((off) => off());
