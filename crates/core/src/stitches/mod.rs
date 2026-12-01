@@ -265,7 +265,8 @@ fn generate_plain(obj: &Object, fabric: &FabricProfile, near: Option<Point>) -> 
             if p.foam.is_some() { foam::foam(&obj.paths, &p, fabric) } else { satin::satin_on(&obj.paths, &p, fabric) }
         }
         StitchParams::Applique(p) => applique::applique(&obj.paths, p, fabric.pull_comp, fabric.density_scale),
-        StitchParams::Fill(p) => fill::fill_on(&obj.paths, p, fabric, start, end),
+        // NOVAstitch («b parte 3»): a start the user set is kept (`start` may be the engine's hint)
+        StitchParams::Fill(p) => fill::fill_on_ends(&obj.paths, p, fabric, start, end, obj.start.is_some()),
         StitchParams::Layered3d(p) => layered3d::layered3d(&obj.paths, p, fabric),
     }
 }
