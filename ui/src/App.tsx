@@ -28,6 +28,7 @@ import { averageSelectedNodes } from "./lib/nodeActions";
 import { t } from "./nova/i18n/filum";
 import { drawingTool } from "./nova/core/registry";
 import { printSheet } from "./nova/core/print";
+import { welcomePageShown } from "./nova/core/mode";
 
 const TOOL_KEYS: Record<string, Tool> = {
   v: "select",
@@ -215,7 +216,8 @@ function ViewModes() {
 function EmptyHint() {
   const n = useStore((s) => s.doc.objects.length);
   const setDialog = useStore((s) => s.setDialog);
-  if (n) return null;
+  // NOVAstitch: the welcome page only in Assisted mode; in Studio the empty canvas stays empty (Signor Poletti, 01/12)
+  if (!welcomePageShown(n)) return null;
   return (
     <div className="empty-hint">
       <div style={{ fontSize: "var(--fs-xl)", fontWeight: "var(--fw-semibold)", color: "var(--text)" }}>{t("filum.barre.start_a_design")}</div>

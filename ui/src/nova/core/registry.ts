@@ -3,7 +3,7 @@
 // touching Filum's files. Texts are t() keys.
 
 import { useSyncExternalStore, type ComponentType, type ReactNode } from "react";
-import type { Vec2 } from "../../types";
+import type { Tool, Vec2 } from "../../types";
 
 interface Entry {
   /** "<module>.<name>", unique in its registry. */
@@ -141,6 +141,11 @@ export interface DrawingToolEntry extends Entry {
   onDeactivate?(): void;
   /** The last point placed, for module c's cross ("the previous point"); null when none. */
   lastPoint?(): Vec2 | null;
+  /** The canvas label (already translated): bottom centre, for 10 s from every choice of the tool,
+   *  as pen, curve and satin's hints (nova/core/canvasHint.ts); null = none (Signor Poletti, 01/12). */
+  hint?(): string | null;
+  /** In the rail right after this Filum tool, in its group; without it, at the end in a group of their own (01/12). */
+  after?: Tool;
 }
 
 const menus = registry<MenuItemEntry>("Menu item");
@@ -164,6 +169,32 @@ export const registerDrawingTool = tools.add;
 export const drawingTools = tools.list;
 /** The registered tool with this id (undefined for Filum's own tools). */
 export const drawingTool = (id: string): DrawingToolEntry | undefined => tools.list().find((x) => x.id === id);
+
+/** The label of the registered tool `id` now; null for Filum's tools, without hint(), or if it fails. */
+export function drawingToolHint(id: string): string | null {
+  const tool = drawingTool(id);
+  if (!tool?.hint) return null;
+  try {
+    return tool.hint() || null;
+  } catch (e) {
+    console.error(`nova: drawing tool "${id}" failed to give its hint`, e);
+    return null;
+  }
+}
+
+// Filum's rail (components/Bars.tsx RAIL): a tool `after` one of these goes right after it
+const FILUM_RAIL: readonly string[] = ["select", "pan", "ruler", "node", "cut", "pen", "curve", "freehand", "satin", "guides", "rect", "ellipse", "text", "gradient", "builder"];
+
+/** Where the registered tools go in the rail: after a Filum tool, or at the end (in order). */
+export function railTools(): { after: Map<string, DrawingToolEntry[]>; end: DrawingToolEntry[] } {
+  const after = new Map<string, DrawingToolEntry[]>();
+  const end: DrawingToolEntry[] = [];
+  for (const d of tools.list()) {
+    if (d.after && FILUM_RAIL.includes(d.after)) after.set(d.after, [...(after.get(d.after) ?? []), d]);
+    else end.push(d);
+  }
+  return { after, end };
+}
 
 let activeTool: string | null = null;
 

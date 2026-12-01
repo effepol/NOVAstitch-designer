@@ -18,7 +18,8 @@ import { chooseHoop, hoopGroups, useHoopGroups } from "../nova/core/hoopChoice";
 import type { Hoop as DocHoop } from "../types";
 import { useStore } from "../store";
 import type { Fabric, StitchType, Tool } from "../types";
-import { drawingTools, useRegistry } from "../nova/core/registry";
+import { railTools, useRegistry, type DrawingToolEntry } from "../nova/core/registry";
+import { Fragment } from "react";
 import { Num } from "./ui";
 import { t } from "../nova/i18n/filum";
 
@@ -350,21 +351,37 @@ function RailButton({ tool, title, on, onClick }: { tool: Tool; title: string; o
   );
 }
 
+// NOVAstitch: a drawing tool registered by a module (nova/core/registry), marked data-nova
+function NovaRailButton({ d, on, onClick }: { d: DrawingToolEntry; on: boolean; onClick: () => void }) {
+  return (
+    <button data-nova={d.module} className={`icon-btn ${on ? "on" : ""}`} title={t(d.label)} aria-pressed={on} onClick={onClick}>
+      <d.icon size={17} />
+    </button>
+  );
+}
+
 export function ToolRail() {
   useRegistry();
+  const placed = railTools();
   const tool = useStore((s) => s.tool);
   const setTool = useStore((s) => s.setTool);
   const setDialog = useStore((s) => s.setDialog);
   return (
     <nav className="toolrail" aria-label={t("filum.barre.tools")}>
-      {RAIL.map((t, i) => (t === "-" ? <div className="grp-sep" key={i} /> : <RailButton key={t.tool} tool={t.tool} title={t.title} on={tool === t.tool} onClick={() => setTool(t.tool)} />))}
-      {/* NOVAstitch: drawing tools registered by the modules (nova/core/registry), after Filum's */}
-      {drawingTools().length > 0 && <div className="grp-sep" />}
-      {drawingTools().map((d) => (
-        <button key={d.id} data-nova={d.module} className={`icon-btn ${tool === d.id ? "on" : ""}`} title={t(d.label)} aria-pressed={tool === d.id} onClick={() => setTool(d.id as Tool)}>
-          <d.icon size={17} />
-        </button>
-      ))}
+      {RAIL.map((t, i) =>
+        t === "-" ? (
+          <div className="grp-sep" key={i} />
+        ) : (
+          <Fragment key={t.tool}>
+            <RailButton tool={t.tool} title={t.title} on={tool === t.tool} onClick={() => setTool(t.tool)} />
+            {/* NOVAstitch: a module's tool with after: this tool, right after it (nova/core/registry, 01/12) */}
+            {placed.after.get(t.tool)?.map((d) => <NovaRailButton key={d.id} d={d} on={tool === d.id} onClick={() => setTool(d.id as Tool)} />)}
+          </Fragment>
+        ),
+      )}
+      {/* NOVAstitch: the other drawing tools registered by the modules (nova/core/registry), after Filum's */}
+      {placed.end.length > 0 && <div className="grp-sep" data-nova="core" />}
+      {placed.end.map((d) => <NovaRailButton key={d.id} d={d} on={tool === d.id} onClick={() => setTool(d.id as Tool)} />)}
       <div className="grp-sep" />
       <button className="icon-btn" title={t("filum.barre.import_artwork_or_embroidery_file")} onClick={importFile}>
         <Import size={17} />

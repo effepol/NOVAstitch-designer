@@ -79,7 +79,7 @@ check(!drawingTool("test.rails"), "unregistering removes it");
 const src = path.resolve(process.cwd(), "src");
 const read = (f: string) => readFileSync(path.join(src, f), "utf8");
 const bars = read("components/Bars.tsx");
-check(/drawingTools\(\)/.test(bars) && /data-nova=\{d\.module\}/.test(bars), "Bars.tsx: the registered tools are in Filum's tool rail, marked data-nova");
+check(/railTools\(\)/.test(bars) && /data-nova=\{d\.module\}/.test(bars), "Bars.tsx: the registered tools are in Filum's tool rail, marked data-nova");
 const canvas = read("canvas/Canvas.tsx");
 check(/toolPointer\(/.test(canvas) && /toolKey\(/.test(canvas) && /activateDrawingTool\(/.test(canvas), "Canvas.tsx: pointer events, keys and tool changes reach the registry");
 check(/onContextMenu[\s\S]{0,200}drawingTool\(/.test(canvas), "Canvas.tsx: no context menu on the right button of a registered tool");
