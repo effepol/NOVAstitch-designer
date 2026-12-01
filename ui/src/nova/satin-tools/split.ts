@@ -301,6 +301,87 @@ function cutParts(parts: Region[], cut: Line, overlap: number): Region[] {
 }
 
 // ---------------------------------------------------------------------------
+// Lines on the outline (26/11): ends on the shape's outline; a cut must cross
+// the shape, a rung (direction line) must lie inside one piece, or it is grey
+// and counts for nothing
+
+/** The nearest point of the shape's outline (any of its outlines and counters). */
+export function snapToOutline(o: DesignObject, q: Vec2): Vec2 {
+  let best = Infinity;
+  let at: Vec2 = q;
+  for (const g of regionsOf(o))
+    for (const r of [g.outer, ...g.holes]) {
+      const p = pts(r);
+      for (let i = 0; i < p.length; i++) {
+        const a = p[i];
+        const e = sub(p[(i + 1) % p.length], a);
+        const l2 = dot(e, e);
+        const t = l2 < 1e-18 ? 0 : Math.max(0, Math.min(1, dot(sub(q, a), e) / l2));
+        const f = add(a, mul(e, t));
+        const d = len(sub(q, f));
+        if (d < best) (best = d), (at = f);
+      }
+    }
+  return at;
+}
+
+/**
+ * A cut counts when it crosses the shape: from where it first meets the
+ * outline to where it last does, it never leaves the shape (passing through a
+ * counter is fine), and it does go through it.
+ */
+function cutCrosses(regions: Region[], c: Line): boolean {
+  const [a, b] = c;
+  if (!(len(sub(b, a)) > 1e-9)) return false;
+  // an end lying on the outline (as the tool puts it) meets it there
+  const onOutline = (q: Vec2) =>
+    regions.some((g) =>
+      [g.outer, ...g.holes].some((r) => {
+        const p = pts(r);
+        return p.some((v, i) => {
+          const e = sub(p[(i + 1) % p.length], v);
+          const l2 = dot(e, e);
+          const t = l2 < 1e-18 ? 0 : Math.max(0, Math.min(1, dot(sub(q, v), e) / l2));
+          return len(sub(q, add(v, mul(e, t)))) < 1e-6;
+        });
+      }),
+    );
+  const ts = [...regions.flatMap((g) => hitsOf(g, a, b).map((h) => h.ts)), ...(onOutline(a) ? [0] : []), ...(onOutline(b) ? [1] : [])].sort((x, y) => x - y);
+  if (ts.length < 2) return false;
+  const at = (t: number) => add(a, mul(sub(b, a), t));
+  const inShape = (q: Vec2) => regions.some((g) => insideRegion(g, q));
+  const inOutline = (q: Vec2) => regions.some((g) => insideRings([pts(g.outer)], q));
+  let through = false;
+  for (let k = 0; k + 1 < ts.length; k++) {
+    if (ts[k + 1] - ts[k] < 1e-9) continue;
+    const m = at((ts[k] + ts[k + 1]) / 2);
+    if (!inOutline(m)) return false;
+    if (inShape(m)) through = true;
+  }
+  return through;
+}
+
+/** Which lines count: cuts that cross the shape; rungs lying wholly inside one piece. */
+export function lineStatus(o: DesignObject, lines: { cuts: Line[]; directions: Line[] }): { cuts: boolean[]; directions: boolean[] } {
+  const regions = regionsOf(o);
+  const cuts = (lines.cuts ?? []).map((c) => cutCrosses(regions, c));
+  let parts = regions;
+  (lines.cuts ?? []).forEach((c, k) => {
+    if (cuts[k]) parts = cutParts(parts, c, 0);
+  });
+  const directions = (lines.directions ?? []).map((l) => {
+    if (!(len(sub(l[1], l[0])) > 1e-9)) return false;
+    // inside one piece from one side of the column to the other (its ends may lie on the outline)
+    const at = (t: number) => add(l[0], mul(sub(l[1], l[0]), t));
+    const holders = parts.filter((g) => insideRegion(g, at(0.5)));
+    if (holders.length !== 1) return false;
+    for (let i = 1; i < 20; i++) if (!insideRegion(holders[0], at(0.02 + (0.96 * i) / 20))) return false;
+    return true;
+  });
+  return { cuts, directions };
+}
+
+// ---------------------------------------------------------------------------
 // Directions
 
 /** Stitch direction across the part's long side: the narrowest box around it (rotating calipers on the hull). */
@@ -950,15 +1031,18 @@ export function planSplit(doc: StitchDocument, params: SplitParams): SplitPlan |
   let parts = regionsOf(o);
   if (!parts.length) return null;
   const overlap = overlapFor(doc);
-  for (const cut of params.cuts ?? []) parts = cutParts(parts, cut, overlap);
+  // grey lines (a cut not crossing the shape, a rung outside a piece) count for nothing
+  const status = lineStatus(o, { cuts: params.cuts ?? [], directions: params.directions ?? [] });
+  const cuts = (params.cuts ?? []).filter((_, k) => status.cuts[k]);
+  const directions = (params.directions ?? []).filter((_, k) => status.directions[k]);
+  for (const cut of cuts) parts = cutParts(parts, cut, overlap);
   const dirs: Line[][] = parts.map(() => []);
-  for (const l of params.directions ?? []) {
-    if (!(len(sub(l[1], l[0])) > 1e-9)) continue;
+  for (const l of directions) {
     const k = partOfLine(parts, l);
     if (k >= 0) dirs[k].push(l);
   }
   // the cut lines as the parts' outlines hold them: drawn, and moved half the overlap each way
-  const cutLines: Line[] = (params.cuts ?? []).flatMap((c) => {
+  const cutLines: Line[] = cuts.flatMap((c) => {
     const n = unit([-(c[1][1] - c[0][1]), c[1][0] - c[0][0]]);
     return [-1, 0, 1].map((k) => [add(c[0], mul(n, (k * overlap) / 2)), add(c[1], mul(n, (k * overlap) / 2))] as Line);
   });
