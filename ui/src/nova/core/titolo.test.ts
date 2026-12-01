@@ -18,7 +18,8 @@ import { fullPlan } from "../sequence/dst";
 import { setLanguage } from "./i18n";
 import it from "./it.json";
 import en from "./en.json";
-import { calibrationWeight, newThreadWeight, othersOnThread, printWeightRows, setNewThreadWeight, setObjectsWeight, usedWeights, weightOfObject } from "./threadWeight";
+import { printWeightRows } from "../../lib/printSheet";
+import { calibrationWeight, newThreadWeight, othersOnThread, setNewThreadWeight, setObjectsWeight, usedWeights, weightOfObject } from "./threadWeight";
 import { ThreadWeightRow } from "./ThreadWeightRow";
 
 const src = (...p: string[]) => readFileSync(path.join(process.cwd(), "src", ...p), "utf8");

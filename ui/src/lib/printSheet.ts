@@ -4,8 +4,10 @@
 // notes, a full-page pattern and a free information sheet. Printed from an
 // iframe, so "Save as PDF" in the print dialog makes the PDF.
 
-import { FLAG, type PlanData, type Thread } from "../types";
+import { FLAG, type PlanData, type StitchDocument, type Thread } from "../types";
 import { t } from "../nova/i18n/filum";
+import { threadWeightInfo } from "./materials";
+import { newThreadWeight, usedWeights } from "../nova/core/threadWeight";
 
 export type PrintView = "clientOverview" | "clientDetailed" | "operatorOverview" | "operatorDetailed" | "pattern" | "info";
 
@@ -254,4 +256,18 @@ footer { position: fixed; bottom: 0; left: 0; right: 0; text-align: center; font
   .page::after { content: ${JSON.stringify(s.showFooter ? s.footer : "")}; position: absolute; bottom: 5mm; left: 0; right: 0; text-align: center; font-size: 8pt; color: #888; }
 }
 </style></head><body>${pages.join("\n") || `<section class="page"><p>${t("filum.finestre.foglio_choose_layout")}</p></section>`}${footer}</body></html>`;
+}
+
+// NOVAstitch (module 0, 30/11): the weight belongs to the thread
+/** The print sheet's thread and needle rows: every weight the threads use (one weight: as Filum's sheet). */
+export function printWeightRows(doc: StitchDocument, fabricNeedle: string): { thread: string; needle: string } {
+  const ws = usedWeights(doc);
+  const list = ws.length ? ws : [newThreadWeight(doc)];
+  const thread = list.map((w) => t("filum.finestre.thread_no", { n: w })).join(" · ");
+  if (list.length === 1) {
+    const info = threadWeightInfo(list[0]);
+    return { thread, needle: fabricNeedle + (info.weight !== 40 ? t("filum.finestre.needle_for_thread", { needle: info.needle }) : "") };
+  }
+  const extra = list.filter((w) => w !== 40).map((w) => t("filum.pannelli.no_weight_thread_needle", { weight: w, needle: threadWeightInfo(w).needle }));
+  return { thread, needle: fabricNeedle + extra.join("") };
 }

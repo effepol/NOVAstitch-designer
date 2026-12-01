@@ -7,7 +7,7 @@ import { FileImage, Printer } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { blockPlan, renderPicture } from "../lib/planImage";
 import { fabricInfo } from "../lib/materials";
-import { printWeightRows } from "../nova/core/threadWeight";
+import { printWeightRows } from "../lib/printSheet";
 import { openFile } from "../lib/platform";
 import { blockStats, duration, jobSeconds, PRINT_DEFAULTS, sheetHtml, type PrintSettings, type PrintView } from "../lib/printSheet";
 import { useStore } from "../store";

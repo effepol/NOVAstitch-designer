@@ -8,8 +8,6 @@
 import type { DesignObject, StitchDocument, Thread, ThreadWeight } from "../../types";
 import { defaultDesignOptions, uid } from "../../lib/geometry";
 import { setObjectsThread } from "../../lib/textSettle";
-import { threadWeightInfo } from "../../lib/materials";
-import { t } from "../i18n/filum";
 
 /** The weight new threads start with (the design's; No. 40 when none). */
 export const newThreadWeight = (doc: StitchDocument): ThreadWeight => (doc.options?.threadWeight ?? 40) as ThreadWeight;
@@ -87,15 +85,3 @@ export function calibrationWeight(doc: StitchDocument, selection: string[]): Thr
   return o ? weightOfObject(doc, o) : newThreadWeight(doc);
 }
 
-/** The print sheet's thread and needle rows: every weight the threads use (one weight: as Filum's sheet). */
-export function printWeightRows(doc: StitchDocument, fabricNeedle: string): { thread: string; needle: string } {
-  const ws = usedWeights(doc);
-  const list = ws.length ? ws : [newThreadWeight(doc)];
-  const thread = list.map((w) => t("filum.finestre.thread_no", { n: w })).join(" · ");
-  if (list.length === 1) {
-    const info = threadWeightInfo(list[0]);
-    return { thread, needle: fabricNeedle + (info.weight !== 40 ? t("filum.finestre.needle_for_thread", { needle: info.needle }) : "") };
-  }
-  const extra = list.filter((w) => w !== 40).map((w) => t("filum.pannelli.no_weight_thread_needle", { weight: w, needle: threadWeightInfo(w).needle }));
-  return { thread, needle: fabricNeedle + extra.join("") };
-}
