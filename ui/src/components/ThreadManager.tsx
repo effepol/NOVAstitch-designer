@@ -5,6 +5,7 @@
 import { ArrowDownUp, Check, ChevronDown, ChevronUp, Copy, Crosshair, Download, Link2, ListPlus, Lock, RotateCcw, Search, Trash2, Undo2, Unlock, Upload, Replace, X } from "lucide-react";
 import { SewOrder, Spool } from "../icons/stitch";
 import { THREAD_WEIGHTS } from "../lib/materials";
+import { weightOfThread } from "../nova/core/threadWeight";
 import { MatchButton, useMatchOptions } from "./MatchPanel";
 import { NovaSlot } from "../nova/core/Slot";
 import { quality as qualityOf, type MatchCandidate } from "../lib/threadMatch";
@@ -214,7 +215,7 @@ function ThreadRow({
           <input className="input tm-code" placeholder={t("filum.finestre.code")} defaultValue={th.code} key={`c${th.code}`} onBlur={(e) => e.target.value !== th.code && updateThread(th.id, { code: e.target.value })} />
           <select
             className="input tm-weight"
-            value={th.weight ?? ""}
+            value={weightOfThread(useStore.getState().doc, th) /* NOVAstitch: the design's weight when the thread has none (module 0, 30/11) */}
             title={t("filum.finestre.thread_weight_a_heavier_or")}
             onClick={(e) => e.stopPropagation()}
             onChange={(e) => updateThread(th.id, { weight: e.target.value ? Number(e.target.value) : undefined })}

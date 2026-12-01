@@ -45,7 +45,8 @@ const material = () => renderToStaticMarkup(createElement(MaterialSection));
 const exportDlg = () => renderToStaticMarkup(createElement(ExportDialog, { onClose: () => {} }));
 const filumMaterial = material();
 const filumExport = exportDlg();
-check(!filumMaterial.includes("data-nova") && filumMaterial.includes("<select"), "nothing registered: Filum's fabric panel");
+// module 0's own note under the thread row («weight of new threads», 30/11) is always there
+check(!/data-nova="(?!core")/.test(filumMaterial) && filumMaterial.includes("<select"), "nothing registered: Filum's fabric panel (and module 0's note)");
 
 const offs = [
   registerSlot({ id: "e.sheet", module: "e", slot: "material", Component: () => createElement("p", null, "Scheda del tessuto") }),

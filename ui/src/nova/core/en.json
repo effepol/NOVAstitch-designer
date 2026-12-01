@@ -16,5 +16,12 @@
   "core.about.close": "Close",
   "core.zoom.title": "{z}× magnification",
   "core.bar.more": "More",
-  "core.bar.more_title": "More buttons of the bar"
+  "core.bar.more_title": "More buttons of the bar",
+  "core.thread.weight": "Weight",
+  "core.thread.weight_title": "Thread weight (No. 40 = standard; higher = finer). It belongs to the thread: when other objects use it too, a new thread like it gets this weight",
+  "core.thread.weight_no": "Thread No. {n}",
+  "core.thread.weight_mixed": "Mixed weights",
+  "core.thread.weight_shared": "Thread also used by {n} other objects: changing the weight makes a new thread for the selection only.",
+  "core.material.new_threads": "Weight of new threads.",
+  "core.material.mixed": "The design's threads: {list}."
 }

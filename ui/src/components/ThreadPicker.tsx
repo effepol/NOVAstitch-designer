@@ -34,6 +34,8 @@ import { useStore } from "../store";
 import type { Thread } from "../types";
 import { safeSetItem } from "../lib/storage";
 import { t } from "../nova/i18n/filum";
+import { t as nt } from "../nova/core/i18n";
+import { weightOfThread } from "../nova/core/threadWeight";
 
 const CHART_KEY = "filum.chart";
 export const lastChart = () => localStorage.getItem(CHART_KEY) ?? DEFAULT_CHART;
@@ -489,6 +491,8 @@ export function ThreadCard({ threadId }: { threadId: string }) {
         <span className="stat">
           {[th.brand, th.code].filter(Boolean).join(" ") || t("filum.finestre.custom_colour")} · {th.color.toUpperCase()}
         </span>
+        {/* NOVAstitch: the thread's weight (module 0, 30/11) */}
+        <span className="stat" data-nova="core">{nt("core.thread.weight_no", { n: weightOfThread(doc, th) })}</span>
         {u && u.stitches > 0 && (
           <span className="stat">
             {u.stitches.toLocaleString()}{t("filum.finestre.st")}{u.metres.toFixed(1)}{t("filum.finestre.m_sewn")}{u.blocks.length === 1 ? t("filum.finestre.as_colour_v1", { v1: u.blocks[0] }) : t("filum.finestre.in_blocks_v1", { v1: u.blocks.join(", ") })}
