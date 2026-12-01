@@ -15,8 +15,8 @@ export interface Variety {
   id: string;
   name: { it: string; en: string };
   type: VarietyKind;
-  /** The fields the variety writes (lengths in mm, shifts as shares 0..1). */
-  values: Record<string, number[]>;
+  /** The fields the variety writes (lengths in mm, shifts as shares 0..1; tatami: maxStitchLength, one length). */
+  values: Record<string, number[] | number>;
   user?: boolean;
 }
 
@@ -40,6 +40,8 @@ export const RANGE_KEYS: Record<VarietyKind, [string, string]> = {
 };
 export const SEED_KEY: Record<VarietyKind, string> = { tatami: "seed", satin: "randomSeed" };
 export const BISATIN_KEY = "bisatin";
+/** Tatami: a variety with one length writes it in Filum's own field, so the length stays editable (Signor Poletti, 01/12). */
+export const LENGTH_KEY = "maxStitchLength";
 
 /** «Normale»: no variety (Filum's own stitches). */
 export const NORMAL_ID = "normale";
@@ -74,11 +76,16 @@ export function parseVariety(json: string): Variety | null {
   if (!values || typeof values !== "object" || Array.isArray(values)) return null;
   const [lengths, offsets] = PATTERN_KEYS[o.type];
   const keys = Object.keys(values);
-  if (!keys.length || keys.some((k) => k !== lengths && k !== offsets)) return null;
+  const single = o.type === "tatami" ? LENGTH_KEY : null;
+  if (!keys.some((k) => k === lengths || k === offsets) || keys.some((k) => k !== lengths && k !== offsets && k !== single)) return null;
+  if (single && single in values) {
+    const l = values[single];
+    if (typeof l !== "number" || !Number.isFinite(l) || l < 0.1 || l > 50 || lengths in values) return null;
+  }
   const nums = (x: unknown): x is number[] => Array.isArray(x) && x.length > 0 && x.length <= 64 && x.every((n) => typeof n === "number" && Number.isFinite(n));
   if (lengths in values && !(nums(values[lengths]) && values[lengths].every((n) => n >= 0.1 && n <= 50))) return null;
   if (offsets in values && !(nums(values[offsets]) && values[offsets].every((n) => n >= 0 && n <= 1))) return null;
-  return { id: o.id, name: { it: name.it as string, en: name.en as string }, type: o.type, values: values as Record<string, number[]> };
+  return { id: o.id, name: { it: name.it as string, en: name.en as string }, type: o.type, values: values as Record<string, number[] | number> };
 }
 
 /** The varieties of the program and of the user (file name → text); invalid files and repeated ids are skipped. */
@@ -150,7 +157,9 @@ export type Patch = Record<string, unknown>;
 /** The fields a variety writes: its own values, the rest of its kind's sequences taken away («Normale»: all of them). */
 export function varietyPatch(kind: VarietyKind, v: Variety | null): Patch {
   const out: Patch = {};
-  for (const k of PATTERN_KEYS[kind]) out[k] = v && v.type === kind && k in v.values ? [...v.values[k]] : undefined;
+  for (const k of PATTERN_KEYS[kind]) out[k] = v && v.type === kind && k in v.values ? [...(v.values[k] as number[])] : undefined;
+  // one length: Filum's field (never taken away: «Normale» keeps the length the object has)
+  if (kind === "tatami" && v && v.type === kind && typeof v.values[LENGTH_KEY] === "number") out[LENGTH_KEY] = v.values[LENGTH_KEY];
   return out;
 }
 
@@ -166,7 +175,7 @@ export const bisatinPatch = (on: boolean): Patch => ({ [BISATIN_KEY]: on ? true 
 
 /** The fields of module n a patch may touch on a stitch of this kind. */
 function allowed(kind: VarietyKind): Set<string> {
-  return new Set([...PATTERN_KEYS[kind], ...RANGE_KEYS[kind], SEED_KEY[kind], ...(kind === "satin" ? [BISATIN_KEY] : [])]);
+  return new Set([...PATTERN_KEYS[kind], ...RANGE_KEYS[kind], SEED_KEY[kind], ...(kind === "satin" ? [BISATIN_KEY] : [LENGTH_KEY])]);
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -215,7 +224,7 @@ export function varietyInUse(st: StitchParams, kind: VarietyKind, all: Variety[]
   const s = st as unknown as Record<string, unknown>;
   const [lk, ok] = PATTERN_KEYS[kind];
   if (s[lk] === undefined && s[ok] === undefined) return NORMAL_ID;
-  const hit = all.find((v) => v.type === kind && same(v.values[lk], s[lk]) && same(v.values[ok], s[ok]));
+  const hit = all.find((v) => v.type === kind && same(v.values[lk], s[lk]) && same(v.values[ok], s[ok]) && (!(LENGTH_KEY in v.values) || same(v.values[LENGTH_KEY], s[LENGTH_KEY])));
   return hit ? hit.id : null;
 }
 

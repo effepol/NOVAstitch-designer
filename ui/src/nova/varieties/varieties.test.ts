@@ -20,7 +20,7 @@ import { nsdText } from "../format/serialize";
 import { installPresetCommands } from "../presets/commands";
 import { parsePreset } from "../presets/preset";
 import { setPresetList } from "../presets/registry";
-import { reloadVarieties, setSources } from "./load";
+import { openUserFolder, reloadVarieties, setSources, type FolderOpener } from "./load";
 import { installVarieties } from "./install";
 import { SET_COMMAND, VarietyFields } from "./Panel";
 import { thumbnail, thumbnailCount } from "./thumbs";
@@ -47,6 +47,8 @@ import anchors from "./anchors.json";
 
 const here = path.resolve(process.cwd(), "src/nova/varieties");
 const libDir = path.join(here, "library");
+/** The varieties in the program (Signor Poletti, 26/11 and 01/12). */
+const SHIPPED = ["lungo-corto-tatami", "lungo-corto-satin", "piatto", "multicolonna", "rotante", "zigzag", "mattoni"];
 const shipped = Object.fromEntries(readdirSync(libDir).filter((f) => f.endsWith(".json")).map((f) => [f, readFileSync(path.join(libDir, f), "utf8")]));
 
 (async () => {
@@ -75,10 +77,10 @@ const shipped = Object.fromEntries(readdirSync(libDir).filter((f) => f.endsWith(
   const ls = varietyById("lungo-corto-satin");
   check(!!lc && lc.name.it === "Lungo-corto" && lc.name.en === "Long-short" && lc.type === "tatami", "n.13 Lungo-corto tatami incluso, con nome IT/EN");
   check(!!ls && ls.type === "satin" && ls.name.it === "Lungo-corto", "n.13 Lungo-corto satin incluso");
-  check(!threw && varietyList().length === 2, `n.13 i file non validi della cartella utente sono saltati senza errore (${varietyList().map((v) => v.id).join(", ")})`);
+  check(!threw && varietyList().length === SHIPPED.length, `n.13 i file non validi della cartella utente sono saltati senza errore (${varietyList().map((v) => v.id).join(", ")})`);
   user["mia.json"] = JSON.stringify({ id: "mia", name: { it: "La mia", en: "Mine" }, type: "tatami", values: { lengthPattern: [3, 3, 1.5] } });
   await reloadVarieties();
-  check(varietyById("mia")?.user === true && varietyList("tatami").length === 2, "n.13 un file aggiunto nella cartella diventa una voce");
+  check(varietyById("mia")?.user === true && varietyList("tatami").length === 7, "n.13 un file aggiunto nella cartella diventa una voce");
   check(parseVariety(JSON.stringify({ id: "normale", name: { it: "N", en: "N" }, type: "tatami", values: { lengthPattern: [3] } })) === null, "n.13 «normale» è riservato");
   check(loadVarieties({ "a.json": shipped["lungo-corto-tatami.json"], "b.json": shipped["lungo-corto-tatami.json"] }).length === 1, "n.13 un id ripetuto è saltato");
   // the provisional values, the same in the files and in the constants
@@ -174,6 +176,43 @@ const shipped = Object.fromEntries(readdirSync(libDir).filter((f) => f.endsWith(
   check(normalS !== lcS, "n.15 satin: Normale e Lungo-corto danno immagini diverse");
   await thumbnail(lc!.id, "tatami", varietyPatch("tatami", lc!), plan);
   check(calls === 4 && thumbnailCount() === 4, `n.15 tenute in memoria: il core è chiamato una volta per varietà (${calls})`);
+  // the varieties of 01/12: one length in Filum's field, a picture each, all different
+  const pics = new Set([normalT, lcT]);
+  for (const id of ["piatto", "multicolonna", "rotante", "zigzag", "mattoni"]) {
+    const v = varietyById(id)!;
+    check(!!v && v.type === "tatami" && typeof v.values.maxStitchLength === "number" && !("lengthPattern" in v.values), `${id}: inclusa, una lunghezza in maxStitchLength`);
+    const patch = varietyPatch("tatami", v);
+    check(patch.maxStitchLength === v.values.maxStitchLength && JSON.stringify(patch.offsetPattern) === JSON.stringify(v.values.offsetPattern) && patch.lengthPattern === undefined, `${id}: scrive maxStitchLength e offsetPattern`);
+    pics.add(await thumbnail(id, "tatami", patch, plan));
+  }
+  check(pics.size === 7, `miniature: Normale, Lungo-corto e le cinque nuove tutte diverse (${pics.size})`);
+  // the length stays usable: changed by hand it is no longer the variety, and «Normale» keeps it
+  load([obj("p", defaultStitch("fill"))]);
+  runCommand(SET_COMMAND, { ids: ["p"], patch: varietyPatch("tatami", varietyById("piatto")!) });
+  check(fill("p").maxStitchLength === 3.5 && varietyInUse(get("p").stitch, "tatami") === "piatto" && (get("p").nova?.edited ?? []).includes("stitch.maxStitchLength"), "Piatto: lunghezza 3,5 mm nel campo normale, voce in uso, in nova.edited");
+  st().updateStitch("p", { maxStitchLength: 3 });
+  check(varietyInUse(get("p").stitch, "tatami") === null, "lunghezza cambiata a mano: valori propri");
+  runCommand(SET_COMMAND, { ids: ["p"], patch: varietyPatch("tatami", null) });
+  check(fill("p").maxStitchLength === 3 && !("offsetPattern" in fill("p")), "Normale toglie lo spostamento e lascia la lunghezza");
+  check(parseVariety(JSON.stringify({ id: "x", name: { it: "X", en: "X" }, type: "satin", values: { maxStitchLength: 3, splitOffsetPattern: [0] } })) === null, "maxStitchLength solo nel tatami");
+  check(parseVariety(JSON.stringify({ id: "x", name: { it: "X", en: "X" }, type: "tatami", values: { maxStitchLength: 3 } })) === null, "una lunghezza sola senza spostamenti non è una varietà");
+
+  // the user's folder: made if missing, with its note, then shown (desktop only)
+  const made: string[] = [];
+  const files = new Map<string, string>();
+  const opener: FolderOpener = {
+    ensureDir: async (d) => void made.push(d),
+    exists: async (f) => files.has(f),
+    write: async (f, x) => void files.set(f, x),
+    reveal: async (f) => void made.push(`reveal ${f}`),
+  };
+  await openUserFolder(opener);
+  check(made.join() === "varieta,reveal varieta/LEGGIMI.txt" && (files.get("varieta/LEGGIMI.txt") ?? "").includes("offsetPattern"), `«Apri cartella varietà»: crea la cartella, ci scrive LEGGIMI.txt, la apre (${made.join()})`);
+  files.set("varieta/LEGGIMI.txt", "mio");
+  await openUserFolder(opener);
+  check(files.get("varieta/LEGGIMI.txt") === "mio", "una nota già presente non è riscritta");
+  const browser = renderToStaticMarkup(createElement(VarietyFields, { o: get("p"), targets: ["p"], up: () => {}, live: () => {}, begin: () => {} }));
+  check(!browser.includes("n.folder.open"), "fuori dall'app desktop niente pulsanti della cartella");
 
   // ---- n.16: texts IT/EN, anchors n.*
   const keysIt = Object.keys(it).sort();

@@ -17,5 +17,10 @@
   "n.bisatin": "Bisatin (two columns)",
   "n.bisatin.title": "Two columns half as wide, the second sewn on the way back: for wide columns",
   "n.foam": "Variety and Bisatin are not available on a satin over foam.",
-  "n.command.set": "Stitch variety"
+  "n.command.set": "Stitch variety",
+  "n.folder.open": "Open varieties folder",
+  "n.folder.open.title": "The folder of your varieties: one .json file per variety. Made if missing.",
+  "n.folder.reload": "Reload",
+  "n.folder.reload.title": "Reads the varieties folder again (after adding a file)",
+  "n.folder.readme": "NOVAstitch Designer varieties\n\nOne .json file per variety, for example mine.json:\n\n{\n  \"id\": \"mine\",\n  \"name\": { \"it\": \"La mia\", \"en\": \"Mine\" },\n  \"type\": \"tatami\",\n  \"values\": { \"maxStitchLength\": 4.0, \"offsetPattern\": [0, 0.5] }\n}\n\nid: lower-case letters, digits and hyphens. type: tatami or satin.\nTatami: maxStitchLength (one length, mm) or lengthPattern (lengths in turn, mm), offsetPattern (shift of row k, a share of the length from 0 to 1).\nSatin: splitLengthPattern, splitOffsetPattern.\nA file that is not valid is skipped. After adding a file: «Reload» in the Variety panel.\n"
 }
