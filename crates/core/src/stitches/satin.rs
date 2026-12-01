@@ -1320,3 +1320,214 @@ mod ink_parity_tests {
         assert!(a.dist(b) < 1e-9 && a.dist(pt(0.0, 3.0)) < 1e-9, "in proportion: {a:?} {b:?}");
     }
 }
+
+// ---------------------------------------------------------------------------
+// NOVAstitch («b parte 3», 01/12): a satin column that keeps the start (S)
+// and end (E) the user set, when S is in the middle of the column. Straight
+// stitches run under the column from S to an end X, the underlay is sewn once
+// (starting and ending at X), then the satin; with E in the middle too, the
+// satin is sewn in two stretches meeting at E: X → E, straight stitches under
+// the rest to the other end Y, then Y → E.
+
+/// How near an end of the column (along it, mm) S may be and still count as at that end.
+const AT_END: f64 = 1.0;
+/// Length of the straight stitches under the column, mm.
+const UNDER_RUN: f64 = 2.5;
+
+/// A place along the column: the section and how far along it (0..1).
+#[derive(Clone, Copy, Debug)]
+struct Along {
+    section: usize,
+    t: f64,
+    /// Distance from the column's start along its centre, mm.
+    s: f64,
+}
+
+/// The column's centre, sampled section by section (every ~0.2 mm).
+fn centre(geo: &SatinGeometry) -> Vec<(Point, Along)> {
+    let mut out: Vec<(Point, Along)> = Vec::new();
+    let mut s = 0.0;
+    for (k, (s0, s1)) in geo.sections.iter().enumerate() {
+        let (c0, c1) = (cumulative_lengths(s0), cumulative_lengths(s1));
+        let (l0, l1) = (*c0.last().unwrap_or(&0.0), *c1.last().unwrap_or(&0.0));
+        let n = ((l0.max(l1) / 0.2).ceil() as usize).clamp(1, 4000);
+        for j in 0..=n {
+            if k > 0 && j == 0 {
+                continue;
+            }
+            let t = j as f64 / n as f64;
+            let q = point_at(s0, &c0, l0 * t).lerp(point_at(s1, &c1, l1 * t), 0.5);
+            if let Some(&(prev, _)) = out.last() {
+                s += prev.dist(q);
+            }
+            out.push((q, Along { section: k, t, s }));
+        }
+    }
+    out
+}
+
+/// The place along the column nearest a point.
+fn nearest(c: &[(Point, Along)], p: Point) -> Option<(usize, Along)> {
+    c.iter().enumerate().min_by(|a, b| a.1 .0.dist(p).partial_cmp(&b.1 .0.dist(p)).unwrap()).map(|(i, x)| (i, x.1))
+}
+
+/// The column cut at a place: (start → there, there → end).
+fn cut(geo: &SatinGeometry, at: Along) -> (SatinGeometry, SatinGeometry) {
+    let (s0, s1) = &geo.sections[at.section];
+    let (c0, c1) = (cumulative_lengths(s0), cumulative_lengths(s1));
+    let (l0, l1) = (*c0.last().unwrap_or(&0.0), *c1.last().unwrap_or(&0.0));
+    let a = (substring(s0, &c0, 0.0, l0 * at.t), substring(s1, &c1, 0.0, l1 * at.t));
+    let b = (substring(s0, &c0, l0 * at.t, l0), substring(s1, &c1, l1 * at.t, l1));
+    let mut first: Vec<(Vec<Point>, Vec<Point>)> = geo.sections[..at.section].to_vec();
+    if a.0.len() >= 2 && a.1.len() >= 2 {
+        first.push(a);
+    }
+    let mut second: Vec<(Vec<Point>, Vec<Point>)> = Vec::new();
+    if b.0.len() >= 2 && b.1.len() >= 2 {
+        second.push(b);
+    }
+    second.extend(geo.sections[at.section + 1..].iter().cloned());
+    (SatinGeometry { sections: first }, SatinGeometry { sections: second })
+}
+
+/// Straight stitches along `path`, flagged as travel under the column (the first point left out).
+fn under_run(run: &mut Run, path: &[Point]) {
+    if path.len() < 2 {
+        return;
+    }
+    for q in running_stitch(path, UNDER_RUN, 0.1).into_iter().skip(1) {
+        push(run, q, flags::TRAVEL);
+    }
+}
+
+/// A satin column with the user's start and end (see above); `None` when S is not set, or
+/// is at an end (then the column is chosen and sewn as before), or the column is not a
+/// plain one (several columns, foam, bisatin: as before).
+pub fn satin_with_ends(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::FabricProfile, start: Option<Point>, end: Option<Point>) -> Option<Vec<Run>> {
+    let s_pt = start?;
+    if (p.multi && paths.len() > 1) || p.bisatin || p.foam.is_some() {
+        return None;
+    }
+    let geo = satin_geometry(paths, p)?;
+    let c = centre(&geo);
+    let total = c.last()?.1.s;
+    if total < 2.0 * AT_END {
+        return None;
+    }
+    let (_, sa) = nearest(&c, s_pt)?;
+    if sa.s < AT_END || sa.s > total - AT_END {
+        return None;
+    }
+    let ea = end.and_then(|e| nearest(&c, e).map(|x| x.1));
+    let e_at_end = ea.is_some_and(|a| a.s < AT_END || a.s > total - AT_END);
+    // X: the end the straight stitches go to — the nearest without E, else the one on the side away from E
+    let x_is_start = match ea {
+        None => sa.s <= total - sa.s,
+        Some(a) if e_at_end => a.s > total / 2.0,
+        Some(a) => a.s >= sa.s,
+    };
+    // the column from X to Y
+    let geo = if x_is_start { geo } else { reversed(&geo) };
+    let c = centre(&geo);
+    let (si, _) = nearest(&c, s_pt)?;
+    let e_on = ea.and(end).filter(|_| !e_at_end).and_then(|e| nearest(&c, e));
+
+    let (extra_pull, density) = (fabric.pull_comp, fabric.density_scale);
+    let w = if p.underlay_auto {
+        let pairs = plot_points_on_rails(&geo, 1.0, 0.0, 0.0);
+        pairs.iter().map(|(a, b)| a.dist(*b)).sum::<f64>() / pairs.len().max(1) as f64
+    } else {
+        0.0
+    };
+    let which = super::underlay::satin_underlay(w, p, fabric);
+    let passes = super::underlay::satin_contour_passes(w, p, fabric);
+
+    let mut run: Run = Vec::new();
+    // 1. S, then straight stitches along the centre to X
+    push(&mut run, s_pt, flags::TRAVEL);
+    let to_x: Vec<Point> = std::iter::once(s_pt).chain(c[..=si].iter().rev().map(|x| x.0)).collect();
+    under_run(&mut run, &to_x);
+    // 2. the underlay, all together; back to X under the column if it ended elsewhere
+    let x = c[0].0;
+    let before = run.len();
+    underlay(&geo, p, which, passes, &mut run, density);
+    if run.len() > before {
+        if let Some(&(at, _)) = run.last() {
+            if at.dist(x) > 0.5 {
+                let (ai, _) = nearest(&c, at)?;
+                let back: Vec<Point> = std::iter::once(at).chain(c[..=ai].iter().rev().map(|q| q.0)).collect();
+                under_run(&mut run, &back);
+            }
+        }
+    }
+    // 3. the satin: X → Y, or X → E, straight stitches under the rest to Y, then Y → E
+    match e_on {
+        None => {
+            for q in top_layer(&geo, p, extra_pull, density) {
+                push(&mut run, q, 0);
+            }
+        }
+        Some((ei, ea)) => {
+            let (one, two) = cut(&geo, ea);
+            let mut last = c[ei].0;
+            if !one.sections.is_empty() {
+                for q in top_layer(&one, p, extra_pull, density) {
+                    push(&mut run, q, 0);
+                    last = q;
+                }
+            }
+            if !two.sections.is_empty() {
+                let (li, _) = nearest(&c, last)?;
+                let to_y: Vec<Point> = std::iter::once(last).chain(c[li..].iter().map(|q| q.0)).collect();
+                under_run(&mut run, &to_y);
+                for q in top_layer(&reversed(&two), p, extra_pull, density) {
+                    push(&mut run, q, 0);
+                }
+            }
+        }
+    }
+    // 4. the last stitch at E
+    if let Some(e) = end {
+        if run.last().is_some_and(|q| q.0.dist(e) > 0.05) {
+            push(&mut run, e, 0);
+        }
+    }
+    Some(vec![run])
+}
+
+#[cfg(test)]
+mod ends_tests {
+    use super::*;
+    use crate::geom::pt;
+    use crate::model::Fabric;
+
+    fn column() -> Vec<SubPath> {
+        vec![SubPath::polyline(&[pt(10.0, 40.0), pt(60.0, 40.0)], false), SubPath::polyline(&[pt(10.0, 46.0), pt(60.0, 46.0)], false)]
+    }
+    fn params() -> SatinParams {
+        SatinParams { underlay_auto: false, center_walk: false, contour_underlay: true, zigzag_underlay: true, ..SatinParams::default() }
+    }
+
+    #[test]
+    fn a_start_at_an_end_or_none_keeps_the_column_as_before() {
+        let f = Fabric::Cotton.profile();
+        assert!(satin_with_ends(&column(), &params(), &f, None, None).is_none());
+        assert!(satin_with_ends(&column(), &params(), &f, Some(pt(10.2, 43.0)), Some(pt(40.0, 43.0))).is_none(), "S at an end: as before");
+    }
+
+    #[test]
+    fn start_and_end_in_the_middle_begin_at_s_end_at_e_and_cover_the_column() {
+        let f = Fabric::Cotton.profile();
+        let (s, e) = (pt(25.0, 43.0), pt(45.0, 43.0));
+        let run = &satin_with_ends(&column(), &params(), &f, Some(s), Some(e)).unwrap()[0];
+        assert!(run[0].0.dist(s) < 1e-6 && run.last().unwrap().0.dist(e) < 1e-6, "first at S, last at E");
+        // straight stitches: inside the column; underlay once, after them and before the cover
+        let first_top = run.iter().position(|q| q.1 == 0).unwrap();
+        let unders: Vec<usize> = (0..run.len()).filter(|&i| run[i].1 & flags::UNDERLAY != 0).collect();
+        assert!(!unders.is_empty() && unders.windows(2).all(|w| w[1] == w[0] + 1) && *unders.last().unwrap() < first_top);
+        assert!(run.iter().filter(|q| q.1 & flags::TRAVEL != 0).all(|q| q.0.x >= 9.9 && q.0.x <= 60.1 && q.0.y >= 39.9 && q.0.y <= 46.1));
+        // the cover reaches both ends
+        let xs: Vec<f64> = run.iter().filter(|q| q.1 == 0).map(|q| q.0.x).collect();
+        assert!(xs.iter().cloned().fold(f64::INFINITY, f64::min) < 11.0 && xs.iter().cloned().fold(0.0, f64::max) > 59.0);
+    }
+}
