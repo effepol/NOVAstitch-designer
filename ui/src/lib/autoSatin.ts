@@ -13,6 +13,7 @@
 import type { DesignObject, PathNode, SubPath, Vec2 } from "../types";
 import { cubicAt, flattenSubPath, isCurved, segmentOf, splitCubic } from "./bezier";
 import { satinRailIndices, uid } from "./geometry";
+import { keepEnds } from "../nova/sequence/keepEnds";
 
 export interface AutoSatinOptions {
   /** Keep the order of the objects (only split them and add underpaths). */
@@ -596,6 +597,8 @@ export function autoSatin(objects: DesignObject[], opts: AutoSatinOptions = {}):
 
   // 7. objects; a jump that shows (more than 1 mm off both satins) is a trim
   const out: DesignObject[] = [];
+  /** The object each one was made from (NOVAstitch, «b parte 3»: its start and end go on to them). */
+  const from: DesignObject[] = [];
   const trims = new Set<number>();
   let n = 1;
   for (const op of merged) {
@@ -614,14 +617,13 @@ export function autoSatin(objects: DesignObject[], opts: AutoSatinOptions = {}):
     if (op.kind === "run") {
       const src = objects[op.from];
       const len = src.stitch.type === "satin" ? (src.stitch.underlayStitchLength ?? 2.5) : src.stitch.type === "running" ? src.stitch.length : 2.5;
+      from.push(src);
       out.push({
         ...src,
         id: uid(),
         name: `AutoSatin Running Stitch ${n++}`,
         paths: [{ closed: false, nodes: simplify(op.pts).map((p) => ({ p })) }],
         stitch: { type: "running", length: len, tolerance: 0.2, repeats: 1, beanRepeats: 0 },
-        start: undefined,
-        end: undefined,
         trimAfter: false,
         stopAfter: false,
         text: undefined,
@@ -641,20 +643,28 @@ export function autoSatin(objects: DesignObject[], opts: AutoSatinOptions = {}):
     const st = src.stitch;
     // the centre walk underlay sewn an even number of times, so the column ends where it began its underlay
     const walk = st.centerWalkRepeats ?? 2;
+    from.push(src);
     out.push({
       ...src,
       id: uid(),
       name: `AutoSatin ${n++}`,
       paths,
       stitch: { ...st, reverse: op.reverse, swapRails: whole || !s.rails ? st.swapRails : false, centerWalkRepeats: walk % 2 ? Math.max(2, walk - 1) : walk, guides: whole ? st.guides : undefined },
-      start: undefined,
-      end: undefined,
       trimAfter: false,
       stopAfter: false,
       text: undefined,
       group: undefined,
       clone: undefined,
     });
+  }
+  // NOVAstitch («b parte 3»): each object's start and end go to the piece made from it that holds them (or the nearest within 2 mm)
+  for (const src of new Set(from)) {
+    if (!src.start && !src.end) {
+      from.forEach((f, i) => f === src && (out[i] = { ...out[i], start: undefined, end: undefined }));
+      continue;
+    }
+    const idx = from.map((f, i) => (f === src ? i : -1)).filter((i) => i >= 0);
+    keepEnds(src, idx.map((i) => out[i])).forEach((o, k) => (out[idx[k]] = o));
   }
   // 8. trims: on the object before each trimmed jump, and the underpath right after it left out
   if (opts.trim) {

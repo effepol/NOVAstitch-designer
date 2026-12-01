@@ -6,6 +6,7 @@
 import type { DesignObject, SatinParams, SubPath, Vec2 } from "../types";
 import { flattenSubPath } from "./bezier";
 import { satinRailIndices, uid } from "./geometry";
+import { keepEnds } from "../nova/sequence/keepEnds";
 
 const lerp = (a: Vec2, b: Vec2, t: number): Vec2 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 
@@ -73,7 +74,8 @@ export function splitSatin(o: DesignObject, stripes: Stripe[], overlap = 0.2): D
   const total = stripes.reduce((a, s) => a + Math.max(0, s.width), 0) || 1;
   const ov = overlap / width;
   let at = 0;
-  return stripes.map((s, k) => {
+  // NOVAstitch («b parte 3»): the start and end go to the piece that holds them (or the nearest within 2 mm)
+  return keepEnds(o, stripes.map((s, k) => {
     const share = Math.max(0, s.width) / total;
     const t0 = Math.max(0, at - (k > 0 ? ov : 0));
     const t1 = Math.min(1, at + share + (k < stripes.length - 1 ? ov : 0));
@@ -88,8 +90,6 @@ export function splitSatin(o: DesignObject, stripes: Stripe[], overlap = 0.2): D
       name: `${o.name} · stripe ${k + 1}`,
       thread: s.thread,
       paths: [rail(a), rail(b)],
-      start: undefined,
-      end: undefined,
       // the first stripe carries the underlay for the whole column
       stitch: {
         ...st,
@@ -97,5 +97,5 @@ export function splitSatin(o: DesignObject, stripes: Stripe[], overlap = 0.2): D
         ...(k > 0 ? { underlayAuto: false, centerWalk: false, contourUnderlay: false, zigzagUnderlay: false } : {}),
       },
     } as DesignObject;
-  });
+  }));
 }

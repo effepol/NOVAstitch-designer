@@ -10,6 +10,7 @@ import { flatten, satinRailIndices, uid } from "./geometry";
 import { parentOf, withParent } from "./groups";
 import { pruneGroups } from "./layerRows";
 import { tartanLayers } from "./tartan";
+import { keepEnds } from "../nova/sequence/keepEnds";
 
 type Hit = { sp: number; seg: number; t: number; p: Vec2; d: number };
 
@@ -145,9 +146,10 @@ export function cutSatinObject(o: DesignObject, q: Vec2): DesignObject[] | null 
     const keep = (p: Vec2) => (k === 0 ? inFirst(p) : !inFirst(p));
     const railsK = [pa2[k], pb2[k]];
     const st = { ...o.stitch, guides: guides.filter((g) => keep([(g[0][0] + g[1][0]) / 2, (g[0][1] + g[1][1]) / 2])) };
-    return { ...o, id: uid(), name: `${o.name} ${k ? "b" : "a"}`, start: undefined, end: undefined, paths: [...railsK, ...rungs.filter((r) => keep(mid(r)))], stitch: st };
+    return { ...o, id: uid(), name: `${o.name} ${k ? "b" : "a"}`, paths: [...railsK, ...rungs.filter((r) => keep(mid(r)))], stitch: st };
   };
-  return [half(0), half(1)];
+  // NOVAstitch («b parte 3»): the start and end go to the piece that holds them (or the nearest within 2 mm)
+  return keepEnds(o, [half(0), half(1)]);
 }
 
 export function cutPathObject(o: DesignObject, q: Vec2): DesignObject[] | null {
@@ -155,17 +157,18 @@ export function cutPathObject(o: DesignObject, q: Vec2): DesignObject[] | null {
   if (!hit) return null;
   const sp = o.paths[hit.sp];
   const parts = splitSubPath(sp, hit.seg, hit.t);
-  const strip = (x: DesignObject): DesignObject => ({ ...x, start: undefined, end: undefined });
+  // NOVAstitch («b parte 3»): the start and end go to the piece that holds them (or the nearest within 2 mm)
+  const strip = (x: DesignObject): DesignObject => keepEnds(o, [x])[0];
   if (parts.length === 1) {
     // a closed path was opened: still one object
     return [strip({ ...o, paths: o.paths.map((p, i) => (i === hit.sp ? parts[0] : p)) })];
   }
   const before = o.paths.slice(0, hit.sp);
   const after = o.paths.slice(hit.sp + 1);
-  return [
-    strip({ ...o, id: uid(), name: `${o.name} a`, paths: [...before, parts[0]] }),
-    strip({ ...o, id: uid(), name: `${o.name} b`, paths: [parts[1], ...after] }),
-  ];
+  return keepEnds(o, [
+    { ...o, id: uid(), name: `${o.name} a`, paths: [...before, parts[0]] },
+    { ...o, id: uid(), name: `${o.name} b`, paths: [parts[1], ...after] },
+  ]);
 }
 
 /** Sutherland–Hodgman clip of a ring against the half-plane side(p) ≥ 0. */
@@ -210,11 +213,11 @@ export function cutFillObject(o: DesignObject, a: Vec2, b: Vec2): DesignObject[]
   const left = half(1);
   const right = half(-1);
   if (!left.length || !right.length) return null;
-  const strip = { start: undefined, end: undefined };
-  return [
-    { ...o, ...strip, id: uid(), name: `${o.name} a`, paths: left },
-    { ...o, ...strip, id: uid(), name: `${o.name} b`, paths: right },
-  ];
+  // NOVAstitch («b parte 3»): the start and end go to the piece that holds them (or the nearest within 2 mm)
+  return keepEnds(o, [
+    { ...o, id: uid(), name: `${o.name} a`, paths: left },
+    { ...o, id: uid(), name: `${o.name} b`, paths: right },
+  ]);
 }
 
 /** A cut half of a layer: in the half's own gradient / tartan / blend `to` (the set was `from`). */

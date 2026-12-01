@@ -8,6 +8,7 @@ import type { DesignObject, StitchDocument, TartanParams } from "../types";
 import { defaultFill, uid } from "./geometry";
 import { parentOf, withParent } from "./groups";
 import { pruneGroups } from "./layerRows";
+import { keepEnds } from "../nova/sequence/keepEnds";
 
 export interface TartanStripe {
   color: string;
@@ -238,7 +239,8 @@ export function syncTartan(doc: StitchDocument, group: string, params: Omit<Tart
     }
     return t.id;
   };
-  const made: DesignObject[] = colors.map((color, layer) => {
+  // NOVAstitch («b parte 3»): the start and end go to the piece that holds them (or the nearest within 2 mm)
+  const made: DesignObject[] = keepEnds(base, colors.map((color, layer) => {
     const was = layers[layer] ?? base;
     return {
       ...was,
@@ -247,11 +249,9 @@ export function syncTartan(doc: StitchDocument, group: string, params: Omit<Tart
       paths: base.paths,
       thread: threadFor(color),
       group: base.group ?? group,
-      start: layer === 0 ? base.start : undefined,
-      end: undefined,
       stitch: { ...(base.stitch as Extract<DesignObject["stitch"], { type: "fill" }>), tartan: { ...params, layer, group } },
     };
-  });
+  }));
   // the layers stay where the first one is in the sewing order
   const ids = new Set(layers.map((o) => o.id));
   const at = doc.objects.findIndex((o) => ids.has(o.id));

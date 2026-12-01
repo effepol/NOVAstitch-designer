@@ -5,7 +5,7 @@
 // width a satin along its outline; the two move together (one group).
 
 import type { DesignObject, PathNode, StitchDocument, SubPath, Thread, Vec2 } from "../../types";
-import { boundsOfPoints, defaultFill, defaultSatin, ellipsePath, flatten, rectPath, transformPaths, uid, type Mat } from "../../lib/geometry";
+import { applyMat, boundsOfPoints, defaultFill, defaultSatin, ellipsePath, flatten, rectPath, transformPaths, uid, type Mat } from "../../lib/geometry";
 import { mergeThreads, remapThreads } from "../../lib/copies";
 import { getLanguage, t } from "../core/i18n";
 import "./texts";
@@ -205,7 +205,8 @@ export function insertItem(doc: StitchDocument, p: InsertParams): StitchDocument
     const objects = src.objects.map((o) => {
       const { clone: _c, ...plain } = o;
       void _c;
-      return remapThreads({ ...plain, id: uid(), group, paths: transformPaths(o.paths, m), start: undefined, end: undefined }, (id) => map.get(id) ?? id);
+      // NOVAstitch («b parte 3»): the start and end placed with the piece
+      return remapThreads({ ...plain, id: uid(), group, paths: transformPaths(o.paths, m), start: o.start && applyMat(m, o.start), end: o.end && applyMat(m, o.end) }, (id) => map.get(id) ?? id);
     });
     return { ...doc, threads: [...doc.threads, ...add], objects: [...doc.objects, ...objects], groupNames: { ...doc.groupNames, [group]: name } };
   }
