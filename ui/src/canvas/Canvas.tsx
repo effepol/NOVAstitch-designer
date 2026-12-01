@@ -103,7 +103,7 @@ import { loadFont } from "../lib/fonts";
 import { layerClick, layerHit, onCanvasRedraw } from "../nova/core/registry";
 import { HINT_MS, hintVisible, onToolPicked } from "../nova/core/canvasHint";
 import { t, tn } from "../nova/i18n/filum";
-import { activateDrawingTool, activeStitchLine, drawingTool, oneToOneScale, setCanvasPointer, setFilumLastPoint, systemCursorHidden, toolKey, toolPointer, useRegistry, type ToolPointerEvent } from "../nova/core/registry";
+import { activateDrawingTool, activeStitchLine, drawingTool, drawingToolHint, oneToOneScale, setCanvasPointer, setFilumLastPoint, systemCursorHidden, toolKey, toolPointer, useRegistry, type ToolPointerEvent } from "../nova/core/registry";
 
 /** NOVAstitch: a canvas pointer event, as a registered drawing tool receives it (mm, left or right button). */
 const novaPointer = (kind: ToolPointerEvent["kind"], e: React.PointerEvent, p: Vec2, scale: number): ToolPointerEvent => ({
@@ -359,6 +359,8 @@ export function Canvas() {
   const rightRef = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   /** NOVAstitch: a registered drawing tool got the button press (the release goes to it too). */
   const novaDownRef = useRef(false);
+  // NOVAstitch: where the cursor is over a module's drawing tool (mm), for its label's place
+  const novaHoverRef = useRef<Vec2 | null>(null);
   /** NOVAstitch: a left press (select tool) on a module's canvas layer that answered hit: a click on release, Filum's press if it drags. */
   const layerPressRef = useRef<{ e: React.PointerEvent; p: Vec2 } | null>(null);
   const layerReplayRef = useRef(false);
@@ -515,6 +517,11 @@ export function Canvas() {
             for (const w of cornerWidgets(sp)) cornersOv!.push({ p: [w.p[0] + w.dir[0] * off, w.p[1] + w.dir[1] * off] });
           });
         if (dragRef.current?.kind === "corner") cornersOv = [];
+      }
+      // NOVAstitch: a module's drawing tool gives its own label (registry hint(), Signor Poletti 01/12): bottom centre, same 10 s
+      if (drawingTool(s.tool)) {
+        const text = drawingToolHint(s.tool);
+        iRef.current.tooltip = text ? { p: novaHoverRef.current ?? [NaN, NaN], text } : null;
       }
       const interactive: InteractiveOverlay = {
         ...iRef.current,
@@ -1745,6 +1752,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
     const d = dragRef.current;
     // NOVAstitch: a registered drawing tool follows the pointer (not while panning)
     if (!d && toolPointer(s.tool, novaPointer("move", e, p, s.view.scale))) {
+      novaHoverRef.current = p;
       if (canvasRef.current) canvasRef.current.style.cursor = drawingTool(s.tool)?.cursor ?? "crosshair";
       draw();
       return;
