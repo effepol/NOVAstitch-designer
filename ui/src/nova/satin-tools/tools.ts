@@ -6,22 +6,23 @@
 
 import { Columns2, Scissors } from "lucide-react";
 import { activeThreadOf, useStore } from "../../store";
-import type { PathNode, SubPath, Vec2 } from "../../types";
+import type { DesignObject, PathNode, SubPath, Vec2 } from "../../types";
 import { registerDrawingTool, type LayerInfo, type ToolPointerEvent } from "../core/registry";
 import { runCommand } from "../core/commands";
 import { currentMode } from "../core/mode";
 import { t } from "../core/i18n";
 import { draftStep, emptyDraft, previewOf, type TwoRailDraft } from "./twoRails";
-import { planSplit, regionsOf, splitWarnings, type Line } from "./split";
+import { lineStatus, planSplit, regionsOf, snapToOutline, splitWarnings, type Line } from "./split";
 import "./texts";
 
-/** Colours of the preview: rail 1 blue, rail 2 orange, rungs grey, cut lines brown, direction lines red. */
+/** Colours of the preview: rail 1 blue, rail 2 orange, rungs grey, cut lines brown, direction lines red, lines that do not count grey. */
 export const COLORS = {
   rail1: "#1f6feb",
   rail2: "#f08c00",
   rung: "#8a8a8a",
   cut: "#8b4513",
   direction: "#d62828",
+  invalid: "#a0a0a0",
   edge: "#ffffff",
 } as const;
 
@@ -126,34 +127,58 @@ function twoRailsPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
 // ---------------------------------------------------------------------------
 // «Dividi e dirigi»
 
-/** The lines drawn, in order: brown cuts and red directions. */
+/** The lines drawn, in order: brown cuts and red directions, their ends on the shape's outline. */
 let lines: { line: Line; kind: "cut" | "direction" }[] = [];
 let pending: { line: Line; kind: "cut" | "direction" } | null = null;
+/** An end of a drawn line being dragged (it slides along the outline). */
+let dragging: { index: number; end: 0 | 1 } | null = null;
 const of = (kind: "cut" | "direction") => lines.filter((l) => l.kind === kind).map((l) => l.line);
 
+/** The lines drawn so far (for the tests and the panel). */
+export const splitLines = (): { line: Line; kind: "cut" | "direction" }[] => lines.map((l) => ({ line: [l.line[0], l.line[1]], kind: l.kind }));
+
 /** The selected shape the tool works on: an unlocked object with closed outlines. */
-function target(): string | null {
+function targetObject(): DesignObject | null {
   const s = useStore.getState();
   const o = s.doc.objects.find((x) => x.id === s.selection[0]);
-  return o && !o.locked && !o.text && regionsOf(o).length ? o.id : null;
+  return o && !o.locked && !o.text && regionsOf(o).length ? o : null;
 }
+const target = () => targetObject()?.id ?? null;
 
 const resetSplit = () => {
   lines = [];
   pending = null;
+  dragging = null;
 };
 
 function splitPointer(e: ToolPointerEvent): void {
+  const o = targetObject();
   if (e.kind === "down") {
-    if (!target()) return toast("m.split.selectShape", "error");
+    if (!o) return toast("m.split.selectShape", "error");
+    // pressing on an end of a line already drawn picks it up
+    const grab = 8 / e.scale;
+    for (let i = lines.length - 1; i >= 0 && !dragging; i--)
+      for (const end of [0, 1] as const) if (Math.hypot(lines[i].line[end][0] - e.p[0], lines[i].line[end][1] - e.p[1]) <= grab) dragging = { index: i, end };
+    if (dragging) return;
     // the right button draws a direction line, except in Assisted (there the direction is automatic)
     const kind = e.button === 2 ? "direction" : "cut";
     if (kind === "direction" && currentMode() === "assisted") return;
-    pending = { line: [e.p, e.p], kind };
+    const p = snapToOutline(o, e.p);
+    pending = { line: [p, p], kind };
+    return;
+  }
+  if (!o) return;
+  // ends stay on the outline: the pointer's nearest point of it
+  if (dragging) {
+    const l = lines[dragging.index];
+    const line: Line = [l.line[0], l.line[1]];
+    line[dragging.end] = snapToOutline(o, e.p);
+    lines[dragging.index] = { ...l, line };
+    if (e.kind === "up") dragging = null;
     return;
   }
   if (!pending) return;
-  pending.line = [pending.line[0], e.p];
+  pending.line = [pending.line[0], snapToOutline(o, e.p)];
   if (e.kind !== "up") return;
   const [a, b] = pending.line;
   // a click without a drag adds no line
@@ -193,8 +218,28 @@ function splitKey(key: "Enter" | "Escape" | "Backspace"): boolean {
 
 function splitPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
   const px = 1 / info.scale;
-  for (const l of [...lines, ...(pending ? [pending] : [])]) strokeLine(ctx, l.line[0], l.line[1], l.kind === "cut" ? COLORS.cut : COLORS.direction, 2.5 * px, l === pending ? [4 * px, 3 * px] : []);
+  const o = targetObject();
+  const all = [...lines, ...(pending ? [pending] : [])];
+  // a cut that does not cross the shape, or a rung outside a piece, is grey: it counts for nothing
+  const st = o ? lineStatus(o, { cuts: all.filter((l) => l.kind === "cut").map((l) => l.line), directions: all.filter((l) => l.kind === "direction").map((l) => l.line) }) : null;
+  const ok = (l: (typeof all)[number]) => {
+    if (!st) return true;
+    const list = all.filter((x) => x.kind === l.kind);
+    return (l.kind === "cut" ? st.cuts : st.directions)[list.indexOf(l)];
+  };
+  for (const l of all) {
+    const color = !ok(l) ? COLORS.invalid : l.kind === "cut" ? COLORS.cut : COLORS.direction;
+    strokeLine(ctx, l.line[0], l.line[1], color, 2.5 * px, l === pending ? [4 * px, 3 * px] : []);
+  }
   ctx.setLineDash([]);
+  // the ends, to pick up and slide along the outline
+  for (const l of lines)
+    for (const p of l.line) {
+      ctx.fillStyle = ok(l) ? (l.kind === "cut" ? COLORS.cut : COLORS.direction) : COLORS.invalid;
+      ctx.beginPath();
+      ctx.arc(p[0], p[1], 3.5 * px, 0, Math.PI * 2);
+      ctx.fill();
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -237,7 +282,7 @@ export function registerSatinTools(): () => void {
       drawPreview: splitPreview,
       onActivate: resetSplit,
       onDeactivate: resetSplit,
-      lastPoint: () => pending?.line[0] ?? null,
+      lastPoint: () => (dragging ? (lines[dragging.index]?.line[1 - dragging.end] ?? null) : (pending?.line[0] ?? null)),
     }),
   ];
   return () => offs.forEach((off) => off());

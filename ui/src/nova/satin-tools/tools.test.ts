@@ -19,7 +19,7 @@ const doc = () => s().doc;
 setLanguage("en");
 const off = installSatinTools();
 
-const ev = (kind: ToolPointerEvent["kind"], p: Vec2, button: 0 | 2 = 0): ToolPointerEvent => ({ kind, p, button, shift: false, alt: false, ctrl: false, scale: 4 });
+const ev = (kind: ToolPointerEvent["kind"], p: Vec2, button: 0 | 2 = 0): ToolPointerEvent => ({ kind, p, button, shift: false, alt: false, ctrl: false, scale: 10 });
 const click = (tool: string, p: Vec2, button: 0 | 2 = 0) => {
   toolPointer(tool, ev("down", p, button));
   toolPointer(tool, ev("up", p, button));
@@ -183,12 +183,12 @@ click("m.split", [6, 6]);
 check(toasts().some((x) => x.startsWith("Select a filled shape")), "with nothing selected the tool asks for a shape");
 s().set({ toasts: [] } as never);
 s().select(["A"]);
-// left drag = cut (brown), right drag = direction (red)
-drag("m.split", [-1, 7], [13, 7]);
-drag("m.split", [6, -1], [6, 6]);
+// left drag = cut (brown), right drag = direction (red); the ends go onto the outline, so the lines run edge to edge
+drag("m.split", [2.1, 7], [9.9, 7]);
+drag("m.split", [6, 3], [6, 5]);
 drag("m.split", [6, 11], [6, 14], 2);
-drag("m.split", [0.5, 2], [3, 2], 2);
-drag("m.split", [11.5, 2], [9, 2], 2);
+drag("m.split", [1.8, 6], [4.8, 6], 2);
+drag("m.split", [10.2, 6], [7.2, 6], 2);
 click("m.split", [20, 20]); // a click without dragging adds no line
 const c2 = fakeCtx();
 drawCanvasLayers(c2.ctx, { scale: 4, ox: 0, oy: 0 }, "over");
@@ -202,7 +202,7 @@ check(doc().objects.length === 1 && doc().objects[0].id === "A", "m.5: one Annul
 
 // m.6: one part without a line → warning in Studio
 s().select(["A"]);
-drag("m.split", [-1, 7], [13, 7]);
+drag("m.split", [2.1, 7], [9.9, 7]);
 drag("m.split", [6, 11], [6, 14], 2);
 toolKey("m.split", "Enter");
 check(doc().objects.length === 2 && toasts().some((x) => x.startsWith("One or more parts have no direction line")), "m.6: a part without a line, warning in Studio");
@@ -210,8 +210,8 @@ s().undo();
 
 // Esc drops the lines, Backspace the last one
 s().select(["A"]);
-drag("m.split", [-1, 7], [13, 7]);
-drag("m.split", [6, -1], [6, 6]);
+drag("m.split", [2.1, 7], [9.9, 7]);
+drag("m.split", [6, 3], [6, 5]);
 check(toolKey("m.split", "Backspace") === true, "Backspace takes back the last line");
 check(toolKey("m.split", "Escape") === true && toolKey("m.split", "Escape") === false, "Esc drops the lines, then goes back to Filum");
 check(toolKey("m.split", "Enter") === false, "Enter with no lines is not used");
@@ -221,7 +221,7 @@ check(doc().objects.length === 1 && doc().objects[0].id === "A", "Esc, then Ente
 setModeSource(() => "assisted");
 s().set({ toasts: [] } as never);
 s().select(["A"]);
-drag("m.split", [-1, 7], [13, 7]);
+drag("m.split", [2.1, 7], [9.9, 7]);
 drag("m.split", [6, 11], [6, 14], 2); // the right button draws no red line in Assisted
 const c3 = fakeCtx();
 drawCanvasLayers(c3.ctx, { scale: 4, ox: 0, oy: 0 }, "over");
