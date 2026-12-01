@@ -7,7 +7,8 @@
 import { Columns2 } from "lucide-react";
 import { SplitIcon } from "./icons";
 import { activeThreadOf, useStore } from "../../store";
-import type { DesignObject, PathNode, SubPath, Vec2 } from "../../types";
+import type { DesignObject, PathNode, SplitGroup, SubPath, Vec2 } from "../../types";
+import { splitGroupOf, splitGroupState } from "./group";
 import { registerDrawingTool, type LayerInfo, type ToolPointerEvent } from "../core/registry";
 import { runCommand } from "../core/commands";
 import { currentMode } from "../core/mode";
@@ -24,6 +25,8 @@ export const COLORS = {
   cut: "#8b4513",
   direction: "#d62828",
   invalid: "#a0a0a0",
+  start: "#2b9348",
+  end: "#6a4c93",
   edge: "#ffffff",
 } as const;
 
@@ -138,8 +141,39 @@ const of = (kind: "cut" | "direction") => lines.filter((l) => l.kind === kind).m
 /** The lines drawn so far (for the tests and the panel). */
 export const splitLines = (): { line: Line; kind: "cut" | "direction" }[] => lines.map((l) => ({ line: [l.line[0], l.line[1]], kind: l.kind }));
 
-/** The selected shape the tool works on: an unlocked object with closed outlines. */
+/** The «Dividi e dirigi» group the selection is (its lines are on the canvas, each change makes it again). */
+let editing: string | null = null;
+/** Start or end of the group being dragged, and where it is. */
+let movingEnd: { which: "start" | "end"; at: Vec2 } | null = null;
+
+const currentGroup = (): SplitGroup | null => {
+  const s = useStore.getState();
+  return (s.selection.length && splitGroupOf(s.doc, s.selection[0])) || null;
+};
+
+/** The selection's group, its lines loaded when it is newly selected; a group changed by hand is unlinked first. */
+function syncGroup(): SplitGroup | null {
+  let g = currentGroup();
+  if (g && g.id !== editing && splitGroupState(useStore.getState().doc, g).state !== "ok") {
+    // a piece or a link deleted or reshaped by hand: the group becomes plain satins
+    runCommand("m.split.unlink", { group: g.id });
+    toast("m.split.unlinked");
+    g = null;
+  }
+  if ((g?.id ?? null) !== editing) {
+    editing = g?.id ?? null;
+    lines = g ? [...g.cuts.map((l) => ({ line: l, kind: "cut" as const })), ...g.rungs.map((l) => ({ line: l, kind: "direction" as const }))] : [];
+    pending = null;
+    dragging = null;
+    movingEnd = null;
+  }
+  return g;
+}
+
+/** The shape the tool works on: the selected filled shape, or the shape a selected group was made from. */
 function targetObject(): DesignObject | null {
+  const g = syncGroup();
+  if (g) return g.source;
   const s = useStore.getState();
   const o = s.doc.objects.find((x) => x.id === s.selection[0]);
   return o && !o.locked && !o.text && regionsOf(o).length ? o : null;
@@ -150,10 +184,51 @@ const resetSplit = () => {
   lines = [];
   pending = null;
   dragging = null;
+  editing = null;
+  movingEnd = null;
 };
+
+/** Where the group starts and ends: its own points, else the first and the last point it sews. */
+function groupEnds(g: SplitGroup): { start: Vec2; end: Vec2 } {
+  const objs = useStore.getState().doc.objects.filter((o) => g.pieceIds.includes(o.id) || g.linkIds.includes(o.id));
+  const first = objs[0]?.paths[0]?.nodes[0]?.p ?? [0, 0];
+  const lastPath = objs[objs.length - 1]?.paths[0]?.nodes ?? [];
+  const last = lastPath[lastPath.length - 1]?.p ?? first;
+  return { start: g.start ?? first, end: g.end ?? last };
+}
+
+/** A change of the group's lines: its satins made again (one undo step). */
+function commitGroup(): void {
+  const g = currentGroup();
+  if (!g) return;
+  if (splitGroupState(useStore.getState().doc, g).state !== "ok") {
+    runCommand("m.split.unlink", { group: g.id });
+    toast("m.split.unlinked");
+    resetSplit();
+    return;
+  }
+  runAndSelect("m.split.edit", { group: g.id, cuts: of("cut"), rungs: of("direction") });
+}
 
 function splitPointer(e: ToolPointerEvent): void {
   const o = targetObject();
+  const g = editing ? currentGroup() : null;
+  // the group's start and end: dragged anywhere; order, ways and links follow
+  if (g && e.kind === "down") {
+    const grab = 8 / e.scale;
+    const ends = groupEnds(g);
+    for (const which of ["start", "end"] as const) if (!movingEnd && Math.hypot(ends[which][0] - e.p[0], ends[which][1] - e.p[1]) <= grab) movingEnd = { which, at: e.p };
+    if (movingEnd) return;
+  }
+  if (movingEnd) {
+    movingEnd = { ...movingEnd, at: e.p };
+    if (e.kind === "up" && g) {
+      const ends = groupEnds(g);
+      runAndSelect("m.split.setEnds", { group: g.id, start: movingEnd.which === "start" ? e.p : (g.start ?? ends.start), end: movingEnd.which === "end" ? e.p : (g.end ?? ends.end) });
+      movingEnd = null;
+    }
+    return;
+  }
   if (e.kind === "down") {
     if (!o) return toast("m.split.selectShape", "error");
     // pressing on an end of a line already drawn picks it up
@@ -175,7 +250,10 @@ function splitPointer(e: ToolPointerEvent): void {
     const line: Line = [l.line[0], l.line[1]];
     line[dragging.end] = snapToOutline(o, e.p);
     lines[dragging.index] = { ...l, line };
-    if (e.kind === "up") dragging = null;
+    if (e.kind === "up") {
+      dragging = null;
+      if (editing) commitGroup();
+    }
     return;
   }
   if (!pending) return;
@@ -183,11 +261,21 @@ function splitPointer(e: ToolPointerEvent): void {
   if (e.kind !== "up") return;
   const [a, b] = pending.line;
   // a click without a drag adds no line
-  if (Math.hypot(b[0] - a[0], b[1] - a[1]) * e.scale >= 4) lines.push(pending);
+  const added = Math.hypot(b[0] - a[0], b[1] - a[1]) * e.scale >= 4;
+  if (added) lines.push(pending);
   pending = null;
+  if (added && editing) commitGroup();
 }
 
 function splitKey(key: "Enter" | "Escape" | "Backspace"): boolean {
+  syncGroup();
+  if (editing) {
+    // a group: Backspace takes its last line away (made again at once); Enter has nothing to apply
+    if (key !== "Backspace" || !lines.length) return false;
+    lines = lines.slice(0, -1);
+    commitGroup();
+    return true;
+  }
   if (key === "Escape") {
     if (!lines.length && !pending) return false;
     resetSplit();
@@ -233,6 +321,18 @@ function splitPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
     strokeLine(ctx, l.line[0], l.line[1], color, 2.5 * px, l === pending ? [4 * px, 3 * px] : []);
   }
   ctx.setLineDash([]);
+  // a group's start (green circle) and end (purple square), to drag
+  const g = editing ? currentGroup() : null;
+  if (g) {
+    const ends = groupEnds(g);
+    const at = (w: "start" | "end") => (movingEnd?.which === w ? movingEnd.at : ends[w]);
+    ctx.fillStyle = COLORS.start;
+    ctx.beginPath();
+    ctx.arc(at("start")[0], at("start")[1], 5 * px, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = COLORS.end;
+    ctx.fillRect(at("end")[0] - 4.5 * px, at("end")[1] - 4.5 * px, 9 * px, 9 * px);
+  }
   // the ends, to pick up and slide along the outline
   for (const l of lines)
     for (const p of l.line) {
@@ -281,7 +381,10 @@ export function registerSatinTools(): () => void {
       onPointer: splitPointer,
       onKey: splitKey,
       drawPreview: splitPreview,
-      onActivate: resetSplit,
+      onActivate: () => {
+        resetSplit();
+        syncGroup();
+      },
       onDeactivate: resetSplit,
       lastPoint: () => (dragging ? (lines[dragging.index]?.line[1 - dragging.end] ?? null) : (pending?.line[0] ?? null)),
     }),

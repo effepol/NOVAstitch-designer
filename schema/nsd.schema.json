@@ -62,6 +62,7 @@
           "properties": { "mirrorPivot": { "enum": ["selection", "hoop"] }, "duplicateOffset": { "$ref": "#/$defs/Vec2" } }
         },
         "patchGroups": { "type": "array", "items": { "$ref": "#/$defs/PatchGroup" } },
+        "splitGroups": { "description": "«Dividi e dirigi» groups that stay editable (module m).", "type": "array", "items": { "$ref": "#/$defs/SplitGroup" } },
         "mode": { "description": "The mode the project was saved in.", "enum": ["assisted", "studio"] },
         "lesson": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/LessonState" }] },
         "ext": { "description": "Extended fields of third parties, keys with a prefix (\"org.example.field\").", "type": "object" }
@@ -87,6 +88,22 @@
             "properties": { "row": { "type": "integer", "minimum": 0 }, "col": { "type": "integer", "minimum": 0 }, "objectIds": { "type": "array", "items": { "type": "string" } } }
           }
         }
+      }
+    },
+    "SplitGroup": {
+      "description": "A «Dividi e dirigi» group (module m): what its satins were made from, to make them again. Its pieces and links are ordinary objects of the group id; ids no longer in the design are ignored.",
+      "type": "object",
+      "required": ["id", "source", "cuts", "rungs", "start", "end", "stitch", "pieceIds", "linkIds"],
+      "properties": {
+        "id": { "description": "The group of its pieces and links.", "type": "string" },
+        "source": { "description": "The shape before the split.", "$ref": "urn:novastitch:schema:filum-core#/$defs/Object" },
+        "cuts": { "description": "Cut lines, ends on the shape's outline, as drawn.", "type": "array", "items": { "type": "array", "items": { "$ref": "#/$defs/Vec2" }, "minItems": 2, "maxItems": 2 } },
+        "rungs": { "description": "Rungs (direction lines), ends on the shape's outline, as drawn.", "type": "array", "items": { "type": "array", "items": { "$ref": "#/$defs/Vec2" }, "minItems": 2, "maxItems": 2 } },
+        "start": { "description": "Where the group's sewing starts (null: the program's choice).", "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/Vec2" }] },
+        "end": { "description": "Where it ends (null: the program's choice).", "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/Vec2" }] },
+        "stitch": { "description": "The group's satin settings, for every piece.", "$ref": "urn:novastitch:schema:filum-core#/$defs/SatinParams" },
+        "pieceIds": { "type": "array", "items": { "type": "string" } },
+        "linkIds": { "type": "array", "items": { "type": "string" } }
       }
     },
     "LessonState": {

@@ -10,7 +10,8 @@ import { tidyStringify } from "./numbers";
 /**
  * The document as it is written: nova.app names the writer; a design without
  * a complete nova block (a new one) gets the defaults; patch groups with no
- * object left are dropped. A block from a newer version is left as it is.
+ * object left, and «Dividi e dirigi» groups with no piece left, are dropped.
+ * A block from a newer version is left as it is.
  */
 export function forSaving(doc: StitchDocument): StitchDocument {
   const own = doc.nova;
@@ -21,6 +22,12 @@ export function forSaving(doc: StitchDocument): StitchDocument {
     const ids = new Set(doc.objects.map((o) => o.id));
     const live = nova.patchGroups.filter((g) => !Array.isArray(g?.cells) || g.cells.some((c) => Array.isArray(c?.objectIds) && c.objectIds.some((id) => ids.has(id))));
     if (live.length !== nova.patchGroups.length) out.patchGroups = live;
+  }
+  if (Array.isArray(nova.splitGroups)) {
+    // module m: a «Dividi e dirigi» group whose pieces are all gone is removed on saving
+    const ids = new Set(doc.objects.map((o) => o.id));
+    const live = nova.splitGroups.filter((g) => !Array.isArray(g?.pieceIds) || g.pieceIds.some((id) => ids.has(id)));
+    if (live.length !== nova.splitGroups.length) out.splitGroups = live;
   }
   return { ...doc, nova: out };
 }

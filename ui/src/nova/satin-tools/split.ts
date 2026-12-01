@@ -33,7 +33,7 @@
 // a pure command cannot call it, so its rule (the ends of a section split at
 // half its length) is followed here.
 
-import type { DesignObject, SatinParams, StitchDocument, StitchParams, SubPath, Vec2 } from "../../types";
+import type { DesignObject, SatinParams, SplitGroup, StitchDocument, StitchParams, SubPath, Vec2 } from "../../types";
 import type { NovaMode } from "../../types";
 import { defaultStitch, flatten, uid } from "../../lib/geometry";
 import { applyPlan } from "../../lib/convertActions";
@@ -41,6 +41,10 @@ import { newObjectDefaults } from "../presets/apply";
 import { presetOf } from "../presets/registry";
 import { t } from "../core/i18n";
 import { sequence } from "./sequence";
+import { tidyNumber } from "../format/numbers";
+
+/** A point with at most 6 decimals, as the .nsd keeps it. */
+const tidyPoint = (p: Vec2): Vec2 => [tidyNumber(p[0]), tidyNumber(p[1])];
 import "./texts";
 
 export type Line = [Vec2, Vec2];
@@ -56,6 +60,10 @@ export interface SplitParams {
   /** Where the group's sewing starts and ends (none: its leftmost and rightmost ends). */
   start?: Vec2 | null;
   end?: Vec2 | null;
+  /** The group's satin settings (made again: the ones it keeps); none: those of new satins. */
+  stitch?: SatinParams;
+  /** The group to make again (its id stays); none: a new group. */
+  group?: string;
 }
 
 export interface SplitPlan {
@@ -283,9 +291,13 @@ function splitRegion(g: Region, a: Vec2, b: Vec2): Region[] {
  * are kept.
  */
 function cutParts(parts: Region[], cut: Line, overlap: number): Region[] {
-  const [a, b] = cut;
+  if (!(len(sub(cut[1], cut[0])) > 1e-9)) return parts;
+  // a little past its ends: a cut drawn edge to edge (its ends on the outline) still
+  // crosses the outline when moved half the overlap, along a slanting edge too
+  const u = unit(sub(cut[1], cut[0]));
+  const a = sub(cut[0], mul(u, 0.25));
+  const b = add(cut[1], mul(u, 0.25));
   const n = unit([-(b[1] - a[1]), b[0] - a[0]]);
-  if (!(len(sub(b, a)) > 1e-9)) return parts;
   return parts.flatMap((g) => {
     const chords = chordsOf(g, a, b);
     if (!chords.length) return [g];
@@ -358,8 +370,10 @@ function cutCrosses(regions: Region[], c: Line): boolean {
   const inShape = (q: Vec2) => regions.some((g) => insideRegion(g, q));
   const inOutline = (q: Vec2) => regions.some((g) => insideRings([pts(g.outer)], q));
   let through = false;
+  const L = len(sub(b, a));
   for (let k = 0; k + 1 < ts.length; k++) {
-    if (ts[k + 1] - ts[k] < 1e-9) continue;
+    // the same meeting counted twice (an end on the outline): nothing between
+    if ((ts[k + 1] - ts[k]) * L < 1e-4) continue;
     const m = at((ts[k] + ts[k + 1]) / 2);
     if (!inOutline(m)) return false;
     if (inShape(m)) through = true;
@@ -1031,7 +1045,17 @@ const path = (p: Vec2[]): SubPath => ({ closed: false, nodes: p.map((q) => ({ p:
 // The command
 
 /** What m.split.apply does, with what the tool needs to tell the user. Null: nothing to split. */
-export function planSplit(doc: StitchDocument, params: SplitParams): SplitPlan | null {
+export function planSplit(doc: StitchDocument, raw: SplitParams): SplitPlan | null {
+  // the lines as the group keeps them (6 decimals, as in the .nsd): made again from
+  // the record, the satins come out exactly the same
+  const tidyLine = (l: Line): Line => [tidyPoint(l[0]), tidyPoint(l[1])];
+  const params: SplitParams = {
+    ...raw,
+    cuts: (raw.cuts ?? []).map(tidyLine),
+    directions: (raw.directions ?? []).map(tidyLine),
+    start: raw.start ? tidyPoint(raw.start) : (raw.start ?? null),
+    end: raw.end ? tidyPoint(raw.end) : (raw.end ?? null),
+  };
   const o = doc.objects.find((x) => x.id === params.id);
   if (!o || o.text) return null;
   let parts = regionsOf(o);
@@ -1054,7 +1078,7 @@ export function planSplit(doc: StitchDocument, params: SplitParams): SplitPlan |
   });
   const auto: number[] = [];
   const notOneColumn: number[] = [];
-  const base = { ...defaultStitch("satin"), ...newObjectDefaults(doc).satin, multi: false, guides: undefined, reverseRails: "none" } as StitchParams & SatinParams;
+  const base = { ...defaultStitch("satin"), ...newObjectDefaults(doc).satin, ...params.stitch, type: "satin", reverse: false, multi: false, guides: undefined, reverseRails: "none" } as StitchParams & SatinParams;
   const group = parts.length > 1 ? uid("g") : undefined;
   const made: DesignObject[] = [];
   parts.forEach((g, k) => {
@@ -1134,10 +1158,29 @@ export function planSplit(doc: StitchDocument, params: SplitParams): SplitPlan |
     } else if (x.link !== "jump") ordered[k] = { ...x, link: "join" };
   });
   // the satins and their links are one group (in the shape's group, if it had one)
-  const gid = ordered.length > 1 ? (group ?? uid("g")) : undefined;
+  const gid = params.group ?? (ordered.length > 1 ? (group ?? uid("g")) : undefined);
   const final = gid ? ordered.map((x) => ({ ...x, group: gid })) : ordered;
   const out = applyPlan(doc, { replace: { [o.id]: final }, select: final.map((m) => m.id), summary: "" });
-  return { doc: out, parts: made.length, auto, notOneColumn, overlap, made: made.map((m) => m.id) };
+  // the group stays editable: what it was made from, in nova.splitGroups (module m, «m parte 2»)
+  const { type: _type, reverse: _reverse, ...settings } = base as StitchParams & SatinParams & { type: string };
+  void _type;
+  void _reverse;
+  const record: SplitGroup = {
+    id: gid ?? uid("g"),
+    source: o,
+    cuts: params.cuts,
+    rungs: params.directions,
+    start: params.start ?? null,
+    end: params.end ?? null,
+    stitch: { ...(settings as SatinParams), reverse: false },
+    pieceIds: final.filter((x) => x.stitch.type === "satin").map((x) => x.id),
+    linkIds: final.filter((x) => x.stitch.type !== "satin").map((x) => x.id),
+  };
+  const others = out.nova?.splitGroups ?? [];
+  const at = others.findIndex((x) => x.id === record.id);
+  const splitGroups = at >= 0 ? others.map((x, k) => (k === at ? record : x)) : [...others, record];
+  const withGroup: StitchDocument = { ...out, nova: { schemaVersion: out.nova?.schemaVersion ?? 1, ...out.nova, splitGroups } };
+  return { doc: withGroup, parts: made.length, auto, notOneColumn, overlap, made: made.map((m) => m.id) };
 }
 
 /** m.split.apply: the shape replaced by its satins (one undo step through runCommand). */
