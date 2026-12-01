@@ -8,5 +8,6 @@
   "m.tool.split": "Split and direct: drag with the left button for cut lines (brown), with the right one for direction lines (red); Enter applies, Esc cancels",
   "m.twoRails.studioOnly": "The two-rail satin is used in Studio.",
   "m.split.selectShape": "Select a filled shape to split first.",
-  "m.split.nothing": "This shape cannot be turned into satins."
+  "m.split.nothing": "This shape cannot be turned into satins.",
+  "m.split.link": "link"
 }

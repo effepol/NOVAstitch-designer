@@ -39,6 +39,9 @@ import { defaultStitch, flatten, uid } from "../../lib/geometry";
 import { applyPlan } from "../../lib/convertActions";
 import { newObjectDefaults } from "../presets/apply";
 import { presetOf } from "../presets/registry";
+import { t } from "../core/i18n";
+import { sequence } from "./sequence";
+import "./texts";
 
 export type Line = [Vec2, Vec2];
 
@@ -50,6 +53,9 @@ export interface SplitParams {
   cuts: Line[];
   /** Direction lines (red): each sets the stitch angle of the part it lies in. */
   directions: Line[];
+  /** Where the group's sewing starts and ends (none: its leftmost and rightmost ends). */
+  start?: Vec2 | null;
+  end?: Vec2 | null;
 }
 
 export interface SplitPlan {
@@ -1076,7 +1082,61 @@ export function planSplit(doc: StitchDocument, params: SplitParams): SplitPlan |
     });
   });
   if (!made.length) return null;
-  const out = applyPlan(doc, { replace: { [o.id]: made }, select: made.map((m) => m.id), summary: "" });
+  // the sewing order: satins in the order and way the sequence gives, running links between
+  const steps = sequence(
+    made.map((m) => ({ id: m.id, rails: [m.paths[0].nodes.map((x) => x.p), m.paths[1].nodes.map((x) => x.p)] as [Vec2[], Vec2[]] })),
+    params.start ?? null,
+    params.end ?? null,
+  );
+  const byId = new Map(made.map((m) => [m.id, m]));
+  const ordered: DesignObject[] = [];
+  let run: Vec2[] = [];
+  let links = 0;
+  const flush = () => {
+    const pts = run.filter((q, i) => i === 0 || len(sub(q, run[i - 1])) > 1e-6);
+    run = [];
+    if (pts.length < 2 || pts.slice(1).reduce((l, q, i) => l + len(sub(q, pts[i])), 0) < 0.3) return;
+    links++;
+    ordered.push({
+      id: uid(),
+      name: `${o.name} – ${t("m.split.link")} ${links}`,
+      thread: o.thread,
+      visible: o.visible,
+      locked: false,
+      paths: [{ closed: false, nodes: pts.map((p) => ({ p })) }],
+      stitch: { ...defaultStitch("running"), length: 2 } as StitchParams,
+      trimAfter: false,
+      stopAfter: false,
+    });
+  };
+  for (const st of steps) {
+    if (st.kind === "run") run.push(...(run.length ? st.path.slice(1) : st.path));
+    else if (st.kind === "jump") {
+      flush();
+      // the object before a jump: locked, a jump, locked (a trim only if the machine cuts its jumps)
+      if (ordered.length) ordered[ordered.length - 1] = { ...ordered[ordered.length - 1], link: "jump" };
+    } else {
+      flush();
+      const m = byId.get(st.id)!;
+      byId.delete(st.id);
+      ordered.push({ ...m, stitch: { ...m.stitch, reverse: st.reverse } as StitchParams });
+    }
+  }
+  flush();
+  ordered.push(...byId.values());
+  // inside the group the thread is never cut: each object joins the next (sewn through,
+  // no locks), but where the sequence jumps; after the last one Filum decides as usual
+  ordered.forEach((x, k) => {
+    if (k === ordered.length - 1) {
+      const { link: _drop, ...rest } = x;
+      void _drop;
+      ordered[k] = rest;
+    } else if (x.link !== "jump") ordered[k] = { ...x, link: "join" };
+  });
+  // the satins and their links are one group (in the shape's group, if it had one)
+  const gid = ordered.length > 1 ? (group ?? uid("g")) : undefined;
+  const final = gid ? ordered.map((x) => ({ ...x, group: gid })) : ordered;
+  const out = applyPlan(doc, { replace: { [o.id]: final }, select: final.map((m) => m.id), summary: "" });
   return { doc: out, parts: made.length, auto, notOneColumn, overlap, made: made.map((m) => m.id) };
 }
 
