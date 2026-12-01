@@ -364,6 +364,9 @@ pub struct CrossOpts {
     /// Split stitches longer than this (mm; 0 = never). Ink/Stitch
     /// `max_cross_stitch_length_mm`.
     pub max_len: f64,
+    /// NOVAstitch («b parte 3»): the start (and end) the user set: the first cross sewn is
+    /// the one nearest S, the last the one nearest E; no straight stitches join them.
+    pub ends: Option<(Point, Option<Point>)>,
 }
 
 /// One row piece of crosses, in cell units (u = column, v = row): the
@@ -539,12 +542,58 @@ pub fn cross_full_ex(rings: &[Ring], angle_deg: f64, size: f64, coverage: f64, k
     let mut run: Run = Vec::new();
     let mut pos = start;
     let mut left = pieces;
+    // NOVAstitch («b parte 3»): the user's S and E. A row is cut at its point nearest S (its
+    // two halves both begin there) and sewn first; the row nearest E is cut there too and
+    // its half ending at E sewn last. The same stitches, in another order.
+    let mut first: Option<Vec<Point>> = None;
+    let mut last: Option<Vec<Point>> = None;
+    if let Some((s, e)) = o.ends {
+        let nearest = |left: &Vec<Vec<Point>>, at: Point| -> Option<(usize, usize)> {
+            let mut best: Option<(usize, usize, f64)> = None;
+            for (i, piece) in left.iter().enumerate() {
+                for (j, q) in piece.iter().enumerate() {
+                    if best.is_none_or(|b| q.dist(at) < b.2) {
+                        best = Some((i, j, q.dist(at)));
+                    }
+                }
+            }
+            best.map(|b| (b.0, b.1))
+        };
+        if let Some((i, j)) = nearest(&left, s) {
+            let piece = left.remove(i);
+            let back: Vec<Point> = piece[..=j].iter().rev().copied().collect();
+            if back.len() >= 2 {
+                left.push(back);
+            }
+            first = Some(piece[j..].to_vec());
+        }
+        if let Some((i, j)) = e.and_then(|e| nearest(&left, e)) {
+            let piece = left.remove(i);
+            let rest: Vec<Point> = piece[j..].iter().rev().copied().collect();
+            if rest.len() >= 2 {
+                left.push(rest);
+            }
+            last = Some(piece[..=j].to_vec());
+        }
+        first = first.filter(|p| p.len() >= 2);
+        last = last.filter(|p| p.len() >= 2);
+    }
+    let mut order: Vec<Vec<Point>> = Vec::new();
+    if let Some(f) = first {
+        pos = f.last().copied();
+        order.push(f);
+    }
     while !left.is_empty() {
         let k = match pos {
             Some(p) => (0..left.len()).min_by(|&x, &y| left[x][0].dist(p).partial_cmp(&left[y][0].dist(p)).unwrap()).unwrap(),
             None => 0,
         };
         let piece = left.remove(k);
+        pos = piece.last().copied();
+        order.push(piece);
+    }
+    order.extend(last);
+    for piece in order {
         if let Some(&(from, _)) = run.last() {
             match routes.route(lattice(from), lattice(piece[0]), 2.0) {
                 Some(path) => {
@@ -561,7 +610,6 @@ pub fn cross_full_ex(rings: &[Ring], angle_deg: f64, size: f64, coverage: f64, k
                 run.push((*q, f));
             }
         }
-        pos = run.last().map(|x| x.0);
     }
     if !run.is_empty() {
         runs.push(run);

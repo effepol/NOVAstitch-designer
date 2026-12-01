@@ -97,6 +97,40 @@ fn column(rings: &[Ring], p: SatinParams, extra_pull: f64, density: f64, outside
 }
 
 pub fn applique(paths: &[SubPath], p: &AppliqueParams, extra_pull: f64, density: f64) -> Vec<Run> {
+    applique_ends(paths, p, extra_pull, density, None, None)
+}
+
+/// A ring that begins at its point nearest `at` (a new node when it falls on a side).
+fn from_nearest(r: &Ring, at: Option<Point>) -> Ring {
+    let Some(at) = at else { return r.clone() };
+    if r.len() < 2 {
+        return r.clone();
+    }
+    let mut best = (0, r[0], f64::INFINITY);
+    for k in 0..r.len() {
+        let (a, b) = (r[k], r[(k + 1) % r.len()]);
+        let ab = b - a;
+        let l2 = ab.length_sq();
+        let t = if l2 > 1e-18 { ((at - a).dot(ab) / l2).clamp(0.0, 1.0) } else { 0.0 };
+        let q = a + ab * t;
+        if q.dist(at) < best.2 {
+            best = (k, q, q.dist(at));
+        }
+    }
+    let (k, q, _) = best;
+    let mut out = vec![q];
+    for j in 1..=r.len() {
+        let v = r[(k + j) % r.len()];
+        if v.dist(*out.last().unwrap()) > 1e-9 && (j < r.len() || v.dist(q) > 1e-9) {
+            out.push(v);
+        }
+    }
+    out
+}
+
+/// The appliqué with the user's start and end (NOVAstitch, «b parte 3»): placement and
+/// tack-down begin at the outline's point nearest S, the cover ends at the point nearest E.
+pub fn applique_ends(paths: &[SubPath], p: &AppliqueParams, extra_pull: f64, density: f64, start: Option<Point>, end: Option<Point>) -> Vec<Run> {
     let rings = fill_rings(paths);
     if rings.is_empty() {
         return vec![];
@@ -111,6 +145,7 @@ pub fn applique(paths: &[SubPath], p: &AppliqueParams, extra_pull: f64, density:
     let inset = if p.free_edge { crate::model::APPLIQUE_FREE_EDGE_INSET } else { within(p.placement_inset, 0.0, MAX_WIDTH, 0.0) };
     let placed = if inset > 1e-6 { oriented(offset_rings(&rings, -inset, res)) } else { rings.clone() };
     let placed = if placed.is_empty() { rings.clone() } else { placed };
+    let placed: Vec<Ring> = placed.iter().map(|r| from_nearest(r, start)).collect();
     let tackdown = if p.free_edge { TackdownKind::None } else { p.tackdown };
     if p.placement {
         for r in &placed {
@@ -128,6 +163,7 @@ pub fn applique(paths: &[SubPath], p: &AppliqueParams, extra_pull: f64, density:
     // 2. tack-down, a little inside the edge
     let tack = if p.tackdown_inset > 1e-6 { oriented(offset_rings(&rings, -within(p.tackdown_inset, 0.0, MAX_WIDTH, 0.0), res)) } else { rings.clone() };
     let tack = if tack.is_empty() { rings.clone() } else { tack };
+    let tack: Vec<Ring> = tack.iter().map(|r| from_nearest(r, start)).collect();
     match tackdown {
         TackdownKind::None => {}
         TackdownKind::Run => {
@@ -161,6 +197,8 @@ pub fn applique(paths: &[SubPath], p: &AppliqueParams, extra_pull: f64, density:
     if p.cover != CoverKind::None {
         let cover = if p.cover_offset.abs() > 1e-6 { oriented(offset_rings(&rings, within(p.cover_offset, -MAX_WIDTH, MAX_WIDTH, 0.0), res)) } else { rings.clone() };
         let cover = if cover.is_empty() { rings.clone() } else { cover };
+        // a closed column ends where it begins: begin at the point nearest E
+        let cover: Vec<Ring> = cover.iter().map(|r| from_nearest(r, end)).collect();
         let sp = SatinParams {
             method: if p.cover == CoverKind::Satin { SatinMethod::Satin } else { SatinMethod::EStitch },
             width: within(p.cover_width, 0.5, MAX_WIDTH, 3.0),
@@ -358,5 +396,24 @@ mod tests {
         }
         let header = String::from_utf8_lossy(&dst[..512]).to_string();
         assert!(header.contains("CO:  2"), "two colour changes in the header");
+    }
+}
+
+#[cfg(test)]
+mod ends_tests {
+    use super::*;
+    use crate::geom::pt;
+
+    #[test]
+    fn placement_begins_near_s_and_the_cover_ends_near_e() {
+        let sq = vec![SubPath::polyline(&[pt(0.0, 0.0), pt(30.0, 0.0), pt(30.0, 30.0), pt(0.0, 30.0)], true)];
+        let p: AppliqueParams = serde_json::from_str("{}").unwrap();
+        let (s, e) = (pt(30.5, 15.0), pt(15.0, -0.5));
+        let runs = applique_ends(&sq, &p, 0.0, 1.0, Some(s), Some(e));
+        let first = runs.iter().flatten().next().unwrap().0;
+        let last = runs.iter().flatten().last().unwrap().0;
+        assert!((first.y - 15.0).abs() < 1e-6 && first.x > 27.0, "placement from the outline's point nearest S: {first:?}");
+        assert!(last.dist(e) < 3.5, "cover ends near E: {last:?}");
+        assert_eq!(applique_ends(&sq, &p, 0.0, 1.0, None, None), applique(&sq, &p, 0.0, 1.0));
     }
 }
