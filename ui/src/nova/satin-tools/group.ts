@@ -64,16 +64,26 @@ function regenerate(doc: StitchDocument, g: SplitGroup, over: { cuts?: Line[]; r
 
 const recordOf = (doc: StitchDocument, id: string) => groupsOf(doc).find((g) => g.id === id);
 
+/**
+ * Every making again checks the pieces first (Architect, 01/12 evening): a piece
+ * or a link deleted or changed by hand unlinks the group instead, in the same
+ * step; a deleted piece is never made again.
+ */
+function remake(doc: StitchDocument, g: SplitGroup, over: Parameters<typeof regenerate>[2]): StitchDocument {
+  if (splitGroupState(doc, g).state !== "ok") return unlinkGroup(doc, { group: g.id });
+  return regenerate(doc, g, over);
+}
+
 /** m.split.edit: the group's lines changed (a cut or rung moved, added or taken away): its satins made again. */
 export function editGroup(doc: StitchDocument, p: { group: string; cuts: Line[]; rungs: Line[] }): StitchDocument {
   const g = recordOf(doc, p.group);
-  return g ? regenerate(doc, g, { cuts: p.cuts, rungs: p.rungs }) : doc;
+  return g ? remake(doc, g, { cuts: p.cuts, rungs: p.rungs }) : doc;
 }
 
 /** m.split.setEnds: start and end moved; cuts and rungs stay, so only order, ways and links change. */
 export function setGroupEnds(doc: StitchDocument, p: { group: string; start: Vec2 | null; end: Vec2 | null }): StitchDocument {
   const g = recordOf(doc, p.group);
-  return g ? regenerate(doc, g, { start: p.start, end: p.end }) : doc;
+  return g ? remake(doc, g, { start: p.start, end: p.end }) : doc;
 }
 
 /** m.split.unlink («Scollega»): the group's lines are dropped; its satins and links stay as they are. */
@@ -96,14 +106,17 @@ export function splitGroupState(doc: StitchDocument, g: SplitGroup): { state: "o
   const present = pieces.filter((x): x is DesignObject => !!x);
   const pieceEdited = new Set(present.map(settingsOf)).size > 1;
   if (pieces.some((x) => !x) || links.some((x) => !x)) return { state: "broken", pieceEdited };
-  // the shapes as the group would make them (4 decimals: a saved file keeps 6)
+  // the shapes as the group would make them (a saved file keeps 6 decimals)
   const base = withSource(doc, g);
   const plan = base ? planSplit(base, { id: g.source.id, cuts: g.cuts, directions: g.rungs, start: g.start, end: g.end, stitch: g.stitch, group: g.id }) : null;
   if (!plan) return { state: "broken", pieceEdited };
   const madeG = plan.doc.nova?.splitGroups?.find((x) => x.id === g.id);
   const ids = new Set([...(madeG?.pieceIds ?? []), ...(madeG?.linkIds ?? [])]);
-  const shape = (os: DesignObject[]) => os.map((o) => JSON.stringify(o.paths, (_k, v) => (typeof v === "number" ? Math.round(v * 1e4) / 1e4 : v))).sort();
+  // every coordinate of every piece and link, in a stable order: equal within 0.0001 mm
+  const numbers = (o: DesignObject) => o.paths.flatMap((sp) => sp.nodes.flatMap((n) => [n.p, n.i, n.o].flatMap((q) => (q ? [q[0], q[1]] : []))));
+  const shape = (os: DesignObject[]) => os.map(numbers).sort((x, y) => x.length - y.length || x.reduce((sum, v) => sum + v, 0) - y.reduce((sum, v) => sum + v, 0));
   const want = shape(plan.doc.objects.filter((o) => ids.has(o.id)));
   const have = shape([...present, ...links.filter((x): x is DesignObject => !!x)]);
-  return { state: JSON.stringify(want) === JSON.stringify(have) ? "ok" : "broken", pieceEdited };
+  const same = want.length === have.length && want.every((w, k) => w.length === have[k].length && w.every((v, j) => Math.abs(v - have[k][j]) < 1e-4));
+  return { state: same ? "ok" : "broken", pieceEdited };
 }

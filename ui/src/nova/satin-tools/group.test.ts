@@ -187,6 +187,27 @@ check(splitGroupState(reshaped, groups(reshaped)[0]).state === "broken", "a piec
 const recoloured = { ...doc(), objects: doc().objects.map((o) => ({ ...o, thread: "T1" })) };
 check(splitGroupState(recoloured, groups(recoloured)[0]).state === "ok", "…while other changes (thread, settings) leave it whole");
 
+// making the group again checks its pieces first (Architect, 01/12 evening): one deleted
+// by hand unlinks the group instead, in the same step; it is never made again
+start();
+runCommand("m.split.apply", { id: "A", cuts: [CUT1, CUT2], directions: [RUNG], start: [1.5, 0.5], end: [10.5, 0.5] });
+{
+  const gd = groups()[0];
+  const without = { ...doc(), objects: doc().objects.filter((o) => o.id !== gd.pieceIds[0]) };
+  s().setDoc(without);
+  for (const [id, params] of [
+    ["m.split.setEnds", { group: gd.id, start: [6, 14.5], end: null }],
+    ["m.split.edit", { group: gd.id, cuts: [CUT1], rungs: [] }],
+  ] as const) {
+    const pastU = s().past.length;
+    runCommand(id, params);
+    check(groups().length === 0 && s().past.length === pastU + 1, `${id} on a group with a piece deleted by hand: unlinked instead, in the same step`);
+    check(!doc().objects.some((o) => o.id === gd.pieceIds[0]) && JSON.stringify(doc().objects) === JSON.stringify(without.objects), "…the deleted piece is not made again, the rest stays as it was");
+    s().undo();
+    check(groups().length === 1, "…and one Annulla brings the group back");
+  }
+}
+
 // --- m.17: «Scollega» -----------------------------------------------------------------
 start();
 runCommand("m.split.apply", { id: "A", cuts: [CUT1, CUT2], directions: [RUNG], start: null, end: null });
