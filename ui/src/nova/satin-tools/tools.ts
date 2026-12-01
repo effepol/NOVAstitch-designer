@@ -4,7 +4,8 @@
 // the commands m.satin.fromClicks and m.split.apply (one undo step each).
 // Module c's cursor cross hooks onto them through lastPoint.
 
-import { Columns2, Scissors } from "lucide-react";
+import { Columns2 } from "lucide-react";
+import { SplitIcon } from "./icons";
 import { activeThreadOf, useStore } from "../../store";
 import type { DesignObject, PathNode, SubPath, Vec2 } from "../../types";
 import { registerDrawingTool, type LayerInfo, type ToolPointerEvent } from "../core/registry";
@@ -275,7 +276,7 @@ export function registerSatinTools(): () => void {
       id: "m.split",
       module: "m",
       label: "m.tool.split",
-      icon: Scissors,
+      icon: SplitIcon,
       order: 2,
       onPointer: splitPointer,
       onKey: splitKey,
