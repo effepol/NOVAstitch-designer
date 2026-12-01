@@ -112,7 +112,7 @@ check(satinOnly(60, 40) > satinOnly(undefined, 40), "denser than No. 40");
 useStore.setState({ doc: design(), selection: ["scritta15"] });
 Object.assign(useStore.getInitialState(), { doc: design() });
 const row = renderToStaticMarkup(createElement(ThreadWeightRow, { ids: ["scritta15"] }));
-check(/data-nova="core"/.test(row) && /<option value="40" selected="">No\. 40/.test(row), "right panel: the object's thread weight, marked data-nova");
+check(/data-nova="core"/.test(row) && /<option value="40" selected="">Thread No\. 40/.test(row), "right panel: the object's thread weight, marked data-nova");
 check(row.includes(en["core.thread.weight_shared"].replace("{n}", "1")), "it says when the thread is shared (a new thread will be made)");
 const rowMixed = renderToStaticMarkup(createElement(ThreadWeightRow, { ids: ["scritta15", "scritta4"] }));
 check(rowMixed.includes(en["core.thread.weight_mixed"]), "several objects with different weights: it says so");

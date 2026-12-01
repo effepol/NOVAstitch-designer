@@ -19,7 +19,7 @@
   "core.bar.more_title": "Altri pulsanti della barra",
   "core.thread.weight": "Titolo",
   "core.thread.weight_title": "Titolo del filo (N. 40 = normale; più alto = più fine). Appartiene al filo: se il filo è usato anche da altri oggetti, nasce un filo nuovo uguale con questo titolo",
-  "core.thread.weight_no": "N. {n}",
+  "core.thread.weight_no": "Filo N. {n}",
   "core.thread.weight_mixed": "Titoli diversi",
   "core.thread.weight_shared": "Filo usato anche da {n} altri oggetti: cambiando il titolo nasce un filo nuovo solo per la selezione.",
   "core.material.new_threads": "Titolo dei fili nuovi.",
