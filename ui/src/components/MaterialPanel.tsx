@@ -6,6 +6,8 @@ import { Circle, Ruler, Square, TriangleAlert } from "lucide-react";
 import { calibrationFor } from "../lib/calibration";
 import { Fabric, Knockdown } from "../icons/stitch";
 import { defaultDesignOptions } from "../lib/geometry";
+import { setNewThreadWeight, usedWeights } from "../nova/core/threadWeight";
+import { t as nt } from "../nova/core/i18n";
 import { FABRICS, fabricInfo, THREAD_WEIGHTS, threadWeightInfo } from "../lib/materials";
 import { PILE } from "../lib/underlay";
 import { useStore } from "../store";
@@ -44,7 +46,10 @@ export function MaterialSection() {
   useStore((s) => s.dialog);
   const calibrated = calibrationFor(doc.fabric);
   const weight = threadWeightInfo(doc.options?.threadWeight);
-  const setWeight = (w: ThreadWeight) => commit((d) => ({ ...d, options: { ...(d.options ?? defaultDesignOptions()), threadWeight: w } }));
+  // NOVAstitch: the weight of new threads; the threads already there keep theirs (module 0, 30/11)
+  const setWeight = (w: ThreadWeight) => commit((d) => setNewThreadWeight(d, w));
+  const used = usedWeights(doc);
+  const mixed = used.length > 1 || (used.length === 1 && used[0] !== weight.weight);
   return (
     <>
       <Row label={t("filum.pannelli.fabric")} title={t("filum.pannelli.adjusts_density_and_underlay_for")}>
@@ -76,6 +81,10 @@ export function MaterialSection() {
           ))}
         </div>
       </Row>
+      <p className="hint" data-nova="core">
+        {nt("core.material.new_threads")}
+        {mixed && ` ${nt("core.material.mixed", { list: used.map((w) => nt("core.thread.weight_no", { n: w })).join(", ") })}`}
+      </p>
       <div className="mt-card">
         <p className="mt-effect">
           <Fabric size={12} /> {fabric.effect}

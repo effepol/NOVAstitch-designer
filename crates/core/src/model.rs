@@ -2171,11 +2171,12 @@ impl Default for Document {
 }
 
 impl Document {
-    /// The spool a thread is (colour, brand and code): threads on the same
+    /// The spool a thread is (colour, brand, code and weight): threads on the same
     /// spool are sewn without a colour change.
     pub fn spool_of(&self, thread_id: &str) -> String {
         match self.thread(thread_id) {
-            Some(t) => format!("{}|{}|{}", t.color.to_ascii_lowercase(), t.brand.to_ascii_lowercase(), t.code.to_ascii_lowercase()),
+            // NOVAstitch (module 0, 30/11): the weight is part of the spool: red 40 and red 60 are two cones, two needles
+            Some(t) => format!("{}|{}|{}|{}", t.color.to_ascii_lowercase(), t.brand.to_ascii_lowercase(), t.code.to_ascii_lowercase(), t.weight.unwrap_or(self.options.thread_weight)),
             None => format!("?{thread_id}"),
         }
     }

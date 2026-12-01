@@ -2,6 +2,7 @@
 // save what new objects on that fabric start from (lib/calibration).
 
 import { ArrowLeft, ArrowRight, Check, Download, Ruler, RotateCcw, TriangleAlert } from "lucide-react";
+import { calibrationWeight } from "../nova/core/threadWeight";
 import { useEffect, useMemo, useState } from "react";
 import { DesignView } from "../canvas/DesignView";
 import { engine } from "../engine/client";
@@ -52,7 +53,10 @@ export function CalibrateDialog({ onClose }: { onClose: () => void }) {
     setRaw(Object.fromEntries(Object.entries(m).map(([k, v]) => [k, String(v)])));
   }, [fabric]);
 
-  const swatch = useMemo(() => swatchDocument(fabric, doc.machine, doc.options?.threadWeight), [fabric, doc.machine, doc.options?.threadWeight]);
+  // NOVAstitch: the selected object's thread weight, else the new threads' (module 0, 30/11)
+  const selection = useStore((s) => s.selection);
+  const sWeight = calibrationWeight(doc, selection);
+  const swatch = useMemo(() => swatchDocument(fabric, doc.machine, sWeight), [fabric, doc.machine, sWeight]);
   const [plan, setPlan] = useState<PlanData | null>(null);
   useEffect(() => {
     let live = true;

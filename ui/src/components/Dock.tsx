@@ -19,6 +19,7 @@ import { TransformPanel } from "./TransformPanel";
 import { MeanderPicker } from "./MeanderPicker";
 import { GradientSection } from "./GradientPanel";
 import { ThreadCard, ThreadPicker } from "./ThreadPicker";
+import { ThreadWeightRow } from "../nova/core/ThreadWeightRow";
 import { setObjectsThread } from "../lib/textSettle";
 import { computeIssues, type Issue } from "../lib/issues";
 import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
@@ -1717,6 +1718,8 @@ function MultiProperties({ objects }: { objects: DesignObject[] }) {
         />
         {!objects.every((o) => o.thread === objects[0]?.thread) && <p className="hint">{t("filum.pannelli.n_colours_pick_one", { n: new Set(objects.map((o) => o.thread)).size })}</p>}
         {threads.length === 0 && <p className="hint">{t("filum.pannelli.no_threads_yet")}</p>}
+        {/* NOVAstitch: the weight of the objects' threads (module 0, 30/11) */}
+        <ThreadWeightRow ids={ids} />
       </Section>
       <CommandsSection objects={objects} />
       <ElementInfoSection ids={ids} />
@@ -1801,6 +1804,8 @@ export function PropertiesPanel() {
       <Section title={t("filum.pannelli.thread_2")}>
         <ThreadCard threadId={o.thread} />
         <ThreadPicker value={o.thread} onPick={(id) => useStore.getState().updateObject(o.id, { thread: id })} />
+        {/* NOVAstitch: the weight of the object's thread (module 0, 30/11) */}
+        <ThreadWeightRow ids={[o.id]} />
       </Section>
       )}
       {!!o.patterns?.length && (

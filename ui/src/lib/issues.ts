@@ -8,6 +8,7 @@ import { FLAG } from "../types";
 import { objectBoundsCached, transformObject, translateMat } from "./geometry";
 import { rowAngleFor, rowsAlongGradient } from "./gradient";
 import { ovalNorm, threadWeightInfo } from "./materials";
+import { weightOfObject } from "../nova/core/threadWeight";
 import { shapeProblems } from "./shapeCheck";
 import { lineOverlaps } from "./lineOverlaps";
 import { issueChecksVersion, moduleIssues } from "../nova/core/issueChecks";
@@ -112,7 +113,8 @@ export function computeIssues(doc: StitchDocument, plan: PlanData | null): Issue
   const nameOf = (id: string) => doc.objects.find((o) => o.id === id)?.name ?? t("filum.messaggi.another_line");
 
   // lettering smaller than the thread weight allows (once per text group)
-  const weight = threadWeightInfo(doc.options?.threadWeight);
+  // NOVAstitch: the weight of the object's thread (else the design's; module 0, 30/11)
+  const weightOf = (o: { thread: string }) => threadWeightInfo(weightOfObject(doc, o));
   const smallText = new Set<string>();
 
   doc.objects.forEach((o, index) => {
@@ -173,6 +175,7 @@ export function computeIssues(doc: StitchDocument, plan: PlanData | null): Issue
         },
       });
     }
+    const weight = weightOf(o);
     if (o.text && o.text.size < weight.minText && !smallText.has(o.text.group)) {
       smallText.add(o.text.group);
       add({

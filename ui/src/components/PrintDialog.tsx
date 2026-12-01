@@ -6,7 +6,8 @@
 import { FileImage, Printer } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { blockPlan, renderPicture } from "../lib/planImage";
-import { fabricInfo, threadWeightInfo } from "../lib/materials";
+import { fabricInfo } from "../lib/materials";
+import { printWeightRows } from "../nova/core/threadWeight";
 import { openFile } from "../lib/platform";
 import { blockStats, duration, jobSeconds, PRINT_DEFAULTS, sheetHtml, type PrintSettings, type PrintView } from "../lib/printSheet";
 import { useStore } from "../store";
@@ -87,7 +88,8 @@ export function PrintDialog({ onClose }: { onClose: () => void }) {
   const html = useMemo(() => {
     if (!plan || !pictures) return "";
     const fabric = fabricInfo(doc.fabric);
-    const weight = threadWeightInfo(doc.options?.threadWeight);
+    // NOVAstitch: every weight the threads use (module 0, 30/11)
+    const weights = printWeightRows(doc, fabric.needle);
     return sheetHtml(
       {
         name: doc.name,
@@ -104,14 +106,14 @@ export function PrintDialog({ onClose }: { onClose: () => void }) {
           [t("filum.finestre.fabric"), fabric.label],
           [t("filum.finestre.backing"), fabric.backing],
           ["Topping", fabric.topping],
-          [t("filum.finestre.thread"), t("filum.finestre.thread_no", { n: weight.weight })],
-          [t("filum.finestre.needle"), fabric.needle + (weight.weight !== 40 ? t("filum.finestre.needle_for_thread", { needle: weight.needle }) : "")],
+          [t("filum.finestre.thread"), weights.thread],
+          [t("filum.finestre.needle"), weights.needle],
         ],
       },
       { title, client, purchaseOrder: po, notes, date: new Date() },
       s,
     );
-  }, [plan, pictures, blocks, doc.name, doc.fabric, doc.hoop.name, doc.options?.threadWeight, title, client, po, notes, s]);
+  }, [plan, pictures, blocks, doc, title, client, po, notes, s]);
 
   // the preview: pages zoomed to the box width, the frame as tall as its pages
   useEffect(() => {
