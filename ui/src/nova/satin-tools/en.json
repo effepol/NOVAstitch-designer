@@ -9,5 +9,13 @@
   "m.twoRails.studioOnly": "The two-rail satin is used in Studio.",
   "m.split.selectShape": "Select a filled shape to split first.",
   "m.split.nothing": "This shape cannot be turned into satins.",
-  "m.split.link": "link"
+  "m.split.link": "link",
+  "m.split.panel.title": "Split and direct",
+  "m.split.panel.none": "Select a «Split and direct» group to see its pieces and lines.",
+  "m.split.panel.group": "«Split and direct» group: {pieces} pieces, {links} links.",
+  "m.split.panel.howto": "With the «Split and direct» tool its lines are moved, added and taken away (Backspace); the green circle is the start, the purple square the end. Every change makes the pieces again; the stitch settings apply to the whole group.",
+  "m.split.panel.pieceEdited": "One piece has settings different from the others: at the next change of the lines it will be like the others again.",
+  "m.split.panel.broken": "A piece or a link was deleted or changed by hand: at the next change the group becomes plain satins.",
+  "m.split.panel.unlink": "Unlink",
+  "m.split.unlinked": "A piece of the «Split and direct» group was changed by hand: the group is now plain satins."
 }

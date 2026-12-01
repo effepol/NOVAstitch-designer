@@ -120,6 +120,10 @@ const rungIn: Line = [
 ];
 const sr = lineStatus(A, { cuts: [through], directions: [rungAcross, rungOutside, rungIn] });
 check(sr.directions.join() === "false,false,true", `m.11: rungs across a cut or outside are not valid, one inside a piece is (${sr.directions.join()})`);
+// a cut drawn edge to edge across slanting edges (its ends on the outline) does cut
+const slanted: Line = [snapToOutline(A, [-3, 6]), snapToOutline(A, [15, 6])];
+const ps = planSplit(s().doc, { id: "A", cuts: [slanted], directions: [] });
+check(lineStatus(A, { cuts: [slanted], directions: [] }).cuts[0] && ps?.parts === 2, `m.10: a cut from edge to edge across the slanting legs cuts the A in two (${ps?.parts})`);
 // grey lines change nothing
 const plain = planSplit(s().doc, { id: "A", cuts: [through], directions: [rungIn] })!;
 const withGrey = planSplit(s().doc, { id: "A", cuts: [through, across], directions: [rungIn, rungAcross, rungOutside] })!;

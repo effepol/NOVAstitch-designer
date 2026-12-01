@@ -629,6 +629,8 @@ export interface NovaDocument {
   edit?: { mirrorPivot: "selection" | "hoop"; duplicateOffset: Vec2 };
   /** Grids of copies (a record, not a link). */
   patchGroups?: PatchGroup[];
+  /** «Dividi e dirigi» groups that stay editable (module m, «m parte 2»). */
+  splitGroups?: SplitGroup[];
   /** The mode the project was saved in; changes no object. */
   mode?: NovaMode;
   /** A project born from, or in the middle of, a lesson. */
@@ -650,6 +652,28 @@ export interface PatchGroup {
   order: "rows" | "serpentine";
   colorGrouping: "byColor" | "byCopy";
   cells: { row: number; col: number; objectIds: string[] }[];
+}
+
+/**
+ * A «Dividi e dirigi» group (module m): what its satins were made from, to make
+ * them again. Its pieces and links are ordinary objects of the group `id`.
+ */
+export interface SplitGroup {
+  /** The group of its pieces and links (DesignObject.group). */
+  id: string;
+  /** The shape before the split. */
+  source: DesignObject;
+  /** Cut lines and rungs (direction lines), ends on the shape's outline, as drawn. */
+  cuts: [Vec2, Vec2][];
+  rungs: [Vec2, Vec2][];
+  /** Where the group's sewing starts and ends (null: the program's choice). */
+  start: Vec2 | null;
+  end: Vec2 | null;
+  /** The group's satin settings, for every piece (module n's varieties included). */
+  stitch: SatinParams;
+  /** Its satins and its running-stitch links. */
+  pieceIds: string[];
+  linkIds: string[];
 }
 
 export interface LessonState {

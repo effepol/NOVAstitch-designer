@@ -3,6 +3,9 @@
 
 import { check, done } from "../core/testkit";
 import { getCommand } from "../core/commands";
+import { panels } from "../core/registry";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { setLanguage, t } from "../core/i18n";
 import { installSatinTools } from "./install";
 import { SATIN_TOOL_COMMANDS } from "./commands";
@@ -16,6 +19,11 @@ check(keys(it) === keys(en) && Object.keys(it).every((k) => k.startsWith("m.")),
 setLanguage("it");
 check(t("m.twoRails.oddDropped").startsWith("Numero di click dispari"), "Italian text from the catalog");
 setLanguage("en");
+check(panels().some((p) => p.module === "m" && p.id === "m.split"), "the «Dividi e dirigi» panel comes from the registry");
+const anchors = JSON.parse(readFileSync(path.resolve(process.cwd(), "src", "nova", "satin-tools", "anchors.json"), "utf8"));
+const src = readFileSync(path.resolve(process.cwd(), "src", "nova", "satin-tools", "SplitPanel.tsx"), "utf8");
+const used = [...new Set([...src.matchAll(/data-nova-anchor="([^"]+)"/g)].map((m) => m[1]))];
+check(used.length > 0 && used.every((a) => a in anchors) && Object.keys(anchors).every((a) => used.includes(a) && a.startsWith("m.")), `every lesson anchor of the panel is in anchors.json (${used.join(", ")})`);
 off();
-check(SATIN_TOOL_COMMANDS.every((c) => !getCommand(c.id)), "uninstalling removes the commands");
+check(SATIN_TOOL_COMMANDS.every((c) => !getCommand(c.id)) && !panels().some((p) => p.id === "m.split"), "uninstalling removes the commands and the panel");
 done("module m in the app");
