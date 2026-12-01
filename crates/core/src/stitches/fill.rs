@@ -1853,6 +1853,14 @@ fn edge_run(rings: &[Ring], stitch_len: f64, start: Option<Point>, f: u8) -> Vec
 /// A fill with its underlay on a fabric (the fabric's compensation, density
 /// and auto underlay rules).
 pub fn fill_on(paths: &[SubPath], p: &FillParams, fabric: &crate::model::FabricProfile, start: Option<Point>, end: Option<Point>) -> Vec<Run> {
+    fill_on_ends(paths, p, fabric, start, end, false)
+}
+
+/// A fill; `user_start`: the start is one the user set (NOVAstitch, «b parte 3»), so the
+/// first stitch is exactly there when it lies in the shape: straight stitches under the
+/// fill from it to where the rows begin, the underlay, then the rows (not from where the
+/// underlay ended). Without it, as before (the start is only a hint of where to begin).
+pub fn fill_on_ends(paths: &[SubPath], p: &FillParams, fabric: &crate::model::FabricProfile, start: Option<Point>, end: Option<Point>, user_start: bool) -> Vec<Run> {
     let mut rings = fill_rings(paths);
     let original = rings.clone();
     // Ink/Stitch "expand": the shape grows (or shrinks) before it is filled
@@ -1873,8 +1881,13 @@ pub fn fill_on(paths: &[SubPath], p: &FillParams, fabric: &crate::model::FabricP
         && p.ramp.is_none()
         && p.tartan.is_none();
     let mut parts = if per_island { islands(&rings) } else { vec![] };
+    // the cross stitch keeps its own rule for the start (the nearest cross first)
+    let keep = |part: &[Ring], at: Option<Point>| user_start && p.method != FillMethod::Cross && at.is_some_and(|s| point_in_rings(s, part));
     if parts.len() <= 1 {
-        return fill_part(&rings, &rings, &original, p, fabric, start, end);
+        if keep(&rings, start) {
+            return fill_part_from(&rings, &rings, &original, p, fabric, start.unwrap(), end);
+        }
+        return fill_part(&rings, &rings, &original, p, fabric, start, end, Part::Both);
     }
     let key = |part: &Vec<Ring>| match start {
         Some(s) if point_in_rings(s, part) => 0.0,
@@ -1886,7 +1899,11 @@ pub fn fill_on(paths: &[SubPath], p: &FillParams, fabric: &crate::model::FabricP
     let mut pos = start;
     for i in 0..parts.len() {
         let part_end = if i + 1 < parts.len() { Some(nearest_point_to(&parts[i], &parts[i + 1])) } else { end };
-        let r = fill_part(&parts[i], &rings, &original, p, fabric, pos, part_end);
+        let r = if i == 0 && keep(&parts[0], start) {
+            fill_part_from(&parts[0], &rings, &original, p, fabric, start.unwrap(), part_end)
+        } else {
+            fill_part(&parts[i], &rings, &original, p, fabric, pos, part_end, Part::Both)
+        };
         if let Some(&(l, _)) = r.last().and_then(|r| r.last()) {
             pos = Some(l);
         }
@@ -1929,15 +1946,40 @@ fn nearest_point_to(a: &[Ring], b: &[Ring]) -> Point {
     best.1
 }
 
+/// Which runs of a part to make (NOVAstitch, «b parte 3»).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Part {
+    /// The underlay, then the top (as always).
+    Both,
+    /// The top only.
+    Top,
+    /// The underlay only.
+    Underlay,
+}
+
+/// A part with the user's start `s` in it («b parte 3»): `s`, straight stitches under the
+/// fill to where the rows begin, the underlay (from there, all together), then the rows
+/// from the row end chosen for `s`, and to the end as before.
+fn fill_part_from(rings: &[Ring], whole: &[Ring], original: &[Ring], p: &FillParams, fabric: &crate::model::FabricProfile, s: Point, end: Option<Point>) -> Vec<Run> {
+    let top = fill_part(rings, whole, original, p, fabric, Some(s), end, Part::Top);
+    let Some(&(begin, _)) = top.first().and_then(|r| r.first()) else { return top };
+    let under = fill_part(rings, whole, original, p, fabric, Some(begin), None, Part::Underlay);
+    let mut runs: Vec<Run> = vec![vec![(s, flags::TRAVEL)]];
+    runs.extend(under);
+    runs.extend(top);
+    chain(rings, runs, p.travel_length, flags::TRAVEL)
+}
+
 /// One island of a fill (or the whole shape): its underlay, then its top.
 /// `whole`: the whole shape (the underlay is chosen by its size).
-fn fill_part(rings: &[Ring], whole: &[Ring], original: &[Ring], p: &FillParams, fabric: &crate::model::FabricProfile, start: Option<Point>, end: Option<Point>) -> Vec<Run> {
+#[allow(clippy::too_many_arguments)]
+fn fill_part(rings: &[Ring], whole: &[Ring], original: &[Ring], p: &FillParams, fabric: &crate::model::FabricProfile, start: Option<Point>, end: Option<Point>, part: Part) -> Vec<Run> {
     let (extra_pull, density, underlay_density) = (fabric.pull_comp, fabric.density_scale, fabric.underlay_density);
     let mut runs: Vec<Run> = Vec::new();
     let spacing = (p.row_spacing * density).max(0.1);
     // a gradient's underlay is sewn once, by its first layer
     let plan = super::underlay::fill_underlay(whole, p, fabric);
-    let underlay_on = !plan.is_empty() && p.gradient.as_ref().map_or(true, |g| g.layer == 0) && p.tartan.as_ref().map_or(true, |t| t.layer == 0);
+    let underlay_on = part != Part::Top && !plan.is_empty() && p.gradient.as_ref().map_or(true, |g| g.layer == 0) && p.tartan.as_ref().map_or(true, |t| t.layer == 0);
     if underlay_on && matches!(p.method, FillMethod::Tatami | FillMethod::Radial | FillMethod::Contour | FillMethod::Spiral | FillMethod::Meander | FillMethod::Guided | FillMethod::Circular | FillMethod::Flow | FillMethod::Curved | FillMethod::Tartan) {
         let res = offset_resolution(&rings);
         let inset = if p.underlay_inset > 0.0 { offset_rings(rings, -p.underlay_inset, res) } else { rings.to_vec() };
@@ -1973,6 +2015,9 @@ fn fill_part(rings: &[Ring], whole: &[Ring], original: &[Ring], p: &FillParams, 
             ONE_WAY.with(|c| c.set(false));
             runs.extend(chain(&rings, ul, p.travel_length, flags::UNDERLAY));
         }
+    }
+    if part == Part::Underlay {
+        return runs;
     }
     let top_start = runs.last().and_then(|r| r.last()).map(|x| x.0).or(start);
     // gradients and density ramps need rows: other fills fall back to tatami
@@ -2878,5 +2923,32 @@ mod meander_option_tests {
         assert!(zz.len() > plain.len(), "{} vs {}", zz.len(), plain.len());
         let tall = pts(&FillParams { meander_aspect: 2.0, ..base.clone() });
         assert_ne!(tall, plain);
+    }
+}
+
+#[cfg(test)]
+mod user_start_tests {
+    use super::*;
+    use crate::geom::pt;
+    use crate::model::{Fabric, FillMethod, FillParams, SubPath};
+
+    fn sq() -> Vec<SubPath> {
+        vec![SubPath::polyline(&[pt(10.0, 20.0), pt(40.0, 20.0), pt(40.0, 50.0), pt(10.0, 50.0)], true)]
+    }
+
+    #[test]
+    fn a_user_start_in_the_shape_is_the_first_stitch_and_the_rows_begin_at_their_own_end() {
+        let f = Fabric::Cotton.profile();
+        let (s, e) = (pt(25.0, 35.0), pt(12.0, 22.0));
+        for method in [FillMethod::Tatami, FillMethod::Hilbert, FillMethod::Stipple] {
+            let p = FillParams { method, underlay: true, underlay_auto: false, ..FillParams::default() };
+            let runs = fill_on_ends(&sq(), &p, &f, Some(s), Some(e), true);
+            let all: Vec<(Point, u8)> = runs.into_iter().flatten().collect();
+            assert!(all[0].0.dist(s) < 1e-6, "{method:?}: first stitch at S");
+            assert!(all.last().unwrap().0.dist(e) < 0.3, "{method:?}: last stitch at E");
+        }
+        // the same start as the engine's hint only: as before
+        let p = FillParams { method: FillMethod::Tatami, ..FillParams::default() };
+        assert_eq!(fill_on_ends(&sq(), &p, &f, Some(s), None, false), fill_on(&sq(), &p, &f, Some(s), None));
     }
 }
