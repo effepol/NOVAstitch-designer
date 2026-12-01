@@ -59,9 +59,17 @@ fn orient_polyline(mut pts: Vec<Point>, closed: bool, start: Option<Point>, end:
 
 /// Generate the runs for one object.
 pub fn generate(obj: &Object, fabric: &FabricProfile) -> Vec<Run> {
+    generate_with(obj, fabric, None)
+}
+
+/// Generate the runs for one object, with the engine's own hint of where to begin
+/// (NOVAstitch, «b parte 3»): `near` is where the previous object ended, for an
+/// object the user gave no start. It begins as near to it as it can, as before;
+/// only the user's `obj.start` asks for the start to be kept exactly.
+pub fn generate_with(obj: &Object, fabric: &FabricProfile, near: Option<Point>) -> Vec<Run> {
     #[cfg(feature = "prof")]
     let _prof_guard = crate::prof::Guard::new(prof_kind(obj));
-    let runs = generate_plain(obj, fabric);
+    let runs = generate_plain(obj, fabric, near);
     if obj.patterns.is_empty() {
         runs
     } else {
@@ -176,8 +184,9 @@ pub fn apply_patterns(mut runs: Vec<Run>, patterns: &[crate::model::StitchPatter
     runs
 }
 
-fn generate_plain(obj: &Object, fabric: &FabricProfile) -> Vec<Run> {
-    let start = obj.start.map(Point::from_arr);
+fn generate_plain(obj: &Object, fabric: &FabricProfile, near: Option<Point>) -> Vec<Run> {
+    // the user's start, else the engine's hint (as before: the hint used to be written in start)
+    let start = obj.start.map(Point::from_arr).or(near);
     let end = obj.end.map(Point::from_arr);
     match &obj.stitch {
         StitchParams::None => vec![],
