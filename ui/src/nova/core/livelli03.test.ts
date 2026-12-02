@@ -29,7 +29,8 @@ check(html.includes("SEQUENZA") && /Issues/.test(tabs.join()), "Sequence shown, 
 check(!/Collapse all groups|Expand all groups/.test(html), "no «collapse groups» button");
 const panels = src("components", "Panels.tsx");
 check(!/LayersPanel|FoldAllGroups|id: "layers"/.test(panels), "Panels.tsx: no Layers tab, no FoldAllGroups");
-check(typeof Dock.Thumb === "function" && !("LayersPanel" in Dock) && !("FoldAllGroups" in Dock), "Dock.tsx exports Thumb for module b; LayersPanel and FoldAllGroups are gone");
+check(typeof Dock.Thumb === "function", "Dock.tsx exports Thumb for module b");
+check(!/<LayersPanel|<FoldAllGroups/.test(src("components", "Panels.tsx")) && !/<LayersPanel|<FoldAllGroups/.test(src("components", "Dock.tsx")), "LayersPanel and FoldAllGroups are no longer drawn anywhere (kept for Filum's catalogue)");
 check(typeof Dock.setGroupsFolded === "function", "setGroupsFolded stays (module b uses it)");
 setLanguage("it");
 done("interfaccia 0.3, niente Livelli");
