@@ -1,10 +1,6 @@
 {
   "a.hoop.customName": "Su misura",
-  "a.hoops.title": "Telai",
   "a.hoops.mine": "I miei telai",
-  "a.hoops.none": "Nessun telaio salvato. Aggiungine uno qui sotto.",
-  "a.hoops.use": "Usa",
-  "a.hoops.edit": "Modifica",
   "a.hoops.delete": "Elimina",
   "a.hoops.confirmDelete": "Eliminare il telaio «{name}» dall'elenco? I progetti salvati non cambiano.",
   "a.hoops.name": "Nome",
@@ -16,8 +12,9 @@
   "a.hoops.kind": "Tipo",
   "a.hoops.kind.flat": "Piano",
   "a.hoops.kind.cap": "Per cappelli",
-  "a.hoops.add": "Aggiungi",
-  "a.hoops.update": "Salva le modifiche",
   "a.hoops.cancel": "Annulla",
-  "a.hoops.error": "Telaio non salvato: {message}"
+  "a.hoops.error": "Telaio non salvato: {message}",
+  "a.hoops.window.new": "Nuovo telaio",
+  "a.hoops.window.edit": "Modifica telaio",
+  "a.hoops.save": "Salva"
 }

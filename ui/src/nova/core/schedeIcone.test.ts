@@ -67,7 +67,8 @@ check(/tabsInMore\(/.test(panels) && /ResizeObserver/.test(panels), "the tabs ar
 check(/data-nova="core"[^>]*\n?[^>]*bb-overflow|bb-overflow[^>]*data-nova="core"/.test(panels) || /<MoreMenu/.test(panels), "«More» is module 0's (data-nova)");
 const reg = readFileSync(path.join(process.cwd(), "src", "nova", "core", "registry.ts"), "utf8");
 check(/icon\?: ComponentType<\{ size\?: number \}>;/.test(reg.slice(reg.indexOf("export interface PanelEntry"), reg.indexOf("export interface PanelEntry") + 400)), "PanelEntry has an optional icon");
-for (const [f, icon] of [["hoops", "Frame"], ["sequence", "ListOrdered"], ["edit", "Shield"], ["lessons", "GraduationCap"]]) {
+// (module a's «Hoops» panel is gone since 0.3, i3.2: the hoops are edited in a window)
+for (const [f, icon] of [["sequence", "ListOrdered"], ["edit", "Shield"], ["lessons", "GraduationCap"]]) {
   const src = readFileSync(path.join(process.cwd(), "src", "nova", f, "install.ts"), "utf8");
   check(new RegExp(`registerPanel\\(\\{[^\\n]*icon: ${icon}`).test(src), `${f}/install.ts: the panel's icon (${icon})`);
 }
