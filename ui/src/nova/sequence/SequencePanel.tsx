@@ -258,7 +258,7 @@ function Row({
       <EyeLock ids={r.ids} hidden={hidden} locked={locked} name={r.first.name} />
       <span className="idx">{n}</span>
       <Thumb o={r.first} color={color} />
-      <span className="lname" data-dato title={name}>
+      <span className="lname" title={name} data-dato>
         {warn && (
           <span data-nova-anchor="b.joinWarning" title={t("b.join.visible")} aria-label={t("b.join.visible")} style={{ color: "var(--warning-text)", marginRight: 4 }}>
             <TriangleAlert size={11} style={{ verticalAlign: -1 }} />
@@ -462,7 +462,7 @@ function GroupRow({ g, colors, sel, drop, h }: { g: GroupLayerRow; colors: strin
       >
         <ChevronRight size={14} />
       </button>
-      <span className="lname" data-dato title={t("b.group.rename", { name: g.name })} onDoubleClick={() => setRenaming(true)}>
+      <span className="lname" title={t("b.group.rename", { name: g.name })} data-dato onDoubleClick={() => setRenaming(true)}>
         {renaming ? (
           <input
             autoFocus
@@ -513,7 +513,7 @@ function Images({ refs }: { refs: ReferenceImage[] }) {
       {[...refs].reverse().map((r) => (
         <div key={r.id} className={`layer ref-row ${r.visible ? "" : "hidden-obj"}`} data-nova-anchor="b.image">
           <img className="thumb ref-thumb" src={r.src} alt="" />
-          <span className="lname" data-dato title={r.name}>
+          <span className="lname" title={r.name} data-dato>
             {r.name}
           </span>
           <span className="stat">{Math.round(r.opacity * 100)}%</span>
