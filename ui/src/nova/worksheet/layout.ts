@@ -23,7 +23,8 @@ export const GREY = "#777777";
 export const charMm = (pt: number) => 0.6 * pt * (25.4 / 72);
 
 export type Item =
-  | { k: "text"; x: number; y: number; size: number; text: string; bold?: boolean; color?: string; align?: "left" | "right" }
+  /** `ref`: what the text belongs to (the shortcuts' rows, for the tests). */
+  | { k: "text"; x: number; y: number; size: number; text: string; bold?: boolean; color?: string; align?: "left" | "right"; ref?: string }
   | { k: "rect"; x: number; y: number; w: number; h: number; fill?: string; stroke?: string; lw?: number }
   | { k: "logo"; x: number; y: number; size: number }
   /** The stitches drawn at `scale` (1 = 1:1), the point (x0, y0) of the design at (x, y). */
