@@ -1,3 +1,4 @@
+import { withNewDesignLocks } from "../nova/core/newDesign";
 import { t, tn } from "../nova/i18n/filum";
 import { engine, type SvgText } from "../engine/client";
 import { machineById, presetById } from "./machines";
@@ -59,6 +60,11 @@ export function newDocument() {
 
 /** An empty design on the machine and hoop chosen for new designs (Preferences ▸ Export). */
 export function newDesign() {
+  // NOVAstitch (02/12, c.2): new designs lock «back and forth» (nova/core/newDesign.ts)
+  return withNewDesignLocks(filumNewDesign());
+}
+
+function filumNewDesign() {
   const doc = emptyDoc();
   const preset = presetById(localStorage.getItem("filum.machine") ?? "");
   if (!preset) return doc;
