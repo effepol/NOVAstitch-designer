@@ -24,5 +24,6 @@
   "m.hint.split.select": "Split and direct · select a filled shape",
   "m.hint.split.shape": "Split and direct · drag with the left button for a cut, with the right one for a direction · Enter applies",
   "m.hint.split.assisted": "Split and direct · drag to cut · Enter applies",
-  "m.hint.split.group": "Split and direct · drag the lines, the start (circle) and the end (square) · Backspace takes the last line away"
+  "m.hint.split.group": "Split and direct · drag the lines, the start (circle) and the end (square) · Backspace takes the last line away",
+  "m.split.uncovered": "With this start and end a link stays uncovered (sewn over a satin already made). If there is one, the grey T cut solves it: click it to add it; otherwise move the start or the end."
 }
