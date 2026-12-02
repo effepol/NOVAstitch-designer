@@ -44,5 +44,5 @@
   "b.images.files": "Immagini",
   "b.images.up": "Più in alto (disegnata dopo)",
   "b.images.down": "Più in basso (disegnata prima)",
-  "b.images.remove": "Togli {name}"
+  "b.images.remove": "Togli l'immagine {name}"
 }
