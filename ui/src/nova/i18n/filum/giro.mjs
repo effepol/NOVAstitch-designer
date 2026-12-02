@@ -41,6 +41,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { markedWithFilum, norm } from "./regola-i3.mjs";
+import { withoutRemoved } from "./tolte.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(here, "../../../../..");
@@ -532,6 +533,8 @@ try {
     // scritta «riferimento» di Filum 0.2.1 vale «oggi», letta come le scritte di oggi (‹app› = il nome del programma)
     for (const [id, voci] of Object.entries(json("eccezioni-i3.json").schermate ?? {}))
       if (ref[id]) for (const v of voci) ref[id] = ref[id].map((s) => (s === v.riferimento ? app(swap(oggi)([v.oggi.replaceAll("‹app›", appNow)]))[0] : s));
+    // le chiavi dell'elenco «tolte» (Architetto, 02/12): la loro scritta non è richiesta sulle loro schermate
+    Object.assign(ref, withoutRemoved(ref, json("eccezioni-i3.json").tolte, json("origine-0.2.1.json")));
     // le schermate modulo/… non sono di Filum: fuori da i.3 (contano per i.1 e i.4, qui sotto)
     const now = Object.fromEntries(Object.entries(textsOf(en.screens)).filter(([id]) => !id.startsWith("modulo/") && !aParte(id)).map(([id, l]) => [id, app(swap(oggi)(l))]));
     for (const id of new Set([...Object.keys(ref), ...Object.keys(now)])) {
