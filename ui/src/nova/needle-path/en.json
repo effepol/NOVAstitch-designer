@@ -5,5 +5,12 @@
   "d.menu.dots": "Needle path: dots on the penetrations",
   "d.menu.width1": "Needle path: 1 px wide",
   "d.menu.width2": "Needle path: 2 px wide",
-  "d.menu.width3": "Needle path: 3 px wide"
+  "d.menu.width3": "Needle path: 3 px wide",
+  "d.manual.tool": "Manual",
+  "d.manual.name": "Manual",
+  "d.manual.hint": "Click: a point · Backspace: remove the last · Enter: confirm · Esc: cancel",
+  "d.manual.tooFew": "A manual stitch needs at least 2 points",
+  "d.manual.long": "{mm} mm > {max} mm (DST)",
+  "d.manual.issue.title": "Manual stitch too long for DST",
+  "d.manual.issue.detail": "A {mm} mm stitch is over the {max} mm a DST file can hold: on export it is split into shorter stitches, and the needle also goes in where you did not click"
 }

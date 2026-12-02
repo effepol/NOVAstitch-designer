@@ -6,6 +6,7 @@ import { isTauri } from "../../lib/platform";
 import { openPrefs, prefs, type PrefsStore } from "../core/prefs";
 import { registerMenuItem, registerStitchLine, registerToolbarButton } from "../core/registry";
 import { drawNeedlePath } from "./draw";
+import { installManual } from "./manualInstall";
 import { loadNeedlePathSettings, needlePathSettings, onNeedlePathSettings, setNeedlePathSetting } from "./state";
 import "./texts";
 
@@ -56,6 +57,8 @@ export function installNeedlePath(): () => void {
 
 export function install(): void {
   installNeedlePath();
+  // «Manual» (02/12): the drawing tool, its command and its warning in Issues
+  installManual();
   // the settings saved last time: the app's settings on the desktop, the browser's storage on the web
   (isTauri ? prefs() : openPrefs(browserStore()))
     .then(loadNeedlePathSettings)
