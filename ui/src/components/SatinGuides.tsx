@@ -1,11 +1,13 @@
 // Satin direction guides: the actions shared by the Properties panel and the
 // stitch direction tool's context bar.
 
-import { Sparkles, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { StitchAngle } from "../icons/stitch";
-import { autoGuides, guidesOf, selectedSatin, setGuides } from "../lib/satinGuides";
+import { guidesOf, selectedSatin, setGuides } from "../lib/satinGuides";
 import { useStore } from "../store";
 import { t, tn } from "../nova/i18n/filum";
+// NOVAstitch, module m: the satin corners Normale / Mitred / Capped in the place of «Angoli» (02/12)
+import { CornerButtons } from "../nova/satin-tools/CornerButtons";
 
 export function GuideActions({ compact = false }: { compact?: boolean }) {
   // re-render with the document
@@ -14,11 +16,6 @@ export function GuideActions({ compact = false }: { compact?: boolean }) {
   const o = selectedSatin();
   if (!o) return <span className="stat">{compact ? t("filum.pannelli.choose_a_satin_column") : ""}</span>;
   const n = guidesOf(o).length;
-  const auto = () => {
-    const g = autoGuides(o);
-    if (!g.length) useStore.getState().toast(t("filum.pannelli.no_sharp_corners_on_this"));
-    else setGuides(o.id, g);
-  };
   return (
     <div className="guide-actions">
       <span className="stat">{n ? tn("filum.pannelli.n_guides", n) : t("filum.pannelli.across_2")}</span>
@@ -27,9 +24,7 @@ export function GuideActions({ compact = false }: { compact?: boolean }) {
           <StitchAngle size={12} />{t("filum.pannelli.edit_3")}
         </button>
       )}
-      <button className="btn sm ghost" title={t("filum.pannelli.guides_along_the_mitre_of")} onClick={auto}>
-        <Sparkles size={12} />{t("filum.pannelli.corners")}
-      </button>
+      <CornerButtons id={o.id} />
       {n > 0 && (
         <button className="btn sm ghost" title={t("filum.pannelli.remove_all_guides_stitches_straight")} onClick={() => setGuides(o.id, [])}>
           <Trash2 size={12} />

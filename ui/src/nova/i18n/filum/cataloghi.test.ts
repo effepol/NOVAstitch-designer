@@ -8,6 +8,7 @@
 import { check, done } from "../../core/testkit";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
+import { lostKeys } from "./tolte.mjs";
 
 const ui = process.cwd();
 const src = path.join(ui, "src");
@@ -76,7 +77,8 @@ check(!changed.length, `i.3 ogni testo inglese è identico a Filum 0.2.1, salvo 
 const literal = new Set(Object.keys(read("non-tradurre.json").chiavi_con_filum ?? {}));
 const named = Object.keys(en).filter((k) => k !== APP && !literal.has(k) && en[k].includes(oldName));
 check(!named.length, `i il nome del programma nei testi è {app}, non scritto (${named.slice(0, 20).join(", ") || "nessuno"})`);
-const lost = Object.keys(origine).filter((k) => !(k in en));
+// le chiavi dell'elenco «tolte» di eccezioni-i3.json possono mancare (Architetto, 02/12)
+const lost = lostKeys(origine, en, read("eccezioni-i3.json").tolte);
 check(!lost.length, `i.3 ogni testo di Filum 0.2.1 estratto è nel catalogo (persi: ${lost.slice(0, 20).join(", ") || "nessuno"})`);
 
 // --- le aree: ogni file di Filum in una sola area -------------------------------
