@@ -29,5 +29,20 @@
   "b.link.now.jump": "After: jump (click to change the connection)",
   "b.link.now.join": "After: sewn through to the next (click to change the connection)",
   "b.link.now.auto": "After: the program decides (click to change the connection)",
-  "b.join.visible": "The sewn connection to the next object stays uncovered"
+  "b.join.visible": "The sewn connection to the next object stays uncovered",
+  "b.eye.hide": "Hide {name} (Alt-click: show only this)",
+  "b.eye.show": "Show {name} (Alt-click: show only this)",
+  "b.lock.on": "Lock {name}",
+  "b.lock.off": "Unlock {name}",
+  "b.group.fold": "Fold the group",
+  "b.group.unfold": "Unfold the group",
+  "b.group.rename": "{name}: double-click to rename",
+  "b.group.name": "Name of the group",
+  "b.images.title": "Images",
+  "b.images.add": "Add a picture to trace",
+  "b.images.empty": "No pictures: add one with the button, or drop or paste it on the design.",
+  "b.images.files": "Pictures",
+  "b.images.up": "Up (drawn later)",
+  "b.images.down": "Down (drawn earlier)",
+  "b.images.remove": "Remove {name}"
 }

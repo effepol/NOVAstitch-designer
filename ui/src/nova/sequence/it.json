@@ -29,5 +29,20 @@
   "b.link.now.jump": "Dopo: salto (clic per cambiare il collegamento)",
   "b.link.now.join": "Dopo: cucitura fino al successivo (clic per cambiare il collegamento)",
   "b.link.now.auto": "Dopo: lo decide il programma (clic per cambiare il collegamento)",
-  "b.join.visible": "La cucitura verso l'oggetto successivo resta scoperta"
+  "b.join.visible": "La cucitura verso l'oggetto successivo resta scoperta",
+  "b.eye.hide": "Nascondi {name} (Alt+clic: mostra solo questo)",
+  "b.eye.show": "Mostra {name} (Alt+clic: mostra solo questo)",
+  "b.lock.on": "Blocca {name}",
+  "b.lock.off": "Sblocca {name}",
+  "b.group.fold": "Chiudi il gruppo",
+  "b.group.unfold": "Apri il gruppo",
+  "b.group.rename": "{name}: doppio clic per rinominare",
+  "b.group.name": "Nome del gruppo",
+  "b.images.title": "Immagini",
+  "b.images.add": "Aggiungi un'immagine da ricalcare",
+  "b.images.empty": "Nessuna immagine: aggiungine una con il pulsante, oppure trascinala o incollala sul disegno.",
+  "b.images.files": "Immagini",
+  "b.images.up": "Più in alto (disegnata dopo)",
+  "b.images.down": "Più in basso (disegnata prima)",
+  "b.images.remove": "Togli {name}"
 }

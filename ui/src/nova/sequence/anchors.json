@@ -9,5 +9,13 @@
   "b.stop": "L'icona dello stop dopo / The stop after icon",
   "b.startAuto": "Il ritorno ad automatico della partenza / Start point back to automatic",
   "b.endAuto": "Il ritorno ad automatico dell'arrivo / End point back to automatic",
-  "b.joinWarning": "L'avviso di cucitura scoperta / The uncovered sewn connection warning"
+  "b.joinWarning": "L'avviso di cucitura scoperta / The uncovered sewn connection warning",
+  "b.eye": "L'occhio di una riga o di un gruppo / A row's or group's eye",
+  "b.lock": "Il lucchetto di una riga o di un gruppo / A row's or group's lock",
+  "b.thumb": "L'anteprima di una riga / A row's preview",
+  "b.group": "La riga di un gruppo / A group's row",
+  "b.groupFold": "Apri o chiudi un gruppo / Fold or unfold a group",
+  "b.images": "La sezione Immagini / The Images section",
+  "b.imageAdd": "Aggiungi un'immagine / Add a picture",
+  "b.image": "Una riga delle immagini / A picture's row"
 }

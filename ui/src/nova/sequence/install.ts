@@ -13,7 +13,8 @@ import { ListOrdered } from "lucide-react";
 
 export function install(): void {
   registerSequenceCommands();
-  registerPanel({ id: "b.sequence", module: "b", title: "b.title", icon: ListOrdered, render: () => createElement(SequencePanel) });
+  // interface 0.3 (i3.3): the Layers and the Sequence in one panel, always in the tab row
+  registerPanel({ id: "b.sequence", module: "b", title: "b.title", icon: ListOrdered, fixed: true, render: () => createElement(SequencePanel) });
   registerCanvasViews();
   // the view options saved last time: the app's settings on the desktop, the browser's storage on the web
   (isTauri ? prefs() : openPrefs(browserStore()))

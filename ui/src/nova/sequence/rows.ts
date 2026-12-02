@@ -4,6 +4,7 @@
 
 import { FLAG, type DesignObject, type PlanData, type StitchDocument } from "../../types";
 import { hasEndTie, hasStartTie, tiesOf } from "./commands";
+import { buildLayerRows, type GroupLayerRow } from "../../lib/layerRows";
 
 export interface SequenceRow {
   /** The first object's id: stable while the row exists. */
@@ -111,4 +112,58 @@ export function uncoveredJoins(doc: StitchDocument, plan: Pick<PlanData, "links"
     if (l.kind === "sew" && l.manual && l.visible && id) out.add(id);
   }
   return out;
+}
+
+/** A row of the panel (interface 0.3, i3.3): an object (or a lettering) or a group's header. */
+export type PanelRow =
+  | { kind: "object"; key: string; row: SequenceRow; depth: number; member?: string }
+  | { kind: "group"; key: string; g: GroupLayerRow };
+
+/** The sequence row of some objects (a lettering's), first and last in sewing order. */
+export function rowOf(doc: StitchDocument, ids: string[]): SequenceRow {
+  const index = new Map(doc.objects.map((o, i) => [o.id, i]));
+  const objs = ids.map((id) => doc.objects[index.get(id)!]).filter(Boolean).sort((a, b) => index.get(a.id)! - index.get(b.id)!);
+  const first = objs[0];
+  const last = objs[objs.length - 1];
+  return {
+    key: first.id,
+    ids: objs.map((o) => o.id),
+    first,
+    last,
+    text: !!first.text,
+    startTie: hasStartTie(tiesOf(first)),
+    endTie: hasEndTie(tiesOf(last)),
+    trimAfter: last.trimAfter,
+    stopAfter: last.stopAfter,
+    start: !!first.start,
+    end: !!last.end,
+  };
+}
+
+/**
+ * The panel's rows in sewing order (the first sewn at the top), with Filum's groups:
+ * Filum's own rows of the Layers (lib/layerRows), built on the objects the other way
+ * round, so a group's header shows above its first object; folded groups hide their rows.
+ */
+export function panelRows(doc: StitchDocument, folded: ReadonlySet<string> = new Set()): PanelRow[] {
+  const backwards = [...doc.objects].reverse();
+  return buildLayerRows(backwards, folded, doc.groupNames ?? {}, doc.groupParents).map((r): PanelRow => {
+    if (r.kind === "group") return { kind: "group", key: r.key, g: r };
+    const row = rowOf(doc, r.ids);
+    return { kind: "object", key: row.key, row, depth: r.depth, member: r.member };
+  });
+}
+
+/** Where objects `from` go when dropped on the row of objects `to` (above: before it in sewing order); null: nowhere new. */
+export function dropOnto(doc: StitchDocument, from: string[], to: string[], at: "above" | "below"): { ids: string[]; toIndex: number } | null {
+  const moving = new Set(from);
+  if (!from.length || to.some((id) => moving.has(id))) return null;
+  const all = doc.objects.map((o) => o.id);
+  const rest = all.filter((id) => !moving.has(id));
+  const pos = to.map((id) => rest.indexOf(id)).filter((i) => i >= 0);
+  if (!pos.length) return null;
+  const toIndex = at === "above" ? Math.min(...pos) : Math.max(...pos) + 1;
+  const ids = all.filter((id) => moving.has(id));
+  const next = [...rest.slice(0, toIndex), ...ids, ...rest.slice(toIndex)];
+  return next.every((id, i) => id === all[i]) ? null : { ids, toIndex };
 }
