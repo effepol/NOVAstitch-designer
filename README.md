@@ -11,15 +11,17 @@
   Open source (GPL-3.0) · italiano e inglese · Windows e Linux
 </p>
 
-**Stato / Status.** Version 0.1 (pre-release), usable, nearly ready. / Versione 0.1 (pre-release), utilizzabile, quasi pronta. Download / Scarica: [Releases](../../releases).
+**Stato / Status.** Version 0.2 (pre-release), usable. / Versione 0.2 (pre-release), utilizzabile. Download / Scarica: [Releases](../../releases).
 
 **What to expect in the near future:**
-- **Next release** (first week of december), bug fixes, pathing and **branching tool fixes**, some new stitches.
-- **1.0 release** (last week of december/first half of january 2027), more bug fixes, dual UI: Smart mode (easier for the novice) and **Studio** (complete, for the pro or ambitious), **Font Generator** (you can punch (and release) your own fonts (compatible with inkstitch embroidery fonts), **DST to .nsd motor** (see my other repo about that) and integration: **you will be able to edit your DST files** with that, win, linux and macOS.
+- **Next release** (December): interface fixes (left panel, Sequence and Layers in one panel, thread colour bar, toolbar layout) and satin corners: normal, capped, mitred.
+- **1.0 release** (last week of December / first half of January 2027): **Studio** complete, **Font Generator** (with extra fonts; compatible with Ink/Stitch embroidery fonts), **DST to .nsd engine** and integration (**you will be able to edit your DST files**), wiki and PDF manual; Windows, Linux and macOS.
+- **1.5 release**: **Smart mode** (easier for the novice) and guided lessons.
 
 **Cosa aspettarsi nel prossimo futuro:**
-- **Prossima versione** (prima settimana di dicembre): correzioni di errori, correzioni del percorso e degli **strumenti di diramazione**, alcuni punti nuovi.
-- **Versione 1.0** (ultima settimana di dicembre / prima metà di gennaio 2027): altre correzioni, doppia interfaccia: **modalità Assistito** (più facile per chi comincia) e **Studio** (completa, per i professionisti o i più ambiziosi), **generatore di font** (potrete digitalizzare, e pubblicare, i vostri font, compatibili con i font da ricamo di Ink/Stitch), **motore da DST a .nsd** (vedi il mio altro repository) e integrazione: **potrete modificare i vostri file DST**; Windows, Linux e macOS.
+- **Prossima versione** (dicembre): correzioni dell'interfaccia (pannello sinistro, Sequenza e Livelli in un solo pannello, barra dei colori dei fili, disposizione dei pulsanti) e angoli del satin: normale, capped, mitred.
+- **Versione 1.0** (ultima settimana di dicembre / prima metà di gennaio 2027): **Studio** completa, **generatore di font** (con font in più; compatibili con i font da ricamo di Ink/Stitch), **motore da DST a .nsd** e integrazione (**potrete modificare i vostri file DST**), wiki e manuale PDF; Windows, Linux e macOS.
+- **Versione 1.5**: **modalità Assistito** (più facile per chi comincia) e lezioni guidate.
 
 <p align="center">
   <img src="docs/screenshots/tela-satin.png" alt="Satin a due binari sulla tela / Two-rail satin on the canvas" width="760"><br>
@@ -38,6 +40,8 @@ Like many new projects appearing right now, NOVAstitch Designer was made possibl
 The aim is to combine the best of the 2 approaches, version 1.0 minimum acceptable product will be:
 - complete and powerful enough for a professional digitizer to do real work.
 - clear enough for a student (at the moment human only, easy for clankers will probably not come until 2.0) to learn proper digitizing technique on.
+
+Version 1.5 (Smart mode and guided lessons) will also make it:
 - easy enough for a hobbyist to turn their own ideas into stitchable embroidery.
 
 That is the immediate goal, longer term goals are more ambitious.
@@ -80,6 +84,8 @@ Come molti progetti nuovi che stanno nascendo in questo periodo, NOVAstitch Desi
 L'obiettivo è unire il meglio dei due approcci; il prodotto minimo accettabile della versione 1.0 sarà:
 - completo e abbastanza potente perché un digitalizzatore professionista ci faccia lavoro vero;
 - abbastanza chiaro perché uno studente (per ora solo umano: la versione facile per le macchine pensanti probabilmente non arriverà prima della 2.0) ci impari la tecnica corretta di digitalizzazione;
+
+La versione 1.5 (modalità Assistito e lezioni guidate) lo renderà anche:
 - abbastanza facile perché un hobbista trasformi le proprie idee in ricami che si possono cucire.
 
 Questo è l'obiettivo immediato; quelli a lungo termine sono più ambiziosi.
