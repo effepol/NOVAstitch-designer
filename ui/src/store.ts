@@ -310,7 +310,8 @@ export const useStore = create<State>((set, get) => ({
   dialog: null,
   toasts: [],
   activeThread: null,
-  outlineTab: "layers",
+  // NOVAstitch (02/12, i3.3): Sequence first (module b), Layers is gone
+  outlineTab: "b.sequence",
   foldedGroups: [],
   inspectorTab: "design",
   layout: loadLayout(),
