@@ -64,8 +64,15 @@ export function planSvg(plan: PlanData): string {
     pen = true;
   }
   const pad = 0.5;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-pad} ${r2(x1 - x0 + 2 * pad)} ${r2(y1 - y0 + 2 * pad)}"><path d="${d}" fill="none" stroke="#333" stroke-width="0.1" stroke-linejoin="round" opacity="0.55"/><path d="${dots}" stroke="#cc1219" stroke-width="0.55" stroke-linecap="round"/></svg>`;
+  // the lines in the text colour of the theme (currentColor: the picture is inline, its box sets
+  // color: var(--text), so it follows the theme as it changes — contract c.3); the needle points red
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-pad} ${r2(x1 - x0 + 2 * pad)} ${r2(y1 - y0 + 2 * pad)}" width="100%" height="100%" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="0.1" stroke-linejoin="round"/><path d="${dots}" stroke="${NEEDLE_RED}" stroke-width="0.55" stroke-linecap="round"/></svg>`;
 }
+
+/** The needle points: red in both themes. */
+export const NEEDLE_RED = "#cc1219";
+/** The colour of the lines: the theme's text colour (contract c.3). */
+export const LINE_COLOR = "var(--text)";
 
 const cache = new Map<string, Promise<string>>();
 

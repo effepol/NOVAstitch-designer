@@ -12,7 +12,7 @@ import type { StitchSectionProps } from "../core/stitchTypes";
 import { engine } from "../../engine/client";
 import type { StitchParams } from "../../types";
 import { isDesktop, openUserFolder, reloadVarieties } from "./load";
-import { thumbnail, type PlanFn } from "./thumbs";
+import { LINE_COLOR, thumbnail, type PlanFn } from "./thumbs";
 import {
   BISATIN_KEY,
   NORMAL_ID,
@@ -53,8 +53,14 @@ function Thumb({ id, kind, patch }: { id: string; kind: VarietyKind; patch: Patc
     // the picture belongs to the variety: made once
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, kind]);
-  const box = { width: kind === "satin" ? 64 : 48, height: kind === "satin" ? 18 : 48, display: "block" } as const;
-  return svg ? <img alt="" src={`data:image/svg+xml;utf8,${encodeURIComponent(svg)}`} style={box} /> : <span style={box} />;
+  return <ThumbView kind={kind} svg={svg} />;
+}
+
+/** The picture inline (not an <img>, where the theme's colours do not reach): its lines take the
+ *  theme's text colour and change with the theme by themselves (c.3). The SVG is ours: numbers only. */
+export function ThumbView({ kind, svg }: { kind: VarietyKind; svg: string | null }) {
+  const box = { width: kind === "satin" ? 64 : 48, height: kind === "satin" ? 18 : 48, display: "block", color: LINE_COLOR } as const;
+  return svg ? <span style={box} data-nova-thumb={kind} dangerouslySetInnerHTML={{ __html: svg }} /> : <span style={box} />;
 }
 
 export interface Entry {
