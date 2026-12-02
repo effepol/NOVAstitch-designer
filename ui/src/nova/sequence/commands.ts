@@ -5,6 +5,8 @@
 
 import type { DesignObject, LockStyle, StitchDocument, Vec2 } from "../../types";
 import { registerCommand, type Command } from "../core/commands";
+import { solo } from "../../lib/layerTools";
+import { groupInfo } from "../../lib/layerRows";
 import { currentMode } from "../core/mode";
 
 export type Ties = "both" | "start" | "end" | "none";
@@ -143,6 +145,46 @@ export function setLink(doc: StitchDocument, p: { id: string; link: LinkChoice }
   });
 }
 
+// ---- the Layers' options, in the Sequence panel (interface 0.3, i3.3) ----
+
+/** A document whose objects `ids` get `patch`; the same document when none changes. */
+function patchAll(doc: StitchDocument, ids: string[], patch: (o: DesignObject) => Partial<DesignObject> | null): StitchDocument {
+  const set = new Set(ids);
+  let changed = false;
+  const objects = doc.objects.map((o) => {
+    if (!set.has(o.id)) return o;
+    const p = patch(o);
+    if (!p || Object.entries(p).every(([k, v]) => o[k as keyof DesignObject] === v)) return o;
+    changed = true;
+    return { ...o, ...p };
+  });
+  return changed ? { ...doc, objects } : doc;
+}
+
+/** Show or hide objects (a row, a lettering, a group). */
+export const setVisible = (doc: StitchDocument, p: { ids: string[]; visible: boolean }) => patchAll(doc, p.ids, () => ({ visible: !!p.visible }));
+
+/** Show only these objects (alt-click on an eye); again: show everything (Filum's solo). */
+export function showOnly(doc: StitchDocument, p: { ids: string[] }): StitchDocument {
+  const next = solo(doc, p.ids);
+  return next.objects.every((o, i) => o === doc.objects[i]) ? doc : next;
+}
+
+/** Lock or unlock objects. */
+export const setLocked = (doc: StitchDocument, p: { ids: string[]; locked: boolean }) => patchAll(doc, p.ids, () => ({ locked: !!p.locked }));
+
+/** A group's name; empty, or the name the group would get anyway: its own name goes (as in Filum's Layers). */
+export function renameGroup(doc: StitchDocument, p: { group: string; name: string }): StitchDocument {
+  const names = doc.groupNames ?? {};
+  const name = (p.name ?? "").trim();
+  if ((names[p.group] ?? "") === name) return doc;
+  const auto = !name || name === groupInfo(doc.objects, { ...names, [p.group]: "" }, doc.groupParents).get(p.group)?.name;
+  const { [p.group]: _, ...rest } = names;
+  const next = auto ? rest : { ...rest, [p.group]: name };
+  if (JSON.stringify(next) === JSON.stringify(names)) return doc;
+  return { ...doc, groupNames: Object.keys(next).length ? next : undefined };
+}
+
 // ---- registration ----
 
 export const COMMANDS: Command<never>[] = [
@@ -151,6 +193,10 @@ export const COMMANDS: Command<never>[] = [
   { id: "b.setLock", label: { it: "Forma della fermatura", en: "Lock stitch shape" }, apply: setLock },
   { id: "b.setTrimAfter", label: { it: "Rasafilo dopo", en: "Trim after" }, apply: setTrimAfter },
   { id: "b.setStopAfter", label: { it: "Stop dopo", en: "Stop after" }, apply: setStopAfter },
+  { id: "b.setVisible", label: { it: "Mostra o nascondi", en: "Show or hide" }, apply: setVisible },
+  { id: "b.showOnly", label: { it: "Mostra solo questo", en: "Show only this" }, apply: showOnly },
+  { id: "b.setLocked", label: { it: "Blocca o sblocca", en: "Lock or unlock" }, apply: setLocked },
+  { id: "b.renameGroup", label: { it: "Rinomina il gruppo", en: "Rename the group" }, apply: renameGroup },
   { id: "b.setLink", label: { it: "Collegamento al successivo", en: "Connection to the next" }, apply: setLink },
   { id: "b.setStart", label: { it: "Partenza", en: "Start point" }, apply: setStart },
   { id: "b.setEnd", label: { it: "Arrivo", en: "End point" }, apply: setEnd },
