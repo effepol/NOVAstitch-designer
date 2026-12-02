@@ -520,7 +520,13 @@ try {
     const eccezioni = Object.keys(json("eccezioni-i3.json").chiavi).filter((k) => k !== "filum.app.name");
     const prima = new Map(eccezioni.map((k) => [json("origine-0.2.1.json")[k].testo, `‹${k}›`]));
     const oggi = new Map(eccezioni.map((k) => [json("en.json")[k].replaceAll("{app}", appNow), `‹${k}›`]));
-    const swap = (map) => (l) => l.map((s) => map.get(s) ?? s);
+    // una scritta intera, oppure (Signor Poletti, 02/12) la scritta di una chiave dentro una più lunga, come il
+    // suggerimento composto di un campione dei fili («… # m Click: select its objects · …»), letta come il giro la legge
+    const clean = (x) => norm(x.replace(/\s+/g, " ").trim());
+    const swap = (map) => {
+      const inside = [...map].map(([k, v]) => [clean(k), v]).filter(([k]) => k.length >= 12 && k.includes(" "));
+      return (l) => l.map((s) => map.get(s) ?? inside.reduce((acc, [k, v]) => acc.replaceAll(k, v), s));
+    };
     for (const id of Object.keys(ref)) ref[id] = app(swap(prima)(ref[id]));
     // eccezioni legate a una schermata (eccezioni-i3.json, «schermate»; Architetto, 25/11): su quella schermata la
     // scritta «riferimento» di Filum 0.2.1 vale «oggi», letta come le scritte di oggi (‹app› = il nome del programma)
