@@ -80,5 +80,7 @@ export function useHoopGroups(): number {
       return () => listeners.delete(fn);
     },
     () => version,
+    // the same on the server (rendered in tests)
+    () => version,
   );
 }

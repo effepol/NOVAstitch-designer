@@ -7,7 +7,7 @@ import { useStore } from "../store";
 import { fmtTime } from "./ui";
 import { STITCH_COLORS, colorSequence, threadUsage } from "../lib/threads";
 import { threadTitle } from "./ThreadPicker";
-import { oneToOneScale, toolbarButtons, useRegistry } from "../nova/core/registry";
+import { bottomBarButtons, oneToOneScale, useRegistry } from "../nova/core/registry";
 import { useLanguage } from "../nova/core/i18n";
 import { t } from "../nova/i18n/filum";
 import { t as coreT } from "../nova/core/i18n";
@@ -47,7 +47,8 @@ export function BottomBar() {
   const zooms = [0.5, 1, 2, 4, 6];
   const actual = oneToOneScale();
   // NOVAstitch (Signor Poletti, 25/11): every button stays reachable; without room the least used go into «More»
-  const registered = toolbarButtons();
+  // the modules' buttons are in the title bar (02/12, i3.5); here only the zoom's notes (negative order)
+  const registered = bottomBarButtons();
   const order = overflowOrder(Array.from(zooms, (z) => `zoom:${z}`), registered.map((b) => b.id));
   const { barRef, hidden, measuring } = useBarOverflow(order, `${sewOrder.length}|${registered.map((b) => b.id).join()}|${playerOpen}|${stats?.stitches ?? 0}`);
   const shown = (key: string) => measuring || !hidden.includes(key);

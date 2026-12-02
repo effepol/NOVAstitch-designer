@@ -35,6 +35,11 @@ export interface PanelEntry extends Entry {
   /** The tab's icon (the title becomes its tooltip and aria-label); without one, the tab shows the title. */
   icon?: ComponentType<{ size?: number }>;
   render: () => ReactNode;
+  /** Always in the panel (Signor Poletti, 02/12: only b.sequence). The others are opened from the View menu,
+   *  sit after Issues with a × and are remembered at the next start (nova/core/openPanels.ts). */
+  fixed?: boolean;
+  /** A drawing tool (its id) that opens this panel when it is chosen (e.g. module m's split tool). */
+  openWithTool?: string;
 }
 
 /** What a canvas layer draws with: the context is in mm (origin at the hoop's top-left, y down). */
@@ -158,10 +163,16 @@ export const registerPanel = panelReg.add;
 export const registerCanvasLayer = layers.add;
 export const registerToolbarButton = buttons.add;
 
-export const menuItems = menus.list;
+/** The registered menu items, and one in View for every panel that is not fixed (opens or closes it). */
+export const menuItems = (): MenuItemEntry[] => [...menus.list(), ...panelMenuItems()];
 export const panels = panelReg.list;
 export const canvasLayers = layers.list;
 export const toolbarButtons = buttons.list;
+/** NOVAstitch (Signor Poletti, 02/12, i3.5): the registered buttons go up, in the title bar left of Optimise and
+ *  Export, in their order; a button with a negative order is a note of the zoom and stays in the bottom bar beside it
+ *  (module c's «not calibrated»). */
+export const topBarButtons = (): ToolbarButtonEntry[] => buttons.list().filter((b) => (b.order ?? 0) >= 0);
+export const bottomBarButtons = (): ToolbarButtonEntry[] => buttons.list().filter((b) => (b.order ?? 0) < 0);
 
 const tools = registry<DrawingToolEntry>("Drawing tool");
 /** Register a drawing tool; returns the function that removes it. */
@@ -203,6 +214,8 @@ export function activateDrawingTool(id: string): void {
   if (id === activeTool) return;
   const before = activeTool ? drawingTool(activeTool) : undefined;
   activeTool = id;
+  // NOVAstitch (02/12): a panel that opens with this tool (openWithTool) opens and comes to the front
+  for (const p of panelReg.list()) if (p.openWithTool === id && !panelFixed(p)) panelToggle.open(p.id);
   try {
     before?.onDeactivate?.();
     drawingTool(id)?.onActivate?.();
@@ -469,3 +482,52 @@ export function drawStitchLine(ctx: CanvasRenderingContext2D, info: StitchLineIn
     ctx.restore?.();
   }
 }
+
+// ---------------------------------------------------------------------------
+// Panels that are not fixed: a View menu item each (Signor Poletti, 02/12, i3.4)
+
+/** Fixed by Signor Poletti's decision (02/12) even before its module says fixed: true. */
+const FIXED_PANELS = new Set(["b.sequence"]);
+/** Is the panel always in the tab row (fixed), or opened from the View menu? */
+export const panelFixed = (p: PanelEntry): boolean => p.fixed ?? FIXED_PANELS.has(p.id);
+
+let panelToggle: { isOpen: (id: string) => boolean; toggle: (id: string) => void; open: (id: string) => void } = { isOpen: () => false, toggle: () => {}, open: () => {} };
+/** Module 0's open panels (openPanels.ts) say which are open and open or close them. */
+export function setPanelToggle(t: typeof panelToggle): void {
+  panelToggle = t;
+}
+function panelMenuItems(): MenuItemEntry[] {
+  return panelReg
+    .list()
+    .filter((p) => !panelFixed(p))
+    .map((p) => ({ id: `${p.id}.open`, module: p.module, menu: "View", order: 1000 + (p.order ?? 0), label: p.title, run: () => panelToggle.toggle(p.id), checked: () => panelToggle.isOpen(p.id) }));
+}
+
+// ---------------------------------------------------------------------------
+// The hoop editor (module a; Signor Poletti, 02/12, i3.2): the right panel's «Hoop» section
+// shows «New hoop» always and «Edit hoop» when the chosen hoop is the user's (nova.hoopRef).
+
+export interface HoopEditorEntry {
+  module: string;
+  /** Opens the form for a new hoop of the user's. */
+  newHoop(): void;
+  /** Opens the form filled in with the user's hoop `id` (nova.hoopRef.id), with Delete. */
+  editHoop(id: string): void;
+}
+
+let hoopEditorEntry: HoopEditorEntry | null = null;
+
+/** One hoop editor; returns the function that removes it. */
+export function registerHoopEditor(e: HoopEditorEntry): () => void {
+  if (hoopEditorEntry) throw new Error(`Hoop editor from module "${e.module}": one is already registered by module "${hoopEditorEntry.module}"`);
+  hoopEditorEntry = e;
+  changed();
+  return () => {
+    if (hoopEditorEntry === e) {
+      hoopEditorEntry = null;
+      changed();
+    }
+  };
+}
+
+export const hoopEditor = (): HoopEditorEntry | null => hoopEditorEntry;

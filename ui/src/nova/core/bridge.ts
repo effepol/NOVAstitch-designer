@@ -7,6 +7,9 @@ import { emit } from "./events";
 import { runningCommand } from "./commands";
 import { oneToOneScale } from "./registry";
 import { startModules } from "./modules";
+import { browserPrefsStore, openPrefs, prefs } from "./prefs";
+import { loadOpenPanels } from "./openPanels";
+import { isTauri } from "../../lib/platform";
 
 /** Filum's 1× zoom: 96 CSS px per inch (BottomBar). Module c may calibrate it. */
 export const FILUM_PX_PER_MM = 96 / 25.4;
@@ -22,6 +25,10 @@ export function installBridge(): () => void {
       emit("view.changed", { mode: s.viewMode, scale: s.view.scale, ox: s.view.ox, oy: s.view.oy, zoomFactor: s.view.scale / oneToOneScale() });
     if (s.plan && s.plan !== prev.plan) emit("plan.ready", { stats: s.plan.stats });
   });
+  // the panels open last time (02/12, i3.4): the app's settings on the desktop, the browser's storage on the web
+  (isTauri ? prefs() : openPrefs(browserPrefsStore()))
+    .then(loadOpenPanels)
+    .catch((e) => console.warn("nova: the open panels start closed (settings not readable)", e));
   // the modules hang on Filum through the hooks: start them once
   void startModules();
   installed = () => {

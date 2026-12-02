@@ -23,5 +23,8 @@
   "core.thread.weight_mixed": "Titoli diversi",
   "core.thread.weight_shared": "Filo usato anche da {n} altri oggetti: cambiando il titolo nasce un filo nuovo solo per la selezione.",
   "core.material.new_threads": "Titolo dei fili nuovi.",
-  "core.material.mixed": "Fili del disegno: {list}."
+  "core.material.mixed": "Fili del disegno: {list}.",
+  "core.panel.close": "Chiudi il pannello",
+  "core.hoop.new": "Nuovo telaio",
+  "core.hoop.edit": "Modifica telaio"
 }

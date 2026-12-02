@@ -36,10 +36,11 @@ import { useStore } from "../store";
 import { FoldAllGroups, IssuesPanel, LayersPanel, PropertiesPanel, ScenePanel, useIssueCount } from "./Dock";
 import { ElementInfoSection } from "./ElementInfo";
 import { openSection, SectionScope } from "./ui";
-import { panels, useRegistry } from "../nova/core/registry";
+import { panelFixed, panels, useRegistry } from "../nova/core/registry";
 import { MoreMenu } from "../nova/core/MoreMenu";
 import { tabsInMore } from "../nova/core/tabsOverflow";
-import { useLanguage } from "../nova/core/i18n";
+import { t as coreT, useLanguage } from "../nova/core/i18n";
+import { closePanel, openPanelIds, useOpenPanels } from "../nova/core/openPanels";
 import { t } from "../nova/i18n/filum";
 
 /* ---------------- layout ---------------- */
@@ -270,6 +271,26 @@ function useTabsOverflow(ids: string[], active: string, content: string) {
   return { rootRef, hidden: measuring ? [] : state.hidden, measuring };
 }
 
+/** NOVAstitch (02/12, i3.4): the × of a panel that is not fixed: closes it. */
+function PanelClose({ id }: { id: string }) {
+  return (
+    <span
+      role="button"
+      tabIndex={-1}
+      data-nova="core"
+      className="ptab-close"
+      title={coreT("core.panel.close")}
+      aria-label={coreT("core.panel.close")}
+      onClick={(e) => {
+        e.stopPropagation();
+        closePanel(id);
+      }}
+    >
+      <X size={11} />
+    </span>
+  );
+}
+
 export function OutlinePanel({ side, mainRef }: { side: "left" | "right"; mainRef: MainRef }) {
   const tab = useStore((s) => s.outlineTab);
   const set = useStore((s) => s.set);
@@ -277,8 +298,13 @@ export function OutlinePanel({ side, mainRef }: { side: "left" | "right"; mainRe
   const count = useStore((s) => s.doc.objects.length);
   const Close = side === "left" ? PanelLeftClose : PanelRightClose;
   useRegistry();
-  const extra = panels();
-  const own = extra.find((p) => p.id === tab);
+  useOpenPanels();
+  // NOVAstitch (02/12, i3.4): the fixed panels (b.sequence) before Issues; the others only when opened
+  // (View menu, or their tool), after Issues, with a ×
+  const fixed = panels().filter(panelFixed);
+  const opened = openPanelIds();
+  const extra = opened.map((id) => panels().find((p) => p.id === id)!);
+  const own = [...fixed, ...extra].find((p) => p.id === tab);
   // NOVAstitch (26/11): the modules' tabs as icons (their name as title and aria-label); without room, into «More»
   const lang = useLanguage();
   const { rootRef, hidden, measuring } = useTabsOverflow(extra.map((p) => p.id), tab, `${count}|${issues}|${String(lang)}`);
@@ -291,14 +317,15 @@ export function OutlinePanel({ side, mainRef }: { side: "left" | "right"; mainRe
         rootRef={rootRef}
         tabs={[
           { id: "layers", label: <>{t("filum.pannelli.layers")}{count > 0 && <span className="ptab-n">{count}</span>}</> },
+          ...fixed.map((p) => (p.icon ? { id: p.id, label: <p.icon size={15} />, title: t(p.title), ariaLabel: t(p.title), nova: p.module } : { id: p.id, label: <>{t(p.title)}</>, nova: p.module })),
           { id: "issues", label: <>{t("filum.pannelli.issues")}{issues > 0 && <span className="count">{issues}</span>}</>, title: t("filum.pannelli.problems_that_would_sew_badly") },
           // NOVAstitch: panels registered by the modules (nova/core/registry)
           ...extra
             .filter((p) => !hidden.includes(p.id))
             .map((p) =>
               p.icon
-                ? { id: p.id, label: <p.icon size={15} />, title: t(p.title), ariaLabel: t(p.title), nova: p.module, measure: true }
-                : { id: p.id, label: <>{t(p.title)}</>, nova: p.module, measure: true },
+                ? { id: p.id, label: <>{<p.icon size={15} />}<PanelClose id={p.id} /></>, title: t(p.title), ariaLabel: t(p.title), nova: p.module, measure: true }
+                : { id: p.id, label: <>{t(p.title)}<PanelClose id={p.id} /></>, nova: p.module, measure: true },
             ),
         ]}
         actions={
