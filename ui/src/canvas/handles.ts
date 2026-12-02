@@ -6,6 +6,7 @@ import { flatten, normAngle, objectBoundsCached } from "../lib/geometry";
 import type { DesignObject, PlanData, Vec2 } from "../types";
 import { FLAG } from "../types";
 import { t } from "../nova/i18n/filum";
+import { snapPins } from "../nova/sequence/snap";
 
 export type HandleKind = "angle" | "spacing" | "center" | "width-l" | "width-r" | "reverse" | "start" | "end" | "text-arc" | "text-spacing" | "guide" | "ripple";
 
@@ -252,9 +253,13 @@ export function dragHandle(o: DesignObject, h: Handle, p: Vec2, scale: number, s
       return { object: { ...o, stitch: { ...st, ripple: { ...st.ripple, target: [r2(p[0]), r2(p[1])] } } }, label: t("filum.barre.ripple_centre") };
     }
     case "start":
-      return { object: { ...o, start: [r2(p[0]), r2(p[1])] }, label: t("filum.barre.start_point") };
-    case "end":
-      return { object: { ...o, end: [r2(p[0]), r2(p[1])] }, label: t("filum.barre.end_point") };
+    case "end": {
+      // NOVAstitch («b parte 4»): the pins snap onto the object
+      const q = snapPins(o, h.kind, p);
+      const at = (v: Vec2): Vec2 => [r2(v[0]), r2(v[1])];
+      const next = { ...o, ...(q.start ? { start: at(q.start) } : {}), ...(q.end ? { end: at(q.end) } : {}) };
+      return { object: next, label: h.kind === "start" ? t("filum.barre.start_point") : t("filum.barre.end_point") };
+    }
     case "reverse":
       break;
   }
