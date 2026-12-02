@@ -98,6 +98,94 @@ fn loop_from(pts: &[Point], s: Point, e: Option<Point>) -> Vec<Point> {
     out
 }
 
+/// NOVAstitch («b parte 4»): how near an end of a line S or E counts as on that end, mm.
+const LINE_AT_END: f64 = 1.0;
+/// NOVAstitch («b parte 4»): the length of the straight stitches under a zig-zag line, mm.
+const LINE_UNDER: f64 = 2.5;
+
+/// NOVAstitch («b parte 4»): an open line with the user's start S in the middle, as the
+/// satin (b parte 3). From S straight stitches go under the line to X (the nearest end
+/// without E, else the end on the side away from E), then the line is sewn X → E; with
+/// E in the middle, straight stitches go on under the rest of the line to the other end
+/// Y, and the rest is sewn Y → E. The straight stitches go in the holes of the line
+/// (`holes`); `sew` makes the stitches of a stretch from its holes. `None`: S is not in
+/// the middle (the line is sewn as before).
+fn line_with_ends(pts: &[Point], s: Point, e: Option<Point>, holes: &dyn Fn(&[Point]) -> Vec<Point>, sew: &dyn Fn(&[Point], &[Point]) -> Vec<Point>) -> Option<Run> {
+    use crate::geom::{cumulative_lengths, project, substring};
+    use crate::plan::flags;
+    let mut pts: Vec<Point> = pts.to_vec();
+    pts.dedup_by(|b, a| a.dist(*b) < 1e-9);
+    if pts.len() < 2 {
+        return None;
+    }
+    let cum = cumulative_lengths(&pts);
+    let total = *cum.last()?;
+    if total < 2.0 * LINE_AT_END {
+        return None;
+    }
+    let sa = project(&pts, &cum, s).0;
+    if sa <= LINE_AT_END || sa >= total - LINE_AT_END {
+        return None;
+    }
+    let ea = e.map(|e| project(&pts, &cum, e).0);
+    let e_at_end = ea.is_some_and(|a| a <= LINE_AT_END || a >= total - LINE_AT_END);
+    let x_is_start = match ea {
+        None => sa <= total - sa,
+        Some(a) if e_at_end => a > total / 2.0,
+        Some(a) => a >= sa,
+    };
+    let (pts, cum, sa, ea) = if x_is_start {
+        (pts, cum, sa, ea)
+    } else {
+        let r: Vec<Point> = pts.iter().rev().copied().collect();
+        let c = cumulative_lengths(&r);
+        (r, c, total - sa, ea.map(|a| total - a))
+    };
+    // where the first stretch ends: E in the middle, else the other end
+    let cut = ea.filter(|_| !e_at_end).unwrap_or(total).max(sa);
+    let a1 = substring(&pts, &cum, 0.0, sa);
+    let a2 = substring(&pts, &cum, sa, cut);
+    // the holes of the first stretch, X → E, with a hole at S
+    let h1 = holes(&a1);
+    let mut ha = h1.clone();
+    ha.extend(holes(&a2).into_iter().skip(1));
+    let mut run: Run = Vec::new();
+    let put = |run: &mut Run, q: Point, f: u8| {
+        if run.last().map_or(true, |l: &(Point, u8)| l.0.dist(q) > 1e-6) {
+            run.push((q, f));
+        }
+    };
+    // 1. S, then straight stitches in the holes back to X
+    put(&mut run, s, flags::TRAVEL);
+    for q in h1.iter().rev() {
+        put(&mut run, *q, flags::TRAVEL);
+    }
+    // 2. the line X → E (or X → Y)
+    let mut a: Vec<Point> = a1.clone();
+    a.extend(a2.iter().skip(1).copied());
+    for q in sew(&a, &ha) {
+        put(&mut run, q, 0);
+    }
+    // 3. E in the middle: in the holes of the rest to Y, then the rest Y → E
+    if cut < total - 1e-6 {
+        let b: Vec<Point> = substring(&pts, &cum, cut, total).into_iter().rev().collect();
+        let hb = holes(&b);
+        for q in hb.iter().rev() {
+            put(&mut run, *q, flags::TRAVEL);
+        }
+        for q in sew(&b, &hb) {
+            put(&mut run, q, 0);
+        }
+    }
+    // 4. the last stitch at E
+    if let Some(e) = e {
+        if run.last().is_some_and(|q| q.0.dist(e) > 0.05) {
+            put(&mut run, e, 0);
+        }
+    }
+    Some(run)
+}
+
 /// Orient one running-stitch polyline for the object's start/end points
 /// (Ink/Stitch "starting point" / "ending point" commands).
 fn orient_polyline(mut pts: Vec<Point>, closed: bool, start: Option<Point>, end: Option<Point>) -> Vec<Point> {
@@ -295,6 +383,22 @@ fn generate_plain(obj: &Object, fabric: &FabricProfile, near: Option<Point>) -> 
                     }
                     let len = p.stitch_length();
                     let beans = p.beans();
+                    // NOVAstitch («b parte 4»): a single open line (not a motif) with S in the middle
+                    if let (1, false, Some(us), None) = (n, sp.closed, obj.start, &p.motif) {
+                        if p.repeats <= 1 || p.repeats % 2 == 1 {
+                            let plain = |q: &[Point]| running::running_stitch_with(q, &len, p.tolerance, 0);
+                            let under = |q: &[Point]| running::running_stitch(q, LINE_UNDER, 0.1);
+                            let finish = |s: Vec<Point>| running::bean_stitch_pattern(&running::repeat_path(&s, p.repeats), &beans);
+                            let run = match (&p.zigzag, &p.stem) {
+                                (Some(z), _) => line_with_ends(&pts, Point::from_arr(us), end, &under, &|q, _| finish(running::zigzag_stitch(q, z.spacing, z.width, z.pull_comp, z.angle, p.tolerance, false))),
+                                (None, Some(st)) => line_with_ends(&pts, Point::from_arr(us), end, &under, &|q, _| finish(decor::stem(q, p.length, st.width))),
+                                _ => line_with_ends(&pts, Point::from_arr(us), end, &plain, &|_, h| finish(h.to_vec())),
+                            };
+                            if run.is_some() {
+                                return run;
+                            }
+                        }
+                    }
                     // start applies to the first sub-path, end to the last
                     // NOVAstitch («b parte 3»): a closed path with the user's start begins exactly there
                     let pts = match (sp.closed, k, obj.start) {
