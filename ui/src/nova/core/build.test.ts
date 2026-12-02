@@ -17,13 +17,19 @@ const on = wf.slice(wf.indexOf("\non:"), wf.indexOf("\n", wf.indexOf("\non:") + 
 check(/\non:\s*\n\s*workflow_dispatch:/.test(wf) && !/\n\s*(push|pull_request|schedule|release):/.test(on), "started by hand only (workflow_dispatch)");
 // macOS is left out until 1.0 (Architect, 25/11): its lines stay in the file, commented, with how to turn them back on
 const active = wf.split("\n").filter((l) => !/^\s*#/.test(l)).join("\n");
-check(/windows-latest/.test(active) && /ubuntu-22\.04/.test(active) && !/macos-latest/.test(active), "two runners for now: Windows and Linux (no macOS)");
-check(/#\s*- os: macos-latest/.test(wf) && /#\s+rust-targets: aarch64-apple-darwin,x86_64-apple-darwin/.test(wf) && /#\s+args: --target universal-apple-darwin --bundles dmg/.test(wf), "macOS's lines are in the file, commented out");
+check(/windows-latest/.test(active) && /ubuntu-22\.04/.test(active) && !/macos-latest/.test(active.replace(/^.*# .*$/gm, "")), "two runners for now: Windows and Linux (no macOS)");
+check(/#\s*- os: macos-latest/.test(wf) && /# macos='\{"os":"macos-latest"/.test(wf) && /#\s+rust-targets: aarch64-apple-darwin,x86_64-apple-darwin/.test(wf) && /#\s+args: --target universal-apple-darwin --bundles dmg/.test(wf), "macOS's lines are in the file, commented out");
 check(/macOS.*1\.0/.test(wf) && /remove the leading «# »|togli il «# »|uncomment/i.test(wf), "the file says how to turn macOS back on (at 1.0)");
 check(/--bundles msi,nsis/.test(wf), "Windows: .msi and .exe (NSIS)");
 check(/--bundles dmg/.test(wf) && /universal-apple-darwin/.test(wf), "(macOS, when it is back: .dmg, one for Apple silicon and Intel)");
 check(/--bundles deb,appimage/.test(wf), "Linux: .deb and .AppImage");
-check(/tauri-apps\/tauri-action@v0/.test(wf) && /prerelease:\s*true/.test(wf) && /releaseDraft:\s*false/.test(wf), "the installers go to a release marked pre-release (published, not a draft)");
+check(/tauri-apps\/tauri-action@v0/.test(wf) && /prerelease:\s*true/.test(wf) && /releaseDraft:\s*\$\{\{ inputs\.draft \}\}/.test(wf), "the installers go to a release marked pre-release (published unless «draft» is chosen)");
+// the technical build (Signor Poletti, 02/12): Windows .exe only, a draft release, its own line; the defaults keep the usual build
+const input = (name: string) => wf.slice(wf.indexOf(`      ${name}:`), wf.indexOf("\n      ", wf.indexOf(`      ${name}:`) + 10) + 200);
+check(/type: boolean\s*\n\s*default: false/.test(input("windows_exe_only")) && /type: boolean\s*\n\s*default: false/.test(input("draft")) && /notes:/.test(wf), "options: Windows .exe only, draft, notes (by default: the usual published build)");
+check(/exe='\{"os":"windows-latest","args":"--bundles nsis"\}'/.test(wf) && /if \[ "\$\{\{ inputs\.windows_exe_only \}\}" = "true" \]; then list="\$exe"; else list="\$windows,\$linux"; fi/.test(wf), "Windows .exe only: just the NSIS installer, no .msi and no Linux");
+check(/matrix: \$\{\{ fromJSON\(needs\.plan\.outputs\.matrix\) \}\}/.test(wf), "the build runs what the plan chose");
+check(/releaseBody: "\$\{\{ inputs\.notes != '' && inputs\.notes \|\|/.test(wf), "the release's text: the notes when given");
 check(/contents:\s*write/.test(wf), "the workflow may create the release");
 check(!/APPLE_CERTIFICATE|APPLE_SIGNING|TAURI_SIGNING_PRIVATE_KEY|WINDOWS_CERTIFICATE|certificateThumbprint/.test(wf), "no code signing");
 const crate = lock.match(/name = "wasm-bindgen"\nversion = "([^"]+)"/)?.[1];
