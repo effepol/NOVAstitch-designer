@@ -86,12 +86,10 @@ export function fingerprint(p: { coords: Float32Array; flags: Uint8Array; object
   return `${p.flags.length}:${h.toString(16)}`;
 }
 
-/** b.20: satin on foam, layered 3D and bisatin with S and E in the middle — they keep today's behaviour (choice of the end only). */
+/** b.20: satin on foam with S and E in the middle keeps today's behaviour (choice of the end only); layered 3D and bisatin are sewn like the satin («b parte 4»). */
 export function corpusB20(): { name: string; doc: StitchDocument }[] {
   const se = { start: [30, 64] as Vec2, end: [45, 64] as Vec2 };
   return [
     { name: "satin on foam, S and E in the middle", doc: design([obj("S", satin({ foam: { contourPasses: 1, densityFactor: 1.45, caps: true } }), rails(10, 60, 60, 8), se)]) },
-    { name: "layered 3D, S and E in the middle", doc: design([obj("S", { ...(satin() as object), type: "layered3d", layers: 2, underlayZigzagSpacing: 1, shrinkPerLayer: 0.6 } as StitchParams, rails(10, 60, 60, 8), se)]) },
-    { name: "bisatin, S and E in the middle", doc: design([obj("S", satin({ bisatin: true }), rails(10, 60, 60, 8), se)]) },
   ];
 }

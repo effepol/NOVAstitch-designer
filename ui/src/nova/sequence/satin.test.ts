@@ -110,7 +110,7 @@ const last = (rs: Rec[]) => rs[rs.length - 1].p;
   check(top[0].p[0] < X0 + 2 && covered(top) && hidden(rs), "b.19 back to X under the column, then the satin from X; nothing shows");
 }
 
-// ---- b.20 foam, layered 3D, bisatin: as today (the choice of the end only)
+// ---- b.20 foam: as today (the choice of the end only). Layered 3D and bisatin are now sewn like the satin («b parte 4», b.34, b.36)
 {
   const ref = JSON.parse(readFileSync(path.resolve(process.cwd(), "src/nova/sequence/b20-riferimento.json"), "utf8")) as Record<string, { plan: string; dst: string }>;
   for (const { name, doc: dd } of corpusB20()) {
