@@ -2,22 +2,23 @@
   "_nota": "Chiavi escluse dal confronto i.3 (l'inglese identico a Filum 0.2.1), per decisione dell'Architetto. cataloghi.test.ts e giro.mjs leggono questo file: nel giro, la scritta di Filum 0.2.1 e quella di oggi diventano lo stesso segnaposto. Ogni altra chiave resta identica a Filum 0.2.1.",
   "chiavi": {
     "filum.app.name": "il nome del programma: «NOVAstitch Designer» in italiano e in inglese (Architetto, 13/11)",
-    "filum.finestre.filum_violet": "il colore d'accento di Filum («Filum violet») diventa il rosso di NOVAstitch: «{app} red» / «Rosso {app}» (Architetto, 18/11, contratto modulo 0, «Aspetto rosso e icona NS»)"
+    "filum.finestre.filum_violet": "il colore d'accento di Filum («Filum violet») diventa il rosso di NOVAstitch: «Red» / «Rosso» (Architetto, 18/11; Signor Poletti, 02/12, test i3.1: senza il nome del programma, sta nella sua casella)",
+    "filum.barre.thread_click": "il clic su un colore dei fili in basso non seleziona più i suoi oggetti: dà il colore attivo e ricolora la selezione (Signor Poletti, 02/12, test i3.6). Vale anche dentro il suggerimento composto del campione (giro.mjs: le eccezioni per chiave valgono anche dentro una scritta più lunga)"
   },
   "_nota_schermate": "Eccezioni legate a una schermata (Architetto, 25/11): sulla schermata indicata la scritta «riferimento» di Filum 0.2.1 è ammessa come «oggi» (‹app› è il nome del programma). giro.mjs le legge.",
   "schermate": {
     "finestra/settings": [
       {
         "riferimento": "‹app›",
-        "oggi": "‹app› red",
-        "nota": "campione del colore del programma, come filum.finestre.filum_violet; Signor Poletti, 25/11"
+        "oggi": "Red",
+        "nota": "campione del colore del programma, come filum.finestre.filum_violet; Signor Poletti, 25/11; «Red» dal 02/12 (i3.1)"
       }
     ],
     "finestra/settings/appearance": [
       {
         "riferimento": "‹app›",
-        "oggi": "‹app› red",
-        "nota": "campione del colore del programma, come filum.finestre.filum_violet; Signor Poletti, 25/11"
+        "oggi": "Red",
+        "nota": "campione del colore del programma, come filum.finestre.filum_violet; Signor Poletti, 25/11; «Red» dal 02/12 (i3.1)"
       }
     ]
   }

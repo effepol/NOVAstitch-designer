@@ -26,5 +26,6 @@
   "core.material.mixed": "The design's threads: {list}.",
   "core.panel.close": "Close the panel",
   "core.hoop.new": "New hoop",
-  "core.hoop.edit": "Edit hoop"
+  "core.hoop.edit": "Edit hoop",
+  "core.threads.add": "Add a thread"
 }
