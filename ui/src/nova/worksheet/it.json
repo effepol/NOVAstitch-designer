@@ -71,6 +71,7 @@
   "l.keys.redo": "Ripeti",
   "l.keys.panels": "Nascondi / mostra i pannelli",
   "l.keys.novaGroup": "NOVAstitch",
-  "l.keys.tooMany": "Le scorciatoie non stanno in una pagina A4 a 9 pt",
-  "l.keys.fileName": "NOVAstitch-scorciatoie.pdf"
+  "l.keys.tooMany": "Le scorciatoie di una lingua non stanno in due pagine A4 a 9 pt",
+  "l.keys.fileName": "NOVAstitch-scorciatoie.pdf",
+  "l.keys.continued": "(segue)"
 }
