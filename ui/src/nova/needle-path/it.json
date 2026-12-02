@@ -5,5 +5,12 @@
   "d.menu.dots": "Percorso ago: puntini sulle penetrazioni",
   "d.menu.width1": "Percorso ago: spessore 1 px",
   "d.menu.width2": "Percorso ago: spessore 2 px",
-  "d.menu.width3": "Percorso ago: spessore 3 px"
+  "d.menu.width3": "Percorso ago: spessore 3 px",
+  "d.manual.tool": "Manuale",
+  "d.manual.name": "Manuale",
+  "d.manual.hint": "Clic: un punto · Backspace: togli l'ultimo · Invio: conferma · Esc: annulla",
+  "d.manual.tooFew": "Servono almeno 2 punti per un punto manuale",
+  "d.manual.long": "{mm} mm > {max} mm (DST)",
+  "d.manual.issue.title": "Punto manuale troppo lungo per il DST",
+  "d.manual.issue.detail": "Un punto di {mm} mm supera i {max} mm che un file DST può contenere: all'esportazione viene diviso in punti più corti, e l'ago entra anche dove non hai cliccato"
 }
