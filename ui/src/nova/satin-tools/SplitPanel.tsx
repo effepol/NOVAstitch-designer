@@ -6,7 +6,7 @@
 import { runCommand } from "../core/commands";
 import { t, useLanguage } from "../core/i18n";
 import { useStore } from "../../store";
-import { splitGroupOf, splitGroupState } from "./group";
+import { groupOffers, splitGroupOf, splitGroupState } from "./group";
 import "./texts";
 
 export function SplitPanel() {
@@ -30,6 +30,7 @@ export function SplitPanel() {
       <p className="hint">{t("m.split.panel.howto")}</p>
       {st.pieceEdited && <p className="hint">{t("m.split.panel.pieceEdited")}</p>}
       {st.state === "broken" && <p className="hint">{t("m.split.panel.broken")}</p>}
+      {st.state === "ok" && groupOffers(doc, g).uncovered > 0 && <p className="hint">{t("m.split.uncovered")}</p>}
       <button className="btn ghost" data-nova-anchor="m.split.unlink" onClick={() => runCommand("m.split.unlink", { group: g.id })}>
         {t("m.split.panel.unlink")}
       </button>

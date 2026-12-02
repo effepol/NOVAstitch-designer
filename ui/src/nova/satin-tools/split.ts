@@ -64,6 +64,8 @@ export interface SplitParams {
   stitch?: SatinParams;
   /** The group to make again (its id stays); none: a new group. */
   group?: string;
+  /** false: no cut offered for uncovered links (when checking one). */
+  offers?: boolean;
 }
 
 export interface SplitPlan {
@@ -79,6 +81,14 @@ export interface SplitPlan {
   overlap: number;
   /** Ids of the new satins, in order. */
   made: string[];
+  /**
+   * Cuts offered (in grey) where a link stays uncovered: a piece joined to the
+   * side of another, with this start and end (Signor Poletti, 01/12). Never added
+   * by the program: the user takes one with a click.
+   */
+  proposals: Line[];
+  /** Stretches of link left uncovered (the warning; with or without a cut offered). */
+  uncovered: number;
 }
 
 /** Overlap between neighbouring parts: the preset's (flat / cap), else 0.2 mm. */
@@ -93,6 +103,7 @@ export function splitWarnings(plan: SplitPlan, mode: NovaMode): string[] {
   const out: string[] = [];
   if (mode === "studio" && plan.auto.length) out.push("m.split.autoDirection");
   if (plan.notOneColumn.length) out.push("m.split.notOneColumn");
+  if (plan.uncovered) out.push("m.split.uncovered");
   return out;
 }
 
@@ -348,7 +359,7 @@ export function snapToOutline(o: DesignObject, q: Vec2): Vec2 {
  * outline to where it last does, it never leaves the shape (passing through a
  * counter is fine), and it does go through it.
  */
-function cutCrosses(regions: Region[], c: Line): boolean {
+function cutCrosses(regions: Region[], c: Line, meets: [boolean, boolean] = [false, false]): boolean {
   const [a, b] = c;
   if (!(len(sub(b, a)) > 1e-9)) return false;
   // an end lying on the outline (as the tool puts it) meets it there
@@ -364,7 +375,8 @@ function cutCrosses(regions: Region[], c: Line): boolean {
         });
       }),
     );
-  const ts = [...regions.flatMap((g) => hitsOf(g, a, b).map((h) => h.ts)), ...(onOutline(a) ? [0] : []), ...(onOutline(b) ? [1] : [])].sort((x, y) => x - y);
+  // `meets`: an end lying on another cut (a T) meets the shape's edge there too
+  const ts = [...regions.flatMap((g) => hitsOf(g, a, b).map((h) => h.ts)), ...(meets[0] || onOutline(a) ? [0] : []), ...(meets[1] || onOutline(b) ? [1] : [])].sort((x, y) => x - y);
   if (ts.length < 2) return false;
   const at = (t: number) => add(a, mul(sub(b, a), t));
   const inShape = (q: Vec2) => regions.some((g) => insideRegion(g, q));
@@ -381,14 +393,54 @@ function cutCrosses(regions: Region[], c: Line): boolean {
   return through;
 }
 
-/** Which lines count: cuts that cross the shape; rungs lying wholly inside one piece. */
+/** Whether point q lies on segment c (within a micron). */
+function onSegment(q: Vec2, c: Line): boolean {
+  const e = sub(c[1], c[0]);
+  const l2 = dot(e, e);
+  if (l2 < 1e-18) return false;
+  const t = dot(sub(q, c[0]), e) / l2;
+  return t >= -1e-9 && t <= 1 + 1e-9 && len(sub(q, add(c[0], mul(e, t)))) < 1e-6;
+}
+
+/**
+ * The cut a T ends on (decision of 01/12): a cut that does not cross the
+ * shape by itself but has an end on a cut that does (its base) counts when the
+ * rest of it lies in the shape; it is grey when its base is gone or grey.
+ * `bases[k]`: the index of cut k's base, null for an ordinary cut.
+ */
+function cutKinds(regions: Region[], cuts: Line[]): { counts: boolean[]; bases: (number | null)[] } {
+  const plain = cuts.map((c) => cutCrosses(regions, c));
+  const bases = cuts.map((): number | null => null);
+  const counts = [...plain];
+  cuts.forEach((c, k) => {
+    if (plain[k]) return;
+    for (let j = 0; j < cuts.length; j++) {
+      if (j === k || !plain[j]) continue;
+      const meets: [boolean, boolean] = [onSegment(c[0], cuts[j]), onSegment(c[1], cuts[j])];
+      if ((meets[0] || meets[1]) && cutCrosses(regions, c, meets)) {
+        counts[k] = true;
+        bases[k] = j;
+        break;
+      }
+    }
+  });
+  return { counts, bases };
+}
+
+/** The cuts that count, ordinary ones first and T's after their bases (the order they are applied in). */
+function countingCuts(regions: Region[], cuts: Line[]): Line[] {
+  const { counts, bases } = cutKinds(regions, cuts);
+  const plain = cuts.filter((_, k) => counts[k] && bases[k] === null);
+  const tees = cuts.filter((_, k) => counts[k] && bases[k] !== null);
+  return [...plain, ...tees];
+}
+
+/** Which lines count: cuts that cross the shape (or end on one that does, a T); rungs lying wholly inside one piece. */
 export function lineStatus(o: DesignObject, lines: { cuts: Line[]; directions: Line[] }): { cuts: boolean[]; directions: boolean[] } {
   const regions = regionsOf(o);
-  const cuts = (lines.cuts ?? []).map((c) => cutCrosses(regions, c));
+  const cuts = cutKinds(regions, lines.cuts ?? []).counts;
   let parts = regions;
-  (lines.cuts ?? []).forEach((c, k) => {
-    if (cuts[k]) parts = cutParts(parts, c, 0);
-  });
+  for (const c of countingCuts(regions, lines.cuts ?? [])) parts = cutParts(parts, c, 0);
   const directions = (lines.directions ?? []).map((l) => {
     if (!(len(sub(l[1], l[0])) > 1e-9)) return false;
     // inside one piece from one side of the column to the other (its ends may lie on the outline)
@@ -591,11 +643,13 @@ function slenderness(a: Vec2[], b: Vec2[]): number {
 /** Stretches of the outline lying on a cut line (the part's cut ends), as arc positions [start, end]. */
 function cutRuns(o: Outline, cutLines: Line[]): [number, number][] {
   const n = o.p.length;
-  const onCut = (i: number) => {
+  // the cut each edge lies on (cut lines come three by three: drawn, and moved
+  // half the overlap each way), or -1
+  const onCut = (i: number): number => {
     const p = o.p[i];
     const q = o.p[(i + 1) % n];
-    if (len(sub(q, p)) < 1e-9) return false;
-    return cutLines.some(([a, b]) => {
+    if (len(sub(q, p)) < 1e-9) return -1;
+    const k = cutLines.findIndex(([a, b]) => {
       const d = sub(b, a);
       const l = len(d);
       if (l < 1e-9) return false;
@@ -603,19 +657,21 @@ function cutRuns(o: Outline, cutLines: Line[]): [number, number][] {
       const t = dot(sub(midOf(p, q), a), d) / (l * l);
       return off(p) < 1e-6 && off(q) < 1e-6 && t > -1e-6 && t < 1 + 1e-6;
     });
+    return k < 0 ? -1 : Math.floor(k / 3);
   };
-  const flags = Array.from({ length: n }, (_, i) => onCut(i));
-  if (flags.every(Boolean) || !flags.some(Boolean)) return [];
-  // start the walk after a stretch that is not a cut
-  const first = flags.findIndex((f, i) => f && !flags[(i - 1 + n) % n]);
+  const which = Array.from({ length: n }, (_, i) => onCut(i));
+  if (which.every((w) => w >= 0) || !which.some((w) => w >= 0)) return [];
+  // a new stretch where the edge is on no cut before it, or on another cut (a T meets its base at a corner)
+  const startsRun = (i: number) => which[i] >= 0 && which[(i - 1 + n) % n] !== which[i];
+  const first = which.findIndex((_, i) => startsRun(i));
   const runs: [number, number][] = [];
   for (let k = 0; k < n; k++) {
     const i = (first + k) % n;
-    if (!flags[i]) continue;
+    if (which[i] < 0) continue;
     const startD = o.c[i];
     const endD = o.c[i + 1];
     const last = runs[runs.length - 1];
-    if (last && flags[(i - 1 + n) % n] && k > 0) last[1] = endD < last[1] ? endD + o.L : endD;
+    if (last && !startsRun(i) && k > 0) last[1] = endD < last[1] ? endD + o.L : endD;
     else runs.push([startD, endD]);
   }
   return runs;
@@ -693,13 +749,22 @@ function railsBetween(o: Outline, e1: [number, number], e2: [number, number]): R
  */
 function columnRails(o: Outline, runs: [number, number][]): Rails {
   const byCuts = (): Rails | null => {
-    if (runs.length === 2) return railsBetween(o, runs[0], runs[1]);
-    if (runs.length === 1) {
-      const [s, e] = runs[0];
+    const single = (r: [number, number]): Rails => {
+      const [s, e] = r;
       const far = e + (s + o.L - e) / 2;
-      return railsBetween(o, runs[0], [far, far]);
+      return railsBetween(o, r, [far, far]);
+    };
+    if (runs.length === 1) return single(runs[0]);
+    if (!runs.length) return null;
+    // two cuts or more: the most slender column between two of them, or from one of
+    // them to the far point (a piece cut at one end and joined at its side, a T
+    // meeting its base at a corner)
+    const options: Rails[] = [];
+    for (let i = 0; i < runs.length; i++) {
+      options.push(single(runs[i]));
+      for (let j = i + 1; j < runs.length; j++) options.push(railsBetween(o, runs[i], runs[j]));
     }
-    return null;
+    return options.reduce((p, q) => (slenderness(q[0], q[1]) < slenderness(p[0], p[1]) ? q : p));
   };
   // the most slender column over all pairs of ends (coarse, then finer); an end is
   // never on a cut, which here runs along a side of the part
@@ -1063,7 +1128,8 @@ export function planSplit(doc: StitchDocument, raw: SplitParams): SplitPlan | nu
   const overlap = overlapFor(doc);
   // grey lines (a cut not crossing the shape, a rung outside a piece) count for nothing
   const status = lineStatus(o, { cuts: params.cuts ?? [], directions: params.directions ?? [] });
-  const cuts = (params.cuts ?? []).filter((_, k) => status.cuts[k]);
+  // ordinary cuts first, T's after their bases
+  const cuts = countingCuts(regionsOf(o), params.cuts ?? []);
   const directions = (params.directions ?? []).filter((_, k) => status.directions[k]);
   for (const cut of cuts) parts = cutParts(parts, cut, overlap);
   const dirs: Line[][] = parts.map(() => []);
@@ -1180,10 +1246,175 @@ export function planSplit(doc: StitchDocument, raw: SplitParams): SplitPlan | nu
   const at = others.findIndex((x) => x.id === record.id);
   const splitGroups = at >= 0 ? others.map((x, k) => (k === at ? record : x)) : [...others, record];
   const withGroup: StitchDocument = { ...out, nova: { schemaVersion: out.nova?.schemaVersion ?? 1, ...out.nova, splitGroups } };
-  return { doc: withGroup, parts: made.length, auto, notOneColumn, overlap, made: made.map((m) => m.id) };
+  // where a link stays uncovered: the warning, and the T that solves it (checked by making the group with it)
+  const solves = (more: Line[]) => {
+    const again = planSplit(doc, { ...raw, cuts: more, offers: false, group: record.id });
+    if (!again) return false;
+    const g2 = again.doc.nova?.splitGroups?.find((x) => x.id === record.id);
+    const ids = new Set([...(g2?.pieceIds ?? []), ...(g2?.linkIds ?? [])]);
+    return uncoveredStretches(again.doc.objects.filter((x) => ids.has(x.id))).length === 0;
+  };
+  const offers = raw.offers === false ? { proposals: [], uncovered: 0 } : offeredCuts(o, final, params.cuts, solves);
+  return { doc: withGroup, parts: made.length, auto, notOneColumn, overlap, made: made.map((m) => m.id), proposals: offers.proposals, uncovered: offers.uncovered };
 }
 
 /** m.split.apply: the shape replaced by its satins (one undo step through runCommand). */
 export function applySplit(doc: StitchDocument, params: SplitParams): StitchDocument {
   return planSplit(doc, params)?.doc ?? doc;
+}
+
+// ---------------------------------------------------------------------------
+// Stretches of link left uncovered, and the cut that solves each (01/12)
+
+/** A satin piece's outline: rail 1, then rail 2 backwards. */
+const pieceOutline = (o: DesignObject): Vec2[] => [...o.paths[0].nodes.map((n) => n.p), ...[...o.paths[1].nodes].reverse().map((n) => n.p)];
+function nearOutline(poly: Vec2[], q: Vec2, tol: number): boolean {
+  if (insideRings([poly], q)) return true;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i];
+    const e = sub(poly[(i + 1) % poly.length], a);
+    const l2 = dot(e, e);
+    const t = l2 < 1e-18 ? 0 : Math.max(0, Math.min(1, dot(sub(q, a), e) / l2));
+    if (len(sub(q, add(a, mul(e, t)))) <= tol) return true;
+  }
+  return false;
+}
+
+/** The last stitch of a satin: its last rung (the first one when sewn backwards). */
+function lastRung(o: DesignObject): Line | null {
+  if (o.stitch.type !== "satin") return null;
+  const a = o.paths[0].nodes;
+  const b = o.paths[1].nodes;
+  const k = (o.stitch as SatinParams).reverse ? 0 : Math.min(a.length, b.length) - 1;
+  return k >= 0 ? [a[k].p, b[k].p] : null;
+}
+
+/**
+ * The stretches of link left uncovered: outside every piece sewn after the
+ * link, and not along the last stitch of the satin sewn just before it (decision
+ * of 01/12, (c)). Longer than 0.3 mm each; `k`: the link's place in the order.
+ */
+export function uncoveredStretches(ordered: DesignObject[]): { k: number; points: Vec2[] }[] {
+  const out: { k: number; points: Vec2[] }[] = [];
+  const step = 0.05;
+  ordered.forEach((link, k) => {
+    if (link.stitch.type !== "running") return;
+    const later = ordered.slice(k + 1).filter((x) => x.stitch.type === "satin").map(pieceOutline);
+    const before = k > 0 ? lastRung(ordered[k - 1]) : null;
+    const alongLast = (q: Vec2) => {
+      if (!before) return false;
+      const e = sub(before[1], before[0]);
+      const l2 = dot(e, e);
+      const t = l2 < 1e-18 ? 0 : Math.max(0, Math.min(1, dot(sub(q, before[0]), e) / l2));
+      return len(sub(q, add(before[0], mul(e, t)))) <= 0.1;
+    };
+    const pts = link.paths[0].nodes.map((n) => n.p);
+    const samples: { q: Vec2; open: boolean }[] = [];
+    for (let i = 1; i < pts.length; i++) {
+      const n = Math.max(1, Math.ceil(len(sub(pts[i], pts[i - 1])) / step));
+      for (let j = 0; j < n; j++) {
+        const q = add(pts[i - 1], mul(sub(pts[i], pts[i - 1]), (j + 0.5) / n));
+        samples.push({ q, open: !later.some((poly) => nearOutline(poly, q, 0.05)) && !alongLast(q) });
+      }
+    }
+    for (let i = 0; i < samples.length; ) {
+      if (!samples[i].open) {
+        i++;
+        continue;
+      }
+      let j = i;
+      while (j + 1 < samples.length && samples[j + 1].open) j++;
+      if ((j - i + 1) * step >= 0.3) out.push({ k, points: samples.slice(i, j + 1).map((x) => x.q) });
+      i = j + 1;
+    }
+  });
+  return out;
+}
+
+/**
+ * Where a link stays uncovered, the cut that solves it (decision of 01/12, (a)):
+ * a T across the piece the link runs over, from the piece's edge to the cut
+ * towards the piece joined at its side, at the height of the joint. Offered only
+ * when `solves` finds that with it nothing is left uncovered; else none, only
+ * the warning ((b)). The program never adds it by itself.
+ */
+function offeredCuts(shape: DesignObject, ordered: DesignObject[], cuts: Line[], solves: (cuts: Line[]) => boolean): { proposals: Line[]; uncovered: number } {
+  const stretches = uncoveredStretches(ordered);
+  const proposals: Line[] = [];
+  for (const st of stretches) {
+    const later = ordered.slice(st.k + 1).filter((x) => x.stitch.type === "satin").map(pieceOutline);
+    const earlier = ordered.slice(0, st.k).filter((x) => x.stitch.type === "satin");
+    const middle = st.points[Math.floor(st.points.length / 2)];
+    const over = earlier.find((x) => nearOutline(pieceOutline(x), middle, 0.05));
+    if (!over) continue;
+    // the joint: the stretch's end nearest a piece sewn after
+    const toLater = (q: Vec2) => Math.min(...later.map((poly) => (nearOutline(poly, q, 0) ? 0 : Math.min(...poly.map((v) => len(sub(v, q)))))));
+    const [p0, p1] = [st.points[0], st.points[st.points.length - 1]];
+    const joint = toLater(p0) < toLater(p1) ? p0 : p1;
+    const tee = teeAcross(shape, over, joint, [...cuts, ...proposals]);
+    if (tee && solves([...cuts, ...proposals, tee])) proposals.push(tee);
+  }
+  return { proposals, uncovered: stretches.length };
+}
+
+/** A T across `piece` at the joint: from the cut nearest the joint, across the column, to the shape's own outline. */
+function teeAcross(shape: DesignObject, piece: DesignObject, joint: Vec2, cuts: Line[]): Line | null {
+  const regions = regionsOf(shape);
+  const { counts } = cutKinds(regions, cuts);
+  // the base: the counting cut nearest the joint (the cut towards the piece joined at the side)
+  let base: Line | null = null;
+  let bd = Infinity;
+  cuts.forEach((c, k) => {
+    if (!counts[k]) return;
+    const e = sub(c[1], c[0]);
+    const l2 = dot(e, e);
+    const t = l2 < 1e-18 ? 0 : Math.max(0, Math.min(1, dot(sub(joint, c[0]), e) / l2));
+    const d = len(sub(joint, add(c[0], mul(e, t))));
+    if (d < bd) (bd = d), (base = c);
+  });
+  if (!base || bd > 1.5) return null;
+  const c: Line = base;
+  const e = sub(c[1], c[0]);
+  const B = add(c[0], mul(e, Math.max(0.02, Math.min(0.98, dot(sub(joint, c[0]), e) / dot(e, e)))));
+  // the column's direction near B (over a few millimetres), and the way across it into the piece
+  const a = piece.paths[0].nodes.map((n) => n.p);
+  const b = piece.paths[1].nodes.map((n) => n.p);
+  const mids = a.slice(0, Math.min(a.length, b.length)).map((p, i) => midOf(p, b[i])).filter((q, i, arr) => i === 0 || len(sub(q, arr[i - 1])) > 1e-9);
+  if (mids.length < 2) return null;
+  const mc = cumulative(mids);
+  let at = 0;
+  let best = Infinity;
+  for (let i = 1; i < mids.length; i++) {
+    const s2 = sub(mids[i], mids[i - 1]);
+    const l2 = dot(s2, s2);
+    const t = l2 < 1e-18 ? 0 : Math.max(0, Math.min(1, dot(sub(B, mids[i - 1]), s2) / l2));
+    const d = len(sub(B, add(mids[i - 1], mul(s2, t))));
+    if (d < best) (best = d), (at = mc[i - 1] + t * (mc[i] - mc[i - 1]));
+  }
+  const tg = unit(sub(pointAt(mids, mc, at + 2), pointAt(mids, mc, at - 2)));
+  if (!tg[0] && !tg[1]) return null;
+  const poly = pieceOutline(piece);
+  for (const sign of [1, -1]) {
+    const n: Vec2 = mul([-tg[1], tg[0]], sign);
+    if (!nearOutline(poly, add(B, mul(n, 0.3)), 0)) continue;
+    // the far side of the piece along the way across
+    let hit = Infinity;
+    for (let i = 0; i < poly.length; i++) {
+      const q0 = poly[i];
+      const ed = sub(poly[(i + 1) % poly.length], q0);
+      const den = cross(n, ed);
+      if (Math.abs(den) < 1e-12) continue;
+      const w = sub(q0, B);
+      const sAt = cross(w, ed) / den;
+      const u = cross(w, n) / den;
+      if (u >= -1e-9 && u <= 1 + 1e-9 && sAt > 0.2) hit = Math.min(hit, sAt);
+    }
+    if (!Number.isFinite(hit)) continue;
+    const E = add(B, mul(n, hit));
+    const edge = snapToOutline(shape, E);
+    if (len(sub(edge, E)) > 0.02) continue;
+    const tee: Line = [tidyPoint(edge), tidyPoint(B)];
+    if (cutKinds(regions, [...cuts, tee]).counts[cuts.length]) return tee;
+  }
+  return null;
 }

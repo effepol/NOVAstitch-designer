@@ -128,11 +128,21 @@ export function sequence(pieces: Piece[], start: Vec2 | null, end: Vec2 | null):
   const S = start ?? ends.reduce((p, q) => (q[0] < p[0] ? q : p));
   const E = end ?? ends.reduce((p, q) => (q[0] > p[0] ? q : p));
 
-  // pieces that touch: an end of one inside the other (the parts overlap across each cut)
+  // pieces that touch: an end of one inside the other; or, where a piece meets another
+  // along its side, the outlines overlapping across the cut (a corner of one inside the other)
   const touches: Touch[] = [];
   for (let i = 0; i < n; i++)
     for (const e of [cols[i].mids[0], cols[i].mids[cols[i].mids.length - 1]])
       for (let j = 0; j < n; j++) if (j !== i && cols[j].holds(e)) touches.push({ a: i, b: j, at: e });
+  for (let i = 0; i < n; i++)
+    for (let j = i + 1; j < n; j++) {
+      if (touches.some((t) => (t.a === i && t.b === j) || (t.a === j && t.b === i))) continue;
+      const shared = cols[i].outline.filter((q) => inside(cols[j].outline, q));
+      if (!shared.length) continue;
+      // the shared corner nearest their middle: inside both
+      const c: Vec2 = [shared.reduce((x, q) => x + q[0], 0) / shared.length, shared.reduce((y, q) => y + q[1], 0) / shared.length];
+      touches.push({ a: i, b: j, at: shared.reduce((p, q) => (len(sub(q, c)) < len(sub(p, c)) ? q : p)) });
+    }
   const neighbours = (i: number) => [...new Set(touches.flatMap((t) => (t.a === i ? [t.b] : t.b === i ? [t.a] : [])))];
   const touchPoints = (i: number, j: number) => touches.filter((t) => (t.a === i && t.b === j) || (t.a === j && t.b === i)).map((t) => t.at);
 

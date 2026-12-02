@@ -8,7 +8,7 @@ import { Columns2 } from "lucide-react";
 import { SplitIcon } from "./icons";
 import { activeThreadOf, useStore } from "../../store";
 import type { DesignObject, PathNode, SplitGroup, SubPath, Vec2 } from "../../types";
-import { splitGroupOf, splitGroupState } from "./group";
+import { groupOffers, splitGroupOf, splitGroupState } from "./group";
 import { registerDrawingTool, type LayerInfo, type ToolPointerEvent } from "../core/registry";
 import { runCommand } from "../core/commands";
 import { currentMode } from "../core/mode";
@@ -208,6 +208,41 @@ function commitGroup(): void {
     return;
   }
   runAndSelect("m.split.edit", { group: g.id, cuts: of("cut"), rungs: of("direction") });
+  warnUncovered();
+}
+
+/** After the group is made again: a link left uncovered is said (a grey T may solve it). */
+function warnUncovered(): void {
+  const g = currentGroup();
+  if (g && groupOffers(useStore.getState().doc, g).uncovered) toast("m.split.uncovered");
+}
+
+/** Where a line's end goes: the nearest point of the outline, or of another cut (a T ends on its base). */
+function snapEnd(o: DesignObject, p: Vec2, self: number): Vec2 {
+  let best = snapToOutline(o, p);
+  let bd = Math.hypot(best[0] - p[0], best[1] - p[1]);
+  lines.forEach((l, i) => {
+    if (i === self || l.kind !== "cut") return;
+    const [a, b] = l.line;
+    const e: Vec2 = [b[0] - a[0], b[1] - a[1]];
+    const l2 = e[0] * e[0] + e[1] * e[1];
+    if (l2 < 1e-18) return;
+    const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * e[0] + (p[1] - a[1]) * e[1]) / l2));
+    const q: Vec2 = [a[0] + e[0] * t, a[1] + e[1] * t];
+    const d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    if (d < bd) (bd = d), (best = q);
+  });
+  return best;
+}
+
+/** Where point q lies along segment c (0..1), when it lies on it (a T's end on its base); else null. */
+function alongCut(q: Vec2, c: Line): number | null {
+  const e: Vec2 = [c[1][0] - c[0][0], c[1][1] - c[0][1]];
+  const l2 = e[0] * e[0] + e[1] * e[1];
+  if (l2 < 1e-18) return null;
+  const t = ((q[0] - c[0][0]) * e[0] + (q[1] - c[0][1]) * e[1]) / l2;
+  const off = Math.hypot(c[0][0] + e[0] * t - q[0], c[0][1] + e[1] * t - q[1]);
+  return t >= -1e-9 && t <= 1 + 1e-9 && off < 1e-6 ? t : null;
 }
 
 function splitPointer(e: ToolPointerEvent): void {
@@ -225,9 +260,27 @@ function splitPointer(e: ToolPointerEvent): void {
     if (e.kind === "up" && g) {
       const ends = groupEnds(g);
       runAndSelect("m.split.setEnds", { group: g.id, start: movingEnd.which === "start" ? e.p : (g.start ?? ends.start), end: movingEnd.which === "end" ? e.p : (g.end ?? ends.end) });
+      warnUncovered();
       movingEnd = null;
     }
     return;
+  }
+  // a click on a grey T offered for an uncovered link takes it: an ordinary cut
+  if (g && e.kind === "down") {
+    const grab = 8 / e.scale;
+    const near = groupOffers(useStore.getState().doc, g).proposals.find((c) => {
+      const t = alongCut(e.p, c);
+      if (t !== null) return true;
+      const ex: Vec2 = [c[1][0] - c[0][0], c[1][1] - c[0][1]];
+      const l2 = ex[0] * ex[0] + ex[1] * ex[1];
+      const u = Math.max(0, Math.min(1, ((e.p[0] - c[0][0]) * ex[0] + (e.p[1] - c[0][1]) * ex[1]) / (l2 || 1)));
+      return Math.hypot(c[0][0] + ex[0] * u - e.p[0], c[0][1] + ex[1] * u - e.p[1]) <= grab;
+    });
+    if (near) {
+      lines.push({ line: [near[0], near[1]], kind: "cut" });
+      commitGroup();
+      return;
+    }
   }
   if (e.kind === "down") {
     if (!o) return toast("m.split.selectShape", "error");
@@ -248,7 +301,21 @@ function splitPointer(e: ToolPointerEvent): void {
   if (dragging) {
     const l = lines[dragging.index];
     const line: Line = [l.line[0], l.line[1]];
-    line[dragging.end] = snapToOutline(o, e.p);
+    line[dragging.end] = l.kind === "cut" ? snapEnd(o, e.p, dragging.index) : snapToOutline(o, e.p);
+    // the T's ending on this cut slide along with it (decision of 01/12)
+    if (l.kind === "cut")
+      lines.forEach((x, i) => {
+        if (i === dragging!.index || x.kind !== "cut") return;
+        const moved: Line = [x.line[0], x.line[1]];
+        let changed = false;
+        for (const end of [0, 1] as const) {
+          const t = alongCut(x.line[end], l.line);
+          if (t === null) continue;
+          moved[end] = [line[0][0] + (line[1][0] - line[0][0]) * t, line[0][1] + (line[1][1] - line[0][1]) * t];
+          changed = true;
+        }
+        if (changed) lines[i] = { ...x, line: moved };
+      });
     lines[dragging.index] = { ...l, line };
     if (e.kind === "up") {
       dragging = null;
@@ -257,7 +324,7 @@ function splitPointer(e: ToolPointerEvent): void {
     return;
   }
   if (!pending) return;
-  pending.line = [pending.line[0], snapToOutline(o, e.p)];
+  pending.line = [pending.line[0], pending.kind === "cut" ? snapEnd(o, e.p, -1) : snapToOutline(o, e.p)];
   if (e.kind !== "up") return;
   const [a, b] = pending.line;
   // a click without a drag adds no line
@@ -321,9 +388,11 @@ function splitPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
     strokeLine(ctx, l.line[0], l.line[1], color, 2.5 * px, l === pending ? [4 * px, 3 * px] : []);
   }
   ctx.setLineDash([]);
-  // a group's start (green circle) and end (purple square), to drag
+  // a group's start (green circle) and end (purple square), to drag; the T's offered, grey and dashed
   const g = editing ? currentGroup() : null;
   if (g) {
+    for (const c of groupOffers(useStore.getState().doc, g).proposals) strokeLine(ctx, c[0], c[1], COLORS.invalid, 2.5 * px, [5 * px, 3 * px]);
+    ctx.setLineDash([]);
     const ends = groupEnds(g);
     const at = (w: "start" | "end") => (movingEnd?.which === w ? movingEnd.at : ends[w]);
     ctx.fillStyle = COLORS.start;
