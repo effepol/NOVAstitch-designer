@@ -45,6 +45,729 @@
       "schermate": [],
       "motivo": "pulsante «Angoli» di Filum sostituito dai pulsanti Normale / Mitred / Capped del modulo m (il messaggio «nessun angolo vivo»: ora è m.corners.none)",
       "contratto": "Angoli del satin: Normale, Mitred, Capped"
+    },
+    {
+      "chiave": "filum.pannelli.add_a_picture_to_trace",
+      "schermate": [
+        "avvio",
+        "strumento/builder",
+        "strumento/curve",
+        "strumento/cut",
+        "strumento/ellipse",
+        "strumento/freehand",
+        "strumento/gradient",
+        "strumento/guides",
+        "strumento/node",
+        "strumento/pan",
+        "strumento/pen",
+        "strumento/rect",
+        "strumento/ruler",
+        "strumento/satin",
+        "strumento/select",
+        "strumento/text"
+      ],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.adjust_on_the_canvas",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.alt_click_an_eye_does",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.clear_the_search",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.delete",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.down_drawn_earlier",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.drop_or_paste_a_picture",
+      "schermate": [
+        "avvio",
+        "strumento/builder",
+        "strumento/curve",
+        "strumento/cut",
+        "strumento/ellipse",
+        "strumento/freehand",
+        "strumento/gradient",
+        "strumento/guides",
+        "strumento/node",
+        "strumento/pan",
+        "strumento/pen",
+        "strumento/rect",
+        "strumento/ruler",
+        "strumento/satin",
+        "strumento/select",
+        "strumento/text"
+      ],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.every_object_the_filter_shows",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.fills_satins_lines_and_lettering",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.find_layers",
+      "schermate": [
+        "avvio",
+        "strumento/builder",
+        "strumento/curve",
+        "strumento/cut",
+        "strumento/ellipse",
+        "strumento/freehand",
+        "strumento/gradient",
+        "strumento/guides",
+        "strumento/node",
+        "strumento/pan",
+        "strumento/pen",
+        "strumento/rect",
+        "strumento/ruler",
+        "strumento/satin",
+        "strumento/select",
+        "strumento/text"
+      ],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.find_layers_by_name_or",
+      "schermate": [
+        "avvio",
+        "strumento/builder",
+        "strumento/curve",
+        "strumento/cut",
+        "strumento/ellipse",
+        "strumento/freehand",
+        "strumento/gradient",
+        "strumento/guides",
+        "strumento/node",
+        "strumento/pan",
+        "strumento/pen",
+        "strumento/rect",
+        "strumento/ruler",
+        "strumento/satin",
+        "strumento/select",
+        "strumento/text"
+      ],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.fold",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.fold_all_groups",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.fold_the_what",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.folded",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.group",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.group_loose_objects_by_stitch",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.group_loose_objects_by_thread",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.group_row_aria",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.groups_by_what",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.hide_everything_in_name_alt_click",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.hide_name_alt_click",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.hide_the_what",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.layers",
+      "schermate": [
+        "avvio",
+        "strumento/builder",
+        "strumento/curve",
+        "strumento/cut",
+        "strumento/ellipse",
+        "strumento/freehand",
+        "strumento/gradient",
+        "strumento/guides",
+        "strumento/node",
+        "strumento/pan",
+        "strumento/pen",
+        "strumento/rect",
+        "strumento/ruler",
+        "strumento/satin",
+        "strumento/select",
+        "strumento/text"
+      ],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.lettering_double_click_to_edit",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.lock_everything_in_name",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.lock_the_what",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.locked",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.move_name_earlier_in_stitch",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.move_name_later_in_stitch",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.move_to_group",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.n_groups.one",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.n_groups.other",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.n_objects.one",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.n_objects.other",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.n_of_total_rows",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.n_threads.one",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.n_threads.other",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.name_double_click_to_adjust",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.name_of_the_what",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.name_v2_of_count_double",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.no_objects_yet_draw_with",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.nothing_to_group_no_two",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.one_group_per_thread_colour",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.organise_group_by_thread_or",
+      "schermate": [
+        "avvio",
+        "strumento/builder",
+        "strumento/curve",
+        "strumento/cut",
+        "strumento/ellipse",
+        "strumento/freehand",
+        "strumento/gradient",
+        "strumento/guides",
+        "strumento/node",
+        "strumento/pan",
+        "strumento/pen",
+        "strumento/rect",
+        "strumento/ruler",
+        "strumento/satin",
+        "strumento/select",
+        "strumento/text"
+      ],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.organise_layers",
+      "schermate": [
+        "avvio",
+        "strumento/builder",
+        "strumento/curve",
+        "strumento/cut",
+        "strumento/ellipse",
+        "strumento/freehand",
+        "strumento/gradient",
+        "strumento/guides",
+        "strumento/node",
+        "strumento/pan",
+        "strumento/pen",
+        "strumento/rect",
+        "strumento/ruler",
+        "strumento/satin",
+        "strumento/select",
+        "strumento/text"
+      ],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.out_of_every_group",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.pictures",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.references",
+      "schermate": [
+        "avvio",
+        "strumento/builder",
+        "strumento/curve",
+        "strumento/cut",
+        "strumento/ellipse",
+        "strumento/freehand",
+        "strumento/gradient",
+        "strumento/guides",
+        "strumento/node",
+        "strumento/pan",
+        "strumento/pen",
+        "strumento/rect",
+        "strumento/ruler",
+        "strumento/satin",
+        "strumento/select",
+        "strumento/text"
+      ],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.remove",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.rename",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.role_gradient",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.role_tartan",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.select_same",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.select_the_what",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.select_what_s_listed",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.show_all",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.show_everything_in_name_alt_click",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.show_name_alt_click",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.show_only_this",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.show_stitch_type",
+      "schermate": [
+        "avvio",
+        "strumento/builder",
+        "strumento/curve",
+        "strumento/cut",
+        "strumento/ellipse",
+        "strumento/freehand",
+        "strumento/gradient",
+        "strumento/guides",
+        "strumento/node",
+        "strumento/pan",
+        "strumento/pen",
+        "strumento/rect",
+        "strumento/ruler",
+        "strumento/satin",
+        "strumento/select",
+        "strumento/text"
+      ],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.show_the_what",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.stitch_type",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.unfold",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.unfold_all_groups",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.unfold_the_what",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.unfolded",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.ungroup",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.ungroup_all",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.unlock_all",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.unlock_everything_in_name",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.unlock_the_what",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.up_drawn_later",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.what_stitch_type",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.what_thread",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.kind_all",
+      "schermate": [
+        "avvio",
+        "strumento/builder",
+        "strumento/curve",
+        "strumento/cut",
+        "strumento/ellipse",
+        "strumento/freehand",
+        "strumento/gradient",
+        "strumento/guides",
+        "strumento/node",
+        "strumento/pan",
+        "strumento/pen",
+        "strumento/rect",
+        "strumento/ruler",
+        "strumento/satin",
+        "strumento/select",
+        "strumento/text"
+      ],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3); la chiave resta usata altrove, la sua scritta non è più nel pannello sinistro",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.kind_fill",
+      "schermate": [
+        "avvio",
+        "strumento/builder",
+        "strumento/curve",
+        "strumento/cut",
+        "strumento/ellipse",
+        "strumento/freehand",
+        "strumento/gradient",
+        "strumento/guides",
+        "strumento/node",
+        "strumento/pan",
+        "strumento/pen",
+        "strumento/rect",
+        "strumento/ruler",
+        "strumento/satin",
+        "strumento/select",
+        "strumento/text"
+      ],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3); la chiave resta usata altrove, la sua scritta non è più nel pannello sinistro",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.kind_line",
+      "schermate": [
+        "avvio",
+        "strumento/builder",
+        "strumento/curve",
+        "strumento/cut",
+        "strumento/ellipse",
+        "strumento/gradient",
+        "strumento/guides",
+        "strumento/node",
+        "strumento/pan",
+        "strumento/pen",
+        "strumento/rect",
+        "strumento/ruler",
+        "strumento/satin",
+        "strumento/select",
+        "strumento/text"
+      ],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3); la chiave resta usata altrove, la sua scritta non è più nel pannello sinistro",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.kind_satin",
+      "schermate": [
+        "avvio",
+        "strumento/builder",
+        "strumento/curve",
+        "strumento/cut",
+        "strumento/ellipse",
+        "strumento/freehand",
+        "strumento/gradient",
+        "strumento/guides",
+        "strumento/node",
+        "strumento/pan",
+        "strumento/pen",
+        "strumento/rect",
+        "strumento/ruler",
+        "strumento/satin",
+        "strumento/select",
+        "strumento/text"
+      ],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3); la chiave resta usata altrove, la sua scritta non è più nel pannello sinistro",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.kind_text",
+      "schermate": [
+        "avvio",
+        "strumento/builder",
+        "strumento/curve",
+        "strumento/cut",
+        "strumento/ellipse",
+        "strumento/freehand",
+        "strumento/gradient",
+        "strumento/guides",
+        "strumento/node",
+        "strumento/pan",
+        "strumento/pen",
+        "strumento/rect",
+        "strumento/ruler",
+        "strumento/satin",
+        "strumento/select",
+        "strumento/text"
+      ],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3); la chiave resta usata altrove, la sua scritta non è più nel pannello sinistro",
+      "contratto": "Interfaccia della 0.3, i3.3"
+    },
+    {
+      "chiave": "filum.pannelli.select_name",
+      "schermate": [],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3); la chiave resta usata altrove, la sua scritta non è più nel pannello sinistro",
+      "contratto": "Interfaccia della 0.3, i3.3"
     }
   ]
 }
