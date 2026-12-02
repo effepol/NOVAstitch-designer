@@ -1,3 +1,4 @@
+import { setFilumShortcuts, shortcutGroups, type ShortcutGroup, type ShortcutRow } from "../nova/core/shortcuts";
 import { FontPickerDialog } from "./Lettering";
 import { RouteDialog } from "./RouteDialog";
 import { KnockdownDialog } from "./KnockdownDialog";
@@ -33,7 +34,7 @@ import { keysShown, t } from "../nova/i18n/filum";
 // ---------------------------------------------------------------------------
 
 /** Keyboard shortcuts, by what they act on. */
-const SHORTCUTS = (): { group: string; rows: [string, string][] }[] => [
+const SHORTCUTS = (): ShortcutGroup[] => [
   {
     group: t("filum.finestre.everywhere_group"),
     rows: [
@@ -151,11 +152,14 @@ const SHORTCUTS = (): { group: string; rows: [string, string][] }[] => [
   },
 ];
 
+// NOVAstitch (02/12): Filum's list goes to the single list (nova/core/shortcuts.ts), which the window and module l's PDF read
+setFilumShortcuts(SHORTCUTS);
+
 export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
   const [q, setQ] = useState("");
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  const match = (r: [string, string]) => words.every((w) => (r[0] + " " + r[1]).toLowerCase().includes(w));
-  const groups = SHORTCUTS().map((g) => ({ ...g, rows: g.rows.filter(match) })).filter((g) => g.rows.length);
+  const match = (r: ShortcutRow) => words.every((w) => (r[0] + " " + r[1]).toLowerCase().includes(w));
+  const groups = shortcutGroups().map((g) => ({ ...g, rows: g.rows.filter(match) })).filter((g) => g.rows.length);
   return (
     <Dialog wide title={t("filum.finestre.keyboard_shortcuts")} onClose={onClose}>
       <input className="input" style={{ width: "100%", marginBottom: 10 }} placeholder={t("filum.finestre.filter_shortcuts")} value={q} autoFocus onChange={(e) => setQ(e.target.value)} aria-label={t("filum.finestre.filter_shortcuts_2")} />
@@ -165,8 +169,8 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
             <h4>{g.group}</h4>
             <table className="shortcuts">
               <tbody>
-                {g.rows.map(([k, v]) => (
-                  <tr key={k + v}>
+                {g.rows.map(([k, v, module]) => (
+                  <tr key={k + v} data-nova={module}>
                     <td>
                       <kbd>{keysShown(k)}</kbd>
                     </td>

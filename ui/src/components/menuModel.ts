@@ -64,6 +64,9 @@ import { compoundSelection, joinSelection, releaseSelection } from "../lib/pathA
 import { averageSelectedNodes } from "../lib/nodeActions";
 import { menuItems } from "../nova/core/registry";
 import { printSheet } from "../nova/core/print";
+import { getCommand, runCommand } from "../nova/core/commands";
+import { SHORTCUTS_PDF_COMMAND } from "../nova/core/shortcuts";
+import { t as coreT } from "../nova/core/i18n";
 import { inEnglish, t, tn } from "../nova/i18n/filum";
 
 /** The name of a menu on screen: Filum's own menus are translated, a module's new menu shows its own name. */
@@ -511,6 +514,8 @@ export function buildMenus(): Record<string, MenuItem[]> {
     Help: [
       { label: t("filum.menu.command_palette"), kbd: `${mod}K`, run: () => s.setDialog("palette"), hint: t("filum.menu.find_any_command_by_name") },
       { label: t("filum.menu.keyboard_shortcuts"), kbd: "?", run: () => s.setDialog("shortcuts") },
+      // NOVAstitch (02/12): the shortcuts as a PDF (module l's command), when the module is there
+      ...(getCommand(SHORTCUTS_PDF_COMMAND) ? [{ label: coreT("core.help.shortcuts_pdf"), run: () => runCommand(SHORTCUTS_PDF_COMMAND, {}), nova: "core" }] : []),
       { label: t("filum.menu.ink_stitch_documentation"), run: () => void openExternal("https://inkstitch.org/docs/") },
       "-",
       { label: t("filum.menu.optional_downloads"), run: () => s.openSettings("downloads"), hint: t("filum.menu.fonts_and_thread_charts_filum") },
