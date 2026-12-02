@@ -41,6 +41,7 @@ import { newObjectDefaults } from "../presets/apply";
 import { presetOf } from "../presets/registry";
 import { t } from "../core/i18n";
 import { sequence } from "./sequence";
+import { satinOutline } from "./outline";
 import { tidyNumber } from "../format/numbers";
 
 /** A point with at most 6 decimals, as the .nsd keeps it. */
@@ -156,7 +157,9 @@ const regionArea = (g: Region) => Math.abs(signedArea(pts(g.outer))) - g.holes.r
 
 /** The shape's closed outlines as regions: each outline with the counters inside it. */
 export function regionsOf(o: DesignObject): Region[] {
-  const rings = o.paths
+  // a satin (the source of its corners' group): its outline
+  const satin = o.stitch.type === "satin" ? satinOutline(o) : null;
+  const rings = (satin ? [{ closed: true, nodes: satin.map((p) => ({ p })) }] : o.paths)
     .filter((sp) => sp.closed && sp.nodes.length >= 3)
     .map((sp) => {
       const r = flatten(sp, 16);
@@ -207,7 +210,8 @@ function hitsOf(g: Region, a: Vec2, b: Vec2): Hit[] {
       const w = sub(p, a);
       const ts = cross(w, e) / den;
       const te = cross(w, d) / den;
-      if (ts < 0 || ts > 1 || te < 0 || te >= 1) continue;
+      // a vertex counts once, on the edge it starts (within a hair: a cut through a corner)
+      if (ts < 0 || ts > 1 || te < -1e-9 || te >= 1 - 1e-9) continue;
       out.push({ ring: ri, edge: i, te, ts, p: add(a, mul(d, ts)) });
     }
   });
@@ -312,6 +316,14 @@ function cutParts(parts: Region[], cut: Line, overlap: number): Region[] {
   return parts.flatMap((g) => {
     const chords = chordsOf(g, a, b);
     if (!chords.length) return [g];
+    // a cut touching the outline on its way (a capped corner's, through the inner
+    // vertex; kept to 6 decimals it may pass a hair from it): cut on both sides of
+    // the vertex, and each part grows over the cut by half the overlap, sliding along its sides
+    const touch = touchOf(g, a, b);
+    if (touch) {
+      const both = splitRegion(g, a, touch).flatMap((rg) => splitRegion(rg, touch, b));
+      return overlap > 0 && both.length > 1 ? both.map((rg) => growOver(rg, a, b, overlap / 2)) : both;
+    }
     const plain = splitRegion(g, a, b);
     if (!(overlap > 0) || plain.length < 2) return plain;
     const mids = chords.map(([h0, h1]) => midOf(h0.p, h1.p));
@@ -327,6 +339,52 @@ function cutParts(parts: Region[], cut: Line, overlap: number): Region[] {
     if (!ahead || !behind) return plain;
     return [...ahead, ...behind];
   });
+}
+
+/** A corner of the outline the cut passes through (within 0.01 µm), away from its ends, with the shape on both sides of it along the cut. */
+function touchOf(g: Region, a: Vec2, b: Vec2): Vec2 | null {
+  const e = sub(b, a);
+  const L = len(e);
+  for (const v of pts(g.outer)) {
+    const t = dot(sub(v, a), e) / (L * L);
+    if (t < 0.02 || t > 0.98 || Math.abs(cross(e, sub(v, a))) / L > 1e-5) continue;
+    const step = Math.min(0.05, 0.25 * t * L, 0.25 * (1 - t) * L);
+    if (insideRegion(g, sub(v, mul(e, step / L))) && insideRegion(g, add(v, mul(e, step / L)))) return v;
+  }
+  return null;
+}
+
+/**
+ * A part grown by h over the cut line a→b: its corners on the line slide along
+ * the side they end (an outline goes on straight), so the part passes the cut
+ * by h; a corner between two stretches of the cut stays.
+ */
+function growOver(rg: Region, a: Vec2, b: Vec2, h: number): Region {
+  const d = unit(sub(b, a));
+  const sd = (q: Vec2) => cross(d, sub(q, a));
+  const ring = pts(rg.outer);
+  const on = (q: Vec2) => Math.abs(sd(q)) < 1e-6;
+  const off = ring.find((q) => !on(q));
+  if (!off) return rg;
+  const side = Math.sign(sd(off));
+  const n = ring.length;
+  const neighbour = (i: number, step: 1 | -1) => {
+    for (let k = 1; k < n; k++) {
+      const q = ring[(i + step * k + n * k) % n];
+      if (len(sub(q, ring[i])) > 1e-9) return q;
+    }
+    return ring[i];
+  };
+  const outer: Ring = ring.map((p) => {
+    if (!on(p)) return { p };
+    const sides = [neighbour(ring.indexOf(p), -1), neighbour(ring.indexOf(p), 1)].filter((q) => !on(q));
+    if (sides.length !== 1) return { p };
+    const e = unit(sub(p, sides[0]));
+    const rate = -side * sd(e);
+    if (!(rate > 1e-3)) return { p };
+    return { p: add(p, mul(e, Math.min(h / rate, 4 * h))) };
+  });
+  return { outer, holes: rg.holes };
 }
 
 // ---------------------------------------------------------------------------
@@ -376,7 +434,7 @@ function cutCrosses(regions: Region[], c: Line, meets: [boolean, boolean] = [fal
       }),
     );
   // `meets`: an end lying on another cut (a T) meets the shape's edge there too
-  const ts = [...regions.flatMap((g) => hitsOf(g, a, b).map((h) => h.ts)), ...(meets[0] || onOutline(a) ? [0] : []), ...(meets[1] || onOutline(b) ? [1] : [])].sort((x, y) => x - y);
+  const ts = [...regions.flatMap((g) => hitsOf(g, a, b).map((h) => Math.max(0, Math.min(1, h.ts)))), ...(meets[0] || onOutline(a) ? [0] : []), ...(meets[1] || onOutline(b) ? [1] : [])].sort((x, y) => x - y);
   if (ts.length < 2) return false;
   const at = (t: number) => add(a, mul(sub(b, a), t));
   const inShape = (q: Vec2) => regions.some((g) => insideRegion(g, q));
@@ -898,6 +956,22 @@ function pairRails(a: Vec2[], b: Vec2[], directions: Line[], middle: Vec2[] | nu
   const T = 1024;
   const table = Array.from({ length: T + 1 }, (_, k): Vec2 => (middle ? unit(sub(pointAt(middle, mc, (k / T) * ML + reachT), pointAt(middle, mc, (k / T) * ML - reachT))) : [0, 0]));
   const tangent = (f: number): Vec2 => table[Math.max(0, Math.min(T, Math.round(f * T)))];
+  // between two direction lines the rungs turn evenly from one to the other (as
+  // Filum's guides): there a rung is weighed by how far it leans from that turn
+  const guides = middle
+    ? forced
+        .map(([x, y]) => ({ f: (x / Math.max(LA, 1e-12) + y / Math.max(LB, 1e-12)) / 2, d: unit(sub(pointAt(b, cb, y), pointAt(a, ca, x))) }))
+        .sort((u, v) => u.f - v.f)
+    : [];
+  const turned = (f: number): Vec2 | null => {
+    for (let k = 1; k < guides.length; k++) {
+      const [g0, g1] = [guides[k - 1], guides[k]];
+      if (f < g0.f || f > g1.f || g1.f - g0.f < 1e-6) continue;
+      const t = (f - g0.f) / (g1.f - g0.f);
+      return unit(add(mul(g0.d, 1 - t), mul(g1.d, t)));
+    }
+    return null;
+  };
   const tA = sa.map((d) => d / Math.max(LA, 1e-12));
   const tB = sb.map((d) => d / Math.max(LB, 1e-12));
   const cost = new Float64Array(n * m);
@@ -914,7 +988,8 @@ function pairRails(a: Vec2[], b: Vec2[], directions: Line[], middle: Vec2[] | nu
       // squared length, more for a rung that leans along the column
       const r = sub(pb[j], pa[i]);
       const w = len(r);
-      const lean = w < 1e-9 ? 0 : dot(r, tangent((tA[i] + tB[j]) / 2)) / w;
+      const want = guides.length > 1 ? turned((tA[i] + tB[j]) / 2) : null;
+      const lean = w < 1e-9 ? 0 : want ? cross(r, want) / w : dot(r, tangent((tA[i] + tB[j]) / 2)) / w;
       const here = w * w * (1 + 8 * lean * lean);
       const da = i ? sa[i] - sa[i - 1] : 0;
       const db = j ? sb[j] - sb[j - 1] : 0;

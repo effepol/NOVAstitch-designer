@@ -21,9 +21,10 @@ check(t("m.twoRails.oddDropped").startsWith("Numero di click dispari"), "Italian
 setLanguage("en");
 check(panels().some((p) => p.module === "m" && p.id === "m.split"), "the «Dividi e dirigi» panel comes from the registry");
 const anchors = JSON.parse(readFileSync(path.resolve(process.cwd(), "src", "nova", "satin-tools", "anchors.json"), "utf8"));
-const src = readFileSync(path.resolve(process.cwd(), "src", "nova", "satin-tools", "SplitPanel.tsx"), "utf8");
-const used = [...new Set([...src.matchAll(/data-nova-anchor="([^"]+)"/g)].map((m) => m[1]))];
-check(used.length > 0 && used.every((a) => a in anchors) && Object.keys(anchors).every((a) => used.includes(a) && a.startsWith("m.")), `every lesson anchor of the panel is in anchors.json (${used.join(", ")})`);
+const src = ["SplitPanel.tsx", "CornerButtons.tsx"].map((f) => readFileSync(path.resolve(process.cwd(), "src", "nova", "satin-tools", f), "utf8")).join("\n");
+// the corner buttons name their anchor from the style: m.corners.${style}
+const used = [...new Set([...[...src.matchAll(/data-nova-anchor="([^"]+)"/g)].map((m) => m[1]), ...(/data-nova-anchor=\{`m\.corners\.\$\{style\}`\}/.test(src) ? ["normal", "mitred", "capped"].map((s) => `m.corners.${s}`) : [])])];
+check(used.length > 0 && used.every((a) => a in anchors) && Object.keys(anchors).every((a) => used.includes(a) && a.startsWith("m.")), `every lesson anchor of the panel and of the corner buttons is in anchors.json (${used.join(", ")})`);
 off();
 check(SATIN_TOOL_COMMANDS.every((c) => !getCommand(c.id)) && !panels().some((p) => p.id === "m.split"), "uninstalling removes the commands and the panel");
 done("module m in the app");
