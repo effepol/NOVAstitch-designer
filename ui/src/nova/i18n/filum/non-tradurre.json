@@ -226,7 +226,9 @@
     "SIL Open Font License 1.1": "nome di una licenza",
     "SIL Open Font License v1.1": "nome di una licenza, scritto nel font.json esportato",
     "SE / PE series, Innov-is F420 / F440E / F540E / F580": "modelli di macchine (nomi di prodotto)",
-    "Pfaff creative icon 2, Viking Designer Epic 3": "modelli di macchine (nomi di prodotto)"
+    "Pfaff creative icon 2, Viking Designer Epic 3": "modelli di macchine (nomi di prodotto)",
+    "Mitred": "termine del ricamo (angolo del satin, modulo m): resta in inglese anche in italiano (Architetto, 02/12)",
+    "Capped": "termine del ricamo (angolo del satin, modulo m): resta in inglese anche in italiano (Architetto, 02/12)"
   },
   "chiavi_con_filum": {
     "filum.messaggi.filum_project": "il nome del formato di file di Filum (.filum) nel filtro della finestra Apri: resta Filum"
