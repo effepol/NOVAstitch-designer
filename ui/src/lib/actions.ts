@@ -1,3 +1,4 @@
+import { withNewDesignLocks } from "../nova/core/newDesign";
 import { t, tn } from "../nova/i18n/filum";
 import { engine, type SvgText } from "../engine/client";
 import { machineById, presetById } from "./machines";
@@ -59,12 +60,13 @@ export function newDocument() {
 
 /** An empty design on the machine and hoop chosen for new designs (Preferences ▸ Export). */
 export function newDesign() {
-  const doc = emptyDoc();
+  // NOVAstitch (02/12, c.2): new designs lock «back and forth» (nova/core/newDesign.ts)
+  const doc = withNewDesignLocks(emptyDoc());
   const preset = presetById(localStorage.getItem("filum.machine") ?? "");
   if (!preset) return doc;
   const m = machineById(preset.id);
   const f = m.frames.find((x) => x.id === localStorage.getItem("filum.frame"));
-  const design = { ...doc, machine: { ...preset.values, profile: preset.id } };
+  const design = withNewDesignLocks({ ...doc, machine: { ...preset.values, profile: preset.id } });
   // NOVAstitch: the machine's frame through withHoop (module a writes nova.hoopKind: a cap frame is "cap" from the first moment)
   return f
     ? withHoop(design, { source: "preset", id: `machine:${m.id}/${f.id}` }, (d) => ({ ...d, hoop: { name: `${m.brand} ${f.name}`.trim(), width: f.width, height: f.height, ...(f.shape ? { shape: f.shape } : {}) } }))

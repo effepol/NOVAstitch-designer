@@ -576,6 +576,8 @@ function StitchOptions({ o }: { o: DesignObject }) {
               </div>
             </div>
           )}
+          {/* NOVAstitch (02/12, c.4): the modules' fields that go before Underlay (module n's varieties) */}
+          {novaFields("beforeUnderlay")}
           <Section
             title={t("filum.pannelli.underlay")}
             extra={<Toggle on={st.underlay || !!st.underlayAuto} onChange={(v) => up(v ? { underlay: true } : { underlay: false, underlayAuto: false })} />}
@@ -758,6 +760,8 @@ function StitchOptions({ o }: { o: DesignObject }) {
               <MulticolorSatin o={o} />
             </Section>
           )}
+          {/* NOVAstitch (02/12, c.4): the modules' fields that go before Underlay (module n's varieties) */}
+          {novaFields("beforeUnderlay")}
           <Section title={t("filum.pannelli.underlay")}>
             <Presets
               items={[

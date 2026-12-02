@@ -16,8 +16,8 @@ import en from "./en.json";
 export function installVarieties(): () => void {
   const offs = [
     registerCommand<SetParams>({ id: SET_COMMAND, label: { it: it["n.command.set"], en: en["n.command.set"] }, apply: applyVariety }),
-    registerStitchFields({ id: "n.fill", module: "n", type: "fill", Fields: VarietyFields }),
-    registerStitchFields({ id: "n.satin", module: "n", type: "satin", Fields: VarietyFields }),
+    registerStitchFields({ id: "n.fill", module: "n", type: "fill", place: "beforeUnderlay", Fields: VarietyFields }),
+    registerStitchFields({ id: "n.satin", module: "n", type: "satin", place: "beforeUnderlay", Fields: VarietyFields }),
   ];
   return () => offs.forEach((off) => off());
 }

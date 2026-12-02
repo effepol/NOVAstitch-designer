@@ -42,7 +42,8 @@ export interface StitchTypeEntry {
   Section: ComponentType<StitchSectionProps>;
 }
 
-export type FieldsPlace = "placement" | "tackdown" | "cover" | "end";
+/** Where a type's registered fields go: the appliqué's steps; satin and fill also "beforeUnderlay" (02/12, c.4); "end" for all. */
+export type FieldsPlace = "placement" | "tackdown" | "cover" | "beforeUnderlay" | "end";
 
 export interface StitchFieldsEntry {
   /** "<module>.<name>" */
@@ -50,7 +51,7 @@ export interface StitchFieldsEntry {
   module: string;
   /** The Filum stitch type whose section gets the fields. */
   type: StitchParams["type"];
-  /** Appliqué: which of Filum's steps they go in ("end": after them); other types: at the end. */
+  /** Appliqué: which of Filum's steps they go in ("end": after them); satin and fill: "beforeUnderlay" or the end. */
   place?: FieldsPlace;
   Fields: ComponentType<StitchSectionProps>;
 }
