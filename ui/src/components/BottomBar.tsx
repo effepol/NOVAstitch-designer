@@ -12,6 +12,8 @@ import { useLanguage } from "../nova/core/i18n";
 import { t } from "../nova/i18n/filum";
 import { t as coreT } from "../nova/core/i18n";
 import { hiddenForWidth, overflowOrder } from "../nova/core/barOverflow";
+import { clickThread, shownActiveThread } from "../nova/core/threadBar";
+import { AddThread } from "./ThreadPicker";
 
 export function BottomBar() {
   // NOVAstitch: registered buttons and their texts follow registrations and the language
@@ -23,6 +25,7 @@ export function BottomBar() {
   const playerOpen = useStore((s) => s.anim.index != null);
   const view = useStore((s) => s.view);
   const activeThread = useStore((s) => s.activeThread);
+  const shownActive = useStore((s) => shownActiveThread(s));
   const colorFocus = useStore((s) => s.colorFocus);
   const stitchColors = useStore((s) => s.stitchColors);
   const set = useStore((s) => s.set);
@@ -92,19 +95,18 @@ export function BottomBar() {
             <button
               key={th.id}
               title={`${i + 1}. ${threadTitle(th)}${u && u.stitches ? `${t("filum.barre.thread_stats", { stitches: u.stitches.toLocaleString(), metres: u.metres.toFixed(1) })}${n > 1 ? t("filum.barre.sewn_in_n_blocks", { n }) : ""}` : ""}${t("filum.barre.thread_click")}${colorFocus ? t("filum.barre.and_show_only_this_colour") : ""}${t("filum.barre.thread_double_click")}`}
-              className={`${activeThread === th.id ? "active" : ""} ${colorFocus && activeThread !== th.id ? "dim" : ""}`}
+              className={`${shownActive === th.id ? "active" : ""} ${colorFocus && activeThread !== th.id ? "dim" : ""}`}
               style={{ background: th.color }}
-              onClick={() => {
-                const s = useStore.getState();
-                s.select(s.doc.objects.filter((o) => o.thread === th.id).map((o) => o.id));
-                s.set({ activeThread: th.id });
-              }}
+              // NOVAstitch (02/12, i3.6): with a selection, recolour it (one undo); always: the active colour
+              onClick={() => clickThread(th.id)}
               onDoubleClick={() => useStore.getState().setDialog("threads")}
             >
               {n > 1 && <sub>{n}</sub>}
             </button>
           );
         })}
+        {/* NOVAstitch (02/12, i3.6): a new thread, as in the stitch options; it becomes active */}
+        <AddThread />
       </div>
       <div className="color-tools">
         <button

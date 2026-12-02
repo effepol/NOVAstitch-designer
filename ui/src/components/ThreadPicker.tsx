@@ -36,6 +36,7 @@ import { safeSetItem } from "../lib/storage";
 import { t } from "../nova/i18n/filum";
 import { t as nt } from "../nova/core/i18n";
 import { weightOfThread } from "../nova/core/threadWeight";
+import { threadAdded } from "../nova/core/threadBar";
 
 const CHART_KEY = "filum.chart";
 export const lastChart = () => localStorage.getItem(CHART_KEY) ?? DEFAULT_CHART;
@@ -450,6 +451,20 @@ function ThreadPopover({ anchor, current, onPick, onClose }: { anchor: HTMLEleme
       )}
     </div>,
     document.body,
+  );
+}
+
+/** NOVAstitch (02/12, i3.6): the bottom bar's «+»: the same popover as the stitch options; the new thread becomes active. */
+export function AddThread() {
+  const [open, setOpen] = useState(false);
+  const plus = useRef<HTMLButtonElement>(null);
+  return (
+    <>
+      <button type="button" ref={plus} data-nova="core" className={`swatch-add ${open ? "on" : ""}`} title={nt("core.threads.add")} aria-label={nt("core.threads.add")} onClick={() => setOpen((v) => !v)}>
+        <Plus size={13} />
+      </button>
+      {open && plus.current && <ThreadPopover anchor={plus.current} onPick={threadAdded} onClose={() => setOpen(false)} />}
+    </>
   );
 }
 
