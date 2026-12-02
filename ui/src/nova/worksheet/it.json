@@ -66,5 +66,11 @@
   "l.thread.kind.metallic": "Metallico",
   "l.export.sheet": "Salva anche la scheda di lavoro (PDF) accanto al file",
   "l.exported": "Scheda di lavoro salvata: {file}",
-  "l.exportFailed": "Scheda di lavoro non salvata: {message}"
+  "l.exportFailed": "Scheda di lavoro non salvata: {message}",
+  "l.keys.palette": "Cerca comandi (come Ctrl+K)",
+  "l.keys.redo": "Ripeti",
+  "l.keys.panels": "Nascondi / mostra i pannelli",
+  "l.keys.novaGroup": "NOVAstitch",
+  "l.keys.tooMany": "Le scorciatoie non stanno in una pagina A4 a 9 pt",
+  "l.keys.fileName": "NOVAstitch-scorciatoie.pdf"
 }

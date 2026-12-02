@@ -90,15 +90,19 @@ function drawStitches(page: PDFPage, plan: PlanData, it: Extract<Item, { k: "sti
 
 /** The PDF of the work sheet, in the program's language. */
 export async function sheetPdf(data: SheetData, plan: PlanData | null): Promise<Uint8Array> {
-  const layout = layoutSheet(data, plan);
+  return pagesPdf(layoutSheet(data, plan).pages, data.fileName, plan);
+}
+
+/** A4 pages of items (layout.ts) as PDF bytes; `plan` for the stitches' preview. */
+export async function pagesPdf(pages: Item[][], title: string, plan: PlanData | null = null): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
-  pdf.setTitle(`${data.fileName}`);
+  pdf.setTitle(title);
   pdf.setCreator("NOVAstitch Designer");
   pdf.setProducer("NOVAstitch Designer (pdf-lib)");
   const regular = await pdf.embedFont(StandardFonts.Courier);
   const bold = await pdf.embedFont(StandardFonts.CourierBold);
   const cache = new Map<string, boolean>();
-  for (const items of layout.pages) {
+  for (const items of pages) {
     const page = pdf.addPage([A4.w * PT, A4.h * PT]);
     for (const it of items) {
       if (it.k === "text") {

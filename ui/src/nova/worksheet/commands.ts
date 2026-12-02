@@ -4,6 +4,9 @@
 //       the user picks where (File › «Print PDF», Ctrl+P). The document does
 //       not change: no undo step. Emits sheet.exported({path}).
 //   l.thread.setKind({threadId, kind})  standard / metallic: one undo step.
+//   l.shortcuts.pdf  the keyboard shortcuts as PDF (English page, Italian page):
+//       the user picks where (Help › «Keyboard shortcuts (PDF)», module 0's
+//       item). No undo step.
 
 import { registerCommand } from "../core/commands";
 import type { StitchDocument } from "../../types";
@@ -46,8 +49,8 @@ export function setThreadKind(doc: StitchDocument, { threadId, kind }: SetKindPa
   return { ...doc, threads };
 }
 
-/** Register the commands; `exportSheet` does the writing (export.ts). */
-export function installCommands(exportSheet: (p: ExportParams) => void): () => void {
+/** Register the commands; `exportSheet` and `exportShortcuts` do the writing (export.ts). */
+export function installCommands(exportSheet: (p: ExportParams) => void, exportShortcuts: () => void = () => {}): () => void {
   const offs = [
     registerCommand<ExportParams>({
       id: "l.sheet.export",
@@ -61,6 +64,14 @@ export function installCommands(exportSheet: (p: ExportParams) => void): () => v
       id: "l.thread.setKind",
       label: { it: "Tipo di filo", en: "Thread type" },
       apply: setThreadKind,
+    }),
+    registerCommand({
+      id: "l.shortcuts.pdf",
+      label: { it: "Scorciatoie da tastiera (PDF)", en: "Keyboard shortcuts (PDF)" },
+      apply(doc) {
+        exportShortcuts();
+        return doc;
+      },
     }),
   ];
   return () => offs.forEach((off) => off());

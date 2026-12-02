@@ -10,6 +10,7 @@ import { emit } from "../core/events";
 import { t } from "../core/i18n";
 import type { ExportParams } from "./commands";
 import { sheetPdf } from "./pdf";
+import { shortcutsPdf } from "./shortcutsPdf";
 import { projectFileName, sheetData } from "./sheetData";
 import "./texts";
 
@@ -47,6 +48,19 @@ export async function exportSheet(params: ExportParams, io: SheetIo = appIo, doc
     if (!path) return null;
     io.toast(t("l.exported", { file: baseName(path) }), "success");
     emit("sheet.exported", { path });
+    return path;
+  } catch (e) {
+    io.toast(t("l.exportFailed", { message: (e as Error).message }), "error");
+    return null;
+  }
+}
+
+/** The keyboard shortcuts' PDF (l.shortcuts.pdf): the user picks where, as for the work sheet. */
+export async function exportShortcuts(io: SheetIo = appIo): Promise<string | null> {
+  try {
+    const path = await io.saveAs(t("l.keys.fileName"), await shortcutsPdf());
+    if (!path) return null;
+    io.toast(t("l.exported", { file: baseName(path) }), "success");
     return path;
   } catch (e) {
     io.toast(t("l.exportFailed", { message: (e as Error).message }), "error");

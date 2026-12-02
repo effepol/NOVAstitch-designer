@@ -66,5 +66,11 @@
   "l.thread.kind.metallic": "Metallic",
   "l.export.sheet": "Also save the work sheet (PDF) beside the file",
   "l.exported": "Work sheet saved: {file}",
-  "l.exportFailed": "Work sheet not saved: {message}"
+  "l.exportFailed": "Work sheet not saved: {message}",
+  "l.keys.palette": "Command palette (as Ctrl+K)",
+  "l.keys.redo": "Redo",
+  "l.keys.panels": "Hide / show the panels",
+  "l.keys.novaGroup": "NOVAstitch",
+  "l.keys.tooMany": "The shortcuts do not fit on one A4 page at 9 pt",
+  "l.keys.fileName": "NOVAstitch-shortcuts.pdf"
 }
