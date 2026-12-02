@@ -1,6 +1,6 @@
 // Settings › Highlight colour (module 0, from the trials of build 1, Signor
 // Poletti 25/11): the program's own colour swatch shows its catalogue label
-// («Rosso NOVAstitch Designer»), not «Filum» written in the code.
+// («Rosso» since 02/12, before «Rosso NOVAstitch Designer»), not «Filum» written in the code.
 
 import { check, done } from "./testkit";
 import { readFileSync } from "node:fs";
@@ -20,7 +20,8 @@ for (const lang of ["it", "en"] as const) {
   check(!/<span>Filum<\/span>/.test(html), `${lang}: no «Filum» swatch`);
 }
 setLanguage("it");
-check(own.label === "Rosso NOVAstitch Designer", "(Italian label: «Rosso NOVAstitch Designer»)");
+// «Rosso» since 02/12 (Signor Poletti, test i3.1: it fits its box)
+check(own.label === "Rosso", "(Italian label: «Rosso»)");
 const src = readFileSync(path.join(process.cwd(), "src", "components", "SettingsDialog.tsx"), "utf8");
 check(!/"Filum"/.test(src), "SettingsDialog.tsx writes no «Filum» in the code");
 
