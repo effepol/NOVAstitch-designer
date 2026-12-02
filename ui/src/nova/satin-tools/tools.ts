@@ -176,7 +176,7 @@ function targetObject(): DesignObject | null {
   if (g) return g.source;
   const s = useStore.getState();
   const o = s.doc.objects.find((x) => x.id === s.selection[0]);
-  return o && !o.locked && !o.text && regionsOf(o).length ? o : null;
+  return o && !o.locked && !o.text && o.stitch.type !== "satin" && regionsOf(o).length ? o : null;
 }
 const target = () => targetObject()?.id ?? null;
 

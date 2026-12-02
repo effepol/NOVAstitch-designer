@@ -25,5 +25,12 @@
   "m.hint.split.shape": "Dividi e dirigi · trascina col sinistro un taglio, col destro una direzione · Invio applica",
   "m.hint.split.assisted": "Dividi e dirigi · trascina per tagliare · Invio applica",
   "m.hint.split.group": "Dividi e dirigi · trascina le linee, l'inizio (cerchio) e la fine (quadrato) · Backspace toglie l'ultima linea",
-  "m.split.uncovered": "Con questo inizio e questa fine un collegamento resta scoperto (cucito sopra un satin già fatto). Se c'è, il taglio a T grigio lo risolve: cliccalo per aggiungerlo; altrimenti sposta l'inizio o la fine."
+  "m.split.uncovered": "Con questo inizio e questa fine un collegamento resta scoperto (cucito sopra un satin già fatto). Se c'è, il taglio a T grigio lo risolve: cliccalo per aggiungerlo; altrimenti sposta l'inizio o la fine.",
+  "m.corners.normal": "Normale",
+  "m.corners.mitred": "Mitred",
+  "m.corners.capped": "Capped",
+  "m.corners.normal.title": "Angoli normali: in ogni angolo vivo del satin una linea di direzione dal vertice interno a quello esterno, senza tagli",
+  "m.corners.mitred.title": "Angoli Mitred: in ogni angolo vivo un taglio dal vertice esterno a quello interno; ogni pezzo prosegue nell'angolo con la direzione del suo braccio (gruppo «Dividi e dirigi»)",
+  "m.corners.capped.title": "Angoli Capped: in ogni angolo vivo un taglio da bordo a bordo per il vertice interno; un triangolo verso il vertice esterno, cucito lungo il taglio, e i due bracci (gruppo «Dividi e dirigi»)",
+  "m.corners.none": "Questo satin non ha angoli vivi."
 }
