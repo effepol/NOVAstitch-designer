@@ -998,7 +998,7 @@ dependencies = [
 
 [[package]]
 name = "filum-cli"
-version = "0.3.0-1"
+version = "0.3.0-2"
 dependencies = [
  "filum-core",
  "serde_json",
@@ -2237,7 +2237,7 @@ dependencies = [
 
 [[package]]
 name = "novastitch-designer"
-version = "0.3.0-1"
+version = "0.3.0-2"
 dependencies = [
  "tauri",
  "tauri-build",
