@@ -14,6 +14,7 @@ import { emptyDoc, useStore } from "../../store";
 import { registerPanel } from "./registry";
 import { setLanguage } from "./i18n";
 import { tabsInMore } from "./tabsOverflow";
+import { openPanel } from "./openPanels";
 import { OutlinePanel } from "../../components/Panels";
 import it from "./it.json";
 import en from "./en.json";
@@ -40,6 +41,9 @@ const offs = [
   registerPanel({ id: "x.hoops", module: "x", title: "core.bar.more", icon: Frame, render: () => createElement("p", null, "telai") }),
   registerPanel({ id: "y.plain", module: "y", title: "core.zoom.title", render: () => createElement("p", null, "senza icona") }),
 ];
+// 02/12 (i3.4): a panel that is not fixed shows once it is opened (View menu)
+openPanel("x.hoops");
+openPanel("y.plain");
 for (const lang of ["it", "en"] as const) {
   setLanguage(lang);
   const html = show("layers");
@@ -47,7 +51,8 @@ for (const lang of ["it", "en"] as const) {
   const name = lang === "it" ? it["core.bar.more"] : en["core.bar.more"];
   check(/<svg/.test(tab) && !tab.replace(/<[^>]+>/g, "").trim(), `${lang}: a module tab with an icon shows the icon, no text`);
   check(tab.includes(`title="${name}"`) && tab.includes(`aria-label="${name}"`), `${lang}: its name «${name}» as title and aria-label`);
-  const plain = html.match(/<button[^>]*data-nova="y"[^>]*>.*?<\/button>/)?.[0] ?? "";
+  // (its × is module 0's, 02/12: left out here)
+  const plain = (html.match(/<button[^>]*data-nova="y"[^>]*>.*?<\/button>/)?.[0] ?? "").replace(/<span[^>]*ptab-close.*?<\/span>/, "");
   check(plain !== "" && !/<svg/.test(plain) && plain.replace(/<[^>]+>/g, "").trim().length > 0, `${lang}: without an icon the tab stays written`);
 }
 setLanguage("it");
