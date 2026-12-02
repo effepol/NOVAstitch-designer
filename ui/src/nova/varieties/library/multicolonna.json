@@ -1,0 +1,6 @@
+{
+  "id": "multicolonna",
+  "name": { "it": "Multicolonna", "en": "Multi-column" },
+  "type": "tatami",
+  "values": { "maxStitchLength": 2.0, "offsetPattern": [0, 0] }
+}

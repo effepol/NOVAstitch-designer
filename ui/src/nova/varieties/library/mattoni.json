@@ -1,0 +1,6 @@
+{
+  "id": "mattoni",
+  "name": { "it": "Mattoni", "en": "Brickwork" },
+  "type": "tatami",
+  "values": { "maxStitchLength": 4.0, "offsetPattern": [1, 0, 1, 0, 1, 0, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5] }
+}

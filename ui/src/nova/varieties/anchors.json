@@ -6,5 +6,7 @@
   "n.random.offset": "The random shift range (min–max)",
   "n.seed.new": "The «New seed» button of the varieties",
   "n.bisatin": "The «Bisatin» switch of the satin",
-  "n.foam": "The note that varieties are not available on a satin over foam"
+  "n.foam": "The note that varieties are not available on a satin over foam",
+  "n.folder.open": "The «Open varieties folder» button (desktop only)",
+  "n.folder.reload": "The «Reload» button of the varieties (desktop only)"
 }

@@ -573,4 +573,73 @@ mod tests {
             assert!(plain.get(k).is_none(), "{k} written when absent");
         }
     }
+
+    // ---- the library's tatami varieties (Signor Poletti, 01/12): one length, a shift per row
+
+    /// The top rows of a 30×30 mm tatami at angle 0: (row number, inner needle points).
+    fn numbered_rows(p: &FillParams) -> Vec<(i64, Vec<f64>)> {
+        let fabric = crate::model::Fabric::Cotton.profile();
+        let p = FillParams { underlay: false, angle: 0.0, ..p.clone() };
+        let spacing = (p.row_spacing * fabric.density_scale).max(0.1);
+        let runs = super::super::fill_on(&square(30.0), &p, &fabric, None, None);
+        let mut rows: Vec<(f64, Vec<f64>)> = Vec::new();
+        for &(q, f) in runs.iter().flatten() {
+            if f & (flags::UNDERLAY | flags::TRAVEL) != 0 {
+                continue;
+            }
+            match rows.iter_mut().find(|(y, _)| (y - q.y).abs() < 1e-6) {
+                Some((_, xs)) => xs.push(q.x),
+                None => rows.push((q.y, vec![q.x])),
+            }
+        }
+        rows.into_iter()
+            .filter(|(_, xs)| xs.len() > 3)
+            .map(|(y, mut xs)| {
+                xs.sort_by(f64::total_cmp);
+                xs.dedup_by(|a, b| (*a - *b).abs() < 1e-9);
+                ((y / spacing).round() as i64, xs[1..xs.len() - 1].to_vec())
+            })
+            .collect()
+    }
+
+    fn library(id: &str) -> serde_json::Value {
+        let text = std::fs::read_to_string(format!("{}/../../ui/src/nova/varieties/library/{id}.json", env!("CARGO_MANIFEST_DIR"))).unwrap();
+        serde_json::from_str(&text).unwrap()
+    }
+
+    #[test]
+    fn library_tatami_rows_fall_on_their_shift() {
+        for id in ["piatto", "multicolonna", "rotante", "zigzag", "mattoni"] {
+            let v = library(id);
+            assert_eq!(v["type"], "tatami", "{id}");
+            let p: FillParams = serde_json::from_value(v["values"].clone()).unwrap();
+            let len = p.max_stitch_length;
+            let shifts = p.offset_pattern.clone();
+            assert!(p.length_pattern.is_empty() && len > 0.0 && !shifts.is_empty(), "{id}: one length and the shifts");
+            let rows = numbered_rows(&p);
+            assert!(rows.len() > 2 * shifts.len(), "{id}: {} rows", rows.len());
+            for (k, xs) in &rows {
+                // row k's needle points at shift[k mod n] × length, on a grid of the length (100 % = 0 %)
+                let want = shifts[k.rem_euclid(shifts.len() as i64) as usize] * len;
+                for x in xs {
+                    let m = (x - want).rem_euclid(len);
+                    assert!(m.min(len - m) < 0.01, "{id}: row {k}, point {x}, shift {want}");
+                }
+                assert!(gaps(xs).iter().all(|g| (g - len).abs() < 0.01), "{id}: row {k}, even stitches of {len} mm");
+            }
+        }
+    }
+
+    #[test]
+    fn multicolonna_lines_all_rows_up() {
+        let p: FillParams = serde_json::from_value(library("multicolonna")["values"].clone()).unwrap();
+        let rows = numbered_rows(&p);
+        let first = rows[0].1[0].rem_euclid(p.max_stitch_length);
+        for (_, xs) in &rows {
+            for x in xs {
+                let m = (x - first).rem_euclid(p.max_stitch_length);
+                assert!(m.min(p.max_stitch_length - m) < 0.01, "every row on the same columns");
+            }
+        }
+    }
 }

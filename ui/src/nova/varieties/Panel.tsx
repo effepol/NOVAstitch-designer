@@ -11,7 +11,7 @@ import { t, useLanguage } from "../core/i18n";
 import type { StitchSectionProps } from "../core/stitchTypes";
 import { engine } from "../../engine/client";
 import type { StitchParams } from "../../types";
-import { reloadVarieties } from "./load";
+import { isDesktop, openUserFolder, reloadVarieties } from "./load";
 import { thumbnail, type PlanFn } from "./thumbs";
 import {
   BISATIN_KEY,
@@ -95,6 +95,16 @@ export function VarietyList({ kind, st, set }: { kind: VarietyKind; st: StitchPa
         </button>
       ))}
       {used === null && <p className="hint">{t("n.custom")}</p>}
+      {isDesktop() && (
+        <span style={{ display: "flex", gap: 4, flexWrap: "wrap", width: "100%" }}>
+          <button type="button" className="btn sm ghost" data-nova-anchor="n.folder.open" title={t("n.folder.open.title")} onClick={() => void openUserFolder().catch((e) => console.error("nova: varieties folder", e))}>
+            {t("n.folder.open")}
+          </button>
+          <button type="button" className="btn sm ghost" data-nova-anchor="n.folder.reload" title={t("n.folder.reload.title")} onClick={() => void reloadVarieties()}>
+            {t("n.folder.reload")}
+          </button>
+        </span>
+      )}
     </div>
   );
 }

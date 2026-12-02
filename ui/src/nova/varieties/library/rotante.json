@@ -1,0 +1,6 @@
+{
+  "id": "rotante",
+  "name": { "it": "Rotante", "en": "Rotating" },
+  "type": "tatami",
+  "values": { "maxStitchLength": 4.0, "offsetPattern": [0.96, 0.84, 0.80, 0.68, 0.64, 0.52, 0.48, 0.36, 0.32, 0.19, 0.16, 0.04] }
+}
