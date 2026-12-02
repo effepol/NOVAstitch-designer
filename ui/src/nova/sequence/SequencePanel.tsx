@@ -6,16 +6,15 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent } from "react";
 import { ChevronDown, ChevronRight, ChevronUp, Eye, EyeOff, GripVertical, ImagePlus, Lock, MapPin, MapPinOff, Trash2, TriangleAlert, Type, Unlock } from "lucide-react";
-import { objectBounds, pathsToPath2D, satinOutline } from "../../lib/geometry";
 import { addReference, moveReference, removeReference, updateReference } from "../../lib/references";
 import { openFile } from "../../lib/platform";
-import { setGroupsFolded } from "../../components/Dock";
+import { setGroupsFolded, Thumb } from "../../components/Dock";
 import type { GroupLayerRow } from "../../lib/layerRows";
 import { Jump, LockStitch, MachineStop, StitchRunning, Trim } from "../../icons/stitch";
 import { Menu } from "../../components/MenuBar";
 import type { MenuItem } from "../../components/menuModel";
 import { planOf, useStore } from "../../store";
-import type { DesignObject, ReferenceImage, StitchDocument } from "../../types";
+import type { ReferenceImage, StitchDocument } from "../../types";
 import { runCommand } from "../core/commands";
 import { currentMode } from "../core/mode";
 import { t, useLanguage } from "../core/i18n";
@@ -27,7 +26,7 @@ import "./texts";
 
 // two lines: grip, eye, lock, place, preview, name; under the name, at the right: stitches,
 // start/end, lock stitches, connection, stop (the panel is narrow: the name keeps its room)
-const COLUMNS: CSSProperties = { gridTemplateColumns: "12px 18px 18px 20px 22px minmax(0, 1fr)", height: "auto", minHeight: 33, rowGap: 0, paddingTop: 2, paddingBottom: 2 };
+const COLUMNS: CSSProperties = { gridTemplateColumns: "12px 18px 18px 20px 26px minmax(0, 1fr)", height: "auto", minHeight: 33, rowGap: 0, paddingTop: 2, paddingBottom: 2 };
 const SECOND_LINE: CSSProperties = { gridColumn: "4 / -1", display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 2 };
 // grip, fold, name, lock, eye
 const GROUP_COLUMNS: CSSProperties = { gridTemplateColumns: "12px 22px minmax(0, 1fr) 18px 18px" };
@@ -257,7 +256,9 @@ function Row({
       </span>
       <EyeLock ids={r.ids} hidden={hidden} locked={locked} name={r.first.name} />
       <span className="idx">{n}</span>
-      <Thumb o={r.first} color={color} />
+      <span data-nova-anchor="b.thumb" aria-hidden="true">
+        <Thumb o={r.first} color={color} />
+      </span>
       <span className="lname" title={name} data-dato>
         {warn && (
           <span data-nova-anchor="b.joinWarning" title={t("b.join.visible")} aria-label={t("b.join.visible")} style={{ color: "var(--warning-text)", marginRight: 4 }}>
@@ -387,37 +388,6 @@ function EyeLock({ ids, hidden, locked, some, name }: { ids: string[]; hidden: b
       </button>
     </>
   );
-}
-
-/** A small picture of the object in its thread's colour (as Filum's Layers draw it). */
-function Thumb({ o, color }: { o: DesignObject; color: string }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const c = ref.current;
-    const ctx = c?.getContext?.("2d");
-    if (!c || !ctx) return;
-    const dpr = window.devicePixelRatio || 1;
-    c.width = 20 * dpr;
-    c.height = 20 * dpr;
-    ctx.clearRect(0, 0, c.width, c.height);
-    const b = objectBounds(o);
-    if (!b) return;
-    const k = (16 * dpr) / Math.max(b.w, b.h, 0.1);
-    ctx.setTransform(k, 0, 0, k, (c.width - b.w * k) / 2 - b.x * k, (c.height - b.h * k) / 2 - b.y * k);
-    if (o.stitch.type === "satin") {
-      const p = satinOutline(o);
-      ctx.fillStyle = color;
-      if (p) ctx.fill(p, "evenodd");
-    } else if (o.stitch.type === "running" || o.stitch.type === "manual") {
-      ctx.strokeStyle = color;
-      ctx.lineWidth = (1.6 / k) * dpr;
-      ctx.stroke(pathsToPath2D(o.paths));
-    } else {
-      ctx.fillStyle = color;
-      ctx.fill(pathsToPath2D(o.paths), "evenodd");
-    }
-  }, [o, color]);
-  return <canvas ref={ref} className="thumb" data-nova-anchor="b.thumb" aria-hidden="true" style={{ width: 20, height: 20 }} />;
 }
 
 /** A group's header: fold, name (double-click to rename), eye, lock; dragging it moves all of it. */
