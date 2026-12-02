@@ -6,20 +6,26 @@
 import { check, done } from "../../core/testkit";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { lostKeys, screenDiff, withoutRemoved, type Tolta } from "./tolte.mjs";
+import { lostKeys, screenDiff, tabNumbers, withoutRemoved, type Tolta } from "./tolte.mjs";
 
 const here = path.join(process.cwd(), "src", "nova", "i18n", "filum");
 const read = (f: string) => JSON.parse(readFileSync(path.join(here, f), "utf8"));
 const en: Record<string, string> = read("en.json");
 const origine: Record<string, { testo: string }> = read("origine-0.2.1.json");
-const tolte: Tolta[] = read("eccezioni-i3.json").tolte;
+const all: Tolta[] = read("eccezioni-i3.json").tolte;
+// le voci per chiave; le schede intere tolte ({ scheda, prima }) hanno il loro controllo in fondo
+const tolte = all.filter((t) => t.chiave) as (Tolta & { chiave: string; schermate: string[] })[];
 const saved = read("riferimento-en-0.2.1.json") as { testi: string[]; schermate: Record<string, number[]> };
 const ref = Object.fromEntries(Object.entries(saved.schermate).map(([id, l]) => [id, l.map((i) => saved.testi[i])]));
 const giro = readFileSync(path.join(here, "giro.mjs"), "utf8");
 const cataloghi = readFileSync(path.join(here, "cataloghi.test.ts"), "utf8");
 
 // l'elenco: ogni voce ha chiave, schermate, motivo e contratto; la chiave è di Filum 0.2.1 e non è più nel catalogo
-check(tolte.length > 0 && tolte.every((t) => t.chiave in origine && !(t.chiave in en) && Array.isArray(t.schermate) && t.motivo && t.contratto), "the «tolte» list: Filum 0.2.1 keys no longer in the catalogue, each with screens, reason and contract");
+// (Architetto, 02/12: una chiave ancora nel catalogo è ammessa solo con "ancora_usata": true)
+const inList = (t: Tolta) => t.chiave! in origine && (t.ancora_usata ? t.chiave! in en : !(t.chiave! in en)) && Array.isArray(t.schermate) && !!t.motivo && !!t.contratto;
+check(tolte.length > 0 && tolte.every(inList), "the «tolte» list: Filum 0.2.1 keys no longer in the catalogue (or marked ancora_usata), each with screens, reason and contract");
+const stillUsed = tolte.find((t) => t.ancora_usata);
+check(!stillUsed || !inList({ ...stillUsed, ancora_usata: false }), "a key still in the catalogue without the mark fails the check");
 // le schermate indicate sono del riferimento e vi compariva la scritta
 check(tolte.every((t) => t.schermate.every((id) => id in ref && ref[id].length > withoutRemoved(ref, [t], origine)[id].length)), "each screen of the list is in the reference and showed the key's text");
 
@@ -36,7 +42,8 @@ check(tolte.every((t) => t.schermate.every((id) => diff(withoutRemoved(ref, tolt
 // una chiave tolta senza essere nell'elenco: tutti e due i controlli falliscono ancora
 for (const t of tolte) {
   const others = tolte.filter((x) => x !== t);
-  check(lostKeys(origine, en, others).includes(t.chiave), `without ${t.chiave} in the list the catalogue check fails (lost key)`);
+  // (una chiave ancora_usata è nel catalogo: non è «persa», conta solo per le sue schermate)
+  if (!t.ancora_usata) check(lostKeys(origine, en, others).includes(t.chiave), `without ${t.chiave} in the list the catalogue check fails (lost key)`);
   for (const id of t.schermate) check(diff(withoutRemoved(ref, others, origine), id).length > 0, `without ${t.chiave} in the list i.3 fails on ${id} (its text missing)`);
 }
 // e una chiave dell'elenco vale solo sulle sue schermate: altrove la stessa scritta resta richiesta
@@ -60,5 +67,25 @@ const raccolta = readFileSync(path.join(here, "raccolta.mjs"), "utf8");
 check(/if \(el\?\.closest\("\[data-dato\]"\)\) return;/.test(raccolta), "the tour's collection leaves out elements marked data-dato (design data)");
 check(/from "\.\/raccolta\.mjs"/.test(giro) && /setContent\('<div><span data-dato>Layers<\/span>/.test(giro) && /screenDiff\(\["Hoop"\], \["Hoop", "Layers"\]\)/.test(giro), "the tour proves it on a real page: a data-dato element with a Filum text does not fail, an unmarked one does");
 check(screenDiff(["Hoop"], ["Hoop", "Layers"]).includes("+ Layers") && screenDiff(["Hoop"], ["Hoop"]).length === 0, "i.3 compares a screen as the tour does: an extra Filum text fails it");
+
+// --- schede intere tolte (Architetto, 02/12): { scheda, prima }. Nel giro il posto della scheda resta saltato
+// davanti a quella che la seguiva: le schede dopo di lei tengono il numero di Filum 0.2.1
+const schede = all.filter((t) => t.scheda);
+check(schede.every((t) => t.scheda && t.prima && t.motivo && t.contratto), "a removed tab: its name, the Filum tab after it, reason and contract");
+check(/tabNumbers\(/.test(giro), "the giro numbers Filum's tabs with tabNumbers");
+// la pagina di oggi: Sequenza (modulo b, marcata), Problemi; a destra le schede del pannello
+const page = [
+  { mark: "b", label: "" },
+  { mark: null, label: "Issues" },
+  { mark: null, label: "Design" },
+  { mark: null, label: "Object" },
+  { mark: null, label: "Machine" },
+];
+const withTab = tabNumbers(page, all);
+check(withTab.join() === ",1,2,3,4", `with Layers in «tolte»: Issues 1 and the right panel's tabs after it as in Filum 0.2.1 (${withTab.join()})`);
+const refTabs = Object.keys(ref).filter((id) => id.startsWith("pannello/disegno#")).map((id) => Number(id.split("#scheda")[1]));
+check(refTabs.every((n) => withTab.includes(n)), `pannello/disegno#schedaN: the numbers are the reference's (${refTabs.join(", ")})`);
+const without = tabNumbers(page, all.filter((t) => !t.scheda));
+check(without.join() === ",0,1,2,3" && !refTabs.every((n) => without.includes(n) && without.indexOf(n) === withTab.indexOf(n)), `without the entry the numbers shift (${without.join()}): the giro fails again`);
 
 done("rule i.3, keys removed by decision");

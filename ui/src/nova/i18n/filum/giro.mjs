@@ -41,7 +41,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { markedWithFilum, norm } from "./regola-i3.mjs";
-import { screenDiff, withoutRemoved } from "./tolte.mjs";
+import { screenDiff, tabNumbers, withoutRemoved } from "./tolte.mjs";
 import { collectTexts } from "./raccolta.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -143,6 +143,8 @@ async function tour(browser, url, locale, shots) {
   /** Scritte non marcate fuori dalle parti di altre aree, schermata per schermata. */
   const outsideOf = {};
   const missing = [];
+  /** Le schermate che una scheda tolta («tolte», { scheda, prima }) aveva nel riferimento: non ci sono più. */
+  const goneTabs = new Set();
   let n = 0;
 
   const settle = (ms = 350) => page.waitForTimeout(ms);
@@ -205,13 +207,29 @@ async function tour(browser, url, locale, shots) {
     const tabs = page.locator(`:is(${root}) [role=tab]:visible`);
     const k = await tabs.count();
     const marks = [];
-    for (let i = 0; i < k; i++) marks.push(await tabs.nth(i).getAttribute("data-nova"));
-    // le schede di Filum, numerate senza quelle marcate: i nomi restano quelli del riferimento
-    let n = 0;
+    const labels = [];
+    for (let i = 0; i < k; i++) {
+      marks.push(await tabs.nth(i).getAttribute("data-nova"));
+      // il nome della scheda: il suo primo testo («Issues», senza il contatore)
+      labels.push(await tabs.nth(i).evaluate((el) => [...el.childNodes].find((c) => c.nodeType === Node.TEXT_NODE && c.textContent.trim())?.textContent.trim() ?? ""));
+    }
+    // le schede di Filum, numerate senza quelle marcate: i nomi restano quelli del riferimento; il posto di una
+    // scheda tolta per decisione («tolte», { scheda, prima }; Architetto, 02/12) resta saltato
+    const numbers = tabNumbers(marks.map((mark, i) => ({ mark, label: labels[i] })), json("eccezioni-i3.json").tolte);
+    const usedNumbers = numbers.filter((x) => x !== null);
+    for (let x = 0; x < Math.max(0, ...usedNumbers); x++) if (!usedNumbers.includes(x)) goneTabs.add(`${id}#scheda${x}`);
+    let last = -1;
     for (let i = 0; i < k; i++) {
       if (marks[i]) continue;
-      const idx = n++;
-      if ((await tabs.nth(i).getAttribute("aria-selected")) === "true") continue;
+      const idx = numbers[i];
+      // la scheda dopo una scheda tolta: in Filum 0.2.1 il clic su quella tolta la deselezionava, poi la si riapriva;
+      // se è già aperta la si registra lo stesso (la schermata del riferimento c'è)
+      const afterGone = idx > last + 1;
+      last = idx;
+      if ((await tabs.nth(i).getAttribute("aria-selected")) === "true") {
+        if (afterGone) await record(`${id}#scheda${idx}`, root);
+        continue;
+      }
       await tabs.nth(i).click({ timeout: 2000 }).catch(() => {});
       await settle();
       await record(`${id}#scheda${idx}`, root);
@@ -339,7 +357,7 @@ async function tour(browser, url, locale, shots) {
   await reset();
 
   await context.close();
-  return { lang, screens, marked, outsideOf, errors, missing, sample };
+  return { lang, screens, marked, outsideOf, errors, missing, sample, goneTabs: [...goneTabs] };
 }
 
 // --- confronti ---------------------------------------------------------------
@@ -500,6 +518,8 @@ try {
       if (ref[id]) for (const v of voci) ref[id] = ref[id].map((s) => (s === v.riferimento ? app(swap(oggi)([v.oggi.replaceAll("‹app›", appNow)]))[0] : s));
     // le chiavi dell'elenco «tolte» (Architetto, 02/12): la loro scritta non è richiesta sulle loro schermate
     Object.assign(ref, withoutRemoved(ref, json("eccezioni-i3.json").tolte, json("origine-0.2.1.json")));
+    // …e la schermata di una scheda tolta, al posto saltato (Architetto, 02/12)
+    for (const id of en.goneTabs ?? []) delete ref[id];
     // le schermate modulo/… non sono di Filum: fuori da i.3 (contano per i.1 e i.4, qui sotto)
     const now = Object.fromEntries(Object.entries(textsOf(en.screens)).filter(([id]) => !id.startsWith("modulo/") && !aParte(id)).map(([id, l]) => [id, app(swap(oggi)(l))]));
     // …e sulle schermate di oggi: una scritta composta da una chiave tolta può mancare o esserci ancora

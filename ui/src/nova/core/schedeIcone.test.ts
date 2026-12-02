@@ -56,8 +56,9 @@ for (const lang of ["it", "en"] as const) {
   check(plain !== "" && !/<svg/.test(plain) && plain.replace(/<[^>]+>/g, "").trim().length > 0, `${lang}: without an icon the tab stays written`);
 }
 setLanguage("it");
-const layersTab = (h: string) => h.match(/<button[^>]*role="tab"[^>]*>.*?<\/button>/g)?.slice(0, 2).join("") ?? "";
-check(layersTab(show("layers")) === layersTab(before), "Layers and Issues (Filum's) as they were, with their counters");
+// (02/12, i3.3: no Layers tab any more; Issues, Filum's, stays as it was)
+const issuesTab = (h: string) => h.match(/<button[^>]*role="tab"[^>]*>(?:(?!<\/button>).)*Problemi.*?<\/button>/)?.[0] ?? "";
+check(issuesTab(before) !== "" && issuesTab(show("layers")) === issuesTab(before), "Issues (Filum's) as it was, with its counter");
 check(show("x.hoops").includes("telai"), "a module tab opens its panel");
 for (const off of offs) off();
 check(show("layers") === before, "no module tabs: the panel as before");
