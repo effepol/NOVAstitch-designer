@@ -21,5 +21,30 @@
         "nota": "campione del colore del programma, come filum.finestre.filum_violet; Signor Poletti, 25/11; «Red» dal 02/12 (i3.1)"
       }
     ]
-  }
+  },
+  "_nota_tolte": "Chiavi di Filum tolte per decisione dell'Architetto (02/12): possono mancare dal catalogo (cataloghi.test.ts) e la loro scritta non è richiesta sulle schermate indicate (giro.mjs, i.3). Le funzioni sono in tolte.mjs; origine-0.2.1.json resta il riferimento di Filum 0.2.1.",
+  "tolte": [
+    {
+      "chiave": "filum.pannelli.corners",
+      "schermate": [
+        "pannello/oggetto/satin#scheda2"
+      ],
+      "motivo": "pulsante «Angoli» di Filum sostituito dai pulsanti Normale / Mitred / Capped del modulo m",
+      "contratto": "Angoli del satin: Normale, Mitred, Capped"
+    },
+    {
+      "chiave": "filum.pannelli.guides_along_the_mitre_of",
+      "schermate": [
+        "pannello/oggetto/satin#scheda2"
+      ],
+      "motivo": "pulsante «Angoli» di Filum sostituito dai pulsanti Normale / Mitred / Capped del modulo m (il suggerimento del pulsante)",
+      "contratto": "Angoli del satin: Normale, Mitred, Capped"
+    },
+    {
+      "chiave": "filum.pannelli.no_sharp_corners_on_this",
+      "schermate": [],
+      "motivo": "pulsante «Angoli» di Filum sostituito dai pulsanti Normale / Mitred / Capped del modulo m (il messaggio «nessun angolo vivo»: ora è m.corners.none)",
+      "contratto": "Angoli del satin: Normale, Mitred, Capped"
+    }
+  ]
 }

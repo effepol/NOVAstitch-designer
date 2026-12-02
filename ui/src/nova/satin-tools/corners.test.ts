@@ -1,7 +1,7 @@
 // Module m — the satin's corners, Normale / Mitred / Capped (contract, «Angoli
 // del satin», 0.3, Signor Poletti's sketch of 02/12): tests m.22–m.26 on the
 // command m.corners.apply, run through runCommand. m.27 (Filum's «Angoli»
-// button gone, the three buttons in its place) comes with SatinGuides.tsx.
+// button gone, the three buttons in its place) on SatinGuides.tsx.
 
 import { check, done } from "../core/testkit";
 import { readFileSync } from "node:fs";
@@ -223,5 +223,10 @@ const buttonsUi = readFileSync(path.join(process.cwd(), "src", "nova", "satin-to
 const cat = (l: string) => JSON.parse(readFileSync(path.join(process.cwd(), "src", "nova", "satin-tools", `${l}.json`), "utf8"));
 check(/data-nova="m"/.test(buttonsUi) && /\["normal", "mitred", "capped"\]/.test(buttonsUi) && ["it", "en"].every((l) => ["normal", "mitred", "capped"].every((k) => cat(l)[`m.corners.${k}`] && cat(l)[`m.corners.${k}.title`])), "the buttons Normale / Mitred / Capped are module m's, with their texts in both languages");
 
+// --- m.27 Filum's «Angoli» button is gone; the three are in its place
+const guidesUi = readFileSync(path.join(process.cwd(), "src", "components", "SatinGuides.tsx"), "utf8");
+check(!guidesUi.includes("filum.pannelli.corners") && !/autoGuides\(/.test(guidesUi), "m.27 Filum's «Angoli» button is no longer there");
+check(/<CornerButtons id=\{o\.id\} \/>/.test(guidesUi), "m.27 the three buttons Normale / Mitred / Capped are in its place");
+
 off();
-done("module m — satin corners (m.22–m.26)");
+done("module m — satin corners (m.22–m.27)");
