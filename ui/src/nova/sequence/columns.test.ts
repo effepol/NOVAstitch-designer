@@ -71,6 +71,16 @@ for (const se of [{ start: S }, { start: S, end: E }]) {
   inDst(dd, label);
 }
 
+// ---- b.34 layered 3D, S in the middle and E at either end: the last stitch at E, every straight stitch hidden
+for (const end of [[10, 43], [60, 43]] as Vec2[]) {
+  const label = `b.34 layered 3D, S in the middle, E at x ${end[0]}`;
+  const dd = one(LAYERED, { start: S, end });
+  const rs = recs(fullPlan(dd));
+  check(d(rs[0].p, S) < 0.05 && d(rs[rs.length - 1].p, end) < 0.5, `${label}: first stitch at S, last at E (${d(rs[rs.length - 1].p, end).toFixed(2)} mm)`);
+  check(hidden(rs), `${label}: every straight stitch under the layers`);
+  inDst(dd, label);
+}
+
 // ---- b.36 3D foam: from one end only; S in the middle: from the nearest end
 {
   const foam = satin({ foam: { contourPasses: 1, densityFactor: 1.45, caps: true } });
