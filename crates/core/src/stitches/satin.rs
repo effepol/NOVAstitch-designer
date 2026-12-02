@@ -1400,15 +1400,45 @@ fn under_run(run: &mut Run, path: &[Point]) {
     }
 }
 
-/// A satin column with the user's start and end (see above); `None` when S is not set, or
-/// is at an end (then the column is chosen and sewn as before), or the column is not a
-/// plain one (several columns, foam, bisatin: as before).
-pub fn satin_with_ends(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::FabricProfile, start: Option<Point>, end: Option<Point>) -> Option<Vec<Run>> {
-    let s_pt = start?;
-    if (p.multi && paths.len() > 1) || p.bisatin || p.foam.is_some() {
-        return None;
+/// NOVAstitch («b parte 4»): the holes of a festone's base line (the rail its stitches
+/// come back to), from the column's start to its end: where the straight stitches go.
+fn e_base(geo: &SatinGeometry, p: &SatinParams, extra_pull: f64, density: f64) -> Vec<Point> {
+    let sr = p.second_rail.unwrap_or_default();
+    // as top_layer
+    let off = Offsets {
+        mm: [(p.pull_comp + extra_pull) * 0.5, (sr.pull_comp.unwrap_or(p.pull_comp) + extra_pull) * 0.5],
+        prop: [p.pull_comp_pct / 100.0 * 0.5, sr.pull_comp_pct.unwrap_or(p.pull_comp_pct) / 100.0 * 0.5],
+    };
+    let spacing = (p.spacing * density).max(0.1);
+    let random = Random::of(p);
+    let split = Splitter::new(p);
+    let pairs = shape_pairs(plot_pairs(geo, spacing, off, Some(&random)), p);
+    inset_short_stitches(&pairs, p, &split).into_iter().map(|x| x.0).collect()
+}
+
+/// Straight stitches in some holes, flagged as travel (the ones where the run already is left out).
+fn through(run: &mut Run, holes: impl IntoIterator<Item = Point>) {
+    for q in holes {
+        push(run, q, flags::TRAVEL);
     }
-    let geo = satin_geometry(paths, p)?;
+}
+
+/// Where a column with S and E is sewn from: S in the middle, and X (true: the column's start).
+struct Ends {
+    s: Point,
+    end: Option<Point>,
+    /// The column from X to Y, its centre, and S's place on it.
+    geo: SatinGeometry,
+    c: Vec<(Point, Along)>,
+    si: usize,
+    /// E in the middle of the column (its place on it); None when E is at an end or not set.
+    e_on: Option<(usize, Along)>,
+}
+
+/// S in the middle of a column, and the end X the column is sewn from; `None` when S is not
+/// set or at an end. `x_rule(sa, ea, e_at_end, total)` says whether X is the column's start.
+fn ends_of(geo: SatinGeometry, start: Option<Point>, end: Option<Point>, x_rule: &dyn Fn(Along, Option<Along>, bool, f64) -> bool) -> Option<(Ends, bool)> {
+    let s_pt = start?;
     let c = centre(&geo);
     let total = c.last()?.1.s;
     if total < 2.0 * AT_END {
@@ -1420,21 +1450,107 @@ pub fn satin_with_ends(paths: &[SubPath], p: &SatinParams, fabric: &crate::model
     }
     let ea = end.and_then(|e| nearest(&c, e).map(|x| x.1));
     let e_at_end = ea.is_some_and(|a| a.s < AT_END || a.s > total - AT_END);
-    // X: the end the straight stitches go to — the nearest without E, else the one on the side away from E
-    let x_is_start = match ea {
-        None => sa.s <= total - sa.s,
-        Some(a) if e_at_end => a.s > total / 2.0,
-        Some(a) => a.s >= sa.s,
-    };
-    // the column from X to Y
+    let x_is_start = x_rule(sa, ea, e_at_end, total);
     let geo = if x_is_start { geo } else { reversed(&geo) };
     let c = centre(&geo);
     let (si, _) = nearest(&c, s_pt)?;
     let e_on = ea.and(end).filter(|_| !e_at_end).and_then(|e| nearest(&c, e));
+    Some((Ends { s: s_pt, end, geo, c, si, e_on }, x_is_start))
+}
+
+/// The satin's rule for X: the nearest end without E, else the end on the side away from E.
+fn satin_x(sa: Along, ea: Option<Along>, e_at_end: bool, total: f64) -> bool {
+    match ea {
+        None => sa.s <= total - sa.s,
+        Some(a) if e_at_end => a.s > total / 2.0,
+        Some(a) => a.s >= sa.s,
+    }
+}
+
+/// The cover from X: X → Y, or X → E, straight stitches under the rest to Y (a festone:
+/// in the holes of its base line), then Y → E; the last stitch at E.
+fn cover_to_end(run: &mut Run, en: &Ends, p: &SatinParams, extra_pull: f64, density: f64) -> Option<()> {
+    let festone = p.method == SatinMethod::EStitch;
+    match en.e_on {
+        None => {
+            for q in top_layer(&en.geo, p, extra_pull, density) {
+                push(run, q, 0);
+            }
+        }
+        Some((ei, ea)) => {
+            let (one, two) = cut(&en.geo, ea);
+            let mut last = en.c[ei].0;
+            if !one.sections.is_empty() {
+                for q in top_layer(&one, p, extra_pull, density) {
+                    push(run, q, 0);
+                    last = q;
+                }
+            }
+            if !two.sections.is_empty() {
+                let back = reversed(&two);
+                if festone {
+                    let holes = e_base(&back, p, extra_pull, density);
+                    through(run, holes.into_iter().rev());
+                } else {
+                    let (li, _) = nearest(&en.c, last)?;
+                    let to_y: Vec<Point> = std::iter::once(last).chain(en.c[li..].iter().map(|q| q.0)).collect();
+                    under_run(run, &to_y);
+                }
+                for q in top_layer(&back, p, extra_pull, density) {
+                    push(run, q, 0);
+                }
+            }
+        }
+    }
+    if let Some(e) = en.end {
+        if run.last().is_some_and(|q| q.0.dist(e) > 0.05) {
+            push(run, e, 0);
+        }
+    }
+    Some(())
+}
+
+/// S, then straight stitches from S to X: under the column along its centre, or (a festone)
+/// in the holes of its base line up to S.
+fn travel_to_x(run: &mut Run, en: &Ends, p: &SatinParams, extra_pull: f64, density: f64) {
+    push(run, en.s, flags::TRAVEL);
+    if p.method == SatinMethod::EStitch {
+        let cut_geo = en.e_on.map(|(_, ea)| cut(&en.geo, ea).0);
+        let first = cut_geo.as_ref().unwrap_or(&en.geo);
+        let sa = en.c[en.si].1.s;
+        let holes: Vec<Point> = e_base(first, p, extra_pull, density).into_iter().filter(|h| nearest(&en.c, *h).is_some_and(|x| x.1.s <= sa + 1e-6)).collect();
+        through(run, holes.into_iter().rev());
+        return;
+    }
+    let to_x: Vec<Point> = std::iter::once(en.s).chain(en.c[..=en.si].iter().rev().map(|x| x.0)).collect();
+    under_run(run, &to_x);
+}
+
+/// A satin column with the user's start and end (see above); `None` when S is not set, or
+/// is at an end (then the column is chosen and sewn as before), or the column is not a
+/// plain one (several columns, foam: as before). NOVAstitch («b parte 4»): a festone's
+/// straight stitches go in the holes of its base line; a bisatin is sewn like the satin.
+pub fn satin_with_ends(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::FabricProfile, start: Option<Point>, end: Option<Point>) -> Option<Vec<Run>> {
+    start?;
+    if (p.multi && paths.len() > 1) || p.foam.is_some() {
+        return None;
+    }
+    let geo = satin_geometry(paths, p)?;
+    if p.bisatin {
+        // the second column comes back to X: X is E's end when E is at an end, else the one nearest S
+        let rule = |sa: Along, ea: Option<Along>, e_at_end: bool, total: f64| match ea {
+            Some(a) if e_at_end => a.s <= total / 2.0,
+            _ => sa.s <= total - sa.s,
+        };
+        let (en, _) = ends_of(geo, start, end, &rule)?;
+        return Some(vec![bisatin_with_ends(&en, p, fabric)?]);
+    }
+    let (en, _) = ends_of(geo, start, end, &satin_x)?;
+    let geo = &en.geo;
 
     let (extra_pull, density) = (fabric.pull_comp, fabric.density_scale);
     let w = if p.underlay_auto {
-        let pairs = plot_points_on_rails(&geo, 1.0, 0.0, 0.0);
+        let pairs = plot_points_on_rails(geo, 1.0, 0.0, 0.0);
         pairs.iter().map(|(a, b)| a.dist(*b)).sum::<f64>() / pairs.len().max(1) as f64
     } else {
         0.0
@@ -1443,56 +1559,125 @@ pub fn satin_with_ends(paths: &[SubPath], p: &SatinParams, fabric: &crate::model
     let passes = super::underlay::satin_contour_passes(w, p, fabric);
 
     let mut run: Run = Vec::new();
-    // 1. S, then straight stitches along the centre to X
-    push(&mut run, s_pt, flags::TRAVEL);
-    let to_x: Vec<Point> = std::iter::once(s_pt).chain(c[..=si].iter().rev().map(|x| x.0)).collect();
-    under_run(&mut run, &to_x);
+    // 1. S, then straight stitches to X
+    travel_to_x(&mut run, &en, p, extra_pull, density);
     // 2. the underlay, all together; back to X under the column if it ended elsewhere
-    let x = c[0].0;
+    let x = en.c[0].0;
     let before = run.len();
-    underlay(&geo, p, which, passes, &mut run, density);
+    underlay(geo, p, which, passes, &mut run, density);
     if run.len() > before {
         if let Some(&(at, _)) = run.last() {
             if at.dist(x) > 0.5 {
-                let (ai, _) = nearest(&c, at)?;
-                let back: Vec<Point> = std::iter::once(at).chain(c[..=ai].iter().rev().map(|q| q.0)).collect();
+                let (ai, _) = nearest(&en.c, at)?;
+                let back: Vec<Point> = std::iter::once(at).chain(en.c[..=ai].iter().rev().map(|q| q.0)).collect();
                 under_run(&mut run, &back);
             }
         }
     }
-    // 3. the satin: X → Y, or X → E, straight stitches under the rest to Y, then Y → E
-    match e_on {
-        None => {
-            for q in top_layer(&geo, p, extra_pull, density) {
-                push(&mut run, q, 0);
+    // 3. the satin: X → Y, or X → E, straight stitches under the rest to Y, then Y → E; 4. the last stitch at E
+    cover_to_end(&mut run, &en, p, extra_pull, density)?;
+    Some(vec![run])
+}
+
+/// NOVAstitch («b parte 4»): a bisatin with S in the middle. S, straight stitches under the
+/// column to X, the first column X → Y, then the second back: Y → X, or with E in the
+/// middle Y → E, straight stitches under the rest of it to X, then X → E.
+fn bisatin_with_ends(en: &Ends, p: &SatinParams, fabric: &crate::model::FabricProfile) -> Option<Run> {
+    let mut run: Run = Vec::new();
+    push(&mut run, en.s, flags::TRAVEL);
+    let to_x: Vec<Point> = std::iter::once(en.s).chain(en.c[..=en.si].iter().rev().map(|x| x.0)).collect();
+    under_run(&mut run, &to_x);
+    let (first, second) = halves(&en.geo);
+    for (q, f) in column(&first, p, fabric) {
+        push(&mut run, q, f);
+    }
+    // a column joined to where the run is: straight across, as the bisatin does
+    let join = |run: &mut Run, col: Run| {
+        if let (Some(&(at, _)), Some(&(to, _))) = (run.last(), col.first()) {
+            for q in running_stitch(&[at, to], UNDER_RUN, 0.1).into_iter().skip(1) {
+                push(run, q, flags::TRAVEL);
             }
         }
-        Some((ei, ea)) => {
-            let (one, two) = cut(&geo, ea);
-            let mut last = c[ei].0;
-            if !one.sections.is_empty() {
-                for q in top_layer(&one, p, extra_pull, density) {
-                    push(&mut run, q, 0);
-                    last = q;
-                }
+        for (q, f) in col {
+            push(run, q, f);
+        }
+    };
+    match en.e_on {
+        None => join(&mut run, column(&reversed(&second), p, fabric)),
+        Some((_, ea)) => {
+            let (a, b) = cut(&second, ea);
+            if !b.sections.is_empty() {
+                join(&mut run, column(&reversed(&b), p, fabric));
             }
-            if !two.sections.is_empty() {
-                let (li, _) = nearest(&c, last)?;
-                let to_y: Vec<Point> = std::iter::once(last).chain(c[li..].iter().map(|q| q.0)).collect();
-                under_run(&mut run, &to_y);
-                for q in top_layer(&reversed(&two), p, extra_pull, density) {
-                    push(&mut run, q, 0);
+            if !a.sections.is_empty() {
+                // under the rest of the second column, still to be sewn, back to X
+                let ca = centre(&a);
+                if let Some(&(at, _)) = run.last() {
+                    let (ai, _) = nearest(&ca, at)?;
+                    let back: Vec<Point> = std::iter::once(at).chain(ca[..=ai].iter().rev().map(|q| q.0)).collect();
+                    under_run(&mut run, &back);
                 }
+                join(&mut run, column(&a, p, fabric));
             }
         }
     }
-    // 4. the last stitch at E
-    if let Some(e) = end {
+    if let Some(e) = en.end {
         if run.last().is_some_and(|q| q.0.dist(e) > 0.05) {
             push(&mut run, e, 0);
         }
     }
-    Some(vec![run])
+    Some(run)
+}
+
+/// NOVAstitch («b parte 4»): 3D layers with S in the middle, like the satin: S, straight
+/// stitches under the column to X, the layers from X; the last layer (the whole column,
+/// in the object's thread) with E as the satin's cover. `None`: S not set or at an end.
+pub fn layered_with_ends(paths: &[SubPath], p: &crate::model::Layered3dParams, fabric: &crate::model::FabricProfile, start: Option<Point>, end: Option<Point>) -> Option<Vec<Run>> {
+    let geo = satin_geometry(paths, &p.satin)?;
+    let (en, x_is_start) = ends_of(geo, start, end, &satin_x)?;
+    // the layers from X: the first one begins at the column's start
+    let reverse = if x_is_start { p.satin.reverse } else { !p.satin.reverse };
+    let lp = crate::model::Layered3dParams { satin: SatinParams { reverse, ..p.satin.clone() }, ..p.clone() };
+    let mut runs = super::layered3d::layered3d(paths, &lp, fabric);
+    if runs.is_empty() {
+        return None;
+    }
+    let mut lead: Run = Vec::new();
+    push(&mut lead, en.s, flags::TRAVEL);
+    let to_x: Vec<Point> = std::iter::once(en.s).chain(en.c[..=en.si].iter().rev().map(|x| x.0)).collect();
+    under_run(&mut lead, &to_x);
+    for (q, f) in runs[0].drain(..) {
+        push(&mut lead, q, f);
+    }
+    runs[0] = lead;
+    // the last layer: from where it begins, with E
+    if en.end.is_some() {
+        let k = runs.iter().rposition(super::layered3d::is_thread_switch)?;
+        let at = runs.get(k + 1)?.first()?.0;
+        let (extra_pull, density) = (fabric.pull_comp, fabric.density_scale);
+        let plain = SatinParams { underlay_auto: false, center_walk: false, contour_underlay: false, zigzag_underlay: false, foam: None, ..p.satin.clone() };
+        let wgeo = satin_geometry(paths, &plain)?;
+        let wc = centre(&wgeo);
+        let from_start = wc.first()?.0.dist(at) <= wc.last()?.0.dist(at);
+        let mut wgeo = if from_start { wgeo } else { reversed(&wgeo) };
+        let mut c = centre(&wgeo);
+        let total = c.last()?.1.s;
+        let (_, ea) = nearest(&c, en.end?)?;
+        let mut run: Run = Vec::new();
+        if ea.s < AT_END {
+            // E where the last layer begins: under it to the other end first, and from there
+            let all: Vec<Point> = std::iter::once(at).chain(c.iter().map(|q| q.0)).collect();
+            under_run(&mut run, &all);
+            wgeo = reversed(&wgeo);
+            c = centre(&wgeo);
+        }
+        let e_on = if ea.s < AT_END || ea.s > total - AT_END { None } else { en.end.and_then(|e| nearest(&c, e)) };
+        let wrap = Ends { s: at, end: en.end, geo: wgeo, c, si: 0, e_on };
+        cover_to_end(&mut run, &wrap, &plain, extra_pull, density)?;
+        runs.truncate(k + 1);
+        runs.push(run);
+    }
+    Some(runs)
 }
 
 #[cfg(test)]
