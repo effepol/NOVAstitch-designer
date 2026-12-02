@@ -7,3 +7,4 @@ export interface Tolta {
 }
 export declare function withoutRemoved(ref: Record<string, string[]>, tolte: Tolta[] | undefined, origine: Record<string, { testo: string }>): Record<string, string[]>;
 export declare function lostKeys(origine: Record<string, unknown>, catalogo: Record<string, string>, tolte: Tolta[] | undefined): string[];
+export declare function screenDiff(a: string[], b: string[]): string[];

@@ -41,7 +41,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { markedWithFilum, norm } from "./regola-i3.mjs";
-import { withoutRemoved } from "./tolte.mjs";
+import { screenDiff, withoutRemoved } from "./tolte.mjs";
+import { collectTexts } from "./raccolta.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(here, "../../../../..");
@@ -100,56 +101,7 @@ const json = (f) => JSON.parse(readFileSync(path.join(here, f), "utf8"));
 const KEYS = /^(?:(?:Ctrl|Alt|Shift|⇧|⌘|⌥)\+?)*(?:[A-Z#,.\\/[\]=+-]|F#|Esc|Enter|Tab|Space|Home|End|Ctrl|Alt|Shift)$/;
 const SIGLA = /^[A-Z][A-Z0-9#]+$/;
 
-// --- nella pagina ------------------------------------------------------------
-
-/**
- * Le scritte visibili dentro `root` (selettore CSS): {testi, marcati}. «marcati» sono quelle
- * dentro un elemento con data-nova (interfaccia dei moduli), «testi» tutte le altre.
- * null se `root` non c'è.
- */
-function collectTexts([root, fuori]) {
-  const out = new Set();
-  /** Le scritte non marcate fuori dalle parti che appartengono ad altre aree (aree.json, «fuori»). */
-  const outside = new Set();
-  const marked = new Map();
-  const add = (s, el) => {
-    const v = (s ?? "").replace(/\s+/g, " ").trim();
-    if (!v || !/\p{L}/u.test(v)) return;
-    const owner = el?.closest("[data-nova]")?.getAttribute("data-nova");
-    if (owner) marked.set(v, owner);
-    else {
-      out.add(v);
-      if (!fuori || !el?.closest(fuori)) outside.add(v);
-    }
-  };
-  const seen = (el) => el.checkVisibility({ visibilityProperty: true });
-  const roots = root === "body" ? [document.body] : [...document.querySelectorAll(root)].filter(seen);
-  if (!roots.length) return null;
-  for (const r of roots) {
-    // i pezzi di testo vicini nello stesso elemento («3», « objects») sono una sola scritta, come la legge chi guarda
-    for (const el of [r, ...r.querySelectorAll("*")]) {
-      if (el.closest("script,style") || !seen(el)) continue;
-      let run = "";
-      for (const n of el.childNodes) {
-        if (n.nodeType === Node.TEXT_NODE) run += n.textContent;
-        else if (n.nodeType === Node.ELEMENT_NODE) {
-          add(run, el);
-          run = "";
-        }
-      }
-      add(run, el);
-    }
-    const all = (sel) => [...(r.matches(sel) ? [r] : []), ...r.querySelectorAll(sel)];
-    for (const el of all("[title],[placeholder],[aria-label],[alt]"))
-      if (seen(el)) for (const a of ["title", "placeholder", "aria-label", "alt"]) add(el.getAttribute(a), el);
-    for (const o of all("select option")) if (seen(o.closest("select"))) add(o.textContent, o);
-    // l'etichetta di un gruppo di voci: Filum 0.2.1 non la contava, qui conta solo quella dei moduli
-    for (const g of all("select optgroup[data-nova]")) if (seen(g.closest("select"))) add(g.getAttribute("label"), g);
-    for (const i of all("input[type=button],input[type=submit]")) if (seen(i)) add(i.value, i);
-  }
-  if (root === "body") add(document.title, null);
-  return { testi: [...out], marcati: [...marked], fuori: [...outside] };
-}
+// --- nella pagina: collectTexts, in raccolta.mjs ------------------------------
 
 // --- il giro -----------------------------------------------------------------
 
@@ -445,6 +397,19 @@ const fail = (msg) => {
   console.log(`FAIL ${msg}`);
 };
 try {
+  // prova della raccolta su una pagina vera (Architetto, 02/12): un elemento data-dato con una scritta di
+  // Filum non conta, uno non segnato sì; la stessa funzione e lo stesso confronto del giro
+  {
+    const page = await browser.newPage();
+    await page.setContent('<div><span data-dato>Layers</span><span data-dato title="Fabric">x</span></div><div><b>Hoop</b></div>');
+    const got = await page.evaluate(collectTexts, ["body", null]);
+    await page.close();
+    const seen = [...got.testi, ...got.marcati.map(([s]) => s)];
+    const diff = screenDiff(["Hoop"], got.testi);
+    if (seen.includes("Layers") || seen.includes("Fabric") || diff.length) fail(`giro: gli elementi data-dato devono restare fuori (raccolte: ${seen.join(" · ")})`);
+    else console.log("ok   giro: un elemento data-dato con una scritta di Filum non conta; uno non segnato sì");
+    if (!screenDiff(["Hoop"], ["Hoop", "Layers"]).includes("+ Layers")) fail("giro: una scritta di Filum in un elemento non segnato deve far fallire i.3");
+  }
   if (args.includes("--riferimento")) {
     const dir = path.join(OUT, "en");
     mkdirSync(dir, { recursive: true });
@@ -537,10 +502,10 @@ try {
     Object.assign(ref, withoutRemoved(ref, json("eccezioni-i3.json").tolte, json("origine-0.2.1.json")));
     // le schermate modulo/… non sono di Filum: fuori da i.3 (contano per i.1 e i.4, qui sotto)
     const now = Object.fromEntries(Object.entries(textsOf(en.screens)).filter(([id]) => !id.startsWith("modulo/") && !aParte(id)).map(([id, l]) => [id, app(swap(oggi)(l))]));
+    // …e sulle schermate di oggi: una scritta composta da una chiave tolta può mancare o esserci ancora
+    Object.assign(now, withoutRemoved(now, json("eccezioni-i3.json").tolte, json("origine-0.2.1.json")));
     for (const id of new Set([...Object.keys(ref), ...Object.keys(now)])) {
-      const a = new Set(ref[id] ?? []);
-      const b = new Set(now[id] ?? []);
-      const diff = [...[...a].filter((s) => !b.has(s)).map((s) => `− ${s}`), ...[...b].filter((s) => !a.has(s)).map((s) => `+ ${s}`)];
+      const diff = screenDiff(ref[id] ?? [], now[id] ?? []);
       // ricerca comandi: con la casella vuota mostra solo le prime 60 voci, e i comandi dei moduli vi occupano posti.
       // Possono mancare voci di Filum spinte oltre il limite, al massimo 3 scritte (etichetta, percorso · suggerimento,
       // suggerimento) per ogni comando di modulo mostrato; nessuna scritta in più.

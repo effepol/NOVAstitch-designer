@@ -6,7 +6,7 @@
 import { check, done } from "../../core/testkit";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { lostKeys, withoutRemoved, type Tolta } from "./tolte.mjs";
+import { lostKeys, screenDiff, withoutRemoved, type Tolta } from "./tolte.mjs";
 
 const here = path.join(process.cwd(), "src", "nova", "i18n", "filum");
 const read = (f: string) => JSON.parse(readFileSync(path.join(here, f), "utf8"));
@@ -43,5 +43,22 @@ for (const t of tolte) {
 const corners = tolte.find((t) => t.chiave === "filum.pannelli.corners");
 const elsewhere = Object.keys(ref).filter((id) => !corners?.schermate.includes(id) && ref[id].includes("Corners"));
 check(!!corners && elsewhere.length > 0 && elsewhere.every((id) => withoutRemoved(ref, tolte, origine)[id].includes("Corners")), `a removed key frees only its own screens («Corners» still required on ${elsewhere.join(", ")})`);
+
+// --- testi composti (Architetto, 02/12): una chiave tolta con segnaposti vale per ogni scritta fatta
+// con quel modello, su ogni schermata; una composta da una chiave non tolta resta richiesta
+const hide: Tolta = { chiave: "filum.pannelli.hide_name_alt_click", schermate: [], motivo: "prova", contratto: "prova" };
+const composed = { a: ["Hide Sky · Alt-click: show only this", "Show Sky · Alt-click: show only this", "Layers"], b: ["Hide Tree # · Alt-click: show only this"] };
+const freed = withoutRemoved(composed, [hide], origine);
+check(screenDiff(freed.a, ["Show Sky · Alt-click: show only this", "Layers"]).length === 0 && screenDiff(freed.b, []).length === 0, "a text composed from a removed key («Hide {name} · …») may be missing, on every screen");
+check(screenDiff(withoutRemoved(composed, [hide], origine).a, ["Hide Sky · Alt-click: show only this", "Layers"]).includes("− Show Sky · Alt-click: show only this"), "a text composed from a key not removed («Show {name} · …») may not");
+check(screenDiff(withoutRemoved(composed, [], origine).a, ["Show Sky · Alt-click: show only this", "Layers"]).includes("− Hide Sky · Alt-click: show only this"), "without the key in the list the composed text is still required");
+// presente o assente, la scritta di una chiave tolta non conta (anche sulle schermate di oggi)
+check(screenDiff(freed.a, withoutRemoved({ a: composed.a }, [hide], origine).a).length === 0, "a composed text of a removed key that is still there does not count either");
+
+// --- dati del disegno (data-dato): la raccolta li ignora; il giro lo prova su una pagina vera
+const raccolta = readFileSync(path.join(here, "raccolta.mjs"), "utf8");
+check(/if \(el\?\.closest\("\[data-dato\]"\)\) return;/.test(raccolta), "the tour's collection leaves out elements marked data-dato (design data)");
+check(/from "\.\/raccolta\.mjs"/.test(giro) && /setContent\('<div><span data-dato>Layers<\/span>/.test(giro) && /screenDiff\(\["Hoop"\], \["Hoop", "Layers"\]\)/.test(giro), "the tour proves it on a real page: a data-dato element with a Filum text does not fail, an unmarked one does");
+check(screenDiff(["Hoop"], ["Hoop", "Layers"]).includes("+ Layers") && screenDiff(["Hoop"], ["Hoop"]).length === 0, "i.3 compares a screen as the tour does: an extra Filum text fails it");
 
 done("rule i.3, keys removed by decision");
