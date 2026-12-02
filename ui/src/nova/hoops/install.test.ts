@@ -26,7 +26,7 @@ const filum = () => {
 };
 
 (async () => {
-  const { hoops, uninstall } = await installHoopsApp(disk);
+  const { hoops, uninstall } = await installHoopsApp(disk, { show: () => {} });
 
   // a.13–a.15 from Filum's pickers (lib/hoops.ts ids, machines.ts ids)
   chooseHoop({ source: "preset", id: "hoops:Cap 130 × 60 mm" }, filum);
@@ -79,15 +79,11 @@ const filum = () => {
   await hoops.remove(id, () => true);
   check(!group!.list().some((h) => h.id === id), "a deleted hoop leaves the pickers");
 
-  // the panel that lists and edits them
-  check(panels().some((p) => p.module === "a" && p.id === "a.hoops"), "module a adds the hoops panel");
-  const anchors = JSON.parse(readFileSync(path.resolve(process.cwd(), "src", "nova", "hoops", "anchors.json"), "utf8"));
-  const panelSrc = readFileSync(path.resolve(process.cwd(), "src", "nova", "hoops", "HoopsPanel.tsx"), "utf8");
-  const used = [...panelSrc.matchAll(/data-nova-anchor="([^"]+)"/g)].map((m) => m[1]);
-  check(used.length > 0 && used.every((a) => a in anchors) && Object.keys(anchors).every((a) => used.includes(a)), `every lesson anchor of the panel is in anchors.json (${used.join(", ")})`);
+  // i3.2: no panel any more; the user's hoops are edited in a window (editor.test.ts)
+  check(!panels().some((p) => p.id === "a.hoops"), "i3.2 no «Hoops» panel");
 
   uninstall();
-  check(!hoopGroups().some((g) => g.module === "a") && !panels().some((p) => p.id === "a.hoops"), "uninstalling removes the group and the panel");
+  check(!hoopGroups().some((g) => g.module === "a"), "uninstalling removes the group");
   done("module a, hoops in the app");
 })().catch((e) => {
   console.error(e);
