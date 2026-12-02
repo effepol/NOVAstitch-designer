@@ -1,19 +1,17 @@
 // Module a, hoops in the app (through module 0's hooks): the user's list
 // (user-hoops.json), the commands a.hoop.select / a.hoop.custom, Filum's hoop
 // pickers running them (chooseHoop), the user's hoops in those pickers, and
-// the panel that lists and edits them.
+// the window that adds and edits them (registerHoopEditor; 0.3, i3.2).
 
-import { createElement } from "react";
 import { getCommand, runCommand } from "../core/commands";
 import { on } from "../core/events";
 import { hoopGroupsChanged, registerHoopChooser, registerHoopGroup, type HoopChoice } from "../core/hoopChoice";
 import { tauriPrefsStore, type PrefsStore } from "../core/prefs";
-import { registerPanel } from "../core/registry";
+import { registerHoopEditor } from "../core/registry";
 import { installHoops, presetHoops } from "./hoops";
-import { HoopsPanel } from "./HoopsPanel";
+import { openHoopDialog, type EditorRequest } from "./HoopDialog";
 import { openUserHoops, type UserHoops } from "./userHoops";
 import "./texts";
-import { Frame } from "lucide-react";
 
 /** The command a hoop choice runs; null: an id module a does not know (left to Filum). */
 function asCommand(c: HoopChoice, hoops: UserHoops): { id: string; params: unknown } | null {
@@ -25,7 +23,9 @@ function asCommand(c: HoopChoice, hoops: UserHoops): { id: string; params: unkno
   return { id: "a.hoop.select", params: { source: c.source, id: c.id } };
 }
 
-export async function installHoopsApp(store: PrefsStore): Promise<{ hoops: UserHoops; uninstall: () => void }> {
+/** `show` opens the window (the tests look at what it is asked to show). */
+export async function installHoopsApp(store: PrefsStore, opts: { show?: (r: EditorRequest) => void } = {}): Promise<{ hoops: UserHoops; uninstall: () => void }> {
+  const show = opts.show ?? openHoopDialog;
   const hoops = await openUserHoops(store);
   const offs = [
     installHoops(hoops),
@@ -46,7 +46,13 @@ export async function installHoopsApp(store: PrefsStore): Promise<{ hoops: UserH
     }),
     registerHoopGroup({ id: "a.userHoops", module: "a", label: "a.hoops.mine", list: () => hoops.list() }),
     on("userHoops.changed", () => hoopGroupsChanged()),
-    registerPanel({ id: "a.hoops", module: "a", title: "a.hoops.title", order: 50, icon: Frame, render: () => createElement(HoopsPanel, { hoops }) }),
+    // «New hoop» / «Edit hoop» in the right panel's «Hoop» section (module 0)
+    registerHoopEditor({
+      module: "a",
+      newHoop: () => show({ hoops, id: null }),
+      // a hoop no longer in the list: nothing to edit
+      editHoop: (id) => void (hoops.get(id) && show({ hoops, id })),
+    }),
   ];
   return { hoops, uninstall: () => offs.forEach((off) => off()) };
 }
