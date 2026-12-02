@@ -18,8 +18,9 @@ const ia = labels.indexOf("Item A");
 const ib = labels.indexOf("Item B");
 check(ia >= 0 && ib === ia + 1, `R the menu items appear in Filum's View menu, in order (${labels.slice(-4).join(" | ")})`);
 
-registerPanel({ id: "test.p2", module: "test", title: "test.menu.b", order: 2, render: () => null });
-registerPanel({ id: "test.p1", module: "test", title: "test.menu.a", order: 1, render: () => null });
+// (02/12: a panel that is not fixed has its own View item, with its title: other titles here)
+registerPanel({ id: "test.p2", module: "test", title: "test.panel.b", order: 2, render: () => null });
+registerPanel({ id: "test.p1", module: "test", title: "test.panel.a", order: 1, render: () => null });
 check(panels().map((p) => p.id).join() === "test.p1,test.p2", "R panels listed in order");
 
 const drawn: string[] = [];

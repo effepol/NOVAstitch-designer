@@ -25,8 +25,8 @@ function fits(objects: Uint32Array, n: number): boolean {
 }
 
 const BUTTONS: { option: ViewOption; entry: Omit<ToolbarButtonEntry, "run" | "active"> }[] = [
-  { option: "startEnd", entry: { id: "b.startEnd", module: "b", label: "b.view.startEnd", title: "b.view.startEnd.title", order: 10 } },
-  { option: "links", entry: { id: "b.links", module: "b", label: "b.view.links", title: "b.view.links.title", order: 11 } },
+  { option: "startEnd", entry: { id: "b.startEnd", module: "b", label: "b.view.startEnd", title: "b.view.startEnd.title", order: 30 } },
+  { option: "links", entry: { id: "b.links", module: "b", label: "b.view.links", title: "b.view.links.title", order: 40 } },
 ];
 
 /**

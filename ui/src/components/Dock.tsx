@@ -43,6 +43,7 @@ import { useStore, type StitchPatch } from "../store";
 import type { DesignObject, DesignOptions } from "../types";
 import { HoopOptions, hoopValue, pickHoopOption } from "./Bars";
 import { chooseHoop } from "../nova/core/hoopChoice";
+import { HoopEditorButtons } from "../nova/core/HoopEditorButtons";
 import { HoopShapeRow, MaterialSection } from "./MaterialPanel";
 import { Num, PatternInput, Row, Section, Slider, Toggle } from "./ui";
 import { beansToPasses, formatPattern, parsePattern, passesToBeans } from "../lib/patterns";
@@ -754,6 +755,8 @@ export function ScenePanel() {
           </div>
         </div>
         <HoopShapeRow />
+        {/* NOVAstitch (02/12, i3.2): the user's hoops, through the hoop editor a module registers (module a) */}
+        <HoopEditorButtons />
       </Section>
       <Section title={t("filum.pannelli.fabric_thread")}>
         <MaterialSection />

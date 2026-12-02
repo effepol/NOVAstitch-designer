@@ -18,7 +18,7 @@ import { chooseHoop, hoopGroups, useHoopGroups } from "../nova/core/hoopChoice";
 import type { Hoop as DocHoop } from "../types";
 import { useStore } from "../store";
 import type { Fabric, StitchType, Tool } from "../types";
-import { railTools, useRegistry, type DrawingToolEntry } from "../nova/core/registry";
+import { railTools, topBarButtons, useRegistry, type DrawingToolEntry } from "../nova/core/registry";
 import { Fragment } from "react";
 import { Num } from "./ui";
 import { t } from "../nova/i18n/filum";
@@ -74,6 +74,7 @@ export function HoopOptions() {
 export { FABRICS } from "../lib/materials";
 
 export function TitleBar() {
+  useRegistry();
   const doc = useStore((s) => s.doc);
   const saved = useStore((s) => s.saved);
   const setDialog = useStore((s) => s.setDialog);
@@ -115,6 +116,12 @@ export function TitleBar() {
         </select>
       </label>
       <div className="spacer" />
+      {/* NOVAstitch (02/12, i3.5): the buttons registered by the modules, left of Optimise and Export */}
+      {topBarButtons().map((b) => (
+        <button key={b.id} data-nova={b.module} data-nova-anchor={b.anchor} className="btn sm ghost" title={b.title ? t(b.title) : undefined} onClick={b.run} style={b.active?.() ? { color: "var(--accent-text)", fontWeight: "var(--fw-semibold)" } : undefined}>
+          {t(b.label)}
+        </button>
+      ))}
       <button className="btn ghost" onClick={optimizeOrder} title={t("filum.barre.reorder_to_minimise_colour_changes")}>
         <SewOrder size={14} />{t("filum.barre.optimise")}
       </button>

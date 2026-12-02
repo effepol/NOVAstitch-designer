@@ -87,3 +87,18 @@ let shared: Prefs | null = null;
 export async function prefs(): Promise<Prefs> {
   return (shared ??= await openPrefs(tauriPrefsStore()));
 }
+
+/** The settings kept in the browser's storage (the web build has no config folder). */
+export function browserPrefsStore(): PrefsStore {
+  const key = (name: string) => `nova.${name}`;
+  return {
+    read: async (name) => localStorage.getItem(key(name)),
+    write: async (name, text) => localStorage.setItem(key(name), text),
+    rename: async (from, to) => {
+      const v = localStorage.getItem(key(from));
+      if (v !== null) localStorage.setItem(key(to), v);
+      localStorage.removeItem(key(from));
+    },
+    remove: async (name) => localStorage.removeItem(key(name)),
+  };
+}

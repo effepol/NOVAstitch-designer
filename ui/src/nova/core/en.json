@@ -23,5 +23,8 @@
   "core.thread.weight_mixed": "Mixed weights",
   "core.thread.weight_shared": "Thread also used by {n} other objects: changing the weight makes a new thread for the selection only.",
   "core.material.new_threads": "Weight of new threads.",
-  "core.material.mixed": "The design's threads: {list}."
+  "core.material.mixed": "The design's threads: {list}.",
+  "core.panel.close": "Close the panel",
+  "core.hoop.new": "New hoop",
+  "core.hoop.edit": "Edit hoop"
 }

@@ -30,7 +30,7 @@ export function installNeedlePath(): () => void {
       module: "d",
       label: "d.bar.needlePath",
       title: "d.bar.needlePath.title",
-      order: 20,
+      order: 50,
       anchor: "d.needlePath",
       run: () => void setNeedlePathSetting("enabled", !s().enabled),
       active: () => s().enabled,

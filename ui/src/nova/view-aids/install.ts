@@ -111,7 +111,7 @@ export function installViewAids(aids: ViewAids): () => void {
     );
   const targetButton = () =>
     button(
-      { id: "c.target", module: "c", order: 11, anchor: "c.target", label: "c.target", title: "c.target.title", run: () => aids.showTarget(!aids.targetShown()), active: () => aids.targetShown() },
+      { id: "c.target", module: "c", order: 20, anchor: "c.target", label: "c.target", title: "c.target.title", run: () => aids.showTarget(!aids.targetShown()), active: () => aids.targetShown() },
       "c.target",
     );
   const modeButton = () =>
@@ -119,7 +119,7 @@ export function installViewAids(aids: ViewAids): () => void {
       {
         id: "c.cursorMode",
         module: "c",
-        order: 12,
+        order: 60,
         anchor: "c.cursorMode",
         label: `c.mode.button.${wantedMode ?? aids.cursorMode()}`,
         title: "c.mode.button.title",

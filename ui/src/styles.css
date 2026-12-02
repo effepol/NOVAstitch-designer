@@ -1619,6 +1619,16 @@ input[type="range"]:focus-visible {
   font-size: var(--fs-xs);
   font-variant-numeric: tabular-nums;
 }
+/* NOVAstitch (02/12): the × of a panel that is not fixed */
+.ptab-close {
+  display: inline-flex;
+  margin-left: var(--sp-1);
+  border-radius: var(--r-full);
+  color: var(--faint);
+}
+.ptab-close:hover {
+  color: var(--text);
+}
 /* resize handles: a wide grip on the hairline, lit after a moment */
 .sash {
   position: absolute;
