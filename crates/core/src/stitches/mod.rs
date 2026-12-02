@@ -451,7 +451,8 @@ fn generate_plain(obj: &Object, fabric: &FabricProfile, near: Option<Point>) -> 
         StitchParams::Applique(p) => applique::applique_ends(&obj.paths, p, fabric.pull_comp, fabric.density_scale, obj.start.map(Point::from_arr), obj.end.map(Point::from_arr)),
         // NOVAstitch («b parte 3»): a start the user set is kept (`start` may be the engine's hint)
         StitchParams::Fill(p) => fill::fill_on_ends(&obj.paths, p, fabric, start, end, obj.start.is_some()),
-        StitchParams::Layered3d(p) => layered3d::layered3d(&obj.paths, p, fabric),
+        // NOVAstitch («b parte 4»): S in the middle, as the satin
+        StitchParams::Layered3d(p) => satin::layered_with_ends(&obj.paths, p, fabric, obj.start.map(Point::from_arr), obj.end.map(Point::from_arr)).unwrap_or_else(|| layered3d::layered3d(&obj.paths, p, fabric)),
     }
 }
 
