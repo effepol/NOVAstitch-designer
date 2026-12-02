@@ -22,7 +22,7 @@
       }
     ]
   },
-  "_nota_tolte": "Chiavi di Filum tolte per decisione dell'Architetto (02/12): possono mancare dal catalogo (cataloghi.test.ts) e la loro scritta non è richiesta sulle schermate indicate (giro.mjs, i.3). Le funzioni sono in tolte.mjs; origine-0.2.1.json resta il riferimento di Filum 0.2.1.",
+  "_nota_tolte": "Chiavi di Filum tolte per decisione dell'Architetto (02/12): possono mancare dal catalogo (cataloghi.test.ts) e la loro scritta non è richiesta sulle schermate indicate (giro.mjs, i.3). Le funzioni sono in tolte.mjs; origine-0.2.1.json resta il riferimento di Filum 0.2.1. Una voce { scheda, prima } è una scheda intera tolta: nel giro il suo posto resta saltato davanti alla scheda di Filum che la seguiva («prima»), così le schede dopo di lei tengono il numero del riferimento (Architetto, 02/12). Una voce con \"ancora_usata\": true è una chiave che Filum usa ancora altrove: resta nel catalogo e la sua scritta (anche composta) può mancare solo dalle schermate elencate (Architetto, 02/12).",
   "tolte": [
     {
       "chiave": "filum.pannelli.corners",
@@ -50,6 +50,10 @@
       "chiave": "filum.pannelli.add_a_picture_to_trace",
       "schermate": [
         "avvio",
+        "pannello/disegno",
+        "pannello/oggetto/fill#scheda0",
+        "pannello/oggetto/running#scheda0",
+        "pannello/oggetto/satin#scheda0",
         "strumento/builder",
         "strumento/curve",
         "strumento/cut",
@@ -89,7 +93,11 @@
     },
     {
       "chiave": "filum.pannelli.delete",
-      "schermate": [],
+      "schermate": [
+        "pannello/oggetto/fill#scheda0",
+        "pannello/oggetto/running#scheda0",
+        "pannello/oggetto/satin#scheda0"
+      ],
       "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
       "contratto": "Interfaccia della 0.3, i3.3"
     },
@@ -103,6 +111,10 @@
       "chiave": "filum.pannelli.drop_or_paste_a_picture",
       "schermate": [
         "avvio",
+        "pannello/disegno",
+        "pannello/oggetto/fill#scheda0",
+        "pannello/oggetto/running#scheda0",
+        "pannello/oggetto/satin#scheda0",
         "strumento/builder",
         "strumento/curve",
         "strumento/cut",
@@ -138,6 +150,10 @@
       "chiave": "filum.pannelli.find_layers",
       "schermate": [
         "avvio",
+        "pannello/disegno",
+        "pannello/oggetto/fill#scheda0",
+        "pannello/oggetto/running#scheda0",
+        "pannello/oggetto/satin#scheda0",
         "strumento/builder",
         "strumento/curve",
         "strumento/cut",
@@ -159,24 +175,7 @@
     },
     {
       "chiave": "filum.pannelli.find_layers_by_name_or",
-      "schermate": [
-        "avvio",
-        "strumento/builder",
-        "strumento/curve",
-        "strumento/cut",
-        "strumento/ellipse",
-        "strumento/freehand",
-        "strumento/gradient",
-        "strumento/guides",
-        "strumento/node",
-        "strumento/pan",
-        "strumento/pen",
-        "strumento/rect",
-        "strumento/ruler",
-        "strumento/satin",
-        "strumento/select",
-        "strumento/text"
-      ],
+      "schermate": [],
       "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
       "contratto": "Interfaccia della 0.3, i3.3"
     },
@@ -206,7 +205,11 @@
     },
     {
       "chiave": "filum.pannelli.group",
-      "schermate": [],
+      "schermate": [
+        "pannello/oggetto/fill#scheda0",
+        "pannello/oggetto/running#scheda0",
+        "pannello/oggetto/satin#scheda0"
+      ],
       "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
       "contratto": "Interfaccia della 0.3, i3.3"
     },
@@ -256,6 +259,25 @@
       "chiave": "filum.pannelli.layers",
       "schermate": [
         "avvio",
+        "pannello/disegno",
+        "pannello/disegno#scheda1",
+        "pannello/disegno#scheda2",
+        "pannello/disegno#scheda3",
+        "pannello/oggetti",
+        "pannello/oggetto/fill",
+        "pannello/oggetto/fill#scheda0",
+        "pannello/oggetto/fill#scheda1",
+        "pannello/oggetto/fill#scheda3",
+        "pannello/oggetto/running",
+        "pannello/oggetto/running#scheda0",
+        "pannello/oggetto/running#scheda1",
+        "pannello/oggetto/running#scheda2",
+        "pannello/oggetto/running#scheda3",
+        "pannello/oggetto/satin",
+        "pannello/oggetto/satin#scheda0",
+        "pannello/oggetto/satin#scheda1",
+        "pannello/oggetto/satin#scheda2",
+        "pannello/oggetto/satin#scheda3",
         "strumento/builder",
         "strumento/curve",
         "strumento/cut",
@@ -397,24 +419,7 @@
     },
     {
       "chiave": "filum.pannelli.organise_group_by_thread_or",
-      "schermate": [
-        "avvio",
-        "strumento/builder",
-        "strumento/curve",
-        "strumento/cut",
-        "strumento/ellipse",
-        "strumento/freehand",
-        "strumento/gradient",
-        "strumento/guides",
-        "strumento/node",
-        "strumento/pan",
-        "strumento/pen",
-        "strumento/rect",
-        "strumento/ruler",
-        "strumento/satin",
-        "strumento/select",
-        "strumento/text"
-      ],
+      "schermate": [],
       "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
       "contratto": "Interfaccia della 0.3, i3.3"
     },
@@ -422,6 +427,10 @@
       "chiave": "filum.pannelli.organise_layers",
       "schermate": [
         "avvio",
+        "pannello/disegno",
+        "pannello/oggetto/fill#scheda0",
+        "pannello/oggetto/running#scheda0",
+        "pannello/oggetto/satin#scheda0",
         "strumento/builder",
         "strumento/curve",
         "strumento/cut",
@@ -457,6 +466,10 @@
       "chiave": "filum.pannelli.references",
       "schermate": [
         "avvio",
+        "pannello/disegno",
+        "pannello/oggetto/fill#scheda0",
+        "pannello/oggetto/running#scheda0",
+        "pannello/oggetto/satin#scheda0",
         "strumento/builder",
         "strumento/curve",
         "strumento/cut",
@@ -490,13 +503,17 @@
     },
     {
       "chiave": "filum.pannelli.role_gradient",
-      "schermate": [],
+      "schermate": [
+        "pannello/oggetto/fill#scheda0"
+      ],
       "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
       "contratto": "Interfaccia della 0.3, i3.3"
     },
     {
       "chiave": "filum.pannelli.role_tartan",
-      "schermate": [],
+      "schermate": [
+        "pannello/oggetto/fill#scheda0"
+      ],
       "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
       "contratto": "Interfaccia della 0.3, i3.3"
     },
@@ -546,6 +563,10 @@
       "chiave": "filum.pannelli.show_stitch_type",
       "schermate": [
         "avvio",
+        "pannello/disegno",
+        "pannello/oggetto/fill#scheda0",
+        "pannello/oggetto/running#scheda0",
+        "pannello/oggetto/satin#scheda0",
         "strumento/builder",
         "strumento/curve",
         "strumento/cut",
@@ -573,7 +594,11 @@
     },
     {
       "chiave": "filum.pannelli.stitch_type",
-      "schermate": [],
+      "schermate": [
+        "pannello/oggetto/fill#scheda0",
+        "pannello/oggetto/running#scheda0",
+        "pannello/oggetto/satin#scheda0"
+      ],
       "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3)",
       "contratto": "Interfaccia della 0.3, i3.3"
     },
@@ -653,6 +678,10 @@
       "chiave": "filum.pannelli.kind_all",
       "schermate": [
         "avvio",
+        "pannello/disegno",
+        "pannello/oggetto/fill#scheda0",
+        "pannello/oggetto/running#scheda0",
+        "pannello/oggetto/satin#scheda0",
         "strumento/builder",
         "strumento/curve",
         "strumento/cut",
@@ -676,6 +705,10 @@
       "chiave": "filum.pannelli.kind_fill",
       "schermate": [
         "avvio",
+        "pannello/disegno",
+        "pannello/oggetto/fill#scheda0",
+        "pannello/oggetto/running#scheda0",
+        "pannello/oggetto/satin#scheda0",
         "strumento/builder",
         "strumento/curve",
         "strumento/cut",
@@ -692,13 +725,18 @@
         "strumento/select",
         "strumento/text"
       ],
-      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3); la chiave resta usata altrove, la sua scritta non è più nel pannello sinistro",
-      "contratto": "Interfaccia della 0.3, i3.3"
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3); la chiave resta usata altrove (ancora_usata): la sua scritta manca solo dalle schermate elencate",
+      "contratto": "Interfaccia della 0.3, i3.3",
+      "ancora_usata": true
     },
     {
       "chiave": "filum.pannelli.kind_line",
       "schermate": [
         "avvio",
+        "pannello/disegno",
+        "pannello/oggetto/fill#scheda0",
+        "pannello/oggetto/running#scheda0",
+        "pannello/oggetto/satin#scheda0",
         "strumento/builder",
         "strumento/curve",
         "strumento/cut",
@@ -714,13 +752,18 @@
         "strumento/select",
         "strumento/text"
       ],
-      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3); la chiave resta usata altrove, la sua scritta non è più nel pannello sinistro",
-      "contratto": "Interfaccia della 0.3, i3.3"
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3); la chiave resta usata altrove (ancora_usata): la sua scritta manca solo dalle schermate elencate",
+      "contratto": "Interfaccia della 0.3, i3.3",
+      "ancora_usata": true
     },
     {
       "chiave": "filum.pannelli.kind_satin",
       "schermate": [
         "avvio",
+        "pannello/disegno",
+        "pannello/oggetto/fill#scheda0",
+        "pannello/oggetto/running#scheda0",
+        "pannello/oggetto/satin#scheda0",
         "strumento/builder",
         "strumento/curve",
         "strumento/cut",
@@ -737,13 +780,18 @@
         "strumento/select",
         "strumento/text"
       ],
-      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3); la chiave resta usata altrove, la sua scritta non è più nel pannello sinistro",
-      "contratto": "Interfaccia della 0.3, i3.3"
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3); la chiave resta usata altrove (ancora_usata): la sua scritta manca solo dalle schermate elencate",
+      "contratto": "Interfaccia della 0.3, i3.3",
+      "ancora_usata": true
     },
     {
       "chiave": "filum.pannelli.kind_text",
       "schermate": [
         "avvio",
+        "pannello/disegno",
+        "pannello/oggetto/fill#scheda0",
+        "pannello/oggetto/running#scheda0",
+        "pannello/oggetto/satin#scheda0",
         "strumento/builder",
         "strumento/curve",
         "strumento/cut",
@@ -760,13 +808,43 @@
         "strumento/select",
         "strumento/text"
       ],
-      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3); la chiave resta usata altrove, la sua scritta non è più nel pannello sinistro",
-      "contratto": "Interfaccia della 0.3, i3.3"
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3); la chiave resta usata altrove (ancora_usata): la sua scritta manca solo dalle schermate elencate",
+      "contratto": "Interfaccia della 0.3, i3.3",
+      "ancora_usata": true
     },
     {
       "chiave": "filum.pannelli.select_name",
-      "schermate": [],
-      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3); la chiave resta usata altrove, la sua scritta non è più nel pannello sinistro",
+      "schermate": [
+        "avvio",
+        "finestra/digitize#scheda5",
+        "pannello/disegno",
+        "pannello/oggetto/fill#scheda0",
+        "pannello/oggetto/running#scheda0",
+        "pannello/oggetto/satin#scheda0",
+        "strumento/builder",
+        "strumento/curve",
+        "strumento/cut",
+        "strumento/ellipse",
+        "strumento/freehand",
+        "strumento/gradient",
+        "strumento/guides",
+        "strumento/node",
+        "strumento/pan",
+        "strumento/pen",
+        "strumento/rect",
+        "strumento/ruler",
+        "strumento/satin",
+        "strumento/select",
+        "strumento/text"
+      ],
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3); la chiave resta usata altrove (ancora_usata): la sua scritta manca solo dalle schermate elencate",
+      "contratto": "Interfaccia della 0.3, i3.3",
+      "ancora_usata": true
+    },
+    {
+      "scheda": "Layers",
+      "prima": "Issues",
+      "motivo": "Livelli uniti in Sequenza (contratto, Interfaccia della 0.3, i3.3): la scheda Livelli del pannello sinistro non c'è più; le schede dopo di lei tengono il numero di Filum 0.2.1",
       "contratto": "Interfaccia della 0.3, i3.3"
     }
   ]

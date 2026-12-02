@@ -19,13 +19,15 @@ export function withoutRemoved(ref, tolte, origine) {
     const testo = origine[t.chiave]?.testo;
     if (testo === undefined) continue;
     // un testo con segnaposti ({name}): qualunque scritta fatta con quel modello, su ogni schermata
-    if (/\{\w+\}/.test(testo)) {
+    // (una chiave ancora usata altrove, «ancora_usata»: solo sulle schermate elencate)
+    if (/\{\w+\}/.test(testo) && !t.ancora_usata) {
       const model = pattern(asRead(testo));
       for (const id of Object.keys(out)) out[id] = out[id].filter((s) => !model.test(s));
       continue;
     }
     const gone = asRead(testo);
-    for (const id of t.schermate ?? []) if (out[id]) out[id] = out[id].filter((s) => s !== gone);
+    const model = /\{\w+\}/.test(testo) ? pattern(gone) : null;
+    for (const id of t.schermate ?? []) if (out[id]) out[id] = out[id].filter((s) => (model ? !model.test(s) : s !== gone));
   }
   return out;
 }
@@ -40,4 +42,24 @@ export function lostKeys(origine, catalogo, tolte) {
 export function screenDiff(a, b) {
   const [A, B] = [new Set(a), new Set(b)];
   return [...[...A].filter((s) => !B.has(s)).map((s) => `− ${s}`), ...[...B].filter((s) => !A.has(s)).map((s) => `+ ${s}`)];
+}
+
+/**
+ * I numeri delle schede di Filum in una schermata (Architetto, 02/12): le marcate non hanno numero; il posto
+ * di una scheda tolta (voce { scheda, prima } dell'elenco «tolte») viene saltato davanti alla scheda di Filum
+ * che la seguiva («prima»), così le schede dopo di lei tengono il numero di Filum 0.2.1.
+ * tabs: [{ mark, label }] nell'ordine della pagina; restituisce un numero (o null) per scheda.
+ */
+export function tabNumbers(tabs, tolte) {
+  const gaps = (tolte ?? []).filter((t) => t.scheda && t.prima).map((t) => t.prima);
+  let n = 0;
+  return tabs.map(({ mark, label }) => {
+    if (mark) return null;
+    const at = gaps.indexOf(label);
+    if (at >= 0) {
+      gaps.splice(at, 1);
+      n++;
+    }
+    return n++;
+  });
 }

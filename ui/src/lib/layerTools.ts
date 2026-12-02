@@ -10,14 +10,6 @@ import { groupInfo, isFixedMember, pruneGroups, type LayerListRow } from "./laye
 /** What the type filter offers. */
 export type KindFilter = "all" | "fill" | "satin" | "line" | "text";
 
-export const KIND_FILTERS = (): [KindFilter, string][] => [
-  ["all", t("filum.pannelli.kind_all")],
-  ["fill", t("filum.pannelli.kind_fill")],
-  ["satin", t("filum.pannelli.kind_satin")],
-  ["line", t("filum.pannelli.kind_line")],
-  ["text", t("filum.pannelli.kind_text")],
-];
-
 /** The kind an object counts as in the filter. */
 export function kindOf(o: DesignObject): Exclude<KindFilter, "all"> {
   if (o.text) return "text";
