@@ -36,7 +36,8 @@ check(["filum.pannelli.run", "filum.barre.run", "filum.digitalizza.running"].eve
 check(NEW_DESIGN_LOCK === "backForth", "c.2 the lock of new designs: back and forth");
 const fresh = withNewDesignLocks(emptyDoc());
 check(fresh.machine.lockStart === "backForth" && fresh.machine.lockEnd === "backForth", "a new design locks back and forth at the start and the end");
-check(/return withNewDesignLocks\(filumNewDesign\(\)\);/.test(src("lib", "actions.ts")), "File › New makes it (lib/actions.ts newDesign)");
+const nd = src("lib", "actions.ts").slice(src("lib", "actions.ts").indexOf("export function newDesign"));
+check(/const doc = withNewDesignLocks\(emptyDoc\(\)\);/.test(nd) && /const design = withNewDesignLocks\(\{ \.\.\.doc, machine: \{ \.\.\.preset\.values/.test(nd), "File › New makes it, with or without a machine chosen (lib/actions.ts newDesign)");
 check(emptyDoc().machine.lockStart === undefined && !("lockStart" in INKSTITCH_DEFAULTS) && !("lockEnd" in INKSTITCH_DEFAULTS), "the defaults that fill an opened file have no lock style: old files stay as they are");
 const sat = (doc: StitchDocument): StitchDocument => ({
   ...doc,
