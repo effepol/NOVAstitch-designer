@@ -25,8 +25,10 @@ import { dropOnto, panelRows, rowStitches, stitchesPerObject, uncoveredJoins, ty
 import { LINK_COLOR, TIE_COLOR, linkKinds, type LinkKind } from "./overlay";
 import "./texts";
 
-// grip, eye, lock, place, preview, name, stitches, start/end, lock stitches, connection, stop
-const COLUMNS: CSSProperties = { gridTemplateColumns: "12px 18px 18px 20px 22px minmax(0, 1fr) auto auto 18px 18px 18px 18px" };
+// two lines: grip, eye, lock, place, preview, name; under the name, at the right: stitches,
+// start/end, lock stitches, connection, stop (the panel is narrow: the name keeps its room)
+const COLUMNS: CSSProperties = { gridTemplateColumns: "12px 18px 18px 20px 22px minmax(0, 1fr)", height: "auto", minHeight: 33, rowGap: 0, paddingTop: 2, paddingBottom: 2 };
+const SECOND_LINE: CSSProperties = { gridColumn: "4 / -1", display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 2 };
 // grip, fold, name, lock, eye
 const GROUP_COLUMNS: CSSProperties = { gridTemplateColumns: "12px 22px minmax(0, 1fr) 18px 18px" };
 const on: CSSProperties = { color: "var(--accent)" };
@@ -265,90 +267,92 @@ function Row({
         {r.text && <Type size={11} style={{ verticalAlign: -1, marginRight: 4, opacity: 0.7 }} aria-label={t("b.lettering")} />}
         {name}
       </span>
-      <span className="idx" data-nova-anchor="b.stitches" title={stitches === undefined ? t("b.stitchesUnknown") : t("b.stitches", { n: stitches })}>
-        {stitches ?? "…"}
-      </span>
-      <span style={{ display: "flex" }}>
-        {r.start && (
-          <button className="mini" data-nova-anchor="b.startAuto" title={t("b.start.auto")} aria-label={t("b.start.auto")} onClick={(e) => (stop(e), runCommand("b.setStart", { id: r.first.id, point: null }))}>
-            <MapPin size={13} />
-          </button>
-        )}
-        {r.end && (
-          <button className="mini" data-nova-anchor="b.endAuto" title={t("b.end.auto")} aria-label={t("b.end.auto")} onClick={(e) => (stop(e), runCommand("b.setEnd", { id: r.last.id, point: null }))}>
-            <MapPinOff size={13} />
-          </button>
-        )}
-      </span>
-      <button
-        className="mini"
-        style={tieStyle(r.startTie)}
-        data-nova-anchor="b.tieStart"
-        aria-pressed={r.startTie}
-        disabled={assisted}
-        title={tieTitle("start", r.startTie)}
-        aria-label={tieTitle("start", r.startTie)}
-        onClick={(e) => (stop(e), tie("start"))}
-      >
-        <LockStitch size={14} />
-      </button>
-      <button
-        className="mini"
-        style={tieStyle(r.endTie, true)}
-        data-nova-anchor="b.tieEnd"
-        aria-pressed={r.endTie}
-        disabled={assisted}
-        title={tieTitle("end", r.endTie)}
-        aria-label={tieTitle("end", r.endTie)}
-        onClick={(e) => (stop(e), tie("end"))}
-      >
-        <LockStitch size={14} />
-      </button>
-      {assisted ? (
+      <div style={SECOND_LINE}>
+        <span className="idx" data-nova-anchor="b.stitches" title={stitches === undefined ? t("b.stitchesUnknown") : t("b.stitches", { n: stitches })}>
+          {stitches ?? "…"}
+        </span>
+        <span style={{ display: "flex" }}>
+          {r.start && (
+            <button className="mini" data-nova-anchor="b.startAuto" title={t("b.start.auto")} aria-label={t("b.start.auto")} onClick={(e) => (stop(e), runCommand("b.setStart", { id: r.first.id, point: null }))}>
+              <MapPin size={13} />
+            </button>
+          )}
+          {r.end && (
+            <button className="mini" data-nova-anchor="b.endAuto" title={t("b.end.auto")} aria-label={t("b.end.auto")} onClick={(e) => (stop(e), runCommand("b.setEnd", { id: r.last.id, point: null }))}>
+              <MapPinOff size={13} />
+            </button>
+          )}
+        </span>
         <button
           className="mini"
-          style={connectionLook(r.trimAfter ? "trim" : "auto", r.trimAfter ? "trim" : kind).style}
-          data-nova-anchor="b.trim"
-          aria-pressed={r.trimAfter}
-          title={t(r.trimAfter ? "b.trim.on" : "b.trim.off")}
-          aria-label={t(r.trimAfter ? "b.trim.on" : "b.trim.off")}
-          onClick={(e) => (stop(e), runCommand("b.setTrimAfter", { id: r.last.id, value: !r.trimAfter }))}
+          style={tieStyle(r.startTie)}
+          data-nova-anchor="b.tieStart"
+          aria-pressed={r.startTie}
+          disabled={assisted}
+          title={tieTitle("start", r.startTie)}
+          aria-label={tieTitle("start", r.startTie)}
+          onClick={(e) => (stop(e), tie("start"))}
         >
-          <Trim size={14} />
+          <LockStitch size={14} />
         </button>
-      ) : (
-        (() => {
-          // Studio: the connection after the row, chosen in a menu
-          const now = linkChoice(r.last);
-          const look = connectionLook(now, kind);
-          const Icon = look.kind ? KIND_ICON[look.kind] : Trim;
-          return (
-            <button
-              className={`mini ${look.kind ? "" : "mixed"}`}
-              style={look.style}
-              data-kind={look.kind}
-              data-nova-anchor="b.trim"
-              aria-haspopup="menu"
-              title={t(`b.link.now.${now}`)}
-              aria-label={t(`b.link.now.${now}`)}
-              onClick={(e) => (stop(e), h.linkMenu(r, e.clientX, e.clientY))}
-            >
-              <Icon size={14} />
-            </button>
-          );
-        })()
-      )}
-      <button
-        className={`mini ${r.stopAfter ? "" : "mixed"}`}
-        style={r.stopAfter ? on : undefined}
-        data-nova-anchor="b.stop"
-        aria-pressed={r.stopAfter}
-        title={t(r.stopAfter ? "b.stop.on" : "b.stop.off")}
-        aria-label={t(r.stopAfter ? "b.stop.on" : "b.stop.off")}
-        onClick={(e) => (stop(e), runCommand("b.setStopAfter", { id: r.last.id, value: !r.stopAfter }))}
-      >
-        <MachineStop size={14} />
-      </button>
+        <button
+          className="mini"
+          style={tieStyle(r.endTie, true)}
+          data-nova-anchor="b.tieEnd"
+          aria-pressed={r.endTie}
+          disabled={assisted}
+          title={tieTitle("end", r.endTie)}
+          aria-label={tieTitle("end", r.endTie)}
+          onClick={(e) => (stop(e), tie("end"))}
+        >
+          <LockStitch size={14} />
+        </button>
+        {assisted ? (
+          <button
+            className="mini"
+            style={connectionLook(r.trimAfter ? "trim" : "auto", r.trimAfter ? "trim" : kind).style}
+            data-nova-anchor="b.trim"
+            aria-pressed={r.trimAfter}
+            title={t(r.trimAfter ? "b.trim.on" : "b.trim.off")}
+            aria-label={t(r.trimAfter ? "b.trim.on" : "b.trim.off")}
+            onClick={(e) => (stop(e), runCommand("b.setTrimAfter", { id: r.last.id, value: !r.trimAfter }))}
+          >
+            <Trim size={14} />
+          </button>
+        ) : (
+          (() => {
+            // Studio: the connection after the row, chosen in a menu
+            const now = linkChoice(r.last);
+            const look = connectionLook(now, kind);
+            const Icon = look.kind ? KIND_ICON[look.kind] : Trim;
+            return (
+              <button
+                className={`mini ${look.kind ? "" : "mixed"}`}
+                style={look.style}
+                data-kind={look.kind}
+                data-nova-anchor="b.trim"
+                aria-haspopup="menu"
+                title={t(`b.link.now.${now}`)}
+                aria-label={t(`b.link.now.${now}`)}
+                onClick={(e) => (stop(e), h.linkMenu(r, e.clientX, e.clientY))}
+              >
+                <Icon size={14} />
+              </button>
+            );
+          })()
+        )}
+        <button
+          className={`mini ${r.stopAfter ? "" : "mixed"}`}
+          style={r.stopAfter ? on : undefined}
+          data-nova-anchor="b.stop"
+          aria-pressed={r.stopAfter}
+          title={t(r.stopAfter ? "b.stop.on" : "b.stop.off")}
+          aria-label={t(r.stopAfter ? "b.stop.on" : "b.stop.off")}
+          onClick={(e) => (stop(e), runCommand("b.setStopAfter", { id: r.last.id, value: !r.stopAfter }))}
+        >
+          <MachineStop size={14} />
+        </button>
+      </div>
     </div>
   );
 }
