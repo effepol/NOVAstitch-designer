@@ -301,3 +301,23 @@ export function drawNeighbors(ctx: CanvasRenderingContext2D, nb: { prev: Neighbo
     ctx.restore();
   }
 }
+
+/**
+ * The same, remembered for the last document and plan (and selection): the canvas draws its
+ * layers at every frame, the marks and the connections change only with them (correction
+ * «Sequenza lenta», 0.3.0-3).
+ */
+function lastOf<A extends unknown[], R>(fn: (...a: A) => R): (...a: A) => R {
+  let args: A | null = null;
+  let out: R;
+  return (...a: A) => {
+    if (!args || a.length !== args.length || a.some((x, i) => x !== args![i])) {
+      out = fn(...a);
+      args = a;
+    }
+    return out;
+  };
+}
+export const startEndMarksOf = lastOf(startEndMarks);
+export const connectionsOf = lastOf(connections);
+export const neighborPointsOf = lastOf(neighborPoints);
