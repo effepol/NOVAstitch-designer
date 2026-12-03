@@ -209,7 +209,7 @@ function Row({
   kind: LinkKind | undefined;
   h: Handlers;
 }) {
-  const name = r.text ? (r.first.text?.content?.split("\n")[0] ?? r.first.name) : r.first.name;
+  const name = r.split ? r.split.name : r.text ? (r.first.text?.content?.split("\n")[0] ?? r.first.name) : r.first.name;
   // an object selected on the design: its row lights up and comes into view
   const el = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -254,10 +254,10 @@ function Row({
       <span title={t("b.drag")} data-nova-anchor="b.grip">
         <GripVertical size={12} className="grip" />
       </span>
-      <EyeLock ids={r.ids} hidden={hidden} locked={locked} name={r.first.name} />
+      <EyeLock ids={r.ids} hidden={hidden} locked={locked} name={name} />
       <span className="idx">{n}</span>
       <span data-nova-anchor="b.thumb" aria-hidden="true">
-        <Thumb o={r.first} color={color} />
+        <Thumb o={r.split?.source ?? r.first} color={color} />
       </span>
       <span className="lname" title={name} data-dato>
         {warn && (
@@ -274,12 +274,12 @@ function Row({
         </span>
         <span style={{ display: "flex" }}>
           {r.start && (
-            <button className="mini" data-nova-anchor="b.startAuto" title={t("b.start.auto")} aria-label={t("b.start.auto")} onClick={(e) => (stop(e), runCommand("b.setStart", { id: r.first.id, point: null }))}>
+            <button className="mini" data-nova-anchor="b.startAuto" title={t("b.start.auto")} aria-label={t("b.start.auto")} onClick={(e) => (stop(e), automatic(r, "start"))}>
               <MapPin size={13} />
             </button>
           )}
           {r.end && (
-            <button className="mini" data-nova-anchor="b.endAuto" title={t("b.end.auto")} aria-label={t("b.end.auto")} onClick={(e) => (stop(e), runCommand("b.setEnd", { id: r.last.id, point: null }))}>
+            <button className="mini" data-nova-anchor="b.endAuto" title={t("b.end.auto")} aria-label={t("b.end.auto")} onClick={(e) => (stop(e), automatic(r, "end"))}>
               <MapPinOff size={13} />
             </button>
           )}
@@ -388,6 +388,17 @@ function EyeLock({ ids, hidden, locked, some, name }: { ids: string[]; hidden: b
       </button>
     </>
   );
+}
+
+/** The start or end of a row back to automatic: an object's own field, or a «Dividi e dirigi» group's (module m's command). */
+function automatic(r: SequenceRow, which: "start" | "end"): void {
+  if (r.split) {
+    const g = useStore.getState().doc.nova?.splitGroups?.find((x) => x.id === r.split!.group);
+    if (g) runCommand("m.split.setEnds", { group: g.id, start: which === "start" ? null : g.start, end: which === "end" ? null : g.end });
+    return;
+  }
+  if (which === "start") runCommand("b.setStart", { id: r.first.id, point: null });
+  else runCommand("b.setEnd", { id: r.last.id, point: null });
 }
 
 /** A group's header: fold, name (double-click to rename), eye, lock; dragging it moves all of it. */

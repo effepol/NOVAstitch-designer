@@ -9,6 +9,7 @@
 
 import { FLAG, type DesignObject, type PlanData, type StitchDocument, type Vec2 } from "../../types";
 import { stitchEnds } from "../../canvas/handles";
+import { branchOf, sameBranch } from "./branch";
 
 export interface Mark {
   objId: string;
@@ -23,7 +24,24 @@ export interface Mark {
 /** S and E of every object that sews, in sewing order. */
 export function startEndMarks(doc: StitchDocument, plan: Pick<PlanData, "coords" | "flags" | "objects"> | null): Mark[] {
   const out: Mark[] = [];
+  const index = new Map(doc.objects.map((o, i) => [o.id, i]));
+  const done = new Set<string>();
   doc.objects.forEach((o, i) => {
+    // a «Dividi e dirigi» group: one S and one E, its own or where it sews first and last
+    const b = branchOf(doc, o.id);
+    if (b) {
+      if (done.has(b.g.id)) return;
+      done.add(b.g.id);
+      const at = b.ids.map((id) => index.get(id)!).filter((k) => doc.objects[k].visible);
+      if (!at.length) return;
+      const first = plan ? at.map((k) => stitchEnds(plan as PlanData, k)).find(Boolean) : null;
+      const last = plan ? [...at].reverse().map((k) => stitchEnds(plan as PlanData, k)).find(Boolean) : null;
+      const s = b.g.start ?? first?.[0];
+      const e = b.g.end ?? last?.[1];
+      if (s) out.push({ objId: b.ids[0], n: i + 1, kind: "start", p: s, auto: !b.g.start });
+      if (e) out.push({ objId: b.ids[0], n: i + 1, kind: "end", p: e, auto: !b.g.end });
+      return;
+    }
     if (!o.visible || o.stitch.type === "none" || o.stitch.type === "manual") return;
     const ends = plan ? stitchEnds(plan as PlanData, i) : null;
     const s = o.start ?? ends?.[0];
@@ -78,7 +96,8 @@ export function connections(doc: StitchDocument, plan: Pick<PlanData, "coords" |
     }
     if (prev >= 0) {
       for (let k = 0; k < trims; k++) push("trim", at(i));
-      if (!trims && !links && objects[i] !== objects[prev]) push(jumped ? "jump" : "join", at(i));
+      const inside = sameBranch(doc, doc.objects[objects[prev]]?.id, doc.objects[objects[i]]?.id);
+      if (!trims && !links && objects[i] !== objects[prev] && !inside) push(jumped ? "jump" : "join", at(i));
     }
     trims = 0;
     jumped = false;
@@ -88,6 +107,8 @@ export function connections(doc: StitchDocument, plan: Pick<PlanData, "coords" |
   // the engine's own account of each connection between two objects: jumps and sewn ones
   for (const l of links ?? []) {
     if (l.kind !== "jump" && l.kind !== "sew") continue;
+    // inside a «Dividi e dirigi» group: the group's own, not shown
+    if (sameBranch(doc, doc.objects[l.from]?.id, doc.objects[l.to]?.id)) continue;
     out.push({ kind: l.kind === "sew" ? "join" : "jump", from: l.start, to: l.end, objId: doc.objects[l.from]?.id, manual: l.manual });
   }
   return out;
@@ -226,7 +247,8 @@ export function neighborPoints(
 ): { prev: Neighbor | null; next: Neighbor | null } {
   const none = { prev: null, next: null };
   if (!plan || !selection.length) return none;
-  const sel = new Set(selection);
+  // a piece of a «Dividi e dirigi» group stands for the whole group
+  const sel = new Set(selection.flatMap((id) => branchOf(doc, id)?.ids ?? [id]));
   const idx = doc.objects.map((o, i) => (sel.has(o.id) ? i : -1)).filter((i) => i >= 0);
   if (!idx.length || idx[idx.length - 1] - idx[0] !== idx.length - 1) return none;
   const ends = (i: number) => stitchEnds(plan as PlanData, i);

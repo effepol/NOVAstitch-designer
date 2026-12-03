@@ -5,6 +5,7 @@
 import { FLAG, type DesignObject, type PlanData, type StitchDocument } from "../../types";
 import { hasEndTie, hasStartTie, tiesOf } from "./commands";
 import { buildLayerRows, type GroupLayerRow } from "../../lib/layerRows";
+import { branchOf, branches, sameBranch, type Branch } from "./branch";
 
 export interface SequenceRow {
   /** The first object's id: stable while the row exists. */
@@ -23,6 +24,8 @@ export interface SequenceRow {
   /** Own start / end point set (not automatic). */
   start: boolean;
   end: boolean;
+  /** A «Dividi e dirigi» group or satin corners (module m): one row, its own start and end. */
+  split?: { group: string; name: string; source: DesignObject };
 }
 
 export function sequenceRows(doc: StitchDocument): SequenceRow[] {
@@ -109,7 +112,7 @@ export function uncoveredJoins(doc: StitchDocument, plan: Pick<PlanData, "links"
   if (assisted) return out;
   for (const l of plan?.links ?? []) {
     const id = doc.objects[l.from]?.id;
-    if (l.kind === "sew" && l.manual && l.visible && id) out.add(id);
+    if (l.kind === "sew" && l.manual && l.visible && id && !sameBranch(doc, id, doc.objects[l.to]?.id)) out.add(id);
   }
   return out;
 }
@@ -140,18 +143,61 @@ export function rowOf(doc: StitchDocument, ids: string[]): SequenceRow {
   };
 }
 
+/** The one row of a «Dividi e dirigi» group: its pieces and links, its start and end (nova.splitGroups). */
+export function branchRow(doc: StitchDocument, b: Branch): SequenceRow {
+  const row = rowOf(doc, b.ids);
+  return { ...row, start: !!b.g.start, end: !!b.g.end, split: { group: b.g.id, name: b.g.source.name, source: b.g.source } };
+}
+
 /**
  * The panel's rows in sewing order (the first sewn at the top), with Filum's groups:
  * Filum's own rows of the Layers (lib/layerRows), built on the objects the other way
  * round, so a group's header shows above its first object; folded groups hide their rows.
+ * A «Dividi e dirigi» group is one row (branching invisible to the user, 03/12); a group
+ * of Filum's made only of its pieces shows no header of its own.
  */
 export function panelRows(doc: StitchDocument, folded: ReadonlySet<string> = new Set()): PanelRow[] {
-  const backwards = [...doc.objects].reverse();
-  return buildLayerRows(backwards, folded, doc.groupNames ?? {}, doc.groupParents).map((r): PanelRow => {
-    if (r.kind === "group") return { kind: "group", key: r.key, g: r };
+  // Filum's groups that hold nothing but one «Dividi e dirigi» group: their objects sit in the group above
+  const parents = doc.groupParents ?? {};
+  const groupOf = new Map(doc.objects.map((o) => [o.id, o.group]));
+  const members = new Map<string, string[]>();
+  for (const o of doc.objects) if (o.group) members.set(o.group, [...(members.get(o.group) ?? []), o.id]);
+  const nested = new Set(Object.values(parents));
+  const pure = new Set<string>();
+  for (const b of branches(doc)) {
+    for (const gid of new Set(b.ids.map((id) => groupOf.get(id)).filter((x): x is string => !!x))) {
+      if (!nested.has(gid) && (members.get(gid) ?? []).every((id) => branchOf(doc, id) === b)) pure.add(gid);
+    }
+  }
+  const lift = (g: string | undefined): string | undefined => (g && pure.has(g) ? lift(parents[g]) : g);
+  const objects = pure.size
+    ? doc.objects.map((o) => {
+        if (!o.group || !pure.has(o.group)) return o;
+        const { group: _g, ...rest } = o;
+        void _g;
+        const up = lift(o.group);
+        return (up ? { ...rest, group: up } : rest) as DesignObject;
+      })
+    : doc.objects;
+  const out: PanelRow[] = [];
+  const shown = new Set<string>();
+  for (const r of buildLayerRows([...objects].reverse(), folded, doc.groupNames ?? {}, doc.groupParents)) {
+    if (r.kind === "group") {
+      out.push({ kind: "group", key: r.key, g: r });
+      continue;
+    }
+    const b = branchOf(doc, r.ids[0]);
+    if (b) {
+      if (shown.has(b.g.id)) continue;
+      shown.add(b.g.id);
+      const row = branchRow(doc, b);
+      out.push({ kind: "object", key: row.key, row, depth: r.depth, member: r.member });
+      continue;
+    }
     const row = rowOf(doc, r.ids);
-    return { kind: "object", key: row.key, row, depth: r.depth, member: r.member };
-  });
+    out.push({ kind: "object", key: row.key, row, depth: r.depth, member: r.member });
+  }
+  return out;
 }
 
 /** Where objects `from` go when dropped on the row of objects `to` (above: before it in sewing order); null: nowhere new. */
