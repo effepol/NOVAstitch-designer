@@ -262,6 +262,21 @@ const SHOTS = {
     },
     clip: (p) => clipOf(p, [".canvas-wrap"], 0),
   },
+  // 3.8 La finestra Digitalizza automaticamente un'immagine con l'icona del programma
+  "03-08-digitalizza": {
+    async do(p) {
+      await p.evaluate(async () => {
+        const bytes = new Uint8Array(await (await fetch("/icon.png")).arrayBuffer());
+        const { pending } = await import("/src/lib/actions.ts");
+        pending.image = { name: "logo.png", bytes };
+        const { useStore } = await import("/src/store.ts");
+        useStore.getState().setDialog("digitize");
+      });
+      // l'anteprima si calcola dopo un attimo
+      await wait(p, 6000);
+    },
+    clip: (p) => clipOf(p, [".dialog"]),
+  },
 };
 
 // ---------------------------------------------------------------- giro

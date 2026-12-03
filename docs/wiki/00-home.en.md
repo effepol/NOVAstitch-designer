@@ -29,7 +29,17 @@ This manual describes version 0.3, in Studio mode.
 - [2.3 Viewing the embroidery](02-03-viewing.en.md)
 - [2.4 Ruler](02-04-ruler.en.md)
 
-**3. Drawing shapes** — in preparation
+**3. Drawing shapes**
+
+- [3.1 Selecting and transforming](03-01-select.en.md)
+- [3.2 Pen and Curvature](03-02-pen.en.md)
+- [3.3 Freehand, rectangle, ellipse](03-03-shapes.en.md)
+- [3.4 Editing nodes and the Cutter](03-04-nodes.en.md)
+- [3.5 Shape builder and Combine shapes](03-05-builder.en.md)
+- [3.6 Effects, outlines and offsets](03-06-path.en.md)
+- [3.7 Shapes from the library](03-07-library.en.md)
+- [3.8 Digitize a picture](03-08-digitize.en.md)
+- [3.9 Rebuild shapes from stitches](03-09-rebuild.en.md)
 
 **4. Stitch types** — in preparation
 
