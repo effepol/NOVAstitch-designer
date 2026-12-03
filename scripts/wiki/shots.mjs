@@ -195,6 +195,73 @@ const SHOTS = {
       await addPicture(p);
     },
   },
+  // 2.1 La calibrazione dello schermo: aperta dalla scritta «non calibrato», con una misura scritta
+  "02-01-calibra": {
+    async do(p) {
+      await p.locator('[data-nova-anchor="c.uncalibrated"]').click();
+      await wait(p, 500);
+      await p.locator('[data-nova-anchor="c.calibrate.measured"]').fill("132");
+      await wait(p, 300);
+    },
+    clip: (p) => clipOf(p, ["[data-nova=c] .dialog, [data-nova=c] [role=dialog]"], 12),
+  },
+  // 2.2 Griglia da 5 mm, bersaglio, croce sulla tela con il braccio orizzontale allineato
+  "02-02-aiuti": {
+    async do(p) {
+      await emptyDesign(p);
+      await wait(p, 300);
+      for (let i = 0; i < 3; i++) {
+        await p.locator('[data-nova-anchor="c.gridStep"]').click();
+        await wait(p, 200);
+      }
+      await p.locator('[data-nova-anchor="c.target"]').click();
+      await p.locator('[data-nova-anchor="c.cursorMode"]').click();
+      await wait(p, 300);
+      await run(p, `s.setTool("pen")`);
+      const box = await p.locator(".canvas-wrap").boundingBox();
+      const [x, y] = [box.x + box.width / 2 - 220, box.y + box.height / 2 - 120];
+      await p.mouse.click(x, y);
+      await p.mouse.move(x + 150, y, { steps: 5 });
+      await p.mouse.move(x + 300, y, { steps: 5 });
+      await wait(p, 300);
+    },
+    clip: (p) => clipOf(p, [".canvas-wrap"], 0),
+  },
+  // 2.3 Vista punti a 6× con il percorso dell'ago e i puntini
+  "02-03-percorso": {
+    async do(p) {
+      await p.evaluate(async () => {
+        const m = await import("/src/nova/needle-path/state.ts");
+        await m.setNeedlePathSetting("enabled", true);
+        await m.setNeedlePathSetting("dots", true);
+      });
+      await run(p, `s.setViewMode("stitch")`);
+      await p.evaluate(async () => (await import("/src/lib/actions.ts")).fit(6));
+      await wait(p, 500);
+    },
+    // la parte centrale della tela: le cime e il sole
+    clip: async (p) => {
+      const b = await p.locator(".canvas-wrap").boundingBox();
+      return { x: Math.round(b.x + b.width / 2 - 500), y: Math.round(b.y + b.height / 2 - 340), width: 1000, height: 560 };
+    },
+  },
+  // 2.4 Il Righello che misura il sole del disegno d'esempio
+  "02-04-righello": {
+    async do(p) {
+      await run(p, `s.setTool("ruler")`);
+      // un punto del disegno (mm) sulla finestra (px)
+      const at = (mx, my) => run(p, `const r = document.querySelector(".canvas-wrap canvas:last-of-type").getBoundingClientRect(); return [r.left + s.view.ox + a[0][0] * s.view.scale, r.top + s.view.oy + a[0][1] * s.view.scale]`, [mx, my]);
+      // il sole: da un bordo all'altro, passando per il centro
+      const [x0, y0] = await at(54, 36);
+      const [x1, y1] = await at(74, 36);
+      await p.mouse.move(x0, y0);
+      await p.mouse.down();
+      await p.mouse.move(x1, y1, { steps: 10 });
+      await p.mouse.up();
+      await wait(p, 300);
+    },
+    clip: (p) => clipOf(p, [".canvas-wrap"], 0),
+  },
 };
 
 // ---------------------------------------------------------------- giro

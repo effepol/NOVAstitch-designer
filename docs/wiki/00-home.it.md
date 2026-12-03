@@ -22,7 +22,12 @@ Questo manuale descrive la versione 0.3, in modalità Studio.
 - [1.3 Nuovo disegno, telaio e tessuto](01-03-new-design.it.md)
 - [1.4 Aprire, salvare, importare](01-04-files.it.md)
 
-**2. Vista e aiuti al disegno** — in preparazione
+**2. Vista e aiuti al disegno**
+
+- [2.1 Zoom e misura reale](02-01-zoom.it.md)
+- [2.2 Griglie, bersaglio e croce del cursore](02-02-grids.it.md)
+- [2.3 Come vedere il ricamo](02-03-viewing.it.md)
+- [2.4 Righello](02-04-ruler.it.md)
 
 **3. Disegnare le forme** — in preparazione
 

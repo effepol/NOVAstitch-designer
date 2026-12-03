@@ -22,7 +22,12 @@ This manual describes version 0.3, in Studio mode.
 - [1.3 New design, hoop and fabric](01-03-new-design.en.md)
 - [1.4 Opening, saving, importing](01-04-files.en.md)
 
-**2. View and drawing aids** — in preparation
+**2. View and drawing aids**
+
+- [2.1 Zoom and actual size](02-01-zoom.en.md)
+- [2.2 Grids, target and cursor cross](02-02-grids.en.md)
+- [2.3 Viewing the embroidery](02-03-viewing.en.md)
+- [2.4 Ruler](02-04-ruler.en.md)
 
 **3. Drawing shapes** — in preparation
 
