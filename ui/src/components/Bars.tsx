@@ -361,7 +361,7 @@ function RailButton({ tool, title, on, onClick }: { tool: Tool; title: string; o
 // NOVAstitch: a drawing tool registered by a module (nova/core/registry), marked data-nova
 function NovaRailButton({ d, on, onClick }: { d: DrawingToolEntry; on: boolean; onClick: () => void }) {
   return (
-    <button data-nova={d.module} className={`icon-btn ${on ? "on" : ""}`} title={t(d.label)} aria-pressed={on} onClick={onClick}>
+    <button data-nova={d.module} className={`icon-btn ${on ? "on" : ""}`} title={d.key ? `${t(d.label)} (${d.key.toUpperCase()})` : t(d.label)} aria-pressed={on} onClick={onClick}>
       <d.icon size={17} />
     </button>
   );

@@ -26,7 +26,7 @@ import type { Tool } from "./types";
 import { compoundSelection, joinSelection, releaseSelection } from "./lib/pathActions";
 import { averageSelectedNodes } from "./lib/nodeActions";
 import { t } from "./nova/i18n/filum";
-import { drawingTool } from "./nova/core/registry";
+import { drawingTool, toolForKey } from "./nova/core/registry";
 import { printSheet } from "./nova/core/print";
 import { welcomePageShown } from "./nova/core/mode";
 
@@ -177,6 +177,9 @@ function useShortcuts() {
       if (TOOL_KEYS[k] && !e.altKey) {
         if (k === "t") s.setTool("text");
         else s.setTool(TOOL_KEYS[k]);
+      } else if (!e.altKey && toolForKey(k)) {
+        // NOVAstitch (03/12): a module's drawing tool with its own key (nova/core/registry)
+        s.setTool(toolForKey(k)!.id as Tool);
       }
     };
     window.addEventListener("keydown", onKey);

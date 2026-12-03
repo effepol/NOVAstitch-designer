@@ -163,6 +163,9 @@ export interface DrawingToolEntry extends Entry {
   hint?(): string | null;
   /** In the rail right after this Filum tool, in its group; without it, at the end in a group of their own (01/12). */
   after?: Tool;
+  /** Its key (one letter, 03/12): picks the tool like Filum's letters, is shown in the button's tooltip and in the
+   *  shortcut list (window and PDF). A letter Filum or another module uses is refused when it registers. */
+  key?: string;
 }
 
 const menus = registry<MenuItemEntry>("Menu item");
@@ -187,8 +190,24 @@ export const topBarButtons = (): ToolbarButtonEntry[] => buttons.list().filter((
 export const bottomBarButtons = (): ToolbarButtonEntry[] => buttons.list().filter((b) => (b.order ?? 0) < 0);
 
 const tools = registry<DrawingToolEntry>("Drawing tool");
-/** Register a drawing tool; returns the function that removes it. */
-export const registerDrawingTool = tools.add;
+
+/** The letters Filum's tools use (App.tsx TOOL_KEYS): a module's tool cannot take them. */
+export const FILUM_TOOL_KEYS = "vachmpufsretgbd";
+
+/** Register a drawing tool; returns the function that removes it. A key Filum or another tool uses is an error. */
+export function registerDrawingTool(e: DrawingToolEntry): () => void {
+  if (e.key !== undefined) {
+    const k = e.key.toLowerCase();
+    if (!/^[a-z]$/.test(k)) throw new Error(`Drawing tool "${e.id}" from module "${e.module}": its key must be one letter («${e.key}»)`);
+    if (FILUM_TOOL_KEYS.includes(k)) throw new Error(`Drawing tool "${e.id}" from module "${e.module}": the key «${e.key.toUpperCase()}» is Filum's`);
+    const taken = tools.list().find((x) => x.key?.toLowerCase() === k);
+    if (taken) throw new Error(`Drawing tool "${e.id}" from module "${e.module}": the key «${e.key.toUpperCase()}» is already "${taken.id}"'s (module "${taken.module}")`);
+  }
+  return tools.add(e);
+}
+
+/** The registered tool a letter picks (undefined: none). */
+export const toolForKey = (k: string): DrawingToolEntry | undefined => tools.list().find((x) => x.key?.toLowerCase() === k.toLowerCase());
 export const drawingTools = tools.list;
 /** The registered tool with this id (undefined for Filum's own tools). */
 export const drawingTool = (id: string): DrawingToolEntry | undefined => tools.list().find((x) => x.id === id);
