@@ -287,14 +287,18 @@ export const HANDLE_HIT_PX = 8;
 
 /** NOVAstitch: the start / end pin's head (its letter) sits this far above its tip (px; interactive.ts pin: 1.55 × 8). */
 export const PIN_HEAD_PX = 8 * 1.55;
-/** NOVAstitch: the head takes the mouse within this radius (px), as well as the tip (Signor Poletti, 25/11). */
-export const PIN_HIT_PX = 11;
+/** NOVAstitch: the head takes the mouse within this radius (px), as well as the tip (Signor Poletti, 25/11;
+ *  14 px since 03/12, corrections of build 0.3.0-2, point 6). */
+export const PIN_HIT_PX = 14;
+/** NOVAstitch: the start / end pin's tip takes the mouse within this radius (px; 03/12, point 6). The other handles keep HANDLE_HIT_PX. */
+export const PIN_TIP_HIT_PX = 11;
 
-/** Does a pointer at `p` (mm) take the handle? Start / end pins: their head too, not only their tip. */
+/** Does a pointer at `p` (mm) take the handle? Start / end pins: their head too, and a wider tip. */
 export function handleHit(h: Handle, p: Vec2, scale: number): boolean {
   const d = Math.hypot(h.p[0] - p[0], h.p[1] - p[1]);
-  if (d < HANDLE_HIT_PX / scale) return true;
-  if (h.kind !== "start" && h.kind !== "end") return false;
+  const pin = h.kind === "start" || h.kind === "end";
+  if (d < (pin ? PIN_TIP_HIT_PX : HANDLE_HIT_PX) / scale) return true;
+  if (!pin) return false;
   return Math.hypot(h.p[0] - p[0], h.p[1] - PIN_HEAD_PX / scale - p[1]) < PIN_HIT_PX / scale;
 }
 
