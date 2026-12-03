@@ -45,6 +45,8 @@ export function BottomBar() {
     else sewOrder.push({ t, n: 1 });
   }
   for (const t of doc.threads) if (!sewOrder.some((x) => x.t.id === t.id) && doc.objects.some((o) => o.thread === t.id)) sewOrder.push({ t, n: 0 });
+  // NOVAstitch (03/12): the threads no object uses yet (a thread just added), at once, after the ones in sewing order
+  for (const t of doc.threads) if (!sewOrder.some((x) => x.t.id === t.id)) sewOrder.push({ t, n: 0 });
   // NOVAstitch (Signor Poletti, 18/11): 0.5×, 1×, 2×, 4×, 6× (no 3×); 1× from the screen
   // calibration a module registers (module c), else 96/25.4
   const zooms = [0.5, 1, 2, 4, 6];
