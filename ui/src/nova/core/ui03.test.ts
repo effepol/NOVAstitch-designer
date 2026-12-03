@@ -16,6 +16,7 @@ import { activateDrawingTool, bottomBarButtons, hoopEditor, menuItems, panelFixe
 import { closePanel, isPanelOpen, loadOpenPanels, OPEN_PANELS_PREF, openPanel, openPanelIds } from "./openPanels";
 import { openPrefs, type PrefsStore } from "./prefs";
 import { HoopEditorButtons } from "./HoopEditorButtons";
+import { registerHoopGroup } from "./hoopChoice";
 import { OutlinePanel } from "../../components/Panels";
 import { TitleBar } from "../../components/Bars";
 import { setLanguage } from "./i18n";
@@ -105,11 +106,16 @@ const tabsOf = (html: string) => [...html.matchAll(/role="tab"[^>]*?(?:data-nova
   useStore.setState({ doc: { ...emptyDoc(), nova: { schemaVersion: 1, hoopRef: { id: "h1", name: "Mio" } } as never } });
   serve();
   hb = renderToStaticMarkup(createElement(HoopEditorButtons));
-  check(hb.includes("New hoop") && hb.includes("Edit hoop"), "the user's hoop: «New hoop» and «Edit hoop»");
+  check(hb.includes("New hoop") && !hb.includes("Edit hoop"), "a hoopRef to a hoop no longer in the user's list: «New hoop» only (build 0.3.0-3, item 5)");
+  const offGroup = registerHoopGroup({ id: "a.mine", module: "a", label: "a.mine", list: () => [{ id: "h1", name: "Mio", width: 100, height: 100 }] });
+  serve();
+  hb = renderToStaticMarkup(createElement(HoopEditorButtons));
+  check(hb.includes("New hoop") && hb.includes("Edit hoop"), "the user's hoop in the list: «New hoop» and «Edit hoop»");
   hoopEditor()!.newHoop();
   hoopEditor()!.editHoop(useStore.getState().doc.nova!.hoopRef!.id);
   check(calls.join() === "new,edit:h1", "the buttons call the module's form (edit with the hoop's id)");
   check(/<HoopEditorButtons \/>/.test(src("components", "Dock.tsx")), "in the right panel's «Hoop» section (Dock.tsx)");
+  offGroup();
   offHoop();
   check(hoopEditor() === null, "removed: no editor");
 

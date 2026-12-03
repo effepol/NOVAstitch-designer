@@ -1,8 +1,10 @@
 {
   "c.zoom.uncalibrated": "not calibrated",
   "c.zoom.uncalibrated.title": "The screen is not calibrated: 1× is an estimate (96 dots per inch). View → Calibrate the screen",
+  "c.grid.step.0": "Grid automatic",
   "c.grid.step.1": "Grid 1 mm",
   "c.grid.step.2": "Grid 2 mm",
+  "c.grid.step.2.5": "Grid 2.5 mm",
   "c.grid.step.5": "Grid 5 mm",
   "c.grid.step.10": "Grid 10 mm",
   "c.grid.step.other": "Grid",
@@ -25,6 +27,7 @@
   "c.calibrate.current": "Now: {px} pixels per millimetre",
   "c.calibrate.none": "Now: not calibrated (estimate of 96 dots per inch)",
   "c.calibrate.invalid": "Type a measure greater than zero",
+  "c.calibrate.implausible": "Implausible measure: measure the line in millimetres, with the ruler",
   "c.calibrate.save": "Save",
   "c.calibrate.cancel": "Cancel",
   "c.calibrate.done": "Screen calibrated: 1× is the actual size"

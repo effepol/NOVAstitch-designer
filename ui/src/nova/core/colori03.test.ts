@@ -21,7 +21,7 @@ const src = (...p: string[]) => readFileSync(path.join(process.cwd(), "src", ...
 
 // --- i3.1
 check((itF as Record<string, string>)["filum.finestre.filum_violet"] === "Rosso" && (enF as Record<string, string>)["filum.finestre.filum_violet"] === "Red", "i3.1 the app colour is «Rosso» / «Red»");
-check("filum.finestre.filum_violet" in eccezioni.chiavi && Object.values(eccezioni.schermate).flat().every((v) => v.oggi === "Red"), "eccezioni-i3.json says so (the key and the two settings screens)");
+check("filum.finestre.filum_violet" in eccezioni.chiavi && Object.values(eccezioni.schermate).flat().filter((v) => "oggi" in v).every((v) => (v as { oggi: string }).oggi === "Red"), "eccezioni-i3.json says so (the key and the two settings screens)");
 check(["Rosso", "Red"].every((x) => x.length <= 6), "short enough for its box (the other colours' names are one word too)");
 
 // --- i3.6
