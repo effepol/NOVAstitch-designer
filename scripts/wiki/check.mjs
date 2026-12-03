@@ -7,13 +7,18 @@
 //   4. il manuale PDF si genera, in italiano e in inglese.
 //
 //   npm --prefix ui ci            # una volta: esbuild e pdf-lib per il manuale
-//   node scripts/wiki/check.mjs
+//   node scripts/wiki/check.mjs                 # i PDF in una cartella temporanea
+//   node scripts/wiki/check.mjs --out <cartella>  # i PDF lì (mai nel repository)
+//
+// esbuild e pdf-lib stanno solo sotto ui/: pdf.mjs li prende con createRequire
+// puntato a ui/package.json e impacchetta con esbuild i .ts del modulo l.
 //
 // Le pagine sono docs/wiki/NN-NN-nome.it.md e .en.md (00-home per l'inizio).
 // Home.md, _Sidebar.md e _Footer.md, le pagine speciali della Wiki di GitHub,
 // non hanno lingua; i loro collegamenti si controllano lo stesso.
 
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { LANGS, PAGE, buildManual } from "./pdf.mjs";
@@ -80,12 +85,18 @@ for (const f of md) {
 }
 
 // 4. il manuale PDF si genera
+const outAt = process.argv.indexOf("--out");
+const pdfDir = outAt >= 0 ? resolve(process.argv[outAt + 1]) : mkdtempSync(join(tmpdir(), "nova-manuale-"));
+mkdirSync(pdfDir, { recursive: true });
 for (const lang of LANGS) {
   try {
     const m = await buildManual(lang);
     const head = Buffer.from(m.bytes.slice(0, 5)).toString("latin1");
     if (head !== "%PDF-" || m.pages < 2) fail(`manuale ${lang}: PDF non valido (${m.pages} pagine)`);
-    else console.log(`manuale ${lang}: ${m.pages} pagine`);
+    else {
+      writeFileSync(join(pdfDir, m.file), m.bytes);
+      console.log(`manuale ${lang}: ${m.pages} pagine, ${join(pdfDir, m.file)}`);
+    }
   } catch (e) {
     fail(`manuale ${lang}: non si genera: ${e.message}`);
   }
