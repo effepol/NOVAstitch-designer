@@ -142,7 +142,7 @@ Da sinistra a destra:
 - **Colora i punti per**: **Colori dei fili** (i colori veri), **Sequenza dei colori** (una tinta per ogni blocco di colore, per controllare l'ordine e i cambi colore), **Monocromatico** (un solo colore, per valutare copertura e densità).
 - **Colori dei fili…**: apre la finestra dei fili.
 - **Adatta**: mostra tutto il disegno (`Maiusc+0`). Il pulsante accanto mostra tutto il telaio (`0`).
-- **0.5×, 1×, 2×, 4×, 6×**: zoom fissi. 1× è la dimensione reale, se lo schermo è calibrato; «non calibrato» avvisa che non lo è (la calibrazione è spiegata nel capitolo 2).
+- **0.5×, 1×, 2×, 4×, 6×**: zoom fissi. 1× è la dimensione reale, se lo schermo è calibrato; «non calibrato» avvisa che non lo è (la calibrazione è spiegata in [2.1](02-01-zoom.it.md#calibrare-lo-schermo)).
 - **I numeri del disegno**: punti in tutto, larghezza × altezza in millimetri, tempo di cucitura stimato (minuti:secondi).
 - **Anima**: l'anteprima della cucitura punto per punto, con la linea del tempo dei blocchi di colore.
 - **Video**: registra un video dell'anteprima.

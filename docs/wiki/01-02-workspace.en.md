@@ -142,7 +142,7 @@ From left to right:
 - **Colour the stitches by**: **Thread colours** (the real colours), **Colour sequence** (a hue per colour block, to check the order and the colour changes), **Monochrome** (a single colour, to judge coverage and density).
 - **Thread colours…**: opens the threads window.
 - **Fit**: shows the whole design (`Shift+0`). The button next to it shows the whole hoop (`0`).
-- **0.5×, 1×, 2×, 4×, 6×**: fixed zooms. 1× is actual size, if the screen is calibrated; «not calibrated» warns that it is not (calibration is explained in chapter 2).
+- **0.5×, 1×, 2×, 4×, 6×**: fixed zooms. 1× is actual size, if the screen is calibrated; «not calibrated» warns that it is not (calibration is explained in [2.1](02-01-zoom.en.md#calibrating-the-screen)).
 - **The design's figures**: total stitches, width × height in millimetres, estimated sewing time (minutes:seconds).
 - **Animate**: the stitch-out preview stitch by stitch, with the timeline of the colour blocks.
 - **Video**: records a video of the preview.
