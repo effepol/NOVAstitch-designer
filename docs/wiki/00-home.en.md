@@ -93,7 +93,11 @@ This manual describes version 0.3, in Studio mode.
 - [10.3 Patch grids](10-03-patch-grid.en.md)
 - [10.4 Stitch-out simulation](10-04-simulation.en.md)
 
-**11. Export and print** — in preparation
+**11. Export and print**
+
+- [11.1 Exporting the embroidery](11-01-export.en.md)
+- [11.2 The work sheet](11-02-worksheet.en.md)
+- [11.3 Printing and the thread list](11-03-print-threadlist.en.md)
 
 **12. Reference** — in preparation
 
