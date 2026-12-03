@@ -194,8 +194,21 @@ async function layout(lang) {
 
   /** Pezzi di testo a capo su righe di `chars` caratteri: [[{text, bold}]]. */
   function wrapRuns(runs, chars) {
+    // le parole; i pezzi senza spazio in mezzo (**grassetto**. o `tasto`,) restano una parola sola
     const words = [];
-    for (const r of runs) for (const w of r.text.split(/(\s+)/)) if (w) words.push({ text: w, bold: r.bold });
+    let glue = false;
+    for (const r of runs)
+      for (const w of r.text.split(/(\s+)/)) {
+        if (!w) continue;
+        if (!w.trim()) {
+          words.push([{ text: w, bold: r.bold }]);
+          glue = false;
+        } else if (glue) words[words.length - 1].push({ text: w, bold: r.bold });
+        else {
+          words.push([{ text: w, bold: r.bold }]);
+          glue = true;
+        }
+      }
     const lines = [];
     let cur = [];
     let len = 0;
@@ -205,24 +218,29 @@ async function layout(lang) {
       cur = [];
       len = 0;
     };
-    for (const w of words) {
-      if (!w.text.trim()) {
+    for (const parts of words) {
+      const size = parts.reduce((a, x) => a + x.text.length, 0);
+      if (!parts[0].text.trim()) {
         if (len) {
-          cur.push({ text: " ", bold: w.bold });
+          cur.push({ text: " ", bold: parts[0].bold });
           len++;
         }
         continue;
       }
-      if (len && len + w.text.length > chars) push();
-      let t = w.text;
-      while (t.length > chars) {
-        if (len) push();
-        cur.push({ text: t.slice(0, chars), bold: w.bold });
-        push();
-        t = t.slice(chars);
+      if (len && len + size > chars) push();
+      for (const w of parts) {
+        let t = w.text;
+        while (len + t.length > chars && t.length) {
+          const cut = Math.max(1, chars - len);
+          cur.push({ text: t.slice(0, cut), bold: w.bold });
+          push();
+          t = t.slice(cut);
+        }
+        if (t) {
+          cur.push({ text: t, bold: w.bold });
+          len += t.length;
+        }
       }
-      cur.push({ text: t, bold: w.bold });
-      len += t.length;
     }
     if (cur.length) push();
     return lines.length ? lines : [[]];
@@ -305,7 +323,8 @@ async function layout(lang) {
       y += row.h;
       items.push({ k: "rect", x: MARGIN, y, w: WIDTH, h: 0.15, fill: bold ? "#777777" : "#CCCCCC" });
     };
-    room(head.h + 6);
+    // l'intestazione non resta sola in fondo alla pagina: con lei almeno la prima riga
+    room(head.h + (rows.length > 1 ? drawRow(rows[1], false).h : 0) + 2);
     y += 1;
     put(head, true);
     for (const cells of rows.slice(1)) {
