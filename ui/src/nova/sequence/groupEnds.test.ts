@@ -1,6 +1,7 @@
 // Module b — branching invisible to the user (contract, 03/12): a «Dividi e dirigi» group
 // selected on the design shows only its S and E, and they are dragged inside the shape or onto
-// its edge, holes included (part 4's rule); the release is one command (m.split.setEnds), one undo.
+// its edge, holes included (part 4's rule); the release is one command (m.split.setEnds), one undo;
+// a double click on one puts it back to automatic.
 
 import { check, done } from "../core/testkit";
 import { planOf, useStore, emptyDoc } from "../../store";
@@ -9,7 +10,7 @@ import { defaultStitch } from "../../lib/geometry";
 import { runCommand } from "../core/commands";
 import { registerSatinToolCommands } from "../satin-tools/commands";
 import { letterA, A_CUTS } from "../satin-tools/fixtures";
-import { dragGroupEnd, groupPins, selectedBranch } from "./groupEnds";
+import { clickGroupEnd, dragGroupEnd, groupPins, selectedBranch } from "./groupEnds";
 import { branches } from "./branch";
 import { fullPlan } from "./dst";
 import { obj, poly } from "./corpus";
@@ -76,6 +77,27 @@ fresh();
   const p = group().start;
   const r = p ? Math.hypot(p[0] - 6, p[1] - 3.5) : 0;
   check(!!p && Math.abs(r - 1.8) < 0.05, `S dropped in the counter goes onto the counter's edge (${r.toFixed(2)} mm from its centre)`);
+}
+
+// a double click on a pin: back to automatic, one undo step; a single click changes nothing
+fresh();
+{
+  drag("start", [9, 4]);
+  const at = () => pins().find((m) => m.kind === "start")!.p;
+  const past = s().past.length;
+  clickGroupEnd(at(), SCALE, 1000);
+  check(near(group().start, [9, 4]) && s().past.length === past, "one click on S: nothing changes");
+  clickGroupEnd(at(), SCALE, 3000);
+  check(near(group().start, [9, 4]), "two clicks far apart in time are not a double click");
+  clickGroupEnd(at(), SCALE, 3300);
+  check(group().start === null && s().past.length === past + 1, `a double click on S: automatic again, one undo step (${group().start})`);
+  const g = group();
+  check(s().selection.length === g.pieceIds.length + g.linkIds.length, "the group made again stays selected");
+  s().undo();
+  check(near(group().start, [9, 4]), "undo: S back where it was dropped");
+  clickGroupEnd([50, 50], SCALE, 5000);
+  clickGroupEnd([50, 50], SCALE, 5100);
+  check(near(group().start, [9, 4]), "a double click away from the pins does nothing");
 }
 
 off();

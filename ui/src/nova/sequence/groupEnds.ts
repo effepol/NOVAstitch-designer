@@ -1,6 +1,6 @@
 // Module b — branching invisible to the user (contract, 03/12; «m parte 3» point 4 and the
 // answers to module b): a «Dividi e dirigi» group selected on the design shows its one start
-// (S) and one end (E), to drag. They snap as an ordinary object's do (part 4): inside the
+// (S) and one end (E), to drag; a double click puts one back to automatic. They snap as an ordinary object's do (part 4): inside the
 // shape it was made from or on its edge, holes included. At the release module m makes the
 // group again with them (m.split.setEnds): one command, one undo step. The canvas drag is
 // module 0's (onDrag on a registered layer).
@@ -60,6 +60,36 @@ function pinAt(p: Vec2, scale: number): { b: Branch; m: Mark } | null {
   return null;
 }
 
+/** Module m makes the group again with these ends (one command, one undo step); the new group stays selected. */
+function setEnds(ends: { group: string; start: Vec2 | null; end: Vec2 | null }): void {
+  runCommand("m.split.setEnds", ends);
+  const g = useStore.getState().doc.nova?.splitGroups?.find((x) => x.id === ends.group);
+  if (g) useStore.getState().select([...g.pieceIds, ...g.linkIds]);
+}
+
+/** Two clicks on the same pin within this time (ms) are a double click. */
+const DOUBLE_MS = 500;
+let lastClick: { group: string; which: "start" | "end"; at: number } | null = null;
+
+/**
+ * A click (no drag) on a pin (exported for the tests; `now` in ms). The second on the same pin
+ * soon after is a double click: that end goes back to automatic, as for an ordinary object's.
+ * A single click leaves the group selected (it does not go to Filum, which would open the cut lines).
+ */
+export function clickGroupEnd(p: Vec2, scale: number, now: number = Date.now()): void {
+  const hit = pinAt(p, scale);
+  if (!hit) {
+    lastClick = null;
+    return;
+  }
+  const { b, m } = hit;
+  const again = lastClick && lastClick.group === b.g.id && lastClick.which === m.kind && now - lastClick.at <= DOUBLE_MS;
+  lastClick = again ? null : { group: b.g.id, which: m.kind, at: now };
+  if (!again || (m.kind === "start" ? b.g.start : b.g.end) === null) return;
+  setEnds({ group: b.g.id, start: m.kind === "start" ? null : b.g.start, end: m.kind === "end" ? null : b.g.end });
+  redrawCanvas();
+}
+
 /** A drag step on a pin (exported for the tests); true when the drag is the pin's. */
 export function dragGroupEnd(e: Pick<LayerDragEvent, "kind" | "p"> & { info: { scale: number } }): boolean {
   if (e.kind === "start") {
@@ -67,7 +97,7 @@ export function dragGroupEnd(e: Pick<LayerDragEvent, "kind" | "p"> & { info: { s
     moving = hit ? { group: hit.b.g.id, which: hit.m.kind, p: hit.m.p } : null;
     return !!moving;
   }
-  const { s, b } = current();
+  const { b } = current();
   if (!moving || !b || b.g.id !== moving.group) {
     moving = null;
     return false;
@@ -76,10 +106,7 @@ export function dragGroupEnd(e: Pick<LayerDragEvent, "kind" | "p"> & { info: { s
   if (e.kind === "end") {
     const which = moving.which;
     moving = null;
-    runCommand("m.split.setEnds", movedEnds(b, which, e.p));
-    // the group is made again with new pieces: it stays selected
-    const g = useStore.getState().doc.nova?.splitGroups?.find((x) => x.id === b.g.id);
-    if (g) s.select([...g.pieceIds, ...g.linkIds]);
+    setEnds(movedEnds(b, which, e.p));
   }
   redrawCanvas();
   return true;
@@ -98,6 +125,7 @@ export function registerGroupEnds(): () => void {
       drawMarks(ctx, pins, info.scale);
     },
     hit: (p, info) => !!pinAt(p, info.scale),
+    onClick: (p, info) => clickGroupEnd(p, info.scale),
     onDrag: (e) => dragGroupEnd(e),
   });
 }
