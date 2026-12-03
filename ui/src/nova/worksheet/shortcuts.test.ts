@@ -1,7 +1,8 @@
-// Module l, the keyboard shortcuts (Architect, 02/12): one list for the window
-// and the PDF; the PDF in English (page 1) and Italian (page 2); every entry on
-// both pages, no third page, never under 9 pt; every key bound in the program
-// is in the list; the command l.shortcuts.pdf.
+// Module l, the keyboard shortcuts (Architect, 02/12 evening): one list for the
+// window and the PDF; the PDF in English then Italian, each language from a new
+// page on one or two pages (2 to 4 in all), no group split between pages, never
+// under 9 pt, descriptions shortened only past two pages; every entry in both
+// languages; every key bound in the program is in the list; l.shortcuts.pdf.
 
 import { check, done } from "../core/testkit";
 import { readFileSync } from "node:fs";
@@ -43,14 +44,27 @@ function onPage(page: Item[], groups: ReturnType<typeof shortcutGroupsShown>): s
   return missing;
 }
 
+/** The pages of `lang`. */
+const pagesIn = (lay: ShortcutsLayout, lang: "en" | "it") => lay.pages.filter((_, i) => lay.langs[i] === lang);
+
 function checkLayout(lay: ShortcutsLayout, what: string) {
-  check(lay.pages.length === 2, `${what}: due pagine, nessuna terza (${lay.pages.length})`);
-  const en = shortcutGroupsShown("en");
-  const it = shortcutGroupsShown("it");
-  const m0 = onPage(lay.pages[0], en);
-  const m1 = onPage(lay.pages[1], it);
-  check(m0.length === 0, `${what}: ogni voce dell'elenco nella pagina inglese${m0.length ? `; mancano ${m0.slice(0, 3).join("; ")}` : ""}`);
-  check(m1.length === 0, `${what}: ogni voce dell'elenco nella pagina italiana${m1.length ? `; mancano ${m1.slice(0, 3).join("; ")}` : ""}`);
+  const n = { en: pagesIn(lay, "en").length, it: pagesIn(lay, "it").length };
+  const order = lay.langs.join(",");
+  check(lay.pages.length >= 2 && lay.pages.length <= 4 && n.en >= 1 && n.en <= 2 && n.it >= 1 && n.it <= 2 && order === [...Array(n.en).fill("en"), ...Array(n.it).fill("it")].join(","), `${what}: da 2 a 4 pagine, l'inglese prima, l'italiano comincia su una pagina nuova (${order})`);
+  const head = (p: Item[]) => textsOf(p).find((x) => x.size === 10 && x.bold && !x.ref)?.text ?? "";
+  const titles = lay.pages.map(head);
+  const expect = [...pagesIn(lay, "en").map((_, i) => (i ? "Keyboard shortcuts (continued)" : "Keyboard shortcuts")), ...pagesIn(lay, "it").map((_, i) => (i ? "Scorciatoie da tastiera (segue)" : "Scorciatoie da tastiera"))];
+  check(titles.join("|") === expect.join("|") && lay.pages.every((p) => p.some((i) => i.k === "logo")), `${what}: logo e titolo su ogni pagina, «(continued)» / «(segue)» sulla seconda (${titles.join(" | ")})`);
+  for (const lang of ["en", "it"] as const) {
+    const pages = pagesIn(lay, lang);
+    const m = onPage(pages.flat(), shortcutGroupsShown(lang));
+    check(m.length === 0, `${what}: ogni voce dell'elenco in ${lang === "en" ? "inglese" : "italiano"}${m.length ? `; mancano ${m.slice(0, 3).join("; ")}` : ""}`);
+    // a group on one page only
+    const pageOf = new Map<string, Set<number>>();
+    pages.forEach((p, pi) => textsOf(p).forEach((x) => x.ref && (pageOf.get(x.ref.split(".")[0]) ?? pageOf.set(x.ref.split(".")[0], new Set()).get(x.ref.split(".")[0])!).add(pi)));
+    const split = [...pageOf].filter(([, set]) => set.size > 1).map(([g]) => g);
+    check(pageOf.size > 0 && split.length === 0, `${what}: nessun gruppo spezzato fra due pagine (${lang})${split.length ? `: ${split.join(", ")}` : ""}`);
+  }
   const rows = lay.pages.flatMap(textsOf).filter((x) => x.ref?.includes(":"));
   check(rows.length > 0 && rows.every((x) => x.size >= MIN_PT) && lay.sizes.every((s) => s >= MIN_PT), `${what}: mai sotto i 9 pt (${lay.sizes.join(" / ")} pt)`);
   const inside = lay.pages.flat().every((i) => i.k !== "text" || (i.x >= 12 - 1e-9 && i.x + i.text.length * 0.6 * i.size * (25.4 / 72) <= 198 + 1e-6 && i.y <= 297 - 12 + 1e-9));
@@ -62,7 +76,8 @@ function checkLayout(lay: ShortcutsLayout, what: string) {
 const dialogs = readFileSync(path.resolve(process.cwd(), "src/components/Dialogs.tsx"), "utf8");
 const from = dialogs.indexOf("const SHORTCUTS = ");
 const literal = dialogs.slice(dialogs.indexOf("=> [", from) + 3, dialogs.indexOf("\n];", from) + 2);
-setFilumShortcuts(() => new Function("t", `return ${literal}`)(tf) as ShortcutGroup[]);
+const filumList = () => new Function("t", `return ${literal}`)(tf) as ShortcutGroup[];
+setFilumShortcuts(filumList);
 
 (async () => {
   setLanguage("it");
@@ -88,19 +103,16 @@ setFilumShortcuts(() => new Function("t", `return ${literal}`)(tf) as ShortcutGr
   const rowsL = shortcutGroups().flatMap((g) => g.rows.filter((r) => r[2] === "l").map((r) => `${g.group}: ${r[0]}`));
   check(rowsL.join() === "Ovunque: Ctrl+Shift+P,Ovunque: Ctrl+Y,Vista: Ctrl+\\", `il modulo l è la fonte dell'elenco unico: aggiunge i tasti che la finestra di Filum non diceva (${rowsL.join(", ")})`);
 
-  // ---- the PDF: two A4 pages, English first, Italian second
+  // ---- the PDF: English first, then Italian from a new page, 2 to 4 A4 pages
   let lay = layoutShortcuts();
   checkLayout(lay, "elenco di oggi");
-  const all = (p: number) => textsOf(lay.pages[p]).map((x) => x.text).join("\n");
-  check(all(0).includes("Keyboard shortcuts") && all(0).includes("Everywhere") && !all(0).includes("Ovunque"), "pagina 1 in inglese");
-  check(all(1).includes("Scorciatoie da tastiera") && all(1).includes("Ovunque") && !all(1).includes("Everywhere"), "pagina 2 in italiano");
-  check(lay.pages.every((p) => p.some((i) => i.k === "logo")), "il logo a puntini in alto su ogni pagina");
+  const inLang = (lang: "en" | "it") => pagesIn(lay, lang).flatMap(textsOf).map((x) => x.text).join("\n");
+  check(inLang("en").includes("Everywhere") && !inLang("en").includes("Ovunque") && inLang("it").includes("Ovunque") && !inLang("it").includes("Everywhere"), "le pagine inglesi in inglese, le italiane in italiano");
+  check(lay.shortened.every((n) => n === 0), `con l'elenco vero nessuna descrizione accorciata (${lay.pages.length} pagine, ${lay.sizes.join(" / ")} pt)`);
   check(lay.pages.every((p) => textsOf(p).filter((x) => x.ref && !x.ref.includes(":")).every((x) => x.color === "#CC1219" && x.bold)) && textsOf(lay.pages[0]).filter((x) => x.ref?.includes(":")).every((x) => !x.color), "titoli dei gruppi rossi #CC1219, testo nero");
-    const rowsNow = shortcutGroups().reduce((a, g) => a + g.rows.length, 0);
-  check(lay.shortened.every((n) => n === 0) || lay.sizes.every((s) => s === MIN_PT), `le descrizioni si accorciano solo a 9 pt (${lay.sizes.join(" / ")} pt; accorciate ${lay.shortened.join(" / ")} su ${rowsNow})`);
   const bytes = await shortcutsPdf();
   const pdf = await PDFDocument.load(bytes);
-  check(new TextDecoder().decode(bytes.slice(0, 5)) === "%PDF-" && pdf.getPageCount() === 2, `il PDF ha due pagine (${pdf.getPageCount()})`);
+  check(new TextDecoder().decode(bytes.slice(0, 5)) === "%PDF-" && pdf.getPageCount() === lay.pages.length, `il PDF ha le pagine dell'impaginazione (${pdf.getPageCount()})`);
   check(pdf.getPages().every((p) => Math.abs(p.getWidth() - 595.28) < 0.1 && Math.abs(p.getHeight() - 841.89) < 0.1), "pagine A4");
   // Courier writes every character of both pages: Italian accents included, nothing becomes «?»
   const courier = await (await PDFDocument.create()).embedFont(StandardFonts.Courier);
@@ -112,7 +124,7 @@ setFilumShortcuts(() => new Function("t", `return ${literal}`)(tf) as ShortcutGr
       return true;
     }
   });
-  check(bad.length === 0 && /[àèéìòù]/.test(all(1)), `monospace Courier, accenti italiani compresi${bad.length ? `: non scrivibili ${bad.join(" ")}` : ""}`);
+  check(bad.length === 0 && /[àèéìòù]/.test(inLang("it")), `monospace Courier, accenti italiani compresi${bad.length ? `: non scrivibili ${bad.join(" ")}` : ""}`);
 
   // ---- the window shows the same list (module 0's Dialogs.tsx, read here: it does not load in Node)
   const win = dialogs.slice(dialogs.indexOf("export function ShortcutsDialog"));
@@ -214,14 +226,26 @@ setFilumShortcuts(() => new Function("t", `return ${literal}`)(tf) as ShortcutGr
   check(!!nova && nova.rows.some((r) => r[0] === "Ctrl+Alt+Shift+Q" && r[2] === "z") && nova.rows.some((r) => r[0] === "Q" && r[1] === "Nascondi / mostra i pannelli" && r[2] === "z"), "i tasti dei moduli Nova dal registro (voci di menu e strumenti), con il loro modulo");
   lay = layoutShortcuts();
   checkLayout(lay, "con i tasti Nova");
-  const before = lay.shortened;
-  // many more: the descriptions get shorter, the font stays at 9 pt or more, still two pages
-  for (let i = 0; i < 20; i++)
-    offs.push(registerMenuItem({ id: `z.more${i}`, module: "z", menu: "Tools", label: "filum.finestre.drag_points_and_handles_click", kbd: `Ctrl+Alt+F${i}`, run: () => {} }));
-  lay = layoutShortcuts();
-  checkLayout(lay, "con 20 tasti in più");
-  check(lay.shortened.every((n, i) => n > 0 && n > before[i]) && lay.sizes.every((s) => s === MIN_PT), `più voci: più descrizioni accorciate, a 9 pt (${lay.shortened.join(" / ")})`);
   offs.forEach((off) => off());
+
+  // a test list twice as long as the real one: each language on two pages, no group split
+  const times = (k: number) => () => Array.from({ length: k }, (_, i) => filumList().map((g) => ({ ...g, group: i ? `${g.group} ${i + 1}` : g.group }))).flat();
+  setFilumShortcuts(times(2));
+  lay = layoutShortcuts();
+  checkLayout(lay, "elenco lungo il doppio");
+  check(pagesIn(lay, "en").length === 2 && pagesIn(lay, "it").length === 2 && lay.pages.length === 4, `elenco lungo il doppio: due pagine per lingua (${lay.langs.join(",")})`);
+  // whole, it would be past two pages: only then, at 9 pt, the descriptions get shorter
+  check(lay.shortened.every((n) => n > 0) && lay.sizes.every((sz) => sz === MIN_PT), `elenco lungo il doppio: oltre le due pagine, descrizioni accorciate a 9 pt (${lay.shortened.join(" / ")})`);
+  // too long even so: an error, never a fifth page nor a row left out
+  setFilumShortcuts(times(4));
+  let error = "";
+  try {
+    layoutShortcuts();
+  } catch (e) {
+    error = (e as Error).message;
+  }
+  check(error.includes("due pagine"), `elenco lungo il quadruplo: errore, nessuna quinta pagina (${error})`);
+  setFilumShortcuts(filumList);
 
   // ---- the command: the PDF, and the user picks where to save it
   const doc = design([line("o1", "T1", 10)], [thread("T1", "#cc0000")]);
@@ -229,7 +253,7 @@ setFilumShortcuts(() => new Function("t", `return ${literal}`)(tf) as ShortcutGr
   runCommand("l.shortcuts.pdf", {});
   await new Promise((r) => setTimeout(r, 50));
   check(saved.length === 1 && saved[0].suggested === "NOVAstitch-scorciatoie.pdf", `l.shortcuts.pdf chiede dove salvare (${saved[0]?.suggested})`);
-  check(saved.length === 1 && (await PDFDocument.load(saved[0].bytes)).getPageCount() === 2 && toasts.some((x) => x.includes("tasti.pdf")), "salva il PDF di due pagine e lo dice");
+  check(saved.length === 1 && (await PDFDocument.load(saved[0].bytes)).getPageCount() === layoutShortcuts().pages.length && toasts.some((x) => x.includes("tasti.pdf")), "salva il PDF e lo dice");
   check(useStore.getState().past.length === 0 && useStore.getState().doc === doc, "il disegno non cambia: nessun passo di annulla");
   pick = null;
   runCommand("l.shortcuts.pdf", {});

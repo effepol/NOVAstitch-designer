@@ -1,5 +1,5 @@
-// The keyboard shortcuts as a PDF (module l, Architect 02/12): the two pages of
-// shortcutsLayout.ts (English, then Italian) drawn like the work sheet.
+// The keyboard shortcuts as a PDF (module l, Architect 02/12): the pages of
+// shortcutsLayout.ts (English, then Italian; 2 to 4 pages) drawn like the work sheet.
 
 import { t } from "../i18n/filum";
 import { pagesPdf } from "./pdf";
