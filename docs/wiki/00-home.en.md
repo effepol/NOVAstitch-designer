@@ -1,0 +1,49 @@
+# NOVAstitch Designer — Manual
+
+NOVAstitch Designer is free software (GPL-3 licence) for **digitizing embroidery from vector artwork**, for Windows and Linux. You draw shapes and lines, choose how to stitch them, and the program computes the stitches and exports them in the machine's format.
+
+The program helps the digitizer: it is the digitizer who decides the shapes, the stitch types, the directions and the sewing order. NOVAstitch Designer provides the tools, the right starting values for the fabric, and the checks on what would sew badly.
+
+This manual describes version 0.3, in Studio mode.
+
+## How to read this manual
+
+- Menu commands are written like this: **File ▸ Save as…** (the File menu, the «Save as…» item).
+- Keys are written like this: `Ctrl+S` (hold Ctrl and press S).
+- The names of buttons, panels and windows are the ones the program shows in English. If you use the program in Italian, the same page in Italian has the Italian names.
+- Every tool page explains what the tool is for, how to use it step by step, its keys, its options, an example and the most common mistakes.
+
+## Chapters
+
+**1. Getting started**
+
+- [1.1 Installing and first start](01-01-installation.en.md)
+- [1.2 The workspace](01-02-workspace.en.md)
+- [1.3 New design, hoop and fabric](01-03-new-design.en.md)
+- [1.4 Opening, saving, importing](01-04-files.en.md)
+
+**2. View and drawing aids** — in preparation
+
+**3. Drawing shapes** — in preparation
+
+**4. Stitch types** — in preparation
+
+**5. Satin tools** — in preparation
+
+**6. Appliqué and raised work** — in preparation
+
+**7. Lettering** — in preparation
+
+**8. Stitch order** — in preparation
+
+**9. Threads and colours** — in preparation
+
+**10. Checking and production** — in preparation
+
+**11. Export and print** — in preparation
+
+**12. Reference** — in preparation
+
+## The program and this manual
+
+NOVAstitch Designer is based on Filum 0.2.1, a free digitizing program, and is developed by a digitizer. The code is on GitHub: [effepol/novastitch-designer](https://github.com/effepol/novastitch-designer). The manual is written in the project's `docs/wiki` folder, in Italian and English; the PDF version is generated from the same texts.
