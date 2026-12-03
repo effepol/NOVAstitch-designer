@@ -58,8 +58,9 @@ check(/set\(\{ outline: v \}\)\}[\s\S]{0,200}\["none", coreT\("core\.digitize\.n
 
 // --- w: the shortcuts window shows the Preferences' arrow steps
 const dlg = src("components", "Dialogs.tsx");
-check(!/filum\.finestre\.nudge_0_5_mm_5|filum\.finestre\.nudge_the_points_0_1/.test(dlg) && /nudgeText\("core\.shortcuts\.nudge", "nudge", "nudgeBig"\)/.test(dlg) && /nudgeText\("core\.shortcuts\.nudge_points", "nodeNudge", "nodeNudgeBig"\)/.test(dlg), "w shortcuts: the arrow steps from the Preferences");
-check(/const p = useStore\.getState\(\)\.prefs;/.test(dlg) && C.en["core.shortcuts.nudge"] === "Nudge {mm} mm ({big} mm)", "read when the window is drawn; English as Filum at the default steps");
+check(/nudgeText\("filum\.finestre\.nudge_0_5_mm_5", "core\.shortcuts\.nudge", "nudge", "nudgeBig"\)/.test(dlg) && /nudgeText\("filum\.finestre\.nudge_the_points_0_1", "core\.shortcuts\.nudge_points", "nodeNudge", "nodeNudgeBig"\)/.test(dlg), "w shortcuts: the arrow steps from the Preferences");
+check(/const p = useStore\.getState\(\)\.prefs;\s*if \(p\[small\] === DEFAULT_PREFS\[small\] && p\[big\] === DEFAULT_PREFS\[big\]\) return t\(filumKey\);/.test(dlg), "read when the window is drawn; at the default steps Filum's own text");
+check(C.en["core.shortcuts.nudge"] === "Nudge {mm} mm ({big} mm)" && C.it["core.shortcuts.nudge_points"] === "Sposta i punti di {mm} mm ({big} mm)", "with other steps, the values in the text");
 
 // --- w: the pivot's hint
 check(/Alt/.test(I["filum.barre.pivot_for_rotating_and_scaling"]) && /scaling with Alt/.test(E["filum.barre.pivot_for_rotating_and_scaling"]) && "filum.barre.pivot_for_rotating_and_scaling" in eccezioni.chiavi, "w pivot: scaling around it only with Alt (key exception)");
