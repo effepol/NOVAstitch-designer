@@ -29,7 +29,17 @@ Questo manuale descrive la versione 0.3, in modalità Studio.
 - [2.3 Come vedere il ricamo](02-03-viewing.it.md)
 - [2.4 Righello](02-04-ruler.it.md)
 
-**3. Disegnare le forme** — in preparazione
+**3. Disegnare le forme**
+
+- [3.1 Selezionare e trasformare](03-01-select.it.md)
+- [3.2 Penna e Curvatura](03-02-pen.it.md)
+- [3.3 Mano libera, rettangolo, ellisse](03-03-shapes.it.md)
+- [3.4 Modifica nodi e Taglierina](03-04-nodes.it.md)
+- [3.5 Generatore di forme e Combina forme](03-05-builder.it.md)
+- [3.6 Effetti, contorni e offset](03-06-path.it.md)
+- [3.7 Forme dalla libreria](03-07-library.it.md)
+- [3.8 Digitalizza un'immagine](03-08-digitize.it.md)
+- [3.9 Ricostruisci le forme dai punti](03-09-rebuild.it.md)
 
 **4. Tipi di punto** — in preparazione
 
