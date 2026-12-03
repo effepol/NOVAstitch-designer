@@ -4,7 +4,7 @@
 //       the user picks where (File › «Print PDF», Ctrl+P). The document does
 //       not change: no undo step. Emits sheet.exported({path}).
 //   l.thread.setKind({threadId, kind})  standard / metallic: one undo step.
-//   l.shortcuts.pdf  the keyboard shortcuts as PDF (English page, Italian page):
+//   l.shortcuts.pdf  the keyboard shortcuts as PDF (English, then Italian):
 //       the user picks where (Help › «Keyboard shortcuts (PDF)», module 0's
 //       item). No undo step.
 

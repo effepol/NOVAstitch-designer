@@ -71,6 +71,7 @@
   "l.keys.redo": "Redo",
   "l.keys.panels": "Hide / show the panels",
   "l.keys.novaGroup": "NOVAstitch",
-  "l.keys.tooMany": "The shortcuts do not fit on one A4 page at 9 pt",
-  "l.keys.fileName": "NOVAstitch-shortcuts.pdf"
+  "l.keys.tooMany": "One language's shortcuts do not fit on two A4 pages at 9 pt",
+  "l.keys.fileName": "NOVAstitch-shortcuts.pdf",
+  "l.keys.continued": "(continued)"
 }
