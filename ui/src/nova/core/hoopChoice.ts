@@ -84,3 +84,9 @@ export function useHoopGroups(): number {
     () => version,
   );
 }
+
+/** Is the user's hoop a design points to (nova.hoopRef) still in a module's list? (03/12: the hoop picker and
+ *  «Edit hoop» ask the same; a hoopRef no longer listed stays in the file, rule a.11, but is not the user's hoop any more.) */
+export function hoopRefListed(ref: { id: string } | null | undefined): boolean {
+  return !!ref && hoopGroups().some((g) => g.list().some((h) => h.id === ref.id));
+}

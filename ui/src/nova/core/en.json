@@ -29,5 +29,6 @@
   "core.hoop.edit": "Edit hoop",
   "core.threads.add": "Add a thread",
   "core.help.shortcuts_pdf": "Keyboard shortcuts (PDF)",
-  "core.shortcuts.tools": "Tools"
+  "core.shortcuts.tools": "Tools",
+  "core.rebuild.shape_copy": "{name} (shape)"
 }
