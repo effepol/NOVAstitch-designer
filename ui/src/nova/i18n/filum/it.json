@@ -2547,7 +2547,7 @@
   "filum.messaggi.gradient_already": "È già una sfumatura: trascinaci sopra con lo strumento sfumatura per cambiarla",
   "filum.messaggi.gradients_need_a_closed_shape": "Le sfumature vogliono una forma chiusa",
   "filum.messaggi.gradients_one_shape": "Sfumature e tartan tengono una sola forma per tutti i loro colori: prima togli la sfumatura o il tartan",
-  "filum.messaggi.grouped_v1_items_ctrl_click": "Raggruppati {v1} elementi · Ctrl-clic ne sceglie uno all'interno",
+  "filum.messaggi.grouped_v1_items_ctrl_click": "Raggruppati {v1} elementi · Alt-clic ne sceglie uno all'interno",
   "filum.messaggi.guided_fill_without_a_guide": "Riempimento guidato senza linea guida",
   "filum.messaggi.heavy": "Marcato",
   "filum.messaggi.hidden_n_objects.one": "Nascosto {n} oggetto · Oggetto ▸ Mostra tutto lo riporta",
