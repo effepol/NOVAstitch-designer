@@ -107,7 +107,7 @@ La sezione **Scritte in serie** del pannello **Proprietà** è chiusa all'inizio
 |---|---|---|---|
 | La casella dei testi | I testi, uno per riga | vuota | |
 | **Separatore** | «Cosa separa i testi.» Con un separatore diverso dall'a capo, scrivi `\n` per andare a capo dentro un testo | **Nuova riga** | **Nuova riga**, **Punto e virgola ;**, **Virgola ,**, **Barra \|** |
-| **Formati** | I formati dei file: ogni testo viene esportato in ciascuno. Clicca un formato per sceglierlo o toglierlo; **Altro…** ne aggiunge altri | il formato dell'ultima esportazione; PES la prima volta | PES, DST, JEF, EXP, VP3, HUS, XXX, SVG e gli altri |
+| **Formati** | I formati dei file: ogni testo viene esportato in ciascuno. Clicca un formato per sceglierlo o toglierlo; **Altro…** ne aggiunge altri | il formato dell'ultima esportazione; PES la prima volta | PES, DST, JEF, EXP, VP3, XXX, SVG e gli altri |
 
 Il pulsante sotto dice quanti file farà: **Esporta 3 file come ZIP**. I file vanno in un unico archivio ZIP e si chiamano come in Ink/Stitch: «000-Anna.pes, 001-Bruno.pes …». Il programma ricorda i testi, il separatore e i formati.
 

@@ -107,7 +107,7 @@ The **Batch lettering** section of the **Properties** panel is closed at the sta
 |---|---|---|---|
 | The texts box | The texts, one per line | empty | |
 | **Separator** | «What separates the texts.» With a separator other than a new line, type `\n` for a line break inside a text | **New line** | **New line**, **Semicolon ;**, **Comma ,**, **Bar \|** |
-| **Formats** | The file formats: every text is exported in each. Click a format to choose or remove it; **More…** adds others | the format of the last export; PES the first time | PES, DST, JEF, EXP, VP3, HUS, XXX, SVG and the others |
+| **Formats** | The file formats: every text is exported in each. Click a format to choose or remove it; **More…** adds others | the format of the last export; PES the first time | PES, DST, JEF, EXP, VP3, XXX, SVG and the others |
 
 The button below says how many files it will make: **Export 3 files as ZIP**. The files go into a single ZIP archive and are named as in Ink/Stitch: «000-Anna.pes, 001-Ben.pes …». The program remembers the texts, the separator and the formats.
 
