@@ -7,6 +7,7 @@ import type { DesignObject, PlanData, Vec2 } from "../types";
 import { FLAG } from "../types";
 import { t } from "../nova/i18n/filum";
 import { snapPins } from "../nova/sequence/snap";
+import { inBranch } from "../nova/sequence/branch";
 
 export type HandleKind = "angle" | "spacing" | "center" | "width-l" | "width-r" | "reverse" | "start" | "end" | "text-arc" | "text-spacing" | "guide" | "ripple";
 
@@ -165,7 +166,8 @@ export function computeHandles(o: DesignObject, index: number, plan: PlanData | 
   }
   // start / end pins: user-set, or where the engine currently starts/ends
   const ends = plan ? stitchEnds(plan, index) : null;
-  if (st.type !== "none" && st.type !== "manual") {
+  // NOVAstitch (branching invisible to the user, 03/12): a piece or a link of a «Dividi e dirigi» group shows no S and E of its own
+  if (st.type !== "none" && st.type !== "manual" && !inBranch(o.id)) {
     const s = o.start ?? ends?.[0];
     const e = o.end ?? ends?.[1];
     if (s) out.push({ kind: "start", objId: o.id, p: s, auto: !o.start });
