@@ -277,6 +277,14 @@ const SHOTS = {
     },
     clip: (p) => clipOf(p, [".dialog"]),
   },
+  // 4.1 Il pannello Proprietà di un riempimento del disegno d'esempio
+  "04-01-proprieta": {
+    async do(p) {
+      await run(p, `const o = s.doc.objects[3]; s.setTool("select"); s.select([o.id])`);
+      await wait(p, 600);
+    },
+    clip: (p) => clipOf(p, [".side-panel.inspector"], 0),
+  },
 };
 
 // ---------------------------------------------------------------- giro

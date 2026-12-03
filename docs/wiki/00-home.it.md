@@ -41,7 +41,18 @@ Questo manuale descrive la versione 0.3, in modalità Studio.
 - [3.8 Digitalizza un'immagine](03-08-digitize.it.md)
 - [3.9 Ricostruisci le forme dai punti](03-09-rebuild.it.md)
 
-**4. Tipi di punto** — in preparazione
+**4. Tipi di punto**
+
+- [4.1 Le proprietà del punto](04-01-properties.it.md)
+- [4.2 Punto dritto](04-02-running.it.md)
+- [4.3 Punto manuale](04-03-manual.it.md)
+- [4.4 Satin](04-04-satin.it.md)
+- [4.5 Riempimento tatami](04-05-tatami.it.md)
+- [4.6 Altri riempimenti](04-06-fills.it.md)
+- [4.7 Varietà di punto e Bisatin](04-07-varieties.it.md)
+- [4.8 Direzione dei punti](04-08-direction.it.md)
+- [4.9 Sfumature e densità](04-09-gradients.it.md)
+- [4.10 Punto croce e tartan](04-10-cross-tartan.it.md)
 
 **5. Strumenti satin** — in preparazione
 
