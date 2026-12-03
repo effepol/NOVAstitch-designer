@@ -4,12 +4,14 @@
 // 2. After an SVG import: a module's step gets the imported objects and may return them changed.
 // 3. Dragging on a canvas layer: onDrag gets start, move and end (mm, with the view); a layer that takes
 //    the start keeps the drag to the release, and Filum does not move the selection.
+// 4. After an edit that adds, removes or moves objects: a module's pass may change the document, inside
+//    the same undo step (one Undo goes back to before both).
 
 import { check, done } from "./testkit";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
-import { emptyDoc } from "../../store";
+import { emptyDoc, liveCheckpoint, useStore } from "../../store";
 import {
   layerClick,
   layerDragEnd,
@@ -18,7 +20,10 @@ import {
   layerDragging,
   layerHit,
   objectDoubleClick,
+  editChange,
   registerCanvasLayer,
+  registerEditPass,
+  runEditPasses,
   registerImportStep,
   registerObjectDoubleClick,
   runImportSteps,
@@ -85,5 +90,52 @@ check(!layerDragStart([50, 50], view) && !layerDragging() && got.length === 0, "
 offLayer();
 check(/if \(layerDragging\(\)\) \{[\s\S]{0,200}layerDragTo\(toMm\(e\)/.test(canvas) && /if \(layerDragStart\(lp\.p, [\s\S]{0,200}return;\s*\n\s*\}\s*\n\s*layerReplayRef\.current = true;/.test(canvas), "the canvas: a press that becomes a drag goes to the layer if it takes it, and Filum does not move the selection");
 check(/if \(layerDragging\(\)\) \{\s*\n\s*layerDragEnd\(toMm\(e\)/.test(canvas), "the canvas: the release ends the layer's drag");
+
+// --- 4. after an edit
+const line = (id: string, x: number): DesignObject => ({ ...obj(id), paths: [{ closed: false, nodes: [{ p: [x, 0] }, { p: [x + 10, 0] }] }] }) as DesignObject;
+const start = (): StitchDocument => ({ ...emptyDoc(), objects: [line("a", 0), line("b", 20), line("c", 40)] });
+useStore.setState({ doc: start(), past: [], future: [], selection: [] });
+const st = () => useStore.getState();
+// no pass: every command as today
+st().commit((d) => ({ ...d, objects: d.objects.filter((x) => x.id !== "b") }));
+check(st().doc.objects.map((x) => x.id).join() === "a,c" && st().past.length === 1, "no pass: deleting is as today (one undo step)");
+st().undo();
+const seen: string[] = [];
+const offPass = registerEditPass({
+  id: "test.regroup",
+  module: "test",
+  pass: (c) => {
+    seen.push(`+${c.added.join("")} -${c.removed.join("")} ~${c.moved.join("")}`);
+    // the test module marks its group again: the first remaining object gets a new name
+    return { ...c.after, objects: c.after.objects.map((x, i) => (i === 0 ? { ...x, name: "rifatto" } : x)) };
+  },
+});
+st().commit((d) => ({ ...d, objects: d.objects.filter((x) => x.id !== "b") }));
+check(seen.at(-1) === "+ -b ~" && st().doc.objects[0].name === "rifatto", "after a deletion the test pass is called (b removed) and changes the document");
+check(st().past.length === 1, "one undo step for the command and the pass");
+st().undo();
+check(st().doc.objects.map((x) => `${x.id}:${x.name}`).join() === "a:a,b:b,c:c", "one Undo goes back to before both");
+st().commit((d) => ({ ...d, objects: d.objects.map((x) => (x.id === "a" ? { ...x, stitch: { ...x.stitch } } : x)) }));
+check(seen.length === 1 && st().doc.objects[0].name === "a", "an edit that adds, removes and moves nothing: the pass is not called");
+st().undo();
+// a canvas drag: its press opened the undo step (checkpoint), the moves are live, the release runs the passes
+st().checkpoint();
+st().liveUpdate((d) => ({ ...d, objects: d.objects.map((x) => (x.id === "c" ? line("c", 45) : x)) }));
+const cp = liveCheckpoint();
+const s0 = st();
+if (cp && s0.doc !== cp) {
+  const next = runEditPasses(cp, s0.doc);
+  if (next !== s0.doc) s0.set({ doc: next });
+}
+st().dropCheckpoint();
+check(seen.at(-1) === "+ -  ~c".replace("  ", " ") && st().doc.objects[0].name === "rifatto", "a moved object (drag): the pass is called at the release");
+check(st().past.length === 1, "the drag and the pass: one undo step");
+st().undo();
+check(st().doc.objects.find((x) => x.id === "c")!.paths[0].nodes[0].p[0] === 40 && st().doc.objects[0].name === "a", "one Undo goes back to before the drag and the pass");
+offPass();
+check(runEditPasses(start(), { ...start(), objects: [] }).objects.length === 0, "pass removed: as today");
+check(editChange(start(), { ...start(), objects: [...start().objects, line("d", 60)] })?.added.join() === "d", "editChange: what was added");
+check(/const doc = runEditPasses\(s\.doc, recordEdits\(/.test(src("store.ts")), "store.commit runs the passes inside the command's undo step");
+check(/const cp = liveCheckpoint\(\);\s*\n\s*if \(cp && s\.doc !== cp\) \{\s*\n\s*const next = runEditPasses\(cp, s\.doc\);/.test(canvas), "the canvas runs them at the end of a drag, before the undo step closes");
 
 done("agganci: doppio clic, dopo l'import, trascinamento sui livelli");

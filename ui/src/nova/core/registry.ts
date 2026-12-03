@@ -623,3 +623,53 @@ export function runImportSteps(objects: DesignObject[], info: { format: "svg"; d
   }
   return out;
 }
+
+// ---------------------------------------------------------------------------
+// After an edit of the design (03/12; module m redoes the groups with automatic S/E whose neighbours changed)
+
+/** What an edit did to the objects: ids added, removed, and moved (their outlines changed). */
+export interface EditChange {
+  before: StitchDocument;
+  after: StitchDocument;
+  added: string[];
+  removed: string[];
+  moved: string[];
+}
+
+export interface EditPassEntry extends Entry {
+  /** Called after an edit that added, removed or moved objects; returns the document changed (or nothing). */
+  pass(change: EditChange): StitchDocument | void;
+}
+const editPasses = registry<EditPassEntry>("Edit pass");
+export const registerEditPass = editPasses.add;
+
+/** The objects an edit added, removed or moved; null when it touched none of that. */
+export function editChange(before: StitchDocument, after: StitchDocument): EditChange | null {
+  if (before.objects === after.objects) return null;
+  const was = new Map(before.objects.map((o) => [o.id, o]));
+  const now = new Set(after.objects.map((o) => o.id));
+  const added = after.objects.filter((o) => !was.has(o.id)).map((o) => o.id);
+  const removed = before.objects.filter((o) => !now.has(o.id)).map((o) => o.id);
+  const moved = after.objects.filter((o) => was.has(o.id) && was.get(o.id)!.paths !== o.paths).map((o) => o.id);
+  return added.length || removed.length || moved.length ? { before, after, added, removed, moved } : null;
+}
+
+/**
+ * The document after an edit, through the registered passes (in order): Filum calls it inside the edit's own
+ * undo step, so one Undo goes back to before both. No pass, or an edit that touched no object: `after` itself.
+ */
+export function runEditPasses(before: StitchDocument, after: StitchDocument): StitchDocument {
+  const list = editPasses.list();
+  if (!list.length) return after;
+  const change = editChange(before, after);
+  if (!change) return after;
+  let doc = after;
+  for (const p of list) {
+    try {
+      doc = p.pass({ ...change, after: doc }) ?? doc;
+    } catch (e) {
+      console.error(`nova: edit pass "${p.id}" failed`, e);
+    }
+  }
+  return doc;
+}

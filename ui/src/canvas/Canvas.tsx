@@ -23,7 +23,7 @@ import {
   defaultStitch,
   type Box,
 } from "../lib/geometry";
-import { activeThreadOf, useStore } from "../store";
+import { activeThreadOf, liveCheckpoint, useStore } from "../store";
 import type { DesignObject, NodeRef, PathNode, ReferenceImage, StitchDocument, StitchParams, SubPath, Vec2 } from "../types";
 import { bendSegment, handlesCollinear, isRailSatin, joinNodes, moveNodes, nodeKey, nodesInBox, railMap } from "../lib/nodeOps";
 import { syncAll } from "../lib/nodeActions";
@@ -100,7 +100,7 @@ import { pruneGroups } from "../lib/layerRows";
 import { freshCopies } from "../lib/copies";
 import { transformable } from "../lib/textSettle";
 import { loadFont } from "../lib/fonts";
-import { layerClick, layerDragEnd, layerDragStart, layerDragTo, layerDragging, layerHit, objectDoubleClick, onCanvasRedraw } from "../nova/core/registry";
+import { runEditPasses, layerClick, layerDragEnd, layerDragStart, layerDragTo, layerDragging, layerHit, objectDoubleClick, onCanvasRedraw } from "../nova/core/registry";
 import { HINT_MS, hintVisible, onToolPicked } from "../nova/core/canvasHint";
 import { t, tn } from "../nova/i18n/filum";
 import { activateDrawingTool, activeStitchLine, drawingTool, drawingToolHint, oneToOneScale, setCanvasPointer, setFilumLastPoint, systemCursorHidden, toolKey, toolPointer, useRegistry, type ToolPointerEvent } from "../nova/core/registry";
@@ -2421,6 +2421,13 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
     // the drag's transform is done: the plan follows the document again
     if (s.live) s.liveTransform(null);
     if (!d) return;
+    // NOVAstitch (03/12): a drag that added, removed or moved objects goes through the modules' passes,
+    // inside the undo step its press opened (nova/core/registry)
+    const cp = liveCheckpoint();
+    if (cp && s.doc !== cp) {
+      const next = runEditPasses(cp, s.doc);
+      if (next !== s.doc) s.set({ doc: next });
+    }
     // a click or a drag that changed nothing: no undo step, the redo steps stay
     s.dropCheckpoint();
     if (d.kind === "move" || d.kind === "scale" || d.kind === "rotate" || d.kind === "skew" || d.kind === "pivot") {
