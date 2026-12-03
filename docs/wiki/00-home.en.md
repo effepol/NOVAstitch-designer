@@ -68,7 +68,10 @@ This manual describes version 0.3, in Studio mode.
 - [6.3 Layered 3D](06-03-layered.en.md)
 - [6.4 Knockdown, cutwork and basting](06-04-knockdown.en.md)
 
-**7. Lettering** — in preparation
+**7. Lettering**
+
+- [7.1 The Lettering tool](07-01-text.en.md)
+- [7.2 Lettering tools](07-02-text-tools.en.md)
 
 **8. Stitch order** — in preparation
 
