@@ -408,9 +408,23 @@ function front(L, lang, toc, contentPages) {
   centre(pdfSafe(tx.version), 182, 10, { color: GREY });
   cover.push({ k: "rect", x: MARGIN + 30, y: 192, w: WIDTH - 60, h: 0.5, fill: RED });
 
-  // l'indice: le righe e quante pagine prende
-  const PER = 52;
-  const tocPages = Math.max(1, Math.ceil(toc.length / PER));
+  // l'indice: le righe divise in pagine secondo l'altezza, con il titolo di un
+  // capitolo mai da solo in fondo a una pagina
+  const rowH = (e) => pt2mm(e.level === 0 ? 10.5 : BODY) * 1.55 + (e.level === 0 ? 2 : 0);
+  const bottom = A4.h - MARGIN - 8;
+  const tocChunks = [[]];
+  let fill = MARGIN + 30;
+  toc.forEach((e, i) => {
+    const next = toc[i + 1];
+    const need = rowH(e) + (e.level === 0 && next ? rowH(next) : 0);
+    if (fill + need > bottom && tocChunks.at(-1).length) {
+      tocChunks.push([]);
+      fill = MARGIN + 30;
+    }
+    tocChunks.at(-1).push(e);
+    fill += rowH(e);
+  });
+  const tocPages = tocChunks.length;
   const offset = 1 + tocPages; // copertina + indice
   const out = [];
   for (let p = 0; p < tocPages; p++) {
@@ -421,7 +435,7 @@ function front(L, lang, toc, contentPages) {
     it.push({ k: "rect", x: MARGIN, y: MARGIN + 9.5, w: WIDTH, h: 0.4, fill: RED });
     it.push({ k: "text", x: MARGIN, y: MARGIN + 22, size: 16, text: tx.contents, bold: true, color: RED });
     let y = MARGIN + 30;
-    for (const e of toc.slice(p * PER, (p + 1) * PER)) {
+    for (const e of tocChunks[p]) {
       const size = e.level === 0 ? 10.5 : BODY;
       if (e.level === 0) y += 2;
       const num = String(e.page + offset);
