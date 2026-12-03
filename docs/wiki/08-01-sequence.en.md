@@ -85,7 +85,6 @@ With a row reached with the `Tab` key:
 
 ## Common mistakes
 
-- **«I can't find the Layers tab».** It is gone: objects, groups, the eye and the lock are in the **Sequence**.
 - **«The order in the panel is upside down».** In the **Sequence** the first at the top is the first sewn: what is lower is sewn later, so on top.
 - **«The numbers skip».** There is a lettering: one row, but one place for each of its objects.
 - **«I click the lock stitches and nothing changes».** Lock stitches are made only if they are on for the whole design: **Design** panel, **Stitch-out** section, **Tie-in / tie-off**.
