@@ -61,7 +61,12 @@ This manual describes version 0.3, in Studio mode.
 - [5.3 Split and direct](05-03-split-direct.en.md)
 - [5.4 Satin corners](05-04-corners.en.md)
 
-**6. Appliqué and raised work** — in preparation
+**6. Appliqué and raised work**
+
+- [6.1 Appliqué](06-01-applique.en.md)
+- [6.2 3D foam](06-02-foam.en.md)
+- [6.3 Layered 3D](06-03-layered.en.md)
+- [6.4 Knockdown, cutwork and basting](06-04-knockdown.en.md)
 
 **7. Lettering** — in preparation
 
