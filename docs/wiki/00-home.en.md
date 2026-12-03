@@ -54,7 +54,12 @@ This manual describes version 0.3, in Studio mode.
 - [4.9 Gradients and density](04-09-gradients.en.md)
 - [4.10 Cross stitch and tartan](04-10-cross-tartan.en.md)
 
-**5. Satin tools** — in preparation
+**5. Satin tools**
+
+- [5.1 Satin column](05-01-satin-column.en.md)
+- [5.2 Two-rail satin](05-02-two-rails.en.md)
+- [5.3 Split and direct](05-03-split-direct.en.md)
+- [5.4 Satin corners](05-04-corners.en.md)
 
 **6. Appliqué and raised work** — in preparation
 

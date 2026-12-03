@@ -54,7 +54,12 @@ Questo manuale descrive la versione 0.3, in modalità Studio.
 - [4.9 Sfumature e densità](04-09-gradients.it.md)
 - [4.10 Punto croce e tartan](04-10-cross-tartan.it.md)
 
-**5. Strumenti satin** — in preparazione
+**5. Strumenti satin**
+
+- [5.1 Colonna satin](05-01-satin-column.it.md)
+- [5.2 Satin a due binari](05-02-two-rails.it.md)
+- [5.3 Dividi e dirigi](05-03-split-direct.it.md)
+- [5.4 Angoli del satin](05-04-corners.it.md)
 
 **6. Applicazioni e rilievi** — in preparazione
 
