@@ -85,7 +85,6 @@ Con una riga scelta con il tasto `Tab`:
 
 ## Errori tipici
 
-- **«Non trovo la scheda Livelli».** Non c'è più: gli oggetti, i gruppi, l'occhio e il lucchetto sono nella **Sequenza**.
 - **«L'ordine nel pannello è al contrario».** Nella **Sequenza** il primo in alto è il primo cucito: ciò che sta più in basso è cucito dopo, quindi sopra.
 - **«I numeri saltano».** C'è una scritta: una riga sola, ma un posto per ogni suo oggetto.
 - **«Clicco le fermature e non cambia niente».** Le fermature si fanno solo se sono accese per tutto il disegno: pannello **Disegno**, sezione **Cucitura**, **Fermatura iniziale / finale**.
