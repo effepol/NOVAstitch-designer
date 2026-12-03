@@ -515,7 +515,15 @@ try {
     // eccezioni legate a una schermata (eccezioni-i3.json, «schermate»; Architetto, 25/11): su quella schermata la
     // scritta «riferimento» di Filum 0.2.1 vale «oggi», letta come le scritte di oggi (‹app› = il nome del programma)
     for (const [id, voci] of Object.entries(json("eccezioni-i3.json").schermate ?? {}))
-      if (ref[id]) for (const v of voci) ref[id] = ref[id].map((s) => (s === v.riferimento ? app(swap(oggi)([v.oggi.replaceAll("‹app›", appNow)]))[0] : s));
+      if (ref[id])
+        for (const v of voci) {
+          // «aggiunta» (correzioni della build 0.3.0-3, voce 2): una scritta che su quella schermata c'è in più per decisione
+          if (v.aggiunta) {
+            if (!ref[id].includes(v.aggiunta)) ref[id] = [...ref[id], v.aggiunta];
+            continue;
+          }
+          ref[id] = ref[id].map((s) => (s === v.riferimento ? app(swap(oggi)([v.oggi.replaceAll("‹app›", appNow)]))[0] : s));
+        }
     // le chiavi dell'elenco «tolte» (Architetto, 02/12): la loro scritta non è richiesta sulle loro schermate
     Object.assign(ref, withoutRemoved(ref, json("eccezioni-i3.json").tolte, json("origine-0.2.1.json")));
     // …e la schermata di una scheda tolta, al posto saltato (Architetto, 02/12)
