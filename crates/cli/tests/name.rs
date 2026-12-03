@@ -19,6 +19,6 @@ fn the_command_is_novastitch_and_its_help_says_so() {
 fn the_source_and_the_guide_name_no_filum_command() {
     let src = include_str!("../src/main.rs");
     assert!(!src.lines().filter(|l| l.starts_with("//! ")).any(|l| l.starts_with("//! filum ")), "the examples at the top use `novastitch`");
-    let guide = include_str!("../../../docs/wiki/Command-Line.md");
+    let guide = include_str!("../COMMAND-LINE.md");
     assert!(!guide.contains("filum convert") && !guide.contains("filum info") && !guide.contains("filum formats"), "the guide uses `novastitch`");
 }
