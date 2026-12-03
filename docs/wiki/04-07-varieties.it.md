@@ -24,8 +24,6 @@ La riga **Varietà** mostra delle schede, ognuna con il disegno dei punti e il n
 | **Rotante** | tatami | Punti di 4 mm, con uno spostamento che cala a poco a poco da una fila all'altra, su dodici file |
 | **Zig-zag** | tatami | Punti di 4 mm, con uno spostamento che va e torna su dodici file: i punti d'ago disegnano uno zig-zag |
 
-I valori di **Lungo-corto** sono provvisori: saranno controllati alla prima prova di cucitura.
-
 Tornando a **Normale**, il tatami tiene la lunghezza del punto che ha. Se i valori dell'oggetto non corrispondono a nessuna varietà, il pannello dice «Valori propri (non in libreria)».
 
 Sul satin la varietà decide dove si dividono i punti lunghi: un punto lungo al massimo quanto la lunghezza più lunga della varietà resta intero.
@@ -40,7 +38,7 @@ Con **Casuale** acceso, lunghezze e spostamenti sono casuali dentro due interval
 | **Spostamento** min e max | Lo spostamento da una fila all'altra, come parte della lunghezza | da 0 a 1 | da 0 a 1 |
 | **Seme** | Lo stesso seme dà sempre gli stessi punti | 1 | da 1 a 9973 |
 
-**Nuovo seme** dà un altro seme: altri punti casuali. Anche questi intervalli sono provvisori.
+**Nuovo seme** dà un altro seme: altri punti casuali.
 
 ## Le tue varietà
 

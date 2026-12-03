@@ -24,8 +24,6 @@ The **Variety** row shows cards, each with a drawing of the stitches and the nam
 | **Rotating** | tatami | 4 mm stitches, with a shift that drops little by little from row to row, over twelve rows |
 | **Zigzag** | tatami | 4 mm stitches, with a shift that goes and comes back over twelve rows: the needle points draw a zig-zag |
 
-The **Long-short** values are provisional: they will be checked at the first stitch-out.
-
 Going back to **Normal**, the tatami keeps the stitch length it has. If the object's values match no variety, the panel says «Own values (not in the library)».
 
 On a satin the variety decides where long stitches are split: a stitch no longer than the variety's longest length stays whole.
@@ -40,7 +38,7 @@ With **Random** on, lengths and shifts are random within two ranges:
 | **Shift** min and max | The shift from one row to the next, as a share of the length | 0 to 1 | 0 to 1 |
 | **Seed** | The same seed always gives the same stitches | 1 | 1 to 9973 |
 
-**New seed** gives another seed: other random stitches. These ranges are provisional too.
+**New seed** gives another seed: other random stitches.
 
 ## Your own varieties
 
