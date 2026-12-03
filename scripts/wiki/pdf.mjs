@@ -10,8 +10,8 @@
 // manuale A4 per lingua: copertina, indice, i capitoli. Il disegno delle pagine
 // è quello del modulo l, riusato senza cambiarlo: pagesPdf (ui/src/nova/worksheet/pdf.ts)
 // con le sue misure (layout.ts: A4, margini, rosso #CC1219, Courier) e il logo a
-// puntini (logo.ts). Le immagini, che pagesPdf non disegna, vanno sul PDF già
-// fatto con pdf-lib, nei riquadri che l'impaginazione ha lasciato per loro.
+// puntini (logo.ts). Le schermate (PNG) sono elementi immagine di pagesPdf
+// (Item `image` di layout.ts); pdf-lib serve solo a scrivere la lingua del documento.
 
 import { mkdtempSync, readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -170,7 +170,8 @@ async function layout(lang) {
   const { A4, MARGIN, WIDTH, RED, GREY, charMm } = L;
   const tx = T[lang];
   const pages = [];
-  const images = [];
+  /** I byte di ogni PNG, letti una volta: pagesPdf incorpora una volta sola gli stessi byte. */
+  const png = new Map();
   const toc = [];
   const TOP = MARGIN + 14;
   const BOTTOM = A4.h - MARGIN - 6;
@@ -340,7 +341,9 @@ async function layout(lang) {
 
   function image(src, alt) {
     const file = join(WIKI, src);
-    const { w, h } = pngSize(readFileSync(file));
+    if (!png.has(file)) png.set(file, readFileSync(file));
+    const bytes = png.get(file);
+    const { w, h } = pngSize(bytes);
     const MAXH = 125;
     const k = Math.min(WIDTH / w, 0.2, MAXH / h);
     const iw = w * k;
@@ -349,7 +352,7 @@ async function layout(lang) {
     y += 2;
     const x = MARGIN + (WIDTH - iw) / 2;
     items.push({ k: "rect", x: x - 0.3, y: y - 0.3, w: iw + 0.6, h: ih + 0.6, stroke: "#BBBBBB", lw: 0.4 });
-    images.push({ page: pages.length - 1, x, y, w: iw, h: ih, file });
+    items.push({ k: "image", x, y, w: iw, h: ih, bytes, type: "png" });
     y += ih + 1;
     if (alt) {
       const capChars = Math.floor(WIDTH / charMm(SMALL));
@@ -389,7 +392,7 @@ async function layout(lang) {
       else if (b.t === "img") image(b.src, b.alt);
     }
   }
-  return { L, pages, images, toc };
+  return { L, pages, toc };
 }
 
 // ------------------------------------------------------------ copertina, indice, numeri di pagina
@@ -444,20 +447,12 @@ function front(L, lang, toc, contentPages) {
 
 /** I byte del manuale di una lingua. */
 export async function buildManual(lang) {
-  const { L, pages, images, toc } = await layout(lang);
-  const { all, offset } = front(L, lang, toc, pages);
+  const { L, pages, toc } = await layout(lang);
+  const { all } = front(L, lang, toc, pages);
   const bytes = await L.pagesPdf(all, `NOVAstitch Designer — ${T[lang].manual}`);
-  // le immagini, nei riquadri lasciati per loro (pagesPdf non le disegna)
+  // la lingua del documento (pagesPdf non la scrive)
   const { PDFDocument } = uiRequire("pdf-lib");
   const pdf = await PDFDocument.load(bytes);
-  const PT = 72 / 25.4;
-  const cache = new Map();
-  for (const im of images) {
-    let img = cache.get(im.file);
-    if (!img) cache.set(im.file, (img = await pdf.embedPng(readFileSync(im.file))));
-    const page = pdf.getPage(im.page + offset);
-    page.drawImage(img, { x: im.x * PT, y: (L.A4.h - im.y - im.h) * PT, width: im.w * PT, height: im.h * PT });
-  }
   pdf.setLanguage(lang);
   return { bytes: await pdf.save(), pages: pdf.getPageCount(), file: T[lang].file };
 }
