@@ -1,3 +1,4 @@
+import { isEmbroideryKey } from "../nova/core/fontSources";
 import type {
   AppliqueParams,
   DesignOptions,
@@ -363,7 +364,8 @@ export function transformObject(o: DesignObject, m: Mat, rotationDeg = 0): Desig
     const t = o.text;
     // embroidery fonts keep their spacing at the font's own size (it scales with
     // the letters already); outline fonts' spacing is in mm
-    const spaced = t.font.startsWith("emb:") || t.font.startsWith("inkfont:") ? 1 : scale;
+    // NOVAstitch: a registered source's fonts are embroidery fonts too (nova/core/fontSources)
+    const spaced = isEmbroideryKey(t.font) ? 1 : scale;
     out.text = {
       ...t,
       anchor: applyMat(m, t.anchor),
