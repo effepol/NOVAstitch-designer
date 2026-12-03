@@ -213,3 +213,18 @@ export function dropOnto(doc: StitchDocument, from: string[], to: string[], at: 
   const next = [...rest.slice(0, toIndex), ...ids, ...rest.slice(toIndex)];
   return next.every((id, i) => id === all[i]) ? null : { ids, toIndex };
 }
+
+/**
+ * The selection after a click on a row (correction 4 of build 0.3.0-2, 03/12; as on the design):
+ * with Ctrl/Cmd or Shift the row's objects are added, or taken away when they are all selected
+ * already; without keys the row's objects replace the selection. A row is added or taken away whole.
+ */
+export function clickSelection(selection: string[], ids: string[], additive: boolean): string[] {
+  if (!additive) return [...ids];
+  const has = new Set(selection);
+  if (ids.length && ids.every((id) => has.has(id))) {
+    const out = new Set(ids);
+    return selection.filter((id) => !out.has(id));
+  }
+  return [...selection, ...ids.filter((id) => !has.has(id))];
+}

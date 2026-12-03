@@ -20,7 +20,7 @@ import { currentMode } from "../core/mode";
 import { t, useLanguage } from "../core/i18n";
 import { LINK_CHOICES, linkChoice, withTie, tiesOf, type LinkChoice } from "./commands";
 import { focusRow } from "./events";
-import { dropOnto, panelRows, rowStitches, stitchesPerObject, uncoveredJoins, type SequenceRow } from "./rows";
+import { clickSelection, dropOnto, panelRows, rowStitches, stitchesPerObject, uncoveredJoins, type SequenceRow } from "./rows";
 import { LINK_COLOR, TIE_COLOR, linkKinds, type LinkKind } from "./overlay";
 import "./texts";
 
@@ -180,6 +180,19 @@ interface Handlers {
 
 const stop = (e: { stopPropagation(): void }) => e.stopPropagation();
 
+/** The keys held at a click on a row. */
+export type ClickKeys = { ctrlKey: boolean; metaKey: boolean; shiftKey: boolean };
+
+/**
+ * A click on a row (an object, a lettering, a «Dividi e dirigi» group, a group's header), as on
+ * the design (correction 4 of build 0.3.0-2): Ctrl/Cmd or Shift adds the row or takes it away,
+ * a click without keys selects only it. The selection is the store's: the design shows the same.
+ */
+export function rowClick(ids: string[], e?: ClickKeys): void {
+  const s = useStore.getState();
+  s.select(clickSelection(s.selection, ids, !!e && (e.ctrlKey || e.metaKey || e.shiftKey)));
+}
+
 function Row({
   r,
   n,
@@ -215,8 +228,8 @@ function Row({
   useEffect(() => {
     if (sel) el.current?.scrollIntoView?.({ block: "nearest" });
   }, [sel]);
-  const focus = () => {
-    useStore.getState().select(r.ids);
+  const focus = (e?: ClickKeys) => {
+    rowClick(r.ids, e);
     focusRow(r.key);
   };
   const tie = (end: "start" | "end") => {
@@ -236,11 +249,11 @@ function Row({
       style={{ ...COLUMNS, ...(depth ? ({ "--depth": depth } as CSSProperties) : {}), ...(dragging ? { opacity: 0.5 } : {}) }}
       tabIndex={0}
       data-nova-anchor="b.row"
-      onClick={focus}
+      onClick={(e) => focus(e)}
       onKeyDown={(e) => {
         if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
         e.preventDefault();
-        focus();
+        focus(e);
       }}
       draggable
       onDragStart={(e) => {
@@ -404,7 +417,7 @@ function automatic(r: SequenceRow, which: "start" | "end"): void {
 /** A group's header: fold, name (double-click to rename), eye, lock; dragging it moves all of it. */
 function GroupRow({ g, colors, sel, drop, h }: { g: GroupLayerRow; colors: string[]; sel: boolean; drop: "above" | "below" | null; h: Handlers }) {
   const [renaming, setRenaming] = useState(false);
-  const select = () => useStore.getState().select(g.ids);
+  const select = (e?: ClickKeys) => rowClick(g.ids, e);
   return (
     <div
       role="listitem"
@@ -412,12 +425,12 @@ function GroupRow({ g, colors, sel, drop, h }: { g: GroupLayerRow; colors: strin
       style={{ ...GROUP_COLUMNS, ...(g.depth ? ({ "--depth": g.depth } as CSSProperties) : {}) }}
       tabIndex={0}
       data-nova-anchor="b.group"
-      onClick={select}
+      onClick={(e) => select(e)}
       onKeyDown={(e) => {
         if (e.target !== e.currentTarget) return;
         if (e.key === "ArrowLeft" || e.key === "ArrowRight") setGroupsFolded([g.group], e.key === "ArrowLeft");
         else if (e.key === "F2") setRenaming(true);
-        else if (e.key === "Enter") select();
+        else if (e.key === "Enter") select(e);
         else return;
         e.preventDefault();
       }}
