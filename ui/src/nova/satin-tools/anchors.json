@@ -2,9 +2,9 @@
   "m.split.panel": "Il pannello «Dividi e dirigi» / The «Split and direct» panel",
   "m.split.unlink": "Il pulsante «Scollega» / The «Unlink» button",
   "m.corners.normal": "Il pulsante «Normale» degli angoli del satin / The «Normal» satin corners button",
-  "m.corners.mitred": "Il pulsante «Mitred» degli angoli del satin / The «Mitred» satin corners button",
-  "m.corners.capped": "Il pulsante «Capped» degli angoli del satin / The «Capped» satin corners button",
-  "m.corners.overlap": "Il pulsante «Overlap» degli angoli del satin / The «Overlap» satin corners button",
+  "m.corners.mitred": "Il pulsante «Mitrale» degli angoli del satin / The «Mitred» satin corners button",
+  "m.corners.capped": "Il pulsante «A cappuccio» degli angoli del satin / The «Capped» satin corners button",
+  "m.corners.overlap": "Il pulsante «Sovrapposto» degli angoli del satin / The «Overlap» satin corners button",
   "m.split.overlap": "Il campo «Sormonto» di «Dividi e dirigi» / The «Overlap» field of «Split and direct»",
   "m.split.editLines": "Il pulsante «Modifica linee» / The «Edit lines» button"
 }
