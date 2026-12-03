@@ -1,0 +1,103 @@
+// Module b — branching invisible to the user (contract, 03/12; «m parte 3» point 4 and the
+// answers to module b): a «Dividi e dirigi» group selected on the design shows its one start
+// (S) and one end (E), to drag. They snap as an ordinary object's do (part 4): inside the
+// shape it was made from or on its edge, holes included. At the release module m makes the
+// group again with them (m.split.setEnds): one command, one undo step. The canvas drag is
+// module 0's (onDrag on a registered layer).
+
+import type { PlanData, StitchDocument, Vec2 } from "../../types";
+import { planOf, useStore } from "../../store";
+import { registerCanvasLayer, redrawCanvas, type LayerDragEvent } from "../core/registry";
+import { runCommand } from "../core/commands";
+import { handleHit } from "../../canvas/handles";
+import { branchOf, type Branch } from "./branch";
+import { drawMarks, startEndMarks, type Mark } from "./overlay";
+import { snapPoint } from "./snap";
+
+/** The group the selection is (part of), when it is one group only. */
+export function selectedBranch(doc: StitchDocument, selection: string[]): Branch | null {
+  let b: Branch | null = null;
+  for (const id of selection) {
+    const x = branchOf(doc, id);
+    if (!x || (b && x !== b)) return null;
+    b = x;
+  }
+  return b;
+}
+
+/** The group's S and E pins (its own, or where it sews first and last). */
+export function groupPins(doc: StitchDocument, plan: Pick<PlanData, "coords" | "flags" | "objects"> | null, b: Branch): Mark[] {
+  return startEndMarks(doc, plan).filter((m) => b.ids.includes(m.objId));
+}
+
+/** A pin being dragged: which, of which group, where it is now (snapped). */
+let moving: { group: string; which: "start" | "end"; p: Vec2 } | null = null;
+
+/** The group whose pin is being dragged (the «Start and end» layer leaves it to the handles). */
+export const movingGroup = (): string | null => moving?.group ?? null;
+
+/** Where a pin dropped at `p` goes: inside the group's shape or on its edge (part 4's rule). */
+export const snapGroupEnd = (b: Branch, p: Vec2): Vec2 => snapPoint(b.g.source, p);
+
+/** The start and end module m makes the group with, after one pin moved to `p`; the other stays as it is (null: automatic). */
+export function movedEnds(b: Branch, which: "start" | "end", p: Vec2): { group: string; start: Vec2 | null; end: Vec2 | null } {
+  const q = snapGroupEnd(b, p);
+  return { group: b.g.id, start: which === "start" ? q : b.g.start, end: which === "end" ? q : b.g.end };
+}
+
+/** The selected group, and the plan of the document on screen (as the other layers of b: a stale plan of another document is not used). */
+const current = () => {
+  const s = useStore.getState();
+  const b = selectedBranch(s.doc, s.selection);
+  const stale = s.plan && s.plan.objects.every((k) => k < s.doc.objects.length) ? s.plan : null;
+  return { s, b, plan: planOf.get(s.doc) ?? stale };
+};
+
+function pinAt(p: Vec2, scale: number): { b: Branch; m: Mark } | null {
+  const { s, b, plan } = current();
+  if (!b) return null;
+  for (const m of groupPins(s.doc, plan, b)) if (handleHit({ kind: m.kind, objId: m.objId, p: m.p } as never, p, scale)) return { b, m };
+  return null;
+}
+
+/** A drag step on a pin (exported for the tests); true when the drag is the pin's. */
+export function dragGroupEnd(e: Pick<LayerDragEvent, "kind" | "p"> & { info: { scale: number } }): boolean {
+  if (e.kind === "start") {
+    const hit = pinAt(e.p, e.info.scale);
+    moving = hit ? { group: hit.b.g.id, which: hit.m.kind, p: hit.m.p } : null;
+    return !!moving;
+  }
+  const { s, b } = current();
+  if (!moving || !b || b.g.id !== moving.group) {
+    moving = null;
+    return false;
+  }
+  moving = { ...moving, p: snapGroupEnd(b, e.p) };
+  if (e.kind === "end") {
+    const which = moving.which;
+    moving = null;
+    runCommand("m.split.setEnds", movedEnds(b, which, e.p));
+    // the group is made again with new pieces: it stays selected
+    const g = useStore.getState().doc.nova?.splitGroups?.find((x) => x.id === b.g.id);
+    if (g) s.select([...g.pieceIds, ...g.linkIds]);
+  }
+  redrawCanvas();
+  return true;
+}
+
+/** The layer of the selected group's S and E handles; returns the function that removes it. */
+export function registerGroupEnds(): () => void {
+  return registerCanvasLayer({
+    id: "b.groupEnds",
+    module: "b",
+    order: 13,
+    draw: (ctx, info) => {
+      const { s, b, plan } = current();
+      if (!b) return;
+      const pins = groupPins(s.doc, plan, b).map((m) => (moving && moving.group === b.g.id && moving.which === m.kind ? { ...m, p: moving.p, auto: false } : m));
+      drawMarks(ctx, pins, info.scale);
+    },
+    hit: (p, info) => !!pinAt(p, info.scale),
+    onDrag: (e) => dragGroupEnd(e),
+  });
+}

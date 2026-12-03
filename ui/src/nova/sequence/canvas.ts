@@ -3,6 +3,8 @@
 
 import { planOf, useStore } from "../../store";
 import { registerCanvasLayer, registerToolbarButton, type ToolbarButtonEntry } from "../core/registry";
+import { movingGroup, registerGroupEnds } from "./groupEnds";
+import { branches } from "./branch";
 import { connectionAt, connections, drawConnections, drawMarks, drawNeighbors, neighborPoints, startEndMarks } from "./overlay";
 import { currentMode } from "../core/mode";
 import type { Vec2 } from "../../types";
@@ -79,7 +81,10 @@ export function registerCanvasViews(): () => void {
     draw: (ctx, info) => {
       if (!isOn("startEnd")) return;
       const { doc, plan } = current();
-      drawMarks(ctx, startEndMarks(doc, plan), info.scale);
+      // a group's pin being dragged: drawn by its handles only
+      const g = movingGroup();
+      const b = g ? branches(doc).find((x) => x.g.id === g) : undefined;
+      drawMarks(ctx, startEndMarks(doc, plan).filter((m) => !b || !b.ids.includes(m.objId)), info.scale);
     },
   });
   // the selected object's neighbours in sewing order: where the one before ends, where the next starts
@@ -92,7 +97,10 @@ export function registerCanvasViews(): () => void {
       drawNeighbors(ctx, neighborPoints(doc, plan, useStore.getState().selection), info.scale);
     },
   });
+  // the selected «Dividi e dirigi» group's S and E, to drag (branching invisible to the user)
+  const offGroupEnds = registerGroupEnds();
   return () => {
+    offGroupEnds();
     offNeighbors();
     offOptions();
     offLinks();
