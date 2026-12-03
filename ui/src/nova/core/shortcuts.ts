@@ -11,6 +11,9 @@ export interface ShortcutGroup {
   rows: ShortcutRow[];
 }
 
+import { drawingTools } from "./registry";
+import { t } from "./i18n";
+
 let filum: () => ShortcutGroup[] = () => [];
 let source: ((filum: ShortcutGroup[]) => ShortcutGroup[]) | null = null;
 
@@ -29,7 +32,7 @@ export function setShortcutSource(fn: (filum: ShortcutGroup[]) => ShortcutGroup[
 
 /** The list the window and the PDF show: the source's, else Filum's. A source that fails: Filum's. */
 export function shortcutGroups(): ShortcutGroup[] {
-  const own = filum();
+  const own = withToolKeys(filum());
   if (!source) return own;
   try {
     return source(own);
@@ -37,6 +40,15 @@ export function shortcutGroups(): ShortcutGroup[] {
     console.error("nova: the shortcut list failed; Filum's is shown", e);
     return own;
   }
+}
+
+/** The keys of the modules' drawing tools (03/12), after Filum's tools (its second group), marked with their module. */
+function withToolKeys(groups: ShortcutGroup[]): ShortcutGroup[] {
+  const rows: ShortcutRow[] = drawingTools()
+    .filter((d) => d.key)
+    .map((d) => [d.key!.toUpperCase(), t(d.label), d.module]);
+  if (!rows.length || groups.length < 2) return rows.length ? [...groups, { group: t("core.shortcuts.tools"), rows }] : groups;
+  return groups.map((g, i) => (i === 1 ? { ...g, rows: [...g.rows, ...rows] } : g));
 }
 
 /** The command of module l that makes the PDF (the Help menu's item). */
