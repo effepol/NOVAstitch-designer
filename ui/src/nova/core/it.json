@@ -30,5 +30,22 @@
   "core.threads.add": "Aggiungi un filo",
   "core.help.shortcuts_pdf": "Scorciatoie da tastiera (PDF)",
   "core.shortcuts.tools": "Strumenti",
-  "core.rebuild.shape_copy": "{name} (forma)"
+  "core.rebuild.shape_copy": "{name} (forma)",
+  "core.shortcuts.nudge": "Sposta di {mm} mm ({big} mm)",
+  "core.shortcuts.nudge_points": "Sposta i punti di {mm} mm ({big} mm)",
+  "core.names.satin": "Satin",
+  "core.names.fill": "Riempimento",
+  "core.names.running": "Punto dritto",
+  "core.names.ellipse": "Ellisse",
+  "core.names.rectangle": "Rettangolo",
+  "core.names.rounded_rectangle": "Rettangolo arrotondato",
+  "core.names.polygon": "Poligono a {n} lati",
+  "core.names.star": "Stella a {n} punte",
+  "core.digitize.busy.drawing_lines": "Disegno le linee (IA)…",
+  "core.digitize.busy.detecting_edges": "Cerco i bordi (IA)…",
+  "core.digitize.busy.analysing_objects": "Analizzo gli oggetti (IA)…",
+  "core.digitize.busy.reading_text": "Leggo il testo (IA)…",
+  "core.digitize.busy.reducing_colours": "Riduco i colori…",
+  "core.digitize.busy.building_stitches": "Costruisco i punti…",
+  "core.digitize.none_m": "Nessuno"
 }

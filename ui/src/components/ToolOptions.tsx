@@ -1,7 +1,7 @@
 // Context bar while a drawing tool is active: what the tool will create and
 // how it behaves.
 
-import { AlignHorizontalJustifyCenter, Combine, AlignVerticalJustifyCenter, CircleDashed, Hexagon, Link2, PenLine, PenTool, Scissors, Spline, Square, Star, Trash2 } from "lucide-react";
+import { AlignHorizontalJustifyCenter, Combine, AlignVerticalJustifyCenter, CircleDashed, Hexagon, Link2, PenLine, PenTool, Scissors, Spline, Square, Star, Trash2, Waypoints } from "lucide-react";
 import { MoveHorizontal } from "lucide-react";
 import { GradientTool, StitchAngle, StitchLength, StitchSatin } from "../icons/stitch";
 import { alignSelected, breakNodes, deleteNodes, joinSelected, nodeType, segmentType, toggleClosedSelected } from "../lib/nodeActions";
@@ -15,7 +15,7 @@ import { Num } from "./ui";
 import { GuideActions } from "./SatinGuides";
 import { t, tn } from "../nova/i18n/filum";
 
-type DrawTool = "pen" | "freehand" | "satin";
+type DrawTool = "pen" | "curve" | "freehand" | "satin";
 
 function Seg<T extends string>({ value, options, onChange, label }: { value: T; options: [T, string, string?][]; onChange: (v: T) => void; label: string }) {
   return (
@@ -32,12 +32,13 @@ function Seg<T extends string>({ value, options, onChange, label }: { value: T; 
 export function ToolOptionsBar({ tool }: { tool: DrawTool }) {
   const opts = useStore((s) => s.toolOptions);
   const set = useStore((s) => s.setToolOptions);
-  if (tool === "pen")
+  // NOVAstitch (03/12): the Curvature tool shares the Pen's options, with its own name and help
+  if (tool === "pen" || tool === "curve")
     return (
       <div className="contextbar">
         <span className="obj-name">
-          <PenTool size={14} />
-          <span>{t("filum.barre.pen")}</span>
+          {tool === "curve" ? <Waypoints size={14} /> : <PenTool size={14} />}
+          <span>{tool === "curve" ? t("filum.menu.curvature") : t("filum.barre.pen")}</span>
         </span>
         <Seg
           label={t("filum.barre.stitch")}
@@ -63,7 +64,7 @@ export function ToolOptionsBar({ tool }: { tool: DrawTool }) {
           ]}
           onChange={(v) => set("pen", { closed: v })}
         />
-        <span className="ctx-help">{t("filum.barre.drag_for_curves_alt_breaks")}</span>
+        <span className="ctx-help">{tool === "curve" ? t("filum.barre.curve_hint.none") : t("filum.barre.drag_for_curves_alt_breaks")}</span>
       </div>
     );
   if (tool === "freehand")
