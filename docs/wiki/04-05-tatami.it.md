@@ -23,7 +23,7 @@ I valori iniziali sono quelli di Ink/Stitch; la preimpostazione del tessuto può
 | **Fine della sfumatura** | La distanza tra le file all'altra estremità: il riempimento passa da fitto a rado ([4.9](04-09-gradients.it.md)); 0 = spento | 0 | |
 | **Comp. pull** | Le file crescono a entrambe le estremità di questa misura (mm) più una parte della loro lunghezza (%) | 0 mm, 0 % | %: da 0 a 30 |
 
-L'angolo e la distanza tra le file si cambiano anche dalla barra contestuale, in alto, con **Angolo del riempimento** e la distanza accanto, oppure sulla tela: con lo strumento **Seleziona** e un solo oggetto selezionato, al centro della forma ci sono una maniglia che gira l'angolo e una che cambia la distanza tra le file.
+L'angolo e la distanza tra le file si cambiano anche dalla barra contestuale, in alto, con **Angolo del riempimento** e la distanza accanto, oppure sulla tela: con lo strumento **Seleziona** e un solo oggetto selezionato, al centro della forma ci sono una maniglia che gira l'angolo e una che cambia la distanza tra le file. Sempre con **Seleziona** e un solo riempimento selezionato, i tasti `[` e `]` girano l'angolo di 5° (con `Maiusc` di 15°).
 
 La scheda **Carving** è un tatami con il carving già acceso (Rombi).
 

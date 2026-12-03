@@ -23,7 +23,7 @@ The starting values are Ink/Stitch's; the fabric preset can change some of them.
 | **Gradient end** | The row spacing at the far end: the fill goes from dense to open ([4.9](04-09-gradients.en.md)); 0 = off | 0 | |
 | **Pull comp.** | Rows grow at both ends by this much (mm) plus a share of their length (%) | 0 mm, 0 % | %: 0 to 30 |
 
-The angle and the row spacing can also be changed from the context bar, at the top, with **Fill angle** and the spacing next to it, or on the canvas: with the **Select** tool and a single object selected, the centre of the shape has a handle that turns the angle and one that changes the row spacing.
+The angle and the row spacing can also be changed from the context bar, at the top, with **Fill angle** and the spacing next to it, or on the canvas: with the **Select** tool and a single object selected, the centre of the shape has a handle that turns the angle and one that changes the row spacing. Still with **Select** and a single fill selected, the `[` and `]` keys turn the angle by 5° (with `Shift` by 15°).
 
 The **Carved** card is a tatami with carving already on (Diamonds).
 

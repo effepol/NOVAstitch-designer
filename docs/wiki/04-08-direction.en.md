@@ -9,7 +9,7 @@ The guides are for satin columns. Fills get their direction in other ways (see b
 - The `D` key;
 - **Tools ▸ Stitch direction** or **Stitch ▸ Stitch direction**;
 - the button in the toolbar;
-- from the **Properties** panel of a satin, **Direction** row, **Edit…** button.
+- from the **Properties** panel of a satin, **Direction** row, **Edit** button.
 
 ## Step by step
 

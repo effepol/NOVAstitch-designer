@@ -9,7 +9,7 @@ Le guide sono per le colonne satin. Per i riempimenti la direzione si dà in alt
 - Tasto `D`;
 - **Strumenti ▸ Direzione dei punti** o **Punto ▸ Direzione dei punti**;
 - il pulsante nella barra degli strumenti;
-- dal pannello **Proprietà** di un satin, riga **Direzione**, pulsante **Modifica…**.
+- dal pannello **Proprietà** di un satin, riga **Direzione**, pulsante **Modifica**.
 
 ## Passo per passo
 
