@@ -1,3 +1,4 @@
+import { runImportSteps } from "../nova/core/registry";
 import { withNewDesignLocks } from "../nova/core/newDesign";
 import { t, tn } from "../nova/i18n/filum";
 import { engine, type SvgText } from "../engine/client";
@@ -109,6 +110,8 @@ async function handleBytes(name: string, path: string | null, bytes: Uint8Array,
     } else if (ext === "svg") {
       const r = await engine.importSvg(dec.decode(bytes));
       doc = await withSvgTexts(r.document, r.texts ?? []);
+      // NOVAstitch (03/12): the import steps the modules register (nova/core/registry); none: as before
+      doc = { ...doc, objects: runImportSteps(doc.objects, { format: "svg", doc }) };
       warnings = r.warnings;
       doc.name = name.replace(/\.[^.]+$/, "");
     } else if (ext === "filum" || ext === "json") {

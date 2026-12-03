@@ -28,5 +28,6 @@
   "core.hoop.new": "Nuovo telaio",
   "core.hoop.edit": "Modifica telaio",
   "core.threads.add": "Aggiungi un filo",
-  "core.help.shortcuts_pdf": "Scorciatoie da tastiera (PDF)"
+  "core.help.shortcuts_pdf": "Scorciatoie da tastiera (PDF)",
+  "core.shortcuts.tools": "Strumenti"
 }
