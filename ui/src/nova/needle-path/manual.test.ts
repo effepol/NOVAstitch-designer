@@ -11,6 +11,14 @@ import type { StitchDocument, Vec2 } from "../../types";
 import { exportDst } from "../sequence/dst";
 import { installManual } from "./manualInstall";
 import { DST_MAX_MM, longSegments } from "./manual";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { toolForKey } from "../core/registry";
+import { ToolRail } from "../../components/Bars";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { setFilumShortcuts } from "../core/shortcuts";
+import { installShortcutSource, shortcutGroupsShown } from "../worksheet/shortcuts";
 
 const off = installManual();
 const s = () => useStore.getState();
@@ -177,6 +185,32 @@ start();
 for (const p of Q) click(p);
 key("Enter");
 check(moduleIssues(s().doc, null).filter((i) => i.id.startsWith("d.")).length === 0, "d.m5 no warning when every stitch is within 12.1 mm");
+
+// ---- d.m6: the key N (contract, «Tasti rapidi degli strumenti dei moduli», 03/12)
+check(tool?.key === "N" && toolForKey("n")?.id === ID && toolForKey("N")?.id === ID, `d.m6 N picks the «Manual» tool (key ${tool?.key})`);
+useStore.setState({ tool: "select" as never });
+s().setTool(toolForKey("n")!.id as never);
+check(s().tool === ID, `d.m6 N activates the tool as App.tsx does (${s().tool})`);
+// Filum's window: no row of its own is the key N (its rows read from Dialogs.tsx, which does not load in node)
+const dialogs = readFileSync(path.join(process.cwd(), "src", "components", "Dialogs.tsx"), "utf8");
+const filumKeys = [...dialogs.matchAll(/^\s*\["([^"]+)", t\("filum\.finestre\./gm)].map((m) => m[1]);
+check(filumKeys.length > 20 && !filumKeys.some((k) => k.split(/\s*\/\s*/).includes("N")), `d.m6 none of Filum's ${filumKeys.length} rows is the key N`);
+setFilumShortcuts(() => [
+  { group: "Everywhere", rows: [["Ctrl+N / Ctrl+O / Ctrl+S", "New · open · save"]] },
+  { group: "Tools", rows: [["P / F / S", "Pen · running stitch · freehand · satin"]] },
+]);
+for (const lang of ["it", "en"] as const) {
+  setLanguage(lang);
+  const rail = renderToStaticMarkup(createElement(ToolRail));
+  const name = t("d.manual.tool");
+  check((rail.match(/\(N\)/g) ?? []).length === 1 && rail.includes(`title="${name} (N)"`), `d.m6 the button's tooltip shows N once (${lang}: «${name} (N)»)`);
+  const offSource = installShortcutSource();
+  const rows = shortcutGroupsShown(lang).flatMap((g) => g.rows);
+  offSource();
+  const withN = rows.filter((r) => r[0] === "N");
+  check(withN.length === 1 && withN[0][1] === name && !rows.some((r) => r[0] !== "N" && /(^|[^+\w])N($|[^\w])/.test(r[0]) && r[1] === name), `d.m6 the shortcut list shows N once, with the tool's name (${lang}: ${withN.map((r) => r.join(" ")).join(" | ")})`);
+}
+setLanguage("en");
 
 off();
 check(!drawingTool(ID), "removed: the tool leaves the rail");
