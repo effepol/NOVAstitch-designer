@@ -217,13 +217,15 @@ setFilumShortcuts(filumList);
   check(unlisted.length === 0, `ogni tasto legato a un comando è nell'elenco${unlisted.length ? `; mancano ${unlisted.join(", ")}` : ""}`);
 
   // ---- the Nova modules' keys, from the registry: in the list, in the window, on both pages
-  const offs = [
-    registerMenuItem({ id: "z.demo", module: "z", menu: "Tools", label: "l.keys.redo", kbd: "Ctrl+Alt+Shift+Q", run: () => {} }),
-    registerDrawingTool({ id: "z.tool", module: "z", label: "l.keys.panels", icon: () => null, onPointer: () => {}, key: "Q" } as Parameters<typeof registerDrawingTool>[0]),
-  ];
+  // a drawing tool's key: module 0 puts it in Filum's «Tools» group (core/shortcuts.ts); once only, no NOVAstitch group for it
+  const offTool = registerDrawingTool({ id: "z.tool", module: "z", label: "l.keys.panels", icon: () => null, onPointer: () => {}, key: "W" } as Parameters<typeof registerDrawingTool>[0]);
   setLanguage("it");
+  const withW = shortcutGroups().flatMap((g) => g.rows.filter((r) => r[0] === "W").map(() => g.group));
+  check(withW.join() === "Strumenti" && !shortcutGroups().some((g) => g.group === "NOVAstitch"), `il tasto W di uno strumento compare una sola volta, negli strumenti; nessun gruppo NOVAstitch solo per i tasti degli strumenti (${withW.join(", ")})`);
+  // a menu item's key: in the NOVAstitch group, with its module
+  const offs = [offTool, registerMenuItem({ id: "z.demo", module: "z", menu: "Tools", label: "l.keys.redo", kbd: "Ctrl+Alt+Shift+Q", run: () => {} })];
   const nova = shortcutGroups().find((g) => g.group === "NOVAstitch");
-  check(!!nova && nova.rows.some((r) => r[0] === "Ctrl+Alt+Shift+Q" && r[2] === "z") && nova.rows.some((r) => r[0] === "Q" && r[1] === "Nascondi / mostra i pannelli" && r[2] === "z"), "i tasti dei moduli Nova dal registro (voci di menu e strumenti), con il loro modulo");
+  check(!!nova && nova.rows.length === 1 && nova.rows[0][0] === "Ctrl+Alt+Shift+Q" && nova.rows[0][2] === "z", "il tasto di una voce di menu Nova nel gruppo NOVAstitch, con il suo modulo");
   lay = layoutShortcuts();
   checkLayout(lay, "con i tasti Nova");
   offs.forEach((off) => off());
