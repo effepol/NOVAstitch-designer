@@ -61,7 +61,12 @@ Questo manuale descrive la versione 0.3, in modalità Studio.
 - [5.3 Dividi e dirigi](05-03-split-direct.it.md)
 - [5.4 Angoli del satin](05-04-corners.it.md)
 
-**6. Applicazioni e rilievi** — in preparazione
+**6. Applicazioni e rilievi**
+
+- [6.1 Applicazione](06-01-applique.it.md)
+- [6.2 Schiuma 3D](06-02-foam.it.md)
+- [6.3 3D a strati](06-03-layered.it.md)
+- [6.4 Knockdown, cutwork e imbastitura](06-04-knockdown.it.md)
 
 **7. Testo** — in preparazione
 
