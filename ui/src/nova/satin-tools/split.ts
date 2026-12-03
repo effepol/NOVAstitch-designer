@@ -69,6 +69,12 @@ export interface SplitParams {
   offers?: boolean;
   /** The group's overlap (mm); none: the fabric preset's. */
   overlap?: number;
+  /**
+   * Overlap corners (Signor Poletti, 03/12): each a line from a corner's inner vertex
+   * to its outer one. No cut: each arm goes on to the corner's outer tip, the two
+   * overlapping in the corner.
+   */
+  laps?: Line[];
 }
 
 export interface SplitPlan {
@@ -96,6 +102,8 @@ export interface SplitPlan {
   proposals: Line[];
   /** Stretches of link left uncovered (the warning; with or without a cut offered). */
   uncovered: number;
+  /** Where the group's sewing starts and ends (the user's points, else the program's). */
+  ends?: { start: Vec2; end: Vec2 };
 }
 
 /** Overlap between neighbouring parts: the preset's (flat / cap), else 0.2 mm. */
@@ -430,6 +438,16 @@ function growOver(rg: Region, a: Vec2, b: Vec2, h: number): Region {
 // Lines on the outline (26/11): ends on the shape's outline; a cut must cross
 // the shape, a rung (direction line) must lie inside one piece, or it is grey
 // and counts for nothing
+
+/**
+ * Where a group's start or end dropped at `q` goes (contract, «m parte 3 — risposte
+ * alle domande del modulo b», 03/12; as module b's pins, nova/sequence/snap.ts): inside
+ * the shape or on its edge, counters included; outside, or in a counter, to the
+ * nearest point of the edge.
+ */
+export function placeEnd(o: DesignObject, q: Vec2): Vec2 {
+  return regionsOf(o).some((g) => insideRegion(g, q)) ? q : snapToOutline(o, q);
+}
 
 /** The nearest point of the shape's outline (any of its outlines and counters). */
 export function snapToOutline(o: DesignObject, q: Vec2): Vec2 {
@@ -1038,6 +1056,18 @@ function thin(a: Vec2[], b: Vec2[], keep: boolean[] = []): Rails {
       K.splice(k, 1);
     } else k++;
   }
+  // two rungs on (almost) one point of a rail: the fan of a vertex met twice (an Overlap
+  // corner's inner vertex); the one whose points lie on straight stretches goes
+  const straight = (j: number) => j > 0 && j < A.length - 1 && !K[j] && off(A[j], A[j - 1], A[j + 1]) < 1e-3 && off(B[j], B[j - 1], B[j + 1]) < 1e-3;
+  for (let k = 1; k < A.length; ) {
+    const close = len(sub(A[k], A[k - 1])) < 1e-3 || len(sub(B[k], B[k - 1])) < 1e-3;
+    const j = !close ? -1 : straight(k - 1) ? k - 1 : straight(k) ? k : -1;
+    if (j >= 0) {
+      A.splice(j, 1);
+      B.splice(j, 1);
+      K.splice(j, 1);
+    } else k++;
+  }
   return [A, B];
 }
 
@@ -1176,7 +1206,6 @@ function columnOf(g: Region, cutLines: Line[], directions: Line[], reach: (x: Ve
   if (o.L < 1e-6) return { blocked: true };
   const runs = cutLines.length ? cutRuns(o, cutLines, directions) : [];
   const col = columnRails(o, runs);
-  if ((globalThis as any).DBG) console.log("PART", o.p.length, JSON.stringify(runs), !!col);
   if (!col) return { blocked: true };
   const [a0, b0] = col.rails;
   if (a0.length < 2 || b0.length < 2) return { blocked: true };
@@ -1399,6 +1428,78 @@ function contourOf(o: DesignObject, from: Vec2): Vec2[] {
 }
 
 /** What m.split.apply does, with what the tool needs to tell the user. Null: nothing to split. */
+/**
+ * The parts with their Overlap corners (Signor Poletti, 03/12): an arm parted from
+ * the next at a lap line [inner, outer] goes on along its inner side past the inner
+ * vertex, into the next arm, to where that line meets the next arm's outer side
+ * (X); its end is the next arm's outline from the outer tip to X. The two arms
+ * overlap in the corner, between the inner vertex, X, the tip and the other arm's
+ * X. With each part, the lines its outline gained (to find its end and its rail).
+ */
+function lapped(parts: Region[], laps: Line[]): { region: Region; lines: Line[] }[] {
+  const near = (a: Vec2, b: Vec2) => len(sub(a, b)) < 1e-6;
+  const rings = parts.map((g) => corners(g.outer));
+  return parts.map((g, k) => {
+    let ring = rings[k];
+    const lines: Line[] = [];
+    for (const [I, O] of laps) {
+      const n = ring.length;
+      const i = ring.findIndex((v, j) => (near(v, I) && near(ring[(j + 1) % n], O)) || (near(v, O) && near(ring[(j + 1) % n], I)));
+      if (i < 0) continue;
+      const iFirst = near(ring[i], I);
+      // the arm's inner side, carried on past the inner vertex
+      // (the first vertex that is not the inner vertex again: a cut leaves a copy of it within 1e-6)
+      let b = iFirst ? (i - 1 + n) % n : (i + 2) % n;
+      for (let c = 0; c < n && len(sub(ring[b], I)) < 1e-3; c++) b = iFirst ? (b - 1 + n) % n : (b + 1) % n;
+      const before = ring[b];
+      const dir = unit(sub(I, before));
+      // the other arm: the other part on this lap line
+      const j = rings.findIndex((r, m) => m !== k && r.some((v) => near(v, I)) && r.some((v) => near(v, O)));
+      if (j < 0) continue;
+      const other = rings[j];
+      const m = other.length;
+      let hit: { t: number; e: number } | null = null;
+      for (let e = 0; e < m; e++) {
+        const a = other[e];
+        const b = other[(e + 1) % m];
+        const d = sub(b, a);
+        const den = cross(dir, d);
+        if (Math.abs(den) < 1e-12) continue;
+        const t = cross(sub(a, I), d) / den;
+        const u = cross(sub(a, I), dir) / den;
+        if (t > 1e-6 && u >= -1e-9 && u <= 1 + 1e-9 && (!hit || t < hit.t)) hit = { t, e };
+      }
+      if (!hit) continue;
+      const X = add(I, mul(dir, hit.t));
+      // the other arm's outline from the tip to X, the way that does not pass the inner vertex
+      const at = other.findIndex((v) => near(v, O));
+      const walk = (step: 1 | -1): Vec2[] | null => {
+        const path: Vec2[] = [O];
+        for (let c = 0, q = at; c < m; c++) {
+          // the edge from q towards the next vertex
+          const edge = step === 1 ? q : (q - 1 + m) % m;
+          if (edge === hit!.e) return [...path, X];
+          q = (q + step + m) % m;
+          if (near(other[q], I)) return null;
+          path.push(other[q]);
+        }
+        return null;
+      };
+      const path = walk(1) ?? walk(-1);
+      if (!path) continue;
+      const tidy = path.filter((v, c) => c === 0 || !near(v, path[c - 1]));
+      // the outline: ... I, O ... becomes ... I, X, …, O ... (and the other way round)
+      const out = iFirst ? [I, ...[...tidy].reverse()] : [...tidy, I];
+      const rest = Array.from({ length: n - 2 }, (_, c) => ring[(i + 2 + c) % n]);
+      // (without the copy of the inner vertex the lap's parting leaves beside it, within 1e-3)
+      ring = [...out, ...rest].filter((v, c, all) => (v === I || len(sub(v, I)) > 1e-3) && (c === 0 || len(sub(v, all[c - 1])) > 1e-9));
+      lines.push([X, I]);
+      for (let c = 1; c < tidy.length; c++) lines.push([tidy[c - 1], tidy[c]]);
+    }
+    return { region: lines.length ? { outer: ring.map((p) => ({ p })), holes: g.holes } : g, lines };
+  });
+}
+
 export function planSplit(doc: StitchDocument, raw: SplitParams): SplitPlan | null {
   // the lines as the group keeps them (6 decimals, as in the .nsd): made again from
   // the record, the satins come out exactly the same
@@ -1409,6 +1510,7 @@ export function planSplit(doc: StitchDocument, raw: SplitParams): SplitPlan | nu
     directions: (raw.directions ?? []).map(tidyLine),
     start: raw.start ? tidyPoint(raw.start) : (raw.start ?? null),
     end: raw.end ? tidyPoint(raw.end) : (raw.end ?? null),
+    laps: (raw.laps ?? []).map(tidyLine),
   };
   const o = doc.objects.find((x) => x.id === params.id);
   if (!o || o.text) return null;
@@ -1422,6 +1524,10 @@ export function planSplit(doc: StitchDocument, raw: SplitParams): SplitPlan | nu
   const cuts = countingCuts(regionsOf(o), params.cuts ?? []);
   const directions = (params.directions ?? []).filter((_, k) => status.directions[k]);
   for (const cut of cuts) parts = cutParts(parts, cut, 0);
+  // an Overlap corner parts the arms where a Mitred corner would cut them; each arm then goes on to the outer tip
+  const laps = countingCuts(regionsOf(o), params.laps ?? []);
+  for (const lap of laps) parts = cutParts(parts, lap, 0);
+  const extended = lapped(parts, laps);
   const dirs: Line[][] = parts.map(() => []);
   for (const l of directions) {
     const k = partOfLine(parts, l);
@@ -1453,7 +1559,10 @@ export function planSplit(doc: StitchDocument, raw: SplitParams): SplitPlan | nu
   parts.forEach((g, k) => {
     const ls = dirs[k];
     if (!ls.length) autoDir.push(k);
-    const col = columnOf(g, cuts, ls, (x, y, kind) => reachOf(k, x, y, kind));
+    // an arm of an Overlap corner: its outline goes on to the outer tip; there the group's overlap is not added
+    const ext = extended[k];
+    const onLap = (m: Vec2) => ext.lines.some((l) => onSegment(m, l));
+    const col = columnOf(ext.region, [...cuts, ...ext.lines], ls, (x, y, kind) => (onLap(midOf(x, y)) ? 0 : reachOf(k, x, y, kind)));
     if ("blocked" in col) {
       blocked.push({ outline: pts(g.outer), cut: proposedCut(g, runsOf[k]) });
       return;
@@ -1560,6 +1669,7 @@ export function planSplit(doc: StitchDocument, raw: SplitParams): SplitPlan | nu
     pieceIds: final.filter((x) => x.stitch.type === "satin").map((x) => x.id),
     linkIds: final.filter((x) => x.stitch.type !== "satin").map((x) => x.id),
     overlap: tidyNumber(overlap),
+    ...(params.laps?.length ? { laps: params.laps } : {}),
   };
   const others = out.nova?.splitGroups ?? [];
   const at = others.findIndex((x) => x.id === record.id);
@@ -1574,7 +1684,7 @@ export function planSplit(doc: StitchDocument, raw: SplitParams): SplitPlan | nu
     return uncoveredStretches(again.doc.objects.filter((x) => ids.has(x.id))).length === 0;
   };
   const offers = raw.offers === false ? { proposals: [], uncovered: 0 } : offeredCuts(o, final, params.cuts, solves);
-  return { doc: withGroup, parts: made.length, auto: autoDir, blocked, overlap, made: made.map((m) => m.id), proposals: offers.proposals, uncovered: offers.uncovered };
+  return { doc: withGroup, parts: made.length, auto: autoDir, blocked, overlap, made: made.map((m) => m.id), proposals: offers.proposals, uncovered: offers.uncovered, ends: { start: S, end: E } };
 }
 
 /** m.split.apply: the shape replaced by its satins (one undo step through runCommand). */

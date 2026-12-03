@@ -681,6 +681,12 @@ export interface SplitGroup {
    * its first change.
    */
   overlap?: number;
+  /**
+   * Overlap corners (03/12): each a line from a corner's inner vertex to its outer
+   * one. No cut there: each arm goes on to the corner's outer tip, the two
+   * overlapping in the corner. Missing: none.
+   */
+  laps?: [Vec2, Vec2][];
 }
 
 export interface LessonState {

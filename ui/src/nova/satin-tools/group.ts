@@ -53,7 +53,7 @@ function withSource(doc: StitchDocument, g: SplitGroup): StitchDocument | null {
  */
 export const isOldGroup = (g: SplitGroup): boolean => g.overlap === undefined;
 
-type Over = { cuts?: Line[]; rungs?: Line[]; start?: Vec2 | null; end?: Vec2 | null; overlap?: number };
+type Over = { cuts?: Line[]; rungs?: Line[]; laps?: Line[]; start?: Vec2 | null; end?: Vec2 | null; overlap?: number; offers?: boolean };
 
 /** What making the group again would give (null: its shape is gone); a plan with `blocked` pieces changes nothing. */
 export function groupPlan(doc: StitchDocument, g: SplitGroup, over: Over = {}): SplitPlan | null {
@@ -64,12 +64,14 @@ export function groupPlan(doc: StitchDocument, g: SplitGroup, over: Over = {}): 
     id: g.source.id,
     cuts: over.cuts ?? g.cuts,
     directions: over.rungs ?? g.rungs,
+    laps: over.laps ?? g.laps ?? [],
     start: over.start !== undefined ? over.start : g.start,
     end: over.end !== undefined ? over.end : g.end,
     stitch,
     group: g.id,
     // an old group takes the fabric's overlap
     overlap: over.overlap ?? g.overlap,
+    ...(over.offers === false ? { offers: false } : {}),
   });
 }
 
@@ -94,9 +96,9 @@ function remake(doc: StitchDocument, g: SplitGroup, over: Parameters<typeof rege
 }
 
 /** m.split.edit: the group's lines changed (a cut or rung moved, added or taken away): its satins made again. */
-export function editGroup(doc: StitchDocument, p: { group: string; cuts: Line[]; rungs: Line[] }): StitchDocument {
+export function editGroup(doc: StitchDocument, p: { group: string; cuts: Line[]; rungs: Line[]; laps?: Line[] }): StitchDocument {
   const g = recordOf(doc, p.group);
-  return g ? remake(doc, g, { cuts: p.cuts, rungs: p.rungs }) : doc;
+  return g ? remake(doc, g, { cuts: p.cuts, rungs: p.rungs, ...(p.laps ? { laps: p.laps } : {}) }) : doc;
 }
 
 /** m.split.setEnds: start and end moved; cuts and rungs stay, so only order, ways and links change. */
@@ -214,7 +216,7 @@ export function splitGroupState(doc: StitchDocument, g: SplitGroup): { state: "o
   if (isOldGroup(g)) return { state: "ok", pieceEdited };
   // the shapes as the group would make them (a saved file keeps 6 decimals)
   const base = withSource(doc, g);
-  const plan = base ? planSplit(base, { id: g.source.id, cuts: g.cuts, directions: g.rungs, start: g.start, end: g.end, stitch: g.stitch, group: g.id, overlap: g.overlap }) : null;
+  const plan = base ? planSplit(base, { id: g.source.id, cuts: g.cuts, directions: g.rungs, laps: g.laps ?? [], start: g.start, end: g.end, stitch: g.stitch, group: g.id, overlap: g.overlap }) : null;
   if (!plan || plan.blocked.length) return { state: "broken", pieceEdited };
   const madeG = plan.doc.nova?.splitGroups?.find((x) => x.id === g.id);
   const ids = new Set([...(madeG?.pieceIds ?? []), ...(madeG?.linkIds ?? [])]);
@@ -271,7 +273,7 @@ export function groupOffers(doc: StitchDocument, g: SplitGroup): { proposals: Li
   // a group from an older version: nothing offered until it is made again with the rule
   if (isOldGroup(g)) return { proposals: [], uncovered: 0 };
   const base = withSource(doc, g);
-  const plan = base ? planSplit(base, { id: g.source.id, cuts: g.cuts, directions: g.rungs, start: g.start, end: g.end, stitch: g.stitch, group: g.id, overlap: g.overlap }) : null;
+  const plan = base ? planSplit(base, { id: g.source.id, cuts: g.cuts, directions: g.rungs, laps: g.laps ?? [], start: g.start, end: g.end, stitch: g.stitch, group: g.id, overlap: g.overlap }) : null;
   const out = { proposals: plan?.proposals ?? [], uncovered: plan?.uncovered ?? 0 };
   offered.set(g, out);
   return out;

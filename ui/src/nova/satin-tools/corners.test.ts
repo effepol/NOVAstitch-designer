@@ -221,7 +221,7 @@ check(groupOf()?.cuts.length === 2, "m.26 one choice is one undo step");
 // the three buttons are module m's (data-nova="m"), with their texts in both catalogues
 const buttonsUi = readFileSync(path.join(process.cwd(), "src", "nova", "satin-tools", "CornerButtons.tsx"), "utf8");
 const cat = (l: string) => JSON.parse(readFileSync(path.join(process.cwd(), "src", "nova", "satin-tools", `${l}.json`), "utf8"));
-check(/data-nova="m"/.test(buttonsUi) && /\["normal", "mitred", "capped"\]/.test(buttonsUi) && ["it", "en"].every((l) => ["normal", "mitred", "capped"].every((k) => cat(l)[`m.corners.${k}`] && cat(l)[`m.corners.${k}.title`])), "the buttons Normale / Mitred / Capped are module m's, with their texts in both languages");
+check(/data-nova="m"/.test(buttonsUi) && /\["normal", "mitred", "capped", "overlap"\]/.test(buttonsUi) && ["it", "en"].every((l) => ["normal", "mitred", "capped", "overlap"].every((k) => cat(l)[`m.corners.${k}`] && cat(l)[`m.corners.${k}.title`])), "the buttons Normale / Mitred / Capped / Overlap are module m's, with their texts in both languages");
 
 // --- m.27 Filum's «Angoli» button is gone; the three are in its place
 const guidesUi = readFileSync(path.join(process.cwd(), "src", "components", "SatinGuides.tsx"), "utf8");

@@ -14,7 +14,7 @@ import { runCommand } from "../core/commands";
 import { currentMode } from "../core/mode";
 import { t } from "../core/i18n";
 import { draftStep, emptyDraft, previewOf, type TwoRailDraft } from "./twoRails";
-import { lineStatus, planSplit, regionsOf, snapToOutline, splitWarnings, type Line, type SplitPlan } from "./split";
+import { lineStatus, placeEnd, planSplit, regionsOf, snapToOutline, splitWarnings, type Line, type SplitPlan } from "./split";
 import "./texts";
 
 /** Colours of the preview: rail 1 blue, rail 2 orange, rungs grey, cut lines brown, direction lines red, lines that do not count grey. */
@@ -190,13 +190,17 @@ const resetSplit = () => {
   movingEnd = null;
 };
 
-/** Where the group starts and ends: its own points, else the first and the last point it sews. */
+/** Where the group starts and ends: its own points, else the program's (cached: the preview asks at every frame). */
+let endsCache: { doc: unknown; g: SplitGroup; ends: { start: Vec2; end: Vec2 } } | null = null;
 function groupEnds(g: SplitGroup): { start: Vec2; end: Vec2 } {
-  const objs = useStore.getState().doc.objects.filter((o) => g.pieceIds.includes(o.id) || g.linkIds.includes(o.id));
+  const doc = useStore.getState().doc;
+  if (endsCache && endsCache.doc === doc && endsCache.g === g) return endsCache.ends;
+  const objs = doc.objects.filter((o) => g.pieceIds.includes(o.id) || g.linkIds.includes(o.id));
   const first = objs[0]?.paths[0]?.nodes[0]?.p ?? [0, 0];
-  const lastPath = objs[objs.length - 1]?.paths[0]?.nodes ?? [];
-  const last = lastPath[lastPath.length - 1]?.p ?? first;
-  return { start: g.start ?? first, end: g.end ?? last };
+  const planned = g.start && g.end ? undefined : groupPlan(doc, g, { offers: false })?.ends;
+  const ends = { start: g.start ?? planned?.start ?? first, end: g.end ?? planned?.end ?? first };
+  endsCache = { doc, g, ends };
+  return ends;
 }
 
 /** A change of the group's lines: its satins made again (one undo step). */
@@ -278,7 +282,7 @@ function nearSegment(q: Vec2, c: Line, tol: number): boolean {
 function splitPointer(e: ToolPointerEvent): void {
   const o = targetObject();
   const g = editing ? currentGroup() : null;
-  // the group's start and end: dragged anywhere; order, ways and links follow
+  // the group's start and end: dragged anywhere in the shape; order, ways and links follow
   if (g && e.kind === "down") {
     const grab = 8 / e.scale;
     const ends = groupEnds(g);
@@ -286,10 +290,12 @@ function splitPointer(e: ToolPointerEvent): void {
     if (movingEnd) return;
   }
   if (movingEnd) {
-    movingEnd = { ...movingEnd, at: e.p };
+    // inside the shape or on its edge, counters included (as every object's pins)
+    const at = g ? placeEnd(g.source, e.p) : e.p;
+    movingEnd = { ...movingEnd, at };
     if (e.kind === "up" && g) {
       const ends = groupEnds(g);
-      runAndSelect("m.split.setEnds", { group: g.id, start: movingEnd.which === "start" ? e.p : (g.start ?? ends.start), end: movingEnd.which === "end" ? e.p : (g.end ?? ends.end) });
+      runAndSelect("m.split.setEnds", { group: g.id, start: movingEnd.which === "start" ? at : (g.start ?? ends.start), end: movingEnd.which === "end" ? at : (g.end ?? ends.end) });
       warnUncovered();
       movingEnd = null;
     }

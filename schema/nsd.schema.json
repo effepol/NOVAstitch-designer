@@ -104,7 +104,8 @@
         "stitch": { "description": "The group's satin settings, for every piece.", "$ref": "urn:novastitch:schema:filum-core#/$defs/SatinParams" },
         "pieceIds": { "type": "array", "items": { "type": "string" } },
         "linkIds": { "type": "array", "items": { "type": "string" } },
-        "overlap": { "description": "Overlap between two pieces (mm, at most 6 decimals): the whole of it into a piece the cut runs along the flank of, half each way where the cut ends both. Missing: a group made before the rails rule, made again with it at its first change.", "type": "number", "minimum": 0 }
+        "overlap": { "description": "Overlap between two pieces (mm, at most 6 decimals): the whole of it into a piece the cut runs along the flank of, half each way where the cut ends both. Missing: a group made before the rails rule, made again with it at its first change.", "type": "number", "minimum": 0 },
+        "laps": { "description": "Overlap corners: each a line from a corner's inner vertex to its outer one. No cut there: each arm goes on to the corner's outer tip, the two overlapping in the corner. Missing: none.", "type": "array", "items": { "type": "array", "items": { "$ref": "#/$defs/Vec2" }, "minItems": 2, "maxItems": 2 } }
       }
     },
     "LessonState": {
