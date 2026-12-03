@@ -26,4 +26,12 @@ check(heavy.length === 9 && heavy.every((st) => /if: (always\(\) && )?steps\.sco
 const wiki = steps.find((st) => st.startsWith("name: Wiki check")) ?? "";
 check(/if: steps\.scope\.outputs\.wiki_only == 'true'/.test(wiki) && /if \[ -f scripts\/wiki\/check\.mjs \]; then node scripts\/wiki\/check\.mjs; else echo/.test(wiki), "the wiki check runs module w's script; until it is there, the job ends green");
 
+// wiki only, in this order (module w, 03/12): checkout, Node 22, the UI's dependencies, the check
+const names = steps.map((st) => (st.match(/^(?:name: (.+)|uses: (\S+))/) ?? [])[1] ?? (st.match(/^uses: (\S+)/) ?? [])[1] ?? "");
+const at = (n: string) => names.findIndex((x) => x.startsWith(n));
+const setup = steps[at("actions/setup-node")] ?? "";
+check(at("actions/checkout") < at("actions/setup-node") && at("actions/setup-node") < at("Wiki dependencies") && at("Wiki dependencies") < at("Wiki check"), `wiki only: checkout, setup-node, npm --prefix ui ci, then the check (${names.join(" → ")})`);
+check(/node-version: 22/.test(setup) && !/if:/.test(setup), "setup-node with Node 22, for every pull request");
+check(/if: steps\.scope\.outputs\.wiki_only == 'true'\s*\n\s*run: npm --prefix ui ci/.test(workflow), "the wiki's dependencies: npm --prefix ui ci (pdf-lib…), only for the wiki");
+
 done("CI");

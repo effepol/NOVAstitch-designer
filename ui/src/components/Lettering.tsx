@@ -25,6 +25,7 @@ import { MACHINE_EXT } from "../lib/actions";
 import { members, sizeForFont, startSize, type TextSpec, type TextStyle } from "../lib/text";
 import { lockedToast, selectedTextGroup, textLocked, updateText } from "../lib/textOps";
 import { onDownloadsChange } from "../lib/downloadStore";
+import { onFontListChange } from "../nova/core/fontSources";
 import { useStore } from "../store";
 import type { FillParams } from "../types";
 import { Dialog, Num, Row, Section, Slider, Toggle } from "./ui";
@@ -599,7 +600,13 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
         .then(setLibrary)
         .catch(() => {});
     load();
-    return onDownloadsChange(load);
+    // NOVAstitch (03/12): a font source's list changed (module k): the open window shows it
+    const offSources = onFontListChange(() => void importedFonts().then(setImported));
+    const offDownloads = onDownloadsChange(load);
+    return () => {
+      offSources();
+      offDownloads();
+    };
   }, []);
   // the most common keywords as quick filters
   const tags = useMemo(() => {
