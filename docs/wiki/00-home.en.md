@@ -41,7 +41,18 @@ This manual describes version 0.3, in Studio mode.
 - [3.8 Digitize a picture](03-08-digitize.en.md)
 - [3.9 Rebuild shapes from stitches](03-09-rebuild.en.md)
 
-**4. Stitch types** — in preparation
+**4. Stitch types**
+
+- [4.1 Stitch properties](04-01-properties.en.md)
+- [4.2 Running stitch](04-02-running.en.md)
+- [4.3 Manual stitch](04-03-manual.en.md)
+- [4.4 Satin](04-04-satin.en.md)
+- [4.5 Tatami fill](04-05-tatami.en.md)
+- [4.6 Other fills](04-06-fills.en.md)
+- [4.7 Stitch varieties and Bisatin](04-07-varieties.en.md)
+- [4.8 Stitch direction](04-08-direction.en.md)
+- [4.9 Gradients and density](04-09-gradients.en.md)
+- [4.10 Cross stitch and tartan](04-10-cross-tartan.en.md)
 
 **5. Satin tools** — in preparation
 
