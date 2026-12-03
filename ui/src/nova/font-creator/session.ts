@@ -1,0 +1,190 @@
+// Module k (Font Creator): the font being made in the app, and the cell open
+// in the canvas. Opening a cell puts the glyph in the canvas as the design
+// (the cell is its hoop), so every tool of the program digitizes it; the
+// user's own design is put aside and comes back when the cell is closed.
+// While a cell is open, every change of the design is the glyph's.
+
+import { useSyncExternalStore } from "react";
+import "./texts";
+import { t } from "../core/i18n";
+import { on } from "../core/events";
+import { useStore } from "../../store";
+import { fit } from "../../lib/actions";
+import { saveFile } from "../../lib/platform";
+import type { StitchDocument } from "../../types";
+import { appEngine } from "./engine";
+import { cellHoop, fromCell, toCell } from "./cell";
+import { designOf } from "./glyphs";
+import { emptyGlyph, glyphOf, newFont, type FontProject, type GlyphStatus } from "./model";
+import { fontFolders, fontZip, openFontFolder, readFont, saveFont, tauriFontStore, type FontStore } from "./folder";
+
+export interface Session {
+  font: FontProject;
+  /** The folder the font was saved in or opened from (FONT/<name>); null: never saved. */
+  dir: string | null;
+  /** Changed since it was last saved. */
+  dirty: boolean;
+  /** The character whose cell is open in the canvas. */
+  editing: string | null;
+  /** The last outcome to show (saved, refused…). */
+  message: { kind: "ok" | "error"; text: string } | null;
+  busy: boolean;
+}
+
+let state: Session = { font: newFont(), dir: null, dirty: false, editing: null, message: null, busy: false };
+const listeners = new Set<() => void>();
+const set = (patch: Partial<Session>) => {
+  state = { ...state, ...patch };
+  for (const fn of [...listeners]) fn();
+};
+
+export const session = (): Session => state;
+export const subscribeSession = (fn: () => void) => {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+};
+export const useSession = (): Session => useSyncExternalStore(subscribeSession, session, session);
+
+/** The disk (desktop app) or null; the tests set their own. */
+let storeOf: () => FontStore | null = tauriFontStore;
+export const setFontStore = (fn: () => FontStore | null) => {
+  storeOf = fn;
+};
+
+/** A change to the font (info, guides, a glyph…). */
+export function changeFont(fn: (f: FontProject) => FontProject): void {
+  set({ font: fn(state.font), dirty: true, message: null });
+}
+
+/** Start again with an empty font (or with this one). */
+export function startFont(f: FontProject = newFont(), dir: string | null = null): void {
+  if (state.editing) closeCell();
+  set({ font: f, dir, dirty: false, message: null });
+}
+
+// --- the cell in the canvas --------------------------------------------------
+
+type Stash = Pick<ReturnType<typeof useStore.getState>, "doc" | "past" | "future" | "saved" | "filePath" | "selection">;
+let stash: Stash | null = null;
+let lastDoc: StitchDocument | null = null;
+
+/** The open cell's design back into the font. */
+function writeBack(): void {
+  const ch = state.editing;
+  if (!ch) return;
+  const doc = useStore.getState().doc;
+  if (doc === lastDoc) return;
+  lastDoc = doc;
+  const f = state.font;
+  const g = glyphOf(f, ch);
+  const objects = fromCell(f, doc.objects);
+  const status: GlyphStatus = objects.length ? (g.status === "todo" ? "doing" : g.status) : g.status === "done" ? "done" : "todo";
+  set({ font: { ...f, threads: doc.threads.map((x) => ({ ...x })), glyphs: { ...f.glyphs, [ch]: { ...emptyGlyph(), ...g, objects, status } } }, dirty: true });
+}
+
+/** Put a glyph in the canvas (its cell as the hoop). */
+export function openCell(ch: string): void {
+  writeBack();
+  const s = useStore.getState();
+  if (!stash) stash = { doc: s.doc, past: s.past, future: s.future, saved: s.saved, filePath: s.filePath, selection: s.selection };
+  const f = state.font;
+  const doc: StitchDocument = { ...designOf(f, toCell(f, glyphOf(f, ch).objects), `${String(f.info.name || "Font")} · ${ch}`), hoop: cellHoop(f, ch) };
+  lastDoc = doc;
+  s.set({ doc, past: [], future: [], saved: true, filePath: null, selection: [] });
+  set({ editing: ch });
+  setTimeout(() => fit("hoop"), 0);
+}
+
+/** Back to the user's design. */
+export function closeCell(): void {
+  writeBack();
+  set({ editing: null });
+  lastDoc = null;
+  if (stash) useStore.getState().set(stash);
+  stash = null;
+  setTimeout(() => fit("hoop"), 0);
+}
+
+/** The cell open again after a change that moves it (font height, guides): the glyph keeps its place on the baseline. */
+export function refreshCell(): void {
+  if (!state.editing) return;
+  const ch = state.editing;
+  writeBack();
+  const f = state.font;
+  const doc = { ...useStore.getState().doc, objects: toCell(f, glyphOf(f, ch).objects), hoop: cellHoop(f, ch) };
+  lastDoc = doc;
+  useStore.getState().set({ doc });
+}
+
+export function setStatus(ch: string, status: GlyphStatus): void {
+  changeFont((f) => ({ ...f, glyphs: { ...f.glyphs, [ch]: { ...glyphOf(f, ch), status } } }));
+}
+
+// --- the font's folder -------------------------------------------------------
+
+const message = (kind: "ok" | "error", text: string) => set({ message: { kind, text }, busy: false });
+
+/** «Salva font»: in FONT/<name>. */
+export async function saveCurrent(): Promise<void> {
+  writeBack();
+  const store = storeOf();
+  if (!store) return message("error", t("k.desktopOnly"));
+  set({ busy: true });
+  try {
+    const r = await saveFont(state.font, store, await appEngine());
+    if (!r.ok) return message("error", r.message);
+    set({ dir: r.dir, dirty: false });
+    message("ok", t("k.saved", { dir: r.dir }));
+  } catch (e) {
+    message("error", t("k.saveFailed", { why: String((e as Error)?.message ?? e) }));
+  }
+}
+
+/** «Esporta come zip». */
+export async function exportZip(): Promise<void> {
+  writeBack();
+  set({ busy: true });
+  try {
+    const r = await fontZip(state.font, await appEngine());
+    if (!r.ok) return message("error", r.message);
+    const path = await saveFile(r.name, r.bytes, [{ name: "Zip", extensions: ["zip"] }]);
+    if (path) message("ok", t("k.zipSaved", { path }));
+    else set({ busy: false });
+  } catch (e) {
+    message("error", t("k.saveFailed", { why: String((e as Error)?.message ?? e) }));
+  }
+}
+
+/** «Apri la cartella FONT». */
+export async function openFolder(): Promise<void> {
+  const store = storeOf();
+  if (!store) return message("error", t("k.desktopOnly"));
+  await openFontFolder(store);
+}
+
+/** The fonts saved in FONT (folder names). */
+export async function savedFonts(): Promise<string[]> {
+  const store = storeOf();
+  return store ? fontFolders(store) : [];
+}
+
+/** Open a saved font to go on with it. */
+export async function openSaved(name: string): Promise<void> {
+  const store = storeOf();
+  if (!store) return message("error", t("k.desktopOnly"));
+  set({ busy: true });
+  try {
+    const dir = `FONT/${name}`;
+    startFont(await readFont(store, dir, await appEngine()), dir);
+    set({ busy: false });
+  } catch (e) {
+    message("error", String((e as Error)?.message ?? e));
+  }
+}
+
+/** While a cell is open, the design is the glyph: every change goes into the font. */
+export function followDesign(): () => void {
+  return on("doc.changed", () => {
+    if (state.editing) writeBack();
+  });
+}
