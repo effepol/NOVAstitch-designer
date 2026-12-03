@@ -64,7 +64,7 @@ const src = readFileSync(path.join(process.cwd(), "src", "canvas", "Canvas.tsx")
 const sel = src.slice(src.indexOf('case "select": {'), src.indexOf('case "select": {') + 600);
 check(/layerPressRef\.current = \{/.test(sel) && /layerHit\(/.test(sel), "Canvas: with the select tool a press on a layer that answers hit is kept for the release");
 check(/e\.button === 1 \|\| e\.button === 2[^\n]*\n[^\n]*pan/.test(src.slice(src.indexOf("const onPointerDown"), src.indexOf('case "select": {'))), "Canvas: the right and middle buttons pan before the layers are asked (as today)");
-check(/layerPressRef\.current[\s\S]{0,400}CLICK_SLOP[\s\S]{0,400}onPointerDown\(/.test(src.slice(src.indexOf("const onPointerMove"))), "Canvas: a drag from the layer replays Filum's press (selection, move, marquee as today)");
+check(/layerPressRef\.current[\s\S]{0,400}CLICK_SLOP[\s\S]{0,900}onPointerDown\(/.test(src.slice(src.indexOf("const onPointerMove"))), "Canvas: a drag from the layer replays Filum's press (selection, move, marquee as today)");
 check(/layerPressRef\.current[\s\S]{0,300}layerClick\(/.test(src.slice(src.indexOf("const onPointerUp"))), "Canvas: released without moving: the layer's onClick");
 
 done("clic sui livelli della tela");

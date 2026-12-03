@@ -1,3 +1,4 @@
+import { runEditPasses } from "./nova/core/registry";
 import { t } from "./nova/i18n/filum";
 import { create } from "zustand";
 import { syncClones } from "./lib/clones";
@@ -247,6 +248,8 @@ function withLessonOf(doc: StitchDocument, now: StitchDocument): StitchDocument 
 }
 
 let pendingCheckpoint: { doc: StitchDocument; future: StitchDocument[]; saved: boolean } | null = null;
+/** NOVAstitch (03/12): the document a live edit (a canvas drag) started from, while its undo step is open. */
+export const liveCheckpoint = (): StitchDocument | null => pendingCheckpoint?.doc ?? null;
 /** View toggles remembered between sessions. */
 const VIEW_KEY = "filum.view";
 const VIEW_FIELDS = ["showGrid", "showJumps", "finished", "showUnderlay", "showHidden", "smartGuides", "stitchColors", "fabricColor", "fabricTexture", "fabricAll", "fabricWeave", "densityMode", "foldedGroups"] as const;
@@ -369,7 +372,8 @@ export const useStore = create<State>((set, get) => ({
   commit: (fn) => {
     const s = get();
     pendingCheckpoint = null;
-    const doc = recordEdits(s.doc, settleTexts(syncClones(fn(s.doc), s.doc), s.doc));
+    // NOVAstitch (03/12): the modules' passes after an edit (nova/core/registry), in this same undo step
+    const doc = runEditPasses(s.doc, recordEdits(s.doc, settleTexts(syncClones(fn(s.doc), s.doc), s.doc)));
     // ids of objects the change removed leave the selection
     let selection = s.selection;
     if (selection.length && doc.objects !== s.doc.objects) {
