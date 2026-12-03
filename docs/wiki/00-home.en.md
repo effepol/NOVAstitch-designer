@@ -86,7 +86,12 @@ This manual describes version 0.3, in Studio mode.
 - [9.2 Fitting the design to your own threads](09-02-match-threads.en.md)
 - [9.3 Thread weight](09-03-thread-weight.en.md)
 
-**10. Checking and production** — in preparation
+**10. Checking and production**
+
+- [10.1 The Issues panel](10-01-issues.en.md)
+- [10.2 Test swatches and fabric calibration](10-02-swatches.en.md)
+- [10.3 Patch grids](10-03-patch-grid.en.md)
+- [10.4 Stitch-out simulation](10-04-simulation.en.md)
 
 **11. Export and print** — in preparation
 
