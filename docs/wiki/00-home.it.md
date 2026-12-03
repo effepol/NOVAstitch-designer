@@ -73,7 +73,12 @@ Questo manuale descrive la versione 0.3, in modalità Studio.
 - [7.1 Lo strumento Testo](07-01-text.it.md)
 - [7.2 Strumenti per le scritte](07-02-text-tools.it.md)
 
-**8. Ordine di cucitura** — in preparazione
+**8. Ordine di cucitura**
+
+- [8.1 Il pannello Sequenza](08-01-sequence.it.md)
+- [8.2 Partenza, arrivo e collegamenti](08-02-start-end.it.md)
+- [8.3 Ordine e percorsi](08-03-order.it.md)
+- [8.4 Organizzare gli oggetti](08-04-organize.it.md)
 
 **9. Fili e colori** — in preparazione
 
