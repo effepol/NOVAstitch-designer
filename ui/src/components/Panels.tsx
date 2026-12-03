@@ -353,31 +353,34 @@ export function OutlinePanel({ side, mainRef }: { side: "left" | "right"; mainRe
 
 /* ---------------- properties ---------------- */
 
-const SECTION_ICONS: Record<string, LucideIcon> = {
-  Transform: Move,
-  Thread: Spool,
-  "Stitch patterns": Stamp,
-  "Stitch pattern": Stamp,
-  Clone: Copy,
-  Commands: Flag,
-  "Element info": Info,
-  "Design info": Info,
-  "Ripple guide": Waves,
-  Text: Type,
-  "On a path": TextArc,
-  Shape: Shapes,
-  Stitches: StitchSatin,
-  Font: ALargeSmall,
-  "Batch lettering": BatchLettering,
-  Hoop: Hoop,
-  "Fabric & thread": FabricIcon,
-  "Stitch processing": StitchProcessing,
-  "Hidden stitching": Layers2,
-  Machine: EmbroideryMachine,
-  "Stitch-out": LockStitch,
-  "Time estimates": Timer,
-  "Fabric look": Shirt,
-};
+// NOVAstitch (03/12): by catalogue key, so the icons show in every language (the titles are translated)
+const SECTION_ICONS: [string, LucideIcon][] = [
+  ["filum.pannelli.transform", Move],
+  ["filum.pannelli.thread_2", Spool],
+  ["filum.pannelli.stitch_patterns", Stamp],
+  ["filum.pannelli.stitch_pattern", Stamp],
+  ["filum.pannelli.clone", Copy],
+  ["filum.pannelli.commands", Flag],
+  ["filum.pannelli.element_info", Info],
+  ["filum.pannelli.design_info", Info],
+  ["filum.pannelli.ripple_guide", Waves],
+  ["filum.pannelli.text", Type],
+  ["filum.pannelli.on_a_path", TextArc],
+  ["filum.pannelli.shape", Shapes],
+  ["filum.pannelli.stitches", StitchSatin],
+  ["filum.pannelli.font", ALargeSmall],
+  ["filum.pannelli.batch_lettering", BatchLettering],
+  ["filum.pannelli.hoop", Hoop],
+  ["filum.pannelli.fabric_thread", FabricIcon],
+  ["filum.pannelli.stitch_processing", StitchProcessing],
+  ["filum.pannelli.hidden_stitching", Layers2],
+  ["filum.pannelli.machine", EmbroideryMachine],
+  ["filum.pannelli.stitch_out", LockStitch],
+  ["filum.pannelli.time_estimates", Timer],
+  ["filum.pannelli.fabric_look", Shirt],
+];
+/** The section icons by the title shown now (in the current language). */
+const sectionIcons = (): Record<string, LucideIcon> => Object.fromEntries(SECTION_ICONS.map(([k, icon]) => [t(k), icon]));
 const TYPE_ICONS: Record<string, LucideIcon> = { running: StitchRunning, manual: StitchRunning, satin: StitchSatin, fill: StitchFill, applique: Applique };
 
 function Inspector({ mainRef, stacked }: { mainRef: MainRef; stacked?: boolean }) {
@@ -410,7 +413,7 @@ function Inspector({ mainRef, stacked }: { mainRef: MainRef; stacked?: boolean }
   }, []);
 
   const sections = useSections(bodyRef, query, tab);
-  const icons: Record<string, LucideIcon> = { ...SECTION_ICONS, "Stitch options": (stitchType && TYPE_ICONS[stitchType]) || StitchRunning };
+  const icons: Record<string, LucideIcon> = { ...sectionIcons(), [t("filum.pannelli.stitch_options")]: (stitchType && TYPE_ICONS[stitchType]) || StitchRunning };
   return (
     <section className="side-panel inspector" aria-label={t("filum.pannelli.properties")}>
       <PanelTabs
