@@ -31,8 +31,10 @@ export interface ViewCursor {
 export const DEFAULTS = { "grid.step": 10, "target.spacing": 10, "cursor.mode": "normal" as CursorMode };
 
 const positive = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v > 0;
+/** grid.step 0 = automatic (Filum chooses 5 or 10 mm by the zoom), as in its menu. */
+const notNegative = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0;
 const VALID: Record<ViewAidsKey, (v: unknown) => boolean> = {
-  "grid.step": positive,
+  "grid.step": notNegative,
   "target.spacing": positive,
   "cursor.mode": (v) => (CURSOR_MODES as unknown[]).includes(v),
   "screen.pxPerMm": positive,
