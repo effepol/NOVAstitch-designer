@@ -100,7 +100,7 @@ import { pruneGroups } from "../lib/layerRows";
 import { freshCopies } from "../lib/copies";
 import { transformable } from "../lib/textSettle";
 import { loadFont } from "../lib/fonts";
-import { layerClick, layerHit, onCanvasRedraw } from "../nova/core/registry";
+import { layerClick, layerDragEnd, layerDragStart, layerDragTo, layerDragging, layerHit, objectDoubleClick, onCanvasRedraw } from "../nova/core/registry";
 import { HINT_MS, hintVisible, onToolPicked } from "../nova/core/canvasHint";
 import { t, tn } from "../nova/i18n/filum";
 import { activateDrawingTool, activeStitchLine, drawingTool, drawingToolHint, oneToOneScale, setCanvasPointer, setFilumLastPoint, systemCursorHidden, toolKey, toolPointer, useRegistry, type ToolPointerEvent } from "../nova/core/registry";
@@ -1520,6 +1520,8 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
           else if (e.ctrlKey || e.metaKey || !ids.includes(hit.id)) ids = unit;
           s.select(ids);
           if (e.detail === 2) {
+            // NOVAstitch (03/12): a module may answer the double click (nova/core/registry); then not Nodes
+            if (objectDoubleClick(hit, p)) return;
             if (hit.text) s.set({ editingText: hit.text.group });
             else s.setTool("node");
             return;
@@ -1735,8 +1737,22 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
   const onPointerMove = (e: React.PointerEvent) => {
     // NOVAstitch: a press on a module's layer that turns into a drag is Filum's press after all
     const lp = layerPressRef.current;
+    // NOVAstitch (03/12): a layer keeping a drag gets the moves; Filum does not move the selection
+    if (layerDragging()) {
+      const sv = useStore.getState().view;
+      layerDragTo(toMm(e), { scale: sv.scale, ox: sv.ox, oy: sv.oy });
+      draw();
+      return;
+    }
     if (lp && Math.hypot(e.clientX - lp.e.clientX, e.clientY - lp.e.clientY) > CLICK_SLOP) {
       layerPressRef.current = null;
+      // NOVAstitch (03/12): the layer under the press may take the drag (onDrag); else the press is Filum's
+      const sv = useStore.getState().view;
+      if (layerDragStart(lp.p, { scale: sv.scale, ox: sv.ox, oy: sv.oy })) {
+        layerDragTo(toMm(e), { scale: sv.scale, ox: sv.ox, oy: sv.oy });
+        draw();
+        return;
+      }
       layerReplayRef.current = true;
       try {
         onPointerDown(lp.e);
@@ -2371,13 +2387,27 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
 
   const onPointerUp = (e: React.PointerEvent) => {
     const s = useStore.getState();
+    // NOVAstitch (03/12): the release ends a layer's drag
+    if (layerDragging()) {
+      layerDragEnd(toMm(e), { scale: s.view.scale, ox: s.view.ox, oy: s.view.oy });
+      draw();
+      return;
+    }
     // NOVAstitch: released without dragging: the click goes to the module's layer
     const lp = layerPressRef.current;
     if (lp) {
       layerPressRef.current = null;
-      layerClick(lp.p, { scale: s.view.scale, ox: s.view.ox, oy: s.view.oy }, lp.e.clientX, lp.e.clientY);
-      draw();
-      return;
+      if (layerClick(lp.p, { scale: s.view.scale, ox: s.view.ox, oy: s.view.oy }, lp.e.clientX, lp.e.clientY)) {
+        draw();
+        return;
+      }
+      // (03/12) a layer that takes only drags: a plain click is Filum's, pressed now and released below
+      layerReplayRef.current = true;
+      try {
+        onPointerDown(lp.e);
+      } finally {
+        layerReplayRef.current = false;
+      }
     }
     // NOVAstitch: the button released, for a registered drawing tool that got the press
     if (novaDownRef.current) {

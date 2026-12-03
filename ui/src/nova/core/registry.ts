@@ -3,7 +3,7 @@
 // touching Filum's files. Texts are t() keys.
 
 import { useSyncExternalStore, type ComponentType, type ReactNode } from "react";
-import type { Tool, Vec2 } from "../../types";
+import type { DesignObject, StitchDocument, Tool, Vec2 } from "../../types";
 
 interface Entry {
   /** "<module>.<name>", unique in its registry. */
@@ -65,6 +65,18 @@ export interface CanvasLayerEntry extends Entry {
   hit?: (p: Vec2, info: LayerHitInfo) => boolean;
   /** A click (select tool, left button, no drag) that hit the layer: it goes here, not to Filum's selection. */
   onClick?: (p: Vec2, info: LayerHitInfo, clientX: number, clientY: number) => void;
+  /** A drag that starts on what the layer draws (03/12): "start" at the press, then "move", then "end" at the
+   *  release, in mm with the view. If "start" returns true the layer keeps the drag to the release and Filum
+   *  does not move the selection; false: the press is Filum's after all. */
+  onDrag?: (e: LayerDragEvent) => boolean | void;
+}
+
+/** One step of a drag on a canvas layer. */
+export interface LayerDragEvent {
+  kind: "start" | "move" | "end";
+  /** Where the pointer is (mm); for "start", where the press was. */
+  p: Vec2;
+  info: LayerHitInfo;
 }
 
 /** The view, and the click tolerance in mm (Filum's: 6 px). */
@@ -299,7 +311,7 @@ export function layerHit(p: Vec2, view: LayerInfo): CanvasLayerEntry | null {
   // over the design before under it, the last registered (drawn last, on top) first
   const order = [...layers.list().filter((l) => (l.z ?? "over") === "over").reverse(), ...layers.list().filter((l) => l.z === "under").reverse()];
   for (const l of order) {
-    if (!l.hit || !l.onClick || !isOn(l)) continue;
+    if (!l.hit || !(l.onClick || l.onDrag) || !isOn(l)) continue;
     try {
       if (l.hit(p, info)) return l;
     } catch (e) {
@@ -312,7 +324,7 @@ export function layerHit(p: Vec2, view: LayerInfo): CanvasLayerEntry | null {
 /** A click at `p`: to the layer it touches (true), else false (Filum's selection). */
 export function layerClick(p: Vec2, view: LayerInfo, clientX: number, clientY: number): boolean {
   const l = layerHit(p, view);
-  if (!l) return false;
+  if (!l?.onClick) return false;
   try {
     l.onClick!(p, { ...view, tol: LAYER_HIT_PX / view.scale }, clientX, clientY);
   } catch (e) {
@@ -531,3 +543,83 @@ export function registerHoopEditor(e: HoopEditorEntry): () => void {
 }
 
 export const hoopEditor = (): HoopEditorEntry | null => hoopEditorEntry;
+
+// ---------------------------------------------------------------------------
+// Dragging on a canvas layer (03/12; module b's S/E handles of groups)
+
+let dragging: CanvasLayerEntry | null = null;
+
+/**
+ * A press on a layer became a drag (the canvas calls it): the layer under the press point gets "start"; if it
+ * takes the drag, true, and the moves and the release go to it (layerDragTo / layerDragEnd).
+ */
+export function layerDragStart(p: Vec2, view: LayerInfo): boolean {
+  const l = layerHit(p, view);
+  dragging = null;
+  if (!l?.onDrag) return false;
+  try {
+    if (l.onDrag({ kind: "start", p, info: { ...view, tol: LAYER_HIT_PX / view.scale } }) === true) dragging = l;
+  } catch (e) {
+    console.error(`nova: canvas layer "${l.id}" failed`, e);
+  }
+  return dragging !== null;
+}
+
+/** Is a layer keeping a drag now? */
+export const layerDragging = (): boolean => dragging !== null;
+
+const dragStep = (kind: "move" | "end", p: Vec2, view: LayerInfo) => {
+  const l = dragging;
+  if (!l) return;
+  if (kind === "end") dragging = null;
+  try {
+    l.onDrag?.({ kind, p, info: { ...view, tol: LAYER_HIT_PX / view.scale } });
+  } catch (e) {
+    console.error(`nova: canvas layer "${l.id}" failed`, e);
+  }
+};
+export const layerDragTo = (p: Vec2, view: LayerInfo): void => dragStep("move", p, view);
+export const layerDragEnd = (p: Vec2, view: LayerInfo): void => dragStep("end", p, view);
+
+// ---------------------------------------------------------------------------
+// Double click on an object with the Select tool (03/12; module m reopens its split lines)
+
+export interface ObjectDoubleClickEntry extends Entry {
+  /** true: the module answered (Filum does not switch to Nodes or open the lettering); false: Filum's. */
+  onDoubleClick(o: DesignObject, p: Vec2): boolean;
+}
+const doubleClicks = registry<ObjectDoubleClickEntry>("Object double click");
+export const registerObjectDoubleClick = doubleClicks.add;
+/** The canvas asks: does a module answer the double click on `o`? The first that answers (in order) wins. */
+export function objectDoubleClick(o: DesignObject, p: Vec2): boolean {
+  for (const d of doubleClicks.list()) {
+    try {
+      if (d.onDoubleClick(o, p)) return true;
+    } catch (e) {
+      console.error(`nova: double click "${d.id}" failed`, e);
+    }
+  }
+  return false;
+}
+
+// ---------------------------------------------------------------------------
+// After an import (03/12; module m makes every detached part of an SVG an object)
+
+export interface ImportStepEntry extends Entry {
+  /** The objects just imported (SVG), in the imported design; returns them changed (or nothing: unchanged). */
+  step(objects: DesignObject[], info: { format: "svg"; doc: StitchDocument }): DesignObject[] | void;
+}
+const importSteps = registry<ImportStepEntry>("Import step");
+export const registerImportStep = importSteps.add;
+/** The imported objects through every registered step, in order; a step that fails is skipped. */
+export function runImportSteps(objects: DesignObject[], info: { format: "svg"; doc: StitchDocument }): DesignObject[] {
+  let out = objects;
+  for (const st of importSteps.list()) {
+    try {
+      out = st.step(out, { ...info, doc: { ...info.doc, objects: out } }) ?? out;
+    } catch (e) {
+      console.error(`nova: import step "${st.id}" failed`, e);
+    }
+  }
+  return out;
+}
