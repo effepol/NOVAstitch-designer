@@ -1,3 +1,4 @@
+import { t as coreT } from "../nova/core/i18n";
 // Rebuild shapes from stitches (Ink/Stitch "Outline"): the stitches of the
 // selected objects — typically the colour blocks of an imported machine file —
 // are thickened until neighbouring rows merge, shrunk back, cleaned of small
@@ -154,7 +155,8 @@ export function RebuildShapesDialog({ onClose }: { onClose: () => void }) {
         const rebuilt: DesignObject = keepEnds(o, [{ ...o, paths: r.paths, stitch: stitch(o) }])[0];
         if (keep) {
           const id = uid();
-          out.push(o, { ...rebuilt, id, name: `${o.name} (shape)` });
+          // NOVAstitch (03/12): the copy's name in the current language («(forma)» / «(shape)»)
+          out.push(o, { ...rebuilt, id, name: coreT("core.rebuild.shape_copy", { name: o.name }) });
           made.push(id);
         } else {
           out.push(rebuilt);

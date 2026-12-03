@@ -14,6 +14,9 @@ import opentype from "opentype.js";
 import { buildFont, fontMetrics, variantId, VARIANTS, type PackedFont } from "./inkFontPack.mjs";
 import { engine } from "../engine/client";
 import { installedItems, onDownloadsChange, storedFont } from "./downloadStore";
+import { fontSources, isEmbroideryKey, sourceOf } from "../nova/core/fontSources";
+// NOVAstitch (03/12): the font sources a module registers (module k), the event of a changed list
+export { fontListChanged, onFontListChange, registerFontSource, type FontSource, type SourceFont } from "../nova/core/fontSources";
 import { flatten, unionBoxes } from "./geometry";
 import { mapGeometry, markerPaths } from "./textLayout";
 import { fontNameFromFiles, letterOfFile, withDefaultVariant, wrapGlyphLayer } from "./letteringTools";
@@ -197,13 +200,37 @@ async function idbAll(): Promise<{ name: string; bytes: ArrayBuffer }[]> {
 }
 
 export async function importedFonts(): Promise<FontEntry[]> {
+  // NOVAstitch (03/12): the fonts of the registered sources (module k's Font Creator), as installed embroidery fonts
+  const fromSources = await sourceFonts();
   try {
     const outline: FontEntry[] = (await idbAll()).map((f) => ({ key: `file:${f.name}`, name: f.name.replace(/\.(ttf|otf)$/i, ""), kind: "outline", source: "imported" }));
     const packs = await inkPacks();
-    return [...outline, ...packs.map(([id, p]) => ({ key: `inkfont:${id}`, name: p.font.name, kind: "embroidery" as const, source: "imported" as const, description: typeof p.info?.description === "string" ? p.info.description : undefined, size: p.font.size, minScale: p.font.min_scale, maxScale: p.font.max_scale, glyphs: p.font.chunks.reduce((n, c) => n + c.glyphs.length, 0), direction: p.font.text_direction }))];
+    return [...fromSources, ...outline, ...packs.map(([id, p]) => ({ key: `inkfont:${id}`, name: p.font.name, kind: "embroidery" as const, source: "imported" as const, description: typeof p.info?.description === "string" ? p.info.description : undefined, size: p.font.size, minScale: p.font.min_scale, maxScale: p.font.max_scale, glyphs: p.font.chunks.reduce((n, c) => n + c.glyphs.length, 0), direction: p.font.text_direction }))];
   } catch {
-    return [];
+    return fromSources;
   }
+}
+
+/** NOVAstitch: the fonts the registered sources offer (a source that fails offers none). */
+async function sourceFonts(): Promise<FontEntry[]> {
+  const out: FontEntry[] = [];
+  for (const src of fontSources()) {
+    try {
+      for (const f of await src.list()) {
+        const key = `${src.id}:${f.key}`;
+        fontNames.set(key, f.name);
+        out.push({ key, name: f.name, kind: "embroidery", source: "imported", description: f.description, preview: f.preview, size: f.size, minScale: f.minScale, maxScale: f.maxScale, glyphs: f.glyphs, direction: f.direction });
+      }
+    } catch (e) {
+      console.error(`nova: font source "${src.id}" failed`, e);
+    }
+  }
+  return out;
+}
+
+/** NOVAstitch (03/12): a font saved again (module k) leaves the cache: the next lettering loads the new version. */
+export function forgetFont(key: string): void {
+  loaded.delete(key);
 }
 
 /** An installed Ink/Stitch font: the packed record, its glyph chunks and
@@ -503,13 +530,14 @@ export type LoadedFont = EmbroideryFont | OutlineFont;
 const loaded = new Map<string, Promise<LoadedFont>>();
 
 export function fontKind(key: string): FontKind {
-  return key.startsWith("emb:") || key.startsWith("inkfont:") ? "embroidery" : "outline";
+  // NOVAstitch: a registered source's fonts are embroidery fonts too
+  return isEmbroideryKey(key) ? "embroidery" : "outline";
 }
 
 export function loadFont(key: string): Promise<LoadedFont> {
   let p = loaded.get(key);
   if (!p) {
-    p = key.startsWith("emb:") || key.startsWith("inkfont:") ? loadEmbroidery(key) : loadOutline(key);
+    p = isEmbroideryKey(key) ? loadEmbroidery(key) : loadOutline(key);
     p.catch(() => loaded.delete(key));
     loaded.set(key, p);
   }
@@ -561,6 +589,9 @@ function pathBounds(objs: DesignObject[], markers = false) {
 async function loadEmbroidery(key: string): Promise<EmbroideryFont> {
   // bundled (emb:), downloaded (emb: of a download pack) or imported (inkfont:), the last two stored packed in IndexedDB
   let imported = key.startsWith("inkfont:") ? (await inkPacks()).find(([id]) => id === key.slice(8))?.[1] : null;
+  // NOVAstitch (03/12): a registered source's font, packed as an installed one
+  const src = sourceOf(key);
+  if (src) imported = (await src.source.load(src.key)) as InkPack;
   if (key.startsWith("inkfont:") && !imported) throw new Error(t("filum.messaggi.font_x_not_installed", { font: key.slice(8) }));
   if (key.startsWith("emb:")) {
     const row = (await embroideryIndex()).fonts.find((f) => f.id === key.slice(4));
