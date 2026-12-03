@@ -14,7 +14,7 @@ import { importFile, optimizeOrder } from "../lib/actions";
 import { normAngle } from "../lib/geometry";
 import { FABRICS } from "../lib/materials";
 import { HOOP_GROUPS, HOOPS, hoopIndex, hoopOf } from "../lib/hoops";
-import { chooseHoop, hoopGroups, useHoopGroups } from "../nova/core/hoopChoice";
+import { chooseHoop, hoopGroups, hoopRefListed, useHoopGroups } from "../nova/core/hoopChoice";
 import type { Hoop as DocHoop } from "../types";
 import { useStore } from "../store";
 import type { Fabric, StitchType, Tool } from "../types";
@@ -25,7 +25,7 @@ import { t } from "../nova/i18n/filum";
 
 /** NOVAstitch: the value a hoop picker shows: a module's hoop ("user:<id>", nova.hoopRef), a preset index, or -1 (custom). */
 export function hoopValue(hoop: DocHoop, ref: { id: string } | null | undefined): string {
-  if (ref && hoopGroups().some((g) => g.list().some((h) => h.id === ref.id))) return `user:${ref.id}`;
+  if (hoopRefListed(ref)) return `user:${ref!.id}`;
   return String(hoopIndex(hoop));
 }
 
