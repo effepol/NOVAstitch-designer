@@ -47,13 +47,6 @@ jobs:
           echo "wiki_only=$wiki" >> "$GITHUB_OUTPUT"
           echo "wiki only: $wiki"
 
-      # the wiki check (module w puts it in scripts/wiki/check.mjs); until it is there, nothing to check
-      - name: Wiki check
-        if: steps.scope.outputs.wiki_only == 'true'
-        shell: bash
-        run: |
-          if [ -f scripts/wiki/check.mjs ]; then node scripts/wiki/check.mjs; else echo "no wiki check yet (scripts/wiki/check.mjs)"; fi
-
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -61,6 +54,18 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             ui/package-lock.json
+
+      # wiki only (03/12, module w): the UI's dependencies (pdf-lib…), then the wiki check
+      # (scripts/wiki/check.mjs); until it is there, nothing to check. No Rust, engine or browser.
+      - name: Wiki dependencies
+        if: steps.scope.outputs.wiki_only == 'true'
+        run: npm --prefix ui ci
+
+      - name: Wiki check
+        if: steps.scope.outputs.wiki_only == 'true'
+        shell: bash
+        run: |
+          if [ -f scripts/wiki/check.mjs ]; then node scripts/wiki/check.mjs; else echo "no wiki check yet (scripts/wiki/check.mjs)"; fi
 
       - name: Rust (stable, with the WebAssembly target)
         if: steps.scope.outputs.wiki_only != 'true'
