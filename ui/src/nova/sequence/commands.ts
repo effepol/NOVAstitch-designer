@@ -1,13 +1,18 @@
 // Module b (Sequence list): the commands of the contract (section 3, «b — Lista
 // sequenza»). Each one is a pure function of the document, run only through
 // runCommand: one command = one undo step. The order of doc.objects stays the
-// only source of the sewing order; no geometry and no stitch parameter changes.
+// only source of the sewing order; no geometry and no stitch parameter changes (b.reorder: module m
+// makes again the «Dividi e dirigi» groups with automatic S/E whose neighbours changed).
 
 import type { DesignObject, LockStyle, StitchDocument, Vec2 } from "../../types";
 import { registerCommand, type Command } from "../core/commands";
 import { solo } from "../../lib/layerTools";
 import { groupInfo } from "../../lib/layerRows";
 import { currentMode } from "../core/mode";
+import { useStore } from "../../store";
+import { t } from "../core/i18n";
+import { refreshAutoEnds, remadeOldGroups } from "../satin-tools/group";
+import "../satin-tools/texts";
 
 export type Ties = "both" | "start" | "end" | "none";
 export const TIES: Ties[] = ["both", "start", "end", "none"];
@@ -66,7 +71,13 @@ export function reorder(doc: StitchDocument, p: { ids: string[]; toIndex: number
   const rest = doc.objects.filter((o) => !ids.has(o.id));
   const at = Math.max(0, Math.min(rest.length, Math.round(p.toIndex)));
   const objects = [...rest.slice(0, at), ...moving, ...rest.slice(at)];
-  return objects.every((o, i) => o === doc.objects[i]) ? doc : { ...doc, objects };
+  if (objects.every((o, i) => o === doc.objects[i])) return doc;
+  // «Dividi e dirigi» groups with automatic S/E whose neighbours changed are made again by module m
+  // (contract, «m parte 3 — gruppi con S/E automatici quando cambiano i vicini», point 2): same undo step
+  const moved = { ...doc, objects };
+  const out = refreshAutoEnds(moved);
+  if (remadeOldGroups(moved, out)) queueMicrotask(() => useStore.getState().toast(t("m.split.oldRules")));
+  return out;
 }
 
 /** Turns the ties at the start and end on or off; a tie turned on is born standard (machine.lockStart / lockEnd). */
