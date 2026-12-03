@@ -2,7 +2,7 @@
 // thin lines, fixed over the app, through the pointer. They let the pointer's
 // events through and are removed when the mode changes or the module goes.
 
-import { CROSS_COLORS, type CrossArms } from "./cross";
+import { CROSS_COLORS, armStyle, type CrossArms } from "./cross";
 import type { Vec2 } from "../../types";
 
 let lines: { v: HTMLDivElement; h: HTMLDivElement } | null = null;
@@ -21,7 +21,7 @@ const make = (): { v: HTMLDivElement; h: HTMLDivElement } => {
 };
 
 /** Shows the window cross at `client` (CSS px), or hides it with null. */
-export function showWindowCross(client: Vec2 | null, arms: CrossArms = { vertical: false, horizontal: false }): void {
+export function showWindowCross(client: Vec2 | null, arms: CrossArms & { normal?: string } = { vertical: false, horizontal: false }): void {
   if (typeof document === "undefined") return;
   if (!client) {
     lines?.v.remove();
@@ -30,7 +30,7 @@ export function showWindowCross(client: Vec2 | null, arms: CrossArms = { vertica
     return;
   }
   lines ??= make();
-  const border = (aligned: boolean) => `${aligned ? 2 : 1}px solid ${aligned ? CROSS_COLORS.aligned : CROSS_COLORS.normal}`;
+  const border = (aligned: boolean) => armStyle(aligned, arms.normal ?? CROSS_COLORS.normal);
   lines.v.style.transform = `translateX(${client[0]}px)`;
   lines.v.style.borderLeft = border(arms.vertical);
   lines.h.style.transform = `translateY(${client[1]}px)`;
