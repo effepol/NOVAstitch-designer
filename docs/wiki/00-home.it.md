@@ -70,7 +70,7 @@ Questo manuale descrive la versione 0.3, in modalità Studio.
 
 **7. Testo**
 
-- [7.1 Lo strumento Scritta](07-01-text.it.md)
+- [7.1 Lo strumento Testo](07-01-text.it.md)
 - [7.2 Strumenti per le scritte](07-02-text-tools.it.md)
 
 **8. Ordine di cucitura** — in preparazione
