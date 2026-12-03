@@ -5,7 +5,7 @@
 // what was retouched on it by hand, the groups still to assign. Pure.
 
 import { FONT_INFO_DEFAULTS } from "../../lib/letteringTools";
-import type { DesignObject } from "../../types";
+import type { DesignObject, Thread } from "../../types";
 import { CHARS, groupOf, type GroupId } from "./charset";
 import { defaultGuides, GUIDE_IDS, FIXED_GUIDES, type GuideId, type GuideState } from "./guides";
 
@@ -39,6 +39,8 @@ export interface FontProject {
   info: FontInfo;
   guides: GuideState;
   glyphs: Record<string, GlyphEntry>;
+  /** The threads the glyphs' objects use (one colour: multicolour fonts come later). */
+  threads: Thread[];
   unassigned: Unassigned[];
   /** The outlines loaded are not the user's own (decision 3: the licence of the source). */
   notAuthor: boolean;
@@ -48,6 +50,9 @@ export interface FontProject {
   novaExtra: Record<string, unknown>;
 }
 
+/** The thread of a new font. */
+export const defaultThread = (): Thread => ({ id: "k1", name: "Nero", color: "#000000", brand: "", code: "" });
+
 export const emptyGlyph = (): GlyphEntry => ({ status: "todo", objects: [], reference: [], margins: null, edited: [] });
 
 /** A new font: no name, no licence yet (the user must choose one: test k.5), the default guides. */
@@ -56,6 +61,7 @@ export function newFont(): FontProject {
     info: { ...FONT_INFO_DEFAULTS, keywords: [], horiz_adv_x: {}, kerning_pairs: {}, font_license: "", auto_satin: false },
     guides: defaultGuides(),
     glyphs: {},
+    threads: [defaultThread()],
     unassigned: [],
     notAuthor: false,
     rtl: false,

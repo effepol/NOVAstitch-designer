@@ -1,0 +1,222 @@
+// Module k (Font Creator): the font's folder. Decision 7: folder FONT in the
+// app's config folder (AppConfig, beside the settings and the lessons), one
+// folder per font in Ink/Stitch's format: font.json (with the nova block),
+// ltr.svg, rtl.svg if the font has the right-to-left version, preview.png
+// (its name sewn), LICENSE (from the licence field). The same files go into
+// the zip to share (tests k.2, k.4, k.5, k.7, k.8, k.16, k.25–k.27, k.30, k.35).
+
+import "./texts";
+import { t } from "../core/i18n";
+import { FONT_INFO_DEFAULTS, fontJsonText } from "../../lib/letteringTools";
+import { makeZip, type ZipEntry } from "../../lib/zip";
+import { CHARS } from "./charset";
+import type { FontEngine } from "./engine";
+import { doneChars, inkBounds, marginsOf, mmToPx, placedGlyph, PX, r3 } from "./glyphs";
+import { glyphOf, newFont, novaBlock, readNovaBlock, type FontProject, type GlyphEntry } from "./model";
+import { previewPng } from "./preview";
+import { protectGlyph } from "./protect";
+import { readVariantSvg, variantSvg, type VariantGlyph } from "./svgFont";
+
+/** The folder of the fonts in the app's config folder. */
+export const FONT_DIR = "FONT";
+
+/** The files of a font folder, in the order they are written. */
+export const FONT_FILES = ["font.json", "ltr.svg", "rtl.svg", "preview.png", "LICENSE"] as const;
+
+/** What the Font Creator needs of the disk (Tauri in the app; the tests give their own). Paths inside AppConfig, "/" separated. */
+export interface FontStore {
+  mkdir(dir: string): Promise<void>;
+  write(file: string, data: Uint8Array): Promise<void>;
+  /** null: no such file. */
+  read(file: string): Promise<Uint8Array | null>;
+  /** null: no such folder. */
+  list(dir: string): Promise<{ name: string; isDirectory: boolean }[] | null>;
+  remove(file: string): Promise<void>;
+  /** Show it in the system's file manager. */
+  reveal(path: string): Promise<void>;
+}
+
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+
+/** A font's folder name: its name without the characters a file system refuses. */
+export function folderName(name: string): string {
+  const s = name
+    .normalize("NFC")
+    .replace(/[\u0000-\u001f\\/:*?"<>|]/g, "_")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^\.+|\.+$/g, "")
+    .slice(0, 80)
+    .trim();
+  return s || "font";
+}
+
+/** Why the font can't be saved (null: it can). Decision 3: the licence is required (test k.5). */
+export function saveProblem(f: FontProject): string | null {
+  if (!String(f.info.font_license ?? "").trim()) return t("k.save.noLicense");
+  if (!String(f.info.name ?? "").trim()) return t("k.save.noName");
+  return null;
+}
+
+/** The glyphs of the left-to-right file: every digitized glyph as saved (protections, forced lock: test k.30). */
+export function ltrGlyphs(f: FontProject): VariantGlyph[] {
+  return doneChars(f, CHARS).map((char) => {
+    const g = placedGlyph(f, char)!;
+    return { char, objects: protectGlyph(g.objects), advance: g.advance };
+  });
+}
+
+/** font.json: Ink/Stitch's fields (lengths in px), what saving works out, and the nova block. */
+export function fontJson(f: FontProject, glyphs: VariantGlyph[]): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const k of Object.keys(FONT_INFO_DEFAULTS)) out[k] = f.info[k] ?? FONT_INFO_DEFAULTS[k as keyof typeof FONT_INFO_DEFAULTS];
+  for (const [k, v] of Object.entries(f.info)) if (!(k in out) && k !== "nova") out[k] = v;
+  const adv: Record<string, number> = {};
+  for (const g of glyphs) adv[g.char] = r3(mmToPx(g.advance));
+  Object.assign(out, {
+    // the font's height: its cap height in mm (what the lettering's size is measured against)
+    size: r3(f.guides.capHeight),
+    text_direction: "ltr",
+    default_variant: "ltr",
+    sortable: false,
+    // no TTF behind the font: every glyph has its own advance (brief, step 7)
+    horiz_adv_x_default: 0,
+    horiz_adv_x: adv,
+    glyphs: glyphs.map((g) => g.char),
+    nova: novaBlock(f),
+  });
+  return out;
+}
+
+/** LICENSE: the licence field, and the original font when the outlines are someone else's. */
+export function licenseText(f: FontProject): string {
+  const lines = [String(f.info.font_license).trim()];
+  const orig = [f.info.original_font, f.info.original_font_url].map((v) => String(v ?? "").trim()).filter(Boolean);
+  if (orig.length) lines.push("", `Original font: ${orig.join(" — ")}`);
+  return lines.join("\n") + "\n";
+}
+
+/**
+ * The files of the font, as saved and as zipped. `rtl`: the glyphs of the
+ * right-to-left version (rtl.svg), when the font has one.
+ */
+export async function fontFiles(f: FontProject, engine: FontEngine, rtl: VariantGlyph[] | null = null): Promise<ZipEntry[]> {
+  const glyphs = ltrGlyphs(f);
+  const files: ZipEntry[] = [
+    { name: "font.json", bytes: enc.encode(fontJsonText(fontJson(f, glyphs))) },
+    { name: "ltr.svg", bytes: enc.encode(await variantSvg(f, glyphs, engine)) },
+  ];
+  if (rtl && rtl.length) files.push({ name: "rtl.svg", bytes: enc.encode(await variantSvg(f, rtl, engine)) });
+  files.push({ name: "preview.png", bytes: await previewPng(f, engine) });
+  files.push({ name: "LICENSE", bytes: enc.encode(licenseText(f)) });
+  return files;
+}
+
+export type SaveResult = { ok: true; dir: string; files: string[] } | { ok: false; message: string };
+
+/** Save the font in FONT/<its name>. Refused, with nothing written, without a licence (k.5). */
+export async function saveFont(f: FontProject, store: FontStore, engine: FontEngine, rtl: VariantGlyph[] | null = null): Promise<SaveResult> {
+  const problem = saveProblem(f);
+  if (problem) return { ok: false, message: problem };
+  const files = await fontFiles(f, engine, rtl);
+  const dir = `${FONT_DIR}/${folderName(String(f.info.name))}`;
+  await store.mkdir(dir);
+  for (const file of files) await store.write(`${dir}/${file.name}`, file.bytes);
+  // a file of an older save the font no longer has (rtl.svg)
+  const have = new Set(files.map((x) => x.name));
+  for (const name of FONT_FILES) if (!have.has(name) && (await store.read(`${dir}/${name}`)) !== null) await store.remove(`${dir}/${name}`);
+  return { ok: true, dir, files: files.map((x) => x.name) };
+}
+
+/** The zip to share the font: the same files, in a folder named after it (k.27). */
+export async function fontZip(f: FontProject, engine: FontEngine, rtl: VariantGlyph[] | null = null, when?: Date): Promise<{ ok: true; name: string; bytes: Uint8Array } | { ok: false; message: string }> {
+  const problem = saveProblem(f);
+  if (problem) return { ok: false, message: problem };
+  const dir = folderName(String(f.info.name));
+  const files = await fontFiles(f, engine, rtl);
+  return { ok: true, name: `${dir}.zip`, bytes: makeZip(files.map((x) => ({ name: `${dir}/${x.name}`, bytes: x.bytes })), when) };
+}
+
+/** The fonts in FONT: their folder names, sorted. */
+export async function fontFolders(store: FontStore): Promise<string[]> {
+  const all = (await store.list(FONT_DIR)) ?? [];
+  return all
+    .filter((e) => e.isDirectory)
+    .map((e) => e.name)
+    .sort();
+}
+
+/** «Apri la cartella FONT»: made if missing, then shown (k.26). */
+export async function openFontFolder(store: FontStore): Promise<void> {
+  await store.mkdir(FONT_DIR);
+  await store.reveal(FONT_DIR);
+}
+
+/**
+ * A font folder read back into the Font Creator: font.json (Ink/Stitch's
+ * fields kept as they are, the nova block), the glyphs of ltr.svg. A font
+ * not made here (no nova block) opens too: its glyphs in progress.
+ */
+export async function readFont(store: FontStore, dir: string, engine: FontEngine): Promise<FontProject> {
+  const json = await store.read(`${dir}/font.json`);
+  if (!json) throw new Error(t("k.read.noFontJson"));
+  const meta = JSON.parse(dec.decode(json)) as Record<string, unknown>;
+  const { nova, ...info } = meta;
+  const base = newFont();
+  const f = readNovaBlock(nova, { ...base, info: { ...base.info, ...info } as FontProject["info"] });
+  const ltr = await store.read(`${dir}/ltr.svg`);
+  if (!ltr) return f;
+  const read = await readVariantSvg(dec.decode(ltr), f.threads, engine);
+  const adv = (info.horiz_adv_x ?? {}) as Record<string, number>;
+  const glyphs: Record<string, GlyphEntry> = { ...f.glyphs };
+  for (const [ch, objects] of Object.entries(read.glyphs)) {
+    if (!objects.length) continue;
+    const g: GlyphEntry = { ...glyphOf(f, ch), objects };
+    if (!g.margins && typeof adv[ch] === "number") {
+      // margins from the file (a font made elsewhere), when they aren't the font's side margin
+      const b = inkBounds(objects)!;
+      const m = { left: b.x, right: adv[ch] * PX - b.x - b.w };
+      const def = marginsOf(f, ch);
+      if (Math.abs(m.left - def.left) > 0.01 || Math.abs(m.right - def.right) > 0.01) g.margins = { left: r3(m.left), right: r3(m.right) };
+    }
+    if (!nova || !f.glyphs[ch]) g.status = f.glyphs[ch]?.status ?? "doing";
+    glyphs[ch] = g;
+  }
+  return { ...f, glyphs, threads: read.threads };
+}
+
+/** The app's config folder through Tauri (desktop); null outside the app. */
+export function tauriFontStore(): FontStore | null {
+  if (!(globalThis as unknown as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__) return null;
+  const fs = () => import("@tauri-apps/plugin-fs");
+  return {
+    async mkdir(dir) {
+      const { exists, mkdir, BaseDirectory } = await fs();
+      if (!(await exists(dir, { baseDir: BaseDirectory.AppConfig }))) await mkdir(dir, { baseDir: BaseDirectory.AppConfig, recursive: true });
+    },
+    async write(file, data) {
+      const { writeFile, BaseDirectory } = await fs();
+      await writeFile(file, data, { baseDir: BaseDirectory.AppConfig });
+    },
+    async read(file) {
+      const { exists, readFile, BaseDirectory } = await fs();
+      if (!(await exists(file, { baseDir: BaseDirectory.AppConfig }))) return null;
+      return readFile(file, { baseDir: BaseDirectory.AppConfig });
+    },
+    async list(dir) {
+      const { exists, readDir, BaseDirectory } = await fs();
+      if (!(await exists(dir, { baseDir: BaseDirectory.AppConfig }))) return null;
+      return (await readDir(dir, { baseDir: BaseDirectory.AppConfig })).map((e) => ({ name: e.name, isDirectory: e.isDirectory }));
+    },
+    async remove(file) {
+      const { remove, BaseDirectory } = await fs();
+      await remove(file, { baseDir: BaseDirectory.AppConfig });
+    },
+    async reveal(path) {
+      const { appConfigDir, join } = await import("@tauri-apps/api/path");
+      const { revealItemInDir } = await import("@tauri-apps/plugin-opener");
+      await revealItemInDir(await join(await appConfigDir(), ...path.split("/")));
+    },
+  };
+}
