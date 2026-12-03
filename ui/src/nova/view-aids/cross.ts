@@ -23,18 +23,28 @@ export function crossArms(cursor: Vec2, prev: Vec2 | null): CrossArms {
   return { vertical: tenth(cursor[0]) === tenth(prev[0]), horizontal: tenth(cursor[1]) === tenth(prev[1]) };
 }
 
+/**
+ * The arms' colours: «normal» (grey; NOVAstitch red with the Select tool, correction 2
+ * of build 0.3.0-2, 03/12) and «aligned» (green, told apart also by a thicker line).
+ */
+export const CROSS_COLORS = { normal: "rgba(120, 120, 140, 0.85)", select: "#CC1219", aligned: "#16a34a" } as const;
+
+/** The normal colour of the cross for a tool: red with Select, grey with every other one. */
+export const crossNormalColor = (tool: string): string => (tool === "select" ? CROSS_COLORS.select : CROSS_COLORS.normal);
+
 /** The cross for where the pointer is: hidden off the canvas and on a registered tool that refuses it (crosshair: false). */
-export function crossFor(p: Pick<CanvasPointer, "tool" | "cursor" | "last">): CrossArms & { shown: boolean } {
-  if (!p.cursor) return { vertical: false, horizontal: false, shown: false };
+export function crossFor(p: Pick<CanvasPointer, "tool" | "cursor" | "last">): CrossArms & { shown: boolean; normal: string } {
+  const normal = crossNormalColor(p.tool);
+  if (!p.cursor) return { vertical: false, horizontal: false, shown: false, normal };
   const reg = drawingCursor(p.tool);
-  return { ...crossArms(p.cursor, p.last), shown: !reg.registered || reg.crosshair };
+  return { ...crossArms(p.cursor, p.last), shown: !reg.registered || reg.crosshair, normal };
 }
 
-/** The arms' colours: «normal» and «aligned» (green, told apart also by a thicker line). */
-export const CROSS_COLORS = { normal: "rgba(120, 120, 140, 0.85)", aligned: "#16a34a" } as const;
+/** One arm of the window cross as a CSS border: green and 2 px where aligned, else `normal` and 1 px. */
+export const armStyle = (aligned: boolean, normal: string): string => `${aligned ? 2 : 1}px solid ${aligned ? CROSS_COLORS.aligned : normal}`;
 
 /** Draws the cross on the canvas (crossCanvas): lines across the whole canvas through `cursor`, in mm. */
-export function drawCross(ctx: CanvasRenderingContext2D, info: LayerInfo, cursor: Vec2, arms: CrossArms): void {
+export function drawCross(ctx: CanvasRenderingContext2D, info: LayerInfo, cursor: Vec2, arms: CrossArms & { normal?: string }): void {
   const px = 1 / info.scale;
   const w = info.width ?? 0;
   const h = info.height ?? 0;
@@ -44,7 +54,7 @@ export function drawCross(ctx: CanvasRenderingContext2D, info: LayerInfo, cursor
   const y0 = -info.oy / info.scale;
   const y1 = (h - info.oy) / info.scale;
   const arm = (aligned: boolean, from: Vec2, to: Vec2) => {
-    ctx.strokeStyle = aligned ? CROSS_COLORS.aligned : CROSS_COLORS.normal;
+    ctx.strokeStyle = aligned ? CROSS_COLORS.aligned : (arms.normal ?? CROSS_COLORS.normal);
     ctx.lineWidth = (aligned ? 2 : 1) * px;
     ctx.beginPath();
     ctx.moveTo(from[0], from[1]);
