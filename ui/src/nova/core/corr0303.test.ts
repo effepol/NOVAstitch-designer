@@ -34,6 +34,8 @@ check(/\["Ctrl", "LMB"\], t\("filum\.barre\.add_remove"\)/.test(hints) && /\["Ct
 check(E["filum.finestre.ctrl_click"] === "Alt-click" && I["filum.finestre.ctrl_click"] === "Alt-clic", "the shortcuts window: «Alt-click» on the «pick one object inside a group» row");
 check(/filum\.finestre\.ctrl_click"\), t\("filum\.finestre\.pick_one_object_inside_a"\)/.test(src("components", "Dialogs.tsx")), "that key is the row's only use");
 check("filum.finestre.ctrl_click" in eccezioni.chiavi, "a key exception in eccezioni-i3.json");
+const added = Object.entries(eccezioni.schermate).filter(([, l]) => (l as { aggiunta?: string }[]).some((v) => v.aggiunta === "Alt")).map(([id]) => id);
+check(["avvio", "strumento/select", "pannello/disegno"].every((id) => added.includes(id)), `the status bar's «Alt» recorded as an addition on its screens (${added.length})`);
 
 // --- 3
 check(I["filum.barre.points"] === "Punti", "3 «Punti»");

@@ -22,6 +22,42 @@
         "oggi": "Red",
         "nota": "campione del colore del programma, come filum.finestre.filum_violet; Signor Poletti, 25/11; «Red» dal 02/12 (i3.1)"
       }
+    ],
+    "avvio": [
+      {
+        "aggiunta": "Alt",
+        "nota": "tasto Alt nella barra di stato: Alt-clic sceglie un oggetto dentro un gruppo, Ctrl-clic aggiunge o toglie (Signor Poletti, 03/12, correzioni della build 0.3.0-3, voce 2)"
+      }
+    ],
+    "strumento/select": [
+      {
+        "aggiunta": "Alt",
+        "nota": "tasto Alt nella barra di stato: Alt-clic sceglie un oggetto dentro un gruppo, Ctrl-clic aggiunge o toglie (Signor Poletti, 03/12, correzioni della build 0.3.0-3, voce 2)"
+      }
+    ],
+    "pannello/disegno": [
+      {
+        "aggiunta": "Alt",
+        "nota": "tasto Alt nella barra di stato: Alt-clic sceglie un oggetto dentro un gruppo, Ctrl-clic aggiunge o toglie (Signor Poletti, 03/12, correzioni della build 0.3.0-3, voce 2)"
+      }
+    ],
+    "pannello/disegno#scheda1": [
+      {
+        "aggiunta": "Alt",
+        "nota": "tasto Alt nella barra di stato: Alt-clic sceglie un oggetto dentro un gruppo, Ctrl-clic aggiunge o toglie (Signor Poletti, 03/12, correzioni della build 0.3.0-3, voce 2)"
+      }
+    ],
+    "pannello/disegno#scheda2": [
+      {
+        "aggiunta": "Alt",
+        "nota": "tasto Alt nella barra di stato: Alt-clic sceglie un oggetto dentro un gruppo, Ctrl-clic aggiunge o toglie (Signor Poletti, 03/12, correzioni della build 0.3.0-3, voce 2)"
+      }
+    ],
+    "pannello/disegno#scheda3": [
+      {
+        "aggiunta": "Alt",
+        "nota": "tasto Alt nella barra di stato: Alt-clic sceglie un oggetto dentro un gruppo, Ctrl-clic aggiunge o toglie (Signor Poletti, 03/12, correzioni della build 0.3.0-3, voce 2)"
+      }
     ]
   },
   "_nota_tolte": "Chiavi di Filum tolte per decisione dell'Architetto (02/12): possono mancare dal catalogo (cataloghi.test.ts) e la loro scritta non è richiesta sulle schermate indicate (giro.mjs, i.3). Le funzioni sono in tolte.mjs; origine-0.2.1.json resta il riferimento di Filum 0.2.1. Una voce { scheda, prima } è una scheda intera tolta: nel giro il suo posto resta saltato davanti alla scheda di Filum che la seguiva («prima»), così le schede dopo di lei tengono il numero del riferimento (Architetto, 02/12). Una voce con \"ancora_usata\": true è una chiave che Filum usa ancora altrove: resta nel catalogo e la sua scritta (anche composta) può mancare solo dalle schermate elencate (Architetto, 02/12).",
