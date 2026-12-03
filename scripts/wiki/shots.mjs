@@ -84,11 +84,11 @@ async function badges(p, list) {
         const pos = {
           tl: [r.left + 4, r.top + 4],
           c: [r.left + r.width / 2, r.top + r.height / 2],
-          l: [r.left - 16, r.top + r.height / 2],
-          r: [r.right - 20, r.top + r.height / 2],
-          b: [r.left + r.width / 2, r.bottom - 20],
-          in: [r.left + 40, r.top + 40],
-          tr: [r.right - 60, r.top + 16],
+          l: [r.left - 28, r.top + r.height / 2],
+          r: [r.right - 30, r.top + r.height / 2],
+          b: [r.left + r.width / 2, r.bottom - 30],
+          in: [r.left + 50, r.top + 50],
+          tr: [r.right - 70, r.top + 18],
         }[at];
         if (!pos) throw new Error(`badge ${n}: posizione ${at}?`);
         [x, y] = [pos[0] + dx, pos[1] + dy];
@@ -97,9 +97,9 @@ async function badges(p, list) {
       b.textContent = String(n);
       b.setAttribute("data-wiki-badge", "");
       Object.assign(b.style, {
-        position: "fixed", left: `${x - 13}px`, top: `${y - 13}px`, width: "26px", height: "26px", borderRadius: "13px",
-        background: "#CC1219", color: "#fff", font: "bold 15px/26px Courier, monospace", textAlign: "center",
-        boxShadow: "0 0 0 2px #fff", zIndex: 99999, pointerEvents: "none",
+        position: "fixed", left: `${x - 24}px`, top: `${y - 24}px`, width: "48px", height: "48px", borderRadius: "24px",
+        background: "#CC1219", color: "#fff", font: "bold 30px/48px Courier, monospace", textAlign: "center",
+        boxShadow: "0 0 0 3px #fff", zIndex: 99999, pointerEvents: "none",
       });
       document.body.appendChild(b);
     }
@@ -126,16 +126,17 @@ const SHOTS = {
   "01-02-area": {
     async do(p) {
       await badges(p, [
-        [1, ".menubar .title-drag", "c"],
-        [2, ".titlebar .spacer", "c"],
-        [3, ".contextbar", "r"],
-        [4, ".toolrail", "b"],
-        [5, ".side-panel:not(.inspector)", "b"],
+        // Coordinate fisse dove la finestra 1920 × 1080 è vuota, in italiano e in inglese.
+        [1, [960, 22]],
+        [2, [1062, 51]],
+        [3, [700, 86]],
+        [4, [26, 880]],
+        [5, [168, 820]],
         [6, ".canvas-wrap", "in"],
         [7, ".viewmodes", "l"],
-        [8, ".side-panel.inspector", "tr"],
-        [9, ".bottombar", "r", -170],
-        [10, ".sh-list", "r"],
+        [8, ".side-panel.inspector", "tr", -25, 6],
+        [9, [1370, 1038]],
+        [10, [1760, 1054]],
       ]);
     },
   },

@@ -15,21 +15,20 @@ NOVAstitch Designer salva i progetti in file **`.nsd`**. Un file `.nsd` contiene
 
 Il file viene scritto in due passi (prima una copia temporanea, poi al posto del vecchio): se qualcosa va storto durante il salvataggio, il file precedente resta intatto.
 
-**Salva** chiede un nome anche quando il disegno non viene da un `.nsd` (un disegno nuovo, un file di Filum, un ricamo aperto): il nome scelto è sempre un `.nsd`. Se non scrivi l'estensione, il programma aggiunge `.nsd`.
+**Salva** chiede un nome anche quando il disegno non viene da un `.nsd` (un disegno nuovo, un ricamo aperto): il nome scelto è sempre un `.nsd`. Se non scrivi l'estensione, il programma aggiunge `.nsd`.
 
 Nella barra del disegno, accanto al nome, **Salvato** o **Modificato** dicono se ci sono modifiche non ancora nel file.
 
 ## Aprire
 
 1. Scegli **File ▸ Apri…** (`Ctrl+O`).
-2. Scegli il file. L'elenco mostra tutti i file che il programma sa leggere; i filtri separano progetti NOVAstitch, progetti Filum, SVG di Ink/Stitch e file di ricamo.
+2. Scegli il file. L'elenco mostra tutti i file che il programma sa leggere; i filtri separano progetti NOVAstitch, SVG di Ink/Stitch e file di ricamo.
 
 Cosa succede dipende dal tipo di file:
 
 | File | Cosa succede |
 |---|---|
 | Progetto `.nsd` | Sostituisce il disegno aperto (se ci sono modifiche non salvate, chiede prima) |
-| Progetto di Filum `.filum` | Si apre come un progetto. Al salvataggio il programma chiede un nome `.nsd`: il `.filum` non viene mai sovrascritto |
 | File di ricamo (DST, PES, JEF, EXP, VP3…) o SVG | Se la tela è vuota diventa il disegno; se c'è già un disegno, viene **aggiunto** al disegno aperto, come con Importa |
 | Immagine (PNG, JPG, WEBP, BMP, GIF) | Apre la finestra **Digitalizza un'immagine** (capitolo 3) |
 | Elenco fili (TXT, COL, EDR, INF) | Apre la finestra per applicare quei colori ai fili del disegno (capitolo 9) |

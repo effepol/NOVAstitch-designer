@@ -15,21 +15,20 @@ It is a readable text file (JSON), with a public schema: it is meant as an open 
 
 The file is written in two steps (first a temporary copy, then in place of the old one): if something goes wrong while saving, the previous file stays intact.
 
-**Save** also asks for a name when the design does not come from a `.nsd` (a new design, a Filum file, an embroidery file opened): the name chosen is always a `.nsd`. If you do not type the extension, the program adds `.nsd`.
+**Save** also asks for a name when the design does not come from a `.nsd` (a new design, an embroidery file opened): the name chosen is always a `.nsd`. If you do not type the extension, the program adds `.nsd`.
 
 In the design bar, next to the name, **Saved** or **Edited** say whether there are changes not yet in the file.
 
 ## Opening
 
 1. Choose **File ▸ Open…** (`Ctrl+O`).
-2. Choose the file. The list shows every file the program can read; the filters separate NOVAstitch projects, Filum projects, Ink/Stitch SVG and embroidery files.
+2. Choose the file. The list shows every file the program can read; the filters separate NOVAstitch projects, Ink/Stitch SVG and embroidery files.
 
 What happens depends on the kind of file:
 
 | File | What happens |
 |---|---|
 | `.nsd` project | Replaces the open design (if there are unsaved changes, it asks first) |
-| Filum project `.filum` | Opens as a project. When saving, the program asks for a `.nsd` name: the `.filum` is never overwritten |
 | Embroidery file (DST, PES, JEF, EXP, VP3…) or SVG | If the canvas is empty it becomes the design; if there is already a design, it is **added** to the open design, as with Import |
 | Picture (PNG, JPG, WEBP, BMP, GIF) | Opens the **Digitize a picture** window (chapter 3) |
 | Thread list (TXT, COL, EDR, INF) | Opens the window to apply those colours to the design's threads (chapter 9) |
