@@ -63,7 +63,7 @@ Come l'immagine viene ricalcata e ripulita: risoluzione, rumore, **Senza fughe**
 
 ### Linee
 
-Come vengono trattate le linee dell'immagine (i tratti d'inchiostro): larghezza massima, spazi da colmare, lunghezza minima, quali tratti diventano **Tratti satin** e quali **Linee sottili** in punto dritto, ed eventuali **Linee aggiuntive** lungo i bordi tra i colori.
+Come vengono trattate le linee dell'immagine (i tratti d'inchiostro): larghezza massima, spazi da colmare, lunghezza minima, quali tratti diventano **Tratti satin** e quali **Linee capillari** in punto dritto, ed eventuali **Linee aggiuntive** lungo i bordi tra i colori.
 
 ### Punti
 

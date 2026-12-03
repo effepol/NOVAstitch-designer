@@ -1,8 +1,10 @@
 {
   "c.zoom.uncalibrated": "non calibrato",
   "c.zoom.uncalibrated.title": "Lo schermo non è calibrato: 1× è una stima (96 punti per pollice). Vista → Calibra lo schermo",
+  "c.grid.step.0": "Griglia automatica",
   "c.grid.step.1": "Griglia 1 mm",
   "c.grid.step.2": "Griglia 2 mm",
+  "c.grid.step.2.5": "Griglia 2,5 mm",
   "c.grid.step.5": "Griglia 5 mm",
   "c.grid.step.10": "Griglia 10 mm",
   "c.grid.step.other": "Griglia",
@@ -25,6 +27,7 @@
   "c.calibrate.current": "Ora: {px} punti per millimetro",
   "c.calibrate.none": "Ora: non calibrato (stima di 96 punti per pollice)",
   "c.calibrate.invalid": "Scrivi una misura maggiore di zero",
+  "c.calibrate.implausible": "Misura non plausibile: misura la linea in millimetri, col righello",
   "c.calibrate.save": "Salva",
   "c.calibrate.cancel": "Annulla",
   "c.calibrate.done": "Schermo calibrato: 1× è la dimensione reale"
