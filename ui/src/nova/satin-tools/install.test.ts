@@ -3,11 +3,13 @@
 
 import { check, done } from "../core/testkit";
 import { getCommand } from "../core/commands";
-import { objectDoubleClick, panels, runEditPasses, runImportSteps } from "../core/registry";
+import { objectDoubleClick, panels, runEditPasses, runImportSteps, toolForKey } from "../core/registry";
 import { useStore, emptyDoc } from "../../store";
 import { runCommand } from "../core/commands";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { arc, shape } from "./fixtures";
+import { setFilumShortcuts, shortcutGroups } from "../core/shortcuts";
+import { installShortcutSource } from "../worksheet/shortcuts";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { setLanguage, t } from "../core/i18n";
@@ -30,7 +32,16 @@ const src = ["SplitPanel.tsx", "CornerButtons.tsx"].map((f) => readFileSync(path
 const used = [...new Set([...[...src.matchAll(/data-nova-anchor="([^"]+)"/g)].map((m) => m[1]), ...(/data-nova-anchor=\{`m\.corners\.\$\{style\}`\}/.test(src) ? ["normal", "mitred", "capped"].map((s) => `m.corners.${s}`) : [])])];
 check(used.length > 0 && used.every((a) => a in anchors) && Object.keys(anchors).every((a) => used.includes(a) && a.startsWith("m.")), `every lesson anchor of the panel and of the corner buttons is in anchors.json (${used.join(", ")})`);
 
-// module 0's keys and hooks (m parte 3, 02/12)
+// module 0's keys and hooks (m parte 3, 02/12; keys: contract «Tasti rapidi degli strumenti dei moduli», 03/12)
+check(toolForKey("w")?.id === "m.twoRails" && toolForKey("K")?.id === "m.split", "W picks «Satin a due binari», K «Dividi e dirigi»");
+setFilumShortcuts(() => [
+  { group: "Everywhere", rows: [["Ctrl+Z", "Undo"]] },
+  { group: "Tools", rows: [["V", "Select"]] },
+]);
+const offSource = installShortcutSource();
+const keyRows = shortcutGroups().flatMap((g) => g.rows.filter((r) => r[2] === "m").map((r) => [g.group, ...r].join("|")));
+check(keyRows.length === 2 && keyRows.includes(`Tools|W|${t("m.tool.twoRails")}|m`) && keyRows.includes(`Tools|K|${t("m.tool.split")}|m`), `W and K are in the shortcut list once each, with Filum's tools (${keyRows.join("; ")})`);
+offSource();
 const st = () => useStore.getState();
 const bar = shape("bar", [
   [
@@ -68,6 +79,6 @@ const ciao = shape("ciao", [[...arc([2, 2], 2, 40, 320, 24), ...arc([2, 2], 1.2,
 check(runImportSteps([ciao], { format: "svg", doc: docOf([ciao]) }).length === 5, "after an SVG import «ciao» is five objects (c, i, the dot, a, o)");
 
 off();
-check(!runImportSteps([ciao], { format: "svg", doc: docOf([ciao]) }).some((o) => o.id !== "ciao"), "uninstalling removes the hooks");
+check(!toolForKey("k") && !runImportSteps([ciao], { format: "svg", doc: docOf([ciao]) }).some((o) => o.id !== "ciao"), "uninstalling removes the keys and the hooks");
 check(SATIN_TOOL_COMMANDS.every((c) => !getCommand(c.id)) && !panels().some((p) => p.id === "m.split"), "uninstalling removes the commands and the panel");
 done("module m in the app");
