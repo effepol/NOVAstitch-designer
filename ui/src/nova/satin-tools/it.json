@@ -3,7 +3,6 @@
   "m.twoRails.oddDropped": "Numero di click dispari: l'ultimo punto non ha la sua coppia ed è stato scartato.",
   "m.twoRails.tooFew": "Servono almeno due coppie di punti: continua a cliccare, un punto per binario.",
   "m.split.autoDirection": "Una o più parti non hanno una linea di direzione: i punti seguono la forma, di traverso alla linea di mezzo. Controlla che vada bene.",
-  "m.split.notOneColumn": "In una o più parti la direzione attraversa la forma più volte: è cucita solo la striscia più lunga. Aggiungi un taglio dove la forma si divide.",
   "m.tool.twoRails": "Satin a due binari: clic sinistro = punto dritto, clic destro = punto curvo, alternando binario 1 e binario 2; Invio crea, Esc annulla",
   "m.tool.split": "Dividi e dirigi: trascina col tasto sinistro le linee di taglio (marroni), col destro le linee di direzione (rosse); Invio applica, Esc annulla",
   "m.twoRails.studioOnly": "Il satin a due binari si usa in Studio.",
@@ -32,5 +31,11 @@
   "m.corners.normal.title": "Angoli normali: in ogni angolo vivo del satin una linea di direzione dal vertice interno a quello esterno, senza tagli",
   "m.corners.mitred.title": "Angoli Mitred: in ogni angolo vivo un taglio dal vertice esterno a quello interno; ogni pezzo prosegue nell'angolo con la direzione del suo braccio (gruppo «Dividi e dirigi»)",
   "m.corners.capped.title": "Angoli Capped: in ogni angolo vivo un taglio da bordo a bordo per il vertice interno; un triangolo verso il vertice esterno, cucito lungo il taglio, e i due bracci (gruppo «Dividi e dirigi»)",
-  "m.corners.none": "Questo satin non ha angoli vivi."
+  "m.corners.none": "Questo satin non ha angoli vivi.",
+  "m.split.contour": "sottofondo contorno",
+  "m.split.oldRules": "Gruppo creato con una versione precedente: ricalcolato con le regole nuove.",
+  "m.split.blocked": "Un pezzo non è una colonna (più di due testate, binari che non si guardano, o un buco): è in rosso e non viene cucito. Il taglio grigio tratteggiato lo risolve: cliccalo per aggiungerlo.",
+  "m.split.panel.overlap": "Sormonto (mm)",
+  "m.split.panel.overlapHint": "Quanto un pezzo entra nell'altro dove si toccano: tutto il valore nel pezzo lungo il cui fianco corre il taglio, metà per parte tra due testate.",
+  "m.split.panel.editLines": "Modifica linee"
 }

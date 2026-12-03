@@ -5,7 +5,7 @@
 // its satins again in one undo step; start and end change only the order, the
 // ways and the links; «Scollega» leaves plain satins. A piece or a link
 // deleted or reshaped by hand unlinks the group; all pieces gone, it is dropped
-// on saving.
+// on saving. Since the rails rule of 02/12 the «A» is cut along its legs' flanks.
 
 import { check, done } from "../core/testkit";
 import { useStore, emptyDoc } from "../../store";
@@ -56,10 +56,18 @@ const CUT1: Line = [
   [2.1, 7],
   [9.9, 7],
 ];
-const CUT2: Line = [
-  [6, 3],
-  [6, 5],
+// the crossbar cut off along the legs' inner flanks (rails rule of 02/12: a cut
+// along a flank is part of the leg's rail, an end of the bar)
+const FL: Line = [
+  [3.9, 3],
+  [4.5, 5],
 ];
+const FR: Line = [
+  [8.1, 3],
+  [7.5, 5],
+];
+/** Apex, two legs and the bar: four satins. */
+const CUTS: Line[] = [CUT1, FL, FR];
 const RUNG: Line = [
   [1.8, 6],
   [4.8, 6],
@@ -75,12 +83,12 @@ const near = (p: Vec2 | null, q: Vec2 | null) => !!p && !!q && Math.hypot(p[0] -
 
 // --- the group after «Dividi e dirigi» ---------------------------------------------
 start();
-runCommand("m.split.apply", { id: "A", cuts: [CUT1, CUT2], directions: [RUNG], start: [1.5, 0.5], end: [10.5, 0.5] });
+runCommand("m.split.apply", { id: "A", cuts: CUTS, directions: [RUNG], start: [1.5, 0.5], end: [10.5, 0.5] });
 const g = groups()[0];
 check(groups().length === 1, "a «Dividi e dirigi» group is recorded in nova.splitGroups");
 check(!!g && g.source.id === "A" && JSON.stringify(g.source.paths) === JSON.stringify(A.paths), "it keeps the shape it was made from");
-check(!!g && g.cuts.length === 2 && g.rungs.length === 1 && near(g.start, [1.5, 0.5]) && near(g.end, [10.5, 0.5]), "…its cuts, rungs, start and end");
-check(!!g && g.pieceIds.length === 3 && g.pieceIds.every((id) => satins().some((o) => o.id === id)), "…its pieces (the three satins)");
+check(!!g && g.cuts.length === 3 && g.rungs.length === 1 && near(g.start, [1.5, 0.5]) && near(g.end, [10.5, 0.5]), "…its cuts, rungs, start and end");
+check(!!g && g.pieceIds.length === 4 && g.pieceIds.every((id) => satins().some((o) => o.id === id)), "…its pieces (the four satins)");
 check(!!g && g.linkIds.every((id) => doc().objects.some((o) => o.id === id && o.stitch.type === "running")), "…and its links");
 check(!!g && satins().every((o) => o.group === g.id) && doc().objects.every((o) => o.group === g.id), "every piece and link is in the group");
 check(!!g && g.stitch.width > 0 && !("type" in g.stitch && (g.stitch as { type?: string }).type !== "satin"), "…and its satin settings");
@@ -94,14 +102,14 @@ check(!!gb && JSON.stringify(gb) === JSON.stringify(JSON.parse(JSON.stringify(g)
 check(!/\d\.\d{7,}/.test(JSON.stringify(gb)), "m.12: its numbers have at most 6 decimals");
 s().setDoc(back);
 const piecesBack = shapes(satins());
-runCommand("m.split.edit", { group: gb.id, cuts: [CUT1], rungs: gb.rungs });
-check(satins().length === 2 && groups()[0]?.cuts.length === 1, "m.12: opened again, the group is still edited (one cut taken away: two satins)");
+runCommand("m.split.edit", { group: gb.id, cuts: [FL, FR], rungs: gb.rungs });
+check(satins().length === 2 && groups()[0]?.cuts.length === 2, "m.12: opened again, the group is still edited (one cut taken away: two satins)");
 s().undo();
 check(JSON.stringify(shapes(satins())) === JSON.stringify(piecesBack), "…and one Annulla brings the pieces back");
 
 // --- m.13: moving a cut makes the pieces again, in one undo step; the other lines stay -----
 start();
-runCommand("m.split.apply", { id: "A", cuts: [CUT1, CUT2], directions: [RUNG], start: [1.5, 0.5], end: [10.5, 0.5] });
+runCommand("m.split.apply", { id: "A", cuts: CUTS, directions: [RUNG], start: [1.5, 0.5], end: [10.5, 0.5] });
 const g13 = groups()[0];
 const before13 = shapes(satins());
 const past = s().past.length;
@@ -109,11 +117,11 @@ const moved: Line = [
   [1.8, 6],
   [10.2, 6],
 ];
-runCommand("m.split.edit", { group: g13.id, cuts: [moved, CUT2], rungs: g13.rungs });
+runCommand("m.split.edit", { group: g13.id, cuts: [moved, FL, FR], rungs: g13.rungs });
 check(s().past.length === past + 1, "m.13: moving a cut is one undo step");
-check(JSON.stringify(shapes(satins())) !== JSON.stringify(before13) && satins().length === 3, "m.13: the pieces are made again");
+check(JSON.stringify(shapes(satins())) !== JSON.stringify(before13) && satins().length === 4, "m.13: the pieces are made again");
 const g13b = groups()[0];
-check(g13b.id === g13.id && JSON.stringify(g13b.cuts[1]) === JSON.stringify(CUT2) && JSON.stringify(g13b.rungs) === JSON.stringify(g13.rungs), "m.13: the other lines stay where they were");
+check(g13b.id === g13.id && JSON.stringify(g13b.cuts.slice(1)) === JSON.stringify([FL, FR]) && JSON.stringify(g13b.rungs) === JSON.stringify(g13.rungs), "m.13: the other lines stay where they were");
 check(near(g13b.start, g13.start) && near(g13b.end, g13.end), "m.13: start and end stay too");
 check(doc().objects.every((o) => o.group === g13.id) && g13b.pieceIds.every((id) => satins().some((o) => o.id === id)), "m.13: the new pieces are the group's");
 s().undo();
@@ -121,7 +129,7 @@ check(JSON.stringify(shapes(satins())) === JSON.stringify(before13) && JSON.stri
 
 // --- m.15: moving start or end changes order and ways, never cuts and rungs ---------------
 start();
-runCommand("m.split.apply", { id: "A", cuts: [CUT1, CUT2], directions: [RUNG], start: [1.5, 0.5], end: [10.5, 0.5] });
+runCommand("m.split.apply", { id: "A", cuts: CUTS, directions: [RUNG], start: [1.5, 0.5], end: [10.5, 0.5] });
 const g15 = groups()[0];
 const order = () => doc().objects.map((o) => (o.stitch.type === "satin" ? `${Math.round(o.paths[0].nodes[0].p[0])}:${(o.stitch as { reverse?: boolean }).reverse}` : "link")).join(" ");
 const before15 = { order: order(), pieces: shapes(satins()) };
@@ -149,7 +157,7 @@ check(satins().every((o) => o.stitch.type === "satin" && o.stitch.spacing === 0.
 // a change of fabric: module e updates every piece (as every object), the group takes it on
 {
   start();
-  runCommand("m.split.apply", { id: "A", cuts: [CUT1, CUT2], directions: [], start: null, end: null });
+  runCommand("m.split.apply", { id: "A", cuts: CUTS, directions: [], start: null, end: null });
   const preset = parsePreset("prova.json", {
     schemaVersion: 1,
     id: "prova",
@@ -175,7 +183,7 @@ check(satins().every((o) => o.stitch.type === "satin" && o.stitch.spacing === 0.
 
 // --- a piece deleted or reshaped by hand: the group unlinks ---------------------------------
 start();
-runCommand("m.split.apply", { id: "A", cuts: [CUT1, CUT2], directions: [], start: null, end: null });
+runCommand("m.split.apply", { id: "A", cuts: CUTS, directions: [], start: null, end: null });
 check(splitGroupState(doc(), groups()[0]).state === "ok", "a group as made is whole");
 const gone = { ...doc(), objects: doc().objects.filter((o) => o.id !== groups()[0].pieceIds[0]) };
 check(splitGroupState(gone, groups(gone)[0]).state === "broken", "a piece deleted by hand: the group is broken (it will unlink)");
@@ -190,14 +198,14 @@ check(splitGroupState(recoloured, groups(recoloured)[0]).state === "ok", "…whi
 // making the group again checks its pieces first (Architect, 01/12 evening): one deleted
 // by hand unlinks the group instead, in the same step; it is never made again
 start();
-runCommand("m.split.apply", { id: "A", cuts: [CUT1, CUT2], directions: [RUNG], start: [1.5, 0.5], end: [10.5, 0.5] });
+runCommand("m.split.apply", { id: "A", cuts: CUTS, directions: [RUNG], start: [1.5, 0.5], end: [10.5, 0.5] });
 {
   const gd = groups()[0];
   const without = { ...doc(), objects: doc().objects.filter((o) => o.id !== gd.pieceIds[0]) };
   s().setDoc(without);
   for (const [id, params] of [
     ["m.split.setEnds", { group: gd.id, start: [6, 14.5], end: null }],
-    ["m.split.edit", { group: gd.id, cuts: [CUT1], rungs: [] }],
+    ["m.split.edit", { group: gd.id, cuts: [FL, FR], rungs: [] }],
   ] as const) {
     const pastU = s().past.length;
     runCommand(id, params);
@@ -210,7 +218,7 @@ runCommand("m.split.apply", { id: "A", cuts: [CUT1, CUT2], directions: [RUNG], s
 
 // --- m.17: «Scollega» -----------------------------------------------------------------
 start();
-runCommand("m.split.apply", { id: "A", cuts: [CUT1, CUT2], directions: [RUNG], start: null, end: null });
+runCommand("m.split.apply", { id: "A", cuts: CUTS, directions: [RUNG], start: null, end: null });
 const g17 = groups()[0];
 const objs17 = JSON.stringify(doc().objects);
 runCommand("m.split.unlink", { group: g17.id });

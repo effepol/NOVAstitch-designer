@@ -123,7 +123,9 @@ check(sr.directions.join() === "false,false,true", `m.11: rungs across a cut or 
 // a cut drawn edge to edge across slanting edges (its ends on the outline) does cut
 const slanted: Line = [snapToOutline(A, [-3, 6]), snapToOutline(A, [15, 6])];
 const ps = planSplit(s().doc, { id: "A", cuts: [slanted], directions: [] });
-check(lineStatus(A, { cuts: [slanted], directions: [] }).cuts[0] && ps?.parts === 2, `m.10: a cut from edge to edge across the slanting legs cuts the A in two (${ps?.parts})`);
+// (two pieces: the apex a satin, the legs with the bar no column yet, rails rule of 02/12)
+const pieces = (ps?.parts ?? 0) + (ps?.blocked.length ?? 0);
+check(lineStatus(A, { cuts: [slanted], directions: [] }).cuts[0] && pieces === 2, `m.10: a cut from edge to edge across the slanting legs cuts the A in two (${pieces})`);
 // grey lines change nothing
 const plain = planSplit(s().doc, { id: "A", cuts: [through], directions: [rungIn] })!;
 const withGrey = planSplit(s().doc, { id: "A", cuts: [through, across], directions: [rungIn, rungAcross, rungOutside] })!;

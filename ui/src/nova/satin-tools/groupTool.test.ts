@@ -62,23 +62,26 @@ s().select(["A"]);
 s().setTool("m.split" as never);
 activateDrawingTool("select");
 activateDrawingTool("m.split");
+// the crossbar cut off along the legs' flanks, then the apex off the legs (rails rule of 02/12)
+drag([3.9, 3], [4.5, 5]);
+drag([8.1, 3], [7.5, 5]);
 drag([2.1, 7], [9.9, 7]);
-drag([6, 3], [6, 5]);
 toolKey("m.split", "Enter");
-check(groups().length === 1 && satins().length === 3, "the split makes a group of three satins");
+check(groups().length === 1 && satins().length === 4, "the split makes a group of four satins");
 check(s().selection.length > 0 && s().selection.every((id) => doc().objects.some((o) => o.id === id && o.group === groups()[0].id)), "…which is selected");
 
 // selected, the group shows its lines again
 toolPointer("m.split", ev("move", [20, 20]));
-check(splitLines().length === 2 && splitLines().every((l) => l.kind === "cut"), "selected with the tool, the group shows its two cuts");
+check(splitLines().length === 3 && splitLines().every((l) => l.kind === "cut"), "selected with the tool, the group shows its three cuts");
 
 // m.13 on the canvas: dragging an end of a cut makes the pieces again, one undo step
 const past = s().past.length;
 const before = JSON.stringify(satins().map((o) => o.paths));
-const end1 = splitLines()[0].line[1];
-drag(end1, [12, 4]);
+const across = splitLines().find((l) => Math.abs(l.line[0][1] - 7) < 0.01 && Math.abs(l.line[1][1] - 7) < 0.01)!;
+const end1 = across.line[1][0] > across.line[0][0] ? across.line[1] : across.line[0];
+drag(end1, [11, 6]);
 check(s().past.length === past + 1, "m.13: dragging an end is one undo step");
-check(JSON.stringify(satins().map((o) => o.paths)) !== before && groups()[0].cuts[0][1][1] < 7, "m.13: the cut moved, the pieces made again");
+check(JSON.stringify(satins().map((o) => o.paths)) !== before && groups()[0].cuts.some((c) => c.some((q) => q[1] < 6.5 && q[0] > 9)), "m.13: the cut moved, the pieces made again");
 check(groups().length === 1 && s().selection.every((id) => doc().objects.some((o) => o.id === id && o.group === groups()[0].id)), "…the group stays selected, still editable");
 
 // m.15 on the canvas: dragging the start changes only order and ways
@@ -91,7 +94,7 @@ check(JSON.stringify(satins().map((o) => JSON.stringify(o.paths)).sort()) === pi
 
 // Backspace takes the last line away, made again at once
 toolKey("m.split", "Backspace");
-check(groups()[0].cuts.length === 1 && satins().length === 2, "Backspace takes a cut away: two satins");
+check(groups()[0].cuts.length === 2 && satins().length === 2, "Backspace takes a cut away: two satins");
 
 // a piece deleted by hand: the tool unlinks the group, with a note
 s().setDoc({ ...doc(), objects: doc().objects.filter((o) => o.id !== groups()[0].pieceIds[0]) });

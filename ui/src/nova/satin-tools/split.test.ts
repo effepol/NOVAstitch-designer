@@ -58,16 +58,22 @@ const A_HOLE: Vec2[] = [
 ];
 const A = () => fill("A", [ring(A_OUT), ring(A_HOLE)]);
 
-// Two cuts: one across the counter (both legs), one down the crossbar only.
+// The cuts (rails rule of 02/12): one across the counter (both legs: an end of
+// the top and of each leg), and the crossbar cut off along each leg's inner
+// flank (part of the leg's rail, an end of the bar).
 const CUT1: Line = [
   [-1, 7],
   [13, 7],
 ];
-const CUT2: Line = [
-  [6, -1],
-  [6, 6],
+const FL: Line = [
+  [3.9, 3],
+  [4.5, 5],
 ];
-// Three direction lines: vertical on the top, horizontal on each leg above the crossbar.
+const FR: Line = [
+  [8.1, 3],
+  [7.5, 5],
+];
+// Four direction lines: vertical on the top and on the bar, horizontal on each leg above the crossbar.
 const DIR_TOP: Line = [
   [6, 11],
   [6, 14],
@@ -80,6 +86,14 @@ const DIR_RIGHT: Line = [
   [9.8, 6],
   [7.6, 6],
 ];
+const DIR_BAR: Line = [
+  [6, 3],
+  [6, 5],
+];
+const CUTS = [CUT1, FL, FR];
+const DIRS = [DIR_TOP, DIR_LEFT, DIR_RIGHT, DIR_BAR];
+/** Signed distance of q from the line through l, positive on its left. */
+const leftOf = (l: Line, q: Vec2) => ((l[1][0] - l[0][0]) * (q[1] - l[0][1]) - (l[1][1] - l[0][1]) * (q[0] - l[0][0])) / Math.hypot(l[1][0] - l[0][0], l[1][1] - l[0][1]);
 
 /** Even-odd inside test on rings. */
 function inside(rings: Vec2[][], q: Vec2): boolean {
@@ -112,12 +126,12 @@ const bounds = (o: DesignObject) => {
 
 // --- m.4 -------------------------------------------------------------------
 start([fill("before", [ring([[50, 50], [52, 50], [52, 52]])]), A(), fill("after", [ring([[60, 60], [62, 60], [62, 62]])])]);
-const plan = planSplit(doc(), { id: "A", cuts: [CUT1, CUT2], directions: [DIR_TOP, DIR_LEFT, DIR_RIGHT] });
+const plan = planSplit(doc(), { id: "A", cuts: CUTS, directions: DIRS });
 check(!!plan && plan.overlap === 0.2, "m.4: no preset, the parts overlap 0.2 mm");
 check(!!plan && plan.auto.length === 0, "m.4: every part has its direction line");
-runCommand("m.split.apply", { id: "A", cuts: [CUT1, CUT2], directions: [DIR_TOP, DIR_LEFT, DIR_RIGHT] });
+runCommand("m.split.apply", { id: "A", cuts: CUTS, directions: DIRS });
 const made = doc().objects.filter((o) => o.id !== "before" && o.id !== "after" && o.stitch.type === "satin");
-check(made.length === 3, `m.4: three satins (${made.length})`);
+check(made.length === 4, `m.4: four satins (${made.length})`);
 check(made.every((o) => o.stitch.type === "satin" && isRailSatin(o)), "m.4: every part is a two-rail satin of Filum");
 check(!doc().objects.some((o) => o.id === "A"), "m.4: the original A is replaced");
 check(doc().objects[0].id === "before" && doc().objects[doc().objects.length - 1].id === "after", "m.4: the satins (and their links) take the A's place in the sewing order");
@@ -129,11 +143,13 @@ const holding = (l: Line) => made.find((o) => inside([outline(o)], [(l[0][0] + l
 const top = holding(DIR_TOP);
 const left = holding(DIR_LEFT);
 const right = holding(DIR_RIGHT);
-check(!!top && !!left && !!right && new Set([top, left, right]).size === 3, "m.4: each direction line lies in its own part");
+const crossbar = holding(DIR_BAR);
+check(!!top && !!left && !!right && !!crossbar && new Set([top, left, right, crossbar]).size === 4, "m.4: each direction line lies in its own part");
 for (const [o, l, name] of [
   [top, DIR_TOP, "top"],
   [left, DIR_LEFT, "left leg"],
   [right, DIR_RIGHT, "right leg"],
+  [crossbar, DIR_BAR, "crossbar"],
 ] as const) {
   // the rung on the line's own line: both ends on it, at its angle
   const want = angleOf(l[0], l[1]);
@@ -168,12 +184,18 @@ for (const q of [
   if (made.some((o) => inside([outline(o)], q))) spill++;
 check(spill === 0, "m.4: the satins stay inside the A (counter and the gap between the legs stay empty)");
 
-// overlap at the cuts: each side passes the cut by half of 0.2 mm
+// overlap (Signor Poletti, 02/12): cut 1 is an end of the top and of the legs, half each way
 check(!!top && near(bounds(top).y0, 6.9, 1e-4), "m.4: the top passes cut 1 by 0.1 mm");
 check(!!left && near(bounds(left).y1, 7.1, 1e-4) && !!right && near(bounds(right).y1, 7.1, 1e-4), "m.4: the legs pass cut 1 by 0.1 mm");
-check(!!left && near(bounds(left).x1, 6.1, 1e-4) && !!right && near(bounds(right).x0, 5.9, 1e-4), "m.4: the crossbar halves pass cut 2 by 0.1 mm each (0.2 mm overlap)");
-// cut 2 is drawn only up to y 6: it does not split the top, which the infinite line would
-check(!!top && bounds(top).x0 < 3 && bounds(top).x1 > 9, "m.4: cut 2 stops where it is drawn (the top stays whole)");
+// the flank cuts are an end of the bar and the legs' rail: the bar goes the whole 0.2 mm into each leg
+const barPts = crossbar ? outline(crossbar) : [];
+const intoL = Math.max(...barPts.map((q) => leftOf(FL, q)));
+const intoR = Math.max(...barPts.map((q) => -leftOf(FR, q)));
+check(near(intoL, 0.2, 1e-4) && near(intoR, 0.2, 1e-4), `m.4: the crossbar passes each leg's flank by the whole overlap, 0.2 mm (${intoL.toFixed(3)}, ${intoR.toFixed(3)})`);
+const legOver = Math.max(...(left ? outline(left) : []).map((q) => -leftOf(FL, q)).filter((d) => Number.isFinite(d)));
+check(!!left && !outline(left).some((q) => q[1] > 3 && q[1] < 5 && -leftOf(FL, q) > 1e-6), `m.4: the leg's rail stays on its flank (${legOver.toFixed(3)})`);
+// the flank cuts are drawn only between the bar's corners: the legs stay whole down to the feet
+check(!!left && bounds(left).y0 < 1e-6 && !!right && bounds(right).y0 < 1e-6, "m.4: the cuts stop where they are drawn (the legs reach their feet)");
 
 // --- m.5 -------------------------------------------------------------------
 s().undo();
@@ -239,7 +261,8 @@ check(doc().objects.length === 1 && doc().objects[0].id === "L", "a line (no clo
 // a cut that misses the shape leaves one part
 start([A()]);
 const pm = planSplit(doc(), { id: "A", cuts: [[[20, 0], [20, 10]]], directions: [DIR_TOP] });
-check(pm?.parts === 1, "a cut beside the shape cuts nothing");
+// (one part: the A with its counter, no column yet, rails rule of 02/12)
+check(!!pm && pm.parts + pm.blocked.length === 1, "a cut beside the shape cuts nothing");
 
 off();
 done("module m — split and direct");

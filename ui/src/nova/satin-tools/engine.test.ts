@@ -136,11 +136,12 @@ const segsA = bellyK >= 0 ? segments(pa, bellyK) : [];
 const radial = segsA.map(([p0, p1]) => {
   if (Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) < 0.5) return 0;
   const m: Vec2 = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2];
+  // within one column width (1.7 mm) of the stem's flank the belly's ends lie along it (rails rule, 02/12)
+  if (8 - m[0] < 1.7) return 0;
   return diff(angleOf(p0, p1), angleOf([6, 3.5], m));
 });
 let worstA = 0;
 for (let i = 0; i + 1 < radial.length; i++) worstA = Math.max(worstA, Math.min(radial[i], radial[i + 1]));
-// (at its ends the belly follows the cuts, about 15° off radial)
 check(segsA.length > 40 && worstA < 20, `the belly is sewn across the ring, not at one angle: of every two stitches one is within 20° of radial (worst ${worstA.toFixed(1)}°)`);
 const ptsA: Vec2[] = [];
 for (let i = 0; i < pa.objects.length; i++) if (pa.flags[i] === 0) ptsA.push([pa.coords[2 * i], pa.coords[2 * i + 1]]);

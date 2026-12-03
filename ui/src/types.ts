@@ -674,6 +674,13 @@ export interface SplitGroup {
   /** Its satins and its running-stitch links. */
   pieceIds: string[];
   linkIds: string[];
+  /**
+   * Overlap between two pieces (mm, at most 6 decimals): the whole of it into a
+   * piece the cut runs along the flank of, half each way where the cut ends both.
+   * Missing: a group made before the rails rule (02/12), made again with it at
+   * its first change.
+   */
+  overlap?: number;
 }
 
 export interface LessonState {

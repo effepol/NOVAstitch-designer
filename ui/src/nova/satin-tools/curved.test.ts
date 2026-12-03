@@ -1,7 +1,9 @@
 // Module m — «Dividi e dirigi» on curved parts: test m.9 (contract, «Prove
 // della build 1, seconda parte», 25/11). The rails are the two sides of the
 // outline between the cuts; the rungs follow the column, across its middle
-// line point by point; a direction line becomes a rung where it lies.
+// line point by point; a direction line becomes a rung where it lies. Since the
+// rails rule of 02/12 the «a» is cut along the stem's flank, with a T from the
+// counter (fixtures.ts).
 
 import { check, done } from "../core/testkit";
 import { useStore, emptyDoc } from "../../store";
@@ -83,7 +85,7 @@ function worstRung(o: DesignObject): { worst: number; n: number } {
 // --- m.9 -------------------------------------------------------------------
 start([letterA()]);
 const plan = planSplit(doc(), { id: "a", cuts: A_CUTS, directions: [] });
-check(!!plan && plan.parts === 2 && plan.notOneColumn.length === 0, `m.9: two satins (${plan?.parts})`);
+check(!!plan && plan.parts === 2 && plan.blocked.length === 0, `m.9: two satins (${plan?.parts})`);
 runCommand("m.split.apply", { id: "a", cuts: A_CUTS, directions: [] });
 const made = doc().objects.filter((o) => o.stitch.type === "satin");
 check(made.length === 2 && made.every((o) => o.stitch.type === "satin" && isRailSatin(o)), "m.9: both are two-rail satins of Filum");
@@ -135,7 +137,8 @@ const ends = (o: DesignObject): [Vec2, Vec2][] => {
 };
 const onCut = (p: Vec2, c: Line) => {
   const d: Vec2 = [c[1][0] - c[0][0], c[1][1] - c[0][1]];
-  return Math.abs(d[0] * (p[1] - c[0][1]) - d[1] * (p[0] - c[0][0])) / Math.hypot(d[0], d[1]) < 0.15;
+  // the belly goes on past the cut into the stem by the whole overlap (0.2 mm: the cut runs along the stem's flank)
+  return Math.abs(d[0] * (p[1] - c[0][1]) - d[1] * (p[0] - c[0][0])) / Math.hypot(d[0], d[1]) < 0.25;
 };
 if (belly) {
   const [e0, e1] = ends(belly);
