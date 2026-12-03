@@ -2,6 +2,10 @@
 # Rust engine tests, the engine built to WebAssembly (the UI type-checks against it),
 # TypeScript, the UI logic tests (Filum's and the nova modules'), wording, design and text checks,
 # then the interface tour in Chromium (module i).
+# A pull request that changes only the wiki (docs/wiki/, scripts/wiki/) runs only the wiki check
+# (03/12): the job always starts (main is protected and needs it) and decides what to skip itself,
+# from the files the pull request changes against its base. Every other pull request, and every push
+# on main, runs everything.
 name: Test
 
 on:
@@ -22,6 +26,26 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with:
+          # the base of a pull request too, to see which files it changes
+          fetch-depth: 0
+
+      # wiki only? Only for a pull request whose every changed file is under docs/wiki/ or scripts/wiki/
+      - name: What the change touches
+        id: scope
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          wiki=false
+          if [ "${{ github.event_name }}" = "pull_request" ] && [ -n "$BASE" ] && [ -n "$HEAD" ]; then
+            files=$(git diff --name-only "$BASE...$HEAD")
+            echo "$files"
+            if [ -n "$files" ] && ! echo "$files" | grep -qvE '^(docs/wiki/|scripts/wiki/)'; then wiki=true; fi
+          fi
+          echo "wiki_only=$wiki" >> "$GITHUB_OUTPUT"
+          echo "wiki only: $wiki"
 
       - uses: actions/setup-node@v4
         with:
@@ -31,29 +55,47 @@ jobs:
             package-lock.json
             ui/package-lock.json
 
+      # wiki only (03/12, module w): the UI's dependencies (pdf-lib…), then the wiki check
+      # (scripts/wiki/check.mjs); until it is there, nothing to check. No Rust, engine or browser.
+      - name: Wiki dependencies
+        if: steps.scope.outputs.wiki_only == 'true'
+        run: npm --prefix ui ci
+
+      - name: Wiki check
+        if: steps.scope.outputs.wiki_only == 'true'
+        shell: bash
+        run: |
+          if [ -f scripts/wiki/check.mjs ]; then node scripts/wiki/check.mjs; else echo "no wiki check yet (scripts/wiki/check.mjs)"; fi
+
       - name: Rust (stable, with the WebAssembly target)
+        if: steps.scope.outputs.wiki_only != 'true'
         run: |
           rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
           rustup default stable
 
       - uses: Swatinem/rust-cache@v2
+        if: steps.scope.outputs.wiki_only != 'true'
 
       # the version must match wasm-bindgen in Cargo.lock
       - name: wasm-bindgen-cli
+        if: steps.scope.outputs.wiki_only != 'true'
         uses: taiki-e/install-action@v2
         with:
           tool: wasm-bindgen-cli@0.2.130
 
       - name: JavaScript dependencies
+        if: steps.scope.outputs.wiki_only != 'true'
         run: |
           npm ci
           npm --prefix ui ci
 
       - name: Engine to WebAssembly
+        if: steps.scope.outputs.wiki_only != 'true'
         run: npm run wasm
 
       # the interface tour (giro) has its own step below, with the browser it needs
       - name: npm test (cargo test, tsc, test:match, wording, design, texts)
+        if: steps.scope.outputs.wiki_only != 'true'
         run: npm test
         env:
           NOVA_SALTA_GIRO: "1"
@@ -61,15 +103,17 @@ jobs:
       # Module i: Playwright opens every menu, panel and dialog in Chromium,
       # Italian and English (contract tests i.1, i.3, i.4), with a photo of each
       - name: Chromium for Playwright
+        if: steps.scope.outputs.wiki_only != 'true'
         run: npx playwright install --with-deps chromium
 
       - name: Interface tour (giro)
+        if: steps.scope.outputs.wiki_only != 'true'
         run: node ui/src/nova/i18n/filum/giro.mjs
         env:
           NOVA_GIRO_DIR: ${{ runner.temp }}/giro
 
       - name: Interface tour photos
-        if: always()
+        if: always() && steps.scope.outputs.wiki_only != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: giro-filum

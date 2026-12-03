@@ -27,6 +27,8 @@ export type Item =
   | { k: "text"; x: number; y: number; size: number; text: string; bold?: boolean; color?: string; align?: "left" | "right"; ref?: string }
   | { k: "rect"; x: number; y: number; w: number; h: number; fill?: string; stroke?: string; lw?: number }
   | { k: "logo"; x: number; y: number; size: number }
+  /** A picture (a screen shot of the manual, module w): its top-left corner and size in mm, PNG or JPEG only. */
+  | { k: "image"; x: number; y: number; w: number; h: number; bytes: Uint8Array; type: "png" | "jpg" }
   /** The stitches drawn at `scale` (1 = 1:1), the point (x0, y0) of the design at (x, y). */
   | { k: "stitches"; x: number; y: number; scale: number; x0: number; y0: number };
 
