@@ -469,7 +469,7 @@ export function BuilderToolBar() {
         </button>
       </div>
       <div className="vsep" />
-      <button className="icon-btn" title={t("filum.barre.divide_every_overlap_region_becomes")} disabled={n < 1} onClick={() => void divideSelection()}>
+      <button className="icon-btn" title={t("filum.barre.divide_every_overlap_region_becomes")} disabled={n < 2} onClick={() => void divideSelection()}>
         <BoolIcon op="divide" />
       </button>
       {ops.map(([op, title]) => (

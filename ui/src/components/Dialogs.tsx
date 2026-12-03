@@ -39,9 +39,9 @@ import { DEFAULT_PREFS } from "../lib/prefs";
  * NOVAstitch (03/12): an arrow-keys row with the steps set in the Preferences. At the default
  * steps Filum's own text (the same words); with other steps, module 0's text with the values.
  */
-const nudgeText = (filumKey: string, key: string, small: "nudge" | "nodeNudge", big: "nudgeBig" | "nodeNudgeBig"): string => {
+const nudgeText = (filumText: string, key: string, small: "nudge" | "nodeNudge", big: "nudgeBig" | "nodeNudgeBig"): string => {
   const p = useStore.getState().prefs;
-  if (p[small] === DEFAULT_PREFS[small] && p[big] === DEFAULT_PREFS[big]) return t(filumKey);
+  if (p[small] === DEFAULT_PREFS[small] && p[big] === DEFAULT_PREFS[big]) return filumText;
   const n = (v: number) => v.toLocaleString(getLanguage());
   return coreT(key, { mm: n(p[small]), big: n(p[big]) });
 };
@@ -107,7 +107,7 @@ const SHORTCUTS = (): ShortcutGroup[] => [
       [t("filum.finestre.right_click"), t("filum.finestre.the_commands_for_what_is")],
       [t("filum.finestre.ctrl_d_alt_d_del"), t("filum.finestre.duplicate_linked_clone_delete")],
       // NOVAstitch (03/12): the steps of the Preferences, not fixed ones
-      [t("filum.finestre.arrows_shift"), nudgeText("filum.finestre.nudge_0_5_mm_5", "core.shortcuts.nudge", "nudge", "nudgeBig")],
+      [t("filum.finestre.arrows_shift"), nudgeText(t("filum.finestre.nudge_0_5_mm_5"), "core.shortcuts.nudge", "nudge", "nudgeBig")],
       ["Ctrl+G / Ctrl+Shift+G", t("filum.finestre.group_ungroup_groups_nest_group")],
       ["Ctrl+J", t("filum.finestre.join_close_an_open_path")],
       ["Ctrl+Alt+J", t("filum.finestre.average_the_selected_points_onto")],
@@ -149,7 +149,7 @@ const SHORTCUTS = (): ShortcutGroup[] => [
       [t("filum.finestre.click_a_segment_alt_click"), t("filum.finestre.add_a_point_a_rung")],
       [t("filum.finestre.click_shift_click_drag_a"), t("filum.finestre.select_points_drag_to_move")],
       [t("filum.finestre.del_shift_del"), t("filum.finestre.delete_the_points_keeping_the")],
-      [t("filum.finestre.arrows_shift"), nudgeText("filum.finestre.nudge_the_points_0_1", "core.shortcuts.nudge_points", "nodeNudge", "nodeNudgeBig")],
+      [t("filum.finestre.arrows_shift"), nudgeText(t("filum.finestre.nudge_the_points_0_1"), "core.shortcuts.nudge_points", "nodeNudge", "nodeNudgeBig")],
       ["Shift+C / S / Y", t("filum.finestre.corner_smooth_symmetric_points")],
       ["Shift+L / U", t("filum.finestre.straight_curved_segments")],
       ["Shift+B / J", t("filum.finestre.break_the_path_at_the")],
