@@ -3,15 +3,33 @@
 
 import { registerCommand, type Command } from "../core/commands";
 import { applySplit } from "./split";
-import { editGroup, setGroupEnds, unlinkGroup } from "./group";
+import { editGroup, remadeOldGroups, setGroupEnds, setGroupOverlap, unlinkGroup } from "./group";
+import { useStore } from "../../store";
+import { t } from "../core/i18n";
+import type { StitchDocument } from "../../types";
+import "./texts";
+
+/**
+ * A change of a group made by an older version makes it again with the rails rule
+ * (02/12): the user is told once, «gruppo creato con una versione precedente:
+ * ricalcolato con le regole nuove».
+ */
+function telling<P>(apply: (doc: StitchDocument, p: P) => StitchDocument) {
+  return (doc: StitchDocument, p: P): StitchDocument => {
+    const out = apply(doc, p);
+    if (remadeOldGroups(doc, out)) queueMicrotask(() => useStore.getState().toast(t("m.split.oldRules")));
+    return out;
+  };
+}
 import { satinFromClicks } from "./twoRails";
 import { applyCorners } from "./corners";
 
 export const SATIN_TOOL_COMMANDS = [
   { id: "m.satin.fromClicks", label: { it: "Satin a due binari", en: "Two-rail satin" }, apply: satinFromClicks },
   { id: "m.split.apply", label: { it: "Dividi e dirigi", en: "Split and direct" }, apply: applySplit },
-  { id: "m.split.edit", label: { it: "Modifica le linee di «Dividi e dirigi»", en: "Change the lines of «Split and direct»" }, apply: editGroup },
-  { id: "m.split.setEnds", label: { it: "Inizio e fine di «Dividi e dirigi»", en: "Start and end of «Split and direct»" }, apply: setGroupEnds },
+  { id: "m.split.edit", label: { it: "Modifica le linee di «Dividi e dirigi»", en: "Change the lines of «Split and direct»" }, apply: telling(editGroup) },
+  { id: "m.split.setEnds", label: { it: "Inizio e fine di «Dividi e dirigi»", en: "Start and end of «Split and direct»" }, apply: telling(setGroupEnds) },
+  { id: "m.split.setOverlap", label: { it: "Sormonto di «Dividi e dirigi»", en: "Overlap of «Split and direct»" }, apply: telling(setGroupOverlap) },
   { id: "m.split.unlink", label: { it: "Scollega", en: "Unlink" }, apply: unlinkGroup },
   { id: "m.corners.apply", label: { it: "Angoli del satin", en: "Satin corners" }, apply: applyCorners },
 ] as unknown as Command<never>[];

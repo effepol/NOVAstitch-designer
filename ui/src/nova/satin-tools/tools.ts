@@ -8,13 +8,13 @@ import { Columns2 } from "lucide-react";
 import { SplitIcon } from "./icons";
 import { activeThreadOf, useStore } from "../../store";
 import type { DesignObject, PathNode, SplitGroup, SubPath, Vec2 } from "../../types";
-import { groupOffers, splitGroupOf, splitGroupState } from "./group";
+import { groupOffers, groupPlan, splitGroupOf, splitGroupState } from "./group";
 import { registerDrawingTool, type LayerInfo, type ToolPointerEvent } from "../core/registry";
 import { runCommand } from "../core/commands";
 import { currentMode } from "../core/mode";
 import { t } from "../core/i18n";
 import { draftStep, emptyDraft, previewOf, type TwoRailDraft } from "./twoRails";
-import { lineStatus, planSplit, regionsOf, snapToOutline, splitWarnings, type Line } from "./split";
+import { lineStatus, planSplit, regionsOf, snapToOutline, splitWarnings, type Line, type SplitPlan } from "./split";
 import "./texts";
 
 /** Colours of the preview: rail 1 blue, rail 2 orange, rungs grey, cut lines brown, direction lines red, lines that do not count grey. */
@@ -28,6 +28,8 @@ export const COLORS = {
   start: "#2b9348",
   end: "#6a4c93",
   edge: "#ffffff",
+  /** A piece that is no column (rails rule, 02/12): nothing is sewn until it is cut. */
+  blocked: "#e5383b",
 } as const;
 
 const toast = (key: string, kind: "info" | "error" = "info") => useStore.getState().toast(t(key), kind);
@@ -207,8 +209,28 @@ function commitGroup(): void {
     resetSplit();
     return;
   }
+  // a piece that is no column: the lines stay drawn, nothing is made until it is cut
+  if (blockedPlan()?.blocked.length) {
+    toast("m.split.blocked", "error");
+    return;
+  }
   runAndSelect("m.split.edit", { group: g.id, cuts: of("cut"), rungs: of("direction") });
   warnUncovered();
+}
+
+/** The plan of the lines drawn (cached: the preview asks at every frame). */
+let planned: { key: string; doc: unknown; plan: SplitPlan | null } | null = null;
+function blockedPlan(): SplitPlan | null {
+  const doc = useStore.getState().doc;
+  const g = editing ? currentGroup() : null;
+  const o = targetObject();
+  if (!o || !lines.length) return null;
+  const params = { cuts: of("cut"), directions: currentMode() === "assisted" && !g ? [] : of("direction") };
+  const key = JSON.stringify([g?.id ?? o.id, params]);
+  if (planned && planned.key === key && planned.doc === doc) return planned.plan;
+  const plan = g ? groupPlan(doc, g, { cuts: params.cuts, rungs: params.directions }) : planSplit(doc, { id: o.id, ...params, offers: false });
+  planned = { key, doc, plan };
+  return plan;
 }
 
 /** After the group is made again: a link left uncovered is said (a grey T may solve it). */
@@ -245,6 +267,14 @@ function alongCut(q: Vec2, c: Line): number | null {
   return t >= -1e-9 && t <= 1 + 1e-9 && off < 1e-6 ? t : null;
 }
 
+/** Whether q lies within `tol` of segment c. */
+function nearSegment(q: Vec2, c: Line, tol: number): boolean {
+  const ex: Vec2 = [c[1][0] - c[0][0], c[1][1] - c[0][1]];
+  const l2 = ex[0] * ex[0] + ex[1] * ex[1];
+  const u = Math.max(0, Math.min(1, ((q[0] - c[0][0]) * ex[0] + (q[1] - c[0][1]) * ex[1]) / (l2 || 1)));
+  return Math.hypot(c[0][0] + ex[0] * u - q[0], c[0][1] + ex[1] * u - q[1]) <= tol;
+}
+
 function splitPointer(e: ToolPointerEvent): void {
   const o = targetObject();
   const g = editing ? currentGroup() : null;
@@ -279,6 +309,16 @@ function splitPointer(e: ToolPointerEvent): void {
     if (near) {
       lines.push({ line: [near[0], near[1]], kind: "cut" });
       commitGroup();
+      return;
+    }
+  }
+  // a click on the cut offered for a piece that is no column takes it
+  if (e.kind === "down" && o) {
+    const grab = 8 / e.scale;
+    const offer = (blockedPlan()?.blocked ?? []).map((x) => x.cut).find((c): c is Line => !!c && nearSegment(e.p, c, grab));
+    if (offer) {
+      lines.push({ line: [offer[0], offer[1]], kind: "cut" });
+      if (editing) commitGroup();
       return;
     }
   }
@@ -362,6 +402,11 @@ function splitKey(key: "Enter" | "Escape" | "Backspace"): boolean {
   }
   const params = { id, cuts: of("cut"), directions: currentMode() === "assisted" ? [] : of("direction") };
   const plan = planSplit(useStore.getState().doc, params);
+  // a piece that is no column: Enter does nothing, the piece is red with the cut that would do
+  if (plan?.blocked.length) {
+    toast("m.split.blocked", "error");
+    return true;
+  }
   resetSplit();
   if (!plan) {
     toast("m.split.nothing", "error");
@@ -383,6 +428,19 @@ function splitPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
     const list = all.filter((x) => x.kind === l.kind);
     return (l.kind === "cut" ? st.cuts : st.directions)[list.indexOf(l)];
   };
+  // pieces that are no column: red, with the cut offered (grey, dashed; a click takes it)
+  if (!pending && !dragging)
+    for (const b of blockedPlan()?.blocked ?? []) {
+      ctx.save();
+      ctx.globalAlpha = 0.25;
+      ctx.fillStyle = COLORS.blocked;
+      ctx.beginPath();
+      [...b.outline, b.outline[0]].forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])));
+      ctx.fill();
+      ctx.restore();
+      if (b.cut) strokeLine(ctx, b.cut[0], b.cut[1], COLORS.invalid, 2.5 * px, [5 * px, 3 * px]);
+    }
+  ctx.setLineDash([]);
   for (const l of all) {
     const color = !ok(l) ? COLORS.invalid : l.kind === "cut" ? COLORS.cut : COLORS.direction;
     strokeLine(ctx, l.line[0], l.line[1], color, 2.5 * px, l === pending ? [4 * px, 3 * px] : []);

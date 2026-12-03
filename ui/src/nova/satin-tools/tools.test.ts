@@ -184,28 +184,47 @@ check(toasts().some((x) => x.startsWith("Select a filled shape")), "with nothing
 s().set({ toasts: [] } as never);
 s().select(["A"]);
 // left drag = cut (brown), right drag = direction (red); the ends go onto the outline, so the lines run edge to edge
+// (rails rule of 02/12: the crossbar cut off along the legs' flanks)
 drag("m.split", [2.1, 7], [9.9, 7]);
-drag("m.split", [6, 3], [6, 5]);
+drag("m.split", [3.9, 3], [4.5, 5]);
+drag("m.split", [8.1, 3], [7.5, 5]);
 drag("m.split", [6, 11], [6, 14], 2);
 drag("m.split", [1.8, 6], [4.8, 6], 2);
 drag("m.split", [10.2, 6], [7.2, 6], 2);
+drag("m.split", [6, 3], [6, 5], 2);
 click("m.split", [20, 20]); // a click without dragging adds no line
 const c2 = fakeCtx();
 drawCanvasLayers(c2.ctx, { scale: 4, ox: 0, oy: 0 }, "over");
-check(c2.log.filter((x) => x.op === "stroke" && x.color === COLORS.cut).length === 2, "two brown cut lines in the preview");
-check(c2.log.filter((x) => x.op === "stroke" && x.color === COLORS.direction).length === 3, "three red direction lines in the preview");
+check(c2.log.filter((x) => x.op === "stroke" && x.color === COLORS.cut).length === 3, "three brown cut lines in the preview");
+check(c2.log.filter((x) => x.op === "stroke" && x.color === COLORS.direction).length === 4, "four red direction lines in the preview");
 check(toolKey("m.split", "Enter") === true, "Enter applies");
-check(doc().objects.filter((o) => o.stitch.type === "satin").length === 3 && doc().objects.every((o) => o.stitch.type !== "satin" || isRailSatin(o)), "m.4 through the tool: three satins");
+check(doc().objects.filter((o) => o.stitch.type === "satin").length === 4 && doc().objects.every((o) => o.stitch.type !== "satin" || isRailSatin(o)), "m.4 through the tool: four satins");
 check(toasts().length === 0, "every part had its line: no warning");
 s().undo();
 check(doc().objects.length === 1 && doc().objects[0].id === "A", "m.5: one Annulla brings back the A");
 
+// a piece that is no column (the A with its counter, a direction line only): red, with the
+// cut offered; Enter does nothing but say so (rails rule of 02/12)
+s().set({ toasts: [] } as never);
+s().select(["A"]);
+drag("m.split", [6, 11], [6, 14], 2);
+const c4 = fakeCtx();
+drawCanvasLayers(c4.ctx, { scale: 4, ox: 0, oy: 0 }, "over");
+check(c4.log.some((x) => x.op === "fill" && x.color === COLORS.blocked), "a piece that is no column is red in the preview");
+check(c4.log.some((x) => x.op === "stroke" && x.color === COLORS.invalid && x.dash > 0), "…with the cut that would make it columns, grey and dashed");
+check(toolKey("m.split", "Enter") === true && doc().objects.length === 1 && doc().objects[0].id === "A", "Enter on it changes nothing");
+check(toasts().some((x) => x.startsWith("A piece is not a column")), "…and says why");
+toolKey("m.split", "Escape");
+
 // m.6: one part without a line → warning in Studio
+s().set({ toasts: [] } as never);
 s().select(["A"]);
 drag("m.split", [2.1, 7], [9.9, 7]);
+drag("m.split", [3.9, 3], [4.5, 5]);
+drag("m.split", [8.1, 3], [7.5, 5]);
 drag("m.split", [6, 11], [6, 14], 2);
 toolKey("m.split", "Enter");
-check(doc().objects.filter((o) => o.stitch.type === "satin").length === 2 && toasts().some((x) => x.startsWith("One or more parts have no direction line")), "m.6: a part without a line, warning in Studio");
+check(doc().objects.filter((o) => o.stitch.type === "satin").length === 4 && toasts().some((x) => x.startsWith("One or more parts have no direction line")), "m.6: a part without a line, warning in Studio");
 s().undo();
 
 // Esc drops the lines, Backspace the last one
@@ -222,12 +241,14 @@ setModeSource(() => "assisted");
 s().set({ toasts: [] } as never);
 s().select(["A"]);
 drag("m.split", [2.1, 7], [9.9, 7]);
+drag("m.split", [3.9, 3], [4.5, 5]);
+drag("m.split", [8.1, 3], [7.5, 5]);
 drag("m.split", [6, 11], [6, 14], 2); // the right button draws no red line in Assisted
 const c3 = fakeCtx();
 drawCanvasLayers(c3.ctx, { scale: 4, ox: 0, oy: 0 }, "over");
 check(!c3.log.some((x) => x.color === COLORS.direction), "Assisted: no red lines");
 toolKey("m.split", "Enter");
-check(doc().objects.filter((o) => o.stitch.type === "satin").length === 2 && !toasts().some((x) => x.startsWith("One or more parts have no direction line")), "Assisted: the parts get the automatic direction, without the Studio warning");
+check(doc().objects.filter((o) => o.stitch.type === "satin").length === 4 && !toasts().some((x) => x.startsWith("One or more parts have no direction line")), "Assisted: the parts get the automatic direction, without the Studio warning");
 setModeSource(null);
 
 activateDrawingTool("select");

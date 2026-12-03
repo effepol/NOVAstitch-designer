@@ -3,7 +3,6 @@
   "m.twoRails.oddDropped": "Odd number of clicks: the last point had no pair and was dropped.",
   "m.twoRails.tooFew": "At least two pairs of points are needed: keep clicking, one point per rail.",
   "m.split.autoDirection": "One or more parts have no direction line: their stitches follow the shape, across its middle line. Check that this is right.",
-  "m.split.notOneColumn": "In one or more parts the direction crosses the shape more than once: only the longest stretch is sewn. Add a cut where the shape forks.",
   "m.tool.twoRails": "Two-rail satin: left click = straight point, right click = curved point, rail 1 and rail 2 in turn; Enter makes it, Esc cancels",
   "m.tool.split": "Split and direct: drag with the left button for cut lines (brown), with the right one for direction lines (red); Enter applies, Esc cancels",
   "m.twoRails.studioOnly": "The two-rail satin is used in Studio.",
@@ -32,5 +31,11 @@
   "m.corners.normal.title": "Normal corners: in every sharp corner of the satin a direction line from the inner vertex to the outer one, no cuts",
   "m.corners.mitred.title": "Mitred corners: in every sharp corner a cut from the outer vertex to the inner one; each piece goes on into the corner with its arm's direction (a «Split and direct» group)",
   "m.corners.capped.title": "Capped corners: in every sharp corner a cut from edge to edge through the inner vertex; a triangle towards the outer vertex, sewn along the cut, and the two arms (a «Split and direct» group)",
-  "m.corners.none": "This satin has no sharp corners."
+  "m.corners.none": "This satin has no sharp corners.",
+  "m.split.contour": "contour underlay",
+  "m.split.oldRules": "Group made with an earlier version: worked out again with the new rules.",
+  "m.split.blocked": "A piece is not a column (more than two ends, rails not facing each other, or a hole): it is red and is not sewn. The grey dashed cut solves it: click it to add it.",
+  "m.split.panel.overlap": "Overlap (mm)",
+  "m.split.panel.overlapHint": "How far one piece goes into the other where they touch: the whole value into the piece whose flank the cut runs along, half each way between two ends.",
+  "m.split.panel.editLines": "Edit lines"
 }

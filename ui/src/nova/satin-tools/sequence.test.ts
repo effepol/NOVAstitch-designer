@@ -116,9 +116,14 @@ const CUTS: Line[] = [
     [2.1, 7],
     [9.9, 7],
   ],
+  // the crossbar cut off along the legs' flanks (rails rule of 02/12)
   [
-    [6, 3],
-    [6, 5],
+    [3.9, 3],
+    [4.5, 5],
+  ],
+  [
+    [8.1, 3],
+    [7.5, 5],
   ],
 ];
 // start and end at the feet, the top, the crossbar, a leg, and the same piece for both
@@ -150,7 +155,10 @@ for (const S of SPOTS)
       if (o.stitch.type !== "running") return;
       const later = objs.slice(k + 1).filter((x) => x.stitch.type === "satin");
       const out = samples(o.paths[0].nodes.map((n) => n.p)).filter((q) => !later.some((x) => inPiece(x, q)));
-      if (out.length) linkBad.push(`${S}→${E}: ${o.name} (${out.length} points)`);
+      // the crossbar is joined to the legs' flanks (rails rule of 02/12): starting or ending
+      // in it, a link may have to cross a leg already sewn; never without the warning
+      const inBar = (q: Vec2) => q[0] === 5 && q[1] === 4;
+      if (out.length && !((inBar(S) || inBar(E)) && r.uncovered > 0)) linkBad.push(`${S}→${E}: ${o.name} (${out.length} points)`);
     });
     // the first stitch in the piece holding the start, the last in the piece holding the end
     const satins = objs.filter((o) => o.stitch.type === "satin");

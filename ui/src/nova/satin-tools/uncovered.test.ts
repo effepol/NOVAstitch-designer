@@ -1,5 +1,6 @@
 // Module m, part 2 — tests m.20 and m.21 (contract, «m parte 2», decisions of
-// 01/12). When a piece is joined to the side of another and, with the chosen
+// 01/12; since the rails rule of 02/12 on the «a» cut along its stem's flank).
+// When a piece is joined to the side of another and, with the chosen
 // start and end, a stretch of link stays uncovered (the «a» ending on its belly:
 // about 2 mm at the stem's foot), the program warns and offers in grey the cut
 // that solves it: a T, from the piece's edge to the cut towards the piece joined
@@ -20,7 +21,11 @@ import { setLanguage } from "../core/i18n";
 import { installSatinTools } from "./install";
 import { lineStatus, planSplit, splitWarnings } from "./split";
 import { groupOffers } from "./group";
-import { A_CUTS, letterA } from "./fixtures";
+import { A3_CUTS, A3_HOLE, A3_OUT, shape } from "./fixtures";
+
+// the «a» of the rails rule (02/12): its counter reaches the stem, one cut along the stem's flank
+const letterA = () => shape("a", [A3_OUT, A3_HOLE]);
+const A_CUTS = A3_CUTS;
 import { splitLines } from "./tools";
 
 initSync({ module: readFileSync(path.join(process.cwd(), "src", "wasm", "pkg", "filum_wasm_bg.wasm")) });
@@ -101,7 +106,7 @@ const start = (objects: DesignObject[]) => {
 
 // --- m.20: the «a» ending on its belly ------------------------------------------------
 const S: Vec2 = [9, 0.5];
-const E: Vec2 = [2.8, 3.5];
+const E: Vec2 = [3, 3.5];
 const plan = planSplit({ ...emptyDoc(), threads: [{ id: "T1", name: "R", color: "#c00", brand: "", code: "" }], objects: [letterA()] }, { id: "a", cuts: A_CUTS, directions: [], start: S, end: E })!;
 check(uncovered(plan.doc) > 0.5, `the «a» ending on its belly leaves a stretch of link uncovered (${uncovered(plan.doc).toFixed(2)} mm)`);
 check(plan.proposals.length === 1, `m.20: one cut is offered (${plan.proposals.length})`);
@@ -110,7 +115,7 @@ check(splitWarnings(plan, "studio").includes("m.split.uncovered") && splitWarnin
 const prop = plan.proposals[0];
 // a T across the stem at the height of the joint: from the stem's edge to the cut towards the belly
 check(!!prop && Math.abs(prop[0][0] - 10) < 1e-6 && prop[0][1] < 2, `m.20: it starts on the stem's outer edge, low, at the joint (${prop?.[0].map((x) => x.toFixed(2)).join(",")})`);
-check(!!prop && onSeg(prop[1], A_CUTS[1]), `m.20: it ends on the cut towards the belly: a T (${prop?.[1].map((x) => x.toFixed(2)).join(",")})`);
+check(!!prop && onSeg(prop[1], A_CUTS[0]), `m.20: it ends on the cut towards the belly: a T (${prop?.[1].map((x) => x.toFixed(2)).join(",")})`);
 check(groups(plan.doc)[0].cuts.length === A_CUTS.length, "m.20: the program adds no cut by itself");
 
 // taken: no stretch uncovered, no trim, no jump
@@ -152,32 +157,32 @@ s().select([groups()[0].pieceIds[0]]);
 activateDrawingTool("select");
 activateDrawingTool("m.split");
 toolPointer("m.split", ev("move", [20, 20]));
-check(splitLines().length === 3, "m.21: the group shows its two cuts and the T");
-// drag the base's outer end (the cut towards the belly, below the stem) a little to the left
-const base = A_CUTS[1];
+check(splitLines().length === 2, "m.21: the group shows its cut and the T");
+// drag the base's upper end (the cut along the stem's flank) a little up the flank
+const base = A_CUTS[0];
 toolPointer("m.split", ev("down", base[1]));
-toolPointer("m.split", ev("move", [7.3, -0.3]));
-toolPointer("m.split", ev("up", [7.3, -0.3]));
+toolPointer("m.split", ev("move", [7.9, 7.5]));
+toolPointer("m.split", ev("up", [7.9, 7.5]));
 const gl = groups()[0];
-const movedBase = gl.cuts[1];
-const tee = gl.cuts[2];
+const movedBase = gl.cuts[0];
+const tee = gl.cuts[1];
 check(JSON.stringify(movedBase) !== JSON.stringify(base), "m.21: the base cut moved");
 check(onSeg(tee[1], movedBase), `m.21: the T's end slid along with it, still on its base (${tee[1].map((x) => x.toFixed(3)).join(",")})`);
-check(lineStatus(gl.source, { cuts: gl.cuts, directions: [] }).cuts[2], "m.21: the T still counts");
+check(lineStatus(gl.source, { cuts: gl.cuts, directions: [] }).cuts[1], "m.21: the T still counts");
 activateDrawingTool("select");
 // the base gone: the T is grey and changes nothing
-const withoutBase = [gl.cuts[0], gl.cuts[2]];
-check(!lineStatus(gl.source, { cuts: withoutBase, directions: [] }).cuts[1], "m.21: without its base the T is grey");
+const withoutBase = [gl.cuts[1]];
+check(!lineStatus(gl.source, { cuts: withoutBase, directions: [] }).cuts[0], "m.21: without its base the T is grey");
 const p1 = planSplit({ ...emptyDoc(), threads: [{ id: "T1", name: "R", color: "#c00", brand: "", code: "" }], objects: [letterA()] }, { id: "a", cuts: withoutBase, directions: [], start: S, end: E })!;
-const p2 = planSplit({ ...emptyDoc(), threads: [{ id: "T1", name: "R", color: "#c00", brand: "", code: "" }], objects: [letterA()] }, { id: "a", cuts: [gl.cuts[0]], directions: [], start: S, end: E })!;
+const p2 = planSplit({ ...emptyDoc(), threads: [{ id: "T1", name: "R", color: "#c00", brand: "", code: "" }], objects: [letterA()] }, { id: "a", cuts: [], directions: [], start: S, end: E })!;
 const sat = (d: StitchDocument) => JSON.stringify(d.objects.filter((o) => o.stitch.type === "satin").map((o) => o.paths));
 check(sat(p1.doc) === sat(p2.doc), "m.21: …and changes nothing (the same pieces as without it)");
 // a base that becomes grey (moved out of the shape) greys the T too
 const greyBase: [Vec2, Vec2] = [
-  [7.6, 7.3],
-  [7.9, 8.5],
+  [11, 1],
+  [11, 5],
 ];
-check(!lineStatus(gl.source, { cuts: [gl.cuts[0], greyBase, gl.cuts[2]], directions: [] }).cuts[2], "m.21: with its base grey, the T is grey too");
+check(!lineStatus(gl.source, { cuts: [greyBase, gl.cuts[1]], directions: [] }).cuts[1], "m.21: with its base grey, the T is grey too");
 
 off();
 done("module m — uncovered stretch");
