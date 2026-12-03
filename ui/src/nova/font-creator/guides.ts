@@ -100,11 +100,11 @@ export function resetGuide(g: GuideState, id: GuideId): GuideState {
   return { ...g, manual };
 }
 
-/** A guide's value as the interface shows it (mm, comma or point by language). */
+/** A guide's value as the interface shows it: mm without the unit (the field's label says mm), comma or point by language. */
 export const guideText = (mm: number): string => {
   const digits = Math.abs(mm) < 1 && Math.round(mm * 100) % 10 !== 0 ? 2 : 1;
   const v = mm.toFixed(digits);
-  return t("k.mm", { v: getLanguage() === "it" ? v.replace(".", ",") : v });
+  return getLanguage() === "it" ? v.replace(".", ",") : v;
 };
 
 /** The guide's name in the interface. */

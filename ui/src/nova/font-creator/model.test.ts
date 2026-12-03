@@ -74,8 +74,8 @@ check(GROUPS.every((g) => cat.every((c) => !!c[`k.group.${g.id}`])) && GUIDE_IDS
 check(Object.keys(BASE_GUIDES).length === GUIDE_IDS.length, "every guide has its default");
 setLanguage("it");
 check(groupLabel("upper") === "Maiuscole" && guideLabel("xHeight") === "Altezza minuscole", "the names in Italian");
-check(guideText(10.5) === "10,5 mm" && guideText(-0.22) === "-0,22 mm" && guideText(0.7) === "0,7 mm", "the values with a decimal comma in Italian");
+check(guideText(10.5) === "10,5" && guideText(-0.22) === "-0,22" && guideText(0.7) === "0,7", "the values with a decimal comma in Italian");
 setLanguage("en");
-check(guideText(10.5) === "10.5 mm" && groupLabel("lower") === "Lower case", "…and a point in English");
+check(guideText(10.5) === "10.5" && groupLabel("lower") === "Lower case", "…and a point in English");
 
 done("font model (k-1)");
