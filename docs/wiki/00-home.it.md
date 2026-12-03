@@ -80,7 +80,11 @@ Questo manuale descrive la versione 0.3, in modalità Studio.
 - [8.3 Ordine e percorsi](08-03-order.it.md)
 - [8.4 Organizzare gli oggetti](08-04-organize.it.md)
 
-**9. Fili e colori** — in preparazione
+**9. Fili e colori**
+
+- [9.1 Colori e tavolozze](09-01-colours.it.md)
+- [9.2 Adattare il disegno ai propri fili](09-02-match-threads.it.md)
+- [9.3 Peso del filo](09-03-thread-weight.it.md)
 
 **10. Controllo e produzione** — in preparazione
 
