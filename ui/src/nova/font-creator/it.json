@@ -21,5 +21,8 @@
   "k.guide.sideBearing": "Margine laterale",
   "k.guide.sideBearingMax": "Margine laterale, massimo",
   "k.guide.stemMin": "Larghezza minima del fusto",
-  "k.guide.satinMax": "Larghezza massima del satin"
+  "k.guide.satinMax": "Larghezza massima del satin",
+  "k.save.noLicense": "Manca la licenza del font: scegli una licenza in «Informazioni sul font» prima di salvare. Nessun file è stato scritto.",
+  "k.save.noName": "Manca il nome del font: scrivilo in «Informazioni sul font» prima di salvare. Nessun file è stato scritto.",
+  "k.read.noFontJson": "Questa cartella non contiene un font: manca font.json."
 }
