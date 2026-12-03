@@ -7,7 +7,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { Dialog } from "../../components/ui";
 import { useStore } from "../../store";
 import { t, useLanguage } from "../core/i18n";
-import { calibrateScreen, pxPerMmFrom } from "./calibration";
+import { calibrateScreen, calibrationMessage, pxPerMmFrom } from "./calibration";
 import type { ViewAids } from "./settings";
 import "./texts";
 
@@ -78,7 +78,7 @@ export function CalibrationDialog({ aids, onClose }: { aids: ViewAids; onClose: 
           />
         </label>
         <p>
-          <small>{text.trim() ? (result != null ? t("c.calibrate.result", { px: fmt(result) }) : t("c.calibrate.invalid")) : aids.calibrated() ? t("c.calibrate.current", { px: fmt(aids.pxPerMm()) }) : t("c.calibrate.none")}</small>
+          <small>{text.trim() ? calibrationMessage(px, text) : aids.calibrated() ? t("c.calibrate.current", { px: fmt(aids.pxPerMm()) }) : t("c.calibrate.none")}</small>
         </p>
       </div>
     </Dialog>

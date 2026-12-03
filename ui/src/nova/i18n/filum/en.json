@@ -1480,7 +1480,7 @@
   "filum.finestre.create_knockdown": "Create knockdown",
   "filum.finestre.crimson": "Crimson",
   "filum.finestre.crossed": "Crossed",
-  "filum.finestre.ctrl_click": "Ctrl-click",
+  "filum.finestre.ctrl_click": "Alt-click",
   "filum.finestre.ctrl_d_alt_d_del": "Ctrl+D / Alt+D / Del",
   "filum.finestre.ctrl_drag_a_side_handle": "Ctrl + drag a side handle",
   "filum.finestre.ctrl_k_finds_any_command": "Ctrl+K finds any command by name; ? lists every shortcut.",
