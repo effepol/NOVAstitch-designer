@@ -31,6 +31,8 @@
   "m.corners.normal.title": "Normal corners: in every sharp corner of the satin a direction line from the inner vertex to the outer one, no cuts",
   "m.corners.mitred.title": "Mitred corners: in every sharp corner a cut from the outer vertex to the inner one; each piece goes on into the corner with its arm's direction (a «Split and direct» group)",
   "m.corners.capped.title": "Capped corners: in every sharp corner a cut from edge to edge through the inner vertex; a triangle towards the outer vertex, sewn along the cut, and the two arms (a «Split and direct» group)",
+  "m.corners.overlap": "Overlap",
+  "m.corners.overlap.title": "Overlap corners: no cut; in every sharp corner each arm goes on to the outer tip and the two overlap in the corner (a «Split and direct» group)",
   "m.corners.none": "This satin has no sharp corners.",
   "m.split.contour": "contour underlay",
   "m.split.oldRules": "Group made with an earlier version: worked out again with the new rules.",

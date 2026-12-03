@@ -1,5 +1,5 @@
 // Module m: the satin's corners in the place of Filum's «Angoli» button
-// (SatinGuides.tsx, Architect's exception of 02/12): Normale, Mitred, Capped, for
+// (SatinGuides.tsx, Architect's exception of 02/12): Normale, Mitred, Capped, Overlap (03/12), for
 // every sharp corner of the selected satin together. Marked data-nova="m".
 
 import { runCommand } from "../core/commands";
@@ -8,7 +8,7 @@ import { useStore } from "../../store";
 import { cornerCount, cornerStyleOf, type CornerStyle } from "./corners";
 import "./texts";
 
-const STYLES: CornerStyle[] = ["normal", "mitred", "capped"];
+const STYLES: CornerStyle[] = ["normal", "mitred", "capped", "overlap"];
 
 export function CornerButtons({ id }: { id: string }) {
   useLanguage();

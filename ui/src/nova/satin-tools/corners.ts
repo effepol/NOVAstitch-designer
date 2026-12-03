@@ -10,7 +10,11 @@
 //            across the corner's bisector: a triangle towards the outer vertex,
 //            sewn along the cut, and the two arms with their directions.
 //
-// Mitred and Capped make a «Dividi e dirigi» group (m parte 2) whose source is
+//   Overlap  no cut (Signor Poletti, 03/12): each arm goes on to the corner's outer
+//            tip, the two overlapping in the corner; a direction line in each arm
+//            just before the corner keeps its stitches' direction to the tip.
+//
+// Mitred, Capped and Overlap make a «Dividi e dirigi» group (m parte 2) whose source is
 // the satin itself; choosing again on the group replaces only the corners'
 // lines (recognised by their place), never the ones drawn by hand.
 
@@ -19,7 +23,9 @@ import { satinOutline } from "./outline";
 import { planSplit, type Line } from "./split";
 import { editGroup, splitGroupOf } from "./group";
 
-export type CornerStyle = "normal" | "mitred" | "capped";
+export type CornerStyle = "normal" | "mitred" | "capped" | "overlap";
+/** The styles, in the buttons' order. */
+export const CORNER_STYLES: CornerStyle[] = ["normal", "mitred", "capped", "overlap"];
 
 const sub = (a: Vec2, b: Vec2): Vec2 => [a[0] - b[0], a[1] - b[1]];
 const add = (a: Vec2, b: Vec2): Vec2 => [a[0] + b[0], a[1] + b[1]];
@@ -129,9 +135,14 @@ function armRung(ring: Vec2[], c: Corner, k: 0 | 1, s: number): Line | null {
 }
 
 /** The corner's lines for a style: cuts and direction lines. */
-export function cornerLines(ring: Vec2[], c: Corner, style: CornerStyle): { cuts: Line[]; rungs: Line[] } {
+export function cornerLines(ring: Vec2[], c: Corner, style: CornerStyle): { cuts: Line[]; rungs: Line[]; laps: Line[] } {
   const w = len(sub(c.outer, c.inner));
-  if (style === "normal") return { cuts: [], rungs: [[c.inner, c.outer]] };
+  if (style === "normal") return { cuts: [], rungs: [[c.inner, c.outer]], laps: [] };
+  if (style === "overlap") {
+    // no cut: a lap line from the inner vertex to the outer one; each arm keeps its direction, a rung across it before the corner
+    const rungs = ([0, 1] as const).map((k) => armRung(ring, c, k, 0.5 * w)).filter((l): l is Line => !!l);
+    return { cuts: [], rungs, laps: [[c.inner, c.outer]] };
+  }
   // the arms' own direction, straight across each arm at the corner
   const across = (k: 0 | 1): Vec2 => {
     let d: Vec2 = [-c.arms[k][1], c.arms[k][0]];
@@ -146,12 +157,12 @@ export function cornerLines(ring: Vec2[], c: Corner, style: CornerStyle): { cuts
       if (!q) continue;
       for (const f of [0, 0.85]) rungs.push([lerp(c.inner, c.outer, f), lerp(q, c.outer, f)]);
     }
-    return { cuts: [[c.outer, c.inner]], rungs };
+    return { cuts: [[c.outer, c.inner]], rungs, laps: [] };
   }
   // capped: through the inner vertex, across the bisector, from outer edge to outer edge
   const dir: Vec2 = [-c.bisector[1], c.bisector[0]];
   const ends = [rayHit(ring, c.inner, dir), rayHit(ring, c.inner, mul(dir, -1))];
-  if (!ends[0] || !ends[1]) return { cuts: [], rungs: [] };
+  if (!ends[0] || !ends[1]) return { cuts: [], rungs: [], laps: [] };
   // ends[k] on arm k's side
   const [e0, e1] = dot(sub(ends[0], c.inner), c.arms[0]) >= dot(sub(ends[1], c.inner), c.arms[0]) ? [ends[0], ends[1]] : [ends[1], ends[0]];
   const rungs: Line[] = [[lerp(e0, c.outer, 0.5), lerp(e1, c.outer, 0.5)]];
@@ -161,14 +172,14 @@ export function cornerLines(ring: Vec2[], c: Corner, style: CornerStyle): { cuts
     const r = armRung(ring, c, k as 0 | 1, back + 0.25 * w);
     if (r) rungs.push(r);
   });
-  return { cuts: [[e0, e1]], rungs };
+  return { cuts: [[e0, e1]], rungs, laps: [] };
 }
 
 /** Every line the corners of an outline would get with any style (to tell them from those drawn by hand). */
 function allCornerLines(ring: Vec2[]): Line[] {
-  return cornersOf(ring).flatMap((c) => (["normal", "mitred", "capped"] as const).flatMap((s) => {
+  return cornersOf(ring).flatMap((c) => CORNER_STYLES.flatMap((s) => {
     const l = cornerLines(ring, c, s);
-    return [...l.cuts, ...l.rungs];
+    return [...l.cuts, ...l.rungs, ...l.laps];
   }));
 }
 
@@ -204,6 +215,7 @@ export function applyCorners(doc: StitchDocument, p: { id: string; style: Corner
   const made = corners.map((c) => cornerLines(ring, c, p.style));
   const cuts = made.flatMap((m) => m.cuts);
   const rungs = made.flatMap((m) => m.rungs);
+  const laps = made.flatMap((m) => m.laps);
   const known = allCornerLines(ring);
   const isCorner = (l: Line) => known.some((x) => sameLine(x, l));
   if (!g) {
@@ -220,12 +232,15 @@ export function applyCorners(doc: StitchDocument, p: { id: string; style: Corner
     const { guides: _g, type: _t, ...settings } = satin.stitch as StitchParams & SatinParams & { type: string };
     void _g;
     void _t;
-    return planSplit(doc, { id: satin.id, cuts, directions: [...own, ...rungs], stitch: settings as SatinParams })?.doc ?? doc;
+    const plan = planSplit(doc, { id: satin.id, cuts, directions: [...own, ...rungs], laps, stitch: settings as SatinParams });
+    // a piece that would be no column: nothing changes
+    return plan && !plan.blocked.length ? plan.doc : doc;
   }
   // a group already made: its corner lines replaced, the ones drawn by hand kept
   const keepCuts = g.cuts.filter((l) => !isCorner(l));
   const keepRungs = g.rungs.filter((l) => !isCorner(l));
-  return editGroup(doc, { group: g.id, cuts: [...keepCuts, ...cuts], rungs: [...keepRungs, ...rungs] });
+  // the laps are all corners': the style chosen now replaces them
+  return editGroup(doc, { group: g.id, cuts: [...keepCuts, ...cuts], rungs: [...keepRungs, ...rungs], laps });
 }
 
 /** The style the satin's corners have now (for the buttons), null when none or mixed. */
@@ -238,10 +253,11 @@ export function cornerStyleOf(doc: StitchDocument, id: string): CornerStyle | nu
   if (!ring || !corners.length) return null;
   const cuts = g ? g.cuts : [];
   const rungs = g ? g.rungs : ((satin.stitch.guides ?? []) as Line[]);
+  const laps = g ? (g.laps ?? []) : [];
   const has = (ls: Line[], l: Line) => ls.some((x) => sameLine(x, l));
-  for (const style of ["mitred", "capped", "normal"] as const) {
+  for (const style of ["overlap", "mitred", "capped", "normal"] as const) {
     const all = corners.map((c) => cornerLines(ring, c, style));
-    if (all.every((m) => m.cuts.every((l) => has(cuts, l)) && m.rungs.every((l) => has(rungs, l)))) return style;
+    if (all.every((m) => m.cuts.every((l) => has(cuts, l)) && m.rungs.every((l) => has(rungs, l)) && m.laps.every((l) => has(laps, l)))) return style;
   }
   return null;
 }

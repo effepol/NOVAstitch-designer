@@ -11,6 +11,8 @@ import { activateDrawingTool, toolKey, toolPointer, type ToolPointerEvent } from
 import { setLanguage } from "../core/i18n";
 import { installSatinTools } from "./install";
 import { splitLines } from "./tools";
+import { groupPlan } from "./group";
+import { snapToOutline } from "./split";
 
 const s = () => useStore.getState();
 const doc = () => s().doc;
@@ -86,11 +88,26 @@ check(groups().length === 1 && s().selection.every((id) => doc().objects.some((o
 
 // m.15 on the canvas: dragging the start changes only order and ways
 const pieces = JSON.stringify(satins().map((o) => JSON.stringify(o.paths)).sort());
-const startAt = doc().objects.filter((o) => groups()[0].pieceIds.includes(o.id) || groups()[0].linkIds.includes(o.id))[0].paths[0].nodes[0].p;
+// the green handle: where the group starts (the program's point until the user moves it)
+const startAt = groupPlan(doc(), groups()[0], { offers: false })!.ends!.start;
 drag(startAt, [6, 14.5]);
 const g = groups()[0];
 check(!!g.start && Math.hypot(g.start[0] - 6, g.start[1] - 14.5) < 1e-9, "m.15: the start dragged to the top is the group's start");
 check(JSON.stringify(satins().map((o) => JSON.stringify(o.paths)).sort()) === pieces, "m.15: the pieces are the same, cuts untouched");
+
+// the start goes anywhere in the shape or on its edge, counters included (contract, «m parte 3 —
+// risposte alle domande del modulo b», 03/12, as every object's pins)
+const LEG: Vec2 = [1.6, 1];
+drag([6, 14.5], LEG);
+check(!!groups()[0].start && Math.hypot(groups()[0].start![0] - LEG[0], groups()[0].start![1] - LEG[1]) < 1e-9, `the start dragged inside a column stays there (${JSON.stringify(groups()[0].start)})`);
+drag(LEG, [-3, 1]);
+const out = groups()[0].start!;
+const edge = snapToOutline(groups()[0].source, [-3, 1]);
+check(Math.hypot(out[0] - edge[0], out[1] - edge[1]) < 1e-6, `dropped outside the shape, it goes to the nearest point of its edge (${JSON.stringify(out)})`);
+drag(out, [6, 6.5]);
+const inHole = groups()[0].start!;
+const holeEdge = snapToOutline(groups()[0].source, [6, 6.5]);
+check(Math.hypot(inHole[0] - holeEdge[0], inHole[1] - holeEdge[1]) < 1e-6 && Math.hypot(inHole[0] - 6, inHole[1] - 6.5) > 0.1, `dropped in the counter, it goes to the counter's edge (${JSON.stringify(inHole)})`);
 
 // Backspace takes the last line away, made again at once
 toolKey("m.split", "Backspace");

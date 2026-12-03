@@ -29,7 +29,7 @@ check(panels().some((p) => p.module === "m" && p.id === "m.split"), "the «Divid
 const anchors = JSON.parse(readFileSync(path.resolve(process.cwd(), "src", "nova", "satin-tools", "anchors.json"), "utf8"));
 const src = ["SplitPanel.tsx", "CornerButtons.tsx"].map((f) => readFileSync(path.resolve(process.cwd(), "src", "nova", "satin-tools", f), "utf8")).join("\n");
 // the corner buttons name their anchor from the style: m.corners.${style}
-const used = [...new Set([...[...src.matchAll(/data-nova-anchor="([^"]+)"/g)].map((m) => m[1]), ...(/data-nova-anchor=\{`m\.corners\.\$\{style\}`\}/.test(src) ? ["normal", "mitred", "capped"].map((s) => `m.corners.${s}`) : [])])];
+const used = [...new Set([...[...src.matchAll(/data-nova-anchor="([^"]+)"/g)].map((m) => m[1]), ...(/data-nova-anchor=\{`m\.corners\.\$\{style\}`\}/.test(src) ? ["normal", "mitred", "capped", "overlap"].map((s) => `m.corners.${s}`) : [])])];
 check(used.length > 0 && used.every((a) => a in anchors) && Object.keys(anchors).every((a) => used.includes(a) && a.startsWith("m.")), `every lesson anchor of the panel and of the corner buttons is in anchors.json (${used.join(", ")})`);
 
 // module 0's keys and hooks (m parte 3, 02/12; keys: contract «Tasti rapidi degli strumenti dei moduli», 03/12)
