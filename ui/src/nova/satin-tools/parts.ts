@@ -1,9 +1,8 @@
 // Module m, part 3 — after an SVG import (Signor Poletti, 02/12, point 7): each
 // outline of an imported shape, with the counters inside it, becomes an object of
 // its own («ciao»: c, i, the dot of the i, a, o), so «Dividi e dirigi» works on one
-// letter at a time. A pure pass: module 0's «dopo l'import» hook will call it (it
-// is registered there when that hook is in main); engine.importSvg and
-// lib/actions.ts are not touched.
+// letter at a time. A pure pass, run by module 0's «dopo l'import» hook
+// (install.ts); engine.importSvg and lib/actions.ts are not touched.
 
 import type { DesignObject, StitchDocument, SubPath, Vec2 } from "../../types";
 import { flatten, uid } from "../../lib/geometry";
