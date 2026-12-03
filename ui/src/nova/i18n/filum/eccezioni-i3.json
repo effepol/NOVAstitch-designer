@@ -3,7 +3,8 @@
   "chiavi": {
     "filum.app.name": "il nome del programma: «NOVAstitch Designer» in italiano e in inglese (Architetto, 13/11)",
     "filum.finestre.filum_violet": "il colore d'accento di Filum («Filum violet») diventa il rosso di NOVAstitch: «Red» / «Rosso» (Architetto, 18/11; Signor Poletti, 02/12, test i3.1: senza il nome del programma, sta nella sua casella)",
-    "filum.barre.thread_click": "il clic su un colore dei fili in basso non seleziona più i suoi oggetti: dà il colore attivo e ricolora la selezione (Signor Poletti, 02/12, test i3.6). Vale anche dentro il suggerimento composto del campione (giro.mjs: le eccezioni per chiave valgono anche dentro una scritta più lunga)"
+    "filum.barre.thread_click": "il clic su un colore dei fili in basso non seleziona più i suoi oggetti: dà il colore attivo e ricolora la selezione (Signor Poletti, 02/12, test i3.6). Vale anche dentro il suggerimento composto del campione (giro.mjs: le eccezioni per chiave valgono anche dentro una scritta più lunga)",
+    "filum.messaggi.grouped_v1_items_ctrl_click": "dopo il raggruppamento: un oggetto dentro un gruppo si sceglie con Alt-clic, non più con Ctrl-clic (Ctrl-clic aggiunge o toglie come Maiuscolo-clic; Signor Poletti, 03/12, «Correzioni della build 0.3.0-2», punto 4)"
   },
   "_nota_schermate": "Eccezioni legate a una schermata (Architetto, 25/11): sulla schermata indicata la scritta «riferimento» di Filum 0.2.1 è ammessa come «oggi» (‹app› è il nome del programma). giro.mjs le legge.",
   "schermate": {

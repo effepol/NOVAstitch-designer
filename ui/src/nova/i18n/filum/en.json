@@ -2547,7 +2547,7 @@
   "filum.messaggi.gradient_already": "This is a gradient already: drag across it with the gradient tool to change it",
   "filum.messaggi.gradients_need_a_closed_shape": "Gradients need a closed shape",
   "filum.messaggi.gradients_one_shape": "Gradients and tartans keep one shape for all their colours: remove the gradient or tartan first",
-  "filum.messaggi.grouped_v1_items_ctrl_click": "Grouped {v1} items · Ctrl-click picks one inside",
+  "filum.messaggi.grouped_v1_items_ctrl_click": "Grouped {v1} items · Alt-click picks one inside",
   "filum.messaggi.guided_fill_without_a_guide": "Guided fill without a guide line",
   "filum.messaggi.heavy": "Heavy",
   "filum.messaggi.hidden_n_objects.one": "Hidden {n} object · Object ▸ Show all brings them back",

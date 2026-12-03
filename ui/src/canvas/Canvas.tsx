@@ -1,3 +1,4 @@
+import { clickSelection } from "../nova/core/clickSelect";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Menu } from "../components/MenuBar";
 import { contextMenu } from "../components/menuModel";
@@ -156,7 +157,7 @@ function hitObject(o: DesignObject, p: Vec2, tol: number): boolean {
 type Drag =
   | { kind: "pan"; sx: number; sy: number; ox: number; oy: number }
   | { kind: "marquee"; a: Vec2; add: boolean }
-  | { kind: "move"; start: Vec2; orig: DesignObject[]; all: DesignObject[]; moved: boolean; targets: SnapTargets | null }
+  | { kind: "move"; start: Vec2; orig: DesignObject[]; all: DesignObject[]; moved: boolean; targets: SnapTargets | null; altPick?: string }
   | { kind: "scale"; handle: number; box: Box; orig: DesignObject[]; uniform: boolean; targets: SnapTargets | null; pivot: Vec2 }
   | { kind: "rotate"; center: Vec2; a0: number; orig: DesignObject[] }
   | { kind: "skew"; handle: number; box: Box; orig: DesignObject[]; start: Vec2; pivot: Vec2 }
@@ -1513,11 +1514,11 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
         }
         const hit = pick(p);
         if (hit) {
-          // groups and letterings are picked as a whole; Ctrl / Cmd picks one object inside
-          const unit = e.ctrlKey || e.metaKey ? [hit.id] : unitIds(s.doc, hit);
-          let ids = s.selection;
-          if (e.shiftKey) ids = ids.includes(hit.id) ? ids.filter((x) => !unit.includes(x)) : [...ids, ...unit.filter((x) => !ids.includes(x))];
-          else if (e.ctrlKey || e.metaKey || !ids.includes(hit.id)) ids = unit;
+          // groups and letterings are picked as a whole
+          // NOVAstitch (Signor Poletti, 03/12): Ctrl / Cmd adds or removes like Shift (the whole group or
+          // lettering); Alt picks one object inside a group. Alt on an object already selected keeps the
+          // selection for an Alt-drag copy, and picks the one object only if released without dragging.
+          const { ids, altPick } = clickSelection(s.selection, hit.id, unitIds(s.doc, hit), { shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey });
           s.select(ids);
           if (e.detail === 2) {
             // NOVAstitch (03/12): a module may answer the double click (nova/core/registry); then not Nodes
@@ -1540,6 +1541,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
             all: s.doc.objects.filter((o) => ids.includes(o.id)),
             moved: false,
             targets: s.smartGuides ? snapTargets(s.doc, new Set(ids)) : null,
+            altPick,
           };
         } else {
           if (e.detail === 2) {
@@ -2434,6 +2436,8 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
       iRef.current.guides = null;
       iRef.current.tooltip = null;
       if (d.kind !== "pivot" && d.kind !== "move") pivotRef.current = pivotRef.current?.key === selKey() ? pivotRef.current : null;
+      // NOVAstitch (03/12): Alt-click on an object already selected, without dragging: just that object
+      if (d.kind === "move" && d.altPick && !d.moved) s.select([d.altPick]);
       draw();
       if (d.kind !== "move") return;
     }
