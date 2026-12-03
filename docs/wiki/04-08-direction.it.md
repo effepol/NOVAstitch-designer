@@ -26,7 +26,7 @@ Cliccando un riempimento o un altro oggetto che non è un satin, il programma di
 
 In alto, la barra dice quante guide ha il satin scelto («{n} guide»), o **Attraverso** se non ne ha, e ricorda i comandi: «Trascina attraverso un satin per guidare l'angolo dei punti · trascina un'estremità per girarla · Alt-clic per eliminare · Maiusc: passi di 15°». Il cestino toglie tutte le guide: i punti tornano dritti attraverso la colonna.
 
-Nella stessa barra ci sono i pulsanti degli angoli (**Normale**, **Mitred**, **Capped**, **Overlap**), che mettono guide e tagli in tutti gli angoli vivi del satin: sono spiegati nel capitolo 5.
+Nella stessa barra ci sono i pulsanti degli angoli (**Normale**, **Mitrale**, **A cappuccio**, **Sovrapposto**), che mettono guide e tagli in tutti gli angoli vivi del satin: sono spiegati nel capitolo 5.
 
 Le stesse informazioni sono nel pannello **Proprietà**, alla riga **Direzione**.
 
