@@ -3,13 +3,15 @@
 // hands over; module l sets its source: Filum's groups, plus
 //   - the keys App.tsx binds that Filum's window did not list (Ctrl+Shift+P,
 //     Ctrl+Y, Ctrl+\), in Filum's groups, marked as module l's rows;
-//   - the Nova modules' keys from module 0's registry (menu items with a key,
-//     drawing tools with a key), in a NOVAstitch group, each with its module.
+//   - the keys of the Nova modules' menu items (module 0's registry), in a
+//     NOVAstitch group, each with its module.
+// The keys of the modules' drawing tools are not added here: module 0 puts
+// them in Filum's «Tools» group (core/shortcuts.ts, #153).
 // The «Keyboard shortcuts» window and the PDF (shortcutsLayout.ts) read
 // shortcutGroups(): the same list.
 
 import { getLanguage, setLanguage, t, type Language } from "../core/i18n";
-import { drawingTools, menuItems } from "../core/registry";
+import { menuItems } from "../core/registry";
 import { setShortcutSource, shortcutGroups, type ShortcutGroup, type ShortcutRow } from "../core/shortcuts";
 import { keysShown, t as tf } from "../i18n/filum";
 import "./texts";
@@ -32,10 +34,6 @@ export function shortcutSource(filum: ShortcutGroup[]): ShortcutGroup[] {
     const g = groups.find((x) => x.group === tf(`filum.finestre.${group}`));
     if (g) g.rows.push(row);
     else nova.push(row);
-  }
-  for (const d of drawingTools()) {
-    const key = (d as { key?: string }).key;
-    if (key) nova.push([key, t(d.label), d.module]);
   }
   for (const m of menuItems()) if (m.kbd) nova.push([m.kbd, t(m.label), m.module]);
   if (nova.length) groups.push({ group: t("l.keys.novaGroup"), rows: nova });
