@@ -34,10 +34,10 @@ useStore.setState({ doc: emptyDoc() });
 const s0 = useStore.getState();
 s0.setPrefs({ ...DEFAULT_PREFS, hints: false, nudge: 2 });
 s0.setTheme("dark");
-s0.setView({ smartGuides: false });
+s0.set({ smartGuides: false });
 resetPreferences();
 const s1 = useStore.getState();
-check(s1.prefs.hints === true && s1.prefs.nudge === DEFAULT_PREFS.nudge && s1.theme === "light" && s1.view.smartGuides === true, "reset preferences: preferences, theme and smart guides back to the defaults");
+check(s1.prefs.hints === true && s1.prefs.nudge === DEFAULT_PREFS.nudge && s1.theme === "light" && s1.smartGuides === true, "reset preferences: preferences, theme and smart guides back to the defaults");
 check(/onClick=\{\(\) => resetPreferences\(\)\}/.test(src("components", "SettingsDialog.tsx")), "the button uses it");
 
 // --- basting: «Nessuna» in the menu and in the panel (imbastitura is feminine)

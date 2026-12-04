@@ -8,5 +8,5 @@ export function resetPreferences(): void {
   const s = useStore.getState();
   s.setPrefs(DEFAULT_PREFS);
   s.setTheme("light");
-  s.setView({ smartGuides: true });
+  s.set({ smartGuides: true });
 }
