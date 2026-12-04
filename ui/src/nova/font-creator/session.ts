@@ -6,7 +6,9 @@
 
 import { useSyncExternalStore } from "react";
 import "./texts";
-import { t } from "../core/i18n";
+import { onLanguageChange, t } from "../core/i18n";
+import { registerToolbarButton } from "../core/registry";
+import { closePanel } from "../core/openPanels";
 import { on } from "../core/events";
 import { useStore } from "../../store";
 import { fit } from "../../lib/actions";
@@ -37,14 +39,47 @@ export interface Session {
   /** The last outcome to show (saved, refused…). */
   message: { kind: "ok" | "error"; text: string } | null;
   busy: boolean;
+  /** «Chiudi il Creatore di font» asked with unsaved changes: Save / Don't save / Cancel shown. */
+  closing: boolean;
 }
 
-let state: Session = { font: newFont(), dir: null, dirty: false, editing: null, variant: "ltr", message: null, busy: false };
+/** The panel's id (module 0's registry). */
+export const FONT_PANEL = "k.fontCreator";
+
+let state: Session = { font: newFont(), dir: null, dirty: false, editing: null, variant: "ltr", message: null, busy: false, closing: false };
 const listeners = new Set<() => void>();
 const set = (patch: Partial<Session>) => {
   state = { ...state, ...patch };
+  syncBackButton();
   for (const fn of [...listeners]) fn();
 };
+
+// --- «Torna al disegno» in the top bar while a cell is open -----------------------
+// Registered when a cell opens, removed when it closes. Its tooltip names the
+// letter and the font open (already translated: the bar shows it as it is),
+// written again when they or the language change.
+
+const BACK_BUTTON = "k.back";
+let offBack: (() => void) | null = null;
+let backTitle = "";
+
+function syncBackButton(): void {
+  if (!state.editing) {
+    offBack?.();
+    offBack = null;
+    backTitle = "";
+    return;
+  }
+  const title = t("k.bar.back.title", { ch: state.editing, font: String(state.font.info.name || "").trim() || t("k.untitled") });
+  if (offBack && title === backTitle) return;
+  offBack?.();
+  backTitle = title;
+  offBack = registerToolbarButton({ id: BACK_BUTTON, module: "k", label: "k.cell.back", title, order: 1, anchor: "k.back", run: () => closeCell() });
+}
+onLanguageChange(() => {
+  backTitle = "";
+  syncBackButton();
+});
 
 export const session = (): Session => state;
 export const subscribeSession = (fn: () => void) => {
@@ -121,6 +156,34 @@ export function closeCell(): void {
   if (stash) useStore.getState().set(stash);
   stash = null;
   setTimeout(() => fit("hoop"), 0);
+}
+
+/**
+ * «Chiudi il Creatore di font»: the open cell back into the font, the user's
+ * design back in the canvas, the panel closed. With unsaved changes it asks
+ * first (Save / Don't save / Cancel, answered with answerClose).
+ */
+export function closeFontCreator(): void {
+  writeBack();
+  if (state.dirty) return set({ closing: true, message: null });
+  finishClose();
+}
+
+/** The answer to «save the changes?»: cancel leaves everything as it was. */
+export async function answerClose(choice: "save" | "discard" | "cancel"): Promise<void> {
+  if (choice === "cancel") return set({ closing: false });
+  if (choice === "save") {
+    await saveCurrent();
+    // not saved (no name, refused…): the panel stays, with the reason
+    if (state.dirty) return set({ closing: false });
+  }
+  finishClose();
+}
+
+function finishClose(): void {
+  set({ closing: false });
+  if (state.editing) closeCell();
+  closePanel(FONT_PANEL);
 }
 
 /** The cell open again after a change that moves it (font height, guides): the glyph keeps its place on the baseline. */

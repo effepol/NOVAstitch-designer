@@ -10,5 +10,7 @@
   "k.apply": "«Applica a tutte» nella casella aperta / «Apply to all» in the open cell",
   "k.rtl": "Il pulsante «Crea la versione destra→sinistra» / The «Create the right-to-left version» button",
   "k.sheet": "Il «Foglio di prova» nella scheda «Prova» / The «Test sheet» in the «Try it» tab",
-  "k.steps": "La guida passo passo nel pannello / The step-by-step guide in the panel"
+  "k.steps": "La guida passo passo nel pannello / The step-by-step guide in the panel",
+  "k.close": "Il pulsante «Chiudi il Creatore di font» / The «Close the Font Creator» button",
+  "k.back": "«Torna al disegno» nella barra in alto, con una lettera aperta / «Back to the design» in the top bar, with a letter open"
 }

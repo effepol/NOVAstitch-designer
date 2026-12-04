@@ -11,10 +11,10 @@ import { openPanel } from "../core/openPanels";
 import { FontCreatorPanel } from "./FontCreatorPanel";
 import { cellLayer } from "./layer";
 import { registerIssueCheck } from "../core/issueChecks";
-import { cellIssues, followDesign, fontStore } from "./session";
+import { cellIssues, followDesign, fontStore, FONT_PANEL } from "./session";
 import { registerUserFonts } from "./source";
 
-export const FONT_PANEL = "k.fontCreator";
+export { FONT_PANEL };
 
 export function install(): () => void {
   const offs = [
