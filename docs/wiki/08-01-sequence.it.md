@@ -8,7 +8,7 @@ Serve per vedere e cambiare l'ordine di cucitura, e per regolare fermature e col
 
 La **Sequenza** è la prima scheda del pannello di sinistra, con l'icona di un elenco numerato ([1.2](01-02-workspace.it.md)). È sempre lì: non si chiude.
 
-Se il pannello di sinistra è nascosto, rimettilo con **Visualizza ▸ Pannelli ▸ Pannello livelli**, oppure con `Ctrl+\`.
+Se il pannello di sinistra è nascosto, rimettilo con **Visualizza ▸ Pannelli ▸ Pannello sequenza e problemi**, oppure con `Ctrl+\`.
 
 Senza oggetti il pannello dice: «Nessun oggetto: la sequenza di cucitura appare qui.» In fondo c'è sempre la sezione **Immagini**, con le immagini da ricalcare ([1.4](01-04-files.it.md#la-sezione-immagini)).
 

@@ -30,5 +30,22 @@
   "core.threads.add": "Add a thread",
   "core.help.shortcuts_pdf": "Keyboard shortcuts (PDF)",
   "core.shortcuts.tools": "Tools",
-  "core.rebuild.shape_copy": "{name} (shape)"
+  "core.rebuild.shape_copy": "{name} (shape)",
+  "core.shortcuts.nudge": "Nudge by {mm} mm (Shift: {big} mm)",
+  "core.shortcuts.nudge_points": "Nudge the points by {mm} mm (Shift: {big} mm)",
+  "core.names.satin": "Satin",
+  "core.names.fill": "Fill",
+  "core.names.running": "Running",
+  "core.names.ellipse": "Ellipse",
+  "core.names.rectangle": "Rectangle",
+  "core.names.rounded_rectangle": "Rounded rectangle",
+  "core.names.polygon": "{n}-gon",
+  "core.names.star": "{n}-point star",
+  "core.digitize.busy.drawing_lines": "Drawing lines (AI)…",
+  "core.digitize.busy.detecting_edges": "Detecting edges (AI)…",
+  "core.digitize.busy.analysing_objects": "Analysing objects (AI)…",
+  "core.digitize.busy.reading_text": "Reading text (AI)…",
+  "core.digitize.busy.reducing_colours": "Reducing colours…",
+  "core.digitize.busy.building_stitches": "Building stitches…",
+  "core.digitize.none_m": "None"
 }

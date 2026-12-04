@@ -24,7 +24,7 @@ export const DIGITIZE_DEFAULTS: DigitizeSettings = {
   overlapMm: 0.2,
   satinMaxWidthMm: 6,
   runningMaxWidthMm: 0.9,
-  maxPixels: 640,
+  maxPixels: 800, // NOVAstitch (03/12): as «Normale» (DETAIL.normal) and the Logo preset; 640 showed «Su misura»
   allowSatin: true,
   allowRunning: true,
   fillMethod: "tatami",
