@@ -1,7 +1,8 @@
-// Module k (Font Creator), part k-9: the font in the real Lettering, the guide.
+// Module k (Font Creator), part k-9: the font in the real Lettering, the steps.
 // k.7  font saved with A and B: read back by the program (the lettering's own
 //      loading, through module 0's font source), «AB» has as many stitches as in the Font Creator
-// k.13 guide «digitalizza la A»: done when the A has an object, its start and its end
+// k.13 «digitalizza la A»: done when the A has an object, its start and its end (k-10: the
+//      steps of the panel tick «Imposta» and «Controlla e salva» from the font)
 // k.25 saved: FONT/<name> with font.json, ltr.svg, preview.png, LICENSE; the font in the Lettering with no restart
 
 import { check, done } from "../core/testkit";
@@ -16,7 +17,7 @@ import { emptyGlyph, newFont, type FontProject } from "./model";
 import { designOf, setText } from "./glyphs";
 import { install } from "./install";
 import { saveCurrent, session, setFontStore, startFont, changeFont } from "./session";
-import { stepsDone } from "./steps";
+import { glyphDigitized, tappeDone } from "./steps";
 import { userFontKey } from "./source";
 
 const glyph = (f: FontProject, ch: string, objects: DesignObject[]): FontProject => ({ ...f, glyphs: { ...f.glyphs, [ch]: { ...emptyGlyph(), status: "done", objects } } });
@@ -34,10 +35,10 @@ const spec = (content: string, font: string, size: number): TextSpec => ({ group
   f.info = { ...f.info, name: "Lettering Uno", font_license: "SIL Open Font License v1.1" };
   const A = [satin("l", 0.6, 0, 5.6, -15, 2.4), satin("r", 5.6, -15, 10.6, 0, 1.2), satin("b", 3.2, -5, 8, -5, 1)];
   f = glyph(f, "A", A);
-  check(stepsDone(f, false).info && !stepsDone(f, false).A, "k.13 «digitalizza la A»: objects but no start and end yet → not done");
+  check(tappeDone(f, false).setup && !glyphDigitized(f, "A"), "k.13 «digitalizza la A»: objects but no start and end yet → not done (and «Imposta» is)");
   f = glyph(f, "A", [{ ...A[0], start: [0.6, 0] }, A[1], { ...A[2], end: [8, -5] }]);
-  check(stepsDone(f, false).A, "k.13 …with an object, its start and its end → done");
-  check(!stepsDone(f, false).masters && !stepsDone(f, false).save, "the next steps wait");
+  check(glyphDigitized(f, "A"), "k.13 …with an object, its start and its end → done");
+  check(!tappeDone(f, false).letters && !tappeDone(f, false).save, "the next steps wait");
   f = glyph(f, "B", [satin("s", 1.1, 0, 1.1, -15, 2.2), satin("t", 1.1, -15, 8, -11, 1.4), satin("m", 8, -11, 1.1, -7.5, 1.4), satin("d", 1.1, -7.5, 8.5, -3, 1.4), satin("e", 8.5, -3, 1.1, 0, 1.4)]);
 
   // --- k.25: saved from the panel's session; the lettering hears of it
@@ -50,7 +51,7 @@ const spec = (content: string, font: string, size: number): TextSpec => ({ group
   check(session().dir === dir && names.join() === "LICENSE,font.json,ltr.svg,preview.png", `k.25 FONT/<name> with font.json, ltr.svg, preview.png, LICENSE (${names})`);
   check(heard >= 1, "k.25 the lettering's font window is told the list changed");
   check(/Lettering/.test(session().message?.text ?? ""), `the user is told the font is in the Lettering (${session().message?.text})`);
-  check(stepsDone(session().font, true).save, "the guide's last step: saved");
+  check(tappeDone(session().font, true).save, "the last step: saved");
   const listed = (await importedFonts()).find((x) => x.key === userFontKey("Lettering Uno"));
   check(!!listed && listed.name === "Lettering Uno" && listed.kind === "embroidery", "k.25 the font is in the Lettering's list, with no restart");
 

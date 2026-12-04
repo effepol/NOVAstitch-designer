@@ -3,6 +3,7 @@
 // - with unsaved changes it asks first; «Annulla» leaves everything as it was; «Salva» saves, then closes
 // - with a letter open, «Torna al disegno» is in the top bar (its tooltip names the letter and the font); closed, it is gone
 // - going to the Sequence and back, the letter is still open (its start and end are set there, k.13)
+// - k-10: «Chiudi il Creatore di font» is there in every step; closed and opened again, the same step
 
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
@@ -14,7 +15,7 @@ import { useStore } from "../../store";
 import { install } from "./install";
 import { memStore, satin, wireAppEngine } from "./fontkit";
 import { emptyGlyph, newFont } from "./model";
-import { answerClose, closeCell, closeFontCreator, FONT_PANEL, openCell, session, setFontStore, startFont } from "./session";
+import { answerClose, closeCell, closeFontCreator, FONT_PANEL, goTappa, openCell, session, setFontStore, startFont } from "./session";
 import { FontCreatorPanel } from "./FontCreatorPanel";
 
 (async () => {
@@ -99,6 +100,19 @@ import { FontCreatorPanel } from "./FontCreatorPanel";
   await answerClose("save");
   check(session().dirty && !session().closing && session().editing === "B" && isPanelOpen(FONT_PANEL) && session().message?.kind === "error", "not saved: nothing closed, the reason shown");
   closeCell();
+
+  // k-10: the close button in every step; closing keeps the step
+  const steps = ["open", "setup", "outlines", "letters", "spacing", "save"] as const;
+  const everywhere = steps.every((x) => {
+    goTappa(x);
+    return renderToString(createElement(FontCreatorPanel)).includes('data-nova-anchor="k.close"');
+  });
+  check(everywhere, "k-10: «Chiudi il Creatore di font» in every step");
+  startFont(f);
+  goTappa("spacing");
+  closeFontCreator();
+  openPanel(FONT_PANEL);
+  check(session().tappa === "spacing" && /data-tappa="spacing"/.test(renderToString(createElement(FontCreatorPanel))), "k-10: closed and opened again with the font open, the same step");
 
   off();
   done("closing the Font Creator");
