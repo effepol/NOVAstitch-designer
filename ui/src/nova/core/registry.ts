@@ -756,3 +756,61 @@ export function hiddenSectionsFor(objects: readonly DesignObject[]): ReadonlySet
   return all.length ? new Set(all) : NO_SECTIONS;
 }
 const NO_SECTIONS: ReadonlySet<string> = new Set();
+
+// ---------------------------------------------------------------------------
+// The Font Creator's interface 3B (Signor Poletti, 04/12; contract, «Font Creator: interfaccia 3B»):
+// a mode bar, fixed strips above and below the canvas, and Ctrl S, each shown by a module and removed
+// by the function it gets back. With none of them the window and Ctrl S are as in Filum.
+
+/** One holder at a time: a second module gets an error naming the one that holds it. */
+function single<T extends Entry>(kind: string) {
+  let held: T | null = null;
+  return {
+    set(item: T): () => void {
+      if (held) throw new Error(`${kind} "${item.id}" from module "${item.module}": module "${held.module}" already shows one ("${held.id}")`);
+      const entry = { ...item };
+      held = entry;
+      changed();
+      return () => {
+        if (held === entry) {
+          held = null;
+          changed();
+        }
+      };
+    },
+    get: (): T | null => held,
+  };
+}
+
+/** A full-width bar between the title bar and the context bar (a module's mode, e.g. the Font Creator's red bar). */
+export interface ModeBarEntry extends Entry {
+  render: () => ReactNode;
+}
+
+/** A strip fixed above or below the canvas: it does not move with zoom or scrolling; the canvas gets smaller by its height. */
+export interface CanvasStripEntry extends Entry {
+  side: "top" | "bottom";
+  /** CSS px. */
+  height: number;
+  render: () => ReactNode;
+}
+
+/** Ctrl S (and Ctrl Shift S, File › Save, the save button) to a module while its mode is on, instead of saving the design. */
+export interface SaveKeyEntry extends Entry {
+  save: (saveAs: boolean) => void | Promise<unknown>;
+}
+
+const modeBar = single<ModeBarEntry>("Mode bar");
+const strips = { top: single<CanvasStripEntry>("Top canvas strip"), bottom: single<CanvasStripEntry>("Bottom canvas strip") };
+const saveKeyHolder = single<SaveKeyEntry>("Save key");
+
+export const showModeBar = modeBar.set;
+export const activeModeBar = modeBar.get;
+export function showCanvasStrip(e: CanvasStripEntry): () => void {
+  if (e.side !== "top" && e.side !== "bottom") throw new Error(`Canvas strip "${e.id}" from module "${e.module}": side is "top" or "bottom"`);
+  if (!(e.height > 0)) throw new Error(`Canvas strip "${e.id}" from module "${e.module}": the height is a number of px above 0`);
+  return strips[e.side].set(e);
+}
+export const canvasStrip = (side: "top" | "bottom"): CanvasStripEntry | null => strips[side].get();
+export const takeSaveKey = saveKeyHolder.set;
+export const saveKeyTaker = saveKeyHolder.get;

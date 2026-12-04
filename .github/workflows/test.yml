@@ -112,6 +112,11 @@ jobs:
         env:
           NOVA_GIRO_DIR: ${{ runner.temp }}/giro
 
+      # Module 0 (04/12): the Font Creator 3B hooks measured on the real window (mode bar, canvas strips, Ctrl S)
+      - name: Font Creator 3B hooks on the window
+        if: steps.scope.outputs.wiki_only != 'true'
+        run: node ui/src/nova/core/agganci3b.mjs
+
       - name: Interface tour photos
         if: always() && steps.scope.outputs.wiki_only != 'true'
         uses: actions/upload-artifact@v4
