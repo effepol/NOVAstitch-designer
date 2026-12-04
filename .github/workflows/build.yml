@@ -3,6 +3,9 @@
 # GitHub release marked pre-release. No code signing for now: Windows warns that the publisher is unknown.
 # macOS (.dmg) is left out until 1.0 (Architect, 25/11): see the commented lines in the plan job below.
 # A technical build (02/12): «Windows .exe only» and «draft» make a draft release with only the NSIS installer.
+# The command line (04/12): «cli» also builds the Linux `novastitch` binary (crates/cli) and publishes it alone
+# in its own release cli-<tag>, a pre-release and never a draft, so TIMEMACHINE's CI (effepol/nsd-format)
+# can download it without credentials at a fixed version.
 name: Build
 
 on:
@@ -25,6 +28,11 @@ on:
         description: "One line for the release page (empty: the standard text)"
         required: false
         default: ""
+      # NOVAstitch (04/12): the command line for TIMEMACHINE, in a release of its own (cli-<tag>)
+      cli:
+        description: "cli: Linux command-line binary in its own pre-release (cli-<tag>)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -121,3 +129,49 @@ jobs:
           # published (false) unless the draft option is chosen (the technical build for Signor Poletti)
           releaseDraft: ${{ inputs.draft }}
           prerelease: true
+
+  # NOVAstitch (04/12): the Linux command line (crates/cli, binary «novastitch») alone in the published
+  # pre-release cli-<tag> (never a draft: a draft cannot be downloaded without credentials)
+  cli:
+    if: ${{ inputs.cli }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rust (stable, Linux x86_64)
+        run: |
+          rustup toolchain install stable --profile minimal --target x86_64-unknown-linux-gnu
+          rustup default stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Command line (release)
+        run: cargo build --release --locked -p filum-cli --target x86_64-unknown-linux-gnu
+
+      # the binary converts a project of the schema's examples to a DST before it is published
+      - name: Try it on schema/examples
+        run: |
+          bin=target/x86_64-unknown-linux-gnu/release/novastitch
+          "$bin" convert schema/examples/completo.nsd "$RUNNER_TEMP/completo.dst"
+          test -s "$RUNNER_TEMP/completo.dst"
+          "$bin" info "$RUNNER_TEMP/completo.dst"
+          mkdir -p "$RUNNER_TEMP/cli"
+          cp "$bin" "$RUNNER_TEMP/cli/novastitch"
+
+      - name: Pre-release cli-${{ inputs.tag }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: cli-${{ inputs.tag }}
+        run: |
+          version="${{ inputs.tag }}"
+          version="${version#v}"
+          title="NOVAstitch Designer — riga di comando $version"
+          notes="Riga di comando per Linux x86_64 (novastitch convert <in> <out>). / Linux x86_64 command line (novastitch convert <in> <out>)."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$RUNNER_TEMP/cli/novastitch" --clobber
+            gh release edit "$TAG" --draft=false --prerelease --title "$title"
+          else
+            gh release create "$TAG" "$RUNNER_TEMP/cli/novastitch" --target "$GITHUB_SHA" --prerelease --title "$title" --notes "$notes"
+          fi
