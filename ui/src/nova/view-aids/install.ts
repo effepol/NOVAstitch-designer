@@ -25,7 +25,9 @@ import "./texts";
 export const GRID_STEPS = [1, 2, 5, 10];
 const nextStep = (s: number) => GRID_STEPS.find((x) => x > s + 1e-9) ?? GRID_STEPS[0];
 const nextMode = (m: CursorMode) => CURSOR_MODES[(CURSOR_MODES.indexOf(m) + 1) % CURSOR_MODES.length];
-const stepLabel = (s: number) => (GRID_STEPS.includes(s) ? `c.grid.step.${s}` : "c.grid.step.other");
+/** The steps of Filum's menu View ▸ Show ▸ Grid spacing (0 = automatic): only these become the saved setting. */
+export const MENU_STEPS = [0, 1, 2, 2.5, 5, 10];
+const stepLabel = (s: number) => (MENU_STEPS.includes(s) ? `c.grid.step.${s}` : "c.grid.step.other");
 
 /** A point of the design (mm) on the window (CSS px): the canvas's place on screen and the view. */
 function toClient(mm: Vec2): Vec2 | null {
@@ -50,7 +52,6 @@ export function installViewAids(aids: ViewAids): () => void {
   // Filum's grid draws the plain grid, every grid.step mm
   const syncFilumGrid = () => useStore.getState().set({ gridStep: aids.gridStep() });
   syncFilumGrid();
-
   // zoom 1× = the screen's calibration (else the canvas keeps 96/25.4)
   offs.push(registerScreenScale({ id: "c.screen", module: "c", pxPerMm: () => calibratedScale(aids) }));
 
@@ -150,6 +151,18 @@ export function installViewAids(aids: ViewAids): () => void {
   modeButton();
   offs.push(() => buttons.forEach((off) => off()));
 
+  // a step chosen from Filum's menu becomes the saved setting; the cross-stitch
+  // cells (other values) only change the canvas, as in Filum
+  let fromMenu: number | null = null;
+  offs.push(
+    useStore.subscribe((s, prev) => {
+      if (s.gridStep === prev.gridStep || !MENU_STEPS.includes(s.gridStep) || s.gridStep === (wantedStep ?? aids.gridStep())) return;
+      fromMenu = wantedStep = s.gridStep;
+      stepButton();
+      aids.set("grid.step", s.gridStep).catch(failed);
+    }),
+  );
+
   // View menu: the calibration and the three cursor modes
   offs.push(
     registerMenuItem({ id: "c.calibrate", module: "c", menu: "View", label: "c.calibrate", run: openCalibration }),
@@ -161,7 +174,9 @@ export function installViewAids(aids: ViewAids): () => void {
       if (what === "grid.step") {
         wantedStep = null;
         stepButton();
-        syncFilumGrid();
+        // from the menu, the canvas already has it (and maybe a cross-stitch cell since)
+        if (fromMenu === aids.gridStep()) fromMenu = null;
+        else syncFilumGrid();
         redrawCanvas(true);
       } else if (what === "cursor.mode") {
         wantedMode = null;

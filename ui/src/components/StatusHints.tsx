@@ -43,7 +43,9 @@ function hintsFor(s: ReturnType<typeof useStore.getState>): Hint[] {
             [["Drag"], t("filum.barre.move")],
             [["Alt", "Drag"], t("filum.barre.move_a_copy")],
             [["Shift", "LMB"], t("filum.barre.add_remove")],
-            [["Ctrl", "LMB"], t("filum.barre.pick_inside_a_group")],
+            // NOVAstitch (03/12): Ctrl-click adds or removes like Shift; Alt-click picks one inside a group
+            [["Ctrl", "LMB"], t("filum.barre.add_remove")],
+            [["Alt", "LMB"], t("filum.barre.pick_inside_a_group")],
             [["Drag", "corner"], t("filum.barre.scale")],
             [["Shift", "Drag", "corner"], t("filum.barre.keep_proportions")],
             [["Alt", "Drag", "corner"], t("filum.barre.scale_from_the_centre")],
@@ -63,7 +65,9 @@ function hintsFor(s: ReturnType<typeof useStore.getState>): Hint[] {
             [["LMB"], t("filum.barre.select")],
             [["Drag"], t("filum.barre.box_select")],
             [["Shift", "LMB"], t("filum.barre.add_to_the_selection")],
-            [["Ctrl", "LMB"], t("filum.barre.pick_inside_a_group")],
+            // NOVAstitch (03/12): Ctrl-click adds like Shift; Alt-click picks one inside a group
+            [["Ctrl", "LMB"], t("filum.barre.add_to_the_selection")],
+            [["Alt", "LMB"], t("filum.barre.pick_inside_a_group")],
             [["DblClick", "picture"], t("filum.barre.adjust_a_reference_picture")],
             [[mod, "A"], t("filum.barre.select_all")],
           ];

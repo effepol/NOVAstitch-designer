@@ -6,7 +6,7 @@ import { runCommand } from "../core/commands";
 import { t, useLanguage } from "../core/i18n";
 import { Num, Row } from "../../components/ui";
 import { useStore } from "../../store";
-import { libraryItems, type InsertParams } from "./library";
+import { itemAspect, libraryItems, type InsertParams } from "./library";
 import "./texts";
 
 let choice: InsertParams = { itemId: "rect", size: [80, 50], cornerRadius: 6, borderWidth: 2 };
@@ -19,6 +19,12 @@ const onChoice = (fn: () => void) => {
   listeners.add(fn);
   return () => listeners.delete(fn);
 };
+
+/** Picks a shape; one with its own proportions (circle, oval, shield…) keeps them at the chosen width (NOVAstitch, 03/12). */
+export function chooseItem(itemId: string): void {
+  const a = itemAspect(itemId);
+  setChoice(a ? { itemId, size: [choice.size[0], Math.round((choice.size[0] / a) * 10) / 10] } : { itemId });
+}
 
 /** Insert the chosen shape; the new objects become the selection. */
 export function insertChosen(): void {
@@ -37,7 +43,7 @@ export function LibraryPanel() {
   return (
     <div data-nova-anchor="f.library.panel">
       <Row label={t("f.library.shape")}>
-        <select className="select" data-nova-anchor="f.library.shape" value={item?.id ?? ""} onChange={(e) => setChoice({ itemId: e.target.value })}>
+        <select className="select" data-nova-anchor="f.library.shape" value={item?.id ?? ""} onChange={(e) => chooseItem(e.target.value)}>
           {items.map((i) => (
             <option key={i.id} value={i.id}>
               {i.name[lang]}

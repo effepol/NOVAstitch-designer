@@ -54,3 +54,13 @@ export function sameBranch(doc: StitchDocument, a: string | undefined, b: string
 
 /** Whether an object of the open design is a piece or a link of a group (its own S and E are not shown). */
 export const inBranch = (objectId: string): boolean => !!branchOf(useStore.getState().doc, objectId);
+
+/**
+ * The document module b's panel and layers show: while the design is dragged on the canvas (a
+ * move, a rotation, a scale: the store's `live`) the one before the drag, so the list and the
+ * marks are not worked out again at every movement of the pointer (the plan is not computed
+ * during the drag either); at the release they follow (correction «Sequenza lenta», 0.3.0-3).
+ */
+let still: StitchDocument | null = null;
+export const stillOf = (s: { doc: StitchDocument; live: unknown }): StitchDocument => (s.live && still ? still : (still = s.doc));
+export const stillDoc = (): StitchDocument => stillOf(useStore.getState());

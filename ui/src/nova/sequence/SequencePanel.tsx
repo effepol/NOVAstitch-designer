@@ -4,7 +4,7 @@
 // count from the plan. Every change goes through a command (one undo step);
 // dragging a row reorders on the drop, with b.reorder.
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent } from "react";
 import { ChevronDown, ChevronRight, ChevronUp, Eye, EyeOff, GripVertical, ImagePlus, Lock, MapPin, MapPinOff, Trash2, TriangleAlert, Type, Unlock } from "lucide-react";
 import { addReference, moveReference, removeReference, updateReference } from "../../lib/references";
 import { openFile } from "../../lib/platform";
@@ -14,13 +14,14 @@ import { Jump, LockStitch, MachineStop, StitchRunning, Trim } from "../../icons/
 import { Menu } from "../../components/MenuBar";
 import type { MenuItem } from "../../components/menuModel";
 import { planOf, useStore } from "../../store";
-import type { ReferenceImage, StitchDocument } from "../../types";
+import type { DesignObject, ReferenceImage, StitchDocument } from "../../types";
 import { runCommand } from "../core/commands";
 import { currentMode } from "../core/mode";
 import { t, useLanguage } from "../core/i18n";
 import { LINK_CHOICES, linkChoice, withTie, tiesOf, type LinkChoice } from "./commands";
 import { focusRow } from "./events";
-import { clickSelection, dropOnto, panelRows, rowStitches, stitchesPerObject, uncoveredJoins, type SequenceRow } from "./rows";
+import { stillOf } from "./branch";
+import { clickSelection, dropOnto, indexOf, panelRows, rowStitches, stitchesPerObject, uncoveredJoins, type SequenceRow } from "./rows";
 import { LINK_COLOR, TIE_COLOR, linkKinds, type LinkKind } from "./overlay";
 import "./texts";
 
@@ -35,8 +36,9 @@ const on: CSSProperties = { color: "var(--accent)" };
 type Drop = { key: string; over: string | null; at: "above" | "below" };
 
 export function SequencePanel() {
-  useLanguage();
-  const doc = useStore((s) => s.doc);
+  const lang = useLanguage();
+  // while the design is dragged on the canvas, the document before the drag (stillOf)
+  const doc = useStore(stillOf);
   const selection = useStore((s) => s.selection);
   const folded = useStore((s) => s.foldedGroups);
   useStore((s) => s.plan);
@@ -45,11 +47,14 @@ export function SequencePanel() {
   const plan = planOf.get(doc);
   const counts = useMemo(() => (plan ? (last.current = stitchesPerObject(doc, plan)) : last.current), [doc, plan]);
   const assisted = currentMode() === "assisted";
-  // Studio: a sewn connection chosen by hand that stays uncovered warns on its object
-  const warnings = useMemo(() => uncoveredJoins(doc, plan, assisted), [doc, plan, assisted]);
-  // what the plan does after each row, for the colour of its connection icon
-  const kinds = useMemo(() => linkKinds(doc, plan), [doc, plan]);
-  return <SequenceView doc={doc} selection={selection} counts={counts} assisted={assisted} warnings={warnings} kinds={kinds} folded={folded} />;
+  // Studio: a sewn connection chosen by hand that stays uncovered warns on its object; what the
+  // plan does after each row, for the colour of its connection icon. While the new plan is
+  // computed, the last ones known stay (the icons do not flicker on every row at every change).
+  const lastWarnings = useRef<Set<string> | undefined>(undefined);
+  const lastKinds = useRef<Map<string, LinkKind> | undefined>(undefined);
+  const warnings = useMemo(() => (plan ? (lastWarnings.current = uncoveredJoins(doc, plan, assisted)) : lastWarnings.current), [doc, plan, assisted]);
+  const kinds = useMemo(() => (plan ? (lastKinds.current = linkKinds(doc, plan)) : lastKinds.current), [doc, plan]);
+  return <SequenceView doc={doc} selection={selection} counts={counts} assisted={assisted} warnings={warnings} kinds={kinds} folded={folded} lang={lang} />;
 }
 
 const KIND_ICON = { trim: Trim, jump: Jump, join: StitchRunning };
@@ -80,6 +85,7 @@ export function SequenceView({
   warnings,
   kinds,
   folded,
+  lang,
 }: {
   doc: StitchDocument;
   selection: string[];
@@ -91,6 +97,8 @@ export function SequenceView({
   kinds?: Map<string, LinkKind>;
   /** Folded groups (Filum's, shared with the canvas). */
   folded?: string[];
+  /** The interface language (the rows are drawn again when it changes). */
+  lang?: unknown;
 }) {
   const rows = useMemo(() => panelRows(doc, new Set(folded ?? [])), [doc, folded]);
   const idsOf = (key: string) => {
@@ -101,6 +109,16 @@ export function SequenceView({
   const [menu, setMenu] = useState<{ x: number; y: number; items: MenuItem[] } | null>(null);
   const colors = new Map(doc.threads.map((th) => [th.id, th.color]));
   const selected = new Set(selection);
+  const index = indexOf(doc);
+  // the handlers keep one identity: a row drawn once is not drawn again for them (memo)
+  const hRef = useRef<Handlers | null>(null);
+  const [stable] = useState<Handlers>(() => ({
+    start: (key) => hRef.current!.start(key),
+    over: (key, e) => hRef.current!.over(key, e),
+    drop: (key, e) => hRef.current!.drop(key, e),
+    end: () => hRef.current!.end(),
+    linkMenu: (r, x, y) => hRef.current!.linkMenu(r, x, y),
+  }));
 
   const refs = doc.references ?? [];
   if (!rows.length)
@@ -113,7 +131,7 @@ export function SequenceView({
       </div>
     );
 
-  const handlers = {
+  const handlers: Handlers = {
     start: (key: string) => setDrag({ key, over: null, at: "above" }),
     over: (key: string, e: DragEvent) => {
       if (!drag) return;
@@ -133,6 +151,7 @@ export function SequenceView({
     end: () => setDrag(null),
     linkMenu: (r: SequenceRow, x: number, y: number) => setMenu({ x, y, items: linkMenu(r.last.id, linkChoice(r.last)) }),
   };
+  hRef.current = handlers;
 
   return (
     <div role="list" aria-label={t("b.list")} data-nova-anchor="b.panel">
@@ -150,7 +169,7 @@ export function SequenceView({
           <Row
             key={e.key}
             r={e.row}
-            n={doc.objects.findIndex((o) => o.id === e.row.first.id) + 1}
+            n={(index.get(e.row.first.id) ?? -1) + 1}
             depth={e.depth}
             color={colors.get(e.row.first.thread) ?? "transparent"}
             sel={e.row.ids.every((id) => selected.has(id))}
@@ -160,7 +179,9 @@ export function SequenceView({
             dragging={drag?.key === e.key}
             warn={!!warnings?.has(e.row.last.id)}
             kind={kinds?.get(e.row.last.id)}
-            h={handlers}
+            {...eyeLockOf(doc, index, e.row)}
+            lang={lang}
+            h={stable}
           />
         ),
       )}
@@ -193,7 +214,40 @@ export function rowClick(ids: string[], e?: ClickKeys): void {
   s.select(clickSelection(s.selection, ids, !!e && (e.ctrlKey || e.metaKey || e.shiftKey)));
 }
 
-function Row({
+/** A row's eye and lock: all its objects hidden, all locked. */
+function eyeLockOf(doc: StitchDocument, index: ReadonlyMap<string, number>, r: SequenceRow): { hidden: boolean; locked: boolean } {
+  const objs = r.ids.map((id) => doc.objects[index.get(id) ?? -1]).filter((o): o is DesignObject => !!o);
+  const of = objs.length ? objs : [r.first];
+  return { hidden: r.ids.length > 0 && of.every((o) => !o.visible), locked: of.every((o) => o.locked) };
+}
+
+/** Two rows show the same (their objects are the same, unchanged, and so are their fields). */
+export function sameRow(a: SequenceRow, b: SequenceRow): boolean {
+  return (
+    a === b ||
+    (a.key === b.key &&
+      a.first === b.first &&
+      a.last === b.last &&
+      a.text === b.text &&
+      a.startTie === b.startTie &&
+      a.endTie === b.endTie &&
+      a.trimAfter === b.trimAfter &&
+      a.stopAfter === b.stopAfter &&
+      a.start === b.start &&
+      a.end === b.end &&
+      a.split?.group === b.split?.group &&
+      a.split?.name === b.split?.name &&
+      a.split?.source === b.split?.source &&
+      a.ids.length === b.ids.length &&
+      a.ids.every((id, i) => id === b.ids[i]))
+  );
+}
+
+type RowProps = Parameters<typeof RowView>[0];
+/** A row is drawn again only when what it shows changed (with 100 objects and more the list stays quick). */
+const Row = memo(RowView, (a: RowProps, b: RowProps) => (Object.keys(a) as (keyof RowProps)[]).every((k) => (k === "r" ? sameRow(a.r, b.r) : a[k] === b[k])));
+
+function RowView({
   r,
   n,
   depth,
@@ -205,6 +259,8 @@ function Row({
   dragging,
   warn,
   kind,
+  hidden,
+  locked,
   h,
 }: {
   r: SequenceRow;
@@ -220,6 +276,9 @@ function Row({
   dragging: boolean;
   warn: boolean;
   kind: LinkKind | undefined;
+  hidden: boolean;
+  locked: boolean;
+  lang?: unknown;
   h: Handlers;
 }) {
   const name = r.split ? r.split.name : r.text ? (r.first.text?.content?.split("\n")[0] ?? r.first.name) : r.first.name;
@@ -237,9 +296,6 @@ function Row({
     const now = end === "start" ? r.startTie : r.endTie;
     runCommand("b.setTies", { id: o.id, ties: withTie(tiesOf(o), end, !now) });
   };
-  const objs = useStore.getState().doc.objects.filter((o) => r.ids.includes(o.id));
-  const hidden = r.ids.length > 0 && (objs.length ? objs : [r.first]).every((o) => !o.visible);
-  const locked = (objs.length ? objs : [r.first]).every((o) => o.locked);
   const tieTitle = (end: "start" | "end", lit: boolean) => (assisted ? t("b.tie.assisted") : t(`b.tie${end === "start" ? "Start" : "End"}.${lit ? "on" : "off"}`));
   return (
     <div

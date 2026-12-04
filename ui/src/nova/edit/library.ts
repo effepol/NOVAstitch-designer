@@ -185,6 +185,18 @@ const objectOf = (id: string, name: string, thread: string, paths: SubPath[], st
   group,
 });
 
+/**
+ * Width / height of an item's own shape (NOVAstitch, 03/12: a circle stays round when it is chosen);
+ * null for items whose proportions are free (the rectangle) or cannot be read.
+ */
+export function itemAspect(id: string): number | null {
+  const item = items.find((i) => i.id === id);
+  if (!item || item.cornerRadius) return null;
+  const paths = item.kind === "svg" ? parseSvgShape(files[item.file] ?? "") : (JSON.parse(files[item.file] ?? "null") as StitchDocument | null)?.objects.flatMap((o) => o.paths);
+  const box = paths?.length ? boxOfPaths(paths) : null;
+  return box && box.w > 0 && box.h > 0 ? box.w / box.h : null;
+}
+
 /** f.library.insert: the item in the middle of the hoop; the same document when the request cannot be done. */
 export function insertItem(doc: StitchDocument, p: InsertParams): StitchDocument {
   const item = items.find((i) => i.id === p?.itemId);

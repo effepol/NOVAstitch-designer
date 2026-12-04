@@ -12,7 +12,9 @@ export interface ShortcutGroup {
 }
 
 import { drawingTools } from "./registry";
-import { t } from "./i18n";
+import { getLanguage, t } from "./i18n";
+import { useStore } from "../../store";
+import { DEFAULT_PREFS } from "../../lib/prefs";
 
 let filum: () => ShortcutGroup[] = () => [];
 let source: ((filum: ShortcutGroup[]) => ShortcutGroup[]) | null = null;
@@ -32,7 +34,7 @@ export function setShortcutSource(fn: (filum: ShortcutGroup[]) => ShortcutGroup[
 
 /** The list the window and the PDF show: the source's, else Filum's. A source that fails: Filum's. */
 export function shortcutGroups(): ShortcutGroup[] {
-  const own = withToolKeys(filum());
+  const own = withNudgeSteps(withToolKeys(filum()));
   if (!source) return own;
   try {
     return source(own);
@@ -40,6 +42,22 @@ export function shortcutGroups(): ShortcutGroup[] {
     console.error("nova: the shortcut list failed; Filum's is shown", e);
     return own;
   }
+}
+
+/**
+ * The arrow keys' steps set in the Preferences (correzioni della build 0.3.0-3, 03/12): Filum's rows say
+ * 0.5 mm (5 mm) and 0.1 mm (1 mm); at the default steps they stay as they are, with other steps the values.
+ */
+export function withNudgeSteps(groups: ShortcutGroup[]): ShortcutGroup[] {
+  const p = useStore.getState().prefs;
+  const n = (v: number) => v.toLocaleString(getLanguage());
+  const rows: [string, string, "nudge" | "nodeNudge", "nudgeBig" | "nodeNudgeBig"][] = [
+    [t("filum.finestre.nudge_0_5_mm_5"), "core.shortcuts.nudge", "nudge", "nudgeBig"],
+    [t("filum.finestre.nudge_the_points_0_1"), "core.shortcuts.nudge_points", "nodeNudge", "nodeNudgeBig"],
+  ];
+  const swap = new Map(rows.filter(([, , s, b]) => p && (p[s] !== DEFAULT_PREFS[s] || p[b] !== DEFAULT_PREFS[b])).map(([text, key, s, b]) => [text, t(key, { mm: n(p[s]), big: n(p[b]) })]));
+  if (!swap.size) return groups;
+  return groups.map((g) => ({ ...g, rows: g.rows.map((r) => (swap.has(r[1]) ? ([r[0], swap.get(r[1])!, ...r.slice(2)] as ShortcutRow) : r)) }));
 }
 
 /** The keys of the modules' drawing tools (03/12), after Filum's tools (its second group), marked with their module. */

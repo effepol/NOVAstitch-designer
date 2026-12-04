@@ -123,8 +123,7 @@ export type PanelRow =
   | { kind: "group"; key: string; g: GroupLayerRow };
 
 /** The sequence row of some objects (a lettering's), first and last in sewing order. */
-export function rowOf(doc: StitchDocument, ids: string[]): SequenceRow {
-  const index = new Map(doc.objects.map((o, i) => [o.id, i]));
+export function rowOf(doc: StitchDocument, ids: string[], index: ReadonlyMap<string, number> = indexOf(doc)): SequenceRow {
   const objs = ids.map((id) => doc.objects[index.get(id)!]).filter(Boolean).sort((a, b) => index.get(a.id)! - index.get(b.id)!);
   const first = objs[0];
   const last = objs[objs.length - 1];
@@ -143,9 +142,17 @@ export function rowOf(doc: StitchDocument, ids: string[]): SequenceRow {
   };
 }
 
+/** Where each object is in the sewing order (built once per document: a row is looked up in it, not the whole list). */
+const indexes = new WeakMap<DesignObject[], Map<string, number>>();
+export function indexOf(doc: StitchDocument): ReadonlyMap<string, number> {
+  let m = indexes.get(doc.objects);
+  if (!m) indexes.set(doc.objects, (m = new Map(doc.objects.map((o, i) => [o.id, i]))));
+  return m;
+}
+
 /** The one row of a «Dividi e dirigi» group: its pieces and links, its start and end (nova.splitGroups). */
-export function branchRow(doc: StitchDocument, b: Branch): SequenceRow {
-  const row = rowOf(doc, b.ids);
+export function branchRow(doc: StitchDocument, b: Branch, index: ReadonlyMap<string, number> = indexOf(doc)): SequenceRow {
+  const row = rowOf(doc, b.ids, index);
   return { ...row, start: !!b.g.start, end: !!b.g.end, split: { group: b.g.id, name: b.g.source.name, source: b.g.source } };
 }
 
@@ -181,6 +188,7 @@ export function panelRows(doc: StitchDocument, folded: ReadonlySet<string> = new
     : doc.objects;
   const out: PanelRow[] = [];
   const shown = new Set<string>();
+  const index = indexOf(doc);
   for (const r of buildLayerRows([...objects].reverse(), folded, doc.groupNames ?? {}, doc.groupParents)) {
     if (r.kind === "group") {
       out.push({ kind: "group", key: r.key, g: r });
@@ -190,11 +198,11 @@ export function panelRows(doc: StitchDocument, folded: ReadonlySet<string> = new
     if (b) {
       if (shown.has(b.g.id)) continue;
       shown.add(b.g.id);
-      const row = branchRow(doc, b);
+      const row = branchRow(doc, b, index);
       out.push({ kind: "object", key: row.key, row, depth: r.depth, member: r.member });
       continue;
     }
-    const row = rowOf(doc, r.ids);
+    const row = rowOf(doc, r.ids, index);
     out.push({ kind: "object", key: row.key, row, depth: r.depth, member: r.member });
   }
   return out;

@@ -5,7 +5,7 @@
 import { registerCommand } from "../core/commands";
 import { registerMenuItem } from "../core/registry";
 import { insertItem, setLibrary, type LibraryManifest } from "./library";
-import { insertChosen } from "./LibraryPanel";
+import { openPanel } from "../core/openPanels";
 import "./texts";
 
 /** The files shipped with the app (Vite bundles them; none in the Node tests). */
@@ -24,7 +24,8 @@ export function installLibrary(lib = shippedLibrary()): () => void {
   setLibrary(lib.manifest, lib.files);
   const offs = [
     registerCommand({ id: "f.library.insert", label: { it: "Inserisci dalla libreria", en: "Insert from the library" }, apply: insertItem }),
-    registerMenuItem({ id: "f.library.insert", module: "f", menu: "Object", label: "f.library.menu", run: insertChosen }),
+    // NOVAstitch (03/12): the menu opens the Library (Patch panel) to choose shape and size; it no longer inserts at once
+    registerMenuItem({ id: "f.library.insert", module: "f", menu: "Object", label: "f.library.menu", run: () => openPanel("f.patch") }),
   ];
   return () => {
     offs.forEach((off) => off());
