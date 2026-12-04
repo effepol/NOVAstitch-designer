@@ -24,7 +24,7 @@ import { OPTIONAL_STEPS, STEP_IDS, stepsDone } from "./steps";
 import { presetHoops } from "../hoops/hoops";
 import { fontIssues, scaleLimits, type FontIssue } from "./checks";
 import { assignOutline, goToIssue, loadFontChars, loadOutlines, OUTLINE_EXTENSIONS, type PendingFont } from "./session";
-import { changeFont, closeCell, exportZip, openCell, openFolder, openSaved, refreshCell, saveCurrent, savedFonts, setStatus, startFont, useSession } from "./session";
+import { answerClose, changeFont, closeCell, closeFontCreator, exportZip, openCell, openFolder, openSaved, refreshCell, saveCurrent, savedFonts, setStatus, startFont, useSession } from "./session";
 
 const BOX: CSSProperties = { padding: 12, boxSizing: "border-box" };
 const BAR: CSSProperties = { display: "flex", gap: 4, flexWrap: "wrap", alignItems: "center" };
@@ -634,6 +634,27 @@ export function FontCreatorPanel() {
   const ask = (q: string) => !s.dirty || confirm(q);
   return (
     <div className="props" style={BOX} data-nova="k" data-nova-anchor="k.panel">
+      <div style={BAR}>
+        <button className="btn sm" title={t("k.close.title")} onClick={() => closeFontCreator()} data-nova-anchor="k.close">
+          {t("k.close")}
+        </button>
+      </div>
+      {s.closing && (
+        <div role="alertdialog" aria-label={t("k.close")} style={{ margin: "6px 0", padding: 8, border: "1px solid var(--border)", borderRadius: "var(--r-sm, 4px)" }}>
+          <p>{t("k.close.ask")}</p>
+          <div style={BAR}>
+            <button className="btn sm primary" disabled={s.busy} onClick={() => void answerClose("save")}>
+              {t("k.close.save")}
+            </button>
+            <button className="btn sm" onClick={() => void answerClose("discard")}>
+              {t("k.close.discard")}
+            </button>
+            <button className="btn sm ghost" onClick={() => void answerClose("cancel")}>
+              {t("k.close.cancel")}
+            </button>
+          </div>
+        </div>
+      )}
       <p>
         <b>{name || t("k.untitled")}</b>
         {s.dirty ? <span className="hint"> · {t("k.unsaved")}</span> : null}
