@@ -110,7 +110,10 @@ function overSewn(d: StitchDocument): string[] {
         longest = Math.max(longest, open);
       }
     }
-    if (longest >= 0.3) bad.push(`${o.name} (${longest.toFixed(2)} mm)`);
+    // (the group's last stitch onto an E within half a millimetre of a testata, 04/12: on the
+    // satin's end, where the lock stitches go too)
+    const toE = k === d.objects.length - 1 && pts.slice(1).reduce((l, q, i) => l + len(q, pts[i]), 0) <= 0.6;
+    if (longest >= 0.3 && !toE) bad.push(`${o.name} (${longest.toFixed(2)} mm)`);
   });
   return bad;
 }

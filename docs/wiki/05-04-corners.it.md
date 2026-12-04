@@ -33,11 +33,11 @@ Il suggerimento di ogni pulsante dice che cosa fa:
 
 Con **Normale** le guide di direzione che il satin aveva lontano dagli angoli restano.
 
-Con **Mitrale**, **A cappuccio** e **Sovrapposto** il satin diventa un gruppo di satin a due binari, con il contorno e i collegamenti in punto dritto, come con lo strumento **Dividi e dirigi**: il gruppo si modifica come spiegato in [5.3](05-03-split-direct.it.md), con il **Sormonto**, l'inizio e la fine, **Modifica linee** e **Scollega**.
+Con **Mitrale**, **A cappuccio** e **Sovrapposto** il satin diventa un gruppo di satin a due binari, con il contorno e i collegamenti in punto dritto, come con lo strumento **Dividi e dirigi**: il gruppo si modifica come spiegato in [5.3](05-03-split-direct.it.md), con il **Sormonto**, l'inizio e la fine, **Modifica linee** e **Scollega**. È cucito senza salti né rasafili, comincia esattamente sull'inizio e finisce esattamente sulla fine, anche a metà di un braccio, ed è un oggetto solo, con una riga nella **Sequenza**, un inizio e una fine.
 
 ## Cambiare stile su un gruppo
 
-Su un gruppo già fatto, un altro pulsante sostituisce solo le linee degli angoli. Le linee che hai tracciato a mano con **Dividi e dirigi** restano. Il gruppo resta un gruppo anche se scegli **Normale**.
+Su un gruppo già fatto, un altro pulsante sostituisce solo le linee degli angoli. Le linee che hai tracciato a mano con **Dividi e dirigi** restano. Il gruppo resta un gruppo anche se scegli **Normale**: a ogni cambio di stile resta un oggetto solo, con il suo inizio, la sua fine e il suo colore.
 
 Se con lo stile scelto un pezzo non verrebbe una colonna, non cambia niente.
 

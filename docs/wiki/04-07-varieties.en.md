@@ -26,7 +26,11 @@ The **Variety** row shows cards, each with a drawing of the stitches and the nam
 
 Going back to **Normal**, the tatami keeps the stitch length it has. If the object's values match no variety, the panel says «Own values (not in the library)».
 
-On a satin the variety decides where long stitches are split: a stitch no longer than the variety's longest length stays whole.
+On a satin the variety decides where the stitches are split. It works on every satin wider than 2 mm (the column's width, without the compensation):
+
+- in a column up to 2 mm wide the stitch stays whole;
+- a stitch no longer than the variety's longest length is split once only: the variety's lengths are reduced in proportion to the stitch and no piece is shorter than 0.5 mm. For example **Long-short** on a 3 mm stitch: 2 + 1 mm and 1 + 2 mm, in turn from one stitch to the next;
+- longer stitches are split on the variety's lengths.
 
 ## Random
 
@@ -65,6 +69,6 @@ It is meant for wide columns, where the stitches of a normal satin would be too 
 ## Common mistakes
 
 - **«I can't see the Variety row».** The object is not a tatami or a satin, it is a gradient or a tartan, or it is a satin over foam.
-- **«Long-short changes nothing on the satin».** The stitches are shorter than the variety's longest length (4 mm): they stay whole.
+- **«Long-short changes nothing on the satin».** The column is 2 mm wide or less: the stitches stay whole.
 - **«I added my own file and it does not show».** Press **Reload**; if it still does not show, the file is not valid (check `LEGGIMI.txt`).
 - **«Bisatin will not turn on».** The satin is over 3D foam.

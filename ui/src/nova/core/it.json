@@ -29,6 +29,8 @@
   "core.hoop.edit": "Modifica telaio",
   "core.threads.add": "Aggiungi un filo",
   "core.help.shortcuts_pdf": "Scorciatoie da tastiera (PDF)",
+  "core.help.manual": "Manuale (PDF)",
+  "core.help.wiki": "Wiki di NOVAstitch",
   "core.shortcuts.tools": "Strumenti",
   "core.rebuild.shape_copy": "{name} (forma)",
   "core.shortcuts.nudge": "Sposta di {mm} mm (Maiusc: {big} mm)",

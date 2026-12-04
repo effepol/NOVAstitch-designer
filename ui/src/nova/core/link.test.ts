@@ -21,7 +21,7 @@ check(/"links": plan\.links/.test(read("crates/wasm/src/lib.rs")), "wasm: the pl
 check(/links: meta\.links \?\? \[\]/.test(read("ui/src/engine/worker.ts")), "worker.ts: PlanData.links comes from the engine");
 
 // the public schema knows the field
-const schema = JSON.parse(read("schema/filum-core.schema.json"));
+const schema = JSON.parse(read("schema/core.schema.json"));
 const defs = schema.$defs ?? schema.definitions ?? {};
 check(JSON.stringify(defs.ObjectLink ?? {}).includes('"join"') && JSON.stringify(defs.ObjectLink ?? {}).includes('"jump"'), "schema: link is join or jump");
 

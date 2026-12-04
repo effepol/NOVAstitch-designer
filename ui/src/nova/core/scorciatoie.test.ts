@@ -50,7 +50,7 @@ const offCmd = registerCommand({ id: SHORTCUTS_PDF_COMMAND, label: { it: "PDF", 
 const items = help();
 const at = items.findIndex((i) => i.label === "Keyboard shortcuts");
 check(at >= 0 && items[at + 1]?.label === en["core.help.shortcuts_pdf"] && items[at + 1]?.nova === "core", "«Keyboard shortcuts (PDF)» right under «Keyboard shortcuts», marked data-nova");
-check(items[at - 1]?.label === "Command palette…" && items[at + 2]?.label === "Ink/Stitch documentation", `Filum's items stay where they are (${items.map((i) => i.label).join(" | ")})`);
+check(items[at - 1]?.label === "Command palette…" && items[at + 2]?.label === en["core.help.manual"], `Filum's items stay where they are (${items.map((i) => i.label).join(" | ")})`);
 offCmd();
 check(it["core.help.shortcuts_pdf"] === "Scorciatoie da tastiera (PDF)" && en["core.help.shortcuts_pdf"] === "Keyboard shortcuts (PDF)", "the text in module 0's catalogue (it, en)");
 const menu = readFileSync(path.join(process.cwd(), "src", "components", "menuModel.ts"), "utf8");
