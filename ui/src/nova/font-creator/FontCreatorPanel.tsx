@@ -14,7 +14,8 @@ import { cellFrame } from "./cell";
 import { BASE_GUIDES, FIXED_GUIDES, GUIDE_IDS, guideLabel, guideValue, resetGuide, setCapHeight, setGuide, type GuideId } from "./guides";
 import { pathD, PX, r3 } from "./glyphs";
 import { glyphOf, newFont, type FontProject, type GlyphStatus } from "./model";
-import { assignOutline, loadFontChars, loadOutlines, OUTLINE_EXTENSIONS, type PendingFont } from "./session";
+import { fontIssues, scaleLimits, type FontIssue } from "./checks";
+import { assignOutline, goToIssue, loadFontChars, loadOutlines, OUTLINE_EXTENSIONS, type PendingFont } from "./session";
 import { changeFont, closeCell, exportZip, openCell, openFolder, openSaved, refreshCell, saveCurrent, savedFonts, setStatus, startFont, useSession } from "./session";
 
 const BOX: CSSProperties = { padding: 12, boxSizing: "border-box" };
@@ -265,7 +266,7 @@ function Info({ f }: { f: FontProject }) {
             </span>
           </span>
         </label>
-        <p className="hint">{t("k.adv.scaleHint", { min: String(info.min_scale ?? 1), max: String(info.max_scale ?? 1) })}</p>
+        <p className="hint">{t("k.adv.scaleHint", { min: String(scaleLimits(f).min_scale), max: String(scaleLimits(f).max_scale) })}</p>
       </details>
     </div>
   );
@@ -311,6 +312,42 @@ function Guides({ f }: { f: FontProject }) {
   );
 }
 
+/** «Controlla il font»: every warning, a click goes to it (they never stop a save). */
+function Checks({ issues, onClose }: { issues: FontIssue[]; onClose: () => void }) {
+  return (
+    <div style={{ margin: "8px 0", padding: 8, border: "1px solid var(--border)", borderRadius: "var(--r-sm, 4px)" }} data-nova-anchor="k.checks">
+      <p>
+        <b>{t("k.check.title")}</b>
+      </p>
+      {issues.length ? (
+        <>
+          <p className="hint">{t("k.check.goHint")}</p>
+          <ul style={{ margin: 0, paddingLeft: 16 }}>
+            {issues.map((i) => (
+              <li key={i.id} style={{ margin: "2px 0" }}>
+                {i.ch ? (
+                  <button className="btn sm ghost" style={{ textAlign: "left", whiteSpace: "normal", height: "auto" }} onClick={() => goToIssue(i)}>
+                    {i.text}
+                  </button>
+                ) : (
+                  <span>{i.text}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className="hint">{t("k.check.none")}</p>
+      )}
+      <div style={{ ...BAR, marginTop: 6 }}>
+        <button className="btn sm ghost" onClick={onClose}>
+          {t("k.check.close")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 type Tab = "grid" | "info" | "guides";
 
 /** The panel, drawn again when the language or the session change. */
@@ -320,11 +357,16 @@ export function FontCreatorPanel() {
   useStore((x) => x.doc);
   const [tab, setTab] = useState<Tab>("grid");
   const [saved, setSaved] = useState<string[]>([]);
+  const [checked, setChecked] = useState<FontIssue[] | null>(null);
   const pick = useRef<HTMLSelectElement>(null);
   useEffect(() => {
     void savedFonts().then(setSaved);
   }, [s.dir]);
   const f = s.font;
+  // the list follows the font while it is open
+  useEffect(() => {
+    setChecked((c) => (c ? fontIssues(f) : c));
+  }, [f]);
   const name = String(f.info.name || "").trim();
   const g = s.editing ? glyphOf(f, s.editing) : null;
   const ask = (q: string) => !s.dirty || confirm(q);
@@ -365,12 +407,16 @@ export function FontCreatorPanel() {
         <button className="btn sm ghost" onClick={() => void openFolder()}>
           {t("k.folder")}
         </button>
+        <button className="btn sm" onClick={() => setChecked(fontIssues(f))} data-nova-anchor="k.check">
+          {t("k.check.run")}
+        </button>
       </div>
       {s.message && (
         <p className={`hint ${s.message.kind === "error" ? "warn" : ""}`} role="status" style={{ whiteSpace: "pre-line" }}>
           {s.message.text}
         </p>
       )}
+      {checked && <Checks issues={checked} onClose={() => setChecked(null)} />}
       {s.editing && g && (
         <div style={{ margin: "8px 0", padding: 8, border: "1px solid var(--border)", borderRadius: "var(--r-sm, 4px)" }}>
           <p>

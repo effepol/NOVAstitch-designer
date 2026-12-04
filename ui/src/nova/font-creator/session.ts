@@ -13,6 +13,8 @@ import { fit } from "../../lib/actions";
 import { saveFile } from "../../lib/platform";
 import type { StitchDocument } from "../../types";
 import { appEngine, type FontEngine } from "./engine";
+import type { Issue } from "../../lib/issues";
+import { glyphIssues, type FontIssue } from "./checks";
 import { cellHoop, fromCell, toCell } from "./cell";
 import { designOf } from "./glyphs";
 import { emptyGlyph, glyphOf, newFont, type FontProject, type GlyphStatus } from "./model";
@@ -262,6 +264,29 @@ export function loadFontChars(src: OutlineFont, chars: string[]): void {
 export function assignOutline(id: string, ch: string): void {
   changeFont((f) => assignUnassigned(f, id, ch));
   refreshCell();
+}
+
+// --- checks (k-5) ----------------------------------------------------------------
+
+/**
+ * The open cell's issues, for the program's Issues list (module 0's
+ * registerIssueCheck): the glyph's own warnings, with the click that goes to
+ * the object. No cell open: nothing (a normal design is not a font, k.20).
+ */
+export function cellIssues(doc: StitchDocument): Issue[] {
+  const ch = state.editing;
+  if (!ch || doc !== useStore.getState().doc) return [];
+  // the cell's objects are the glyph's moved into the cell: widths and ends are the same, the places are the cell's
+  return glyphIssues(state.font, ch, doc.objects)
+    .filter((i) => i.objId)
+    .map((i) => ({ id: `k.${i.kind}:${i.objId}`, objId: i.objId!, level: "warning" as const, title: t(`k.issue.${i.kind}`), detail: i.text, at: i.at ?? [0, 0] }));
+}
+
+/** «Controlla il font»: a click on a warning opens its cell and selects its object. */
+export function goToIssue(i: FontIssue): void {
+  if (!i.ch) return;
+  if (state.editing !== i.ch) openCell(i.ch);
+  if (i.objId) useStore.getState().select([i.objId]);
 }
 
 /** While a cell is open, the design is the glyph: every change goes into the font. */
