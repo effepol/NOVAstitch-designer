@@ -21,7 +21,9 @@
 - **Versione 1.0** (ultima settimana di dicembre / prima metà di gennaio 2027): **Studio** completa, **generatore di font** (con font in più; compatibili con i font da ricamo di Ink/Stitch), **motore da DST a .nsd** e integrazione (**potrete modificare i vostri file DST**); Windows, Linux e macOS.
 - **Versione 1.5**: **modalità Assistito** (più facile per chi comincia) e lezioni guidate.
 
-<!-- IMMAGINE 1 — GIF animata: la «k» di prova fatta con Dividi e dirigi; la cucitura avanza in ordine, da una partenza a un arrivo, senza salti. Si fa dopo la correzione del modulo m. -->
+<p align="center">
+  <img src="docs/readme/readme-01-branching.gif" alt="Split and direct: a k sewn as one group, from the top of the stem to the foot of the leg / Dividi e dirigi: una k cucita come un solo gruppo, dalla cima dell'asta al piede della gamba" width="720">
+</p>
 
 ---
 
@@ -66,7 +68,9 @@ In the meantime, here is what NOVAstitch Designer is today:
 
 <p align="center"><img src="docs/readme/readme-11-sequenza.en.png" alt="Start and end points, Sequence" width="880"></p>
 
-**Branching.** **Split and direct** and the satin corners turn a shape into a single group with one start and one end: the columns are sewn one after the other without cutting the thread, and the running connections between them are hidden under the columns. <!-- IMMAGINE 12 — la «k» finita, vista punti -->
+**Branching.** **Split and direct** and the satin corners turn a shape into a single group with one start and one end: the columns are sewn one after the other without cutting the thread, and the running connections between them are hidden under the columns.
+
+<p align="center"><img src="docs/readme/readme-12-k.en.png" alt="The finished k, stitch view" width="640"></p>
 
 **A wide variety of stitches, useful and decorative.**
 - Lines: run, triple, heavy, stem, motifs (wave, scallop, loops, diamonds…), ripple, zig-zag, S-stitch, blanket.
@@ -147,7 +151,9 @@ Intanto, ecco cos'è oggi NOVAstitch Designer:
 
 <p align="center"><img src="docs/readme/readme-11-sequenza.it.png" alt="Partenze e arrivi, Sequenza" width="880"></p>
 
-**Branching.** **Dividi e dirigi** e gli angoli del satin fanno di una forma un solo gruppo, con una partenza e un arrivo: le colonne si cuciono una dopo l'altra senza tagliare il filo, e i collegamenti in punto dritto tra una e l'altra restano nascosti sotto le colonne. <!-- IMMAGINE 12 — la «k» finita, vista punti -->
+**Branching.** **Dividi e dirigi** e gli angoli del satin fanno di una forma un solo gruppo, con una partenza e un arrivo: le colonne si cuciono una dopo l'altra senza tagliare il filo, e i collegamenti in punto dritto tra una e l'altra restano nascosti sotto le colonne.
+
+<p align="center"><img src="docs/readme/readme-12-k.it.png" alt="La k finita, vista punti" width="640"></p>
 
 **Tanti punti, utili e decorativi.**
 - Linee: punto dritto, triplo, marcato, elastico, motivi (onda, smerlo, anelli, rombi…), ripple, zig-zag, punto S, festone.

@@ -171,6 +171,24 @@ async function letterK(p) {
 }
 /** Da un punto della «k» (mm, y in su) alla tela. */
 const kp = ([x, y]) => [32 + 5 * x, 85 - 5 * y];
+/** La «k» divisa (applySplit, come il comando m.split.apply): i tagli di K_CUTS, una direzione
+ *  per pezzo, S in cima all'asta ed E in fondo alla gamba. */
+async function splitK(p) {
+  await letterK(p);
+  await p.evaluate(async ([, dirs, start, end]) => {
+    const { applySplit } = await import("/src/nova/satin-tools/split.ts");
+    const { K_CUTS } = await import("/src/nova/satin-tools/fixtures.ts");
+    const m = await import("/src/store.ts");
+    const s = m.useStore.getState();
+    const k = (q) => [32 + 5 * q[0], 85 - 5 * q[1]];
+    s.setDoc(applySplit(s.doc, { id: s.doc.objects[0].id, cuts: K_CUTS.map((l) => l.map(k)), directions: dirs, start, end }));
+  }, [
+    null,
+    [[[-0.3, 10], [2.3, 10]], [[3.1, 8.15], [3.9, 7.35]], [[5.6, 3.7], [7.4, 4.3]]].map((l) => l.map(kp)),
+    kp([1, 14]),
+    kp([7.75, 0]),
+  ]);
+}
 
 // ---------------------------------------------------------------- le schermate
 // Ogni voce: do(p, lang) prepara la schermata; clip(p) il ritaglio (niente: la finestra intera);
@@ -247,6 +265,48 @@ const SHOTS = {
       await dragAt(p, kp([3.1, 8.15]), kp([3.9, 7.35]), "right");
       await dragAt(p, kp([5.6, 3.7]), kp([7.4, 4.3]), "right");
       await wait(p, 400);
+    },
+    clip: canvasClip,
+  },
+  // 1 La «k» di prova divisa con Dividi e dirigi, S in cima all'asta ed E in fondo
+  // alla gamba: i punti che avanzano in ordine, vista realistica (una GIF sola, senza testo)
+  "readme-01-branching": {
+    dir: "readme",
+    langs: ["it"],
+    async do(p) {
+      await splitK(p);
+      await look(p, "realistic");
+    },
+    async save(p) {
+      const dir = join(README_OUT, ".frames");
+      rmSync(dir, { recursive: true, force: true });
+      mkdirSync(dir, { recursive: true });
+      // la barra della simulazione si apre sotto la tela e la accorcia: prima la barra, poi adatta e ritaglio
+      await run(p, "useStore.setState({ anim: { ...s.anim, playing: false, index: 0 } })");
+      await wait(p, 600);
+      await p.evaluate(async () => (await import("/src/lib/actions.ts")).fit("design"));
+      await wait(p, 600);
+      const clip = await canvasClip(p);
+      const total = await run(p, "return s.plan.flags.length");
+      const N = 90;
+      for (let f = 0; f <= N; f++) {
+        await run(p, "useStore.setState({ anim: { ...s.anim, playing: false, index: a[0] } })", Math.round((total * f) / N));
+        await wait(p, 120);
+        await p.screenshot({ path: join(dir, `f${String(f).padStart(3, "0")}.png`), clip });
+      }
+      await run(p, "useStore.setState({ anim: { ...s.anim, index: null } })");
+      const gif = join(README_OUT, "readme-01-branching.gif");
+      const vf = "scale=720:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96[pal];[b][pal]paletteuse=dither=bayer:bayer_scale=4";
+      execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", "12", "-i", join(dir, "f%03d.png"), "-vf", `tpad=stop_mode=clone:stop_duration=2.5,${vf}`, "-loop", "0", gif]);
+      rmSync(dir, { recursive: true, force: true });
+    },
+  },
+  // 12 La stessa «k» finita, vista punti
+  "readme-12-k": {
+    dir: "readme",
+    async do(p) {
+      await splitK(p);
+      await look(p, "stitch");
     },
     clip: canvasClip,
   },
@@ -593,6 +653,7 @@ const browser = await chromium.launch();
 let failed = 0;
 for (const name of names) {
   for (const [lang, locale] of Object.entries(LANGS)) {
+    if (SHOTS[name].langs && !SHOTS[name].langs.includes(lang)) continue;
     const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, locale });
     const p = await ctx.newPage();
     const errors = [];
