@@ -80,7 +80,11 @@ This manual describes version 0.3, in Studio mode.
 - [8.3 Order and routes](08-03-order.en.md)
 - [8.4 Organising objects](08-04-organize.en.md)
 
-**9. Threads and colours** — in preparation
+**9. Threads and colours**
+
+- [9.1 Colours and palettes](09-01-colours.en.md)
+- [9.2 Fitting the design to your own threads](09-02-match-threads.en.md)
+- [9.3 Thread weight](09-03-thread-weight.en.md)
 
 **10. Checking and production** — in preparation
 
