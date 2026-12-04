@@ -56,6 +56,8 @@ For example a «k» with the start at the top of the stem and the end at the foo
 
 Where a link would still pass over a satin already sewn, the program parts the column there by itself: you have nothing to do.
 
+The group's sewing starts exactly on the start and ends exactly on the end you placed. If the end is halfway along a piece, the program cuts the piece there, with a cut you do not see among the group's lines, and sews it with the same rule as the branches: the satin up to the cut, a hidden running stitch along the middle of the part that is left, then the satin of that part, which comes back, covers it and ends on the end.
+
 ## Editing the group
 
 The group stays editable. Select it and press `K` (or double-click a piece, or **Edit lines**): its lines come back on the canvas, with the **start** (green circle) and the **end** (purple square). The text at the bottom says: «Split and direct · drag the lines, the start (circle) and the end (square) · Backspace takes the last line away».
@@ -65,6 +67,8 @@ The group stays editable. Select it and press `K` (or double-click a piece, or *
 - If a link still stays uncovered, the program warns: «With this start and end a link stays uncovered (sewn over a satin already made). If there is one, the grey T cut solves it: click it to add it; otherwise move the start or the end.»
 
 The group stays a single object, with one row in the **Sequence** ([8.1](08-01-sequence.en.md)), one start and one end, even when you move the start and the end or change the corner style ([5.4](05-04-corners.en.md)). If you move or rotate the whole group together, it stays whole and the start and the end follow it.
+
+The colour you give the group stays when you move the start and the end, or change the corner style, the **Overlap** or the lines. If the pieces have different colours, when the group is made again it takes the colour of most of the pieces; on a tie, that of the first piece sewn.
 
 If you change the settings of a single piece by hand, at the next change of the lines it will be like the others again. If you delete or reshape a piece or a link by hand, the group becomes plain satins: «A piece of the «Split and direct» group was changed by hand: the group is now plain satins.» One `Ctrl+Z` brings back the piece and the group.
 

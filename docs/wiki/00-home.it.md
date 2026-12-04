@@ -4,7 +4,7 @@ NOVAstitch Designer è un programma libero (licenza GPL-3) per **digitalizzare r
 
 Il programma aiuta chi digitalizza: è il digitalizzatore che decide le forme, i tipi di punto, le direzioni e l'ordine di cucitura. NOVAstitch Designer mette a disposizione gli strumenti, i valori di partenza giusti per il tessuto e i controlli su ciò che si cucirebbe male.
 
-Questo manuale descrive la versione 0.3, in modalità Studio.
+Questo manuale descrive la versione 0.5, in modalità Studio.
 
 ## Come leggere il manuale
 
