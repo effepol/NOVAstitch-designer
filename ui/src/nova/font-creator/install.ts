@@ -7,11 +7,11 @@ import { createElement } from "react";
 import { Type } from "lucide-react";
 import "./texts";
 import { registerCanvasLayer, registerMenuItem, registerPanel } from "../core/registry";
-import { openPanel } from "../core/openPanels";
 import { FontCreatorPanel } from "./FontCreatorPanel";
 import { cellLayer } from "./layer";
 import { registerIssueCheck } from "../core/issueChecks";
-import { cellIssues, followDesign, fontStore, FONT_PANEL, loadTappe } from "./session";
+import { cellIssues, enterFontCreator, followDesign, fontStore, FONT_PANEL, loadTappe, setModeBarRender } from "./session";
+import { RedBar } from "./RedBar";
 import { isTauri } from "../../lib/platform";
 import { browserPrefsStore, openPrefs, prefs } from "../core/prefs";
 import { registerUserFonts } from "./source";
@@ -19,9 +19,11 @@ import { registerUserFonts } from "./source";
 export { FONT_PANEL };
 
 export function install(): () => void {
+  // the red bar of the mode (k-11)
+  setModeBarRender(() => createElement(RedBar));
   const offs = [
     registerPanel({ id: FONT_PANEL, module: "k", title: "k.panel.title", order: 80, icon: Type, render: () => createElement(FontCreatorPanel) }),
-    registerMenuItem({ id: "k.open", module: "k", menu: "Tools", label: "k.menu.open", run: () => openPanel(FONT_PANEL), anchor: "k.menu" }),
+    registerMenuItem({ id: "k.open", module: "k", menu: "Tools", label: "k.menu.open", run: () => enterFontCreator(), anchor: "k.menu" }),
     registerCanvasLayer({ id: "k.cell", module: "k", ...cellLayer }),
     registerIssueCheck({ id: "k.cell", module: "k", check: (doc) => cellIssues(doc) }),
     followDesign(),

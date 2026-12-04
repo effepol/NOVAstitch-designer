@@ -16,6 +16,7 @@ import { openPrefs, type PrefsStore } from "../core/prefs";
 import { memStore, satin, wireAppEngine } from "./fontkit";
 import { emptyGlyph, newFont, type FontProject } from "./model";
 import { FontCreatorPanel } from "./FontCreatorPanel";
+import { RedBar } from "./RedBar";
 import { closeFontCreator, composeAccentCell, goTappa, goToIssue, loadTappe, openCell, openSaved, saveCurrent, savedFonts, session, setFontStore, startFont, TAPPE_PREF, tappeWritten } from "./session";
 import { TAPPE, ROW, type Tappa } from "./steps";
 import { helpUrl, openHelp } from "./help";
@@ -23,6 +24,8 @@ import type { DesignObject } from "../../types";
 import { setGuide } from "./guides";
 
 const html = () => renderToStaticMarkup(createElement(FontCreatorPanel));
+/** The red bar of the mode (k-11): the row of steps and «Esci». */
+const bar = () => renderToStaticMarkup(createElement(RedBar));
 const tappaShown = () => /data-nova-anchor="k.panel" data-tappa="([a-z]+)"/.exec(html())?.[1];
 const glyph = (f: FontProject, ch: string, objects: DesignObject[]): FontProject => ({ ...f, glyphs: { ...f.glyphs, [ch]: { ...emptyGlyph(), status: "doing", objects } } });
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#x27;");
@@ -52,7 +55,7 @@ function memPrefs(): PrefsStore & { files: Map<string, string> } {
   // --- step 0 without a font open
   check(tappaShown() === "open", `without a font open the panel shows step 0 (${tappaShown()})`);
   let m = html();
-  check(has(m, "k.new") && has(m, "k.tappa.open") && !m.includes('data-nova-anchor="k.tappe"'), "step 0: «Nuovo font»; the row of steps is not there yet");
+  check(has(m, "k.new") && has(m, "k.tappa.open") && !bar().includes('data-nova-anchor="k.tappe"'), "step 0: «Nuovo font»; the row of steps is not there yet");
 
   // a saved font, to open from step 0
   let f = newFont();
@@ -86,11 +89,11 @@ function memPrefs(): PrefsStore & { files: Map<string, string> } {
   const cellI = html();
   composeAccentCell("à");
   const cellA = html();
-  const all = Object.values(seen).join("") + cellI + cellA;
+  const all = Object.values(seen).join("") + cellI + cellA + bar();
   const commands: [string, string][] = [
     ["k.new", "Nuovo font"],
     ["k.folder", "Apri la cartella FONT"],
-    ["k.close", "Chiudi il Creatore di font"],
+    ["k.exit", "Esci"],
     ["k.save", "Salva font"],
     ["k.zip", "Esporta come zip"],
     ["k.check.run", "Controlla il font"],
@@ -98,7 +101,7 @@ function memPrefs(): PrefsStore & { files: Map<string, string> } {
     ["k.load", "Carica contorni…"],
     ["k.guides.reset", "Ripristina una guida"],
     ["k.sheet.export", "Foglio di prova"],
-    ["k.cell.back", "Torna al disegno"],
+    ["k.cell.close", "Chiudi la lettera"],
     ["k.apply.run", "Applica a tutte"],
     ["k.accent.compose", "Componi accento"],
   ];
@@ -107,7 +110,7 @@ function memPrefs(): PrefsStore & { files: Map<string, string> } {
   check(cellI.includes('data-nova-anchor="k.cell"') && !Object.entries(seen).some(([x, h]) => x !== "letters" && h.includes('data-nova-anchor="k.cell"')), "the open letter's box (status, tools, «Torna al disegno») is in step 3");
   const missing = commands.filter(([k]) => !has(all, k, k === "k.accent.compose" ? { base: "a" } : undefined)).map(([, what]) => what);
   check(!missing.length, `every command of the panel is reached from a step (missing: ${missing.join(", ") || "none"})`);
-  const anchors = ["k.load", "k.spacing", "k.try", "k.sheet", "k.check", "k.save", "k.rtl", "k.apply", "k.close", "k.new"];
+  const anchors = ["k.load", "k.spacing", "k.try", "k.sheet", "k.check", "k.save", "k.rtl", "k.apply", "k.exit", "k.new", "k.tappe"];
   const noAnchor = anchors.filter((a) => !all.includes(`data-nova-anchor="${a}"`));
   check(!noAnchor.length, `…and every part of it (${noAnchor.join(", ") || "all there"})`);
   check(has(seen.setup, "k.tab.info") && has(seen.setup, "k.tab.guides") && seen.setup.includes(esc(t("k.info.name"))), "step 1 «Imposta»: the font's information and its guides");
@@ -122,8 +125,8 @@ function memPrefs(): PrefsStore & { files: Map<string, string> } {
   // --- a click on a step opens it; «Indietro» and «Avanti»
   for (const x of ROW) {
     goTappa(x);
-    const h = html();
-    check(tappaShown() === x && new RegExp(`aria-selected="true"[^>]*data-tappa="${x}"`).test(h), `a click on step ${TAPPE.indexOf(x)} «${t(`k.tappa.${x}`)}» opens it`);
+    html();
+    check(tappaShown() === x && new RegExp(`aria-selected="true"[^>]*data-tappa="${x}"`).test(bar()), `a click on step ${TAPPE.indexOf(x)} «${t(`k.tappa.${x}`)}» opens it`);
   }
   goTappa("outlines");
   m = html();
@@ -165,7 +168,7 @@ function memPrefs(): PrefsStore & { files: Map<string, string> } {
   setLanguage("en");
   goTappa("letters");
   m = html();
-  check(m.includes(">3 Letters") && m.includes("Next: Spacing and test"), "the steps in English");
+  check(bar().includes(">3 Letters") && m.includes("3 · Letters") && m.includes("Next: Spacing and test"), "the steps in English");
   setLanguage("it");
 
   done("steps in the panel (k-10)");
