@@ -20,7 +20,7 @@
 
 import type { DesignObject, SatinParams, StitchDocument, StitchParams, Vec2 } from "../../types";
 import { satinOutline } from "./outline";
-import { planSplit, type Line } from "./split";
+import { planSplit, regionsOf, type Line } from "./split";
 import { editGroup, splitGroupOf } from "./group";
 
 export type CornerStyle = "normal" | "mitred" | "capped" | "overlap";
@@ -186,12 +186,27 @@ function allCornerLines(ring: Vec2[]): Line[] {
 const sameLine = (a: Line, b: Line, tol = 1e-3) =>
   (len(sub(a[0], b[0])) < tol && len(sub(a[1], b[1])) < tol) || (len(sub(a[0], b[1])) < tol && len(sub(a[1], b[0])) < tol);
 
-/** How many sharp corners the satin has (0: the buttons say there is none). */
-export function cornerCount(doc: StitchDocument, id: string): number {
+/**
+ * The outlines whose corners the buttons treat: the satin's; in a «Dividi e dirigi»
+ * group, that of the satin it was made from or, for a group made from a fill, the
+ * outline of its satins together (the fill's outline; build 0.3.0-3, 04/12).
+ */
+function cornerRings(doc: StitchDocument, id: string): Vec2[][] {
   const g = splitGroupOf(doc, id);
   const o = g ? g.source : doc.objects.find((x) => x.id === id);
-  const ring = o && isSatin(o) ? satinOutline(o) : null;
-  return ring ? cornersOf(ring).length : 0;
+  if (!o) return [];
+  if (isSatin(o)) {
+    const ring = satinOutline(o);
+    return ring ? [ring] : [];
+  }
+  return g ? regionsOf(o).map((r) => r.outer.map((v) => v.p)) : [];
+}
+/** Each sharp corner with the outline it is a corner of. */
+const cornersIn = (rings: Vec2[][]): { ring: Vec2[]; c: Corner }[] => rings.flatMap((ring) => cornersOf(ring).map((c) => ({ ring, c })));
+
+/** How many sharp corners the satin has (0: the buttons say there is none). */
+export function cornerCount(doc: StitchDocument, id: string): number {
+  return cornersIn(cornerRings(doc, id)).length;
 }
 
 /** A Filum guide as a direction line: cut to the outline, through its middle. */
@@ -206,23 +221,23 @@ function clipToRing(ring: Vec2[], l: Line): Line | null {
 /** m.corners.apply: the style on every sharp corner of the satin (or of the group it is a piece of). One undo step. */
 export function applyCorners(doc: StitchDocument, p: { id: string; style: CornerStyle }): StitchDocument {
   const g = splitGroupOf(doc, p.id);
-  const satin = g ? g.source : doc.objects.find((x) => x.id === p.id);
-  if (!satin || !isSatin(satin)) return doc;
-  const ring = satinOutline(satin);
-  if (!ring) return doc;
-  const corners = cornersOf(ring);
+  const rings = cornerRings(doc, p.id);
+  const corners = cornersIn(rings);
   if (!corners.length) return doc;
-  const made = corners.map((c) => cornerLines(ring, c, p.style));
+  const made = corners.map(({ ring, c }) => cornerLines(ring, c, p.style));
   const cuts = made.flatMap((m) => m.cuts);
   const rungs = made.flatMap((m) => m.rungs);
   const laps = made.flatMap((m) => m.laps);
-  const known = allCornerLines(ring);
+  const known = rings.flatMap(allCornerLines);
   const isCorner = (l: Line) => known.some((x) => sameLine(x, l));
   if (!g) {
+    const satin = doc.objects.find((x) => x.id === p.id);
+    if (!satin || !isSatin(satin)) return doc;
+    const ring = rings[0];
     // the satin's own guides away from the corners stay (as direction lines, or as guides)
     const guides = ((satin.stitch.guides ?? []) as Line[]).filter((l) => {
       const m = lerp(l[0], l[1], 0.5);
-      return !corners.some((c) => len(sub(m, lerp(c.inner, c.outer, 0.5))) < 0.75 * len(sub(c.outer, c.inner)) + 1e-9);
+      return !corners.some(({ c }) => len(sub(m, lerp(c.inner, c.outer, 0.5))) < 0.75 * len(sub(c.outer, c.inner)) + 1e-9);
     });
     if (p.style === "normal") {
       const all = [...guides, ...rungs];
@@ -246,17 +261,16 @@ export function applyCorners(doc: StitchDocument, p: { id: string; style: Corner
 /** The style the satin's corners have now (for the buttons), null when none or mixed. */
 export function cornerStyleOf(doc: StitchDocument, id: string): CornerStyle | null {
   const g = splitGroupOf(doc, id);
-  const satin = g ? g.source : doc.objects.find((x) => x.id === id);
-  if (!satin || !isSatin(satin)) return null;
-  const ring = satinOutline(satin);
-  const corners = ring ? cornersOf(ring) : [];
-  if (!ring || !corners.length) return null;
+  const satin = g ? null : doc.objects.find((x) => x.id === id);
+  if (!g && (!satin || !isSatin(satin))) return null;
+  const corners = cornersIn(cornerRings(doc, id));
+  if (!corners.length) return null;
   const cuts = g ? g.cuts : [];
-  const rungs = g ? g.rungs : ((satin.stitch.guides ?? []) as Line[]);
+  const rungs = g ? g.rungs : (((satin?.stitch as SatinParams | undefined)?.guides ?? []) as Line[]);
   const laps = g ? (g.laps ?? []) : [];
   const has = (ls: Line[], l: Line) => ls.some((x) => sameLine(x, l));
   for (const style of ["overlap", "mitred", "capped", "normal"] as const) {
-    const all = corners.map((c) => cornerLines(ring, c, style));
+    const all = corners.map(({ ring, c }) => cornerLines(ring, c, style));
     if (all.every((m) => m.cuts.every((l) => has(cuts, l)) && m.rungs.every((l) => has(rungs, l)) && m.laps.every((l) => has(laps, l)))) return style;
   }
   return null;
