@@ -1,0 +1,49 @@
+# NOVAstitch Designer, module w: the GitHub Wiki, a copy of docs/wiki in main (04/12,
+# authorised by the user). At every push on main that changes docs/wiki/ (or the script
+# that makes the copy), and by hand, scripts/wiki/ghwiki.mjs builds the copy (links
+# between pages without «.md», images in images/) and it replaces the Wiki's content.
+name: Wiki
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/wiki/**"
+      - "scripts/wiki/ghwiki.mjs"
+      - ".github/workflows/wiki.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: wiki
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Clone the Wiki
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: git clone "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.wiki.git" "$RUNNER_TEMP/wiki"
+      - name: Build the copy of docs/wiki
+        run: node scripts/wiki/ghwiki.mjs "$RUNNER_TEMP/wiki"
+      - name: Push it to the Wiki
+        working-directory: ${{ runner.temp }}/wiki
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "the Wiki is already the same as docs/wiki"
+            exit 0
+          fi
+          git commit -m "Wiki from docs/wiki at ${GITHUB_SHA::7}"
+          git push origin HEAD
