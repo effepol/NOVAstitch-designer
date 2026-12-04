@@ -6,6 +6,7 @@ import { flatten, normAngle, objectBoundsCached } from "../lib/geometry";
 import type { DesignObject, PlanData, Vec2 } from "../types";
 import { FLAG } from "../types";
 import { t } from "../nova/i18n/filum";
+import { t as coreT } from "../nova/core/i18n";
 import { snapPins } from "../nova/sequence/snap";
 import { inBranch } from "../nova/sequence/branch";
 
@@ -245,7 +246,7 @@ export function dragHandle(o: DesignObject, h: Handle, p: Vec2, scale: number, s
           n[other] = [n.p[0] + (d[0] / l) * len, n.p[1] + (d[1] / l) * len];
         }
       }
-      const label = "Guide line" + (h.part !== "p" ? " · Shift: break the curve" : "");
+      const label = h.part !== "p" ? coreT("core.guide.line_break") : coreT("core.guide.line");
       if (st.type === "running" && st.ripple) return { object: { ...o, stitch: { ...st, ripple: { ...st.ripple, guide: [{ ...line, nodes }] } } }, label };
       if (st.type === "fill") return { object: { ...o, stitch: { ...st, guide: { ...line, nodes } } }, label };
       break;

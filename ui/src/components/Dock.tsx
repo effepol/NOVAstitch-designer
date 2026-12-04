@@ -197,7 +197,7 @@ function KnockdownRow({ o, set }: { o: DesignOptions; set: (p: Partial<DesignOpt
   const fabricColor = useStore((s) => s.fabricColor);
   const on = !!o.knockdown;
   return (
-    <Row label="Knockdown" title={t("filum.pannelli.a_light_net_sewn_first")}>
+    <Row label={t("filum.finestre.knockdown")} title={t("filum.pannelli.a_light_net_sewn_first")}>
       <span className="dz-inline">
         <Toggle on={on} onChange={(v) => set(v ? { knockdown: true, knockdownColor: o.knockdownColor || fabricColor } : { knockdown: false })} />
         {on && (

@@ -47,5 +47,19 @@
   "core.digitize.busy.reading_text": "Reading text (AI)…",
   "core.digitize.busy.reducing_colours": "Reducing colours…",
   "core.digitize.busy.building_stitches": "Building stitches…",
-  "core.digitize.none_m": "None"
+  "core.digitize.none_m": "None",
+  "core.cutwork.needle": "{name} · needle {n}",
+  "core.gradient.help_mesh": "Click inside to add mesh lines (on a line: one crossing line) · drag nodes · Shift-click to select several · Alt-click / Del removes lines · pick a thread to colour the selection",
+  "core.gradient.help_freeform": "Click the shape to add a point · drag points · drag the ring square to set the spread · Alt-click / Del deletes · pick a thread to colour the selection",
+  "core.gradient.help_linear": "Drag the ends · drag stops along the line · click the line to add a stop · Alt-click a stop to remove it",
+  "core.font_info.name": "Name",
+  "core.font_info.description": "Description",
+  "core.font_info.licence": "Licence",
+  "core.font_info.original_font": "Original font",
+  "core.font_info.original_font_title": "The font this embroidery font is based on",
+  "core.font_info.original_font_url": "Original font URL",
+  "core.files.zip": "ZIP archive",
+  "core.route.original": "{name} (original)",
+  "core.guide.line": "Guide line",
+  "core.guide.line_break": "Guide line · Shift: break the curve"
 }

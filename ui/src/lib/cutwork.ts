@@ -5,6 +5,7 @@
 // edge of its range). Each needle sews in its own colour.
 
 import { t } from "../nova/i18n/filum";
+import { t as coreT } from "../nova/core/i18n";
 import type { DesignObject, StitchDocument, Vec2 } from "../types";
 import { flattenSubPath } from "./bezier";
 import { uid } from "./geometry";
@@ -91,7 +92,7 @@ export function cutworkSegmentation(doc: StitchDocument, ids: string[], sectors:
           obj: {
             ...o,
             id: uid(),
-            name: `${o.name} · needle ${needle + 1}`,
+            name: coreT("core.cutwork.needle", { name: o.name, n: needle + 1 }),
             thread: threadFor(sectors[needle].color, needle),
             paths: [{ closed: false, nodes: piece.map((p) => ({ p })) }],
             stitch: { type: "running", length: 1, tolerance: 0.2, repeats: 1, beanRepeats: 0, cutworkNeedle: needle + 1 },

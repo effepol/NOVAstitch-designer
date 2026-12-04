@@ -1,6 +1,10 @@
 // Auto-route running stitch on the selection (see ./route for the routing).
 
 import { t, tn } from "../nova/i18n/filum";
+import { t as coreT } from "../nova/core/i18n";
+
+/** NOVAstitch (04/12): an original kept hidden, «(original)» in any language. */
+const isOriginal = (name: string): boolean => name.endsWith(" (original)") || name === coreT("core.route.original", { name: name.slice(0, name.lastIndexOf(" (")) });
 import type { DesignObject, Vec2 } from "../types";
 import { useStore } from "../store";
 import { flattenSubPath } from "./bezier";
@@ -184,7 +188,7 @@ export function autoRouteSatins(): string | null {
   const around = sel.every((o) => o.group === sel[0].group) ? sel[0].group : undefined;
   s.commit((d) => {
     // the originals: removed, or kept hidden so they are not sewn twice
-    const rest = opts.keepOriginals ? d.objects.map((o) => (ids.has(o.id) ? { ...o, visible: false, name: o.name.endsWith(" (original)") ? o.name : `${o.name} (original)` } : o)) : d.objects.filter((o) => !ids.has(o.id));
+    const rest = opts.keepOriginals ? d.objects.map((o) => (ids.has(o.id) ? { ...o, visible: false, name: isOriginal(o.name) ? o.name : coreT("core.route.original", { name: o.name }) } : o)) : d.objects.filter((o) => !ids.has(o.id));
     const pos = opts.keepOriginals ? Math.max(...rest.map((o, i) => (ids.has(o.id) ? i + 1 : 0))) : Math.min(at, rest.length);
     rest.splice(pos, 0, ...out);
     return pruneGroups({ ...d, objects: rest, groupParents: withParent(d.groupParents, group, around) });

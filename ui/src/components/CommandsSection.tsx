@@ -29,7 +29,7 @@ export function OwnValue({ label, title, value, fallback, onChange }: { label: s
 const LOCKS = () => [
   ["both", t("filum.pannelli.both")],
   ["start", t("filum.pannelli.start_2")],
-  ["end", "End"],
+  ["end", t("filum.barre.tasto.end")],
   ["none", t("filum.pannelli.none")],
 ] as const;
 

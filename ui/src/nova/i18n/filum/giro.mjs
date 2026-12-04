@@ -522,6 +522,11 @@ try {
             if (!ref[id].includes(v.aggiunta)) ref[id] = [...ref[id], v.aggiunta];
             continue;
           }
+          // «tolta» (correzioni della build 0.3.0-3, 04/12): una scritta fissa (non una chiave) che su quella schermata non c'è più per decisione
+          if (v.tolta) {
+            ref[id] = ref[id].filter((s) => s !== v.tolta);
+            continue;
+          }
           ref[id] = ref[id].map((s) => (s === v.riferimento ? app(swap(oggi)([v.oggi.replaceAll("‹app›", appNow)]))[0] : s));
         }
     // le chiavi dell'elenco «tolte» (Architetto, 02/12): la loro scritta non è richiesta sulle loro schermate

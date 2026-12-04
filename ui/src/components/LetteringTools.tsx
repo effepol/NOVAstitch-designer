@@ -4,6 +4,7 @@
 // live preview.
 
 import { t, tn } from "../nova/i18n/filum";
+import { t as coreT } from "../nova/core/i18n";
 import { FileArchive, FileJson, LayoutGrid, PencilRuler, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
@@ -33,7 +34,8 @@ export const VARIANT_LABELS: Record<string, { arrow: string; name: string }> = {
 // Batch lettering
 
 const BATCH_KEY = "filum.batchLettering";
-const QUICK_FORMATS = ["pes", "dst", "jef", "exp", "vp3", "hus", "xxx", "svg"];
+// NOVAstitch (04/12): no HUS (the program only reads it)
+const QUICK_FORMATS = ["pes", "dst", "jef", "exp", "vp3", "xxx", "svg"];
 const SEPARATORS = (): [string, string][] => [
   ["", t("filum.pannelli.new_line")],
   [";", t("filum.pannelli.semicolon")],
@@ -79,7 +81,7 @@ export function BatchSection({ group, spec }: { group: string; spec: TextSpec })
       for (const f of failed.slice(0, 3)) s.toast(t("filum.pannelli.batch_f", { f }), "error");
       if (!files.length) return;
       const name = `${(s.doc.name || "lettering").replace(/[\\/:*?"<>|]+/g, "_")}-batch.zip`;
-      const saved = await saveFile(name, makeZip(files), [{ name: "ZIP archive", extensions: ["zip"] }]);
+      const saved = await saveFile(name, makeZip(files), [{ name: coreT("core.files.zip"), extensions: ["zip"] }]);
       if (saved) s.toast(tn("filum.pannelli.exported_n_files_to", files.length, { name }), "success");
     } catch (e) {
       s.toast(t("filum.pannelli.batch_lettering_failed_message", { message: (e as Error).message }), "error");
@@ -374,9 +376,9 @@ export function FontInfoDialog({ fontKey, onClose }: { fontKey: string; onClose:
           </div>
           {tab === "info" && (
             <>
-              {field("Name", "name")}
-              {field("Description", "description", undefined, true)}
-              {field("Licence", "font_license")}
+              {field(coreT("core.font_info.name"), "name")}
+              {field(coreT("core.font_info.description"), "description", undefined, true)}
+              {field(coreT("core.font_info.licence"), "font_license")}
               <label className="field" title={t("filum.pannelli.comma_separated_they_become_the")}>
                 <span>{t("filum.pannelli.keywords")}</span>
                 <input
@@ -390,8 +392,8 @@ export function FontInfoDialog({ fontKey, onClose }: { fontKey: string; onClose:
                   }
                 />
               </label>
-              {field("Original font", "original_font", "The font this embroidery font is based on")}
-              {field("Original font URL", "original_font_url")}
+              {field(coreT("core.font_info.original_font"), "original_font", coreT("core.font_info.original_font_title"))}
+              {field(coreT("core.font_info.original_font_url"), "original_font_url")}
             </>
           )}
           {tab === "settings" && (
@@ -443,7 +445,7 @@ export function FontInfoDialog({ fontKey, onClose }: { fontKey: string; onClose:
               <Row label={t("filum.pannelli.line_height")} title={t("filum.pannelli.leading_distance_from_one_baseline")}>
                 <Num value={num(info.leading, 100)} unit="px" step={1} digits={1} onChange={(v) => set("leading", v)} />
               </Row>
-              <Row label="Space" title={t("filum.pannelli.width_of_a_space_horiz_adv_x_space")}>
+              <Row label={t("filum.barre.tasto.space")} title={t("filum.pannelli.width_of_a_space_horiz_adv_x_space")}>
                 <Num value={num(info.horiz_adv_x_space, 20)} unit="px" step={0.5} digits={1} onChange={(v) => set("horiz_adv_x_space", v)} />
               </Row>
               <Row label={t("filum.pannelli.advance")} title={t("filum.pannelli.default_horizontal_advance_of_a")}>

@@ -42,7 +42,11 @@ const FORMAT_HINT_EN: Record<string, string> = {
   png_realistic: "Realistic picture",
   png_simple: "Simple picture (lines)",
 };
-const PROJECT = ["filum", "svg"];
+// NOVAstitch (04/12): no .FILUM among the files written (the program still opens .filum files)
+const PROJECT = ["svg"];
+const NOT_WRITTEN = ["filum"];
+/** The saved default format, unless it is one no longer written (.filum): then PES. */
+const writtenFormat = (f: string | null): string => (f && !NOT_WRITTEN.includes(f) ? f : "pes");
 // files for people and software, not for the machine: what each one is for
 const DATA_HINT_EN: Record<string, string> = {
   csv: "Every stitch and command as a spreadsheet — for checking or scripting, not for the machine.",
@@ -104,7 +108,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
     };
   }, [plan]);
   const [formats, setFormats] = useState<FormatInfo[]>([]);
-  const [fmt, setFmt] = useState(localStorage.getItem("filum.format") ?? "pes");
+  const [fmt, setFmt] = useState(() => writtenFormat(localStorage.getItem("filum.format")));
   const [pesVersion, setPesVersion] = useState<1 | 6>(() => (localStorage.getItem("filum.pesVersion") === "6" ? 6 : 1));
   // the design's machine and hoop (Design ▸ Machine): one value, changed here or there
   const machine = machineById(MACHINES.some((m) => m.id === doc.machine.profile) ? doc.machine.profile! : "doc");
@@ -116,11 +120,11 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
   const [zipTargets, setZipTargets] = useState<string[]>(() => {
     try {
       const v = JSON.parse(localStorage.getItem("filum.zipTargets") ?? "null");
-      if (Array.isArray(v) && v.every((x) => typeof x === "string")) return v;
+      if (Array.isArray(v) && v.every((x) => typeof x === "string")) return v.filter((x) => !NOT_WRITTEN.includes(x));
     } catch {
       /* default */
     }
-    return [localStorage.getItem("filum.format") ?? "pes", "threadlist", "png_realistic"];
+    return [writtenFormat(localStorage.getItem("filum.format")), "threadlist", "png_realistic"];
   });
   const [pics, setPics] = useState<PictureSettings>(() => loadJson("filum.pictures", PICTURE_SETTINGS));
   // repeats: next to each other with a 5 mm gap by default (Ink/Stitch: 100 mm)
@@ -134,7 +138,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     engine.formats().then(setFormats);
   }, []);
-  const isMachine = (f: string) => !PROJECT.includes(f) && !DATA.includes(f) && !isPicture(f);
+  const isMachine = (f: string) => !PROJECT.includes(f) && !NOT_WRITTEN.includes(f) && !DATA.includes(f) && !isPicture(f);
   // the stitch file the checks and the colour sequence are about
   const checkFmt = zipMode ? (zipTargets.find(isMachine) ?? "") : fmt;
   const machineFormat = !!checkFmt && isMachine(checkFmt);
@@ -246,11 +250,11 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
     });
   const errors = checks.filter((c) => c.level === "error").length;
   const warnings = checks.filter((c) => c.level === "warn").length;
-  const machineFormats = formats.filter((f) => f.canWrite && !PROJECT.includes(f.extension) && !DATA.includes(f.extension));
+  const machineFormats = formats.filter((f) => f.canWrite && !PROJECT.includes(f.extension) && !NOT_WRITTEN.includes(f.extension) && !DATA.includes(f.extension));
   const dataFormats = formats.filter((f) => f.canWrite && DATA.includes(f.extension));
   const pictureKinds = zipMode ? zipTargets.filter(isPicture) : isPicture(fmt) ? [fmt] : [];
   const hasPes = zipMode ? zipTargets.includes("pes") : fmt === "pes";
-  const hasStitches = zipMode ? zipTargets.some((t) => t !== "svg" && t !== "filum") : !PROJECT.includes(fmt);
+  const hasStitches = zipMode ? zipTargets.some((t) => t !== "svg") : !PROJECT.includes(fmt);
   /** A format button: picks the format, or in ZIP mode adds / removes it. */
   const fmtButton = (ext: string, label: string, hint: string, extra = "", title?: string) => {
     const on = zipMode ? zipTargets.includes(ext) : fmt === ext;
@@ -361,7 +365,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
                   reads ? fmtName(f) : t("filum.esportazione.not_read_by", { name: fmtName(f), brand: machine.brand }),
                 );
               })}
-              {PROJECT.map((e) => fmtButton(e, `.${e === "filum" ? "FILUM" : "SVG"}`, e === "svg" ? t("filum.esportazione.svg_editable") : t("filum.esportazione.project_lossless"), "project"))}
+              {PROJECT.map((e) => fmtButton(e, ".SVG", t("filum.esportazione.svg_editable"), "project"))}
             </div>
           </section>
 

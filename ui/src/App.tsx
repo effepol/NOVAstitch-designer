@@ -168,7 +168,8 @@ function useShortcuts() {
       if (k === "2") return s.setViewMode("stitch");
       if (k === "3") return s.setViewMode("realistic");
       if (k === "4") return s.set({ finished: !s.finished });
-      if (k === "0" || k === ")") return fit(e.shiftKey ? "design" : "hoop");
+      // NOVAstitch (04/12): the physical key, so Shift+0 fits the design on every layout (Italian: Shift+0 gives «=»)
+      if (k === "0" || k === ")" || e.code === "Digit0" || e.code === "Numpad0") return fit(e.shiftKey ? "design" : "hoop");
       if (k === "?") return s.setDialog("shortcuts");
       if ((k === "d" || e.code === "KeyD") && e.altKey) return (e.preventDefault(), cloneSelection());
       if (k === "d" && e.shiftKey) return s.set({ showDensity: !s.showDensity });
