@@ -64,6 +64,8 @@ import { compoundSelection, joinSelection, releaseSelection } from "../lib/pathA
 import { averageSelectedNodes } from "../lib/nodeActions";
 import { drawingTools, menuItems, type DrawingToolEntry } from "../nova/core/registry";
 import { printSheet } from "../nova/core/print";
+import { showLetteringSection } from "../nova/core/letteringMenu";
+import { selectedTextGroup, textOnPath } from "../lib/textOps";
 import { getCommand, runCommand } from "../nova/core/commands";
 import { SHORTCUTS_PDF_COMMAND } from "../nova/core/shortcuts";
 import { t as coreT } from "../nova/core/i18n";
@@ -526,6 +528,15 @@ export function buildMenus(): Record<string, MenuItem[]> {
       tool("rect", t("filum.menu.rectangle"), "R"),
       tool("ellipse", t("filum.menu.ellipse"), "E"),
       tool("text", t("filum.menu.lettering"), "T"),
+      // NOVAstitch (04/12): the lettering's tools after Lettering (they were only in the panel and the bar)
+      {
+        label: t("filum.barre.text_on_path"),
+        run: () => void textOnPath().then((err) => err && useStore.getState().toast(err, "error")),
+        disabled: !(selected.some((o) => o.text) && selected.some((o) => !o.text)),
+        hint: t("filum.barre.lay_the_lettering_along_the"),
+      },
+      { label: t("filum.pannelli.batch_lettering"), run: () => showLetteringSection(t("filum.pannelli.batch_lettering")), disabled: !selectedTextGroup() },
+      { label: t("filum.finestre.embroidery_fonts"), run: () => s.setDialog("fonts") },
       "-",
       tool("gradient", t("filum.menu.gradient"), "G"),
       tool("guides", t("filum.menu.stitch_direction"), "D"),
