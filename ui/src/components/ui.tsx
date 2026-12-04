@@ -169,7 +169,11 @@ export function openSection(scope: string, title: string) {
   sectionListeners.forEach((f) => f({ scope, depth: 0, title, kind: "open" }));
 }
 
-export function Section({ title, children, defaultOpen = true, extra }: { title: string; children: ReactNode; defaultOpen?: boolean; extra?: ReactNode }) {
+/** NOVAstitch (04/12): the Filum sections a module hides for the objects shown (nova/core/registry.ts, hiddenSectionsFor). */
+export const HiddenSections = createContext<ReadonlySet<string>>(new Set());
+
+export function Section({ title, children, defaultOpen = true, extra, name }: { title: string; children: ReactNode; defaultOpen?: boolean; extra?: ReactNode; /** NOVAstitch: the section's stable name (FILUM_SECTIONS), for hiding it */ name?: string }) {
+  const hidden = useContext(HiddenSections);
   const ctx = useContext(SectionScope);
   const depth = useContext(SectionDepth);
   const scope = ctx?.scope;
@@ -195,6 +199,7 @@ export function Section({ title, children, defaultOpen = true, extra }: { title:
   }, [scope, depth, title]);
   // a search shows every section, so their rows can be matched
   const shown = open || !!ctx?.query;
+  if (name && hidden.has(name)) return null;
   return (
     <div className={`section${shown ? " open" : ""}`} data-section={title} data-depth={depth}>
       <div className="section-head">
