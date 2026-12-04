@@ -72,6 +72,6 @@ const run = async () => {
   const cap = read("src-tauri/capabilities/default.json");
   check(/"opener:allow-open-path",\s*"allow":\s*\[\{\s*"path":\s*"\$RESOURCE\/manuals\/\*"/.test(cap), "the app may open only the installed manuals");
   check(/\/src-tauri\/manuals\/\*\.pdf/.test(read(".gitignore")), "the made PDFs are not committed");
-  done();
+  done("menu Aiuto: manuale PDF, wiki, niente Ink/Stitch");
 };
 void run();
