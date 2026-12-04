@@ -18,6 +18,17 @@ const MIN_LEN: f64 = 0.1;
 /// More needle points than this on one line: something is wrong, stop there.
 const MAX_POINTS: usize = 100_000;
 
+// ---- narrow satins (Signor Poletti, 04/12): a satin stitch up to the variety's longest
+// length is no longer left whole when the column is wider than 2 mm
+
+/// Satin columns this wide or narrower are never split by a variety (mm).
+pub(crate) const SATIN_MIN_WIDTH: f64 = 2.0;
+/// A stitch runs a little slanted across the column (the spacing): it may be this much
+/// longer than the column is wide and still count as that width (mm).
+pub(crate) const SATIN_WIDTH_TOLERANCE: f64 = 0.1;
+/// In a narrow satin no piece is shorter than this (mm).
+pub(crate) const NARROW_MIN_PIECE: f64 = 0.5;
+
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum Lengths {
     /// Filum's even stitch.
@@ -106,6 +117,25 @@ impl Variety {
             Lengths::Pattern(p) => p.iter().copied().fold(0.0, f64::max),
             Lengths::Range(_, b) => *b,
         }
+    }
+
+    /// The variety for a satin stitch `d` mm long, up to its longest length (a narrow
+    /// satin): every length (and the random range) scaled by `d` ÷ period, never enlarged,
+    /// and only the first two shifts of the sequence. The satin then splits it once.
+    pub fn narrow(&self, d: f64) -> Variety {
+        let f = (d / self.period()).clamp(0.0, 1.0);
+        let lengths = match &self.lengths {
+            Lengths::Fixed(l) => Lengths::Fixed((l * f).max(MIN_LEN)),
+            Lengths::Pattern(p) => Lengths::Pattern(p.iter().map(|l| (l * f).max(MIN_LEN)).collect()),
+            Lengths::Range(a, b) => Lengths::Range((a * f).max(MIN_LEN), (b * f).max(MIN_LEN)),
+        };
+        let shifts = match &self.shifts {
+            Shifts::Pattern(p) => Shifts::Pattern(p.iter().take(2).copied().collect()),
+            Shifts::Stagger(n) if *n > 1 => Shifts::Pattern(vec![0.0, 1.0 / *n as f64]),
+            Shifts::Stagger(_) => Shifts::Pattern(vec![0.0]),
+            Shifts::Range(a, b) => Shifts::Range(*a, *b),
+        };
+        Variety { lengths, shifts, seed: self.seed }
     }
 
     /// Row (or satin stitch) `row`'s shift, as a share of the period.
@@ -449,8 +479,11 @@ mod tests {
                 assert!((l - 4.0).abs() < 0.05 || (l - 2.0).abs() < 0.05, "{g:?}");
             }
         }
-        // shorter than 4 mm: whole
+        // narrower than 4 mm (decision of 04/12): split once, scaled; 2 mm and less: whole
         for s in rail_stitches(&rails(3.5), &p, 3.5) {
+            assert!(s.len() <= 3, "{s:?}");
+        }
+        for s in rail_stitches(&rails(2.0), &p, 2.0) {
             assert_eq!(s.len(), 2, "{s:?}");
         }
     }
@@ -640,6 +673,107 @@ mod tests {
                 let m = (x - first).rem_euclid(p.max_stitch_length);
                 assert!(m.min(p.max_stitch_length - m) < 0.01, "every row on the same columns");
             }
+        }
+    }
+
+    // ---- narrow satins (decision of 04/12): every variety of the satin, column widths 2.0–4.0 and 6.0 mm
+
+    /// The satin varieties of the tests: Lungo-corto, Casuale, a user's sequence, a shift alone.
+    fn satin_varieties() -> Vec<(&'static str, SatinParams)> {
+        vec![
+            ("lungo-corto", SatinParams { split_length_pattern: vec![4.0, 2.0], split_offset_pattern: vec![0.0, 0.333333, 0.666667], ..satin_base() }),
+            ("casuale", SatinParams { split_length_range: Some([2.5, 4.5]), split_offset_range: Some([0.0, 1.0]), random_seed: 1, ..satin_base() }),
+            ("sequenza utente", SatinParams { split_length_pattern: vec![3.0, 1.0], split_offset_pattern: vec![0.0, 0.5], ..satin_base() }),
+            ("solo spostamento", SatinParams { max_stitch_length: 3.0, split_offset_pattern: vec![0.0, 0.5], ..satin_base() }),
+        ]
+    }
+
+    /// The cover of a satin `w` wide as a fingerprint (count, FNV-1a of the points to 1e-6 mm).
+    fn satin_fingerprint(p: &SatinParams, w: f64) -> (usize, u64) {
+        let top: Vec<Point> = sewn(&rails(w), p).into_iter().filter(|x| x.1 == 0).map(|x| x.0).collect();
+        let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+        for q in &top {
+            for v in [(q.x * 1e6).round() as i64 as u64, (q.y * 1e6).round() as i64 as u64] {
+                for b in v.to_le_bytes() {
+                    h = (h ^ b as u64).wrapping_mul(0x100_0000_01b3);
+                }
+            }
+        }
+        (top.len(), h)
+    }
+
+    /// The longest length of each test variety (mm).
+    fn longest_of(name: &str) -> f64 {
+        match name {
+            "lungo-corto" => 4.0,
+            "casuale" => 4.5,
+            _ => 3.0,
+        }
+    }
+
+    #[test]
+    fn narrow_satin_six_mm_sews_as_before() {
+        // taken on main faa704b before the change (04/12)
+        let want = [(237, 18098896689934353016u64), (253, 11362395049309858976), (355, 11574968187368672676), (254, 1575790292361183028)];
+        for ((name, p), w) in satin_varieties().into_iter().zip(want) {
+            assert_eq!(satin_fingerprint(&p, 6.0), w, "{name}: 6 mm as before");
+        }
+    }
+
+    #[test]
+    fn narrow_satin_two_mm_stays_whole() {
+        for (name, p) in satin_varieties() {
+            for s in rail_stitches(&rails(2.0), &p, 2.0) {
+                assert_eq!(s.len(), 2, "{name}: a 2.0 mm column is never split");
+            }
+            // the width, not the stitch with its compensation: 2.0 mm with 0.4 mm of compensation stays whole
+            let comp = SatinParams { pull_comp: 0.4, ..p.clone() };
+            let top: Vec<Point> = sewn(&rails(2.0), &comp).into_iter().filter(|x| x.1 == 0).map(|x| x.0).collect();
+            // the stitches reach 0.2 mm past each rail: no needle point in between
+            assert!(top.iter().all(|q| q.y < -0.15 || q.y > 2.15), "{name}: no split point inside a 2.0 mm column with compensation");
+            // …and 2.5 mm with the same compensation is split
+            let top: Vec<Point> = sewn(&rails(2.5), &comp).into_iter().filter(|x| x.1 == 0).map(|x| x.0).collect();
+            assert!(top.iter().any(|q| q.y > 0.3 && q.y < 2.2), "{name}: a 2.5 mm column with compensation is split");
+        }
+    }
+
+    #[test]
+    fn narrow_satin_splits_once_with_the_first_two_shifts() {
+        for w in [2.5, 3.0, 4.0] {
+            for (name, p) in satin_varieties() {
+                let st = rail_stitches(&rails(w), &p, w);
+                let mut split = 0;
+                for s in &st {
+                    let d = s[0].dist(*s.last().unwrap());
+                    if s.len() > 2 {
+                        split += 1;
+                    }
+                    if d > longest_of(name) + 1e-9 {
+                        continue; // above the longest length: as before
+                    }
+                    let g = pieces(s);
+                    assert!(g.len() <= 2, "{name} {w} mm: at most one split ({g:?})");
+                    assert!(g.iter().all(|l| *l >= 0.5 - 1e-6), "{name} {w} mm: no piece under 0.5 mm ({g:?})");
+                }
+                assert!(split * 4 >= st.len(), "{name} {w} mm: the variety works ({split} of {} split)", st.len());
+            }
+        }
+        // Lungo-corto on 3 mm: long-short, short-long in turn (the first two shifts), every stitch split
+        let (_, lc) = &satin_varieties()[0];
+        let st = rail_stitches(&rails(3.0), lc, 3.0);
+        let mut last: Option<bool> = None;
+        for s in &st {
+            let d = s[0].dist(*s.last().unwrap());
+            let from_rail0 = if s[0].y.abs() < 0.05 { s.clone() } else { s.iter().rev().copied().collect() };
+            let g = pieces(&from_rail0);
+            assert_eq!(g.len(), 2, "every stitch split: {g:?}");
+            let long_first = g[0] > g[1];
+            let (l, sh) = if long_first { (g[0], g[1]) } else { (g[1], g[0]) };
+            assert!((l - d * 4.0 / 6.0).abs() < 0.06 && (sh - d * 2.0 / 6.0).abs() < 0.06, "4:2 scaled to the stitch: {g:?}");
+            if let Some(prev) = last {
+                assert_ne!(prev, long_first, "long-short and short-long in turn");
+            }
+            last = Some(long_first);
         }
     }
 }

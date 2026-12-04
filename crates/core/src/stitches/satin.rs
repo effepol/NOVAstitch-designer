@@ -500,6 +500,10 @@ struct Splitter {
     seed: u32,
     /// NOVAstitch (module n): the variety's lengths and shifts instead of Filum's split.
     variety: Option<Variety>,
+    /// NOVAstitch (module n, 04/12): the pull compensation in the stitches (mm, both sides;
+    /// share of the width, both sides), to tell a stitch's column width from its length.
+    comp_mm: f64,
+    comp_prop: f64,
 }
 
 impl Splitter {
@@ -513,6 +517,8 @@ impl Splitter {
             min_len: if p.split_min_length > 0.0 { p.split_min_length.min(max_len) } else { max_len },
             seed: p.random_seed,
             variety: Variety::new(&p.split_length_pattern, &p.split_offset_pattern, p.split_length_range, p.split_offset_range, max_len, p.split_staggers.max(1), p.random_seed),
+            comp_mm: 0.0,
+            comp_prop: 0.0,
         }
     }
 
@@ -531,16 +537,33 @@ impl Splitter {
     fn split(&self, a: Point, b: Point, a_short: Point, b_short: Point, count: Option<usize>, row: usize, from_end: bool) -> (Vec<Point>, Option<usize>) {
         if let Some(v) = &self.variety {
             // NOVAstitch (module n): the stitch split on the variety's grid, measured
-            // from the same rail every time (as the staggered split); up to the
-            // longest length it stays whole
+            // from the same rail every time (as the staggered split). Decision of 04/12:
+            // a column up to 2 mm wide stays whole; up to the variety's longest length
+            // the variety is scaled to the stitch and splits it once (narrow satin);
+            // longer stitches as before
+            use super::fill::variety::{NARROW_MIN_PIECE, SATIN_MIN_WIDTH, SATIN_WIDTH_TOLERANCE};
             let d = a.dist(b);
-            if d <= v.longest() + 1e-9 {
+            let width = (d - self.comp_mm) / (1.0 + self.comp_prop).max(0.1);
+            if width <= SATIN_MIN_WIDTH + SATIN_WIDTH_TOLERANCE {
                 return (vec![], None);
             }
+            let narrow = d <= v.longest() + 1e-9;
+            let scaled;
+            let (v, gap) = if narrow {
+                scaled = v.narrow(d);
+                (&scaled, NARROW_MIN_PIECE)
+            } else {
+                (v, 0.25_f64.min(v.longest() * 0.3))
+            };
             let (a, b, a_short, b_short) = if from_end { (b, a, b_short, a_short) } else { (a, b, a_short, b_short) };
             let proj = |q: Point| ((q - a).dot(b - a) / d).clamp(0.0, d);
             let (lo, hi) = (proj(a_short), proj(b_short));
-            let mut pts: Vec<Point> = v.points(row as i64, 0.0, d, 0.25_f64.min(v.longest() * 0.3)).into_iter().filter(|t| *t > lo && *t < hi).map(|t| a.lerp(b, t / d)).collect();
+            let (lo, hi) = if narrow { (lo + NARROW_MIN_PIECE, hi - NARROW_MIN_PIECE) } else { (lo, hi) };
+            let mut pts: Vec<Point> = v.points(row as i64, 0.0, d, gap).into_iter().filter(|t| *t > lo && *t < hi).map(|t| a.lerp(b, t / d)).collect();
+            if narrow {
+                // one split: two pieces
+                pts.truncate(1);
+            }
             if from_end {
                 pts.reverse();
             }
@@ -794,7 +817,7 @@ fn top_layer(geo: &SatinGeometry, p: &SatinParams, extra_pull: f64, density: f64
     };
     let spacing = (p.spacing * density).max(0.1);
     let random = Random::of(p);
-    let split = Splitter::new(p);
+    let split = Splitter { comp_mm: off.mm[0] + off.mm[1], comp_prop: off.prop[0] + off.prop[1], ..Splitter::new(p) };
     let mut out: Vec<Point> = Vec::new();
     let mut add = |q: Point| {
         if out.last().is_none_or(|l| l.dist(q) >= 1e-6) {
