@@ -86,7 +86,12 @@ Questo manuale descrive la versione 0.3, in modalità Studio.
 - [9.2 Adattare il disegno ai propri fili](09-02-match-threads.it.md)
 - [9.3 Peso del filo](09-03-thread-weight.it.md)
 
-**10. Controllo e produzione** — in preparazione
+**10. Controllo e produzione**
+
+- [10.1 Il pannello Problemi](10-01-issues.it.md)
+- [10.2 Campioni di prova e calibrazione del tessuto](10-02-swatches.it.md)
+- [10.3 Toppe in griglia](10-03-patch-grid.it.md)
+- [10.4 Simulazione della cucitura](10-04-simulation.it.md)
 
 **11. Esportare e stampare** — in preparazione
 
