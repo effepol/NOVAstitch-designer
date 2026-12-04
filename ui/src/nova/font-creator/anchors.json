@@ -19,5 +19,9 @@
   "k.new": "Il pulsante «Nuovo font» / The «New font» button",
   "k.cell": "Il riquadro della lettera aperta (tappa 3) / The open letter's box (step 3)",
   "k.mode": "La barra rossa del Creatore di font / The Font Creator's red bar",
-  "k.exit": "«Esci» nella barra rossa / «Exit» in the red bar"
+  "k.exit": "«Esci» nella barra rossa / «Exit» in the red bar",
+  "k.cassa": "La cassa dei caratteri sopra la tela (tappa 3) / The character case above the canvas (step 3)",
+  "k.cassa.pick": "Il suggerimento della tappa 3 senza lettera aperta / Step 3's hint with no letter open",
+  "k.prova": "La riga di prova sotto la tela (tappa 3) / The test line below the canvas (step 3)",
+  "k.prova.text": "Il testo della riga di prova / The test line's text"
 }

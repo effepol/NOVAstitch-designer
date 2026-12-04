@@ -115,7 +115,8 @@ function memPrefs(): PrefsStore & { files: Map<string, string> } {
   check(!noAnchor.length, `…and every part of it (${noAnchor.join(", ") || "all there"})`);
   check(has(seen.setup, "k.tab.info") && has(seen.setup, "k.tab.guides") && seen.setup.includes(esc(t("k.info.name"))), "step 1 «Imposta»: the font's information and its guides");
   check(seen.outlines.includes('data-nova-anchor="k.load"'), "step 2 «Contorni»: «Carica contorni…»");
-  check(has(seen.letters, "k.grid.masters") && !seen.setup.includes(esc(t("k.grid.masters"))), "step 3 «Lettere»: the characters, only there");
+  // (the characters are in the cassa above the canvas since k-12: banco.test.ts)
+  check(seen.letters.includes('data-nova-anchor="k.cassa.pick"') && !seen.setup.includes('data-nova-anchor="k.cassa.pick"'), "step 3 «Lettere»: a letter to pick in the cassa, only there");
   check(seen.spacing.includes('data-nova-anchor="k.spacing"') && seen.spacing.includes('data-nova-anchor="k.try"') && seen.spacing.includes('data-nova-anchor="k.sheet"'), "step 4 «Spazio e prova»: spacing, trying, the test sheet");
   check(["k.check", "k.save", "k.rtl"].every((a) => seen.save.includes(`data-nova-anchor="${a}"`)) && has(seen.save, "k.zip"), "step 5 «Controlla e salva»: check, save, zip, right-to-left, the FONT folder");
 

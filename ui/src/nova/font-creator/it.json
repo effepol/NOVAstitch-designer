@@ -206,5 +206,10 @@
   "k.mode.label": "Creatore di font",
   "k.exit": "Esci",
   "k.exit.title": "La lettera aperta torna nel font, il tuo disegno torna sulla tela.",
-  "k.cell.close": "Chiudi la lettera"
+  "k.cell.close": "Chiudi la lettera",
+  "k.cassa.label": "Cassa dei caratteri",
+  "k.cassa.master": "lettera maestra: falla per prima",
+  "k.cassa.open": "aperta",
+  "k.cassa.pick": "Scegli una lettera nella cassa sopra la tela: si apre per digitalizzarla. Sotto la tela, la riga di prova la mostra con le altre.",
+  "k.prova.label": "Riga di prova"
 }

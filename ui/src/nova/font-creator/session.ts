@@ -7,7 +7,7 @@
 import { useSyncExternalStore, type ReactNode } from "react";
 import "./texts";
 import { t } from "../core/i18n";
-import { showModeBar } from "../core/registry";
+import { showCanvasStrip, showModeBar } from "../core/registry";
 import { closePanel, openPanel } from "../core/openPanels";
 import { on } from "../core/events";
 import { useStore } from "../../store";
@@ -51,16 +51,24 @@ export interface Session {
   tappa: Tappa;
   /** The fonts saved in FONT, as last read (step 0 lists them). */
   fonts: string[];
+  /** The group the cassa shows in step 3 (k-12): "masters" or a group of charset.ts. */
+  cassa: string;
+  /** The test line's text under the canvas in step 3 (k-12). */
+  prova: string;
 }
+
+/** The test line's text until one writes another (letters, not words to translate). */
+export const PROVA_SAMPLE = "AVATAR HOHO noon";
 
 /** The panel's id (module 0's registry). */
 export const FONT_PANEL = "k.fontCreator";
 
-let state: Session = { font: newFont(), dir: null, dirty: false, editing: null, variant: "ltr", message: null, busy: false, closing: false, mode: false, started: false, tappa: "open", fonts: [] };
+let state: Session = { font: newFont(), dir: null, dirty: false, editing: null, variant: "ltr", message: null, busy: false, closing: false, mode: false, started: false, tappa: "open", fonts: [], cassa: "masters", prova: PROVA_SAMPLE };
 const listeners = new Set<() => void>();
 const set = (patch: Partial<Session>) => {
   state = { ...state, ...patch };
   rememberTappa();
+  syncBench();
   for (const fn of [...listeners]) fn();
 };
 
@@ -75,6 +83,40 @@ export const setModeBarRender = (fn: () => ReactNode) => {
   barRender = fn;
 };
 let offMode: (() => void) | null = null;
+
+// --- the bench of step 3 (k-12) -----------------------------------------------------------
+// In the mode, at step 3 «Lettere» with a font open: above the canvas the cassa (module 0's
+// showCanvasStrip, top), below it the test line (bottom). Elsewhere, and after «Esci», neither.
+
+/** The strips' content (Banco.tsx, set by install.ts). */
+let benchRender: { top: () => ReactNode; bottom: () => ReactNode } = { top: () => null, bottom: () => null };
+export const setBenchRender = (r: { top: () => ReactNode; bottom: () => ReactNode }) => {
+  benchRender = r;
+};
+/** The strips' heights, CSS px. */
+export const CASSA_HEIGHT = 96;
+export const PROVA_HEIGHT = 72;
+let offBench: (() => void) | null = null;
+
+function syncBench(): void {
+  const want = state.mode && state.started && state.tappa === "letters";
+  if (want && !offBench) {
+    const offTop = showCanvasStrip({ id: "k.cassa", module: "k", side: "top", height: CASSA_HEIGHT, render: () => benchRender.top() });
+    const offBottom = showCanvasStrip({ id: "k.prova", module: "k", side: "bottom", height: PROVA_HEIGHT, render: () => benchRender.bottom() });
+    offBench = () => {
+      offTop();
+      offBottom();
+    };
+  } else if (!want && offBench) {
+    offBench();
+    offBench = null;
+  }
+}
+
+/** The cassa's group (a click on its tab). */
+export const setCassa = (group: string): void => set({ cassa: group });
+/** The test line's text, as one writes it. */
+export const setProva = (text: string): void => set({ prova: text });
 
 /** Strumenti › Creatore di font: into the mode, the panel open. */
 export function enterFontCreator(): void {

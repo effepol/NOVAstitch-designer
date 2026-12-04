@@ -13,10 +13,10 @@ import "./texts";
 import { t, useLanguage } from "../core/i18n";
 import { useStore } from "../../store";
 import { Num, Toggle } from "../../components/ui";
-import { CHARS, GROUPS, MASTER_LETTERS, groupLabel } from "./charset";
+import { CHARS } from "./charset";
 import { cellFrame } from "./cell";
 import { BASE_GUIDES, FIXED_GUIDES, GUIDE_IDS, guideLabel, guideText as guideTextOf, guideValue, resetGuide, setCapHeight, setGuide, type GuideId } from "./guides";
-import { pathD, PX, r3 } from "./glyphs";
+import { PX, r3 } from "./glyphs";
 import { glyphOf, newFont, type FontProject, type GlyphStatus } from "./model";
 import { kerningRows } from "../../lib/letteringTools";
 import { SPACING_SAMPLE, TRY_SAMPLE, pairDistance, pairsOf, setLines, setPairDistance, shapesOf } from "./spacing";
@@ -33,65 +33,6 @@ import { changeFont, closeCell, enterFontCreator, exportZip, goTappa, session, o
 
 const BOX: CSSProperties = { padding: 12, boxSizing: "border-box" };
 const BAR: CSSProperties = { display: "flex", gap: 4, flexWrap: "wrap", alignItems: "center" };
-
-const STATUS_COLOR: Record<GlyphStatus, string> = { todo: "var(--border)", doing: "var(--warning, var(--accent))", done: "var(--success, var(--accent))" };
-
-function Cell({ f, ch, open }: { f: FontProject; ch: string; open: boolean }) {
-  const g = glyphOf(f, ch);
-  const c = cellFrame(f);
-  return (
-    <button
-      className="btn ghost"
-      title={`${ch} · ${t(`k.status.${g.status}`)}`}
-      aria-label={`${ch} · ${t(`k.status.${g.status}`)}`}
-      aria-pressed={open}
-      onClick={() => openCell(ch)}
-      style={{ position: "relative", width: 52, height: 60, padding: 2, border: `2px solid ${open ? "var(--accent)" : STATUS_COLOR[g.status]}` }}
-    >
-      <svg viewBox={`0 0 ${c.w} ${c.h}`} width="44" height="52" aria-hidden="true">
-        <g transform={`translate(${c.ox} ${c.oy})`}>
-          {g.reference.map((d, i) => (
-            <path key={`r${i}`} d={d} fill="none" stroke="var(--muted)" strokeWidth={0.4} strokeDasharray="1 0.6" />
-          ))}
-          {g.objects.map((o) => (
-            <path key={o.id} d={pathD(o.paths)} fill={o.stitch.type === "fill" ? "var(--text, currentColor)" : "none"} stroke="currentColor" strokeWidth={0.5} />
-          ))}
-        </g>
-      </svg>
-      {/* the cell's label: its character, top right; not part of the glyph (k.1, k.2) */}
-      <span style={{ position: "absolute", top: 1, right: 3, fontSize: "var(--fs-xs)", fontWeight: "var(--fw-bold)" as CSSProperties["fontWeight"], color: "var(--muted)" }}>{ch}</span>
-    </button>
-  );
-}
-
-function Grid({ f, editing }: { f: FontProject; editing: string | null }) {
-  const row = (chars: readonly string[]) => (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
-      {chars.map((ch) => (
-        <Cell key={ch} f={f} ch={ch} open={editing === ch} />
-      ))}
-    </div>
-  );
-  const done = GROUPS.flatMap((g) => g.chars).filter((c) => glyphOf(f, c).status === "done").length;
-  return (
-    <div>
-      <p className="hint">{t("k.grid.count", { done, all: GROUPS.reduce((s, g) => s + g.chars.length, 0) })}</p>
-      <p>
-        <b>{t("k.grid.masters")}</b>
-      </p>
-      <p className="hint">{t("k.grid.mastersHint")}</p>
-      {row(MASTER_LETTERS)}
-      {GROUPS.map((g) => (
-        <div key={g.id}>
-          <p>
-            <b>{groupLabel(g.id)}</b>
-          </p>
-          {row(g.chars)}
-        </div>
-      ))}
-    </div>
-  );
-}
 
 /** «Carica contorni»: the files, «non sono l'autore», a TTF's characters to tick, the groups to assign. */
 function Load({ f }: { f: FontProject }) {
@@ -739,8 +680,8 @@ export function FontCreatorPanel() {
       {tappa === "outlines" && <Load f={f} />}
       {tappa === "letters" && (
         <>
-          {s.editing && <OpenCell f={f} ch={s.editing} variant={s.variant} />}
-          <Grid f={f} editing={s.editing} />
+          {/* the characters are in the cassa above the canvas, the test line below it (Banco.tsx, k-12) */}
+          {s.editing ? <OpenCell f={f} ch={s.editing} variant={s.variant} /> : <p className="hint" data-nova-anchor="k.cassa.pick">{t("k.cassa.pick")}</p>}
         </>
       )}
       {tappa === "spacing" && (
