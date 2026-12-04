@@ -62,7 +62,7 @@ import { chooseThreadList } from "./ThreadListDialog";
 import { lastChart } from "./ThreadPicker";
 import { compoundSelection, joinSelection, releaseSelection } from "../lib/pathActions";
 import { averageSelectedNodes } from "../lib/nodeActions";
-import { menuItems } from "../nova/core/registry";
+import { drawingTools, menuItems, type DrawingToolEntry } from "../nova/core/registry";
 import { printSheet } from "../nova/core/print";
 import { getCommand, runCommand } from "../nova/core/commands";
 import { SHORTCUTS_PDF_COMMAND } from "../nova/core/shortcuts";
@@ -158,7 +158,25 @@ export function buildMenus(): Record<string, MenuItem[]> {
   const oneFill = s.selection.length === 1 && selObj?.stitch.type === "fill";
   const opts = s.doc.options ?? defaultDesignOptions();
   const setOpts = (p: Partial<typeof opts>) => s.commit((d) => ({ ...d, options: { ...(d.options ?? defaultDesignOptions()), ...p } }));
-  const tool = (t: Tool, label: string, kbd: string, hint?: string): MenuItem => ({ label, kbd, hint, icon: TOOL_ICONS[t], run: () => s.setTool(t), checked: s.tool === t });
+  const toolOf = new WeakMap<object, Tool>();
+  const tool = (t: Tool, label: string, kbd: string, hint?: string): MenuItem => {
+    const item: MenuEntry = { label, kbd, hint, icon: TOOL_ICONS[t], run: () => s.setTool(t), checked: s.tool === t };
+    toolOf.set(item, t);
+    return item;
+  };
+  /** The modules' drawing tools (registerDrawingTool) in the Tools menu: after the Filum tool they follow, the others at the end. */
+  const withModuleTools = (items: MenuItem[]): MenuItem[] => {
+    const own = (d: DrawingToolEntry): MenuItem => ({ label: t(d.label), kbd: d.key?.toUpperCase(), icon: d.icon as MenuEntry["icon"], run: () => s.setTool(d.id as Tool), checked: s.tool === d.id, nova: d.module });
+    const tools = drawingTools();
+    const out: MenuItem[] = [];
+    for (const it of items) {
+      out.push(it);
+      const id = typeof it === "string" ? undefined : toolOf.get(it);
+      if (id) out.push(...tools.filter((d) => d.after === id).map(own));
+    }
+    const end = tools.filter((d) => !d.after);
+    return end.length ? [...out, "-", ...end.map(own)] : out;
+  };
   const mode = (m: ViewMode, label: string, kbd: string): MenuItem => ({ label, kbd, run: () => s.setViewMode(m), checked: s.viewMode === m });
   const toggle = (label: string, on: boolean, flip: () => void, kbd?: string, hint?: string): MenuItem => ({ label, kbd, hint, run: flip, checked: on });
   const gradient = (m: "blend" | "density", toast: string) => () => {
@@ -493,7 +511,8 @@ export function buildMenus(): Record<string, MenuItem[]> {
       },
       toggle(t("filum.menu.shortcut_hints"), s.prefs.hints, () => s.setPrefs({ hints: !s.prefs.hints })),
     ],
-    Tools: [
+    // NOVAstitch (04/12): the modules' drawing tools too, with their key, next to the Filum tool they follow (as in the rail)
+    Tools: withModuleTools([
       tool("select", t("filum.menu.select"), "V"),
       tool("pan", t("filum.menu.pan"), "H"),
       tool("ruler", t("filum.menu.ruler"), "M"),
@@ -511,7 +530,7 @@ export function buildMenus(): Record<string, MenuItem[]> {
       tool("gradient", t("filum.menu.gradient"), "G"),
       tool("guides", t("filum.menu.stitch_direction"), "D"),
       tool("builder", t("filum.menu.shape_builder"), "B"),
-    ],
+    ]),
     Help: [
       { label: t("filum.menu.command_palette"), kbd: `${mod}K`, run: () => s.setDialog("palette"), hint: t("filum.menu.find_any_command_by_name") },
       { label: t("filum.menu.keyboard_shortcuts"), kbd: "?", run: () => s.setDialog("shortcuts") },

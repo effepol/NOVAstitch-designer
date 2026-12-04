@@ -14,6 +14,7 @@ import { GradientBarCompact, KindPicker, RowStylePicker } from "./GradientPanel"
 import { Num } from "./ui";
 import { GuideActions } from "./SatinGuides";
 import { t, tn } from "../nova/i18n/filum";
+import { t as coreT } from "../nova/core/i18n";
 
 type DrawTool = "pen" | "curve" | "freehand" | "satin";
 
@@ -170,10 +171,10 @@ export function GradientToolBar() {
   if (ramped || gmode !== "colour") return <RampToolBar modeSeg={modeSeg} />;
   const help =
     kind === "mesh"
-      ? "Click inside to add mesh lines (on a line: one crossing line) · drag nodes · Shift-click to select several · Alt-click / Del removes lines · pick a thread to colour the selection"
+      ? coreT("core.gradient.help_mesh")
       : kind === "freeform"
-        ? "Click the shape to add a point · drag points · drag the ring square to set the spread · Alt-click / Del deletes · pick a thread to colour the selection"
-        : "Drag the ends · drag stops along the line · click the line to add a stop · Alt-click a stop to remove it";
+        ? coreT("core.gradient.help_freeform")
+        : coreT("core.gradient.help_linear");
   return (
     <div className="contextbar">
       <span className="obj-name">

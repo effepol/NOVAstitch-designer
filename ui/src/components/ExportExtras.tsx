@@ -205,7 +205,7 @@ export function ZipFileList({ targets, name, onRemove }: { targets: string[]; na
         {targets.map((th) => (
           <div key={th} className="xp-zip-file">
             <span>{targetFileName(th, name, true)}</span>
-            <span className="stat">{isPicture(th) ? t("filum.finestre.picture_2") : th === "threadlist" ? t("filum.finestre.thread_list") : th === "svg" ? t("filum.finestre.ink_stitch_svg") : th === "filum" ? t("filum.finestre.project") : t("filum.finestre.stitch_file")}</span>
+            <span className="stat">{isPicture(th) ? t("filum.finestre.picture_2") : th === "threadlist" ? t("filum.finestre.thread_list") : th === "svg" ? t("filum.finestre.ink_stitch_svg") : t("filum.finestre.stitch_file")}</span>
             <button className="mini" title={t("filum.finestre.leave_out")} onClick={() => onRemove(th)}>
               ×
             </button>

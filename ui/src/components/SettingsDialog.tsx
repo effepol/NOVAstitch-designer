@@ -182,8 +182,8 @@ function ExportPrefs() {
     <>
       <Section title={t("filum.finestre.export")} hint={t("filum.finestre.the_export_dialog_starts_with")}>
         <Row label={t("filum.finestre.format")}>
-          <select className="select" value={fmt} onChange={(e) => setFmt(e.target.value)}>
-            {["pes", "dst", "jef", "exp", "vp3", "xxx", "pec", "u01", "tbf", "sew", "gcode", "csv", "txt", "col", "edr", "inf", "svg", "filum"].map((f) => (
+          <select className="select" value={fmt === "filum" ? "pes" : fmt} onChange={(e) => setFmt(e.target.value)}>
+            {["pes", "dst", "jef", "exp", "vp3", "xxx", "pec", "u01", "tbf", "sew", "gcode", "csv", "txt", "col", "edr", "inf", "svg"].map((f) => ( // NOVAstitch (04/12): no .filum (not written any more)
               <option key={f} value={f}>
                 .{f.toUpperCase()}
               </option>

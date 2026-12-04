@@ -81,18 +81,20 @@ const STYLES: { id: TextStyle; label: string; title: string }[] = [
   { id: "outline", get label() { return t("filum.pannelli.outline"); }, get title() { return t("filum.pannelli.triple_running_stitch_outline"); } },
 ];
 
-const FILL_NAMES: Partial<Record<FillParams["method"], string>> = {
-  tatami: "Tatami",
-  cross: "Cross stitch",
-  contour: "Contour",
-  spiral: "Spiral",
-  meander: "Meander",
-  circular: "Circular",
-  guided: "Guided",
-  radial: "Radial",
-  stipple: "Stipple",
-  curved: "Curved",
+// NOVAstitch (04/12): the fills' names from the catalogue (they were written in English)
+const FILL_NAME_KEYS: Partial<Record<FillParams["method"], string>> = {
+  tatami: "filum.digitalizza.tatami",
+  cross: "filum.pannelli.metodo.cross",
+  contour: "filum.pannelli.contour",
+  spiral: "filum.pannelli.spiral",
+  meander: "filum.pannelli.meander",
+  circular: "filum.pannelli.circular",
+  guided: "filum.pannelli.guided",
+  radial: "filum.pannelli.sfumatura.radial",
+  stipple: "filum.pannelli.stipple",
+  curved: "filum.pannelli.curved",
 };
+const fillName = (m: FillParams["method"]): string => (FILL_NAME_KEYS[m] ? t(FILL_NAME_KEYS[m]!) : m);
 const LETTER_FILLS: FillParams["method"][] = ["tatami", "cross", "contour", "meander", "curved"];
 
 /** Embroidery fonts: the letters' fill — the font's own by default. */
@@ -106,10 +108,10 @@ function LetterFill({ group, spec, fontFill, fontScales }: { group: string; spec
     <>
       <Row label={t("filum.pannelli.fill")} title={t("filum.pannelli.the_fill_of_the_letters")}>
         <select className="select" style={{ width: "100%" }} value={cur} onChange={(e) => updateText(group, { fill: e.target.value as TextSpec["fill"] })}>
-          <option value="font">{t("filum.pannelli.font_s_own_n", { n: FILL_NAMES[fontFill] ?? fontFill })}</option>
+          <option value="font">{t("filum.pannelli.font_s_own_n", { n: fillName(fontFill) })}</option>
           {LETTER_FILLS.filter((m) => m !== fontFill).map((m) => (
             <option key={m} value={m}>
-              {FILL_NAMES[m]}
+              {fillName(m)}
             </option>
           ))}
         </select>
@@ -309,7 +311,7 @@ export function TextProperties({ group }: { group: string }) {
                 [
                   ["start", t("filum.pannelli.start_2")],
                   ["center", t("filum.pannelli.centre")],
-                  ["end", "End"],
+                  ["end", t("filum.barre.tasto.end")],
                   ["stretch", t("filum.pannelli.stretch")],
                 ] as const
               ).map(([v, l]) => (
