@@ -146,8 +146,7 @@ export function ContextBar() {
   const tool = useStore((s) => s.tool);
   // the stitch count follows the plan as it is recomputed
   useStore((s) => s.plan);
-  if (tool === "pen" || tool === "freehand" || tool === "satin") return <ToolOptionsBar tool={tool} />;
-  if (tool === "curve") return <ToolOptionsBar tool="pen" />;
+  if (tool === "pen" || tool === "curve" || tool === "freehand" || tool === "satin") return <ToolOptionsBar tool={tool} />;
   if (tool === "gradient") return <GradientToolBar />;
   if (tool === "node") return <NodeToolBar />;
   if (tool === "builder") return <BuilderToolBar />;

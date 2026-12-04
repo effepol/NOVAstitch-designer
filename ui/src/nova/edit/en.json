@@ -24,7 +24,7 @@
   "f.patch.outside": "The patch goes {x} mm beyond the hoop across and {y} mm down. Centre it?",
   "f.patch.dismiss": "Leave it",
   "f.library.title": "Base shapes",
-  "f.library.menu": "Insert shape from the library",
+  "f.library.menu": "Insert shape from the library…",
   "f.library.shape": "Shape",
   "f.library.width": "Width",
   "f.library.height": "Height",
