@@ -6,15 +6,16 @@
 //   what was retouched by hand on a glyph (its `edited` list, k.32).
 // - «Componi accento»: the base letter copied, the sign added as an object of
 //   its own that the user moves (k.36).
-// - «Crea la versione destra→sinistra»: each glyph sewn the other way round,
-//   objects in reverse order, start and end swapped; the user retouches it (k.38).
+// - «Crea la versione destra→sinistra»: each glyph sewn from the right, start
+//   and end mirrored by the rule of the bands (rtl.ts, k-13); the user retouches it (k.38).
 // - «Rasafilo tra i pezzi»: none by default; a glyph of separate pieces gets
 //   the proposal (a trim after each piece but the last).
 
 import { defaultStitch, objectBoundsCached, type Box } from "../../lib/geometry";
 import type { DesignObject, StitchParams } from "../../types";
 import { guideValue } from "./guides";
-import { inkBounds } from "./glyphs";
+import { inkBounds, marginsOf } from "./glyphs";
+import { rtlGlyph } from "./rtl";
 import { emptyGlyph, glyphOf, type FontProject } from "./model";
 
 // --- «Applica a tutte» ------------------------------------------------------------
@@ -157,18 +158,10 @@ export function composeAccent(f: FontProject, ch: string): FontProject | null {
 
 // --- destra → sinistra ----------------------------------------------------------------
 
-/** A glyph sewn the other way round: the objects in reverse order, each one's start and end swapped. */
-export function reversedGlyph(objs: DesignObject[]): DesignObject[] {
-  return [...objs].reverse().map((o) => {
-    const { start, end, ...rest } = o;
-    return { ...rest, ...(end ? { start: end } : {}), ...(start ? { end: start } : {}) } as DesignObject;
-  });
-}
-
-/** «Crea la versione destra→sinistra»: every digitized glyph gets its right-to-left version. */
+/** «Crea la versione destra→sinistra»: every digitized glyph gets its right-to-left version (rtl.ts, k-13). */
 export function makeRtl(f: FontProject): FontProject {
   const glyphs = { ...f.glyphs };
-  for (const [ch, g] of Object.entries(f.glyphs)) if (g.objects.length) glyphs[ch] = { ...g, rtlObjects: reversedGlyph(g.objects) };
+  for (const [ch, g] of Object.entries(f.glyphs)) if (g.objects.length) glyphs[ch] = { ...g, rtlObjects: rtlGlyph(g.objects, marginsOf(f, ch)) };
   return { ...f, glyphs, rtl: true };
 }
 
