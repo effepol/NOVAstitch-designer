@@ -8,5 +8,6 @@
   "k.spacing": "La scheda «Spaziatura» / The «Spacing» tab",
   "k.try": "La scheda «Prova» / The «Try it» tab",
   "k.apply": "«Applica a tutte» nella casella aperta / «Apply to all» in the open cell",
-  "k.rtl": "Il pulsante «Crea la versione destra→sinistra» / The «Create the right-to-left version» button"
+  "k.rtl": "Il pulsante «Crea la versione destra→sinistra» / The «Create the right-to-left version» button",
+  "k.sheet": "Il «Foglio di prova» nella scheda «Prova» / The «Test sheet» in the «Try it» tab"
 }

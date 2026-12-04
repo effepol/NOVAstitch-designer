@@ -167,5 +167,19 @@
   "k.rtl.ltr": "Sinistra→destra",
   "k.rtl.rtl": "Destra→sinistra",
   "k.trim.hint": "La lettera è fatta di {n} pezzi staccati: conviene un rasafilo tra un pezzo e l'altro.",
-  "k.trim.add": "Rasafilo tra i pezzi"
+  "k.trim.add": "Rasafilo tra i pezzi",
+  "k.sheet.title": "Foglio di prova",
+  "k.sheet.hint": "Tutte le lettere già fatte, da cucire. Se non entrano nel telaio, il foglio si divide in più parti, ognuna dentro l'area cucibile e senza spezzare una lettera: ogni parte si cuce da sola.",
+  "k.sheet.hoop": "Telaio",
+  "k.sheet.format": "Formato",
+  "k.sheet.parts": "{n} parti",
+  "k.sheet.onePart": "Entra in una parte sola.",
+  "k.sheet.partOf": "Parte {i} di {n}: {chars}",
+  "k.sheet.export": "Esporta il foglio di prova",
+  "k.sheet.file": "prova",
+  "k.sheet.of": "di",
+  "k.sheet.saved": "Foglio di prova: salvate {n} parti su {all}.",
+  "k.sheet.tooBig": "Lettere più grandi dell'area cucibile del telaio, lasciate fuori: {chars}.",
+  "k.sheet.allTooBig": "Le lettere sono più grandi dell'area cucibile del telaio: scegline uno più grande.",
+  "k.sheet.empty": "Nessuna lettera è ancora digitalizzata."
 }
