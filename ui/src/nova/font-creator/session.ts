@@ -7,7 +7,7 @@
 import { useSyncExternalStore, type ReactNode } from "react";
 import "./texts";
 import { t } from "../core/i18n";
-import { showCanvasStrip, showModeBar } from "../core/registry";
+import { showCanvasStrip, showModeBar, takeSaveKey } from "../core/registry";
 import { closePanel, openPanel } from "../core/openPanels";
 import { on } from "../core/events";
 import { useStore } from "../../store";
@@ -123,7 +123,14 @@ export function enterFontCreator(): void {
   if (!state.mode) {
     putAside();
     showBench();
-    offMode = showModeBar({ id: "k.mode", module: "k", render: () => barRender() });
+    const offBar = showModeBar({ id: "k.mode", module: "k", render: () => barRender() });
+    // Ctrl S, Ctrl Shift S, File › Save and Save as save the font, never the design set aside (k-14);
+    // «Salva con nome» as «Salva»: the font with its own name, no new name asked (Signor Poletti, 04/12)
+    const offSave = takeSaveKey({ id: "k.save", module: "k", save: () => saveCurrent() });
+    offMode = () => {
+      offSave();
+      offBar();
+    };
     set({ mode: true });
   }
   openPanel(FONT_PANEL);
@@ -391,6 +398,8 @@ export async function saveCurrent(): Promise<void> {
     const r = await saveFont(state.font, store, await appEngine());
     if (!r.ok) return message("error", r.message);
     set({ dir: r.dir, dirty: false });
+    // the canvas shows the font's letter (or nothing), not the user's design: «Salvato» in the context bar (k-14)
+    if (stash) useStore.getState().set({ saved: true });
     // the lettering sees it at once, in this version (module 0's font sources)
     fontSaved(r.dir.slice(FONT_DIR.length + 1));
     message("ok", t("k.saved", { dir: r.dir }));
