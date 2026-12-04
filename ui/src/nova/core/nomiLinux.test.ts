@@ -5,10 +5,16 @@
 // The step's script is run here against a stand-in for `gh` (a release of four files, kept in a JSON file).
 
 import { check, done } from "./testkit";
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync, chmodSync } from "node:fs";
+import * as childProcess from "node:child_process";
+import * as fs from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+
+// what the tests' Node typings leave out
+const execFileSync = childProcess.execFileSync as unknown as (file: string, args: string[], opts: object) => string;
+const chmodSync = (fs as unknown as { chmodSync(p: string, mode: number): void }).chmodSync;
+const env = (globalThis as unknown as { process: { env: Record<string, string | undefined> } }).process.env;
 
 const root = path.resolve(process.cwd(), "..");
 const wf = readFileSync(path.join(root, ".github/workflows/build.yml"), "utf8");
@@ -74,7 +80,7 @@ esac
     let ok = true;
     let out = "";
     try {
-      out = execFileSync("bash", ["-c", script], { encoding: "utf8", env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, STATE: state, LOG: log, RUNNER_TEMP: dir, RELEASE_ID: "7", GH_TOKEN: "x" } });
+      out = execFileSync("bash", ["-c", script], { encoding: "utf8", env: { ...env, PATH: `${dir}:${env.PATH}`, STATE: state, LOG: log, RUNNER_TEMP: dir, RELEASE_ID: "7", GH_TOKEN: "x" } });
     } catch (e) {
       ok = false;
       out = String((e as { stdout?: string }).stdout ?? "") + String((e as { stderr?: string }).stderr ?? "");
