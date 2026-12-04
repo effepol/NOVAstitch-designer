@@ -7,5 +7,8 @@
   "j.foam.on": "The 3D foam switch of a satin",
   "j.layered3d.section": "The layered 3D section in the properties panel",
   "j.layered3d.layers": "The layered 3D's number of inner layers (2–4)",
-  "j.layered3d.baseThread": "The thread of the layered 3D's inner layers"
+  "j.layered3d.baseThread": "The thread of the layered 3D's inner layers",
+  "j.foam.contourInset": "The foam's contour inset",
+  "j.foam.runLength": "The foam's contour and centre-walk stitch length",
+  "j.foam.centreWalk": "The foam's centre walk: passes and position"
 }
