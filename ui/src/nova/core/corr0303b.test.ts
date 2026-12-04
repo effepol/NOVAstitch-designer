@@ -15,6 +15,10 @@ import { chooseItem } from "../edit/LibraryPanel";
 import { installLibrary } from "../edit/installLibrary";
 import { menuItems } from "./registry";
 import { isPanelOpen } from "./openPanels";
+import { withNudgeSteps, type ShortcutGroup } from "./shortcuts";
+import { setLanguage } from "./i18n";
+import { useStore } from "../../store";
+import { DEFAULT_PREFS } from "../../lib/prefs";
 
 const src = (...p: string[]) => readFileSync(path.join(process.cwd(), "src", ...p), "utf8");
 const I = itF as Record<string, string>;
@@ -56,11 +60,19 @@ check(DIGITIZE_DEFAULTS.maxPixels === DETAIL.normal.maxPixels && detailOf(DIGITI
 check(C.it["core.digitize.none_m"] === "Nessuno" && C.en["core.digitize.none_m"] === "None", "w «Nessuno» / «None»");
 check(/set\(\{ outline: v \}\)\}[\s\S]{0,200}\["none", coreT\("core\.digitize\.none_m"\)\]/.test(dz), "the Border uses it");
 
-// --- w: the shortcuts window shows the Preferences' arrow steps
-const dlg = src("components", "Dialogs.tsx");
-check(/nudgeText\(t\("filum\.finestre\.nudge_0_5_mm_5"\), "core\.shortcuts\.nudge", "nudge", "nudgeBig"\)/.test(dlg) && /nudgeText\(t\("filum\.finestre\.nudge_the_points_0_1"\), "core\.shortcuts\.nudge_points", "nodeNudge", "nodeNudgeBig"\)/.test(dlg), "w shortcuts: the arrow steps from the Preferences");
-check(/const p = useStore\.getState\(\)\.prefs;\s*if \(p\[small\] === DEFAULT_PREFS\[small\] && p\[big\] === DEFAULT_PREFS\[big\]\) return filumText;/.test(dlg), "read when the window is drawn; at the default steps Filum's own text");
-check(C.en["core.shortcuts.nudge"] === "Nudge {mm} mm ({big} mm)" && C.it["core.shortcuts.nudge_points"] === "Sposta i punti di {mm} mm ({big} mm)", "with other steps, the values in the text");
+// --- w: the shortcuts window (and PDF) shows the Preferences' arrow steps
+const filumRows = (): ShortcutGroup[] => [{ group: "x", rows: [["Arrows (Shift)", E["filum.finestre.nudge_0_5_mm_5"]], ["Arrows (Shift)", E["filum.finestre.nudge_the_points_0_1"]]] }];
+setLanguage("en");
+useStore.setState({ prefs: { ...DEFAULT_PREFS } });
+check(withNudgeSteps(filumRows())[0].rows.map((r) => r[1]).join(" | ") === `${E["filum.finestre.nudge_0_5_mm_5"]} | ${E["filum.finestre.nudge_the_points_0_1"]}`, "w shortcuts: at the default steps Filum's own rows");
+useStore.setState({ prefs: { ...DEFAULT_PREFS, nudge: 1, nudgeBig: 10, nodeNudge: 0.2 } });
+let rows = withNudgeSteps(filumRows())[0].rows.map((r) => r[1]);
+check(rows[0] === "Nudge by 1 mm (Shift: 10 mm)" && rows[1] === "Nudge the points by 0.2 mm (Shift: 1 mm)", `with other steps the Preferences' values (${rows.join(" | ")})`);
+setLanguage("it");
+rows = withNudgeSteps([{ group: "x", rows: [["Frecce", I["filum.finestre.nudge_the_points_0_1"]]] }])[0].rows.map((r) => r[1]);
+check(rows[0] === "Sposta i punti di 0,2 mm (Maiusc: 1 mm)", `in Italian with a comma (${rows[0]})`);
+useStore.setState({ prefs: { ...DEFAULT_PREFS } });
+check(/const own = withNudgeSteps\(withToolKeys\(filum\(\)\)\);/.test(src("nova", "core", "shortcuts.ts")), "shortcutGroups() uses it: the window and the PDF");
 
 // --- w: the pivot's hint
 check(/Alt/.test(I["filum.barre.pivot_for_rotating_and_scaling"]) && /scaling with Alt/.test(E["filum.barre.pivot_for_rotating_and_scaling"]) && "filum.barre.pivot_for_rotating_and_scaling" in eccezioni.chiavi, "w pivot: scaling around it only with Alt (key exception)");
