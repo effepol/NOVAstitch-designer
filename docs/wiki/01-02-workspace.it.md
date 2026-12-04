@@ -77,7 +77,7 @@ Passando con il mouse su un pulsante compare il suo nome con il tasto. Gli strum
 | Manuale | `N` | Mettere i punti uno per uno |
 | Rettangolo | `R` | Disegnare rettangoli |
 | Ellisse | `E` | Disegnare ellissi e cerchi |
-| Testo | `T` | Scrivere testo da ricamare |
+| Scritte | `T` | Scrivere testo da ricamare |
 | Sfumatura | `G` | Sfumature di colore, di densità e fusioni di colori |
 | Generatore di forme | `B` | Unire o togliere le zone sovrapposte di più forme |
 

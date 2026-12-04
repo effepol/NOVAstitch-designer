@@ -6,10 +6,10 @@ A lettering made with the **Lettering** tool ([7.1](07-01-text.en.md)) has more 
 
 | Command | Where |
 |---|---|
-| **Text on path** | Context bar, with a lettering and a line selected |
-| **Fonts** window | The font button, in the context bar or in the **Properties** panel (**Font** row) |
+| **Text on path** | Context bar, with a lettering and a line selected; or **Tools ▸ Text on path** |
+| **Fonts** window | The font button, in the context bar or in the **Properties** panel (**Font** row); or **Tools ▸ Embroidery fonts** |
 | **Insert sample sheet**, **Edit font info…** | **Properties** panel, **Font** section (embroidery fonts only) |
-| **Batch lettering** | **Properties** panel, **Batch lettering** section |
+| **Batch lettering** | **Properties** panel, **Batch lettering** section; or **Tools ▸ Batch lettering**, with a lettering selected |
 | **Convert to shapes** | **Properties** panel, at the bottom |
 
 ## Text on path

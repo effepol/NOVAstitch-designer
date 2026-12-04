@@ -12,7 +12,7 @@ In cima ci sono il colore del filo, il nome dell'oggetto e due pulsanti: l'occhi
 | **Filo** | Il filo dell'oggetto: si cambia scegliendone un altro dall'elenco. **Titolo**: lo spessore del filo |
 | **Opzioni del punto** | Il tipo di punto e tutte le sue impostazioni (vedi sotto) |
 | **Cucitura nascosta** | Se il programma toglie i punti coperti da altri oggetti: **Nasconde** Autom., Sempre o Mai. Solo per riempimenti, satin, applicazioni e punto dritto |
-| **Comandi** | **Punto di partenza** e **Punto di arrivo**, **Rasafilo dopo**, **Fermata dopo**, le **Fermature** (Entrambi, Inizio, End, Nessuno), **Forza la fermatura**, **Punto min.** e **Salto min.** (con **Predefinito** valgono quelli della macchina) |
+| **Comandi** | **Punto di partenza** e **Punto di arrivo**, **Rasafilo dopo**, **Stop dopo**, le **Fermature** (Entrambi, Inizio, End, Nessuno), **Forza la fermatura**, **Punto min.** e **Salto min.** (con **Predefinito** valgono quelli della macchina) |
 | **Informazioni sull'elemento** | Chiusa all'inizio: tipo, misure, punti, salti, tagli, fermate, punto più lungo e più corto |
 
 Se l'oggetto è un clone collegato, al posto di **Opzioni del punto** c'è la sezione **Clone**: le impostazioni si cambiano sull'originale.
@@ -45,7 +45,7 @@ Con più oggetti selezionati il pannello dice quanti sono e mostra:
 - **Trasforma**, per tutti insieme;
 - **Filo**: se gli oggetti hanno colori diversi il pannello lo dice («{n} colori — scegline uno per darlo a tutti»); il filo scelto va a tutti;
 - una sezione **Opzioni del punto** per ogni tipo di punto presente. Si vedono i valori del primo oggetto; il pannello dice in cosa sono diversi. Ogni modifica va a tutti gli oggetti di quel tipo;
-- **Comandi**: **Rasafilo dopo** e **Fermata dopo** valgono per l'ultimo oggetto nell'ordine di cucitura.
+- **Comandi**: **Rasafilo dopo** e **Stop dopo** valgono per l'ultimo oggetto nell'ordine di cucitura.
 
 Cloni collegati, oggetti bloccati, sfumature e tartan restano fuori e si modificano uno alla volta: il pannello dice quanti ne ha lasciati fuori.
 

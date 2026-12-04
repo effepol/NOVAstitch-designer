@@ -12,7 +12,7 @@ Le impostazioni del satin (densità, sottopunto, compensazione…) sono spiegate
 
 ## Passo per passo
 
-1. Premi `S`. Accanto al puntatore il programma scrive la larghezza: «Satin 3.00 mm · clic per gli angoli, trascina per le curve».
+1. Premi `S`. Accanto al puntatore il programma scrive la larghezza: «Satin 3,00 mm · clic per gli angoli, trascina per le curve».
 2. **Clicca** per mettere un punto d'angolo; **trascina** per mettere un punto di curva, come con la Penna.
 3. Prima di mettere il punto successivo puoi cambiare la larghezza con la rotella del mouse o con i tasti `[` e `]`. Sulla tela si vede la colonna come verrà.
 4. Per cambiare la larghezza di un punto già messo, porta il puntatore sopra il punto e gira la rotella: «Larghezza del punto … mm».
@@ -52,7 +52,7 @@ Nella barra contestuale, mentre lo strumento è attivo:
 
 | Opzione | Cosa fa | All'inizio | Valori |
 |---|---|---|---|
-| Larghezza (il campo con le frecce, «Larghezza del punto successivo (rotella o [ ])») | La larghezza dei punti che metterai | 3 mm | da 0,3 a 15 mm |
+| **Larghezza** («Larghezza del punto successivo (rotella o [ ])») | La larghezza dei punti che metterai | 3 mm | da 0,3 a 15 mm |
 
 Accanto al campo la barra ricorda i comandi: «Trascina per le curve · rotella su un punto per cambiarne la larghezza · clicca un segmento per aggiungere un punto · Alt-clic per eliminare · clicca il primo punto per chiudere». Il programma ricorda la larghezza.
 
