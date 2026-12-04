@@ -21,15 +21,35 @@ The font is saved in the program installed on the computer: the version that run
 
 ### Entering and leaving
 
-You enter with **Tools ▸ Font Creator…**: the Font Creator panel opens on the left, among the tabs of the side panel. The design you are working on stays as it is.
+You enter with **Tools ▸ Font Creator…**. The program switches to a separate way of working, made for drawing letters:
 
-When you open a letter (step 3), the letter takes the place of your design on the canvas; the design is put aside, untouched, with its `Ctrl+Z` history. It comes back on the canvas when you close the letter (**Back to the design**, in the panel or in the top bar) or when you close the Font Creator.
+- the design you were working on is put aside, untouched, with its `Ctrl+Z` history and its file. The canvas stays empty until you open a letter;
+- the Font Creator panel opens on the left;
+- under the top bar a **red bar** appears, and stays as long as you are in the Font Creator: it is the sign that what you do on the canvas goes into the font, not into your design.
 
-**Close the Font Creator**, at the top of the panel, puts the open letter back into the font, brings your design back on the canvas and closes the panel. If the font has unsaved changes, it first asks whether to save them: **Save**, **Don't save** or **Cancel**, which leaves everything as it was.
+![The Font Creator's red bar](images/07-03-barra.en.png)
 
-### The steps in the panel
+In the red bar, from the left, there is the font's name, with «unsaved changes» if there are any; then the five steps, which open with a click (see below); on the right **Exit**. Before you open or start a font, the bar only says «Font Creator» and has **Exit**.
 
-With a font open, the row of steps 1 to 5 is at the top of the panel. The steps are a track, not a duty: a click opens any step, and **Back** and **Next**, at the bottom, go to the previous and the next one. A step gets the ✓ mark when the font shows it done:
+**Exit** is the only way out. It puts the open letter back into the font and brings your design back on the canvas as it was, saved or not; the red bar, the cell's guides and outline, the case and the test line (step 3) disappear, and the panel closes. If the font has unsaved changes, the bar first asks what to do:
+
+| Choice | What happens |
+|---|---|
+| **Save** | It saves the font, then leaves. If the font cannot be saved (for example it has no name), it does not leave and the panel says why |
+| **Don't save** | It leaves without saving the font |
+| **Cancel** | It leaves everything as it was: you stay in the Font Creator, with the letter open |
+
+Opening another panel or choosing another tool does not take you out: the red bar stays and the letter stays open. The **Sequence** panel too, which you need for the letter's start and end, opens without leaving. If you enter again with the font still open, you find the step you were at.
+
+### Saving with Ctrl+S
+
+In the Font Creator, `Ctrl+S` (like **File ▸ Save** and the save button in the top bar) saves the font, not the design put aside. **Save as…** (`Ctrl+Shift+S`) also saves the font, with its own name, without asking for another one: the font's name is changed in step 1. After saving you stay where you were, with the letter open, and the top bar says «Saved». A font without a name or without a licence is not saved: the panel says what is missing.
+
+After **Exit**, `Ctrl+S` and `Ctrl+Shift+S` save your design again.
+
+### The steps
+
+With a font open, steps 1 to 5 are in the red bar; the open one is white. The steps are a track, not a duty: a click opens any step. The panel shows the open step: its title, a line on what to do, its commands and, at the bottom, **Back** and **Next**, which go to the previous and the next step. A step gets the ✓ mark when the font shows it done:
 
 | Step | It has the ✓ when |
 |---|---|
@@ -102,15 +122,27 @@ If the outlines are not yours, turn on **I am not the author of these outlines**
 
 ## Step 3: Letters
 
-This is where you digitize. The panel shows all the cells of the font, in groups: capitals, lower case, digits, accented (à è é ì ò ù) and signs. The signs are optional: an empty cell of theirs is no problem. At the top is how many letters are done.
+This is where you digitize. In this step the canvas has the character **case** above it and the **test line** below it: they sit outside the canvas, which gets shorter by their height, and in the other steps they are not there. Until you open a letter, the panel only says to pick one in the case.
 
-The colour of the border says how far the letter is: grey to do, orange in progress, green done; the open letter has a red border. The letter becomes «in progress» by itself as soon as you draw something in it; «done» you mark yourself, with the three state buttons in the box of the open letter.
+![Step 3: the case, an open letter, the test line](images/07-03-banco.en.png)
 
-**Start with the master letters** (A, H, M, G, o, a, p), which the panel puts at the top: they give shape and measures to all the others.
+### The case
+
+The case shows one group of characters at a time; the tabs at the top change the group: master letters, capitals, lower case, digits, accented (à è é ì ò ù) and signs. Each tab says how many letters of the group are done, for example «Capitals 6/26». The signs are optional: an empty cell of theirs is no problem.
+
+Each cell shows the letter small, and its colour says how far the letter is: white to do, light orange in progress, light green done. The letter becomes «in progress» by itself as soon as you draw something in it; «done» you mark yourself, with the three state buttons in the box of the open letter. An orange border means the letter has a warning from the checks (see step 5): hover over the cell to read it. The red border marks the open letter.
+
+**Start with the master letters** (A, H, M, G, o, a, p): they give shape and measures to all the others. They are the case's first tab, and a small red star marks them until they are done.
+
+### The test line
+
+Below the canvas, the test line sets a text with the font's letters, as the **Lettering** tool will set it, with each letter's space and the pairs adjusted in step 4, and it is drawn again as you digitize. At first the text is «AVATAR HOHO noon»; in the field on the left write the one you want.
+
+Done letters are black, those in progress grey. A letter not digitized yet is dashed: its outline loaded in step 2, if there is one, otherwise a rectangle that keeps its place. The line shows the shape of the objects, not the stitches: the text with the real stitches and the sheet to sew are in step 4.
 
 ### The open letter
 
-A click on a cell opens the letter on the canvas. The cell works as the hoop, with the guides, the loaded outline (dashed) and two red lines at the sides: they are the letter's margins (see step 4). None of these is part of the embroidery. Digitize with all the program's tools:
+A click on a cell of the case opens the letter on the canvas; the case and the test line stay. The cell works as the hoop, with the guides, the loaded outline (dashed) and two red lines at the sides: they are the letter's margins (see step 4). None of these is part of the embroidery. Digitize with all the program's tools:
 
 - **satin columns** for stems and strokes ([5.1](05-01-satin-column.en.md), [5.2](05-02-two-rails.en.md));
 - **serifs separate from the stem** and sewn in another direction, so that they show;
@@ -131,9 +163,9 @@ In the box of the open letter:
 - **Trim between pieces**: the program puts no trims in letters. If a letter is made of separate pieces (the «i» with its dot), it says so and offers a trim after each piece but the last.
 - **Version**, if the font has the right-to-left version (step 5): it switches between the two versions of the same letter.
 
-**Back to the design** closes the letter: what you did stays in the font.
+**Close the letter**, at the bottom of the box, closes it: what you did stays in the font and the canvas is empty again. Your design stays aside until **Exit**.
 
-![Step 3: the cells and an open letter](images/07-03-lettere.en.png)
+![Step 3 in the window: the red bar, the panel, the case and the test line](images/07-03-lettere.en.png)
 
 <a id="tappa-spazio"></a>
 
@@ -180,7 +212,7 @@ The **Test sheet** lines up all the letters done so far, to sew on a test fabric
 
 ### Saving
 
-**Save font** writes the font in the **FONT** folder, in the program's settings folder, one folder per font, with the font's name. Without a name or without a licence the program writes nothing and says what is missing. **Open the FONT folder** shows it in the computer's file manager.
+**Save font**, or `Ctrl+S` ([see above](#saving-with-ctrls)), writes the font in the **FONT** folder, in the program's settings folder, one folder per font, with the font's name. Without a name or without a licence the program writes nothing and says what is missing. **Open the FONT folder** shows it in the computer's file manager.
 
 The files are those of Ink/Stitch's fonts, so the font can be used there too: `font.json` (the measures and settings), `ltr.svg` (the letters), `rtl.svg` (the right-to-left version, if there is one), `preview.png` (the preview, with the font's name sewn) and `LICENSE` (the licence). When saving, the program puts on every object of the letters the protections of Ink/Stitch's fonts: a jump of at least 3 mm, a stitch of at least 0.5 mm, satin stitches at most 7 mm long (a shorter limit you chose stays), and a lock at the end of every letter, even when the next letter follows without a trim.
 
@@ -206,5 +238,6 @@ Then retouch by hand the letters that need it: in the open letter, **Version** s
 - **«I save and nothing happens».** The name or the licence is missing: the message in the panel says which. Both are written in step 1.
 - **«The font does not appear in lettering».** The font has not been saved, or you are using the browser version, which has no fonts folder.
 - **«The outline is not sewn».** That is right: the outline is only a reference. Digitize the letter over it.
-- **«My design has disappeared».** It is put aside while a letter is open: **Back to the design** brings it back on the canvas.
+- **«My design has disappeared».** It is put aside as long as you are in the Font Creator: **Exit**, on the right of the red bar, brings it back on the canvas.
+- **«Ctrl+S does not save my design».** In the Font Creator `Ctrl+S` saves the font. After **Exit** it saves the design again.
 - **«The font does not get as large as I want in lettering».** A satin column would go over 7 mm, or under 1 mm when shrinking: the limit comes from the font's widest and narrowest columns.
