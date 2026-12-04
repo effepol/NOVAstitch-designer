@@ -15,7 +15,9 @@ import { Dialogs } from "./components/Dialogs";
 import { Workspace } from "./components/Panels";
 import { togglePanels } from "./lib/panelActions";
 import { MenuBar } from "./components/MenuBar";
-import { fit, importFile, newDocument, nudge, openDocument, saveDocument, selectAll, cloneSelection } from "./lib/actions";
+import { fit, importFile, newDocument, nudge, openDocument, selectAll, cloneSelection } from "./lib/actions";
+import { saveKey } from "./nova/core/saveKey";
+import { CanvasStrip, ModeBarSlot, useCanvasStrips, useModeBar } from "./nova/core/ModeBar";
 import { loadSample } from "./sample";
 import { useStore } from "./store";
 import { nodeToolKey } from "./lib/nodeActions";
@@ -61,7 +63,7 @@ function useShortcuts() {
         if (!(e.ctrlKey || e.metaKey)) return;
         if (k === "s") {
           e.preventDefault();
-          void saveDocument(e.shiftKey);
+          void saveKey(e.shiftKey);
         } else if ((k === "z" || k === "y") && (s.dialog === "threads" || s.dialog === "palette")) {
           e.preventDefault();
           if (k === "y" || e.shiftKey) s.redo();
@@ -116,7 +118,7 @@ function useShortcuts() {
           y: s.redo,
           d: s.duplicateSelection,
           a: selectAll,
-          s: () => saveDocument(e.shiftKey),
+          s: () => saveKey(e.shiftKey),
           o: openDocument,
           i: importFile,
           e: () => s.setDialog("export"),
@@ -283,15 +285,21 @@ export default function App() {
     document.documentElement.dataset.theme = theme;
     applyAccent(accent, theme);
   }, [theme, accent]);
+  // NOVAstitch (Font Creator 3B): a module's mode bar and canvas strips change the grids; without them, Filum's
+  const modeBar = useModeBar();
+  const strips = useCanvasStrips();
   return (
-    <div className="app">
+    <div className={modeBar ? "app nova-with-mode-bar" : "app"}>
       <MenuBar />
       <TitleBar />
+      {/* NOVAstitch: a module's mode bar (Font Creator 3B), nothing without one */}
+      <ModeBarSlot />
       <ContextBar />
       <Workspace
         rail={<ToolRail />}
         center={
-          <div className="center">
+          <div className={strips ? "center nova-with-strips" : "center"} style={strips ? { gridTemplateRows: strips } : undefined}>
+            <CanvasStrip side="top" />
             <div style={{ position: "relative", minHeight: 0, display: "grid" }}>
               <Canvas />
               <TextEditorOverlay />
@@ -300,6 +308,7 @@ export default function App() {
               <PlanningIndicator />
               <EmptyHint />
             </div>
+            <CanvasStrip side="bottom" />
             <StitchOutPanel />
             <BottomBar />
           </div>
