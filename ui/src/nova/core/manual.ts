@@ -2,7 +2,7 @@
 // The build makes the two PDF manuals from docs/wiki (scripts/wiki/pdf.mjs, tauri.conf.json
 // beforeBuildCommand) and installs them as resources (bundle.resources «manuals/»), so they open
 // without internet, in the computer's PDF reader (opener plugin, openPath; capability
-// opener:allow-open-path on $RESOURCE/manuals/*). The wiki opens on GitHub.
+// opener:allow-open-path on $RESOURCE/manuals/*). The wiki opens in the GitHub Wiki.
 
 import { getLanguage, type Language } from "./i18n";
 import { isTauri, openExternal } from "../../lib/platform";
@@ -13,8 +13,8 @@ export const MANUAL_FILES: Record<Language, string> = {
   en: "NOVAstitch-Designer-Manual-en.pdf",
 };
 
-/** The wiki's home page on GitHub, in the language. */
-export const wikiUrl = (lang: Language = getLanguage()): string => `https://github.com/effepol/NOVAstitch-designer/blob/main/docs/wiki/00-home.${lang}.md`;
+/** The home page of the GitHub Wiki (a copy of docs/wiki), in the language (release 0.5, Signor Poletti, 04/12). */
+export const wikiUrl = (lang: Language = getLanguage()): string => `https://github.com/effepol/novastitch-designer/wiki/00-home.${lang}`;
 
 /** What the manual needs from Tauri (replaced in the tests). */
 export interface ManualDeps {

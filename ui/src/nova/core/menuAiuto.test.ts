@@ -58,8 +58,8 @@ const run = async () => {
     check((await openManual(c.deps)) === "wiki" && c.calls.join() === `url ${wikiUrl(lang)}`, `${lang}: the PDF won't open (dev build), the wiki`);
     const d = fake(true);
     await openWiki(d.deps);
-    check(d.calls.join() === `url https://github.com/effepol/NOVAstitch-designer/blob/main/docs/wiki/00-home.${lang}.md`, `${lang}: the wiki's home page in the language`);
-    check(read(`docs/wiki/00-home.${lang}.md`).length > 0, `${lang}: docs/wiki/00-home.${lang}.md exists`);
+    check(d.calls.join() === `url https://github.com/effepol/novastitch-designer/wiki/00-home.${lang}`, `${lang}: the GitHub Wiki's home page in the language`);
+    check(read(`docs/wiki/00-home.${lang}.md`).length > 0, `${lang}: docs/wiki/00-home.${lang}.md exists (copied to the GitHub Wiki as 00-home.${lang})`);
   }
   setLanguage("it");
 
