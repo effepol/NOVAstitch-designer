@@ -56,7 +56,7 @@ const off = registerStitchFields({ id: "test.v", module: "test", type: "satin", 
 check(stitchFieldsFor("satin", "beforeUnderlay").some((f) => f.id === "test.v") && !stitchFieldsFor("satin").some((f) => f.id === "test.v"), "c.4 satin fields with place «beforeUnderlay» go there, not at the end");
 off();
 const dock = src("components", "Dock.tsx");
-const before = [...dock.matchAll(/novaFields\("beforeUnderlay"\)\}\s*\n\s*<Section(?:\s*\n\s*)?\s*title=\{t\("filum\.pannelli\.underlay"\)\}/g)].length;
+const before = [...dock.matchAll(/novaFields\("beforeUnderlay"\)\}\s*\n\s*<Section(?:\s*\n\s*)?\s*(?:name="\w+"\s*)?title=\{t\("filum\.pannelli\.underlay"\)\}/g)].length;
 check(before === 2, `in Dock.tsx, right before the Underlay section of satin and of fill (${before} of 2)`);
 const inst = src("nova", "varieties", "install.ts");
 check(/id: "n\.fill"[^)]*place: "beforeUnderlay"/.test(inst) && /id: "n\.satin"[^)]*place: "beforeUnderlay"/.test(inst), "module n's varieties: place «beforeUnderlay» for satin and tatami");
