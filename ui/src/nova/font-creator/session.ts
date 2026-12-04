@@ -12,10 +12,11 @@ import { useStore } from "../../store";
 import { fit } from "../../lib/actions";
 import { saveFile } from "../../lib/platform";
 import type { StitchDocument } from "../../types";
-import { appEngine } from "./engine";
+import { appEngine, type FontEngine } from "./engine";
 import { cellHoop, fromCell, toCell } from "./cell";
 import { designOf } from "./glyphs";
 import { emptyGlyph, glyphOf, newFont, type FontProject, type GlyphStatus } from "./model";
+import { assignUnassigned, importEmbroideryFiles, importOutlineFont, importSvgFiles, notTheAuthor, readOutlineFont, type ImportResult, type OutlineFont } from "./outlines";
 import { fontFolders, fontZip, openFontFolder, readFont, saveFont, tauriFontStore, type FontStore } from "./folder";
 
 export interface Session {
@@ -180,6 +181,87 @@ export async function openSaved(name: string): Promise<void> {
   } catch (e) {
     message("error", String((e as Error)?.message ?? e));
   }
+}
+
+// --- «Carica contorni» (k-4) ---------------------------------------------------
+
+/** The files «Carica contorni» takes. */
+export const OUTLINE_EXTENSIONS = ["svg", "ttf", "otf", "dst", "pes", "pec", "jef", "exp", "vp3", "xxx", "u01"];
+
+/** A TTF/OTF waiting for the user to tick its characters. */
+export interface PendingFont extends OutlineFont {
+  fileName: string;
+}
+
+const ext = (name: string) => name.split(".").pop()?.toLowerCase() ?? "";
+
+function applyImport(results: ImportResult[], extra: string[] = []): void {
+  const filled = results.flatMap((r) => r.filled);
+  const lines = [...(filled.length ? [t("k.load.filled", { chars: filled.join(" ") })] : []), ...results.flatMap((r) => r.warnings), ...extra];
+  set({ message: lines.length ? { kind: filled.length || results.some((r) => r.unassigned) ? "ok" : "error", text: lines.join("\n") } : null, busy: false });
+  refreshCell();
+}
+
+/**
+ * «Carica contorni»: SVG and embroidery files go into their cells at once; a
+ * TTF/OTF is given back, for the user to tick its characters. «Non sono
+ * l'autore» marks the font and asks for the source's licence (k.6).
+ */
+export async function loadOutlines(files: { name: string; bytes: Uint8Array }[], notAuthor: boolean, engine?: FontEngine): Promise<PendingFont | null> {
+  writeBack();
+  set({ busy: true });
+  const eng = engine ?? (await appEngine());
+  const dec = new TextDecoder();
+  const results: ImportResult[] = [];
+  const extra: string[] = [];
+  let pending: PendingFont | null = null;
+  const svgs = files.filter((f) => ext(f.name) === "svg");
+  const fonts = files.filter((f) => ["ttf", "otf"].includes(ext(f.name)));
+  const embroidery = files.filter((f) => !["svg", "ttf", "otf"].includes(ext(f.name)));
+  try {
+    let f = state.font;
+    if (svgs.length) {
+      const r = await importSvgFiles(f, svgs.map((x) => ({ name: x.name, text: dec.decode(x.bytes) })), eng);
+      f = r.font;
+      results.push(r);
+    }
+    if (embroidery.length) {
+      const r = await importEmbroideryFiles(f, embroidery, eng);
+      f = r.font;
+      results.push(r);
+    }
+    for (const x of fonts) {
+      try {
+        pending ??= { ...readOutlineFont(x.bytes), fileName: x.name };
+      } catch {
+        extra.push(t("k.import.unreadable", { name: x.name }));
+      }
+    }
+    if (notAuthor) {
+      const n = notTheAuthor(f, pending ? { name: pending.family, license: pending.license, url: pending.licenseUrl } : {});
+      f = n.font;
+      extra.push(n.warning);
+    }
+    if (f !== state.font) set({ font: f, dirty: true });
+    applyImport(results, extra);
+  } catch (e) {
+    message("error", String((e as Error)?.message ?? e));
+  }
+  return pending;
+}
+
+/** The ticked characters of a TTF/OTF into their cells (k.23). */
+export function loadFontChars(src: OutlineFont, chars: string[]): void {
+  writeBack();
+  const r = importOutlineFont(state.font, src, chars);
+  set({ font: r.font, dirty: true });
+  applyImport([r]);
+}
+
+/** A group with no character put in a cell by hand (k.39). */
+export function assignOutline(id: string, ch: string): void {
+  changeFont((f) => assignUnassigned(f, id, ch));
+  refreshCell();
 }
 
 /** While a cell is open, the design is the glyph: every change goes into the font. */
