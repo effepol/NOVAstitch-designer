@@ -68,9 +68,9 @@ Questo manuale descrive la versione 0.3, in modalità Studio.
 - [6.3 3D a strati](06-03-layered.it.md)
 - [6.4 Knockdown, cutwork e imbastitura](06-04-knockdown.it.md)
 
-**7. Testo**
+**7. Scritte**
 
-- [7.1 Lo strumento Testo](07-01-text.it.md)
+- [7.1 Lo strumento Scritte](07-01-text.it.md)
 - [7.2 Strumenti per le scritte](07-02-text-tools.it.md)
 
 **8. Ordine di cucitura**

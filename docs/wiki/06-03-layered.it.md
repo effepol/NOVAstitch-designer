@@ -25,9 +25,9 @@ I bordi sono sfalsati: ogni strato interno è più stretto del successivo di **R
 | Opzione | Cosa fa | All'inizio | Valori |
 |---|---|---|---|
 | **Larghezza** | La larghezza della colonna. Solo per le colonne di una linea sola | quella del satin (3 mm) | da 1 a 15 mm |
-| **Densità** | La distanza tra i punti degli strati: più piccola, più fitta | quella del satin (0,4 mm) | da 0,2 a 1,5 mm |
+| **Distanza tra i punti** | La distanza tra i punti degli strati: più piccola, più fitta | quella del satin (0,4 mm) | da 0,2 a 1,5 mm |
 | **Strati interni** | Quanti strati interni, più quello finale | 2 | da 2 a 4 |
-| **Zigzag dell'anima** | La distanza dello zig-zag di sottopunto dell'anima: più larga = più alto | 3 mm | da 0,5 a 8 mm |
+| **Zig-zag dell'anima** | La distanza dello zig-zag di sottopunto dell'anima: più larga = più alto | 3 mm | da 0,5 a 8 mm |
 | **Restringimento per strato** | Quanto ogni strato interno è più stretto del successivo, sui due lati. Non va sotto 0,6 mm, per sfalsare i bordi di 0,3 mm | 0,6 mm | da 0,6 a 3 mm |
 | **Filo degli strati interni** | Il filo con cui si cuciono gli strati interni | Lo stesso dell'oggetto | i fili del disegno |
 

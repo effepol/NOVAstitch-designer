@@ -1,15 +1,15 @@
 # 7.2 Strumenti per le scritte
 
-Una scritta fatta con lo strumento **Testo** ([7.1](07-01-text.it.md)) ha altri comandi: si può mettere su un tracciato, si può cambiarne il font o importarne uno nuovo, si può fare un file per ogni nome di un elenco, e si può trasformare in forme normali. Questa pagina li spiega uno per uno.
+Una scritta fatta con lo strumento **Scritte** ([7.1](07-01-text.it.md)) ha altri comandi: si può mettere su un tracciato, si può cambiarne il font o importarne uno nuovo, si può fare un file per ogni nome di un elenco, e si può trasformare in forme normali. Questa pagina li spiega uno per uno.
 
 ## Dove sono i comandi
 
 | Comando | Dove |
 |---|---|
-| **Testo su tracciato** | Barra contestuale, con una scritta e una linea selezionate |
-| Finestra **Font** | Il pulsante del font, nella barra contestuale o nel pannello **Proprietà** (riga **Font**) |
+| **Testo su tracciato** | Barra contestuale, con una scritta e una linea selezionate; oppure **Strumenti ▸ Testo su tracciato** |
+| Finestra **Font** | Il pulsante del font, nella barra contestuale o nel pannello **Proprietà** (riga **Font**); oppure **Strumenti ▸ Caratteri da ricamo** |
 | **Inserisci il foglio di prova**, **Modifica le informazioni del font…** | Pannello **Proprietà**, sezione **Font** (solo caratteri da ricamo) |
-| **Scritte in serie** | Pannello **Proprietà**, sezione **Scritte in serie** |
+| **Scritte in serie** | Pannello **Proprietà**, sezione **Scritte in serie**; oppure **Strumenti ▸ Scritte in serie**, con una scritta selezionata |
 | **Converti in forme** | Pannello **Proprietà**, in fondo |
 
 ## Testo su tracciato
@@ -86,7 +86,7 @@ A sinistra quattro schede, a destra l'**Anteprima**: una casella dove scrivi le 
 | Scheda | Cosa contiene |
 |---|---|
 | **Informazioni** | Nome, descrizione, licenza, **Parole chiave** (separate da virgole: diventano i filtri della finestra **Font**), il font da cui deriva e il suo indirizzo |
-| **Impostazioni** | **Dimensione** (l'altezza delle maiuscole al 100 %), **Scala min.** e **Scala max.** (1 = 100 %), **Direzione predefinita**, **Direzione del testo** (**Da sinistra a destra**, **Da destra a sinistra**), **Maiuscole e minuscole** (**Come scritto**, **Maiuscole**, **Minuscole**), **Glifo predefinito** (per le lettere che il font non ha), **Avanti e indietro** e **Ordine dei colori** (cosa permette il font) |
+| **Impostazioni** | **Dimensione** (l'altezza delle maiuscole al 100 %), **Scala min.** e **Scala max.** (1 = 100 %), **Direzione predefinita**, **Direzione del testo** (**Da sinistra a destra**, **Da destra a sinistra**), **Maiuscole e minuscole** (**Come scritto**, **Maiuscole**, **Minuscole**), **Glifo predefinito** (per le lettere che il font non ha), **Avanti e indietro** e **Riordina i colori** (cosa permette il font) |
 | **Spaziatura** | **Altezza della riga**, la larghezza dello spazio, **Avanzamento** (spento: la larghezza di ogni glifo) e l'avanzamento di ogni glifo, con **Filtra i glifi**. Le misure sono in px, le unità del font |
 | **Kerning** | «Il kerning avvicina il glifo di destra di una coppia (positivo, px) o lo allontana (negativo). Prima le coppie dell'anteprima.» Scrivi due lettere e clicca **Aggiungi una coppia**; il cestino toglie la coppia |
 

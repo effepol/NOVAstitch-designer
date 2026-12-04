@@ -60,7 +60,6 @@ Se passi il puntatore su un formato che la macchina scelta non legge, il program
 Dopo i formati per la macchina ci sono due pulsanti per i progetti:
 
 - **.SVG** — «Ink/Stitch, modificabile»: un SVG con i parametri di Ink/Stitch, da aprire in Inkscape con Ink/Stitch. Lo stesso file si fa con **File ▸ Esporta SVG Ink/Stitch**;
-- **.FILUM** — «Progetto, senza perdite»: il disegno nel formato dei progetti di Filum. Il progetto di NOVAstitch Designer è il `.nsd`, che si salva con **File ▸ Salva**.
 
 Gli elenchi dei fili e i dati dei punti (TXT, COL, EDR, INF, CSV) sono spiegati in [11.3](11-03-print-threadlist.it.md); le immagini PNG più avanti in questa pagina.
 

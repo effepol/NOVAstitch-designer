@@ -25,7 +25,7 @@ The edges are staggered: each inner layer is narrower than the next by **Shrink 
 | Option | What it does | At the start | Values |
 |---|---|---|---|
 | **Width** | The width of the column. Single-line columns only | the satin's (3 mm) | 1 to 15 mm |
-| **Density** | The distance between the stitches of the layers: smaller is denser | the satin's (0.4 mm) | 0.2 to 1.5 mm |
+| **Stitch spacing** | The distance between the stitches of the layers: smaller is denser | the satin's (0.4 mm) | 0.2 to 1.5 mm |
 | **Inner layers** | How many inner layers, plus the final one | 2 | 2 to 4 |
 | **Core zig-zag** | Spacing of the core's zig-zag underlay: wider = higher | 3 mm | 0.5 to 8 mm |
 | **Shrink per layer** | How much narrower each inner layer is than the next, both sides together. It does not go under 0.6 mm, to stagger the edges by 0.3 mm | 0.6 mm | 0.6 to 3 mm |
