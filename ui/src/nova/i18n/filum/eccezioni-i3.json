@@ -951,6 +951,14 @@
       "schermate": [],
       "motivo": "il pulsante .FILUM dell'esportazione e la voce «project» dell'elenco ZIP: il programma non scrive più i file .filum (li apre ancora)",
       "contratto": "Correzioni della build 0.3.0-3, voce 3, Signor Poletti, 04/12"
+    },
+    {
+      "chiave": "filum.menu.ink_stitch_documentation",
+      "schermate": [
+        "menu/8"
+      ],
+      "motivo": "manda alla documentazione di un altro programma",
+      "contratto": "Menu Aiuto: manuale PDF e wiki di NOVAstitch al suo posto, Signor Poletti, 04/12"
     }
   ]
 }
