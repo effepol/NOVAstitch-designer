@@ -49,6 +49,8 @@ check(images.indexOf("Schizzo") < images.indexOf("Foto"), "i3.3 the picture draw
 check(!images.includes("b.tieStart") && !images.includes("b.trim") && !images.includes("b.stop"), "i3.3 no lock stitches, trims or stops on the pictures");
 const imgButtons = (images.match(/<button/g) ?? []).length;
 check(imgButtons === 1 + 2 * 5, `i3.3 each picture: lock, eye, up, down, remove (${imgButtons} buttons with the add one)`);
+// correction of build 0.3.0-3 (04/12): a picture's eye promises no Alt-click, an object's eye does
+check(images.includes("Nascondi l&#x27;immagine Foto") && !images.includes("Alt+clic") && h.slice(0, h.indexOf('data-nova-anchor="b.images"')).includes("Alt+clic"), "the eye of a picture: no «Alt+clic: mostra solo questo» (only on the objects' eyes, where it works)");
 // no Search, no Organise
 check(!/Cerca|Organizza|Search|Organi[sz]e|layers-search|type="search"/.test(h), "i3.3 no «Cerca», no «Organizza»");
 
