@@ -336,6 +336,26 @@ const SHOTS = {
     },
     clip: (p) => fontPanelClip(p),
   },
+  // la barra rossa del modo (k-11): il nome del font, le cinque tappe, «Esci»
+  "07-03-barra": {
+    async do(p) {
+      await openFontCreator(p);
+      await demoFont(p, "letters");
+    },
+    clip: (p) => clipOf(p, ['[data-nova-anchor="k.mode"]'], 0),
+  },
+  // il banco della tappa 3 (k-12): la cassa sopra la tela, la lettera aperta, la riga di prova sotto
+  "07-03-banco": {
+    async do(p) {
+      await openFontCreator(p);
+      await demoFont(p, "letters");
+      await p.evaluate(async () => (await import("/src/nova/font-creator/session.ts")).openCell("A"));
+      await wait(p, 600);
+      await run(p, `s.setViewMode("stitch")`);
+      await wait(p, 800);
+    },
+    clip: (p) => clipOf(p, ['[data-nova-anchor="k.cassa"]', ".canvas-wrap", '[data-nova-anchor="k.prova"]'], 0),
+  },
   "07-03-imposta": {
     async do(p) {
       await openFontCreator(p);

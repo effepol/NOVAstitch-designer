@@ -21,15 +21,35 @@ Il font si salva nel programma installato sul computer: nella versione che gira 
 
 ### Entrare e uscire
 
-Si entra con **Strumenti ▸ Creatore di font…**: il pannello del Creatore di font si apre a sinistra, tra le schede del pannello laterale. Il disegno su cui stai lavorando resta com'è.
+Si entra con **Strumenti ▸ Creatore di font…**. Il programma passa in un modo di lavoro a parte, fatto per disegnare lettere:
 
-Quando apri una lettera (tappa 3), la lettera prende il posto del tuo disegno sulla tela; il disegno è messo da parte, intatto, con la sua storia di `Ctrl+Z`. Torna sulla tela quando chiudi la lettera (**Torna al disegno**, nel pannello o nella barra in alto) o quando chiudi il Creatore di font.
+- il disegno su cui stavi lavorando è messo da parte, intatto, con la sua storia di `Ctrl+Z` e il suo file. La tela resta vuota finché non apri una lettera;
+- a sinistra si apre il pannello del Creatore di font;
+- sotto la barra in alto compare una **barra rossa**, che resta finché sei nel Creatore di font: è il segno che quello che fai sulla tela va nel font, non nel tuo disegno.
 
-**Chiudi il Creatore di font**, in cima al pannello, rimette nel font la lettera aperta, riporta il tuo disegno sulla tela e chiude il pannello. Se il font ha modifiche non salvate, prima chiede se salvarle: **Salva**, **Non salvare** o **Annulla**, che lascia tutto com'era.
+![La barra rossa del Creatore di font](images/07-03-barra.it.png)
 
-### Le tappe nel pannello
+Nella barra rossa, da sinistra, c'è il nome del font, con «modifiche non salvate» se ce ne sono; poi le cinque tappe, che un clic apre (vedi sotto); a destra **Esci**. Prima di aprire o cominciare un font, la barra dice solo «Creatore di font» e ha **Esci**.
 
-Con un font aperto, in cima al pannello c'è la fila delle tappe da 1 a 5. Le tappe sono una traccia, non un obbligo: un clic apre qualsiasi tappa, e **Indietro** e **Avanti**, in fondo, passano alla precedente e alla successiva. Una tappa prende il segno ✓ quando il font la mostra fatta:
+**Esci** è l'unico modo per uscire. Rimette nel font la lettera aperta e riporta sulla tela il tuo disegno com'era, salvato o no; spariscono la barra rossa, le guide e il contorno della casella, la cassa e la riga di prova (tappa 3), e il pannello si chiude. Se il font ha modifiche non salvate, prima la barra chiede che cosa fare:
+
+| Scelta | Che cosa succede |
+|---|---|
+| **Salva** | Salva il font, poi esce. Se il font non si può salvare (per esempio non ha un nome), non esce e il pannello dice perché |
+| **Non salvare** | Esce senza salvare il font |
+| **Annulla** | Lascia tutto com'era: resti nel Creatore di font, con la lettera aperta |
+
+Aprire un altro pannello o scegliere un altro strumento non fa uscire: la barra rossa resta e la lettera resta aperta. Anche il pannello **Sequenza**, che serve per la partenza e l'arrivo della lettera, si apre senza uscire. Se rientri con il font ancora aperto, ritrovi la tappa in cui eri.
+
+### Salvare con Ctrl+S
+
+Nel Creatore di font, `Ctrl+S` (come **File ▸ Salva** e il pulsante di salvataggio nella barra in alto) salva il font, non il disegno messo da parte. Anche **Salva con nome…** (`Ctrl+Maiusc+S`) salva il font, con il suo nome, senza chiederne un altro: il nome del font si cambia alla tappa 1. Dopo il salvataggio resti dove eri, con la lettera aperta, e la barra in alto dice «Salvato». Un font senza nome o senza licenza non si salva: il pannello dice che cosa manca.
+
+Dopo **Esci**, `Ctrl+S` e `Ctrl+Maiusc+S` salvano di nuovo il tuo disegno.
+
+### Le tappe
+
+Con un font aperto, le tappe da 1 a 5 sono nella barra rossa; quella aperta è bianca. Le tappe sono una traccia, non un obbligo: un clic apre qualsiasi tappa. Il pannello mostra la tappa aperta: il suo titolo, una riga su che cosa fare, i suoi comandi e, in fondo, **Indietro** e **Avanti**, che passano alla tappa precedente e alla successiva. Una tappa prende il segno ✓ quando il font la mostra fatta:
 
 | Tappa | Ha il ✓ quando |
 |---|---|
@@ -102,15 +122,27 @@ Se i contorni non sono tuoi, accendi **Non sono l'autore di questi contorni** pr
 
 ## Tappa 3: Lettere
 
-Qui si digitalizza. Il pannello mostra tutte le caselle del font, per gruppi: maiuscole, minuscole, cifre, accentate (à è é ì ò ù) e segni. I segni sono facoltativi: una loro casella vuota non è un problema. In cima c'è quante lettere sono fatte.
+Qui si digitalizza. In questa tappa la tela ha sopra la **cassa** dei caratteri e sotto la **riga di prova**: stanno fuori dalla tela, che si accorcia della loro altezza, e nelle altre tappe non ci sono. Il pannello, finché non apri una lettera, dice solo di sceglierne una nella cassa.
 
-Il colore del bordo dice a che punto è la lettera: grigio da fare, arancione in corso, verde fatta; la lettera aperta ha il bordo rosso. La lettera diventa «in corso» da sola appena ci disegni qualcosa; «fatta» la segni tu, con i tre pulsanti dello stato nel riquadro della lettera aperta.
+![La tappa 3: la cassa, una lettera aperta, la riga di prova](images/07-03-banco.it.png)
 
-**Comincia dalle lettere maestre** (A, H, M, G, o, a, p), che il pannello mette in cima: danno forma e misure a tutte le altre.
+### La cassa
+
+La cassa mostra un gruppo di caratteri alla volta; le linguette in alto cambiano gruppo: lettere maestre, maiuscole, minuscole, cifre, accentate (à è é ì ò ù) e segni. Ogni linguetta dice quante lettere del gruppo sono fatte, per esempio «Maiuscole 6/26». I segni sono facoltativi: una loro casella vuota non è un problema.
+
+Ogni casella mostra la lettera in piccolo, e il suo colore dice a che punto è: bianca da fare, arancione chiaro in corso, verde chiaro fatta. La lettera diventa «in corso» da sola appena ci disegni qualcosa; «fatta» la segni tu, con i tre pulsanti dello stato nel riquadro della lettera aperta. Un bordo arancione vuol dire che la lettera ha un avviso dei controlli (vedi la tappa 5): passa il mouse sulla casella per leggerlo. Il bordo rosso segna la lettera aperta.
+
+**Comincia dalle lettere maestre** (A, H, M, G, o, a, p): danno forma e misure a tutte le altre. Sono la prima linguetta della cassa, e una stellina rossa le segna finché non sono fatte.
+
+### La riga di prova
+
+Sotto la tela, la riga di prova compone un testo con le lettere del font, come lo comporrà lo strumento **Scritte**, con lo spazio di ogni lettera e le coppie regolate alla tappa 4, e si ridisegna mentre digitalizzi. All'inizio il testo è «AVATAR HOHO noon»; nel campo a sinistra scrivi quello che vuoi.
+
+Le lettere fatte sono nere, quelle in corso grigie. Una lettera non ancora digitalizzata è tratteggiata: il suo contorno caricato alla tappa 2, se c'è, altrimenti un rettangolo che le tiene il posto. La riga mostra la forma degli oggetti, non i punti: il testo con i punti veri e il foglio da cucire sono alla tappa 4.
 
 ### La lettera aperta
 
-Un clic su una casella apre la lettera sulla tela. La casella fa da telaio, con le guide, il contorno caricato (tratteggiato) e due linee rosse ai lati: sono i margini della lettera (vedi la tappa 4). Nessuna di queste cose fa parte del ricamo. Digitalizza con tutti gli strumenti del programma:
+Un clic su una casella della cassa apre la lettera sulla tela; la cassa e la riga di prova restano. La casella fa da telaio, con le guide, il contorno caricato (tratteggiato) e due linee rosse ai lati: sono i margini della lettera (vedi la tappa 4). Nessuna di queste cose fa parte del ricamo. Digitalizza con tutti gli strumenti del programma:
 
 - **colonne satin** per i fusti e i tratti ([5.1](05-01-satin-column.it.md), [5.2](05-02-two-rails.it.md));
 - **le grazie staccate dal fusto** e cucite in un'altra direzione, così si vedono;
@@ -131,9 +163,9 @@ Nel riquadro della lettera aperta:
 - **Rasafilo tra i pezzi**: il programma non mette rasafili nelle lettere. Se una lettera è fatta di pezzi staccati (la «i» con il suo punto), lo dice e propone un rasafilo dopo ogni pezzo tranne l'ultimo.
 - **Versione**, se il font ha la versione destra→sinistra (tappa 5): passa da una versione all'altra della stessa lettera.
 
-**Torna al disegno** chiude la lettera: quello che hai fatto resta nel font.
+**Chiudi la lettera**, in fondo al riquadro, la chiude: quello che hai fatto resta nel font e la tela torna vuota. Il tuo disegno resta da parte fino a **Esci**.
 
-![La tappa 3: le caselle e una lettera aperta](images/07-03-lettere.it.png)
+![La tappa 3 nella finestra: la barra rossa, il pannello, la cassa e la riga di prova](images/07-03-lettere.it.png)
 
 <a id="tappa-spazio"></a>
 
@@ -180,7 +212,7 @@ Il **Foglio di prova** mette in fila tutte le lettere già fatte, da cucire su u
 
 ### Salvare
 
-**Salva font** scrive il font nella cartella **FONT**, nella cartella delle impostazioni del programma, una cartella per font, con il nome del font. Senza nome o senza licenza il programma non scrive niente e dice che cosa manca. **Apri la cartella FONT** la mostra nel gestore dei file del computer.
+**Salva font**, o `Ctrl+S` ([vedi sopra](#salvare-con-ctrls)), scrive il font nella cartella **FONT**, nella cartella delle impostazioni del programma, una cartella per font, con il nome del font. Senza nome o senza licenza il programma non scrive niente e dice che cosa manca. **Apri la cartella FONT** la mostra nel gestore dei file del computer.
 
 I file sono quelli dei font di Ink/Stitch, così il font si può usare anche lì: `font.json` (le misure e le impostazioni), `ltr.svg` (le lettere), `rtl.svg` (la versione destra→sinistra, se c'è), `preview.png` (l'anteprima, con il nome del font cucito) e `LICENSE` (la licenza). Salvando, il programma mette su ogni oggetto delle lettere le protezioni dei font di Ink/Stitch: un salto di almeno 3 mm, un punto di almeno 0,5 mm, punti satin lunghi al massimo 7 mm (un limite più corto scelto da te resta), e una fermatura alla fine di ogni lettera, anche quando la lettera dopo segue senza taglio.
 
@@ -206,5 +238,6 @@ Poi ritocca a mano le lettere che lo chiedono: nella lettera aperta, **Versione*
 - **«Salvo e non succede niente».** Manca il nome o la licenza: il messaggio nel pannello dice quale. Tutti e due si scrivono alla tappa 1.
 - **«Il font non compare nelle scritte».** Il font non è stato salvato, oppure stai usando la versione nel browser, che non ha la cartella dei font.
 - **«Il contorno non si cuce».** È giusto: il contorno è solo un riferimento. Digitalizza la lettera sopra di lui.
-- **«Il mio disegno è sparito».** È messo da parte mentre una lettera è aperta: **Torna al disegno** lo riporta sulla tela.
+- **«Il mio disegno è sparito».** È messo da parte finché sei nel Creatore di font: **Esci**, a destra nella barra rossa, lo riporta sulla tela.
+- **«Ctrl+S non salva il mio disegno».** Nel Creatore di font `Ctrl+S` salva il font. Dopo **Esci** salva di nuovo il disegno.
 - **«Il font non si ingrandisce quanto voglio nelle scritte».** Una colonna satin passerebbe 7 mm, o scenderebbe sotto 1 mm rimpicciolendo: il limite viene dalla colonna più larga e da quella più stretta del font.
