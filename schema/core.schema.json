@@ -3332,7 +3332,7 @@
       "type": "object"
     }
   },
-  "$id": "urn:novastitch:schema:filum-core",
+  "$id": "urn:nsd:schema:core",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "properties": {
     "fabric": {

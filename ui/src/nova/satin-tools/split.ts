@@ -96,12 +96,16 @@ export interface SplitPlan {
   made: string[];
   /**
    * Cuts offered (in grey) where a link stays uncovered: a piece joined to the
-   * side of another, with this start and end (Signor Poletti, 01/12). Never added
-   * by the program: the user takes one with a click.
+   * side of another, with this start and end (Signor Poletti, 01/12), when the
+   * program's own T's (the branches, 04/12) could not solve it: the user takes one with a click.
    */
   proposals: Line[];
   /** Stretches of link left uncovered (the warning; with or without a cut offered). */
   uncovered: number;
+  /** The group record's id in `doc` (internal: the branches' rounds). */
+  record?: string;
+  /** The user's cuts the plan was made with (without the program's T's). */
+  cuts?: Line[];
   /** Where the group's sewing starts and ends (the user's points, else the program's). */
   ends?: { start: Vec2; end: Vec2 };
 }
@@ -1414,10 +1418,13 @@ function contourOf(o: DesignObject, from: Vec2): Vec2[] {
   const nearest = (r: Vec2[], q: Vec2) => r.reduce((k, p, i) => (len(sub(p, q)) < len(sub(r[k], q)) ? i : k), 0);
   const loop = (r: Vec2[], k: number) => [...r.slice(k), ...r.slice(0, k), r[k]];
   const outer = inward(corners(g.outer));
-  const k0 = nearest(outer, from);
-  const P0 = outer[k0];
-  const path = loop(outer, k0);
   const inShape = (p: Vec2, q: Vec2) => [0.1, 0.3, 0.5, 0.7, 0.9].every((f) => insideRegion(g, add(p, mul(sub(q, p), f))));
+  // the group starts exactly on S (Signor Poletti, 04/12): from S straight to the
+  // nearest corner it sees inside the shape, then round
+  const seen = outer.map((_, i) => i).filter((i) => inShape(from, outer[i]));
+  const k0 = seen.length ? seen.reduce((k, i) => (len(sub(outer[i], from)) < len(sub(outer[k], from)) ? i : k)) : nearest(outer, from);
+  const P0 = outer[k0];
+  const path = seen.length && len(sub(from, P0)) > 1e-6 ? [from, ...loop(outer, k0)] : loop(outer, k0);
   for (const h of g.holes) {
     const ring = inward(corners(h));
     const k = nearest(ring, P0);
@@ -1501,6 +1508,137 @@ function lapped(parts: Region[], laps: Line[]): { region: Region; lines: Line[] 
 }
 
 export function planSplit(doc: StitchDocument, raw: SplitParams): SplitPlan | null {
+  // the branches (Signor Poletti, 04/12): where a piece is joined to the side of a column
+  // and, in the sewing order, a link would have to cross a satin already sewn, the
+  // column is parted there by a T (the one offered in grey before), so every branch
+  // hangs at a junction: reached with running stitches along its middle, sewn coming
+  // back. The T's are the program's: worked out again at every making, not the group's lines.
+  let tees: Line[] = [];
+  let best = planOnce(doc, raw, tees);
+  const shape = doc.objects.find((x) => x.id === raw.id);
+  // E in the middle of a piece (Signor Poletti, 04/12): the piece is cut at E's height, unseen
+  // like the T's, so E is at a testata of the part sewn last
+  const atE = shape && best && !best.blocked.length && raw.end ? cutAtE(shape, best, tidyPoint(raw.end)) : null;
+  if (atE) {
+    const cut = planOnce(doc, raw, [atE]);
+    if (cut && !cut.blocked.length) (tees = [atE]), (best = cut);
+  }
+  const same = (a: Line, b: Line) => (len(sub(a[0], b[0])) < 1e-6 && len(sub(a[1], b[1])) < 1e-6) || (len(sub(a[0], b[1])) < 1e-6 && len(sub(a[1], b[0])) < 1e-6);
+  for (let round = 0; shape && best && !best.blocked.length && round < 8; round++) {
+    const ordered = groupObjects(best);
+    const stretches = uncoveredStretches(ordered);
+    if (!stretches.length) break;
+    const cuts = [...(best.cuts ?? []), ...tees];
+    // the T's that could solve each stretch: at the height of the joint, or from either end of its base
+    const cands: Line[] = [];
+    for (const st of stretches)
+      for (const place of ["joint", 0, 1] as const) {
+        const tee = teeFor(shape, ordered, st, cuts, place);
+        if (tee && !cands.some((x) => same(x, tee))) cands.push(tee);
+      }
+    if (!cands.length) break;
+    // the one that leaves the fewest stretches (then the fewest pieces); all of them together too
+    type Pick = { plan: SplitPlan; tees: Line[]; left: number };
+    const choose = (sets: Line[][], from: Pick | null): Pick | null => {
+      let pick = from;
+      for (const more of sets) {
+        const next = planOnce(doc, raw, [...tees, ...more]);
+        if (!next || next.blocked.length) continue;
+        const left = uncoveredStretches(groupObjects(next)).length;
+        if (!pick || left < pick.left || (left === pick.left && next.parts < pick.plan.parts)) pick = { plan: next, tees: [...tees, ...more], left };
+      }
+      return pick;
+    };
+    let pick = choose([...cands.map((c) => [c]), cands], null);
+    // where one T alone does not help, two together (a branch joined on both sides)
+    if ((!pick || pick.left >= stretches.length) && cands.length <= 8) pick = choose(cands.flatMap((a, i) => cands.slice(i + 1).map((b) => [a, b])), pick);
+    if (!pick || pick.left >= stretches.length) break;
+    tees = pick.tees;
+    best = pick.plan;
+  }
+  if (!best || best.blocked.length || raw.offers === false) return best;
+  // where a link still stays uncovered: the warning, and a T offered in grey when one solves it
+  const solves = (more: Line[]) => {
+    const again = planSplit(doc, { ...raw, cuts: more, offers: false, group: best!.record });
+    return !!again && uncoveredStretches(groupObjects(again)).length === 0;
+  };
+  const o = doc.objects.find((x) => x.id === raw.id)!;
+  const offers = offeredCuts(o, groupObjects(best), best.cuts ?? [], solves);
+  return { ...best, proposals: offers.proposals, uncovered: offers.uncovered };
+}
+
+/**
+ * The cut through E across the piece E lies in, square to its middle line, from
+ * the shape's outline (or a cut) to the outline (or a cut); null where E is at a
+ * testata of its piece already (within half a millimetre: a last short stitch
+ * reaches it) or no cut fits.
+ */
+function cutAtE(shape: DesignObject, plan: SplitPlan, E: Vec2): Line | null {
+  const regions = regionsOf(shape);
+  const cuts = countingCuts(regions, plan.cuts ?? []);
+  const pieces = groupObjects(plan).filter((x) => x.stitch.type === "satin");
+  if (!pieces.length) return null;
+  const distTo = (x: DesignObject) => (nearOutline(pieceOutline(x), E, 0) ? 0 : Math.min(...pieceOutline(x).map((v) => len(sub(v, E)))));
+  const piece = pieces.reduce((p, x) => (distTo(x) < distTo(p) ? x : p));
+  if (distTo(piece) > 0.5) return null;
+  const a = piece.paths[0].nodes.map((n) => n.p);
+  const b = piece.paths[1].nodes.map((n) => n.p);
+  const mids = a.slice(0, Math.min(a.length, b.length)).map((p, i) => midOf(p, b[i])).filter((q, i, arr) => i === 0 || len(sub(q, arr[i - 1])) > 1e-9);
+  if (mids.length < 2) return null;
+  const mc = cumulative(mids);
+  const L = mc[mc.length - 1];
+  let at = 0;
+  let best = Infinity;
+  for (let i = 1; i < mids.length; i++) {
+    const s2 = sub(mids[i], mids[i - 1]);
+    const l2 = dot(s2, s2);
+    const t = l2 < 1e-18 ? 0 : Math.max(0, Math.min(1, dot(sub(E, mids[i - 1]), s2) / l2));
+    const d = len(sub(E, add(mids[i - 1], mul(s2, t))));
+    if (d < best) (best = d), (at = mc[i - 1] + t * (mc[i] - mc[i - 1]));
+  }
+  const M = pointAt(mids, mc, at);
+  // at a testata, or on a cut already: nothing to cut
+  const ends = [0, a.length - 1].map((k) => [a[Math.min(k, a.length - 1)], b[Math.min(k, b.length - 1)]] as Line);
+  const toLine = (l: Line, q: Vec2) => {
+    const e = sub(l[1], l[0]);
+    const l2 = dot(e, e);
+    const t = l2 < 1e-18 ? 0 : Math.max(0, Math.min(1, dot(sub(q, l[0]), e) / l2));
+    return len(sub(q, add(l[0], mul(e, t))));
+  };
+  if ([...ends, ...cuts].some((l) => toLine(l, M) <= 0.5)) return null;
+  const tg = unit(sub(pointAt(mids, mc, Math.min(L, at + 1)), pointAt(mids, mc, Math.max(0, at - 1))));
+  if (!tg[0] && !tg[1]) return null;
+  const n: Vec2 = [-tg[1], tg[0]];
+  // each way across: the nearest crossing of the shape's outlines and the cuts
+  const edges: Line[] = [...regions.flatMap((r) => [r.outer.map((v) => v.p), ...r.holes.map((h) => h.map((v) => v.p))]).flatMap((ring) => ring.map((p, i) => [p, ring[(i + 1) % ring.length]] as Line)), ...cuts];
+  const side = (dir: Vec2): Vec2 | null => {
+    let hit = Infinity;
+    for (const [q0, q1] of edges) {
+      const ed = sub(q1, q0);
+      const den = cross(dir, ed);
+      if (Math.abs(den) < 1e-12) continue;
+      const w = sub(q0, M);
+      const s = cross(w, ed) / den;
+      const u = cross(w, dir) / den;
+      if (u >= -1e-9 && u <= 1 + 1e-9 && s > 1e-6) hit = Math.min(hit, s);
+    }
+    return Number.isFinite(hit) ? add(M, mul(dir, hit)) : null;
+  };
+  const p0 = side(n);
+  const p1 = side(mul(n, -1));
+  if (!p0 || !p1) return null;
+  const line: Line = [tidyPoint(p0), tidyPoint(p1)];
+  return cutKinds(regions, [...cuts, line]).counts[cuts.length] ? line : null;
+}
+
+/** The group's objects in their order (pieces and links) in a plan's document. */
+function groupObjects(p: SplitPlan): DesignObject[] {
+  const g = p.doc.nova?.splitGroups?.find((x) => x.id === p.record);
+  const ids = new Set([...(g?.pieceIds ?? []), ...(g?.linkIds ?? [])]);
+  return p.doc.objects.filter((x) => ids.has(x.id));
+}
+
+function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPlan | null {
   // the lines as the group keeps them (6 decimals, as in the .nsd): made again from
   // the record, the satins come out exactly the same
   const tidyLine = (l: Line): Line => [tidyPoint(l[0]), tidyPoint(l[1])];
@@ -1521,7 +1659,7 @@ export function planSplit(doc: StitchDocument, raw: SplitParams): SplitPlan | nu
   const status = lineStatus(o, { cuts: params.cuts ?? [], directions: params.directions ?? [] });
   // ordinary cuts first, T's after their bases; the pieces meet on the cut, the
   // overlap is added at the columns' ends
-  const cuts = countingCuts(regionsOf(o), params.cuts ?? []);
+  const cuts = countingCuts(regionsOf(o), [...(params.cuts ?? []), ...tees]);
   const directions = (params.directions ?? []).filter((_, k) => status.directions[k]);
   for (const cut of cuts) parts = cutParts(parts, cut, 0);
   // an Overlap corner parts the arms where a Mitred corner would cut them; each arm then goes on to the outer tip
@@ -1581,7 +1719,7 @@ export function planSplit(doc: StitchDocument, raw: SplitParams): SplitPlan | nu
       ...(group ? { group } : o.group ? { group: o.group } : {}),
     });
   });
-  if (blocked.length) return { doc, parts: made.length, auto: autoDir, blocked, overlap, made: [], proposals: [], uncovered: 0 };
+  if (blocked.length) return { doc, parts: made.length, auto: autoDir, blocked, overlap, made: [], proposals: [], uncovered: 0, cuts: params.cuts ?? [] };
   if (!made.length) return null;
   // the sewing order: satins in the order and way the sequence gives, running links between
   const pieces = made.map((m) => ({ id: m.id, rails: [m.paths[0].nodes.map((x) => x.p), m.paths[1].nodes.map((x) => x.p)] as [Vec2[], Vec2[]] }));
@@ -1591,7 +1729,7 @@ export function planSplit(doc: StitchDocument, raw: SplitParams): SplitPlan | nu
   // first the contour underlay of the whole shape, from the outline's point nearest the start
   // (one object, Signor Poletti 02/12), then the columns in a row
   const contour = contourOf(o, S);
-  const steps = sequence(pieces, S, E);
+  const steps = sequence(pieces, S, E, { exactEnd: !!params.end });
   if (contour.length > 1) steps.unshift({ kind: "run", path: [contour[contour.length - 1], S] });
   const byId = new Map(made.map((m) => [m.id, m]));
   const ordered: DesignObject[] = [];
@@ -1609,10 +1747,11 @@ export function planSplit(doc: StitchDocument, raw: SplitParams): SplitPlan | nu
     });
   let run: Vec2[] = [];
   let links = 0;
-  const flush = () => {
+  // (the last run, to E, is kept however short: the group ends on E)
+  const flush = (last = false) => {
     const pts = run.filter((q, i) => i === 0 || len(sub(q, run[i - 1])) > 1e-6);
     run = [];
-    if (pts.length < 2 || pts.slice(1).reduce((l, q, i) => l + len(sub(q, pts[i])), 0) < 0.3) return;
+    if (pts.length < 2 || (!last && pts.slice(1).reduce((l, q, i) => l + len(sub(q, pts[i])), 0) < 0.3)) return;
     links++;
     ordered.push({
       id: uid(),
@@ -1624,6 +1763,8 @@ export function planSplit(doc: StitchDocument, raw: SplitParams): SplitPlan | nu
       stitch: { ...defaultStitch("running"), length: 2 } as StitchParams,
       trimAfter: false,
       stopAfter: false,
+      // the last run is sewn towards E, wherever the satin before it ended
+      ...(last ? { start: pts[0], end: pts[pts.length - 1] } : {}),
     });
   };
   for (const st of steps) {
@@ -1639,7 +1780,7 @@ export function planSplit(doc: StitchDocument, raw: SplitParams): SplitPlan | nu
       ordered.push({ ...m, stitch: { ...m.stitch, reverse: st.reverse } as StitchParams });
     }
   }
-  flush();
+  flush(!!params.end);
   ordered.push(...byId.values());
   // inside the group the thread is never cut: each object joins the next (sewn through,
   // no locks), but where the sequence jumps; after the last one Filum decides as usual
@@ -1675,16 +1816,7 @@ export function planSplit(doc: StitchDocument, raw: SplitParams): SplitPlan | nu
   const at = others.findIndex((x) => x.id === record.id);
   const splitGroups = at >= 0 ? others.map((x, k) => (k === at ? record : x)) : [...others, record];
   const withGroup: StitchDocument = { ...out, nova: { schemaVersion: out.nova?.schemaVersion ?? 1, ...out.nova, splitGroups } };
-  // where a link stays uncovered: the warning, and the T that solves it (checked by making the group with it)
-  const solves = (more: Line[]) => {
-    const again = planSplit(doc, { ...raw, cuts: more, offers: false, group: record.id });
-    if (!again) return false;
-    const g2 = again.doc.nova?.splitGroups?.find((x) => x.id === record.id);
-    const ids = new Set([...(g2?.pieceIds ?? []), ...(g2?.linkIds ?? [])]);
-    return uncoveredStretches(again.doc.objects.filter((x) => ids.has(x.id))).length === 0;
-  };
-  const offers = raw.offers === false ? { proposals: [], uncovered: 0 } : offeredCuts(o, final, params.cuts, solves);
-  return { doc: withGroup, parts: made.length, auto: autoDir, blocked, overlap, made: made.map((m) => m.id), proposals: offers.proposals, uncovered: offers.uncovered, ends: { start: S, end: E } };
+  return { doc: withGroup, parts: made.length, auto: autoDir, blocked, overlap, made: made.map((m) => m.id), proposals: [], uncovered: 0, ends: { start: S, end: E }, record: record.id, cuts: params.cuts ?? [] };
 }
 
 /** m.split.apply: the shape replaced by its satins (one undo step through runCommand). */
@@ -1771,23 +1903,28 @@ function offeredCuts(shape: DesignObject, ordered: DesignObject[], cuts: Line[],
   const stretches = uncoveredStretches(ordered);
   const proposals: Line[] = [];
   for (const st of stretches) {
-    const later = ordered.slice(st.k + 1).filter((x) => x.stitch.type === "satin").map(pieceOutline);
-    const earlier = ordered.slice(0, st.k).filter((x) => x.stitch.type === "satin");
-    const middle = st.points[Math.floor(st.points.length / 2)];
-    const over = earlier.find((x) => nearOutline(pieceOutline(x), middle, 0.05));
-    if (!over) continue;
-    // the joint: the stretch's end nearest a piece sewn after
-    const toLater = (q: Vec2) => Math.min(...later.map((poly) => (nearOutline(poly, q, 0) ? 0 : Math.min(...poly.map((v) => len(sub(v, q)))))));
-    const [p0, p1] = [st.points[0], st.points[st.points.length - 1]];
-    const joint = toLater(p0) < toLater(p1) ? p0 : p1;
-    const tee = teeAcross(shape, over, joint, [...cuts, ...proposals]);
+    const tee = teeFor(shape, ordered, st, [...cuts, ...proposals]);
     if (tee && solves([...cuts, ...proposals, tee])) proposals.push(tee);
   }
   return { proposals, uncovered: stretches.length };
 }
 
+/** The T across the satin an uncovered stretch runs over, at the height of the joint (null: none). */
+function teeFor(shape: DesignObject, ordered: DesignObject[], st: { k: number; points: Vec2[] }, cuts: Line[], place: "joint" | 0 | 1 = "joint"): Line | null {
+  const later = ordered.slice(st.k + 1).filter((x) => x.stitch.type === "satin").map(pieceOutline);
+  const earlier = ordered.slice(0, st.k).filter((x) => x.stitch.type === "satin");
+  const middle = st.points[Math.floor(st.points.length / 2)];
+  const over = earlier.find((x) => nearOutline(pieceOutline(x), middle, 0.05));
+  if (!over) return null;
+  // the joint: the stretch's end nearest a piece sewn after
+  const toLater = (q: Vec2) => Math.min(...later.map((poly) => (nearOutline(poly, q, 0) ? 0 : Math.min(...poly.map((v) => len(sub(v, q)))))));
+  const [p0, p1] = [st.points[0], st.points[st.points.length - 1]];
+  const joint = toLater(p0) < toLater(p1) ? p0 : p1;
+  return teeAcross(shape, over, joint, cuts, place);
+}
+
 /** A T across `piece` at the joint: from the cut nearest the joint, across the column, to the shape's own outline. */
-function teeAcross(shape: DesignObject, piece: DesignObject, joint: Vec2, cuts: Line[]): Line | null {
+function teeAcross(shape: DesignObject, piece: DesignObject, joint: Vec2, cuts: Line[], place: "joint" | 0 | 1 = "joint"): Line | null {
   const regions = regionsOf(shape);
   const { counts } = cutKinds(regions, cuts);
   // the base: the counting cut nearest the joint (the cut towards the piece joined at the side)
@@ -1804,7 +1941,13 @@ function teeAcross(shape: DesignObject, piece: DesignObject, joint: Vec2, cuts: 
   if (!base || bd > 1.5) return null;
   const c: Line = base;
   const e = sub(c[1], c[0]);
-  const B = add(c[0], mul(e, Math.max(0.02, Math.min(0.98, dot(sub(joint, c[0]), e) / dot(e, e)))));
+  // at the height of the joint; right at an end of the base on the shape's outline, from there
+  // (no sliver of a piece between the T and the corner)
+  const tj = dot(sub(joint, c[0]), e) / dot(e, e);
+  const L = len(e);
+  const onEdge = (q: Vec2) => len(sub(snapToOutline(shape, q), q)) < 1e-6;
+  if (place !== "joint" && !onEdge(c[place])) return null;
+  const B = place !== "joint" ? c[place] : tj * L < 0.3 && onEdge(c[0]) ? c[0] : (1 - tj) * L < 0.3 && onEdge(c[1]) ? c[1] : add(c[0], mul(e, Math.max(0.02, Math.min(0.98, tj))));
   // the column's direction near B (over a few millimetres), and the way across it into the piece
   const a = piece.paths[0].nodes.map((n) => n.p);
   const b = piece.paths[1].nodes.map((n) => n.p);

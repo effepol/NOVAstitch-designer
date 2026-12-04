@@ -4,7 +4,7 @@ NOVAstitch Designer is free software (GPL-3 licence) for **digitizing embroidery
 
 The program helps the digitizer: it is the digitizer who decides the shapes, the stitch types, the directions and the sewing order. NOVAstitch Designer provides the tools, the right starting values for the fabric, and the checks on what would sew badly.
 
-This manual describes version 0.3, in Studio mode.
+This manual describes version 0.5, in Studio mode.
 
 ## How to read this manual
 

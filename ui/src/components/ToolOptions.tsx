@@ -14,6 +14,7 @@ import { GradientBarCompact, KindPicker, RowStylePicker } from "./GradientPanel"
 import { Num } from "./ui";
 import { GuideActions } from "./SatinGuides";
 import { t, tn } from "../nova/i18n/filum";
+import { t as coreT } from "../nova/core/i18n";
 
 type DrawTool = "pen" | "curve" | "freehand" | "satin";
 
@@ -88,6 +89,7 @@ export function ToolOptionsBar({ tool }: { tool: DrawTool }) {
           <label className="ctx-field" title={t("filum.barre.column_width")}>
             <MoveHorizontal size={13} />
             <span className="sr-only">{t("filum.barre.column_width")}</span>
+            <span className="ctx-label">{t("filum.barre.width")}</span>
             <Num value={opts.freehand.width} unit="mm" step={0.1} min={0.5} max={12} onChange={(v) => set("freehand", { width: v })} />
           </label>
         )}
@@ -133,6 +135,7 @@ export function ToolOptionsBar({ tool }: { tool: DrawTool }) {
       <label className="ctx-field" title={t("filum.barre.width_of_the_next_point")}>
         <MoveHorizontal size={13} />
         <span className="sr-only">{t("filum.barre.width_of_the_next_point")}</span>
+            <span className="ctx-label">{t("filum.barre.width")}</span>
         <Num value={opts.satin.width} unit="mm" step={0.1} min={0.3} max={15} onChange={(v) => set("satin", { width: v })} />
       </label>
       <span className="ctx-help">
@@ -170,10 +173,10 @@ export function GradientToolBar() {
   if (ramped || gmode !== "colour") return <RampToolBar modeSeg={modeSeg} />;
   const help =
     kind === "mesh"
-      ? "Click inside to add mesh lines (on a line: one crossing line) · drag nodes · Shift-click to select several · Alt-click / Del removes lines · pick a thread to colour the selection"
+      ? coreT("core.gradient.help_mesh")
       : kind === "freeform"
-        ? "Click the shape to add a point · drag points · drag the ring square to set the spread · Alt-click / Del deletes · pick a thread to colour the selection"
-        : "Drag the ends · drag stops along the line · click the line to add a stop · Alt-click a stop to remove it";
+        ? coreT("core.gradient.help_freeform")
+        : coreT("core.gradient.help_linear");
   return (
     <div className="contextbar">
       <span className="obj-name">

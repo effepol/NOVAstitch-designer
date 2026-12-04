@@ -6,6 +6,8 @@ import { flatten, normAngle, objectBoundsCached } from "../lib/geometry";
 import type { DesignObject, PlanData, Vec2 } from "../types";
 import { FLAG } from "../types";
 import { t } from "../nova/i18n/filum";
+import { t as coreT } from "../nova/core/i18n";
+import { decimal } from "../nova/core/numbers";
 import { snapPins } from "../nova/sequence/snap";
 import { inBranch } from "../nova/sequence/branch";
 
@@ -202,7 +204,7 @@ export function dragHandle(o: DesignObject, h: Handle, p: Vec2, scale: number, s
       const max = st.method === "stipple" || st.method === "hilbert" ? 4 : 2;
       let s = Math.min(max, Math.max(0.1, pxToSpacing(px)));
       s = snap ? Math.round(s * 20) / 20 : r2(s);
-      return { object: { ...o, stitch: { ...st, rowSpacing: s } }, label: t("filum.barre.spacing_v1_mm", { v1: s.toFixed(2) }) };
+      return { object: { ...o, stitch: { ...st, rowSpacing: s } }, label: t("filum.barre.spacing_v1_mm", { v1: decimal(s) }) };
     }
     case "center": {
       if (st.type !== "fill") break;
@@ -219,7 +221,7 @@ export function dragHandle(o: DesignObject, h: Handle, p: Vec2, scale: number, s
       let w = 2 * Math.abs((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]);
       w = Math.min(15, Math.max(0.3, w));
       w = snap ? Math.round(w * 2) / 2 : r2(w, 20);
-      return { object: { ...o, stitch: { ...st, width: w } }, label: t("filum.barre.width_v1_mm", { v1: w.toFixed(2) }) };
+      return { object: { ...o, stitch: { ...st, width: w } }, label: t("filum.barre.width_v1_mm", { v1: decimal(w) }) };
     }
     case "guide": {
       const line = st.type === "fill" ? st.guide : st.type === "running" && st.ripple?.guide?.length === 1 ? st.ripple.guide[0] : undefined;
@@ -245,7 +247,7 @@ export function dragHandle(o: DesignObject, h: Handle, p: Vec2, scale: number, s
           n[other] = [n.p[0] + (d[0] / l) * len, n.p[1] + (d[1] / l) * len];
         }
       }
-      const label = "Guide line" + (h.part !== "p" ? " · Shift: break the curve" : "");
+      const label = h.part !== "p" ? coreT("core.guide.line_break") : coreT("core.guide.line");
       if (st.type === "running" && st.ripple) return { object: { ...o, stitch: { ...st, ripple: { ...st.ripple, guide: [{ ...line, nodes }] } } }, label };
       if (st.type === "fill") return { object: { ...o, stitch: { ...st, guide: { ...line, nodes } } }, label };
       break;

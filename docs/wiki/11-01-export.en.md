@@ -60,7 +60,6 @@ If you hover over a format the chosen machine does not read, the program says so
 After the machine formats come two buttons for projects:
 
 - **.SVG** — «Ink/Stitch, editable»: an SVG with Ink/Stitch parameters, to open in Inkscape with Ink/Stitch. **File ▸ Export Ink/Stitch SVG** makes the same file;
-- **.FILUM** — «Project, lossless»: the design in Filum's project format. NOVAstitch Designer's project is the `.nsd`, which you save with **File ▸ Save**.
 
 The thread lists and the stitch data (TXT, COL, EDR, INF, CSV) are explained in [11.3](11-03-print-threadlist.en.md); the PNG pictures further down this page.
 

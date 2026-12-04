@@ -11,10 +11,10 @@ fn root() -> PathBuf {
 
 #[test]
 fn the_committed_schema_is_up_to_date() {
-    let committed = std::fs::read_to_string(root().join(nova_schema_gen::CORE_PATH)).expect("schema/filum-core.schema.json is committed");
+    let committed = std::fs::read_to_string(root().join(nova_schema_gen::CORE_PATH)).expect("schema/core.schema.json is committed");
     assert!(
         committed == nova_schema_gen::core_schema_text(),
-        "schema/filum-core.schema.json is not what the Rust types give: run `cargo run -p nova-schema-gen` and commit it"
+        "schema/core.schema.json is not what the Rust types give: run `cargo run -p nova-schema-gen` and commit it"
     );
 }
 

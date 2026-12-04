@@ -1,4 +1,4 @@
-//! Writes schema/filum-core.schema.json (run from the repository's root):
+//! Writes schema/core.schema.json (run from the repository's root):
 //!
 //! ```text
 //! cargo run -p nova-schema-gen

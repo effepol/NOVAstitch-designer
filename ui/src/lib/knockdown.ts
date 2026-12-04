@@ -87,10 +87,10 @@ export async function createKnockdown(o: KnockdownSelectionOptions): Promise<num
   const color = (o.color || s.fabricColor || "#f4f1ea").toLowerCase();
   const st = useStore.getState();
   const existing = st.doc.threads.find((t) => t.color.toLowerCase() === color);
-  const thread = existing ?? { id: uid("t"), name: "Knockdown", color, brand: "", code: "" };
+  const thread = existing ?? { id: uid("t"), name: t("filum.finestre.knockdown"), color, brand: "", code: "" };
   const obj: DesignObject = {
     id: uid(),
-    name: o.frame === "none" ? "Knockdown" : o.frame === "rect" ? t("filum.dati.knockdown_rect") : t("filum.dati.knockdown_circle"),
+    name: o.frame === "none" ? t("filum.finestre.knockdown") : o.frame === "rect" ? t("filum.dati.knockdown_rect") : t("filum.dati.knockdown_circle"),
     thread: thread.id,
     visible: true,
     locked: false,

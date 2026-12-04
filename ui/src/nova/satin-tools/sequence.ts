@@ -12,6 +12,13 @@
 // from the nearest point of a piece sewn after it, with two jumps (there and
 // back); whether a jump is trimmed is the machine's setting.
 //
+// Branching (Signor Poletti, 04/12): the trunk goes from junction to junction
+// (a step onto the side of a piece counts more); on the trunk, the branches
+// hanging at the junction a satin ends on are reached after it, from there, so
+// nothing runs back over a satin just sewn; links into and out of a piece go along
+// the last stitch of the satin just sewn where it leads there. Where a link would
+// still cross a satin already sewn, planSplit parts the column at the joint.
+//
 // After Ink/Stitch's «Auto-route satin columns» (lib/stitches/auto_satin.py,
 // GPL-3, credited in NOTICE): a walk from the start to the end that visits every
 // satin, going down side branches with running stitches and sewing them on the
@@ -51,6 +58,21 @@ function distToPoly(poly: Vec2[], q: Vec2): number {
     const l2 = dot(e, e);
     const t = l2 < 1e-18 ? 0 : Math.max(0, Math.min(1, dot(sub(q, a), e) / l2));
     best = Math.min(best, len(sub(q, add(a, mul(e, t)))));
+  }
+  return best;
+}
+
+/** The point of a closed outline nearest q. */
+function nearestOn(poly: Vec2[], q: Vec2): Vec2 {
+  if (inside(poly, q)) return q;
+  let best: Vec2 = poly[0];
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i];
+    const e = sub(poly[(i + 1) % poly.length], a);
+    const l2 = dot(e, e);
+    const t = l2 < 1e-18 ? 0 : Math.max(0, Math.min(1, dot(sub(q, a), e) / l2));
+    const p = add(a, mul(e, t));
+    if (len(sub(p, q)) < len(sub(best, q))) best = p;
   }
   return best;
 }
@@ -120,7 +142,7 @@ interface Touch {
  * The sewing sequence of the pieces from `start` to `end` (null: the
  * leftmost and the rightmost end of the pieces, as Ink/Stitch does).
  */
-export function sequence(pieces: Piece[], start: Vec2 | null, end: Vec2 | null): Step[] {
+export function sequence(pieces: Piece[], start: Vec2 | null, end: Vec2 | null, opts: { exactEnd?: boolean } = {}): Step[] {
   const cols = pieces.map((p) => new Column(p));
   const n = cols.length;
   if (!n) return [];
@@ -159,19 +181,39 @@ export function sequence(pieces: Piece[], start: Vec2 | null, end: Vec2 | null):
   for (const t of touches) part[root(t.a)] = root(t.b);
   const s0 = pieceAt(S);
   const main = cols.map((_, i) => i).filter((i) => root(i) === root(s0));
-  const e0 = pieceAt(E, main);
 
-  // a tree over the joined pieces from the start piece (breadth first)
+  // a tree over the joined pieces from the start piece: the fewest steps, a step where
+  // one piece joins the side of another (not at a junction of their ends) counting
+  // more, so the trunk goes from end to end and the side branches hang off it
+  const nearEnd = (i: number, q: Vec2): boolean => {
+    const [a, b] = cols[i].piece.rails;
+    const last = Math.min(a.length, b.length) - 1;
+    return [0, last].some((k) => len(sub(q, mid(a[k], b[k]))) <= len(sub(a[k], b[k])) / 2 + 0.6);
+  };
+  const stepCost = (i: number, j: number) => (touchPoints(i, j).some((q) => nearEnd(i, q) && nearEnd(j, q)) ? 1 : 3);
   const parent = new Map<number, number>([[s0, -1]]);
-  const queue = [s0];
-  while (queue.length) {
-    const i = queue.shift()!;
-    for (const j of neighbours(i))
-      if (!parent.has(j)) {
-        parent.set(j, i);
-        queue.push(j);
+  const dist = new Map<number, number>([[s0, 0]]);
+  {
+    const done = new Set<number>();
+    for (;;) {
+      let i = -1;
+      for (const [k, d] of dist) if (!done.has(k) && (i < 0 || d < dist.get(i)! || (d === dist.get(i)! && k < i))) i = k;
+      if (i < 0) break;
+      done.add(i);
+      for (const j of neighbours(i)) {
+        if (done.has(j)) continue;
+        const d = dist.get(i)! + stepCost(i, j);
+        if (!dist.has(j) || d < dist.get(j)!) {
+          dist.set(j, d);
+          parent.set(j, i);
+        }
       }
+    }
   }
+  // the piece the group ends in: where E lies on the joint of two (a piece cut at E),
+  // the one farther from the start, so the other is sewn on the way to it
+  const holdE = main.filter((i) => cols[i].holds(E));
+  const e0 = holdE.length > 1 ? holdE.reduce((p, i) => ((dist.get(i) ?? 0) > (dist.get(p) ?? 0) ? i : p)) : pieceAt(E, main);
   const trunk: number[] = [];
   for (let i = e0; i !== -1; i = parent.get(i)!) trunk.unshift(i);
 
@@ -211,8 +253,20 @@ export function sequence(pieces: Piece[], start: Vec2 | null, end: Vec2 | null):
     children.get(best.from)!.push({ kind: "apart", piece: best.to, here: best.here, there: best.there, tree });
   }
 
+  /** Whether piece j joins piece i at i's end N (the middle of its end rung, within half its width and a little more). */
+  const atEnd = (i: number, j: number, N: number): boolean => {
+    const c = cols[i];
+    const [a, b] = c.piece.rails;
+    const k = N === 0 ? 0 : Math.min(a.length, b.length) - 1;
+    const reach = len(sub(a[k], b[k])) / 2 + 0.6;
+    const endPt = c.at(N);
+    return touchPoints(i, j).some((q) => len(sub(q, endPt)) <= reach);
+  };
+
   const steps: Step[] = [];
   let pos: Vec2 = S;
+  /** The last stitch of the satin just sewn (a link may run along it). */
+  let lastRung: [Vec2, Vec2] | null = null;
   const runTo = (path: Vec2[]) => {
     const pts = [pos, ...path].filter((q, i, arr) => i === 0 || len(sub(q, arr[i - 1])) > 1e-6);
     if (pts.length > 1) steps.push({ kind: "run", path: pts });
@@ -224,7 +278,7 @@ export function sequence(pieces: Piece[], start: Vec2 | null, end: Vec2 | null):
    * hangs off it (inside it, which its satin covers), then sew it in satin
    * ending at the end nearest `target`. Returns where the satin ended.
    */
-  const sew = (i: number, entry: number, target: number): number => {
+  const sew = (i: number, entry: number, target: number, next: number | null = null): number => {
     const c = cols[i];
     const N = Math.abs(target) <= Math.abs(c.L - target) ? 0 : c.L;
     const F = N === 0 ? c.L : 0;
@@ -235,8 +289,13 @@ export function sequence(pieces: Piece[], start: Vec2 | null, end: Vec2 | null):
       const at = pts.length ? c.project(pts.reduce((p, q) => (Math.abs(c.project(q) - entry) < Math.abs(c.project(p) - entry) ? q : p))) : c.project(cols[ch.piece].mids[0]);
       return { ch, at };
     });
-    const towardN = hung.filter((h) => (N === 0 ? h.at < entry : h.at > entry)).sort((p, q) => Math.abs(p.at - entry) - Math.abs(q.at - entry));
-    const towardF = hung.filter((h) => !towardN.includes(h)).sort((p, q) => Math.abs(p.at - entry) - Math.abs(q.at - entry));
+    // on the trunk, a branch hanging at the end the satin goes to is reached after it, from
+    // that end (the junction): nothing runs back over the satin just sewn
+    // (only where the trunk goes on from that junction too)
+    const atExit = next !== null && atEnd(i, next, N) ? hung.filter((h) => h.ch.kind === "joined" && atEnd(i, h.ch.piece, N)) : [];
+    const before = hung.filter((h) => !atExit.includes(h));
+    const towardN = before.filter((h) => (N === 0 ? h.at < entry : h.at > entry)).sort((p, q) => Math.abs(p.at - entry) - Math.abs(q.at - entry));
+    const towardF = before.filter((h) => !towardN.includes(h)).sort((p, q) => Math.abs(p.at - entry) - Math.abs(q.at - entry));
     let here = entry;
     const go = (d: number) => {
       runTo(c.along(here, d));
@@ -258,14 +317,9 @@ export function sequence(pieces: Piece[], start: Vec2 | null, end: Vec2 | null):
         const cj = cols[j];
         const entryJ = cj.project(c.at(h.at));
         runTo([cj.at(entryJ)]);
-        const endJ = branch(j, entryJ);
-        // back into this piece where the branch ended (its nearest touch with it)
-        const endPt = cj.at(endJ);
-        const pts = touchPoints(i, j);
-        const ret = pts.length ? pts.reduce((p, q) => (len(sub(q, endPt)) < len(sub(p, endPt)) ? q : p)) : endPt;
-        runTo([ret]);
-        here = c.project(ret);
-        runTo([c.at(here)]);
+        branch(j, entryJ);
+        // back into this piece from where the branch ended (along its last stitch where it leads there)
+        here = enter(i);
       }
     };
     for (const h of towardN) visit(h);
@@ -273,7 +327,40 @@ export function sequence(pieces: Piece[], start: Vec2 | null, end: Vec2 | null):
     go(F);
     steps.push({ kind: "satin", id: c.piece.id, reverse: F !== 0 });
     pos = c.at(N);
+    {
+      const [a, b] = c.piece.rails;
+      const k = N === 0 ? 0 : Math.min(a.length, b.length) - 1;
+      lastRung = [a[k], b[k]];
+    }
+    // the branches at the junction the satin ended on: each reached with running stitches
+    // along its middle and sewn coming back, covering them
+    for (const h of atExit) {
+      const j = (h.ch as { piece: number }).piece;
+      branch(j, enter(j));
+    }
     return N;
+  };
+  /** Into piece j from where the thread is: straight to its outline, then to its middle line (inside it). */
+  const enter = (j: number): number => {
+    const cj = cols[j];
+    // along the last stitch of the satin just sewn, when it leads into the piece (the stitch covers it)
+    if (lastRung && distToPoly([lastRung[0], lastRung[1]], pos) <= 0.05)
+      for (const to of lastRung) {
+        const n = Math.max(1, Math.ceil(len(sub(to, pos)) / 0.05));
+        for (let k = 0; k <= n; k++) {
+          const q = add(pos, mul(sub(to, pos), k / n));
+          // (or within a quarter of a millimetre of it, where the piece's end is at the satin's corner)
+          if (!cj.holds(q, 0.25)) continue;
+          const edge = nearestOn(cj.outline, q);
+          const d = cj.project(edge);
+          runTo([q, edge, cj.at(d)]);
+          return d;
+        }
+      }
+    const edge = nearestOn(cj.outline, pos);
+    const d = cj.project(edge);
+    runTo([edge, cj.at(d)]);
+    return d;
   };
   /** A branch: reached inside itself at `entry`, sewn in satin back towards where it was entered. */
   const branch = (j: number, entry: number): number => sew(j, entry, entry);
@@ -290,17 +377,17 @@ export function sequence(pieces: Piece[], start: Vec2 | null, end: Vec2 | null):
       const pts = touchPoints(i, next);
       target = pts.length ? c.project(pts[0]) : c.project(cols[next].mids[0]);
     }
-    const done = sew(i, entry, target);
-    if (next !== undefined) {
-      const cn = cols[next];
-      const from = c.at(done);
-      // into the next piece at the touch nearest where this one ended
-      const pts = touchPoints(i, next);
-      const to = pts.length ? pts.reduce((p, q) => (len(sub(q, from)) < len(sub(p, from)) ? q : p)) : cn.at(0);
-      runTo([to]);
-      entry = cn.project(to);
-      runTo([cn.at(entry)]);
-    }
+    // the last piece ends the group: what hangs off it is sewn before it
+    sew(i, entry, target, next ?? null);
+    // into the next piece from where the thread is (the end of this satin, or of the last branch sewn there)
+    if (next !== undefined) entry = enter(next);
+  }
+  // the group ends exactly on E (Signor Poletti, 04/12): along the last stitch of the satin
+  // that ends there (E within half a millimetre of a testata: a short stitch onto it)
+  if (opts.exactEnd && lastRung && distToPoly(lastRung, E) <= 0.6) {
+    // (from the rung's corner when the satin ends right on E: its last stitch is on a rail)
+    if (len(sub(pos, E)) <= 1e-6) pos = lastRung[0];
+    runTo([E]);
   }
   return steps;
 }

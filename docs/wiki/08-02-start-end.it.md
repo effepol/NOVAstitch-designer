@@ -91,7 +91,7 @@ Una fermatura riaccesa dalla **Sequenza** prende la forma scelta per tutto il di
 
 ## Lo stop
 
-**Stop dopo** (nella **Sequenza**) o **Fermata dopo** (nella sezione **Comandi**) ferma la macchina dopo l'oggetto: «Pausa della macchina (applicazione, spugna per il rilievo, …)». Prima di fermarsi la macchina taglia il filo.
+**Stop dopo** (nella **Sequenza** e nella sezione **Comandi**) ferma la macchina dopo l'oggetto: «Pausa della macchina (applicazione, spugna per il rilievo, …)». Prima di fermarsi la macchina taglia il filo.
 
 ## Le opzioni della sezione Comandi
 
@@ -102,7 +102,7 @@ Nel pannello **Proprietà**, la sezione **Comandi** ([4.1](04-01-properties.it.m
 | **Punto di partenza** | Dove l'oggetto comincia: le coordinate di **S**. **Ripristina** torna alla scelta del programma | «Il più vicino all'ultimo oggetto» | |
 | **Punto di arrivo** | Dove l'oggetto finisce: le coordinate di **E**. **Ripristina** come sopra | «Automatico» | |
 | **Rasafilo dopo** | Taglia il filo dopo l'oggetto | spento | |
-| **Fermata dopo** | Ferma la macchina dopo l'oggetto | spento | |
+| **Stop dopo** | Ferma la macchina dopo l'oggetto | spento | |
 | **Fermature** | Dove fare le fermature | Entrambi | Entrambi, Inizio, End, Nessuno |
 | **Forza la fermatura** | Fa le fermature anche quando l'oggetto dopo segue senza rasafilo | spento | |
 | **Punto min.** | Toglie i punti più corti di questa misura | Quello del pannello **Disegno**, sezione **Cucitura** | da 0 a 20 mm |
@@ -110,7 +110,7 @@ Nel pannello **Proprietà**, la sezione **Comandi** ([4.1](04-01-properties.it.m
 
 Finché **Punto min.** e **Salto min.** non sono cambiati, il valore è tenue. Dopo, il pulsante **Predefinito** torna al valore del disegno.
 
-Con più oggetti selezionati, **Rasafilo dopo** e **Fermata dopo** valgono per l'ultimo cucito tra loro.
+Con più oggetti selezionati, **Rasafilo dopo** e **Stop dopo** valgono per l'ultimo cucito tra loro.
 
 ## Tasti
 

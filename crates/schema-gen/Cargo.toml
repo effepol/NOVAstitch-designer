@@ -1,6 +1,6 @@
 [package]
 name = "nova-schema-gen"
-description = "NOVAstitch Designer (module a): generates the Filum part of the public .nsd schema (schema/filum-core.schema.json) from the Rust types"
+description = "NOVAstitch Designer (module a): generates the Filum part of the public .nsd schema (schema/core.schema.json) from the Rust types"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

@@ -3,6 +3,7 @@
 // a ZIP (Ink/Stitch zip.py, with its file names and "panelization" repeats).
 
 import { t, tn } from "../nova/i18n/filum";
+import { t as coreT } from "../nova/core/i18n";
 import { engine } from "../engine/client";
 import { useStore } from "../store";
 import type { ExportOptions, StitchDocument } from "../types";
@@ -89,7 +90,7 @@ export async function exportZip(targets: string[], opts: ExportOptions, pics: Pi
   try {
     const entries = [];
     for (const t of targets) entries.push({ name: targetFileName(t, name, true), bytes: await targetBytes(s.doc, t, opts, pics) });
-    const path = await saveFile(`${name}.zip`, zip(entries), [{ name: "ZIP archive", extensions: ["zip"] }]);
+    const path = await saveFile(`${name}.zip`, zip(entries), [{ name: coreT("core.files.zip"), extensions: ["zip"] }]);
     if (path) s.toast(tn("filum.messaggi.exported_zip_n_files", entries.length, { name }), "success");
   } catch (e) {
     s.toast(t("filum.messaggi.export_failed_message", { message: (e as Error).message }), "error");

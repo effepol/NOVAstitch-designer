@@ -5,6 +5,7 @@
 // edge of its range). Each needle sews in its own colour.
 
 import { t } from "../nova/i18n/filum";
+import { t as coreT } from "../nova/core/i18n";
 import type { DesignObject, StitchDocument, Vec2 } from "../types";
 import { flattenSubPath } from "./bezier";
 import { uid } from "./geometry";
@@ -67,7 +68,8 @@ export function segmentLine(pts: Vec2[], sectors: CutworkSector[]): [number, Vec
  */
 export function cutworkSegmentation(doc: StitchDocument, ids: string[], sectors: CutworkSector[] = CUTWORK_SECTORS, opts: { sortByNeedle?: boolean; keepOriginals?: boolean } = {}): StitchDocument {
   const { sortByNeedle = true, keepOriginals = false } = opts;
-  const sel = doc.objects.filter((o) => ids.includes(o.id) && o.paths.length);
+  // NOVAstitch (correzioni della build 0.3.0-3, 04/12): only the running lines are cut, not every selected object
+  const sel = doc.objects.filter((o) => ids.includes(o.id) && o.paths.length && o.stitch.type === "running");
   if (!sel.length) return doc;
   const threads = [...doc.threads];
   const threadFor = (color: string, needle: number) => {
@@ -91,7 +93,7 @@ export function cutworkSegmentation(doc: StitchDocument, ids: string[], sectors:
           obj: {
             ...o,
             id: uid(),
-            name: `${o.name} · needle ${needle + 1}`,
+            name: coreT("core.cutwork.needle", { name: o.name, n: needle + 1 }),
             thread: threadFor(sectors[needle].color, needle),
             paths: [{ closed: false, nodes: piece.map((p) => ({ p })) }],
             stitch: { type: "running", length: 1, tolerance: 0.2, repeats: 1, beanRepeats: 0, cutworkNeedle: needle + 1 },

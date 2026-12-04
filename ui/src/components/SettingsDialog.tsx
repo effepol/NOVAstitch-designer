@@ -8,7 +8,8 @@ import { useState, type ReactNode } from "react";
 import { machineById } from "../lib/machines";
 import { MachineOptions } from "./MachineOptions";
 import { DownloadsPanel } from "./DownloadsPanel";
-import { ACCENTS, DEFAULT_PREFS } from "../lib/prefs";
+import { ACCENTS } from "../lib/prefs";
+import { resetPreferences } from "../nova/core/resetPreferences";
 import { loadMatchOptions, saveMatchOptions, useMyThreads } from "../lib/threads";
 import { MATCH_PRESETS } from "../lib/threadMatch";
 import { DEFAULT_TOOL_OPTIONS, useStore } from "../store";
@@ -182,8 +183,8 @@ function ExportPrefs() {
     <>
       <Section title={t("filum.finestre.export")} hint={t("filum.finestre.the_export_dialog_starts_with")}>
         <Row label={t("filum.finestre.format")}>
-          <select className="select" value={fmt} onChange={(e) => setFmt(e.target.value)}>
-            {["pes", "dst", "jef", "exp", "vp3", "xxx", "pec", "u01", "tbf", "sew", "gcode", "csv", "txt", "col", "edr", "inf", "svg", "filum"].map((f) => (
+          <select className="select" value={fmt === "filum" ? "pes" : fmt} onChange={(e) => setFmt(e.target.value)}>
+            {["pes", "dst", "jef", "exp", "vp3", "xxx", "pec", "u01", "tbf", "sew", "gcode", "csv", "txt", "col", "edr", "inf", "svg"].map((f) => ( // NOVAstitch (04/12): no .filum (not written any more)
               <option key={f} value={f}>
                 .{f.toUpperCase()}
               </option>
@@ -331,7 +332,7 @@ function FilePrefs() {
         </button>
       </Section>
       <Section title={t("filum.finestre.reset")} hint={t("filum.finestre.look_hints_snapping_and_arrow")}>
-        <button className="btn sm" onClick={() => useStore.getState().setPrefs(DEFAULT_PREFS)}>
+        <button className="btn sm" onClick={() => resetPreferences()}>
           {t("filum.finestre.reset_preferences")}
         </button>
       </Section>

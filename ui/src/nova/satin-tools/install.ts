@@ -13,7 +13,7 @@ import { registerSatinToolCommands } from "./commands";
 import { registerSatinTools } from "./tools";
 import { SplitIcon } from "./icons";
 import { editLines, SplitPanel } from "./SplitPanel";
-import { refreshAutoEnds, remadeOldGroups, splitGroupOf } from "./group";
+import { followHandEdits, refreshAutoEnds, remadeOldGroups, splitGroupOf } from "./group";
 import { separateParts } from "./parts";
 import "./texts";
 
@@ -37,7 +37,11 @@ export function installSatinTools(): () => void {
     registerEditPass({
       id: "m.refreshAutoEnds",
       module: "m",
-      pass: ({ after }) => {
+      pass: (change) => {
+        // a group changed by hand unlinks, moved as a whole it follows (04/12); then the program's starts and ends
+        const hand = followHandEdits(change);
+        if (hand.unlinked) queueMicrotask(() => useStore.getState().toast(t("m.split.unlinked")));
+        const after = hand.doc;
         const out = refreshAutoEnds(after);
         if (remadeOldGroups(after, out)) queueMicrotask(() => useStore.getState().toast(t("m.split.oldRules")));
         return out;

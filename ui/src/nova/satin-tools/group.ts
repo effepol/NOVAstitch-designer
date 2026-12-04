@@ -35,14 +35,28 @@ function commonSettings(doc: StitchDocument, g: SplitGroup): SatinParams | null 
   return { ...(rest as SatinParams), reverse: false };
 }
 
-/** The design with the group's pieces and links back to the shape they were made from. */
+/**
+ * The group's thread, taken from its pieces like the settings (Signor Poletti,
+ * 04/12): the one most pieces have; on a tie, the first piece sewn's.
+ */
+export function groupThread(doc: StitchDocument, g: SplitGroup): DesignObject["thread"] {
+  const pieces = doc.objects.filter((o) => g.pieceIds.includes(o.id));
+  if (!pieces.length) return g.source.thread;
+  const key = (o: DesignObject) => JSON.stringify(o.thread);
+  const count = new Map<string, number>();
+  for (const o of pieces) count.set(key(o), (count.get(key(o)) ?? 0) + 1);
+  const most = Math.max(...count.values());
+  return pieces.find((o) => count.get(key(o)) === most)!.thread;
+}
+
+/** The design with the group's pieces and links back to the shape they were made from, in the pieces' thread. */
 function withSource(doc: StitchDocument, g: SplitGroup): StitchDocument | null {
   const ids = new Set([...g.pieceIds, ...g.linkIds]);
   const at = doc.objects.findIndex((o) => ids.has(o.id));
   if (at < 0) return null;
   const objects = doc.objects.filter((o) => !ids.has(o.id));
   const before = doc.objects.slice(0, at).filter((o) => !ids.has(o.id)).length;
-  objects.splice(before, 0, g.source);
+  objects.splice(before, 0, { ...g.source, thread: groupThread(doc, g) });
   return { ...doc, objects };
 }
 
@@ -87,8 +101,8 @@ const recordOf = (doc: StitchDocument, id: string) => groupsOf(doc).find((g) => 
 
 /**
  * Every making again checks the pieces first (Architect, 01/12 evening): a piece
- * or a link deleted or changed by hand unlinks the group instead, in the same
- * step; a deleted piece is never made again.
+ * or a link deleted by hand unlinks the group instead, in the same step; a
+ * deleted piece is never made again.
  */
 function remake(doc: StitchDocument, g: SplitGroup, over: Parameters<typeof regenerate>[2]): StitchDocument {
   if (splitGroupState(doc, g).state !== "ok") return unlinkGroup(doc, { group: g.id });
@@ -199,10 +213,11 @@ export function unlinkGroup(doc: StitchDocument, p: { group: string }): StitchDo
 }
 
 /**
- * Whether the group is still what it made: "gone" (no piece left), "broken"
- * (a piece or a link deleted or reshaped by hand: it unlinks), else "ok";
- * `pieceEdited`: a single piece's settings differ from the others' (lost at
- * the next change: the panel says so).
+ * Whether the group is still whole: "gone" (no piece left), "broken" (a piece or
+ * a link deleted by hand: it unlinks), else "ok"; `pieceEdited`: a single piece's
+ * settings differ from the others' (lost at the next change: the panel says so).
+ * A piece or a link changed by hand unlinks the group when it happens (followHandEdits);
+ * nothing the program works out again ever breaks it (Signor Poletti, 04/12).
  */
 export function splitGroupState(doc: StitchDocument, g: SplitGroup): { state: "ok" | "broken" | "gone"; pieceEdited: boolean } {
   const byId = new Map(doc.objects.map((o) => [o.id, o]));
@@ -212,54 +227,124 @@ export function splitGroupState(doc: StitchDocument, g: SplitGroup): { state: "o
   const present = pieces.filter((x): x is DesignObject => !!x);
   const pieceEdited = new Set(present.map(settingsOf)).size > 1;
   if (pieces.some((x) => !x) || links.some((x) => !x)) return { state: "broken", pieceEdited };
-  // a group from an older version: made by older rules, it is never broken because the rules changed
-  if (isOldGroup(g)) return { state: "ok", pieceEdited };
-  // the shapes as the group would make them (a saved file keeps 6 decimals)
-  const base = withSource(doc, g);
-  const plan = base ? planSplit(base, { id: g.source.id, cuts: g.cuts, directions: g.rungs, laps: g.laps ?? [], start: g.start, end: g.end, stitch: g.stitch, group: g.id, overlap: g.overlap }) : null;
-  if (!plan || plan.blocked.length) return { state: "broken", pieceEdited };
-  const madeG = plan.doc.nova?.splitGroups?.find((x) => x.id === g.id);
-  const ids = new Set([...(madeG?.pieceIds ?? []), ...(madeG?.linkIds ?? [])]);
-  // every coordinate of every piece and link, in a stable order: equal within 0.0001 mm
-  const numbers = (o: DesignObject) => o.paths.flatMap((sp) => sp.nodes.flatMap((n) => [n.p, n.i, n.o].flatMap((q) => (q ? [q[0], q[1]] : []))));
-  const shape = (os: DesignObject[]) => os.map(numbers).sort((x, y) => x.length - y.length || x.reduce((sum, v) => sum + v, 0) - y.reduce((sum, v) => sum + v, 0));
-  // with the program's start or end the links follow the neighbours in the sewing
-  // order (refreshAutoEnds): only the pieces must be as made, and the links still
-  // under the pieces (Signor Poletti, 02/12, point 10)
-  const auto = !g.start || !g.end;
-  const liveLinks = links.filter((x): x is DesignObject => !!x);
-  if (auto && !liveLinks.every((l) => underPieces(present, l))) return { state: "broken", pieceEdited };
-  const madePieces = new Set(madeG?.pieceIds ?? []);
-  const want = shape(plan.doc.objects.filter((o) => (auto ? madePieces : ids).has(o.id)));
-  const have = shape(auto ? present : [...present, ...liveLinks]);
-  const same = want.length === have.length && want.every((w, k) => w.length === have[k].length && w.every((v, j) => Math.abs(v - have[k][j]) < 1e-4));
-  return { state: same ? "ok" : "broken", pieceEdited };
+  return { state: "ok", pieceEdited };
 }
 
-/** Every point of the link under a piece, or within 0.05 mm of one (the links run hidden under the columns). */
-function underPieces(pieces: DesignObject[], link: DesignObject): boolean {
-  const rings = pieces.filter((o) => o.paths.length >= 2).map(pieceOutline);
-  return link.paths.every((sp) => sp.nodes.every(({ p: q }) => rings.some((r) => inRing(r, q) || edgeDist(r, q) <= 0.05)));
+/**
+ * After an edit of the design (module 0's edit pass, in the same undo step): a group
+ * the program did not make again in this step, whose pieces or links the user
+ * deleted or changed, is unlinked (plain satins); moved, turned, scaled or mirrored
+ * all together, it follows (its shape and lines go with it). Returns the document
+ * and whether a group was unlinked.
+ */
+export function followHandEdits(change: { before: StitchDocument; after: StitchDocument; removed: string[]; moved: string[] }): { doc: StitchDocument; unlinked: boolean } {
+  const { before, after } = change;
+  const removed = new Set(change.removed);
+  const old = new Map(before.objects.map((o) => [o.id, o]));
+  const cur = new Map(after.objects.map((o) => [o.id, o]));
+  // only a real change of shape counts (paths built again the same are no edit)
+  const moved = new Set(change.moved.filter((id) => !sameShape(old.get(id), cur.get(id))));
+  const was = new Map(groupsOf(before).map((g) => [g.id, g]));
+  let out = after;
+  let unlinked = false;
+  for (const g of groupsOf(after)) {
+    // made (again) by the program in this step: not the user's hand
+    if (was.get(g.id) !== g) continue;
+    const ids = [...g.pieceIds, ...g.linkIds];
+    if (!ids.some((id) => removed.has(id) || moved.has(id))) continue;
+    if (!ids.some((id) => removed.has(id)) && ids.every((id) => moved.has(id))) {
+      const m = wholeMove(before, after, ids);
+      if (m) {
+        out = { ...out, nova: { ...out.nova!, splitGroups: groupsOf(out).map((x) => (x.id === g.id ? movedGroup(g, m) : x)) } };
+        continue;
+      }
+    }
+    out = unlinkGroup(out, { group: g.id });
+    unlinked = true;
+  }
+  return { doc: out, unlinked };
 }
-const inRing = (r: Vec2[], q: Vec2): boolean => {
-  let c = false;
-  for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
-    const [a, b] = [r[i], r[j]];
-    if (a[1] > q[1] !== b[1] > q[1] && q[0] < ((b[0] - a[0]) * (q[1] - a[1])) / (b[1] - a[1]) + a[0]) c = !c;
+
+/** The same paths, node by node (points and handles). */
+function sameShape(a: DesignObject | undefined, b: DesignObject | undefined): boolean {
+  if (!a || !b || a.paths.length !== b.paths.length) return false;
+  const same = (p?: Vec2, q?: Vec2) => (!p && !q) || (!!p && !!q && p[0] === q[0] && p[1] === q[1]);
+  return a.paths.every((sp, k) => {
+    const nb = b.paths[k].nodes;
+    return sp.closed === b.paths[k].closed && sp.nodes.length === nb.length && sp.nodes.every((n, j) => same(n.p, nb[j].p) && same(n.i, nb[j].i) && same(n.o, nb[j].o));
+  });
+}
+
+/** x' = a·x + b·y + c, y' = d·x + e·y + f. */
+type Affine = [number, number, number, number, number, number];
+const apply = (m: Affine, p: Vec2): Vec2 => [m[0] * p[0] + m[1] * p[1] + m[2], m[3] * p[0] + m[4] * p[1] + m[5]];
+
+/** The one move (turn, scale, mirror) that took every point of these objects where they are now, or null. */
+function wholeMove(before: StitchDocument, after: StitchDocument, ids: string[]): Affine | null {
+  const was = new Map(before.objects.map((o) => [o.id, o]));
+  const now = new Map(after.objects.map((o) => [o.id, o]));
+  const pairs: [Vec2, Vec2][] = [];
+  for (const id of ids) {
+    const a = was.get(id);
+    const b = now.get(id);
+    if (!a || !b || a.paths.length !== b.paths.length) return null;
+    for (let k = 0; k < a.paths.length; k++) {
+      const na = a.paths[k].nodes;
+      const nb = b.paths[k].nodes;
+      if (na.length !== nb.length) return null;
+      na.forEach((n, j) => pairs.push([n.p, nb[j].p]));
+    }
   }
-  return c;
-};
-function edgeDist(r: Vec2[], q: Vec2): number {
-  let best = Infinity;
-  for (let i = 0; i < r.length; i++) {
-    const a = r[i];
-    const b = r[(i + 1) % r.length];
-    const e: Vec2 = [b[0] - a[0], b[1] - a[1]];
-    const l2 = e[0] * e[0] + e[1] * e[1];
-    const t = l2 < 1e-18 ? 0 : Math.max(0, Math.min(1, ((q[0] - a[0]) * e[0] + (q[1] - a[1]) * e[1]) / l2));
-    best = Math.min(best, Math.hypot(a[0] + e[0] * t - q[0], a[1] + e[1] * t - q[1]));
-  }
-  return best;
+  if (pairs.length < 3) return null;
+  // three points far apart (not in a line)
+  const p0 = pairs[0];
+  const p1 = pairs.reduce((x, y) => (dist(y[0], p0[0]) > dist(x[0], p0[0]) ? y : x));
+  const area = (q: Vec2) => Math.abs((p1[0][0] - p0[0][0]) * (q[1] - p0[0][1]) - (p1[0][1] - p0[0][1]) * (q[0] - p0[0][0]));
+  const p2 = pairs.reduce((x, y) => (area(y[0]) > area(x[0]) ? y : x));
+  const size = dist(p1[0], p0[0]);
+  if (size < 1e-6 || area(p2[0]) < 1e-6 * size) return null;
+  const solve = (k: 0 | 1): [number, number, number] | null => {
+    // a·x + b·y + c = x' (or y') at the three points
+    const M = [p0, p1, p2].map(([q]) => [q[0], q[1], 1]);
+    const r = [p0, p1, p2].map(([, q]) => q[k]);
+    const det = (m: number[][]) => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+    const D = det(M);
+    if (Math.abs(D) < 1e-12) return null;
+    const col = (c: number) => M.map((row, i) => row.map((v, j) => (j === c ? r[i] : v)));
+    return [det(col(0)) / D, det(col(1)) / D, det(col(2)) / D];
+  };
+  const x = solve(0);
+  const y = solve(1);
+  if (!x || !y) return null;
+  const m: Affine = [...x, ...y];
+  // a move of the whole, not a change of its shape: every point follows (within 0.001 mm)
+  return pairs.every(([a, b]) => dist(apply(m, a), b) <= 1e-3) ? m : null;
+}
+const dist = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+/** The group's record moved with its satins: the shape it was made from, its lines, its start and end. */
+function movedGroup(g: SplitGroup, m: Affine): SplitGroup {
+  const pt = (p: Vec2): Vec2 => apply(m, p);
+  const tidyPt = (p: Vec2): Vec2 => {
+    const q = pt(p);
+    return [tidyNumber(q[0]), tidyNumber(q[1])];
+  };
+  const line = (l: Line): Line => [tidyPt(l[0]), tidyPt(l[1])];
+  const source: DesignObject = {
+    ...g.source,
+    paths: g.source.paths.map((sp) => ({ ...sp, nodes: sp.nodes.map((n) => ({ ...n, p: pt(n.p), ...(n.i ? { i: pt(n.i) } : {}), ...(n.o ? { o: pt(n.o) } : {}) })) })),
+  };
+  const guides = (g.source.stitch as { guides?: Line[] }).guides;
+  if (Array.isArray(guides)) source.stitch = { ...g.source.stitch, guides: guides.map((l) => [pt(l[0]), pt(l[1])]) } as StitchParams;
+  return {
+    ...g,
+    source,
+    cuts: g.cuts.map(line),
+    rungs: g.rungs.map(line),
+    ...(g.laps ? { laps: g.laps.map(line) } : {}),
+    start: g.start ? tidyPt(g.start) : g.start,
+    end: g.end ? tidyPt(g.end) : g.end,
+  };
 }
 
 const offered = new WeakMap<SplitGroup, { proposals: Line[]; uncovered: number }>();

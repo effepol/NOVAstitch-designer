@@ -72,6 +72,36 @@
         "oggi": "Click to add a point: the path curves through it · snaps to points (Ctrl: off) · Enter to finish",
         "nota": "la Curvatura ha la sua barra: il suo nome e il suo aiuto al posto di quelli della Penna (segnalazione del modulo w; Signor Poletti, 03/12, correzioni della build 0.3.0-3)"
       }
+    ],
+    "finestra/export": [
+      {
+        "tolta": ".FILUM",
+        "nota": "il programma non scrive più i file .filum (li apre ancora): niente .FILUM fra i formati dell'esportazione e delle Preferenze (Signor Poletti, 04/12, correzioni della build 0.3.0-3, voce 3)"
+      }
+    ],
+    "finestra/settings/export": [
+      {
+        "tolta": ".FILUM",
+        "nota": "il programma non scrive più i file .filum (li apre ancora): niente .FILUM fra i formati dell'esportazione e delle Preferenze (Signor Poletti, 04/12, correzioni della build 0.3.0-3, voce 3)"
+      }
+    ],
+    "menu/7": [
+      {
+        "aggiunta": "Text on path",
+        "nota": "strumenti delle scritte nel menu Strumenti, dopo Lettering (Signor Poletti, 04/12, correzioni della build 0.3.0-3): prima erano solo nel pannello e nella barra"
+      },
+      {
+        "aggiunta": "Lay the lettering along the selected line (Ink/Stitch lettering along path)",
+        "nota": "strumenti delle scritte nel menu Strumenti, dopo Lettering (Signor Poletti, 04/12, correzioni della build 0.3.0-3): prima erano solo nel pannello e nella barra"
+      },
+      {
+        "aggiunta": "Batch lettering",
+        "nota": "strumenti delle scritte nel menu Strumenti, dopo Lettering (Signor Poletti, 04/12, correzioni della build 0.3.0-3): prima erano solo nel pannello e nella barra"
+      },
+      {
+        "aggiunta": "Embroidery fonts",
+        "nota": "strumenti delle scritte nel menu Strumenti, dopo Lettering (Signor Poletti, 04/12, correzioni della build 0.3.0-3): prima erano solo nel pannello e nella barra"
+      }
     ]
   },
   "_nota_tolte": "Chiavi di Filum tolte per decisione dell'Architetto (02/12): possono mancare dal catalogo (cataloghi.test.ts) e la loro scritta non è richiesta sulle schermate indicate (giro.mjs, i.3). Le funzioni sono in tolte.mjs; origine-0.2.1.json resta il riferimento di Filum 0.2.1. Una voce { scheda, prima } è una scheda intera tolta: nel giro il suo posto resta saltato davanti alla scheda di Filum che la seguiva («prima»), così le schede dopo di lei tengono il numero del riferimento (Architetto, 02/12). Una voce con \"ancora_usata\": true è una chiave che Filum usa ancora altrove: resta nel catalogo e la sua scritta (anche composta) può mancare solo dalle schermate elencate (Architetto, 02/12).",
@@ -907,6 +937,28 @@
       "motivo": "alle impostazioni predefinite il dettaglio è «Normal» (800 px, come il preset Logo), non più «Custom»: l'opzione Custom compare solo quando le impostazioni sono cambiate a mano; la chiave resta usata (ancora_usata). Segnalazione del modulo w, correzioni della build 0.3.0-3",
       "contratto": "Correzioni della build 0.3.0-3, Signor Poletti, 03/12",
       "ancora_usata": true
+    },
+    {
+      "chiave": "filum.esportazione.project_lossless",
+      "schermate": [
+        "finestra/export"
+      ],
+      "motivo": "il pulsante .FILUM dell'esportazione e la voce «project» dell'elenco ZIP: il programma non scrive più i file .filum (li apre ancora)",
+      "contratto": "Correzioni della build 0.3.0-3, voce 3, Signor Poletti, 04/12"
+    },
+    {
+      "chiave": "filum.finestre.project",
+      "schermate": [],
+      "motivo": "il pulsante .FILUM dell'esportazione e la voce «project» dell'elenco ZIP: il programma non scrive più i file .filum (li apre ancora)",
+      "contratto": "Correzioni della build 0.3.0-3, voce 3, Signor Poletti, 04/12"
+    },
+    {
+      "chiave": "filum.menu.ink_stitch_documentation",
+      "schermate": [
+        "menu/8"
+      ],
+      "motivo": "manda alla documentazione di un altro programma",
+      "contratto": "Menu Aiuto: manuale PDF e wiki di NOVAstitch al suo posto, Signor Poletti, 04/12"
     }
   ]
 }

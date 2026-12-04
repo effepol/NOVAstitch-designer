@@ -1,7 +1,8 @@
 // NOVAstitch Designer, modulo w: le schermate della wiki e del manuale.
 // Sul modello di docs/tools/screenshots.mjs (che non cambia): l'interfaccia di
 // sviluppo in Chromium con Playwright, una schermata per voce di SHOTS, in
-// italiano e in inglese, salvata come docs/wiki/images/<nome>.<it|en>.png.
+// italiano e in inglese, salvata come docs/wiki/images/<nome>.<it|en>.png; le voci
+// del README (dir: "readme") in docs/readme/<nome>.<it|en>.png.
 //
 //   npm ci && npm --prefix ui ci && npm run wasm     # una volta
 //   npx playwright install chromium                  # una volta
@@ -13,7 +14,8 @@
 // le impostazioni predefinite, tema chiaro, la lingua dal browser (it-IT, en-US).
 // Quando l'interfaccia cambia si rifanno tutte con lo stesso comando.
 
-import { mkdirSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -23,11 +25,13 @@ const { chromium } = require("playwright");
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const OUT = join(ROOT, "docs", "wiki", "images");
+const README_OUT = join(ROOT, "docs", "readme");
 const URL = process.env.URL || "http://localhost:1420";
 const W = 1920, H = 1080;
 const LANGS = { it: "it-IT", en: "en-US" };
 
 mkdirSync(OUT, { recursive: true });
+mkdirSync(README_OUT, { recursive: true });
 
 // ---------------------------------------------------------------- aiuti
 
@@ -118,11 +122,365 @@ async function clipOf(p, sels, pad = 8) {
   return { x, y, width: Math.min(W, r.x2 + pad) - x, height: Math.min(H, r.y2 + pad) - y };
 }
 
+
+// ---------------------------------------------------------------- la tela in millimetri (README)
+
+/** Un punto del disegno (mm) sulla finestra (px). */
+const px = (p, mx, my) =>
+  run(p, `const r = document.querySelector(".canvas-wrap canvas:last-of-type").getBoundingClientRect(); return [r.left + s.view.ox + a[0][0] * s.view.scale, r.top + s.view.oy + a[0][1] * s.view.scale]`, [mx, my]);
+async function clickAt(p, mx, my, opts = {}) {
+  const [x, y] = await px(p, mx, my);
+  await p.mouse.click(x, y, opts);
+  await wait(p, 150);
+}
+async function dragAt(p, [ax, ay], [bx, by], button = "left") {
+  const [x0, y0] = await px(p, ax, ay);
+  const [x1, y1] = await px(p, bx, by);
+  await p.mouse.move(x0, y0);
+  await p.mouse.down({ button });
+  await p.mouse.move(x1, y1, { steps: 12 });
+  await p.mouse.up({ button });
+  await wait(p, 200);
+}
+async function press(p, key, n = 1) {
+  for (let i = 0; i < n; i++) await p.keyboard.press(key);
+  await wait(p, 150);
+}
+/** Vista (1 vettori, 2 punti, 3 realistica) e zoom sul disegno, senza selezione. */
+async function look(p, mode, sel = false) {
+  if (!sel) await run(p, `s.select([]); s.setTool("select")`);
+  await run(p, `s.setViewMode(a[0])`, mode);
+  await p.evaluate(async () => (await import("/src/lib/actions.ts")).fit("design"));
+  await wait(p, 600);
+}
+const canvasClip = (p) => clipOf(p, [".canvas-wrap"], 0);
+/** La «k» delle prove del modulo m (satin-tools/fixtures.ts), alta 70 mm, come riempimento selezionato. */
+async function letterK(p) {
+  await p.evaluate(async () => {
+    const { K_OUT, shape } = await import("/src/nova/satin-tools/fixtures.ts");
+    const m = await import("/src/store.ts");
+    const s = m.useStore.getState();
+    s.setDoc(m.emptyDoc());
+    const o = shape("k", [K_OUT.map(([x, y]) => [32 + 5 * x, 85 - 5 * y])]);
+    const th = m.useStore.getState().ensureThread("#1f4fa0", "Blu");
+    m.useStore.getState().addObjects([{ ...o, name: "k", thread: th }]);
+  });
+  await wait(p, 500);
+  await run(p, `s.setTool("select"); s.select([s.doc.objects[0].id])`);
+  await wait(p, 300);
+}
+/** Da un punto della «k» (mm, y in su) alla tela. */
+const kp = ([x, y]) => [32 + 5 * x, 85 - 5 * y];
+/** La «k» divisa (applySplit, come il comando m.split.apply): i tagli di K_CUTS, una direzione
+ *  per pezzo, S in cima all'asta ed E in fondo alla gamba. */
+async function splitK(p) {
+  await letterK(p);
+  await p.evaluate(async ([, dirs, start, end]) => {
+    const { applySplit } = await import("/src/nova/satin-tools/split.ts");
+    const { K_CUTS } = await import("/src/nova/satin-tools/fixtures.ts");
+    const m = await import("/src/store.ts");
+    const s = m.useStore.getState();
+    const k = (q) => [32 + 5 * q[0], 85 - 5 * q[1]];
+    s.setDoc(applySplit(s.doc, { id: s.doc.objects[0].id, cuts: K_CUTS.map((l) => l.map(k)), directions: dirs, start, end }));
+  }, [
+    null,
+    [[[-0.3, 10], [2.3, 10]], [[3.1, 8.15], [3.9, 7.35]], [[5.6, 3.7], [7.4, 4.3]]].map((l) => l.map(kp)),
+    kp([1, 14]),
+    kp([7.75, 0]),
+  ]);
+}
+
 // ---------------------------------------------------------------- le schermate
-// Ogni voce: do(p, lang) prepara la schermata; clip(p) il ritaglio (niente: la finestra intera).
+// Ogni voce: do(p, lang) prepara la schermata; clip(p) il ritaglio (niente: la finestra intera);
+// save(p, path) al posto della schermata, per la scheda di lavoro (PDF reso in PNG da pdftoppm).
 
 const SHOTS = {
+
+  // ------------------------------------------------ README della 0.3 (docs/readme/)
+  // 2 Penna: un tracciato a S in corso, con le maniglie delle curve
+  "readme-02-penna": {
+    dir: "readme",
+    async do(p) {
+      await emptyDesign(p);
+      await run(p, `s.setTool("pen")`);
+      await clickAt(p, 15, 70);
+      await dragAt(p, [38, 30], [52, 30]);
+      await dragAt(p, [62, 70], [76, 70]);
+      const [x, y] = await px(p, 86, 32);
+      await p.mouse.move(x, y, { steps: 8 });
+      await wait(p, 300);
+    },
+    clip: canvasClip,
+  },
+  // 3 Colonna satin: una S con la larghezza che cresce e cala, vista realistica
+  "readme-03-satin": {
+    dir: "readme",
+    async do(p) {
+      await emptyDesign(p);
+      await run(p, `s.setTool("satin")`);
+      // la larghezza del punto successivo con la rotella, sul posto del punto
+      const wheelAt = async (mx, my, dy) => {
+        const [x, y] = await px(p, mx, my);
+        await p.mouse.move(x, y);
+        for (let i = 0; i < Math.abs(dy); i++) await p.mouse.wheel(0, dy < 0 ? -100 : 100);
+        await wait(p, 150);
+      };
+      await wheelAt(15, 75, 12);
+      await clickAt(p, 15, 75);
+      await wheelAt(40, 35, -45);
+      await dragAt(p, [40, 35], [52, 30]);
+      await wheelAt(62, 68, 10);
+      await dragAt(p, [62, 68], [74, 70]);
+      await wheelAt(86, 28, 40);
+      await clickAt(p, 86, 28);
+      await press(p, "Enter");
+      await look(p, "realistic");
+      await press(p, "Minus");
+    },
+    clip: canvasClip,
+  },
+  // 4 Satin a due binari: clic alternati sui due binari, poi la vista realistica
+  "readme-04-due-binari": {
+    dir: "readme",
+    async do(p) {
+      await emptyDesign(p);
+      await press(p, "w");
+      const pts = [[18, 78], [30, 86], [30, 50], [46, 58], [48, 26], [64, 36], [70, 14], [82, 26]];
+      for (const [x, y] of pts) await clickAt(p, x, y);
+      await press(p, "Enter");
+      await look(p, "realistic");
+      await press(p, "Minus");
+    },
+    clip: canvasClip,
+  },
+  // 5 Dividi e dirigi sulla «k»: i due tagli (marroni) e tre linee di direzione (rosse), prima di Invio
+  "readme-05-dividi": {
+    dir: "readme",
+    async do(p) {
+      await letterK(p);
+      await press(p, "k");
+      await dragAt(p, kp([2, 5]), kp([2, 7.5]));
+      await dragAt(p, kp([4, 7]), kp([6, 9]));
+      await dragAt(p, kp([-0.3, 10]), kp([2.3, 10]), "right");
+      await dragAt(p, kp([3.1, 8.15]), kp([3.9, 7.35]), "right");
+      await dragAt(p, kp([5.6, 3.7]), kp([7.4, 4.3]), "right");
+      await wait(p, 400);
+    },
+    clip: canvasClip,
+  },
+  // 1 La «k» di prova divisa con Dividi e dirigi, S in cima all'asta ed E in fondo
+  // alla gamba: i punti che avanzano in ordine, vista realistica (una GIF sola, senza testo)
+  "readme-01-branching": {
+    dir: "readme",
+    langs: ["it"],
+    async do(p) {
+      await splitK(p);
+      await look(p, "realistic");
+    },
+    async save(p) {
+      const dir = join(README_OUT, ".frames");
+      rmSync(dir, { recursive: true, force: true });
+      mkdirSync(dir, { recursive: true });
+      // la barra della simulazione si apre sotto la tela e la accorcia: prima la barra, poi adatta e ritaglio
+      await run(p, "useStore.setState({ anim: { ...s.anim, playing: false, index: 0 } })");
+      await wait(p, 600);
+      await p.evaluate(async () => (await import("/src/lib/actions.ts")).fit("design"));
+      await wait(p, 600);
+      const clip = await canvasClip(p);
+      const total = await run(p, "return s.plan.flags.length");
+      const N = 90;
+      for (let f = 0; f <= N; f++) {
+        await run(p, "useStore.setState({ anim: { ...s.anim, playing: false, index: a[0] } })", Math.round((total * f) / N));
+        await wait(p, 120);
+        await p.screenshot({ path: join(dir, `f${String(f).padStart(3, "0")}.png`), clip });
+      }
+      await run(p, "useStore.setState({ anim: { ...s.anim, index: null } })");
+      const gif = join(README_OUT, "readme-01-branching.gif");
+      const vf = "scale=720:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96[pal];[b][pal]paletteuse=dither=bayer:bayer_scale=4";
+      execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", "12", "-i", join(dir, "f%03d.png"), "-vf", `tpad=stop_mode=clone:stop_duration=2.5,${vf}`, "-loop", "0", gif]);
+      rmSync(dir, { recursive: true, force: true });
+    },
+  },
+  // 12 La stessa «k» finita, vista punti
+  "readme-12-k": {
+    dir: "readme",
+    async do(p) {
+      await splitK(p);
+      await look(p, "stitch");
+    },
+    clip: canvasClip,
+  },
   // 1.2 L'area di lavoro
+  // 6 Angoli del satin: una V larga 5 mm con gli angoli mitrali, vista punti
+  "readme-06-angoli": {
+    dir: "readme",
+    async do(p) {
+      await emptyDesign(p);
+      await run(p, `s.setTool("satin")`);
+      const [x, y] = await px(p, 22, 22);
+      await p.mouse.move(x, y);
+      for (let i = 0; i < 20; i++) await p.mouse.wheel(0, -100);
+      await clickAt(p, 22, 22);
+      await clickAt(p, 50, 80);
+      await clickAt(p, 78, 22);
+      await press(p, "Enter");
+      await wait(p, 500);
+      await p.locator('[data-nova-anchor="m.corners.mitred"]').first().click();
+      await waitPlan(p);
+      await look(p, "stitch");
+    },
+    clip: canvasClip,
+  },
+  // 7 Direzione dei punti: due guide su una colonna satin larga, vista punti
+  "readme-07-direzione": {
+    dir: "readme",
+    async do(p) {
+      await emptyDesign(p);
+      await run(p, `s.setTool("satin")`);
+      const [x, y] = await px(p, 15, 60);
+      await p.mouse.move(x, y);
+      for (let i = 0; i < 50; i++) await p.mouse.wheel(0, -100);
+      await clickAt(p, 15, 60);
+      await dragAt(p, [50, 40], [62, 40]);
+      await clickAt(p, 85, 60);
+      await press(p, "Enter");
+      await wait(p, 500);
+      await press(p, "d");
+      await dragAt(p, [30, 38], [40, 56]);
+      await dragAt(p, [64, 34], [58, 54]);
+      await run(p, `s.setViewMode("stitch")`);
+      await p.evaluate(async () => (await import("/src/lib/actions.ts")).fit("design"));
+      await wait(p, 600);
+      await press(p, "Minus");
+    },
+    clip: canvasClip,
+  },
+  // 8 Sfumatura: il cielo del disegno d'esempio in una sfumatura di colore, vista realistica
+  "readme-08-sfumatura": {
+    dir: "readme",
+    async do(p) {
+      await run(p, `s.setTool("select"); s.select([s.doc.objects[0].id])`);
+      await press(p, "g");
+      await dragAt(p, [50, 14], [50, 70]);
+      await waitPlan(p);
+      await look(p, "realistic");
+    },
+    clip: canvasClip,
+  },
+  // 9 Scritte: «NOVAstitch» ad arco, vista realistica
+  "readme-09-scritte": {
+    dir: "readme",
+    async do(p) {
+      await emptyDesign(p);
+      await press(p, "t");
+      await clickAt(p, 50, 60);
+      await wait(p, 500);
+      await p.keyboard.press("Control+a");
+      await p.keyboard.type("NOVAstitch");
+      await p.keyboard.press("Escape");
+      await wait(p, 800);
+      await p.evaluate(async () => {
+        const { useStore } = await import("/src/store.ts");
+        const { updateText } = await import("/src/lib/textOps.ts");
+        const g = useStore.getState().doc.objects.find((o) => o.text)?.text?.group;
+        if (g) await updateText(g, { arc: 120, size: 11 });
+      });
+      await waitPlan(p);
+      await look(p, "realistic");
+      await press(p, "Minus");
+    },
+    clip: canvasClip,
+  },
+  // 10 Digitalizza un'immagine: la finestra con l'icona del programma
+  "readme-10-digitalizza": {
+    dir: "readme",
+    async do(p) {
+      await p.evaluate(async () => {
+        const bytes = new Uint8Array(await (await fetch("/icon.png")).arrayBuffer());
+        const { pending } = await import("/src/lib/actions.ts");
+        pending.image = { name: "logo.png", bytes };
+        const { useStore } = await import("/src/store.ts");
+        useStore.getState().setDialog("digitize");
+      });
+      await wait(p, 6000);
+    },
+    clip: (p) => clipOf(p, [".dialog"]),
+  },
+  // 11 Partenze e arrivi: il disegno d'esempio con un oggetto selezionato, S/E sulla tela e la Sequenza
+  "readme-11-sequenza": {
+    dir: "readme",
+    async do(p) {
+      await run(p, `s.setTool("select"); s.select([s.doc.objects[3].id])`);
+      await wait(p, 600);
+    },
+  },
+  // 13 Effetti speciali: una colonna satin su schiuma 3D e una toppa in applicazione, vista realistica
+  "readme-13-effetti": {
+    dir: "readme",
+    async do(p) {
+      await emptyDesign(p);
+      await run(p, `s.setTool("rect")`);
+      await dragAt(p, [14, 30], [50, 78]);
+      await wait(p, 400);
+      await p.evaluate(async () => {
+        const { useStore } = await import("/src/store.ts");
+        const { defaultStitch } = await import("/src/lib/geometry.ts");
+        const s = useStore.getState();
+        const o = s.doc.objects.at(-1);
+        s.updateStitch(o.id, defaultStitch("applique"));
+      });
+      await run(p, `s.setTool("satin")`);
+      const [x, y] = await px(p, 62, 80);
+      await p.mouse.move(x, y);
+      for (let i = 0; i < 30; i++) await p.mouse.wheel(0, -100);
+      await clickAt(p, 62, 80);
+      await dragAt(p, [72, 40], [80, 30]);
+      await clickAt(p, 88, 22);
+      await press(p, "Enter");
+      await wait(p, 400);
+      await p.evaluate(async () => {
+        const { useStore } = await import("/src/store.ts");
+        const s = useStore.getState();
+        const o = s.doc.objects.at(-1);
+        s.updateStitch(o.id, { foam: { contourPasses: 1, densityFactor: 1.45, caps: true } });
+      });
+      await waitPlan(p);
+      await look(p, "realistic");
+      await press(p, "Minus");
+    },
+    clip: canvasClip,
+  },
+  // 14 Preset per tessuto: il pannello Disegno con la maglia scelta
+  "readme-14-tessuto": {
+    dir: "readme",
+    async do(p) {
+      await run(p, `s.setFabric("knit")`);
+      await wait(p, 500);
+      await run(p, `s.select([]); useStore.setState({ inspectorTab: "design" })`);
+      await wait(p, 500);
+    },
+    clip: (p) => clipOf(p, [".side-panel.inspector"], 0),
+  },
+  // 15 La scheda di lavoro PDF del disegno d'esempio: la prima pagina, come immagine (pdftoppm)
+  "readme-15-scheda": {
+    dir: "readme",
+    async do() {},
+    async save(p, path) {
+      const b64 = await p.evaluate(async () => {
+        const { exportSheet } = await import("/src/nova/worksheet/export.ts");
+        const { appIo } = await import("/src/nova/worksheet/export.ts");
+        let out = null;
+        await exportSheet({ fileName: "badge.dst" }, { ...appIo, saveAs: async (_n, bytes) => ((out = bytes), "badge.pdf"), toast() {} });
+        let bin = "";
+        for (const c of out) bin += String.fromCharCode(c);
+        return btoa(bin);
+      });
+      const pdf = path.replace(/\.png$/, ".pdf");
+      writeFileSync(pdf, Buffer.from(b64, "base64"));
+      execFileSync("pdftoppm", ["-png", "-r", "110", "-f", "1", "-l", "1", "-H", "930", "-singlefile", pdf, path.replace(/\.png$/, "")]);
+      rmSync(pdf);
+    },
+  },
   "01-02-area": {
     async do(p) {
       await badges(p, [
@@ -295,6 +653,7 @@ const browser = await chromium.launch();
 let failed = 0;
 for (const name of names) {
   for (const [lang, locale] of Object.entries(LANGS)) {
+    if (SHOTS[name].langs && !SHOTS[name].langs.includes(lang)) continue;
     const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, locale });
     const p = await ctx.newPage();
     const errors = [];
@@ -306,8 +665,9 @@ for (const name of names) {
       await SHOTS[name].do(p, lang);
       await waitPlan(p);
       await wait(p, 800);
-      const clip = SHOTS[name].clip ? await SHOTS[name].clip(p) : undefined;
-      await p.screenshot({ path: join(OUT, `${name}.${lang}.png`), clip });
+      const path = join(SHOTS[name].dir === "readme" ? README_OUT : OUT, `${name}.${lang}.png`);
+      if (SHOTS[name].save) await SHOTS[name].save(p, path);
+      else await p.screenshot({ path, clip: SHOTS[name].clip ? await SHOTS[name].clip(p) : undefined });
     } catch (e) {
       errors.push(e.message.split("\n")[0]);
       failed++;

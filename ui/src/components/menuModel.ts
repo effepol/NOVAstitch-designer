@@ -42,7 +42,7 @@ import {
 import { applies } from "../lib/convertActions";
 import { exportTarget, PICTURE_SETTINGS } from "../lib/exportFiles";
 import { defaultDesignOptions } from "../lib/geometry";
-import { openExternal, openFile } from "../lib/platform";
+import { openFile } from "../lib/platform";
 import { addReference } from "../lib/references";
 import { builderTargets, divideSelection } from "../lib/shapeBuilder";
 import { cleanupDocument } from "../lib/shapeCheck";
@@ -62,11 +62,14 @@ import { chooseThreadList } from "./ThreadListDialog";
 import { lastChart } from "./ThreadPicker";
 import { compoundSelection, joinSelection, releaseSelection } from "../lib/pathActions";
 import { averageSelectedNodes } from "../lib/nodeActions";
-import { menuItems } from "../nova/core/registry";
+import { drawingTools, menuItems, type DrawingToolEntry } from "../nova/core/registry";
 import { printSheet } from "../nova/core/print";
+import { showLetteringSection } from "../nova/core/letteringMenu";
+import { selectedTextGroup, textOnPath } from "../lib/textOps";
 import { getCommand, runCommand } from "../nova/core/commands";
 import { SHORTCUTS_PDF_COMMAND } from "../nova/core/shortcuts";
 import { t as coreT } from "../nova/core/i18n";
+import { openManual, openWiki } from "../nova/core/manual";
 import { inEnglish, t, tn } from "../nova/i18n/filum";
 
 /** The name of a menu on screen: Filum's own menus are translated, a module's new menu shows its own name. */
@@ -158,7 +161,25 @@ export function buildMenus(): Record<string, MenuItem[]> {
   const oneFill = s.selection.length === 1 && selObj?.stitch.type === "fill";
   const opts = s.doc.options ?? defaultDesignOptions();
   const setOpts = (p: Partial<typeof opts>) => s.commit((d) => ({ ...d, options: { ...(d.options ?? defaultDesignOptions()), ...p } }));
-  const tool = (t: Tool, label: string, kbd: string, hint?: string): MenuItem => ({ label, kbd, hint, icon: TOOL_ICONS[t], run: () => s.setTool(t), checked: s.tool === t });
+  const toolOf = new WeakMap<object, Tool>();
+  const tool = (t: Tool, label: string, kbd: string, hint?: string): MenuItem => {
+    const item: MenuEntry = { label, kbd, hint, icon: TOOL_ICONS[t], run: () => s.setTool(t), checked: s.tool === t };
+    toolOf.set(item, t);
+    return item;
+  };
+  /** The modules' drawing tools (registerDrawingTool) in the Tools menu: after the Filum tool they follow, the others at the end. */
+  const withModuleTools = (items: MenuItem[]): MenuItem[] => {
+    const own = (d: DrawingToolEntry): MenuItem => ({ label: t(d.label), kbd: d.key?.toUpperCase(), icon: d.icon as MenuEntry["icon"], run: () => s.setTool(d.id as Tool), checked: s.tool === d.id, nova: d.module });
+    const tools = drawingTools();
+    const out: MenuItem[] = [];
+    for (const it of items) {
+      out.push(it);
+      const id = typeof it === "string" ? undefined : toolOf.get(it);
+      if (id) out.push(...tools.filter((d) => d.after === id).map(own));
+    }
+    const end = tools.filter((d) => !d.after);
+    return end.length ? [...out, "-", ...end.map(own)] : out;
+  };
   const mode = (m: ViewMode, label: string, kbd: string): MenuItem => ({ label, kbd, run: () => s.setViewMode(m), checked: s.viewMode === m });
   const toggle = (label: string, on: boolean, flip: () => void, kbd?: string, hint?: string): MenuItem => ({ label, kbd, hint, run: flip, checked: on });
   const gradient = (m: "blend" | "density", toast: string) => () => {
@@ -493,7 +514,8 @@ export function buildMenus(): Record<string, MenuItem[]> {
       },
       toggle(t("filum.menu.shortcut_hints"), s.prefs.hints, () => s.setPrefs({ hints: !s.prefs.hints })),
     ],
-    Tools: [
+    // NOVAstitch (04/12): the modules' drawing tools too, with their key, next to the Filum tool they follow (as in the rail)
+    Tools: withModuleTools([
       tool("select", t("filum.menu.select"), "V"),
       tool("pan", t("filum.menu.pan"), "H"),
       tool("ruler", t("filum.menu.ruler"), "M"),
@@ -507,17 +529,27 @@ export function buildMenus(): Record<string, MenuItem[]> {
       tool("rect", t("filum.menu.rectangle"), "R"),
       tool("ellipse", t("filum.menu.ellipse"), "E"),
       tool("text", t("filum.menu.lettering"), "T"),
+      // NOVAstitch (04/12): the lettering's tools after Lettering (they were only in the panel and the bar)
+      {
+        label: t("filum.barre.text_on_path"),
+        run: () => void textOnPath().then((err) => err && useStore.getState().toast(err, "error")),
+        disabled: !(selected.some((o) => o.text) && selected.some((o) => !o.text)),
+        hint: t("filum.barre.lay_the_lettering_along_the"),
+      },
+      { label: t("filum.pannelli.batch_lettering"), run: () => showLetteringSection(t("filum.pannelli.batch_lettering")), disabled: !selectedTextGroup() },
+      { label: t("filum.finestre.embroidery_fonts"), run: () => s.setDialog("fonts") },
       "-",
       tool("gradient", t("filum.menu.gradient"), "G"),
       tool("guides", t("filum.menu.stitch_direction"), "D"),
       tool("builder", t("filum.menu.shape_builder"), "B"),
-    ],
+    ]),
     Help: [
       { label: t("filum.menu.command_palette"), kbd: `${mod}K`, run: () => s.setDialog("palette"), hint: t("filum.menu.find_any_command_by_name") },
       { label: t("filum.menu.keyboard_shortcuts"), kbd: "?", run: () => s.setDialog("shortcuts") },
       // NOVAstitch (02/12): the shortcuts as a PDF (module l's command), when the module is there
       ...(getCommand(SHORTCUTS_PDF_COMMAND) ? [{ label: coreT("core.help.shortcuts_pdf"), run: () => runCommand(SHORTCUTS_PDF_COMMAND, {}), nova: "core" }] : []),
-      { label: t("filum.menu.ink_stitch_documentation"), run: () => void openExternal("https://inkstitch.org/docs/") },
+      { label: coreT("core.help.manual"), run: () => void openManual(), nova: "core" },
+      { label: coreT("core.help.wiki"), run: () => void openWiki(), nova: "core" },
       "-",
       { label: t("filum.menu.optional_downloads"), run: () => s.openSettings("downloads"), hint: t("filum.menu.fonts_and_thread_charts_filum") },
       { label: t("filum.menu.licences"), run: () => s.setDialog("licenses") },

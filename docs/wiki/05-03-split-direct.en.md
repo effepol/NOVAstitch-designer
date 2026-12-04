@@ -46,7 +46,17 @@ In place of the shape there are, in a group:
 - the pieces, two-rail satins, named like the shape with a number («… 1», «… 2»…);
 - the running stitch links between one piece and the next («… – link 1»…), hidden under the columns.
 
-Inside the group the objects are sewn one after the other without cutting the thread, except where the sewing has to jump. Where two pieces touch, one goes a little into the other: it is the group's **Overlap** (see below). The satin settings are the starting settings of satins; they are changed as for any satin ([4.4](04-04-satin.en.md)) and apply to the whole group.
+Inside the group the objects are sewn one after the other without cutting the thread: there are no jumps and no trims. Where two pieces touch, one goes a little into the other: it is the group's **Overlap** (see below). The satin settings are the starting settings of satins; they are changed as for any satin ([4.4](04-04-satin.en.md)) and apply to the whole group.
+
+## The sewing order
+
+The group is sewn by branches, starting from the start. Each branch not yet sewn is reached with a running stitch along the middle of the branch; then the branch's satin is sewn coming back and covers it. So a link always passes under a satin sewn after it, never over a satin already sewn.
+
+For example a «k» with the start at the top of the stem and the end at the foot of the leg: the upper part of the stem, down to where the arm joins it; a running stitch down the middle of the lower part of the stem, which is then sewn going back up; the piece joining the stem to the arm; a running stitch up the middle of the arm, which is then sewn coming back down; last the leg, to the end.
+
+Where a link would still pass over a satin already sewn, the program parts the column there by itself: you have nothing to do.
+
+The group's sewing starts exactly on the start and ends exactly on the end you placed. If the end is halfway along a piece, the program cuts the piece there, with a cut you do not see among the group's lines, and sews it with the same rule as the branches: the satin up to the cut, a hidden running stitch along the middle of the part that is left, then the satin of that part, which comes back, covers it and ends on the end.
 
 ## Editing the group
 
@@ -54,9 +64,13 @@ The group stays editable. Select it and press `K` (or double-click a piece, or *
 
 - Move, add or remove a line: the group is made again at once, without `Enter`. Every change is one step of `Ctrl+Z`.
 - Drag the start or the end to another point of the shape: the order of the pieces, their direction and the links change. If you do not move them, the program chooses them: the start near the object sewn before, the end near the one sewn after; and it updates them when those objects change.
-- If a link stays uncovered, the program warns: «With this start and end a link stays uncovered (sewn over a satin already made). If there is one, the grey T cut solves it: click it to add it; otherwise move the start or the end.»
+- If a link still stays uncovered, the program warns: «With this start and end a link stays uncovered (sewn over a satin already made). If there is one, the grey T cut solves it: click it to add it; otherwise move the start or the end.»
 
-If you change the settings of a single piece by hand, at the next change of the lines it will be like the others again. If you delete or reshape a piece or a link by hand, the group becomes plain satins: «A piece of the «Split and direct» group was changed by hand: the group is now plain satins.»
+The group stays a single object, with one row in the **Sequence** ([8.1](08-01-sequence.en.md)), one start and one end, even when you move the start and the end or change the corner style ([5.4](05-04-corners.en.md)). If you move or rotate the whole group together, it stays whole and the start and the end follow it.
+
+The colour you give the group stays when you move the start and the end, or change the corner style, the **Overlap** or the lines. If the pieces have different colours, when the group is made again it takes the colour of most of the pieces; on a tie, that of the first piece sewn.
+
+If you change the settings of a single piece by hand, at the next change of the lines it will be like the others again. If you delete or reshape a piece or a link by hand, the group becomes plain satins: «A piece of the «Split and direct» group was changed by hand: the group is now plain satins.» One `Ctrl+Z` brings back the piece and the group.
 
 ## The Split and direct panel
 

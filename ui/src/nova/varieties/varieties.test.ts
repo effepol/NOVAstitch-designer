@@ -157,7 +157,7 @@ const shipped = Object.fromEntries(readdirSync(libDir).filter((f) => f.endsWith(
   check(JSON.stringify(bs.splitLengthPattern) === "[4,2]" && JSON.stringify(bs.splitOffsetRange) === "[0.1,0.9]" && bs.bisatin === true, "n.12 il satin riaperto conserva i campi");
   const schemaDir = path.resolve(process.cwd(), "..", "schema");
   const ajv = new Ajv2020({ allErrors: true, strict: false, validateFormats: false });
-  ajv.addSchema(JSON.parse(readFileSync(path.join(schemaDir, "filum-core.schema.json"), "utf8")));
+  ajv.addSchema(JSON.parse(readFileSync(path.join(schemaDir, "core.schema.json"), "utf8")));
   const validate = ajv.compile(JSON.parse(readFileSync(path.join(schemaDir, "nsd.schema.json"), "utf8")));
   check(!!validate(JSON.parse(text)), `n.12 lo schema accetta i campi nuovi ${validate.errors ? ajv.errorsText(validate.errors).slice(0, 300) : ""}`);
 

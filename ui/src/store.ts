@@ -19,6 +19,7 @@ import { recordEdits } from "./nova/core/edited";
 import { novaDefaults } from "./nova/format/nova";
 import { chooseFabric } from "./nova/core/fabricChoice";
 import { markToolPicked } from "./nova/core/canvasHint";
+import { withShownThreadNames } from "./nova/core/engineThreads";
 import type {
   DensityField,
   DesignObject,
@@ -566,7 +567,9 @@ useStore.subscribe((s) => {
     useStore.setState({ planning: true });
     engine
       .plan(doc)
-      .then((plan) => {
+      .then((engined) => {
+        // NOVAstitch (04/12): the engine's own threads (knockdown, appliqué) named in the current language
+        const plan = withShownThreadNames(engined);
         planOf.set(doc, plan);
         useStore.setState({ plan, planning: false, planError: null });
       })

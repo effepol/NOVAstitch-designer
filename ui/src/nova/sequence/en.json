@@ -42,6 +42,8 @@
   "b.images.add": "Add a picture to trace",
   "b.images.empty": "No pictures: add one with the button, or drop or paste it on the design.",
   "b.images.files": "Pictures",
+  "b.images.hide": "Hide the picture {name}",
+  "b.images.show": "Show the picture {name}",
   "b.images.up": "Up (drawn later)",
   "b.images.down": "Down (drawn earlier)",
   "b.images.remove": "Remove the picture {name}"

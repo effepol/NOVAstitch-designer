@@ -692,3 +692,67 @@ export function runEditPasses(before: StitchDocument, after: StitchDocument): St
   }
   return doc;
 }
+
+// --- Filum sections hidden by a module (Signor Poletti, 04/12; module j first: foam and free edge)
+
+/**
+ * Stable names of the sections of Filum's properties panel for one object. A module hides them for
+ * an object with registerHiddenSections; a hidden section is not shown, the object's values stay.
+ */
+export const FILUM_SECTIONS = [
+  "transform",
+  "thread",
+  "stitchPatterns",
+  "clone",
+  "stitchOptions",
+  "fillUnderlay",
+  "colourStripes",
+  "satinUnderlay",
+  "lengthPattern",
+  "placement",
+  "tackdown",
+  "cover",
+  "commands",
+  "elementInfo",
+] as const;
+export type FilumSection = (typeof FILUM_SECTIONS)[number];
+
+export interface HiddenSectionsEntry extends Entry {
+  /** The sections to hide for this object (unknown names are ignored). */
+  sections: (o: DesignObject) => readonly string[];
+}
+
+const hiddenEntries = registry<HiddenSectionsEntry>("Hidden sections");
+let anonymous = 0;
+
+/**
+ * Hide Filum sections for the objects a module chooses:
+ * registerHiddenSections({ id: "j.foam", module: "j", sections: (o) => ["satinUnderlay", "tackdown"] }),
+ * or just the function (registerHiddenSections((o) => [...])). Returns the function that removes it.
+ */
+export function registerHiddenSections(e: HiddenSectionsEntry | ((o: DesignObject) => readonly string[])): () => void {
+  return hiddenEntries.add(typeof e === "function" ? { id: `?.hidden${++anonymous}`, module: "?", sections: e } : e);
+}
+
+/**
+ * The sections hidden for these objects: with several, only those hidden for every one of them
+ * (a section shared by objects that show it stays). A module that fails hides nothing.
+ */
+export function hiddenSectionsFor(objects: readonly DesignObject[]): ReadonlySet<string> {
+  const entries = hiddenEntries.list();
+  if (!entries.length || !objects.length) return NO_SECTIONS;
+  const per = objects.map((o) => {
+    const out = new Set<string>();
+    for (const e of entries) {
+      try {
+        for (const n of e.sections(o)) if ((FILUM_SECTIONS as readonly string[]).includes(n)) out.add(n);
+      } catch (err) {
+        console.error(`nova: hidden sections "${e.id}" (module "${e.module}") failed`, err);
+      }
+    }
+    return out;
+  });
+  const all = [...per[0]].filter((n) => per.every((s) => s.has(n)));
+  return all.length ? new Set(all) : NO_SECTIONS;
+}
+const NO_SECTIONS: ReadonlySet<string> = new Set();

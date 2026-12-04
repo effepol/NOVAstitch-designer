@@ -570,7 +570,7 @@ function Images({ refs }: { refs: ReferenceImage[] }) {
           <button className="mini" title={t(r.locked ? "b.lock.off" : "b.lock.on", { name: r.name })} aria-label={t(r.locked ? "b.lock.off" : "b.lock.on", { name: r.name })} onClick={() => updateReference(r.id, { locked: !r.locked })}>
             {r.locked ? <Lock size={13} /> : <Unlock size={13} />}
           </button>
-          <button className="mini" title={t(r.visible ? "b.eye.hide" : "b.eye.show", { name: r.name })} aria-label={t(r.visible ? "b.eye.hide" : "b.eye.show", { name: r.name })} onClick={() => updateReference(r.id, { visible: !r.visible })}>
+          <button className="mini" title={t(r.visible ? "b.images.hide" : "b.images.show", { name: r.name })} aria-label={t(r.visible ? "b.images.hide" : "b.images.show", { name: r.name })} onClick={() => updateReference(r.id, { visible: !r.visible })}>
             {r.visible ? <Eye size={14} /> : <EyeOff size={14} />}
           </button>
           <button className="mini" title={t("b.images.up")} aria-label={t("b.images.up")} onClick={() => moveReference(r.id, 1)}>
