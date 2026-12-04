@@ -35,14 +35,28 @@ function commonSettings(doc: StitchDocument, g: SplitGroup): SatinParams | null 
   return { ...(rest as SatinParams), reverse: false };
 }
 
-/** The design with the group's pieces and links back to the shape they were made from. */
+/**
+ * The group's thread, taken from its pieces like the settings (Signor Poletti,
+ * 04/12): the one most pieces have; on a tie, the first piece sewn's.
+ */
+export function groupThread(doc: StitchDocument, g: SplitGroup): DesignObject["thread"] {
+  const pieces = doc.objects.filter((o) => g.pieceIds.includes(o.id));
+  if (!pieces.length) return g.source.thread;
+  const key = (o: DesignObject) => JSON.stringify(o.thread);
+  const count = new Map<string, number>();
+  for (const o of pieces) count.set(key(o), (count.get(key(o)) ?? 0) + 1);
+  const most = Math.max(...count.values());
+  return pieces.find((o) => count.get(key(o)) === most)!.thread;
+}
+
+/** The design with the group's pieces and links back to the shape they were made from, in the pieces' thread. */
 function withSource(doc: StitchDocument, g: SplitGroup): StitchDocument | null {
   const ids = new Set([...g.pieceIds, ...g.linkIds]);
   const at = doc.objects.findIndex((o) => ids.has(o.id));
   if (at < 0) return null;
   const objects = doc.objects.filter((o) => !ids.has(o.id));
   const before = doc.objects.slice(0, at).filter((o) => !ids.has(o.id)).length;
-  objects.splice(before, 0, g.source);
+  objects.splice(before, 0, { ...g.source, thread: groupThread(doc, g) });
   return { ...doc, objects };
 }
 

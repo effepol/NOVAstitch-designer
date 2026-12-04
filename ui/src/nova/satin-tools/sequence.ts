@@ -142,7 +142,7 @@ interface Touch {
  * The sewing sequence of the pieces from `start` to `end` (null: the
  * leftmost and the rightmost end of the pieces, as Ink/Stitch does).
  */
-export function sequence(pieces: Piece[], start: Vec2 | null, end: Vec2 | null): Step[] {
+export function sequence(pieces: Piece[], start: Vec2 | null, end: Vec2 | null, opts: { exactEnd?: boolean } = {}): Step[] {
   const cols = pieces.map((p) => new Column(p));
   const n = cols.length;
   if (!n) return [];
@@ -181,7 +181,6 @@ export function sequence(pieces: Piece[], start: Vec2 | null, end: Vec2 | null):
   for (const t of touches) part[root(t.a)] = root(t.b);
   const s0 = pieceAt(S);
   const main = cols.map((_, i) => i).filter((i) => root(i) === root(s0));
-  const e0 = pieceAt(E, main);
 
   // a tree over the joined pieces from the start piece: the fewest steps, a step where
   // one piece joins the side of another (not at a junction of their ends) counting
@@ -193,8 +192,8 @@ export function sequence(pieces: Piece[], start: Vec2 | null, end: Vec2 | null):
   };
   const stepCost = (i: number, j: number) => (touchPoints(i, j).some((q) => nearEnd(i, q) && nearEnd(j, q)) ? 1 : 3);
   const parent = new Map<number, number>([[s0, -1]]);
+  const dist = new Map<number, number>([[s0, 0]]);
   {
-    const dist = new Map<number, number>([[s0, 0]]);
     const done = new Set<number>();
     for (;;) {
       let i = -1;
@@ -211,6 +210,10 @@ export function sequence(pieces: Piece[], start: Vec2 | null, end: Vec2 | null):
       }
     }
   }
+  // the piece the group ends in: where E lies on the joint of two (a piece cut at E),
+  // the one farther from the start, so the other is sewn on the way to it
+  const holdE = main.filter((i) => cols[i].holds(E));
+  const e0 = holdE.length > 1 ? holdE.reduce((p, i) => ((dist.get(i) ?? 0) > (dist.get(p) ?? 0) ? i : p)) : pieceAt(E, main);
   const trunk: number[] = [];
   for (let i = e0; i !== -1; i = parent.get(i)!) trunk.unshift(i);
 
@@ -378,6 +381,13 @@ export function sequence(pieces: Piece[], start: Vec2 | null, end: Vec2 | null):
     sew(i, entry, target, next ?? null);
     // into the next piece from where the thread is (the end of this satin, or of the last branch sewn there)
     if (next !== undefined) entry = enter(next);
+  }
+  // the group ends exactly on E (Signor Poletti, 04/12): along the last stitch of the satin
+  // that ends there (E within half a millimetre of a testata: a short stitch onto it)
+  if (opts.exactEnd && lastRung && distToPoly(lastRung, E) <= 0.6) {
+    // (from the rung's corner when the satin ends right on E: its last stitch is on a rail)
+    if (len(sub(pos, E)) <= 1e-6) pos = lastRung[0];
+    runTo([E]);
   }
   return steps;
 }
