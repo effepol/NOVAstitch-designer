@@ -4,8 +4,8 @@
 // cuts and rungs, start and end, and its stitch settings; every change makes
 // its satins again in one undo step; start and end change only the order, the
 // ways and the links; «Scollega» leaves plain satins. A piece or a link
-// deleted or reshaped by hand unlinks the group; all pieces gone, it is dropped
-// on saving. Since the rails rule of 02/12 the «A» is cut along its legs' flanks.
+// deleted or reshaped by hand unlinks the group; moved all together, the group
+// follows (04/12); all pieces gone, it is dropped on saving. Since the rails rule of 02/12 the «A» is cut along its legs' flanks.
 
 import { check, done } from "../core/testkit";
 import { useStore, emptyDoc } from "../../store";
@@ -17,7 +17,7 @@ import { registerSatinToolCommands } from "./commands";
 import { parsePreset } from "../presets/preset";
 import { applyPreset } from "../presets/apply";
 import { type Line } from "./split";
-import { splitGroupOf, splitGroupState } from "./group";
+import { followHandEdits, splitGroupOf, splitGroupState } from "./group";
 
 const s = () => useStore.getState();
 const doc = () => s().doc;
@@ -191,7 +191,20 @@ const reshaped = {
   ...doc(),
   objects: doc().objects.map((o) => (o.id === groups()[0].pieceIds[1] ? { ...o, paths: o.paths.map((sp) => ({ ...sp, nodes: sp.nodes.map((n) => ({ p: [n.p[0] + 0.5, n.p[1]] as Vec2 })) })) } : o)),
 };
-check(splitGroupState(reshaped, groups(reshaped)[0]).state === "broken", "a piece reshaped by hand: broken too");
+{
+  const id = groups()[0].pieceIds[1];
+  const hand = followHandEdits({ before: doc(), after: reshaped, removed: [], moved: [id] });
+  check(hand.unlinked && groups(hand.doc).length === 0 && JSON.stringify(hand.doc.objects) === JSON.stringify(reshaped.objects), "a piece reshaped by hand: the group unlinks when it happens, the satins stay as they are");
+  // moved all together (turned a quarter and shifted): the group follows, its shape and lines with it
+  const turn = (p: Vec2): Vec2 => [-p[1] + 20, p[0] + 5];
+  const whole = { ...doc(), objects: doc().objects.map((o) => ({ ...o, paths: o.paths.map((sp) => ({ ...sp, nodes: sp.nodes.map((n) => ({ ...n, p: turn(n.p) })) })) })) };
+  const ids = doc().objects.map((o) => o.id);
+  const follow = followHandEdits({ before: doc(), after: whole, removed: [], moved: ids });
+  const gf = groups(follow.doc)[0];
+  const near6 = (p: Vec2, q: Vec2) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 1e-5;
+  check(!follow.unlinked && !!gf && gf.cuts.every((c, k) => near6(c[0], turn(groups()[0].cuts[k][0])) && near6(c[1], turn(groups()[0].cuts[k][1]))), "the whole group moved and turned by hand: it follows, its cuts with it");
+  check(!!gf && near6(gf.source.paths[0].nodes[2].p, turn(groups()[0].source.paths[0].nodes[2].p)) && splitGroupState(follow.doc, gf).state === "ok", "…and the shape it was made from: still whole");
+}
 const recoloured = { ...doc(), objects: doc().objects.map((o) => ({ ...o, thread: "T1" })) };
 check(splitGroupState(recoloured, groups(recoloured)[0]).state === "ok", "…while other changes (thread, settings) leave it whole");
 

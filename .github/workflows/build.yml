@@ -149,10 +149,18 @@ jobs:
       - name: Command line (release)
         run: cargo build --release --locked -p filum-cli --target x86_64-unknown-linux-gnu
 
-      # the binary converts a project of the schema's examples to a DST before it is published
+      # the binary converts a project of the schema's examples to a DST before it is published;
+      # its version (crates/cli/Cargo.toml) must be the tag's, or nothing is published (Signor Poletti, 04/12)
       - name: Try it on schema/examples
         run: |
           bin=target/x86_64-unknown-linux-gnu/release/novastitch
+          want="${{ inputs.tag }}"
+          want="${want#v}"
+          got="$("$bin" --version 2>&1 | head -n 1 | cut -d ' ' -f 2)"
+          if [ "$got" != "$want" ]; then
+            echo "::error::novastitch is version $got, the tag says $want: change crates/cli/Cargo.toml (and the other version numbers) first"
+            exit 1
+          fi
           "$bin" convert schema/examples/completo.nsd "$RUNNER_TEMP/completo.dst"
           test -s "$RUNNER_TEMP/completo.dst"
           "$bin" info "$RUNNER_TEMP/completo.dst"
