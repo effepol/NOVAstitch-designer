@@ -11,7 +11,8 @@ import { openPanel } from "../core/openPanels";
 import { FontCreatorPanel } from "./FontCreatorPanel";
 import { cellLayer } from "./layer";
 import { registerIssueCheck } from "../core/issueChecks";
-import { cellIssues, followDesign } from "./session";
+import { cellIssues, followDesign, fontStore } from "./session";
+import { registerUserFonts } from "./source";
 
 export const FONT_PANEL = "k.fontCreator";
 
@@ -22,6 +23,8 @@ export function install(): () => void {
     registerCanvasLayer({ id: "k.cell", module: "k", ...cellLayer }),
     registerIssueCheck({ id: "k.cell", module: "k", check: (doc) => cellIssues(doc) }),
     followDesign(),
+    // the fonts saved in FONT, in the lettering (k.25)
+    registerUserFonts(fontStore),
   ];
   return () => offs.forEach((off) => off());
 }

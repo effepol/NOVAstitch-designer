@@ -36,7 +36,7 @@
   "k.folder": "Open the FONT folder",
   "k.confirmNew": "The font has unsaved changes. Leave them?",
   "k.desktopOnly": "The FONT folder exists only in the program installed on the computer.",
-  "k.saved": "Font saved in {dir}.",
+  "k.saved": "Font saved in {dir}: it is already in Lettering, among the embroidery fonts.",
   "k.saveFailed": "The font was not saved: {why}",
   "k.zipSaved": "Zip saved: {path}",
   "k.tab.grid": "Characters",
@@ -181,5 +181,15 @@
   "k.sheet.saved": "Test sheet: {n} of {all} parts saved.",
   "k.sheet.tooBig": "Letters bigger than the hoop's sewable area, left out: {chars}.",
   "k.sheet.allTooBig": "The letters are bigger than the hoop's sewable area: pick a bigger one.",
-  "k.sheet.empty": "No letter is digitized yet."
+  "k.sheet.empty": "No letter is digitized yet.",
+  "k.steps.title": "Step-by-step guide",
+  "k.steps.optional": "(optional)",
+  "k.steps.info": "Name the font and choose its licence, in «Font information».",
+  "k.steps.outlines": "If you have the letters' outlines (SVG, TTF/OTF or embroideries), load them with «Load outlines…»: they stay a reference to trace.",
+  "k.steps.A": "Digitize the A: open it with a click in the grid, draw its stems as satin columns, then set start and end with the S and E marks.",
+  "k.steps.masters": "Do the master letters H, M, G, o, a, p the same way; then use «Apply to all» to carry density, compensation and underlay to the others.",
+  "k.steps.all": "Finish the capitals, the small letters, the digits and the accented letters (for these there is «Compose accent»).",
+  "k.steps.spacing": "Set the spacing: the margins in each letter's cell, the pairs in «Spacing». Check it in «Try it».",
+  "k.steps.check": "Press «Check the font» and sort out the warnings (columns too narrow or too wide, different underlays…).",
+  "k.steps.save": "Save the font: it goes into the FONT folder and shows in Lettering at once. Sew the «Test sheet» to see it on fabric."
 }

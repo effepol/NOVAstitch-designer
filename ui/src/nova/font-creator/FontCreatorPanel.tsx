@@ -20,6 +20,7 @@ import { inkBounds } from "./glyphs";
 import { accentOf, APPLY_GROUPS, pieceEnds, type ApplyGroup } from "./tools";
 import { applyAll, composeAccentCell, createRtl, exportSheet, trimOpenCell } from "./session";
 import { testSheet } from "./sheet";
+import { OPTIONAL_STEPS, STEP_IDS, stepsDone } from "./steps";
 import { presetHoops } from "../hoops/hoops";
 import { fontIssues, scaleLimits, type FontIssue } from "./checks";
 import { assignOutline, goToIssue, loadFontChars, loadOutlines, OUTLINE_EXTENSIONS, type PendingFont } from "./session";
@@ -588,6 +589,27 @@ function CellTools({ f, ch, variant }: { f: FontProject; ch: string; variant: "l
   );
 }
 
+/** The guide: the steps, each ticked when the font shows it was done (k.13). */
+function Steps({ f, saved }: { f: FontProject; saved: boolean }) {
+  const done = stepsDone(f, saved);
+  return (
+    <details open={!done.save} style={{ margin: "8px 0" }} data-nova-anchor="k.steps">
+      <summary>
+        <b>{t("k.steps.title")}</b> <span className="hint">{`${STEP_IDS.filter((x) => done[x]).length}/${STEP_IDS.length}`}</span>
+      </summary>
+      <ol style={{ margin: "4px 0", paddingLeft: 20 }}>
+        {STEP_IDS.map((x) => (
+          <li key={x} data-step={x} data-done={done[x] ? "1" : "0"} style={{ margin: "3px 0", color: done[x] ? "var(--muted)" : undefined }}>
+            <span aria-hidden="true">{done[x] ? "✓ " : ""}</span>
+            {t(`k.steps.${x}`)}
+            {OPTIONAL_STEPS.has(x) ? <span className="hint"> {t("k.steps.optional")}</span> : null}
+          </li>
+        ))}
+      </ol>
+    </details>
+  );
+}
+
 type Tab = "grid" | "spacing" | "try" | "info" | "guides";
 
 /** The panel, drawn again when the language or the session change. */
@@ -659,6 +681,7 @@ export function FontCreatorPanel() {
           {s.message.text}
         </p>
       )}
+      <Steps f={f} saved={!!s.dir && !s.dirty} />
       {checked && <Checks issues={checked} onClose={() => setChecked(null)} />}
       {s.editing && g && (
         <div style={{ margin: "8px 0", padding: 8, border: "1px solid var(--border)", borderRadius: "var(--r-sm, 4px)" }}>
