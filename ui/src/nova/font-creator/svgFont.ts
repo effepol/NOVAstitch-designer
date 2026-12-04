@@ -43,6 +43,18 @@ function parts(svg: string): { metadata: string; defs: string; body: string } {
 const symbols = (defs: string) => [...defs.matchAll(/<symbol\b[\s\S]*?<\/symbol>/g)].map((m) => ({ id: /id="([^"]*)"/.exec(m[0])?.[1] ?? m[0], text: m[0] }));
 
 /**
+ * Every element of a glyph's body with an id of its own: Ink/Stitch asks each
+ * element of a glyph for its id when it loads a font (lettering/glyph.py), and an
+ * element without one stops the loading (tried with Ink/Stitch's code, 04/12).
+ */
+export function withIds(body: string, prefix: string): string {
+  let n = 0;
+  return body.replace(/<([A-Za-z][\w:.-]*)((?:\s[^>]*?)?)(\/?)>/g, (all, name: string, attrs: string, end: string) =>
+    /\sid\s*=/.test(attrs) ? all : `<${name} id="${prefix}-e${++n}"${attrs}${end}>`,
+  );
+}
+
+/**
  * A variant's glyph file. Glyphs are written in the order given; each
  * glyph's objects get ids of their own (the engine names elements after
  * their objects, and every glyph would start again from the same ids).
@@ -72,7 +84,7 @@ export async function variantSvg(f: FontProject, glyphs: VariantGlyph[], engine:
     const p = parts(await engine.exportSvg(designOf(f, objs)));
     metadata ||= p.metadata;
     for (const s of symbols(p.defs)) if (!defs.has(s.id)) defs.set(s.id, s.text);
-    layers.push(`  <g inkscape:groupmode="layer" id="GlyphLayer-${tag}" inkscape:label="GlyphLayer-${xml(g.char)}" style="display:none">\n${p.body}\n  </g>`);
+    layers.push(`  <g inkscape:groupmode="layer" id="GlyphLayer-${tag}" inkscape:label="GlyphLayer-${xml(g.char)}" style="display:none">\n${withIds(p.body, tag)}\n  </g>`);
   }
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
