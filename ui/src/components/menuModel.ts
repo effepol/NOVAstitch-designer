@@ -42,7 +42,7 @@ import {
 import { applies } from "../lib/convertActions";
 import { exportTarget, PICTURE_SETTINGS } from "../lib/exportFiles";
 import { defaultDesignOptions } from "../lib/geometry";
-import { openExternal, openFile } from "../lib/platform";
+import { openFile } from "../lib/platform";
 import { addReference } from "../lib/references";
 import { builderTargets, divideSelection } from "../lib/shapeBuilder";
 import { cleanupDocument } from "../lib/shapeCheck";
@@ -69,6 +69,7 @@ import { selectedTextGroup, textOnPath } from "../lib/textOps";
 import { getCommand, runCommand } from "../nova/core/commands";
 import { SHORTCUTS_PDF_COMMAND } from "../nova/core/shortcuts";
 import { t as coreT } from "../nova/core/i18n";
+import { openManual, openWiki } from "../nova/core/manual";
 import { inEnglish, t, tn } from "../nova/i18n/filum";
 
 /** The name of a menu on screen: Filum's own menus are translated, a module's new menu shows its own name. */
@@ -547,7 +548,8 @@ export function buildMenus(): Record<string, MenuItem[]> {
       { label: t("filum.menu.keyboard_shortcuts"), kbd: "?", run: () => s.setDialog("shortcuts") },
       // NOVAstitch (02/12): the shortcuts as a PDF (module l's command), when the module is there
       ...(getCommand(SHORTCUTS_PDF_COMMAND) ? [{ label: coreT("core.help.shortcuts_pdf"), run: () => runCommand(SHORTCUTS_PDF_COMMAND, {}), nova: "core" }] : []),
-      { label: t("filum.menu.ink_stitch_documentation"), run: () => void openExternal("https://inkstitch.org/docs/") },
+      { label: coreT("core.help.manual"), run: () => void openManual(), nova: "core" },
+      { label: coreT("core.help.wiki"), run: () => void openWiki(), nova: "core" },
       "-",
       { label: t("filum.menu.optional_downloads"), run: () => s.openSettings("downloads"), hint: t("filum.menu.fonts_and_thread_charts_filum") },
       { label: t("filum.menu.licences"), run: () => s.setDialog("licenses") },
