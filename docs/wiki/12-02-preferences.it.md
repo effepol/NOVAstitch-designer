@@ -1,0 +1,98 @@
+# 12.2 Preferenze
+
+La finestra **Preferenze** raccoglie le impostazioni del programma che valgono per tutti i disegni: l'aspetto, i passi dei tasti freccia, la macchina dei disegni nuovi, i download facoltativi e altro. Le impostazioni di un singolo disegno (tessuto, telaio, macchina) sono invece nella scheda **Disegno** ([1.3](01-03-new-design.it.md)).
+
+## Aprire la finestra
+
+- **Modifica ▸ Preferenze…**;
+- `Ctrl+,`;
+- **Aiuto ▸ Download facoltativi…** apre la finestra direttamente alla scheda **Download**.
+
+La prima volta la finestra si apre sulla scheda **Aspetto**; poi, finché il programma resta aperto, riapre l'ultima scheda che hai scelto. Le schede sono a sinistra: **Aspetto**, **Modifica**, **Esportazione**, **Fili**, **Digitalizzatore**, **Download**, **File e dati**, **Tastiera**.
+
+Le scelte valgono subito, senza un pulsante di conferma, e il programma le ricorda agli avvii successivi.
+
+## Aspetto
+
+| Opzione | Cosa fa | All'inizio |
+|---|---|---|
+| **Tema ▸ Interfaccia** | **Chiaro** o **Scuro**. È lo stesso di **Visualizza ▸ Tema** | **Chiaro** |
+| **Colore di evidenziazione** | Il colore di selezioni, strumenti attivi, pulsanti e maniglie: **Rosso**, **Cremisi**, **Arancio**, **Verde acqua**, **Verde**, **Blu**, **Lampone**, **Grafite**, oppure **Personalizzato** («Un tuo colore»), che apre il selettore dei colori | **Rosso**, il colore di NOVAstitch Designer |
+
+## Modifica
+
+| Opzione | Cosa fa | All'inizio |
+|---|---|---|
+| **Aggancio ▸ Guide intelligenti** | Aggancia agli altri oggetti e al telaio mentre sposti e scali. Con `Ctrl` premuto mentre trascini l'aggancio non c'è ([2.2](02-02-grids.it.md#laggancio)) | Acceso |
+| **Aggancio ▸ Aggancia ai punti** | Con la **Penna** e **Modifica nodi**, i punti nuovi e spostati si agganciano ai punti esistenti; tieni premuto `Ctrl` per ignorarli | Acceso |
+| **Tasti freccia ▸ Oggetti** | Di quanto le frecce spostano gli oggetti selezionati; il secondo campo è il passo con `Maiusc` | 0,5 mm; con `Maiusc` 5 mm |
+| **Tasti freccia ▸ Punti** | Di quanto le frecce spostano i punti selezionati con **Modifica nodi**; il secondo campo è il passo con `Maiusc` | 0,1 mm; con `Maiusc` 1 mm |
+| **Strumenti di disegno ▸ Ripristina le impostazioni di tutti gli strumenti** | Ogni strumento ricorda le sue impostazioni della barra contestuale: il pulsante le riporta tutte ai valori iniziali | — |
+
+Gli stessi due interruttori dell'aggancio sono anche in **Visualizza ▸ Aggancio**.
+
+Tra i due campi dei tasti freccia la finestra scrive «Shift» invece di «Maiusc».
+
+## Esportazione
+
+La sezione **Esportazione** dice con cosa parte la finestra **Esporta ricamo** ([11.1](11-01-export.it.md#il-formato-di-partenza)): «La finestra di esportazione parte con questo formato e ricorda ciò che scegli lì.»
+
+| Opzione | Cosa fa | All'inizio |
+|---|---|---|
+| **Formato** | Il formato con cui parte l'esportazione | **.PES** |
+| **Versione PES** | **v1 · colori Brother** («La più compatibile») oppure **v6 · fili esatti** («Aggiunge l'elenco esatto dei fili») | **v1 · colori Brother** |
+
+La sezione **Macchina per i nuovi disegni** sceglie la macchina e il telaio con cui nasce ogni disegno nuovo ([1.3](01-03-new-design.it.md#la-macchina-per-i-nuovi-disegni)):
+
+| Opzione | Cosa fa | All'inizio |
+|---|---|---|
+| **Nuovi disegni** | La macchina dei disegni nuovi, scelta da un elenco diviso per marca | **Telaio del disegno** (nessuna macchina: il disegno è controllato rispetto al suo telaio) |
+| **Telaio** | Il telaio dei disegni nuovi. La riga c'è solo se la macchina scelta ha dei telai | **Predefinito (100 × 100 mm)** |
+
+Sotto, una riga dice a quali modelli corrisponde la macchina scelta. Ogni disegno tiene la sua macchina e il suo telaio: la scelta qui vale solo per i disegni nuovi.
+
+## Fili
+
+| Opzione | Cosa fa | All'inizio |
+|---|---|---|
+| **Abbinamento ▸ Adatta i fili** | Il modo in cui il programma sceglie i rocchetti quando adatta il disegno: **Fedele**, **Mantieni la tinta**, **Vivace**, **Distinti**, **Pochi rocchetti**. Sotto l'elenco c'è la spiegazione della scelta ([9.2](09-02-match-threads.it.md#le-opzioni-di-abbinamento)) | **Fedele** |
+| **I miei fili ▸ Rocchetti** | Quanti rocchetti hai nella raccolta **I miei fili**. Il pulsante **Colori dei fili…** apre la finestra dei fili ([9.2](09-02-match-threads.it.md#i-miei-fili)) | — |
+
+Se hai cambiato a mano le opzioni di abbinamento nella finestra **Colori dei fili**, l'elenco mostra **Personalizzato**.
+
+## Digitalizzatore
+
+- **Impostazioni**: il digitalizzatore ([3.8](03-08-digitize.it.md)) ricorda le sue impostazioni da un'immagine all'altra. **Ripristina le impostazioni del digitalizzatore** le cancella; dopo il clic il pulsante diventa grigio e dice «Torna ai valori predefiniti».
+- **IA sul dispositivo**: l'elenco dei modelli che il digitalizzatore usa, inclusi nel programma e in esecuzione sul computer («non viene caricato niente»): MobileSAM, DexiNed, Informative Drawings, Tesseract. Non ci sono opzioni.
+
+## Download
+
+Qui si scaricano i font e le cartelle colori che il programma non può includere per via della licenza ([7.2](07-02-text-tools.it.md#la-finestra-font), [9.1](09-01-colours.it.md#le-cartelle-colori)).
+
+Ogni pacchetto (per esempio **Cartelle colori Embroidery Nerds** e **Caratteri da ricamo non commerciali**) mostra la licenza, quanti elementi contiene, da dove arriva e se è **Installato** o **Non installato**. Il pulsante **Accetta e scarica** lo scarica dopo che hai letto la licenza; **Togli** lo toglie dal computer. Se c'è una versione nuova compare «Aggiornamento disponibile». Per scaricare serve la connessione a internet.
+
+In fondo, **Incluso in NOVAstitch Designer** elenca ciò che è già nel programma: font da ricamo, font di contorno, cartelle colori e modelli di IA, con le loro licenze.
+
+## File e dati
+
+| Opzione | Cosa fa | All'inizio |
+|---|---|---|
+| **Salvataggio automatico** | Tiene il disegno nella memoria del programma mentre lavori e lo riapre all'avvio successivo. Non sostituisce **File ▸ Salva** ([1.1](01-01-installation.it.md#il-salvataggio-automatico)) | Acceso |
+| **Cancella il disegno salvato automaticamente** | Toglie la copia automatica; dopo il clic il pulsante dice «Salvataggio automatico cancellato» | — |
+| **Ripristina ▸ Ripristina le preferenze** | Riporta ai valori iniziali il colore di evidenziazione, i suggerimenti delle scorciatoie, l'aggancio ai punti, i passi dei tasti freccia e il salvataggio automatico. Disegni, fili e **I miei fili** restano | — |
+
+**Ripristina le preferenze** non cambia il tema e le **Guide intelligenti**, anche se la spiegazione sotto il pulsante parla di «Aspetto» e «aggancio».
+
+## Tastiera
+
+| Opzione | Cosa fa | All'inizio |
+|---|---|---|
+| **Scorciatoie ▸ Suggerimenti delle scorciatoie** | La barra di stato in basso mostra i tasti e i clic dello strumento attivo ([1.2](01-02-workspace.it.md#10-la-barra-di-stato)). È lo stesso di **Visualizza ▸ Suggerimenti delle scorciatoie** | Acceso |
+
+Sotto ci sono due pulsanti: **Tutte le scorciatoie da tastiera…** apre l'elenco dei tasti ([12.1](12-01-shortcuts.it.md)), **Cerca comandi…** apre la ricerca dei comandi ([1.2](01-02-workspace.it.md#cerca-comandi)). I tasti non si possono cambiare.
+
+## Dove sono le altre impostazioni
+
+- La lingua: **Modifica ▸ Lingua: italiano** / **Lingua: inglese** ([1.1](01-01-installation.it.md#la-lingua)).
+- La griglia, i salti, il sottopunto e i colori dei punti: il menu **Visualizza** ([2.2](02-02-grids.it.md), [2.3](02-03-viewing.it.md)).
+- Il tessuto, il telaio e la macchina del disegno aperto: la scheda **Disegno** ([1.3](01-03-new-design.it.md)).
