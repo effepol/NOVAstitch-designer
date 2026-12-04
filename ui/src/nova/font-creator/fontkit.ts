@@ -87,3 +87,6 @@ export function satin(id: string, x0: number, y0: number, x1: number, y1: number
 /** A running line. */
 export const run = (id: string, pts: [number, number][]): DesignObject =>
   base(id, [{ closed: false, nodes: pts.map((p) => ({ p })) }], defaultStitch("running") as DesignObject["stitch"]);
+
+/** A design as an embroidery file (dst, pes…), as the engine writes it. */
+export const embroideryFile = (doc: StitchDocument, format: string): Uint8Array => planner.export(JSON.stringify(doc), format, "{}");

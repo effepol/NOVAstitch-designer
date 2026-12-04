@@ -9,33 +9,16 @@ import "./texts";
 import { t, useLanguage } from "../core/i18n";
 import { useStore } from "../../store";
 import { Num, Toggle } from "../../components/ui";
-import { GROUPS, MASTER_LETTERS, groupLabel } from "./charset";
+import { CHARS, GROUPS, MASTER_LETTERS, groupLabel } from "./charset";
 import { cellFrame } from "./cell";
 import { BASE_GUIDES, FIXED_GUIDES, GUIDE_IDS, guideLabel, guideValue, resetGuide, setCapHeight, setGuide, type GuideId } from "./guides";
-import { PX, r3 } from "./glyphs";
+import { pathD, PX, r3 } from "./glyphs";
 import { glyphOf, newFont, type FontProject, type GlyphStatus } from "./model";
+import { assignOutline, loadFontChars, loadOutlines, OUTLINE_EXTENSIONS, type PendingFont } from "./session";
 import { changeFont, closeCell, exportZip, openCell, openFolder, openSaved, refreshCell, saveCurrent, savedFonts, setStatus, startFont, useSession } from "./session";
-import type { SubPath } from "../../types";
 
 const BOX: CSSProperties = { padding: 12, boxSizing: "border-box" };
 const BAR: CSSProperties = { display: "flex", gap: 4, flexWrap: "wrap", alignItems: "center" };
-
-/** SVG path data of sub-paths (handles are absolute points). */
-const pathD = (sps: SubPath[]) =>
-  sps
-    .map((sp) => {
-      const n = sp.nodes;
-      if (!n.length) return "";
-      let d = `M${n[0].p[0]} ${n[0].p[1]}`;
-      const segs = sp.closed ? n.length : n.length - 1;
-      for (let i = 0; i < segs; i++) {
-        const a = n[i];
-        const b = n[(i + 1) % n.length];
-        d += a.o || b.i ? `C${(a.o ?? a.p).join(" ")} ${(b.i ?? b.p).join(" ")} ${b.p.join(" ")}` : `L${b.p.join(" ")}`;
-      }
-      return sp.closed ? d + "Z" : d;
-    })
-    .join("");
 
 const STATUS_COLOR: Record<GlyphStatus, string> = { todo: "var(--border)", doing: "var(--warning, var(--accent))", done: "var(--success, var(--accent))" };
 
@@ -78,6 +61,7 @@ function Grid({ f, editing }: { f: FontProject; editing: string | null }) {
   const done = GROUPS.flatMap((g) => g.chars).filter((c) => glyphOf(f, c).status === "done").length;
   return (
     <div>
+      <Load f={f} />
       <p className="hint">{t("k.grid.count", { done, all: GROUPS.reduce((s, g) => s + g.chars.length, 0) })}</p>
       <p>
         <b>{t("k.grid.masters")}</b>
@@ -92,6 +76,109 @@ function Grid({ f, editing }: { f: FontProject; editing: string | null }) {
           {row(g.chars)}
         </div>
       ))}
+    </div>
+  );
+}
+
+/** «Carica contorni»: the files, «non sono l'autore», a TTF's characters to tick, the groups to assign. */
+function Load({ f }: { f: FontProject }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [notAuthor, setNotAuthor] = useState(false);
+  const [pending, setPending] = useState<PendingFont | null>(null);
+  const [ticked, setTicked] = useState<Set<string>>(new Set());
+  const c = cellFrame(f);
+  const take = async (list: FileList | null) => {
+    if (!list?.length) return;
+    const files = await Promise.all([...list].map(async (x) => ({ name: x.name, bytes: new Uint8Array(await x.arrayBuffer()) })));
+    const p = await loadOutlines(files, notAuthor);
+    setPending(p);
+    setTicked(new Set(p ? p.chars.filter((ch) => !glyphOf(f, ch).reference.length && !glyphOf(f, ch).objects.length) : []));
+  };
+  const flip = (ch: string) =>
+    setTicked((x) => {
+      const n = new Set(x);
+      if (n.has(ch)) n.delete(ch);
+      else n.add(ch);
+      return n;
+    });
+  return (
+    <div style={{ margin: "0 0 8px" }} data-nova-anchor="k.load">
+      <div style={BAR}>
+        <button className="btn sm" onClick={() => input.current?.click()}>
+          {t("k.load")}
+        </button>
+        <input ref={input} type="file" multiple hidden accept={OUTLINE_EXTENSIONS.map((e) => `.${e}`).join(",")} onChange={(e) => void take(e.target.files).then(() => (e.target.value = ""))} />
+        <label style={{ display: "flex", gap: 6, alignItems: "center" }}>
+          <Toggle on={notAuthor} onChange={setNotAuthor} />
+          <span>{t("k.load.notAuthor")}</span>
+        </label>
+      </div>
+      <p className="hint">{t("k.load.hint")}</p>
+      {pending && (
+        <div style={{ padding: 8, border: "1px solid var(--border)", borderRadius: "var(--r-sm, 4px)" }}>
+          <p>
+            <b>{t("k.load.ttfTitle", { name: pending.family || pending.fileName })}</b>
+          </p>
+          <div style={BAR}>
+            <button className="btn sm ghost" onClick={() => setTicked(new Set(pending.chars))}>
+              {t("k.load.all")}
+            </button>
+            <button className="btn sm ghost" onClick={() => setTicked(new Set())}>
+              {t("k.load.none")}
+            </button>
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 2, margin: "6px 0" }}>
+            {pending.chars.map((ch) => (
+              <label key={ch} style={{ display: "inline-flex", alignItems: "center", gap: 2, minWidth: 34 }}>
+                <input type="checkbox" checked={ticked.has(ch)} onChange={() => flip(ch)} />
+                {ch}
+              </label>
+            ))}
+          </div>
+          <div style={BAR}>
+            <button
+              className="btn sm primary"
+              disabled={!ticked.size}
+              onClick={() => {
+                loadFontChars(pending, [...ticked]);
+                setPending(null);
+              }}
+            >
+              {t("k.load.take")}
+            </button>
+            <button className="btn sm ghost" onClick={() => setPending(null)}>
+              {t("k.load.cancel")}
+            </button>
+          </div>
+        </div>
+      )}
+      {f.unassigned.length > 0 && (
+        <div>
+          <p>
+            <b>{t("k.unassigned.title")}</b>
+          </p>
+          {f.unassigned.map((u) => (
+            <div key={u.id} style={{ ...BAR, margin: "4px 0" }}>
+              <svg viewBox={`0 0 ${c.w} ${c.h}`} width="44" height="52" aria-hidden="true" style={{ border: "1px solid var(--border)" }}>
+                <g transform={`translate(${c.ox} ${c.oy})`}>
+                  {u.reference.map((d, i) => (
+                    <path key={i} d={d} fill="var(--muted)" fillOpacity={0.4} stroke="currentColor" strokeWidth={0.4} />
+                  ))}
+                </g>
+              </svg>
+              <span>{u.label || u.id}</span>
+              <select className="btn sm" aria-label={t("k.unassigned.pick")} value="" onChange={(e) => e.target.value && assignOutline(u.id, e.target.value)}>
+                <option value="">{t("k.unassigned.pick")}</option>
+                {CHARS.map((ch) => (
+                  <option key={ch} value={ch}>
+                    {ch}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -242,7 +329,7 @@ export function FontCreatorPanel() {
   const g = s.editing ? glyphOf(f, s.editing) : null;
   const ask = (q: string) => !s.dirty || confirm(q);
   return (
-    <div className="props" style={BOX} data-nova-anchor="k.panel">
+    <div className="props" style={BOX} data-nova="k" data-nova-anchor="k.panel">
       <p>
         <b>{name || t("k.untitled")}</b>
         {s.dirty ? <span className="hint"> · {t("k.unsaved")}</span> : null}
@@ -280,7 +367,7 @@ export function FontCreatorPanel() {
         </button>
       </div>
       {s.message && (
-        <p className={`hint ${s.message.kind === "error" ? "warn" : ""}`} role="status">
+        <p className={`hint ${s.message.kind === "error" ? "warn" : ""}`} role="status" style={{ whiteSpace: "pre-line" }}>
           {s.message.text}
         </p>
       )}
