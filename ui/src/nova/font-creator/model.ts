@@ -22,6 +22,8 @@ export interface GlyphEntry {
   margins: { left: number; right: number } | null;
   /** Parameters retouched by hand on this glyph: «Applica a tutte» leaves them. */
   edited: string[];
+  /** The right-to-left version (rtl.svg), when the font has one; empty: none. */
+  rtlObjects: DesignObject[];
 }
 
 /** A group of a loaded SVG with no character of its own: the user assigns it (test k.39). */
@@ -53,7 +55,7 @@ export interface FontProject {
 /** The thread of a new font. */
 export const defaultThread = (): Thread => ({ id: "k1", name: "Nero", color: "#000000", brand: "", code: "" });
 
-export const emptyGlyph = (): GlyphEntry => ({ status: "todo", objects: [], reference: [], margins: null, edited: [] });
+export const emptyGlyph = (): GlyphEntry => ({ status: "todo", objects: [], reference: [], margins: null, edited: [], rtlObjects: [] });
 
 /** A new font: no name, no licence yet (the user must choose one: test k.5), the default guides. */
 export function newFont(): FontProject {
