@@ -4,5 +4,7 @@
   "k.menu": "Strumenti › Creatore di font / Tools › Font Creator",
   "k.load": "Il pulsante «Carica contorni…» / The «Load outlines…» button",
   "k.check": "Il pulsante «Controlla il font» / The «Check the font» button",
-  "k.checks": "L'elenco dei problemi del font / The list of the font's problems"
+  "k.checks": "L'elenco dei problemi del font / The list of the font's problems",
+  "k.spacing": "La scheda «Spaziatura» / The «Spacing» tab",
+  "k.try": "La scheda «Prova» / The «Try it» tab"
 }
