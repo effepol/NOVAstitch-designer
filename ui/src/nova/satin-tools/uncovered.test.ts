@@ -1,13 +1,12 @@
 // Module m, part 2 — tests m.20 and m.21 (contract, «m parte 2», decisions of
 // 01/12; since the rails rule of 02/12 on the «a» cut along its stem's flank).
-// When a piece is joined to the side of another and, with the chosen
-// start and end, a stretch of link stays uncovered (the «a» ending on its belly:
-// about 2 mm at the stem's foot), the program warns and offers in grey the cut
-// that solves it: a T, from the piece's edge to the cut towards the piece joined
-// at its side, at the height of the joint. It never adds a cut by itself: a click
-// on the grey T takes it (an ordinary cut, one undo step). Covered: under a satin
-// sewn after, or along the last stitch of the satin sewn just before (c). A T
-// stays on its base when the base moves, and is grey when the base is gone (m.21).
+// When a piece is joined to the side of another and, with the chosen start and
+// end, a link would cross a satin already sewn (the «a» ending on its belly),
+// since the branches (Signor Poletti, 04/12) the program parts the column at the
+// joint by itself, with the T it offered in grey before; the T is not one of the
+// group's lines. Covered: under a satin sewn after, or along the last stitch of
+// the satin sewn just before (c); stretches under 0.3 mm do not count. A T drawn
+// by hand stays on its base when the base moves, and is grey when the base is gone (m.21).
 
 import { check, done } from "../core/testkit";
 import { readFileSync } from "node:fs";
@@ -105,49 +104,37 @@ const start = (objects: DesignObject[]) => {
 };
 
 // --- m.20: the «a» ending on its belly ------------------------------------------------
+// Since the branches (Signor Poletti, 04/12) the program parts the stem at the joint by itself:
+// nothing left uncovered, nothing offered, and the T is not one of the group's lines.
 const S: Vec2 = [9, 0.5];
 const E: Vec2 = [3, 3.5];
-const plan = planSplit({ ...emptyDoc(), threads: [{ id: "T1", name: "R", color: "#c00", brand: "", code: "" }], objects: [letterA()] }, { id: "a", cuts: A_CUTS, directions: [], start: S, end: E })!;
-check(uncovered(plan.doc) > 0.5, `the «a» ending on its belly leaves a stretch of link uncovered (${uncovered(plan.doc).toFixed(2)} mm)`);
-check(plan.proposals.length === 1, `m.20: one cut is offered (${plan.proposals.length})`);
+const docA = (): StitchDocument => ({ ...emptyDoc(), threads: [{ id: "T1", name: "R", color: "#c00", brand: "", code: "" }], objects: [letterA()] });
+const plan = planSplit(docA(), { id: "a", cuts: A_CUTS, directions: [], start: S, end: E })!;
+check(uncovered(plan.doc) < 0.3 && plan.uncovered === 0 && plan.proposals.length === 0, `m.20: the «a» ending on its belly: every link under a satin sewn after or along the last stitch of the satin just sewn (${uncovered(plan.doc).toFixed(2)} mm left), nothing offered`);
+check(!splitWarnings(plan, "studio").includes("m.split.uncovered"), "m.20: …and no warning");
+check(plan.parts === 3, `m.20: the stem parted at the joint (${plan.parts} columns)`);
+check(groups(plan.doc)[0].cuts.length === A_CUTS.length, "m.20: the program's T is not one of the group's lines");
+const c = commands(plan.doc);
+check(c.jumps === 0 && c.trims === 0, `m.20: …no trim and no jump (${c.jumps} jumps, ${c.trims} trims)`);
 const onSeg = (q: Vec2, c: [Vec2, Vec2]) => distTo([c[0], c[1]], q) < 1e-5;
-check(splitWarnings(plan, "studio").includes("m.split.uncovered") && splitWarnings(plan, "assisted").includes("m.split.uncovered"), "m.20: with a warning");
-const prop = plan.proposals[0];
-// a T across the stem at the height of the joint: from the stem's edge to the cut towards the belly
-check(!!prop && Math.abs(prop[0][0] - 10) < 1e-6 && prop[0][1] < 2, `m.20: it starts on the stem's outer edge, low, at the joint (${prop?.[0].map((x) => x.toFixed(2)).join(",")})`);
-check(!!prop && onSeg(prop[1], A_CUTS[0]), `m.20: it ends on the cut towards the belly: a T (${prop?.[1].map((x) => x.toFixed(2)).join(",")})`);
-check(groups(plan.doc)[0].cuts.length === A_CUTS.length, "m.20: the program adds no cut by itself");
+// a T drawn by hand across the stem, onto the cut towards the belly (for m.21)
+const prop: [Vec2, Vec2] = [
+  [10, 1.5],
+  [8, 1.5],
+];
 
-// taken: no stretch uncovered, no trim, no jump
-const taken = planSplit({ ...emptyDoc(), threads: [{ id: "T1", name: "R", color: "#c00", brand: "", code: "" }], objects: [letterA()] }, { id: "a", cuts: [...A_CUTS, prop], directions: [], start: S, end: E })!;
-const c = commands(taken.doc);
-check(uncovered(taken.doc) < 0.05 && taken.proposals.length === 0 && taken.uncovered === 0, `m.20: the T taken, every link is under a satin sewn after or along the last stitch of the satin just sewn (${uncovered(taken.doc).toFixed(2)} mm left) and nothing more is offered`);
-check(c.jumps === 0 && c.trims === 0, `m.20: …and no trim and no jump (${c.jumps} jumps, ${c.trims} trims)`);
-
-// on the canvas: the group shows the grey cut; a click on it takes it (one undo step)
+// on the canvas: the tool shows only the user's lines
 start([letterA()]);
 runCommand("m.split.apply", { id: "a", cuts: A_CUTS, directions: [], start: S, end: E });
 const g = groups()[0];
-check(groupOffers(doc(), g).proposals.length === 1 && groupOffers(doc(), g).uncovered === 1, "m.20: the group's warning and offered T are known to the tool and the panel");
+check(groupOffers(doc(), g).proposals.length === 0 && groupOffers(doc(), g).uncovered === 0, "m.20: the tool and the panel have nothing to warn of or offer");
 s().select([g.pieceIds[0]]);
 s().setTool("m.split" as never);
 activateDrawingTool("select");
 activateDrawingTool("m.split");
 const ev = (kind: ToolPointerEvent["kind"], p: Vec2): ToolPointerEvent => ({ kind, p, button: 0, shift: false, alt: false, ctrl: false, scale: 10 });
 toolPointer("m.split", ev("move", [20, 20]));
-check(splitLines().length === A_CUTS.length, "m.20: the offered cut is not one of the group's lines until taken");
-const pg = groupOffers(doc(), g).proposals[0];
-// a point of the grey T away from the start's mark
-const mid: Vec2 = [pg[0][0] + (pg[1][0] - pg[0][0]) * 0.75, pg[0][1] + (pg[1][1] - pg[0][1]) * 0.75];
-const past = s().past.length;
-toolPointer("m.split", ev("down", mid));
-toolPointer("m.split", ev("up", mid));
-check(s().past.length === past + 1 && groups()[0].cuts.length === A_CUTS.length + 1, "m.20: a click on the grey cut takes it: an ordinary cut, one undo step");
-check(uncovered(doc()) < 0.05 && groupOffers(doc(), groups()[0]).uncovered === 0, "m.20: then nothing is left uncovered");
-const cplan = commands(doc());
-check(cplan.jumps === 0 && cplan.trims === 0, "m.20: …no trim and no jump");
-s().undo();
-check(groups()[0].cuts.length === A_CUTS.length, "m.20: one Annulla gives the cut back to the offer");
+check(splitLines().length === A_CUTS.length, "m.20: the group shows its own lines only");
 activateDrawingTool("select");
 
 // --- m.21: the T stays on its base when the base moves; grey when the base is gone -----

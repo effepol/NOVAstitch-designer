@@ -150,11 +150,20 @@ for (const S of SPOTS)
     const p = plan(r.doc);
     const c = commands(p);
     if (c.jumps || c.trims) bad.push(`${S}→${E}: ${c.jumps} jumps, ${c.trims} trims`);
-    // every link inside a piece sewn after it
+    // every link inside a piece sewn after it, or along the last stitch of the satin just
+    // sewn (decision of 01/12, (c))
     objs.forEach((o, k) => {
       if (o.stitch.type !== "running") return;
       const later = objs.slice(k + 1).filter((x) => x.stitch.type === "satin");
-      const out = samples(o.paths[0].nodes.map((n) => n.p)).filter((q) => !later.some((x) => inPiece(x, q)));
+      const prev = objs[k - 1];
+      const lastStitch: Vec2[] | null =
+        prev && prev.stitch.type === "satin" ? (([i]) => [prev.paths[0].nodes[i].p, prev.paths[1].nodes[i].p])([(prev.stitch as { reverse?: boolean }).reverse ? 0 : prev.paths[0].nodes.length - 1]) : null;
+      const along = (q: Vec2) => !!lastStitch && distTo(lastStitch, q) <= 0.1;
+      // stretches of 0.3 mm or more count (as the program's warning)
+      const open = samples(o.paths[0].nodes.map((n) => n.p)).map((q) => !later.some((x) => inPiece(x, q)) && !along(q));
+      let longest = 0;
+      for (let i = 0, k2 = 0; i < open.length; i++) longest = Math.max(longest, (k2 = open[i] ? k2 + 1 : 0));
+      const out = longest >= 4 ? open.filter(Boolean) : [];
       // the crossbar is joined to the legs' flanks (rails rule of 02/12): starting or ending
       // in it, a link may have to cross a leg already sewn; never without the warning
       const inBar = (q: Vec2) => q[0] === 5 && q[1] === 4;
