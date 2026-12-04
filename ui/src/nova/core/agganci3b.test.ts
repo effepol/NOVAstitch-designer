@@ -4,7 +4,7 @@
 // time; without modules the window and Ctrl S are as in Filum. (Measures on the real window: agganci3b.mjs.)
 
 import { check, done } from "./testkit";
-import { createElement } from "react";
+import { createElement, type FunctionComponent } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -12,7 +12,8 @@ import { activeModeBar, canvasStrip, saveKeyTaker, showCanvasStrip, showModeBar,
 import { CanvasStrip, ModeBarSlot, useCanvasStrips, useModeBar } from "./ModeBar";
 import { saveKey } from "./saveKey";
 
-const html = (c: Parameters<typeof createElement>[0], props: object = {}) => renderToStaticMarkup(createElement(c, props));
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const html = (c: FunctionComponent<any>, props: object = {}) => renderToStaticMarkup(createElement(c, props));
 const hook = <T,>(fn: () => T): T => {
   let v!: T;
   renderToStaticMarkup(createElement(() => ((v = fn()), null)));
