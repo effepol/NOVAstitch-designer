@@ -21,7 +21,7 @@
 - **Versione 1.0** (ultima settimana di dicembre / prima metà di gennaio 2027): **Studio** completa, **generatore di font** (con font in più; compatibili con i font da ricamo di Ink/Stitch), **motore da DST a .nsd** e integrazione (**potrete modificare i vostri file DST**); Windows, Linux e macOS.
 - **Versione 1.5**: **modalità Assistito** (più facile per chi comincia) e lezioni guidate.
 
-**[IMMAGINE 1 — GIF animata: la «k» di prova fatta con Dividi e dirigi; la cucitura avanza in ordine, da una partenza a un arrivo, senza salti. Si fa dopo la correzione del modulo m.]**
+<!-- IMMAGINE 1 — GIF animata: la «k» di prova fatta con Dividi e dirigi; la cucitura avanza in ordine, da una partenza a un arrivo, senza salti. Si fa dopo la correzione del modulo m. -->
 
 ---
 
@@ -50,34 +50,40 @@ In the meantime, here is what NOVAstitch Designer is today:
 
 | Tool | What it does |
 |---|---|
-| **Pen and Curvature** (`P`, `U`) | Draw paths point by point: corners and curves where you want them, or smooth curves through the points you click. **[IMMAGINE 2]** |
-| **Satin column** (`S`) | Draw a satin column along a centre line, changing the width point by point with the mouse wheel. **[IMMAGINE 3]** |
-| **Two-rail satin** (`W`) | Click left rail, right rail, left… with corner or curved nodes; the rails need not be parallel. **[IMMAGINE 4]** |
-| **Split and direct** (`K`) | On a filled shape (a letter, a logo) draw the cuts and the stitch directions: the shape becomes satin columns, each with its own angle. **[IMMAGINE 5]** |
-| **Satin corners** | One click turns every sharp corner of a satin into a **mitred**, **capped** or **overlapping** corner. **[IMMAGINE 6]** |
-| **Stitch direction** (`D`) | Guide lines that turn the stitches of a satin where you need it. **[IMMAGINE 7]** |
-| **Gradient** (`G`) | Colour and density gradients, with a density map to check them. **[IMMAGINE 8]** |
+| **Pen and Curvature** (`P`, `U`) | Draw paths point by point: corners and curves where you want them, or smooth curves through the points you click.<br><img src="docs/readme/readme-02-penna.en.png" alt="Pen" width="420"> |
+| **Satin column** (`S`) | Draw a satin column along a centre line, changing the width point by point with the mouse wheel.<br><img src="docs/readme/readme-03-satin.en.png" alt="Satin column" width="420"> |
+| **Two-rail satin** (`W`) | Click left rail, right rail, left… with corner or curved nodes; the rails need not be parallel.<br><img src="docs/readme/readme-04-due-binari.en.png" alt="Two-rail satin" width="420"> |
+| **Split and direct** (`K`) | On a filled shape (a letter, a logo) draw the cuts and the stitch directions: the shape becomes satin columns, each with its own angle.<br><img src="docs/readme/readme-05-dividi.en.png" alt="Split and direct on a k" width="420"> |
+| **Satin corners** | One click turns every sharp corner of a satin into a **mitred**, **capped** or **overlapping** corner.<br><img src="docs/readme/readme-06-angoli.en.png" alt="Mitred satin corners" width="420"> |
+| **Stitch direction** (`D`) | Guide lines that turn the stitches of a satin where you need it.<br><img src="docs/readme/readme-07-direzione.en.png" alt="Stitch direction guides" width="420"> |
+| **Gradient** (`G`) | Colour and density gradients, with a density map to check them.<br><img src="docs/readme/readme-08-sfumatura.en.png" alt="Colour gradient" width="420"> |
 | **Shape builder** (`B`) | Join, subtract and split overlapping shapes by clicking their regions. |
-| **Lettering** (`T`) | Embroidery fonts and TTF/OTF fonts, on a straight line, on an arc or on a path; batch lettering for lists of names. **[IMMAGINE 9]** |
+| **Lettering** (`T`) | Embroidery fonts and TTF/OTF fonts, on a straight line, on an arc or on a path; batch lettering for lists of names.<br><img src="docs/readme/readme-09-scritte.en.png" alt="Lettering on an arc" width="420"> |
 | **Manual stitch** (`N`) | Place every needle penetration by hand. |
-| **Digitize a picture** | Turns a logo or a drawing into fills, satin columns and lines, ready to touch up. **[IMMAGINE 10]** |
+| **Digitize a picture** | Turns a logo or a drawing into fills, satin columns and lines, ready to touch up.<br><img src="docs/readme/readme-10-digitalizza.en.png" alt="Digitize a picture" width="420"> |
 
-**Start and end points under control.** Every object has its start (**S**) and end (**E**): choose them and drag them on the canvas. The **Sequence** list shows the sewing order, the colours, the ties, trims and stops; drag a row to change the order. The **connections** between objects are drawn on the canvas, colour-coded (red trim, blue jump, green sewn through), and change with one click. **[IMMAGINE 11]**
+**Start and end points under control.** Every object has its start (**S**) and end (**E**): choose them and drag them on the canvas. The **Sequence** list shows the sewing order, the colours, the ties, trims and stops; drag a row to change the order. The **connections** between objects are drawn on the canvas, colour-coded (red trim, blue jump, green sewn through), and change with one click.
 
-**Branching.** **Split and direct** and the satin corners turn a shape into a single group with one start and one end: the columns are sewn one after the other without cutting the thread, and the running connections between them are hidden under the columns. **[IMMAGINE 12 — la «k» finita, vista punti]**
+<p align="center"><img src="docs/readme/readme-11-sequenza.en.png" alt="Start and end points, Sequence" width="880"></p>
+
+**Branching.** **Split and direct** and the satin corners turn a shape into a single group with one start and one end: the columns are sewn one after the other without cutting the thread, and the running connections between them are hidden under the columns. <!-- IMMAGINE 12 — la «k» finita, vista punti -->
 
 **A wide variety of stitches, useful and decorative.**
 - Lines: run, triple, heavy, stem, motifs (wave, scallop, loops, diamonds…), ripple, zig-zag, S-stitch, blanket.
 - Satin with pull compensation, underlays, long-stitch splitting, **Bisatin** for wide columns.
 - Fills: tatami and carved, contour, spiral, sunburst, circular, curved, guided, flow, maze, stipple, meander.
 - **Stitch varieties** for tatami and satin (brickwork, zig-zag, rotating… and your own), shading and gradients, cross stitch and tartan.
-- **Special effects**: satin over **3D foam** with automatic caps, **layered 3D**, **appliqué** with placement, tack-down and cover, free-edge appliqué. **[IMMAGINE 13]**
+- **Special effects**: satin over **3D foam** with automatic caps, **layered 3D**, **appliqué** with placement, tack-down and cover, free-edge appliqué.
+
+<p align="center"><img src="docs/readme/readme-13-effetti.en.png" alt="Appliqué and 3D foam" width="640"></p>
 
 **Precision.** Cross-hair cursor to a tenth of a millimetre, grids and target grid, **true 1:1 zoom** after a ruler calibration, **needle path** with every penetration, and a **stitch-out simulation**.
 
 ### Professional fabric presets
 
-Thirteen presets (cotton, knit, piqué, fleece, towel, denim, leather, cap…) with values from the technical literature of embroidery: pull compensation, **overlap between objects** against gaps, contour, zig-zag and cross-hatched underlays, double contour on knits. Every preset has a **sheet for the embroiderer** (stabilizer, topping, needle), and **warnings** flag what would sew badly: stitches too dense, satins too wide, wrong order on stretch fabrics. Every value can be changed by hand, and the preset then leaves it alone. A **calibration** swatch adapts the values to your own fabric. **[IMMAGINE 14]**
+Thirteen presets (cotton, knit, piqué, fleece, towel, denim, leather, cap…) with values from the technical literature of embroidery: pull compensation, **overlap between objects** against gaps, contour, zig-zag and cross-hatched underlays, double contour on knits. Every preset has a **sheet for the embroiderer** (stabilizer, topping, needle), and **warnings** flag what would sew badly: stitches too dense, satins too wide, wrong order on stretch fabrics. Every value can be changed by hand, and the preset then leaves it alone. A **calibration** swatch adapts the values to your own fabric.
+
+<p align="center"><img src="docs/readme/readme-14-tessuto.en.png" alt="Knit fabric preset" width="420"></p>
 
 ### Easy to use
 
@@ -87,7 +93,9 @@ Thirteen presets (cotton, knit, piqué, fleece, towel, denim, leather, cap…) w
 
 ### For production
 
-- **PDF worksheet** for the operator: preview to scale, colour table, top and bobbin **thread length**, needle, stabilizer, notes for caps, appliqué, foam and metallic thread. **[IMMAGINE 15]**
+- **PDF worksheet** for the operator: preview to scale, colour table, top and bobbin **thread length**, needle, stabilizer, notes for caps, appliqué, foam and metallic thread.
+
+<p align="center"><img src="docs/readme/readme-15-scheda.en.png" alt="PDF worksheet" width="420"></p>
 - **Your threads**: thread charts, your own thread inventory, and one click to fit the design's colours to the spools you have.
 - Export to the common machine formats (DST, PES, JEF, EXP, VP3 and more); machine hoops and your own hoops, cap frames included.
 - **Patch grids**: rows and columns of copies, sewn by colour or by copy.
@@ -123,34 +131,40 @@ Intanto, ecco cos'è oggi NOVAstitch Designer:
 
 | Strumento | Cosa fa |
 |---|---|
-| **Penna e Curvatura** (`P`, `U`) | Disegnano tracciati punto per punto: angoli e curve dove li vuoi, oppure curve morbide che passano per i punti che clicchi. **[IMMAGINE 2]** |
-| **Colonna satin** (`S`) | Disegna una colonna satin lungo una linea centrale; la larghezza cambia punto per punto con la rotella. **[IMMAGINE 3]** |
-| **Satin a due binari** (`W`) | Clic sul binario sinistro, sul destro, sul sinistro… con nodi d'angolo o curvi; i binari non devono essere paralleli. **[IMMAGINE 4]** |
-| **Dividi e dirigi** (`K`) | Su una forma piena (una lettera, un logo) tracci i tagli e le direzioni dei punti: la forma diventa colonne satin, ognuna con il suo angolo. **[IMMAGINE 5]** |
-| **Angoli del satin** | Con un clic tutti gli angoli vivi di un satin diventano **mitrali**, **a cappuccio** o **sovrapposti**. **[IMMAGINE 6]** |
-| **Direzione dei punti** (`D`) | Linee guida che girano i punti di un satin dove serve. **[IMMAGINE 7]** |
-| **Sfumatura** (`G`) | Sfumature di colore e di densità, con la mappa della densità per controllarle. **[IMMAGINE 8]** |
+| **Penna e Curvatura** (`P`, `U`) | Disegnano tracciati punto per punto: angoli e curve dove li vuoi, oppure curve morbide che passano per i punti che clicchi.<br><img src="docs/readme/readme-02-penna.it.png" alt="Penna" width="420"> |
+| **Colonna satin** (`S`) | Disegna una colonna satin lungo una linea centrale; la larghezza cambia punto per punto con la rotella.<br><img src="docs/readme/readme-03-satin.it.png" alt="Colonna satin" width="420"> |
+| **Satin a due binari** (`W`) | Clic sul binario sinistro, sul destro, sul sinistro… con nodi d'angolo o curvi; i binari non devono essere paralleli.<br><img src="docs/readme/readme-04-due-binari.it.png" alt="Satin a due binari" width="420"> |
+| **Dividi e dirigi** (`K`) | Su una forma piena (una lettera, un logo) tracci i tagli e le direzioni dei punti: la forma diventa colonne satin, ognuna con il suo angolo.<br><img src="docs/readme/readme-05-dividi.it.png" alt="Dividi e dirigi su una k" width="420"> |
+| **Angoli del satin** | Con un clic tutti gli angoli vivi di un satin diventano **mitrali**, **a cappuccio** o **sovrapposti**.<br><img src="docs/readme/readme-06-angoli.it.png" alt="Angoli mitrali del satin" width="420"> |
+| **Direzione dei punti** (`D`) | Linee guida che girano i punti di un satin dove serve.<br><img src="docs/readme/readme-07-direzione.it.png" alt="Guide della direzione dei punti" width="420"> |
+| **Sfumatura** (`G`) | Sfumature di colore e di densità, con la mappa della densità per controllarle.<br><img src="docs/readme/readme-08-sfumatura.it.png" alt="Sfumatura di colore" width="420"> |
 | **Generatore di forme** (`B`) | Unisce, sottrae e divide forme sovrapposte cliccando le loro zone. |
-| **Scritte** (`T`) | Caratteri da ricamo e font TTF/OTF, dritti, ad arco o su un tracciato; scritte in serie per gli elenchi di nomi. **[IMMAGINE 9]** |
+| **Scritte** (`T`) | Caratteri da ricamo e font TTF/OTF, dritti, ad arco o su un tracciato; scritte in serie per gli elenchi di nomi.<br><img src="docs/readme/readme-09-scritte.it.png" alt="Scritta ad arco" width="420"> |
 | **Punto manuale** (`N`) | Ogni penetrazione dell'ago messa a mano. |
-| **Digitalizza un'immagine** | Trasforma un logo o un disegno in riempimenti, colonne satin e linee, pronti da ritoccare. **[IMMAGINE 10]** |
+| **Digitalizza un'immagine** | Trasforma un logo o un disegno in riempimenti, colonne satin e linee, pronti da ritoccare.<br><img src="docs/readme/readme-10-digitalizza.it.png" alt="Digitalizza un'immagine" width="420"> |
 
-**Partenze e arrivi sotto controllo.** Ogni oggetto ha la sua partenza (**S**) e il suo arrivo (**E**): si scelgono e si trascinano sulla tela. La lista **Sequenza** mostra l'ordine di cucitura, i colori, le fermature, i rasafili e gli stop; si trascina una riga per cambiare l'ordine. I **collegamenti** tra un oggetto e l'altro sono disegnati sulla tela, colorati (rosso rasafilo, blu salto, verde cucito) e si cambiano con un clic. **[IMMAGINE 11]**
+**Partenze e arrivi sotto controllo.** Ogni oggetto ha la sua partenza (**S**) e il suo arrivo (**E**): si scelgono e si trascinano sulla tela. La lista **Sequenza** mostra l'ordine di cucitura, i colori, le fermature, i rasafili e gli stop; si trascina una riga per cambiare l'ordine. I **collegamenti** tra un oggetto e l'altro sono disegnati sulla tela, colorati (rosso rasafilo, blu salto, verde cucito) e si cambiano con un clic.
 
-**Branching.** **Dividi e dirigi** e gli angoli del satin fanno di una forma un solo gruppo, con una partenza e un arrivo: le colonne si cuciono una dopo l'altra senza tagliare il filo, e i collegamenti in punto dritto tra una e l'altra restano nascosti sotto le colonne. **[IMMAGINE 12 — la «k» finita, vista punti]**
+<p align="center"><img src="docs/readme/readme-11-sequenza.it.png" alt="Partenze e arrivi, Sequenza" width="880"></p>
+
+**Branching.** **Dividi e dirigi** e gli angoli del satin fanno di una forma un solo gruppo, con una partenza e un arrivo: le colonne si cuciono una dopo l'altra senza tagliare il filo, e i collegamenti in punto dritto tra una e l'altra restano nascosti sotto le colonne. <!-- IMMAGINE 12 — la «k» finita, vista punti -->
 
 **Tanti punti, utili e decorativi.**
 - Linee: punto dritto, triplo, marcato, elastico, motivi (onda, smerlo, anelli, rombi…), ripple, zig-zag, punto S, festone.
 - Satin con compensazione della trazione, sottopunti, divisione dei punti lunghi, **Bisatin** per le colonne larghe.
 - Riempimenti: tatami e carving, contorno, spirale, raggiera, circolare, curvo, guidato, flusso, labirinto, stipple, meander.
 - **Varietà di punto** per tatami e satin (a mattoni, a zig-zag, rotante… e le tue), sfumature, punto croce e tartan.
-- **Effetti speciali**: satin su **schiuma 3D** con cappucci automatici, **3D a strati**, **applicazione** con posizionamento, fissaggio e copertura, applicazione a bordo libero. **[IMMAGINE 13]**
+- **Effetti speciali**: satin su **schiuma 3D** con cappucci automatici, **3D a strati**, **applicazione** con posizionamento, fissaggio e copertura, applicazione a bordo libero.
+
+<p align="center"><img src="docs/readme/readme-13-effetti.it.png" alt="Applicazione e schiuma 3D" width="640"></p>
 
 **Precisione.** Croce del cursore al decimo di millimetro, griglie e griglia bersaglio, **zoom 1:1 reale** dopo una calibrazione con il righello, **percorso dell'ago** con ogni penetrazione, e la **simulazione della cucitura**.
 
 ### Preset professionali per tessuto
 
-Tredici preset (cotone, maglia, piqué, pile, spugna, denim, pelle, cappellino…) con valori presi dalla letteratura tecnica del ricamo: compensazione della trazione, **sovrapposizione tra oggetti** contro le fessure, sottopunti di contorno, a zig-zag e incrociati, doppio contorno sulla maglia. Ogni preset ha una **scheda per chi ricama** (stabilizzatore, topping, ago) e gli **avvisi** segnalano ciò che cucirebbe male: punti troppo fitti, satin troppo larghi, ordine sbagliato sui tessuti elastici. Ogni valore si può ritoccare a mano: il preset non lo sovrascrive più. Un campione di **calibrazione** adatta i valori al tuo tessuto. **[IMMAGINE 14]**
+Tredici preset (cotone, maglia, piqué, pile, spugna, denim, pelle, cappellino…) con valori presi dalla letteratura tecnica del ricamo: compensazione della trazione, **sovrapposizione tra oggetti** contro le fessure, sottopunti di contorno, a zig-zag e incrociati, doppio contorno sulla maglia. Ogni preset ha una **scheda per chi ricama** (stabilizzatore, topping, ago) e gli **avvisi** segnalano ciò che cucirebbe male: punti troppo fitti, satin troppo larghi, ordine sbagliato sui tessuti elastici. Ogni valore si può ritoccare a mano: il preset non lo sovrascrive più. Un campione di **calibrazione** adatta i valori al tuo tessuto.
+
+<p align="center"><img src="docs/readme/readme-14-tessuto.it.png" alt="Preset per la maglia" width="420"></p>
 
 ### Facile da usare
 
@@ -160,7 +174,9 @@ Tredici preset (cotone, maglia, piqué, pile, spugna, denim, pelle, cappellino�
 
 ### Per la produzione
 
-- **Scheda di lavoro PDF** per l'operatore: anteprima in scala, tabella colori, **metri di filo** superiore e spolina, ago, stabilizzatore, avvisi per cappellino, applicazione, schiuma e filo metallico. **[IMMAGINE 15]**
+- **Scheda di lavoro PDF** per l'operatore: anteprima in scala, tabella colori, **metri di filo** superiore e spolina, ago, stabilizzatore, avvisi per cappellino, applicazione, schiuma e filo metallico.
+
+<p align="center"><img src="docs/readme/readme-15-scheda.it.png" alt="Scheda di lavoro PDF" width="420"></p>
 - **I tuoi fili**: cartelle colori, il tuo magazzino di rocchetti, e un clic per adattare i colori del disegno ai fili che hai.
 - Esportazione nei formati macchina più diffusi (DST, PES, JEF, EXP, VP3 e altri); telai delle macchine e telai personali, compresi quelli da cappello.
 - **Toppe in griglia**: righe e colonne di copie, cucite per colore o per copia.
