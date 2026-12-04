@@ -6,6 +6,7 @@
 // the zip to share (tests k.2, k.4, k.5, k.7, k.8, k.16, k.25–k.27, k.30, k.35).
 
 import "./texts";
+import { scaleLimits } from "./checks";
 import { t } from "../core/i18n";
 import { FONT_INFO_DEFAULTS, fontJsonText } from "../../lib/letteringTools";
 import { makeZip, type ZipEntry } from "../../lib/zip";
@@ -80,6 +81,8 @@ export function fontJson(f: FontProject, glyphs: VariantGlyph[]): Record<string,
     text_direction: "ltr",
     default_variant: "ltr",
     sortable: false,
+    // the lettering's scale limits: every satin column between 1.0 and 7.0 mm (k.29)
+    ...scaleLimits(f),
     // no TTF behind the font: every glyph has its own advance (brief, step 7)
     horiz_adv_x_default: 0,
     horiz_adv_x: adv,

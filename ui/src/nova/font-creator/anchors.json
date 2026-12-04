@@ -2,5 +2,7 @@
   "k.panel": "Il pannello del Font Creator / The Font Creator panel",
   "k.save": "Il pulsante «Salva font» / The «Save font» button",
   "k.menu": "Strumenti › Creatore di font / Tools › Font Creator",
-  "k.load": "Il pulsante «Carica contorni…» / The «Load outlines…» button"
+  "k.load": "Il pulsante «Carica contorni…» / The «Load outlines…» button",
+  "k.check": "Il pulsante «Controlla il font» / The «Check the font» button",
+  "k.checks": "L'elenco dei problemi del font / The list of the font's problems"
 }

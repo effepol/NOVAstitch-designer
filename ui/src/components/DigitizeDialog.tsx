@@ -41,6 +41,7 @@ import { chartLabel, loadChart } from "../lib/threads";
 import { Dialog, fmtTime, Num, Row, Slider, Toggle } from "./ui";
 import { safeSetItem } from "../lib/storage";
 import { t, tn, useLanguage } from "../nova/i18n/filum";
+import { t as coreT } from "../nova/core/i18n";
 
 type Rgb = [number, number, number];
 
@@ -424,7 +425,7 @@ export function DigitizeDialog({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     if (!wantMap || !bmp || (edgeMap && edgeKind === wantMap)) return;
     let live = true;
-    setBusy(wantMap === "drawing" ? "Drawing lines (AI)…" : "Detecting edges (AI)…");
+    setBusy(wantMap === "drawing" ? coreT("core.digitize.busy.drawing_lines") : coreT("core.digitize.busy.detecting_edges"));
     ml()
       .then((m) => (wantMap === "drawing" ? m.drawLines(bmp) : m.detectEdges(bmp)))
       .then((e) => {
@@ -467,7 +468,7 @@ export function DigitizeDialog({ onClose }: { onClose: () => void }) {
     if (sam) return;
     const forImg = picRef.current;
     try {
-      setBusy("Analysing objects (AI)…");
+      setBusy(coreT("core.digitize.busy.analysing_objects"));
       const enc = await (await ml()).samEncode(bmp);
       // another picture was loaded meanwhile: this analysis is of the old one
       if (picRef.current !== forImg) return;
@@ -501,7 +502,7 @@ export function DigitizeDialog({ onClose }: { onClose: () => void }) {
     if (!img) return;
     const forImg = img;
     try {
-      setBusy("Reading text (AI)…");
+      setBusy(coreT("core.digitize.busy.reading_text"));
       const lines = await (await ml()).findText(img.bytes);
       if (picRef.current !== forImg) return;
       setTextLines(lines);
@@ -540,11 +541,11 @@ export function DigitizeDialog({ onClose }: { onClose: () => void }) {
     if (!img) return;
     const id = ++runId.current;
     // busy from the change on: Add can't take the result of the settings before
-    setBusy("Reducing colours…");
+    setBusy(coreT("core.digitize.busy.reducing_colours"));
     const t = setTimeout(async () => {
       try {
         setError(null);
-        setBusy("Reducing colours…");
+        setBusy(coreT("core.digitize.busy.reducing_colours"));
         const p = await engine.digitizePreview(img.bytes, opts);
         if (id !== runId.current) return;
         setPreview(p);
@@ -554,7 +555,7 @@ export function DigitizeDialog({ onClose }: { onClose: () => void }) {
           setBusy(null);
           return;
         }
-        setBusy("Building stitches…");
+        setBusy(coreT("core.digitize.busy.building_stitches"));
         const r = await engine.digitize(img.bytes, opts);
         if (id !== runId.current) return;
         setTraced(r);
@@ -612,7 +613,7 @@ export function DigitizeDialog({ onClose }: { onClose: () => void }) {
     const id = ++planRun.current;
     // a settings change meanwhile starts a new run, which owns the busy state
     const run = runId.current;
-    setBusy("Building stitches…");
+    setBusy(coreT("core.digitize.busy.building_stitches"));
     engine
       .planDetached(previewDoc!)
       .then((pl) => id === planRun.current && setPlan(pl))
@@ -1000,7 +1001,7 @@ export function DigitizeDialog({ onClose }: { onClose: () => void }) {
                         value={outlinesOf(settings)}
                         onChange={(v) => set(outlinesPatch(v, settings.outlineLineMm || OUTLINE_DEFAULT_MM))}
                         options={[
-                          ["off", t("filum.digitalizza.none")],
+                          ["off", coreT("core.digitize.none_m")], // NOVAstitch (03/12): «Nessuno» for the Outlines
                           ["drawn", t("filum.digitalizza.as_drawn_2")],
                           ["even", t("filum.digitalizza.even")],
                         ]}
@@ -1042,7 +1043,8 @@ export function DigitizeDialog({ onClose }: { onClose: () => void }) {
                         value={settings.outline}
                         onChange={(v) => set({ outline: v })}
                         options={[
-                          ["none", t("filum.digitalizza.none")],
+                          // NOVAstitch (03/12): «Nessuno» for the Border (masculine in Italian)
+                          ["none", coreT("core.digitize.none_m")],
                           ["running", t("filum.digitalizza.running")],
                           ["satin", t("filum.digitalizza.satin")],
                         ]}
@@ -1610,7 +1612,8 @@ export function DigitizeDialog({ onClose }: { onClose: () => void }) {
               <RotateCcw size={12} />{t("filum.digitalizza.reset")}{PANES.find((p) => p.id === pane)?.label.toLowerCase()}
             </button>
             <div className="spacer" />
-            <button className="btn sm ghost" onClick={() => setSettings(presetSettings("logo"))} title={t("filum.digitalizza.all_settings_back_to_the")}>
+            {/* NOVAstitch (03/12): back to the defaults, as the tooltip says (it applied the Logo preset) */}
+            <button className="btn sm ghost" onClick={() => setSettings({ ...DEFAULTS })} title={t("filum.digitalizza.all_settings_back_to_the")}>
               {t("filum.digitalizza.reset_all")}
             </button>
           </div>

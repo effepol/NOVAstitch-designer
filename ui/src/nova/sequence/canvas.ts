@@ -4,8 +4,8 @@
 import { planOf, useStore } from "../../store";
 import { registerCanvasLayer, registerToolbarButton, type ToolbarButtonEntry } from "../core/registry";
 import { movingGroup, registerGroupEnds } from "./groupEnds";
-import { branches } from "./branch";
-import { connectionAt, connections, drawConnections, drawMarks, drawNeighbors, neighborPoints, startEndMarks } from "./overlay";
+import { branches, stillDoc } from "./branch";
+import { connectionAt, connectionsOf, drawConnections, drawMarks, drawNeighbors, neighborPointsOf, startEndMarksOf } from "./overlay";
 import { currentMode } from "../core/mode";
 import type { Vec2 } from "../../types";
 import { linkChoice } from "./commands";
@@ -14,9 +14,10 @@ import { openMenu } from "./menuHost";
 import { focusRow } from "./events";
 import { isOn, onViewOptions, toggleOption, type ViewOption } from "./view";
 
-/** The plan of the document on screen (a stale plan of another document is not drawn). */
+/** The plan of the document on screen (a stale plan of another document is not drawn); while the design is dragged, the document before the drag (stillDoc). */
 function current() {
-  const { doc, plan } = useStore.getState();
+  const doc = stillDoc();
+  const plan = useStore.getState().plan;
   return { doc, plan: planOf.get(doc) ?? (plan && fits(plan.objects, doc.objects.length) ? plan : null) };
 }
 
@@ -39,7 +40,7 @@ function clicked(p: Vec2, scale: number) {
   if (currentMode() === "assisted") return null;
   const { doc, plan } = current();
   if (!plan) return null;
-  return connectionAt(connections(doc, plan), p, { scale, linksOn: isOn("links"), tool: useStore.getState().tool, button: 0 });
+  return connectionAt(connectionsOf(doc, plan), p, { scale, linksOn: isOn("links"), tool: useStore.getState().tool, button: 0 });
 }
 
 /** Registers the buttons and the layers; returns the function that removes them. */
@@ -62,7 +63,7 @@ export function registerCanvasViews(): () => void {
     draw: (ctx, info) => {
       if (!isOn("links")) return;
       const { doc, plan } = current();
-      if (plan) drawConnections(ctx, connections(doc, plan), info.scale);
+      if (plan) drawConnections(ctx, connectionsOf(doc, plan), info.scale);
     },
     // a click on a connection line (Studio): the menu Trim / Jump / Sew through / Automatic
     hit: (p, info) => !!clicked(p, info.scale),
@@ -84,7 +85,7 @@ export function registerCanvasViews(): () => void {
       // a group's pin being dragged: drawn by its handles only
       const g = movingGroup();
       const b = g ? branches(doc).find((x) => x.g.id === g) : undefined;
-      drawMarks(ctx, startEndMarks(doc, plan).filter((m) => !b || !b.ids.includes(m.objId)), info.scale);
+      drawMarks(ctx, startEndMarksOf(doc, plan).filter((m) => !b || !b.ids.includes(m.objId)), info.scale);
     },
   });
   // the selected object's neighbours in sewing order: where the one before ends, where the next starts
@@ -94,7 +95,7 @@ export function registerCanvasViews(): () => void {
     order: 12,
     draw: (ctx, info) => {
       const { doc, plan } = current();
-      drawNeighbors(ctx, neighborPoints(doc, plan, useStore.getState().selection), info.scale);
+      drawNeighbors(ctx, neighborPointsOf(doc, plan, useStore.getState().selection), info.scale);
     },
   });
   // the selected «Dividi e dirigi» group's S and E, to drag (branching invisible to the user)

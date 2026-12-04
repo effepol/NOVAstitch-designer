@@ -10,8 +10,8 @@ import { planOf, useStore } from "../../store";
 import { registerCanvasLayer, redrawCanvas, type LayerDragEvent } from "../core/registry";
 import { runCommand } from "../core/commands";
 import { handleHit } from "../../canvas/handles";
-import { branchOf, type Branch } from "./branch";
-import { drawMarks, startEndMarks, type Mark } from "./overlay";
+import { branchOf, stillDoc, type Branch } from "./branch";
+import { drawMarks, startEndMarksOf, type Mark } from "./overlay";
 import { snapPoint } from "./snap";
 
 /** The group the selection is (part of), when it is one group only. */
@@ -27,7 +27,7 @@ export function selectedBranch(doc: StitchDocument, selection: string[]): Branch
 
 /** The group's S and E pins (its own, or where it sews first and last). */
 export function groupPins(doc: StitchDocument, plan: Pick<PlanData, "coords" | "flags" | "objects"> | null, b: Branch): Mark[] {
-  return startEndMarks(doc, plan).filter((m) => b.ids.includes(m.objId));
+  return startEndMarksOf(doc, plan).filter((m) => b.ids.includes(m.objId));
 }
 
 /** A pin being dragged: which, of which group, where it is now (snapped). */
@@ -48,15 +48,17 @@ export function movedEnds(b: Branch, which: "start" | "end", p: Vec2): { group: 
 /** The selected group, and the plan of the document on screen (as the other layers of b: a stale plan of another document is not used). */
 const current = () => {
   const s = useStore.getState();
-  const b = selectedBranch(s.doc, s.selection);
-  const stale = s.plan && s.plan.objects.every((k) => k < s.doc.objects.length) ? s.plan : null;
-  return { s, b, plan: planOf.get(s.doc) ?? stale };
+  // while the design is dragged, the document before the drag (stillDoc): not worked out at every frame
+  const doc = stillDoc();
+  const b = s.selection.length ? selectedBranch(doc, s.selection) : null;
+  const stale = () => (s.plan && s.plan.objects.every((k) => k < doc.objects.length) ? s.plan : null);
+  return { s, doc, b, plan: b ? (planOf.get(doc) ?? stale()) : null };
 };
 
 function pinAt(p: Vec2, scale: number): { b: Branch; m: Mark } | null {
-  const { s, b, plan } = current();
+  const { doc, b, plan } = current();
   if (!b) return null;
-  for (const m of groupPins(s.doc, plan, b)) if (handleHit({ kind: m.kind, objId: m.objId, p: m.p } as never, p, scale)) return { b, m };
+  for (const m of groupPins(doc, plan, b)) if (handleHit({ kind: m.kind, objId: m.objId, p: m.p } as never, p, scale)) return { b, m };
   return null;
 }
 
@@ -119,9 +121,9 @@ export function registerGroupEnds(): () => void {
     module: "b",
     order: 13,
     draw: (ctx, info) => {
-      const { s, b, plan } = current();
+      const { doc, b, plan } = current();
       if (!b) return;
-      const pins = groupPins(s.doc, plan, b).map((m) => (moving && moving.group === b.g.id && moving.which === m.kind ? { ...m, p: moving.p, auto: false } : m));
+      const pins = groupPins(doc, plan, b).map((m) => (moving && moving.group === b.g.id && moving.which === m.kind ? { ...m, p: moving.p, auto: false } : m));
       drawMarks(ctx, pins, info.scale);
     },
     hit: (p, info) => !!pinAt(p, info.scale),
