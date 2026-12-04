@@ -24,7 +24,7 @@
   "f.patch.outside": "La griglia di toppe esce dal telaio di {x} mm in orizzontale e {y} mm in verticale. Vuoi centrarla?",
   "f.patch.dismiss": "Lascia così",
   "f.library.title": "Forme base",
-  "f.library.menu": "Inserisci forma dalla libreria",
+  "f.library.menu": "Inserisci forma dalla libreria…",
   "f.library.shape": "Forma",
   "f.library.width": "Larghezza",
   "f.library.height": "Altezza",

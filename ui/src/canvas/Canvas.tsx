@@ -104,6 +104,7 @@ import { loadFont } from "../lib/fonts";
 import { runEditPasses, layerClick, layerDragEnd, layerDragStart, layerDragTo, layerDragging, layerHit, objectDoubleClick, onCanvasRedraw } from "../nova/core/registry";
 import { HINT_MS, hintVisible, onToolPicked } from "../nova/core/canvasHint";
 import { t, tn } from "../nova/i18n/filum";
+import { t as coreT } from "../nova/core/i18n";
 import { activateDrawingTool, activeStitchLine, drawingTool, drawingToolHint, oneToOneScale, setCanvasPointer, setFilumLastPoint, systemCursorHidden, toolKey, toolPointer, useRegistry, type ToolPointerEvent } from "../nova/core/registry";
 
 /** NOVAstitch: a canvas pointer event, as a registered drawing tool receives it (mm, left or right button). */
@@ -1013,14 +1014,14 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
     let o: DesignObject;
     if (d.kind === "satin") {
       const { paths, width } = buildSatin(d.nodes, d.widths, isClosed);
-      o = newObject(paths, { ...defaultStitch("satin"), width } as StitchParams, "Satin");
+      o = newObject(paths, { ...defaultStitch("satin"), width } as StitchParams, coreT("core.names.satin"));
     } else {
       const opts = s.toolOptions.pen;
       const sp: SubPath = { nodes: d.nodes, closed: isClosed };
       o =
         isClosed && opts.closed === "fill"
-          ? newObject([sp], defaultStitch("fill"), "Fill")
-          : newObject([sp], runStitch(opts.stitch, opts.length), "Running");
+          ? newObject([sp], defaultStitch("fill"), coreT("core.names.fill"))
+          : newObject([sp], runStitch(opts.stitch, opts.length), coreT("core.names.running"));
     }
     const old = d.replaces ? s.doc.objects.find((x) => x.id === d.replaces) : undefined;
     if (old) {
@@ -2556,7 +2557,8 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
           const b = sh.box;
           const so = s.toolOptions.shape;
           const path = sh.kind === "rect" ? (so.kind !== "rect" || so.radius > 0 ? shapeToolPath(so.kind, b, so) : rectPath(b.x, b.y, b.w, b.h)) : ellipsePath(b.x + b.w / 2, b.y + b.h / 2, b.w / 2, b.h / 2);
-          const name = sh.kind === "ellipse" ? "Ellipse" : so.kind === "polygon" ? `${so.sides}-gon` : so.kind === "star" ? `${so.sides}-point star` : so.radius > 0 ? "Rounded rectangle" : "Rectangle";
+          // NOVAstitch (03/12): the new object's name in the current language
+          const name = sh.kind === "ellipse" ? coreT("core.names.ellipse") : so.kind === "polygon" ? coreT("core.names.polygon", { n: so.sides }) : so.kind === "star" ? coreT("core.names.star", { n: so.sides }) : so.radius > 0 ? coreT("core.names.rounded_rectangle") : coreT("core.names.rectangle");
           const o = newObject([path], defaultStitch("fill"), name);
           s.addObjects([o]);
           s.select([o.id]);
@@ -2578,10 +2580,10 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
         if (sp.nodes.length < 2) return draw();
         const o =
           closed && fo.closed === "fill"
-            ? newObject([sp], defaultStitch("fill"), "Fill")
+            ? newObject([sp], defaultStitch("fill"), coreT("core.names.fill"))
             : fo.output === "satin"
-              ? newObject([sp], { ...defaultStitch("satin"), width: fo.width } as StitchParams, "Satin")
-              : newObject([sp], runStitch(fo.output === "triple" ? "triple" : "running", s.toolOptions.pen.length), "Running");
+              ? newObject([sp], { ...defaultStitch("satin"), width: fo.width } as StitchParams, coreT("core.names.satin"))
+              : newObject([sp], runStitch(fo.output === "triple" ? "triple" : "running", s.toolOptions.pen.length), coreT("core.names.running"));
         s.addObjects([o]);
         s.select([o.id]);
         draw();
