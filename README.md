@@ -14,11 +14,11 @@
 **Version / Versione 0.3** · Windows and Linux / Windows e Linux · macOS from 1.0 / macOS dalla 1.0 · Download / Scarica: [Releases](../../releases) · Manual / Manuale: [Wiki](https://github.com/effepol/novastitch-designer/wiki)
 
 **What to expect in the near future:**
-- **1.0 release** (last week of December / first half of January 2027): **Studio** complete, **Font Generator** (with extra fonts; compatible with Ink/Stitch embroidery fonts), **DST to .nsd engine** and integration (**you will be able to edit your DST files**), wiki and PDF manual; Windows, Linux and macOS.
+- **1.0 release** (last week of December / first half of January 2027): **Studio** complete, **Font Generator** (with extra fonts; compatible with Ink/Stitch embroidery fonts), **DST to .nsd engine** and integration (**you will be able to edit your DST files**); Windows, Linux and macOS.
 - **1.5 release**: **Smart mode** (easier for the novice) and guided lessons.
 
 **Cosa aspettarsi nel prossimo futuro:**
-- **Versione 1.0** (ultima settimana di dicembre / prima metà di gennaio 2027): **Studio** completa, **generatore di font** (con font in più; compatibili con i font da ricamo di Ink/Stitch), **motore da DST a .nsd** e integrazione (**potrete modificare i vostri file DST**), wiki e manuale PDF; Windows, Linux e macOS.
+- **Versione 1.0** (ultima settimana di dicembre / prima metà di gennaio 2027): **Studio** completa, **generatore di font** (con font in più; compatibili con i font da ricamo di Ink/Stitch), **motore da DST a .nsd** e integrazione (**potrete modificare i vostri file DST**); Windows, Linux e macOS.
 - **Versione 1.5**: **modalità Assistito** (più facile per chi comincia) e lezioni guidate.
 
 **[IMMAGINE 1 — GIF animata: la «k» di prova fatta con Dividi e dirigi; la cucitura avanza in ordine, da una partenza a un arrivo, senza salti. Si fa dopo la correzione del modulo m.]**
