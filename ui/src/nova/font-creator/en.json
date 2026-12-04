@@ -130,5 +130,19 @@
   "k.issue.small": "Font under 5 mm",
   "k.issue.duplicate": "Duplicate glyph",
   "k.issue.empty": "Empty cells",
-  "k.check.close": "Close the list"
+  "k.check.close": "Close the list",
+  "k.tab.spacing": "Spacing",
+  "k.tab.try": "Try it",
+  "k.spacing.marginsHint": "Each letter's room is set in its cell, by dragging the red lines of its left and right margins. Here pairs are moved closer or farther.",
+  "k.spacing.text": "Sample text",
+  "k.spacing.pairs": "The text's pairs",
+  "k.spacing.noPairs": "The text has no pair of letters digitized yet.",
+  "k.spacing.pair": "Distance of the pair «{pair}»",
+  "k.spacing.closer": "closer",
+  "k.spacing.farther": "farther",
+  "k.spacing.reset": "Normal distance",
+  "k.spacing.changed": "Pairs already adjusted",
+  "k.try.text": "Text",
+  "k.try.hint": "The text is set as Lettering sets it, with the letters digitized so far.",
+  "k.try.nothing": "None of the text's letters is digitized yet."
 }

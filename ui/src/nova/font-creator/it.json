@@ -130,5 +130,19 @@
   "k.issue.small": "Font sotto 5 mm",
   "k.issue.duplicate": "Glifo doppione",
   "k.issue.empty": "Caselle vuote",
-  "k.check.close": "Chiudi l'elenco"
+  "k.check.close": "Chiudi l'elenco",
+  "k.tab.spacing": "Spaziatura",
+  "k.tab.try": "Prova",
+  "k.spacing.marginsHint": "Lo spazio di ogni lettera si regola nella sua casella, trascinando le linee rosse dei margini sinistro e destro. Qui si avvicinano o si allontanano le coppie.",
+  "k.spacing.text": "Testo di prova",
+  "k.spacing.pairs": "Coppie del testo",
+  "k.spacing.noPairs": "Nel testo non ci sono coppie di lettere già digitalizzate.",
+  "k.spacing.pair": "Distanza della coppia «{pair}»",
+  "k.spacing.closer": "più vicine",
+  "k.spacing.farther": "più lontane",
+  "k.spacing.reset": "Distanza normale",
+  "k.spacing.changed": "Coppie già regolate",
+  "k.try.text": "Testo",
+  "k.try.hint": "Il testo si compone come nel Lettering, con le lettere digitalizzate finora.",
+  "k.try.nothing": "Nessuna delle lettere del testo è ancora digitalizzata."
 }

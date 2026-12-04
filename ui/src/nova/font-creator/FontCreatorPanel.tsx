@@ -11,9 +11,12 @@ import { useStore } from "../../store";
 import { Num, Toggle } from "../../components/ui";
 import { CHARS, GROUPS, MASTER_LETTERS, groupLabel } from "./charset";
 import { cellFrame } from "./cell";
-import { BASE_GUIDES, FIXED_GUIDES, GUIDE_IDS, guideLabel, guideValue, resetGuide, setCapHeight, setGuide, type GuideId } from "./guides";
+import { BASE_GUIDES, FIXED_GUIDES, GUIDE_IDS, guideLabel, guideText as guideTextOf, guideValue, resetGuide, setCapHeight, setGuide, type GuideId } from "./guides";
 import { pathD, PX, r3 } from "./glyphs";
 import { glyphOf, newFont, type FontProject, type GlyphStatus } from "./model";
+import { kerningRows } from "../../lib/letteringTools";
+import { SPACING_SAMPLE, TRY_SAMPLE, pairDistance, pairsOf, setLines, setPairDistance, shapesOf } from "./spacing";
+import { inkBounds } from "./glyphs";
 import { fontIssues, scaleLimits, type FontIssue } from "./checks";
 import { assignOutline, goToIssue, loadFontChars, loadOutlines, OUTLINE_EXTENSIONS, type PendingFont } from "./session";
 import { changeFont, closeCell, exportZip, openCell, openFolder, openSaved, refreshCell, saveCurrent, savedFonts, setStatus, startFont, useSession } from "./session";
@@ -348,7 +351,102 @@ function Checks({ issues, onClose }: { issues: FontIssue[]; onClose: () => void 
   );
 }
 
-type Tab = "grid" | "info" | "guides";
+/** A text set with the font, drawn as its shapes (satin columns, fills, lines). */
+function TextView({ f, text }: { f: FontProject; text: string }) {
+  const objs = setLines(f, text);
+  const b = inkBounds(objs);
+  if (!b) return <p className="hint">{t("k.try.nothing")}</p>;
+  const pad = 2;
+  return (
+    <svg viewBox={`${b.x - pad} ${b.y - pad} ${b.w + 2 * pad} ${b.h + 2 * pad}`} style={{ width: "100%", maxHeight: 220, background: "var(--surface, transparent)", border: "1px solid var(--border)" }} role="img" aria-label={text}>
+      {shapesOf(objs).map((x, i) => (
+        <path key={i} d={x.d} fill={x.fill ? "currentColor" : "none"} stroke="currentColor" strokeWidth={x.fill ? 0 : 0.3} />
+      ))}
+    </svg>
+  );
+}
+
+const mm = (v: number) => (v > 0 ? "+" : v < 0 ? "−" : "") + guideTextOf(Math.abs(v));
+
+/** «Spaziatura»: a sample text, its pairs moved closer or farther (kerning). */
+function Spacing({ f }: { f: FontProject }) {
+  const [text, setText] = useState(SPACING_SAMPLE);
+  const [pair, setPair] = useState<[string, string] | null>(null);
+  const has = (c: string) => glyphOf(f, c).objects.length > 0;
+  const list = pairsOf(text).filter(([a, b]) => has(a) && has(b));
+  const cur = pair ?? list[0] ?? null;
+  const d = cur ? pairDistance(f, cur[0], cur[1]) : 0;
+  const put = (v: number) => cur && changeFont((x) => setPairDistance(x, cur[0], cur[1], Math.max(-10, Math.min(10, v))));
+  return (
+    <div data-nova-anchor="k.spacing">
+      <p className="hint">{t("k.spacing.marginsHint")}</p>
+      <Field label={t("k.spacing.text")}>
+        <input style={{ width: "100%" }} value={text} onChange={(e) => setText(e.target.value)} />
+      </Field>
+      <TextView f={f} text={text} />
+      <p>
+        <b>{t("k.spacing.pairs")}</b>
+      </p>
+      {list.length ? (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 2 }}>
+          {list.map(([a, b]) => (
+            <button key={a + b} className={`btn sm ${cur && cur[0] === a && cur[1] === b ? "primary" : "ghost"}`} onClick={() => setPair([a, b])}>
+              {a}
+              {b}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <p className="hint">{t("k.spacing.noPairs")}</p>
+      )}
+      {cur && (
+        <div style={{ margin: "8px 0" }}>
+          <p>{t("k.spacing.pair", { pair: cur.join("") })}</p>
+          <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+            <span className="hint">{t("k.spacing.closer")}</span>
+            <input type="range" min={-5} max={5} step={0.1} value={d} aria-label={t("k.spacing.pair", { pair: cur.join("") })} onChange={(e) => put(Number(e.target.value))} style={{ flex: 1 }} />
+            <span className="hint">{t("k.spacing.farther")}</span>
+          </div>
+          <div style={{ ...BAR, marginTop: 4 }}>
+            <Num value={d} unit="mm" digits={1} min={-10} max={10} onChange={put} />
+            <button className="btn sm ghost" disabled={!d} onClick={() => put(0)}>
+              {t("k.spacing.reset")}
+            </button>
+          </div>
+        </div>
+      )}
+      {kerningRows((f.info.kerning_pairs ?? {}) as Record<string, number>).length > 0 && (
+        <>
+          <p>
+            <b>{t("k.spacing.changed")}</b>
+          </p>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 2 }}>
+            {kerningRows((f.info.kerning_pairs ?? {}) as Record<string, number>).map((r) => (
+              <button key={r.key} className="btn sm ghost" onClick={() => setPair([r.left, r.right])}>
+                {`${r.left}${r.right} ${mm(pairDistance(f, r.left, r.right))} mm`}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** «Prova»: free text, as the lettering will sew it. */
+function Try({ f }: { f: FontProject }) {
+  const [text, setText] = useState(TRY_SAMPLE);
+  return (
+    <div data-nova-anchor="k.try">
+      <Field label={t("k.try.text")} hint={t("k.try.hint")}>
+        <textarea style={{ width: "100%" }} rows={3} value={text} onChange={(e) => setText(e.target.value)} />
+      </Field>
+      <TextView f={f} text={text} />
+    </div>
+  );
+}
+
+type Tab = "grid" | "spacing" | "try" | "info" | "guides";
 
 /** The panel, drawn again when the language or the session change. */
 export function FontCreatorPanel() {
@@ -437,14 +535,16 @@ export function FontCreatorPanel() {
           </div>
         </div>
       )}
-      <div className="seg" role="tablist" style={{ margin: "8px 0" }}>
-        {(["grid", "info", "guides"] as Tab[]).map((x) => (
+      <div className="seg" role="tablist" style={{ margin: "8px 0", display: "flex", flexWrap: "wrap", height: "auto" }}>
+        {(["grid", "spacing", "try", "info", "guides"] as Tab[]).map((x) => (
           <button key={x} role="tab" aria-selected={tab === x} className={tab === x ? "on" : ""} onClick={() => setTab(x)}>
             {t(`k.tab.${x}`)}
           </button>
         ))}
       </div>
       {tab === "grid" && <Grid f={f} editing={s.editing} />}
+      {tab === "spacing" && <Spacing f={f} />}
+      {tab === "try" && <Try f={f} />}
       {tab === "info" && <Info f={f} />}
       {tab === "guides" && <Guides f={f} />}
     </div>
