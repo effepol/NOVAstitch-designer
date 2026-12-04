@@ -42,7 +42,7 @@ Una linea grigia non conta: è un taglio che non attraversa la forma, o una dire
 
 Al posto della forma ci sono, in un gruppo:
 
-- un contorno in punto dritto attorno alla forma, cucito per primo, sotto le colonne («… – sottofondo contorno» nei livelli);
+- un contorno in punto dritto attorno alla forma, cucito per primo, sotto le colonne («… – sottopunto di contorno» nei livelli);
 - i pezzi, satin a due binari, chiamati come la forma con un numero («… 1», «… 2»…);
 - i collegamenti in punto dritto tra un pezzo e l'altro («… – collegamento 1»…), nascosti sotto le colonne.
 

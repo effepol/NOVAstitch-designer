@@ -1,6 +1,6 @@
 # 12.1 Scorciatoie da tastiera
 
-Questa pagina raccoglie i tasti del programma, divisi per argomento. I tasti degli strumenti più complessi (Testo, Sequenza, punti di partenza e arrivo…) sono spiegati anche nelle pagine dei singoli strumenti, indicate in fondo.
+Questa pagina raccoglie i tasti del programma, divisi per argomento. I tasti degli strumenti più complessi (Scritte, Sequenza, punti di partenza e arrivo…) sono spiegati anche nelle pagine dei singoli strumenti, indicate in fondo.
 
 ## Dove vederle nel programma
 
@@ -48,7 +48,7 @@ I tasti non agiscono sul disegno quando stai scrivendo in un campo (un numero, u
 | `S` | **Colonna satin** |
 | `R` | **Rettangolo** |
 | `E` | **Ellisse** |
-| `T` | **Testo** |
+| `T` | **Scritte** |
 | `G` | **Sfumatura** |
 | `D` | **Direzione dei punti** |
 | `B` | **Generatore di forme** |
@@ -202,7 +202,7 @@ Vedi [1.4](01-04-files.it.md#regolare-limmagine).
 
 ## Nelle altre pagine
 
-- Testo: [7.1](07-01-text.it.md#tasti).
+- Scritte: [7.1](07-01-text.it.md#tasti).
 - Satin a due binari: [5.2](05-02-two-rails.it.md#tasti); Dividi e dirigi: [5.3](05-03-split-direct.it.md#tasti).
 - Pannello Sequenza: [8.1](08-01-sequence.it.md#tasti); partenza e arrivo: [8.2](08-02-start-end.it.md#tasti); gruppi, nascondere e bloccare: [8.4](08-04-organize.it.md#tasti).
 - Esportazione: [11.1](11-01-export.it.md#tasti).
