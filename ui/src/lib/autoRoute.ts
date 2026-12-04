@@ -59,7 +59,7 @@ export function autoRouteSelection(redwork = false): string | null {
         {
           ...first,
           id: uid(),
-          name: `${first.name} (${redwork ? "redwork" : "routed"})`,
+          name: coreT(redwork ? "core.route.redwork" : "core.route.routed", { name: first.name }),
           // its doubled stretches are meant (the overlap check leaves them alone)
           routed: true,
           paths: paths.map((pts) => ({ closed: false, nodes: pts.map((p) => ({ p })) })),

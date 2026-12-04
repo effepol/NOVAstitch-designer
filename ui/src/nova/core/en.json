@@ -61,5 +61,7 @@
   "core.files.zip": "ZIP archive",
   "core.route.original": "{name} (original)",
   "core.guide.line": "Guide line",
-  "core.guide.line_break": "Guide line · Shift: break the curve"
+  "core.guide.line_break": "Guide line · Shift: break the curve",
+  "core.route.routed": "{name} (routed)",
+  "core.route.redwork": "{name} (redwork)"
 }

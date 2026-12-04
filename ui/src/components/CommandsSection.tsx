@@ -4,6 +4,7 @@
 // settings apply to all of them, and "after" means after the last one sewn.
 
 import { t } from "../nova/i18n/filum";
+import { pointText } from "../nova/core/numbers";
 import { useStore } from "../store";
 import type { DesignObject } from "../types";
 import { Num, Row, Section, Toggle } from "./ui";
@@ -45,12 +46,12 @@ export function CommandsSection({ objects }: { objects: DesignObject[] }) {
   const ties = objects.every((o) => (o.ties ?? "both") === (objects[0].ties ?? "both")) ? (objects[0].ties ?? "both") : null;
   const same = <T,>(f: (o: DesignObject) => T) => (objects.every((o) => f(o) === f(objects[0])) ? f(objects[0]) : undefined);
   return (
-    <Section title={t("filum.pannelli.commands")} defaultOpen={!!(one?.start || one?.end)}>
+    <Section name="commands" title={t("filum.pannelli.commands")} defaultOpen={!!(one?.start || one?.end)}>
       {one &&
         (["start", "end"] as const).map((k) => (
           <Row key={k} label={k === "start" ? t("filum.pannelli.start_point") : t("filum.pannelli.end_point")} title={t("filum.pannelli.drag_the_s_e_pins")}>
             <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <span className="stat">{one[k] ? `${one[k]![0].toFixed(1)}, ${one[k]![1].toFixed(1)} mm` : k === "start" ? t("filum.pannelli.nearest_the_last_object") : t("filum.pannelli.automatic")}</span>
+              <span className="stat">{one[k] ? pointText(one[k]!) : k === "start" ? t("filum.pannelli.nearest_the_last_object") : t("filum.pannelli.automatic")}</span>
               {one[k] && (
                 <button className="btn sm ghost" onClick={() => useStore.getState().updateObject(one.id, { [k]: undefined })}>
                   {t("filum.pannelli.reset")}

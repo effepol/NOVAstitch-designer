@@ -37,7 +37,8 @@ import { HoopOptions, hoopValue, pickHoopOption } from "./Bars";
 import { chooseHoop } from "../nova/core/hoopChoice";
 import { HoopEditorButtons } from "../nova/core/HoopEditorButtons";
 import { HoopShapeRow, MaterialSection } from "./MaterialPanel";
-import { Num, PatternInput, Row, Section, Slider, Toggle } from "./ui";
+import { HiddenSections, Num, PatternInput, Row, Section, Slider, Toggle } from "./ui";
+import { hiddenSectionsFor, useRegistry } from "../nova/core/registry";
 import { beansToPasses, formatPattern, parsePattern, passesToBeans } from "../lib/patterns";
 import { defaultRippleGuide, guidePair, isRipple, useAsRippleGuide } from "../lib/rippleGuide";
 import { clonesOf, unlinkClone } from "../lib/clones";
@@ -160,7 +161,7 @@ function DesignOptionsSection() {
     <Section title={t("filum.pannelli.stitch_processing")}>
       <Row label={t("filum.pannelli.basting")} title={t("filum.pannelli.long_stitches_sewn_first_to")}>
         <select className="select" style={{ width: "100%" }} value={o.basting} onChange={(e) => set({ basting: e.target.value as DesignOptions["basting"] })}>
-          <option value="none">{t("filum.pannelli.none")}</option>
+          <option value="none">{t("filum.menu.none")}</option>
           <option value="box">{t("filum.pannelli.box_around_the_design")}</option>
           <option value="contour">{t("filum.pannelli.following_the_design")}</option>
         </select>
@@ -579,6 +580,7 @@ function StitchOptions({ o }: { o: DesignObject }) {
           {/* NOVAstitch (02/12, c.4): the modules' fields that go before Underlay (module n's varieties) */}
           {novaFields("beforeUnderlay")}
           <Section
+            name="fillUnderlay"
             title={t("filum.pannelli.underlay")}
             extra={<Toggle on={st.underlay || !!st.underlayAuto} onChange={(v) => up(v ? { underlay: true } : { underlay: false, underlayAuto: false })} />}
           >
@@ -756,13 +758,13 @@ function StitchOptions({ o }: { o: DesignObject }) {
             </>
           )}
           {!many && (
-            <Section title={t("filum.pannelli.colour_stripes")} defaultOpen={false}>
+            <Section name="colourStripes" title={t("filum.pannelli.colour_stripes")} defaultOpen={false}>
               <MulticolorSatin o={o} />
             </Section>
           )}
           {/* NOVAstitch (02/12, c.4): the modules' fields that go before Underlay (module n's varieties) */}
           {novaFields("beforeUnderlay")}
-          <Section title={t("filum.pannelli.underlay")}>
+          <Section name="satinUnderlay" title={t("filum.pannelli.underlay")}>
             <Presets
               items={[
                 [t("filum.pannelli.auto"), { underlayAuto: true }, t("filum.pannelli.chosen_by_the_column_s")],
@@ -878,7 +880,7 @@ function StitchOptions({ o }: { o: DesignObject }) {
           </Row>
           <CutworkSection o={o} />
           {!st.stem && !st.motif && (
-            <Section title={t("filum.pannelli.length_pattern_texture")} defaultOpen={!!(st.lengthPattern?.length || st.beanPattern?.length || st.randomLength)}>
+            <Section name="lengthPattern" title={t("filum.pannelli.length_pattern_texture")} defaultOpen={!!(st.lengthPattern?.length || st.beanPattern?.length || st.randomLength)}>
               <Row label={t("filum.pannelli.lengths")} title={t("filum.pannelli.several_stitch_lengths_used_in")}>
                 <PatternInput
                   value={st.lengthPattern}
@@ -939,7 +941,7 @@ function StitchOptions({ o }: { o: DesignObject }) {
           <p className="hint" style={{ margin: "2px 0 8px" }}>
             {t("filum.pannelli.sews_the_placement_line_stops")}
           </p>
-          <Section title={t("filum.pannelli.n1_placement_line")} extra={<Toggle on={st.placement} onChange={(v) => up({ placement: v })} />}>
+          <Section name="placement" title={t("filum.pannelli.n1_placement_line")} extra={<Toggle on={st.placement} onChange={(v) => up({ placement: v })} />}>
             {st.placement && (
               <Row label={t("filum.pannelli.stitch_length")}>
                 <Slider min={1} max={4} step={0.1} value={st.placementLength} unit="mm" {...sl("placementLength")} />
@@ -947,7 +949,7 @@ function StitchOptions({ o }: { o: DesignObject }) {
             )}
             {novaFields("placement")}
           </Section>
-          <Section title={t("filum.pannelli.n2_tack_down")}>
+          <Section name="tackdown" title={t("filum.pannelli.n2_tack_down")}>
             <Row label={t("filum.pannelli.stitch")}>
               <select className="select" style={{ width: "100%" }} value={st.tackdown} onChange={(e) => up({ tackdown: e.target.value })}>
                 <option value="zigzag">Zig-zag</option>
@@ -973,7 +975,7 @@ function StitchOptions({ o }: { o: DesignObject }) {
             )}
             {novaFields("tackdown")}
           </Section>
-          <Section title={t("filum.pannelli.n3_cover")}>
+          <Section name="cover" title={t("filum.pannelli.n3_cover")}>
             <Row label={t("filum.pannelli.stitch")}>
               <select className="select" style={{ width: "100%" }} value={st.cover} onChange={(e) => up({ cover: e.target.value })}>
                 <option value="satin">Satin</option>
@@ -1155,6 +1157,7 @@ function MultiStitchOptions({ objects }: { objects: DesignObject[] }) {
 }
 
 export function PropertiesPanel() {
+  useRegistry();
   const doc = useStore((s) => s.doc);
   const selection = useStore((s) => s.selection);
   const textGroup = useSelectedTextGroup();
@@ -1171,7 +1174,10 @@ export function PropertiesPanel() {
       </div>
     );
   const o = oneGradient ? [...sel].sort((a, b) => ((a.stitch as { gradient?: { layer: number } }).gradient?.layer ?? 0) - ((b.stitch as { gradient?: { layer: number } }).gradient?.layer ?? 0))[0] : sel[0];
+  // NOVAstitch (04/12): the Filum sections the modules hide for this object
+  const shownObjects = oneGradient ? sel : [o];
   return (
+    <HiddenSections.Provider value={hiddenSectionsFor(shownObjects)}>
     <div className="props">
       <div className="props-head">
         <span className="swatch" style={{ background: doc.threads.find((t) => t.id === o.thread)?.color }} />
@@ -1183,12 +1189,12 @@ export function PropertiesPanel() {
           {o.locked ? <Lock size={14} /> : <Unlock size={14} />}
         </button>
       </div>
-      <Section title={t("filum.pannelli.transform")}>
+      <Section name="transform" title={t("filum.pannelli.transform")}>
         <TransformPanel objects={[o]} />
         <Row label={t("filum.pannelli.nodes")}>{nodeCount(o)}</Row>
       </Section>
       {!oneGradient && (
-      <Section title={t("filum.pannelli.thread_2")}>
+      <Section name="thread" title={t("filum.pannelli.thread_2")}>
         <ThreadCard threadId={o.thread} />
         <ThreadPicker value={o.thread} onPick={(id) => useStore.getState().updateObject(o.id, { thread: id })} />
         {/* NOVAstitch: the weight of the object's thread (module 0, 30/11) */}
@@ -1196,23 +1202,24 @@ export function PropertiesPanel() {
       </Section>
       )}
       {!!o.patterns?.length && (
-        <Section title={t("filum.pannelli.stitch_patterns")}>
+        <Section name="stitchPatterns" title={t("filum.pannelli.stitch_patterns")}>
           <PatternList o={o} />
         </Section>
       )}
       {o.clone ? (
-        <Section title={t("filum.pannelli.clone")}>
+        <Section name="clone" title={t("filum.pannelli.clone")}>
           <CloneInfo o={o} />
         </Section>
       ) : (
-        <Section title={t("filum.pannelli.stitch_options")}>
+        <Section name="stitchOptions" title={t("filum.pannelli.stitch_options")}>
           <StitchOptions o={o} />
         </Section>
       )}
       {!o.clone && <ObjectHiddenSection o={o} />}
       <CommandsSection objects={oneGradient ? sel : [o]} />
-      <ElementInfoSection ids={oneGradient ? sel.map((x) => x.id) : [o.id]} />
+      <ElementInfoSection ids={oneGradient ? sel.map((x) => x.id) : [o.id]} name="elementInfo" />
     </div>
+    </HiddenSections.Provider>
   );
 }
 
