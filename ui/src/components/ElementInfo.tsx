@@ -179,9 +179,9 @@ function Panel({ ids }: { ids: string[] }) {
 }
 
 /** "Info" section of the Properties panel: the selection, or the whole design when `ids` is empty. */
-export function ElementInfoSection({ ids, defaultOpen = false, title }: { ids: string[]; defaultOpen?: boolean; title?: string }) {
+export function ElementInfoSection({ ids, defaultOpen = false, title, name }: { ids: string[]; defaultOpen?: boolean; title?: string; name?: string }) {
   return (
-    <Section title={title ?? t("filum.pannelli.element_info")} defaultOpen={defaultOpen}>
+    <Section name={name} title={title ?? t("filum.pannelli.element_info")} defaultOpen={defaultOpen}>
       <Panel ids={ids} />
     </Section>
   );
