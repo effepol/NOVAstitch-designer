@@ -17,7 +17,7 @@ Le forme base stanno nel pannello **Toppe**, nel pannello di sinistra.
 4. Scegli il **Bordo a satin**: la larghezza della colonna satin attorno alla forma. Con bordo 0 la forma si inserisce senza bordo.
 5. Premi **Inserisci nel telaio**.
 
-Lo stesso comando è nel menu **Oggetto ▸ Inserisci forma dalla libreria**: inserisce subito la forma con le misure scritte nel pannello, senza chiedere altro.
+Lo stesso comando è nel menu **Oggetto ▸ Inserisci forma dalla libreria…**: inserisce subito la forma con le misure scritte nel pannello, senza chiedere altro.
 
 | Opzione | Valori | All'inizio |
 |---|---|---|
@@ -54,5 +54,5 @@ La licenza delle forme (CC0, libere da ogni vincolo) è scritta in fondo alla se
 
 - **«Ho scelto Cerchio ed è venuto un ovale».** Larghezza e altezza sono diverse: scrivi la stessa misura.
 - **«Non trovo la libreria».** Il pannello **Toppe** si apre da **Visualizza ▸ Toppe**.
-- **«Il comando del menu ha inserito una forma che non volevo».** **Oggetto ▸ Inserisci forma dalla libreria** usa le misure scritte nel pannello **Toppe**: controllale prima, oppure annulla con `Ctrl+Z`.
+- **«Il comando del menu ha inserito una forma che non volevo».** **Oggetto ▸ Inserisci forma dalla libreria…** usa le misure scritte nel pannello **Toppe**: controllale prima, oppure annulla con `Ctrl+Z`.
 - **«Non voglio il bordo».** Scrivi `0` in **Bordo a satin**.

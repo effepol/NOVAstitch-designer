@@ -176,9 +176,9 @@ Un clic con il tasto destro sulla tela apre un menu con i comandi più usati:
 
 Dal menu **Visualizza ▸ Pannelli**:
 
-- **Pannello livelli** e **Pannello proprietà** mostrano o nascondono i pannelli di sinistra e di destra (il pannello di sinistra si chiama ancora «Pannello livelli» nel menu);
+- **Pannello sequenza e problemi** e **Pannello proprietà** mostrano o nascondono i pannelli di sinistra e di destra;
 - **Nascondi i pannelli** / **Mostra i pannelli** (`Ctrl+\`) li nasconde tutti e due per avere più spazio per la tela, e li rimette com'erano;
-- **Livelli a sinistra** / **Livelli sopra le proprietà** sposta il pannello di sinistra a destra, sopra quello delle proprietà;
+- **Sequenza a sinistra** / **Sequenza sopra le proprietà** sposta il pannello di sinistra a destra, sopra quello delle proprietà;
 - **Ripristina la disposizione dei pannelli** rimette tutto come all'inizio.
 
 Il pannello delle proprietà si nasconde anche con il pulsante in alto a destra del pannello.

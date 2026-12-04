@@ -44,7 +44,7 @@ import { exportTarget, PICTURE_SETTINGS } from "../lib/exportFiles";
 import { defaultDesignOptions } from "../lib/geometry";
 import { openExternal, openFile } from "../lib/platform";
 import { addReference } from "../lib/references";
-import { divideSelection } from "../lib/shapeBuilder";
+import { builderTargets, divideSelection } from "../lib/shapeBuilder";
 import { cleanupDocument } from "../lib/shapeCheck";
 import { DEFAULT_LAYOUT } from "../lib/layout";
 import { showDesign, showIssues, togglePanels } from "../lib/panelActions";
@@ -288,7 +288,8 @@ export function buildMenus(): Record<string, MenuItem[]> {
           { label: t("filum.menu.intersect"), run: () => combineShapes("intersect"), disabled: !many },
           { label: t("filum.menu.exclude"), run: () => combineShapes("exclude"), disabled: !many },
           "-",
-          { label: t("filum.menu.divide_into_regions"), icon: SquareSplitHorizontal, run: () => void divideSelection(), disabled: !many },
+          // NOVAstitch (03/12): the same rule as the Shape Builder bar (two or more selected closed fills)
+          { label: t("filum.menu.divide_into_regions"), icon: SquareSplitHorizontal, run: () => void divideSelection(), disabled: builderTargets().length < 2 },
           tool("builder", t("filum.menu.shape_builder"), "B", t("filum.menu.merge_or_delete_the_overlap")),
         ],
       },
