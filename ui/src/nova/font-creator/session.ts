@@ -21,7 +21,8 @@ import { cellHoop, fromCell, toCell } from "./cell";
 import { designOf } from "./glyphs";
 import { emptyGlyph, glyphOf, newFont, type FontProject, type GlyphStatus } from "./model";
 import { assignUnassigned, importEmbroideryFiles, importOutlineFont, importSvgFiles, notTheAuthor, readOutlineFont, type ImportResult, type OutlineFont } from "./outlines";
-import { fontFolders, fontZip, openFontFolder, readFont, saveFont, tauriFontStore, type FontStore } from "./folder";
+import { fontSaved } from "./source";
+import { FONT_DIR, fontFolders, fontZip, openFontFolder, readFont, saveFont, tauriFontStore, type FontStore } from "./folder";
 
 export interface Session {
   font: FontProject;
@@ -54,6 +55,8 @@ export const useSession = (): Session => useSyncExternalStore(subscribeSession, 
 
 /** The disk (desktop app) or null; the tests set their own. */
 let storeOf: () => FontStore | null = tauriFontStore;
+/** The FONT folder's store now (the lettering's font source reads it). */
+export const fontStore = (): FontStore | null => storeOf();
 export const setFontStore = (fn: () => FontStore | null) => {
   storeOf = fn;
 };
@@ -213,6 +216,8 @@ export async function saveCurrent(): Promise<void> {
     const r = await saveFont(state.font, store, await appEngine());
     if (!r.ok) return message("error", r.message);
     set({ dir: r.dir, dirty: false });
+    // the lettering sees it at once, in this version (module 0's font sources)
+    fontSaved(r.dir.slice(FONT_DIR.length + 1));
     message("ok", t("k.saved", { dir: r.dir }));
   } catch (e) {
     message("error", t("k.saveFailed", { why: String((e as Error)?.message ?? e) }));

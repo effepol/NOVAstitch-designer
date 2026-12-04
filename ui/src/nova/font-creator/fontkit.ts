@@ -91,3 +91,30 @@ export const run = (id: string, pts: [number, number][]): DesignObject =>
 
 /** A design as an embroidery file (dst, pes…), as the engine writes it. */
 export const embroideryFile = (doc: StitchDocument, format: string): Uint8Array => planner.export(JSON.stringify(doc), format, "{}");
+
+/**
+ * The app's engine client (engine/client.ts, a Web Worker in the app; the
+ * testkit's worker answers nothing in Node) answered by the same WebAssembly
+ * engine: what the lettering asks of it (lib/fonts.ts imports glyphs through it).
+ */
+export async function wireAppEngine(): Promise<void> {
+  const { engine } = await import("../../engine/client");
+  const w = (engine as unknown as { worker: { postMessage: (m: unknown) => void; onmessage: ((e: { data: unknown }) => void) | null } }).worker;
+  w.postMessage = (m: unknown) => {
+    const { id, op, args } = m as { id: number; op: string; args: unknown[] };
+    setTimeout(() => {
+      try {
+        let result: unknown;
+        if (op === "importSvg") result = JSON.parse(importSvg(args[0] as string));
+        else if (op === "exportSvg") result = exportSvg(args[0] as string);
+        else if (op === "importEmbroidery") result = JSON.parse(importEmbroidery(args[0] as Uint8Array, args[1] as string));
+        else if (op === "plan") result = planOf(JSON.parse(args[0] as string));
+        else if (op === "export") result = planner.export(args[0] as string, args[1] as string, (args[2] as string) ?? "{}");
+        else throw new Error(`unknown op ${op}`);
+        w.onmessage?.({ data: { id, ok: true, result } });
+      } catch (e) {
+        w.onmessage?.({ data: { id, ok: false, error: String((e as Error)?.message ?? e) } });
+      }
+    }, 0);
+  };
+}
