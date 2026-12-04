@@ -56,6 +56,8 @@ Per esempio una «k» con l'inizio in cima all'asta e la fine in fondo alla gamb
 
 Dove un collegamento passerebbe comunque sopra un satin già cucito, il programma divide da solo la colonna in quel punto: non devi fare niente.
 
+La cucitura del gruppo comincia esattamente sull'inizio e finisce esattamente sulla fine che hai messo. Se la fine è a metà di un pezzo, il programma taglia il pezzo lì, con un taglio che non vedi tra le linee del gruppo, e lo cuce con la stessa regola dei rami: il satin fino al taglio, un punto dritto nascosto lungo il centro della parte che resta, poi il satin di quella parte, che risale, lo copre e finisce sulla fine.
+
 ## Modificare il gruppo
 
 Il gruppo resta modificabile. Selezionalo e premi `K` (oppure doppio clic su un pezzo, oppure **Modifica linee**): le sue linee tornano sulla tela, con l'**inizio** (cerchio verde) e la **fine** (quadrato viola). La scritta in basso dice: «Dividi e dirigi · trascina le linee, l'inizio (cerchio) e la fine (quadrato) · Backspace toglie l'ultima linea».
@@ -65,6 +67,8 @@ Il gruppo resta modificabile. Selezionalo e premi `K` (oppure doppio clic su un 
 - Se un collegamento resta scoperto anche così, il programma avvisa: «Con questo inizio e questa fine un collegamento resta scoperto (cucito sopra un satin già fatto). Se c'è, il taglio a T grigio lo risolve: cliccalo per aggiungerlo; altrimenti sposta l'inizio o la fine.»
 
 Il gruppo resta un oggetto solo, con una riga nella **Sequenza** ([8.1](08-01-sequence.it.md)), un inizio e una fine, anche quando sposti l'inizio e la fine o cambi lo stile degli angoli ([5.4](05-04-corners.it.md)). Se sposti o ruoti tutto il gruppo insieme, resta intero e l'inizio e la fine lo seguono.
+
+Il colore che dai al gruppo resta quando sposti l'inizio e la fine, cambi lo stile degli angoli, il **Sormonto** o le linee. Se i pezzi hanno colori diversi, quando il gruppo si rifà prende il colore della maggior parte dei pezzi; in parità, quello del primo pezzo cucito.
 
 Se cambi a mano le impostazioni di un solo pezzo, alla prossima modifica delle linee tornerà come gli altri. Se cancelli o cambi a mano la forma di un pezzo o di un collegamento, il gruppo diventa di satin normali: «Un pezzo del gruppo «Dividi e dirigi» è stato cambiato a mano: il gruppo ora è fatto di satin normali.» Un `Ctrl+Z` rimette il pezzo e il gruppo.
 

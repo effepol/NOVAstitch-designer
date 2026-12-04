@@ -26,7 +26,11 @@ La riga **Varietà** mostra delle schede, ognuna con il disegno dei punti e il n
 
 Tornando a **Normale**, il tatami tiene la lunghezza del punto che ha. Se i valori dell'oggetto non corrispondono a nessuna varietà, il pannello dice «Valori propri (non in libreria)».
 
-Sul satin la varietà decide dove si dividono i punti lunghi: un punto lungo al massimo quanto la lunghezza più lunga della varietà resta intero.
+Sul satin la varietà decide dove si dividono i punti. Funziona su ogni satin largo più di 2 mm (la larghezza della colonna, senza la compensazione):
+
+- in una colonna larga fino a 2 mm il punto resta intero;
+- un punto lungo al massimo quanto la lunghezza più lunga della varietà si spezza una volta sola: le lunghezze della varietà si riducono in proporzione al punto e nessun pezzo è più corto di 0,5 mm. Per esempio **Lungo-corto** su un punto di 3 mm: 2 + 1 mm e 1 + 2 mm, a turno da un punto al successivo;
+- i punti più lunghi si dividono sulle lunghezze della varietà.
 
 ## Casuale
 
@@ -65,6 +69,6 @@ Serve per le colonne larghe, dove i punti di un satin normale sarebbero troppo l
 ## Errori tipici
 
 - **«Non vedo la riga Varietà».** L'oggetto non è un tatami né un satin, è una sfumatura o un tartan, o è un satin su schiuma.
-- **«Nel satin Lungo-corto non cambia niente».** I punti sono più corti della lunghezza più lunga della varietà (4 mm): restano interi.
+- **«Nel satin Lungo-corto non cambia niente».** La colonna è larga 2 mm o meno: i punti restano interi.
 - **«Ho messo un mio file e non compare».** Premi **Ricarica**; se ancora non compare, il file non è valido (controlla il `LEGGIMI.txt`).
 - **«Il Bisatin non si accende».** Il satin è su schiuma 3D.
