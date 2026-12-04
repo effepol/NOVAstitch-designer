@@ -5,7 +5,7 @@
 // - entering with a font open goes back to the step one was at; after a restart too
 //   (the program's settings, key «k.tappe», never the font's files)
 // - a click on a warning in step 5 opens the letter in step 3
-// - the «?» of every step opens the manual (for now wiki page 7.1, in the program's language)
+// - the «?» of every step opens its section of the manual's chapter 7.3, in the program's language
 // - the textual «Guida passo passo» is gone
 
 import { check, done } from "../core/testkit";
@@ -19,7 +19,9 @@ import { FontCreatorPanel } from "./FontCreatorPanel";
 import { RedBar } from "./RedBar";
 import { closeFontCreator, composeAccentCell, goTappa, goToIssue, loadTappe, openCell, openSaved, saveCurrent, savedFonts, session, setFontStore, startFont, TAPPE_PREF, tappeWritten } from "./session";
 import { TAPPE, ROW, type Tappa } from "./steps";
-import { helpUrl, openHelp } from "./help";
+import { HELP_ANCHORS, helpUrl, openHelp } from "./help";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import type { DesignObject } from "../../types";
 import { setGuide } from "./guides";
 
@@ -156,10 +158,19 @@ function memPrefs(): PrefsStore & { files: Map<string, string> } {
   check(session().tappa === "spacing" && tappaShown() === "spacing", "after a restart, opening the font again: the step one was at");
 
   // --- the «?»
-  check(helpUrl("setup", "it") === "https://github.com/effepol/novastitch-designer/wiki/07-01-text.it" && helpUrl("save", "en") === "https://github.com/effepol/novastitch-designer/wiki/07-01-text.en", "the «?» opens wiki page 7.1 in the program's language, until module W's chapter is there");
+  const wiki = "https://github.com/effepol/novastitch-designer/wiki/07-03-font-creator";
+  const expected: Record<Tappa, string> = { open: "font-creator", setup: "tappa-imposta", outlines: "tappa-contorni", letters: "tappa-lettere", spacing: "tappa-spazio", save: "tappa-salva" };
+  for (const lang of ["it", "en"] as const) {
+    const chapter = readFileSync(path.resolve(process.cwd(), "..", "docs", "wiki", `07-03-font-creator.${lang}.md`), "utf8");
+    for (const x of TAPPE) {
+      const url = helpUrl(x, lang);
+      check(url === `${wiki}.${lang}#${expected[x]}`, `${lang}: the «?» of step ${TAPPE.indexOf(x)} opens ${url}`);
+      check(chapter.includes(`<a id="${HELP_ANCHORS[x]}"></a>`), `${lang}: …its anchor «${HELP_ANCHORS[x]}» is in the chapter (07-03-font-creator.${lang}.md)`);
+    }
+  }
   const opened: string[] = [];
   for (const x of TAPPE) await openHelp(x, async (u) => void opened.push(u));
-  check(opened.length === TAPPE.length && opened.every((u) => u.endsWith("07-01-text.it")), "every step has its «?»");
+  check(opened.join() === TAPPE.map((x) => `${wiki}.it#${expected[x]}`).join(), "every step has its «?», in the program's language (Italian here)");
   check(TAPPE.every((x) => {
     goTappa(x);
     return html().includes('data-nova-anchor="k.tappa.help"');
