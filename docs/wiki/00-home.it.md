@@ -93,7 +93,11 @@ Questo manuale descrive la versione 0.3, in modalità Studio.
 - [10.3 Toppe in griglia](10-03-patch-grid.it.md)
 - [10.4 Simulazione della cucitura](10-04-simulation.it.md)
 
-**11. Esportare e stampare** — in preparazione
+**11. Esportare e stampare**
+
+- [11.1 Esportare il ricamo](11-01-export.it.md)
+- [11.2 La scheda di lavoro](11-02-worksheet.it.md)
+- [11.3 Stampa ed elenco fili](11-03-print-threadlist.it.md)
 
 **12. Riferimento** — in preparazione
 
