@@ -86,11 +86,24 @@ Questo manuale descrive la versione 0.3, in modalità Studio.
 - [9.2 Adattare il disegno ai propri fili](09-02-match-threads.it.md)
 - [9.3 Peso del filo](09-03-thread-weight.it.md)
 
-**10. Controllo e produzione** — in preparazione
+**10. Controllo e produzione**
 
-**11. Esportare e stampare** — in preparazione
+- [10.1 Il pannello Problemi](10-01-issues.it.md)
+- [10.2 Campioni di prova e calibrazione del tessuto](10-02-swatches.it.md)
+- [10.3 Toppe in griglia](10-03-patch-grid.it.md)
+- [10.4 Simulazione della cucitura](10-04-simulation.it.md)
 
-**12. Riferimento** — in preparazione
+**11. Esportare e stampare**
+
+- [11.1 Esportare il ricamo](11-01-export.it.md)
+- [11.2 La scheda di lavoro](11-02-worksheet.it.md)
+- [11.3 Stampa ed elenco fili](11-03-print-threadlist.it.md)
+
+**12. Riferimento**
+
+- [12.1 Scorciatoie da tastiera](12-01-shortcuts.it.md)
+- [12.2 Preferenze](12-02-preferences.it.md)
+- [12.3 Domande frequenti](12-03-faq.it.md)
 
 ## Il programma e questo manuale
 
