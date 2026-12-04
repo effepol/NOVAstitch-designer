@@ -63,6 +63,5 @@
   "core.guide.line": "Linea guida",
   "core.guide.line_break": "Linea guida · Maiusc: spezza la curva",
   "core.route.routed": "{name} (percorso automatico)",
-  "core.route.redwork": "{name} (redwork)",
-  "core.commands.point": "{x}; {y} mm"
+  "core.route.redwork": "{name} (redwork)"
 }

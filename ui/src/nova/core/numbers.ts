@@ -6,3 +6,12 @@ import { getLanguage } from "./i18n";
 export function decimal(v: number, digits = 2): string {
   return v.toLocaleString(getLanguage(), { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: false });
 }
+
+/**
+ * A point in millimetres as Filum writes it («12.5, 3.0 mm»); where the decimal separator is the
+ * comma, the two numbers are parted by «;» («12,5; 3,0 mm»).
+ */
+export function pointText(p: readonly [number, number], digits = 1): string {
+  const [x, y] = [decimal(p[0], digits), decimal(p[1], digits)];
+  return `${x}${decimal(0.5, 1).includes(",") ? ";" : ","} ${y} mm`;
+}

@@ -11,8 +11,8 @@ import it from "./it.json";
 import en from "./en.json";
 import { emptyDoc, useStore } from "../../store";
 import type { DesignObject, StitchDocument } from "../../types";
-import { setLanguage, t as coreT } from "./i18n";
-import { decimal } from "./numbers";
+import { setLanguage } from "./i18n";
+import { decimal, pointText } from "./numbers";
 import { resetPreferences } from "./resetPreferences";
 import { DEFAULT_PREFS } from "../../lib/prefs";
 import { cutworkSegmentation } from "../../lib/cutwork";
@@ -65,11 +65,11 @@ setLanguage("en");
 check(decimal(3) === "3.00" && decimal(1234.5, 1) === "1234.5", "English: as toFixed («3.00»), as in Filum 0.2.1");
 const cv = src("canvas", "Canvas.tsx") + src("canvas", "handles.ts");
 check(!/toFixed\(2\) \}\)|(mm|v1): [\w.[\]]+\.toFixed\(2\)/.test(cv) && (cv.match(/decimal\(/g) ?? []).length >= 8, "canvas hints and handles: millimetres through decimal()");
-check(/coreT\("core\.commands\.point", \{ x: decimal\(one\[k\]!\[0\], 1\), y: decimal\(one\[k\]!\[1\], 1\) \}\)/.test(src("components", "CommandsSection.tsx")), "Commands: the start and end points through decimal()");
+check(/pointText\(one\[k\]!\)/.test(src("components", "CommandsSection.tsx")), "Commands: the start and end points through pointText()");
 setLanguage("it");
-check(coreT("core.commands.point", { x: decimal(12.5, 1), y: decimal(3, 1) }) === "12,5; 3,0 mm", "…«12,5; 3,0 mm» in Italian");
+check(pointText([12.5, 3]) === "12,5; 3,0 mm", "…«12,5; 3,0 mm» in Italian");
 setLanguage("en");
-check(coreT("core.commands.point", { x: decimal(12.5, 1), y: decimal(3, 1) }) === "12.5, 3.0 mm", "…«12.5, 3.0 mm» in English, as before");
+check(pointText([12.5, 3]) === "12.5, 3.0 mm", "…«12.5, 3.0 mm» in English, as before");
 
 // --- a new lettering is «Testo» in Italian
 check(/content = t\("filum\.pannelli\.text"\)/.test(src("lib", "textOps.ts")) && /\|\| t\("filum\.pannelli\.text"\);/.test(src("lib", "textLayout.ts")), "new lettering: the catalogue's «Text»");
