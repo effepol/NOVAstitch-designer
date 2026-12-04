@@ -6,6 +6,7 @@
 // sheet), 5 «Controlla e salva» (the check, save, zip, right-to-left, the FONT
 // folder). Each step: a title, a line on what to do, «?» (the manual), «Indietro»
 // and «Avanti». Every command of the panel before the steps is in one of them.
+// The row of steps and «Esci» are in the red bar of the mode (RedBar.tsx, k-11).
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import "./texts";
@@ -23,12 +24,12 @@ import { inkBounds } from "./glyphs";
 import { accentOf, APPLY_GROUPS, pieceEnds, type ApplyGroup } from "./tools";
 import { applyAll, composeAccentCell, createRtl, exportSheet, trimOpenCell } from "./session";
 import { testSheet } from "./sheet";
-import { nextTappa, OPTIONAL_TAPPE, prevTappa, ROW, tappaNumber, tappeDone, type Tappa } from "./steps";
+import { nextTappa, prevTappa, tappaNumber, type Tappa } from "./steps";
 import { openHelp } from "./help";
 import { presetHoops } from "../hoops/hoops";
 import { fontIssues, scaleLimits, type FontIssue } from "./checks";
 import { assignOutline, goToIssue, loadFontChars, loadOutlines, OUTLINE_EXTENSIONS, type PendingFont } from "./session";
-import { answerClose, changeFont, closeCell, closeFontCreator, exportZip, goTappa, openCell, openFolder, openSaved, refreshCell, saveCurrent, savedFonts, setStatus, startFont, useSession } from "./session";
+import { changeFont, closeCell, enterFontCreator, exportZip, goTappa, session, openCell, openFolder, openSaved, refreshCell, saveCurrent, savedFonts, setStatus, startFont, useSession } from "./session";
 
 const BOX: CSSProperties = { padding: 12, boxSizing: "border-box" };
 const BAR: CSSProperties = { display: "flex", gap: 4, flexWrap: "wrap", alignItems: "center" };
@@ -645,7 +646,7 @@ function OpenCell({ f, ch, variant }: { f: FontProject; ch: string; variant: "lt
       <CellTools f={f} ch={ch} variant={variant} />
       <div style={{ ...BAR, marginTop: 6 }}>
         <button className="btn sm" onClick={() => closeCell()}>
-          {t("k.cell.back")}
+          {t("k.cell.close")}
         </button>
       </div>
     </div>
@@ -680,23 +681,6 @@ function SaveStep({ f, busy, checked, setChecked }: { f: FontProject; busy: bool
   );
 }
 
-/** The row of steps 1–5: the one shown marked, a tick on those the font shows done. */
-function Row({ f, tappa, saved }: { f: FontProject; tappa: Tappa; saved: boolean }) {
-  const done = tappeDone(f, saved);
-  return (
-    <div className="seg" role="tablist" aria-label={t("k.tappe.label")} style={{ margin: "8px 0", display: "flex", flexWrap: "wrap", height: "auto" }} data-nova-anchor="k.tappe">
-      {ROW.map((x) => {
-        const d = done[x as Exclude<Tappa, "open">];
-        return (
-          <button key={x} role="tab" aria-selected={tappa === x} className={tappa === x ? "on" : ""} data-tappa={x} data-done={d ? "1" : "0"} title={OPTIONAL_TAPPE.has(x) ? t("k.tappa.optional") : undefined} onClick={() => goTappa(x)}>
-            {`${tappaNumber(x)} ${t(`k.tappa.${x}`)}${d ? " ✓" : ""}`}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
 /** The panel, drawn again when the language or the session change. */
 export function FontCreatorPanel() {
   useLanguage();
@@ -715,36 +699,18 @@ export function FontCreatorPanel() {
   const ask = (q: string) => !s.dirty || confirm(q);
   // without a font open, step 0
   const tappa: Tappa = s.started ? s.tappa : "open";
+  // the panel opened from View: into the mode as from Tools › Font Creator
+  useEffect(() => {
+    if (!session().mode) enterFontCreator();
+  }, []);
   const prev = prevTappa(tappa);
   const next = nextTappa(tappa);
   return (
     <div className="props" style={BOX} data-nova="k" data-nova-anchor="k.panel" data-tappa={tappa}>
-      <div style={BAR}>
-        <b style={{ flex: 1 }}>
-          {s.started ? name || t("k.untitled") : t("k.panel.title")}
-          {s.started && s.dirty ? <span className="hint"> · {t("k.unsaved")}</span> : null}
-        </b>
-        <button className="btn sm" title={t("k.close.title")} onClick={() => closeFontCreator()} data-nova-anchor="k.close">
-          {t("k.close")}
-        </button>
-      </div>
-      {s.closing && (
-        <div role="alertdialog" aria-label={t("k.close")} style={{ margin: "6px 0", padding: 8, border: "1px solid var(--border)", borderRadius: "var(--r-sm, 4px)" }}>
-          <p>{t("k.close.ask")}</p>
-          <div style={BAR}>
-            <button className="btn sm primary" disabled={s.busy} onClick={() => void answerClose("save")}>
-              {t("k.close.save")}
-            </button>
-            <button className="btn sm" onClick={() => void answerClose("discard")}>
-              {t("k.close.discard")}
-            </button>
-            <button className="btn sm ghost" onClick={() => void answerClose("cancel")}>
-              {t("k.close.cancel")}
-            </button>
-          </div>
-        </div>
-      )}
-      {s.started && <Row f={f} tappa={tappa} saved={!!s.dir && !s.dirty} />}
+      <p>
+        <b>{s.started ? name || t("k.untitled") : t("k.panel.title")}</b>
+        {s.started && s.dirty ? <span className="hint"> · {t("k.unsaved")}</span> : null}
+      </p>
       <div style={{ ...BAR, marginTop: 4 }}>
         <b style={{ flex: 1 }} data-nova-anchor="k.tappa.title">{`${tappaNumber(tappa)} · ${t(`k.tappa.${tappa}`)}`}</b>
         <button className="btn sm" aria-label={t("k.tappa.help")} title={t("k.tappa.help")} onClick={() => void openHelp(tappa)} data-nova-anchor="k.tappa.help">

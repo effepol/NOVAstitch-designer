@@ -35,13 +35,10 @@
   "k.zip": "Esporta come zip",
   "k.folder": "Apri la cartella FONT",
   "k.confirmNew": "Il font ha modifiche non salvate. Lasciarle?",
-  "k.close": "Chiudi il Creatore di font",
-  "k.close.title": "La lettera aperta torna nel font, il tuo disegno torna in tela e il pannello si chiude.",
   "k.close.ask": "Il font ha modifiche non salvate. Salvarle prima di chiudere?",
   "k.close.save": "Salva",
   "k.close.discard": "Non salvare",
   "k.close.cancel": "Annulla",
-  "k.bar.back.title": "Chiudi la lettera «{ch}» del font «{font}» e torna al tuo disegno",
   "k.desktopOnly": "La cartella FONT c'è solo nel programma installato sul computer.",
   "k.saved": "Font salvato in {dir}: è già nel Lettering, tra i font da ricamo.",
   "k.saveFailed": "Il font non è stato salvato: {why}",
@@ -56,7 +53,6 @@
   "k.status.doing": "In corso",
   "k.status.done": "Fatto",
   "k.cell.title": "Casella «{ch}»",
-  "k.cell.back": "Torna al disegno",
   "k.cell.baseline": "Linea di base",
   "k.cell.digitize": "Digitalizza il carattere nella casella con gli strumenti di sempre: colonne satin per fusti e tratti, le grazie staccate dal fusto e cucite in un'altra direzione. Imposta partenza e arrivo.",
   "k.cell.digitizeReference": "Il contorno tratteggiato è solo un riferimento: non si cuce e non si esporta. Digitalizzalo con colonne satin (le grazie staccate dal fusto, in un'altra direzione) e imposta partenza e arrivo.",
@@ -206,5 +202,9 @@
   "k.tappa.outlines.what": "Facoltativa: carica i contorni delle lettere (SVG, TTF/OTF o ricami). Restano un riferimento da ricalcare e non si cuciono.",
   "k.tappa.letters.what": "Apri una lettera con un clic e digitalizzala sulla tela. Prima le lettere maestre, poi «Applica a tutte».",
   "k.tappa.spacing.what": "Facoltativa: margini e coppie da avvicinare, poi un testo di prova e il foglio di prova da cucire.",
-  "k.tappa.save.what": "Controlla il font e salvalo: finisce nella cartella FONT e compare subito nel Lettering."
+  "k.tappa.save.what": "Controlla il font e salvalo: finisce nella cartella FONT e compare subito nel Lettering.",
+  "k.mode.label": "Creatore di font",
+  "k.exit": "Esci",
+  "k.exit.title": "La lettera aperta torna nel font, il tuo disegno torna sulla tela.",
+  "k.cell.close": "Chiudi la lettera"
 }

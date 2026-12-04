@@ -4,11 +4,11 @@
 // user's own design is put aside and comes back when the cell is closed.
 // While a cell is open, every change of the design is the glyph's.
 
-import { useSyncExternalStore } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import "./texts";
-import { onLanguageChange, t } from "../core/i18n";
-import { registerToolbarButton } from "../core/registry";
-import { closePanel } from "../core/openPanels";
+import { t } from "../core/i18n";
+import { showModeBar } from "../core/registry";
+import { closePanel, openPanel } from "../core/openPanels";
 import { on } from "../core/events";
 import { useStore } from "../../store";
 import { fit } from "../../lib/actions";
@@ -43,6 +43,8 @@ export interface Session {
   busy: boolean;
   /** «Chiudi il Creatore di font» asked with unsaved changes: Save / Don't save / Cancel shown. */
   closing: boolean;
+  /** In the Font Creator's mode (entered from Tools › Font Creator, left with «Esci»). */
+  mode: boolean;
   /** A font is open (new, opened or loaded): without one the panel shows step 0. */
   started: boolean;
   /** The step shown in the panel (k-10). */
@@ -54,41 +56,49 @@ export interface Session {
 /** The panel's id (module 0's registry). */
 export const FONT_PANEL = "k.fontCreator";
 
-let state: Session = { font: newFont(), dir: null, dirty: false, editing: null, variant: "ltr", message: null, busy: false, closing: false, started: false, tappa: "open", fonts: [] };
+let state: Session = { font: newFont(), dir: null, dirty: false, editing: null, variant: "ltr", message: null, busy: false, closing: false, mode: false, started: false, tappa: "open", fonts: [] };
 const listeners = new Set<() => void>();
 const set = (patch: Partial<Session>) => {
   state = { ...state, ...patch };
-  syncBackButton();
   rememberTappa();
   for (const fn of [...listeners]) fn();
 };
 
-// --- «Torna al disegno» in the top bar while a cell is open -----------------------
-// Registered when a cell opens, removed when it closes. Its tooltip names the
-// letter and the font open (already translated: the bar shows it as it is),
-// written again when they or the language change.
+// --- the mode (k-11) ------------------------------------------------------------------
+// Tools › Font Creator enters it: the user's design is put aside, untouched; the canvas
+// shows the open letter, or nothing; the red bar (module 0's showModeBar) is shown. Only
+// «Esci» leaves it: another panel or tool does not, the Sequence opens with the letter open.
 
-const BACK_BUTTON = "k.back";
-let offBack: (() => void) | null = null;
-let backTitle = "";
+/** The red bar's content (RedBar.tsx, set by install.ts: the session does not import the panel). */
+let barRender: () => ReactNode = () => null;
+export const setModeBarRender = (fn: () => ReactNode) => {
+  barRender = fn;
+};
+let offMode: (() => void) | null = null;
 
-function syncBackButton(): void {
-  if (!state.editing) {
-    offBack?.();
-    offBack = null;
-    backTitle = "";
-    return;
+/** Strumenti › Creatore di font: into the mode, the panel open. */
+export function enterFontCreator(): void {
+  if (!state.mode) {
+    putAside();
+    showBench();
+    offMode = showModeBar({ id: "k.mode", module: "k", render: () => barRender() });
+    set({ mode: true });
   }
-  const title = t("k.bar.back.title", { ch: state.editing, font: String(state.font.info.name || "").trim() || t("k.untitled") });
-  if (offBack && title === backTitle) return;
-  offBack?.();
-  backTitle = title;
-  offBack = registerToolbarButton({ id: BACK_BUTTON, module: "k", label: "k.cell.back", title, order: 1, anchor: "k.back", run: () => closeCell() });
+  openPanel(FONT_PANEL);
 }
-onLanguageChange(() => {
-  backTitle = "";
-  syncBackButton();
-});
+
+/** The user's design put aside (once), with its history, selection and file. */
+function putAside(): void {
+  const s = useStore.getState();
+  if (!stash) stash = { doc: s.doc, past: s.past, future: s.future, saved: s.saved, filePath: s.filePath, selection: s.selection };
+}
+
+/** No letter open in the mode: an empty canvas (the user's design stays aside). */
+function showBench(): void {
+  const f = state.font;
+  lastDoc = null;
+  useStore.getState().set({ doc: designOf(f, [], String(f.info.name || "").trim() || t("k.untitled")), past: [], future: [], saved: true, filePath: null, selection: [] });
+}
 
 export const session = (): Session => state;
 export const subscribeSession = (fn: () => void) => {
@@ -182,7 +192,7 @@ function writeBack(): void {
 export function openCell(ch: string, variant: "ltr" | "rtl" = "ltr"): void {
   writeBack();
   const s = useStore.getState();
-  if (!stash) stash = { doc: s.doc, past: s.past, future: s.future, saved: s.saved, filePath: s.filePath, selection: s.selection };
+  putAside();
   const f = state.font;
   const objs = variant === "rtl" ? glyphOf(f, ch).rtlObjects : glyphOf(f, ch).objects;
   const doc: StitchDocument = { ...designOf(f, toCell(f, objs), `${String(f.info.name || "Font")} · ${ch}${variant === "rtl" ? " ←" : ""}`), hoop: cellHoop(f, ch) };
@@ -192,19 +202,25 @@ export function openCell(ch: string, variant: "ltr" | "rtl" = "ltr"): void {
   setTimeout(() => fit("hoop"), 0);
 }
 
-/** Back to the user's design. */
+/** The letter closed: in the mode an empty canvas; outside it (the tests) the user's design back. */
 export function closeCell(): void {
   writeBack();
   set({ editing: null, variant: "ltr" });
   lastDoc = null;
-  if (stash) useStore.getState().set(stash);
-  stash = null;
+  if (state.mode) showBench();
+  else giveBack();
   setTimeout(() => fit("hoop"), 0);
 }
 
+/** The user's design back, as it was put aside. */
+function giveBack(): void {
+  if (stash) useStore.getState().set(stash);
+  stash = null;
+}
+
 /**
- * «Chiudi il Creatore di font»: the open cell back into the font, the user's
- * design back in the canvas, the panel closed. With unsaved changes it asks
+ * «Esci» (the red bar): the open cell back into the font, the user's design back
+ * in the canvas, the bar gone, the panel closed. With unsaved changes it asks
  * first (Save / Don't save / Cancel, answered with answerClose).
  */
 export function closeFontCreator(): void {
@@ -224,10 +240,20 @@ export async function answerClose(choice: "save" | "discard" | "cancel"): Promis
   finishClose();
 }
 
+/** «Esci»: the letter into the font, the user's design back, the red bar gone, the panel closed. */
 function finishClose(): void {
   set({ closing: false });
-  if (state.editing) closeCell();
+  if (state.editing) {
+    writeBack();
+    set({ editing: null, variant: "ltr" });
+    lastDoc = null;
+  }
+  giveBack();
+  offMode?.();
+  offMode = null;
+  set({ mode: false });
   closePanel(FONT_PANEL);
+  setTimeout(() => fit("hoop"), 0);
 }
 
 /** The cell open again after a change that moves it (font height, guides): the glyph keeps its place on the baseline. */

@@ -35,13 +35,10 @@
   "k.zip": "Export as zip",
   "k.folder": "Open the FONT folder",
   "k.confirmNew": "The font has unsaved changes. Leave them?",
-  "k.close": "Close the Font Creator",
-  "k.close.title": "The open letter goes back into the font, your design comes back to the canvas and the panel closes.",
   "k.close.ask": "The font has unsaved changes. Save them before closing?",
   "k.close.save": "Save",
   "k.close.discard": "Don't save",
   "k.close.cancel": "Cancel",
-  "k.bar.back.title": "Close the letter «{ch}» of the font «{font}» and go back to your design",
   "k.desktopOnly": "The FONT folder exists only in the program installed on the computer.",
   "k.saved": "Font saved in {dir}: it is already in Lettering, among the embroidery fonts.",
   "k.saveFailed": "The font was not saved: {why}",
@@ -56,7 +53,6 @@
   "k.status.doing": "In progress",
   "k.status.done": "Done",
   "k.cell.title": "Cell «{ch}»",
-  "k.cell.back": "Back to the design",
   "k.cell.baseline": "Baseline",
   "k.cell.digitize": "Digitize the character in the cell with the usual tools: satin columns for stems and strokes, serifs apart from the stem and sewn in another direction. Set the start and the end.",
   "k.cell.digitizeReference": "The dashed outline is only a reference: it is not sewn or exported. Digitize it with satin columns (serifs apart from the stem, in another direction) and set the start and the end.",
@@ -206,5 +202,9 @@
   "k.tappa.outlines.what": "Optional: load the letters' outlines (SVG, TTF/OTF or embroidery files). They are a reference to trace and are not sewn.",
   "k.tappa.letters.what": "Open a letter with a click and digitize it on the canvas. The master letters first, then «Apply to all».",
   "k.tappa.spacing.what": "Optional: margins and pairs to bring closer, then a test text and the test sheet to sew.",
-  "k.tappa.save.what": "Check the font and save it: it goes into the FONT folder and appears in the Lettering at once."
+  "k.tappa.save.what": "Check the font and save it: it goes into the FONT folder and appears in the Lettering at once.",
+  "k.mode.label": "Font Creator",
+  "k.exit": "Exit",
+  "k.exit.title": "The open letter goes back into the font, your design comes back to the canvas.",
+  "k.cell.close": "Close the letter"
 }
