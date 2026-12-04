@@ -84,6 +84,24 @@
         "tolta": ".FILUM",
         "nota": "il programma non scrive più i file .filum (li apre ancora): niente .FILUM fra i formati dell'esportazione e delle Preferenze (Signor Poletti, 04/12, correzioni della build 0.3.0-3, voce 3)"
       }
+    ],
+    "menu/7": [
+      {
+        "aggiunta": "Text on path",
+        "nota": "strumenti delle scritte nel menu Strumenti, dopo Lettering (Signor Poletti, 04/12, correzioni della build 0.3.0-3): prima erano solo nel pannello e nella barra"
+      },
+      {
+        "aggiunta": "Lay the lettering along the selected line (Ink/Stitch lettering along path)",
+        "nota": "strumenti delle scritte nel menu Strumenti, dopo Lettering (Signor Poletti, 04/12, correzioni della build 0.3.0-3): prima erano solo nel pannello e nella barra"
+      },
+      {
+        "aggiunta": "Batch lettering",
+        "nota": "strumenti delle scritte nel menu Strumenti, dopo Lettering (Signor Poletti, 04/12, correzioni della build 0.3.0-3): prima erano solo nel pannello e nella barra"
+      },
+      {
+        "aggiunta": "Embroidery fonts",
+        "nota": "strumenti delle scritte nel menu Strumenti, dopo Lettering (Signor Poletti, 04/12, correzioni della build 0.3.0-3): prima erano solo nel pannello e nella barra"
+      }
     ]
   },
   "_nota_tolte": "Chiavi di Filum tolte per decisione dell'Architetto (02/12): possono mancare dal catalogo (cataloghi.test.ts) e la loro scritta non è richiesta sulle schermate indicate (giro.mjs, i.3). Le funzioni sono in tolte.mjs; origine-0.2.1.json resta il riferimento di Filum 0.2.1. Una voce { scheda, prima } è una scheda intera tolta: nel giro il suo posto resta saltato davanti alla scheda di Filum che la seguiva («prima»), così le schede dopo di lei tengono il numero del riferimento (Architetto, 02/12). Una voce con \"ancora_usata\": true è una chiave che Filum usa ancora altrove: resta nel catalogo e la sua scritta (anche composta) può mancare solo dalle schermate elencate (Architetto, 02/12).",
