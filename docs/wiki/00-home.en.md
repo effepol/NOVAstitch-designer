@@ -80,13 +80,30 @@ This manual describes version 0.3, in Studio mode.
 - [8.3 Order and routes](08-03-order.en.md)
 - [8.4 Organising objects](08-04-organize.en.md)
 
-**9. Threads and colours** — in preparation
+**9. Threads and colours**
 
-**10. Checking and production** — in preparation
+- [9.1 Colours and palettes](09-01-colours.en.md)
+- [9.2 Fitting the design to your own threads](09-02-match-threads.en.md)
+- [9.3 Thread weight](09-03-thread-weight.en.md)
 
-**11. Export and print** — in preparation
+**10. Checking and production**
 
-**12. Reference** — in preparation
+- [10.1 The Issues panel](10-01-issues.en.md)
+- [10.2 Test swatches and fabric calibration](10-02-swatches.en.md)
+- [10.3 Patch grids](10-03-patch-grid.en.md)
+- [10.4 Stitch-out simulation](10-04-simulation.en.md)
+
+**11. Export and print**
+
+- [11.1 Exporting the embroidery](11-01-export.en.md)
+- [11.2 The work sheet](11-02-worksheet.en.md)
+- [11.3 Printing and the thread list](11-03-print-threadlist.en.md)
+
+**12. Reference**
+
+- [12.1 Keyboard shortcuts](12-01-shortcuts.en.md)
+- [12.2 Preferences](12-02-preferences.en.md)
+- [12.3 Frequently asked questions](12-03-faq.en.md)
 
 ## The program and this manual
 

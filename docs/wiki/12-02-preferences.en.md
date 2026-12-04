@@ -1,0 +1,96 @@
+# 12.2 Preferences
+
+The **Preferences** window gathers the program's settings that apply to every design: the look, the arrow-key steps, the machine for new designs, the optional downloads and more. The settings of a single design (fabric, hoop, machine) are in the **Design** tab instead ([1.3](01-03-new-design.en.md)).
+
+## Opening the window
+
+- **Edit ▸ Preferences…**;
+- `Ctrl+,`;
+- **Help ▸ Optional downloads…** opens the window straight on the **Downloads** tab.
+
+The first time the window opens on the **Appearance** tab; then, while the program stays open, it reopens on the last tab you chose. The tabs are on the left: **Appearance**, **Editing**, **Export**, **Threads**, **Digitizer**, **Downloads**, **Files & data**, **Keyboard**.
+
+Your choices apply at once, with no button to confirm, and the program remembers them at the next starts.
+
+## Appearance
+
+| Option | What it does | At the start |
+|---|---|---|
+| **Theme ▸ Interface** | **Light** or **Dark**. It is the same as **View ▸ Theme** | **Light** |
+| **Highlight colour** | The colour of selections, active tools, buttons and handles: **Red**, **Crimson**, **Orange**, **Teal**, **Green**, **Blue**, **Raspberry**, **Graphite**, or **Custom** («Your own colour»), which opens the colour picker | **Red**, the NOVAstitch Designer colour |
+
+## Editing
+
+| Option | What it does | At the start |
+|---|---|---|
+| **Snapping ▸ Smart guides** | Snaps to other objects and the hoop while moving and scaling. With `Ctrl` held while dragging there is no snapping ([2.2](02-02-grids.en.md#snapping)) | On |
+| **Snapping ▸ Snap to points** | With the **Pen** and **Edit nodes**, new and moved points snap to existing points; hold `Ctrl` to ignore them | On |
+| **Arrow keys ▸ Objects** | How far the arrows move the selected objects; the second field is the step with `Shift` | 0.5 mm; with `Shift` 5 mm |
+| **Arrow keys ▸ Points** | How far the arrows move the points selected with **Edit nodes**; the second field is the step with `Shift` | 0.1 mm; with `Shift` 1 mm |
+| **Drawing tools ▸ Reset every tool's settings** | Each tool remembers its settings from the context bar: the button brings them all back to the starting values | — |
+
+The same two snapping switches are also in **View ▸ Snapping**.
+
+## Export
+
+The **Export** section says what the **Export embroidery** window starts with ([11.1](11-01-export.en.md#the-default-format)): «The export dialog starts with this format and remembers what you choose there.»
+
+| Option | What it does | At the start |
+|---|---|---|
+| **Format** | The format the export starts with | **.PES** |
+| **PES version** | **v1 · Brother colours** («Most compatible») or **v6 · exact threads** («Adds the exact thread list») | **v1 · Brother colours** |
+
+The **Machine for new designs** section chooses the machine and hoop every new design is born with ([1.3](01-03-new-design.en.md#the-machine-for-new-designs)):
+
+| Option | What it does | At the start |
+|---|---|---|
+| **New designs** | The machine for new designs, chosen from a list grouped by brand | **Design hoop** (no machine: the design is checked against its own hoop) |
+| **Hoop** | The hoop for new designs. The row is there only if the chosen machine has hoops | **Default (100 × 100 mm)** |
+
+Below, a line says which models the chosen machine stands for. Each design keeps its own machine and hoop: the choice here applies only to new designs.
+
+## Threads
+
+| Option | What it does | At the start |
+|---|---|---|
+| **Matching ▸ Fit threads** | How the program chooses the spools when it fits the design: **Faithful**, **Keep hue**, **Vivid**, **Distinct**, **Few spools**. Below the list there is the explanation of the choice ([9.2](09-02-match-threads.en.md#the-matching-options)) | **Faithful** |
+| **My threads ▸ Spools** | How many spools you have in the **My threads** collection. The **Thread colours…** button opens the threads window ([9.2](09-02-match-threads.en.md#my-threads)) | — |
+
+If you changed the matching options by hand in the **Thread colours** window, the list shows **Custom**.
+
+## Digitizer
+
+- **Settings**: the digitizer ([3.8](03-08-digitize.en.md)) remembers its settings between pictures. **Reset digitizer settings** clears them; after the click the button turns grey and says «Back to the defaults».
+- **On-device AI**: the list of the models the digitizer uses, bundled with the program and run on the computer («nothing is uploaded»): MobileSAM, DexiNed, Informative Drawings, Tesseract. There are no options.
+
+## Downloads
+
+Here you download the fonts and thread charts the program may not include because of their licence ([7.2](07-02-text-tools.en.md#the-fonts-window), [9.1](09-01-colours.en.md#thread-charts)).
+
+Each pack (for example **Embroidery Nerds thread charts** and **Non-commercial embroidery fonts**) shows its licence, how many items it holds, where it comes from and whether it is **Installed** or **Not installed**. The **Accept & download** button (**Agree & download** for a pack with no licence stated) downloads it after you have read the licence; **Remove** takes it off the computer. If there is a new version, «Update available» appears. Downloading needs an internet connection.
+
+At the bottom, **Included with NOVAstitch Designer** lists what is already in the program: embroidery fonts, outline fonts, thread charts and AI models, with their licences.
+
+## Files & data
+
+| Option | What it does | At the start |
+|---|---|---|
+| **Autosave** | Keeps the design in the program's storage while you work and reopens it at the next start. It does not replace **File ▸ Save** ([1.1](01-01-installation.en.md#the-autosave)) | On |
+| **Clear the autosaved design** | Removes the automatic copy; after the click the button says «Autosave cleared» | — |
+| **Reset ▸ Reset preferences** | Brings back to the starting values the highlight colour, the shortcut hints, snapping to points, the arrow-key steps and the autosave. Designs, threads and **My threads** stay | — |
+
+**Reset preferences** does not change the theme or the **Smart guides**, even though the explanation below the button speaks of «Look» and «snapping».
+
+## Keyboard
+
+| Option | What it does | At the start |
+|---|---|---|
+| **Shortcuts ▸ Shortcut hints** | The status bar at the bottom shows the keys and clicks of the current tool ([1.2](01-02-workspace.en.md#10-the-status-bar)). It is the same as **View ▸ Shortcut hints** | On |
+
+Below there are two buttons: **All keyboard shortcuts…** opens the list of keys ([12.1](12-01-shortcuts.en.md)), **Command palette…** opens the command search ([1.2](01-02-workspace.en.md#command-palette)). The keys cannot be changed.
+
+## Where the other settings are
+
+- The language: **Edit ▸ Language: Italian** / **Language: English** ([1.1](01-01-installation.en.md#the-language)).
+- The grid, jumps, underlay and stitch colours: the **View** menu ([2.2](02-02-grids.en.md), [2.3](02-03-viewing.en.md)).
+- The fabric, hoop and machine of the open design: the **Design** tab ([1.3](01-03-new-design.en.md)).
