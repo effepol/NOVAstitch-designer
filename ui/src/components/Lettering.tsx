@@ -276,10 +276,10 @@ export function TextProperties({ group }: { group: string }) {
           <FontButton spec={spec} />
         </Row>
         <Row label={t("filum.pannelli.cap_height")}>
-          <Slider min={3} max={80} step={0.5} unit="mm" value={spec.size} onChange={(v) => updateText(group, { size: v })} />
+          <Slider min={2} max={200} step={0.5} unit="mm" value={spec.size} onChange={(v) => updateText(group, { size: v })} />
         </Row>
         <Row label={t("filum.pannelli.letter_spacing")}>
-          <Slider min={-3} max={10} step={0.1} unit="mm" value={spec.letterSpacing} onChange={(v) => updateText(group, { letterSpacing: v })} />
+          <Slider min={-10} max={50} step={0.1} unit="mm" value={spec.letterSpacing} onChange={(v) => updateText(group, { letterSpacing: v })} />
         </Row>
         <Row label={t("filum.pannelli.word_spacing")} title={t("filum.pannelli.extra_space_between_words_ink")}>
           <Slider min={-5} max={20} step={0.1} unit="mm" value={spec.wordSpacing ?? 0} onChange={(v) => updateText(group, { wordSpacing: v })} />

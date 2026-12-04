@@ -105,6 +105,7 @@ import { runEditPasses, layerClick, layerDragEnd, layerDragStart, layerDragTo, l
 import { HINT_MS, hintVisible, onToolPicked } from "../nova/core/canvasHint";
 import { t, tn } from "../nova/i18n/filum";
 import { t as coreT } from "../nova/core/i18n";
+import { decimal } from "../nova/core/numbers";
 import { activateDrawingTool, activeStitchLine, drawingTool, drawingToolHint, oneToOneScale, setCanvasPointer, setFilumLastPoint, systemCursorHidden, toolKey, toolPointer, useRegistry, type ToolPointerEvent } from "../nova/core/registry";
 
 /** NOVAstitch: a canvas pointer event, as a registered drawing tool receives it (mm, left or right button). */
@@ -1297,7 +1298,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
     useStore.getState().setToolOptions("satin", { width: v });
     if (penRef.current) penRef.current.width = v;
     const at2 = at ?? penRef.current?.cursor ?? penRef.current?.nodes.at(-1)?.p;
-    if (at2) iRef.current.tooltip = { p: at2, text: t("filum.barre.width_v1_mm_scroll_or", { v1: v.toFixed(2) }) };
+    if (at2) iRef.current.tooltip = { p: at2, text: t("filum.barre.width_v1_mm_scroll_or", { v1: decimal(v) }) };
     draw();
   };
 
@@ -1797,8 +1798,8 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
           pd.cursor = hover.kind === "none" ? (snap ?? placePoint(pd, p, e.shiftKey)) : null;
           const hints = s.tool === "curve" ? CURVE_HINTS : PEN_HINTS;
           let text = hints[hover.kind];
-          if (hover.kind === "none" && pd.kind === "satin") text = t("filum.barre.satin_width_scroll", { mm: pd.width.toFixed(2), text });
-          if (hover.kind === "anchor" && pd.kind === "satin") text = t("filum.barre.point_width_scroll", { mm: pd.widths[hover.index].toFixed(2), text });
+          if (hover.kind === "none" && pd.kind === "satin") text = t("filum.barre.satin_width_scroll", { mm: decimal(pd.width), text });
+          if (hover.kind === "anchor" && pd.kind === "satin") text = t("filum.barre.point_width_scroll", { mm: decimal(pd.widths[hover.index]), text });
           if (hover.kind === "close" && !canClose(pd)) text = hints.none;
           penHint(text, pd.cursor ?? p);
           if (c) c.style.cursor = hover.kind === "handle" || hover.kind === "anchor" ? "move" : hover.kind === "segment" ? "copy" : hover.kind === "close" || hover.kind === "last" ? "pointer" : "";
@@ -1810,7 +1811,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
             cont
               ? t("filum.barre.click_to_continue_path")
               : s.tool === "satin"
-                ? t("filum.barre.satin_click_corners", { mm: s.toolOptions.satin.width.toFixed(2) })
+                ? t("filum.barre.satin_click_corners", { mm: decimal(s.toolOptions.satin.width) })
                 : t("filum.barre.pen_click_corners"),
             p,
           );
@@ -2363,7 +2364,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
           let ls = d.spec.letterSpacing + (v * k) / gaps / sc;
           ls = Math.max((-d.spec.size * 0.5) / sc, Math.min((d.spec.size * 3) / sc, e.shiftKey ? Math.round(ls * 2) / 2 : Math.round(ls * 20) / 20));
           updateText(d.group, { letterSpacing: ls }, true);
-          label = t("filum.barre.letter_spacing_mm", { mm: ls.toFixed(2) });
+          label = t("filum.barre.letter_spacing_mm", { mm: decimal(ls) });
         }
         iRef.current.tooltip = { p, text: label };
         draw();
@@ -2664,7 +2665,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
         // width of the point under the pointer
         const w = Math.min(15, Math.max(0.3, Math.round((pd.widths[idx] + step) * 20) / 20));
         pd.widths[idx] = w;
-        penHint(t("filum.barre.point_width_mm", { mm: w.toFixed(2) }), pd.nodes[idx].p);
+        penHint(t("filum.barre.point_width_mm", { mm: decimal(w) }), pd.nodes[idx].p);
         draw();
         return;
       }

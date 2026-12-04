@@ -161,7 +161,7 @@ function DesignOptionsSection() {
     <Section title={t("filum.pannelli.stitch_processing")}>
       <Row label={t("filum.pannelli.basting")} title={t("filum.pannelli.long_stitches_sewn_first_to")}>
         <select className="select" style={{ width: "100%" }} value={o.basting} onChange={(e) => set({ basting: e.target.value as DesignOptions["basting"] })}>
-          <option value="none">{t("filum.pannelli.none")}</option>
+          <option value="none">{t("filum.menu.none")}</option>
           <option value="box">{t("filum.pannelli.box_around_the_design")}</option>
           <option value="contour">{t("filum.pannelli.following_the_design")}</option>
         </select>

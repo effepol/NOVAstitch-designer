@@ -89,6 +89,7 @@ export function ToolOptionsBar({ tool }: { tool: DrawTool }) {
           <label className="ctx-field" title={t("filum.barre.column_width")}>
             <MoveHorizontal size={13} />
             <span className="sr-only">{t("filum.barre.column_width")}</span>
+            <span className="ctx-label">{t("filum.barre.width")}</span>
             <Num value={opts.freehand.width} unit="mm" step={0.1} min={0.5} max={12} onChange={(v) => set("freehand", { width: v })} />
           </label>
         )}
@@ -134,6 +135,7 @@ export function ToolOptionsBar({ tool }: { tool: DrawTool }) {
       <label className="ctx-field" title={t("filum.barre.width_of_the_next_point")}>
         <MoveHorizontal size={13} />
         <span className="sr-only">{t("filum.barre.width_of_the_next_point")}</span>
+            <span className="ctx-label">{t("filum.barre.width")}</span>
         <Num value={opts.satin.width} unit="mm" step={0.1} min={0.3} max={15} onChange={(v) => set("satin", { width: v })} />
       </label>
       <span className="ctx-help">
