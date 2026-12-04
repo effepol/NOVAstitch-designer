@@ -163,7 +163,11 @@ for (const S of SPOTS)
       const open = samples(o.paths[0].nodes.map((n) => n.p)).map((q) => !later.some((x) => inPiece(x, q)) && !along(q));
       let longest = 0;
       for (let i = 0, k2 = 0; i < open.length; i++) longest = Math.max(longest, (k2 = open[i] ? k2 + 1 : 0));
-      const out = longest >= 4 ? open.filter(Boolean) : [];
+      // (the group's last stitch onto an E within half a millimetre of a testata, 04/12: on the
+      // satin's end, where the lock stitches go too)
+      const pts = o.paths[0].nodes.map((n) => n.p);
+      const toE = k === objs.length - 1 && pts.slice(1).reduce((l, q, i) => l + Math.hypot(q[0] - pts[i][0], q[1] - pts[i][1]), 0) <= 0.6;
+      const out = longest >= 4 && !toE ? open.filter(Boolean) : [];
       // the crossbar is joined to the legs' flanks (rails rule of 02/12): starting or ending
       // in it, a link may have to cross a leg already sewn; never without the warning
       const inBar = (q: Vec2) => q[0] === 5 && q[1] === 4;

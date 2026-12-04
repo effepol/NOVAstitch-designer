@@ -112,7 +112,8 @@ const docA = (): StitchDocument => ({ ...emptyDoc(), threads: [{ id: "T1", name:
 const plan = planSplit(docA(), { id: "a", cuts: A_CUTS, directions: [], start: S, end: E })!;
 check(uncovered(plan.doc) < 0.3 && plan.uncovered === 0 && plan.proposals.length === 0, `m.20: the «a» ending on its belly: every link under a satin sewn after or along the last stitch of the satin just sewn (${uncovered(plan.doc).toFixed(2)} mm left), nothing offered`);
 check(!splitWarnings(plan, "studio").includes("m.split.uncovered"), "m.20: …and no warning");
-check(plan.parts === 3, `m.20: the stem parted at the joint (${plan.parts} columns)`);
+// (and the belly cut at E, which lies in its middle: Signor Poletti, 04/12)
+check(plan.parts === 4, `m.20: the stem parted at the joint, the belly at E (${plan.parts} columns)`);
 check(groups(plan.doc)[0].cuts.length === A_CUTS.length, "m.20: the program's T is not one of the group's lines");
 const c = commands(plan.doc);
 check(c.jumps === 0 && c.trims === 0, `m.20: …no trim and no jump (${c.jumps} jumps, ${c.trims} trims)`);

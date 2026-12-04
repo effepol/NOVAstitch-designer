@@ -1418,10 +1418,13 @@ function contourOf(o: DesignObject, from: Vec2): Vec2[] {
   const nearest = (r: Vec2[], q: Vec2) => r.reduce((k, p, i) => (len(sub(p, q)) < len(sub(r[k], q)) ? i : k), 0);
   const loop = (r: Vec2[], k: number) => [...r.slice(k), ...r.slice(0, k), r[k]];
   const outer = inward(corners(g.outer));
-  const k0 = nearest(outer, from);
-  const P0 = outer[k0];
-  const path = loop(outer, k0);
   const inShape = (p: Vec2, q: Vec2) => [0.1, 0.3, 0.5, 0.7, 0.9].every((f) => insideRegion(g, add(p, mul(sub(q, p), f))));
+  // the group starts exactly on S (Signor Poletti, 04/12): from S straight to the
+  // nearest corner it sees inside the shape, then round
+  const seen = outer.map((_, i) => i).filter((i) => inShape(from, outer[i]));
+  const k0 = seen.length ? seen.reduce((k, i) => (len(sub(outer[i], from)) < len(sub(outer[k], from)) ? i : k)) : nearest(outer, from);
+  const P0 = outer[k0];
+  const path = seen.length && len(sub(from, P0)) > 1e-6 ? [from, ...loop(outer, k0)] : loop(outer, k0);
   for (const h of g.holes) {
     const ring = inward(corners(h));
     const k = nearest(ring, P0);
@@ -1513,6 +1516,13 @@ export function planSplit(doc: StitchDocument, raw: SplitParams): SplitPlan | nu
   let tees: Line[] = [];
   let best = planOnce(doc, raw, tees);
   const shape = doc.objects.find((x) => x.id === raw.id);
+  // E in the middle of a piece (Signor Poletti, 04/12): the piece is cut at E's height, unseen
+  // like the T's, so E is at a testata of the part sewn last
+  const atE = shape && best && !best.blocked.length && raw.end ? cutAtE(shape, best, tidyPoint(raw.end)) : null;
+  if (atE) {
+    const cut = planOnce(doc, raw, [atE]);
+    if (cut && !cut.blocked.length) (tees = [atE]), (best = cut);
+  }
   const same = (a: Line, b: Line) => (len(sub(a[0], b[0])) < 1e-6 && len(sub(a[1], b[1])) < 1e-6) || (len(sub(a[0], b[1])) < 1e-6 && len(sub(a[1], b[0])) < 1e-6);
   for (let round = 0; shape && best && !best.blocked.length && round < 8; round++) {
     const ordered = groupObjects(best);
@@ -1555,6 +1565,70 @@ export function planSplit(doc: StitchDocument, raw: SplitParams): SplitPlan | nu
   const o = doc.objects.find((x) => x.id === raw.id)!;
   const offers = offeredCuts(o, groupObjects(best), best.cuts ?? [], solves);
   return { ...best, proposals: offers.proposals, uncovered: offers.uncovered };
+}
+
+/**
+ * The cut through E across the piece E lies in, square to its middle line, from
+ * the shape's outline (or a cut) to the outline (or a cut); null where E is at a
+ * testata of its piece already (within half a millimetre: a last short stitch
+ * reaches it) or no cut fits.
+ */
+function cutAtE(shape: DesignObject, plan: SplitPlan, E: Vec2): Line | null {
+  const regions = regionsOf(shape);
+  const cuts = countingCuts(regions, plan.cuts ?? []);
+  const pieces = groupObjects(plan).filter((x) => x.stitch.type === "satin");
+  if (!pieces.length) return null;
+  const distTo = (x: DesignObject) => (nearOutline(pieceOutline(x), E, 0) ? 0 : Math.min(...pieceOutline(x).map((v) => len(sub(v, E)))));
+  const piece = pieces.reduce((p, x) => (distTo(x) < distTo(p) ? x : p));
+  if (distTo(piece) > 0.5) return null;
+  const a = piece.paths[0].nodes.map((n) => n.p);
+  const b = piece.paths[1].nodes.map((n) => n.p);
+  const mids = a.slice(0, Math.min(a.length, b.length)).map((p, i) => midOf(p, b[i])).filter((q, i, arr) => i === 0 || len(sub(q, arr[i - 1])) > 1e-9);
+  if (mids.length < 2) return null;
+  const mc = cumulative(mids);
+  const L = mc[mc.length - 1];
+  let at = 0;
+  let best = Infinity;
+  for (let i = 1; i < mids.length; i++) {
+    const s2 = sub(mids[i], mids[i - 1]);
+    const l2 = dot(s2, s2);
+    const t = l2 < 1e-18 ? 0 : Math.max(0, Math.min(1, dot(sub(E, mids[i - 1]), s2) / l2));
+    const d = len(sub(E, add(mids[i - 1], mul(s2, t))));
+    if (d < best) (best = d), (at = mc[i - 1] + t * (mc[i] - mc[i - 1]));
+  }
+  const M = pointAt(mids, mc, at);
+  // at a testata, or on a cut already: nothing to cut
+  const ends = [0, a.length - 1].map((k) => [a[Math.min(k, a.length - 1)], b[Math.min(k, b.length - 1)]] as Line);
+  const toLine = (l: Line, q: Vec2) => {
+    const e = sub(l[1], l[0]);
+    const l2 = dot(e, e);
+    const t = l2 < 1e-18 ? 0 : Math.max(0, Math.min(1, dot(sub(q, l[0]), e) / l2));
+    return len(sub(q, add(l[0], mul(e, t))));
+  };
+  if ([...ends, ...cuts].some((l) => toLine(l, M) <= 0.5)) return null;
+  const tg = unit(sub(pointAt(mids, mc, Math.min(L, at + 1)), pointAt(mids, mc, Math.max(0, at - 1))));
+  if (!tg[0] && !tg[1]) return null;
+  const n: Vec2 = [-tg[1], tg[0]];
+  // each way across: the nearest crossing of the shape's outlines and the cuts
+  const edges: Line[] = [...regions.flatMap((r) => [r.outer.map((v) => v.p), ...r.holes.map((h) => h.map((v) => v.p))]).flatMap((ring) => ring.map((p, i) => [p, ring[(i + 1) % ring.length]] as Line)), ...cuts];
+  const side = (dir: Vec2): Vec2 | null => {
+    let hit = Infinity;
+    for (const [q0, q1] of edges) {
+      const ed = sub(q1, q0);
+      const den = cross(dir, ed);
+      if (Math.abs(den) < 1e-12) continue;
+      const w = sub(q0, M);
+      const s = cross(w, ed) / den;
+      const u = cross(w, dir) / den;
+      if (u >= -1e-9 && u <= 1 + 1e-9 && s > 1e-6) hit = Math.min(hit, s);
+    }
+    return Number.isFinite(hit) ? add(M, mul(dir, hit)) : null;
+  };
+  const p0 = side(n);
+  const p1 = side(mul(n, -1));
+  if (!p0 || !p1) return null;
+  const line: Line = [tidyPoint(p0), tidyPoint(p1)];
+  return cutKinds(regions, [...cuts, line]).counts[cuts.length] ? line : null;
 }
 
 /** The group's objects in their order (pieces and links) in a plan's document. */
@@ -1655,7 +1729,7 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
   // first the contour underlay of the whole shape, from the outline's point nearest the start
   // (one object, Signor Poletti 02/12), then the columns in a row
   const contour = contourOf(o, S);
-  const steps = sequence(pieces, S, E);
+  const steps = sequence(pieces, S, E, { exactEnd: !!params.end });
   if (contour.length > 1) steps.unshift({ kind: "run", path: [contour[contour.length - 1], S] });
   const byId = new Map(made.map((m) => [m.id, m]));
   const ordered: DesignObject[] = [];
@@ -1673,10 +1747,11 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
     });
   let run: Vec2[] = [];
   let links = 0;
-  const flush = () => {
+  // (the last run, to E, is kept however short: the group ends on E)
+  const flush = (last = false) => {
     const pts = run.filter((q, i) => i === 0 || len(sub(q, run[i - 1])) > 1e-6);
     run = [];
-    if (pts.length < 2 || pts.slice(1).reduce((l, q, i) => l + len(sub(q, pts[i])), 0) < 0.3) return;
+    if (pts.length < 2 || (!last && pts.slice(1).reduce((l, q, i) => l + len(sub(q, pts[i])), 0) < 0.3)) return;
     links++;
     ordered.push({
       id: uid(),
@@ -1688,6 +1763,8 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
       stitch: { ...defaultStitch("running"), length: 2 } as StitchParams,
       trimAfter: false,
       stopAfter: false,
+      // the last run is sewn towards E, wherever the satin before it ended
+      ...(last ? { start: pts[0], end: pts[pts.length - 1] } : {}),
     });
   };
   for (const st of steps) {
@@ -1703,7 +1780,7 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
       ordered.push({ ...m, stitch: { ...m.stitch, reverse: st.reverse } as StitchParams });
     }
   }
-  flush();
+  flush(!!params.end);
   ordered.push(...byId.values());
   // inside the group the thread is never cut: each object joins the next (sewn through,
   // no locks), but where the sequence jumps; after the last one Filum decides as usual
