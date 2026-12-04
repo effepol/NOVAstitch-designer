@@ -1,8 +1,11 @@
-// Module k (Font Creator): the panel. On top the font's commands (new, open,
-// save, zip, the FONT folder) and the open cell; below three tabs: the grid of
-// the characters (one cell each, its character's label top right, its state),
-// the font's information (name, licence… and «Avanzate» already set and
-// explained in a line) and the guides (the font height and the guides it moves).
+// Module k (Font Creator): the panel, in steps (k-10, interface 3B approved
+// 04/12). Step 0 «Apertura»: a new font, or one saved in FONT. Then, in the row
+// of steps (a click opens any): 1 «Imposta» (the font's information and its
+// guides), 2 «Contorni» (outlines to trace), 3 «Lettere» (the grid of the
+// characters and the open cell), 4 «Spazio e prova» (spacing, trying, the test
+// sheet), 5 «Controlla e salva» (the check, save, zip, right-to-left, the FONT
+// folder). Each step: a title, a line on what to do, «?» (the manual), «Indietro»
+// and «Avanti». Every command of the panel before the steps is in one of them.
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import "./texts";
@@ -20,11 +23,12 @@ import { inkBounds } from "./glyphs";
 import { accentOf, APPLY_GROUPS, pieceEnds, type ApplyGroup } from "./tools";
 import { applyAll, composeAccentCell, createRtl, exportSheet, trimOpenCell } from "./session";
 import { testSheet } from "./sheet";
-import { OPTIONAL_STEPS, STEP_IDS, stepsDone } from "./steps";
+import { nextTappa, OPTIONAL_TAPPE, prevTappa, ROW, tappaNumber, tappeDone, type Tappa } from "./steps";
+import { openHelp } from "./help";
 import { presetHoops } from "../hoops/hoops";
 import { fontIssues, scaleLimits, type FontIssue } from "./checks";
 import { assignOutline, goToIssue, loadFontChars, loadOutlines, OUTLINE_EXTENSIONS, type PendingFont } from "./session";
-import { answerClose, changeFont, closeCell, closeFontCreator, exportZip, openCell, openFolder, openSaved, refreshCell, saveCurrent, savedFonts, setStatus, startFont, useSession } from "./session";
+import { answerClose, changeFont, closeCell, closeFontCreator, exportZip, goTappa, openCell, openFolder, openSaved, refreshCell, saveCurrent, savedFonts, setStatus, startFont, useSession } from "./session";
 
 const BOX: CSSProperties = { padding: 12, boxSizing: "border-box" };
 const BAR: CSSProperties = { display: "flex", gap: 4, flexWrap: "wrap", alignItems: "center" };
@@ -70,7 +74,6 @@ function Grid({ f, editing }: { f: FontProject; editing: string | null }) {
   const done = GROUPS.flatMap((g) => g.chars).filter((c) => glyphOf(f, c).status === "done").length;
   return (
     <div>
-      <Load f={f} />
       <p className="hint">{t("k.grid.count", { done, all: GROUPS.reduce((s, g) => s + g.chars.length, 0) })}</p>
       <p>
         <b>{t("k.grid.masters")}</b>
@@ -589,40 +592,119 @@ function CellTools({ f, ch, variant }: { f: FontProject; ch: string; variant: "l
   );
 }
 
-/** The guide: the steps, each ticked when the font shows it was done (k.13). */
-function Steps({ f, saved }: { f: FontProject; saved: boolean }) {
-  const done = stepsDone(f, saved);
+/** Step 0 «Apertura»: a new font, or one of the fonts saved in FONT. */
+function Opening({ saved, ask }: { saved: string[]; ask: (q: string) => boolean }) {
   return (
-    <details open={!done.save} style={{ margin: "8px 0" }} data-nova-anchor="k.steps">
-      <summary>
-        <b>{t("k.steps.title")}</b> <span className="hint">{`${STEP_IDS.filter((x) => done[x]).length}/${STEP_IDS.length}`}</span>
-      </summary>
-      <ol style={{ margin: "4px 0", paddingLeft: 20 }}>
-        {STEP_IDS.map((x) => (
-          <li key={x} data-step={x} data-done={done[x] ? "1" : "0"} style={{ margin: "3px 0", color: done[x] ? "var(--muted)" : undefined }}>
-            <span aria-hidden="true">{done[x] ? "✓ " : ""}</span>
-            {t(`k.steps.${x}`)}
-            {OPTIONAL_STEPS.has(x) ? <span className="hint"> {t("k.steps.optional")}</span> : null}
-          </li>
-        ))}
-      </ol>
-    </details>
+    <div data-nova-anchor="k.tappa.open.list">
+      <div style={BAR}>
+        <button className="btn sm primary" onClick={() => ask(t("k.confirmNew")) && startFont(newFont())} data-nova-anchor="k.new">
+          {t("k.new")}
+        </button>
+      </div>
+      <p style={{ marginTop: 8 }}>
+        <b>{t("k.open")}</b>
+      </p>
+      {saved.length ? (
+        <ul style={{ margin: 0, paddingLeft: 0, listStyle: "none" }}>
+          {saved.map((n) => (
+            <li key={n} style={{ margin: "2px 0" }}>
+              <button className="btn sm ghost" style={{ width: "100%", justifyContent: "flex-start" }} onClick={() => ask(t("k.confirmNew")) && void openSaved(n)}>
+                {n}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="hint">{t("k.tappa.open.none")}</p>
+      )}
+      <div style={{ ...BAR, marginTop: 6 }}>
+        <button className="btn sm ghost" onClick={() => void openFolder()}>
+          {t("k.folder")}
+        </button>
+      </div>
+    </div>
   );
 }
 
-type Tab = "grid" | "spacing" | "try" | "info" | "guides";
+/** The open cell: its state and its tools (step 3). */
+function OpenCell({ f, ch, variant }: { f: FontProject; ch: string; variant: "ltr" | "rtl" }) {
+  const g = glyphOf(f, ch);
+  return (
+    <div style={{ margin: "8px 0", padding: 8, border: "1px solid var(--border)", borderRadius: "var(--r-sm, 4px)" }} data-nova-anchor="k.cell">
+      <p>
+        <b>{t("k.cell.title", { ch })}</b>
+      </p>
+      <p className="hint">{t(g.reference.length ? "k.cell.digitizeReference" : "k.cell.digitize")}</p>
+      <div className="seg" role="group" aria-label={t("k.status.label")}>
+        {(["todo", "doing", "done"] as GlyphStatus[]).map((st) => (
+          <button key={st} className={g.status === st ? "on" : ""} onClick={() => setStatus(ch, st)}>
+            {t(`k.status.${st}`)}
+          </button>
+        ))}
+      </div>
+      <CellTools f={f} ch={ch} variant={variant} />
+      <div style={{ ...BAR, marginTop: 6 }}>
+        <button className="btn sm" onClick={() => closeCell()}>
+          {t("k.cell.back")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Step 5 «Controlla e salva». */
+function SaveStep({ f, busy, checked, setChecked }: { f: FontProject; busy: boolean; checked: FontIssue[] | null; setChecked: (x: FontIssue[] | null) => void }) {
+  return (
+    <div>
+      <div style={BAR}>
+        <button className="btn sm" onClick={() => setChecked(fontIssues(f))} data-nova-anchor="k.check">
+          {t("k.check.run")}
+        </button>
+      </div>
+      {checked && <Checks issues={checked} onClose={() => setChecked(null)} />}
+      <div style={{ ...BAR, marginTop: 8 }}>
+        <button className="btn sm primary" disabled={busy} onClick={() => void saveCurrent()} data-nova-anchor="k.save">
+          {t("k.save")}
+        </button>
+        <button className="btn sm" disabled={busy} onClick={() => void exportZip()}>
+          {t("k.zip")}
+        </button>
+        <button className="btn sm ghost" title={t("k.rtl.hint")} onClick={() => (!f.rtl || confirm(t("k.rtl.again"))) && createRtl()} data-nova-anchor="k.rtl">
+          {t("k.rtl.create")}
+        </button>
+        <button className="btn sm ghost" onClick={() => void openFolder()}>
+          {t("k.folder")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** The row of steps 1–5: the one shown marked, a tick on those the font shows done. */
+function Row({ f, tappa, saved }: { f: FontProject; tappa: Tappa; saved: boolean }) {
+  const done = tappeDone(f, saved);
+  return (
+    <div className="seg" role="tablist" aria-label={t("k.tappe.label")} style={{ margin: "8px 0", display: "flex", flexWrap: "wrap", height: "auto" }} data-nova-anchor="k.tappe">
+      {ROW.map((x) => {
+        const d = done[x as Exclude<Tappa, "open">];
+        return (
+          <button key={x} role="tab" aria-selected={tappa === x} className={tappa === x ? "on" : ""} data-tappa={x} data-done={d ? "1" : "0"} title={OPTIONAL_TAPPE.has(x) ? t("k.tappa.optional") : undefined} onClick={() => goTappa(x)}>
+            {`${tappaNumber(x)} ${t(`k.tappa.${x}`)}${d ? " ✓" : ""}`}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 /** The panel, drawn again when the language or the session change. */
 export function FontCreatorPanel() {
   useLanguage();
   const s = useSession();
   useStore((x) => x.doc);
-  const [tab, setTab] = useState<Tab>("grid");
-  const [saved, setSaved] = useState<string[]>([]);
   const [checked, setChecked] = useState<FontIssue[] | null>(null);
-  const pick = useRef<HTMLSelectElement>(null);
   useEffect(() => {
-    void savedFonts().then(setSaved);
+    void savedFonts();
   }, [s.dir]);
   const f = s.font;
   // the list follows the font while it is open
@@ -630,11 +712,18 @@ export function FontCreatorPanel() {
     setChecked((c) => (c ? fontIssues(f) : c));
   }, [f]);
   const name = String(f.info.name || "").trim();
-  const g = s.editing ? glyphOf(f, s.editing) : null;
   const ask = (q: string) => !s.dirty || confirm(q);
+  // without a font open, step 0
+  const tappa: Tappa = s.started ? s.tappa : "open";
+  const prev = prevTappa(tappa);
+  const next = nextTappa(tappa);
   return (
-    <div className="props" style={BOX} data-nova="k" data-nova-anchor="k.panel">
+    <div className="props" style={BOX} data-nova="k" data-nova-anchor="k.panel" data-tappa={tappa}>
       <div style={BAR}>
+        <b style={{ flex: 1 }}>
+          {s.started ? name || t("k.untitled") : t("k.panel.title")}
+          {s.started && s.dirty ? <span className="hint"> · {t("k.unsaved")}</span> : null}
+        </b>
         <button className="btn sm" title={t("k.close.title")} onClick={() => closeFontCreator()} data-nova-anchor="k.close">
           {t("k.close")}
         </button>
@@ -655,88 +744,68 @@ export function FontCreatorPanel() {
           </div>
         </div>
       )}
-      <p>
-        <b>{name || t("k.untitled")}</b>
-        {s.dirty ? <span className="hint"> · {t("k.unsaved")}</span> : null}
-      </p>
-      <div style={BAR}>
-        <button className="btn sm" onClick={() => ask(t("k.confirmNew")) && startFont(newFont())}>
-          {t("k.new")}
-        </button>
-        <select
-          ref={pick}
-          className="btn sm"
-          aria-label={t("k.open")}
-          value=""
-          onChange={(e) => {
-            const v = e.target.value;
-            if (v && ask(t("k.confirmNew"))) void openSaved(v);
-            e.target.value = "";
-          }}
-        >
-          <option value="">{t("k.open")}</option>
-          {saved.map((n) => (
-            <option key={n} value={n}>
-              {n}
-            </option>
-          ))}
-        </select>
-        <button className="btn sm primary" disabled={s.busy} onClick={() => void saveCurrent()} data-nova-anchor="k.save">
-          {t("k.save")}
-        </button>
-        <button className="btn sm" disabled={s.busy} onClick={() => void exportZip()}>
-          {t("k.zip")}
-        </button>
-        <button className="btn sm ghost" onClick={() => void openFolder()}>
-          {t("k.folder")}
-        </button>
-        <button className="btn sm" onClick={() => setChecked(fontIssues(f))} data-nova-anchor="k.check">
-          {t("k.check.run")}
-        </button>
-        <button className="btn sm ghost" title={t("k.rtl.hint")} onClick={() => (!f.rtl || confirm(t("k.rtl.again"))) && createRtl()} data-nova-anchor="k.rtl">
-          {t("k.rtl.create")}
+      {s.started && <Row f={f} tappa={tappa} saved={!!s.dir && !s.dirty} />}
+      <div style={{ ...BAR, marginTop: 4 }}>
+        <b style={{ flex: 1 }} data-nova-anchor="k.tappa.title">{`${tappaNumber(tappa)} · ${t(`k.tappa.${tappa}`)}`}</b>
+        <button className="btn sm" aria-label={t("k.tappa.help")} title={t("k.tappa.help")} onClick={() => void openHelp(tappa)} data-nova-anchor="k.tappa.help">
+          ?
         </button>
       </div>
+      <p className="hint">{t(`k.tappa.${tappa}.what`)}</p>
       {s.message && (
         <p className={`hint ${s.message.kind === "error" ? "warn" : ""}`} role="status" style={{ whiteSpace: "pre-line" }}>
           {s.message.text}
         </p>
       )}
-      <Steps f={f} saved={!!s.dir && !s.dirty} />
-      {checked && <Checks issues={checked} onClose={() => setChecked(null)} />}
-      {s.editing && g && (
-        <div style={{ margin: "8px 0", padding: 8, border: "1px solid var(--border)", borderRadius: "var(--r-sm, 4px)" }}>
+      {tappa === "open" && <Opening saved={s.fonts} ask={ask} />}
+      {tappa === "setup" && (
+        <>
           <p>
-            <b>{t("k.cell.title", { ch: s.editing })}</b>
+            <b>{t("k.tab.info")}</b>
           </p>
-          <p className="hint">{t(g.reference.length ? "k.cell.digitizeReference" : "k.cell.digitize")}</p>
-          <div className="seg" role="group" aria-label={t("k.status.label")}>
-            {(["todo", "doing", "done"] as GlyphStatus[]).map((st) => (
-              <button key={st} className={g.status === st ? "on" : ""} onClick={() => setStatus(s.editing!, st)}>
-                {t(`k.status.${st}`)}
-              </button>
-            ))}
-          </div>
-          <CellTools f={f} ch={s.editing} variant={s.variant} />
-          <div style={{ ...BAR, marginTop: 6 }}>
-            <button className="btn sm" onClick={() => closeCell()}>
-              {t("k.cell.back")}
+          <Info f={f} />
+          <p style={{ marginTop: 8 }}>
+            <b>{t("k.tab.guides")}</b>
+          </p>
+          <Guides f={f} />
+        </>
+      )}
+      {tappa === "outlines" && <Load f={f} />}
+      {tappa === "letters" && (
+        <>
+          {s.editing && <OpenCell f={f} ch={s.editing} variant={s.variant} />}
+          <Grid f={f} editing={s.editing} />
+        </>
+      )}
+      {tappa === "spacing" && (
+        <>
+          <p>
+            <b>{t("k.tab.spacing")}</b>
+          </p>
+          <Spacing f={f} />
+          <p style={{ marginTop: 8 }}>
+            <b>{t("k.tab.try")}</b>
+          </p>
+          <Try f={f} busy={s.busy} />
+        </>
+      )}
+      {tappa === "save" && <SaveStep f={f} busy={s.busy} checked={checked} setChecked={setChecked} />}
+      {s.started && (
+        <div style={{ ...BAR, marginTop: 12, justifyContent: "space-between" }}>
+          {prev ? (
+            <button className="btn sm" onClick={() => goTappa(prev)} data-nova-anchor="k.tappa.back">
+              {`← ${t("k.tappa.back", { to: t(`k.tappa.${prev}`) })}`}
             </button>
-          </div>
+          ) : (
+            <span />
+          )}
+          {next && (
+            <button className="btn sm primary" onClick={() => goTappa(next)} data-nova-anchor="k.tappa.next">
+              {`${t("k.tappa.next", { to: t(`k.tappa.${next}`) })} →`}
+            </button>
+          )}
         </div>
       )}
-      <div className="seg" role="tablist" style={{ margin: "8px 0", display: "flex", flexWrap: "wrap", height: "auto" }}>
-        {(["grid", "spacing", "try", "info", "guides"] as Tab[]).map((x) => (
-          <button key={x} role="tab" aria-selected={tab === x} className={tab === x ? "on" : ""} onClick={() => setTab(x)}>
-            {t(`k.tab.${x}`)}
-          </button>
-        ))}
-      </div>
-      {tab === "grid" && <Grid f={f} editing={s.editing} />}
-      {tab === "spacing" && <Spacing f={f} />}
-      {tab === "try" && <Try f={f} busy={s.busy} />}
-      {tab === "info" && <Info f={f} />}
-      {tab === "guides" && <Guides f={f} />}
     </div>
   );
 }

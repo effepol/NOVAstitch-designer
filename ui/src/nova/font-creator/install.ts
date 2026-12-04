@@ -11,7 +11,9 @@ import { openPanel } from "../core/openPanels";
 import { FontCreatorPanel } from "./FontCreatorPanel";
 import { cellLayer } from "./layer";
 import { registerIssueCheck } from "../core/issueChecks";
-import { cellIssues, followDesign, fontStore, FONT_PANEL } from "./session";
+import { cellIssues, followDesign, fontStore, FONT_PANEL, loadTappe } from "./session";
+import { isTauri } from "../../lib/platform";
+import { browserPrefsStore, openPrefs, prefs } from "../core/prefs";
 import { registerUserFonts } from "./source";
 
 export { FONT_PANEL };
@@ -26,5 +28,9 @@ export function install(): () => void {
     // the fonts saved in FONT, in the lettering (k.25)
     registerUserFonts(fontStore),
   ];
+  // the step one was at with each font (k-10): the app's settings on the desktop, the browser's storage on the web
+  (isTauri ? prefs() : openPrefs(browserPrefsStore()))
+    .then(loadTappe)
+    .catch((e) => console.warn("nova: the Font Creator starts from step 0 (settings not readable)", e));
   return () => offs.forEach((off) => off());
 }

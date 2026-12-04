@@ -22,6 +22,8 @@ import { accentOf, applyToAll, composeAccent, groupsChanged, makeRtl, trimPieces
 import { cellHoop, fromCell, toCell } from "./cell";
 import { designOf } from "./glyphs";
 import { emptyGlyph, glyphOf, newFont, type FontProject, type GlyphStatus } from "./model";
+import { isTappa, type Tappa } from "./steps";
+import type { Prefs } from "../core/prefs";
 import { assignUnassigned, importEmbroideryFiles, importOutlineFont, importSvgFiles, notTheAuthor, readOutlineFont, type ImportResult, type OutlineFont } from "./outlines";
 import { fontSaved } from "./source";
 import { FONT_DIR, fontFolders, fontZip, openFontFolder, readFont, saveFont, tauriFontStore, type FontStore } from "./folder";
@@ -41,16 +43,23 @@ export interface Session {
   busy: boolean;
   /** «Chiudi il Creatore di font» asked with unsaved changes: Save / Don't save / Cancel shown. */
   closing: boolean;
+  /** A font is open (new, opened or loaded): without one the panel shows step 0. */
+  started: boolean;
+  /** The step shown in the panel (k-10). */
+  tappa: Tappa;
+  /** The fonts saved in FONT, as last read (step 0 lists them). */
+  fonts: string[];
 }
 
 /** The panel's id (module 0's registry). */
 export const FONT_PANEL = "k.fontCreator";
 
-let state: Session = { font: newFont(), dir: null, dirty: false, editing: null, variant: "ltr", message: null, busy: false, closing: false };
+let state: Session = { font: newFont(), dir: null, dirty: false, editing: null, variant: "ltr", message: null, busy: false, closing: false, started: false, tappa: "open", fonts: [] };
 const listeners = new Set<() => void>();
 const set = (patch: Partial<Session>) => {
   state = { ...state, ...patch };
   syncBackButton();
+  rememberTappa();
   for (const fn of [...listeners]) fn();
 };
 
@@ -104,7 +113,42 @@ export function changeFont(fn: (f: FontProject) => FontProject): void {
 /** Start again with an empty font (or with this one). */
 export function startFont(f: FontProject = newFont(), dir: string | null = null): void {
   if (state.editing) closeCell();
-  set({ font: f, dir, dirty: false, message: null });
+  // a font opened again: the step where one was with it (the program's settings); else «Imposta»
+  set({ font: f, dir, dirty: false, message: null, started: true, tappa: (dir && remembered[dir]) || "setup" });
+}
+
+// --- the steps (k-10) --------------------------------------------------------------
+// The step one was at, per font, is kept in the program's settings (nova-prefs.json in
+// the app's config folder, key «k.tappe»: font folder → step), never in the font's files:
+// entering with a font open, or opening it again after a restart, goes back there.
+
+export const TAPPE_PREF = "k.tappe";
+let remembered: Record<string, Tappa> = {};
+let tappePrefs: Prefs | null = null;
+
+/** At start: the steps kept last time; changes are kept there. */
+export function loadTappe(p: Prefs): void {
+  const saved = p.get<Record<string, unknown>>(TAPPE_PREF);
+  remembered = Object.fromEntries(Object.entries(saved && typeof saved === "object" ? saved : {}).filter((e): e is [string, Tappa] => isTappa(e[1])));
+  tappePrefs = p;
+}
+
+function rememberTappa(): void {
+  const { dir, tappa, started } = state;
+  if (!dir || !started || tappa === "open" || remembered[dir] === tappa) return;
+  remembered = { ...remembered, [dir]: tappa };
+  // one write at a time (each writes a temporary file and renames it): the last one wins
+  const p = tappePrefs;
+  if (p) writing = writing.then(() => p.set(TAPPE_PREF, remembered)).catch((e) => console.warn("nova: the Font Creator's step could not be kept", e));
+}
+let writing: Promise<void> = Promise.resolve();
+/** The steps kept so far written (the tests wait on it). */
+export const tappeWritten = (): Promise<void> => writing;
+
+/** Show a step of the panel (step 0 is where one opens a font). */
+export function goTappa(tappa: Tappa): void {
+  if (tappa === state.tappa) return;
+  set({ tappa, message: null });
 }
 
 // --- the cell in the canvas --------------------------------------------------
@@ -312,7 +356,9 @@ export async function openFolder(): Promise<void> {
 /** The fonts saved in FONT (folder names). */
 export async function savedFonts(): Promise<string[]> {
   const store = storeOf();
-  return store ? fontFolders(store) : [];
+  const fonts = store ? await fontFolders(store) : [];
+  if (JSON.stringify(fonts) !== JSON.stringify(state.fonts)) set({ fonts });
+  return fonts;
 }
 
 /** Open a saved font to go on with it. */
@@ -429,6 +475,8 @@ export function cellIssues(doc: StitchDocument): Issue[] {
 /** «Controlla il font»: a click on a warning opens its cell and selects its object. */
 export function goToIssue(i: FontIssue): void {
   if (!i.ch) return;
+  // the letter is digitized in step 3
+  goTappa("letters");
   if (state.editing !== i.ch) openCell(i.ch);
   if (i.objId) useStore.getState().select([i.objId]);
 }

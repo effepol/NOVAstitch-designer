@@ -1,16 +1,24 @@
-// Module k (Font Creator): the guide, a short text step by step in the panel
-// (Architect, 03/12: no lesson in nova/lessons/builtin). Each step says what
-// to do and is ticked when the font shows it was done (k.13: «digitalizza la
-// A» is done when the A has an object and its start and end are set).
+// Module k (Font Creator), k-10: the steps of interface 3B «Banco + Percorso»
+// (approved 04/12), in the side panel. Step 0 opens a font (it is not in the
+// row of steps); steps 1–5 are the work, in order, each with its part of
+// today's panel. The steps are a track, not a duty: a click opens any.
+// They replace the textual «Guida passo passo» (Signor Poletti, 04/12).
 
-import { GROUPS, MASTER_LETTERS } from "./charset";
-import { fontIssues } from "./checks";
+import { GROUPS } from "./charset";
 import { glyphOf, type FontProject } from "./model";
 
-export type StepId = "info" | "outlines" | "A" | "masters" | "all" | "spacing" | "check" | "save";
-export const STEP_IDS: StepId[] = ["info", "outlines", "A", "masters", "all", "spacing", "check", "save"];
+export type Tappa = "open" | "setup" | "outlines" | "letters" | "spacing" | "save";
+/** Step 0 and steps 1–5, in order. */
+export const TAPPE: Tappa[] = ["open", "setup", "outlines", "letters", "spacing", "save"];
+/** The steps in the row: 1–5 (step 0 is where one starts without a font). */
+export const ROW: Tappa[] = TAPPE.slice(1);
 /** Steps one may skip (no outline to load, no pair to move). */
-export const OPTIONAL_STEPS = new Set<StepId>(["outlines", "spacing"]);
+export const OPTIONAL_TAPPE = new Set<Tappa>(["outlines", "spacing"]);
+
+export const isTappa = (x: unknown): x is Tappa => typeof x === "string" && (TAPPE as string[]).includes(x);
+export const tappaNumber = (x: Tappa): number => TAPPE.indexOf(x);
+export const nextTappa = (x: Tappa): Tappa | null => TAPPE[tappaNumber(x) + 1] ?? null;
+export const prevTappa = (x: Tappa): Tappa | null => TAPPE[tappaNumber(x) - 1] ?? null;
 
 /** A glyph digitized: at least one object, its start and its end set (module b's S and E). */
 export function glyphDigitized(f: FontProject, ch: string): boolean {
@@ -18,17 +26,14 @@ export function glyphDigitized(f: FontProject, ch: string): boolean {
   return objs.length > 0 && objs.some((o) => !!o.start) && objs.some((o) => !!o.end);
 }
 
-/** Which steps are done, for a font and whether it is saved as it is. */
-export function stepsDone(f: FontProject, saved: boolean): Record<StepId, boolean> {
+/** Which of steps 1–5 the font shows done (a tick in the row), for a font and whether it is saved as it is. */
+export function tappeDone(f: FontProject, saved: boolean): Record<Exclude<Tappa, "open">, boolean> {
   const required = GROUPS.filter((g) => !g.optional).flatMap((g) => g.chars);
   return {
-    info: !!String(f.info.name ?? "").trim() && !!String(f.info.font_license ?? "").trim(),
+    setup: !!String(f.info.name ?? "").trim() && !!String(f.info.font_license ?? "").trim(),
     outlines: Object.values(f.glyphs).some((g) => g.reference.length > 0),
-    A: glyphDigitized(f, "A"),
-    masters: MASTER_LETTERS.every((ch) => glyphDigitized(f, ch)),
-    all: required.every((ch) => glyphOf(f, ch).objects.length > 0),
+    letters: required.every((ch) => glyphOf(f, ch).objects.length > 0),
     spacing: Object.keys((f.info.kerning_pairs ?? {}) as object).length > 0 || Object.values(f.glyphs).some((g) => g.margins !== null),
-    check: Object.values(f.glyphs).some((g) => g.objects.length) && !fontIssues(f).some((i) => i.kind !== "empty"),
     save: saved,
   };
 }
