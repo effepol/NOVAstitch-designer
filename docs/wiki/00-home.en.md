@@ -73,7 +73,12 @@ This manual describes version 0.3, in Studio mode.
 - [7.1 The Lettering tool](07-01-text.en.md)
 - [7.2 Lettering tools](07-02-text-tools.en.md)
 
-**8. Stitch order** — in preparation
+**8. Stitch order**
+
+- [8.1 The Sequence panel](08-01-sequence.en.md)
+- [8.2 Start, end and connections](08-02-start-end.en.md)
+- [8.3 Order and routes](08-03-order.en.md)
+- [8.4 Organising objects](08-04-organize.en.md)
 
 **9. Threads and colours** — in preparation
 
