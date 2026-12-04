@@ -17,7 +17,7 @@
   "j.layered3d.title": "Raised column: growing inner layers sewn one over the other, then the final layer that wraps them",
   "j.layered3d.hint": "From the column the program makes the inner layers by itself: the core (two underlay layers and the contour), then wider layers, last the layer that wraps them all. The edges are staggered: no stitch within 0.3 mm of one of the layer before.",
   "j.layered3d.width": "Width",
-  "j.layered3d.spacing": "Density",
+  "j.layered3d.spacing": "Stitch spacing",
   "j.layered3d.layers": "Inner layers",
   "j.layered3d.layers.title": "2 to 4 inner layers, plus the final one",
   "j.layered3d.underlayZigzagSpacing": "Core zig-zag",
