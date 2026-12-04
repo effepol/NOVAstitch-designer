@@ -46,7 +46,15 @@ Al posto della forma ci sono, in un gruppo:
 - i pezzi, satin a due binari, chiamati come la forma con un numero («… 1», «… 2»…);
 - i collegamenti in punto dritto tra un pezzo e l'altro («… – collegamento 1»…), nascosti sotto le colonne.
 
-Dentro il gruppo gli oggetti sono cuciti uno dopo l'altro senza tagliare il filo, salvo dove la cucitura deve saltare. Dove due pezzi si toccano, uno entra un poco nell'altro: è il **Sormonto** del gruppo (vedi sotto). Le impostazioni del satin sono quelle iniziali dei satin; si cambiano come per ogni satin ([4.4](04-04-satin.it.md)) e valgono per tutto il gruppo.
+Dentro il gruppo gli oggetti sono cuciti uno dopo l'altro senza tagliare il filo: non ci sono salti né rasafili. Dove due pezzi si toccano, uno entra un poco nell'altro: è il **Sormonto** del gruppo (vedi sotto). Le impostazioni del satin sono quelle iniziali dei satin; si cambiano come per ogni satin ([4.4](04-04-satin.it.md)) e valgono per tutto il gruppo.
+
+## L'ordine di cucitura
+
+Il gruppo si cuce a rami, partendo dall'inizio. Ogni ramo non ancora cucito si raggiunge con un punto dritto lungo il centro del ramo; poi il satin del ramo si cuce tornando indietro e lo copre. Così un collegamento passa sempre sotto un satin cucito dopo, mai sopra un satin già cucito.
+
+Per esempio una «k» con l'inizio in cima all'asta e la fine in fondo alla gamba: la parte alta dell'asta, fino a dove si attacca il braccio; un punto dritto giù per il centro della parte bassa dell'asta, che poi si cuce risalendo; il pezzo che unisce l'asta al braccio; un punto dritto su per il centro del braccio, che poi si cuce ridiscendendo; infine la gamba, fino alla fine.
+
+Dove un collegamento passerebbe comunque sopra un satin già cucito, il programma divide da solo la colonna in quel punto: non devi fare niente.
 
 ## Modificare il gruppo
 
@@ -54,9 +62,11 @@ Il gruppo resta modificabile. Selezionalo e premi `K` (oppure doppio clic su un 
 
 - Sposta, aggiungi o togli una linea: il gruppo si rifà subito, senza `Invio`. Ogni modifica è un passo di `Ctrl+Z`.
 - Trascina l'inizio o la fine in un altro punto della forma: cambiano l'ordine dei pezzi, il verso e i collegamenti. Se non li sposti tu, li sceglie il programma: l'inizio vicino all'oggetto cucito prima, la fine vicino a quello cucito dopo; e li aggiorna quando quegli oggetti cambiano.
-- Se un collegamento resta scoperto, il programma avvisa: «Con questo inizio e questa fine un collegamento resta scoperto (cucito sopra un satin già fatto). Se c'è, il taglio a T grigio lo risolve: cliccalo per aggiungerlo; altrimenti sposta l'inizio o la fine.»
+- Se un collegamento resta scoperto anche così, il programma avvisa: «Con questo inizio e questa fine un collegamento resta scoperto (cucito sopra un satin già fatto). Se c'è, il taglio a T grigio lo risolve: cliccalo per aggiungerlo; altrimenti sposta l'inizio o la fine.»
 
-Se cambi a mano le impostazioni di un solo pezzo, alla prossima modifica delle linee tornerà come gli altri. Se cancelli o cambi a mano la forma di un pezzo o di un collegamento, il gruppo diventa di satin normali: «Un pezzo del gruppo «Dividi e dirigi» è stato cambiato a mano: il gruppo ora è fatto di satin normali.»
+Il gruppo resta un oggetto solo, con una riga nella **Sequenza** ([8.1](08-01-sequence.it.md)), un inizio e una fine, anche quando sposti l'inizio e la fine o cambi lo stile degli angoli ([5.4](05-04-corners.it.md)). Se sposti o ruoti tutto il gruppo insieme, resta intero e l'inizio e la fine lo seguono.
+
+Se cambi a mano le impostazioni di un solo pezzo, alla prossima modifica delle linee tornerà come gli altri. Se cancelli o cambi a mano la forma di un pezzo o di un collegamento, il gruppo diventa di satin normali: «Un pezzo del gruppo «Dividi e dirigi» è stato cambiato a mano: il gruppo ora è fatto di satin normali.» Un `Ctrl+Z` rimette il pezzo e il gruppo.
 
 ## Il pannello Dividi e dirigi
 

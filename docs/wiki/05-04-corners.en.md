@@ -33,11 +33,11 @@ The tooltip of each button says what it does:
 
 With **Normal** the direction guides the satin had away from the corners stay.
 
-With **Mitred**, **Capped** and **Overlap** the satin becomes a group of two-rail satins, with the running stitch contour and links, as with the **Split and direct** tool: the group is edited as explained in [5.3](05-03-split-direct.en.md), with the **Overlap**, the start and the end, **Edit lines** and **Unlink**.
+With **Mitred**, **Capped** and **Overlap** the satin becomes a group of two-rail satins, with the running stitch contour and links, as with the **Split and direct** tool: the group is edited as explained in [5.3](05-03-split-direct.en.md), with the **Overlap**, the start and the end, **Edit lines** and **Unlink**. It is sewn with no jumps and no trims and is a single object, with one row in the **Sequence**, one start and one end.
 
 ## Changing style on a group
 
-On a group already made, another button replaces only the corners' lines. The lines you drew by hand with **Split and direct** stay. The group stays a group even if you choose **Normal**.
+On a group already made, another button replaces only the corners' lines. The lines you drew by hand with **Split and direct** stay. The group stays a group even if you choose **Normal**: at every change of style it stays a single object, with its start and its end.
 
 If with the chosen style a piece would not be a column, nothing changes.
 
