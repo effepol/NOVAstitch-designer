@@ -13,6 +13,14 @@
 
 **Version / Versione 0.3** · Windows and Linux / Windows e Linux · macOS from 1.0 / macOS dalla 1.0 · Download / Scarica: [Releases](../../releases) · Manual / Manuale: [Wiki](https://github.com/effepol/novastitch-designer/wiki)
 
+**What to expect in the near future:**
+- **1.0 release** (last week of December / first half of January 2027): **Studio** complete, **Font Generator** (with extra fonts; compatible with Ink/Stitch embroidery fonts), **DST to .nsd engine** and integration (**you will be able to edit your DST files**), wiki and PDF manual; Windows, Linux and macOS.
+- **1.5 release**: **Smart mode** (easier for the novice) and guided lessons.
+
+**Cosa aspettarsi nel prossimo futuro:**
+- **Versione 1.0** (ultima settimana di dicembre / prima metà di gennaio 2027): **Studio** completa, **generatore di font** (con font in più; compatibili con i font da ricamo di Ink/Stitch), **motore da DST a .nsd** e integrazione (**potrete modificare i vostri file DST**), wiki e manuale PDF; Windows, Linux e macOS.
+- **Versione 1.5**: **modalità Assistito** (più facile per chi comincia) e lezioni guidate.
+
 **[IMMAGINE 1 — GIF animata: la «k» di prova fatta con Dividi e dirigi; la cucitura avanza in ordine, da una partenza a un arrivo, senza salti. Si fa dopo la correzione del modulo m.]**
 
 ---
@@ -23,11 +31,18 @@ NOVAstitch Designer is software for **digitizing embroidery from vector artwork*
 
 Like many new projects appearing right now, NOVAstitch Designer was made possible by AI coding assistance. What sets it apart is simple: most of those projects are written by programmers who are building a digitizing program; NOVAstitch Designer is the opposite. It is being built by a digitizer who is writing a program.
 
-The aim is to be complete and powerful enough for a professional digitizer to do real work, and clear enough for a student to learn proper digitizing technique on.
+The aim is to combine the best of the 2 approaches, version 1.0 minimum acceptable product will be:
+- complete and powerful enough for a professional digitizer to do real work.
+- clear enough for a student (at the moment human only, easy for clankers will probably not come until 2.0) to learn proper digitizing technique on.
+
+Version 1.5 (Smart mode and guided lessons) will also make it:
+- easy enough for a hobbyist to turn their own ideas into stitchable embroidery.
+
+That is the immediate goal, longer term goals are more ambitious.
 
 NOVAstitch Designer plans to be one practical step towards a more open future: fewer 30-year-old proprietary formats, more future-proof files and workflows for the automation that will come. More about that in this repository: [nsd-format](https://github.com/effepol/nsd-format).
 
-Here is what NOVAstitch Designer 0.3 is:
+In the meantime, here is what NOVAstitch Designer is today:
 
 ### Professional tools
 
@@ -89,11 +104,18 @@ NOVAstitch Designer è un programma per **digitalizzare ricami a partire da dise
 
 Come molti progetti nuovi che stanno nascendo in questo periodo, NOVAstitch Designer è stato reso possibile dall'aiuto dell'intelligenza artificiale nella programmazione. Ciò che lo distingue è semplice: la maggior parte di quei progetti è scritta da programmatori che costruiscono un programma di digitalizzazione; NOVAstitch Designer è l'opposto. Lo sta costruendo un digitalizzatore che scrive un programma.
 
-L'obiettivo è essere completo e abbastanza potente perché un digitalizzatore professionista ci faccia lavoro vero, e abbastanza chiaro perché uno studente ci impari la tecnica corretta di digitalizzazione.
+L'obiettivo è unire il meglio dei due approcci; il prodotto minimo accettabile della versione 1.0 sarà:
+- completo e abbastanza potente perché un digitalizzatore professionista ci faccia lavoro vero;
+- abbastanza chiaro perché uno studente (per ora solo umano: la versione facile per le macchine pensanti probabilmente non arriverà prima della 2.0) ci impari la tecnica corretta di digitalizzazione;
+
+La versione 1.5 (modalità Assistito e lezioni guidate) lo renderà anche:
+- abbastanza facile perché un hobbista trasformi le proprie idee in ricami che si possono cucire.
+
+Questo è l'obiettivo immediato; quelli a lungo termine sono più ambiziosi.
 
 NOVAstitch Designer vuole essere un passo concreto verso un futuro più aperto: meno formati proprietari vecchi di 30 anni, più file e flussi di lavoro pronti per il futuro e per l'automazione che arriverà. Più dettagli in questo repository: [nsd-format](https://github.com/effepol/nsd-format).
 
-Ecco cos'è NOVAstitch Designer 0.3:
+Intanto, ecco cos'è oggi NOVAstitch Designer:
 
 ### Strumenti da professionista
 
