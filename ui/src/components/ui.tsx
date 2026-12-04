@@ -108,7 +108,7 @@ export function Slider({
           setLive(null);
         }}
       />
-      <Num value={live ?? value} onChange={onChange} unit={unit} step={step} digits={digits} />
+      <Num value={live ?? value} onChange={onChange} unit={unit} step={step} min={min} max={max} digits={digits} />
     </div>
   );
 }

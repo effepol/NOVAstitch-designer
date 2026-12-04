@@ -61,5 +61,7 @@
   "core.files.zip": "Archivio ZIP",
   "core.route.original": "{name} (originale)",
   "core.guide.line": "Linea guida",
-  "core.guide.line_break": "Linea guida · Maiusc: spezza la curva"
+  "core.guide.line_break": "Linea guida · Maiusc: spezza la curva",
+  "core.route.routed": "{name} (percorso automatico)",
+  "core.route.redwork": "{name} (redwork)"
 }
