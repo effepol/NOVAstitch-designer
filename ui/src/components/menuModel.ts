@@ -16,7 +16,7 @@ import { AlignCenterHorizontal, ArrowDownUp, Clipboard, SquareSplitHorizontal, A
 import { Applique, Basting, Rebuild, StitchAngle, Cutwork, DensityMap, Digitize, GradientTool, Hoop, Jump, Knockdown, PatchBorder, SewOrder, Spool, StitchCross, StitchRunning, StitchSatin } from "../icons/stitch";
 import { TOOL_ICONS } from "../icons/toolIcons";
 import { unlinkClone } from "../lib/clones";
-import { centerInHoop, cloneSelection, exportDesign, fit, importFile, newDocument, openDigitizer, openDocument, optimizeOrder, saveDocument, selectAll } from "../lib/actions";
+import { centerInHoop, cloneSelection, exportDesign, fit, importFile, newDocument, openDigitizer, openDocument, optimizeOrder, selectAll } from "../lib/actions";
 import {
   align,
   copyProperties,
@@ -70,6 +70,7 @@ import { getCommand, runCommand } from "../nova/core/commands";
 import { SHORTCUTS_PDF_COMMAND } from "../nova/core/shortcuts";
 import { t as coreT } from "../nova/core/i18n";
 import { openManual, openWiki } from "../nova/core/manual";
+import { saveKey } from "../nova/core/saveKey";
 import { inEnglish, t, tn } from "../nova/i18n/filum";
 
 /** The name of a menu on screen: Filum's own menus are translated, a module's new menu shows its own name. */
@@ -200,8 +201,8 @@ export function buildMenus(): Record<string, MenuItem[]> {
       { label: t("filum.menu.cross_stitch_from_a_picture"), icon: StitchCross, run: () => openDigitizer("cross"), hint: t("filum.menu.turn_a_picture_into_cross") },
       { label: t("filum.menu.add_reference_picture"), icon: ImagePlus, run: () => void addReferencePicture(), hint: t("filum.menu.a_picture_to_trace_over") },
       "-",
-      { label: t("filum.menu.save"), kbd: `${mod}S`, run: () => saveDocument() },
-      { label: t("filum.menu.save_as"), kbd: `${mod}⇧S`, run: () => saveDocument(true) },
+      { label: t("filum.menu.save"), kbd: `${mod}S`, run: () => void saveKey() },
+      { label: t("filum.menu.save_as"), kbd: `${mod}⇧S`, run: () => void saveKey(true) },
       "-",
       { label: t("filum.menu.export_embroidery"), icon: FileDown, kbd: `${mod}E`, run: () => s.setDialog("export") },
       { label: t("filum.menu.export_ink_stitch_svg"), icon: FileCode, run: () => exportDesign("svg") },

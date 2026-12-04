@@ -7631,3 +7631,35 @@ tr.on .cal-letter {
 .side-panel.outline .panel-body {
   min-width: 0;
 }
+
+/* ---------------------------------------------------------------- NOVAstitch (Font Creator 3B, 04/12)
+   A module's mode bar between the title bar and the context bar, and its strips fixed above and below
+   the canvas (nova/core/ModeBar.tsx). Without them none of these rules applies: the window is Filum's. */
+.app.nova-with-mode-bar {
+  grid-template-rows: 32px 38px auto 32px minmax(0, 1fr) auto;
+}
+.nova-mode-bar {
+  min-width: 0;
+  overflow: hidden;
+}
+/* the strips take rows 1 and 3 of the center, the canvas row 2: they never cover it */
+.center.nova-with-strips > .nova-canvas-strip-top {
+  grid-row: 1;
+}
+.center.nova-with-strips > .nova-canvas-strip-top + div {
+  grid-row: 2;
+}
+.center.nova-with-strips > .nova-canvas-strip-bottom {
+  grid-row: 3;
+}
+.center.nova-with-strips > .stitchout {
+  grid-row: 4;
+}
+.center.nova-with-strips > .bottombar {
+  grid-row: 5;
+}
+.nova-canvas-strip {
+  min-width: 0;
+  overflow: hidden;
+  background: var(--bg);
+}
