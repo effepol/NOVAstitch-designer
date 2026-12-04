@@ -438,6 +438,20 @@ const SHOTS = {
     },
     clip: canvasClip,
   },
+  // 16 Il Creatore di font (README 0.6): la barra rossa, il pannello della tappa 3, la cassa,
+  // una lettera aperta in vista punti e la riga di prova
+  "readme-16-font-creator": {
+    dir: "readme",
+    async do(p) {
+      await openFontCreator(p);
+      await demoFont(p, "letters");
+      await p.evaluate(async () => (await import("/src/nova/font-creator/session.ts")).openCell("A"));
+      await wait(p, 600);
+      await run(p, `s.setViewMode("stitch")`);
+      await wait(p, 800);
+    },
+    clip: (p) => clipOf(p, ['[data-nova-anchor="k.mode"]', '[data-nova-anchor="k.cassa"]', ".canvas-wrap", '[data-nova-anchor="k.prova"]'], 0),
+  },
   // 1.2 L'area di lavoro
   // 6 Angoli del satin: una V larga 5 mm con gli angoli mitrali, vista punti
   "readme-06-angoli": {
