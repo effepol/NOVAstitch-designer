@@ -19,6 +19,7 @@
 
 import { defaultFill, defaultRunning, defaultSatin, fillMethodDefaults, flatten, transformFlow, uid, type Mat as Affine } from "./geometry";
 import { autoSatin } from "./autoSatin";
+import { t } from "../nova/i18n/filum";
 import type { EmbroideryFont, LoadedFont, OutlineFont } from "./fonts";
 import type { TextSpec } from "./text";
 import type { DesignObject, FillParams, PathNode, StitchParams, SubPath, Vec2 } from "../types";
@@ -1009,7 +1010,7 @@ export function sizeForFont(size: number, from: LoadedFont | null | undefined, t
 export async function layoutText(spec: TextSpec, font: LoadedFont): Promise<DesignObject[]> {
   let lines: Line<Piece>[];
   let fontFill: FillParams["method"] | undefined;
-  const label = spec.content.split("\n")[0].slice(0, 18) || "Text";
+  const label = spec.content.split("\n")[0].slice(0, 18) || t("filum.pannelli.text");
   const emb = font.kind === "embroidery" ? font : null;
   const pathPts = spec.path && spec.path.length >= 2 ? (spec.pathFlip ? [...spec.path].reverse() : spec.path) : null;
   // on a path: every letter placed whole

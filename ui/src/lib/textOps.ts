@@ -63,7 +63,7 @@ async function withPalette(spec: TextSpec): Promise<TextSpec> {
 }
 
 /** New lettering at `p` with the last used settings (and `patch`); returns its group. */
-export async function createTextAt(p: Vec2, content = "Text", patch: Partial<TextSpec> = {}): Promise<string> {
+export async function createTextAt(p: Vec2, content = t("filum.pannelli.text"), patch: Partial<TextSpec> = {}): Promise<string> {
   const s = useStore.getState();
   let thread = activeThreadOf(s) ?? s.doc.threads[0]?.id;
   if (!thread) thread = s.ensureThread("#1f2a56", t("filum.pannelli.navy"));
