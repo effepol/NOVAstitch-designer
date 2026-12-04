@@ -18,7 +18,7 @@ import { runCommand } from "../core/commands";
 import { railMap } from "../../lib/nodeOps";
 import { registerSatinToolCommands } from "./commands";
 import { planSplit, SIDE_DEG, type Line } from "./split";
-import { isOldGroup, refreshAutoEnds, splitGroupState } from "./group";
+import { followHandEdits, isOldGroup, refreshAutoEnds, splitGroupState } from "./group";
 import { partsOf, separateParts } from "./parts";
 import { A3_CUTS, A3_HOLE, A3_OUT, arc, B_CUTS, B_HOLE, B_OUT, K_CUTS, K_OUT, ring, shape, T_CUTS, T_OUT } from "./fixtures";
 import "./texts";
@@ -85,18 +85,21 @@ function breaks(d: StitchDocument): number {
 }
 
 // --- the letters of the drawings ----------------------------------------------
-const LETTERS: [string, DesignObject, Line[], number][] = [
-  ["k", shape("k", [K_OUT]), K_CUTS, 3],
-  ["b", shape("b", [B_OUT, B_HOLE]), B_CUTS, 2],
-  ["a", shape("a", [A3_OUT, A3_HOLE]), A3_CUTS, 2],
-  ["t", shape("t", [T_OUT]), T_CUTS, 3],
+// with these starts and ends (the branches of 04/12: a column the sewing has to leave at a
+// side joint is parted there by the program; the «k» from the top of its stem to the foot of
+// its leg: upper stem, lower stem, the piece joining the arm, the arm, the leg)
+const LETTERS: [string, DesignObject, Line[], number, Vec2 | null, Vec2 | null][] = [
+  ["k", shape("k", [K_OUT]), K_CUTS, 5, [1, 14], [7.75, 0]],
+  ["b", shape("b", [B_OUT, B_HOLE]), B_CUTS, 2, [1, 13.5], [1, 0.5]],
+  ["a", shape("a", [A3_OUT, A3_HOLE]), A3_CUTS, 2, null, null],
+  ["t", shape("t", [T_OUT]), T_CUTS, 3, [1, 13.5], [4, -1]],
 ];
 check(SIDE_DEG === 30, "m parte 3: «lungo il fianco» is within 30° of the outline either side");
-for (const [name, o, cuts, want] of LETTERS) {
+for (const [name, o, cuts, want, S, E] of LETTERS) {
   start([o]);
-  const plan = planSplit(doc(), { id: o.id, cuts, directions: [] });
+  const plan = planSplit(doc(), { id: o.id, cuts, directions: [], start: S, end: E });
   check(!!plan && plan.blocked.length === 0 && plan.parts === want, `m parte 3 «${name}»: ${want} columns (${plan?.parts}, ${plan?.blocked.length} blocked)`);
-  runCommand("m.split.apply", { id: o.id, cuts, directions: [] });
+  runCommand("m.split.apply", { id: o.id, cuts, directions: [], start: S, end: E });
   const made = satins();
   const f = made.map(fans);
   check(made.length === want && f.every((x) => x === 0), `m parte 3 «${name}»: no fan in any column (${f.join(", ")})`);
@@ -108,14 +111,14 @@ for (const [name, o, cuts, want] of LETTERS) {
 
 // «b»: the stem keeps the whole flank, the belly runs from the flank round to the flank
 start([shape("b", [B_OUT, B_HOLE])]);
-runCommand("m.split.apply", { id: "b", cuts: B_CUTS, directions: [] });
+runCommand("m.split.apply", { id: "b", cuts: B_CUTS, directions: [], start: [1, 13.5], end: [1, 0.5] });
 const bStem = holding(doc(), [1, 12]);
 const bBelly = holding(doc(), [7.5, 4.5]);
 check(!!bStem && !!bBelly && bStem !== bBelly && !!holding(doc(), [1, 1]) && holding(doc(), [1, 1]) === bStem, "m parte 3 «b»: the stem is one column from foot to top, the belly another");
 
 // «t»: the bar in two pieces, either side of the stem; the stem runs on into the tail
 start([shape("t", [T_OUT])]);
-runCommand("m.split.apply", { id: "t", cuts: T_CUTS, directions: [] });
+runCommand("m.split.apply", { id: "t", cuts: T_CUTS, directions: [], start: [1, 13.5], end: [4, -1] });
 const tStem = holding(doc(), [1, 13]);
 check(!!tStem && holding(doc(), [1, 5]) === tStem && holding(doc(), [1.9, 0]) === tStem, "m parte 3 «t»: stem and tail are one column");
 const barL = holding(doc(), [-2, 10]);
@@ -245,7 +248,7 @@ check(after !== swapped && Math.min(...xs(satins(after)[0])) > 4, "m parte 3: it
 check(splitGroupState(swapped, groups(swapped)[0]).state === "ok", "m parte 3: moving the neighbours does not break the group");
 const linkId = groups(after)[0].linkIds[0];
 const strayed: StitchDocument = { ...after, objects: after.objects.map((o) => (o.id === linkId ? { ...o, paths: o.paths.map((sp) => ({ ...sp, nodes: sp.nodes.map((n) => ({ ...n, p: [n.p[0], n.p[1] + 5] as Vec2 })) })) } : o)) };
-check(!!linkId && splitGroupState(strayed, groups(strayed)[0]).state === "broken", "m parte 3: a link dragged out of the shape by hand still breaks it");
+check(!!linkId && followHandEdits({ before: after, after: strayed, removed: [], moved: [linkId] }).unlinked, "m parte 3: a link dragged out of the shape by hand still unlinks it");
 // the user's own start and end stay
 const gU = groups()[0].id;
 runCommand("m.split.setEnds", { group: gU, start: [0, 1], end: [10, 1] });
