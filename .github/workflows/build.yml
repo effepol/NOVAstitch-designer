@@ -117,6 +117,7 @@ jobs:
       # which also downloads the digitizer's models), the app and its installers, and
       # attaches them to the release (created on the first job that finishes)
       - name: Installers and pre-release
+        id: tauri
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -129,6 +130,33 @@ jobs:
           # published (false) unless the draft option is chosen (the technical build for Signor Poletti)
           releaseDraft: ${{ inputs.draft }}
           prerelease: true
+
+      # NOVAstitch (Signor Poletti, 04/12, 17:36): Tauri names the Linux files after the Linux product name
+      # «Novastitch Designer» (src-tauri/tauri.linux.conf.json, which gives the Debian package
+      # «novastitch-designer»); in the release they are renamed «NOVAstitch.Designer_…», like Windows'.
+      # Only the names in the release change: the package, the identifier and the files' contents do not.
+      - name: Linux files named NOVAstitch
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_ID: ${{ steps.tauri.outputs.releaseId }}
+        run: |
+          set -euo pipefail
+          assets="repos/${{ github.repository }}/releases/$RELEASE_ID/assets"
+          gh api "$assets" --paginate --jq '.[] | select(.name | startswith("Novastitch.Designer_")) | "\(.id) \(.name)"' > "$RUNNER_TEMP/linux-assets"
+          while read -r id name; do
+            new="NOVAstitch.Designer_${name#Novastitch.Designer_}"
+            # a build run again: the file of the run before, already renamed, gives way to the new one
+            old="$(gh api "$assets" --paginate --jq ".[] | select(.name == \"$new\") | .id")"
+            if [ -n "$old" ]; then gh api -X DELETE "repos/${{ github.repository }}/releases/assets/$old"; fi
+            gh api -X PATCH "repos/${{ github.repository }}/releases/assets/$id" -f name="$new" --jq '"renamed: " + .name'
+          done < "$RUNNER_TEMP/linux-assets"
+          left="$(gh api "$assets" --paginate --jq '.[] | select(.name | startswith("Novastitch.")) | .name')"
+          if [ -n "$left" ]; then
+            echo "::error::Linux files still named Novastitch: $left"
+            exit 1
+          fi
 
   # NOVAstitch (04/12): the Linux command line (crates/cli, binary «novastitch») alone in the published
   # pre-release cli-<tag> (never a draft: a draft cannot be downloaded without credentials)
