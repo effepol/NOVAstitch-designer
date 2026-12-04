@@ -18,7 +18,9 @@ import { kerningRows } from "../../lib/letteringTools";
 import { SPACING_SAMPLE, TRY_SAMPLE, pairDistance, pairsOf, setLines, setPairDistance, shapesOf } from "./spacing";
 import { inkBounds } from "./glyphs";
 import { accentOf, APPLY_GROUPS, pieceEnds, type ApplyGroup } from "./tools";
-import { applyAll, composeAccentCell, createRtl, trimOpenCell } from "./session";
+import { applyAll, composeAccentCell, createRtl, exportSheet, trimOpenCell } from "./session";
+import { testSheet } from "./sheet";
+import { presetHoops } from "../hoops/hoops";
 import { fontIssues, scaleLimits, type FontIssue } from "./checks";
 import { assignOutline, goToIssue, loadFontChars, loadOutlines, OUTLINE_EXTENSIONS, type PendingFont } from "./session";
 import { changeFont, closeCell, exportZip, openCell, openFolder, openSaved, refreshCell, saveCurrent, savedFonts, setStatus, startFont, useSession } from "./session";
@@ -435,8 +437,80 @@ function Spacing({ f }: { f: FontProject }) {
   );
 }
 
+const SHEET_FORMATS = ["dst", "pes", "jef", "exp", "vp3", "xxx"];
+
+/** «Foglio di prova»: the hoop, its parts, the format, the export. */
+function Sheet({ f, busy }: { f: FontProject; busy: boolean }) {
+  const hoops = presetHoops().filter((h) => h.kind === "flat");
+  const [hoopId, setHoopId] = useState(hoops.find((h) => h.hoop.width === 100 && h.hoop.height === 100)?.id ?? hoops[0]?.id ?? "");
+  const [format, setFormat] = useState("dst");
+  const [formats, setFormats] = useState<string[]>(SHEET_FORMATS);
+  useEffect(() => {
+    void import("../../engine/client")
+      .then(({ engine }) => engine.formats())
+      .then((list) => {
+        const w = list.filter((x) => x.canWrite && !["filum", "json", "svg"].includes(x.extension)).map((x) => x.extension);
+        if (w.length) setFormats([...SHEET_FORMATS.filter((e) => w.includes(e)), ...w.filter((e) => !SHEET_FORMATS.includes(e))]);
+      })
+      .catch(() => {});
+  }, []);
+  const hoop = hoops.find((h) => h.id === hoopId)?.hoop;
+  const sheet = hoop ? testSheet(f, hoop) : { parts: [], tooBig: [] };
+  return (
+    <div style={{ marginTop: 12 }} data-nova-anchor="k.sheet">
+      <p>
+        <b>{t("k.sheet.title")}</b>
+      </p>
+      <p className="hint">{t("k.sheet.hint")}</p>
+      <Field label={t("k.sheet.hoop")}>
+        <select style={{ width: "100%" }} value={hoopId} onChange={(e) => setHoopId(e.target.value)}>
+          {hoops.map((h) => (
+            <option key={h.id} value={h.id}>
+              {h.hoop.name}
+            </option>
+          ))}
+        </select>
+      </Field>
+      {hoop && sheet.parts.length > 0 && (
+        <>
+          <p className="hint">{sheet.parts.length === 1 ? t("k.sheet.onePart") : t("k.sheet.parts", { n: sheet.parts.length })}</p>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+            {sheet.parts.map((p, i) => (
+              <figure key={i} style={{ margin: 0, width: 120 }}>
+                <svg viewBox={`${-hoop.width / 2} ${-hoop.height / 2} ${hoop.width} ${hoop.height}`} width="120" height={(120 * hoop.height) / hoop.width} aria-hidden="true">
+                  {hoop.shape === "oval" ? <ellipse rx={hoop.width / 2} ry={hoop.height / 2} fill="none" stroke="var(--border)" /> : <rect x={-hoop.width / 2} y={-hoop.height / 2} width={hoop.width} height={hoop.height} fill="none" stroke="var(--border)" />}
+                  {shapesOf(p.doc.objects).map((x, j) => (
+                    <path key={j} d={x.d} fill={x.fill ? "currentColor" : "none"} stroke="currentColor" strokeWidth={x.fill ? 0 : 0.5} />
+                  ))}
+                </svg>
+                <figcaption className="hint">{t("k.sheet.partOf", { i: i + 1, n: sheet.parts.length, chars: p.chars.join(" ") })}</figcaption>
+              </figure>
+            ))}
+          </div>
+        </>
+      )}
+      {sheet.tooBig.length > 0 && <p className="hint warn">{t(sheet.parts.length ? "k.sheet.tooBig" : "k.sheet.allTooBig", { chars: sheet.tooBig.join(" ") })}</p>}
+      <div style={{ ...BAR, marginTop: 6 }}>
+        <label>
+          {t("k.sheet.format")}{" "}
+          <select value={format} onChange={(e) => setFormat(e.target.value)}>
+            {formats.map((x) => (
+              <option key={x} value={x}>
+                {x.toUpperCase()}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button className="btn sm primary" disabled={busy || !hoop || !sheet.parts.length} onClick={() => hoop && void exportSheet(hoop, format)}>
+          {t("k.sheet.export")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /** «Prova»: free text, as the lettering will sew it. */
-function Try({ f }: { f: FontProject }) {
+function Try({ f, busy }: { f: FontProject; busy: boolean }) {
   const [text, setText] = useState(TRY_SAMPLE);
   return (
     <div data-nova-anchor="k.try">
@@ -444,6 +518,7 @@ function Try({ f }: { f: FontProject }) {
         <textarea style={{ width: "100%" }} rows={3} value={text} onChange={(e) => setText(e.target.value)} />
       </Field>
       <TextView f={f} text={text} />
+      <Sheet f={f} busy={busy} />
     </div>
   );
 }
@@ -615,7 +690,7 @@ export function FontCreatorPanel() {
       </div>
       {tab === "grid" && <Grid f={f} editing={s.editing} />}
       {tab === "spacing" && <Spacing f={f} />}
-      {tab === "try" && <Try f={f} />}
+      {tab === "try" && <Try f={f} busy={s.busy} />}
       {tab === "info" && <Info f={f} />}
       {tab === "guides" && <Guides f={f} />}
     </div>

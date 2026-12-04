@@ -17,6 +17,7 @@ export const wasmEngine: FontEngine = {
   importSvg: async (text) => JSON.parse(importSvg(text)),
   importEmbroidery: async (bytes, name) => JSON.parse(importEmbroidery(bytes, name)),
   plan: async (doc) => planOf(doc),
+  export: async (doc, format) => planner.export(JSON.stringify(doc), format, "{}"),
 };
 
 export function planOf(doc: StitchDocument): PlanData {

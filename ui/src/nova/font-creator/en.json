@@ -167,5 +167,19 @@
   "k.rtl.ltr": "Left→right",
   "k.rtl.rtl": "Right→left",
   "k.trim.hint": "The letter is made of {n} separate pieces: a trim between one piece and the next is advisable.",
-  "k.trim.add": "Trim between pieces"
+  "k.trim.add": "Trim between pieces",
+  "k.sheet.title": "Test sheet",
+  "k.sheet.hint": "Every letter done so far, to sew. If they don't fit the hoop, the sheet is split into parts, each inside the sewable area and no letter split: each part is sewn on its own.",
+  "k.sheet.hoop": "Hoop",
+  "k.sheet.format": "Format",
+  "k.sheet.parts": "{n} parts",
+  "k.sheet.onePart": "It fits in one part.",
+  "k.sheet.partOf": "Part {i} of {n}: {chars}",
+  "k.sheet.export": "Export the test sheet",
+  "k.sheet.file": "test",
+  "k.sheet.of": "of",
+  "k.sheet.saved": "Test sheet: {n} of {all} parts saved.",
+  "k.sheet.tooBig": "Letters bigger than the hoop's sewable area, left out: {chars}.",
+  "k.sheet.allTooBig": "The letters are bigger than the hoop's sewable area: pick a bigger one.",
+  "k.sheet.empty": "No letter is digitized yet."
 }

@@ -11,7 +11,8 @@ import { on } from "../core/events";
 import { useStore } from "../../store";
 import { fit } from "../../lib/actions";
 import { saveFile } from "../../lib/platform";
-import type { StitchDocument } from "../../types";
+import type { Hoop, StitchDocument } from "../../types";
+import { partFileName, testSheet } from "./sheet";
 import { appEngine, type FontEngine } from "./engine";
 import type { Issue } from "../../lib/issues";
 import { glyphIssues, type FontIssue } from "./checks";
@@ -171,6 +172,31 @@ export function trimOpenCell(): void {
   if (!state.editing) return;
   useStore.getState().commit((d) => ({ ...d, objects: trimPieces(d.objects) }));
   writeBack();
+}
+
+// --- «Foglio di prova» (k-8) ----------------------------------------------------------
+
+/** The test sheet for a hoop, each part saved as an embroidery file of its own. */
+export async function exportSheet(hoop: Hoop, format: string): Promise<void> {
+  writeBack();
+  const { parts, tooBig } = testSheet(state.font, hoop);
+  if (!parts.length) return message("error", t(tooBig.length ? "k.sheet.allTooBig" : "k.sheet.empty"));
+  set({ busy: true });
+  try {
+    const eng = await appEngine();
+    const saved: string[] = [];
+    for (let i = 0; i < parts.length; i++) {
+      const bytes = await eng.export(parts[i].doc, format);
+      const path = await saveFile(partFileName(state.font, i, parts.length, format, t("k.sheet.file"), t("k.sheet.of")), bytes, [{ name: format.toUpperCase(), extensions: [format] }]);
+      if (!path) break;
+      saved.push(path);
+    }
+    const lines = [t("k.sheet.saved", { n: saved.length, all: parts.length })];
+    if (tooBig.length) lines.push(t("k.sheet.tooBig", { chars: tooBig.join(" ") }));
+    message(saved.length ? "ok" : "error", lines.join("\n"));
+  } catch (e) {
+    message("error", t("k.saveFailed", { why: String((e as Error)?.message ?? e) }));
+  }
 }
 
 // --- the font's folder -------------------------------------------------------
