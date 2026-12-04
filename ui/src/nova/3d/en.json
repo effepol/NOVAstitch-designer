@@ -33,5 +33,11 @@
   "j.issue.layeredThin.title": "Layered 3D under 6 mm",
   "j.issue.layeredThin.detail": "The column is {width} mm wide: under {min} mm the layers have no room to rise and the relief does not show. Widen it or use a normal satin.",
   "j.foam3d.name": "3D foam",
-  "j.foam3d.title": "Satin sewn over a foam sheet: 3D relief. Makes the object a satin (its rails kept) and turns the foam on; take it off with the switch in the satin section"
+  "j.foam3d.title": "Satin sewn over a foam sheet: 3D relief. Makes the object a satin (its rails kept) and turns the foam on; take it off with the switch in the satin section",
+  "j.foam.contourInset": "Contour inset",
+  "j.foam.contourInset.title": "Inset of the straight-stitch contour from the edges: a fixed distance plus a share of the column width",
+  "j.foam.runLength": "Run length",
+  "j.foam.runLength.title": "Stitch length of the contour and of the centre walk",
+  "j.foam.centreWalk": "Centre walk",
+  "j.foam.centreWalk.title": "Only on columns from 4 mm: passes along the column (there and back = 2) and where across it (50 % = centre)"
 }

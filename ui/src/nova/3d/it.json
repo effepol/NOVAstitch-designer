@@ -33,5 +33,11 @@
   "j.issue.layeredThin.title": "3D a strati sotto i 6 mm",
   "j.issue.layeredThin.detail": "La colonna è larga {width} mm: sotto i {min} mm gli strati non hanno spazio per salire e il rilievo non si vede. Allargala o usa un satin normale.",
   "j.foam3d.name": "Schiuma 3D",
-  "j.foam3d.title": "Satin cucito sopra un foglio di schiuma: rilievo 3D. Fa dell'oggetto un satin (con i suoi binari) e accende la schiuma; si toglie dall'interruttore nella sezione del satin"
+  "j.foam3d.title": "Satin cucito sopra un foglio di schiuma: rilievo 3D. Fa dell'oggetto un satin (con i suoi binari) e accende la schiuma; si toglie dall'interruttore nella sezione del satin",
+  "j.foam.contourInset": "Rientro del contorno",
+  "j.foam.contourInset.title": "Rientro del contorno a punto dritto dai bordi: una distanza fissa più una parte della larghezza della colonna",
+  "j.foam.runLength": "Lunghezza della passata",
+  "j.foam.runLength.title": "Lunghezza del punto del contorno e della passata al centro",
+  "j.foam.centreWalk": "Passata al centro",
+  "j.foam.centreWalk.title": "Solo sulle colonne da 4 mm in su: passate lungo la colonna (andata e ritorno = 2) e in che punto della larghezza (50 % = centro)"
 }

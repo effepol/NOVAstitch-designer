@@ -416,4 +416,24 @@ mod ends_tests {
         assert!(last.dist(e) < 3.5, "cover ends near E: {last:?}");
         assert_eq!(applique_ends(&sq, &p, 0.0, 1.0, None, None), applique(&sq, &p, 0.0, 1.0));
     }
+
+    #[test]
+    fn free_edge_reads_none_of_the_tackdown_fields() {
+        // 04/12 (point 6 of build 0.3.0-3): with the free edge on, «2 · Fissaggio» is not sewn
+        let base = AppliqueParams { free_edge: true, ..Default::default() };
+        let square = vec![SubPath::polyline(&[pt(0.0, 0.0), pt(30.0, 0.0), pt(30.0, 30.0), pt(0.0, 30.0)], true)];
+        let runs = |p: AppliqueParams| applique(&square, &p, 0.0, 1.0);
+        for (what, p) in [
+            ("tackdown kind", AppliqueParams { tackdown: TackdownKind::Zigzag, ..base.clone() }),
+            ("tackdown kind", AppliqueParams { tackdown: TackdownKind::EStitch, ..base.clone() }),
+            ("tackdownInset", AppliqueParams { tackdown_inset: 0.6, ..base.clone() }),
+            ("tackdownWidth", AppliqueParams { tackdown: TackdownKind::Zigzag, tackdown_width: 3.0, ..base.clone() }),
+            ("tackdownSpacing", AppliqueParams { tackdown: TackdownKind::Zigzag, tackdown_spacing: 0.5, ..base.clone() }),
+        ] {
+            assert!(runs(p) == runs(base.clone()), "{what} changes nothing with the free edge");
+        }
+        // without the free edge they do
+        let edge = AppliqueParams::default();
+        assert!(runs(AppliqueParams { tackdown_inset: 3.0, ..edge.clone() }) != runs(edge), "tackdownInset is sewn otherwise");
+    }
 }
