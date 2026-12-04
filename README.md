@@ -11,14 +11,14 @@
   Open source (GPL-3.0) · italiano e inglese · Windows e Linux
 </p>
 
-**Stato / Status.** **Version / Versione 0.5** · Windows and Linux / Windows e Linux · macOS from 1.0 / macOS dalla 1.0 · Download / Scarica: [Releases](../../releases) · Manual / Manuale: [Wiki](https://github.com/effepol/novastitch-designer/wiki)
+**Stato / Status.** **Version / Versione 0.6** · Windows and Linux / Windows e Linux · macOS from 1.0 / macOS dalla 1.0 · Download / Scarica: [Releases](../../releases) · Manual / Manuale: [Wiki](https://github.com/effepol/novastitch-designer/wiki)
 
 **What to expect in the near future:**
-- **1.0 release** (last week of December / first half of January 2027): **Studio** complete, **Font Generator** (with extra fonts; compatible with Ink/Stitch embroidery fonts), **DST to .nsd engine** and integration (**you will be able to edit your DST files**); Windows, Linux and macOS.
+- **1.0 release** (last week of December / first half of January 2027): **Studio** complete, **extra fonts** (compatible with Ink/Stitch embroidery fonts), **DST to .nsd engine** and integration (**you will be able to edit your DST files**); Windows, Linux and macOS.
 - **1.5 release**: **Smart mode** (easier for the novice) and guided lessons.
 
 **Cosa aspettarsi nel prossimo futuro:**
-- **Versione 1.0** (ultima settimana di dicembre / prima metà di gennaio 2027): **Studio** completa, **generatore di font** (con font in più; compatibili con i font da ricamo di Ink/Stitch), **motore da DST a .nsd** e integrazione (**potrete modificare i vostri file DST**); Windows, Linux e macOS.
+- **Versione 1.0** (ultima settimana di dicembre / prima metà di gennaio 2027): **Studio** completa, **font in più** (compatibili con i font da ricamo di Ink/Stitch), **motore da DST a .nsd** e integrazione (**potrete modificare i vostri file DST**); Windows, Linux e macOS.
 - **Versione 1.5**: **modalità Assistito** (più facile per chi comincia) e lezioni guidate.
 
 <p align="center">
@@ -71,6 +71,10 @@ In the meantime, here is what NOVAstitch Designer is today:
 **Branching.** **Split and direct** and the satin corners turn a shape into a single group with one start and one end: the columns are sewn one after the other without cutting the thread, and the running connections between them are hidden under the columns.
 
 <p align="center"><img src="docs/readme/readme-12-k.en.png" alt="The finished k, stitch view" width="640"></p>
+
+**Font Creator.** Make your own embroidery font, letter by letter, with the same tools you digitize with, and use it in Ink/Stitch too: the font is saved in Ink/Stitch's font format, so you just copy its folder, or the zip the program makes, into Ink/Stitch's custom fonts. In NOVAstitch it appears at once in **Lettering**, without restarting. **Tools ▸ Font Creator…** guides you through five steps, from setting up to the final check, with the character case above the canvas and a test line that updates as you work. One click also makes the **right-to-left version**. Manual: [7.3 The Font Creator](https://github.com/effepol/novastitch-designer/wiki/07-03-font-creator.en).
+
+<p align="center"><img src="docs/readme/readme-16-font-creator.en.png" alt="Font Creator: the red bar, the character case, a letter open, the test line" width="880"></p>
 
 **A wide variety of stitches, useful and decorative.**
 - Lines: run, triple, heavy, stem, motifs (wave, scallop, loops, diamonds…), ripple, zig-zag, S-stitch, blanket.
@@ -154,6 +158,10 @@ Intanto, ecco cos'è oggi NOVAstitch Designer:
 **Branching.** **Dividi e dirigi** e gli angoli del satin fanno di una forma un solo gruppo, con una partenza e un arrivo: le colonne si cuciono una dopo l'altra senza tagliare il filo, e i collegamenti in punto dritto tra una e l'altra restano nascosti sotto le colonne.
 
 <p align="center"><img src="docs/readme/readme-12-k.it.png" alt="La k finita, vista punti" width="640"></p>
+
+**Creatore di font.** Crea il tuo font da ricamo, lettera per lettera, con gli stessi strumenti con cui digitalizzi, e usalo anche in Ink/Stitch: il font si salva nel formato dei font di Ink/Stitch, quindi basta copiarne la cartella, o lo zip che il programma prepara, tra i font personalizzati di Ink/Stitch. In NOVAstitch compare subito nelle **Scritte**, senza riavviare. **Strumenti ▸ Creatore di font…** ti guida in cinque tappe, dall'impostazione al controllo finale, con la cassa dei caratteri sopra la tela e una riga di prova che si aggiorna mentre lavori. Con un clic crei anche la **versione destra→sinistra**. Manuale: [7.3 Il Creatore di font](https://github.com/effepol/novastitch-designer/wiki/07-03-font-creator.it).
+
+<p align="center"><img src="docs/readme/readme-16-font-creator.it.png" alt="Creatore di font: la barra rossa, la cassa dei caratteri, una lettera aperta, la riga di prova" width="880"></p>
 
 **Tanti punti, utili e decorativi.**
 - Linee: punto dritto, triplo, marcato, elastico, motivi (onda, smerlo, anelli, rombi…), ripple, zig-zag, punto S, festone.
