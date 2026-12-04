@@ -4,10 +4,10 @@
 //! `schema/nsd.schema.json`, which refers to this one by its `$id`.
 
 /// The `$id` the hand-written schema refers to.
-pub const CORE_ID: &str = "urn:novastitch:schema:filum-core";
+pub const CORE_ID: &str = "urn:nsd:schema:core";
 
 /// Where the generated schema is kept, from the repository's root.
-pub const CORE_PATH: &str = "schema/filum-core.schema.json";
+pub const CORE_PATH: &str = "schema/core.schema.json";
 
 /// The JSON Schema (2020-12) of `filum_core::Document`, as committed in `schema/`.
 pub fn core_schema() -> serde_json::Value {

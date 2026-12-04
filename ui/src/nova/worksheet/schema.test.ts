@@ -11,7 +11,7 @@ const json = (f: string) => JSON.parse(readFileSync(path.join(schemaDir, f), "ut
 const ajv = new Ajv2020({ allErrors: true, strict: true });
 for (const f of ["double", "float"]) ajv.addFormat(f, { type: "number", validate: (n: number) => Number.isFinite(n) });
 for (const f of ["uint", "uint8", "uint16", "uint32", "uint64", "int32", "int64", "int"]) ajv.addFormat(f, { type: "number", validate: (n: number) => Number.isInteger(n) });
-ajv.addSchema(json("filum-core.schema.json"));
+ajv.addSchema(json("core.schema.json"));
 const validate = ajv.compile(json("nsd.schema.json"));
 
 const base = JSON.parse(readFileSync(path.join(schemaDir, "examples", "Stemma.filum"), "utf8"));

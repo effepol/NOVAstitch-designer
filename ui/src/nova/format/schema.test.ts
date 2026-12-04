@@ -1,8 +1,11 @@
 // Contract test a.8 (module a): every test file of the repository validates
-// against the public schema in schema/ (JSON Schema 2020-12): the part
-// generated from the Rust types (filum-core.schema.json, crates/schema-gen)
-// and the part written by hand for nova and the interface-only fields
-// (nsd.schema.json). The schema is checked to refuse what it must refuse.
+// against the schema of the NSD standard in schema/ (JSON Schema 2020-12,
+// the same files as effepol/nsd-format; decision of 04/12): core.schema.json
+// (urn:nsd:schema:core, generated from the Rust types by crates/schema-gen)
+// and nsd.schema.json (urn:nsd:schema:nsd, written by hand: nova and the
+// interface-only fields). Every .nsd validates against nsd.schema.json, which
+// requires version 1, threads, objects and nova (SPEC §5); a .filum has no nova
+// and validates against core.schema.json. The schema refuses what it must refuse.
 
 import { check, done } from "../core/testkit";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -15,10 +18,12 @@ import type { StitchDocument } from "../../types";
 const root = path.resolve(process.cwd(), "..");
 const schemaDir = path.join(root, "schema");
 const json = (p: string) => JSON.parse(readFileSync(p, "utf8"));
-const core = json(path.join(schemaDir, "filum-core.schema.json"));
+const core = json(path.join(schemaDir, "core.schema.json"));
 const nsd = json(path.join(schemaDir, "nsd.schema.json"));
 
 check(core.$schema === "https://json-schema.org/draft/2020-12/schema" && nsd.$schema === core.$schema, "a.8 both parts are JSON Schema 2020-12");
+check(core.$id === "urn:nsd:schema:core" && nsd.$id === "urn:nsd:schema:nsd", `a.8 the identifiers of the NSD standard (${core.$id}, ${nsd.$id})`);
+check(JSON.stringify(nsd.allOf) === JSON.stringify([{ $ref: "urn:nsd:schema:core" }]), "a.8 nsd.schema.json builds on urn:nsd:schema:core");
 
 // the number formats schemars writes (Rust's types), checked for what they mean
 const ajv = new Ajv2020({ allErrors: true, strict: true });
@@ -29,7 +34,9 @@ for (const [f, min, max] of [["uint", 0, Number.MAX_SAFE_INTEGER], ["uint8", 0, 
   ajv.addFormat(f, integer(min, max));
 ajv.addSchema(core);
 const validate = ajv.compile(nsd);
-const errors = () => ajv.errorsText(validate.errors, { separator: "; " }).slice(0, 400);
+const validateCore = ajv.getSchema("urn:nsd:schema:core")!;
+const errorsOf = (v: { errors?: unknown }) => ajv.errorsText(v.errors as never, { separator: "; " }).slice(0, 400);
+const errors = () => errorsOf(validate);
 
 // ---- every test file of the repository: .nsd, .filum and the JSON examples in schema/examples
 const skip = new Set(["node_modules", "target", ".git", "dist", "gen"]);
@@ -41,18 +48,51 @@ const walk = (dir: string): string[] =>
   });
 const files = walk(root).filter((p) => /\.(nsd|filum)$/i.test(p) || (p.startsWith(path.join(schemaDir, "examples")) && p.endsWith(".json")));
 check(files.length >= 3, `a.8 the repository has test files (${files.map((f) => path.relative(root, f)).join(", ")})`);
+check(files.some((f) => f.endsWith(".filum")) && files.some((f) => f.endsWith(".nsd")), "a.8 there are .nsd and .filum test files");
 for (const f of files) {
-  const ok = validate(json(f));
-  check(!!ok, `a.8 ${path.relative(root, f)} validates${ok ? "" : `: ${errors()}`}`);
+  const rel = path.relative(root, f);
+  if (/\.filum$/i.test(f)) {
+    // a Filum design: no nova block, the core schema
+    const ok = validateCore(json(f));
+    check(!!ok, `a.8 ${rel} validates against core.schema.json${ok ? "" : `: ${errorsOf(validateCore)}`}`);
+    check(!validate(json(f)), `a.8 ${rel} (no nova) is not a valid .nsd`);
+  } else {
+    const ok = validate(json(f));
+    check(!!ok, `a.8 ${rel} validates against nsd.schema.json${ok ? "" : `: ${errors()}`}`);
+  }
 }
+
+// SPEC §5: version 1, threads, objects and nova are required; {} is not a .nsd
+check(!validate({}), "a.8 {} is not valid against nsd.schema.json");
+check(JSON.stringify(nsd.required) === JSON.stringify(["version", "threads", "objects", "nova"]), "a.8 nsd.schema.json requires version, threads, objects and nova");
 
 // what module a writes validates too: the Filum sample saved as .nsd
 const filum = readFileSync(path.join(schemaDir, "examples", "Stemma.filum"), "utf8");
 const written = JSON.parse(nsdText(readProject("Stemma.filum", new TextEncoder().encode(filum)).doc)) as StitchDocument;
 check(!!validate(written), `a.8 a .nsd written by module a validates${validate(written) ? "" : `: ${errors()}`}`);
 
+// every .nsd the program writes has version 1, threads, objects and nova (SPEC §5),
+// also from a design that lacks some of them (a bare .json, a new design)
+const enc = new TextEncoder();
+const sources: [string, string][] = [
+  ["the Filum sample", filum],
+  ["a .json with objects only", JSON.stringify({ objects: [] })],
+  ["a .json without threads", JSON.stringify({ version: 1, name: "x", objects: [] })],
+  ["a .nsd already complete", nsdText(readProject("Stemma.filum", enc.encode(filum)).doc)],
+];
+for (const [what, text] of sources) {
+  const out = JSON.parse(nsdText(readProject(what.includes(".nsd") ? "x.nsd" : "x.json", enc.encode(text)).doc));
+  const ok = out.version === 1 && Array.isArray(out.threads) && Array.isArray(out.objects) && typeof out.nova === "object" && out.nova !== null && !!validate(out);
+  check(ok, `a.8 written from ${what}: version 1, threads, objects, nova, valid${ok ? "" : ` (${JSON.stringify(Object.keys(out))}; ${errors()})`}`);
+}
+
 // ---- the schema refuses what it must: it is not a schema that accepts anything
 const refuse: [string, (d: Record<string, any>) => void][] = [
+  ["no version", (d) => delete d.version],
+  ["version 2", (d) => (d.version = 2)],
+  ["no threads", (d) => delete d.threads],
+  ["no objects", (d) => delete d.objects],
+  ["no nova", (d) => delete d.nova],
   ["nova.schemaVersion as text", (d) => (d.nova.schemaVersion = "1")],
   ["nova.hoopKind other than flat/cap", (d) => (d.nova.hoopKind = "round")],
   ["nova.mode other than assisted/studio", (d) => (d.nova.mode = "expert")],
