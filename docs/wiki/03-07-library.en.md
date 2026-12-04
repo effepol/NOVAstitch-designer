@@ -17,7 +17,7 @@ The base shapes are in the **Patch** panel, in the left panel.
 4. Choose the **Satin border**: the width of the satin column around the shape. With border 0 the shape is inserted without a border.
 5. Press **Insert in the hoop**.
 
-The same command is in the **Object ▸ Insert shape from the library** menu: it inserts the shape at once with the sizes typed in the panel, without asking anything else.
+The same command is in the **Object ▸ Insert shape from the library…** menu: it inserts the shape at once with the sizes typed in the panel, without asking anything else.
 
 | Option | Values | At the start |
 |---|---|---|
@@ -54,5 +54,5 @@ The shapes' licence (CC0, free of any restriction) is written at the bottom of t
 
 - **«I chose Circle and got an oval».** Width and height differ: type the same value.
 - **«I can't find the library».** The **Patch** panel opens from **View ▸ Patch**.
-- **«The menu command inserted a shape I did not want».** **Object ▸ Insert shape from the library** uses the sizes typed in the **Patch** panel: check them first, or undo with `Ctrl+Z`.
+- **«The menu command inserted a shape I did not want».** **Object ▸ Insert shape from the library…** uses the sizes typed in the **Patch** panel: check them first, or undo with `Ctrl+Z`.
 - **«I don't want the border».** Type `0` in **Satin border**.
