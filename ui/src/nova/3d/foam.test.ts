@@ -44,7 +44,11 @@ const off1 = html(obj(satin));
 check(off1.includes("Schiuma 3D") && !off1.includes(t("j.foam.contourPasses")), "satin normale: solo l'interruttore «Schiuma 3D»");
 const on = html(obj(foamSatin));
 for (const k of ["j.foam.contourPasses", "j.foam.densityFactor", "j.foam.caps"]) check(on.includes(t(k)), `con la schiuma, nel pannello: ${t(k)}`);
-for (const a of ["j.foam.section", "j.foam.on", "j.foam.contourPasses", "j.foam.caps"]) check(on.includes(`data-nova-anchor="${a}"`) && a in anchors, `ancora ${a}`);
+for (const a of ["j.foam.section", "j.foam.on", "j.foam.contourPasses", "j.foam.caps", "j.foam.contourInset", "j.foam.runLength", "j.foam.centreWalk"]) check(on.includes(`data-nova-anchor="${a}"`) && a in anchors, `ancora ${a}`);
+// 04/12: the satin's «Sottopunto» section is hidden with the foam; the measures the foam still sews with are here
+for (const k of ["j.foam.contourInset", "j.foam.runLength", "j.foam.centreWalk"]) check(on.includes(t(k)) && !off1.includes(t(k)), `con la schiuma, nella sua sezione: ${t(k)}`);
+const custom = html(obj({ ...foamSatin, contourInset: 0.7, underlayStitchLength: 3.5, centerWalkRepeats: 4, centerWalkPosition: 0.25 }));
+check(['value="0.7"', 'value="3.5"', 'value="4"', 'value="25"'].every((v) => custom.includes(v)), "mostrano i valori del satin (rientro, lunghezza, passate, posizione)");
 check(on.includes("0.28"), "il pannello dice la distanza effettiva sulla schiuma (0,28 mm)");
 check(t("j.foam.sheetNote").includes("punta tonda") && t("j.foam.sheetNote").includes("bambin"), "la nota per la scheda: ago a punta tonda, tensione più morbida, mai nel telaio, non per bambini");
 check(html(obj({ type: "fill" } as never)) === "", "su un oggetto che non è un satin non mostra nulla");

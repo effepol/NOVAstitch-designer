@@ -77,9 +77,7 @@ At the bottom, **Included with NOVAstitch Designer** lists what is already in th
 |---|---|---|
 | **Autosave** | Keeps the design in the program's storage while you work and reopens it at the next start. It does not replace **File ▸ Save** ([1.1](01-01-installation.en.md#the-autosave)) | On |
 | **Clear the autosaved design** | Removes the automatic copy; after the click the button says «Autosave cleared» | — |
-| **Reset ▸ Reset preferences** | Brings back to the starting values the highlight colour, the shortcut hints, snapping to points, the arrow-key steps and the autosave. Designs, threads and **My threads** stay | — |
-
-**Reset preferences** does not change the theme or the **Smart guides**, even though the explanation below the button speaks of «Look» and «snapping».
+| **Reset ▸ Reset preferences** | Brings back to the starting values the theme (light), the **Smart guides** (on), the highlight colour, the shortcut hints, snapping to points, the arrow-key steps and the autosave. Designs, threads and **My threads** stay | — |
 
 ## Keyboard
 

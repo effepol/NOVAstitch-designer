@@ -270,4 +270,25 @@ mod tests {
         assert!(plan.stitches[stops[0] + 1..].iter().all(|s| s.object != 0), "nothing of the satin after the stop");
         assert!(plan.stitches[..stops[0]].iter().all(|s| s.object != 1 || s.flags & flags::COMMANDS != 0), "no foam stitch before it");
     }
+
+    #[test]
+    fn which_underlay_fields_the_foam_reads() {
+        // 04/12 (points 5–6 of build 0.3.0-3): with the foam, the satin's own
+        // underlay choice is not used (foam_satin sets it), but the contour's
+        // and the centre walk's own measures still are
+        let base = column(5.0);
+        let pts = |p: SatinParams| foam_of(vec![line(pt(0.0, 0.0), pt(40.0, 0.0))], p);
+        let same = |p: SatinParams| pts(p) == pts(base.clone());
+        // not used: the choice of underlay and the zig-zag's measures
+        assert!(same(SatinParams { underlay_auto: true, ..base.clone() }), "underlayAuto");
+        assert!(same(SatinParams { center_walk: false, contour_underlay: false, zigzag_underlay: true, ..base.clone() }), "the three switches");
+        assert!(same(SatinParams { zigzag_underlay: true, zigzag_underlay_spacing: 1.0, zigzag_underlay_inset: 0.1, zigzag_inset_pct: 0.2, zigzag_underlay_max_stitch: 1.0, ..base.clone() }), "the zig-zag's measures");
+        assert!(same(SatinParams { contour_underlay_repeats: 2, ..base.clone() }), "the satin's own contour repeats (the foam's contourPasses count)");
+        // still used: the contour's inset, the run length, the centre walk's passes and position
+        assert!(!same(SatinParams { contour_inset: 1.0, ..base.clone() }), "contourInset");
+        assert!(!same(SatinParams { contour_inset_pct: 0.2, ..base.clone() }), "contourInsetPct");
+        assert!(!same(SatinParams { underlay_stitch_length: 4.0, ..base.clone() }), "underlayStitchLength");
+        assert!(!same(SatinParams { center_walk_repeats: 4, ..base.clone() }), "centerWalkRepeats");
+        assert!(!same(SatinParams { center_walk_position: 0.2, ..base.clone() }), "centerWalkPosition");
+    }
 }

@@ -79,9 +79,7 @@ In fondo, **Incluso in NOVAstitch Designer** elenca ciò che è già nel program
 |---|---|---|
 | **Salvataggio automatico** | Tiene il disegno nella memoria del programma mentre lavori e lo riapre all'avvio successivo. Non sostituisce **File ▸ Salva** ([1.1](01-01-installation.it.md#il-salvataggio-automatico)) | Acceso |
 | **Cancella il disegno salvato automaticamente** | Toglie la copia automatica; dopo il clic il pulsante dice «Salvataggio automatico cancellato» | — |
-| **Ripristina ▸ Ripristina le preferenze** | Riporta ai valori iniziali il colore di evidenziazione, i suggerimenti delle scorciatoie, l'aggancio ai punti, i passi dei tasti freccia e il salvataggio automatico. Disegni, fili e **I miei fili** restano | — |
-
-**Ripristina le preferenze** non cambia il tema e le **Guide intelligenti**, anche se la spiegazione sotto il pulsante parla di «Aspetto» e «aggancio».
+| **Ripristina ▸ Ripristina le preferenze** | Riporta ai valori iniziali il tema (chiaro), le **Guide intelligenti** (accese), il colore di evidenziazione, i suggerimenti delle scorciatoie, l'aggancio ai punti, i passi dei tasti freccia e il salvataggio automatico. Disegni, fili e **I miei fili** restano | — |
 
 ## Tastiera
 

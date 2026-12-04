@@ -47,6 +47,24 @@ export function FoamFields({ o, up }: StitchSectionProps) {
               <Num value={foam.contourPasses} step={1} digits={0} min={1} max={FOAM_MAX_CONTOUR_PASSES} onChange={(v) => acceptsContourPasses(v) && set({ contourPasses: v })} />
             </span>
           </Row>
+          {/* the satin's underlay measures the foam still sews with (its «Sottopunto» section is hidden with the foam, 04/12) */}
+          <Row label={t("j.foam.contourInset")} title={t("j.foam.contourInset.title")}>
+            <span className="dz-inline" data-nova-anchor="j.foam.contourInset">
+              <Num value={st.contourInset} step={0.1} min={0} unit="mm" onChange={(v) => up({ contourInset: v })} />
+              <Num value={Math.round((st.contourInsetPct ?? 0) * 100)} step={5} min={0} max={45} unit="%" digits={0} onChange={(v) => up({ contourInsetPct: v / 100 })} />
+            </span>
+          </Row>
+          <Row label={t("j.foam.runLength")} title={t("j.foam.runLength.title")}>
+            <span data-nova-anchor="j.foam.runLength">
+              <Num value={st.underlayStitchLength ?? 2.5} step={0.5} min={1} max={6} unit="mm" onChange={(v) => up({ underlayStitchLength: v })} />
+            </span>
+          </Row>
+          <Row label={t("j.foam.centreWalk")} title={t("j.foam.centreWalk.title")}>
+            <span className="dz-inline" data-nova-anchor="j.foam.centreWalk">
+              <Num value={st.centerWalkRepeats ?? 2} step={2} min={2} max={8} digits={0} onChange={(v) => up({ centerWalkRepeats: Math.max(2, Math.round(v / 2) * 2) })} />
+              <Num value={Math.round((st.centerWalkPosition ?? 0.5) * 100)} step={5} min={0} max={100} unit="%" digits={0} onChange={(v) => up({ centerWalkPosition: v / 100 })} />
+            </span>
+          </Row>
           <Row label={t("j.foam.densityFactor")} title={t("j.foam.densityFactor.title")}>
             <Num value={foam.densityFactor} step={0.05} digits={2} min={1} max={2} onChange={(v) => set({ densityFactor: v })} />
           </Row>

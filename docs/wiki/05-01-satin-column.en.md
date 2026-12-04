@@ -52,7 +52,7 @@ In the context bar, while the tool is active:
 
 | Option | What it does | At the start | Values |
 |---|---|---|---|
-| Width (the field with the arrows, «Width of the next point (scroll or [ ])») | The width of the points you will place | 3 mm | 0.3 to 15 mm |
+| **Width** («Width of the next point (scroll or [ ])») | The width of the points you will place | 3 mm | 0.3 to 15 mm |
 
 Beside the field the bar reminds you of the commands: «Drag for curves · scroll over a point to change its width · click a segment to add a point · Alt-click to delete · click the first point to close». The program remembers the width.
 
