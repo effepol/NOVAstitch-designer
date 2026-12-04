@@ -99,7 +99,11 @@ Questo manuale descrive la versione 0.3, in modalità Studio.
 - [11.2 La scheda di lavoro](11-02-worksheet.it.md)
 - [11.3 Stampa ed elenco fili](11-03-print-threadlist.it.md)
 
-**12. Riferimento** — in preparazione
+**12. Riferimento**
+
+- [12.1 Scorciatoie da tastiera](12-01-shortcuts.it.md)
+- [12.2 Preferenze](12-02-preferences.it.md)
+- [12.3 Domande frequenti](12-03-faq.it.md)
 
 ## Il programma e questo manuale
 

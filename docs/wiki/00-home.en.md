@@ -99,7 +99,11 @@ This manual describes version 0.3, in Studio mode.
 - [11.2 The work sheet](11-02-worksheet.en.md)
 - [11.3 Printing and the thread list](11-03-print-threadlist.en.md)
 
-**12. Reference** — in preparation
+**12. Reference**
+
+- [12.1 Keyboard shortcuts](12-01-shortcuts.en.md)
+- [12.2 Preferences](12-02-preferences.en.md)
+- [12.3 Frequently asked questions](12-03-faq.en.md)
 
 ## The program and this manual
 
