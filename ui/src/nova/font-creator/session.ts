@@ -15,6 +15,7 @@ import type { StitchDocument } from "../../types";
 import { appEngine, type FontEngine } from "./engine";
 import type { Issue } from "../../lib/issues";
 import { glyphIssues, type FontIssue } from "./checks";
+import { accentOf, applyToAll, composeAccent, groupsChanged, makeRtl, trimPieces, type ApplyGroup } from "./tools";
 import { cellHoop, fromCell, toCell } from "./cell";
 import { designOf } from "./glyphs";
 import { emptyGlyph, glyphOf, newFont, type FontProject, type GlyphStatus } from "./model";
@@ -29,12 +30,14 @@ export interface Session {
   dirty: boolean;
   /** The character whose cell is open in the canvas. */
   editing: string | null;
+  /** Which of its versions: left-to-right, or right-to-left (rtl.svg). */
+  variant: "ltr" | "rtl";
   /** The last outcome to show (saved, refused…). */
   message: { kind: "ok" | "error"; text: string } | null;
   busy: boolean;
 }
 
-let state: Session = { font: newFont(), dir: null, dirty: false, editing: null, message: null, busy: false };
+let state: Session = { font: newFont(), dir: null, dirty: false, editing: null, variant: "ltr", message: null, busy: false };
 const listeners = new Set<() => void>();
 const set = (patch: Partial<Session>) => {
   state = { ...state, ...patch };
@@ -81,27 +84,35 @@ function writeBack(): void {
   const f = state.font;
   const g = glyphOf(f, ch);
   const objects = fromCell(f, doc.objects);
+  const threads = doc.threads.map((x) => ({ ...x }));
+  if (state.variant === "rtl") {
+    set({ font: { ...f, threads, glyphs: { ...f.glyphs, [ch]: { ...emptyGlyph(), ...g, rtlObjects: objects } } }, dirty: true });
+    return;
+  }
   const status: GlyphStatus = objects.length ? (g.status === "todo" ? "doing" : g.status) : g.status === "done" ? "done" : "todo";
-  set({ font: { ...f, threads: doc.threads.map((x) => ({ ...x })), glyphs: { ...f.glyphs, [ch]: { ...emptyGlyph(), ...g, objects, status } } }, dirty: true });
+  // a setting changed by hand on this glyph: «Applica a tutte» leaves it (k.32)
+  const edited = [...new Set([...g.edited, ...groupsChanged(g.objects, objects)])];
+  set({ font: { ...f, threads, glyphs: { ...f.glyphs, [ch]: { ...emptyGlyph(), ...g, objects, status, edited } } }, dirty: true });
 }
 
 /** Put a glyph in the canvas (its cell as the hoop). */
-export function openCell(ch: string): void {
+export function openCell(ch: string, variant: "ltr" | "rtl" = "ltr"): void {
   writeBack();
   const s = useStore.getState();
   if (!stash) stash = { doc: s.doc, past: s.past, future: s.future, saved: s.saved, filePath: s.filePath, selection: s.selection };
   const f = state.font;
-  const doc: StitchDocument = { ...designOf(f, toCell(f, glyphOf(f, ch).objects), `${String(f.info.name || "Font")} · ${ch}`), hoop: cellHoop(f, ch) };
+  const objs = variant === "rtl" ? glyphOf(f, ch).rtlObjects : glyphOf(f, ch).objects;
+  const doc: StitchDocument = { ...designOf(f, toCell(f, objs), `${String(f.info.name || "Font")} · ${ch}${variant === "rtl" ? " ←" : ""}`), hoop: cellHoop(f, ch) };
   lastDoc = doc;
   s.set({ doc, past: [], future: [], saved: true, filePath: null, selection: [] });
-  set({ editing: ch });
+  set({ editing: ch, variant });
   setTimeout(() => fit("hoop"), 0);
 }
 
 /** Back to the user's design. */
 export function closeCell(): void {
   writeBack();
-  set({ editing: null });
+  set({ editing: null, variant: "ltr" });
   lastDoc = null;
   if (stash) useStore.getState().set(stash);
   stash = null;
@@ -114,13 +125,52 @@ export function refreshCell(): void {
   const ch = state.editing;
   writeBack();
   const f = state.font;
-  const doc = { ...useStore.getState().doc, objects: toCell(f, glyphOf(f, ch).objects), hoop: cellHoop(f, ch) };
+  const g = glyphOf(f, ch);
+  const doc = { ...useStore.getState().doc, objects: toCell(f, state.variant === "rtl" ? g.rtlObjects : g.objects), hoop: cellHoop(f, ch) };
   lastDoc = doc;
   useStore.getState().set({ doc });
 }
 
 export function setStatus(ch: string, status: GlyphStatus): void {
   changeFont((f) => ({ ...f, glyphs: { ...f.glyphs, [ch]: { ...glyphOf(f, ch), status } } }));
+}
+
+// --- tools (k-7) -------------------------------------------------------------------
+
+/** «Applica a tutte»: the open glyph's settings to the others (not what was retouched by hand). */
+export function applyAll(groups: ApplyGroup[]): void {
+  const ch = state.editing;
+  if (!ch || !groups.length) return;
+  writeBack();
+  const r = applyToAll(state.font, ch, groups);
+  set({ font: r.font, dirty: true });
+  message("ok", [t("k.apply.done", { n: r.changed.length }), ...(r.kept.length ? [t("k.apply.kept", { chars: r.kept.join(" ") })] : [])].join("\n"));
+}
+
+/** «Componi accento» for an accented character: its cell opens with the letter and the sign. */
+export function composeAccentCell(ch: string): void {
+  writeBack();
+  const a = accentOf(ch);
+  const f = a ? composeAccent(state.font, ch) : null;
+  if (!f) return message("error", t("k.accent.noBase", { base: a?.base ?? "?" }));
+  set({ font: f, dirty: true, message: null });
+  openCell(ch);
+  message("ok", t("k.accent.done", { ch }));
+}
+
+/** «Crea la versione destra→sinistra». */
+export function createRtl(): void {
+  writeBack();
+  set({ font: makeRtl(state.font), dirty: true });
+  if (state.editing) openCell(state.editing, state.variant);
+  message("ok", t("k.rtl.done"));
+}
+
+/** «Rasafilo tra i pezzi» on the open cell. */
+export function trimOpenCell(): void {
+  if (!state.editing) return;
+  useStore.getState().commit((d) => ({ ...d, objects: trimPieces(d.objects) }));
+  writeBack();
 }
 
 // --- the font's folder -------------------------------------------------------

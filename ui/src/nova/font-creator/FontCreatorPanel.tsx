@@ -17,6 +17,8 @@ import { glyphOf, newFont, type FontProject, type GlyphStatus } from "./model";
 import { kerningRows } from "../../lib/letteringTools";
 import { SPACING_SAMPLE, TRY_SAMPLE, pairDistance, pairsOf, setLines, setPairDistance, shapesOf } from "./spacing";
 import { inkBounds } from "./glyphs";
+import { accentOf, APPLY_GROUPS, pieceEnds, type ApplyGroup } from "./tools";
+import { applyAll, composeAccentCell, createRtl, trimOpenCell } from "./session";
 import { fontIssues, scaleLimits, type FontIssue } from "./checks";
 import { assignOutline, goToIssue, loadFontChars, loadOutlines, OUTLINE_EXTENSIONS, type PendingFont } from "./session";
 import { changeFont, closeCell, exportZip, openCell, openFolder, openSaved, refreshCell, saveCurrent, savedFonts, setStatus, startFont, useSession } from "./session";
@@ -446,6 +448,71 @@ function Try({ f }: { f: FontProject }) {
   );
 }
 
+/** The open cell's tools: its version, the accent, the trims between pieces, «Applica a tutte». */
+function CellTools({ f, ch, variant }: { f: FontProject; ch: string; variant: "ltr" | "rtl" }) {
+  const objs = useStore((x) => x.doc.objects);
+  const [groups, setGroups] = useState<Set<ApplyGroup>>(new Set(APPLY_GROUPS));
+  const ends = pieceEnds(objs);
+  const untrimmed = ends.some((i) => !objs[i].trimAfter);
+  const accent = accentOf(ch);
+  const g = glyphOf(f, ch);
+  return (
+    <>
+      {f.rtl && (
+        <div className="seg" role="group" aria-label={t("k.rtl.version")} style={{ marginTop: 6 }}>
+          {(["ltr", "rtl"] as const).map((v) => (
+            <button key={v} className={variant === v ? "on" : ""} onClick={() => variant !== v && openCell(ch, v)}>
+              {t(`k.rtl.${v}`)}
+            </button>
+          ))}
+        </div>
+      )}
+      {accent && variant === "ltr" && (
+        <div style={{ marginTop: 6 }}>
+          <button className="btn sm" disabled={!glyphOf(f, accent.base).objects.length} onClick={() => (!g.objects.length || confirm(t("k.accent.replace", { ch }))) && composeAccentCell(ch)}>
+            {t("k.accent.compose", { base: accent.base })}
+          </button>
+          <p className="hint">{t("k.accent.hint")}</p>
+        </div>
+      )}
+      {untrimmed && (
+        <div style={{ marginTop: 6 }}>
+          <p className="hint">{t("k.trim.hint", { n: ends.length + 1 })}</p>
+          <button className="btn sm" onClick={() => trimOpenCell()}>
+            {t("k.trim.add")}
+          </button>
+        </div>
+      )}
+      {variant === "ltr" && g.objects.length > 0 && (
+        <details style={{ marginTop: 6 }} data-nova-anchor="k.apply">
+          <summary>{t("k.apply.title")}</summary>
+          <p className="hint">{t("k.apply.hint", { ch })}</p>
+          {APPLY_GROUPS.map((x) => (
+            <label key={x} style={{ display: "flex", gap: 6, alignItems: "center" }}>
+              <input
+                type="checkbox"
+                checked={groups.has(x)}
+                onChange={() =>
+                  setGroups((s) => {
+                    const n = new Set(s);
+                    if (n.has(x)) n.delete(x);
+                    else n.add(x);
+                    return n;
+                  })
+                }
+              />
+              {t(`k.apply.${x}`)}
+            </label>
+          ))}
+          <button className="btn sm primary" disabled={!groups.size} style={{ marginTop: 4 }} onClick={() => applyAll(APPLY_GROUPS.filter((x) => groups.has(x)))}>
+            {t("k.apply.run")}
+          </button>
+        </details>
+      )}
+    </>
+  );
+}
+
 type Tab = "grid" | "spacing" | "try" | "info" | "guides";
 
 /** The panel, drawn again when the language or the session change. */
@@ -508,6 +575,9 @@ export function FontCreatorPanel() {
         <button className="btn sm" onClick={() => setChecked(fontIssues(f))} data-nova-anchor="k.check">
           {t("k.check.run")}
         </button>
+        <button className="btn sm ghost" title={t("k.rtl.hint")} onClick={() => (!f.rtl || confirm(t("k.rtl.again"))) && createRtl()} data-nova-anchor="k.rtl">
+          {t("k.rtl.create")}
+        </button>
       </div>
       {s.message && (
         <p className={`hint ${s.message.kind === "error" ? "warn" : ""}`} role="status" style={{ whiteSpace: "pre-line" }}>
@@ -528,6 +598,7 @@ export function FontCreatorPanel() {
               </button>
             ))}
           </div>
+          <CellTools f={f} ch={s.editing} variant={s.variant} />
           <div style={{ ...BAR, marginTop: 6 }}>
             <button className="btn sm" onClick={() => closeCell()}>
               {t("k.cell.back")}

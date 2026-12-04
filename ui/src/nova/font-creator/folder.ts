@@ -12,7 +12,7 @@ import { FONT_INFO_DEFAULTS, fontJsonText } from "../../lib/letteringTools";
 import { makeZip, type ZipEntry } from "../../lib/zip";
 import { CHARS } from "./charset";
 import type { FontEngine } from "./engine";
-import { doneChars, inkBounds, marginsOf, mmToPx, placedGlyph, PX, r3 } from "./glyphs";
+import { doneChars, inkBounds, marginsOf, mmToPx, moved, placedGlyph, PX, r3 } from "./glyphs";
 import { glyphOf, newFont, novaBlock, readNovaBlock, type FontProject, type GlyphEntry } from "./model";
 import { previewPng } from "./preview";
 import { protectGlyph } from "./protect";
@@ -68,6 +68,18 @@ export function ltrGlyphs(f: FontProject): VariantGlyph[] {
   });
 }
 
+/** The right-to-left glyphs (rtl.svg): placed like the left-to-right ones, with the glyph's margins. */
+export function rtlGlyphs(f: FontProject): VariantGlyph[] {
+  return doneChars(f, CHARS)
+    .filter((char) => glyphOf(f, char).rtlObjects.length)
+    .map((char) => {
+      const objs = glyphOf(f, char).rtlObjects;
+      const b = inkBounds(objs)!;
+      const m = marginsOf(f, char);
+      return { char, objects: protectGlyph(moved(objs, m.left - b.x, 0)), advance: m.left + b.w + m.right };
+    });
+}
+
 /** font.json: Ink/Stitch's fields (lengths in px), what saving works out, and the nova block. */
 export function fontJson(f: FontProject, glyphs: VariantGlyph[]): Record<string, unknown> {
   const out: Record<string, unknown> = {};
@@ -104,7 +116,8 @@ export function licenseText(f: FontProject): string {
  * The files of the font, as saved and as zipped. `rtl`: the glyphs of the
  * right-to-left version (rtl.svg), when the font has one.
  */
-export async function fontFiles(f: FontProject, engine: FontEngine, rtl: VariantGlyph[] | null = null): Promise<ZipEntry[]> {
+export async function fontFiles(f: FontProject, engine: FontEngine, rtl0: VariantGlyph[] | null = null): Promise<ZipEntry[]> {
+  const rtl = rtl0 ?? (f.rtl ? rtlGlyphs(f) : null);
   const glyphs = ltrGlyphs(f);
   const files: ZipEntry[] = [
     { name: "font.json", bytes: enc.encode(fontJsonText(fontJson(f, glyphs))) },
@@ -186,7 +199,13 @@ export async function readFont(store: FontStore, dir: string, engine: FontEngine
     if (!nova || !f.glyphs[ch]) g.status = f.glyphs[ch]?.status ?? "doing";
     glyphs[ch] = g;
   }
-  return { ...f, glyphs, threads: read.threads };
+  // the right-to-left version, when the font has one
+  const rtlText = await store.read(`${dir}/rtl.svg`);
+  if (rtlText) {
+    const r = await readVariantSvg(dec.decode(rtlText), read.threads, engine);
+    for (const [ch, objects] of Object.entries(r.glyphs)) if (objects.length) glyphs[ch] = { ...(glyphs[ch] ?? glyphOf(f, ch)), rtlObjects: objects };
+  }
+  return { ...f, glyphs, threads: read.threads, rtl: f.rtl || !!rtlText };
 }
 
 /** The app's config folder through Tauri (desktop); null outside the app. */
