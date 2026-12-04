@@ -206,5 +206,10 @@
   "k.mode.label": "Font Creator",
   "k.exit": "Exit",
   "k.exit.title": "The open letter goes back into the font, your design comes back to the canvas.",
-  "k.cell.close": "Close the letter"
+  "k.cell.close": "Close the letter",
+  "k.cassa.label": "Character case",
+  "k.cassa.master": "master letter: do it first",
+  "k.cassa.open": "open",
+  "k.cassa.pick": "Pick a letter in the case above the canvas: it opens to be digitized. Below the canvas, the test line shows it with the others.",
+  "k.prova.label": "Test line"
 }
