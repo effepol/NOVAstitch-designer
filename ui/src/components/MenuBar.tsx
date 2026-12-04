@@ -1,7 +1,7 @@
 import { Check, ChevronRight, Redo2, Save, Search, Undo2 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
-import { saveDocument } from "../lib/actions";
+import { saveKey } from "../nova/core/saveKey";
 import { isTauri } from "../lib/platform";
 import { useStore } from "../store";
 import { buildMenus, menuName, menuOwner, mod, type MenuItem } from "./menuModel";
@@ -81,7 +81,7 @@ export function MenuBar() {
         </button>
       ))}
       <div className="sep" />
-      <button className="icon-btn" title={t("filum.menu.save_mod_s", { mod })} onClick={() => saveDocument()}>
+      <button className="icon-btn" title={t("filum.menu.save_mod_s", { mod })} onClick={() => void saveKey()}>
         <Save size={15} />
       </button>
       <button className="icon-btn" title={t("filum.menu.undo")} onClick={s.undo} disabled={!s.past.length}>
