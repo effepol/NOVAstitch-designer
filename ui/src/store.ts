@@ -1,4 +1,4 @@
-import { runEditPasses } from "./nova/core/registry";
+import { runEditPasses, toolInPlaceOf } from "./nova/core/registry";
 import { t } from "./nova/i18n/filum";
 import { create } from "zustand";
 import { syncClones } from "./lib/clones";
@@ -416,7 +416,9 @@ export const useStore = create<State>((set, get) => ({
     });
   },
   select: (ids) => set({ selection: ids, gradNodes: [], nodeSel: get().nodeSel.filter((n) => ids.includes(n.id)) }),
-  setTool: (tool) => {
+  setTool: (picked) => {
+    // NOVAstitch (Signor Poletti, 05/12): a Filum tool a module's tool replaced picks that one (Stitch direction → Direzioni)
+    const tool = toolInPlaceOf(picked) as Tool;
     markToolPicked();
     // NOVAstitch (Signor Poletti, 25/11): every choice of a tool, the same one too, shows the canvas label again for 10 s
     set({ tool, nodeSel: [], refEdit: null });

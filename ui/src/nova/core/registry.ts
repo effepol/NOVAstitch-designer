@@ -166,6 +166,10 @@ export interface DrawingToolEntry extends Entry {
   /** Its key (one letter, 03/12): picks the tool like Filum's letters, is shown in the button's tooltip and in the
    *  shortcut list (window and PDF). A letter Filum or another module uses is refused when it registers. */
   key?: string;
+  /** NOVAstitch (Signor Poletti, 05/12, «Dividi e dirigi»): takes the place of this Filum tool. Filum's tool leaves
+   *  the rail, the menus, the shortcut list and its key; this one gets its place in the rail and may take its key
+   *  (only "guides", Stitch direction, D: module m's «Direzioni»). Without it Filum's tool stays as it is. */
+  replaces?: Tool;
 }
 
 const menus = registry<MenuItemEntry>("Menu item");
@@ -194,17 +198,33 @@ const tools = registry<DrawingToolEntry>("Drawing tool");
 /** The letters Filum's tools use (App.tsx TOOL_KEYS): a module's tool cannot take them. */
 export const FILUM_TOOL_KEYS = "vachmpufsretgbd";
 
+/** The Filum tools a module's tool can take the place of, with their key (Signor Poletti, 05/12). */
+export const REPLACEABLE_TOOLS: Readonly<Record<string, string>> = { guides: "d" };
+
 /** Register a drawing tool; returns the function that removes it. A key Filum or another tool uses is an error. */
 export function registerDrawingTool(e: DrawingToolEntry): () => void {
+  if (e.replaces !== undefined) {
+    if (!(e.replaces in REPLACEABLE_TOOLS)) throw new Error(`Drawing tool "${e.id}" from module "${e.module}": Filum's tool "${e.replaces}" cannot be replaced`);
+    const other = replacementOf(e.replaces);
+    if (other) throw new Error(`Drawing tool "${e.id}" from module "${e.module}": Filum's tool "${e.replaces}" is already replaced by "${other.id}" (module "${other.module}")`);
+  }
   if (e.key !== undefined) {
     const k = e.key.toLowerCase();
     if (!/^[a-z]$/.test(k)) throw new Error(`Drawing tool "${e.id}" from module "${e.module}": its key must be one letter («${e.key}»)`);
-    if (FILUM_TOOL_KEYS.includes(k)) throw new Error(`Drawing tool "${e.id}" from module "${e.module}": the key «${e.key.toUpperCase()}» is Filum's`);
+    // the key of the Filum tool it replaces is free for it
+    if (FILUM_TOOL_KEYS.includes(k) && !(e.replaces && REPLACEABLE_TOOLS[e.replaces] === k)) throw new Error(`Drawing tool "${e.id}" from module "${e.module}": the key «${e.key.toUpperCase()}» is Filum's`);
     const taken = tools.list().find((x) => x.key?.toLowerCase() === k);
     if (taken) throw new Error(`Drawing tool "${e.id}" from module "${e.module}": the key «${e.key.toUpperCase()}» is already "${taken.id}"'s (module "${taken.module}")`);
   }
   return tools.add(e);
 }
+
+/** The module's tool that takes the place of Filum's tool `tool` (undefined: Filum's tool is there, as in Filum). */
+export const replacementOf = (tool: string): DrawingToolEntry | undefined => tools.list().find((x) => x.replaces === tool);
+/** Filum's tool `tool` was replaced by a module's: it is not shown, its key and its menu items are gone. */
+export const isReplaced = (tool: string): boolean => replacementOf(tool) !== undefined;
+/** The tool to pick for Filum's tool `tool`: the module's that replaces it, else Filum's. */
+export const toolInPlaceOf = (tool: string): string => replacementOf(tool)?.id ?? tool;
 
 /** The registered tool a letter picks (undefined: none). */
 export const toolForKey = (k: string): DrawingToolEntry | undefined => tools.list().find((x) => x.key?.toLowerCase() === k.toLowerCase());
@@ -232,7 +252,9 @@ export function railTools(): { after: Map<string, DrawingToolEntry[]>; end: Draw
   const after = new Map<string, DrawingToolEntry[]>();
   const end: DrawingToolEntry[] = [];
   for (const d of tools.list()) {
-    if (d.after && FILUM_RAIL.includes(d.after)) after.set(d.after, [...(after.get(d.after) ?? []), d]);
+    // a tool in place of Filum's goes first in its place (the rail leaves Filum's button out)
+    if (d.replaces && FILUM_RAIL.includes(d.replaces)) after.set(d.replaces, [d, ...(after.get(d.replaces) ?? [])]);
+    else if (d.after && FILUM_RAIL.includes(d.after)) after.set(d.after, [...(after.get(d.after) ?? []), d]);
     else end.push(d);
   }
   return { after, end };
