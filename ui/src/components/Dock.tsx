@@ -47,6 +47,7 @@ import { TartanSection } from "./TartanPanel";
 import { CutworkSection } from "./CutworkPanel";
 import { ElementInfoSection } from "./ElementInfo";
 import { differingSettings, EditTargets, settingLabel, useEditTargets } from "./editTargets";
+import { panelRange } from "../nova/core/stitchLimits";
 import { stitchFieldsFor, stitchTypeOf, useStitchTypes, type FieldsPlace, type StitchSectionProps } from "../nova/core/stitchTypes";
 
 /** An object's small picture (its shape in its colour). NOVAstitch (02/12): exported for module b's Sequence panel. */
@@ -226,6 +227,8 @@ function contourClockwise(st: { contourClockwise?: boolean; clockwise?: boolean 
 
 function StitchOptions({ o }: { o: DesignObject }) {
   const st = o.stitch;
+  // NOVAstitch (05/12): every value's range comes from the one table of stitch limits, which the assistant reads too
+  const lim = (field: string) => panelRange(st.type, field, st);
   // one object, or every selected object of this stitch type (multi-selection)
   const targets = useEditTargets(o);
   const many = targets.length > 1;
@@ -300,27 +303,27 @@ function StitchOptions({ o }: { o: DesignObject }) {
                   {(() => {
                     // 2.5 mm ≙ 100 %
                     const s = sl("meanderScale");
-                    return <Slider min={25} max={400} step={5} digits={0} value={((st.meanderScale ?? 2.5) / 2.5) * 100} unit="%" onChange={(v) => s.onChange(v / 40)} onLive={(v) => s.onLive(v / 40)} />;
+                    return <Slider {...lim("meanderScale")} digits={0} value={((st.meanderScale ?? 2.5) / 2.5) * 100} unit="%" onChange={(v) => s.onChange(v / 40)} onLive={(v) => s.onLive(v / 40)} />;
                   })()}
                 </Row>
               ) : (
                 <Row label={t("filum.pannelli.scale")} title={t("filum.pannelli.cell_size_of_the_lattice")}>
-                  <Slider min={1} max={10} step={0.1} value={st.meanderScale ?? 2.5} unit="mm" {...sl("meanderScale")} />
+                  <Slider {...lim("meanderScale")} value={st.meanderScale ?? 2.5} unit="mm" {...sl("meanderScale")} />
                 </Row>
               )}
               <Row label={t("filum.pannelli.height")} title={t("filum.pannelli.stretch_or_squash_the_pattern")}>
-                <Slider min={25} max={400} step={5} digits={0} unit="%" value={Math.round((st.meanderAspect ?? 1) * 100)} onChange={(v) => up({ meanderAspect: v / 100 })} />
+                <Slider {...lim("meanderAspect")} digits={0} unit="%" value={Math.round((st.meanderAspect ?? 1) * 100)} onChange={(v) => up({ meanderAspect: v / 100 })} />
               </Row>
               <Row label={t("filum.pannelli.smoothness")} title={t("filum.pannelli.n0_sharp_corners_1_soft")}>
-                <Slider min={0} max={1} step={0.05} value={st.smoothness ?? 0.5} {...sl("smoothness")} />
+                <Slider {...lim("smoothness")} value={st.smoothness ?? 0.5} {...sl("smoothness")} />
               </Row>
               <Row label="Zig-zag" title={t("filum.pannelli.sew_the_meander_as_a")}>
                 <span className="dz-inline">
                   <Toggle on={(st.meanderZigzag ?? 0) > 0} onChange={(on) => up({ meanderZigzag: on ? 1.5 : 0 })} />
                   {(st.meanderZigzag ?? 0) > 0 && (
                     <>
-                      <Num value={st.meanderZigzag ?? 1.5} step={0.1} min={0.2} max={6} unit="mm" onChange={(v) => up({ meanderZigzag: v })} />
-                      <Num value={st.meanderZigzagWidth ?? 3} step={0.25} min={0.3} max={10} unit="mm" onChange={(v) => up({ meanderZigzagWidth: v })} />
+                      <Num value={st.meanderZigzag ?? 1.5} {...lim("meanderZigzag")} unit="mm" onChange={(v) => up({ meanderZigzag: v })} />
+                      <Num value={st.meanderZigzagWidth ?? 3} {...lim("meanderZigzagWidth")} unit="mm" onChange={(v) => up({ meanderZigzagWidth: v })} />
                     </>
                   )}
                 </span>
@@ -379,22 +382,22 @@ function StitchOptions({ o }: { o: DesignObject }) {
           )}
           {st.method !== "hilbert" && st.method !== "stipple" && st.method !== "guided" && st.method !== "circular" && (
             <Row label={t("filum.pannelli.angle")}>
-              <Slider min={-90} max={90} step={1} value={st.angle} unit="°" digits={1} {...sl("angle")} onChange={(v) => up({ angle: normAngle(v) })} />
+              <Slider {...lim("angle")} value={st.angle} unit="°" digits={1} {...sl("angle")} onChange={(v) => up({ angle: normAngle(v) })} />
             </Row>
           )}
           {st.method === "curved" && !st.gradient && (
             <Row label={t("filum.pannelli.follow_the_shape")} title={t("filum.pannelli.n0_straight_rows_along_the")}>
-              <Slider min={0} max={100} step={5} digits={0} unit="%" value={Math.round((st.curve ?? 1) * 100)} onChange={(v) => up({ curve: v / 100 })} />
+              <Slider {...lim("curve")} digits={0} unit="%" value={Math.round((st.curve ?? 1) * 100)} onChange={(v) => up({ curve: v / 100 })} />
             </Row>
           )}
           {/* cross stitch: the cell sets both (see the cross section below) */}
           {st.method !== "cross" && (
             <>
               <Row label={st.method === "tatami" ? t("filum.pannelli.row_spacing") : t("filum.pannelli.spacing")}>
-                <Slider min={0.15} max={st.method === "hilbert" || st.method === "stipple" ? 4 : 1.2} step={0.01} value={st.rowSpacing} unit="mm" {...sl("rowSpacing")} />
+                <Slider {...lim("rowSpacing")} value={st.rowSpacing} unit="mm" {...sl("rowSpacing")} />
               </Row>
               <Row label={t("filum.pannelli.max_stitch")}>
-                <Slider min={1} max={7} step={0.1} value={st.maxStitchLength} unit="mm" {...sl("maxStitchLength")} />
+                <Slider {...lim("maxStitchLength")} value={st.maxStitchLength} unit="mm" {...sl("maxStitchLength")} />
               </Row>
             </>
           )}
@@ -402,7 +405,7 @@ function StitchOptions({ o }: { o: DesignObject }) {
             <RandomLength value={st.randomLength ?? 0} onChange={(v) => up({ randomLength: v })} onShuffle={() => up({ seed: ((st.seed ?? 1) % 9973) + 1 })} />
           )}
           <Row label={t("filum.pannelli.travel_stitch")} title={t("filum.pannelli.length_of_the_hidden_running")}>
-            <Num value={st.travelLength} step={0.5} min={1} max={6} unit="mm" onChange={(v) => up({ travelLength: v })} />
+            <Num value={st.travelLength} {...lim("travelLength")} unit="mm" onChange={(v) => up({ travelLength: v })} />
           </Row>
           {st.method === "tatami" && (
             <Row label={t("filum.pannelli.underpath")} title={t("filum.pannelli.travel_inside_the_shape_between")}>
@@ -411,7 +414,7 @@ function StitchOptions({ o }: { o: DesignObject }) {
           )}
           {st.method === "tatami" && !st.gradient && (
             <Row label={t("filum.pannelli.gap_rows")} title={t("filum.pannelli.extra_rows_sewn_past_the")}>
-              <Num value={st.gapFillRows ?? 0} step={2} min={0} max={10} digits={0} unit={t("filum.pannelli.rows_3")} onChange={(v) => up({ gapFillRows: Math.ceil(Math.round(v) / 2) * 2 })} />
+              <Num value={st.gapFillRows ?? 0} {...lim("gapFillRows")} digits={0} unit={t("filum.pannelli.rows_3")} onChange={(v) => up({ gapFillRows: Math.ceil(Math.round(v) / 2) * 2 })} />
             </Row>
           )}
           {st.method === "cross" && (
@@ -425,7 +428,7 @@ function StitchOptions({ o }: { o: DesignObject }) {
                     {t("filum.pannelli.then_2")}
                   </button>
                 </div>
-                <Num value={st.crossThreads ?? 1} step={2} min={1} max={5} digits={0} unit="×" onChange={(v) => up({ crossThreads: Math.max(1, Math.round((v - 1) / 2) * 2 + 1) })} />
+                <Num value={st.crossThreads ?? 1} {...lim("crossThreads")} digits={0} unit="×" onChange={(v) => up({ crossThreads: Math.max(1, Math.round((v - 1) / 2) * 2 + 1) })} />
               </span>
             </Row>
           )}
@@ -467,9 +470,9 @@ function StitchOptions({ o }: { o: DesignObject }) {
           {(st.method === "meander" || st.method === "circular" || st.method === "contour" || st.method === "spiral") && (
             <Row label={t("filum.pannelli.repeats")} title={t("filum.pannelli.the_path_sewn_this_many")}>
               <span className="dz-inline">
-                <Num value={st.repeats ?? 1} step={1} min={1} max={5} digits={0} onChange={(v) => up({ repeats: Math.round(v) })} />
+                <Num value={st.repeats ?? 1} {...lim("repeats")} digits={0} onChange={(v) => up({ repeats: Math.round(v) })} />
                 <span className="stat">{t("filum.pannelli.bean")}</span>
-                <Num value={st.beanRepeats ?? 0} step={2} min={0} max={6} digits={0} onChange={(v) => up({ beanRepeats: Math.round(v) })} />
+                <Num value={st.beanRepeats ?? 0} {...lim("beanRepeats")} digits={0} onChange={(v) => up({ beanRepeats: Math.round(v) })} />
               </span>
             </Row>
           )}
@@ -492,7 +495,7 @@ function StitchOptions({ o }: { o: DesignObject }) {
                     </option>
                   ))}
                 </select>
-                {(st.carve ?? "none") !== "none" && <Num value={st.carveSize ?? 6} unit="mm" step={0.5} min={1} max={40} onChange={(v) => up({ carveSize: v })} />}
+                {(st.carve ?? "none") !== "none" && <Num value={st.carveSize ?? 6} unit="mm" {...lim("carveSize")} onChange={(v) => up({ carveSize: v })} />}
               </span>
             </Row>
           )}
@@ -500,12 +503,12 @@ function StitchOptions({ o }: { o: DesignObject }) {
           {st.method === "cross" && (
             <>
               <Row label={t("filum.pannelli.cell")} title={t("filum.pannelli.size_of_one_cross")}>
-                <Slider min={1} max={8} step={0.1} unit="mm" value={st.crossSize ?? 2.5} onChange={(v) => up({ crossSize: v })} />
+                <Slider {...lim("crossSize")} unit="mm" value={st.crossSize ?? 2.5} onChange={(v) => up({ crossSize: v })} />
               </Row>
               <Row label={t("filum.pannelli.cell_height")} title={t("filum.pannelli.cells_taller_or_flatter_than")}>
                 <span className="dz-inline">
                   <span style={{ opacity: st.crossSizeY ? 1 : 0.55 }}>
-                    <Num value={st.crossSizeY || st.crossSize || 2.5} step={0.1} min={0.8} max={12} unit="mm" onChange={(v) => up({ crossSizeY: Math.abs(v - (st.crossSize ?? 2.5)) < 1e-6 ? 0 : v })} />
+                    <Num value={st.crossSizeY || st.crossSize || 2.5} {...lim("crossSizeY")} unit="mm" onChange={(v) => up({ crossSizeY: Math.abs(v - (st.crossSize ?? 2.5)) < 1e-6 ? 0 : v })} />
                   </span>
                   {!!st.crossSizeY && (
                     <button className="btn sm ghost" onClick={() => up({ crossSizeY: 0 })}>
@@ -515,7 +518,7 @@ function StitchOptions({ o }: { o: DesignObject }) {
                 </span>
               </Row>
               <Row label={t("filum.pannelli.coverage")} title={t("filum.pannelli.how_much_of_a_cell")}>
-                <Slider min={10} max={100} step={5} digits={0} unit="%" value={Math.round((st.crossCoverage ?? 0.5) * 100)} onChange={(v) => up({ crossCoverage: v / 100 })} />
+                <Slider {...lim("crossCoverage")} digits={0} unit="%" value={Math.round((st.crossCoverage ?? 0.5) * 100)} onChange={(v) => up({ crossCoverage: v / 100 })} />
               </Row>
               <Row label={t("filum.pannelli.stitches")}>
                 <div className="seg">
@@ -540,17 +543,17 @@ function StitchOptions({ o }: { o: DesignObject }) {
                 </Row>
               )}
               <Row label={t("filum.pannelli.split_longer")} title={t("filum.pannelli.split_cross_stitches_longer_than")}>
-                <Num value={st.crossMaxLength ?? 11} step={0.5} min={0} max={20} unit="mm" onChange={(v) => up({ crossMaxLength: v })} />
+                <Num value={st.crossMaxLength ?? 11} {...lim("crossMaxLength")} unit="mm" onChange={(v) => up({ crossMaxLength: v })} />
               </Row>
             </>
           )}
           {st.method === "tatami" && (
             <>
               <Row label={t("filum.pannelli.staggers")} title={t("filum.pannelli.rows_repeat_their_needle_pattern")}>
-                <Num value={st.staggers} step={1} min={1} max={12} digits={0} onChange={(v) => up({ staggers: Math.round(v) })} />
+                <Num value={st.staggers} {...lim("staggers")} digits={0} onChange={(v) => up({ staggers: Math.round(v) })} />
               </Row>
               <Row label={t("filum.pannelli.gradient_end")} title={t("filum.pannelli.row_spacing_at_the_far")}>
-                <Num value={st.endRowSpacing} step={0.05} min={0} unit="mm" onChange={(v) => up({ endRowSpacing: v })} />
+                <Num value={st.endRowSpacing} {...lim("endRowSpacing")} unit="mm" onChange={(v) => up({ endRowSpacing: v })} />
               </Row>
               {st.endRowSpacing > 0 && (
                 <Row label={t("filum.pannelli.even_blend")} title={t("filum.pannelli.change_the_density_not_the")}>
@@ -559,8 +562,8 @@ function StitchOptions({ o }: { o: DesignObject }) {
               )}
               <Row label={t("filum.pannelli.pull_comp")} title={t("filum.pannelli.rows_grow_at_both_ends")}>
                 <span className="dz-inline">
-                  <Num value={st.pullComp} step={0.05} unit="mm" onChange={(v) => up({ pullComp: v })} />
-                  <Num value={Math.round((st.pullCompPct ?? 0) * 100)} step={1} min={0} max={30} unit="%" digits={0} onChange={(v) => up({ pullCompPct: v / 100 })} />
+                  <Num value={st.pullComp} {...lim("pullComp")} unit="mm" onChange={(v) => up({ pullComp: v })} />
+                  <Num value={Math.round((st.pullCompPct ?? 0) * 100)} {...lim("pullCompPct")} unit="%" digits={0} onChange={(v) => up({ pullCompPct: v / 100 })} />
                 </span>
               </Row>
             </>
@@ -569,11 +572,11 @@ function StitchOptions({ o }: { o: DesignObject }) {
             <div className="grid2">
               <div className="row">
                 <label>{t("filum.pannelli.cx")}</label>
-                <Num value={st.center[0]} step={0.05} min={0} max={1} onChange={(v) => up({ center: [v, st.center[1]] })} />
+                <Num value={st.center[0]} {...lim("center.0")} onChange={(v) => up({ center: [v, st.center[1]] })} />
               </div>
               <div className="row">
                 <label>{t("filum.pannelli.cy")}</label>
-                <Num value={st.center[1]} step={0.05} min={0} max={1} onChange={(v) => up({ center: [st.center[0], v] })} />
+                <Num value={st.center[1]} {...lim("center.1")} onChange={(v) => up({ center: [st.center[0], v] })} />
               </div>
             </div>
           )}
@@ -614,11 +617,11 @@ function StitchOptions({ o }: { o: DesignObject }) {
                   <Toggle on={!!st.underlaySkipLast} onChange={(v) => up({ underlaySkipLast: v })} />
                 </Row>
                 <Row label={t("filum.pannelli.stitch_length")}>
-                  <Num value={st.underlayStitchLength} step={0.5} min={1} max={6} unit="mm" onChange={(v) => up({ underlayStitchLength: v })} />
+                  <Num value={st.underlayStitchLength} {...lim("underlayStitchLength")} unit="mm" onChange={(v) => up({ underlayStitchLength: v })} />
                 </Row>
                 <Row label={t("filum.pannelli.angle_rel")} title={t("filum.pannelli.relative_to_the_fill_angle")}>
                   <span className="dz-inline">
-                    <Num value={st.underlayAngle} step={15} unit="°" onChange={(v) => up({ underlayAngle: v, underlayAngles: undefined })} />
+                    <Num value={st.underlayAngle} {...lim("underlayAngle")} unit="°" onChange={(v) => up({ underlayAngle: v, underlayAngles: undefined })} />
                     <input
                       className="input"
                       style={{ width: 90 }}
@@ -633,10 +636,10 @@ function StitchOptions({ o }: { o: DesignObject }) {
                   </span>
                 </Row>
                 <Row label={t("filum.pannelli.spacing")}>
-                  <Num value={st.underlaySpacing} step={0.1} min={0.3} unit="mm" onChange={(v) => up({ underlaySpacing: v })} />
+                  <Num value={st.underlaySpacing} {...lim("underlaySpacing")} unit="mm" onChange={(v) => up({ underlaySpacing: v })} />
                 </Row>
                 <Row label={t("filum.pannelli.inset")}>
-                  <Num value={st.underlayInset} step={0.1} min={0} unit="mm" onChange={(v) => up({ underlayInset: v })} />
+                  <Num value={st.underlayInset} {...lim("underlayInset")} unit="mm" onChange={(v) => up({ underlayInset: v })} />
                 </Row>
               </>
             )}
@@ -660,29 +663,29 @@ function StitchOptions({ o }: { o: DesignObject }) {
           )}
           {o.paths.length === 1 && (
             <Row label={t("filum.pannelli.width")}>
-              <Slider min={0.5} max={12} step={0.1} value={st.width} unit="mm" {...sl("width")} />
+              <Slider {...lim("width")} value={st.width} unit="mm" {...sl("width")} />
             </Row>
           )}
           <Row label={t("filum.pannelli.spacing")}>
-            <Slider min={0.2} max={2} step={0.01} value={st.spacing} unit="mm" {...sl("spacing")} />
+            <Slider {...lim("spacing")} value={st.spacing} unit="mm" {...sl("spacing")} />
           </Row>
           <Row label={t("filum.pannelli.pull_comp")}>
-            <Num value={st.pullComp} step={0.05} unit="mm" onChange={(v) => up({ pullComp: v })} />
+            <Num value={st.pullComp} {...lim("pullComp")} unit="mm" onChange={(v) => up({ pullComp: v })} />
           </Row>
           <Row label={t("filum.pannelli.pull_comp_2")}>
-            <Num value={st.pullCompPct} step={5} unit="%" onChange={(v) => up({ pullCompPct: v })} />
+            <Num value={st.pullCompPct} {...lim("pullCompPct")} unit="%" onChange={(v) => up({ pullCompPct: v })} />
           </Row>
           <Row label={t("filum.pannelli.split_above")} title={t("filum.pannelli.split_stitches_longer_than_this")}>
-            <Num value={st.maxStitchLength} step={0.5} min={0} unit="mm" onChange={(v) => up({ maxStitchLength: v })} />
+            <Num value={st.maxStitchLength} {...lim("maxStitchLength")} unit="mm" onChange={(v) => up({ maxStitchLength: v })} />
           </Row>
           <Row label={t("filum.pannelli.short_stitch")} title={t("filum.pannelli.in_tight_curves_every_other")}>
             <span className="dz-inline">
-              <Num value={st.shortStitchInset * 100} step={5} min={0} max={90} unit="%" digits={0} onChange={(v) => up({ shortStitchInset: v / 100 })} />
-              <Num value={st.shortStitchDistance ?? 0.25} step={0.05} min={0} max={2} unit="mm" onChange={(v) => up({ shortStitchDistance: v })} />
+              <Num value={st.shortStitchInset * 100} {...lim("shortStitchInset")} unit="%" digits={0} onChange={(v) => up({ shortStitchInset: v / 100 })} />
+              <Num value={st.shortStitchDistance ?? 0.25} {...lim("shortStitchDistance")} unit="mm" onChange={(v) => up({ shortStitchDistance: v })} />
             </span>
           </Row>
           <Row label={t("filum.pannelli.push_comp")} title={t("filum.pannelli.pull_the_column_s_ends")}>
-            <Num value={st.pushComp ?? 0} step={0.1} min={0} max={3} unit="mm" onChange={(v) => up({ pushComp: v })} />
+            <Num value={st.pushComp ?? 0} {...lim("pushComp")} unit="mm" onChange={(v) => up({ pushComp: v })} />
           </Row>
           {st.maxStitchLength > 0 && (
             <>
@@ -710,10 +713,10 @@ function StitchOptions({ o }: { o: DesignObject }) {
               {(st.splitStaggers ?? 0) < 2 && (
                 <Row label={t("filum.pannelli.split_jitter")} title={st.splitRandomPhase ? t("filum.pannelli.vary_the_length_of_the") : t("filum.pannelli.move_every_split_point_by")}>
                   <span className="dz-inline">
-                    <Num value={Math.round((st.splitJitter ?? 0) * 100)} step={5} min={0} max={100} unit="%" digits={0} onChange={(v) => up({ splitJitter: v / 100 })} />
+                    <Num value={Math.round((st.splitJitter ?? 0) * 100)} {...lim("splitJitter")} unit="%" digits={0} onChange={(v) => up({ splitJitter: v / 100 })} />
                     {st.splitRandomPhase && (
                       <span title={t("filum.pannelli.split_stitches_longer_than_this_2")}>
-                        <Num value={st.splitMinLength || st.maxStitchLength} step={0.5} min={0.5} max={st.maxStitchLength} unit={t("filum.pannelli.mm")} onChange={(v) => up({ splitMinLength: v >= st.maxStitchLength ? 0 : v })} />
+                        <Num value={st.splitMinLength || st.maxStitchLength} {...lim("splitMinLength")} unit={t("filum.pannelli.mm")} onChange={(v) => up({ splitMinLength: v >= st.maxStitchLength ? 0 : v })} />
                       </span>
                     )}
                   </span>
@@ -723,10 +726,10 @@ function StitchOptions({ o }: { o: DesignObject }) {
           )}
           <Row label={t("filum.pannelli.texture")} title={t("filum.pannelli.random_width_up_to_this")}>
             <span className="dz-inline">
-              <Num value={Math.round((st.randomWider ?? 0) * 100)} step={5} min={0} max={50} unit="%+" digits={0} onChange={(v) => up({ randomWider: v / 100 })} />
-              <Num value={Math.round((st.randomNarrower ?? 0) * 100)} step={5} min={0} max={50} unit="%−" digits={0} onChange={(v) => up({ randomNarrower: v / 100 })} />
+              <Num value={Math.round((st.randomWider ?? 0) * 100)} {...lim("randomWider")} unit="%+" digits={0} onChange={(v) => up({ randomWider: v / 100 })} />
+              <Num value={Math.round((st.randomNarrower ?? 0) * 100)} {...lim("randomNarrower")} unit="%−" digits={0} onChange={(v) => up({ randomNarrower: v / 100 })} />
               <span title={t("filum.pannelli.random_spacing_each_stitch_s")}>
-                <Num value={Math.round((st.randomSpacing ?? 0) * 100)} step={5} min={0} max={100} unit="%↔" digits={0} onChange={(v) => up({ randomSpacing: v / 100 })} />
+                <Num value={Math.round((st.randomSpacing ?? 0) * 100)} {...lim("randomSpacing")} unit="%↔" digits={0} onChange={(v) => up({ randomSpacing: v / 100 })} />
               </span>
               {((st.randomWider ?? 0) > 0 || (st.randomNarrower ?? 0) > 0 || (st.randomSpacing ?? 0) > 0 || (st.splitJitter ?? 0) > 0 || !!st.splitRandomPhase) && (
                 <button className="btn sm ghost" title={t("filum.pannelli.another_random_pattern")} onClick={() => up({ randomSeed: ((st.randomSeed ?? 1) % 9973) + 1 })}>
@@ -789,14 +792,14 @@ function StitchOptions({ o }: { o: DesignObject }) {
             {st.centerWalk && (
               <Row label={t("filum.pannelli.walk")} title={t("filum.pannelli.passes_along_the_column_there")}>
                 <span className="dz-inline">
-                  <Num value={st.centerWalkRepeats ?? 2} step={2} min={2} max={8} digits={0} onChange={(v) => up({ centerWalkRepeats: Math.max(2, Math.round(v / 2) * 2) })} />
-                  <Num value={Math.round((st.centerWalkPosition ?? 0.5) * 100)} step={5} min={0} max={100} unit="%" digits={0} onChange={(v) => up({ centerWalkPosition: v / 100 })} />
+                  <Num value={st.centerWalkRepeats ?? 2} {...lim("centerWalkRepeats")} digits={0} onChange={(v) => up({ centerWalkRepeats: Math.max(2, Math.round(v / 2) * 2) })} />
+                  <Num value={Math.round((st.centerWalkPosition ?? 0.5) * 100)} {...lim("centerWalkPosition")} unit="%" digits={0} onChange={(v) => up({ centerWalkPosition: v / 100 })} />
                 </span>
               </Row>
             )}
             {(st.centerWalk || st.contourUnderlay) && (
               <Row label={t("filum.pannelli.run_length")} title={t("filum.pannelli.stitch_length_of_the_centre")}>
-                <Num value={st.underlayStitchLength ?? 2.5} step={0.5} min={1} max={6} unit="mm" onChange={(v) => up({ underlayStitchLength: v })} />
+                <Num value={st.underlayStitchLength ?? 2.5} {...lim("underlayStitchLength")} unit="mm" onChange={(v) => up({ underlayStitchLength: v })} />
               </Row>
             )}
             <Row label={t("filum.pannelli.contour")}>
@@ -805,8 +808,8 @@ function StitchOptions({ o }: { o: DesignObject }) {
             {st.contourUnderlay && (
               <Row label={t("filum.pannelli.contour_inset")} title={t("filum.pannelli.inset_from_the_edges_a")}>
                 <span className="dz-inline">
-                  <Num value={st.contourInset} step={0.1} min={0} unit="mm" onChange={(v) => up({ contourInset: v })} />
-                  <Num value={Math.round((st.contourInsetPct ?? 0) * 100)} step={5} min={0} max={45} unit="%" digits={0} onChange={(v) => up({ contourInsetPct: v / 100 })} />
+                  <Num value={st.contourInset} {...lim("contourInset")} unit="mm" onChange={(v) => up({ contourInset: v })} />
+                  <Num value={Math.round((st.contourInsetPct ?? 0) * 100)} {...lim("contourInsetPct")} unit="%" digits={0} onChange={(v) => up({ contourInsetPct: v / 100 })} />
                 </span>
               </Row>
             )}
@@ -816,16 +819,16 @@ function StitchOptions({ o }: { o: DesignObject }) {
             {st.zigzagUnderlay && (
               <>
                 <Row label={t("filum.pannelli.zz_spacing")}>
-                  <Num value={st.zigzagUnderlaySpacing} step={0.25} min={0.5} unit="mm" onChange={(v) => up({ zigzagUnderlaySpacing: v })} />
+                  <Num value={st.zigzagUnderlaySpacing} {...lim("zigzagUnderlaySpacing")} unit="mm" onChange={(v) => up({ zigzagUnderlaySpacing: v })} />
                 </Row>
                 <Row label={t("filum.pannelli.zz_inset")} title={t("filum.pannelli.inset_from_the_edges_a")}>
                   <span className="dz-inline">
-                    <Num value={st.zigzagUnderlayInset} step={0.1} min={0} unit="mm" onChange={(v) => up({ zigzagUnderlayInset: v })} />
-                    <Num value={Math.round((st.zigzagInsetPct ?? 0) * 100)} step={5} min={0} max={45} unit="%" digits={0} onChange={(v) => up({ zigzagInsetPct: v / 100 })} />
+                    <Num value={st.zigzagUnderlayInset} {...lim("zigzagUnderlayInset")} unit="mm" onChange={(v) => up({ zigzagUnderlayInset: v })} />
+                    <Num value={Math.round((st.zigzagInsetPct ?? 0) * 100)} {...lim("zigzagInsetPct")} unit="%" digits={0} onChange={(v) => up({ zigzagInsetPct: v / 100 })} />
                   </span>
                 </Row>
                 <Row label={t("filum.pannelli.zz_split")} title={t("filum.pannelli.split_zig_zag_underlay_stitches")}>
-                  <Num value={st.zigzagUnderlayMaxStitch ?? 0} step={0.5} min={0} max={10} unit="mm" onChange={(v) => up({ zigzagUnderlayMaxStitch: v })} />
+                  <Num value={st.zigzagUnderlayMaxStitch ?? 0} {...lim("zigzagUnderlayMaxStitch")} unit="mm" onChange={(v) => up({ zigzagUnderlayMaxStitch: v })} />
                 </Row>
               </>
             )}
@@ -837,19 +840,19 @@ function StitchOptions({ o }: { o: DesignObject }) {
       {st.type === "running" && st.zigzag && (
         <>
           <Row label={t("filum.pannelli.width")}>
-            <Slider min={0.5} max={8} step={0.1} unit="mm" value={st.zigzag.width} onChange={(v) => up({ zigzag: { ...st.zigzag!, width: v } })} />
+            <Slider {...lim("zigzag.width")} unit="mm" value={st.zigzag.width} onChange={(v) => up({ zigzag: { ...st.zigzag!, width: v } })} />
           </Row>
           <Row label={t("filum.pannelli.spacing")} title={t("filum.pannelli.length_of_one_zig_and")}>
-            <Slider min={0.2} max={4} step={0.05} unit="mm" value={st.zigzag.spacing} onChange={(v) => up({ zigzag: { ...st.zigzag!, spacing: v } })} />
+            <Slider {...lim("zigzag.spacing")} unit="mm" value={st.zigzag.spacing} onChange={(v) => up({ zigzag: { ...st.zigzag!, spacing: v } })} />
           </Row>
           <Row label={t("filum.pannelli.angle")} title={t("filum.pannelli.turn_every_zig_zag_by")}>
-            <Slider min={-89} max={89} step={1} digits={0} unit="°" value={st.zigzag.angle} onChange={(v) => up({ zigzag: { ...st.zigzag!, angle: v } })} />
+            <Slider {...lim("zigzag.angle")} digits={0} unit="°" value={st.zigzag.angle} onChange={(v) => up({ zigzag: { ...st.zigzag!, angle: v } })} />
           </Row>
           <Row label={t("filum.pannelli.pull_comp")} title={t("filum.pannelli.widen_each_side_against_the")}>
-            <Num value={st.zigzag.pullComp} step={0.05} min={-1} max={2} unit="mm" onChange={(v) => up({ zigzag: { ...st.zigzag!, pullComp: v } })} />
+            <Num value={st.zigzag.pullComp} {...lim("zigzag.pullComp")} unit="mm" onChange={(v) => up({ zigzag: { ...st.zigzag!, pullComp: v } })} />
           </Row>
           <Row label={t("filum.pannelli.repeats")} title={t("filum.pannelli.passes_along_the_path_2")}>
-            <Num value={st.repeats} step={1} min={1} max={9} digits={0} onChange={(v) => up({ repeats: Math.round(v) })} />
+            <Num value={st.repeats} {...lim("repeats")} digits={0} onChange={(v) => up({ repeats: Math.round(v) })} />
           </Row>
         </>
       )}
@@ -867,16 +870,16 @@ function StitchOptions({ o }: { o: DesignObject }) {
             />
           </Row>
           <Row label={t("filum.pannelli.length")}>
-            <Slider min={0.5} max={6} step={0.1} value={st.length} unit="mm" {...sl("length")} />
+            <Slider {...lim("length")} value={st.length} unit="mm" {...sl("length")} />
           </Row>
           <Row label={t("filum.pannelli.tolerance")} title={t("filum.pannelli.how_closely_stitches_follow_curves")}>
-            <Num value={st.tolerance} step={0.05} min={0.01} unit="mm" onChange={(v) => up({ tolerance: v })} />
+            <Num value={st.tolerance} {...lim("tolerance")} unit="mm" onChange={(v) => up({ tolerance: v })} />
           </Row>
           <Row label={t("filum.pannelli.repeats")} title={t("filum.pannelli.passes_along_the_path_2_2")}>
-            <Num value={st.repeats} step={1} min={1} max={9} digits={0} onChange={(v) => up({ repeats: Math.round(v) })} />
+            <Num value={st.repeats} {...lim("repeats")} digits={0} onChange={(v) => up({ repeats: Math.round(v) })} />
           </Row>
           <Row label={t("filum.pannelli.bean_repeats")} title={t("filum.pannelli.n0_single_2_triple_bean")}>
-            <Num value={st.beanRepeats} step={2} min={0} max={8} digits={0} onChange={(v) => up({ beanRepeats: Math.round(v) })} />
+            <Num value={st.beanRepeats} {...lim("beanRepeats")} digits={0} onChange={(v) => up({ beanRepeats: Math.round(v) })} />
           </Row>
           <CutworkSection o={o} />
           {!st.stem && !st.motif && (
@@ -905,7 +908,7 @@ function StitchOptions({ o }: { o: DesignObject }) {
           )}
           {st.stem && (
             <Row label={t("filum.pannelli.rope_width")} title={t("filum.pannelli.how_far_the_stem_stitches")}>
-              <Slider min={0.2} max={3} step={0.1} unit="mm" value={st.stem.width} onChange={(v) => up({ stem: { width: v } })} />
+              <Slider {...lim("stem.width")} unit="mm" value={st.stem.width} onChange={(v) => up({ stem: { width: v } })} />
             </Row>
           )}
           {st.motif && (
@@ -929,7 +932,7 @@ function StitchOptions({ o }: { o: DesignObject }) {
                 </select>
               </Row>
               <Row label={t("filum.pannelli.motif_size")} title={t("filum.pannelli.length_of_one_motif_along")}>
-                <Slider min={1.5} max={15} step={0.5} unit="mm" value={st.motif.size} onChange={(v) => up({ motif: { ...st.motif!, size: v } })} />
+                <Slider {...lim("motif.size")} unit="mm" value={st.motif.size} onChange={(v) => up({ motif: { ...st.motif!, size: v } })} />
               </Row>
             </>
           )}
@@ -944,7 +947,7 @@ function StitchOptions({ o }: { o: DesignObject }) {
           <Section name="placement" title={t("filum.pannelli.n1_placement_line")} extra={<Toggle on={st.placement} onChange={(v) => up({ placement: v })} />}>
             {st.placement && (
               <Row label={t("filum.pannelli.stitch_length")}>
-                <Slider min={1} max={4} step={0.1} value={st.placementLength} unit="mm" {...sl("placementLength")} />
+                <Slider {...lim("placementLength")} value={st.placementLength} unit="mm" {...sl("placementLength")} />
               </Row>
             )}
             {novaFields("placement")}
@@ -960,16 +963,16 @@ function StitchOptions({ o }: { o: DesignObject }) {
             </Row>
             {st.tackdown !== "none" && (
               <Row label={t("filum.pannelli.inset")} title={t("filum.pannelli.distance_inside_the_edge")}>
-                <Slider min={0} max={3} step={0.05} value={st.tackdownInset} unit="mm" {...sl("tackdownInset")} />
+                <Slider {...lim("tackdownInset")} value={st.tackdownInset} unit="mm" {...sl("tackdownInset")} />
               </Row>
             )}
             {(st.tackdown === "zigzag" || st.tackdown === "eStitch") && (
               <>
                 <Row label={t("filum.pannelli.width")}>
-                  <Slider min={0.5} max={4} step={0.1} value={st.tackdownWidth} unit="mm" {...sl("tackdownWidth")} />
+                  <Slider {...lim("tackdownWidth")} value={st.tackdownWidth} unit="mm" {...sl("tackdownWidth")} />
                 </Row>
                 <Row label={t("filum.pannelli.spacing")}>
-                  <Slider min={0.4} max={4} step={0.1} value={st.tackdownSpacing} unit="mm" {...sl("tackdownSpacing")} />
+                  <Slider {...lim("tackdownSpacing")} value={st.tackdownSpacing} unit="mm" {...sl("tackdownSpacing")} />
                 </Row>
               </>
             )}
@@ -986,16 +989,16 @@ function StitchOptions({ o }: { o: DesignObject }) {
             {st.cover !== "none" && (
               <>
                 <Row label={t("filum.pannelli.width")}>
-                  <Slider min={1} max={8} step={0.1} value={st.coverWidth} unit="mm" {...sl("coverWidth")} />
+                  <Slider {...lim("coverWidth")} value={st.coverWidth} unit="mm" {...sl("coverWidth")} />
                 </Row>
                 <Row label={t("filum.pannelli.spacing")}>
-                  <Slider min={0.2} max={2.5} step={0.05} value={st.coverSpacing} unit="mm" {...sl("coverSpacing")} />
+                  <Slider {...lim("coverSpacing")} value={st.coverSpacing} unit="mm" {...sl("coverSpacing")} />
                 </Row>
                 <Row label={t("filum.pannelli.offset")} title={t("filum.pannelli.shift_the_cover_outwards_or")}>
-                  <Slider min={-2} max={2} step={0.05} value={st.coverOffset} unit="mm" {...sl("coverOffset")} />
+                  <Slider {...lim("coverOffset")} value={st.coverOffset} unit="mm" {...sl("coverOffset")} />
                 </Row>
                 <Row label={t("filum.pannelli.pull_comp")}>
-                  <Num value={st.pullComp} step={0.05} unit="mm" onChange={(v) => up({ pullComp: v })} />
+                  <Num value={st.pullComp} {...lim("pullComp")} unit="mm" onChange={(v) => up({ pullComp: v })} />
                 </Row>
                 <Row label={t("filum.pannelli.underlay")}>
                   <Toggle on={st.coverUnderlay} onChange={(v) => up({ coverUnderlay: v })} />
@@ -1024,7 +1027,7 @@ function StitchOptions({ o }: { o: DesignObject }) {
             </button>
           </div>
           <Row label={t("filum.pannelli.split_longer")} title={t("filum.pannelli.split_stitches_longer_than_this_3")}>
-            <Num value={st.maxLength ?? 0} step={0.5} min={0} max={12} unit="mm" onChange={(v) => up({ maxLength: v || undefined })} />
+            <Num value={st.maxLength ?? 0} {...lim("maxLength")} unit="mm" onChange={(v) => up({ maxLength: v || undefined })} />
           </Row>
           <Row label={t("filum.pannelli.bean_pattern")} title={t("filum.pannelli.back_and_forth_repeats_per_2")}>
             <PatternInput
@@ -1315,7 +1318,8 @@ function RandomLength({ value, onChange, onShuffle }: { value: number; onChange:
         <Toggle on={value > 0} onChange={(on) => onChange(on ? 10 : 0)} />
         {value > 0 && (
           <>
-            <Num value={value} step={5} min={1} max={90} digits={0} unit="%" onChange={onChange} />
+            {/* NOVAstitch (05/12): the same range for a fill and a running stitch (nova/core/stitchLimits.ts) */}
+            <Num value={value} {...panelRange("fill", "randomLength")} digits={0} unit="%" onChange={onChange} />
             <button className="btn sm ghost" title={t("filum.pannelli.another_random_pattern")} onClick={onShuffle}>
               {t("filum.pannelli.shuffle")}
             </button>

@@ -65,5 +65,11 @@
   "core.guide.line": "Guide line",
   "core.guide.line_break": "Guide line · Shift: break the curve",
   "core.route.routed": "{name} (routed)",
-  "core.route.redwork": "{name} (redwork)"
+  "core.route.redwork": "{name} (redwork)",
+  "core.limits.not_a_number": "{field}: «{value}» is not a number",
+  "core.limits.too_small": "{field}: {value} is below the minimum, {min}",
+  "core.limits.too_big": "{field}: {value} is above the maximum, {max}",
+  "core.limits.whole": "{field}: {value} must be a whole number",
+  "core.limits.even": "{field}: {value} must be an even number",
+  "core.limits.odd": "{field}: {value} must be an odd number"
 }
