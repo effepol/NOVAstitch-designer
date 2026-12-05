@@ -160,8 +160,30 @@ class Column {
     out.push(this.at(d1));
     return out;
   }
+  /** The outline's edges by bands of height: a point's ray meets only the edges of its band. */
+  private rows: { y0: number; h: number; rows: [Vec2, Vec2][][] } | null = null;
+  /** Whether q is inside the outline: the same test as inside(), on the edges of q's band only. */
+  contains(q: Vec2): boolean {
+    if (!this.rows) {
+      const o = this.outline;
+      const [y0, y1] = [this.box[1], this.box[3]];
+      const n = Math.max(1, Math.min(256, Math.ceil(Math.sqrt(o.length) * 2)));
+      const h = Math.max((y1 - y0) / n, 1e-12);
+      const row = (y: number) => Math.max(0, Math.min(n - 1, Math.floor((y - y0) / h)));
+      const rows: [Vec2, Vec2][][] = Array.from({ length: n }, () => []);
+      for (let i = 0, j = o.length - 1; i < o.length; j = i++)
+        for (let k = row(Math.min(o[i][1], o[j][1])); k <= row(Math.max(o[i][1], o[j][1])); k++) rows[k].push([o[i], o[j]]);
+      this.rows = { y0, h, rows };
+    }
+    const b = this.rows;
+    if (q[1] < this.box[1] || q[1] > this.box[3]) return false;
+    let c = false;
+    for (const [p, t] of b.rows[Math.max(0, Math.min(b.rows.length - 1, Math.floor((q[1] - b.y0) / b.h)))])
+      if (p[1] > q[1] !== t[1] > q[1] && q[0] < ((t[0] - p[0]) * (q[1] - p[1])) / (t[1] - p[1]) + p[0]) c = !c;
+    return c;
+  }
   holds(q: Vec2, tol = 0.05): boolean {
-    return this.nearBox(q, tol) && (inside(this.outline, q) || distToPoly(this.outline, q) <= tol);
+    return this.nearBox(q, tol) && (this.contains(q) || distToPoly(this.outline, q) <= tol);
   }
 }
 
@@ -193,7 +215,7 @@ export function sequence(pieces: Piece[], start: Vec2 | null, end: Vec2 | null, 
   for (let i = 0; i < n; i++)
     for (let j = i + 1; j < n; j++) {
       if (touches.some((t) => (t.a === i && t.b === j) || (t.a === j && t.b === i))) continue;
-      const shared = cols[i].outline.filter((q) => cols[j].nearBox(q) && inside(cols[j].outline, q));
+      const shared = cols[i].outline.filter((q) => cols[j].nearBox(q) && cols[j].contains(q));
       if (!shared.length) continue;
       // the shared corner nearest their middle: inside both
       const c: Vec2 = [shared.reduce((x, q) => x + q[0], 0) / shared.length, shared.reduce((y, q) => y + q[1], 0) / shared.length];
