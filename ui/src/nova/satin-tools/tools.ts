@@ -243,7 +243,7 @@ function warnUncovered(): void {
   if (g && groupOffers(useStore.getState().doc, g).uncovered) toast("m.split.uncovered");
 }
 
-/** Where a line's end goes: the nearest point of the outline, or of another cut (a T ends on its base). */
+/** Where a line's end goes, a cut's or a direction's: the nearest point of the outline, or of a cut (a T ends on its base; decision of 05/12 for directions). */
 function snapEnd(o: DesignObject, p: Vec2, self: number): Vec2 {
   let best = snapToOutline(o, p);
   let bd = Math.hypot(best[0] - p[0], best[1] - p[1]);
@@ -338,20 +338,20 @@ function splitPointer(e: ToolPointerEvent): void {
     // the right button draws a direction line, except in Assisted (there the direction is automatic)
     const kind = e.button === 2 ? "direction" : "cut";
     if (kind === "direction" && currentMode() === "assisted") return;
-    const p = snapToOutline(o, e.p);
+    const p = kind === "cut" ? snapToOutline(o, e.p) : snapEnd(o, e.p, -1);
     pending = { line: [p, p], kind };
     return;
   }
   if (!o) return;
-  // ends stay on the outline: the pointer's nearest point of it
+  // ends stay on the outline or on a cut: the pointer's nearest point of them
   if (dragging) {
     const l = lines[dragging.index];
     const line: Line = [l.line[0], l.line[1]];
-    line[dragging.end] = l.kind === "cut" ? snapEnd(o, e.p, dragging.index) : snapToOutline(o, e.p);
-    // the T's ending on this cut slide along with it (decision of 01/12)
+    line[dragging.end] = snapEnd(o, e.p, dragging.index);
+    // the T's and the directions ending on this cut slide along with it (decisions of 01/12 and 05/12)
     if (l.kind === "cut")
       lines.forEach((x, i) => {
-        if (i === dragging!.index || x.kind !== "cut") return;
+        if (i === dragging!.index) return;
         const moved: Line = [x.line[0], x.line[1]];
         let changed = false;
         for (const end of [0, 1] as const) {
@@ -370,7 +370,7 @@ function splitPointer(e: ToolPointerEvent): void {
     return;
   }
   if (!pending) return;
-  pending.line = [pending.line[0], pending.kind === "cut" ? snapEnd(o, e.p, -1) : snapToOutline(o, e.p)];
+  pending.line = [pending.line[0], snapEnd(o, e.p, -1)];
   if (e.kind !== "up") return;
   const [a, b] = pending.line;
   // a click without a drag adds no line
