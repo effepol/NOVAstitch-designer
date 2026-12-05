@@ -2,7 +2,7 @@
 //! app's identifier), worked out without Tauri so the command line finds it too.
 
 use std::ffi::OsString;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// The app's identifier (src-tauri/tauri.conf.json): the name of its data folder.
 pub const IDENTIFIER: &str = "app.novastitch.designer";
@@ -31,6 +31,17 @@ pub fn data_dir_from(os: &str, var: impl Fn(&str) -> Option<OsString>) -> Option
 /// The app's data folder on this computer; None if the environment does not say where it is.
 pub fn data_dir() -> Option<PathBuf> {
     data_dir_from(std::env::consts::OS, |k| std::env::var_os(k))
+}
+
+/// The command line beside the program, for «Copia la configurazione per Claude»: on Windows the
+/// installer puts `novastitch.exe` in the program's folder (externalBin). Elsewhere the command line
+/// is a file of its own, so None; None too if it is not there.
+pub fn cli_beside(os: &str, program: &Path) -> Option<PathBuf> {
+    if os != "windows" {
+        return None;
+    }
+    let cli = program.parent()?.join("novastitch.exe");
+    cli.is_file().then_some(cli)
 }
 
 #[cfg(test)]
@@ -66,5 +77,16 @@ mod tests {
         assert_eq!(rel, PathBuf::from("/home/anna/.config/app.novastitch.designer"));
         assert_eq!(data_dir_from("linux", env(&[("HOME", "anna")])), None);
         assert_eq!(data_dir_from("windows", env(&[("HOME", "/home/anna")])), None);
+    }
+
+    #[test]
+    fn the_command_line_beside_the_program() {
+        let dir = crate::test_dir("cli-beside");
+        let program = dir.join("NOVAstitch Designer.exe");
+        assert_eq!(cli_beside("windows", &program), None, "not there: None");
+        std::fs::write(dir.join("novastitch.exe"), b"").unwrap();
+        assert_eq!(cli_beside("windows", &program), Some(dir.join("novastitch.exe")));
+        assert_eq!(cli_beside("linux", &program), None, "Linux: a file of its own");
+        assert_eq!(cli_beside("macos", &program), None);
     }
 }
