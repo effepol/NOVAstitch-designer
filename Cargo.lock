@@ -1001,6 +1001,7 @@ name = "filum-cli"
 version = "0.5.0"
 dependencies = [
  "filum-core",
+ "nova-ponte",
  "serde_json",
 ]
 
@@ -2227,6 +2228,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "650eef8c711430f1a879fdd01d4745a7deea475becfb90269c06775983bbf086"
 
 [[package]]
+name = "nova-ponte"
+version = "0.1.0"
+dependencies = [
+ "getrandom 0.3.4",
+ "serde_json",
+]
+
+[[package]]
 name = "nova-schema-gen"
 version = "0.2.1"
 dependencies = [
@@ -2239,6 +2248,8 @@ dependencies = [
 name = "novastitch-designer"
 version = "0.5.0"
 dependencies = [
+ "nova-ponte",
+ "serde_json",
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",

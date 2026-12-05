@@ -15,6 +15,9 @@ use std::process::ExitCode;
 
 use filum_core::{io, optimize, Document, Engine};
 
+// NOVAstitch module p (05/12): `novastitch mcp`, the server an assistant app starts
+mod mcp;
+
 /// `println!` that stops quietly when the reader goes away (`novastitch formats | head`)
 /// instead of panicking on the closed pipe.
 macro_rules! out {
@@ -126,6 +129,7 @@ fn run(args: Vec<String>) -> Result<(), String> {
             save(&doc, &mut engine, &args[2])?;
             info(&doc, &mut engine)?;
         }
+        Some("mcp") => mcp::run()?,
         Some("formats") => {
             for f in io::formats() {
                 out!(

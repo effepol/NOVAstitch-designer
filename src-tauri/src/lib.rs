@@ -5,6 +5,8 @@
 use std::sync::Mutex;
 
 mod nova_files;
+// NOVAstitch module p (05/12): the assistant bridge
+mod nova_ponte;
 
 
 /// Files waiting to be opened by the editor: the ones Filum was started
@@ -59,13 +61,18 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_opener::init())
+        // NOVAstitch module p (05/12): the assistant bridge keeps its state and closes with the window
+        .setup(|app| nova_ponte::init(app))
         .invoke_handler(tauri::generate_handler![
             startup_files,
             nova_files::nova_project_write,
             nova_files::nova_project_read,
             nova_files::nova_project_rename,
             nova_files::nova_project_remove,
-            nova_files::nova_project_list
+            nova_files::nova_project_list,
+            nova_ponte::nova_ponte_start,
+            nova_ponte::nova_ponte_stop,
+            nova_ponte::nova_ponte_reply
         ])
         .build(tauri::generate_context!())
         .expect("error while running Filum");

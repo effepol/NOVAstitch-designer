@@ -1,0 +1,13 @@
+[package]
+# NOVAstitch module p (assistant bridge): the protocol shared by `novastitch mcp` (crates/cli)
+# and the desktop app (src-tauri/src/nova_ponte.rs). Starting file from module 0 (05/12):
+# module p writes its contents. No dependency on Tauri: the command line uses it too.
+name = "nova-ponte"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+serde_json.workspace = true
+getrandom = "0.3"
