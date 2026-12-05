@@ -8,6 +8,7 @@ import { registerStitchFields } from "../core/stitchTypes";
 import { reloadVarieties, setSources, shippedFiles, tauriFolderReader } from "./load";
 import { SET_COMMAND, VarietyFields } from "./Panel";
 import { applyVariety, type SetParams } from "./varieties";
+import { registerHidden } from "./hidden";
 import "./texts";
 import it from "./it.json";
 import en from "./en.json";
@@ -18,6 +19,7 @@ export function installVarieties(): () => void {
     registerCommand<SetParams>({ id: SET_COMMAND, label: { it: it["n.command.set"], en: en["n.command.set"] }, apply: applyVariety }),
     registerStitchFields({ id: "n.fill", module: "n", type: "fill", place: "beforeUnderlay", Fields: VarietyFields }),
     registerStitchFields({ id: "n.satin", module: "n", type: "satin", place: "beforeUnderlay", Fields: VarietyFields }),
+    registerHidden(),
   ];
   return () => offs.forEach((off) => off());
 }
