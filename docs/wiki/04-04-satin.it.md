@@ -35,7 +35,7 @@ Valgono per tutti e quattro i tipi. I valori iniziali sono quelli di Ink/Stitch;
 | **Punto corto** | Nelle curve strette un punto sì e uno no si accorcia di questa parte, dove i punti si avvicinano più della distanza | 15 %, 0,25 mm | 0–90 %, 0–2 mm |
 | **Comp. push** | Tira dentro le estremità della colonna: i satin spingono fuori il tessuto dove cominciano e finiscono | 0 mm | da 0 a 3 mm |
 | **Trama** | Larghezza casuale (più larga **%+**, più stretta **%−**) e distanza casuale (**%↔**) per un aspetto fatto a mano; **Mescola** dà un altro motivo | 0 | |
-| **Direzione** | Le guide di direzione dei punti: **Attraverso** se non ce ne sono. **Modifica** apre lo strumento **Direzione dei punti** ([4.8](04-08-direction.it.md)) | | |
+| **Direzione** | Le guide di direzione dei punti: **Attraverso** se non ce ne sono. **Modifica** apre lo strumento **Direzioni** ([4.8](04-08-direction.it.md)) | | |
 | **Inverti** | Cuce la colonna nel verso opposto | spento | |
 
 Per le colonne a **due binari** ci sono anche:

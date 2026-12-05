@@ -17,7 +17,7 @@ Besides tatami ([4.5](04-05-tatami.en.md)), a closed shape can be filled in othe
 | **Meander** | A random walk over a lattice or one of the 75 Ink/Stitch tiles — quilted look, few stitches | stitch 2.5 mm |
 | **Flow** | Rows follow the picture's flow | 0.4 mm, 2.5 mm |
 
-The other cards of the group have a page of their own: **Carved** ([4.5](04-05-tatami.en.md)), **Shading** and **Gradient** ([4.9](04-09-gradients.en.md)), **Cross** and **Tartan** ([4.10](04-10-cross-tartan.en.md)). **Appliqué** is explained in chapter 6.
+The other cards of the group have a page of their own: **Carved** (a tatami with a carving, [4.7](04-07-varieties.en.md#carving)), **Shading** and **Gradient** ([4.9](04-09-gradients.en.md)), **Cross** and **Tartan** ([4.10](04-10-cross-tartan.en.md)). **Appliqué** is explained in chapter 6.
 
 ## The common options
 

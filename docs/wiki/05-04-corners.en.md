@@ -6,10 +6,7 @@ A sharp corner is a point where the column's edge turns by at least 30°. The bu
 
 ## Where they are
 
-The buttons appear when a satin column is selected:
-
-- in the **Properties** panel, on the **Direction** row;
-- in the context bar of the **Stitch direction** tool (`D`, [4.8](04-08-direction.en.md)).
+The buttons appear when a satin column is selected, in the **Properties** panel, on the **Direction** row ([4.8](04-08-direction.en.md#the-direction-row-in-the-properties-panel)).
 
 ## Step by step
 
@@ -52,7 +49,7 @@ If with the chosen style a piece would not be a column, nothing changes.
 ## Common mistakes
 
 - **«I can't see the buttons».** Select a satin column: the buttons are on the **Direction** row of the **Properties** panel.
-- **«It says the satin has no sharp corners».** Corners that turn less than 30° are not sharp corners: to guide the stitches there use the **Stitch direction** tool ([4.8](04-08-direction.en.md)).
+- **«It says the satin has no sharp corners».** Corners that turn less than 30° are not sharp corners: to guide the stitches there use the **Directions** tool ([4.8](04-08-direction.en.md)).
 - **«After Mitred the satin has become a group».** **Mitred**, **Capped** and **Overlap** make a **Split and direct** group. With `Ctrl+Z` you go back to the satin you had.
 - **«I changed style and my lines are still there».** A button changes only the corners' lines: yours are removed with the **Split and direct** tool (`Backspace` removes the last one).
 - **«I clicked and nothing changed».** With that style a piece would not be a column: try another style.

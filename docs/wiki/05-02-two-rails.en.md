@@ -7,7 +7,7 @@ The result is an ordinary two-rail satin column: its settings are explained in [
 ## Opening the tool
 
 - The `W` key;
-- the button in the toolbar, right after **Stitch direction**. Its tooltip says: «Two-rail satin: left click = straight point, right click = curved point, rail 1 and rail 2 in turn; Enter makes it, Esc cancels (W)».
+- the button in the toolbar, after **Directions**. Its tooltip says: «Two-rail satin: left click = straight point, right click = curved point, rail 1 and rail 2 in turn; Enter makes it, Esc cancels (W)».
 
 ## Step by step
 
@@ -42,7 +42,7 @@ The tool has no options in the context bar. The new satin has the starting setti
 ## Afterwards
 
 - The curves of the curved points are worked out from the neighbouring points. To retouch them use **Edit nodes** ([3.4](03-04-nodes.en.md)). On a two-rail satin, **Edit nodes** adds and removes points in pairs, on both rails.
-- The stitch direction is guided with **Stitch direction** ([4.8](04-08-direction.en.md)); sharp corners with the corner buttons ([5.4](05-04-corners.en.md)).
+- The stitch direction is guided with **Directions** ([4.8](04-08-direction.en.md)); sharp corners with the corner buttons ([5.4](05-04-corners.en.md)).
 
 ## Example: a comma
 

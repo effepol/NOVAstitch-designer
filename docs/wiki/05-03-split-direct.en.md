@@ -1,25 +1,39 @@
 # 5.3 Split and direct
 
-The **Split and direct** tool (`K`) turns a filled shape into satin columns. You draw the **cut lines** (brown), where the shape is to be split, and the **direction lines** (red), which set the stitch angle in the piece they lie in. Each piece becomes a two-rail satin. The program does not choose where to cut: it cuts where you drew.
+The **Split and direct** tool (`K`) turns a filled shape into satin columns. You draw the **cut lines** (green), where the shape is to be split, and the **direction lines** (red), which set the stitch angle in the piece they lie in. Each piece becomes a two-rail satin. The program does not choose where to cut: it cuts where you drew.
 
 It is for letters, logos and shapes that are to be sewn as satin columns rather than with a fill.
 
 ## Opening the tool
 
 - The `K` key;
-- the button in the toolbar, after **Two-rail satin**. Its tooltip says: «Split and direct: drag with the left button for cut lines (brown), with the right one for direction lines (red); Enter applies, Esc cancels (K)»;
+- the button in the toolbar, after **Two-rail satin**. Its tooltip says: «Split and direct: drag with the left button for cut lines (green), with the right one for direction lines (red); a click on a line selects it, Del deletes it; Enter applies, Esc cancels (K)»;
 - on a group already made: double-click one of its pieces, or **Edit lines** in the **Split and direct** panel (see below).
 
 ## Step by step
 
 1. With **Select** choose the filled shape to split.
 2. Press `K`. At the bottom of the canvas the program writes: «Split and direct · drag with the left button for a cut, with the right one for a direction · Enter applies».
-3. **Drag with the left button** across the shape: a cut line is made, brown. Its ends attach to the shape's outline; an end can also stop on another cut, as a T.
-4. **Drag with the right button** inside a piece: a direction line is made, red. The stitches of that piece take its angle.
-5. To move a line, drag one of its ends: it slides along the outline.
+3. **Drag with the left button** across the shape: a cut line is made, green. Its ends attach to the shape's outline; an end can also stop on another cut, as a T.
+4. **Drag with the right button** inside a piece: a direction line is made, red. The stitches of that piece take its angle. Its ends too attach to the outline, or to a cut when they touch one (see below).
+5. To move a line, drag one of its ends (the yellow dots): it slides along the outline, or along the cut it stops on.
 6. Press `Enter`: the shape is replaced by the satin columns.
 
-A grey line does not count: it is a cut that does not cross the shape, or a direction outside a piece. A plain click, without dragging, places no line.
+A grey line does not count: it is a cut that does not cross the shape, or a direction outside a piece.
+
+### Selecting and deleting a line
+
+A plain click on a line, without dragging, **selects** it: its ends turn white and larger. The click places no new line.
+
+- `Del` deletes the selected line. If the shape is already a group (see [Editing the group](#editing-the-group)), the group is made again at once and a single `Ctrl+Z` brings the line back.
+- `Backspace` removes the last line drawn, as before, even if it is not selected.
+- `Esc`, on a group, takes the selection off the line.
+
+Dragging from a line, instead, draws a new one from there: that is how a T cut is made from another cut.
+
+### Direction lines on cuts
+
+When you drag an end of a direction line near a cut, the end stops on the cut, as on a stretch of outline. When you then move that cut, the direction lines ending on it follow it and stay attached, like the T cuts. So a piece is not left with a direction that strays into the next piece.
 
 ### Keys
 
@@ -28,15 +42,29 @@ A grey line does not count: it is a cut that does not cross the shape, or a dire
 | Cut line | Drag with the left button |
 | Direction line | Drag with the right button |
 | Move a line | Drag one of its ends |
+| Select a line | Click the line |
+| Delete the selected line | `Del` |
 | Remove the last line | `Backspace` |
-| Remove all the lines | `Esc` |
+| Remove all the lines (shape not split yet) | `Esc` |
 | Apply | `Enter` |
 
 ### When something is wrong
 
-- **A piece in red.** «A piece is not a column (more than two ends, rails not facing each other, or a hole): it is red and is not sewn. The grey dashed cut solves it: click it to add it.» While there is a red piece, `Enter` does nothing.
+- **A piece in red.** «A piece is not a column (more than two ends, rails not facing each other, or a hole): it is red and is not sewn. The grey dashed cut solves it: click it to add it.» While there is a red piece, `Enter` does nothing. Before colouring a piece red the program tries to save it by itself (see [When a piece turns red](#when-a-piece-turns-red)).
 - **A piece without a direction line.** The program makes it all the same and warns: «One or more parts have no direction line: their stitches follow the shape, across its middle line. Check that this is right.»
 - **A shape that cannot be split.** «This shape cannot be turned into satins.»
+
+## When a piece turns red
+
+A piece becomes a satin column when it has two **rails**, the two edges the stitches run along, and two **ends**, where the column starts and finishes. Usually the program takes the sides of the piece made by the cuts as ends, and the sides made by the shape's outline as rails. How far across the edge a cut must be to act as an end is set by a rule on the angles (30°), which stays the same.
+
+If with this rule a piece is not a column, the program tries a **wider rule**: it takes some sides made by the cuts, which would otherwise be ends, as rails.
+
+- It starts from the straightest sides and changes as few as it can.
+- Between two choices it picks the rails that face each other best.
+- It saves the piece only if a true column comes out: the stitches stay inside the piece and do not fan out from a single point. Otherwise the piece stays red.
+- With the same lines the result is always the same.
+- A piece that touches no cut is left alone: for example a «t» with no cuts, its stem and bar crossing, stays red. There you need a cut of your own.
 
 ## The result
 
@@ -60,9 +88,9 @@ The group's sewing starts exactly on the start and ends exactly on the end you p
 
 ## Editing the group
 
-The group stays editable. Select it and press `K` (or double-click a piece, or **Edit lines**): its lines come back on the canvas, with the **start** (green circle) and the **end** (purple square). The text at the bottom says: «Split and direct · drag the lines, the start (circle) and the end (square) · Backspace takes the last line away».
+The group stays editable. Select it and press `K` (or double-click a piece, or **Edit lines**): its lines come back on the canvas, with the **start** (green circle) and the **end** (purple square). The text at the bottom says: «Split and direct · drag the lines, the start (circle) and the end (square) · a click on a line selects it, Del deletes it · Backspace takes the last one away».
 
-- Move, add or remove a line: the group is made again at once, without `Enter`. Every change is one step of `Ctrl+Z`.
+- Move, add or remove a line: the group is made again at once, without `Enter`. Every change is one step of `Ctrl+Z`. To remove any line, click it and press `Del`; `Backspace` removes the last one.
 - Drag the start or the end to another point of the shape: the order of the pieces, their direction and the links change. If you do not move them, the program chooses them: the start near the object sewn before, the end near the one sewn after; and it updates them when those objects change.
 - If a link still stays uncovered, the program warns: «With this start and end a link stays uncovered (sewn over a satin already made). If there is one, the grey T cut solves it: click it to add it; otherwise move the start or the end.»
 
@@ -72,9 +100,34 @@ The colour you give the group stays when you move the start and the end, or chan
 
 If you change the settings of a single piece by hand, at the next change of the lines it will be like the others again. If you delete or reshape a piece or a link by hand, the group becomes plain satins: «A piece of the «Split and direct» group was changed by hand: the group is now plain satins.» One `Ctrl+Z` brings back the piece and the group.
 
+## Direction lines only: the Directions tool
+
+Next to **Split and direct** there is the **Directions** tool (`D`). On a «Split and direct» group it works on the direction lines only: the cuts stay visible but cannot be moved, selected or deleted, and have no dots at their ends. It is for correcting the stitch angle without the risk of moving a cut.
+
+- Drag, with the left or the right button, inside a piece: a direction line is made.
+- Drag an end of a direction line to move it; it stops on the outline or on a cut, as in **Split and direct**.
+- Click a direction line to select it, `Del` to delete it, `Backspace` to remove the last direction line.
+
+The text at the bottom says: «Directions · drag a direction line (red); the cuts stay where they are · a click on a line selects it, Del deletes it · Backspace takes the last one away». The group is made again at every change, as with **Split and direct**.
+
+On a plain satin **Directions** places the column's direction guides ([4.8](04-08-direction.en.md)). On a fill, or on a filled shape not split yet, it does nothing: it only says «Direction guides are for satin columns».
+
+## The colours of the lines
+
+| Colour | What it is |
+|---|---|
+| Green | Cut line |
+| Red | Direction line |
+| Yellow | End of a line, to drag |
+| White, larger | Ends of the selected line |
+| Grey | A line that does not count: a cut not crossing the shape, a direction outside a piece |
+| Grey dashed | A cut offered by the program: click it to add it |
+| Piece coloured red | A piece that is not a column and is not sewn |
+| Green circle, purple square | Start and end of a group |
+
 ## The Split and direct panel
 
-Open **View ▸ Split and direct**: the panel is added to the tabs of the left panel. With a group selected it says how many pieces and links it has (««Split and direct» group: 3 pieces, 2 links.»), reminds you how the lines are edited and warns if a piece was changed by hand.
+Open **View ▸ Split and direct**: the panel is added to the tabs of the left panel. With a group selected it says how many pieces and links it has (««Split and direct» group: 3 pieces, 2 links.»), reminds you how the lines are edited («… (Del the line selected, Backspace the last one); with «Directions» only the direction lines. The green circle is the start, the purple square the end…») and warns if a piece was changed by hand.
 
 | Option | What it does | At the start | Values |
 |---|---|---|---|
@@ -98,4 +151,6 @@ Open **View ▸ Split and direct**: the panel is added to the tabs of the left p
 - **«The line is grey».** It does not count: the cut must cross the shape, the direction must lie inside a piece.
 - **«I press Enter and nothing happens».** There is a red piece: click the grey dashed cut, or add a cut of your own.
 - **«The stitches of a piece run crooked».** The piece has no direction line: draw one with the right button.
+- **«With Directions I can't move a cut».** That is intended: **Directions** leaves the cuts where they are. For the cuts use **Split and direct** (`K`).
+- **«I deleted the wrong line».** On a group, `Ctrl+Z` brings it back.
 - **«The group is no longer made again».** You changed a piece by hand, or pressed **Unlink**: they are now plain satins.

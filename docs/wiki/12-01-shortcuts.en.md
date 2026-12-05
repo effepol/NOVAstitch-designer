@@ -50,14 +50,14 @@ The keys do not act on the design while you are typing in a field (a number, a n
 | `E` | **Ellipse** |
 | `T` | **Lettering** |
 | `G` | **Gradient** |
-| `D` | **Stitch direction** |
+| `D` | **Directions** ([4.8](04-08-direction.en.md), [5.3](05-03-split-direct.en.md#direction-lines-only-the-directions-tool)) |
 | `B` | **Shape builder** |
 | `W` | **Two-rail satin** ([5.2](05-02-two-rails.en.md)) |
 | `K` | **Split and direct** ([5.3](05-03-split-direct.en.md)) |
 | `N` | **Manual** ([4.3](04-03-manual.en.md)) |
 | `Esc` | Back to **Select**; if **Select** is already active, clears the selection |
 
-**Two-rail satin**, **Split and direct** and **Manual** are not in the **Tools** menu: you choose them with their key or with their button in the toolbar.
+In the **Tools** menu, **Directions**, **Two-rail satin**, **Split and direct** and **Manual** come after **Gradient**.
 
 ## Edit
 
@@ -156,6 +156,34 @@ Everything is explained in [3.1](03-01-select.en.md).
 | Wheel (Satin column) | Width of the next point; over a point already placed, its width. With `Ctrl` the wheel zooms the view |
 
 See [3.2](03-02-pen.en.md) and [5.1](05-01-satin-column.en.md).
+
+## Split and direct and Directions
+
+With **Split and direct** (`K`):
+
+| Key | What it does |
+|---|---|
+| Drag with the left button | A cut line (green) |
+| Drag with the right button | A direction line (red) |
+| Click a line | Selects it: its ends turn white |
+| `Del` | Deletes the selected line |
+| `Backspace` | Removes the last line |
+| `Enter` | Applies: the shape becomes satin columns |
+| `Esc` | On a group, clears the selection; on a shape not split yet, removes all the lines |
+
+With **Directions** (`D`) on a «Split and direct» group the same keys work, but on the direction lines only: the cuts stay where they are. On a satin column:
+
+| Key | What it does |
+|---|---|
+| Drag across | A direction guide |
+| `Shift` while dragging | Angles in 15° steps |
+| Click the column | A guide straight across the column |
+| Click a guide | Selects it |
+| `Del` | Deletes the selected guide |
+| `Alt`+click on a guide | Deletes it |
+| `Backspace` | Removes the last guide |
+
+See [5.3](05-03-split-direct.en.md#keys) and [4.8](04-08-direction.en.md#selecting-and-deleting-a-guide).
 
 ## Edit nodes
 

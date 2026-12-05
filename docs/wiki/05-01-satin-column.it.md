@@ -64,7 +64,7 @@ Seleziona una colonna satin aperta di una linea sola, scegli la **Colonna satin*
 
 - La larghezza di una colonna di una linea sola si cambia nel pannello **Proprietà** ([4.4](04-04-satin.it.md)), oppure con lo strumento **Seleziona**: con la colonna selezionata, `[` e `]` la cambiano di 0,2 mm (con `Maiusc` 0,6 mm).
 - I punti si spostano con **Modifica nodi** ([3.4](03-04-nodes.it.md)).
-- La direzione dei punti si guida con lo strumento **Direzione dei punti** ([4.8](04-08-direction.it.md)); gli angoli vivi con i pulsanti degli angoli ([5.4](05-04-corners.it.md)).
+- La direzione dei punti si guida con lo strumento **Direzioni** ([4.8](04-08-direction.it.md)); gli angoli vivi con i pulsanti degli angoli ([5.4](05-04-corners.it.md)).
 
 ## Esempio: una colonna che si assottiglia
 

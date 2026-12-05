@@ -71,7 +71,7 @@ Passando con il mouse su un pulsante compare il suo nome con il tasto. Gli strum
 | Curvatura | `U` | Disegnare un tracciato morbido che passa per i punti cliccati |
 | Mano libera | `F` | Disegnare a mano libera |
 | Colonna satin | `S` | Disegnare una colonna satin |
-| Direzione dei punti | `D` | Guidare l'angolo dei punti di un satin |
+| Direzioni | `D` | Guidare l'angolo dei punti di un satin, o le linee di direzione di un gruppo «Dividi e dirigi» |
 | Satin a due binari | `W` | Disegnare un satin cliccando i due bordi |
 | Dividi e dirigi | `K` | Dividere una forma piena in colonne satin, ognuna con la sua direzione |
 | Manuale | `N` | Mettere i punti uno per uno |

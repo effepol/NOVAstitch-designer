@@ -12,7 +12,7 @@ Le schede dei tipi di punto non trasformano un altro oggetto in punti manuali: n
 
 ## Lo strumento Manuale
 
-È nella barra degli strumenti, dopo **Direzione dei punti**; il tasto è `N`.
+È nella barra degli strumenti, dopo **Direzioni**; il tasto è `N`.
 
 1. Premi `N`.
 2. Clicca dove l'ago deve entrare, un punto dopo l'altro.

@@ -18,16 +18,13 @@ The starting values are Ink/Stitch's; the fabric preset can change some of them.
 | **Gap rows** | Extra rows sewn past the end of each section, so no gap opens between sections on stretchy fabric; always an even number | 0 | 0 to 10 |
 | **Sewing order** | **One way**: from the top row down, the fabric is pushed one way only. **Centre out**: from the middle out to both sides. **Ink/Stitch**: least travel, often in two halves that meet in the middle | One way | |
 | **Skip last** | Leaves out the last stitch of every row, which sits next to the first of the next one: less build-up at the edges | off | |
-| **Carving** | The needle points line up into a pattern, for an embossed look: **None**, **Diamonds**, **Waves**, **Chevrons**, **Bricks**, **Circles**, with their size | None, 6 mm | 1 to 40 mm |
 | **Staggers** | Rows repeat their needle pattern every N rows | 4 | 1 to 12 |
 | **Gradient end** | The row spacing at the far end: the fill goes from dense to open ([4.9](04-09-gradients.en.md)); 0 = off | 0 | |
 | **Pull comp.** | Rows grow at both ends by this much (mm) plus a share of their length (%) | 0 mm, 0 % | %: 0 to 30 |
 
 The angle and the row spacing can also be changed from the context bar, at the top, with **Fill angle** and the spacing next to it, or on the canvas: with the **Select** tool and a single object selected, the centre of the shape has a handle that turns the angle and one that changes the row spacing. Still with **Select** and a single fill selected, the `[` and `]` keys turn the angle by 5° (with `Shift` by 15°).
 
-The **Carved** card is a tatami with carving already on (Diamonds).
-
-**Variety**, just above the underlay, is explained in [4.7](04-07-varieties.en.md).
+**Variety**, just above the underlay, is explained in [4.7](04-07-varieties.en.md). The **carving** is chosen there too, the embossed pattern of the needle points (**Diamonds**, **Waves**, **Chevrons**, **Bricks**, **Circles**) with its size: the tatami's options no longer have a separate **Carving** field ([4.7](04-07-varieties.en.md#carving)). The **Carved** card is a tatami with the **Diamonds** carving already chosen.
 
 ## The underlay
 
