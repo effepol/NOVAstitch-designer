@@ -72,6 +72,7 @@ This manual describes version 0.5, in Studio mode.
 
 - [7.1 The Lettering tool](07-01-text.en.md)
 - [7.2 Lettering tools](07-02-text-tools.en.md)
+- [7.3 The Font Creator](07-03-font-creator.en.md)
 
 **8. Stitch order**
 
