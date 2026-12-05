@@ -2,7 +2,7 @@
 // Signor Poletti, his cuts and directions and the two symmetric variants, drawn as a user
 // draws it. After each line the preview works out the pieces only (the red ones): at most
 // 2 s each. Enter, after the drawing, works out the rest (sewing order, links, T's): at most
-// 6 s. The time from nothing is printed. The same drawing with the same lines always gives the
+// 6 s (8 s for the all-left copy without directions). The time from nothing is printed. The same drawing with the same lines always gives the
 // same pieces (with and without the memory, after other drawings in between).
 
 import { check, done } from "../core/testkit";
@@ -37,6 +37,9 @@ const timed = <X>(f: () => X): [X, number] => {
 
 const PREVIEW = 2000;
 const ENTER = 6000;
+// the symmetric copy made for the test, all left and with no directions (not a real drawing): 8 s
+// (decision of the Signor Poletti, 05/12: its time changes with the machine, 5.4–6.8 s on 4 cores)
+const ENTER_SLOW: Record<string, number> = { "sinistra senza direzioni": 8000 };
 for (const name of ["sua", "sinistra", "destra"] as const)
   for (const withDirs of [true, false]) {
     const tag = `${name}${withDirs ? "" : " senza direzioni"}`;
@@ -61,7 +64,8 @@ for (const name of ["sua", "sinistra", "destra"] as const)
     clearSplitMemory();
     const [fresh, zero] = timed(() => planSplit(doc, params));
     console.log(`     tribale ${tag}: Invio ${enter} ms, da zero ${zero} ms; ${p?.parts} pezzi, ${p?.blocked.length} rossi, ${p?.uncovered} collegamenti scoperti`);
-    check(!!p && enter <= ENTER, `tribale ${tag}: Enter within ${ENTER} ms (${enter} ms)`);
+    const limit = ENTER_SLOW[tag] ?? ENTER;
+    check(!!p && enter <= limit, `tribale ${tag}: Enter within ${limit} ms (${enter} ms)`);
     check(shapeOf(fresh) === shapeOf(p), `tribale ${tag}: the same pieces with and without the memory`);
     if (name === "sua") {
       // after other drawings were worked out in between, and twice in a row
