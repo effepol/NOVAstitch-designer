@@ -1,6 +1,6 @@
 // Delete (Canc) for a module's drawing tool (05/12, for module m's «Direzioni», Dividi e dirigi): a tool that asks
 // for it (deleteKey: true) gets "Delete"; if it does not use it, it gets "Backspace" as before. A tool that does
-// not ask (module d's manual stitch, module m's satin tools) gets "Backspace" only, exactly as before.
+// not ask (module d's manual stitch, module m's two-rail satin) gets "Backspace" only, exactly as before.
 
 import { check, done } from "./testkit";
 import { readFileSync } from "node:fs";
@@ -36,6 +36,8 @@ check(!toolDeleteKey("nobody") && !toolKey("nobody", "Delete"), "no such tool: f
 // the canvas uses it; today's tools do not ask (their onKey takes any other key as Enter)
 const canvas = src("canvas", "Canvas.tsx");
 check(/if \(e\.key === "Delete" \? toolDeleteKey\(st\.tool\) : toolKey\(st\.tool, e\.key\)\) \{/.test(canvas) && !/e\.key === "Delete" \? "Backspace"/.test(canvas), "Canvas.tsx: Delete through toolDeleteKey, the other keys as before");
-for (const f of [["nova", "needle-path", "manualTool.ts"], ["nova", "satin-tools", "tools.ts"]]) check(!/deleteKey/.test(src(...f)), `${f.at(-1)}: does not ask for Delete, so it works exactly as before`);
+// module d's manual stitch does not ask (module m's satin tools: its own test, direzioni.test.ts, says which ask: m.split and
+// m.directions do, m.twoRails does not)
+check(!/deleteKey/.test(src("nova", "needle-path", "manualTool.ts")), "manualTool.ts: does not ask for Delete, so it works exactly as before");
 
 done("tasto Canc per gli strumenti dei moduli");
