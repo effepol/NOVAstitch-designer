@@ -44,5 +44,6 @@
   "m.directions.forSatin": "Direction guides are for satin columns",
   "m.hint.directions.select": "Directions · select a satin or a «Split and direct» group",
   "m.hint.directions.satin": "Directions · click or drag across for a guide · Shift: 15° · Alt-click deletes it · Del deletes the one selected",
-  "m.hint.directions.group": "Directions · drag a direction line (red); the cuts stay where they are · a click on a line selects it, Del deletes it · Backspace takes the last one away"
+  "m.hint.directions.group": "Directions · drag a direction line (red); the cuts stay where they are · a click on a line selects it, Del deletes it · Backspace takes the last one away",
+  "m.directions.outside": "Direction lines go from one edge of the shape to the other, their ends on the outline, without leaving it: this line was not made or moved."
 }
