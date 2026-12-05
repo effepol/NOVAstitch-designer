@@ -1,5 +1,5 @@
 // Module m — «Dividi e dirigi»: on the selected shape the user draws cut
-// lines (brown) and direction lines (red). m.split.apply cuts the shape where
+// lines (green) and direction lines (red). m.split.apply cuts the shape where
 // the cut lines cross it and turns each part into a two-rail satin whose
 // stitches follow the part's direction line. Nothing is chosen by the
 // program: where to cut and which way to sew is what the user drew; only a
@@ -54,7 +54,7 @@ export type Line = [Vec2, Vec2];
 export interface SplitParams {
   /** The shape to split (a fill: closed outlines). */
   id: string;
-  /** Cut lines (brown), each a segment; applied in order. */
+  /** Cut lines (green), each a segment; applied in order. */
   cuts: Line[];
   /** Direction lines (red): each sets the stitch angle of the part it lies in. */
   directions: Line[];

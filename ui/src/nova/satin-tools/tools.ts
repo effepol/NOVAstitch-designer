@@ -1,13 +1,18 @@
-// Module m on the canvas: «Satin a due binari» and «Dividi e dirigi» as drawing
-// tools of module 0's registry (they appear in Filum's tool rail). The tools
+// Module m on the canvas: «Satin a due binari», «Dividi e dirigi» and «Direzioni» as
+// drawing tools of module 0's registry (they appear in Filum's tool rail; «Direzioni»
+// takes the place of Filum's «Stitch direction», key D, decision of 05/12). The tools
 // only collect the clicks and draw the preview; the document changes through
 // the commands m.satin.fromClicks and m.split.apply (one undo step each).
 // Module c's cursor cross hooks onto them through lastPoint.
 
 import { Columns2 } from "lucide-react";
+import { StitchAngle } from "../../icons/stitch";
 import { SplitIcon } from "./icons";
 import { activeThreadOf, useStore } from "../../store";
 import type { DesignObject, PathNode, SplitGroup, SubPath, Vec2 } from "../../types";
+import { flattenSubPath, constrainAngle } from "../../lib/bezier";
+import { guideAcross, guideHit, guidesOf, isSatin, setGuides, type Guide } from "../../lib/satinGuides";
+import { unitIds } from "../../canvas/transform";
 import { groupOffers, groupPlan, splitGroupOf, splitGroupState } from "./group";
 import { registerDrawingTool, type LayerInfo, type ToolPointerEvent } from "../core/registry";
 import { runCommand } from "../core/commands";
@@ -17,13 +22,20 @@ import { draftStep, emptyDraft, previewOf, type TwoRailDraft } from "./twoRails"
 import { lineStatus, placeEnd, planSplit, regionsOf, snapToOutline, splitWarnings, type Line, type SplitPlan } from "./split";
 import "./texts";
 
-/** Colours of the preview: rail 1 blue, rail 2 orange, rungs grey, cut lines brown, direction lines red, lines that do not count grey. */
+/**
+ * Colours of the preview: rail 1 blue, rail 2 orange, rungs grey; cut lines bright green, direction
+ * lines bright red, their ends yellow, the ends of the line selected white and larger (decision of
+ * 05/12); lines that do not count grey. The cuts' green is lighter and yellower than the start's
+ * (a dark green circle), and a cut is a line: the two are not mistaken.
+ */
 export const COLORS = {
   rail1: "#1f6feb",
   rail2: "#f08c00",
   rung: "#8a8a8a",
-  cut: "#8b4513",
-  direction: "#d62828",
+  cut: "#00e676",
+  direction: "#ff1744",
+  vertex: "#ffd600",
+  selected: "#ffffff",
   invalid: "#a0a0a0",
   start: "#2b9348",
   end: "#6a4c93",
@@ -131,17 +143,27 @@ function twoRailsPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
 }
 
 // ---------------------------------------------------------------------------
-// «Dividi e dirigi»
+// «Dividi e dirigi» (K) and, on a «Dividi e dirigi» group, «Direzioni» (D)
 
-/** The lines drawn, in order: brown cuts and red directions, their ends on the shape's outline. */
+/** Which of the two tools is working the lines: «Dividi e dirigi» touches every line, «Direzioni» only the directions. */
+let tool: "split" | "directions" = "split";
+/** The lines drawn, in order: green cuts and red directions, their ends on the shape's outline. */
 let lines: { line: Line; kind: "cut" | "direction" }[] = [];
 let pending: { line: Line; kind: "cut" | "direction" } | null = null;
 /** An end of a drawn line being dragged (it slides along the outline). */
 let dragging: { index: number; end: 0 | 1 } | null = null;
+/** The line selected (a click on it): its ends white and larger; Canc/Del deletes it (decision of 05/12). */
+let selected: number | null = null;
+/** The line under the press, when the press started on it (a click without a drag selects it). */
+let pressed: number | null = null;
 const of = (kind: "cut" | "direction") => lines.filter((l) => l.kind === kind).map((l) => l.line);
+/** Whether the tool at work may move or delete line i: «Direzioni» leaves the cuts as they are. */
+const touchable = (i: number) => tool === "split" || lines[i]?.kind === "direction";
 
 /** The lines drawn so far (for the tests and the panel). */
 export const splitLines = (): { line: Line; kind: "cut" | "direction" }[] => lines.map((l) => ({ line: [l.line[0], l.line[1]], kind: l.kind }));
+/** The line selected, its index in splitLines() (for the tests). */
+export const selectedLine = (): number | null => selected;
 
 /** The «Dividi e dirigi» group the selection is (its lines are on the canvas, each change makes it again). */
 let editing: string | null = null;
@@ -168,6 +190,8 @@ function syncGroup(): SplitGroup | null {
     pending = null;
     dragging = null;
     movingEnd = null;
+    selected = null;
+    pressed = null;
   }
   return g;
 }
@@ -188,6 +212,8 @@ const resetSplit = () => {
   dragging = null;
   editing = null;
   movingEnd = null;
+  selected = null;
+  pressed = null;
 };
 
 /** Where the group starts and ends: its own points, else the program's (cached: the preview asks at every frame). */
@@ -280,11 +306,19 @@ function nearSegment(q: Vec2, c: Line, tol: number): boolean {
   return Math.hypot(c[0][0] + ex[0] * u - q[0], c[0][1] + ex[1] * u - q[1]) <= tol;
 }
 
+/** Take line i away: the selection follows the lines that stay. */
+function removeLine(i: number): void {
+  lines = lines.filter((_, k) => k !== i);
+  if (selected === i) selected = null;
+  else if (selected !== null && selected > i) selected--;
+}
+
 function splitPointer(e: ToolPointerEvent): void {
   const o = targetObject();
   const g = editing ? currentGroup() : null;
+  const cutting = tool === "split";
   // the group's start and end: dragged anywhere in the shape; order, ways and links follow
-  if (g && e.kind === "down") {
+  if (cutting && g && e.kind === "down") {
     const grab = 8 / e.scale;
     const ends = groupEnds(g);
     for (const which of ["start", "end"] as const) if (!movingEnd && Math.hypot(ends[which][0] - e.p[0], ends[which][1] - e.p[1]) <= grab) movingEnd = { which, at: e.p };
@@ -303,42 +337,48 @@ function splitPointer(e: ToolPointerEvent): void {
     return;
   }
   // a click on a grey T offered for an uncovered link takes it: an ordinary cut
-  if (g && e.kind === "down") {
+  if (cutting && g && e.kind === "down") {
     const grab = 8 / e.scale;
-    const near = groupOffers(useStore.getState().doc, g).proposals.find((c) => {
-      const t = alongCut(e.p, c);
-      if (t !== null) return true;
-      const ex: Vec2 = [c[1][0] - c[0][0], c[1][1] - c[0][1]];
-      const l2 = ex[0] * ex[0] + ex[1] * ex[1];
-      const u = Math.max(0, Math.min(1, ((e.p[0] - c[0][0]) * ex[0] + (e.p[1] - c[0][1]) * ex[1]) / (l2 || 1)));
-      return Math.hypot(c[0][0] + ex[0] * u - e.p[0], c[0][1] + ex[1] * u - e.p[1]) <= grab;
-    });
+    const near = groupOffers(useStore.getState().doc, g).proposals.find((c) => alongCut(e.p, c) !== null || nearSegment(e.p, c, grab));
     if (near) {
       lines.push({ line: [near[0], near[1]], kind: "cut" });
+      selected = null;
       commitGroup();
       return;
     }
   }
   // a click on the cut offered for a piece that is no column takes it
-  if (e.kind === "down" && o) {
+  if (cutting && e.kind === "down" && o) {
     const grab = 8 / e.scale;
     const offer = (blockedPlan()?.blocked ?? []).map((x) => x.cut).find((c): c is Line => !!c && nearSegment(e.p, c, grab));
     if (offer) {
       lines.push({ line: [offer[0], offer[1]], kind: "cut" });
+      selected = null;
       if (editing) commitGroup();
       return;
     }
   }
   if (e.kind === "down") {
     if (!o) return toast("m.split.selectShape", "error");
-    // pressing on an end of a line already drawn picks it up
+    // pressing on an end of a line already drawn picks it up (and selects the line)
     const grab = 8 / e.scale;
     for (let i = lines.length - 1; i >= 0 && !dragging; i--)
-      for (const end of [0, 1] as const) if (Math.hypot(lines[i].line[end][0] - e.p[0], lines[i].line[end][1] - e.p[1]) <= grab) dragging = { index: i, end };
-    if (dragging) return;
-    // the right button draws a direction line, except in Assisted (there the direction is automatic)
-    const kind = e.button === 2 ? "direction" : "cut";
-    if (kind === "direction" && currentMode() === "assisted") return;
+      if (touchable(i)) for (const end of [0, 1] as const) if (Math.hypot(lines[i].line[end][0] - e.p[0], lines[i].line[end][1] - e.p[1]) <= grab) dragging = { index: i, end };
+    if (dragging) {
+      selected = dragging.index;
+      return;
+    }
+    // pressing on a line: a click selects it, a drag draws a new line from there (a T from a cut)
+    pressed = null;
+    for (let i = lines.length - 1; i >= 0 && pressed === null; i--) if (touchable(i) && nearSegment(e.p, lines[i].line, grab)) pressed = i;
+    // «Direzioni» draws directions only; «Dividi e dirigi» the right button draws a direction line,
+    // except in Assisted (there the direction is automatic)
+    const kind = !cutting || e.button === 2 ? "direction" : "cut";
+    if (kind === "direction" && currentMode() === "assisted") {
+      if (pressed !== null) selected = pressed;
+      pressed = null;
+      return;
+    }
     const p = kind === "cut" ? snapToOutline(o, e.p) : snapEnd(o, e.p, -1);
     pending = { line: [p, p], kind };
     return;
@@ -374,34 +414,51 @@ function splitPointer(e: ToolPointerEvent): void {
   pending.line = [pending.line[0], snapEnd(o, e.p, -1)];
   if (e.kind !== "up") return;
   const [a, b] = pending.line;
-  // a click without a drag adds no line
+  // a click without a drag adds no line: on a line it selects it, elsewhere it leaves the selection
   const added = Math.hypot(b[0] - a[0], b[1] - a[1]) * e.scale >= 4;
   if (added) lines.push(pending);
+  selected = added ? null : pressed;
   pending = null;
+  pressed = null;
   if (added && editing) commitGroup();
 }
 
-function splitKey(key: "Enter" | "Escape" | "Backspace"): boolean {
+/** Enter, Esc, Backspace and Canc/Del: Backspace takes the last line away, Canc/Del the line selected (decision of 05/12). */
+type ToolKey = "Enter" | "Escape" | "Backspace" | "Delete";
+
+function splitKey(key: ToolKey): boolean {
   syncGroup();
-  if (editing) {
-    // a group: Backspace takes its last line away (made again at once); Enter has nothing to apply
-    if (key !== "Backspace" || !lines.length) return false;
-    lines = lines.slice(0, -1);
-    commitGroup();
+  // Canc/Del: the line selected; with none, the key is not used (module 0 then gives it as Backspace)
+  if (key === "Delete") {
+    if (selected === null || !lines[selected] || !touchable(selected)) return false;
+    removeLine(selected);
+    if (editing) commitGroup();
     return true;
+  }
+  if (key === "Backspace") {
+    // the last line the tool may take: «Direzioni» the last direction
+    let last = lines.length - 1;
+    while (last >= 0 && !touchable(last)) last--;
+    if (last < 0) return false;
+    removeLine(last);
+    if (editing) commitGroup();
+    return true;
+  }
+  if (editing) {
+    // a group: Esc lets the selected line go; Enter has nothing to apply
+    if (key === "Escape" && selected !== null) {
+      selected = null;
+      return true;
+    }
+    return false;
   }
   if (key === "Escape") {
     if (!lines.length && !pending) return false;
     resetSplit();
     return true;
   }
-  if (key === "Backspace") {
-    if (!lines.length) return false;
-    lines = lines.slice(0, -1);
-    return true;
-  }
   // Enter with nothing drawn changes nothing (a stray key does not convert the shape)
-  if (!lines.length) return false;
+  if (!lines.length || tool !== "split") return false;
   const id = target();
   if (!id) {
     toast("m.split.selectShape", "error");
@@ -424,6 +481,16 @@ function splitKey(key: "Enter" | "Escape" | "Backspace"): boolean {
   return true;
 }
 
+/** A line's ends: yellow, the selected line's white and larger. */
+function drawEnds(ctx: CanvasRenderingContext2D, ends: Vec2[], isSelected: boolean, px: number): void {
+  ctx.fillStyle = isSelected ? COLORS.selected : COLORS.vertex;
+  for (const p of ends) {
+    ctx.beginPath();
+    ctx.arc(p[0], p[1], (isSelected ? 5 : 3.5) * px, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
 function splitPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
   const px = 1 / info.scale;
   const o = targetObject();
@@ -435,6 +502,7 @@ function splitPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
     const list = all.filter((x) => x.kind === l.kind);
     return (l.kind === "cut" ? st.cuts : st.directions)[list.indexOf(l)];
   };
+  const cutting = tool === "split";
   // pieces that are no column: red, with the cut offered (grey, dashed; a click takes it)
   if (!pending && !dragging)
     for (const b of blockedPlan()?.blocked ?? []) {
@@ -445,7 +513,7 @@ function splitPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
       [...b.outline, b.outline[0]].forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])));
       ctx.fill();
       ctx.restore();
-      if (b.cut) strokeLine(ctx, b.cut[0], b.cut[1], COLORS.invalid, 2.5 * px, [5 * px, 3 * px]);
+      if (b.cut && cutting) strokeLine(ctx, b.cut[0], b.cut[1], COLORS.invalid, 2.5 * px, [5 * px, 3 * px]);
     }
   ctx.setLineDash([]);
   for (const l of all) {
@@ -455,7 +523,7 @@ function splitPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
   ctx.setLineDash([]);
   // a group's start (green circle) and end (purple square), to drag; the T's offered, grey and dashed
   const g = editing ? currentGroup() : null;
-  if (g) {
+  if (g && cutting) {
     for (const c of groupOffers(useStore.getState().doc, g).proposals) strokeLine(ctx, c[0], c[1], COLORS.invalid, 2.5 * px, [5 * px, 3 * px]);
     ctx.setLineDash([]);
     const ends = groupEnds(g);
@@ -467,19 +535,203 @@ function splitPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
     ctx.fillStyle = COLORS.end;
     ctx.fillRect(at("end")[0] - 4.5 * px, at("end")[1] - 4.5 * px, 9 * px, 9 * px);
   }
-  // the ends, to pick up and slide along the outline
-  for (const l of lines)
-    for (const p of l.line) {
-      ctx.fillStyle = ok(l) ? (l.kind === "cut" ? COLORS.cut : COLORS.direction) : COLORS.invalid;
-      ctx.beginPath();
-      ctx.arc(p[0], p[1], 3.5 * px, 0, Math.PI * 2);
-      ctx.fill();
-    }
+  // the ends of the lines the tool may move, to pick up and slide along the outline («Direzioni»: the cuts have none)
+  lines.forEach((l, i) => {
+    if (touchable(i)) drawEnds(ctx, l.line, i === selected, px);
+  });
 }
 
 // ---------------------------------------------------------------------------
+// «Direzioni» on a plain satin: the satin's guides, as Filum's «Stitch direction» made them
+// (lib/satinGuides): a click across the column puts a guide there, a drag draws one (Shift: steps
+// of 15°); its ends turn it, its middle moves it; Alt-click deletes it. Colours, selection and
+// Canc/Del as «Dividi e dirigi». On any other object only Filum's message: the guides are for satins.
 
-/** Registers both tools; returns the function that removes them. */
+type GuideDrag =
+  | { kind: "draw"; id: string; a: Vec2; b: Vec2 }
+  | { kind: "end"; id: string; index: number; end: 0 | 1; moved: boolean }
+  | { kind: "move"; id: string; index: number; start: Vec2; orig: Guide; moved: boolean };
+let guideDrag: GuideDrag | null = null;
+/** The guide selected: its satin and its index. */
+let guideSel: { id: string; index: number } | null = null;
+
+/** The guide selected (for the tests). */
+export const selectedGuide = (): { id: string; index: number } | null => guideSel;
+
+/** The plain satin selected (a piece of a «Dividi e dirigi» group is the group's, not this). */
+function plainSatin(): DesignObject | null {
+  const s = useStore.getState();
+  return s.doc.objects.find((o) => s.selection.includes(o.id) && isSatin(o) && !splitGroupOf(s.doc, o.id)) ?? null;
+}
+
+const distToPolyline = (pts: Vec2[], p: Vec2): number => {
+  if (pts.length === 1) return Math.hypot(p[0] - pts[0][0], p[1] - pts[0][1]);
+  let best = Infinity;
+  for (let i = 1; i < pts.length; i++) best = Math.min(best, segDist(p, pts[i - 1], pts[i]));
+  return best;
+};
+function segDist(q: Vec2, a: Vec2, b: Vec2): number {
+  const ex = b[0] - a[0];
+  const ey = b[1] - a[1];
+  const l2 = ex * ex + ey * ey;
+  const u = l2 < 1e-18 ? 0 : Math.max(0, Math.min(1, ((q[0] - a[0]) * ex + (q[1] - a[1]) * ey) / l2));
+  return Math.hypot(a[0] + ex * u - q[0], a[1] + ey * u - q[1]);
+}
+function insidePoly(poly: Vec2[], q: Vec2): boolean {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [a, b] = [poly[i], poly[j]];
+    if (a[1] > q[1] !== b[1] > q[1] && q[0] < ((b[0] - a[0]) * (q[1] - a[1])) / (b[1] - a[1]) + a[0]) c = !c;
+  }
+  return c;
+}
+
+/** Whether a press at p is on object o: a satin's column (its rails, or its line and width), a shape's inside or its lines. */
+function hitsObject(o: DesignObject, p: Vec2, tol: number): boolean {
+  const flat = o.paths.filter((sp) => sp.nodes.length >= 2).map((sp) => flattenSubPath(sp, 0.2));
+  if (!flat.length) return false;
+  if (o.stitch.type === "satin") {
+    if (flat.length === 1) return distToPolyline(flat[0], p) <= (o.stitch as { width: number }).width / 2 + tol;
+    const [a, b] = flat;
+    const d = (x: Vec2, y: Vec2) => Math.hypot(x[0] - y[0], x[1] - y[1]);
+    const back = d(a[0], b[0]) + d(a[a.length - 1], b[b.length - 1]) > d(a[0], b[b.length - 1]) + d(a[a.length - 1], b[0]);
+    return insidePoly([...a, ...(back ? b : [...b].reverse())], p) || flat.some((f) => distToPolyline(f, p) <= tol);
+  }
+  let inside = false;
+  o.paths.forEach((sp, i) => {
+    if (sp.closed && flat[i] && insidePoly(flat[i], p)) inside = !inside;
+  });
+  return inside || flat.some((f) => distToPolyline(f, p) <= tol);
+}
+
+/** The object under p, the topmost first (visible and not locked). */
+function objectAt(p: Vec2, tol: number): DesignObject | null {
+  const objs = useStore.getState().doc.objects;
+  for (let i = objs.length - 1; i >= 0; i--) if (objs[i].visible && !objs[i].locked && hitsObject(objs[i], p, tol)) return objs[i];
+  return null;
+}
+
+function guidesPointer(e: ToolPointerEvent): void {
+  const s = useStore.getState();
+  const grab = 8 / e.scale;
+  if (e.kind === "down") {
+    const sat = plainSatin();
+    if (sat) {
+      const hit = guideHit(guidesOf(sat), e.p, grab);
+      if (hit) {
+        // Alt-click deletes it (as in Filum)
+        if (e.alt) {
+          setGuides(sat.id, guidesOf(sat).filter((_, i) => i !== hit.index));
+          guideSel = null;
+          return;
+        }
+        guideSel = { id: sat.id, index: hit.index };
+        s.checkpoint();
+        guideDrag = hit.end === null ? { kind: "move", id: sat.id, index: hit.index, start: e.p, orig: guidesOf(sat)[hit.index], moved: false } : { kind: "end", id: sat.id, index: hit.index, end: hit.end, moved: false };
+        return;
+      }
+    }
+    // on a satin (the selected one, or another): a new guide; elsewhere it is selected, with Filum's message
+    const h = objectAt(e.p, grab);
+    const on = sat && (!h || h.id === sat.id || h.stitch.type !== "satin") ? sat : h && isSatin(h) ? h : null;
+    guideSel = null;
+    if (on && !splitGroupOf(s.doc, on.id)) {
+      if (!s.selection.includes(on.id)) s.select([on.id]);
+      guideDrag = { kind: "draw", id: on.id, a: e.p, b: e.p };
+      return;
+    }
+    s.select(h ? unitIds(s.doc, h) : []);
+    if (h && !splitGroupOf(s.doc, h.id)) toast("m.directions.forSatin");
+    return;
+  }
+  const d = guideDrag;
+  if (!d) return;
+  if (d.kind === "draw") {
+    d.b = e.shift ? constrainAngle(d.a, e.p, 15) : e.p;
+    if (e.kind !== "up") return;
+    guideDrag = null;
+    const o = s.doc.objects.find((x) => x.id === d.id);
+    if (!o) return;
+    // a click: a guide across the column there; a drag: the line drawn
+    const g = Math.hypot(d.b[0] - d.a[0], d.b[1] - d.a[1]) * e.scale < 6 ? guideAcross(o, d.a) : ([d.a, d.b] as Guide);
+    if (!g) return;
+    setGuides(o.id, [...guidesOf(o), g]);
+    guideSel = { id: o.id, index: guidesOf(o).length };
+    return;
+  }
+  const guides = guidesOf(s.doc.objects.find((o) => o.id === d.id));
+  const cur = guides[d.index];
+  if (cur && e.kind === "move") {
+    d.moved = true;
+    let next: Guide;
+    if (d.kind === "end") {
+      // an end turns the guide round the other one (Shift: steps of 15°)
+      const fixed = cur[1 - d.end];
+      const p = e.shift ? constrainAngle(fixed, e.p, 15) : e.p;
+      next = d.end === 0 ? [p, cur[1]] : [cur[0], p];
+    } else {
+      const dv: Vec2 = [e.p[0] - d.start[0], e.p[1] - d.start[1]];
+      next = [
+        [d.orig[0][0] + dv[0], d.orig[0][1] + dv[1]],
+        [d.orig[1][0] + dv[0], d.orig[1][1] + dv[1]],
+      ];
+    }
+    setGuides(d.id, guides.map((x, i) => (i === d.index ? next : x)), true);
+  }
+  if (e.kind === "up") {
+    // a press that moved nothing leaves no undo step
+    if (!d.moved) s.dropCheckpoint();
+    guideDrag = null;
+  }
+}
+
+function guidesKey(key: ToolKey): boolean {
+  const sat = plainSatin();
+  const guides = guidesOf(sat ?? undefined);
+  if (guideSel && (!sat || guideSel.id !== sat.id || guideSel.index >= guides.length)) guideSel = null;
+  if (!sat) return false;
+  if (key === "Delete") {
+    if (!guideSel) return false;
+    setGuides(sat.id, guides.filter((_, i) => i !== guideSel!.index));
+    guideSel = null;
+    return true;
+  }
+  if (key === "Backspace") {
+    if (!guides.length) return false;
+    setGuides(sat.id, guides.slice(0, -1));
+    if (guideSel?.index === guides.length - 1) guideSel = null;
+    return true;
+  }
+  if (key === "Escape" && guideSel) {
+    guideSel = null;
+    return true;
+  }
+  return false;
+}
+
+function guidesPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
+  const px = 1 / info.scale;
+  const sat = plainSatin();
+  const guides = guidesOf(sat ?? undefined);
+  for (const g of guides) strokeLine(ctx, g[0], g[1], COLORS.direction, 2.5 * px);
+  if (guideDrag?.kind === "draw") strokeLine(ctx, guideDrag.a, guideDrag.b, COLORS.direction, 2.5 * px, [4 * px, 3 * px]);
+  ctx.setLineDash([]);
+  guides.forEach((g, i) => drawEnds(ctx, g, !!sat && guideSel?.id === sat.id && guideSel.index === i, px));
+}
+
+/** «Direzioni»: on a «Dividi e dirigi» group its direction lines, elsewhere a satin's guides. */
+const onGroup = () => !!syncGroup();
+const directionsPointer = (e: ToolPointerEvent) => (onGroup() ? splitPointer(e) : guidesPointer(e));
+const directionsKey = (key: ToolKey) => (onGroup() ? splitKey(key) : guidesKey(key));
+const directionsPreview = (ctx: CanvasRenderingContext2D, info: LayerInfo) => (onGroup() ? splitPreview(ctx, info) : guidesPreview(ctx, info));
+const resetGuides = () => {
+  guideDrag = null;
+  guideSel = null;
+};
+
+// ---------------------------------------------------------------------------
+
+/** Registers the three tools; returns the function that removes them. */
 export function registerSatinTools(): () => void {
   const offs = [
     registerDrawingTool({
@@ -523,10 +775,11 @@ export function registerSatinTools(): () => void {
       order: 2,
       key: "K",
       onPointer: splitPointer,
-      onKey: splitKey,
+      onKey: (key) => splitKey(key),
       drawPreview: splitPreview,
       onActivate: () => {
         resetSplit();
+        tool = "split";
         syncGroup();
       },
       onDeactivate: resetSplit,
@@ -538,6 +791,31 @@ export function registerSatinTools(): () => void {
         if (!targetObject()) return t("m.hint.split.select");
         return t(currentMode() === "assisted" ? "m.hint.split.assisted" : "m.hint.split.shape");
       },
+    }),
+    registerDrawingTool({
+      id: "m.directions",
+      module: "m",
+      label: "m.tool.directions",
+      icon: StitchAngle,
+      order: 3,
+      key: "D",
+      replaces: "guides",
+      onPointer: directionsPointer,
+      onKey: (key) => directionsKey(key),
+      drawPreview: directionsPreview,
+      onActivate: () => {
+        resetSplit();
+        resetGuides();
+        tool = "directions";
+        syncGroup();
+      },
+      onDeactivate: () => {
+        resetSplit();
+        resetGuides();
+        tool = "split";
+      },
+      lastPoint: () => (guideDrag?.kind === "draw" ? guideDrag.a : dragging ? (lines[dragging.index]?.line[1 - dragging.end] ?? null) : (pending?.line[0] ?? null)),
+      hint: () => t(currentGroup() ? "m.hint.directions.group" : plainSatin() ? "m.hint.directions.satin" : "m.hint.directions.select"),
     }),
   ];
   return () => offs.forEach((off) => off());

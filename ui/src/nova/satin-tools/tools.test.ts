@@ -74,7 +74,7 @@ function fakeCtx() {
 
 // --- the tools are in the registry --------------------------------------------
 check(!!drawingTool("m.twoRails") && !!drawingTool("m.split"), "both tools are registered drawing tools");
-check(drawingTools().filter((x) => x.module === "m").length === 2, "module m adds two tools to the rail");
+check(drawingTools().filter((x) => x.module === "m").length === 3 && drawingTool("m.directions")?.replaces === "guides", "module m adds three tools to the rail, «Direzioni» in the place of Filum's «Stitch direction»");
 check(drawingTool("m.twoRails")?.crosshair !== false && drawingTool("m.split")?.crosshair !== false, "module c's cross will apply to both");
 
 // --- m.1 through the tool -------------------------------------------------------

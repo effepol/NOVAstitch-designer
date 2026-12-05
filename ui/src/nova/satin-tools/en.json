@@ -4,7 +4,7 @@
   "m.twoRails.tooFew": "At least two pairs of points are needed: keep clicking, one point per rail.",
   "m.split.autoDirection": "One or more parts have no direction line: their stitches follow the shape, across its middle line. Check that this is right.",
   "m.tool.twoRails": "Two-rail satin: left click = straight point, right click = curved point, rail 1 and rail 2 in turn; Enter makes it, Esc cancels",
-  "m.tool.split": "Split and direct: drag with the left button for cut lines (brown), with the right one for direction lines (red); Enter applies, Esc cancels",
+  "m.tool.split": "Split and direct: drag with the left button for cut lines (green), with the right one for direction lines (red); a click on a line selects it, Del deletes it; Enter applies, Esc cancels",
   "m.twoRails.studioOnly": "The two-rail satin is used in Studio.",
   "m.split.selectShape": "Select a filled shape to split first.",
   "m.split.nothing": "This shape cannot be turned into satins.",
@@ -12,7 +12,7 @@
   "m.split.panel.title": "Split and direct",
   "m.split.panel.none": "Select a «Split and direct» group to see its pieces and lines.",
   "m.split.panel.group": "«Split and direct» group: {pieces} pieces, {links} links.",
-  "m.split.panel.howto": "With the «Split and direct» tool its lines are moved, added and taken away (Backspace); the green circle is the start, the purple square the end. Every change makes the pieces again; the stitch settings apply to the whole group.",
+  "m.split.panel.howto": "With the «Split and direct» tool its lines are moved, added and taken away (Del the line selected, Backspace the last one); with «Directions» only the direction lines. The green circle is the start, the purple square the end. Every change makes the pieces again; the stitch settings apply to the whole group.",
   "m.split.panel.pieceEdited": "One piece has settings different from the others: at the next change of the lines it will be like the others again.",
   "m.split.panel.broken": "A piece or a link was deleted or changed by hand: at the next change the group becomes plain satins.",
   "m.split.panel.unlink": "Unlink",
@@ -23,7 +23,7 @@
   "m.hint.split.select": "Split and direct · select a filled shape",
   "m.hint.split.shape": "Split and direct · drag with the left button for a cut, with the right one for a direction · Enter applies",
   "m.hint.split.assisted": "Split and direct · drag to cut · Enter applies",
-  "m.hint.split.group": "Split and direct · drag the lines, the start (circle) and the end (square) · Backspace takes the last line away",
+  "m.hint.split.group": "Split and direct · drag the lines, the start (circle) and the end (square) · a click on a line selects it, Del deletes it · Backspace takes the last one away",
   "m.split.uncovered": "With this start and end a link stays uncovered (sewn over a satin already made). If there is one, the grey T cut solves it: click it to add it; otherwise move the start or the end.",
   "m.corners.normal": "Normal",
   "m.corners.mitred": "Mitred",
@@ -39,5 +39,10 @@
   "m.split.blocked": "A piece is not a column (more than two ends, rails not facing each other, or a hole): it is red and is not sewn. The grey dashed cut solves it: click it to add it.",
   "m.split.panel.overlap": "Overlap (mm)",
   "m.split.panel.overlapHint": "How far one piece goes into the other where they touch: the whole value into the piece whose flank the cut runs along, half each way between two ends.",
-  "m.split.panel.editLines": "Edit lines"
+  "m.split.panel.editLines": "Edit lines",
+  "m.tool.directions": "Directions: on a satin, click or drag across it for a guide (Shift: steps of 15°), drag its ends to turn it, Alt-click deletes it; on a «Split and direct» group its direction lines. A click on a line selects it, Del deletes it",
+  "m.directions.forSatin": "Direction guides are for satin columns",
+  "m.hint.directions.select": "Directions · select a satin or a «Split and direct» group",
+  "m.hint.directions.satin": "Directions · click or drag across for a guide · Shift: 15° · Alt-click deletes it · Del deletes the one selected",
+  "m.hint.directions.group": "Directions · drag a direction line (red); the cuts stay where they are · a click on a line selects it, Del deletes it · Backspace takes the last one away"
 }
