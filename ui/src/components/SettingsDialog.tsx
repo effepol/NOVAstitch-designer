@@ -4,7 +4,7 @@
 
 import { Brush, Cpu, Download, FileDown, FolderCog, Keyboard, MousePointer2 } from "lucide-react";
 import { Digitize, Spool } from "../icons/stitch";
-import { useState, type ReactNode } from "react";
+import { createElement, useState, type ReactNode } from "react";
 import { machineById } from "../lib/machines";
 import { MachineOptions } from "./MachineOptions";
 import { DownloadsPanel } from "./DownloadsPanel";
@@ -16,6 +16,7 @@ import { DEFAULT_TOOL_OPTIONS, useStore } from "../store";
 import { Dialog, Num, Row, Toggle } from "./ui";
 import { safeSetItem } from "../lib/storage";
 import { t } from "../nova/i18n/filum";
+import { slotEntries, useSlots } from "../nova/core/slots";
 
 type Tab = "appearance" | "canvas" | "export" | "threads" | "digitizer" | "downloads" | "files" | "keys";
 const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
@@ -64,9 +65,12 @@ function useStored(key: string, fallback: string): [string, (v: string) => void]
 }
 
 export function SettingsDialog({ onClose }: { onClose: () => void }) {
-  const stored = useStore((s) => s.settingsTab) as Tab;
-  const tab: Tab = TABS.some((t) => t.id === stored) ? stored : "appearance";
-  const setTab = (t: Tab) => useStore.setState({ settingsTab: t });
+  // NOVAstitch: a module's own tabs (nova/core/slots.ts, slot "settings") after Filum's
+  useSlots();
+  const extra = slotEntries("settings");
+  const stored = useStore((s) => s.settingsTab);
+  const tab: string = TABS.some((t) => t.id === stored) || extra.some((e) => e.id === stored) ? stored : "appearance";
+  const setTab = (t: string) => useStore.setState({ settingsTab: t });
   return (
     <Dialog wide live title={t("filum.finestre.preferences")} onClose={onClose}>
       <div className="st">
@@ -75,6 +79,12 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
             <button key={t.id} className={tab === t.id ? "on" : ""} onClick={() => setTab(t.id)}>
               {t.icon}
               {t.label}
+            </button>
+          ))}
+          {extra.map((e) => (
+            <button key={e.id} data-nova={e.module} className={tab === e.id ? "on" : ""} onClick={() => setTab(e.id)}>
+              {e.tab?.icon}
+              {e.tab?.label()}
             </button>
           ))}
         </nav>
@@ -87,6 +97,14 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
           {tab === "downloads" && <DownloadsPanel />}
           {tab === "files" && <FilePrefs />}
           {tab === "keys" && <KeyPrefs />}
+          {extra.map(
+            (e) =>
+              tab === e.id && (
+                <div key={e.id} data-nova={e.module} data-nova-slot="settings">
+                  {createElement(e.Component, {})}
+                </div>
+              ),
+          )}
         </div>
       </div>
     </Dialog>
