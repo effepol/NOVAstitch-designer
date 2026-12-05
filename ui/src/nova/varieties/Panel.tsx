@@ -15,6 +15,12 @@ import { isDesktop, openUserFolder, reloadVarieties } from "./load";
 import { LINE_COLOR, thumbnail, type PlanFn } from "./thumbs";
 import {
   BISATIN_KEY,
+  CARVE_SIZE,
+  CARVE_SIZE_KEY,
+  CARVINGS,
+  carveId,
+  carvePatch,
+  carvingOf,
   NORMAL_ID,
   RANDOM_LENGTHS,
   RANDOM_OFFSETS,
@@ -67,11 +73,39 @@ export interface Entry {
   id: string;
   name: string;
   patch: Patch;
+  /** The picture's fields, when they differ from the patch (a carving: a smaller size, so the motif shows on the sample). */
+  thumb?: Patch;
+}
+
+/** The carving's size on the 12 mm sample picture (mm). */
+const THUMB_CARVE_SIZE = 4;
+
+/** The tatami's carvings as entries (Filum's names, in this module's catalogue). */
+export function carvingEntries(st?: StitchParams): Entry[] {
+  return CARVINGS.map((c) => ({ id: carveId(c), name: t(`n.carve.${c}`), patch: carvePatch(c, st), thumb: { ...carvePatch(c), [CARVE_SIZE_KEY]: THUMB_CARVE_SIZE } }));
 }
 
 /** The list's entries: «Normale» first, then the library's. */
 export function entriesFor(kind: VarietyKind, lang: "it" | "en"): Entry[] {
   return [{ id: NORMAL_ID, name: t("n.normal"), patch: varietyPatch(kind, null) }, ...varietyList(kind).map((v) => ({ id: v.id, name: v.name[lang], patch: varietyPatch(kind, v) }))];
+}
+
+function Item({ e, kind, used, set }: { e: Entry; kind: VarietyKind; used: string | null; set: (p: Patch) => void }) {
+  return (
+    <button
+      type="button"
+      role="option"
+      aria-selected={used === e.id}
+      className={`btn sm${used === e.id ? "" : " ghost"}`}
+      data-nova-anchor="n.item"
+      title={e.id === NORMAL_ID ? t("n.normal.title") : e.name}
+      onClick={() => set(e.patch)}
+      style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, height: "auto", padding: 4, outline: used === e.id ? "2px solid var(--accent)" : undefined }}
+    >
+      <Thumb id={e.id} kind={kind} patch={e.thumb ?? e.patch} />
+      <span>{e.name}</span>
+    </button>
+  );
 }
 
 export function VarietyList({ kind, st, set }: { kind: VarietyKind; st: StitchParams; set: (p: Patch) => void }) {
@@ -85,21 +119,18 @@ export function VarietyList({ kind, st, set }: { kind: VarietyKind; st: StitchPa
   return (
     <div data-nova-anchor="n.list" role="listbox" aria-label={t("n.title")} style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
       {entriesFor(kind, lang).map((e) => (
-        <button
-          key={e.id}
-          type="button"
-          role="option"
-          aria-selected={used === e.id}
-          className={`btn sm${used === e.id ? "" : " ghost"}`}
-          data-nova-anchor="n.item"
-          title={e.id === NORMAL_ID ? t("n.normal.title") : e.name}
-          onClick={() => set(e.patch)}
-          style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, height: "auto", padding: 4, outline: used === e.id ? "2px solid var(--accent)" : undefined }}
-        >
-          <Thumb id={e.id} kind={kind} patch={e.patch} />
-          <span>{e.name}</span>
-        </button>
+        <Item key={e.id} e={e} kind={kind} used={used} set={set} />
       ))}
+      {kind === "tatami" && (
+        <>
+          <span className="hint" data-nova-anchor="n.carve" title={t("n.carve.title")} style={{ width: "100%" }}>
+            {t("n.carve")}
+          </span>
+          {carvingEntries(st).map((e) => (
+            <Item key={e.id} e={e} kind={kind} used={used} set={set} />
+          ))}
+        </>
+      )}
       {used === null && <p className="hint">{t("n.custom")}</p>}
       {isDesktop() && (
         <span style={{ display: "flex", gap: 4, flexWrap: "wrap", width: "100%" }}>
@@ -143,18 +174,29 @@ export function VarietyFields({ o, targets }: StitchSectionProps) {
   const offsets = (s[ok] as [number, number] | undefined) ?? RANDOM_OFFSETS;
   const seed = (s[SEED_KEY[kind]] as number | undefined) ?? 1;
   const random = randomOn(st, kind);
+  // a carving decides the needle points: «Casuale» would do nothing, its size is what counts
+  const carving = kind === "tatami" ? carvingOf(st) : null;
   return (
     <div>
       <Row label={t("n.title")} title={t("n.title.title")}>
         <span />
       </Row>
       <VarietyList kind={kind} st={st} set={set} />
-      <Row label={t("n.random")} title={t("n.random.title")}>
-        <span data-nova-anchor="n.random">
-          <Toggle on={random} onChange={(v) => set(randomPatch(kind, v, lengths, offsets))} title={t("n.random.title")} />
-        </span>
-      </Row>
-      {random && (
+      {carving && (
+        <Row label={t("n.carve.size")} title={t("n.carve.size.title")}>
+          <span data-nova-anchor="n.carve.size">
+            <Num value={(s[CARVE_SIZE_KEY] as number | undefined) ?? CARVE_SIZE.default} unit="mm" step={CARVE_SIZE.step} min={CARVE_SIZE.min} max={CARVE_SIZE.max} onChange={(v) => set({ [CARVE_SIZE_KEY]: v })} />
+          </span>
+        </Row>
+      )}
+      {!carving && (
+        <Row label={t("n.random")} title={t("n.random.title")}>
+          <span data-nova-anchor="n.random">
+            <Toggle on={random} onChange={(v) => set(randomPatch(kind, v, lengths, offsets))} title={t("n.random.title")} />
+          </span>
+        </Row>
+      )}
+      {random && !carving && (
         <>
           <Row label={t("n.random.length")}>
             <span data-nova-anchor="n.random.length">

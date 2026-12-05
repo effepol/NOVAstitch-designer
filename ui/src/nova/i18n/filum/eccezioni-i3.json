@@ -1060,6 +1060,76 @@
       "motivo": "sostituito dallo strumento Direzioni del modulo m (tasto D, replaces: \"guides\"): lo strumento «Stitch direction» di Filum non c'è più quando quello del modulo m è registrato: i suggerimenti in basso dello strumento; la chiave resta usata per le maniglie delle guide con lo strumento Selezione (ancora_usata) (i suggerimenti in basso non sono nelle schermate del riferimento)",
       "contratto": "Dividi e dirigi: pezzi rossi, linee di direzione sui tagli, interfaccia (Signor Poletti, 05/12)",
       "ancora_usata": true
+    },
+    {
+      "chiave": "filum.pannelli.carving",
+      "schermate": [
+        "pannello/oggetto/fill",
+        "pannello/oggetto/fill#scheda1"
+      ],
+      "motivo": "riga Carving del tatami nascosta dal modulo n: i carving sono nel pannello Varietà; la chiave resta usata altrove (ancora_usata): la sua scritta manca solo dalle schermate elencate",
+      "contratto": "Carving nelle Varietà e carving da file (Signor Poletti, 05/12)",
+      "ancora_usata": true
+    },
+    {
+      "chiave": "filum.pannelli.needle_points_lined_up_into",
+      "schermate": [
+        "pannello/oggetto/fill",
+        "pannello/oggetto/fill#scheda1"
+      ],
+      "motivo": "riga Carving del tatami nascosta dal modulo n: i carving sono nel pannello Varietà; la chiave resta usata altrove (ancora_usata): la sua scritta manca solo dalle schermate elencate",
+      "contratto": "Carving nelle Varietà e carving da file (Signor Poletti, 05/12)",
+      "ancora_usata": true
+    },
+    {
+      "chiave": "filum.pannelli.diamonds",
+      "schermate": [
+        "pannello/oggetto/fill",
+        "pannello/oggetto/fill#scheda1"
+      ],
+      "motivo": "riga Carving del tatami nascosta dal modulo n: i carving sono nel pannello Varietà; la chiave resta usata altrove (ancora_usata): la sua scritta manca solo dalle schermate elencate",
+      "contratto": "Carving nelle Varietà e carving da file (Signor Poletti, 05/12)",
+      "ancora_usata": true
+    },
+    {
+      "chiave": "filum.pannelli.waves",
+      "schermate": [
+        "pannello/oggetto/fill",
+        "pannello/oggetto/fill#scheda1"
+      ],
+      "motivo": "riga Carving del tatami nascosta dal modulo n: i carving sono nel pannello Varietà; la chiave resta usata altrove (ancora_usata): la sua scritta manca solo dalle schermate elencate",
+      "contratto": "Carving nelle Varietà e carving da file (Signor Poletti, 05/12)",
+      "ancora_usata": true
+    },
+    {
+      "chiave": "filum.pannelli.chevrons",
+      "schermate": [
+        "pannello/oggetto/fill",
+        "pannello/oggetto/fill#scheda1"
+      ],
+      "motivo": "riga Carving del tatami nascosta dal modulo n: i carving sono nel pannello Varietà; la chiave resta usata altrove (ancora_usata): la sua scritta manca solo dalle schermate elencate",
+      "contratto": "Carving nelle Varietà e carving da file (Signor Poletti, 05/12)",
+      "ancora_usata": true
+    },
+    {
+      "chiave": "filum.pannelli.bricks",
+      "schermate": [
+        "pannello/oggetto/fill",
+        "pannello/oggetto/fill#scheda1"
+      ],
+      "motivo": "riga Carving del tatami nascosta dal modulo n: i carving sono nel pannello Varietà; la chiave resta usata altrove (ancora_usata): la sua scritta manca solo dalle schermate elencate",
+      "contratto": "Carving nelle Varietà e carving da file (Signor Poletti, 05/12)",
+      "ancora_usata": true
+    },
+    {
+      "chiave": "filum.pannelli.circles",
+      "schermate": [
+        "pannello/oggetto/fill",
+        "pannello/oggetto/fill#scheda1"
+      ],
+      "motivo": "riga Carving del tatami nascosta dal modulo n: i carving sono nel pannello Varietà; la chiave resta usata altrove (ancora_usata): la sua scritta manca solo dalle schermate elencate",
+      "contratto": "Carving nelle Varietà e carving da file (Signor Poletti, 05/12)",
+      "ancora_usata": true
     }
   ]
 }

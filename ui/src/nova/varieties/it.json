@@ -22,5 +22,14 @@
   "n.folder.open.title": "La cartella delle tue varietà: un file .json per varietà. La crea se manca.",
   "n.folder.reload": "Ricarica",
   "n.folder.reload.title": "Rilegge la cartella delle varietà (dopo aver aggiunto un file)",
-  "n.folder.readme": "Varietà di NOVAstitch Designer\n\nUn file .json per varietà, per esempio mia.json:\n\n{\n  \"id\": \"mia\",\n  \"name\": { \"it\": \"La mia\", \"en\": \"Mine\" },\n  \"type\": \"tatami\",\n  \"values\": { \"maxStitchLength\": 4.0, \"offsetPattern\": [0, 0.5] }\n}\n\nid: lettere minuscole, cifre e trattini. type: tatami o satin.\nTatami: maxStitchLength (una lunghezza, mm) oppure lengthPattern (lunghezze a turno, mm), offsetPattern (spostamento della riga k, quota della lunghezza da 0 a 1).\nSatin: splitLengthPattern, splitOffsetPattern.\nUn file non valido è saltato. Dopo aver aggiunto un file: «Ricarica» nel pannello Varietà.\n"
+  "n.folder.readme": "Varietà di NOVAstitch Designer\n\nUn file .json per varietà, per esempio mia.json:\n\n{\n  \"id\": \"mia\",\n  \"name\": { \"it\": \"La mia\", \"en\": \"Mine\" },\n  \"type\": \"tatami\",\n  \"values\": { \"maxStitchLength\": 4.0, \"offsetPattern\": [0, 0.5] }\n}\n\nid: lettere minuscole, cifre e trattini. type: tatami o satin.\nTatami: maxStitchLength (una lunghezza, mm) oppure lengthPattern (lunghezze a turno, mm), offsetPattern (spostamento della riga k, quota della lunghezza da 0 a 1).\nSatin: splitLengthPattern, splitOffsetPattern.\nUn file non valido è saltato. Dopo aver aggiunto un file: «Ricarica» nel pannello Varietà.\n",
+  "n.carve": "Carving",
+  "n.carve.title": "Punti d'ago allineati in un motivo: un effetto in rilievo. Scegliere un carving toglie la varietà, e il contrario.",
+  "n.carve.size": "Misura del carving",
+  "n.carve.size.title": "Grandezza del motivo (1–40 mm)",
+  "n.carve.diamonds": "Rombi",
+  "n.carve.waves": "Onde",
+  "n.carve.chevrons": "Spina di pesce",
+  "n.carve.bricks": "Mattoni",
+  "n.carve.circles": "Cerchi"
 }
