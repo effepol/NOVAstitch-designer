@@ -11,7 +11,7 @@ export interface ShortcutGroup {
   rows: ShortcutRow[];
 }
 
-import { drawingTools } from "./registry";
+import { drawingTools, type DrawingToolEntry } from "./registry";
 import { getLanguage, t } from "./i18n";
 import { useStore } from "../../store";
 import { DEFAULT_PREFS } from "../../lib/prefs";
@@ -60,11 +60,21 @@ export function withNudgeSteps(groups: ShortcutGroup[]): ShortcutGroup[] {
   return groups.map((g) => ({ ...g, rows: g.rows.map((r) => (swap.has(r[1]) ? ([r[0], swap.get(r[1])!, ...r.slice(2)] as ShortcutRow) : r)) }));
 }
 
-/** The keys of the modules' drawing tools (03/12), after Filum's tools (its second group), marked with their module. */
+/** Filum's row of a tool a module's tool can replace (registry REPLACEABLE_TOOLS, 05/12). */
+const REPLACED_ROWS: Record<string, string> = { guides: "filum.finestre.stitch_direction_draw_guide_lines" };
+
+/** The keys of the modules' drawing tools (03/12), after Filum's tools (its second group), marked with their module.
+ *  A tool in place of a Filum tool (05/12) takes that tool's row, where it was. */
 function withToolKeys(groups: ShortcutGroup[]): ShortcutGroup[] {
+  const rowOf = (d: DrawingToolEntry): ShortcutRow => [d.key!.toUpperCase(), t(d.label), d.module];
+  for (const d of drawingTools().filter((d) => d.key && d.replaces && REPLACED_ROWS[d.replaces])) {
+    const text = t(REPLACED_ROWS[d.replaces!]);
+    groups = groups.map((g) => ({ ...g, rows: g.rows.map((r) => (r[1] === text && r.length === 2 ? rowOf(d) : r)) }));
+  }
+  const placed = new Set(groups.flatMap((g) => g.rows.filter((r) => r.length === 3).map((r) => `${r[2]}|${r[1]}`)));
   const rows: ShortcutRow[] = drawingTools()
-    .filter((d) => d.key)
-    .map((d) => [d.key!.toUpperCase(), t(d.label), d.module]);
+    .filter((d) => d.key && !placed.has(`${d.module}|${t(d.label)}`))
+    .map(rowOf);
   if (!rows.length || groups.length < 2) return rows.length ? [...groups, { group: t("core.shortcuts.tools"), rows }] : groups;
   return groups.map((g, i) => (i === 1 ? { ...g, rows: [...g.rows, ...rows] } : g));
 }
