@@ -14,7 +14,7 @@ import { flattenSubPath, constrainAngle } from "../../lib/bezier";
 import { guideAcross, guideHit, guidesOf, isSatin, setGuides, type Guide } from "../../lib/satinGuides";
 import { unitIds } from "../../canvas/transform";
 import { groupOffers, groupPlan, splitGroupOf, splitGroupState } from "./group";
-import { registerDrawingTool, type LayerInfo, type ToolPointerEvent } from "../core/registry";
+import { registerDrawingTool, type LayerInfo, type ToolKey, type ToolPointerEvent } from "../core/registry";
 import { runCommand } from "../core/commands";
 import { currentMode } from "../core/mode";
 import { t } from "../core/i18n";
@@ -423,8 +423,7 @@ function splitPointer(e: ToolPointerEvent): void {
   if (added && editing) commitGroup();
 }
 
-/** Enter, Esc, Backspace and Canc/Del: Backspace takes the last line away, Canc/Del the line selected (decision of 05/12). */
-type ToolKey = "Enter" | "Escape" | "Backspace" | "Delete";
+// Enter, Esc, Backspace and Canc/Del (deleteKey, module 0): Backspace takes the last line away, Canc/Del the line selected (decision of 05/12)
 
 function splitKey(key: ToolKey): boolean {
   syncGroup();
@@ -775,7 +774,8 @@ export function registerSatinTools(): () => void {
       order: 2,
       key: "K",
       onPointer: splitPointer,
-      onKey: (key) => splitKey(key),
+      onKey: splitKey,
+      deleteKey: true,
       drawPreview: splitPreview,
       onActivate: () => {
         resetSplit();
@@ -801,7 +801,8 @@ export function registerSatinTools(): () => void {
       key: "D",
       replaces: "guides",
       onPointer: directionsPointer,
-      onKey: (key) => directionsKey(key),
+      onKey: directionsKey,
+      deleteKey: true,
       drawPreview: directionsPreview,
       onActivate: () => {
         resetSplit();

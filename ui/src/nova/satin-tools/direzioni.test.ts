@@ -9,7 +9,7 @@
 import { check, done } from "../core/testkit";
 import { useStore, emptyDoc } from "../../store";
 import type { DesignObject, SplitGroup, StitchDocument, SubPath, Vec2 } from "../../types";
-import { activateDrawingTool, drawCanvasLayers, drawingTool, toolForKey, toolPointer, type ToolPointerEvent } from "../core/registry";
+import { activateDrawingTool, drawCanvasLayers, drawingTool, toolDeleteKey, toolForKey, toolKey, toolPointer, type ToolPointerEvent } from "../core/registry";
 import { setLanguage, t } from "../core/i18n";
 import { defaultSatin } from "../../lib/geometry";
 import { constrainAngle } from "../../lib/bezier";
@@ -22,12 +22,8 @@ const doc = () => s().doc;
 setLanguage("en");
 const off = installSatinTools();
 
-/** The key as module 0 hands it: Canc/Del to the tool first, given as Backspace when the tool does not use it. */
-const key = (tool: string, k: "Enter" | "Escape" | "Backspace" | "Delete"): boolean => {
-  const onKey = drawingTool(tool)?.onKey as ((k: string) => boolean) | undefined;
-  if (!onKey) return false;
-  return onKey(k) || (k === "Delete" && onKey("Backspace"));
-};
+/** The key as the canvas hands it: Canc/Del through module 0's toolDeleteKey, the others through toolKey. */
+const key = (tool: string, k: "Enter" | "Escape" | "Backspace" | "Delete"): boolean => (k === "Delete" ? toolDeleteKey(tool) : toolKey(tool, k));
 const ev = (kind: ToolPointerEvent["kind"], p: Vec2, o: Partial<ToolPointerEvent> = {}): ToolPointerEvent => ({ kind, p, button: 0, shift: false, alt: false, ctrl: false, scale: 10, ...o });
 const drag = (tool: string, a: Vec2, b: Vec2, o: Partial<ToolPointerEvent> = {}) => {
   toolPointer(tool, ev("down", a, o));
@@ -155,6 +151,8 @@ check(splitLines().length === 5, "a click without a drag adds no line");
 // Canc/Del deletes it, Backspace still takes the last
 check(key("m.split", "Delete") && splitLines().length === 4 && same(splitLines().map((l) => l.line[0][0]), [10, 20, 5, 25]), "Canc/Del deletes the line selected; the others stay");
 check(key("m.split", "Backspace") && same(splitLines().map((l) => l.line[0][0]), [10, 20, 5]), "Backspace takes the last line away");
+check(selectedLine() === null && key("m.split", "Delete") && same(splitLines().map((l) => l.line[0][0]), [10, 20]), "Canc/Del with nothing selected: as Backspace, the last line");
+drag("m.split", [5, 0.1], [5, 9.9], { button: 2 });
 drag("m.split", [25, 0.1], [25, 9.9], { button: 2 });
 drag("m.split", [15, 0.1], [15, 9.9], { button: 2 });
 key("m.split", "Enter");
@@ -178,6 +176,7 @@ check(doc() === before && same(groups()[0].rungs, g0.rungs), "one undo step brin
 
 // --- «Direzioni» on the group: the cuts stay ----------------------------------------
 check(toolForKey("d")?.id === "m.directions", "D picks «Direzioni»");
+check(!!drawingTool("m.split")?.deleteKey && !!drawingTool("m.directions")?.deleteKey && !drawingTool("m.twoRails")?.deleteKey, "«Dividi e dirigi» and «Direzioni» take Canc/Del as itself (deleteKey), the two-rail satin does not");
 s().select([groups()[0].pieceIds[0]]);
 s().setTool("m.directions" as never);
 activateDrawingTool("m.directions");
