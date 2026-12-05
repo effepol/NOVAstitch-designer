@@ -1,0 +1,25 @@
+{
+  "$comment": "NOVAstitch module p: the tools `novastitch mcp` offers the model (crates/cli/src/mcp.rs reads this file when it is built). where: local = answered by the command line itself, also with the program closed; program = sent to the open program through the bridge. Phase 1 adds its tools here (P5a, P5b); the list for the manual for models (module w) is made from this file.",
+  "tools": [
+    {
+      "name": "read_instructions",
+      "title": "Leggi le istruzioni",
+      "where": "local",
+      "description": "Read the instructions for working in NOVAstitch Designer: the manual for models and the digitizer's rules, from the user's ASSISTENTE folder. Read them before your first action on a design. Works with the program closed too.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "which": { "type": "string", "enum": ["all", "manual", "rules"], "default": "all", "description": "all: both files; manual: the manual for models; rules: the digitizer's rules." }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "program_status",
+      "title": "Stato del programma",
+      "where": "program",
+      "description": "Whether NOVAstitch Designer is open with the assistant switched on, and the name of the open design. Changes nothing.",
+      "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false }
+    }
+  ]
+}
