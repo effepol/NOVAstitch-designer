@@ -73,7 +73,8 @@ pub fn run() {
             nova_files::nova_project_write_new,
             nova_ponte::nova_ponte_start,
             nova_ponte::nova_ponte_stop,
-            nova_ponte::nova_ponte_reply
+            nova_ponte::nova_ponte_reply,
+            nova_ponte::nova_ponte_cli_path
         ])
         .build(tauri::generate_context!())
         .expect("error while running Filum");

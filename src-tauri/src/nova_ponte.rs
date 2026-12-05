@@ -98,3 +98,10 @@ pub fn nova_ponte_reply<R: Runtime>(app: tauri::AppHandle<R>, id: u64, result: s
         Err(format!("request {id}: nobody waits for this reply (it came too late)"))
     }
 }
+
+/// The path of `novastitch.exe` for «Copia la configurazione per Claude» (module p writes it;
+/// placeholder by module 0): `None` where the command line is not next to the program.
+#[tauri::command]
+pub fn nova_ponte_cli_path<R: Runtime>(_app: tauri::AppHandle<R>) -> Result<Option<String>, String> {
+    Ok(None)
+}
