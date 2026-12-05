@@ -91,5 +91,11 @@
   "core.cmd.style_not_here": "«{style}» does not fit «{name}»: {why}",
   "core.cmd.type_by_style": "The stitch type is changed with «Stitch style», not with the values",
   "core.cmd.thread_or_color": "Give a thread of the design or a colour",
-  "core.cmd.bad_color": "Invalid colour: «{color}» (#rrggbb is needed)"
+  "core.cmd.bad_color": "Invalid colour: «{color}» (#rrggbb is needed)",
+  "core.saveNew.name": "{name} (assistant {n})",
+  "core.saveNew.exists": "{name} already exists: the assistant never writes over a file",
+  "core.saveNew.filum": "A .filum file is not written: choose a .nsd name",
+  "core.saveNew.no_name": "No free name next to {name}",
+  "core.saveNew.saved": "Saved as {name}",
+  "core.saveNew.filter": "NOVAstitch project"
 }

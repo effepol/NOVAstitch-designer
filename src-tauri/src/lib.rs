@@ -70,6 +70,7 @@ pub fn run() {
             nova_files::nova_project_rename,
             nova_files::nova_project_remove,
             nova_files::nova_project_list,
+            nova_files::nova_project_write_new,
             nova_ponte::nova_ponte_start,
             nova_ponte::nova_ponte_stop,
             nova_ponte::nova_ponte_reply

@@ -91,5 +91,11 @@
   "core.cmd.style_not_here": "«{style}» non va su «{name}»: {why}",
   "core.cmd.type_by_style": "Il tipo di punto si cambia con «Tipo di punto», non con i valori",
   "core.cmd.thread_or_color": "Indicare un filo del disegno oppure un colore",
-  "core.cmd.bad_color": "Colore non valido: «{color}» (serve #rrggbb)"
+  "core.cmd.bad_color": "Colore non valido: «{color}» (serve #rrggbb)",
+  "core.saveNew.name": "{name} (assistente {n})",
+  "core.saveNew.exists": "{name} esiste già: l'assistente non scrive mai sopra un file",
+  "core.saveNew.filum": "Un file .filum non si scrive: scegli un nome .nsd",
+  "core.saveNew.no_name": "Nessun nome libero accanto a {name}",
+  "core.saveNew.saved": "Salvato come {name}",
+  "core.saveNew.filter": "Progetto NOVAstitch"
 }
