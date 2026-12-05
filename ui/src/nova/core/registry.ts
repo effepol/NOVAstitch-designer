@@ -138,6 +138,15 @@ export interface ToolPointerEvent {
   scale: number;
 }
 
+/** The keys a drawing tool gets: "Delete" only if it asks for it (deleteKey). */
+export type ToolKey = "Enter" | "Escape" | "Backspace" | "Delete";
+
+/** Delete (Canc) for the tool `id`: as "Delete" to a tool that asks for it, then (unused) as "Backspace", as before. */
+export function toolDeleteKey(id: string): boolean {
+  if (drawingTool(id)?.deleteKey && toolKey(id, "Delete")) return true;
+  return toolKey(id, "Backspace");
+}
+
 /** A drawing tool of a module, in Filum's tool rail (Architect, 18/11). Its id is "<module>.<name>". */
 export interface DrawingToolEntry extends Entry {
   /** t() key of its name (the rail's tooltip). */
@@ -150,7 +159,10 @@ export interface DrawingToolEntry extends Entry {
   /** Pointer events on the canvas, left and right button (the right one opens no menu). Middle button and Space still pan. */
   onPointer(e: ToolPointerEvent): void;
   /** Enter, Escape or Backspace while the tool is active; true = used (Filum does nothing with it). */
-  onKey?(key: "Enter" | "Escape" | "Backspace"): boolean;
+  onKey?(key: ToolKey): boolean;
+  /** NOVAstitch (05/12, for module m's «Direzioni»): Delete (Canc) comes to onKey as "Delete"; if the tool does not
+   *  use it (false), it comes again as "Backspace". Without it Delete comes as "Backspace", as before. */
+  deleteKey?: boolean;
   /** What it is drawing, over the design, in mm (like a canvas layer). */
   drawPreview?(ctx: CanvasRenderingContext2D, info: LayerInfo): void;
   /** The tool was picked / left (another tool, or Esc in Filum): drop a half-drawn shape on leaving. */
@@ -290,7 +302,7 @@ export function toolPointer(id: string, e: ToolPointerEvent): boolean {
 }
 
 /** A key for the tool `id`: true if it is a registered tool and used it. */
-export function toolKey(id: string, key: "Enter" | "Escape" | "Backspace"): boolean {
+export function toolKey(id: string, key: ToolKey): boolean {
   const tool = drawingTool(id);
   if (!tool?.onKey) return false;
   try {
