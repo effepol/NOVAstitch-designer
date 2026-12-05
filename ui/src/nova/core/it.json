@@ -65,5 +65,11 @@
   "core.guide.line": "Linea guida",
   "core.guide.line_break": "Linea guida · Maiusc: spezza la curva",
   "core.route.routed": "{name} (percorso automatico)",
-  "core.route.redwork": "{name} (redwork)"
+  "core.route.redwork": "{name} (redwork)",
+  "core.limits.not_a_number": "{field}: «{value}» non è un numero",
+  "core.limits.too_small": "{field}: {value} è sotto il minimo, {min}",
+  "core.limits.too_big": "{field}: {value} è sopra il massimo, {max}",
+  "core.limits.whole": "{field}: {value} deve essere un numero intero",
+  "core.limits.even": "{field}: {value} deve essere un numero pari",
+  "core.limits.odd": "{field}: {value} deve essere un numero dispari"
 }
