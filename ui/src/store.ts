@@ -416,10 +416,10 @@ export const useStore = create<State>((set, get) => ({
     });
   },
   select: (ids) => set({ selection: ids, gradNodes: [], nodeSel: get().nodeSel.filter((n) => ids.includes(n.id)) }),
-  setTool: (picked) => {
-    // NOVAstitch (Signor Poletti, 05/12): a Filum tool a module's tool replaced picks that one (Stitch direction → Direzioni)
-    const tool = toolInPlaceOf(picked) as Tool;
+  setTool: (tool) => {
     markToolPicked();
+    // NOVAstitch (Signor Poletti, 05/12): a Filum tool a module's tool replaced picks that one (Stitch direction → Direzioni)
+    tool = toolInPlaceOf(tool) as Tool;
     // NOVAstitch (Signor Poletti, 25/11): every choice of a tool, the same one too, shows the canvas label again for 10 s
     set({ tool, nodeSel: [], refEdit: null });
   },
