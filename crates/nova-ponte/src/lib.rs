@@ -21,6 +21,7 @@ pub mod info;
 pub mod key;
 pub mod message;
 pub mod server;
+pub mod waiters;
 
 /// Version of the line protocol: both sides refuse another one.
 pub const PROTOCOL: u32 = 1;
