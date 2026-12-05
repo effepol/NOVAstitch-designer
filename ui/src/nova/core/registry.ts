@@ -736,6 +736,8 @@ export const FILUM_SECTIONS = [
   "cover",
   "commands",
   "elementInfo",
+  // a row, not a section: the tatami's «Carving» (Signor Poletti, 05/12, for module n's Varieties panel)
+  "carving",
 ] as const;
 export type FilumSection = (typeof FILUM_SECTIONS)[number];
 
