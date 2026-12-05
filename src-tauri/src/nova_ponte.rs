@@ -99,9 +99,11 @@ pub fn nova_ponte_reply<R: Runtime>(app: tauri::AppHandle<R>, id: u64, result: s
     }
 }
 
-/// The path of `novastitch.exe` for «Copia la configurazione per Claude» (module p writes it;
-/// placeholder by module 0): `None` where the command line is not next to the program.
+/// The path of `novastitch.exe` for «Copia la configurazione per Claude»: beside the program on
+/// Windows (the installer puts it there); `None` elsewhere, or if it is not there (the tab then shows a
+/// placeholder the user completes).
 #[tauri::command]
 pub fn nova_ponte_cli_path<R: Runtime>(_app: tauri::AppHandle<R>) -> Result<Option<String>, String> {
-    Ok(None)
+    let program = std::env::current_exe().map_err(|e| e.to_string())?;
+    Ok(nova_ponte::dir::cli_beside(std::env::consts::OS, &program).map(|p| p.to_string_lossy().into_owned()))
 }
