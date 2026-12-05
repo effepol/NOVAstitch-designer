@@ -4,7 +4,7 @@
   "m.twoRails.tooFew": "Servono almeno due coppie di punti: continua a cliccare, un punto per binario.",
   "m.split.autoDirection": "Una o più parti non hanno una linea di direzione: i punti seguono la forma, di traverso alla linea di mezzo. Controlla che vada bene.",
   "m.tool.twoRails": "Satin a due binari: clic sinistro = punto dritto, clic destro = punto curvo, alternando binario 1 e binario 2; Invio crea, Esc annulla",
-  "m.tool.split": "Dividi e dirigi: trascina col tasto sinistro le linee di taglio (marroni), col destro le linee di direzione (rosse); Invio applica, Esc annulla",
+  "m.tool.split": "Dividi e dirigi: trascina col tasto sinistro le linee di taglio (verdi), col destro le linee di direzione (rosse); un clic su una linea la seleziona, Canc la cancella; Invio applica, Esc annulla",
   "m.twoRails.studioOnly": "Il satin a due binari si usa in Studio.",
   "m.split.selectShape": "Seleziona prima una forma piena da dividere.",
   "m.split.nothing": "Questa forma non si può trasformare in satin.",
@@ -12,7 +12,7 @@
   "m.split.panel.title": "Dividi e dirigi",
   "m.split.panel.none": "Seleziona un gruppo «Dividi e dirigi» per vederne i pezzi e le linee.",
   "m.split.panel.group": "Gruppo «Dividi e dirigi»: {pieces} pezzi, {links} collegamenti.",
-  "m.split.panel.howto": "Con lo strumento «Dividi e dirigi» le sue linee si spostano, si aggiungono e si tolgono (Backspace); il cerchio verde è l'inizio, il quadrato viola la fine. Ogni modifica rifà i pezzi; le impostazioni del punto valgono per tutto il gruppo.",
+  "m.split.panel.howto": "Con lo strumento «Dividi e dirigi» le sue linee si spostano, si aggiungono e si tolgono (Canc la linea selezionata, Backspace l'ultima); con «Direzioni» solo le linee di direzione. Il cerchio verde è l'inizio, il quadrato viola la fine. Ogni modifica rifà i pezzi; le impostazioni del punto valgono per tutto il gruppo.",
   "m.split.panel.pieceEdited": "Un pezzo ha impostazioni diverse dagli altri: alla prossima modifica delle linee tornerà come gli altri.",
   "m.split.panel.broken": "Un pezzo o un collegamento è stato cancellato o cambiato a mano: alla prossima modifica il gruppo diventerà di satin normali.",
   "m.split.panel.unlink": "Scollega",
@@ -23,7 +23,7 @@
   "m.hint.split.select": "Dividi e dirigi · seleziona una forma piena",
   "m.hint.split.shape": "Dividi e dirigi · trascina col sinistro un taglio, col destro una direzione · Invio applica",
   "m.hint.split.assisted": "Dividi e dirigi · trascina per tagliare · Invio applica",
-  "m.hint.split.group": "Dividi e dirigi · trascina le linee, l'inizio (cerchio) e la fine (quadrato) · Backspace toglie l'ultima linea",
+  "m.hint.split.group": "Dividi e dirigi · trascina le linee, l'inizio (cerchio) e la fine (quadrato) · clic su una linea la seleziona, Canc la cancella · Backspace toglie l'ultima",
   "m.split.uncovered": "Con questo inizio e questa fine un collegamento resta scoperto (cucito sopra un satin già fatto). Se c'è, il taglio a T grigio lo risolve: cliccalo per aggiungerlo; altrimenti sposta l'inizio o la fine.",
   "m.corners.normal": "Normale",
   "m.corners.mitred": "Mitrale",
@@ -39,5 +39,10 @@
   "m.split.blocked": "Un pezzo non è una colonna (più di due testate, binari che non si guardano, o un buco): è in rosso e non viene cucito. Il taglio grigio tratteggiato lo risolve: cliccalo per aggiungerlo.",
   "m.split.panel.overlap": "Sormonto (mm)",
   "m.split.panel.overlapHint": "Quanto un pezzo entra nell'altro dove si toccano: tutto il valore nel pezzo lungo il cui fianco corre il taglio, metà per parte tra due testate.",
-  "m.split.panel.editLines": "Modifica linee"
+  "m.split.panel.editLines": "Modifica linee",
+  "m.tool.directions": "Direzioni: sul satin, clic o trascinamento di traverso per una guida (Maiusc: passi di 15°), trascina i capi per girarla, Alt-clic la cancella; su un gruppo «Dividi e dirigi» le sue linee di direzione. Un clic su una linea la seleziona, Canc la cancella",
+  "m.directions.forSatin": "Le guide di direzione sono per le colonne satin",
+  "m.hint.directions.select": "Direzioni · seleziona un satin o un gruppo «Dividi e dirigi»",
+  "m.hint.directions.satin": "Direzioni · clic o trascina di traverso per una guida · Maiusc: 15° · Alt-clic la cancella · Canc cancella quella selezionata",
+  "m.hint.directions.group": "Direzioni · trascina una linea di direzione (rossa); i tagli restano fermi · clic su una linea la seleziona, Canc la cancella · Backspace toglie l'ultima"
 }

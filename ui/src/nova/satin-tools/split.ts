@@ -1,5 +1,5 @@
 // Module m — «Dividi e dirigi»: on the selected shape the user draws cut
-// lines (brown) and direction lines (red). m.split.apply cuts the shape where
+// lines (green) and direction lines (red). m.split.apply cuts the shape where
 // the cut lines cross it and turns each part into a two-rail satin whose
 // stitches follow the part's direction line. Nothing is chosen by the
 // program: where to cut and which way to sew is what the user drew; only a
@@ -54,7 +54,7 @@ export type Line = [Vec2, Vec2];
 export interface SplitParams {
   /** The shape to split (a fill: closed outlines). */
   id: string;
-  /** Cut lines (brown), each a segment; applied in order. */
+  /** Cut lines (green), each a segment; applied in order. */
   cuts: Line[];
   /** Direction lines (red): each sets the stitch angle of the part it lies in. */
   directions: Line[];
@@ -2090,9 +2090,18 @@ const pieceOutline = (o: DesignObject): Vec2[] => [...o.paths[0].nodes.map((n) =
  * its edges has every point nearer than D inside too; a point outside at D has every point
  * nearer than D - tol out of reach. Those points take its answer without working it out.
  */
-function nearOutlineAlong(poly: Vec2[], tol: number): (q: Vec2) => boolean {
+/** A piece's outline as a region, with its box grown by 0.05: worked out once per piece (every link before it asks). */
+const outlines = new WeakMap<DesignObject, { box: [number, number, number, number]; region: Region }>();
+function outlineOf(o: DesignObject): { box: [number, number, number, number]; region: Region } {
+  const known = outlines.get(o);
+  if (known) return known;
+  const poly = pieceOutline(o);
+  const made = { box: boxOf(poly, 0.05), region: { outer: poly.map((p) => ({ p })), holes: [] } };
+  outlines.set(o, made);
+  return made;
+}
+function nearOutlineAlong(g: Region, tol: number): (q: Vec2) => boolean {
   let last: { q: Vec2; r: number; near: boolean } | null = null;
-  const g: Region = { outer: poly.map((p) => ({ p })), holes: [] };
   // how far q is from the edges, up to R (more than tol, so the answer stays exact): only the
   // edges of the bands within R of its height
   const R = 0.3;
@@ -2158,8 +2167,10 @@ export function uncoveredStretches(ordered: DesignObject[]): { k: number; points
     const later = ordered
       .slice(k + 1)
       .filter((x) => x.stitch.type === "satin")
-      .map(pieceOutline)
-      .map((poly) => ({ box: boxOf(poly, 0.05), near: nearOutlineAlong(poly, 0.05) }));
+      .map((x) => {
+        const { box, region } = outlineOf(x);
+        return { box, near: nearOutlineAlong(region, 0.05) };
+      });
     const before = k > 0 ? lastRung(ordered[k - 1]) : null;
     const alongLast = (q: Vec2) => {
       if (!before) return false;
