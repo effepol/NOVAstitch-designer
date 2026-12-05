@@ -1203,16 +1203,16 @@ function unfan(v: number[], fixed: boolean[]): number[] {
   return x;
 }
 
-/** The two rails of a part, with the cuts at its ends; `blocked`: the part is no column (no satin). */
-function columnOf(g: Region, cutLines: Line[], directions: Line[], reach: (x: Vec2, y: Vec2, kind: Run["kind"]) => number = () => 0): { rails: Rails; ends: [Run | null, Run | null] } | { blocked: true } {
-  if (g.holes.length) return { blocked: true };
+/** The column of a part, worked out (columnCore keeps it): null where the part is no column. */
+function workColumn(g: Region, cutLines: Line[], directions: Line[]): Core | null {
+  if (g.holes.length) return null;
   const o = new Outline(corners(g.outer));
-  if (o.L < 1e-6) return { blocked: true };
+  if (o.L < 1e-6) return null;
   const runs = cutLines.length ? cutRuns(o, cutLines, directions) : [];
   const col = columnRails(o, runs);
-  if (!col) return { blocked: true };
+  if (!col) return null;
   const [a0, b0] = col.rails;
-  if (a0.length < 2 || b0.length < 2) return { blocked: true };
+  if (a0.length < 2 || b0.length < 2) return null;
   // a first pairing by rung length gives the middle line; folds are closed along it
   const first = pairRails(a0, b0, [], null).pairs;
   const mids = middleLine(a0, b0, first);
@@ -1247,7 +1247,7 @@ function columnOf(g: Region, cutLines: Line[], directions: Line[], reach: (x: Ve
     const q = pointAt(b, cb, y);
     if ([0.25, 0.5, 0.75].some((t) => !near(add(p, mul(sub(q, p), t))) && len(sub(q, p)) > 1e-3)) out++;
   }
-  if (out > 0.05 * pairs.length) return { blocked: true };
+  if (out > 0.05 * pairs.length) return null;
   // a rung that would touch the one before (where a fold was closed) is left out
   const A: Vec2[] = [];
   const B: Vec2[] = [];
@@ -1263,6 +1263,55 @@ function columnOf(g: Region, cutLines: Line[], directions: Line[], reach: (x: Ve
     keep.push(must);
   });
   const [TA, TB] = thin(A, B, keep);
+  return { o, runs, col, a0, b0, TA, TB };
+}
+
+/** A part's column before the overlap: its outline, the cuts on it, its rails (thinned). */
+type Core = { o: Outline; runs: Run[]; col: Column; a0: Vec2[]; b0: Vec2[]; TA: Vec2[]; TB: Vec2[] };
+
+/**
+ * The memory of the parts (decision of 05/12): the same part, with the same cuts on it and
+ * the same directions, gives the same column, so it is worked out once. planSplit makes the
+ * same parts many times over (the T's, the offers); a part a new T does not touch is not
+ * worked out again. Only the cuts that reach the part count (the others cannot lie on its
+ * outline), so the key, and the work, leave them out. The last 500 parts are kept.
+ */
+const memory = new Map<string, Core | null>();
+const MEMORY = 500;
+/** Forget the parts (the tests check that the memory changes nothing). */
+export function clearSplitMemory(): void {
+  memory.clear();
+}
+function reaching(g: Region, cutLines: Line[]): Line[] {
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const { p } of g.outer) (x0 = Math.min(x0, p[0])), (y0 = Math.min(y0, p[1])), (x1 = Math.max(x1, p[0])), (y1 = Math.max(y1, p[1]));
+  const m = 1e-3;
+  return cutLines.filter(([a, b]) => Math.max(a[0], b[0]) >= x0 - m && Math.min(a[0], b[0]) <= x1 + m && Math.max(a[1], b[1]) >= y0 - m && Math.min(a[1], b[1]) <= y1 + m);
+}
+function columnCore(g: Region, cutLines: Line[], directions: Line[]): Core | null {
+  const cuts = reaching(g, cutLines);
+  const key = JSON.stringify([pts(g.outer), g.holes.map(pts), cuts, directions]);
+  if (memory.has(key)) {
+    const c = memory.get(key)!;
+    // the newest at the back: the oldest are forgotten first
+    memory.delete(key);
+    memory.set(key, c);
+    return c;
+  }
+  const c = workColumn(g, cuts, directions);
+  memory.set(key, c);
+  if (memory.size > MEMORY) memory.delete(memory.keys().next().value!);
+  return c;
+}
+
+/** The two rails of a part, with the cuts at its ends; `blocked`: the part is no column (no satin). */
+function columnOf(g: Region, cutLines: Line[], directions: Line[], reach: (x: Vec2, y: Vec2, kind: Run["kind"]) => number = () => 0): { rails: Rails; ends: [Run | null, Run | null] } | { blocked: true } {
+  const core = columnCore(g, cutLines, directions);
+  if (!core) return { blocked: true };
+  const { o, runs, col, a0, b0 } = core;
+  // copies: the overlap below moves their ends, the memory keeps them as they are
+  const TA = core.TA.map((q): Vec2 => [q[0], q[1]]);
+  const TB = core.TB.map((q): Vec2 => [q[0], q[1]]);
   // the overlap: each end on a cut goes on past it, along the outline beside it, as
   // far as the stretch of cut next to it says (`reach`: the cut from x towards y)
   const second = (r: Vec2[]) => r.find((q) => len(sub(q, r[0])) > 1e-6) ?? r[0];
