@@ -15,3 +15,16 @@ export declare function withoutRemoved(ref: Record<string, string[]>, tolte: Tol
 export declare function lostKeys(origine: Record<string, unknown>, catalogo: Record<string, string>, tolte: Tolta[] | undefined): string[];
 export declare function screenDiff(a: string[], b: string[]): string[];
 export declare function tabNumbers(tabs: { mark: string | null; label: string }[], tolte: Tolta[] | undefined): (number | null)[];
+/** Uno strumento di Filum sostituito dallo strumento di un modulo (NOVAstitch, «Dividi e dirigi», 05/12). */
+export interface Sostituito {
+  strumento: string;
+  tasto: string;
+  /** Le schermate dove c'era la lettera del tasto dello strumento di Filum. */
+  schermate_tasto: string[];
+  /** Le voci di menu di Filum tolte: il menu e la voce di Filum che le seguiva. */
+  menu: { menu: string; prima: string }[];
+  motivo: string;
+  contratto: string;
+}
+export declare function withoutReplaced(ref: Record<string, string[]>, sostituiti: Sostituito[] | undefined, replaced: Record<string, string> | undefined): Record<string, string[]>;
+export declare function menuGaps(sostituiti: Sostituito[] | undefined, replaced: Record<string, string> | undefined, menuId: string): string[];
