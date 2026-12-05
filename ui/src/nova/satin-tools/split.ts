@@ -1606,8 +1606,9 @@ const path = (p: Vec2[]): SubPath => ({ closed: false, nodes: p.map((q) => ({ p:
  * point of the shape's outline nearest the object sewn before it, and the one
  * nearest the object sewn after it; the design's first object starts at the
  * pieces' leftmost end, its last ends at their rightmost (as before).
+ * Public for module k (lettering «a rami», 06/12), as it is.
  */
-function autoEnds(doc: StitchDocument, o: DesignObject, pieces: { rails: [Vec2[], Vec2[]] }[]): { start: Vec2; end: Vec2 } {
+export function autoEnds(doc: StitchDocument, o: DesignObject, pieces: { rails: [Vec2[], Vec2[]] }[]): { start: Vec2; end: Vec2 } {
   const ends = pieces.flatMap(({ rails: [a, b] }) => [midOf(a[0], b[0]), midOf(a[a.length - 1], b[b.length - 1])]);
   const leftmost = ends.reduce((p, q) => (q[0] < p[0] ? q : p));
   const rightmost = ends.reduce((p, q) => (q[0] > p[0] ? q : p));

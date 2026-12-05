@@ -12,7 +12,7 @@ import { isRailSatin, railMap } from "../../lib/nodeOps";
 import { parsePreset } from "../presets/preset";
 import { setPresetList } from "../presets/registry";
 import { registerSatinToolCommands } from "./commands";
-import { planSplit, splitWarnings, type Line } from "./split";
+import { autoEnds, planSplit, splitWarnings, type Line } from "./split";
 
 const s = () => useStore.getState();
 const doc = () => s().doc;
@@ -263,6 +263,20 @@ start([A()]);
 const pm = planSplit(doc(), { id: "A", cuts: [[[20, 0], [20, 10]]], directions: [DIR_TOP] });
 // (one part: the A with its counter, no column yet, rails rule of 02/12)
 check(!!pm && pm.parts + pm.blocked.length === 1, "a cut beside the shape cuts nothing");
+
+// autoEnds is public (for module k, 06/12): the design's only object starts at the pieces'
+// leftmost end and ends at their rightmost, as the group made by the command
+{
+  const R: DesignObject = { ...A(), id: "R", paths: [{ closed: true, nodes: ([[0, 0], [30, 0], [30, 10], [0, 10]] as Vec2[]).map((p) => ({ p })) }] };
+  start([R]);
+  const ends = autoEnds(doc(), R, [
+    { rails: [[[0, 0], [10, 0]], [[0, 10], [10, 10]]] },
+    { rails: [[[10, 0], [30, 0]], [[10, 10], [30, 10]]] },
+  ]);
+  const plan = planSplit(doc(), { id: "R", cuts: [[[10, 0], [10, 10]]], directions: [] });
+  check(Math.abs(ends.start[0]) < 1e-6 && Math.abs(ends.end[0] - 30) < 1e-6, `autoEnds, public: the start at the left end, the end at the right (${ends.start.join()} → ${ends.end.join()})`);
+  check(!!plan?.ends && Math.abs(plan.ends.start[0] - ends.start[0]) < 1e-6 && Math.abs(plan.ends.end[0] - ends.end[0]) < 1e-6, "…the same ends as the group the command makes");
+}
 
 off();
 done("module m — split and direct");
