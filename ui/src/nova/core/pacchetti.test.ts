@@ -1,5 +1,5 @@
 // The NOVAstitch brand in the installers (module 0, Architect's decision of
-// 24/11): the version wherever it is written (0.6.0-2 since 05/12, technical build 0.6.0-2: Font Creator, Split and direct, carving, the Delete key) (tauri.conf.json, src-tauri's
+// 24/11): the version wherever it is written (0.6.0 since 06/12, the public release: Font Creator, Split and direct, carving, the Delete key) (tauri.conf.json, src-tauri's
 // Cargo.toml, package.json, and nova.app.version in the .nsd files); the
 // installed program and the Linux package are «novastitch-designer»; the
 // description, the publisher and the site are NOVAstitch's. Internal names that
@@ -12,7 +12,7 @@ import { APP } from "../format/nova";
 
 const root = path.resolve(process.cwd(), "..");
 const read = (f: string) => (existsSync(path.join(root, f)) ? readFileSync(path.join(root, f), "utf8") : "");
-const VERSION = "0.6.0-2";
+const VERSION = "0.6.0";
 const NAME = "novastitch-designer";
 const DESCRIPTION = "NOVAstitch Designer — vector embroidery digitizing. Based on Filum.";
 const PUBLISHER = "Poletti Centro Cucito";
