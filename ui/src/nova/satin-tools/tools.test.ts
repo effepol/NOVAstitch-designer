@@ -12,7 +12,8 @@ import { setModeSource } from "../core/mode";
 import { setLanguage } from "../core/i18n";
 import { isRailSatin } from "../../lib/nodeOps";
 import { installSatinTools } from "./install";
-import { COLORS } from "./tools";
+import { COLORS, splitLines } from "./tools";
+import { lineStatus } from "./split";
 
 const s = () => useStore.getState();
 const doc = () => s().doc;
@@ -250,6 +251,45 @@ check(!c3.log.some((x) => x.color === COLORS.direction), "Assisted: no red lines
 toolKey("m.split", "Enter");
 check(doc().objects.filter((o) => o.stitch.type === "satin").length === 4 && !toasts().some((x) => x.startsWith("One or more parts have no direction line")), "Assisted: the parts get the automatic direction, without the Studio warning");
 setModeSource(null);
+
+// --- direction lines touching a cut on one side (decision of 05/12) ------------------
+// A rectangle 20×10 cut in two at x = 10: a direction line released on the cut stops
+// there, as a cut's end does (a T), it counts, and it slides when the cut is dragged.
+const R: DesignObject = { ...A, id: "R", name: "R", paths: [ring([[0, 0], [20, 0], [20, 10], [0, 10]])] };
+start([R]);
+activateDrawingTool("select");
+activateDrawingTool("m.split");
+s().select(["R"]);
+const near = (p: Vec2, q: Vec2) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 1e-6;
+const dirs = () => splitLines().filter((l) => l.kind === "direction").map((l) => l.line);
+const status = () => lineStatus(R, { cuts: splitLines().filter((l) => l.kind === "cut").map((l) => l.line), directions: dirs() });
+drag("m.split", [10, 0.1], [10, 9.9]); // the cut
+drag("m.split", [0.1, 5], [9.8, 5], 2); // released just before the cut
+check(near(dirs()[0][1], [10, 5]), `a: a direction released on a cut stops on the cut (${dirs()[0][1].join()})`);
+drag("m.split", [10.1, 3], [19.9, 3], 2); // started on the cut
+check(near(dirs()[1][0], [10, 3]), `a: a direction started on a cut starts on the cut (${dirs()[1][0].join()})`);
+check(status().directions[0] && status().directions[1], "b: a direction ending on a cut counts (not grey)");
+const c5 = fakeCtx();
+drawCanvasLayers(c5.ctx, { scale: 4, ox: 0, oy: 0 }, "over");
+check(c5.log.filter((x) => x.op === "stroke" && x.color === COLORS.direction).length === 2, "b: both are drawn red");
+drag("m.split", [15, 0.1], [15, 9.9], 2); // from edge to edge, far from the cut
+check(near(dirs()[2][0], [15, 0]) && near(dirs()[2][1], [15, 10]), "c: a direction from edge to edge goes onto the outline as before");
+drag("m.split", [10, 0], [12, 0]); // the cut's top end dragged
+const cut = splitLines().find((l) => l.kind === "cut")!.line;
+check(near(cut[0], [12, 0]), "d: the cut's end is dragged");
+check(near(dirs()[0][1], [11, 5]) && near(dirs()[1][0], [11.4, 3]), `d: the directions ending on the cut slide with it (${dirs()[0][1].join()} / ${dirs()[1][0].join()})`);
+check(near(dirs()[2][0], [15, 0]), "d: a direction not on the cut stays where it is");
+drag("m.split", [11, 5], [10.6, 5]); // a direction's own end dragged along: it stays on the cut
+check(nearSeg(dirs()[0][1]), `a: a direction's end dragged near the cut stays on it (${dirs()[0][1].join()})`);
+drag("m.split", [2, 0.1], [18, 9.9], 2); // across the cut
+check(!status().directions[3], "e: a direction that really crosses a cut is still not counted (grey)");
+toolKey("m.split", "Escape");
+function nearSeg(q: Vec2): boolean {
+  const c = splitLines().find((l) => l.kind === "cut")!.line;
+  const ex = [c[1][0] - c[0][0], c[1][1] - c[0][1]];
+  const u = ((q[0] - c[0][0]) * ex[0] + (q[1] - c[0][1]) * ex[1]) / (ex[0] * ex[0] + ex[1] * ex[1]);
+  return u >= 0 && u <= 1 && Math.hypot(c[0][0] + ex[0] * u - q[0], c[0][1] + ex[1] * u - q[1]) < 1e-6;
+}
 
 activateDrawingTool("select");
 off();

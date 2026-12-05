@@ -18,7 +18,7 @@ import { chooseHoop, hoopGroups, hoopRefListed, useHoopGroups } from "../nova/co
 import type { Hoop as DocHoop } from "../types";
 import { useStore } from "../store";
 import type { Fabric, StitchType, Tool } from "../types";
-import { railTools, topBarButtons, useRegistry, type DrawingToolEntry } from "../nova/core/registry";
+import { isReplaced, railTools, topBarButtons, useRegistry, type DrawingToolEntry } from "../nova/core/registry";
 import { Fragment } from "react";
 import { Num } from "./ui";
 import { t } from "../nova/i18n/filum";
@@ -379,7 +379,8 @@ export function ToolRail() {
           <div className="grp-sep" key={i} />
         ) : (
           <Fragment key={t.tool}>
-            <RailButton tool={t.tool} title={t.title} on={tool === t.tool} onClick={() => setTool(t.tool)} />
+            {/* NOVAstitch: a Filum tool a module's tool replaced is not shown; that one stands in its place (05/12) */}
+            {!isReplaced(t.tool) && <RailButton tool={t.tool} title={t.title} on={tool === t.tool} onClick={() => setTool(t.tool)} />}
             {/* NOVAstitch: a module's tool with after: this tool, right after it (nova/core/registry, 01/12) */}
             {placed.after.get(t.tool)?.map((d) => <NovaRailButton key={d.id} d={d} on={tool === d.id} onClick={() => setTool(d.id as Tool)} />)}
           </Fragment>
