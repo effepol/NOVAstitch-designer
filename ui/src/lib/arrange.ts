@@ -140,14 +140,20 @@ function transformedCopy(o: DesignObject, m: Mat, rotationDeg: number, axisDeg =
 /** Mirror the selection in place. */
 export function mirrorSelection(axis: "h" | "v") {
   const s = store();
-  const sel = s.doc.objects.filter((o) => s.selection.includes(o.id) && !o.locked);
+  if (!boxOf(s.doc.objects.filter((o) => s.selection.includes(o.id) && !o.locked))) return;
+  s.commit((d) => mirrorObjects(d, s.selection, axis));
+}
+
+/** Objects mirrored about the middle of their box; locked ones stay. NOVAstitch (05/12): for the named commands too. */
+export function mirrorObjects(d: StitchDocument, ids: readonly string[], axis: "h" | "v"): StitchDocument {
+  const sel = d.objects.filter((o) => ids.includes(o.id) && !o.locked);
   const b = boxOf(sel);
-  if (!b) return;
+  if (!b) return d;
   const m = (axis === "h" ? scaleAbout(-1, 1, b.x + b.w / 2, b.y + b.h / 2) : scaleAbout(1, -1, b.x + b.w / 2, b.y + b.h / 2)) as Mat;
-  s.commit((d) => ({
+  return {
     ...d,
     objects: d.objects.map((o) => (sel.includes(o) ? transformedCopy(o, m, 0, axis === "h" ? 90 : 0) : o)),
-  }));
+  };
 }
 
 export type RepeatMode = "wreath" | "kaleidoscope" | "mirrorH" | "mirrorV" | "mirrorHV";
