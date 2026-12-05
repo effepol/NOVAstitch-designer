@@ -9,12 +9,10 @@ import { Digitize } from "../icons/stitch";
 import {
   applyMat,
   dist,
-  ellipsePath,
   objectBounds,
   objectBoundsCached,
   objectOutline,
   objectPath,
-  rectPath,
   rotateAbout,
   scaleAbout,
   transformObject,
@@ -105,6 +103,8 @@ import { runEditPasses, layerClick, layerDragEnd, layerDragStart, layerDragTo, l
 import { HINT_MS, hintVisible, onToolPicked } from "../nova/core/canvasHint";
 import { t, tn } from "../nova/i18n/filum";
 import { t as coreT } from "../nova/core/i18n";
+import { blankObject, nextName, shapeToolObject } from "../nova/core/filumObjects";
+import { registerDragProbe } from "../nova/core/dragging";
 import { decimal } from "../nova/core/numbers";
 import { activateDrawingTool, activeStitchLine, drawingTool, drawingToolHint, oneToOneScale, setCanvasPointer, setFilumLastPoint, systemCursorHidden, toolKey, toolPointer, useRegistry, type ToolPointerEvent } from "../nova/core/registry";
 
@@ -225,12 +225,6 @@ function crossesObject(o: DesignObject, a: Vec2, b: Vec2) {
     }
     return false;
   });
-}
-
-function nextName(objs: DesignObject[], base: string) {
-  let n = 1;
-  while (objs.some((o) => o.name === `${base} ${n}`)) n++;
-  return `${base} ${n}`;
 }
 
 /** The GL view of a drag transform: which objects (by index) and the matrix; the mask is kept while the set is the same. */
@@ -358,6 +352,15 @@ export function Canvas() {
   const themeRef = useRef<Theme | null>(null);
   const overlayRef = useRef<Overlay>({});
   const dragRef = useRef<Drag | null>(null);
+  // NOVAstitch (05/12): the assistant's bridge does not change the design while a drag of the canvas does
+  useEffect(
+    () =>
+      registerDragProbe(() => {
+        const d = dragRef.current;
+        return !!d && d.kind !== "pan" && d.kind !== "marquee";
+      }),
+    [],
+  );
   /** A right-button press: a click opens the context menu, a drag pans. */
   const rightRef = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   /** NOVAstitch: a registered drawing tool got the button press (the release goes to it too). */
@@ -935,17 +938,8 @@ export function Canvas() {
     const s = useStore.getState();
     let thread = activeThreadOf(s) ?? s.doc.threads[0]?.id;
     if (!thread) thread = s.ensureThread("#b3203a", "Cherry");
-    return {
-      id: uid(),
-      name: nextName(useStore.getState().doc.objects, base),
-      thread,
-      visible: true,
-      locked: false,
-      paths,
-      stitch,
-      trimAfter: false,
-      stopAfter: false,
-    };
+    // NOVAstitch (05/12): the same object the named commands make (nova/core/filumObjects.ts)
+    return blankObject(useStore.getState().doc, paths, stitch, base, thread);
   };
 
 const runStitch = (kind: "running" | "triple", length: number): StitchParams => ({
@@ -2556,10 +2550,8 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
         overlayRef.current.shape = null;
         if (sh && sh.box.w > 0.5 && sh.box.h > 0.5) {
           const b = sh.box;
-          const so = s.toolOptions.shape;
-          const path = sh.kind === "rect" ? (so.kind !== "rect" || so.radius > 0 ? shapeToolPath(so.kind, b, so) : rectPath(b.x, b.y, b.w, b.h)) : ellipsePath(b.x + b.w / 2, b.y + b.h / 2, b.w / 2, b.h / 2);
-          // NOVAstitch (03/12): the new object's name in the current language
-          const name = sh.kind === "ellipse" ? coreT("core.names.ellipse") : so.kind === "polygon" ? coreT("core.names.polygon", { n: so.sides }) : so.kind === "star" ? coreT("core.names.star", { n: so.sides }) : so.radius > 0 ? coreT("core.names.rounded_rectangle") : coreT("core.names.rectangle");
+          // NOVAstitch (05/12): path and name shared with the named commands (nova/core/filumObjects.ts)
+          const { path, name } = shapeToolObject(sh.kind, b, s.toolOptions.shape);
           const o = newObject([path], defaultStitch("fill"), name);
           s.addObjects([o]);
           s.select([o.id]);

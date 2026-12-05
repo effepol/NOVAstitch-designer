@@ -8,25 +8,30 @@ import { mirrorSelection } from "../lib/arrange";
 import { objectBounds, rotateAbout, scaleAbout, transformObject, translateMat, unionBoxes } from "../lib/geometry";
 import { skewAbout } from "../canvas/transform";
 import { useStore } from "../store";
-import type { DesignObject, Vec2 } from "../types";
+import type { DesignObject, StitchDocument, Vec2 } from "../types";
 import { Num } from "./ui";
 import { safeSetItem } from "../lib/storage";
 
 const REF_KEY = "filum.refPoint";
 const LOCK_KEY = "filum.lockRatio";
 
-/** Apply a matrix to the selection (mirrored or sheared lettering becomes shapes). */
-function applyToSelection(ids: string[], m: number[], rot = 0) {
+/** A matrix applied to objects (mirrored or sheared lettering becomes shapes); locked ones stay. NOVAstitch (05/12): exported for the named commands. */
+export function transformObjects(d: StitchDocument, ids: string[], m: number[], rot = 0): StitchDocument {
   const det = m[0] * m[3] - m[1] * m[2];
   const similarity = Math.abs(m[0] - m[3]) < 1e-9 && Math.abs(m[1] + m[2]) < 1e-9;
-  useStore.getState().commit((d) => ({
+  return {
     ...d,
     objects: d.objects.map((o) => {
       if (!ids.includes(o.id) || o.locked) return o;
       const c = transformObject(o, m as never, rot);
       return o.text && (det < 0 || !similarity) ? { ...c, text: undefined } : c;
     }),
-  }));
+  };
+}
+
+/** Apply a matrix to the selection (mirrored or sheared lettering becomes shapes). */
+function applyToSelection(ids: string[], m: number[], rot = 0) {
+  useStore.getState().commit((d) => transformObjects(d, ids, m, rot));
 }
 
 export function TransformPanel({ objects }: { objects: DesignObject[] }) {

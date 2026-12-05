@@ -289,6 +289,69 @@ export const emptyDoc = (): StitchDocument => ({
 export const activeThreadOf = (s: { activeThread: string | null; doc: StitchDocument }): string | null =>
   s.activeThread && s.doc.threads.some((t) => t.id === s.activeThread) ? s.activeThread : null;
 
+// NOVAstitch (05/12, module 0): the pure part of Filum's actions below, shared with the named commands
+// the assistant uses (nova/core/filumCommands.ts): the same change, from the panel or from a command.
+
+/** Objects added (addObjects): their threads merged, groups and layered fills repaired. */
+export function withObjectsAdded(d: StitchDocument, objs: DesignObject[], threads?: Thread[], groupParents?: Record<string, string>, groupNames?: Record<string, string>): StitchDocument {
+  // threads from elsewhere (clipboard, another design): the same colour is reused,
+  // an id that is another colour here gets a new one
+  const { add, map } = mergeThreads(d.threads, threads ?? []);
+  const placed = map.size ? objs.map((o) => remapThreads(o, (id) => map.get(id) ?? id)) : objs;
+  const parents = groupParents && Object.keys(groupParents).length ? { ...d.groupParents, ...groupParents } : d.groupParents;
+  const names = groupNames && Object.keys(groupNames).length ? { ...d.groupNames, ...groupNames } : d.groupNames;
+  // groups a paste holds only one thing of dissolve (one object copied out of a group);
+  // a gradient or tartan copied only in part is renumbered (one layer: a plain fill)
+  return pruneGroups(
+    repairLayers({
+      ...d,
+      threads: [...d.threads, ...add],
+      objects: [...d.objects, ...placed],
+      ...(parents ? { groupParents: parents } : {}),
+      ...(names ? { groupNames: names } : {}),
+    }),
+  );
+}
+
+/** Objects deleted (deleteSelection): locked ones stay; a gradient or tartan that lost layers is renumbered. */
+export const withObjectsDeleted = (d: StitchDocument, ids: ReadonlySet<string>): StitchDocument =>
+  pruneGroups(repairLayers({ ...d, objects: d.objects.filter((o) => !ids.has(o.id) || o.locked) }));
+
+/** The copies duplicateSelection adds: their own groups, letterings, gradients and blends, 5 mm on. */
+export function duplicatesOf(doc: StitchDocument, ids: ReadonlySet<string>): { copies: DesignObject[]; parents: Record<string, string>; names: Record<string, string> } {
+  const fresh = freshCopies(
+    doc,
+    doc.objects.filter((o) => ids.has(o.id)),
+    { inPlace: true },
+  );
+  const copies = placeCopies(fresh.objects, translateMat(5, 5)).map((c) => ({ ...c, name: `${c.name} copy` }));
+  return { copies, parents: fresh.parents, names: fresh.names };
+}
+
+/** A stitch change (updateStitch): a new type starts from its defaults, keeping what carries over. */
+export function withStitchPatch(d: StitchDocument, id: string | string[], patch: StitchPatch): StitchDocument {
+  const ids = new Set(typeof id === "string" ? [id] : id);
+  return {
+    ...d,
+    objects: d.objects.map((o) => {
+      if (!ids.has(o.id)) return o;
+      const next =
+        "type" in patch && patch.type && patch.type !== o.stitch.type
+          ? defaultStitch(patch.type as StitchParams["type"], o.stitch)
+          : ({ ...o.stitch, ...patch } as StitchParams);
+      return { ...o, stitch: next };
+    }),
+  };
+}
+
+/** The thread of a colour (ensureThread): the design's own of that colour, or a new one. */
+export function withThreadOfColor(d: StitchDocument, color: string, name?: string, newId: string = uid("t")): { doc: StitchDocument; id: string } {
+  const hit = d.threads.find((t) => t.color.toLowerCase() === color.toLowerCase());
+  if (hit) return { doc: d, id: hit.id };
+  const t: Thread = { id: newId, name: name ?? color.toUpperCase(), color, brand: "", code: "" };
+  return { doc: { ...d, threads: [...d.threads, t] }, id: newId };
+}
+
 export const useStore = create<State>((set, get) => ({
   doc: emptyDoc(),
   selection: [],
@@ -430,60 +493,24 @@ export const useStore = create<State>((set, get) => ({
   updateObject: (id, patch) =>
     get().commit((d) => ({ ...d, objects: d.objects.map((o) => (o.id === id ? { ...o, ...patch } : o)) })),
   updateStitch: (id, patch, live) => {
-    const ids = new Set(typeof id === "string" ? [id] : id);
-    const fn = (d: StitchDocument) => ({
-      ...d,
-      objects: d.objects.map((o) => {
-        if (!ids.has(o.id)) return o;
-        const next =
-          "type" in patch && patch.type && patch.type !== o.stitch.type
-            ? defaultStitch(patch.type as StitchParams["type"], o.stitch)
-            : ({ ...o.stitch, ...patch } as StitchParams);
-        return { ...o, stitch: next };
-      }),
-    });
+    const fn = (d: StitchDocument) => withStitchPatch(d, id, patch);
     if (live) get().liveUpdate(fn);
     else get().commit(fn);
   },
-  addObjects: (objs, threads, groupParents, groupNames) =>
-    get().commit((d) => {
-      // threads from elsewhere (clipboard, another design): the same colour is reused,
-      // an id that is another colour here gets a new one
-      const { add, map } = mergeThreads(d.threads, threads ?? []);
-      const placed = map.size ? objs.map((o) => remapThreads(o, (id) => map.get(id) ?? id)) : objs;
-      const parents = groupParents && Object.keys(groupParents).length ? { ...d.groupParents, ...groupParents } : d.groupParents;
-      const names = groupNames && Object.keys(groupNames).length ? { ...d.groupNames, ...groupNames } : d.groupNames;
-      // groups a paste holds only one thing of dissolve (one object copied out of a group);
-      // a gradient or tartan copied only in part is renumbered (one layer: a plain fill)
-      return pruneGroups(
-        repairLayers({
-          ...d,
-          threads: [...d.threads, ...add],
-          objects: [...d.objects, ...placed],
-          ...(parents ? { groupParents: parents } : {}),
-          ...(names ? { groupNames: names } : {}),
-        }),
-      );
-    }),
+  addObjects: (objs, threads, groupParents, groupNames) => get().commit((d) => withObjectsAdded(d, objs, threads, groupParents, groupNames)),
   deleteSelection: () => {
     const sel = new Set(get().selection);
     if (!sel.size) return;
     // a gradient or tartan that lost colour layers is renumbered (one layer left: a plain fill)
-    get().commit((d) => pruneGroups(repairLayers({ ...d, objects: d.objects.filter((o) => !sel.has(o.id) || o.locked) })));
+    get().commit((d) => withObjectsDeleted(d, sel));
     set({ selection: [] });
   },
   duplicateSelection: () => {
     const sel = new Set(get().selection);
     if (!sel.size) return;
-    const doc = get().doc;
     // copies of their own: new groups, letterings, gradients and blends, 5 mm on
-    const fresh = freshCopies(
-      doc,
-      doc.objects.filter((o) => sel.has(o.id)),
-      { inPlace: true },
-    );
-    const copies = placeCopies(fresh.objects, translateMat(5, 5)).map((c) => ({ ...c, name: `${c.name} copy` }));
-    get().addObjects(copies, undefined, fresh.parents, fresh.names);
+    const { copies, parents, names } = duplicatesOf(get().doc, sel);
+    get().addObjects(copies, undefined, parents, names);
     set({ selection: copies.map((c) => c.id) });
   },
   moveInOrder: (id, delta) =>
@@ -507,12 +534,9 @@ export const useStore = create<State>((set, get) => ({
     }),
   ensureThread: (color, name) => {
     const d = get().doc;
-    const hit = d.threads.find((t) => t.color.toLowerCase() === color.toLowerCase());
-    if (hit) return hit.id;
-    const id = uid("t");
-    const t: Thread = { id, name: name ?? color.toUpperCase(), color, brand: "", code: "" };
-    set({ doc: { ...d, threads: [...d.threads, t] } });
-    return id;
+    const r = withThreadOfColor(d, color, name);
+    if (r.doc !== d) set({ doc: r.doc });
+    return r.id;
   },
   // NOVAstitch: through chooseFabric (module e: e.preset.apply, one undo step)
   setFabric: (fabric) => chooseFabric(fabric, () => get().commit((d) => ({ ...d, fabric }))),

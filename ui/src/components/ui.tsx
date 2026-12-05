@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { openExternal } from "../lib/platform";
 import { safeSetItem } from "../lib/storage";
 import { t } from "../nova/i18n/filum";
+import { holdDrag } from "../nova/core/dragging";
 
 export function Num({
   value,
@@ -86,6 +87,9 @@ export function Slider({
   digits?: number;
 }) {
   const [live, setLive] = useState<number | null>(null);
+  // NOVAstitch (05/12): a slider held is a drag (nova/core/dragging.ts): the assistant waits for it
+  const held = live !== null;
+  useEffect(() => (held ? holdDrag() : undefined), [held]);
   return (
     <div className="slider-row">
       <input
