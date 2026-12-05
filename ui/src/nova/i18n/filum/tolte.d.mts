@@ -21,7 +21,7 @@ export interface Sostituito {
   tasto: string;
   /** Le schermate dove c'era la lettera del tasto dello strumento di Filum. */
   schermate_tasto: string[];
-  /** Le voci di menu di Filum tolte: il menu e la voce di Filum che le seguiva. */
+  /** Le voci di menu di Filum tolte: il menu e la chiave della voce di Filum che le seguiva. */
   menu: { menu: string; prima: string }[];
   motivo: string;
   contratto: string;

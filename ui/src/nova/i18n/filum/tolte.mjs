@@ -50,8 +50,8 @@ export function withoutReplaced(ref, sostituiti, replaced) {
 }
 
 /**
- * Le voci di menu di Filum che non ci sono più con uno strumento sostituito, in un menu (`menuId`, come menu/4): i nomi
- * delle voci di Filum che le seguivano («prima»). Nel giro il loro posto resta saltato davanti a quelle voci, così i
+ * Le voci di menu di Filum che non ci sono più con uno strumento sostituito, in un menu (`menuId`, come menu/4): le chiavi
+ * delle voci di Filum che le seguivano («prima»; il giro le legge nella lingua del giro). Nel giro il loro posto resta saltato davanti a quelle voci, così i
  * sottomenu dopo di loro tengono il numero del riferimento (come le schede tolte, tabNumbers).
  */
 export function menuGaps(sostituiti, replaced, menuId) {
