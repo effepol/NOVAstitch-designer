@@ -41,5 +41,19 @@
   "p.settings.copy_line": "Copy line",
   "p.settings.copied": "Copied.",
   "p.settings.copy_failed": "Could not copy: select the text and copy it by hand.",
-  "p.settings.placeholder": "The program does not know where novastitch is: replace “{placeholder}” with the file's path."
+  "p.settings.placeholder": "The program does not know where novastitch is: replace “{placeholder}” with the file's path.",
+  "p.decimal": ".",
+  "p.indica.tool": "Point out",
+  "p.indica.hint": "Point out to the assistant: click for a point, drag for an area. Esc removes the mark.",
+  "p.tool.no_objects": "No objects named and nothing selected: name the objects in “ids” or ask the user to select them.",
+  "p.tool.center_or_corner": "Give the centre (“center”) or the top-left corner (“x”, “y”), not both.",
+  "p.tool.center_not_path": "“center” is for shapes, not for a path: give its points in “nodes”.",
+  "p.tool.axis_without_scale": "“scale_axis” goes with “scale_percent”.",
+  "p.tool.style_or_values": "Give the stitch style (“style”) or the values (“values”), one of the two at a time.",
+  "p.tool.satin_column_later": "“{name}” is {mm} mm wide: under {min} mm a closed shape wants a satin column that fills it, which comes later (phase 3). For now use a fill, or make it wider.",
+  "p.tool.nothing_to_undo": "There is nothing to undo.",
+  "p.tool.nothing_to_redo": "There is nothing to redo.",
+  "p.tool.design_kept": "The user kept the open design: nothing changed.",
+  "p.tool.unknown_value": "The stitch of “{name}” has no value “{field}”: the names are those of “values” in read_design.",
+  "p.tool.value_kind": "The value “{field}” must be {kind}."
 }

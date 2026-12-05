@@ -41,5 +41,19 @@
   "p.settings.copy_line": "Copia la riga",
   "p.settings.copied": "Copiato.",
   "p.settings.copy_failed": "Non si è potuto copiare: seleziona il testo e copialo a mano.",
-  "p.settings.placeholder": "Il programma non conosce il percorso di novastitch: sostituisci «{placeholder}» con il percorso del file."
+  "p.settings.placeholder": "Il programma non conosce il percorso di novastitch: sostituisci «{placeholder}» con il percorso del file.",
+  "p.decimal": ",",
+  "p.indica.tool": "Indica",
+  "p.indica.hint": "Indica all'assistente: clic per un punto, trascina per una zona. Esc toglie il segno.",
+  "p.tool.no_objects": "Nessun oggetto indicato e niente selezionato: indica gli oggetti con «ids» o chiedi all'utente di selezionarli.",
+  "p.tool.center_or_corner": "Indica il centro («center») oppure l'angolo in alto a sinistra («x», «y»), non tutti e due.",
+  "p.tool.center_not_path": "«center» vale per le forme, non per un tracciato: dai i punti in «nodes».",
+  "p.tool.axis_without_scale": "«scale_axis» va insieme a «scale_percent».",
+  "p.tool.style_or_values": "Indica il tipo di punto («style») oppure i valori («values»), uno dei due per volta.",
+  "p.tool.satin_column_later": "«{name}» è largo {mm} mm: sotto i {min} mm una forma chiusa vuole una colonna satin che la riempia, che arriva più avanti (fase 3). Per ora usa un riempimento, oppure allargala.",
+  "p.tool.nothing_to_undo": "Non c'è niente da annullare.",
+  "p.tool.nothing_to_redo": "Non c'è niente da ripetere.",
+  "p.tool.design_kept": "L'utente ha tenuto il disegno aperto: niente è cambiato.",
+  "p.tool.unknown_value": "Il punto di «{name}» non ha il valore «{field}»: i nomi sono quelli di «values» in read_design.",
+  "p.tool.value_kind": "Il valore «{field}» deve essere {kind}."
 }

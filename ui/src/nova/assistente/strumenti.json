@@ -9,7 +9,16 @@
       "inputSchema": {
         "type": "object",
         "properties": {
-          "which": { "type": "string", "enum": ["all", "manual", "rules"], "default": "all", "description": "all: both files; manual: the manual for models; rules: the digitizer's rules." }
+          "which": {
+            "type": "string",
+            "enum": [
+              "all",
+              "manual",
+              "rules"
+            ],
+            "default": "all",
+            "description": "all: both files; manual: the manual for models; rules: the digitizer's rules."
+          }
         },
         "additionalProperties": false
       }
@@ -19,7 +28,269 @@
       "title": "Stato del programma",
       "where": "program",
       "description": "Whether NOVAstitch Designer is open with the assistant switched on, and the name of the open design. Changes nothing.",
-      "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false }
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "read_design",
+      "title": "Leggi il disegno",
+      "where": "program",
+      "description": "Read the open design: the hoop, threads, objects (id, name, stitch type, style card, box, stitch values), the selection, the point or area the user marked with the «Indica» tool (indicated), the stitch styles you can use, and whether Undo and Redo can go. All lengths in mm on the hoop: x to the right, y down, 0,0 the hoop's top-left corner. Changes nothing. Read it before changing the design, and again after the user has worked on it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "add_shape",
+      "title": "Aggiungi forma",
+      "where": "program",
+      "description": "Add one shape to the design, as the shape tools and the pen make it: one Undo step. The new object is selected. rect, ellipse, polygon, star: give the box size w × h (mm) and either its centre (center) or its top-left corner (x, y); to put it where the user pointed, use read_design's indicated point as center. path: give its points (nodes) and whether it is closed. stitch: fill (tatami, a closed shape only), satin (a satin along the outline), running or triple; left out: fill for a closed shape, running for an open path. Shapes smaller than 0.5 mm are refused.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "rect",
+              "ellipse",
+              "polygon",
+              "star",
+              "path"
+            ],
+            "description": "The shape."
+          },
+          "center": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "The box's centre [x, y], mm. Not with x, y."
+          },
+          "x": {
+            "type": "number",
+            "description": "The box's left edge, mm."
+          },
+          "y": {
+            "type": "number",
+            "description": "The box's top edge, mm."
+          },
+          "w": {
+            "type": "number",
+            "minimum": 0.5,
+            "maximum": 2000,
+            "description": "Width, mm."
+          },
+          "h": {
+            "type": "number",
+            "minimum": 0.5,
+            "maximum": 2000,
+            "description": "Height, mm."
+          },
+          "radius": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000,
+            "description": "rect: rounded corners, mm (0: square corners)."
+          },
+          "sides": {
+            "type": "integer",
+            "minimum": 3,
+            "maximum": 24,
+            "description": "polygon: sides; star: points (default 6)."
+          },
+          "inner": {
+            "type": "number",
+            "minimum": 0.05,
+            "maximum": 0.95,
+            "description": "star: the inner points' distance, 0–1 of the outer (default 0.5)."
+          },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "minItems": 2,
+            "maxItems": 2000,
+            "description": "path: its points [[x, y], …], mm."
+          },
+          "closed": {
+            "type": "boolean",
+            "description": "path: closed (at least 3 points) or open."
+          },
+          "stitch": {
+            "type": "string",
+            "enum": [
+              "fill",
+              "satin",
+              "running",
+              "triple"
+            ],
+            "description": "The stitch, with its usual values."
+          },
+          "thread": {
+            "type": "string",
+            "description": "A thread id of the design (read_design); left out: the design's first thread."
+          },
+          "name": {
+            "type": "string",
+            "description": "The name's base, e.g. «Quadrato» → «Quadrato 1»; left out: the tool's."
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "transform",
+      "title": "Trasforma",
+      "where": "program",
+      "description": "Move, scale, rotate, mirror or skew objects, as the Transform panel does: one of these per call, one Undo step. Locked objects are left as they are. scale_percent: 80 makes them 20 % smaller («stringilo del 20 %»), 120 20 % bigger; scale_axis says on which side (both, width, height). Scale, rotation and skew go about the objects' middle unless about is given.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "description": "The objects' ids (from read_design). Left out: the objects the user has selected."
+          },
+          "move": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "Move by [dx, dy], mm."
+          },
+          "scale_percent": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 1000,
+            "description": "New size in % of the current one."
+          },
+          "scale_axis": {
+            "type": "string",
+            "enum": [
+              "both",
+              "width",
+              "height"
+            ],
+            "default": "both",
+            "description": "With scale_percent: both sides, only the width, only the height."
+          },
+          "rotate": {
+            "type": "number",
+            "minimum": -360,
+            "maximum": 360,
+            "description": "Degrees, clockwise."
+          },
+          "mirror": {
+            "type": "string",
+            "enum": [
+              "h",
+              "v"
+            ],
+            "description": "h: left to right; v: top to bottom."
+          },
+          "skew": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "Skew [x, y] in degrees, each under 80."
+          },
+          "about": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "The point [x, y] to scale, rotate or skew about, mm."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "set_stitch",
+      "title": "Cambia punto",
+      "where": "program",
+      "description": "Change the stitch of objects: one Undo step. Either style, a style card's id from read_design's styles (tatami, satin, run, triple, …: as clicking the card in the Stitch panel), or values, some of the stitch's values (read_design gives each object's values; names, units and limits as the Stitch panel's; a value out of range is refused with the reason). satin on a closed shape makes a satin along its outline; a closed shape narrower than 6 mm is refused for now (its satin column comes later).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "description": "The objects' ids (from read_design). Left out: the objects the user has selected."
+          },
+          "style": {
+            "type": "string",
+            "description": "A style card's id (read_design: styles)."
+          },
+          "values": {
+            "type": "object",
+            "description": "Stitch values to change, e.g. {\"spacing\": 0.4, \"angle\": 45}; not the type (use style)."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "undo",
+      "title": "Annulla",
+      "where": "program",
+      "description": "Undo the last change of the design, as Ctrl Z (the user's changes too). Each of your changes is one step.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "redo",
+      "title": "Ripeti",
+      "where": "program",
+      "description": "Redo the change undone last, as Ctrl Y.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "new_design",
+      "title": "Disegno nuovo",
+      "where": "program",
+      "description": "Start a new, empty design, as File ▸ New: if the open design has unsaved changes the program asks the user first, and if the user keeps it nothing changes. One Undo step: Ctrl Z brings the design before back. The new design is not linked to the old file.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
     }
   ]
 }
