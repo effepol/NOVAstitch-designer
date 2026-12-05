@@ -113,6 +113,20 @@ jobs:
       - name: Engine to WebAssembly
         run: npm run wasm
 
+      # NOVAstitch module p (Signor Poletti, 05/12): the command line `novastitch` goes into the Windows installer,
+      # beside the app (src-tauri/tauri.windows.conf.json, externalBin): an assistant app starts `novastitch mcp`.
+      # Tauri looks for it as src-tauri/binaries/novastitch-<target triple>.exe and installs it as novastitch.exe.
+      - name: novastitch.exe for the Windows installer
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build --release --locked -p filum-cli
+          triple="$(rustc -vV | sed -n 's/^host: //p')"
+          mkdir -p src-tauri/binaries
+          cp target/release/novastitch.exe "src-tauri/binaries/novastitch-$triple.exe"
+          ls -l src-tauri/binaries
+
       # builds the interface (tauri.conf.json beforeBuildCommand: npm --prefix ui run build,
       # which also downloads the digitizer's models), the app and its installers, and
       # attaches them to the release (created on the first job that finishes)

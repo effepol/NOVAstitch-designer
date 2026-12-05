@@ -100,6 +100,15 @@ jobs:
         env:
           NOVA_SALTA_GIRO: "1"
 
+      # Module 0 (Signor Poletti, 05/12): the desktop part (src-tauri) compiles. npm test leaves it out (it needs
+      # the system's WebKit); module p's assistant bridge lives there (src-tauri/src/nova_ponte.rs)
+      - name: Desktop part compiles (src-tauri)
+        if: steps.scope.outputs.wiki_only != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev
+          cargo check --locked -p novastitch-designer
+
       # Module i: Playwright opens every menu, panel and dialog in Chromium,
       # Italian and English (contract tests i.1, i.3, i.4), with a photo of each
       - name: Chromium for Playwright
