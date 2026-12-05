@@ -108,6 +108,11 @@ export function blocks(md) {
       continue;
     }
     let m;
+    // un'ancora fissa (<a id="…"></a>, per i collegamenti della wiki): nel PDF non si vede
+    if (/^<a id="[a-z0-9-]+"><\/a>\s*$/.test(l)) {
+      i++;
+      continue;
+    }
     if ((m = l.match(/^(#{1,3})\s+(.*)$/))) {
       out.push({ t: "h", level: m[1].length, text: m[2].trim() });
       i++;

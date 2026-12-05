@@ -123,6 +123,64 @@ async function clipOf(p, sels, pad = 8) {
 }
 
 
+// ---------------------------------------------------------------- il Creatore di font (7.3, ramo del modulo k)
+
+/** Apre il pannello del Creatore di font. */
+const openFontCreator = (p) => p.evaluate(async () => (await import("/src/nova/core/openPanels.ts")).openPanel("k.fontCreator"));
+/** Il pannello del Creatore di font, fin dove si vede (il suo contenitore che scorre). */
+async function fontPanelClip(p, pad = 0) {
+  const r = await p.evaluate(() => {
+    const el = document.querySelector('[data-nova-anchor="k.panel"]');
+    if (!el) return null;
+    let box = el.getBoundingClientRect();
+    for (let a = el.parentElement; a; a = a.parentElement) {
+      const o = getComputedStyle(a).overflowY;
+      if (o === "auto" || o === "scroll" || o === "hidden") {
+        const b = a.getBoundingClientRect();
+        box = { left: Math.max(box.left, b.left), top: Math.max(box.top, b.top), right: Math.min(box.right, b.right), bottom: Math.min(box.bottom, b.bottom) };
+        break;
+      }
+    }
+    return { x: box.left, y: box.top, x2: box.right, y2: box.bottom };
+  });
+  if (!r) throw new Error("il pannello del Creatore di font non c'è");
+  return { x: Math.max(0, r.x - pad), y: Math.max(0, r.y - pad), width: Math.min(W, r.x2 + pad) - Math.max(0, r.x - pad), height: Math.min(H, r.y2 + pad) - Math.max(0, r.y - pad) };
+}
+/**
+ * Un font di prova, «Bastoni», fatto come nelle prove del modulo k (fontkit.satin: colonne satin
+ * diritte, mm, linea di base a y = 0, in su negativo, maiuscole alte 15 mm): A H I L T V fatte,
+ * E e N in corso. Si apre nel Creatore di font alla tappa `tappa`.
+ */
+async function demoFont(p, tappa) {
+  await p.evaluate(async (tappa) => {
+    const { defaultStitch } = await import("/src/lib/geometry.ts");
+    const { newFont } = await import("/src/nova/font-creator/model.ts");
+    const S = await import("/src/nova/font-creator/session.ts");
+    const sat = (id, x0, y0, x1, y1, w) => {
+      const l = Math.hypot(x1 - x0, y1 - y0) || 1;
+      const nx = (-(y1 - y0) / l) * (w / 2), ny = ((x1 - x0) / l) * (w / 2);
+      return { id, name: id, thread: "k1", visible: true, locked: false, trimAfter: false, stopAfter: false, stitch: defaultStitch("satin"),
+        paths: [{ closed: false, nodes: [{ p: [x0 + nx, y0 + ny] }, { p: [x1 + nx, y1 + ny] }] }, { closed: false, nodes: [{ p: [x0 - nx, y0 - ny] }, { p: [x1 - nx, y1 - ny] }] }] };
+    };
+    const G = {
+      A: [sat("a1", 0.6, 0, 5, -15, 1.4), sat("a2", 5, -15, 9.4, 0, 2.4), sat("a3", 2.6, -5, 7.4, -5, 1.2)],
+      H: [sat("h1", 1.1, 0, 1.1, -15, 2.2), sat("h2", 8.9, 0, 8.9, -15, 2.2), sat("h3", 2.2, -7.5, 7.8, -7.5, 1.4)],
+      I: [sat("i1", 1.1, 0, 1.1, -15, 2.2)],
+      L: [sat("l1", 1.1, -15, 1.1, 0, 2.2), sat("l2", 1.1, -0.7, 8, -0.7, 1.4)],
+      T: [sat("t1", 0, -14.3, 10, -14.3, 1.4), sat("t2", 5, -13.6, 5, 0, 2.2)],
+      V: [sat("v1", 0.6, -15, 5, 0, 2.4), sat("v2", 5, 0, 9.4, -15, 1.4)],
+      E: [sat("e1", 1.1, 0, 1.1, -15, 2.2), sat("e2", 1.1, -14.3, 8, -14.3, 1.4), sat("e3", 1.1, -7.5, 7, -7.5, 1.4)],
+      N: [sat("n1", 1, 0, 1, -15, 1.4), sat("n2", 1, -15, 9, 0, 2.4)],
+    };
+    const f = newFont();
+    f.info = { ...f.info, name: "Bastoni", font_license: "SIL Open Font License v1.1", description: "Lettere a bastone, colonne satin" };
+    for (const [ch, objects] of Object.entries(G)) f.glyphs[ch] = { ...(f.glyphs[ch] ?? {}), reference: [], margins: null, rtlObjects: [], edited: [], objects, status: "EN".includes(ch) ? "doing" : "done" };
+    S.startFont(f);
+    S.goTappa(tappa);
+  }, tappa);
+  await wait(p, 500);
+}
+
 // ---------------------------------------------------------------- la tela in millimetri (README)
 
 /** Un punto del disegno (mm) sulla finestra (px). */
@@ -270,6 +328,76 @@ const SHOTS = {
   },
   // 1 La «k» di prova divisa con Dividi e dirigi, S in cima all'asta ed E in fondo
   // alla gamba: i punti che avanzano in ordine, vista realistica (una GIF sola, senza testo)
+  // 7.3 Il Creatore di font (ramo claude/modulo-k-font-creator): le tappe nel pannello (k-10)
+  "07-03-apertura": {
+    async do(p) {
+      await openFontCreator(p);
+      await wait(p, 600);
+    },
+    clip: (p) => fontPanelClip(p),
+  },
+  // la barra rossa del modo (k-11): il nome del font, le cinque tappe, «Esci»
+  "07-03-barra": {
+    async do(p) {
+      await openFontCreator(p);
+      await demoFont(p, "letters");
+    },
+    clip: (p) => clipOf(p, ['[data-nova-anchor="k.mode"]'], 0),
+  },
+  // il banco della tappa 3 (k-12): la cassa sopra la tela, la lettera aperta, la riga di prova sotto
+  "07-03-banco": {
+    async do(p) {
+      await openFontCreator(p);
+      await demoFont(p, "letters");
+      await p.evaluate(async () => (await import("/src/nova/font-creator/session.ts")).openCell("A"));
+      await wait(p, 600);
+      await run(p, `s.setViewMode("stitch")`);
+      await wait(p, 800);
+    },
+    clip: (p) => clipOf(p, ['[data-nova-anchor="k.cassa"]', ".canvas-wrap", '[data-nova-anchor="k.prova"]'], 0),
+  },
+  "07-03-imposta": {
+    async do(p) {
+      await openFontCreator(p);
+      await demoFont(p, "setup");
+    },
+    clip: (p) => fontPanelClip(p),
+  },
+  "07-03-contorni": {
+    async do(p) {
+      await openFontCreator(p);
+      await demoFont(p, "outlines");
+      await p.locator('[data-nova-anchor="k.load"] input[type=file]').setInputFiles(join(ROOT, "ui", "public", "fonts", "BebasNeue-Regular.ttf"));
+      await wait(p, 1500);
+    },
+    clip: (p) => fontPanelClip(p),
+  },
+  "07-03-lettere": {
+    async do(p) {
+      await openFontCreator(p);
+      await demoFont(p, "letters");
+      await p.evaluate(async () => (await import("/src/nova/font-creator/session.ts")).openCell("A"));
+      await wait(p, 600);
+      await run(p, `s.setViewMode("stitch")`);
+      await wait(p, 800);
+    },
+  },
+  "07-03-spazio": {
+    async do(p) {
+      await openFontCreator(p);
+      await demoFont(p, "spacing");
+    },
+    clip: (p) => fontPanelClip(p),
+  },
+  "07-03-salva": {
+    async do(p) {
+      await openFontCreator(p);
+      await demoFont(p, "save");
+      await p.locator('[data-nova-anchor="k.check"]').click();
+      await wait(p, 400);
+    },
+    clip: (p) => fontPanelClip(p),
+  },
   "readme-01-branching": {
     dir: "readme",
     langs: ["it"],
@@ -309,6 +437,20 @@ const SHOTS = {
       await look(p, "stitch");
     },
     clip: canvasClip,
+  },
+  // 16 Il Creatore di font (README 0.6): la barra rossa, il pannello della tappa 3, la cassa,
+  // una lettera aperta in vista punti e la riga di prova
+  "readme-16-font-creator": {
+    dir: "readme",
+    async do(p) {
+      await openFontCreator(p);
+      await demoFont(p, "letters");
+      await p.evaluate(async () => (await import("/src/nova/font-creator/session.ts")).openCell("A"));
+      await wait(p, 600);
+      await run(p, `s.setViewMode("stitch")`);
+      await wait(p, 800);
+    },
+    clip: (p) => clipOf(p, ['[data-nova-anchor="k.mode"]', '[data-nova-anchor="k.cassa"]', ".canvas-wrap", '[data-nova-anchor="k.prova"]'], 0),
   },
   // 1.2 L'area di lavoro
   // 6 Angoli del satin: una V larga 5 mm con gli angoli mitrali, vista punti
