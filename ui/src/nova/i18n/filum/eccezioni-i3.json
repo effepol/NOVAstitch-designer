@@ -1131,5 +1131,31 @@
       "contratto": "Carving nelle Varietà e carving da file (Signor Poletti, 05/12)",
       "ancora_usata": true
     }
+  ],
+  "_nota_sostituiti": "Strumenti di Filum sostituiti dallo strumento di un modulo (registerDrawingTool con replaces; NOVAstitch, «Dividi e dirigi», Signor Poletti, 05/12). Contano solo quando lo strumento che sostituisce è registrato; senza, il giro confronta tutto come prima. Allora: la schermata strumento/<strumento> non è più dovuta (il giro la visita a parte, come modulo/<modulo>/strumento/<strumento>, per i.1 e i.4); la lettera del tasto non è più richiesta sulle schermate_tasto (ora è dello strumento del modulo, marcata, e non conta come scritta di Filum); nei menu il posto della voce tolta resta saltato davanti alla voce di Filum che la seguiva («prima»), così i sottomenu dopo tengono il numero del riferimento. Le scritte delle voci tolte sono nell'elenco «tolte» (ancora_usata). Le funzioni sono in tolte.mjs (withoutReplaced, menuGaps).",
+  "sostituiti": [
+    {
+      "strumento": "guides",
+      "tasto": "D",
+      "schermate_tasto": [
+        "menu/4",
+        "menu/4/3",
+        "menu/4/7",
+        "menu/7",
+        "finestra/shortcuts"
+      ],
+      "menu": [
+        {
+          "menu": "menu/4",
+          "prima": "Test swatches…"
+        },
+        {
+          "menu": "menu/7",
+          "prima": "Shape builder"
+        }
+      ],
+      "motivo": "sostituito dallo strumento Direzioni del modulo m (tasto D, replaces: \"guides\"): lo strumento «Stitch direction» di Filum esce dalla barra, dai menu Stitch e Tools, dall'elenco delle scorciatoie e lascia il tasto D allo strumento del modulo m",
+      "contratto": "Dividi e dirigi: pezzi rossi, linee di direzione sui tagli, interfaccia (Signor Poletti, 05/12)"
+    }
   ]
 }

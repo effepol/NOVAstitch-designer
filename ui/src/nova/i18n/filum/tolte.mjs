@@ -32,6 +32,32 @@ export function withoutRemoved(ref, tolte, origine) {
   return out;
 }
 
+/**
+ * Gli strumenti di Filum sostituiti dallo strumento di un modulo (elenco «sostituiti» di eccezioni-i3.json; NOVAstitch,
+ * «Dividi e dirigi», Signor Poletti, 05/12), solo quando lo strumento che sostituisce è registrato (`replaced`: id dello
+ * strumento di Filum → modulo). La schermata dello strumento di Filum non è più dovuta (il giro la visita a parte, come
+ * modulo/<modulo>/strumento/…) e la lettera del suo tasto non è più richiesta sulle schermate elencate: ora è dello
+ * strumento del modulo, marcata. Senza sostituzione le schermate restano come sono.
+ */
+export function withoutReplaced(ref, sostituiti, replaced) {
+  const out = { ...ref };
+  for (const s of sostituiti ?? []) {
+    if (!replaced?.[s.strumento]) continue;
+    delete out[`strumento/${s.strumento}`];
+    for (const id of s.schermate_tasto ?? []) if (out[id]) out[id] = out[id].filter((x) => x !== s.tasto);
+  }
+  return out;
+}
+
+/**
+ * Le voci di menu di Filum che non ci sono più con uno strumento sostituito, in un menu (`menuId`, come menu/4): i nomi
+ * delle voci di Filum che le seguivano («prima»). Nel giro il loro posto resta saltato davanti a quelle voci, così i
+ * sottomenu dopo di loro tengono il numero del riferimento (come le schede tolte, tabNumbers).
+ */
+export function menuGaps(sostituiti, replaced, menuId) {
+  return (sostituiti ?? []).filter((s) => replaced?.[s.strumento]).flatMap((s) => (s.menu ?? []).filter((m) => m.menu === menuId).map((m) => m.prima));
+}
+
 /** Le chiavi di Filum 0.2.1 che mancano dal catalogo senza essere nell'elenco delle tolte. */
 export function lostKeys(origine, catalogo, tolte) {
   const ok = new Set((tolte ?? []).map((t) => t.chiave));
