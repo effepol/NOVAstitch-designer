@@ -287,7 +287,7 @@ async function tour(browser, url, locale, shots) {
       const k = await items.count();
       // le voci di Filum, numerate senza quelle dei moduli; un sottomenu di un modulo va a parte. Il posto della voce
       // di uno strumento sostituito («sostituiti», menuGaps) resta saltato davanti alla voce di Filum che la seguiva
-      const gaps = menuGaps(json("eccezioni-i3.json").sostituiti, replaced, id);
+      const gaps = menuGaps(json("eccezioni-i3.json").sostituiti, replaced, id).map((k) => json(lang === "it" ? "it.json" : "en.json")[k]);
       let j = 0;
       for (let x = 0; x < k; x++) {
         const it = items.nth(x);
