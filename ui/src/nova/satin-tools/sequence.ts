@@ -78,11 +78,22 @@ function nearestOn(poly: Vec2[], q: Vec2): Vec2 {
 }
 
 /** A piece's middle line (the middles of its rungs) walked by length, and its outline. */
+/** How far apart two boxes are (0 where they meet), a little less to be safe. */
+function boxGap(a: [number, number, number, number], b: [number, number, number, number]): number {
+  const dx = Math.max(0, a[0] - b[2], b[0] - a[2]);
+  const dy = Math.max(0, a[1] - b[3], b[1] - a[3]);
+  return Math.hypot(dx, dy) - 1e-9;
+}
+
 class Column {
   readonly mids: Vec2[];
   readonly c: number[];
   readonly L: number;
   readonly outline: Vec2[];
+  /** The middle line's box. */
+  readonly midBox: [number, number, number, number];
+  /** The outline's box: a point outside it is outside the piece (a quick look before the exact one). */
+  readonly box: [number, number, number, number];
   constructor(readonly piece: Piece) {
     const [a, b] = piece.rails;
     const raw = a.map((p, i) => mid(p, b[i]));
@@ -92,6 +103,17 @@ class Column {
     for (let i = 1; i < this.mids.length; i++) this.c.push(this.c[i - 1] + len(sub(this.mids[i], this.mids[i - 1])));
     this.L = this.c[this.c.length - 1];
     this.outline = [...a, ...[...b].reverse()];
+    let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const p of this.outline) (x0 = Math.min(x0, p[0])), (y0 = Math.min(y0, p[1])), (x1 = Math.max(x1, p[0])), (y1 = Math.max(y1, p[1]));
+    this.box = [x0, y0, x1, y1];
+    [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const p of this.mids) (x0 = Math.min(x0, p[0])), (y0 = Math.min(y0, p[1])), (x1 = Math.max(x1, p[0])), (y1 = Math.max(y1, p[1]));
+    this.midBox = [x0, y0, x1, y1];
+  }
+  /** Whether q is within m of the outline's box. */
+  nearBox(q: Vec2, m = 0): boolean {
+    const [x0, y0, x1, y1] = this.box;
+    return q[0] >= x0 - m && q[0] <= x1 + m && q[1] >= y0 - m && q[1] <= y1 + m;
   }
   /** The point at arc length d along the middle line. */
   at(d: number): Vec2 {
@@ -102,15 +124,27 @@ class Column {
     return seg < 1e-12 ? this.mids[i] : add(this.mids[i - 1], mul(sub(this.mids[i], this.mids[i - 1]), (x - this.c[i - 1]) / seg));
   }
   /** Arc length of the middle line's point nearest q. */
+  /** Points already projected (the same point asks again and again while the order is worked out). */
+  private readonly projected = new WeakMap<Vec2, number>();
   project(q: Vec2): number {
+    const known = this.projected.get(q);
+    if (known !== undefined) return known;
+    const at = this.workProject(q);
+    this.projected.set(q, at);
+    return at;
+  }
+  private workProject(q: Vec2): number {
     let best = Infinity;
     let at = 0;
+    // the same sums as with sub/dot/len, written out (no small arrays: it runs very often)
     for (let i = 1; i < this.mids.length; i++) {
       const a = this.mids[i - 1];
-      const e = sub(this.mids[i], a);
-      const l2 = dot(e, e);
-      const t = l2 < 1e-18 ? 0 : Math.max(0, Math.min(1, dot(sub(q, a), e) / l2));
-      const d = len(sub(q, add(a, mul(e, t))));
+      const b = this.mids[i];
+      const ex = b[0] - a[0];
+      const ey = b[1] - a[1];
+      const l2 = ex * ex + ey * ey;
+      const t = l2 < 1e-18 ? 0 : Math.max(0, Math.min(1, ((q[0] - a[0]) * ex + (q[1] - a[1]) * ey) / l2));
+      const d = Math.hypot(q[0] - (a[0] + ex * t), q[1] - (a[1] + ey * t));
       if (d < best) (best = d), (at = this.c[i - 1] + t * (this.c[i] - this.c[i - 1]));
     }
     return at;
@@ -127,7 +161,7 @@ class Column {
     return out;
   }
   holds(q: Vec2, tol = 0.05): boolean {
-    return inside(this.outline, q) || distToPoly(this.outline, q) <= tol;
+    return this.nearBox(q, tol) && (inside(this.outline, q) || distToPoly(this.outline, q) <= tol);
   }
 }
 
@@ -159,7 +193,7 @@ export function sequence(pieces: Piece[], start: Vec2 | null, end: Vec2 | null, 
   for (let i = 0; i < n; i++)
     for (let j = i + 1; j < n; j++) {
       if (touches.some((t) => (t.a === i && t.b === j) || (t.a === j && t.b === i))) continue;
-      const shared = cols[i].outline.filter((q) => inside(cols[j].outline, q));
+      const shared = cols[i].outline.filter((q) => cols[j].nearBox(q) && inside(cols[j].outline, q));
       if (!shared.length) continue;
       // the shared corner nearest their middle: inside both
       const c: Vec2 = [shared.reduce((x, q) => x + q[0], 0) / shared.length, shared.reduce((y, q) => y + q[1], 0) / shared.length];
@@ -226,7 +260,9 @@ export function sequence(pieces: Piece[], start: Vec2 | null, end: Vec2 | null, 
   for (let guard = 0; guard < n && placed.size < n; guard++) {
     let best: { from: number; to: number; here: Vec2; there: Vec2; d: number } | null = null;
     for (const j of cols.map((_, k) => k).filter((k) => !placed.has(k)))
-      for (const i of placed)
+      for (const i of placed) {
+        // the two middle lines' boxes are at least this far apart: no nearer pair there (a quick look, the same answer)
+        if (best && boxGap(cols[i].midBox, cols[j].midBox) >= best.d) continue;
         for (const q of cols[j].mids) {
           const d0 = cols[i].project(q);
           const here = cols[i].at(d0);
@@ -234,6 +270,7 @@ export function sequence(pieces: Piece[], start: Vec2 | null, end: Vec2 | null, 
           const d = len(sub(here, there));
           if (!best || d < best.d) best = { from: i, to: j, here, there, d };
         }
+      }
     if (!best) break;
     // the part's own tree, from the piece reached
     const tree = new Map<number, number>([[best.to, -1]]);
