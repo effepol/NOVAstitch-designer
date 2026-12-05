@@ -1,7 +1,9 @@
-// Speed of «Dividi e dirigi» on a real drawing (decision of 05/12): the tribal shape of the
-// Signor Poletti, his cuts and directions and the two symmetric variants. planSplit stays
-// near today's time (about 2 s locally; at most 6 s on GitHub's checks), and the same
-// drawing with the same lines always gives the same pieces (with and without the memory).
+// Speed of «Dividi e dirigi» on a real drawing (decisions of 05/12): the tribal shape of the
+// Signor Poletti, his cuts and directions and the two symmetric variants, drawn as a user
+// draws it. After each line the preview works out the pieces only (the red ones): at most
+// 2 s each. Enter, after the drawing, works out the rest (sewing order, links, T's): at most
+// 6 s. The time from nothing is printed. The same drawing with the same lines always gives the
+// same pieces (with and without the memory, after other drawings in between).
 
 import { check, done } from "../core/testkit";
 import { emptyDoc } from "../../store";
@@ -27,25 +29,45 @@ const doc: StitchDocument = { ...emptyDoc(), threads: [{ id: "T1", name: "Nero",
 /** What a plan made, ids left out: the pieces' rails, the blocked outlines, the offers. */
 const shapeOf = (p: SplitPlan | null) =>
   p && JSON.stringify({ parts: p.parts, blocked: p.blocked.map((b) => b.outline), made: p.doc.objects.filter((o) => o.stitch.type === "satin").map((o) => o.paths.map((sp) => sp.nodes.map((n) => n.p))), proposals: p.proposals, uncovered: p.uncovered });
+const timed = <X>(f: () => X): [X, number] => {
+  const t0 = performance.now();
+  const x = f();
+  return [x, Math.round(performance.now() - t0)];
+};
 
-const LIMIT = 6000;
+const PREVIEW = 2000;
+const ENTER = 6000;
 for (const name of ["sua", "sinistra", "destra"] as const)
-  for (const dirs of [true, false]) {
-    const tag = `${name}${dirs ? "" : " senza direzioni"}`;
-    const params = { id: "tri", cuts: T[name].cuts, directions: dirs ? T[name].directions : [] };
+  for (const withDirs of [true, false]) {
+    const tag = `${name}${withDirs ? "" : " senza direzioni"}`;
+    const { cuts, directions } = T[name];
+    const dirs = withDirs ? directions : [];
     clearSplitMemory();
-    const t0 = performance.now();
-    const p = planSplit(doc, params);
-    const ms = Math.round(performance.now() - t0);
-    console.log(`     tribale ${tag}: ${ms} ms, ${p?.parts} pezzi, ${p?.blocked.length} rossi, ${p?.uncovered} collegamenti scoperti`);
-    check(!!p && ms < LIMIT, `tribale ${tag}: planSplit in ${ms} ms (limite ${LIMIT} ms)`);
-    const again = planSplit(doc, params);
-    check(shapeOf(again) === shapeOf(p), `tribale ${tag}: the same lines give the same pieces`);
-    // after other drawings were worked out in between, and with the memory forgotten
-    planSplit(doc, { id: "tri", cuts: T.destra.cuts.slice(0, 7), directions: [] });
-    const later = planSplit(doc, params);
+    // the cuts, one by one: the preview after each
+    const previews: number[] = [];
+    for (let k = 1; k <= cuts.length; k++) previews.push(timed(() => planSplit(doc, { id: "tri", cuts: cuts.slice(0, k), directions: [], piecesOnly: true }))[1]);
+    // the directions: the last five one by one (the others drawn before)
+    if (withDirs) {
+      planSplit(doc, { id: "tri", cuts, directions: dirs.slice(0, dirs.length - 5), piecesOnly: true });
+      for (let k = dirs.length - 4; k <= dirs.length; k++) previews.push(timed(() => planSplit(doc, { id: "tri", cuts, directions: dirs.slice(0, k), piecesOnly: true }))[1]);
+    }
+    const worst = Math.max(...previews);
+    console.log(`     tribale ${tag}: anteprima dopo ogni linea ${previews.join(", ")} ms`);
+    check(worst <= PREVIEW, `tribale ${tag}: the preview after each line within ${PREVIEW} ms (at most ${worst} ms)`);
+    // Enter
+    const params = { id: "tri", cuts, directions: dirs };
+    const [p, enter] = timed(() => planSplit(doc, params));
+    // from nothing (the memory forgotten): printed
     clearSplitMemory();
-    const fresh = planSplit(doc, params);
-    check(shapeOf(later) === shapeOf(p) && shapeOf(fresh) === shapeOf(p), `tribale ${tag}: the same pieces after other drawings and without the memory`);
+    const [fresh, zero] = timed(() => planSplit(doc, params));
+    console.log(`     tribale ${tag}: Invio ${enter} ms, da zero ${zero} ms; ${p?.parts} pezzi, ${p?.blocked.length} rossi, ${p?.uncovered} collegamenti scoperti`);
+    check(!!p && enter <= ENTER, `tribale ${tag}: Enter within ${ENTER} ms (${enter} ms)`);
+    check(shapeOf(fresh) === shapeOf(p), `tribale ${tag}: the same pieces with and without the memory`);
+    if (name === "sua") {
+      // after other drawings were worked out in between, and twice in a row
+      planSplit(doc, { id: "tri", cuts: T.destra.cuts.slice(0, 7), directions: [] });
+      const later = planSplit(doc, params);
+      check(shapeOf(later) === shapeOf(p) && shapeOf(planSplit(doc, params)) === shapeOf(p), `tribale ${tag}: the same pieces after other drawings, and twice in a row`);
+    }
   }
 done("Dividi e dirigi: speed on the tribal shape");

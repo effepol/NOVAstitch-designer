@@ -232,7 +232,8 @@ function blockedPlan(): SplitPlan | null {
   const params = { cuts: of("cut"), directions: currentMode() === "assisted" && !g ? [] : of("direction") };
   const key = JSON.stringify([g?.id ?? o.id, params]);
   if (planned && planned.key === key && planned.doc === doc) return planned.plan;
-  const plan = g ? groupPlan(doc, g, { cuts: params.cuts, rungs: params.directions }) : planSplit(doc, { id: o.id, ...params, offers: false });
+  // only the pieces: the preview shows the red ones; order, links and T's are worked out on Enter (decision of 05/12)
+  const plan = g ? groupPlan(doc, g, { cuts: params.cuts, rungs: params.directions, piecesOnly: true }) : planSplit(doc, { id: o.id, ...params, piecesOnly: true });
   planned = { key, doc, plan };
   return plan;
 }
