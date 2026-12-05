@@ -17,6 +17,22 @@ export interface Command<P = unknown> {
   apply(doc: StitchDocument, params: P): StitchDocument;
 }
 
+/**
+ * A request a command cannot do (module 0, 05/12): `code` for programs (the assistant's bridge, the
+ * tests), `field` when one value is at fault, the message already in the current language. Thrown by
+ * apply, it goes through runCommand and the design is not changed.
+ */
+export class CommandError extends Error {
+  constructor(
+    readonly code: string,
+    message: string,
+    readonly field?: string,
+  ) {
+    super(message);
+    this.name = "CommandError";
+  }
+}
+
 const commands = new Map<string, Command<never>>();
 
 /** The command whose commit is running, if any (read by the manual-edit record and the bus). */
