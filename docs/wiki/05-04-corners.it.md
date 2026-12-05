@@ -6,10 +6,7 @@ Un angolo vivo è un punto dove il bordo della colonna gira di almeno 30°. I pu
 
 ## Dove sono
 
-I pulsanti compaiono quando è selezionata una colonna satin:
-
-- nel pannello **Proprietà**, alla riga **Direzione**;
-- nella barra contestuale dello strumento **Direzione dei punti** (`D`, [4.8](04-08-direction.it.md)).
+I pulsanti compaiono quando è selezionata una colonna satin, nel pannello **Proprietà**, alla riga **Direzione** ([4.8](04-08-direction.it.md#la-riga-direzione-nel-pannello-proprietà)).
 
 ## Passo per passo
 
@@ -52,7 +49,7 @@ Se con lo stile scelto un pezzo non verrebbe una colonna, non cambia niente.
 ## Errori tipici
 
 - **«Non vedo i pulsanti».** Seleziona una colonna satin: i pulsanti sono nella riga **Direzione** del pannello **Proprietà**.
-- **«Dice che il satin non ha angoli vivi».** Gli angoli che girano meno di 30° non sono angoli vivi: per guidare i punti lì usa lo strumento **Direzione dei punti** ([4.8](04-08-direction.it.md)).
+- **«Dice che il satin non ha angoli vivi».** Gli angoli che girano meno di 30° non sono angoli vivi: per guidare i punti lì usa lo strumento **Direzioni** ([4.8](04-08-direction.it.md)).
 - **«Dopo Mitrale il satin è diventato un gruppo».** **Mitrale**, **A cappuccio** e **Sovrapposto** fanno un gruppo **Dividi e dirigi**. Con `Ctrl+Z` torni al satin di prima.
 - **«Ho cambiato stile e le mie linee sono rimaste».** Un pulsante cambia solo le linee degli angoli: le tue si tolgono con lo strumento **Dividi e dirigi** (`Backspace` toglie l'ultima).
 - **«Ho cliccato e non è cambiato niente».** Con quello stile un pezzo non verrebbe una colonna: prova un altro stile.

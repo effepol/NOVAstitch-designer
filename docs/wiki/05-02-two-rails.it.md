@@ -7,7 +7,7 @@ Il risultato è una normale colonna satin a due binari: le sue impostazioni sono
 ## Aprire lo strumento
 
 - Tasto `W`;
-- il pulsante nella barra degli strumenti, subito dopo **Direzione dei punti**. Il suo suggerimento dice: «Satin a due binari: clic sinistro = punto dritto, clic destro = punto curvo, alternando binario 1 e binario 2; Invio crea, Esc annulla (W)».
+- il pulsante nella barra degli strumenti, dopo **Direzioni**. Il suo suggerimento dice: «Satin a due binari: clic sinistro = punto dritto, clic destro = punto curvo, alternando binario 1 e binario 2; Invio crea, Esc annulla (W)».
 
 ## Passo per passo
 
@@ -42,7 +42,7 @@ Lo strumento non ha opzioni nella barra contestuale. Il satin nuovo ha le impost
 ## Dopo
 
 - Le curve dei punti curvi sono calcolate dai punti vicini. Per ritoccarle usa **Modifica nodi** ([3.4](03-04-nodes.it.md)). Su un satin a due binari, **Modifica nodi** aggiunge e toglie i punti a coppie, su tutti e due i binari.
-- La direzione dei punti si guida con **Direzione dei punti** ([4.8](04-08-direction.it.md)); gli angoli vivi con i pulsanti degli angoli ([5.4](05-04-corners.it.md)).
+- La direzione dei punti si guida con **Direzioni** ([4.8](04-08-direction.it.md)); gli angoli vivi con i pulsanti degli angoli ([5.4](05-04-corners.it.md)).
 
 ## Esempio: una virgola
 

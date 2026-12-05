@@ -4,7 +4,14 @@ NOVAstitch Designer è un programma libero (licenza GPL-3) per **digitalizzare r
 
 Il programma aiuta chi digitalizza: è il digitalizzatore che decide le forme, i tipi di punto, le direzioni e l'ordine di cucitura. NOVAstitch Designer mette a disposizione gli strumenti, i valori di partenza giusti per il tessuto e i controlli su ciò che si cucirebbe male.
 
-Questo manuale descrive la versione 0.5, in modalità Studio.
+Questo manuale descrive la versione 0.6, in modalità Studio.
+
+## Novità della 0.6
+
+- **Creatore di font**: crei un font da ricamo lettera per lettera, con gli stessi strumenti con cui digitalizzi, nel formato dei font di Ink/Stitch ([7.3](07-03-font-creator.it.md)).
+- **Carving nelle Varietà**: i motivi in rilievo del tatami (rombi, onde, spina di pesce, mattoni, cerchi) si scelgono nella riga **Varietà**, ognuno con la sua anteprima e la misura in mm. Varietà e carving sono una scelta sola ([4.7](04-07-varieties.it.md#carving)).
+- **Dividi e dirigi rinnovato**: tagli verdi e direzioni rosse; un clic seleziona una linea e `Canc` la cancella; le linee di direzione si fermano sui tagli e li seguono; con la regola allargata molti pezzi non diventano più rossi ([5.3](05-03-split-direct.it.md)).
+- **Direzioni** (`D`) prende il posto di **Direzione dei punti**: le guide di un satin e le linee di direzione di un gruppo «Dividi e dirigi», senza toccare i tagli ([4.8](04-08-direction.it.md)).
 
 ## Come leggere il manuale
 
@@ -49,7 +56,7 @@ Questo manuale descrive la versione 0.5, in modalità Studio.
 - [4.4 Satin](04-04-satin.it.md)
 - [4.5 Riempimento tatami](04-05-tatami.it.md)
 - [4.6 Altri riempimenti](04-06-fills.it.md)
-- [4.7 Varietà di punto e Bisatin](04-07-varieties.it.md)
+- [4.7 Varietà di punto, carving e Bisatin](04-07-varieties.it.md)
 - [4.8 Direzione dei punti](04-08-direction.it.md)
 - [4.9 Sfumature e densità](04-09-gradients.it.md)
 - [4.10 Punto croce e tartan](04-10-cross-tartan.it.md)

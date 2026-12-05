@@ -35,7 +35,7 @@ They apply to all four types. The starting values are Ink/Stitch's; the fabric p
 | **Short stitch** | In tight curves every other stitch is shortened by this share, where stitches come closer than the distance | 15 %, 0.25 mm | 0–90 %, 0–2 mm |
 | **Push comp.** | Pulls the column's ends in: satins push the fabric out where they start and end | 0 mm | 0 to 3 mm |
 | **Texture** | Random width (wider **%+**, narrower **%−**) and random spacing (**%↔**) for a hand-made look; **Shuffle** gives another pattern | 0 | |
-| **Direction** | The stitch direction guides: **Across** if there are none. **Edit** opens the **Stitch direction** tool ([4.8](04-08-direction.en.md)) | | |
+| **Direction** | The stitch direction guides: **Across** if there are none. **Edit** opens the **Directions** tool ([4.8](04-08-direction.en.md)) | | |
 | **Reverse** | Sews the column the other way | off | |
 
 Two-rail columns also have:

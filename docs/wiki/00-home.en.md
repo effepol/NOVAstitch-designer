@@ -4,7 +4,14 @@ NOVAstitch Designer is free software (GPL-3 licence) for **digitizing embroidery
 
 The program helps the digitizer: it is the digitizer who decides the shapes, the stitch types, the directions and the sewing order. NOVAstitch Designer provides the tools, the right starting values for the fabric, and the checks on what would sew badly.
 
-This manual describes version 0.5, in Studio mode.
+This manual describes version 0.6, in Studio mode.
+
+## New in 0.6
+
+- **Font Creator**: you make an embroidery font letter by letter, with the same tools you digitize with, in the Ink/Stitch font format ([7.3](07-03-font-creator.en.md)).
+- **Carving in Varieties**: the tatami's embossed patterns (diamonds, waves, chevrons, bricks, circles) are chosen in the **Variety** row, each with its preview and its size in mm. Variety and carving are one choice ([4.7](04-07-varieties.en.md#carving)).
+- **Split and direct renewed**: green cuts and red directions; a click selects a line and `Del` deletes it; direction lines stop on cuts and follow them; with the wider rule many pieces no longer turn red ([5.3](05-03-split-direct.en.md)).
+- **Directions** (`D`) takes the place of **Stitch direction**: a satin's guides and the direction lines of a «Split and direct» group, without touching the cuts ([4.8](04-08-direction.en.md)).
 
 ## How to read this manual
 
@@ -49,7 +56,7 @@ This manual describes version 0.5, in Studio mode.
 - [4.4 Satin](04-04-satin.en.md)
 - [4.5 Tatami fill](04-05-tatami.en.md)
 - [4.6 Other fills](04-06-fills.en.md)
-- [4.7 Stitch varieties and Bisatin](04-07-varieties.en.md)
+- [4.7 Stitch varieties, carving and Bisatin](04-07-varieties.en.md)
 - [4.8 Stitch direction](04-08-direction.en.md)
 - [4.9 Gradients and density](04-09-gradients.en.md)
 - [4.10 Cross stitch and tartan](04-10-cross-tartan.en.md)

@@ -79,7 +79,7 @@ Le linee fatte con i percorsi automatici ([8.3](08-03-order.it.md#i-percorsi-aut
 | **Riempimento guidato senza linea guida** (avviso) | Un riempimento **Guidato** non ha la linea guida: le file tornano dritte | Disegna la linea guida ([4.6](04-06-fills.it.md#guidato)) |
 | **Forma troppo piccola per le sue crocette** (avviso) | Un riempimento a punto croce è più piccolo di mezza cella: non ci sta nessuna crocetta | Usa una cella più piccola ([4.10](04-10-cross-tartan.it.md)) |
 | **Il piolo non tocca un binario** (avviso) | Un satin a due binari ha una linea di traverso (un piolo) che non attraversa tutti e due i binari: il programma la ignora | Allunga il piolo attraverso la colonna con **Modifica nodi** ([3.4](03-04-nodes.it.md)) |
-| **Binari con un numero diverso di punti** (nota) | I due binari di un satin hanno un numero diverso di punti, e non ci sono pioli né guide: i binari si accoppiano solo per lunghezza | Aggiungi guide di direzione con lo strumento **Direzione dei punti** (`D`, [4.8](04-08-direction.it.md)) |
+| **Binari con un numero diverso di punti** (nota) | I due binari di un satin hanno un numero diverso di punti, e non ci sono pioli né guide: i binari si accoppiano solo per lunghezza | Aggiungi guide di direzione con lo strumento **Direzioni** (`D`, [4.8](04-08-direction.it.md)) |
 
 ## I controlli del tessuto
 

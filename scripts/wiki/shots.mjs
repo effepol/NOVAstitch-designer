@@ -311,7 +311,7 @@ const SHOTS = {
     },
     clip: canvasClip,
   },
-  // 5 Dividi e dirigi sulla «k»: i due tagli (marroni) e tre linee di direzione (rosse), prima di Invio
+  // 5 Dividi e dirigi sulla «k»: i due tagli (verdi) e tre linee di direzione (rosse), prima di Invio
   "readme-05-dividi": {
     dir: "readme",
     async do(p) {
@@ -454,6 +454,26 @@ const SHOTS = {
   },
   // 1.2 L'area di lavoro
   // 6 Angoli del satin: una V larga 5 mm con gli angoli mitrali, vista punti
+  // 17 Carving nelle Varietà: un rettangolo tatami con il carving Rombi di 10 mm, la riga Varietà
+  // nel pannello Proprietà e la vista realistica
+  "readme-17-carving": {
+    dir: "readme",
+    async do(p) {
+      await emptyDesign(p);
+      await press(p, "r");
+      await dragAt(p, [20, 25], [80, 75]);
+      await run(p, `s.setTool("select"); s.select([s.doc.objects[0].id])`);
+      await wait(p, 500);
+      await p.locator('[data-nova-anchor="n.carve"] ~ [data-nova-anchor="n.item"]').first().click();
+      await wait(p, 300);
+      const size = p.locator('[data-nova-anchor="n.carve.size"] input');
+      await size.fill("10");
+      await size.press("Enter");
+      await p.locator('[data-nova-anchor="n.list"]').scrollIntoViewIfNeeded();
+      await look(p, "realistic", true);
+    },
+    clip: (p) => clipOf(p, [".canvas-wrap", ".side-panel.inspector"], 0),
+  },
   "readme-06-angoli": {
     dir: "readme",
     async do(p) {
@@ -473,7 +493,7 @@ const SHOTS = {
     },
     clip: canvasClip,
   },
-  // 7 Direzione dei punti: due guide su una colonna satin larga, vista punti
+  // 7 Direzioni (D, al posto di Direzione dei punti): due guide su una colonna satin larga, vista punti
   "readme-07-direzione": {
     dir: "readme",
     async do(p) {
