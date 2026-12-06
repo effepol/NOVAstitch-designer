@@ -4,6 +4,7 @@
 import { planOf, useStore } from "../../store";
 import { registerCanvasLayer, registerToolbarButton, type ToolbarButtonEntry } from "../core/registry";
 import { movingGroup, registerGroupEnds } from "./groupEnds";
+import { movingLettering, registerLetterEnds } from "./letters";
 import { branches, stillDoc } from "./branch";
 import { connectionAt, connectionsOf, drawConnections, drawMarks, drawNeighbors, neighborPointsOf, startEndMarksOf } from "./overlay";
 import { currentMode } from "../core/mode";
@@ -85,7 +86,10 @@ export function registerCanvasViews(): () => void {
       // a group's pin being dragged: drawn by its handles only
       const g = movingGroup();
       const b = g ? branches(doc).find((x) => x.g.id === g) : undefined;
-      drawMarks(ctx, startEndMarksOf(doc, plan).filter((m) => !b || !b.ids.includes(m.objId)), info.scale);
+      // a letter's pin being dragged: drawn by the lettering's pins only
+      const lt = movingLettering();
+      const inMoving = (id: string) => !!lt && doc.objects.find((o) => o.id === id)?.text?.group === lt;
+      drawMarks(ctx, startEndMarksOf(doc, plan).filter((m) => (!b || !b.ids.includes(m.objId)) && !inMoving(m.objId)), info.scale);
     },
   });
   // the selected object's neighbours in sewing order: where the one before ends, where the next starts
@@ -100,7 +104,10 @@ export function registerCanvasViews(): () => void {
   });
   // the selected «Dividi e dirigi» group's S and E, to drag (branching invisible to the user)
   const offGroupEnds = registerGroupEnds();
+  // the selected lettering's S and E, one pair per letter (module k's lettering «a rami»)
+  const offLetterEnds = registerLetterEnds();
   return () => {
+    offLetterEnds();
     offGroupEnds();
     offNeighbors();
     offOptions();
