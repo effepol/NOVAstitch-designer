@@ -12,7 +12,7 @@ The stitch type cards do not turn another object into manual stitches: in the **
 
 ## The Manual tool
 
-It is in the toolbar, after **Directions**; the key is `N`.
+It is in the toolbar, after **Split and direct**; the key is `N`.
 
 1. Press `N`.
 2. Click where the needle should go in, one point after another.

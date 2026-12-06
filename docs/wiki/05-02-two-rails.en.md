@@ -7,7 +7,7 @@ The result is an ordinary two-rail satin column: its settings are explained in [
 ## Opening the tool
 
 - The `W` key;
-- the button in the toolbar, after **Directions**. Its tooltip says: «Two-rail satin: left click = straight point, right click = curved point, rail 1 and rail 2 in turn; Enter makes it, Esc cancels (W)».
+- the button in the toolbar, after **Satin column**. Its tooltip says: «Two-rail satin: left click = straight point, right click = curved point, rail 1 and rail 2 in turn; Enter makes it, Esc cancels (W)».
 
 ## Step by step
 

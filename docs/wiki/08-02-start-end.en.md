@@ -13,6 +13,8 @@ Select **one** object with **Select** (`V`). Two pins appear on the canvas:
 
 If they are a little transparent, the program chose them; if they are solid, you chose them. Locked or hidden objects, **Manual stitches** objects and guides have no pins.
 
+A lettering in an embroidery font has one **S** and one **E** for each letter, not for each object: they are dragged along the letter and a double click puts them back to the lettering's rule ([7.1](07-01-text.en.md#moving-a-letters-s-and-e)).
+
 When you select an object, two rings with a number also appear on the canvas: the red one («‹3») is where the object sewn before ends, the green one («5›») where the object sewn after starts. So you see where S and E had best go.
 
 ### Step by step

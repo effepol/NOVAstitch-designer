@@ -71,17 +71,19 @@ Hovering over a button shows its name and its key. The tools are:
 | Curvature | `U` | Draw a smooth path through the points you click |
 | Freehand | `F` | Draw freehand |
 | Satin column | `S` | Draw a satin column |
-| Directions | `D` | Guide the stitch angle of a satin, or the direction lines of a «Split and direct» group |
 | Two-rail satin | `W` | Draw a satin by clicking its two edges |
 | Split and direct | `K` | Split a filled shape into satin columns, each with its own direction |
 | Manual | `N` | Place the stitches one by one |
+| Directions | `D` | Guide the stitch angle of a satin, or the direction lines of a «Split and direct» group |
 | Rectangle | `R` | Draw rectangles |
 | Ellipse | `E` | Draw ellipses and circles |
 | Lettering | `T` | Write text to embroider |
 | Gradient | `G` | Colour gradients, density gradients and colour blends |
 | Shape builder | `B` | Merge or delete the overlapping regions of several shapes |
 
-At the bottom of the bar there are three buttons: **Import artwork or embroidery file**, **Digitize a picture** and **Thread colours**.
+After the tools there are three buttons: **Import artwork or embroidery file**, **Digitize a picture** and **Thread colours**.
+
+At the foot of the bar, in the corner just above the bottom bar, is the **Font Creator** icon: it opens the Font Creator, and stays highlighted while you work in it ([7.3](07-03-font-creator.en.md)).
 
 Press `Esc` to go back to the Select tool.
 
