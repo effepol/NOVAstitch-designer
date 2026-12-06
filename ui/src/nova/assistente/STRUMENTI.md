@@ -32,7 +32,7 @@ Nessun parametro.
 
 Dove: programma aperto, assistente acceso.
 
-Read the open design: the hoop, threads, objects in sewing order (id, name, stitch type, style card, box, stitch values, start and end points, ties, connection to the next, variety), the selection, the point or area the user marked with the «Indica» tool (indicated), the stitch styles you can use, and whether Undo and Redo can go. All lengths in mm on the hoop: x to the right, y down, 0,0 the hoop's top-left corner. Changes nothing. Read it before changing the design, and again after the user has worked on it.
+Read the open design: the hoop, threads, objects in sewing order (id, name, stitch type, style card, box, stitch values, start and end points, ties, connection to the next, variety, underlay), the selection, the point or area the user marked with the «Indica» tool (indicated), the stitch styles you can use, and whether Undo and Redo can go. All lengths in mm on the hoop: x to the right, y down, 0,0 the hoop's top-left corner. Changes nothing. Read it before changing the design, and again after the user has worked on it.
 
 Nessun parametro.
 
@@ -243,6 +243,26 @@ Give objects a stitch variety, as the «Varietà» fields of the Stitch panel: v
 | `variety` | string | no | — | A variety id from list_varieties, of the objects' kind. |
 | `random` | boolean | no | — | «Casuale»: lengths and shifts at random. Not with a carving. |
 | `bisatin` | boolean | no | — | Satin only: two columns side by side. |
+
+## `set_underlay` — Sottopunti
+
+Dove: programma aperto, assistente acceso.
+
+The underlay of fills or satin objects, as the «Sottopunti» switches of the Stitch panel. mode auto: chosen by the shape's size and the fabric; off: none (a fabric that needs underlay may still add it); on: fills get their underlay rows, with the edge run and the cross as given; satin the kinds given, the others as they are (none on yet and none given: the centre walk). Fill: edge, cross and the rows' angle, spacing, inset, stitch_length. Satin: center_walk, contour, zigzag. All the objects must be fills, or all satin (read_design: underlay); kinds and values only with mode on, within the panel's limits. One Undo step; nothing to change: no step, changed false.
+
+| Parametro | Tipo | Obbligatorio | Limiti e valori | Descrizione |
+|---|---|---|---|---|
+| `ids` | array di string | no | almeno 1 elementi | The objects' ids (from read_design). Left out: the objects the user has selected. |
+| `mode` | string | sì | uno di: `auto`, `off`, `on` | auto, off, or on with the kinds given. |
+| `edge` | boolean | no | — | Fill: a running stitch just inside the outline, before the rows. |
+| `cross` | boolean | no | — | Fill: the rows in two passes crossing at ±45° to the angle. |
+| `angle` | number | no | — | Fill: the rows' angle, degrees. |
+| `spacing` | number | no | — | Fill: the rows' spacing, mm. |
+| `inset` | number | no | — | Fill: how far inside the outline, mm. |
+| `stitch_length` | number | no | — | Fill: the underlay's stitch length, mm. |
+| `center_walk` | boolean | no | — | Satin: a run down the middle of the column. |
+| `contour` | boolean | no | — | Satin: a run along both sides of the column. |
+| `zigzag` | boolean | no | — | Satin: a zig-zag across the column. |
 
 ## `save_as_new` — Salva come nuovo
 

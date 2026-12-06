@@ -17,6 +17,7 @@ import { deleteObjects, duplicateObjects, selectObjects, setThread } from "./too
 import { readWarnings, stitchCount } from "./tools/plan";
 import { setConnection, setOrder, setStartEnd, setTies } from "./tools/order";
 import { listVarieties, setVariety } from "./tools/varieties";
+import { setUnderlay } from "./tools/underlay";
 import { exportDesign, saveAsNewFile } from "./tools/files";
 import { programStatus } from "./tools/status";
 import { AssistantSettings, type SettingsSide } from "./Settings";
@@ -46,6 +47,7 @@ export function installTools(): () => void {
     registerTool("set_connection", setConnection),
     registerTool("list_varieties", () => listVarieties()),
     registerTool("set_variety", setVariety),
+    registerTool("set_underlay", setUnderlay),
     registerTool("save_as_new", () => saveAsNewFile()),
     registerTool("export_design", (a) => exportDesign(a)),
   ];
