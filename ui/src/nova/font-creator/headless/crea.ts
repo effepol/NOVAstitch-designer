@@ -20,7 +20,8 @@ import "../../satin-tools/texts";
 import { t } from "../../core/i18n";
 import { defaultStitch } from "../../../lib/geometry";
 import type { DesignObject, SatinParams, StitchDocument, StitchParams, Vec2 } from "../../../types";
-import { planSplit, splitWarnings, type Line } from "../../satin-tools/split";
+import { copyrightLines } from "../ofl";
+import { planSplit, snapToOutline, splitWarnings, type Line } from "../../satin-tools/split";
 import { CHARS, MASTER_LETTERS } from "../charset";
 import { glyphIssues } from "../checks";
 import type { FontEngine } from "../engine";
@@ -36,7 +37,10 @@ import type { ZipEntry } from "../../../lib/zip";
 export const SPEC_VERSION = 1;
 
 /** The source: a TTF/OTF, or SVG files (one per letter, or one with the letters in groups). */
-export type Sorgente = { kind: "font"; name: string; bytes: Uint8Array } | { kind: "svg"; name: string; files: { name: string; text: string }[] };
+export type Sorgente = ({ kind: "font"; name: string; bytes: Uint8Array } | { kind: "svg"; name: string; files: { name: string; text: string }[] }) & {
+  /** The OFL.txt found next to the source (its copyright lines go into LICENSE). */
+  ofl?: string;
+};
 
 export type Tipo = "satin" | "dueBinari" | "riempimento";
 type Pt = [number, number];
@@ -193,6 +197,19 @@ async function outlineObject(ch: string, reference: string[], engine: FontEngine
 }
 
 const r2 = (v: number) => (Math.round(v * 100) / 100).toLocaleString("it-IT");
+/** How near the outline (mm) a cut's end is taken as on it: well below a font unit at any usable size, well above 2 decimals' rounding. */
+export const SNAP_MM = 0.01;
+/** The point of segment o nearest q. */
+function nearestOn(q: Vec2, o: Line): Vec2 {
+  const e: Vec2 = [o[1][0] - o[0][0], o[1][1] - o[0][1]];
+  const l2 = e[0] * e[0] + e[1] * e[1];
+  const t = l2 < 1e-18 ? 0 : Math.max(0, Math.min(1, ((q[0] - o[0][0]) * e[0] + (q[1] - o[0][1]) * e[1]) / l2));
+  return [o[0][0] + e[0] * t, o[0][1] + e[1] * t];
+}
+const toSegment = (q: Vec2, o: Line) => {
+  const p = nearestOn(q, o);
+  return Math.hypot(p[0] - q[0], p[1] - q[1]);
+};
 const ptText = (p: Vec2) => `(${r2(p[0])}; ${r2(p[1])})`;
 
 interface LetterOut {
@@ -243,13 +260,37 @@ async function makeLetter(f: FontProject, ch: string, l: SpecLettera, spec: Spec
     if (l.fine) o.end = fwd(l.fine);
     return { objects: [o], stato: "fatto", avvisi };
   }
-  // satin: «Dividi e dirigi», as the user does it by hand
+  // satin: «Dividi e dirigi», as the user does it by hand. A cut's ends are put on the outline as the
+  // tool puts them: an end written to 2 decimals in font units (as the report offers it) lies a few
+  // hundred-thousandths of a mm off the outline, and module m counts an end on the outline only within
+  // a micron, so the cut offered and written back would not count (module t, 06/12).
+  const onEdge = (q: Vec2): Vec2 => {
+    const e = snapToOutline(outline, q);
+    return Math.hypot(e[0] - q[0], e[1] - q[1]) <= SNAP_MM ? e : q;
+  };
+  const edged = (s: Seg): Line => seg(s).map(onEdge) as Line;
+  // a T's end on another cut (the report offers T's too): put on that cut, as the tool does
+  const onCuts = (lines: Line[]): Line[] =>
+    lines.map((c, k) =>
+      c.map((q) => {
+        let best: Vec2 = q;
+        let bd = SNAP_MM;
+        lines.forEach((o, j) => {
+          if (j === k) return;
+          const p = nearestOn(q, o);
+          const d = Math.hypot(p[0] - q[0], p[1] - q[1]);
+          if (d > 1e-9 && d <= bd) (bd = d), (best = p);
+        });
+        return best;
+      }) as Line,
+    );
+  const cuts = onCuts((l.tagli ?? []).map(edged));
   const doc: StitchDocument = designOf(f, [outline]);
   const plan = planSplit(doc, {
     id: outline.id,
-    cuts: (l.tagli ?? []).map(seg),
+    cuts,
     directions: (l.direzioni ?? []).map(seg),
-    laps: (l.angoli ?? []).map(seg),
+    laps: (l.angoli ?? []).map(edged),
     start: l.inizio ? fwd(l.inizio) : null,
     end: l.fine ? fwd(l.fine) : null,
     stitch: satinStitch,
@@ -261,8 +302,12 @@ async function makeLetter(f: FontProject, ch: string, l: SpecLettera, spec: Spec
   }
   for (const p of plan.proposals) avvisi.push(t("k.crea.proposal", { from: ptText(inv(p[0])), to: ptText(inv(p[1])) }));
   if (plan.blocked.length) {
-    const cuts = plan.blocked.map((b) => (b.cut ? t("k.crea.cutOffered", { from: ptText(inv(b.cut[0])), to: ptText(inv(b.cut[1])) }) : t("k.crea.noCutOffered")));
-    return { objects: [], stato: "daFare", avvisi: [t("k.crea.blocked", { n: plan.blocked.length, cuts: cuts.join("; ") }), ...avvisi] };
+    // a cut offered along one already given (module m, 06/12): writing it again would change nothing
+    const given = (c: Line) => cuts.some((g) => c.every((q) => toSegment(q, g) <= SNAP_MM));
+    const offers = plan.blocked.map((b) =>
+      !b.cut ? t("k.crea.noCutOffered") : given(b.cut) ? t("k.crea.cutAlready", { from: ptText(inv(b.cut[0])), to: ptText(inv(b.cut[1])) }) : t("k.crea.cutOffered", { from: ptText(inv(b.cut[0])), to: ptText(inv(b.cut[1])) }),
+    );
+    return { objects: [], stato: "daFare", avvisi: [t("k.crea.blocked", { n: plan.blocked.length, cuts: offers.join("; ") }), ...avvisi] };
   }
   const objects = plan.doc.objects.filter((o) => o.id !== outline.id).map((o) => ({ ...o, thread: "k1" }) as DesignObject);
   return { objects, stato: "fatto", avvisi };
@@ -297,7 +342,7 @@ export async function crea(src: Sorgente, raw: unknown, engine: FontEngine): Pro
   // the outlines, as «Carica contorni» loads them
   let toMm: Record<string, ToMm> = {};
   let family = "";
-  let source: { name?: string; license?: string; url?: string } = {};
+  let source: { name?: string; license?: string; url?: string; copyright?: string[] } = {};
   if (src.kind === "font") {
     let of;
     try {
@@ -309,7 +354,7 @@ export async function crea(src: Sorgente, raw: unknown, engine: FontEngine): Pro
     f = r.font;
     toMm = r.toMm ?? {};
     family = of.family;
-    source = { name: of.family, license: of.license, url: of.licenseUrl };
+    source = { name: of.family, license: of.license, url: of.licenseUrl, copyright: [of.copyright] };
     avvisi.push(...r.warnings);
   } else {
     const r = await importSvgFiles(f, src.files, engine);
@@ -327,6 +372,9 @@ export async function crea(src: Sorgente, raw: unknown, engine: FontEngine): Pro
   if (lic.nome) f = { ...f, info: { ...f.info, font_license: lic.nome } };
   if (lic.fontOriginale) f = { ...f, info: { ...f.info, original_font: lic.fontOriginale } };
   if (lic.url) f = { ...f, info: { ...f.info, original_font_url: lic.url } };
+  // the source's copyright lines: its OFL.txt when there is one next to it, else the font's own notice
+  const oflLines = src.ofl ? copyrightLines(src.ofl) : [];
+  if (oflLines.length) source = { ...source, copyright: oflLines };
   if (lic.autore !== true && (src.kind === "font" || lic.autore === false)) {
     f = notTheAuthor(f, source).font;
     if (lic.autore === undefined) mancanti.push(t("k.crea.missing.author"));

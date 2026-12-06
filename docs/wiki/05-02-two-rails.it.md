@@ -7,7 +7,7 @@ Il risultato è una normale colonna satin a due binari: le sue impostazioni sono
 ## Aprire lo strumento
 
 - Tasto `W`;
-- il pulsante nella barra degli strumenti, dopo **Direzioni**. Il suo suggerimento dice: «Satin a due binari: clic sinistro = punto dritto, clic destro = punto curvo, alternando binario 1 e binario 2; Invio crea, Esc annulla (W)».
+- il pulsante nella barra degli strumenti, dopo **Colonna satin**. Il suo suggerimento dice: «Satin a due binari: clic sinistro = punto dritto, clic destro = punto curvo, alternando binario 1 e binario 2; Invio crea, Esc annulla (W)».
 
 ## Passo per passo
 

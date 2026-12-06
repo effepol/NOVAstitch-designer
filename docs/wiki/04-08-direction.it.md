@@ -7,19 +7,23 @@ In una colonna satin i punti vanno dritti da un bordo all'altro. Con lo strument
 ## Aprire lo strumento
 
 - Tasto `D`;
-- il pulsante nella barra degli strumenti, dopo **Colonna satin**. Il suo suggerimento dice: «Direzioni: sul satin, clic o trascinamento di traverso per una guida (Maiusc: passi di 15°), trascina i capi per girarla, Alt-clic la cancella; su un gruppo «Dividi e dirigi» le sue linee di direzione. Un clic su una linea la seleziona, Canc la cancella (D)»;
+- il pulsante nella barra degli strumenti, dopo **Manuale**. Il suo suggerimento dice: «Direzioni: sul satin, clic o trascinamento di traverso per una guida (Maiusc: passi di 15°), trascina i capi per girarla, Alt-clic la cancella; su un gruppo «Dividi e dirigi» le sue linee di direzione. Un clic su una linea la seleziona, Canc la cancella (D)»;
 - la stessa voce nel menu **Strumenti**;
 - dal pannello **Proprietà** di un satin, riga **Direzione**, pulsante **Modifica**.
 
 ## Passo per passo
 
 1. Con **Seleziona** scegli la colonna satin e premi `D`. In basso sulla tela il programma scrive: «Direzioni · clic o trascina di traverso per una guida · Maiusc: 15° · Alt-clic la cancella · Canc cancella quella selezionata».
-2. Trascina attraverso la colonna: nasce una guida lungo la linea che hai tracciato. Con `Maiusc` l'angolo va a passi di 15°. Un semplice clic mette una guida dritta attraverso la colonna in quel punto. La guida appena messa resta selezionata: se non va bene, `Canc` la cancella.
-3. Trascina un'estremità di una guida (i pallini gialli) per girarla attorno all'altra estremità; anche qui `Maiusc` dà passi di 15°.
-4. Trascina il corpo di una guida per spostarla lungo la colonna.
+2. Trascina attraverso la colonna: nasce una guida, con ogni estremità sul bordo della colonna più vicino al punto in cui l'hai cominciata e finita. Con `Maiusc` la guida tiene l'angolo del trascinamento, a passi di 15°, e le estremità vanno dove quella linea incontra i bordi. Un semplice clic mette una guida dritta attraverso la colonna in quel punto, da un bordo all'altro. La guida appena messa resta selezionata: se non va bene, `Canc` la cancella.
+3. Trascina un'estremità di una guida (i pallini gialli) per girarla attorno all'altra estremità: l'estremità scorre lungo i bordi. Con `Maiusc` la guida gira a passi di 15° e l'estremità va dove incontra un bordo.
+4. Trascina il corpo di una guida per spostarla lungo la colonna: le estremità restano sui bordi.
 5. Premi `2` per la vista punti e guarda come girano i punti.
 
 Le guide sono rosse, le loro estremità gialle, come le linee di direzione di **Dividi e dirigi**.
+
+Una guida ha i vertici solo sui bordi della colonna e non ne esce. Se una guida tracciata o spostata non sta da un bordo all'altro, il programma non la crea, o la rimette dov'era, e dice: «Le linee di direzione vanno da un bordo all'altro della sagoma, con i vertici sul contorno, senza uscirne: questa linea non è stata creata o spostata.»
+
+Nei file fatti con le versioni precedenti le guide possono sporgere un poco oltre i bordi: restano come sono finché non tocchi la guida. Quando giri o sposti una di quelle guide, tutte e due le sue estremità vanno sui bordi.
 
 Se premi `D` senza un satin selezionato, la scritta dice «Direzioni · seleziona un satin o un gruppo «Dividi e dirigi»». Un clic su una colonna satin la sceglie e mette subito una guida in quel punto; lo stesso succede cliccando un altro satin mentre ne hai uno scelto.
 
@@ -62,7 +66,8 @@ Nel pannello **Proprietà** di un satin, la riga **Direzione** dice quante guide
 
 ## Errori tipici
 
+- **«La guida non si crea, o torna indietro».** Una guida va da un bordo all'altro della colonna, senza uscirne: tracciala attraverso la colonna.
 - **«Lo strumento non fa niente sul riempimento».** Le guide sono solo per i satin: per un riempimento usa l'**Angolo**.
 - **«Ho cliccato e mi è comparsa una guida».** Un clic sulla colonna mette una guida dritta in quel punto: per toglierla premi `Backspace`, o cliccala e premi `Canc`.
 - **«I punti girano dove non volevo».** Tra due guide l'angolo cambia piano piano: aggiungi una guida dove la direzione deve restare ferma.
-- **«Non trovo più Direzione dei punti».** Ora si chiama **Direzioni**: stesso tasto `D`, stesso posto nella barra.
+- **«Non trovo più Direzione dei punti».** Ora si chiama **Direzioni**: stesso tasto `D`; nella barra degli strumenti è dopo **Manuale**.

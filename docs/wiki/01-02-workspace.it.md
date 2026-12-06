@@ -71,17 +71,19 @@ Passando con il mouse su un pulsante compare il suo nome con il tasto. Gli strum
 | Curvatura | `U` | Disegnare un tracciato morbido che passa per i punti cliccati |
 | Mano libera | `F` | Disegnare a mano libera |
 | Colonna satin | `S` | Disegnare una colonna satin |
-| Direzioni | `D` | Guidare l'angolo dei punti di un satin, o le linee di direzione di un gruppo «Dividi e dirigi» |
 | Satin a due binari | `W` | Disegnare un satin cliccando i due bordi |
 | Dividi e dirigi | `K` | Dividere una forma piena in colonne satin, ognuna con la sua direzione |
 | Manuale | `N` | Mettere i punti uno per uno |
+| Direzioni | `D` | Guidare l'angolo dei punti di un satin, o le linee di direzione di un gruppo «Dividi e dirigi» |
 | Rettangolo | `R` | Disegnare rettangoli |
 | Ellisse | `E` | Disegnare ellissi e cerchi |
 | Scritte | `T` | Scrivere testo da ricamare |
 | Sfumatura | `G` | Sfumature di colore, di densità e fusioni di colori |
 | Generatore di forme | `B` | Unire o togliere le zone sovrapposte di più forme |
 
-In fondo alla barra ci sono tre pulsanti: **Importa grafica o file di ricamo**, **Digitalizza un'immagine** e **Colori dei fili**.
+Dopo gli strumenti ci sono tre pulsanti: **Importa grafica o file di ricamo**, **Digitalizza un'immagine** e **Colori dei fili**.
+
+In fondo alla barra, nell'angolo subito sopra la barra in basso, c'è l'icona del **Creatore di font**: apre il Creatore di font, e resta evidenziata finché ci lavori ([7.3](07-03-font-creator.it.md)).
 
 Premi `Esc` per tornare allo strumento Seleziona.
 

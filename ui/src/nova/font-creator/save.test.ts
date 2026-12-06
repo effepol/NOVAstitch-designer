@@ -84,7 +84,8 @@ const glyphB = [satin("stem", 1.1, 0, 1.1, -15, 2.2), satin("top", 1.1, -14, 7, 
   check(meta.custom_field === "di Ink/Stitch", "k.8 a field the Font Creator doesn't know is kept");
   check(meta.size === 15 && meta.text_direction === "ltr" && meta.sortable === false && meta.auto_satin === false && meta.horiz_adv_x_default === 0, "font.json: size = cap height (15 mm), left to right, not sortable, no auto-routing, horiz_adv_x_default 0");
   check(meta.glyphs.join() === "A,B" && Object.keys(meta.horiz_adv_x).join() === "A,B", "font.json: the list of glyphs and an advance for each");
-  check(text(store.files.get(`${dir}/LICENSE`)).startsWith("SIL Open Font License v1.1\n") && text(store.files.get(`${dir}/LICENSE`)).includes("Times New Roman"), "LICENSE: the licence field (and the original font)");
+  // an OFL licence: the OFL's notice and whole text (k.63, licenza.test.ts), with the original font
+  check(text(store.files.get(`${dir}/LICENSE`)).startsWith("Original font: Times New Roman") && text(store.files.get(`${dir}/LICENSE`)).includes("SIL OPEN FONT LICENSE Version 1.1"), "LICENSE: the licence (the OFL, whole) and the original font");
   check(jsonText.startsWith("{\n    \"name\"") && jsonText.endsWith("}\n"), "font.json written as Ink/Stitch writes it (indented)");
 
   // --- k.2

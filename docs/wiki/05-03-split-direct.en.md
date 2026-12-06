@@ -35,6 +35,12 @@ Dragging from a line, instead, draws a new one from there: that is how a T cut i
 
 When you drag an end of a direction line near a cut, the end stops on the cut, as on a stretch of outline. When you then move that cut, the direction lines ending on it follow it and stay attached, like the T cuts. So a piece is not left with a direction that strays into the next piece.
 
+### Direction lines stay inside the shape
+
+A direction line goes from one edge of the shape to the other: its ends lie on the outline, or on a cut, and the line does not leave the shape. If you draw a direction line that leaves the shape, the program does not make it; if you drag an end so that the line leaves it, the line goes back where it was. Either way it says: «Direction lines go from one edge of the shape to the other, their ends on the outline, without leaving it: this line was not made or moved.»
+
+In files made with earlier versions a direction line may leave the shape: it stays as it is, and the group is sewn as before, until you move it.
+
 ### Keys
 
 | Action | How |
@@ -147,6 +153,7 @@ Open **View ▸ Split and direct**: the panel is added to the tabs of the left p
 
 ## Common mistakes
 
+- **«The direction line is not made, or jumps back».** It leaves the shape: draw it from one edge to the other, inside the shape ([see above](#direction-lines-stay-inside-the-shape)).
 - **«I click and the program tells me to select a shape».** «Select a filled shape to split first.» The tool works on a selected filled shape, not on a satin.
 - **«The line is grey».** It does not count: the cut must cross the shape, the direction must lie inside a piece.
 - **«I press Enter and nothing happens».** There is a red piece: click the grey dashed cut, or add a cut of your own.

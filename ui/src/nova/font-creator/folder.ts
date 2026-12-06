@@ -5,6 +5,7 @@
 // (its name sewn), LICENSE (from the licence field). The same files go into
 // the zip to share (tests k.2, k.4, k.5, k.7, k.8, k.16, k.25–k.27, k.30, k.35).
 
+import { copyrightLines, isOfl, OFL_1_1, OFL_NOTICE } from "./ofl";
 import "./texts";
 import { scaleLimits } from "./checks";
 import { t } from "../core/i18n";
@@ -106,8 +107,14 @@ export function fontJson(f: FontProject, glyphs: VariantGlyph[]): Record<string,
 
 /** LICENSE: the licence field, and the original font when the outlines are someone else's. */
 export function licenseText(f: FontProject): string {
-  const lines = [String(f.info.font_license).trim()];
   const orig = [f.info.original_font, f.info.original_font_url].map((v) => String(v ?? "").trim()).filter(Boolean);
+  const copyright = f.copyright ?? [];
+  if (isOfl(f.info.font_license)) {
+    // the OFL (module t, 06/12): the source's copyright notice and the licence's whole text, as OFL.txt
+    const head = [...copyright, ...(copyright.length ? [""] : []), ...(orig.length ? [`Original font: ${orig.join(" — ")}`, ""] : [])];
+    return [...head, OFL_NOTICE, OFL_1_1].join("\n");
+  }
+  const lines = [...copyright, ...(copyright.length ? [""] : []), String(f.info.font_license).trim()];
   if (orig.length) lines.push("", `Original font: ${orig.join(" — ")}`);
   return lines.join("\n") + "\n";
 }
@@ -180,13 +187,17 @@ export async function readFont(store: FontStore, dir: string, engine: FontEngine
   const meta = JSON.parse(dec.decode(json)) as Record<string, unknown>;
   const { nova, ...info } = meta;
   const base = newFont();
-  const f = readNovaBlock(nova, { ...base, info: { ...base.info, ...info } as FontProject["info"] });
+  const read = readNovaBlock(nova, { ...base, info: { ...base.info, ...info } as FontProject["info"] });
+  // the source's copyright lines, kept in LICENSE (written again at each save)
+  const lic = await store.read(`${dir}/LICENSE`);
+  const copyright = lic ? copyrightLines(dec.decode(lic)) : [];
+  const f = copyright.length ? { ...read, copyright } : read;
   const ltr = await store.read(`${dir}/ltr.svg`);
   if (!ltr) return f;
-  const read = await readVariantSvg(dec.decode(ltr), f.threads, engine);
+  const variant = await readVariantSvg(dec.decode(ltr), f.threads, engine);
   const adv = (info.horiz_adv_x ?? {}) as Record<string, number>;
   const glyphs: Record<string, GlyphEntry> = { ...f.glyphs };
-  for (const [ch, objects] of Object.entries(read.glyphs)) {
+  for (const [ch, objects] of Object.entries(variant.glyphs)) {
     if (!objects.length) continue;
     const g: GlyphEntry = { ...glyphOf(f, ch), objects };
     if (!g.margins && typeof adv[ch] === "number") {
@@ -202,10 +213,74 @@ export async function readFont(store: FontStore, dir: string, engine: FontEngine
   // the right-to-left version, when the font has one
   const rtlText = await store.read(`${dir}/rtl.svg`);
   if (rtlText) {
-    const r = await readVariantSvg(dec.decode(rtlText), read.threads, engine);
+    const r = await readVariantSvg(dec.decode(rtlText), variant.threads, engine);
     for (const [ch, objects] of Object.entries(r.glyphs)) if (objects.length) glyphs[ch] = { ...(glyphs[ch] ?? glyphOf(f, ch)), rtlObjects: objects };
   }
-  return { ...f, glyphs, threads: read.threads, rtl: f.rtl || !!rtlText };
+  return { ...f, glyphs, threads: variant.threads, rtl: f.rtl || !!rtlText };
+}
+
+// --- «Apri font da un'altra cartella…» (Signor Poletti, 06/12 08:48) ----------------------------
+
+/** A folder the user picked anywhere: its name and its files (paths relative to it, "/" separated). */
+export interface PickedFolder {
+  name: string;
+  files: { path: string; bytes: () => Promise<Uint8Array> }[];
+}
+
+export type CopyResult =
+  | { ok: true; dir: string; name: string }
+  /** No font.json in the folder: not a font; nothing copied. */
+  | { ok: false; reason: "noFontJson" }
+  /** FONT already has a folder by that name: nothing overwritten; a free name to offer. */
+  | { ok: false; reason: "exists"; name: string; suggested: string };
+
+/** The first of «name», «name-2», «name-3»… not in FONT. */
+export async function freeFolderName(store: FontStore, name: string): Promise<string> {
+  const taken = new Set((await store.list(FONT_DIR))?.map((e) => e.name.toLowerCase()) ?? []);
+  const base = folderName(name);
+  if (!taken.has(base.toLowerCase())) return base;
+  for (let n = 2; ; n++) if (!taken.has(`${base}-${n}`.toLowerCase())) return `${base}-${n}`;
+}
+
+/**
+ * A font folder from anywhere copied into FONT under `name` (the folder's own name if not given), all
+ * its files as they are; the original is only read. Not a font (no font.json at its top): nothing
+ * copied. A folder by that name in FONT is never overwritten: a free name is offered instead.
+ */
+export async function copyFontFolder(store: FontStore, picked: PickedFolder, name = picked.name): Promise<CopyResult> {
+  if (!picked.files.some((f) => f.path === "font.json")) return { ok: false, reason: "noFontJson" };
+  const target = folderName(name);
+  const taken = (await store.list(FONT_DIR))?.some((e) => e.name.toLowerCase() === target.toLowerCase());
+  if (taken) return { ok: false, reason: "exists", name: target, suggested: await freeFolderName(store, target) };
+  const dir = `${FONT_DIR}/${target}`;
+  await store.mkdir(dir);
+  for (const f of picked.files) {
+    const parts = f.path.split("/");
+    if (parts.some((x) => x === ".." || x === "")) continue;
+    if (parts.length > 1) await store.mkdir(`${dir}/${parts.slice(0, -1).join("/")}`);
+    await store.write(`${dir}/${f.path}`, await f.bytes());
+  }
+  return { ok: true, dir, name: target };
+}
+
+/** The system's folder picker (desktop app): the folder chosen, its files read lazily; null: cancelled. */
+export async function pickFontFolder(): Promise<PickedFolder | null> {
+  const { open } = await import("@tauri-apps/plugin-dialog");
+  const { readDir, readFile } = await import("@tauri-apps/plugin-fs");
+  const dir = await open({ directory: true, multiple: false });
+  if (!dir || Array.isArray(dir)) return null;
+  const files: PickedFolder["files"] = [];
+  const walk = async (d: string, rel: string, depth: number) => {
+    for (const e of await readDir(d)) {
+      const p = `${d}/${e.name}`;
+      const r = rel ? `${rel}/${e.name}` : e.name;
+      if (e.isDirectory) {
+        if (depth < 3) await walk(p, r, depth + 1);
+      } else files.push({ path: r, bytes: () => readFile(p) });
+    }
+  };
+  await walk(dir, "", 0);
+  return { name: dir.split(/[\\/]/).filter(Boolean).pop() ?? "font", files };
 }
 
 /** The app's config folder through Tauri (desktop); null outside the app. */

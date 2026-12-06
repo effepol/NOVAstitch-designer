@@ -262,5 +262,13 @@
   "k.rami.join": "Joining stitch",
   "k.rami.manual": "S/E by hand: {n}",
   "k.rami.reset": "Remove S/E by hand",
-  "k.rami.resetTip": "Every letter goes back to the start and end of the chosen rule."
+  "k.rami.resetTip": "Every letter goes back to the start and end of the chosen rule.",
+  "k.other.open": "Open font from another folder…",
+  "k.other.hint": "Choose a font's folder, wherever it is: the program copies it into FONT and opens the copy. The original folder does not change.",
+  "k.other.noFontJson": "«{folder}» is not a font folder: the font.json file is missing. Nothing was copied.",
+  "k.other.exists": "FONT already has a folder «{name}». So as not to overwrite it, give the copy another name:",
+  "k.other.newName": "Name of the copy",
+  "k.other.copy": "Copy and open",
+  "k.other.copied": "Font copied into FONT/{name} and opened. The original folder did not change.",
+  "k.crea.cutAlready": "the cut offered from {from} to {to} is already in the specifications and is not enough: a different cut is needed, chosen by hand"
 }

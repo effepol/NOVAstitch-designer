@@ -14,7 +14,7 @@ Senza oggetti il pannello dice: «Nessun oggetto: la sequenza di cucitura appare
 
 ## Cosa mostra una riga
 
-Una riga è un oggetto. Una scritta è **una riga sola**, con il nome preso dalla sua prima riga di testo e una piccola **T** davanti. Anche un gruppo **Dividi e dirigi** è una riga sola ([5.3](05-03-split-direct.it.md)).
+Una riga è un oggetto. Una scritta è **una riga sola**, con il nome preso dalla sua prima riga di testo e una piccola **T** davanti; con un carattere da ricamo si può spezzare in una riga per lettera ([vedi sotto](#le-scritte)). Anche un gruppo **Dividi e dirigi** è una riga sola ([5.3](05-03-split-direct.it.md)).
 
 Sulla prima riga, da sinistra:
 
@@ -82,6 +82,16 @@ Con una riga scelta con il tasto `Tab`:
 3. Per prova, trascina la riga del contorno sulla metà alta della riga 1: ora il contorno è cucito per primo, e il riempimento lo copre.
 4. Premi `Ctrl+Z`: il contorno torna dopo il riempimento.
 5. Guarda la seconda riga del riempimento: l'icona del collegamento dice cosa fa la macchina prima del contorno.
+
+## Le scritte
+
+Una scritta è una riga sola. Con un carattere da ricamo la si può spezzare in caratteri:
+
+1. Clicca col tasto destro la riga della scritta.
+2. Scegli **Spezza in caratteri**.
+3. Al posto della riga della scritta ci sono le righe delle sue lettere, una per lettera, chiamate con la lettera e il testo, per esempio «A» · Anna.
+
+È un passo di `Ctrl+Z`. Una scritta spezzata resta spezzata: anche se cambi il testo non torna a una riga sola, e il comando non compare più nel menu. Le lettere si cuciono come prima, ognuna con la sua S e la sua E ([7.1](07-01-text.it.md#lettere-a-rami-come-si-cuciono-le-lettere)). I font vettoriali non hanno **Spezza in caratteri**.
 
 ## Errori tipici
 
