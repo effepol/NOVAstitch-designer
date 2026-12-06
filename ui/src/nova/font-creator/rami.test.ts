@@ -12,12 +12,16 @@
 //      S by hand on the c, then «Bciao»: still on the c); deleted or replaced, it is lost
 // k.47 between letters: trim, jump or joining stitch on each letter's last object, not after the last
 // k.48 time: 50 satin letters sewn within 2 s; one letter changed (or added at the start): only that one sewn again
+// k.57 the lettering as the layout makes it (letteringPass, module 0's text pass): letters by text.letter;
+//      letters already in one go with the font's S/E unchanged; the others sewn, their links in the letter
+//      (its spec, number and glyph); the choices by hand follow the letters when the text changes
 
 import { check, done } from "../core/testkit";
 import type { DesignObject, Vec2 } from "../../types";
 import { fillRect, satin } from "./fontkit";
 import { glyphEnds } from "./rtl";
-import { carryManual, continuous, letterEnds, pointOf, refOf, resetManual, ruleEnds, sewCount, sewLetter, sewLettering, setManual, type LetteringNova, type PlacedLetter } from "./lettering";
+import type { TextSpec } from "../../lib/text";
+import { carryManual, continuous, letteringPass, lettersOf, letterEnds, pointOf, refOf, resetManual, ruleEnds, sewCount, sewLetter, sewLettering, setManual, type LetteringNova, type PlacedLetter } from "./lettering";
 
 const near = (a: Vec2 | undefined | null, b: Vec2, tol = 0.05) => !!a && Math.hypot(a[0] - b[0], a[1] - b[1]) <= tol;
 const at = (objs: DesignObject[], dx: number, tag: string): DesignObject[] =>
@@ -147,4 +151,39 @@ const added = [{ letter: 1, char: "B", objs: at(H(9.1), -8, "B") }, ...changed2.
 sewLettering(added, { ends: "font" });
 check(sewCount() - n0 === 1, `k.48 a letter added at the start (the others' numbers and ids change): only the new one sewn (${sewCount() - n0})`);
 
-done("the lettering «a rami»: the letter's sewing (k.41–k.48)");
+// --- k.57
+const spec0 = { group: "g1", content: "ciao", font: "f", size: 10 } as unknown as TextSpec;
+const laid = (content: string, nova?: TextSpec["nova"]) => {
+  const spec = { ...spec0, content, ...(nova ? { nova } : {}) };
+  // a layout: each letter's objects with the spec, its number (from 1, spaces not counted) and its glyph
+  const chars = [...content].filter((c) => c !== " ");
+  return {
+    spec,
+    objs: chars.flatMap((c, i) => {
+      const g = c === "i" ? L : H();
+      return at(g, i * 9, `${content}${i}`).map((o) => ({ ...o, text: { ...spec, letter: i + 1, glyph: c } }) as DesignObject);
+    }),
+  };
+};
+const a = laid("ciao");
+check(lettersOf(a.objs)?.map((x) => `${x.letter}${x.char}`).join() === "1c,2i,3a,4o", "k.57 the letters by text.letter, with their glyphs");
+const pa = letteringPass(a.spec, a.objs);
+const li = pa.objs.filter((o) => o.text?.letter === 2);
+check(li.map((o) => o.id).join() === a.objs.filter((o) => o.text?.letter === 2).map((o) => o.id).join() && li.every((o, k) => o.paths === a.objs.filter((x) => x.text?.letter === 2)[k].paths), "k.57 a letter already in one go with the font's S and E (the i, an L here): unchanged");
+const lc = pa.objs.filter((o) => o.text?.letter === 1);
+check(lc.some((o) => o.stitch.type === "running") && lc.every((o) => o.text?.group === "g1" && o.text?.glyph === "c") && lc.slice(0, -1).every((o) => o.link === "join"), "k.57 a letter not in one go: sewn, its links in the letter (its spec, number and glyph), no jump");
+check(pa.spec === a.spec && pa.objs.every((o) => o.text?.group === "g1" && typeof o.text?.letter === "number"), "k.57 every object still in the lettering; the spec unchanged");
+const outline = [{ ...a.objs[0], text: { ...a.spec } }];
+check(letteringPass(a.spec, outline as DesignObject[]).objs === outline, "k.57 not an embroidery font (no text.letter): nothing changed");
+const withS = setManual({}, lettersOf(a.objs)!, 0, "start", [6, 2]);
+const prior = letteringPass({ ...a.spec, nova: withS as TextSpec["nova"] }, laid("ciao", withS as TextSpec["nova"]).objs).objs;
+const b = laid("Bciao", withS as TextSpec["nova"]);
+const pb = letteringPass(b.spec, b.objs, prior);
+check(JSON.stringify(Object.keys(pb.spec.nova?.manual ?? {})) === '["2"]' && pb.spec.nova?.manual?.["2"].char === "c", `k.57 «ciao», S by hand on the c, then «Bciao»: the S on the c, now letter 2 (${JSON.stringify(pb.spec.nova?.manual)})`);
+check(pb.objs.every((o) => JSON.stringify(o.text?.nova) === JSON.stringify(pb.spec.nova)), "k.57 …every object carries the renumbered choices");
+const sAt = glyphEnds(pb.objs.filter((o) => o.text?.letter === 2))!.start;
+check(near(sAt, [9 + 6, 2], 0.9), `k.57 …and the c (now letter 2) starts where the user put it (${sAt})`);
+const pd = letteringPass(laid("iao").spec, laid("iao", withS as TextSpec["nova"]).objs, prior);
+check(!pd.spec.nova?.manual, "k.57 the c deleted: its choice gone");
+
+done("the lettering «a rami»: the letter's sewing (k.41–k.48, k.57)");

@@ -23,6 +23,7 @@
 // Pure functions; the edit pass and the panels call them.
 
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
+import type { TextNova, TextSpec } from "../../lib/text";
 import { flattenSubPath } from "../../lib/bezier";
 import { satinRails } from "../../lib/multicolorSatin";
 import { autoEnds } from "../satin-tools/split";
@@ -43,7 +44,7 @@ export interface ManualEnds {
   start?: PieceRef;
   end?: PieceRef;
 }
-/** The lettering's choices (TextSpec.nova in the .nsd). */
+/** The lettering's choices (TextSpec.nova in the .nsd, module 0's TextNova); manual by the letter's number (text.letter, from 1). */
 export interface LetteringNova {
   ends?: EndsRule;
   link?: LetterLink;
@@ -342,4 +343,56 @@ export function sewLettering(letters: PlacedLetter[], nova: LetteringNova = {}):
     const objs = e ? sewLetter(l.objs, e.start, e.end) : l.objs.map((o) => ({ ...o }));
     return i < lastSewn ? linked(objs, nova.link) : objs;
   });
+}
+
+// --- the lettering as the layout makes it --------------------------------------------------
+
+/** The letters of a lettering's objects (embroidery fonts: text.letter), in order; null: none. */
+export function lettersOf(objs: DesignObject[]): PlacedLetter[] | null {
+  const out: PlacedLetter[] = [];
+  for (const o of objs) {
+    const n = o.text?.letter;
+    if (n === undefined) return null;
+    const last = out[out.length - 1];
+    if (last && last.letter === n) last.objs.push(o);
+    else out.push({ letter: n, char: o.text?.glyph ?? "", objs: [o] });
+  }
+  return out.length ? out : null;
+}
+
+/** The characters of the letters, letter 1 first (text.letter), for carryManual. */
+const charsOf = (letters: PlacedLetter[]): string[] => {
+  const out: string[] = [];
+  for (const l of letters) out[l.letter - 1] = l.char;
+  return Array.from(out, (c) => c ?? "");
+};
+
+/**
+ * The lettering «a rami» as the layout makes it (module 0's text pass, after layoutText): each
+ * letter sewn by the lettering's choices. `before`: the lettering's objects before the edit; the
+ * starts and ends by hand follow the letters still there (renumbered). Returns the objects and the
+ * spec (changed only when the choices by hand were renumbered or lost). Not an embroidery font, or
+ * nothing to change: the same objects.
+ */
+export function letteringPass(spec: TextSpec, objs: DesignObject[], before?: DesignObject[]): { objs: DesignObject[]; spec: TextSpec } {
+  const letters = lettersOf(objs);
+  if (!letters) return { objs, spec };
+  const given = (spec.nova ?? {}) as LetteringNova;
+  let nova = given;
+  const old = before && lettersOf(before);
+  if (old && nova.manual && Object.keys(nova.manual).length) {
+    const manual = carryManual(charsOf(old), charsOf(letters), nova.manual);
+    if (JSON.stringify(manual) !== JSON.stringify(nova.manual)) {
+      nova = { ...nova, manual };
+      if (!Object.keys(manual).length) delete nova.manual;
+    }
+  }
+  const next: TextSpec = nova === given ? spec : { ...spec, nova: nova as TextNova };
+  const sewn = sewLettering(letters, nova);
+  const out = sewn.flatMap((group, i) => {
+    const text = letters[i].objs[0].text!;
+    // the links added inside a letter belong to it (its spec, its number and glyph)
+    return group.map((o) => ({ ...o, text: next === spec ? (o.text ?? text) : { ...(o.text ?? text), nova: nova as TextNova } }) as DesignObject);
+  });
+  return { objs: out, spec: next };
 }
