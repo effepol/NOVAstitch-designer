@@ -6,7 +6,8 @@
 // k.43 the rule for S/E: «font» (the Font Creator's), «near» (module m's autoEnds), «far»
 // k.44 a tatami letter: only the order of its objects and S/E change
 // k.45 a start or end moved by hand: a place on the letter (column and how far along), it follows the
-//      letter (moved, scaled); double click back to the rule
+//      letter (moved, scaled); only the end moved is kept, the other follows the rule; double click:
+//      only that end back; none left, the letter's entry goes (Architect, 06/12); letters numbered from 1
 // k.46 the text changed: each letter still there keeps its choice even if its number changes («ciao»,
 //      S by hand on the c, then «Bciao»: still on the c); deleted or replaced, it is lost
 // k.47 between letters: trim, jump or joining stitch on each letter's last object, not after the last
@@ -59,9 +60,9 @@ check(near(sOf?.start, S2, 0.9) && near(sOf?.end, E2, 0.9), `k.42 S and E change
 
 // --- k.43
 const word: PlacedLetter[] = [
-  { char: "I", objs: at(I, 0, "0") },
-  { char: "H", objs: at(H(), 4, "1") },
-  { char: "I", objs: at(I, 14, "2") },
+  { letter: 1, char: "I", objs: at(I, 0, "0") },
+  { letter: 2, char: "H", objs: at(H(), 4, "1") },
+  { letter: 3, char: "I", objs: at(I, 14, "2") },
 ];
 const font = ruleEnds(word, 1, "font")!;
 check(near(font.start, glyphEnds(word[1].objs)!.start) && near(font.end, glyphEnds(word[1].objs)!.end), "k.43 «font»: the Font Creator's S and E");
@@ -71,7 +72,7 @@ const fr = ruleEnds(word, 1, "far")!;
 check(fr.start[0] > 10 - 1 && fr.end[0] < 4 + 1, `k.43 «far»: S on the side away from the letter before, E away from the letter after (${fr.start} → ${fr.end})`);
 const first = ruleEnds(word, 0, "far")!;
 check(near(first.start, glyphEnds(word[0].objs)!.start), "k.43 no letter before: the font's start");
-const spaced: PlacedLetter[] = [word[0], { char: " ", objs: [] }, word[1]];
+const spaced: PlacedLetter[] = [word[0], { letter: 0, char: " ", objs: [] }, word[1]];
 check(near(ruleEnds(spaced, 2, "near")!.start, ruleEnds(word, 1, "near")!.start), "k.43 a space between: the letter before is the one before the space");
 
 // --- k.44
@@ -87,26 +88,31 @@ check(near(pointOf(scaled(H(), 2), ref), [12, 4]), "k.45 the letter twice as big
 check(near(pointOf(at(H(), 30, "x"), ref), [36, 2]), "k.45 the letter moved: the place follows it");
 let nova: LetteringNova = { ends: "font" };
 nova = setManual(nova, word, 1, "start", [10, 2]);
-check(near(letterEnds(word, 1, nova)!.start, [10, 2]) && near(letterEnds(word, 1, nova)!.end, ruleEnds(word, 1, "font")!.end), "k.45 a start moved by hand wins over the rule; the end stays where it was");
-check(!!nova.manual?.[1]?.start && !!nova.manual?.[1]?.end, "k.45 as the standard wants (nsd-format #17): the entry holds both start and end");
+check(near(letterEnds(word, 1, nova)!.start, [10, 2]) && near(letterEnds(word, 1, nova)!.end, ruleEnds(word, 1, "font")!.end), "k.45 a start moved by hand wins over the rule; the end follows the rule");
+check(JSON.stringify(Object.keys(nova.manual ?? {})) === '["2"]' && !!nova.manual?.[2]?.start && nova.manual[2].end === undefined && nova.manual[2].char === "H", "k.45 kept under the letter's number (text.letter, from 1: the H is 2), only the start (Architect, 06/12)");
+const farNow = letterEnds(word, 1, { ...nova, ends: "far" })!;
+check(near(farNow.start, [10, 2]) && near(farNow.end, ruleEnds(word, 1, "far")!.end), "k.45 the rule changed: the end not moved follows the new rule, the start by hand stays");
 const moved = word.map((w) => ({ ...w, objs: scaled(w.objs, 1.5) }));
 check(near(letterEnds(moved, 1, nova)!.start, [15, 3]), "k.45 the lettering 1.5 times bigger: the start by hand stays on its place on the letter");
 nova = resetManual(nova, word, 1, "start");
-check(!nova.manual?.[1] && near(letterEnds(word, 1, nova)!.start, font.start), "k.45 double click: back to the rule's start, nothing left by hand");
+check(!nova.manual?.[2] && near(letterEnds(word, 1, nova)!.start, font.start), "k.45 double click: back to the rule's start, nothing left by hand");
 let both = setManual(setManual({ ends: "font" }, word, 1, "start", [10, 2]), word, 1, "end", [4, 8]);
 both = resetManual(both, word, 1, "start");
-check(near(letterEnds(word, 1, both)!.start, font.start) && near(letterEnds(word, 1, both)!.end, [4, 8]), "k.45 S and E by hand, double click on S: S back to the rule, E stays by hand");
-const entry = both.manual?.[1];
-check(!!entry && /^[0-9]+$/.test("1") && [entry.start.t, entry.end.t].every((t) => t >= 0 && t <= 1) && Number.isInteger(entry.start.piece), "k.45 …the entry as in the standard (piece an integer, t from 0 to 1)");
+check(near(letterEnds(word, 1, both)!.start, font.start) && near(letterEnds(word, 1, both)!.end, [4, 8]), "k.45 S and E by hand, double click on S: only S back to the rule, E stays by hand");
+const entry = both.manual?.[2];
+check(!!entry && entry.start === undefined && !!entry.end && entry.end.t >= 0 && entry.end.t <= 1 && Number.isInteger(entry.end.piece), "k.45 …the entry holds only the end, as in the standard (piece an integer, t from 0 to 1)");
+check(!resetManual(both, word, 1, "end").manual?.[2], "k.45 double click on E too: nothing left by hand, the letter's entry goes");
 
 // --- k.46
-const m = { "0": { char: "c", start: { piece: 0, t: 0.5 }, end: { piece: 0, t: 1 } } };
-check(JSON.stringify(carryManual("ciao", "Bciao", m)) === JSON.stringify({ "1": m["0"] }), "k.46 «ciao» with S by hand on the c, then «Bciao»: the S stays on the c (now letter 2)");
-check(!Object.keys(carryManual("ciao", "iao", m)).length, "k.46 the c deleted: its choice lost");
-check(!Object.keys(carryManual("ciao", "xiao", m)).length, "k.46 the c replaced: its choice lost");
-const m2 = { "2": { char: "a", start: { piece: 0, t: 0 }, end: { piece: 0, t: 1 } } };
-check(JSON.stringify(carryManual("ciao", "cio", m2)) === "{}" && JSON.stringify(carryManual("ciao", "ci ao!", m2)) === JSON.stringify({ "3": m2["2"] }), "k.46 the a: lost when deleted, kept when a space comes before it");
-check(JSON.stringify(carryManual("ciao", "ciao", m)) === JSON.stringify(m), "k.46 the text the same: everything kept");
+// the letters as the layout counts them (text.letter from 1; spaces and characters the font lacks do not count)
+const L_ = (txt: string) => [...txt].filter((c) => c !== " ");
+const m = { "1": { char: "c", start: { piece: 0, t: 0.5 } } };
+check(JSON.stringify(carryManual(L_("ciao"), L_("Bciao"), m)) === JSON.stringify({ "2": m["1"] }), "k.46 «ciao» with S by hand on the c (letter 1), then «Bciao»: the S stays on the c (now letter 2)");
+check(!Object.keys(carryManual(L_("ciao"), L_("iao"), m)).length, "k.46 the c deleted: its choice lost");
+check(!Object.keys(carryManual(L_("ciao"), L_("xiao"), m)).length, "k.46 the c replaced: its choice lost");
+const m2 = { "3": { char: "a", end: { piece: 0, t: 1 } } };
+check(JSON.stringify(carryManual(L_("ciao"), L_("cio"), m2)) === "{}" && JSON.stringify(carryManual(L_("ciao"), L_("ci ao!"), m2)) === JSON.stringify({ "3": m2["3"] }), "k.46 the a: lost when deleted; a space before it does not count, it stays letter 3");
+check(JSON.stringify(carryManual(L_("ciao"), L_("ciao"), m)) === JSON.stringify(m), "k.46 the text the same: everything kept");
 
 // --- k.47
 for (const [link, test] of [
@@ -122,22 +128,22 @@ const asIs = sewLettering(word, {});
 check(asIs[0][0].trimAfter === false && asIs[0][0].link === undefined, "k.47 no choice: as the font and Filum decide (nothing set)");
 
 // --- k.48
-const many: PlacedLetter[] = Array.from({ length: 50 }, (_, i) => ({ char: String.fromCharCode(65 + (i % 26)), objs: at(H(2 + i * 0.1), i * 8, `L${i}`) }));
+const many: PlacedLetter[] = Array.from({ length: 50 }, (_, i) => ({ letter: i + 1, char: String.fromCharCode(65 + (i % 26)), objs: at(H(2 + i * 0.1), i * 8, `L${i}`) }));
 const before = sewCount();
 const t0 = Date.now();
 const all = sewLettering(many, { ends: "near" });
 const ms = Date.now() - t0;
 check(sewCount() - before === 50 && all.every((objs) => objs.filter((o) => o.stitch.type === "satin").length === 3), `k.48 50 satin letters, each sewn (${sewCount() - before})`);
 check(ms < 2000, `k.48 …within 2 seconds (${ms} ms)`);
-const changed = many.map((x, i) => (i === 20 ? { char: "Z", objs: at(H(7.5), i * 8, "L20") } : x));
+const changed = many.map((x, i) => (i === 20 ? { letter: 21, char: "Z", objs: at(H(7.5), i * 8, "L20") } : x));
 let n0 = sewCount();
 sewLettering(changed, { ends: "font" });
 n0 = sewCount();
-const changed2 = changed.map((x, k) => (k === 30 ? { char: "Y", objs: at(H(8.5), k * 8, "L30") } : x));
+const changed2 = changed.map((x, k) => (k === 30 ? { letter: 31, char: "Y", objs: at(H(8.5), k * 8, "L30") } : x));
 sewLettering(changed2, { ends: "font" });
 check(sewCount() - n0 === 1, `k.48 one letter changed: only that one sewn again (${sewCount() - n0})`);
 n0 = sewCount();
-const added = [{ char: "B", objs: at(H(9.1), -8, "B") }, ...changed2.map((x, i) => ({ ...x, objs: at(x.objs, 0, `n${i}`) }))];
+const added = [{ letter: 1, char: "B", objs: at(H(9.1), -8, "B") }, ...changed2.map((x, i) => ({ ...x, letter: i + 2, objs: at(x.objs, 0, `n${i}`) }))];
 sewLettering(added, { ends: "font" });
 check(sewCount() - n0 === 1, `k.48 a letter added at the start (the others' numbers and ids change): only the new one sewn (${sewCount() - n0})`);
 

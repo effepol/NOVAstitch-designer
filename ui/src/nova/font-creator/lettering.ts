@@ -14,7 +14,9 @@
 // - A start or end moved by hand is kept as a place on the letter (which column of the glyph, how far
 //   along it), so it follows the letter through size, arc, spacing and path; when the text changes,
 //   the old text is matched with the new one and each letter still there keeps its choice even if its
-//   number changes; it is lost only when its letter is deleted or replaced (06/12, Architect).
+//   number changes; it is lost only when its letter is deleted or replaced (06/12, Architect). Only the
+//   end moved is kept, the other follows the font or the rule; letters are numbered from 1 as the
+//   layout's unit.letter (text.letter; spaces and characters the font lacks do not count).
 // - Time: a letter is sewn again only when it changed (its shape or its S/E): the others come from the
 //   cache, moved to their place.
 //
@@ -35,22 +37,23 @@ export interface PieceRef {
   piece: number;
   t: number;
 }
-/** A letter's start and end set by hand (the standard wants both: the one not moved is kept where it was). */
+/** A letter's start and/or end moved by hand (only the one moved; the other follows the font or the rule). */
 export interface ManualEnds {
   char: string;
-  start: PieceRef;
-  end: PieceRef;
+  start?: PieceRef;
+  end?: PieceRef;
 }
 /** The lettering's choices (TextSpec.nova in the .nsd). */
 export interface LetteringNova {
   ends?: EndsRule;
   link?: LetterLink;
-  /** By the letter's number in the text. */
+  /** By the letter's number (text.letter: from 1, as the layout counts them; spaces and characters the font lacks do not count). */
   manual?: Record<string, ManualEnds>;
   split?: boolean;
 }
-/** A letter as placed: its character and the glyph's objects, in the font's order. */
+/** A letter as placed: its number (text.letter, from 1), its character and the glyph's objects, in the font's order. */
 export interface PlacedLetter {
+  letter: number;
   char: string;
   objs: DesignObject[];
 }
@@ -118,15 +121,15 @@ export function refOf(objs: DesignObject[], p: Vec2): PieceRef | null {
 // --- the choices made by hand, through a change of the text -----------------------------
 
 /**
- * The starts and ends moved by hand after the text changed from `before` to `after`: the two texts
- * matched letter by letter (the longest common sequence); a letter still there keeps its choice under
- * its new number; a letter deleted or replaced loses it.
+ * The starts and ends moved by hand after the text changed: `before` and `after` are the letters'
+ * characters in order (letter 1 first, as text.letter counts them). The two are matched letter by
+ * letter (the longest common sequence); a letter still there keeps its choice under its new number; a
+ * letter deleted or replaced loses it.
  */
-export function carryManual(before: string, after: string, manual: Record<string, ManualEnds> | undefined): Record<string, ManualEnds> {
+export function carryManual(before: string[], after: string[], manual: Record<string, ManualEnds> | undefined): Record<string, ManualEnds> {
   const out: Record<string, ManualEnds> = {};
   if (!manual || !Object.keys(manual).length) return out;
-  const a = [...before];
-  const b = [...after];
+  const [a, b] = [before, after];
   // the table of the longest common sequence, from the ends
   const L: number[][] = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
   for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) L[i][j] = a[i] === b[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
@@ -137,36 +140,36 @@ export function carryManual(before: string, after: string, manual: Record<string
     else j++;
   }
   for (const [k, m] of Object.entries(manual)) {
-    const j = moved.get(Number(k));
-    if (j !== undefined && b[j] === m.char) out[String(j)] = m;
+    const j = moved.get(Number(k) - 1);
+    if (j !== undefined && b[j] === m.char) out[String(j + 1)] = m;
   }
   return out;
 }
 
-/** A start or end moved by hand on letter n (the user let go of the marker at p); the other one stays where it is now. */
-export function setManual(nova: LetteringNova, letters: PlacedLetter[], n: number, which: "start" | "end", p: Vec2): LetteringNova {
-  const letter = letters[n];
-  const ref = refOf(letter.objs, p);
-  const now = letterEnds(letters, n, nova);
-  const other = which === "start" ? "end" : "start";
-  const kept = now && refOf(letter.objs, now[other]);
-  if (!ref || !kept) return nova;
-  const m = { char: letter.char, [which]: ref, [other]: kept } as unknown as ManualEnds;
-  return { ...nova, manual: { ...nova.manual, [n]: m } };
+/** The choice by hand of letters[i], if it is still that character. */
+const manualOf = (nova: LetteringNova, letters: PlacedLetter[], i: number): ManualEnds | null => {
+  const m = nova.manual?.[letters[i].letter];
+  return m && m.char === letters[i].char ? m : null;
+};
+
+/** A start or end moved by hand on letters[i] (the user let go of the marker at p): only that one is kept. */
+export function setManual(nova: LetteringNova, letters: PlacedLetter[], i: number, which: "start" | "end", p: Vec2): LetteringNova {
+  const l = letters[i];
+  const ref = refOf(l.objs, p);
+  if (!ref) return nova;
+  const was = manualOf(nova, letters, i) ?? { char: l.char };
+  return { ...nova, manual: { ...nova.manual, [l.letter]: { ...was, char: l.char, [which]: ref } } };
 }
 
-/** Double click on a marker: back to the letter's start or end by the rule; both by the rule, nothing left by hand. */
-export function resetManual(nova: LetteringNova, letters: PlacedLetter[], n: number, which: "start" | "end"): LetteringNova {
-  const m = nova.manual?.[n];
-  if (!m || m.char !== letters[n].char) return nova;
-  const rule = ruleEnds(letters, n, nova.ends ?? "font");
-  const back = rule && refOf(letters[n].objs, rule[which]);
-  if (!rule || !back) return nova;
+/** Double click on a marker: only that end goes back to the font or the rule; none left by hand, the letter's entry goes. */
+export function resetManual(nova: LetteringNova, letters: PlacedLetter[], i: number, which: "start" | "end"): LetteringNova {
+  const m = manualOf(nova, letters, i);
+  if (!m || !m[which]) return nova;
+  const rest: ManualEnds = { ...m };
+  delete rest[which];
   const manual = { ...nova.manual };
-  const other = which === "start" ? "end" : "start";
-  const otherAt = pointOf(letters[n].objs, m[other]);
-  if (otherAt && same(otherAt, rule[other], 0.05)) delete manual[n];
-  else manual[n] = { ...m, [which]: back };
+  if (rest.start || rest.end) manual[letters[i].letter] = rest;
+  else delete manual[letters[i].letter];
   return { ...nova, manual };
 }
 
@@ -243,9 +246,9 @@ export function ruleEnds(letters: PlacedLetter[], i: number, rule: EndsRule = "f
 export function letterEnds(letters: PlacedLetter[], i: number, nova: LetteringNova = {}): { start: Vec2; end: Vec2 } | null {
   const e = ruleEnds(letters, i, nova.ends ?? "font");
   if (!e) return null;
-  const m = nova.manual?.[i];
-  if (!m || m.char !== letters[i].char) return e;
-  return { start: pointOf(letters[i].objs, m.start) ?? e.start, end: pointOf(letters[i].objs, m.end) ?? e.end };
+  const m = manualOf(nova, letters, i);
+  if (!m) return e;
+  return { start: (m.start && pointOf(letters[i].objs, m.start)) || e.start, end: (m.end && pointOf(letters[i].objs, m.end)) || e.end };
 }
 
 // --- sewing a letter ---------------------------------------------------------------------
