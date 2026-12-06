@@ -6,6 +6,7 @@ import { FLAG, type DesignObject, type PlanData, type StitchDocument } from "../
 import { hasEndTie, hasStartTie, tiesOf } from "./commands";
 import { buildLayerRows, type GroupLayerRow } from "../../lib/layerRows";
 import { branchOf, branches, sameBranch, type Branch } from "./branch";
+import { isSplit, letterRuns, withLetters } from "./letters";
 
 export interface SequenceRow {
   /** The first object's id: stable while the row exists. */
@@ -26,6 +27,8 @@ export interface SequenceRow {
   end: boolean;
   /** A «Dividi e dirigi» group or satin corners (module m): one row, its own start and end. */
   split?: { group: string; name: string; source: DesignObject };
+  /** A letter of a lettering split into its letters (module k, «Spezza in caratteri»): its number and its character. */
+  letter?: { group: string; n: number; char: string };
 }
 
 export function sequenceRows(doc: StitchDocument): SequenceRow[] {
@@ -203,6 +206,15 @@ export function panelRows(doc: StitchDocument, folded: ReadonlySet<string> = new
       continue;
     }
     const row = rowOf(doc, r.ids, index);
+    // a lettering split into its letters (module k): one row per letter
+    if (row.text && isSplit(row.first) && withLetters()) {
+      const group = row.first.text!.group;
+      for (const l of letterRuns(doc, row.ids)) {
+        const lr: SequenceRow = { ...rowOf(doc, l.ids, index), letter: { group, n: l.letter, char: l.char } };
+        out.push({ kind: "object", key: lr.key, row: lr, depth: r.depth, member: r.member });
+      }
+      continue;
+    }
     out.push({ kind: "object", key: row.key, row, depth: r.depth, member: r.member });
   }
   return out;
