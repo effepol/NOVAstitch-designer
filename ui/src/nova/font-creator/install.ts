@@ -1,16 +1,16 @@
 // Module k (Font Creator): its place in the program, through module 0's
 // registry: the panel (opened from Tools › Font Creator and from the View
 // menu), the canvas layer of the open cell, the design followed while a cell
-// is open.
+// is open; the corner at the foot of the tool rail (06/12).
 
 import { createElement } from "react";
 import { Type } from "lucide-react";
 import "./texts";
-import { registerCanvasLayer, registerMenuItem, registerPanel } from "../core/registry";
+import { registerCanvasLayer, registerMenuItem, registerPanel, registerRailCorner } from "../core/registry";
 import { FontCreatorPanel } from "./FontCreatorPanel";
 import { cellLayer } from "./layer";
 import { registerIssueCheck } from "../core/issueChecks";
-import { cellIssues, enterFontCreator, followDesign, fontStore, FONT_PANEL, loadTappe, setBenchRender, setModeBarRender } from "./session";
+import { cellIssues, enterFontCreator, followDesign, fontStore, FONT_PANEL, loadTappe, session, setBenchRender, setModeBarRender } from "./session";
 import { RedBar } from "./RedBar";
 import { Cassa, RigaProva } from "./Banco";
 import { isTauri } from "../../lib/platform";
@@ -27,6 +27,9 @@ export function install(): () => void {
   const offs = [
     registerPanel({ id: FONT_PANEL, module: "k", title: "k.panel.title", order: 80, icon: Type, render: () => createElement(FontCreatorPanel) }),
     registerMenuItem({ id: "k.open", module: "k", menu: "Tools", label: "k.menu.open", run: () => enterFontCreator(), anchor: "k.menu" }),
+    // the corner at the foot of the tool rail, on the bottom bar (06/12, «Correzioni dopo la 0.6.0-2»):
+    // order 10, so Studio Assistito (order 0) takes the bottom place and this goes up one
+    registerRailCorner({ id: "k.fontCreator", module: "k", label: "k.panel.title", icon: Type, order: 10, run: () => enterFontCreator(), active: () => session().mode }),
     registerCanvasLayer({ id: "k.cell", module: "k", ...cellLayer }),
     registerIssueCheck({ id: "k.cell", module: "k", check: (doc) => cellIssues(doc) }),
     followDesign(),
