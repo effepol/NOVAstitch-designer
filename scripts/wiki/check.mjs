@@ -26,6 +26,8 @@ import { LANGS, PAGE, buildManual } from "./pdf.mjs";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const WIKI = join(ROOT, "docs", "wiki");
 const SPECIAL = new Set(["Home.md", "_Sidebar.md", "_Footer.md"]);
+/** Un'ancora fissa su una riga sua, prima di un titolo (il «?» di un pannello ci punta). */
+const ANCHOR_LINE = /^<a id="([a-z0-9-]+)"><\/a>\s*$/gm;
 
 const errors = [];
 const fail = (msg) => errors.push(msg);
@@ -61,6 +63,8 @@ const anchors = (text) => {
     seen.set(base, n + 1);
     out.add(n ? `${base}-${n}` : base);
   }
+  // le ancore fisse, uguali nelle due lingue (una riga sola: <a id="tappa-imposta"></a>)
+  for (const m of text.matchAll(ANCHOR_LINE)) out.add(m[1]);
   return out;
 };
 

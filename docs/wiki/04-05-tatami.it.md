@@ -18,16 +18,13 @@ I valori iniziali sono quelli di Ink/Stitch; la preimpostazione del tessuto può
 | **File di raccordo** | File in più cucite oltre la fine di ogni sezione, così tra le sezioni non si apre uno spazio sui tessuti elastici; sempre un numero pari | 0 | da 0 a 10 |
 | **Ordine di cucitura** | **Un verso**: dalla fila in alto in giù, il tessuto è spinto in un solo verso. **Dal centro**: dal centro verso i due lati. **Ink/Stitch**: il minimo spostamento, spesso in due metà che si incontrano al centro | Un verso | |
 | **Salta l'ultimo** | Toglie l'ultimo punto di ogni fila, che sta accanto al primo della fila dopo: meno accumulo ai bordi | spento | |
-| **Carving** | I punti d'ago si allineano in un motivo, per un effetto in rilievo: **Nessuno**, **Rombi**, **Onde**, **Spina di pesce**, **Mattoni**, **Cerchi**, con la loro misura | Nessuno, 6 mm | da 1 a 40 mm |
 | **Sfalsamento** | Le file ripetono il motivo dei punti d'ago ogni N file | 4 | da 1 a 12 |
 | **Fine della sfumatura** | La distanza tra le file all'altra estremità: il riempimento passa da fitto a rado ([4.9](04-09-gradients.it.md)); 0 = spento | 0 | |
 | **Comp. pull** | Le file crescono a entrambe le estremità di questa misura (mm) più una parte della loro lunghezza (%) | 0 mm, 0 % | %: da 0 a 30 |
 
 L'angolo e la distanza tra le file si cambiano anche dalla barra contestuale, in alto, con **Angolo del riempimento** e la distanza accanto, oppure sulla tela: con lo strumento **Seleziona** e un solo oggetto selezionato, al centro della forma ci sono una maniglia che gira l'angolo e una che cambia la distanza tra le file. Sempre con **Seleziona** e un solo riempimento selezionato, i tasti `[` e `]` girano l'angolo di 5° (con `Maiusc` di 15°).
 
-La scheda **Carving** è un tatami con il carving già acceso (Rombi).
-
-La **Varietà**, subito sopra il sottopunto, è spiegata in [4.7](04-07-varieties.it.md).
+La **Varietà**, subito sopra il sottopunto, è spiegata in [4.7](04-07-varieties.it.md). Lì si sceglie anche il **carving**, il motivo in rilievo dei punti d'ago (**Rombi**, **Onde**, **Spina di pesce**, **Mattoni**, **Cerchi**) con la sua misura: tra le opzioni del tatami non c'è più un campo **Carving** a parte ([4.7](04-07-varieties.it.md#carving)). La scheda **Carving** è un tatami con il carving **Rombi** già scelto.
 
 ## Il sottopunto
 

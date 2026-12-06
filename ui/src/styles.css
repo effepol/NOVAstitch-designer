@@ -708,6 +708,16 @@ input[type="range"]:focus-visible {
   background: var(--border);
   margin: var(--sp-1-5) 0;
 }
+/* NOVAstitch (Signor Poletti, 06/12): the corner at the foot of the tool rail (registerRailCorner), on the bottom bar
+   after the empty space; without room it follows the tools (the rail scrolls), never over them */
+.toolrail .rail-corner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-0-5);
+  margin-top: auto;
+  padding-top: var(--sp-3);
+}
 .center {
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto 36px;

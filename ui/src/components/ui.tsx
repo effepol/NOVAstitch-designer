@@ -140,7 +140,9 @@ export function Toggle({ on, onChange, title }: { on: boolean; onChange: (v: boo
   return <button className={`toggle ${on ? "on" : ""}`} title={title} onClick={() => onChange(!on)} aria-pressed={on} />;
 }
 
-export function Row({ label, children, title }: { label: string; children: ReactNode; title?: string }) {
+export function Row({ label, children, title, name }: { label: string; children: ReactNode; title?: string; /** NOVAstitch (05/12): a row with a stable name (FILUM_SECTIONS), for hiding it like a section */ name?: string }) {
+  const hidden = useContext(HiddenSections);
+  if (name && hidden.has(name)) return null;
   return (
     <div className="row" title={title}>
       <label>{label}</label>

@@ -32,6 +32,8 @@ Clicca una scheda. Le schede dipendono dalla forma:
 
 Le linee aperte non possono diventare riempimenti. Passando a un altro tipo di punto, le impostazioni partono dai valori iniziali di quel tipo; tra **Punto dritto**, **Triplo** e **Marcato** le altre impostazioni restano. **Nessun punto (guida)**, in fondo, fa dell'oggetto una guida che non si cuce.
 
+La scheda **Carving** fa un tatami con un carving, il motivo in rilievo dei punti d'ago. Il carving si cambia, o si toglie, nella riga **Varietà**: tra le impostazioni del tatami non c'è un campo **Carving** a parte ([4.7](04-07-varieties.it.md#carving)).
+
 Gli oggetti a **Punti manuali** non hanno schede: si vede solo «Punti manuali (importati)» ([4.3](04-03-manual.it.md)).
 
 ### Predefiniti

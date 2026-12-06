@@ -1,25 +1,39 @@
 # 5.3 Dividi e dirigi
 
-Lo strumento **Dividi e dirigi** (`K`) trasforma una forma piena in colonne satin. Tu tracci le **linee di taglio** (marroni), dove la forma va divisa, e le **linee di direzione** (rosse), che danno l'angolo dei punti nel pezzo in cui stanno. Ogni pezzo diventa un satin a due binari. Il programma non sceglie dove tagliare: taglia dove hai tracciato tu.
+Lo strumento **Dividi e dirigi** (`K`) trasforma una forma piena in colonne satin. Tu tracci le **linee di taglio** (verdi), dove la forma va divisa, e le **linee di direzione** (rosse), che danno l'angolo dei punti nel pezzo in cui stanno. Ogni pezzo diventa un satin a due binari. Il programma non sceglie dove tagliare: taglia dove hai tracciato tu.
 
 Serve per le lettere, i loghi e le forme che vanno cucite a colonne satin e non con un riempimento.
 
 ## Aprire lo strumento
 
 - Tasto `K`;
-- il pulsante nella barra degli strumenti, dopo **Satin a due binari**. Il suo suggerimento dice: «Dividi e dirigi: trascina col tasto sinistro le linee di taglio (marroni), col destro le linee di direzione (rosse); Invio applica, Esc annulla (K)»;
+- il pulsante nella barra degli strumenti, dopo **Satin a due binari**. Il suo suggerimento dice: «Dividi e dirigi: trascina col tasto sinistro le linee di taglio (verdi), col destro le linee di direzione (rosse); un clic su una linea la seleziona, Canc la cancella; Invio applica, Esc annulla (K)»;
 - su un gruppo già fatto: doppio clic su un suo pezzo, oppure **Modifica linee** nel pannello **Dividi e dirigi** (vedi sotto).
 
 ## Passo per passo
 
 1. Con **Seleziona** scegli la forma piena da dividere.
 2. Premi `K`. In basso sulla tela il programma scrive: «Dividi e dirigi · trascina col sinistro un taglio, col destro una direzione · Invio applica».
-3. **Trascina col tasto sinistro** attraverso la forma: nasce una linea di taglio, marrone. Le sue estremità si attaccano al contorno della forma; un'estremità può anche fermarsi su un altro taglio, a T.
-4. **Trascina col tasto destro** dentro un pezzo: nasce una linea di direzione, rossa. I punti di quel pezzo prendono il suo angolo.
-5. Per spostare una linea, trascina una sua estremità: scorre lungo il contorno.
+3. **Trascina col tasto sinistro** attraverso la forma: nasce una linea di taglio, verde. Le sue estremità si attaccano al contorno della forma; un'estremità può anche fermarsi su un altro taglio, a T.
+4. **Trascina col tasto destro** dentro un pezzo: nasce una linea di direzione, rossa. I punti di quel pezzo prendono il suo angolo. Anche le sue estremità si attaccano al contorno, o a un taglio quando lo tocchi (vedi sotto).
+5. Per spostare una linea, trascina una sua estremità (i pallini gialli): scorre lungo il contorno, o lungo il taglio su cui si ferma.
 6. Premi `Invio`: la forma è sostituita dalle colonne satin.
 
-Una linea grigia non conta: è un taglio che non attraversa la forma, o una direzione fuori da un pezzo. Un semplice clic, senza trascinare, non mette nessuna linea.
+Una linea grigia non conta: è un taglio che non attraversa la forma, o una direzione fuori da un pezzo.
+
+### Selezionare e cancellare una linea
+
+Un semplice clic su una linea, senza trascinare, la **seleziona**: le sue estremità diventano bianche e più grandi. Il clic non mette nessuna linea nuova.
+
+- `Canc` cancella la linea selezionata. Se la forma è già un gruppo (vedi [Modificare il gruppo](#modificare-il-gruppo)), il gruppo si rifà subito e un solo `Ctrl+Z` rimette la linea.
+- `Backspace` toglie l'ultima linea tracciata, come prima, anche se non è selezionata.
+- `Esc`, su un gruppo, toglie la selezione dalla linea.
+
+Trascinare partendo da una linea, invece, ne traccia una nuova da lì: così si fa un taglio a T da un altro taglio.
+
+### Le linee di direzione sui tagli
+
+Quando trascini un'estremità di una linea di direzione vicino a un taglio, l'estremità si ferma sul taglio, come su un pezzo di contorno. Quando poi sposti quel taglio, le linee di direzione che finiscono su di lui lo seguono e restano attaccate, come i tagli a T. Così un pezzo non resta con una direzione che sconfina nel pezzo accanto.
 
 ### Tasti
 
@@ -28,15 +42,29 @@ Una linea grigia non conta: è un taglio che non attraversa la forma, o una dire
 | Linea di taglio | Trascina col tasto sinistro |
 | Linea di direzione | Trascina col tasto destro |
 | Spostare una linea | Trascina una sua estremità |
+| Selezionare una linea | Clic sulla linea |
+| Cancellare la linea selezionata | `Canc` |
 | Togliere l'ultima linea | `Backspace` |
-| Togliere tutte le linee | `Esc` |
+| Togliere tutte le linee (forma non ancora divisa) | `Esc` |
 | Applicare | `Invio` |
 
 ### Quando qualcosa non va
 
-- **Un pezzo in rosso.** «Un pezzo non è una colonna (più di due testate, binari che non si guardano, o un buco): è in rosso e non viene cucito. Il taglio grigio tratteggiato lo risolve: cliccalo per aggiungerlo.» Finché c'è un pezzo rosso, `Invio` non fa niente.
+- **Un pezzo in rosso.** «Un pezzo non è una colonna (più di due testate, binari che non si guardano, o un buco): è in rosso e non viene cucito. Il taglio grigio tratteggiato lo risolve: cliccalo per aggiungerlo.» Finché c'è un pezzo rosso, `Invio` non fa niente. Prima di colorare un pezzo di rosso il programma prova a salvarlo da solo (vedi [Quando un pezzo diventa rosso](#quando-un-pezzo-diventa-rosso)).
 - **Un pezzo senza linea di direzione.** Il programma lo fa lo stesso e avvisa: «Una o più parti non hanno una linea di direzione: i punti seguono la forma, di traverso alla linea di mezzo. Controlla che vada bene.»
 - **Una forma che non si può dividere.** «Questa forma non si può trasformare in satin.»
+
+## Quando un pezzo diventa rosso
+
+Un pezzo diventa una colonna satin quando ha due **binari**, i due bordi lungo i quali corrono i punti, e due **testate**, i due capi dove la colonna comincia e finisce. Di solito il programma usa come testate i lati del pezzo fatti dai tagli, e come binari i lati fatti dal contorno della forma. Quanto un taglio deve essere di traverso al bordo per fare da testata lo decide una regola sugli angoli (30°), che resta la stessa.
+
+Se con questa regola un pezzo non è una colonna, il programma prova una **regola allargata**: usa come binari alcuni lati fatti dai tagli, che altrimenti sarebbero testate.
+
+- Comincia dai lati più dritti e ne cambia il meno possibile.
+- Fra due possibilità sceglie i binari che si guardano di più.
+- Salva il pezzo solo se ne viene una vera colonna: i punti restano dentro il pezzo e non si aprono a ventaglio da un punto solo. Altrimenti il pezzo resta rosso.
+- Con le stesse linee il risultato è sempre lo stesso.
+- Un pezzo che non tocca nessun taglio non viene toccato: per esempio una «t» senza tagli, con l'asta e la traversa in croce, resta rossa. Lì serve un tuo taglio.
 
 ## Il risultato
 
@@ -60,9 +88,9 @@ La cucitura del gruppo comincia esattamente sull'inizio e finisce esattamente su
 
 ## Modificare il gruppo
 
-Il gruppo resta modificabile. Selezionalo e premi `K` (oppure doppio clic su un pezzo, oppure **Modifica linee**): le sue linee tornano sulla tela, con l'**inizio** (cerchio verde) e la **fine** (quadrato viola). La scritta in basso dice: «Dividi e dirigi · trascina le linee, l'inizio (cerchio) e la fine (quadrato) · Backspace toglie l'ultima linea».
+Il gruppo resta modificabile. Selezionalo e premi `K` (oppure doppio clic su un pezzo, oppure **Modifica linee**): le sue linee tornano sulla tela, con l'**inizio** (cerchio verde) e la **fine** (quadrato viola). La scritta in basso dice: «Dividi e dirigi · trascina le linee, l'inizio (cerchio) e la fine (quadrato) · clic su una linea la seleziona, Canc la cancella · Backspace toglie l'ultima».
 
-- Sposta, aggiungi o togli una linea: il gruppo si rifà subito, senza `Invio`. Ogni modifica è un passo di `Ctrl+Z`.
+- Sposta, aggiungi o togli una linea: il gruppo si rifà subito, senza `Invio`. Ogni modifica è un passo di `Ctrl+Z`. Per togliere una linea qualsiasi, cliccala e premi `Canc`; `Backspace` toglie l'ultima.
 - Trascina l'inizio o la fine in un altro punto della forma: cambiano l'ordine dei pezzi, il verso e i collegamenti. Se non li sposti tu, li sceglie il programma: l'inizio vicino all'oggetto cucito prima, la fine vicino a quello cucito dopo; e li aggiorna quando quegli oggetti cambiano.
 - Se un collegamento resta scoperto anche così, il programma avvisa: «Con questo inizio e questa fine un collegamento resta scoperto (cucito sopra un satin già fatto). Se c'è, il taglio a T grigio lo risolve: cliccalo per aggiungerlo; altrimenti sposta l'inizio o la fine.»
 
@@ -72,9 +100,34 @@ Il colore che dai al gruppo resta quando sposti l'inizio e la fine, cambi lo sti
 
 Se cambi a mano le impostazioni di un solo pezzo, alla prossima modifica delle linee tornerà come gli altri. Se cancelli o cambi a mano la forma di un pezzo o di un collegamento, il gruppo diventa di satin normali: «Un pezzo del gruppo «Dividi e dirigi» è stato cambiato a mano: il gruppo ora è fatto di satin normali.» Un `Ctrl+Z` rimette il pezzo e il gruppo.
 
+## Solo le linee di direzione: lo strumento Direzioni
+
+Accanto a **Dividi e dirigi** c'è lo strumento **Direzioni** (`D`). Su un gruppo «Dividi e dirigi» lavora solo sulle linee di direzione: i tagli restano visibili ma non si possono spostare, selezionare né cancellare, e non hanno i pallini alle estremità. Serve per correggere l'angolo dei punti senza rischiare di spostare un taglio.
+
+- Trascina, col tasto sinistro o col destro, dentro un pezzo: nasce una linea di direzione.
+- Trascina un'estremità di una linea di direzione per spostarla; si ferma sul contorno o su un taglio, come in **Dividi e dirigi**.
+- Clic su una linea di direzione per selezionarla, `Canc` per cancellarla, `Backspace` per togliere l'ultima linea di direzione.
+
+La scritta in basso dice: «Direzioni · trascina una linea di direzione (rossa); i tagli restano fermi · clic su una linea la seleziona, Canc la cancella · Backspace toglie l'ultima». Il gruppo si rifà a ogni modifica, come con **Dividi e dirigi**.
+
+Su un satin semplice **Direzioni** mette le guide di direzione della colonna ([4.8](04-08-direction.it.md)). Su un riempimento, o su una forma piena non ancora divisa, non fa niente: dice solo «Le guide di direzione sono per le colonne satin».
+
+## I colori delle linee
+
+| Colore | Cosa è |
+|---|---|
+| Verde | Linea di taglio |
+| Rosso | Linea di direzione |
+| Giallo | Estremità di una linea, da trascinare |
+| Bianco, più grande | Estremità della linea selezionata |
+| Grigio | Linea che non conta: taglio che non attraversa la forma, direzione fuori da un pezzo |
+| Grigio tratteggiato | Taglio proposto dal programma: cliccalo per aggiungerlo |
+| Pezzo colorato di rosso | Pezzo che non è una colonna e non viene cucito |
+| Cerchio verde, quadrato viola | Inizio e fine di un gruppo |
+
 ## Il pannello Dividi e dirigi
 
-Apri **Visualizza ▸ Dividi e dirigi**: il pannello si aggiunge alle schede del pannello di sinistra. Con un gruppo selezionato dice quanti pezzi e collegamenti ha («Gruppo «Dividi e dirigi»: 3 pezzi, 2 collegamenti.»), ricorda come si modificano le linee e avvisa se un pezzo è stato cambiato a mano.
+Apri **Visualizza ▸ Dividi e dirigi**: il pannello si aggiunge alle schede del pannello di sinistra. Con un gruppo selezionato dice quanti pezzi e collegamenti ha («Gruppo «Dividi e dirigi»: 3 pezzi, 2 collegamenti.»), ricorda come si modificano le linee («… (Canc la linea selezionata, Backspace l'ultima); con «Direzioni» solo le linee di direzione. Il cerchio verde è l'inizio, il quadrato viola la fine…») e avvisa se un pezzo è stato cambiato a mano.
 
 | Opzione | Cosa fa | All'inizio | Valori |
 |---|---|---|---|
@@ -98,4 +151,6 @@ Apri **Visualizza ▸ Dividi e dirigi**: il pannello si aggiunge alle schede del
 - **«La linea è grigia».** Non conta: il taglio deve attraversare la forma, la direzione deve stare dentro un pezzo.
 - **«Premo Invio e non succede niente».** C'è un pezzo rosso: clicca il taglio grigio tratteggiato, o aggiungi un taglio tuo.
 - **«I punti di un pezzo vanno storti».** Il pezzo non ha una linea di direzione: tracciane una col tasto destro.
+- **«Con Direzioni non riesco a spostare un taglio».** È voluto: **Direzioni** lascia fermi i tagli. Per i tagli usa **Dividi e dirigi** (`K`).
+- **«Ho cancellato la linea sbagliata».** Su un gruppo, `Ctrl+Z` la rimette.
 - **«Il gruppo non si rifà più».** Hai cambiato a mano un pezzo, o hai premuto **Scollega**: ora sono satin normali.

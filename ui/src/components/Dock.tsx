@@ -477,7 +477,7 @@ function StitchOptions({ o }: { o: DesignObject }) {
             </Row>
           )}
           {st.method === "tatami" && !st.gradient && (
-            <Row label={t("filum.pannelli.carving")} title={t("filum.pannelli.needle_points_lined_up_into")}>
+            <Row name="carving" label={t("filum.pannelli.carving")} title={t("filum.pannelli.needle_points_lined_up_into")}>
               <span className="dz-inline">
                 <select className="select" value={st.carve ?? "none"} onChange={(e) => up({ carve: e.target.value as NonNullable<typeof st.carve> })}>
                   {(

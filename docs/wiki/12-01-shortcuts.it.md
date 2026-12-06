@@ -50,14 +50,14 @@ I tasti non agiscono sul disegno quando stai scrivendo in un campo (un numero, u
 | `E` | **Ellisse** |
 | `T` | **Scritte** |
 | `G` | **Sfumatura** |
-| `D` | **Direzione dei punti** |
+| `D` | **Direzioni** ([4.8](04-08-direction.it.md), [5.3](05-03-split-direct.it.md#solo-le-linee-di-direzione-lo-strumento-direzioni)) |
 | `B` | **Generatore di forme** |
 | `W` | **Satin a due binari** ([5.2](05-02-two-rails.it.md)) |
 | `K` | **Dividi e dirigi** ([5.3](05-03-split-direct.it.md)) |
 | `N` | **Manuale** ([4.3](04-03-manual.it.md)) |
 | `Esc` | Torna a **Seleziona**; se **Seleziona** è già attivo, toglie la selezione |
 
-**Satin a due binari**, **Dividi e dirigi** e **Manuale** non sono nel menu **Strumenti**: si scelgono con il tasto o con il loro pulsante nella barra degli strumenti.
+Nel menu **Strumenti**, **Direzioni**, **Satin a due binari**, **Dividi e dirigi** e **Manuale** vengono dopo **Sfumatura**.
 
 ## Modifica
 
@@ -156,6 +156,34 @@ Tutto è spiegato in [3.1](03-01-select.it.md).
 | Rotella (Colonna satin) | Larghezza del punto successivo; sopra un punto già messo, la sua larghezza. Con `Ctrl` la rotella ingrandisce la vista |
 
 Vedi [3.2](03-02-pen.it.md) e [5.1](05-01-satin-column.it.md).
+
+## Dividi e dirigi e Direzioni
+
+Con **Dividi e dirigi** (`K`):
+
+| Tasto | Cosa fa |
+|---|---|
+| Trascina col tasto sinistro | Una linea di taglio (verde) |
+| Trascina col tasto destro | Una linea di direzione (rossa) |
+| Clic su una linea | La seleziona: le sue estremità diventano bianche |
+| `Canc` | Cancella la linea selezionata |
+| `Backspace` | Toglie l'ultima linea |
+| `Invio` | Applica: la forma diventa colonne satin |
+| `Esc` | Su un gruppo, toglie la selezione; su una forma non ancora divisa, toglie tutte le linee |
+
+Con **Direzioni** (`D`) su un gruppo «Dividi e dirigi» valgono gli stessi tasti, ma solo per le linee di direzione: i tagli restano fermi. Su una colonna satin:
+
+| Tasto | Cosa fa |
+|---|---|
+| Trascina di traverso | Una guida di direzione |
+| `Maiusc` mentre trascini | Angoli a passi di 15° |
+| Clic sulla colonna | Una guida dritta attraverso la colonna |
+| Clic su una guida | La seleziona |
+| `Canc` | Cancella la guida selezionata |
+| `Alt`+clic su una guida | La cancella |
+| `Backspace` | Toglie l'ultima guida |
+
+Vedi [5.3](05-03-split-direct.it.md#tasti) e [4.8](04-08-direction.it.md#selezionare-e-cancellare-una-guida).
 
 ## Modifica nodi
 

@@ -64,7 +64,7 @@ Select an open single-line satin column, choose the **Satin column** and click o
 
 - The width of a single-line column is changed in the **Properties** panel ([4.4](04-04-satin.en.md)), or with the **Select** tool: with the column selected, `[` and `]` change it by 0.2 mm (with `Shift` 0.6 mm).
 - The points are moved with **Edit nodes** ([3.4](03-04-nodes.en.md)).
-- The stitch direction is guided with the **Stitch direction** tool ([4.8](04-08-direction.en.md)); sharp corners with the corner buttons ([5.4](05-04-corners.en.md)).
+- The stitch direction is guided with the **Directions** tool ([4.8](04-08-direction.en.md)); sharp corners with the corner buttons ([5.4](05-04-corners.en.md)).
 
 ## Example: a tapering column
 

@@ -62,7 +62,7 @@ import { chooseThreadList } from "./ThreadListDialog";
 import { lastChart } from "./ThreadPicker";
 import { compoundSelection, joinSelection, releaseSelection } from "../lib/pathActions";
 import { averageSelectedNodes } from "../lib/nodeActions";
-import { drawingTools, menuItems, type DrawingToolEntry } from "../nova/core/registry";
+import { drawingTools, isReplaced, menuItems, type DrawingToolEntry } from "../nova/core/registry";
 import { printSheet } from "../nova/core/print";
 import { showLetteringSection } from "../nova/core/letteringMenu";
 import { selectedTextGroup, textOnPath } from "../lib/textOps";
@@ -174,11 +174,13 @@ export function buildMenus(): Record<string, MenuItem[]> {
     const tools = drawingTools();
     const out: MenuItem[] = [];
     for (const it of items) {
-      out.push(it);
       const id = typeof it === "string" ? undefined : toolOf.get(it);
+      // NOVAstitch (05/12): a module's tool that replaced this Filum tool takes its item
+      const instead = id ? tools.find((d) => d.replaces === id) : undefined;
+      out.push(instead ? own(instead) : it);
       if (id) out.push(...tools.filter((d) => d.after === id).map(own));
     }
-    const end = tools.filter((d) => !d.after);
+    const end = tools.filter((d) => !d.after && !d.replaces);
     return end.length ? [...out, "-", ...end.map(own)] : out;
   };
   const mode = (m: ViewMode, label: string, kbd: string): MenuItem => ({ label, kbd, run: () => s.setViewMode(m), checked: s.viewMode === m });
@@ -373,7 +375,8 @@ export function buildMenus(): Record<string, MenuItem[]> {
           { label: t("filum.menu.density_gradient"), icon: DensityMap, run: gradient("density", t("filum.menu.drag_across_the_shape_dense")), disabled: !oneFill },
         ],
       },
-      tool("guides", t("filum.menu.stitch_direction"), "D", t("filum.menu.draw_guide_lines_the_rows")),
+      // NOVAstitch (05/12): gone when a module's tool replaced Stitch direction (it is in the Tools menu)
+      ...(isReplaced("guides") ? [] : [tool("guides", t("filum.menu.stitch_direction"), "D", t("filum.menu.draw_guide_lines_the_rows"))]),
       { label: t("filum.menu.test_swatches"), icon: Grid2x2Check, run: () => s.setDialog("swatches"), disabled: !hasSel },
       { label: t("filum.menu.calibrate_fabric"), icon: Ruler, run: () => s.setDialog("calibrate"), hint: t("filum.menu.sew_a_swatch_measure_it") },
       "-",

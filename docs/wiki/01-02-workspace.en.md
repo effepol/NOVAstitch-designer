@@ -71,7 +71,7 @@ Hovering over a button shows its name and its key. The tools are:
 | Curvature | `U` | Draw a smooth path through the points you click |
 | Freehand | `F` | Draw freehand |
 | Satin column | `S` | Draw a satin column |
-| Stitch direction | `D` | Guide the stitch angle of a satin |
+| Directions | `D` | Guide the stitch angle of a satin, or the direction lines of a «Split and direct» group |
 | Two-rail satin | `W` | Draw a satin by clicking its two edges |
 | Split and direct | `K` | Split a filled shape into satin columns, each with its own direction |
 | Manual | `N` | Place the stitches one by one |

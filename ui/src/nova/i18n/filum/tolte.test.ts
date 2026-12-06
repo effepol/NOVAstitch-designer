@@ -6,7 +6,7 @@
 import { check, done } from "../../core/testkit";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { lostKeys, screenDiff, tabNumbers, withoutRemoved, type Tolta } from "./tolte.mjs";
+import { lostKeys, menuGaps, screenDiff, tabNumbers, withoutRemoved, withoutReplaced, type Sostituito, type Tolta } from "./tolte.mjs";
 
 const here = path.join(process.cwd(), "src", "nova", "i18n", "filum");
 const read = (f: string) => JSON.parse(readFileSync(path.join(here, f), "utf8"));
@@ -87,5 +87,29 @@ const refTabs = Object.keys(ref).filter((id) => id.startsWith("pannello/disegno#
 check(refTabs.every((n) => withTab.includes(n)), `pannello/disegno#schedaN: the numbers are the reference's (${refTabs.join(", ")})`);
 const without = tabNumbers(page, all.filter((t) => !t.scheda));
 check(without.join() === ",0,1,2,3" && !refTabs.every((n) => without.includes(n) && without.indexOf(n) === withTab.indexOf(n)), `without the entry the numbers shift (${without.join()}): the giro fails again`);
+
+// --- strumenti di Filum sostituiti dallo strumento di un modulo («sostituiti»; NOVAstitch, «Dividi e dirigi», 05/12)
+const sostituiti: Sostituito[] = read("eccezioni-i3.json").sostituiti;
+const guides = sostituiti.find((x) => x.strumento === "guides");
+check(!!guides && guides.tasto === "D" && !!guides.motivo && !!guides.contratto, "«sostituiti»: Stitch direction (guides), its key D, reason and contract");
+check(!!guides && "strumento/guides" in ref && guides.schermate_tasto.every((id) => id in ref && ref[id].includes("D")), "its screens are the reference's, and each showed the letter D");
+const menu4 = Object.keys(ref).filter((id) => /^menu\/4\/\d+$/.test(id));
+const itCat: Record<string, string> = read("it.json");
+check(!!guides && guides.menu.every((m) => m.prima in en && m.prima in itCat && m.menu in ref && ref[m.menu].includes(en[m.prima])), "each gap is before a Filum item of that menu in the reference (its key, read in the tour's language)");
+check(/menuGaps\(json\("eccezioni-i3\.json"\)\.sostituiti, replaced, id\)\.map\(\(k\) => json\(lang === "it" \? "it\.json" : "en\.json"\)\[k\]\)/.test(giro), "the giro reads the gap's item in its own language (Italian: «Campioni di prova…»), so the Italian ids match the English ones");
+// nessuno strumento sostituito: tutto come prima
+check(JSON.stringify(withoutReplaced(ref, sostituiti, {})) === JSON.stringify(ref) && menuGaps(sostituiti, {}, "menu/4").length === 0, "nothing replaced: every screen and every menu number as before");
+// sostituito: la schermata dello strumento non è più dovuta, la lettera D non è più richiesta solo sulle sue schermate
+const freedTool = withoutReplaced(ref, sostituiti, { guides: "m" });
+check(!("strumento/guides" in freedTool), "replaced: the screen strumento/guides is no longer due (the giro visits it as modulo/m/strumento/guides)");
+check(guides!.schermate_tasto.every((id) => !freedTool[id].includes("D") && freedTool[id].length === ref[id].length - 1), "the letter D is no longer required on its screens, and nothing else is freed there");
+const otherD = Object.keys(ref).filter((id) => ref[id].includes("D") && !guides!.schermate_tasto.includes(id));
+check(otherD.every((id) => freedTool[id].includes("D")), `elsewhere D stays required (${otherD.length} screens)`);
+check(menuGaps(sostituiti, { guides: "m" }, "menu/4").join() === "filum.menu.test_swatches" && menuGaps(sostituiti, { guides: "m" }, "menu/7").join() === "filum.menu.shape_builder" && menuGaps(sostituiti, { guides: "m" }, "menu/4/3").length === 0, "the gaps: before «Test swatches…» in Stitch, before «Shape builder» in Tools, only at their menu's level");
+check(menu4.length > 0, `the Stitch submenus of the reference (${menu4.join(", ")})`);
+check(/menuGaps\(json\("eccezioni-i3\.json"\)\.sostituiti, replaced, id\)/.test(giro) && /withoutReplaced\(ref, json\("eccezioni-i3\.json"\)\.sostituiti, en\.replaced\)/.test(giro) && /replaced\[t\] \? `modulo\/\$\{replaced\[t\]\}\/strumento\/\$\{t\}`/.test(giro), "the giro uses them: menu numbers, the reference, the tool's screen apart");
+// senza la voce, con lo strumento sostituito, i.3 fallisce ancora: la D è richiesta e la schermata dovuta
+const unfreed = withoutReplaced(ref, [], { guides: "m" });
+check("strumento/guides" in unfreed && guides!.schermate_tasto.every((id) => unfreed[id].includes("D")), "without the entry the giro fails again (D required, the tool's screen due)");
 
 done("rule i.3, keys removed by decision");

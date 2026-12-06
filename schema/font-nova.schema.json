@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:novastitch:schema:font-nova",
+  "title": "NOVAstitch Designer: the nova block of an embroidery font's font.json",
+  "description": "The Font Creator (module k) saves an embroidery font in Ink/Stitch's folder format (font.json, ltr.svg, rtl.svg, preview.png, LICENSE). font.json keeps Ink/Stitch's fields untouched and adds this block under the key \"nova\": the work in progress Ink/Stitch does not need. Lengths in mm. Unknown fields are allowed and kept. Licence of this schema: CC0 1.0.",
+  "type": "object",
+  "required": ["schemaVersion", "capHeight"],
+  "properties": {
+    "schemaVersion": {
+      "description": "Goes up by 1 only for an incompatible change.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "capHeight": {
+      "description": "The font height the user chose: cap height in mm (default 15).",
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "guides": {
+      "description": "Guides moved by hand (mm, from the baseline, up): they keep their value when the font height changes. The others follow it in proportion; the narrowest stem (1.0 mm) and the widest satin (7.0 mm) never change.",
+      "type": "object",
+      "propertyNames": {
+        "enum": ["xHeight", "ascender", "descender", "qTail", "capOvershootTop", "capOvershootBottom", "lowerOvershootTop", "lowerOvershootBottom", "capStem", "capDiagonalStem", "lowerStem", "thinMin", "thinMax", "sideBearing", "sideBearingMax"]
+      },
+      "additionalProperties": { "type": "number" }
+    },
+    "glyphs": {
+      "description": "Per character (the key, one glyph name as in ltr.svg's GlyphLayer-<name>): the work on it. A glyph with nothing to keep is left out.",
+      "type": "object",
+      "propertyNames": { "minLength": 1 },
+      "additionalProperties": { "$ref": "#/$defs/glyph" }
+    },
+    "unassigned": {
+      "description": "Groups of a loaded SVG with no character of their own, waiting for the user to put them in a cell.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "reference"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "label": { "description": "What the file called the group (id or label); empty when nothing.", "type": "string" },
+          "reference": { "$ref": "#/$defs/outline" }
+        }
+      }
+    },
+    "notAuthor": {
+      "description": "The outlines loaded are not the user's own: the licence must be the source's.",
+      "type": "boolean"
+    },
+    "rtl": {
+      "description": "The font has a right-to-left version (rtl.svg).",
+      "type": "boolean"
+    }
+  },
+  "$defs": {
+    "outline": {
+      "description": "A reference outline: SVG path data in mm, baseline at y = 0, y down. Not sewn and not exported.",
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "glyph": {
+      "type": "object",
+      "required": ["status"],
+      "properties": {
+        "status": {
+          "description": "to do, in progress, done",
+          "enum": ["todo", "doing", "done"]
+        },
+        "reference": { "$ref": "#/$defs/outline" },
+        "margins": {
+          "description": "Side margins in mm, left and right of the glyph (they make horiz_adv_x).",
+          "type": "object",
+          "required": ["left", "right"],
+          "properties": {
+            "left": { "type": "number" },
+            "right": { "type": "number" }
+          }
+        },
+        "edited": {
+          "description": "Stitch parameters retouched by hand on this glyph: «Apply to all» leaves them.",
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        }
+      }
+    }
+  }
+}

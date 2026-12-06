@@ -8,5 +8,7 @@
   "n.bisatin": "The «Bisatin» switch of the satin",
   "n.foam": "The note that varieties are not available on a satin over foam",
   "n.folder.open": "The «Open varieties folder» button (desktop only)",
-  "n.folder.reload": "The «Reload» button of the varieties (desktop only)"
+  "n.folder.reload": "The «Reload» button of the varieties (desktop only)",
+  "n.carve": "The «Carving» heading of the tatami's «Variety» list (the carvings follow it)",
+  "n.carve.size": "The carving's size (mm), when a carving is chosen"
 }

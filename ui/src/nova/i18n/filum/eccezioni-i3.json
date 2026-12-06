@@ -959,6 +959,203 @@
       ],
       "motivo": "manda alla documentazione di un altro programma",
       "contratto": "Menu Aiuto: manuale PDF e wiki di NOVAstitch al suo posto, Signor Poletti, 04/12"
+    },
+    {
+      "chiave": "filum.finestre.stitch_direction_draw_guide_lines",
+      "schermate": [
+        "finestra/shortcuts"
+      ],
+      "motivo": "sostituito dallo strumento Direzioni del modulo m (tasto D, replaces: \"guides\"): lo strumento «Stitch direction» di Filum non c'è più quando quello del modulo m è registrato: la riga «D» delle scorciatoie: al suo posto quella dello strumento del modulo m La chiave resta nel catalogo (ancora_usata): Filum la usa ancora finché lo strumento del modulo m non è registrato.",
+      "contratto": "Dividi e dirigi: pezzi rossi, linee di direzione sui tagli, interfaccia (Signor Poletti, 05/12)",
+      "ancora_usata": true
+    },
+    {
+      "chiave": "filum.menu.stitch_direction",
+      "schermate": [
+        "menu/4",
+        "menu/4/3",
+        "menu/4/7",
+        "menu/7"
+      ],
+      "motivo": "sostituito dallo strumento Direzioni del modulo m (tasto D, replaces: \"guides\"): lo strumento «Stitch direction» di Filum non c'è più quando quello del modulo m è registrato: le voci di menu (Stitch e Tools); in Tools al suo posto la voce del modulo m La chiave resta nel catalogo (ancora_usata): Filum la usa ancora finché lo strumento del modulo m non è registrato.",
+      "contratto": "Dividi e dirigi: pezzi rossi, linee di direzione sui tagli, interfaccia (Signor Poletti, 05/12)",
+      "ancora_usata": true
+    },
+    {
+      "chiave": "filum.menu.draw_guide_lines_the_rows",
+      "schermate": [
+        "menu/4",
+        "menu/4/3",
+        "menu/4/7"
+      ],
+      "motivo": "sostituito dallo strumento Direzioni del modulo m (tasto D, replaces: \"guides\"): lo strumento «Stitch direction» di Filum non c'è più quando quello del modulo m è registrato: il suggerimento della voce del menu Stitch La chiave resta nel catalogo (ancora_usata): Filum la usa ancora finché lo strumento del modulo m non è registrato.",
+      "contratto": "Dividi e dirigi: pezzi rossi, linee di direzione sui tagli, interfaccia (Signor Poletti, 05/12)",
+      "ancora_usata": true
+    },
+    {
+      "chiave": "filum.barre.stitch_direction_d_drag_across",
+      "schermate": [],
+      "motivo": "sostituito dallo strumento Direzioni del modulo m (tasto D, replaces: \"guides\"): lo strumento «Stitch direction» di Filum non c'è più quando quello del modulo m è registrato: il pulsante della barra degli strumenti (il suo suggerimento): al suo posto quello del modulo m La chiave resta nel catalogo (ancora_usata): Filum la usa ancora finché lo strumento del modulo m non è registrato. (le sue schermate le libera già il modello di filum.pannelli.group_row_aria)",
+      "contratto": "Dividi e dirigi: pezzi rossi, linee di direzione sui tagli, interfaccia (Signor Poletti, 05/12)",
+      "ancora_usata": true
+    },
+    {
+      "chiave": "filum.barre.stitch_direction",
+      "schermate": [
+        "strumento/guides"
+      ],
+      "motivo": "sostituito dallo strumento Direzioni del modulo m (tasto D, replaces: \"guides\"): lo strumento «Stitch direction» di Filum non c'è più quando quello del modulo m è registrato: il titolo della barra dello strumento La chiave resta nel catalogo (ancora_usata): Filum la usa ancora finché lo strumento del modulo m non è registrato.",
+      "contratto": "Dividi e dirigi: pezzi rossi, linee di direzione sui tagli, interfaccia (Signor Poletti, 05/12)",
+      "ancora_usata": true
+    },
+    {
+      "chiave": "filum.barre.drag_across_a_satin_to",
+      "schermate": [
+        "strumento/guides"
+      ],
+      "motivo": "sostituito dallo strumento Direzioni del modulo m (tasto D, replaces: \"guides\"): lo strumento «Stitch direction» di Filum non c'è più quando quello del modulo m è registrato: l'aiuto della barra dello strumento La chiave resta nel catalogo (ancora_usata): Filum la usa ancora finché lo strumento del modulo m non è registrato.",
+      "contratto": "Dividi e dirigi: pezzi rossi, linee di direzione sui tagli, interfaccia (Signor Poletti, 05/12)",
+      "ancora_usata": true
+    },
+    {
+      "chiave": "filum.barre.add_a_direction_guide",
+      "schermate": [],
+      "motivo": "sostituito dallo strumento Direzioni del modulo m (tasto D, replaces: \"guides\"): lo strumento «Stitch direction» di Filum non c'è più quando quello del modulo m è registrato: i suggerimenti in basso dello strumento La chiave resta nel catalogo (ancora_usata): Filum la usa ancora finché lo strumento del modulo m non è registrato. (i suggerimenti in basso non sono nelle schermate del riferimento)",
+      "contratto": "Dividi e dirigi: pezzi rossi, linee di direzione sui tagli, interfaccia (Signor Poletti, 05/12)",
+      "ancora_usata": true
+    },
+    {
+      "chiave": "filum.barre.turn_it",
+      "schermate": [],
+      "motivo": "sostituito dallo strumento Direzioni del modulo m (tasto D, replaces: \"guides\"): lo strumento «Stitch direction» di Filum non c'è più quando quello del modulo m è registrato: i suggerimenti in basso dello strumento La chiave resta nel catalogo (ancora_usata): Filum la usa ancora finché lo strumento del modulo m non è registrato. (i suggerimenti in basso non sono nelle schermate del riferimento)",
+      "contratto": "Dividi e dirigi: pezzi rossi, linee di direzione sui tagli, interfaccia (Signor Poletti, 05/12)",
+      "ancora_usata": true
+    },
+    {
+      "chiave": "filum.barre.pick_another_satin",
+      "schermate": [],
+      "motivo": "sostituito dallo strumento Direzioni del modulo m (tasto D, replaces: \"guides\"): lo strumento «Stitch direction» di Filum non c'è più quando quello del modulo m è registrato: i suggerimenti in basso dello strumento La chiave resta nel catalogo (ancora_usata): Filum la usa ancora finché lo strumento del modulo m non è registrato. (i suggerimenti in basso non sono nelle schermate del riferimento)",
+      "contratto": "Dividi e dirigi: pezzi rossi, linee di direzione sui tagli, interfaccia (Signor Poletti, 05/12)",
+      "ancora_usata": true
+    },
+    {
+      "chiave": "filum.barre.choose_a_satin_column",
+      "schermate": [
+        "strumento/guides"
+      ],
+      "motivo": "sostituito dallo strumento Direzioni del modulo m (tasto D, replaces: \"guides\"): lo strumento «Stitch direction» di Filum non c'è più quando quello del modulo m è registrato: i suggerimenti in basso dello strumento La chiave resta nel catalogo (ancora_usata): Filum la usa ancora finché lo strumento del modulo m non è registrato.",
+      "contratto": "Dividi e dirigi: pezzi rossi, linee di direzione sui tagli, interfaccia (Signor Poletti, 05/12)",
+      "ancora_usata": true
+    },
+    {
+      "chiave": "filum.barre.move_it",
+      "schermate": [],
+      "motivo": "sostituito dallo strumento Direzioni del modulo m (tasto D, replaces: \"guides\"): lo strumento «Stitch direction» di Filum non c'è più quando quello del modulo m è registrato: i suggerimenti in basso dello strumento; la chiave resta usata per le maniglie delle guide con lo strumento Selezione (ancora_usata) (i suggerimenti in basso non sono nelle schermate del riferimento)",
+      "contratto": "Dividi e dirigi: pezzi rossi, linee di direzione sui tagli, interfaccia (Signor Poletti, 05/12)",
+      "ancora_usata": true
+    },
+    {
+      "chiave": "filum.barre.delete_it",
+      "schermate": [],
+      "motivo": "sostituito dallo strumento Direzioni del modulo m (tasto D, replaces: \"guides\"): lo strumento «Stitch direction» di Filum non c'è più quando quello del modulo m è registrato: i suggerimenti in basso dello strumento; la chiave resta usata per le maniglie delle guide con lo strumento Selezione (ancora_usata) (i suggerimenti in basso non sono nelle schermate del riferimento)",
+      "contratto": "Dividi e dirigi: pezzi rossi, linee di direzione sui tagli, interfaccia (Signor Poletti, 05/12)",
+      "ancora_usata": true
+    },
+    {
+      "chiave": "filum.pannelli.carving",
+      "schermate": [
+        "pannello/oggetto/fill",
+        "pannello/oggetto/fill#scheda1"
+      ],
+      "motivo": "riga Carving del tatami nascosta dal modulo n: i carving sono nel pannello Varietà; la chiave resta usata altrove (ancora_usata): la sua scritta manca solo dalle schermate elencate",
+      "contratto": "Carving nelle Varietà e carving da file (Signor Poletti, 05/12)",
+      "ancora_usata": true
+    },
+    {
+      "chiave": "filum.pannelli.needle_points_lined_up_into",
+      "schermate": [
+        "pannello/oggetto/fill",
+        "pannello/oggetto/fill#scheda1"
+      ],
+      "motivo": "riga Carving del tatami nascosta dal modulo n: i carving sono nel pannello Varietà; la chiave resta usata altrove (ancora_usata): la sua scritta manca solo dalle schermate elencate",
+      "contratto": "Carving nelle Varietà e carving da file (Signor Poletti, 05/12)",
+      "ancora_usata": true
+    },
+    {
+      "chiave": "filum.pannelli.diamonds",
+      "schermate": [
+        "pannello/oggetto/fill",
+        "pannello/oggetto/fill#scheda1"
+      ],
+      "motivo": "riga Carving del tatami nascosta dal modulo n: i carving sono nel pannello Varietà; la chiave resta usata altrove (ancora_usata): la sua scritta manca solo dalle schermate elencate",
+      "contratto": "Carving nelle Varietà e carving da file (Signor Poletti, 05/12)",
+      "ancora_usata": true
+    },
+    {
+      "chiave": "filum.pannelli.waves",
+      "schermate": [
+        "pannello/oggetto/fill",
+        "pannello/oggetto/fill#scheda1"
+      ],
+      "motivo": "riga Carving del tatami nascosta dal modulo n: i carving sono nel pannello Varietà; la chiave resta usata altrove (ancora_usata): la sua scritta manca solo dalle schermate elencate",
+      "contratto": "Carving nelle Varietà e carving da file (Signor Poletti, 05/12)",
+      "ancora_usata": true
+    },
+    {
+      "chiave": "filum.pannelli.chevrons",
+      "schermate": [
+        "pannello/oggetto/fill",
+        "pannello/oggetto/fill#scheda1"
+      ],
+      "motivo": "riga Carving del tatami nascosta dal modulo n: i carving sono nel pannello Varietà; la chiave resta usata altrove (ancora_usata): la sua scritta manca solo dalle schermate elencate",
+      "contratto": "Carving nelle Varietà e carving da file (Signor Poletti, 05/12)",
+      "ancora_usata": true
+    },
+    {
+      "chiave": "filum.pannelli.bricks",
+      "schermate": [
+        "pannello/oggetto/fill",
+        "pannello/oggetto/fill#scheda1"
+      ],
+      "motivo": "riga Carving del tatami nascosta dal modulo n: i carving sono nel pannello Varietà; la chiave resta usata altrove (ancora_usata): la sua scritta manca solo dalle schermate elencate",
+      "contratto": "Carving nelle Varietà e carving da file (Signor Poletti, 05/12)",
+      "ancora_usata": true
+    },
+    {
+      "chiave": "filum.pannelli.circles",
+      "schermate": [
+        "pannello/oggetto/fill",
+        "pannello/oggetto/fill#scheda1"
+      ],
+      "motivo": "riga Carving del tatami nascosta dal modulo n: i carving sono nel pannello Varietà; la chiave resta usata altrove (ancora_usata): la sua scritta manca solo dalle schermate elencate",
+      "contratto": "Carving nelle Varietà e carving da file (Signor Poletti, 05/12)",
+      "ancora_usata": true
+    }
+  ],
+  "_nota_sostituiti": "Strumenti di Filum sostituiti dallo strumento di un modulo (registerDrawingTool con replaces; NOVAstitch, «Dividi e dirigi», Signor Poletti, 05/12). Contano solo quando lo strumento che sostituisce è registrato; senza, il giro confronta tutto come prima. Allora: la schermata strumento/<strumento> non è più dovuta (il giro la visita a parte, come modulo/<modulo>/strumento/<strumento>, per i.1 e i.4); la lettera del tasto non è più richiesta sulle schermate_tasto (ora è dello strumento del modulo, marcata, e non conta come scritta di Filum); nei menu il posto della voce tolta resta saltato davanti alla voce di Filum che la seguiva («prima», la sua chiave: il giro la legge nella lingua del giro), così i sottomenu dopo tengono il numero del riferimento. Le scritte delle voci tolte sono nell'elenco «tolte» (ancora_usata). Le funzioni sono in tolte.mjs (withoutReplaced, menuGaps).",
+  "sostituiti": [
+    {
+      "strumento": "guides",
+      "tasto": "D",
+      "schermate_tasto": [
+        "menu/4",
+        "menu/4/3",
+        "menu/4/7",
+        "menu/7",
+        "finestra/shortcuts"
+      ],
+      "menu": [
+        {
+          "menu": "menu/4",
+          "prima": "filum.menu.test_swatches"
+        },
+        {
+          "menu": "menu/7",
+          "prima": "filum.menu.shape_builder"
+        }
+      ],
+      "motivo": "sostituito dallo strumento Direzioni del modulo m (tasto D, replaces: \"guides\"): lo strumento «Stitch direction» di Filum esce dalla barra, dai menu Stitch e Tools, dall'elenco delle scorciatoie e lascia il tasto D allo strumento del modulo m",
+      "contratto": "Dividi e dirigi: pezzi rossi, linee di direzione sui tagli, interfaccia (Signor Poletti, 05/12)"
     }
   ]
 }

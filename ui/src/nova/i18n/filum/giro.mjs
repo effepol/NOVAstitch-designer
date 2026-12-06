@@ -41,7 +41,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { markedWithFilum, norm } from "./regola-i3.mjs";
-import { screenDiff, tabNumbers, withoutRemoved } from "./tolte.mjs";
+import { menuGaps, screenDiff, tabNumbers, withoutRemoved, withoutReplaced } from "./tolte.mjs";
 import { collectTexts } from "./raccolta.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -137,6 +137,11 @@ async function tour(browser, url, locale, shots) {
     const d = (await import("/src/store.ts")).useStore.getState().doc;
     return [d.name, ...d.objects.map((o) => o.name), ...d.threads.map((t) => t.name)];
   });
+  // gli strumenti di Filum sostituiti dallo strumento di un modulo («sostituiti»; NOVAstitch, 05/12): id → modulo
+  const replaced = await page.evaluate(async (ids) => {
+    const r = await import("/src/nova/core/registry.ts");
+    return Object.fromEntries(ids.map((id) => [id, r.replacementOf(id)?.module]).filter(([, m]) => m));
+  }, (json("eccezioni-i3.json").sostituiti ?? []).map((x) => x.strumento));
   const screens = {};
   /** Scritte degli elementi marcati (data-nova), schermata per schermata. */
   const marked = {};
@@ -280,11 +285,17 @@ async function tour(browser, url, locale, shots) {
       const level = page.locator(".menu").nth(depth);
       const items = level.locator(":scope > .menu-item");
       const k = await items.count();
-      // le voci di Filum, numerate senza quelle dei moduli; un sottomenu di un modulo va a parte
+      // le voci di Filum, numerate senza quelle dei moduli; un sottomenu di un modulo va a parte. Il posto della voce
+      // di uno strumento sostituito («sostituiti», menuGaps) resta saltato davanti alla voce di Filum che la seguiva
+      const gaps = menuGaps(json("eccezioni-i3.json").sostituiti, replaced, id).map((k) => json(lang === "it" ? "it.json" : "en.json")[k]);
       let j = 0;
       for (let x = 0; x < k; x++) {
         const it = items.nth(x);
         const mark = await it.getAttribute("data-nova");
+        if (!mark && gaps.length) {
+          const label = await it.evaluate((el) => [...el.childNodes].find((c) => c.nodeType === Node.TEXT_NODE && c.textContent.trim())?.textContent.trim() ?? "");
+          if (gaps.includes(label)) j++;
+        }
         const at = mark ? null : j++;
         if (!(await it.evaluate((el) => el.classList.contains("has-sub") && !el.disabled))) continue;
         await it.hover();
@@ -318,7 +329,8 @@ async function tour(browser, url, locale, shots) {
   for (const t of tools) {
     await store((s, t) => s.setTool(t), t);
     await settle();
-    await record(`strumento/${t}`);
+    // uno strumento sostituito apre quello del modulo: a parte (solo i.1 e i.4)
+    await record(replaced[t] ? `modulo/${replaced[t]}/strumento/${t}` : `strumento/${t}`);
   }
   await reset();
 
@@ -357,7 +369,7 @@ async function tour(browser, url, locale, shots) {
   await reset();
 
   await context.close();
-  return { lang, screens, marked, outsideOf, errors, missing, sample, goneTabs: [...goneTabs] };
+  return { lang, screens, marked, outsideOf, errors, missing, sample, goneTabs: [...goneTabs], replaced };
 }
 
 // --- confronti ---------------------------------------------------------------
@@ -531,6 +543,11 @@ try {
         }
     // le chiavi dell'elenco «tolte» (Architetto, 02/12): la loro scritta non è richiesta sulle loro schermate
     Object.assign(ref, withoutRemoved(ref, json("eccezioni-i3.json").tolte, json("origine-0.2.1.json")));
+    // …e, con uno strumento di Filum sostituito da quello di un modulo («sostituiti»; NOVAstitch, 05/12), la sua
+    // schermata e la lettera del suo tasto (ora dello strumento del modulo, marcata)
+    const freed = withoutReplaced(ref, json("eccezioni-i3.json").sostituiti, en.replaced);
+    for (const id of Object.keys(ref)) if (!(id in freed)) delete ref[id];
+    Object.assign(ref, freed);
     // …e la schermata di una scheda tolta, al posto saltato (Architetto, 02/12)
     for (const id of en.goneTabs ?? []) delete ref[id];
     // le schermate modulo/… non sono di Filum: fuori da i.3 (contano per i.1 e i.4, qui sotto)

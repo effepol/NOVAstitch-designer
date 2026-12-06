@@ -43,6 +43,36 @@ export const BISATIN_KEY = "bisatin";
 /** Tatami: a variety with one length writes it in Filum's own field, so the length stays editable (Signor Poletti, 01/12). */
 export const LENGTH_KEY = "maxStitchLength";
 
+// ---- carving (Signor Poletti, 05/12): Filum's tatami field `carve` / `carveSize` shown as entries of
+// the tatami's «Varietà» list. While a carving is on it decides the needle points (fill.rs), so carving
+// and variety are one choice: a carving takes the variety (sequences and «Casuale») away, a variety
+// or «Normale» takes the carving away.
+
+/** Filum's five carvings (CarvePattern in crates/core/src/model.rs), in the order of its panel. */
+export const CARVINGS = ["diamonds", "waves", "chevrons", "bricks", "circles"] as const;
+export type Carving = (typeof CARVINGS)[number];
+export const CARVE_KEY = "carve";
+export const CARVE_SIZE_KEY = "carveSize";
+/** The carving's size: Filum's default and range (mm, Dock.tsx). */
+export const CARVE_SIZE = { default: 6, min: 1, max: 40, step: 0.5 } as const;
+/** The list id of a carving. */
+export const carveId = (c: Carving): string => `carve:${c}`;
+
+/** The carving the stitch has, or null. */
+export function carvingOf(st: StitchParams): Carving | null {
+  const c = (st as unknown as Record<string, unknown>)[CARVE_KEY];
+  return typeof c === "string" && (CARVINGS as readonly string[]).includes(c) ? (c as Carving) : null;
+}
+
+/** A carving chosen: the variety and «Casuale» go; the size the object has stays (6 mm when it has none). */
+export function carvePatch(c: Carving, st?: StitchParams): Patch {
+  const out: Patch = { [CARVE_KEY]: c };
+  for (const k of [...PATTERN_KEYS.tatami, ...RANGE_KEYS.tatami]) out[k] = undefined;
+  const size = st ? (st as unknown as Record<string, unknown>)[CARVE_SIZE_KEY] : undefined;
+  if (typeof size !== "number") out[CARVE_SIZE_KEY] = CARVE_SIZE.default;
+  return out;
+}
+
 /** «Normale»: no variety (Filum's own stitches). */
 export const NORMAL_ID = "normale";
 
@@ -160,6 +190,8 @@ export function varietyPatch(kind: VarietyKind, v: Variety | null): Patch {
   for (const k of PATTERN_KEYS[kind]) out[k] = v && v.type === kind && k in v.values ? [...(v.values[k] as number[])] : undefined;
   // one length: Filum's field (never taken away: «Normale» keeps the length the object has)
   if (kind === "tatami" && v && v.type === kind && typeof v.values[LENGTH_KEY] === "number") out[LENGTH_KEY] = v.values[LENGTH_KEY];
+  // a variety (and «Normale») takes the carving away: carving and variety are one choice
+  if (kind === "tatami") out[CARVE_KEY] = undefined;
   return out;
 }
 
@@ -175,7 +207,7 @@ export const bisatinPatch = (on: boolean): Patch => ({ [BISATIN_KEY]: on ? true 
 
 /** The fields of module n a patch may touch on a stitch of this kind. */
 function allowed(kind: VarietyKind): Set<string> {
-  return new Set([...PATTERN_KEYS[kind], ...RANGE_KEYS[kind], SEED_KEY[kind], ...(kind === "satin" ? [BISATIN_KEY] : [LENGTH_KEY])]);
+  return new Set([...PATTERN_KEYS[kind], ...RANGE_KEYS[kind], SEED_KEY[kind], ...(kind === "satin" ? [BISATIN_KEY] : [LENGTH_KEY, CARVE_KEY, CARVE_SIZE_KEY])]);
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -223,6 +255,9 @@ export function applyVariety(doc: StitchDocument, { ids, patch }: SetParams): St
 export function varietyInUse(st: StitchParams, kind: VarietyKind, all: Variety[] = varietyList(kind)): string | null {
   const s = st as unknown as Record<string, unknown>;
   const [lk, ok] = PATTERN_KEYS[kind];
+  // a carving decides the needle points: it is the choice in use (files with `carve` open with it chosen)
+  const carving = kind === "tatami" ? carvingOf(st) : null;
+  if (carving) return carveId(carving);
   if (s[lk] === undefined && s[ok] === undefined) return NORMAL_ID;
   const hit = all.find((v) => v.type === kind && same(v.values[lk], s[lk]) && same(v.values[ok], s[ok]) && (!(LENGTH_KEY in v.values) || same(v.values[LENGTH_KEY], s[LENGTH_KEY])));
   return hit ? hit.id : null;

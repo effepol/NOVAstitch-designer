@@ -28,7 +28,7 @@ import type { Tool } from "./types";
 import { compoundSelection, joinSelection, releaseSelection } from "./lib/pathActions";
 import { averageSelectedNodes } from "./lib/nodeActions";
 import { t } from "./nova/i18n/filum";
-import { drawingTool, toolForKey } from "./nova/core/registry";
+import { drawingTool, isReplaced, toolForKey } from "./nova/core/registry";
 import { printSheet } from "./nova/core/print";
 import { welcomePageShown } from "./nova/core/mode";
 
@@ -177,7 +177,8 @@ function useShortcuts() {
       if (k === "d" && e.shiftKey) return s.set({ showDensity: !s.showDensity });
       if (k === "+" || k === "=") return zoomBy(1.25);
       if (k === "-") return zoomBy(0.8);
-      if (TOOL_KEYS[k] && !e.altKey) {
+      // NOVAstitch (05/12): the key of a Filum tool a module's tool replaced is that tool's (below)
+      if (TOOL_KEYS[k] && !e.altKey && !isReplaced(TOOL_KEYS[k])) {
         if (k === "t") s.setTool("text");
         else s.setTool(TOOL_KEYS[k]);
       } else if (!e.altKey && toolForKey(k)) {

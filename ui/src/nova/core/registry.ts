@@ -138,6 +138,15 @@ export interface ToolPointerEvent {
   scale: number;
 }
 
+/** The keys a drawing tool gets: "Delete" only if it asks for it (deleteKey). */
+export type ToolKey = "Enter" | "Escape" | "Backspace" | "Delete";
+
+/** Delete (Canc) for the tool `id`: as "Delete" to a tool that asks for it, then (unused) as "Backspace", as before. */
+export function toolDeleteKey(id: string): boolean {
+  if (drawingTool(id)?.deleteKey && toolKey(id, "Delete")) return true;
+  return toolKey(id, "Backspace");
+}
+
 /** A drawing tool of a module, in Filum's tool rail (Architect, 18/11). Its id is "<module>.<name>". */
 export interface DrawingToolEntry extends Entry {
   /** t() key of its name (the rail's tooltip). */
@@ -150,7 +159,10 @@ export interface DrawingToolEntry extends Entry {
   /** Pointer events on the canvas, left and right button (the right one opens no menu). Middle button and Space still pan. */
   onPointer(e: ToolPointerEvent): void;
   /** Enter, Escape or Backspace while the tool is active; true = used (Filum does nothing with it). */
-  onKey?(key: "Enter" | "Escape" | "Backspace"): boolean;
+  onKey?(key: ToolKey): boolean;
+  /** NOVAstitch (05/12, for module m's «Direzioni»): Delete (Canc) comes to onKey as "Delete"; if the tool does not
+   *  use it (false), it comes again as "Backspace". Without it Delete comes as "Backspace", as before. */
+  deleteKey?: boolean;
   /** What it is drawing, over the design, in mm (like a canvas layer). */
   drawPreview?(ctx: CanvasRenderingContext2D, info: LayerInfo): void;
   /** The tool was picked / left (another tool, or Esc in Filum): drop a half-drawn shape on leaving. */
@@ -166,6 +178,12 @@ export interface DrawingToolEntry extends Entry {
   /** Its key (one letter, 03/12): picks the tool like Filum's letters, is shown in the button's tooltip and in the
    *  shortcut list (window and PDF). A letter Filum or another module uses is refused when it registers. */
   key?: string;
+  /** NOVAstitch (Signor Poletti, 05/12, «Dividi e dirigi»): takes the place of this Filum tool. Filum's tool leaves
+   *  the rail, the menus, the shortcut list and its key; this one gets its place in the rail and may take its key
+   *  (only "guides", Stitch direction, D: module m's «Direzioni»). Without it Filum's tool stays as it is.
+   *  With `after` too (Signor Poletti, 06/12) it goes where `after` says, like the other tools, instead of first in
+   *  Filum's place: after "guides" it follows the tools placed after Stitch direction, in their order. */
+  replaces?: Tool;
 }
 
 const menus = registry<MenuItemEntry>("Menu item");
@@ -194,17 +212,33 @@ const tools = registry<DrawingToolEntry>("Drawing tool");
 /** The letters Filum's tools use (App.tsx TOOL_KEYS): a module's tool cannot take them. */
 export const FILUM_TOOL_KEYS = "vachmpufsretgbd";
 
+/** The Filum tools a module's tool can take the place of, with their key (Signor Poletti, 05/12). */
+export const REPLACEABLE_TOOLS: Readonly<Record<string, string>> = { guides: "d" };
+
 /** Register a drawing tool; returns the function that removes it. A key Filum or another tool uses is an error. */
 export function registerDrawingTool(e: DrawingToolEntry): () => void {
+  if (e.replaces !== undefined) {
+    if (!(e.replaces in REPLACEABLE_TOOLS)) throw new Error(`Drawing tool "${e.id}" from module "${e.module}": Filum's tool "${e.replaces}" cannot be replaced`);
+    const other = replacementOf(e.replaces);
+    if (other) throw new Error(`Drawing tool "${e.id}" from module "${e.module}": Filum's tool "${e.replaces}" is already replaced by "${other.id}" (module "${other.module}")`);
+  }
   if (e.key !== undefined) {
     const k = e.key.toLowerCase();
     if (!/^[a-z]$/.test(k)) throw new Error(`Drawing tool "${e.id}" from module "${e.module}": its key must be one letter («${e.key}»)`);
-    if (FILUM_TOOL_KEYS.includes(k)) throw new Error(`Drawing tool "${e.id}" from module "${e.module}": the key «${e.key.toUpperCase()}» is Filum's`);
+    // the key of the Filum tool it replaces is free for it
+    if (FILUM_TOOL_KEYS.includes(k) && !(e.replaces && REPLACEABLE_TOOLS[e.replaces] === k)) throw new Error(`Drawing tool "${e.id}" from module "${e.module}": the key «${e.key.toUpperCase()}» is Filum's`);
     const taken = tools.list().find((x) => x.key?.toLowerCase() === k);
     if (taken) throw new Error(`Drawing tool "${e.id}" from module "${e.module}": the key «${e.key.toUpperCase()}» is already "${taken.id}"'s (module "${taken.module}")`);
   }
   return tools.add(e);
 }
+
+/** The module's tool that takes the place of Filum's tool `tool` (undefined: Filum's tool is there, as in Filum). */
+export const replacementOf = (tool: string): DrawingToolEntry | undefined => tools.list().find((x) => x.replaces === tool);
+/** Filum's tool `tool` was replaced by a module's: it is not shown, its key and its menu items are gone. */
+export const isReplaced = (tool: string): boolean => replacementOf(tool) !== undefined;
+/** The tool to pick for Filum's tool `tool`: the module's that replaces it, else Filum's. */
+export const toolInPlaceOf = (tool: string): string => replacementOf(tool)?.id ?? tool;
 
 /** The registered tool a letter picks (undefined: none). */
 export const toolForKey = (k: string): DrawingToolEntry | undefined => tools.list().find((x) => x.key?.toLowerCase() === k.toLowerCase());
@@ -232,11 +266,36 @@ export function railTools(): { after: Map<string, DrawingToolEntry[]>; end: Draw
   const after = new Map<string, DrawingToolEntry[]>();
   const end: DrawingToolEntry[] = [];
   for (const d of tools.list()) {
-    if (d.after && FILUM_RAIL.includes(d.after)) after.set(d.after, [...(after.get(d.after) ?? []), d]);
+    // a tool in place of Filum's goes first in its place (the rail leaves Filum's button out), unless it chose
+    // its place with `after` (06/12): then it goes there like the others
+    if (d.replaces && !d.after && FILUM_RAIL.includes(d.replaces)) after.set(d.replaces, [d, ...(after.get(d.replaces) ?? [])]);
+    else if (d.after && FILUM_RAIL.includes(d.after)) after.set(d.after, [...(after.get(d.after) ?? []), d]);
     else end.push(d);
   }
   return { after, end };
 }
+
+/**
+ * NOVAstitch (Signor Poletti, 06/12): a button in the corner at the foot of the tool rail, on the bottom bar, after the
+ * empty space and not against the last tools. For buttons that open a mode or a panel (module k's Font Creator, later
+ * Studio Assistito). `order` counts from the bottom: the lowest sits right on the bottom bar, the next one above it
+ * (equal orders: the first registered lower). Without room (a low window) the corner follows the tools and scrolls with
+ * them, never over them. Nothing registered: no corner, the rail is Filum's.
+ */
+export interface RailCornerEntry extends Entry {
+  /** t() key of its name (the button's tooltip). */
+  label: string;
+  icon: ComponentType<{ size?: number }>;
+  /** The click: opens the mode or the panel. */
+  run(): void;
+  /** The mode or panel is open: the button shows pressed. */
+  active?(): boolean;
+}
+
+const corner = registry<RailCornerEntry>("Rail corner button");
+export const registerRailCorner = corner.add;
+/** The corner's buttons as shown, top to bottom (the lowest order last, on the bottom bar). */
+export const railCorner = (): RailCornerEntry[] => [...corner.list()].reverse();
 
 let activeTool: string | null = null;
 
@@ -268,7 +327,7 @@ export function toolPointer(id: string, e: ToolPointerEvent): boolean {
 }
 
 /** A key for the tool `id`: true if it is a registered tool and used it. */
-export function toolKey(id: string, key: "Enter" | "Escape" | "Backspace"): boolean {
+export function toolKey(id: string, key: ToolKey): boolean {
   const tool = drawingTool(id);
   if (!tool?.onKey) return false;
   try {
@@ -714,6 +773,8 @@ export const FILUM_SECTIONS = [
   "cover",
   "commands",
   "elementInfo",
+  // a row, not a section: the tatami's «Carving» (Signor Poletti, 05/12, for module n's Varieties panel)
+  "carving",
 ] as const;
 export type FilumSection = (typeof FILUM_SECTIONS)[number];
 

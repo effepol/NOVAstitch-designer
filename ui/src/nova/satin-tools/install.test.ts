@@ -33,14 +33,14 @@ const used = [...new Set([...[...src.matchAll(/data-nova-anchor="([^"]+)"/g)].ma
 check(used.length > 0 && used.every((a) => a in anchors) && Object.keys(anchors).every((a) => used.includes(a) && a.startsWith("m.")), `every lesson anchor of the panel and of the corner buttons is in anchors.json (${used.join(", ")})`);
 
 // module 0's keys and hooks (m parte 3, 02/12; keys: contract «Tasti rapidi degli strumenti dei moduli», 03/12)
-check(toolForKey("w")?.id === "m.twoRails" && toolForKey("K")?.id === "m.split", "W picks «Satin a due binari», K «Dividi e dirigi»");
+check(toolForKey("w")?.id === "m.twoRails" && toolForKey("K")?.id === "m.split" && toolForKey("d")?.id === "m.directions", "W picks «Satin a due binari», K «Dividi e dirigi», D «Direzioni» (in the place of Filum's «Stitch direction»)");
 setFilumShortcuts(() => [
   { group: "Everywhere", rows: [["Ctrl+Z", "Undo"]] },
   { group: "Tools", rows: [["V", "Select"]] },
 ]);
 const offSource = installShortcutSource();
 const keyRows = shortcutGroups().flatMap((g) => g.rows.filter((r) => r[2] === "m").map((r) => [g.group, ...r].join("|")));
-check(keyRows.length === 2 && keyRows.includes(`Tools|W|${t("m.tool.twoRails")}|m`) && keyRows.includes(`Tools|K|${t("m.tool.split")}|m`), `W and K are in the shortcut list once each, with Filum's tools (${keyRows.join("; ")})`);
+check(keyRows.length === 3 && keyRows.includes(`Tools|W|${t("m.tool.twoRails")}|m`) && keyRows.includes(`Tools|K|${t("m.tool.split")}|m`) && keyRows.includes(`Tools|D|${t("m.tool.directions")}|m`), `W, K and D are in the shortcut list once each, with Filum's tools (${keyRows.join("; ")})`);
 offSource();
 const st = () => useStore.getState();
 const bar = shape("bar", [
