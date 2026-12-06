@@ -18,7 +18,7 @@ import { chooseHoop, hoopGroups, hoopRefListed, useHoopGroups } from "../nova/co
 import type { Hoop as DocHoop } from "../types";
 import { useStore } from "../store";
 import type { Fabric, StitchType, Tool } from "../types";
-import { isReplaced, railTools, topBarButtons, useRegistry, type DrawingToolEntry } from "../nova/core/registry";
+import { isReplaced, railCorner, railTools, topBarButtons, useRegistry, type DrawingToolEntry } from "../nova/core/registry";
 import { Fragment } from "react";
 import { Num } from "./ui";
 import { t } from "../nova/i18n/filum";
@@ -372,6 +372,9 @@ export function ToolRail() {
   const tool = useStore((s) => s.tool);
   const setTool = useStore((s) => s.setTool);
   const setDialog = useStore((s) => s.setDialog);
+  // NOVAstitch (06/12): the corner's buttons, and which are pressed (read again when the store changes)
+  const corner = railCorner();
+  useStore(() => corner.map((c) => isOn(c.active)).join());
   return (
     <nav className="toolrail" aria-label={t("filum.barre.tools")}>
       {RAIL.map((t, i) =>
@@ -399,8 +402,29 @@ export function ToolRail() {
       <button className="icon-btn" title={t("filum.barre.thread_colours")} onClick={() => setDialog("threads")}>
         <Spool size={17} />
       </button>
+      {/* NOVAstitch (Signor Poletti, 06/12): the corner at the foot of the rail, on the bottom bar, for buttons that open
+          a mode or a panel (nova/core/registry registerRailCorner); nothing registered, nothing here */}
+      {corner.length > 0 && (
+        <div className="rail-corner" data-nova="core">
+          {corner.map((c) => (
+            <button key={c.id} data-nova={c.module} className={`icon-btn ${isOn(c.active) ? "on" : ""}`} title={t(c.label)} aria-pressed={c.active ? isOn(c.active) : undefined} onClick={() => c.run()}>
+              <c.icon size={17} />
+            </button>
+          ))}
+        </div>
+      )}
     </nav>
   );
+}
+
+/** NOVAstitch: a corner button's «open» state; a module's error leaves it unpressed. */
+function isOn(active?: () => boolean): boolean {
+  try {
+    return !!active?.();
+  } catch (e) {
+    console.error("nova: a rail corner button failed to say whether it is open", e);
+    return false;
+  }
 }
 
 /** Auto-route satin columns: the quick button (the options are in Path ▸ Route). */
