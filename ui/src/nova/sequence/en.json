@@ -46,5 +46,7 @@
   "b.images.show": "Show the picture {name}",
   "b.images.up": "Up (drawn later)",
   "b.images.down": "Down (drawn earlier)",
-  "b.images.remove": "Remove the picture {name}"
+  "b.images.remove": "Remove the picture {name}",
+  "b.letters.split": "Split into characters",
+  "b.letters.row": "«{char}» · {text}"
 }

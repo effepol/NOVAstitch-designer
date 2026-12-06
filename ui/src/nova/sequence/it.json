@@ -46,5 +46,7 @@
   "b.images.show": "Mostra l'immagine {name}",
   "b.images.up": "Più in alto (disegnata dopo)",
   "b.images.down": "Più in basso (disegnata prima)",
-  "b.images.remove": "Togli l'immagine {name}"
+  "b.images.remove": "Togli l'immagine {name}",
+  "b.letters.split": "Spezza in caratteri",
+  "b.letters.row": "«{char}» · {text}"
 }

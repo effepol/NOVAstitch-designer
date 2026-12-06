@@ -5,6 +5,8 @@
 
 import { loadFont, type LoadedFont } from "./fonts";
 import { clampToFont, layoutText } from "./textLayout";
+// NOVAstitch: the modules' lettering passes (module k: the lettering «a rami»)
+import { runTextPasses } from "../nova/core/textPasses";
 export { clampToFont, fontSizeRange, sizeForFont } from "./textLayout";
 import type { DesignObject, FillParams, Vec2 } from "../types";
 
@@ -75,6 +77,35 @@ export interface TextSpec {
    *  stitched in — "ltr", "rtl", "ttb" (top to bottom) or "btt" (bottom to
    *  top); unset: the font's default variant. */
   variant?: string;
+  /** NOVAstitch (lettering «a rami», module k): the number of the letter this object belongs
+   *  to — from 1, as the layout counts them (spaces and characters the font lacks don't count),
+   *  one number for the whole text. Embroidery fonts only; per letter (see textSettle). */
+  letter?: number;
+  /** NOVAstitch: the name of the glyph in the font this object comes from (embroidery fonts). */
+  glyph?: string;
+  /** NOVAstitch: how the lettering is built letter by letter, the same on every object (.nsd TextNova). */
+  nova?: TextNova;
+}
+
+/** NOVAstitch: a point on a letter — a piece of it (its number) and how far along it, 0–1 (.nsd LetterPoint). */
+export interface LetterPoint {
+  piece: number;
+  t: number;
+}
+
+/** NOVAstitch: a letter's start and/or end set by hand (only the one moved; at least one of the two). */
+export type ManualEnds = { char: string } & ({ start: LetterPoint; end?: LetterPoint } | { start?: LetterPoint; end: LetterPoint });
+
+/** NOVAstitch: the lettering «a rami» (.nsd TextNova); every field optional, with the standard's defaults. */
+export interface TextNova {
+  /** Where each letter starts and ends: as the font says (default), nearest to or farthest from its neighbours. */
+  ends?: "font" | "near" | "far";
+  /** From one letter to the next: a trim, a jump or a joining run; unset: as the font and the program decide. */
+  link?: "trim" | "jump" | "join";
+  /** Starts and ends set by hand, by letter number (text.letter). */
+  manual?: Record<string, ManualEnds>;
+  /** The letters were split into their own objects (once true, it stays true). */
+  split?: boolean;
 }
 
 export const DEFAULT_TEXT: Omit<TextSpec, "group" | "anchor" | "thread" | "borderThread" | "font"> = {
@@ -96,9 +127,15 @@ export function startSize(font: LoadedFont | null | undefined, fallback = DEFAUL
   return font?.kind === "embroidery" && font.size > 0 ? clampToFont(font.size, font) : fallback;
 }
 
-/** Generate the objects of a lettering for its spec. */
-export async function generateText(spec: TextSpec): Promise<DesignObject[]> {
-  return layoutText(spec, await loadFont(spec.font));
+/** Generate the objects of a lettering for its spec. NOVAstitch: then the modules' lettering passes
+ *  (nova/core/textPasses.ts); `before`: the lettering's objects before an edit, for them. */
+export async function generateText(spec: TextSpec, before?: readonly DesignObject[]): Promise<DesignObject[]> {
+  return layoutLettering(spec, await loadFont(spec.font), before);
+}
+
+/** NOVAstitch: a lettering laid out with a font already loaded, through the modules' passes. */
+export async function layoutLettering(spec: TextSpec, font: LoadedFont, before?: readonly DesignObject[]): Promise<DesignObject[]> {
+  return runTextPasses(spec, await layoutText(spec, font), before ? { before } : {});
 }
 
 export const groupOf = (o: DesignObject) => o.text?.group;

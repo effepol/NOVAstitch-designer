@@ -28,6 +28,20 @@ export interface ImportResult {
   /** Groups added to the list to assign. */
   unassigned: number;
   warnings: string[];
+  /**
+   * Per cell, how the source's own coordinates become the glyph's mm (x' = a·x + b, y' = c·y + d):
+   * TTF/OTF in font units (y up), SVG in the millimetres the engine reads (y down). The headless
+   * «font crea» (module t) gives its cuts, lines and S/E in those units.
+   */
+  toMm?: Record<string, ToMm>;
+}
+
+/** An axis-aligned map from a source's coordinates to a glyph's mm. */
+export interface ToMm {
+  a: number;
+  b: number;
+  c: number;
+  d: number;
 }
 
 const decode = (s: string) =>
@@ -118,12 +132,18 @@ const outlineOf = (objs: DesignObject[]): SubPath[] => objs.flatMap((o) => o.pat
 
 /** A reference outline from sub-paths, moved and scaled into the glyph (baseline at y = 0, left at x). */
 function placeOutline(paths: SubPath[], baseY: number, s: number, left: number): string[] {
-  const b = pathsBounds(paths);
-  if (!b) return [];
-  const f = ([x, y]: [number, number]): [number, number] => [r3((x - b.x) * s + left), r3((y - baseY) * s)];
+  const m = placing(paths, baseY, s, left);
+  if (!m) return [];
+  const f = ([x, y]: [number, number]): [number, number] => [r3(m.a * x + m.b), r3(m.c * y + m.d)];
   const mapped = paths.map((sp) => ({ ...sp, nodes: sp.nodes.map((n) => ({ p: f(n.p), ...(n.i ? { i: f(n.i) } : {}), ...(n.o ? { o: f(n.o) } : {}) })) }));
   // one shape imported twice (a gradient's colours) is one outline
   return [...new Set(mapped.map((sp) => pathD([sp])).filter(Boolean))];
+}
+
+/** How placeOutline moves and scales a letter's outline (null: no outline). */
+function placing(paths: SubPath[], baseY: number, s: number, left: number): ToMm | null {
+  const b = pathsBounds(paths);
+  return b ? { a: s, b: left - b.x * s, c: s, d: -baseY * s } : null;
 }
 
 /** The letter whose height is the cap height: H, a flat capital, else the tallest capital, else the tallest. */
@@ -182,19 +202,21 @@ export async function importSvgFiles(f0: FontProject, files: { name: string; tex
   let f = f0;
   const filled: string[] = [];
   const unassigned: Unassigned[] = [];
+  const toMm: Record<string, ToMm> = {};
   for (const it of items) {
     const outline = placeOutline(it.paths, ref.bottom, s, left);
     const ch = it.char;
     if (ch && CHARS.includes(ch) && !filled.includes(ch)) {
       f = withReference(f, ch, outline);
       filled.push(ch);
+      toMm[ch] = placing(it.paths, ref.bottom, s, left)!;
     } else unassigned.push({ id: `u${f.unassigned.length + unassigned.length + 1}`, label: it.label, reference: outline });
   }
   if (unassigned.length) {
     f = { ...f, unassigned: [...f.unassigned, ...unassigned] };
     warnings.push(t("k.import.unassigned", { n: unassigned.length }));
   }
-  return { font: f, filled: CHARS.filter((c) => filled.includes(c)), unassigned: unassigned.length, warnings };
+  return { font: f, filled: CHARS.filter((c) => filled.includes(c)), unassigned: unassigned.length, warnings, toMm };
 }
 
 /** A group of the list put in a cell (its outline becomes the cell's reference). */
@@ -244,6 +266,7 @@ export function importOutlineFont(f0: FontProject, src: OutlineFont, chars: stri
   const s = guideValue(f0.guides, "capHeight") / capUnits;
   let f = f0;
   const filled: string[] = [];
+  const toMm: Record<string, ToMm> = {};
   for (const ch of CHARS.filter((c) => chars.includes(c) && src.chars.includes(c))) {
     const g = font.charToGlyph(ch);
     const d = g.getPath(0, 0, font.unitsPerEm * s).toPathData(3);
@@ -252,8 +275,10 @@ export function importOutlineFont(f0: FontProject, src: OutlineFont, chars: stri
     f = withReference(f, ch, [d]);
     f = { ...f, glyphs: { ...f.glyphs, [ch]: { ...glyphOf(f, ch), margins: { left: r3(bb.x1 * s), right: r3(((g.advanceWidth ?? bb.x2) - bb.x2) * s) } } } };
     filled.push(ch);
+    // opentype draws at the origin, y down (getPath): font units × s, y turned over
+    toMm[ch] = { a: s, b: 0, c: -s, d: 0 };
   }
-  return { font: f, filled, unassigned: 0, warnings: [] };
+  return { font: f, filled, unassigned: 0, warnings: [], toMm };
 }
 
 // --- one embroidery file per letter --------------------------------------------

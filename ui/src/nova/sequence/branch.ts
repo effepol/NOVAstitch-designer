@@ -4,6 +4,7 @@
 // sequence and one start (S) and one end (E) on the design; the order inside is module m's
 // and is never changed here.
 
+import { inLetter } from "./letters";
 import type { SplitGroup, StitchDocument } from "../../types";
 import { useStore } from "../../store";
 
@@ -53,7 +54,11 @@ export function sameBranch(doc: StitchDocument, a: string | undefined, b: string
 }
 
 /** Whether an object of the open design is a piece or a link of a group (its own S and E are not shown). */
-export const inBranch = (objectId: string): boolean => !!branchOf(useStore.getState().doc, objectId);
+export const inBranch = (objectId: string): boolean => {
+  const doc = useStore.getState().doc;
+  // a lettering «a rami» is a group too: one S and one E per letter (module k), none of its objects' own
+  return !!branchOf(doc, objectId) || inLetter(doc, doc.objects.find((o) => o.id === objectId));
+};
 
 /**
  * The document module b's panel and layers show: while the design is dragged on the canvas (a

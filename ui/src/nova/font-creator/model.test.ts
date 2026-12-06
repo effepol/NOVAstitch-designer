@@ -25,13 +25,14 @@ const expected = [
   ..."abcdefghijklmnopqrstuvwxyz",
   ..."0123456789",
   ..."àèéìòù",
-  ...",.:;!?'\"=@$&€()",
+  ...",.:;!?'\"=@$&€()-%#£",
 ];
 check(grid.length === expected.length && grid.every((c, i) => c.char === expected[i]), `k.1 one cell for every character of the list, in order (${grid.length})`);
 check(new Set(grid.map((c) => c.char)).size === grid.length, "k.1 no character has two cells");
 check(grid.every((c) => c.label.text === c.char && c.label.corner === "top-right"), "k.1 every cell's label is its character, top right");
 check(grid.every((c) => c.status === "todo"), "k.1 a new font: every glyph to do");
-check(grid.filter((c) => c.optional).map((c) => c.char).join("") === ",.:;!?'\"=@$&€()", "the signs are the optional cells");
+check(grid.filter((c) => c.optional).map((c) => c.char).join("") === ",.:;!?'\"=@$&€()-%#£", "the signs are the optional cells, - % # £ among them (release 1.0, 06/12)");
+check(["-", "%", "#", "£"].every((c) => groupOf(c)?.id === "signs" && groupOf(c)?.optional) && groupOf("À") === null && groupOf("É") === null, "k.16 - % # £ in the signs, optional; no accented capitals");
 check(MASTER_LETTERS.every((c) => CHARS.includes(c)), "the master letters are cells of the grid");
 check(groupOf("A")?.id === "upper" && groupOf("à")?.id === "accents" && groupOf("€")?.id === "signs" && groupOf("Ä") === null, "every character has its group");
 
