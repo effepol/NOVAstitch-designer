@@ -14,7 +14,11 @@ import type {
 } from "../types";
 import { INK_FILL_METHODS, INK_RUNNING, INK_SATIN, INK_TATAMI } from "./inkDefaults";
 
-export const uid = (p = "o") => `${p}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+// NOVAstitch (module p's report, 06/12): time, a counter of the session and 4 random characters — the counter
+// keeps every id of a session different (many objects in one millisecond, e.g. Split and direct's pieces), the
+// random part tells sessions apart. The time is a fixed 8 characters (until 2059), so the counter can't run into it.
+let uidSeq = 0;
+export const uid = (p = "o") => `${p}${Date.now().toString(36)}${(uidSeq++).toString(36)}${Math.random().toString(36).slice(2, 6).padEnd(4, "0")}`;
 
 // new objects start from Ink/Stitch's defaults (lib/inkDefaults.ts)
 export const defaultRunning = (): RunningParams => ({ ...INK_RUNNING, ...fabricDefaults().running });
