@@ -29,7 +29,7 @@ import { openHelp } from "./help";
 import { presetHoops } from "../hoops/hoops";
 import { fontIssues, scaleLimits, type FontIssue } from "./checks";
 import { assignOutline, goToIssue, loadFontChars, loadOutlines, OUTLINE_EXTENSIONS, type PendingFont } from "./session";
-import { changeFont, closeCell, enterFontCreator, exportZip, goTappa, session, openCell, openFolder, openSaved, refreshCell, saveCurrent, savedFonts, setStatus, startFont, useSession } from "./session";
+import { changeFont, closeCell, copyAs, enterFontCreator, exportZip, goTappa, session, openCell, openFolder, openFromFolder, openSaved, refreshCell, saveCurrent, savedFonts, setStatus, startFont, useSession } from "./session";
 
 const BOX: CSSProperties = { padding: 12, boxSizing: "border-box" };
 const BAR: CSSProperties = { display: "flex", gap: 4, flexWrap: "wrap", alignItems: "center" };
@@ -534,8 +534,9 @@ function CellTools({ f, ch, variant }: { f: FontProject; ch: string; variant: "l
   );
 }
 
-/** Step 0 «Apertura»: a new font, or one of the fonts saved in FONT. */
+/** Step 0 «Apertura»: a new font, one of the fonts saved in FONT, or a font folder from anywhere (copied into FONT). */
 function Opening({ saved, ask }: { saved: string[]; ask: (q: string) => boolean }) {
+  const copying = useSession().copying;
   return (
     <div data-nova-anchor="k.tappa.open.list">
       <div style={BAR}>
@@ -560,8 +561,31 @@ function Opening({ saved, ask }: { saved: string[]; ask: (q: string) => boolean 
         <p className="hint">{t("k.tappa.open.none")}</p>
       )}
       <div style={{ ...BAR, marginTop: 6 }}>
+        <button className="btn sm" title={t("k.other.hint")} onClick={() => ask(t("k.confirmNew")) && void openFromFolder()} data-nova-anchor="k.other">
+          {t("k.other.open")}
+        </button>
         <button className="btn sm ghost" onClick={() => void openFolder()}>
           {t("k.folder")}
+        </button>
+      </div>
+      {copying && <CopyAs key={copying.suggested} name={copying.name} suggested={copying.suggested} />}
+    </div>
+  );
+}
+
+/** FONT already has a folder by that name: a new name for the copy (06/12 08:48). */
+function CopyAs({ name, suggested }: { name: string; suggested: string }) {
+  const [value, setValue] = useState(suggested);
+  return (
+    <div style={{ margin: "8px 0", padding: 8, border: "1px solid var(--border)", borderRadius: "var(--r-sm, 4px)" }} data-nova-anchor="k.other.name">
+      <p>{t("k.other.exists", { name })}</p>
+      <input className="input" style={{ width: "100%" }} value={value} aria-label={t("k.other.newName")} onChange={(e) => setValue(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void copyAs(value)} />
+      <div style={{ ...BAR, marginTop: 6 }}>
+        <button className="btn sm primary" disabled={!value.trim()} onClick={() => void copyAs(value)}>
+          {t("k.other.copy")}
+        </button>
+        <button className="btn sm ghost" onClick={() => void copyAs(null)}>
+          {t("k.close.cancel")}
         </button>
       </div>
     </div>

@@ -262,5 +262,12 @@
   "k.rami.join": "Punto di unione",
   "k.rami.manual": "S/E a mano: {n}",
   "k.rami.reset": "Togli S/E a mano",
-  "k.rami.resetTip": "Tutte le lettere tornano all'inizio e alla fine della regola scelta."
+  "k.rami.resetTip": "Tutte le lettere tornano all'inizio e alla fine della regola scelta.",
+  "k.other.open": "Apri font da un'altra cartella…",
+  "k.other.hint": "Scegli la cartella di un font, ovunque sia: il programma la copia in FONT e apre la copia. La cartella originale non cambia.",
+  "k.other.noFontJson": "«{folder}» non è la cartella di un font: manca il file font.json. Non è stato copiato niente.",
+  "k.other.exists": "In FONT c'è già una cartella «{name}». Per non sovrascriverla, dai un altro nome alla copia:",
+  "k.other.newName": "Nome della copia",
+  "k.other.copy": "Copia e apri",
+  "k.other.copied": "Font copiato in FONT/{name} e aperto. La cartella originale non è cambiata."
 }
