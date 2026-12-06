@@ -180,7 +180,9 @@ export interface DrawingToolEntry extends Entry {
   key?: string;
   /** NOVAstitch (Signor Poletti, 05/12, «Dividi e dirigi»): takes the place of this Filum tool. Filum's tool leaves
    *  the rail, the menus, the shortcut list and its key; this one gets its place in the rail and may take its key
-   *  (only "guides", Stitch direction, D: module m's «Direzioni»). Without it Filum's tool stays as it is. */
+   *  (only "guides", Stitch direction, D: module m's «Direzioni»). Without it Filum's tool stays as it is.
+   *  With `after` too (Signor Poletti, 06/12) it goes where `after` says, like the other tools, instead of first in
+   *  Filum's place: after "guides" it follows the tools placed after Stitch direction, in their order. */
   replaces?: Tool;
 }
 
@@ -264,13 +266,36 @@ export function railTools(): { after: Map<string, DrawingToolEntry[]>; end: Draw
   const after = new Map<string, DrawingToolEntry[]>();
   const end: DrawingToolEntry[] = [];
   for (const d of tools.list()) {
-    // a tool in place of Filum's goes first in its place (the rail leaves Filum's button out)
-    if (d.replaces && FILUM_RAIL.includes(d.replaces)) after.set(d.replaces, [d, ...(after.get(d.replaces) ?? [])]);
+    // a tool in place of Filum's goes first in its place (the rail leaves Filum's button out), unless it chose
+    // its place with `after` (06/12): then it goes there like the others
+    if (d.replaces && !d.after && FILUM_RAIL.includes(d.replaces)) after.set(d.replaces, [d, ...(after.get(d.replaces) ?? [])]);
     else if (d.after && FILUM_RAIL.includes(d.after)) after.set(d.after, [...(after.get(d.after) ?? []), d]);
     else end.push(d);
   }
   return { after, end };
 }
+
+/**
+ * NOVAstitch (Signor Poletti, 06/12): a button in the corner at the foot of the tool rail, on the bottom bar, after the
+ * empty space and not against the last tools. For buttons that open a mode or a panel (module k's Font Creator, later
+ * Studio Assistito). `order` counts from the bottom: the lowest sits right on the bottom bar, the next one above it
+ * (equal orders: the first registered lower). Without room (a low window) the corner follows the tools and scrolls with
+ * them, never over them. Nothing registered: no corner, the rail is Filum's.
+ */
+export interface RailCornerEntry extends Entry {
+  /** t() key of its name (the button's tooltip). */
+  label: string;
+  icon: ComponentType<{ size?: number }>;
+  /** The click: opens the mode or the panel. */
+  run(): void;
+  /** The mode or panel is open: the button shows pressed. */
+  active?(): boolean;
+}
+
+const corner = registry<RailCornerEntry>("Rail corner button");
+export const registerRailCorner = corner.add;
+/** The corner's buttons as shown, top to bottom (the lowest order last, on the bottom bar). */
+export const railCorner = (): RailCornerEntry[] => [...corner.list()].reverse();
 
 let activeTool: string | null = null;
 
