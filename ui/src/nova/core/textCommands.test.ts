@@ -9,12 +9,15 @@ import { check, done } from "./testkit";
 import { emptyDoc, useStore } from "../../store";
 import { defaultStitch } from "../../lib/geometry";
 import { BUNDLED_OUTLINE, DEFAULT_FONT, type FontEntry, type LoadedFont } from "../../lib/fonts";
-import type { TextSpec } from "../../lib/text";
+import type { TextNova, TextSpec } from "../../lib/text";
 import type { DesignObject, StitchDocument } from "../../types";
 import { CommandError, getCommand, runCommand, runCommandAsync } from "./commands";
 import { blankObject, shapeToolObject } from "./filumObjects";
 import { setLanguage } from "./i18n";
 import { availableFonts, installTextCommands, type TextDeps } from "./textCommands";
+import { registerTextPass, runTextPasses } from "./textPasses";
+import { letteringPass, lettersOf, setManual } from "../font-creator/lettering";
+import { laidLettering } from "../font-creator/letteringFixture";
 
 setLanguage("it");
 const S = () => useStore.getState();
@@ -190,5 +193,35 @@ void (async () => {
   off();
   check(!getCommand("0.text.add"), "the commands go with their install");
   check(made.length > 0, "the letters came from the generator");
+
+  // 4 0.text.set gives generateText the lettering as it was (before), as the panel does (Architect, 06/12,
+  //   from module p's report): module k's pass makes the starts and ends by hand follow the letters
+  {
+    const offPass = registerTextPass({ id: "test.rami", module: "test", pass: (spec, objs, { before }) => letteringPass(spec, objs, before as DesignObject[] | undefined).objs });
+    const befores: (readonly DesignObject[] | undefined)[] = [];
+    const off4 = installTextCommands({
+      font: async () => FONTS[DEFAULT_FONT] as LoadedFont,
+      generate: async (spec, before) => {
+        befores.push(before);
+        return runTextPasses(spec, laidLettering(spec.content, spec.group, spec.nova).objs, before ? { before } : {});
+      },
+    });
+    const a = laidLettering("ciao", "g4");
+    const withS = setManual({}, lettersOf(a.objs)!, 0, "start", [6, 2]) as TextNova;
+    const sewn = await runTextPasses({ ...a.spec, nova: withS }, laidLettering("ciao", "g4", withS).objs, {});
+    const d4 = reset({ ...start(), objects: sewn });
+    await runCommandAsync("0.text.set", { group: "g4", text: "Bciao" });
+    const objs4 = letters("g4");
+    const m = (objs4[0]?.text?.nova as TextNova | undefined)?.manual;
+    check(S().past.length === 1 && objs4[0]?.text?.content === "Bciao", "4 0.text.set «ciao» → «Bciao»: one undo step");
+    check(!!m && Object.keys(m).join() === "2" && m["2"].char === "c" && objs4.every((o) => o.text?.nova === objs4[0].text?.nova), `the S by hand stays on the c (now letter 2), in every object's spec, as from the panel (${JSON.stringify(m)})`);
+    check(befores.some((b) => !!b && b.length === sewn.length && b.every((o, i) => o === sewn[i])), "generateText got the lettering's objects as they were (before)");
+    S().undo();
+    check(S().doc === d4, "one undo gives the lettering back, its S on the c of «ciao»");
+    await runCommandAsync("0.text.set", { group: "g4", text: "ciao" });
+    check(S().past.length === 0 && S().doc === d4, "the text it has: no undo step");
+    off4();
+    offPass();
+  }
   done("textCommands");
 })();
