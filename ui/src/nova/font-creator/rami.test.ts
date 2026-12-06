@@ -15,13 +15,17 @@
 // k.57 the lettering as the layout makes it (letteringPass, module 0's text pass): letters by text.letter;
 //      letters already in one go with the font's S/E unchanged; the others sewn, their links in the letter
 //      (its spec, number and glyph); the choices by hand follow the letters when the text changes
+// k.58 module b's markers and commands (agreed with b, 06/12): letterMarkers (S/E as sewn, by letter
+//      number, which by hand), snapToLetter, isLetterLink; k.lettering.split (nova.split on every member,
+//      once) and k.lettering.setEnds (a point: only that end kept; null: back; absent: unchanged; one
+//      nova shared by all members; unknown letter or no layout: the same document)
 
 import { check, done } from "../core/testkit";
 import type { DesignObject, Vec2 } from "../../types";
 import { fillRect, satin } from "./fontkit";
 import { glyphEnds } from "./rtl";
 import type { TextSpec } from "../../lib/text";
-import { carryManual, continuous, letteringPass, lettersOf, letterEnds, pointOf, refOf, resetManual, ruleEnds, sewCount, sewLetter, sewLettering, setManual, type LetteringNova, type PlacedLetter } from "./lettering";
+import { baseLetters, isLetterLink, letterMarkers, setLetterEnds, snapToLetter, splitLettering, carryManual, continuous, letteringPass, lettersOf, letterEnds, pointOf, refOf, resetManual, ruleEnds, sewCount, sewLetter, sewLettering, setManual, type LetteringNova, type PlacedLetter } from "./lettering";
 
 const near = (a: Vec2 | undefined | null, b: Vec2, tol = 0.05) => !!a && Math.hypot(a[0] - b[0], a[1] - b[1]) <= tol;
 const at = (objs: DesignObject[], dx: number, tag: string): DesignObject[] =>
@@ -186,4 +190,33 @@ check(near(sAt, [9 + 6, 2], 0.9), `k.57 …and the c (now letter 2) starts where
 const pd = letteringPass(laid("iao").spec, laid("iao", withS as TextSpec["nova"]).objs, prior);
 check(!pd.spec.nova?.manual, "k.57 the c deleted: its choice gone");
 
-done("the lettering «a rami»: the letter's sewing (k.41–k.48, k.57)");
+// --- k.58
+// the last layout of g1 is «ciao» again (the checks above laid out «Bciao» and «iao» in the same group)
+const sewnA = letteringPass(a.spec, a.objs).objs;
+const marks = letterMarkers(sewnA)!;
+check(marks.map((m) => `${m.letter}${m.char}`).join() === "1c,2i,3a,4o" && marks.every((m) => !m.manual.start && !m.manual.end), "k.58 a marker pair for each letter, by its number, none by hand");
+const c1 = sewnA.filter((o) => o.text?.letter === 1);
+check(near(marks[0].start, glyphEnds(c1)!.start) && near(marks[0].end, glyphEnds(c1)!.end), "k.58 the markers where the letter starts and ends as sewn in the document");
+check(c1.some(isLetterLink) && !a.objs.some(isLetterLink), "k.58 isLetterLink: the links added in the letter, not the font's objects");
+check(near(snapToLetter(sewnA, 1, [6.7, 3]), [6, 3], 0.05) && snapToLetter(sewnA, 9, [0, 0]) === null, "k.58 snapToLetter: onto the letter's shape (a column's middle); no such letter: null");
+check(letterMarkers(outline as DesignObject[]) === null, "k.58 not a lettering «a rami»: no markers");
+type Doc = Parameters<typeof splitLettering>[0];
+const doc = { objects: [...sewnA, { ...a.objs[0], id: "other", text: undefined }] } as unknown as Doc;
+const sp = splitLettering(doc, { group: "g1" });
+const spNova = sp.objects[0].text?.nova;
+check(!!spNova?.split && sp.objects.filter((o) => o.text?.group === "g1").every((o) => o.text?.nova === spNova && o.text?.letter !== undefined), "k.58 split: nova.split on every member (one object), the members still in the lettering");
+check(splitLettering(sp, { group: "g1" }) === sp && splitLettering(doc, { group: "none" }) === doc, "k.58 split again, or no such lettering: the same document (no undo step)");
+check(baseLetters("g1", sewnA)?.length === 4, "k.58 the pass keeps the letters as laid out, for setEnds");
+const se = setLetterEnds(doc, { group: "g1", letter: 1, start: [6.4, 2] });
+const seNova = se.objects[0].text?.nova;
+check(!!seNova?.manual?.["1"]?.start && !seNova.manual["1"].end && seNova.manual["1"].char === "c", `k.58 setEnds with a start: only the start kept, by hand (${JSON.stringify(seNova?.manual)})`);
+check(se.objects.filter((o) => o.text?.group === "g1").every((o) => o.text?.nova === seNova), "k.58 …one nova shared by every member (the letters keep one spec)");
+check(near(pointOf(lettersOf(a.objs)![0].objs, seNova!.manual!["1"].start!), [6, 2], 0.05), "k.58 …snapped onto the letter as the layout made it");
+check(letterMarkers(letteringPass(se.objects[0].text!, a.objs.map((o) => ({ ...o, text: { ...o.text!, nova: seNova } }))).objs)![0].manual.start, "k.58 …the marker shows it by hand");
+const se2 = setLetterEnds(se, { group: "g1", letter: 1, end: [0, 9] });
+check(!!se2.objects[0].text?.nova?.manual?.["1"]?.start && !!se2.objects[0].text?.nova?.manual?.["1"]?.end, "k.58 setEnds with an end, the start absent: the start unchanged");
+const back = setLetterEnds(se2, { group: "g1", letter: 1, start: null, end: null });
+check(!back.objects[0].text?.nova?.manual, "k.58 null for both: back to the font, the letter's entry gone");
+check(setLetterEnds(doc, { group: "g1", letter: 9, start: [0, 0] }) === doc && setLetterEnds(doc, { group: "g1", letter: 1, end: null }) === doc && setLetterEnds(doc, { group: "none", letter: 1, start: [0, 0] }) === doc, "k.58 no such letter, nothing to put back, no such lettering: the same document");
+
+done("the lettering «a rami»: the letter's sewing (k.41–k.48, k.57, k.58)");

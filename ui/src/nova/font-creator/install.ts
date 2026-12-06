@@ -16,6 +16,11 @@ import { Cassa, RigaProva } from "./Banco";
 import { isTauri } from "../../lib/platform";
 import { browserPrefsStore, openPrefs, prefs } from "../core/prefs";
 import { registerUserFonts } from "./source";
+import { registerCommand } from "../core/commands";
+import { on } from "../core/events";
+import { useStore } from "../../store";
+import { setLetterEnds, splitLettering, type SetEndsParams } from "./lettering";
+import { warmBases } from "./letteringBase";
 
 export { FONT_PANEL };
 
@@ -35,6 +40,10 @@ export function install(): () => void {
     followDesign(),
     // the fonts saved in FONT, in the lettering (k.25)
     registerUserFonts(fontStore),
+    // the lettering «a rami»: the commands of module b's row menu and markers (06/12, agreed with b)
+    registerCommand<{ group: string }>({ id: "k.lettering.split", label: { it: "Spezza in caratteri", en: "Split into characters" }, apply: splitLettering }),
+    registerCommand<SetEndsParams>({ id: "k.lettering.setEnds", label: { it: "Inizio e fine della lettera", en: "Letter start and end" }, apply: setLetterEnds }),
+    on("doc.loaded", () => void warmBases(useStore.getState().doc)),
   ];
   // the step one was at with each font (k-10): the app's settings on the desktop, the browser's storage on the web
   (isTauri ? prefs() : openPrefs(browserPrefsStore()))

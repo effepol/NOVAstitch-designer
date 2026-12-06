@@ -377,6 +377,7 @@ const charsOf = (letters: PlacedLetter[]): string[] => {
 export function letteringPass(spec: TextSpec, objs: DesignObject[], before?: DesignObject[]): { objs: DesignObject[]; spec: TextSpec } {
   const letters = lettersOf(objs);
   if (!letters) return { objs, spec };
+  keepBase(spec.group, letters);
   const given = (spec.nova ?? {}) as LetteringNova;
   let nova = given;
   const old = before && lettersOf(before);
@@ -395,4 +396,105 @@ export function letteringPass(spec: TextSpec, objs: DesignObject[], before?: Des
     return group.map((o) => ({ ...o, text: next === spec ? (o.text ?? text) : { ...(o.text ?? text), nova: nova as TextNova } }) as DesignObject);
   });
   return { objs: out, spec: next };
+}
+
+// --- the lettering in the document: the markers and commands of module b (06/12) ------------
+//
+// Module b draws each letter's S and E on the canvas and lets the user drag them (or double-click to
+// put them back): it reads the objects in the document (sewn: parts and links included) through
+// letterMarkers and snapToLetter, and changes the lettering only through the two commands below, by
+// letter number (text.letter, from 1). A place by hand is kept on the letter as the layout makes it
+// (the font's pieces, in the font's order), so the commands work on the letters of the last layout
+// (baseLetters), not on the sewn objects.
+
+/** A link added inside a letter when it was sewn (it has no S/E of its own). */
+export const isLetterLink = (o: DesignObject): boolean => /-(ltr|rtl)\d+$/.test(o.id);
+
+const lineOfLetter = (objs: DesignObject[]) => sewnOf(objs).filter((o) => !isLetterLink(o));
+
+/** Each letter's S and E as sewn in the document, and which of them were set by hand; null: not a lettering «a rami». */
+export function letterMarkers(objs: DesignObject[]): { letter: number; char: string; start: Vec2; end: Vec2; manual: { start: boolean; end: boolean } }[] | null {
+  const letters = lettersOf(objs);
+  if (!letters) return null;
+  const nova = (objs[0].text?.nova ?? {}) as LetteringNova;
+  return letters.flatMap((l, i) => {
+    const s = sewnOf(l.objs);
+    const a = s.length ? endsOf(s[0]) : null;
+    const b = s.length ? endsOf(s[s.length - 1]) : null;
+    if (!a || !b) return [];
+    const m = manualOf(nova, letters, i);
+    return [{ letter: l.letter, char: l.char, start: a[0], end: b[1], manual: { start: !!m?.start, end: !!m?.end } }];
+  });
+}
+
+/** The point of letter `letter`'s shape nearest p (a marker dragged along it); null: no such letter. */
+export function snapToLetter(objs: DesignObject[], letter: number, p: Vec2): Vec2 | null {
+  const l = lettersOf(objs)?.find((x) => x.letter === letter);
+  if (!l) return null;
+  const pieces = lineOfLetter(l.objs);
+  const ref = refOf(pieces, p);
+  return ref && pointOf(pieces, ref);
+}
+
+// The letters of each lettering as the layout last made them (before sewing), by text.group.
+const bases = new Map<string, PlacedLetter[]>();
+const BASES_MAX = 200;
+/** Keep a lettering's letters as the layout made them (the pass, and the opening of a design). */
+export function keepBase(group: string, letters: PlacedLetter[]): void {
+  bases.delete(group);
+  if (bases.size >= BASES_MAX) bases.delete(bases.keys().next().value!);
+  bases.set(group, letters);
+}
+/** The lettering's letters as the layout made them, if they still are the ones in the document. */
+export function baseLetters(group: string, objs: DesignObject[]): PlacedLetter[] | null {
+  const base = bases.get(group);
+  const now = lettersOf(objs);
+  if (!base || !now || base.length !== now.length) return null;
+  return base.every((l, i) => l.letter === now[i].letter && l.char === now[i].char) ? base : null;
+}
+
+/** The same nova on every member (one object: the letters must keep sharing one spec). */
+function withNova(doc: StitchDocument, group: string, nova: LetteringNova): StitchDocument {
+  const shared = nova as TextNova;
+  return { ...doc, objects: doc.objects.map((o) => (o.text?.group === group ? ({ ...o, text: { ...o.text, nova: shared } } as DesignObject) : o)) };
+}
+const membersOf = (doc: StitchDocument, group: string) => doc.objects.filter((o) => o.text?.group === group);
+
+/** k.lettering.split: «Spezza in caratteri» (module b's menu): nova.split on the whole lettering; once true, it stays. */
+export function splitLettering(doc: StitchDocument, p: { group: string }): StitchDocument {
+  const objs = membersOf(doc, p.group);
+  if (!objs.length || !lettersOf(objs)) return doc;
+  const nova = (objs[0].text!.nova ?? {}) as LetteringNova;
+  if (nova.split && objs.every((o) => (o.text!.nova as LetteringNova | undefined)?.split)) return doc;
+  return withNova(doc, p.group, { ...nova, split: true });
+}
+
+export interface SetEndsParams {
+  group: string;
+  /** text.letter, from 1. */
+  letter: number;
+  /** A point in design mm (snapped to the letter here): kept by hand; null: back to the font or the rule; absent: unchanged. */
+  start?: Vec2 | null;
+  end?: Vec2 | null;
+}
+
+/** k.lettering.setEnds: a letter's S and/or E moved by hand (module b's markers), or put back (double click). */
+export function setLetterEnds(doc: StitchDocument, p: SetEndsParams): StitchDocument {
+  const objs = membersOf(doc, p.group);
+  const letters = objs.length ? baseLetters(p.group, objs) : null;
+  const i = letters ? letters.findIndex((l) => l.letter === p.letter) : -1;
+  if (!letters || i < 0) return doc;
+  const given = (objs[0].text!.nova ?? {}) as LetteringNova;
+  let nova = given;
+  for (const which of ["start", "end"] as const) {
+    const v = p[which];
+    if (v === undefined) continue;
+    nova = v === null ? resetManual(nova, letters, i, which) : setManual(nova, letters, i, which, v);
+  }
+  if (nova === given) return doc;
+  if (nova.manual && !Object.keys(nova.manual).length) {
+    nova = { ...nova };
+    delete nova.manual;
+  }
+  return withNova(doc, p.group, nova);
 }
