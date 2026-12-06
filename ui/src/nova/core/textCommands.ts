@@ -22,7 +22,8 @@ const fail = (code: string, key: string, vars: Record<string, string | number> =
 
 /** How letters are made: the program's (the panel's), or a test's. */
 export interface TextDeps {
-  generate(spec: TextSpec): Promise<DesignObject[]>;
+  /** `before`: the lettering's objects before an edit (0.text.set), as the panel passes them (textOps). */
+  generate(spec: TextSpec, before?: readonly DesignObject[]): Promise<DesignObject[]>;
   font(key: string): Promise<LoadedFont>;
 }
 const programDeps: TextDeps = { generate: generateText, font: loadFont };
@@ -79,8 +80,8 @@ const withThreads = (d: StitchDocument, add: Thread[]): StitchDocument => {
   return missing.length ? { ...d, threads: [...d.threads, ...missing] } : d;
 };
 
-async function lettersOf(deps: TextDeps, spec: TextSpec, font: string): Promise<DesignObject[]> {
-  const objs = await deps.generate(spec);
+async function lettersOf(deps: TextDeps, spec: TextSpec, font: string, before?: readonly DesignObject[]): Promise<DesignObject[]> {
+  const objs = await deps.generate(spec, before);
   if (!objs.length) fail("no_letters", "core.text.no_letters", { font }, "text");
   return objs;
 }
@@ -165,8 +166,10 @@ async function prepareSet(deps: TextDeps, d: StitchDocument, p: TextSetParams): 
   if (patch.font && patch.font !== cur.font) spec.palette = undefined;
   const pal = paletteOf(d, spec, f);
   spec = pal.spec;
-  const [objs, base] = await Promise.all([lettersOf(deps, spec, spec.font), deps.generate({ ...cur, role: undefined, colorIndex: undefined }).catch(() => null)]);
-  // what was set on the old letters (commands, lock, ids for clones…) stays, as in the panel
+  const [objs, base] = await Promise.all([lettersOf(deps, spec, spec.font, old), deps.generate({ ...cur, role: undefined, colorIndex: undefined }).catch(() => null)]);
+  // the lettering as it was goes with the new spec (before), as in the panel: the text passes make what was
+  // set by hand follow the letters (module k: the starts and ends by hand), in the new objects' spec.
+  // What was set on the old letters (commands, lock, ids for clones…) stays, as in the panel
   return { next: carryOver(old, base, objs), add: pal.add, from: old };
 }
 
