@@ -55,5 +55,8 @@
   "p.tool.nothing_to_redo": "There is nothing to redo.",
   "p.tool.design_kept": "The user kept the open design: nothing changed.",
   "p.tool.unknown_value": "The stitch of “{name}” has no value “{field}”: the names are those of “values” in read_design.",
-  "p.tool.value_kind": "The value “{field}” must be {kind}."
+  "p.tool.value_kind": "The value “{field}” must be {kind}.",
+  "p.tool.all_or_ids": "Give “all” or “ids”, not both.",
+  "p.tool.not_found": "There is no object “{id}” in the design.",
+  "p.tool.locked": "“{name}” is locked: the user must unlock it first."
 }
