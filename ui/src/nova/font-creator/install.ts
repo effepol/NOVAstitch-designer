@@ -4,6 +4,7 @@
 // is open; the corner at the foot of the tool rail (06/12).
 
 import { createElement } from "react";
+import type { DesignObject } from "../../types";
 import { Type } from "lucide-react";
 import "./texts";
 import { registerCanvasLayer, registerMenuItem, registerPanel, registerRailCorner } from "../core/registry";
@@ -19,7 +20,10 @@ import { registerUserFonts } from "./source";
 import { registerCommand } from "../core/commands";
 import { on } from "../core/events";
 import { useStore } from "../../store";
-import { setLetterEnds, splitLettering, type SetEndsParams } from "./lettering";
+import { letteringPass, setLetterEnds, splitLettering, type SetEndsParams } from "./lettering";
+import { registerTextPass } from "../core/textPasses";
+import { registerSlot } from "../core/slots";
+import { LetteringSection } from "./LetteringSection";
 import { warmBases } from "./letteringBase";
 
 export { FONT_PANEL };
@@ -40,7 +44,11 @@ export function install(): () => void {
     followDesign(),
     // the fonts saved in FONT, in the lettering (k.25)
     registerUserFonts(fontStore),
-    // the lettering «a rami»: the commands of module b's row menu and markers (06/12, agreed with b)
+    // the lettering «a rami»: each letter sewn as a group, right after the layout (module 0's text pass, 06/12)
+    registerTextPass({ id: "k.rami", module: "k", pass: (spec, objects, { before }) => letteringPass(spec, objects, before as DesignObject[] | undefined).objs }),
+    // its section in a lettering's properties, after Stitches (module 0's slot)
+    registerSlot({ id: "k.rami", module: "k", slot: "lettering", Component: LetteringSection }),
+    // the commands of module b's row menu and markers (06/12, agreed with b)
     registerCommand<{ group: string }>({ id: "k.lettering.split", label: { it: "Spezza in caratteri", en: "Split into characters" }, apply: splitLettering }),
     registerCommand<SetEndsParams>({ id: "k.lettering.setEnds", label: { it: "Inizio e fine della lettera", en: "Letter start and end" }, apply: setLetterEnds }),
     on("doc.loaded", () => void warmBases(useStore.getState().doc)),
