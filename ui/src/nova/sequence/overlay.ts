@@ -10,6 +10,7 @@
 import { FLAG, type DesignObject, type PlanData, type StitchDocument, type Vec2 } from "../../types";
 import { stitchEnds } from "../../canvas/handles";
 import { branchOf, sameBranch } from "./branch";
+import { inLetter, letterPins } from "./letters";
 
 export interface Mark {
   objId: string;
@@ -40,6 +41,14 @@ export function startEndMarks(doc: StitchDocument, plan: Pick<PlanData, "coords"
       const e = b.g.end ?? last?.[1];
       if (s) out.push({ objId: b.ids[0], n: i + 1, kind: "start", p: s, auto: !b.g.start });
       if (e) out.push({ objId: b.ids[0], n: i + 1, kind: "end", p: e, auto: !b.g.end });
+      return;
+    }
+    // a lettering «a rami» (module k): one S and one E per letter, none of its objects' own
+    const g = o.text?.group;
+    if (g && inLetter(doc, o)) {
+      if (done.has(`t:${g}`)) return;
+      done.add(`t:${g}`);
+      out.push(...letterPins(doc, g));
       return;
     }
     if (!o.visible || o.stitch.type === "none" || o.stitch.type === "manual") return;

@@ -3,27 +3,20 @@
 
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { initSync, exportSvg, importEmbroidery, importSvg, StitchEngine } from "../../wasm/pkg/filum_wasm";
+import { exportSvg, importEmbroidery, importSvg } from "../../wasm/pkg/filum_wasm";
+import { nodeEngine } from "./headless/nodeEngine";
 import { defaultStitch } from "../../lib/geometry";
 import type { DesignObject, PlanData, StitchDocument } from "../../types";
 import type { FontEngine } from "./engine";
 import type { FontStore } from "./folder";
 
-initSync({ module: readFileSync(path.join(process.cwd(), "src", "wasm", "pkg", "filum_wasm_bg.wasm")) });
-const planner = new StitchEngine();
+const node = nodeEngine(readFileSync(path.join(process.cwd(), "src", "wasm", "pkg", "filum_wasm_bg.wasm")));
+const planner = node.planner;
 
-export const wasmEngine: FontEngine = {
-  exportSvg: async (doc) => exportSvg(JSON.stringify(doc)),
-  importSvg: async (text) => JSON.parse(importSvg(text)),
-  importEmbroidery: async (bytes, name) => JSON.parse(importEmbroidery(bytes, name)),
-  plan: async (doc) => planOf(doc),
-  export: async (doc, format) => planner.export(JSON.stringify(doc), format, "{}"),
-};
+export const wasmEngine: FontEngine = node.engine;
 
 export function planOf(doc: StitchDocument): PlanData {
-  const r = planner.plan(JSON.stringify(doc)) as { coords: Float32Array; flags: Uint8Array; objects: Uint32Array; meta: string };
-  const meta = JSON.parse(r.meta);
-  return { coords: r.coords, flags: r.flags, objects: r.objects, threads: meta.threads, stats: meta.stats, basting: meta.basting ?? null, links: meta.links ?? [] };
+  return node.planOf(doc);
 }
 
 /** A font store in memory: what was written, and what was asked. */

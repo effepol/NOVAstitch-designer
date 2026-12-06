@@ -15,14 +15,24 @@ import type { TextSpec } from "./text";
 // settleTexts
 
 /** Spec fields that differ per letter of one lettering. */
-const PER_MEMBER = new Set(["role", "colorIndex", "fontFill"]);
+// NOVAstitch: letter and glyph (lettering «a rami», module k) are per letter too
+const PER_MEMBER = new Set(["role", "colorIndex", "fontFill", "letter", "glyph"]);
 
 function sameValue(a: unknown, b: unknown): boolean {
   if (a === b) return true;
   if (typeof a === "number" && typeof b === "number") return Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a));
   if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((x, i) => sameValue(x, b[i]));
+  // NOVAstitch: plain objects (text.nova) key by key, deep — each object of a .nsd opened has its own copy;
+  // a key set to undefined is the same as a key missing
+  if (isPlain(a) && isPlain(b)) {
+    const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+    for (const k of keys) if (!sameValue(a[k], b[k])) return false;
+    return true;
+  }
   return false;
 }
+
+const isPlain = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;
 
 /** Do two letters' specs describe the same lettering (all but the per-letter fields)? */
 export function sameTextSpec(a: TextSpec, b: TextSpec): boolean {

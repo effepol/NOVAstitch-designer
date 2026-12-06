@@ -1,6 +1,7 @@
 // Module k (Font Creator): the characters of a font, one cell each, in groups.
 // Decision 4 of Signor Poletti: A–Z, a–z, 0–9, accents on lower case only
-// (à è é ì ò ù), signs optional. The order is the grid's.
+// (à è é ì ò ù), signs optional. The order is the grid's. Release 1.0 (06/12): the signs
+// also - % # £ (still optional; no accented capitals).
 
 import "./texts";
 import { t } from "../core/i18n";
@@ -21,7 +22,7 @@ export const GROUPS: readonly CharGroup[] = [
   { id: "lower", chars: range("a", "z"), optional: false },
   { id: "digits", chars: range("0", "9"), optional: false },
   { id: "accents", chars: ["à", "è", "é", "ì", "ò", "ù"], optional: false },
-  { id: "signs", chars: [",", ".", ":", ";", "!", "?", "'", '"', "=", "@", "$", "&", "€", "(", ")"], optional: true },
+  { id: "signs", chars: [",", ".", ":", ";", "!", "?", "'", '"', "=", "@", "$", "&", "€", "(", ")", "-", "%", "#", "£"], optional: true },
 ];
 
 /** Every character of the grid, in grid order. */

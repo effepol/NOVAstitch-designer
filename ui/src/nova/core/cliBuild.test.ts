@@ -37,4 +37,24 @@ check(/releaseDraft: \$\{\{ inputs\.draft \}\}/.test(app) && !/inputs\.cli/.test
 // 4 README unchanged
 check(!/cli-v|riga di comando/i.test(readme), "4 the README does not change");
 
+// 5 «novastitch font crea» for module t (Architect, 06/12): the cli job builds module k's Font Creator
+//   bundle and the engine before cargo build and gives it to crates/cli/build.rs; it tries the command
+//   before publishing; the Test workflow runs the cli's tests with the bundle in (npm test, without)
+{
+  const job = wf.slice(wf.indexOf("\n  cli:"));
+  const bundle = job.indexOf("node ui/src/nova/font-creator/headless/build.mjs --out target/font-crea");
+  const wasm = job.indexOf("npm run wasm");
+  const env = job.indexOf('echo "NOVASTITCH_FONT_CREA=$PWD/target/font-crea" >> "$GITHUB_ENV"');
+  const cargoBuild = job.indexOf("cargo build --release --locked -p filum-cli");
+  check(wasm > 0 && bundle > wasm && env > bundle && cargoBuild > env, "5 the cli job: engine (npm run wasm), then the bundle, then NOVASTITCH_FONT_CREA, then cargo build");
+  check(/actions\/setup-node@v4/.test(job) && /wasm-bindgen-cli@0\.2\.130/.test(job) && /--target x86_64-unknown-linux-gnu,wasm32-unknown-unknown/.test(job), "5 …with Node, wasm-bindgen and the WebAssembly target");
+  check(/"\$bin" font crea --sorgente "\$RUNNER_TEMP\/contorni" --specifiche "\$RUNNER_TEMP\/specifiche\.json" --uscita "\$RUNNER_TEMP\/font"/.test(job) && /for f in font\.json ltr\.svg preview\.png LICENSE rapporto\.txt; do test -s/.test(job), "5 «font crea» tried before the release");
+  const test = readFileSync(path.join(root, ".github/workflows/test.yml"), "utf8");
+  check(/NOVASTITCH_FONT_CREA="\$PWD\/target\/font-crea" cargo test --locked -p filum-cli/.test(test) && test.indexOf("headless/build.mjs") > test.indexOf("npm run wasm"), "5 Test workflow: the cli's tests with the font engine in");
+  const build = readFileSync(path.join(root, "crates/cli/build.rs"), "utf8");
+  check(/rerun-if-env-changed=NOVASTITCH_FONT_CREA/.test(build) && /rustc-cfg=font_crea/.test(build) && /FONT_CREA_JS/.test(build) && /FONT_CREA_WASM/.test(build), "5 build.rs: the bundle only with NOVASTITCH_FONT_CREA");
+  const main = readFileSync(path.join(root, "crates/cli/src/main.rs"), "utf8");
+  check(/Some\("font"\)[\s\S]*Some\("crea"\)[\s\S]*return font_crea::run\(&args\[2\.\.\]\);/.test(main) && !/Command::new/.test(main), "5 only «font crea» runs Node (main.rs starts no program)");
+}
+
 done("riga di comando per TIMEMACHINE");

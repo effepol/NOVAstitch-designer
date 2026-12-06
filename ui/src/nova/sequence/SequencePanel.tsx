@@ -21,6 +21,7 @@ import { t, useLanguage } from "../core/i18n";
 import { LINK_CHOICES, linkChoice, withTie, tiesOf, type LinkChoice } from "./commands";
 import { focusRow } from "./events";
 import { stillOf } from "./branch";
+import { canSplit, splitLettering } from "./letters";
 import { clickSelection, dropOnto, indexOf, panelRows, rowStitches, stitchesPerObject, uncoveredJoins, type SequenceRow } from "./rows";
 import { LINK_COLOR, TIE_COLOR, linkKinds, type LinkKind } from "./overlay";
 import "./texts";
@@ -76,6 +77,13 @@ export function linkMenu(id: string, now: LinkChoice): MenuItem[] {
   return LINK_CHOICES.map((c) => ({ label: t(`b.link.${c}`), checked: c === now, nova: "b", run: () => runCommand("b.setLink", { id, link: c }) }));
 }
 
+/** The menu of a row (right click): «Spezza in caratteri» on a lettering not split yet (module k); empty: no menu. */
+export function rowMenu(r: SequenceRow): MenuItem[] {
+  if (r.letter || !r.text || !canSplit(r.first)) return [];
+  const group = r.first.text!.group;
+  return [{ label: t("b.letters.split"), nova: "b", run: () => splitLettering(group) }];
+}
+
 /** The list itself, from what it shows (no store hooks: the tests draw it in Node). */
 export function SequenceView({
   doc,
@@ -118,6 +126,7 @@ export function SequenceView({
     drop: (key, e) => hRef.current!.drop(key, e),
     end: () => hRef.current!.end(),
     linkMenu: (r, x, y) => hRef.current!.linkMenu(r, x, y),
+    rowMenu: (r, x, y) => hRef.current!.rowMenu(r, x, y),
   }));
 
   const refs = doc.references ?? [];
@@ -150,6 +159,11 @@ export function SequenceView({
     },
     end: () => setDrag(null),
     linkMenu: (r: SequenceRow, x: number, y: number) => setMenu({ x, y, items: linkMenu(r.last.id, linkChoice(r.last)) }),
+    rowMenu: (r: SequenceRow, x: number, y: number) => {
+      const items = rowMenu(r);
+      if (items.length) setMenu({ x, y, items });
+      return items.length > 0;
+    },
   };
   hRef.current = handlers;
 
@@ -197,6 +211,8 @@ interface Handlers {
   drop: (key: string, e: DragEvent) => void;
   end: () => void;
   linkMenu: (r: SequenceRow, x: number, y: number) => void;
+  /** The row's own menu (right click); false: it has none. */
+  rowMenu: (r: SequenceRow, x: number, y: number) => boolean;
 }
 
 const stop = (e: { stopPropagation(): void }) => e.stopPropagation();
@@ -238,6 +254,8 @@ export function sameRow(a: SequenceRow, b: SequenceRow): boolean {
       a.split?.group === b.split?.group &&
       a.split?.name === b.split?.name &&
       a.split?.source === b.split?.source &&
+      a.letter?.n === b.letter?.n &&
+      a.letter?.char === b.letter?.char &&
       a.ids.length === b.ids.length &&
       a.ids.every((id, i) => id === b.ids[i]))
   );
@@ -281,7 +299,8 @@ function RowView({
   lang?: unknown;
   h: Handlers;
 }) {
-  const name = r.split ? r.split.name : r.text ? (r.first.text?.content?.split("\n")[0] ?? r.first.name) : r.first.name;
+  const text = r.first.text?.content?.split("\n")[0] ?? r.first.name;
+  const name = r.split ? r.split.name : r.letter ? t("b.letters.row", { char: r.letter.char || "?", text }) : r.text ? text : r.first.name;
   // an object selected on the design: its row lights up and comes into view
   const el = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -306,6 +325,9 @@ function RowView({
       tabIndex={0}
       data-nova-anchor="b.row"
       onClick={(e) => focus(e)}
+      onContextMenu={(e) => {
+        if (h.rowMenu(r, e.clientX, e.clientY)) e.preventDefault();
+      }}
       onKeyDown={(e) => {
         if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
         e.preventDefault();
