@@ -32,7 +32,7 @@ Nessun parametro.
 
 Dove: programma aperto, assistente acceso.
 
-Read the open design: the hoop, threads, objects in sewing order (id, name, stitch type, style card, box, stitch values, start and end points, ties, connection to the next, variety, underlay), the selection, the point or area the user marked with the «Indica» tool (indicated), the stitch styles you can use, and whether Undo and Redo can go. All lengths in mm on the hoop: x to the right, y down, 0,0 the hoop's top-left corner. Changes nothing. Read it before changing the design, and again after the user has worked on it.
+Read the open design: the hoop, threads, objects in sewing order (id, name, stitch type, style card, box, stitch values, start and end points, ties, connection to the next, variety, underlay), the letterings (group, text, font, height, spacings, objects, box), the selection, the point or area the user marked with the «Indica» tool (indicated), the stitch styles you can use, and whether Undo and Redo can go. All lengths in mm on the hoop: x to the right, y down, 0,0 the hoop's top-left corner. Changes nothing. Read it before changing the design, and again after the user has worked on it.
 
 Nessun parametro.
 
@@ -155,6 +155,44 @@ Give objects a thread: either a thread of the design (thread: its id, from read_
 | `thread` | string | no | — | A thread id of the design. Not with color. |
 | `color` | string | no | — | A colour #rrggbb. Not with thread. |
 | `name` | string | no | — | With color: the new thread's name. |
+
+## `list_fonts` — Elenco dei font
+
+Dove: programma aperto, assistente acceso.
+
+The fonts a lettering can use: the program's (bundled), the downloads (usable only once installed in Preferences ▸ Downloads), and the user's own (the FONT folder and imported fonts). Each with its key (what add_text and set_text take), name, kind (embroidery: digitized letters; outline: a TrueType/OpenType font filled by the program), from and usable. Changes nothing.
+
+Nessun parametro.
+
+## `add_text` — Nuova scritta
+
+Dove: programma aperto, assistente acceso.
+
+Add a lettering, as the Lettering tool makes it: the text in a font, the cap height in mm, placed with the middle of the first line's baseline at position. One Undo step; the new lettering is selected. Answers its group (for set_text), its objects, its box and whether it is inside the hoop. A text with no letter in the font, a font that is not there, a height out of the panel's range (2–200 mm) are refused.
+
+| Parametro | Tipo | Obbligatorio | Limiti e valori | Descrizione |
+|---|---|---|---|---|
+| `text` | string | sì | — | The text; new lines with \n. |
+| `font` | string | no | — | A font key from list_fonts; left out: the program's default font. |
+| `height` | number | sì | min 2; max 200 | Cap height, mm. |
+| `position` | array di number | sì | 2 elementi | [x, y] in mm on the hoop: the middle of the first line's baseline. To put it where the user pointed, use read_design's indicated point. |
+| `thread` | string | no | — | A thread id of the design; left out: the design's first thread. |
+
+## `set_text` — Cambia scritta
+
+Dove: programma aperto, assistente acceso.
+
+Change a lettering (read_design: letterings): its text, font, cap height or spacings; the letters are made again as in the Lettering panel, what was set on them stays. One Undo step; the values it already has: no step, changed false. A locked lettering is refused; one the user changed while its letters were being made is refused (read the design again).
+
+| Parametro | Tipo | Obbligatorio | Limiti e valori | Descrizione |
+|---|---|---|---|---|
+| `group` | string | sì | — | The lettering's group (read_design: letterings, or add_text's answer). |
+| `text` | string | no | — | The new text. |
+| `font` | string | no | — | A font key from list_fonts. |
+| `height` | number | no | min 2; max 200 | Cap height, mm. |
+| `letter_spacing` | number | no | min -10; max 50 | Extra space between letters, mm. |
+| `word_spacing` | number | no | min -5; max 20 | Extra space between words, mm. |
+| `line_spacing` | number | no | min 0.6; max 2.5 | Line height, times the font's. |
 
 ## `stitch_count` — Conteggio punti e tempo
 

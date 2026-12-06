@@ -18,6 +18,7 @@ import { readWarnings, stitchCount } from "./tools/plan";
 import { setConnection, setOrder, setStartEnd, setTies } from "./tools/order";
 import { listVarieties, setVariety } from "./tools/varieties";
 import { setUnderlay } from "./tools/underlay";
+import { addText, listFonts, setText } from "./tools/text";
 import { exportDesign, saveAsNewFile } from "./tools/files";
 import { programStatus } from "./tools/status";
 import { AssistantSettings, type SettingsSide } from "./Settings";
@@ -39,6 +40,9 @@ export function installTools(): () => void {
     registerTool("delete_objects", deleteObjects),
     registerTool("duplicate_objects", duplicateObjects),
     registerTool("set_thread", setThread),
+    registerTool("list_fonts", () => listFonts()),
+    registerTool("add_text", addText),
+    registerTool("set_text", setText),
     registerTool("stitch_count", (a) => stitchCount(a)),
     registerTool("read_warnings", (a) => readWarnings(a)),
     registerTool("set_order", setOrder),

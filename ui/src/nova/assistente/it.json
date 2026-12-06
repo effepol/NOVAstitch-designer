@@ -90,5 +90,8 @@
   "p.tool.underlay_fill_only": "«{field}» è solo per il riempimento.",
   "p.tool.underlay_only_on": "«{field}» va solo con mode «on».",
   "p.tool.underlay_on_nothing": "Con mode «on» serve almeno un tipo di sottopunto acceso: per toglierli tutti usa «off».",
-  "p.tool.underlay_fabric_adds": "Sottopunto spento, ma questo tessuto lo aggiunge lo stesso."
+  "p.tool.underlay_fabric_adds": "Sottopunto spento, ma questo tessuto lo aggiunge lo stesso.",
+  "p.tool.text_none": "Il programma non ha fatto lettere: niente è stato aggiunto.",
+  "p.tool.text_not_found": "Nel disegno non c'è la scritta «{group}».",
+  "p.tool.text_nothing": "Manca cosa cambiare: text, font, height o le spaziature."
 }

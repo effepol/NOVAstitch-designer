@@ -38,7 +38,7 @@
       "name": "read_design",
       "title": "Leggi il disegno",
       "where": "program",
-      "description": "Read the open design: the hoop, threads, objects in sewing order (id, name, stitch type, style card, box, stitch values, start and end points, ties, connection to the next, variety, underlay), the selection, the point or area the user marked with the «Indica» tool (indicated), the stitch styles you can use, and whether Undo and Redo can go. All lengths in mm on the hoop: x to the right, y down, 0,0 the hoop's top-left corner. Changes nothing. Read it before changing the design, and again after the user has worked on it.",
+      "description": "Read the open design: the hoop, threads, objects in sewing order (id, name, stitch type, style card, box, stitch values, start and end points, ties, connection to the next, variety, underlay), the letterings (group, text, font, height, spacings, objects, box), the selection, the point or area the user marked with the «Indica» tool (indicated), the stitch styles you can use, and whether Undo and Redo can go. All lengths in mm on the hoop: x to the right, y down, 0,0 the hoop's top-left corner. Changes nothing. Read it before changing the design, and again after the user has worked on it.",
       "inputSchema": {
         "type": "object",
         "properties": {},
@@ -384,6 +384,112 @@
             "description": "With color: the new thread's name."
           }
         },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "list_fonts",
+      "title": "Elenco dei font",
+      "where": "program",
+      "description": "The fonts a lettering can use: the program's (bundled), the downloads (usable only once installed in Preferences ▸ Downloads), and the user's own (the FONT folder and imported fonts). Each with its key (what add_text and set_text take), name, kind (embroidery: digitized letters; outline: a TrueType/OpenType font filled by the program), from and usable. Changes nothing.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "add_text",
+      "title": "Nuova scritta",
+      "where": "program",
+      "description": "Add a lettering, as the Lettering tool makes it: the text in a font, the cap height in mm, placed with the middle of the first line's baseline at position. One Undo step; the new lettering is selected. Answers its group (for set_text), its objects, its box and whether it is inside the hoop. A text with no letter in the font, a font that is not there, a height out of the panel's range (2–200 mm) are refused.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "The text; new lines with \\n."
+          },
+          "font": {
+            "type": "string",
+            "description": "A font key from list_fonts; left out: the program's default font."
+          },
+          "height": {
+            "type": "number",
+            "minimum": 2,
+            "maximum": 200,
+            "description": "Cap height, mm."
+          },
+          "position": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "[x, y] in mm on the hoop: the middle of the first line's baseline. To put it where the user pointed, use read_design's indicated point."
+          },
+          "thread": {
+            "type": "string",
+            "description": "A thread id of the design; left out: the design's first thread."
+          }
+        },
+        "required": [
+          "text",
+          "height",
+          "position"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "set_text",
+      "title": "Cambia scritta",
+      "where": "program",
+      "description": "Change a lettering (read_design: letterings): its text, font, cap height or spacings; the letters are made again as in the Lettering panel, what was set on them stays. One Undo step; the values it already has: no step, changed false. A locked lettering is refused; one the user changed while its letters were being made is refused (read the design again).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "group": {
+            "type": "string",
+            "description": "The lettering's group (read_design: letterings, or add_text's answer)."
+          },
+          "text": {
+            "type": "string",
+            "description": "The new text."
+          },
+          "font": {
+            "type": "string",
+            "description": "A font key from list_fonts."
+          },
+          "height": {
+            "type": "number",
+            "minimum": 2,
+            "maximum": 200,
+            "description": "Cap height, mm."
+          },
+          "letter_spacing": {
+            "type": "number",
+            "minimum": -10,
+            "maximum": 50,
+            "description": "Extra space between letters, mm."
+          },
+          "word_spacing": {
+            "type": "number",
+            "minimum": -5,
+            "maximum": 20,
+            "description": "Extra space between words, mm."
+          },
+          "line_spacing": {
+            "type": "number",
+            "minimum": 0.6,
+            "maximum": 2.5,
+            "description": "Line height, times the font's."
+          }
+        },
+        "required": [
+          "group"
+        ],
         "additionalProperties": false
       }
     },
