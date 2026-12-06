@@ -83,5 +83,11 @@
   "p.tool.variety_unknown": "Non c'è la varietà «{id}»: vedi list_varieties.",
   "p.tool.variety_kind": "La varietà «{id}» non è per {kind}.",
   "p.tool.variety_random_carve": "«Casuale» non va con un intaglio: prima scegli una varietà o «normale».",
-  "p.tool.variety_bisatin": "Bisatin è solo per il satin."
+  "p.tool.variety_bisatin": "Bisatin è solo per il satin.",
+  "p.tool.underlay_none": "«{name}» non ha sottopunti: solo il riempimento e il satin li hanno.",
+  "p.tool.underlay_mixed": "Gli oggetti devono essere tutti riempimenti o tutti satin.",
+  "p.tool.underlay_satin_only": "«{field}» è solo per il satin.",
+  "p.tool.underlay_fill_only": "«{field}» è solo per il riempimento.",
+  "p.tool.underlay_only_on": "«{field}» va solo con mode «on».",
+  "p.tool.underlay_on_nothing": "Con mode «on» serve almeno un tipo di sottopunto acceso: per toglierli tutti usa «off»."
 }

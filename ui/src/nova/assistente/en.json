@@ -83,5 +83,11 @@
   "p.tool.variety_unknown": "There is no variety “{id}”: see list_varieties.",
   "p.tool.variety_kind": "The variety “{id}” is not for {kind}.",
   "p.tool.variety_random_carve": "«Random» does not go with a carving: first choose a variety or «normale».",
-  "p.tool.variety_bisatin": "Bisatin is for satin only."
+  "p.tool.variety_bisatin": "Bisatin is for satin only.",
+  "p.tool.underlay_none": "“{name}” has no underlay: only fills and satin have it.",
+  "p.tool.underlay_mixed": "The objects must be all fills or all satin.",
+  "p.tool.underlay_satin_only": "“{field}” is for satin only.",
+  "p.tool.underlay_fill_only": "“{field}” is for fills only.",
+  "p.tool.underlay_only_on": "“{field}” goes only with mode «on».",
+  "p.tool.underlay_on_nothing": "With mode «on» at least one kind of underlay must be on: to take them all away use «off»."
 }

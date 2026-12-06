@@ -10,6 +10,7 @@ import type { DesignObject } from "../../../types";
 import { getIndicated } from "../indica";
 import { sewingOf } from "./order";
 import { varietyOf } from "./varieties";
+import { underlayOf } from "./underlay";
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
 
@@ -45,6 +46,7 @@ export function readDesign(): Record<string, unknown> {
       values: o.stitch,
       ...sewingOf(o),
       variety: varietyOf(o.stitch),
+      underlay: underlayOf(o.stitch),
     })),
     selection: s.selection,
     indicated: getIndicated(),

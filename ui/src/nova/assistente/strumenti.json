@@ -38,7 +38,7 @@
       "name": "read_design",
       "title": "Leggi il disegno",
       "where": "program",
-      "description": "Read the open design: the hoop, threads, objects in sewing order (id, name, stitch type, style card, box, stitch values, start and end points, ties, connection to the next, variety), the selection, the point or area the user marked with the «Indica» tool (indicated), the stitch styles you can use, and whether Undo and Redo can go. All lengths in mm on the hoop: x to the right, y down, 0,0 the hoop's top-left corner. Changes nothing. Read it before changing the design, and again after the user has worked on it.",
+      "description": "Read the open design: the hoop, threads, objects in sewing order (id, name, stitch type, style card, box, stitch values, start and end points, ties, connection to the next, variety, underlay), the selection, the point or area the user marked with the «Indica» tool (indicated), the stitch styles you can use, and whether Undo and Redo can go. All lengths in mm on the hoop: x to the right, y down, 0,0 the hoop's top-left corner. Changes nothing. Read it before changing the design, and again after the user has worked on it.",
       "inputSchema": {
         "type": "object",
         "properties": {},
@@ -600,6 +600,74 @@
             "description": "Satin only: two columns side by side."
           }
         },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "set_underlay",
+      "title": "Sottopunti",
+      "where": "program",
+      "description": "The underlay of fills or satin objects, as the «Sottopunti» switches of the Stitch panel. mode auto: chosen by the shape's size and the fabric; off: none (a fabric that needs underlay may still add it); on: fills get their underlay rows, with the edge run and the cross as given; satin the kinds given, the others as they are (none on yet and none given: the centre walk). Fill: edge, cross and the rows' angle, spacing, inset, stitch_length. Satin: center_walk, contour, zigzag. All the objects must be fills, or all satin (read_design: underlay); kinds and values only with mode on, within the panel's limits. One Undo step; nothing to change: no step, changed false.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "description": "The objects' ids (from read_design). Left out: the objects the user has selected."
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "off",
+              "on"
+            ],
+            "description": "auto, off, or on with the kinds given."
+          },
+          "edge": {
+            "type": "boolean",
+            "description": "Fill: a running stitch just inside the outline, before the rows."
+          },
+          "cross": {
+            "type": "boolean",
+            "description": "Fill: the rows in two passes crossing at ±45° to the angle."
+          },
+          "angle": {
+            "type": "number",
+            "description": "Fill: the rows' angle, degrees."
+          },
+          "spacing": {
+            "type": "number",
+            "description": "Fill: the rows' spacing, mm."
+          },
+          "inset": {
+            "type": "number",
+            "description": "Fill: how far inside the outline, mm."
+          },
+          "stitch_length": {
+            "type": "number",
+            "description": "Fill: the underlay's stitch length, mm."
+          },
+          "center_walk": {
+            "type": "boolean",
+            "description": "Satin: a run down the middle of the column."
+          },
+          "contour": {
+            "type": "boolean",
+            "description": "Satin: a run along both sides of the column."
+          },
+          "zigzag": {
+            "type": "boolean",
+            "description": "Satin: a zig-zag across the column."
+          }
+        },
+        "required": [
+          "mode"
+        ],
         "additionalProperties": false
       }
     },
