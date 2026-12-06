@@ -247,5 +247,20 @@
   "k.crea.report.title": "Report of the font «{name}»",
   "k.crea.report.missing": "Specifications missing (value used):",
   "k.crea.report.warnings": "Warnings:",
-  "k.crea.report.summary": "Summary: {done} done, {todo} to do, {skipped} skipped, {warnings} warnings"
+  "k.crea.report.summary": "Summary: {done} done, {todo} to do, {skipped} skipped, {warnings} warnings",
+  "k.rami.title": "Branching letters",
+  "k.rami.ends": "Start and end",
+  "k.rami.endsTip": "Where each letter starts and ends. You can also drag S and E on the design.",
+  "k.rami.font": "As in the font",
+  "k.rami.near": "Near the letters beside",
+  "k.rami.far": "Away from the letters beside",
+  "k.rami.link": "Between letters",
+  "k.rami.linkTip": "What the machine does between one letter and the next.",
+  "k.rami.linkAuto": "As in the font",
+  "k.rami.trim": "Trim",
+  "k.rami.jump": "Jump",
+  "k.rami.join": "Joining stitch",
+  "k.rami.manual": "S/E by hand: {n}",
+  "k.rami.reset": "Remove S/E by hand",
+  "k.rami.resetTip": "Every letter goes back to the start and end of the chosen rule."
 }

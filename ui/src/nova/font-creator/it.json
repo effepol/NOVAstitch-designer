@@ -247,5 +247,20 @@
   "k.crea.report.title": "Rapporto del font «{name}»",
   "k.crea.report.missing": "Specifiche mancanti (valore usato):",
   "k.crea.report.warnings": "Avvisi:",
-  "k.crea.report.summary": "Riepilogo: {done} fatte, {todo} da fare, {skipped} saltate, {warnings} avvisi"
+  "k.crea.report.summary": "Riepilogo: {done} fatte, {todo} da fare, {skipped} saltate, {warnings} avvisi",
+  "k.rami.title": "Lettere a rami",
+  "k.rami.ends": "Inizio e fine",
+  "k.rami.endsTip": "Dove comincia e finisce ogni lettera. Puoi anche spostare S ed E a mano sul disegno.",
+  "k.rami.font": "Come nel font",
+  "k.rami.near": "Vicino alle lettere accanto",
+  "k.rami.far": "Lontano dalle lettere accanto",
+  "k.rami.link": "Fra le lettere",
+  "k.rami.linkTip": "Cosa fa la macchina fra una lettera e la successiva.",
+  "k.rami.linkAuto": "Come nel font",
+  "k.rami.trim": "Taglio",
+  "k.rami.jump": "Salto",
+  "k.rami.join": "Punto di unione",
+  "k.rami.manual": "S/E a mano: {n}",
+  "k.rami.reset": "Togli S/E a mano",
+  "k.rami.resetTip": "Tutte le lettere tornano all'inizio e alla fine della regola scelta."
 }
