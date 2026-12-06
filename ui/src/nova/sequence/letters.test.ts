@@ -8,11 +8,11 @@
 
 import { check, done } from "../core/testkit";
 import { useStore, emptyDoc } from "../../store";
-import type { DesignObject, StitchDocument, Vec2 } from "../../types";
-import { DEFAULT_TEXT, type TextNova, type TextSpec } from "../../lib/text";
-import { registerCommand, runCommand } from "../core/commands";
-import { isLetterLink, letterMarkers, letteringPass, setLetterEnds, splitLettering } from "../font-creator/lettering";
-import { satin } from "../font-creator/fontkit";
+import type { StitchDocument, Vec2 } from "../../types";
+import type { TextNova } from "../../lib/text";
+import { registerCommand } from "../core/commands";
+import { isLetterLink, letterMarkers, setLetterEnds, splitLettering } from "../font-creator/lettering";
+import { letteringDoc } from "../font-creator/letteringFixture";
 import { panelRows } from "./rows";
 import { rowMenu } from "./SequencePanel";
 import type { MenuItem } from "../../components/menuModel";
@@ -29,19 +29,13 @@ setLanguage("it");
 const SCALE = 20;
 const near = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-6;
 
-// «ciao» as module k's tests lay it out (rami.test, k.57): an H-shaped glyph for c, a and o (three
-// satin columns, not in one go: module k sews them with links inside the letter), an L for i
-const L = [satin("s", 0, 0, 0, 10, 1.6), satin("f", 0, 10, 6, 10, 1.6)];
-const H = () => [satin("l", 0, 0, 0, 10, 1.6), satin("r", 6, 0, 6, 10, 1.6), satin("b", 0, 5, 6, 5, 1.6)];
-const moved = (objs: DesignObject[], dx: number, tag: string): DesignObject[] =>
-  objs.map((o) => ({ ...o, id: `${tag}${o.id}`, name: `${tag} ${o.name}`, thread: "t1", paths: o.paths.map((sp) => ({ ...sp, nodes: sp.nodes.map((n) => ({ ...n, p: [n.p[0] + dx, n.p[1] + 30] as Vec2 })) })) }));
+/** «ciao» from module k's test lettering (letteringDoc: c, a, o sewn as groups with links inside, i in one go), between two squares. */
 function ciao(nova?: TextNova): StitchDocument {
-  const spec = { ...DEFAULT_TEXT, group: "T", anchor: [0, 30], thread: "t1", borderThread: "t1", font: "f", size: 10, content: "ciao", ...(nova ? { nova } : {}) } as TextSpec;
-  const laid = [..."ciao"].flatMap((c, i) => moved(c === "i" ? L : H(), i * 9, `${c}${i}`).map((o) => ({ ...o, text: { ...spec, letter: i + 1, glyph: c } }) as DesignObject));
+  const { doc } = letteringDoc("ciao", "T", nova);
   return {
     ...emptyDoc(),
     threads: [{ id: "t1", name: "Rosso", color: "#cc0000", brand: "", code: "" }],
-    objects: [square("A"), ...letteringPass(spec, laid).objs, square("B")],
+    objects: [square("A", { paths: square("C").paths }), ...doc.objects, square("B")],
   };
 }
 /** The objects of letter `n` of the lettering, in sewing order; the link objects module k added inside the «c». */
@@ -93,8 +87,9 @@ check(withLetters(), "module k there: its commands are registered");
 // 2. the selected lettering: S and E per letter
 const pinsNow = () => letterPins(s().doc, "T");
 {
-  s().setDoc(ciao());
-  runCommand("k.lettering.split", { group: "T" });
+  // a lettering split already (opened so): its letters' rows and pins as well
+  s().setDoc(ciao({ split: true }));
+  check(rowsOf(s().doc).length === 6, `a lettering opened split: a row per letter (${rowsOf(s().doc).length} rows)`);
   s().select(ofLetter(s().doc, 2));
   check(selectedLettering(s().doc, s().selection) === "T", "a letter selected: its lettering's pins");
   check(selectedLettering(s().doc, [...ofLetter(s().doc, 2), "A"]) === null, "with another object: none");
@@ -114,7 +109,7 @@ function drag(letter: number, which: "start" | "end", to: Vec2): boolean {
 {
   const past = s().past.length;
   check(!dragLetterEnd({ kind: "start", p: [200, 200], info: { scale: SCALE } }), "a press away from the pins is Filum's");
-  check(drag(2, "end", [9.3, 36.2]), "the E of «i» taken by the drag (dropped on its stem)");
+  check(drag(2, "end", [9.3, 6.2]), "the E of «i» taken by the drag (dropped on its stem)");
   const c = calls.at(-1)!;
   check(c.id === "k.lettering.setEnds" && c.p.group === "T" && c.p.letter === 2 && Array.isArray(c.p.end) && !("start" in c.p), `k.lettering.setEnds { group, letter, end } only the end moved (${JSON.stringify(c.p)})`);
   check(s().past.length === past + 1, "one undo step");
