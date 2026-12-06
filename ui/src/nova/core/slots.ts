@@ -1,12 +1,15 @@
 // Spaces a module can fill (module 0, for modules e and l): Filum's fabric panel
 // (components/MaterialPanel.tsx, under the fabric picker), the export
 // dialog (components/ExportDialog.tsx, in the settings column) and every
-// thread of the thread panel (components/ThreadManager.tsx). Each
+// thread of the thread panel (components/ThreadManager.tsx), and a lettering's
+// properties (components/Lettering.tsx, after Stitches: module k's lettering
+// «a rami», release 1.0). Each
 // registered component is drawn in a box marked data-nova; with nothing
 // registered nothing changes. Texts come from the registering module.
 
 import { useSyncExternalStore, type ComponentType } from "react";
-import type { Thread } from "../../types";
+import type { DesignObject, Thread } from "../../types";
+import type { TextSpec } from "../../lib/text";
 
 export interface SlotProps {
   material: Record<string, never>;
@@ -14,6 +17,9 @@ export interface SlotProps {
   export: { format: string };
   /** On every thread of Filum's thread panel (Thread colours): the thread of that row. */
   thread: { thread: Thread };
+  /** In a lettering's properties, after Stitches: the lettering (its group), its spec (as the
+   *  first object has it), its objects (stitch order) and whether its font is an embroidery font. */
+  lettering: { group: string; spec: TextSpec; objects: DesignObject[]; embroidery: boolean };
 }
 export type SlotName = keyof SlotProps;
 

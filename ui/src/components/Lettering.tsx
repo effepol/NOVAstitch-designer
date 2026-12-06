@@ -26,6 +26,8 @@ import { members, sizeForFont, startSize, type TextSpec, type TextStyle } from "
 import { lockedToast, selectedTextGroup, textLocked, updateText } from "../lib/textOps";
 import { onDownloadsChange } from "../lib/downloadStore";
 import { onFontListChange } from "../nova/core/fontSources";
+// NOVAstitch: a module's section in the lettering's properties (nova/core/slots.ts)
+import { NovaSlot } from "../nova/core/Slot";
 import { useStore } from "../store";
 import type { FillParams } from "../types";
 import { Dialog, Num, Row, Section, Slider, Toggle } from "./ui";
@@ -460,6 +462,8 @@ export function TextProperties({ group }: { group: string }) {
         )}
         {spec.style === "fillBorder" && outline && <Row label={t("filum.pannelli.edge_colour")}>{threadPick("borderThread")}</Row>}
       </Section>
+      {/* NOVAstitch: modules' sections (module k: the lettering «a rami»), each in a box marked data-nova */}
+      <NovaSlot name="lettering" props={{ group, spec, objects: groupObjects, embroidery: !outline }} />
       {!outline && <FontSection group={group} spec={spec} font={emb} />}
       <BatchSection group={group} spec={spec} />
       <Section title={t("filum.pannelli.transform")} defaultOpen={false}>
