@@ -5,7 +5,7 @@
 # A technical build (02/12): «Windows .exe only» and «draft» make a draft release with only the NSIS installer.
 # The command line (04/12): «cli» also builds the Linux `novastitch` binary (crates/cli) and publishes it alone
 # in its own release cli-<tag>, a pre-release and never a draft, so TIMEMACHINE's CI (effepol/nsd-format)
-# can download it without credentials at a fixed version.
+# can download it without credentials at a fixed version. «cli only» (06/12) builds that alone: no installers.
 name: Build
 
 on:
@@ -33,6 +33,11 @@ on:
         description: "cli: Linux command-line binary in its own pre-release (cli-<tag>)"
         type: boolean
         default: false
+      # NOVAstitch (Architect, 06/12, for module t): the command line alone, the version in main unchanged
+      cli_only:
+        description: "cli only: the command line alone, no installers and no app release"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -44,6 +49,8 @@ concurrency:
 jobs:
   # which installers to build: Windows and Linux, or (technical build) only Windows' .exe
   plan:
+    # «cli only»: no plan, so no build of the app (it needs the plan) and no app release
+    if: ${{ !inputs.cli_only }}
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.m.outputs.matrix }}
@@ -161,7 +168,7 @@ jobs:
   # NOVAstitch (04/12): the Linux command line (crates/cli, binary «novastitch») alone in the published
   # pre-release cli-<tag> (never a draft: a draft cannot be downloaded without credentials)
   cli:
-    if: ${{ inputs.cli }}
+    if: ${{ inputs.cli || inputs.cli_only }}
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
@@ -209,8 +216,9 @@ jobs:
           want="${{ inputs.tag }}"
           want="${want#v}"
           got="$("$bin" --version 2>&1 | head -n 1 | cut -d ' ' -f 2)"
-          if [ "$got" != "$want" ]; then
-            echo "::error::novastitch is version $got, the tag says $want: change crates/cli/Cargo.toml (and the other version numbers) first"
+          # the tag may add a rebuild number to the version (cli-v0.6.0-2 of 0.6.0, Architect 06/12)
+          if [ "$got" != "$want" ] && [[ ! "$want" =~ ^"$got"-[0-9]+$ ]]; then
+            echo "::error::novastitch is version $got, the tag says $want: change crates/cli/Cargo.toml (and the other version numbers) first, or use $got-<rebuild number>"
             exit 1
           fi
           "$bin" convert schema/examples/completo.nsd "$RUNNER_TEMP/completo.dst"
