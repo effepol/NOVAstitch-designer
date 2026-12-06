@@ -76,5 +76,12 @@
   "p.tool.area_not_point": "Con Indica l'utente ha segnato una zona, non un punto: serve un clic su un punto.",
   "p.tool.point_outside": "Il punto è fuori dal telaio.",
   "p.tool.assisted_ties": "In modalità Assistito il programma tiene le fermature a tutti e due i capi: non si cambiano.",
-  "p.tool.assisted_link": "In modalità Assistito il collegamento al successivo lo decide il programma: non si cambia."
+  "p.tool.assisted_link": "In modalità Assistito il collegamento al successivo lo decide il programma: non si cambia.",
+  "p.tool.variety_nothing": "Manca cosa cambiare: variety, random o bisatin.",
+  "p.tool.variety_none": "«{name}» non prende varietà: solo il tatami e il satin le hanno.",
+  "p.tool.variety_mixed": "Gli oggetti devono essere tutti tatami o tutti satin.",
+  "p.tool.variety_unknown": "Non c'è la varietà «{id}»: vedi list_varieties.",
+  "p.tool.variety_kind": "La varietà «{id}» non è per {kind}.",
+  "p.tool.variety_random_carve": "«Casuale» non va con un intaglio: prima scegli una varietà o «normale».",
+  "p.tool.variety_bisatin": "Bisatin è solo per il satin."
 }

@@ -32,7 +32,7 @@ Nessun parametro.
 
 Dove: programma aperto, assistente acceso.
 
-Read the open design: the hoop, threads, objects in sewing order (id, name, stitch type, style card, box, stitch values, start and end points, ties, connection to the next), the selection, the point or area the user marked with the «Indica» tool (indicated), the stitch styles you can use, and whether Undo and Redo can go. All lengths in mm on the hoop: x to the right, y down, 0,0 the hoop's top-left corner. Changes nothing. Read it before changing the design, and again after the user has worked on it.
+Read the open design: the hoop, threads, objects in sewing order (id, name, stitch type, style card, box, stitch values, start and end points, ties, connection to the next, variety), the selection, the point or area the user marked with the «Indica» tool (indicated), the stitch styles you can use, and whether Undo and Redo can go. All lengths in mm on the hoop: x to the right, y down, 0,0 the hoop's top-left corner. Changes nothing. Read it before changing the design, and again after the user has worked on it.
 
 Nessun parametro.
 
@@ -222,6 +222,27 @@ What comes after an object: trim (cut the thread), jump (locked, a jump, no trim
 |---|---|---|---|---|
 | `id` | string | sì | — | The object's id (from read_design). |
 | `link` | string | sì | uno di: `trim`, `jump`, `join`, `auto` | The connection to the next object. |
+
+## `list_varieties` — Elenco delle varietà
+
+Dove: programma aperto, assistente acceso.
+
+The stitch varieties you can give, for tatami and for satin: «normale» (no variety), the program's and the user's own varieties (user: true), and for tatami Filum's carvings (carve:…). Each with its id and name. Changes nothing.
+
+Nessun parametro.
+
+## `set_variety` — Varietà
+
+Dove: programma aperto, assistente acceso.
+
+Give objects a stitch variety, as the «Varietà» fields of the Stitch panel: variety (an id from list_varieties; «normale» takes it away; a carving takes the variety and «Casuale» away), random («Casuale» on or off) and, for satin, bisatin. All the objects must be tatami, or all satin (read_design: variety.kind); a stitch that takes no variety is refused. One Undo step; nothing to change: no step, changed false.
+
+| Parametro | Tipo | Obbligatorio | Limiti e valori | Descrizione |
+|---|---|---|---|---|
+| `ids` | array di string | no | almeno 1 elementi | The objects' ids (from read_design). Left out: the objects the user has selected. |
+| `variety` | string | no | — | A variety id from list_varieties, of the objects' kind. |
+| `random` | boolean | no | — | «Casuale»: lengths and shifts at random. Not with a carving. |
+| `bisatin` | boolean | no | — | Satin only: two columns side by side. |
 
 ## `save_as_new` — Salva come nuovo
 
