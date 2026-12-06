@@ -14,6 +14,7 @@ import { installIndica } from "./indica";
 import { readDesign } from "./tools/design";
 import { addShape, newDesign, redo, setStitch, transform, undo } from "./tools/edit";
 import { deleteObjects, duplicateObjects, selectObjects, setThread } from "./tools/objects";
+import { readWarnings, stitchCount } from "./tools/plan";
 import { programStatus } from "./tools/status";
 import { AssistantSettings, type SettingsSide } from "./Settings";
 import { cliPath, desktopSwitch, startDesktopBridge } from "./window";
@@ -34,6 +35,8 @@ export function installTools(): () => void {
     registerTool("delete_objects", deleteObjects),
     registerTool("duplicate_objects", duplicateObjects),
     registerTool("set_thread", setThread),
+    registerTool("stitch_count", (a) => stitchCount(a)),
+    registerTool("read_warnings", (a) => readWarnings(a)),
   ];
   return () => offs.forEach((off) => off());
 }

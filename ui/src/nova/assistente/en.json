@@ -58,5 +58,7 @@
   "p.tool.value_kind": "The value “{field}” must be {kind}.",
   "p.tool.all_or_ids": "Give “all” or “ids”, not both.",
   "p.tool.not_found": "There is no object “{id}” in the design.",
+  "p.tool.plan_failed": "The engine could not work out the stitches: {error}",
+  "p.tool.plan_timeout": "The stitches are not ready after {s} s: try again shortly, or ask for a longer wait with “wait_seconds”.",
   "p.tool.locked": "“{name}” is locked: the user must unlock it first."
 }

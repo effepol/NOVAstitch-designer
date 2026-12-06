@@ -58,5 +58,7 @@
   "p.tool.value_kind": "Il valore «{field}» deve essere {kind}.",
   "p.tool.all_or_ids": "Indica «all» oppure «ids», non tutti e due.",
   "p.tool.not_found": "Nel disegno non c'è l'oggetto «{id}».",
+  "p.tool.plan_failed": "Il motore non è riuscito a calcolare i punti: {error}",
+  "p.tool.plan_timeout": "I punti non sono pronti dopo {s} s: riprova fra poco, o chiedi un'attesa più lunga con «wait_seconds».",
   "p.tool.locked": "«{name}» è bloccato: l'utente lo deve sbloccare prima."
 }
