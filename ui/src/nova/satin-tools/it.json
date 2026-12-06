@@ -44,5 +44,6 @@
   "m.directions.forSatin": "Le guide di direzione sono per le colonne satin",
   "m.hint.directions.select": "Direzioni · seleziona un satin o un gruppo «Dividi e dirigi»",
   "m.hint.directions.satin": "Direzioni · clic o trascina di traverso per una guida · Maiusc: 15° · Alt-clic la cancella · Canc cancella quella selezionata",
-  "m.hint.directions.group": "Direzioni · trascina una linea di direzione (rossa); i tagli restano fermi · clic su una linea la seleziona, Canc la cancella · Backspace toglie l'ultima"
+  "m.hint.directions.group": "Direzioni · trascina una linea di direzione (rossa); i tagli restano fermi · clic su una linea la seleziona, Canc la cancella · Backspace toglie l'ultima",
+  "m.directions.outside": "Le linee di direzione vanno da un bordo all'altro della sagoma, con i vertici sul contorno, senza uscirne: questa linea non è stata creata o spostata."
 }

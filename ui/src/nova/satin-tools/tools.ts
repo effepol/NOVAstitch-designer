@@ -19,6 +19,7 @@ import { runCommand } from "../core/commands";
 import { currentMode } from "../core/mode";
 import { t } from "../core/i18n";
 import { draftStep, emptyDraft, previewOf, type TwoRailDraft } from "./twoRails";
+import { clipToEdges, edgeCrossings, guideOnEdges, lineInside, satinEdges, snapToEdges } from "./edges";
 import { lineStatus, placeEnd, planSplit, regionsOf, snapToOutline, splitWarnings, type Line, type SplitPlan } from "./split";
 import "./texts";
 
@@ -152,6 +153,8 @@ let lines: { line: Line; kind: "cut" | "direction" }[] = [];
 let pending: { line: Line; kind: "cut" | "direction" } | null = null;
 /** An end of a drawn line being dragged (it slides along the outline). */
 let dragging: { index: number; end: 0 | 1 } | null = null;
+/** The lines as they were when an end was picked up (a direction dragged out of the shape goes back). */
+let dragFrom: { line: Line; kind: "cut" | "direction" }[] | null = null;
 /** The line selected (a click on it): its ends white and larger; Canc/Del deletes it (decision of 05/12). */
 let selected: number | null = null;
 /** The line under the press, when the press started on it (a click without a drag selects it). */
@@ -189,6 +192,7 @@ function syncGroup(): SplitGroup | null {
     lines = g ? [...g.cuts.map((l) => ({ line: l, kind: "cut" as const })), ...g.rungs.map((l) => ({ line: l, kind: "direction" as const }))] : [];
     pending = null;
     dragging = null;
+    dragFrom = null;
     movingEnd = null;
     selected = null;
     pressed = null;
@@ -210,6 +214,7 @@ const resetSplit = () => {
   lines = [];
   pending = null;
   dragging = null;
+  dragFrom = null;
   editing = null;
   movingEnd = null;
   selected = null;
@@ -306,6 +311,12 @@ function nearSegment(q: Vec2, c: Line, tol: number): boolean {
   return Math.hypot(c[0][0] + ex[0] * u - q[0], c[0][1] + ex[1] * u - q[1]) <= tol;
 }
 
+/** Whether a direction line stays inside the shape (its ends on the outline or a cut; decision of 06/12). */
+function directionInside(o: DesignObject, l: Line): boolean {
+  const rings = regionsOf(o).flatMap((g) => [g.outer, ...g.holes].map((r) => r.map((n) => n.p)));
+  return lineInside(rings, l, 0.05);
+}
+
 /** Take line i away: the selection follows the lines that stay. */
 function removeLine(i: number): void {
   lines = lines.filter((_, k) => k !== i);
@@ -387,6 +398,7 @@ function splitPointer(e: ToolPointerEvent): void {
   // ends stay on the outline or on a cut: the pointer's nearest point of them
   if (dragging) {
     const l = lines[dragging.index];
+    if (!dragFrom) dragFrom = lines.map((x) => ({ ...x }));
     const line: Line = [l.line[0], l.line[1]];
     line[dragging.end] = snapEnd(o, e.p, dragging.index);
     // the T's and the directions ending on this cut slide along with it (decisions of 01/12 and 05/12)
@@ -405,7 +417,16 @@ function splitPointer(e: ToolPointerEvent): void {
       });
     lines[dragging.index] = { ...l, line };
     if (e.kind === "up") {
+      // a direction dragged out of the shape goes back where it was
+      if (l.kind === "direction" && !directionInside(o, line) && dragFrom) {
+        lines = dragFrom;
+        dragging = null;
+        dragFrom = null;
+        toast("m.directions.outside", "error");
+        return;
+      }
       dragging = null;
+      dragFrom = null;
       if (editing) commitGroup();
     }
     return;
@@ -415,7 +436,11 @@ function splitPointer(e: ToolPointerEvent): void {
   if (e.kind !== "up") return;
   const [a, b] = pending.line;
   // a click without a drag adds no line: on a line it selects it, elsewhere it leaves the selection
-  const added = Math.hypot(b[0] - a[0], b[1] - a[1]) * e.scale >= 4;
+  const drawn = Math.hypot(b[0] - a[0], b[1] - a[1]) * e.scale >= 4;
+  // a direction line that leaves the shape in between is not made (decision of 06/12)
+  const outside = drawn && pending.kind === "direction" && !directionInside(o, pending.line);
+  if (outside) toast("m.directions.outside", "error");
+  const added = drawn && !outside;
   if (added) lines.push(pending);
   selected = added ? null : pressed;
   pending = null;
@@ -547,9 +572,9 @@ function splitPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
 // Canc/Del as «Dividi e dirigi». On any other object only Filum's message: the guides are for satins.
 
 type GuideDrag =
-  | { kind: "draw"; id: string; a: Vec2; b: Vec2 }
-  | { kind: "end"; id: string; index: number; end: 0 | 1; moved: boolean }
-  | { kind: "move"; id: string; index: number; start: Vec2; orig: Guide; moved: boolean };
+  | { kind: "draw"; id: string; a: Vec2; b: Vec2; shift: boolean }
+  | { kind: "end"; id: string; index: number; end: 0 | 1; moved: boolean; before: Guide[] }
+  | { kind: "move"; id: string; index: number; start: Vec2; orig: Guide; moved: boolean; before: Guide[] };
 let guideDrag: GuideDrag | null = null;
 /** The guide selected: its satin and its index. */
 let guideSel: { id: string; index: number } | null = null;
@@ -626,7 +651,8 @@ function guidesPointer(e: ToolPointerEvent): void {
         }
         guideSel = { id: sat.id, index: hit.index };
         s.checkpoint();
-        guideDrag = hit.end === null ? { kind: "move", id: sat.id, index: hit.index, start: e.p, orig: guidesOf(sat)[hit.index], moved: false } : { kind: "end", id: sat.id, index: hit.index, end: hit.end, moved: false };
+        const before = guidesOf(sat);
+        guideDrag = hit.end === null ? { kind: "move", id: sat.id, index: hit.index, start: e.p, orig: before[hit.index], moved: false, before } : { kind: "end", id: sat.id, index: hit.index, end: hit.end, moved: false, before };
         return;
       }
     }
@@ -636,7 +662,7 @@ function guidesPointer(e: ToolPointerEvent): void {
     guideSel = null;
     if (on && !splitGroupOf(s.doc, on.id)) {
       if (!s.selection.includes(on.id)) s.select([on.id]);
-      guideDrag = { kind: "draw", id: on.id, a: e.p, b: e.p };
+      guideDrag = { kind: "draw", id: on.id, a: e.p, b: e.p, shift: e.shift };
       return;
     }
     s.select(h ? unitIds(s.doc, h) : []);
@@ -645,43 +671,76 @@ function guidesPointer(e: ToolPointerEvent): void {
   }
   const d = guideDrag;
   if (!d) return;
+  const o = s.doc.objects.find((x) => x.id === d.id);
+  const edges = o ? satinEdges(o) : null;
   if (d.kind === "draw") {
     d.b = e.shift ? constrainAngle(d.a, e.p, 15) : e.p;
+    d.shift = e.shift;
     if (e.kind !== "up") return;
     guideDrag = null;
-    const o = s.doc.objects.find((x) => x.id === d.id);
     if (!o) return;
-    // a click: a guide across the column there; a drag: the line drawn
-    const g = Math.hypot(d.b[0] - d.a[0], d.b[1] - d.a[1]) * e.scale < 6 ? guideAcross(o, d.a) : ([d.a, d.b] as Guide);
-    if (!g) return;
+    // a click: a guide across the column there, from edge to edge; a drag: the line drawn, its ends on the edges
+    const g = Math.hypot(d.b[0] - d.a[0], d.b[1] - d.a[1]) * e.scale < 6 ? acrossOnEdges(o, d.a) : drawnGuide(o, d.a, d.b, d.shift);
+    if (!g || !edges || !guideOnEdges(edges, g)) return toast("m.directions.outside", "error");
     setGuides(o.id, [...guidesOf(o), g]);
     guideSel = { id: o.id, index: guidesOf(o).length };
     return;
   }
-  const guides = guidesOf(s.doc.objects.find((o) => o.id === d.id));
+  const guides = guidesOf(o);
   const cur = guides[d.index];
-  if (cur && e.kind === "move") {
+  if (cur && edges && e.kind === "move") {
     d.moved = true;
     let next: Guide;
     if (d.kind === "end") {
-      // an end turns the guide round the other one (Shift: steps of 15°)
-      const fixed = cur[1 - d.end];
-      const p = e.shift ? constrainAngle(fixed, e.p, 15) : e.p;
-      next = d.end === 0 ? [p, cur[1]] : [cur[0], p];
+      // an end turns the guide round the other one (Shift: steps of 15°), and goes onto the edges
+      // (a guide from an old file, its other end beyond the edge: that end goes onto the edge too)
+      const fixed = snapToEdges(edges, cur[1 - d.end]).p;
+      const p = e.shift ? shiftedEnd(edges, fixed, constrainAngle(fixed, e.p, 15)) : snapToEdges(edges, e.p).p;
+      next = d.end === 0 ? [p, fixed] : [fixed, p];
     } else {
+      // moved whole: along its own line, its two ends onto the edges
       const dv: Vec2 = [e.p[0] - d.start[0], e.p[1] - d.start[1]];
-      next = [
-        [d.orig[0][0] + dv[0], d.orig[0][1] + dv[1]],
-        [d.orig[1][0] + dv[0], d.orig[1][1] + dv[1]],
-      ];
+      const a: Vec2 = [d.orig[0][0] + dv[0], d.orig[0][1] + dv[1]];
+      const b: Vec2 = [d.orig[1][0] + dv[0], d.orig[1][1] + dv[1]];
+      next = clipToEdges(edges, a, b) ?? [a, b];
     }
     setGuides(d.id, guides.map((x, i) => (i === d.index ? next : x)), true);
   }
   if (e.kind === "up") {
-    // a press that moved nothing leaves no undo step
-    if (!d.moved) s.dropCheckpoint();
     guideDrag = null;
+    // a press that moved nothing leaves no undo step
+    if (!d.moved) return s.dropCheckpoint();
+    // a guide left with an end off the edges, or out of the column, goes back where it was
+    const now = guidesOf(s.doc.objects.find((x) => x.id === d.id))[d.index];
+    if (edges && now && !guideOnEdges(edges, now)) {
+      setGuides(d.id, d.before, true);
+      s.dropCheckpoint();
+      toast("m.directions.outside", "error");
+    }
   }
+}
+
+/** Filum's guide across the column at p (lib/satinGuides guideAcross), its ends on the edges instead of 0.6 mm beyond. */
+function acrossOnEdges(o: DesignObject, p: Vec2): Guide | null {
+  const g = guideAcross(o, p);
+  const edges = satinEdges(o);
+  return g && edges ? clipToEdges(edges, g[0], g[1]) : null;
+}
+
+/** A guide drawn from a to b: each end onto the nearest edge; with Shift the line keeps its angle (15° steps), its ends where it meets the edges. */
+function drawnGuide(o: DesignObject, a: Vec2, b: Vec2, shift: boolean): Guide | null {
+  const edges = satinEdges(o);
+  if (!edges) return null;
+  if (shift) return clipToEdges(edges, a, b);
+  const p = snapToEdges(edges, a).p;
+  const q = snapToEdges(edges, b).p;
+  return Math.hypot(q[0] - p[0], q[1] - p[1]) < 1e-9 ? null : [p, q];
+}
+
+/** An end turned with Shift: where the line from the fixed end, at the angle given, meets an edge (the crossing nearest the pointer). */
+function shiftedEnd(edges: [Vec2[], Vec2[]], fixed: Vec2, p: Vec2): Vec2 {
+  const all = [...edgeCrossings(edges[0], fixed, p), ...edgeCrossings(edges[1], fixed, p)].filter((q) => Math.hypot(q[0] - fixed[0], q[1] - fixed[1]) > 1e-6);
+  return all.reduce<Vec2 | null>((best, q) => (!best || Math.hypot(q[0] - p[0], q[1] - p[1]) < Math.hypot(best[0] - p[0], best[1] - p[1]) ? q : best), null) ?? snapToEdges(edges, p).p;
 }
 
 function guidesKey(key: ToolKey): boolean {
@@ -713,7 +772,11 @@ function guidesPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
   const sat = plainSatin();
   const guides = guidesOf(sat ?? undefined);
   for (const g of guides) strokeLine(ctx, g[0], g[1], COLORS.direction, 2.5 * px);
-  if (guideDrag?.kind === "draw") strokeLine(ctx, guideDrag.a, guideDrag.b, COLORS.direction, 2.5 * px, [4 * px, 3 * px]);
+  if (guideDrag?.kind === "draw") {
+    const o = useStore.getState().doc.objects.find((x) => x.id === guideDrag!.id);
+    const g = (o && drawnGuide(o, guideDrag.a, guideDrag.b, guideDrag.shift)) ?? [guideDrag.a, guideDrag.b];
+    strokeLine(ctx, g[0], g[1], COLORS.direction, 2.5 * px, [4 * px, 3 * px]);
+  }
   ctx.setLineDash([]);
   guides.forEach((g, i) => drawEnds(ctx, g, !!sat && guideSel?.id === sat.id && guideSel.index === i, px));
 }
@@ -800,6 +863,8 @@ export function registerSatinTools(): () => void {
       order: 3,
       key: "D",
       replaces: "guides",
+      // in the rail after «Dividi e dirigi» (decision of 06/12; module 0's #262)
+      after: "guides",
       onPointer: directionsPointer,
       onKey: directionsKey,
       deleteKey: true,

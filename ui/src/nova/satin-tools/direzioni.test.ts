@@ -14,6 +14,7 @@ import { setLanguage, t } from "../core/i18n";
 import { defaultSatin } from "../../lib/geometry";
 import { constrainAngle } from "../../lib/bezier";
 import { guideAcross, guidesOf, type Guide } from "../../lib/satinGuides";
+import { clipToEdges, satinEdges } from "./edges";
 import { installSatinTools } from "./install";
 import { COLORS, selectedGuide, selectedLine, splitLines } from "./tools";
 
@@ -204,23 +205,32 @@ const sel = selectedLine();
 check(sel !== null && splitLines()[sel].kind === "direction", "«Direzioni»: a click on a direction selects it");
 check(key("m.directions", "Delete") && same(groups()[0].cuts, cutsBefore) && groups()[0].rungs.length === moved - 2, "«Direzioni»: Canc/Del deletes it, the cuts stay");
 
-// --- «Direzioni» on a plain satin: Filum's guides ------------------------------------------
+// --- «Direzioni» on a plain satin: Filum's guides, the ends on the column's edges (06/12) ----------
 s().select(["S"]);
 activateDrawingTool("select");
 activateDrawingTool("m.directions");
 const sat = () => doc().objects.find((o) => o.id === "S")!;
+const E = satinEdges(S)!;
+const close = (p: Vec2, q: Vec2) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 1e-6;
+const sameGuide = (g: Guide | undefined, h: Guide | null) => !!g && !!h && close(g[0], h[0]) && close(g[1], h[1]);
+const onEdge = (q: Vec2) => Math.abs(Math.abs(q[1] - 30) - 2) < 1e-6;
 click("m.directions", [12, 30]);
-check(same(guidesOf(sat()), [guideAcross(S, [12, 30])]), "a click on the satin: a guide across the column there, as Filum's");
+const filum = guideAcross(S, [12, 30])!;
+check(sameGuide(guidesOf(sat())[0], clipToEdges(E, filum[0], filum[1])) && guidesOf(sat())[0].every(onEdge), "a click on the satin: Filum's guide across the column there, from edge to edge (not 0.6 mm beyond)");
 const undoAt = doc();
 drag("m.directions", [20, 27], [21, 33]);
-check(same(guidesOf(sat())[1], [[20, 27], [21, 33]]), "a drag: the line drawn, as Filum's");
+check(sameGuide(guidesOf(sat())[1], [[20, 28], [21, 32]]), `a drag: the line drawn, its ends onto the edges (${JSON.stringify(guidesOf(sat())[1])})`);
 s().undo();
 check(doc() === undoAt, "a new guide is one undo step");
 drag("m.directions", [20, 27], [21, 33], { shift: true });
-check(same(guidesOf(sat())[1], [[20, 27], constrainAngle([20, 27], [21, 33], 15)]), "Shift: steps of 15°, as Filum's");
+{
+  const g = guidesOf(sat())[1];
+  const deg = (Math.atan2(g[1][1] - g[0][1], g[1][0] - g[0][0]) * 180) / Math.PI;
+  check(sameGuide(g, clipToEdges(E, [20, 27], constrainAngle([20, 27], [21, 33], 15))) && Math.abs(deg / 15 - Math.round(deg / 15)) < 1e-9 && g.every(onEdge), `Shift: steps of 15°, the ends where the line meets the edges (${deg.toFixed(3)}°)`);
+}
 const g = guidesOf(sat())[0];
-drag("m.directions", g[1], [g[1][0] + 2, g[1][1]]);
-check(same(guidesOf(sat())[0], [g[0], [g[1][0] + 2, g[1][1]]]), "an end dragged turns the guide");
+drag("m.directions", g[1], [g[1][0] + 2, g[1][1] + 1]);
+check(sameGuide(guidesOf(sat())[0], [g[0], [g[1][0] + 2, g[1][1]]]), "an end dragged turns the guide, and stays on the edge");
 const m0 = guidesOf(sat())[0];
 const at = (q: Guide, f: number): Vec2 => [q[0][0] + (q[1][0] - q[0][0]) * f, q[0][1] + (q[1][1] - q[0][1]) * f];
 drag("m.directions", at(m0, 0.5), [at(m0, 0.5)[0] + 1, at(m0, 0.5)[1]]);
@@ -240,8 +250,69 @@ const keep = guidesOf(sat())[1];
 check(key("m.directions", "Delete") && same(guidesOf(sat()), [keep]), "Canc/Del deletes the guide selected, the other stays");
 check(key("m.directions", "Backspace") && guidesOf(sat()).length === 0, "Backspace takes the last guide");
 
+// --- the rule of 06/12: a guide with an end off the edges, or out of the column, is not made ----------
+{
+  // an L: along y = 70 from x 0 to 20, then down to y = 90; the inside corner at (18, 72)
+  const L: DesignObject = { ...S, id: "L", name: "L", paths: [{ closed: false, nodes: [{ p: [0, 70] }, { p: [20, 70] }, { p: [20, 90] }] }] };
+  start([L]);
+  s().select(["L"]);
+  activateDrawingTool("select");
+  activateDrawingTool("m.directions");
+  const l = () => guidesOf(doc().objects[0]);
+  drag("m.directions", [10, 67.5], [22.5, 80]); // across the corner's notch, outside the column
+  check(l().length === 0 && toasts().includes(t("m.directions.outside")), "a line leaving the column in between is not made, with the rule");
+  drag("m.directions", [5, 68], [8, 68.2]); // both ends on the same edge
+  check(l().length === 0, "a line with both ends on one edge is not made");
+  drag("m.directions", [5, 66], [5, 74]); // across the first arm, from beyond its edges
+  check(l().length === 1 && l()[0].every((q) => Math.abs(Math.abs(q[1] - 70) - 2) < 1e-6), "a line across the column from beyond it: its ends onto the edges");
+  const before = l()[0];
+  drag("m.directions", before[1], [22, 80]); // an end dragged so that the line would cut the notch
+  check(sameGuide(l()[0], before), "an end dragged where the line would leave the column: the guide goes back where it was");
+  // a guide from an old file (0.6 mm beyond the edges) is left as it was until it is touched
+  const old: Guide = [[10, 67.4], [10, 72.6]];
+  const withOld: DesignObject = { ...L, stitch: { ...(L.stitch as object), guides: [old] } as DesignObject["stitch"] };
+  start([withOld]);
+  s().select(["L"]);
+  activateDrawingTool("select");
+  activateDrawingTool("m.directions");
+  click("m.directions", [3, 70]);
+  check(sameGuide(l()[0], old), "an old guide beyond the edges stays as saved while another is made");
+  drag("m.directions", [10, 70], [11, 70]); // moved whole
+  check(sameGuide(l()[0], [[11, 68], [11, 72]]) || sameGuide(l()[0], [[11, 72], [11, 68]]), `an old guide moved: on its own line, its ends onto the edges (${JSON.stringify(l()[0])})`);
+}
+
+// --- «Dividi e dirigi» groups: a direction line leaving the shape is not made ---------------------
+{
+  const U = fill("U", [
+    [0, 0],
+    [30, 0],
+    [30, 20],
+    [20, 20],
+    [20, 8],
+    [10, 8],
+    [10, 20],
+    [0, 20],
+  ]);
+  start([U]);
+  s().select(["U"]);
+  s().setTool("m.split" as never);
+  activateDrawingTool("select");
+  activateDrawingTool("m.split");
+  drag("m.split", [5, 19.9], [25, 19.9], { button: 2 }); // from one leg to the other, across the notch
+  check(!splitLines().length && toasts().includes(t("m.directions.outside")), "a direction across the notch (out of the shape) is not made, with the rule");
+  drag("m.split", [5, 0.1], [5, 19.9], { button: 2 });
+  check(splitLines().length === 1, "a direction inside the shape is made");
+  const kept = splitLines()[0].line;
+  drag("m.split", kept[1], [25, 19.9]); // its end dragged to the other leg: the line would cross the notch
+  check(same(splitLines()[0].line, kept) && splitLines().length === 1, "a direction's end dragged so that it leaves the shape: it goes back where it was");
+  key("m.split", "Escape");
+}
+
 // --- on a fill: only Filum's message -----------------------------------------------------
 // (as in Filum, with a satin selected a press elsewhere still draws on it: here nothing is selected)
+start([R, S, F]);
+activateDrawingTool("select");
+activateDrawingTool("m.directions");
 s().select([]);
 const objs = doc().objects;
 s().set({ toasts: [] } as never);
