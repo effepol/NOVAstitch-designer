@@ -10,7 +10,12 @@ import { emptyDoc, useStore } from "../../store";
 import { CommandError } from "./commands";
 import { on } from "./events";
 import { setLanguage } from "./i18n";
-import { assistantPath, saveAsNew, type SaveNewDeps } from "./saveNew";
+import { SAVE_AS_NEW, assistantPath, saveAsNew, type SaveNewDeps } from "./saveNew";
+import { getCommand } from "./commands";
+
+// 0 its name (module p, 06/12): as a named command's, and not one (no undo step), so no clash
+check(SAVE_AS_NEW.id === "0.file.saveAsNew" && SAVE_AS_NEW.label.it === "Salva come nuovo" && SAVE_AS_NEW.label.en === "Save as new", "0 the name: 0.file.saveAsNew");
+check(/^[a-z0-9]+\.[A-Za-z0-9_.-]+$/.test(SAVE_AS_NEW.id) && !getCommand(SAVE_AS_NEW.id), "shaped as a command's id, not a registered command");
 
 // 1 names
 setLanguage("it");
