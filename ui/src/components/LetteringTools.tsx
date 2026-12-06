@@ -13,7 +13,8 @@ import { copyBundledFont, fontLabel, inkFontInfo, loadFont, removeInkFont, saveI
 import { batchTexts, FONT_INFO_DEFAULTS, fontJsonText, kerningRows, withFontInfo } from "../lib/letteringTools";
 import { enc, saveFile } from "../lib/platform";
 import type { TextSpec } from "../lib/text";
-import { layoutText } from "../lib/textLayout";
+// NOVAstitch: the preview through the modules' lettering passes too (nova/core/textPasses.ts)
+import { layoutLettering } from "../lib/text";
 import { batchLettering, insertFontSample, refreshLetterings, selectGroup, updateText } from "../lib/textOps";
 import { makeZip } from "../lib/zip";
 import { emptyDoc, useStore } from "../store";
@@ -252,7 +253,7 @@ export function FontInfoDialog({ fontKey, onClose }: { fontKey: string; onClose:
     let live = true;
     const f = withFontInfo(font, info);
     const t = setTimeout(() => {
-      layoutText(
+      layoutLettering(
         { group: "preview", content: text || "Aa", font: fontKey, size: f.size, letterSpacing: 0, lineSpacing: 1, align: "left", arc: 0, rotation: 0, anchor: [0, 0], style: "fill", borderWidth: 1, fillAngle: 45, thread: "preview", borderThread: "preview" },
         f,
       )
