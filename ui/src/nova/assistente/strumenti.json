@@ -38,7 +38,7 @@
       "name": "read_design",
       "title": "Leggi il disegno",
       "where": "program",
-      "description": "Read the open design: the hoop, threads, objects (id, name, stitch type, style card, box, stitch values), the selection, the point or area the user marked with the «Indica» tool (indicated), the stitch styles you can use, and whether Undo and Redo can go. All lengths in mm on the hoop: x to the right, y down, 0,0 the hoop's top-left corner. Changes nothing. Read it before changing the design, and again after the user has worked on it.",
+      "description": "Read the open design: the hoop, threads, objects in sewing order (id, name, stitch type, style card, box, stitch values, start and end points, ties, connection to the next), the selection, the point or area the user marked with the «Indica» tool (indicated), the stitch styles you can use, and whether Undo and Redo can go. All lengths in mm on the hoop: x to the right, y down, 0,0 the hoop's top-left corner. Changes nothing. Read it before changing the design, and again after the user has worked on it.",
       "inputSchema": {
         "type": "object",
         "properties": {},
@@ -427,6 +427,136 @@
             "description": "Also the information notes (level info)."
           }
         },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "set_order",
+      "title": "Ordine di cucitura",
+      "where": "program",
+      "description": "Move objects in the sewing order (the order of objects in read_design, first sewn first). The objects ids, kept in their order, go so that the first lands at place (1 = sewn first; past the end = last). One Undo step; already in place: no step, changed false. Answers the whole order.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "description": "The objects to move (from read_design), kept in this order."
+          },
+          "place": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Where the first of them is sewn: 1 = first."
+          }
+        },
+        "required": [
+          "ids",
+          "place"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "set_start_end",
+      "title": "Partenza e arrivo",
+      "where": "program",
+      "description": "Where an object starts or ends sewing: a point [x, y] in mm on the hoop (the engine starts at the nearest place of the object), or automatic. Point left out: the point the user marked with Indica (tool I). One Undo step. Locked objects are refused.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The object's id (from read_design)."
+          },
+          "which": {
+            "type": "string",
+            "enum": [
+              "start",
+              "end"
+            ],
+            "description": "The start or the end."
+          },
+          "point": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "[x, y] in mm on the hoop. Left out: the user's Indica point. Not with automatic."
+          },
+          "automatic": {
+            "type": "boolean",
+            "description": "true: the program chooses again (the point goes)."
+          }
+        },
+        "required": [
+          "id",
+          "which"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "set_ties",
+      "title": "Fermature",
+      "where": "program",
+      "description": "The lock stitches at an object's start and end: both, start, end or none. A tie turned on gets the machine's standard shape. One Undo step. In Assisted the program keeps the ties at both ends: refused with the reason.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The object's id (from read_design)."
+          },
+          "ties": {
+            "type": "string",
+            "enum": [
+              "both",
+              "start",
+              "end",
+              "none"
+            ],
+            "description": "Which ends have lock stitches."
+          }
+        },
+        "required": [
+          "id",
+          "ties"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "set_connection",
+      "title": "Collegamento al successivo",
+      "where": "program",
+      "description": "What comes after an object: trim (cut the thread), jump (locked, a jump, no trim), join (sewn through with running stitches, no locks) or auto (the program decides by the distance). One Undo step. In Assisted the program decides: refused with the reason.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The object's id (from read_design)."
+          },
+          "link": {
+            "type": "string",
+            "enum": [
+              "trim",
+              "jump",
+              "join",
+              "auto"
+            ],
+            "description": "The connection to the next object."
+          }
+        },
+        "required": [
+          "id",
+          "link"
+        ],
         "additionalProperties": false
       }
     },

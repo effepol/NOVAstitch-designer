@@ -70,5 +70,11 @@
   "p.export.question": "L'assistente vuole esportare «{design}» per la macchina, in formato {format}. Vuoi scegliere dove salvarlo?",
   "p.export.yes": "Scegli dove",
   "p.export.no": "No",
-  "p.export.done": "Esportato come {name}"
+  "p.export.done": "Esportato come {name}",
+  "p.tool.point_or_automatic": "O un punto o «automatico», non tutti e due.",
+  "p.tool.no_point": "Manca il punto: dallo in mm, oppure l'utente lo segna con Indica (tasto I).",
+  "p.tool.area_not_point": "Con Indica l'utente ha segnato una zona, non un punto: serve un clic su un punto.",
+  "p.tool.point_outside": "Il punto è fuori dal telaio.",
+  "p.tool.assisted_ties": "In modalità Assistito il programma tiene le fermature a tutti e due i capi: non si cambiano.",
+  "p.tool.assisted_link": "In modalità Assistito il collegamento al successivo lo decide il programma: non si cambia."
 }

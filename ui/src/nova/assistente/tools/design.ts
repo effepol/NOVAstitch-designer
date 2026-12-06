@@ -8,6 +8,7 @@ import { objectBounds } from "../../../lib/geometry";
 import { allStitchStyles, hasClosedPath, isFillStyle } from "../../../components/StitchPanel";
 import type { DesignObject } from "../../../types";
 import { getIndicated } from "../indica";
+import { sewingOf } from "./order";
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
 
@@ -41,6 +42,7 @@ export function readDesign(): Record<string, unknown> {
       locked: o.locked,
       visible: o.visible,
       values: o.stitch,
+      ...sewingOf(o),
     })),
     selection: s.selection,
     indicated: getIndicated(),
