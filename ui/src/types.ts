@@ -1164,3 +1164,6 @@ export interface TartanParams {
   layer: number;
   group: string;
 }
+
+// NOVAstitch: the lettering «a rami» (TextSpec.nova, .nsd TextNova), for modules that read it
+export type { LetterPoint, ManualEnds, TextNova } from "./lib/text";

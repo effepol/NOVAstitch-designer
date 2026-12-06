@@ -1079,6 +1079,8 @@ export async function layoutText(spec: TextSpec, font: LoadedFont): Promise<Desi
   const [ax, ay] = spec.anchor;
   const out: DesignObject[] = [];
   const units: (Unit | undefined)[] = [];
+  // NOVAstitch: a spec taken from a letter carries that letter's number and glyph; every letter sets its own
+  const { letter: _letter, glyph: _glyph, ...base } = spec;
   const objectOf = (piece: Piece, f: Mat, turn?: number | null): DesignObject => {
     const o: DesignObject = {
       ...mapGeometry(piece.obj, f, turn),
@@ -1089,7 +1091,15 @@ export async function layoutText(spec: TextSpec, font: LoadedFont): Promise<Desi
       locked: false,
       trimAfter: !!piece.obj.trimAfter,
       stopAfter: !!piece.obj.stopAfter,
-      text: { ...spec, role: piece.role, ...(piece.colorIndex !== undefined ? { colorIndex: piece.colorIndex } : {}), ...(fontFill ? { fontFill } : {}) },
+      text: {
+        ...base,
+        role: piece.role,
+        ...(piece.colorIndex !== undefined ? { colorIndex: piece.colorIndex } : {}),
+        ...(fontFill ? { fontFill } : {}),
+        // NOVAstitch (lettering «a rami»): each embroidery letter's number (as unit.letter, from 1)
+        // and its glyph's name, for module k; outline letters are merged per role below
+        ...(emb && piece.unit ? { letter: piece.unit.letter, glyph: piece.name } : {}),
+      },
     };
     delete o.group;
     delete o.clone;
