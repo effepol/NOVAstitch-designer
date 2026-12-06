@@ -13,8 +13,9 @@ import { registerSatinToolCommands } from "./commands";
 import { registerSatinTools } from "./tools";
 import { SplitIcon } from "./icons";
 import { editLines, SplitPanel } from "./SplitPanel";
-import { followHandEdits, refreshAutoEnds, remadeOldGroups, splitGroupOf } from "./group";
+import { followHandEdits, newFirstUnderlay, refreshAutoEnds, remadeOldGroups, splitGroupOf } from "./group";
 import { separateParts } from "./parts";
+import type { StitchDocument } from "../../types";
 import "./texts";
 
 /** Module m's commands and tools; returns the function that removes them. */
@@ -47,8 +48,25 @@ export function installSatinTools(): () => void {
         return out;
       },
     }),
+    firstUnderlayNotice(),
   ];
   return () => offs.forEach((off) => off());
+}
+
+/**
+ * A group asking for all its underlays first (SplitGroup.underlay "first", 06/12): sewn piece by
+ * piece for now, and the user is told once a session for each such group, when a design opened or
+ * changed has it.
+ */
+function firstUnderlayNotice(): () => void {
+  const told = new Set<string>();
+  const look = (doc: StitchDocument) => {
+    if (newFirstUnderlay(doc, told).length) queueMicrotask(() => useStore.getState().toast(t("m.split.underlayFirst")));
+  };
+  look(useStore.getState().doc);
+  return useStore.subscribe((s, prev) => {
+    if (s.doc !== prev.doc) look(s.doc);
+  });
 }
 
 export function install(): void {

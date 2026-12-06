@@ -35,6 +35,7 @@
   "m.corners.overlap.title": "Angoli sovrapposti: nessun taglio; in ogni angolo vivo ognuno dei due bracci prosegue fino alla punta esterna e i due si sovrappongono nell'angolo (gruppo «Dividi e dirigi»)",
   "m.corners.none": "Questo satin non ha angoli vivi.",
   "m.split.contour": "sottopunto di contorno",
+  "m.split.underlayFirst": "Questo gruppo chiede prima tutti i sottopunti: arriverà in una prossima versione",
   "m.split.oldRules": "Gruppo creato con una versione precedente: ricalcolato con le regole nuove.",
   "m.split.blocked": "Un pezzo non è una colonna (più di due testate, binari che non si guardano, o un buco): è in rosso e non viene cucito. Il taglio grigio tratteggiato lo risolve: cliccalo per aggiungerlo.",
   "m.split.panel.overlap": "Sormonto (mm)",
