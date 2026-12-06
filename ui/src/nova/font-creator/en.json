@@ -269,5 +269,6 @@
   "k.other.exists": "FONT already has a folder «{name}». So as not to overwrite it, give the copy another name:",
   "k.other.newName": "Name of the copy",
   "k.other.copy": "Copy and open",
-  "k.other.copied": "Font copied into FONT/{name} and opened. The original folder did not change."
+  "k.other.copied": "Font copied into FONT/{name} and opened. The original folder did not change.",
+  "k.crea.cutAlready": "the cut offered from {from} to {to} is already in the specifications and is not enough: a different cut is needed, chosen by hand"
 }

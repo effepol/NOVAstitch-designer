@@ -5,6 +5,7 @@
 // (its name sewn), LICENSE (from the licence field). The same files go into
 // the zip to share (tests k.2, k.4, k.5, k.7, k.8, k.16, k.25–k.27, k.30, k.35).
 
+import { copyrightLines, isOfl, OFL_1_1, OFL_NOTICE } from "./ofl";
 import "./texts";
 import { scaleLimits } from "./checks";
 import { t } from "../core/i18n";
@@ -106,8 +107,14 @@ export function fontJson(f: FontProject, glyphs: VariantGlyph[]): Record<string,
 
 /** LICENSE: the licence field, and the original font when the outlines are someone else's. */
 export function licenseText(f: FontProject): string {
-  const lines = [String(f.info.font_license).trim()];
   const orig = [f.info.original_font, f.info.original_font_url].map((v) => String(v ?? "").trim()).filter(Boolean);
+  const copyright = f.copyright ?? [];
+  if (isOfl(f.info.font_license)) {
+    // the OFL (module t, 06/12): the source's copyright notice and the licence's whole text, as OFL.txt
+    const head = [...copyright, ...(copyright.length ? [""] : []), ...(orig.length ? [`Original font: ${orig.join(" — ")}`, ""] : [])];
+    return [...head, OFL_NOTICE, OFL_1_1].join("\n");
+  }
+  const lines = [...copyright, ...(copyright.length ? [""] : []), String(f.info.font_license).trim()];
   if (orig.length) lines.push("", `Original font: ${orig.join(" — ")}`);
   return lines.join("\n") + "\n";
 }
@@ -180,13 +187,17 @@ export async function readFont(store: FontStore, dir: string, engine: FontEngine
   const meta = JSON.parse(dec.decode(json)) as Record<string, unknown>;
   const { nova, ...info } = meta;
   const base = newFont();
-  const f = readNovaBlock(nova, { ...base, info: { ...base.info, ...info } as FontProject["info"] });
+  const read = readNovaBlock(nova, { ...base, info: { ...base.info, ...info } as FontProject["info"] });
+  // the source's copyright lines, kept in LICENSE (written again at each save)
+  const lic = await store.read(`${dir}/LICENSE`);
+  const copyright = lic ? copyrightLines(dec.decode(lic)) : [];
+  const f = copyright.length ? { ...read, copyright } : read;
   const ltr = await store.read(`${dir}/ltr.svg`);
   if (!ltr) return f;
-  const read = await readVariantSvg(dec.decode(ltr), f.threads, engine);
+  const variant = await readVariantSvg(dec.decode(ltr), f.threads, engine);
   const adv = (info.horiz_adv_x ?? {}) as Record<string, number>;
   const glyphs: Record<string, GlyphEntry> = { ...f.glyphs };
-  for (const [ch, objects] of Object.entries(read.glyphs)) {
+  for (const [ch, objects] of Object.entries(variant.glyphs)) {
     if (!objects.length) continue;
     const g: GlyphEntry = { ...glyphOf(f, ch), objects };
     if (!g.margins && typeof adv[ch] === "number") {
@@ -202,10 +213,10 @@ export async function readFont(store: FontStore, dir: string, engine: FontEngine
   // the right-to-left version, when the font has one
   const rtlText = await store.read(`${dir}/rtl.svg`);
   if (rtlText) {
-    const r = await readVariantSvg(dec.decode(rtlText), read.threads, engine);
+    const r = await readVariantSvg(dec.decode(rtlText), variant.threads, engine);
     for (const [ch, objects] of Object.entries(r.glyphs)) if (objects.length) glyphs[ch] = { ...(glyphs[ch] ?? glyphOf(f, ch)), rtlObjects: objects };
   }
-  return { ...f, glyphs, threads: read.threads, rtl: f.rtl || !!rtlText };
+  return { ...f, glyphs, threads: variant.threads, rtl: f.rtl || !!rtlText };
 }
 
 // --- «Apri font da un'altra cartella…» (Signor Poletti, 06/12 08:48) ----------------------------
