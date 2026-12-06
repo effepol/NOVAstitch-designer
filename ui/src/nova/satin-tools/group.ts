@@ -6,11 +6,25 @@
 // (m.split.unlink: plain satins). Each is one command, one undo step.
 
 import type { DesignObject, SatinParams, SplitGroup, StitchDocument, StitchParams } from "../../types";
-import { planSplit, type Line, type SplitPlan } from "./split";
+import { planSplit, type GroupUnderlay, type Line, type SplitPlan } from "./split";
 import { tidyNumber } from "../format/numbers";
 import type { Vec2 } from "../../types";
 
 const groupsOf = (doc: StitchDocument): SplitGroup[] => doc.nova?.splitGroups ?? [];
+
+/** The group's underlay order as the file has it (standard, nsd-format #21); missing: "perPart". */
+export const underlayOf = (g: SplitGroup): GroupUnderlay | undefined => (g as SplitGroup & { underlay?: GroupUnderlay }).underlay;
+
+/**
+ * The groups that ask for all their underlays first (Signor Poletti, 06/12, «RD8, seguito»): not
+ * sewn so yet, they are sewn piece by piece and the user is told once. Those not in `told`, which
+ * gets them.
+ */
+export function newFirstUnderlay(doc: StitchDocument, told: Set<string>): string[] {
+  const fresh = groupsOf(doc).filter((g) => underlayOf(g) === "first" && !told.has(g.id)).map((g) => g.id);
+  fresh.forEach((id) => told.add(id));
+  return fresh;
+}
 
 /** The «Dividi e dirigi» group an object (a piece or a link) belongs to. */
 export function splitGroupOf(doc: StitchDocument, objectId: string): SplitGroup | undefined {
@@ -87,6 +101,8 @@ export function groupPlan(doc: StitchDocument, g: SplitGroup, over: Over = {}): 
     overlap: over.overlap ?? g.overlap,
     ...(over.offers === false ? { offers: false } : {}),
     ...(over.piecesOnly ? { piecesOnly: true } : {}),
+    // kept as it was
+    ...(underlayOf(g) ? { underlay: underlayOf(g) } : {}),
   });
 }
 

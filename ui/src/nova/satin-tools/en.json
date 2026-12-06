@@ -35,6 +35,7 @@
   "m.corners.overlap.title": "Overlap corners: no cut; in every sharp corner each arm goes on to the outer tip and the two overlap in the corner (a «Split and direct» group)",
   "m.corners.none": "This satin has no sharp corners.",
   "m.split.contour": "contour underlay",
+  "m.split.underlayFirst": "This group asks for all the underlays first: coming in a future version",
   "m.split.oldRules": "Group made with an earlier version: worked out again with the new rules.",
   "m.split.blocked": "A piece is not a column (more than two ends, rails not facing each other, or a hole): it is red and is not sewn. The grey dashed cut solves it: click it to add it.",
   "m.split.panel.overlap": "Overlap (mm)",
