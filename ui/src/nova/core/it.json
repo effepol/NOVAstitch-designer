@@ -97,5 +97,9 @@
   "core.saveNew.filum": "Un file .filum non si scrive: scegli un nome .nsd",
   "core.saveNew.no_name": "Nessun nome libero accanto a {name}",
   "core.saveNew.saved": "Salvato come {name}",
-  "core.saveNew.filter": "Progetto NOVAstitch"
+  "core.saveNew.filter": "Progetto NOVAstitch",
+  "core.text.font_not_found": "Il font «{font}» non c'è o non si apre",
+  "core.text.no_letters": "Il font «{font}» non ha le lettere di questo testo",
+  "core.text.not_found": "Nel disegno non c'è la scritta «{id}»",
+  "core.text.changed": "La scritta è cambiata mentre si preparavano le lettere: niente è stato fatto"
 }
