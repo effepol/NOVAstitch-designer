@@ -392,8 +392,15 @@ export function letteringPass(spec: TextSpec, objs: DesignObject[], before?: Des
   const sewn = sewLettering(letters, nova);
   const out = sewn.flatMap((group, i) => {
     const text = letters[i].objs[0].text!;
-    // the links added inside a letter belong to it (its spec, its number and glyph)
-    return group.map((o) => ({ ...o, text: next === spec ? (o.text ?? text) : { ...(o.text ?? text), nova: nova as TextNova } }) as DesignObject);
+    // the links added inside a letter belong to it (its spec, its number and glyph); every object gets
+    // the one nova of the spec (letters from the cache carry an earlier, equal copy): module 0's
+    // settleTexts compares it by identity, and a lettering whose members differ becomes plain shapes
+    return group.map((o) => {
+      const own = { ...(o.text ?? text) };
+      if (next.nova) own.nova = next.nova;
+      else delete own.nova;
+      return { ...o, text: own } as DesignObject;
+    });
   });
   return { objs: out, spec: next };
 }

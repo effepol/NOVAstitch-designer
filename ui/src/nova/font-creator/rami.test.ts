@@ -220,6 +220,11 @@ const back = setLetterEnds(se2, { group: "g1", letter: 1, start: null, end: null
 check(!back.objects[0].text?.nova?.manual, "k.58 null for both: back to the font, the letter's entry gone");
 check(setLetterEnds(doc, { group: "g1", letter: 9, start: [0, 0] }) === doc && setLetterEnds(doc, { group: "g1", letter: 1, end: null }) === doc && setLetterEnds(doc, { group: "none", letter: 1, start: [0, 0] }) === doc, "k.58 no such letter, nothing to put back, no such lettering: the same document");
 
+const withNova = laid("ciao", { split: true });
+const pn = letteringPass(withNova.spec, withNova.objs);
+check(pn.objs.every((o) => o.text?.nova === withNova.spec.nova), "k.58 a lettering with nova laid out again: every object (sewn, from the cache, links, unchanged) carries the spec's one nova (module b, 06/12)");
+const pn2 = letteringPass({ ...withNova.spec, nova: { split: true } }, laid("ciao", { split: true }).objs);
+check(new Set(pn2.objs.map((o) => o.text?.nova)).size === 1, "k.58 …also the second time, the letters from the cache");
 const fx = letteringDoc();
 const fxSet = setLetterEnds(fx.doc, { group: fx.group, letter: 3, end: [27, 10] });
 check(letterMarkers(fx.doc.objects)?.length === 4 && fx.doc.objects.some(isLetterLink) && fxSet !== fx.doc, "k.58 the fixture for other modules (letteringDoc): «ciao», links inside its letters, setEnds works on it");
