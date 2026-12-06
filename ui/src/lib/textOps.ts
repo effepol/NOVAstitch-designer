@@ -264,7 +264,8 @@ async function layoutEdit(group: string, { patch, live, also }: Edit, again: boo
   let base: DesignObject[] | null;
   try {
     spec = await withPalette(spec);
-    [objs, base] = await Promise.all([generateText(spec), layoutOf(group, cur)]);
+    // NOVAstitch: the lettering as it was goes to the modules' passes (textPasses.ts)
+    [objs, base] = await Promise.all([generateText(spec, before), layoutOf(group, cur)]);
   } catch (e) {
     useStore.getState().toast(t("filum.messaggi.lettering_message", { message: (e as Error).message }), "error");
     return false;
