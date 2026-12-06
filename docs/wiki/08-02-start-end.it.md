@@ -13,6 +13,8 @@ Seleziona **un** oggetto con **Seleziona** (`V`). Sulla tela compaiono due segna
 
 Se sono un po' trasparenti, li ha scelti il programma; se sono pieni, li hai scelti tu. Gli oggetti bloccati o nascosti, quelli a **Punti manuali** e le guide non hanno segnalini.
 
+Una scritta con un carattere da ricamo ha una **S** e una **E** per ogni lettera, non per ogni oggetto: si trascinano lungo la lettera e il doppio clic le riporta alla regola della scritta ([7.1](07-01-text.it.md#spostare-la-s-e-la-e-di-una-lettera)).
+
 Quando selezioni un oggetto, sulla tela compaiono anche due anelli con un numero: quello rosso («‹3») è dove finisce l'oggetto cucito prima, quello verde («5›») dove comincia l'oggetto cucito dopo. Così vedi dove conviene mettere S ed E.
 
 ### Passo per passo

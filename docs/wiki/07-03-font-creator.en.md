@@ -21,7 +21,7 @@ The font is saved in the program installed on the computer: the version that run
 
 ### Entering and leaving
 
-You enter with **Tools ▸ Font Creator…**. The program switches to a separate way of working, made for drawing letters:
+You enter with **Tools ▸ Font Creator…**, or with the **Font Creator** icon at the foot of the toolbar, in the corner above the bottom bar ([1.2](01-02-workspace.en.md#4-the-toolbar)); the icon stays highlighted while you are in the Font Creator. The program switches to a separate way of working, made for drawing letters:
 
 - the design you were working on is put aside, untouched, with its `Ctrl+Z` history and its file. The canvas stays empty until you open a letter;
 - the Font Creator panel opens on the left;
@@ -128,7 +128,7 @@ This is where you digitize. In this step the canvas has the character **case** a
 
 ### The case
 
-The case shows one group of characters at a time; the tabs at the top change the group: master letters, capitals, lower case, digits, accented (à è é ì ò ù) and signs. Each tab says how many letters of the group are done, for example «Capitals 6/26». The signs are optional: an empty cell of theirs is no problem.
+The case shows one group of characters at a time; the tabs at the top change the group: master letters, capitals, lower case, digits, accented (à è é ì ò ù) and signs (`,` `.` `:` `;` `!` `?` `'` `"` `=` `@` `$` `&` `€` `(` `)` `-` `%` `#` `£`). Each tab says how many letters of the group are done, for example «Capitals 6/26». The signs are optional: an empty cell of theirs is no problem.
 
 Each cell shows the letter small, and its colour says how far the letter is: white to do, light orange in progress, light green done. The letter becomes «in progress» by itself as soon as you draw something in it; «done» you mark yourself, with the three state buttons in the box of the open letter. An orange border means the letter has a warning from the checks (see step 5): hover over the cell to read it. The red border marks the open letter.
 

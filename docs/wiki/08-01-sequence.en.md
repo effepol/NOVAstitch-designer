@@ -14,7 +14,7 @@ With no objects the panel says: «No objects: the sewing sequence shows here.» 
 
 ## What a row shows
 
-A row is an object. A lettering is **one row**, named after its first line of text, with a small **T** in front. A **Split and direct** group is one row too ([5.3](05-03-split-direct.en.md)).
+A row is an object. A lettering is **one row**, named after its first line of text, with a small **T** in front; with an embroidery font it can be split into one row per letter ([see below](#letterings)). A **Split and direct** group is one row too ([5.3](05-03-split-direct.en.md)).
 
 On the first line, from the left:
 
@@ -82,6 +82,16 @@ With a row reached with the `Tab` key:
 3. As a test, drag the outline's row onto the upper half of row 1: now the outline is sewn first, and the fill covers it.
 4. Press `Ctrl+Z`: the outline goes back after the fill.
 5. Look at the fill's second line: the connection icon says what the machine does before the outline.
+
+## Letterings
+
+A lettering is a single row. With an embroidery font it can be split into characters:
+
+1. Right-click the lettering's row.
+2. Choose **Split into characters**.
+3. In place of the lettering's row there are the rows of its letters, one per letter, named by the letter and the text, for example «A» · Anna.
+
+It is one step of `Ctrl+Z`. A split lettering stays split: even if you change the text it does not go back to a single row, and the command no longer appears in the menu. The letters are sewn as before, each with its own S and E ([7.1](07-01-text.en.md#branching-letters-how-the-letters-are-sewn)). Outline fonts have no **Split into characters**.
 
 ## Common mistakes
 

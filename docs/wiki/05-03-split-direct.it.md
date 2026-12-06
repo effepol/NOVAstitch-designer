@@ -35,6 +35,12 @@ Trascinare partendo da una linea, invece, ne traccia una nuova da lì: così si 
 
 Quando trascini un'estremità di una linea di direzione vicino a un taglio, l'estremità si ferma sul taglio, come su un pezzo di contorno. Quando poi sposti quel taglio, le linee di direzione che finiscono su di lui lo seguono e restano attaccate, come i tagli a T. Così un pezzo non resta con una direzione che sconfina nel pezzo accanto.
 
+### Le linee di direzione restano dentro la sagoma
+
+Una linea di direzione va da un bordo all'altro della sagoma: i suoi vertici stanno sul contorno, o su un taglio, e la linea non ne esce. Se tracci una linea di direzione che esce dalla sagoma, il programma non la crea; se trascini un'estremità in modo che la linea esca, la linea torna dov'era. In tutti e due i casi dice: «Le linee di direzione vanno da un bordo all'altro della sagoma, con i vertici sul contorno, senza uscirne: questa linea non è stata creata o spostata.»
+
+Nei file fatti con le versioni precedenti una linea di direzione può uscire dalla sagoma: resta com'è, e il gruppo si cuce come prima, finché non la sposti.
+
 ### Tasti
 
 | Azione | Come |
@@ -147,6 +153,7 @@ Apri **Visualizza ▸ Dividi e dirigi**: il pannello si aggiunge alle schede del
 
 ## Errori tipici
 
+- **«La linea di direzione non si crea, o torna indietro».** Esce dalla sagoma: tracciala da un bordo all'altro, dentro la forma ([vedi sopra](#le-linee-di-direzione-restano-dentro-la-sagoma)).
 - **«Clicco e il programma dice di selezionare una forma».** «Seleziona prima una forma piena da dividere.» Lo strumento lavora su una forma piena selezionata, non su un satin.
 - **«La linea è grigia».** Non conta: il taglio deve attraversare la forma, la direzione deve stare dentro un pezzo.
 - **«Premo Invio e non succede niente».** C'è un pezzo rosso: clicca il taglio grigio tratteggiato, o aggiungi un taglio tuo.

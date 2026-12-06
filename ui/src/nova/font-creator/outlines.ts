@@ -235,6 +235,8 @@ export interface OutlineFont {
   family: string;
   license: string;
   licenseUrl: string;
+  /** Its copyright notice (the name table), for LICENSE. */
+  copyright: string;
 }
 
 const nameOf = (f: opentype.Font, key: string): string => {
@@ -249,7 +251,7 @@ export function readOutlineFont(bytes: Uint8Array): OutlineFont {
     const g = font.charToGlyph(c);
     return g && g.index !== 0 && (g.path?.commands?.length ?? 0) > 0;
   });
-  return { font, chars, family: nameOf(font, "fontFamily"), license: nameOf(font, "license"), licenseUrl: nameOf(font, "licenseURL") };
+  return { font, chars, family: nameOf(font, "fontFamily"), license: nameOf(font, "license"), licenseUrl: nameOf(font, "licenseURL"), copyright: nameOf(font, "copyright") };
 }
 
 /**
@@ -327,10 +329,12 @@ export async function importEmbroideryFiles(f0: FontProject, files: { name: stri
  * «Non sono l'autore»: the font says so, the licence field is the source's
  * licence (when the source says it) and required, with a warning (k.6).
  */
-export function notTheAuthor(f: FontProject, source: { name?: string; license?: string; url?: string } = {}): { font: FontProject; warning: string } {
+export function notTheAuthor(f: FontProject, source: { name?: string; license?: string; url?: string; copyright?: string[] } = {}): { font: FontProject; warning: string } {
   const info = { ...f.info };
+  // the source's copyright notice goes into LICENSE (the OFL asks for it, 06/12)
+  const copyright = f.copyright?.length ? f.copyright : (source.copyright ?? []).map((l) => l.trim()).filter(Boolean);
   if (source.license && !String(info.font_license ?? "").trim()) info.font_license = source.license;
   if (source.name && !String(info.original_font ?? "").trim()) info.original_font = source.name;
   if (source.url && !String(info.original_font_url ?? "").trim()) info.original_font_url = source.url;
-  return { font: { ...f, info, notAuthor: true }, warning: t("k.import.notAuthor") };
+  return { font: { ...f, info, notAuthor: true, ...(copyright.length ? { copyright } : {}) }, warning: t("k.import.notAuthor") };
 }

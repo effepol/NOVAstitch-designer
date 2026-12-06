@@ -12,6 +12,12 @@
 // k.55 what can't go on is an error with a clear message (no licence, specifications not an object);
 //      fields not understood are warnings
 // k.56 the Node entry: the folder and rapporto.txt on disk, the exit codes; the masters first
+// k.63 the OFL (module t, 06/12): LICENSE carries the source's copyright lines (its OFL.txt beside it,
+//      else the font's own notice) and the OFL 1.1's whole text, as OFL.txt; another licence: as before
+// k.62 the cut the report offers, written back into the specifications as it is (2 decimals, the source's
+//      units), counts and takes away the red piece (module t, 06/12: written to 2 decimals its ends lay a
+//      hair off the outline, and the same cut came back with the same red piece); a cut offered again
+//      along one already given says so
 
 import { check, done } from "../core/testkit";
 import "./headless/noRun";
@@ -19,10 +25,11 @@ import { mkdtempSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import opentype from "opentype.js";
-import { setLanguage } from "../core/i18n";
+import { setLanguage, t } from "../core/i18n";
 import { planSplit } from "../satin-tools/split";
 import { memStore, wasmEngine } from "./fontkit";
 import { readFont } from "./folder";
+import { OFL_1_1, OFL_NOTICE } from "./ofl";
 import { designOf } from "./glyphs";
 import { newFont } from "./model";
 import { codiceUscita, crea, CreaError, ordine, rapportoTesto, type Sorgente } from "./headless/crea";
@@ -49,6 +56,7 @@ const testFont = (license = "SIL Open Font License 1.1") =>
     descender: -200,
     license,
     licenseURL: "https://openfontlicense.org",
+    copyright: "Copyright 2026 The Prova Project Authors",
     glyphs: [
       new opentype.Glyph({ name: ".notdef", unicode: 0, advanceWidth: 500, path: new opentype.Path() }),
       glyph("I", "I", 260, [rect(60, 0, 200, 700)]),
@@ -56,6 +64,9 @@ const testFont = (license = "SIL Open Font License 1.1") =>
       glyph("H", "H", 640, [[[60, 0], [200, 0], [200, 290], [440, 290], [440, 0], [580, 0], [580, 700], [440, 700], [440, 420], [200, 420], [200, 700], [60, 700]]]),
       glyph("O", "O", 700, [rect(60, 0, 640, 700), [[200, 130], [200, 570], [500, 570], [500, 130]]]),
       glyph("i", "i", 260, [rect(60, 0, 200, 500), rect(60, 580, 200, 700)]),
+      // the A of Liberation Sans (OFL 1.1; Arimo's shapes), scaled, under «V»: slanted sides, where an
+      // end written to 2 decimals leaves the outline (k.62)
+      glyph("V", "V", 679, [[[677, 0], [580, 0], [500, 205], [181, 205], [100, 0], [2, 0], [288, 700], [395, 700]], [[354, 587], [340, 628], [336, 615], [299, 509], [210, 279], [471, 279], [382, 510]]]),
     ],
   });
 const ttf = (license?: string): Sorgente => ({ kind: "font", name: "Prova.ttf", bytes: new Uint8Array(testFont(license).toArrayBuffer()) });
@@ -91,7 +102,17 @@ const FULL = {
   check(fj.name === "Prova Satin" && fj.size === 20 && fj.nova?.capHeight === 20 && fj.nova?.notAuthor === true, "k.49 font.json: name, size, the nova block (cap height 20 mm, not the author)");
   const byCh = Object.fromEntries(full.rapporto.lettere.map((l) => [l.ch, l]));
   check(["I", "L", "H", "O", "i"].every((c) => byCh[c]?.stato === "fatto") && JSON.stringify(fj.glyphs) === JSON.stringify(["H", "I", "L", "O", "i"]), `k.49 every letter done, in ltr.svg (${full.rapporto.lettere.map((l) => `${l.ch}:${l.stato}`).join(" ")})`);
-  check(text(file(full.files, "LICENSE")?.bytes).startsWith("SIL Open Font License 1.1") && /Original font: Prova/.test(text(file(full.files, "LICENSE")?.bytes)), "k.49 LICENSE: the licence and the original font");
+  const licence = text(file(full.files, "LICENSE")?.bytes);
+  check(/Original font: Prova/.test(licence) && licence.includes("SIL OPEN FONT LICENSE Version 1.1"), "k.49 LICENSE: the licence and the original font");
+  // --- k.63
+  check(licence.startsWith("Copyright 2026 The Prova Project Authors\n"), `k.63 an OFL source: LICENSE opens with its copyright notice (the font's name table) (${licence.slice(0, 60)}…)`);
+  check(licence.includes(OFL_NOTICE) && licence.endsWith(OFL_1_1) && licence.includes("PERMISSION & CONDITIONS") && licence.includes("OTHER DEALINGS IN THE FONT SOFTWARE.") && licence.length > 4000, `k.63 …then the OFL's notice and its whole text, as OFL.txt (${licence.length} bytes)`);
+  const withOfl = await crea({ ...ttf(), ofl: "Copyright 2010 The Prova Authors (https://example.org/prova)\nCopyright 2026 Another Contributor\n\n" + OFL_NOTICE + "\n" + OFL_1_1 }, FULL, wasmEngine);
+  const l2 = text(file(withOfl.files, "LICENSE")?.bytes);
+  check(l2.startsWith("Copyright 2010 The Prova Authors (https://example.org/prova)\nCopyright 2026 Another Contributor\n\n") && !l2.includes("Copyright 2026 The Prova Project Authors"), "k.63 an OFL.txt next to the source: its copyright lines (all of them) instead");
+  const apache = await crea(ttf("Apache License, Version 2.0"), { ...FULL, licenza: { ...FULL.licenza, nome: "Apache License, Version 2.0" } }, wasmEngine);
+  const l3 = text(file(apache.files, "LICENSE")?.bytes);
+  check(!l3.includes("SIL OPEN FONT LICENSE") && l3.includes("Apache License, Version 2.0") && l3.startsWith("Copyright 2026 The Prova Project Authors"), "k.63 not the OFL: no OFL text, the licence's name and the copyright notice");
   check(file(full.files, "preview.png")!.bytes.slice(1, 4).every((b, i) => b === [0x50, 0x4e, 0x47][i]), "k.49 preview.png is a PNG");
   const store = memStore();
   for (const f of full.files) await store.write(`FONT/Prova Satin/${f.name}`, f.bytes);
@@ -201,6 +222,12 @@ const FULL = {
   console.log = log;
   check(code === 0 && ["font.json", "ltr.svg", "preview.png", "LICENSE", "rapporto.txt"].every((n) => existsSync(path.join(out, n))), `k.56 node font-crea: the folder and rapporto.txt on disk, exit code 0 (${code})`);
   check(readFileSync(path.join(out, "rapporto.txt"), "utf8").startsWith("Rapporto del font «Prova Satin»") && printed.includes("Riepilogo:"), "k.56 the report printed too");
+  writeFileSync(path.join(dir, "OFL.txt"), "Copyright 2012 Accanto Authors\n\n" + OFL_NOTICE + "\n" + OFL_1_1);
+  const out4 = path.join(dir, "out4");
+  write.write = (x: string) => ((printed += x), true);
+  await main(["--sorgente", ttfPath, "--specifiche", specPath, "--uscita", out4, "--wasm", wasm]);
+  write.write = w0;
+  check(readFileSync(path.join(out4, "LICENSE"), "utf8").startsWith("Copyright 2012 Accanto Authors\n"), "k.63 node font-crea: the OFL.txt beside the source file read, its copyright lines in LICENSE");
   check(existsSync(path.join(dir, "out2", "rapporto.json")) && JSON.parse(readFileSync(path.join(dir, "out2", "rapporto.json"), "utf8")).lettere.length === 5 && (codeR === 0 || codeR === 2), "k.56 --json: rapporto.json for module t");
   const errs: string[] = [];
   const e0 = console.error;
@@ -211,7 +238,33 @@ const FULL = {
   check(bad === 1 && !existsSync(path.join(dir, "out3")) && /manca\.ttf/.test(errs[0] ?? ""), "k.56 a source that isn't there: exit code 1, the message names it, nothing written");
   check(usage === 1 && /novastitch font crea --sorgente/.test(errs[1] ?? ""), "k.56 without --sorgente: the usage, exit code 1");
 
-  done("novastitch font crea (k.49–k.56)");
+  // --- k.62
+  const num = (x: string) => Number(x.replace(/\./g, "").replace(",", "."));
+  const offered = (avvisi: string[]) => [...avvisi.join(" ").matchAll(/(?<!il )taglio proposto da \(([-\d,.]+); ([-\d,.]+)\) a \(([-\d,.]+); ([-\d,.]+)\)/g)].map((m) => [[num(m[1]), num(m[2])], [num(m[3]), num(m[4])]] as [P, P]);
+  for (const ch of ["H", "V"]) {
+    const base = { ...FULL, caratteri: [ch], lettere: {} as Record<string, { tagli: [P, P][] }> };
+    let spec = base;
+    let row = (await crea(ttf(), spec, wasmEngine)).rapporto.lettere[0];
+    const first = offered(row.avvisi);
+    check(row.stato === "daFare" && first.length > 0, `k.62 ${ch} with no cuts: red, a cut offered (${row.avvisi.join(" | ")})`);
+    const seen: string[] = [];
+    for (let round = 0; round < 6 && row.stato === "daFare"; round++) {
+      const cuts = offered(row.avvisi);
+      if (!cuts.length) break;
+      seen.push(JSON.stringify(cuts));
+      spec = { ...spec, lettere: { [ch]: { tagli: [...(spec.lettere[ch]?.tagli ?? []), ...cuts] } } };
+      row = (await crea(ttf(), spec, wasmEngine)).rapporto.lettere[0];
+      check(!seen.includes(JSON.stringify(offered(row.avvisi))), `k.62 ${ch}, round ${round + 1}: the cut written back counts, it is not offered again (${row.avvisi.join(" | ")})`);
+    }
+    if (ch === "H") check(row.stato === "fatto", `k.62 ${ch}: with the cut the report offered, done (${spec.lettere[ch]?.tagli.length} cuts)`);
+    // the A's shape: module m comes to offer a cut along one already given (to module m, 06/12): said so
+    else check(row.stato === "fatto" || /già nelle specifiche/.test(row.avvisi.join(" ")), `k.62 ${ch}: done, or the cut offered again said to be already there, never offered as new (${row.avvisi.join(" | ")})`);
+  }
+  setLanguage("en");
+  check(t("k.crea.cutAlready", { from: "(1; 2)", to: "(3; 4)" }).includes("already in the specifications"), "k.62 …in English too");
+  setLanguage("it");
+
+  done("novastitch font crea (k.49–k.56, k.62, k.63)");
 })().catch((e) => {
   console.error(e);
   throw e;
