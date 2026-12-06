@@ -21,6 +21,7 @@ novastitch info <file>
 novastitch optimize <in> <out>
 novastitch digitize <image> <out> [--colors N] [--width MM]
 novastitch formats
+novastitch mcp
 ```
 
 The file extension decides the format, both for reading and for writing.
@@ -88,6 +89,29 @@ Colours     7 (6 changes)
 - `--width MM` sets the width of the result in millimetres.
 
 The hoop is sized to fit the design. For presets, line art, AI helpers or cross stitch, use the digitizer in the editor ([Auto-digitize](Auto-Digitize.md)).
+
+### mcp
+
+<!-- NOVAstitch module p: the assistant -->
+The server an assistant app starts to work on the design open in NOVAstitch Designer (an MCP server: Claude for desktop, Claude Code, opencode, Gemini CLI and other apps that speak MCP). You don't run it yourself: you tell the app the command, and the app starts it and talks to it on stdin and stdout.
+
+It does nothing to a design by itself. Every action goes to NOVAstitch Designer, which must be open on the same computer with the assistant switched on (Preferences ▸ Assisted). With the program closed, or the switch off, the actions do nothing and say so. Every change is one step you can undo (Ctrl Z), and a refused action changes nothing.
+
+The instructions for the model are your files in the `ASSISTENTE` folder of the program's data folder (`manuale-modelli.md`, the manual for models, and `regole-digitalizzatore.md`, the digitizer's rules). They are read from the disk on every request, so you can edit them while the app is running.
+
+For example, in Claude Code:
+
+```bash
+claude mcp add novastitch -- novastitch mcp
+```
+
+and in Claude for desktop, in its `claude_desktop_config.json`:
+
+```json
+{ "mcpServers": { "novastitch": { "command": "novastitch", "args": ["mcp"] } } }
+```
+
+Use the full path of `novastitch` if it is not on your `PATH`.
 
 ### formats
 
