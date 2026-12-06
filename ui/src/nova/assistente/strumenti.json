@@ -386,6 +386,49 @@
         },
         "additionalProperties": false
       }
+    },
+    {
+      "name": "stitch_count",
+      "title": "Conteggio punti e tempo",
+      "where": "program",
+      "description": "The stitch count and sewing time of the open design as it is now, from the engine (as the program's statistics): stitches, jumps, trims, colour changes, stops, size, thread and bobbin in metres, the time at the machine's speed, and each colour's stitches. Waits for the engine at most wait_seconds; past that it is refused and you can ask again. Changes nothing.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "wait_seconds": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 40,
+            "default": 20,
+            "description": "How long to wait for the engine, in seconds (default 20)."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "read_warnings",
+      "title": "Avvisi",
+      "where": "program",
+      "description": "The warnings of the open design, as the program's Warnings list shows them: level (error, warning, info), the object, what and why, where on the hoop (mm), and whether the panel has a one-click fix (fixes are the user's: tell them). Waits for the engine as stitch_count. Changes nothing.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "wait_seconds": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 40,
+            "default": 20,
+            "description": "How long to wait for the engine, in seconds (default 20)."
+          },
+          "include_info": {
+            "type": "boolean",
+            "default": false,
+            "description": "Also the information notes (level info)."
+          }
+        },
+        "additionalProperties": false
+      }
     }
   ]
 }
