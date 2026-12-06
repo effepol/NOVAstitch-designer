@@ -9,7 +9,9 @@ import { toolListMarkdown } from "./toolList";
 
 const file = path.resolve(process.cwd(), "src/nova/assistente/STRUMENTI.md");
 const text = toolListMarkdown();
-if (process.env.UPDATE === "1") writeFileSync(file, text);
+// (process.env is not in the tests' declared types)
+const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {};
+if (env.UPDATE === "1") writeFileSync(file, text);
 const saved = readFileSync(file, "utf8");
 check(saved === text, "STRUMENTI.md is the list made from strumenti.json (UPDATE=1 to rewrite it)");
 check(TOOLS.every((t) => saved.includes(`## \`${t.name}\` — ${t.title}`)), "every tool has its section");
