@@ -60,5 +60,15 @@
   "p.tool.not_found": "Nel disegno non c'è l'oggetto «{id}».",
   "p.tool.plan_failed": "Il motore non è riuscito a calcolare i punti: {error}",
   "p.tool.plan_timeout": "I punti non sono pronti dopo {s} s: riprova fra poco, o chiedi un'attesa più lunga con «wait_seconds».",
-  "p.tool.locked": "«{name}» è bloccato: l'utente lo deve sbloccare prima."
+  "p.tool.locked": "«{name}» è bloccato: l'utente lo deve sbloccare prima.",
+  "p.tool.save_cancelled": "L'utente ha annullato la finestra Salva: niente è stato scritto.",
+  "p.tool.export_empty": "Il disegno è vuoto: non c'è niente da esportare.",
+  "p.tool.export_not_confirmed": "L'utente non ha confermato l'esportazione: niente è stato scritto.",
+  "p.tool.export_failed": "L'esportazione non è riuscita: {message}",
+  "p.tool.export_cancelled": "L'utente ha annullato la finestra Salva: niente è stato scritto.",
+  "p.export.title": "Esporta per la macchina",
+  "p.export.question": "L'assistente vuole esportare «{design}» per la macchina, in formato {format}. Vuoi scegliere dove salvarlo?",
+  "p.export.yes": "Scegli dove",
+  "p.export.no": "No",
+  "p.export.done": "Esportato come {name}"
 }

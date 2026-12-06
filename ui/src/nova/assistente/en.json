@@ -60,5 +60,15 @@
   "p.tool.not_found": "There is no object “{id}” in the design.",
   "p.tool.plan_failed": "The engine could not work out the stitches: {error}",
   "p.tool.plan_timeout": "The stitches are not ready after {s} s: try again shortly, or ask for a longer wait with “wait_seconds”.",
-  "p.tool.locked": "“{name}” is locked: the user must unlock it first."
+  "p.tool.locked": "“{name}” is locked: the user must unlock it first.",
+  "p.tool.save_cancelled": "The user cancelled the Save dialog: nothing was written.",
+  "p.tool.export_empty": "The design is empty: there is nothing to export.",
+  "p.tool.export_not_confirmed": "The user did not confirm the export: nothing was written.",
+  "p.tool.export_failed": "The export failed: {message}",
+  "p.tool.export_cancelled": "The user cancelled the Save dialog: nothing was written.",
+  "p.export.title": "Export for the machine",
+  "p.export.question": "The assistant wants to export “{design}” for the machine, as {format}. Do you want to choose where to save it?",
+  "p.export.yes": "Choose where",
+  "p.export.no": "No",
+  "p.export.done": "Exported as {name}"
 }

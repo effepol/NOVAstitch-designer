@@ -15,6 +15,7 @@ import { readDesign } from "./tools/design";
 import { addShape, newDesign, redo, setStitch, transform, undo } from "./tools/edit";
 import { deleteObjects, duplicateObjects, selectObjects, setThread } from "./tools/objects";
 import { readWarnings, stitchCount } from "./tools/plan";
+import { exportDesign, saveAsNewFile } from "./tools/files";
 import { programStatus } from "./tools/status";
 import { AssistantSettings, type SettingsSide } from "./Settings";
 import { cliPath, desktopSwitch, startDesktopBridge } from "./window";
@@ -37,6 +38,8 @@ export function installTools(): () => void {
     registerTool("set_thread", setThread),
     registerTool("stitch_count", (a) => stitchCount(a)),
     registerTool("read_warnings", (a) => readWarnings(a)),
+    registerTool("save_as_new", () => saveAsNewFile()),
+    registerTool("export_design", (a) => exportDesign(a)),
   ];
   return () => offs.forEach((off) => off());
 }
