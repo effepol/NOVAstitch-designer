@@ -107,8 +107,23 @@ export function lockedToast() {
   useStore.getState().toast(t("filum.messaggi.the_lettering_is_locked_unlock"), "error");
 }
 
+/** NOVAstitch: JSON with every object's keys sorted, nested ones too (text.nova) — a replacer list would
+ *  also filter the nested keys, so two specs differing only in nova had the same key. */
+function sortedJson(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map((x) => (x === undefined ? "null" : sortedJson(x))).join(",")}]`;
+  if (v && typeof v === "object") {
+    const o = v as Record<string, unknown>;
+    return `{${Object.keys(o)
+      .filter((k) => o[k] !== undefined)
+      .sort()
+      .map((k) => `${JSON.stringify(k)}:${sortedJson(o[k])}`)
+      .join(",")}}`;
+  }
+  return JSON.stringify(v) ?? "null";
+}
+
 /** A spec as a key (the per-letter fields left out). */
-function specKey(spec: TextSpec): string {
+export function specKey(spec: TextSpec): string {
   const rest: Record<string, unknown> = { ...spec };
   delete rest.role;
   delete rest.colorIndex;
@@ -116,7 +131,7 @@ function specKey(spec: TextSpec): string {
   // NOVAstitch: per letter too (lettering «a rami»)
   delete rest.letter;
   delete rest.glyph;
-  return JSON.stringify(rest, Object.keys(rest).sort());
+  return sortedJson(rest);
 }
 
 /** The last layout of each lettering, by its spec: what the font gave its letters (see carryOver). */
@@ -249,7 +264,8 @@ async function layoutEdit(group: string, { patch, live, also }: Edit, again: boo
   let base: DesignObject[] | null;
   try {
     spec = await withPalette(spec);
-    [objs, base] = await Promise.all([generateText(spec), layoutOf(group, cur)]);
+    // NOVAstitch: the lettering as it was goes to the modules' passes (textPasses.ts)
+    [objs, base] = await Promise.all([generateText(spec, before), layoutOf(group, cur)]);
   } catch (e) {
     useStore.getState().toast(t("filum.messaggi.lettering_message", { message: (e as Error).message }), "error");
     return false;

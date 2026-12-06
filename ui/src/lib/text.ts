@@ -5,6 +5,8 @@
 
 import { loadFont, type LoadedFont } from "./fonts";
 import { clampToFont, layoutText } from "./textLayout";
+// NOVAstitch: the modules' lettering passes (module k: the lettering «a rami»)
+import { runTextPasses } from "../nova/core/textPasses";
 export { clampToFont, fontSizeRange, sizeForFont } from "./textLayout";
 import type { DesignObject, FillParams, Vec2 } from "../types";
 
@@ -125,9 +127,15 @@ export function startSize(font: LoadedFont | null | undefined, fallback = DEFAUL
   return font?.kind === "embroidery" && font.size > 0 ? clampToFont(font.size, font) : fallback;
 }
 
-/** Generate the objects of a lettering for its spec. */
-export async function generateText(spec: TextSpec): Promise<DesignObject[]> {
-  return layoutText(spec, await loadFont(spec.font));
+/** Generate the objects of a lettering for its spec. NOVAstitch: then the modules' lettering passes
+ *  (nova/core/textPasses.ts); `before`: the lettering's objects before an edit, for them. */
+export async function generateText(spec: TextSpec, before?: readonly DesignObject[]): Promise<DesignObject[]> {
+  return layoutLettering(spec, await loadFont(spec.font), before);
+}
+
+/** NOVAstitch: a lettering laid out with a font already loaded, through the modules' passes. */
+export async function layoutLettering(spec: TextSpec, font: LoadedFont, before?: readonly DesignObject[]): Promise<DesignObject[]> {
+  return runTextPasses(spec, await layoutText(spec, font), before ? { before } : {});
 }
 
 export const groupOf = (o: DesignObject) => o.text?.group;

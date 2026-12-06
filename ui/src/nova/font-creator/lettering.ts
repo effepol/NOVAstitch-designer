@@ -1,0 +1,507 @@
+// Module k (Font Creator): the lettering «a rami» (release 1.0; Signor Poletti, 05/12 10:17–10:25 and
+// 06/12 00:38, plan approved 06/12 01:21, contract «Scritte: ogni lettera come un gruppo a rami»).
+//
+// Each letter of a lettering is sewn as a group of module m: one start, one end, no jumps but for the
+// parts standing apart (the dot of an i), the links hidden under the satins.
+// - S and E of a letter: the Font Creator's (glyphEnds, its first object's start, its last's end); the
+//   rule of the lettering may move them nearer to or farther from the letters before and after (module
+//   m's autoEnds, as it is, for «nearer»); a start or end the user moved by hand wins.
+// - A letter already sewn in one go from the font's S to the font's E keeps the font's order (05/12,
+//   confirmed 06/12); otherwise it is sewn with module m's sequence() (sewGlyph, shared with the
+//   right-to-left version). A tatami letter: only the order of its objects and S/E change.
+// - Between letters: trim, jump or a joining stitch (the lettering's link), else as the font and Filum
+//   decide today.
+// - A start or end moved by hand is kept as a place on the letter (which column of the glyph, how far
+//   along it), so it follows the letter through size, arc, spacing and path; when the text changes,
+//   the old text is matched with the new one and each letter still there keeps its choice even if its
+//   number changes; it is lost only when its letter is deleted or replaced (06/12, Architect). Only the
+//   end moved is kept, the other follows the font or the rule; letters are numbered from 1 as the
+//   layout's unit.letter (text.letter; spaces and characters the font lacks do not count).
+// - Time: a letter is sewn again only when it changed (its shape or its S/E): the others come from the
+//   cache, moved to their place.
+//
+// Pure functions; the edit pass and the panels call them.
+
+import type { DesignObject, StitchDocument, Vec2 } from "../../types";
+import type { TextNova, TextSpec } from "../../lib/text";
+import { flattenSubPath } from "../../lib/bezier";
+import { satinRails } from "../../lib/multicolorSatin";
+import { autoEnds } from "../satin-tools/split";
+import { endsOf, glyphEnds, sewGlyph } from "./rtl";
+
+/** The rule for a letter's start and end. */
+export type EndsRule = "font" | "near" | "far";
+/** How a letter is joined to the next one. */
+export type LetterLink = "trim" | "jump" | "join";
+/** A place on a letter: a column (or object) of the glyph, by its place among the sewn ones, and how far along it (0–1). */
+export interface PieceRef {
+  piece: number;
+  t: number;
+}
+/** A letter's start and/or end moved by hand (only the one moved; the other follows the font or the rule). */
+export interface ManualEnds {
+  char: string;
+  start?: PieceRef;
+  end?: PieceRef;
+}
+/** The lettering's choices (TextSpec.nova in the .nsd, module 0's TextNova); manual by the letter's number (text.letter, from 1). */
+export interface LetteringNova {
+  ends?: EndsRule;
+  link?: LetterLink;
+  /** By the letter's number (text.letter: from 1, as the layout counts them; spaces and characters the font lacks do not count). */
+  manual?: Record<string, ManualEnds>;
+  split?: boolean;
+}
+/** A letter as placed: its number (text.letter, from 1), its character and the glyph's objects, in the font's order. */
+export interface PlacedLetter {
+  letter: number;
+  char: string;
+  objs: DesignObject[];
+}
+
+const sub = (a: Vec2, b: Vec2): Vec2 => [a[0] - b[0], a[1] - b[1]];
+const len = (a: Vec2) => Math.hypot(a[0], a[1]);
+const lerp = (a: Vec2, b: Vec2, k: number): Vec2 => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+const mid = (a: Vec2, b: Vec2): Vec2 => lerp(a, b, 0.5);
+const same = (a: Vec2, b: Vec2, tol = 1e-6) => len(sub(a, b)) <= tol;
+
+/** How far apart an object's end and the next one's start may be, in a letter sewn in one go (mm). */
+export const CONTINUOUS = 0.5;
+
+const sewnOf = (objs: DesignObject[]) => objs.filter((o) => o.visible !== false && o.paths.some((sp) => sp.nodes.length));
+
+// --- places on a letter ------------------------------------------------------------------
+
+/** The line along a piece, from its end 0 to its end 1: a satin's middle, else its first path. */
+function lineOf(o: DesignObject): Vec2[] {
+  const rails = satinRails(o);
+  if (rails) return rails[0].map((p, i) => mid(p, rails[1][Math.min(i, rails[1].length - 1)]));
+  const sp = o.paths.find((p) => p.nodes.length >= 1);
+  return sp ? flattenSubPath(sp, 0.1) : [];
+}
+function along(line: Vec2[], t: number): Vec2 {
+  const L = line.slice(1).reduce((s, q, i) => s + len(sub(q, line[i])), 0);
+  let left = Math.max(0, Math.min(1, t)) * L;
+  for (let i = 1; i < line.length; i++) {
+    const d = len(sub(line[i], line[i - 1]));
+    if (left <= d) return d < 1e-12 ? line[i] : lerp(line[i - 1], line[i], left / d);
+    left -= d;
+  }
+  return line[line.length - 1];
+}
+
+/** The point of a place on the letter (null: the letter has no such piece). */
+export function pointOf(objs: DesignObject[], ref: PieceRef): Vec2 | null {
+  const o = sewnOf(objs)[ref.piece];
+  const line = o ? lineOf(o) : [];
+  return line.length ? along(line, ref.t) : null;
+}
+
+/** The place on the letter nearest a point (where the user let go of a marker). */
+export function refOf(objs: DesignObject[], p: Vec2): PieceRef | null {
+  let best: PieceRef | null = null;
+  let bd = Infinity;
+  sewnOf(objs).forEach((o, piece) => {
+    const line = lineOf(o);
+    const L = line.slice(1).reduce((s, q, i) => s + len(sub(q, line[i])), 0);
+    let walked = 0;
+    for (let i = 0; i < line.length; i++) {
+      const a = line[i];
+      const b = line[Math.min(i + 1, line.length - 1)];
+      const e = sub(b, a);
+      const l2 = e[0] * e[0] + e[1] * e[1];
+      const k = l2 < 1e-18 ? 0 : Math.max(0, Math.min(1, ((p[0] - a[0]) * e[0] + (p[1] - a[1]) * e[1]) / l2));
+      const d = len(sub(p, lerp(a, b, k)));
+      if (d < bd) (bd = d), (best = { piece, t: L > 1e-12 ? (walked + k * Math.sqrt(l2)) / L : 0 });
+      walked += Math.sqrt(l2);
+    }
+  });
+  return best;
+}
+
+// --- the choices made by hand, through a change of the text -----------------------------
+
+/**
+ * The starts and ends moved by hand after the text changed: `before` and `after` are the letters'
+ * characters in order (letter 1 first, as text.letter counts them). The two are matched letter by
+ * letter (the longest common sequence); a letter still there keeps its choice under its new number; a
+ * letter deleted or replaced loses it.
+ */
+export function carryManual(before: string[], after: string[], manual: Record<string, ManualEnds> | undefined): Record<string, ManualEnds> {
+  const out: Record<string, ManualEnds> = {};
+  if (!manual || !Object.keys(manual).length) return out;
+  const [a, b] = [before, after];
+  // the table of the longest common sequence, from the ends
+  const L: number[][] = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
+  for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) L[i][j] = a[i] === b[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const moved = new Map<number, number>();
+  for (let i = 0, j = 0; i < a.length && j < b.length; ) {
+    if (a[i] === b[j]) moved.set(i++, j++);
+    else if (L[i + 1][j] >= L[i][j + 1]) i++;
+    else j++;
+  }
+  for (const [k, m] of Object.entries(manual)) {
+    const j = moved.get(Number(k) - 1);
+    if (j !== undefined && b[j] === m.char) out[String(j + 1)] = m;
+  }
+  return out;
+}
+
+/** The choice by hand of letters[i], if it is still that character. */
+const manualOf = (nova: LetteringNova, letters: PlacedLetter[], i: number): ManualEnds | null => {
+  const m = nova.manual?.[letters[i].letter];
+  return m && m.char === letters[i].char ? m : null;
+};
+
+/** A start or end moved by hand on letters[i] (the user let go of the marker at p): only that one is kept. */
+export function setManual(nova: LetteringNova, letters: PlacedLetter[], i: number, which: "start" | "end", p: Vec2): LetteringNova {
+  const l = letters[i];
+  const ref = refOf(l.objs, p);
+  if (!ref) return nova;
+  const was = manualOf(nova, letters, i) ?? { char: l.char };
+  return { ...nova, manual: { ...nova.manual, [l.letter]: { ...was, char: l.char, [which]: ref } } };
+}
+
+/** Double click on a marker: only that end goes back to the font or the rule; none left by hand, the letter's entry goes. */
+export function resetManual(nova: LetteringNova, letters: PlacedLetter[], i: number, which: "start" | "end"): LetteringNova {
+  const m = manualOf(nova, letters, i);
+  if (!m || !m[which]) return nova;
+  const rest: ManualEnds = { ...m };
+  delete rest[which];
+  const manual = { ...nova.manual };
+  if (rest.start || rest.end) manual[letters[i].letter] = rest;
+  else delete manual[letters[i].letter];
+  return { ...nova, manual };
+}
+
+// --- a letter's start and end ------------------------------------------------------------
+
+/** The points where a letter can start or end: its columns' ends (testate), else its objects' ends. */
+function endPoints(objs: DesignObject[]): Vec2[] {
+  return sewnOf(objs).flatMap((o) => {
+    const rails = satinRails(o);
+    if (rails) {
+      const n = Math.min(rails[0].length, rails[1].length) - 1;
+      return [mid(rails[0][0], rails[1][0]), mid(rails[0][n], rails[1][n])];
+    }
+    return endsOf(o) ?? [];
+  });
+}
+const nodes = (objs: DesignObject[]) => sewnOf(objs).flatMap((o) => o.paths.flatMap((sp) => sp.nodes.map((x) => x.p)));
+const distTo = (q: Vec2, pts: Vec2[]) => pts.reduce((d, p) => Math.min(d, len(sub(p, q))), Infinity);
+
+/** A letter of satin columns as one shape, for module m's autoEnds: the columns' outlines. */
+function asShape(objs: DesignObject[], id: string): { o: DesignObject; pieces: { rails: [Vec2[], Vec2[]] }[] } | null {
+  const pieces = sewnOf(objs).map((o) => satinRails(o));
+  if (!pieces.length || pieces.some((r) => !r)) return null;
+  const rails = pieces as [Vec2[], Vec2[]][];
+  const first = sewnOf(objs)[0];
+  const o = {
+    ...first,
+    id,
+    paths: rails.map(([a, b]) => ({ closed: true, nodes: [...a, ...[...b].reverse()].map((p) => ({ p })) })),
+    stitch: { ...first.stitch, type: "fill" },
+  } as DesignObject;
+  return { o, pieces: rails.map((r) => ({ rails: r })) };
+}
+
+/** The letters before and after letter i that have stitches (spaces have none). */
+function neighbours(letters: PlacedLetter[], i: number): { prev: DesignObject[] | null; next: DesignObject[] | null } {
+  const has = (k: number) => sewnOf(letters[k].objs).length > 0;
+  let p = i - 1;
+  while (p >= 0 && !has(p)) p--;
+  let n = i + 1;
+  while (n < letters.length && !has(n)) n++;
+  return { prev: p >= 0 ? sewnOf(letters[p].objs) : null, next: n < letters.length ? sewnOf(letters[n].objs) : null };
+}
+
+/** Letter i's start and end by the lettering's rule (no choice by hand yet). */
+export function ruleEnds(letters: PlacedLetter[], i: number, rule: EndsRule = "font"): { start: Vec2; end: Vec2 } | null {
+  const objs = letters[i].objs;
+  const base = glyphEnds(objs);
+  if (!base || rule === "font") return base;
+  const { prev, next } = neighbours(letters, i);
+  if (rule === "near") {
+    const shape = asShape(objs, `k.letter-${i}`);
+    if (shape) {
+      // module m's rule, as it is: the outline's point nearest the object sewn before, and after
+      const doc = { objects: [...(prev ?? []), shape.o, ...(next ?? [])] } as StitchDocument;
+      const e = autoEnds(doc, shape.o, shape.pieces);
+      return { start: prev ? e.start : base.start, end: next ? e.end : base.end };
+    }
+    const pts = endPoints(objs);
+    const near = (to: DesignObject[]) => pts.reduce((b, q) => (distTo(q, nodes(to)) < distTo(b, nodes(to)) ? q : b));
+    return { start: prev ? near(prev) : base.start, end: next ? near(next) : base.end };
+  }
+  // farther: the end point farthest from the letter before (start), from the letter after (end)
+  const pts = endPoints(objs);
+  const far = (to: DesignObject[], not?: Vec2) => {
+    const pool = pts.filter((q) => !not || !same(q, not, 0.05));
+    return (pool.length ? pool : pts).reduce((b, q) => (distTo(q, nodes(to)) > distTo(b, nodes(to)) ? q : b));
+  };
+  const start = prev ? far(prev) : base.start;
+  return { start, end: next ? far(next, start) : base.end };
+}
+
+/** Letter i's start and end: by the rule, or where the user moved them (that letter still the same character). */
+export function letterEnds(letters: PlacedLetter[], i: number, nova: LetteringNova = {}): { start: Vec2; end: Vec2 } | null {
+  const e = ruleEnds(letters, i, nova.ends ?? "font");
+  if (!e) return null;
+  const m = manualOf(nova, letters, i);
+  if (!m) return e;
+  return { start: (m.start && pointOf(letters[i].objs, m.start)) || e.start, end: (m.end && pointOf(letters[i].objs, m.end)) || e.end };
+}
+
+// --- sewing a letter ---------------------------------------------------------------------
+
+/** The letter is sewn in one go in the font's order: no jump, each object starting where the one before ended. */
+export function continuous(objs: DesignObject[]): boolean {
+  const s = sewnOf(objs);
+  for (let k = 0; k + 1 < s.length; k++) {
+    if (s[k].link === "jump" || s[k].trimAfter) return false;
+    const a = endsOf(s[k]);
+    const b = endsOf(s[k + 1]);
+    if (!a || !b || len(sub(a[1], b[0])) > CONTINUOUS) return false;
+  }
+  return true;
+}
+
+// The letters already sewn: the same glyph with the same S/E, wherever it stands, is not sewn again
+// (a letter added at the start moves the others: they come from here, moved to their place).
+type Sewn = { from: number; id: string; name: string | null; o: DesignObject }[];
+const sewnCache = new Map<string, Sewn>();
+const CACHE_MAX = 2000;
+let sewings = 0;
+/** How many letters were sewn (not taken from the cache) so far: for the tests of time. */
+export const sewCount = () => sewings;
+
+const shift = (v: Vec2 | undefined, d: Vec2): Vec2 | undefined => (v ? [v[0] + d[0], v[1] + d[1]] : undefined);
+function moved(o: DesignObject, d: Vec2): DesignObject {
+  const r = { ...o, paths: o.paths.map((sp) => ({ ...sp, nodes: sp.nodes.map((x) => ({ ...x, p: shift(x.p, d)!, ...(x.i ? { i: shift(x.i, d) } : {}), ...(x.o ? { o: shift(x.o, d) } : {}) })) })) } as DesignObject;
+  if (o.start) r.start = shift(o.start, d);
+  if (o.end) r.end = shift(o.end, d);
+  return r;
+}
+const r4 = (v: number) => Math.round(v * 1e4) / 1e4;
+function keyOf(objs: DesignObject[], S: Vec2, E: Vec2, origin: Vec2): string {
+  const d: Vec2 = [-origin[0], -origin[1]];
+  return JSON.stringify([
+    objs.map((o) => {
+      const { id: _i, name: _n, ...rest } = moved(o, d);
+      void _i, void _n;
+      return rest;
+    }),
+    [r4(S[0] - origin[0]), r4(S[1] - origin[1]), r4(E[0] - origin[0]), r4(E[1] - origin[1])],
+  ], (_k, v) => (typeof v === "number" ? r4(v) : v));
+}
+
+/**
+ * A letter sewn from S to E: the font's order when the letter is already sewn in one go from the
+ * font's S to the font's E; otherwise as a group of module m (satin) or reordered (tatami).
+ */
+export function sewLetter(objs: DesignObject[], S: Vec2, E: Vec2): DesignObject[] {
+  const base = glyphEnds(objs);
+  if (!base) return objs.map((o) => ({ ...o }));
+  if (same(S, base.start, 1e-4) && same(E, base.end, 1e-4) && continuous(objs)) return objs.map((o) => ({ ...o }));
+  const origin = sewnOf(objs)[0].paths.find((sp) => sp.nodes.length)!.nodes[0].p;
+  const key = keyOf(objs, S, E, origin);
+  let plan = sewnCache.get(key);
+  if (!plan) {
+    sewings++;
+    const out = sewGlyph(objs, S, E, "ltr");
+    // each object kept with the glyph object it comes from (its id and name follow that one's)
+    plan = out.map((o) => {
+      const from = objs.findIndex((x) => o.id === x.id || o.id.startsWith(`${x.id}-`));
+      const src = objs[from];
+      return { from, id: src ? o.id.slice(src.id.length) : o.id, name: src && o.name.startsWith(src.name) ? o.name.slice(src.name.length) : null, o: moved(o, [-origin[0], -origin[1]]) };
+    });
+    if (sewnCache.size >= CACHE_MAX) sewnCache.delete(sewnCache.keys().next().value!);
+    sewnCache.set(key, plan);
+  }
+  return plan.map(({ from, id, name, o }) => {
+    const src = objs[from];
+    return { ...moved(o, origin), id: src ? src.id + id : id, name: src && name !== null ? src.name + name : o.name } as DesignObject;
+  });
+}
+
+/** Between this letter and the next: trim, jump or joining stitch, on the letter's last object; unset: as it was. */
+function linked(objs: DesignObject[], link: LetterLink | undefined): DesignObject[] {
+  if (!link || !objs.length) return objs;
+  const k = objs.map((o) => o.visible !== false).lastIndexOf(true);
+  if (k < 0) return objs;
+  const { link: _l, ...rest } = objs[k];
+  void _l;
+  const last = (link === "trim" ? { ...rest, trimAfter: true } : { ...rest, trimAfter: false, link }) as DesignObject;
+  return [...objs.slice(0, k), last, ...objs.slice(k + 1)];
+}
+
+/** The whole lettering sewn letter by letter, by its choices: each letter's objects in their order. */
+export function sewLettering(letters: PlacedLetter[], nova: LetteringNova = {}): DesignObject[][] {
+  const lastSewn = letters.map((l) => sewnOf(l.objs).length > 0).lastIndexOf(true);
+  return letters.map((l, i) => {
+    const e = letterEnds(letters, i, nova);
+    const objs = e ? sewLetter(l.objs, e.start, e.end) : l.objs.map((o) => ({ ...o }));
+    return i < lastSewn ? linked(objs, nova.link) : objs;
+  });
+}
+
+// --- the lettering as the layout makes it --------------------------------------------------
+
+/** The letters of a lettering's objects (embroidery fonts: text.letter), in order; null: none. */
+export function lettersOf(objs: DesignObject[]): PlacedLetter[] | null {
+  const out: PlacedLetter[] = [];
+  for (const o of objs) {
+    const n = o.text?.letter;
+    if (n === undefined) return null;
+    const last = out[out.length - 1];
+    if (last && last.letter === n) last.objs.push(o);
+    else out.push({ letter: n, char: o.text?.glyph ?? "", objs: [o] });
+  }
+  return out.length ? out : null;
+}
+
+/** The characters of the letters, letter 1 first (text.letter), for carryManual. */
+const charsOf = (letters: PlacedLetter[]): string[] => {
+  const out: string[] = [];
+  for (const l of letters) out[l.letter - 1] = l.char;
+  return Array.from(out, (c) => c ?? "");
+};
+
+/**
+ * The lettering «a rami» as the layout makes it (module 0's text pass, after layoutText): each
+ * letter sewn by the lettering's choices. `before`: the lettering's objects before the edit; the
+ * starts and ends by hand follow the letters still there (renumbered). Returns the objects and the
+ * spec (changed only when the choices by hand were renumbered or lost). Not an embroidery font, or
+ * nothing to change: the same objects.
+ */
+export function letteringPass(spec: TextSpec, objs: DesignObject[], before?: DesignObject[]): { objs: DesignObject[]; spec: TextSpec } {
+  const letters = lettersOf(objs);
+  if (!letters) return { objs, spec };
+  keepBase(spec.group, letters);
+  const given = (spec.nova ?? {}) as LetteringNova;
+  let nova = given;
+  const old = before && lettersOf(before);
+  if (old && nova.manual && Object.keys(nova.manual).length) {
+    const manual = carryManual(charsOf(old), charsOf(letters), nova.manual);
+    if (JSON.stringify(manual) !== JSON.stringify(nova.manual)) {
+      nova = { ...nova, manual };
+      if (!Object.keys(manual).length) delete nova.manual;
+    }
+  }
+  const next: TextSpec = nova === given ? spec : { ...spec, nova: nova as TextNova };
+  const sewn = sewLettering(letters, nova);
+  const out = sewn.flatMap((group, i) => {
+    const text = letters[i].objs[0].text!;
+    // the links added inside a letter belong to it (its spec, its number and glyph); every object gets
+    // the one nova of the spec (letters from the cache carry an earlier, equal copy): module 0's
+    // settleTexts compares it by identity, and a lettering whose members differ becomes plain shapes
+    return group.map((o) => {
+      const own = { ...(o.text ?? text) };
+      if (next.nova) own.nova = next.nova;
+      else delete own.nova;
+      return { ...o, text: own } as DesignObject;
+    });
+  });
+  return { objs: out, spec: next };
+}
+
+// --- the lettering in the document: the markers and commands of module b (06/12) ------------
+//
+// Module b draws each letter's S and E on the canvas and lets the user drag them (or double-click to
+// put them back): it reads the objects in the document (sewn: parts and links included) through
+// letterMarkers and snapToLetter, and changes the lettering only through the two commands below, by
+// letter number (text.letter, from 1). A place by hand is kept on the letter as the layout makes it
+// (the font's pieces, in the font's order), so the commands work on the letters of the last layout
+// (baseLetters), not on the sewn objects.
+
+/** A link added inside a letter when it was sewn (it has no S/E of its own). */
+export const isLetterLink = (o: DesignObject): boolean => /-(ltr|rtl)\d+$/.test(o.id);
+
+const lineOfLetter = (objs: DesignObject[]) => sewnOf(objs).filter((o) => !isLetterLink(o));
+
+/** Each letter's S and E as sewn in the document, and which of them were set by hand; null: not a lettering «a rami». */
+export function letterMarkers(objs: DesignObject[]): { letter: number; char: string; start: Vec2; end: Vec2; manual: { start: boolean; end: boolean } }[] | null {
+  const letters = lettersOf(objs);
+  if (!letters) return null;
+  const nova = (objs[0].text?.nova ?? {}) as LetteringNova;
+  return letters.flatMap((l, i) => {
+    const s = sewnOf(l.objs);
+    const a = s.length ? endsOf(s[0]) : null;
+    const b = s.length ? endsOf(s[s.length - 1]) : null;
+    if (!a || !b) return [];
+    const m = manualOf(nova, letters, i);
+    return [{ letter: l.letter, char: l.char, start: a[0], end: b[1], manual: { start: !!m?.start, end: !!m?.end } }];
+  });
+}
+
+/** The point of letter `letter`'s shape nearest p (a marker dragged along it); null: no such letter. */
+export function snapToLetter(objs: DesignObject[], letter: number, p: Vec2): Vec2 | null {
+  const l = lettersOf(objs)?.find((x) => x.letter === letter);
+  if (!l) return null;
+  const pieces = lineOfLetter(l.objs);
+  const ref = refOf(pieces, p);
+  return ref && pointOf(pieces, ref);
+}
+
+// The letters of each lettering as the layout last made them (before sewing), by text.group.
+const bases = new Map<string, PlacedLetter[]>();
+const BASES_MAX = 200;
+/** Keep a lettering's letters as the layout made them (the pass, and the opening of a design). */
+export function keepBase(group: string, letters: PlacedLetter[]): void {
+  bases.delete(group);
+  if (bases.size >= BASES_MAX) bases.delete(bases.keys().next().value!);
+  bases.set(group, letters);
+}
+/** The lettering's letters as the layout made them, if they still are the ones in the document. */
+export function baseLetters(group: string, objs: DesignObject[]): PlacedLetter[] | null {
+  const base = bases.get(group);
+  const now = lettersOf(objs);
+  if (!base || !now || base.length !== now.length) return null;
+  return base.every((l, i) => l.letter === now[i].letter && l.char === now[i].char) ? base : null;
+}
+
+/** The same nova on every member (one object: the letters must keep sharing one spec). */
+function withNova(doc: StitchDocument, group: string, nova: LetteringNova): StitchDocument {
+  const shared = nova as TextNova;
+  return { ...doc, objects: doc.objects.map((o) => (o.text?.group === group ? ({ ...o, text: { ...o.text, nova: shared } } as DesignObject) : o)) };
+}
+const membersOf = (doc: StitchDocument, group: string) => doc.objects.filter((o) => o.text?.group === group);
+
+/** k.lettering.split: «Spezza in caratteri» (module b's menu): nova.split on the whole lettering; once true, it stays. */
+export function splitLettering(doc: StitchDocument, p: { group: string }): StitchDocument {
+  const objs = membersOf(doc, p.group);
+  if (!objs.length || !lettersOf(objs)) return doc;
+  const nova = (objs[0].text!.nova ?? {}) as LetteringNova;
+  if (nova.split && objs.every((o) => (o.text!.nova as LetteringNova | undefined)?.split)) return doc;
+  return withNova(doc, p.group, { ...nova, split: true });
+}
+
+export interface SetEndsParams {
+  group: string;
+  /** text.letter, from 1. */
+  letter: number;
+  /** A point in design mm (snapped to the letter here): kept by hand; null: back to the font or the rule; absent: unchanged. */
+  start?: Vec2 | null;
+  end?: Vec2 | null;
+}
+
+/** k.lettering.setEnds: a letter's S and/or E moved by hand (module b's markers), or put back (double click). */
+export function setLetterEnds(doc: StitchDocument, p: SetEndsParams): StitchDocument {
+  const objs = membersOf(doc, p.group);
+  const letters = objs.length ? baseLetters(p.group, objs) : null;
+  const i = letters ? letters.findIndex((l) => l.letter === p.letter) : -1;
+  if (!letters || i < 0) return doc;
+  const given = (objs[0].text!.nova ?? {}) as LetteringNova;
+  let nova = given;
+  for (const which of ["start", "end"] as const) {
+    const v = p[which];
+    if (v === undefined) continue;
+    nova = v === null ? resetManual(nova, letters, i, which) : setManual(nova, letters, i, which, v);
+  }
+  if (nova === given) return doc;
+  if (nova.manual && !Object.keys(nova.manual).length) {
+    nova = { ...nova };
+    delete nova.manual;
+  }
+  return withNova(doc, p.group, nova);
+}
