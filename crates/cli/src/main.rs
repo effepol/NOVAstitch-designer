@@ -7,6 +7,7 @@
 //! novastitch info design.svg                       # stitch count, colours, time, thread
 //! novastitch digitize photo.png out.dst --colors 6 --width 90
 //! novastitch optimize in.svg out.svg               # fewer colour changes & jumps
+//! novastitch mcp                                  # the assistant's server, started by an assistant app
 //! ```
 
 use std::io::Write;
@@ -143,7 +144,7 @@ fn run(args: Vec<String>) -> Result<(), String> {
         }
         _ => {
             eprintln!(
-                "novastitch {} (NOVAstitch Designer)\n\nUSAGE:\n  novastitch convert <in> <out>\n  novastitch info <file>\n  novastitch optimize <in> <out>\n  novastitch digitize <image> <out> [--colors N] [--width MM]\n  novastitch formats",
+                "novastitch {} (NOVAstitch Designer)\n\nUSAGE:\n  novastitch convert <in> <out>\n  novastitch info <file>\n  novastitch optimize <in> <out>\n  novastitch digitize <image> <out> [--colors N] [--width MM]\n  novastitch formats\n  novastitch mcp          the assistant's server (see COMMAND-LINE.md)",
                 env!("CARGO_PKG_VERSION")
             );
             return Err(String::new());
