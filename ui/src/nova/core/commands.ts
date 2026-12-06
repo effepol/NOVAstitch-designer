@@ -13,8 +13,14 @@ export interface Command<P = unknown> {
   label: { it: string; en: string };
   /** Applied by the program (fabric preset, Assisted rules): not a manual edit. */
   system?: boolean;
+  /**
+   * NOVAstitch (06/12): work that takes time (a font loading, letters laid out), done before the step,
+   * on the design as it is then; what it gives is apply's third argument. Pure as apply is: no effect
+   * on the design or the store. A command with prepare runs only through runCommandAsync.
+   */
+  prepare?(doc: StitchDocument, params: P): Promise<unknown>;
   /** Pure: no effect outside the document it returns. */
-  apply(doc: StitchDocument, params: P): StitchDocument;
+  apply(doc: StitchDocument, params: P, prepared?: unknown): StitchDocument;
 }
 
 /**
@@ -54,8 +60,25 @@ export const getCommand = (id: string): Command<unknown> | undefined => commands
 export function runCommand<P>(id: string, params: P): void {
   const cmd = commands.get(id) as Command<P> | undefined;
   if (!cmd) throw new Error(`Unknown command "${id}"`);
+  if (cmd.prepare) throw new Error(`Command "${id}" prepares its work first: run it with runCommandAsync`);
+  step(cmd, params, undefined);
+}
+
+/**
+ * NOVAstitch (06/12): run a registered command whose work takes time. prepare runs first, on the design
+ * as it is then; the step itself is one commit, as runCommand's, on the design as it is when prepare
+ * ends (apply refuses with a CommandError if what it prepared no longer fits). Any command runs here.
+ */
+export async function runCommandAsync<P>(id: string, params: P): Promise<void> {
+  const cmd = commands.get(id) as Command<P> | undefined;
+  if (!cmd) throw new Error(`Unknown command "${id}"`);
+  const prepared = cmd.prepare ? await cmd.prepare(useStore.getState().doc, params) : undefined;
+  step(cmd, params, prepared);
+}
+
+function step<P>(cmd: Command<P>, params: P, prepared: unknown): void {
   const store = useStore.getState();
-  const next = cmd.apply(store.doc, params);
+  const next = cmd.apply(store.doc, params, prepared);
   if (next !== store.doc) withRunning({ id: cmd.id, system: !!cmd.system }, () => store.commit(() => next));
-  emit("command.executed", { id, params });
+  emit("command.executed", { id: cmd.id, params });
 }
