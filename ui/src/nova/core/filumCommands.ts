@@ -218,15 +218,28 @@ function stitchSet(d: StitchDocument, p: StitchSetParams): StitchDocument {
     const r = checkStitchPatch(o.stitch, p.patch);
     if (!r.ok) throw new CommandError(r.code, r.reason, r.field);
   }
-  return withStitchPatch(d, objs.map((o) => o.id), p.patch as StitchPatch);
+  // values the objects already have change nothing: no new design, so no undo step (module p, 06/12)
+  const patch = p.patch;
+  const same = (o: DesignObject) => Object.keys(patch).every((k) => JSON.stringify((o.stitch as unknown as Record<string, unknown>)[k]) === JSON.stringify(patch[k]));
+  if (objs.every(same)) return d;
+  return withStitchPatch(d, objs.map((o) => o.id), patch as StitchPatch);
 }
 
 // ---------------------------------------------------------------------------
 // 0.objects.delete, 0.objects.duplicate
 
+/**
+ * What 0.objects.delete will do with `ids` (module p, 06/12): the unlocked ones go, the locked ones are
+ * skipped, as Delete leaves them. Ids in the design's order; read before running the command to say how
+ * many were skipped. Refused as the command is (no ids, an id not found, all locked).
+ */
+export function deleteReport(d: StitchDocument, ids: unknown): { deleted: string[]; skipped: string[] } {
+  const deleted = unlockedOf(d, ids).map((o) => o.id);
+  return { deleted, skipped: objectsOf(d, ids).filter((o) => o.locked).map((o) => o.id) };
+}
+
 function deleteObjects(d: StitchDocument, p: { ids: string[] }): StitchDocument {
-  unlockedOf(d, p?.ids);
-  return withObjectsDeleted(d, new Set(p.ids));
+  return withObjectsDeleted(d, new Set(deleteReport(d, p?.ids).deleted));
 }
 
 /** The copies' ids are new (as Duplicate's): the bridge finds them as the objects the step added. */

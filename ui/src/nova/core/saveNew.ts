@@ -32,6 +32,12 @@ export function assistantPath(source: string, n: number): string {
   return `${dir}${t("core.saveNew.name", { name: original(stem(name)), n })}.nsd`;
 }
 
+/**
+ * Its name (module p, 06/12), as the named commands' («0.<thing>.<action>»): it is not one of them, since
+ * saving changes no design and leaves no undo step, but the assistant and the record call it by this.
+ */
+export const SAVE_AS_NEW = { id: "0.file.saveAsNew", label: { it: "Salva come nuovo", en: "Save as new" } } as const;
+
 const MAX_TRIES = 999;
 
 /** Saves the open design as a new file; the path written, or null if the Save dialog was cancelled. */

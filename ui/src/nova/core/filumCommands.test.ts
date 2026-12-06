@@ -12,7 +12,7 @@ import { allStitchStyles, withStyle } from "../../components/StitchPanel";
 import { transformObjects } from "../../components/TransformPanel";
 import type { StitchDocument } from "../../types";
 import { CommandError, getCommand, runCommand } from "./commands";
-import { installFilumCommands } from "./filumCommands";
+import { deleteReport, installFilumCommands } from "./filumCommands";
 import { blankObject, shapeToolObject } from "./filumObjects";
 import { holdDrag, isDragging, registerDragProbe } from "./dragging";
 import { newDesignByCommand } from "./newDesignCommand";
@@ -165,6 +165,15 @@ refused("shading (panel only)", "0.stitch.style", { ids: ["sq"], style: "shading
 compare("4 0.stitch.set", () => S().updateStitch(["sq"], { rowSpacing: 0.3, angle: 30 }), "0.stitch.set", { ids: ["sq"], patch: { rowSpacing: 0.3, angle: 30 } });
 refused("a value out of its limits", "0.stitch.set", { ids: ["sq"], patch: { rowSpacing: 2 } }, "out_of_range", "rowSpacing", "rowSpacing: 2 mm è sopra il massimo, 1.2 mm");
 refused("the type (it goes by style)", "0.stitch.set", { ids: ["sq"], patch: { type: "satin" } }, "bad_params", "patch");
+// phase 2 (module p, 06/12): values the objects already have change nothing, and leave no undo step
+reset();
+const sameSq = (start().objects.find((o) => o.id === "sq")!.stitch as unknown as Record<string, unknown>);
+const sameKey = Object.keys(sameSq).find((k) => k !== "type" && typeof sameSq[k] === "number")!;
+runCommand("0.stitch.set", { ids: ["sq"], patch: { [sameKey]: sameSq[sameKey] } });
+check(S().past.length === 0 && json(S().doc) === json(start()), "0.stitch.set with the values the object has: no undo step");
+runCommand("0.stitch.set", { ids: ["sq"], patch: { rowSpacing: 0.3 } });
+runCommand("0.stitch.set", { ids: ["sq"], patch: { rowSpacing: 0.3 } });
+check(S().past.length === 1, "the same values twice: one undo step");
 
 // 5 0.objects.delete: Delete (deleteSelection), locked objects stay
 compare(
@@ -179,6 +188,11 @@ compare(
 reset();
 runCommand("0.objects.delete", { ids: ["sq", "ci"] });
 check(S().doc.objects.map((o) => o.id).join() === "ln,ci", "the square goes, the locked circle stays");
+// phase 2 (module p, 06/12): how many were skipped, said before the step
+check(JSON.stringify(deleteReport(start(), ["sq", "ci"])) === JSON.stringify({ deleted: ["sq"], skipped: ["ci"] }), "the report: the square deleted, the locked circle skipped");
+check(JSON.stringify(deleteReport(start(), ["sq", "ln"])) === JSON.stringify({ deleted: ["sq", "ln"], skipped: [] }), "nothing locked: nothing skipped");
+reset();
+refused("all locked", "0.objects.delete", { ids: ["ci"] }, "locked", "ids");
 
 // 6 0.objects.duplicate: Duplicate (duplicateSelection); the copies have new ids
 const noIds = (d: StitchDocument) => JSON.stringify({ ...d, objects: d.objects.map((o) => ({ ...o, id: "" })) });
