@@ -16,6 +16,7 @@ import { addShape, newDesign, redo, setStitch, transform, undo } from "./tools/e
 import { deleteObjects, duplicateObjects, selectObjects, setThread } from "./tools/objects";
 import { readWarnings, stitchCount } from "./tools/plan";
 import { setConnection, setOrder, setStartEnd, setTies } from "./tools/order";
+import { listVarieties, setVariety } from "./tools/varieties";
 import { exportDesign, saveAsNewFile } from "./tools/files";
 import { programStatus } from "./tools/status";
 import { AssistantSettings, type SettingsSide } from "./Settings";
@@ -43,6 +44,8 @@ export function installTools(): () => void {
     registerTool("set_start_end", setStartEnd),
     registerTool("set_ties", setTies),
     registerTool("set_connection", setConnection),
+    registerTool("list_varieties", () => listVarieties()),
+    registerTool("set_variety", setVariety),
     registerTool("save_as_new", () => saveAsNewFile()),
     registerTool("export_design", (a) => exportDesign(a)),
   ];

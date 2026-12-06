@@ -76,5 +76,12 @@
   "p.tool.area_not_point": "With Indica the user marked an area, not a point: a click on a point is needed.",
   "p.tool.point_outside": "The point is outside the hoop.",
   "p.tool.assisted_ties": "In Assisted mode the program keeps lock stitches at both ends: they are not changed.",
-  "p.tool.assisted_link": "In Assisted mode the program decides the connection to the next object: it is not changed."
+  "p.tool.assisted_link": "In Assisted mode the program decides the connection to the next object: it is not changed.",
+  "p.tool.variety_nothing": "Nothing to change: give variety, random or bisatin.",
+  "p.tool.variety_none": "“{name}” takes no variety: only tatami and satin have them.",
+  "p.tool.variety_mixed": "The objects must be all tatami or all satin.",
+  "p.tool.variety_unknown": "There is no variety “{id}”: see list_varieties.",
+  "p.tool.variety_kind": "The variety “{id}” is not for {kind}.",
+  "p.tool.variety_random_carve": "«Random» does not go with a carving: first choose a variety or «normale».",
+  "p.tool.variety_bisatin": "Bisatin is for satin only."
 }

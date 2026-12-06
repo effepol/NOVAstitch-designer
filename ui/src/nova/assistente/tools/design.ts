@@ -9,6 +9,7 @@ import { allStitchStyles, hasClosedPath, isFillStyle } from "../../../components
 import type { DesignObject } from "../../../types";
 import { getIndicated } from "../indica";
 import { sewingOf } from "./order";
+import { varietyOf } from "./varieties";
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
 
@@ -43,6 +44,7 @@ export function readDesign(): Record<string, unknown> {
       visible: o.visible,
       values: o.stitch,
       ...sewingOf(o),
+      variety: varietyOf(o.stitch),
     })),
     selection: s.selection,
     indicated: getIndicated(),
