@@ -291,6 +291,101 @@
         "properties": {},
         "additionalProperties": false
       }
+    },
+    {
+      "name": "select_objects",
+      "title": "Seleziona",
+      "where": "program",
+      "description": "Select objects in the program, as clicking them: the user sees them selected, and the tools that take ids use the selection when ids are left out. Not an Undo step (the selection is not part of the design). ids: the objects to select ([] selects nothing); all: every visible object.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The objects to select; [] clears the selection."
+          },
+          "all": {
+            "type": "boolean",
+            "description": "true: every visible object."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "delete_objects",
+      "title": "Elimina",
+      "where": "program",
+      "description": "Delete objects, as the Delete key: one Undo step. A locked object is never deleted: if one of them is locked the request is refused and nothing is deleted.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "description": "The objects' ids (from read_design). Left out: the objects the user has selected."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "duplicate_objects",
+      "title": "Duplica",
+      "where": "program",
+      "description": "Duplicate objects, as Duplicate: the copies go 5 mm right and down, named «… copy», and are selected. One Undo step. Returns the copies' ids.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "description": "The objects' ids (from read_design). Left out: the objects the user has selected."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "set_thread",
+      "title": "Filo e colore",
+      "where": "program",
+      "description": "Give objects a thread: either a thread of the design (thread: its id, from read_design) or a colour (color: #rrggbb), which uses the design's thread of that colour or adds a new one (name: its name, else the colour). One Undo step. Locked objects are left.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "description": "The objects' ids (from read_design). Left out: the objects the user has selected."
+          },
+          "thread": {
+            "type": "string",
+            "description": "A thread id of the design. Not with color."
+          },
+          "color": {
+            "type": "string",
+            "description": "A colour #rrggbb. Not with thread."
+          },
+          "name": {
+            "type": "string",
+            "description": "With color: the new thread's name."
+          }
+        },
+        "additionalProperties": false
+      }
     }
   ]
 }

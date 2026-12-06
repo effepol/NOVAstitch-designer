@@ -55,5 +55,8 @@
   "p.tool.nothing_to_redo": "Non c'è niente da ripetere.",
   "p.tool.design_kept": "L'utente ha tenuto il disegno aperto: niente è cambiato.",
   "p.tool.unknown_value": "Il punto di «{name}» non ha il valore «{field}»: i nomi sono quelli di «values» in read_design.",
-  "p.tool.value_kind": "Il valore «{field}» deve essere {kind}."
+  "p.tool.value_kind": "Il valore «{field}» deve essere {kind}.",
+  "p.tool.all_or_ids": "Indica «all» oppure «ids», non tutti e due.",
+  "p.tool.not_found": "Nel disegno non c'è l'oggetto «{id}».",
+  "p.tool.locked": "«{name}» è bloccato: l'utente lo deve sbloccare prima."
 }
