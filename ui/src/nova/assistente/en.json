@@ -90,5 +90,8 @@
   "p.tool.underlay_fill_only": "“{field}” is for fills only.",
   "p.tool.underlay_only_on": "“{field}” goes only with mode «on».",
   "p.tool.underlay_on_nothing": "With mode «on» at least one kind of underlay must be on: to take them all away use «off».",
-  "p.tool.underlay_fabric_adds": "Underlay off, but this fabric adds it all the same."
+  "p.tool.underlay_fabric_adds": "Underlay off, but this fabric adds it all the same.",
+  "p.tool.text_none": "The program made no letters: nothing was added.",
+  "p.tool.text_not_found": "There is no lettering “{group}” in the design.",
+  "p.tool.text_nothing": "Nothing to change: give text, font, height or the spacings."
 }

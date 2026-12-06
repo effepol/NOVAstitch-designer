@@ -11,6 +11,7 @@ import { getIndicated } from "../indica";
 import { sewingOf } from "./order";
 import { varietyOf } from "./varieties";
 import { underlayOf } from "./underlay";
+import { letterings } from "./text";
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
 
@@ -48,6 +49,7 @@ export function readDesign(): Record<string, unknown> {
       variety: varietyOf(o.stitch),
       underlay: underlayOf(o.stitch),
     })),
+    letterings: letterings(d.objects),
     selection: s.selection,
     indicated: getIndicated(),
     styles: allStitchStyles().map((st) => ({ id: st.id, name: st.label, closed_shapes_only: isFillStyle(st) })),
