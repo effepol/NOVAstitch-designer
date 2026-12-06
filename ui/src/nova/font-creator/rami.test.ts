@@ -23,6 +23,7 @@
 import { check, done } from "../core/testkit";
 import type { DesignObject, Vec2 } from "../../types";
 import { fillRect, satin } from "./fontkit";
+import { letteringDoc } from "./letteringFixture";
 import { glyphEnds } from "./rtl";
 import type { TextSpec } from "../../lib/text";
 import { baseLetters, isLetterLink, letterMarkers, setLetterEnds, snapToLetter, splitLettering, carryManual, continuous, letteringPass, lettersOf, letterEnds, pointOf, refOf, resetManual, ruleEnds, sewCount, sewLetter, sewLettering, setManual, type LetteringNova, type PlacedLetter } from "./lettering";
@@ -218,5 +219,9 @@ check(!!se2.objects[0].text?.nova?.manual?.["1"]?.start && !!se2.objects[0].text
 const back = setLetterEnds(se2, { group: "g1", letter: 1, start: null, end: null });
 check(!back.objects[0].text?.nova?.manual, "k.58 null for both: back to the font, the letter's entry gone");
 check(setLetterEnds(doc, { group: "g1", letter: 9, start: [0, 0] }) === doc && setLetterEnds(doc, { group: "g1", letter: 1, end: null }) === doc && setLetterEnds(doc, { group: "none", letter: 1, start: [0, 0] }) === doc, "k.58 no such letter, nothing to put back, no such lettering: the same document");
+
+const fx = letteringDoc();
+const fxSet = setLetterEnds(fx.doc, { group: fx.group, letter: 3, end: [27, 10] });
+check(letterMarkers(fx.doc.objects)?.length === 4 && fx.doc.objects.some(isLetterLink) && fxSet !== fx.doc, "k.58 the fixture for other modules (letteringDoc): «ciao», links inside its letters, setEnds works on it");
 
 done("the lettering «a rami»: the letter's sewing (k.41–k.48, k.57, k.58)");
