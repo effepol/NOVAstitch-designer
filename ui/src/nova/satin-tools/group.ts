@@ -67,7 +67,7 @@ function withSource(doc: StitchDocument, g: SplitGroup): StitchDocument | null {
  */
 export const isOldGroup = (g: SplitGroup): boolean => g.overlap === undefined;
 
-type Over = { cuts?: Line[]; rungs?: Line[]; laps?: Line[]; start?: Vec2 | null; end?: Vec2 | null; overlap?: number; offers?: boolean };
+type Over = { cuts?: Line[]; rungs?: Line[]; laps?: Line[]; start?: Vec2 | null; end?: Vec2 | null; overlap?: number; offers?: boolean; piecesOnly?: boolean };
 
 /** What making the group again would give (null: its shape is gone); a plan with `blocked` pieces changes nothing. */
 export function groupPlan(doc: StitchDocument, g: SplitGroup, over: Over = {}): SplitPlan | null {
@@ -86,6 +86,7 @@ export function groupPlan(doc: StitchDocument, g: SplitGroup, over: Over = {}): 
     // an old group takes the fabric's overlap
     overlap: over.overlap ?? g.overlap,
     ...(over.offers === false ? { offers: false } : {}),
+    ...(over.piecesOnly ? { piecesOnly: true } : {}),
   });
 }
 

@@ -1,34 +1,50 @@
 # 4.8 Direzione dei punti
 
-In una colonna satin i punti vanno dritti da un bordo all'altro. Con lo strumento **Direzione dei punti** (`D`) metti delle **guide di direzione**: linee attraverso la colonna che danno lì l'angolo dei punti. Tra una guida e l'altra l'angolo cambia piano piano. Servono nelle curve, nelle punte e nelle lettere, dove i punti dritti si vedono male.
+In una colonna satin i punti vanno dritti da un bordo all'altro. Con lo strumento **Direzioni** (`D`) metti delle **guide di direzione**: linee attraverso la colonna che danno lì l'angolo dei punti. Tra una guida e l'altra l'angolo cambia piano piano. Servono nelle curve, nelle punte e nelle lettere, dove i punti dritti si vedono male.
 
-Le guide sono per le colonne satin. Per i riempimenti la direzione si dà in altri modi (vedi sotto).
+**Direzioni** prende il posto dello strumento **Direzione dei punti** delle versioni precedenti, con lo stesso tasto. Le guide sono per le colonne satin. Su un gruppo «Dividi e dirigi» lo stesso strumento lavora sulle linee di direzione del gruppo ([5.3](05-03-split-direct.it.md#solo-le-linee-di-direzione-lo-strumento-direzioni)). Per i riempimenti la direzione si dà in altri modi (vedi sotto).
 
 ## Aprire lo strumento
 
 - Tasto `D`;
-- **Strumenti ▸ Direzione dei punti** o **Punto ▸ Direzione dei punti**;
-- il pulsante nella barra degli strumenti;
+- il pulsante nella barra degli strumenti, dopo **Colonna satin**. Il suo suggerimento dice: «Direzioni: sul satin, clic o trascinamento di traverso per una guida (Maiusc: passi di 15°), trascina i capi per girarla, Alt-clic la cancella; su un gruppo «Dividi e dirigi» le sue linee di direzione. Un clic su una linea la seleziona, Canc la cancella (D)»;
+- la stessa voce nel menu **Strumenti**;
 - dal pannello **Proprietà** di un satin, riga **Direzione**, pulsante **Modifica**.
 
 ## Passo per passo
 
-1. Premi `D` e clicca una colonna satin per sceglierla.
-2. Trascina attraverso la colonna: nasce una guida lungo la linea che hai tracciato. Con `Maiusc` l'angolo va a passi di 15°. Un semplice clic mette una guida dritta attraverso la colonna in quel punto.
-3. Trascina un'estremità di una guida per girarla: un'etichetta mostra l'angolo in gradi.
+1. Con **Seleziona** scegli la colonna satin e premi `D`. In basso sulla tela il programma scrive: «Direzioni · clic o trascina di traverso per una guida · Maiusc: 15° · Alt-clic la cancella · Canc cancella quella selezionata».
+2. Trascina attraverso la colonna: nasce una guida lungo la linea che hai tracciato. Con `Maiusc` l'angolo va a passi di 15°. Un semplice clic mette una guida dritta attraverso la colonna in quel punto. La guida appena messa resta selezionata: se non va bene, `Canc` la cancella.
+3. Trascina un'estremità di una guida (i pallini gialli) per girarla attorno all'altra estremità; anche qui `Maiusc` dà passi di 15°.
 4. Trascina il corpo di una guida per spostarla lungo la colonna.
-5. `Alt`+clic su una guida la elimina.
-6. Clicca un altro satin per passare a quello.
+5. Premi `2` per la vista punti e guarda come girano i punti.
 
-Cliccando un riempimento o un altro oggetto che non è un satin, il programma dice «Le guide di direzione sono per le colonne satin».
+Le guide sono rosse, le loro estremità gialle, come le linee di direzione di **Dividi e dirigi**.
 
-## La barra contestuale
+Se premi `D` senza un satin selezionato, la scritta dice «Direzioni · seleziona un satin o un gruppo «Dividi e dirigi»». Un clic su una colonna satin la sceglie e mette subito una guida in quel punto; lo stesso succede cliccando un altro satin mentre ne hai uno scelto.
 
-In alto, la barra dice quante guide ha il satin scelto («{n} guide»), o **Attraverso** se non ne ha, e ricorda i comandi: «Trascina attraverso un satin per guidare l'angolo dei punti · trascina un'estremità per girarla · Alt-clic per eliminare · Maiusc: passi di 15°». Il cestino toglie tutte le guide: i punti tornano dritti attraverso la colonna.
+Con un satin scelto, ogni clic o trascinamento che non cade su un altro satin vale per quello scelto: puoi cominciare a trascinare anche fuori dalla colonna.
 
-Nella stessa barra ci sono i pulsanti degli angoli (**Normale**, **Mitrale**, **A cappuccio**, **Sovrapposto**), che mettono guide e tagli in tutti gli angoli vivi del satin: sono spiegati nel capitolo 5.
+Se nessun satin è scelto e clicchi un riempimento o un altro oggetto che non è un satin, il programma lo seleziona e dice solo «Le guide di direzione sono per le colonne satin»: lo strumento non fa altro.
 
-Le stesse informazioni sono nel pannello **Proprietà**, alla riga **Direzione**.
+## Selezionare e cancellare una guida
+
+| Azione | Come |
+|---|---|
+| Selezionare una guida | Clic sulla guida: le sue estremità diventano bianche e più grandi |
+| Cancellare la guida selezionata | `Canc` |
+| Cancellare una guida senza selezionarla | `Alt`+clic sulla guida |
+| Togliere l'ultima guida | `Backspace` |
+| Togliere la selezione | `Esc` |
+| Togliere tutte le guide | Il cestino nel pannello **Proprietà**, riga **Direzione** |
+
+## La riga Direzione nel pannello Proprietà
+
+Nel pannello **Proprietà** di un satin, la riga **Direzione** dice quante guide ha il satin, o **Attraverso** se non ne ha. Ha:
+
+- **Modifica** («Modifica le guide sulla tela (D)»): sceglie lo strumento **Direzioni**; mentre lo strumento è attivo il pulsante non compare;
+- i pulsanti degli angoli (**Normale**, **Mitrale**, **A cappuccio**, **Sovrapposto**), che mettono guide e tagli in tutti gli angoli vivi del satin ([5.4](05-04-corners.it.md));
+- il cestino, se ci sono guide: «Togli tutte le guide: di nuovo punti dritti attraverso la colonna».
 
 ## La direzione dei riempimenti
 
@@ -38,14 +54,15 @@ Le stesse informazioni sono nel pannello **Proprietà**, alla riga **Direzione**
 
 ## Esempio: una curva a U in satin
 
-1. Disegna una colonna satin a forma di U.
-2. Premi `D` e clicca la colonna.
+1. Disegna una colonna satin a forma di U e lasciala selezionata.
+2. Premi `D`.
 3. In fondo alla curva trascina una guida dal bordo interno a quello esterno, puntata verso il centro della curva.
-4. Metti una guida all'inizio e una alla fine della curva, dritte attraverso la colonna.
+4. Clicca all'inizio e alla fine della curva: due guide dritte attraverso la colonna.
 5. Premi `2` per la vista punti: i punti si aprono a ventaglio nella curva.
 
 ## Errori tipici
 
 - **«Lo strumento non fa niente sul riempimento».** Le guide sono solo per i satin: per un riempimento usa l'**Angolo**.
+- **«Ho cliccato e mi è comparsa una guida».** Un clic sulla colonna mette una guida dritta in quel punto: per toglierla premi `Backspace`, o cliccala e premi `Canc`.
 - **«I punti girano dove non volevo».** Tra due guide l'angolo cambia piano piano: aggiungi una guida dove la direzione deve restare ferma.
-- **«Non riesco a togliere una guida».** Usa `Alt`+clic sulla guida, o il cestino per toglierle tutte.
+- **«Non trovo più Direzione dei punti».** Ora si chiama **Direzioni**: stesso tasto `D`, stesso posto nella barra.

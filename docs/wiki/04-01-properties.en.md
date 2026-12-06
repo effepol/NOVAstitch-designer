@@ -32,6 +32,8 @@ Click a card. The cards depend on the shape:
 
 Open lines cannot become fills. Moving to another stitch type, the settings start from that type's starting values; between **Run**, **Triple** and **Heavy** the other settings stay. **No stitches (guide)**, at the bottom, makes the object a guide that is not stitched.
 
+The **Carved** card makes a tatami with a carving, the embossed pattern of the needle points. The carving is changed, or removed, in the **Variety** row: the tatami's settings have no separate **Carving** field ([4.7](04-07-varieties.en.md#carving)).
+
 **Manual stitch** objects have no cards: only «Manual stitches (imported)» is shown ([4.3](04-03-manual.en.md)).
 
 ### Defaults

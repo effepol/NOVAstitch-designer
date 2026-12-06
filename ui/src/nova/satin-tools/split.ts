@@ -1,5 +1,5 @@
 // Module m — «Dividi e dirigi»: on the selected shape the user draws cut
-// lines (brown) and direction lines (red). m.split.apply cuts the shape where
+// lines (green) and direction lines (red). m.split.apply cuts the shape where
 // the cut lines cross it and turns each part into a two-rail satin whose
 // stitches follow the part's direction line. Nothing is chosen by the
 // program: where to cut and which way to sew is what the user drew; only a
@@ -54,7 +54,7 @@ export type Line = [Vec2, Vec2];
 export interface SplitParams {
   /** The shape to split (a fill: closed outlines). */
   id: string;
-  /** Cut lines (brown), each a segment; applied in order. */
+  /** Cut lines (green), each a segment; applied in order. */
   cuts: Line[];
   /** Direction lines (red): each sets the stitch angle of the part it lies in. */
   directions: Line[];
@@ -67,6 +67,12 @@ export interface SplitParams {
   group?: string;
   /** false: no cut offered for uncovered links (when checking one). */
   offers?: boolean;
+  /**
+   * Only the pieces (decision of 05/12): the columns and the red pieces, as the tool's preview
+   * shows them after each line; no sewing order, links or T's (worked out on Enter). The red
+   * pieces are the same: the T's are tried only where there are none.
+   */
+  piecesOnly?: boolean;
   /** The group's overlap (mm); none: the fabric preset's. */
   overlap?: number;
   /**
@@ -164,7 +170,8 @@ function insideRings(rings: Vec2[][], q: Vec2): boolean {
   let c = false;
   for (const r of rings)
     for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
-      const [a, b] = [r[i], r[j]];
+      const a = r[i];
+      const b = r[j];
       if (a[1] > q[1] !== b[1] > q[1] && q[0] < ((b[0] - a[0]) * (q[1] - a[1])) / (b[1] - a[1]) + a[0]) c = !c;
     }
   return c;
@@ -176,11 +183,59 @@ const corners = (r: Ring): Vec2[] => {
   while (p.length > 1 && len(sub(p[0], p[p.length - 1])) <= 1e-9) p.pop();
   return p;
 };
-const insideRegion = (g: Region, q: Vec2) => insideRings([pts(g.outer), ...g.holes.map(pts)], q);
+/**
+ * A region's edges in horizontal bands, for the inside test (decision of 05/12, speed): a
+ * point is tested against the edges of its band only. An edge outside the band never
+ * passes the even-odd test's first check, so the answer is the same as insideRings'.
+ */
+type Bands = { y0: number; h: number; rows: Vec2[][][] };
+const bandsOf = new WeakMap<Region, Bands>();
+function bands(g: Region): Bands {
+  const known = bandsOf.get(g);
+  if (known) return known;
+  const edges: [Vec2, Vec2][] = [];
+  for (const r of [pts(g.outer), ...g.holes.map(pts)]) for (let i = 0, j = r.length - 1; i < r.length; j = i++) edges.push([r[i], r[j]]);
+  let [y0, y1] = [Infinity, -Infinity];
+  for (const [a] of edges) (y0 = Math.min(y0, a[1])), (y1 = Math.max(y1, a[1]));
+  const n = Math.max(1, Math.min(256, Math.ceil(Math.sqrt(edges.length) * 2)));
+  const h = Math.max((y1 - y0) / n, 1e-12);
+  const row = (y: number) => Math.max(0, Math.min(n - 1, Math.floor((y - y0) / h)));
+  const rows: Vec2[][][] = Array.from({ length: n }, () => []);
+  for (const e of edges) for (let k = row(Math.min(e[0][1], e[1][1])); k <= row(Math.max(e[0][1], e[1][1])); k++) rows[k].push(e);
+  const made = { y0, h, rows };
+  bandsOf.set(g, made);
+  return made;
+}
+/** A region's outline without its counters (kept, for its bands). */
+const outersOf = new WeakMap<Region, Region>();
+function outerOf(g: Region): Region {
+  const known = outersOf.get(g) ?? { outer: g.outer, holes: [] };
+  outersOf.set(g, known);
+  return known;
+}
+function insideRegion(g: Region, q: Vec2): boolean {
+  const b = bands(g);
+  const k = Math.floor((q[1] - b.y0) / b.h);
+  if (k < 0 || k >= b.rows.length) {
+    // above or below every corner: no edge is crossed (the top corner's own height included)
+    if (k !== b.rows.length) return false;
+  }
+  let c = false;
+  for (const [a, e] of b.rows[Math.min(k, b.rows.length - 1)])
+    if (a[1] > q[1] !== e[1] > q[1] && q[0] < ((e[0] - a[0]) * (q[1] - a[1])) / (e[1] - a[1]) + a[0]) c = !c;
+  return c;
+}
 const regionArea = (g: Region) => Math.abs(signedArea(pts(g.outer))) - g.holes.reduce((s, h) => s + Math.abs(signedArea(pts(h))), 0);
 
 /** The shape's closed outlines as regions: each outline with the counters inside it. */
+const regionsMade = new WeakMap<DesignObject, Region[]>();
 export function regionsOf(o: DesignObject): Region[] {
+  // made once per object (objects are never changed in place): its regions keep their bands
+  const known = regionsMade.get(o) ?? workRegions(o);
+  regionsMade.set(o, known);
+  return [...known];
+}
+function workRegions(o: DesignObject): Region[] {
   // a satin (the source of its corners' group): its outline
   const satin = o.stitch.type === "satin" ? satinOutline(o) : null;
   const rings = (satin ? [{ closed: true, nodes: satin.map((p) => ({ p })) }] : o.paths)
@@ -257,15 +312,21 @@ function hitsOf(g: Region, a: Vec2, b: Vec2): Hit[] {
 
 /** Whether q lies on one of the region's outlines (within a hair). */
 function onRegionEdge(g: Region, q: Vec2): boolean {
-  return [g.outer, ...g.holes].some((r) =>
-    r.some((v, i) => {
-      const p = v.p;
-      const e = sub(r[(i + 1) % r.length].p, p);
-      const l2 = dot(e, e);
-      const t = l2 < 1e-18 ? 0 : Math.max(0, Math.min(1, dot(sub(q, p), e) / l2));
-      return len(sub(q, add(p, mul(e, t)))) < 1e-7;
-    }),
-  );
+  // only the edges of the bands within 1e-7 of q's height can be that near (the same sums, written out)
+  const b = bands(g);
+  const n = b.rows.length;
+  const k0 = Math.max(0, Math.floor((q[1] - 1e-7 - b.y0) / b.h));
+  const k1 = Math.min(n - 1, Math.floor((q[1] + 1e-7 - b.y0) / b.h));
+  for (let k = k0; k <= k1; k++)
+    for (const [w, p] of b.rows[k]) {
+      // the edge from p (the corner before) to w, as the outline runs
+      const ex = w[0] - p[0];
+      const ey = w[1] - p[1];
+      const l2 = ex * ex + ey * ey;
+      const t = l2 < 1e-18 ? 0 : Math.max(0, Math.min(1, ((q[0] - p[0]) * ex + (q[1] - p[1]) * ey) / l2));
+      if (Math.hypot(q[0] - (p[0] + ex * t), q[1] - (p[1] + ey * t)) < 1e-7) return true;
+    }
+  return false;
 }
 
 /** The stretches of the cut inside the region, in order along it (empty: the cut misses it); a stretch along an outline is not one. */
@@ -478,20 +539,34 @@ export function snapToOutline(o: DesignObject, q: Vec2): Vec2 {
  * outline to where it last does, it never leaves the shape (passing through a
  * counter is fine), and it does go through it.
  */
+const crossings = new WeakMap<Region, Map<string, boolean>>();
 function cutCrosses(regions: Region[], c: Line, meets: [boolean, boolean] = [false, false]): boolean {
+  // the same cut on the same shape: the same answer (asked again by every making, the T's and the offers)
+  if (!regions.length) return workCrosses(regions, c, meets);
+  const known = crossings.get(regions[0]) ?? new Map<string, boolean>();
+  crossings.set(regions[0], known);
+  const key = JSON.stringify([regions.length, c, meets]);
+  if (!known.has(key)) known.set(key, workCrosses(regions, c, meets));
+  return known.get(key)!;
+}
+function workCrosses(regions: Region[], c: Line, meets: [boolean, boolean]): boolean {
   const [a, b] = c;
   if (!(len(sub(b, a)) > 1e-9)) return false;
   // an end lying on the outline (as the tool puts it) meets it there
   const onOutline = (q: Vec2) =>
     regions.some((g) =>
       [g.outer, ...g.holes].some((r) => {
-        const p = pts(r);
-        return p.some((v, i) => {
-          const e = sub(p[(i + 1) % p.length], v);
-          const l2 = dot(e, e);
-          const t = l2 < 1e-18 ? 0 : Math.max(0, Math.min(1, dot(sub(q, v), e) / l2));
-          return len(sub(q, add(v, mul(e, t)))) < 1e-6;
-        });
+        // the same sums as with sub/dot/len, written out
+        for (let i = 0; i < r.length; i++) {
+          const v = r[i].p;
+          const w = r[(i + 1) % r.length].p;
+          const ex = w[0] - v[0];
+          const ey = w[1] - v[1];
+          const l2 = ex * ex + ey * ey;
+          const t = l2 < 1e-18 ? 0 : Math.max(0, Math.min(1, ((q[0] - v[0]) * ex + (q[1] - v[1]) * ey) / l2));
+          if (Math.hypot(q[0] - (v[0] + ex * t), q[1] - (v[1] + ey * t)) < 1e-6) return true;
+        }
+        return false;
       }),
     );
   // `meets`: an end lying on another cut (a T) meets the shape's edge there too
@@ -499,7 +574,7 @@ function cutCrosses(regions: Region[], c: Line, meets: [boolean, boolean] = [fal
   if (ts.length < 2) return false;
   const at = (t: number) => add(a, mul(sub(b, a), t));
   const inShape = (q: Vec2) => regions.some((g) => insideRegion(g, q));
-  const inOutline = (q: Vec2) => regions.some((g) => insideRings([pts(g.outer)], q));
+  const inOutline = (q: Vec2) => regions.some((g) => insideRegion(outerOf(g), q));
   let through = false;
   const L = len(sub(b, a));
   for (let k = 0; k + 1 < ts.length; k++) {
@@ -679,6 +754,8 @@ interface Run {
   e: number;
   cut: number;
   kind: "end" | "side";
+  /** How far (degrees) the cut turns from the outline beside it, the straighter side (Infinity: no side tells). */
+  turn?: number;
 }
 
 /** Stretches of the outline lying on a cut line, as arc positions [s, e], with the cut they lie on and their kind. */
@@ -727,6 +804,8 @@ function cutRuns(o: Outline, cutLines: Line[], rungs: Line[] = []): Run[] {
     const cutAfter = runs.some((u) => u !== r && at(u.s, r.e));
     // (as the outline runs: a mitre's cut turns back on one side, so it is an end)
     const along = [cutBefore ? null : dot(c, before) > lim, cutAfter ? null : dot(c, after) > lim].filter((x): x is boolean => x !== null);
+    const deg = (x: number) => (Math.acos(Math.max(-1, Math.min(1, x))) * 180) / Math.PI;
+    r.turn = Math.min(cutBefore ? Infinity : deg(dot(c, before)), cutAfter ? Infinity : deg(dot(c, after)));
     if (along.length && along.every(Boolean)) r.kind = "side";
     // a rung ending on the cut (not at its ends) makes it part of the rail there (a mitre's cut)
     const [p, q] = [o.at(r.s), o.at(r.e)];
@@ -748,6 +827,7 @@ function cutRuns(o: Outline, cutLines: Line[], rungs: Line[] = []): Run[] {
       let e = next.e;
       while (e < r.e - 1e-9) e += o.L;
       r.e = e;
+      r.turn = Infinity;
       runs.splice(j, 1);
       merged = true;
       break;
@@ -933,7 +1013,22 @@ function samples(c: number[], step: number): number[] {
  * the column point by point; every corner of both rails is a node; each
  * direction line is a rung where it lies (the path goes through it).
  */
+/**
+ * The pairing without direction lines, kept (decision of 05/12, speed): it does not change when a
+ * direction is drawn, and a long piece costs most of its time there. The last 50 pairings.
+ */
+const plainPairs = new Map<string, { pairs: [number, number][]; forced: [number, number][] }>();
 function pairRails(a: Vec2[], b: Vec2[], directions: Line[], middle: Vec2[] | null): { pairs: [number, number][]; forced: [number, number][] } {
+  if (directions.length || middle) return workPairs(a, b, directions, middle);
+  const key = JSON.stringify([a, b]);
+  const known = plainPairs.get(key);
+  if (known) return { pairs: known.pairs.map((p): [number, number] => [p[0], p[1]]), forced: [] };
+  const made = workPairs(a, b, directions, middle);
+  plainPairs.set(key, made);
+  if (plainPairs.size > 50) plainPairs.delete(plainPairs.keys().next().value!);
+  return { pairs: made.pairs.map((p): [number, number] => [p[0], p[1]]), forced: [] };
+}
+function workPairs(a: Vec2[], b: Vec2[], directions: Line[], middle: Vec2[] | null): { pairs: [number, number][]; forced: [number, number][] } {
   const ca = cumulative(a);
   const cb = cumulative(b);
   const step = Math.max(0.15, Math.max(ca[ca.length - 1], cb[cb.length - 1]) / 1000);
@@ -1003,11 +1098,19 @@ function pairRails(a: Vec2[], b: Vec2[], directions: Line[], middle: Vec2[] | nu
         cost[i * m + j] = Infinity;
         continue;
       }
-      // squared length, more for a rung that leans along the column
-      const r = sub(pb[j], pa[i]);
-      const w = len(r);
+      // squared length, more for a rung that leans along the column (the sums of sub/len/cross/dot, written out: a million cells)
+      const rx = pb[j][0] - pa[i][0];
+      const ry = pb[j][1] - pa[i][1];
+      const w = Math.hypot(rx, ry);
       const want = guides.length > 1 ? turned((tA[i] + tB[j]) / 2) : null;
-      const lean = w < 1e-9 ? 0 : want ? cross(r, want) / w : dot(r, tangent((tA[i] + tB[j]) / 2)) / w;
+      let lean = 0;
+      if (w >= 1e-9) {
+        if (want) lean = (rx * want[1] - ry * want[0]) / w;
+        else {
+          const tg = tangent((tA[i] + tB[j]) / 2);
+          lean = (rx * tg[0] + ry * tg[1]) / w;
+        }
+      }
       const here = w * w * (1 + 8 * lean * lean);
       const da = i ? sa[i] - sa[i - 1] : 0;
       const db = j ? sb[j] - sb[j - 1] : 0;
@@ -1087,13 +1190,16 @@ function unfold(rail: Vec2[], mids: Vec2[], inside: (q: Vec2) => boolean, deepes
   const towards = (q: Vec2): Vec2 => {
     let best = Infinity;
     let dir: Vec2 = [0, 0];
+    // the same sums as with sub/dot/len, written out (no small arrays: it runs very often)
     for (let i = 1; i < mids.length; i++) {
-      const e = sub(mids[i], mids[i - 1]);
-      const l2 = dot(e, e);
+      const a = mids[i - 1];
+      const ex = mids[i][0] - a[0];
+      const ey = mids[i][1] - a[1];
+      const l2 = ex * ex + ey * ey;
       if (l2 < 1e-18) continue;
-      const t = Math.max(0, Math.min(1, dot(sub(q, mids[i - 1]), e) / l2));
-      const d = len(sub(q, add(mids[i - 1], mul(e, t))));
-      if (d < best) (best = d), (dir = mul(e, 1 / Math.sqrt(l2)));
+      const t = Math.max(0, Math.min(1, ((q[0] - a[0]) * ex + (q[1] - a[1]) * ey) / l2));
+      const d = Math.hypot(q[0] - (a[0] + ex * t), q[1] - (a[1] + ey * t));
+      if (d < best) (best = d), (dir = [ex * (1 / Math.sqrt(l2)), ey * (1 / Math.sqrt(l2))]);
     }
     return dir;
   };
@@ -1203,16 +1309,89 @@ function unfan(v: number[], fixed: boolean[]): number[] {
   return x;
 }
 
-/** The two rails of a part, with the cuts at its ends; `blocked`: the part is no column (no satin). */
-function columnOf(g: Region, cutLines: Line[], directions: Line[], reach: (x: Vec2, y: Vec2, kind: Run["kind"]) => number = () => 0): { rails: Rails; ends: [Run | null, Run | null] } | { blocked: true } {
-  if (g.holes.length) return { blocked: true };
+/** The column of a part, worked out (columnCore keeps it): null where the part is no column. */
+function workColumn(g: Region, cutLines: Line[], directions: Line[]): Core | null {
+  if (g.holes.length) return null;
   const o = new Outline(corners(g.outer));
-  if (o.L < 1e-6) return { blocked: true };
+  if (o.L < 1e-6) return null;
   const runs = cutLines.length ? cutRuns(o, cutLines, directions) : [];
+  return columnTry(g, o, runs, directions, false)?.core ?? (wider ? widerRule(g, o, runs, directions) : null);
+}
+
+let wider = true;
+/** The wider rule on or off (the tests compare: the letters come out the same either way); the memory is forgotten. */
+export function setWiderRule(on: boolean): void {
+  wider = on;
+  clearSplitMemory();
+}
+
+/** At most this many tries of the wider rule for one part (they cost as much as a part each). */
+const WIDER_TRIES = 40;
+
+/**
+ * The wider rule (decision of 05/12): a part that is no column as the cuts' angles say
+ * may still be one where some faces of its cuts, ends today, are taken as rails. The
+ * straightest faces first, as few as will do, in a fixed order (angle, then the cut,
+ * then where along the outline): the same drawing always gives the same part. Of the
+ * fewest that make a column, the one whose rails face each other best; a column with
+ * a fan is no column. Only the cuts' faces change: a part with no cut stays as it is.
+ */
+function widerRule(g: Region, o: Outline, runs: Run[], directions: Line[]): Core | null {
+  const ends = runs
+    .map((r, i) => ({ r, i }))
+    .filter(({ r }) => r.kind === "end")
+    .sort((x, y) => (x.r.turn ?? Infinity) - (y.r.turn ?? Infinity) || x.r.cut - y.r.cut || x.r.s - y.r.s)
+    .map(({ i }) => i);
+  let tries = 0;
+  for (let k = Math.max(1, ends.length - 2); k <= ends.length && tries < WIDER_TRIES; k++) {
+    let best: { core: Core; out: number } | null = null;
+    // the sets of k faces, in order (the straightest first)
+    const pick: number[] = Array.from({ length: k }, (_, j) => j);
+    while (tries < WIDER_TRIES) {
+      const flip = new Set(pick.map((j) => ends[j]));
+      const given = runs.map((r, i) => (flip.has(i) ? { ...r, kind: "side" as const } : r));
+      const rough = columnRails(o, given);
+      // a quick look first (no try spent): rungs matched by share of length, a quarter of them out of the part
+      if (rough && roughlyFacing(g, rough.rails)) {
+        tries++;
+        const t = columnTry(g, o, given, directions, true);
+        if (t && (!best || t.out < best.out)) best = t;
+        // every rung in the part: none can do better (an equal one comes later and loses)
+        if (best && best.out === 0) break;
+      }
+      // the next set of k
+      let j = k - 1;
+      while (j >= 0 && pick[j] === ends.length - k + j) j--;
+      if (j < 0) break;
+      pick[j]++;
+      for (let x = j + 1; x < k; x++) pick[x] = pick[x - 1] + 1;
+    }
+    if (best) return best.core;
+  }
+  return null;
+}
+
+/** Whether two rails roughly face each other: of 24 rungs matched by share of length, at most a quarter leave the part. */
+function roughlyFacing(g: Region, [a, b]: Rails): boolean {
+  if (a.length < 2 || b.length < 2) return false;
+  const ca = cumulative(a);
+  const cb = cumulative(b);
+  const K = 24;
+  let out = 0;
+  for (let k = 1; k < K; k++) {
+    const p = pointAt(a, ca, (ca[ca.length - 1] * k) / K);
+    const q = pointAt(b, cb, (cb[cb.length - 1] * k) / K);
+    if ([0.25, 0.5, 0.75].some((t) => !insideRegion(g, add(p, mul(sub(q, p), t))))) out++;
+  }
+  return out <= (K - 1) / 4;
+}
+
+/** The column of a part with these faces of its cuts, and how many of its rungs leave it (share); null where it is none. `wider`: a column only without a fan. */
+function columnTry(g: Region, o: Outline, runs: Run[], directions: Line[], wider: boolean): { core: Core; out: number } | null {
   const col = columnRails(o, runs);
-  if (!col) return { blocked: true };
+  if (!col) return null;
   const [a0, b0] = col.rails;
-  if (a0.length < 2 || b0.length < 2) return { blocked: true };
+  if (a0.length < 2 || b0.length < 2) return null;
   // a first pairing by rung length gives the middle line; folds are closed along it
   const first = pairRails(a0, b0, [], null).pairs;
   const mids = middleLine(a0, b0, first);
@@ -1247,7 +1426,8 @@ function columnOf(g: Region, cutLines: Line[], directions: Line[], reach: (x: Ve
     const q = pointAt(b, cb, y);
     if ([0.25, 0.5, 0.75].some((t) => !near(add(p, mul(sub(q, p), t))) && len(sub(q, p)) > 1e-3)) out++;
   }
-  if (out > 0.05 * pairs.length) return { blocked: true };
+  if (out > 0.05 * pairs.length) return null;
+  const share = out / Math.max(pairs.length, 1);
   // a rung that would touch the one before (where a fold was closed) is left out
   const A: Vec2[] = [];
   const B: Vec2[] = [];
@@ -1263,6 +1443,64 @@ function columnOf(g: Region, cutLines: Line[], directions: Line[], reach: (x: Ve
     keep.push(must);
   });
   const [TA, TB] = thin(A, B, keep);
+  if (wider) {
+    // a true column (decision of 05/12): every rung sewn lies in the part (none of the 5% let
+    // through above), and no fan (the letters' test): two rungs in a row on one point of a rail
+    // (within 0.05 mm of the edge: the rounding of a rung along a curve, far below the needle)
+    const fine = (q: Vec2) => near(q) || [g.outer, ...g.holes].some((r) => nearOutline(pts(r), q, 0.05));
+    if (TA.some((p, i) => [0.25, 0.5, 0.75].some((t) => !fine(add(p, mul(sub(TB[i], p), t))) && len(sub(TB[i], p)) > 1e-3))) return null;
+    if (TA.some((p, i) => i > 0 && (len(sub(p, TA[i - 1])) < 1e-3 || len(sub(TB[i], TB[i - 1])) < 1e-3))) return null;
+  }
+  return { core: { o, runs, col, a0, b0, TA, TB }, out: share };
+}
+
+/** A part's column before the overlap: its outline, the cuts on it, its rails (thinned). */
+type Core = { o: Outline; runs: Run[]; col: Column; a0: Vec2[]; b0: Vec2[]; TA: Vec2[]; TB: Vec2[] };
+
+/**
+ * The memory of the parts (decision of 05/12): the same part, with the same cuts on it and
+ * the same directions, gives the same column, so it is worked out once. planSplit makes the
+ * same parts many times over (the T's, the offers); a part a new T does not touch is not
+ * worked out again. Only the cuts that reach the part count (the others cannot lie on its
+ * outline), so the key, and the work, leave them out. The last 500 parts are kept.
+ */
+const memory = new Map<string, Core | null>();
+const MEMORY = 500;
+/** Forget the parts (the tests check that the memory changes nothing). */
+export function clearSplitMemory(): void {
+  memory.clear();
+  plainPairs.clear();
+}
+function reaching(g: Region, cutLines: Line[]): Line[] {
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const { p } of g.outer) (x0 = Math.min(x0, p[0])), (y0 = Math.min(y0, p[1])), (x1 = Math.max(x1, p[0])), (y1 = Math.max(y1, p[1]));
+  const m = 1e-3;
+  return cutLines.filter(([a, b]) => Math.max(a[0], b[0]) >= x0 - m && Math.min(a[0], b[0]) <= x1 + m && Math.max(a[1], b[1]) >= y0 - m && Math.min(a[1], b[1]) <= y1 + m);
+}
+function columnCore(g: Region, cutLines: Line[], directions: Line[]): Core | null {
+  const cuts = reaching(g, cutLines);
+  const key = JSON.stringify([pts(g.outer), g.holes.map(pts), cuts, directions]);
+  if (memory.has(key)) {
+    const c = memory.get(key)!;
+    // the newest at the back: the oldest are forgotten first
+    memory.delete(key);
+    memory.set(key, c);
+    return c;
+  }
+  const c = workColumn(g, cuts, directions);
+  memory.set(key, c);
+  if (memory.size > MEMORY) memory.delete(memory.keys().next().value!);
+  return c;
+}
+
+/** The two rails of a part, with the cuts at its ends; `blocked`: the part is no column (no satin). */
+function columnOf(g: Region, cutLines: Line[], directions: Line[], reach: (x: Vec2, y: Vec2, kind: Run["kind"]) => number = () => 0): { rails: Rails; ends: [Run | null, Run | null] } | { blocked: true } {
+  const core = columnCore(g, cutLines, directions);
+  if (!core) return { blocked: true };
+  const { o, runs, col, a0, b0 } = core;
+  // copies: the overlap below moves their ends, the memory keeps them as they are
+  const TA = core.TA.map((q): Vec2 => [q[0], q[1]]);
+  const TB = core.TB.map((q): Vec2 => [q[0], q[1]]);
   // the overlap: each end on a cut goes on past it, along the outline beside it, as
   // far as the stretch of cut next to it says (`reach`: the cut from x towards y)
   const second = (r: Vec2[]) => r.find((q) => len(sub(q, r[0])) > 1e-6) ?? r[0];
@@ -1368,8 +1606,9 @@ const path = (p: Vec2[]): SubPath => ({ closed: false, nodes: p.map((q) => ({ p:
  * point of the shape's outline nearest the object sewn before it, and the one
  * nearest the object sewn after it; the design's first object starts at the
  * pieces' leftmost end, its last ends at their rightmost (as before).
+ * Public for module k (lettering «a rami», 06/12), as it is.
  */
-function autoEnds(doc: StitchDocument, o: DesignObject, pieces: { rails: [Vec2[], Vec2[]] }[]): { start: Vec2; end: Vec2 } {
+export function autoEnds(doc: StitchDocument, o: DesignObject, pieces: { rails: [Vec2[], Vec2[]] }[]): { start: Vec2; end: Vec2 } {
   const ends = pieces.flatMap(({ rails: [a, b] }) => [midOf(a[0], b[0]), midOf(a[a.length - 1], b[b.length - 1])]);
   const leftmost = ends.reduce((p, q) => (q[0] < p[0] ? q : p));
   const rightmost = ends.reduce((p, q) => (q[0] > p[0] ? q : p));
@@ -1397,7 +1636,16 @@ function autoEnds(doc: StitchDocument, o: DesignObject, pieces: { rails: [Vec2[]
  * again, then round each counter of that part (there and back from that point,
  * where the way lies in the shape). The satins sewn after cover it.
  */
+const contours = new WeakMap<DesignObject, Map<string, Vec2[]>>();
 function contourOf(o: DesignObject, from: Vec2): Vec2[] {
+  // the same shape from the same point: the same way round (made many times over by the T's and the offers)
+  const known = contours.get(o) ?? new Map<string, Vec2[]>();
+  contours.set(o, known);
+  const key = `${from[0]},${from[1]}`;
+  if (!known.has(key)) known.set(key, workContour(o, from));
+  return known.get(key)!.map((q): Vec2 => [q[0], q[1]]);
+}
+function workContour(o: DesignObject, from: Vec2): Vec2[] {
   const regions = regionsOf(o);
   if (!regions.length) return [];
   const g = regions.find((r) => insideRegion(r, from)) ?? regions.reduce((p, r) => (Math.min(...corners(r.outer).map((q) => len(sub(q, from)))) < Math.min(...corners(p.outer).map((q) => len(sub(q, from)))) ? r : p));
@@ -1515,6 +1763,7 @@ export function planSplit(doc: StitchDocument, raw: SplitParams): SplitPlan | nu
   // back. The T's are the program's: worked out again at every making, not the group's lines.
   let tees: Line[] = [];
   let best = planOnce(doc, raw, tees);
+  if (raw.piecesOnly) return best;
   const shape = doc.objects.find((x) => x.id === raw.id);
   // E in the middle of a piece (Signor Poletti, 04/12): the piece is cut at E's height, unseen
   // like the T's, so E is at a testata of the part sewn last
@@ -1721,6 +1970,7 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
   });
   if (blocked.length) return { doc, parts: made.length, auto: autoDir, blocked, overlap, made: [], proposals: [], uncovered: 0, cuts: params.cuts ?? [] };
   if (!made.length) return null;
+  if (params.piecesOnly) return { doc, parts: made.length, auto: autoDir, blocked, overlap, made: made.map((m) => m.id), proposals: [], uncovered: 0, cuts: params.cuts ?? [] };
   // the sewing order: satins in the order and way the sequence gives, running links between
   const pieces = made.map((m) => ({ id: m.id, rails: [m.paths[0].nodes.map((x) => x.p), m.paths[1].nodes.map((x) => x.p)] as [Vec2[], Vec2[]] }));
   const auto = autoEnds(doc, o, pieces);
@@ -1828,15 +2078,69 @@ export function applySplit(doc: StitchDocument, params: SplitParams): StitchDocu
 // Stretches of link left uncovered, and the cut that solves each (01/12)
 
 /** A satin piece's outline: rail 1, then rail 2 backwards. */
+/** A polygon's box, grown by m on every side; whether q is in it. */
+function boxOf(poly: Vec2[], m: number): [number, number, number, number] {
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const p of poly) (x0 = Math.min(x0, p[0])), (y0 = Math.min(y0, p[1])), (x1 = Math.max(x1, p[0])), (y1 = Math.max(y1, p[1]));
+  return [x0 - m, y0 - m, x1 + m, y1 + m];
+}
+const inBox = (b: [number, number, number, number], q: Vec2) => q[0] >= b[0] && q[0] <= b[2] && q[1] >= b[1] && q[1] <= b[3];
 const pieceOutline = (o: DesignObject): Vec2[] => [...o.paths[0].nodes.map((n) => n.p), ...[...o.paths[1].nodes].reverse().map((n) => n.p)];
+/**
+ * nearOutline along a line of points close together: a point inside the polygon at D from
+ * its edges has every point nearer than D inside too; a point outside at D has every point
+ * nearer than D - tol out of reach. Those points take its answer without working it out.
+ */
+/** A piece's outline as a region, with its box grown by 0.05: worked out once per piece (every link before it asks). */
+const outlines = new WeakMap<DesignObject, { box: [number, number, number, number]; region: Region }>();
+function outlineOf(o: DesignObject): { box: [number, number, number, number]; region: Region } {
+  const known = outlines.get(o);
+  if (known) return known;
+  const poly = pieceOutline(o);
+  const made = { box: boxOf(poly, 0.05), region: { outer: poly.map((p) => ({ p })), holes: [] } };
+  outlines.set(o, made);
+  return made;
+}
+function nearOutlineAlong(g: Region, tol: number): (q: Vec2) => boolean {
+  let last: { q: Vec2; r: number; near: boolean } | null = null;
+  // how far q is from the edges, up to R (more than tol, so the answer stays exact): only the
+  // edges of the bands within R of its height
+  const R = 0.3;
+  const near = (q: Vec2): number => {
+    const b = bands(g);
+    const n = b.rows.length;
+    const k0 = Math.max(0, Math.floor((q[1] - R - b.y0) / b.h));
+    const k1 = Math.min(n - 1, Math.floor((q[1] + R - b.y0) / b.h));
+    let best = Infinity;
+    for (let k = k0; k <= k1; k++)
+      for (const [a, e] of b.rows[k]) {
+        const ex = e[0] - a[0];
+        const ey = e[1] - a[1];
+        const l2 = ex * ex + ey * ey;
+        const t = l2 < 1e-18 ? 0 : Math.max(0, Math.min(1, ((q[0] - a[0]) * ex + (q[1] - a[1]) * ey) / l2));
+        best = Math.min(best, Math.hypot(q[0] - (a[0] + ex * t), q[1] - (a[1] + ey * t)));
+      }
+    return Math.min(best, R);
+  };
+  return (q) => {
+    if (last && Math.hypot(q[0] - last.q[0], q[1] - last.q[1]) < last.r) return last.near;
+    const inside = insideRegion(g, q);
+    const d = near(q);
+    last = { q, r: (inside ? d : d - tol) - 1e-6, near: inside || d <= tol };
+    return last.near;
+  };
+}
 function nearOutline(poly: Vec2[], q: Vec2, tol: number): boolean {
   if (insideRings([poly], q)) return true;
+  // the same sums as with sub/dot/len, written out (no small arrays: it runs for every point of every link)
   for (let i = 0; i < poly.length; i++) {
     const a = poly[i];
-    const e = sub(poly[(i + 1) % poly.length], a);
-    const l2 = dot(e, e);
-    const t = l2 < 1e-18 ? 0 : Math.max(0, Math.min(1, dot(sub(q, a), e) / l2));
-    if (len(sub(q, add(a, mul(e, t)))) <= tol) return true;
+    const b = poly[(i + 1) % poly.length];
+    const ex = b[0] - a[0];
+    const ey = b[1] - a[1];
+    const l2 = ex * ex + ey * ey;
+    const t = l2 < 1e-18 ? 0 : Math.max(0, Math.min(1, ((q[0] - a[0]) * ex + (q[1] - a[1]) * ey) / l2));
+    if (Math.hypot(q[0] - (a[0] + ex * t), q[1] - (a[1] + ey * t)) <= tol) return true;
   }
   return false;
 }
@@ -1860,7 +2164,14 @@ export function uncoveredStretches(ordered: DesignObject[]): { k: number; points
   const step = 0.05;
   ordered.forEach((link, k) => {
     if (link.stitch.type !== "running") return;
-    const later = ordered.slice(k + 1).filter((x) => x.stitch.type === "satin").map(pieceOutline);
+    // each later piece with its box: a point outside the box (grown by the tolerance) is not near it
+    const later = ordered
+      .slice(k + 1)
+      .filter((x) => x.stitch.type === "satin")
+      .map((x) => {
+        const { box, region } = outlineOf(x);
+        return { box, near: nearOutlineAlong(region, 0.05) };
+      });
     const before = k > 0 ? lastRung(ordered[k - 1]) : null;
     const alongLast = (q: Vec2) => {
       if (!before) return false;
@@ -1875,7 +2186,7 @@ export function uncoveredStretches(ordered: DesignObject[]): { k: number; points
       const n = Math.max(1, Math.ceil(len(sub(pts[i], pts[i - 1])) / step));
       for (let j = 0; j < n; j++) {
         const q = add(pts[i - 1], mul(sub(pts[i], pts[i - 1]), (j + 0.5) / n));
-        samples.push({ q, open: !later.some((poly) => nearOutline(poly, q, 0.05)) && !alongLast(q) });
+        samples.push({ q, open: !later.some(({ box, near }) => inBox(box, q) && near(q)) && !alongLast(q) });
       }
     }
     for (let i = 0; i < samples.length; ) {

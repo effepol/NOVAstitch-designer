@@ -17,7 +17,7 @@ Oltre al tatami ([4.5](04-05-tatami.it.md)), una forma chiusa può essere riempi
 | **Meander** | Un percorso casuale su un reticolo o su una delle 75 tessere di Ink/Stitch — aspetto trapuntato, pochi punti | punto 2,5 mm |
 | **Flusso** | Le file seguono il flusso dell'immagine | 0,4 mm, 2,5 mm |
 
-Le altre schede del gruppo hanno una pagina propria: **Carving** ([4.5](04-05-tatami.it.md)), **Sfumatura** (le due schede, [4.9](04-09-gradients.it.md)), **Croce** e **Tartan** ([4.10](04-10-cross-tartan.it.md)). **Applicazione** è spiegata nel capitolo 6.
+Le altre schede del gruppo hanno una pagina propria: **Carving** (un tatami con il carving, [4.7](04-07-varieties.it.md#carving)), **Sfumatura** (le due schede, [4.9](04-09-gradients.it.md)), **Croce** e **Tartan** ([4.10](04-10-cross-tartan.it.md)). **Applicazione** è spiegata nel capitolo 6.
 
 ## Le opzioni comuni
 

@@ -19,7 +19,7 @@ check(/^<svg[^>]* width="16" height="16"/.test(svg16) && svg16.includes('viewBox
 check(svg16.includes('stroke="currentColor"') && svg16.includes('fill="none"'), "m.18: in the text colour (it follows the theme and the pressed state)");
 check((svg16.match(/data-part="letter"/g) ?? []).length === 2, "m.18: the «a»: its belly, and its arch with the stem");
 check((svg16.match(/data-part="cut"/g) ?? []).length === 2, "m.18: two cut lines drawn in it, between belly and stem");
-// the texts stay as they were
-check(it["m.tool.split"] === "Dividi e dirigi: trascina col tasto sinistro le linee di taglio (marroni), col destro le linee di direzione (rosse); Invio applica, Esc annulla" && en["m.tool.split"] === "Split and direct: drag with the left button for cut lines (brown), with the right one for direction lines (red); Enter applies, Esc cancels", "m.18: the button's texts in Italian and English are unchanged");
+// the texts: as they were, but the cut lines green (colours of 05/12) and the selection with Canc/Del
+check(it["m.tool.split"] === "Dividi e dirigi: trascina col tasto sinistro le linee di taglio (verdi), col destro le linee di direzione (rosse); un clic su una linea la seleziona, Canc la cancella; Invio applica, Esc annulla" && en["m.tool.split"] === "Split and direct: drag with the left button for cut lines (green), with the right one for direction lines (red); a click on a line selects it, Del deletes it; Enter applies, Esc cancels", "m.18: the button's texts in Italian and English (cut lines green, Canc/Del)");
 off();
 done("module m — split icon");

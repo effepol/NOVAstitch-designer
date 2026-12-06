@@ -106,7 +106,7 @@ import { t as coreT } from "../nova/core/i18n";
 import { blankObject, nextName, shapeToolObject } from "../nova/core/filumObjects";
 import { registerDragProbe } from "../nova/core/dragging";
 import { decimal } from "../nova/core/numbers";
-import { activateDrawingTool, activeStitchLine, drawingTool, drawingToolHint, oneToOneScale, setCanvasPointer, setFilumLastPoint, systemCursorHidden, toolKey, toolPointer, useRegistry, type ToolPointerEvent } from "../nova/core/registry";
+import { activateDrawingTool, activeStitchLine, drawingTool, drawingToolHint, oneToOneScale, setCanvasPointer, setFilumLastPoint, systemCursorHidden, toolDeleteKey, toolKey, toolPointer, useRegistry, type ToolPointerEvent } from "../nova/core/registry";
 
 /** NOVAstitch: a canvas pointer event, as a registered drawing tool receives it (mm, left or right button). */
 const novaPointer = (kind: ToolPointerEvent["kind"], e: React.PointerEvent, p: Vec2, scale: number): ToolPointerEvent => ({
@@ -1313,7 +1313,8 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
       if (st.dialog || document.querySelector(".backdrop")) return;
       // NOVAstitch: Enter, Esc and Backspace go to a registered drawing tool first
       if (drawingTool(st.tool) && (e.key === "Enter" || e.key === "Escape" || e.key === "Backspace" || e.key === "Delete")) {
-        if (toolKey(st.tool, e.key === "Delete" ? "Backspace" : e.key)) {
+        // NOVAstitch (05/12): Delete goes as "Delete" to a tool that asks for it, else (or unused) as "Backspace"
+        if (e.key === "Delete" ? toolDeleteKey(st.tool) : toolKey(st.tool, e.key)) {
           e.preventDefault();
           draw();
         } else if (e.key === "Escape") st.setTool("select");

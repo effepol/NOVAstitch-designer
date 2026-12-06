@@ -11,14 +11,24 @@
   Open source (GPL-3.0) · italiano e inglese · Windows e Linux
 </p>
 
-**Stato / Status.** **Version / Versione 0.5** · Windows and Linux / Windows e Linux · macOS from 1.0 / macOS dalla 1.0 · Download / Scarica: [Releases](../../releases) · Manual / Manuale: [Wiki](https://github.com/effepol/novastitch-designer/wiki)
+**Stato / Status.** **Version / Versione 0.6** · Windows and Linux / Windows e Linux · macOS from 1.0 / macOS dalla 1.0 · Download / Scarica: [Releases](../../releases) · Manual / Manuale: [Wiki](https://github.com/effepol/novastitch-designer/wiki)
+
+**New in 0.6:**
+- **Font Creator**: make your own embroidery font, letter by letter, and use it in Ink/Stitch too ([more below](#font-creator); manual: [7.3](https://github.com/effepol/novastitch-designer/wiki/07-03-font-creator.en)).
+- **Carving in Variety**: the patterns carved into a tatami fill (diamonds, waves, chevrons, bricks, circles) are chosen in the **Variety** panel, with a preview and the size in mm, as an alternative to the stitch varieties ([more below](#carving); manual: [4.7](https://github.com/effepol/novastitch-designer/wiki/04-07-varieties.en#carving)).
+- **Split and direct renewed**: green cuts and red directions, direction lines that stop on the cuts and follow them, fewer red pieces, and the new **Directions** tool (`D`) for the direction lines alone.
+
+**Novità della 0.6:**
+- **Creatore di font**: crea il tuo font da ricamo, lettera per lettera, e usalo anche in Ink/Stitch ([più sotto](#creatore-di-font); manuale: [7.3](https://github.com/effepol/novastitch-designer/wiki/07-03-font-creator.it)).
+- **Carving nelle Varietà**: i motivi in rilievo del tatami (rombi, onde, spina di pesce, mattoni, cerchi) si scelgono nel pannello **Varietà**, con l'anteprima e la misura in mm, in alternativa alle varietà di punto ([più sotto](#carving-it); manuale: [4.7](https://github.com/effepol/novastitch-designer/wiki/04-07-varieties.it#carving)).
+- **Dividi e dirigi rinnovato**: tagli verdi e direzioni rosse, linee di direzione che si fermano sui tagli e li seguono, meno pezzi rossi, e il nuovo strumento **Direzioni** (`D`) per le sole linee di direzione.
 
 **What to expect in the near future:**
-- **1.0 release** (last week of December / first half of January 2027): **Studio** complete, **Font Generator** (with extra fonts; compatible with Ink/Stitch embroidery fonts), **DST to .nsd engine** and integration (**you will be able to edit your DST files**); Windows, Linux and macOS.
+- **1.0 release** (last week of December / first half of January 2027): **Studio** complete, **extra fonts** (compatible with Ink/Stitch embroidery fonts), **DST to .nsd engine** and integration (**you will be able to edit your DST files**); Windows, Linux and macOS.
 - **1.5 release**: **Smart mode** (easier for the novice) and guided lessons.
 
 **Cosa aspettarsi nel prossimo futuro:**
-- **Versione 1.0** (ultima settimana di dicembre / prima metà di gennaio 2027): **Studio** completa, **generatore di font** (con font in più; compatibili con i font da ricamo di Ink/Stitch), **motore da DST a .nsd** e integrazione (**potrete modificare i vostri file DST**); Windows, Linux e macOS.
+- **Versione 1.0** (ultima settimana di dicembre / prima metà di gennaio 2027): **Studio** completa, **font in più** (compatibili con i font da ricamo di Ink/Stitch), **motore da DST a .nsd** e integrazione (**potrete modificare i vostri file DST**); Windows, Linux e macOS.
 - **Versione 1.5**: **modalità Assistito** (più facile per chi comincia) e lezioni guidate.
 
 <p align="center">
@@ -55,9 +65,9 @@ In the meantime, here is what NOVAstitch Designer is today:
 | **Pen and Curvature** (`P`, `U`) | Draw paths point by point: corners and curves where you want them, or smooth curves through the points you click.<br><img src="docs/readme/readme-02-penna.en.png" alt="Pen" width="420"> |
 | **Satin column** (`S`) | Draw a satin column along a centre line, changing the width point by point with the mouse wheel.<br><img src="docs/readme/readme-03-satin.en.png" alt="Satin column" width="420"> |
 | **Two-rail satin** (`W`) | Click left rail, right rail, left… with corner or curved nodes; the rails need not be parallel.<br><img src="docs/readme/readme-04-due-binari.en.png" alt="Two-rail satin" width="420"> |
-| **Split and direct** (`K`) | On a filled shape (a letter, a logo) draw the cuts and the stitch directions: the shape becomes satin columns, each with its own angle.<br><img src="docs/readme/readme-05-dividi.en.png" alt="Split and direct on a k" width="420"> |
+| **Split and direct** (`K`) | On a filled shape (a letter, a logo) draw the cuts (green) and the stitch directions (red): the shape becomes satin columns, each with its own angle. A click selects a line, `Del` deletes it.<br><img src="docs/readme/readme-05-dividi.en.png" alt="Split and direct on a k" width="420"> |
 | **Satin corners** | One click turns every sharp corner of a satin into a **mitred**, **capped** or **overlapping** corner.<br><img src="docs/readme/readme-06-angoli.en.png" alt="Mitred satin corners" width="420"> |
-| **Stitch direction** (`D`) | Guide lines that turn the stitches of a satin where you need it.<br><img src="docs/readme/readme-07-direzione.en.png" alt="Stitch direction guides" width="420"> |
+| **Directions** (`D`) | Guide lines that turn the stitches of a satin where you need it; on a **Split and direct** group, its direction lines alone, with the cuts left where they are.<br><img src="docs/readme/readme-07-direzione.en.png" alt="Directions: two guides on a satin" width="420"> |
 | **Gradient** (`G`) | Colour and density gradients, with a density map to check them.<br><img src="docs/readme/readme-08-sfumatura.en.png" alt="Colour gradient" width="420"> |
 | **Shape builder** (`B`) | Join, subtract and split overlapping shapes by clicking their regions. |
 | **Lettering** (`T`) | Embroidery fonts and TTF/OTF fonts, on a straight line, on an arc or on a path; batch lettering for lists of names.<br><img src="docs/readme/readme-09-scritte.en.png" alt="Lettering on an arc" width="420"> |
@@ -71,6 +81,14 @@ In the meantime, here is what NOVAstitch Designer is today:
 **Branching.** **Split and direct** and the satin corners turn a shape into a single group with one start and one end: the columns are sewn one after the other without cutting the thread, and the running connections between them are hidden under the columns.
 
 <p align="center"><img src="docs/readme/readme-12-k.en.png" alt="The finished k, stitch view" width="640"></p>
+
+<a id="font-creator"></a>**Font Creator.** Make your own embroidery font, letter by letter, with the same tools you digitize with, and use it in Ink/Stitch too: the font is saved in Ink/Stitch's font format, so you just copy its folder, or the zip the program makes, into Ink/Stitch's custom fonts. In NOVAstitch it appears at once in **Lettering**, without restarting. **Tools ▸ Font Creator…** guides you through five steps, from setting up to the final check, with the character case above the canvas and a test line that updates as you work. One click also makes the **right-to-left version**. Manual: [7.3 The Font Creator](https://github.com/effepol/novastitch-designer/wiki/07-03-font-creator.en).
+
+<p align="center"><img src="docs/readme/readme-16-font-creator.en.png" alt="Font Creator: the red bar, the character case, a letter open, the test line" width="880"></p>
+
+<a id="carving"></a>**Carving.** A carving lines up the needle points of a tatami fill into a pattern, for an embossed design inside the fill: **diamonds**, **waves**, **chevrons**, **bricks**, **circles**. You choose it in **Variety**, together with the stitch varieties, each card with a preview of its stitches, and **Carving size** sets the pattern from 1 to 40 mm. Variety and carving are one choice: picking one takes the other away. Files with a carving open with it already chosen. Manual: [4.7 Stitch varieties, carving and Bisatin](https://github.com/effepol/novastitch-designer/wiki/04-07-varieties.en#carving).
+
+<p align="center"><img src="docs/readme/readme-17-carving.en.png" alt="Carving: a tatami with 10 mm diamonds and the Variety row" width="880"></p>
 
 **A wide variety of stitches, useful and decorative.**
 - Lines: run, triple, heavy, stem, motifs (wave, scallop, loops, diamonds…), ripple, zig-zag, S-stitch, blanket.
@@ -138,9 +156,9 @@ Intanto, ecco cos'è oggi NOVAstitch Designer:
 | **Penna e Curvatura** (`P`, `U`) | Disegnano tracciati punto per punto: angoli e curve dove li vuoi, oppure curve morbide che passano per i punti che clicchi.<br><img src="docs/readme/readme-02-penna.it.png" alt="Penna" width="420"> |
 | **Colonna satin** (`S`) | Disegna una colonna satin lungo una linea centrale; la larghezza cambia punto per punto con la rotella.<br><img src="docs/readme/readme-03-satin.it.png" alt="Colonna satin" width="420"> |
 | **Satin a due binari** (`W`) | Clic sul binario sinistro, sul destro, sul sinistro… con nodi d'angolo o curvi; i binari non devono essere paralleli.<br><img src="docs/readme/readme-04-due-binari.it.png" alt="Satin a due binari" width="420"> |
-| **Dividi e dirigi** (`K`) | Su una forma piena (una lettera, un logo) tracci i tagli e le direzioni dei punti: la forma diventa colonne satin, ognuna con il suo angolo.<br><img src="docs/readme/readme-05-dividi.it.png" alt="Dividi e dirigi su una k" width="420"> |
+| **Dividi e dirigi** (`K`) | Su una forma piena (una lettera, un logo) tracci i tagli (verdi) e le direzioni dei punti (rosse): la forma diventa colonne satin, ognuna con il suo angolo. Un clic seleziona una linea, `Canc` la cancella.<br><img src="docs/readme/readme-05-dividi.it.png" alt="Dividi e dirigi su una k" width="420"> |
 | **Angoli del satin** | Con un clic tutti gli angoli vivi di un satin diventano **mitrali**, **a cappuccio** o **sovrapposti**.<br><img src="docs/readme/readme-06-angoli.it.png" alt="Angoli mitrali del satin" width="420"> |
-| **Direzione dei punti** (`D`) | Linee guida che girano i punti di un satin dove serve.<br><img src="docs/readme/readme-07-direzione.it.png" alt="Guide della direzione dei punti" width="420"> |
+| **Direzioni** (`D`) | Linee guida che girano i punti di un satin dove serve; su un gruppo **Dividi e dirigi**, le sole linee di direzione, senza toccare i tagli.<br><img src="docs/readme/readme-07-direzione.it.png" alt="Direzioni: due guide su un satin" width="420"> |
 | **Sfumatura** (`G`) | Sfumature di colore e di densità, con la mappa della densità per controllarle.<br><img src="docs/readme/readme-08-sfumatura.it.png" alt="Sfumatura di colore" width="420"> |
 | **Generatore di forme** (`B`) | Unisce, sottrae e divide forme sovrapposte cliccando le loro zone. |
 | **Scritte** (`T`) | Caratteri da ricamo e font TTF/OTF, dritti, ad arco o su un tracciato; scritte in serie per gli elenchi di nomi.<br><img src="docs/readme/readme-09-scritte.it.png" alt="Scritta ad arco" width="420"> |
@@ -154,6 +172,14 @@ Intanto, ecco cos'è oggi NOVAstitch Designer:
 **Branching.** **Dividi e dirigi** e gli angoli del satin fanno di una forma un solo gruppo, con una partenza e un arrivo: le colonne si cuciono una dopo l'altra senza tagliare il filo, e i collegamenti in punto dritto tra una e l'altra restano nascosti sotto le colonne.
 
 <p align="center"><img src="docs/readme/readme-12-k.it.png" alt="La k finita, vista punti" width="640"></p>
+
+<a id="creatore-di-font"></a>**Creatore di font.** Crea il tuo font da ricamo, lettera per lettera, con gli stessi strumenti con cui digitalizzi, e usalo anche in Ink/Stitch: il font si salva nel formato dei font di Ink/Stitch, quindi basta copiarne la cartella, o lo zip che il programma prepara, tra i font personalizzati di Ink/Stitch. In NOVAstitch compare subito nelle **Scritte**, senza riavviare. **Strumenti ▸ Creatore di font…** ti guida in cinque tappe, dall'impostazione al controllo finale, con la cassa dei caratteri sopra la tela e una riga di prova che si aggiorna mentre lavori. Con un clic crei anche la **versione destra→sinistra**. Manuale: [7.3 Il Creatore di font](https://github.com/effepol/novastitch-designer/wiki/07-03-font-creator.it).
+
+<p align="center"><img src="docs/readme/readme-16-font-creator.it.png" alt="Creatore di font: la barra rossa, la cassa dei caratteri, una lettera aperta, la riga di prova" width="880"></p>
+
+<a id="carving-it"></a>**Carving.** Il carving allinea i punti d'ago di un riempimento tatami in un motivo, per un disegno in rilievo dentro il riempimento: **rombi**, **onde**, **spina di pesce**, **mattoni**, **cerchi**. Lo scegli in **Varietà**, insieme alle varietà di punto, ogni scheda con l'anteprima dei suoi punti, e **Misura del carving** dà la grandezza del motivo, da 1 a 40 mm. Varietà e carving sono una scelta sola: sceglierne uno toglie l'altro. I file con un carving si aprono con quel carving già scelto. Manuale: [4.7 Varietà di punto, carving e Bisatin](https://github.com/effepol/novastitch-designer/wiki/04-07-varieties.it#carving).
+
+<p align="center"><img src="docs/readme/readme-17-carving.it.png" alt="Carving: un tatami a rombi di 10 mm e la riga Varietà" width="880"></p>
 
 **Tanti punti, utili e decorativi.**
 - Linee: punto dritto, triplo, marcato, elastico, motivi (onda, smerlo, anelli, rombi…), ripple, zig-zag, punto S, festone.
