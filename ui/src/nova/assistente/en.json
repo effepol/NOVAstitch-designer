@@ -70,5 +70,11 @@
   "p.export.question": "The assistant wants to export “{design}” for the machine, as {format}. Do you want to choose where to save it?",
   "p.export.yes": "Choose where",
   "p.export.no": "No",
-  "p.export.done": "Exported as {name}"
+  "p.export.done": "Exported as {name}",
+  "p.tool.point_or_automatic": "Either a point or «automatic», not both.",
+  "p.tool.no_point": "The point is missing: give it in mm, or the user marks it with Indica (key I).",
+  "p.tool.area_not_point": "With Indica the user marked an area, not a point: a click on a point is needed.",
+  "p.tool.point_outside": "The point is outside the hoop.",
+  "p.tool.assisted_ties": "In Assisted mode the program keeps lock stitches at both ends: they are not changed.",
+  "p.tool.assisted_link": "In Assisted mode the program decides the connection to the next object: it is not changed."
 }

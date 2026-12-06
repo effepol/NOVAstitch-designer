@@ -32,7 +32,7 @@ Nessun parametro.
 
 Dove: programma aperto, assistente acceso.
 
-Read the open design: the hoop, threads, objects (id, name, stitch type, style card, box, stitch values), the selection, the point or area the user marked with the «Indica» tool (indicated), the stitch styles you can use, and whether Undo and Redo can go. All lengths in mm on the hoop: x to the right, y down, 0,0 the hoop's top-left corner. Changes nothing. Read it before changing the design, and again after the user has worked on it.
+Read the open design: the hoop, threads, objects in sewing order (id, name, stitch type, style card, box, stitch values, start and end points, ties, connection to the next), the selection, the point or area the user marked with the «Indica» tool (indicated), the stitch styles you can use, and whether Undo and Redo can go. All lengths in mm on the hoop: x to the right, y down, 0,0 the hoop's top-left corner. Changes nothing. Read it before changing the design, and again after the user has worked on it.
 
 Nessun parametro.
 
@@ -176,6 +176,52 @@ The warnings of the open design, as the program's Warnings list shows them: leve
 |---|---|---|---|---|
 | `wait_seconds` | number | no | min 1; max 40; predefinito `20` | How long to wait for the engine, in seconds (default 20). |
 | `include_info` | boolean | no | predefinito `false` | Also the information notes (level info). |
+
+## `set_order` — Ordine di cucitura
+
+Dove: programma aperto, assistente acceso.
+
+Move objects in the sewing order (the order of objects in read_design, first sewn first). The objects ids, kept in their order, go so that the first lands at place (1 = sewn first; past the end = last). One Undo step; already in place: no step, changed false. Answers the whole order.
+
+| Parametro | Tipo | Obbligatorio | Limiti e valori | Descrizione |
+|---|---|---|---|---|
+| `ids` | array di string | sì | almeno 1 elementi | The objects to move (from read_design), kept in this order. |
+| `place` | integer | sì | min 1 | Where the first of them is sewn: 1 = first. |
+
+## `set_start_end` — Partenza e arrivo
+
+Dove: programma aperto, assistente acceso.
+
+Where an object starts or ends sewing: a point [x, y] in mm on the hoop (the engine starts at the nearest place of the object), or automatic. Point left out: the point the user marked with Indica (tool I). One Undo step. Locked objects are refused.
+
+| Parametro | Tipo | Obbligatorio | Limiti e valori | Descrizione |
+|---|---|---|---|---|
+| `id` | string | sì | — | The object's id (from read_design). |
+| `which` | string | sì | uno di: `start`, `end` | The start or the end. |
+| `point` | array di number | no | 2 elementi | [x, y] in mm on the hoop. Left out: the user's Indica point. Not with automatic. |
+| `automatic` | boolean | no | — | true: the program chooses again (the point goes). |
+
+## `set_ties` — Fermature
+
+Dove: programma aperto, assistente acceso.
+
+The lock stitches at an object's start and end: both, start, end or none. A tie turned on gets the machine's standard shape. One Undo step. In Assisted the program keeps the ties at both ends: refused with the reason.
+
+| Parametro | Tipo | Obbligatorio | Limiti e valori | Descrizione |
+|---|---|---|---|---|
+| `id` | string | sì | — | The object's id (from read_design). |
+| `ties` | string | sì | uno di: `both`, `start`, `end`, `none` | Which ends have lock stitches. |
+
+## `set_connection` — Collegamento al successivo
+
+Dove: programma aperto, assistente acceso.
+
+What comes after an object: trim (cut the thread), jump (locked, a jump, no trim), join (sewn through with running stitches, no locks) or auto (the program decides by the distance). One Undo step. In Assisted the program decides: refused with the reason.
+
+| Parametro | Tipo | Obbligatorio | Limiti e valori | Descrizione |
+|---|---|---|---|---|
+| `id` | string | sì | — | The object's id (from read_design). |
+| `link` | string | sì | uno di: `trim`, `jump`, `join`, `auto` | The connection to the next object. |
 
 ## `save_as_new` — Salva come nuovo
 
