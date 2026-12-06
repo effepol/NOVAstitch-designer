@@ -429,6 +429,49 @@
         },
         "additionalProperties": false
       }
+    },
+    {
+      "name": "save_as_new",
+      "title": "Salva come nuovo",
+      "where": "program",
+      "description": "Save the open design as a new NOVAstitch file (.nsd); it never writes over a file that exists. A design that came from a file is saved beside it under the first free name, e.g. «Logo (assistente 1).nsd»; a design never saved opens the Save dialog for the user to name it (a name that exists is refused). Afterwards the new file is the design's file. Not an Undo step. You cannot choose the name yourself.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "export_design",
+      "title": "Esporta",
+      "where": "program",
+      "description": "Export the open design for an embroidery machine. The program first asks the user in a window of its own whether to export; then the user chooses where to save in the Save dialog. If the user says no or cancels, nothing is written and the request is refused. Not an Undo step; the design does not change. Check stitch_count and read_warnings before.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "pes",
+              "dst",
+              "jef",
+              "exp",
+              "vp3",
+              "xxx",
+              "pec",
+              "u01",
+              "tbf",
+              "sew",
+              "gcode"
+            ],
+            "description": "The machine format: pes (Brother, Baby Lock), dst (Tajima, every machine), jef (Janome, Elna), exp (Melco, Bernina), vp3 (Pfaff, Husqvarna Viking), xxx (Singer, Compucon), pec (Brother, stitches only), u01 (Barudan), tbf (Tajima with colours), sew (older Janome), gcode (DIY machines)."
+          }
+        },
+        "required": [
+          "format"
+        ],
+        "additionalProperties": false
+      }
     }
   ]
 }

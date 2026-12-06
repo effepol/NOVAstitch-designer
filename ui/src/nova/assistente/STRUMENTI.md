@@ -176,3 +176,21 @@ The warnings of the open design, as the program's Warnings list shows them: leve
 |---|---|---|---|---|
 | `wait_seconds` | number | no | min 1; max 40; predefinito `20` | How long to wait for the engine, in seconds (default 20). |
 | `include_info` | boolean | no | predefinito `false` | Also the information notes (level info). |
+
+## `save_as_new` — Salva come nuovo
+
+Dove: programma aperto, assistente acceso.
+
+Save the open design as a new NOVAstitch file (.nsd); it never writes over a file that exists. A design that came from a file is saved beside it under the first free name, e.g. «Logo (assistente 1).nsd»; a design never saved opens the Save dialog for the user to name it (a name that exists is refused). Afterwards the new file is the design's file. Not an Undo step. You cannot choose the name yourself.
+
+Nessun parametro.
+
+## `export_design` — Esporta
+
+Dove: programma aperto, assistente acceso.
+
+Export the open design for an embroidery machine. The program first asks the user in a window of its own whether to export; then the user chooses where to save in the Save dialog. If the user says no or cancels, nothing is written and the request is refused. Not an Undo step; the design does not change. Check stitch_count and read_warnings before.
+
+| Parametro | Tipo | Obbligatorio | Limiti e valori | Descrizione |
+|---|---|---|---|---|
+| `format` | string | sì | uno di: `pes`, `dst`, `jef`, `exp`, `vp3`, `xxx`, `pec`, `u01`, `tbf`, `sew`, `gcode` | The machine format: pes (Brother, Baby Lock), dst (Tajima, every machine), jef (Janome, Elna), exp (Melco, Bernina), vp3 (Pfaff, Husqvarna Viking), xxx (Singer, Compucon), pec (Brother, stitches only), u01 (Barudan), tbf (Tajima with colours), sew (older Janome), gcode (DIY machines). |
