@@ -92,7 +92,7 @@ function inkPoints(ink: Ink): Vec2[] {
 }
 
 /** Where an object begins and ends sewing, by its settings (its start and end, or its way). */
-function endsOf(o: DesignObject): [Vec2, Vec2] | null {
+export function endsOf(o: DesignObject): [Vec2, Vec2] | null {
   const rails = satinRails(o);
   let a: Vec2;
   let b: Vec2;
@@ -200,9 +200,9 @@ export function rtlEnds(objs: DesignObject[], margins: { left: number; right: nu
 
 // --- the sewing ---------------------------------------------------------------------
 
-const link = (from: DesignObject, n: number, pts: Vec2[]): DesignObject =>
+const link = (from: DesignObject, n: number, pts: Vec2[], tag: string): DesignObject =>
   ({
-    id: `${from.id}-rtl${n}`,
+    id: `${from.id}-${tag}${n}`,
     name: `${from.name} – ${t("k.rtl.link")} ${n}`,
     thread: from.thread,
     visible: true,
@@ -234,7 +234,7 @@ function partAt(o: DesignObject, rails: [Vec2[], Vec2[]], q: Vec2): [DesignObjec
 }
 
 /** A glyph of satin columns, sewn from S to E as a group of module m. */
-function sewnSatins(objs: DesignObject[], S: Vec2, E: Vec2): DesignObject[] {
+function sewnSatins(objs: DesignObject[], S: Vec2, E: Vec2, tag: string): DesignObject[] {
   let satins = objs.map((o) => ({ o, rails: satinRails(o)! }));
   // E in the middle of a piece: the piece parted there, so E is at a testata (module m does the same)
   const atTestata = satins.some(({ rails }) => {
@@ -291,7 +291,7 @@ function sewnSatins(objs: DesignObject[], S: Vec2, E: Vec2): DesignObject[] {
   const out: DesignObject[] = seq.map((e, k) => {
     if ("o" in e) return e.o;
     const cover = (seq.slice(k + 1).find((x) => "o" in x) ?? [...seq.slice(0, k)].reverse().find((x) => "o" in x)) as { o: DesignObject };
-    const l = link(cover.o, ++n, e.run);
+    const l = link(cover.o, ++n, e.run, tag);
     return e.jump ? ({ ...l, link: "jump", ...(userTrims ? { trimAfter: true } : {}) } as DesignObject) : l;
   });
   // inside the letter the thread is never cut: each object joins the next, but where it jumps
@@ -324,12 +324,22 @@ function reordered(objs: DesignObject[], S: Vec2, E: Vec2): DesignObject[] {
   return order.map((o, k) => (k === order.length - 1 || o.trimAfter ? o : ({ ...o, link: "join" } as DesignObject)));
 }
 
+/**
+ * A glyph sewn from S to E without jumps (but for parts standing apart): satin columns as a group
+ * of module m, any other glyph reordered (the right-to-left version, and the lettering «a rami»).
+ * tag: the links' ids, after the column they lie under.
+ */
+export function sewGlyph(objs: DesignObject[], S: Vec2, E: Vec2, tag = "rtl"): DesignObject[] {
+  const sewn = objs.filter((o) => o.visible !== false);
+  const hidden = objs.filter((o) => o.visible === false);
+  if (!sewn.length) return objs.map((o) => ({ ...o }));
+  const allSatin = sewn.every((o) => satinRails(o));
+  return [...(allSatin ? sewnSatins(sewn, S, E, tag) : reordered(sewn, S, E)), ...hidden];
+}
+
 /** A glyph's right-to-left version: start and end mirrored, sewn from the one to the other. */
 export function rtlGlyph(objs: DesignObject[], margins: { left: number; right: number }): DesignObject[] {
   const ends = rtlEnds(objs, margins);
   if (!ends) return objs.map((o) => ({ ...o }));
-  const sewn = objs.filter((o) => o.visible !== false);
-  const hidden = objs.filter((o) => o.visible === false);
-  const allSatin = sewn.every((o) => satinRails(o));
-  return [...(allSatin ? sewnSatins(sewn, ends.start, ends.end) : reordered(sewn, ends.start, ends.end)), ...hidden];
+  return sewGlyph(objs, ends.start, ends.end);
 }

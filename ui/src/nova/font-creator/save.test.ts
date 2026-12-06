@@ -193,7 +193,7 @@ const glyphB = [satin("stem", 1.1, 0, 1.1, -15, 2.2), satin("top", 1.1, -14, 7, 
   const s6 = memStore();
   const rf = await saveFont(full, s6, wasmEngine);
   const fm = JSON.parse(text(s6.files.get(`${FONT_DIR}/Completo/font.json`)));
-  check(rf.ok && fm.glyphs.length === 62 && !fm.glyphs.includes("€") && !fm.glyphs.includes("@"), "k.16 every letter and digit, no € and @: saved, nothing blocking");
+  check(rf.ok && fm.glyphs.length === 62 && !["€", "@", "-", "%", "#", "£"].some((c) => fm.glyphs.includes(c)), "k.16 every letter and digit, none of the signs (€ @ - % # £ …): saved, nothing blocking");
 
   // an older save's rtl.svg goes when the font no longer has it
   await s6.write(`${FONT_DIR}/Completo/rtl.svg`, new Uint8Array([1]));

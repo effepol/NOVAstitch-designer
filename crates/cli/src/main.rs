@@ -8,11 +8,14 @@
 //! novastitch digitize photo.png out.dst --colors 6 --width 90
 //! novastitch optimize in.svg out.svg               # fewer colour changes & jumps
 //! novastitch mcp                                  # the assistant's server, started by an assistant app
+//! novastitch font crea --sorgente font.ttf --uscita cartella   # an embroidery font (module k's Font Creator, with Node)
 //! ```
 
 use std::io::Write;
 use std::path::Path;
 use std::process::ExitCode;
+
+mod font_crea;
 
 use filum_core::{io, optimize, Document, Engine};
 
@@ -144,8 +147,9 @@ fn run(args: Vec<String>) -> Result<(), String> {
         }
         _ => {
             eprintln!(
-                "novastitch {} (NOVAstitch Designer)\n\nUSAGE:\n  novastitch convert <in> <out>\n  novastitch info <file>\n  novastitch optimize <in> <out>\n  novastitch digitize <image> <out> [--colors N] [--width MM]\n  novastitch formats\n  novastitch mcp          the assistant's server (see COMMAND-LINE.md)",
-                env!("CARGO_PKG_VERSION")
+                "novastitch {} (NOVAstitch Designer)\n\nUSAGE:\n  novastitch convert <in> <out>\n  novastitch info <file>\n  novastitch optimize <in> <out>\n  novastitch digitize <image> <out> [--colors N] [--width MM]\n  novastitch formats\n  novastitch mcp          the assistant's server (see COMMAND-LINE.md)\n  {}",
+                env!("CARGO_PKG_VERSION"),
+                font_crea::USAGE
             );
             return Err(String::new());
         }
@@ -154,7 +158,12 @@ fn run(args: Vec<String>) -> Result<(), String> {
 }
 
 fn main() -> ExitCode {
-    match run(std::env::args().skip(1).collect()) {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    // NOVAstitch (module t): the only command that runs Node; the others never start it
+    if args.first().map(String::as_str) == Some("font") && args.get(1).map(String::as_str) == Some("crea") {
+        return font_crea::run(&args[2..]);
+    }
+    match run(args) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             if !e.is_empty() {
