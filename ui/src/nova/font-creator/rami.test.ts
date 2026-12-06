@@ -86,19 +86,25 @@ check(ref.piece === 1 && Math.abs(ref.t - 0.2) < 0.02, `k.45 a point on the lett
 check(near(pointOf(scaled(H(), 2), ref), [12, 4]), "k.45 the letter twice as big: the place follows it");
 check(near(pointOf(at(H(), 30, "x"), ref), [36, 2]), "k.45 the letter moved: the place follows it");
 let nova: LetteringNova = { ends: "font" };
-nova = setManual(nova, 1, word[1], "start", [10, 2]);
-check(near(letterEnds(word, 1, nova)!.start, [10, 2]) && near(letterEnds(word, 1, nova)!.end, ruleEnds(word, 1, "font")!.end), "k.45 a start moved by hand wins over the rule; the end stays the rule's");
+nova = setManual(nova, word, 1, "start", [10, 2]);
+check(near(letterEnds(word, 1, nova)!.start, [10, 2]) && near(letterEnds(word, 1, nova)!.end, ruleEnds(word, 1, "font")!.end), "k.45 a start moved by hand wins over the rule; the end stays where it was");
+check(!!nova.manual?.[1]?.start && !!nova.manual?.[1]?.end, "k.45 as the standard wants (nsd-format #17): the entry holds both start and end");
 const moved = word.map((w) => ({ ...w, objs: scaled(w.objs, 1.5) }));
 check(near(letterEnds(moved, 1, nova)!.start, [15, 3]), "k.45 the lettering 1.5 times bigger: the start by hand stays on its place on the letter");
-nova = resetManual(nova, 1, "start");
+nova = resetManual(nova, word, 1, "start");
 check(!nova.manual?.[1] && near(letterEnds(word, 1, nova)!.start, font.start), "k.45 double click: back to the rule's start, nothing left by hand");
+let both = setManual(setManual({ ends: "font" }, word, 1, "start", [10, 2]), word, 1, "end", [4, 8]);
+both = resetManual(both, word, 1, "start");
+check(near(letterEnds(word, 1, both)!.start, font.start) && near(letterEnds(word, 1, both)!.end, [4, 8]), "k.45 S and E by hand, double click on S: S back to the rule, E stays by hand");
+const entry = both.manual?.[1];
+check(!!entry && /^[0-9]+$/.test("1") && [entry.start.t, entry.end.t].every((t) => t >= 0 && t <= 1) && Number.isInteger(entry.start.piece), "k.45 …the entry as in the standard (piece an integer, t from 0 to 1)");
 
 // --- k.46
-const m = { "0": { char: "c", start: { piece: 0, t: 0.5 } } };
+const m = { "0": { char: "c", start: { piece: 0, t: 0.5 }, end: { piece: 0, t: 1 } } };
 check(JSON.stringify(carryManual("ciao", "Bciao", m)) === JSON.stringify({ "1": m["0"] }), "k.46 «ciao» with S by hand on the c, then «Bciao»: the S stays on the c (now letter 2)");
 check(!Object.keys(carryManual("ciao", "iao", m)).length, "k.46 the c deleted: its choice lost");
 check(!Object.keys(carryManual("ciao", "xiao", m)).length, "k.46 the c replaced: its choice lost");
-const m2 = { "2": { char: "a", end: { piece: 0, t: 1 } } };
+const m2 = { "2": { char: "a", start: { piece: 0, t: 0 }, end: { piece: 0, t: 1 } } };
 check(JSON.stringify(carryManual("ciao", "cio", m2)) === "{}" && JSON.stringify(carryManual("ciao", "ci ao!", m2)) === JSON.stringify({ "3": m2["2"] }), "k.46 the a: lost when deleted, kept when a space comes before it");
 check(JSON.stringify(carryManual("ciao", "ciao", m)) === JSON.stringify(m), "k.46 the text the same: everything kept");
 

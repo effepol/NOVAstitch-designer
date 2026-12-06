@@ -35,11 +35,11 @@ export interface PieceRef {
   piece: number;
   t: number;
 }
-/** A letter's start and end moved by hand. */
+/** A letter's start and end set by hand (the standard wants both: the one not moved is kept where it was). */
 export interface ManualEnds {
   char: string;
-  start?: PieceRef;
-  end?: PieceRef;
+  start: PieceRef;
+  end: PieceRef;
 }
 /** The lettering's choices (TextSpec.nova in the .nsd). */
 export interface LetteringNova {
@@ -143,23 +143,30 @@ export function carryManual(before: string, after: string, manual: Record<string
   return out;
 }
 
-/** A start or end moved by hand on letter n (the user let go of the marker at p). */
-export function setManual(nova: LetteringNova, n: number, letter: PlacedLetter, which: "start" | "end", p: Vec2): LetteringNova {
+/** A start or end moved by hand on letter n (the user let go of the marker at p); the other one stays where it is now. */
+export function setManual(nova: LetteringNova, letters: PlacedLetter[], n: number, which: "start" | "end", p: Vec2): LetteringNova {
+  const letter = letters[n];
   const ref = refOf(letter.objs, p);
-  if (!ref) return nova;
-  const was = nova.manual?.[n]?.char === letter.char ? nova.manual[n] : { char: letter.char };
-  return { ...nova, manual: { ...nova.manual, [n]: { ...was, char: letter.char, [which]: ref } } };
+  const now = letterEnds(letters, n, nova);
+  const other = which === "start" ? "end" : "start";
+  const kept = now && refOf(letter.objs, now[other]);
+  if (!ref || !kept) return nova;
+  const m = { char: letter.char, [which]: ref, [other]: kept } as unknown as ManualEnds;
+  return { ...nova, manual: { ...nova.manual, [n]: m } };
 }
 
-/** Double click on a marker: back to the letter's start or end by the rule. */
-export function resetManual(nova: LetteringNova, n: number, which: "start" | "end"): LetteringNova {
+/** Double click on a marker: back to the letter's start or end by the rule; both by the rule, nothing left by hand. */
+export function resetManual(nova: LetteringNova, letters: PlacedLetter[], n: number, which: "start" | "end"): LetteringNova {
   const m = nova.manual?.[n];
-  if (!m || !m[which]) return nova;
-  const rest: ManualEnds = { ...m };
-  delete rest[which];
+  if (!m || m.char !== letters[n].char) return nova;
+  const rule = ruleEnds(letters, n, nova.ends ?? "font");
+  const back = rule && refOf(letters[n].objs, rule[which]);
+  if (!rule || !back) return nova;
   const manual = { ...nova.manual };
-  if (rest.start || rest.end) manual[n] = rest;
-  else delete manual[n];
+  const other = which === "start" ? "end" : "start";
+  const otherAt = pointOf(letters[n].objs, m[other]);
+  if (otherAt && same(otherAt, rule[other], 0.05)) delete manual[n];
+  else manual[n] = { ...m, [which]: back };
   return { ...nova, manual };
 }
 
@@ -238,7 +245,7 @@ export function letterEnds(letters: PlacedLetter[], i: number, nova: LetteringNo
   if (!e) return null;
   const m = nova.manual?.[i];
   if (!m || m.char !== letters[i].char) return e;
-  return { start: (m.start && pointOf(letters[i].objs, m.start)) || e.start, end: (m.end && pointOf(letters[i].objs, m.end)) || e.end };
+  return { start: pointOf(letters[i].objs, m.start) ?? e.start, end: pointOf(letters[i].objs, m.end) ?? e.end };
 }
 
 // --- sewing a letter ---------------------------------------------------------------------
