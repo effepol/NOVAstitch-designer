@@ -186,6 +186,79 @@ const shape = (objs: DesignObject[]) =>
   const b = await layoutLettering(spec, font);
   check(shape(a) === shape(b), "p.3 the same spec: the same objects");
 
+  // p.6 (Architect, 06/12) `before`: what a pass draws from it goes into the objects' spec; then, without
+  // `before` (preview, regenerating, a .nsd opened), the same spec gives the same objects
+  {
+    type Nova = { manual?: Record<string, { char: string; start: { piece: number; t: number } }> };
+    const offMoved = registerTextPass({
+      id: "test.manual",
+      module: "test",
+      pass(s, list, ctx) {
+        // a choice by hand follows its letter: from `before` (by glyph) onto the new numbers, into the spec
+        let manual = (s.nova as Nova | undefined)?.manual ?? {};
+        if (ctx.before) {
+          const had = Object.values(
+            ((ctx.before[0]?.text?.nova as Nova | undefined)?.manual ??
+              {}) as NonNullable<Nova["manual"]>,
+          ).map((m) => m.char);
+          manual = Object.fromEntries(
+            list
+              .filter((o) => had.includes(o.text?.glyph ?? ""))
+              .map((o) => [String(o.text!.letter), { char: o.text!.glyph!, start: { piece: 0, t: 0.5 } }]),
+          );
+        }
+        const nova = { ...(s.nova ?? {}), manual } as TextSpec["nova"];
+        // the objects carry the spec with the choices; a mark per chosen letter shows them in the geometry
+        return list.map((o) => ({
+          ...o,
+          text: { ...o.text!, nova },
+          name: manual[String(o.text!.letter)] ? `${o.name} *` : o.name,
+        }));
+      },
+    });
+    const first = await layoutLettering(
+      { ...spec, content: "ABC", nova: { manual: { "2": { char: "B", start: { piece: 0, t: 0.5 } } } } },
+      font,
+    );
+    // the text changes: «XABC», the B is letter 3 now
+    const edited = await layoutLettering(
+      {
+        ...first[0].text!,
+        content: "XABC",
+        letter: undefined,
+        glyph: undefined,
+        role: undefined,
+        colorIndex: undefined,
+      },
+      font,
+      first,
+    );
+    const kept = edited[0].text!;
+    check(
+      JSON.stringify((kept.nova as Nova).manual) ===
+        JSON.stringify({ "3": { char: "B", start: { piece: 0, t: 0.5 } } }) &&
+        edited.every(
+          (o) => JSON.stringify(o.text!.nova) === JSON.stringify(kept.nova),
+        ),
+      "p.6 the choice follows its letter, in the spec of every object",
+    );
+    const again = await layoutLettering(
+      {
+        ...kept,
+        letter: undefined,
+        glyph: undefined,
+        role: undefined,
+        colorIndex: undefined,
+      },
+      font,
+    );
+    check(
+      shape(again) === shape(edited),
+      "p.6 the same spec without `before`: the same objects",
+    );
+    offMoved();
+  }
+
   // p.5 a pass that fails: skipped, the rest kept, a warning
   const warned: string[] = [];
   const warn = console.warn;
@@ -234,7 +307,11 @@ const shape = (objs: DesignObject[]) =>
   );
   check(
     (() => {
-      const offXY = registerTextPass({ id: "x.y", module: "x", pass: (_s, l) => l });
+      const offXY = registerTextPass({
+        id: "x.y",
+        module: "x",
+        pass: (_s, l) => l,
+      });
       try {
         registerTextPass({ id: "x.y", module: "x", pass: (_s, l) => l });
         return false;
