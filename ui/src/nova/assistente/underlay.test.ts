@@ -4,6 +4,8 @@
 // values without «on», a value out of range and locked objects are refused and change nothing.
 
 import { check, done } from "../core/testkit";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { emptyDoc, useStore } from "../../store";
 import { defaultStitch } from "../../lib/geometry";
 import type { StitchDocument } from "../../types";
@@ -12,6 +14,7 @@ import { blankObject, shapeToolObject } from "../core/filumObjects";
 import { setLanguage } from "../core/i18n";
 import { handleRequest, type Gate, type WindowReply } from "./bridge";
 import { installTools } from "./install";
+import { FABRICS_ADDING_UNDERLAY } from "./tools/underlay";
 
 async function main() {
   setLanguage("it");
@@ -78,7 +81,22 @@ async function main() {
   check(refused(await call("set_underlay", { ids: ["a"], mode: "sometimes" }), "bad_argument", "mode"), "a mode that does not exist: refused by the schema");
   check(json() === before && S().past.length === 7, "  after the refusals the design as it was");
 
-  for (let i = 0; i < 7; i++) await call("undo");
+  // a fabric that adds the underlay all the same (Architetto, 06/12): the answer says so
+  const fabricWas = S().doc.fabric;
+  S().setDoc({ ...S().doc, fabric: "knit" }, { history: false });
+  r = await call("set_underlay", { ids: ["a"], mode: "off" });
+  const said = result(r)!.objects[0].underlay;
+  check(r.ok && said.mode === "off" && said.fabric_adds === true && said.note === "Sottopunto spento, ma questo tessuto lo aggiunge lo stesso.", "off on knit: «Sottopunto spento, ma questo tessuto lo aggiunge lo stesso»");
+  check(result(await call("read_design"))!.objects[2].underlay.fabric_adds === undefined, "  satin: no note (the fabric adds only a fill's underlay)");
+  S().setDoc({ ...S().doc, fabric: "cotton" }, { history: false });
+  check(result(await call("read_design"))!.objects[0].underlay.fabric_adds === undefined, "  on cotton: no note");
+  S().setDoc({ ...S().doc, fabric: fabricWas }, { history: false });
+  // the list is the engine's: the fabrics whose profile has force_underlay true (crates/core/src/model.rs)
+  const model = readFileSync(path.resolve(process.cwd(), "../crates/core/src/model.rs"), "utf8");
+  const forced = [...model.matchAll(/Fabric::(\w+) => p\([^,]+,\s*true\s*,/g)].map((m) => m[1].toLowerCase()).sort();
+  check(forced.length > 0 && forced.join() === [...FABRICS_ADDING_UNDERLAY].sort().join(), `the fabrics that add the underlay are the engine's (${forced.join(", ")})`);
+
+  for (let i = 0; i < 8; i++) await call("undo");
   check(json() === first && S().past.length === 0, "Undo all the way: the design as it was");
 
   done("assistente/underlay");

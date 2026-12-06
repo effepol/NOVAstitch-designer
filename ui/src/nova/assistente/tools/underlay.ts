@@ -5,7 +5,7 @@
 // (centre walk, contour, zig-zag). Only fills and satin, all of one kind; a running stitch has none.
 
 import { useStore } from "../../../store";
-import type { DesignObject, StitchParams } from "../../../types";
+import type { DesignObject, Fabric, StitchParams } from "../../../types";
 import { CommandError, runCommand } from "../../core/commands";
 import { t } from "../../core/i18n";
 import "../texts";
@@ -24,11 +24,20 @@ const state = () => {
 
 const kindOf = (st: StitchParams): Kind | null => (st.type === "fill" || st.type === "satin" ? st.type : null);
 
+/**
+ * The fabrics that add a fill's underlay even when it is off, on purpose (the engine's FabricProfile
+ * force_underlay, crates/core/src/model.rs; stitches/underlay.rs). Satin is not touched by it.
+ * underlay.test.ts checks this list against model.rs.
+ */
+export const FABRICS_ADDING_UNDERLAY: readonly Fabric[] = ["knit", "towel", "cap", "fleece", "pique"];
+const fabricAdds = () => FABRICS_ADDING_UNDERLAY.includes(useStore.getState().doc.fabric);
+
 /** What read_design says of an object's underlay; null when its stitch has none. */
 export function underlayOf(st: StitchParams): Record<string, unknown> | null {
   if (st.type === "fill") {
     const mode = st.underlayAuto ? "auto" : st.underlay ? "on" : "off";
-    return { mode, edge: !!st.underlayEdge, cross: !!st.underlayCross, angle: st.underlayAngle, spacing: st.underlaySpacing, inset: st.underlayInset, stitch_length: st.underlayStitchLength };
+    const out: Record<string, unknown> = { mode, edge: !!st.underlayEdge, cross: !!st.underlayCross, angle: st.underlayAngle, spacing: st.underlaySpacing, inset: st.underlayInset, stitch_length: st.underlayStitchLength };
+    return mode === "off" && fabricAdds() ? { ...out, fabric_adds: true, note: t("p.tool.underlay_fabric_adds") } : out;
   }
   if (st.type === "satin") {
     const any = st.centerWalk || st.contourUnderlay || st.zigzagUnderlay;

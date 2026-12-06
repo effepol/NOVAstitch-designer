@@ -248,7 +248,7 @@ Give objects a stitch variety, as the «Varietà» fields of the Stitch panel: v
 
 Dove: programma aperto, assistente acceso.
 
-The underlay of fills or satin objects, as the «Sottopunti» switches of the Stitch panel. mode auto: chosen by the shape's size and the fabric; off: none (a fabric that needs underlay may still add it); on: fills get their underlay rows, with the edge run and the cross as given; satin the kinds given, the others as they are (none on yet and none given: the centre walk). Fill: edge, cross and the rows' angle, spacing, inset, stitch_length. Satin: center_walk, contour, zigzag. All the objects must be fills, or all satin (read_design: underlay); kinds and values only with mode on, within the panel's limits. One Undo step; nothing to change: no step, changed false.
+The underlay of fills or satin objects, as the «Sottopunti» switches of the Stitch panel. mode auto: chosen by the shape's size and the fabric; off: none (on knit, towel, cap, fleece and piqué the engine adds a fill's underlay all the same, on purpose: the answer says so in note); on: fills get their underlay rows, with the edge run and the cross as given; satin the kinds given, the others as they are (none on yet and none given: the centre walk). Fill: edge, cross and the rows' angle, spacing, inset, stitch_length. Satin: center_walk, contour, zigzag. All the objects must be fills, or all satin (read_design: underlay); kinds and values only with mode on, within the panel's limits. One Undo step; nothing to change: no step, changed false.
 
 | Parametro | Tipo | Obbligatorio | Limiti e valori | Descrizione |
 |---|---|---|---|---|
