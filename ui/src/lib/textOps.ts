@@ -113,6 +113,9 @@ function specKey(spec: TextSpec): string {
   delete rest.role;
   delete rest.colorIndex;
   delete rest.fontFill;
+  // NOVAstitch: per letter too (lettering «a rami»)
+  delete rest.letter;
+  delete rest.glyph;
   return JSON.stringify(rest, Object.keys(rest).sort());
 }
 

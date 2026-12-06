@@ -15,7 +15,8 @@ import type { TextSpec } from "./text";
 // settleTexts
 
 /** Spec fields that differ per letter of one lettering. */
-const PER_MEMBER = new Set(["role", "colorIndex", "fontFill"]);
+// NOVAstitch: letter and glyph (lettering «a rami», module k) are per letter too
+const PER_MEMBER = new Set(["role", "colorIndex", "fontFill", "letter", "glyph"]);
 
 function sameValue(a: unknown, b: unknown): boolean {
   if (a === b) return true;

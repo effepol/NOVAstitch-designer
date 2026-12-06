@@ -75,6 +75,35 @@ export interface TextSpec {
    *  stitched in — "ltr", "rtl", "ttb" (top to bottom) or "btt" (bottom to
    *  top); unset: the font's default variant. */
   variant?: string;
+  /** NOVAstitch (lettering «a rami», module k): the number of the letter this object belongs
+   *  to — from 1, as the layout counts them (spaces and characters the font lacks don't count),
+   *  one number for the whole text. Embroidery fonts only; per letter (see textSettle). */
+  letter?: number;
+  /** NOVAstitch: the name of the glyph in the font this object comes from (embroidery fonts). */
+  glyph?: string;
+  /** NOVAstitch: how the lettering is built letter by letter, the same on every object (.nsd TextNova). */
+  nova?: TextNova;
+}
+
+/** NOVAstitch: a point on a letter — a piece of it (its number) and how far along it, 0–1 (.nsd LetterPoint). */
+export interface LetterPoint {
+  piece: number;
+  t: number;
+}
+
+/** NOVAstitch: a letter's start and/or end set by hand (only the one moved; at least one of the two). */
+export type ManualEnds = { char: string } & ({ start: LetterPoint; end?: LetterPoint } | { start?: LetterPoint; end: LetterPoint });
+
+/** NOVAstitch: the lettering «a rami» (.nsd TextNova); every field optional, with the standard's defaults. */
+export interface TextNova {
+  /** Where each letter starts and ends: as the font says (default), nearest to or farthest from its neighbours. */
+  ends?: "font" | "near" | "far";
+  /** From one letter to the next: a trim, a jump or a joining run; unset: as the font and the program decide. */
+  link?: "trim" | "jump" | "join";
+  /** Starts and ends set by hand, by letter number (text.letter). */
+  manual?: Record<string, ManualEnds>;
+  /** The letters were split into their own objects (once true, it stays true). */
+  split?: boolean;
 }
 
 export const DEFAULT_TEXT: Omit<TextSpec, "group" | "anchor" | "thread" | "borderThread" | "font"> = {
