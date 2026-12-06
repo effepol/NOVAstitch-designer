@@ -89,5 +89,6 @@
   "p.tool.underlay_satin_only": "“{field}” is for satin only.",
   "p.tool.underlay_fill_only": "“{field}” is for fills only.",
   "p.tool.underlay_only_on": "“{field}” goes only with mode «on».",
-  "p.tool.underlay_on_nothing": "With mode «on» at least one kind of underlay must be on: to take them all away use «off»."
+  "p.tool.underlay_on_nothing": "With mode «on» at least one kind of underlay must be on: to take them all away use «off».",
+  "p.tool.underlay_fabric_adds": "Underlay off, but this fabric adds it all the same."
 }
