@@ -121,6 +121,7 @@ const FULL = {
   check(["altezzaMaiuscole: 15 mm", "caratteri:", "nome: «Prova»", "licenza.nome: «SIL Open Font License 1.1»", "punto.tipo: satin", "rtl:"].every((x) => report.includes(x)), "k.51 the report lists each value used for what was missing");
   check(/Nessun file di specifiche/.test(report) && /nessuna specifica per la lettera/.test(report), "k.51 …and says there were no specifications, letter by letter");
   check(bare.rapporto.lettere.filter((l) => l.stato === "saltata").length > 0 && bare.rapporto.lettere.find((l) => l.ch === "A")?.avvisi[0] === "non c'è nella sorgente", "k.51 the base set: the letters the source lacks skipped, each saying why");
+  check(["-", "%", "#", "£"].every((c) => bare.rapporto.lettere.find((l) => l.ch === c)?.stato === "saltata" && bare.rapporto.lettere.find((l) => l.ch === c)?.avvisi[0] === "non c'è nella sorgente"), "k.51 the base set is the grid's (- % # £ too): signs the source lacks skipped, with the warning");
   check(full.rapporto.mancanti.length === 0, `k.51 everything given: nothing listed as missing (${full.rapporto.mancanti.join(" | ")})`);
 
   // --- k.52
