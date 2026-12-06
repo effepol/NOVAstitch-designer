@@ -167,12 +167,36 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Rust (stable, Linux x86_64)
+      - name: Rust (stable, Linux x86_64 and WebAssembly)
         run: |
-          rustup toolchain install stable --profile minimal --target x86_64-unknown-linux-gnu
+          rustup toolchain install stable --profile minimal --target x86_64-unknown-linux-gnu,wasm32-unknown-unknown
           rustup default stable
 
       - uses: Swatinem/rust-cache@v2
+
+      # NOVAstitch (module 0 for module t, 06/12): «novastitch font crea» carries module k's Font Creator,
+      # one script for Node with the stitch engine beside it (crates/cli/build.rs, NOVASTITCH_FONT_CREA)
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            ui/package-lock.json
+
+      # the version must match wasm-bindgen in Cargo.lock
+      - name: wasm-bindgen-cli
+        uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen-cli@0.2.130
+
+      - name: Font engine for «font crea»
+        run: |
+          npm ci
+          npm --prefix ui ci
+          npm run wasm
+          node ui/src/nova/font-creator/headless/build.mjs --out target/font-crea
+          echo "NOVASTITCH_FONT_CREA=$PWD/target/font-crea" >> "$GITHUB_ENV"
 
       - name: Command line (release)
         run: cargo build --release --locked -p filum-cli --target x86_64-unknown-linux-gnu
@@ -192,6 +216,13 @@ jobs:
           "$bin" convert schema/examples/completo.nsd "$RUNNER_TEMP/completo.dst"
           test -s "$RUNNER_TEMP/completo.dst"
           "$bin" info "$RUNNER_TEMP/completo.dst"
+          # «font crea» on outlines of an I and an L: the font folder and its report
+          mkdir -p "$RUNNER_TEMP/contorni"
+          printf '%s' '<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="100mm" viewBox="0 0 100 100"><path d="M10 10H15V30H10Z" style="fill:#000"/></svg>' > "$RUNNER_TEMP/contorni/I.svg"
+          printf '%s' '<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="100mm" viewBox="0 0 100 100"><path d="M10 10H15V25H25V30H10Z" style="fill:#000"/></svg>' > "$RUNNER_TEMP/contorni/L.svg"
+          echo '{ "nome": "Prova", "caratteri": ["I", "L"], "licenza": { "nome": "CC0", "autore": true } }' > "$RUNNER_TEMP/specifiche.json"
+          "$bin" font crea --sorgente "$RUNNER_TEMP/contorni" --specifiche "$RUNNER_TEMP/specifiche.json" --uscita "$RUNNER_TEMP/font"
+          for f in font.json ltr.svg preview.png LICENSE rapporto.txt; do test -s "$RUNNER_TEMP/font/$f"; done
           mkdir -p "$RUNNER_TEMP/cli"
           cp "$bin" "$RUNNER_TEMP/cli/novastitch"
 
@@ -204,7 +235,7 @@ jobs:
           version="${{ inputs.tag }}"
           version="${version#v}"
           title="NOVAstitch Designer — riga di comando $version"
-          notes="Riga di comando per Linux x86_64 (novastitch convert <in> <out>). / Linux x86_64 command line (novastitch convert <in> <out>)."
+          notes="Riga di comando per Linux x86_64 (novastitch convert <in> <out>; novastitch font crea vuole Node 20 o più recente). / Linux x86_64 command line (novastitch convert <in> <out>; novastitch font crea needs Node 20 or newer)."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$RUNNER_TEMP/cli/novastitch" --clobber
             gh release edit "$TAG" --draft=false --prerelease --title "$title"
