@@ -556,7 +556,7 @@ export async function loadOutlines(files: { name: string; bytes: Uint8Array }[],
       }
     }
     if (notAuthor) {
-      const n = notTheAuthor(f, pending ? { name: pending.family, license: pending.license, url: pending.licenseUrl } : {});
+      const n = notTheAuthor(f, pending ? { name: pending.family, license: pending.license, url: pending.licenseUrl, copyright: [pending.copyright] } : {});
       f = n.font;
       extra.push(n.warning);
     }

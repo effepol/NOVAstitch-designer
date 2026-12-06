@@ -53,6 +53,10 @@ export async function main(argv: string[]): Promise<number> {
       src = { kind: "svg", name: path.basename(sorgente), files };
     } else if (/\.svg$/i.test(sorgente)) src = { kind: "svg", name: path.basename(sorgente).replace(/\.svg$/i, ""), files: [{ name: path.basename(sorgente), text: readFileSync(sorgente, "utf8") }] };
     else src = { kind: "font", name: path.basename(sorgente), bytes: new Uint8Array(readFileSync(sorgente)) };
+    // the OFL.txt next to the source (in the folder of .svg, or beside the font file): its copyright lines go into LICENSE
+    const near = statSync(sorgente).isDirectory() ? sorgente : path.join(sorgente, "..");
+    const ofl = readdirSync(near).find((n) => /^ofl(\.txt)?$/i.test(n));
+    if (ofl) src = { ...src, ofl: readFileSync(path.join(near, ofl), "utf8") };
 
     let raw: unknown = undefined;
     if (specPath) {

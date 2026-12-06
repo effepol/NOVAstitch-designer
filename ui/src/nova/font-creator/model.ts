@@ -50,6 +50,8 @@ export interface FontProject {
   rtl: boolean;
   /** Fields of the nova block this version doesn't know: kept as they are. */
   novaExtra: Record<string, unknown>;
+  /** The source's copyright lines (its TTF, its OFL.txt), for LICENSE: kept there, not in font.json. */
+  copyright?: string[];
 }
 
 /** The thread of a new font. */
