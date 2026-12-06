@@ -26,7 +26,7 @@ import { isTappa, type Tappa } from "./steps";
 import type { Prefs } from "../core/prefs";
 import { assignUnassigned, importEmbroideryFiles, importOutlineFont, importSvgFiles, notTheAuthor, readOutlineFont, type ImportResult, type OutlineFont } from "./outlines";
 import { fontSaved } from "./source";
-import { FONT_DIR, fontFolders, fontZip, openFontFolder, readFont, saveFont, tauriFontStore, type FontStore } from "./folder";
+import { copyFontFolder, FONT_DIR, fontFolders, fontZip, openFontFolder, pickFontFolder, readFont, saveFont, tauriFontStore, type FontStore, type PickedFolder } from "./folder";
 
 export interface Session {
   font: FontProject;
@@ -55,6 +55,8 @@ export interface Session {
   cassa: string;
   /** The test line's text under the canvas in step 3 (k-12). */
   prova: string;
+  /** «Apri font da un'altra cartella…»: FONT has a folder by that name; the folder waits for a new one. */
+  copying?: { picked: PickedFolder; name: string; suggested: string } | null;
 }
 
 /** The test line's text until one writes another (letters, not words to translate). */
@@ -447,6 +449,53 @@ export async function openSaved(name: string): Promise<void> {
     const dir = `FONT/${name}`;
     startFont(await readFont(store, dir, await appEngine()), dir);
     set({ busy: false });
+  } catch (e) {
+    message("error", String((e as Error)?.message ?? e));
+  }
+}
+
+/** The system's folder picker; the tests give their own. */
+let pickFolder: () => Promise<PickedFolder | null> = pickFontFolder;
+export const setFolderPicker = (fn: () => Promise<PickedFolder | null>) => {
+  pickFolder = fn;
+};
+
+/**
+ * «Apri font da un'altra cartella…» (06/12 08:48): a font folder from anywhere is copied into FONT and
+ * the copy opened; the original is not touched. Not a font: a clear message, nothing else. A folder by
+ * that name already in FONT: nothing overwritten, a new name asked (copying).
+ */
+export async function openFromFolder(): Promise<void> {
+  const store = storeOf();
+  if (!store) return message("error", t("k.desktopOnly"));
+  let picked: PickedFolder | null;
+  try {
+    picked = await pickFolder();
+  } catch (e) {
+    return message("error", String((e as Error)?.message ?? e));
+  }
+  if (!picked) return;
+  await copyAndOpen(store, picked, picked.name);
+}
+
+/** The new name for the folder waiting (copying); null: cancelled. */
+export async function copyAs(name: string | null): Promise<void> {
+  const c = state.copying;
+  set({ copying: null });
+  const store = storeOf();
+  if (!c || name === null || !store) return;
+  await copyAndOpen(store, c.picked, name.trim() || c.suggested);
+}
+
+async function copyAndOpen(store: FontStore, picked: PickedFolder, name: string): Promise<void> {
+  set({ busy: true, message: null });
+  try {
+    const r = await copyFontFolder(store, picked, name);
+    if (!r.ok && r.reason === "noFontJson") return message("error", t("k.other.noFontJson", { folder: picked.name }));
+    if (!r.ok) return set({ busy: false, copying: { picked, name: r.name, suggested: r.suggested } });
+    startFont(await readFont(store, r.dir, await appEngine()), r.dir);
+    set({ busy: false, message: { kind: "ok", text: t("k.other.copied", { name: r.name }) } });
+    void savedFonts();
   } catch (e) {
     message("error", String((e as Error)?.message ?? e));
   }

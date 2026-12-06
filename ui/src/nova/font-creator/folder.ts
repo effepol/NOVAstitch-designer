@@ -208,6 +208,70 @@ export async function readFont(store: FontStore, dir: string, engine: FontEngine
   return { ...f, glyphs, threads: read.threads, rtl: f.rtl || !!rtlText };
 }
 
+// --- «Apri font da un'altra cartella…» (Signor Poletti, 06/12 08:48) ----------------------------
+
+/** A folder the user picked anywhere: its name and its files (paths relative to it, "/" separated). */
+export interface PickedFolder {
+  name: string;
+  files: { path: string; bytes: () => Promise<Uint8Array> }[];
+}
+
+export type CopyResult =
+  | { ok: true; dir: string; name: string }
+  /** No font.json in the folder: not a font; nothing copied. */
+  | { ok: false; reason: "noFontJson" }
+  /** FONT already has a folder by that name: nothing overwritten; a free name to offer. */
+  | { ok: false; reason: "exists"; name: string; suggested: string };
+
+/** The first of «name», «name-2», «name-3»… not in FONT. */
+export async function freeFolderName(store: FontStore, name: string): Promise<string> {
+  const taken = new Set((await store.list(FONT_DIR))?.map((e) => e.name.toLowerCase()) ?? []);
+  const base = folderName(name);
+  if (!taken.has(base.toLowerCase())) return base;
+  for (let n = 2; ; n++) if (!taken.has(`${base}-${n}`.toLowerCase())) return `${base}-${n}`;
+}
+
+/**
+ * A font folder from anywhere copied into FONT under `name` (the folder's own name if not given), all
+ * its files as they are; the original is only read. Not a font (no font.json at its top): nothing
+ * copied. A folder by that name in FONT is never overwritten: a free name is offered instead.
+ */
+export async function copyFontFolder(store: FontStore, picked: PickedFolder, name = picked.name): Promise<CopyResult> {
+  if (!picked.files.some((f) => f.path === "font.json")) return { ok: false, reason: "noFontJson" };
+  const target = folderName(name);
+  const taken = (await store.list(FONT_DIR))?.some((e) => e.name.toLowerCase() === target.toLowerCase());
+  if (taken) return { ok: false, reason: "exists", name: target, suggested: await freeFolderName(store, target) };
+  const dir = `${FONT_DIR}/${target}`;
+  await store.mkdir(dir);
+  for (const f of picked.files) {
+    const parts = f.path.split("/");
+    if (parts.some((x) => x === ".." || x === "")) continue;
+    if (parts.length > 1) await store.mkdir(`${dir}/${parts.slice(0, -1).join("/")}`);
+    await store.write(`${dir}/${f.path}`, await f.bytes());
+  }
+  return { ok: true, dir, name: target };
+}
+
+/** The system's folder picker (desktop app): the folder chosen, its files read lazily; null: cancelled. */
+export async function pickFontFolder(): Promise<PickedFolder | null> {
+  const { open } = await import("@tauri-apps/plugin-dialog");
+  const { readDir, readFile } = await import("@tauri-apps/plugin-fs");
+  const dir = await open({ directory: true, multiple: false });
+  if (!dir || Array.isArray(dir)) return null;
+  const files: PickedFolder["files"] = [];
+  const walk = async (d: string, rel: string, depth: number) => {
+    for (const e of await readDir(d)) {
+      const p = `${d}/${e.name}`;
+      const r = rel ? `${rel}/${e.name}` : e.name;
+      if (e.isDirectory) {
+        if (depth < 3) await walk(p, r, depth + 1);
+      } else files.push({ path: r, bytes: () => readFile(p) });
+    }
+  };
+  await walk(dir, "", 0);
+  return { name: dir.split(/[\\/]/).filter(Boolean).pop() ?? "font", files };
+}
+
 /** The app's config folder through Tauri (desktop); null outside the app. */
 export function tauriFontStore(): FontStore | null {
   if (!(globalThis as unknown as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__) return null;

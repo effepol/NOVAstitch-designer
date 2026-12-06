@@ -23,5 +23,7 @@
   "k.cassa": "La cassa dei caratteri sopra la tela (tappa 3) / The character case above the canvas (step 3)",
   "k.cassa.pick": "Il suggerimento della tappa 3 senza lettera aperta / Step 3's hint with no letter open",
   "k.prova": "La riga di prova sotto la tela (tappa 3) / The test line below the canvas (step 3)",
-  "k.prova.text": "Il testo della riga di prova / The test line's text"
+  "k.prova.text": "Il testo della riga di prova / The test line's text",
+  "k.other": "Il pulsante «Apri font da un'altra cartella…» (tappa 0) / The «Open font from another folder…» button (step 0)",
+  "k.other.name": "Il nome nuovo della copia, se in FONT c'è già (tappa 0) / The copy's new name, if FONT already has it (step 0)"
 }
