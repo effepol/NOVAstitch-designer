@@ -863,6 +863,8 @@ export function registerSatinTools(): () => void {
       order: 3,
       key: "D",
       replaces: "guides",
+      // in the rail after «Dividi e dirigi» (decision of 06/12; module 0's #262)
+      after: "guides",
       onPointer: directionsPointer,
       onKey: directionsKey,
       deleteKey: true,

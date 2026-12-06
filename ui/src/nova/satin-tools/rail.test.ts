@@ -17,7 +17,7 @@ setLanguage("en");
 
 // the place in the rail
 check(drawingTool("m.twoRails")?.after === "guides" && drawingTool("m.split")?.after === "guides", "m.19: both tools go after the direction guides");
-check((railTools().after.get("guides") ?? []).map((t) => t.id).join() === "m.directions,m.twoRails,m.split", "m.19: «Direzioni» in the place of the direction guides (05/12), then two-rail satin, then «Dividi e dirigi»");
+check((railTools().after.get("guides") ?? []).map((t) => t.id).join() === "m.twoRails,m.split,m.directions", "m.19: after the satin: two-rail satin, «Dividi e dirigi», then «Direzioni» (in the place of the direction guides; 06/12)");
 check(!railTools().end.some((t) => t.module === "m"), "m.19: none left at the end of the rail");
 
 // the label of the moment
