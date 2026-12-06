@@ -93,6 +93,14 @@ jobs:
         if: steps.scope.outputs.wiki_only != 'true'
         run: npm run wasm
 
+      # NOVAstitch (module 0 for module t, 06/12): the command line with the Font Creator inside
+      # («novastitch font crea», crates/cli/build.rs); npm test, next, tests it without
+      - name: Command line with the font engine (font crea)
+        if: steps.scope.outputs.wiki_only != 'true'
+        run: |
+          node ui/src/nova/font-creator/headless/build.mjs --out target/font-crea
+          NOVASTITCH_FONT_CREA="$PWD/target/font-crea" cargo test --locked -p filum-cli
+
       # the interface tour (giro) has its own step below, with the browser it needs
       - name: npm test (cargo test, tsc, test:match, wording, design, texts)
         if: steps.scope.outputs.wiki_only != 'true'
