@@ -70,7 +70,7 @@ In the meantime, here is what NOVAstitch Designer is today:
 | **Directions** (`D`) | Guide lines that turn the stitches of a satin where you need it; on a **Split and direct** group, its direction lines alone, with the cuts left where they are.<br><img src="docs/readme/readme-07-direzione.en.png" alt="Directions: two guides on a satin" width="420"> |
 | **Gradient** (`G`) | Colour and density gradients, with a density map to check them.<br><img src="docs/readme/readme-08-sfumatura.en.png" alt="Colour gradient" width="420"> |
 | **Shape builder** (`B`) | Join, subtract and split overlapping shapes by clicking their regions. |
-| **Lettering** (`T`) | Embroidery fonts and TTF/OTF fonts, on a straight line, on an arc or on a path; batch lettering for lists of names.<br><img src="docs/readme/readme-09-scritte.en.png" alt="Lettering on an arc" width="420"> |
+| **Lettering** (`T`) | Embroidery fonts and TTF/OTF fonts, on a straight line, on an arc or on a path; batch lettering for lists of names. Each letter of an embroidery font is sewn as a branching group, with its own start and end.<br><img src="docs/readme/readme-09-scritte.en.png" alt="Lettering on an arc" width="420"> |
 | **Manual stitch** (`N`) | Place every needle penetration by hand. |
 | **Digitize a picture** | Turns a logo or a drawing into fills, satin columns and lines, ready to touch up.<br><img src="docs/readme/readme-10-digitalizza.en.png" alt="Digitize a picture" width="420"> |
 
@@ -78,7 +78,7 @@ In the meantime, here is what NOVAstitch Designer is today:
 
 <p align="center"><img src="docs/readme/readme-11-sequenza.en.png" alt="Start and end points, Sequence" width="880"></p>
 
-**Branching.** **Split and direct** and the satin corners turn a shape into a single group with one start and one end: the columns are sewn one after the other without cutting the thread, and the running connections between them are hidden under the columns.
+**Branching.** **Split and direct** and the satin corners turn a shape into a single group with one start and one end: the columns are sewn one after the other without cutting the thread, and the running connections between them are hidden under the columns. Letterings too: with an embroidery font each letter is sewn as a branching group, with its own S and E. In **Properties ▸ Branching letters** you choose where each letter starts and ends (as in the font, near the letters beside or away from them) and what the machine does between letters (trim, jump or joining stitch); you can drag a letter's S and E on the canvas, and they stay even when the text changes. In the **Sequence** a lettering can be split into one row per letter. Manual: [7.1 Branching letters](https://github.com/effepol/novastitch-designer/wiki/07-01-text.en#branching-letters-how-the-letters-are-sewn).
 
 <p align="center"><img src="docs/readme/readme-12-k.en.png" alt="The finished k, stitch view" width="640"></p>
 
@@ -161,7 +161,7 @@ Intanto, ecco cos'è oggi NOVAstitch Designer:
 | **Direzioni** (`D`) | Linee guida che girano i punti di un satin dove serve; su un gruppo **Dividi e dirigi**, le sole linee di direzione, senza toccare i tagli.<br><img src="docs/readme/readme-07-direzione.it.png" alt="Direzioni: due guide su un satin" width="420"> |
 | **Sfumatura** (`G`) | Sfumature di colore e di densità, con la mappa della densità per controllarle.<br><img src="docs/readme/readme-08-sfumatura.it.png" alt="Sfumatura di colore" width="420"> |
 | **Generatore di forme** (`B`) | Unisce, sottrae e divide forme sovrapposte cliccando le loro zone. |
-| **Scritte** (`T`) | Caratteri da ricamo e font TTF/OTF, dritti, ad arco o su un tracciato; scritte in serie per gli elenchi di nomi.<br><img src="docs/readme/readme-09-scritte.it.png" alt="Scritta ad arco" width="420"> |
+| **Scritte** (`T`) | Caratteri da ricamo e font TTF/OTF, dritti, ad arco o su un tracciato; scritte in serie per gli elenchi di nomi. Ogni lettera di un carattere da ricamo si cuce come un gruppo a rami, con la sua partenza e il suo arrivo.<br><img src="docs/readme/readme-09-scritte.it.png" alt="Scritta ad arco" width="420"> |
 | **Punto manuale** (`N`) | Ogni penetrazione dell'ago messa a mano. |
 | **Digitalizza un'immagine** | Trasforma un logo o un disegno in riempimenti, colonne satin e linee, pronti da ritoccare.<br><img src="docs/readme/readme-10-digitalizza.it.png" alt="Digitalizza un'immagine" width="420"> |
 
@@ -169,7 +169,7 @@ Intanto, ecco cos'è oggi NOVAstitch Designer:
 
 <p align="center"><img src="docs/readme/readme-11-sequenza.it.png" alt="Partenze e arrivi, Sequenza" width="880"></p>
 
-**Branching.** **Dividi e dirigi** e gli angoli del satin fanno di una forma un solo gruppo, con una partenza e un arrivo: le colonne si cuciono una dopo l'altra senza tagliare il filo, e i collegamenti in punto dritto tra una e l'altra restano nascosti sotto le colonne.
+**Branching.** **Dividi e dirigi** e gli angoli del satin fanno di una forma un solo gruppo, con una partenza e un arrivo: le colonne si cuciono una dopo l'altra senza tagliare il filo, e i collegamenti in punto dritto tra una e l'altra restano nascosti sotto le colonne. Anche le scritte: con un carattere da ricamo ogni lettera si cuce come un gruppo a rami, con la sua S e la sua E. In **Proprietà ▸ Lettere a rami** scegli dove comincia e finisce ogni lettera (come nel font, vicino alle lettere accanto o lontano) e che cosa fa la macchina fra una lettera e l'altra (taglio, salto o punto di unione); la S e la E di una lettera si trascinano sulla tela e restano anche se il testo cambia. Nella **Sequenza** una scritta si può spezzare in una riga per lettera. Manuale: [7.1 Lettere a rami](https://github.com/effepol/novastitch-designer/wiki/07-01-text.it#lettere-a-rami-come-si-cuciono-le-lettere).
 
 <p align="center"><img src="docs/readme/readme-12-k.it.png" alt="La k finita, vista punti" width="640"></p>
 

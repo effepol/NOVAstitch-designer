@@ -21,7 +21,7 @@ Il font si salva nel programma installato sul computer: nella versione che gira 
 
 ### Entrare e uscire
 
-Si entra con **Strumenti ▸ Creatore di font…**. Il programma passa in un modo di lavoro a parte, fatto per disegnare lettere:
+Si entra con **Strumenti ▸ Creatore di font…**, oppure con l'icona del **Creatore di font** in fondo alla barra degli strumenti, nell'angolo sopra la barra in basso ([1.2](01-02-workspace.it.md#4-la-barra-degli-strumenti)); l'icona resta evidenziata finché sei nel Creatore di font. Il programma passa in un modo di lavoro a parte, fatto per disegnare lettere:
 
 - il disegno su cui stavi lavorando è messo da parte, intatto, con la sua storia di `Ctrl+Z` e il suo file. La tela resta vuota finché non apri una lettera;
 - a sinistra si apre il pannello del Creatore di font;
@@ -128,7 +128,7 @@ Qui si digitalizza. In questa tappa la tela ha sopra la **cassa** dei caratteri 
 
 ### La cassa
 
-La cassa mostra un gruppo di caratteri alla volta; le linguette in alto cambiano gruppo: lettere maestre, maiuscole, minuscole, cifre, accentate (à è é ì ò ù) e segni. Ogni linguetta dice quante lettere del gruppo sono fatte, per esempio «Maiuscole 6/26». I segni sono facoltativi: una loro casella vuota non è un problema.
+La cassa mostra un gruppo di caratteri alla volta; le linguette in alto cambiano gruppo: lettere maestre, maiuscole, minuscole, cifre, accentate (à è é ì ò ù) e segni (`,` `.` `:` `;` `!` `?` `'` `"` `=` `@` `$` `&` `€` `(` `)` `-` `%` `#` `£`). Ogni linguetta dice quante lettere del gruppo sono fatte, per esempio «Maiuscole 6/26». I segni sono facoltativi: una loro casella vuota non è un problema.
 
 Ogni casella mostra la lettera in piccolo, e il suo colore dice a che punto è: bianca da fare, arancione chiaro in corso, verde chiaro fatta. La lettera diventa «in corso» da sola appena ci disegni qualcosa; «fatta» la segni tu, con i tre pulsanti dello stato nel riquadro della lettera aperta. Un bordo arancione vuol dire che la lettera ha un avviso dei controlli (vedi la tappa 5): passa il mouse sulla casella per leggerlo. Il bordo rosso segna la lettera aperta.
 
