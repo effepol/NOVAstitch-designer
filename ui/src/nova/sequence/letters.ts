@@ -97,7 +97,8 @@ function workPins(doc: StitchDocument, group: string): LetterPin[] {
   const index = new Map(doc.objects.map((o, i) => [o.id, i]));
   const out: LetterPin[] = [];
   for (const m of marks) {
-    const first = objs.find((o) => o.text?.letter === m.letter);
+    // the pin belongs to the letter's first object of the font (not a link module k added)
+    const first = objs.find((o) => o.text?.letter === m.letter && !isLetterLink(o)) ?? objs.find((o) => o.text?.letter === m.letter);
     if (!first) continue;
     const n = (index.get(first.id) ?? 0) + 1;
     out.push({ objId: first.id, n, letter: m.letter, kind: "start", p: m.start, auto: !m.manual.start });
