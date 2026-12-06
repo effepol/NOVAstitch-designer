@@ -9,8 +9,8 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// effepol/nsd-format, main with PR #4 (version, threads, objects and nova required, version 1), PR #6 (descriptions name core.schema.json) and PR #17 (lettering: TextSpec.letter, glyph, nova).
-pub const NSD_FORMAT_COMMIT: &str = "cba43a045bf0583a34d8be671cd8ba41bc793108";
+/// effepol/nsd-format, main with PR #4 (version, threads, objects and nova required, version 1), PR #6 (descriptions name core.schema.json), PR #17 (lettering: TextSpec.letter, glyph, nova) and PR #18 (letter from 1; manual start or end).
+pub const NSD_FORMAT_COMMIT: &str = "2aa9e50994fbd71529e74c7c34307511b603ba36";
 const NSD_FORMAT_URL: &str = "https://github.com/effepol/nsd-format.git";
 
 fn root() -> PathBuf {
