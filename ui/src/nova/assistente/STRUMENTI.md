@@ -1,0 +1,178 @@
+# Strumenti dell'assistente (modulo p)
+
+Elenco per il capitolo 3 del manuale per modelli (modulo w). È fatto da `ui/src/nova/assistente/strumenti.json`, lo stesso file che `novastitch mcp` mostra al modello: non si scrive a mano.
+
+Regole comuni:
+
+- Misure in millimetri sul telaio: x verso destra, y verso il basso, 0,0 nell'angolo in alto a sinistra del telaio. Angoli in gradi.
+- Ogni strumento che cambia il disegno è un passo di Annulla. La selezione non è un passo.
+- Gli strumenti che lavorano su oggetti, senza `ids`, usano gli oggetti selezionati dall'utente.
+- Un valore fuori dai limiti, un parametro sconosciuto o un oggetto che non c'è vengono rifiutati con il motivo (codice, campo, motivo in italiano e in inglese) e il disegno non cambia.
+- Gli strumenti del programma rispondono solo con il programma aperto, l'assistente acceso nelle Preferenze ▸ Assistito e il permesso dato dall'utente alla prima connessione.
+
+## `read_instructions` — Leggi le istruzioni
+
+Dove: riga di comando (risponde anche a programma chiuso).
+
+Read the instructions for working in NOVAstitch Designer: the manual for models and the digitizer's rules, from the user's ASSISTENTE folder. Read them before your first action on a design. Works with the program closed too.
+
+| Parametro | Tipo | Obbligatorio | Limiti e valori | Descrizione |
+|---|---|---|---|---|
+| `which` | string | no | uno di: `all`, `manual`, `rules`; predefinito `"all"` | all: both files; manual: the manual for models; rules: the digitizer's rules. |
+
+## `program_status` — Stato del programma
+
+Dove: programma aperto, assistente acceso.
+
+Whether NOVAstitch Designer is open with the assistant switched on, and the name of the open design. Changes nothing.
+
+Nessun parametro.
+
+## `read_design` — Leggi il disegno
+
+Dove: programma aperto, assistente acceso.
+
+Read the open design: the hoop, threads, objects (id, name, stitch type, style card, box, stitch values), the selection, the point or area the user marked with the «Indica» tool (indicated), the stitch styles you can use, and whether Undo and Redo can go. All lengths in mm on the hoop: x to the right, y down, 0,0 the hoop's top-left corner. Changes nothing. Read it before changing the design, and again after the user has worked on it.
+
+Nessun parametro.
+
+## `add_shape` — Aggiungi forma
+
+Dove: programma aperto, assistente acceso.
+
+Add one shape to the design, as the shape tools and the pen make it: one Undo step. The new object is selected. rect, ellipse, polygon, star: give the box size w × h (mm) and either its centre (center) or its top-left corner (x, y); to put it where the user pointed, use read_design's indicated point as center. path: give its points (nodes) and whether it is closed. stitch: fill (tatami, a closed shape only), satin (a satin along the outline), running or triple; left out: fill for a closed shape, running for an open path. Shapes smaller than 0.5 mm are refused.
+
+| Parametro | Tipo | Obbligatorio | Limiti e valori | Descrizione |
+|---|---|---|---|---|
+| `kind` | string | sì | uno di: `rect`, `ellipse`, `polygon`, `star`, `path` | The shape. |
+| `center` | array di number | no | 2 elementi | The box's centre [x, y], mm. Not with x, y. |
+| `x` | number | no | — | The box's left edge, mm. |
+| `y` | number | no | — | The box's top edge, mm. |
+| `w` | number | no | min 0.5; max 2000 | Width, mm. |
+| `h` | number | no | min 0.5; max 2000 | Height, mm. |
+| `radius` | number | no | min 0; max 1000 | rect: rounded corners, mm (0: square corners). |
+| `sides` | integer | no | min 3; max 24 | polygon: sides; star: points (default 6). |
+| `inner` | number | no | min 0.05; max 0.95 | star: the inner points' distance, 0–1 of the outer (default 0.5). |
+| `nodes` | array di [number, …] | no | da 2 a 2000 elementi | path: its points [[x, y], …], mm. |
+| `closed` | boolean | no | — | path: closed (at least 3 points) or open. |
+| `stitch` | string | no | uno di: `fill`, `satin`, `running`, `triple` | The stitch, with its usual values. |
+| `thread` | string | no | — | A thread id of the design (read_design); left out: the design's first thread. |
+| `name` | string | no | — | The name's base, e.g. «Quadrato» → «Quadrato 1»; left out: the tool's. |
+
+## `transform` — Trasforma
+
+Dove: programma aperto, assistente acceso.
+
+Move, scale, rotate, mirror or skew objects, as the Transform panel does: one of these per call, one Undo step. Locked objects are left as they are. scale_percent: 80 makes them 20 % smaller («stringilo del 20 %»), 120 20 % bigger; scale_axis says on which side (both, width, height). Scale, rotation and skew go about the objects' middle unless about is given.
+
+| Parametro | Tipo | Obbligatorio | Limiti e valori | Descrizione |
+|---|---|---|---|---|
+| `ids` | array di string | no | almeno 1 elementi | The objects' ids (from read_design). Left out: the objects the user has selected. |
+| `move` | array di number | no | 2 elementi | Move by [dx, dy], mm. |
+| `scale_percent` | number | no | min 1; max 1000 | New size in % of the current one. |
+| `scale_axis` | string | no | uno di: `both`, `width`, `height`; predefinito `"both"` | With scale_percent: both sides, only the width, only the height. |
+| `rotate` | number | no | min -360; max 360 | Degrees, clockwise. |
+| `mirror` | string | no | uno di: `h`, `v` | h: left to right; v: top to bottom. |
+| `skew` | array di number | no | 2 elementi | Skew [x, y] in degrees, each under 80. |
+| `about` | array di number | no | 2 elementi | The point [x, y] to scale, rotate or skew about, mm. |
+
+## `set_stitch` — Cambia punto
+
+Dove: programma aperto, assistente acceso.
+
+Change the stitch of objects: one Undo step. Either style, a style card's id from read_design's styles (tatami, satin, run, triple, …: as clicking the card in the Stitch panel), or values, some of the stitch's values (read_design gives each object's values; names, units and limits as the Stitch panel's; a value out of range is refused with the reason). satin on a closed shape makes a satin along its outline; a closed shape narrower than 6 mm is refused for now (its satin column comes later).
+
+| Parametro | Tipo | Obbligatorio | Limiti e valori | Descrizione |
+|---|---|---|---|---|
+| `ids` | array di string | no | almeno 1 elementi | The objects' ids (from read_design). Left out: the objects the user has selected. |
+| `style` | string | no | — | A style card's id (read_design: styles). |
+| `values` | object | no | — | Stitch values to change, e.g. {"spacing": 0.4, "angle": 45}; not the type (use style). |
+
+## `undo` — Annulla
+
+Dove: programma aperto, assistente acceso.
+
+Undo the last change of the design, as Ctrl Z (the user's changes too). Each of your changes is one step.
+
+Nessun parametro.
+
+## `redo` — Ripeti
+
+Dove: programma aperto, assistente acceso.
+
+Redo the change undone last, as Ctrl Y.
+
+Nessun parametro.
+
+## `new_design` — Disegno nuovo
+
+Dove: programma aperto, assistente acceso.
+
+Start a new, empty design, as File ▸ New: if the open design has unsaved changes the program asks the user first, and if the user keeps it nothing changes. One Undo step: Ctrl Z brings the design before back. The new design is not linked to the old file.
+
+Nessun parametro.
+
+## `select_objects` — Seleziona
+
+Dove: programma aperto, assistente acceso.
+
+Select objects in the program, as clicking them: the user sees them selected, and the tools that take ids use the selection when ids are left out. Not an Undo step (the selection is not part of the design). ids: the objects to select ([] selects nothing); all: every visible object.
+
+| Parametro | Tipo | Obbligatorio | Limiti e valori | Descrizione |
+|---|---|---|---|---|
+| `ids` | array di string | no | — | The objects to select; [] clears the selection. |
+| `all` | boolean | no | — | true: every visible object. |
+
+## `delete_objects` — Elimina
+
+Dove: programma aperto, assistente acceso.
+
+Delete objects, as the Delete key: one Undo step. A locked object is never deleted: if one of them is locked the request is refused and nothing is deleted.
+
+| Parametro | Tipo | Obbligatorio | Limiti e valori | Descrizione |
+|---|---|---|---|---|
+| `ids` | array di string | no | almeno 1 elementi | The objects' ids (from read_design). Left out: the objects the user has selected. |
+
+## `duplicate_objects` — Duplica
+
+Dove: programma aperto, assistente acceso.
+
+Duplicate objects, as Duplicate: the copies go 5 mm right and down, named «… copy», and are selected. One Undo step. Returns the copies' ids.
+
+| Parametro | Tipo | Obbligatorio | Limiti e valori | Descrizione |
+|---|---|---|---|---|
+| `ids` | array di string | no | almeno 1 elementi | The objects' ids (from read_design). Left out: the objects the user has selected. |
+
+## `set_thread` — Filo e colore
+
+Dove: programma aperto, assistente acceso.
+
+Give objects a thread: either a thread of the design (thread: its id, from read_design) or a colour (color: #rrggbb), which uses the design's thread of that colour or adds a new one (name: its name, else the colour). One Undo step. Locked objects are left.
+
+| Parametro | Tipo | Obbligatorio | Limiti e valori | Descrizione |
+|---|---|---|---|---|
+| `ids` | array di string | no | almeno 1 elementi | The objects' ids (from read_design). Left out: the objects the user has selected. |
+| `thread` | string | no | — | A thread id of the design. Not with color. |
+| `color` | string | no | — | A colour #rrggbb. Not with thread. |
+| `name` | string | no | — | With color: the new thread's name. |
+
+## `stitch_count` — Conteggio punti e tempo
+
+Dove: programma aperto, assistente acceso.
+
+The stitch count and sewing time of the open design as it is now, from the engine (as the program's statistics): stitches, jumps, trims, colour changes, stops, size, thread and bobbin in metres, the time at the machine's speed, and each colour's stitches. Waits for the engine at most wait_seconds; past that it is refused and you can ask again. Changes nothing.
+
+| Parametro | Tipo | Obbligatorio | Limiti e valori | Descrizione |
+|---|---|---|---|---|
+| `wait_seconds` | number | no | min 1; max 40; predefinito `20` | How long to wait for the engine, in seconds (default 20). |
+
+## `read_warnings` — Avvisi
+
+Dove: programma aperto, assistente acceso.
+
+The warnings of the open design, as the program's Warnings list shows them: level (error, warning, info), the object, what and why, where on the hoop (mm), and whether the panel has a one-click fix (fixes are the user's: tell them). Waits for the engine as stitch_count. Changes nothing.
+
+| Parametro | Tipo | Obbligatorio | Limiti e valori | Descrizione |
+|---|---|---|---|---|
+| `wait_seconds` | number | no | min 1; max 40; predefinito `20` | How long to wait for the engine, in seconds (default 20). |
+| `include_info` | boolean | no | predefinito `false` | Also the information notes (level info). |
