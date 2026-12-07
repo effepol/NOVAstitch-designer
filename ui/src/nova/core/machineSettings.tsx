@@ -81,7 +81,7 @@ export function NovaMachineSettings() {
   useMachineSettingsChanged();
   if (!machineSettings().length) return null;
   return (
-    <div data-nova="0.machine-settings" style={{ display: "contents" }}>
+    <div data-nova="core" style={{ display: "contents" }}>
       <Section title={t("core.machine.optimizer")} defaultOpen={false}>
         <MachineSettingRows />
       </Section>
