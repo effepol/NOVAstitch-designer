@@ -249,10 +249,10 @@ fn a_joined_satin_starts_where_the_link_arrives_and_ends_where_the_next_leaves()
     // there (the same point is sewn once: the link's last stitch)
     assert!(at(l1.last().unwrap(), 0.0, 0.0), "l1 ends at {:?}", l1.last());
     assert!(meet(into(&plan, 1), 0.0, 0.0), "into the satin: {:?}", into(&plan, 1));
-    // the next link leaves from the other head (30, 0): the satin's last stitch is there
-    assert!(at(s.last().unwrap(), 30.0, 0.0), "satin ends at {:?}", s.last());
-    assert!(meet(into(&plan, 2), 30.0, 0.0), "out of the satin: {:?}", into(&plan, 2));
-    assert!(join_mm(&plan) < 1e-6);
+    // the next link leaves from the other head (30, 0): the satin ends on its last row there
+    let last = s.last().unwrap();
+    assert!((last.x - 30.0).abs() < 1e-6 && last.y.abs() < 1e-6, "satin ends at {last:?}");
+    assert!(join_mm(&plan) < 1e-6, "joins: {} mm", join_mm(&plan));
     // the column is all there: underlay, then a cover from one head to the other
     assert!(s.iter().any(|x| x.flags & flags::UNDERLAY != 0));
     let xs: Vec<f64> = s.iter().filter(|x| x.flags == 0).map(|x| x.x).collect();
@@ -356,4 +356,34 @@ fn a_forced_lock_before_a_join_still_sews_it_through() {
     let c = into(&plan, 1);
     assert!(c.kind == ConnectionKind::Sew && c.manual, "into the satin: {c:?}");
     assert!(!plan.stitches.iter().any(|s| s.flags & (flags::TRIM | flags::JUMP) != 0 && s.object <= 1 && s != &plan.stitches[0]), "no trim or jump between them");
+}
+
+/// Distance from `q` to the segment a-b.
+fn to_segment(q: (f64, f64), a: &Stitch, b: &Stitch) -> f64 {
+    let (ax, ay, bx, by) = (a.x, a.y, b.x, b.y);
+    let (dx, dy) = (bx - ax, by - ay);
+    let l2 = dx * dx + dy * dy;
+    let t = if l2 > 1e-12 { (((q.0 - ax) * dx + (q.1 - ay) * dy) / l2).clamp(0.0, 1.0) } else { 0.0 };
+    ((ax + dx * t - q.0).powi(2) + (ay + dy * t - q.1).powi(2)).sqrt()
+}
+
+#[test]
+fn a_joined_satin_ends_on_its_last_row_a_step_from_the_next_link() {
+    // the next link starts 0.15 mm past the column's last row (on its edge): the satin's last
+    // stitch goes back along that row to the point of it nearest the link, not across the
+    // column; the step to the link is the 0.15 mm left (or none, when the planner drops a
+    // stitch that short)
+    let d = doc("last-row", vec![joined(run("l1", &[(-20.0, 0.0), (0.0, 0.0)])), joined(column("s", 0.0, 30.0, 0.0)), run("l2", &[(30.15, 0.0), (50.0, 0.0)])]);
+    let plan = Engine::new().plan(&d);
+    let s = of(&plan, &d, "s");
+    let cover: Vec<&&Stitch> = s.iter().filter(|x| x.flags == 0).collect();
+    let n = cover.len();
+    let last = cover[n - 1];
+    // on the last row: the line of the last cover stitch (from one rail to the other)
+    assert!(to_segment((last.x, last.y), cover[n - 3], cover[n - 2]) < 1e-6, "last stitch {last:?} off the last row {:?} {:?}", cover[n - 3], cover[n - 2]);
+    assert!((last.x - 30.0).abs() < 1e-6 && last.y.abs() < 1e-6, "at the point nearest the link: {last:?}");
+    // the step to the link: at most 0.2 mm, or dropped
+    let c = into(&plan, 2);
+    let step = ((c.end[0] - c.start[0]).powi(2) + (c.end[1] - c.start[1]).powi(2)).sqrt();
+    assert!(c.kind == ConnectionKind::Sew && step <= 0.2 + 1e-9, "step to the link: {step} mm ({c:?})");
 }
