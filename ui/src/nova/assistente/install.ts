@@ -1,7 +1,7 @@
 // Module p (the assistant's bridge) starts here: module 0 finds this file and calls install() once.
 // On the desktop: the ASSISTENTE folder with its LEGGIMI, the window's side of the bridge (requests,
-// consent, the switch), and the program's tools (registerTool). In the browser build nothing starts:
-// the bridge needs the desktop app.
+// consent, the switch), and the program's tools (registerTool). Phase 4: the chat's panel and its button
+// (installChatPanel). In the browser build only the tools: the bridge and the chat need the desktop app.
 
 import { createElement } from "react";
 import { MessagesSquare } from "lucide-react";
