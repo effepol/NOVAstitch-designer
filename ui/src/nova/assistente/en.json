@@ -99,7 +99,6 @@
   "p.tool.preview_zone_outside": "The zone is outside the hoop.",
   "p.tool.preview_area_or_indicated": "One zone only: area or indicated, not both.",
   "p.tool.preview_too_big": "The {px} pixel picture is too big for the connection: ask for a smaller one (max_px) or a simple one (kind simple).",
-  "p.tool.satin_column_fill_only": "“{name}” is {mm} mm wide: under {min} mm it becomes a satin column, but for now only from a fill. Give it a fill first (style tatami), then satin again.",
   "p.tool.satin_column_text": "“{name}” is a letter of a lettering: the Lettering panel makes the letters' satin columns, not this tool.",
   "p.tool.satin_column_none": "“{name}” cannot become a satin column: nothing was changed.",
   "p.tool.satin_column_blocked_cut": "“{name}” is not one column (for example a bar that crosses the stem): nothing was changed. Suggested cut, to use with split_and_direct: {cuts}.",

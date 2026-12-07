@@ -1,7 +1,8 @@
 // Module p, phase 3, satin on closed shapes through set_stitch, as the model calls it: under 6 mm a fill
 // becomes a satin column that fills it (module m's «Dividi e dirigi» with no cut, one Undo step), from 6 mm
 // a satin along the outline (as before). A piece that is no column (a «t») is refused with the cut module m
-// suggests; a narrow shape with another stitch, a locked one, two at a time: refused, the design as it was.
+// suggests; a locked shape, two at a time: refused, the design as it was. A narrow shape with another
+// stitch becomes a column all the same, in one step (module m's asFill).
 
 import { check, done } from "../core/testkit";
 import { emptyDoc, useStore } from "../../store";
@@ -62,13 +63,19 @@ async function main() {
   const before = json();
   r = await call("set_stitch", { ids: ["t"], style: "satin" });
   check(refused(r, "not_a_column", "style") && !r.ok && /\[\[[-\d.]+, [-\d.]+\], \[[-\d.]+, [-\d.]+\]\]/.test(r.reason), "a narrow «t»: refused, with the suggested cut");
-  check(refused(await call("set_stitch", { ids: ["run"], style: "satin" }), "not_yet", "ids"), "a narrow shape with a running stitch: refused for now (a fill first)");
   check(refused(await call("set_stitch", { ids: ["run", "t"], style: "satin" }), "one_at_a_time", "ids"), "two narrow shapes at once: refused");
   S().setDoc({ ...S().doc, objects: S().doc.objects.map((o) => (o.id === "t" ? { ...o, locked: true } : o)) }, { history: false });
   const locked = json();
   check(refused(await call("set_stitch", { ids: ["t"], style: "satin" }), "locked", "ids") && json() === locked, "a locked shape: refused");
   S().setDoc(JSON.parse(before), { history: false });
   check(json() === before && S().past.length === 3, "  after the refusals the design as it was, no step");
+
+  // a narrow shape with a running stitch: a column all the same, in one step (module m's asFill)
+  r = await call("set_stitch", { ids: ["run"], style: "satin" });
+  res = result(r)!;
+  const runSatin = res?.objects?.find((x: { stitch: string }) => x.stitch === "satin");
+  check(r.ok && res.made === "satin_column" && res.from.stitch === "running" && !!runSatin && Math.abs(runSatin.box.w - 4) < 0.05 && S().past.length === 4, "a narrow shape with a running stitch: a satin column, one Undo step");
+  await call("undo");
 
   // Undo takes the column away in one step
   await call("undo");

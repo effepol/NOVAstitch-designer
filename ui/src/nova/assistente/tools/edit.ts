@@ -12,7 +12,7 @@ import { t } from "../../core/i18n";
 import { stitchLimit, type StitchKind } from "../../core/stitchLimits";
 import type { Vec2 } from "../../../types";
 import { boxOf } from "./design";
-import { planSplit } from "../../satin-tools/split";
+import { asFillDoc, planSplit } from "../../satin-tools/split";
 import "../texts";
 
 type Args = Record<string, unknown>;
@@ -103,8 +103,8 @@ function narrowShapes(ids: string[]) {
 /**
  * A narrow closed shape becomes a satin column that fills it: module m's «Dividi e dirigi» with no cut,
  * one Undo step. Tried first without sewing (planSplit): a piece that is no column (a «t») is refused with
- * the cut module m suggests, the design as it was. Only a fill for now (Architetto 07/12: a shape with
- * another stitch waits for module m's option that does it in one step).
+ * the cut module m suggests, the design as it was. A shape with another stitch is split as if it had the
+ * fill (module m's asFill, #302), still one Undo step (Architetto 07/12, way b).
  */
 function satinColumn(id: string): Record<string, unknown> {
   const doc = useStore.getState().doc;
@@ -112,8 +112,10 @@ function satinColumn(id: string): Record<string, unknown> {
   const min = mm(Math.min(objectBounds(o)!.w, objectBounds(o)!.h));
   if (o.locked) refuse("locked", "p.tool.locked", { name: o.name }, "ids");
   if (o.text) refuse("not_yet", "p.tool.satin_column_text", { name: o.name }, "ids");
-  if (o.stitch.type !== "fill") refuse("not_yet", "p.tool.satin_column_fill_only", { name: o.name, mm: min, min: SATIN_CONTOUR_MIN_MM }, "ids");
-  const plan = planSplit(doc, { id, cuts: [], directions: [], start: null, end: null });
+  const asFill = o.stitch.type !== "fill";
+  if (asFill && !asFillDoc(doc, id)) refuse("no_column", "p.tool.satin_column_none", { name: o.name }, "ids");
+  const p = { id, cuts: [], directions: [], start: null, end: null, ...(asFill ? { asFill: true } : {}) };
+  const plan = planSplit(doc, p);
   if (!plan) refuse("no_column", "p.tool.satin_column_none", { name: o.name }, "ids");
   if (plan!.blocked.length) {
     const cuts = plan!.blocked.map((b) => b.cut).filter((c): c is NonNullable<typeof c> => !!c);
@@ -129,14 +131,14 @@ function satinColumn(id: string): Record<string, unknown> {
   }
   if (!plan!.made.length) refuse("no_column", "p.tool.satin_column_none", { name: o.name }, "ids");
   const before = new Set(doc.objects.map((x) => x.id));
-  runCommand(SPLIT_COMMAND, { id, cuts: [], directions: [], start: null, end: null });
+  runCommand(SPLIT_COMMAND, p);
   const now = useStore.getState().doc;
   if (now === doc) refuse("no_column", "p.tool.satin_column_none", { name: o.name }, "ids");
   const made = now.objects.filter((x) => !before.has(x.id));
   useStore.setState({ selection: made.map((x) => x.id), nodeSel: [] });
   return {
     made: "satin_column",
-    from: { id: o.id, name: o.name, width_mm: Number(min.replace(t("p.decimal"), ".")) },
+    from: { id: o.id, name: o.name, stitch: o.stitch.type, width_mm: Number(min.replace(t("p.decimal"), ".")) },
     objects: made.map((x) => ({ id: x.id, name: x.name, stitch: x.stitch.type, box: boxOf(x) })),
     overlap_mm: plan!.overlap,
     ...state(),
