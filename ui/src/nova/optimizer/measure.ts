@@ -32,23 +32,14 @@ export function measure(model: Model, steps: Step[]): Measure {
     }
   }
   const pieceById = new Map(model.pieces.map((p) => [p.id, p]));
-  const out: Measure = {
-    trims: 0,
-    jumps: 0,
-    sight: 0,
-    travel: 0,
-    longJumps: 0,
-    shown: [],
-  };
+  const out: Measure = { trims: 0, jumps: 0, sight: 0, travel: 0, longJumps: 0, shown: [] };
   let lastPiece: string | null = null;
   for (let i = 0; i < steps.length; i++) {
     const s = steps[i];
     if (s.kind === "sew") lastPiece = s.piece;
     else if (s.kind === "jump") {
       out.travel += dist(s.from, s.to);
-      const threshold =
-        (lastPiece ? pieceById.get(lastPiece)?.minJump : undefined) ??
-        model.trimDistance;
+      const threshold = (lastPiece ? pieceById.get(lastPiece)?.minJump : undefined) ?? model.trimDistance;
       if (s.trim) out.trims++;
       else if (dist(s.from, s.to) > threshold + 1e-9) {
         out.trims++;
@@ -56,14 +47,10 @@ export function measure(model: Model, steps: Step[]): Measure {
       } else out.jumps++;
     } else if (s.kind === "run") {
       const later = new Set<number>();
-      for (const t of steps.slice(i + 1))
-        if (t.kind === "sew" && coverOfPiece.has(t.piece))
-          later.add(coverOfPiece.get(t.piece)!);
+      for (const t of steps.slice(i + 1)) if (t.kind === "sew" && coverOfPiece.has(t.piece)) later.add(coverOfPiece.get(t.piece)!);
       const c = coverage(s.path, covers);
       out.travel += c.length;
-      const sight = model.params.hiddenRuns
-        ? sightOf(c, (k) => later.has(k))
-        : c.length;
+      const sight = model.params.hiddenRuns ? sightOf(c, (k) => later.has(k)) : c.length;
       out.sight += sight;
       if (sight > 0) out.shown.push({ path: s.path, sight });
     }

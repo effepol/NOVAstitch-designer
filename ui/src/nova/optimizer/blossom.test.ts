@@ -3,20 +3,10 @@
 // exhaustive search on small random graphs; (3) the example of NetworkX's documentation.
 
 import { check, done } from "../core/testkit";
-import {
-  Graph,
-  matchingPairs,
-  maxWeightMatching,
-  minWeightMatching,
-} from "./blossom";
+import { Graph, matchingPairs, maxWeightMatching, minWeightMatching } from "./blossom";
 import fixture from "./blossom-networkx.json";
 
-const norm = (p: [number, number][]) =>
-  JSON.stringify(
-    p
-      .map((e) => [...e].sort((a, b) => a - b))
-      .sort((a, b) => a[0] - b[0] || a[1] - b[1]),
-  );
+const norm = (p: [number, number][]) => JSON.stringify(p.map((e) => [...e].sort((a, b) => a - b)).sort((a, b) => a[0] - b[0] || a[1] - b[1]));
 
 // 1. NetworkX's own results
 let same = 0;
@@ -25,29 +15,16 @@ for (const c of fixture.cases) {
   for (const [a, b, w] of c.edges) G.addEdge(a, b, w);
   if (norm(minWeightMatching(G)) === JSON.stringify(c.pairs)) same++;
 }
-check(
-  same === fixture.cases.length,
-  `blossom: same pairs as NetworkX 3.7 on ${same}/${fixture.cases.length} complete graphs`,
-);
+check(same === fixture.cases.length, `blossom: same pairs as NetworkX 3.7 on ${same}/${fixture.cases.length} complete graphs`);
 
 // 2. exhaustive search on small graphs (a fixed-seed generator)
 let seed = 12345;
-const rnd = () =>
-  (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
-function bestByHand(
-  n: number,
-  w: (number | null)[][],
-  maxCard: boolean,
-): { size: number; weight: number } {
+const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+function bestByHand(n: number, w: (number | null)[][], maxCard: boolean): { size: number; weight: number } {
   let best = { size: 0, weight: 0 };
   const go = (i: number, used: boolean[], size: number, weight: number) => {
     if (i === n) {
-      if (
-        maxCard
-          ? size > best.size || (size === best.size && weight > best.weight)
-          : weight > best.weight
-      )
-        best = { size, weight };
+      if (maxCard ? size > best.size || (size === best.size && weight > best.weight) : weight > best.weight) best = { size, weight };
       return;
     }
     if (used[i]) return go(i + 1, used, size, weight);
@@ -66,9 +43,7 @@ let ok = 0;
 const tries = 300;
 for (let t = 0; t < tries; t++) {
   const n = 2 + Math.floor(rnd() * 8);
-  const w: (number | null)[][] = Array.from({ length: n }, () =>
-    new Array(n).fill(null),
-  );
+  const w: (number | null)[][] = Array.from({ length: n }, () => new Array(n).fill(null));
   const G = new Graph();
   for (let i = 0; i < n; i++) G.addNode(i);
   for (let i = 0; i < n; i++)
@@ -80,22 +55,11 @@ for (let t = 0; t < tries; t++) {
       }
   const maxCard = t % 2 === 0;
   const pairs = matchingPairs(maxWeightMatching(G, maxCard));
-  const got = {
-    size: pairs.length,
-    weight: pairs.reduce((s, [a, b]) => s + w[a][b]!, 0),
-  };
+  const got = { size: pairs.length, weight: pairs.reduce((s, [a, b]) => s + w[a][b]!, 0) };
   const want = bestByHand(n, w, maxCard);
-  if (
-    maxCard
-      ? got.size === want.size && got.weight === want.weight
-      : got.weight === want.weight
-  )
-    ok++;
+  if (maxCard ? got.size === want.size && got.weight === want.weight : got.weight === want.weight) ok++;
 }
-check(
-  ok === tries,
-  `blossom: optimum on ${ok}/${tries} random graphs, checked by exhaustive search`,
-);
+check(ok === tries, `blossom: optimum on ${ok}/${tries} random graphs, checked by exhaustive search`);
 
 // 3. NetworkX's documentation example
 {
@@ -109,10 +73,7 @@ check(
     [4, 5, 3],
   ])
     G.addEdge(a, b, x);
-  check(
-    norm(matchingPairs(maxWeightMatching(G))) === "[[2,4],[3,5]]",
-    "blossom: NetworkX's example gives (2, 4), (5, 3)",
-  );
+  check(norm(matchingPairs(maxWeightMatching(G))) === "[[2,4],[3,5]]", "blossom: NetworkX's example gives (2, 4), (5, 3)");
 }
 
 done("blossom");

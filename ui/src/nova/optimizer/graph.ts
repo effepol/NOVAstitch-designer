@@ -10,14 +10,7 @@
 //   it splits the order in blocks that are optimized one by one.
 
 import type { Vec2 } from "../../types";
-import {
-  dist,
-  nearestOnSegment,
-  pathLength,
-  satinCover,
-  fillCover,
-  type Cover,
-} from "./cover";
+import { dist, nearestOnSegment, pathLength, satinCover, fillCover, type Cover } from "./cover";
 import { JUNCTION_TOLERANCE } from "./internals";
 import type { OptimizerParams } from "./params";
 
@@ -57,10 +50,7 @@ export interface Machine {
 /** Their defaults (contract rev 1891): 3 mm and 10 mm. */
 export const MACHINE = Object.freeze({ sewThrough: 3, trimDistance: 10 });
 /** The thresholds, a missing one at its default. */
-export const thresholdsOf = (m: Machine = {}) => ({
-  sewThrough: m.sewThrough ?? MACHINE.sewThrough,
-  trimDistance: m.trimDistance ?? MACHINE.trimDistance,
-});
+export const thresholdsOf = (m: Machine = {}) => ({ sewThrough: m.sewThrough ?? MACHINE.sewThrough, trimDistance: m.trimDistance ?? MACHINE.trimDistance });
 
 export interface Model {
   pieces: Piece[];
@@ -78,18 +68,15 @@ export function middleLine(p: Piece): Vec2[] {
   const [a, b] = p.rails;
   const n = Math.min(a.length, b.length);
   const out: Vec2[] = [];
-  for (let i = 0; i < n; i++)
-    out.push([(a[i][0] + b[i][0]) / 2, (a[i][1] + b[i][1]) / 2]);
+  for (let i = 0; i < n; i++) out.push([(a[i][0] + b[i][0]) / 2, (a[i][1] + b[i][1]) / 2]);
   return out;
 }
 
 /** The cover a piece makes for runs sewn before it (none for runs and fixed pieces). */
 export function coverOf(p: Piece, params: OptimizerParams): Cover | null {
   if (p.fixed) return null;
-  if (p.kind === "satin" && p.rails)
-    return satinCover(p.id, p.rails, params.coverMinWidth);
-  if (p.kind === "fill" && p.rings)
-    return fillCover(p.id, p.rings, params.fillMargin);
+  if (p.kind === "satin" && p.rails) return satinCover(p.id, p.rails, params.coverMinWidth);
+  if (p.kind === "fill" && p.rings) return fillCover(p.id, p.rings, params.fillMargin);
   return null;
 }
 
@@ -117,10 +104,7 @@ export interface Unit {
 }
 
 /** Splits a polyline at the point nearest to q (returns the part before and after it, q included). */
-function splitAt(
-  pl: Vec2[],
-  q: Vec2,
-): { before: Vec2[]; after: Vec2[]; t: number } {
+function splitAt(pl: Vec2[], q: Vec2): { before: Vec2[]; after: Vec2[]; t: number } {
   let best = { d: Infinity, i: 1, p: pl[0] };
   for (let i = 1; i < pl.length; i++) {
     const p = nearestOnSegment(pl[i - 1], pl[i], q);
@@ -129,11 +113,7 @@ function splitAt(
   }
   const before = [...pl.slice(0, best.i), best.p];
   const after = [best.p, ...pl.slice(best.i)];
-  return {
-    before,
-    after,
-    t: pathLength(before) / Math.max(1e-12, pathLength(pl)),
-  };
+  return { before, after, t: pathLength(before) / Math.max(1e-12, pathLength(pl)) };
 }
 
 /**
@@ -141,16 +121,10 @@ function splitAt(
  * each fill is a unit. Units are numbered in the order of their first piece.
  */
 export function unitsOf(pieces: Piece[]): Unit[] {
-  const lines = pieces
-    .filter((p) => p.kind !== "fill")
-    .map((p) => ({ p, ml: middleLine(p) }))
-    .filter((x) => x.ml.length >= 2);
+  const lines = pieces.filter((p) => p.kind !== "fill").map((p) => ({ p, ml: middleLine(p) })).filter((x) => x.ml.length >= 2);
   // union of touching pieces
   const parent = new Map<string, string>(lines.map((x) => [x.p.id, x.p.id]));
-  const find = (a: string): string =>
-    parent.get(a) === a
-      ? a
-      : (parent.set(a, find(parent.get(a)!)), parent.get(a)!);
+  const find = (a: string): string => (parent.get(a) === a ? a : (parent.set(a, find(parent.get(a)!)), parent.get(a)!));
   const join = (a: string, b: string) => {
     const [x, y] = [find(a), find(b)];
     if (x !== y) parent.set(y, x);
@@ -163,10 +137,7 @@ export function unitsOf(pieces: Piece[]): Unit[] {
         if (b === a) continue;
         const e0 = b.ml[0];
         const e1 = b.ml[b.ml.length - 1];
-        if (
-          dist(end, e0) < JUNCTION_TOLERANCE ||
-          dist(end, e1) < JUNCTION_TOLERANCE
-        ) {
+        if (dist(end, e0) < JUNCTION_TOLERANCE || dist(end, e1) < JUNCTION_TOLERANCE) {
           join(a.p.id, b.p.id);
           continue;
         }
@@ -183,28 +154,14 @@ export function unitsOf(pieces: Piece[]): Unit[] {
   const unitOfRoot = new Map<string, Unit>();
   for (const p of pieces) {
     if (p.kind === "fill") {
-      units.push({
-        index: units.length,
-        kind: "fill",
-        pieces: [p],
-        spool: p.spool,
-        nodes: [],
-        roads: [],
-      });
+      units.push({ index: units.length, kind: "fill", pieces: [p], spool: p.spool, nodes: [], roads: [] });
       continue;
     }
     if (!parent.has(p.id)) continue; // a line too short to sew
     const root = find(p.id);
     let u = unitOfRoot.get(root);
     if (!u) {
-      u = {
-        index: units.length,
-        kind: "walk",
-        pieces: [],
-        spool: p.spool,
-        nodes: [],
-        roads: [],
-      };
+      u = { index: units.length, kind: "walk", pieces: [], spool: p.spool, nodes: [], roads: [] };
       unitOfRoot.set(root, u);
       units.push(u);
     }
@@ -224,13 +181,7 @@ export function unitsOf(pieces: Piece[]): Unit[] {
       const ml = mls.get(p.id)!;
       const a = nodeOf(ml[0]);
       const b = nodeOf(ml[ml.length - 1]);
-      u.roads.push({
-        piece: p.id,
-        u: a,
-        v: b,
-        path: ml,
-        length: pathLength(ml),
-      });
+      u.roads.push({ piece: p.id, u: a, v: b, path: ml, length: pathLength(ml) });
     }
     // an end on the middle of a column: optional roads from there to the column's two ends, under it
     for (const at of attach) {
@@ -243,20 +194,8 @@ export function unitsOf(pieces: Piece[]): Unit[] {
       const e0 = nodeOf(ml[0]);
       const e1 = nodeOf(ml[ml.length - 1]);
       const back = [...s.before].reverse();
-      u.roads.push({
-        under,
-        u: n,
-        v: e0,
-        path: back,
-        length: pathLength(back),
-      });
-      u.roads.push({
-        under,
-        u: n,
-        v: e1,
-        path: s.after,
-        length: pathLength(s.after),
-      });
+      u.roads.push({ under, u: n, v: e0, path: back, length: pathLength(back) });
+      u.roads.push({ under, u: n, v: e1, path: s.after, length: pathLength(s.after) });
     }
   }
   return units;
