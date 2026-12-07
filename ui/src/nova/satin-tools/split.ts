@@ -908,6 +908,33 @@ function endStretch(o: Outline, d: number, reach: number, inner: Vec2, banned: (
   return [r0 + shift, r1 + shift];
 }
 
+/** A tip is a corner where the outline, over half a millimetre either side, turns by more than this (an angle sharper than 90°). */
+const TIP_TURN = Math.PI / 2;
+
+/**
+ * The sharpest tip of the outline within `reach` of position d along it (decision of 07/12): a
+ * corner pointing out of the shape where the outline turns by more than 90°, seen over half a
+ * millimetre either side (a rounded tip counts too). Its position near d (the same lap), or null.
+ */
+function tipNear(o: Outline, d: number, reach: number, banned: (d: number) => boolean): number | null {
+  const x = ((d % o.L) + o.L) % o.L;
+  const w = Math.min(0.5, o.L / 8);
+  let best: { at: number; turn: number } | null = null;
+  for (let i = 0; i < o.p.length; i++) {
+    let dd = o.c[i] - x;
+    if (dd > o.L / 2) dd -= o.L;
+    if (dd < -o.L / 2) dd += o.L;
+    if (Math.abs(dd) > reach || banned(o.c[i])) continue;
+    const u = unit(sub(o.p[i], o.at(o.c[i] - w)));
+    const v = unit(sub(o.at(o.c[i] + w), o.p[i]));
+    // pointing out: the outline turns left (outlines run anticlockwise)
+    if (cross(u, v) <= 0) continue;
+    const turn = Math.acos(Math.max(-1, Math.min(1, dot(u, v))));
+    if (turn > TIP_TURN && (!best || turn > best.turn + 1e-9)) best = { at: d + dd, turn };
+  }
+  return best ? best.at : null;
+}
+
 /** Rails from the ends: rail 1 from the first end to the second along one side, rail 2 along the other. */
 function railsBetween(o: Outline, e1: [number, number], e2: [number, number]): Rails {
   // e = [start, end] of an end stretch, in the outline's direction
@@ -949,8 +976,16 @@ function columnRails(o: Outline, runs: Run[]): Column | null {
     const ca = cumulative(r[0]);
     const cb = cumulative(r[1]);
     const inAt = (f: number) => midOf(pointAt(r[0], ca, ca[ca.length - 1] * f), pointAt(r[1], cb, cb[cb.length - 1] * f));
-    const e1 = fixed ? s : endStretch(o, s[0], reach, inAt(f), banned);
-    const e2 = endStretch(o, t, reach, inAt(1 - f), banned);
+    // a pointed end (decision of 07/12): an end the program chooses that is a point, with a sharp
+    // tip of the outline near it, goes on the tip, so the satin sews the tip and covers the underlay
+    const free = (d: number, inner: Vec2): [number, number] => {
+      const e = endStretch(o, d, reach, inner, banned);
+      if (e[0] !== e[1] || !tips) return e;
+      const tip = tipNear(o, d, reach + 1, banned);
+      return tip === null ? e : [tip, tip];
+    };
+    const e1 = fixed ? s : free(s[0], inAt(f));
+    const e2 = free(t, inAt(1 - f));
     return [e1, e2];
   };
   if (ends.length === 1) {
@@ -1330,8 +1365,21 @@ function workColumn(g: Region, cutLines: Line[], directions: Line[]): Core | nul
   const o = new Outline(corners(g.outer));
   if (o.L < 1e-6) return null;
   const runs = cutLines.length ? cutRuns(o, cutLines, directions) : [];
-  return columnTry(g, o, runs, directions, false)?.core ?? (wider ? widerRule(g, o, runs, directions) : null);
+  const make = () => columnTry(g, o, runs, directions, false)?.core ?? (wider ? widerRule(g, o, runs, directions) : null);
+  // the ends on the tips (07/12); where that makes no column, the ends as before
+  tips = true;
+  const made = make();
+  if (made) return made;
+  tips = false;
+  try {
+    return make();
+  } finally {
+    tips = true;
+  }
 }
+
+/** Whether a pointed end the program chooses goes on a sharp tip near it (workColumn tries without where that makes no column). */
+let tips = true;
 
 let wider = true;
 /** The wider rule on or off (the tests compare: the letters come out the same either way); the memory is forgotten. */
