@@ -1,0 +1,70 @@
+// The contour underlay keeps the underlay threshold (decision of 07/12): where the shape is
+// narrower than the width under which a column gets no underlay (Filum's thresholds: 1.2 mm,
+// 1.0 on stretch fabrics, 1.5 on delicate ones) the group's contour underlay does not go in;
+// it steps across, under the satin. On the tribal «sua»: the thin spike at [63, 45] (0.5 mm).
+
+import { check, done } from "../core/testkit";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { initSync, StitchEngine } from "../../wasm/pkg/filum_wasm";
+import { emptyDoc } from "../../store";
+import type { DesignObject, Fabric, StitchDocument, Vec2 } from "../../types";
+import { planSplit, type Line } from "./split";
+import { ring } from "./fixtures";
+import tribal from "./tribal.json";
+
+initSync({ module: readFileSync(path.join(process.cwd(), "src", "wasm", "pkg", "filum_wasm_bg.wasm")) });
+const engine = new StitchEngine();
+type Set = { cuts: Line[]; directions: Line[] };
+const T = tribal as unknown as { paths: DesignObject["paths"]; sua: Set };
+const FILL = { type: "fill", method: "tatami", angle: 0, rowSpacing: 0.4, maxStitchLength: 3, underlay: true } as DesignObject["stitch"];
+const docOf = (paths: DesignObject["paths"], fabric: Fabric = "cotton"): StitchDocument => ({
+  ...emptyDoc(),
+  fabric,
+  threads: [{ id: "T1", name: "Nero", color: "#060606", brand: "", code: "" }],
+  objects: [{ id: "s", name: "s", thread: "T1", visible: true, locked: false, paths, stitch: FILL, trimAfter: false, stopAfter: false }],
+});
+const contourOf = (d: StitchDocument) => d.objects[0].paths[0].nodes.map((n) => n.p);
+
+// a bar tapering to a thin stub: 4 mm wide to x 14, 0.5 mm at x 20, the stub to x 22
+const BAR: Vec2[] = [[0, 0], [14, 0], [20, 1.75], [22, 1.75], [22, 2.25], [20, 2.25], [14, 4], [0, 4]];
+/** Where the bar is `w` wide. */
+const at = (w: number) => 14 + ((4 - w) / 3.5) * 6;
+const reach: Partial<Record<Fabric, number>> = {};
+for (const fabric of ["cotton", "knit", "silk"] as Fabric[]) {
+  const p = planSplit(docOf([ring(BAR)], fabric), { id: "s", cuts: [], directions: [] });
+  check(!!p && !p.blocked.length && p.doc.objects[0].stitch.type === "running", `the tapering bar on ${fabric}: one column, the contour underlay first`);
+  if (p) reach[fabric] = Math.max(...contourOf(p.doc).map((q) => q[0]));
+}
+check(reach.cotton! < at(1.2) + 0.35 && reach.cotton! > at(1.2) - 0.6, `cotton: the contour underlay stops where the bar is 1.2 mm wide (x ${reach.cotton!.toFixed(2)}, 1.2 mm at ${at(1.2).toFixed(2)}; the stub's end at 22)`);
+check(reach.knit! > reach.cotton! && reach.knit! < at(1.0) + 0.35, `a stretch fabric (1.0 mm): further in (x ${reach.knit!.toFixed(2)})`);
+check(reach.silk! < reach.cotton! && reach.silk! < at(1.5) + 0.35, `a delicate fabric (1.5 mm): less far (x ${reach.silk!.toFixed(2)})`);
+
+// the tribal «sua»: the contour underlay all under the satins, none in the thin spike
+const plan = planSplit(docOf(T.paths), { id: "s", cuts: T.sua.cuts, directions: T.sua.directions })!;
+check(!!plan && !plan.blocked.length, "the tribal «sua»: every piece a column");
+const spike = contourOf(plan.doc).filter((q) => q[0] > 62.6 && q[0] < 63.7 && q[1] > 45.2 && q[1] < 46.4);
+check(!spike.length, `the thin spike at [63, 45]: the contour underlay keeps out (${spike.length} points in it)`);
+const outline = (o: DesignObject): Vec2[] => [...o.paths[0].nodes.map((n) => n.p), ...[...o.paths[1].nodes].reverse().map((n) => n.p)];
+function inside(poly: Vec2[], q: Vec2): boolean {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [a, b] = [poly[i], poly[j]];
+    if (a[1] > q[1] !== b[1] > q[1] && q[0] < ((b[0] - a[0]) * (q[1] - a[1])) / (b[1] - a[1]) + a[0]) c = !c;
+  }
+  return c;
+}
+const polys = plan.doc.objects.filter((o) => o.stitch.type === "satin").map(outline);
+const e = engine.plan(JSON.stringify(plan.doc)) as { coords: Float32Array; flags: Uint8Array; objects: Uint32Array };
+let bare = 0;
+for (let i = 1; i < e.flags.length; i++) {
+  if (e.objects[i] !== 0 || e.objects[i - 1] !== 0 || e.flags[i] & 0x1f) continue;
+  const a: Vec2 = [e.coords[2 * i - 2], e.coords[2 * i - 1]];
+  const b: Vec2 = [e.coords[2 * i], e.coords[2 * i + 1]];
+  if (polys.some((poly) => inside(poly, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]))) continue;
+  bare += Math.hypot(b[0] - a[0], b[1] - a[1]);
+}
+// before: 3.3 mm, in the spike
+check(bare < 0.5, `the contour underlay of the whole shape: ${bare.toFixed(1)} mm uncovered (3.3 mm before)`);
+
+done("the contour underlay keeps the underlay threshold");
