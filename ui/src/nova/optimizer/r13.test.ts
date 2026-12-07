@@ -1,9 +1,10 @@
 // Contract test r.13 (module r; Signor Poletti, 07/12): the criterion, in this order: trims, jumps,
 // straight stitch in sight, travel. Never one more trim to save jumps, never one more jump to save
 // stitches in sight. On the model: (1) the comparison; (2) three columns 2.5 mm apart in a row: with
-// linkMax 3 mm the gaps are sewn as connections in sight rather than jumped; with linkMax 1 mm they
-// are jumps (2.5 mm is under the trim distance), never trims; (3) on small designs, the route found is
-// at least as good as every order tried by hand.
+// «Sew straight up to» 3 mm (the machine's, contract rev 1896) the gaps are sewn straight, in sight;
+// with 1 mm they are trims (a stretch in sight over the first threshold is trimmed, rev 1891); with
+// 1 mm and the objects' «Minimum jump» at 5 mm, jumps without a trim; (3) on small designs, the route
+// found is at least as good as every order tried by hand.
 
 import { check, done } from "../core/testkit";
 import { column, model } from "./fixtures";
@@ -19,22 +20,27 @@ check(compare(c(0, 0, 0, 999), c(0, 0, 0.5, 0)) < 0, "r.13: then fewer stitches 
 // columns drawn out of order: C, A, B along a row
 const row = () => [column("C", [25, 0], [35, 0], 2), column("A", [0, 0], [10, 0], 2), column("B", [12.5, 0], [22.5, 0], 2)];
 {
-  const m = model(row(), { linkMax: 3 });
+  const m = model(row());
   const r = optimizeModel(m);
   const k = measure(m, r.steps);
-  check(k.trims === 0 && k.jumps === 0, `r.13: gaps of 2.5 mm with linkMax 3 mm: no trim, no jump (${k.trims}, ${k.jumps})`);
+  check(k.trims === 0 && k.jumps === 0, `r.13: gaps of 2.5 mm, sewn straight up to 3 mm: no trim, no jump (${k.trims}, ${k.jumps})`);
   check(Math.abs(k.sight - 5) < 0.3, `r.13: … sewn as two connections in sight (${k.sight.toFixed(2)} mm)`);
 }
 {
-  const m = model(row(), { linkMax: 1 });
+  const m = model(row(), {}, { sewThrough: 1 });
   const r = optimizeModel(m);
   const k = measure(m, r.steps);
-  check(k.trims === 0 && k.jumps === 2, `r.13: with linkMax 1 mm: two jumps, no trim (${k.trims}, ${k.jumps})`);
+  check(k.trims === 2 && k.jumps === 0, `r.13: sewn straight only up to 1 mm: two trims (${k.trims}, ${k.jumps})`);
+}
+{
+  const m = model(row().map((p) => ({ ...p, minJump: 5 })), {}, { sewThrough: 1 });
+  const r = optimizeModel(m);
+  const k = measure(m, r.steps);
+  check(k.trims === 0 && k.jumps === 2, `r.13: … with the objects' «Minimum jump» at 5 mm: two jumps, no trim (${k.trims}, ${k.jumps})`);
 }
 
-// (3) every order of the pieces by hand, each piece in both directions, joined by a straight run where
-// what shows is at most linkMax, else by a jump (trimmed over the trim distance): the optimizer's route
-// is never worse
+// (3) every order of the pieces by hand, each piece in both directions, joined by a straight run up to
+// «Sew straight up to» or where nothing of it shows, else by a trim: the optimizer's route is never worse
 function againstEveryOrder(name: string, pieces: Piece[]): void {
   const m = model(pieces);
   const got = optimizeModel(m).cost;
@@ -63,8 +69,8 @@ function againstEveryOrder(name: string, pieces: Piece[]): void {
             const d = Math.hypot(s.start[0] - prev.end[0], s.start[1] - prev.end[1]);
             if (d < 1e-9) {
               /* touching */
-            } else if (shows <= m.params.linkMax + 1e-9) steps.push(run);
-            else steps.push({ kind: "jump", from: prev.end, to: s.start, trim: d > m.trimDistance });
+            } else if (d <= m.sewThrough + 1e-9 || shows <= 1e-9) steps.push(run);
+            else steps.push({ kind: "jump", from: prev.end, to: s.start, trim: true });
           }
         }
         steps.push(s);

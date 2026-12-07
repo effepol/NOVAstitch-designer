@@ -9,9 +9,10 @@
 //   is hidden depends on what is sewn after it (a run sewn after its cover shows). A local search
 //   (move a unit, swap two, change a unit's walk) from the drawn order and from a greedy one, until
 //   nothing improves. Pieces that lie on others (`after`) stay after them.
-// - A connection: a straight run, or a run that turns under something sewn later, if what of it
-//   shows is at most linkMax; otherwise a jump, trimmed if longer than the trim distance (the
-//   object's «Minimum jump», else «Trim jumps over»). A trim or stop the user set stays.
+// - A connection (contract rev 1891 and 1896): sewn straight, always, up to «Sew straight up to»
+//   (machine.sewThrough); longer, a run only if nothing of it shows (straight, or turning under what
+//   is sewn later; no limit of length); otherwise a trim, or a jump without a trim when the object's
+//   «Minimum jump» is set and the jump is not longer. A trim or stop the user set stays.
 // - A fill's start and end move on its border, toward the piece before and the piece after.
 // Deterministic: same pieces, same parameters, same route.
 
@@ -118,18 +119,18 @@ function pathsBetween(ctx: Ctx, p: Vec2, q: Vec2): Vec2[][] {
 
 /** The cheapest connection from p (end of `prev`) to q, with the covers in `later` sewn after it. */
 function connect(ctx: Ctx, p: Vec2, q: Vec2, prev: Piece | undefined, later: ReadonlySet<number>): { cost: Cost; step: Step | null } {
-  const { params, trimDistance } = ctx.model;
+  const { params, sewThrough } = ctx.model;
   const d = dist(p, q);
   if (prev && (prev.trimAfter || prev.stopAfter)) return { cost: { trims: 1, jumps: 0, sight: 0, travel: d }, step: { kind: "jump", from: p, to: q, trim: true } };
   if (d < 1e-9) return { cost: ZERO, step: null };
-  const threshold = prev?.minJump ?? trimDistance;
+  const threshold = prev?.minJump ?? sewThrough;
   const trim = d > threshold + 1e-9;
   let best: { cost: Cost; step: Step | null } = { cost: { trims: trim ? 1 : 0, jumps: trim ? 0 : 1, sight: 0, travel: d }, step: { kind: "jump", from: p, to: q, trim } };
   for (const path of pathsBetween(ctx, p, q)) {
     const c = coverageOf(ctx, path);
     const sight = params.hiddenRuns ? sightLater(ctx, c, later) : c.length;
-    if (sight > params.linkMax + 1e-9) continue;
-    if (!params.hiddenRuns && c.length > params.linkMax + 1e-9) continue;
+    // up to sewThrough: straight, always (what shows counts); longer: only if nothing shows
+    if (c.length > sewThrough + 1e-9 && (!params.hiddenRuns || sight > 1e-9)) continue;
     const cost = { trims: 0, jumps: 0, sight, travel: c.length };
     if (compare(cost, best.cost) < 0) best = { cost, step: { kind: "run", path, sight } };
   }

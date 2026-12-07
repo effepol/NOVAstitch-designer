@@ -42,9 +42,21 @@ export interface Piece {
   minJump?: number;
 }
 
+/** The machine's two thresholds (mm), from the Machine section: «Sew straight up to» and «Trim jumps over». */
+export interface Machine {
+  sewThrough?: number;
+  trimDistance?: number;
+}
+/** Their defaults (contract rev 1891): 3 mm and 10 mm. */
+export const MACHINE = Object.freeze({ sewThrough: 3, trimDistance: 10 });
+/** The thresholds, a missing one at its default. */
+export const thresholdsOf = (m: Machine = {}) => ({ sewThrough: m.sewThrough ?? MACHINE.sewThrough, trimDistance: m.trimDistance ?? MACHINE.trimDistance });
+
 export interface Model {
   pieces: Piece[];
-  /** mm: «Trim jumps over» (machine.trimDistance). */
+  /** mm: «Sew straight up to» (machine.sewThrough): a connection this short is sewn straight, always. */
+  sewThrough: number;
+  /** mm: «Trim jumps over» (machine.trimDistance): a jump left without a trim and longer than this counts as a trim. */
   trimDistance: number;
   params: OptimizerParams;
 }
