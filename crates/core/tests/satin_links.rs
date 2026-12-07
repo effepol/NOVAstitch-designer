@@ -288,12 +288,11 @@ fn a_link_arriving_in_the_middle_of_the_column_starts_it_there() {
 
 #[test]
 fn a_join_that_is_not_sewn_through_leaves_the_satin_as_it_was() {
-    // a trim, a stop, a forced lock or another thread after the link: the join does not sew
+    // a trim, a stop or another thread after the link: the join does not sew
     // through, and the satin comes out as with no link at all
     let cases: Vec<(&str, fn(&mut Object))> = vec![
         ("trim", |o| o.trim_after = true),
         ("stop", |o| o.stop_after = true),
-        ("forced lock", |o| o.force_lock = true),
         ("another thread", |o| o.thread = "b".into()),
     ];
     let satin = |d: &Document| -> Vec<(i64, i64, u8)> {
@@ -344,6 +343,19 @@ fn a_satin_a_join_only_leaves_keeps_its_start_when_turning_would_add_a_trim() {
     assert!(at(s.last().unwrap(), 30.0, 0.0), "ends where l2 starts: {:?}", s.last());
     let cover: Vec<&Stitch> = s.iter().filter(|x| x.flags == 0).collect();
     assert!(cover[0].x < 2.0, "the cover comes back from the left head: {}", cover[0].x);
+}
+
+#[test]
+fn a_forced_lock_before_a_join_still_sews_it_through() {
+    // contract rev 1891 (2a revisited): the link locked by force, then joined: the join sews
+    // through, and the satin starts where the link arrives
+    let mut l1 = joined(run("l1", &[(-20.0, 0.0), (0.0, 0.0)]));
+    l1.force_lock = true;
+    let d = doc("forced-join", vec![l1, joined(column("s", 0.0, 30.0, 0.0)), run("l2", &[(30.0, 0.0), (50.0, 0.0)])]);
+    let plan = Engine::new().plan(&d);
+    let c = into(&plan, 1);
+    assert!(c.kind == ConnectionKind::Sew && c.manual, "into the satin: {c:?}");
+    assert!(!plan.stitches.iter().any(|s| s.flags & (flags::TRIM | flags::JUMP) != 0 && s.object <= 1 && s != &plan.stitches[0]), "no trim or jump between them");
 }
 
 /// Distance from `q` to the segment a-b.
