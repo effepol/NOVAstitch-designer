@@ -1,0 +1,18 @@
+[package]
+# NOVAstitch module p, phase 4 (Architect, 07/12): the program's own chat. The calls to the models
+# (Claude through Anthropic's API, Ollama on the computer), with no dependency on Tauri, so that the
+# tests run with `cargo test` against fake local servers. The key never reaches the window: the desktop
+# side (src-tauri/src/nova_chat.rs) keeps it in the system's keychain and hands it to these calls.
+name = "nova-chat"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+serde = { workspace = true }
+serde_json.workspace = true
+reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls", "http2", "charset", "system-proxy"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "io-util"] }

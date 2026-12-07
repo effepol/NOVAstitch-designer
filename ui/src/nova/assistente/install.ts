@@ -26,6 +26,8 @@ import { exportDesign, saveAsNewFile } from "./tools/files";
 import { programStatus } from "./tools/status";
 import { AssistantSettings, type SettingsSide } from "./Settings";
 import { cliPath, desktopSwitch, startDesktopBridge } from "./window";
+import { desktopChat } from "./chatConnections";
+import { prefs } from "../core/prefs";
 import "./texts";
 
 /** The program's tools; returns the function that removes them. */
@@ -80,6 +82,7 @@ const desktopSettings = (): SettingsSide => ({
   folder: tauriDataFolder(),
   cliPath,
   copy: (text) => navigator.clipboard.writeText(text),
+  chat: desktopChat(prefs),
 });
 
 export async function install(): Promise<void> {

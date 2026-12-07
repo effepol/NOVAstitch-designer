@@ -7,6 +7,8 @@ use std::sync::Mutex;
 mod nova_files;
 // NOVAstitch module p (05/12): the assistant bridge
 mod nova_ponte;
+// NOVAstitch module p, phase 4 (07/12): the program's chat (models, key in the keychain)
+mod nova_chat;
 
 
 /// Files waiting to be opened by the editor: the ones Filum was started
@@ -63,6 +65,8 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         // NOVAstitch module p (05/12): the assistant bridge keeps its state and closes with the window
         .setup(|app| nova_ponte::init(app))
+        // NOVAstitch module p, phase 4 (07/12): the chat's HTTP client
+        .manage(nova_chat::state())
         .invoke_handler(tauri::generate_handler![
             startup_files,
             nova_files::nova_project_write,
@@ -74,7 +78,12 @@ pub fn run() {
             nova_ponte::nova_ponte_start,
             nova_ponte::nova_ponte_stop,
             nova_ponte::nova_ponte_reply,
-            nova_ponte::nova_ponte_cli_path
+            nova_ponte::nova_ponte_cli_path,
+            nova_chat::nova_chat_key_has,
+            nova_chat::nova_chat_key_set,
+            nova_chat::nova_chat_key_forget,
+            nova_chat::nova_chat_models,
+            nova_chat::nova_chat_try
         ])
         .build(tauri::generate_context!())
         .expect("error while running Filum");
