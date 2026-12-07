@@ -6,7 +6,7 @@ Le fasi 1–3 lavorano da una chat fuori dal programma (Claude for desktop, Clau
 
 ## Cosa resta uguale
 
-- **Gli strumenti sono gli stessi** (`strumenti.json`, 31 oggi) e passano dallo stesso lato della finestra (`handleRequest`). Valgono le stesse regole:
+- **Gli strumenti sono gli stessi** (`strumenti.json`, 30 oggi) e passano dallo stesso lato della finestra (`handleRequest`). Valgono le stesse regole:
   - un cambio è un passo di Annulla;
   - i rifiuti dicono il motivo;
   - gli oggetti bloccati sono rifiutati.
