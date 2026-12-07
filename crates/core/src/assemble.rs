@@ -452,11 +452,12 @@ fn splice_underlay(full: &Object, mut under: Vec<Run>, mut top: Vec<Run>) -> Vec
 /// where a satin reached by a join starts (the last stitch of the object before it, which
 /// joins it) and where it ends (where the object it joins starts). `None` for anything
 /// else: an object that is not a satin, a satin with the user's S or E or on foam, a satin
-/// no join reaches (no link, a jump, a trim, a stop, a forced lock, another thread): those
+/// no join reaches (no link, a jump, a trim, a stop, another thread): those
 /// are sewn as before.
 fn linked_ends(doc: &Document, i: usize, obj: &Object, before: Option<&Object>, prev: Option<Point>) -> Option<(Option<Point>, Option<Point>)> {
-    // a join sewn through: nothing cuts or locks the thread between the two
-    let joins = |a: &Object, b: &Object| a.link == Some(ObjectLink::Join) && !a.trim_after && !a.stop_after && !a.force_lock && a.thread == b.thread;
+    // a join sewn through: nothing cuts the thread between the two
+    // (contract rev 1891: a forced lock no longer stops a join from sewing through)
+    let joins = |a: &Object, b: &Object| a.link == Some(ObjectLink::Join) && !a.trim_after && !a.stop_after && a.thread == b.thread;
     let StitchParams::Satin(p) = &obj.stitch else { return None };
     if obj.start.is_some() || obj.end.is_some() || p.foam.is_some() {
         return None;
@@ -694,6 +695,10 @@ struct Builder<'a> {
     /// decided after it (a colour change, a trim or stop set by hand, a forced lock).
     end_pos: Option<Point>,
     pending: Option<(ConnectionKind, bool)>,
+    /// NOVAstitch (contract rev 1891): the object sewn last was locked by force (its
+    /// `force_lock`, Ink/Stitch's force_lock_stitches): the way to the next object was not
+    /// chosen by hand, and follows the rule of the connections nobody chose.
+    forced: bool,
     /// The connections between consecutive objects, for the plan.
     links: Vec<Connection>,
 }
@@ -740,6 +745,7 @@ impl Builder<'_> {
                 self.tie_off(p, o);
             }
             self.needs_tie_in = true;
+            self.forced = true;
         }
     }
 
@@ -764,6 +770,7 @@ impl Builder<'_> {
             }
         }
         self.needs_tie_in = true;
+        self.forced = false;
     }
 
     /// NOVAstitch (link jump): locked as before a trim, but no trim; the jump and
@@ -778,6 +785,23 @@ impl Builder<'_> {
         self.needs_tie_in = true;
     }
 
+    /// NOVAstitch link join: running stitches of `JOIN_STITCH` at most from `p` to `start`.
+    fn join_stitches(&mut self, p: Point, start: Point) {
+        let n = (p.dist(start) / JOIN_STITCH).ceil().max(1.0) as usize;
+        for k in 1..n {
+            self.out.push(Stitch::new(p + (start - p) * (k as f64 / n as f64), 0, self.last_obj));
+        }
+    }
+
+    /// The rule of a connection nobody chose: is the way from `p` to `start` trimmed? A
+    /// short connection to the next object is sewn through, unless it would show:
+    /// nothing sewn later covers it.
+    fn auto_trims(&mut self, p: Point, start: Point, o: u32) -> bool {
+        let gap = p.dist(start);
+        let shows = gap > VISIBLE_CONNECTION && o != self.last_obj && o != u32::MAX && !self.last_min_jump_set;
+        gap > self.last_min_jump || (shows && self.ahead.visible(p, start, self.at))
+    }
+
     fn run(&mut self, run: &Run, o: u32) {
         let m = self.m;
         let start = run[0].0;
@@ -788,16 +812,32 @@ impl Builder<'_> {
                 let gap = p.dist(start);
                 let from = self.end_pos.unwrap_or(p);
                 let decided = self.needs_tie_in;
+                let forced = std::mem::replace(&mut self.forced, false) && between;
                 let (kind, manual) = match (decided, if between { self.last_link } else { None }) {
-                    // a colour change, a trim or stop set by hand, a forced lock: already done
+                    // NOVAstitch (contract rev 1891): after a forced lock (locked already) a join
+                    // still sews through, and a way nobody chose follows their rule: sewn through
+                    // when short and covered, else trimmed (no second lock: it is locked)
+                    (true, Some(ObjectLink::Join)) if forced => {
+                        self.join_stitches(p, start);
+                        self.needs_tie_in = false;
+                        (ConnectionKind::Sew, true)
+                    }
+                    (true, None) if forced => {
+                        if self.auto_trims(p, start, o) {
+                            self.cut(o, false, false);
+                            (ConnectionKind::Trim, false)
+                        } else {
+                            self.needs_tie_in = false;
+                            (ConnectionKind::Sew, false)
+                        }
+                    }
+                    // a colour change, a trim or stop set by hand, a forced lock before a jump
+                    // chosen by hand: already done
                     (true, _) => self.pending.unwrap_or((ConnectionKind::Jump, false)),
                     // NOVAstitch link join: sewn through whatever the distance, running
                     // stitches of 2.5 mm, no locks
                     (false, Some(ObjectLink::Join)) => {
-                        let n = (gap / JOIN_STITCH).ceil().max(1.0) as usize;
-                        for k in 1..n {
-                            self.out.push(Stitch::new(p + (start - p) * (k as f64 / n as f64), 0, self.last_obj));
-                        }
+                        self.join_stitches(p, start);
                         (ConnectionKind::Sew, true)
                     }
                     // NOVAstitch link jump: locked, a jump, locked; no trim
@@ -806,10 +846,7 @@ impl Builder<'_> {
                         (ConnectionKind::Jump, true)
                     }
                     (false, None) => {
-                        // a short connection to the next object is sewn through, unless
-                        // it would show: nothing sewn later covers it
-                        let shows = gap > VISIBLE_CONNECTION && o != self.last_obj && o != u32::MAX && !self.last_min_jump_set;
-                        if gap > self.last_min_jump || (shows && self.ahead.visible(p, start, self.at)) {
+                        if self.auto_trims(p, start, o) {
                             self.cut(o, false, false);
                             (ConnectionKind::Trim, false)
                         } else {
@@ -930,6 +967,7 @@ fn assemble_basted(doc: &Document, items: &[(usize, Vec<Run>)], prefix: &[Run], 
         last_link: None,
         end_pos: None,
         pending: None,
+        forced: false,
         links: Vec::new(),
     };
     let mut at = 0usize;
