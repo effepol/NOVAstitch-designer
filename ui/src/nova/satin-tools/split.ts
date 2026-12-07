@@ -1745,6 +1745,103 @@ function workContour(o: DesignObject, from: Vec2): Vec2[] {
   return path.map(tidyPoint).filter((q, i, all) => i === 0 || len(sub(q, all[i - 1])) > 1e-6);
 }
 
+/**
+ * Pieces held by their flank only (decision of 07/12, «the links pass under, no excuses»): a
+ * piece whose two ends are both free and that meets the others only along its side, away from
+ * its ends (a spiral resting on a trunk along a cut), is parted in two where it meets them. Each
+ * half then ends on the joint: it is reached there, the thread runs under it to its free end and
+ * the satin comes back to the joint, and no link has to come back from a free end. The halves
+ * overlap by the group's overlap across the parting.
+ */
+function splitHanging(made: DesignObject[], overlap: number): DesignObject[] {
+  const distSegment = (q: Vec2, p: Vec2, r: Vec2) => {
+    const e = sub(r, p);
+    const l2 = dot(e, e);
+    return len(sub(q, l2 < 1e-18 ? p : add(p, mul(e, Math.max(0, Math.min(1, dot(sub(q, p), e) / l2))))));
+  };
+  const outlineOf = (m: DesignObject): Vec2[] => [...m.paths[0].nodes.map((x) => x.p), ...[...m.paths[1].nodes].reverse().map((x) => x.p)];
+  const polys = made.map(outlineOf);
+  const TOL = 0.05;
+  const boxes = polys.map((poly) => boxOf(poly, TOL));
+  // each outline's edges by the 1 mm cells they pass near
+  const cells = new Map<number, Map<string, [Vec2, Vec2][]>>();
+  const cellsOf = (j: number) => {
+    const known = cells.get(j);
+    if (known) return known;
+    const m = new Map<string, [Vec2, Vec2][]>();
+    const poly = polys[j];
+    poly.forEach((u, i) => {
+      const v = poly[(i + 1) % poly.length];
+      for (let x = Math.floor(Math.min(u[0], v[0]) - TOL); x <= Math.floor(Math.max(u[0], v[0]) + TOL); x++)
+        for (let y = Math.floor(Math.min(u[1], v[1]) - TOL); y <= Math.floor(Math.max(u[1], v[1]) + TOL); y++) {
+          const key = `${x},${y}`;
+          const list = m.get(key) ?? [];
+          if (!list.length) m.set(key, list);
+          list.push([u, v]);
+        }
+    });
+    cells.set(j, m);
+    return m;
+  };
+  const near = (poly: Vec2[], q: Vec2) => {
+    const bx = boxes[polys.indexOf(poly)];
+    if (q[0] < bx[0] || q[1] < bx[1] || q[0] > bx[2] || q[1] > bx[3]) return false;
+    return insideRings([poly], q) || poly.some((v, i) => i > 0 && distSegment(q, poly[i - 1], v) <= TOL);
+  };
+  const out: DesignObject[] = [];
+  made.forEach((m, k) => {
+    const a = m.paths[0].nodes.map((x) => x.p);
+    const b = m.paths[1].nodes.map((x) => x.p);
+    const n = Math.min(a.length, b.length);
+    const others = polys.filter((_, j) => j !== k);
+    const free = (i: number) => !others.some((poly) => near(poly, midOf(a[i], b[i])));
+    if (n < 4 || !free(0) || !free(n - 1)) return void out.push(m);
+    // another piece resting on it with an end (the belly of an «a» on its stem): that one hangs from
+    // this, which is reached as it is
+    const endsOf = (o: DesignObject): Vec2[] => {
+      const [p, q] = [o.paths[0].nodes, o.paths[1].nodes];
+      return [midOf(p[0].p, q[0].p), midOf(p[p.length - 1].p, q[q.length - 1].p)];
+    };
+    if (made.some((o, j) => j !== k && endsOf(o).some((e) => near(polys[k], e)))) return void out.push(m);
+    // the rungs with a corner in another piece: where it is held
+    // (the pieces overlap across a cut: a corner inside the other piece; only the pieces near this one)
+    const mine = boxes[k];
+    const close = polys.filter((_, j) => j !== k && !(boxes[j][0] > mine[2] || boxes[j][2] < mine[0] || boxes[j][1] > mine[3] || boxes[j][3] < mine[1]));
+    const inBx = (poly: Vec2[], q: Vec2) => {
+      const j = polys.indexOf(poly);
+      const bx = boxes[j];
+      if (q[0] < bx[0] || q[1] < bx[1] || q[0] > bx[2] || q[1] > bx[3]) return false;
+      if (insideRings([poly], q)) return true;
+      // on its outline (pieces meeting along a cut without an overlap): the edges in q's cell
+      return (cellsOf(j).get(`${Math.floor(q[0])},${Math.floor(q[1])}`) ?? []).some(([u, v]) => distSegment(q, u, v) <= TOL);
+    };
+    const held = a.slice(0, n).map((_, i) => close.some((poly) => inBx(poly, a[i]) || inBx(poly, b[i])));
+    const first = held.indexOf(true);
+    const last = held.lastIndexOf(true);
+    // along the middle line
+    const at: number[] = [0];
+    for (let i = 1; i < n; i++) at.push(at[i - 1] + len(sub(midOf(a[i], b[i]), midOf(a[i - 1], b[i - 1]))));
+    const L = at[n - 1];
+    if (first < 0) return void out.push(m);
+    const c = (at[first] + at[last]) / 2;
+    // away from both ends (a piece held near an end is reached there as it is)
+    const reach = Math.max(1, ...[0, n - 1].map((i) => len(sub(a[i], b[i]))));
+    if (c < reach || L - c < reach) return void out.push(m);
+    const rung = (d: number) => at.reduce((p, x, i) => (Math.abs(x - d) < Math.abs(at[p] - d) ? i : p), 0);
+    const k1 = Math.max(1, rung(c + overlap / 2));
+    const k0 = Math.min(n - 2, rung(c - overlap / 2));
+    if (k1 >= n - 1 || k0 <= 0) return void out.push(m);
+    const half = (from: number, to: number, tag: string): DesignObject => ({
+      ...m,
+      id: uid(),
+      name: `${m.name}${tag}`,
+      paths: [path(a.slice(from, to + 1)), path(b.slice(from, to + 1))],
+    });
+    out.push(half(0, k1, "a"), half(k0, n - 1, "b"));
+  });
+  return out;
+}
+
 /** What m.split.apply does, with what the tool needs to tell the user. Null: nothing to split. */
 /**
  * The parts with their Overlap corners (Signor Poletti, 03/12): an arm parted from
@@ -1857,11 +1954,15 @@ export function planSplit(doc: StitchDocument, raw: SplitParams): SplitPlan | nu
     if (!cands.length) break;
     // the one that leaves the fewest stretches (then the fewest pieces); all of them together too
     type Pick = { plan: SplitPlan; tees: Line[]; left: number };
+    // a T that leaves part of the shape without satin (a wedge between two cuts the column's
+    // flat end does not reach, 07/12) is not taken: a hole is worse than a link on top
+    const was = bareArea(shape, best);
     const choose = (sets: Line[][], from: Pick | null): Pick | null => {
       let pick = from;
       for (const more of sets) {
         const next = planOnce(doc, raw, [...tees, ...more]);
         if (!next || next.blocked.length) continue;
+        if (bareArea(shape, next) > was + BARE_SLACK) continue;
         const left = uncoveredStretches(groupObjects(next)).length;
         if (!pick || left < pick.left || (left === pick.left && next.parts < pick.plan.parts)) pick = { plan: next, tees: [...tees, ...more], left };
       }
@@ -1883,6 +1984,31 @@ export function planSplit(doc: StitchDocument, raw: SplitParams): SplitPlan | nu
   const o = doc.objects.find((x) => x.id === raw.id)!;
   const offers = offeredCuts(o, groupObjects(best), best.cuts ?? [], solves);
   return { ...best, proposals: offers.proposals, uncovered: offers.uncovered };
+}
+
+/** How much more of the shape a T may leave without satin, in mm² (a grid's rounding). */
+const BARE_SLACK = 0.5;
+
+/**
+ * The shape's area no satin of the plan covers, in mm², counted on a 0.25 mm grid. Only to
+ * compare plans of the same shape: a T that opens a hole shows as a jump of this.
+ */
+function bareArea(shape: DesignObject, plan: SplitPlan): number {
+  const step = 0.25;
+  const rings = regionsOf(shape).flatMap((g) => [pts(g.outer), ...g.holes.map(pts)]);
+  const outlines = groupObjects(plan)
+    .filter((m) => m.stitch.type === "satin" && m.paths.length >= 2)
+    .map((m) => [...m.paths[0].nodes.map((x) => x.p), ...[...m.paths[1].nodes].reverse().map((x) => x.p)]);
+  const boxes = outlines.map((poly) => boxOf(poly, 0));
+  const all = boxOf(rings.flat(), 0);
+  let bare = 0;
+  for (let x = all[0] + step / 2; x < all[2]; x += step)
+    for (let y = all[1] + step / 2; y < all[3]; y += step) {
+      const q: Vec2 = [x, y];
+      if (!insideRings(rings, q)) continue;
+      if (!outlines.some((poly, j) => q[0] >= boxes[j][0] && q[0] <= boxes[j][2] && q[1] >= boxes[j][1] && q[1] <= boxes[j][3] && insideRings([poly], q))) bare++;
+    }
+  return bare * step * step;
 }
 
 /**
@@ -1970,7 +2096,14 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
   };
   const o = doc.objects.find((x) => x.id === params.id);
   if (!o || o.text) return null;
-  let parts = regionsOf(o);
+  // a speck of the drawing standing apart (less than a millimetre across: no satin can sew it)
+  // is left out, so no link goes out to it and back (07/12, the links pass under)
+  const all = regionsOf(o);
+  const across = (g: Region) => {
+    const b = boxOf(pts(g.outer), 0);
+    return Math.hypot(b[2] - b[0], b[3] - b[1]);
+  };
+  let parts = all.length > 1 && all.some((g) => across(g) >= 1) ? all.filter((g) => across(g) >= 1) : all;
   if (!parts.length) return null;
   const overlap = params.overlap ?? overlapFor(doc);
   // grey lines (a cut not crossing the shape, a rung outside a piece) count for nothing
@@ -2039,6 +2172,8 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
   });
   if (blocked.length) return { doc, parts: made.length, auto: autoDir, blocked, overlap, made: [], proposals: [], uncovered: 0, cuts: params.cuts ?? [] };
   if (!made.length) return null;
+  // a piece held only by its flank, both its ends free (a spiral on a trunk): in two there (07/12)
+  made.splice(0, made.length, ...splitHanging(made, overlap));
   if (params.piecesOnly) return { doc, parts: made.length, auto: autoDir, blocked, overlap, made: made.map((m) => m.id), proposals: [], uncovered: 0, cuts: params.cuts ?? [] };
   // the sewing order: satins in the order and way the sequence gives, running links between
   const pieces = made.map((m) => ({ id: m.id, rails: [m.paths[0].nodes.map((x) => x.p), m.paths[1].nodes.map((x) => x.p)] as [Vec2[], Vec2[]] }));
@@ -2079,7 +2214,8 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
       visible: o.visible,
       locked: false,
       paths: [{ closed: false, nodes: pts.map((p) => ({ p })) }],
-      stitch: { ...defaultStitch("running"), length: 2 } as StitchParams,
+      // (following its curves within 0.05 mm: near a tip the way is narrow, 07/12)
+      stitch: { ...defaultStitch("running"), length: 2, tolerance: 0.05 } as StitchParams,
       trimAfter: false,
       stopAfter: false,
       // the last run is sewn towards E, wherever the satin before it ended

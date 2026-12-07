@@ -323,11 +323,22 @@ export function sequence(pieces: Piece[], start: Vec2 | null, end: Vec2 | null, 
   };
 
   const steps: Step[] = [];
+  /** The pieces sewn so far. */
+  const sewn = new Set<number>();
   let pos: Vec2 = S;
   /** The last stitch of the satin just sewn (a link may run along it). */
   let lastRung: [Vec2, Vec2] | null = null;
   const runTo = (path: Vec2[]) => {
-    const pts = [pos, ...path].filter((q, i, arr) => i === 0 || len(sub(q, arr[i - 1])) > 1e-6);
+    const raw = [pos, ...path].filter((q, i, arr) => i === 0 || len(sub(q, arr[i - 1])) > 1e-6);
+    // a stretch that would leave the pieces (across a counter's corner, a curved edge near a
+    // tip): a way through them instead (07/12, the links pass under)
+    const pts: Vec2[] = raw.slice(0, 1);
+    for (let i = 1; i < raw.length; i++) {
+      const [a, b] = [raw[i - 1], raw[i]];
+      const way = inPieces(a, b) ? null : routeTo(a, b, (x) => len(sub(x, b)) <= 0.3);
+      if (way) pts.push(...way.slice(0, -1).filter((x) => len(sub(x, b)) > 1e-6));
+      pts.push(b);
+    }
     if (pts.length > 1) steps.push({ kind: "run", path: pts });
     pos = pts[pts.length - 1];
   };
@@ -337,9 +348,14 @@ export function sequence(pieces: Piece[], start: Vec2 | null, end: Vec2 | null, 
    * hangs off it (inside it, which its satin covers), then sew it in satin
    * ending at the end nearest `target`. Returns where the satin ended.
    */
-  const sew = (i: number, entry: number, target: number, next: number | null = null): number => {
+  const sew = (i: number, entry: number, target: number, next: number | null = null, back: number | null = null): number => {
     const c = cols[i];
-    const N = Math.abs(target) <= Math.abs(c.L - target) ? 0 : c.L;
+    let N = Math.abs(target) <= Math.abs(c.L - target) ? 0 : c.L;
+    // the thread goes on from the satin's end to the next piece, or back to the piece this one
+    // hangs from: the satin ends where that way lies in the pieces, not across the fabric
+    // (Signor Poletti, 07/12: the links pass under, no excuses)
+    const after = next ?? back;
+    if (after !== null && !clearTo(c.at(N), after) && clearTo(c.at(N === 0 ? c.L : 0), after)) N = N === 0 ? c.L : 0;
     const F = N === 0 ? c.L : 0;
     // where each child hangs on this piece
     const hung = children.get(i)!.map((ch) => {
@@ -367,8 +383,7 @@ export function sequence(pieces: Piece[], start: Vec2 | null, end: Vec2 | null, 
         steps.push({ kind: "jump", to: h.ch.there });
         pos = h.ch.there;
         const j = h.ch.piece;
-        const back = branch(j, cols[j].project(h.ch.there));
-        void back;
+        branch(j, cols[j].project(h.ch.there));
         steps.push({ kind: "jump", to: c.at(h.at) });
         pos = c.at(h.at);
       } else {
@@ -376,7 +391,7 @@ export function sequence(pieces: Piece[], start: Vec2 | null, end: Vec2 | null, 
         const cj = cols[j];
         const entryJ = cj.project(c.at(h.at));
         runTo([cj.at(entryJ)]);
-        branch(j, entryJ);
+        branch(j, entryJ, i);
         // back into this piece from where the branch ended (along its last stitch where it leads there)
         here = enter(i);
       }
@@ -385,6 +400,7 @@ export function sequence(pieces: Piece[], start: Vec2 | null, end: Vec2 | null, 
     for (const h of towardF) visit(h);
     go(F);
     steps.push({ kind: "satin", id: c.piece.id, reverse: F !== 0 });
+    sewn.add(i);
     pos = c.at(N);
     {
       const [a, b] = c.piece.rails;
@@ -395,7 +411,7 @@ export function sequence(pieces: Piece[], start: Vec2 | null, end: Vec2 | null, 
     // along its middle and sewn coming back, covering them
     for (const h of atExit) {
       const j = (h.ch as { piece: number }).piece;
-      branch(j, enter(j));
+      branch(j, enter(j), i);
     }
     return N;
   };
@@ -416,13 +432,151 @@ export function sequence(pieces: Piece[], start: Vec2 | null, end: Vec2 | null, 
           return d;
         }
       }
+    // where the straight way leaves the pieces: a way through them (07/12, the links pass under)
+    if (!clearTo(pos, j)) {
+      const way = route(pos, j);
+      if (way) {
+        const d = cj.project(way[way.length - 1]);
+        runTo([...way, cj.at(d)]);
+        return d;
+      }
+    }
     const edge = nearestOn(cj.outline, pos);
     const d = cj.project(edge);
     runTo([edge, cj.at(d)]);
     return d;
   };
   /** A branch: reached inside itself at `entry`, sewn in satin back towards where it was entered. */
-  const branch = (j: number, entry: number): number => sew(j, entry, entry);
+  const branch = (j: number, entry: number, from: number | null = null): number => sew(j, entry, entry, null, from);
+  /**
+   * A way from q into piece j through the pieces (a grid of quarter millimetres): through
+   * pieces still to be sewn (their satin will cover it) wherever it can, over a satin already
+   * sewn only where there is no other, never across the fabric. Null: none.
+   */
+  const route = (q: Vec2, j: number): Vec2[] | null => routeTo(q, nearestOn(cols[j].outline, q), (x) => cols[j].holds(x, 0));
+  /** A way from q through the pieces to a point where `reached` holds (near `goal`). */
+  const routeTo = (q: Vec2, goal: Vec2, reached: (x: Vec2) => boolean): Vec2[] | null => {
+    const R = 0.25;
+    for (const margin of [6, 40]) {
+      const x0 = Math.min(q[0], goal[0]) - margin;
+      const y0 = Math.min(q[1], goal[1]) - margin;
+      const W = Math.ceil((Math.max(q[0], goal[0]) + margin - x0) / R) + 1;
+      const H = Math.ceil((Math.max(q[1], goal[1]) + margin - y0) / R) + 1;
+      const centre = (k: number): Vec2 => [x0 + (k % W) * R, y0 + Math.floor(k / W) * R];
+      // 1 in a piece still to be sewn, 6 over a satin sewn, Infinity outside
+      const costs = new Float64Array(W * H).fill(-1);
+      const cost = (k: number) => {
+        if (costs[k] < 0) costs[k] = costAt(centre(k));
+        return costs[k];
+      };
+      // (a way kept 0.35 mm from the outline where it can: the running stitches cut its corners)
+      const held = (x: Vec2) => cols.some((c) => c.holds(x, 0));
+      const costAt = (x: Vec2) => {
+        const by = cols.map((c, i) => (c.holds(x, 0) ? i : -1)).filter((i) => i >= 0);
+        if (!by.length) return Infinity;
+        const base = by.some((i) => !sewn.has(i)) ? 1 : 6;
+        const clear = [[0.35, 0], [-0.35, 0], [0, 0.35], [0, -0.35]].every(([dx, dy]) => held([x[0] + dx, x[1] + dy]));
+        return clear ? base : base * 8;
+      };
+      const cellOf = (x: Vec2) => Math.round((x[1] - y0) / R) * W + Math.round((x[0] - x0) / R);
+      const s0 = cellOf(q);
+      const dist = new Float64Array(W * H).fill(Infinity);
+      const from = new Int32Array(W * H).fill(-1);
+      dist[s0] = 0;
+      // a binary heap of [distance, cell]
+      const heap: [number, number][] = [[0, s0]];
+      const push = (e: [number, number]) => {
+        heap.push(e);
+        for (let i = heap.length - 1; i > 0; ) {
+          const p = (i - 1) >> 1;
+          if (heap[p][0] <= heap[i][0]) break;
+          [heap[p], heap[i]] = [heap[i], heap[p]];
+          i = p;
+        }
+      };
+      const pop = (): [number, number] => {
+        const top = heap[0];
+        const last = heap.pop()!;
+        if (heap.length) {
+          heap[0] = last;
+          for (let i = 0; ; ) {
+            const l = 2 * i + 1;
+            const r = l + 1;
+            let m = i;
+            if (l < heap.length && heap[l][0] < heap[m][0]) m = l;
+            if (r < heap.length && heap[r][0] < heap[m][0]) m = r;
+            if (m === i) break;
+            [heap[m], heap[i]] = [heap[i], heap[m]];
+            i = m;
+          }
+        }
+        return top;
+      };
+      let end = -1;
+      while (heap.length) {
+        const [d, k] = pop();
+        if (d > dist[k]) continue;
+        if (k !== s0 && reached(centre(k))) {
+          end = k;
+          break;
+        }
+        const cx = k % W;
+        const cy = Math.floor(k / W);
+        for (let dy = -1; dy <= 1; dy++)
+          for (let dx = -1; dx <= 1; dx++) {
+            if ((!dx && !dy) || cx + dx < 0 || cx + dx >= W || cy + dy < 0 || cy + dy >= H) continue;
+            const m = k + dy * W + dx;
+            const c = cost(m);
+            if (c === Infinity) continue;
+            const nd = d + c * Math.hypot(dx, dy);
+            if (nd < dist[m]) {
+              dist[m] = nd;
+              from[m] = k;
+              push([nd, m]);
+            }
+          }
+      }
+      if (end < 0) continue;
+      const cells: number[] = [];
+      for (let k = end; k >= 0; k = from[k]) cells.unshift(k);
+      const pts: Vec2[] = [q, ...cells.slice(1).map(centre)];
+      // straightened: as far at a time as the way keeps to what it went through
+      const ok = (a: Vec2, b: Vec2, worst: number) => {
+        const n = Math.max(1, Math.ceil(len(sub(b, a)) / 0.1));
+        for (let k = 1; k < n; k++) if (costAt(add(a, mul(sub(b, a), k / n))) > worst) return false;
+        return true;
+      };
+      const out: Vec2[] = [];
+      for (let i = 0; i < pts.length - 1; ) {
+        let k = pts.length - 1;
+        const worst = (to: number) => Math.max(...cells.slice(Math.max(0, i - 1), to).map(cost));
+        while (k > i + 1 && !ok(pts[i], pts[k], worst(k))) k--;
+        out.push(pts[k]);
+        i = k;
+      }
+      return out;
+    }
+    return null;
+  };
+  /** Whether the straight way from a to b lies in the pieces (its ends aside). */
+  const inPieces = (a: Vec2, b: Vec2): boolean => {
+    const n = Math.max(1, Math.ceil(len(sub(b, a)) / 0.1));
+    for (let k = 1; k < n; k++) {
+      const x = add(a, mul(sub(b, a), k / n));
+      if (!cols.some((c) => c.holds(x, 0))) return false;
+    }
+    return true;
+  };
+  /** Whether the straight way from q into piece j (to its outline's nearest point) lies in the pieces. */
+  const clearTo = (q: Vec2, j: number): boolean => {
+    const e = nearestOn(cols[j].outline, q);
+    const n = Math.max(1, Math.ceil(len(sub(e, q)) / 0.1));
+    for (let k = 1; k < n; k++) {
+      const x = add(q, mul(sub(e, q), k / n));
+      if (!cols.some((c) => c.holds(x))) return false;
+    }
+    return true;
+  };
 
   // the trunk, forward from the start to the end
   let entry = cols[trunk[0]].project(S);
