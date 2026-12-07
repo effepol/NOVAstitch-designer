@@ -86,6 +86,13 @@ export interface SplitParams {
    * seguito»): kept in the record as it was. Sewn "perPart" until "first" comes, after 1.0.
    */
   underlay?: GroupUnderlay;
+  /**
+   * The shape as a fill (module p, the Assistito's phase 3, plan #300): a closed shape without
+   * its fill (running stitch, a satin, …) is first given the fill a new object gets (the fabric's),
+   * an outline whose ends meet counting as closed, then split, in the same undo step: the group
+   * is as if the shape had had its fill. Missing: the shape as it is (as before).
+   */
+  asFill?: boolean;
 }
 
 /** SplitGroup.underlay of the standard: "perPart" (missing) or "first" (all the underlays first). */
@@ -1764,6 +1771,12 @@ function lapped(parts: Region[], laps: Line[]): { region: Region; lines: Line[] 
 }
 
 export function planSplit(doc: StitchDocument, raw: SplitParams): SplitPlan | null {
+  if (raw.asFill) {
+    const { asFill: _a, ...rest } = raw;
+    void _a;
+    const filled = asFillDoc(doc, raw.id);
+    return filled ? planSplit(filled, rest) : null;
+  }
   // the branches (Signor Poletti, 04/12): where a piece is joined to the side of a column
   // and, in the sewing order, a link would have to cross a satin already sewn, the
   // column is parted there by a T (the one offered in grey before), so every branch
@@ -2076,6 +2089,30 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
   const splitGroups = at >= 0 ? others.map((x, k) => (k === at ? record : x)) : [...others, record];
   const withGroup: StitchDocument = { ...out, nova: { schemaVersion: out.nova?.schemaVersion ?? 1, ...out.nova, splitGroups } };
   return { doc: withGroup, parts: made.length, auto: autoDir, blocked, overlap, made: made.map((m) => m.id), proposals: [], uncovered: 0, ends: { start: S, end: E }, record: record.id, cuts: params.cuts ?? [] };
+}
+
+/** Ends nearer than this (mm) close an outline (asFill). */
+const CLOSE_TOL = 0.01;
+
+/**
+ * The design with the shape `id` given the fill a new object gets (asFill); itself when it is a
+ * fill already, null when it is no shape (a text, or nothing closed).
+ */
+export function asFillDoc(doc: StitchDocument, id: string): StitchDocument | null {
+  const o = doc.objects.find((x) => x.id === id);
+  if (!o || o.text) return null;
+  if (o.stitch.type === "fill") return doc;
+  const paths = o.paths.map((sp) => {
+    const n = sp.nodes;
+    if (sp.closed || n.length < 4 || len(sub(n[0].p, n[n.length - 1].p)) > CLOSE_TOL) return sp;
+    // the last node on the first: one node, the first's way in from the last
+    const last = n[n.length - 1];
+    return { ...sp, closed: true, nodes: [{ ...n[0], ...(last.i ? { i: last.i } : {}) }, ...n.slice(1, -1)] };
+  });
+  if (!paths.some((sp) => sp.closed && sp.nodes.length >= 3)) return null;
+  const stitch = { ...defaultStitch("fill"), ...newObjectDefaults(doc).fill, type: "fill" } as StitchParams;
+  const filled: DesignObject = { ...o, paths, stitch };
+  return { ...doc, objects: doc.objects.map((x) => (x === o ? filled : x)) };
 }
 
 /** m.split.apply: the shape replaced by its satins (one undo step through runCommand). */
