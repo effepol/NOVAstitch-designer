@@ -118,5 +118,8 @@
   "p.tool.split_one_change": "One change at a time on a group (lines, start and end, overlap, unlink): each is one Undo step.",
   "p.tool.split_nothing": "Nothing to change: give the lines, start or end, the overlap, or unlink.",
   "p.tool.split_group_edited": "The group “{group}” was changed by hand: making it again would unlink it. Nothing was changed; unlink it (unlink) or split again.",
-  "p.tool.split_not_closed": "“{name}” is not a closed shape: «Split and direct» works on a closed shape."
+  "p.tool.split_not_closed": "“{name}” is not a closed shape: «Split and direct» works on a closed shape.",
+  "p.tool.corners_not_satin": "“{name}” is not a satin: corners are those of a satin or of a «Split and direct» group.",
+  "p.tool.corners_none": "“{name}” has no sharp corner: no corner to change.",
+  "p.tool.corners_blocked": "With «{style}» corners a piece of “{name}” would not be a column: nothing was changed."
 }
