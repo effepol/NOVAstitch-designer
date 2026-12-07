@@ -91,6 +91,12 @@ const rule = css.match(/\.toolrail \.rail-corner \{([^}]*)\}/)?.[1] ?? "";
 check(/display: flex;/.test(rule) && /flex-direction: column;/.test(rule) && /margin-top: auto;/.test(rule) && /padding-top: var\(--sp-3\);/.test(rule), "CSS: pushed to the foot of the rail (margin-top: auto), with a gap above it");
 check(!/position:\s*(absolute|fixed|sticky)/.test(rule), "CSS: in the flow of the rail, not laid over it: in a low window it comes after the tools");
 check(/\.toolrail \{[^}]*flex-direction: column;[^}]*overflow-y: auto;/.test(css), "the rail is a column that scrolls when it has no room (Filum's)");
+// contract rev 1894: closed, the theme's text colour (light grey on the dark theme); open, the accent chosen in the theme
+const closed = css.match(/\.toolrail \.rail-corner \.icon-btn \{([^}]*)\}/)?.[1] ?? "";
+const open = css.match(/\.toolrail \.rail-corner \.icon-btn\.on \{([^}]*)\}/)?.[1] ?? "";
+check(/color: var\(--text\);/.test(closed), "rev 1894 closed: the icon in the theme's text colour (#dddddd, light grey, on the dark theme)");
+check(/color: var\(--accent\);/.test(open) && /background: var\(--accent-soft\);/.test(open), "rev 1894 open: the icon in the theme's accent, on a soft accent");
+check(/\[data-theme="dark"\] \{[^}]*--text: #dddddd;/.test(css), "the dark theme's text colour is light grey");
 
 // 3 removed: the rail as before
 offStudio();
