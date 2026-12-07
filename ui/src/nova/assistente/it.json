@@ -118,5 +118,8 @@
   "p.tool.split_one_change": "Su un gruppo un cambio per volta (linee, partenza e arrivo, sormonto, scollega): ognuno è un passo di Annulla.",
   "p.tool.split_nothing": "Niente da cambiare: dai le linee, partenza o arrivo, il sormonto, oppure unlink.",
   "p.tool.split_group_edited": "Il gruppo «{group}» è stato cambiato a mano: rifarlo lo scollegherebbe. Niente è stato cambiato; scollegalo (unlink) o rifai la divisione.",
-  "p.tool.split_not_closed": "«{name}» non è una forma chiusa: «Dividi e dirigi» lavora su una forma chiusa."
+  "p.tool.split_not_closed": "«{name}» non è una forma chiusa: «Dividi e dirigi» lavora su una forma chiusa.",
+  "p.tool.corners_not_satin": "«{name}» non è un satin: gli angoli sono quelli di un satin o di un gruppo di «Dividi e dirigi».",
+  "p.tool.corners_none": "«{name}» non ha angoli vivi: nessun angolo da cambiare.",
+  "p.tool.corners_blocked": "Con gli angoli «{style}» un pezzo di «{name}» non sarebbe una colonna: niente è stato cambiato."
 }

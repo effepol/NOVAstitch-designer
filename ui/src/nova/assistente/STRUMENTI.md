@@ -293,6 +293,17 @@ Dove: programma aperto, assistente acceso.
 | `indicated` | string | no | uno di: `cut`, `direction`, `start`, `end` | The user's Indica mark as a cut or a direction (a drag's line) or as the start or the end (a click's point). |
 | `unlink` | boolean | no | — | With group: true unlinks it (the columns stay). |
 
+## `set_corners` — Angoli del satin
+
+Dove: programma aperto, assistente acceso.
+
+The style of the sharp corners of a satin, as module m's four «Angoli» buttons: normal, mitred, capped (a cap across the corner) or overlap (the two arms overlapping in the corner). On every sharp corner of the satin, or of the «Dividi e dirigi» group it is a piece of. One Undo step; a satin that becomes columns (mitred, capped, overlap) is replaced by a group: the answer gives its new objects. No sharp corner: no step, corners 0. The style it already has: no step, changed false. Only satins and the pieces of a group.
+
+| Parametro | Tipo | Obbligatorio | Limiti e valori | Descrizione |
+|---|---|---|---|---|
+| `id` | string | sì | — | A satin, or a piece of a «Dividi e dirigi» group (from read_design). |
+| `style` | string | sì | uno di: `normal`, `mitred`, `capped`, `overlap` | The corners' style. |
+
 ## `list_varieties` — Elenco delle varietà
 
 Dove: programma aperto, assistente acceso.
