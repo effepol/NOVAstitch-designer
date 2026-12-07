@@ -22,6 +22,9 @@ const run = () => {
 const a = run();
 const b = run();
 check(a === b, "r.15: two runs, the same route");
-check(a.includes('"piece":"h3"') && a.includes('"piece":"f"'), "r.15: every piece is in the route");
+check(
+  a.includes('"piece":"h3"') && a.includes('"piece":"f"'),
+  "r.15: every piece is in the route",
+);
 
 done("r.15");

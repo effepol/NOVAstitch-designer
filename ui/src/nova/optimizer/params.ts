@@ -1,15 +1,14 @@
 // Module r (optimizer): the parameters the user can choose (Signor Poletti, 07/12; field names agreed
 // with module a, contract rev 1888). The values live in doc.nova.optimizer (phase 2) and start from
-// the NOVAstitch preset below. The trim threshold is not here: it is the machine's «Trim jumps over»
-// (machine.trimDistance) and each object's «Minimum jump» (minJump), as they are.
+// the NOVAstitch preset below. r has no thresholds of its own (contract rev 1896): it uses the
+// machine's «Sew straight up to» (machine.sewThrough, 3 mm) and «Trim jumps over» (machine.trimDistance,
+// 10 mm), and each object's «Minimum jump» (minJump), as they are (graph.ts, Model).
 
 export type ManualSE = "ask" | "keep" | "override";
 export type AfterEdit = "ask" | "reoptimize" | "follow";
 export type ColorOrder = "keep" | "may";
 
 export interface OptimizerParams {
-  /** mm: the longest straight running connection in sight; longer, a trim. */
-  linkMax: number;
   /** Hidden runs under what is sewn later. */
   hiddenRuns: boolean;
   /** mm: stitch length of the runs and connections the optimizer makes. */
@@ -28,7 +27,6 @@ export interface OptimizerParams {
 
 /** The NOVAstitch preset. */
 export const PRESET: Readonly<OptimizerParams> = Object.freeze({
-  linkMax: 3,
   hiddenRuns: true,
   runLength: 2.5,
   fillMargin: 1,
@@ -38,7 +36,9 @@ export const PRESET: Readonly<OptimizerParams> = Object.freeze({
   colorOrder: "keep",
 });
 
-export const PRESET_ID = { id: "novastitch.r", rev: 1 } as const;
+export const PRESET_ID = { id: "novastitch.r", rev: 2 } as const;
 
 /** The preset with the given values over it. */
-export const withDefaults = (p: Partial<OptimizerParams> = {}): OptimizerParams => ({ ...PRESET, ...p });
+export const withDefaults = (
+  p: Partial<OptimizerParams> = {},
+): OptimizerParams => ({ ...PRESET, ...p });

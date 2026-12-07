@@ -33,7 +33,12 @@ export const SMALL_BLOCK = 12;
  * is exact; the scales keep the order of the criterion for any embroidery that fits a hoop
  * (under 100 m of travel and 1 m in sight).
  */
-export const WEIGHT = { trim: 1e13, jump: 1e10, sightPerUm: 1e3, travelPerUm: 1 } as const;
+export const WEIGHT = {
+  trim: 1e13,
+  jump: 1e10,
+  sightPerUm: 1e3,
+  travelPerUm: 1,
+} as const;
 
 /** Engine numbers the optimizer reads but does not change (crates/core/src/assemble.rs). */
 export const ENGINE = {

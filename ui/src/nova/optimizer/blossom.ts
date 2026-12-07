@@ -81,7 +81,8 @@ export class Graph {
     const seen = new Set<number>();
     const out: [number, number, number][] = [];
     for (const u of this.nodes) {
-      for (const [v, w] of this.adj.get(u)!) if (!seen.has(v)) out.push([u, v, w]);
+      for (const [v, w] of this.adj.get(u)!)
+        if (!seen.has(v)) out.push([u, v, w]);
       seen.add(u);
     }
     return out;
@@ -116,7 +117,10 @@ const at = <T>(a: T[], i: number): T => a[i < 0 ? a.length + i : i];
  * maximum-weight matching among the matchings with the most edges. Same result as NetworkX 3.7's
  * `max_weight_matching` on the same graph.
  */
-export function maxWeightMatching(G: Graph, maxCardinality = false): Map<number, number> {
+export function maxWeightMatching(
+  G: Graph,
+  maxCardinality = false,
+): Map<number, number> {
   const gnodes = [...G.nodes];
   const mate = new Map<number, number>();
   if (!gnodes.length) return mate;
@@ -132,7 +136,9 @@ export function maxWeightMatching(G: Graph, maxCardinality = false): Map<number,
   const label = new Map<BV, number | null>();
   const labeledge = new Map<BV, Edge | null>();
   const inblossom = new Map<number, BV>(gnodes.map((v) => [v, v]));
-  const blossomparent = new Map<BV, Blossom | null>(gnodes.map((v) => [v, null]));
+  const blossomparent = new Map<BV, Blossom | null>(
+    gnodes.map((v) => [v, null]),
+  );
   const blossombase = new Map<BV, number>(gnodes.map((v) => [v, v]));
   const bestedge = new Map<BV, Edge | null>();
   const dualvar = new Map<number, number>(gnodes.map((v) => [v, maxweight]));
@@ -149,11 +155,13 @@ export function maxWeightMatching(G: Graph, maxCardinality = false): Map<number,
   const best = (b: BV): Edge | null => bestedge.get(b) ?? null;
 
   // twice the slack of edge (v, w) (does not work inside blossoms)
-  const slack = (v: number, w: number) => dualvar.get(v)! + dualvar.get(w)! - 2 * G.weight(v, w);
+  const slack = (v: number, w: number) =>
+    dualvar.get(v)! + dualvar.get(w)! - 2 * G.weight(v, w);
 
   const assignLabel = (w: number, t: number, v: number | null): void => {
     const b = inblossom.get(w)!;
-    if (lab(w) !== null || lab(b) !== null) throw new Error("blossom: assignLabel on a labelled vertex");
+    if (lab(w) !== null || lab(b) !== null)
+      throw new Error("blossom: assignLabel on a labelled vertex");
     label.set(w, t);
     label.set(b, t);
     const e: Edge | null = v !== null ? [v, w] : null;
@@ -245,7 +253,8 @@ export function maxWeightMatching(G: Graph, maxCardinality = false): Map<number,
           sub.mybestedges = null;
         } else {
           nblist = [];
-          for (const x of sub.leaves()) for (const y of G.neighbors(x)) if (x !== y) nblist.push([x, y]);
+          for (const x of sub.leaves())
+            for (const y of G.neighbors(x)) if (x !== y) nblist.push([x, y]);
         }
       } else {
         nblist = G.neighbors(sub)
@@ -257,7 +266,12 @@ export function maxWeightMatching(G: Graph, maxCardinality = false): Map<number,
         if (inblossom.get(j) === b) [i, j] = [j, i];
         const bj = inblossom.get(j)!;
         const cur = bestedgeto.get(bj);
-        if (bj !== b && lab(bj) === 1 && (cur === undefined || slack(i, j) < slack(cur[0], cur[1]))) bestedgeto.set(bj, k);
+        if (
+          bj !== b &&
+          lab(bj) === 1 &&
+          (cur === undefined || slack(i, j) < slack(cur[0], cur[1]))
+        )
+          bestedgeto.set(bj, k);
       }
       bestedge.set(sub, null);
     }
@@ -414,14 +428,17 @@ export function maxWeightMatching(G: Graph, maxCardinality = false): Map<number,
       throw new Error(`blossom: optimum not verified (${m})`);
     };
     if (Math.min(...duals) + vdualoffset < 0) fail("vertex dual");
-    if (blossomdual.size && Math.min(...blossomdual.values()) < 0) fail("blossom dual");
+    if (blossomdual.size && Math.min(...blossomdual.values()) < 0)
+      fail("blossom dual");
     for (const [i, j, wt] of G.edges()) {
       if (i === j) continue;
       let s = dualvar.get(i)! + dualvar.get(j)! - 2 * wt;
       const ib: BV[] = [i];
       const jb: BV[] = [j];
-      while (blossomparent.get(ib[ib.length - 1])) ib.push(blossomparent.get(ib[ib.length - 1])!);
-      while (blossomparent.get(jb[jb.length - 1])) jb.push(blossomparent.get(jb[jb.length - 1])!);
+      while (blossomparent.get(ib[ib.length - 1]))
+        ib.push(blossomparent.get(ib[ib.length - 1])!);
+      while (blossomparent.get(jb[jb.length - 1]))
+        jb.push(blossomparent.get(jb[jb.length - 1])!);
       ib.reverse();
       jb.reverse();
       for (let k = 0; k < Math.min(ib.length, jb.length); k++) {
@@ -434,7 +451,9 @@ export function maxWeightMatching(G: Graph, maxCardinality = false): Map<number,
         if (s !== 0) fail("matched edge slack");
       }
     }
-    for (const v of gnodes) if (!mate.has(v) && dualvar.get(v)! + vdualoffset !== 0) fail("single vertex dual");
+    for (const v of gnodes)
+      if (!mate.has(v) && dualvar.get(v)! + vdualoffset !== 0)
+        fail("single vertex dual");
     for (const [b, z] of blossomdual) {
       if (z > 0) {
         if (b.edges.length % 2 !== 1) fail("blossom size");
@@ -454,7 +473,9 @@ export function maxWeightMatching(G: Graph, maxCardinality = false): Map<number,
     for (const b of blossomdual.keys()) b.mybestedges = null;
     allowedge.clear();
     queue.length = 0;
-    for (const v of gnodes) if (!mate.has(v) && lab(inblossom.get(v)!) === null) assignLabel(v, 1, null);
+    for (const v of gnodes)
+      if (!mate.has(v) && lab(inblossom.get(v)!) === null)
+        assignLabel(v, 1, null);
 
     let augmented = false;
     for (;;) {
@@ -486,10 +507,12 @@ export function maxWeightMatching(G: Graph, maxCardinality = false): Map<number,
             }
           } else if (lab(bw) === 1) {
             const be = best(bv);
-            if (be === null || kslack < slack(be[0], be[1])) bestedge.set(bv, [v, w]);
+            if (be === null || kslack < slack(be[0], be[1]))
+              bestedge.set(bv, [v, w]);
           } else if (lab(w) === null) {
             const be = best(w);
-            if (be === null || kslack < slack(be[0], be[1])) bestedge.set(w, [v, w]);
+            if (be === null || kslack < slack(be[0], be[1]))
+              bestedge.set(w, [v, w]);
           }
         }
       }
@@ -527,7 +550,11 @@ export function maxWeightMatching(G: Graph, maxCardinality = false): Map<number,
         }
       }
       for (const [b, z] of blossomdual) {
-        if (blossomparent.get(b) === null && lab(b) === 2 && (deltatype === -1 || z < delta)) {
+        if (
+          blossomparent.get(b) === null &&
+          lab(b) === 2 &&
+          (deltatype === -1 || z < delta)
+        ) {
           delta = z;
           deltatype = 4;
           deltablossom = b;
@@ -558,7 +585,12 @@ export function maxWeightMatching(G: Graph, maxCardinality = false): Map<number,
     if (!augmented) break;
     for (const b of [...blossomdual.keys()]) {
       if (!blossomdual.has(b)) continue;
-      if (blossomparent.get(b) === null && lab(b) === 1 && blossomdual.get(b) === 0) expandBlossom(b, true);
+      if (
+        blossomparent.get(b) === null &&
+        lab(b) === 1 &&
+        blossomdual.get(b) === 0
+      )
+        expandBlossom(b, true);
     }
   }
   if (allinteger) verifyOptimum();

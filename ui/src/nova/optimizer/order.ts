@@ -9,14 +9,23 @@
 //   is hidden depends on what is sewn after it (a run sewn after its cover shows). A local search
 //   (move a unit, swap two, change a unit's walk) from the drawn order and from a greedy one, until
 //   nothing improves. Pieces that lie on others (`after`) stay after them.
-// - A connection: a straight run, or a run that turns under something sewn later, if what of it
-//   shows is at most linkMax; otherwise a jump, trimmed if longer than the trim distance (the
-//   object's «Minimum jump», else «Trim jumps over»). A trim or stop the user set stays.
+// - A connection (contract rev 1891 and 1896): sewn straight, always, up to «Sew straight up to»
+//   (machine.sewThrough); longer, a run only if nothing of it shows (straight, or turning under what
+//   is sewn later; no limit of length); otherwise a trim, or a jump without a trim when the object's
+//   «Minimum jump» is set and the jump is not longer. A trim or stop the user set stays.
 // - A fill's start and end move on its border, toward the piece before and the piece after.
 // Deterministic: same pieces, same parameters, same route.
 
 import type { Vec2 } from "../../types";
-import { coverage, dist, pathLength, sample, sightOf, type Cover, type Coverage } from "./cover";
+import {
+  coverage,
+  dist,
+  pathLength,
+  sample,
+  sightOf,
+  type Cover,
+  type Coverage,
+} from "./cover";
 import { asDrawn, walksOf, type Walk } from "./euler";
 import { coverOf, unitsOf, type Model, type Piece, type Unit } from "./graph";
 import { BORDER_STEP, MAX_SEARCH_ROUNDS, SMALL_BLOCK } from "./internals";
@@ -30,10 +39,20 @@ export interface Cost {
   travel: number;
 }
 
-export const ZERO: Readonly<Cost> = Object.freeze({ trims: 0, jumps: 0, sight: 0, travel: 0 });
+export const ZERO: Readonly<Cost> = Object.freeze({
+  trims: 0,
+  jumps: 0,
+  sight: 0,
+  travel: 0,
+});
 const EPS = 1e-6;
 
-export const add = (a: Cost, b: Cost): Cost => ({ trims: a.trims + b.trims, jumps: a.jumps + b.jumps, sight: a.sight + b.sight, travel: a.travel + b.travel });
+export const add = (a: Cost, b: Cost): Cost => ({
+  trims: a.trims + b.trims,
+  jumps: a.jumps + b.jumps,
+  sight: a.sight + b.sight,
+  travel: a.travel + b.travel,
+});
 
 /** < 0 if a is better than b by the criterion. */
 export function compare(a: Cost, b: Cost): number {
@@ -86,7 +105,10 @@ function coverageOf(ctx: Ctx, path: Vec2[]): Coverage {
 function sightLater(ctx: Ctx, c: Coverage, later: ReadonlySet<number>): number {
   const rel = new Set<number>();
   for (const o of c.over) for (const i of o) rel.add(i);
-  const bits = [...rel].sort((a, b) => a - b).map((i) => (later.has(i) ? `${i}+` : `${i}-`)).join("");
+  const bits = [...rel]
+    .sort((a, b) => a - b)
+    .map((i) => (later.has(i) ? `${i}+` : `${i}-`))
+    .join("");
   const k = `${c.path.map(key).join(";")}|${bits}`;
   let s = ctx.sights.get(k);
   if (s === undefined) {
@@ -109,7 +131,8 @@ function pathsBetween(ctx: Ctx, p: Vec2, q: Vec2): Vec2[][] {
       const len = dist(p, w) + dist(w, q);
       if (!best || len < best.len - 1e-9) best = { len, w };
     }
-    if (best && best.len > d + 1e-6 && best.len <= 3 * d + 10) turns.push({ ...best, c: i });
+    if (best && best.len > d + 1e-6 && best.len <= 3 * d + 10)
+      turns.push({ ...best, c: i });
   });
   turns.sort((a, b) => a.len - b.len || a.c - b.c);
   for (const t of turns.slice(0, 4)) out.push([p, t.w, q]);
@@ -117,21 +140,36 @@ function pathsBetween(ctx: Ctx, p: Vec2, q: Vec2): Vec2[][] {
 }
 
 /** The cheapest connection from p (end of `prev`) to q, with the covers in `later` sewn after it. */
-function connect(ctx: Ctx, p: Vec2, q: Vec2, prev: Piece | undefined, later: ReadonlySet<number>): { cost: Cost; step: Step | null } {
-  const { params, trimDistance } = ctx.model;
+function connect(
+  ctx: Ctx,
+  p: Vec2,
+  q: Vec2,
+  prev: Piece | undefined,
+  later: ReadonlySet<number>,
+): { cost: Cost; step: Step | null } {
+  const { params, sewThrough } = ctx.model;
   const d = dist(p, q);
-  if (prev && (prev.trimAfter || prev.stopAfter)) return { cost: { trims: 1, jumps: 0, sight: 0, travel: d }, step: { kind: "jump", from: p, to: q, trim: true } };
+  if (prev && (prev.trimAfter || prev.stopAfter))
+    return {
+      cost: { trims: 1, jumps: 0, sight: 0, travel: d },
+      step: { kind: "jump", from: p, to: q, trim: true },
+    };
   if (d < 1e-9) return { cost: ZERO, step: null };
-  const threshold = prev?.minJump ?? trimDistance;
+  const threshold = prev?.minJump ?? sewThrough;
   const trim = d > threshold + 1e-9;
-  let best: { cost: Cost; step: Step | null } = { cost: { trims: trim ? 1 : 0, jumps: trim ? 0 : 1, sight: 0, travel: d }, step: { kind: "jump", from: p, to: q, trim } };
+  let best: { cost: Cost; step: Step | null } = {
+    cost: { trims: trim ? 1 : 0, jumps: trim ? 0 : 1, sight: 0, travel: d },
+    step: { kind: "jump", from: p, to: q, trim },
+  };
   for (const path of pathsBetween(ctx, p, q)) {
     const c = coverageOf(ctx, path);
     const sight = params.hiddenRuns ? sightLater(ctx, c, later) : c.length;
-    if (sight > params.linkMax + 1e-9) continue;
-    if (!params.hiddenRuns && c.length > params.linkMax + 1e-9) continue;
+    // up to sewThrough: straight, always (what shows counts); longer: only if nothing shows
+    if (c.length > sewThrough + 1e-9 && (!params.hiddenRuns || sight > 1e-9))
+      continue;
     const cost = { trims: 0, jumps: 0, sight, travel: c.length };
-    if (compare(cost, best.cost) < 0) best = { cost, step: { kind: "run", path, sight } };
+    if (compare(cost, best.cost) < 0)
+      best = { cost, step: { kind: "run", path, sight } };
   }
   return best;
 }
@@ -148,7 +186,12 @@ function blocksOf(model: Model): Block[] {
       continue;
     }
     const last = out[out.length - 1];
-    if (last && "pieces" in last && (last.spool === p.spool || model.params.colorOrder === "may")) last.pieces.push(p);
+    if (
+      last &&
+      "pieces" in last &&
+      (last.spool === p.spool || model.params.colorOrder === "may")
+    )
+      last.pieces.push(p);
     else out.push({ pieces: [p], spool: p.spool });
   }
   // «may»: a block may hold several spools only if that adds no colour change; for now the pieces of
@@ -157,8 +200,13 @@ function blocksOf(model: Model): Block[] {
     for (const b of out) {
       if (!("pieces" in b)) continue;
       const spools: string[] = [];
-      for (const p of b.pieces) if (!spools.includes(p.spool)) spools.push(p.spool);
-      if (spools.length > 1) return blocksOf({ ...model, params: { ...model.params, colorOrder: "keep" } });
+      for (const p of b.pieces)
+        if (!spools.includes(p.spool)) spools.push(p.spool);
+      if (spools.length > 1)
+        return blocksOf({
+          ...model,
+          params: { ...model.params, colorOrder: "keep" },
+        });
     }
   }
   return out;
@@ -166,10 +214,26 @@ function blocksOf(model: Model): Block[] {
 
 /** A fixed piece sewn as drawn: from its start (or end 0) to its end (or end 1). */
 function fixedEnds(p: Piece): { start: Vec2; end: Vec2; reverse: boolean } {
-  const line = p.kind === "fill" ? (p.rings?.[0] ?? []) : p.kind === "run" ? (p.line ?? []) : p.rails ? p.rails[0].map((a, i): Vec2 => [(a[0] + p.rails![1][i][0]) / 2, (a[1] + p.rails![1][i][1]) / 2]) : [];
+  const line =
+    p.kind === "fill"
+      ? (p.rings?.[0] ?? [])
+      : p.kind === "run"
+        ? (p.line ?? [])
+        : p.rails
+          ? p.rails[0].map(
+              (a, i): Vec2 => [
+                (a[0] + p.rails![1][i][0]) / 2,
+                (a[1] + p.rails![1][i][1]) / 2,
+              ],
+            )
+          : [];
   const first = line[0] ?? [0, 0];
   const last = line[line.length - 1] ?? first;
-  return { start: p.start ?? first, end: p.end ?? (p.kind === "fill" ? first : last), reverse: false };
+  return {
+    start: p.start ?? first,
+    end: p.end ?? (p.kind === "fill" ? first : last),
+    reverse: false,
+  };
 }
 
 // --- one block ---------------------------------------------------------------------------------------
@@ -236,7 +300,13 @@ interface Priced {
   lastPiece?: Piece;
 }
 
-function evaluate(ctx: Ctx, infos: UnitInfo[], st: State, anchors: Anchors, withSteps: boolean): Priced {
+function evaluate(
+  ctx: Ctx,
+  infos: UnitInfo[],
+  st: State,
+  anchors: Anchors,
+  withSteps: boolean,
+): Priced {
   const n = st.order.length;
   // the covers sewn from position k on
   const suffix: Set<number>[] = new Array(n + 1);
@@ -294,7 +364,14 @@ function evaluate(ctx: Ctx, infos: UnitInfo[], st: State, anchors: Anchors, with
     }
     if (u.unit.kind === "fill") {
       const p = u.unit.pieces[0];
-      if (withSteps) steps.push({ kind: "sew", piece: p.id, reverse: false, start: S[k]!, end: E[k]! });
+      if (withSteps)
+        steps.push({
+          kind: "sew",
+          piece: p.id,
+          reverse: false,
+          start: S[k]!,
+          end: E[k]!,
+        });
       ends.set(p.id, { start: S[k]!, end: E[k]! });
       atPiece = p;
     } else {
@@ -314,7 +391,14 @@ function evaluate(ctx: Ctx, infos: UnitInfo[], st: State, anchors: Anchors, with
         const x = w.steps[s];
         if (x.kind === "sew") {
           const path = x.path;
-          if (withSteps) steps.push({ kind: "sew", piece: x.piece, reverse: x.reverse, start: path[0], end: path[path.length - 1] });
+          if (withSteps)
+            steps.push({
+              kind: "sew",
+              piece: x.piece,
+              reverse: x.reverse,
+              start: path[0],
+              end: path[path.length - 1],
+            });
           ends.set(x.piece, { start: path[0], end: path[path.length - 1] });
           atPiece = u.unit.pieces.find((p) => p.id === x.piece);
         } else {
@@ -354,12 +438,20 @@ function valid(infos: UnitInfo[], order: number[]): boolean {
 function reversedWalk(u: UnitInfo, v: number): number {
   if (u.unit.kind !== "walk") return v;
   const w = u.walks[v];
-  const i = u.walks.findIndex((x) => dist(x.start, w.end) < 1e-9 && dist(x.end, w.start) < 1e-9);
+  const i = u.walks.findIndex(
+    (x) => dist(x.start, w.end) < 1e-9 && dist(x.end, w.start) < 1e-9,
+  );
   return i >= 0 ? i : v;
 }
 
 /** Greedy order from `first` (its walk `v`): each time, the cheapest next unit, stacking kept. */
-function greedy(ctx: Ctx, infos: UnitInfo[], anchors: Anchors, first: number | null, firstWalk: number): State | null {
+function greedy(
+  ctx: Ctx,
+  infos: UnitInfo[],
+  anchors: Anchors,
+  first: number | null,
+  firstWalk: number,
+): State | null {
   const n = infos.length;
   const order: number[] = [];
   const left = new Set(infos.map((_, i) => i));
@@ -373,15 +465,20 @@ function greedy(ctx: Ctx, infos: UnitInfo[], anchors: Anchors, first: number | n
     const u = infos[i];
     if (u.unit.kind === "walk") {
       at = u.walks[v].end;
-      const lastSew = [...u.walks[v].steps].reverse().find((s) => s.kind === "sew");
-      atPiece = u.unit.pieces.find((p) => lastSew && lastSew.kind === "sew" && p.id === lastSew.piece);
+      const lastSew = [...u.walks[v].steps]
+        .reverse()
+        .find((s) => s.kind === "sew");
+      atPiece = u.unit.pieces.find(
+        (p) => lastSew && lastSew.kind === "sew" && p.id === lastSew.piece,
+      );
     } else {
       at = u.manualEnd ?? (at ? nearest(u.border, at) : u.border[0]);
       atPiece = u.unit.pieces[0];
     }
   };
   if (first !== null) {
-    if (!valid(infos, [first, ...[...left].filter((x) => x !== first)])) return null;
+    if (!valid(infos, [first, ...[...left].filter((x) => x !== first)]))
+      return null;
     place(first, firstWalk);
   }
   while (left.size) {
@@ -389,9 +486,18 @@ function greedy(ctx: Ctx, infos: UnitInfo[], anchors: Anchors, first: number | n
     const laterAll = new Set(anchors.laterAfter);
     for (const i of left) for (const c of infos[i].covers) laterAll.add(c);
     for (const i of [...left].sort((a, b) => a - b)) {
-      if (!valid(infos, [...order, i, ...[...left].filter((x) => x !== i)])) continue;
+      if (!valid(infos, [...order, i, ...[...left].filter((x) => x !== i)]))
+        continue;
       const u = infos[i];
-      const options = u.unit.kind === "walk" ? u.walks.map((x, v) => ({ v, s: x.start })) : [{ v: 0, s: u.manualStart ?? (at ? nearest(u.border, at) : u.border[0]) }];
+      const options =
+        u.unit.kind === "walk"
+          ? u.walks.map((x, v) => ({ v, s: x.start }))
+          : [
+              {
+                v: 0,
+                s: u.manualStart ?? (at ? nearest(u.border, at) : u.border[0]),
+              },
+            ];
       for (const o of options) {
         const c = at ? connect(ctx, at, o.s, atPiece, laterAll).cost : ZERO;
         if (!best || compare(c, best.cost) < 0) best = { i, v: o.v, cost: c };
@@ -405,7 +511,9 @@ function greedy(ctx: Ctx, infos: UnitInfo[], anchors: Anchors, first: number | n
 
 function searchBlock(ctx: Ctx, infos: UnitInfo[], anchors: Anchors): Priced {
   const n = infos.length;
-  const starts: State[] = [{ order: infos.map((_, i) => i), walk: infos.map(() => 0) }];
+  const starts: State[] = [
+    { order: infos.map((_, i) => i), walk: infos.map(() => 0) },
+  ];
   const g = greedy(ctx, infos, anchors, null, 0);
   if (g) starts.push(g);
   // small blocks: a greedy order from every unit first, in both directions
@@ -437,7 +545,14 @@ function searchBlock(ctx: Ctx, infos: UnitInfo[], anchors: Anchors): Priced {
     for (let round = 0; round < MAX_SEARCH_ROUNDS; round++) {
       let improved = false;
       // a unit's walk
-      for (let i = 0; i < n; i++) for (let v = 0; v < infos[i].walks.length; v++) if (v !== st.walk[i]) improved = tryState({ order: st.order, walk: st.walk.map((x, j) => (j === i ? v : x)) }) || improved;
+      for (let i = 0; i < n; i++)
+        for (let v = 0; v < infos[i].walks.length; v++)
+          if (v !== st.walk[i])
+            improved =
+              tryState({
+                order: st.order,
+                walk: st.walk.map((x, j) => (j === i ? v : x)),
+              }) || improved;
       // move a unit, in its walk or the other way round
       for (let a = 0; a < n; a++)
         for (let b = 0; b < n; b++) {
@@ -445,7 +560,15 @@ function searchBlock(ctx: Ctx, infos: UnitInfo[], anchors: Anchors): Priced {
           const o = [...st.order];
           const [x] = o.splice(a, 1);
           o.splice(b, 0, x);
-          for (const v of new Set([st.walk[x], reversedWalk(infos[x], st.walk[x])])) improved = tryState({ order: o, walk: st.walk.map((y, j) => (j === x ? v : y)) }) || improved;
+          for (const v of new Set([
+            st.walk[x],
+            reversedWalk(infos[x], st.walk[x]),
+          ]))
+            improved =
+              tryState({
+                order: o,
+                walk: st.walk.map((y, j) => (j === x ? v : y)),
+              }) || improved;
         }
       // swap two units
       for (let a = 0; a < n; a++)
@@ -457,14 +580,20 @@ function searchBlock(ctx: Ctx, infos: UnitInfo[], anchors: Anchors): Priced {
       // sew a stretch backwards (2-opt): its units in reverse order, each the other way round
       for (let a = 0; a < n; a++)
         for (let b = a + 1; b < n; b++) {
-          const o = [...st.order.slice(0, a), ...st.order.slice(a, b + 1).reverse(), ...st.order.slice(b + 1)];
+          const o = [
+            ...st.order.slice(0, a),
+            ...st.order.slice(a, b + 1).reverse(),
+            ...st.order.slice(b + 1),
+          ];
           const w = [...st.walk];
-          for (const x of st.order.slice(a, b + 1)) w[x] = reversedWalk(infos[x], st.walk[x]);
+          for (const x of st.order.slice(a, b + 1))
+            w[x] = reversedWalk(infos[x], st.walk[x]);
           improved = tryState({ order: o, walk: w }) || improved;
         }
       if (!improved) break;
     }
-    if (!bestAll || compare(cur.cost, bestAll.p.cost) < 0) bestAll = { st, p: cur };
+    if (!bestAll || compare(cur.cost, bestAll.p.cost) < 0)
+      bestAll = { st, p: cur };
   }
   return evaluate(ctx, infos, bestAll!.st, anchors, true);
 }
@@ -475,13 +604,23 @@ function searchBlock(ctx: Ctx, infos: UnitInfo[], anchors: Anchors): Priced {
 function blockInfos(ctx: Ctx, pieces: Piece[]): UnitInfo[] {
   const keep = ctx.model.params.manualSE !== "override";
   return unitsOf(pieces).map((unit) => {
-    const covers = unit.pieces.flatMap((p) => (ctx.coverOfPiece.has(p.id) ? [ctx.coverOfPiece.get(p.id)!] : []));
+    const covers = unit.pieces.flatMap((p) =>
+      ctx.coverOfPiece.has(p.id) ? [ctx.coverOfPiece.get(p.id)!] : [],
+    );
     const pieceIds = new Set(unit.pieces.map((p) => p.id));
     if (unit.kind === "fill") {
       const p = unit.pieces[0];
       const ring = p.rings![0];
       const border = sample([...ring, ring[0]], BORDER_STEP).slice(0, -1);
-      return { unit, walks: [], border, manualStart: keep ? (p.start ?? null) : null, manualEnd: keep ? (p.end ?? null) : null, covers, pieceIds };
+      return {
+        unit,
+        walks: [],
+        border,
+        manualStart: keep ? (p.start ?? null) : null,
+        manualEnd: keep ? (p.end ?? null) : null,
+        covers,
+        pieceIds,
+      };
     }
     // a start set by hand on a column: that end sews first
     const forced = new Map<string, boolean>();
@@ -491,12 +630,22 @@ function blockInfos(ctx: Ctx, pieces: Piece[]): UnitInfo[] {
         if (!r || !(p.start || p.end)) continue;
         const e0 = r.path[0];
         const e1 = r.path[r.path.length - 1];
-        const reverse = p.start ? dist(p.start, e1) < dist(p.start, e0) : dist(p.end!, e0) < dist(p.end!, e1);
+        const reverse = p.start
+          ? dist(p.start, e1) < dist(p.start, e0)
+          : dist(p.end!, e0) < dist(p.end!, e1);
         forced.set(p.id, reverse);
       }
     let walks = walksOf(unit, forced);
     if (!walks.length) walks = [asDrawn(unit, (id) => forced.get(id) ?? false)];
-    return { unit, walks, border: [], manualStart: null, manualEnd: null, covers, pieceIds };
+    return {
+      unit,
+      walks,
+      border: [],
+      manualStart: null,
+      manualEnd: null,
+      covers,
+      pieceIds,
+    };
   });
 }
 
@@ -511,7 +660,13 @@ export function optimizeModel(model: Model): Route {
       covers.push(c);
     }
   }
-  const ctx: Ctx = { model, covers, coverOfPiece, coverages: new Map(), sights: new Map() };
+  const ctx: Ctx = {
+    model,
+    covers,
+    coverOfPiece,
+    coverages: new Map(),
+    sights: new Map(),
+  };
   const blocks = blocksOf(model);
   const steps: Step[] = [];
   const ends = new Map<string, { start: Vec2; end: Vec2 }>();
@@ -522,7 +677,10 @@ export function optimizeModel(model: Model): Route {
   for (let b = 0; b < blocks.length; b++) {
     const blk = blocks[b];
     const laterAfter = new Set<number>();
-    for (const x of blocks.slice(b + 1)) if ("pieces" in x) for (const p of x.pieces) if (coverOfPiece.has(p.id)) laterAfter.add(coverOfPiece.get(p.id)!);
+    for (const x of blocks.slice(b + 1))
+      if ("pieces" in x)
+        for (const p of x.pieces)
+          if (coverOfPiece.has(p.id)) laterAfter.add(coverOfPiece.get(p.id)!);
     const blkSpool = "fixed" in blk ? blk.fixed.spool : blk.spool;
     if (spool !== null && blkSpool !== spool) {
       steps.push({ kind: "color" });
@@ -537,7 +695,13 @@ export function optimizeModel(model: Model): Route {
         cost = add(cost, c.cost);
         if (c.step) steps.push(c.step);
       }
-      steps.push({ kind: "sew", piece: blk.fixed.id, reverse: false, start: f.start, end: f.end });
+      steps.push({
+        kind: "sew",
+        piece: blk.fixed.id,
+        reverse: false,
+        start: f.start,
+        end: f.end,
+      });
       ends.set(blk.fixed.id, { start: f.start, end: f.end });
       at = f.end;
       atPiece = blk.fixed;
@@ -545,7 +709,12 @@ export function optimizeModel(model: Model): Route {
     }
     const infos = blockInfos(ctx, blk.pieces);
     if (!infos.length) continue;
-    const priced = searchBlock(ctx, infos, { from: at, fromPiece: atPiece, to: null, laterAfter });
+    const priced = searchBlock(ctx, infos, {
+      from: at,
+      fromPiece: atPiece,
+      to: null,
+      laterAfter,
+    });
     cost = add(cost, priced.cost);
     steps.push(...priced.steps);
     for (const [k, v] of priced.ends) ends.set(k, v);
@@ -556,4 +725,14 @@ export function optimizeModel(model: Model): Route {
 }
 
 /** mm of a step list's runs and jumps (for reports). */
-export const travelOf = (steps: Step[]) => steps.reduce((s, x) => s + (x.kind === "run" ? pathLength(x.path) : x.kind === "jump" ? dist(x.from, x.to) : 0), 0);
+export const travelOf = (steps: Step[]) =>
+  steps.reduce(
+    (s, x) =>
+      s +
+      (x.kind === "run"
+        ? pathLength(x.path)
+        : x.kind === "jump"
+          ? dist(x.from, x.to)
+          : 0),
+    0,
+  );

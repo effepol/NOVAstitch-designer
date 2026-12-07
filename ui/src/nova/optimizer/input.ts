@@ -19,7 +19,13 @@ import type {
   PieceGraph,
 } from "../satin-tools/pieceGraph";
 import { dist } from "./cover";
-import { middleLine, type Model, type Piece } from "./graph";
+import {
+  middleLine,
+  thresholdsOf,
+  type Machine,
+  type Model,
+  type Piece,
+} from "./graph";
 import { measure } from "./measure";
 import { compare, optimizeModel, type Cost, type Step } from "./order";
 import { withDefaults, type OptimizerParams } from "./params";
@@ -67,7 +73,7 @@ export function groupModel(
   g: GroupGraph,
   spool: string,
   params: Partial<OptimizerParams> = {},
-  trimDistance = 3,
+  machine: Machine = {},
 ): Model & { left: string[] } {
   const { pieces, left } = piecesOf(g, spool);
   const under: Piece[] =
@@ -84,7 +90,7 @@ export function groupModel(
       : [];
   return {
     pieces: [...under, ...pieces],
-    trimDistance,
+    ...thresholdsOf(machine),
     params: withDefaults(params),
     left,
   };
@@ -95,7 +101,7 @@ export function lettersModel(
   maps: PieceGraph[],
   spool: string,
   params: Partial<OptimizerParams> = {},
-  trimDistance = 3,
+  machine: Machine = {},
 ): Model & { left: string[] } {
   const pieces: Piece[] = [];
   const left: string[] = [];
@@ -104,7 +110,12 @@ export function lettersModel(
     pieces.push(...x.pieces);
     left.push(...x.left);
   }
-  return { pieces, trimDistance, params: withDefaults(params), left };
+  return {
+    pieces,
+    ...thresholdsOf(machine),
+    params: withDefaults(params),
+    left,
+  };
 }
 
 /** How a group is sewn today (m's steps), as the optimizer's steps on the group's model. */
@@ -120,13 +131,18 @@ export function todayOf(groupId: string, g: GroupGraph, model: Model): Step[] {
       const mid = middleLine(p);
       const start = s.reverse ? mid[mid.length - 1] : mid[0];
       const end = s.reverse ? mid[0] : mid[mid.length - 1];
+      // a gap between two satins: the engine sews it straight up to «Sew straight up to», else trims
       if (at && dist(at, start) > 1e-6 && out[out.length - 1]?.kind !== "jump")
-        out.push({
-          kind: "jump",
-          from: at,
-          to: start,
-          trim: dist(at, start) > (p.minJump ?? model.trimDistance),
-        });
+        out.push(
+          dist(at, start) <= model.sewThrough + 1e-9
+            ? { kind: "run", path: [at, start], sight: 0 }
+            : {
+                kind: "jump",
+                from: at,
+                to: start,
+                trim: dist(at, start) > (p.minJump ?? model.sewThrough),
+              },
+        );
       out.push({ kind: "sew", piece: p.id, reverse: s.reverse, start, end });
       at = end;
     } else if (s.kind === "run") {
@@ -149,7 +165,7 @@ export function todayOf(groupId: string, g: GroupGraph, model: Model): Step[] {
         kind: "jump",
         from,
         to: s.to,
-        trim: dist(from, s.to) > model.trimDistance,
+        trim: dist(from, s.to) > model.sewThrough,
       });
       at = s.to;
     }
