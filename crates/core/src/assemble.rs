@@ -293,6 +293,8 @@ impl Engine {
         let mut prev: Option<Point> = None;
         // NOVAstitch (module 0, contract rev 1887): the object sewn last
         let mut prev_obj: Option<usize> = None;
+        // the object sewn last was a satin turned to end where this one starts
+        let mut after_exit = false;
         let mut scan = Scan::new(doc);
         for i in 0..doc.objects.len() {
             if !doc.objects[i].visible {
@@ -304,6 +306,9 @@ impl Engine {
             // NOVAstitch («b parte 3»): the automatic start is a hint apart, not the object's start,
             // so only a start the user set asks for the new start rules
             let near = match (obj.start, prev) {
+                // NOVAstitch (module 0): after a satin that ended where this object starts, the
+                // exact point (a link shorter than the half millimetre would start at its wrong end)
+                (None, Some(p)) if starts_near(&obj.stitch) && after_exit => Some(p),
                 (None, Some(p)) if starts_near(&obj.stitch) => Some(pt((p.x * 2.0).round() / 2.0, (p.y * 2.0).round() / 2.0)),
                 _ => None,
             };
@@ -325,6 +330,7 @@ impl Engine {
                 prev = Some(q);
             }
             if !runs.is_empty() {
+                after_exit = matches!(ends, Some((_, Some(_), _)));
                 prev_obj = Some(i);
                 items.push((i, runs));
             }

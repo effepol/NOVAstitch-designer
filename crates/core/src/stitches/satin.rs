@@ -1755,7 +1755,10 @@ pub fn satin_linked(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::F
         return None;
     }
     if entry.is_some() {
-        if let Some(runs) = satin_with_ends(paths, p, fabric, entry, exit) {
+        if let Some(mut runs) = satin_with_ends(paths, p, fabric, entry, exit) {
+            if let (Some(e), Some(run)) = (exit, runs.last_mut()) {
+                end_on_last_row(run, e, p);
+            }
             return Some(runs);
         }
     }
@@ -1798,11 +1801,36 @@ pub fn satin_linked(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::F
         column_ending(&mut run, &geo, p, fabric, back_to_x)?;
     }
     if let Some(e) = exit {
-        if run.last().is_some_and(|q| q.0.dist(e) > 0.05) {
-            push(&mut run, e, 0);
-        }
+        end_on_last_row(&mut run, e, p);
     }
     Some(vec![run])
+}
+
+/// NOVAstitch (module 0, 07/12, regola (c) del 04/12): a joined satin ends on its last
+/// row of cover, at the point of it nearest the exit: the last stitch goes back along
+/// that row, not across the column; the next link is a step away (up to ~0.2 mm, where
+/// the last row falls short of the head). A festone or a bisatin, whose last stitch is
+/// no row: at the exit itself.
+fn end_on_last_row(run: &mut Run, e: Point, p: &SatinParams) {
+    // the exit a column with E pushed as its last stitch: off again
+    if run.len() > 2 && run.last().is_some_and(|q| q.0.dist(e) < 1e-9) {
+        run.pop();
+    }
+    let n = run.len();
+    let row = p.method == SatinMethod::Satin && !p.bisatin && n >= 2 && run[n - 1].1 == 0 && run[n - 2].1 == 0;
+    if !row {
+        if run.last().is_some_and(|q| q.0.dist(e) > 0.05) {
+            push(run, e, 0);
+        }
+        return;
+    }
+    let (a, b) = (run[n - 2].0, run[n - 1].0);
+    let ab = b - a;
+    let t = if ab.dot(ab) > 1e-12 { ((e - a).dot(ab) / ab.dot(ab)).clamp(0.0, 1.0) } else { 1.0 };
+    let q = a + ab * t;
+    if q.dist(b) > 0.05 {
+        push(run, q, 0);
+    }
 }
 
 /// One column from X whose cover ends at X (`at_x`) or at Y: the underlay, straight
