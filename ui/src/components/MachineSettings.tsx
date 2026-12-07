@@ -132,7 +132,7 @@ export function MachineSettings() {
           </>
         )}
         {/* NOVAstitch (contract rev 1891): the connections nobody chose, sewn through up to this */}
-        <span data-nova="0.sew-through" style={{ display: "contents" }}>
+        <span data-nova="core" style={{ display: "contents" }}>
           <Row label={coreT("core.machine.sew_through")} title={coreT("core.machine.sew_through_title")}>
             <Num value={m.sewThrough ?? 3} unit={coreT("core.unit.mm")} step={0.5} min={0} max={m.trimDistance} onChange={(v) => up({ sewThrough: v })} />
           </Row>
