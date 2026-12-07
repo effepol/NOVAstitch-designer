@@ -14,6 +14,7 @@ use serde::{Deserialize, Serialize};
 
 mod claude;
 mod ollama;
+pub mod turn;
 
 pub use claude::{ANTHROPIC_VERSION, CLAUDE_BASE, CLAUDE_DEFAULT_MODEL};
 pub use ollama::OLLAMA_BASE;
@@ -177,6 +178,18 @@ pub async fn try_it(http: &reqwest::Client, conn: &Connection, key: Option<&str>
         }
     };
     Ok(Tried { model, reply, ms: started.elapsed().as_millis() as u64 })
+}
+
+/// One turn of the program's chat (block 2): the conversation so far, the model's answer.
+pub async fn turn(http: &reqwest::Client, conn: &Connection, key: Option<&str>, t: &turn::Turn) -> Result<turn::Answer, ChatError> {
+    let model = conn.model.as_deref().map(str::trim).filter(|m| !m.is_empty());
+    match conn.provider {
+        Provider::Claude => claude::turn(http, &base(conn)?, need_key(key)?, model.unwrap_or(CLAUDE_DEFAULT_MODEL), t).await,
+        Provider::Ollama => {
+            let model = model.ok_or_else(|| ChatError::new(ErrorCode::NoModelChosen))?;
+            ollama::turn(http, &base(conn)?, model, t).await
+        }
+    }
 }
 
 fn need_key(key: Option<&str>) -> Result<&str, ChatError> {

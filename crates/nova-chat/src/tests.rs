@@ -169,3 +169,113 @@ fn the_window_reads_errors_and_connections() {
     let long = ChatError::new(ErrorCode::Http).with_detail("x".repeat(5000));
     assert_eq!(long.detail.unwrap().len(), 300, "the provider's message, short");
 }
+
+// Block 2: one turn of the chat, as each provider wants it.
+
+fn a_turn() -> crate::turn::Turn {
+    serde_json::from_value(json!({
+        "system": "Sei l'assistente.",
+        "tools": [{ "name": "add_shape", "description": "Adds a shape.", "input_schema": { "type": "object", "properties": { "kind": { "type": "string" } } } }],
+        "messages": [
+            { "role": "user", "content": [{ "type": "text", "text": "Fai un quadrato" }] },
+            { "role": "assistant", "text": "", "calls": [{ "id": "toolu_1", "name": "look_at_design", "args": {} }],
+              "raw": [{ "type": "thinking", "thinking": "", "signature": "s1" }, { "type": "tool_use", "id": "toolu_1", "name": "look_at_design", "input": {} }] },
+            { "role": "tool", "results": [{ "id": "toolu_1", "name": "look_at_design", "ok": true, "text": "{\"width\":1024}", "image": { "mime_type": "image/png", "data": "iVBORw0K" } }] },
+            { "role": "assistant", "text": "", "calls": [{ "id": "toolu_2", "name": "add_shape", "args": { "kind": "rect" } }] },
+            { "role": "tool", "results": [{ "id": "toolu_2", "name": "add_shape", "ok": false, "text": "Rifiutato [locked]: bloccato" }] }
+        ]
+    }))
+    .unwrap()
+}
+
+#[tokio::test]
+async fn claude_turn() {
+    let fake = start(|s: &Seen| {
+        (
+            200,
+            json!({ "model": s.body["model"], "stop_reason": "tool_use", "content": [
+                { "type": "thinking", "thinking": "", "signature": "s2" },
+                { "type": "text", "text": "Aggiungo il quadrato. " },
+                { "type": "tool_use", "id": "toolu_3", "name": "add_shape", "input": { "kind": "rect", "w": 20 } }
+            ] })
+            .to_string(),
+        )
+    })
+    .await;
+    let http = client();
+    let a = turn(&http, &claude(&fake.base, None), Some("k"), &a_turn()).await.unwrap();
+    assert_eq!(a.stop, crate::turn::Stop::Tools);
+    assert_eq!(a.text, "Aggiungo il quadrato.");
+    assert_eq!(a.calls, vec![crate::turn::Call { id: "toolu_3".into(), name: "add_shape".into(), args: json!({ "kind": "rect", "w": 20 }) }]);
+    assert_eq!(a.raw[0]["signature"], "s2", "the whole message kept, thinking included, to send back");
+
+    let seen = fake.seen.lock().unwrap().clone();
+    let b = &seen[0].body;
+    assert_eq!(b["system"], "Sei l'assistente.");
+    assert_eq!(b["tools"][0]["input_schema"]["type"], "object");
+    assert_eq!(b["cache_control"], json!({ "type": "ephemeral" }), "instructions and tools cached");
+    assert_eq!(b["fallbacks"], "default", "the recommended model: Anthropic's fallback on");
+    assert_eq!(seen[0].header("anthropic-beta"), Some("server-side-fallback-2026-07-01"));
+    let m = b["messages"].as_array().unwrap();
+    assert_eq!(m.len(), 5);
+    assert_eq!(m[1]["content"][0]["signature"], "s1", "the assistant's message sent back as it was");
+    assert_eq!(m[2]["role"], "user");
+    let r = &m[2]["content"][0];
+    assert_eq!((r["type"].as_str(), r["tool_use_id"].as_str(), r["is_error"].as_bool()), (Some("tool_result"), Some("toolu_1"), Some(false)));
+    assert_eq!(r["content"][1]["source"], json!({ "type": "base64", "media_type": "image/png", "data": "iVBORw0K" }), "the picture inside the tool's result");
+    assert_eq!(m[3]["content"][0], json!({ "type": "tool_use", "id": "toolu_2", "name": "add_shape", "input": { "kind": "rect" } }), "an assistant's message without raw: built from its calls");
+    assert_eq!(m[4]["content"][0]["is_error"], true, "a refusal: is_error");
+    assert!(b.get("temperature").is_none());
+
+    // a model without the fallback: no beta, no fallbacks
+    turn(&http, &claude(&fake.base, Some("claude-haiku-5-5")), Some("k"), &a_turn()).await.unwrap();
+    let seen = fake.seen.lock().unwrap().clone();
+    assert!(seen[1].body.get("fallbacks").is_none() && seen[1].header("anthropic-beta").is_none(), "Haiku: no fallback asked");
+    assert_eq!(turn(&http, &claude(&fake.base, None), None, &a_turn()).await.unwrap_err().code, ErrorCode::NoKey);
+}
+
+#[tokio::test]
+async fn claude_turn_ends_and_limits() {
+    let fake = start(|s: &Seen| match s.body["model"].as_str() {
+        Some("lungo") => (200, json!({ "stop_reason": "max_tokens", "content": [{ "type": "text", "text": "Ecco…" }] }).to_string()),
+        Some("rifiuta") => (200, json!({ "stop_reason": "refusal", "content": [] }).to_string()),
+        _ => (200, json!({ "stop_reason": "end_turn", "content": [{ "type": "text", "text": "Fatto." }] }).to_string()),
+    })
+    .await;
+    let http = client();
+    let a = turn(&http, &claude(&fake.base, Some("x")), Some("k"), &a_turn()).await.unwrap();
+    assert_eq!((a.stop, a.text.as_str(), a.calls.len()), (crate::turn::Stop::End, "Fatto.", 0));
+    assert_eq!(turn(&http, &claude(&fake.base, Some("lungo")), Some("k"), &a_turn()).await.unwrap().stop, crate::turn::Stop::MaxTokens);
+    assert_eq!(turn(&http, &claude(&fake.base, Some("rifiuta")), Some("k"), &a_turn()).await.unwrap_err().code, ErrorCode::Refused);
+}
+
+#[tokio::test]
+async fn ollama_turn() {
+    let fake = start(|s: &Seen| {
+        let args = if s.body["model"] == "testo" { json!("{\"kind\":\"ellipse\"}") } else { json!({ "kind": "rect" }) };
+        (200, json!({ "model": s.body["model"], "done": true, "done_reason": "stop", "message": { "role": "assistant", "content": "", "tool_calls": [{ "function": { "name": "add_shape", "arguments": args } }] } }).to_string())
+    })
+    .await;
+    let http = client();
+    let a = turn(&http, &ollama(&fake.base, Some("qwen3-vl:8b")), None, &a_turn()).await.unwrap();
+    assert_eq!(a.stop, crate::turn::Stop::Tools);
+    assert_eq!((a.calls[0].name.as_str(), &a.calls[0].args), ("add_shape", &json!({ "kind": "rect" })));
+    assert!(!a.calls[0].id.is_empty(), "an id for each call (Ollama gives none)");
+    assert_eq!(a.raw["tool_calls"][0]["function"]["name"], "add_shape", "Ollama's message kept to send back");
+
+    let b = fake.seen.lock().unwrap()[0].body.clone();
+    assert_eq!(b["stream"], false);
+    assert_eq!(b["tools"][0], json!({ "type": "function", "function": { "name": "add_shape", "description": "Adds a shape.", "parameters": { "type": "object", "properties": { "kind": { "type": "string" } } } } }));
+    let m = b["messages"].as_array().unwrap();
+    assert_eq!(m[0], json!({ "role": "system", "content": "Sei l'assistente." }), "the instructions as a system message");
+    assert_eq!(m[1], json!({ "role": "user", "content": "Fai un quadrato" }));
+    assert_eq!(m[2]["role"], "assistant");
+    assert_eq!(m[3], json!({ "role": "tool", "tool_name": "look_at_design", "content": "{\"width\":1024}" }), "a tool's result: text");
+    assert_eq!(m[4]["images"], json!(["iVBORw0K"]), "its picture in a user message right after");
+    assert_eq!(m[5]["tool_calls"][0]["function"]["arguments"], json!({ "kind": "rect" }), "an assistant's message built from its calls");
+    assert_eq!(m[6]["content"], "Rifiutato [locked]: bloccato");
+    assert_eq!(m.len(), 7);
+
+    let a = turn(&http, &ollama(&fake.base, Some("testo")), None, &a_turn()).await.unwrap();
+    assert_eq!(a.calls[0].args, json!({ "kind": "ellipse" }), "arguments given as text: read as an object");
+}
