@@ -32,7 +32,7 @@ Nessun parametro.
 
 Dove: programma aperto, assistente acceso.
 
-Read the open design: the hoop, threads, objects in sewing order (id, name, stitch type, style card, box, stitch values, start and end points, ties, connection to the next, variety, underlay), the letterings (group, text, font, height, spacings, objects, box), the selection, the point or area the user marked with the «Indica» tool (indicated), the stitch styles you can use, and whether Undo and Redo can go. All lengths in mm on the hoop: x to the right, y down, 0,0 the hoop's top-left corner. Changes nothing. Read it before changing the design, and again after the user has worked on it.
+Read the open design: the hoop, threads, objects in sewing order (id, name, stitch type, style card, box, stitch values, start and end points, ties, connection to the next, variety, underlay), the letterings (group, text, font, height, spacings, objects, box), the «Dividi e dirigi» groups (split_groups: pieces, cuts, directions, start, end, overlap), the selection, the point, or the area and line, the user marked with the «Indica» tool (indicated: a click gives a point; a drag an area and the line from where it was pressed to where it was let go), the stitch styles you can use, and whether Undo and Redo can go. All lengths in mm on the hoop: x to the right, y down, 0,0 the hoop's top-left corner. Changes nothing. Read it before changing the design, and again after the user has worked on it.
 
 Nessun parametro.
 
@@ -274,6 +274,24 @@ What comes after an object: trim (cut the thread), jump (locked, a jump, no trim
 |---|---|---|---|---|
 | `id` | string | sì | — | The object's id (from read_design). |
 | `link` | string | sì | uno di: `trim`, `jump`, `join`, `auto` | The connection to the next object. |
+
+## `split_and_direct` — Dividi e dirigi
+
+Dove: programma aperto, assistente acceso.
+
+«Dividi e dirigi» (Split and direct): a closed shape split into satin columns (one with another stitch is split as if it had the fill). id: the shape; cuts: cut lines, each a segment [[x1, y1], [x2, y2]] in mm on the hoop across the shape; directions: direction lines, each setting the stitch angle of the column it lies in (columns with none get the automatic one: automatic_direction); start, end: where the group's sewing starts and ends (left out: the program's choice); overlap: mm between neighbouring columns (left out: the fabric's). No cut: the shape becomes one column if it is one. One Undo step; the new columns are selected. A piece that is no column (a bar crossing a stem) is refused with the cut to add; a line that does not cross the shape is refused. group (from read_design's split_groups) instead of id changes a group already made, one change per call and one Undo step each: its lines (cuts and directions replace the group's; one left out stays as it is), start and end, overlap, or unlink: true (the columns stay, no longer a group). indicated takes the user's Indica mark (tool I) as one of them: cut or direction (the line of a drag, pressed → let go), start or end (a click's point); added to the lines given, or to the group's.
+
+| Parametro | Tipo | Obbligatorio | Limiti e valori | Descrizione |
+|---|---|---|---|---|
+| `id` | string | no | — | The closed shape to split (from read_design). Not with group. |
+| `group` | string | no | — | A group already made (read_design: split_groups). Not with id. |
+| `cuts` | array di [array, …] | no | da 0 a 50 elementi | Cut lines, each [[x1, y1], [x2, y2]] in mm, across the shape. |
+| `directions` | array di [array, …] | no | da 0 a 50 elementi | Direction lines, each [[x1, y1], [x2, y2]] in mm, inside the column it sets the angle of. |
+| `start` | array di number | no | 2 elementi | [x, y] in mm: where the group's sewing starts. |
+| `end` | array di number | no | 2 elementi | [x, y] in mm: where the group's sewing ends. |
+| `overlap` | number | no | min 0; max 3 | Overlap between neighbouring columns, mm. Left out: the fabric's. |
+| `indicated` | string | no | uno di: `cut`, `direction`, `start`, `end` | The user's Indica mark as a cut or a direction (a drag's line) or as the start or the end (a click's point). |
+| `unlink` | boolean | no | — | With group: true unlinks it (the columns stay). |
 
 ## `list_varieties` — Elenco delle varietà
 

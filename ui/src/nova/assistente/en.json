@@ -103,5 +103,20 @@
   "p.tool.satin_column_none": "“{name}” cannot become a satin column: nothing was changed.",
   "p.tool.satin_column_blocked_cut": "“{name}” is not one column (for example a bar that crosses the stem): nothing was changed. Suggested cut, to use with split_and_direct: {cuts}.",
   "p.tool.satin_column_blocked": "“{name}” is not one column (for example a bar that crosses the stem) and no cut was found: nothing was changed.",
-  "p.tool.satin_column_one": "“{name}” is narrower than {min} mm and becomes a satin column: one shape at a time, each is one Undo step."
+  "p.tool.satin_column_one": "“{name}” is narrower than {min} mm and becomes a satin column: one shape at a time, each is one Undo step.",
+  "p.tool.split_id_or_group": "Give id (a shape to split) or group (a group already made), one of the two.",
+  "p.tool.split_none": "“{name}” cannot be split into satin columns: nothing was changed.",
+  "p.tool.split_blocked_cut": "In “{name}” {n} pieces are left that are not columns (for example a bar that crosses the stem): nothing was changed. Suggested cut to add: {cuts}.",
+  "p.tool.split_blocked": "In “{name}” {n} pieces are left that are not columns and no cut was found: nothing was changed.",
+  "p.tool.split_cut_misses": "Cut {n} {line} does not cross the shape: a cut goes from one edge to the other.",
+  "p.tool.split_direction_misses": "Direction {n} {line} is not inside the shape.",
+  "p.tool.split_point_outside": "The point {x}, {y} is outside the hoop.",
+  "p.tool.split_no_line": "No line is marked with Indica: the user drags with the I key, from where it starts to where it ends.",
+  "p.tool.split_no_point": "No point is marked with Indica: the user clicks with the I key.",
+  "p.tool.split_unlink_group": "unlink goes with group, a group already made.",
+  "p.tool.split_group_not_found": "There is no group “{group}” in the design.",
+  "p.tool.split_one_change": "One change at a time on a group (lines, start and end, overlap, unlink): each is one Undo step.",
+  "p.tool.split_nothing": "Nothing to change: give the lines, start or end, the overlap, or unlink.",
+  "p.tool.split_group_edited": "The group “{group}” was changed by hand: making it again would unlink it. Nothing was changed; unlink it (unlink) or split again.",
+  "p.tool.split_not_closed": "“{name}” is not a closed shape: «Split and direct» works on a closed shape."
 }

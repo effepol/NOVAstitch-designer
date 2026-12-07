@@ -103,5 +103,20 @@
   "p.tool.satin_column_none": "«{name}» non si può fare colonna satin: niente è stato cambiato.",
   "p.tool.satin_column_blocked_cut": "«{name}» non è una colonna sola (per esempio una barra che incrocia l'asta): niente è stato cambiato. Taglio proposto, da usare con split_and_direct: {cuts}.",
   "p.tool.satin_column_blocked": "«{name}» non è una colonna sola (per esempio una barra che incrocia l'asta) e non trovo un taglio: niente è stato cambiato.",
-  "p.tool.satin_column_one": "«{name}» è più stretto di {min} mm e diventa una colonna satin: una forma per volta, ognuna è un passo di Annulla."
+  "p.tool.satin_column_one": "«{name}» è più stretto di {min} mm e diventa una colonna satin: una forma per volta, ognuna è un passo di Annulla.",
+  "p.tool.split_id_or_group": "Serve id (una forma da dividere) oppure group (un gruppo già fatto), uno dei due.",
+  "p.tool.split_none": "«{name}» non si può dividere in colonne satin: niente è stato cambiato.",
+  "p.tool.split_blocked_cut": "In «{name}» restano {n} pezzi che non sono colonne (per esempio una barra che incrocia l'asta): niente è stato cambiato. Taglio proposto da aggiungere: {cuts}.",
+  "p.tool.split_blocked": "In «{name}» restano {n} pezzi che non sono colonne e non trovo un taglio: niente è stato cambiato.",
+  "p.tool.split_cut_misses": "Il taglio {n} {line} non attraversa la forma: un taglio va da un bordo all'altro.",
+  "p.tool.split_direction_misses": "La direzione {n} {line} non sta dentro la forma.",
+  "p.tool.split_point_outside": "Il punto {x}, {y} è fuori dal telaio.",
+  "p.tool.split_no_line": "Con Indica non è segnata una linea: l'utente trascina con il tasto I, da dove parte a dove arriva.",
+  "p.tool.split_no_point": "Con Indica non è segnato un punto: l'utente fa clic con il tasto I.",
+  "p.tool.split_unlink_group": "unlink va con group, un gruppo già fatto.",
+  "p.tool.split_group_not_found": "Nel disegno non c'è il gruppo «{group}».",
+  "p.tool.split_one_change": "Su un gruppo un cambio per volta (linee, partenza e arrivo, sormonto, scollega): ognuno è un passo di Annulla.",
+  "p.tool.split_nothing": "Niente da cambiare: dai le linee, partenza o arrivo, il sormonto, oppure unlink.",
+  "p.tool.split_group_edited": "Il gruppo «{group}» è stato cambiato a mano: rifarlo lo scollegherebbe. Niente è stato cambiato; scollegalo (unlink) o rifai la divisione.",
+  "p.tool.split_not_closed": "«{name}» non è una forma chiusa: «Dividi e dirigi» lavora su una forma chiusa."
 }
