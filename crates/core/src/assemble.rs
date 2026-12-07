@@ -800,13 +800,24 @@ impl Builder<'_> {
         }
     }
 
-    /// The rule of a connection nobody chose: is the way from `p` to `start` trimmed? A
-    /// short connection to the next object is sewn through, unless it would show:
-    /// nothing sewn later covers it.
+    /// The rule of a connection nobody chose: is the way from `p` to `start` trimmed? Up to
+    /// the sew-through length it is sewn; longer, up to the trim distance, it is sewn only
+    /// when what is sewn later covers it. NOVAstitch (contract rev 1891): within an object
+    /// too (Filum looked only between two objects, with a 3 mm trim distance), so that the
+    /// longer trim distance does not leave a visible stitch inside an object.
     fn auto_trims(&mut self, p: Point, start: Point, o: u32) -> bool {
         let gap = p.dist(start);
-        let shows = gap > self.m.sew_through && o != self.last_obj && o != u32::MAX && !self.last_min_jump_set;
+        let shows = gap > self.m.sew_through && o != u32::MAX && !self.last_min_jump_set;
         gap > self.last_min_jump || (shows && self.ahead.visible(p, start, self.at))
+    }
+
+    /// A connection nobody chose, sewn: NOVAstitch (contract rev 1891, choice A of the
+    /// Signor Poletti) — longer than the sew-through length it is sewn in running stitches
+    /// of 2.5 mm, as a link join, not as one long stitch under what covers it.
+    fn sew_through(&mut self, p: Point, start: Point) {
+        if p.dist(start) > self.m.sew_through {
+            self.join_stitches(p, start);
+        }
     }
 
     fn run(&mut self, run: &Run, o: u32) {
@@ -835,6 +846,7 @@ impl Builder<'_> {
                             (ConnectionKind::Trim, false)
                         } else {
                             self.needs_tie_in = false;
+                            self.sew_through(p, start);
                             (ConnectionKind::Sew, false)
                         }
                     }
@@ -857,6 +869,7 @@ impl Builder<'_> {
                             self.cut(o, false, false);
                             (ConnectionKind::Trim, false)
                         } else {
+                            self.sew_through(p, start);
                             (ConnectionKind::Sew, false)
                         }
                     }

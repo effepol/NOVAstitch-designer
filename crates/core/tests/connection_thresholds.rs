@@ -77,3 +77,54 @@ fn a_design_without_machine_settings_takes_the_new_ones() {
     let d = design(2.5, false, NEW, None);
     assert_eq!((d.machine.trim_distance, d.machine.sew_through), (10.0, 3.0));
 }
+
+/// The longest stitch between the end of line 1 and the start of line 2.
+fn longest_between(d: &Document) -> f64 {
+    let plan = Engine::new().plan(d);
+    let pts: Vec<&Stitch> = plan.stitches.iter().filter(|s| s.flags == 0).collect();
+    let end1 = pts.iter().rposition(|s| s.object == 0).unwrap();
+    pts[end1..=end1 + 1 + pts[end1 + 1..].iter().position(|s| s.object == 1 && (s.x - 15.0).abs() > 1e-6).unwrap_or(0)]
+        .windows(2)
+        .map(|w| ((w[1].x - w[0].x).powi(2) + (w[1].y - w[0].y).powi(2)).sqrt())
+        .fold(0.0, f64::max)
+}
+
+#[test]
+fn a_covered_connection_over_3_mm_is_sewn_in_running_stitches_of_2_5_mm() {
+    // choice A of the Signor Poletti (contract rev 1891): not one long stitch under the cover
+    let d = design(6.0, true, NEW, None);
+    assert_eq!(trims(&d), 0, "6 mm covered: sewn");
+    let l = longest_between(&d);
+    assert!(l <= 2.5 + 1e-9, "the way sewn in stitches of at most 2.5 mm, not one of 6: {l}");
+}
+
+/// One running object with two lines `gap` mm apart; `cover`: a third line of a later object
+/// runs back over the gap.
+fn islands(gap: f64, cover: bool) -> Document {
+    let x = 20.0 + gap;
+    let node = |p: [f64; 2]| format!(r#"{{"p":[{},{}],"kind":"corner"}}"#, p[0], p[1]);
+    let path = |a: [f64; 2], b: [f64; 2]| format!(r#"{{"nodes":[{},{}],"closed":false}}"#, node(a), node(b));
+    let mut objects = vec![format!(
+        r#"{{"id":"1","name":"1","thread":"a","visible":true,"locked":false,"paths":[{},{}],"stitch":{{"type":"running"}}}}"#,
+        path([0.0, 0.0], [20.0, 0.0]),
+        path([x, 0.0], [x + 20.0, 0.0])
+    )];
+    if cover {
+        objects.push(format!(r#"{{"id":"2","name":"2","thread":"a","visible":true,"locked":false,"paths":[{}],"stitch":{{"type":"running"}}}}"#, path([x + 20.0, 1.0], [10.0, 0.0])));
+    }
+    let json = format!(r#"{{"version":1,"name":"t","threads":[{{"id":"a","name":"Red","color":"","brand":"","code":""}}],"objects":[{}]}}"#, objects.join(","));
+    serde_json::from_str(&json).unwrap_or_else(|e| panic!("{e}: {json}"))
+}
+
+#[test]
+fn within_an_object_too_a_way_in_view_over_3_mm_is_trimmed() {
+    // the trim distance of 10 mm must not leave a visible 6 mm stitch inside an object
+    let trims_in = |d: &Document| {
+        let plan = Engine::new().plan(d);
+        let last = plan.stitches.iter().rposition(|s| s.object == 0 && s.flags == 0).unwrap();
+        plan.stitches[..last].iter().filter(|s| s.flags & flags::TRIM != 0).count()
+    };
+    assert_eq!(trims_in(&islands(2.5, false)), 0, "2.5 mm: sewn");
+    assert_eq!(trims_in(&islands(6.0, false)), 1, "6 mm in view: trimmed");
+    assert_eq!(trims_in(&islands(6.0, true)), 0, "6 mm covered by the next object: sewn");
+}
