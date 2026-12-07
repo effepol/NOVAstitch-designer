@@ -50,7 +50,6 @@
   "p.tool.center_not_path": "«center» vale per le forme, non per un tracciato: dai i punti in «nodes».",
   "p.tool.axis_without_scale": "«scale_axis» va insieme a «scale_percent».",
   "p.tool.style_or_values": "Indica il tipo di punto («style») oppure i valori («values»), uno dei due per volta.",
-  "p.tool.satin_column_later": "«{name}» è largo {mm} mm: sotto i {min} mm una forma chiusa vuole una colonna satin che la riempia, che arriva più avanti (fase 3). Per ora usa un riempimento, oppure allargala.",
   "p.tool.nothing_to_undo": "Non c'è niente da annullare.",
   "p.tool.nothing_to_redo": "Non c'è niente da ripetere.",
   "p.tool.design_kept": "L'utente ha tenuto il disegno aperto: niente è cambiato.",
@@ -99,5 +98,11 @@
   "p.tool.preview_zone_empty": "La zona ha larghezza o altezza zero.",
   "p.tool.preview_zone_outside": "La zona è fuori dal telaio.",
   "p.tool.preview_area_or_indicated": "Una zona sola: area oppure indicated, non tutte e due.",
-  "p.tool.preview_too_big": "L'immagine di {px} pixel è troppo grande per il collegamento: chiedila più piccola (max_px) o semplice (kind simple)."
+  "p.tool.preview_too_big": "L'immagine di {px} pixel è troppo grande per il collegamento: chiedila più piccola (max_px) o semplice (kind simple).",
+  "p.tool.satin_column_fill_only": "«{name}» è largo {mm} mm: sotto i {min} mm diventa una colonna satin, ma per ora solo da un riempimento. Dagli prima il riempimento (style tatami), poi di nuovo satin.",
+  "p.tool.satin_column_text": "«{name}» è una lettera di una scritta: la colonna satin delle lettere la fa il pannello Scritte, non questo strumento.",
+  "p.tool.satin_column_none": "«{name}» non si può fare colonna satin: niente è stato cambiato.",
+  "p.tool.satin_column_blocked_cut": "«{name}» non è una colonna sola (per esempio una barra che incrocia l'asta): niente è stato cambiato. Taglio proposto, da usare con split_and_direct: {cuts}.",
+  "p.tool.satin_column_blocked": "«{name}» non è una colonna sola (per esempio una barra che incrocia l'asta) e non trovo un taglio: niente è stato cambiato.",
+  "p.tool.satin_column_one": "«{name}» è più stretto di {min} mm e diventa una colonna satin: una forma per volta, ognuna è un passo di Annulla."
 }

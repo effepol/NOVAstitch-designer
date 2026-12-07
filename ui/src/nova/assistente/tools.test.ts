@@ -88,11 +88,11 @@ async function main() {
   check(refused(await call("transform", { scale_percent: 5000 }), "bad_argument", "scale_percent"), "a scale out of range: refused");
   check(before() === snap, "  none of them changed the design or left a step");
 
-  // a closed shape narrower than 6 mm: satin column later (phase 3)
+  // a closed shape narrower than 6 mm: a satin column, one at a time (column.test.ts makes them)
   const small = result(await call("add_shape", { kind: "rect", x: 10, y: 10, w: 4, h: 30 }))!;
   snap = before();
-  r = await call("set_stitch", { ids: [small.id], style: "satin" });
-  check(refused(r, "not_yet", "style") && !r.ok && r.reason.includes("4 mm") && r.reason.includes("6 mm"), "satin on a 4 mm shape: refused, phase 3, with the widths");
+  r = await call("set_stitch", { ids: [small.id, S().doc.objects[0].id], style: "satin" });
+  check(refused(r, "one_at_a_time", "ids") && !r.ok && r.reason.includes("6 mm"), "satin on a 4 mm shape with another: refused, one column at a time");
   r = await call("set_stitch", { ids: [small.id], values: { rowSpacing: 99 } });
   check(refused(r, "out_of_range", "rowSpacing"), "a stitch value out of the limits table: refused on its field");
   check(refused(await call("set_stitch", { ids: [small.id], values: { spacing: 0.4 } }), "bad_argument", "values.spacing"), "a value the stitch does not have: refused");

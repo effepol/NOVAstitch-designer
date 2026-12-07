@@ -50,7 +50,6 @@
   "p.tool.center_not_path": "“center” is for shapes, not for a path: give its points in “nodes”.",
   "p.tool.axis_without_scale": "“scale_axis” goes with “scale_percent”.",
   "p.tool.style_or_values": "Give the stitch style (“style”) or the values (“values”), one of the two at a time.",
-  "p.tool.satin_column_later": "“{name}” is {mm} mm wide: under {min} mm a closed shape wants a satin column that fills it, which comes later (phase 3). For now use a fill, or make it wider.",
   "p.tool.nothing_to_undo": "There is nothing to undo.",
   "p.tool.nothing_to_redo": "There is nothing to redo.",
   "p.tool.design_kept": "The user kept the open design: nothing changed.",
@@ -99,5 +98,11 @@
   "p.tool.preview_zone_empty": "The zone has zero width or height.",
   "p.tool.preview_zone_outside": "The zone is outside the hoop.",
   "p.tool.preview_area_or_indicated": "One zone only: area or indicated, not both.",
-  "p.tool.preview_too_big": "The {px} pixel picture is too big for the connection: ask for a smaller one (max_px) or a simple one (kind simple)."
+  "p.tool.preview_too_big": "The {px} pixel picture is too big for the connection: ask for a smaller one (max_px) or a simple one (kind simple).",
+  "p.tool.satin_column_fill_only": "“{name}” is {mm} mm wide: under {min} mm it becomes a satin column, but for now only from a fill. Give it a fill first (style tatami), then satin again.",
+  "p.tool.satin_column_text": "“{name}” is a letter of a lettering: the Lettering panel makes the letters' satin columns, not this tool.",
+  "p.tool.satin_column_none": "“{name}” cannot become a satin column: nothing was changed.",
+  "p.tool.satin_column_blocked_cut": "“{name}” is not one column (for example a bar that crosses the stem): nothing was changed. Suggested cut, to use with split_and_direct: {cuts}.",
+  "p.tool.satin_column_blocked": "“{name}” is not one column (for example a bar that crosses the stem) and no cut was found: nothing was changed.",
+  "p.tool.satin_column_one": "“{name}” is narrower than {min} mm and becomes a satin column: one shape at a time, each is one Undo step."
 }
