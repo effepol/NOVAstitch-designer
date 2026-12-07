@@ -1,6 +1,7 @@
 // Module p: the «Assistito» tab of Preferences (Signor Poletti, 05/12), in module 0's "settings" space
 // (nova/core/slots.ts). The switch (off at the start), what the ASSISTENTE folder holds, and how to
-// connect Claude: «Copia la configurazione per Claude» and the line for Claude Code. All texts are
+// connect Claude: «Copia la configurazione per Claude» and the line for Claude Code. Phase 4: the models of
+// the program's own chat (ChatModels.tsx). All texts are
 // module p's (keys p.settings.*); nothing of Filum's changes.
 
 import { useEffect, useState } from "react";
@@ -9,6 +10,8 @@ import { Row, Toggle } from "../../components/ui";
 import { claudeCodeLine, claudeDesktopConfig, PLACEHOLDER } from "./config";
 import { ASSISTANT_DIR, FILES, presentFiles, README, type DataFolder } from "./folder";
 import { setSwitch, useSwitch, type SwitchSide } from "./switch";
+import { ChatModelsSection } from "./ChatModels";
+import type { ChatSide } from "./chatConnections";
 import "./texts";
 
 /** What the tab reaches (the desktop's in install.ts; the tests give their own). */
@@ -17,6 +20,8 @@ export interface SettingsSide {
   folder: DataFolder;
   cliPath(): Promise<string | null>;
   copy(text: string): Promise<void>;
+  /** Phase 4: the models of the program's own chat (none: the part is not shown). */
+  chat?: ChatSide;
 }
 
 // styles.css is Filum's: the line's few rules stay here
@@ -58,6 +63,8 @@ export function AssistantSettings({ side }: { side: SettingsSide }) {
         {sw.error && <p className="hint warn">{t("p.settings.error", { reason: sw.error })}</p>}
         <p className="hint">{t("p.settings.hint")}</p>
       </section>
+
+      {side.chat && <ChatModelsSection side={side.chat} />}
 
       <section className="st-sec">
         <h4>{t("p.settings.folder")}</h4>

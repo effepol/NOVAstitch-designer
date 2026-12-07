@@ -12,12 +12,11 @@ use tauri::{Manager, Runtime};
 const SERVICE: &str = "NOVAstitch Designer";
 
 /// The chat's HTTP client, one for the whole program.
-struct Http(nova_chat::HttpClient);
+pub struct Http(nova_chat::HttpClient);
 
-/// Called once from the app's setup (lib.rs).
-pub fn init(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
-    app.manage(Http(nova_chat::client()));
-    Ok(())
+/// The chat's state, kept by the app (lib.rs: `.manage(nova_chat::state())`).
+pub fn state() -> Http {
+    Http(nova_chat::client())
 }
 
 fn keychain_error(e: keyring::Error) -> ChatError {

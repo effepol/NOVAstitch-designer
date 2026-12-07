@@ -64,10 +64,9 @@ pub fn run() {
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_opener::init())
         // NOVAstitch module p (05/12): the assistant bridge keeps its state and closes with the window
-        .setup(|app| {
-            nova_ponte::init(app)?;
-            nova_chat::init(app)
-        })
+        .setup(|app| nova_ponte::init(app))
+        // NOVAstitch module p, phase 4 (07/12): the chat's HTTP client
+        .manage(nova_chat::state())
         .invoke_handler(tauri::generate_handler![
             startup_files,
             nova_files::nova_project_write,
