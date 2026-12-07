@@ -2091,6 +2091,16 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
   return { doc: withGroup, parts: made.length, auto: autoDir, blocked, overlap, made: made.map((m) => m.id), proposals: [], uncovered: 0, ends: { start: S, end: E }, record: record.id, cuts: params.cuts ?? [] };
 }
 
+/**
+ * Whether a run is the contour underlay m.split.apply makes for the shape `o` (its first object):
+ * the same path from the same point, within 0.001 mm (a group moved as a whole: rounded again).
+ */
+export function isContourOf(o: DesignObject, path: Vec2[]): boolean {
+  if (path.length < 2) return false;
+  const c = contourOf(o, path[0]);
+  return c.length === path.length && c.every((q, i) => len(sub(q, path[i])) <= 1e-3);
+}
+
 /** Ends nearer than this (mm) close an outline (asFill). */
 const CLOSE_TOL = 0.01;
 

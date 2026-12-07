@@ -25,6 +25,7 @@
 // way back. Pure functions: the command m.split.apply calls them.
 
 import type { Vec2 } from "../../types";
+import type { PieceGraph } from "./pieceGraph";
 
 /** A piece: its two rails, node by node (each pair a rung), from end 0 to end 1. */
 export interface Piece {
@@ -187,11 +188,81 @@ class Column {
   }
 }
 
-/** Where two pieces meet: the middle of an end rung of one lying in the other. */
+/** Where two pieces meet: the middle of an end rung of one lying in the other (byEnd), or a corner of their outlines' overlap. */
 interface Touch {
   a: number;
   b: number;
   at: Vec2;
+  byEnd: boolean;
+}
+
+/** How near counts as touching (Column.holds), mm. */
+const TOUCH_TOL = 0.05;
+
+/**
+ * The pieces that touch: an end of one inside the other; or, where a piece meets another
+ * along its side, the outlines overlapping across the cut (a corner of one inside the other).
+ * sequence() and pieceGraph() go by these, in this order.
+ */
+function touchesOf(cols: Column[]): Touch[] {
+  const n = cols.length;
+  const touches: Touch[] = [];
+  for (let i = 0; i < n; i++)
+    for (const e of [cols[i].mids[0], cols[i].mids[cols[i].mids.length - 1]])
+      for (let j = 0; j < n; j++) if (j !== i && cols[j].holds(e, TOUCH_TOL)) touches.push({ a: i, b: j, at: e, byEnd: true });
+  for (let i = 0; i < n; i++)
+    for (let j = i + 1; j < n; j++) {
+      if (touches.some((t) => (t.a === i && t.b === j) || (t.a === j && t.b === i))) continue;
+      const shared = cols[i].outline.filter((q) => cols[j].nearBox(q) && cols[j].contains(q));
+      if (!shared.length) continue;
+      // the shared corner nearest their middle: inside both
+      const c: Vec2 = [shared.reduce((x, q) => x + q[0], 0) / shared.length, shared.reduce((y, q) => y + q[1], 0) / shared.length];
+      touches.push({ a: i, b: j, at: shared.reduce((p, q) => (len(sub(q, c)) < len(sub(p, c)) ? q : p)), byEnd: false });
+    }
+  return touches;
+}
+
+/** Whether q is at an end of the column: within half its end rung (and 0.6 mm) of the rung's middle. */
+function nearAnEnd(col: Column, q: Vec2): boolean {
+  const [a, b] = col.piece.rails;
+  const last = Math.min(a.length, b.length) - 1;
+  return [0, last].some((k) => len(sub(q, mid(a[k], b[k]))) <= len(sub(a[k], b[k])) / 2 + 0.6);
+}
+
+/**
+ * The graph of the pieces (contract rev 1888, for module r): each piece with its rails and
+ * middle line, the joints sequence() goes by, the parts standing apart. Pure.
+ */
+export function pieceGraph(pieces: Piece[]): PieceGraph {
+  const cols = pieces.map((p) => new Column(p));
+  const touches = touchesOf(cols);
+  const part = cols.map((_, i) => i);
+  const root = (i: number): number => (part[i] === i ? i : (part[i] = root(part[i])));
+  for (const t of touches) {
+    const [x, y] = [root(t.a), root(t.b)];
+    // the part goes by its first piece
+    if (x !== y) part[Math.max(x, y)] = Math.min(x, y);
+  }
+  const parts: string[][] = [];
+  const at = new Map<number, string[]>();
+  cols.forEach((c, i) => {
+    const r = root(i);
+    if (!at.has(r)) at.set(r, parts[parts.push([]) - 1]);
+    at.get(r)!.push(c.piece.id);
+  });
+  return {
+    pieces: cols.map((c) => ({ id: c.piece.id, kind: "satin", rails: c.piece.rails, middle: c.mids, length: c.L, outline: c.outline })),
+    joints: touches.map((t) => ({
+      a: cols[t.a].piece.id,
+      b: cols[t.b].piece.id,
+      at: t.at,
+      atA: cols[t.a].project(t.at),
+      atB: cols[t.b].project(t.at),
+      kind: nearAnEnd(cols[t.a], t.at) && nearAnEnd(cols[t.b], t.at) ? "end-end" : t.byEnd ? "end-side" : "cross",
+    })),
+    parts,
+    tol: TOUCH_TOL,
+  };
 }
 
 /**
@@ -206,21 +277,7 @@ export function sequence(pieces: Piece[], start: Vec2 | null, end: Vec2 | null, 
   const S = start ?? ends.reduce((p, q) => (q[0] < p[0] ? q : p));
   const E = end ?? ends.reduce((p, q) => (q[0] > p[0] ? q : p));
 
-  // pieces that touch: an end of one inside the other; or, where a piece meets another
-  // along its side, the outlines overlapping across the cut (a corner of one inside the other)
-  const touches: Touch[] = [];
-  for (let i = 0; i < n; i++)
-    for (const e of [cols[i].mids[0], cols[i].mids[cols[i].mids.length - 1]])
-      for (let j = 0; j < n; j++) if (j !== i && cols[j].holds(e)) touches.push({ a: i, b: j, at: e });
-  for (let i = 0; i < n; i++)
-    for (let j = i + 1; j < n; j++) {
-      if (touches.some((t) => (t.a === i && t.b === j) || (t.a === j && t.b === i))) continue;
-      const shared = cols[i].outline.filter((q) => cols[j].nearBox(q) && cols[j].contains(q));
-      if (!shared.length) continue;
-      // the shared corner nearest their middle: inside both
-      const c: Vec2 = [shared.reduce((x, q) => x + q[0], 0) / shared.length, shared.reduce((y, q) => y + q[1], 0) / shared.length];
-      touches.push({ a: i, b: j, at: shared.reduce((p, q) => (len(sub(q, c)) < len(sub(p, c)) ? q : p)) });
-    }
+  const touches = touchesOf(cols);
   const neighbours = (i: number) => [...new Set(touches.flatMap((t) => (t.a === i ? [t.b] : t.b === i ? [t.a] : [])))];
   const touchPoints = (i: number, j: number) => touches.filter((t) => (t.a === i && t.b === j) || (t.a === j && t.b === i)).map((t) => t.at);
 
@@ -241,11 +298,7 @@ export function sequence(pieces: Piece[], start: Vec2 | null, end: Vec2 | null, 
   // a tree over the joined pieces from the start piece: the fewest steps, a step where
   // one piece joins the side of another (not at a junction of their ends) counting
   // more, so the trunk goes from end to end and the side branches hang off it
-  const nearEnd = (i: number, q: Vec2): boolean => {
-    const [a, b] = cols[i].piece.rails;
-    const last = Math.min(a.length, b.length) - 1;
-    return [0, last].some((k) => len(sub(q, mid(a[k], b[k]))) <= len(sub(a[k], b[k])) / 2 + 0.6);
-  };
+  const nearEnd = (i: number, q: Vec2): boolean => nearAnEnd(cols[i], q);
   const stepCost = (i: number, j: number) => (touchPoints(i, j).some((q) => nearEnd(i, q) && nearEnd(j, q)) ? 1 : 3);
   const parent = new Map<number, number>([[s0, -1]]);
   const dist = new Map<number, number>([[s0, 0]]);
