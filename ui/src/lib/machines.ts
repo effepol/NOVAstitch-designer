@@ -589,9 +589,13 @@ export interface SettingsPreset {
  * 0.1 mm (lib/utils/settings.py), lock stitches on, 12.1 mm the longest DST
  * stitch pystitch writes, and the print preview's estimate defaults
  * (700 spm, 10 s per trim and colour change).
+ *
+ * NOVAstitch (contract rev 1891, decided by Signor Poletti): trims over 10 mm (Ink/Stitch: 3),
+ * and a connection sewn through up to 3 mm always, up to 10 mm when covered (sewThrough).
  */
 export const INKSTITCH_DEFAULTS: MachineValues = {
-  trimDistance: 3,
+  trimDistance: 10,
+  sewThrough: 3,
   ties: true,
   minStitch: 0.1,
   maxStitch: 12.1,
@@ -615,7 +619,9 @@ export function profileValues(m: MachineProfile): MachineValues {
   const cut = cutterFor(m);
   return {
     ...(cut.kind !== "trims" ? { cutter: cut.kind, cutOver: cut.over } : {}),
-    trimDistance: 3,
+    // NOVAstitch (contract rev 1891): 10 mm and 3 mm, as INKSTITCH_DEFAULTS
+    trimDistance: 10,
+    sewThrough: 3,
     ties: true,
     minStitch: 0.3,
     maxStitch: 12.1,

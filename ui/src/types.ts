@@ -517,6 +517,9 @@ export type LockStyle = "halfStitch" | "arrow" | "backForth" | "bowtie" | "cross
 
 export interface MachineSettings {
   trimDistance: number;
+  /** NOVAstitch (contract rev 1891): a connection nobody chose is sewn through up to this (mm) always,
+   *  up to trimDistance when covered; unset: 3 mm (Filum: 2 mm, fixed). */
+  sewThrough?: number;
   ties: boolean;
   lockStart?: LockStyle;
   lockEnd?: LockStyle;

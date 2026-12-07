@@ -718,6 +718,15 @@ input[type="range"]:focus-visible {
   margin-top: auto;
   padding-top: var(--sp-3);
 }
+/* NOVAstitch (Signor Poletti, contract rev 1894): a corner button's icon in the theme's text colour (light grey on the
+   dark theme); open (its mode on), the icon takes the accent chosen in the theme (red by default) on a soft accent */
+.toolrail .rail-corner .icon-btn {
+  color: var(--text);
+}
+.toolrail .rail-corner .icon-btn.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
 .center {
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto 36px;
