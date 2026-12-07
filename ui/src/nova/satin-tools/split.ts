@@ -81,7 +81,15 @@ export interface SplitParams {
    * overlapping in the corner.
    */
   laps?: Line[];
+  /**
+   * The order of the group's underlay (standard, nsd-format #21; Signor Poletti, 06/12, «RD8,
+   * seguito»): kept in the record as it was. Sewn "perPart" until "first" comes, after 1.0.
+   */
+  underlay?: GroupUnderlay;
 }
+
+/** SplitGroup.underlay of the standard: "perPart" (missing) or "first" (all the underlays first). */
+export type GroupUnderlay = "perPart" | "first";
 
 export interface SplitPlan {
   /** The document with the shape replaced by the satins. */
@@ -2061,6 +2069,7 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
     linkIds: final.filter((x) => x.stitch.type !== "satin").map((x) => x.id),
     overlap: tidyNumber(overlap),
     ...(params.laps?.length ? { laps: params.laps } : {}),
+    ...(params.underlay ? { underlay: params.underlay } : {}),
   };
   const others = out.nova?.splitGroups ?? [];
   const at = others.findIndex((x) => x.id === record.id);
