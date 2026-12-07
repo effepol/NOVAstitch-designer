@@ -213,3 +213,99 @@ fn objects_not_touching_a_joined_satin_are_identical_stitch_by_stitch() {
     assert!(compared > 100, "only {compared} objects compared");
     eprintln!("{compared} objects identical, {left_out} touching a joined satin left out");
 }
+
+/// The stitches of object `o` (by its id), in sewing order.
+fn of<'a>(plan: &'a StitchPlan, d: &Document, id: &str) -> Vec<&'a Stitch> {
+    let o = d.objects.iter().position(|x| x.id == id).unwrap() as u32;
+    plan.stitches.iter().filter(|s| s.object == o).collect()
+}
+
+/// Straight stitches sewn by the joins between objects (mm): what the planner adds
+/// from where one object ends to where the next one starts.
+fn join_mm(plan: &StitchPlan) -> f64 {
+    plan.links.iter().filter(|c| c.kind == ConnectionKind::Sew).map(|c| ((c.end[0] - c.start[0]).powi(2) + (c.end[1] - c.start[1]).powi(2)).sqrt()).sum()
+}
+
+fn at(s: &Stitch, x: f64, y: f64) -> bool {
+    (s.x - x).abs() < 1e-6 && (s.y - y).abs() < 1e-6
+}
+
+/// The connection into object `to` (its index): sewn, from where to where.
+fn into(plan: &StitchPlan, to: u32) -> &Connection {
+    plan.links.iter().find(|c| c.to == to).unwrap()
+}
+
+/// A join of length zero at (x, y): the two objects meet there, nothing sewn between them.
+fn meet(c: &Connection, x: f64, y: f64) -> bool {
+    c.kind == ConnectionKind::Sew && c.start == c.end && (c.start[0] - x).abs() < 1e-6 && (c.start[1] - y).abs() < 1e-6
+}
+
+#[test]
+fn a_joined_satin_starts_where_the_link_arrives_and_ends_where_the_next_leaves() {
+    let d = made_up().into_iter().find(|d| d.name == "link-satin-link").unwrap();
+    let plan = Engine::new().plan(&d);
+    let (l1, s) = (of(&plan, &d, "l1"), of(&plan, &d, "s"));
+    // the link arrives at the centre of the column's head (0, 0) and the satin starts
+    // there (the same point is sewn once: the link's last stitch)
+    assert!(at(l1.last().unwrap(), 0.0, 0.0), "l1 ends at {:?}", l1.last());
+    assert!(meet(into(&plan, 1), 0.0, 0.0), "into the satin: {:?}", into(&plan, 1));
+    // the next link leaves from the other head (30, 0): the satin's last stitch is there
+    assert!(at(s.last().unwrap(), 30.0, 0.0), "satin ends at {:?}", s.last());
+    assert!(meet(into(&plan, 2), 30.0, 0.0), "out of the satin: {:?}", into(&plan, 2));
+    assert!(join_mm(&plan) < 1e-6);
+    // the column is all there: underlay, then a cover from one head to the other
+    assert!(s.iter().any(|x| x.flags & flags::UNDERLAY != 0));
+    let xs: Vec<f64> = s.iter().filter(|x| x.flags == 0).map(|x| x.x).collect();
+    assert!(xs.iter().cloned().fold(f64::INFINITY, f64::min) < 1.0 && xs.iter().cloned().fold(0.0, f64::max) > 29.0);
+}
+
+#[test]
+fn entry_and_exit_on_the_same_head_the_cover_comes_back() {
+    // the link arrives at the left head and the next one leaves from it too
+    let d = doc("same-head", vec![joined(run("l1", &[(-20.0, 0.0), (0.0, 0.0)])), joined(column("s", 0.0, 30.0, 0.0)), run("l2", &[(0.0, 0.5), (-20.0, 10.0)])]);
+    let plan = Engine::new().plan(&d);
+    let s = of(&plan, &d, "s");
+    assert!(meet(into(&plan, 1), 0.0, 0.0), "into the satin: {:?}", into(&plan, 1));
+    assert!(at(s.last().unwrap(), 0.0, 0.5), "ends at {:?}", s.last());
+    // the cover runs from the far head back: its first stitches near x = 30, its last near x = 0
+    let cover: Vec<&&Stitch> = s.iter().filter(|x| x.flags == 0).collect();
+    assert!(cover[0].x > 28.0 && cover[cover.len() - 2].x < 2.0, "cover from {} to {}", cover[0].x, cover[cover.len() - 2].x);
+    // the way back to the far head runs under the column (travel), not over it
+    assert!(s.iter().filter(|x| x.flags & flags::TRAVEL != 0).all(|x| x.y.abs() <= 2.0));
+    let joins: f64 = join_mm(&plan);
+    assert!(joins < 1e-6, "join stitches: {joins} mm");
+}
+
+#[test]
+fn a_link_arriving_in_the_middle_of_the_column_starts_it_there() {
+    let d = doc("middle", vec![joined(run("l1", &[(15.0, -20.0), (15.0, 0.0)])), joined(column("s", 0.0, 30.0, 0.0)), run("l2", &[(30.0, 0.0), (50.0, 0.0)])]);
+    let plan = Engine::new().plan(&d);
+    let s = of(&plan, &d, "s");
+    assert!(meet(into(&plan, 1), 15.0, 0.0), "into the satin: {:?}", into(&plan, 1));
+    assert!(at(s.last().unwrap(), 30.0, 0.0), "ends at {:?}", s.last());
+    assert!(join_mm(&plan) < 1e-6);
+}
+
+#[test]
+fn a_join_that_is_not_sewn_through_leaves_the_satin_as_it_was() {
+    // a trim, a stop, a forced lock or another thread after the link: the join does not sew
+    // through, and the satin comes out as with no link at all
+    let cases: Vec<(&str, fn(&mut Object))> = vec![
+        ("trim", |o| o.trim_after = true),
+        ("stop", |o| o.stop_after = true),
+        ("forced lock", |o| o.force_lock = true),
+        ("another thread", |o| o.thread = "b".into()),
+    ];
+    let satin = |d: &Document| -> Vec<(i64, i64, u8)> {
+        let plan = Engine::new().plan(d);
+        of(&plan, d, "s").iter().map(|s| ((s.x * 1000.0).round() as i64, (s.y * 1000.0).round() as i64, s.flags)).collect()
+    };
+    for (what, change) in cases {
+        let mut d = doc(what, vec![run("l1", &[(-20.0, 0.0), (0.0, 0.0)]), column("s", 0.0, 30.0, 0.0), run("l2", &[(30.0, 0.0), (50.0, 0.0)])]);
+        d.threads.push(Thread { id: "b".into(), name: "Navy".into(), color: "#1f2a56".into(), brand: String::new(), code: String::new(), weight: None });
+        change(&mut d.objects[0]);
+        let without = satin(&d);
+        d.objects[0].link = Some(ObjectLink::Join);
+        assert_eq!(satin(&d), without, "{what}: the satin changed");
+    }
+}
