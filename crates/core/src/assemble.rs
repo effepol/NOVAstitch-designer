@@ -586,10 +586,11 @@ fn basting_runs(doc: &Document, items: &[(usize, Vec<Run>)]) -> Vec<Run> {
 }
 
 
-/// A connecting stitch between two objects (a gap up to the trim distance,
-/// sewn through) is trimmed instead when it stays visible over this length:
-/// commercial auto-trim cuts from 2 mm (Ink/Stitch sews up to 3 mm).
-const VISIBLE_CONNECTION: f64 = 2.0;
+// A connecting stitch between two objects (a gap up to the trim distance, sewn
+// through) is trimmed instead when it stays visible over the machine's
+// `sew_through` (NOVAstitch, contract rev 1891: 3 mm by default; Filum's
+// VISIBLE_CONNECTION, 2 mm fixed: commercial auto-trim cuts from 2 mm,
+// Ink/Stitch sews up to 3 mm).
 /// Visible: a stretch longer than this that nothing sewn later lies within
 /// `COVERED_WITHIN` of.
 const VISIBLE_STRETCH: f64 = 1.0;
@@ -799,13 +800,24 @@ impl Builder<'_> {
         }
     }
 
-    /// The rule of a connection nobody chose: is the way from `p` to `start` trimmed? A
-    /// short connection to the next object is sewn through, unless it would show:
-    /// nothing sewn later covers it.
+    /// The rule of a connection nobody chose: is the way from `p` to `start` trimmed? Up to
+    /// the sew-through length it is sewn; longer, up to the trim distance, it is sewn only
+    /// when what is sewn later covers it. NOVAstitch (contract rev 1891): within an object
+    /// too (Filum looked only between two objects, with a 3 mm trim distance), so that the
+    /// longer trim distance does not leave a visible stitch inside an object.
     fn auto_trims(&mut self, p: Point, start: Point, o: u32) -> bool {
         let gap = p.dist(start);
-        let shows = gap > VISIBLE_CONNECTION && o != self.last_obj && o != u32::MAX && !self.last_min_jump_set;
+        let shows = gap > self.m.sew_through && o != u32::MAX && !self.last_min_jump_set;
         gap > self.last_min_jump || (shows && self.ahead.visible(p, start, self.at))
+    }
+
+    /// A connection nobody chose, sewn: NOVAstitch (contract rev 1891, choice A of the
+    /// Signor Poletti) — longer than the sew-through length it is sewn in running stitches
+    /// of 2.5 mm, as a link join, not as one long stitch under what covers it.
+    fn sew_through(&mut self, p: Point, start: Point) {
+        if p.dist(start) > self.m.sew_through {
+            self.join_stitches(p, start);
+        }
     }
 
     fn run(&mut self, run: &Run, o: u32) {
@@ -834,6 +846,7 @@ impl Builder<'_> {
                             (ConnectionKind::Trim, false)
                         } else {
                             self.needs_tie_in = false;
+                            self.sew_through(p, start);
                             (ConnectionKind::Sew, false)
                         }
                     }
@@ -856,6 +869,7 @@ impl Builder<'_> {
                             self.cut(o, false, false);
                             (ConnectionKind::Trim, false)
                         } else {
+                            self.sew_through(p, start);
                             (ConnectionKind::Sew, false)
                         }
                     }
@@ -1517,20 +1531,24 @@ mod trim_tests {
     }
 
     #[test]
-    fn a_visible_connection_over_2_mm_is_trimmed() {
-        // 2.5 mm across bare fabric to the next object: cut
-        let open = plan(vec![line("1", "a", &[(0.0, 0.0), (20.0, 0.0)]), line("2", "a", &[(22.5, 0.0), (40.0, 0.0)])]);
-        assert_eq!(trims(&open), 2, "a trim between the lines, and the end");
-        // 1.5 mm: sewn through
-        let short = plan(vec![line("1", "a", &[(0.0, 0.0), (20.0, 0.0)]), line("2", "a", &[(21.5, 0.0), (40.0, 0.0)])]);
-        assert_eq!(trims(&short), 1);
-        // 2.5 mm, but the next line runs back over it: hidden, sewn through
-        let covered = plan(vec![line("1", "a", &[(0.0, 0.0), (20.0, 0.0)]), line("2", "a", &[(22.5, 0.0), (15.0, 0.0), (15.0, 10.0)])]);
+    fn a_visible_connection_over_the_sew_through_length_is_trimmed() {
+        // NOVAstitch (contract rev 1891): Filum's 2 mm, fixed, is now the machine's
+        // `sew_through` (3 mm by default) and the trim distance 10 mm by default
+        let gap = |g: f64| plan(vec![line("1", "a", &[(0.0, 0.0), (20.0, 0.0)]), line("2", "a", &[(20.0 + g, 0.0), (40.0, 0.0)])]);
+        // 2.5 mm across bare fabric: sewn through (up to 3 mm always)
+        assert_eq!(trims(&gap(2.5)), 1, "only the end trims");
+        // 6 mm across bare fabric: in view, cut
+        assert_eq!(trims(&gap(6.0)), 2, "a trim between the lines, and the end");
+        // 6 mm, but the next line runs back over it: hidden, sewn through
+        let covered = plan(vec![line("1", "a", &[(0.0, 0.0), (20.0, 0.0)]), line("2", "a", &[(26.0, 0.0), (15.0, 0.0), (15.0, 10.0)])]);
         assert_eq!(trims(&covered), 1);
+        // 12 mm, even covered: over the trim distance, cut
+        let far = plan(vec![line("1", "a", &[(0.0, 0.0), (20.0, 0.0)]), line("2", "a", &[(32.0, 0.0), (15.0, 0.0), (15.0, 10.0)])]);
+        assert_eq!(trims(&far), 2);
         // an object's own minimum jump wins
         let mut first = line("1", "a", &[(0.0, 0.0), (20.0, 0.0)]);
-        first.min_jump = Some(3.0);
-        let set = plan(vec![first, line("2", "a", &[(22.5, 0.0), (40.0, 0.0)])]);
+        first.min_jump = Some(8.0);
+        let set = plan(vec![first, line("2", "a", &[(26.0, 0.0), (40.0, 0.0)])]);
         assert_eq!(trims(&set), 1);
     }
     /// Every command record (trim, stop, colour change, end) sits where the needle is.
