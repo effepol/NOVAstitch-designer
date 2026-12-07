@@ -67,5 +67,6 @@
   "core.route.routed": "{name} (routed)",
   "core.route.redwork": "{name} (redwork)",
   "core.action.changed_meanwhile": "The design changed during the computation: nothing applied. Try again.",
-  "core.action.failed": "Failed: {message}"
+  "core.action.failed": "Failed: {message}",
+  "core.action.running": "Working…"
 }

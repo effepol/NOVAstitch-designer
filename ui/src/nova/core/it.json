@@ -67,5 +67,6 @@
   "core.route.routed": "{name} (percorso automatico)",
   "core.route.redwork": "{name} (redwork)",
   "core.action.changed_meanwhile": "Il disegno è cambiato durante il calcolo: non ho applicato niente. Riprova.",
-  "core.action.failed": "Non riuscito: {message}"
+  "core.action.failed": "Non riuscito: {message}",
+  "core.action.running": "Calcolo in corso…"
 }

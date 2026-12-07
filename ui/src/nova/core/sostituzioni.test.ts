@@ -4,14 +4,15 @@
 // s.3 null: nothing applied, no commit;
 // s.4 the design changed during the computation: nothing applied, a message;
 // s.5 a replacement that throws: nothing applied, an error message;
-// s.6 one per action; removed: Filum's again.
+// s.6 one per action; removed: Filum's again;
+// s.7 a long computation: a message after BUSY_AFTER ms; asked again meanwhile: ignored.
 
 import { check, done } from "./testkit";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { DesignObject, StitchDocument } from "../../types";
 import { emptyDoc, useStore } from "../../store";
-import { actionReplacement, registerActionReplacement, replaceAction } from "./actionReplacement";
+import { actionReplacement, BUSY_AFTER, registerActionReplacement, replaceAction } from "./actionReplacement";
 
 const src = (...p: string[]) => readFileSync(path.join(process.cwd(), "src", ...p), "utf8");
 const obj = (id: string): DesignObject =>
@@ -86,6 +87,32 @@ void (async () => {
   check(refused, "s.6 one replacement per action: a second one is refused");
   offErr();
   check(!actionReplacement("optimizeOrder") && (await replaceAction("optimizeOrder")) === false, "s.6 removed: Filum's action again");
+
+  // s.7
+  reset();
+  let runs = 0;
+  const offSlow = registerActionReplacement({
+    id: "r.slow",
+    module: "r",
+    action: "optimizeOrder",
+    run: async (d) => {
+      runs++;
+      await new Promise((r) => setTimeout(r, BUSY_AFTER + 100));
+      return { ...d, objects: [...d.objects].reverse() };
+    },
+  });
+  const first = replaceAction("optimizeOrder");
+  const again = await replaceAction("optimizeOrder");
+  await first;
+  offSlow();
+  check(again === true && runs === 1 && ids() === "c,b,a", "s.7 asked again while computing: ignored, one run, one result");
+  check(toasts.length === 1 && toasts[0].kind === "info" && /corso|Working/.test(toasts[0].text), `s.7 a long one: a message while it computes (${toasts[0]?.text})`);
+  reset();
+  const offQuick = registerActionReplacement({ id: "r.quick", module: "r", action: "optimizeOrder", run: (d) => ({ ...d }) });
+  await replaceAction("optimizeOrder");
+  await new Promise((r) => setTimeout(r, BUSY_AFTER + 50));
+  offQuick();
+  check(toasts.length === 0, "s.7 a quick one: no message");
 
   done("sostituzione di un'azione di Filum");
 })();

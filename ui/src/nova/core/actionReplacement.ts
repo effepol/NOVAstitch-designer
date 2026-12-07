@@ -9,6 +9,8 @@
 // - The result is applied in one commit (one Undo step), and only if the design did not change while
 //   it was computed: otherwise nothing is applied and a message says so.
 // - A replacement that throws: nothing is applied, an error message; Filum's action does not run.
+// - While it computes, a message says so (after BUSY_AFTER ms, so a quick one shows nothing), and the
+//   same action asked again meanwhile is ignored.
 // - Nothing registered: Filum's action, exactly as before.
 
 import type { StitchDocument } from "../../types";
@@ -26,6 +28,9 @@ export interface ActionReplacementEntry {
 }
 
 const entries = new Map<ReplaceableAction, ActionReplacementEntry>();
+const running = new Set<ReplaceableAction>();
+/** After this long, a message says the replacement is still computing (ms). */
+export const BUSY_AFTER = 400;
 
 /** Register a replacement; returns the function that removes it. */
 export function registerActionReplacement(e: ActionReplacementEntry): () => void {
@@ -45,15 +50,21 @@ export const actionReplacement = (action: ReplaceableAction): ActionReplacementE
 export async function replaceAction(action: ReplaceableAction): Promise<boolean> {
   const e = entries.get(action);
   if (!e) return false;
+  if (running.has(action)) return true;
   const s = useStore.getState();
   const start = s.doc;
   let next: StitchDocument | null;
+  running.add(action);
+  const busy = setTimeout(() => useStore.getState().toast(t("core.action.running"), "info"), BUSY_AFTER);
   try {
     next = await e.run(start);
   } catch (err) {
     console.error(`nova: the replacement of "${action}" (module "${e.module}") failed`, err);
     useStore.getState().toast(t("core.action.failed", { message: (err as Error)?.message ?? String(err) }), "error");
     return true;
+  } finally {
+    clearTimeout(busy);
+    running.delete(action);
   }
   if (!next) return true;
   if (useStore.getState().doc !== start) {
