@@ -94,13 +94,25 @@ impl Engine {
     /// Runs of an object on the design's fabric, with its thread's weight
     /// (the thread's own, else the design's).
     fn runs_for(&mut self, obj: &Object, doc: &Document, near: Option<Point>) -> Vec<Run> {
+        self.runs_linked(obj, doc, near, None)
+    }
+
+    /// NOVAstitch (module 0, contract rev 1887): the runs of an object a join brings
+    /// the thread to and/or takes it from (`ends`: where the link arrives, where the
+    /// next one leaves, and the start the satin keeps when it is not turned to the exit);
+    /// `None`: as `runs_for`.
+    fn runs_linked(&mut self, obj: &Object, doc: &Document, near: Option<Point>, ends: Option<(Option<Point>, Option<Point>, Option<Point>)>) -> Vec<Run> {
         let (fabric, weight) = (doc.fabric, doc.thread(&obj.thread).and_then(|t| t.weight).unwrap_or(doc.options.thread_weight));
         crate::prof!("runs_for (incl. generate)");
         let json = {
             crate::prof!("runs_for: json key");
             // everything stitches::generate reads, stitch patterns included
             // NOVAstitch («b parte 3»): the engine's start hint too, kept apart from the user's start
-            serde_json::to_string(&(&obj.paths, &obj.stitch, &obj.start, &obj.end, &obj.patterns, near.map(|p| [p.x, p.y]))).unwrap_or_default()
+            let key = serde_json::to_string(&(&obj.paths, &obj.stitch, &obj.start, &obj.end, &obj.patterns, near.map(|p| [p.x, p.y]))).unwrap_or_default();
+            match ends {
+                Some((a, b, c)) => format!("{key}{}", serde_json::to_string(&(a.map(|p| [p.x, p.y]), b.map(|p| [p.x, p.y]), c.map(|p| [p.x, p.y]))).unwrap_or_default()),
+                None => key,
+            }
         };
         let knockdown = doc.options.knockdown;
         let k = key(&json, fabric, weight) ^ (knockdown as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15);
@@ -110,7 +122,10 @@ impl Engine {
         let mut profile = fabric.profile();
         profile.density_scale *= thread_density_scale(weight);
         profile.knockdown = knockdown;
-        let r = stitches::generate_with(obj, &profile, near);
+        let r = match ends {
+            Some((entry, exit, from)) => stitches::generate_linked(obj, &profile, near, entry, exit, from),
+            None => stitches::generate_with(obj, &profile, near),
+        };
         if self.cache.len() > 4000 {
             self.cache.clear();
         }
@@ -248,12 +263,36 @@ impl Engine {
 
     pub fn plan(&mut self, doc: &Document) -> StitchPlan {
         crate::prof!("plan");
+        // NOVAstitch (module 0, contract rev 1887-1888): a satin a join only leaves (no join
+        // reaches it) is turned to end where the next object starts, but only when the way
+        // to its new start adds no trim and leaves nothing in view; else it keeps the
+        // orientation it had (its start near where the object before it ended)
+        let (turned, leaving) = self.plan_keeping(doc, &[]);
+        if leaving.is_empty() {
+            return turned;
+        }
+        let (kept, _) = self.plan_keeping(doc, &leaving);
+        let worse = |plan: &StitchPlan, i: usize| plan.links.iter().find(|c| c.to == i as u32).is_some_and(|c| c.kind == ConnectionKind::Trim || c.visible);
+        let keep: Vec<usize> = leaving.into_iter().filter(|&i| worse(&turned, i) && !worse(&kept, i)).collect();
+        if keep.is_empty() {
+            turned
+        } else {
+            self.plan_keeping(doc, &keep).0
+        }
+    }
+
+    /// The plan, with the satins of `keep` that a join only leaves oriented as before;
+    /// and the satins a join only leaves.
+    fn plan_keeping(&mut self, doc: &Document, keep: &[usize]) -> (StitchPlan, Vec<usize>) {
+        let mut leaving: Vec<usize> = Vec::new();
         let mut items: Vec<(usize, Vec<Run>)> = Vec::new();
         // where the previous object ended: an object without a start point
         // begins as near to it as it can (Ink/Stitch passes every element the
         // previous stitch) — shorter jumps, fewer trims. Snapped to half a
         // millimetre, so small edits upstream keep the cached stitches.
         let mut prev: Option<Point> = None;
+        // NOVAstitch (module 0, contract rev 1887): the object sewn last
+        let mut prev_obj: Option<usize> = None;
         let mut scan = Scan::new(doc);
         for i in 0..doc.objects.len() {
             if !doc.objects[i].visible {
@@ -268,7 +307,14 @@ impl Engine {
                 (None, Some(p)) if starts_near(&obj.stitch) => Some(pt((p.x * 2.0).round() / 2.0, (p.y * 2.0).round() / 2.0)),
                 _ => None,
             };
-            let mut runs: Vec<Run> = self.runs_for(&obj, doc, near).into_iter().filter(|r| !r.is_empty()).collect();
+            let ends = linked_ends(doc, i, &obj, prev_obj.map(|j| &doc.objects[j]), prev).map(|(entry, exit)| {
+                if entry.is_none() && exit.is_some() {
+                    leaving.push(i);
+                }
+                // kept as before: started near where the object before it ended
+                (entry, exit, if entry.is_none() && keep.contains(&i) { near } else { None })
+            });
+            let mut runs: Vec<Run> = self.runs_linked(&obj, doc, near, ends).into_iter().filter(|r| !r.is_empty()).collect();
             if keep_under {
                 let full = Object { start: obj.start, ..doc.objects[i].clone() };
                 let (under, _) = split_underlay(self.runs_for(&full, doc, near));
@@ -279,6 +325,7 @@ impl Engine {
                 prev = Some(q);
             }
             if !runs.is_empty() {
+                prev_obj = Some(i);
                 items.push((i, runs));
             }
         }
@@ -291,7 +338,7 @@ impl Engine {
         let knock = knockdown_runs(doc, &items);
         let thread = (!knock.is_empty()).then(|| knockdown_thread(doc));
         prefix.extend(knock);
-        assemble_basted(doc, &items, &prefix, thread, basting)
+        (assemble_basted(doc, &items, &prefix, thread, basting), leaving)
     }
 }
 
@@ -399,6 +446,47 @@ fn splice_underlay(full: &Object, mut under: Vec<Run>, mut top: Vec<Run>) -> Vec
         return under;
     }
     under.into_iter().chain(top).collect()
+}
+
+/// NOVAstitch (module 0, contract rev 1887 «Il satin parte dove arriva il collegamento»):
+/// where a satin reached by a join starts (the last stitch of the object before it, which
+/// joins it) and where it ends (where the object it joins starts). `None` for anything
+/// else: an object that is not a satin, a satin with the user's S or E or on foam, a satin
+/// no join reaches (no link, a jump, a trim, a stop, a forced lock, another thread): those
+/// are sewn as before.
+fn linked_ends(doc: &Document, i: usize, obj: &Object, before: Option<&Object>, prev: Option<Point>) -> Option<(Option<Point>, Option<Point>)> {
+    // a join sewn through: nothing cuts or locks the thread between the two
+    let joins = |a: &Object, b: &Object| a.link == Some(ObjectLink::Join) && !a.trim_after && !a.stop_after && !a.force_lock && a.thread == b.thread;
+    let StitchParams::Satin(p) = &obj.stitch else { return None };
+    if obj.start.is_some() || obj.end.is_some() || p.foam.is_some() {
+        return None;
+    }
+    let entry = prev.filter(|_| before.is_some_and(|b| joins(b, obj))).map(|q| crate::stitches::satin::onto_column(&obj.paths, p, q).unwrap_or(q));
+    let exit = {
+        doc.objects.iter().skip(i + 1).find(|o| o.visible).filter(|next| joins(obj, next)).and_then(|next| {
+            // where the next object may start: its S; a satin's ends; a path's ends (any node of a closed one)
+            let starts: Vec<Point> = match (next.start, &next.stitch) {
+                (Some(s), _) => vec![Point::from_arr(s)],
+                (None, StitchParams::Satin(q)) => crate::stitches::satin::column_ends(&next.paths, q).map(|(a, b)| vec![a, b]).unwrap_or_default(),
+                _ => next
+                    .paths
+                    .iter()
+                    .find(|sp| !sp.nodes.is_empty())
+                    .map(|sp| {
+                        let pts: Vec<Point> = sp.nodes.iter().map(|n| n.point()).collect();
+                        if sp.closed { pts } else { vec![pts[0], pts[pts.len() - 1]] }
+                    })
+                    .unwrap_or_default(),
+            };
+            // the one nearest the column, on the column
+            starts
+                .into_iter()
+                .filter_map(|s| crate::stitches::satin::onto_column(&obj.paths, p, s).map(|on| (on.dist(s), on)))
+                .min_by(|a, b| a.0.partial_cmp(&b.0).unwrap())
+                .map(|x| x.1)
+        })
+    };
+    (entry.is_some() || exit.is_some()).then_some((entry, exit))
 }
 
 /// Stitch types that start where they are told (running, satins, fills).

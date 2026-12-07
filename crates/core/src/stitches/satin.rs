@@ -1703,6 +1703,141 @@ pub fn layered_with_ends(paths: &[SubPath], p: &crate::model::Layered3dParams, f
     Some(runs)
 }
 
+// ---------------------------------------------------------------------------
+// NOVAstitch (module 0, contract rev 1887 «Il satin parte dove arriva il
+// collegamento»): a satin reached by a join (a link of module k's lettering,
+// a group of module m, a join the user chose) starts where the link arrives
+// and ends where the next one leaves, instead of near a rail: no straight
+// stitches over the column just sewn. Only for those satins: the planner
+// passes the points, every other satin is sewn as before.
+
+/// How far outside its rails a point still counts as on the column (its edge, mm).
+const ON_EDGE: f64 = 0.3;
+
+/// The point of a column nearest `q`: `q` itself when it lies inside the column (or on
+/// its edge), else its nearest point on the column's centre.
+pub fn onto_column(paths: &[SubPath], p: &SatinParams, q: Point) -> Option<Point> {
+    let geo = satin_geometry(paths, p)?;
+    let c = centre(&geo);
+    let (i, _) = nearest(&c, q)?;
+    // the column's outline: the first rail, then the second back
+    let mut ring: Vec<Point> = geo.sections.iter().flat_map(|(s0, _)| s0.iter().copied()).collect();
+    ring.extend(geo.sections.iter().rev().flat_map(|(_, s1)| s1.iter().rev().copied()));
+    let on_edge = ring.iter().zip(ring.iter().cycle().skip(1)).any(|(&a, &b)| {
+        let ab = b - a;
+        let t = if ab.dot(ab) > 1e-12 { ((q - a).dot(ab) / ab.dot(ab)).clamp(0.0, 1.0) } else { 0.0 };
+        (a + ab * t).dist(q) <= ON_EDGE
+    });
+    Some(if on_edge || crate::geom::point_in_ring(q, &ring) { q } else { c[i].0 })
+}
+
+/// The two ends of a column: the centres of its first and last stitch places.
+pub fn column_ends(paths: &[SubPath], p: &SatinParams) -> Option<(Point, Point)> {
+    let geo = satin_geometry(paths, p)?;
+    let c = centre(&geo);
+    Some((c.first()?.0, c.last()?.0))
+}
+
+/// A satin column joined to what comes before it (`entry`: where the link arrives)
+/// and/or after it (`exit`: where the next one leaves). With the entry in the
+/// middle of the column, the column is sewn as with the user's S and E there.
+/// Otherwise from the end nearest the entry: the entry first, then the column
+/// (underlay and cover) so that its cover ends at the end nearest the exit,
+/// the exit last. `None`: sewn as before (several columns, foam, a bisatin or
+/// a festone that would have to come back). `from`, without an entry: the column is
+/// sewn from the end nearest it (its orientation as before), and comes back to the exit
+/// if it is there.
+pub fn satin_linked(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::FabricProfile, entry: Option<Point>, exit: Option<Point>, from: Option<Point>) -> Option<Vec<Run>> {
+    if entry.is_none() && exit.is_none() {
+        return None;
+    }
+    if (p.multi && paths.len() > 1) || p.foam.is_some() {
+        return None;
+    }
+    if entry.is_some() {
+        if let Some(runs) = satin_with_ends(paths, p, fabric, entry, exit) {
+            return Some(runs);
+        }
+    }
+    let geo = satin_geometry(paths, p)?;
+    let c = centre(&geo);
+    let (a, b) = (c.first()?.0, c.last()?.0);
+    // an exit in the middle of the column (and the entry at an end): as before
+    let total = c.last()?.1.s;
+    if let Some(e) = exit {
+        let (_, ea) = nearest(&c, e)?;
+        if ea.s >= AT_END && ea.s <= total - AT_END {
+            return None;
+        }
+    }
+    // X, the end the column is sewn from: the one nearest the entry; without
+    // an entry the one away from the exit
+    let from_a = match (entry.or(from), exit) {
+        (Some(s), _) => s.dist(a) <= s.dist(b),
+        (None, Some(e)) => e.dist(b) <= e.dist(a),
+        _ => true,
+    };
+    let geo = if from_a { geo } else { reversed(&geo) };
+    // the cover ends at X (it comes back) or at Y
+    let (x, y) = if from_a { (a, b) } else { (b, a) };
+    let back_to_x = exit.is_some_and(|e| e.dist(x) < e.dist(y));
+    let mut run: Run = Vec::new();
+    if let Some(s) = entry {
+        push(&mut run, s, flags::TRAVEL);
+    }
+    let col = column(&geo, p, fabric);
+    let ends_at_x = col.last().is_some_and(|q| q.0.dist(x) < q.0.dist(y));
+    if ends_at_x == back_to_x || exit.is_none() {
+        for (q, f) in col {
+            push(&mut run, q, f);
+        }
+    } else {
+        if p.bisatin || p.method == SatinMethod::EStitch {
+            return None;
+        }
+        column_ending(&mut run, &geo, p, fabric, back_to_x)?;
+    }
+    if let Some(e) = exit {
+        if run.last().is_some_and(|q| q.0.dist(e) > 0.05) {
+            push(&mut run, e, 0);
+        }
+    }
+    Some(vec![run])
+}
+
+/// One column from X whose cover ends at X (`at_x`) or at Y: the underlay, straight
+/// stitches under the column to where the cover starts, then the cover.
+fn column_ending(run: &mut Run, geo: &SatinGeometry, p: &SatinParams, fabric: &crate::model::FabricProfile, at_x: bool) -> Option<()> {
+    let (extra_pull, density) = (fabric.pull_comp, fabric.density_scale);
+    let w = if p.underlay_auto {
+        let pairs = plot_points_on_rails(geo, 1.0, 0.0, 0.0);
+        pairs.iter().map(|(a, b)| a.dist(*b)).sum::<f64>() / pairs.len().max(1) as f64
+    } else {
+        0.0
+    };
+    let which = super::underlay::satin_underlay(w, p, fabric);
+    let passes = super::underlay::satin_contour_passes(w, p, fabric);
+    underlay(geo, p, which, passes, run, density);
+    let mut top = top_layer(geo, p, extra_pull, density);
+    if at_x {
+        top.reverse();
+    }
+    let c = centre(geo);
+    if let (Some(&(at, _)), Some(&to)) = (run.last(), top.first()) {
+        if at.dist(to) > 0.5 {
+            let (ai, _) = nearest(&c, at)?;
+            let (ti, _) = nearest(&c, to)?;
+            let along: Vec<Point> = if ai <= ti { c[ai..=ti].iter().map(|q| q.0).collect() } else { c[ti..=ai].iter().rev().map(|q| q.0).collect() };
+            let path: Vec<Point> = std::iter::once(at).chain(along).chain(std::iter::once(to)).collect();
+            under_run(run, &path);
+        }
+    }
+    for q in top {
+        push(run, q, 0);
+    }
+    Some(())
+}
+
 #[cfg(test)]
 mod ends_tests {
     use super::*;
