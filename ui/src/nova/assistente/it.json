@@ -175,5 +175,17 @@
   "p.chat.no_tools": "{model} non usa gli strumenti: può rispondere, ma non lavorare sul disegno.",
   "p.chat.stopped": "Fermato.",
   "p.chat.limit": "Fermato dopo {n} giri: scrivi di nuovo per continuare.",
-  "p.chat.max_tokens": "La risposta è stata tagliata perché troppo lunga."
+  "p.chat.max_tokens": "La risposta è stata tagliata perché troppo lunga.",
+  "p.chat.panel": "Chat",
+  "p.bar.chat": "Chat",
+  "p.bar.chat.title": "La chat con il modello, dentro il programma",
+  "p.chat.empty": "Scrivi cosa vuoi fare con il disegno: il modello lo fa con gli strumenti del programma. Ogni azione si annulla con Ctrl Z.",
+  "p.chat.placeholder": "Scrivi un messaggio…",
+  "p.chat.send": "Invia",
+  "p.chat.stop": "Ferma",
+  "p.chat.new": "Nuova chat",
+  "p.chat.thinking": "Il modello sta pensando…",
+  "p.chat.working": "Sto usando: {tool}…",
+  "p.chat.stopping": "Mi fermo dopo lo strumento in corso…",
+  "p.chat.enter_hint": "Invio per mandare, Maiusc+Invio per andare a capo"
 }

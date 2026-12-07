@@ -175,5 +175,17 @@
   "p.chat.no_tools": "{model} does not use tools: it can answer, but not work on the design.",
   "p.chat.stopped": "Stopped.",
   "p.chat.limit": "Stopped after {n} rounds: write again to go on.",
-  "p.chat.max_tokens": "The answer was cut because it was too long."
+  "p.chat.max_tokens": "The answer was cut because it was too long.",
+  "p.chat.panel": "Chat",
+  "p.bar.chat": "Chat",
+  "p.bar.chat.title": "The chat with the model, inside the program",
+  "p.chat.empty": "Write what you want to do with the design: the model does it with the program's tools. Every action can be undone with Ctrl Z.",
+  "p.chat.placeholder": "Write a message…",
+  "p.chat.send": "Send",
+  "p.chat.stop": "Stop",
+  "p.chat.new": "New chat",
+  "p.chat.thinking": "The model is thinking…",
+  "p.chat.working": "Using: {tool}…",
+  "p.chat.stopping": "Stopping after the tool in progress…",
+  "p.chat.enter_hint": "Enter to send, Shift+Enter for a new line"
 }
