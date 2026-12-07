@@ -99,8 +99,9 @@ impl Engine {
 
     /// NOVAstitch (module 0, contract rev 1887): the runs of an object a join brings
     /// the thread to and/or takes it from (`ends`: where the link arrives, where the
-    /// next one leaves); `None`: as `runs_for`.
-    fn runs_linked(&mut self, obj: &Object, doc: &Document, near: Option<Point>, ends: Option<(Option<Point>, Option<Point>)>) -> Vec<Run> {
+    /// next one leaves, and the start the satin keeps when it is not turned to the exit);
+    /// `None`: as `runs_for`.
+    fn runs_linked(&mut self, obj: &Object, doc: &Document, near: Option<Point>, ends: Option<(Option<Point>, Option<Point>, Option<Point>)>) -> Vec<Run> {
         let (fabric, weight) = (doc.fabric, doc.thread(&obj.thread).and_then(|t| t.weight).unwrap_or(doc.options.thread_weight));
         crate::prof!("runs_for (incl. generate)");
         let json = {
@@ -109,7 +110,7 @@ impl Engine {
             // NOVAstitch («b parte 3»): the engine's start hint too, kept apart from the user's start
             let key = serde_json::to_string(&(&obj.paths, &obj.stitch, &obj.start, &obj.end, &obj.patterns, near.map(|p| [p.x, p.y]))).unwrap_or_default();
             match ends {
-                Some((a, b)) => format!("{key}{}", serde_json::to_string(&(a.map(|p| [p.x, p.y]), b.map(|p| [p.x, p.y]))).unwrap_or_default()),
+                Some((a, b, c)) => format!("{key}{}", serde_json::to_string(&(a.map(|p| [p.x, p.y]), b.map(|p| [p.x, p.y]), c.map(|p| [p.x, p.y]))).unwrap_or_default()),
                 None => key,
             }
         };
@@ -122,7 +123,7 @@ impl Engine {
         profile.density_scale *= thread_density_scale(weight);
         profile.knockdown = knockdown;
         let r = match ends {
-            Some((entry, exit)) => stitches::generate_linked(obj, &profile, near, entry, exit),
+            Some((entry, exit, from)) => stitches::generate_linked(obj, &profile, near, entry, exit, from),
             None => stitches::generate_with(obj, &profile, near),
         };
         if self.cache.len() > 4000 {
@@ -262,6 +263,28 @@ impl Engine {
 
     pub fn plan(&mut self, doc: &Document) -> StitchPlan {
         crate::prof!("plan");
+        // NOVAstitch (module 0, contract rev 1887-1888): a satin a join only leaves (no join
+        // reaches it) is turned to end where the next object starts, but only when the way
+        // to its new start adds no trim and leaves nothing in view; else it keeps the
+        // orientation it had (its start near where the object before it ended)
+        let (turned, leaving) = self.plan_keeping(doc, &[]);
+        if leaving.is_empty() {
+            return turned;
+        }
+        let (kept, _) = self.plan_keeping(doc, &leaving);
+        let worse = |plan: &StitchPlan, i: usize| plan.links.iter().find(|c| c.to == i as u32).is_some_and(|c| c.kind == ConnectionKind::Trim || c.visible);
+        let keep: Vec<usize> = leaving.into_iter().filter(|&i| worse(&turned, i) && !worse(&kept, i)).collect();
+        if keep.is_empty() {
+            turned
+        } else {
+            self.plan_keeping(doc, &keep).0
+        }
+    }
+
+    /// The plan, with the satins of `keep` that a join only leaves oriented as before;
+    /// and the satins a join only leaves.
+    fn plan_keeping(&mut self, doc: &Document, keep: &[usize]) -> (StitchPlan, Vec<usize>) {
+        let mut leaving: Vec<usize> = Vec::new();
         let mut items: Vec<(usize, Vec<Run>)> = Vec::new();
         // where the previous object ended: an object without a start point
         // begins as near to it as it can (Ink/Stitch passes every element the
@@ -284,7 +307,13 @@ impl Engine {
                 (None, Some(p)) if starts_near(&obj.stitch) => Some(pt((p.x * 2.0).round() / 2.0, (p.y * 2.0).round() / 2.0)),
                 _ => None,
             };
-            let ends = linked_ends(doc, i, &obj, prev_obj.map(|j| &doc.objects[j]), prev);
+            let ends = linked_ends(doc, i, &obj, prev_obj.map(|j| &doc.objects[j]), prev).map(|(entry, exit)| {
+                if entry.is_none() && exit.is_some() {
+                    leaving.push(i);
+                }
+                // kept as before: started near where the object before it ended
+                (entry, exit, if entry.is_none() && keep.contains(&i) { near } else { None })
+            });
             let mut runs: Vec<Run> = self.runs_linked(&obj, doc, near, ends).into_iter().filter(|r| !r.is_empty()).collect();
             if keep_under {
                 let full = Object { start: obj.start, ..doc.objects[i].clone() };
@@ -309,7 +338,7 @@ impl Engine {
         let knock = knockdown_runs(doc, &items);
         let thread = (!knock.is_empty()).then(|| knockdown_thread(doc));
         prefix.extend(knock);
-        assemble_basted(doc, &items, &prefix, thread, basting)
+        (assemble_basted(doc, &items, &prefix, thread, basting), leaving)
     }
 }
 

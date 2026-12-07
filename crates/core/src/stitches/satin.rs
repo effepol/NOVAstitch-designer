@@ -1711,17 +1711,24 @@ pub fn layered_with_ends(paths: &[SubPath], p: &crate::model::Layered3dParams, f
 // stitches over the column just sewn. Only for those satins: the planner
 // passes the points, every other satin is sewn as before.
 
-/// The point of a column nearest `q`: `q` itself when it lies inside the column,
-/// else its nearest point on the column's centre.
+/// How far outside its rails a point still counts as on the column (its edge, mm).
+const ON_EDGE: f64 = 0.3;
+
+/// The point of a column nearest `q`: `q` itself when it lies inside the column (or on
+/// its edge), else its nearest point on the column's centre.
 pub fn onto_column(paths: &[SubPath], p: &SatinParams, q: Point) -> Option<Point> {
     let geo = satin_geometry(paths, p)?;
     let c = centre(&geo);
-    let (i, a) = nearest(&c, q)?;
-    let (s0, s1) = &geo.sections[a.section];
-    let (c0, c1) = (cumulative_lengths(s0), cumulative_lengths(s1));
-    let (l0, l1) = (*c0.last().unwrap_or(&0.0), *c1.last().unwrap_or(&0.0));
-    let half = point_at(s0, &c0, l0 * a.t).dist(point_at(s1, &c1, l1 * a.t)) / 2.0;
-    Some(if c[i].0.dist(q) <= half { q } else { c[i].0 })
+    let (i, _) = nearest(&c, q)?;
+    // the column's outline: the first rail, then the second back
+    let mut ring: Vec<Point> = geo.sections.iter().flat_map(|(s0, _)| s0.iter().copied()).collect();
+    ring.extend(geo.sections.iter().rev().flat_map(|(_, s1)| s1.iter().rev().copied()));
+    let on_edge = ring.iter().zip(ring.iter().cycle().skip(1)).any(|(&a, &b)| {
+        let ab = b - a;
+        let t = if ab.dot(ab) > 1e-12 { ((q - a).dot(ab) / ab.dot(ab)).clamp(0.0, 1.0) } else { 0.0 };
+        (a + ab * t).dist(q) <= ON_EDGE
+    });
+    Some(if on_edge || crate::geom::point_in_ring(q, &ring) { q } else { c[i].0 })
 }
 
 /// The two ends of a column: the centres of its first and last stitch places.
@@ -1737,8 +1744,10 @@ pub fn column_ends(paths: &[SubPath], p: &SatinParams) -> Option<(Point, Point)>
 /// Otherwise from the end nearest the entry: the entry first, then the column
 /// (underlay and cover) so that its cover ends at the end nearest the exit,
 /// the exit last. `None`: sewn as before (several columns, foam, a bisatin or
-/// a festone that would have to come back).
-pub fn satin_linked(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::FabricProfile, entry: Option<Point>, exit: Option<Point>) -> Option<Vec<Run>> {
+/// a festone that would have to come back). `from`, without an entry: the column is
+/// sewn from the end nearest it (its orientation as before), and comes back to the exit
+/// if it is there.
+pub fn satin_linked(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::FabricProfile, entry: Option<Point>, exit: Option<Point>, from: Option<Point>) -> Option<Vec<Run>> {
     if entry.is_none() && exit.is_none() {
         return None;
     }
@@ -1763,7 +1772,7 @@ pub fn satin_linked(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::F
     }
     // X, the end the column is sewn from: the one nearest the entry; without
     // an entry the one away from the exit
-    let from_a = match (entry, exit) {
+    let from_a = match (entry.or(from), exit) {
         (Some(s), _) => s.dist(a) <= s.dist(b),
         (None, Some(e)) => e.dist(b) <= e.dist(a),
         _ => true,

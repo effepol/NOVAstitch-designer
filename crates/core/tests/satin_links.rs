@@ -309,3 +309,39 @@ fn a_join_that_is_not_sewn_through_leaves_the_satin_as_it_was() {
         assert_eq!(satin(&d), without, "{what}: the satin changed");
     }
 }
+
+/// The connection into the satin "s" of `d` and the satin's stitches.
+fn satin_after(d: &Document) -> (Connection, Vec<Stitch>) {
+    let plan = Engine::new().plan(d);
+    let i = d.objects.iter().position(|o| o.id == "s").unwrap() as u32;
+    (into(&plan, i).clone(), of(&plan, d, "s").into_iter().copied().collect())
+}
+
+#[test]
+fn a_satin_a_join_only_leaves_ends_where_the_next_starts_when_the_way_in_costs_nothing() {
+    // the object before it (no join) ends inside the column, nearer its right head; sewn
+    // through up to 20 mm. Turned to end at the next link (right head), the satin starts
+    // at the left head: the way there is longer but lies under the column, no trim
+    let mut r0 = run("r0", &[(16.0, -10.0), (16.0, 0.0)]);
+    r0.min_jump = Some(20.0);
+    let d = doc("turned", vec![r0, joined(column("s", 0.0, 30.0, 0.0)), run("l2", &[(30.0, 0.0), (50.0, 0.0)])]);
+    let (c, s) = satin_after(&d);
+    assert!(c.kind == ConnectionKind::Sew && !c.visible, "way in: {c:?}");
+    assert!(c.end[0] < 1.0, "starts at the left head: {c:?}");
+    assert!(at(s.last().unwrap(), 30.0, 0.0), "ends where l2 starts: {:?}", s.last());
+    assert!(!s.iter().any(|x| x.flags & flags::TRAVEL != 0), "no way back under the column");
+}
+
+#[test]
+fn a_satin_a_join_only_leaves_keeps_its_start_when_turning_would_add_a_trim() {
+    // the object before it ends just past the right head: turned, the satin would start at
+    // the left head, 31 mm away (a trim). It keeps its start at the right head, and the
+    // cover comes back to the next link there
+    let d = doc("kept", vec![run("r0", &[(40.0, 8.0), (31.0, 1.0)]), joined(column("s", 0.0, 30.0, 0.0)), run("l2", &[(30.0, 0.0), (50.0, 0.0)])]);
+    let (c, s) = satin_after(&d);
+    assert!(c.kind == ConnectionKind::Sew, "way in: {c:?}");
+    assert!(c.end[0] > 29.0, "starts at the right head: {c:?}");
+    assert!(at(s.last().unwrap(), 30.0, 0.0), "ends where l2 starts: {:?}", s.last());
+    let cover: Vec<&Stitch> = s.iter().filter(|x| x.flags == 0).collect();
+    assert!(cover[0].x < 2.0, "the cover comes back from the left head: {}", cover[0].x);
+}

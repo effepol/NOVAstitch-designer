@@ -242,13 +242,14 @@ pub fn generate_with(obj: &Object, fabric: &FabricProfile, near: Option<Point>) 
 
 /// NOVAstitch (module 0, contract rev 1887): an object's stitches when a join
 /// brings the thread to it (`entry`: where the link arrives) and/or takes it to
-/// the next object (`exit`: where that one starts). Only a satin without the
+/// the next object (`exit`: where that one starts); `from`: without an entry, the
+/// satin starts at the end nearest it (as before) instead of turning to the exit. Only a satin without the
 /// user's S and E changes (see `satin::satin_linked`); anything else, and a
 /// satin it cannot take, is sewn as by `generate_with`.
-pub fn generate_linked(obj: &Object, fabric: &FabricProfile, near: Option<Point>, entry: Option<Point>, exit: Option<Point>) -> Vec<Run> {
+pub fn generate_linked(obj: &Object, fabric: &FabricProfile, near: Option<Point>, entry: Option<Point>, exit: Option<Point>, from: Option<Point>) -> Vec<Run> {
     if let StitchParams::Satin(p) = &obj.stitch {
         if obj.start.is_none() && obj.end.is_none() {
-            if let Some(runs) = satin::satin_linked(&obj.paths, p, fabric, entry, exit) {
+            if let Some(runs) = satin::satin_linked(&obj.paths, p, fabric, entry, exit, from) {
                 return if obj.patterns.is_empty() { runs } else { apply_patterns(runs, &obj.patterns) };
             }
         }
