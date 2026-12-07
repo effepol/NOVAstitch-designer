@@ -69,5 +69,8 @@
   "core.action.changed_meanwhile": "Il disegno è cambiato durante il calcolo: non ho applicato niente. Riprova.",
   "core.action.failed": "Non riuscito: {message}",
   "core.action.running": "Calcolo in corso…",
-  "core.machine.optimizer": "Ottimizzatore del percorso"
+  "core.machine.optimizer": "Ottimizzatore del percorso",
+  "core.machine.sew_through": "Cucitura dritta fino a",
+  "core.machine.sew_through_title": "Un collegamento più corto si cuce sempre; più lungo, fino al rasafilo, solo se lo copre ciò che si cuce dopo",
+  "core.unit.mm": "mm"
 }

@@ -23,7 +23,7 @@ ajv.addSchema(json("core.schema.json"));
 const validate = ajv.compile(json("nsd.schema.json"));
 const errors = () => ajv.errorsText(validate.errors, { separator: "; " }).slice(0, 300);
 
-const params = { linkMax: 3, hiddenRuns: true, runLength: 2.5, fillMargin: 1, coverMinWidth: 1.5, manualSE: "ask", afterEdit: "ask", colorOrder: "keep" };
+const params = { hiddenRuns: true, runLength: 2.5, fillMargin: 1, coverMinWidth: 1.5, manualSE: "ask", afterEdit: "ask", colorOrder: "keep" };
 const optimization = {
   id: "opt1",
   level: "group",
@@ -35,7 +35,7 @@ const optimization = {
   dontAsk: false,
   text: { fillEnds: [{ letter: 1, piece: 0, start: 0.25, end: 0.75 }] },
 };
-const optimizer = { preset: { id: "novastitch", rev: 1 }, linkMax: 3, hiddenRuns: true, runLength: 2.5, fillMargin: 1, manualSE: "ask", afterEdit: "ask", colorOrder: "keep" };
+const optimizer = { preset: { id: "novastitch.r", rev: 2 }, hiddenRuns: true, runLength: 2.5, fillMargin: 1, manualSE: "ask", afterEdit: "ask", colorOrder: "keep" };
 const base = {
   version: 1,
   name: "Ottimizzato",
@@ -57,11 +57,11 @@ const refused: [string, unknown][] = [
   ["an unknown level", doc({ optimizations: [{ ...optimization, level: "letter" }] })],
   ["an unknown status", doc({ optimizations: [{ ...optimization, status: "done" }] })],
   ["an empty algorithm", doc({ optimizations: [{ ...optimization, algorithm: "" }] })],
-  ["params not all there", doc({ optimizations: [{ ...optimization, params: { linkMax: 3 } }] })],
+  ["params not all there", doc({ optimizations: [{ ...optimization, params: { hiddenRuns: true } }] })],
   ["a fill end of letter 0 (letters count from 1)", doc({ optimizations: [{ ...optimization, text: { fillEnds: [{ letter: 0, piece: 0 }] } }] })],
   ["a fill end past the outline (start 1.5)", doc({ optimizations: [{ ...optimization, text: { fillEnds: [{ letter: 1, piece: 0, start: 1.5 }] } }] })],
   ["an unknown manualSE in the settings", doc({ optimizer: { manualSE: "maybe" } })],
-  ["a preset without rev", doc({ optimizer: { preset: { id: "novastitch" } } })],
+  ["a preset without rev", doc({ optimizer: { preset: { id: "novastitch.r" } } })],
 ];
 for (const [what, d] of refused) check(!validate(d), `the schema refuses ${what}`);
 

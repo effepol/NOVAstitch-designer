@@ -1908,8 +1908,13 @@ pub enum LockStyle {
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "camelCase", default)]
 pub struct MachineSettings {
-    /// Jumps longer than this become trims (mm).
+    /// Jumps longer than this become trims (mm). NOVAstitch (contract rev 1891): 10 mm
+    /// by default (Filum: 3); a value saved in a design is kept.
     pub trim_distance: f64,
+    /// NOVAstitch (contract rev 1891): a connection nobody chose up to this long (mm) is
+    /// always sewn through; longer (up to `trim_distance`) only when what is sewn later
+    /// covers it, else trimmed. Filum: 2 mm, fixed. Absent in a design: 3 mm.
+    pub sew_through: f64,
     /// Add tie-in/tie-off lock stitches.
     pub ties: bool,
     /// Lock stitch shapes at the start and the end of a stitch run
@@ -1959,7 +1964,8 @@ pub enum Cutter {
 impl Default for MachineSettings {
     fn default() -> Self {
         MachineSettings {
-            trim_distance: 3.0,
+            trim_distance: 10.0,
+            sew_through: 3.0,
             ties: true,
             lock_start: LockStyle::HalfStitch,
             lock_end: LockStyle::HalfStitch,
