@@ -1,4 +1,5 @@
 import { runImportSteps } from "../nova/core/registry";
+import { replaceAction } from "../nova/core/actionReplacement";
 import { withNewDesignLocks } from "../nova/core/newDesign";
 import { t, tn } from "../nova/i18n/filum";
 import { engine, type SvgText } from "../engine/client";
@@ -271,6 +272,8 @@ export async function exportDesign(format: string, opts: ExportOptions = {}, fil
 export async function optimizeOrder() {
   const s = useStore.getState();
   if (!s.doc.objects.length) return;
+  // NOVAstitch (contract rev 1888): a module's replacement (module r's optimizer) runs instead (nova/core/actionReplacement)
+  if (await replaceAction("optimizeOrder")) return;
   const r = await engine.optimize(s.doc);
   // the order applied to the design as it is now: edits made meanwhile stay, new objects go last
   s.commit((d) => {
