@@ -453,15 +453,17 @@ const charsOf = (letters: PlacedLetter[]): string[] => {
 // as the layout makes them (the font's order, no links of k), and keeps the choices by hand in the spec
 // for r to read. r says which letterings are its own through this hook; nothing registered: none.
 
-const owners = new Set<(spec: TextSpec) => boolean>();
-/** Module r: tell k which letterings r orders (true: k.rami leaves order and S/E to r). Returns the remover. */
-export function registerLetteringOwner(owns: (spec: TextSpec) => boolean): () => void {
+type Owns = (spec: TextSpec, doc: StitchDocument | undefined) => boolean;
+const owners = new Set<Owns>();
+/** Module r: tell k which letterings r orders (true: k.rami leaves order and S/E to r), from the spec and
+ *  the design the lettering goes into (the text pass's context; undefined where there is none). Returns the remover. */
+export function registerLetteringOwner(owns: Owns): () => void {
   owners.add(owns);
   return () => void owners.delete(owns);
 }
-const ownedElsewhere = (spec: TextSpec) => [...owners].some((owns) => owns(spec));
+const ownedElsewhere = (spec: TextSpec, doc: StitchDocument | undefined) => [...owners].some((owns) => owns(spec, doc));
 
-export function letteringPass(spec: TextSpec, objs: DesignObject[], before?: DesignObject[]): { objs: DesignObject[]; spec: TextSpec } {
+export function letteringPass(spec: TextSpec, objs: DesignObject[], before?: DesignObject[], doc?: StitchDocument): { objs: DesignObject[]; spec: TextSpec } {
   const letters = lettersOf(objs);
   if (!letters) return { objs, spec };
   keepBase(spec.group, letters);
@@ -477,7 +479,7 @@ export function letteringPass(spec: TextSpec, objs: DesignObject[], before?: Des
   }
   const next: TextSpec = nova === given ? spec : { ...spec, nova: nova as TextNova };
   // r orders this lettering: the letters as laid out, the choices by hand carried in the spec for r
-  const sewn = ownedElsewhere(spec) ? letters.map((l) => l.objs.map((o) => ({ ...o }))) : sewLettering(letters, nova);
+  const sewn = ownedElsewhere(spec, doc) ? letters.map((l) => l.objs.map((o) => ({ ...o }))) : sewLettering(letters, nova);
   const out = sewn.flatMap((group, i) => {
     const text = letters[i].objs[0].text!;
     // the links added inside a letter belong to it (its spec, its number and glyph); every object gets
