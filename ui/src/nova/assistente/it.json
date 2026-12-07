@@ -93,5 +93,11 @@
   "p.tool.underlay_fabric_adds": "Sottopunto spento, ma questo tessuto lo aggiunge lo stesso.",
   "p.tool.text_none": "Il programma non ha fatto lettere: niente è stato aggiunto.",
   "p.tool.text_not_found": "Nel disegno non c'è la scritta «{group}».",
-  "p.tool.text_nothing": "Manca cosa cambiare: text, font, height o le spaziature."
+  "p.tool.text_nothing": "Manca cosa cambiare: text, font, height o le spaziature.",
+  "p.tool.preview_empty": "Il disegno non ha punti da mostrare: niente da guardare.",
+  "p.tool.preview_no_area": "Con Indica non è segnata nessuna zona: l'utente trascina con il tasto I per segnarla.",
+  "p.tool.preview_zone_empty": "La zona ha larghezza o altezza zero.",
+  "p.tool.preview_zone_outside": "La zona è fuori dal telaio.",
+  "p.tool.preview_area_or_indicated": "Una zona sola: area oppure indicated, non tutte e due.",
+  "p.tool.preview_too_big": "L'immagine di {px} pixel è troppo grande per il collegamento: chiedila più piccola (max_px) o semplice (kind simple)."
 }

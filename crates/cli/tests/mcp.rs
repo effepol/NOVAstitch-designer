@@ -194,6 +194,26 @@ fn a_tool_reaches_the_open_program_and_its_answer_comes_back() {
 }
 
 #[test]
+fn a_picture_comes_back_as_an_image() {
+    let home = Home::new("picture");
+    let (_bridge, _seen) = program(&home.data_dir(), |tool, _| match tool {
+        "look_at_design" => Reply::Ok(json!({ "image": { "mime_type": "image/png", "data": "iVBORw0KGgo=" }, "kind": "realistic", "width": 1024, "height": 512 })),
+        _ => Reply::Refused(Refusal::new("unknown_tool", "no such tool")),
+    });
+    let mut m = Mcp::init(&home);
+    let r = m.call("look_at_design", json!({}));
+    assert_eq!(r["isError"], false, "{r}");
+    let content = r["content"].as_array().unwrap();
+    assert_eq!(content.len(), 2, "{r}");
+    assert_eq!(content[0], json!({ "type": "image", "data": "iVBORw0KGgo=", "mimeType": "image/png" }));
+    assert_eq!(content[1]["type"], "text");
+    assert!(text(&json!({ "content": [content[1].clone()] })).contains("1024"));
+    assert!(!content[1]["text"].as_str().unwrap().contains("iVBORw0KGgo"), "no base64 in the text");
+    assert_eq!(r["structuredContent"], json!({ "kind": "realistic", "width": 1024, "height": 512 }));
+    m.finish();
+}
+
+#[test]
 fn a_refusal_comes_back_with_its_reason() {
     let home = Home::new("refused");
     let _p = program(&home.data_dir(), |_, _| {
