@@ -1,0 +1,224 @@
+// Module r: the measure of a sewing plan, the one of module b's test bench (banco di prova dei
+// percorsi, codice/misura.mjs, 07/12), ported line by line. Contract rev 1902: every choice of the
+// optimizer is judged on the engine's real plan with this measure, never on a model of its own.
+//
+// - Trims: the plan's trim commands (the last one included).
+// - Jumps: moves without a trim, each with its length.
+// - Straight stitch that moves: the stitches of running objects that belong to a lettering or to a
+//   group (and the optimizer's passages -rpN), and the stitches the engine marks as travel. Running
+//   lines drawn as objects of their own do not count.
+// - Each stretch is tried at 5 points: covered if inside a satin column or a fill that has stitches
+//   after it; in sight otherwise; «over columns already sewn» if in sight and inside a column or a fill
+//   already finished. On a shape's edge (within 0.05 mm) a point counts as inside.
+
+import { FLAG, type DesignObject, type PlanData, type Vec2 } from "../../types";
+
+export interface PlanMeasure {
+  trims: number;
+  /** The jumps' lengths (mm). */
+  jumps: number[];
+  /** Straight stitch in sight (mm). */
+  sight: number;
+  /** Of which over columns or fills already sewn (mm). */
+  over: number;
+  /** Straight stitch covered (mm). */
+  covered: number;
+  stitches: number;
+  /** Continuous stretches (between trims). */
+  runs: number;
+  /** The longest straight stitch in sight in one go (mm): consecutive stitches in sight, end to end. */
+  longestSight: number;
+  /** The stretches, for the pictures. */
+  segments: { a: Vec2; b: Vec2; sight: boolean; over: boolean }[];
+}
+
+const TOL = 0.05;
+const CMD = FLAG.COMMANDS;
+
+const d2 = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+function segD(q: Vec2, a: Vec2, b: Vec2): number {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const L = dx * dx + dy * dy;
+  const t = L
+    ? Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L))
+    : 0;
+  return Math.hypot(q[0] - a[0] - t * dx, q[1] - a[1] - t * dy);
+}
+const nearPoly = (q: Vec2, poly: Vec2[]) =>
+  poly.some((a, i) => segD(q, a, poly[(i + 1) % poly.length]) <= TOL);
+function inPoly0(q: Vec2, poly: Vec2[]): boolean {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i];
+    const [xj, yj] = poly[j];
+    if (
+      yi > q[1] !== yj > q[1] &&
+      q[0] < ((xj - xi) * (q[1] - yi)) / (yj - yi) + xi
+    )
+      c = !c;
+  }
+  return c;
+}
+
+/** The shapes that cover: a satin (its two longest rails) and a fill (its rings, even-odd). */
+function shapesOf(
+  objects: readonly DesignObject[],
+): { k: number; test: (q: Vec2) => boolean }[] {
+  const shapes: { k: number; test: (q: Vec2) => boolean }[] = [];
+  objects.forEach((o, k) => {
+    const type = o.stitch.type as string;
+    if (type === "satin" || type === "layered3d") {
+      const r = [...o.paths]
+        .sort((a, b) => b.nodes.length - a.nodes.length)
+        .slice(0, 2)
+        .map((p) => p.nodes.map((n) => n.p));
+      if (r.length < 2) return;
+      let [a, b] = r;
+      if (
+        d2(a[0], b[0]) + d2(a[a.length - 1], b[b.length - 1]) >
+        d2(a[0], b[b.length - 1]) + d2(a[a.length - 1], b[0])
+      )
+        b = [...b].reverse();
+      const poly = [...a, ...[...b].reverse()];
+      shapes.push({ k, test: (q) => inPoly0(q, poly) || nearPoly(q, poly) });
+    } else if (type === "fill") {
+      const rings = o.paths.map((sp) => sp.nodes.map((n) => n.p));
+      shapes.push({
+        k,
+        test: (q) =>
+          rings.reduce((c, ring) => c !== inPoly0(q, ring), false) ||
+          rings.some((ring) => nearPoly(q, ring)),
+      });
+    }
+  });
+  return shapes;
+}
+
+/** Running stitch that moves the thread: part of a lettering or a group, or a passage of the optimizer. */
+const travelObject = (o: DesignObject | undefined) =>
+  !!o &&
+  o.stitch.type === "running" &&
+  !!(o.group || o.text || /-rp\d+$/.test(o.id));
+
+/** The measure of `plan`, the engine's plan of a design whose objects are `objects`. */
+export function measurePlan(
+  objects: readonly DesignObject[],
+  plan: PlanData,
+): PlanMeasure {
+  const n = plan.flags.length;
+  const X = (i: number) => plan.coords[2 * i];
+  const Y = (i: number) => plan.coords[2 * i + 1];
+  const shapes = shapesOf(objects);
+  // first and last top stitch (no underlay, no travel) of every object
+  const last = new Map<number, number>();
+  for (let i = 0; i < n; i++) {
+    const f = plan.flags[i];
+    if (f & (CMD | FLAG.UNDERLAY | FLAG.TRAVEL)) continue;
+    last.set(plan.objects[i], i);
+  }
+  const isTravel = (i: number) =>
+    !!(plan.flags[i] & FLAG.TRAVEL) || travelObject(objects[plan.objects[i]]);
+  const out: PlanMeasure = {
+    trims: 0,
+    jumps: [],
+    sight: 0,
+    over: 0,
+    covered: 0,
+    stitches: plan.stats.stitches,
+    runs: 0,
+    longestSight: 0,
+    segments: [],
+  };
+  let chain = 0;
+  let lastI: number | null = null;
+  let pend: { trim?: boolean; jump?: boolean; other?: boolean } | null = null;
+  let open = false;
+  for (let i = 0; i < n; i++) {
+    const f = plan.flags[i];
+    if (f & FLAG.TRIM) {
+      out.trims++;
+      pend = { ...(pend ?? {}), trim: true };
+      continue;
+    }
+    if (f & FLAG.JUMP) {
+      pend = { ...(pend ?? {}), jump: true };
+      continue;
+    }
+    if (f & CMD) {
+      pend = { ...(pend ?? {}), other: true };
+      continue;
+    }
+    const p: Vec2 = [X(i), Y(i)];
+    if (lastI !== null && pend && (pend.trim || pend.jump) && !pend.trim)
+      out.jumps.push(d2([X(lastI), Y(lastI)], p));
+    if (lastI === null || pend?.trim || pend?.other) {
+      if (open) out.runs++;
+      open = true;
+    } else if (!pend?.jump && isTravel(i)) {
+      const a: Vec2 = [X(lastI), Y(lastI)];
+      const L = d2(a, p);
+      let vis = 0;
+      let on = 0;
+      for (let t = 0.1; t < 1; t += 0.2) {
+        const q: Vec2 = [a[0] + (p[0] - a[0]) * t, a[1] + (p[1] - a[1]) * t];
+        const hit = shapes.filter((s) => s.test(q));
+        if (hit.some((s) => (last.get(s.k) ?? -1) > i)) continue;
+        vis += L / 5;
+        if (hit.some((s) => (last.get(s.k) ?? Infinity) < i)) on += L / 5;
+      }
+      out.sight += vis;
+      out.over += on;
+      out.covered += L - vis;
+      out.segments.push({ a, b: p, sight: vis > 1e-9, over: on > 1e-9 });
+      chain = vis > 1e-9 ? chain + vis : 0;
+      out.longestSight = Math.max(out.longestSight, chain);
+    } else chain = 0;
+    pend = null;
+    lastI = i;
+  }
+  if (open) out.runs++;
+  return out;
+}
+
+/**
+ * The criterion, in its order (contract «Percorsi ottimizzati»: trims, jumps, straight stitch in
+ * sight): <0 when a is better. Stitch over columns already sewn is a bound of its own (better()).
+ */
+export function comparePlans(a: PlanMeasure, b: PlanMeasure): number {
+  const keys: ((m: PlanMeasure) => number)[] = [
+    (m) => m.trims,
+    (m) => m.jumps.length,
+    (m) => m.sight,
+  ];
+  for (const k of keys) {
+    const d = k(a) - k(b);
+    if (Math.abs(d) > 0.05) return d;
+  }
+  return 0;
+}
+
+/**
+ * Whether `a` is kept over `b`: better by the criterion, never more over columns already sewn (rule
+ * of zero, rev 1898), and no straight stitch in sight in one go longer than «Cucitura dritta fino a»
+ * (`sewThrough`) unless today's plan has one as long (rev 1891: in sight beyond it, a trim).
+ */
+export const better = (
+  a: PlanMeasure,
+  b: PlanMeasure,
+  sewThrough = 3,
+): boolean =>
+  comparePlans(a, b) < 0 &&
+  a.over <= b.over + 0.05 &&
+  a.longestSight <= Math.max(sewThrough, b.longestSight) + 0.05;
+
+/** Rounded as the bench reports it. */
+export const benchNumbers = (m: PlanMeasure) => ({
+  rasafili: m.trims,
+  salti: m.jumps.map((v) => +v.toFixed(1)),
+  vista: +m.sight.toFixed(1),
+  sopra: +m.over.toFixed(1),
+  coperto: +m.covered.toFixed(1),
+  punti: m.stitches,
+  tratti: m.runs,
+});
