@@ -101,5 +101,8 @@
   "core.text.font_not_found": "Il font «{font}» non c'è o non si apre",
   "core.text.no_letters": "Il font «{font}» non ha le lettere di questo testo",
   "core.text.not_found": "Nel disegno non c'è la scritta «{id}»",
-  "core.text.changed": "La scritta è cambiata mentre si preparavano le lettere: niente è stato fatto"
+  "core.text.changed": "La scritta è cambiata mentre si preparavano le lettere: niente è stato fatto",
+  "core.machine.sew_through": "Cucitura dritta fino a",
+  "core.machine.sew_through_title": "Un collegamento più corto si cuce sempre; più lungo, fino al rasafilo, solo se lo copre ciò che si cuce dopo",
+  "core.unit.mm": "mm"
 }

@@ -1,5 +1,5 @@
-// Module p, phase 4, block 3: the chat's panel. 1 registered in the left column (from the View menu) with
-// its button in the bar, which opens and closes it; removed: gone; 2 empty: the hint, «Invia» off until
+// Module p, phase 4, blocks 3-4: the chat's panel. 1 registered in the left column (from the View menu) with
+// its button in the rail's corner (block 4), which opens and closes it; removed: gone; 2 empty: the hint, «Invia» off until
 // something is written; 3 a conversation: the user's message, the model's words, the tools used (✓, ✗ with
 // the reason), the notes; the model's name; 4 while it works: «Ferma» in place of «Invia», what it is doing,
 // «Nuova chat» off; 5 in English. (The window's check, chat-finestra.mjs, types and sends for real.)
@@ -8,7 +8,7 @@ import { check, done } from "../core/testkit";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { setLanguage } from "../core/i18n";
-import { menuItems, panels, toolbarButtons } from "../core/registry";
+import { menuItems, panels, railCorner, registerRailCorner, toolbarButtons } from "../core/registry";
 import { isPanelOpen } from "../core/openPanels";
 import { CHAT_PANEL, installChatPanel } from "./install";
 import { ChatPanel } from "./ChatPanel";
@@ -29,16 +29,21 @@ async function main() {
   // 1 the panel and its button
   const off = installChatPanel(chat);
   const panel = panels().find((p) => p.id === CHAT_PANEL);
-  const button = toolbarButtons().find((b) => b.id === CHAT_PANEL);
+  const button = railCorner().find((b) => b.id === CHAT_PANEL);
   check(!!panel && panel.module === "p" && !panel.fixed && !!panel.icon, "1 the chat's panel, module p, not fixed (opened from View)");
   check(menuItems().some((m) => m.id === `${CHAT_PANEL}.open` && m.menu === "View"), "  in the View menu");
-  check(!!button && button.label === "p.bar.chat" && (button.order ?? 0) >= 0, "  its button in the bar");
+  check(!!button && button.module === "p" && button.label === "p.bar.chat" && button.icon === panel!.icon, "  its button in the rail's corner, the chat's icon");
+  const offT = registerRailCorner({ id: "k.fontCreator", module: "k", label: "p.bar.chat", icon: panel!.icon!, order: 10, run: () => {} });
+  const ids = railCorner().map((b) => b.id);
+  check(ids.indexOf(CHAT_PANEL) < ids.indexOf("k.fontCreator"), "  above the Font Creator's T (order 10)");
+  offT();
+  check(!toolbarButtons().some((b) => b.id === CHAT_PANEL), "  no longer in the top bar");
   button!.run();
   check(isPanelOpen(CHAT_PANEL) && button!.active!(), "  the button opens it");
   button!.run();
   check(!isPanelOpen(CHAT_PANEL) && !button!.active!(), "  and closes it");
   off();
-  check(!panels().some((p) => p.id === CHAT_PANEL) && !toolbarButtons().some((b) => b.id === CHAT_PANEL), "  removed: gone");
+  check(!panels().some((p) => p.id === CHAT_PANEL) && !railCorner().some((b) => b.id === CHAT_PANEL), "  removed: gone");
 
   const draw = (state?: Partial<ChatState>) => {
     const c = new Chat(deps);

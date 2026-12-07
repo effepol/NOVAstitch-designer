@@ -101,5 +101,8 @@
   "core.text.font_not_found": "The font “{font}” is not there or does not open",
   "core.text.no_letters": "The font “{font}” has no letters for this text",
   "core.text.not_found": "There is no lettering “{id}” in the design",
-  "core.text.changed": "The lettering changed while its letters were made: nothing was done"
+  "core.text.changed": "The lettering changed while its letters were made: nothing was done",
+  "core.machine.sew_through": "Sew through up to",
+  "core.machine.sew_through_title": "A shorter connection is always sewn through; a longer one, up to the trim distance, only when what is sewn later covers it",
+  "core.unit.mm": "mm"
 }
