@@ -122,4 +122,4 @@ pull request, in the same change that makes it (Architect, 25/11).
 | 07/12/2026 | A joined satin starts where its link arrives and ends on its last cover row, a step (≤ 0.2 mm) from the next link | #311, #315 |
 | 07/12/2026 | After a force lock the next connection follows the automatic rule: a long one is trimmed, with no second lock | #316 |
 | 07/12/2026 | Thresholds: sewn through up to 3 mm (`sewThrough`, new); 3–10 mm sewn when covered, trimmed when visible; trimmed over 10 mm (`trimDistance` 10 by default, was 3; values saved in a design are kept); a sewn connection over the sew-through length is sewn in running stitches of 2.5 mm, and the rule holds within an object too | #318 |
-| 07/12/2026 | New designs take the user's base values for `sewThrough` and `trimDistance` (Machine section ▸ «Use as the base for new designs»), over the machine chosen for new designs; saved designs keep their own | this PR |
+| 07/12/2026 | New designs take the user's base values for `sewThrough` and `trimDistance` (Machine section ▸ «Use as the base for new designs»), over the machine chosen for new designs; saved designs keep their own | #332 |
