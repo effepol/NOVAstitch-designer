@@ -635,8 +635,23 @@ export interface NovaDocument {
   mode?: NovaMode;
   /** A project born from, or in the middle of, a lesson. */
   lesson?: LessonState | null;
+  /** The path optimizer's settings (module r; agreement of modules a and r), set from the Machine
+   *  section's rows a module registers (nova/core/machineSettings). Absent: the preset's values. */
+  optimizer?: NovaOptimizer;
   /** Extended fields of third parties, keys with a prefix ("org.example.field"). */
   ext?: Record<string, unknown>;
+}
+
+/** NOVAstitch: module r's optimizer settings in the design (nsd.schema.json, nova.optimizer). No linkMax since
+ *  contract rev 1896: the optimizer's connections use the machine's sewThrough. */
+export interface NovaOptimizer {
+  preset?: { id: string; rev: number };
+  hiddenRuns?: boolean;
+  runLength?: number;
+  fillMargin?: number;
+  manualSE?: string;
+  afterEdit?: string;
+  colorOrder?: string;
 }
 
 export type NovaMode = "assisted" | "studio";

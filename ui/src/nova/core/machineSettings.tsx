@@ -1,0 +1,130 @@
+// Rows a module adds to the Machine section of the Design tab (module 0; contract rev 1888, for module r's
+// optimizer). Each row edits one value of the design's nova.optimizer: a number, a switch or a choice.
+// The value is saved with the design (one commit, one Undo step); absent in the design, the row shows the
+// entry's default. Rows appear in their own section, after Filum's, in `order`; nothing registered,
+// nothing is shown and the Design tab is as before.
+
+import { useSyncExternalStore } from "react";
+import type { NovaOptimizer } from "../../types";
+import { useStore } from "../../store";
+import { Num, Row, Section, Toggle } from "../../components/ui";
+import { t as filumT } from "../i18n/filum";
+import { t } from "./i18n";
+
+type Key = Exclude<keyof NovaOptimizer, "preset">;
+
+interface Base {
+  /** "<module>.<name>", unique. */
+  id: string;
+  module: string;
+  /** Lower first; equal orders keep the order of registration. */
+  order?: number;
+  /** The field of doc.nova.optimizer the row edits. */
+  key: Key;
+  /** Label and tooltip: keys of the module's texts (or plain text). */
+  label: string;
+  title?: string;
+}
+export type MachineSettingEntry =
+  | (Base & { kind: "number"; default: number; unit?: string; step?: number; min?: number; max?: number; digits?: number })
+  | (Base & { kind: "boolean"; default: boolean })
+  | (Base & { kind: "choice"; default: string; options: { value: string; label: string }[] });
+
+const entries = new Map<string, MachineSettingEntry & { seq: number }>();
+let seq = 0;
+let version = 0;
+const listeners = new Set<() => void>();
+const changed = () => {
+  version++;
+  for (const f of [...listeners]) f();
+};
+
+/** Register a row; returns the function that removes it. */
+export function registerMachineSetting(e: MachineSettingEntry): () => void {
+  const had = entries.get(e.id);
+  if (had) throw new Error(`Machine setting "${e.id}" from module "${e.module}": the id is already registered by module "${had.module}"`);
+  const taken = [...entries.values()].find((x) => x.key === e.key);
+  if (taken) throw new Error(`Machine setting "${e.id}" from module "${e.module}": nova.optimizer.${e.key} is already edited by "${taken.id}"`);
+  const item = { ...e, seq: seq++ };
+  entries.set(e.id, item);
+  changed();
+  return () => {
+    if (entries.get(e.id) === item) {
+      entries.delete(e.id);
+      changed();
+    }
+  };
+}
+
+/** The rows in the order they are shown. */
+export const machineSettings = (): MachineSettingEntry[] =>
+  [...entries.values()].sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.seq - b.seq);
+
+/** The value a row shows: the design's, else the entry's default. */
+export function machineSettingValue(e: MachineSettingEntry, o: NovaOptimizer | undefined): number | boolean | string {
+  const v = o?.[e.key];
+  return v === undefined ? e.default : (v as number | boolean | string);
+}
+
+/** Set one value of nova.optimizer in the design (one commit). */
+export function setMachineSetting(key: Key, v: number | boolean | string): void {
+  useStore.getState().commit((d) => ({ ...d, nova: { ...d.nova!, schemaVersion: d.nova?.schemaVersion ?? 1, optimizer: { ...d.nova?.optimizer, [key]: v } } }));
+}
+
+const text = (k: string) => {
+  const a = t(k);
+  return a !== k ? a : filumT(k);
+};
+
+/** The section with the registered rows (in MachineSettings, after Filum's sections). */
+export function NovaMachineSettings() {
+  useMachineSettingsChanged();
+  if (!machineSettings().length) return null;
+  return (
+    <div data-nova="0.machine-settings" style={{ display: "contents" }}>
+      <Section title={t("core.machine.optimizer")} defaultOpen={false}>
+        <MachineSettingRows />
+      </Section>
+    </div>
+  );
+}
+
+/** The registered rows, with the design's values. */
+export function MachineSettingRows() {
+  useMachineSettingsChanged();
+  const o = useStore((s) => s.doc.nova?.optimizer);
+  return (
+    <>
+      {machineSettings().map((e) => {
+        const v = machineSettingValue(e, o);
+        return (
+          <span key={e.id} data-nova={e.module} style={{ display: "contents" }}>
+            <Row label={text(e.label)} title={e.title ? text(e.title) : undefined}>
+              {e.kind === "number" ? (
+                <Num value={v as number} unit={e.unit} step={e.step} min={e.min} max={e.max} digits={e.digits} onChange={(x) => setMachineSetting(e.key, x)} />
+              ) : e.kind === "boolean" ? (
+                <Toggle on={v as boolean} onChange={(x) => setMachineSetting(e.key, x)} />
+              ) : (
+                <select className="select" value={v as string} onChange={(ev) => setMachineSetting(e.key, ev.target.value)}>
+                  {e.options.map((op) => (
+                    <option key={op.value} value={op.value}>
+                      {text(op.label)}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Row>
+          </span>
+        );
+      })}
+    </>
+  );
+}
+
+function useMachineSettingsChanged() {
+  useSyncExternalStore(
+    (f) => (listeners.add(f), () => void listeners.delete(f)),
+    () => version,
+    () => version,
+  );
+}
