@@ -642,10 +642,10 @@ export interface NovaDocument {
   ext?: Record<string, unknown>;
 }
 
-/** NOVAstitch: module r's optimizer settings in the design (nsd.schema.json, nova.optimizer). */
+/** NOVAstitch: module r's optimizer settings in the design (nsd.schema.json, nova.optimizer). No linkMax since
+ *  contract rev 1896: the optimizer's connections use the machine's sewThrough. */
 export interface NovaOptimizer {
   preset?: { id: string; rev: number };
-  linkMax?: number;
   hiddenRuns?: boolean;
   runLength?: number;
   fillMargin?: number;

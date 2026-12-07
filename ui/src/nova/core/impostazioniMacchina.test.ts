@@ -28,14 +28,14 @@ check(/<NovaMachineSettings \/>\s*<\/>\s*\);\s*\}\s*$/.test(src("components", "M
 // m.2
 const offs = [
   registerMachineSetting({ id: "r.colorOrder", module: "r", order: 3, key: "colorOrder", label: "Ordine dei colori", kind: "choice", default: "keep", options: [{ value: "keep", label: "Tieni" }, { value: "best", label: "Migliore" }] }),
-  registerMachineSetting({ id: "r.linkMax", module: "r", order: 1, key: "linkMax", label: "Collegamento massimo", title: "fino a", kind: "number", default: 3, unit: "mm", step: 0.5, min: 0 }),
+  registerMachineSetting({ id: "r.runLength", module: "r", order: 1, key: "runLength", label: "Lunghezza del percorso", title: "fino a", kind: "number", default: 3, unit: "mm", step: 0.5, min: 0 }),
   registerMachineSetting({ id: "r.hiddenRuns", module: "r", order: 2, key: "hiddenRuns", label: "Percorsi nascosti", kind: "boolean", default: true }),
 ];
 const html = panel();
 check(/data-nova="0\.machine-settings"/.test(html), "m.2 registered: a section of its own in the Machine settings");
 const r = rows();
 const at = (s: string) => r.indexOf(s);
-check(at("Collegamento massimo") >= 0 && at("Collegamento massimo") < at("Percorsi nascosti") && at("Percorsi nascosti") < at("Ordine dei colori"), "m.2 the rows in their order");
+check(at("Lunghezza del percorso") >= 0 && at("Lunghezza del percorso") < at("Percorsi nascosti") && at("Percorsi nascosti") < at("Ordine dei colori"), "m.2 the rows in their order");
 check((r.match(/data-nova="r"/g) ?? []).length === 3, "m.2 each row marked with its module");
 check(/<select class="select"><option value="keep" selected="">Tieni<\/option><option value="best">Migliore<\/option><\/select>/.test(r), "m.2 a choice: a list with its options");
 check(/class="toggle on"/.test(r), "m.2 a switch");
@@ -43,7 +43,7 @@ check(/class="toggle on"/.test(r), "m.2 a switch");
 // m.3
 const [lm, hr, co] = [machineSettings()[0], machineSettings()[1], machineSettings()[2]];
 check(machineSettingValue(lm, undefined) === 3 && machineSettingValue(hr, {}) === true && machineSettingValue(co, {}) === "keep", "m.3 absent in the design: the defaults");
-useStore.getState().setDoc({ ...emptyDoc(), nova: { schemaVersion: 1, optimizer: { preset: { id: "novastitch", rev: 1 }, linkMax: 2.5, hiddenRuns: false } } });
+useStore.getState().setDoc({ ...emptyDoc(), nova: { schemaVersion: 1, optimizer: { preset: { id: "novastitch", rev: 1 }, runLength: 2.5, hiddenRuns: false } } });
 const now = useStore.getState().doc.nova?.optimizer;
 check(machineSettingValue(lm, now) === 2.5 && machineSettingValue(hr, now) === false && machineSettingValue(co, now) === "keep", "m.3 present: the design's values (absent ones: the defaults)");
 
@@ -51,7 +51,7 @@ check(machineSettingValue(lm, now) === 2.5 && machineSettingValue(hr, now) === f
 const past = useStore.getState().past.length;
 setMachineSetting("colorOrder", "best");
 const o = useStore.getState().doc.nova?.optimizer;
-check(o?.colorOrder === "best" && o?.linkMax === 2.5 && o?.preset?.id === "novastitch", "m.4 a change into nova.optimizer, the other fields kept");
+check(o?.colorOrder === "best" && o?.runLength === 2.5 && o?.preset?.id === "novastitch", "m.4 a change into nova.optimizer, the other fields kept");
 check(useStore.getState().past.length === past + 1, "m.4 one commit: one Undo step");
 check(machineSettingValue(co, useStore.getState().doc.nova?.optimizer) === "best", "m.4 the row's value is the new one");
 
@@ -64,8 +64,8 @@ const refused = (f: () => void) => {
     return true;
   }
 };
-check(refused(() => registerMachineSetting({ id: "r.linkMax", module: "x", key: "runLength", label: "x", kind: "number", default: 1 })), "m.5 the same id twice is refused");
-check(refused(() => registerMachineSetting({ id: "x.link", module: "x", key: "linkMax", label: "x", kind: "number", default: 1 })), "m.5 the same field twice is refused");
+check(refused(() => registerMachineSetting({ id: "r.runLength", module: "x", key: "fillMargin", label: "x", kind: "number", default: 1 })), "m.5 the same id twice is refused");
+check(refused(() => registerMachineSetting({ id: "x.run", module: "x", key: "runLength", label: "x", kind: "number", default: 1 })), "m.5 the same field twice is refused");
 offs.forEach((f) => f());
 useStore.getState().setDoc({ ...emptyDoc() });
 check(machineSettings().length === 0 && panel() === today, "m.5 removed: the panel as before");
