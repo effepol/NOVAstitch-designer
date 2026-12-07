@@ -23,3 +23,7 @@ tauri-plugin-single-instance = "2"
 # NOVAstitch module p (05/12): the assistant bridge (src/nova_ponte.rs)
 nova-ponte = { path = "../crates/nova-ponte" }
 serde_json.workspace = true
+# NOVAstitch module p, phase 4 (Architect, 07/12): the chat's calls to the models (crates/nova-chat) and
+# the key in the system's keychain (Windows: Credential Manager; macOS: Keychain; Linux: Secret Service)
+nova-chat = { path = "../crates/nova-chat" }
+keyring = { version = "3.6", default-features = false, features = ["windows-native", "apple-native", "sync-secret-service", "crypto-rust"] }
