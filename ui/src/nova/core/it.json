@@ -65,5 +65,7 @@
   "core.guide.line": "Linea guida",
   "core.guide.line_break": "Linea guida · Maiusc: spezza la curva",
   "core.route.routed": "{name} (percorso automatico)",
-  "core.route.redwork": "{name} (redwork)"
+  "core.route.redwork": "{name} (redwork)",
+  "core.action.changed_meanwhile": "Il disegno è cambiato durante il calcolo: non ho applicato niente. Riprova.",
+  "core.action.failed": "Non riuscito: {message}"
 }

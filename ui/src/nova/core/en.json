@@ -65,5 +65,7 @@
   "core.guide.line": "Guide line",
   "core.guide.line_break": "Guide line · Shift: break the curve",
   "core.route.routed": "{name} (routed)",
-  "core.route.redwork": "{name} (redwork)"
+  "core.route.redwork": "{name} (redwork)",
+  "core.action.changed_meanwhile": "The design changed during the computation: nothing applied. Try again.",
+  "core.action.failed": "Failed: {message}"
 }
