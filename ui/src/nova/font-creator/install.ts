@@ -4,7 +4,7 @@
 // is open; the corner at the foot of the tool rail (06/12).
 
 import { createElement } from "react";
-import type { DesignObject } from "../../types";
+import type { DesignObject, StitchDocument } from "../../types";
 import { Type } from "lucide-react";
 import "./texts";
 import { registerCanvasLayer, registerMenuItem, registerPanel, registerRailCorner } from "../core/registry";
@@ -45,7 +45,7 @@ export function install(): () => void {
     // the fonts saved in FONT, in the lettering (k.25)
     registerUserFonts(fontStore),
     // the lettering «a rami»: each letter sewn as a group, right after the layout (module 0's text pass, 06/12)
-    registerTextPass({ id: "k.rami", module: "k", pass: (spec, objects, { before }) => letteringPass(spec, objects, before as DesignObject[] | undefined).objs }),
+    registerTextPass({ id: "k.rami", module: "k", pass: (spec, objects, ctx) => letteringPass(spec, objects, ctx.before as DesignObject[] | undefined, (ctx as { doc?: StitchDocument }).doc).objs }),
     // its section in a lettering's properties, after Stitches (module 0's slot)
     registerSlot({ id: "k.rami", module: "k", slot: "lettering", Component: LetteringSection }),
     // the commands of module b's row menu and markers (06/12, agreed with b)

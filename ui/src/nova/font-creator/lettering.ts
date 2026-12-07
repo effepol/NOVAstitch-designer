@@ -341,17 +341,34 @@ function insideSatin(p: Vec2, rails: [Vec2[], Vec2[]]): boolean {
  *  would pass over columns already sewn, so they go, and the satins are sewn with links of their own
  *  (rtl.ts, sewnSatins: under a column still to be sewn). Only when every other piece is a satin. */
 export function withoutTravel(objs: DesignObject[]): DesignObject[] {
+  const travel = travelRuns(objs);
+  if (!travel.length) return objs;
+  const ids = new Set(travel.map((t) => t.id));
+  return objs.filter((o) => !ids.has(o.id));
+}
+
+/** The font's own travel runs of a letter, each with the satins it lies in (their ids); none when a
+ *  running piece of the letter leaves the satins (then it is the letter's own line, not a travel run). */
+export function travelRuns(objs: DesignObject[]): { id: string; in: string[] }[] {
   const sewn = sewnOf(objs);
-  const satins = sewn.map((o) => satinRails(o)).filter((r): r is [Vec2[], Vec2[]] => !!r);
-  if (!satins.length) return objs;
-  const travel = new Set<DesignObject>();
+  const satins = sewn
+    .map((o) => ({ id: o.id, r: satinRails(o) }))
+    .filter((x): x is { id: string; r: [Vec2[], Vec2[]] } => !!x.r)
+    .map((x) => {
+      const pts = [...x.r[0], ...x.r[1]];
+      const box = [Math.min(...pts.map((q) => q[0])) - INSIDE, Math.min(...pts.map((q) => q[1])) - INSIDE, Math.max(...pts.map((q) => q[0])) + INSIDE, Math.max(...pts.map((q) => q[1])) + INSIDE];
+      return { ...x, has: (p: Vec2) => p[0] >= box[0] && p[0] <= box[2] && p[1] >= box[1] && p[1] <= box[3] && insideSatin(p, x.r) };
+    });
+  if (!satins.length) return [];
+  const out: { id: string; in: string[] }[] = [];
   for (const o of sewn) {
     if (satinRails(o)) continue;
     const pts = lineOf(o);
-    if (!pts.length || !pts.every((p) => satins.some((r) => insideSatin(p, r)))) return objs;
-    travel.add(o);
+    const where = pts.map((p) => satins.filter((x) => x.has(p)).map((x) => x.id));
+    if (!pts.length || where.some((w) => !w.length)) return [];
+    out.push({ id: o.id, in: satins.map((x) => x.id).filter((id) => where.some((w) => w.includes(id))) });
   }
-  return travel.size ? objs.filter((o) => !travel.has(o)) : objs;
+  return out;
 }
 
 export function sewLetter(objs: DesignObject[], S: Vec2, E: Vec2): DesignObject[] {
@@ -429,7 +446,24 @@ const charsOf = (letters: PlacedLetter[]): string[] => {
  * spec (changed only when the choices by hand were renumbered or lost). Not an embroidery font, or
  * nothing to change: the same objects.
  */
-export function letteringPass(spec: TextSpec, objs: DesignObject[], before?: DesignObject[]): { objs: DesignObject[]; spec: TextSpec } {
+// --- module r's path optimizer: a lettering it optimizes is left to it (agreed with r, 07/12) -------
+//
+// When r has optimized a lettering (doc.nova.optimizations, by its group), r's own text pass
+// (r.lettering, after k.rami) chooses the order and the starts and ends: k.rami then gives the letters
+// as the layout makes them (the font's order, no links of k), and keeps the choices by hand in the spec
+// for r to read. r says which letterings are its own through this hook; nothing registered: none.
+
+type Owns = (spec: TextSpec, doc: StitchDocument | undefined) => boolean;
+const owners = new Set<Owns>();
+/** Module r: tell k which letterings r orders (true: k.rami leaves order and S/E to r), from the spec and
+ *  the design the lettering goes into (the text pass's context; undefined where there is none). Returns the remover. */
+export function registerLetteringOwner(owns: Owns): () => void {
+  owners.add(owns);
+  return () => void owners.delete(owns);
+}
+const ownedElsewhere = (spec: TextSpec, doc: StitchDocument | undefined) => [...owners].some((owns) => owns(spec, doc));
+
+export function letteringPass(spec: TextSpec, objs: DesignObject[], before?: DesignObject[], doc?: StitchDocument): { objs: DesignObject[]; spec: TextSpec } {
   const letters = lettersOf(objs);
   if (!letters) return { objs, spec };
   keepBase(spec.group, letters);
@@ -444,7 +478,8 @@ export function letteringPass(spec: TextSpec, objs: DesignObject[], before?: Des
     }
   }
   const next: TextSpec = nova === given ? spec : { ...spec, nova: nova as TextNova };
-  const sewn = sewLettering(letters, nova);
+  // r orders this lettering: the letters as laid out, the choices by hand carried in the spec for r
+  const sewn = ownedElsewhere(spec, doc) ? letters.map((l) => l.objs.map((o) => ({ ...o }))) : sewLettering(letters, nova);
   const out = sewn.flatMap((group, i) => {
     const text = letters[i].objs[0].text!;
     // the links added inside a letter belong to it (its spec, its number and glyph); every object gets
@@ -469,8 +504,9 @@ export function letteringPass(spec: TextSpec, objs: DesignObject[], before?: Des
 // (the font's pieces, in the font's order), so the commands work on the letters of the last layout
 // (baseLetters), not on the sewn objects.
 
-/** A link added inside a letter when it was sewn (it has no S/E of its own). */
-export const isLetterLink = (o: DesignObject): boolean => /-(ltr|rtl)\d+$/.test(o.id);
+/** A link added inside a letter when it was sewn (it has no S/E of its own): k's -ltrN/-rtlN, and the
+ *  runs module r's path optimizer adds (-rpN, agreed with r on 07/12). */
+export const isLetterLink = (o: DesignObject): boolean => /-(ltr|rtl|rp)\d+$/.test(o.id);
 
 const lineOfLetter = (objs: DesignObject[]) => sewnOf(objs).filter((o) => !isLetterLink(o));
 
