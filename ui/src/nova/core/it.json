@@ -67,5 +67,6 @@
   "core.route.routed": "{name} (percorso automatico)",
   "core.route.redwork": "{name} (redwork)",
   "core.machine.sew_through": "Cucitura dritta fino a",
-  "core.machine.sew_through_title": "Un collegamento più corto si cuce sempre; più lungo, fino al rasafilo, solo se lo copre ciò che si cuce dopo"
+  "core.machine.sew_through_title": "Un collegamento più corto si cuce sempre; più lungo, fino al rasafilo, solo se lo copre ciò che si cuce dopo",
+  "core.unit.mm": "mm"
 }

@@ -67,5 +67,6 @@
   "core.route.routed": "{name} (routed)",
   "core.route.redwork": "{name} (redwork)",
   "core.machine.sew_through": "Sew through up to",
-  "core.machine.sew_through_title": "A shorter connection is always sewn through; a longer one, up to the trim distance, only when what is sewn later covers it"
+  "core.machine.sew_through_title": "A shorter connection is always sewn through; a longer one, up to the trim distance, only when what is sewn later covers it",
+  "core.unit.mm": "mm"
 }
