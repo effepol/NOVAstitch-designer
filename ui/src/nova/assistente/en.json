@@ -169,5 +169,11 @@
   "p.chat.err.bad_answer": "An answer came that the program cannot read.",
   "p.chat.err.http": "Service error {status}.",
   "p.chat.err.keychain": "The system's keychain did not answer.",
-  "p.chat.err.other": "Something did not work."
+  "p.chat.err.other": "Something did not work.",
+  "p.chat.switch_off": "The assistant is off: switch it on in Preferences ▸ Assisted.",
+  "p.chat.no_vision": "{model} does not see images: it will not be able to look at the design.",
+  "p.chat.no_tools": "{model} does not use tools: it can answer, but not work on the design.",
+  "p.chat.stopped": "Stopped.",
+  "p.chat.limit": "Stopped after {n} rounds: write again to go on.",
+  "p.chat.max_tokens": "The answer was cut because it was too long."
 }

@@ -31,6 +31,9 @@ export interface Gate {
   /** Asks the user once; true = allowed. */
   askConsent(): Promise<boolean>;
   dragging(): boolean;
+  /** Phase 4: the program's own chat. The user writes in it, so no consent is asked, and the consent
+   * of the external chat app (MCP) is neither asked nor changed. */
+  inProgram?: boolean;
 }
 
 const tools = new Map<string, ToolFn>();
@@ -61,13 +64,13 @@ const refuse = (code: string, reason: string, field?: string): WindowReply => ({
 
 export async function handleRequest(req: WindowRequest, gate: Gate): Promise<WindowReply> {
   if (!gate.switchOn()) return refuse("switch_off", t("p.refuse.switch_off"));
-  if (consent === "ask") {
+  if (!gate.inProgram && consent === "ask") {
     // two requests at once share the one question
     asking ??= gate.askConsent().catch(() => false);
     const allowed = await asking;
     if (consent === "ask") consent = allowed ? "allowed" : "denied";
   }
-  if (consent === "denied") return refuse("consent", t("p.refuse.consent"));
+  if (!gate.inProgram && consent === "denied") return refuse("consent", t("p.refuse.consent"));
   const entry = toolEntry(req.tool);
   const fn = tools.get(req.tool);
   if (!entry || !fn) return refuse("unknown_tool", t("p.refuse.unknown_tool", { tool: req.tool }));

@@ -169,5 +169,11 @@
   "p.chat.err.bad_answer": "È arrivata una risposta che il programma non sa leggere.",
   "p.chat.err.http": "Errore del servizio {status}.",
   "p.chat.err.keychain": "Il portachiavi del sistema non ha risposto.",
-  "p.chat.err.other": "Qualcosa non ha funzionato."
+  "p.chat.err.other": "Qualcosa non ha funzionato.",
+  "p.chat.switch_off": "L'assistente è spento: accendilo in Preferenze ▸ Assistito.",
+  "p.chat.no_vision": "{model} non vede le immagini: non potrà guardare il disegno.",
+  "p.chat.no_tools": "{model} non usa gli strumenti: può rispondere, ma non lavorare sul disegno.",
+  "p.chat.stopped": "Fermato.",
+  "p.chat.limit": "Fermato dopo {n} giri: scrivi di nuovo per continuare.",
+  "p.chat.max_tokens": "La risposta è stata tagliata perché troppo lunga."
 }

@@ -91,3 +91,103 @@ pub async fn ask(http: &reqwest::Client, base: &str, key: &str, model: &str, que
     let answered = msg.get("model").and_then(Value::as_str).unwrap_or(model);
     Ok((answered.to_string(), text.trim().to_string()))
 }
+
+/// The models that take Anthropic's server-side fallback: if the model declines, the same request goes on
+/// with another model inside the same call (`fallbacks: "default"`, which picks it by the kind of refusal).
+const WITH_FALLBACK: [&str; 5] = ["claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5", "claude-fable-5-2", "claude-fable-5-1"];
+const FALLBACK_BETA: &str = "server-side-fallback-2026-07-01";
+
+fn image_block(i: &crate::turn::Image) -> Value {
+    json!({ "type": "image", "source": { "type": "base64", "media_type": i.mime_type, "data": i.data } })
+}
+
+/// The conversation as Claude reads it.
+pub(crate) fn messages(msgs: &[crate::turn::Msg]) -> Vec<Value> {
+    use crate::turn::{Msg, Part};
+    msgs.iter()
+        .map(|m| match m {
+            Msg::User { content } => json!({
+                "role": "user",
+                "content": content.iter().map(|p| match p {
+                    Part::Text { text } => json!({ "type": "text", "text": text }),
+                    Part::Image(i) => image_block(i),
+                }).collect::<Vec<_>>(),
+            }),
+            Msg::Assistant { text, calls, raw } => {
+                let content = match raw {
+                    Some(r @ Value::Array(_)) => r.clone(),
+                    _ => {
+                        let mut c = Vec::new();
+                        if !text.is_empty() {
+                            c.push(json!({ "type": "text", "text": text }));
+                        }
+                        c.extend(calls.iter().map(|k| json!({ "type": "tool_use", "id": k.id, "name": k.name, "input": k.args })));
+                        Value::Array(c)
+                    }
+                };
+                json!({ "role": "assistant", "content": content })
+            }
+            Msg::Tool { results } => json!({
+                "role": "user",
+                "content": results.iter().map(|r| {
+                    let mut content = vec![json!({ "type": "text", "text": r.text })];
+                    if let Some(i) = &r.image {
+                        content.push(image_block(i));
+                    }
+                    json!({ "type": "tool_result", "tool_use_id": r.id, "content": content, "is_error": !r.ok })
+                }).collect::<Vec<_>>(),
+            }),
+        })
+        .collect()
+}
+
+/// The request of one turn (separate from the call, for the tests).
+pub(crate) fn turn_body(model: &str, turn: &crate::turn::Turn) -> Value {
+    let mut body = json!({
+        "model": model,
+        "max_tokens": 16000,
+        // the instructions and the tools are the same at every turn: cached
+        "cache_control": { "type": "ephemeral" },
+        "system": turn.system,
+        "tools": turn.tools.iter().map(|t| json!({ "name": t.name, "description": t.description, "input_schema": t.input_schema })).collect::<Vec<_>>(),
+        "messages": messages(&turn.messages),
+    });
+    if WITH_FALLBACK.contains(&model) {
+        body["fallbacks"] = json!("default");
+    }
+    body
+}
+
+/// One turn of the chat.
+pub async fn turn(http: &reqwest::Client, base: &str, key: &str, model: &str, turn: &crate::turn::Turn) -> Result<crate::turn::Answer, ChatError> {
+    use crate::turn::{Answer, Call, Stop};
+    let mut req = http
+        .post(format!("{base}/v1/messages"))
+        .header("x-api-key", key)
+        .header("anthropic-version", ANTHROPIC_VERSION)
+        .json(&turn_body(model, turn))
+        .timeout(Duration::from_secs(300));
+    if WITH_FALLBACK.contains(&model) {
+        req = req.header("anthropic-beta", FALLBACK_BETA);
+    }
+    let resp = req.send().await.map_err(sent_error)?;
+    let msg = read_json(resp, api_error).await?;
+    if msg.get("stop_reason").and_then(Value::as_str) == Some("refusal") {
+        let why = msg.pointer("/stop_details/explanation").and_then(Value::as_str).unwrap_or("");
+        return Err(ChatError::new(ErrorCode::Refused).with_detail(why));
+    }
+    let content = msg.get("content").and_then(Value::as_array).ok_or_else(|| ChatError::new(ErrorCode::BadAnswer).with_detail(msg.to_string()))?;
+    let kind = |b: &Value, k: &str| b.get("type").and_then(Value::as_str) == Some(k);
+    let text = content.iter().filter(|b| kind(b, "text")).filter_map(|b| b.get("text").and_then(Value::as_str)).collect::<Vec<_>>().join("");
+    let calls: Vec<Call> = content
+        .iter()
+        .filter(|b| kind(b, "tool_use"))
+        .filter_map(|b| Some(Call { id: b.get("id")?.as_str()?.to_string(), name: b.get("name")?.as_str()?.to_string(), args: b.get("input").cloned().unwrap_or(json!({})) }))
+        .collect();
+    let stop = match msg.get("stop_reason").and_then(Value::as_str) {
+        Some("max_tokens") => Stop::MaxTokens,
+        _ if !calls.is_empty() => Stop::Tools,
+        _ => Stop::End,
+    };
+    Ok(Answer { text: text.trim().to_string(), calls, stop, model: msg.get("model").and_then(Value::as_str).unwrap_or(model).to_string(), raw: Value::Array(content.clone()) })
+}

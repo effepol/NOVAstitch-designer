@@ -82,3 +82,11 @@ pub async fn nova_chat_try<R: Runtime>(app: tauri::AppHandle<R>, connection: Con
     let http = app.state::<Http>().0.clone();
     nova_chat::try_it(&http, &connection, key.as_deref()).await
 }
+
+/// Block 2: one turn of the program's chat (the loop with the tools is the window's).
+#[tauri::command]
+pub async fn nova_chat_turn<R: Runtime>(app: tauri::AppHandle<R>, connection: Connection, turn: nova_chat::turn::Turn) -> Result<nova_chat::turn::Answer, ChatError> {
+    let key = saved_key(connection.provider)?;
+    let http = app.state::<Http>().0.clone();
+    nova_chat::turn(&http, &connection, key.as_deref(), &turn).await
+}

@@ -14,6 +14,8 @@ export interface DataFolder {
   ensureDir(dir: string): Promise<void>;
   exists(file: string): Promise<boolean>;
   write(file: string, text: string): Promise<void>;
+  /** Phase 4: the program's chat reads the two files (null: not there). */
+  read?(file: string): Promise<string | null>;
   reveal?(file: string): Promise<void>;
 }
 
@@ -45,6 +47,11 @@ export function tauriDataFolder(): DataFolder {
     async write(file, text) {
       const { writeTextFile, BaseDirectory } = await fs();
       await writeTextFile(file, text, { baseDir: BaseDirectory.AppConfig });
+    },
+    async read(file) {
+      const { exists, readTextFile, BaseDirectory } = await fs();
+      if (!(await exists(file, { baseDir: BaseDirectory.AppConfig }))) return null;
+      return readTextFile(file, { baseDir: BaseDirectory.AppConfig });
     },
     async reveal(file) {
       const { appConfigDir, join } = await import("@tauri-apps/api/path");

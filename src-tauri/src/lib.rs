@@ -83,7 +83,8 @@ pub fn run() {
             nova_chat::nova_chat_key_set,
             nova_chat::nova_chat_key_forget,
             nova_chat::nova_chat_models,
-            nova_chat::nova_chat_try
+            nova_chat::nova_chat_try,
+            nova_chat::nova_chat_turn
         ])
         .build(tauri::generate_context!())
         .expect("error while running Filum");
