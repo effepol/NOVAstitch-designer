@@ -460,6 +460,7 @@ function Inspector({ mainRef, stacked }: { mainRef: MainRef; stacked?: boolean }
             return (
               <button
                 key={s.title}
+                data-nova={s.nova}
                 className={`sec-tab${sections.active === s.title ? " on" : ""}${s.dim ? " dim" : ""}`}
                 title={s.title}
                 aria-label={s.title}
@@ -501,7 +502,7 @@ function Inspector({ mainRef, stacked }: { mainRef: MainRef; stacked?: boolean }
  * title matches stay whole, the rest hide.
  */
 function useSections(bodyRef: React.RefObject<HTMLDivElement | null>, query: string, tab: string) {
-  const [state, setState] = useState<{ list: { title: string; dim: boolean }[]; active: string | null; none: boolean }>({ list: [], active: null, none: false });
+  const [state, setState] = useState<{ list: { title: string; dim: boolean; nova?: string }[]; active: string | null; none: boolean }>({ list: [], active: null, none: false });
   const q = query.trim().toLowerCase();
   // a section picked on the rail stays lit while the panel scrolls to it
   const pin = useRef<{ title: string; until: number } | null>(null);
@@ -533,7 +534,8 @@ function useSections(bodyRef: React.RefObject<HTMLDivElement | null>, query: str
       raf = 0;
       filter(body, q);
       const tops = [...body.querySelectorAll<HTMLElement>('.section[data-depth="0"]')];
-      const list = tops.map((el) => ({ title: el.dataset.section ?? "", dim: el.hasAttribute("data-filtered") }));
+      // NOVAstitch: a module's section (inside data-nova) gives its mark to its button on the rail (rule i.3)
+      const list = tops.map((el) => ({ title: el.dataset.section ?? "", dim: el.hasAttribute("data-filtered"), nova: el.closest<HTMLElement>("[data-nova]")?.dataset.nova }));
       const none = !!q && list.every((x) => x.dim);
       setState((s) => (JSON.stringify(s.list) === JSON.stringify(list) && s.none === none ? s : { ...s, list, none }));
       spy();

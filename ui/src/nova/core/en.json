@@ -70,6 +70,7 @@
   "core.action.failed": "Failed: {message}",
   "core.action.running": "Working…",
   "core.machine.optimizer": "Path optimizer",
+  "core.section.ctrl_click_open_only_this": "Ctrl+click: open only this one",
   "core.machine.sew_through": "Sew through up to",
   "core.machine.sew_through_title": "A shorter connection is always sewn through; a longer one, up to the trim distance, only when what is sewn later covers it",
   "core.unit.mm": "mm"

@@ -13,6 +13,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { emptyDoc, useStore } from "../../store";
 import { MachineSettings } from "../../components/MachineSettings";
 import { MachineSettingRows, machineSettingValue, machineSettings, registerMachineSetting, setMachineSetting } from "./machineSettings";
+import { t as coreT } from "./i18n";
 
 const src = (...p: string[]) => readFileSync(path.join(process.cwd(), "src", ...p), "utf8");
 const panel = () => renderToStaticMarkup(createElement(MachineSettings));
@@ -32,7 +33,7 @@ const offs = [
   registerMachineSetting({ id: "r.hiddenRuns", module: "r", order: 2, key: "hiddenRuns", label: "Percorsi nascosti", kind: "boolean", default: true }),
 ];
 const html = panel();
-check(/data-nova="0\.machine-settings"/.test(html), "m.2 registered: a section of its own in the Machine settings");
+check(/data-nova="core"/.test(html) && html.includes(coreT("core.machine.optimizer")), "m.2 registered: a section of its own in the Machine settings, marked as module 0's (rule i.3)");
 const r = rows();
 const at = (s: string) => r.indexOf(s);
 check(at("Lunghezza del percorso") >= 0 && at("Lunghezza del percorso") < at("Percorsi nascosti") && at("Percorsi nascosti") < at("Ordine dei colori"), "m.2 the rows in their order");
