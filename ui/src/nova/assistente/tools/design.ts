@@ -12,6 +12,7 @@ import { sewingOf } from "./order";
 import { varietyOf } from "./varieties";
 import { underlayOf } from "./underlay";
 import { letterings } from "./text";
+import { splitGroups } from "./split";
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
 
@@ -50,6 +51,7 @@ export function readDesign(): Record<string, unknown> {
       underlay: underlayOf(o.stitch),
     })),
     letterings: letterings(d.objects),
+    split_groups: splitGroups(d),
     selection: s.selection,
     indicated: getIndicated(),
     styles: allStitchStyles().map((st) => ({ id: st.id, name: st.label, closed_shapes_only: isFillStyle(st) })),
