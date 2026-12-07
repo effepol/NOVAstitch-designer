@@ -83,6 +83,34 @@ fn tool_text(text: impl Into<String>, is_error: bool) -> Value {
     json!({ "content": [{ "type": "text", "text": text.into() }], "isError": is_error })
 }
 
+/// The program's answer as a tool result: its JSON as text and structured content. A picture
+/// (`image: {mime_type, data}`, look_at_design) goes to the model as an image block, before the text;
+/// its base64 is left out of the text and of the structured content.
+fn program_answer(mut v: Value) -> Value {
+    let image = match v.get_mut("image").and_then(|i| i.as_object_mut()) {
+        Some(img) => match (img.remove("data"), img.get("mime_type").and_then(|m| m.as_str()).map(str::to_string)) {
+            (Some(Value::String(data)), Some(mime)) => Some((data, mime)),
+            _ => None,
+        },
+        None => None,
+    };
+    if image.is_some() {
+        if let Some(o) = v.as_object_mut() {
+            o.remove("image");
+        }
+    }
+    let text = if let Value::String(s) = &v { s.clone() } else { v.to_string() };
+    let mut r = tool_text(text, false);
+    if let Some((data, mime)) = image {
+        let content = r["content"].as_array_mut().expect("tool_text has content");
+        content.insert(0, json!({ "type": "image", "data": data, "mimeType": mime }));
+    }
+    if v.is_object() {
+        r["structuredContent"] = v;
+    }
+    r
+}
+
 pub struct Server {
     data_dir: Option<PathBuf>,
     tools: Vec<Value>,
@@ -199,14 +227,7 @@ impl Server {
         let id = self.next_id.get();
         self.next_id.set(id + 1);
         match client::call(data_dir, id, name, args, CALL_TIMEOUT) {
-            Ok(v) => {
-                let text = if let Value::String(s) = &v { s.clone() } else { v.to_string() };
-                let mut r = tool_text(text, false);
-                if v.is_object() {
-                    r["structuredContent"] = v;
-                }
-                r
-            }
+            Ok(v) => program_answer(v),
             Err(CallError::NotOpen) => tool_text(
                 "NOVAstitch Designer non è aperto, oppure l'assistente è spento (Preferenze ▸ Assistito): niente è stato fatto. Chiedi all'utente di aprire il programma e accendere l'assistente. \
                  / NOVAstitch Designer is not open, or the assistant is off (Preferences ▸ Assisted): nothing was done. Ask the user to open the program and switch the assistant on.",

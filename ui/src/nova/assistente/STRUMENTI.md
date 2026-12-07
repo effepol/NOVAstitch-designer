@@ -215,6 +215,20 @@ The warnings of the open design, as the program's Warnings list shows them: leve
 | `wait_seconds` | number | no | min 1; max 40; predefinito `20` | How long to wait for the engine, in seconds (default 20). |
 | `include_info` | boolean | no | predefinito `false` | Also the information notes (level info). |
 
+## `look_at_design` — Guarda il disegno
+
+Dove: programma aperto, assistente acceso.
+
+A picture of the design as it is now, as it will be sewn (the engine's stitches, as the export's pictures draw them): kind realistic (the threads) or simple (flat lines, easier to follow directions and links). The whole design, or a zone in mm on the hoop (area), or the area the user marked with Indica (indicated: true). The longest side is max_px pixels (at most 1024). Waits for the engine at most wait_seconds. Look at it after a change to check it. Changes nothing.
+
+| Parametro | Tipo | Obbligatorio | Limiti e valori | Descrizione |
+|---|---|---|---|---|
+| `kind` | string | no | uno di: `realistic`, `simple`; predefinito `"realistic"` | realistic: the threads; simple: flat lines of the stitches. |
+| `area` | object | no | — | A zone {x, y, w, h} in mm on the hoop. Left out: the whole design. Not with indicated. |
+| `indicated` | boolean | no | — | true: the area the user marked with Indica. Not with area. |
+| `max_px` | integer | no | min 64; max 1024; predefinito `1024` | The picture's longest side, pixels. |
+| `wait_seconds` | number | no | min 1; max 40; predefinito `20` | How long to wait for the engine, in seconds (default 20). |
+
 ## `set_order` — Ordine di cucitura
 
 Dove: programma aperto, assistente acceso.

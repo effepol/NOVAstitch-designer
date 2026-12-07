@@ -537,6 +537,70 @@
       }
     },
     {
+      "name": "look_at_design",
+      "title": "Guarda il disegno",
+      "where": "program",
+      "description": "A picture of the design as it is now, as it will be sewn (the engine's stitches, as the export's pictures draw them): kind realistic (the threads) or simple (flat lines, easier to follow directions and links). The whole design, or a zone in mm on the hoop (area), or the area the user marked with Indica (indicated: true). The longest side is max_px pixels (at most 1024). Waits for the engine at most wait_seconds. Look at it after a change to check it. Changes nothing.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "realistic",
+              "simple"
+            ],
+            "default": "realistic",
+            "description": "realistic: the threads; simple: flat lines of the stitches."
+          },
+          "area": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "w": {
+                "type": "number"
+              },
+              "h": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "w",
+              "h"
+            ],
+            "additionalProperties": false,
+            "description": "A zone {x, y, w, h} in mm on the hoop. Left out: the whole design. Not with indicated."
+          },
+          "indicated": {
+            "type": "boolean",
+            "description": "true: the area the user marked with Indica. Not with area."
+          },
+          "max_px": {
+            "type": "integer",
+            "minimum": 64,
+            "maximum": 1024,
+            "default": 1024,
+            "description": "The picture's longest side, pixels."
+          },
+          "wait_seconds": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 40,
+            "default": 20,
+            "description": "How long to wait for the engine, in seconds (default 20)."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "set_order",
       "title": "Ordine di cucitura",
       "where": "program",

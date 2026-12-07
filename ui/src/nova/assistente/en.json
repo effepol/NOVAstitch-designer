@@ -93,5 +93,11 @@
   "p.tool.underlay_fabric_adds": "Underlay off, but this fabric adds it all the same.",
   "p.tool.text_none": "The program made no letters: nothing was added.",
   "p.tool.text_not_found": "There is no lettering “{group}” in the design.",
-  "p.tool.text_nothing": "Nothing to change: give text, font, height or the spacings."
+  "p.tool.text_nothing": "Nothing to change: give text, font, height or the spacings.",
+  "p.tool.preview_empty": "The design has no stitches to show: nothing to look at.",
+  "p.tool.preview_no_area": "No area is marked with Indica: the user drags with the I key to mark one.",
+  "p.tool.preview_zone_empty": "The zone has zero width or height.",
+  "p.tool.preview_zone_outside": "The zone is outside the hoop.",
+  "p.tool.preview_area_or_indicated": "One zone only: area or indicated, not both.",
+  "p.tool.preview_too_big": "The {px} pixel picture is too big for the connection: ask for a smaller one (max_px) or a simple one (kind simple)."
 }

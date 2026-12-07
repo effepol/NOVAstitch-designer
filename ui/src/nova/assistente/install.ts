@@ -18,6 +18,7 @@ import { readWarnings, stitchCount } from "./tools/plan";
 import { setConnection, setOrder, setStartEnd, setTies } from "./tools/order";
 import { listVarieties, setVariety } from "./tools/varieties";
 import { setUnderlay } from "./tools/underlay";
+import { lookAtDesign } from "./tools/preview";
 import { addText, listFonts, setText } from "./tools/text";
 import { exportDesign, saveAsNewFile } from "./tools/files";
 import { programStatus } from "./tools/status";
@@ -45,6 +46,7 @@ export function installTools(): () => void {
     registerTool("set_text", setText),
     registerTool("stitch_count", (a) => stitchCount(a)),
     registerTool("read_warnings", (a) => readWarnings(a)),
+    registerTool("look_at_design", (a) => lookAtDesign(a)),
     registerTool("set_order", setOrder),
     registerTool("set_start_end", setStartEnd),
     registerTool("set_ties", setTies),
