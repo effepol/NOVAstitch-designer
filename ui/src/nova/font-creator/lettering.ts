@@ -261,9 +261,33 @@ export function continuous(objs: DesignObject[]): boolean {
     if (s[k].link === "jump" || s[k].trimAfter) return false;
     const a = endsOf(s[k]);
     const b = endsOf(s[k + 1]);
-    if (!a || !b || len(sub(a[1], b[0])) > CONTINUOUS) return false;
+    if (!a || !b || gap(s[k], a[1], s[k + 1], b[0]) > CONTINUOUS) return false;
   }
   return true;
+}
+
+/** A satin's first or last rung, from rail to rail. */
+function rung(o: DesignObject, last: boolean): [Vec2, Vec2] | null {
+  const r = satinRails(o);
+  if (!r || !r[0].length || !r[1].length) return null;
+  const atEnd = last !== !!(o.stitch as { reverse?: boolean }).reverse;
+  return atEnd ? [r[0][r[0].length - 1], r[1][r[1].length - 1]] : [r[0][0], r[1][0]];
+}
+function toRung(p: Vec2, [a, b]: [Vec2, Vec2]): number {
+  const e = sub(b, a);
+  const l2 = e[0] * e[0] + e[1] * e[1];
+  const t = l2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * e[0] + (p[1] - a[1]) * e[1]) / l2)) : 0;
+  return len(sub(p, [a[0] + e[0] * t, a[1] + e[1] * t]));
+}
+/** How far one piece's end is from the next one's start: a satin ends and starts on a whole rung, and
+ *  the font's travel run beside it starts anywhere along that rung (AGS Garamond: up to 1 mm from the middle). */
+function gap(o: DesignObject, end: Vec2, next: DesignObject, start: Vec2): number {
+  let d = len(sub(end, start));
+  const r0 = rung(o, true);
+  if (r0) d = Math.min(d, toRung(start, r0));
+  const r1 = rung(next, false);
+  if (r1) d = Math.min(d, toRung(end, r1));
+  return d;
 }
 
 // The letters already sewn: the same glyph with the same S/E, wherever it stands, is not sewn again
@@ -299,6 +323,37 @@ function keyOf(objs: DesignObject[], S: Vec2, E: Vec2, origin: Vec2): string {
  * A letter sewn from S to E: the font's order when the letter is already sewn in one go from the
  * font's S to the font's E; otherwise as a group of module m (satin) or reordered (tatami).
  */
+/** Near a satin's outline, for the font's travel runs: they run on its middle, now and then near a rail. */
+const INSIDE = 0.3;
+function insideSatin(p: Vec2, rails: [Vec2[], Vec2[]]): boolean {
+  const ring = [...rails[0], ...[...rails[1]].reverse()];
+  let inside = false;
+  let near = Infinity;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const a = ring[j], b = ring[i];
+    if (a[1] > p[1] !== b[1] > p[1] && p[0] < a[0] + ((p[1] - a[1]) * (b[0] - a[0])) / (b[1] - a[1])) inside = !inside;
+    near = Math.min(near, toRung(p, [a, b]));
+  }
+  return inside || near <= INSIDE;
+}
+/** The letter without the font's own travel runs: running pieces lying wholly inside the letter's satins.
+ *  The font laid them under the column sewn after them; once the letter is sewn in another order they
+ *  would pass over columns already sewn, so they go, and the satins are sewn with links of their own
+ *  (rtl.ts, sewnSatins: under a column still to be sewn). Only when every other piece is a satin. */
+export function withoutTravel(objs: DesignObject[]): DesignObject[] {
+  const sewn = sewnOf(objs);
+  const satins = sewn.map((o) => satinRails(o)).filter((r): r is [Vec2[], Vec2[]] => !!r);
+  if (!satins.length) return objs;
+  const travel = new Set<DesignObject>();
+  for (const o of sewn) {
+    if (satinRails(o)) continue;
+    const pts = lineOf(o);
+    if (!pts.length || !pts.every((p) => satins.some((r) => insideSatin(p, r)))) return objs;
+    travel.add(o);
+  }
+  return travel.size ? objs.filter((o) => !travel.has(o)) : objs;
+}
+
 export function sewLetter(objs: DesignObject[], S: Vec2, E: Vec2): DesignObject[] {
   const base = glyphEnds(objs);
   if (!base) return objs.map((o) => ({ ...o }));
@@ -308,7 +363,7 @@ export function sewLetter(objs: DesignObject[], S: Vec2, E: Vec2): DesignObject[
   let plan = sewnCache.get(key);
   if (!plan) {
     sewings++;
-    const out = sewGlyph(objs, S, E, "ltr");
+    const out = sewGlyph(withoutTravel(objs), S, E, "ltr");
     // each object kept with the glyph object it comes from (its id and name follow that one's)
     plan = out.map((o) => {
       const from = objs.findIndex((x) => o.id === x.id || o.id.startsWith(`${x.id}-`));
