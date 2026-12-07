@@ -10,6 +10,7 @@ import { cutterOf } from "../lib/cuts";
 import { currentPreset, MACHINES, presetById } from "../lib/machines";
 import { useStore } from "../store";
 import { chooseHoop } from "../nova/core/hoopChoice";
+import { NovaMachineSettings } from "../nova/core/machineSettings";
 import { LockPicker } from "./LockPicker";
 import { FrameButtons, SettingsPresetOptions } from "./MachineOptions";
 import { Num, Row, Section as DockSection, Toggle } from "./ui";
@@ -170,6 +171,8 @@ export function MachineSettings() {
           <Num value={m.colorChangeSeconds} unit="s" step={1} min={0} onChange={(v) => up({ colorChangeSeconds: v })} />
         </Row>
       </Section>
+      {/* NOVAstitch (contract rev 1888): rows a module registers (registerMachineSetting), saved in nova.optimizer; none, nothing */}
+      <NovaMachineSettings />
     </>
   );
 }
