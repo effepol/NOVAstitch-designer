@@ -80,7 +80,7 @@ Move, scale, rotate, mirror or skew objects, as the Transform panel does: one of
 
 Dove: programma aperto, assistente acceso.
 
-Change the stitch of objects: one Undo step. Either style, a style card's id from read_design's styles (tatami, satin, run, triple, …: as clicking the card in the Stitch panel), or values, some of the stitch's values (read_design gives each object's values; names, units and limits as the Stitch panel's; a value out of range is refused with the reason). satin on a closed shape makes a satin along its outline; a closed shape narrower than 6 mm is refused for now (its satin column comes later).
+Change the stitch of objects: one Undo step. Either style, a style card's id from read_design's styles (tatami, satin, run, triple, …: as clicking the card in the Stitch panel), or values, some of the stitch's values (read_design gives each object's values; names, units and limits as the Stitch panel's; a value out of range is refused with the reason). satin on a closed shape 6 mm wide or more makes a satin along its outline (made: satin_contour); a closed shape narrower than 6 mm becomes a satin column that fills it, whatever stitch it had (made: satin_column, its new objects selected, one shape per call, one Undo step); a piece that is no column (a bar crossing a stem) is refused with the cut to give split_and_direct.
 
 | Parametro | Tipo | Obbligatorio | Limiti e valori | Descrizione |
 |---|---|---|---|---|
