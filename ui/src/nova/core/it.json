@@ -68,5 +68,11 @@
   "core.route.redwork": "{name} (redwork)",
   "core.machine.sew_through": "Cucitura dritta fino a",
   "core.machine.sew_through_title": "Un collegamento più corto si cuce sempre; più lungo, fino al rasafilo, solo se lo copre ciò che si cuce dopo",
-  "core.unit.mm": "mm"
+  "core.unit.mm": "mm",
+  "core.machine.base_use": "Usa come base per i disegni nuovi",
+  "core.machine.base_use_title": "I disegni nuovi partiranno con «Cucitura dritta fino a» e «Rasafilo sui salti oltre» di questo disegno; i disegni già salvati tengono i loro valori",
+  "core.machine.base_factory": "Torna ai valori di fabbrica",
+  "core.machine.base_factory_title": "I disegni nuovi ripartono da 3 mm e 10 mm; i disegni aperti e salvati non cambiano",
+  "core.machine.base_on": "I tuoi valori di base per i disegni nuovi: cucitura dritta fino a {sew}, rasafilo sui salti oltre {trim}.",
+  "core.machine.base_none": "I disegni nuovi usano i valori di fabbrica per i collegamenti (3 mm e 10 mm)."
 }
