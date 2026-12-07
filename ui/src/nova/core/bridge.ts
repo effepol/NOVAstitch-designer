@@ -9,6 +9,7 @@ import { oneToOneScale } from "./registry";
 import { startModules } from "./modules";
 import { browserPrefsStore, openPrefs, prefs } from "./prefs";
 import { loadOpenPanels } from "./openPanels";
+import { loadMachineBase } from "./machineBase";
 import { isTauri } from "../../lib/platform";
 
 /** Filum's 1× zoom: 96 CSS px per inch (BottomBar). Module c may calibrate it. */
@@ -27,8 +28,12 @@ export function installBridge(): () => void {
   });
   // the panels open last time (02/12, i3.4): the app's settings on the desktop, the browser's storage on the web
   (isTauri ? prefs() : openPrefs(browserPrefsStore()))
-    .then(loadOpenPanels)
-    .catch((e) => console.warn("nova: the open panels start closed (settings not readable)", e));
+    .then((p) => {
+      loadOpenPanels(p);
+      // the base values of the Machine section for new designs (rev 1896)
+      loadMachineBase(p);
+    })
+    .catch((e) => console.warn("nova: the open panels start closed, new designs on factory values (settings not readable)", e));
   // the modules hang on Filum through the hooks: start them once
   void startModules();
   installed = () => {
