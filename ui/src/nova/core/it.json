@@ -65,5 +65,7 @@
   "core.guide.line": "Linea guida",
   "core.guide.line_break": "Linea guida · Maiusc: spezza la curva",
   "core.route.routed": "{name} (percorso automatico)",
-  "core.route.redwork": "{name} (redwork)"
+  "core.route.redwork": "{name} (redwork)",
+  "core.machine.sew_through": "Cucitura dritta fino a",
+  "core.machine.sew_through_title": "Un collegamento più corto si cuce sempre; più lungo, fino al rasafilo, solo se lo copre ciò che si cuce dopo"
 }

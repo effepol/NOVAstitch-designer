@@ -4,6 +4,7 @@
 // a collapsible section there).
 
 import { t } from "../nova/i18n/filum";
+import { t as coreT } from "../nova/core/i18n";
 import { RotateCcw } from "lucide-react";
 import type { ReactNode } from "react";
 import { cutterOf } from "../lib/cuts";
@@ -130,6 +131,12 @@ export function MachineSettings() {
             )}
           </>
         )}
+        {/* NOVAstitch (contract rev 1891): the connections nobody chose, sewn through up to this */}
+        <span data-nova="0.sew-through" style={{ display: "contents" }}>
+          <Row label={coreT("core.machine.sew_through")} title={coreT("core.machine.sew_through_title")}>
+            <Num value={m.sewThrough ?? 3} unit="mm" step={0.5} min={0} max={m.trimDistance} onChange={(v) => up({ sewThrough: v })} />
+          </Row>
+        </span>
         <Row label={t("filum.pannelli.trim_jumps_over")} title={t("filum.pannelli.longer_travel_becomes_tie_off")}>
           <Num value={m.trimDistance} unit="mm" step={0.5} min={0.5} onChange={(v) => up({ trimDistance: v })} />
         </Row>
