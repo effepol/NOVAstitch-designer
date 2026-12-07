@@ -75,6 +75,10 @@ export interface ChatState {
   status: ChatStatus;
   /** «Ferma» pressed: the loop ends after the tool in progress. */
   stopping: boolean;
+  /** The model of the last message (provider and name), for the panel. */
+  model?: { provider: Provider; name: string };
+  /** The tool in progress (its title). */
+  tool?: string;
 }
 
 /** What the chat reaches: the desktop's in desktopChatDeps; the tests give their own. */
@@ -201,6 +205,7 @@ export class Chat {
       const settings = await this.deps.settings();
       const provider = settings.provider;
       const conn = connectionOf(settings);
+      this.set({ model: { provider, name: conn.model ?? "" } });
       const caps = await this.capabilities(conn, provider);
       const key = `${provider} ${conn.model}`;
       if (!caps.vision && !this.told.has(`vision ${key}`)) {
@@ -215,7 +220,7 @@ export class Chat {
       this.history.push({ role: "user", content: [{ type: "text", text }] });
       await this.loop(conn, provider, turn);
     } finally {
-      this.set({ status: "idle", stopping: false });
+      this.set({ status: "idle", stopping: false, tool: undefined });
     }
   }
 
@@ -250,7 +255,7 @@ export class Chat {
           this.show({ kind: "tool", id: call.id, name: call.name, title, ok: false, reason: "bad_argument" });
           continue;
         }
-        this.set({ status: "tool" });
+        this.set({ status: "tool", tool: title });
         const reply = await handleRequest({ id: this.nextId++, tool: call.name, args: call.args as Record<string, unknown> }, this.deps.gate);
         results.push(resultOf(call, reply));
         this.show({ kind: "tool", id: call.id, name: call.name, title, ok: reply.ok, ...(reply.ok ? {} : { reason: reply.reason }) });

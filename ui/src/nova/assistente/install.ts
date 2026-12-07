@@ -1,13 +1,15 @@
 // Module p (the assistant's bridge) starts here: module 0 finds this file and calls install() once.
 // On the desktop: the ASSISTENTE folder with its LEGGIMI, the window's side of the bridge (requests,
-// consent, the switch), and the program's tools (registerTool). In the browser build nothing starts:
-// the bridge needs the desktop app.
+// consent, the switch), and the program's tools (registerTool). Phase 4: the chat's panel and its button
+// (installChatPanel). In the browser build only the tools: the bridge and the chat need the desktop app.
 
 import { createElement } from "react";
 import { MessagesSquare } from "lucide-react";
 import { isTauri } from "../../lib/platform";
 import { t } from "../core/i18n";
 import { registerSlot } from "../core/slots";
+import { registerPanel, registerToolbarButton } from "../core/registry";
+import { isPanelOpen, togglePanel } from "../core/openPanels";
 import { registerTool } from "./bridge";
 import { ensureAssistantFolder, tauriDataFolder } from "./folder";
 import { installIndica } from "./indica";
@@ -25,8 +27,10 @@ import { addText, listFonts, setText } from "./tools/text";
 import { exportDesign, saveAsNewFile } from "./tools/files";
 import { programStatus } from "./tools/status";
 import { AssistantSettings, type SettingsSide } from "./Settings";
-import { cliPath, desktopSwitch, startDesktopBridge } from "./window";
-import { desktopChat } from "./chatConnections";
+import { cliPath, desktopGate, desktopSwitch, startDesktopBridge } from "./window";
+import { CHAT_PREF, desktopChat, readChatSettings } from "./chatConnections";
+import { Chat, desktopChatDeps } from "./chat";
+import { ChatPanel } from "./ChatPanel";
 import { prefs } from "../core/prefs";
 import "./texts";
 
@@ -77,6 +81,18 @@ export function installSettings(side: SettingsSide): () => void {
   });
 }
 
+export const CHAT_PANEL = "p.chat";
+
+/** Phase 4: the chat's panel (left column, from the View menu) and its button in the bar; returns the
+ * function that removes them. */
+export function installChatPanel(chat: Chat): () => void {
+  const offs = [
+    registerPanel({ id: CHAT_PANEL, module: "p", title: "p.chat.panel", order: 70, icon: MessagesSquare, render: () => createElement(ChatPanel, { chat }) }),
+    registerToolbarButton({ id: CHAT_PANEL, module: "p", label: "p.bar.chat", title: "p.bar.chat.title", order: 60, run: () => togglePanel(CHAT_PANEL), active: () => isPanelOpen(CHAT_PANEL) }),
+  ];
+  return () => offs.forEach((off) => off());
+}
+
 const desktopSettings = (): SettingsSide => ({
   switchSide: desktopSwitch,
   folder: tauriDataFolder(),
@@ -90,6 +106,16 @@ export async function install(): Promise<void> {
   if (!isTauri) return;
   installSettings(desktopSettings());
   installIndica();
+  const folder = tauriDataFolder();
+  installChatPanel(
+    new Chat(
+      desktopChatDeps({
+        settings: async () => readChatSettings((await prefs()).get(CHAT_PREF)),
+        readFile: (f) => folder.read?.(f) ?? Promise.resolve(null),
+        gate: { ...desktopGate, inProgram: true },
+      }),
+    ),
+  );
   await ensureAssistantFolder(tauriDataFolder()).catch((e) => console.warn("nova p: the ASSISTENTE folder could not be made", e));
   await startDesktopBridge().catch((e) => console.error("nova p: the assistant's bridge did not start", e));
 }
