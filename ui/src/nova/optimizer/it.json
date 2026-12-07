@@ -24,5 +24,6 @@
   "r.set.colorOrder": "Ordine dei colori",
   "r.set.colorOrder.title": "L'ordine dei colori resta com'è, o può cambiare senza aggiungere cambi colore",
   "r.set.colorOrder.keep": "Lascia com'è",
-  "r.set.colorOrder.may": "Può cambiare"
+  "r.set.colorOrder.may": "Può cambiare",
+  "r.unit.mm": "mm"
 }

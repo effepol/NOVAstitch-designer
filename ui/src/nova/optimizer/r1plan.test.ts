@@ -82,8 +82,8 @@ for (const f of [A, H, T]) {
   const { start, end, ...rest } = o;
   void end;
   check(
-    JSON.stringify(rest) === JSON.stringify(f) && !!start,
-    `${f.id}: the fill untouched, only its start and end set`,
+    JSON.stringify(rest) === JSON.stringify(f) && (!!start || f === A),
+    `${f.id}: the fill untouched, only its start and end set (A, the first, starts where the engine likes)`,
   );
 }
 const rec = optimizationsOf(d);

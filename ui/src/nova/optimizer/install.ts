@@ -22,7 +22,7 @@ import {
   type AfterEditParams,
   type OptimizeParams,
 } from "./commands";
-import "./texts";
+import { t } from "./texts";
 
 /** The commands (also used by the tests, which do not run install). */
 export function registerOptimizerCommands(): () => void {
@@ -73,7 +73,7 @@ export function registerOptimizerSettings(): () => void {
       title: "r.set.runLength.title",
       kind: "number",
       default: PRESET.runLength,
-      unit: "mm",
+      unit: t("r.unit.mm"),
       step: 0.1,
       min: 1,
       max: 2.5,
@@ -88,7 +88,7 @@ export function registerOptimizerSettings(): () => void {
       title: "r.set.fillMargin.title",
       kind: "number",
       default: PRESET.fillMargin,
-      unit: "mm",
+      unit: t("r.unit.mm"),
       step: 0.1,
       min: 0,
       max: 5,

@@ -474,7 +474,11 @@ const needsObject = (model: Model, path: Vec2[]) =>
   !(path.length === 2 && dist(path[0], path[1]) <= model.sewThrough + 1e-9);
 
 /** The objects of the route, in order: the pieces with their starts and ends, and the passages. */
-export function routeObjects(built: Built, steps: Step[]): DesignObject[] {
+export function routeObjects(
+  built: Built,
+  steps: Step[],
+  whole = false,
+): DesignObject[] {
   const { model, objects } = built;
   const byId = new Map(model.pieces.map((p) => [p.id, p]));
   const out: DesignObject[] = [];
@@ -493,7 +497,14 @@ export function routeObjects(built: Built, steps: Step[]): DesignObject[] {
     }
     pending = [];
   };
-  for (const s of steps) {
+  // a fill between trims: where it starts and ends changes nothing, and a start and an end set
+  // there only make the engine travel inside it: left to the engine
+  // (one kept by hand stays: the piece carries it)
+  // the route's two ends: free on the whole design, tied to the objects around a group
+  const cut = (x: Step | undefined) =>
+    x ? x.kind === "color" || (x.kind === "jump" && x.trim) : whole;
+  for (let i = 0; i < steps.length; i++) {
+    const s = steps[i];
     if (s.kind === "run") {
       if (needsObject(model, s.path)) pending.push(s.path);
     } else if (s.kind === "sew") {
@@ -505,7 +516,13 @@ export function routeObjects(built: Built, steps: Step[]): DesignObject[] {
       if (!p.fixed) {
         const at = (q: Vec2): Vec2 =>
           p.kind === "fill" && p.rings ? inside(p.rings, q) : [q[0], q[1]];
-        next = { ...o, start: at(s.start), end: at(s.end) };
+        const free = p.kind === "fill";
+        next = {
+          ...o,
+          start:
+            free && cut(steps[i - 1]) && !p.start ? undefined : at(s.start),
+          end: free && cut(steps[i + 1]) && !p.end ? undefined : at(s.end),
+        };
         if (o.stitch.type === "satin")
           next = {
             ...next,
@@ -530,7 +547,7 @@ export function applyRoute(
   steps: Step[],
   rec: { level: "group" | "design"; group?: string },
 ): StitchDocument {
-  const made = routeObjects(built, steps);
+  const made = routeObjects(built, steps, rec.level === "design");
   const inScope = new Set(built.scope.map((o) => o.id));
   const hidden = built.scope.filter(
     (o) => !o.visible && !built.links.has(o.id),

@@ -379,5 +379,30 @@ const grid = () => [
   );
 }
 
+// --- fills between trims -------------------------------------------------------------------------------
+{
+  // far apart: every connection a trim, so where a fill starts and ends changes nothing
+  const far = () => [
+    fillRect("F3", 60, 40, 12, 12, 45),
+    fillRect("F1", 0, 0, 12, 12, 0),
+    fillRect("F2", 30, 20, 20, 12, 90),
+  ];
+  start(far());
+  const stitchesBefore = planOf(s().doc).stats.stitches;
+  runCommand("r.optimize.design", {});
+  const set = s()
+    .doc.objects.filter((o) => o.start || o.end)
+    .map((o) => o.id);
+  check(
+    set.length === 0,
+    `between trims a fill keeps the engine's start and end (set on ${set.join() || "none"})`,
+  );
+  const after = planOf(s().doc).stats.stitches;
+  check(
+    after <= stitchesBefore + 10,
+    `… so no travel inside it (${stitchesBefore} → ${after} stitches)`,
+  );
+}
+
 off();
 done("r phase 2 (r.5, r.6, r.8, r.10, r.11, r.12, r.14, r.17)");
