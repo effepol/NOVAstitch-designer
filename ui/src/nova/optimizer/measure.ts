@@ -7,7 +7,9 @@
 // - jumps: the jumps without a trim;
 // - sight: mm of the optimizer's runs not covered by a piece sewn after them (stretches up to
 //   VISIBLE_STRETCH do not count);
-// - travel: mm of runs and jumps.
+// - travel: mm of runs and jumps;
+// - colors: the colour changes (the same for every order with «colour order: keep»; with «may» the
+//   final choice counts them first, bestRoute).
 
 import type { Vec2 } from "../../types";
 import { coverage, dist, sightOf, type Cover } from "./cover";
@@ -15,6 +17,8 @@ import { coverOf, type Model } from "./graph";
 import type { Cost, Step } from "./order";
 
 export interface Measure extends Cost {
+  /** Colour changes. */
+  colors: number;
   /** Jumps longer than the threshold without a trim (already counted in trims). */
   longJumps: number;
   /** The runs that show, with their mm in sight. */
@@ -32,11 +36,12 @@ export function measure(model: Model, steps: Step[]): Measure {
     }
   }
   const pieceById = new Map(model.pieces.map((p) => [p.id, p]));
-  const out: Measure = { trims: 0, jumps: 0, sight: 0, travel: 0, longJumps: 0, shown: [] };
+  const out: Measure = { trims: 0, jumps: 0, sight: 0, travel: 0, colors: 0, longJumps: 0, shown: [] };
   let lastPiece: string | null = null;
   for (let i = 0; i < steps.length; i++) {
     const s = steps[i];
     if (s.kind === "sew") lastPiece = s.piece;
+    else if (s.kind === "color") out.colors++;
     else if (s.kind === "jump") {
       out.travel += dist(s.from, s.to);
       const threshold = (lastPiece ? pieceById.get(lastPiece)?.minJump : undefined) ?? model.trimDistance;

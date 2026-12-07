@@ -1,0 +1,157 @@
+// Module r (path optimizer): what it registers at start (phase 2).
+// - the commands r.optimize.design and r.optimize.group (one Undo step each);
+// - «Optimize stitch order» of Filum replaced by r.optimize.design (module 0's hook);
+// - its rows in the Machine section («Ottimizzatore del percorso»), saved in nova.optimizer;
+// - the lettering pass r.lettering after k.rami, and module k's owner hook.
+
+import type { StitchDocument } from "../../types";
+import { useStore } from "../../store";
+import { registerCommand } from "../core/commands";
+import { registerActionReplacement } from "../core/actionReplacement";
+import { registerMachineSetting } from "../core/machineSettings";
+import { registerTextPass } from "../core/textPasses";
+import { registerLetteringOwner } from "../font-creator/lettering";
+import { PRESET } from "./params";
+import {
+  afterEdit,
+  letteringPass,
+  optimizeDesign,
+  optimizeGroup,
+  outcomeText,
+  ownsLettering,
+  type AfterEditParams,
+  type OptimizeParams,
+} from "./commands";
+import "./texts";
+
+/** The commands (also used by the tests, which do not run install). */
+export function registerOptimizerCommands(): () => void {
+  const offs = [
+    registerCommand<OptimizeParams>({
+      id: "r.optimize.design",
+      label: { it: "Ottimizza disegno", en: "Optimize design" },
+      apply: (doc, p) => optimizeDesign(doc, p ?? {}).doc,
+    }),
+    registerCommand<AfterEditParams>({
+      id: "r.afterEdit",
+      label: {
+        it: "Ottimizzatore dopo una modifica",
+        en: "Optimizer after an edit",
+      },
+      apply: (doc, p) => afterEdit(doc, p),
+    }),
+    registerCommand<OptimizeParams & { ids: string[] }>({
+      id: "r.optimize.group",
+      label: { it: "Ottimizza questo gruppo", en: "Optimize this group" },
+      apply: (doc, p) => optimizeGroup(doc, p).doc,
+    }),
+  ];
+  return () => offs.forEach((f) => f());
+}
+
+/** The rows of the Machine section. */
+export function registerOptimizerSettings(): () => void {
+  const choice = (key: string, values: string[]) =>
+    values.map((value) => ({ value, label: `r.set.${key}.${value}` }));
+  const offs = [
+    registerMachineSetting({
+      id: "r.hiddenRuns",
+      module: "r",
+      order: 10,
+      key: "hiddenRuns",
+      label: "r.set.hiddenRuns",
+      title: "r.set.hiddenRuns.title",
+      kind: "boolean",
+      default: PRESET.hiddenRuns,
+    }),
+    registerMachineSetting({
+      id: "r.runLength",
+      module: "r",
+      order: 20,
+      key: "runLength",
+      label: "r.set.runLength",
+      title: "r.set.runLength.title",
+      kind: "number",
+      default: PRESET.runLength,
+      unit: "mm",
+      step: 0.1,
+      min: 1,
+      max: 2.5,
+      digits: 1,
+    }),
+    registerMachineSetting({
+      id: "r.fillMargin",
+      module: "r",
+      order: 30,
+      key: "fillMargin",
+      label: "r.set.fillMargin",
+      title: "r.set.fillMargin.title",
+      kind: "number",
+      default: PRESET.fillMargin,
+      unit: "mm",
+      step: 0.1,
+      min: 0,
+      max: 5,
+      digits: 1,
+    }),
+    registerMachineSetting({
+      id: "r.manualSE",
+      module: "r",
+      order: 40,
+      key: "manualSE",
+      label: "r.set.manualSE",
+      title: "r.set.manualSE.title",
+      kind: "choice",
+      default: PRESET.manualSE,
+      options: choice("manualSE", ["ask", "keep", "override"]),
+    }),
+    registerMachineSetting({
+      id: "r.afterEdit",
+      module: "r",
+      order: 50,
+      key: "afterEdit",
+      label: "r.set.afterEdit",
+      title: "r.set.afterEdit.title",
+      kind: "choice",
+      default: PRESET.afterEdit,
+      options: choice("afterEdit", ["ask", "reoptimize", "follow"]),
+    }),
+    registerMachineSetting({
+      id: "r.colorOrder",
+      module: "r",
+      order: 60,
+      key: "colorOrder",
+      label: "r.set.colorOrder",
+      title: "r.set.colorOrder.title",
+      kind: "choice",
+      default: PRESET.colorOrder,
+      options: choice("colorOrder", ["keep", "may"]),
+    }),
+  ];
+  return () => offs.forEach((f) => f());
+}
+
+export function install(): () => void {
+  const offs = [
+    registerOptimizerCommands(),
+    registerOptimizerSettings(),
+    registerActionReplacement({
+      id: "r.optimize.design",
+      module: "r",
+      action: "optimizeOrder",
+      run: (doc: StitchDocument) => {
+        const o = optimizeDesign(doc);
+        useStore.getState().toast(outcomeText(o), "info");
+        return o.changed ? o.doc : null;
+      },
+    }),
+    registerLetteringOwner((spec, doc) => ownsLettering(spec, doc)),
+    registerTextPass({
+      id: "r.lettering",
+      module: "r",
+      order: 10,
+      pass: (spec, objects, ctx) => letteringPass(spec, objects, ctx.doc),
+    }),
+  ];
+  return () => offs.forEach((f) => f());
+}

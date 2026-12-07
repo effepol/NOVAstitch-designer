@@ -185,7 +185,8 @@ export function bestRoute(
   const found = measure(model, route.steps);
   if (today) {
     const before = measure(model, today);
-    if (compare(before, found) <= 0)
+    // fewer colour changes first (they differ only with «colour order: may»), then the criterion
+    if (before.colors < found.colors || (before.colors === found.colors && compare(before, found) <= 0))
       return { steps: today, cost: before, kept: true };
   }
   return { steps: route.steps, cost: found, kept: false };

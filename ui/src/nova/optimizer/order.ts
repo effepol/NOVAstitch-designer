@@ -149,19 +149,41 @@ function blocksOf(model: Model): Block[] {
       continue;
     }
     const last = out[out.length - 1];
-    if (last && "pieces" in last && (last.spool === p.spool || model.params.colorOrder === "may")) last.pieces.push(p);
+    if (last && "pieces" in last && last.spool === p.spool) last.pieces.push(p);
     else out.push({ pieces: [p], spool: p.spool });
   }
-  // «may»: a block may hold several spools only if that adds no colour change; for now the pieces of
-  // each block are regrouped by spool in their first order (never more colour changes than drawn)
-  if (model.params.colorOrder === "may") {
-    for (const b of out) {
-      if (!("pieces" in b)) continue;
-      const spools: string[] = [];
-      for (const p of b.pieces) if (!spools.includes(p.spool)) spools.push(p.spool);
-      if (spools.length > 1) return blocksOf({ ...model, params: { ...model.params, colorOrder: "keep" } });
-    }
+  return model.params.colorOrder === "may" ? gathered(out) : out;
+}
+
+/**
+ * «Colour order: may change» (r.11): between two fixed pieces, the pieces of one spool are gathered in
+ * one block, the spools in the order they first appear. Only when nothing lies on a piece of a later
+ * spool (`after`): then no colour change is added, and some may go. Otherwise the blocks stay as drawn.
+ */
+function gathered(blocks: Block[]): Block[] {
+  const out: Block[] = [];
+  let run: { pieces: Piece[]; spool: string }[] = [];
+  const flush = () => {
+    if (!run.length) return;
+    const spools: string[] = [];
+    for (const b of run) if (!spools.includes(b.spool)) spools.push(b.spool);
+    const groupOf = new Map<string, number>();
+    const merged = spools.map((sp, k) => {
+      const pieces = run.filter((b) => b.spool === sp).flatMap((b) => b.pieces);
+      for (const p of pieces) groupOf.set(p.id, k);
+      return { pieces, spool: sp };
+    });
+    const ok = merged.every((m, k) => m.pieces.every((p) => (p.after ?? []).every((d) => (groupOf.get(d) ?? -1) <= k)));
+    out.push(...(ok ? merged : run));
+    run = [];
+  };
+  for (const b of blocks) {
+    if ("fixed" in b) {
+      flush();
+      out.push(b);
+    } else run.push(b);
   }
+  flush();
   return out;
 }
 

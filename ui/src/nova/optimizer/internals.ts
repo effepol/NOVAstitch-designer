@@ -24,6 +24,11 @@ export const BORDER_STEP = 1;
 /** Rounds of local search on the order (each one tries every move once); the search stops earlier when nothing improves. */
 export const MAX_SEARCH_ROUNDS = 50;
 
+/** mm: a fill's start and end are set this far inside its border. The engine follows a fill's start
+ *  only when the point is inside the shape (a point on the border is outside), and then sews from it
+ *  under the fill to where the rows begin (fill.rs, fill_part_from). */
+export const FILL_END_INSET = 0.3;
+
 /** Up to this many units in a block, every move is tried from every start (above: from the original order and the greedy one). */
 export const SMALL_BLOCK = 12;
 
