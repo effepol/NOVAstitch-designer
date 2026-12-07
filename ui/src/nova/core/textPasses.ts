@@ -14,12 +14,20 @@
 //   as they were before it, with a warning in the console. The lettering never breaks.
 // - Nothing registered: generateText gives exactly what it gave before.
 
-import type { DesignObject } from "../../types";
+// - `doc` (contract rev 1888, for module r): the design the lettering is in, read only — a frozen copy of
+//   the design as it is when the edit runs. Given only with `before` (an edit of a lettering already in
+//   the design); absent for a new lettering and in the font editor's preview, so a pass must work
+//   without it. A pass that writes to it fails and is skipped, as any pass that throws.
+
+import type { DesignObject, StitchDocument } from "../../types";
+import { useStore } from "../../store";
 import type { TextSpec } from "../../lib/text";
 
 export interface TextPassContext {
   /** The lettering's objects before this edit, when an edit regenerates a lettering of the design. */
   before?: readonly DesignObject[];
+  /** NOVAstitch: the design, read only (a frozen copy); only with `before`. */
+  doc?: Readonly<StitchDocument>;
 }
 
 export interface TextPassEntry {
@@ -64,6 +72,7 @@ export async function runTextPasses(
   objects: DesignObject[],
   ctx: TextPassContext = {},
 ): Promise<DesignObject[]> {
+  if (ctx.before && !ctx.doc) ctx = { ...ctx, doc: frozenDoc() };
   let out = objects;
   for (const e of textPasses()) {
     try {
@@ -79,4 +88,18 @@ export async function runTextPasses(
     }
   }
   return out;
+}
+
+/** NOVAstitch: a frozen copy of the design in the store (none outside the app). */
+function frozenDoc(): Readonly<StitchDocument> | undefined {
+  const d = useStore.getState?.().doc;
+  return d ? deepFreeze(structuredClone(d)) : undefined;
+}
+
+function deepFreeze<T>(v: T): T {
+  if (v && typeof v === "object" && !Object.isFrozen(v)) {
+    Object.freeze(v);
+    for (const k of Object.keys(v)) deepFreeze((v as Record<string, unknown>)[k]);
+  }
+  return v;
 }
