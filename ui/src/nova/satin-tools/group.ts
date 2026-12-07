@@ -6,7 +6,9 @@
 // (m.split.unlink: plain satins). Each is one command, one undo step.
 
 import type { DesignObject, SatinParams, SplitGroup, StitchDocument, StitchParams } from "../../types";
-import { planSplit, type GroupUnderlay, type Line, type SplitPlan } from "./split";
+import { isContourOf, planSplit, type GroupUnderlay, type Line, type SplitPlan } from "./split";
+import { pieceGraph, type Step } from "./sequence";
+import type { GroupGraph } from "./pieceGraph";
 import { tidyNumber } from "../format/numbers";
 import type { Vec2 } from "../../types";
 
@@ -379,4 +381,52 @@ export function groupOffers(doc: StitchDocument, g: SplitGroup): { proposals: Li
   const out = { proposals: plan?.proposals ?? [], uncovered: plan?.uncovered ?? 0 };
   offered.set(g, out);
   return out;
+}
+
+// ---- the group's graph, for module r (contract rev 1888) ----
+
+const middleOf = (a: Vec2, b: Vec2): Vec2 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+const railsOf = (o: DesignObject): [Vec2[], Vec2[]] => [o.paths[0].nodes.map((n) => n.p), o.paths[1].nodes.map((n) => n.p)];
+/** Where an object of the group starts and ends being sewn. */
+function endsOf(o: DesignObject): [Vec2, Vec2] {
+  if (o.stitch.type === "satin" && o.paths.length >= 2) {
+    const [a, b] = railsOf(o);
+    const k = Math.min(a.length, b.length) - 1;
+    const e: [Vec2, Vec2] = [middleOf(a[0], b[0]), middleOf(a[k], b[k])];
+    return (o.stitch as SatinParams).reverse ? [e[1], e[0]] : e;
+  }
+  const n = o.paths[0]?.nodes ?? [];
+  const x = o as DesignObject & { start?: Vec2; end?: Vec2 };
+  return [x.start ?? n[0]?.p ?? [0, 0], x.end ?? n[n.length - 1]?.p ?? [0, 0]];
+}
+
+/**
+ * The graph of a «Dividi e dirigi» group as it is in the design (for module r): its pieces
+ * (the satins, in the design's order), the joints and the parts standing apart as sequence()
+ * sees them, its start and end, the contour underlay sewn first, and how it is sewn today
+ * object by object. Null: no such group, or a group no longer whole.
+ */
+export function groupGraph(doc: StitchDocument, groupId: string): GroupGraph | null {
+  const g = recordOf(doc, groupId);
+  if (!g || splitGroupState(doc, g).state !== "ok") return null;
+  const ids = new Set([...g.pieceIds, ...g.linkIds]);
+  const objects = doc.objects.filter((o) => ids.has(o.id));
+  const satins = objects.filter((o) => o.stitch.type === "satin" && o.paths.length >= 2);
+  if (!satins.length) return null;
+  const graph = pieceGraph(satins.map((o) => ({ id: o.id, rails: railsOf(o) })));
+  const first = objects[0];
+  const contour = first.stitch.type !== "satin" && isContourOf(g.source, first.paths[0]?.nodes.map((n) => n.p) ?? []);
+  const steps: Step[] = [];
+  objects.forEach((o, k) => {
+    if (o.stitch.type === "satin") steps.push({ kind: "satin", id: o.id, reverse: !!(o.stitch as SatinParams).reverse });
+    else steps.push({ kind: "run", path: o.paths[0]?.nodes.map((n) => n.p) ?? [] });
+    if (o.link === "jump" && k < objects.length - 1) steps.push({ kind: "jump", to: endsOf(objects[k + 1])[0] });
+  });
+  return {
+    ...graph,
+    start: g.start ?? endsOf(first)[0],
+    end: g.end ?? endsOf(objects[objects.length - 1])[1],
+    ...(contour ? { underlay: { path: first.paths[0].nodes.map((n) => n.p) } } : {}),
+    steps,
+  };
 }
