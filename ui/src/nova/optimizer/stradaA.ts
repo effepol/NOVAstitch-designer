@@ -3,7 +3,9 @@
 //
 // The map: every satin column of the design is a road to sew, cut into pieces of ~1 mm along its centre line
 // (the middle of its two rails, 24 points, as postman.ts draws it); its ends meet where they coincide (0.01 mm),
-// and a column's end on another column's middle cuts that one there (0.9 mm). Between any two points up to 3 mm
+// and a column's end on another column's middle cuts that one there (0.9 mm); where two columns touch (m's group
+// graph, k's letter map: head on head, head on side, crossings) both are cut there and joined by a move inside
+// both. A route with a fixed start (m's contour underlay sewn first) starts there. Between any two points up to 3 mm
 // apart a straight move: covered when columns lie all along it (free if they are sewn after it), in sight
 // otherwise; farther, only between column ends, with a trim. A column may be walked more than once: the walks
 // before the last are hidden runs under it, the last sews it; so a column can be sewn in several visits.
@@ -12,8 +14,8 @@
 // 1. the pieces joined with the cheapest walks (a tree), then the odd nodes paired exactly (blossom.ts, the same
 //    matching as NetworkX), two of them left open: the start and the end;
 // 2. Euler walks from either end, the choices shuffled with a fixed seed; the walk with the fewest «late» moves
-//    is kept: a covered move whose cover is sewn before it, or a line over columns already sewn longer than
-//    OVER (the bench's metro: the stitches leaving a column, up to RUNLEN mm each, counted whole);
+//    is kept: a covered move whose cover is sewn before it, or a continuous piece over columns already sewn
+//    (outline and 0.2 mm, «trifilo») longer than OVER (Signor Poletti: piece by piece, each within 1 mm);
 // 3. the late moves priced again as in sight, and solved again (rounds), the best by the criterion kept.
 // The route comes out in the study's format (Route), and postman.ts makes it visits and passages.
 
@@ -58,6 +60,7 @@ const NODE_TOL = 0.01; // column ends this close are one node
 const TOL = 0.9; // a column's end this close to another's middle cuts it there
 const RUNLEN = 2; // mm: the longest stitch of a passage
 const JOINT = 0.35; // at a joint the visit sewn first reaches one row past it
+const FILO = 0.2; // mm: a sewn column covers its outline and the thread's thickness around it (metro «trifilo», rev 1927)
 const W = { trim: 1e5, jump: 1e3, sight: 100 };
 
 const d2 = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -89,7 +92,7 @@ function nearEdge(q: Vec2, poly: Vec2[]): boolean {
   for (let i = 0; i < poly.length; i++) {
     const p0 = poly[i], p1 = poly[(i + 1) % poly.length], dx = p1[0] - p0[0], dy = p1[1] - p0[1], l = dx * dx + dy * dy;
     const u = l ? Math.max(0, Math.min(1, ((q[0] - p0[0]) * dx + (q[1] - p0[1]) * dy) / l)) : 0;
-    if (Math.hypot(q[0] - p0[0] - u * dx, q[1] - p0[1] - u * dy) <= 0.05) return true;
+    if (Math.hypot(q[0] - p0[0] - u * dx, q[1] - p0[1] - u * dy) <= FILO) return true;
   }
   return false;
 }
@@ -363,9 +366,12 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     route.forEach((e, t) => { if (e.kind === "satin") { const n = left.get(e.sid!)!; left.set(e.sid!, n - 1); e.hidden = n > 1; if (!e.hidden) sewnAt.set(e.sid!, t); } });
     const late: string[] = [];
     route.forEach((e, t) => { if (e.kind === "covered" && !e.cov!.every((c) => c.some((sid) => (sewnAt.get(sid) ?? -1) > t))) late.push(e.key!); });
-    // a line over columns already sewn longer than OVER: every move in it is late
-    let pts: Vec2[] = [], keys = new Set<string>(), gap = 0, jfCol: string | null = null, exitPt: [Vec2, Vec2] | null = null;
-    const close = () => { if (pts.length) { let L = 0; for (const a of pts) for (const b of pts) L = Math.max(L, d2(a, b)); if (L > OVER + 1e-9) late.push(...keys); } pts = []; keys = new Set(); gap = 0; };
+    // over columns already sewn, piece by piece (Signor Poletti, after rev 1927): every continuous piece within OVER,
+    // closed at the first point not over a sewn column; a piece longer than that makes every move in it late. The
+    // short pieces at the two ends of a move (the thread's thickness around the column it leaves or meets) are pieces
+    // of their own, within the limit
+    let piece = 0, keys = new Set<string>(), jfCol: string | null = null, exitPt: [Vec2, Vec2] | null = null;
+    const close = () => { if (piece > OVER + 1e-9) late.push(...keys); piece = 0; keys = new Set(); };
     route.forEach((e, t) => {
       if (e.kind === "satin" && !e.hidden) { close(); jfCol = e.col!; const si = satIndex.get(e.col!), s = si === undefined ? undefined : sat[si]; const end = e.line[e.line.length - 1]; exitPt = s ? [proj(end, s.x), proj(end, s.y)] : null; return; }
       let l = e.line;
@@ -376,9 +382,11 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         for (let k = 0; k < ns; k++) {
           const sa: Vec2 = [a[0] + ((b[0] - a[0]) * k) / ns, a[1] + ((b[1] - a[1]) * k) / ns], sb: Vec2 = [a[0] + ((b[0] - a[0]) * (k + 1)) / ns, a[1] + ((b[1] - a[1]) * (k + 1)) / ns], Ls = L / ns;
           const m = Math.max(1, Math.ceil(Ls / 0.05));
-          let other = 0, jf = 0;
-          for (let j = 0; j < m; j++) { const u = (j + 0.5) / m; const o = overKind([sa[0] + (sb[0] - sa[0]) * u, sa[1] + (sb[1] - sa[1]) * u], t, sewnAt, jfCol); if (o === "other") other++; else if (o === "jf") jf++; }
-          if (other > 0 || (jf * Ls) / m >= 0.1) { if (gap > 0.3) close(); gap = 0; pts.push(sa, sb); if (e.key) keys.add(e.key); } else if (pts.length) gap += Ls;
+          for (let j = 0; j < m; j++) {
+            const u = (j + 0.5) / m;
+            if (overKind([sa[0] + (sb[0] - sa[0]) * u, sa[1] + (sb[1] - sa[1]) * u], t, sewnAt, jfCol)) { piece += Ls / m; if (e.key) keys.add(e.key); }
+            else close();
+          }
         }
       }
     });

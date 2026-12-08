@@ -33,6 +33,12 @@ export interface PlanMeasure {
   longestSight: number;
   /** The stretches, for the pictures. */
   segments: { a: Vec2; b: Vec2; sight: boolean; over: boolean }[];
+  /**
+   * The continuous pieces over columns or fills already sewn (rev 1928, Signor Poletti: each measured on its own,
+   * allowed up to 1 mm): length tried every 0.01 mm; a piece goes on into the next stretch when the two follow each
+   * other (the same needle point, no command between). The bench's metro.mjs 3c3ad03.
+   */
+  pieces: { length: number; parts: [Vec2, Vec2][] }[];
 }
 
 const TOL = 0.05;
@@ -209,6 +215,14 @@ export function measurePlan(
     runs: 0,
     longestSight: 0,
     segments: [],
+    pieces: [],
+  };
+  const PIECE_STEP = 0.01; // mm
+  let lastSegEnd: number | null = null;
+  let cur: { length: number; parts: [Vec2, Vec2][]; seg: number } | null = null;
+  const closePiece = () => {
+    if (cur) out.pieces.push({ length: cur.length, parts: cur.parts });
+    cur = null;
   };
   let chain = 0;
   let lastI: number | null = null;
@@ -259,6 +273,31 @@ export function measurePlan(
       out.over += on;
       out.covered += L - vis;
       out.segments.push({ a, b: p, sight: vis > 1e-9, over: on > 1e-9 });
+      // the continuous pieces over what is already sewn, tried every PIECE_STEP mm along the stretch
+      const segNo = out.segments.length - 1;
+      if (lastSegEnd !== lastI) closePiece();
+      const N = Math.max(1, Math.ceil(L / PIECE_STEP));
+      const af = justFinished(i);
+      for (let m = 0; m < N; m++) {
+        const t = (m + 0.5) / N;
+        const q: Vec2 = [a[0] + (p[0] - a[0]) * t, a[1] + (p[1] - a[1]) * t];
+        const hit = shapes.filter((s) => s.test(q));
+        const overHere =
+          !hit.some((s) => (last.get(s.k) ?? -1) > i) &&
+          hit.some((s) => (last.get(s.k) ?? Infinity) < i && !(s === af && piece(s, a, p, t, L) < BIT));
+        if (!overHere) {
+          closePiece();
+          continue;
+        }
+        const q0: Vec2 = [a[0] + ((p[0] - a[0]) * m) / N, a[1] + ((p[1] - a[1]) * m) / N];
+        const q1: Vec2 = [a[0] + ((p[0] - a[0]) * (m + 1)) / N, a[1] + ((p[1] - a[1]) * (m + 1)) / N];
+        if (!cur) cur = { length: 0, parts: [], seg: -1 };
+        cur.length += L / N;
+        if (cur.seg === segNo) cur.parts[cur.parts.length - 1][1] = q1;
+        else cur.parts.push([q0, q1]);
+        cur.seg = segNo;
+      }
+      lastSegEnd = i;
       chain = vis > 1e-9 ? chain + vis : 0;
       out.longestSight = Math.max(out.longestSight, chain);
     } else chain = 0;
@@ -266,6 +305,7 @@ export function measurePlan(
     lastI = i;
   }
   if (open) out.runs++;
+  closePiece();
   return out;
 }
 

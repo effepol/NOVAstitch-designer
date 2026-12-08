@@ -147,6 +147,9 @@ export function overLines(
   m: PlanMeasure,
   join = 0.3,
 ): { length: number; at: Vec2 }[] {
+  // rev 1928: the continuous pieces over what is already sewn, each on its own (the bench's metro 3c3ad03); `join` is the
+  // grouping of before (stretches with ends within 0.3 mm), kept only for a measure without pieces
+  if (m.pieces) return m.pieces.map((x) => ({ length: x.length, at: x.parts[0]?.[0] ?? [0, 0] }));
   const segs = m.segments.filter((s) => s.over);
   const up = segs.map((_, i) => i);
   const root = (i: number): number => (up[i] === i ? i : (up[i] = root(up[i])));
