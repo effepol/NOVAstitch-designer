@@ -428,25 +428,30 @@ export function asStretches(
 })[] {
   // an end within 1e-3 of an open column's end is that end (the route's pieces stop a hair short of it, b 08/12:
   // read as inside, they were cut to the row before and the column lost its end rows and its underlay)
-  const out = objectsOf(doc, t, (o, v, c) => {
-    const loop = d(c[0], c[c.length - 1]) < 0.01;
-    const at = (u: number) => {
-      const q = centreAt(c, u);
-      return snap ? snap(o.id, q, !loop && (u < 1e-3 || u > 1 - 1e-3)) : q;
-    };
-    return {
-      ...o,
-      span: {
-        from: at(v.from),
-        to: at(v.to),
-        // the rail point the visit ends on (the passage after it starts there): the last stitch lands on that rail
-        ...(v.exit ? { exit: v.exit } : {}),
-        // the engine leaves out the underlay of narrow columns itself, by the fabric's threshold (rev 1910, module 0)
-        underlay: "own" as const,
-      },
-      visitOf: o.id,
-    };
-  });
+  const out = objectsOf(
+    doc,
+    t,
+    (o, v, c) => {
+      const loop = d(c[0], c[c.length - 1]) < 0.01;
+      const at = (u: number) => {
+        const q = centreAt(c, u);
+        return snap ? snap(o.id, q, !loop && (u < 1e-3 || u > 1 - 1e-3)) : q;
+      };
+      return {
+        ...o,
+        span: {
+          from: at(v.from),
+          to: at(v.to),
+          // the rail point the visit ends on (the passage after it starts there): the last stitch lands on that rail
+          ...(v.exit ? { exit: v.exit } : {}),
+          // the engine leaves out the underlay of narrow columns itself, by the fabric's threshold (rev 1910, module 0)
+          underlay: "own" as const,
+        },
+        visitOf: o.id,
+      };
+    },
+    true,
+  );
   // a visit shorter than the space between two rows holds no row once its ends are between rows (from = to):
   // the rows around it are its neighbours'; it is left out (with the engine's rows only)
   return snap
@@ -496,12 +501,28 @@ function objectsOf<T extends DesignObject>(
   doc: StitchDocument,
   t: Translation,
   visit: (o: DesignObject, v: Visit, c: Vec2[]) => T,
+  /** Passages after a visit start at their second node (the engine ends the visit on its last row, toward it). */
+  fromRow = false,
 ): (T | DesignObject)[] {
   const running = doc.objects.find((o) => o.stitch.type === "running");
   const out: (T | DesignObject)[] = [];
   let lastText: DesignObject | null = null;
   let nv = 0;
   let np = 0;
+  let prev: Step | null = null;
+  // with the engine's rule (c) the visit ends on its last row, up to ~0.2 mm short of the column's end: a passage
+  // starting at the rail point there would add a stitch along the edge of the column just sewn (b's metro: over it);
+  // so the passage starts at its next node and the engine goes there from the row
+  const line = (s: Passage): Vec2[] =>
+    fromRow &&
+    prev?.type === "visit" &&
+    prev.exit &&
+    s.line.length > 1 &&
+    d(s.line[0], prev.exit) < 1e-9
+      ? s.line.length > 2
+        ? s.line.slice(1)
+        : [s.line[1], s.line[1]]
+      : s.line;
   for (const s of t.steps) {
     if (s.type === "visit") {
       const o = doc.objects[s.k];
@@ -519,7 +540,7 @@ function objectsOf<T extends DesignObject>(
         id: `${like.id}-rp${++np}`,
         name: `${like.name} · passaggio`,
         stitch: running ? running.stitch : like.stitch,
-        paths: [{ closed: false, nodes: s.line.map((p) => ({ p })) }],
+        paths: [{ closed: false, nodes: line(s).map((p) => ({ p })) }],
         start: undefined,
         end: undefined,
         // a passage is no column's end: no tie, trim or stop of the column it is copied from (0: forceLock made a
@@ -532,6 +553,7 @@ function objectsOf<T extends DesignObject>(
         link: "join",
       });
     }
+    prev = s;
   }
   if (out.length) {
     const last = out[out.length - 1];
