@@ -168,4 +168,4 @@ pull request, in the same change that makes it (Architect, 25/11).
 | 07/12/2026 | Thresholds: sewn through up to 3 mm (`sewThrough`, new); 3–10 mm sewn when covered, trimmed when visible; trimmed over 10 mm (`trimDistance` 10 by default, was 3; values saved in a design are kept); a sewn connection over the sew-through length is sewn in running stitches of 2.5 mm, and the rule holds within an object too | #318 |
 | 07/12/2026 | New designs take the user's base values for `sewThrough` and `trimDistance` (Machine section ▸ «Use as the base for new designs»), over the machine chosen for new designs; saved designs keep their own | #332 |
 | 08/12/2026 | A satin in several visits (`span`, `visitOf`, new): the visits cut the whole column's cover at the rows; without them nothing changes | #337 |
-| 08/12/2026 | A fill's start on its outline counts on every side (before: only the top and left edges); elsewhere nothing changes | #PRNUM |
+| 08/12/2026 | A fill's start on its outline counts on every side (before: only the top and left edges); elsewhere nothing changes | #340 |
