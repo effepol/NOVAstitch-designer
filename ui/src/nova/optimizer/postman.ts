@@ -274,6 +274,18 @@ export function translate(doc: StitchDocument, R: Route): Translation {
   return { steps, unplaced, cover };
 }
 
+/** Columns narrower than this (mm, mean distance between the rails) have no underlay of their own in a visit (rev 1910). */
+export const NARROW = 1.2;
+
+/** A satin's mean width: the distance between its rails, at the 24 points of the centre line. */
+export function width(o: DesignObject): number {
+  const r = rails(o);
+  if (!r) return 0;
+  const A = resample(r[0], K);
+  const B = resample(r[1], K);
+  return A.reduce((s, p, i) => s + d(p, B[i]), 0) / K;
+}
+
 /** The visits as module 0 sews them (agreement with 0): the column's copy with `span` { from, to, underlay } and `visitOf`. */
 export function asStretches(
   doc: StitchDocument,
@@ -284,7 +296,11 @@ export function asStretches(
 })[] {
   return objectsOf(doc, t, (o, v, c) => ({
     ...o,
-    span: { from: centreAt(c, v.from), to: centreAt(c, v.to), underlay: "own" },
+    span: {
+      from: centreAt(c, v.from),
+      to: centreAt(c, v.to),
+      underlay: width(o) < NARROW ? "none" : "own",
+    },
     visitOf: o.id,
   }));
 }
