@@ -1,7 +1,7 @@
 // Module r (optimizer): the user's order constraints, an object's nova.order (contract rev 1904; form approved by
 // the Architect, standard designer/de-ottimizza 409bf1e, format by module a in #338):
 //   nova.order { before?: string[]; after?: string[]; inColor?: "first" | "last" }
-// An entry is an object's id or «group:<value>» (the objects whose group is that value). «before»: this object is
+// An entry is an object's id or «group:<value>» (the objects whose group, or whose lettering's text.group, is that value). «before»: this object is
 // sewn before those; «after»: after them. «inColor»: first or last among the objects of its thread; several asking
 // the same keep the user's order among themselves. The optimizer always respects them; a constraint that cannot
 // be met (two that contradict each other) means no optimization and a warning in Italian naming the two objects.
@@ -18,7 +18,10 @@ export interface OrderRule {
   inColor?: "first" | "last";
 }
 
-type Obj = Pick<DesignObject, "id" | "name" | "thread"> & { group?: string; nova?: unknown; visitOf?: string };
+type Obj = Pick<DesignObject, "id" | "name" | "thread"> & { group?: string; text?: unknown; nova?: unknown; visitOf?: string };
+
+/** In «group:<v>»: the object's group, or its lettering's text.group (a, 08/12: a lettering counts as a group). */
+const inGroup = (o: Obj, v: string) => o.group === v || (o.text as { group?: unknown } | undefined)?.group === v;
 
 /** The object's nova.order, or undefined. */
 export function ruleOf(o: Obj): OrderRule | undefined {
@@ -42,7 +45,7 @@ export function edgesOf(objects: Obj[]): Edge[] {
   for (const o of objects) if (!units.has(unitOf(o))) units.set(unitOf(o), o);
   const members = (entry: string): string[] =>
     entry.startsWith("group:")
-      ? [...units.values()].filter((o) => o.group === entry.slice(6)).map(unitOf)
+      ? [...units.values()].filter((o) => inGroup(o, entry.slice(6))).map(unitOf)
       : units.has(entry)
         ? [entry]
         : [];

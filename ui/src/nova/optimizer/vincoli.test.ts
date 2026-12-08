@@ -3,7 +3,7 @@
 import { check, done } from "../core/testkit";
 import { broken, contradiction, edgesOf, repair } from "./vincoli";
 
-type O = { id: string; name: string; thread: string; group?: string; visitOf?: string; nova?: unknown };
+type O = { id: string; name: string; thread: string; group?: string; text?: unknown; visitOf?: string; nova?: unknown };
 const o = (id: string, extra: Partial<O> = {}): O => ({ id, name: `Nome ${id}`, thread: "t1", ...extra });
 const ord = (order: unknown) => ({ nova: { order } });
 
@@ -45,6 +45,12 @@ const ord = (order: unknown) => ({ nova: { order } });
   const seq = [o("A-v1", { visitOf: "A", ...ord({ before: ["B"] }) }), o("B-v2", { visitOf: "B" }), o("A-v3", { visitOf: "A", ...ord({ before: ["B"] }) })];
   check(broken(objs, seq).length === 1, "A sewn in two visits around B: «A before B» broken");
   check(broken(objs, [seq[0], seq[2], seq[1]]).length === 0, "both visits of A before B: kept");
+}
+
+// a lettering counts as a group: «group:<v>» takes the letters whose text.group is v
+{
+  const objs = [o("x", ord({ before: ["group:scritta1"] })), o("l1", { text: { group: "scritta1" } }), o("l2", { text: { group: "scritta1" } }), o("l3", { text: { group: "altra" } })];
+  check(JSON.stringify(edgesOf(objs).map((x) => `${x.a}<${x.b}`).sort()) === JSON.stringify(["x<l1", "x<l2"]), "group:<v> takes the letters with text.group = v");
 }
 
 done("vincoli");
