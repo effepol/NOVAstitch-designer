@@ -194,10 +194,15 @@ interface Touch {
   b: number;
   at: Vec2;
   byEnd: boolean;
+  /** The outlines meet at one point only (a corner on the other's edge): no way through for sequence(). */
+  corner?: boolean;
 }
 
 /** How near counts as touching (Column.holds), mm. */
 const TOUCH_TOL = 0.05;
+
+/** A contact no longer than this, mm, is a corner alone (two outlines meeting at one point). */
+const CORNER_SPAN = 0.3;
 
 /**
  * The pieces that touch: an end of one inside the other; or, where a piece meets another
@@ -213,11 +218,17 @@ function touchesOf(cols: Column[]): Touch[] {
   for (let i = 0; i < n; i++)
     for (let j = i + 1; j < n; j++) {
       if (touches.some((t) => (t.a === i && t.b === j) || (t.a === j && t.b === i))) continue;
-      const shared = cols[i].outline.filter((q) => cols[j].nearBox(q) && cols[j].contains(q));
+      // the corners of each outline in the other, or on its edge within the tolerance: both ways
+      // (Signor Poletti, 08/12: a piece lying along another's side has its corners on the
+      // other's edge, the other's corners inside it)
+      const shared = [...cols[i].outline.filter((q) => cols[j].holds(q, TOUCH_TOL)), ...cols[j].outline.filter((q) => cols[i].holds(q, TOUCH_TOL))];
       if (!shared.length) continue;
-      // the shared corner nearest their middle: inside both
+      // the shared corner nearest their middle: in both
       const c: Vec2 = [shared.reduce((x, q) => x + q[0], 0) / shared.length, shared.reduce((y, q) => y + q[1], 0) / shared.length];
-      touches.push({ a: i, b: j, at: shared.reduce((p, q) => (len(sub(q, c)) < len(sub(p, c)) ? q : p)), byEnd: false });
+      const xs = shared.map((q) => q[0]);
+      const ys = shared.map((q) => q[1]);
+      const span = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+      touches.push({ a: i, b: j, at: shared.reduce((p, q) => (len(sub(q, c)) < len(sub(p, c)) ? q : p)), byEnd: false, corner: span <= CORNER_SPAN });
     }
   return touches;
 }
@@ -258,7 +269,7 @@ export function pieceGraph(pieces: Piece[]): PieceGraph {
       at: t.at,
       atA: cols[t.a].project(t.at),
       atB: cols[t.b].project(t.at),
-      kind: nearAnEnd(cols[t.a], t.at) && nearAnEnd(cols[t.b], t.at) ? "end-end" : t.byEnd ? "end-side" : "cross",
+      kind: t.corner ? "corner" : nearAnEnd(cols[t.a], t.at) && nearAnEnd(cols[t.b], t.at) ? "end-end" : t.byEnd ? "end-side" : "cross",
     })),
     parts,
     tol: TOUCH_TOL,
@@ -277,7 +288,8 @@ export function sequence(pieces: Piece[], start: Vec2 | null, end: Vec2 | null, 
   const S = start ?? ends.reduce((p, q) => (q[0] < p[0] ? q : p));
   const E = end ?? ends.reduce((p, q) => (q[0] > p[0] ? q : p));
 
-  const touches = touchesOf(cols);
+  // a corner alone is no way through: the graph shows it (kind «corner»), r decides (08/12)
+  const touches = touchesOf(cols).filter((t) => !t.corner);
   const neighbours = (i: number) => [...new Set(touches.flatMap((t) => (t.a === i ? [t.b] : t.b === i ? [t.a] : [])))];
   const touchPoints = (i: number, j: number) => touches.filter((t) => (t.a === i && t.b === j) || (t.a === j && t.b === i)).map((t) => t.at);
 

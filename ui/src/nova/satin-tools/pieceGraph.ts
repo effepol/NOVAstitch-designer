@@ -39,9 +39,11 @@ export interface Joint {
   /**
    * "end-end": at an end of both; "end-side": an end of one on the side of the other;
    * "cross": the two meet with no end of either inside the other (their outlines overlap
-   * across a cut).
+   * across a cut); "corner": the two outlines meet at one point only (a contact no longer
+   * than 0.3 mm, no end there). sequence() does not go through a corner; module r uses it as a
+   * way through only where its measure gives the passage covered on the real plan (08/12).
    */
-  kind: "end-end" | "end-side" | "cross";
+  kind: "end-end" | "end-side" | "cross" | "corner";
 }
 
 export interface PieceGraph {

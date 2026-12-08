@@ -12,6 +12,9 @@ import { groupGraph } from "./group";
 import { pieceGraph, sequence } from "./sequence";
 import type { GroupGraph } from "./pieceGraph";
 import { K_CUTS, K_OUT, shape } from "./fixtures";
+import tribalJson from "./tribal.json";
+
+const tribal = tribalJson as unknown as { paths: DesignObject["paths"]; sua: { cuts: [Vec2, Vec2][]; directions: [Vec2, Vec2][] } };
 
 const off = registerSatinToolCommands();
 const s = () => useStore.getState();
@@ -128,6 +131,49 @@ runCommand("m.split.apply", { id: "i", cuts: [], directions: [] });
 const gi = groups()[0] ? groupGraph(doc(), groups()[0].id) : null;
 check(!!gi && gi.pieces.length === 2 && gi.parts.length === 2 && gi.joints.length === 0, `the «i»: two parts standing apart, no joint (${gi?.parts.length} parts)`);
 check(!!gi && gi.steps.some((x) => x.kind === "jump"), "…its steps jump to the dot");
+
+
+// --- touches found both ways, within the graph's tolerance (Signor Poletti, 08/12) -------------
+// a piece lying along another's side, its corners on the other's edge (not inside): found in
+// either order; two pieces meeting at one corner only: a joint of its own kind, «corner»
+const railsX = (x0: number, x1: number, y0: number, y1: number, n: number): [Vec2[], Vec2[]] => {
+  const xs = Array.from({ length: n + 1 }, (_, k) => x0 + ((x1 - x0) * k) / n);
+  return [xs.map((x) => [x, y0] as Vec2), xs.map((x) => [x, y1] as Vec2)];
+};
+const LONG = { id: "long", rails: railsX(0, 10, 0, 2, 10) };
+const ALONG = { id: "along", rails: railsX(3, 7, 2, 4, 4) };
+for (const order of [[LONG, ALONG], [ALONG, LONG]]) {
+  const gr = pieceGraph(order);
+  const ks = gr.joints.map((j) => j.kind).join();
+  check(gr.joints.length === 1 && ks === "cross" && gr.parts.length === 1, `a piece along another's side, ${order[0].id} first: one «cross» joint, one part (${ks || "none"}, ${gr.parts.length} parts)`);
+}
+const TIP = { id: "tip", rails: railsX(10, 12, 2, 4, 2) };
+for (const order of [[LONG, TIP], [TIP, LONG]]) {
+  const gr = pieceGraph(order);
+  const ks = gr.joints.map((j) => j.kind).join();
+  check(gr.joints.length === 1 && ks === "corner" && near(gr.joints[0].at, [10, 2], 0.05), `two pieces meeting at one corner, ${order[0].id} first: one «corner» joint at the corner (${ks || "none"})`);
+}
+// sequence() does not go through a corner: the two pieces are sewn as parts apart, as before
+check(sequence([LONG, TIP], [0, 1], [12, 3]).some((x) => x.kind === "jump"), "sequence(): a corner alone is no way through (a jump, as before)");
+
+// the tribal shape «sua» (bench 03-tribale-sua): the left spiral rests along the trunk's side,
+// the two pieces at [46.9, 41.1] meet at one corner
+start([{ ...shape("t", []), paths: tribal.paths }]);
+runCommand("m.split.apply", { id: "t", cuts: tribal.sua.cuts, directions: tribal.sua.directions });
+const gt = groupGraph(doc(), groups()[0].id) as GroupGraph;
+const endsAt = (id: string) => {
+  const m = gt.pieces.find((p) => p.id === id)!.middle!;
+  return [m[0], m[m.length - 1]];
+};
+const pieceWithEnd = (q: Vec2) => gt.pieces.find((p) => endsAt(p.id).some((e) => near(e, q, 0.05)))?.id;
+const spiral = pieceWithEnd([46.72, 10.78]);
+const trunk = pieceWithEnd([48.1, 26.54]);
+const pair = (a?: string, b?: string) => gt.joints.filter((j) => (j.a === a && j.b === b) || (j.a === b && j.b === a));
+check(!!spiral && !!trunk && pair(spiral, trunk).length > 0, "tribal «sua»: the left spiral and the trunk are joined");
+check(gt.parts.length === 1, `tribal «sua»: one part, nothing standing apart (${gt.parts.length})`);
+const c1 = pieceWithEnd([50.16, 54.04]);
+const c2 = pieceWithEnd([47.64, 38.65]);
+check(!!c1 && !!c2 && pair(c1, c2).length === 1 && pair(c1, c2)[0].kind === "corner", `tribal «sua»: the pieces at [46.9, 41.1] meet at one corner (${pair(c1, c2).map((j) => j.kind).join() || "no joint"})`);
 
 // --- no group ----------------------------------------------------------------------------
 check(groupGraph(doc(), "nessuno") === null, "no such group: null");
