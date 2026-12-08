@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 /// effepol/nsd-format: main with PR #4, #6, #17, #18, #19, #21 and #24, plus the optimizer fields of module r (branch designer/ottimizzatore, draft PR #23, merged at the go of module r's final PR: then this commit moves to main's).
-pub const NSD_FORMAT_COMMIT: &str = "a7c89484714121e0c743b64d6af2f715dc2e4dc0";
+pub const NSD_FORMAT_COMMIT: &str = "a6a43cf0b3621380c4935f4b46fe3810154d54cf";
 const NSD_FORMAT_URL: &str = "https://github.com/effepol/nsd-format.git";
 
 fn root() -> PathBuf {
