@@ -55,7 +55,20 @@ function inPoly(q: Vec2, poly: Vec2[]): boolean {
   return c;
 }
 
-/** The covering shapes of the design (as the bench sees them), with their boxes. */
+function segDist(q: Vec2, a: Vec2, b: Vec2): number {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const L = dx * dx + dy * dy;
+  const t = L
+    ? Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L))
+    : 0;
+  return Math.hypot(q[0] - a[0] - t * dx, q[1] - a[1] - t * dy);
+}
+/** On the edge of a ring (within TOL): inside, for the bench's measure. */
+const onEdge = (q: Vec2, ring: Vec2[]) =>
+  ring.some((a, i) => segDist(q, a, ring[(i + 1) % ring.length]) <= TOL);
+
+/** The covering shapes of the design (as the bench sees them, edge included), with their boxes. */
 function shapes(objects: readonly DesignObject[]): Shape[] {
   const out: Shape[] = [];
   const boxOf = (pts: Vec2[]): [number, number, number, number] => {
@@ -90,13 +103,19 @@ function shapes(objects: readonly DesignObject[]): Shape[] {
       )
         b = [...b].reverse();
       const poly = [...a, ...[...b].reverse()];
-      out.push({ k, box: boxOf(poly), test: (q) => inPoly(q, poly) });
+      out.push({
+        k,
+        box: boxOf(poly),
+        test: (q) => inPoly(q, poly) || onEdge(q, poly),
+      });
     } else if (type === "fill") {
       const rings = o.paths.map((sp) => sp.nodes.map((n) => n.p));
       out.push({
         k,
         box: boxOf(rings.flat()),
-        test: (q) => rings.reduce((c, ring) => c !== inPoly(q, ring), false),
+        test: (q) =>
+          rings.reduce((c, ring) => c !== inPoly(q, ring), false) ||
+          rings.some((ring) => onEdge(q, ring)),
       });
     }
   });
@@ -120,8 +139,10 @@ export function routeUnder(
   const fabric = opts.fabric ?? 40;
   const R = opts.R ?? 0.25;
   const U = R / 2; // the unit of a run across the fabric: a straight step is 2, a diagonal one 3
-  const limit = Math.floor((opts.maxFabric ?? 2.6) / U);
-  const K = limit + 1;
+  // no cap (Infinity): one state per cell, the run across the fabric is not followed
+  const capped = Number.isFinite(opts.maxFabric ?? 2.6);
+  const limit = capped ? Math.floor((opts.maxFabric ?? 2.6) / U) : Infinity;
+  const K = capped ? limit + 1 : 1;
   const all = shapes(objects);
   const free = opts.free ?? 0.3;
   // the cover is looked for on the whole design (rev 1904): near the two ends first, then everywhere
@@ -254,7 +275,11 @@ export function routeUnder(
           const m = k + dy * W + dx;
           const c = cost(m);
           if (c === Infinity) continue;
-          const nrun = c === fabric ? run + (dx && dy ? 3 : 2) : 0;
+          const nrun = !capped
+            ? 0
+            : c === fabric
+              ? run + (dx && dy ? 3 : 2)
+              : 0;
           if (nrun > limit) continue;
           const ns = m * K + nrun;
           const nd = d + c * Math.hypot(dx, dy);
@@ -311,7 +336,7 @@ export function routeUnder(
 }
 
 /** The first and last stitch (any but commands) of each object in the plan. */
-function ends(plan: PlanData): {
+export function ends(plan: PlanData): {
   first: Map<number, Vec2>;
   last: Map<number, Vec2>;
 } {
@@ -331,7 +356,16 @@ function ends(plan: PlanData): {
 export function optimizeOnEngine(
   doc: StitchDocument,
   plan: Planner,
-  opts: { maxRounds?: number; log?: (s: string) => void } = {},
+  opts: {
+    maxRounds?: number;
+    log?: (s: string) => void;
+    /** The longest run across the fabric in one go (mm); Infinity: no cap. */
+    maxFabric?: number;
+    /** How near its two ends a passage may cross what is already sewn (mm). */
+    free?: number;
+    /** Whether the plan a is kept over b; default: better() with «Cucitura dritta fino a». */
+    accept?: (a: PlanMeasure, b: PlanMeasure) => boolean;
+  } = {},
 ): EngineOutcome {
   let tries = 0;
   const judge = (d: StitchDocument) => {
@@ -368,7 +402,8 @@ export function optimizeOnEngine(
       const b = e.first.get(ti);
       if (!a || !b) continue;
       const way = routeUnder(cur.doc.objects, fi, a, b, {
-        maxFabric: Math.min(2.6, sewThrough - 0.4),
+        maxFabric: opts.maxFabric ?? Math.min(2.6, sewThrough - 0.4),
+        free: opts.free,
       });
       if (!way) {
         opts.log?.(`${fromId} → ${toId}: no way`);
@@ -396,7 +431,9 @@ export function optimizeOnEngine(
         opts.log(
           `${from.id} → ${cur.doc.objects[ti].id}: ${Math.hypot(b[0] - a[0], b[1] - a[1]).toFixed(1)} mm, way ${way.length} pts; trims ${cur.m.trims} → ${j.m.trims}, jumps ${cur.m.jumps.length} → ${j.m.jumps.length}, sight ${cur.m.sight.toFixed(1)} → ${j.m.sight.toFixed(1)}, over ${cur.m.over.toFixed(1)} → ${j.m.over.toFixed(1)}, longest in sight ${j.m.longestSight.toFixed(1)}`,
         );
-      if (better(j.m, cur.m, sewThrough)) {
+      if (
+        opts.accept ? opts.accept(j.m, cur.m) : better(j.m, cur.m, sewThrough)
+      ) {
         counts.set(from.id, n);
         steps.push({ what: `passage ${rp.id}`, before: cur.m, after: j.m });
         cur = { doc: next, ...j };
