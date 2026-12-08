@@ -39,6 +39,10 @@ export interface StradaAParams {
    * the column cut there (a visit may stop there), and the move between the two nodes, inside both columns.
    */
   joints?: { a: string; b: string; at: Vec2; corner?: boolean }[];
+  /** Rounds a move judged late keeps its price (1: only the round after; the study, after rev 1928). */
+  memory?: number;
+  /** Rounds with no better walk after which the search ends. */
+  stall?: number;
   /** Where the route must start (the end of m's contour underlay, sewn first): absent, where the walk is cheapest. */
   start?: Vec2;
 }
@@ -79,7 +83,7 @@ interface Node { p: Vec2; junction?: boolean }
 interface Seg { sid: number; u: number; v: number; w: number; pl: Vec2[]; col: string; kind: "satin" }
 interface Conn {
   u: number; v: number; w: number; key: string; pl: Vec2[];
-  kind: "trim" | "same" | "covered" | "sight" | "overNo";
+  kind: "trim" | "same" | "covered" | "sight" | "overNo" | "overOk";
   cost: number; cov: number[][] | null; gap?: boolean;
 }
 type Edge = Seg | Conn;
@@ -310,9 +314,9 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     return g;
   };
   /** Whether q, at step t, lies on a column sewn before (the one just finished: «jf», another: «other»). */
-  const overKind = (q: Vec2, t: number, sewnAt: Map<number, number>, jfCol: string | null): "jf" | "other" | null => {
+  const overKind = (geo: ReturnType<typeof geometry>, t: number, sewnAt: Map<number, number>, jfCol: string | null): "jf" | "other" | null => {
     let jf = false, other = false;
-    for (const { i, k: near, joint } of geometry(q)) {
+    for (const { i, k: near, joint } of geo) {
       const s = sat[i];
       let st = sewnAt.get(near) ?? Infinity;
       if (st > t && JOINT > 0) for (const k of joint) { const sk = sewnAt.get(k); if (sk !== undefined && sk < t) { st = sk; break; } }
@@ -373,20 +377,46 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   });
 
   // --- judging a walk: which pass sews each piece; the late moves --------------------------------------
-  const judge = (route: Item[]): string[] => {
+  // the columns under each stretch of a move, found once (the Architect, after rev 1928): a walk only asks whether
+  // they are sewn before or after it
+  const stretchCache = new Map<string, { g: ReturnType<typeof geometry>; len: number }[]>();
+  const stretch = (sa: Vec2, sb: Vec2, Ls: number) => {
+    const key = `${sa[0]},${sa[1]},${sb[0]},${sb[1]}`;
+    let out = stretchCache.get(key);
+    if (out) return out;
+    const m = Math.max(1, Math.ceil(Ls / 0.05));
+    out = [];
+    // consecutive samples on the same columns (the same pieces) are one run: the walk asks each run once
+    let sig = "";
+    for (let j = 0; j < m; j++) {
+      const u = (j + 0.5) / m, g = geometry([sa[0] + (sb[0] - sa[0]) * u, sa[1] + (sb[1] - sa[1]) * u]);
+      const sg = g.map((x) => `${x.i}:${x.k}:${x.joint.join(",")}`).join("|");
+      if (out.length && sg === sig) out[out.length - 1].len += Ls / m;
+      else out.push({ g, len: Ls / m });
+      sig = sg;
+    }
+    if (stretchCache.size < 500_000) stretchCache.set(key, out);
+    return out;
+  };
+  /**
+   * A walk judged with its own order: «long», the moves in a piece over columns already sewn longer than OVER (not
+   * allowed); «under», the moves inside columns whose cover is not all sewn after them (over the sewing, allowed
+   * within OVER per piece). Nothing carried from other walks.
+   */
+  const judge = (route: Item[]): { long: Set<string>; under: Set<string> } => {
     for (const e of route) if (e.kind !== "satin") delete e.exit;
     const left = new Map<number, number>();
     for (const e of route) if (e.kind === "satin") left.set(e.sid!, (left.get(e.sid!) ?? 0) + 1);
     const sewnAt = new Map<number, number>();
     route.forEach((e, t) => { if (e.kind === "satin") { const n = left.get(e.sid!)!; left.set(e.sid!, n - 1); e.hidden = n > 1; if (!e.hidden) sewnAt.set(e.sid!, t); } });
-    const late: string[] = [];
-    route.forEach((e, t) => { if (e.kind === "covered" && !e.cov!.every((c) => c.some((sid) => (sewnAt.get(sid) ?? -1) > t))) late.push(e.key!); });
+    const under = new Set<string>(), long = new Set<string>();
+    route.forEach((e, t) => { if (e.kind !== "satin" && e.cov && !e.cov.every((c) => c.some((sid) => (sewnAt.get(sid) ?? -1) > t))) under.add(e.key!); });
     // over columns already sewn, piece by piece (Signor Poletti, after rev 1927): every continuous piece within OVER,
     // closed at the first point not over a sewn column; a piece longer than that makes every move in it late. The
     // short pieces at the two ends of a move (the thread's thickness around the column it leaves or meets) are pieces
     // of their own, within the limit
     let piece = 0, keys = new Set<string>(), jfCol: string | null = null, exitPt: [Vec2, Vec2] | null = null;
-    const close = () => { if (piece > OVER + 1e-9) late.push(...keys); piece = 0; keys = new Set(); };
+    const close = () => { if (piece > OVER + 1e-9) for (const k of keys) long.add(k); piece = 0; keys = new Set(); };
     route.forEach((e, t) => {
       if (e.kind === "satin" && !e.hidden) { close(); jfCol = e.col!; const si = satIndex.get(e.col!), s = si === undefined ? undefined : sat[si]; const end = e.line[e.line.length - 1]; exitPt = s ? [proj(end, s.x), proj(end, s.y)] : null; return; }
       let l = e.line;
@@ -396,17 +426,15 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         const a = l[i - 1], b = l[i], L = d2(a, b), ns = Math.max(1, Math.ceil(L / RUNLEN - 1e-9));
         for (let k = 0; k < ns; k++) {
           const sa: Vec2 = [a[0] + ((b[0] - a[0]) * k) / ns, a[1] + ((b[1] - a[1]) * k) / ns], sb: Vec2 = [a[0] + ((b[0] - a[0]) * (k + 1)) / ns, a[1] + ((b[1] - a[1]) * (k + 1)) / ns], Ls = L / ns;
-          const m = Math.max(1, Math.ceil(Ls / 0.05));
-          for (let j = 0; j < m; j++) {
-            const u = (j + 0.5) / m;
-            if (overKind([sa[0] + (sb[0] - sa[0]) * u, sa[1] + (sb[1] - sa[1]) * u], t, sewnAt, jfCol)) { piece += Ls / m; if (e.key) keys.add(e.key); }
+          for (const { g, len } of stretch(sa, sb, Ls)) {
+            if (overKind(g, t, sewnAt, jfCol)) { piece += len; if (e.key) keys.add(e.key); }
             else close();
           }
         }
       }
     });
     close();
-    return late;
+    return { long, under };
   };
 
   // --- one round: the postman's walk with the moves priced, the best Euler walk -----------------------
@@ -498,19 +526,80 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       }
       route.reverse();
       const tJ = Date.now();
-      const late = judge(route);
+      const j = judge(route);
       timing.judge = (timing.judge ?? 0) + Date.now() - tJ;
-      return { route, late, start };
+      return { route, ...j, start };
+    };
+    // a walk made with the order in mind (after rev 1928): built backwards from the end, so that the first time a piece
+    // is met is its sewn pass; at each node, among the edges that keep the rest walkable (Fleury), the move that would
+    // lie least over pieces sewn before it (those not met yet), a little chance among equals
+    const itemOf = (e: Edge, from: number, to: number): Item => {
+      const fwd = e.u === from;
+      return { e, from, to, line: fwd ? e.pl : [...e.pl].reverse(), kind: e.kind, key: e.kind === "satin" ? undefined : (e as Conn).key, w: e.w, sid: e.kind === "satin" ? e.sid : undefined, col: e.kind === "satin" ? e.col : undefined, cov: e.kind === "satin" ? undefined : (e as Conn).cov };
+    };
+    const overIfNow = (line: Vec2[], seen: Uint8Array) => {
+      let over = 0;
+      for (let i = 1; i < line.length; i++) {
+        const a = line[i - 1], b = line[i], L = d2(a, b), ns = Math.max(1, Math.ceil(L / RUNLEN - 1e-9));
+        for (let k = 0; k < ns; k++) {
+          const sa: Vec2 = [a[0] + ((b[0] - a[0]) * k) / ns, a[1] + ((b[1] - a[1]) * k) / ns], sb: Vec2 = [a[0] + ((b[0] - a[0]) * (k + 1)) / ns, a[1] + ((b[1] - a[1]) * (k + 1)) / ns];
+          for (const { g, len } of stretch(sa, sb, L / ns)) if (g.length && !g.some((x) => seen[x.k] && x.joint.every((j) => seen[j]))) over += len;
+        }
+      }
+      return over;
+    };
+    const ordered = () => {
+      const ad: number[][] = nodes.map(() => []);
+      used.forEach((e, i) => { ad[e.u].push(i); ad[e.v].push(i); });
+      const gone = new Uint8Array(used.length), seen = new Uint8Array(segs.length);
+      const reach = (from: number, target: number) => {
+        const vis = new Uint8Array(N), st = [from]; vis[from] = 1;
+        while (st.length) { const x = st.pop()!; if (x === target) return true; for (const i of ad[x]) if (!gone[i]) { const e = used[i], y = e.u === x ? e.v : e.u; if (!vis[y]) (vis[y] = 1), st.push(y); } }
+        return false;
+      };
+      const back: Item[] = [];
+      let x = Eend;
+      for (let n = 0; n < used.length; n++) {
+        const cand = ad[x].filter((i) => !gone[i]);
+        if (!cand.length) break;
+        let pick = -1, pc = Infinity;
+        for (const i of cand) {
+          const e = used[i], y = e.u === x ? e.v : e.u;
+          if (cand.length > 1) { gone[i] = 1; const ok = reach(y, x); gone[i] = 0; if (!ok) continue; }
+          // forward, the edge goes y → x
+          // a piece met again is a hidden pass (sewn later): it too may lie over other pieces already sewn
+          const c = e.kind === "satin" && !seen[e.sid] ? 0 : overIfNow(e.u === y ? e.pl : [...e.pl].reverse(), seen);
+          const cc = c + rnd() * 0.05;
+          if (cc < pc) (pc = cc), (pick = i);
+        }
+        if (pick < 0) pick = cand[0];
+        gone[pick] = 1;
+        const e = used[pick], y = e.u === x ? e.v : e.u;
+        if (e.kind === "satin") seen[e.sid] = 1;
+        back.push(itemOf(e, y, x));
+        x = y;
+      }
+      const route = back.reverse();
+      const tJ = Date.now();
+      const j = judge(route);
+      timing.judge = (timing.judge ?? 0) + Date.now() - tJ;
+      return { route, ...j, start: x };
     };
     let best: ReturnType<typeof euler> | null = null;
+    const worse = (a: ReturnType<typeof euler>, b: ReturnType<typeof euler>) => a.long.size > b.long.size || (a.long.size === b.long.size && a.under.size > b.under.size);
     for (let k = 0; k < (p.tries ?? 40); k++) {
-      const r = euler(sFix === null && k % 2 ? Eend : S, k > 1);
-      if (!best || r.late.length < best.late.length) best = r;
-      if (!best.late.length) break;
+      const r = k % 2 === 1 ? ordered() : euler(sFix === null && k % 2 ? Eend : S, k > 1);
+      if (!best || worse(best, r)) best = r;
+      if (!best.long.size && !best.under.size) break;
     }
     if (best!.start === Eend) [S, Eend] = [Eend, S];
-    const route = best!.route, late = best!.late;
-    for (const e of route) if (e.kind === "covered" && late.includes(e.key!)) e.kind = e.w > OVER ? "overNo" : "overOk";
+    const route = best!.route, { long, under } = best!;
+    // every move named by this walk's own judgement, whatever it was priced at
+    for (const e of route) {
+      if (e.kind === "satin" || e.kind === "trim" || e.kind === "same") continue;
+      e.kind = long.has(e.key!) ? "overNo" : !e.cov ? "sight" : under.has(e.key!) ? "overOk" : "covered";
+    }
+    const late = [...long, ...under];
     // the model's numbers, in the criterion's order
     const sum = (a: Item[]) => a.reduce((s, e) => s + e.w, 0), by = (k: string) => route.filter((e) => e.kind === k);
     const tot = {
@@ -527,17 +616,24 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   const LATE = new Set<string>();
   type Round = ReturnType<typeof solve>;
   let best: Round | null = null;
-  const key = (r: Round) => [r.tot.trims + r.tot.overNo, r.tot.jumps, r.tot.sightLen, r.tot.empty];
+  // a piece over the sewing longer than OVER is not allowed, a trim is (rev 1928): first the moves over, then the trims
+  const key = (r: Round) => [r.tot.overNo, r.tot.trims, r.tot.jumps, r.tot.sightLen, r.tot.empty];
   const better = (a: Round, b: Round) => { const x = key(a), y = key(b); for (let i = 0; i < x.length; i++) if (Math.abs(x[i] - y[i]) > 1e-9) return x[i] < y[i]; return false; };
-  let rounds = 0;
+  // each round priced only by the previous round's own judgement (Signor Poletti, after rev 1928: a move over the
+  // sewing in one walk is not penalized in the walks after); a pricing seen before ends the rounds (they would repeat)
+  // a pricing seen before is solved again all the same (the walks are drawn anew); the rounds end after STALL rounds
+  // with no better walk
+  let rounds = 0, still = 0;
+  const lastLate = new Map<string, number>(), MEM = p.memory ?? 1, STALL = p.stall ?? 20;
   for (let r = 0; r < (p.rounds ?? 30); r++) {
     const s = solve(LATE);
     rounds++;
-    if (!best || better(s, best)) best = s;
+    if (!best || better(s, best)) (best = s), (still = 0);
+    else if (++still >= STALL) break;
     if (!s.late.length) break;
-    const before = LATE.size;
-    for (const k of s.late) LATE.add(k);
-    if (LATE.size === before) break; // nothing new to price again: the rounds would repeat
+    for (const k of s.late) lastLate.set(k, r);
+    LATE.clear();
+    for (const [k, at] of lastLate) if (r - at < MEM) LATE.add(k);
   }
   timing.rounds = rounds;
   timing.solve = Date.now() - t2;
