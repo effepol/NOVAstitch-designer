@@ -9,7 +9,9 @@
 //   lines drawn as objects of their own do not count.
 // - Each stretch is tried at 5 points: covered if inside a satin column or a fill that has stitches
 //   after it; in sight otherwise; «over columns already sewn» if in sight and inside a column or a fill
-//   already finished. On a shape's edge (within 0.05 mm) a point counts as inside.
+//   already finished. On a shape's edge (within 0.05 mm) a point counts as inside. A point over only
+//   the column just finished, on a piece of the stretch under 0.1 mm inside it, is not «over» (the
+//   bench's metro.mjs, rev 1906: the bit where a stitch leaves the column it just finished).
 
 import { FLAG, type DesignObject, type PlanData, type Vec2 } from "../../types";
 
@@ -33,6 +35,9 @@ export interface PlanMeasure {
 }
 
 const TOL = 0.05;
+/** A bit under this long on the edge of the column just finished is not «over» (the bench, rev 1906). */
+const BIT = 0.1;
+const STEP = 0.001;
 const CMD = FLAG.COMMANDS;
 
 const d2 = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -62,10 +67,15 @@ function inPoly0(q: Vec2, poly: Vec2[]): boolean {
 }
 
 /** The shapes that cover: a satin (its two longest rails) and a fill (its rings, even-odd). */
-function shapesOf(
-  objects: readonly DesignObject[],
-): { k: number; test: (q: Vec2) => boolean }[] {
-  const shapes: { k: number; test: (q: Vec2) => boolean }[] = [];
+interface Shape {
+  k: number;
+  /** A column (satin, layered3d), not a fill. */
+  col: boolean;
+  test: (q: Vec2) => boolean;
+}
+
+function shapesOf(objects: readonly DesignObject[]): Shape[] {
+  const shapes: Shape[] = [];
   objects.forEach((o, k) => {
     const type = o.stitch.type as string;
     if (type === "satin" || type === "layered3d") {
@@ -81,11 +91,16 @@ function shapesOf(
       )
         b = [...b].reverse();
       const poly = [...a, ...[...b].reverse()];
-      shapes.push({ k, test: (q) => inPoly0(q, poly) || nearPoly(q, poly) });
+      shapes.push({
+        k,
+        col: true,
+        test: (q) => inPoly0(q, poly) || nearPoly(q, poly),
+      });
     } else if (type === "fill") {
       const rings = o.paths.map((sp) => sp.nodes.map((n) => n.p));
       shapes.push({
         k,
+        col: false,
         test: (q) =>
           rings.reduce((c, ring) => c !== inPoly0(q, ring), false) ||
           rings.some((ring) => nearPoly(q, ring)),
@@ -117,6 +132,30 @@ export function measurePlan(
     if (f & (CMD | FLAG.UNDERLAY | FLAG.TRAVEL)) continue;
     last.set(plan.objects[i], i);
   }
+  // the column just finished before stitch i: the satin whose last top stitch is the latest before i
+  const justFinished = (i: number): Shape | null => {
+    let best: Shape | null = null;
+    for (const s of shapes) {
+      const l = last.get(s.k);
+      if (s.col && l !== undefined && l < i && (!best || l > last.get(best.k)!))
+        best = s;
+    }
+    return best;
+  };
+  // the length of the piece of the stretch a→b, around t, that lies in the shape (inside or on its edge)
+  const piece = (s: Shape, a: Vec2, b: Vec2, t: number, L: number) => {
+    if (L <= 0) return 0;
+    const at = (u: number): Vec2 => [
+      a[0] + (b[0] - a[0]) * u,
+      a[1] + (b[1] - a[1]) * u,
+    ];
+    const du = STEP / L;
+    let u0 = t;
+    let u1 = t;
+    while (u0 - du >= 0 && s.test(at(u0 - du))) u0 -= du;
+    while (u1 + du <= 1 && s.test(at(u1 + du))) u1 += du;
+    return (u1 - u0) * L + STEP;
+  };
   const isTravel = (i: number) =>
     !!(plan.flags[i] & FLAG.TRAVEL) || travelObject(objects[plan.objects[i]]);
   const out: PlanMeasure = {
@@ -165,7 +204,15 @@ export function measurePlan(
         const hit = shapes.filter((s) => s.test(q));
         if (hit.some((s) => (last.get(s.k) ?? -1) > i)) continue;
         vis += L / 5;
-        if (hit.some((s) => (last.get(s.k) ?? Infinity) < i)) on += L / 5;
+        const af = justFinished(i);
+        if (
+          hit.some(
+            (s) =>
+              (last.get(s.k) ?? Infinity) < i &&
+              !(s === af && piece(s, a, p, t, L) < BIT),
+          )
+        )
+          on += L / 5;
       }
       out.sight += vis;
       out.over += on;
