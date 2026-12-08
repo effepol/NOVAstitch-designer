@@ -80,10 +80,16 @@ function railPick(P: Vec2[][]): Vec2[][] {
     return t >= 0 && t <= 1 && u >= 0 && u <= 1;
   };
   const crosses = (a: Vec2[], b: Vec2[]) =>
-    a.slice(1).some((p, i) => b.slice(1).some((q, k) => inter(a[i], p, b[k], q)));
-  const c = P.map((a, i) => P.filter((b, k) => k !== i && crosses(a, b)).length);
+    a
+      .slice(1)
+      .some((p, i) => b.slice(1).some((q, k) => inter(a[i], p, b[k], q)));
+  const c = P.map(
+    (a, i) => P.filter((b, k) => k !== i && crosses(a, b)).length,
+  );
   const L = P.map(plen);
-  const ok = P.map((_, i) => i).filter((i) => L[i] > (0.1 * 25.4) / 96 && (n === 3 ? c[i] === 1 : c[i] > 2));
+  const ok = P.map((_, i) => i).filter(
+    (i) => L[i] > (0.1 * 25.4) / 96 && (n === 3 ? c[i] === 1 : c[i] > 2),
+  );
   if (ok.length === 2) return ok.map((i) => P[i]);
   const idx = P.map((_, i) => i).sort((a, b) => L[b] - L[a]);
   return [Math.min(idx[0], idx[1]), Math.max(idx[0], idx[1])].map((i) => P[i]);
@@ -258,12 +264,17 @@ export function translate(doc: StitchDocument, R: Route): Translation {
     // so the stretch is never ambiguous (a whole ring would have from = to); pieces in [0, 1] mean the arc not across the seam
     const cuts = [from];
     if (open0.loop)
-      for (let w = dir > 0 ? Math.floor(from) + 1 : Math.ceil(from) - 1; dir > 0 ? w < to - 1e-9 : w > to + 1e-9; w += dir)
+      for (
+        let w = dir > 0 ? Math.floor(from) + 1 : Math.ceil(from) - 1;
+        dir > 0 ? w < to - 1e-9 : w > to + 1e-9;
+        w += dir
+      )
         cuts.push(w);
     cuts.push(to);
     // a seam end is a point that reads as u = 0 or u = 1: it is set a hair (1e-4 of the column) inside its own arc,
     // so the engine takes the right arc (b, 3d1b9b8: with the end on the seam both halves became the whole ring)
-    const inside = (u: number, j: number, end: number) => (j === end ? u : u < 1e-9 ? 1e-4 : u > 1 - 1e-9 ? 1 - 1e-4 : u);
+    const inside = (u: number, j: number, end: number) =>
+      j === end ? u : u < 1e-9 ? 1e-4 : u > 1 - 1e-9 ? 1 - 1e-4 : u;
     for (let j = 1; j < cuts.length; j++) {
       const w = Math.floor(Math.min(cuts[j - 1], cuts[j]) + 1e-9);
       steps.push({
@@ -317,10 +328,15 @@ export function translate(doc: StitchDocument, R: Route): Translation {
         const w = prev.to - Math.floor(prev.to);
         const u = prev.to > 0 && w < 1e-9 ? 1 : w;
         const ends = r.map((rail) => at(rail, u * plen(rail)));
-        const ex = d(ends[0], it.exit) <= d(ends[1], it.exit) ? ends[0] : ends[1];
+        const ex =
+          d(ends[0], it.exit) <= d(ends[1], it.exit) ? ends[0] : ends[1];
         prev.exit = ex;
         pos = ex;
-        pushPassage([ex, ...l.slice(1)], it.kind === "satin" ? "hidden" : it.kind, i);
+        pushPassage(
+          [ex, ...l.slice(1)],
+          it.kind === "satin" ? "hidden" : it.kind,
+          i,
+        );
         return;
       }
     }
@@ -339,26 +355,104 @@ export function translate(doc: StitchDocument, R: Route): Translation {
   return { steps, unplaced, cover };
 }
 
+/** The engine's centre of a satin column (module 0, wasm satinCentre, #337 e521569): s along it and the rows' s. */
+export interface EngineCentre {
+  points: Vec2[];
+  s: number[];
+  total: number;
+  ring: boolean;
+  rows: number[];
+}
+
+/**
+ * A visit's ends put where the engine cuts: onto the engine's centre, halfway between the two rows nearest
+ * (0: from/to between two rows, nothing lost nor sewn twice), a column's end at the engine's own end. Visits that
+ * meet at a joint get the same point. Without the engine's centre (an engine without satinCentre): as they are.
+ */
+export function rowSnap(centreOf: (id: string) => EngineCentre | null) {
+  const cache = new Map<string, EngineCentre | null>();
+  return (id: string, q: Vec2, end: boolean): Vec2 => {
+    if (!cache.has(id)) cache.set(id, centreOf(id));
+    const c = cache.get(id);
+    if (!c || c.points.length < 2) return q;
+    // q onto the centre, continuously
+    let best = { d: Infinity, s: 0 };
+    for (let i = 1; i < c.points.length; i++) {
+      const a = c.points[i - 1];
+      const b = c.points[i];
+      const dx = b[0] - a[0];
+      const dy = b[1] - a[1];
+      const l = dx * dx + dy * dy;
+      const u = l
+        ? Math.max(
+            0,
+            Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / l),
+          )
+        : 0;
+      const dd = Math.hypot(q[0] - a[0] - u * dx, q[1] - a[1] - u * dy);
+      if (dd < best.d)
+        best = { d: dd, s: c.s[i - 1] + u * (c.s[i] - c.s[i - 1]) };
+    }
+    let s = best.s;
+    if (end) s = s < c.total / 2 ? 0 : c.total;
+    else if (c.ring && (s < 1e-3 || s > c.total - 1e-3)) {
+      // a seam end (1e-4 inside its arc): kept on its side
+    } else {
+      const rows = [...c.rows].sort((x, y) => x - y);
+      const mids = rows.slice(1).map((r, i) => (rows[i] + r) / 2);
+      if (mids.length)
+        s = mids.reduce((m, x) => (Math.abs(x - s) < Math.abs(m - s) ? x : m));
+    }
+    for (let i = 1; i < c.points.length; i++)
+      if (s <= c.s[i] || i === c.points.length - 1) {
+        const f =
+          c.s[i] > c.s[i - 1]
+            ? Math.max(0, Math.min(1, (s - c.s[i - 1]) / (c.s[i] - c.s[i - 1])))
+            : 0;
+        const a = c.points[i - 1];
+        const b = c.points[i];
+        return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+      }
+    return q;
+  };
+}
+
 /** The visits as module 0 sews them (agreement with 0): the column's copy with `span` { from, to, underlay } and `visitOf`. */
 export function asStretches(
   doc: StitchDocument,
   t: Translation,
+  snap?: ReturnType<typeof rowSnap>,
 ): (DesignObject & {
   span?: { from: Vec2; to: Vec2; exit?: Vec2; underlay: "own" | "none" };
   visitOf?: string;
 })[] {
-  return objectsOf(doc, t, (o, v, c) => ({
-    ...o,
-    span: {
-      from: centreAt(c, v.from),
-      to: centreAt(c, v.to),
-      // the rail point the visit ends on (the passage after it starts there): the last stitch lands on that rail
-      ...(v.exit ? { exit: v.exit } : {}),
-      // the engine leaves out the underlay of narrow columns itself, by the fabric's threshold (rev 1910, module 0)
-      underlay: "own",
-    },
-    visitOf: o.id,
-  }));
+  const out = objectsOf(doc, t, (o, v, c) => {
+    const loop = d(c[0], c[c.length - 1]) < 0.01;
+    const at = (u: number) => {
+      const q = centreAt(c, u);
+      return snap ? snap(o.id, q, !loop && (u < 1e-9 || u > 1 - 1e-9)) : q;
+    };
+    return {
+      ...o,
+      span: {
+        from: at(v.from),
+        to: at(v.to),
+        // the rail point the visit ends on (the passage after it starts there): the last stitch lands on that rail
+        ...(v.exit ? { exit: v.exit } : {}),
+        // the engine leaves out the underlay of narrow columns itself, by the fabric's threshold (rev 1910, module 0)
+        underlay: "own" as const,
+      },
+      visitOf: o.id,
+    };
+  });
+  // a visit shorter than the space between two rows holds no row once its ends are between rows (from = to):
+  // the rows around it are its neighbours'; it is left out (with the engine's rows only)
+  return snap
+    ? out.filter((o) => {
+        const sp = (o as { span?: { from: Vec2; to: Vec2 } }).span;
+        return !sp || d(sp.from, sp.to) > 1e-9;
+      })
+    : out;
 }
 
 /**
@@ -387,7 +481,12 @@ export function emulate(
       closed: false,
       nodes: piece(rail).map((p) => ({ p })),
     }));
-    return { ...o, paths, start: centreAt(c, v.from), end: v.exit ?? centreAt(c, v.to) };
+    return {
+      ...o,
+      paths,
+      start: centreAt(c, v.from),
+      end: v.exit ?? centreAt(c, v.to),
+    };
   });
 }
 
