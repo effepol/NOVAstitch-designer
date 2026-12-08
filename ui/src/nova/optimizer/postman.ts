@@ -371,37 +371,51 @@ export interface EngineCentre {
  */
 export function rowSnap(centreOf: (id: string) => EngineCentre | null) {
   const cache = new Map<string, EngineCentre | null>();
-  return (id: string, q: Vec2, end: boolean): Vec2 => {
+  return (id: string, q: Vec2, end: boolean, toward?: Vec2): Vec2 => {
     if (!cache.has(id)) cache.set(id, centreOf(id));
     const c = cache.get(id);
     if (!c || c.points.length < 2) return q;
-    // q onto the centre, continuously
-    let best = { d: Infinity, s: 0 };
-    for (let i = 1; i < c.points.length; i++) {
-      const a = c.points[i - 1];
-      const b = c.points[i];
-      const dx = b[0] - a[0];
-      const dy = b[1] - a[1];
-      const l = dx * dx + dy * dy;
-      const u = l
-        ? Math.max(
-            0,
-            Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / l),
-          )
-        : 0;
-      const dd = Math.hypot(q[0] - a[0] - u * dx, q[1] - a[1] - u * dy);
-      if (dd < best.d)
-        best = { d: dd, s: c.s[i - 1] + u * (c.s[i] - c.s[i - 1]) };
-    }
-    let s = best.s;
+    // a point onto the centre, continuously: its s
+    const proj = (q: Vec2) => {
+      let best = { d: Infinity, s: 0 };
+      for (let i = 1; i < c.points.length; i++) {
+        const a = c.points[i - 1];
+        const b = c.points[i];
+        const dx = b[0] - a[0];
+        const dy = b[1] - a[1];
+        const l = dx * dx + dy * dy;
+        const u = l
+          ? Math.max(
+              0,
+              Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / l),
+            )
+          : 0;
+        const dd = Math.hypot(q[0] - a[0] - u * dx, q[1] - a[1] - u * dy);
+        if (dd < best.d)
+          best = { d: dd, s: c.s[i - 1] + u * (c.s[i] - c.s[i - 1]) };
+      }
+      return best.s;
+    };
+    let s = proj(q);
     if (end) s = s < c.total / 2 ? 0 : c.total;
     else if (c.ring && (s < 1e-3 || s > c.total - 1e-3)) {
       // a seam end (1e-4 inside its arc): kept on its side
     } else {
       const rows = [...c.rows].sort((x, y) => x - y);
       const mids = rows.slice(1).map((r, i) => (rows[i] + r) / 2);
-      if (mids.length)
-        s = mids.reduce((m, x) => (Math.abs(x - s) < Math.abs(m - s) ? x : m));
+      if (mids.length) {
+        let i = mids.reduce(
+          (b, x, k) => (Math.abs(x - s) < Math.abs(mids[b] - s) ? k : b),
+          0,
+        );
+        // one row further toward `toward` (a joint moved back, see asStretches)
+        if (toward) {
+          const st = proj(toward);
+          if (st > mids[i] && i + 1 < mids.length) i++;
+          else if (st < mids[i] && i > 0) i--;
+        }
+        s = mids[i];
+      }
     }
     for (let i = 1; i < c.points.length; i++)
       if (s <= c.s[i] || i === c.points.length - 1) {
@@ -428,20 +442,44 @@ export function asStretches(
 })[] {
   // an end within 1e-3 of an open column's end is that end (the route's pieces stop a hair short of it, b 08/12:
   // read as inside, they were cut to the row before and the column lost its end rows and its underlay)
+  // a spur: a visit stops at a joint, a hidden passage runs under the rest to the column's end, and the next visit
+  // sews that rest back to the same joint. The visit sewn first reaches one row past the joint (the engine's
+  // convention at joints, 0 08/12), over the hidden passage: the joint is moved one row back toward where the first
+  // visit started, for both visits (b 08/12: the 1.54 mm line on the E of HOTEL)
+  const back = new Map<Visit, Visit>();
+  t.steps.forEach((a, i) => {
+    const p = t.steps[i + 1];
+    const b = t.steps[i + 2];
+    if (
+      a.type === "visit" &&
+      p?.type === "passage" &&
+      p.why === "hidden" &&
+      b?.type === "visit" &&
+      b.k === a.k &&
+      Math.abs(b.to - a.to) < 1e-6
+    ) {
+      back.set(a, a);
+      back.set(b, a);
+    }
+  });
   const out = objectsOf(
     doc,
     t,
     (o, v, c) => {
       const loop = d(c[0], c[c.length - 1]) < 0.01;
-      const at = (u: number) => {
+      const first = back.get(v);
+      const at = (u: number, joint = false) => {
         const q = centreAt(c, u);
-        return snap ? snap(o.id, q, !loop && (u < 1e-3 || u > 1 - 1e-3)) : q;
+        const toward = joint && first ? centreAt(c, first.from) : undefined;
+        return snap
+          ? snap(o.id, q, !loop && (u < 1e-3 || u > 1 - 1e-3), toward)
+          : q;
       };
       return {
         ...o,
         span: {
           from: at(v.from),
-          to: at(v.to),
+          to: at(v.to, true),
           // the rail point the visit ends on (the passage after it starts there): the last stitch lands on that rail
           ...(v.exit ? { exit: v.exit } : {}),
           // the engine leaves out the underlay of narrow columns itself, by the fabric's threshold (rev 1910, module 0)
