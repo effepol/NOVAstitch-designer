@@ -426,11 +426,13 @@ export function asStretches(
   span?: { from: Vec2; to: Vec2; exit?: Vec2; underlay: "own" | "none" };
   visitOf?: string;
 })[] {
+  // an end within 1e-3 of an open column's end is that end (the route's pieces stop a hair short of it, b 08/12:
+  // read as inside, they were cut to the row before and the column lost its end rows and its underlay)
   const out = objectsOf(doc, t, (o, v, c) => {
     const loop = d(c[0], c[c.length - 1]) < 0.01;
     const at = (u: number) => {
       const q = centreAt(c, u);
-      return snap ? snap(o.id, q, !loop && (u < 1e-9 || u > 1 - 1e-9)) : q;
+      return snap ? snap(o.id, q, !loop && (u < 1e-3 || u > 1 - 1e-3)) : q;
     };
     return {
       ...o,
