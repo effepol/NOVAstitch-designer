@@ -194,8 +194,10 @@ interface Touch {
   b: number;
   at: Vec2;
   byEnd: boolean;
-  /** The outlines meet at one point only (a corner on the other's edge): no way through for sequence(). */
+  /** The outlines meet at one point only (a contact no longer than CORNER_SPAN): the graph's «corner». */
   corner?: boolean;
+  /** Found by the rule before 08/12 (a corner of the first piece strictly inside the second): sequence() goes through it as it did. */
+  before?: boolean;
 }
 
 /** How near counts as touching (Column.holds), mm. */
@@ -222,13 +224,14 @@ function touchesOf(cols: Column[]): Touch[] {
       // (Signor Poletti, 08/12: a piece lying along another's side has its corners on the
       // other's edge, the other's corners inside it)
       const shared = [...cols[i].outline.filter((q) => cols[j].holds(q, TOUCH_TOL)), ...cols[j].outline.filter((q) => cols[i].holds(q, TOUCH_TOL))];
+      const before = cols[i].outline.some((q) => cols[j].nearBox(q) && cols[j].contains(q));
       if (!shared.length) continue;
       // the shared corner nearest their middle: in both
       const c: Vec2 = [shared.reduce((x, q) => x + q[0], 0) / shared.length, shared.reduce((y, q) => y + q[1], 0) / shared.length];
       const xs = shared.map((q) => q[0]);
       const ys = shared.map((q) => q[1]);
       const span = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
-      touches.push({ a: i, b: j, at: shared.reduce((p, q) => (len(sub(q, c)) < len(sub(p, c)) ? q : p)), byEnd: false, corner: span <= CORNER_SPAN });
+      touches.push({ a: i, b: j, at: shared.reduce((p, q) => (len(sub(q, c)) < len(sub(p, c)) ? q : p)), byEnd: false, corner: span <= CORNER_SPAN, before });
     }
   return touches;
 }
@@ -288,8 +291,10 @@ export function sequence(pieces: Piece[], start: Vec2 | null, end: Vec2 | null, 
   const S = start ?? ends.reduce((p, q) => (q[0] < p[0] ? q : p));
   const E = end ?? ends.reduce((p, q) => (q[0] > p[0] ? q : p));
 
-  // a corner alone is no way through: the graph shows it (kind «corner»), r decides (08/12)
-  const touches = touchesOf(cols).filter((t) => !t.corner);
+  // today's order changes only where there is a true new contact (Signor Poletti, 08/12): a
+  // corner alone is gone through only where the rule before 08/12 found it; the graph shows
+  // every corner (kind «corner») and r decides
+  const touches = touchesOf(cols).filter((t) => !t.corner || t.before);
   const neighbours = (i: number) => [...new Set(touches.flatMap((t) => (t.a === i ? [t.b] : t.b === i ? [t.a] : [])))];
   const touchPoints = (i: number, j: number) => touches.filter((t) => (t.a === i && t.b === j) || (t.a === j && t.b === i)).map((t) => t.at);
 

@@ -153,8 +153,10 @@ for (const order of [[LONG, TIP], [TIP, LONG]]) {
   const ks = gr.joints.map((j) => j.kind).join();
   check(gr.joints.length === 1 && ks === "corner" && near(gr.joints[0].at, [10, 2], 0.05), `two pieces meeting at one corner, ${order[0].id} first: one «corner» joint at the corner (${ks || "none"})`);
 }
-// sequence() does not go through a corner: the two pieces are sewn as parts apart, as before
-check(sequence([LONG, TIP], [0, 1], [12, 3]).some((x) => x.kind === "jump"), "sequence(): a corner alone is no way through (a jump, as before)");
+// sequence() goes through a corner only where it did before 08/12 (a corner of the first
+// piece strictly inside the second): today's order changes only with a true new contact
+check(!sequence([LONG, TIP], [0, 1], [12, 3]).some((x) => x.kind === "jump"), "sequence(): a corner it went through before, it still goes through (no jump)");
+check(sequence([TIP, LONG], [12, 3], [0, 1]).some((x) => x.kind === "jump"), "sequence(): a corner it did not find before is no way through (a jump, as before)");
 
 // the tribal shape «sua» (bench 03-tribale-sua): the left spiral rests along the trunk's side,
 // the two pieces at [46.9, 41.1] meet at one corner
