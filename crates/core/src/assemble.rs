@@ -108,7 +108,12 @@ impl Engine {
             crate::prof!("runs_for: json key");
             // everything stitches::generate reads, stitch patterns included
             // NOVAstitch («b parte 3»): the engine's start hint too, kept apart from the user's start
+            // NOVAstitch (contract rev 1908–1911): and a visit's stretch (visits share paths and stitch)
             let key = serde_json::to_string(&(&obj.paths, &obj.stitch, &obj.start, &obj.end, &obj.patterns, near.map(|p| [p.x, p.y]))).unwrap_or_default();
+            let key = match &obj.span {
+                Some(sp) => format!("{key}{}", serde_json::to_string(sp).unwrap_or_default()),
+                None => key,
+            };
             match ends {
                 Some((a, b, c)) => format!("{key}{}", serde_json::to_string(&(a.map(|p| [p.x, p.y]), b.map(|p| [p.x, p.y]), c.map(|p| [p.x, p.y]))).unwrap_or_default()),
                 None => key,
@@ -1130,6 +1135,8 @@ mod tests {
             lock: None,
             color_sort_index: None,
             link: None,
+            span: None,
+            visit_of: None,
         }
     }
     fn square(x: f64, y: f64, s: f64) -> Vec<SubPath> {
@@ -1503,6 +1510,8 @@ mod trim_tests {
             lock: None,
             color_sort_index: None,
             link: None,
+            span: None,
+            visit_of: None,
         }
     }
     fn thread(id: &str, color: &str) -> Thread {

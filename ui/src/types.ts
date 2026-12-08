@@ -480,6 +480,11 @@ export interface DesignObject {
    * join: sewn through in 2.5 mm running stitches, no locks; jump: locked, a jump, locked, no trim.
    * A colour change after the object, or trimAfter / stopAfter, win over it. */
   link?: "join" | "jump";
+  /** NOVAstitch (contract rev 1908–1911): a visit of a satin sewn in several: the stretch of the column
+   *  from `from` to `to` (points onto its centre), with its own underlay or none. Absent: the whole column. */
+  span?: { from: [number, number]; to: [number, number]; underlay: "own" | "none" };
+  /** NOVAstitch (contract rev 1908–1911): the id of the satin this object is a visit of. */
+  visitOf?: string;
 }
 
 export interface Thread {

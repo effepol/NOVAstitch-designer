@@ -79,6 +79,23 @@ Between two stitch runs (within an object or from one object to the next):
 
 *trim after* and *stop after* win over a link.
 
+## A satin in several visits (NOVAstitch)
+
+A satin column can be sewn in several visits, each one an object in the sewing
+order: a copy of the column with `span` (`from`, `to`: points, taken onto the
+column's centre) and `visitOf` (the column's id).
+
+- The cover rows are those of the whole column, plotted as when it is sewn in
+  one go; a visit sews the rows whose middle lies between `from` and `to`, from
+  `from` to `to`, either way. The visits of one column, end to end, sew every
+  stitch of it once: no hole and no stitch twice at a joint.
+- `underlay: "own"`: first the column's underlay under the stretch only, out
+  from `from` and back to it; none on a column under 1.2 mm (the underlay
+  threshold). `"none"`: only the cover.
+- A visit from end to end along the column is the column as before.
+- Not for several columns in one object, foam or a bisatin: those are sewn
+  whole.
+
 ## Lock stitches (ties)
 
 - **On by default** (machine settings `ties`): a tie-in where the needle starts
@@ -123,3 +140,4 @@ pull request, in the same change that makes it (Architect, 25/11).
 | 07/12/2026 | After a force lock the next connection follows the automatic rule: a long one is trimmed, with no second lock | #316 |
 | 07/12/2026 | Thresholds: sewn through up to 3 mm (`sewThrough`, new); 3–10 mm sewn when covered, trimmed when visible; trimmed over 10 mm (`trimDistance` 10 by default, was 3; values saved in a design are kept); a sewn connection over the sew-through length is sewn in running stitches of 2.5 mm, and the rule holds within an object too | #318 |
 | 07/12/2026 | New designs take the user's base values for `sewThrough` and `trimDistance` (Machine section ▸ «Use as the base for new designs»), over the machine chosen for new designs; saved designs keep their own | #332 |
+| 08/12/2026 | A satin in several visits (`span`, `visitOf`, new): the visits cut the whole column's cover at the rows; without them nothing changes | this PR |

@@ -1352,6 +1352,8 @@ pub fn digitize_rgba(rgba: &[u8], width: u32, height: u32, opts: &DigitizeOption
                 lock: None,
                 color_sort_index: None,
                 link: None,
+                span: None,
+                visit_of: None,
             });
         };
         if let StitchParams::Fill(fp) = &r.stitch {
@@ -1469,6 +1471,8 @@ pub fn digitize_rgba(rgba: &[u8], width: u32, height: u32, opts: &DigitizeOption
                     lock: None,
                     color_sort_index: None,
                     link: None,
+                    span: None,
+                    visit_of: None,
                 });
             }
             let batch = if opts.route_lines { crate::outline_route::route_lines(batch, from) } else { batch };
@@ -1509,6 +1513,8 @@ pub fn digitize_rgba(rgba: &[u8], width: u32, height: u32, opts: &DigitizeOption
             lock: None,
             color_sort_index: None,
             link: None,
+            span: None,
+            visit_of: None,
         });
     };
 
@@ -2177,6 +2183,8 @@ fn photo_zigzag(prep: &Prepared, opts: &DigitizeOptions) -> DigitizeResult {
             lock: None,
             color_sort_index: None,
             link: None,
+            span: None,
+            visit_of: None,
         });
     }
     DigitizeResult { threads, objects, colors: prep.info.clone(), width_mm: wm, height_mm: hm }
