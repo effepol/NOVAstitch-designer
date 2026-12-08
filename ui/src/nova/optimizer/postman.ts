@@ -126,6 +126,8 @@ export interface RouteItem {
   line: Vec2[];
   letter?: number;
   w?: number;
+  /** The rail point the satin just sewn ends on, where this move starts (the model's choice: the rail facing the move). */
+  exit?: Vec2;
 }
 
 export interface Route {
@@ -144,6 +146,8 @@ export interface Visit {
   to: number;
   /** Route items it is made of. */
   items: number[];
+  /** Where the visit ends: on the rail facing the passage after it (the passage starts there). */
+  exit?: Vec2;
 }
 
 /** A passage: straight stitch along `line`; why: hidden (under a column not yet sewn), the model's moves, or a gap the model leaves. */
@@ -218,6 +222,7 @@ export function translate(doc: StitchDocument, R: Route): Translation {
   } | null = null;
   const close = () => {
     if (!open) return;
+    const open0 = open;
     const { k, c, us, items } = open;
     open = null;
     const dir = us.reduce((s, [a, b]) => s + (b - a), 0) >= 0 ? 1 : -1;
@@ -225,7 +230,17 @@ export function translate(doc: StitchDocument, R: Route): Translation {
     const from = dir > 0 ? Math.min(...all) : Math.max(...all);
     const to = dir > 0 ? Math.max(...all) : Math.min(...all);
     gapTo(centreAt(c, from));
-    steps.push({ type: "visit", k, id: doc.objects[k].id, from, to, items });
+    // on a closed column a visit across the seam (u = 0 = 1) is split there: each piece has its own from and to,
+    // so the stretch is never ambiguous (a whole ring would have from = to); pieces in [0, 1] mean the arc not across the seam
+    const cuts = [from];
+    if (open0.loop)
+      for (let w = dir > 0 ? Math.floor(from) + 1 : Math.ceil(from) - 1; dir > 0 ? w < to - 1e-9 : w > to + 1e-9; w += dir)
+        cuts.push(w);
+    cuts.push(to);
+    for (let j = 1; j < cuts.length; j++) {
+      const w = Math.floor(Math.min(cuts[j - 1], cuts[j]) + 1e-9);
+      steps.push({ type: "visit", k, id: doc.objects[k].id, from: cuts[j - 1] - w, to: cuts[j] - w, items: j === 1 ? items : [] });
+    }
     pos = centreAt(c, to);
   };
   R.route.forEach((it, i) => {
@@ -259,6 +274,22 @@ export function translate(doc: StitchDocument, R: Route): Translation {
       return;
     }
     close();
+    // the satin just sewn ends on the rail facing this move: the visit ends there and the passage starts there
+    const prev = steps[steps.length - 1];
+    if (it.exit && prev?.type === "visit" && d(pos, l[0]) < 0.01) {
+      // the rail point where the visit's last rung lands (same length fraction as the centre), on the model's rail
+      const r = rails(doc.objects[prev.k]);
+      if (r) {
+        const w = prev.to - Math.floor(prev.to);
+        const u = prev.to > 0 && w < 1e-9 ? 1 : w;
+        const ends = r.map((rail) => at(rail, u * plen(rail)));
+        const ex = d(ends[0], it.exit) <= d(ends[1], it.exit) ? ends[0] : ends[1];
+        prev.exit = ex;
+        pos = ex;
+        pushPassage([ex, ...l.slice(1)], it.kind === "satin" ? "hidden" : it.kind, i);
+        return;
+      }
+    }
     pushPassage(l, it.kind === "satin" ? "hidden" : it.kind, i);
   });
   close();
@@ -279,7 +310,7 @@ export function asStretches(
   doc: StitchDocument,
   t: Translation,
 ): (DesignObject & {
-  span?: { from: Vec2; to: Vec2; underlay: "own" | "none" };
+  span?: { from: Vec2; to: Vec2; exit?: Vec2; underlay: "own" | "none" };
   visitOf?: string;
 })[] {
   return objectsOf(doc, t, (o, v, c) => ({
@@ -287,6 +318,8 @@ export function asStretches(
     span: {
       from: centreAt(c, v.from),
       to: centreAt(c, v.to),
+      // the rail point the visit ends on (the passage after it starts there): the last stitch lands on that rail
+      ...(v.exit ? { exit: v.exit } : {}),
       // the engine leaves out the underlay of narrow columns itself, by the fabric's threshold (rev 1910, module 0)
       underlay: "own",
     },
@@ -298,9 +331,15 @@ export function asStretches(
  * The visits as the engine can sew them today: each one a satin of its own, cut out of the column's rails
  * between the two places, with S and E at its ends. Only to plan and measure before the engine has stretches.
  */
-export function emulate(doc: StitchDocument, t: Translation): DesignObject[] {
+export function emulate(
+  doc: StitchDocument,
+  t: Translation,
+  /** Visits sewn with the two rails the other way round, so that the last stitch lands on the rail of `exit`. */
+  swap: Set<Visit> = new Set(),
+): DesignObject[] {
   return objectsOf(doc, t, (o, v, c) => {
-    const r = rails(o)!;
+    const r0 = rails(o)!;
+    const r = swap.has(v) ? [r0[1], r0[0]] : r0;
     const [f0, f1] = [Math.min(v.from, v.to), Math.max(v.from, v.to)];
     // on a closed column a stretch across the seam (u < 0 or > 1, unrolled) is cut in two and joined
     const piece = (rail: Vec2[]) => {
@@ -314,7 +353,7 @@ export function emulate(doc: StitchDocument, t: Translation): DesignObject[] {
       closed: false,
       nodes: piece(rail).map((p) => ({ p })),
     }));
-    return { ...o, paths, start: centreAt(c, v.from), end: centreAt(c, v.to) };
+    return { ...o, paths, start: centreAt(c, v.from), end: v.exit ?? centreAt(c, v.to) };
   });
 }
 

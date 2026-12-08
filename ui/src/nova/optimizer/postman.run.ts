@@ -5,12 +5,12 @@
 // <out>/<name>-tratti.json: the visits and passages in the format agreed with module 0.
 import "../core/testkit";
 import { readFileSync, writeFileSync } from "node:fs";
-import type { StitchDocument } from "../../types";
+import type { DesignObject, StitchDocument } from "../../types";
 import { planOf } from "../font-creator/fontkit";
 import { readProject } from "../format/read";
 import { overLines } from "./lettersOnEngine";
 import { benchNumbers, measurePlan } from "./planMeasure";
-import { asStretches, emulate, translate, type Route } from "./postman";
+import { asStretches, emulate, translate, type Route, type Visit } from "./postman";
 
 const [NSD, ROUTE, OUT] = (
   globalThis as unknown as { process: { argv: string[] } }
@@ -47,7 +47,39 @@ const cols = doc.objects.filter((o) => o.stitch.type === "satin").length;
 console.log(
   `  colonne ${cols}, visitate ${t.cover.size}; buchi ${holes}, sovrapposizioni ${overlaps}`,
 );
-const after: StitchDocument = { ...doc, objects: emulate(doc, t) };
+// the engine today ends a satin on whichever rail its stitches give: the visits that end on the other rail than
+// their exit are sewn again with the rails swapped (only the emulation; module 0 reads span.exit)
+const vis = t.steps.filter((s): s is Visit => s.type === "visit");
+const miss = (objs: DesignObject[], p: ReturnType<typeof planOf>) => {
+  const lastAt = new Map<number, number>();
+  for (let i = 0; i < p.flags.length; i++)
+    if (!(p.flags[i] & (31 | 64 | 128))) lastAt.set(p.objects[i], i);
+  const out = new Map<Visit, number>();
+  let nv = 0;
+  objs.forEach((o, k) => {
+    if (!/-v\d+$/.test(o.id)) return;
+    const v = vis[nv++];
+    const i = lastAt.get(k);
+    if (!v?.exit || i === undefined) return;
+    // the satin is widened past its rails (pull compensation): what counts is which rail end the last stitch is nearest
+    const q: [number, number] = [p.coords[2 * i], p.coords[2 * i + 1]];
+    const ends = o.paths.flatMap((sp) => [sp.nodes[0].p, sp.nodes[sp.nodes.length - 1].p]);
+    const near = ends.reduce((b, e) => (Math.hypot(e[0] - q[0], e[1] - q[1]) < Math.hypot(b[0] - q[0], b[1] - q[1]) ? e : b));
+    out.set(v, Math.hypot(near[0] - v.exit[0], near[1] - v.exit[1]));
+  });
+  return out;
+};
+const first = emulate(doc, t);
+const m0 = miss(first, planOf({ ...doc, objects: first }));
+const swap = new Set([...m0].filter(([, x]) => x > 0.05).map(([v]) => v));
+const second = emulate(doc, t, swap);
+const m2 = miss(second, planOf({ ...doc, objects: second }));
+for (const v of [...swap]) if ((m2.get(v) ?? 0) >= (m0.get(v) ?? 0)) swap.delete(v);
+const after: StitchDocument = { ...doc, objects: emulate(doc, t, swap) };
+const m3 = [...miss(after.objects, planOf(after)).values()];
+console.log(
+  `  visite con uscita ${m3.length}: rotaie scambiate ${swap.size}; finite sulla rotaia sbagliata ${m3.filter((x) => x > 0.05).length} (prima ${[...m0.values()].filter((x) => x > 0.05).length})`,
+);
 const dump = (d: StitchDocument) => {
   const p = planOf(d);
   return {
