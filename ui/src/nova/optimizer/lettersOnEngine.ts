@@ -13,12 +13,15 @@
 // - Option `along`: stitch running along the last stitches of the satin just finished (module m's
 //   rule of 04/12: «links into and out of a piece go along the last stitch of the satin just sewn»)
 //   does not count as over; without it, every stitch over a sewn column counts (the bench's measure).
+// - Option `shortOver` (Signor Poletti's decision on A/B): a line of straight stitch over sewn columns
+//   up to that length (mm) is allowed, a longer one is not (overLines: as the bench's PNG draws them).
+//   Among a letter's S/E pairs, those with no longer line; if none, the least length in longer lines.
 // Nothing here fixes a threshold: the jumps it needs are read from its result.
 
 import type { DesignObject, PlanData, StitchDocument, Vec2 } from "../../types";
 import { satinRails } from "../../lib/multicolorSatin";
 import { sewGlyph } from "../font-creator/rtl";
-import { measurePlan } from "./planMeasure";
+import { measurePlan, type PlanMeasure } from "./planMeasure";
 import type { Planner } from "./engineLoop";
 
 const d = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -135,6 +138,38 @@ export function overSplit(
   return { along, across, bare };
 }
 
+/**
+ * The lines of straight stitch in sight over columns already sewn, as the bench's PNG draws them: every
+ * stretch the measure marks «over», with the ones whose ends are within `join` mm of each other merged
+ * into one line. A line's length is the farthest two of its ends (mm).
+ */
+export function overLines(
+  m: PlanMeasure,
+  join = 0.3,
+): { length: number; at: Vec2 }[] {
+  const segs = m.segments.filter((s) => s.over);
+  const up = segs.map((_, i) => i);
+  const root = (i: number): number => (up[i] === i ? i : (up[i] = root(up[i])));
+  for (let i = 0; i < segs.length; i++)
+    for (let j = 0; j < i; j++) {
+      const [a, b] = [segs[i], segs[j]];
+      if (Math.min(d(a.a, b.a), d(a.a, b.b), d(a.b, b.a), d(a.b, b.b)) <= join)
+        up[root(i)] = root(j);
+    }
+  const groups = new Map<number, Vec2[]>();
+  segs.forEach((s, i) => {
+    const g = groups.get(root(i)) ?? [];
+    g.push(s.a, s.b);
+    groups.set(root(i), g);
+  });
+  return [...groups.values()].map((pts) => {
+    let length = 0;
+    for (const p of pts)
+      for (const q of pts) length = Math.max(length, d(p, q));
+    return { length, at: pts[0] };
+  });
+}
+
 interface Letter {
   objs: DesignObject[];
   sat: DesignObject[];
@@ -154,7 +189,7 @@ export interface LettersOutcome {
 export function lettersOnEngine(
   doc: StitchDocument,
   plan: Planner,
-  opts: { along?: boolean; serpentine?: boolean } = {},
+  opts: { along?: boolean; serpentine?: boolean; shortOver?: number } = {},
 ): LettersOutcome | null {
   const letters: Letter[] = [];
   let lastKey = "";
@@ -225,7 +260,14 @@ export function lettersOnEngine(
         all.push({
           S,
           E,
-          over: opts.along ? overSplit(sewn, p).across : m.over,
+          over:
+            opts.shortOver !== undefined
+              ? overLines(m)
+                  .filter((l) => l.length > opts.shortOver! + 1e-9)
+                  .reduce((s, l) => s + l.length, 0)
+              : opts.along
+                ? overSplit(sewn, p).across
+                : m.over,
           sewn,
         });
       }
