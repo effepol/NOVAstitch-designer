@@ -74,10 +74,68 @@ interface Shape {
   test: (q: Vec2) => boolean;
 }
 
-function shapesOf(objects: readonly DesignObject[]): Shape[] {
+function inTri(q: Vec2, a: Vec2, b: Vec2, c: Vec2): boolean {
+  const s1 = (b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]);
+  const s2 = (c[0] - b[0]) * (q[1] - b[1]) - (c[1] - b[1]) * (q[0] - b[0]);
+  const s3 = (a[0] - c[0]) * (q[1] - c[1]) - (a[1] - c[1]) * (q[0] - c[0]);
+  return (s1 >= 0 && s2 >= 0 && s3 >= 0) || (s1 <= 0 && s2 <= 0 && s3 <= 0);
+}
+
+function shapesOf(objects: readonly DesignObject[], plan: PlanData): Shape[] {
   const shapes: Shape[] = [];
+  // a visit of the satin in stretches (object with span): what covers is the part it really sews, the
+  // triangles between three consecutive top stitches of the plan with that object (bench's metro 86e542e)
+  const stitchesOf = new Map<number, Vec2[]>();
+  for (let i = 0; i < plan.flags.length; i++) {
+    if (plan.flags[i] & (CMD | FLAG.UNDERLAY | FLAG.TRAVEL)) continue;
+    const k = plan.objects[i];
+    const st = stitchesOf.get(k) ?? [];
+    st.push([plan.coords[2 * i], plan.coords[2 * i + 1]]);
+    stitchesOf.set(k, st);
+  }
   objects.forEach((o, k) => {
     const type = o.stitch.type as string;
+    if (
+      (type === "satin" || type === "layered3d") &&
+      (o as { span?: unknown }).span
+    ) {
+      const st = stitchesOf.get(k) ?? [];
+      const tris: {
+        t: [Vec2, Vec2, Vec2];
+        box: [number, number, number, number];
+      }[] = [];
+      for (let j = 0; j + 2 < st.length; j++) {
+        const t: [Vec2, Vec2, Vec2] = [st[j], st[j + 1], st[j + 2]];
+        const xs = t.map((p) => p[0]);
+        const ys = t.map((p) => p[1]);
+        tris.push({
+          t,
+          box: [
+            Math.min(...xs) - TOL,
+            Math.min(...ys) - TOL,
+            Math.max(...xs) + TOL,
+            Math.max(...ys) + TOL,
+          ],
+        });
+      }
+      shapes.push({
+        k,
+        col: true,
+        test: (q) =>
+          tris.some(
+            ({ t, box }) =>
+              q[0] >= box[0] &&
+              q[0] <= box[2] &&
+              q[1] >= box[1] &&
+              q[1] <= box[3] &&
+              (inTri(q, ...t) ||
+                segD(q, t[0], t[1]) <= TOL ||
+                segD(q, t[1], t[2]) <= TOL ||
+                segD(q, t[2], t[0]) <= TOL),
+          ),
+      });
+      return;
+    }
     if (type === "satin" || type === "layered3d") {
       const r = [...o.paths]
         .sort((a, b) => b.nodes.length - a.nodes.length)
@@ -124,7 +182,7 @@ export function measurePlan(
   const n = plan.flags.length;
   const X = (i: number) => plan.coords[2 * i];
   const Y = (i: number) => plan.coords[2 * i + 1];
-  const shapes = shapesOf(objects);
+  const shapes = shapesOf(objects, plan);
   // first and last top stitch (no underlay, no travel) of every object
   const last = new Map<number, number>();
   for (let i = 0; i < n; i++) {
