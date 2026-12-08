@@ -33,7 +33,7 @@
 // a pure command cannot call it, so its rule (the ends of a section split at
 // half its length) is followed here.
 
-import type { DesignObject, SatinParams, SplitGroup, StitchDocument, StitchParams, SubPath, Vec2 } from "../../types";
+import type { DesignObject, Fabric, SatinParams, SplitGroup, StitchDocument, StitchParams, SubPath, Vec2 } from "../../types";
 import type { NovaMode } from "../../types";
 import { defaultStitch, flatten, uid } from "../../lib/geometry";
 import { applyPlan } from "../../lib/convertActions";
@@ -43,6 +43,7 @@ import { t } from "../core/i18n";
 import { sequence } from "./sequence";
 import { satinOutline } from "./outline";
 import { tidyNumber } from "../format/numbers";
+import { DELICATE, STRETCH } from "../../lib/underlay";
 
 /** A point with at most 6 decimals, as the .nsd keeps it. */
 const tidyPoint = (p: Vec2): Vec2 => [tidyNumber(p[0]), tidyNumber(p[1])];
@@ -86,6 +87,12 @@ export interface SplitParams {
    * seguito»): kept in the record as it was. Sewn "perPart" until "first" comes, after 1.0.
    */
   underlay?: GroupUnderlay;
+  /**
+   * The group's underlay settings changed by hand (their names in the pieces' nova.edited, e.g.
+   * "stitch.contourUnderlay"). The choice by hand wins (rev 1914, Signor Poletti 08/12): contour
+   * underlay on, the whole contour; off, none. Missing: automatic, with the threshold.
+   */
+  handUnderlay?: string[];
   /**
    * The shape as a fill (module p, the Assistito's phase 3, plan #300): a closed shape without
    * its fill (running stitch, a satin, …) is first given the fill a new object gets (the fabric's),
@@ -1700,15 +1707,164 @@ export function autoEnds(doc: StitchDocument, o: DesignObject, pieces: { rails: 
  * where the way lies in the shape). The satins sewn after cover it.
  */
 const contours = new WeakMap<DesignObject, Map<string, Vec2[]>>();
-function contourOf(o: DesignObject, from: Vec2): Vec2[] {
+function contourOf(o: DesignObject, from: Vec2, W: number): Vec2[] {
   // the same shape from the same point: the same way round (made many times over by the T's and the offers)
   const known = contours.get(o) ?? new Map<string, Vec2[]>();
   contours.set(o, known);
-  const key = `${from[0]},${from[1]}`;
-  if (!known.has(key)) known.set(key, workContour(o, from));
+  const key = `${from[0]},${from[1]},${W}`;
+  if (!known.has(key)) known.set(key, workContour(o, from, W));
   return known.get(key)!.map((q): Vec2 => [q[0], q[1]]);
 }
-function workContour(o: DesignObject, from: Vec2): Vec2[] {
+
+/**
+ * The width under which a column gets no underlay on this fabric (the engine's satin_underlay;
+ * Filum's thresholds, confirmed by the Signor Poletti): the contour underlay keeps out of the
+ * shape where it is narrower (decision of 07/12).
+ */
+/** The underlay settings whose change by hand makes the group's underlay a choice by hand. */
+export const UNDERLAY_PARAMS = ["stitch.underlayAuto", "stitch.contourUnderlay", "stitch.centerWalk", "stitch.zigzagUnderlay"];
+
+/**
+ * The group's contour underlay: automatic, it keeps out of what is narrower than the fabric's
+ * threshold; chosen by hand (rev 1914), whole when on (threshold 0) and none when off (null).
+ */
+function contourWidth(base: SatinParams, hand: string[] | undefined, fabric?: Fabric): number | null {
+  const byHand = !!hand?.some((k) => UNDERLAY_PARAMS.includes(k)) && !base.underlayAuto;
+  if (!byHand) return noUnderlayWidth(fabric);
+  return base.contourUnderlay ? 0 : null;
+}
+
+function noUnderlayWidth(fabric?: Fabric): number {
+  return fabric && DELICATE.includes(fabric) ? 1.5 : fabric && STRETCH.includes(fabric) ? 1 : 1.2;
+}
+
+/**
+ * For each corner of `ring` (one of `g`'s outlines): whether the shape there is narrower than
+ * `w`, that is another stretch of outline faces it across the inside nearer than `w`.
+ */
+function narrowCorners(ring: Vec2[], g: Region, w: number): boolean[] {
+  type Seg = { a: Vec2; b: Vec2; n: Vec2 };
+  const grid = new Map<string, Seg[]>();
+  const cellOf = (x: number, y: number) => `${Math.floor(x / w)},${Math.floor(y / w)}`;
+  for (const r of [corners(g.outer), ...g.holes.map(corners)])
+    for (let i = 0; i < r.length; i++) {
+      const a = r[i];
+      const b = r[(i + 1) % r.length];
+      const d = sub(b, a);
+      if (len(d) < 1e-9) continue;
+      const seg = { a, b, n: unit([-d[1], d[0]]) };
+      for (let x = Math.floor(Math.min(a[0], b[0]) / w); x <= Math.floor(Math.max(a[0], b[0]) / w); x++)
+        for (let y = Math.floor(Math.min(a[1], b[1]) / w); y <= Math.floor(Math.max(a[1], b[1]) / w); y++) {
+          const k = `${x},${y}`;
+          const list = grid.get(k) ?? [];
+          if (!list.length) grid.set(k, list);
+          list.push(seg);
+        }
+    }
+  return ring.map((p, i) => {
+    const u = unit(sub(p, ring[(i - 1 + ring.length) % ring.length]));
+    const v = unit(sub(ring[(i + 1) % ring.length], p));
+    const m = add([-u[1], u[0]], [-v[1], v[0]]);
+    const np = len(m) < 1e-9 ? ([-u[1], u[0]] as Vec2) : unit(m);
+    const [cx, cy] = cellOf(p[0], p[1]).split(",").map(Number);
+    for (let x = cx - 1; x <= cx + 1; x++)
+      for (let y = cy - 1; y <= cy + 1; y++)
+        for (const s of grid.get(`${x},${y}`) ?? []) {
+          // the other side: facing this one
+          if (dot(s.n, np) > -0.5) continue;
+          const e = sub(s.b, s.a);
+          const t = Math.max(0, Math.min(1, dot(sub(p, s.a), e) / dot(e, e)));
+          const q = add(s.a, mul(e, t));
+          const d = len(sub(q, p));
+          if (d < 1e-9 || d >= w || dot(sub(q, p), np) <= 0) continue;
+          if (insideRegion(g, mul(add(p, q), 0.5))) return true;
+        }
+    return false;
+  });
+}
+
+/**
+ * The way round `ring`, moved inside (`inward`), without the stretches where the shape is narrower
+ * than `w`: across each, a straight step where it lies in the shape. Empty: all of it narrow. With
+ * nothing narrow, `inward(ring)` as it is.
+ */
+function keepOutOfNarrow(ring: Vec2[], inward: (r: Vec2[]) => Vec2[], g: Region, w: number, inShape: (p: Vec2, q: Vec2) => boolean): Vec2[] {
+  // the outline in steps of at most w/4: where it gets narrow between corners far apart
+  const dense: Vec2[] = [];
+  const corner: boolean[] = [];
+  ring.forEach((p, i) => {
+    const d = sub(ring[(i + 1) % ring.length], p);
+    const m = Math.max(1, Math.ceil(len(d) / (w / 4)));
+    for (let k = 0; k < m; k++) {
+      dense.push(k ? add(p, mul(d, k / m)) : p);
+      corner.push(!k);
+    }
+  });
+  const narrow = narrowCorners(dense, g, w);
+  const n = dense.length;
+  if (!narrow.some((x) => x)) return inward(ring);
+  // a short stretch between two narrow ones (the blunt end of a thin spike: narrower than w, and a
+  // step each side) is narrow too
+  const first = narrow.findIndex((x) => x);
+  for (let k = 1; k <= n; ) {
+    if (narrow[(first + k) % n]) {
+      k++;
+      continue;
+    }
+    let j = k;
+    let l = 0;
+    while (j <= n && !narrow[(first + j) % n]) {
+      l += len(sub(dense[(first + j) % n], dense[(first + j - 1) % n]));
+      j++;
+    }
+    l += len(sub(dense[(first + j) % n], dense[(first + j - 1) % n]));
+    if (j <= n && l < 1.5 * w) for (let q = k; q < j; q++) narrow[(first + q) % n] = true;
+    k = j;
+  }
+  const s = narrow.findIndex((x) => !x);
+  if (s < 0) return [];
+  const inner = inward(dense);
+  const out: Vec2[] = [];
+  for (let k = 0; k < n; ) {
+    const i = (s + k) % n;
+    if (!narrow[i]) {
+      // the corners, and the points where a narrow stretch begins or ends
+      if (corner[i] || narrow[(i + 1) % n] || narrow[(i - 1 + n) % n]) out.push(inner[i]);
+      k++;
+      continue;
+    }
+    let j = k;
+    while (j < n && narrow[(s + j) % n]) j++;
+    // the run k..j-1 is narrow: from the point before it to the one after, straight, if that lies in the shape
+    if (!inShape(inner[(s + k - 1 + n) % n], inner[(s + j) % n])) for (let q = k; q < j; q++) if (corner[(s + q) % n]) out.push(inner[(s + q) % n]);
+    k = j;
+  }
+  return out;
+}
+
+/**
+ * From `from` to `to`, both near the outline `ring`: the corners in between, moved inside, the
+ * shorter way round. Empty when `to` is less than `w` from `from` (then straight is under the satin).
+ */
+function alongTip(ring: Vec2[], inward: (r: Vec2[]) => Vec2[], from: Vec2, to: Vec2, w: number): Vec2[] {
+  if (w <= 0 || len(sub(to, from)) < w) return [];
+  const dense: Vec2[] = [];
+  ring.forEach((p, i) => {
+    const d = sub(ring[(i + 1) % ring.length], p);
+    const m = Math.max(1, Math.ceil(len(d) / 0.25));
+    for (let k = 0; k < m; k++) dense.push(k ? add(p, mul(d, k / m)) : p);
+  });
+  const inner = inward(dense);
+  const n = inner.length;
+  const near = (q: Vec2) => dense.reduce((k, p, i) => (len(sub(p, q)) < len(sub(dense[k], q)) ? i : k), 0);
+  const a = near(from);
+  const b = inner.reduce((k, p, i) => (len(sub(p, to)) < len(sub(inner[k], to)) ? i : k), 0);
+  const fwd = (b - a + n) % n;
+  const way = fwd <= n - fwd ? Array.from({ length: fwd }, (_, j) => inner[(a + 1 + j) % n]) : Array.from({ length: n - fwd }, (_, j) => inner[(a - 1 - j + 2 * n) % n]);
+  return way.slice(0, -1).filter((q) => len(sub(q, to)) > 1e-6);
+}
+
+function workContour(o: DesignObject, from: Vec2, W: number): Vec2[] {
   const regions = regionsOf(o);
   if (!regions.length) return [];
   const g = regions.find((r) => insideRegion(r, from)) ?? regions.reduce((p, r) => (Math.min(...corners(r.outer).map((q) => len(sub(q, from)))) < Math.min(...corners(p.outer).map((q) => len(sub(q, from)))) ? r : p));
@@ -1728,16 +1884,23 @@ function workContour(o: DesignObject, from: Vec2): Vec2[] {
     });
   const nearest = (r: Vec2[], q: Vec2) => r.reduce((k, p, i) => (len(sub(p, q)) < len(sub(r[k], q)) ? i : k), 0);
   const loop = (r: Vec2[], k: number) => [...r.slice(k), ...r.slice(0, k), r[k]];
-  const outer = inward(corners(g.outer));
   const inShape = (p: Vec2, q: Vec2) => [0.1, 0.3, 0.5, 0.7, 0.9].every((f) => insideRegion(g, add(p, mul(sub(q, p), f))));
+  // not where the shape is narrower than a column with an underlay (07/12)
+  const round = (r: Vec2[]) => (W > 0 ? keepOutOfNarrow(r, inward, g, W, inShape) : inward(r));
+  const outer = round(corners(g.outer));
+  if (outer.length < 2) return [];
   // the group starts exactly on S (Signor Poletti, 04/12): from S straight to the
   // nearest corner it sees inside the shape, then round
   const seen = outer.map((_, i) => i).filter((i) => inShape(from, outer[i]));
   const k0 = seen.length ? seen.reduce((k, i) => (len(sub(outer[i], from)) < len(sub(outer[k], from)) ? i : k)) : nearest(outer, from);
   const P0 = outer[k0];
-  const path = seen.length && len(sub(from, P0)) > 1e-6 ? [from, ...loop(outer, k0)] : loop(outer, k0);
+  // from S on a narrow tip (the underlay keeps out of it): along the tip, just inside the outline,
+  // the shorter way to P0, not straight across it (08/12)
+  const lead = seen.length && len(sub(from, P0)) > 1e-6 ? alongTip(corners(g.outer), inward, from, P0, W) : [];
+  const path = lead.length ? [from, ...lead, ...loop(outer, k0)] : seen.length && len(sub(from, P0)) > 1e-6 ? [from, ...loop(outer, k0)] : loop(outer, k0);
   for (const h of g.holes) {
-    const ring = inward(corners(h));
+    const ring = round(corners(h));
+    if (ring.length < 2) continue;
     const k = nearest(ring, P0);
     if (!inShape(P0, ring[k])) continue;
     path.push(...loop(ring, k), P0);
@@ -2011,6 +2174,7 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
   const blocked: { outline: Vec2[]; cut: Line | null }[] = [];
   const base = { ...defaultStitch("satin"), ...newObjectDefaults(doc).satin, ...params.stitch, type: "satin", reverse: false, multi: false, guides: undefined, reverseRails: "none" } as StitchParams & SatinParams;
   const group = parts.length > 1 ? uid("g") : undefined;
+  const hand = (params.handUnderlay ?? []).filter((k) => UNDERLAY_PARAMS.includes(k));
   const made: DesignObject[] = [];
   parts.forEach((g, k) => {
     const ls = dirs[k];
@@ -2035,6 +2199,8 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
       trimAfter: false,
       stopAfter: false,
       ...(group ? { group } : o.group ? { group: o.group } : {}),
+      // the underlay chosen by hand stays recorded on the pieces made again (Signor Poletti, 08/12)
+      ...(hand.length ? { nova: { edited: [...hand] } } : {}),
     });
   });
   if (blocked.length) return { doc, parts: made.length, auto: autoDir, blocked, overlap, made: [], proposals: [], uncovered: 0, cuts: params.cuts ?? [] };
@@ -2047,9 +2213,14 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
   const E = params.end ?? auto.end;
   // first the contour underlay of the whole shape, from the outline's point nearest the start
   // (one object, Signor Poletti 02/12), then the columns in a row
-  const contour = contourOf(o, S);
+  const W = contourWidth(base, params.handUnderlay, doc.fabric);
+  const contour = W === null ? [] : contourOf(o, S, W);
   const steps = sequence(pieces, S, E, { exactEnd: !!params.end });
-  if (contour.length > 1) steps.unshift({ kind: "run", path: [contour[contour.length - 1], S] });
+  // back to S the way the contour left it, along the tip when S is on one; then it ends on the
+  // tip's last corner before S, so S stays the first stitch of the satin (08/12)
+  const P0 = contour[contour.length - 1];
+  const back = contour.length > 1 && len(sub(contour[0], P0)) > 1e-6 ? contour.findIndex((q, i) => i > 0 && len(sub(q, P0)) < 1e-6) : -1;
+  if (contour.length > 1) steps.unshift({ kind: "run", path: back > 1 ? contour.slice(1, back + 1).reverse() : [P0, S] });
   const byId = new Map(made.map((m) => [m.id, m]));
   const ordered: DesignObject[] = [];
   if (contour.length > 1)
