@@ -49,13 +49,14 @@ type Order = { before?: unknown; after?: unknown; [k: string]: unknown };
 
 /**
  * The user's order constraints (contract rev 1904), an object's nova.order: entries (an object's id,
- * or «group:<value>») no longer in the design are removed, a list left empty goes, and an order left
+ * or «group:<value>», a group or a lettering's text.group) no longer in the design are removed, a list left empty goes, and an order left
  * with nothing goes. Objects with nothing to remove are the same objects, so the bytes do not change.
  */
 function withLiveOrder<T extends { id: string }>(objects: T[]): T[] {
   if (!Array.isArray(objects)) return objects;
   const ids = new Set(objects.map((o) => o.id));
-  const groups = new Set(objects.map((o) => (o as { group?: unknown }).group).filter((g): g is string => typeof g === "string"));
+  // a group is an object's group, or the text.group of a lettering's letters (kept when it is made again)
+  const groups = new Set(objects.flatMap((o) => [(o as { group?: unknown }).group, (o as { text?: { group?: unknown } }).text?.group]).filter((g): g is string => typeof g === "string"));
   const live = (e: unknown) => typeof e !== "string" || (e.startsWith("group:") ? groups.has(e.slice(6)) : ids.has(e));
   let changed = false;
   const out = objects.map((o) => {

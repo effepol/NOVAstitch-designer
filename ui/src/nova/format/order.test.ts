@@ -41,4 +41,8 @@ const empty = save(design([obj("o1", { nova: { order: { after: ["o8"] }, edited:
 check(JSON.stringify(empty.objects[0].nova) === JSON.stringify({ edited: ["ties"] }), "an order left with nothing goes; the rest of the object's nova block stays");
 check(!!validate(gone) && !!validate(empty), "the cleaned design is valid");
 
+// a lettering is a group too: «group:<value>» also names the letters whose text.group is that value
+const lettering = save(design([obj("o1", { nova: { order: { after: ["group:txt1", "group:txt9"] } } }), obj("l1", { text: { group: "txt1", content: "A", font: "f", size: 10 } })]));
+check(JSON.stringify(lettering.objects[0].nova.order) === JSON.stringify({ after: ["group:txt1"] }), "«group:» of a lettering (text.group) stays while its letters are there; a lettering gone is removed");
+
 done("module a, the order constraints");
