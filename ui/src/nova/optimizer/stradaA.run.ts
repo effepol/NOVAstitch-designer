@@ -20,7 +20,7 @@ const eng = new StitchEngine() as unknown as { satinCentre?: (doc: string, id: s
 const centreOf = typeof eng.satinCentre === "function"
   ? (docJson: string, id: string) => { const r = eng.satinCentre!(docJson, id); return r == null ? null : ((typeof r === "string" ? JSON.parse(r) : r) as EngineCentre); }
   : undefined;
-const res = optimizeDesignA(doc, { centreOf, rounds: ROUNDS ? +ROUNDS : undefined, tries: TRIES ? +TRIES : undefined });
+const res = optimizeDesignA(doc, { centreOf, planOf, rounds: ROUNDS ? +ROUNDS : undefined, tries: TRIES ? +TRIES : undefined });
 const dump = (d: StitchDocument) => {
   const t = Date.now();
   const p = planOf(d);
@@ -36,6 +36,7 @@ const dump = (d: StitchDocument) => {
 const b = dump(doc), a = dump(res.doc);
 const m0 = measurePlan(doc.objects, b.p), m1 = measurePlan(res.doc.objects, a.p);
 console.log(`${name}: «Ottimizza disegno» strada A in ${res.ms} ms, chiamate al motore ${res.engineCalls} (satinCentre); piano del motore ${a.ms} ms`);
+console.log(`  contatti di spigolo: usati ${res.corners.used.length} (${res.corners.used.join("; ")}), vietati dal piano vero ${res.corners.banned.length} (${res.corners.banned.join("; ")}), controlli ${res.corners.checks}`);
 for (const th of res.threads) console.log(`  filo ${th.thread}: ${th.columns} colonne, ${th.nodes} nodi; tempi ${JSON.stringify(th.timing)}; modello ${JSON.stringify(th.tot, (_k, v) => (typeof v === "number" ? Math.round(v * 10) / 10 : v))}`);
 console.log("  prima (il disegno com'è):", JSON.stringify(benchNumbers(m0)));
 console.log("  dopo (piano vero):       ", JSON.stringify(benchNumbers(m1)));
@@ -44,4 +45,4 @@ const vis = res.doc.objects.filter((o) => /-v\d+$/.test(o.id));
 const sewn = new Set<number>(); for (let i = 0; i < a.p.flags.length; i++) if (!(a.p.flags[i] & (31 | 64 | 128))) sewn.add(a.p.objects[i]);
 console.log(`  visite ${vis.length}, senza punti ${res.doc.objects.filter((o, k) => /-v\d+$/.test(o.id) && !sewn.has(k)).length}; passaggi ${res.doc.objects.filter((o) => /-rp\d+$/.test(o.id)).length}; oggetti ${res.doc.objects.length}`);
 writeFileSync(`${OUT}/${name}.json`, JSON.stringify({ before: b.out, after: a.out }));
-writeFileSync(`${OUT}/${name}-tratti.json`, JSON.stringify({ objects: res.doc.objects, report: { ms: res.ms, engineCalls: res.engineCalls, threads: res.threads } }));
+writeFileSync(`${OUT}/${name}-tratti.json`, JSON.stringify({ objects: res.doc.objects, report: { ms: res.ms, engineCalls: res.engineCalls, corners: res.corners, threads: res.threads } }));

@@ -37,6 +37,18 @@ const trimsOf = (d: StitchDocument) => Array.from(planOf(d).flags).filter((f) =>
   check(trimsOf(out.doc) >= 1 && trimsOf(out.doc) <= 2, `apart: the engine trims there (trims on the plan ${trimsOf(out.doc)})`);
 }
 
+// a corner contact (m's «corner» joint, 08/12): the move through it is listed, for the check on the real plan;
+// the same contact as an ordinary joint is not
+{
+  const doc = design([satin("A", 0, 0, 10, 0, 2), satin("B", 14, 3, 14, 13, 2)]);
+  const at: [number, number] = [11, 1];
+  const c = stradaA(doc.objects, { rounds: 3, tries: 4, joints: [{ a: "A", b: "B", at, corner: true }] })!;
+  check(c.tot.trims === 1 && c.corners.length === 1 && c.corners[0].id === `A|B|${at[0].toFixed(3)},${at[1].toFixed(3)}`, `corner: the move through the corner listed (${c.corners.map((x) => x.id).join(", ")}, model trims ${c.tot.trims})`);
+  const o = stradaA(doc.objects, { rounds: 3, tries: 4, joints: [{ a: "A", b: "B", at }] })!;
+  check(o.corners.length === 0, "corner: an ordinary joint is not listed");
+  check(optimizeDesignA(doc, { rounds: 3, tries: 4 }).corners.used.length === 0, "corner: without the engine's plan no corner is used");
+}
+
 // «Ottimizza disegno» with strada A on request: the same visits as the port
 {
   const doc = design([satin("A", 0, 0, 10, 0, 2), satin("B", 0, 20, 10, 20, 2)]);

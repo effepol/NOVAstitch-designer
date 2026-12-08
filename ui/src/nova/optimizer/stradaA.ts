@@ -19,7 +19,8 @@
 // 3. the late moves priced again as in sight, and solved again (rounds), the best by the criterion kept.
 // The route comes out in the study's format (Route), and postman.ts makes it visits and passages.
 
-import type { DesignObject, StitchDocument, Vec2 } from "../../types";
+import type { DesignObject, PlanData, StitchDocument, Vec2 } from "../../types";
+import { measurePlan, type PlanMeasure } from "./planMeasure";
 import { Graph, minWeightMatching } from "./blossom";
 import { linksOf } from "./doc";
 import { lettersMaps } from "../font-creator/letterMap";
@@ -37,7 +38,7 @@ export interface StradaAParams {
    * Where two columns touch (m's group graph, k's letter map): a node on each column's centre line where `at` falls,
    * the column cut there (a visit may stop there), and the move between the two nodes, inside both columns.
    */
-  joints?: { a: string; b: string; at: Vec2 }[];
+  joints?: { a: string; b: string; at: Vec2; corner?: boolean }[];
   /** Where the route must start (the end of m's contour underlay, sewn first): absent, where the walk is cheapest. */
   start?: Vec2;
 }
@@ -52,7 +53,15 @@ export interface StradaAResult {
   nodes: number;
   /** The moves between pieces with the model's own kind (trim, sight, covered, overOk, overNo), for the report. */
   moves: { kind: string; w: number; a: Vec2; b: Vec2 }[];
+  /**
+   * The moves through a corner contact (m's «corner» joint, the two outlines meeting at one point) that the route
+   * uses: allowed only where the measure on the real plan gives them covered (optimizeDesignA checks them).
+   */
+  corners: { id: string; line: Vec2[] }[];
 }
+
+/** A joint's name, for the corner contacts the real plan forbids. */
+export const jointId = (j: { a: string; b: string; at: Vec2 }) => `${j.a}|${j.b}|${j.at[0].toFixed(3)},${j.at[1].toFixed(3)}`;
 
 const STEP = 1; // mm between nodes along a column
 const TRIM = 3; // mm: the machine's trim distance
@@ -212,12 +221,12 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     segs.push({ sid: segs.length, u: n, v: g.v, w: plen(b), pl: b, col: g.col, kind: "satin" });
     return n;
   };
-  const jointPairs: [number, number][] = [];
+  const jointPairs: [number, number, string | null][] = [];
   const known = new Set(edges.map((e) => e.id));
   for (const j of p.joints ?? []) {
     if (!known.has(j.a) || !known.has(j.b) || j.a === j.b) continue;
     const u = cutAt(j.a, j.at), v = cutAt(j.b, j.at);
-    if (u !== null && v !== null && u !== v) jointPairs.push([Math.min(u, v), Math.max(u, v)]);
+    if (u !== null && v !== null && u !== v) jointPairs.push([Math.min(u, v), Math.max(u, v), j.corner ? jointId(j) : null]);
   }
   const sFix = p.start ? cutAt(null, p.start) : null;
   timing.joints = jointPairs.length;
@@ -338,11 +347,17 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     if (dd > TRIM) baseConns.push({ u: Math.min(i, j), v: Math.max(i, j), w: dd, key: `${Math.min(i, j)}-${Math.max(i, j)}`, pl: [nodes[i].p, nodes[j].p], cov: null, trim: true });
   }
   // the contacts: the move between the two columns' nodes, whatever its length (inside both columns)
-  const keys = new Set(baseConns.map((c) => c.key));
-  for (const [i, j] of jointPairs) {
-    const key = `${i}-${j}`;
+  // a corner contact (m, 08/12) is a move of its own, checked later on the real plan; where the two nodes are
+  // already joined by an ordinary move, that move stays what it is. A trim between two column ends is not such a
+  // move: the contact there is a move of its own beside it
+  const keys = new Set(baseConns.filter((c) => !c.trim).map((c) => c.key));
+  const cornerOf = new Map<string, string>();
+  for (const [i, j, corner] of jointPairs) {
+    if (keys.has(`${i}-${j}`)) continue;
+    const key = `${i}-${j}j`;
     if (keys.has(key)) continue;
     keys.add(key);
+    if (corner) cornerOf.set(key, corner);
     const a = nodes[i].p, b = nodes[j].p;
     baseConns.push({ u: i, v: j, w: d2(a, b), key, pl: [a, b], cov: covers(a, b) });
   }
@@ -533,7 +548,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   }));
   // the moves between pieces with the model's own kind (trim, sight, covered, overOk, overNo, same), for the report
   const moves = best!.route.filter((e) => e.kind !== "satin" && e.w > 1e-6).map((e) => ({ kind: e.kind, w: e.w, a: e.line[0], b: e.line[e.line.length - 1] }));
-  return { route: { S: nodes[best!.S].p, E: nodes[best!.E].p, route: out, tot: best!.tot }, tot: best!.tot, timing, nodes: N, moves };
+  const corners = best!.route.filter((e) => e.kind !== "satin" && e.key !== undefined && cornerOf.has(e.key)).map((e) => ({ id: cornerOf.get(e.key!)!, line: e.line }));
+  return { route: { S: nodes[best!.S].p, E: nodes[best!.E].p, route: out, tot: best!.tot }, tot: best!.tot, timing, nodes: N, moves, corners };
 }
 
 // --- the design: one route per thread, made visits and passages (stage 1: enough to try it from the command) ----
@@ -543,8 +559,10 @@ export interface DesignA {
   doc: StitchDocument;
   /** Per thread: the model's numbers, the phases' times (ms) and the map's size. */
   threads: { thread: string; columns: number; nodes: number; tot: Record<string, number>; timing: Record<string, number>; moves: { kind: string; w: number; a: Vec2; b: Vec2 }[] }[];
-  /** Calls to the engine (satinCentre, one per column cut into visits). */
+  /** Calls to the engine (satinCentre, one per column cut into visits; plus one plan per check of the corners). */
   engineCalls: number;
+  /** The corner contacts (m's «corner» joints): used and covered on the real plan, and forbidden after a check. */
+  corners: { used: string[]; banned: string[]; checks: number };
   /** The whole calculation, ms. */
   ms: number;
 }
@@ -556,9 +574,62 @@ export interface DesignA {
  */
 export function optimizeDesignA(
   doc: StitchDocument,
-  opts: StradaAParams & { centreOf?: (docJson: string, id: string) => EngineCentre | null } = {},
+  opts: StradaAParams & {
+    centreOf?: (docJson: string, id: string) => EngineCentre | null;
+    /** The engine's plan of a design: with it, the corner contacts are tried and kept only where covered. */
+    planOf?: (doc: StitchDocument) => PlanData;
+  } = {},
 ): DesignA {
   const t0 = Date.now();
+  // m's corner contacts (08/12, Signor Poletti): a way through only where the measure on the real plan gives the
+  // passage covered. Without the engine's plan, never; with it, the route is made, planned and measured, the corners
+  // in sight forbidden and the route made again (a few times at most)
+  const banned = new Set<string>();
+  let calls = 0, checks = 0;
+  for (;;) {
+    // after three checks still some corner in sight: no corner contact at all
+    const r = designOnce(doc, opts, opts.planOf && checks < 3 ? banned : null);
+    calls += r.engineCalls;
+    if (!opts.planOf || !r.used.length || checks >= 3) {
+      return { doc: r.doc, threads: r.threads, engineCalls: calls, ms: Date.now() - t0, corners: { used: r.used.map((c) => c.id), banned: [...banned], checks } };
+    }
+    checks++;
+    calls++;
+    const m = measurePlan(r.doc.objects, opts.planOf(r.doc));
+    const shown = r.used.filter((c) => inSight(m, c.line) > FILO + 1e-9).map((c) => c.id);
+    if (!shown.length) return { doc: r.doc, threads: r.threads, engineCalls: calls, ms: Date.now() - t0, corners: { used: r.used.map((c) => c.id), banned: [...banned], checks } };
+    for (const id of shown) banned.add(id);
+  }
+}
+
+/** How much of `line` the real plan shows (mm): its stretches in sight that lie along the line, within 0.1 mm. */
+function inSight(m: PlanMeasure, line: Vec2[]): number {
+  const near = (q: Vec2) => line.some((a, i) => i > 0 && segDist(q, line[i - 1], a) <= 0.1) || (line.length === 1 && d2(q, line[0]) <= 0.1);
+  let len = 0;
+  for (const s of m.segments) {
+    if (!s.sight) continue;
+    const L = d2(s.a, s.b), n = Math.max(1, Math.ceil(L / 0.01));
+    for (let k = 0; k < n; k++) {
+      const u = (k + 0.5) / n;
+      if (near([s.a[0] + (s.b[0] - s.a[0]) * u, s.a[1] + (s.b[1] - s.a[1]) * u])) len += L / n;
+    }
+  }
+  return len;
+}
+
+function segDist(q: Vec2, a: Vec2, b: Vec2): number {
+  const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy;
+  const t = L ? Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L)) : 0;
+  return Math.hypot(q[0] - a[0] - t * dx, q[1] - a[1] - t * dy);
+}
+
+/** One route of the whole design; `banned`: the corner contacts forbidden (null: no corner contact at all). */
+function designOnce(
+  doc: StitchDocument,
+  opts: StradaAParams & { centreOf?: (docJson: string, id: string) => EngineCentre | null },
+  banned: Set<string> | null,
+): { doc: StitchDocument; threads: DesignA["threads"]; engineCalls: number; used: { id: string; line: Vec2[] }[] } {
+  const used: { id: string; line: Vec2[] }[] = [];
   const { links, underlays } = linksOf(doc);
   const threads: string[] = [];
   for (const o of doc.objects) if (o.visible !== false && !threads.includes(o.thread)) threads.push(o.thread);
@@ -577,12 +648,17 @@ export function optimizeDesignA(
     out.push(...mine.filter((o) => !underlays.has(o.id) && !links.has(o.id) && !travel.has(o.id) && o.stitch.type !== "satin"));
     // the contacts between columns: m's «Dividi e dirigi» groups and k's letters (rev 1920 bis: head on side, side on
     // side and crossings are nodes of the map, not only coinciding ends)
-    const joints: { a: string; b: string; at: Vec2 }[] = [];
+    const joints: { a: string; b: string; at: Vec2; corner?: boolean }[] = [];
     let start: Vec2 | undefined;
     for (const g of doc.nova?.splitGroups ?? []) {
       const gg = groupGraph(doc, g.id);
       if (!gg || !gg.pieces.some((x) => satins.some((o) => o.id === x.id))) continue;
-      for (const j of gg.joints) joints.push({ a: j.a, b: j.b, at: j.at });
+      for (const j of gg.joints) {
+        // «corner» comes with m's two-way contacts (08/12); before them the kind is never there
+        const corner = (j.kind as string) === "corner";
+        if (corner && (!banned || banned.has(jointId(j)))) continue;
+        joints.push({ a: j.a, b: j.b, at: j.at, corner });
+      }
       // the route starts where the group's contour underlay ends (m's contract: the underlay is sewn first)
       const u = gg.underlay?.path;
       if (u && u.length && mine.some((o) => underlays.has(o.id))) start = u[u.length - 1];
@@ -592,7 +668,8 @@ export function optimizeDesignA(
     if (!r) { out.push(...satins); continue; }
     const t = translate(doc, r.route);
     out.push(...(asStretches(doc, t, snap) as DesignObject[]));
+    used.push(...r.corners);
     report.push({ thread: th, columns: satins.length, nodes: r.nodes, tot: r.tot, timing: r.timing, moves: r.moves });
   }
-  return { doc: { ...doc, objects: out }, threads: report, engineCalls, ms: Date.now() - t0 };
+  return { doc: { ...doc, objects: out }, threads: report, engineCalls, used };
 }
