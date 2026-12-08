@@ -437,7 +437,7 @@ export function asStretches(
   t: Translation,
   snap?: ReturnType<typeof rowSnap>,
 ): (DesignObject & {
-  span?: { from: Vec2; to: Vec2; exit?: Vec2; underlay: "own" | "none" };
+  span?: { from: Vec2; to: Vec2; underlay: "own" | "none" };
   visitOf?: string;
 })[] {
   // an end within 1e-3 of an open column's end is that end (the route's pieces stop a hair short of it, b 08/12:
@@ -480,9 +480,8 @@ export function asStretches(
         span: {
           from: at(v.from),
           to: at(v.to, true),
-          // the rail point the visit ends on (the passage after it starts there): the last stitch lands on that rail
-          ...(v.exit ? { exit: v.exit } : {}),
-          // the engine leaves out the underlay of narrow columns itself, by the fabric's threshold (rev 1910, module 0)
+          // the column's own underlay under the stretch: the automatic one left out on narrow columns by the engine (rev
+          // 1910), one chosen by hand kept under every visit (Signor Poletti, 08/12)
           underlay: "own" as const,
         },
         visitOf: o.id,
