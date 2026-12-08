@@ -21,6 +21,7 @@ import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { Graph, minWeightMatching } from "./blossom";
 import { linksOf } from "./doc";
 import { lettersMaps } from "../font-creator/letterMap";
+import { groupGraph } from "../satin-tools/group";
 import { asStretches, centre, rails, rowSnap, translate, type EngineCentre, type Route, type RouteItem } from "./postman";
 
 export interface StradaAParams {
@@ -30,6 +31,13 @@ export interface StradaAParams {
   tries?: number;
   /** Straight stitch over columns already sewn allowed up to this, in one line (mm). */
   over?: number;
+  /**
+   * Where two columns touch (m's group graph, k's letter map): a node on each column's centre line where `at` falls,
+   * the column cut there (a visit may stop there), and the move between the two nodes, inside both columns.
+   */
+  joints?: { a: string; b: string; at: Vec2 }[];
+  /** Where the route must start (the end of m's contour underlay, sewn first): absent, where the walk is cheapest. */
+  start?: Vec2;
 }
 
 export interface StradaAResult {
@@ -181,6 +189,35 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       }
     }
   }
+  // the contacts and the start: a node on the column's centre line, the piece there cut in two
+  const cutAt = (col: string | null, q: Vec2): number | null => {
+    let best = -1, bp: Vec2 = q, bd = Infinity, bi = 0;
+    segs.forEach((g, k) => {
+      if (col !== null && g.col !== col) return;
+      for (let i = 1; i < g.pl.length; i++) {
+        const r = proj(q, [g.pl[i - 1], g.pl[i]]), dd = d2(q, r);
+        if (dd < bd) (bd = dd), (best = k), (bp = r), (bi = i);
+      }
+    });
+    if (best < 0) return null;
+    const g = segs[best];
+    if (d2(bp, nodes[g.u].p) < 0.05) return g.u;
+    if (d2(bp, nodes[g.v].p) < 0.05) return g.v;
+    const n = nodes.push({ p: bp }) - 1;
+    const a = [...g.pl.slice(0, bi), bp], b = [bp, ...g.pl.slice(bi)];
+    segs[best] = { ...g, v: n, pl: a, w: plen(a) };
+    segs.push({ sid: segs.length, u: n, v: g.v, w: plen(b), pl: b, col: g.col, kind: "satin" });
+    return n;
+  };
+  const jointPairs: [number, number][] = [];
+  const known = new Set(edges.map((e) => e.id));
+  for (const j of p.joints ?? []) {
+    if (!known.has(j.a) || !known.has(j.b) || j.a === j.b) continue;
+    const u = cutAt(j.a, j.at), v = cutAt(j.b, j.at);
+    if (u !== null && v !== null && u !== v) jointPairs.push([Math.min(u, v), Math.max(u, v)]);
+  }
+  const sFix = p.start ? cutAt(null, p.start) : null;
+  timing.joints = jointPairs.length;
   const N = nodes.length;
   // satin outlines, for «is it covered?»
   const sat: Sat[] = [];
@@ -192,27 +229,81 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     const bb = poly.reduce<[number, number, number, number]>((b, q) => [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[0]), Math.max(b[3], q[1])], [Infinity, Infinity, -Infinity, -Infinity]);
     sat.push({ id: o.id, x, y, poly, bb, segs: segs.filter((s) => s.col === o.id).map((s) => s.sid) });
   }
+  // a grid of 1 mm cells: the outlines met by each cell, and per outline the centre-line points of its pieces
+  // (the judge asks these at every 0.05 mm of every move: most of a round's time without them)
+  const CELL = 1;
+  const ck = (x: number, y: number) => x * 100003 + y;
+  const satGrid = new Map<number, number[]>();
+  sat.forEach((s, i) => {
+    for (let x = Math.floor((s.bb[0] - 0.05) / CELL); x <= Math.floor((s.bb[2] + 0.05) / CELL); x++)
+      for (let y = Math.floor((s.bb[1] - 0.05) / CELL); y <= Math.floor((s.bb[3] + 0.05) / CELL); y++) {
+        const k = ck(x, y);
+        (satGrid.get(k) ?? satGrid.set(k, []).get(k)!).push(i);
+      }
+  });
+  const satAt = (q: Vec2) => satGrid.get(ck(Math.floor(q[0] / CELL), Math.floor(q[1] / CELL))) ?? [];
+  const ptGrid = sat.map((s) => {
+    const g = new Map<number, { k: number; c: Vec2 }[]>();
+    for (const k of s.segs) for (const c of segs[k].pl) { const key = ck(Math.floor(c[0] / CELL), Math.floor(c[1] / CELL)); (g.get(key) ?? g.set(key, []).get(key)!).push({ k, c }); }
+    return g;
+  });
+  const satIndex = new Map(sat.map((s, i) => [s.id, i]));
+  /** The piece of outline i whose centre line comes nearest q (ring by ring of cells, then all as before if none). */
+  const segNearIn = (q: Vec2, i: number) => {
+    const g = ptGrid[i], cx = Math.floor(q[0] / CELL), cy = Math.floor(q[1] / CELL);
+    let b = -1, bd = Infinity;
+    for (let r = 0; r < 12; r++) {
+      for (let x = cx - r; x <= cx + r; x++) for (let y = cy - r; y <= cy + r; y++) {
+        if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) !== r) continue;
+        for (const { k, c } of g.get(ck(x, y)) ?? []) { const dd = d2(c, q); if (dd < bd || (dd === bd && k < b)) (bd = dd), (b = k); }
+      }
+      if (b >= 0 && bd <= r * CELL) break;
+    }
+    return b >= 0 ? b : segNear(q, sat[i].segs);
+  };
   const segNear = (q: Vec2, ids: number[]) => { let b = -1, bd = Infinity; for (const k of ids) for (const c of segs[k].pl) { const dd = d2(c, q); if (dd < bd) (bd = dd), (b = k); } return b; };
+  /** Pieces of outline i with a centre-line point within JOINT of q. */
+  const jointNear = (q: Vec2, i: number) => {
+    const g = ptGrid[i], cx = Math.floor(q[0] / CELL), cy = Math.floor(q[1] / CELL), out: number[] = [];
+    for (let x = cx - 1; x <= cx + 1; x++) for (let y = cy - 1; y <= cy + 1; y++) for (const { k, c } of g.get(ck(x, y)) ?? []) if (d2(c, q) <= JOINT) out.push(k);
+    return out;
+  };
   /** For each sample along a→b, the column pieces that would cover it (null if one is not covered). */
   const covers = (a: Vec2, b: Vec2): number[][] | null => {
     const out: number[][] = [];
     for (let t = 0.1; t < 0.95; t += 0.2) {
       const q: Vec2 = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
       const c: number[] = [];
-      for (const s of sat) if (q[0] >= s.bb[0] && q[0] <= s.bb[2] && q[1] >= s.bb[1] && q[1] <= s.bb[3] && inside(q, s.poly)) c.push(segNear(q, s.segs));
+      for (const i of satAt(q)) { const s = sat[i]; if (q[0] >= s.bb[0] && q[0] <= s.bb[2] && q[1] >= s.bb[1] && q[1] <= s.bb[3] && inside(q, s.poly)) c.push(segNearIn(q, i)); }
       if (!c.length) return null;
       out.push(c);
     }
     return out;
   };
+  // what a point lies on does not change from walk to walk: the outlines it is in (or on, within 0.05 mm), the piece
+  // nearest it and the pieces within JOINT, kept per point (the judge samples the same moves in every walk)
+  const geoCache = new Map<string, { i: number; k: number; joint: number[] }[]>();
+  const geometry = (q: Vec2) => {
+    const key = `${q[0]},${q[1]}`;
+    let g = geoCache.get(key);
+    if (g) return g;
+    g = [];
+    for (const i of satAt(q)) {
+      const s = sat[i];
+      if (!(q[0] >= s.bb[0] - 0.05 && q[0] <= s.bb[2] + 0.05 && q[1] >= s.bb[1] - 0.05 && q[1] <= s.bb[3] + 0.05)) continue;
+      if (!(inside(q, s.poly) || nearEdge(q, s.poly))) continue;
+      g.push({ i, k: segNearIn(q, i), joint: JOINT > 0 ? jointNear(q, i) : [] });
+    }
+    if (geoCache.size < 2_000_000) geoCache.set(key, g);
+    return g;
+  };
   /** Whether q, at step t, lies on a column sewn before (the one just finished: «jf», another: «other»). */
   const overKind = (q: Vec2, t: number, sewnAt: Map<number, number>, jfCol: string | null): "jf" | "other" | null => {
     let jf = false, other = false;
-    for (const s of sat) {
-      if (!(q[0] >= s.bb[0] - 0.05 && q[0] <= s.bb[2] + 0.05 && q[1] >= s.bb[1] - 0.05 && q[1] <= s.bb[3] + 0.05)) continue;
-      if (!(inside(q, s.poly) || nearEdge(q, s.poly))) continue;
-      let st = sewnAt.get(segNear(q, s.segs)) ?? Infinity;
-      if (st > t && JOINT > 0) for (const k of s.segs) { const sk = sewnAt.get(k); if (sk !== undefined && sk < t && segs[k].pl.some((c) => d2(c, q) <= JOINT)) { st = sk; break; } }
+    for (const { i, k: near, joint } of geometry(q)) {
+      const s = sat[i];
+      let st = sewnAt.get(near) ?? Infinity;
+      if (st > t && JOINT > 0) for (const k of joint) { const sk = sewnAt.get(k); if (sk !== undefined && sk < t) { st = sk; break; } }
       if (st > t) return null;
       if (st < t) { if (s.id === jfCol) jf = true; else other = true; }
     }
@@ -243,6 +334,15 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     const i = junctions[x], j = junctions[y], dd = d2(nodes[i].p, nodes[j].p);
     if (dd > TRIM) baseConns.push({ u: Math.min(i, j), v: Math.max(i, j), w: dd, key: `${Math.min(i, j)}-${Math.max(i, j)}`, pl: [nodes[i].p, nodes[j].p], cov: null, trim: true });
   }
+  // the contacts: the move between the two columns' nodes, whatever its length (inside both columns)
+  const keys = new Set(baseConns.map((c) => c.key));
+  for (const [i, j] of jointPairs) {
+    const key = `${i}-${j}`;
+    if (keys.has(key)) continue;
+    keys.add(key);
+    const a = nodes[i].p, b = nodes[j].p;
+    baseConns.push({ u: i, v: j, w: d2(a, b), key, pl: [a, b], cov: covers(a, b) });
+  }
   timing.moves = Date.now() - t1;
 
   const priced = (LATE: Set<string>): Conn[] => baseConns.map((c) => {
@@ -267,7 +367,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     let pts: Vec2[] = [], keys = new Set<string>(), gap = 0, jfCol: string | null = null, exitPt: [Vec2, Vec2] | null = null;
     const close = () => { if (pts.length) { let L = 0; for (const a of pts) for (const b of pts) L = Math.max(L, d2(a, b)); if (L > OVER + 1e-9) late.push(...keys); } pts = []; keys = new Set(); gap = 0; };
     route.forEach((e, t) => {
-      if (e.kind === "satin" && !e.hidden) { close(); jfCol = e.col!; const s = sat.find((x) => x.id === e.col); const end = e.line[e.line.length - 1]; exitPt = s ? [proj(end, s.x), proj(end, s.y)] : null; return; }
+      if (e.kind === "satin" && !e.hidden) { close(); jfCol = e.col!; const si = satIndex.get(e.col!), s = si === undefined ? undefined : sat[si]; const end = e.line[e.line.length - 1]; exitPt = s ? [proj(end, s.x), proj(end, s.y)] : null; return; }
       let l = e.line;
       if (exitPt) { const nx = l.find((q) => d2(q, l[0]) > 0.05) ?? l[l.length - 1]; const r = d2(exitPt[0], nx) <= d2(exitPt[1], nx) ? exitPt[0] : exitPt[1]; l = [r, ...l.slice(1)]; if (l.length === 1) l.push(nx); e.exit = r; }
       exitPt = null;
@@ -334,6 +434,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     const tP = Date.now();
     const deg = new Array(N).fill(0);
     for (const e of used) deg[e.u]++, deg[e.v]++;
+    // a fixed start: an edge from outside into it (the walk comes in there), one open end left for the matching
+    if (sFix !== null) deg[sFix]++;
     const odd = deg.flatMap((x, i) => (x % 2 ? [i] : []));
     const D: Float64Array[] = [];
     const BY: Int32Array[] = [];
@@ -342,9 +444,10 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     const n = odd.length, g = new Graph();
     for (let i = 0; i < n; i++) {
       for (let j = i + 1; j < n; j++) g.addEdge(i, j, D[i][odd[j]]);
-      g.addEdge(i, n, 0); g.addEdge(i, n + 1, 0);
+      g.addEdge(i, n, 0);
+      if (sFix === null) g.addEdge(i, n + 1, 0);
     }
-    g.addEdge(n, n + 1, 1e9);
+    if (sFix === null) g.addEdge(n, n + 1, 1e9);
     const tM = Date.now();
     timing.paths = (timing.paths ?? 0) + tM - tP;
     const M = minWeightMatching(g).map(([a, b]) => (a < b ? [a, b] : [b, a])).sort((x, y) => x[0] - y[0] || x[1] - y[1]);
@@ -352,6 +455,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     for (const [a, b] of M) { if (b >= n) ends.push(a); else used.push(...back(BY[a], odd[b])); }
     timing.match = (timing.match ?? 0) + Date.now() - tM;
     let S = odd.length ? odd[ends[0]] : segs[0].u, Eend = odd.length ? odd[ends[1]] : segs[0].u;
+    if (sFix !== null) (S = sFix), (Eend = odd[ends[0]]);
     // Euler walks
     const euler = (start: number, shuffle: boolean) => {
       const ad: number[][] = nodes.map(() => []);
@@ -377,7 +481,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     };
     let best: ReturnType<typeof euler> | null = null;
     for (let k = 0; k < (p.tries ?? 40); k++) {
-      const r = euler(k % 2 ? Eend : S, k > 1);
+      const r = euler(sFix === null && k % 2 ? Eend : S, k > 1);
       if (!best || r.late.length < best.late.length) best = r;
       if (!best.late.length) break;
     }
@@ -463,7 +567,20 @@ export function optimizeDesignA(
     const lettered = mine.filter((o) => o.text?.letter !== undefined);
     const travel = new Set((lettered.length ? lettersMaps(lettered) ?? [] : []).flatMap((m) => m.travel.map((t) => t.id)));
     out.push(...mine.filter((o) => !underlays.has(o.id) && !links.has(o.id) && !travel.has(o.id) && o.stitch.type !== "satin"));
-    const r = satins.length ? stradaA(satins, opts) : null;
+    // the contacts between columns: m's «Dividi e dirigi» groups and k's letters (rev 1920 bis: head on side, side on
+    // side and crossings are nodes of the map, not only coinciding ends)
+    const joints: { a: string; b: string; at: Vec2 }[] = [];
+    let start: Vec2 | undefined;
+    for (const g of doc.nova?.splitGroups ?? []) {
+      const gg = groupGraph(doc, g.id);
+      if (!gg || !gg.pieces.some((x) => satins.some((o) => o.id === x.id))) continue;
+      for (const j of gg.joints) joints.push({ a: j.a, b: j.b, at: j.at });
+      // the route starts where the group's contour underlay ends (m's contract: the underlay is sewn first)
+      const u = gg.underlay?.path;
+      if (u && u.length && mine.some((o) => underlays.has(o.id))) start = u[u.length - 1];
+    }
+    for (const m of lettered.length ? lettersMaps(lettered) ?? [] : []) for (const j of m.joints) joints.push({ a: j.a, b: j.b, at: j.at });
+    const r = satins.length ? stradaA(satins, { ...opts, joints, start }) : null;
     if (!r) { out.push(...satins); continue; }
     const t = translate(doc, r.route);
     out.push(...(asStretches(doc, t, snap) as DesignObject[]));
