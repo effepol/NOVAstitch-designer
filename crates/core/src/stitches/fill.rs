@@ -1892,8 +1892,10 @@ fn fill_on_inner(paths: &[SubPath], p: &FillParams, fabric: &crate::model::Fabri
         && p.ramp.is_none()
         && p.tartan.is_none();
     let mut parts = if per_island { islands(&rings) } else { vec![] };
-    // the cross stitch keeps its own rule for the start (the nearest cross first)
-    let keep = |part: &[Ring], at: Option<Point>| user_start && p.method != FillMethod::Cross && at.is_some_and(|s| point_in_rings(s, part));
+    // the cross stitch keeps its own rule for the start (the nearest cross first).
+    // NOVAstitch (rule 1922): a start on the outline is in the shape, on every side
+    // (point_in_rings alone is false on half of it: the bottom and right edges)
+    let keep = |part: &[Ring], at: Option<Point>| user_start && p.method != FillMethod::Cross && at.is_some_and(|s| point_in_rings(s, part) || dist_to_boundary(part, s) <= 1e-3);
     if parts.len() <= 1 {
         if keep(&rings, start) {
             return fill_part_from(&rings, &rings, &original, p, fabric, start.unwrap(), end);
