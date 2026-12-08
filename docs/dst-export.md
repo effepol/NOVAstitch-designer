@@ -90,8 +90,9 @@ column's centre) and `visitOf` (the column's id).
   `from` to `to`, either way. The visits of one column, end to end, sew every
   stitch of it once: no hole and no stitch twice at a joint.
 - `underlay: "own"`: first the column's underlay under the stretch only, out
-  from `from` and back to it; none on a column under 1.2 mm (the underlay
-  threshold). `"none"`: only the cover.
+  from `from` and back to it. With the automatic underlay, none on a column
+  under 1.2 mm (the underlay threshold); an underlay chosen by hand stays under
+  every visit, as under the whole column. `"none"`: only the cover.
 - A visit from end to end along the column is the column as before.
 - The column's trim after, stop after and force lock act after its last visit
   in the sewing order only, as at the end of the whole column.

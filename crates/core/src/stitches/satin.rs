@@ -1861,7 +1861,8 @@ pub fn satin_span(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::Fab
     if own_underlay {
         let pairs = plot_points_on_rails(&geo, 1.0, 0.0, 0.0);
         let w = pairs.iter().map(|(a, b)| a.dist(*b)).sum::<f64>() / pairs.len().max(1) as f64;
-        if w >= super::underlay::satin_no_underlay_below(fabric) {
+        // the 1.2 mm threshold for the automatic underlay only: one chosen by hand stays (08/12)
+        if !p.underlay_auto || w >= super::underlay::satin_no_underlay_below(fabric) {
             // the stretch: the column cut at hi, then at lo
             let head = if at_end { SatinGeometry { sections: geo.sections.clone() } } else { cut(&geo, hi).0 };
             let part = if at_start {
@@ -2008,7 +2009,8 @@ fn ring_from(geo: &SatinGeometry, c: &[(Point, Along)], p: &SatinParams, fabric:
     if own_underlay {
         let pairs = plot_points_on_rails(geo, 1.0, 0.0, 0.0);
         let w = pairs.iter().map(|(a, b)| a.dist(*b)).sum::<f64>() / pairs.len().max(1) as f64;
-        if w >= super::underlay::satin_no_underlay_below(fabric) {
+        // the 1.2 mm threshold for the automatic underlay only: one chosen by hand stays (08/12)
+        if !p.underlay_auto || w >= super::underlay::satin_no_underlay_below(fabric) {
             let (head, tail) = cut(geo, at);
             let which = super::underlay::satin_underlay(w, p, fabric);
             let passes = super::underlay::satin_contour_passes(w, p, fabric);

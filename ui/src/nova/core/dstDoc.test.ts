@@ -29,7 +29,7 @@ check(num(machine, /max_stitch: ([\d.]+),/) === 12.1 && doc.includes("*maximum s
 check(doc.includes("`novastitch convert design.nsd design.dst`") && doc.includes("cliConvert.test.ts"), "the command line writes the same file (and the test that checks it)");
 
 const satin = read("crates/core/src/stitches/satin.rs");
-check(/pub fn satin_span\(/.test(satin) && doc.includes("## A satin in several visits") && doc.includes("sew every\n  stitch of it once") && doc.includes("none on a column under 1.2 mm"), "a satin in several visits: the whole column's rows, cut; own underlay, none under 1.2 mm");
+check(/pub fn satin_span\(/.test(satin) && doc.includes("## A satin in several visits") && doc.includes("sew every\n  stitch of it once") && doc.includes("none on a column\n  under 1.2 mm") && doc.includes("an underlay chosen by hand stays under\n  every visit"), "a satin in several visits: the whole column's rows, cut; own underlay, none under 1.2 mm when automatic, by hand it stays");
 check(/## Changes\n/.test(doc) && /Every change to the DST export .* is written down here/s.test(doc) && /\| 25\/11\/2026 \| This document/.test(doc), "a register of the changes to the DST export (every future change is written down there)");
 
 done("documento dell'esportazione DST");

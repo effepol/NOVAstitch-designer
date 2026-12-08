@@ -152,12 +152,36 @@ fn without_underlay_only_the_cover() {
 }
 
 #[test]
-fn a_column_under_the_underlay_threshold_has_none_even_with_its_own() {
+fn a_column_under_the_underlay_threshold_has_none_with_the_automatic_underlay() {
     // contract rev 1910: a visit of a column under the underlay threshold (1.2 mm) has none,
-    // even when the column sewn whole has one set by hand
+    // when the underlay is automatic (as the column sewn whole)
+    let c = column_w(1.0, SatinParams { underlay_auto: true, ..SatinParams::default() });
+    assert!(sewn(&c).iter().all(|q| q.1 & flags::UNDERLAY == 0));
+    assert!(sewn(&visit(&c, 10.0, 30.0, SpanUnderlay::Own)).iter().all(|q| q.1 & flags::UNDERLAY == 0));
+    // a wide one has it
+    let w = column_w(4.0, SatinParams { underlay_auto: true, ..SatinParams::default() });
+    assert!(sewn(&visit(&w, 10.0, 30.0, SpanUnderlay::Own)).iter().any(|q| q.1 & flags::UNDERLAY != 0));
+}
+
+#[test]
+fn an_underlay_chosen_by_hand_stays_under_every_visit_of_a_narrow_column() {
+    // Signor Poletti (the Architect, 08/12): the choice by hand wins, as in the column sewn whole;
+    // the 1.2 mm threshold is for the automatic underlay only (the letters of b's 01, 0.9 mm)
+    let zigzag = SatinParams { underlay_auto: false, center_walk: false, contour_underlay: false, zigzag_underlay: true, ..SatinParams::default() };
     let c = column_w(1.0, SatinParams::default());
     assert!(sewn(&c).iter().any(|q| q.1 & flags::UNDERLAY != 0), "the column itself has its centre walk");
-    assert!(sewn(&visit(&c, 10.0, 30.0, SpanUnderlay::Own)).iter().all(|q| q.1 & flags::UNDERLAY == 0));
+    assert!(sewn(&visit(&c, 10.0, 30.0, SpanUnderlay::Own)).iter().any(|q| q.1 & flags::UNDERLAY != 0));
+    let z = column_w(0.9, zigzag.clone());
+    assert!(sewn(&visit(&z, 10.0, 30.0, SpanUnderlay::Own)).iter().any(|q| q.1 & flags::UNDERLAY != 0));
+    // on a ring too (the O of HOTEL, 0.9 mm, zigzag by hand)
+    let thin = |r: f64| {
+        let pts: Vec<Point> = (0..72).map(|i| { let a = i as f64 * std::f64::consts::TAU / 72.0; pt(r * a.cos(), r * a.sin()) }).collect();
+        SubPath::polyline(&pts, true)
+    };
+    let o = obj("o", vec![thin(7.0), thin(7.9)], StitchParams::Satin(zigzag));
+    assert!(sewn(&visit_at(&o, [0.0, 7.45], SpanUnderlay::Own)).iter().any(|q| q.1 & flags::UNDERLAY != 0));
+    // "none" is none
+    assert!(sewn(&visit(&c, 10.0, 30.0, SpanUnderlay::None)).iter().all(|q| q.1 & flags::UNDERLAY == 0));
 }
 
 fn doc(objects: Vec<Object>) -> Document {
