@@ -1,5 +1,5 @@
 // Module p, phase 4, block 3: the chat's panel on the real window (Chromium, Playwright), with a fake model.
-// The button in the bar opens the panel; a message typed in the box and sent with Enter; the fake model
+// The button in the rail's corner opens the panel (block 4); a message typed in the box and sent with Enter; the fake model
 // asks for a rectangle, then answers: the rectangle is in the design (one Undo step), the panel shows the
 // message, the tool and the answer; «Nuova chat» empties it. A photo of the panel goes to the folder given
 // (or the system's temporary folder). Not in `npm test` (the window checks are skipped on GitHub): by hand.
@@ -61,9 +61,9 @@ try {
     return { objects: s.doc.objects.length, past: s.past.length };
   });
 
-  const button = page.locator("button", { hasText: /^Chat$/ }).first();
+  const button = page.locator('.rail-corner button[data-nova="p"][title="Chat"]');
   await button.waitFor({ timeout: 10000 });
-  check(await button.isVisible(), "the «Chat» button in the bar");
+  check(await button.isVisible(), "the «Chat» button in the rail's corner");
   await button.click();
   const panel = page.locator('[data-nova-chat="panel"]');
   await panel.waitFor({ timeout: 10000 });

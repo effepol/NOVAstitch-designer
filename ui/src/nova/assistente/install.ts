@@ -8,7 +8,7 @@ import { MessagesSquare } from "lucide-react";
 import { isTauri } from "../../lib/platform";
 import { t } from "../core/i18n";
 import { registerSlot } from "../core/slots";
-import { registerPanel, registerToolbarButton } from "../core/registry";
+import { registerPanel, registerRailCorner } from "../core/registry";
 import { isPanelOpen, togglePanel } from "../core/openPanels";
 import { registerTool } from "./bridge";
 import { ensureAssistantFolder, tauriDataFolder } from "./folder";
@@ -83,12 +83,14 @@ export function installSettings(side: SettingsSide): () => void {
 
 export const CHAT_PANEL = "p.chat";
 
-/** Phase 4: the chat's panel (left column, from the View menu) and its button in the bar; returns the
+/** Phase 4: the chat's panel (left column, from the View menu) and its button in the rail's corner; returns the
  * function that removes them. */
 export function installChatPanel(chat: Chat): () => void {
   const offs = [
     registerPanel({ id: CHAT_PANEL, module: "p", title: "p.chat.panel", order: 70, icon: MessagesSquare, render: () => createElement(ChatPanel, { chat }) }),
-    registerToolbarButton({ id: CHAT_PANEL, module: "p", label: "p.bar.chat", title: "p.bar.chat.title", order: 60, run: () => togglePanel(CHAT_PANEL), active: () => isPanelOpen(CHAT_PANEL) }),
+    // block 4: the corner at the foot of the rail (module 0, 943cc46), above the Font Creator's T (order 10);
+    // light grey, the theme's accent when the panel is open (rev 1894). It takes the place of the bar's button.
+    registerRailCorner({ id: CHAT_PANEL, module: "p", label: "p.bar.chat", icon: MessagesSquare, order: 20, run: () => togglePanel(CHAT_PANEL), active: () => isPanelOpen(CHAT_PANEL) }),
   ];
   return () => offs.forEach((off) => off());
 }

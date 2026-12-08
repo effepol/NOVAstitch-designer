@@ -19,8 +19,9 @@ check(/max_stitch: 121,/.test(dst) && /max_jump: 121,/.test(dst) && doc.includes
 check(/0\.1 mm/.test(doc) && /y \*\*down\*\*; the y flip happens here/.test(dst) && /\*\*y up\*\*/.test(doc), "0.1 mm, y up (the writer flips y)");
 check(num(dst, /const TRIM_AT: usize = (\d+);/) === 3 && /## Trim = 3 jumps/.test(doc) && doc.includes("(+0.2, +0.2), (−0.4, −0.4), (+0.2, +0.2)"), "a trim is 3 jumps: +2, −4, +2 (0.1 mm)");
 check(/Cmd::ColorChange \| Cmd::Stop =>/.test(dst) && /## Stop = colour change/.test(doc), "a stop is written as a colour change");
-check(num(machine, /trim_distance: ([\d.]+),/) === 3 && doc.includes("3 mm by default"), "trim distance 3 mm");
-check(num(assemble, /const VISIBLE_CONNECTION: f64 = ([\d.]+);/) === 2 && doc.includes("longer than\n  2 mm"), "a connection that would show: 2 mm");
+check(num(machine, /trim_distance: ([\d.]+),/) === 10 && doc.includes("10 mm by\n  default") && doc.includes("| Trim distance | 10 mm |"), "trim distance 10 mm");
+check(num(machine, /sew_through: ([\d.]+),/) === 3 && doc.includes("`sewThrough`, 3 mm\n  by default") && doc.includes("| Sew-through length | 3 mm |"), "sewn through up to 3 mm");
+check(doc.includes("sewn through when\n  what is sewn later covers it, and cut when it would show"), "between the two: sewn when covered, cut when it would show");
 check(num(assemble, /const JOIN_STITCH: f64 = ([\d.]+);/) === 2.5 && doc.includes("running\n  stitches of 2.5 mm"), "link join: 2.5 mm running stitches");
 check(/ties: true,/.test(machine) && /lock_start: LockStyle::HalfStitch,/.test(machine) && /lock_end: LockStyle::HalfStitch,/.test(machine) && num(machine, /lock_scale: ([\d.]+),/) === 100 && num(machine, /lock_length: ([\d.]+),/) === 0.7 && doc.includes("*half stitch* at the start and at the end") && doc.includes("100 % size") && doc.includes("0.7 mm long"), "lock stitches on: half stitch, 100 %, 0.7 mm");
 check(num(machine, /min_stitch: ([\d.]+),/) === 0.3 && doc.includes("0.3 mm by\ndefault") , "minimum stitch 0.3 mm");

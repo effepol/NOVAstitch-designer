@@ -4,12 +4,14 @@
 // a collapsible section there).
 
 import { t } from "../nova/i18n/filum";
+import { t as coreT } from "../nova/core/i18n";
 import { RotateCcw } from "lucide-react";
 import type { ReactNode } from "react";
 import { cutterOf } from "../lib/cuts";
 import { currentPreset, MACHINES, presetById } from "../lib/machines";
 import { useStore } from "../store";
 import { chooseHoop } from "../nova/core/hoopChoice";
+import { MachineBaseButtons } from "../nova/core/machineBase";
 import { LockPicker } from "./LockPicker";
 import { FrameButtons, SettingsPresetOptions } from "./MachineOptions";
 import { Num, Row, Section as DockSection, Toggle } from "./ui";
@@ -130,9 +132,17 @@ export function MachineSettings() {
             )}
           </>
         )}
+        {/* NOVAstitch (contract rev 1891): the connections nobody chose, sewn through up to this */}
+        <span data-nova="core" style={{ display: "contents" }}>
+          <Row label={coreT("core.machine.sew_through")} title={coreT("core.machine.sew_through_title")}>
+            <Num value={m.sewThrough ?? 3} unit={coreT("core.unit.mm")} step={0.5} min={0} max={m.trimDistance} onChange={(v) => up({ sewThrough: v })} />
+          </Row>
+        </span>
         <Row label={t("filum.pannelli.trim_jumps_over")} title={t("filum.pannelli.longer_travel_becomes_tie_off")}>
           <Num value={m.trimDistance} unit="mm" step={0.5} min={0.5} onChange={(v) => up({ trimDistance: v })} />
         </Row>
+        {/* NOVAstitch (contract rev 1896): these two thresholds as the base for new designs */}
+        <MachineBaseButtons />
         <Row label={t("filum.pannelli.thread_cutter")} title={t("filum.pannelli.what_the_machine_cuts_jumps")}>
           <select
             className="select"

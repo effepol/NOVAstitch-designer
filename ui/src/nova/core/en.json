@@ -101,5 +101,14 @@
   "core.text.font_not_found": "The font “{font}” is not there or does not open",
   "core.text.no_letters": "The font “{font}” has no letters for this text",
   "core.text.not_found": "There is no lettering “{id}” in the design",
-  "core.text.changed": "The lettering changed while its letters were made: nothing was done"
+  "core.text.changed": "The lettering changed while its letters were made: nothing was done",
+  "core.machine.sew_through": "Sew through up to",
+  "core.machine.sew_through_title": "A shorter connection is always sewn through; a longer one, up to the trim distance, only when what is sewn later covers it",
+  "core.unit.mm": "mm",
+  "core.machine.base_use": "Use as the base for new designs",
+  "core.machine.base_use_title": "New designs will start with this design's «Sew through up to» and «Trim jumps over»; designs already saved keep their own values",
+  "core.machine.base_factory": "Back to factory values",
+  "core.machine.base_factory_title": "New designs start again with 3 mm and 10 mm; open and saved designs do not change",
+  "core.machine.base_on": "Your base values for new designs: sew through up to {sew}, trim jumps over {trim}.",
+  "core.machine.base_none": "New designs use the factory values for connections (3 mm and 10 mm)."
 }

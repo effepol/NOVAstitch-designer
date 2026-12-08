@@ -142,6 +142,12 @@ fn touches_joined_satin(d: &Document, i: usize) -> bool {
 
 /// Each object's stitches (position to 1/1000 mm and flags), as a hash, in sewing order.
 fn prints(d: &Document) -> BTreeMap<usize, (u64, usize)> {
+    // the connections' thresholds of the code the prints were written on (Filum's: trim
+    // over 3 mm, sewn through up to 2 mm); contract rev 1891 changed them, not the satins
+    let mut d = d.clone();
+    d.machine.trim_distance = 3.0;
+    d.machine.sew_through = 2.0;
+    let d = &d;
     let plan = Engine::new().plan(d);
     let mut by: BTreeMap<usize, Vec<&Stitch>> = BTreeMap::new();
     for s in &plan.stitches {
