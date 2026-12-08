@@ -107,4 +107,17 @@ check(JSON.parse(nsdText(some as unknown as StitchDocument)).nova.optimizations.
 const untouched = nsdText(readProject("Ottimizzato.nsd", new TextEncoder().encode(nsdText(optimized as unknown as StitchDocument))).doc);
 check(untouched === nsdText(optimized as unknown as StitchDocument), "an optimization with its objects: identical bytes again (a.3)");
 
+// the optimizer's thresholds (contract rev 1912): the current ones in nova.optimizer, the ones used in each optimization
+const thresholds = { overMax: 1, sightMax: 3, touch: 0.9, nodeTol: 0.01 };
+const withThresholds = doc({ optimizer: { ...optimizer, thresholds }, optimizations: [JSON.parse(JSON.stringify({ ...deopt, thresholds }))] });
+check(!!validate(withThresholds), `the thresholds, current and used, are valid${validate(withThresholds) ? "" : `: ${errors()}`}`);
+const thresholdsRefused: [string, unknown][] = [
+  ["a negative threshold", doc({ optimizer: { thresholds: { ...thresholds, overMax: -1 } } })],
+  ["a threshold as text", doc({ optimizations: [JSON.parse(JSON.stringify({ ...deopt, thresholds: { ...thresholds, sightMax: "3" } }))] })],
+  ["thresholds with one missing", doc({ optimizations: [JSON.parse(JSON.stringify({ ...deopt, thresholds: { ...thresholds, touch: undefined } }))] })],
+];
+for (const [what, d] of thresholdsRefused) check(!validate(d), `the schema refuses ${what}`);
+const savedThresholds = JSON.parse(nsdText(readProject("Ottimizzato.nsd", new TextEncoder().encode(JSON.stringify({ ...base, ...withThresholds }, null, 2))).doc));
+check(JSON.stringify(savedThresholds.nova.optimizer.thresholds) === JSON.stringify(thresholds) && JSON.stringify(savedThresholds.nova.optimizations[0].thresholds) === JSON.stringify(thresholds), "the thresholds survive saving and opening, untouched");
+
 done("module a, the optimizer's fields");
