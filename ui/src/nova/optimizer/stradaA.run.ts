@@ -37,6 +37,9 @@ const b = dump(doc), a = dump(res.doc);
 const m0 = measurePlan(doc.objects, b.p), m1 = measurePlan(res.doc.objects, a.p);
 console.log(`${name}: «Ottimizza disegno» strada A in ${res.ms} ms, chiamate al motore ${res.engineCalls} (satinCentre); piano del motore ${a.ms} ms`);
 console.log(`  contatti di spigolo: usati ${res.corners.used.length} (${res.corners.used.join("; ")}), vietati dal piano vero ${res.corners.banned.length} (${res.corners.banned.join("; ")}), controlli ${res.corners.checks}`);
+// for s (velocità): outside the route, and where each thread's best walk was found
+console.log(`  fuori dalla strada A: ${Object.entries(res.outside).map(([k, v]) => `${k} ${v.n} volte ${v.ms} ms`).join("; ")}`);
+for (const th of res.threads) console.log(`  filo ${th.thread}: migliore al giro ${th.timing.bestRound} tentativo ${th.timing.bestTry} (giri ${th.timing.rounds}); giri: ${(th.roundsLog ?? []).map((g) => `${g.round}/${g.try}${g.best ? "*" : ""}`).join(" ")}`);
 for (const th of res.threads) console.log(`  filo ${th.thread}: ${th.columns} colonne, ${th.nodes} nodi; tempi ${JSON.stringify(th.timing)}; modello ${JSON.stringify(th.tot, (_k, v) => (typeof v === "number" ? Math.round(v * 10) / 10 : v))}`);
 console.log("  prima (il disegno com'è):", JSON.stringify(benchNumbers(m0)));
 console.log("  dopo (piano vero):       ", JSON.stringify(benchNumbers(m1)));

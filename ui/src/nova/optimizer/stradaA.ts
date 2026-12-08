@@ -57,6 +57,8 @@ export interface StradaAResult {
   timing: Record<string, number>;
   /** Map size. */
   nodes: number;
+  /** Per round: the try its walk came from, its criterion, and whether it was the best so far (for s). */
+  roundsLog?: { round: number; try: number; key: number[]; best: boolean }[];
   /** The moves between pieces with the model's own kind (trim, sight, covered, overOk, overNo), for the report. */
   moves: { kind: string; w: number; a: Vec2; b: Vec2 }[];
   /**
@@ -601,11 +603,11 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       timing.judge = (timing.judge ?? 0) + Date.now() - tJ;
       return { route, ...j, start: x };
     };
-    let best: ReturnType<typeof euler> | null = null;
+    let best: ReturnType<typeof euler> | null = null, bestTry = 0;
     const worse = (a: ReturnType<typeof euler>, b: ReturnType<typeof euler>) => a.long.size > b.long.size || (a.long.size === b.long.size && a.under.size > b.under.size);
     for (let k = 0; k < (p.tries ?? 40); k++) {
       const r = k % 2 === 1 ? ordered() : euler(sFix === null && k % 2 ? Eend : S, k > 1);
-      if (!best || worse(best, r)) best = r;
+      if (!best || worse(best, r)) (best = r), (bestTry = k + 1);
       if (!best.long.size && !best.under.size) break;
     }
     if (best!.start === Eend) [S, Eend] = [Eend, S];
@@ -624,7 +626,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       hidden: sum(route.filter((e) => e.kind === "satin" && e.hidden)), sewn: sum(route.filter((e) => e.kind === "satin" && !e.hidden)),
     };
     const empty = tot.sightLen + tot.overOkLen + tot.coveredLen + tot.hidden + sum(by("trim"));
-    return { route, late, tot: { ...tot, empty }, S, E: Eend };
+    return { route, late, tot: { ...tot, empty }, S, E: Eend, bestTry };
   };
 
   // --- rounds: the late moves priced again as in sight, solved again; the best by the criterion kept ----
@@ -641,12 +643,16 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   // with no better walk
   const all: Round[] = [];
   let rounds = 0, still = 0;
+  // for s (velocità): per round, the try its walk came from and its criterion; where the best was found
+  const roundsLog: { round: number; try: number; key: number[]; best: boolean }[] = [];
   const lastLate = new Map<string, number>(), MEM = p.memory ?? 1, STALL = p.stall ?? 20;
   for (let r = 0; r < (p.rounds ?? 30); r++) {
     const s = solve(LATE);
     all.push(s);
     rounds++;
-    if (!best || better(s, best)) (best = s), (still = 0);
+    const isBest = !best || better(s, best);
+    roundsLog.push({ round: r + 1, try: s.bestTry, key: key(s).map((x) => Math.round(x * 100) / 100), best: isBest });
+    if (isBest) (best = s), (still = 0), (timing.bestRound = r + 1), (timing.bestTry = s.bestTry);
     else if (++still >= STALL) break;
     if (!s.late.length) break;
     for (const k of s.late) lastLate.set(k, r);
@@ -671,7 +677,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   const ranked = [best!, ...all.filter((r) => r !== best).sort((a, b) => (better(a, b) ? -1 : better(b, a) ? 1 : 0))];
   const seenSig = new Set<string>(), candidates: StradaACandidate[] = [];
   for (const r of ranked) { if (candidates.length >= (p.candidates ?? 1)) break; const k = sig(r); if (seenSig.has(k)) continue; seenSig.add(k); candidates.push(pack(r)); }
-  return { ...candidates[0], timing, nodes: N, candidates };
+  return { ...candidates[0], timing, nodes: N, candidates, roundsLog };
 }
 
 // --- the design: one route per thread, made visits and passages (stage 1: enough to try it from the command) ----
@@ -680,7 +686,9 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
 export interface DesignA {
   doc: StitchDocument;
   /** Per thread: the model's numbers, the phases' times (ms) and the map's size. */
-  threads: { thread: string; columns: number; nodes: number; tot: Record<string, number>; timing: Record<string, number>; moves: { kind: string; w: number; a: Vec2; b: Vec2 }[] }[];
+  threads: { thread: string; columns: number; nodes: number; tot: Record<string, number>; timing: Record<string, number>; moves: { kind: string; w: number; a: Vec2; b: Vec2 }[]; roundsLog?: StradaAResult["roundsLog"] }[];
+  /** Outside the route (for s): the engine's centres, the visits made (translate + asStretches), each candidate's plan and measure; count and ms. */
+  outside: Record<"satinCentre" | "stretches" | "plan" | "measure", { n: number; ms: number }>;
   /** Calls to the engine (satinCentre, one per column cut into visits; plus one plan per check of the corners). */
   engineCalls: number;
   /** The corner contacts (m's «corner» joints): used and covered on the real plan, and forbidden after a check. */
@@ -713,13 +721,13 @@ export function optimizeDesignA(
     const r = designOnce(doc, opts, opts.planOf && checks < 3 ? banned : null);
     calls += r.engineCalls;
     if (!opts.planOf || !r.used.length || checks >= 3) {
-      return { doc: r.doc, threads: r.threads, engineCalls: calls, ms: Date.now() - t0, corners: { used: r.used.map((c) => c.id), banned: [...banned], checks } };
+      return { doc: r.doc, threads: r.threads, engineCalls: calls, ms: Date.now() - t0, outside: r.outside, corners: { used: r.used.map((c) => c.id), banned: [...banned], checks } };
     }
     checks++;
     calls++;
     const m = measurePlan(r.doc.objects, opts.planOf(r.doc));
     const shown = r.used.filter((c) => inSight(m, c.line) > FILO + 1e-9).map((c) => c.id);
-    if (!shown.length) return { doc: r.doc, threads: r.threads, engineCalls: calls, ms: Date.now() - t0, corners: { used: r.used.map((c) => c.id), banned: [...banned], checks } };
+    if (!shown.length) return { doc: r.doc, threads: r.threads, engineCalls: calls, ms: Date.now() - t0, outside: r.outside, corners: { used: r.used.map((c) => c.id), banned: [...banned], checks } };
     for (const id of shown) banned.add(id);
   }
 }
@@ -750,13 +758,15 @@ function designOnce(
   doc: StitchDocument,
   opts: StradaAParams & { centreOf?: (docJson: string, id: string) => EngineCentre | null; planOf?: (doc: StitchDocument) => PlanData },
   banned: Set<string> | null,
-): { doc: StitchDocument; threads: DesignA["threads"]; engineCalls: number; used: { id: string; line: Vec2[] }[] } {
+): { doc: StitchDocument; threads: DesignA["threads"]; engineCalls: number; used: { id: string; line: Vec2[] }[]; outside: DesignA["outside"] } {
   const { links, underlays } = linksOf(doc);
   const threads: string[] = [];
   for (const o of doc.objects) if (o.visible !== false && !threads.includes(o.thread)) threads.push(o.thread);
   let engineCalls = 0;
   const docJson = opts.centreOf ? JSON.stringify(doc) : "";
-  const snap = opts.centreOf ? rowSnap((id) => { engineCalls++; return opts.centreOf!(docJson, id); }) : undefined;
+  const outside: DesignA["outside"] = { satinCentre: { n: 0, ms: 0 }, stretches: { n: 0, ms: 0 }, plan: { n: 0, ms: 0 }, measure: { n: 0, ms: 0 } };
+  const timed = <T>(k: keyof DesignA["outside"], f: () => T): T => { const t = Date.now(); const r = f(); outside[k].n++; outside[k].ms += Date.now() - t; return r; };
+  const snap = opts.centreOf ? rowSnap((id) => { engineCalls++; return timed("satinCentre", () => opts.centreOf!(docJson, id)); }) : undefined;
   // per thread: the objects that stay, and the route's candidates (made into visits and passages when asked)
   const parts: { fixed: DesignObject[]; r: StradaAResult | null; satins: DesignObject[]; th: string; made: Map<number, DesignObject[]>; pick: number }[] = [];
   for (const th of threads) {
@@ -792,7 +802,7 @@ function designOnce(
   const objectsOf = (q: (typeof parts)[number], i: number): DesignObject[] => {
     if (!q.r) return q.satins;
     let m = q.made.get(i);
-    if (!m) { m = asStretches(doc, translate(doc, q.r.candidates[i].route), snap) as DesignObject[]; q.made.set(i, m); }
+    if (!m) { const r = q.r; m = timed("stretches", () => asStretches(doc, translate(doc, r.candidates[i].route), snap) as DesignObject[]); q.made.set(i, m); }
     return m;
   };
   const docOf = () => ({ ...doc, objects: parts.flatMap((q) => [...q.fixed, ...objectsOf(q, q.pick)]) });
@@ -801,7 +811,7 @@ function designOnce(
   // pieces over the sewing beyond 1 mm, then trims, then in sight, then over
   let planned = 0;
   if (opts.planOf) {
-    const score = (d: StitchDocument) => { planned++; const m = measurePlan(d.objects, opts.planOf!(d)); return [m.pieces.filter((x) => x.length > 1 + 1e-9).length, m.trims, m.sight, m.over]; };
+    const score = (d: StitchDocument) => { planned++; const pl = timed("plan", () => opts.planOf!(d)); const m = timed("measure", () => measurePlan(d.objects, pl)); return [m.pieces.filter((x) => x.length > 1 + 1e-9).length, m.trims, m.sight, m.over]; };
     const less = (a: number[], b: number[]) => { for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > 1e-9) return a[i] < b[i]; return false; };
     for (const q of parts) {
       if (!q.r || q.r.candidates.length < 2) continue;
@@ -816,7 +826,7 @@ function designOnce(
     if (!q.r) continue;
     const c = q.r.candidates[q.pick];
     used.push(...c.corners);
-    report.push({ thread: q.th, columns: q.satins.length, nodes: q.r.nodes, tot: c.tot, timing: { ...q.r.timing, candidates: q.r.candidates.length, chosen: q.pick }, moves: c.moves });
+    report.push({ thread: q.th, columns: q.satins.length, nodes: q.r.nodes, tot: c.tot, timing: { ...q.r.timing, candidates: q.r.candidates.length, chosen: q.pick }, moves: c.moves, roundsLog: q.r.roundsLog });
   }
-  return { doc: docOf(), threads: report, engineCalls: engineCalls + planned, used };
+  return { doc: docOf(), threads: report, engineCalls: engineCalls + planned, used, outside };
 }
