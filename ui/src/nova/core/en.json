@@ -79,5 +79,9 @@
   "core.machine.base_factory": "Back to factory values",
   "core.machine.base_factory_title": "New designs start again with 3 mm and 10 mm; open and saved designs do not change",
   "core.machine.base_on": "Your base values for new designs: sew through up to {sew}, trim jumps over {trim}.",
-  "core.machine.base_none": "New designs use the factory values for connections (3 mm and 10 mm)."
+  "core.machine.base_none": "New designs use the factory values for connections (3 mm and 10 mm).",
+  "core.machine.jump_up_to": "Jumps without trim up to",
+  "core.machine.jump_up_to_title": "A connection between two shapes that would be trimmed is a jump without a trim up to this length; 0: off",
+  "core.machine.jump_lock_over": "Lock jumps over",
+  "core.machine.jump_lock_over_title": "A jump without a trim up to this length has no lock stitches; a longer one is locked before and after"
 }

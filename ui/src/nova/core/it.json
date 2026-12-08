@@ -79,5 +79,9 @@
   "core.machine.base_factory": "Torna ai valori di fabbrica",
   "core.machine.base_factory_title": "I disegni nuovi ripartono da 3 mm e 10 mm; i disegni aperti e salvati non cambiano",
   "core.machine.base_on": "I tuoi valori di base per i disegni nuovi: cucitura dritta fino a {sew}, rasafilo sui salti oltre {trim}.",
-  "core.machine.base_none": "I disegni nuovi usano i valori di fabbrica per i collegamenti (3 mm e 10 mm)."
+  "core.machine.base_none": "I disegni nuovi usano i valori di fabbrica per i collegamenti (3 mm e 10 mm).",
+  "core.machine.jump_up_to": "Salti senza rasafilo fino a",
+  "core.machine.jump_up_to_title": "Un collegamento fra due forme che verrebbe tagliato diventa un salto senza rasafilo fino a questa lunghezza; 0: spento",
+  "core.machine.jump_lock_over": "Fermapunti sui salti oltre",
+  "core.machine.jump_lock_over_title": "Un salto senza rasafilo fino a questa lunghezza non ha fermapunti; più lungo, li ha prima e dopo"
 }

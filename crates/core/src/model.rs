@@ -1915,6 +1915,15 @@ pub struct MachineSettings {
     /// always sewn through; longer (up to `trim_distance`) only when what is sewn later
     /// covers it, else trimmed. Filum: 2 mm, fixed. Absent in a design: 3 mm.
     pub sew_through: f64,
+    /// NOVAstitch (contract rev 1906 / 1907): a connection nobody chose between two objects,
+    /// that would be trimmed, is a jump without a trim up to this long (mm). 0: off (the plan
+    /// as before), not written in a design. Its value comes from module r's calculation.
+    #[serde(skip_serializing_if = "is_off")]
+    pub jump_up_to: f64,
+    /// NOVAstitch (contract rev 1907): such a jump up to this long (mm) has no lock stitches;
+    /// longer, it is locked before and after. 0: every one locked. Not written when 0.
+    #[serde(skip_serializing_if = "is_off")]
+    pub jump_lock_over: f64,
     /// Add tie-in/tie-off lock stitches.
     pub ties: bool,
     /// Lock stitch shapes at the start and the end of a stitch run
@@ -1961,11 +1970,18 @@ pub enum Cutter {
     None,
 }
 
+/// NOVAstitch: an option that is off (0) is not written in a design.
+fn is_off(v: &f64) -> bool {
+    *v == 0.0
+}
+
 impl Default for MachineSettings {
     fn default() -> Self {
         MachineSettings {
             trim_distance: 10.0,
             sew_through: 3.0,
+            jump_up_to: 0.0,
+            jump_lock_over: 0.0,
             ties: true,
             lock_start: LockStyle::HalfStitch,
             lock_end: LockStyle::HalfStitch,
