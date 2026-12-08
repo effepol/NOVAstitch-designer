@@ -410,6 +410,15 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
    * allowed); «under», the moves inside columns whose cover is not all sewn after them (over the sewing, allowed
    * within OVER per piece). Nothing carried from other walks.
    */
+  // where a sewn piece's end falls on its column's two rails: it depends on (column, point) only, a few hundred pairs,
+  // asked at every walk of every round (s, 145249d: 72% of the time on the tribals); computed once
+  const exits = new Map<string, [Vec2, Vec2]>();
+  const exitOf = (si: number, end: Vec2): [Vec2, Vec2] => {
+    const key = `${si}|${end[0]}|${end[1]}`;
+    let r = exits.get(key);
+    if (!r) { r = [proj(end, sat[si].x), proj(end, sat[si].y)]; exits.set(key, r); }
+    return [[r[0][0], r[0][1]], [r[1][0], r[1][1]]];
+  };
   const judge = (route: Item[]): { long: Set<string>; under: Set<string> } => {
     for (const e of route) if (e.kind !== "satin") delete e.exit;
     const left = new Map<number, number>();
@@ -425,7 +434,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     let piece = 0, keys = new Set<string>(), jfCol: string | null = null, exitPt: [Vec2, Vec2] | null = null;
     const close = () => { if (piece > OVER + 1e-9) for (const k of keys) long.add(k); piece = 0; keys = new Set(); };
     route.forEach((e, t) => {
-      if (e.kind === "satin" && !e.hidden) { close(); jfCol = e.col!; const si = satIndex.get(e.col!), s = si === undefined ? undefined : sat[si]; const end = e.line[e.line.length - 1]; exitPt = s ? [proj(end, s.x), proj(end, s.y)] : null; return; }
+      if (e.kind === "satin" && !e.hidden) { close(); jfCol = e.col!; const si = satIndex.get(e.col!), s = si === undefined ? undefined : sat[si]; const end = e.line[e.line.length - 1]; exitPt = s ? exitOf(si!, end) : null; return; }
       let l = e.line;
       if (exitPt) { const nx = l.find((q) => d2(q, l[0]) > 0.05) ?? l[l.length - 1]; const r = d2(exitPt[0], nx) <= d2(exitPt[1], nx) ? exitPt[0] : exitPt[1]; l = [r, ...l.slice(1)]; if (l.length === 1) l.push(nx); e.exit = r; }
       exitPt = null;
