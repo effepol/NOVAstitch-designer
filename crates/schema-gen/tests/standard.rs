@@ -9,8 +9,8 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// effepol/nsd-format: main with PR #4, #6, #17, #18, #19, #21 and #24, plus the optimizer fields of module r, «De-ottimizza» (rev 1911), the thresholds (rev 1912) and the order constraints (rev 1904) (branch designer/de-ottimizza; draft PR #23, branch designer/ottimizzatore, also has the jump fields of module 0's #335; merged at the go of module r's final PR: then this commit moves to main's).
-pub const NSD_FORMAT_COMMIT: &str = "3fc0b51e2908906fabada2c0432de899fa866816";
+/// effepol/nsd-format: main with PR #4, #6, #17, #18, #19, #21 and #24, plus the optimizer fields of module r, «De-ottimizza» (rev 1911), the thresholds (rev 1912) and the order constraints (rev 1904), plus the satin visits of #337 (branch designer/satin-a-tratti with designer/de-ottimizza merged; draft PR #23, branch designer/ottimizzatore, also has the jump fields of module 0's #335; merged at the go of module r's final PR: then this commit moves to main's).
+pub const NSD_FORMAT_COMMIT: &str = "97d20eb3d0c33815d4258955b24bfda63e222cbd";
 const NSD_FORMAT_URL: &str = "https://github.com/effepol/nsd-format.git";
 
 fn root() -> PathBuf {
