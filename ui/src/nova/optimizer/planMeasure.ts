@@ -39,6 +39,21 @@ export interface PlanMeasure {
    * other (the same needle point, no command between). The bench's metro.mjs 3c3ad03.
    */
   pieces: { length: number; parts: [Vec2, Vec2][] }[];
+  /**
+   * Empty travel (rev 1936, 1938, 1939; the bench's metro.mjs 9a20e08). «With thread» (mm): the straight stitch that
+   * moves the thread (connections and hidden passages, in sight or covered), the last stretch of each connection (to
+   * the first point of the sewing after it), and the jumps with no trim nor colour change; the underlay (UNDER points
+   * and group running objects named «underlay» or «sottopunto») and the engine's travel inside one object are left out.
+   */
+  emptyWithThread: number;
+  /** Of which: the passages (with their last stretches), the last stretches alone, the jumps. */
+  emptyPassages: number;
+  emptyLast: number;
+  emptyJumps: number;
+  /** From the point of a trim or a colour change to the first point of the sewing after it (mm). */
+  afterTrim: number;
+  /** Of the straight stitch in sight, the stretches with both ends in the underlay (mm, rev 1939). */
+  sightUnderlay: number;
 }
 
 const TOL = 0.05;
@@ -205,6 +220,26 @@ export function measurePlan(
   };
   const isTravel = (i: number) =>
     !!(plan.flags[i] & FLAG.TRAVEL) || travelObject(objects[plan.objects[i]]);
+  // empty travel without the underlay (rev 1938): UNDER points and group running objects named «underlay» or
+  // «sottopunto» (the tribals' and letters' contour underlay)
+  const underlayObject = (o: DesignObject | undefined) => /underlay|sottopunto/i.test(o?.name ?? "");
+  // rev 1939: the engine's travel inside one object (TRAVEL points between two points of the same object, no command
+  // between, e.g. end of a fill's underlay → start of its cover) is that object's sewing
+  const inner = new Uint8Array(n);
+  for (let i = 0; i < n; ) {
+    const tr = (j: number) => !!(plan.flags[j] & FLAG.TRAVEL) && !(plan.flags[j] & CMD);
+    if (!tr(i)) { i++; continue; }
+    let j = i;
+    while (j + 1 < n && tr(j + 1)) j++;
+    const k = plan.objects[i];
+    const ok = (h: number) => h >= 0 && h < n && !(plan.flags[h] & CMD) && plan.objects[h] === k;
+    let same = ok(i - 1) && ok(j + 1);
+    for (let h = i; h <= j && same; h++) same = plan.objects[h] === k;
+    if (same) for (let h = i; h <= j; h++) inner[h] = 1;
+    i = j + 1;
+  }
+  const isUnder = (i: number) => !!(plan.flags[i] & FLAG.UNDERLAY) || underlayObject(objects[plan.objects[i]]);
+  const isEmpty = (i: number) => isTravel(i) && !isUnder(i) && !inner[i];
   const out: PlanMeasure = {
     trims: 0,
     jumps: [],
@@ -216,6 +251,12 @@ export function measurePlan(
     longestSight: 0,
     segments: [],
     pieces: [],
+    emptyWithThread: 0,
+    emptyPassages: 0,
+    emptyLast: 0,
+    emptyJumps: 0,
+    afterTrim: 0,
+    sightUnderlay: 0,
   };
   const PIECE_STEP = 0.01; // mm
   let lastSegEnd: number | null = null;
@@ -226,7 +267,7 @@ export function measurePlan(
   };
   let chain = 0;
   let lastI: number | null = null;
-  let pend: { trim?: boolean; jump?: boolean; other?: boolean } | null = null;
+  let pend: { trim?: boolean; jump?: boolean; other?: boolean; cc?: boolean } | null = null;
   let open = false;
   for (let i = 0; i < n; i++) {
     const f = plan.flags[i];
@@ -240,12 +281,25 @@ export function measurePlan(
       continue;
     }
     if (f & CMD) {
-      pend = { ...(pend ?? {}), other: true };
+      pend = { ...(pend ?? {}), other: true, cc: !!pend?.cc || !!(f & FLAG.COLOR_CHANGE) };
       continue;
     }
     const p: Vec2 = [X(i), Y(i)];
-    if (lastI !== null && pend && (pend.trim || pend.jump) && !pend.trim)
+    // rev 1938: after a colour change the machine trims, it is not a jump
+    if (lastI !== null && pend && (pend.trim || pend.jump) && !pend.trim && !pend.cc)
       out.jumps.push(d2([X(lastI), Y(lastI)], p));
+    // empty travel (rev 1936): from the point of the trim or the colour change to the first point of the sewing after it
+    if (lastI !== null && pend && (pend.trim || pend.cc)) out.afterTrim += d2([X(lastI), Y(lastI)], p);
+    else if (lastI !== null && pend && pend.jump) {
+      const L = d2([X(lastI), Y(lastI)], p);
+      out.emptyWithThread += L;
+      out.emptyJumps += L;
+    } else if (lastI !== null && !pend) {
+      // rev 1938: the underlay is sewing, not empty travel
+      const L = d2([X(lastI), Y(lastI)], p);
+      if (isEmpty(i)) { out.emptyWithThread += L; out.emptyPassages += L; }
+      else if (isEmpty(lastI)) { out.emptyWithThread += L; out.emptyPassages += L; out.emptyLast += L; }
+    }
     if (lastI === null || pend?.trim || pend?.other) {
       if (open) out.runs++;
       open = true;
@@ -270,6 +324,8 @@ export function measurePlan(
           on += L / 5;
       }
       out.sight += vis;
+      // rev 1939: only the stretches with both ends in the underlay
+      if (isUnder(i) && isUnder(lastI)) out.sightUnderlay += vis;
       out.over += on;
       out.covered += L - vis;
       out.segments.push({ a, b: p, sight: vis > 1e-9, over: on > 1e-9 });
@@ -349,4 +405,14 @@ export const benchNumbers = (m: PlanMeasure) => ({
   coperto: +m.covered.toFixed(1),
   punti: m.stitches,
   tratti: m.runs,
+});
+
+/** The empty travel and the underlay in sight, rounded as the bench reports them (metro.mjs 9a20e08). */
+export const emptyNumbers = (m: PlanMeasure) => ({
+  stradaConFilo: +m.emptyWithThread.toFixed(2),
+  stradaPassaggi: +m.emptyPassages.toFixed(2),
+  stradaUltimi: +m.emptyLast.toFixed(2),
+  stradaSalti: +m.emptyJumps.toFixed(2),
+  dopoRasafilo: +m.afterTrim.toFixed(2),
+  vistaSottopunto: +m.sightUnderlay.toFixed(2),
 });

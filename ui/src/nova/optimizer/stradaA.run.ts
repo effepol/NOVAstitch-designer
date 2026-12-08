@@ -8,7 +8,7 @@ import type { StitchDocument } from "../../types";
 import { planOf } from "../font-creator/fontkit";
 import { readProject } from "../format/read";
 import { overLines } from "./lettersOnEngine";
-import { benchNumbers, measurePlan } from "./planMeasure";
+import { benchNumbers, emptyNumbers, measurePlan } from "./planMeasure";
 import { StitchEngine } from "../../wasm/pkg/filum_wasm";
 import type { EngineCentre } from "./postman";
 import { optimizeDesignA } from "./stradaA";
@@ -40,6 +40,7 @@ console.log(`  contatti di spigolo: usati ${res.corners.used.length} (${res.corn
 for (const th of res.threads) console.log(`  filo ${th.thread}: ${th.columns} colonne, ${th.nodes} nodi; tempi ${JSON.stringify(th.timing)}; modello ${JSON.stringify(th.tot, (_k, v) => (typeof v === "number" ? Math.round(v * 10) / 10 : v))}`);
 console.log("  prima (il disegno com'è):", JSON.stringify(benchNumbers(m0)));
 console.log("  dopo (piano vero):       ", JSON.stringify(benchNumbers(m1)));
+console.log("  strada a vuoto, prima / dopo:", JSON.stringify(emptyNumbers(m0)), "/", JSON.stringify(emptyNumbers(m1)));
 console.log("  linee sopra colonne già cucite (mm):", overLines(m1).map((l) => l.length).sort((x, y) => y - x).slice(0, 12).map((v) => v.toFixed(2)).join(" "));
 const vis = res.doc.objects.filter((o) => /-v\d+$/.test(o.id));
 const sewn = new Set<number>(); for (let i = 0; i < a.p.flags.length; i++) if (!(a.p.flags[i] & (31 | 64 | 128))) sewn.add(a.p.objects[i]);
