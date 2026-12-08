@@ -25,6 +25,7 @@ import {
   type Built,
 } from "./doc";
 import { t } from "./texts";
+import { broken, contradiction } from "./vincoli";
 
 export interface OptimizeParams {
   /** Starts and ends set by hand: kept or overridden (absent: the design's parameter; «ask» keeps). */
@@ -39,6 +40,8 @@ export interface Outcome {
   changed: boolean;
   before: Measure | null;
   after: Measure | null;
+  /** Not optimized because two of the user's order rules contradict each other: the warning, in Italian. */
+  warning?: string;
 }
 
 /** The same objects, numbers within a micron (a design read again from its file is rounded). */
@@ -61,8 +64,22 @@ function optimize(
 ): Outcome {
   if (!built.model.pieces.some((p) => !p.fixed))
     return { doc, changed: false, before: null, after: null };
+  // the user's order rules (nova.order): two that contradict each other, no optimization and a warning
+  const c = contradiction(built.scope.filter((o) => built.objects.has(o.id)));
+  if (c)
+    return {
+      doc,
+      changed: false,
+      before: null,
+      after: null,
+      warning: c.message,
+    };
   const today = todayOfDoc(built);
-  const best = bestRoute(built.model, force ? null : today);
+  // today's order breaking a rule is no order to keep
+  const keep =
+    !force &&
+    !broken(built.scope.filter((o) => built.objects.has(o.id))).length;
+  const best = bestRoute(built.model, keep ? today : null);
   const before = measure(built.model, today);
   const after = measure(built.model, best.steps);
   if (best.kept) return { doc, changed: false, before, after: before };
@@ -105,6 +122,7 @@ const mm = (x: number) => (Math.round(x * 10) / 10).toLocaleString();
 
 /** The message after an optimization. */
 export function outcomeText(o: Outcome): string {
+  if (o.warning) return o.warning;
   if (!o.before) return t("r.nothing");
   if (!o.changed || !o.after) return t("r.same");
   return t("r.done", {

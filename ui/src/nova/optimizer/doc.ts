@@ -21,6 +21,7 @@
 // - The objects outside the scope do not move. The objects in scope take the place of the first one.
 // - nova.optimizations gets one entry for what was optimized (the earlier ones on the same objects go).
 
+import { contradiction, edgesOf, repair } from "./vincoli";
 import type {
   DesignObject,
   StitchDocument,
@@ -317,6 +318,28 @@ export function docModel(
       if (overlaps(a, b)) after.push(a.id);
     }
     if (after.length) pieces[j] = { ...b, after };
+  }
+  // the user's order constraints (nova.order, rev 1904): every «a before b» as b sewn after a, the way stacking is
+  // kept; the drawn order is first changed as little as the rules need, so that the search starts from a valid one.
+  // Two rules against each other: not here (optimize refuses with the warning)
+  const inModel = scope.filter((o) => objects.has(o.id));
+  const rules = edgesOf(inModel);
+  if (rules.length && !contradiction(inModel)) {
+    const order =
+      repair(
+        inModel,
+        pieces.map((p) => p.id),
+      ) ?? [];
+    const at = new Map(order.map((id, k) => [id, k]));
+    if (!pieces.some((p) => p.fixed))
+      pieces.sort((a, b) => (at.get(a.id) ?? 0) - (at.get(b.id) ?? 0));
+    for (const e of rules) {
+      const k = pieces.findIndex((p) => p.id === e.b);
+      if (k < 0 || pieces[k].fixed || !objects.has(e.a)) continue;
+      const after = pieces[k].after ?? [];
+      if (!after.includes(e.a))
+        pieces[k] = { ...pieces[k], after: [...after, e.a] };
+    }
   }
   const m = machineOf(doc);
   return {
