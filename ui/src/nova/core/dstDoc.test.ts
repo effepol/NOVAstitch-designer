@@ -12,6 +12,7 @@ const doc = read("docs/dst-export.md");
 const dst = read("crates/formats/src/dst.rs");
 const model = read("crates/core/src/model.rs");
 const assemble = read("crates/core/src/assemble.rs");
+const fill = read("crates/core/src/stitches/fill.rs");
 const machine = model.slice(model.indexOf("impl Default for MachineSettings"), model.indexOf("impl Default for MachineSettings") + 800);
 const num = (src: string, re: RegExp) => Number(src.match(re)?.[1]);
 
@@ -30,6 +31,7 @@ check(doc.includes("`novastitch convert design.nsd design.dst`") && doc.includes
 
 const satin = read("crates/core/src/stitches/satin.rs");
 check(/pub fn satin_span\(/.test(satin) && doc.includes("## A satin in several visits") && doc.includes("sew every\n  stitch of it once") && doc.includes("none on a column\n  under 1.2 mm") && doc.includes("an underlay chosen by hand stays under\n  every visit"), "a satin in several visits: the whole column's rows, cut; own underlay, none under 1.2 mm when automatic, by hand it stays");
+check(/point_in_rings\(s, part\) \|\| dist_to_boundary\(part, s\) <= 1e-3/.test(fill) && doc.includes("## Where a fill starts and ends") && doc.includes("within 0.001 mm of it,\n  on every side and corner"), "a fill's start on its outline counts on every side (rule 1922)");
 check(/## Changes\n/.test(doc) && /Every change to the DST export .* is written down here/s.test(doc) && /\| 25\/11\/2026 \| This document/.test(doc), "a register of the changes to the DST export (every future change is written down there)");
 
 done("documento dell'esportazione DST");
