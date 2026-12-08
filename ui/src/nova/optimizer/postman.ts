@@ -150,7 +150,7 @@ function centreAt(c: Vec2[], u: number): Vec2 {
 }
 
 export interface RouteItem {
-  kind: "satin" | "sight" | "covered";
+  kind: "satin" | "sight" | "covered" | "trim";
   hidden?: boolean;
   gap?: boolean;
   line: Vec2[];
@@ -180,11 +180,14 @@ export interface Visit {
   exit?: Vec2;
 }
 
-/** A passage: straight stitch along `line`; why: hidden (under a column not yet sewn), the model's moves, or a gap the model leaves. */
+/**
+ * A passage: straight stitch along `line`; why: hidden (under a column not yet sewn), the model's moves, or a gap the
+ * model leaves; "trim": no stitch, the thread is cut and the machine moves to the line's end.
+ */
 export interface Passage {
   type: "passage";
   line: Vec2[];
-  why: "hidden" | "sight" | "covered" | "gap";
+  why: "hidden" | "sight" | "covered" | "gap" | "trim";
   items: number[];
 }
 
@@ -319,6 +322,11 @@ export function translate(doc: StitchDocument, R: Route): Translation {
       return;
     }
     close();
+    if (it.kind === "trim") {
+      steps.push({ type: "passage", line: [pos, l[l.length - 1]], why: "trim", items: [i] });
+      pos = l[l.length - 1];
+      return;
+    }
     // the satin just sewn ends on the rail facing this move: the visit ends there and the passage starts there
     const prev = steps[steps.length - 1];
     if (it.exit && prev?.type === "visit" && d(pos, l[0]) < 0.01) {
@@ -560,7 +568,19 @@ function objectsOf<T extends DesignObject>(
         ? s.line.slice(1)
         : [s.line[1], s.line[1]]
       : s.line;
+  let cut = false;
   for (const s of t.steps) {
+    if (s.type === "passage" && s.why === "trim") {
+      // no object: the one before ends the thread (tie and trim), the one after starts it again (tie)
+      const k = out.length - 1;
+      if (k >= 0) {
+        const o = out[k];
+        out[k] = { ...o, link: undefined, trimAfter: true, ties: o.ties === "start" || o.ties === "both" ? "both" : "end" };
+      }
+      cut = true;
+      prev = s;
+      continue;
+    }
     if (s.type === "visit") {
       const o = doc.objects[s.k];
       lastText = o;
@@ -569,6 +589,12 @@ function objectsOf<T extends DesignObject>(
         id: `${o.id}-v${++nv}`,
         link: "join",
       });
+      if (cut) {
+        const k = out.length - 1;
+        const v = out[k];
+        out[k] = { ...v, ties: v.ties === "end" || v.ties === "both" ? "both" : "start" };
+      }
+      cut = false;
     } else {
       const like =
         lastText ?? doc.objects.find((o) => o.stitch.type === "satin")!;
@@ -589,6 +615,8 @@ function objectsOf<T extends DesignObject>(
         lock: undefined,
         link: "join",
       });
+      if (cut) out[out.length - 1] = { ...out[out.length - 1], ties: "start" };
+      cut = false;
     }
     prev = s;
   }

@@ -1,0 +1,47 @@
+// Module r: «Ottimizza disegno» on strada A (stradaA.ts) run on a bench design, the result planned by the engine
+// and measured with the bench's measure; the time and the engine's calls printed.
+// node scripts/r-strada-a.mjs <design.nsd> <out folder> [rounds] [tries]
+// Writes <out>/<name>.json = { before, after } (for module b's PNG) and <out>/<name>-tratti.json (the objects).
+import "../core/testkit";
+import { readFileSync, writeFileSync } from "node:fs";
+import type { StitchDocument } from "../../types";
+import { planOf } from "../font-creator/fontkit";
+import { readProject } from "../format/read";
+import { overLines } from "./lettersOnEngine";
+import { benchNumbers, measurePlan } from "./planMeasure";
+import { StitchEngine } from "../../wasm/pkg/filum_wasm";
+import type { EngineCentre } from "./postman";
+import { optimizeDesignA } from "./stradaA";
+
+const [NSD, OUT, ROUNDS, TRIES] = (globalThis as unknown as { process: { argv: string[] } }).process.argv.slice(2);
+const name = NSD.replace(/^.*\//, "").replace(/\.nsd$/, "");
+const doc = readProject(NSD, readFileSync(NSD)).doc;
+const eng = new StitchEngine() as unknown as { satinCentre?: (doc: string, id: string) => unknown };
+const centreOf = typeof eng.satinCentre === "function"
+  ? (docJson: string, id: string) => { const r = eng.satinCentre!(docJson, id); return r == null ? null : ((typeof r === "string" ? JSON.parse(r) : r) as EngineCentre); }
+  : undefined;
+const res = optimizeDesignA(doc, { centreOf, rounds: ROUNDS ? +ROUNDS : undefined, tries: TRIES ? +TRIES : undefined });
+const dump = (d: StitchDocument) => {
+  const t = Date.now();
+  const p = planOf(d);
+  return {
+    ms: Date.now() - t,
+    out: {
+      objects: d.objects.map((o) => ({ id: o.id, type: o.stitch.type, group: o.group ?? (o.text as { group?: string } | undefined)?.group ?? null, text: !!o.text, paths: o.paths.map((sp) => ({ closed: sp.closed, nodes: sp.nodes.map((n) => n.p) })) })),
+      plan: { coords: Array.from(p.coords), flags: Array.from(p.flags), objects: Array.from(p.objects), stats: p.stats },
+    },
+    p,
+  };
+};
+const b = dump(doc), a = dump(res.doc);
+const m0 = measurePlan(doc.objects, b.p), m1 = measurePlan(res.doc.objects, a.p);
+console.log(`${name}: «Ottimizza disegno» strada A in ${res.ms} ms, chiamate al motore ${res.engineCalls} (satinCentre); piano del motore ${a.ms} ms`);
+for (const th of res.threads) console.log(`  filo ${th.thread}: ${th.columns} colonne, ${th.nodes} nodi; tempi ${JSON.stringify(th.timing)}; modello ${JSON.stringify(th.tot, (_k, v) => (typeof v === "number" ? Math.round(v * 10) / 10 : v))}`);
+console.log("  prima (il disegno com'è):", JSON.stringify(benchNumbers(m0)));
+console.log("  dopo (piano vero):       ", JSON.stringify(benchNumbers(m1)));
+console.log("  linee sopra colonne già cucite (mm):", overLines(m1).map((l) => l.length).sort((x, y) => y - x).slice(0, 12).map((v) => v.toFixed(2)).join(" "));
+const vis = res.doc.objects.filter((o) => /-v\d+$/.test(o.id));
+const sewn = new Set<number>(); for (let i = 0; i < a.p.flags.length; i++) if (!(a.p.flags[i] & (31 | 64 | 128))) sewn.add(a.p.objects[i]);
+console.log(`  visite ${vis.length}, senza punti ${res.doc.objects.filter((o, k) => /-v\d+$/.test(o.id) && !sewn.has(k)).length}; passaggi ${res.doc.objects.filter((o) => /-rp\d+$/.test(o.id)).length}; oggetti ${res.doc.objects.length}`);
+writeFileSync(`${OUT}/${name}.json`, JSON.stringify({ before: b.out, after: a.out }));
+writeFileSync(`${OUT}/${name}-tratti.json`, JSON.stringify({ objects: res.doc.objects, report: { ms: res.ms, engineCalls: res.engineCalls, threads: res.threads } }));
