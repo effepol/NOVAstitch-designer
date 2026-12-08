@@ -416,3 +416,51 @@ export const emptyNumbers = (m: PlanMeasure) => ({
   dopoRasafilo: +m.afterTrim.toFixed(2),
   vistaSottopunto: +m.sightUnderlay.toFixed(2),
 });
+
+/**
+ * The columns not sewn whole (08/12, the O of HOTEL left out): every satin column of the design as it was, sewn
+ * alone, has its rows (the middle of two top stitches one after the other, no ties); after, each of those rows must
+ * be crossed, within `tol` mm, by a top stitch of the column or of its visits. A column with no visit, or with rows
+ * no stitch crosses, is listed.
+ */
+export function unsewn(
+  before: { objects: readonly DesignObject[]; plan: PlanData },
+  after: { objects: readonly DesignObject[]; plan: PlanData },
+  tol = 0.5,
+): { id: string; name: string; visits: number; rows: number; open: number }[] {
+  const cols = before.objects.filter((o) => o.stitch.type === "satin" && o.visible !== false);
+  const ids = new Set(cols.map((o) => o.id));
+  const of = (o: DesignObject | undefined) => {
+    if (!o || o.stitch.type !== "satin") return null;
+    const id = (o as { visitOf?: string }).visitOf ?? o.id;
+    return ids.has(id) ? id : null;
+  };
+  const top = (x: { objects: readonly DesignObject[]; plan: PlanData }) => {
+    const m = new Map<string, [Vec2, Vec2][]>();
+    let prev: { id: string; q: Vec2 } | null = null;
+    for (let i = 0; i < x.plan.flags.length; i++) {
+      const id = x.plan.flags[i] & (CMD | FLAG.TIE | FLAG.UNDERLAY | FLAG.TRAVEL) ? null : of(x.objects[x.plan.objects[i]]);
+      if (!id) { prev = null; continue; }
+      const q: Vec2 = [x.plan.coords[2 * i], x.plan.coords[2 * i + 1]];
+      if (prev && prev.id === id) m.set(id, [...(m.get(id) ?? []), [prev.q, q]]);
+      prev = { id, q };
+    }
+    return m;
+  };
+  const A = top(before), B = top(after);
+  const visits = new Map<string, number>();
+  for (const o of after.objects) { const id = of(o); if (id) visits.set(id, (visits.get(id) ?? 0) + 1); }
+  const dist = (p: Vec2, a: Vec2, b: Vec2) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy;
+    const u = L ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L)) : 0;
+    return Math.hypot(p[0] - a[0] - u * dx, p[1] - a[1] - u * dy);
+  };
+  const out: { id: string; name: string; visits: number; rows: number; open: number }[] = [];
+  for (const o of cols) {
+    const rows = (A.get(o.id) ?? []).map(([p, q]): Vec2 => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]);
+    const segs = B.get(o.id) ?? [];
+    const open = rows.filter((p) => !segs.some(([a, b]) => dist(p, a, b) < tol)).length;
+    if (open || !visits.get(o.id)) out.push({ id: o.id, name: o.name, visits: visits.get(o.id) ?? 0, rows: rows.length, open });
+  }
+  return out;
+}

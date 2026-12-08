@@ -274,10 +274,15 @@ export function translate(doc: StitchDocument, R: Route): Translation {
       )
         cuts.push(w);
     cuts.push(to);
+    // a whole ring in one go, from the seam back to it (08/12, the O of HOTEL: the route started on the O's seam), is
+    // one piece from a place to the same place: the engine reads no stretch there and the ring was left unsewn. It is
+    // cut in two halves, and its two ends on the seam go a hair inside like the other seam ends
+    const whole = open0.loop && cuts.length === 2 && Math.abs(to - from) > 1 - 1e-6;
+    if (whole) cuts.splice(1, 0, (from + to) / 2);
     // a seam end is a point that reads as u = 0 or u = 1: it is set a hair (1e-4 of the column) inside its own arc,
     // so the engine takes the right arc (b, 3d1b9b8: with the end on the seam both halves became the whole ring)
     const inside = (u: number, j: number, end: number) =>
-      j === end ? u : u < 1e-9 ? 1e-4 : u > 1 - 1e-9 ? 1 - 1e-4 : u;
+      j === end && !whole ? u : u < 1e-9 ? 1e-4 : u > 1 - 1e-9 ? 1 - 1e-4 : u;
     for (let j = 1; j < cuts.length; j++) {
       const w = Math.floor(Math.min(cuts[j - 1], cuts[j]) + 1e-9);
       steps.push({

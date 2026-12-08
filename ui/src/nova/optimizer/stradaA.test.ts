@@ -8,6 +8,10 @@ import { emptyDoc } from "../../store";
 import { planOf, satin } from "../font-creator/fontkit";
 import { optimizeDesignA, stradaA } from "./stradaA";
 import { optimizeDesign } from "./commands";
+import { asStretches, rowSnap, translate, type EngineCentre } from "./postman";
+import { unsewn } from "./planMeasure";
+import { StitchEngine } from "../../wasm/pkg/filum_wasm";
+import type { DesignObject } from "../../types";
 
 const RED = { id: "k1", name: "Rosso", color: "#cc0000", brand: "", code: "" };
 const design = (objects: StitchDocument["objects"]): StitchDocument => ({ ...emptyDoc(), threads: [RED], objects: objects.map((o) => ({ ...o, thread: "k1" })) });
@@ -56,6 +60,35 @@ const trimsOf = (d: StitchDocument) => Array.from(planOf(d).flags).filter((f) =>
   const ids = out.doc.objects.map((o) => o.id).join(" ");
   check(out.changed && ids === optimizeDesignA(doc, { rounds: 3, tries: 4 }).doc.objects.map((o) => o.id).join(" "), `command: strada A on request (${ids})`);
   check(optimizeDesign(doc).doc.objects.every((o) => !(o as { visitOf?: string }).visitOf), "command: without the option, the optimizer of today");
+}
+
+// every column sewn whole (08/12, the O of HOTEL: a ring sewn in one go from its seam came out as one visit with the
+// same point at both ends, and the engine's rows left it out): a ring, the route made to start on its seam, then
+// translated, put between the engine's rows and planned; each row of the ring sewn alone is sewn again
+{
+  const circle = (r: number) => Array.from({ length: 49 }, (_, i) => ({ p: [10 + r * Math.cos((i * Math.PI) / 24), 10 + r * Math.sin((i * Math.PI) / 24)] as [number, number] }));
+  const o0 = satin("O", 0, 0, 1, 0, 2);
+  const ring: DesignObject = { ...o0, paths: [{ closed: false, nodes: circle(5) }, { closed: false, nodes: circle(7) }] };
+  const doc = design([ring]);
+  const r = stradaA(doc.objects, { rounds: 3, tries: 4, start: [16, 10] })!;
+  const t = translate(doc, r.route);
+  const cov = (t.cover.get(0) ?? []).reduce((s, [a, b]) => s + (b - a), 0);
+  const ends = (asStretches(doc, t) as { span?: { from: [number, number]; to: [number, number] } }[]).filter((o) => o.span).map((o) => Math.hypot(o.span!.to[0] - o.span!.from[0], o.span!.to[1] - o.span!.from[1]));
+  check(cov > 1 - 1e-3 && ends.every((x) => x > 0.1), `ring from its seam: the visits cover the whole ring, each from one place to another (${cov.toFixed(4)} of 1; visits' ends ${ends.map((x) => x.toFixed(2)).join(", ")} mm apart)`);
+  const eng = new StitchEngine() as unknown as { satinCentre: (d: string, id: string) => unknown };
+  const json = JSON.stringify(doc);
+  const snap = rowSnap((id) => { const c = eng.satinCentre(json, id); return c == null ? null : ((typeof c === "string" ? JSON.parse(c) : c) as EngineCentre); });
+  const after = { ...doc, objects: asStretches(doc, t, snap) as DesignObject[] };
+  const miss = unsewn({ objects: doc.objects, plan: planOf(doc) }, { objects: after.objects, plan: planOf(after) });
+  check(miss.length === 0, `ring from its seam: sewn whole on the engine's plan (${miss.map((m) => `${m.name}: visits ${m.visits}, rows open ${m.open}/${m.rows}`).join("; ") || "all rows"})`);
+}
+
+// a column not sewn is caught: the design without one of its columns
+{
+  const doc = design([satin("A", 0, 0, 10, 0, 2), satin("B", 0, 20, 10, 20, 2)]);
+  const cut = { ...doc, objects: doc.objects.slice(0, 1) };
+  const miss = unsewn({ objects: doc.objects, plan: planOf(doc) }, { objects: cut.objects, plan: planOf(cut) });
+  check(miss.length === 1 && miss[0].id === "B" && miss[0].visits === 0, `unsewn: a column left out is listed (${miss.map((m) => m.id).join(", ")})`);
 }
 
 done("stradaA");
