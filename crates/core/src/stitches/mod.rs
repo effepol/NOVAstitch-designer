@@ -254,6 +254,15 @@ pub fn generate_linked(obj: &Object, fabric: &FabricProfile, near: Option<Point>
                 return if obj.patterns.is_empty() { runs } else { apply_patterns(runs, &obj.patterns) };
             }
         }
+        // NOVAstitch (module 0, contract rev 1908–1911): a visit joined to what follows ends on
+        // its last row where that leaves (rule (c), 04/12), not across the column just sewn
+        if let (Some(_), Some(e)) = (&obj.span, exit) {
+            let mut runs = generate_with(obj, fabric, near);
+            if let Some(last) = runs.iter_mut().rev().find(|r| !r.is_empty()) {
+                satin::end_on_last_row(last, e, p);
+            }
+            return runs;
+        }
     }
     generate_with(obj, fabric, near)
 }

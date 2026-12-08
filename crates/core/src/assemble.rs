@@ -491,11 +491,13 @@ fn linked_ends(doc: &Document, i: usize, obj: &Object, before: Option<&Object>, 
                     .unwrap_or_default(),
             };
             // the one nearest the column, on the column
-            starts
+            let on = starts
                 .into_iter()
-                .filter_map(|s| crate::stitches::satin::onto_column(&obj.paths, p, s).map(|on| (on.dist(s), on)))
-                .min_by(|a, b| a.0.partial_cmp(&b.0).unwrap())
-                .map(|x| x.1)
+                .filter_map(|s| crate::stitches::satin::onto_column(&obj.paths, p, s).map(|on| (on.dist(s), on, s)))
+                .min_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
+            // NOVAstitch (module 0, contract rev 1908–1911): a visit ends on its last row towards
+            // where the next one leaves, on whichever side of the column that is: the point itself
+            if obj.span.is_some() { on.map(|x| x.2) } else { on.map(|x| x.1) }
         })
     };
     (entry.is_some() || exit.is_some()).then_some((entry, exit))
@@ -1032,8 +1034,12 @@ fn assemble_basted(doc: &Document, items: &[(usize, Vec<Run>)], prefix: &[Run], 
     let own_prefix = prefix_thread.is_some() && !prefix.is_empty();
     let mut first_object = true;
 
+    // NOVAstitch (module 0, contract rev 1908–1911): a column sewn in visits ends where its last
+    // visit ends: its trim, stop or force lock there only (each visit is a copy of the column)
+    let last_visit: std::collections::HashMap<&str, usize> = items.iter().enumerate().filter_map(|(n, (oi, _))| doc.objects[*oi].visit_of.as_deref().map(|v| (v, n))).collect();
     for (n, (oi, runs)) in items.iter().enumerate() {
         let obj = &doc.objects[*oi];
+        let column_ends_here = obj.visit_of.as_deref().is_none_or(|v| last_visit.get(v) == Some(&n));
         let o = *oi as u32;
         // a colour change only when the spool changes (threads fitted or
         // merged onto the same spool are sewn as one colour)
@@ -1086,10 +1092,10 @@ fn assemble_basted(doc: &Document, items: &[(usize, Vec<Run>)], prefix: &[Run], 
             b.run(run, o);
         }
         let is_last = n + 1 == items.len();
-        if (obj.trim_after || obj.stop_after) && !is_last {
+        if (obj.trim_after || obj.stop_after) && !is_last && column_ends_here {
             b.cut(o, obj.stop_after, false);
             b.pending = Some((ConnectionKind::Trim, true));
-        } else if obj.force_lock && !is_last {
+        } else if obj.force_lock && !is_last && column_ends_here {
             b.force_lock(o);
             b.pending = Some((ConnectionKind::Jump, false));
         }

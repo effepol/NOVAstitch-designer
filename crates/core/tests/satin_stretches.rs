@@ -182,7 +182,12 @@ fn in_the_plan_two_visits_with_a_letter_between_sew_the_column_once() {
     let mut between = obj("r", vec![line(&[(25.0, 1.0), (25.0, 6.0), (26.0, 6.0), (26.0, 1.0)])], StitchParams::Running(RunningParams::default()));
     between.link = Some(ObjectLink::Join);
     let b = visit(&c, 25.0, 50.0, SpanUnderlay::Own);
-    assert_eq!(plan_cover(&doc(vec![a, between, b]), &[0, 2]), whole);
+    let cover = plan_cover(&doc(vec![a, between, b]), &[0, 2]);
+    // every stitch of the column once; one more, half of the first visit's last row back
+    // towards where the letter leaves (rule (c), 04/12)
+    let extra: Vec<_> = cover.iter().filter(|(k, n)| whole.get(*k) != Some(*n)).collect();
+    assert!(whole.iter().all(|(k, n)| cover.get(k) == Some(n)), "{extra:?}");
+    assert!(extra.len() <= 1 && extra.iter().all(|(k, n)| **n == 1 && k[0] == k[2]), "{extra:?}");
 }
 
 #[test]
@@ -346,4 +351,62 @@ fn the_engines_centre_and_its_rows_put_visits_between_two_rows() {
     let d = doc(vec![o.clone()]);
     assert_eq!(stitches::satin::satin_centre_of(&d, "c").unwrap().rows.len(), c.rows.len());
     assert!(stitches::satin::satin_centre_of(&d, "nessuno").is_none());
+}
+
+#[test]
+fn a_column_locked_at_its_end_is_locked_once_after_its_last_visit() {
+    // b on the bench: the O of HOTEL has force lock, and r's visits carry it: the O locked at
+    // the end of each visit, back and forth over its cover
+    let mut c = column(SatinParams::default());
+    c.force_lock = true;
+    let mut after = obj("x", vec![line(&[(60.0, 0.0), (70.0, 0.0)])], StitchParams::Running(RunningParams::default()));
+    after.link = Some(ObjectLink::Join);
+    let ties = |d: &Document| {
+        let plan = Engine::new().plan(d);
+        let n = d.objects.len() as u32 - 1;
+        (0..n).map(|o| plan.stitches.iter().filter(|s| s.object == o && s.flags & flags::TIE != 0).count()).collect::<Vec<_>>()
+    };
+    let whole = ties(&doc(vec![c.clone(), after.clone()]));
+    let mut a = visit(&c, 0.0, 25.0, SpanUnderlay::Own);
+    a.link = Some(ObjectLink::Join);
+    let mut between = obj("r", vec![line(&[(25.0, 1.0), (25.0, 6.0), (26.0, 6.0), (26.0, 1.0)])], StitchParams::Running(RunningParams::default()));
+    between.link = Some(ObjectLink::Join);
+    let mut b = visit(&c, 25.0, 50.0, SpanUnderlay::Own);
+    b.link = Some(ObjectLink::Join);
+    let t = ties(&doc(vec![a, between, b, after]));
+    assert!(whole[0] > 0, "{whole:?}");
+    // the first visit: only the tie-in where the design starts, no lock at its end; the last
+    // one: the force lock; together as the whole column
+    assert!(t[2] > 0 && t[1] == 0, "{t:?}");
+    assert_eq!(t[0] + t[2], whole[0], "{t:?} {whole:?}");
+}
+
+#[test]
+fn a_visit_ends_on_the_rail_its_passage_leaves_from() {
+    // r on the bench: 16 of the 17 lines over sewn columns longer than 1 mm start where a visit
+    // ends on the far rail and its passage crosses the column just sewn. The join tells the
+    // engine where the passage leaves: the visit ends on its last row there (rule (c), 04/12)
+    let c = column(no_underlay());
+    let whole = plan_cover(&doc(vec![c.clone()]), &[0]);
+    let ends_at = |rail_y: f64| {
+        let mut a = visit(&c, 0.0, 25.0, SpanUnderlay::None);
+        a.link = Some(ObjectLink::Join);
+        let mut p = obj("p", vec![line(&[(25.0, rail_y * 1.5), (25.0, rail_y * 4.0)])], StitchParams::Running(RunningParams::default()));
+        p.link = Some(ObjectLink::Join);
+        let b = visit(&c, 25.0, 50.0, SpanUnderlay::None);
+        let d = doc(vec![a, p, b]);
+        let plan = Engine::new().plan(&d);
+        // the visit's end: its last point on a rail (what follows is the way to the passage)
+        let last = plan.stitches.iter().filter(|s| s.object == 0 && s.y.abs() >= 1.9).next_back().map(|s| pt(s.x, s.y)).unwrap();
+        (last, plan_cover(&d, &[0, 2]))
+    };
+    for rail in [-2.0, 2.0] {
+        let (last, cover) = ends_at(rail);
+        assert!((last.y - rail).abs() < 0.5, "rail {rail}: the visit ends at {last:?}");
+        // the column still sewn once: every stitch of it, and one more along the first visit's
+        // last row (back up it, as rule (c) for a joined satin)
+        let extra: Vec<_> = cover.iter().filter(|(k, n)| whole.get(*k) != Some(*n)).collect();
+        assert!(whole.iter().all(|(k, n)| cover.get(k).is_some_and(|m| m >= n)), "{extra:?}");
+        assert!(extra.len() <= 1 && extra.iter().all(|(k, n)| k[0] == k[2] && **n <= whole.get(*k).copied().unwrap_or(0) + 1), "{extra:?}");
+    }
 }

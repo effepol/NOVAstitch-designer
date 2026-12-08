@@ -2041,7 +2041,7 @@ fn ring_from(geo: &SatinGeometry, c: &[(Point, Along)], p: &SatinParams, fabric:
 /// that row, not across the column; the next link is a step away (up to ~0.2 mm, where
 /// the last row falls short of the head). A festone or a bisatin, whose last stitch is
 /// no row: at the exit itself.
-fn end_on_last_row(run: &mut Run, e: Point, p: &SatinParams) {
+pub(crate) fn end_on_last_row(run: &mut Run, e: Point, p: &SatinParams) {
     // the exit a column with E pushed as its last stitch: off again
     if run.len() > 2 && run.last().is_some_and(|q| q.0.dist(e) < 1e-9) {
         run.pop();

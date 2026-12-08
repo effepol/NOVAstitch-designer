@@ -93,6 +93,11 @@ column's centre) and `visitOf` (the column's id).
   from `from` and back to it; none on a column under 1.2 mm (the underlay
   threshold). `"none"`: only the cover.
 - A visit from end to end along the column is the column as before.
+- The column's trim after, stop after and force lock act after its last visit
+  in the sewing order only, as at the end of the whole column.
+- A visit joined to what follows ends on its last row at the point nearest
+  where that leaves (as a joined satin, rule (c)): the way on does not cross
+  the column just sewn.
 - On a ring (the O of a letter) a visit does not cross the seam (where the
   ring starts and ends): a visit to the seam goes on to the ring's end, one
   from it starts at its start. In one visit, `from` = `to`: the whole ring from
