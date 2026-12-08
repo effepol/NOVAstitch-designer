@@ -520,6 +520,13 @@ function objectsOf<T extends DesignObject>(
         paths: [{ closed: false, nodes: s.line.map((p) => ({ p })) }],
         start: undefined,
         end: undefined,
+        // a passage is no column's end: no tie, trim or stop of the column it is copied from (0: forceLock made a
+        // tie in the middle of the route)
+        trimAfter: false,
+        stopAfter: false,
+        forceLock: undefined,
+        ties: "none",
+        lock: undefined,
         link: "join",
       });
     }
