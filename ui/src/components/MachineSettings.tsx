@@ -11,6 +11,7 @@ import { cutterOf } from "../lib/cuts";
 import { currentPreset, MACHINES, presetById } from "../lib/machines";
 import { useStore } from "../store";
 import { chooseHoop } from "../nova/core/hoopChoice";
+import { MachineBaseButtons } from "../nova/core/machineBase";
 import { LockPicker } from "./LockPicker";
 import { FrameButtons, SettingsPresetOptions } from "./MachineOptions";
 import { Num, Row, Section as DockSection, Toggle } from "./ui";
@@ -140,6 +141,8 @@ export function MachineSettings() {
         <Row label={t("filum.pannelli.trim_jumps_over")} title={t("filum.pannelli.longer_travel_becomes_tie_off")}>
           <Num value={m.trimDistance} unit="mm" step={0.5} min={0.5} onChange={(v) => up({ trimDistance: v })} />
         </Row>
+        {/* NOVAstitch (contract rev 1896): these two thresholds as the base for new designs */}
+        <MachineBaseButtons />
         <Row label={t("filum.pannelli.thread_cutter")} title={t("filum.pannelli.what_the_machine_cuts_jumps")}>
           <select
             className="select"
