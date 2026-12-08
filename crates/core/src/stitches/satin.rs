@@ -1837,11 +1837,21 @@ pub fn satin_span(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::Fab
     let geo = satin_geometry(paths, p)?;
     let c = centre(&geo);
     let total = c.last()?.1.s;
-    let (_, fa) = nearest(&c, from)?;
-    let (_, ta) = nearest(&c, to)?;
+    let fa = along_at(&c, from)?;
+    let mut ta = along_at(&c, to)?;
+    const END: f64 = 0.01;
+    // a ring (the O of a letter) in one visit, from a point back to it: the whole ring from there
+    let ring = c[0].0.dist(c[c.len() - 1].0) < 0.1;
+    // on a ring the seam is both its start and its end: a visit to the seam itself goes on to
+    // the end (from it, it starts at the start: `along_at` gives that)
+    if ring && ta.s <= 1e-6 && fa.s > END {
+        ta = c[c.len() - 1].1;
+    }
     let forward = fa.s <= ta.s;
     let (lo, hi) = if forward { (fa, ta) } else { (ta, fa) };
-    const END: f64 = 0.01;
+    if ring && hi.s - lo.s < END {
+        return Some(ring_from(&geo, &c, p, fabric, fa, own_underlay));
+    }
     let (at_start, at_end) = (lo.s <= END, hi.s >= total - END);
     if at_start && at_end && own_underlay {
         return Some(column(&if forward { geo } else { reversed(&geo) }, p, fabric));
@@ -1873,7 +1883,7 @@ pub fn satin_span(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::Fab
         }
     }
     let (pts, rows) = top_rows(&geo, p, extra_pull, density);
-    let placed: Vec<f64> = rows.iter().map(|r| nearest(&c, r.1).map_or(0.0, |x| x.1.s)).collect();
+    let placed = placed_along(&c, &rows);
     let inside = |s: f64| (at_start || s >= lo.s) && (at_end || s < hi.s);
     let first = placed.iter().position(|&s| inside(s));
     let last = placed.iter().rposition(|&s| inside(s));
@@ -1891,6 +1901,139 @@ pub fn satin_span(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::Fab
         }
     }
     Some(run)
+}
+
+/// The place along the column nearest a point, on the centre between its samples (not only at
+/// them): a visit's ends 0.002 mm either side of a ring's seam are its end and its start.
+fn along_at(c: &[(Point, Along)], p: Point) -> Option<Along> {
+    if c.len() < 2 {
+        return c.first().map(|x| x.1);
+    }
+    let mut best: Option<(f64, Along)> = None;
+    for w in c.windows(2) {
+        let ((a, aa), (b, ab)) = (w[0], w[1]);
+        let ab_v = b - a;
+        let l2 = ab_v.dot(ab_v);
+        let k = if l2 > 1e-18 { ((p - a).dot(ab_v) / l2).clamp(0.0, 1.0) } else { 0.0 };
+        let d = (a + ab_v * k).dist(p);
+        if best.is_none_or(|(bd, _)| d < bd - 1e-12) {
+            let s = aa.s + (ab.s - aa.s) * k;
+            let at = if aa.section == ab.section {
+                Along { section: aa.section, t: aa.t + (ab.t - aa.t) * k, s }
+            } else if k < 0.5 {
+                Along { s, ..aa }
+            } else {
+                Along { s, ..ab }
+            };
+            best = Some((d, at));
+        }
+    }
+    best.map(|x| x.1)
+}
+
+/// NOVAstitch (module 0, contract rev 1908–1911, asked by r): the engine's centre of a satin
+/// column and where its cover rows lie along it, for the tour to put its visits' `from` and
+/// `to` between two rows.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct SatinCentre {
+    /// The centre, from the column's start to its end (mm).
+    pub points: Vec<[f64; 2]>,
+    /// The distance of each point from the start along the centre (mm).
+    pub s: Vec<f64>,
+    pub total: f64,
+    /// A ring (the O of a letter): it ends where it starts, the seam.
+    pub ring: bool,
+    /// The place of each cover row along the centre (s of its middle), in sewing order.
+    pub rows: Vec<f64>,
+}
+
+pub fn satin_centre(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::FabricProfile) -> Option<SatinCentre> {
+    if (p.multi && paths.len() > 1) || p.foam.is_some() || p.bisatin {
+        return None;
+    }
+    let geo = satin_geometry(paths, p)?;
+    let c = centre(&geo);
+    let total = c.last()?.1.s;
+    let (_, rows) = top_rows(&geo, p, fabric.pull_comp, fabric.density_scale);
+    Some(SatinCentre {
+        points: c.iter().map(|x| [x.0.x, x.0.y]).collect(),
+        s: c.iter().map(|x| x.1.s).collect(),
+        total,
+        ring: c[0].0.dist(c[c.len() - 1].0) < 0.1,
+        rows: placed_along(&c, &rows),
+    })
+}
+
+/// `satin_centre` of an object of a design, on its fabric and with its thread (as it is sewn).
+pub fn satin_centre_of(doc: &crate::model::Document, id: &str) -> Option<SatinCentre> {
+    let obj = doc.objects.iter().find(|o| o.id == id)?;
+    let crate::model::StitchParams::Satin(p) = &obj.stitch else { return None };
+    let weight = doc.thread(&obj.thread).and_then(|t| t.weight).unwrap_or(doc.options.thread_weight);
+    let mut profile = doc.fabric.profile();
+    profile.density_scale *= crate::model::thread_density_scale(weight);
+    profile.knockdown = doc.options.knockdown;
+    satin_centre(&obj.paths, p, &profile)
+}
+
+/// Where each row lies along the column (its middle on the centre), in order: each row is
+/// looked for from the place of the one before, up to 3 mm on, so that a ring's last row (at
+/// its seam, where it began) lies at its end, and a column passing near itself keeps its order.
+fn placed_along(c: &[(Point, Along)], rows: &[(usize, Point)]) -> Vec<f64> {
+    let mut from = 0;
+    rows.iter()
+        .map(|r| {
+            let s0 = c[from].1.s;
+            let near = c[from..].iter().enumerate().take_while(|(_, x)| x.1.s <= s0 + 3.0);
+            let i = near.min_by(|a, b| a.1 .0.dist(r.1).partial_cmp(&b.1 .0.dist(r.1)).unwrap()).map_or(0, |x| x.0);
+            from += i;
+            c[from].1.s
+        })
+        .collect()
+}
+
+/// NOVAstitch (module 0, contract rev 1908–1911): a ring sewn in one visit from `at` back to
+/// it. Its own underlay goes out and back on either side of `at`; the cover sews the rows of
+/// the whole ring from the first after `at` round to it, with one stitch more where the ring
+/// closes (from its last row to its first); where that last row is the first one again, it is
+/// sewn once, not twice. At the ring's own start: the column as before.
+fn ring_from(geo: &SatinGeometry, c: &[(Point, Along)], p: &SatinParams, fabric: &crate::model::FabricProfile, at: Along, own_underlay: bool) -> Run {
+    const END: f64 = 0.01;
+    let total = c.last().map_or(0.0, |x| x.1.s);
+    let at_ends = at.s <= END || at.s >= total - END;
+    if at_ends && own_underlay {
+        return column(&SatinGeometry { sections: geo.sections.clone() }, p, fabric);
+    }
+    let (extra_pull, density) = (fabric.pull_comp, fabric.density_scale);
+    let mut run: Run = Vec::new();
+    if own_underlay {
+        let pairs = plot_points_on_rails(geo, 1.0, 0.0, 0.0);
+        let w = pairs.iter().map(|(a, b)| a.dist(*b)).sum::<f64>() / pairs.len().max(1) as f64;
+        if w >= super::underlay::satin_no_underlay_below(fabric) {
+            let (head, tail) = cut(geo, at);
+            let which = super::underlay::satin_underlay(w, p, fabric);
+            let passes = super::underlay::satin_contour_passes(w, p, fabric);
+            let mut q = p.clone();
+            q.center_walk_repeats = q.center_walk_repeats.max(1).div_ceil(2) * 2;
+            for part in [tail, reversed(&head)] {
+                if !part.sections.is_empty() {
+                    underlay(&part, &q, which, passes, &mut run, density);
+                }
+            }
+        }
+    }
+    let (pts, rows) = top_rows(geo, p, extra_pull, density);
+    let placed = placed_along(c, &rows);
+    let k = if at_ends { 0 } else { placed.iter().position(|&s| s >= at.s).unwrap_or(0) };
+    let begin = if k == 0 { 0 } else { rows[k - 1].0.saturating_sub(1) };
+    // where the ring's last row is its first one again (the seam), round once: not three times
+    let n = pts.len();
+    let seam = n >= 4 && pts[n - 1].dist(pts[1]) < 0.05 && pts[n - 2].dist(pts[0]) < 0.05;
+    let wrap = if k == 0 { 0..0 } else { usize::from(seam)..begin + 1 };
+    let cover = pts[begin..].iter().chain(pts[wrap].iter());
+    for &q in cover {
+        push(&mut run, q, 0);
+    }
+    run
 }
 
 /// NOVAstitch (module 0, 07/12, regola (c) del 04/12): a joined satin ends on its last

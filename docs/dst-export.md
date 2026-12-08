@@ -93,6 +93,16 @@ column's centre) and `visitOf` (the column's id).
   from `from` and back to it; none on a column under 1.2 mm (the underlay
   threshold). `"none"`: only the cover.
 - A visit from end to end along the column is the column as before.
+- On a ring (the O of a letter) a visit does not cross the seam (where the
+  ring starts and ends): a visit to the seam goes on to the ring's end, one
+  from it starts at its start. In one visit, `from` = `to`: the whole ring from
+  that point round back to it, its own underlay out and back on either side;
+  the row where the ring closes is sewn once.
+- `from` and `to` are taken onto the centre between its samples: an end a
+  hair inside a ring's seam says which way the visit goes.
+- The engine gives its centre of a column and the place of each cover row
+  along it (`satinCentre(doc, id)` in the wasm engine: `points`, `s`, `total`,
+  `ring`, `rows`), for a tour to put `from` and `to` between two rows.
 - Not for several columns in one object, foam or a bisatin: those are sewn
   whole.
 

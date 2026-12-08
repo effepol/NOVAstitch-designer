@@ -208,3 +208,142 @@ fn a_curved_column_with_random_texture_and_split_stitches_joins_without_holes_or
     assert!(whole.len() > 100);
     assert_eq!(parts, whole);
 }
+
+/// A ring (the O of a letter): two closed circles round (0, 0), radii 6 and 9, starting at x > 0.
+fn ring(p: SatinParams) -> Object {
+    let circle = |r: f64| {
+        let pts: Vec<Point> = (0..72).map(|i| {
+            let a = i as f64 * std::f64::consts::TAU / 72.0;
+            pt(r * a.cos(), r * a.sin())
+        }).collect();
+        SubPath::polyline(&pts, true)
+    };
+    obj("o", vec![circle(6.0), circle(9.0)], StitchParams::Satin(p))
+}
+
+/// Every stitch of the whole ring in the visit as many times, but one stitch sewn twice there
+/// (the seam row) at most once less.
+fn seam_once(whole: &BTreeMap<[i64; 4], usize>, once: &BTreeMap<[i64; 4], usize>) -> bool {
+    let mut less = 0;
+    for (k, &n) in whole {
+        match once.get(k).copied().unwrap_or(0) {
+            m if m == n => {}
+            m if n >= 2 && m == n - 1 => less += 1,
+            m => {
+                eprintln!("stitch {k:?}: {m} instead of {n}");
+                return false;
+            }
+        }
+    }
+    less <= 1
+}
+
+fn visit_at(o: &Object, at: [f64; 2], underlay: SpanUnderlay) -> Object {
+    let mut v = o.clone();
+    v.id = format!("{}-v1", o.id);
+    v.span = Some(Span { from: at, to: at, underlay });
+    v.visit_of = Some(o.id.clone());
+    v
+}
+
+#[test]
+fn a_ring_in_one_visit_from_a_point_back_to_it_is_sewn_whole() {
+    // b on the bench (the O of HOTEL): one visit with from = to, and nothing was sewn
+    let o = ring(no_underlay());
+    let whole = cover_stitches(&sewn(&o));
+    let at = [0.0, 7.5];
+    let run = sewn(&visit_at(&o, at, SpanUnderlay::None));
+    let once = cover_stitches(&run);
+    // every stitch of the ring, once; one more where it closes (from the last row to the first).
+    // The whole ring sews its seam row twice (as its first row and its last): once is enough.
+    assert!(seam_once(&whole, &once));
+    let extra: Vec<_> = once.iter().filter(|(k, _)| !whole.contains_key(*k)).collect();
+    assert!(extra.len() <= 1 && extra.iter().all(|(_, n)| **n == 1), "{extra:?}");
+    let a = pt(at[0], at[1]);
+    assert!(run.first().unwrap().0.dist(a) < 2.0 && run.last().unwrap().0.dist(a) < 2.0);
+}
+
+#[test]
+fn a_ring_in_one_visit_with_its_own_underlay_starts_and_ends_at_the_point() {
+    let o = ring(SatinParams::default());
+    let at = [-7.5, 0.0];
+    let run = sewn(&visit_at(&o, at, SpanUnderlay::Own));
+    let a = pt(at[0], at[1]);
+    assert!(run.iter().any(|q| q.1 & flags::UNDERLAY != 0));
+    assert!(run.first().unwrap().0.dist(a) < 2.0, "{:?}", run.first());
+    let under: Vec<Point> = run.iter().filter(|q| q.1 & OFF != 0).map(|q| q.0).collect();
+    assert!(under.last().unwrap().dist(a) < 2.0, "{:?}", under.last());
+    let once = cover_stitches(&run);
+    assert!(seam_once(&cover_stitches(&sewn(&ring(no_underlay()))), &once));
+}
+
+#[test]
+fn a_ring_in_one_visit_from_its_own_start_is_the_column_as_before() {
+    let o = ring(SatinParams::default());
+    assert_eq!(sewn(&visit_at(&o, [7.5, 0.0], SpanUnderlay::Own)), sewn(&o));
+}
+
+#[test]
+fn a_ring_in_two_visits_split_at_its_seam_is_sewn_once() {
+    // b on the bench (r's round A): the O in two visits, from a point to the seam and from the
+    // seam back to it; each one sewed the whole ring
+    let o = ring(no_underlay());
+    let (seam, at) = ([7.5, 0.0], [0.0, -7.5]);
+    let mut a = visit_at(&o, at, SpanUnderlay::None);
+    a.span.as_mut().unwrap().to = seam;
+    let mut b = visit_at(&o, seam, SpanUnderlay::None);
+    b.span.as_mut().unwrap().to = at;
+    let (ra, rb) = (sewn(&a), sewn(&b));
+    assert!(!ra.is_empty() && !rb.is_empty());
+    assert!(seam_once(&cover_stitches(&sewn(&o)), &union(&[ra.clone(), rb.clone()])));
+    // a ends where b begins: across the seam row (sewn as the ring's last row and its first,
+    // as when it is sewn whole), at most the column's width (3 mm) away
+    assert!(ra.last().unwrap().0.dist(rb.first().unwrap().0) <= 3.0 + 1e-9);
+}
+
+#[test]
+fn ends_a_hair_inside_a_rings_seam_say_which_way() {
+    // r's tour: the ends at the seam 1e-4 of the ring inside their arc, either way
+    let o = ring(no_underlay());
+    let whole = cover_stitches(&sewn(&o));
+    let a = 0.0005_f64; // radians: 0.004 mm along the centre (radius 7.5)
+    let (before, after) = ([7.5 * (-a).cos(), 7.5 * (-a).sin()], [7.5 * a.cos(), 7.5 * a.sin()]);
+    let at = [0.0, -7.5];
+    let mk = |from: [f64; 2], to: [f64; 2]| {
+        let mut v = visit_at(&o, from, SpanUnderlay::None);
+        v.span.as_mut().unwrap().to = to;
+        sewn(&v)
+    };
+    // forward: at → just before the seam (the end), just after it (the start) → at
+    assert!(seam_once(&whole, &union(&[mk(at, before), mk(after, at)])));
+    // backward: just after the seam → at, at → ... the other way round the same ring
+    assert!(seam_once(&whole, &union(&[mk(at, after), mk(before, at)])));
+}
+
+#[test]
+fn the_engines_centre_and_its_rows_put_visits_between_two_rows() {
+    let f = fabric();
+    let o = column(no_underlay());
+    let StitchParams::Satin(p) = &o.stitch else { unreachable!() };
+    let c = stitches::satin::satin_centre(&o.paths, p, &f).unwrap();
+    assert!(!c.ring && (c.total - 50.0).abs() < 0.1 && c.points.len() == c.s.len());
+    assert!(c.rows.windows(2).all(|w| w[0] <= w[1]) && c.rows.len() > 50);
+    // a cut between rows 40 and 41, found on the centre
+    let mid = (c.rows[40] + c.rows[41]) / 2.0;
+    let i = c.s.iter().position(|&s| s >= mid).unwrap();
+    let cut = c.points[i];
+    let mk = |a: f64, b: f64| {
+        let mut v = visit(&o, a, b, SpanUnderlay::None);
+        v.span.as_mut().unwrap().from[0] = a;
+        sewn(&v)
+    };
+    let (x0, x1) = (mk(0.0, cut[0]), mk(cut[0], 50.0));
+    assert_eq!(union(&[x0, x1]), cover_stitches(&sewn(&o)));
+    let r = ring(no_underlay());
+    let StitchParams::Satin(q) = &r.stitch else { unreachable!() };
+    assert!(stitches::satin::satin_centre(&r.paths, q, &f).unwrap().ring);
+    // in a design: by the object's id
+    let d = doc(vec![o.clone()]);
+    assert_eq!(stitches::satin::satin_centre_of(&d, "c").unwrap().rows.len(), c.rows.len());
+    assert!(stitches::satin::satin_centre_of(&d, "nessuno").is_none());
+}
