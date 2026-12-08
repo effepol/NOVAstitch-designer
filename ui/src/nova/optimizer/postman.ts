@@ -237,9 +237,19 @@ export function translate(doc: StitchDocument, R: Route): Translation {
       for (let w = dir > 0 ? Math.floor(from) + 1 : Math.ceil(from) - 1; dir > 0 ? w < to - 1e-9 : w > to + 1e-9; w += dir)
         cuts.push(w);
     cuts.push(to);
+    // a seam end is a point that reads as u = 0 or u = 1: it is set a hair (1e-4 of the column) inside its own arc,
+    // so the engine takes the right arc (b, 3d1b9b8: with the end on the seam both halves became the whole ring)
+    const inside = (u: number, j: number, end: number) => (j === end ? u : u < 1e-9 ? 1e-4 : u > 1 - 1e-9 ? 1 - 1e-4 : u);
     for (let j = 1; j < cuts.length; j++) {
       const w = Math.floor(Math.min(cuts[j - 1], cuts[j]) + 1e-9);
-      steps.push({ type: "visit", k, id: doc.objects[k].id, from: cuts[j - 1] - w, to: cuts[j] - w, items: j === 1 ? items : [] });
+      steps.push({
+        type: "visit",
+        k,
+        id: doc.objects[k].id,
+        from: inside(cuts[j - 1] - w, j - 1, 0),
+        to: inside(cuts[j] - w, j, cuts.length - 1),
+        items: j === 1 ? items : [],
+      });
     }
     pos = centreAt(c, to);
   };
