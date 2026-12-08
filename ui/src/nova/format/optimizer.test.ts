@@ -117,7 +117,7 @@ const thresholdsRefused: [string, unknown][] = [
   ["thresholds with one missing", doc({ optimizations: [JSON.parse(JSON.stringify({ ...deopt, thresholds: { ...thresholds, touch: undefined } }))] })],
 ];
 for (const [what, d] of thresholdsRefused) check(!validate(d), `the schema refuses ${what}`);
-const savedThresholds = JSON.parse(nsdText(readProject("Ottimizzato.nsd", new TextEncoder().encode(JSON.stringify({ ...base, ...withThresholds }, null, 2))).doc));
+const savedThresholds = JSON.parse(nsdText(readProject("Ottimizzato.nsd", new TextEncoder().encode(JSON.stringify({ ...withThresholds, objects: optimized.objects }, null, 2))).doc));
 check(JSON.stringify(savedThresholds.nova.optimizer.thresholds) === JSON.stringify(thresholds) && JSON.stringify(savedThresholds.nova.optimizations[0].thresholds) === JSON.stringify(thresholds), "the thresholds survive saving and opening, untouched");
 
 done("module a, the optimizer's fields");
