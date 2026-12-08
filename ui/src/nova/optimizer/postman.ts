@@ -12,8 +12,8 @@
 //   stretch [min u, max u] of the column, sewn from the end where the route comes in;
 // - hidden pieces and straight moves are passages: running stitch along their lines, joined by straight
 //   stitch where the model leaves a gap (its junctions gather column ends within 0.9 mm);
-// - a visit is described for the engine as the column with `tratto` { from, to, underlay } (agreement with
-//   module 0); until the engine sews stretches, `emulate` cuts each visit out of its column's rails, so the
+// - a visit is described for the engine as the column with `span` { from, to, underlay } and `visitOf` (agreement
+//   with module 0); until the engine sews stretches, `emulate` cuts each visit out of its column's rails, so the
 //   engine can plan it today and module b's measure can compare the model with a real plan.
 
 import type { DesignObject, StitchDocument, SubPath, Vec2 } from "../../types";
@@ -274,20 +274,18 @@ export function translate(doc: StitchDocument, R: Route): Translation {
   return { steps, unplaced, cover };
 }
 
-/** The visits as module 0 will read them: the column's object with `tratto` (from/to on its centre line). */
+/** The visits as module 0 sews them (agreement with 0): the column's copy with `span` { from, to, underlay } and `visitOf`. */
 export function asStretches(
   doc: StitchDocument,
   t: Translation,
 ): (DesignObject & {
-  tratto?: { from: Vec2; to: Vec2; underlay: "tratto" | "no" };
+  span?: { from: Vec2; to: Vec2; underlay: "own" | "none" };
+  visitOf?: string;
 })[] {
   return objectsOf(doc, t, (o, v, c) => ({
     ...o,
-    tratto: {
-      from: centreAt(c, v.from),
-      to: centreAt(c, v.to),
-      underlay: "tratto",
-    },
+    span: { from: centreAt(c, v.from), to: centreAt(c, v.to), underlay: "own" },
+    visitOf: o.id,
   }));
 }
 
