@@ -7,7 +7,8 @@
 // - Straight stitch that moves: the stitches of running objects that belong to a lettering or to a
 //   group (and the optimizer's passages -rpN), and the stitches the engine marks as travel. Running
 //   lines drawn as objects of their own do not count.
-// - Each stretch is tried at 5 points: covered if inside a satin column or a fill that has stitches
+// - Each stretch is tried at 5 points: covered if inside a satin column («trifilo», rev 1927: the triangles
+//   between its needle points and 0.2 mm around them, whole or visit) or a fill that has stitches
 //   after it; in sight otherwise; «over columns already sewn» if in sight and inside a column or a fill
 //   already finished. On a shape's edge (within 0.05 mm) a point counts as inside. A point over only
 //   the column just finished, on a piece of the stretch under 0.1 mm inside it, is not «over» (the
@@ -35,6 +36,8 @@ export interface PlanMeasure {
 }
 
 const TOL = 0.05;
+/** «Trifilo» (rev 1927): a satin covers the triangles between its needle points and 0.2 mm around them (thread 40). */
+const FILO = 0.2;
 /** A bit under this long on the edge of the column just finished is not «over» (the bench, rev 1906). */
 const BIT = 0.1;
 const STEP = 0.001;
@@ -83,8 +86,9 @@ function inTri(q: Vec2, a: Vec2, b: Vec2, c: Vec2): boolean {
 
 function shapesOf(objects: readonly DesignObject[], plan: PlanData): Shape[] {
   const shapes: Shape[] = [];
-  // a visit of the satin in stretches (object with span): what covers is the part it really sews, the
-  // triangles between three consecutive top stitches of the plan with that object (bench's metro 86e542e)
+  // a satin, whole or a visit of it (object with span), covers what it really sews: the triangles between three
+  // consecutive top stitches of the plan with that object, and FILO around them («trifilo», Signor Poletti rev 1927:
+  // one measure for whole columns and visits; the bench's metro-var.mjs, VAR=trifilo)
   const stitchesOf = new Map<number, Vec2[]>();
   for (let i = 0; i < plan.flags.length; i++) {
     if (plan.flags[i] & (CMD | FLAG.UNDERLAY | FLAG.TRAVEL)) continue;
@@ -95,10 +99,7 @@ function shapesOf(objects: readonly DesignObject[], plan: PlanData): Shape[] {
   }
   objects.forEach((o, k) => {
     const type = o.stitch.type as string;
-    if (
-      (type === "satin" || type === "layered3d") &&
-      (o as { span?: unknown }).span
-    ) {
+    if (type === "satin" || type === "layered3d") {
       const st = stitchesOf.get(k) ?? [];
       const tris: {
         t: [Vec2, Vec2, Vec2];
@@ -111,10 +112,10 @@ function shapesOf(objects: readonly DesignObject[], plan: PlanData): Shape[] {
         tris.push({
           t,
           box: [
-            Math.min(...xs) - TOL,
-            Math.min(...ys) - TOL,
-            Math.max(...xs) + TOL,
-            Math.max(...ys) + TOL,
+            Math.min(...xs) - FILO,
+            Math.min(...ys) - FILO,
+            Math.max(...xs) + FILO,
+            Math.max(...ys) + FILO,
           ],
         });
       }
@@ -129,32 +130,14 @@ function shapesOf(objects: readonly DesignObject[], plan: PlanData): Shape[] {
               q[1] >= box[1] &&
               q[1] <= box[3] &&
               (inTri(q, ...t) ||
-                segD(q, t[0], t[1]) <= TOL ||
-                segD(q, t[1], t[2]) <= TOL ||
-                segD(q, t[2], t[0]) <= TOL),
+                segD(q, t[0], t[1]) <= FILO ||
+                segD(q, t[1], t[2]) <= FILO ||
+                segD(q, t[2], t[0]) <= FILO),
           ),
       });
       return;
     }
-    if (type === "satin" || type === "layered3d") {
-      const r = [...o.paths]
-        .sort((a, b) => b.nodes.length - a.nodes.length)
-        .slice(0, 2)
-        .map((p) => p.nodes.map((n) => n.p));
-      if (r.length < 2) return;
-      let [a, b] = r;
-      if (
-        d2(a[0], b[0]) + d2(a[a.length - 1], b[b.length - 1]) >
-        d2(a[0], b[b.length - 1]) + d2(a[a.length - 1], b[0])
-      )
-        b = [...b].reverse();
-      const poly = [...a, ...[...b].reverse()];
-      shapes.push({
-        k,
-        col: true,
-        test: (q) => inPoly0(q, poly) || nearPoly(q, poly),
-      });
-    } else if (type === "fill") {
+    if (type === "fill") {
       const rings = o.paths.map((sp) => sp.nodes.map((n) => n.p));
       shapes.push({
         k,
