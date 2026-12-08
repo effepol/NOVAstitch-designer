@@ -107,7 +107,7 @@
   "core.cmd.round_split": "«{name}» is part of a «Split and direct» group: round the shape it was made from",
   "core.cmd.radius_positive": "The radius must be more than zero",
   "core.cmd.nodes_or_all": "Say the corners (nodes) or all of them (all)",
-  "core.cmd.nothing_to_round": "«{name}»: no corner to round there",
+  "core.cmd.no_corner": "«{name}»: no corner to round there",
   "core.saveNew.name": "{name} (assistant {n})",
   "core.saveNew.exists": "{name} already exists: the assistant never writes over a file",
   "core.saveNew.filum": "A .filum file is not written: choose a .nsd name",

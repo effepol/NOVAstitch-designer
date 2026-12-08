@@ -107,7 +107,7 @@
   "core.cmd.round_split": "«{name}» fa parte di un gruppo «Dividi e dirigi»: si arrotonda la forma di partenza",
   "core.cmd.radius_positive": "Il raggio deve essere maggiore di zero",
   "core.cmd.nodes_or_all": "Indicare gli angoli (nodes) oppure tutti (all)",
-  "core.cmd.nothing_to_round": "«{name}»: nessun angolo da arrotondare lì",
+  "core.cmd.no_corner": "«{name}»: nessun angolo da arrotondare lì",
   "core.saveNew.name": "{name} (assistente {n})",
   "core.saveNew.exists": "{name} esiste già: l'assistente non scrive mai sopra un file",
   "core.saveNew.filum": "Un file .filum non si scrive: scegli un nome .nsd",
