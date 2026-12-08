@@ -484,8 +484,19 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   // --- one round: the postman's walk with the moves priced, the best Euler walk -----------------------
   let rs = 7;
   const rnd = () => (rs = (rs * 1103515245 + 12345) % 2147483648) / 2147483648;
+  // the walks' graph of a pricing (module s): the tree, the paths and the pairing depend only on which moves are priced
+  // late, and the rounds often price the same ones again; kept, and only the Euler walks are drawn anew
+  const graphs = new Map<string, { used: Edge[]; S: number; E: number }>();
   const solve = (LATE: Set<string>) => {
     const tS = Date.now();
+    const lateKey = [...LATE].sort().join(" ");
+    const known = graphs.get(lateKey);
+    const { used, S: S0, E: E0 } = known ?? solveGraph(LATE, tS);
+    if (!known) graphs.set(lateKey, { used, S: S0, E: E0 });
+    else timing.reused = (timing.reused ?? 0) + 1;
+    return walks(used, S0, E0);
+  };
+  const solveGraph = (LATE: Set<string>, tS: number) => {
     const conns = priced(LATE);
     const E: Edge[] = [...segs, ...conns];
     // the adjacency in flat arrays (each node's edges in the order of E, as lists would hold them)
@@ -499,13 +510,18 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       q = fill[e.v]++; to[q] = e.u; eid[q] = k; cst[q] = c;
     });
     /** Cheapest walks from a set of sources: distance and the edge each node is reached by. */
-    const dijkstra = (src: number[]) => {
+    // `targets` (module s): stop once all of them are settled; their distances and the edges back to the sources are
+    // final by then, as in a full run
+    const dijkstra = (src: number[], targets?: Uint8Array, nTargets = 0) => {
       const dist = new Float64Array(N).fill(Infinity), by = new Int32Array(N).fill(-1), h = new Heap();
+      const done = targets ? new Uint8Array(N) : null;
+      let left = nTargets;
       for (const s of src) { dist[s] = 0; h.push(0, s); }
       while (h.size) {
         h.pop();
         const c = h.topCost, x = h.topNode;
         if (c > dist[x]) continue;
+        if (done && !done[x]) { done[x] = 1; if (targets![x] && --left === 0) break; }
         for (let q = off[x], qe = off[x + 1]; q < qe; q++) { const y = to[q], cc = c + cst[q]; if (cc < dist[y] - 1e-12) { dist[y] = cc; by[y] = eid[q]; h.push(cc, y); } }
       }
       return { dist, by };
@@ -534,7 +550,9 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     const odd = deg.flatMap((x, i) => (x % 2 ? [i] : []));
     const D: Float64Array[] = [];
     const BY: Int32Array[] = [];
-    for (const a of odd) { const r = dijkstra([a]); D.push(r.dist); BY.push(r.by); }
+    const isOdd = new Uint8Array(N);
+    for (const a of odd) isOdd[a] = 1;
+    for (const a of odd) { const r = dijkstra([a], isOdd, odd.length); D.push(r.dist); BY.push(r.by); }
     // exact pairing, two nodes left open (start and end), as the study's match.py
     const n = odd.length, g = new Graph();
     for (let i = 0; i < n; i++) {
@@ -551,6 +569,11 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     timing.match = (timing.match ?? 0) + Date.now() - tM;
     let S = odd.length ? odd[ends[0]] : segs[0].u, Eend = odd.length ? odd[ends[1]] : segs[0].u;
     if (sFix !== null) (S = sFix), (Eend = odd[ends[0]]);
+    return { used, S, E: Eend };
+  };
+  /** The Euler walks on a pricing's graph, the best by its own judgement. */
+  const walks = (used: Edge[], S0: number, E0: number) => {
+    let S = S0, Eend = E0;
     // Euler walks
     type Walk = { route: Item[]; long: Set<string>; under: Set<string>; start: number };
     type Bound = { long: number; under: number } | undefined;
