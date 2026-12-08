@@ -124,11 +124,32 @@ export function routeUnder(
   const K = limit + 1;
   const all = shapes(objects);
   const free = opts.free ?? 0.3;
-  for (const margin of [4, 12]) {
-    const x0 = Math.min(a[0], b[0]) - margin;
-    const y0 = Math.min(a[1], b[1]) - margin;
-    const W = Math.ceil((Math.max(a[0], b[0]) + margin - x0) / R) + 1;
-    const H = Math.ceil((Math.max(a[1], b[1]) + margin - y0) / R) + 1;
+  // the cover is looked for on the whole design (rev 1904): near the two ends first, then everywhere
+  const whole = all.reduce(
+    (w, s) => [
+      Math.min(w[0], s.box[0]),
+      Math.min(w[1], s.box[1]),
+      Math.max(w[2], s.box[2]),
+      Math.max(w[3], s.box[3]),
+    ],
+    [
+      Math.min(a[0], b[0]),
+      Math.min(a[1], b[1]),
+      Math.max(a[0], b[0]),
+      Math.max(a[1], b[1]),
+    ],
+  );
+  for (const margin of [4, 12, Infinity]) {
+    const x0 =
+      margin === Infinity ? whole[0] - 1 : Math.min(a[0], b[0]) - margin;
+    const y0 =
+      margin === Infinity ? whole[1] - 1 : Math.min(a[1], b[1]) - margin;
+    const x1 =
+      margin === Infinity ? whole[2] + 1 : Math.max(a[0], b[0]) + margin;
+    const y1 =
+      margin === Infinity ? whole[3] + 1 : Math.max(a[1], b[1]) + margin;
+    const W = Math.ceil((x1 - x0) / R) + 1;
+    const H = Math.ceil((y1 - y0) / R) + 1;
     const box: [number, number, number, number] = [
       x0,
       y0,
