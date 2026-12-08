@@ -16,6 +16,7 @@ import { DEFAULT_TOOL_OPTIONS, useStore } from "../store";
 import { Dialog, Num, Row, Toggle } from "./ui";
 import { safeSetItem } from "../lib/storage";
 import { t } from "../nova/i18n/filum";
+import { MachineBaseRow } from "../nova/core/machineBase";
 
 type Tab = "appearance" | "canvas" | "export" | "threads" | "digitizer" | "downloads" | "files" | "keys";
 const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
@@ -228,6 +229,8 @@ function ExportPrefs() {
           </Row>
         )}
         <p className="hint">{machine.models}</p>
+        {/* NOVAstitch (contract rev 1896): the base values of the Machine section, if any */}
+        <MachineBaseRow />
       </Section>
     </>
   );
