@@ -184,7 +184,42 @@ class Column {
     return c;
   }
   holds(q: Vec2, tol = 0.05): boolean {
-    return this.nearBox(q, tol) && (this.contains(q) || distToPoly(this.outline, q) <= tol);
+    return this.nearBox(q, tol) && (this.contains(q) || this.nearOutline(q, tol));
+  }
+  /** The outline's edges by the 1 mm cells their boxes cover (08/12: touchesOf asks for every corner of the other piece). */
+  private cells: Map<string, number[]> | null = null;
+  /**
+   * Whether q is within tol of the outline: the same distance as distToPoly, on the edges of q's
+   * cell and the next ones only (an edge within tol ≤ 1 mm of q has its box in one of them).
+   */
+  nearOutline(q: Vec2, tol: number): boolean {
+    if (tol > 1) return distToPoly(this.outline, q) <= tol;
+    const o = this.outline;
+    if (!this.cells) {
+      const cells = new Map<string, number[]>();
+      for (let i = 0; i < o.length; i++) {
+        const [a, b] = [o[i], o[(i + 1) % o.length]];
+        for (let x = Math.floor(Math.min(a[0], b[0])); x <= Math.floor(Math.max(a[0], b[0])); x++)
+          for (let y = Math.floor(Math.min(a[1], b[1])); y <= Math.floor(Math.max(a[1], b[1])); y++) {
+            const k = `${x},${y}`;
+            const list = cells.get(k);
+            if (list) list.push(i);
+            else cells.set(k, [i]);
+          }
+      }
+      this.cells = cells;
+    }
+    const [cx, cy] = [Math.floor(q[0]), Math.floor(q[1])];
+    for (let x = cx - 1; x <= cx + 1; x++)
+      for (let y = cy - 1; y <= cy + 1; y++)
+        for (const i of this.cells.get(`${x},${y}`) ?? []) {
+          const a = o[i];
+          const e = sub(o[(i + 1) % o.length], a);
+          const l2 = dot(e, e);
+          const t = l2 < 1e-18 ? 0 : Math.max(0, Math.min(1, dot(sub(q, a), e) / l2));
+          if (len(sub(q, add(a, mul(e, t)))) <= tol) return true;
+        }
+    return false;
   }
 }
 
@@ -223,6 +258,9 @@ function touchesOf(cols: Column[]): Touch[] {
       // the corners of each outline in the other, or on its edge within the tolerance: both ways
       // (Signor Poletti, 08/12: a piece lying along another's side has its corners on the
       // other's edge, the other's corners inside it)
+      // boxes apart by more than the tolerance: no contact
+      const [A, B] = [cols[i].box, cols[j].box];
+      if (A[0] > B[2] + TOUCH_TOL || B[0] > A[2] + TOUCH_TOL || A[1] > B[3] + TOUCH_TOL || B[1] > A[3] + TOUCH_TOL) continue;
       const shared = [...cols[i].outline.filter((q) => cols[j].holds(q, TOUCH_TOL)), ...cols[j].outline.filter((q) => cols[i].holds(q, TOUCH_TOL))];
       const before = cols[i].outline.some((q) => cols[j].nearBox(q) && cols[j].contains(q));
       if (!shared.length) continue;
