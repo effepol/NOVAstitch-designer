@@ -2174,6 +2174,7 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
   const blocked: { outline: Vec2[]; cut: Line | null }[] = [];
   const base = { ...defaultStitch("satin"), ...newObjectDefaults(doc).satin, ...params.stitch, type: "satin", reverse: false, multi: false, guides: undefined, reverseRails: "none" } as StitchParams & SatinParams;
   const group = parts.length > 1 ? uid("g") : undefined;
+  const hand = (params.handUnderlay ?? []).filter((k) => UNDERLAY_PARAMS.includes(k));
   const made: DesignObject[] = [];
   parts.forEach((g, k) => {
     const ls = dirs[k];
@@ -2198,6 +2199,8 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
       trimAfter: false,
       stopAfter: false,
       ...(group ? { group } : o.group ? { group: o.group } : {}),
+      // the underlay chosen by hand stays recorded on the pieces made again (Signor Poletti, 08/12)
+      ...(hand.length ? { nova: { edited: [...hand] } } : {}),
     });
   });
   if (blocked.length) return { doc, parts: made.length, auto: autoDir, blocked, overlap, made: [], proposals: [], uncovered: 0, cuts: params.cuts ?? [] };

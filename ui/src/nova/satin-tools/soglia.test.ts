@@ -111,4 +111,12 @@ const again = groupPlan(marked, g0)!;
 const againReach = Math.max(...contourOf({ ...again.doc, objects: again.doc.objects.filter((o) => o.stitch.type === "running" && o.name.endsWith("contour underlay")) }).map((q) => q[0]));
 check(againReach > 21.5, `the group made again, contour underlay on by hand on its pieces: the whole contour (x ${againReach.toFixed(2)})`);
 
+// the record stays: the pieces made again carry it, so a second making again keeps the choice
+const keptRecord = again.doc.objects.filter((o) => o.stitch.type === "satin").every((o) => HAND.every((k) => o.nova?.edited?.includes(k)));
+check(keptRecord, "the group made again: its new pieces keep the record of the underlay chosen by hand");
+const g1 = again.doc.nova!.splitGroups!.find((x) => x.id === g0.id)!;
+const twice = groupPlan(again.doc, g1)!;
+const twiceReach = Math.max(...contourOf({ ...twice.doc, objects: twice.doc.objects.filter((o) => o.stitch.type === "running" && o.name.endsWith("contour underlay")) }).map((q) => q[0]));
+check(twiceReach > 21.5, `made again a second time: still the whole contour (x ${twiceReach.toFixed(2)})`);
+
 done("the contour underlay keeps the underlay threshold");
