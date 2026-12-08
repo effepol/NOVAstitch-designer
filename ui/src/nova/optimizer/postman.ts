@@ -62,12 +62,36 @@ function cut(pl: Vec2[], f0: number, f1: number): Vec2[] {
   return out;
 }
 
-/** A satin's two rails (the two longest paths, the second turned to run with the first). */
+/**
+ * The two rails as the engine picks them (rail_indices, from Ink/Stitch): with three paths the two crossing exactly
+ * one other (the third is a rung, maybe longer than short rails), with more the two crossing more than two, else
+ * the two longest; in path order. (b and 0, 08/12: on a short M column the longest-paths rule took a rung.)
+ */
+function railPick(P: Vec2[][]): Vec2[][] {
+  const n = P.length;
+  if (n <= 2) return P.slice(0, 2);
+  const inter = (a: Vec2, b: Vec2, c: Vec2, e: Vec2) => {
+    const r = [b[0] - a[0], b[1] - a[1]];
+    const s = [e[0] - c[0], e[1] - c[1]];
+    const den = r[0] * s[1] - r[1] * s[0];
+    if (Math.abs(den) < 1e-12) return false;
+    const t = ((c[0] - a[0]) * s[1] - (c[1] - a[1]) * s[0]) / den;
+    const u = ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / den;
+    return t >= 0 && t <= 1 && u >= 0 && u <= 1;
+  };
+  const crosses = (a: Vec2[], b: Vec2[]) =>
+    a.slice(1).some((p, i) => b.slice(1).some((q, k) => inter(a[i], p, b[k], q)));
+  const c = P.map((a, i) => P.filter((b, k) => k !== i && crosses(a, b)).length);
+  const L = P.map(plen);
+  const ok = P.map((_, i) => i).filter((i) => L[i] > (0.1 * 25.4) / 96 && (n === 3 ? c[i] === 1 : c[i] > 2));
+  if (ok.length === 2) return ok.map((i) => P[i]);
+  const idx = P.map((_, i) => i).sort((a, b) => L[b] - L[a]);
+  return [Math.min(idx[0], idx[1]), Math.max(idx[0], idx[1])].map((i) => P[i]);
+}
+
+/** A satin's two rails (picked as the engine does, the second turned to run with the first). */
 export function rails(o: DesignObject): [Vec2[], Vec2[]] | null {
-  const r = [...o.paths]
-    .map((p) => p.nodes.map((n) => n.p))
-    .sort((a, b) => b.length - a.length || plen(b) - plen(a))
-    .slice(0, 2);
+  const r = railPick(o.paths.map((p) => p.nodes.map((n) => n.p)));
   if (r.length < 2) return null;
   let [a, b] = r;
   if (
