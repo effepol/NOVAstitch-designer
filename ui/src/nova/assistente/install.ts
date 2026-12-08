@@ -23,6 +23,7 @@ import { setUnderlay } from "./tools/underlay";
 import { lookAtDesign } from "./tools/preview";
 import { splitAndDirect } from "./tools/split";
 import { setCorners } from "./tools/corners";
+import { editNodes, readNodes } from "./tools/nodes";
 import { addText, listFonts, setText } from "./tools/text";
 import { exportDesign, saveAsNewFile } from "./tools/files";
 import { programStatus } from "./tools/status";
@@ -61,6 +62,8 @@ export function installTools(): () => void {
     registerTool("set_connection", setConnection),
     registerTool("split_and_direct", splitAndDirect),
     registerTool("set_corners", setCorners),
+    registerTool("read_nodes", readNodes),
+    registerTool("edit_nodes", editNodes),
     registerTool("list_varieties", () => listVarieties()),
     registerTool("set_variety", setVariety),
     registerTool("set_underlay", setUnderlay),

@@ -187,5 +187,13 @@
   "p.chat.thinking": "Il modello sta pensando…",
   "p.chat.working": "Sto usando: {tool}…",
   "p.chat.stopping": "Mi fermo dopo lo strumento in corso…",
-  "p.chat.enter_hint": "Invio per mandare, Maiusc+Invio per andare a capo"
+  "p.chat.enter_hint": "Invio per mandare, Maiusc+Invio per andare a capo",
+  "p.tool.nodes_no_point": "Con Indica non è segnato nessun punto: l'utente fa clic con lo strumento I.",
+  "p.tool.nodes_not_for": "«{field}» non serve per «{action}».",
+  "p.tool.nodes_split_group": "«{name}» è un pezzo del gruppo «Dividi e dirigi» {group}: i suoi nodi vengono dalla forma del gruppo. Per cambiarlo usa split_and_direct con le linee del gruppo.",
+  "p.tool.nodes_indicated_or": "indicated e «{field}» insieme no: o il punto di Indica o «{field}».",
+  "p.tool.nodes_outside": "Il nodo finirebbe fuori dal telaio, in [{x}, {y}] mm.",
+  "p.tool.nodes_radius_smaller": "Raggio ridotto in {n} angoli perché il tratto è corto (percorso/nodo: raggio usato in mm): {list}.",
+  "p.tool.nodes_radius_skipped": "{n} angoli non raccordati: tratti troppo corti o linea dritta.",
+  "p.tool.nodes_left_hoop": "«{name}» ora esce dal telaio."
 }

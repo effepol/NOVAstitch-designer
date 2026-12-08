@@ -187,5 +187,13 @@
   "p.chat.thinking": "The model is thinking…",
   "p.chat.working": "Using: {tool}…",
   "p.chat.stopping": "Stopping after the tool in progress…",
-  "p.chat.enter_hint": "Enter to send, Shift+Enter for a new line"
+  "p.chat.enter_hint": "Enter to send, Shift+Enter for a new line",
+  "p.tool.nodes_no_point": "No point is marked with Indica: the user clicks with tool I.",
+  "p.tool.nodes_not_for": "“{field}” is not for “{action}”.",
+  "p.tool.nodes_split_group": "“{name}” is a piece of the «Dividi e dirigi» group {group}: its nodes come from the group's shape. To change it use split_and_direct with the group's lines.",
+  "p.tool.nodes_indicated_or": "Not indicated and “{field}” together: either the Indica point or “{field}”.",
+  "p.tool.nodes_outside": "The node would end up off the hoop, at [{x}, {y}] mm.",
+  "p.tool.nodes_radius_smaller": "Radius made smaller at {n} corners because the segment is short (path/node: radius used in mm): {list}.",
+  "p.tool.nodes_radius_skipped": "{n} corners not rounded: segments too short or a straight line.",
+  "p.tool.nodes_left_hoop": "“{name}” now goes off the hoop."
 }
