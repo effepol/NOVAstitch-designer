@@ -1824,6 +1824,28 @@ function keepOutOfNarrow(ring: Vec2[], inward: (r: Vec2[]) => Vec2[], g: Region,
   return out;
 }
 
+/**
+ * From `from` to `to`, both near the outline `ring`: the corners in between, moved inside, the
+ * shorter way round. Empty when `to` is less than `w` from `from` (then straight is under the satin).
+ */
+function alongTip(ring: Vec2[], inward: (r: Vec2[]) => Vec2[], from: Vec2, to: Vec2, w: number): Vec2[] {
+  if (len(sub(to, from)) < w) return [];
+  const dense: Vec2[] = [];
+  ring.forEach((p, i) => {
+    const d = sub(ring[(i + 1) % ring.length], p);
+    const m = Math.max(1, Math.ceil(len(d) / 0.25));
+    for (let k = 0; k < m; k++) dense.push(k ? add(p, mul(d, k / m)) : p);
+  });
+  const inner = inward(dense);
+  const n = inner.length;
+  const near = (q: Vec2) => dense.reduce((k, p, i) => (len(sub(p, q)) < len(sub(dense[k], q)) ? i : k), 0);
+  const a = near(from);
+  const b = inner.reduce((k, p, i) => (len(sub(p, to)) < len(sub(inner[k], to)) ? i : k), 0);
+  const fwd = (b - a + n) % n;
+  const way = fwd <= n - fwd ? Array.from({ length: fwd }, (_, j) => inner[(a + 1 + j) % n]) : Array.from({ length: n - fwd }, (_, j) => inner[(a - 1 - j + 2 * n) % n]);
+  return way.slice(0, -1).filter((q) => len(sub(q, to)) > 1e-6);
+}
+
 function workContour(o: DesignObject, from: Vec2, W: number): Vec2[] {
   const regions = regionsOf(o);
   if (!regions.length) return [];
@@ -1854,7 +1876,10 @@ function workContour(o: DesignObject, from: Vec2, W: number): Vec2[] {
   const seen = outer.map((_, i) => i).filter((i) => inShape(from, outer[i]));
   const k0 = seen.length ? seen.reduce((k, i) => (len(sub(outer[i], from)) < len(sub(outer[k], from)) ? i : k)) : nearest(outer, from);
   const P0 = outer[k0];
-  const path = seen.length && len(sub(from, P0)) > 1e-6 ? [from, ...loop(outer, k0)] : loop(outer, k0);
+  // from S on a narrow tip (the underlay keeps out of it): along the tip, just inside the outline,
+  // the shorter way to P0, not straight across it (08/12)
+  const lead = seen.length && len(sub(from, P0)) > 1e-6 ? alongTip(corners(g.outer), inward, from, P0, W) : [];
+  const path = lead.length ? [from, ...lead, ...loop(outer, k0)] : seen.length && len(sub(from, P0)) > 1e-6 ? [from, ...loop(outer, k0)] : loop(outer, k0);
   for (const h of g.holes) {
     const ring = round(corners(h));
     if (ring.length < 2) continue;
@@ -2169,7 +2194,11 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
   // (one object, Signor Poletti 02/12), then the columns in a row
   const contour = contourOf(o, S, doc.fabric);
   const steps = sequence(pieces, S, E, { exactEnd: !!params.end });
-  if (contour.length > 1) steps.unshift({ kind: "run", path: [contour[contour.length - 1], S] });
+  // back to S the way the contour left it, along the tip when S is on one; then it ends on the
+  // tip's last corner before S, so S stays the first stitch of the satin (08/12)
+  const P0 = contour[contour.length - 1];
+  const back = len(sub(contour[0], P0)) > 1e-6 ? contour.findIndex((q, i) => i > 0 && len(sub(q, P0)) < 1e-6) : -1;
+  if (contour.length > 1) steps.unshift({ kind: "run", path: back > 1 ? contour.slice(1, back + 1).reverse() : [P0, S] });
   const byId = new Map(made.map((m) => [m.id, m]));
   const ordered: DesignObject[] = [];
   if (contour.length > 1)

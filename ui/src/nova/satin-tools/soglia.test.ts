@@ -67,4 +67,28 @@ for (let i = 1; i < e.flags.length; i++) {
 // before: 3.3 mm, in the spike
 check(bare < 0.5, `the contour underlay of the whole shape: ${bare.toFixed(1)} mm uncovered (3.3 mm before)`);
 
+// S on a narrow tip (the bench's start of the tribal, [8.75, 21.72]): the contour underlay goes out
+// along the tip, not straight across it, and back the same way; S stays the satin's first stitch
+const S0: Vec2 = T.paths.flatMap((sp) => sp.nodes.map((n) => n.p)).reduce((b, q) => (Math.hypot(q[0] - 8.75, q[1] - 21.72) < Math.hypot(b[0] - 8.75, b[1] - 21.72) ? q : b));
+const tip = planSplit(docOf(T.paths), { id: "s", cuts: T.sua.cuts, directions: T.sua.directions, start: S0 })!;
+const tipPolys = tip.doc.objects.filter((o) => o.stitch.type === "satin").map(outline);
+const tc = contourOf(tip.doc);
+const k0 = tc.findIndex((q) => Math.hypot(q[0] - S0[0], q[1] - S0[1]) > 1.2);
+const lead = tc.slice(0, k0 + 1).every((q, i) => i === 0 || Math.hypot(q[0] - tc[i - 1][0], q[1] - tc[i - 1][1]) < 0.6);
+check(Math.hypot(tc[0][0] - S0[0], tc[0][1] - S0[1]) < 1e-6 && lead, `S on the tip: the contour underlay starts on S and goes along the tip in short steps (${k0} points to 1.2 mm from S)`);
+const te = engine.plan(JSON.stringify(tip.doc)) as { coords: Float32Array; flags: Uint8Array; objects: Uint32Array };
+const firstSatin = tip.doc.objects.findIndex((o) => o.stitch.type === "satin");
+const fi = [...te.objects].findIndex((k, i) => k === firstSatin && !(te.flags[i] & 0xff));
+check(fi >= 0 && Math.hypot(te.coords[2 * fi] - S0[0], te.coords[2 * fi + 1] - S0[1]) < 0.01, `S on the tip: the first satin stitch is on S ([${fi >= 0 ? [te.coords[2 * fi], te.coords[2 * fi + 1]].map((v) => v.toFixed(2)) : "none"}])`);
+let tipBare = 0;
+for (let i = 1; i < te.flags.length; i++) {
+  if (te.objects[i] !== 0 || te.objects[i - 1] !== 0 || te.flags[i] & 0x1f) continue;
+  const a: Vec2 = [te.coords[2 * i - 2], te.coords[2 * i - 1]];
+  const b: Vec2 = [te.coords[2 * i], te.coords[2 * i + 1]];
+  if (Math.hypot(a[0] - S0[0], a[1] - S0[1]) > 6) continue;
+  if (tipPolys.some((poly) => inside(poly, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]))) continue;
+  tipBare += Math.hypot(b[0] - a[0], b[1] - a[1]);
+}
+check(tipBare < 0.05, `S on the tip: the contour underlay near S all inside the satins (${tipBare.toFixed(2)} mm out)`);
+
 done("the contour underlay keeps the underlay threshold");
