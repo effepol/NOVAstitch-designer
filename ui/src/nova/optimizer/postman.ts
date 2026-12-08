@@ -1,0 +1,357 @@
+// Module r: the postman's route of module b's study (L-RPP-TC, «Ottimizza disegno», contract rev 1908-1909)
+// translated into what the engine sews: visits of satin columns in stretches, and passages of straight stitch.
+//
+// The route (best-<tag>plain.json) is a model on the columns' centre lines: items of ~1 mm, each a piece of a
+// column sewn («satin»), walked under a column not yet sewn («satin» hidden), or a straight move between
+// columns («sight», «covered»). Here:
+// - the route's lines are in walking order; between two items the walk may jump inside one of the model's
+//   junctions (column ends within 0.9 mm are one node there): those jumps are passages «gap» here;
+// - every piece is found on its column: the satin whose centre line (the middle of its two rails, 24 points,
+//   as in the study) holds it, and its place along it, u in [0, 1] (the rails' own length fraction);
+// - pieces of one column sewn one after the other, with no other column sewn between, are one visit: the
+//   stretch [min u, max u] of the column, sewn from the end where the route comes in;
+// - hidden pieces and straight moves are passages: running stitch along their lines, joined by straight
+//   stitch where the model leaves a gap (its junctions gather column ends within 0.9 mm);
+// - a visit is described for the engine as the column with `tratto` { from, to, underlay } (agreement with
+//   module 0); until the engine sews stretches, `emulate` cuts each visit out of its column's rails, so the
+//   engine can plan it today and module b's measure can compare the model with a real plan.
+
+import type { DesignObject, StitchDocument, SubPath, Vec2 } from "../../types";
+
+const d = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const plen = (pl: Vec2[]) =>
+  pl.slice(1).reduce((s, p, i) => s + d(p, pl[i]), 0);
+
+/** A polyline resampled at k points evenly spaced along it. */
+function resample(pl: Vec2[], k: number): Vec2[] {
+  const L = plen(pl);
+  const out: Vec2[] = [];
+  for (let j = 0; j < k; j++) out.push(at(pl, (L * j) / (k - 1)));
+  return out;
+}
+
+/** The point at length s along a polyline. */
+function at(pl: Vec2[], s: number): Vec2 {
+  let t = Math.max(0, s);
+  for (let i = 1; i < pl.length; i++) {
+    const l = d(pl[i], pl[i - 1]);
+    if (t <= l || i === pl.length - 1) {
+      const u = l ? Math.min(1, t / l) : 0;
+      return [
+        pl[i - 1][0] + (pl[i][0] - pl[i - 1][0]) * u,
+        pl[i - 1][1] + (pl[i][1] - pl[i - 1][1]) * u,
+      ];
+    }
+    t -= l;
+  }
+  return pl[pl.length - 1];
+}
+
+/** The part of a polyline between the length fractions f0 < f1. */
+function cut(pl: Vec2[], f0: number, f1: number): Vec2[] {
+  const L = plen(pl);
+  const s0 = f0 * L;
+  const s1 = f1 * L;
+  const out: Vec2[] = [at(pl, s0)];
+  let s = 0;
+  for (let i = 1; i < pl.length; i++) {
+    s += d(pl[i], pl[i - 1]);
+    if (s > s0 + 1e-9 && s < s1 - 1e-9) out.push(pl[i]);
+  }
+  out.push(at(pl, s1));
+  return out;
+}
+
+/** A satin's two rails (the two longest paths, the second turned to run with the first). */
+export function rails(o: DesignObject): [Vec2[], Vec2[]] | null {
+  const r = [...o.paths]
+    .map((p) => p.nodes.map((n) => n.p))
+    .sort((a, b) => b.length - a.length || plen(b) - plen(a))
+    .slice(0, 2);
+  if (r.length < 2) return null;
+  let [a, b] = r;
+  if (
+    d(a[0], b[0]) + d(a[a.length - 1], b[b.length - 1]) >
+    d(a[0], b[b.length - 1]) + d(a[a.length - 1], b[0])
+  )
+    b = [...b].reverse();
+  return [a, b];
+}
+
+const K = 24;
+
+/** A satin's centre line, as the study draws it: the middle of its rails resampled at 24 points. */
+export function centre(o: DesignObject): Vec2[] | null {
+  const r = rails(o);
+  if (!r) return null;
+  const A = resample(r[0], K);
+  const B = resample(r[1], K);
+  return A.map((p, i) => [(p[0] + B[i][0]) / 2, (p[1] + B[i][1]) / 2]);
+}
+
+/** Where q falls along a centre line: u in [0, 1] (index space, = the rails' length fraction), and how far. */
+function place(c: Vec2[], q: Vec2): { u: number; dist: number } {
+  let best = { u: 0, dist: Infinity };
+  for (let i = 1; i < c.length; i++) {
+    const a = c[i - 1];
+    const b = c[i];
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const L = dx * dx + dy * dy;
+    const t = L
+      ? Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L))
+      : 0;
+    const dist = Math.hypot(q[0] - a[0] - t * dx, q[1] - a[1] - t * dy);
+    if (dist < best.dist) best = { u: (i - 1 + t) / (c.length - 1), dist };
+  }
+  return best;
+}
+
+/** The point at u along a centre line. */
+function centreAt(c: Vec2[], u: number): Vec2 {
+  if (d(c[0], c[c.length - 1]) < 0.01) u -= Math.floor(u);
+  const x = Math.max(0, Math.min(1, u)) * (c.length - 1);
+  const i = Math.min(c.length - 2, Math.floor(x));
+  const t = x - i;
+  return [
+    c[i][0] + (c[i + 1][0] - c[i][0]) * t,
+    c[i][1] + (c[i + 1][1] - c[i][1]) * t,
+  ];
+}
+
+export interface RouteItem {
+  kind: "satin" | "sight" | "covered";
+  hidden?: boolean;
+  gap?: boolean;
+  line: Vec2[];
+  letter?: number;
+  w?: number;
+}
+
+export interface Route {
+  S: Vec2;
+  E: Vec2;
+  route: RouteItem[];
+  tot?: Record<string, number>;
+}
+
+/** A visit: the stretch of column `k` from u = `from` to u = `to`. */
+export interface Visit {
+  type: "visit";
+  k: number;
+  id: string;
+  from: number;
+  to: number;
+  /** Route items it is made of. */
+  items: number[];
+}
+
+/** A passage: straight stitch along `line`; why: hidden (under a column not yet sewn), the model's moves, or a gap the model leaves. */
+export interface Passage {
+  type: "passage";
+  line: Vec2[];
+  why: "hidden" | "sight" | "covered" | "gap";
+  items: number[];
+}
+
+export type Step = Visit | Passage;
+
+export interface Translation {
+  steps: Step[];
+  /** Pieces the translation could not place on a column (should be none). */
+  unplaced: number[];
+  /** Per column: the stretches sewn, sorted; holes or overlaps show here. */
+  cover: Map<number, [number, number][]>;
+}
+
+/** The route as visits and passages, in sewing order. */
+export function translate(doc: StitchDocument, R: Route): Translation {
+  const cols: { k: number; c: Vec2[] }[] = [];
+  doc.objects.forEach((o, k) => {
+    if (o.stitch.type !== "satin") return;
+    const c = centre(o);
+    if (c) cols.push({ k, c });
+  });
+  const unplaced: number[] = [];
+  // a sewn piece: its column and its two ends' places
+  const find = (line: Vec2[]) => {
+    let best: { k: number; c: Vec2[]; worst: number } | null = null;
+    for (const { k, c } of cols) {
+      let worst = 0;
+      for (const q of line) {
+        worst = Math.max(worst, place(c, q).dist);
+        if (best && worst >= best.worst) break;
+      }
+      if (!best || worst < best.worst) best = { k, c, worst };
+    }
+    return best && best.worst < 0.01 ? best : null;
+  };
+  const steps: Step[] = [];
+  // pos: where the last step laid down ends
+  let pos: Vec2 = R.S;
+  // the study writes every line in the way the walk goes (its Euler walk turns them): kept as it is
+  const orient = (line: Vec2[]) => line;
+  const gapTo = (q: Vec2) => {
+    if (d(q, pos) > 0.01)
+      steps.push({ type: "passage", line: [pos, q], why: "gap", items: [] });
+  };
+  const pushPassage = (l: Vec2[], why: Passage["why"], item: number) => {
+    gapTo(l[0]);
+    const last = steps[steps.length - 1];
+    if (
+      last?.type === "passage" &&
+      last.why === why &&
+      d(last.line[last.line.length - 1], l[0]) < 0.01
+    ) {
+      last.line.push(...l.slice(1));
+      last.items.push(item);
+    } else steps.push({ type: "passage", line: [...l], why, items: [item] });
+    pos = l[l.length - 1];
+  };
+  // the sewn pieces of one visit, each as walked (u where it starts, u where it ends)
+  let open: {
+    k: number;
+    c: Vec2[];
+    loop: boolean;
+    us: [number, number][];
+    items: number[];
+  } | null = null;
+  const close = () => {
+    if (!open) return;
+    const { k, c, us, items } = open;
+    open = null;
+    const dir = us.reduce((s, [a, b]) => s + (b - a), 0) >= 0 ? 1 : -1;
+    const all = us.flat();
+    const from = dir > 0 ? Math.min(...all) : Math.max(...all);
+    const to = dir > 0 ? Math.max(...all) : Math.min(...all);
+    gapTo(centreAt(c, from));
+    steps.push({ type: "visit", k, id: doc.objects[k].id, from, to, items });
+    pos = centreAt(c, to);
+  };
+  R.route.forEach((it, i) => {
+    const l = orient(it.line);
+    if (it.kind === "satin" && !it.hidden) {
+      const f = find(l);
+      if (!f) {
+        unplaced.push(i);
+        return;
+      }
+      const loop = d(f.c[0], f.c[f.c.length - 1]) < 0.01;
+      let u0 = place(f.c, l[0]).u;
+      let u1 = place(f.c, l[l.length - 1]).u;
+      // on a closed column the seam is u = 0 = 1: a piece across it, or after it, is unrolled
+      if (loop) {
+        if (open && open.k === f.k) {
+          const prev = open.us[open.us.length - 1][1];
+          while (u0 - prev > 0.5) u0 -= 1;
+          while (prev - u0 > 0.5) u0 += 1;
+        }
+        while (u1 - u0 > 0.5) u1 -= 1;
+        while (u0 - u1 > 0.5) u1 += 1;
+      }
+      if (open && open.k === f.k) {
+        open.us.push([u0, u1]);
+        open.items.push(i);
+      } else {
+        close();
+        open = { k: f.k, c: f.c, loop, us: [[u0, u1]], items: [i] };
+      }
+      return;
+    }
+    close();
+    pushPassage(l, it.kind === "satin" ? "hidden" : it.kind, i);
+  });
+  close();
+  gapTo(R.E);
+  const cover = new Map<number, [number, number][]>();
+  for (const s of steps)
+    if (s.type === "visit")
+      cover.set(s.k, [
+        ...(cover.get(s.k) ?? []),
+        [Math.min(s.from, s.to), Math.max(s.from, s.to)] as [number, number],
+      ]);
+  for (const v of cover.values()) v.sort((a, b) => a[0] - b[0]);
+  return { steps, unplaced, cover };
+}
+
+/** The visits as module 0 will read them: the column's object with `tratto` (from/to on its centre line). */
+export function asStretches(
+  doc: StitchDocument,
+  t: Translation,
+): (DesignObject & {
+  tratto?: { from: Vec2; to: Vec2; underlay: "tratto" | "no" };
+})[] {
+  return objectsOf(doc, t, (o, v, c) => ({
+    ...o,
+    tratto: {
+      from: centreAt(c, v.from),
+      to: centreAt(c, v.to),
+      underlay: "tratto",
+    },
+  }));
+}
+
+/**
+ * The visits as the engine can sew them today: each one a satin of its own, cut out of the column's rails
+ * between the two places, with S and E at its ends. Only to plan and measure before the engine has stretches.
+ */
+export function emulate(doc: StitchDocument, t: Translation): DesignObject[] {
+  return objectsOf(doc, t, (o, v, c) => {
+    const r = rails(o)!;
+    const [f0, f1] = [Math.min(v.from, v.to), Math.max(v.from, v.to)];
+    // on a closed column a stretch across the seam (u < 0 or > 1, unrolled) is cut in two and joined
+    const piece = (rail: Vec2[]) => {
+      const w = Math.floor(f0);
+      const [a, b] = [f0 - w, f1 - w];
+      return b <= 1 + 1e-9
+        ? cut(rail, a, Math.min(1, b))
+        : [...cut(rail, a, 1), ...cut(rail, 0, b - 1).slice(1)];
+    };
+    const paths: SubPath[] = r.map((rail) => ({
+      closed: false,
+      nodes: piece(rail).map((p) => ({ p })),
+    }));
+    return { ...o, paths, start: centreAt(c, v.from), end: centreAt(c, v.to) };
+  });
+}
+
+function objectsOf<T extends DesignObject>(
+  doc: StitchDocument,
+  t: Translation,
+  visit: (o: DesignObject, v: Visit, c: Vec2[]) => T,
+): (T | DesignObject)[] {
+  const running = doc.objects.find((o) => o.stitch.type === "running");
+  const out: (T | DesignObject)[] = [];
+  let lastText: DesignObject | null = null;
+  let nv = 0;
+  let np = 0;
+  for (const s of t.steps) {
+    if (s.type === "visit") {
+      const o = doc.objects[s.k];
+      lastText = o;
+      out.push({
+        ...visit(o, s, centre(o)!),
+        id: `${o.id}-v${++nv}`,
+        link: "join",
+      });
+    } else {
+      const like =
+        lastText ?? doc.objects.find((o) => o.stitch.type === "satin")!;
+      out.push({
+        ...like,
+        id: `${like.id}-rp${++np}`,
+        name: `${like.name} · passaggio`,
+        stitch: running ? running.stitch : like.stitch,
+        paths: [{ closed: false, nodes: s.line.map((p) => ({ p })) }],
+        start: undefined,
+        end: undefined,
+        link: "join",
+      });
+    }
+  }
+  if (out.length) {
+    const last = out[out.length - 1];
+    out[out.length - 1] = { ...last, link: undefined };
+  }
+  return out;
+}
