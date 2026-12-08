@@ -10,6 +10,7 @@ import { initSync, StitchEngine } from "../../wasm/pkg/filum_wasm";
 import { emptyDoc } from "../../store";
 import type { DesignObject, Fabric, StitchDocument, Vec2 } from "../../types";
 import { planSplit, type Line } from "./split";
+import { groupPlan } from "./group";
 import { ring } from "./fixtures";
 import tribal from "./tribal.json";
 
@@ -90,5 +91,24 @@ for (let i = 1; i < te.flags.length; i++) {
   tipBare += Math.hypot(b[0] - a[0], b[1] - a[1]);
 }
 check(tipBare < 0.05, `S on the tip: the contour underlay near S all inside the satins (${tipBare.toFixed(2)} mm out)`);
+
+// The underlay chosen by hand wins (rev 1914, Signor Poletti 08/12): «by hand» is what nova.edited
+// records; the threshold is only for the automatic underlay
+const HAND = ["stitch.underlayAuto", "stitch.contourUnderlay"];
+const handOn = planSplit(docOf([ring(BAR)]), { id: "s", cuts: [], directions: [], stitch: { underlayAuto: false, contourUnderlay: true } as never, handUnderlay: HAND })!;
+const onReach = handOn.doc.objects[0].stitch.type === "running" ? Math.max(...contourOf(handOn.doc).map((q) => q[0])) : 0;
+check(onReach > 21.5, `contour underlay on by hand: the whole contour, no threshold (x ${onReach.toFixed(2)}, the stub's end at 22)`);
+const handOff = planSplit(docOf([ring(BAR)]), { id: "s", cuts: [], directions: [], stitch: { underlayAuto: false, contourUnderlay: false } as never, handUnderlay: HAND })!;
+check(!handOff.doc.objects.some((o) => o.stitch.type === "running" && o.name.endsWith("contour underlay")), "contour underlay off by hand: no contour underlay in the group");
+const noRecord = planSplit(docOf([ring(BAR)]), { id: "s", cuts: [], directions: [], stitch: { underlayAuto: false, contourUnderlay: false } as never })!;
+const autoReach = Math.max(...contourOf(noRecord.doc).map((q) => q[0]));
+check(noRecord.doc.objects[0].stitch.type === "running" && autoReach < at(1.2) + 0.35, `no record (the settings a design without a preset has): automatic, the threshold (x ${autoReach.toFixed(2)})`);
+// made again from the pieces: the record on a piece counts
+const cut = planSplit(docOf([ring(BAR)]), { id: "s", cuts: [[[7, -1], [7, 5]]], directions: [], stitch: { underlayAuto: false, contourUnderlay: false } as never })!;
+const g0 = cut.doc.nova!.splitGroups![0];
+const marked = { ...cut.doc, objects: cut.doc.objects.map((o) => (g0.pieceIds.includes(o.id) ? { ...o, stitch: { ...o.stitch, underlayAuto: false, contourUnderlay: true } as DesignObject["stitch"], nova: { edited: HAND } } : o)) };
+const again = groupPlan(marked, g0)!;
+const againReach = Math.max(...contourOf({ ...again.doc, objects: again.doc.objects.filter((o) => o.stitch.type === "running" && o.name.endsWith("contour underlay")) }).map((q) => q[0]));
+check(againReach > 21.5, `the group made again, contour underlay on by hand on its pieces: the whole contour (x ${againReach.toFixed(2)})`);
 
 done("the contour underlay keeps the underlay threshold");

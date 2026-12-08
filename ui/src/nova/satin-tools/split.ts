@@ -88,6 +88,12 @@ export interface SplitParams {
    */
   underlay?: GroupUnderlay;
   /**
+   * The group's underlay settings changed by hand (their names in the pieces' nova.edited, e.g.
+   * "stitch.contourUnderlay"). The choice by hand wins (rev 1914, Signor Poletti 08/12): contour
+   * underlay on, the whole contour; off, none. Missing: automatic, with the threshold.
+   */
+  handUnderlay?: string[];
+  /**
    * The shape as a fill (module p, the Assistito's phase 3, plan #300): a closed shape without
    * its fill (running stitch, a satin, …) is first given the fill a new object gets (the fabric's),
    * an outline whose ends meet counting as closed, then split, in the same undo step: the group
@@ -1701,11 +1707,10 @@ export function autoEnds(doc: StitchDocument, o: DesignObject, pieces: { rails: 
  * where the way lies in the shape). The satins sewn after cover it.
  */
 const contours = new WeakMap<DesignObject, Map<string, Vec2[]>>();
-function contourOf(o: DesignObject, from: Vec2, fabric?: Fabric): Vec2[] {
+function contourOf(o: DesignObject, from: Vec2, W: number): Vec2[] {
   // the same shape from the same point: the same way round (made many times over by the T's and the offers)
   const known = contours.get(o) ?? new Map<string, Vec2[]>();
   contours.set(o, known);
-  const W = noUnderlayWidth(fabric);
   const key = `${from[0]},${from[1]},${W}`;
   if (!known.has(key)) known.set(key, workContour(o, from, W));
   return known.get(key)!.map((q): Vec2 => [q[0], q[1]]);
@@ -1716,6 +1721,19 @@ function contourOf(o: DesignObject, from: Vec2, fabric?: Fabric): Vec2[] {
  * Filum's thresholds, confirmed by the Signor Poletti): the contour underlay keeps out of the
  * shape where it is narrower (decision of 07/12).
  */
+/** The underlay settings whose change by hand makes the group's underlay a choice by hand. */
+export const UNDERLAY_PARAMS = ["stitch.underlayAuto", "stitch.contourUnderlay", "stitch.centerWalk", "stitch.zigzagUnderlay"];
+
+/**
+ * The group's contour underlay: automatic, it keeps out of what is narrower than the fabric's
+ * threshold; chosen by hand (rev 1914), whole when on (threshold 0) and none when off (null).
+ */
+function contourWidth(base: SatinParams, hand: string[] | undefined, fabric?: Fabric): number | null {
+  const byHand = !!hand?.some((k) => UNDERLAY_PARAMS.includes(k)) && !base.underlayAuto;
+  if (!byHand) return noUnderlayWidth(fabric);
+  return base.contourUnderlay ? 0 : null;
+}
+
 function noUnderlayWidth(fabric?: Fabric): number {
   return fabric && DELICATE.includes(fabric) ? 1.5 : fabric && STRETCH.includes(fabric) ? 1 : 1.2;
 }
@@ -1829,7 +1847,7 @@ function keepOutOfNarrow(ring: Vec2[], inward: (r: Vec2[]) => Vec2[], g: Region,
  * shorter way round. Empty when `to` is less than `w` from `from` (then straight is under the satin).
  */
 function alongTip(ring: Vec2[], inward: (r: Vec2[]) => Vec2[], from: Vec2, to: Vec2, w: number): Vec2[] {
-  if (len(sub(to, from)) < w) return [];
+  if (w <= 0 || len(sub(to, from)) < w) return [];
   const dense: Vec2[] = [];
   ring.forEach((p, i) => {
     const d = sub(ring[(i + 1) % ring.length], p);
@@ -1868,7 +1886,7 @@ function workContour(o: DesignObject, from: Vec2, W: number): Vec2[] {
   const loop = (r: Vec2[], k: number) => [...r.slice(k), ...r.slice(0, k), r[k]];
   const inShape = (p: Vec2, q: Vec2) => [0.1, 0.3, 0.5, 0.7, 0.9].every((f) => insideRegion(g, add(p, mul(sub(q, p), f))));
   // not where the shape is narrower than a column with an underlay (07/12)
-  const round = (r: Vec2[]) => keepOutOfNarrow(r, inward, g, W, inShape);
+  const round = (r: Vec2[]) => (W > 0 ? keepOutOfNarrow(r, inward, g, W, inShape) : inward(r));
   const outer = round(corners(g.outer));
   if (outer.length < 2) return [];
   // the group starts exactly on S (Signor Poletti, 04/12): from S straight to the
@@ -2192,12 +2210,13 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
   const E = params.end ?? auto.end;
   // first the contour underlay of the whole shape, from the outline's point nearest the start
   // (one object, Signor Poletti 02/12), then the columns in a row
-  const contour = contourOf(o, S, doc.fabric);
+  const W = contourWidth(base, params.handUnderlay, doc.fabric);
+  const contour = W === null ? [] : contourOf(o, S, W);
   const steps = sequence(pieces, S, E, { exactEnd: !!params.end });
   // back to S the way the contour left it, along the tip when S is on one; then it ends on the
   // tip's last corner before S, so S stays the first stitch of the satin (08/12)
   const P0 = contour[contour.length - 1];
-  const back = len(sub(contour[0], P0)) > 1e-6 ? contour.findIndex((q, i) => i > 0 && len(sub(q, P0)) < 1e-6) : -1;
+  const back = contour.length > 1 && len(sub(contour[0], P0)) > 1e-6 ? contour.findIndex((q, i) => i > 0 && len(sub(q, P0)) < 1e-6) : -1;
   if (contour.length > 1) steps.unshift({ kind: "run", path: back > 1 ? contour.slice(1, back + 1).reverse() : [P0, S] });
   const byId = new Map(made.map((m) => [m.id, m]));
   const ordered: DesignObject[] = [];
