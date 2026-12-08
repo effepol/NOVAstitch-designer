@@ -304,6 +304,39 @@ The style of the sharp corners of a satin, as module m's four «Angoli» buttons
 | `id` | string | sì | — | A satin, or a piece of a «Dividi e dirigi» group (from read_design). |
 | `style` | string | sì | uno di: `normal`, `mitred`, `capped`, `overlap` | The corners' style. |
 
+## `read_nodes` — Leggi i nodi
+
+Dove: programma aperto, assistente acceso.
+
+The nodes of one object, as the node tool shows them: for each path (numbered from 0) whether it is closed and its nodes (numbered from 0), each with its point in mm on the hoop, corner or smooth, and turn_deg, how much the line turns there (0 = straight; null at the ends of an open path). Also locked, lettering (a lettering's letters are the Text panel's: edit_nodes refuses it), rail_satin (a two-rail satin: its rails' nodes are paired) and split_group (a piece of a «Dividi e dirigi» group: edit_nodes refuses it). Changes nothing.
+
+| Parametro | Tipo | Obbligatorio | Limiti e valori | Descrizione |
+|---|---|---|---|---|
+| `id` | string | sì | — | The object (from read_design). |
+
+## `edit_nodes` — Modifica i nodi
+
+Dove: programma aperto, assistente acceso.
+
+Change the nodes of one object, as the node tool does: one action per call, one Undo step. Nodes are named {path, node} as read_nodes gives them. move: nodes by [dx, dy] mm, or one node to [x, y] (its handles move with it); a node moved off the hoop is refused. add: a node on path's segment (segment k goes from node k to node k+1), at the fraction t (0-1, inside) or at the point of the line nearest to at (with segment: of that segment only); the shape stays the same; the answer gives new_node. delete: nodes; keep_shape true fits the curve to the old shape (Shift+Delete), false keeps the neighbours' handles (Delete); a path keeps at least 2 nodes (3 if closed). round: the corners at nodes, or all: true for every corner, with radius mm, style round (default), inverted (a scallop) or chamfer (a straight cut), as Path ▸ Effects ▸ Round corners; a radius that does not fit a short segment is made smaller: the answer gives corners, the radius asked and used at each one, and a note when any was smaller. On a two-rail satin, add and delete act on both rails (the pair of nodes); round is refused. A lettering and a piece of a «Dividi e dirigi» group are refused (change the group's lines with split_and_direct). indicated: true takes the user's Indica point (tool I): the place for add, the nearest node of the object for the other actions.
+
+| Parametro | Tipo | Obbligatorio | Limiti e valori | Descrizione |
+|---|---|---|---|---|
+| `id` | string | sì | — | The object (from read_design). |
+| `action` | string | sì | uno di: `move`, `add`, `delete`, `round` | What to do. |
+| `nodes` | array di object | no | almeno 1 elementi | move, delete, round: the nodes. |
+| `by` | array di number | no | 2 elementi | move: [dx, dy] in mm. Not with to. |
+| `to` | array di number | no | 2 elementi | move, one node: [x, y] in mm on the hoop. Not with by. |
+| `path` | integer | no | min 0 | add: the path (read_nodes). |
+| `segment` | integer | no | min 0 | add: the segment, from node segment to the next. Needed with t; with at, the nearest point of this segment only. |
+| `t` | number | no | min 0; max 1 | add: where on the segment, 0-1 (not 0 or 1). Not with at. |
+| `at` | array di number | no | 2 elementi | add: [x, y] in mm; the node goes on the nearest point of the line. Not with t. |
+| `keep_shape` | boolean | no | — | delete: true keeps the curve's shape (Shift+Delete). Left out: false. |
+| `all` | boolean | no | uno di: `true` | round: every corner of the object. Not with nodes. |
+| `radius` | number | no | min 0.1; max 100 | round: the radius in mm. |
+| `style` | string | no | uno di: `round`, `inverted`, `chamfer` | round: the corner's shape. Left out: round. |
+| `indicated` | boolean | no | uno di: `true` | The user's Indica point (tool I): for add the place, else the nearest node. Not with nodes, all, t or at. |
+
 ## `list_varieties` — Elenco delle varietà
 
 Dove: programma aperto, assistente acceso.

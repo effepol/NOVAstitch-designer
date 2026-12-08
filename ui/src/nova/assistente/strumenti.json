@@ -857,6 +857,156 @@
       }
     },
     {
+      "name": "read_nodes",
+      "title": "Leggi i nodi",
+      "where": "program",
+      "description": "The nodes of one object, as the node tool shows them: for each path (numbered from 0) whether it is closed and its nodes (numbered from 0), each with its point in mm on the hoop, corner or smooth, and turn_deg, how much the line turns there (0 = straight; null at the ends of an open path). Also locked, lettering (a lettering's letters are the Text panel's: edit_nodes refuses it), rail_satin (a two-rail satin: its rails' nodes are paired) and split_group (a piece of a «Dividi e dirigi» group: edit_nodes refuses it). Changes nothing.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The object (from read_design)."
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "edit_nodes",
+      "title": "Modifica i nodi",
+      "where": "program",
+      "description": "Change the nodes of one object, as the node tool does: one action per call, one Undo step. Nodes are named {path, node} as read_nodes gives them. move: nodes by [dx, dy] mm, or one node to [x, y] (its handles move with it); a node moved off the hoop is refused. add: a node on path's segment (segment k goes from node k to node k+1), at the fraction t (0-1, inside) or at the point of the line nearest to at (with segment: of that segment only); the shape stays the same; the answer gives new_node. delete: nodes; keep_shape true fits the curve to the old shape (Shift+Delete), false keeps the neighbours' handles (Delete); a path keeps at least 2 nodes (3 if closed). round: the corners at nodes, or all: true for every corner, with radius mm, style round (default), inverted (a scallop) or chamfer (a straight cut), as Path ▸ Effects ▸ Round corners; a radius that does not fit a short segment is made smaller: the answer gives corners, the radius asked and used at each one, and a note when any was smaller. On a two-rail satin, add and delete act on both rails (the pair of nodes); round is refused. A lettering and a piece of a «Dividi e dirigi» group are refused (change the group's lines with split_and_direct). indicated: true takes the user's Indica point (tool I): the place for add, the nearest node of the object for the other actions.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The object (from read_design)."
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "move",
+              "add",
+              "delete",
+              "round"
+            ],
+            "description": "What to do."
+          },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "The path's number (read_nodes)."
+                },
+                "node": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "The node's number on that path (read_nodes)."
+                }
+              },
+              "required": [
+                "path",
+                "node"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "description": "move, delete, round: the nodes."
+          },
+          "by": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "move: [dx, dy] in mm. Not with to."
+          },
+          "to": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "move, one node: [x, y] in mm on the hoop. Not with by."
+          },
+          "path": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "add: the path (read_nodes)."
+          },
+          "segment": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "add: the segment, from node segment to the next. Needed with t; with at, the nearest point of this segment only."
+          },
+          "t": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "add: where on the segment, 0-1 (not 0 or 1). Not with at."
+          },
+          "at": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "add: [x, y] in mm; the node goes on the nearest point of the line. Not with t."
+          },
+          "keep_shape": {
+            "type": "boolean",
+            "description": "delete: true keeps the curve's shape (Shift+Delete). Left out: false."
+          },
+          "all": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "round: every corner of the object. Not with nodes."
+          },
+          "radius": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 100,
+            "description": "round: the radius in mm."
+          },
+          "style": {
+            "type": "string",
+            "enum": [
+              "round",
+              "inverted",
+              "chamfer"
+            ],
+            "description": "round: the corner's shape. Left out: round."
+          },
+          "indicated": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "The user's Indica point (tool I): for add the place, else the nearest node. Not with nodes, all, t or at."
+          }
+        },
+        "required": [
+          "id",
+          "action"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "list_varieties",
       "title": "Elenco delle varietà",
       "where": "program",
