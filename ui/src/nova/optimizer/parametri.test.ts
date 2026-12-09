@@ -1,0 +1,81 @@
+// Module r: the design's values for «Ottimizza disegno» (rev 1987, proposal 71069e5): fillMargin and overSewnMax
+// r.1987.1 the preset (rev 3) and the design's values read: none = 1 and 1
+// r.1987.2 the metro and the net judge the pieces with the design's overSewnMax (a piece of 0.9 mm: allowed with 1,
+//          not with 0.5); the message says the limit
+// r.1987.3 strada A reads them: a design without values = the same as 1 and 1 given; overSewnMax 0.5 = over 0.5 given
+// r.1987.4 strada A's margin under a later fill is the design's fillMargin (the passage's points under it at least
+//          that far from its border)
+
+import { check, done } from "../core/testkit";
+import type { StitchDocument, DesignObject } from "../../types";
+import { emptyDoc } from "../../store";
+import { fillRect, planOf, run, satin } from "../font-creator/fontkit";
+import { PRESET, PRESET_ID } from "./params";
+import { paramsOf } from "./doc";
+import { measurePlan } from "./planMeasure";
+import { netSide, neverWorse } from "./maiPeggio";
+import { stradaAText, type StradaAReport } from "./stradaAClient";
+import { optimizeDesignA } from "./stradaA";
+import { setLanguage } from "../core/i18n";
+
+const RED = { id: "k1", name: "Rosso", color: "#cc0000", brand: "", code: "" };
+const BLUE = { id: "k2", name: "Blu", color: "#0000cc", brand: "", code: "" };
+const withValues = (d: StitchDocument, v: Record<string, number>): StitchDocument => ({ ...d, nova: { ...(d.nova ?? { schemaVersion: 1 }), optimizer: { ...(d.nova?.optimizer ?? {}), ...v } } as StitchDocument["nova"] });
+const json = (d: StitchDocument) => JSON.stringify(d.objects);
+
+// r.1987.1
+{
+  check(PRESET.overSewnMax === 1 && PRESET.fillMargin === 1 && PRESET_ID.rev === 3, `r.1987.1 preset rev 3: fillMargin 1, overSewnMax 1 (${JSON.stringify(PRESET_ID)})`);
+  const d = emptyDoc();
+  const p0 = paramsOf(d), p1 = paramsOf(withValues(d, { overSewnMax: 0.5, fillMargin: 2 }));
+  check(p0.overSewnMax === 1 && p0.fillMargin === 1, "r.1987.1 a design without values: 1 and 1");
+  check(p1.overSewnMax === 0.5 && p1.fillMargin === 2, "r.1987.1 the design's values read");
+}
+
+// r.1987.2: a column 0.5 mm wide sewn, then a passage across it: the piece over it is about 0.9 mm (0.5 and the thread around)
+{
+  const doc: StitchDocument = { ...emptyDoc(), threads: [RED], objects: [satin("A", 0, 0, 10, 0, 0.5), run("x-rp1", [[5, -3], [5, 3]])].map((o) => ({ ...o, thread: "k1" })) };
+  const plan = planOf(doc);
+  const m1 = measurePlan(doc.objects, plan), m05 = measurePlan(doc.objects, plan, { overSewnMax: 0.5 });
+  const piece = Math.max(...m1.pieces.map((p) => p.length));
+  check(piece > 0.5 && piece < 1, `r.1987.2 the piece over the column: ${piece.toFixed(2)} mm`);
+  check(m1.overSewnMax === 1 && m1.overNotAllowed === 0 && m1.overAllowed > 0, `r.1987.2 with 1 (none given): allowed (${m1.overAllowed.toFixed(2)} / ${m1.overNotAllowed.toFixed(2)})`);
+  check(m05.overSewnMax === 0.5 && m05.overNotAllowed > 0 && m05.overAllowed === 0, `r.1987.2 with 0.5: not allowed (${m05.overAllowed.toFixed(2)} / ${m05.overNotAllowed.toFixed(2)})`);
+  const n1 = netSide(m1), n05 = netSide(m05);
+  check(n1.pieces === 0 && n05.pieces === 1, `r.1987.2 the net counts the piece with the measure's limit (${n1.pieces}, ${n05.pieces})`);
+  // the message: «oltre 1 mm» as before without a value, «oltre 0,5 mm» with 0.5
+  setLanguage("it");
+  const before = { ...n05, pieces: 2, piecesLen: 2 };
+  const verdict = neverWorse(before, n05);
+  const text = (overSewnMax?: number) => stradaAText({ before, after: n05, verdict, overSewnMax } as StradaAReport);
+  check(text().includes("oltre 1 mm") && text(1).includes("oltre 1 mm"), `r.1987.2 message without a value: ${text()}`);
+  check(text(0.5).includes("oltre 0,5 mm"), `r.1987.2 message with 0.5: ${text(0.5)}`);
+  setLanguage("en");
+  check(text(0.5).includes("beyond 0.5 mm"), `r.1987.2 message in English: ${text(0.5)}`);
+}
+
+// r.1987.3 and 4: two red columns 20 mm apart, a blue fill between them (sewn after): the red route passes under it
+{
+  const design = (): StitchDocument => ({
+    ...emptyDoc(),
+    threads: [RED, BLUE],
+    objects: [satin("A", 0, 0, 10, 0, 2), satin("B", 0, 20, 10, 20, 2), fillRect("F", 0, 1.5, 10, 17, 0)].map((o) => ({ ...o, thread: o.id === "F" ? "k2" : "k1" })),
+  });
+  const P = { rounds: 3, tries: 8 };
+  const none = optimizeDesignA(design(), P).doc, given = optimizeDesignA(design(), { ...P, over: 1, fillMargin: 1 }).doc;
+  check(json(none) === json(given), "r.1987.3 a design without values: the same as 1 and 1 given");
+  const half = optimizeDesignA(withValues(design(), { overSewnMax: 0.5 }), P).doc, halfGiven = optimizeDesignA(design(), { ...P, over: 0.5 }).doc;
+  check(json(half) === json(halfGiven), "r.1987.3 overSewnMax 0.5 in the design: the same as over 0.5 given");
+  // the passages' points under F (0..10 × 1.5..18.5): their least distance from F's border (none: Infinity)
+  const depth = (objs: DesignObject[]) => {
+    let m = Infinity;
+    for (const o of objs) if (/-rp\d+$/.test(o.id)) for (const n of o.paths[0].nodes) { const [x, y] = n.p; if (x > 0 && x < 10 && y > 1.5 && y < 18.5) m = Math.min(m, x, 10 - x, y - 1.5, 18.5 - y); }
+    return m;
+  };
+  const m1 = optimizeDesignA(withValues(design(), { fillMargin: 1 }), P).doc, m14 = optimizeDesignA(withValues(design(), { fillMargin: 1.4 }), P).doc;
+  const d1 = depth(m1.objects), d14 = depth(m14.objects);
+  check(Number.isFinite(d1) && Number.isFinite(d14), `r.1987.4 a passage under the later fill with both margins (${d1}, ${d14})`);
+  check(d1 >= 1 - 1e-6 && d1 < 1.4 - 1e-6 && d14 >= 1.4 - 1e-6, `r.1987.4 under the later fill at least the design's margin (1: ${d1.toFixed(2)}, 1.4: ${d14.toFixed(2)})`);
+}
+
+done("r design values (rev 1987)");
