@@ -130,9 +130,11 @@ function Appearance() {
         </div>
       </Section>
       {/* NOVAstitch (rev 1949/1968): the notices before long actions, back on from here */}
-      <Section title={coreT("core.notice.section")} hint={coreT("core.notice.section_hint")}>
-        <NoticesRows />
-      </Section>
+      <div data-nova="core">
+        <Section title={coreT("core.notice.section")} hint={coreT("core.notice.section_hint")}>
+          <NoticesRows />
+        </Section>
+      </div>
     </>
   );
 }
