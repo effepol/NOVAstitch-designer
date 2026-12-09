@@ -23,7 +23,7 @@
 import type { DesignObject, PlanData, StitchDocument, Vec2 } from "../../types";
 import { measurePlan, type PlanMeasure } from "./planMeasure";
 import { Graph, minWeightMatching } from "./blossom";
-import { linksOf, paramsOf } from "./doc";
+import { linksOf, overMaxOf, paramsOf } from "./doc";
 import { lettersMaps } from "../font-creator/letterMap";
 import { groupGraph } from "../satin-tools/group";
 import { asStretches, centre, engineCentres, rails, rowSnap, translate, type Centres, type EngineCentre, type Route, type RouteItem } from "./postman";
@@ -34,7 +34,7 @@ export interface StradaAParams {
   rounds?: number;
   /** Euler walks tried per round. */
   tries?: number;
-  /** Straight stitch over columns already sewn allowed up to this, in one line (mm); optimizeDesignA: the design's overSewnMax. */
+  /** Straight stitch over columns already sewn allowed up to this, in one line (mm); optimizeDesignA: the design's thresholds.overMax. */
   over?: number;
   /**
    * Under a fill sewn after it, a passage counts as covered only at least this far inside (mm); optimizeDesignA: the
@@ -1055,11 +1055,10 @@ export function optimizeDesignA(
   } = {},
 ): DesignA {
   const t0 = Date.now();
-  // the design's values (rev 1987): over the sewing allowed up to overSewnMax, the margin under fills (strada A's
-  // prudence); a design without them: 1 and 1, as before. Given here, they win (tests, the bench)
-  const dp = paramsOf(doc);
-  opts = { ...opts, over: opts.over ?? dp.overSewnMax, fillMargin: opts.fillMargin ?? dp.fillMargin };
-  const limits = { overSewnMax: opts.over };
+  // the design's values (rev 1987, 1989): over the sewing allowed up to thresholds.overMax, the margin under fills
+  // (fillMargin, strada A's prudence); a design without them: 1 and 1, as before. Given here, they win (tests, the bench)
+  opts = { ...opts, over: opts.over ?? overMaxOf(doc), fillMargin: opts.fillMargin ?? paramsOf(doc).fillMargin };
+  const limits = { overMax: opts.over };
   // m's corner contacts (08/12, Signor Poletti): a way through only where the measure on the real plan gives the
   // passage covered. Without the engine's plan, never; with it, the route is made, planned and measured, the corners
   // in sight forbidden and the route made again (a few times at most)
@@ -1174,11 +1173,11 @@ function designOnce(
   const docOf = () => ({ ...doc, objects: parts.flatMap((q) => [...q.fixed, ...objectsOf(q, q.pick)]) });
   // the check on the real plan (after rev 1928, the go of Signor Poletti: «verificata sul piano vero»): each thread's
   // candidates planned by the engine and measured with b's metro, the rest of the design as chosen so far; the best by
-  // pieces over the sewing beyond overSewnMax (the design's, rev 1987), then trims, then in sight, then over
+  // pieces over the sewing beyond thresholds.overMax (the design's, rev 1989), then trims, then in sight, then over
   let planned = 0;
   if (opts.planOf) {
     const OV = opts.over ?? 1;
-    const score = (d: StitchDocument) => { planned++; const pl = timed("plan", () => opts.planOf!(d)); const m = timed("measure", () => measurePlan(d.objects, pl, { overSewnMax: OV })); return [m.pieces.filter((x) => x.length > OV + 1e-9).length, m.trims, m.sight, m.over]; };
+    const score = (d: StitchDocument) => { planned++; const pl = timed("plan", () => opts.planOf!(d)); const m = timed("measure", () => measurePlan(d.objects, pl, { overMax: OV })); return [m.pieces.filter((x) => x.length > OV + 1e-9).length, m.trims, m.sight, m.over]; };
     const less = (a: number[], b: number[]) => { for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > 1e-9) return a[i] < b[i]; return false; };
     for (const q of parts) {
       if (!q.r || q.r.candidates.length < 2) continue;

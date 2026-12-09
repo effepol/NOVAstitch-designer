@@ -12,7 +12,7 @@ import { benchNumbers, emptyNumbers, measurePlan, unsewn } from "./planMeasure";
 import { StitchEngine } from "../../wasm/pkg/filum_wasm";
 import type { EngineCentre } from "./postman";
 import { optimizeDesignA } from "./stradaA";
-import { paramsOf } from "./doc";
+import { overMaxOf } from "./doc";
 import { netSide, neverWorse } from "./maiPeggio";
 import { stradaAText, type StradaAReport } from "./stradaAClient";
 import { setLanguage } from "../core/i18n";
@@ -38,8 +38,8 @@ const dump = (d: StitchDocument) => {
   };
 };
 const b = dump(doc), a = dump(res.doc);
-// the design's limit over the sewing (rev 1987; none: 1), as «Ottimizza disegno» judges with it
-const limits = { overSewnMax: paramsOf(doc).overSewnMax };
+// the design's limit over the sewing (thresholds.overMax, rev 1989; none: 1), as «Ottimizza disegno» judges with it
+const limits = { overMax: overMaxOf(doc) };
 const m0 = measurePlan(doc.objects, b.p, limits), m1 = measurePlan(res.doc.objects, a.p, limits);
 console.log(`${name}: «Ottimizza disegno» strada A in ${res.ms} ms, chiamate al motore ${res.engineCalls} (satinCentre); piano del motore ${a.ms} ms`);
 console.log(`  contatti di spigolo: usati ${res.corners.used.length} (${res.corners.used.join("; ")}), vietati dal piano vero ${res.corners.banned.length} (${res.corners.banned.join("; ")}), controlli ${res.corners.checks}`);
@@ -71,7 +71,7 @@ console.log(`  colonne cucite del tutto: ${cols.filter((o) => !miss.some((m) => 
   const netMs = Date.now() - tn;
   setLanguage("it");
   console.log(`  rete «mai peggio di oggi» (${netMs} ms): tiene ${verdict.keep === "after" ? "il dopo" : "il prima"}${verdict.by ? ` (decide ${verdict.by})` : verdict.why ? ` (${verdict.why})` : ""}`);
-  console.log(`  messaggio: ${stradaAText({ before, after, verdict, overSewnMax: limits.overSewnMax } as StradaAReport)}`);
+  console.log(`  messaggio: ${stradaAText({ before, after, verdict, overMax: limits.overMax } as StradaAReport)}`);
 }
 writeFileSync(`${OUT}/${name}.json`, JSON.stringify({ before: b.out, after: a.out }));
 writeFileSync(`${OUT}/${name}-tratti.json`, JSON.stringify({ objects: res.doc.objects, report: { ms: res.ms, engineCalls: res.engineCalls, corners: res.corners, unsewn: check, threads: res.threads } }));
