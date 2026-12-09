@@ -131,6 +131,22 @@ export function registerOptimizerSettings(): () => void {
   return () => offs.forEach((f) => f());
 }
 
+/** Strada A's design of the last «Ottimizza disegno» the net left aside, and the design it was made from. */
+let aside: { start: StitchDocument; out: StitchDocument; red: boolean } | null = null;
+
+/** «Applica lo stesso» can run: a design left aside, without a red, and the design unchanged since. */
+export const canApplyAnyway = (): boolean => !!aside && !aside.red && useStore.getState().doc === aside.start;
+
+/** «Applica lo stesso» (rev 1970): strada A's design left aside by the net, applied as one Undo step. False (nothing
+ *  done) with a red, or if the design changed since. */
+export function applyAnyway(): boolean {
+  const a = aside;
+  if (!a || !canApplyAnyway()) return false;
+  aside = null;
+  useStore.getState().commit(() => a.out);
+  return true;
+}
+
 export function install(): () => void {
   const offs = [
     registerOptimizerCommands(),
@@ -144,7 +160,14 @@ export function install(): () => void {
       run: async (doc: StitchDocument) => {
         const { doc: out, report } = await optimizeDesignAInWorker(doc, { rounds: 150, tries: 400 });
         useStore.getState().toast(stradaAText(report), "info");
-        return out;
+        // «mai peggio di oggi» (rev 1970): the design left as it is (no Undo step) unless strada A's is better; strada
+        // A's kept aside for «Applica lo stesso», not with a red
+        if (report.verdict.keep === "after") {
+          aside = null;
+          return out;
+        }
+        aside = { start: doc, out, red: report.verdict.why === "red" };
+        return null;
       },
     }),
     registerLetteringOwner((spec, doc) => ownsLettering(spec, doc)),

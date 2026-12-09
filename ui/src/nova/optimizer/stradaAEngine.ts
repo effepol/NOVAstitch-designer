@@ -5,7 +5,8 @@
 import type { PlanData, StitchDocument } from "../../types";
 import type { EngineCentre } from "./postman";
 import { optimizeDesignA, type DesignA, type StradaAParams } from "./stradaA";
-import { measurePlan } from "./planMeasure";
+import { measurePlan, unsewn } from "./planMeasure";
+import { netSide, neverWorse } from "./maiPeggio";
 
 /** The engine's calls strada A needs (wasm StitchEngine). */
 export interface StradaAEngine {
@@ -32,16 +33,22 @@ export function optimizeDesignAWith(eng: StradaAEngine, doc: StitchDocument, p: 
   return optimizeDesignA(doc, { ...p, centreOf, planOf: (d) => planWith(eng, d) });
 }
 
-/** What r's worker answers to { doc, params }: the design on strada A and the report, with before and after on the
- *  engine's plan measured with b's metro (for the message). The same in the worker and in Node's tests. */
+/** What r's worker answers to { doc, params }: strada A's design and the report, with before and after on the engine's
+ *  plan measured with b's metro, and the verdict of «mai peggio di oggi» (rev 1970, maiPeggio.ts): `keep` says which
+ *  design stays; `doc` is strada A's design all the same (for «Applica lo stesso»). The same in the worker and in Node. */
 export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; params?: StradaAParams }) {
   const a = optimizeDesignAWith(eng, data.doc, data.params ?? {});
-  const num = (d: StitchDocument) => { const m = measurePlan(d.objects, planWith(eng, d)); return { trims: m.trims, jumps: m.jumps.length, sight: m.sight }; };
+  const t0 = Date.now();
+  const pb = planWith(eng, data.doc), pa = planWith(eng, a.doc);
+  const before = netSide(measurePlan(data.doc.objects, pb)), after = netSide(measurePlan(a.doc.objects, pa));
+  const reds = unsewn({ objects: data.doc.objects, plan: pb }, { objects: a.doc.objects, plan: pa }).filter((x) => x.missing).map((x) => x.name);
+  const verdict = neverWorse(before, after, reds);
+  const netMs = Date.now() - t0;
   return {
     ok: true as const,
     doc: a.doc,
     report: {
-      before: num(data.doc), after: num(a.doc), ms: a.ms, engineCalls: a.engineCalls, corners: a.corners, outside: a.outside,
+      before, after, verdict, netMs, ms: a.ms, engineCalls: a.engineCalls + 2, corners: a.corners, outside: a.outside,
       threads: a.threads.map((t) => ({ thread: t.thread, tot: t.tot, timing: t.timing })),
     },
   };

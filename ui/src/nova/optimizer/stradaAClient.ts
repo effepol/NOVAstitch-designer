@@ -4,11 +4,17 @@
 import type { StitchDocument } from "../../types";
 import type { StradaAParams } from "./stradaA";
 import { t } from "./texts";
+import { decimal } from "../core/numbers";
+import { NET_KEYS, netChanges, type NetSide, type NetVerdict } from "./maiPeggio";
 
 export interface StradaAReport {
-  /** On the engine's plan, measured with b's metro. */
-  before: { trims: number; jumps: number; sight: number };
-  after: { trims: number; jumps: number; sight: number };
+  /** On the engine's plan, measured with b's metro: the design as it was and strada A's. */
+  before: NetSide;
+  after: NetSide;
+  /** «Mai peggio di oggi» (rev 1970): which design stays, and why. */
+  verdict: NetVerdict;
+  /** The net's own time (two plans, two measures, the sewing check; ms). */
+  netMs: number;
   ms: number;
   engineCalls: number;
   corners: { used: string[]; banned: string[]; checks: number };
@@ -30,16 +36,26 @@ export function optimizeDesignAInWorker(doc: StitchDocument, params: StradaAPara
   }).finally(() => w.terminate());
 }
 
-const mm = (x: number) => (Math.round(x * 10) / 10).toLocaleString();
+/** One measure before → after, as the message writes it (lengths in mm with one decimal). */
+const changeText = (c: { key: keyof NetSide; before: number; after: number }) => {
+  const len = NET_KEYS.find((k) => k.key === c.key)!.len;
+  const f = (v: number) => (len ? decimal(v, 1) : String(v));
+  return t(`r.net.${c.key}`, { before: f(c.before), after: f(c.after) });
+};
 
-/** The message after «Ottimizza disegno»: before → after on the engine's plan. */
+/**
+ * The message after «Ottimizza disegno» (rev 1970): what it did, before → after for every measure that changes, in
+ * the order of importance; when the design is left as it is, why first.
+ */
 export function stradaAText(r: StradaAReport): string {
-  return t("r.done", {
-    beforeTrims: r.before.trims,
-    afterTrims: r.after.trims,
-    beforeJumps: r.before.jumps,
-    afterJumps: r.after.jumps,
-    beforeSight: mm(r.before.sight),
-    afterSight: mm(r.after.sight),
-  });
+  // the length over 1 mm only when the number of pieces stays (it says the same thing again otherwise)
+  const all = netChanges(r.before, r.after);
+  const ch = all.filter((c) => c.key !== "piecesLen" || !all.some((x) => x.key === "pieces")).map(changeText);
+  const list = ch.join(" · ");
+  const first = list ? list[0].toUpperCase() + list.slice(1) : "";
+  const v = r.verdict;
+  if (v.keep === "after") return t("r.net.applied", { changes: first });
+  if (v.why === "red") return t("r.net.kept.red", { names: v.reds.join(", "), changes: list || t("r.net.none") });
+  if (v.why === "worse") return t("r.net.kept.worse", { what: t(`r.net.name.${v.by}`), changes: list });
+  return t("r.net.kept.same");
 }
