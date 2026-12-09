@@ -5,6 +5,8 @@
 // r.1987.3 strada A reads them: a design without values = the same as 1 and 1 given; overMax 0.5 = over 0.5 given
 // r.1987.4 strada A's margin under a later fill is the design's fillMargin (the passage's points under it at least
 //          that far from its border)
+// r.1999.1 strada A reads «Cucitura dritta fino a» of the design (machine.sewThrough): two columns 4 mm apart, a trim
+//          between them with 3 mm (and with none, the same), straight stitch with 5 mm
 // r.1993.1 the Machine section: the row of thresholds.overMax (default 1, advised 0.5–1.5) and fillMargin advised
 //          0.8–1.5; the row writes overMax inside thresholds, the other thresholds kept, and strada A reads it
 
@@ -96,6 +98,16 @@ const json = (d: StitchDocument) => JSON.stringify(d.objects);
   check(o.thresholds?.overMax === 0.6 && o.thresholds?.sightMax === 3 && o.thresholds?.nodeTol === 0.01 && over !== undefined && machineSettingValue(over, o) === 0.6, `r.1993.1 the row writes thresholds.overMax, the other thresholds kept (${JSON.stringify(o.thresholds)})`);
   check(overMaxOf({ ...emptyDoc(), nova: { schemaVersion: 1, optimizer: o } } as StitchDocument) === 0.6, "r.1993.1 the value written is the one strada A, the net and planMeasure read");
   off();
+}
+
+// r.1999.1
+{
+  const d0 = { ...emptyDoc(), threads: [RED], objects: [satin("A", 0, 0, 10, 0, 2), satin("B", 14, 0, 24, 0, 2)].map((o) => ({ ...o, thread: "k1" })) } as StitchDocument;
+  const withSew = (v: number) => ({ ...d0, machine: { ...d0.machine, sewThrough: v } }) as StitchDocument;
+  const kinds = (d: StitchDocument) => optimizeDesignA(d, { rounds: 3, tries: 4 }).threads.flatMap((t) => t.moves.map((m) => `${m.kind} ${m.w.toFixed(1)}`)).join(", ");
+  const none = kinds(d0), three = kinds(withSew(3)), five = kinds(withSew(5));
+  check(/trim 4\.0/.test(three) && none === three, `r.1999.1 with 3 mm (and none): a trim of 4 mm (${three}; none: ${none})`);
+  check(!/trim/.test(five) && /4\.0/.test(five), `r.1999.1 with 5 mm: straight stitch of 4 mm, no trim (${five})`);
 }
 
 done("r design values (rev 1987)");

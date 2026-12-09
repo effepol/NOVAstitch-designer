@@ -23,7 +23,7 @@
 import type { DesignObject, PlanData, StitchDocument, Vec2 } from "../../types";
 import { measurePlan, type PlanMeasure } from "./planMeasure";
 import { Graph, minWeightMatching } from "./blossom";
-import { linksOf, overMaxOf, paramsOf } from "./doc";
+import { linksOf, machineOf, overMaxOf, paramsOf } from "./doc";
 import { lettersMaps } from "../font-creator/letterMap";
 import { groupGraph } from "../satin-tools/group";
 import { asStretches, centre, engineCentres, rails, rowSnap, translate, type Centres, type EngineCentre, type Route, type RouteItem } from "./postman";
@@ -41,6 +41,11 @@ export interface StradaAParams {
    * design's fillMargin (rev 1986: prudence of strada A alone, the metro counts covered up to the border). Absent: FILL_MARGIN_BASE (1).
    */
   fillMargin?: number;
+  /**
+   * «Cucitura dritta fino a» (mm): a move up to this is sewn straight, a longer one is a trim; optimizeDesignA: the
+   * design's machine.sewThrough (rev 1999). Absent: TRIM_BASE (3).
+   */
+  sewThrough?: number;
   /**
    * Where two columns touch (m's group graph, k's letter map): a node on each column's centre line where `at` falls,
    * the column cut there (a visit may stop there), and the move between the two nodes, inside both columns.
@@ -95,7 +100,8 @@ export interface StradaACandidate { route: Route; tot: Record<string, number>; m
 export const jointId = (j: { a: string; b: string; at: Vec2 }) => `${j.a}|${j.b}|${j.at[0].toFixed(3)},${j.at[1].toFixed(3)}`;
 
 const STEP = 1; // mm between nodes along a column
-const TRIM = 3; // mm: the machine's trim distance
+// mm: «Cucitura dritta fino a» (machine.sewThrough) when the design has none (rev 1999: stradaA reads the design's, p.sewThrough)
+const TRIM_BASE = 3;
 const NODE_TOL = 0.01; // column ends this close are one node
 const TOL = 0.9; // a column's end this close to another's middle cuts it there
 const RUNLEN = 2; // mm: the longest stitch of a passage
@@ -238,6 +244,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   // rev 1928: every continuous piece over the sewing within 1 mm (was 0.8 here, a margin: the real plan decides now)
   const OVER = p.over ?? 1;
   const FILL_MARGIN = p.fillMargin ?? FILL_MARGIN_BASE;
+  const TRIM = p.sewThrough ?? TRIM_BASE;
   const timing: Record<string, number> = {};
   // --- 1. the map ---------------------------------------------------------------------------------
   // pl: the centre line the map is made on (the engine's where given); st: the study's, where the T junctions are found
@@ -1057,7 +1064,8 @@ export function optimizeDesignA(
   const t0 = Date.now();
   // the design's values (rev 1987, 1989): over the sewing allowed up to thresholds.overMax, the margin under fills
   // (fillMargin, strada A's prudence); a design without them: 1 and 1, as before. Given here, they win (tests, the bench)
-  opts = { ...opts, over: opts.over ?? overMaxOf(doc), fillMargin: opts.fillMargin ?? paramsOf(doc).fillMargin };
+  // rev 1999: «Cucitura dritta fino a» of the design (machine.sewThrough; none: 3 mm, the machine's default)
+  opts = { ...opts, over: opts.over ?? overMaxOf(doc), fillMargin: opts.fillMargin ?? paramsOf(doc).fillMargin, sewThrough: opts.sewThrough ?? machineOf(doc).sewThrough };
   const limits = { overMax: opts.over };
   // m's corner contacts (08/12, Signor Poletti): a way through only where the measure on the real plan gives the
   // passage covered. Without the engine's plan, never; with it, the route is made, planned and measured, the corners
