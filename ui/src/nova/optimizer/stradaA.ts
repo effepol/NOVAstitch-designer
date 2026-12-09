@@ -25,7 +25,7 @@ import { Graph, minWeightMatching } from "./blossom";
 import { linksOf } from "./doc";
 import { lettersMaps } from "../font-creator/letterMap";
 import { groupGraph } from "../satin-tools/group";
-import { asStretches, centre, rails, rowSnap, translate, type EngineCentre, type Route, type RouteItem } from "./postman";
+import { asStretches, centre, engineCentres, rails, rowSnap, translate, type Centres, type EngineCentre, type Route, type RouteItem } from "./postman";
 
 export interface StradaAParams {
   /** Rounds of «solve, price the late moves again» (the study ran up to 200). */
@@ -47,6 +47,8 @@ export interface StradaAParams {
   candidates?: number;
   /** Where the route must start (the end of m's contour underlay, sewn first): absent, where the walk is cheapest. */
   start?: Vec2;
+  /** The columns' centre lines (the engine's, from optimizeDesignA with the engine): absent, the study's. */
+  centres?: Centres;
 }
 
 export interface StradaAResult {
@@ -174,9 +176,15 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   const OVER = p.over ?? 1;
   const timing: Record<string, number> = {};
   // --- 1. the map ---------------------------------------------------------------------------------
-  type Col = { pl: Vec2[]; id: string; u?: number; v?: number; w?: number };
+  // pl: the centre line the map is made on (the engine's where given); st: the study's, where the T junctions are found
+  // as before (two of its 24 points away from the ends), then pl is cut at its point nearest the study's cut
+  type Col = { pl: Vec2[]; st: Vec2[]; id: string; u?: number; v?: number; w?: number };
   let edges: Col[] = [];
-  for (const o of satins) { const c = centre(o); if (c) edges.push({ pl: c, id: o.id }); }
+  const centreOf = p.centres ?? centre;
+  for (const o of satins) {
+    const st = centre(o), c = centreOf(o);
+    if (st && c) edges.push({ pl: c, st, id: o.id });
+  }
   if (!edges.length) return null;
   // T junctions: a column's end on another column's middle splits that one there
   for (let pass = 0; pass < 3; pass++) {
@@ -185,11 +193,20 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       let cut: number | null = null;
       for (const f of edges) {
         if (f === e) continue;
-        for (const q of [f.pl[0], f.pl[f.pl.length - 1]])
-          for (let i = 2; i < e.pl.length - 2; i++) if (d2(q, e.pl[i]) < TOL && cut === null) cut = i;
+        for (const q of [f.st[0], f.st[f.st.length - 1]])
+          for (let i = 2; i < e.st.length - 2; i++) if (d2(q, e.st[i]) < TOL && cut === null) cut = i;
       }
-      if (cut !== null) next.push({ ...e, pl: e.pl.slice(0, cut + 1) }, { ...e, pl: e.pl.slice(cut) });
-      else next.push(e);
+      if (cut !== null) {
+        // pl cut where the study's cut point falls on it (a point added there if none is)
+        let bd = Infinity, bi = 1, bp: Vec2 = e.st[cut];
+        for (let i = 1; i < e.pl.length; i++) {
+          const r = proj(e.st[cut], [e.pl[i - 1], e.pl[i]]), dd = d2(r, e.st[cut]);
+          if (dd < bd) (bd = dd), (bi = i), (bp = r);
+        }
+        const a = d2(bp, e.pl[bi - 1]) < 1e-9 && bi > 1 ? e.pl.slice(0, bi) : [...e.pl.slice(0, bi), bp];
+        const b = d2(bp, e.pl[bi]) < 1e-9 && bi < e.pl.length - 1 ? e.pl.slice(bi) : [bp, ...e.pl.slice(bi)];
+        next.push({ ...e, pl: a, st: e.st.slice(0, cut + 1) }, { ...e, pl: b, st: e.st.slice(cut) });
+      } else next.push(e);
     }
     if (next.length === edges.length) break;
     edges = next;
@@ -813,7 +830,14 @@ function designOnce(
   const docJson = opts.centreOf ? JSON.stringify(doc) : "";
   const outside: DesignA["outside"] = { satinCentre: { n: 0, ms: 0 }, stretches: { n: 0, ms: 0 }, plan: { n: 0, ms: 0 }, measure: { n: 0, ms: 0 } };
   const timed = <T>(k: keyof DesignA["outside"], f: () => T): T => { const t = Date.now(); const r = f(); outside[k].n++; outside[k].ms += Date.now() - t; return r; };
-  const snap = opts.centreOf ? rowSnap((id) => { engineCalls++; return timed("satinCentre", () => opts.centreOf!(docJson, id)); }) : undefined;
+  // the engine's centre of a column, asked once: for the rows (rowSnap) and as the centre line of route and visits
+  const asked = new Map<string, EngineCentre | null>();
+  const ask = (id: string) => {
+    if (!asked.has(id)) { engineCalls++; asked.set(id, timed("satinCentre", () => opts.centreOf!(docJson, id))); }
+    return asked.get(id)!;
+  };
+  const snap = opts.centreOf ? rowSnap(ask) : undefined;
+  const centres: Centres | undefined = opts.centreOf ? engineCentres(ask) : undefined;
   // per thread: the objects that stay, and the route's candidates (made into visits and passages when asked)
   const parts: { fixed: DesignObject[]; r: StradaAResult | null; satins: DesignObject[]; th: string; made: Map<number, DesignObject[]>; pick: number }[] = [];
   for (const th of threads) {
@@ -843,13 +867,13 @@ function designOnce(
       if (u && u.length && mine.some((o) => underlays.has(o.id))) start = u[u.length - 1];
     }
     for (const m of lettered.length ? lettersMaps(lettered) ?? [] : []) for (const j of m.joints) joints.push({ a: j.a, b: j.b, at: j.at });
-    const r = satins.length ? stradaA(satins, { ...opts, joints, start, candidates: opts.planOf ? (opts.candidates ?? 12) : 1 }) : null;
+    const r = satins.length ? stradaA(satins, { ...opts, joints, start, centres, candidates: opts.planOf ? (opts.candidates ?? 12) : 1 }) : null;
     parts.push({ fixed: out, r, satins, th, made: new Map(), pick: 0 });
   }
   const objectsOf = (q: (typeof parts)[number], i: number): DesignObject[] => {
     if (!q.r) return q.satins;
     let m = q.made.get(i);
-    if (!m) { const r = q.r; m = timed("stretches", () => asStretches(doc, translate(doc, r.candidates[i].route), snap) as DesignObject[]); q.made.set(i, m); }
+    if (!m) { const r = q.r; m = timed("stretches", () => asStretches(doc, translate(doc, r.candidates[i].route, centres), snap, centres) as DesignObject[]); q.made.set(i, m); }
     return m;
   };
   const docOf = () => ({ ...doc, objects: parts.flatMap((q) => [...q.fixed, ...objectsOf(q, q.pick)]) });

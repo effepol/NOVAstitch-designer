@@ -119,6 +119,94 @@ export function centre(o: DesignObject): Vec2[] | null {
   return A.map((p, i) => [(p[0] + B[i][0]) / 2, (p[1] + B[i][1]) / 2]);
 }
 
+/** A column's centre line: the study's (`centre`), or the engine's (`engineCentres`). */
+export type Centres = ((o: DesignObject) => Vec2[] | null) & { engine?: Set<string> };
+
+/**
+ * The engine's centre of each column (module 0's satinCentre) as the centre line of the route and of the visits
+ * (08/12, the 2.69 mm passage in sight in the spiral of 03/04: the study's centre, 24 points of the rails paired by
+ * length fraction, went up to 1.6 mm off the line the engine sews on tight turns; a passage hidden «along the centre»
+ * came out of the column). Turned to run like the study's (same ends: checked on 01, 03, 04, 13), thinned to
+ * 0.005 mm; a column the engine has no centre for keeps the study's.
+ */
+/** How far the study's centre may go off the engine's before the engine's is taken (mm). */
+const OFF = 0.2;
+
+export function engineCentres(centreOf: (id: string) => EngineCentre | null): Centres {
+  const cache = new Map<string, Vec2[] | null>();
+  const engine = new Set<string>();
+  const f: Centres = (o) => {
+    if (cache.has(o.id)) return cache.get(o.id)!;
+    const m = centre(o);
+    const e = centreOf(o.id);
+    let c: Vec2[] | null = m;
+    if (m && e && e.points.length >= 2) {
+      let p = thin(e.points.map((q): Vec2 => [q[0], q[1]]), 0.02);
+      if (d(p[0], m[m.length - 1]) + d(p[p.length - 1], m[0]) < d(p[0], m[0]) + d(p[p.length - 1], m[m.length - 1]))
+        p = p.reverse();
+      // only where the study's centre goes off the engine's (curved columns): elsewhere the study's, as before
+      let off = 0;
+      for (let i = 1; i < m.length; i++)
+        for (let k = 0; k <= 4; k++) {
+          const q: Vec2 = [m[i - 1][0] + ((m[i][0] - m[i - 1][0]) * k) / 4, m[i - 1][1] + ((m[i][1] - m[i - 1][1]) * k) / 4];
+          let dd = Infinity;
+          for (let j = 1; j < p.length && dd > OFF; j++) dd = Math.min(dd, segDist(q, p[j - 1], p[j]));
+          off = Math.max(off, dd);
+        }
+      // the same ends as the study's: the nodes where columns meet stay the same
+      if (off > OFF && d(p[0], m[0]) < 0.05 && d(p[p.length - 1], m[m.length - 1]) < 0.05) {
+        p[0] = m[0];
+        p[p.length - 1] = m[m.length - 1];
+        c = p;
+        engine.add(o.id);
+      }
+    }
+    cache.set(o.id, c);
+    return c;
+  };
+  f.engine = engine;
+  return f;
+}
+
+/** Douglas–Peucker: the points of a line kept where it bends by more than `tol`. */
+function thin(p: Vec2[], tol: number): Vec2[] {
+  if (p.length < 3) return p;
+  const keep = new Array<boolean>(p.length).fill(false);
+  keep[0] = keep[p.length - 1] = true;
+  const stack: [number, number][] = [[0, p.length - 1]];
+  while (stack.length) {
+    const [a, b] = stack.pop()!;
+    let far = -1, fd = tol;
+    for (let i = a + 1; i < b; i++) {
+      const dd = segDist(p[i], p[a], p[b]);
+      if (dd > fd) (fd = dd), (far = i);
+    }
+    if (far >= 0) {
+      keep[far] = true;
+      stack.push([a, far], [far, b]);
+    }
+  }
+  return p.filter((_, i) => keep[i]);
+}
+
+/** The point of a line nearest q. */
+function nearestOn(pl: Vec2[], q: Vec2): Vec2 {
+  let best: Vec2 = pl[0], bd = Infinity;
+  for (let i = 1; i < pl.length; i++) {
+    const a = pl[i - 1], b = pl[i], dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy;
+    const t = L ? Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L)) : 0;
+    const r: Vec2 = [a[0] + t * dx, a[1] + t * dy];
+    if (d(r, q) < bd) (bd = d(r, q)), (best = r);
+  }
+  return best;
+}
+
+function segDist(q: Vec2, a: Vec2, b: Vec2): number {
+  const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy;
+  const t = L ? Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L)) : 0;
+  return Math.hypot(q[0] - a[0] - t * dx, q[1] - a[1] - t * dy);
+}
+
 /** Where q falls along a centre line: u in [0, 1] (index space, = the rails' length fraction), and how far. */
 function place(c: Vec2[], q: Vec2): { u: number; dist: number } {
   let best = { u: 0, dist: Infinity };
@@ -202,11 +290,11 @@ export interface Translation {
 }
 
 /** The route as visits and passages, in sewing order. */
-export function translate(doc: StitchDocument, R: Route): Translation {
+export function translate(doc: StitchDocument, R: Route, centres: Centres = centre): Translation {
   const cols: { k: number; c: Vec2[] }[] = [];
   doc.objects.forEach((o, k) => {
     if (o.stitch.type !== "satin") return;
-    const c = centre(o);
+    const c = centres(o);
     if (c) cols.push({ k, c });
   });
   const unplaced: number[] = [];
@@ -340,7 +428,12 @@ export function translate(doc: StitchDocument, R: Route): Translation {
       if (r) {
         const w = prev.to - Math.floor(prev.to);
         const u = prev.to > 0 && w < 1e-9 ? 1 : w;
-        const ends = r.map((rail) => at(rail, u * plen(rail)));
+        // with the engine's centre, u is no length fraction of the rails: the rail points nearest the centre's point
+        const cq = cols.find((x) => x.k === prev.k)?.c;
+        const ends =
+          !centres.engine?.has(doc.objects[prev.k].id) || !cq
+            ? r.map((rail) => at(rail, u * plen(rail)))
+            : r.map((rail) => nearestOn(rail, centreAt(cq, u)));
         const ex =
           d(ends[0], it.exit) <= d(ends[1], it.exit) ? ends[0] : ends[1];
         prev.exit = ex;
@@ -384,7 +477,7 @@ export interface EngineCentre {
  */
 export function rowSnap(centreOf: (id: string) => EngineCentre | null) {
   const cache = new Map<string, EngineCentre | null>();
-  return (id: string, q: Vec2, end: boolean, toward?: Vec2): Vec2 => {
+  return (id: string, q: Vec2, end: boolean, toward?: Vec2, seam = false): Vec2 => {
     if (!cache.has(id)) cache.set(id, centreOf(id));
     const c = cache.get(id);
     if (!c || c.points.length < 2) return q;
@@ -411,7 +504,11 @@ export function rowSnap(centreOf: (id: string) => EngineCentre | null) {
     };
     let s = proj(q);
     if (end) s = s < c.total / 2 ? 0 : c.total;
-    else if (c.ring && (s < 1e-3 || s > c.total - 1e-3)) {
+    else if (c.ring && seam) {
+      // a ring's seam end (1e-4 of the column inside its arc): on the engine's seam, a hair inside on its own side, no
+      // row moved (08/12, the O of HOTEL: read as a middle end, each half lost the row next to the seam)
+      s = s < c.total / 2 ? 1e-4 * c.total : c.total - 1e-4 * c.total;
+    } else if (c.ring && (s < 1e-3 || s > c.total - 1e-3)) {
       // a seam end (1e-4 inside its arc): kept on its side
     } else {
       const rows = [...c.rows].sort((x, y) => x - y);
@@ -449,6 +546,7 @@ export function asStretches(
   doc: StitchDocument,
   t: Translation,
   snap?: ReturnType<typeof rowSnap>,
+  centres: Centres = centre,
 ): (DesignObject & {
   span?: { from: Vec2; to: Vec2; underlay: "own" | "none" };
   visitOf?: string;
@@ -484,8 +582,9 @@ export function asStretches(
       const at = (u: number, joint = false) => {
         const q = centreAt(c, u);
         const toward = joint && first ? centreAt(c, first.from) : undefined;
+        const w = u - Math.floor(u);
         return snap
-          ? snap(o.id, q, !loop && (u < 1e-3 || u > 1 - 1e-3), toward)
+          ? snap(o.id, q, !loop && (u < 1e-3 || u > 1 - 1e-3), toward, loop && ((w > 1e-6 && w < 1e-3) || (w < 1 - 1e-6 && w > 1 - 1e-3)))
           : q;
       };
       return {
@@ -501,6 +600,7 @@ export function asStretches(
       };
     },
     true,
+    centres,
   );
   // a visit shorter than the space between two rows holds no row once its ends are between rows (from = to):
   // the rows around it are its neighbours'; it is left out (with the engine's rows only)
@@ -553,6 +653,7 @@ function objectsOf<T extends DesignObject>(
   visit: (o: DesignObject, v: Visit, c: Vec2[]) => T,
   /** Passages after a visit start at their second node (the engine ends the visit on its last row, toward it). */
   fromRow = false,
+  centres: Centres = centre,
 ): (T | DesignObject)[] {
   const running = doc.objects.find((o) => o.stitch.type === "running");
   const out: (T | DesignObject)[] = [];
@@ -590,7 +691,7 @@ function objectsOf<T extends DesignObject>(
       const o = doc.objects[s.k];
       lastText = o;
       out.push({
-        ...visit(o, s, centre(o)!),
+        ...visit(o, s, centres(o)!),
         id: `${o.id}-v${++nv}`,
         link: "join",
       });
