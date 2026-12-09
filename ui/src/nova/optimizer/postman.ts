@@ -746,9 +746,9 @@ function objectsOf<T extends DesignObject>(
         ...like,
         id: `${like.id}-rp${++np}`,
         name: `${like.name} · passaggio`,
-        // a fill is no straight stitch: with no running object in the design, a passage copied from a fill is the
-        // default running stitch (a column's own stitch as before)
-        stitch: running ? running.stitch : like.stitch.type === "fill" ? defaultStitch("running") : like.stitch,
+        // a passage is a running object (contract rev 1888): the design's running stitch, or with no running object
+        // the default running stitch (a copy of a column's or a fill's stitch would sew a satin or a fill on the line)
+        stitch: running ? running.stitch : defaultStitch("running"),
         paths: [{ closed: false, nodes: line(s).map((p) => ({ p })) }],
         start: undefined,
         end: undefined,
