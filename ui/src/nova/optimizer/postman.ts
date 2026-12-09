@@ -537,9 +537,11 @@ export function rowSnap(centreOf: (id: string) => EngineCentre | null) {
     let s = proj(q);
     if (end) s = s < c.total / 2 ? 0 : c.total;
     else if (c.ring && seam) {
-      // a ring's seam end (1e-4 of the column inside its arc): on the engine's seam, a hair inside on its own side, no
-      // row moved (08/12, the O of HOTEL: read as a middle end, each half lost the row next to the seam)
-      s = s < c.total / 2 ? 1e-4 * c.total : c.total - 1e-4 * c.total;
+      // a ring's seam end (1e-4 of the column inside its arc): on the engine's seam row exactly, s = 0 or s = total on
+      // its own side, no row moved (08/12, the O of HOTEL: read as a middle end, each half lost the row next to the seam).
+      // Rev 1990 (Signor Poletti, b's patch: the frame's corner): 1e-4 inside, the engine began the visit at the row
+      // after the seam and ended the other one at the row before it, and the seam's row was sewn by neither
+      s = s < c.total / 2 ? 0 : c.total;
     } else if (c.ring && (s < 1e-3 || s > c.total - 1e-3)) {
       // a seam end (1e-4 inside its arc): kept on its side
     } else {
