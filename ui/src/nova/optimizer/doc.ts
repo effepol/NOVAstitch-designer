@@ -42,6 +42,7 @@ import {
   type OptimizerParams,
 } from "./params";
 import { t } from "./texts";
+import { append } from "./lists";
 
 // --- the record in the design (nsd.schema.json, nova.optimizations; agreed with module a) ---------------
 
@@ -584,11 +585,11 @@ export function applyRoute(
       continue;
     }
     if (!placed) {
-      objects.push(...block);
+      append(objects, block);
       placed = true;
     }
   }
-  if (!placed) objects.push(...block);
+  if (!placed) append(objects, block);
   const ids = made.map((o) => o.id);
   const idSet = new Set(ids);
   const kept = optimizationsOf(doc).filter(

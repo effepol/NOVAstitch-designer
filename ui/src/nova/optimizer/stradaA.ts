@@ -7,7 +7,8 @@
 // graph, k's letter map: head on head, head on side, crossings) both are cut there and joined by a move inside
 // both. A route with a fixed start (m's contour underlay sewn first) starts there. Between any two points up to 3 mm
 // apart a straight move: covered when columns lie all along it (free if they are sewn after it), in sight
-// otherwise; farther, only between column ends, with a trim. A column may be walked more than once: the walks
+// otherwise; between two columns the 3 mm are measured on their rails, where the needle leaves and enters (rev 1980);
+// farther, only between column ends, with a trim. A column may be walked more than once: the walks
 // before the last are hidden runs under it, the last sews it; so a column can be sewn in several visits.
 //
 // The calculation (the postman's, as in the study):
@@ -26,6 +27,7 @@ import { linksOf } from "./doc";
 import { lettersMaps } from "../font-creator/letterMap";
 import { groupGraph } from "../satin-tools/group";
 import { asStretches, centre, engineCentres, rails, rowSnap, translate, type Centres, type EngineCentre, type Route, type RouteItem } from "./postman";
+import { append } from "./lists";
 
 export interface StradaAParams {
   /** Rounds of «solve, price the late moves again» (the study ran up to 200). */
@@ -467,10 +469,50 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     if (dd > TRIM) continue;
     baseConns.push({ u: i, v: j, w: dd, key: `${i}-${j}`, pl: [a, b], cov: dd < 1e-6 ? null : covers(a, b) });
   }
+  // rev 1980 («cucitura dritta fino a» between shapes, rule 1935): between two columns the threshold is measured where
+  // the needle really leaves one and enters the other, on their rails, not between their centre lines (the patch:
+  // letters 0.7–2.5 mm apart had their centres 3.0–4.6 mm apart, and only a trim between them). A column's node has
+  // the two rail points of the rung through it (as the judge's exit point); between nodes of two different columns the
+  // nearest pair of them counts. The moves this adds (centres farther than TRIM, rail points within it) come after the
+  // others, so a design with none keeps its moves as they were, in order; between them no trim
+  const railsAt = new Map<number, { col: string; r: [Vec2, Vec2] }[]>();
+  const satById = new Map(sat.map((s) => [s.id, s]));
+  for (const g of segs) {
+    const s = g.fill ? undefined : satById.get(g.col);
+    if (!s || s.rings) continue;
+    for (const k of [g.u, g.v]) {
+      const l = railsAt.get(k) ?? railsAt.set(k, []).get(k)!;
+      if (!l.some((x) => x.col === g.col)) l.push({ col: g.col, r: [proj(nodes[k].p, s.x), proj(nodes[k].p, s.y)] });
+    }
+  }
+  const railGap = (i: number, j: number): number => {
+    let m = Infinity;
+    for (const a of railsAt.get(i) ?? []) for (const b of railsAt.get(j) ?? []) if (a.col !== b.col) for (const p of a.r) for (const q of b.r) m = Math.min(m, d2(p, q));
+    return m;
+  };
+  let half = 0;
+  for (const [k, l] of railsAt) for (const { r } of l) for (const q of r) half = Math.max(half, d2(nodes[k].p, q));
+  const REACH = TRIM + 2 * half;
+  const G2 = new Map<string, number[]>();
+  const railNodes = [...railsAt.keys()].sort((x, y) => x - y);
+  for (const i of railNodes) { const k = `${Math.floor(nodes[i].p[0] / REACH)},${Math.floor(nodes[i].p[1] / REACH)}`; (G2.get(k) ?? G2.set(k, []).get(k)!).push(i); }
+  const byRails = new Set<string>();
+  for (const i of railNodes) {
+    const [cx, cy] = [Math.floor(nodes[i].p[0] / REACH), Math.floor(nodes[i].p[1] / REACH)];
+    const js: number[] = [];
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (const j of G2.get(`${cx + dx},${cy + dy}`) ?? []) if (j > i) js.push(j);
+    for (const j of js.sort((x, y) => x - y)) {
+      const a = nodes[i].p, b = nodes[j].p, dd = d2(a, b);
+      if (dd <= TRIM || railGap(i, j) > TRIM) continue;
+      baseConns.push({ u: i, v: j, w: dd, key: `${i}-${j}`, pl: [a, b], cov: covers(a, b) });
+      byRails.add(`${i}-${j}`);
+    }
+  }
+  timing.railMoves = byRails.size;
   const junctions = nodes.flatMap((n, i) => (n.junction ? [i] : []));
   for (let x = 0; x < junctions.length; x++) for (let y = x + 1; y < junctions.length; y++) {
     const i = junctions[x], j = junctions[y], dd = d2(nodes[i].p, nodes[j].p);
-    if (dd > TRIM) baseConns.push({ u: Math.min(i, j), v: Math.max(i, j), w: dd, key: `${Math.min(i, j)}-${Math.max(i, j)}`, pl: [nodes[i].p, nodes[j].p], cov: null, trim: true });
+    if (dd > TRIM && !byRails.has(`${Math.min(i, j)}-${Math.max(i, j)}`)) baseConns.push({ u: Math.min(i, j), v: Math.max(i, j), w: dd, key: `${Math.min(i, j)}-${Math.max(i, j)}`, pl: [nodes[i].p, nodes[j].p], cov: null, trim: true });
   }
   // the fills: from every node up to TRIM from the outline (or inside it) a move to the hub, entering FILL_SE inside;
   // the way across under the fill is priced as from the entry to the hub's middle (`inner`, covered: the fill is sewn
@@ -720,7 +762,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       let best = -1;
       for (let j = 0; j < N; j++) if (foreign(j) && (best < 0 || dist[j] < dist[best])) best = j;
       const walk = back(by, best);
-      used.push(...walk);
+      append(used, walk);
       for (const e of walk) c[f(e.u)] = f(e.v);
     }
     timing.join = (timing.join ?? 0) + Date.now() - tS;
@@ -748,7 +790,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     timing.paths = (timing.paths ?? 0) + tM - tP;
     const M = minWeightMatching(g).map(([a, b]) => (a < b ? [a, b] : [b, a])).sort((x, y) => x[0] - y[0] || x[1] - y[1]);
     const ends: number[] = [];
-    for (const [a, b] of M) { if (b >= n) ends.push(a); else used.push(...back(BY[a], odd[b])); }
+    for (const [a, b] of M) { if (b >= n) ends.push(a); else append(used, back(BY[a], odd[b])); }
     timing.match = (timing.match ?? 0) + Date.now() - tM;
     let S = odd.length ? odd[ends[0]] : segs[0].u, Eend = odd.length ? odd[ends[1]] : segs[0].u;
     if (sFix !== null) (S = sFix), (Eend = odd[ends[0]]);
@@ -1085,11 +1127,11 @@ function designOnce(
     const fills = mine.filter((o) => o.stitch.type === "fill" && !o.locked && !o.start && !o.end && !underlays.has(o.id) && !links.has(o.id) && o.paths.some((q) => q.closed && q.nodes.length >= 3));
     const fillSet = new Set(fills.map((o) => o.id));
     const later = doc.objects.filter((o) => o.visible !== false && threads.indexOf(o.thread) > ti).flatMap((o) => { const c = coverOf(o); return c ? [c] : []; });
-    out.push(...mine.filter((o) => underlays.has(o.id)));
+    append(out, mine.filter((o) => underlays.has(o.id)));
     // the font's travel runs (k's map) go: the route makes its own passages (-rpN)
     const lettered = mine.filter((o) => o.text?.letter !== undefined);
     const travel = new Set((lettered.length ? lettersMaps(lettered) ?? [] : []).flatMap((m) => m.travel.map((t) => t.id)));
-    out.push(...mine.filter((o) => !underlays.has(o.id) && !links.has(o.id) && !travel.has(o.id) && o.stitch.type !== "satin" && !fillSet.has(o.id)));
+    append(out, mine.filter((o) => !underlays.has(o.id) && !links.has(o.id) && !travel.has(o.id) && o.stitch.type !== "satin" && !fillSet.has(o.id)));
     // the contacts between columns: m's «Dividi e dirigi» groups and k's letters (rev 1920 bis: head on side, side on
     // side and crossings are nodes of the map, not only coinciding ends)
     const joints: { a: string; b: string; at: Vec2; corner?: boolean }[] = [];
@@ -1137,7 +1179,7 @@ function designOnce(
   for (const q of parts) {
     if (!q.r) continue;
     const c = q.r.candidates[q.pick];
-    used.push(...c.corners);
+    append(used, c.corners);
     report.push({ thread: q.th, columns: q.satins.length, fills: q.fills.length, nodes: q.r.nodes, tot: c.tot, timing: { ...q.r.timing, candidates: q.r.candidates.length, chosen: q.pick }, moves: c.moves, roundsLog: q.r.roundsLog });
   }
   return { doc: docOf(), threads: report, engineCalls: engineCalls + planned, used, outside };

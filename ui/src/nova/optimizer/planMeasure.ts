@@ -15,6 +15,7 @@
 //   bench's metro.mjs, rev 1906: the bit where a stitch leaves the column it just finished).
 
 import { FLAG, type DesignObject, type PlanData, type Vec2 } from "../../types";
+import { append, maxOf, minOf } from "./lists";
 
 export interface PlanMeasure {
   trims: number;
@@ -147,10 +148,10 @@ function shapesOf(objects: readonly DesignObject[], plan: PlanData): Shape[] {
         tris.push({
           t,
           box: [
-            Math.min(...xs) - FILO,
-            Math.min(...ys) - FILO,
-            Math.max(...xs) + FILO,
-            Math.max(...ys) + FILO,
+            minOf(xs) - FILO,
+            minOf(ys) - FILO,
+            maxOf(xs) + FILO,
+            maxOf(ys) + FILO,
           ],
         });
       }
@@ -552,7 +553,7 @@ export function unsewn(
     for (const j of ks) {
       const idx = tA.get(j);
       if (!idx) continue;
-      found.push(...idx.filter((i) => !tie(after, i)).map((i) => at(after, i)));
+      append(found, idx.filter((i) => !tie(after, i)).map((i) => at(after, i)));
       if (!pl) continue;
       for (const i of [idx[0] - 1, idx.at(-1)! + 1])
         if (i >= 0 && i < after.plan.flags.length && !(after.plan.flags[i] & (CMD | FLAG.TIE)) && onCol(at(after, i), pl)) found.push(at(after, i));

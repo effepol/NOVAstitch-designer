@@ -1,0 +1,85 @@
+// Module r: «mai peggio di oggi» for strada A (Signor Poletti, rev 1970). The design as it is (before) and strada A's
+// design (after) are planned by the engine and measured with b's metro; after is kept only if it is better:
+// 0. a red of the sewing check (unsewn, rev 1966) in after: after never;
+// 1. pieces over the sewing beyond 1 mm: their number, then their length;
+// 2. trims; 3. jumps without a trim; 4. straight stitch in sight; 5. over the sewing allowed.
+// The first measure that differs decides; lengths are equal within 0.1 mm (the step b's metro writes them with). All
+// equal: before is kept (no change, no Undo step). Yellows are left out.
+
+import type { PlanMeasure } from "./planMeasure";
+
+/** The measures the net compares, on the engine's plan with b's metro. */
+export interface NetSide {
+  /** Pieces over the sewing longer than 1 mm. */
+  pieces: number;
+  /** Their length (mm): the over not allowed. */
+  piecesLen: number;
+  trims: number;
+  /** Jumps without a trim. */
+  jumps: number;
+  /** Straight stitch in sight (mm). */
+  sight: number;
+  /** Over the sewing allowed (mm). */
+  overOk: number;
+}
+
+/** The measures in the order of importance; `len`: compared within TOL, written in mm. */
+export const NET_KEYS: readonly { key: keyof NetSide; len: boolean }[] = [
+  { key: "pieces", len: false },
+  { key: "piecesLen", len: true },
+  { key: "trims", len: false },
+  { key: "jumps", len: false },
+  { key: "sight", len: true },
+  { key: "overOk", len: true },
+];
+
+/** Lengths equal within this (mm). */
+export const NET_TOL = 0.1;
+/** A piece over the sewing is not allowed beyond this (mm, rev 1928; planMeasure's OVER_PIECE). */
+const PIECE = 1.0;
+
+export function netSide(m: PlanMeasure): NetSide {
+  const long = m.pieces.filter((p) => p.length > PIECE + 1e-9);
+  return {
+    pieces: long.length,
+    piecesLen: m.overNotAllowed,
+    trims: m.trims,
+    jumps: m.jumps.length,
+    sight: m.sight,
+    overOk: m.overAllowed,
+  };
+}
+
+/** The value as compared and written: counts as they are, lengths to the tenth of a millimetre. */
+export const netValue = (s: NetSide, key: keyof NetSide): number => {
+  const v = s[key];
+  return NET_KEYS.find((k) => k.key === key)!.len ? Math.round(v * 10) / 10 : v;
+};
+
+export interface NetVerdict {
+  /** Which design stays. */
+  keep: "after" | "before";
+  /** Why before stays: a red in after, a measure worse in after, or nothing better. */
+  why?: "red" | "worse" | "same";
+  /** The measure that decided (when one did). */
+  by?: keyof NetSide;
+  /** The columns or objects red in after (names). */
+  reds: string[];
+}
+
+const differs = (a: number, b: number, len: boolean) => (len ? Math.abs(a - b) > NET_TOL + 1e-9 : a !== b);
+
+/** Before or after (see the head of this file). */
+export function neverWorse(before: NetSide, after: NetSide, reds: readonly string[] = []): NetVerdict {
+  if (reds.length) return { keep: "before", why: "red", reds: [...reds] };
+  for (const { key, len } of NET_KEYS) {
+    if (!differs(before[key], after[key], len)) continue;
+    return after[key] < before[key] ? { keep: "after", by: key, reds: [] } : { keep: "before", why: "worse", by: key, reds: [] };
+  }
+  return { keep: "before", why: "same", reds: [] };
+}
+
+/** The measures that change from before to after, in the order of importance (for the message). */
+export function netChanges(before: NetSide, after: NetSide): { key: keyof NetSide; before: number; after: number }[] {
+  return NET_KEYS.filter(({ key, len }) => differs(before[key], after[key], len)).map(({ key }) => ({ key, before: netValue(before, key), after: netValue(after, key) }));
+}

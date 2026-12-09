@@ -12,6 +12,9 @@ import { benchNumbers, emptyNumbers, measurePlan, unsewn } from "./planMeasure";
 import { StitchEngine } from "../../wasm/pkg/filum_wasm";
 import type { EngineCentre } from "./postman";
 import { optimizeDesignA } from "./stradaA";
+import { netSide, neverWorse } from "./maiPeggio";
+import { stradaAText, type StradaAReport } from "./stradaAClient";
+import { setLanguage } from "../core/i18n";
 
 const [NSD, OUT, ROUNDS, TRIES] = (globalThis as unknown as { process: { argv: string[] } }).process.argv.slice(2);
 const name = NSD.replace(/^.*\//, "").replace(/\.nsd$/, "");
@@ -55,5 +58,17 @@ const miss = check.filter((m) => m.missing), one = check.filter((m) => !m.missin
 const cols = doc.objects.filter((o) => o.stitch.type === "satin" && o.visible !== false);
 const r2 = (v: number) => v.toFixed(2);
 console.log(`  colonne cucite del tutto: ${cols.filter((o) => !miss.some((m) => m.id === o.id)).length} su ${cols.length}${miss.length ? "; MANCA: " + miss.map((m) => `${m.name} (${m.id}) visite ${m.visits}, punti non ritrovati ${m.lost.length}/${m.points}: ${m.lost.slice(0, 6).map((q) => `${r2(q[0])};${r2(q[1])}`).join(" ")}`).join("; ") : ""}${one.length ? "; un punto non ritrovato (giallo): " + one.map((m) => `${m.name} ${r2(m.lost[0][0])};${r2(m.lost[0][1])}`).join(", ") : ""}`);
+// «mai peggio di oggi» (rev 1970): the net's verdict and the message as the program writes it
+{
+  // the net's own cost in the program (stradaAAnswer): the two plans, the two measures and the sewing check again
+  const tn = Date.now();
+  const p0 = planOf(doc), p1 = planOf(res.doc);
+  const again = unsewn({ objects: doc.objects, plan: p0 }, { objects: res.doc.objects, plan: p1 }).filter((m) => m.missing);
+  const before = netSide(measurePlan(doc.objects, p0)), after = netSide(measurePlan(res.doc.objects, p1)), verdict = neverWorse(before, after, again.map((m) => m.name));
+  const netMs = Date.now() - tn;
+  setLanguage("it");
+  console.log(`  rete «mai peggio di oggi» (${netMs} ms): tiene ${verdict.keep === "after" ? "il dopo" : "il prima"}${verdict.by ? ` (decide ${verdict.by})` : verdict.why ? ` (${verdict.why})` : ""}`);
+  console.log(`  messaggio: ${stradaAText({ before, after, verdict } as StradaAReport)}`);
+}
 writeFileSync(`${OUT}/${name}.json`, JSON.stringify({ before: b.out, after: a.out }));
 writeFileSync(`${OUT}/${name}-tratti.json`, JSON.stringify({ objects: res.doc.objects, report: { ms: res.ms, engineCalls: res.engineCalls, corners: res.corners, unsewn: check, threads: res.threads } }));

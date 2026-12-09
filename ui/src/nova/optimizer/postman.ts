@@ -18,6 +18,7 @@
 
 import type { DesignObject, StitchDocument, SubPath, Vec2 } from "../../types";
 import { defaultStitch } from "../../lib/geometry";
+import { append, maxOf, minOf } from "./lists";
 
 const d = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const plen = (pl: Vec2[]) =>
@@ -98,7 +99,15 @@ function railPick(P: Vec2[][]): Vec2[][] {
 
 /** A satin's two rails (picked as the engine does, the second turned to run with the first). */
 export function rails(o: DesignObject): [Vec2[], Vec2[]] | null {
-  const r = railPick(o.paths.map((p) => p.nodes.map((n) => n.p)));
+  // a path closed by its flag, its first node not repeated (rev 1977, the border of the patch: a ring the study saw
+  // open, three sides, and its one visit lost): read as the same path with its first node repeated, as the engine
+  // sews it, so the centre line, the route and the visits treat it as every other ring
+  const r = railPick(
+    o.paths.map((p) => {
+      const q = p.nodes.map((n) => n.p);
+      return p.closed && q.length > 2 && d(q[0], q[q.length - 1]) >= 0.01 ? [...q, q[0]] : q;
+    }),
+  );
   if (r.length < 2) return null;
   let [a, b] = r;
   if (
@@ -342,7 +351,7 @@ export function translate(doc: StitchDocument, R: Route, centres: Centres = cent
       last.why === why &&
       d(last.line[last.line.length - 1], l[0]) < 0.01
     ) {
-      last.line.push(...l.slice(1));
+      append(last.line, l.slice(1));
       last.items.push(item);
     } else steps.push({ type: "passage", line: [...l], why, items: [item] });
     pos = l[l.length - 1];
@@ -362,8 +371,8 @@ export function translate(doc: StitchDocument, R: Route, centres: Centres = cent
     open = null;
     const dir = us.reduce((s, [a, b]) => s + (b - a), 0) >= 0 ? 1 : -1;
     const all = us.flat();
-    const from = dir > 0 ? Math.min(...all) : Math.max(...all);
-    const to = dir > 0 ? Math.max(...all) : Math.min(...all);
+    const from = dir > 0 ? minOf(all) : maxOf(all);
+    const to = dir > 0 ? maxOf(all) : minOf(all);
     gapTo(centreAt(c, from));
     // on a closed column a visit across the seam (u = 0 = 1) is split there: each piece has its own from and to,
     // so the stretch is never ambiguous (a whole ring would have from = to); pieces in [0, 1] mean the arc not across the seam
