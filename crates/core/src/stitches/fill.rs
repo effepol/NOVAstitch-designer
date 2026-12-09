@@ -216,6 +216,10 @@ thread_local! {
     /// Extra rows sewn into the gap at the end of each section before
     /// travelling on (Ink/Stitch `gap_fill_rows`, an even number).
     static GAP_ROWS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+    /// NOVAstitch (rule 1922, rev 1952): the end of the part being sewn is the object's E (not the
+    /// step to the next island): a one-way tatami is sewn by sections, as Ink/Stitch's path, so E is
+    /// reached under rows not yet sewn.
+    static OBJECT_END: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     /// NOVAstitch (module n): the variety of the tatami being sewn (its top rows only).
     static VARIETY: std::cell::RefCell<Option<variety::Variety>> = const { std::cell::RefCell::new(None) };
 }
@@ -450,7 +454,10 @@ pub fn tatami_ramp(
     let no_underpath = rows_mix.is_some() || NO_UNDERPATH.with(|c| c.get());
     // one way: every section from its top row down, the sections from the
     // top of the design down (`down`: rows in the order of the row frame)
-    let one_way = ONE_WAY.with(|c| c.get()) && mask.is_none() && rows_mix.is_none() && middle.is_none();
+    // NOVAstitch (rule 1922, rev 1952): with the object's E, Ink/Stitch's path (the road from S to E is
+    // laid along the outline first, under rows not yet sewn); without one, as Filum
+    let to_object_end = end.is_some() && OBJECT_END.with(|c| c.get());
+    let one_way = ONE_WAY.with(|c| c.get()) && mask.is_none() && rows_mix.is_none() && middle.is_none() && !to_object_end;
     if mask.is_none() && rows_mix.is_none() && middle.is_none() && !one_way {
         // Ink/Stitch's stitch path through all rows
         // pull compensation: rows end on the outline grown by it (Ink/Stitch
@@ -844,7 +851,7 @@ fn tatami_path(rr: &[Ring], grating: &Grating, spacing: f64, max_len: f64, stagg
         return vec![];
     }
     let ends: Vec<(Point, Point)> = rows.iter().map(|r| (pt(r.1, r.0), pt(r.2, r.0))).collect();
-    let path = find_stitch_path(rr, &ends, start, end, GAP_ROWS.with(|c| c.get()));
+    let path = find_stitch_path(rr, &ends, start, end, GAP_ROWS.with(|c| c.get()), end.is_some() && OBJECT_END.with(|c| c.get()));
     let mut travel = PathTravel::new(rr, 0.0, &path);
     if no_underpath {
         travel.graph.forbid(&|_| false);
@@ -860,8 +867,10 @@ fn tatami_path(rr: &[Ring], grating: &Grating, spacing: f64, max_len: f64, stagg
         match *step {
             PathStep::Segment { seg: Some(i), from, to } => {
                 let (y, x0, x1, rn) = rows[i];
-                stitch_row(&mut run, y, x0, x1, rn, max_len, staggers, from.x <= to.x, f);
-                travel.graph.sewn(&[pt(x0, y), pt(x1, y)], false);
+                // NOVAstitch (rule 1922, rev 1952): a row split beside the object's E is sewn in its pieces
+                let (a, b) = (from.x.min(to.x).max(x0), from.x.max(to.x).min(x1));
+                stitch_row(&mut run, y, a, b, rn, max_len, staggers, from.x <= to.x, f);
+                travel.graph.sewn(&[pt(a, y), pt(b, y)], false);
             }
             // gap filling: an extra row, or the step to it
             PathStep::Segment { seg: None, from, to } => {
@@ -1897,10 +1906,14 @@ fn fill_on_inner(paths: &[SubPath], p: &FillParams, fabric: &crate::model::Fabri
     // (point_in_rings alone is false on half of it: the bottom and right edges)
     let keep = |part: &[Ring], at: Option<Point>| user_start && p.method != FillMethod::Cross && at.is_some_and(|s| point_in_rings(s, part) || dist_to_boundary(part, s) <= 1e-3);
     if parts.len() <= 1 {
-        if keep(&rings, start) {
-            return fill_part_from(&rings, &rings, &original, p, fabric, start.unwrap(), end);
-        }
-        return fill_part(&rings, &rings, &original, p, fabric, start, end, Part::Both);
+        OBJECT_END.with(|c| c.set(end.is_some()));
+        let r = if keep(&rings, start) {
+            fill_part_from(&rings, &rings, &original, p, fabric, start.unwrap(), end)
+        } else {
+            fill_part(&rings, &rings, &original, p, fabric, start, end, Part::Both)
+        };
+        OBJECT_END.with(|c| c.set(false));
+        return r;
     }
     let key = |part: &Vec<Ring>| match start {
         Some(s) if point_in_rings(s, part) => 0.0,
@@ -1912,6 +1925,7 @@ fn fill_on_inner(paths: &[SubPath], p: &FillParams, fabric: &crate::model::Fabri
     let mut pos = start;
     for i in 0..parts.len() {
         let part_end = if i + 1 < parts.len() { Some(nearest_point_to(&parts[i], &parts[i + 1])) } else { end };
+        OBJECT_END.with(|c| c.set(i + 1 == parts.len() && end.is_some()));
         let r = if i == 0 && keep(&parts[0], start) {
             fill_part_from(&parts[0], &rings, &original, p, fabric, start.unwrap(), part_end)
         } else {
@@ -1922,6 +1936,7 @@ fn fill_on_inner(paths: &[SubPath], p: &FillParams, fabric: &crate::model::Fabri
         }
         runs.extend(r);
     }
+    OBJECT_END.with(|c| c.set(false));
     runs
 }
 
