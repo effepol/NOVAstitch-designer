@@ -738,22 +738,55 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   };
   /** The Euler walks on a pricing's graph, the best by its own judgement. */
   const walks = (used: Edge[], S0: number, E0: number) => {
+    // the adjacency of `used`, flat and built once per graph (the walks only mark edges as gone, they never change
+    // the graph): node x's edges are adList[adOff[x] .. adOff[x+1]), in the very order the per-walk lists held them.
+    // euler() shuffles a copy (adShuf) with the same draws as before; ordered() reads the base order directly.
+    const adOff = new Int32Array(N + 1);
+    for (const e of used) { adOff[e.u + 1]++; adOff[e.v + 1]++; }
+    for (let i = 0; i < N; i++) adOff[i + 1] += adOff[i];
+    const adList = new Int32Array(adOff[N]), adFill = adOff.slice(0, N);
+    used.forEach((e, i) => { adList[adFill[e.u]++] = i; adList[adFill[e.v]++] = i; });
+    const adShuf = new Int32Array(adList.length);
+    // per-walk marks, allocated once per graph and cleared per walk
+    const goneBuf = new Uint8Array(used.length), seenBuf = new Uint8Array(segs.length), failedBuf = new Uint8Array(used.length);
+    // parallel edges, counted once per graph: pairOf[i] names edge i's node pair, basePair[p] how many edges of
+    // `used` join that pair. Each walk starts from a copy and decrements on pick.
+    const pairIdx = new Map<number, number>();
+    const pairOf = new Int32Array(used.length);
+    used.forEach((e, i) => {
+      const k = e.u < e.v ? e.u * N + e.v : e.v * N + e.u;
+      let id = pairIdx.get(k);
+      if (id === undefined) (id = pairIdx.size), pairIdx.set(k, id);
+      pairOf[i] = id;
+    });
+    const basePair = new Int32Array(pairIdx.size);
+    for (let i = 0; i < used.length; i++) basePair[pairOf[i]]++;
+    const cntBuf = new Int32Array(basePair.length);
+    const vis = new Int32Array(N), st: number[] = [];
+    let epoch = 0;
     let S = S0, Eend = E0;
     // Euler walks
     type Walk = { route: Item[]; long: Set<string>; under: Set<string>; start: number };
     type Bound = { long: number; under: number } | undefined;
     const euler = (start: number, shuffle: boolean, bound?: Bound): Walk | null => {
-      const ad: number[][] = nodes.map(() => []);
-      used.forEach((e, i) => { ad[e.u].push(i); ad[e.v].push(i); });
-      if (shuffle) for (const a of ad) for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-      const gone = new Array(used.length).fill(false);
+      let ad = adList;
+      if (shuffle) {
+        // the same draws, node by node, as the shuffle of the per-walk lists
+        adShuf.set(adList); ad = adShuf;
+        for (let x = 0; x < N; x++) {
+          const q0 = adOff[x], len = adOff[x + 1] - q0;
+          for (let i = len - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = ad[q0 + i]; ad[q0 + i] = ad[q0 + j]; ad[q0 + j] = t; }
+        }
+      }
+      const gone = goneBuf; gone.fill(0);
       const stack: { node: number; e: Item | null }[] = [{ node: start, e: null }];
       const route: Item[] = [];
       while (stack.length) {
         const top = stack[stack.length - 1];
-        const k = ad[top.node].find((i) => !gone[i]);
-        if (k === undefined) { stack.pop(); if (top.e) route.push(top.e); continue; }
-        gone[k] = true;
+        let k = -1;
+        for (let q = adOff[top.node], q1 = adOff[top.node + 1]; q < q1; q++) if (!gone[ad[q]]) { k = ad[q]; break; }
+        if (k < 0) { stack.pop(); if (top.e) route.push(top.e); continue; }
+        gone[k] = 1;
         const e = used[k], to = e.u === top.node ? e.v : e.u;
         const fwd = e.u === top.node;
         stack.push({ node: to, e: { e, from: top.node, to, line: fwd ? e.pl : [...e.pl].reverse(), kind: e.kind, key: e.kind === "satin" ? undefined : (e as Conn).key, w: e.w, sid: e.kind === "satin" ? e.sid : undefined, col: e.kind === "satin" ? e.col : undefined, cov: e.kind === "satin" ? undefined : (e as Conn).cov } });
@@ -778,31 +811,49 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       return over;
     };
     const ordered = (bound?: Bound): Walk | null => {
-      const ad: number[][] = nodes.map(() => []);
-      used.forEach((e, i) => { ad[e.u].push(i); ad[e.v].push(i); });
-      const gone = new Uint8Array(used.length), seen = new Uint8Array(segs.length);
+      const gone = goneBuf, seen = seenBuf;
+      gone.fill(0); seen.fill(0);
+      // the check «can the walk still get back without this edge» asks, by definition, whether the edge is a bridge
+      // of the remaining graph. Three savings that cannot move a draw (rnd() runs only for edges that pass, so equal
+      // answers in equal order keep the walk the same, bit for bit):
+      // - an edge with a remaining parallel twin is never a bridge: the twin is the way back (twins are frequent here,
+      //   because the join walks and the matched paths duplicate edges on purpose);
+      // - edges are only removed during a walk, and removing edges never reconnects: a «no» stays «no»;
+      // - one visited array for all the checks of the walk (an epoch mark instead of a new array per check).
+      const cnt = cntBuf; cnt.set(basePair);
+      const failed = failedBuf; failed.fill(0);
       const reach = (from: number, target: number) => {
-        const vis = new Uint8Array(N), st = [from]; vis[from] = 1;
-        while (st.length) { const x = st.pop()!; if (x === target) return true; for (const i of ad[x]) if (!gone[i]) { const e = used[i], y = e.u === x ? e.v : e.u; if (!vis[y]) (vis[y] = 1), st.push(y); } }
+        epoch++;
+        st.length = 0; st.push(from); vis[from] = epoch;
+        while (st.length) { const x = st.pop()!; if (x === target) return true; for (let q = adOff[x], q1 = adOff[x + 1]; q < q1; q++) { const i = adList[q]; if (!gone[i]) { const e = used[i], y = e.u === x ? e.v : e.u; if (vis[y] !== epoch) (vis[y] = epoch), st.push(y); } } }
         return false;
       };
       const back: Item[] = [];
       let x = Eend;
       for (let n = 0; n < used.length; n++) {
-        const cand = ad[x].filter((i) => !gone[i]);
-        if (!cand.length) break;
+        const q0 = adOff[x], q1 = adOff[x + 1];
+        let nCand = 0, first = -1;
+        for (let q = q0; q < q1; q++) { const i = adList[q]; if (!gone[i]) { nCand++; if (first < 0) first = i; } }
+        if (!nCand) break;
         let pick = -1, pc = Infinity;
-        for (const i of cand) {
+        for (let q = q0; q < q1; q++) {
+          const i = adList[q];
+          if (gone[i]) continue;
           const e = used[i], y = e.u === x ? e.v : e.u;
-          if (cand.length > 1) { gone[i] = 1; const ok = reach(y, x); gone[i] = 0; if (!ok) continue; }
+          if (nCand > 1 && (cnt[pairOf[i]] < 2 || e.u === e.v)) {
+            if (failed[i]) continue;
+            gone[i] = 1; const ok = reach(y, x); gone[i] = 0;
+            if (!ok) { failed[i] = 1; continue; }
+          }
           // forward, the edge goes y → x
           // a piece met again is a hidden pass (sewn later): it too may lie over other pieces already sewn
           const c = e.kind === "satin" && !seen[e.sid] ? 0 : overIfNow(e, y, seen);
           const cc = c + rnd() * 0.05;
           if (cc < pc) (pc = cc), (pick = i);
         }
-        if (pick < 0) pick = cand[0];
+        if (pick < 0) pick = first;
         gone[pick] = 1;
+        cnt[pairOf[pick]]--;
         const e = used[pick], y = e.u === x ? e.v : e.u;
         if (e.kind === "satin") seen[e.sid] = 1;
         back.push(itemOf(e, y, x));
