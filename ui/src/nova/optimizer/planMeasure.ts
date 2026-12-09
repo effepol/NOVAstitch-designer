@@ -482,10 +482,11 @@ const NEXT_TOL = 0.2;
  * What is missing after (b's controllaCucito, rev 1940/1965, the «manca» part), on the engine's plans before and after.
  * Sewing objects: all but passages -rpN and the running stitch that moves of a lettering or a group (not its underlay).
  * - An object with points before and none after, itself or a visit of it (`visitOf`), is missing whole (visits 0).
- * - A satin column: every needle point of its top stitches before (ties in, no commands, underlay or travel) must
- *   have, within `radius`, a needle point after of the column on its visits: their top stitches and the needle
- *   point just before and just after each visit when on the column (inside its drawn outline or within 0.2 mm, rev
- *   1948). `lost` are those not found again.
+ * - A satin column: every needle point of its top stitches before (no commands, underlay, travel or ties: rev
+ *   1963/1965, b's metro c73c91c) must have, within `radius`, a needle point after of the column on its visits: their
+ *   top stitches but the ties, and the needle point just before and just after each visit (its top stitches, ties
+ *   in) when it is no command or tie and lies on the column (inside its drawn outline or within 0.2 mm, rev 1948).
+ *   `lost` are those not found again.
  */
 export function unsewn(
   before: { objects: readonly DesignObject[]; plan: PlanData },
@@ -539,6 +540,7 @@ export function unsewn(
   before.objects.forEach((o, k) => {
     if (moves(o) || !nB.has(k)) return;
     const pts = (tB.get(k) ?? []).map((i) => at(before, i));
+    const tie = (x: { plan: PlanData }, i: number) => !!(x.plan.flags[i] & FLAG.TIE);
     const ks = after.objects.flatMap((v, j) => ((v.id === o.id || (v as { visitOf?: string }).visitOf === o.id) && nA.has(j) ? [j] : []));
     if (!ks.length) { out.push({ id: o.id, name: o.name, visits: 0, points: pts.length, lost: pts }); return; }
     if (!isCol(o)) return;
@@ -547,14 +549,14 @@ export function unsewn(
     for (const j of ks) {
       const idx = tA.get(j);
       if (!idx) continue;
-      found.push(...idx.map((i) => at(after, i)));
+      found.push(...idx.filter((i) => !tie(after, i)).map((i) => at(after, i)));
       if (!pl) continue;
-      const pre = idx[0] - 1, post = idx.at(-1)! + 1;
-      if (pre >= 0 && !(after.plan.flags[pre] & CMD) && onCol(at(after, pre), pl)) found.push(at(after, pre));
-      if (post < after.plan.flags.length && !(after.plan.flags[post] & CMD) && onCol(at(after, post), pl)) found.push(at(after, post));
+      for (const i of [idx[0] - 1, idx.at(-1)! + 1])
+        if (i >= 0 && i < after.plan.flags.length && !(after.plan.flags[i] & (CMD | FLAG.TIE)) && onCol(at(after, i), pl)) found.push(at(after, i));
     }
-    const lost = pts.filter((q) => !found.some((p) => d(p, q) <= radius + 1e-9));
-    if (lost.length) out.push({ id: o.id, name: o.name, visits: ks.length, points: pts.length, lost });
+    const own = (tB.get(k) ?? []).filter((i) => !tie(before, i)).map((i) => at(before, i));
+    const lost = own.filter((q) => !found.some((p) => d(p, q) <= radius + 1e-9));
+    if (lost.length) out.push({ id: o.id, name: o.name, visits: ks.length, points: own.length, lost });
   });
   return out;
 }
