@@ -81,7 +81,7 @@
   "core.machine.base_on": "Your base values for new designs: sew through up to {sew}, trim jumps over {trim}.",
   "core.machine.base_none": "New designs use the factory values for connections (3 mm and 10 mm).",
   "core.notice.optimize.title": "Optimize design",
-  "core.notice.optimize.text": "The program works out the stitch order of the whole design again. The calculation can take a long time, above all on a large design. Meanwhile you can keep working; but if you change the design, the result is not applied.",
+  "core.notice.optimize.text": "The program works out the stitch order of the whole design again. The calculation can take a long time, even a few minutes on a large design. While it runs the design cannot be changed; you can stop it at any time.",
   "core.notice.optimize.go": "Optimize",
   "core.notice.cancel": "Cancel",
   "core.notice.dont_show": "Don't show this notice again",
@@ -89,5 +89,10 @@
   "core.notice.section": "Notices",
   "core.notice.section_hint": "The notices shown before long actions. Off: the action starts at once.",
   "core.notice.optimize.pref": "Before «Optimize design»",
-  "core.notice.optimize.pref_title": "On: before the calculation, a notice says it can take a long time"
+  "core.notice.optimize.pref_title": "On: before the calculation, a notice says it can take a long time",
+  "core.progress.optimize.title": "Optimizing…",
+  "core.progress.text": "The program is working out the stitch order. The design cannot be changed until the calculation ends.",
+  "core.progress.elapsed": "Time elapsed: {time}",
+  "core.progress.stop": "Stop",
+  "core.progress.stopped": "Optimization stopped: the design has not changed."
 }

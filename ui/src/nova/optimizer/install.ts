@@ -141,8 +141,9 @@ export function install(): () => void {
       id: "r.optimize.design",
       module: "r",
       action: "optimizeOrder",
-      run: async (doc: StitchDocument) => {
-        const { doc: out, report } = await optimizeDesignAInWorker(doc, { rounds: 150, tries: 400 });
+      // NOVAstitch (module 0, rev 1971): Stop in the progress window aborts the signal, which ends the worker
+      run: async (doc: StitchDocument, ctx?: { signal: AbortSignal }) => {
+        const { doc: out, report } = await optimizeDesignAInWorker(doc, { rounds: 150, tries: 400 }, ctx?.signal);
         useStore.getState().toast(stradaAText(report), "info");
         return out;
       },

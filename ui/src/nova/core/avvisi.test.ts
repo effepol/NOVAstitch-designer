@@ -9,6 +9,15 @@
 // n.7 the window and the Preferences rows: texts in Italian and English, the switch shows the state;
 // n.8 only the replaced action asks: Filum's optimizeOrder without a replacement, and the commands
 //     (r.optimize.design for the Assistant), never show it; the calculation is untouched.
+// Rev 1971:
+// n.9  «Optimizing…» stays over the design while it computes (notice on or off) and closes by itself;
+//      the result is applied in one Undo step;
+// n.10 Stop: the calculation is aborted (its signal; r's worker ended), the design stays identical, no Undo
+//      step, a message; what the calculation returns later is ignored;
+// n.11 a calculation that fails: the window closes, nothing applied;
+// n.12 the texts decided at rev 1971 (notice, window, Stop);
+// n.13 what the window lets through: nothing outside it or beside it; inside, only its own keys and clicks.
+// The real window, the keys, the menus and the canvas during the calculation: avvisiApp.mjs (Chromium).
 
 import { check, done } from "./testkit";
 import { readFileSync } from "node:fs";
@@ -17,7 +26,9 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { DesignObject } from "../../types";
 import { emptyDoc, useStore } from "../../store";
-import { NOTICE_OF, registerActionReplacement, replaceAction } from "./actionReplacement";
+import { NOTICE_OF, PROGRESS_OF, registerActionReplacement, replaceAction } from "./actionReplacement";
+import { blocked, elapsedText, setProgressOpener } from "./progress";
+import { t as coreT } from "./i18n";
 import { openPrefs, type PrefsStore } from "./prefs";
 import { NOTICES_PREF, NoticeWindow, NoticesRows, loadNotices, noticeShown, setNoticeOpener, setNoticeShown, type NoticeId } from "./notices";
 import it from "./it.json";
@@ -42,7 +53,7 @@ const saved = () => JSON.parse(files.get("nova-prefs.json") ?? "{}").values?.[NO
 void (async () => {
   loadNotices(await openPrefs(store));
   let runs = 0;
-  registerActionReplacement({
+  const offFirst = registerActionReplacement({
     id: "r.optimize.design",
     module: "r",
     action: "optimizeOrder",
@@ -132,5 +143,82 @@ void (async () => {
   const callers = ["lib/actions.ts", "nova/optimizer/install.ts", "nova/optimizer/commands.ts", "nova/core/commands.ts"].filter((f) => /askNotice/.test(src(...f.split("/"))));
   check(callers.length === 0 && /askNotice\(notice\)/.test(src("nova", "core", "actionReplacement.ts")), "n.8 only the replaced action asks; commands and the calculation are untouched");
 
-  done("avviso prima di «Ottimizza disegno» (rev 1949/1968)");
+  // n.9
+  offFirst();
+  await setNoticeShown("optimize", false);
+  let gate: (d: unknown) => void = () => {};
+  let signal: AbortSignal | undefined;
+  let mode: "ok" | "fail" = "ok";
+  registerActionReplacement({
+    id: "r.optimize.slow",
+    module: "r",
+    action: "optimizeOrder",
+    run: (d, ctx) => {
+      signal = ctx?.signal;
+      return new Promise((res, rej) => (gate = () => (mode === "ok" ? res({ ...d, objects: [...d.objects].reverse() }) : rej(new Error("worker stopped")))));
+    },
+  });
+  const windows: { title: string; closed: boolean; stop: () => void }[] = [];
+  setProgressOpener((title) => {
+    let stop: () => void = () => {};
+    const w = { title, closed: false, stop: () => stop() };
+    windows.push(w);
+    return { close: () => void (w.closed = true), stopped: new Promise<void>((r) => (stop = r)) };
+  });
+  const toasts: string[] = [];
+  useStore.setState({ toast: (x: string) => void toasts.push(x) } as never);
+  reset();
+  let past9 = useStore.getState().past?.length ?? 0;
+  let job = replaceAction("optimizeOrder");
+  await new Promise((r) => setTimeout(r, 5));
+  check(PROGRESS_OF.optimizeOrder === "core.progress.optimize.title" && windows.length === 1 && windows[0].title === coreT("core.progress.optimize.title") && !windows[0].closed, "n.9 with the notice off too: «Ottimizzazione in corso…» / «Optimizing…» is open while it computes");
+  gate(null);
+  await job;
+  check(windows[0].closed && ids() === "c,b,a" && (useStore.getState().past?.length ?? 0) === past9 + 1, "n.9 at the end the window closes by itself and the result is applied (one Undo step)");
+  check(elapsedText(0) === "0:00" && elapsedText(7400) === "0:07" && elapsedText(125000) === "2:05", "n.9 the time gone by as m:ss");
+
+  // n.10
+  reset();
+  const before10 = useStore.getState().doc;
+  past9 = useStore.getState().past?.length ?? 0;
+  toasts.length = 0;
+  job = replaceAction("optimizeOrder");
+  await new Promise((r) => setTimeout(r, 5));
+  windows[1].stop();
+  await job;
+  check(signal?.aborted === true, "n.10 Stop aborts the calculation (its signal)");
+  check(useStore.getState().doc === before10 && (useStore.getState().past?.length ?? 0) === past9 && windows[1].closed, "n.10 the design stays identical, no Undo step, the window closed");
+  check(toasts.join() === coreT("core.progress.stopped"), `n.10 a message says so (${toasts.join()})`);
+  gate(null);
+  await new Promise((r) => setTimeout(r, 5));
+  check(useStore.getState().doc === before10, "n.10 what the calculation returns after Stop is ignored");
+
+  // n.11
+  reset();
+  const before11 = useStore.getState().doc;
+  mode = "fail";
+  job = replaceAction("optimizeOrder");
+  await new Promise((r) => setTimeout(r, 5));
+  gate(null);
+  await job;
+  check(windows[2].closed && useStore.getState().doc === before11, "n.11 a calculation that fails: the window closes, nothing applied");
+  setProgressOpener(null);
+
+  // n.12
+  check(
+    I["core.notice.optimize.text"] === "Il programma ricalcola l'ordine di cucitura di tutto il disegno. Il calcolo può durare a lungo, anche alcuni minuti su un disegno grande. Durante il calcolo il disegno non si può modificare; puoi interromperlo in qualsiasi momento." &&
+      E["core.notice.optimize.text"] === "The program works out the stitch order of the whole design again. The calculation can take a long time, even a few minutes on a large design. While it runs the design cannot be changed; you can stop it at any time.",
+    "n.12 the notice's text as decided (rev 1971)",
+  );
+  check(I["core.progress.optimize.title"] === "Ottimizzazione in corso…" && E["core.progress.optimize.title"] === "Optimizing…" && I["core.progress.stop"] === "Interrompi" && E["core.progress.stop"] === "Stop", "n.12 «Ottimizzazione in corso…» / «Optimizing…», «Interrompi» / «Stop»");
+  check(/optimizeDesignAInWorker\(doc, \{ rounds: 150, tries: 400 \}, ctx\?\.signal\)/.test(src("nova", "optimizer", "install.ts")) && /signal\?\.addEventListener\("abort"/.test(src("nova", "optimizer", "stradaAClient.ts")) && /\.finally\(\(\) => w\.terminate\(\)\)/.test(src("nova", "optimizer", "stradaAClient.ts")), "n.12 r's worker gets the signal and is ended on Stop; its calculation unchanged");
+
+  // n.13
+  const outside = ["keydown:Delete", "keydown:z", "keydown:ArrowLeft", "keydown:Enter", "paste:", "drop:", "wheel:", "pointerdown:", "mousedown:", "contextmenu:"];
+  check(outside.every((x) => blocked(x.split(":")[0], "outside", x.split(":")[1])), "n.13 outside the window: keys, paste, drops, wheel, clicks on the canvas and the menus go nowhere");
+  check(blocked("pointerdown", "beside") && blocked("mousedown", "beside"), "n.13 a click beside the window does not close it (nor stop)");
+  check(["Delete", "Backspace", "z", "a", "ArrowLeft", "+"].every((k) => blocked("keydown", "dialog", k)), "n.13 with Stop focused: Delete, Ctrl+Z, Ctrl+A, arrows… go nowhere");
+  check(["Tab", "Enter", " ", "Escape"].every((k) => !blocked("keydown", "dialog", k)) && !blocked("pointerdown", "dialog") && !blocked("click", "dialog") && blocked("paste", "dialog"), "n.13 inside the window: Tab, Enter, Space, Esc (= Stop) and clicks");
+
+  done("avviso prima di «Ottimizza disegno» (rev 1949/1968/1971)");
 })();

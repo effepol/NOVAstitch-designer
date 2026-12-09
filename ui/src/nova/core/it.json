@@ -81,7 +81,7 @@
   "core.machine.base_on": "I tuoi valori di base per i disegni nuovi: cucitura dritta fino a {sew}, rasafilo sui salti oltre {trim}.",
   "core.machine.base_none": "I disegni nuovi usano i valori di fabbrica per i collegamenti (3 mm e 10 mm).",
   "core.notice.optimize.title": "Ottimizza disegno",
-  "core.notice.optimize.text": "Il programma ricalcola l'ordine di cucitura di tutto il disegno. Il calcolo può durare a lungo, soprattutto su un disegno grande. Intanto puoi continuare a lavorare; se però modifichi il disegno, il risultato non viene applicato.",
+  "core.notice.optimize.text": "Il programma ricalcola l'ordine di cucitura di tutto il disegno. Il calcolo può durare a lungo, anche alcuni minuti su un disegno grande. Durante il calcolo il disegno non si può modificare; puoi interromperlo in qualsiasi momento.",
   "core.notice.optimize.go": "Ottimizza",
   "core.notice.cancel": "Annulla",
   "core.notice.dont_show": "Non mostrare più questo avviso",
@@ -89,5 +89,10 @@
   "core.notice.section": "Avvisi",
   "core.notice.section_hint": "Gli avvisi che compaiono prima delle azioni lunghe. Spento: l'azione parte subito.",
   "core.notice.optimize.pref": "Prima di «Ottimizza disegno»",
-  "core.notice.optimize.pref_title": "Acceso: prima del calcolo compare l'avviso che può durare a lungo"
+  "core.notice.optimize.pref_title": "Acceso: prima del calcolo compare l'avviso che può durare a lungo",
+  "core.progress.optimize.title": "Ottimizzazione in corso…",
+  "core.progress.text": "Il programma sta ricalcolando l'ordine di cucitura. Il disegno non si può modificare finché il calcolo non finisce.",
+  "core.progress.elapsed": "Tempo trascorso: {time}",
+  "core.progress.stop": "Interrompi",
+  "core.progress.stopped": "Ottimizzazione interrotta: il disegno non è cambiato."
 }
