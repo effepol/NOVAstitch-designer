@@ -28,6 +28,7 @@ import { lettersMaps } from "../font-creator/letterMap";
 import { groupGraph } from "../satin-tools/group";
 import { asStretches, centre, engineCentres, rails, rowSnap, translate, type Centres, type EngineCentre, type Route, type RouteItem } from "./postman";
 import { append } from "./lists";
+import { repairWalk } from "./riordino";
 
 export interface StradaAParams {
   /** Rounds of «solve, price the late moves again» (the study ran up to 200). */
@@ -55,6 +56,11 @@ export interface StradaAParams {
   memory?: number;
   /** Rounds with no better walk after which the search ends. */
   stall?: number;
+  /**
+   * Walks judged at most, per round, by the repair of the round's best walk (rev 2000, the spur of GRAND's D): a loop
+   * sewn before a move that lies too long over it, moved later on the same edges. 0: no repair. Absent: REPAIR_BASE.
+   */
+  repair?: number;
   /** How many of the best walks (one per round, different) to give for the check on the real plan. */
   candidates?: number;
   /** Where the route must start (the end of m's contour underlay, sewn first): absent, where the walk is cheapest. */
@@ -108,6 +114,7 @@ const RUNLEN = 2; // mm: the longest stitch of a passage
 const JOINT = 0.35; // at a joint the visit sewn first reaches one row past it
 const FILO = 0.2; // mm: a sewn column covers its outline and the thread's thickness around it (metro «trifilo», rev 1927)
 const W = { trim: 1e5, jump: 1e3, sight: 100 };
+const REPAIR_BASE = 400; // walks judged at most per round by the repair (a number, never a time: rev 1995)
 /**
  * Under a fill sewn after it, a passage counts as covered only at least this far inside the fill's outline (mm).
  * Signor Poletti, rev 1951 (the contract's «margine nei riempimenti», preset 1 mm). The base: the design's fillMargin
@@ -245,6 +252,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   const OVER = p.over ?? 1;
   const FILL_MARGIN = p.fillMargin ?? FILL_MARGIN_BASE;
   const TRIM = p.sewThrough ?? TRIM_BASE;
+  const REPAIR = p.repair ?? REPAIR_BASE;
   const timing: Record<string, number> = {};
   // --- 1. the map ---------------------------------------------------------------------------------
   // pl: the centre line the map is made on (the engine's where given); st: the study's, where the T junctions are found
@@ -948,6 +956,21 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       const r: Walk | null = k % 2 === 1 ? ordered(bound) : euler(sFix === null && k % 2 ? Eend : S, k > 1, bound);
       if (r && (!best || worse(best, r))) (best = r), (bestTry = k + 1);
       if (best && !best.long.size && !best.under.size) break;
+    }
+    // the repair (rev 2000, the spur of GRAND's D: riordino.ts): a loop sewn before a move that lies too long over it,
+    // moved later on the same edges, where the route passes one of its nodes again; the judge decides, the best so far
+    // as its bound. Each order tried on copies of the items: the judge marks them (hidden, exit)
+    if (best && best.long.size && REPAIR > 0) {
+      const start = best.start;
+      const out = repairWalk<Item, Walk>(best, REPAIR, (cand, b) => {
+        const route = cand.map((e) => ({ ...e }));
+        fillLast(route);
+        const j = judge(route, { long: b.long.size, under: b.under.size });
+        return j && { route, ...j, start };
+      });
+      timing.repaired = (timing.repaired ?? 0) + out.kept;
+      // the marks the judge leaves on the pieces are the kept walk's own
+      best = out.kept ? { ...out.walk, ...judge(out.walk.route)! } : best;
     }
     if (best!.start === Eend) [S, Eend] = [Eend, S];
     const route = best!.route, { long, under } = best!;
