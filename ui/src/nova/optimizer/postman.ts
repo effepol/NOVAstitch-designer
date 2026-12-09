@@ -369,10 +369,14 @@ export function translate(doc: StitchDocument, R: Route, centres: Centres = cent
     const open0 = open;
     const { k, c, us, items } = open;
     open = null;
-    const dir = us.reduce((s, [a, b]) => s + (b - a), 0) >= 0 ? 1 : -1;
+    let dir = us.reduce((s, [a, b]) => s + (b - a), 0) >= 0 ? 1 : -1;
     const all = us.flat();
-    const from = dir > 0 ? minOf(all) : maxOf(all);
-    const to = dir > 0 ? maxOf(all) : minOf(all);
+    let from = dir > 0 ? minOf(all) : maxOf(all);
+    let to = dir > 0 ? maxOf(all) : minOf(all);
+    // a whole ring sewn backward (rev 1990): the engine reads a seam end as s = 0 for a start and s = total for an end,
+    // so a backward visit never sews the seam's row (monocolore-10, the corner of the border, 0,166 → 0,315 mm). A whole
+    // ring starts and ends at the same place either way: it is sewn forward, and the seam's row is sewn
+    if (open0.loop && dir < 0 && from - to > 1 - 1e-6) [dir, from, to] = [1, to, from];
     gapTo(centreAt(c, from));
     // on a closed column a visit across the seam (u = 0 = 1) is split there: each piece has its own from and to,
     // so the stretch is never ambiguous (a whole ring would have from = to); pieces in [0, 1] mean the arc not across the seam
