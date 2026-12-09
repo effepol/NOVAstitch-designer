@@ -13,8 +13,10 @@ export interface OptimizerParams {
   hiddenRuns: boolean;
   /** mm: stitch length of the runs and connections the optimizer makes. */
   runLength: number;
-  /** mm: a run under a fill keeps this far from its border. */
+  /** mm: a run under a fill keeps this far from its border (strada A: where it can, as prudence; rev 1986). */
   fillMargin: number;
+  /** mm: straight stitch over what is already sewn allowed up to this, in one line (rev 1928; the design's, rev 1987). */
+  overSewnMax: number;
   /** mm: the narrowest satin column that covers a run (options.coverMinWidth). */
   coverMinWidth: number;
   /** Starts and ends set by hand. */
@@ -30,13 +32,15 @@ export const PRESET: Readonly<OptimizerParams> = Object.freeze({
   hiddenRuns: true,
   runLength: 2.5,
   fillMargin: 1,
+  overSewnMax: 1,
   coverMinWidth: 1.5,
   manualSE: "ask",
   afterEdit: "ask",
   colorOrder: "keep",
 });
 
-export const PRESET_ID = { id: "novastitch.r", rev: 2 } as const;
+// rev 3 (rev 1987): overSewnMax
+export const PRESET_ID = { id: "novastitch.r", rev: 3 } as const;
 
 /** The preset with the given values over it. */
 export const withDefaults = (

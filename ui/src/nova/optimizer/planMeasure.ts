@@ -42,10 +42,12 @@ export interface PlanMeasure {
   pieces: { length: number; parts: [Vec2, Vec2][] }[];
   /**
    * The over (tried at 5 points, as `over`) split by the pieces (rev 1928, b's metro 3613a46): a stretch over the
-   * sewing is not allowed when it lies in a piece longer than OVER_PIECE; allowed otherwise.
+   * sewing is not allowed when it lies in a piece longer than OVER_PIECE (the design's overSewnMax); allowed otherwise.
    */
   overAllowed: number;
   overNotAllowed: number;
+  /** The limit the pieces were judged with (mm): the design's «overSewnMax», 1 when it has none (rev 1987). */
+  overSewnMax: number;
   /**
    * Empty travel (rev 1936, 1938, 1939; the bench's metro.mjs 9a20e08). «With thread» (mm): the straight stitch that
    * moves the thread (connections and hidden passages, in sight or covered), the last stretch of each connection (to
@@ -220,7 +222,10 @@ const travelObject = (o: DesignObject | undefined) =>
 export function measurePlan(
   objects: readonly DesignObject[],
   plan: PlanData,
+  /** The design's values (rev 1987): a piece over the sewing allowed up to `overSewnMax` mm (absent: 1). */
+  limits: { overSewnMax?: number } = {},
 ): PlanMeasure {
+  const OVER_MAX = limits.overSewnMax ?? OVER_PIECE;
   const n = plan.flags.length;
   const X = (i: number) => plan.coords[2 * i];
   const Y = (i: number) => plan.coords[2 * i + 1];
@@ -289,6 +294,7 @@ export function measurePlan(
     longestSight: 0,
     segments: [],
     pieces: [],
+    overSewnMax: OVER_MAX,
     overAllowed: 0,
     overNotAllowed: 0,
     emptyWithThread: 0,
@@ -307,7 +313,7 @@ export function measurePlan(
   const closePiece = () => {
     if (cur) {
       out.pieces.push({ length: cur.length, parts: cur.parts });
-      if (cur.length > OVER_PIECE) for (const k of cur.segs) notAllowed.add(k);
+      if (cur.length > OVER_MAX) for (const k of cur.segs) notAllowed.add(k);
     }
     cur = null;
   };
