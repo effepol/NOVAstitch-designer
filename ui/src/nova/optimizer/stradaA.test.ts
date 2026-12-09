@@ -10,6 +10,7 @@ import { optimizeDesignA, stradaA } from "./stradaA";
 import { optimizeDesign } from "./commands";
 import { asStretches, rowSnap, translate, type EngineCentre } from "./postman";
 import { unsewn } from "./planMeasure";
+import { optimizeDesignAWith, planWith, type StradaAEngine } from "./stradaAEngine";
 import { StitchEngine } from "../../wasm/pkg/filum_wasm";
 import type { DesignObject } from "../../types";
 
@@ -89,6 +90,20 @@ const trimsOf = (d: StitchDocument) => Array.from(planOf(d).flags).filter((f) =>
   const cut = { ...doc, objects: doc.objects.slice(0, 1) };
   const miss = unsewn({ objects: doc.objects, plan: planOf(doc) }, { objects: cut.objects, plan: planOf(cut) });
   check(miss.length === 1 && miss[0].id === "B" && miss[0].visits === 0, `unsewn: a column left out is listed (${miss.map((m) => m.id).join(", ")})`);
+}
+
+// the program's strada A (r's worker, stradaAEngine): the engine's rows and the candidates on the real plan, the same
+// objects as the bench script (optimizeDesignA with satinCentre and planOf); in Node with the same wasm
+{
+  const doc = design([satin("A", 0, 0, 10, 0, 2), satin("B", 10, 0, 10, 10, 2), satin("C", 0, 20, 10, 20, 2), satin("D", 14, 3, 14, 13, 2)]);
+  const eng = new StitchEngine() as unknown as StradaAEngine & { satinCentre: (d: string, id: string) => unknown };
+  const p0 = planOf(doc), p1 = planWith(eng, doc);
+  check(JSON.stringify([...p0.coords]) === JSON.stringify([...p1.coords]) && JSON.stringify([...p0.flags]) === JSON.stringify([...p1.flags]), "worker: the engine's plan as the app reads it");
+  const centreOf = (dj: string, id: string) => { const c = eng.satinCentre(dj, id); return c == null ? null : ((typeof c === "string" ? JSON.parse(c) : c) as EngineCentre); };
+  const bench = optimizeDesignA(doc, { rounds: 3, tries: 4, centreOf, planOf });
+  const prog = optimizeDesignAWith(eng, doc, { rounds: 3, tries: 4 });
+  check(JSON.stringify(prog.doc.objects) === JSON.stringify(bench.doc.objects), `worker: the same objects as the bench (${prog.doc.objects.map((o) => o.id).join(" ")})`);
+  check(prog.outside.satinCentre.n === 4 && prog.threads.every((t) => t.timing.candidates >= 1), `worker: the engine's rows and the candidates (satinCentre ${prog.outside.satinCentre.n}, candidates ${prog.threads.map((t) => t.timing.candidates).join(", ")}, planned ${prog.outside.plan.n})`);
 }
 
 done("stradaA");
