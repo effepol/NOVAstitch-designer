@@ -5,13 +5,17 @@
 // nothing is shown and the Design tab is as before.
 
 import { useSyncExternalStore } from "react";
-import type { NovaOptimizer } from "../../types";
+import type { NovaOptimizer, NovaThresholds } from "../../types";
 import { useStore } from "../../store";
 import { Num, Row, Section, Toggle } from "../../components/ui";
 import { t as filumT } from "../i18n/filum";
 import { t } from "./i18n";
+import { AdvisedNote } from "./machineBase";
 
-type Key = Exclude<keyof NovaOptimizer, "preset">;
+/** A field of nova.optimizer, or one of its thresholds as "thresholds.<name>" (rev 1989: thresholds.overMax). */
+export type Key = Exclude<keyof NovaOptimizer, "preset" | "thresholds"> | `thresholds.${keyof NovaThresholds}`;
+
+const threshold = (key: Key): keyof NovaThresholds | null => (key.startsWith("thresholds.") ? (key.slice(11) as keyof NovaThresholds) : null);
 
 interface Base {
   /** "<module>.<name>", unique. */
@@ -26,7 +30,17 @@ interface Base {
   title?: string;
 }
 export type MachineSettingEntry =
-  | (Base & { kind: "number"; default: number; unit?: string; step?: number; min?: number; max?: number; digits?: number })
+  | (Base & {
+      kind: "number";
+      default: number;
+      unit?: string;
+      step?: number;
+      min?: number;
+      max?: number;
+      digits?: number;
+      /** The recommended range (rev 1978/1979): outside it the value is accepted, with a yellow warning. */
+      advised?: readonly [number, number];
+    })
   | (Base & { kind: "boolean"; default: boolean })
   | (Base & { kind: "choice"; default: string; options: { value: string; label: string }[] });
 
@@ -62,13 +76,20 @@ export const machineSettings = (): MachineSettingEntry[] =>
 
 /** The value a row shows: the design's, else the entry's default. */
 export function machineSettingValue(e: MachineSettingEntry, o: NovaOptimizer | undefined): number | boolean | string {
-  const v = o?.[e.key];
+  const th = threshold(e.key);
+  const v = th ? o?.thresholds?.[th] : o?.[e.key as Exclude<Key, `thresholds.${string}`>];
   return v === undefined ? e.default : (v as number | boolean | string);
 }
 
 /** Set one value of nova.optimizer in the design (one commit). */
 export function setMachineSetting(key: Key, v: number | boolean | string): void {
-  useStore.getState().commit((d) => ({ ...d, nova: { ...d.nova!, schemaVersion: d.nova?.schemaVersion ?? 1, optimizer: { ...d.nova?.optimizer, [key]: v } } }));
+  useStore.getState().commit((d) => ({ ...d, nova: { ...d.nova!, schemaVersion: d.nova?.schemaVersion ?? 1, optimizer: withSetting(d.nova?.optimizer, key, v) } }));
+}
+
+/** nova.optimizer with one value set (a threshold inside thresholds, the others kept). */
+export function withSetting(o: NovaOptimizer | undefined, key: Key, v: number | boolean | string): NovaOptimizer {
+  const th = threshold(key);
+  return th ? { ...o, thresholds: { ...o?.thresholds, [th]: v as number } } : { ...o, [key]: v };
 }
 
 const text = (k: string) => {
@@ -101,7 +122,10 @@ export function MachineSettingRows() {
           <span key={e.id} data-nova={e.module} style={{ display: "contents" }}>
             <Row label={text(e.label)} title={e.title ? text(e.title) : undefined}>
               {e.kind === "number" ? (
-                <Num value={v as number} unit={e.unit} step={e.step} min={e.min} max={e.max} digits={e.digits} onChange={(x) => setMachineSetting(e.key, x)} />
+                <>
+                  <Num value={v as number} unit={e.unit} step={e.step} min={e.min} max={e.max} digits={e.digits} onChange={(x) => setMachineSetting(e.key, x)} />
+                  {e.advised && <AdvisedNote advised={e.advised} value={v as number} />}
+                </>
               ) : e.kind === "boolean" ? (
                 <Toggle on={v as boolean} onChange={(x) => setMachineSetting(e.key, x)} />
               ) : (

@@ -12,7 +12,7 @@ import { currentPreset, MACHINES, presetById } from "../lib/machines";
 import { useStore } from "../store";
 import { chooseHoop } from "../nova/core/hoopChoice";
 import { NovaMachineSettings } from "../nova/core/machineSettings";
-import { MachineBaseButtons } from "../nova/core/machineBase";
+import { AdvisedNote, MachineBaseButtons, advisedOf } from "../nova/core/machineBase";
 import { LockPicker } from "./LockPicker";
 import { FrameButtons, SettingsPresetOptions } from "./MachineOptions";
 import { Num, Row, Section as DockSection, Toggle } from "./ui";
@@ -137,12 +137,15 @@ export function MachineSettings() {
         <span data-nova="core" style={{ display: "contents" }}>
           <Row label={coreT("core.machine.sew_through")} title={coreT("core.machine.sew_through_title")}>
             <Num value={m.sewThrough ?? 3} unit={coreT("core.unit.mm")} step={0.5} min={0} max={m.trimDistance} onChange={(v) => up({ sewThrough: v })} />
+            <AdvisedNote advised={advisedOf("sewThrough")} value={m.sewThrough ?? 3} />
           </Row>
         </span>
         <Row label={t("filum.pannelli.trim_jumps_over")} title={t("filum.pannelli.longer_travel_becomes_tie_off")}>
           <Num value={m.trimDistance} unit="mm" step={0.5} min={0.5} onChange={(v) => up({ trimDistance: v })} />
+          {/* NOVAstitch (rev 1978/1979): the recommended range, yellow outside it */}
+          <AdvisedNote advised={advisedOf("trimDistance")} value={m.trimDistance} />
         </Row>
-        {/* NOVAstitch (contract rev 1896): these two thresholds as the base for new designs */}
+        {/* NOVAstitch (contract rev 1896, rev 1978/1979): this design's values as the base for new designs */}
         <MachineBaseButtons />
         <Row label={t("filum.pannelli.thread_cutter")} title={t("filum.pannelli.what_the_machine_cuts_jumps")}>
           <select

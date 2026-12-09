@@ -16,7 +16,7 @@ import { DEFAULT_TOOL_OPTIONS, useStore } from "../store";
 import { Dialog, Num, Row, Toggle } from "./ui";
 import { safeSetItem } from "../lib/storage";
 import { t } from "../nova/i18n/filum";
-import { MachineBaseRow } from "../nova/core/machineBase";
+import { BaseValuesRows } from "../nova/core/machineBase";
 import { NoticesRows } from "../nova/core/notices";
 import { t as coreT } from "../nova/core/i18n";
 
@@ -237,9 +237,13 @@ function ExportPrefs() {
           </Row>
         )}
         <p className="hint">{machine.models}</p>
-        {/* NOVAstitch (contract rev 1896): the base values of the Machine section, if any */}
-        <MachineBaseRow />
       </Section>
+      {/* NOVAstitch (rev 1978/1979): the base values for new designs */}
+      <div data-nova="core">
+        <Section title={coreT("core.base.section")} hint={coreT("core.base.note")}>
+          <BaseValuesRows />
+        </Section>
+      </div>
     </>
   );
 }
