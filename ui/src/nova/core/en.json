@@ -83,7 +83,7 @@
   "core.base.trim": "Trim jumps over",
   "core.base.trim_title": "A longer jump ends with a trim",
   "core.base.fill_margin": "Margin under fills",
-  "core.base.fill_margin_title": "A passage under a fill keeps at least this far from its border",
+  "core.base.fill_margin_title": "The distance from the edge the optimiser tries to keep when it passes under a fill; it is not something you see in the embroidery",
   "core.base.over_sewn": "Pieces over the sewing allowed up to",
   "core.base.over_sewn_title": "A piece of thread running over what is already sewn is allowed up to this length; beyond it, «Optimise design» counts it as worse",
   "core.base.advised": "recommended {range}",
