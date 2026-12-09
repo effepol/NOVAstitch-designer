@@ -509,7 +509,14 @@ export interface EngineCentre {
  */
 export function rowSnap(centreOf: (id: string) => EngineCentre | null) {
   const cache = new Map<string, EngineCentre | null>();
-  return (id: string, q: Vec2, end: boolean, toward?: Vec2, seam = false): Vec2 => {
+  /**
+   * `seam` (a ring): this end is on the ring's seam; `inner` a point of the visit just inside from it, `isTo` whether it
+   * is the visit's end (else its start). The engine reads a point on the seam as s = 0 for a start and s = total for an
+   * end (core/tests/satin_stretches.rs): right for a visit going forward along s, which gets the seam exactly and sews
+   * the seam's row (rev 1990); a visit going backward gets the end a hair inside its arc, 1e-4 of the ring (the engine's
+   * «ends a hair inside a ring's seam say which way»), and the seam's row is the other visit's.
+   */
+  return (id: string, q: Vec2, end: boolean, toward?: Vec2, seam: { inner: Vec2; isTo: boolean } | false = false): Vec2 => {
     if (!cache.has(id)) cache.set(id, centreOf(id));
     const c = cache.get(id);
     if (!c || c.points.length < 2) return q;
@@ -537,11 +544,13 @@ export function rowSnap(centreOf: (id: string) => EngineCentre | null) {
     let s = proj(q);
     if (end) s = s < c.total / 2 ? 0 : c.total;
     else if (c.ring && seam) {
-      // a ring's seam end (1e-4 of the column inside its arc): on the engine's seam row exactly, s = 0 or s = total on
-      // its own side, no row moved (08/12, the O of HOTEL: read as a middle end, each half lost the row next to the seam).
-      // Rev 1990 (Signor Poletti, b's patch: the frame's corner): 1e-4 inside, the engine began the visit at the row
-      // after the seam and ended the other one at the row before it, and the seam's row was sewn by neither
-      s = s < c.total / 2 ? 0 : c.total;
+      // a ring's seam end: on its own side of the seam, no row moved (08/12, the O of HOTEL: read as a middle end, each
+      // half lost the row next to the seam). Rev 1990 (Signor Poletti, b's patch: the frame's corner): always 1e-4
+      // inside, the engine began a visit at the row after the seam and ended the other at the row before it, and the
+      // seam's row was sewn by neither: now exactly on the seam where the engine reads it on this side
+      const low = proj(seam.inner) < c.total / 2; // the visit lies just after s = 0 (else just before s = total)
+      const exact = low ? !seam.isTo : seam.isTo; // a start at 0 going forward, an end at total coming forward
+      s = low ? (exact ? 0 : 1e-4 * c.total) : exact ? c.total : c.total - 1e-4 * c.total;
     } else if (c.ring && (s < 1e-3 || s > c.total - 1e-3)) {
       // a seam end (1e-4 inside its arc): kept on its side
     } else {
@@ -613,18 +622,20 @@ export function asStretches(
     (o, v, c) => {
       const loop = d(c[0], c[c.length - 1]) < 0.01;
       const first = back.get(v);
-      const at = (u: number, joint = false) => {
+      const at = (u: number, isTo: boolean) => {
         const q = centreAt(c, u);
-        const toward = joint && first ? centreAt(c, first.from) : undefined;
+        const toward = isTo && first ? centreAt(c, first.from) : undefined;
         const w = u - Math.floor(u);
-        return snap
-          ? snap(o.id, q, !loop && (u < 1e-3 || u > 1 - 1e-3), toward, loop && ((w > 1e-6 && w < 1e-3) || (w < 1 - 1e-6 && w > 1 - 1e-3)))
-          : q;
+        // on a ring, an end on the seam (the visit's own end too, rev 1990: bicolore-10, the second visit of a border
+        // ending on the seam the long way round was read by the engine as the short way, the same as the first)
+        const other = isTo ? v.from : v.to;
+        const seam = loop && (w < 1e-3 || w > 1 - 1e-3) ? { inner: centreAt(c, u + Math.sign(other - u) * Math.min(0.01, Math.abs(other - u) / 2)), isTo } : false;
+        return snap ? snap(o.id, q, !loop && (u < 1e-3 || u > 1 - 1e-3), toward, seam) : q;
       };
       return {
         ...o,
         span: {
-          from: at(v.from),
+          from: at(v.from, false),
           to: at(v.to, true),
           // the column's own underlay under the stretch: the automatic one left out on narrow columns by the engine (rev
           // 1910), one chosen by hand kept under every visit (Signor Poletti, 08/12)
