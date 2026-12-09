@@ -1456,13 +1456,23 @@ function alongTheFlank(g: Region, o: Outline, runs: Run[], directions: Line[], m
   // the column still needs an end of its own (a cut along the flank that is the piece's only end
   // is not one: the bowl of a «b» on its stem)
   if (!flip.some(Boolean) || !runs.some((r, i) => r.kind === "end" && !flip[i])) return made;
-  let best = made;
-  let least = now - BARE_FLANK;
-  for (const way of endsLeft(o, runs.map((r, i) => (flip[i] ? { ...r, kind: "side" as const } : r)))) {
-    const other = columnTry(g, o, way, directions, false)?.core;
-    if (other && bare(other) < least) [best, least] = [other, bare(other)];
-  }
-  return best;
+  const made2 = endsLeft(o, runs.map((r, i) => (flip[i] ? { ...r, kind: "side" as const } : r)))
+    .map((way) => columnTry(g, o, way, directions, false)?.core)
+    .filter((c): c is Core => !!c && bare(c) < now - BARE_FLANK);
+  if (!made2.length) return made;
+  // as much covered (within BARE_FLANK) as the best: the one whose longest stitch is the shortest
+  // (Signor Poletti 09/12, the base of the horn: no fan of long stitches into a corner)
+  const most = Math.min(...made2.map(bare));
+  const even = made2.filter((c) => bare(c) <= most + BARE_FLANK);
+  return even.reduce((a, c) => (longestStitch(c) < longestStitch(a) - 1e-9 ? c : a));
+}
+
+/** The longest stitch across the column (the longest rung between the two rails). */
+function longestStitch(c: Core): number {
+  const n = Math.min(c.TA.length, c.TB.length);
+  let m = 0;
+  for (let i = 0; i < n; i++) m = Math.max(m, len(sub(c.TA[i], c.TB[i])));
+  return m;
 }
 
 /**

@@ -68,6 +68,17 @@ if (after) {
     if (!polys.some((poly) => inside(poly, m))) bare += Math.hypot(b[0] - a[0], b[1] - a[1]);
   }
   check(bare < 0.05, `«sinistra»: the contour underlay in the horn all under the satin (${bare.toFixed(2)} mm out)`);
+  // the base of the horn's piece (Signor Poletti 09/12): C the end, B along the rail, no fan of
+  // long stitches into the corner on the right: no satin stitch there longer than 5 mm
+  const satinAt = new Set(after.doc.objects.flatMap((o, k) => (o.stitch.type === "satin" ? [k] : [])));
+  let longest = 0;
+  for (let i = 1; i < pl.flags.length; i++) {
+    if (pl.objects[i] !== pl.objects[i - 1] || !satinAt.has(pl.objects[i]) || (pl.flags[i] | pl.flags[i - 1]) & 0x1f) continue;
+    const [x, y] = [pl.coords[2 * i], pl.coords[2 * i + 1]];
+    if (x < 60 || x > 69 || y < 28 || y > 36) continue;
+    longest = Math.max(longest, Math.hypot(x - pl.coords[2 * i - 2], y - pl.coords[2 * i - 1]));
+  }
+  check(longest > 0 && longest <= 5, `«sinistra»: in the base of the horn's piece no satin stitch over 5 mm (longest ${longest.toFixed(2)} mm)`);
 }
 
 // --- the other shapes: the same pieces with rule 3 as without it ------------------------------
