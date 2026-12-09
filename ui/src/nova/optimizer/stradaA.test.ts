@@ -5,7 +5,7 @@
 import { check, done } from "../core/testkit";
 import type { StitchDocument } from "../../types";
 import { emptyDoc } from "../../store";
-import { planOf, satin } from "../font-creator/fontkit";
+import { fillRect, planOf, satin } from "../font-creator/fontkit";
 import { optimizeDesignA, stradaA } from "./stradaA";
 import { optimizeDesign } from "./commands";
 import { asStretches, rowSnap, translate, type EngineCentre } from "./postman";
@@ -104,6 +104,37 @@ const trimsOf = (d: StitchDocument) => Array.from(planOf(d).flags).filter((f) =>
   const prog = optimizeDesignAWith(eng, doc, { rounds: 3, tries: 4 });
   check(JSON.stringify(prog.doc.objects) === JSON.stringify(bench.doc.objects), `worker: the same objects as the bench (${prog.doc.objects.map((o) => o.id).join(" ")})`);
   check(prog.outside.satinCentre.n === 4 && prog.threads.every((t) => t.timing.candidates >= 1), `worker: the engine's rows and the candidates (satinCentre ${prog.outside.satinCentre.n}, candidates ${prog.threads.map((t) => t.timing.candidates).join(", ")}, planned ${prog.outside.plan.n})`);
+}
+
+// rev 1922: two fills 1 mm apart and a column beside them, one thread: each fill sewn whole, once (its own object, its
+// rows untouched), with its S and E where the route enters and leaves it; no trim between them
+{
+  const doc = design([fillRect("F1", 0, 0, 10, 10, 0), satin("C", 25, 5, 35, 5, 2), fillRect("F2", 11, 0, 10, 10, 0)]);
+  const before = trimsOf(doc);
+  const out = optimizeDesignA(doc, { rounds: 3, tries: 8 });
+  const fills = out.doc.objects.filter((o) => o.stitch.type === "fill");
+  check(fills.map((o) => o.id).sort().join() === "F1,F2" && fills.every((o) => JSON.stringify(o.stitch) === JSON.stringify(doc.objects.find((x) => x.id === o.id)!.stitch) && JSON.stringify(o.paths) === JSON.stringify(doc.objects.find((x) => x.id === o.id)!.paths)), `1922: each fill once, as drawn (${fills.map((o) => o.id).join(" ")})`);
+  const k1 = out.doc.objects.findIndex((o) => o.id === "F1"), k2 = out.doc.objects.findIndex((o) => o.id === "F2");
+  const between = out.doc.objects.slice(Math.min(k1, k2), Math.max(k1, k2) + 1);
+  check(Math.abs(k1 - k2) <= 2 && between.slice(0, -1).every((o) => !o.trimAfter), `1922: no trim between the two fills (${between.map((o) => o.id).join(" ")})`);
+  const inner = fills.filter((o) => o.start || o.end);
+  check(inner.length >= 1 && inner.every((o) => [o.start, o.end].filter(Boolean).every((q) => q![0] > 0.29 && q![0] < 20.71 && q![1] > 0.29 && q![1] < 9.71)), `1922: S and E inside the outline (${inner.map((o) => `${o.id} ${JSON.stringify(o.start)} ${JSON.stringify(o.end)}`).join("; ")})`);
+  check(trimsOf(out.doc) < before, `1922: fewer trims than as drawn (${before} → ${trimsOf(out.doc)})`);
+}
+
+// rev 1923: two columns of the first colour 20 mm apart, a fill of the second colour between them: the route of the
+// first colour passes hidden under the fill (sewn after it) instead of a trim; without the fill, a trim
+{
+  const BLUE = { id: "k2", name: "Blu", color: "#0000cc", brand: "", code: "" };
+  const two = (withFill: boolean): StitchDocument => ({
+    ...emptyDoc(),
+    threads: [RED, BLUE],
+    objects: [satin("A", 0, 0, 10, 0, 2), satin("B", 0, 20, 10, 20, 2), ...(withFill ? [{ ...fillRect("F", 0, 2, 10, 16, 0), thread: "k2" }] : [])].map((o) => ({ ...o, thread: o.id === "F" ? "k2" : "k1" })),
+  });
+  const red = (d: StitchDocument) => optimizeDesignA(d, { rounds: 3, tries: 8 }).doc.objects.filter((o) => o.thread === "k1");
+  const under = red(two(true)), alone = red(two(false));
+  check(under.slice(0, -1).every((o) => !o.trimAfter) && under.some((o) => /-rp\d+$/.test(o.id) && o.paths[0].nodes.some((n, i, a) => i > 0 && (a[i - 1].p[1] - 10) * (n.p[1] - 10) <= 0)), `1923: under the later colour's fill, no trim (${under.map((o) => o.id + (o.trimAfter ? "✂" : "")).join(" ")})`);
+  check(alone.slice(0, -1).some((o) => o.trimAfter), `1923: without it, a trim (${alone.map((o) => o.id + (o.trimAfter ? "✂" : "")).join(" ")})`);
 }
 
 done("stradaA");

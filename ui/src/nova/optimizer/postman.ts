@@ -17,6 +17,7 @@
 //   engine can plan it today and module b's measure can compare the model with a real plan.
 
 import type { DesignObject, StitchDocument, SubPath, Vec2 } from "../../types";
+import { defaultStitch } from "../../lib/geometry";
 
 const d = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const plen = (pl: Vec2[]) =>
@@ -238,7 +239,10 @@ function centreAt(c: Vec2[], u: number): Vec2 {
 }
 
 export interface RouteItem {
-  kind: "satin" | "sight" | "covered" | "trim";
+  /** "fill": a fill sewn whole (rev 1922), from line[0] to line[1]; `id` the fill, `free` its S, E left to the engine. */
+  kind: "satin" | "sight" | "covered" | "trim" | "fill";
+  id?: string;
+  free?: [boolean, boolean];
   hidden?: boolean;
   gap?: boolean;
   line: Vec2[];
@@ -279,7 +283,17 @@ export interface Passage {
   items: number[];
 }
 
-export type Step = Visit | Passage;
+/** A fill sewn whole (rev 1922), entered at S and left at E; `free`: S, E not set (the engine's own). */
+export interface FillStep {
+  type: "fill";
+  k: number;
+  S: Vec2;
+  E: Vec2;
+  free: [boolean, boolean];
+  items: number[];
+}
+
+export type Step = Visit | Passage | FillStep;
 
 export interface Translation {
   steps: Step[];
@@ -386,6 +400,15 @@ export function translate(doc: StitchDocument, R: Route, centres: Centres = cent
   };
   R.route.forEach((it, i) => {
     const l = orient(it.line);
+    if (it.kind === "fill") {
+      close();
+      const k = doc.objects.findIndex((o) => o.id === it.id);
+      if (k < 0) { unplaced.push(i); return; }
+      gapTo(l[0]);
+      steps.push({ type: "fill", k, S: l[0], E: l[l.length - 1], free: it.free ?? [false, false], items: [i] });
+      pos = l[l.length - 1];
+      return;
+    }
     if (it.kind === "satin" && !it.hidden) {
       const f = find(l);
       if (!f) {
@@ -687,6 +710,19 @@ function objectsOf<T extends DesignObject>(
       prev = s;
       continue;
     }
+    if (s.type === "fill") {
+      // the fill as it is (rows, angle, density, underlay), only its S and E where the route enters and leaves it
+      const o = doc.objects[s.k];
+      out.push({ ...o, start: s.free[0] ? o.start : s.S, end: s.free[1] ? o.end : s.E, link: "join" });
+      if (cut) {
+        const k = out.length - 1;
+        const v = out[k];
+        out[k] = { ...v, ties: v.ties === "end" || v.ties === "both" ? "both" : "start" };
+      }
+      cut = false;
+      prev = s;
+      continue;
+    }
     if (s.type === "visit") {
       const o = doc.objects[s.k];
       lastText = o;
@@ -702,13 +738,17 @@ function objectsOf<T extends DesignObject>(
       }
       cut = false;
     } else {
-      const like =
-        lastText ?? doc.objects.find((o) => o.stitch.type === "satin")!;
+      // before any visit: the route's own first object (its thread; a passage of the document's first satin could be
+      // another colour's), a column if there is one
+      const first = t.steps.find((x): x is Visit => x.type === "visit") ?? t.steps.find((x): x is FillStep => x.type === "fill");
+      const like = lastText ?? (first ? doc.objects[first.k] : doc.objects.find((o) => o.stitch.type === "satin")!);
       out.push({
         ...like,
         id: `${like.id}-rp${++np}`,
         name: `${like.name} · passaggio`,
-        stitch: running ? running.stitch : like.stitch,
+        // a fill is no straight stitch: with no running object in the design, a passage copied from a fill is the
+        // default running stitch (a column's own stitch as before)
+        stitch: running ? running.stitch : like.stitch.type === "fill" ? defaultStitch("running") : like.stitch,
         paths: [{ closed: false, nodes: line(s).map((p) => ({ p })) }],
         start: undefined,
         end: undefined,
