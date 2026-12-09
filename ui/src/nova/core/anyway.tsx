@@ -5,6 +5,7 @@
 
 import { createRoot } from "react-dom/client";
 import { Dialog } from "../../components/ui";
+import { useStore } from "../../store";
 import { t } from "./i18n";
 import { afterProgress } from "./progress";
 
@@ -61,11 +62,14 @@ function openWindow(text: string): Promise<boolean> {
   return openNow;
 }
 
-/** r's message in a window that stays until the user chooses: true for «Apply anyway». Without a window: false.
- *  It opens once the «Optimising…» window has closed. */
+/** r's message in a window that stays until the user chooses: true for «Apply anyway». It opens once the
+ *  «Optimising…» window has closed. Without a window (no document): the message as a toast, and false. */
 export async function askApplyAnyway(text: string): Promise<boolean> {
   await afterProgress();
   if (opener) return opener(text);
-  if (typeof document === "undefined") return false;
+  if (typeof document === "undefined") {
+    useStore.getState().toast(text, "info");
+    return false;
+  }
   return openWindow(text);
 }

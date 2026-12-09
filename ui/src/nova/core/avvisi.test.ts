@@ -250,9 +250,13 @@ void (async () => {
   check((await ans) === true && asked15.join() === "M15", "n.15 once it has closed, the window with r's message");
   setAnywayOpener(null);
   setProgressOpener(null);
-  check((await askApplyAnyway("no window")) === false, "n.15 with no window to show it in: «Leave as it is»");
+  const toasts15: string[] = [];
+  const keepToast = useStore.getState().toast;
+  useStore.setState({ toast: (x: string) => void toasts15.push(x) } as never);
+  check((await askApplyAnyway("no window")) === false && toasts15.join() === "no window", "n.15 with no window to show it in: r's message as a toast, «Leave as it is»");
+  useStore.setState({ toast: keepToast } as never);
   const inst = src("nova", "optimizer", "install.ts");
-  check(/if \(aside\.red\) useStore\.getState\(\)\.toast\(stradaAText\(report\), "info"\);\s*else void askApplyAnyway\(stradaAText\(report\)\)\.then\(\(yes\) => \(yes \? applyAnyway\(\) : \(aside = null\)\)\);/.test(inst), "n.15 r: the window only when left as it is without a red; «Apply anyway» is r's applyAnyway (one Undo step)");
+  check(inst.includes('if (aside.red) useStore.getState().toast(stradaAText(report), "info");') && inst.includes("else void askApplyAnyway(stradaAText(report)).then((yes) => yes && applyAnyway());"), "n.15 r: the window only when left as it is without a red; «Apply anyway» is r's applyAnyway (one Undo step)");
 
   done("avviso prima di «Ottimizza disegno» (rev 1949/1968/1971)");
 })();

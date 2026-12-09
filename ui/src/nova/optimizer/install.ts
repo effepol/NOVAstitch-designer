@@ -172,7 +172,7 @@ export function install(): () => void {
         // NOVAstitch (module 0, rev 1987): without a red the message stays in a window until the user chooses
         // «Applica lo stesso» (one Undo step) or «Lascia com'è»; with a red, the toast as before
         if (aside.red) useStore.getState().toast(stradaAText(report), "info");
-        else void askApplyAnyway(stradaAText(report)).then((yes) => (yes ? applyAnyway() : (aside = null)));
+        else void askApplyAnyway(stradaAText(report)).then((yes) => yes && applyAnyway());
         return null;
       },
     }),
