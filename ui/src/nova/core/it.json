@@ -94,5 +94,8 @@
   "core.progress.text": "Il programma sta ricalcolando l'ordine di cucitura. Il disegno non si può modificare finché il calcolo non finisce.",
   "core.progress.elapsed": "Tempo trascorso: {time}",
   "core.progress.stop": "Interrompi",
-  "core.progress.stopped": "Ottimizzazione interrotta: il disegno non è cambiato."
+  "core.progress.stopped": "Ottimizzazione interrotta: il disegno non è cambiato.",
+  "core.anyway.title": "Ottimizza disegno",
+  "core.anyway.apply": "Applica lo stesso",
+  "core.anyway.leave": "Lascia com'è"
 }

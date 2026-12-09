@@ -17,6 +17,10 @@
 // n.11 a calculation that fails: the window closes, nothing applied;
 // n.12 the texts decided at rev 1971 (notice, window, Stop);
 // n.13 what the window lets through: nothing outside it or beside it; inside, only its own keys and clicks.
+// Rev 1987:
+// n.14 British English: «Optimise design», «Optimise», «Optimising…», «Optimisation stopped…»;
+// n.15 «Apply anyway»: r's message in a window once «Optimising…» has closed, «Leave as it is» / «Apply anyway»
+//      (Esc and × = leave); r opens it only when the design is left as it is without a red.
 // The real window, the keys, the menus and the canvas during the calculation: avvisiApp.mjs (Chromium).
 
 import { check, done } from "./testkit";
@@ -28,6 +32,7 @@ import type { DesignObject } from "../../types";
 import { emptyDoc, useStore } from "../../store";
 import { NOTICE_OF, PROGRESS_OF, registerActionReplacement, replaceAction } from "./actionReplacement";
 import { blocked, elapsedText, setProgressOpener } from "./progress";
+import { AnywayWindow, askApplyAnyway, setAnywayOpener } from "./anyway";
 import { t as coreT } from "./i18n";
 import { openPrefs, type PrefsStore } from "./prefs";
 import { NOTICES_PREF, NoticeWindow, NoticesRows, loadNotices, noticeShown, setNoticeOpener, setNoticeShown, type NoticeId } from "./notices";
@@ -210,7 +215,7 @@ void (async () => {
       E["core.notice.optimize.text"] === "The program works out the stitch order of the whole design again. The calculation can take a long time, even a few minutes on a large design. While it runs the design cannot be changed; you can stop it at any time.",
     "n.12 the notice's text as decided (rev 1971)",
   );
-  check(I["core.progress.optimize.title"] === "Ottimizzazione in corso…" && E["core.progress.optimize.title"] === "Optimizing…" && I["core.progress.stop"] === "Interrompi" && E["core.progress.stop"] === "Stop", "n.12 «Ottimizzazione in corso…» / «Optimizing…», «Interrompi» / «Stop»");
+  check(I["core.progress.optimize.title"] === "Ottimizzazione in corso…" && E["core.progress.optimize.title"] === "Optimising…" && I["core.progress.stop"] === "Interrompi" && E["core.progress.stop"] === "Stop", "n.12 «Ottimizzazione in corso…» / «Optimising…», «Interrompi» / «Stop»");
   check(/optimizeDesignAInWorker\(doc, \{ rounds: 150, tries: 400 \}, ctx\?\.signal\)/.test(src("nova", "optimizer", "install.ts")) && /signal\?\.addEventListener\("abort"/.test(src("nova", "optimizer", "stradaAClient.ts")) && /\.finally\(\(\) => w\.terminate\(\)\)/.test(src("nova", "optimizer", "stradaAClient.ts")), "n.12 r's worker gets the signal and is ended on Stop; its calculation unchanged");
 
   // n.13
@@ -219,6 +224,35 @@ void (async () => {
   check(blocked("pointerdown", "beside") && blocked("mousedown", "beside"), "n.13 a click beside the window does not close it (nor stop)");
   check(["Delete", "Backspace", "z", "a", "ArrowLeft", "+"].every((k) => blocked("keydown", "dialog", k)), "n.13 with Stop focused: Delete, Ctrl+Z, Ctrl+A, arrows… go nowhere");
   check(["Tab", "Enter", " ", "Escape"].every((k) => !blocked("keydown", "dialog", k)) && !blocked("pointerdown", "dialog") && !blocked("click", "dialog") && blocked("paste", "dialog"), "n.13 inside the window: Tab, Enter, Space, Esc (= Stop) and clicks");
+
+  // n.14
+  check(
+    E["core.notice.optimize.title"] === "Optimise design" && E["core.notice.optimize.go"] === "Optimise" && E["core.notice.optimize.pref"] === "Before «Optimise design»" && E["core.progress.stopped"] === "Optimisation stopped: the design has not changed." && E["core.machine.optimizer"] === "Path optimiser",
+    "n.14 British English in module 0's texts",
+  );
+  check(!Object.values(E).some((x) => /optimiz/i.test(x)), "n.14 no «optimiz…» left in module 0's English");
+
+  // n.15
+  check(I["core.anyway.apply"] === "Applica lo stesso" && E["core.anyway.apply"] === "Apply anyway" && I["core.anyway.leave"] === "Lascia com'è" && E["core.anyway.leave"] === "Leave as it is", "n.15 «Applica lo stesso» / «Apply anyway», «Lascia com'è» / «Leave as it is»");
+  const win15 = renderToStaticMarkup(createElement(AnywayWindow, { text: "MSG", onAnswer: () => {} }));
+  check(win15.includes("MSG") && win15.includes('data-nova-anchor="core.anyway.apply"') && win15.includes('data-nova-anchor="core.anyway.leave"') && win15.includes(coreT("core.anyway.title")), "n.15 the window: r's message and the two buttons");
+  const asked15: string[] = [];
+  setAnywayOpener(async (text) => (asked15.push(text), true));
+  let closeP!: () => void;
+  setProgressOpener(() => ({ close: () => {}, stopped: new Promise(() => {}) }));
+  const { openProgress } = await import("./progress");
+  const h15 = openProgress("x")!;
+  closeP = h15.close;
+  const ans = askApplyAnyway("M15");
+  await new Promise((r) => setTimeout(r, 5));
+  check(asked15.length === 0, "n.15 not while «Optimising…» is open");
+  closeP();
+  check((await ans) === true && asked15.join() === "M15", "n.15 once it has closed, the window with r's message");
+  setAnywayOpener(null);
+  setProgressOpener(null);
+  check((await askApplyAnyway("no window")) === false, "n.15 with no window to show it in: «Leave as it is»");
+  const inst = src("nova", "optimizer", "install.ts");
+  check(/if \(aside\.red\) useStore\.getState\(\)\.toast\(stradaAText\(report\), "info"\);\s*else void askApplyAnyway\(stradaAText\(report\)\)\.then\(\(yes\) => \(yes \? applyAnyway\(\) : \(aside = null\)\)\);/.test(inst), "n.15 r: the window only when left as it is without a red; «Apply anyway» is r's applyAnyway (one Undo step)");
 
   done("avviso prima di «Ottimizza disegno» (rev 1949/1968/1971)");
 })();

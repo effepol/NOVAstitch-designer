@@ -20,10 +20,30 @@ export const setProgressOpener = (fn: ProgressOpener | null): void => {
   opener = fn;
 };
 
+let open = 0;
+let idle: (() => void)[] = [];
+
+/** Settles once no progress window is open (at once if none is): a window that follows one waits for it. */
+export const afterProgress = (): Promise<void> => (open ? new Promise((r) => idle.push(r)) : Promise.resolve());
+
 /** The window, or null where there is none to show (no document, as in the tests). */
 export function openProgress(title: string): ProgressHandle | null {
-  if (opener) return opener(title);
-  return typeof document === "undefined" ? null : openProgressWindow(title);
+  const h = opener ? opener(title) : typeof document === "undefined" ? null : openProgressWindow(title);
+  if (!h) return h;
+  open++;
+  let done = false;
+  return {
+    stopped: h.stopped,
+    close: () => {
+      h.close();
+      if (done) return;
+      done = true;
+      if (--open) return;
+      const ws = idle;
+      idle = [];
+      for (const w of ws) w();
+    },
+  };
 }
 
 /** m:ss, whole seconds gone by */

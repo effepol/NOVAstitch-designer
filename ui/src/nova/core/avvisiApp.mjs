@@ -37,7 +37,11 @@ const HOLD = () => {
       super(url, opts);
       if (!String(url).includes("stradaA")) return;
       let handler = null;
-      super.onmessage = (e) => window.__held.push(() => handler?.call(this, e));
+      // window.__verdict: the net's verdict forced (rev 1987, «Apply anyway» either way)
+      super.onmessage = (e) => {
+        if (window.__verdict && e.data?.ok) e.data.report.verdict = window.__verdict;
+        window.__held.push(() => handler?.call(this, e));
+      };
       Object.defineProperty(this, "onmessage", { get: () => handler, set: (f) => (handler = f) });
     }
     terminate() {
@@ -52,7 +56,7 @@ const server = await createServer({ root: UI, configFile: path.join(UI, "vite.co
 await server.listen();
 const browser = await chromium.launch();
 try {
-  for (const locale of ["it-IT", "en-US"]) {
+  for (const locale of ["it-IT", "en-GB"]) {
     const lang = locale.slice(0, 2);
     const ctx = await browser.newContext({ locale, viewport: { width: 1280, height: 800 }, deviceScaleFactor: OUT ? 2 : 1 });
     await ctx.addInitScript(HOLD);
@@ -126,6 +130,8 @@ try {
     await page.evaluate(async () => {
       const N = await import("/src/nova/core/notices.tsx");
       await N.setNoticeShown("optimize", false);
+      // this run applies its result (r's net forced to «after»)
+      window.__verdict = { keep: "after", reds: [] };
     });
     await page.evaluate(async () => {
       const A = await import("/src/lib/actions.ts");
@@ -139,7 +145,57 @@ try {
     await page.waitForSelector('[data-nova-anchor="core.progress.stop"]', { state: "detached", timeout: 10000 });
     const after = await state();
     const applied = after.past === ready.past + 1;
-    check(applied || after.doc === ready.doc, `${lang}: at the end the window closes by itself; ${applied ? "the result applied in one Undo step" : "nothing applied (r says why)"}`);
+    check(applied && !(await page.$('[data-nova-anchor="core.anyway.apply"]')), `${lang}: at the end the window closes by itself and the result is applied in one Undo step`);
+    // rev 1987: left as it is without a red, r's message stays in a window: «Leave as it is» / «Apply anyway»
+    const anyway = await page.evaluate(async () => {
+      const { t } = await import("/src/nova/core/i18n.ts");
+      return { title: t("core.anyway.title"), apply: t("core.anyway.apply"), leave: t("core.anyway.leave") };
+    });
+    const runKept = async (verdict) => {
+      await page.evaluate((v) => (window.__verdict = v), verdict);
+      await page.evaluate(async () => {
+        const A = await import("/src/lib/actions.ts");
+        void A.optimizeOrder();
+      });
+      await page.waitForFunction(() => window.__held.length > 0, null, { timeout: 300000 });
+      const r = await state();
+      await page.evaluate(() => window.__release());
+      await page.waitForSelector('[data-nova-anchor="core.progress.stop"]', { state: "detached", timeout: 10000 });
+      return r;
+    };
+    const worse = { keep: "before", why: "worse", by: "trims", reds: [] };
+    let kept = await runKept(worse);
+    await page.waitForSelector('[data-nova-anchor="core.anyway.apply"]', { timeout: 10000 });
+    check((await page.locator('.dialog:has([data-nova-anchor="core.anyway.apply"]) h2').textContent()) === anyway.title, `${lang}: left as it is: r's message stays in the window «${anyway.title}», after «${texts.title}» has closed`);
+    check((await page.textContent('[data-nova-anchor="core.anyway.apply"]')) === anyway.apply && (await page.textContent('[data-nova-anchor="core.anyway.leave"]')) === anyway.leave, `${lang}: buttons «${anyway.apply}» and «${anyway.leave}»`);
+    await page.waitForTimeout(4500);
+    check(!!(await page.$('[data-nova-anchor="core.anyway.apply"]')), `${lang}: the message stays until one chooses (4.5 s later still there)`);
+    let now = await state();
+    check(now.doc === kept.doc && now.past === kept.past, `${lang}: while it waits the design is as it was, no Undo step`);
+    if (OUT) await page.screenshot({ path: path.join(OUT, `applica-lo-stesso-${lang}.png`) });
+    await page.keyboard.press("Escape");
+    await page.waitForSelector('[data-nova-anchor="core.anyway.apply"]', { state: "detached", timeout: 5000 });
+    now = await state();
+    check(now.doc === kept.doc && now.past === kept.past, `${lang}: Esc = «${anyway.leave}»: the design as it was, no Undo step`);
+    kept = await runKept(worse);
+    await page.waitForSelector('[data-nova-anchor="core.anyway.leave"]', { timeout: 10000 });
+    await page.click('[data-nova-anchor="core.anyway.leave"]');
+    await page.waitForSelector('[data-nova-anchor="core.anyway.apply"]', { state: "detached", timeout: 5000 });
+    now = await state();
+    check(now.doc === kept.doc && now.past === kept.past, `${lang}: «${anyway.leave}»: the design as it was, no Undo step`);
+    kept = await runKept({ keep: "before", why: "same", reds: [] });
+    await page.waitForSelector('[data-nova-anchor="core.anyway.apply"]', { timeout: 10000 });
+    await page.click('[data-nova-anchor="core.anyway.apply"]');
+    await page.waitForSelector('[data-nova-anchor="core.anyway.apply"]', { state: "detached", timeout: 5000 });
+    now = await state();
+    check(now.past === kept.past + 1, `${lang}: «${anyway.apply}»: the optimised design, one Undo step`);
+    await page.evaluate(async () => (await import("/src/store.ts")).useStore.getState().undo());
+    check((await state()).doc === kept.doc, `${lang}: Undo brings the design back as it was`);
+    kept = await runKept({ keep: "before", why: "red", reds: ["X"] });
+    await page.waitForTimeout(800);
+    now = await state();
+    check(!(await page.$('[data-nova-anchor="core.anyway.apply"]')) && now.doc === kept.doc && now.past === kept.past, `${lang}: with a red, no window and no «${anyway.apply}»: the design as it was`);
+    await page.evaluate(() => (window.__verdict = null));
     // the same keys with no calculation running do change the design: it was the window that held them
     await page.evaluate(async () => {
       const { useStore } = await import("/src/store.ts");
