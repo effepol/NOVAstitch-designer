@@ -677,34 +677,46 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     /** Cheapest walks from a set of sources: distance and the edge each node is reached by. */
     // `targets` (module s): stop once all of them are settled; their distances and the edges back to the sources are
     // final by then, as in a full run
-    const dijkstra = (src: number[], targets?: Uint8Array, nTargets = 0) => {
+    // `firstOf` (module s, G1): stop once the nearest node that satisfies it is final. Nodes leave the heap in cost
+    // order, so when the first such node is settled every one that could tie costs no more, and all of them leave the
+    // heap before any dearer node: at the break, every node whose final cost is the least found holds it in dist, and
+    // the scan after the call picks the same node as after a full run.
+    const dijkstra = (src: number[], targets?: Uint8Array, nTargets = 0, firstOf?: (x: number) => boolean) => {
       const dist = new Float64Array(N).fill(Infinity), by = new Int32Array(N).fill(-1), h = new Heap();
       const done = targets ? new Uint8Array(N) : null;
-      let left = nTargets;
+      let left = nTargets, bestD = Infinity;
       for (const s of src) { dist[s] = 0; h.push(0, s); }
       while (h.size) {
         h.pop();
         const c = h.topCost, x = h.topNode;
+        if (c > bestD) break;
         if (c > dist[x]) continue;
         if (done && !done[x]) { done[x] = 1; if (targets![x] && --left === 0) break; }
+        if (firstOf && c < bestD && firstOf(x)) bestD = c;
         for (let q = off[x], qe = off[x + 1]; q < qe; q++) { const y = to[q], cc = c + cst[q]; if (cc < dist[y] - 1e-12) { dist[y] = cc; by[y] = eid[q]; h.push(cc, y); } }
       }
       return { dist, by };
     };
     const back = (by: Int32Array, to: number) => { const out: Edge[] = []; for (let y = to, n = 0; by[y] >= 0 && n < N; n++) { const e = E[by[y]]; out.push(e); y = e.u === y ? e.v : e.u; } return out; };
     const used: Edge[] = [...segs];
-    // join the pieces: the cheapest walk from the first piece's component to another, until one
+    // join the pieces: the cheapest walk from the first piece's component to another, until one.
+    // G1 (module s): the components are kept across the passes (each pass only adds its walk), and each pass's
+    // Dijkstra stops at the first settled node of another component; among the equally near, the scan below still
+    // takes the lowest node, as the full run did.
+    const c = nodes.map((_, i) => i);
+    const f = (x: number): number => (c[x] === x ? x : (c[x] = f(c[x])));
+    for (const e of segs) c[f(e.u)] = f(e.v);
     for (;;) {
-      const c = nodes.map((_, i) => i);
-      const f = (x: number): number => (c[x] === x ? x : (c[x] = f(c[x])));
-      for (const e of used) c[f(e.u)] = f(e.v);
       const roots = new Set(segs.map((s) => f(s.u)));
       if (roots.size <= 1) break;
       const r0 = f(segs[0].u);
-      const { dist, by } = dijkstra(nodes.flatMap((_, i) => (f(i) === r0 ? [i] : [])));
+      const foreign = (x: number) => f(x) !== r0 && roots.has(f(x));
+      const { dist, by } = dijkstra(nodes.flatMap((_, i) => (f(i) === r0 ? [i] : [])), undefined, 0, foreign);
       let best = -1;
-      for (let j = 0; j < N; j++) if (f(j) !== r0 && roots.has(f(j)) && (best < 0 || dist[j] < dist[best])) best = j;
-      used.push(...back(by, best));
+      for (let j = 0; j < N; j++) if (foreign(j) && (best < 0 || dist[j] < dist[best])) best = j;
+      const walk = back(by, best);
+      used.push(...walk);
+      for (const e of walk) c[f(e.u)] = f(e.v);
     }
     timing.join = (timing.join ?? 0) + Date.now() - tS;
     const tP = Date.now();
