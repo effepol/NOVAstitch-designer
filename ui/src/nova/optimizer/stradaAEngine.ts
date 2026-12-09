@@ -7,6 +7,7 @@ import type { EngineCentre } from "./postman";
 import { optimizeDesignA, type DesignA, type StradaAParams } from "./stradaA";
 import { measurePlan, unsewn } from "./planMeasure";
 import { netSide, neverWorse } from "./maiPeggio";
+import { paramsOf } from "./doc";
 
 /** The engine's calls strada A needs (wasm StitchEngine). */
 export interface StradaAEngine {
@@ -40,7 +41,9 @@ export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; p
   const a = optimizeDesignAWith(eng, data.doc, data.params ?? {});
   const t0 = Date.now();
   const pb = planWith(eng, data.doc), pa = planWith(eng, a.doc);
-  const before = netSide(measurePlan(data.doc.objects, pb)), after = netSide(measurePlan(a.doc.objects, pa));
+  // the net judges with the design's own limit, the one the route was made with (rev 1987)
+  const limits = { overSewnMax: data.params?.over ?? paramsOf(data.doc).overSewnMax };
+  const before = netSide(measurePlan(data.doc.objects, pb, limits)), after = netSide(measurePlan(a.doc.objects, pa, limits));
   const reds = unsewn({ objects: data.doc.objects, plan: pb }, { objects: a.doc.objects, plan: pa }).filter((x) => x.missing).map((x) => x.name);
   const verdict = neverWorse(before, after, reds);
   const netMs = Date.now() - t0;
@@ -48,7 +51,7 @@ export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; p
     ok: true as const,
     doc: a.doc,
     report: {
-      before, after, verdict, netMs, ms: a.ms, engineCalls: a.engineCalls + 2, corners: a.corners, outside: a.outside,
+      before, after, verdict, overSewnMax: limits.overSewnMax, netMs, ms: a.ms, engineCalls: a.engineCalls + 2, corners: a.corners, outside: a.outside,
       threads: a.threads.map((t) => ({ thread: t.thread, tot: t.tot, timing: t.timing })),
     },
   };

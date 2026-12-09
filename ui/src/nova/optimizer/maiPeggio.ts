@@ -1,7 +1,8 @@
 // Module r: «mai peggio di oggi» for strada A (Signor Poletti, rev 1970). The design as it is (before) and strada A's
 // design (after) are planned by the engine and measured with b's metro; after is kept only if it is better:
 // 0. a red of the sewing check (unsewn, rev 1966) in after: after never;
-// 1. pieces over the sewing beyond 1 mm: their number, then their length;
+// 1. pieces over the sewing beyond the design's «overSewnMax» (1 mm when it has none, rev 1987): their number, then
+//    their length;
 // 2. trims; 3. jumps without a trim; 4. straight stitch in sight; 5. over the sewing allowed.
 // The first measure that differs decides; lengths are equal within 0.1 mm (the step b's metro writes them with). All
 // equal: before is kept (no change, no Undo step). Yellows are left out.
@@ -10,7 +11,7 @@ import type { PlanMeasure } from "./planMeasure";
 
 /** The measures the net compares, on the engine's plan with b's metro. */
 export interface NetSide {
-  /** Pieces over the sewing longer than 1 mm. */
+  /** Pieces over the sewing longer than the design's overSewnMax (1 mm when it has none). */
   pieces: number;
   /** Their length (mm): the over not allowed. */
   piecesLen: number;
@@ -35,11 +36,13 @@ export const NET_KEYS: readonly { key: keyof NetSide; len: boolean }[] = [
 
 /** Lengths equal within this (mm). */
 export const NET_TOL = 0.1;
-/** A piece over the sewing is not allowed beyond this (mm, rev 1928; planMeasure's OVER_PIECE). */
+/** A piece over the sewing is not allowed beyond this (mm, rev 1928; planMeasure's OVER_PIECE), when the measure has no limit of its own. */
 const PIECE = 1.0;
 
+/** The net's numbers of a measure; the pieces judged with the limit the measure was made with (the design's, rev 1987). */
 export function netSide(m: PlanMeasure): NetSide {
-  const long = m.pieces.filter((p) => p.length > PIECE + 1e-9);
+  const max = m.overSewnMax ?? PIECE;
+  const long = m.pieces.filter((p) => p.length > max + 1e-9);
   return {
     pieces: long.length,
     piecesLen: m.overNotAllowed,

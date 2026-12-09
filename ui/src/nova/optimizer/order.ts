@@ -21,6 +21,7 @@ import { coverage, dist, pathLength, sample, sightOf, type Cover, type Coverage 
 import { asDrawn, walksOf, type Walk } from "./euler";
 import { coverOf, unitsOf, type Model, type Piece, type Unit } from "./graph";
 import { BORDER_STEP, MAX_SEARCH_ROUNDS, SMALL_BLOCK } from "./internals";
+import { append } from "./lists";
 
 export interface Cost {
   trims: number;
@@ -570,7 +571,7 @@ export function optimizeModel(model: Model): Route {
     if (!infos.length) continue;
     const priced = searchBlock(ctx, infos, { from: at, fromPiece: atPiece, to: null, laterAfter });
     cost = add(cost, priced.cost);
-    steps.push(...priced.steps);
+    append(steps, priced.steps);
     for (const [k, v] of priced.ends) ends.set(k, v);
     at = priced.last;
     atPiece = priced.lastPiece;

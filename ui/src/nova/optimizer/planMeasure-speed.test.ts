@@ -49,7 +49,11 @@ const fp = (v: unknown) => {
   return `${h.toString(16).padStart(8, "0")}:${s.length}`;
 };
 const m = measurePlan(objects, plan);
-const got = fp(m);
+// rev 1987: the measure also says the limit it judged the pieces with (overSewnMax, 1 with none given); the rest of it,
+// fingerprinted as before, must not change
+const { overSewnMax: limit, ...asBefore } = m;
+check(limit === 1, `s.measure.0 the limit with none given: 1 (${limit})`);
+const got = fp(asBefore);
 // rev 1955: the measure has overAllowed and overNotAllowed too (b's metro 3613a46); without them it is still fb58312a:6701
 const BEFORE = "13b21478:6748";
 const print = (globalThis as unknown as { process?: { env: Record<string, string | undefined> } }).process?.env.STRADA_A_FP;

@@ -86,14 +86,17 @@ const cases: { name: string; satins: DesignObject[]; fills?: DesignObject[]; joi
   },
 ];
 // the fingerprints of claude/r-motore 9662bcb (before the speed-ups), rounds 40, tries 60, candidates 12;
-// fillhub, barbell and comb: taken on 6e43843 (fills in road A), before the speed-ups of the Fleury check
+// fillhub, barbell and comb: taken on 6e43843 (fills in road A), before the speed-ups of the Fleury check.
+// Rev 1980 (module r): «cucitura dritta fino a» measured on the rails adds straight moves between columns whose centres
+// are 3-5 mm apart: knot, ring and comb have such columns and their candidates change by that rule (was knot
+// 15de29a5:11802, ring 05a4a4fd:11443, comb c777d995:14383); L, fillhub and barbell have none and stay as they were
 const BEFORE: Record<string, string> = {
   L: "4747e7a3:2349",
-  knot: "15de29a5:11802",
-  ring: "05a4a4fd:11443",
+  knot: "ef5d3e0a:11509",
+  ring: "bab51113:11221",
   fillhub: "f4d45a1f:2528",
   barbell: "21ed60f8:9708",
-  comb: "c777d995:14383",
+  comb: "2ecd8a87:14319",
 };
 
 const print = (globalThis as unknown as { process?: { env: Record<string, string | undefined> } }).process?.env.STRADA_A_FP;

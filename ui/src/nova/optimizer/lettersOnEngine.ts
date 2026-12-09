@@ -23,6 +23,7 @@ import { satinRails } from "../../lib/multicolorSatin";
 import { sewGlyph } from "../font-creator/rtl";
 import { measurePlan, type PlanMeasure } from "./planMeasure";
 import type { Planner } from "./engineLoop";
+import { append, maxOf, minOf } from "./lists";
 
 const d = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
@@ -217,18 +218,18 @@ export function lettersOnEngine(
           (r[0][i][0] + r[1][i][0]) / 2,
           (r[0][i][1] + r[1][i][1]) / 2,
         ]);
-      pts.push(...r[0], ...r[1]);
+      append(append(pts, r[0]), r[1]);
     }
     l.box = [
-      Math.min(...pts.map((p) => p[0])),
-      Math.min(...pts.map((p) => p[1])),
-      Math.max(...pts.map((p) => p[0])),
-      Math.max(...pts.map((p) => p[1])),
+      minOf(pts.map((p) => p[0])),
+      minOf(pts.map((p) => p[1])),
+      maxOf(pts.map((p) => p[0])),
+      maxOf(pts.map((p) => p[1])),
     ];
   }
   // rows by height (centres within half a letter's height), the serpentine
   const cy = (l: Letter) => (l.box[1] + l.box[3]) / 2;
-  const h = Math.min(...letters.map((l) => l.box[3] - l.box[1]));
+  const h = minOf(letters.map((l) => l.box[3] - l.box[1]));
   const rows: Letter[][] = [];
   for (const l of [...letters].sort((a, b) => cy(a) - cy(b))) {
     const r = rows.find((r) => Math.abs(cy(r[0]) - cy(l)) < h / 2);
@@ -274,7 +275,7 @@ export function lettersOnEngine(
           sewn,
         });
       }
-    const min = Math.min(...all.map((c) => c.over));
+    const min = minOf(all.map((c) => c.over));
     return all.filter((c) => c.over <= min + 0.05);
   });
   if (cands.some((c) => !c.length)) return null;
@@ -293,7 +294,7 @@ export function lettersOnEngine(
       }),
     );
   const lastCost = cost[cands.length - 1];
-  let j = lastCost.indexOf(Math.min(...lastCost));
+  let j = lastCost.indexOf(minOf(lastCost));
   const pick: Cand[] = [];
   for (let k = cands.length - 1; k >= 0; k--) {
     pick.unshift(cands[k][j]);

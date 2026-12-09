@@ -15,6 +15,7 @@
 //   bench's metro.mjs, rev 1906: the bit where a stitch leaves the column it just finished).
 
 import { FLAG, type DesignObject, type PlanData, type Vec2 } from "../../types";
+import { append, maxOf, minOf } from "./lists";
 
 export interface PlanMeasure {
   trims: number;
@@ -41,10 +42,12 @@ export interface PlanMeasure {
   pieces: { length: number; parts: [Vec2, Vec2][] }[];
   /**
    * The over (tried at 5 points, as `over`) split by the pieces (rev 1928, b's metro 3613a46): a stretch over the
-   * sewing is not allowed when it lies in a piece longer than OVER_PIECE; allowed otherwise.
+   * sewing is not allowed when it lies in a piece longer than OVER_PIECE (the design's overSewnMax); allowed otherwise.
    */
   overAllowed: number;
   overNotAllowed: number;
+  /** The limit the pieces were judged with (mm): the design's «overSewnMax», 1 when it has none (rev 1987). */
+  overSewnMax: number;
   /**
    * Empty travel (rev 1936, 1938, 1939; the bench's metro.mjs 9a20e08). «With thread» (mm): the straight stitch that
    * moves the thread (connections and hidden passages, in sight or covered), the last stretch of each connection (to
@@ -147,10 +150,10 @@ function shapesOf(objects: readonly DesignObject[], plan: PlanData): Shape[] {
         tris.push({
           t,
           box: [
-            Math.min(...xs) - FILO,
-            Math.min(...ys) - FILO,
-            Math.max(...xs) + FILO,
-            Math.max(...ys) + FILO,
+            minOf(xs) - FILO,
+            minOf(ys) - FILO,
+            maxOf(xs) + FILO,
+            maxOf(ys) + FILO,
           ],
         });
       }
@@ -219,7 +222,10 @@ const travelObject = (o: DesignObject | undefined) =>
 export function measurePlan(
   objects: readonly DesignObject[],
   plan: PlanData,
+  /** The design's values (rev 1987): a piece over the sewing allowed up to `overSewnMax` mm (absent: 1). */
+  limits: { overSewnMax?: number } = {},
 ): PlanMeasure {
+  const OVER_MAX = limits.overSewnMax ?? OVER_PIECE;
   const n = plan.flags.length;
   const X = (i: number) => plan.coords[2 * i];
   const Y = (i: number) => plan.coords[2 * i + 1];
@@ -288,6 +294,7 @@ export function measurePlan(
     longestSight: 0,
     segments: [],
     pieces: [],
+    overSewnMax: OVER_MAX,
     overAllowed: 0,
     overNotAllowed: 0,
     emptyWithThread: 0,
@@ -306,7 +313,7 @@ export function measurePlan(
   const closePiece = () => {
     if (cur) {
       out.pieces.push({ length: cur.length, parts: cur.parts });
-      if (cur.length > OVER_PIECE) for (const k of cur.segs) notAllowed.add(k);
+      if (cur.length > OVER_MAX) for (const k of cur.segs) notAllowed.add(k);
     }
     cur = null;
   };
@@ -552,7 +559,7 @@ export function unsewn(
     for (const j of ks) {
       const idx = tA.get(j);
       if (!idx) continue;
-      found.push(...idx.filter((i) => !tie(after, i)).map((i) => at(after, i)));
+      append(found, idx.filter((i) => !tie(after, i)).map((i) => at(after, i)));
       if (!pl) continue;
       for (const i of [idx[0] - 1, idx.at(-1)! + 1])
         if (i >= 0 && i < after.plan.flags.length && !(after.plan.flags[i] & (CMD | FLAG.TIE)) && onCol(at(after, i), pl)) found.push(at(after, i));
