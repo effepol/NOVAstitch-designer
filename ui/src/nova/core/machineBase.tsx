@@ -1,6 +1,7 @@
 // Base values for new designs (module 0; contract rev 1896, extended rev 1978/1979). Four values a new design
 // starts with: «Sew through up to» and «Trim jumps over» (the design's machine), «Margin under fills» and
-// «Pieces over the sewing allowed up to» (the design's nova.optimizer, module r's rows). The user sets them in
+// «Pieces over the sewing allowed up to» (the design's nova.optimizer: fillMargin and
+// thresholds.overMax, rev 1989; module r's rows). The user sets them in
 // Preferences ▸ Export ▸ Base values for new designs, or saves the open design's with the Machine section's
 // button. A new design takes the factory values, then the machine chosen for new designs, then these (the last
 // wins). Designs already saved keep their own values. Kept in the program's settings (core.machineBase), never
@@ -22,14 +23,15 @@ export interface MachineBase {
   sewThrough?: number;
   trimDistance?: number;
   fillMargin?: number;
-  overSewnMax?: number;
+  /** nova.optimizer.thresholds.overMax (rev 1989). */
+  overMax?: number;
 }
 export type BaseKey = keyof MachineBase;
 
 /** Each value: where it goes in a design, NOVAstitch's value, the recommended range and the input's limits. */
 export const BASE_FIELDS: {
   key: BaseKey;
-  in: "machine" | "optimizer";
+  in: "machine" | "optimizer" | "thresholds";
   value: number;
   advised: [number, number];
   step: number;
@@ -40,7 +42,7 @@ export const BASE_FIELDS: {
   { key: "sewThrough", in: "machine", value: 3, advised: [2, 4], step: 0.5, min: 0, label: "core.base.sew_through" },
   { key: "trimDistance", in: "machine", value: 10, advised: [6, 12], step: 0.5, min: 0.5, label: "core.base.trim" },
   { key: "fillMargin", in: "optimizer", value: 1, advised: [0.8, 1.5], step: 0.1, min: 0, max: 5, label: "core.base.fill_margin" },
-  { key: "overSewnMax", in: "optimizer", value: 1, advised: [0.5, 1.5], step: 0.1, min: 0, max: 5, label: "core.base.over_sewn" },
+  { key: "overMax", in: "thresholds", value: 1, advised: [0.5, 1.5], step: 0.1, min: 0, max: 5, label: "core.base.over_sewn" },
 ];
 const field = (k: BaseKey) => BASE_FIELDS.find((f) => f.key === k)!;
 
@@ -112,13 +114,13 @@ export function setBaseValue(k: BaseKey, v: number): Promise<void> {
 
 /** «Use as the base for new designs»: the open design's four values. */
 export function saveMachineBase(doc: Readonly<StitchDocument> = useStore.getState().doc): Promise<void> {
-  const o = doc.nova?.optimizer as MachineBase | undefined;
+  const o = doc.nova?.optimizer;
   return store(
     clean({
       sewThrough: doc.machine.sewThrough ?? NOVA_BASE.sewThrough,
       trimDistance: doc.machine.trimDistance,
       fillMargin: o?.fillMargin ?? NOVA_BASE.fillMargin,
-      overSewnMax: o?.overSewnMax ?? NOVA_BASE.overSewnMax,
+      overMax: o?.thresholds?.overMax ?? NOVA_BASE.overMax,
     }),
   );
 }
@@ -129,11 +131,19 @@ export const clearMachineBase = (): Promise<void> => store(null);
 /** A new design with the user's base values over the factory's and the profile's. */
 export function withMachineBase(d: StitchDocument): StitchDocument {
   if (!base) return d;
-  const pick = (where: "machine" | "optimizer") =>
+  const pick = (where: "machine" | "optimizer" | "thresholds") =>
     Object.fromEntries(BASE_FIELDS.filter((f) => f.in === where && base![f.key] !== undefined).map((f) => [f.key, base![f.key]]));
   const opt = pick("optimizer");
+  const th = pick("thresholds");
   const out: StitchDocument = { ...d, machine: { ...d.machine, ...pick("machine") } };
-  if (Object.keys(opt).length) out.nova = { ...d.nova!, schemaVersion: d.nova?.schemaVersion ?? 1, optimizer: { ...d.nova?.optimizer, ...opt } };
+  if (Object.keys(opt).length || Object.keys(th).length) {
+    const was = d.nova?.optimizer;
+    out.nova = {
+      ...d.nova!,
+      schemaVersion: d.nova?.schemaVersion ?? 1,
+      optimizer: { ...was, ...opt, ...(Object.keys(th).length ? { thresholds: { ...was?.thresholds, ...th } } : {}) },
+    };
+  }
   return out;
 }
 

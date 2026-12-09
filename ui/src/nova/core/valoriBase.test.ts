@@ -10,7 +10,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { openPrefs, type PrefsStore } from "./prefs";
 import { MACHINE_BASE_PREF, NOVA_BASE, AdvisedNote, BaseValuesRows, advisedOf, advisedText, baseValue, clearMachineBase, loadMachineBase, machineBase, outsideAdvised, saveMachineBase, setBaseValue, withMachineBase, MachineBaseButtons } from "./machineBase";
-import { registerMachineSetting, MachineSettingRows } from "./machineSettings";
+import { registerMachineSetting, MachineSettingRows, machineSettingValue, machineSettings, withSetting } from "./machineSettings";
 import { setLanguage } from "./i18n";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -37,21 +37,21 @@ const main = async () => {
 
   // v.2 «Use as the base for new designs» saves the open design's four values, in the settings
   const open = { ...emptyDoc(), machine: { ...emptyDoc().machine, sewThrough: 2, trimDistance: 7 } };
-  open.nova = { ...open.nova!, schemaVersion: open.nova?.schemaVersion ?? 1, optimizer: { fillMargin: 0.9, overSewnMax: 1.2 } as never };
+  open.nova = { ...open.nova!, schemaVersion: open.nova?.schemaVersion ?? 1, optimizer: { fillMargin: 0.9, thresholds: { overMax: 1.2 } } };
   await saveMachineBase(open);
   check(machineBase()?.sewThrough === 2 && machineBase()?.trimDistance === 7, "v.2 the base values are the open design's");
-  check(machineBase()?.fillMargin === 0.9 && machineBase()?.overSewnMax === 1.2, "v.2 with its margin under fills and pieces over the sewing");
+  check(machineBase()?.fillMargin === 0.9 && machineBase()?.overMax === 1.2, "v.2 with its margin under fills and pieces over the sewing");
   const saved = JSON.parse(files.get("nova-prefs.json") ?? "{}");
-  check(Object.keys(saved.values?.[MACHINE_BASE_PREF] ?? {}).sort().join() === "fillMargin,overSewnMax,sewThrough,trimDistance", "v.2 the four values go in the settings");
+  check(Object.keys(saved.values?.[MACHINE_BASE_PREF] ?? {}).sort().join() === "fillMargin,overMax,sewThrough,trimDistance", "v.2 the four values go in the settings");
   await saveMachineBase(emptyDoc());
-  check(machineBase()?.fillMargin === 1 && machineBase()?.overSewnMax === 1, "v.2 a design without them gives NOVAstitch's (1 / 1 mm)");
+  check(machineBase()?.fillMargin === 1 && machineBase()?.overMax === 1, "v.2 a design without them gives NOVAstitch's (1 / 1 mm)");
   await saveMachineBase(open);
 
   // v.3 a new design starts with them, and nothing else changes
   const nd = newDesign();
   check(nd.machine.sewThrough === 2 && nd.machine.trimDistance === 7, "v.3 a new design starts with the base values");
-  const ndo = nd.nova?.optimizer as { fillMargin?: number; overSewnMax?: number } | undefined;
-  check(ndo?.fillMargin === 0.9 && ndo?.overSewnMax === 1.2, "v.3 in its nova.optimizer too");
+  const ndo = nd.nova?.optimizer;
+  check(ndo?.fillMargin === 0.9 && ndo?.thresholds?.overMax === 1.2, "v.3 in its nova.optimizer too (thresholds.overMax, rev 1989)");
   check(nd.machine.lockStart === plain.machine.lockStart && nd.machine.minStitch === plain.machine.minStitch, "v.3 the rest of the machine is as before");
 
   // v.4 they win over the machine chosen for new designs, for those fields only
@@ -69,7 +69,7 @@ const main = async () => {
   // v.6 the next start reads them again
   const again = await openPrefs(store);
   loadMachineBase(again);
-  check(machineBase()?.trimDistance === 7 && machineBase()?.overSewnMax === 1.2, "v.6 the base values are there at the next start");
+  check(machineBase()?.trimDistance === 7 && machineBase()?.overMax === 1.2, "v.6 the base values are there at the next start");
 
   // v.7 the Machine section shows both commands (module 0's texts, marked); Preferences ▸ Export the section
   const html = renderToStaticMarkup(createElement(MachineBaseButtons));
@@ -83,19 +83,19 @@ const main = async () => {
 
   // v.9 a value set in Preferences is saved, the four together; outside the range accepted, with the yellow warning
   await setBaseValue("sewThrough", 6);
-  check(baseValue("sewThrough") === 6 && baseValue("trimDistance") === 7 && baseValue("overSewnMax") === 1.2, "v.9 one value changed, the others kept");
+  check(baseValue("sewThrough") === 6 && baseValue("trimDistance") === 7 && baseValue("overMax") === 1.2, "v.9 one value changed, the others kept");
   check(newDesign().machine.sewThrough === 6, "v.9 a new design takes it");
   const warn = renderToStaticMarkup(createElement(BaseValuesRows));
   check((warn.match(/data-nova-advised="out"/g) ?? []).length === 1 && warn.includes(coreT("core.base.outside", { range: advisedText(advisedOf("sewThrough")) })), "v.9 one yellow warning, on «Sew through up to»");
   check(/data-nova-advised="out"[^>]*color:var\(--warning-text\)/.test(warn), "v.9 the warning is yellow (--warning-text)");
 
   // v.10 the ranges: 2–4, 6–12, 0.8–1.5, 0.5–1.5 mm, ends included; Italian with a decimal comma
-  const R: [Parameters<typeof advisedOf>[0], number, number][] = [["sewThrough", 2, 4], ["trimDistance", 6, 12], ["fillMargin", 0.8, 1.5], ["overSewnMax", 0.5, 1.5]];
+  const R: [Parameters<typeof advisedOf>[0], number, number][] = [["sewThrough", 2, 4], ["trimDistance", 6, 12], ["fillMargin", 0.8, 1.5], ["overMax", 0.5, 1.5]];
   for (const [k, lo, hi] of R) {
     const r = advisedOf(k);
     check(r[0] === lo && r[1] === hi && !outsideAdvised(r, lo) && !outsideAdvised(r, hi) && outsideAdvised(r, lo - 0.1) && outsideAdvised(r, hi + 0.1), `v.10 ${k}: ${lo}–${hi} mm`);
   }
-  check(NOVA_BASE.sewThrough === 3 && NOVA_BASE.trimDistance === 10 && NOVA_BASE.fillMargin === 1 && NOVA_BASE.overSewnMax === 1, "v.10 NOVAstitch's values 3 / 10 / 1 / 1 mm");
+  check(NOVA_BASE.sewThrough === 3 && NOVA_BASE.trimDistance === 10 && NOVA_BASE.fillMargin === 1 && NOVA_BASE.overMax === 1, "v.10 NOVAstitch's values 3 / 10 / 1 / 1 mm");
   setLanguage("it");
   check(advisedText(advisedOf("fillMargin")) === "0,8–1,5 mm" && renderToStaticMarkup(createElement(AdvisedNote, { advised: [2, 4], value: 3 })).includes("consigliato 2–4 mm"), "v.10 in Italian «consigliato 0,8–1,5 mm»");
   setLanguage("en");
@@ -107,6 +107,12 @@ const main = async () => {
   const panel = renderToStaticMarkup(createElement(MachineSettingRows));
   check(panel.includes('data-nova-advised="out"') && panel.includes("0.8–1.5 mm"), "v.11 a module row with a range shows the warning out of it");
   off();
+  // a threshold row (rev 1989: thresholds.overMax): read from nova.optimizer.thresholds, written there with the others kept
+  const offT = registerMachineSetting({ id: "x.overMax", module: "x", key: "thresholds.overMax", label: "x", kind: "number", default: 1, advised: [0.5, 1.5] });
+  check(machineSettingValue(machineSettings().find((e) => e.id === "x.overMax")!, { thresholds: { overMax: 0.7 } }) === 0.7, "v.11 a threshold row reads nova.optimizer.thresholds.overMax");
+  const w = withSetting({ fillMargin: 1, thresholds: { overMax: 1, sightMax: 2 } }, "thresholds.overMax", 1.3);
+  check(w.thresholds?.overMax === 1.3 && w.thresholds?.sightMax === 2 && w.fillMargin === 1, "v.11 and writes it there, the other thresholds kept");
+  offT();
 
   // v.8 «Restore the NOVAstitch values» clears them: new designs are 3 / 10 mm again
   await clearMachineBase();
