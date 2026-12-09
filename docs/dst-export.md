@@ -120,6 +120,12 @@ S and left at its end (E), as the tour arrives and leaves (rule 1922):
 - S counts when it is in the shape or on its outline, within 0.001 mm of it,
   on every side and corner, at any angle of the rows. The first stitch is S.
 - E: the last stitch is on it, or a step from it (≤ 0.2 mm).
+- With E, the part sewn last (the only one, or the last island) is sewn by
+  sections, as Ink/Stitch's path: a road from S toward E under rows not yet
+  sewn, then the rows, the last one ending beside E. The needle reaches E
+  within one stitch of the last row and never travels over sewn rows for
+  more than 1 mm, S and E on the same side included (rule 1922, rev 1952).
+  A fill without E is sewn as before, stitch for stitch.
 - A start further out is only a hint, as before. The cross stitch keeps its
   own rule (the nearest cross first).
 
@@ -169,3 +175,4 @@ pull request, in the same change that makes it (Architect, 25/11).
 | 07/12/2026 | New designs take the user's base values for `sewThrough` and `trimDistance` (Machine section ▸ «Use as the base for new designs»), over the machine chosen for new designs; saved designs keep their own | #332 |
 | 08/12/2026 | A satin in several visits (`span`, `visitOf`, new): the visits cut the whole column's cover at the rows; without them nothing changes | #337 |
 | 08/12/2026 | A fill's start on its outline counts on every side (before: only the top and left edges); elsewhere nothing changes | #340 |
+| 09/12/2026 | A fill with E is sewn by sections, as Ink/Stitch's path, its last row ending beside E (before: all rows from S, then a travel to E over them, up to 31 mm on a 30×20 rectangle); a fill without E is unchanged | #PR |
