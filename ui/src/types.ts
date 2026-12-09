@@ -660,6 +660,17 @@ export interface NovaOptimizer {
   manualSE?: string;
   afterEdit?: string;
   colorOrder?: string;
+  /** NOVAstitch (rev 1989): the optimizer's thresholds (nsd.schema.json Thresholds, contract rev 1912), in mm. overMax:
+   *  «Pieces over the sewing allowed up to» (base value 1). The standard requires all four when the block is there. */
+  thresholds?: NovaThresholds;
+}
+
+/** NOVAstitch: nova.optimizer.thresholds (nsd.schema.json Thresholds). */
+export interface NovaThresholds {
+  overMax?: number;
+  sightMax?: number;
+  touch?: number;
+  nodeTol?: number;
 }
 
 export type NovaMode = "assisted" | "studio";
