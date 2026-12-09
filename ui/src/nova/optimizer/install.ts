@@ -8,6 +8,7 @@ import type { StitchDocument } from "../../types";
 import { useStore } from "../../store";
 import { registerCommand } from "../core/commands";
 import { registerActionReplacement } from "../core/actionReplacement";
+import { askApplyAnyway } from "../core/anyway";
 import { registerMachineSetting } from "../core/machineSettings";
 import { registerTextPass } from "../core/textPasses";
 import { registerLetteringOwner } from "../font-creator/lettering";
@@ -176,16 +177,21 @@ export function install(): () => void {
       id: "r.optimize.design",
       module: "r",
       action: "optimizeOrder",
-      run: async (doc: StitchDocument) => {
-        const { doc: out, report } = await optimizeDesignAInWorker(doc, { rounds: 150, tries: 400 });
-        useStore.getState().toast(stradaAText(report), "info");
+      // NOVAstitch (module 0, rev 1971): Stop in the progress window aborts the signal, which ends the worker
+      run: async (doc: StitchDocument, ctx?: { signal: AbortSignal }) => {
+        const { doc: out, report } = await optimizeDesignAInWorker(doc, { rounds: 150, tries: 400 }, ctx?.signal);
         // «mai peggio di oggi» (rev 1970): the design left as it is (no Undo step) unless strada A's is better; strada
         // A's kept aside for «Applica lo stesso», not with a red
         if (report.verdict.keep === "after") {
           aside = null;
+          useStore.getState().toast(stradaAText(report), "info");
           return out;
         }
         aside = { start: doc, out, red: report.verdict.why === "red" };
+        // NOVAstitch (module 0, rev 1987): without a red the message stays in a window until the user chooses
+        // «Applica lo stesso» (one Undo step) or «Lascia com'è»; with a red, the toast as before
+        if (aside.red) useStore.getState().toast(stradaAText(report), "info");
+        else void askApplyAnyway(stradaAText(report)).then((yes) => yes && applyAnyway());
         return null;
       },
     }),
