@@ -681,9 +681,14 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     // order, so when the first such node is settled every one that could tie costs no more, and all of them leave the
     // heap before any dearer node: at the break, every node whose final cost is the least found holds it in dist, and
     // the scan after the call picks the same node as after a full run.
+    // G3 (module s): the Dijkstras of one graph share their scratch - the distances, the heap and the done marks are
+    // allocated once and cleared per call (a cleared buffer starts exactly as a fresh one did, so the numbers are the
+    // same). Only `by` stays per call: the matched pairs read their walks from it after all the runs.
+    const distBuf = new Float64Array(N), doneBuf = new Uint8Array(N), heap = new Heap();
     const dijkstra = (src: number[], targets?: Uint8Array, nTargets = 0, firstOf?: (x: number) => boolean) => {
-      const dist = new Float64Array(N).fill(Infinity), by = new Int32Array(N).fill(-1), h = new Heap();
-      const done = targets ? new Uint8Array(N) : null;
+      const dist = distBuf.fill(Infinity), by = new Int32Array(N).fill(-1), h = heap;
+      h.size = 0;
+      const done = targets ? doneBuf.fill(0) : null;
       let left = nTargets, bestD = Infinity;
       for (const s of src) { dist[s] = 0; h.push(0, s); }
       while (h.size) {
@@ -729,11 +734,12 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     const BY: Int32Array[] = [];
     const isOdd = new Uint8Array(N);
     for (const a of odd) isOdd[a] = 1;
-    for (const a of odd) { const r = dijkstra([a], isOdd, odd.length); D.push(r.dist); BY.push(r.by); }
+    // the distances land in the shared buffer, so each run keeps only its row at the odd nodes (all the matching reads)
+    for (const a of odd) { const r = dijkstra([a], isOdd, odd.length); const row = new Float64Array(odd.length); for (let j = 0; j < odd.length; j++) row[j] = r.dist[odd[j]]; D.push(row); BY.push(r.by); }
     // exact pairing, two nodes left open (start and end), as the study's match.py
     const n = odd.length, g = new Graph();
     for (let i = 0; i < n; i++) {
-      for (let j = i + 1; j < n; j++) g.addEdge(i, j, D[i][odd[j]]);
+      for (let j = i + 1; j < n; j++) g.addEdge(i, j, D[i][j]);
       g.addEdge(i, n, 0);
       if (sFix === null) g.addEdge(i, n + 1, 0);
     }
