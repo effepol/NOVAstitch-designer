@@ -7,7 +7,8 @@
 // graph, k's letter map: head on head, head on side, crossings) both are cut there and joined by a move inside
 // both. A route with a fixed start (m's contour underlay sewn first) starts there. Between any two points up to 3 mm
 // apart a straight move: covered when columns lie all along it (free if they are sewn after it), in sight
-// otherwise; farther, only between column ends, with a trim. A column may be walked more than once: the walks
+// otherwise; between two columns the 3 mm are measured on their rails, where the needle leaves and enters (rev 1980);
+// farther, only between column ends, with a trim. A column may be walked more than once: the walks
 // before the last are hidden runs under it, the last sews it; so a column can be sewn in several visits.
 //
 // The calculation (the postman's, as in the study):
@@ -468,10 +469,50 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     if (dd > TRIM) continue;
     baseConns.push({ u: i, v: j, w: dd, key: `${i}-${j}`, pl: [a, b], cov: dd < 1e-6 ? null : covers(a, b) });
   }
+  // rev 1980 («cucitura dritta fino a» between shapes, rule 1935): between two columns the threshold is measured where
+  // the needle really leaves one and enters the other, on their rails, not between their centre lines (the patch:
+  // letters 0.7–2.5 mm apart had their centres 3.0–4.6 mm apart, and only a trim between them). A column's node has
+  // the two rail points of the rung through it (as the judge's exit point); between nodes of two different columns the
+  // nearest pair of them counts. The moves this adds (centres farther than TRIM, rail points within it) come after the
+  // others, so a design with none keeps its moves as they were, in order; between them no trim
+  const railsAt = new Map<number, { col: string; r: [Vec2, Vec2] }[]>();
+  const satById = new Map(sat.map((s) => [s.id, s]));
+  for (const g of segs) {
+    const s = g.fill ? undefined : satById.get(g.col);
+    if (!s || s.rings) continue;
+    for (const k of [g.u, g.v]) {
+      const l = railsAt.get(k) ?? railsAt.set(k, []).get(k)!;
+      if (!l.some((x) => x.col === g.col)) l.push({ col: g.col, r: [proj(nodes[k].p, s.x), proj(nodes[k].p, s.y)] });
+    }
+  }
+  const railGap = (i: number, j: number): number => {
+    let m = Infinity;
+    for (const a of railsAt.get(i) ?? []) for (const b of railsAt.get(j) ?? []) if (a.col !== b.col) for (const p of a.r) for (const q of b.r) m = Math.min(m, d2(p, q));
+    return m;
+  };
+  let half = 0;
+  for (const [k, l] of railsAt) for (const { r } of l) for (const q of r) half = Math.max(half, d2(nodes[k].p, q));
+  const REACH = TRIM + 2 * half;
+  const G2 = new Map<string, number[]>();
+  const railNodes = [...railsAt.keys()].sort((x, y) => x - y);
+  for (const i of railNodes) { const k = `${Math.floor(nodes[i].p[0] / REACH)},${Math.floor(nodes[i].p[1] / REACH)}`; (G2.get(k) ?? G2.set(k, []).get(k)!).push(i); }
+  const byRails = new Set<string>();
+  for (const i of railNodes) {
+    const [cx, cy] = [Math.floor(nodes[i].p[0] / REACH), Math.floor(nodes[i].p[1] / REACH)];
+    const js: number[] = [];
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (const j of G2.get(`${cx + dx},${cy + dy}`) ?? []) if (j > i) js.push(j);
+    for (const j of js.sort((x, y) => x - y)) {
+      const a = nodes[i].p, b = nodes[j].p, dd = d2(a, b);
+      if (dd <= TRIM || railGap(i, j) > TRIM) continue;
+      baseConns.push({ u: i, v: j, w: dd, key: `${i}-${j}`, pl: [a, b], cov: covers(a, b) });
+      byRails.add(`${i}-${j}`);
+    }
+  }
+  timing.railMoves = byRails.size;
   const junctions = nodes.flatMap((n, i) => (n.junction ? [i] : []));
   for (let x = 0; x < junctions.length; x++) for (let y = x + 1; y < junctions.length; y++) {
     const i = junctions[x], j = junctions[y], dd = d2(nodes[i].p, nodes[j].p);
-    if (dd > TRIM) baseConns.push({ u: Math.min(i, j), v: Math.max(i, j), w: dd, key: `${Math.min(i, j)}-${Math.max(i, j)}`, pl: [nodes[i].p, nodes[j].p], cov: null, trim: true });
+    if (dd > TRIM && !byRails.has(`${Math.min(i, j)}-${Math.max(i, j)}`)) baseConns.push({ u: Math.min(i, j), v: Math.max(i, j), w: dd, key: `${Math.min(i, j)}-${Math.max(i, j)}`, pl: [nodes[i].p, nodes[j].p], cov: null, trim: true });
   }
   // the fills: from every node up to TRIM from the outline (or inside it) a move to the hub, entering FILL_SE inside;
   // the way across under the fill is priced as from the entry to the hub's middle (`inner`, covered: the fill is sewn

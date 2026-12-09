@@ -162,4 +162,16 @@ const trimsOf = (d: StitchDocument) => Array.from(planOf(d).flags).filter((f) =>
     }
 }
 
+// rev 1980: «cucitura dritta fino a» measured where the needle leaves and enters, on the rails, not between the
+// centre lines: two columns 2 mm wide, side by side, rails 1.65 mm apart (centres 3.65): a straight move, no trim;
+// rails 4 mm apart (centres 6): a trim, as before
+{
+  for (const [gap, trim] of [[1.65, false], [4, true]] as const) {
+    const doc = design([satin("A", 0, 0, 10, 0, 2), satin("B", 0, 2 + gap, 10, 2 + gap, 2)]);
+    const r = stradaA(doc.objects, { rounds: 3, tries: 4 })!;
+    const trims = r.route.route.filter((it) => it.kind === "trim").length;
+    check((trims > 0) === trim && r.tot.trims === (trim ? 2 : 1), `1980: rails ${gap} mm apart (centres ${2 + gap}): ${trim ? "a trim" : "no trim, a straight move"} (trims in the route ${trims}, model ${r.tot.trims}; moves on the rails ${r.timing.railMoves})`);
+  }
+}
+
 done("stradaA");
