@@ -50,7 +50,8 @@ const fp = (v: unknown) => {
 };
 const m = measurePlan(objects, plan);
 const got = fp(m);
-const BEFORE = "fb58312a:6701";
+// rev 1955: the measure has overAllowed and overNotAllowed too (b's metro 3613a46); without them it is still fb58312a:6701
+const BEFORE = "13b21478:6748";
 const print = (globalThis as unknown as { process?: { env: Record<string, string | undefined> } }).process?.env.STRADA_A_FP;
 if (print) console.log(`measure: "${got}" (sight ${m.sight.toFixed(3)}, over ${m.over.toFixed(3)}, covered ${m.covered.toFixed(3)}, pieces ${m.pieces.length})`);
 else check(got === BEFORE, `s.measure.1 the measure is the same as before the speed-up (${got})`);

@@ -40,6 +40,12 @@ export interface PlanMeasure {
    */
   pieces: { length: number; parts: [Vec2, Vec2][] }[];
   /**
+   * The over (tried at 5 points, as `over`) split by the pieces (rev 1928, b's metro 3613a46): a stretch over the
+   * sewing is not allowed when it lies in a piece longer than OVER_PIECE; allowed otherwise.
+   */
+  overAllowed: number;
+  overNotAllowed: number;
+  /**
    * Empty travel (rev 1936, 1938, 1939; the bench's metro.mjs 9a20e08). «With thread» (mm): the straight stitch that
    * moves the thread (connections and hidden passages, in sight or covered), the last stretch of each connection (to
    * the first point of the sewing after it), and the jumps with no trim nor colour change; the underlay (UNDER points
@@ -62,6 +68,8 @@ const FILO = 0.2;
 /** A bit under this long on the edge of the column just finished is not «over» (the bench, rev 1906). */
 const BIT = 0.1;
 const STEP = 0.001;
+/** A piece over the sewing up to this long is allowed (rev 1928, Signor Poletti; the bench's SOGLIA_SOPRA). */
+const OVER_PIECE = 1.0;
 const CMD = FLAG.COMMANDS;
 /** The satin test's grid (module s, step A): cells of G mm; a triangle over more than WIDE cells is tried apart. */
 const G = 1;
@@ -278,6 +286,8 @@ export function measurePlan(
     longestSight: 0,
     segments: [],
     pieces: [],
+    overAllowed: 0,
+    overNotAllowed: 0,
     emptyWithThread: 0,
     emptyPassages: 0,
     emptyLast: 0,
@@ -287,9 +297,15 @@ export function measurePlan(
   };
   const PIECE_STEP = 0.01; // mm
   let lastSegEnd: number | null = null;
-  let cur: { length: number; parts: [Vec2, Vec2][]; seg: number } | null = null;
+  let cur: { length: number; parts: [Vec2, Vec2][]; seg: number; segs: Set<number> } | null = null;
+  // per stretch, its over length (5 points); the stretches in a piece over the limit
+  const onL: number[] = [];
+  const notAllowed = new Set<number>();
   const closePiece = () => {
-    if (cur) out.pieces.push({ length: cur.length, parts: cur.parts });
+    if (cur) {
+      out.pieces.push({ length: cur.length, parts: cur.parts });
+      if (cur.length > OVER_PIECE) for (const k of cur.segs) notAllowed.add(k);
+    }
     cur = null;
   };
   let chain = 0;
@@ -356,6 +372,7 @@ export function measurePlan(
       out.over += on;
       out.covered += L - vis;
       out.segments.push({ a, b: p, sight: vis > 1e-9, over: on > 1e-9 });
+      onL.push(on);
       // the continuous pieces over what is already sewn, tried every PIECE_STEP mm along the stretch
       const segNo = out.segments.length - 1;
       if (lastSegEnd !== lastI) closePiece();
@@ -374,8 +391,9 @@ export function measurePlan(
         }
         const q0: Vec2 = [a[0] + ((p[0] - a[0]) * m) / N, a[1] + ((p[1] - a[1]) * m) / N];
         const q1: Vec2 = [a[0] + ((p[0] - a[0]) * (m + 1)) / N, a[1] + ((p[1] - a[1]) * (m + 1)) / N];
-        if (!cur) cur = { length: 0, parts: [], seg: -1 };
+        if (!cur) cur = { length: 0, parts: [], seg: -1, segs: new Set() };
         cur.length += L / N;
+        cur.segs.add(segNo);
         if (cur.seg === segNo) cur.parts[cur.parts.length - 1][1] = q1;
         else cur.parts.push([q0, q1]);
         cur.seg = segNo;
@@ -389,6 +407,11 @@ export function measurePlan(
   }
   if (open) out.runs++;
   closePiece();
+  out.segments.forEach((sg, k) => {
+    if (!sg.over) return;
+    if (notAllowed.has(k)) out.overNotAllowed += onL[k];
+    else out.overAllowed += onL[k];
+  });
   return out;
 }
 
@@ -429,6 +452,10 @@ export const benchNumbers = (m: PlanMeasure) => ({
   salti: m.jumps.map((v) => +v.toFixed(1)),
   vista: +m.sight.toFixed(1),
   sopra: +m.over.toFixed(1),
+  // rev 1955: as the bench's metro (3613a46): the over allowed and not, and every piece over the sewing, longest first
+  sopraAmmesso: +m.overAllowed.toFixed(1),
+  sopraNonAmmesso: +m.overNotAllowed.toFixed(1),
+  linee: m.pieces.map((x) => x.length).sort((a, b) => b - a).map((v) => +v.toFixed(2)),
   coperto: +m.covered.toFixed(1),
   punti: m.stitches,
   tratti: m.runs,
