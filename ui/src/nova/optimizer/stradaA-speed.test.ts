@@ -28,7 +28,13 @@ const fp = (x: unknown) => {
   return h.toString(16).padStart(8, "0") + ":" + s.length;
 };
 
-const cases: { name: string; satins: DesignObject[]; joints?: { a: string; b: string; at: Vec2 }[] }[] = [
+const fill = (id: string, x: number, y: number, w: number, h: number): DesignObject =>
+  ({
+    id, name: id, thread: "k1", visible: true, locked: false, trimAfter: false, stopAfter: false,
+    paths: [{ closed: true, nodes: [{ p: [x, y] }, { p: [x + w, y] }, { p: [x + w, y + h] }, { p: [x, y + h] }] }],
+    stitch: defaultStitch("fill") as DesignObject["stitch"],
+  }) as DesignObject;
+const cases: { name: string; satins: DesignObject[]; fills?: DesignObject[]; joints?: { a: string; b: string; at: Vec2 }[] }[] = [
   { name: "L", satins: [col("A", [0, 0], [10, 0]), col("B", [10, 0], [10, 10])] },
   {
     // a knot: crossings, heads on sides, a column apart (a trim), contacts given as m's group graph gives them
@@ -53,17 +59,46 @@ const cases: { name: string; satins: DesignObject[]; joints?: { a: string; b: st
     ],
     joints: [{ a: "S1", b: "S2", at: [4, 7] }],
   },
+  {
+    // a fill between two columns (rev 1922): the fill is a hub node with a loop of its own in the walks' graph,
+    // sewn the last time the route passes there
+    name: "fillhub",
+    satins: [col("A", [0, 0], [10, 0]), col("B", [24, 0], [34, 0])],
+    fills: [fill("F", 12, -3, 10, 6)],
+  },
+  {
+    // a barbell: two rings joined by one column. The middle column's pieces are bridges of the walk's graph,
+    // so Fleury's check in ordered() decides here; the F speed-ups of the check must not move a single draw.
+    name: "barbell",
+    satins: [
+      col("P1", [0, 0], [8, 0]), col("P2", [8, 0], [8, 8]), col("P3", [8, 8], [0, 8]), col("P4", [0, 8], [0, 0]),
+      col("Q1", [20, 0], [28, 0]), col("Q2", [28, 0], [28, 8]), col("Q3", [28, 8], [20, 8]), col("Q4", [20, 8], [20, 0]),
+      col("M", [8, 0], [20, 0], 1.6),
+    ],
+  },
+  {
+    // a comb: a spine with three teeth, no cycle at all - every edge is a bridge
+    name: "comb",
+    satins: [
+      col("SP", [0, 0], [30, 0], 2.2),
+      col("T1", [5, 0], [5, 9], 1.8), col("T2", [15, 0], [15, 9], 1.8), col("T3", [25, 0], [25, 9], 1.8),
+    ],
+  },
 ];
-// the fingerprints of claude/r-motore 9662bcb (before the speed-ups), rounds 40, tries 60, candidates 12
+// the fingerprints of claude/r-motore 9662bcb (before the speed-ups), rounds 40, tries 60, candidates 12;
+// fillhub, barbell and comb: taken on 6e43843 (fills in road A), before the speed-ups of the Fleury check
 const BEFORE: Record<string, string> = {
   L: "4747e7a3:2349",
   knot: "15de29a5:11802",
   ring: "05a4a4fd:11443",
+  fillhub: "f4d45a1f:2528",
+  barbell: "21ed60f8:9708",
+  comb: "c777d995:14383",
 };
 
 const print = (globalThis as unknown as { process?: { env: Record<string, string | undefined> } }).process?.env.STRADA_A_FP;
 for (const c of cases) {
-  const r = stradaA(c.satins, { joints: c.joints, rounds: 40, tries: 60, candidates: 12 });
+  const r = stradaA(c.satins, { joints: c.joints, fills: c.fills, rounds: 40, tries: 60, candidates: 12 });
   const got = fp(r?.candidates ?? null);
   if (print) console.log(`  ${JSON.stringify(c.name)}: ${JSON.stringify(got)},`);
   else check(got === BEFORE[c.name], `road A, ${c.name}: the same candidates as before the speed-ups (${got}, before ${BEFORE[c.name]})`);
