@@ -26,6 +26,7 @@ import { linksOf } from "./doc";
 import { lettersMaps } from "../font-creator/letterMap";
 import { groupGraph } from "../satin-tools/group";
 import { asStretches, centre, engineCentres, rails, rowSnap, translate, type Centres, type EngineCentre, type Route, type RouteItem } from "./postman";
+import { append } from "./lists";
 
 export interface StradaAParams {
   /** Rounds of «solve, price the late moves again» (the study ran up to 200). */
@@ -720,7 +721,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       let best = -1;
       for (let j = 0; j < N; j++) if (foreign(j) && (best < 0 || dist[j] < dist[best])) best = j;
       const walk = back(by, best);
-      used.push(...walk);
+      append(used, walk);
       for (const e of walk) c[f(e.u)] = f(e.v);
     }
     timing.join = (timing.join ?? 0) + Date.now() - tS;
@@ -748,7 +749,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     timing.paths = (timing.paths ?? 0) + tM - tP;
     const M = minWeightMatching(g).map(([a, b]) => (a < b ? [a, b] : [b, a])).sort((x, y) => x[0] - y[0] || x[1] - y[1]);
     const ends: number[] = [];
-    for (const [a, b] of M) { if (b >= n) ends.push(a); else used.push(...back(BY[a], odd[b])); }
+    for (const [a, b] of M) { if (b >= n) ends.push(a); else append(used, back(BY[a], odd[b])); }
     timing.match = (timing.match ?? 0) + Date.now() - tM;
     let S = odd.length ? odd[ends[0]] : segs[0].u, Eend = odd.length ? odd[ends[1]] : segs[0].u;
     if (sFix !== null) (S = sFix), (Eend = odd[ends[0]]);
@@ -1085,11 +1086,11 @@ function designOnce(
     const fills = mine.filter((o) => o.stitch.type === "fill" && !o.locked && !o.start && !o.end && !underlays.has(o.id) && !links.has(o.id) && o.paths.some((q) => q.closed && q.nodes.length >= 3));
     const fillSet = new Set(fills.map((o) => o.id));
     const later = doc.objects.filter((o) => o.visible !== false && threads.indexOf(o.thread) > ti).flatMap((o) => { const c = coverOf(o); return c ? [c] : []; });
-    out.push(...mine.filter((o) => underlays.has(o.id)));
+    append(out, mine.filter((o) => underlays.has(o.id)));
     // the font's travel runs (k's map) go: the route makes its own passages (-rpN)
     const lettered = mine.filter((o) => o.text?.letter !== undefined);
     const travel = new Set((lettered.length ? lettersMaps(lettered) ?? [] : []).flatMap((m) => m.travel.map((t) => t.id)));
-    out.push(...mine.filter((o) => !underlays.has(o.id) && !links.has(o.id) && !travel.has(o.id) && o.stitch.type !== "satin" && !fillSet.has(o.id)));
+    append(out, mine.filter((o) => !underlays.has(o.id) && !links.has(o.id) && !travel.has(o.id) && o.stitch.type !== "satin" && !fillSet.has(o.id)));
     // the contacts between columns: m's «Dividi e dirigi» groups and k's letters (rev 1920 bis: head on side, side on
     // side and crossings are nodes of the map, not only coinciding ends)
     const joints: { a: string; b: string; at: Vec2; corner?: boolean }[] = [];
@@ -1137,7 +1138,7 @@ function designOnce(
   for (const q of parts) {
     if (!q.r) continue;
     const c = q.r.candidates[q.pick];
-    used.push(...c.corners);
+    append(used, c.corners);
     report.push({ thread: q.th, columns: q.satins.length, fills: q.fills.length, nodes: q.r.nodes, tot: c.tot, timing: { ...q.r.timing, candidates: q.r.candidates.length, chosen: q.pick }, moves: c.moves, roundsLog: q.r.roundsLog });
   }
   return { doc: docOf(), threads: report, engineCalls: engineCalls + planned, used, outside };
