@@ -96,7 +96,7 @@ export function paramsOf(doc: StitchDocument): OptimizerParams {
 
 /** The design's «pieces over the sewing» limit (mm, rev 1989): nova.optimizer.thresholds.overMax, else OVER_MAX (1). */
 export function overMaxOf(doc: StitchDocument): number {
-  const t = (doc.nova?.optimizer as { thresholds?: { overMax?: unknown } } | undefined)?.thresholds;
+  const t = doc.nova?.optimizer?.thresholds;
   return typeof t?.overMax === "number" && Number.isFinite(t.overMax) && t.overMax >= 0 ? t.overMax : OVER_MAX;
 }
 

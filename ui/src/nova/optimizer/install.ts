@@ -11,7 +11,7 @@ import { registerActionReplacement } from "../core/actionReplacement";
 import { registerMachineSetting } from "../core/machineSettings";
 import { registerTextPass } from "../core/textPasses";
 import { registerLetteringOwner } from "../font-creator/lettering";
-import { PRESET } from "./params";
+import { OVER_MAX, PRESET } from "./params";
 import {
   afterEdit,
   letteringPass,
@@ -93,6 +93,25 @@ export function registerOptimizerSettings(): () => void {
       min: 0,
       max: 5,
       digits: 1,
+      advised: [0.8, 1.5],
+    }),
+    // rev 1989: the design's limit of straight stitch over what is already sewn, nova.optimizer.thresholds.overMax
+    // (strada A, its net «mai peggio» and planMeasure)
+    registerMachineSetting({
+      id: "r.overMax",
+      module: "r",
+      order: 35,
+      key: "thresholds.overMax",
+      label: "r.set.overMax",
+      title: "r.set.overMax.title",
+      kind: "number",
+      default: OVER_MAX,
+      unit: t("r.unit.mm"),
+      step: 0.1,
+      min: 0,
+      max: 5,
+      digits: 1,
+      advised: [0.5, 1.5],
     }),
     registerMachineSetting({
       id: "r.manualSE",

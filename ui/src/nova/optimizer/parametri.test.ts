@@ -5,6 +5,8 @@
 // r.1987.3 strada A reads them: a design without values = the same as 1 and 1 given; overMax 0.5 = over 0.5 given
 // r.1987.4 strada A's margin under a later fill is the design's fillMargin (the passage's points under it at least
 //          that far from its border)
+// r.1993.1 the Machine section: the row of thresholds.overMax (default 1, advised 0.5–1.5) and fillMargin advised
+//          0.8–1.5; the row writes overMax inside thresholds, the other thresholds kept, and strada A reads it
 
 import { check, done } from "../core/testkit";
 import type { StitchDocument, DesignObject } from "../../types";
@@ -17,6 +19,8 @@ import { netSide, neverWorse } from "./maiPeggio";
 import { stradaAText, type StradaAReport } from "./stradaAClient";
 import { optimizeDesignA } from "./stradaA";
 import { setLanguage } from "../core/i18n";
+import { machineSettings, machineSettingValue, withSetting } from "../core/machineSettings";
+import { registerOptimizerSettings } from "./install";
 
 const RED = { id: "k1", name: "Rosso", color: "#cc0000", brand: "", code: "" };
 const BLUE = { id: "k2", name: "Blu", color: "#0000cc", brand: "", code: "" };
@@ -78,6 +82,20 @@ const json = (d: StitchDocument) => JSON.stringify(d.objects);
   const d1 = depth(m1.objects), d14 = depth(m14.objects);
   check(Number.isFinite(d1) && Number.isFinite(d14), `r.1987.4 a passage under the later fill with both margins (${d1}, ${d14})`);
   check(d1 >= 1 - 1e-6 && d1 < 1.4 - 1e-6 && d14 >= 1.4 - 1e-6, `r.1987.4 under the later fill at least the design's margin (1: ${d1.toFixed(2)}, 1.4: ${d14.toFixed(2)})`);
+}
+
+// r.1993.1
+{
+  const off = registerOptimizerSettings();
+  const rows = machineSettings();
+  const over = rows.find((e) => e.key === "thresholds.overMax");
+  const margin = rows.find((e) => e.key === "fillMargin");
+  check(over?.kind === "number" && over.default === 1 && over.advised?.join("–") === "0.5–1.5", `r.1993.1 the row of thresholds.overMax: default 1, advised 0.5–1.5 (${over?.kind === "number" ? `${over.default}, ${over.advised?.join("–")}` : "missing"})`);
+  check(margin?.kind === "number" && margin.advised?.join("–") === "0.8–1.5", "r.1993.1 fillMargin advised 0.8–1.5");
+  const o = withSetting({ thresholds: { overMax: 1, sightMax: 3, touch: 0.9, nodeTol: 0.01 } }, "thresholds.overMax", 0.6);
+  check(o.thresholds?.overMax === 0.6 && o.thresholds?.sightMax === 3 && o.thresholds?.nodeTol === 0.01 && over !== undefined && machineSettingValue(over, o) === 0.6, `r.1993.1 the row writes thresholds.overMax, the other thresholds kept (${JSON.stringify(o.thresholds)})`);
+  check(overMaxOf({ ...emptyDoc(), nova: { schemaVersion: 1, optimizer: o } } as StitchDocument) === 0.6, "r.1993.1 the value written is the one strada A, the net and planMeasure read");
+  off();
 }
 
 done("r design values (rev 1987)");
