@@ -29,20 +29,20 @@ export function registerOptimizerCommands(): () => void {
   const offs = [
     registerCommand<OptimizeParams>({
       id: "r.optimize.design",
-      label: { it: "Ottimizza disegno", en: "Optimize design" },
+      label: { it: "Ottimizza disegno", en: "Optimise design" },
       apply: (doc, p) => optimizeDesign(doc, p ?? {}).doc,
     }),
     registerCommand<AfterEditParams>({
       id: "r.afterEdit",
       label: {
         it: "Ottimizzatore dopo una modifica",
-        en: "Optimizer after an edit",
+        en: "Optimiser after an edit",
       },
       apply: (doc, p) => afterEdit(doc, p),
     }),
     registerCommand<OptimizeParams & { ids: string[] }>({
       id: "r.optimize.group",
-      label: { it: "Ottimizza questo gruppo", en: "Optimize this group" },
+      label: { it: "Ottimizza questo gruppo", en: "Optimise this group" },
       apply: (doc, p) => optimizeGroup(doc, p).doc,
     }),
   ];
