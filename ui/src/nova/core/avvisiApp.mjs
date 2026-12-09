@@ -164,7 +164,8 @@ try {
       return r;
     };
     const worse = { keep: "before", why: "worse", by: "trims", reds: [] };
-    let kept = await runKept(worse);
+    const same = { keep: "before", why: "same", reds: [] };
+    let kept = await runKept(same);
     await page.waitForSelector('[data-nova-anchor="core.anyway.apply"]', { timeout: 10000 });
     check((await page.locator('.dialog:has([data-nova-anchor="core.anyway.apply"]) h2').textContent()) === anyway.title, `${lang}: left as it is: r's message stays in the window «${anyway.title}», after «${texts.title}» has closed`);
     check((await page.textContent('[data-nova-anchor="core.anyway.apply"]')) === anyway.apply && (await page.textContent('[data-nova-anchor="core.anyway.leave"]')) === anyway.leave, `${lang}: buttons «${anyway.apply}» and «${anyway.leave}»`);
@@ -183,7 +184,7 @@ try {
     await page.waitForSelector('[data-nova-anchor="core.anyway.apply"]', { state: "detached", timeout: 5000 });
     now = await state();
     check(now.doc === kept.doc && now.past === kept.past, `${lang}: «${anyway.leave}»: the design as it was, no Undo step`);
-    kept = await runKept({ keep: "before", why: "same", reds: [] });
+    kept = await runKept(worse);
     await page.waitForSelector('[data-nova-anchor="core.anyway.apply"]', { timeout: 10000 });
     await page.click('[data-nova-anchor="core.anyway.apply"]');
     await page.waitForSelector('[data-nova-anchor="core.anyway.apply"]', { state: "detached", timeout: 5000 });
