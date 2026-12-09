@@ -175,4 +175,4 @@ pull request, in the same change that makes it (Architect, 25/11).
 | 07/12/2026 | New designs take the user's base values for `sewThrough` and `trimDistance` (Machine section ▸ «Use as the base for new designs»), over the machine chosen for new designs; saved designs keep their own | #332 |
 | 08/12/2026 | A satin in several visits (`span`, `visitOf`, new): the visits cut the whole column's cover at the rows; without them nothing changes | #337 |
 | 08/12/2026 | A fill's start on its outline counts on every side (before: only the top and left edges); elsewhere nothing changes | #340 |
-| 09/12/2026 | A fill with E is sewn by sections, as Ink/Stitch's path, its last row ending beside E (before: all rows from S, then a travel to E over them, up to 31 mm on a 30×20 rectangle); a fill without E is unchanged | #PR |
+| 09/12/2026 | A fill with E is sewn by sections, as Ink/Stitch's path, its last row ending beside E (before: all rows from S, then a travel to E over them, up to 31 mm on a 30×20 rectangle); a fill without E is unchanged | #345 |
