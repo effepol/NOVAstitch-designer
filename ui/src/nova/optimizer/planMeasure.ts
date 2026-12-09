@@ -5,8 +5,8 @@
 // - Trims: the plan's trim commands (the last one included).
 // - Jumps: moves without a trim, each with its length.
 // - Straight stitch that moves: the stitches of running objects that belong to a lettering or to a
-//   group (and the optimizer's passages -rpN), and the stitches the engine marks as travel. Running
-//   lines drawn as objects of their own do not count.
+//   group, the optimizer's passages -rpN whatever their stitch (rev 1965; a passage covers nothing), and the
+//   stitches the engine marks as travel. Running lines drawn as objects of their own do not count.
 // - Each stretch is tried at 5 points: covered if inside a satin column («trifilo», rev 1927: the triangles
 //   between its needle points and 0.2 mm around them, whole or visit) or a fill that has stitches
 //   after it; in sight otherwise; «over columns already sewn» if in sight and inside a column or a fill
@@ -132,6 +132,7 @@ function shapesOf(objects: readonly DesignObject[], plan: PlanData): Shape[] {
     stitchesOf.set(k, st);
   }
   objects.forEach((o, k) => {
+    if (passage(o)) return; // rev 1965: a passage covers nothing, whatever its stitch
     const type = o.stitch.type as string;
     if (type === "satin" || type === "layered3d") {
       const st = stitchesOf.get(k) ?? [];
@@ -207,11 +208,12 @@ function shapesOf(objects: readonly DesignObject[], plan: PlanData): Shape[] {
   return shapes;
 }
 
-/** Running stitch that moves the thread: part of a lettering or a group, or a passage of the optimizer. */
+/** A passage of the optimizer: the object with id «-rpN», whatever its stitch (Signor Poletti, rev 1965). */
+const passage = (o: DesignObject | undefined) => !!o && /-rp\d+$/.test(o.id);
+
+/** Stitch that moves the thread: a passage of the optimizer, or running stitch of a lettering or a group. */
 const travelObject = (o: DesignObject | undefined) =>
-  !!o &&
-  o.stitch.type === "running" &&
-  !!(o.group || o.text || /-rp\d+$/.test(o.id));
+  !!o && (passage(o) || (o.stitch.type === "running" && !!(o.group || o.text)));
 
 /** The measure of `plan`, the engine's plan of a design whose objects are `objects`. */
 export function measurePlan(
@@ -471,50 +473,88 @@ export const emptyNumbers = (m: PlanMeasure) => ({
   vistaSottopunto: +m.sightUnderlay.toFixed(2),
 });
 
+/** Rev 1965 (Signor Poletti): a needle point of a column as it was is found again within this (mm) (b's RAGGIO_RITROVATI). */
+export const FOUND_RADIUS = 0.6;
+/** Rev 1948: a visit's needle point just before or after it counts with it when on the column, inside or this near (mm). */
+const NEXT_TOL = 0.2;
+
 /**
- * The columns not sewn whole (08/12, the O of HOTEL left out): every satin column of the design as it was, sewn
- * alone, has its rows (the middle of two top stitches one after the other, no ties); after, each of those rows must
- * be crossed, within `tol` mm, by a top stitch of the column or of its visits. A column with no visit, or with rows
- * no stitch crosses, is listed.
+ * What is missing after (b's controllaCucito, rev 1940/1965, the «manca» part), on the engine's plans before and after.
+ * Sewing objects: all but passages -rpN and the running stitch that moves of a lettering or a group (not its underlay).
+ * - An object with points before and none after, itself or a visit of it (`visitOf`), is missing whole (visits 0).
+ * - A satin column: every needle point of its top stitches before (ties in, no commands, underlay or travel) must
+ *   have, within `radius`, a needle point after of the column on its visits: their top stitches and the needle
+ *   point just before and just after each visit when on the column (inside its drawn outline or within 0.2 mm, rev
+ *   1948). `lost` are those not found again.
  */
 export function unsewn(
   before: { objects: readonly DesignObject[]; plan: PlanData },
   after: { objects: readonly DesignObject[]; plan: PlanData },
-  tol = 0.5,
-): { id: string; name: string; visits: number; rows: number; open: number }[] {
-  const cols = before.objects.filter((o) => o.stitch.type === "satin" && o.visible !== false);
-  const ids = new Set(cols.map((o) => o.id));
-  const of = (o: DesignObject | undefined) => {
-    if (!o || o.stitch.type !== "satin") return null;
-    const id = (o as { visitOf?: string }).visitOf ?? o.id;
-    return ids.has(id) ? id : null;
+  radius = FOUND_RADIUS,
+): { id: string; name: string; visits: number; points: number; lost: Vec2[] }[] {
+  const moves = (o: DesignObject) =>
+    passage(o) || (o.stitch.type === "running" && !!(o.group || o.text) && !/underlay|sottopunto/i.test(o.name ?? ""));
+  const isCol = (o: DesignObject) => (o.stitch.type as string) === "satin" || (o.stitch.type as string) === "layered3d";
+  const all = (x: { plan: PlanData }) => {
+    const m = new Map<number, number>();
+    for (let i = 0; i < x.plan.flags.length; i++) if (!(x.plan.flags[i] & CMD)) m.set(x.plan.objects[i], (m.get(x.plan.objects[i]) ?? 0) + 1);
+    return m;
   };
-  const top = (x: { objects: readonly DesignObject[]; plan: PlanData }) => {
-    const m = new Map<string, [Vec2, Vec2][]>();
-    let prev: { id: string; q: Vec2 } | null = null;
+  const tops = (x: { plan: PlanData }) => {
+    const m = new Map<number, number[]>();
     for (let i = 0; i < x.plan.flags.length; i++) {
-      const id = x.plan.flags[i] & (CMD | FLAG.TIE | FLAG.UNDERLAY | FLAG.TRAVEL) ? null : of(x.objects[x.plan.objects[i]]);
-      if (!id) { prev = null; continue; }
-      const q: Vec2 = [x.plan.coords[2 * i], x.plan.coords[2 * i + 1]];
-      if (prev && prev.id === id) m.set(id, [...(m.get(id) ?? []), [prev.q, q]]);
-      prev = { id, q };
+      if (x.plan.flags[i] & (CMD | FLAG.UNDERLAY | FLAG.TRAVEL)) continue;
+      const k = x.plan.objects[i];
+      m.set(k, [...(m.get(k) ?? []), i]);
     }
     return m;
   };
-  const A = top(before), B = top(after);
-  const visits = new Map<string, number>();
-  for (const o of after.objects) { const id = of(o); if (id) visits.set(id, (visits.get(id) ?? 0) + 1); }
-  const dist = (p: Vec2, a: Vec2, b: Vec2) => {
+  const at = (x: { plan: PlanData }, i: number): Vec2 => [x.plan.coords[2 * i], x.plan.coords[2 * i + 1]];
+  const d = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const segD = (q: Vec2, a: Vec2, b: Vec2) => {
     const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy;
-    const u = L ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L)) : 0;
-    return Math.hypot(p[0] - a[0] - u * dx, p[1] - a[1] - u * dy);
+    const t = L ? Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L)) : 0;
+    return Math.hypot(q[0] - a[0] - t * dx, q[1] - a[1] - t * dy);
   };
-  const out: { id: string; name: string; visits: number; rows: number; open: number }[] = [];
-  for (const o of cols) {
-    const rows = (A.get(o.id) ?? []).map(([p, q]): Vec2 => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]);
-    const segs = B.get(o.id) ?? [];
-    const open = rows.filter((p) => !segs.some(([a, b]) => dist(p, a, b) < tol)).length;
-    if (open || !visits.get(o.id)) out.push({ id: o.id, name: o.name, visits: visits.get(o.id) ?? 0, rows: rows.length, open });
-  }
+  // the drawn outline: the two longest rails, the second turned to follow the first
+  const outline = (o: DesignObject): Vec2[] | null => {
+    const r = [...o.paths].sort((a, b) => b.nodes.length - a.nodes.length).slice(0, 2).map((p) => p.nodes.map((n) => n.p as Vec2));
+    if (r.length < 2) return null;
+    const a = r[0];
+    let b = r[1];
+    if (d(a[0], b[0]) + d(a.at(-1)!, b.at(-1)!) > d(a[0], b.at(-1)!) + d(a.at(-1)!, b[0])) b = [...b].reverse();
+    return [...a, ...[...b].reverse()];
+  };
+  const inside = (q: Vec2, pl: Vec2[]) => {
+    let c = false;
+    for (let i = 0, j = pl.length - 1; i < pl.length; j = i++) {
+      const [xi, yi] = pl[i], [xj, yj] = pl[j];
+      if (yi > q[1] !== yj > q[1] && q[0] < ((xj - xi) * (q[1] - yi)) / (yj - yi) + xi) c = !c;
+    }
+    return c;
+  };
+  const onCol = (q: Vec2, pl: Vec2[]) => inside(q, pl) || pl.some((a, i) => segD(q, a, pl[(i + 1) % pl.length]) <= NEXT_TOL);
+  const nB = all(before), nA = all(after), tB = tops(before), tA = tops(after);
+  const out: { id: string; name: string; visits: number; points: number; lost: Vec2[] }[] = [];
+  before.objects.forEach((o, k) => {
+    if (moves(o) || !nB.has(k)) return;
+    const pts = (tB.get(k) ?? []).map((i) => at(before, i));
+    const ks = after.objects.flatMap((v, j) => ((v.id === o.id || (v as { visitOf?: string }).visitOf === o.id) && nA.has(j) ? [j] : []));
+    if (!ks.length) { out.push({ id: o.id, name: o.name, visits: 0, points: pts.length, lost: pts }); return; }
+    if (!isCol(o)) return;
+    const pl = outline(o);
+    const found: Vec2[] = [];
+    for (const j of ks) {
+      const idx = tA.get(j);
+      if (!idx) continue;
+      found.push(...idx.map((i) => at(after, i)));
+      if (!pl) continue;
+      const pre = idx[0] - 1, post = idx.at(-1)! + 1;
+      if (pre >= 0 && !(after.plan.flags[pre] & CMD) && onCol(at(after, pre), pl)) found.push(at(after, pre));
+      if (post < after.plan.flags.length && !(after.plan.flags[post] & CMD) && onCol(at(after, post), pl)) found.push(at(after, post));
+    }
+    const lost = pts.filter((q) => !found.some((p) => d(p, q) <= radius + 1e-9));
+    if (lost.length) out.push({ id: o.id, name: o.name, visits: ks.length, points: pts.length, lost });
+  });
   return out;
 }

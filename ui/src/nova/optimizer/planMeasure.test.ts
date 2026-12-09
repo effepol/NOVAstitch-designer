@@ -1,10 +1,12 @@
 // Module r: the empty travel of the plan's measure (rev 1936, 1938, 1939), as the bench's metro.mjs 9a20e08 counts it.
+// r.1965.1 a passage «-rpN» sewn as satin is a passage: in sight, covering nothing (b's metro 0fc670f)
+// r.1965.2 what is missing: a column's needle point found again within 0.6 mm, not at 0.8 mm (b's metro 0fc670f)
 // r.empty.1 a passage («-rpN») and the last stretch after it; a trim and a colour change (after them: «dopo rasafilo»,
 //           a colour change is not a jump); a jump with no trim (with thread); the contour underlay left out
 
 import { check, done } from "../core/testkit";
 import { FLAG, type DesignObject, type PlanData } from "../../types";
-import { emptyNumbers, measurePlan } from "./planMeasure";
+import { emptyNumbers, measurePlan, unsewn } from "./planMeasure";
 
 const run = (id: string, name = id, group?: string) => ({ id, name, thread: "t", stitch: { type: "running" }, paths: [], group }) as unknown as DesignObject;
 // the sewing (no group), a passage of the optimizer, the group's contour underlay (a running object of the group)
@@ -32,4 +34,33 @@ check(e.stradaPassaggi === 2 && e.stradaUltimi === 1, `r.empty.1 a passage and i
 check(e.stradaSalti === 2 && e.stradaConFilo === 4, "r.empty.1 a jump with no trim is empty travel with thread");
 check(e.vistaSottopunto === 3, "r.empty.1 the contour underlay: in sight, «di cui sottopunto», not empty travel");
 check(e.dopoRasafilo === 7 && m.jumps.length === 1 && Math.abs(m.jumps[0] - 2) < 1e-6, `r.empty.1 after a trim and a colour change (jumps ${m.jumps.join(", ")})`);
+const planOfPts = (q: [number, number, number, number][]) =>
+  ({
+    coords: new Float32Array(q.flatMap((p) => [p[0], p[1]])),
+    flags: new Uint8Array(q.map((p) => p[3])),
+    objects: new Uint32Array(q.map((p) => p[2])),
+    threads: [],
+    stats: { stitches: q.length },
+  }) as unknown as PlanData;
+const sat = (id: string, visitOf?: string) => ({ id, name: id, thread: "t", stitch: { type: "satin" }, paths: [], visitOf }) as unknown as DesignObject;
+
+// r.1965.1: a satin passage of 6 mm alone (nothing under it): all in sight, nothing covered
+{
+  const p = measurePlan([sat("y-rp2")], planOfPts([[0, 10, 0, 0], [4, 10, 0, 0], [4, 12, 0, 0]]));
+  check(Math.abs(p.sight - 6) < 0.01 && p.covered === 0, `r.1965.1 a satin «-rpN» is a passage: in sight ${p.sight.toFixed(2)} of 6, covered ${p.covered.toFixed(2)}`);
+}
+
+// r.1965.2: a column of 5 needle points; after, its visit sews them with the last moved by 0.5 or 0.8 mm
+{
+  const col: [number, number][] = [[0, 0], [1, 2], [2, 0], [3, 2], [4, 0]];
+  const before = { objects: [sat("A")], plan: planOfPts(col.map(([x, y]) => [x, y, 0, 0])) };
+  const moved = (d: number) => ({ objects: [sat("A-v1", "A")], plan: planOfPts(col.map(([x, y], i) => [i === 4 ? x + d : x, y, 0, 0])) });
+  const m5 = unsewn(before, moved(0.5)), m8 = unsewn(before, moved(0.8));
+  const gone = unsewn(before, { objects: [sat("B")], plan: planOfPts([[9, 9, 0, 0]]) });
+  check(
+    m5.length === 0 && m8.length === 1 && m8[0].lost.length === 1 && m8[0].points === 5 && gone.length === 1 && gone[0].visits === 0,
+    `r.1965.2 missing: last point moved 0.5 mm found (${m5.length} listed), 0.8 mm not (${m8.map((x) => `${x.lost.length}/${x.points}`).join("")}); no visit: listed whole (${gone.map((x) => `${x.lost.length}/${x.points}, visits ${x.visits}`).join("")})`,
+  );
+}
+
 done("r empty travel");

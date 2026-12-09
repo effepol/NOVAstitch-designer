@@ -81,7 +81,7 @@ const trimsOf = (d: StitchDocument) => Array.from(planOf(d).flags).filter((f) =>
   const snap = rowSnap((id) => { const c = eng.satinCentre(json, id); return c == null ? null : ((typeof c === "string" ? JSON.parse(c) : c) as EngineCentre); });
   const after = { ...doc, objects: asStretches(doc, t, snap) as DesignObject[] };
   const miss = unsewn({ objects: doc.objects, plan: planOf(doc) }, { objects: after.objects, plan: planOf(after) });
-  check(miss.length === 0, `ring from its seam: sewn whole on the engine's plan (${miss.map((m) => `${m.name}: visits ${m.visits}, rows open ${m.open}/${m.rows}`).join("; ") || "all rows"})`);
+  check(miss.length === 0, `ring from its seam: sewn whole on the engine's plan (${miss.map((m) => `${m.name}: visits ${m.visits}, points not found again ${m.lost.length}/${m.points}`).join("; ") || "every point found again"})`);
 }
 
 // a column not sewn is caught: the design without one of its columns

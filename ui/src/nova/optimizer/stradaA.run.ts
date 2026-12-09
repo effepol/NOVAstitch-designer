@@ -48,8 +48,10 @@ console.log("  linee sopra colonne già cucite (mm):", overLines(m1).map((l) => 
 const vis = res.doc.objects.filter((o) => /-v\d+$/.test(o.id));
 const sewn = new Set<number>(); for (let i = 0; i < a.p.flags.length; i++) if (!(a.p.flags[i] & (31 | 64 | 128))) sewn.add(a.p.objects[i]);
 console.log(`  visite ${vis.length}, senza punti ${res.doc.objects.filter((o, k) => /-v\d+$/.test(o.id) && !sewn.has(k)).length}; passaggi ${res.doc.objects.filter((o) => /-rp\d+$/.test(o.id)).length}; oggetti ${res.doc.objects.length}`);
-// every column sewn whole (08/12): each row of the design sewn as it was, sewn again by the column's visits
+// what is missing (b's check, rev 1965): objects with no stitches after, column points not found again within 0.6 mm
 const miss = unsewn({ objects: doc.objects, plan: b.p }, { objects: res.doc.objects, plan: a.p });
-console.log(`  colonne cucite del tutto: ${doc.objects.filter((o) => o.stitch.type === "satin" && o.visible !== false).length - miss.length} su ${doc.objects.filter((o) => o.stitch.type === "satin" && o.visible !== false).length}${miss.length ? "; NON cucite del tutto: " + miss.map((m) => `${m.name} (${m.id}) visite ${m.visits}, file scoperte ${m.open}/${m.rows}`).join("; ") : ""}`);
+const cols = doc.objects.filter((o) => o.stitch.type === "satin" && o.visible !== false);
+const r2 = (v: number) => v.toFixed(2);
+console.log(`  colonne cucite del tutto: ${cols.filter((o) => !miss.some((m) => m.id === o.id)).length} su ${cols.length}${miss.length ? "; MANCA: " + miss.map((m) => `${m.name} (${m.id}) visite ${m.visits}, punti non ritrovati ${m.lost.length}/${m.points}: ${m.lost.slice(0, 6).map((q) => `${r2(q[0])};${r2(q[1])}`).join(" ")}`).join("; ") : ""}`);
 writeFileSync(`${OUT}/${name}.json`, JSON.stringify({ before: b.out, after: a.out }));
 writeFileSync(`${OUT}/${name}-tratti.json`, JSON.stringify({ objects: res.doc.objects, report: { ms: res.ms, engineCalls: res.engineCalls, corners: res.corners, unsewn: miss, threads: res.threads } }));
