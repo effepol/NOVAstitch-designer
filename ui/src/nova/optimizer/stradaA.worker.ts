@@ -4,7 +4,7 @@
 import init, { StitchEngine } from "../../wasm/pkg/filum_wasm.js";
 import type { StitchDocument } from "../../types";
 import type { StradaAParams } from "./stradaA";
-import { optimizeDesignAWith, type StradaAEngine } from "./stradaAEngine";
+import { stradaAAnswer, type StradaAEngine } from "./stradaAEngine";
 
 let eng: StradaAEngine | null = null;
 const ready = init().then(() => {
@@ -14,8 +14,7 @@ const ready = init().then(() => {
 self.onmessage = async (e: MessageEvent<{ doc: StitchDocument; params: StradaAParams }>) => {
   try {
     await ready;
-    const a = optimizeDesignAWith(eng!, e.data.doc, e.data.params);
-    self.postMessage({ ok: true, doc: a.doc, report: { ms: a.ms, engineCalls: a.engineCalls, corners: a.corners, outside: a.outside, threads: a.threads.map((t) => ({ thread: t.thread, tot: t.tot, timing: t.timing })) } });
+    self.postMessage(stradaAAnswer(eng!, e.data));
   } catch (err) {
     self.postMessage({ ok: false, error: err instanceof Error ? err.message : String(err) });
   }

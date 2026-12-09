@@ -17,12 +17,12 @@ import {
   letteringPass,
   optimizeDesign,
   optimizeGroup,
-  outcomeText,
   ownsLettering,
   type AfterEditParams,
   type OptimizeParams,
 } from "./commands";
 import { t } from "./texts";
+import { optimizeDesignAInWorker, stradaAText } from "./stradaAClient";
 
 /** The commands (also used by the tests, which do not run install). */
 export function registerOptimizerCommands(): () => void {
@@ -135,14 +135,16 @@ export function install(): () => void {
   const offs = [
     registerOptimizerCommands(),
     registerOptimizerSettings(),
+    // «Ottimizza disegno» of the menu on strada A (Signor Poletti, rev 1947), off the main thread in r's worker with
+    // the engine's rows and the candidates on the real plan; 0 applies the result as one Undo step
     registerActionReplacement({
       id: "r.optimize.design",
       module: "r",
       action: "optimizeOrder",
-      run: (doc: StitchDocument) => {
-        const o = optimizeDesign(doc);
-        useStore.getState().toast(outcomeText(o), "info");
-        return o.changed ? o.doc : null;
+      run: async (doc: StitchDocument) => {
+        const { doc: out, report } = await optimizeDesignAInWorker(doc, { rounds: 150, tries: 400 });
+        useStore.getState().toast(stradaAText(report), "info");
+        return out;
       },
     }),
     registerLetteringOwner((spec, doc) => ownsLettering(spec, doc)),

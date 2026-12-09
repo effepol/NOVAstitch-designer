@@ -3,8 +3,12 @@
 
 import type { StitchDocument } from "../../types";
 import type { StradaAParams } from "./stradaA";
+import { t } from "./texts";
 
 export interface StradaAReport {
+  /** On the engine's plan, measured with b's metro. */
+  before: { trims: number; jumps: number; sight: number };
+  after: { trims: number; jumps: number; sight: number };
   ms: number;
   engineCalls: number;
   corners: { used: string[]; banned: string[]; checks: number };
@@ -24,4 +28,18 @@ export function optimizeDesignAInWorker(doc: StitchDocument, params: StradaAPara
     w.onerror = (e) => reject(new Error(e.message || "strada A: the worker stopped"));
     w.postMessage({ doc, params });
   }).finally(() => w.terminate());
+}
+
+const mm = (x: number) => (Math.round(x * 10) / 10).toLocaleString();
+
+/** The message after «Ottimizza disegno»: before → after on the engine's plan. */
+export function stradaAText(r: StradaAReport): string {
+  return t("r.done", {
+    beforeTrims: r.before.trims,
+    afterTrims: r.after.trims,
+    beforeJumps: r.before.jumps,
+    afterJumps: r.after.jumps,
+    beforeSight: mm(r.before.sight),
+    afterSight: mm(r.after.sight),
+  });
 }

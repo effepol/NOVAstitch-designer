@@ -5,6 +5,7 @@
 import type { PlanData, StitchDocument } from "../../types";
 import type { EngineCentre } from "./postman";
 import { optimizeDesignA, type DesignA, type StradaAParams } from "./stradaA";
+import { measurePlan } from "./planMeasure";
 
 /** The engine's calls strada A needs (wasm StitchEngine). */
 export interface StradaAEngine {
@@ -29,4 +30,19 @@ export function optimizeDesignAWith(eng: StradaAEngine, doc: StitchDocument, p: 
         }
       : undefined;
   return optimizeDesignA(doc, { ...p, centreOf, planOf: (d) => planWith(eng, d) });
+}
+
+/** What r's worker answers to { doc, params }: the design on strada A and the report, with before and after on the
+ *  engine's plan measured with b's metro (for the message). The same in the worker and in Node's tests. */
+export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; params?: StradaAParams }) {
+  const a = optimizeDesignAWith(eng, data.doc, data.params ?? {});
+  const num = (d: StitchDocument) => { const m = measurePlan(d.objects, planWith(eng, d)); return { trims: m.trims, jumps: m.jumps.length, sight: m.sight }; };
+  return {
+    ok: true as const,
+    doc: a.doc,
+    report: {
+      before: num(data.doc), after: num(a.doc), ms: a.ms, engineCalls: a.engineCalls, corners: a.corners, outside: a.outside,
+      threads: a.threads.map((t) => ({ thread: t.thread, tot: t.tot, timing: t.timing })),
+    },
+  };
 }
