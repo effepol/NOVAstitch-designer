@@ -780,6 +780,48 @@ interface Run {
   turn?: number;
 }
 
+/**
+ * Whether the stretch of cut `r` runs along the piece's flank (rule 3, Signor Poletti 08/12): from
+ * a quarter, half and three quarters along the cut, straight across it, the outline across the
+ * piece runs within `lim` (the cosine of SIDE_DEG) of the cut, nearer than half the cut's length.
+ * An end across a column is about as long as the column is wide, and across it lies the column's
+ * length: it fails. A flank is a stretch of rail, longer than twice the width beside it (the
+ * horn's: 9.2 mm on 2.5 mm).
+ */
+function alongFlank(o: Outline, r: Run, lim: number): boolean {
+  const a = o.at(r.s);
+  const b = o.at(r.e);
+  const L = len(sub(b, a));
+  const c = unit(sub(b, a));
+  const P = o.p;
+  const n = P.length;
+  return [0.25, 0.5, 0.75].every((f) => {
+    const m = add(a, mul(sub(b, a), f));
+    let best = Infinity;
+    let dir: Vec2 | null = null;
+    // straight across, into the piece
+    const inPiece = (q: Vec2) => {
+      let k = false;
+      for (let i = 0, j = n - 1; i < n; j = i++) if (P[i][1] > q[1] !== P[j][1] > q[1] && q[0] < ((P[j][0] - P[i][0]) * (q[1] - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) k = !k;
+      return k;
+    };
+    for (const u of ([[-c[1], c[0]], [c[1], -c[0]]] as Vec2[]).filter((u) => inPiece(add(m, mul(u, 0.01))))) {
+      for (let i = 0; i < n; i++) {
+        const p = P[i];
+        const e = sub(P[(i + 1) % n], p);
+        const den = u[0] * e[1] - u[1] * e[0];
+        if (Math.abs(den) < 1e-12) continue;
+        const w = sub(p, m);
+        const t = (w[0] * e[1] - w[1] * e[0]) / den;
+        const along = (w[0] * u[1] - w[1] * u[0]) / den;
+        if (along < 0 || along > 1 || t < 1e-3) continue;
+        if (t < best) (best = t), (dir = unit(e));
+      }
+    }
+    return !!dir && Math.abs(dot(c, dir)) > lim && best < L / 2;
+  });
+}
+
 /** Stretches of the outline lying on a cut line, as arc positions [s, e], with the cut they lie on and their kind. */
 function cutRuns(o: Outline, cutLines: Line[], rungs: Line[] = []): Run[] {
   const n = o.p.length;
@@ -1375,7 +1417,8 @@ function workColumn(g: Region, cutLines: Line[], directions: Line[]): Core | nul
   const make = () => columnTry(g, o, runs, directions, false)?.core ?? (wider ? widerRule(g, o, runs, directions) : null);
   // the ends on the tips (07/12); where that makes no column, the ends as before
   tips = true;
-  const made = make();
+  const made0 = make();
+  const made = flank && made0 ? alongTheFlank(g, o, runs, directions, made0) : made0;
   if (made) return made;
   tips = false;
   try {
@@ -1387,6 +1430,93 @@ function workColumn(g: Region, cutLines: Line[], directions: Line[]): Core | nul
 
 /** Whether a pointed end the program chooses goes on a sharp tip near it (workColumn tries without where that makes no column). */
 let tips = true;
+
+/**
+ * Rule 3 (Signor Poletti, 08/12; the horn of the tribal «sinistra»): a cut taken as an end that
+ * runs along the flank is a flank, but only where the column leaves more than this much of the
+ * piece unsewn (mm²), and only if the column it gives covers more. The other pieces stay as they
+ * were. 1 mm² is far above what the rails' rounding leaves (hundredths of a mm²) and below the
+ * smallest piece of a shape worth a satin (a 1 mm column 1 mm long): a horn left out is mm² more.
+ */
+const BARE_FLANK = 1;
+let flank = true;
+/** Rule 3 on or off (the tests compare: the other shapes come out the same either way); the memory is forgotten. */
+export function setFlankRule(on: boolean): void {
+  flank = on;
+  clearSplitMemory();
+}
+
+/** `made`, or the column with the cuts along the flank taken as flanks where that sews more of the piece (rule 3). */
+function alongTheFlank(g: Region, o: Outline, runs: Run[], directions: Line[], made: Core): Core {
+  const lim = Math.cos((SIDE_DEG * Math.PI) / 180);
+  const bare = (c: Core) => Math.abs(signedArea(corners(g.outer))) - Math.abs(signedArea([...c.TA, ...[...c.TB].reverse()]));
+  const now = bare(made);
+  if (now <= BARE_FLANK) return made;
+  const flip = runs.map((r) => r.kind === "end" && alongFlank(o, r, lim));
+  // the column still needs an end of its own (a cut along the flank that is the piece's only end
+  // is not one: the bowl of a «b» on its stem)
+  if (!flip.some(Boolean) || !runs.some((r, i) => r.kind === "end" && !flip[i])) return made;
+  const made2 = endsLeft(o, runs.map((r, i) => (flip[i] ? { ...r, kind: "side" as const } : r)))
+    .map((way) => columnTry(g, o, way, directions, false)?.core)
+    .filter((c): c is Core => !!c && bare(c) < now - BARE_FLANK);
+  if (!made2.length) return made;
+  // as much covered (within BARE_FLANK) as the best: the one whose longest stitch is the shortest
+  // (Signor Poletti 09/12, the base of the horn: no fan of long stitches into a corner)
+  const most = Math.min(...made2.map(bare));
+  const even = made2.filter((c) => bare(c) <= most + BARE_FLANK);
+  return even.reduce((a, c) => (longestStitch(c) < longestStitch(a) - 1e-9 ? c : a));
+}
+
+/** The longest stitch across the column (the longest rung between the two rails). */
+function longestStitch(c: Core): number {
+  const n = Math.min(c.TA.length, c.TB.length);
+  let m = 0;
+  for (let i = 0; i < n; i++) m = Math.max(m, len(sub(c.TA[i], c.TB[i])));
+  return m;
+}
+
+/**
+ * The ways to read the ends left once rule 3 has made flanks of some: two ends nearer than END_GAP
+ * along the outline (two cuts meeting at a corner, a few hundredths apart, as below the horn) are
+ * one end, or one of them is the end and the other runs along the rail beside it.
+ */
+const END_GAP = 0.1;
+function endsLeft(o: Outline, runs: Run[]): Run[][] {
+  const gap = (r: Run, next: Run) => {
+    const g = (((next.s - r.e) % o.L) + o.L) % o.L;
+    return Math.min(g, o.L - g);
+  };
+  const pairs: [number, number][] = [];
+  for (let k = 0; k < runs.length && runs.length > 1; k++) {
+    const j = (k + 1) % runs.length;
+    if (runs[k].kind === "end" && runs[j].kind === "end" && gap(runs[k], runs[j]) <= END_GAP) pairs.push([k, j]);
+  }
+  if (!pairs.length) return [runs];
+  const ways: Run[][] = [];
+  // one of the two along the rail
+  for (const [k, j] of pairs)
+    for (const x of [k, j]) ways.push(runs.map((r, i) => (i === x ? { ...r, kind: "side" as const } : r)));
+  // the two as one end
+  const out = runs.map((r) => ({ ...r }));
+  for (let merged = true; merged && out.length > 1; ) {
+    merged = false;
+    for (let k = 0; k < out.length; k++) {
+      const r = out[k];
+      const j = (k + 1) % out.length;
+      const next = out[j];
+      if (r.kind !== "end" || next.kind !== "end" || gap(r, next) > END_GAP) continue;
+      let e = next.e;
+      while (e < r.e - 1e-9) e += o.L;
+      r.e = e;
+      r.turn = Infinity;
+      out.splice(j, 1);
+      merged = true;
+      break;
+    }
+  }
+  ways.push(out);
+  return ways;
+}
 
 let wider = true;
 /** The wider rule on or off (the tests compare: the letters come out the same either way); the memory is forgotten. */
