@@ -11,8 +11,6 @@
   "r.set.runLength.title": "Stitch length of the passages the optimiser adds (at most 2.5 mm)",
   "r.set.fillMargin": "Margin under fills",
   "r.set.fillMargin.title": "A passage under a fill sewn later keeps, where it can, at least this far from its border",
-  "r.set.overSewnMax": "Pieces over the sewing allowed up to",
-  "r.set.overSewnMax.title": "A line of straight stitch may run over stitching already sewn for at most this length in one go",
   "r.set.manualSE": "Start and end set by hand",
   "r.set.manualSE.title": "What the optimiser does with a start and end chosen by hand",
   "r.set.manualSE.ask": "Ask",

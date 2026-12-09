@@ -95,23 +95,6 @@ export function registerOptimizerSettings(): () => void {
       max: 5,
       digits: 1,
     }),
-    // rev 1987: the design's limit of straight stitch over what is already sewn (strada A, its net and the metro)
-    registerMachineSetting({
-      id: "r.overSewnMax",
-      module: "r",
-      order: 35,
-      // nova.optimizer.overSewnMax: NovaOptimizer (types.ts) and the schema get it with module 0's PR; until then cast
-      key: "overSewnMax" as never,
-      label: "r.set.overSewnMax",
-      title: "r.set.overSewnMax.title",
-      kind: "number",
-      default: PRESET.overSewnMax,
-      unit: t("r.unit.mm"),
-      step: 0.1,
-      min: 0,
-      max: 5,
-      digits: 1,
-    }),
     registerMachineSetting({
       id: "r.manualSE",
       module: "r",

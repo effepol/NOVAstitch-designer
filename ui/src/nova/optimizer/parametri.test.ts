@@ -1,8 +1,8 @@
-// Module r: the design's values for «Ottimizza disegno» (rev 1987, proposal 71069e5): fillMargin and overSewnMax
-// r.1987.1 the preset (rev 3) and the design's values read: none = 1 and 1
-// r.1987.2 the metro and the net judge the pieces with the design's overSewnMax (a piece of 0.9 mm: allowed with 1,
+// Module r: the design's values for «Ottimizza disegno» (rev 1987, 1989): fillMargin and thresholds.overMax
+// r.1987.1 the design's values read: none = 1 and 1 (overMax from nova.optimizer.thresholds, rev 1989)
+// r.1987.2 the metro and the net judge the pieces with the design's overMax (a piece of 0.9 mm: allowed with 1,
 //          not with 0.5); the message says the limit
-// r.1987.3 strada A reads them: a design without values = the same as 1 and 1 given; overSewnMax 0.5 = over 0.5 given
+// r.1987.3 strada A reads them: a design without values = the same as 1 and 1 given; overMax 0.5 = over 0.5 given
 // r.1987.4 strada A's margin under a later fill is the design's fillMargin (the passage's points under it at least
 //          that far from its border)
 
@@ -10,8 +10,8 @@ import { check, done } from "../core/testkit";
 import type { StitchDocument, DesignObject } from "../../types";
 import { emptyDoc } from "../../store";
 import { fillRect, planOf, run, satin } from "../font-creator/fontkit";
-import { PRESET, PRESET_ID } from "./params";
-import { paramsOf } from "./doc";
+import { OVER_MAX, PRESET, PRESET_ID } from "./params";
+import { overMaxOf, paramsOf } from "./doc";
 import { measurePlan } from "./planMeasure";
 import { netSide, neverWorse } from "./maiPeggio";
 import { stradaAText, type StradaAReport } from "./stradaAClient";
@@ -20,34 +20,36 @@ import { setLanguage } from "../core/i18n";
 
 const RED = { id: "k1", name: "Rosso", color: "#cc0000", brand: "", code: "" };
 const BLUE = { id: "k2", name: "Blu", color: "#0000cc", brand: "", code: "" };
-const withValues = (d: StitchDocument, v: Record<string, number>): StitchDocument => ({ ...d, nova: { ...(d.nova ?? { schemaVersion: 1 }), optimizer: { ...(d.nova?.optimizer ?? {}), ...v } } as StitchDocument["nova"] });
+const withValues = (d: StitchDocument, v: Record<string, unknown>): StitchDocument => ({ ...d, nova: { ...(d.nova ?? { schemaVersion: 1 }), optimizer: { ...(d.nova?.optimizer ?? {}), ...v } } as StitchDocument["nova"] });
+// the standard's thresholds block (nsd.schema.json, Thresholds: all four required), overMax as given
+const withOverMax = (d: StitchDocument, overMax: number) => withValues(d, { thresholds: { overMax, sightMax: 3, touch: 0.9, nodeTol: 0.01 } });
 const json = (d: StitchDocument) => JSON.stringify(d.objects);
 
 // r.1987.1
 {
-  check(PRESET.overSewnMax === 1 && PRESET.fillMargin === 1 && PRESET_ID.rev === 3, `r.1987.1 preset rev 3: fillMargin 1, overSewnMax 1 (${JSON.stringify(PRESET_ID)})`);
+  check(OVER_MAX === 1 && PRESET.fillMargin === 1 && PRESET_ID.rev === 2, `r.1987.1 bases: fillMargin 1, overMax 1, preset unchanged (${JSON.stringify(PRESET_ID)})`);
   const d = emptyDoc();
-  const p0 = paramsOf(d), p1 = paramsOf(withValues(d, { overSewnMax: 0.5, fillMargin: 2 }));
-  check(p0.overSewnMax === 1 && p0.fillMargin === 1, "r.1987.1 a design without values: 1 and 1");
-  check(p1.overSewnMax === 0.5 && p1.fillMargin === 2, "r.1987.1 the design's values read");
+  check(paramsOf(d).fillMargin === 1 && overMaxOf(d) === 1, "r.1987.1 a design without values: 1 and 1");
+  check(paramsOf(withValues(d, { fillMargin: 2 })).fillMargin === 2 && overMaxOf(withOverMax(d, 0.5)) === 0.5, "r.1987.1 the design's values read");
+  check(overMaxOf(withValues(d, { thresholds: { overMax: -1 } })) === 1 && overMaxOf(withValues(d, { overSewnMax: 0.5 })) === 1, "r.1987.1 a wrong overMax, or another key: the base");
 }
 
 // r.1987.2: a column 0.5 mm wide sewn, then a passage across it: the piece over it is about 0.9 mm (0.5 and the thread around)
 {
   const doc: StitchDocument = { ...emptyDoc(), threads: [RED], objects: [satin("A", 0, 0, 10, 0, 0.5), run("x-rp1", [[5, -3], [5, 3]])].map((o) => ({ ...o, thread: "k1" })) };
   const plan = planOf(doc);
-  const m1 = measurePlan(doc.objects, plan), m05 = measurePlan(doc.objects, plan, { overSewnMax: 0.5 });
+  const m1 = measurePlan(doc.objects, plan), m05 = measurePlan(doc.objects, plan, { overMax: 0.5 });
   const piece = Math.max(...m1.pieces.map((p) => p.length));
   check(piece > 0.5 && piece < 1, `r.1987.2 the piece over the column: ${piece.toFixed(2)} mm`);
-  check(m1.overSewnMax === 1 && m1.overNotAllowed === 0 && m1.overAllowed > 0, `r.1987.2 with 1 (none given): allowed (${m1.overAllowed.toFixed(2)} / ${m1.overNotAllowed.toFixed(2)})`);
-  check(m05.overSewnMax === 0.5 && m05.overNotAllowed > 0 && m05.overAllowed === 0, `r.1987.2 with 0.5: not allowed (${m05.overAllowed.toFixed(2)} / ${m05.overNotAllowed.toFixed(2)})`);
+  check(m1.overMax === 1 && m1.overNotAllowed === 0 && m1.overAllowed > 0, `r.1987.2 with 1 (none given): allowed (${m1.overAllowed.toFixed(2)} / ${m1.overNotAllowed.toFixed(2)})`);
+  check(m05.overMax === 0.5 && m05.overNotAllowed > 0 && m05.overAllowed === 0, `r.1987.2 with 0.5: not allowed (${m05.overAllowed.toFixed(2)} / ${m05.overNotAllowed.toFixed(2)})`);
   const n1 = netSide(m1), n05 = netSide(m05);
   check(n1.pieces === 0 && n05.pieces === 1, `r.1987.2 the net counts the piece with the measure's limit (${n1.pieces}, ${n05.pieces})`);
   // the message: «oltre 1 mm» as before without a value, «oltre 0,5 mm» with 0.5
   setLanguage("it");
   const before = { ...n05, pieces: 2, piecesLen: 2 };
   const verdict = neverWorse(before, n05);
-  const text = (overSewnMax?: number) => stradaAText({ before, after: n05, verdict, overSewnMax } as StradaAReport);
+  const text = (overMax?: number) => stradaAText({ before, after: n05, verdict, overMax } as StradaAReport);
   check(text().includes("oltre 1 mm") && text(1).includes("oltre 1 mm"), `r.1987.2 message without a value: ${text()}`);
   check(text(0.5).includes("oltre 0,5 mm"), `r.1987.2 message with 0.5: ${text(0.5)}`);
   setLanguage("en");
@@ -64,8 +66,8 @@ const json = (d: StitchDocument) => JSON.stringify(d.objects);
   const P = { rounds: 3, tries: 8 };
   const none = optimizeDesignA(design(), P).doc, given = optimizeDesignA(design(), { ...P, over: 1, fillMargin: 1 }).doc;
   check(json(none) === json(given), "r.1987.3 a design without values: the same as 1 and 1 given");
-  const half = optimizeDesignA(withValues(design(), { overSewnMax: 0.5 }), P).doc, halfGiven = optimizeDesignA(design(), { ...P, over: 0.5 }).doc;
-  check(json(half) === json(halfGiven), "r.1987.3 overSewnMax 0.5 in the design: the same as over 0.5 given");
+  const half = optimizeDesignA(withOverMax(design(), 0.5), P).doc, halfGiven = optimizeDesignA(design(), { ...P, over: 0.5 }).doc;
+  check(json(half) === json(halfGiven), "r.1987.3 thresholds.overMax 0.5 in the design: the same as over 0.5 given");
   // the passages' points under F (0..10 × 1.5..18.5): their least distance from F's border (none: Infinity)
   const depth = (objs: DesignObject[]) => {
     let m = Infinity;
