@@ -63,6 +63,11 @@ const FILO = 0.2;
 const BIT = 0.1;
 const STEP = 0.001;
 const CMD = FLAG.COMMANDS;
+/** The satin test's grid (module s, step A): cells of G mm; a triangle over more than WIDE cells is tried apart. */
+const G = 1;
+const WIDE = 4096;
+// two cells with the same key only share a list: each triangle is still tested in full, so the answer is the same
+const cell = (x: number, y: number) => x * 1000003 + y;
 
 const d2 = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 function segD(q: Vec2, a: Vec2, b: Vec2): number {
@@ -140,21 +145,43 @@ function shapesOf(objects: readonly DesignObject[], plan: PlanData): Shape[] {
           ],
         });
       }
+      // speed (module s, step A): the triangles in cells of G mm, each in every cell its box meets. A point can pass
+      // a triangle's box test only if the box meets the point's cell, so the point's cell holds every triangle that
+      // can answer yes: the same answer as scanning them all. A triangle whose box spans more than WIDE cells (or is
+      // not finite) is kept apart and always tried.
+      const grid = new Map<number, typeof tris>();
+      const wide: typeof tris = [];
+      for (const tr of tris) {
+        const x0 = Math.floor(tr.box[0] / G), x1 = Math.floor(tr.box[2] / G);
+        const y0 = Math.floor(tr.box[1] / G), y1 = Math.floor(tr.box[3] / G);
+        if (!((x1 - x0 + 1) * (y1 - y0 + 1) <= WIDE)) { wide.push(tr); continue; }
+        for (let x = x0; x <= x1; x++)
+          for (let y = y0; y <= y1; y++) {
+            const key = cell(x, y);
+            const l = grid.get(key);
+            if (l) l.push(tr); else grid.set(key, [tr]);
+          }
+      }
+      const hits = (q: Vec2) => (tr: (typeof tris)[number]) => {
+        const { t, box } = tr;
+        return (
+          q[0] >= box[0] &&
+          q[0] <= box[2] &&
+          q[1] >= box[1] &&
+          q[1] <= box[3] &&
+          (inTri(q, ...t) ||
+            segD(q, t[0], t[1]) <= FILO ||
+            segD(q, t[1], t[2]) <= FILO ||
+            segD(q, t[2], t[0]) <= FILO)
+        );
+      };
       shapes.push({
         k,
         col: true,
-        test: (q) =>
-          tris.some(
-            ({ t, box }) =>
-              q[0] >= box[0] &&
-              q[0] <= box[2] &&
-              q[1] >= box[1] &&
-              q[1] <= box[3] &&
-              (inTri(q, ...t) ||
-                segD(q, t[0], t[1]) <= FILO ||
-                segD(q, t[1], t[2]) <= FILO ||
-                segD(q, t[2], t[0]) <= FILO),
-          ),
+        test: (q) => {
+          const h = hits(q);
+          return (grid.get(cell(Math.floor(q[0] / G), Math.floor(q[1] / G)))?.some(h) ?? false) || wide.some(h);
+        },
       });
       return;
     }
