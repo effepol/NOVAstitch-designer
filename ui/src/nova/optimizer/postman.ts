@@ -98,7 +98,15 @@ function railPick(P: Vec2[][]): Vec2[][] {
 
 /** A satin's two rails (picked as the engine does, the second turned to run with the first). */
 export function rails(o: DesignObject): [Vec2[], Vec2[]] | null {
-  const r = railPick(o.paths.map((p) => p.nodes.map((n) => n.p)));
+  // a path closed by its flag, its first node not repeated (rev 1977, the border of the patch: a ring the study saw
+  // open, three sides, and its one visit lost): read as the same path with its first node repeated, as the engine
+  // sews it, so the centre line, the route and the visits treat it as every other ring
+  const r = railPick(
+    o.paths.map((p) => {
+      const q = p.nodes.map((n) => n.p);
+      return p.closed && q.length > 2 && d(q[0], q[q.length - 1]) >= 0.01 ? [...q, q[0]] : q;
+    }),
+  );
   if (r.length < 2) return null;
   let [a, b] = r;
   if (

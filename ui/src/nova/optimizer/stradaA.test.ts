@@ -137,4 +137,29 @@ const trimsOf = (d: StitchDocument) => Array.from(planOf(d).flags).filter((f) =>
   check(alone.slice(0, -1).some((o) => o.trimAfter), `1923: without it, a trim (${alone.map((o) => o.id + (o.trimAfter ? "✂" : "")).join(" ")})`);
 }
 
+// rev 1977: closed satins (frame, ring, small circle), each closed by its flag with the first node not repeated and
+// with it repeated: all sewn whole on the engine's real plan (the flag alone was a ring the study saw open, its one
+// visit lost: 0 visits, every point red)
+{
+  type V = [number, number];
+  const rect = (x0: number, y0: number, x1: number, y1: number): V[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  const circ = (r: number, n: number): V[] => Array.from({ length: n }, (_, i) => [30 + r * Math.cos((2 * Math.PI * i) / n), 30 + r * Math.sin((2 * Math.PI * i) / n)] as V);
+  const shapes: [string, V[], V[]][] = [
+    ["frame 100×30", rect(10, 10, 110, 40), rect(13, 13, 107, 37)],
+    ["ring Ø30", circ(15, 48), circ(12, 48)],
+    ["circle Ø10", circ(5, 32), circ(3, 32)],
+  ];
+  const eng = new StitchEngine() as unknown as { satinCentre: (d: string, id: string) => unknown };
+  const centreOf = (dj: string, id: string) => { const c = eng.satinCentre(dj, id); return c == null ? null : ((typeof c === "string" ? JSON.parse(c) : c) as EngineCentre); };
+  for (const [name, A, B] of shapes)
+    for (const how of ["closed", "repeated"] as const) {
+      const path = (P: V[]) => ({ closed: how === "closed", nodes: (how === "closed" ? P : [...P, P[0]]).map((p) => ({ p })) });
+      const doc = design([{ ...satin("R", 0, 0, 1, 0, 3), paths: [path(A), path(B)] } as DesignObject]);
+      const out = optimizeDesignA(doc, { rounds: 3, tries: 4, centreOf, planOf });
+      const visits = out.doc.objects.filter((o) => (o as { visitOf?: string }).visitOf === "R").length;
+      const miss = unsewn({ objects: doc.objects, plan: planOf(doc) }, { objects: out.doc.objects, plan: planOf(out.doc) }).filter((m) => m.missing);
+      check(visits > 0 && miss.length === 0, `1977: ${name}, ${how}: sewn whole (visits ${visits}${miss.map((m) => `; red ${m.lost.length}/${m.points}`).join("")})`);
+    }
+}
+
 done("stradaA");
