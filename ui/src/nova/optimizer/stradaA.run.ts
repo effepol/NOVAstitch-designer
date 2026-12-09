@@ -48,10 +48,12 @@ console.log("  linee sopra colonne già cucite (mm):", overLines(m1).map((l) => 
 const vis = res.doc.objects.filter((o) => /-v\d+$/.test(o.id));
 const sewn = new Set<number>(); for (let i = 0; i < a.p.flags.length; i++) if (!(a.p.flags[i] & (31 | 64 | 128))) sewn.add(a.p.objects[i]);
 console.log(`  visite ${vis.length}, senza punti ${res.doc.objects.filter((o, k) => /-v\d+$/.test(o.id) && !sewn.has(k)).length}; passaggi ${res.doc.objects.filter((o) => /-rp\d+$/.test(o.id)).length}; oggetti ${res.doc.objects.length}`);
-// what is missing (b's check, rev 1965): objects with no stitches after, column points not found again within 0.6 mm
-const miss = unsewn({ objects: doc.objects, plan: b.p }, { objects: res.doc.objects, plan: a.p });
+// what is missing (b's check, rev 1965/1966): objects with no stitches after, columns with 2 points or more not found
+// again within 0.6 mm (red); a column with 1 point not found is yellow
+const check = unsewn({ objects: doc.objects, plan: b.p }, { objects: res.doc.objects, plan: a.p });
+const miss = check.filter((m) => m.missing), one = check.filter((m) => !m.missing); // rev 1966: red from 2 points, 1 is yellow
 const cols = doc.objects.filter((o) => o.stitch.type === "satin" && o.visible !== false);
 const r2 = (v: number) => v.toFixed(2);
-console.log(`  colonne cucite del tutto: ${cols.filter((o) => !miss.some((m) => m.id === o.id)).length} su ${cols.length}${miss.length ? "; MANCA: " + miss.map((m) => `${m.name} (${m.id}) visite ${m.visits}, punti non ritrovati ${m.lost.length}/${m.points}: ${m.lost.slice(0, 6).map((q) => `${r2(q[0])};${r2(q[1])}`).join(" ")}`).join("; ") : ""}`);
+console.log(`  colonne cucite del tutto: ${cols.filter((o) => !miss.some((m) => m.id === o.id)).length} su ${cols.length}${miss.length ? "; MANCA: " + miss.map((m) => `${m.name} (${m.id}) visite ${m.visits}, punti non ritrovati ${m.lost.length}/${m.points}: ${m.lost.slice(0, 6).map((q) => `${r2(q[0])};${r2(q[1])}`).join(" ")}`).join("; ") : ""}${one.length ? "; un punto non ritrovato (giallo): " + one.map((m) => `${m.name} ${r2(m.lost[0][0])};${r2(m.lost[0][1])}`).join(", ") : ""}`);
 writeFileSync(`${OUT}/${name}.json`, JSON.stringify({ before: b.out, after: a.out }));
-writeFileSync(`${OUT}/${name}-tratti.json`, JSON.stringify({ objects: res.doc.objects, report: { ms: res.ms, engineCalls: res.engineCalls, corners: res.corners, unsewn: miss, threads: res.threads } }));
+writeFileSync(`${OUT}/${name}-tratti.json`, JSON.stringify({ objects: res.doc.objects, report: { ms: res.ms, engineCalls: res.engineCalls, corners: res.corners, unsewn: check, threads: res.threads } }));

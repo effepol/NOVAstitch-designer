@@ -475,6 +475,8 @@ export const emptyNumbers = (m: PlanMeasure) => ({
 
 /** Rev 1965 (Signor Poletti): a needle point of a column as it was is found again within this (mm) (b's RAGGIO_RITROVATI). */
 export const FOUND_RADIUS = 0.6;
+/** Rev 1966 (Signor Poletti): a column is missing (red) from this many points not found again; one alone is yellow (b's MIN_MANCA). */
+export const MIN_MISSING = 2;
 /** Rev 1948: a visit's needle point just before or after it counts with it when on the column, inside or this near (mm). */
 const NEXT_TOL = 0.2;
 
@@ -486,13 +488,14 @@ const NEXT_TOL = 0.2;
  *   1963/1965, b's metro c73c91c) must have, within `radius`, a needle point after of the column on its visits: their
  *   top stitches but the ties, and the needle point just before and just after each visit (its top stitches, ties
  *   in) when it is no command or tie and lies on the column (inside its drawn outline or within 0.2 mm, rev 1948).
- *   `lost` are those not found again.
+ *   `lost` are those not found again. Rev 1966: `missing` (red) from MIN_MISSING points lost in a column; a single
+ *   point lost is listed with `missing` false (yellow, «un punto non ritrovato»: to look at).
  */
 export function unsewn(
   before: { objects: readonly DesignObject[]; plan: PlanData },
   after: { objects: readonly DesignObject[]; plan: PlanData },
   radius = FOUND_RADIUS,
-): { id: string; name: string; visits: number; points: number; lost: Vec2[] }[] {
+): { id: string; name: string; visits: number; points: number; lost: Vec2[]; missing: boolean }[] {
   const moves = (o: DesignObject) =>
     passage(o) || (o.stitch.type === "running" && !!(o.group || o.text) && !/underlay|sottopunto/i.test(o.name ?? ""));
   const isCol = (o: DesignObject) => (o.stitch.type as string) === "satin" || (o.stitch.type as string) === "layered3d";
@@ -536,13 +539,13 @@ export function unsewn(
   };
   const onCol = (q: Vec2, pl: Vec2[]) => inside(q, pl) || pl.some((a, i) => segD(q, a, pl[(i + 1) % pl.length]) <= NEXT_TOL);
   const nB = all(before), nA = all(after), tB = tops(before), tA = tops(after);
-  const out: { id: string; name: string; visits: number; points: number; lost: Vec2[] }[] = [];
+  const out: { id: string; name: string; visits: number; points: number; lost: Vec2[]; missing: boolean }[] = [];
   before.objects.forEach((o, k) => {
     if (moves(o) || !nB.has(k)) return;
     const pts = (tB.get(k) ?? []).map((i) => at(before, i));
     const tie = (x: { plan: PlanData }, i: number) => !!(x.plan.flags[i] & FLAG.TIE);
     const ks = after.objects.flatMap((v, j) => ((v.id === o.id || (v as { visitOf?: string }).visitOf === o.id) && nA.has(j) ? [j] : []));
-    if (!ks.length) { out.push({ id: o.id, name: o.name, visits: 0, points: pts.length, lost: pts }); return; }
+    if (!ks.length) { out.push({ id: o.id, name: o.name, visits: 0, points: pts.length, lost: pts, missing: true }); return; }
     if (!isCol(o)) return;
     const pl = outline(o);
     const found: Vec2[] = [];
@@ -556,7 +559,7 @@ export function unsewn(
     }
     const own = (tB.get(k) ?? []).filter((i) => !tie(before, i)).map((i) => at(before, i));
     const lost = own.filter((q) => !found.some((p) => d(p, q) <= radius + 1e-9));
-    if (lost.length) out.push({ id: o.id, name: o.name, visits: ks.length, points: own.length, lost });
+    if (lost.length) out.push({ id: o.id, name: o.name, visits: ks.length, points: own.length, lost, missing: lost.length >= MIN_MISSING });
   });
   return out;
 }

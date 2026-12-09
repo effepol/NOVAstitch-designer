@@ -1,6 +1,7 @@
 // Module r: the empty travel of the plan's measure (rev 1936, 1938, 1939), as the bench's metro.mjs 9a20e08 counts it.
 // r.1965.1 a passage «-rpN» sewn as satin is a passage: in sight, covering nothing (b's metro 0fc670f)
 // r.1965.2 what is missing: a column's needle point found again within 0.6 mm, not at 0.8 mm; ties left out (b's metro c73c91c)
+// r.1966.1 a column is red from two points not found again; one alone is yellow (b's metro 3b1de09)
 // r.empty.1 a passage («-rpN») and the last stretch after it; a trim and a colour change (after them: «dopo rasafilo»,
 //           a colour change is not a jump); a jump with no trim (with thread); the contour underlay left out
 
@@ -61,9 +62,12 @@ const sat = (id: string, visitOf?: string) => ({ id, name: id, thread: "t", stit
   const tied = unsewn({ objects: [sat("A")], plan: planOfPts([...col.map(([x, y]): [number, number, number, number] => [x, y, 0, 0]), [9, 0, 0, FLAG.TIE]]) }, moved(0));
   check(tied.length === 0, `r.1965.2 a tie before is not looked for after (${tied.map((x) => `${x.lost.length}/${x.points}`).join("") || "none listed"})`);
   check(
-    m5.length === 0 && m8.length === 1 && m8[0].lost.length === 1 && m8[0].points === 5 && gone.length === 1 && gone[0].visits === 0,
-    `r.1965.2 missing: last point moved 0.5 mm found (${m5.length} listed), 0.8 mm not (${m8.map((x) => `${x.lost.length}/${x.points}`).join("")}); no visit: listed whole (${gone.map((x) => `${x.lost.length}/${x.points}, visits ${x.visits}`).join("")})`,
+    m5.length === 0 && m8.length === 1 && m8[0].lost.length === 1 && m8[0].points === 5 && !m8[0].missing && gone.length === 1 && gone[0].visits === 0 && gone[0].missing,
+    `r.1965.2 missing: last point moved 0.5 mm found (${m5.length} listed), 0.8 mm not (${m8.map((x) => `${x.lost.length}/${x.points}, ${x.missing ? "red" : "yellow"}`).join("")}); no visit: listed whole (${gone.map((x) => `${x.lost.length}/${x.points}, visits ${x.visits}, ${x.missing ? "red" : "yellow"}`).join("")})`,
   );
+  // rev 1966: two points not found again in a column are red
+  const two = unsewn(before, { objects: [sat("A-v1", "A")], plan: planOfPts(col.map(([x, y], i) => [i >= 3 ? x + 0.8 : x, y, 0, 0])) });
+  check(two.length === 1 && two[0].lost.length === 2 && two[0].missing, `r.1966.1 two points not found again: red (${two.map((x) => `${x.lost.length}/${x.points}, ${x.missing ? "red" : "yellow"}`).join("")})`);
 }
 
 done("r empty travel");
