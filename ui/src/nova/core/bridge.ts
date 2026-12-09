@@ -10,6 +10,7 @@ import { startModules } from "./modules";
 import { browserPrefsStore, openPrefs, prefs } from "./prefs";
 import { loadOpenPanels } from "./openPanels";
 import { loadMachineBase } from "./machineBase";
+import { loadNotices } from "./notices";
 import { isTauri } from "../../lib/platform";
 
 /** Filum's 1× zoom: 96 CSS px per inch (BottomBar). Module c may calibrate it. */
@@ -32,6 +33,8 @@ export function installBridge(): () => void {
       loadOpenPanels(p);
       // the base values of the Machine section for new designs (rev 1896)
       loadMachineBase(p);
+      // the notices the user chose not to see again (rev 1949/1968)
+      loadNotices(p);
     })
     .catch((e) => console.warn("nova: the open panels start closed, new designs on factory values (settings not readable)", e));
   // the modules hang on Filum through the hooks: start them once

@@ -12,10 +12,13 @@
 // - While it computes, a message says so (after BUSY_AFTER ms, so a quick one shows nothing), and the
 //   same action asked again meanwhile is ignored.
 // - Nothing registered: Filum's action, exactly as before.
+// - Before a replacement with a notice (NOTICE_OF: «Optimize design», rev 1949/1968) the notice window,
+//   unless the user chose not to see it again (notices.tsx); Cancel: nothing runs.
 
 import type { StitchDocument } from "../../types";
 import { useStore } from "../../store";
 import { t } from "./i18n";
+import { askNotice, noticeNeeded, type NoticeId } from "./notices";
 
 export type ReplaceableAction = "optimizeOrder";
 
@@ -28,6 +31,8 @@ export interface ActionReplacementEntry {
 }
 
 const entries = new Map<ReplaceableAction, ActionReplacementEntry>();
+/** The notice shown before an action's replacement runs (Signor Poletti, rev 1949: the calculation can take long). */
+export const NOTICE_OF: Partial<Record<ReplaceableAction, NoticeId>> = { optimizeOrder: "optimize" };
 const running = new Set<ReplaceableAction>();
 /** After this long, a message says the replacement is still computing (ms). */
 export const BUSY_AFTER = 400;
@@ -51,6 +56,18 @@ export async function replaceAction(action: ReplaceableAction): Promise<boolean>
   const e = entries.get(action);
   if (!e) return false;
   if (running.has(action)) return true;
+  // the notice only when it is shown: otherwise the design is taken at once, as before
+  const notice = NOTICE_OF[action];
+  if (notice && noticeNeeded(notice)) {
+    running.add(action);
+    let go: boolean;
+    try {
+      go = await askNotice(notice);
+    } finally {
+      running.delete(action);
+    }
+    if (!go) return true;
+  }
   const s = useStore.getState();
   const start = s.doc;
   let next: StitchDocument | null;

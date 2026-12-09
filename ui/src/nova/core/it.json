@@ -79,5 +79,15 @@
   "core.machine.base_factory": "Torna ai valori di fabbrica",
   "core.machine.base_factory_title": "I disegni nuovi ripartono da 3 mm e 10 mm; i disegni aperti e salvati non cambiano",
   "core.machine.base_on": "I tuoi valori di base per i disegni nuovi: cucitura dritta fino a {sew}, rasafilo sui salti oltre {trim}.",
-  "core.machine.base_none": "I disegni nuovi usano i valori di fabbrica per i collegamenti (3 mm e 10 mm)."
+  "core.machine.base_none": "I disegni nuovi usano i valori di fabbrica per i collegamenti (3 mm e 10 mm).",
+  "core.notice.optimize.title": "Ottimizza disegno",
+  "core.notice.optimize.text": "Il programma ricalcola l'ordine di cucitura di tutto il disegno. Il calcolo può durare a lungo, soprattutto su un disegno grande. Intanto puoi continuare a lavorare; se però modifichi il disegno, il risultato non viene applicato.",
+  "core.notice.optimize.go": "Ottimizza",
+  "core.notice.cancel": "Annulla",
+  "core.notice.dont_show": "Non mostrare più questo avviso",
+  "core.notice.where": "Puoi riattivarlo in Preferenze ▸ Aspetto ▸ Avvisi.",
+  "core.notice.section": "Avvisi",
+  "core.notice.section_hint": "Gli avvisi che compaiono prima delle azioni lunghe. Spento: l'azione parte subito.",
+  "core.notice.optimize.pref": "Prima di «Ottimizza disegno»",
+  "core.notice.optimize.pref_title": "Acceso: prima del calcolo compare l'avviso che può durare a lungo"
 }
