@@ -37,6 +37,7 @@ import { thresholdsOf, type Machine, type Model, type Piece } from "./graph";
 import type { Step } from "./order";
 import {
   PRESET,
+  OVER_MAX,
   PRESET_ID,
   withDefaults,
   type OptimizerParams,
@@ -91,6 +92,12 @@ export function paramsOf(doc: StitchDocument): OptimizerParams {
     ...rest,
     ...(cover !== undefined ? { coverMinWidth: cover } : {}),
   });
+}
+
+/** The design's «pieces over the sewing» limit (mm, rev 1989): nova.optimizer.thresholds.overMax, else OVER_MAX (1). */
+export function overMaxOf(doc: StitchDocument): number {
+  const t = (doc.nova?.optimizer as { thresholds?: { overMax?: unknown } } | undefined)?.thresholds;
+  return typeof t?.overMax === "number" && Number.isFinite(t.overMax) && t.overMax >= 0 ? t.overMax : OVER_MAX;
 }
 
 /** The machine's two thresholds of a design (Machine section). */

@@ -11,8 +11,6 @@
   "r.set.runLength.title": "Lunghezza del punto dei passaggi che aggiunge l'ottimizzatore (al massimo 2,5 mm)",
   "r.set.fillMargin": "Margine sotto i riempimenti",
   "r.set.fillMargin.title": "Un passaggio sotto un riempimento cucito dopo resta, quando può, almeno così lontano dal suo bordo",
-  "r.set.overSewnMax": "Pezzi sopra il cucito ammessi fino a",
-  "r.set.overSewnMax.title": "Un tratto di punto dritto può passare sopra una parte già cucita al massimo per questa lunghezza, tutto di fila",
   "r.set.manualSE": "Inizio e fine messi a mano",
   "r.set.manualSE.title": "Cosa fa l'ottimizzatore con inizio e fine scelti a mano",
   "r.set.manualSE.ask": "Chiedi",

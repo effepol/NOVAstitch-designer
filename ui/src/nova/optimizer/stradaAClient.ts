@@ -14,7 +14,7 @@ export interface StradaAReport {
   /** «Mai peggio di oggi» (rev 1970): which design stays, and why. */
   verdict: NetVerdict;
   /** The limit the pieces over the sewing were judged with (mm, the design's; absent: 1). */
-  overSewnMax?: number;
+  overMax?: number;
   /** The net's own time (two plans, two measures, the sewing check; ms). */
   netMs: number;
   ms: number;
@@ -38,7 +38,7 @@ export function optimizeDesignAInWorker(doc: StitchDocument, params: StradaAPara
   }).finally(() => w.terminate());
 }
 
-/** The limit as the message writes it: «1», «0,5» (rev 1987: the design's overSewnMax). */
+/** The limit as the message writes it: «1», «0,5» (rev 1987, 1989: the design's thresholds.overMax). */
 const limitText = (v = 1) => (Number.isInteger(v) ? String(v) : decimal(v, 1));
 
 /** One measure before → after, as the message writes it (lengths in mm with one decimal). */
@@ -55,7 +55,7 @@ const changeText = (c: { key: keyof NetSide; before: number; after: number }, n:
 export function stradaAText(r: StradaAReport): string {
   // the length over the limit only when the number of pieces stays (it says the same thing again otherwise)
   const all = netChanges(r.before, r.after);
-  const n = limitText(r.overSewnMax);
+  const n = limitText(r.overMax);
   const ch = all.filter((c) => c.key !== "piecesLen" || !all.some((x) => x.key === "pieces")).map((c) => changeText(c, n));
   const list = ch.join(" · ");
   const first = list ? list[0].toUpperCase() + list.slice(1) : "";
