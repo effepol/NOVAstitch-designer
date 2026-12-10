@@ -734,7 +734,7 @@
       "name": "split_and_direct",
       "title": "Dividi e dirigi",
       "where": "program",
-      "description": "«Dividi e dirigi» (Split and direct): a closed shape split into satin columns (one with another stitch is split as if it had the fill). id: the shape; cuts: cut lines, each a segment [[x1, y1], [x2, y2]] in mm on the hoop across the shape; directions: direction lines, each setting the stitch angle of the column it lies in (columns with none get the automatic one: automatic_direction); start, end: where the group's sewing starts and ends (left out: the program's choice); overlap: mm between neighbouring columns (left out: the fabric's). No cut: the shape becomes one column if it is one. One Undo step; the new columns are selected. A piece that is no column (a bar crossing a stem) is refused with the cut to add; a line that does not cross the shape is refused. group (from read_design's split_groups) instead of id changes a group already made, one change per call and one Undo step each: its lines (cuts and directions replace the group's; one left out stays as it is), start and end, overlap, or unlink: true (the columns stay, no longer a group). indicated takes the user's Indica mark (tool I) as one of them: cut or direction (the line of a drag, pressed → let go), start or end (a click's point); added to the lines given, or to the group's.",
+      "description": "«Dividi e dirigi» (Split and direct): a closed shape split into satin columns (one with another stitch is split as if it had the fill). id: the shape; cuts: cut lines, each a segment [[x1, y1], [x2, y2]] in mm on the hoop across the shape; directions: direction lines, each setting the stitch angle of the column it lies in (columns with none get the automatic one: automatic_direction); start, end: where the group's sewing starts and ends (left out: the program's choice); overlap: mm between neighbouring columns (left out: the fabric's). No cut: the shape becomes one column if it is one. One Undo step; the new columns are selected. A piece that is no column (a bar crossing a stem) is refused with the cut to add; a line that does not cross the shape is refused. group (from read_design's split_groups) instead of id changes a group already made, one change per call and one Undo step each: its lines (cuts and directions replace the group's; one left out stays as it is), start and end, overlap, or unlink: true (the columns stay, no longer a group). indicated takes the user's Indica mark (tool I) as one of them: cut or direction (the line of a drag, pressed → let go), start or end (a click's point); added to the lines given, or to the group's. start and end must be on the hoop while the shape is inside it; with the shape itself off the hoop they are taken, and inside_hoop in the answer says whether the group is on the hoop (if not, propose to centre or reduce the design).",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -781,8 +781,8 @@
               "maxItems": 2
             },
             "minItems": 0,
-            "maxItems": 50,
-            "description": "Direction lines, each [[x1, y1], [x2, y2]] in mm, inside the column it sets the angle of."
+            "maxItems": 150,
+            "description": "Direction lines, each [[x1, y1], [x2, y2]] in mm, inside the column it sets the angle of. Each one wholly inside one piece (rule of the Signor Poletti): one that goes out of its piece is refused, with its number; ask the user to correct it."
           },
           "start": {
             "type": "array",

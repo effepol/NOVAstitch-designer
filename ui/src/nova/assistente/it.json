@@ -109,7 +109,7 @@
   "p.tool.split_blocked_cut": "In «{name}» restano {n} pezzi che non sono colonne (per esempio una barra che incrocia l'asta): niente è stato cambiato. Taglio proposto da aggiungere: {cuts}.",
   "p.tool.split_blocked": "In «{name}» restano {n} pezzi che non sono colonne e non trovo un taglio: niente è stato cambiato.",
   "p.tool.split_cut_misses": "Il taglio {n} {line} non attraversa la forma: un taglio va da un bordo all'altro.",
-  "p.tool.split_direction_misses": "La direzione {n} {line} non sta dentro la forma.",
+  "p.tool.split_direction_misses": "La direzione {n} {line} esce dal suo pezzo: ogni linea di direzione deve stare tutta dentro un pezzo solo, da un lato all'altro della colonna. Dillo all'utente e chiedigli di correggerla.",
   "p.tool.split_point_outside": "Il punto {x}, {y} è fuori dal telaio.",
   "p.tool.split_no_line": "Con Indica non è segnata una linea: l'utente trascina con il tasto I, da dove parte a dove arriva.",
   "p.tool.split_no_point": "Con Indica non è segnato un punto: l'utente fa clic con il tasto I.",
