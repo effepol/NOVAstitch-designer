@@ -286,7 +286,7 @@ Dove: programma aperto, assistente acceso.
 | `id` | string | no | — | The closed shape to split (from read_design). Not with group. |
 | `group` | string | no | — | A group already made (read_design: split_groups). Not with id. |
 | `cuts` | array di [array, …] | no | da 0 a 50 elementi | Cut lines, each [[x1, y1], [x2, y2]] in mm, across the shape. |
-| `directions` | array di [array, …] | no | da 0 a 150 elementi | Direction lines, each [[x1, y1], [x2, y2]] in mm, inside the column it sets the angle of. |
+| `directions` | array di [array, …] | no | da 0 a 150 elementi | Direction lines, each [[x1, y1], [x2, y2]] in mm, inside the column it sets the angle of. Each one wholly inside one piece (rule of the Signor Poletti): one that goes out of its piece is refused, with its number; ask the user to correct it. |
 | `start` | array di number | no | 2 elementi | [x, y] in mm: where the group's sewing starts. |
 | `end` | array di number | no | 2 elementi | [x, y] in mm: where the group's sewing ends. |
 | `overlap` | number | no | min 0; max 3 | Overlap between neighbouring columns, mm. Left out: the fabric's. |
