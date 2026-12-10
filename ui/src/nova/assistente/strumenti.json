@@ -619,7 +619,7 @@
           "place": {
             "type": "integer",
             "minimum": 1,
-            "description": "Where the first of them is sewn: 1 = first."
+            "description": "Where the first of them is sewn: 1 = first. At most the number of the other objects + 1 (the end); past that it is refused."
           }
         },
         "required": [

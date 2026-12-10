@@ -238,7 +238,7 @@ Move objects in the sewing order (the order of objects in read_design, first sew
 | Parametro | Tipo | Obbligatorio | Limiti e valori | Descrizione |
 |---|---|---|---|---|
 | `ids` | array di string | sì | almeno 1 elementi | The objects to move (from read_design), kept in this order. |
-| `place` | integer | sì | min 1 | Where the first of them is sewn: 1 = first. |
+| `place` | integer | sì | min 1 | Where the first of them is sewn: 1 = first. At most the number of the other objects + 1 (the end); past that it is refused. |
 
 ## `set_start_end` — Partenza e arrivo
 

@@ -13,8 +13,8 @@
   "p.arg.missing": "The parameter «{field}» is missing.",
   "p.arg.type": "The parameter «{field}» must be {type}.",
   "p.arg.enum": "The parameter «{field}» must be one of: {values}.",
-  "p.arg.min": "The parameter «{field}» must be at least {min}.",
-  "p.arg.max": "The parameter «{field}» must be at most {max}.",
+  "p.arg.min": "The parameter «{field}» must be at least {min}. If the value comes from the user, do not correct it yourself: ask them which one they want.",
+  "p.arg.max": "The parameter «{field}» must be at most {max}. If the value comes from the user, do not correct it yourself: ask them which one they want.",
   "p.arg.items": "The parameter «{field}» must have {min} to {max} items.",
   "p.type.string": "a text",
   "p.type.number": "a number",
@@ -195,5 +195,7 @@
   "p.tool.nodes_outside": "The node would end up off the hoop, at [{x}, {y}] mm.",
   "p.tool.nodes_radius_smaller": "Radius made smaller at {n} corners because the segment is short (path/node: radius used in mm): {list}.",
   "p.tool.nodes_radius_skipped": "{n} corners not rounded: segments too short or a straight line.",
-  "p.tool.nodes_left_hoop": "“{name}” now goes off the hoop."
+  "p.tool.nodes_left_hoop": "“{name}” now goes off the hoop.",
+  "p.tool.order_place_too_big": "There is no place {place}: for these objects the last place is {last}.",
+  "p.refuse.ask_user": "If the value comes from the user, do not correct it yourself: ask them which one they want."
 }

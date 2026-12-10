@@ -83,7 +83,11 @@ export async function handleRequest(req: WindowRequest, gate: Gate): Promise<Win
     return { ok: true, result: result === undefined ? null : result };
   } catch (e) {
     const err = e as { code?: unknown; field?: unknown; message?: unknown };
-    if (typeof err?.code === "string") return refuse(err.code, String(err.message ?? ""), typeof err.field === "string" ? err.field : undefined);
+    if (typeof err?.code === "string") {
+      // a value out of the limits is not for the model to correct in silence (battery of 07/12): it asks
+      const reason = String(err.message ?? "") + (err.code === "out_of_range" ? ` ${t("p.refuse.ask_user")}` : "");
+      return refuse(err.code, reason, typeof err.field === "string" ? err.field : undefined);
+    }
     return refuse("failed", t("p.refuse.failed", { message: String(err?.message ?? e) }));
   }
 }
