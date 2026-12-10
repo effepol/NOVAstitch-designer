@@ -27,3 +27,12 @@ serde_json.workspace = true
 # the key in the system's keychain (Windows: Credential Manager; macOS: Keychain; Linux: Secret Service)
 nova-chat = { path = "../crates/nova-chat" }
 keyring = { version = "3.6", default-features = false, features = ["windows-native", "apple-native", "sync-secret-service", "crypto-rust"] }
+# NOVAstitch (module 0, rev 2018): the technical report's computer (nova_machine.rs)
+serde = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+
+# NOVAstitch (module 0, rev 2018): the processor's model and the memory on Windows (nova_machine.rs)
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_System_Registry", "Win32_System_SystemInformation"] }

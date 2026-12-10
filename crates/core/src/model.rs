@@ -1574,6 +1574,41 @@ pub struct Object {
     /// contract «b, parte 2»); absent: as Filum decides (the trim distance).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub link: Option<ObjectLink>,
+    /// NOVAstitch (module 0, contract rev 1908–1911): a satin sewn in several visits, each one
+    /// an object in the sewing order: this visit sews the stretch of the column from `from` to
+    /// `to`. Absent: the whole column, as before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub span: Option<Span>,
+    /// NOVAstitch (contract rev 1908–1911): the id of the satin this object is a visit of (with
+    /// `span`), so that the visits of one column are known as one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub visit_of: Option<String>,
+}
+
+/// NOVAstitch (module 0, contract rev 1908–1911, the format agreed with module r): the stretch of
+/// a satin column one visit sews. `from` and `to` are points, taken onto the column's centre as
+/// S and E are; the visit sews the cover rows whose place lies between them, from `from` to `to`.
+/// The rows are those of the whole column: the visits of one column, end to end, sew every
+/// stitch of it once.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "camelCase")]
+pub struct Span {
+    pub from: [f64; 2],
+    pub to: [f64; 2],
+    #[serde(default)]
+    pub underlay: SpanUnderlay,
+}
+
+/// The underlay of a visit: its own (the column's rule on the stretch only, none under the
+/// width threshold, rev 1910), or none (the stretch is already covered from below).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "camelCase")]
+pub enum SpanUnderlay {
+    #[default]
+    Own,
+    None,
 }
 
 /// The connection to the next object, chosen by hand. A colour change after

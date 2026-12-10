@@ -35,6 +35,8 @@ fn obj(id: &str, paths: Vec<SubPath>, stitch: StitchParams) -> Object {
         start: None,
         end: None,
         link: None,
+        span: None,
+        visit_of: None,
     }
 }
 

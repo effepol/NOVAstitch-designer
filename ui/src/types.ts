@@ -480,6 +480,11 @@ export interface DesignObject {
    * join: sewn through in 2.5 mm running stitches, no locks; jump: locked, a jump, locked, no trim.
    * A colour change after the object, or trimAfter / stopAfter, win over it. */
   link?: "join" | "jump";
+  /** NOVAstitch (contract rev 1908–1911): a visit of a satin sewn in several: the stretch of the column
+   *  from `from` to `to` (points onto its centre), with its own underlay or none. Absent: the whole column. */
+  span?: { from: [number, number]; to: [number, number]; underlay: "own" | "none" };
+  /** NOVAstitch (contract rev 1908–1911): the id of the satin this object is a visit of. */
+  visitOf?: string;
 }
 
 export interface Thread {
@@ -638,8 +643,34 @@ export interface NovaDocument {
   mode?: NovaMode;
   /** A project born from, or in the middle of, a lesson. */
   lesson?: LessonState | null;
+  /** The path optimizer's settings (module r; agreement of modules a and r), set from the Machine
+   *  section's rows a module registers (nova/core/machineSettings). Absent: the preset's values. */
+  optimizer?: NovaOptimizer;
   /** Extended fields of third parties, keys with a prefix ("org.example.field"). */
   ext?: Record<string, unknown>;
+}
+
+/** NOVAstitch: module r's optimizer settings in the design (nsd.schema.json, nova.optimizer). No linkMax since
+ *  contract rev 1896: the optimizer's connections use the machine's sewThrough. */
+export interface NovaOptimizer {
+  preset?: { id: string; rev: number };
+  hiddenRuns?: boolean;
+  runLength?: number;
+  fillMargin?: number;
+  manualSE?: string;
+  afterEdit?: string;
+  colorOrder?: string;
+  /** NOVAstitch (rev 1989): the optimizer's thresholds (nsd.schema.json Thresholds, contract rev 1912), in mm. overMax:
+   *  «Pieces over the sewing allowed up to» (base value 1). The standard requires all four when the block is there. */
+  thresholds?: NovaThresholds;
+}
+
+/** NOVAstitch: nova.optimizer.thresholds (nsd.schema.json Thresholds). */
+export interface NovaThresholds {
+  overMax?: number;
+  sightMax?: number;
+  touch?: number;
+  nodeTol?: number;
 }
 
 export type NovaMode = "assisted" | "studio";

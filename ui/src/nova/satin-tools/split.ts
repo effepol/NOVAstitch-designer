@@ -1858,7 +1858,7 @@ export const UNDERLAY_PARAMS = ["stitch.underlayAuto", "stitch.contourUnderlay",
  * The group's contour underlay: automatic, it keeps out of what is narrower than the fabric's
  * threshold; chosen by hand (rev 1914), whole when on (threshold 0) and none when off (null).
  */
-function contourWidth(base: SatinParams, hand: string[] | undefined, fabric?: Fabric): number | null {
+export function contourWidth(base: SatinParams, hand: string[] | undefined, fabric?: Fabric): number | null {
   const byHand = !!hand?.some((k) => UNDERLAY_PARAMS.includes(k)) && !base.underlayAuto;
   if (!byHand) return noUnderlayWidth(fabric);
   return base.contourUnderlay ? 0 : null;
@@ -2438,6 +2438,17 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
   const splitGroups = at >= 0 ? others.map((x, k) => (k === at ? record : x)) : [...others, record];
   const withGroup: StitchDocument = { ...out, nova: { schemaVersion: out.nova?.schemaVersion ?? 1, ...out.nova, splitGroups } };
   return { doc: withGroup, parts: made.length, auto: autoDir, blocked, overlap, made: made.map((m) => m.id), proposals: [], uncovered: 0, ends: { start: S, end: E }, record: record.id, cuts: params.cuts ?? [] };
+}
+
+/**
+ * Whether a run is the contour underlay m.split.apply makes for the shape `o` (its first object):
+ * the same path from the same point, within 0.001 mm (a group moved as a whole: rounded again).
+ * `W`: the width the underlay keeps out of (contourWidth); null: no contour underlay.
+ */
+export function isContourOf(o: DesignObject, path: Vec2[], W: number | null): boolean {
+  if (path.length < 2 || W === null) return false;
+  const c = contourOf(o, path[0], W);
+  return c.length === path.length && c.every((q, i) => len(sub(q, path[i])) <= 1e-3);
 }
 
 /** Ends nearer than this (mm) close an outline (asFill). */

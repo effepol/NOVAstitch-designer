@@ -95,6 +95,15 @@ impl StitchEngine {
         serde_json::to_string(&filum_core::info::element_info(&doc, &mut self.engine, &ids)).map_err(err)
     }
 
+    /// NOVAstitch (module 0, contract rev 1908–1911, for r's tour): the engine's centre of a
+    /// satin column and the place of its cover rows along it, JSON `{ points, s, total, ring,
+    /// rows }`; `null` when the object is no single satin column.
+    #[wasm_bindgen(js_name = satinCentre)]
+    pub fn satin_centre(&mut self, doc_json: &str, id: &str) -> Result<String, JsValue> {
+        let doc = parse_doc(doc_json)?;
+        serde_json::to_string(&filum_core::stitches::satin::satin_centre_of(&doc, id)).map_err(err)
+    }
+
     /// Apply a thread list (one entry per colour block) to the design's
     /// colours: JSON `{ document, report }`.
     #[wasm_bindgen(js_name = applyThreadList)]

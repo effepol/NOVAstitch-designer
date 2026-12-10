@@ -18,7 +18,7 @@ export interface Command<P = unknown> {
    * on the design as it is then; what it gives is apply's third argument. Pure as apply is: no effect
    * on the design or the store. A command with prepare runs only through runCommandAsync.
    */
-  prepare?(doc: StitchDocument, params: P): Promise<unknown>;
+  prepare?(doc: StitchDocument, params: P, ctx?: CommandContext): Promise<unknown>;
   /** Pure: no effect outside the document it returns. */
   apply(doc: StitchDocument, params: P, prepared?: unknown): StitchDocument;
 }
@@ -28,6 +28,16 @@ export interface Command<P = unknown> {
  * tests), `field` when one value is at fault, the message already in the current language. Thrown by
  * apply, it goes through runCommand and the design is not changed.
  */
+/**
+ * NOVAstitch (module 0, contract rev 2038): where a command run with runCommandAsync comes from. Without it
+ * (no ctx) the command comes from the menu. With a source, prepare refuses with a CommandError (code
+ * "cancelled" | "expired" | "not_optimized" | "running") instead of only showing a message.
+ */
+export type CommandSource = "assistant" | "bridge";
+export interface CommandContext {
+  source: CommandSource;
+}
+
 export class CommandError extends Error {
   constructor(
     readonly code: string,
@@ -69,10 +79,12 @@ export function runCommand<P>(id: string, params: P): void {
  * as it is then; the step itself is one commit, as runCommand's, on the design as it is when prepare
  * ends (apply refuses with a CommandError if what it prepared no longer fits). Any command runs here.
  */
-export async function runCommandAsync<P>(id: string, params: P): Promise<void> {
+export async function runCommandAsync<P>(id: string, params: P, opts?: { source?: CommandSource }): Promise<void> {
   const cmd = commands.get(id) as Command<P> | undefined;
   if (!cmd) throw new Error(`Unknown command "${id}"`);
-  const prepared = cmd.prepare ? await cmd.prepare(useStore.getState().doc, params) : undefined;
+  // NOVAstitch (rev 2038): the caller's source reaches prepare; none = the menu (prepare gets no ctx)
+  const ctx: CommandContext | undefined = opts?.source ? { source: opts.source } : undefined;
+  const prepared = cmd.prepare ? await (ctx ? cmd.prepare(useStore.getState().doc, params, ctx) : cmd.prepare(useStore.getState().doc, params)) : undefined;
   step(cmd, params, prepared);
 }
 
