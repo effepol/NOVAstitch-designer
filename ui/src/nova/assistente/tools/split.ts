@@ -8,6 +8,7 @@
 // can be one of them: a drag gives a line (a cut or a direction), a click a point (start or end).
 
 import { useStore } from "../../../store";
+import { objectBounds } from "../../../lib/geometry";
 import type { DesignObject, SplitGroup, StitchDocument, Vec2 } from "../../../types";
 import { CommandError, runCommand } from "../../core/commands";
 import { t } from "../../core/i18n";
@@ -86,7 +87,19 @@ function checkLines(o: DesignObject, cuts: Line[], directions: Line[]): void {
   if (d >= 0) refuse("line_misses", "p.tool.split_direction_misses", { n: d + 1, line: lineText(directions[d]) }, `directions.${d}`);
 }
 
-function inHoop(p: Vec2, field: string): void {
+/** Do the objects lie inside the hoop? (their boxes) */
+function insideHoop(objs: DesignObject[]): boolean {
+  const h = useStore.getState().doc.hoop;
+  return objs.every((o) => {
+    const b = objectBounds(o);
+    return !b || (b.x >= -1e-6 && b.y >= -1e-6 && b.x + b.w <= h.width + 1e-6 && b.y + b.h <= h.height + 1e-6);
+  });
+}
+
+/** A start or end off the hoop is refused while the shape is inside it (a slip); with the shape itself off
+ *  the hoop it is taken (battery of 07/12: the tribal off the hoop), and the answer says inside_hoop: false. */
+function inHoop(p: Vec2, field: string, shapeInside: boolean): void {
+  if (!shapeInside) return;
   const h = useStore.getState().doc.hoop;
   if (p[0] < 0 || p[1] < 0 || p[0] > h.width || p[1] > h.height) refuse("outside_hoop", "p.tool.split_point_outside", { x: r2(p[0]), y: r2(p[1]) }, field);
 }
@@ -120,8 +133,9 @@ function splitShape(a: Args): Record<string, unknown> {
   if (as === "direction") directions.push(fromIndica(as) as Line);
   if (as === "start") start = fromIndica(as) as Vec2;
   if (as === "end") end = fromIndica(as) as Vec2;
-  if (start) inHoop(start, "start");
-  if (end) inHoop(end, "end");
+  const inside = insideHoop([o]);
+  if (start) inHoop(start, "start", inside);
+  if (end) inHoop(end, "end", inside);
   checkLines(shape, cuts, directions);
   const p = { id, cuts, directions, start, end, ...(a.overlap !== undefined ? { overlap: a.overlap as number } : {}), ...(asFill ? { asFill: true } : {}) };
   const plan = checkBlocked(planSplit(doc, p), o.name);
@@ -133,7 +147,8 @@ function splitShape(a: Args): Record<string, unknown> {
   const g = groupsOf(now).find((x) => !before.has(x.id))!;
   useStore.setState({ selection: g.pieceIds.filter((pid) => now.objects.some((x) => x.id === pid)), nodeSel: [] });
   const auto = plan.auto.map((i) => g.pieceIds[i]).filter(Boolean);
-  return { columns: g.pieceIds.length, automatic_direction: auto, ...splitGroupInfo(now, g), ...state() };
+  const made = now.objects.filter((x) => g.pieceIds.includes(x.id) || g.linkIds.includes(x.id));
+  return { columns: g.pieceIds.length, automatic_direction: auto, ...splitGroupInfo(now, g), inside_hoop: insideHoop(made), ...state() };
 }
 
 function changeGroup(a: Args): Record<string, unknown> {
@@ -173,8 +188,9 @@ function changeGroup(a: Args): Record<string, unknown> {
     let end = a.end !== undefined ? (a.end as Vec2) : g.end;
     if (as === "start") start = fromIndica(as) as Vec2;
     if (as === "end") end = fromIndica(as) as Vec2;
-    if (start) inHoop(start, "start");
-    if (end) inHoop(end, "end");
+    const inside = insideHoop(pieces);
+    if (start) inHoop(start, "start", inside);
+    if (end) inHoop(end, "end", inside);
     checkBlocked(groupPlan(doc, g, { start, end }), name);
     runCommand("m.split.setEnds", { group: gid, start, end });
   } else {
@@ -183,5 +199,6 @@ function changeGroup(a: Args): Record<string, unknown> {
   }
   const now = useStore.getState().doc;
   const g2 = groupsOf(now).find((x) => x.id === gid);
-  return { changed: now !== doc, ...(g2 ? splitGroupInfo(now, g2) : { group: gid }), ...state() };
+  const after = g2 ? now.objects.filter((x) => g2.pieceIds.includes(x.id) || g2.linkIds.includes(x.id)) : [];
+  return { changed: now !== doc, ...(g2 ? splitGroupInfo(now, g2) : { group: gid }), inside_hoop: insideHoop(after), ...state() };
 }
