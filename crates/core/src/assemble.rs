@@ -850,7 +850,6 @@ mod tests {
             min_stitch: None,
             min_jump: None,
             clone: None,
-            hidden: None,
             patterns: vec![],
             start: None,
             end: None,
@@ -929,10 +928,11 @@ mod tests {
         assert!((st.bobbin_m * 1000.0 - (len / 2.0 + cut)).abs() < 1e-6);
     }
 
-    // NOVAstitch (module 0, contract rev 2050): «Remove hidden stitching» is gone: a design with the
-    // option on (and every setting that went with it) is sewn whole, stitch for stitch as with it off
+    // NOVAstitch (module 0, contract rev 2050–2051): «Remove hidden stitching» is gone from the
+    // program and from the standard: a file of others that still carries its settings is read
+    // (unknown fields) and sewn whole, the same as without them
     #[test]
-    fn hidden_stitching_is_always_sewn() {
+    fn hidden_stitching_settings_are_ignored() {
         let fill = StitchParams::Fill(FillParams { underlay: false, ..Default::default() });
         let line = StitchParams::Running(Default::default());
         let off = doc(vec![
@@ -942,11 +942,13 @@ mod tests {
             obj("c", square(40.0, 0.0, 10.0), fill.clone()),
             obj("d", square(38.0, -2.0, 14.0), fill),
         ]);
-        let mut on = off.clone();
-        on.options.remove_overlaps = true;
-        on.options.trim_running = true;
-        on.options.keep_underlay = true;
-        on.options.overlap_margin = 0.0;
+        // the old settings, as a file of others still has them: unknown fields now
+        let mut json = serde_json::to_value(&off).unwrap();
+        for (k, v) in [("removeOverlaps", serde_json::json!(true)), ("trimRunning", serde_json::json!(true)), ("keepUnderlay", serde_json::json!(true)), ("overlapMargin", serde_json::json!(0.0)), ("coverMinWidth", serde_json::json!(1.5)), ("minFragment", serde_json::json!(2.0))] {
+            json["options"][k] = v;
+        }
+        json["objects"][0]["hidden"] = serde_json::json!({"covers": "never", "keep": true});
+        let on: Document = serde_json::from_value(json).unwrap();
         let (a, b) = (Engine::new().plan(&off), Engine::new().plan(&on));
         assert!(a.stitches.iter().any(|s| s.object == 2), "the design has stitches");
         assert_eq!(a.stitches.len(), b.stitches.len());
@@ -1085,7 +1087,6 @@ mod trim_tests {
             min_stitch: None,
             min_jump: None,
             clone: None,
-            hidden: None,
             patterns: vec![],
             start: None,
             end: None,

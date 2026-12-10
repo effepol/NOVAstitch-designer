@@ -211,7 +211,6 @@ fn object(id: String, thread: usize, paths: Vec<SubPath>, stitch: StitchParams) 
         min_stitch: None,
         min_jump: None,
         clone: None,
-        hidden: None,
         patterns: vec![],
         start: None,
         end: None,

@@ -72,14 +72,7 @@ export const defaultApplique = (): AppliqueParams => ({
 
 // NOVAstitch (module 0, contract rev 2050): no removeOverlaps, «Remove hidden stitching» is gone
 export const defaultDesignOptions = (): DesignOptions => ({
-  overlapMargin: 0.6,
-  coverMinWidth: 1.5,
-  coverMaxSpacing: 1.0,
-  texturedCovers: false,
-  appliqueCovers: true,
-  minFragment: 2.0,
-  keepUnderlay: false,
-  trimRunning: false,
+  // NOVAstitch (module 0, contract rev 2050–2051): no hidden-stitch removal settings
   basting: "none",
   bastingMargin: 6,
   bastingLength: 5,

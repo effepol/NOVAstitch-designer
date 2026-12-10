@@ -7,7 +7,7 @@
 // voci delle tendine) e fa una foto.
 //
 //   i.4  sistema in italiano, primo avvio (nessuna scelta salvata) → lingua italiana,
-//        e il disegno generato al primo avvio ha i nomi in italiano
+//        e il disegno del primo avvio (quello vuoto di «Nuovo», contratto rev 2051) ha il nome in italiano
 //   i.1  in italiano nessuna scritta inglese, nelle aree già tradotte (aree.json)
 //   i.3  in inglese ogni schermata ha le stesse scritte di Filum 0.2.1
 //        (riferimento-en-0.2.1.json, raccolto con --riferimento prima del modulo i);
@@ -257,12 +257,30 @@ async function tour(browser, url, locale, shots) {
     }
   };
 
+  // avvio: i.4
+  await record("avvio");
+  // NOVAstitch (module 0, contract rev 2051): no sample design; the first launch opens the empty design of «New».
+  // For the rest of the tour, a design with one object per stitch type of the old sample (fill, running, satin),
+  // with names made of digits only (the same in every language)
+  await page.evaluate(async () => {
+    const { emptyDoc, useStore } = await import("/src/store.ts");
+    const g = await import("/src/lib/geometry.ts");
+    const ring = (cx, cy, r) => ({ closed: true, nodes: Array.from({ length: 24 }, (_, i) => ({ p: [cx + r * Math.cos((i * Math.PI) / 12), cy + r * Math.sin((i * Math.PI) / 12)] })) });
+    const o = (id, thread, paths, stitch) => ({ id, name: id, thread, visible: true, locked: false, paths, stitch, trimAfter: false, stopAfter: false });
+    const threads = ["1", "2", "3"].map((id, i) => ({ id, name: id, color: ["#9fd3ea", "#353b45", "#1f2a56"][i], brand: "", code: "" }));
+    const objects = [
+      o("1", "1", [ring(50, 50, 30)], { type: "fill", ...g.defaultFill() }),
+      o("2", "2", [{ closed: false, nodes: [{ p: [20, 33] }, { p: [30, 27] }, { p: [41, 33] }] }], { type: "running", ...g.defaultRunning(), beanRepeats: 2, length: 1.8 }),
+      o("3", "3", [ring(50, 50, 38), ring(50, 50, 42)], { type: "satin", ...g.defaultSatin(), contourUnderlay: true, centerWalk: false, pullComp: 0.25 }),
+    ];
+    const s = useStore.getState();
+    s.setDoc({ ...emptyDoc(), name: "1", threads, objects, options: g.defaultDesignOptions() });
+    s.set({ saved: true, filePath: null, selection: [] });
+  });
+  await settle(1500);
   const objects = await store((s) => s.doc.objects.map((o) => ({ id: o.id, type: o.stitch.type })));
   const firstOf = (type) => objects.find((o) => o.type === type)?.id;
   const fill = firstOf("fill");
-
-  // avvio: i.4
-  await record("avvio");
 
   // menu della barra, con un oggetto selezionato (voci attive); sottomenu ricorsivi
   const menuCount = await page.locator(".menu-btn").count();
@@ -476,7 +494,6 @@ try {
     const it = await tour(browser, url, "it-IT", itDir);
     if (it.lang !== "it") fail(`i.4 sistema in italiano, primo avvio: la lingua è "${it.lang}", non "it"`);
     else console.log("ok   i.4 sistema in italiano, primo avvio → lingua italiana");
-    const sampleDone = allAreas || aree.esempio?.fatta;
     const itBad = {};
     for (const [id, all] of Object.entries(textsOf(it.screens))) {
       if (id.startsWith("modulo/") || aParte(id) || !done(id) || !ref[id]) continue;
@@ -598,11 +615,12 @@ try {
     else console.log(`ok   i.1/i.4 l'interfaccia dei moduli e le schermate a parte sono in italiano (${modScreens.length}: ${modScreens.join(", ") || "nessuna"})`);
     for (const id of Object.keys(modBad)) itBad[id] = [...(itBad[id] ?? []), ...modBad[id]];
 
-    // i.4: il disegno generato al primo avvio ha i nomi in italiano
-    if (sampleDone) {
+    // i.4: il disegno del primo avvio (quello vuoto di «Nuovo», contratto rev 2051) ha il nome in italiano, e nessun oggetto
+    {
       const same = it.sample.filter((name, i) => !name?.trim() || (name === en.sample[i] && !allowed.has(norm(name))));
-      if (it.sample.length !== en.sample.length || same.length) fail(`i.4 nel disegno del primo avvio restano nomi non tradotti: ${same.join(" · ") || "(numero di nomi diverso)"}`);
-      else console.log(`ok   i.4 il disegno del primo avvio ha i nomi in italiano (${it.sample.slice(0, 4).join(", ")}, …)`);
+      if (it.sample.length !== 1 || en.sample.length !== 1) fail(`i.4 il primo avvio non apre il disegno vuoto: ${it.sample.length - 1} oggetti e fili`);
+      else if (same.length) fail(`i.4 nel disegno del primo avvio restano nomi non tradotti: ${same.join(" · ")}`);
+      else console.log(`ok   i.4 il primo avvio apre il disegno vuoto, con il nome in italiano («${it.sample[0]}»)`);
     }
 
     for (const r of [it, en]) for (const e of [...new Set(r.errors)]) console.log(`     errore nella pagina (${r.lang}): ${e}`);

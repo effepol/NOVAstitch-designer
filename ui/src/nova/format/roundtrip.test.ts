@@ -25,9 +25,7 @@ const firstDiff = (a: Uint8Array, b: Uint8Array) => {
   const first = nsdBytes(opened);
   const reread = readProject("Stemma.nsd", first);
   check(reread.fromSchema === 1 && !reread.migrated && !reread.readOnly && reread.warnings.length === 0, "a.3 the saved .nsd reads back as current, no migration, no warning");
-  // NOVAstitch (module 0, contract rev 2050): «Remove hidden stitching» is gone: options.removeOverlaps is read and not written again
-  const { removeOverlaps: _gone, ...options } = opened.options ?? ({} as NonNullable<StitchDocument["options"]>);
-  check(JSON.stringify(reread.doc) === tidyStringify({ ...opened, options, nova: { ...opened.nova, app: APP } }), "a.3 the document read back is identical, numbers at 6 decimals (a.22); only nova.app, the writer, is added (and options.removeOverlaps left out, rev 2050)");
+  check(JSON.stringify(reread.doc) === tidyStringify({ ...opened, nova: { ...opened.nova, app: APP } }), "a.3 the document read back is identical, numbers at 6 decimals (a.22); only nova.app, the writer, is added");
   const second = nsdBytes(reread.doc);
   check(equalBytes(first, second), `a.3 saved again: identical bytes (${first.length} / ${second.length}, first difference at ${firstDiff(first, second)})`);
   // and again, through a third generation
