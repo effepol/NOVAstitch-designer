@@ -724,7 +724,24 @@ function objectsOf<T extends DesignObject>(
         : [s.line[1], s.line[1]]
       : s.line;
   let cut = false;
+  // rev 2026–2038 (Signor Poletti): a column or fill with the user's «rasafilo dopo» or «stop dopo» ends the thread after
+  // its LAST visit (the engine's rule, assemble.rs column_ends_here): the moves up to the next piece are not sewn (no
+  // passage), the piece before ends with its tie and the next one starts with its tie, as after r's own trims
+  const lastOf = new Map<number, Step>();
+  for (const s of t.steps) if (s.type === "visit" || s.type === "fill") lastOf.set(s.k, s);
+  const userCut = (s: Step) => (s.type === "visit" || s.type === "fill") && lastOf.get(s.k) === s && !!(doc.objects[s.k].trimAfter || doc.objects[s.k].stopAfter);
+  let userCutOpen = false;
+  const endsThread = () => {
+    const k = out.length - 1;
+    if (k < 0) return;
+    const o = out[k];
+    out[k] = { ...o, link: undefined, ties: o.ties === "start" || o.ties === "both" ? "both" : "end" };
+  };
   for (const s of t.steps) {
+    if (userCutOpen && s.type === "passage") {
+      prev = s;
+      continue;
+    }
     if (s.type === "passage" && s.why === "trim") {
       // no object: the one before ends the thread (tie and trim), the one after starts it again (tie)
       const k = out.length - 1;
@@ -746,6 +763,8 @@ function objectsOf<T extends DesignObject>(
         out[k] = { ...v, ties: v.ties === "end" || v.ties === "both" ? "both" : "start" };
       }
       cut = false;
+      userCutOpen = false;
+      if (userCut(s)) (endsThread(), (cut = true), (userCutOpen = true));
       prev = s;
       continue;
     }
@@ -763,6 +782,8 @@ function objectsOf<T extends DesignObject>(
         out[k] = { ...v, ties: v.ties === "end" || v.ties === "both" ? "both" : "start" };
       }
       cut = false;
+      userCutOpen = false;
+      if (userCut(s)) (endsThread(), (cut = true), (userCutOpen = true));
     } else {
       // before any visit: the route's own first object (its thread; a passage of the document's first satin could be
       // another colour's), a column if there is one
