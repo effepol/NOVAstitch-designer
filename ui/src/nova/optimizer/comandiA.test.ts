@@ -1,7 +1,7 @@
 // Module r: «Ottimizza disegno» and «De-ottimizza» as commands (rev 2031–2038; agreement with 0 and p). Strada A runs in a
 // stand-in Worker (the worker's own function on Node's engine), 0's confirmation answers through setConfirmWholeOpener.
 // - c.1 from the menu: 0's confirmation once (replaceAction's), strada A's design with its record; the bar says «De-ottimizza»;
-// - c.2 «Ottimizza» on an optimized design: refused (menu: the message; Assistant: CommandError "optimized"), no confirmation;
+// - c.2 «Ottimizza» on an optimized design: refused (menu: the message through 0's canRun; Assistant: CommandError "optimized"), no confirmation;
 // - c.3 «De-ottimizza» from the bar: the confirmation (not edited since), Cancel changes nothing; confirmed, the design
 //   before back whole as one Undo step, the message; Undo gives the optimized design back;
 // - c.4 changed since (order moved): the confirmation says the changes are lost;
@@ -79,7 +79,7 @@ void (async () => {
   // c.2
   reset();
   await replaceAction("optimizeOrder");
-  check(s().doc === opt && asked === 0 && toasts.some((x) => /già ottimizzato|already optimised/.test(x.text)), `c.2 menu on an optimized design: refused with the message (${toasts.map((x) => x.text).join(" | ")})`);
+  check(s().doc === opt && asked === 0 && confirms.length === 0 && toasts.some((x) => /già ottimizzato|already optimised/.test(x.text)), `c.2 menu on an optimized design: refused with the message before any confirmation (${toasts.map((x) => x.text).join(" | ")}; ${JSON.stringify(confirms)})`);
   reset();
   const c2 = await codeOf(() => runCommandAsync("r.optimize.design", {}, { source: "assistant" }));
   check(c2 === "optimized" && confirms.length === 0 && asked === 0 && s().doc === opt, `c.2 Assistant on an optimized design: CommandError ${c2}, no confirmation`);

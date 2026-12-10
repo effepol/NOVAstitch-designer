@@ -282,8 +282,10 @@ export function install(): () => void {
       module: "r",
       action: "optimizeOrder",
       // NOVAstitch (module 0, rev 1971): Stop in the progress window aborts the signal, which ends the worker
+      // already optimized: De-ottimizza first (rev 2034); 0 says it before its confirmation (canRun, rev 2043/2045)
+      canRun: (doc: StitchDocument) => (designOptimized(doc) ? t("r.optimize.already") : null),
       run: async (doc: StitchDocument, ctx?: { signal: AbortSignal }) => {
-        // already optimized: De-ottimizza first (rev 2034)
+        // the design may have changed since canRun (no confirmation in between from elsewhere): the same refusal
         if (designOptimized(doc)) return refuse(undefined, "optimized", t("r.optimize.already"));
         return (await stradaA(doc, optimizeDesignAInWorker(doc, { rounds: 150, tries: 400 }, ctx?.signal))).out;
       },
