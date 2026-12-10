@@ -50,5 +50,9 @@
   "r.deoptimize.why.running": "Optimisation running: wait for it to end.",
   "r.deoptimize.done.whole": "De-optimise: the design before is back.",
   "r.deoptimize.done.columns": "De-optimise: columns put back together and passages taken out; the order and ties before were no longer kept.",
-  "r.optimize.already": "The design is already optimised: De-optimise it first."
+  "r.optimize.already": "The design is already optimised: De-optimise it first.",
+  "r.optimize.changed": "The design changed while I was optimising it: nothing applied, try again.",
+  "r.deoptimize.changed": "The design changed before the confirmation: not de-optimised, try again.",
+  "r.confirm.cancelled": "Cancelled: the design stays as it is.",
+  "r.confirm.expired": "No answer to the confirmation: the design stays as it is."
 }

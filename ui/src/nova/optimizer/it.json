@@ -50,5 +50,9 @@
   "r.deoptimize.why.running": "Ottimizzazione in corso: aspetta che finisca.",
   "r.deoptimize.done.whole": "De-ottimizza: è tornato il disegno di prima.",
   "r.deoptimize.done.columns": "De-ottimizza: colonne ricomposte e passaggi tolti; l'ordine e le fermature di prima non c'erano più.",
-  "r.optimize.already": "Il disegno è già ottimizzato: prima De-ottimizza."
+  "r.optimize.already": "Il disegno è già ottimizzato: prima De-ottimizza.",
+  "r.optimize.changed": "Il disegno è cambiato mentre lo ottimizzavo: non ho applicato niente, riprova.",
+  "r.deoptimize.changed": "Il disegno è cambiato prima della conferma: non ho de-ottimizzato, riprova.",
+  "r.confirm.cancelled": "Annullato: il disegno resta com'è.",
+  "r.confirm.expired": "Nessuna risposta alla conferma: il disegno resta com'è."
 }

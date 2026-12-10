@@ -17,7 +17,7 @@ import { runCommand } from "../core/commands";
 import { fillRect, planOf, satin } from "../font-creator/fontkit";
 import { readProject } from "../format/read";
 import { nsdText } from "../format/serialize";
-import { registerOptimizerCommands } from "./install";
+import { registerClassicOptimize, registerOptimizerCommands } from "./install";
 import { docModel, optimizationsOf, paramsOf } from "./doc";
 import { optimizeDesign } from "./commands";
 import { measure } from "./measure";
@@ -25,6 +25,7 @@ import { model, square } from "./fixtures";
 import { PRESET, PRESET_ID } from "./params";
 
 const off = registerOptimizerCommands();
+const offClassic = registerClassicOptimize();
 const s = () => useStore.getState();
 const RED = { id: "k1", name: "Rosso", color: "#cc0000", brand: "", code: "" };
 const BLUE = { id: "k2", name: "Blu", color: "#0000cc", brand: "", code: "" };
@@ -51,17 +52,17 @@ const grid = () => [
   start(grid());
   const was = json(s().doc);
   const steps = s().past.length;
-  runCommand("r.optimize.design", {});
+  runCommand("r.optimize.classic", {});
   check(
     s().past.length === steps + 1 && json(s().doc) !== was,
     "r.5: «Ottimizza disegno» is one Undo step",
   );
   s().undo();
   check(json(s().doc) === was, "r.5: Undo gives the design back exactly");
-  runCommand("r.optimize.design", {});
+  runCommand("r.optimize.classic", {});
   const once = json(s().doc);
   const n = s().past.length;
-  runCommand("r.optimize.design", {});
+  runCommand("r.optimize.classic", {});
   check(
     s().past.length === n && json(s().doc) === once,
     "r.5: optimized again with nothing to gain: no change, no Undo step",
@@ -101,19 +102,19 @@ const grid = () => [
   const startOf = (id: string) =>
     s().doc.objects.find((o) => o.id === id)?.start;
   start(hand());
-  runCommand("r.optimize.design", { manualSE: "keep" });
+  runCommand("r.optimize.classic", { manualSE: "keep" });
   check(
     JSON.stringify(startOf("A")) === JSON.stringify(handStart),
     "r.8: «rispetta»: the start set by hand stays",
   );
   start(hand());
-  runCommand("r.optimize.design", { manualSE: "override" });
+  runCommand("r.optimize.classic", { manualSE: "override" });
   check(
     JSON.stringify(startOf("A")) !== JSON.stringify(handStart),
     "r.8: «scavalca»: the optimizer chooses the start",
   );
   start(hand());
-  runCommand("r.optimize.design", {});
+  runCommand("r.optimize.classic", {});
   check(
     JSON.stringify(startOf("A")) === JSON.stringify(handStart),
     "r.8: «chiedi» (the preset): kept until the user answers",
@@ -121,13 +122,13 @@ const grid = () => [
   start(hand(), {
     nova: { schemaVersion: 1, optimizer: { manualSE: "override" } },
   } as Partial<StitchDocument>);
-  runCommand("r.optimize.design", {});
+  runCommand("r.optimize.classic", {});
   check(
     JSON.stringify(startOf("A")) !== JSON.stringify(handStart),
     "r.8: the design's parameter «scavalca» is followed",
   );
   const again = json(s().doc);
-  runCommand("r.optimize.design", { manualSE: "keep" });
+  runCommand("r.optimize.classic", { manualSE: "keep" });
   check(
     json(s().doc) === again,
     "r.8: starts set by an earlier optimization are not taken for ones set by hand",
@@ -206,7 +207,7 @@ const grid = () => [
   const changes = (d: StitchDocument) =>
     colours(d).filter((c, i, a) => i > 0 && c !== a[i - 1]).length;
   start(three());
-  runCommand("r.optimize.design", {});
+  runCommand("r.optimize.classic", {});
   check(
     colours(s().doc).join() === "k1,k2,k1",
     `r.11: «lascia»: the colours in their order (${colours(s().doc).join()})`,
@@ -214,7 +215,7 @@ const grid = () => [
   start(three(), {
     nova: { schemaVersion: 1, optimizer: { colorOrder: "may" } },
   } as Partial<StitchDocument>);
-  runCommand("r.optimize.design", {});
+  runCommand("r.optimize.classic", {});
   check(
     changes(s().doc) === 1 && colours(s().doc).join() === "k1,k1,k2",
     `r.11: «può cambiare»: the reds together, one colour change less (${colours(s().doc).join()})`,
@@ -228,7 +229,7 @@ const grid = () => [
   start(over(), {
     nova: { schemaVersion: 1, optimizer: { colorOrder: "may" } },
   } as Partial<StitchDocument>);
-  runCommand("r.optimize.design", {});
+  runCommand("r.optimize.classic", {});
   check(
     changes(s().doc) <= 2 && colours(s().doc).join() === "k1,k2,k1",
     `r.11: «può cambiare» never against what lies on what, never a colour change more (${colours(s().doc).join()})`,
@@ -243,7 +244,7 @@ const grid = () => [
     fillRect("B", 20, 0, 6, 6, 0),
   ];
   start(row().map((o) => (o.id === "C" ? { ...o, locked: true } : o)));
-  runCommand("r.optimize.design", {});
+  runCommand("r.optimize.classic", {});
   const c0 = s().doc.objects.find((o) => o.id === "C")!;
   check(
     ids()[0] === "C" &&
@@ -259,7 +260,7 @@ const grid = () => [
           : o,
     ),
   );
-  runCommand("r.optimize.design", {});
+  runCommand("r.optimize.classic", {});
   const A = s().doc.objects.find((o) => o.id === "A")!;
   const B = s().doc.objects.find((o) => o.id === "B")!;
   check(
@@ -274,7 +275,7 @@ const grid = () => [
     "r.12: … and the machine still trims after A",
   );
   start(row().map((o) => (o.id === "C" ? { ...o, link: "join" as const } : o)));
-  runCommand("r.optimize.design", {});
+  runCommand("r.optimize.classic", {});
   check(
     ids().slice(0, 2).join() === "C,A",
     `r.12: a connection chosen by hand: the object and the next keep their places (${ids().join()})`,
@@ -288,7 +289,7 @@ const grid = () => [
     satin("S1", 0, 0, 0, 10, 2),
   ];
   start(apart());
-  runCommand("r.optimize.design", {});
+  runCommand("r.optimize.classic", {});
   check(
     !s().doc.objects.some((o) => /-rp\d+$/.test(o.id)),
     "r.14: a gap in sight longer than «Cucitura dritta fino a»: no passage",
@@ -306,7 +307,7 @@ const grid = () => [
   start(grid(), {
     nova: { schemaVersion: 1, optimizer: { runLength: 2 } },
   } as Partial<StitchDocument>);
-  runCommand("r.optimize.design", {});
+  runCommand("r.optimize.classic", {});
   check(
     stitchOf(s().doc) === 2,
     `r.14: the passage's stitch is the parameter's (${stitchOf(s().doc)} mm)`,
@@ -314,7 +315,7 @@ const grid = () => [
   start(grid(), {
     nova: { schemaVersion: 1, optimizer: { runLength: 4 } },
   } as Partial<StitchDocument>);
-  runCommand("r.optimize.design", {});
+  runCommand("r.optimize.classic", {});
   check(
     stitchOf(s().doc) === 2.5,
     `r.14: … never longer than 2.5 mm (${stitchOf(s().doc)} mm)`,
@@ -355,7 +356,7 @@ const grid = () => [
   start(grid(), {
     nova: { schemaVersion: 1, optimizer: { fillMargin: 1.5 } },
   } as Partial<StitchDocument>);
-  runCommand("r.optimize.design", {});
+  runCommand("r.optimize.classic", {});
   const reopened = readProject(
     "Ottimizzato.nsd",
     new TextEncoder().encode(nsdText(s().doc)),
@@ -389,7 +390,7 @@ const grid = () => [
   ];
   start(far());
   const stitchesBefore = planOf(s().doc).stats.stitches;
-  runCommand("r.optimize.design", {});
+  runCommand("r.optimize.classic", {});
   const set = s()
     .doc.objects.filter((o) => o.start || o.end)
     .map((o) => o.id);
@@ -405,4 +406,5 @@ const grid = () => [
 }
 
 off();
+offClassic();
 done("r phase 2 (r.5, r.6, r.8, r.10, r.11, r.12, r.14, r.17)");

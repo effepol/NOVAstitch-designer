@@ -1,0 +1,137 @@
+// Module r: «Ottimizza disegno» and «De-ottimizza» as commands (rev 2031–2038; agreement with 0 and p). Strada A runs in a
+// stand-in Worker (the worker's own function on Node's engine), 0's confirmation answers through setConfirmWholeOpener.
+// - c.1 from the menu: 0's confirmation once (replaceAction's), strada A's design with its record; the bar says «De-ottimizza»;
+// - c.2 «Ottimizza» on an optimized design: refused (menu: the message; Assistant: CommandError "optimized"), no confirmation;
+// - c.3 «De-ottimizza» from the bar: the confirmation (not edited since), Cancel changes nothing; confirmed, the design
+//   before back whole as one Undo step, the message; Undo gives the optimized design back;
+// - c.4 changed since (order moved): the confirmation says the changes are lost;
+// - c.5 not optimized: the reason, no confirmation (menu: message; bridge: CommandError "not_optimized");
+// - c.6 from the Assistant: the confirmation with from "assistant"; "expired" → CommandError, the worker not asked;
+//   confirmed → strada A's design, one Undo step;
+// - c.7 while strada A runs: «De-ottimizza» refused with "running".
+
+import { check, done } from "../core/testkit";
+import type { StitchDocument } from "../../types";
+import { emptyDoc, useStore } from "../../store";
+import { satin } from "../font-creator/fontkit";
+import { replaceAction } from "../core/actionReplacement";
+import { runCommandAsync, CommandError } from "../core/commands";
+import { setConfirmWholeOpener, type WholeAction, type WholeAnswer, type WholeOptions } from "../core/confirmWhole";
+import { deoptimizeFor } from "../core/optimizeButton";
+import { StitchEngine } from "../../wasm/pkg/filum_wasm";
+import { stradaAAnswer, type StradaAEngine } from "./stradaAEngine";
+import { install, optimizingNow } from "./install";
+import { designOptimized, recordA } from "./deoptimize";
+
+const eng = new StitchEngine() as unknown as StradaAEngine;
+let asked = 0;
+let delay = 0;
+class StandIn {
+  onmessage: ((e: { data: unknown }) => void) | null = null;
+  onerror: ((e: { message: string }) => void) | null = null;
+  constructor(public url: URL | string) {}
+  postMessage(data: { doc: StitchDocument; params: object }) {
+    asked++;
+    setTimeout(() => this.onmessage?.({ data: stradaAAnswer(eng, data) }), delay);
+  }
+  terminate() {}
+}
+(globalThis as unknown as { Worker: unknown }).Worker = StandIn;
+const toasts: { text: string; kind?: string }[] = [];
+useStore.setState({ toast: (text: string, kind?: string) => void toasts.push({ text, kind }) } as never);
+const confirms: [WholeAction, WholeOptions][] = [];
+let answer: WholeAnswer = "confirmed";
+setConfirmWholeOpener(async (action, opts) => {
+  confirms.push([action, opts]);
+  return answer;
+});
+install();
+
+const RED = { id: "k1", name: "Rosso", color: "#cc0000", brand: "", code: "" };
+const doc: StitchDocument = { ...emptyDoc(), threads: [RED], objects: [satin("A", 0, 0, 10, 0, 2), satin("B", 10, 0, 10, 10, 2), satin("C", 0, 0, 0, 10, 2)].map((o) => ({ ...o, thread: "k1" })) };
+const s = () => useStore.getState();
+const ids = (d: StitchDocument = s().doc) => d.objects.map((o) => o.id).join(" ");
+const codeOf = async (f: () => Promise<void>): Promise<string> => {
+  try {
+    await f();
+    return "none";
+  } catch (e) {
+    return e instanceof CommandError ? e.code : `other: ${(e as Error).message}`;
+  }
+};
+const reset = () => {
+  confirms.length = 0;
+  toasts.length = 0;
+  asked = 0;
+  answer = "confirmed";
+};
+
+void (async () => {
+  // c.1
+  s().setDoc(doc);
+  reset();
+  await replaceAction("optimizeOrder");
+  const opt = s().doc;
+  check(confirms.length === 1 && confirms[0][0] === "optimize" && confirms[0][1].from === "menu", `c.1 from the menu one confirmation (${JSON.stringify(confirms)})`);
+  check(designOptimized(opt) && !!recordA(opt)?.before && ids({ ...opt, objects: recordA(opt)!.before!.objects }) === "A B C", `c.1 strada A's design with its record (${ids(opt)})`);
+  check(!!deoptimizeFor(opt) && !deoptimizeFor(doc), "c.1 the bar: «De-ottimizza» on the optimized design only");
+
+  // c.2
+  reset();
+  await replaceAction("optimizeOrder");
+  check(s().doc === opt && asked === 0 && toasts.some((x) => /già ottimizzato|already optimised/.test(x.text)), `c.2 menu on an optimized design: refused with the message (${toasts.map((x) => x.text).join(" | ")})`);
+  reset();
+  const c2 = await codeOf(() => runCommandAsync("r.optimize.design", {}, { source: "assistant" }));
+  check(c2 === "optimized" && confirms.length === 0 && asked === 0 && s().doc === opt, `c.2 Assistant on an optimized design: CommandError ${c2}, no confirmation`);
+
+  // c.3
+  reset();
+  answer = "cancelled";
+  const past = s().past.length;
+  await deoptimizeFor(s().doc)!.run();
+  check(s().doc === opt && confirms.length === 1 && confirms[0][0] === "deoptimize" && confirms[0][1].editedSince === false && confirms[0][1].from === "menu", `c.3 Cancel: nothing changes (${JSON.stringify(confirms)})`);
+  reset();
+  await deoptimizeFor(s().doc)!.run();
+  check(ids() === "A B C" && JSON.stringify(s().doc.objects) === JSON.stringify(doc.objects) && !designOptimized(s().doc), `c.3 confirmed: the design before back whole (${ids()})`);
+  check(s().past.length === past + 1 && toasts.some((x) => /tornato il disegno|design before is back/.test(x.text)), `c.3 one Undo step and the message (${toasts.map((x) => x.text).join(" | ")})`);
+  s().undo();
+  check(s().doc === opt, "c.3 Undo: the optimized design again");
+
+  // c.4
+  reset();
+  answer = "cancelled";
+  s().commit((d) => ({ ...d, objects: [...d.objects].reverse() }));
+  await deoptimizeFor(s().doc)!.run();
+  check(confirms[0]?.[1].editedSince === true, `c.4 changed since: the confirmation says what is lost (${JSON.stringify(confirms)})`);
+
+  // c.5
+  s().setDoc(doc);
+  reset();
+  await runCommandAsync("r.deoptimize.design", {});
+  check(s().doc === doc && confirms.length === 0 && toasts.some((x) => /non è ottimizzato|not optimised/.test(x.text)), `c.5 menu, not optimized: the reason (${toasts.map((x) => x.text).join(" | ")})`);
+  reset();
+  const c5 = await codeOf(() => runCommandAsync("r.deoptimize.design", {}, { source: "bridge" }));
+  check(c5 === "not_optimized" && confirms.length === 0, `c.5 bridge, not optimized: CommandError ${c5}`);
+
+  // c.6
+  reset();
+  answer = "expired";
+  const c6 = await codeOf(() => runCommandAsync("r.optimize.design", {}, { source: "assistant" }));
+  check(c6 === "expired" && asked === 0 && s().doc === doc && confirms[0]?.[1].from === "assistant", `c.6 Assistant, no answer: CommandError ${c6}, worker not asked`);
+  reset();
+  const past6 = s().past.length;
+  await runCommandAsync("r.optimize.design", {}, { source: "assistant" });
+  check(JSON.stringify(s().doc.objects) === JSON.stringify(opt.objects) && s().past.length === past6 + 1 && confirms.length === 1, `c.6 Assistant, confirmed: strada A's design, one Undo step (${ids()})`);
+
+  // c.7
+  s().setDoc(doc);
+  reset();
+  delay = 30;
+  const running = runCommandAsync("r.optimize.design", {}, { source: "assistant" });
+  await new Promise((r) => setTimeout(r, 5));
+  const c7 = await codeOf(() => runCommandAsync("r.deoptimize.design", {}, { source: "assistant" }));
+  await running;
+  check(c7 === "running" && !optimizingNow() && designOptimized(s().doc), `c.7 while strada A runs: «De-ottimizza» refused (${c7})`);
+
+  done("comandiA");
+})();
