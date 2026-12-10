@@ -257,27 +257,13 @@ async function tour(browser, url, locale, shots) {
     }
   };
 
+  // NOVAstitch (module 0, contract rev 2051): no sample design; the first launch opens the empty design of «New»
+  // (i.4 reads it above, `sample`). Filum 0.2.1's screens were recorded with its sample open: from the first
+  // screen on, the giro opens its copy of it (giroEsempio.ts, with the names of each language)
+  await page.evaluate(async (lang) => (await import("/src/nova/i18n/filum/giroEsempio.ts")).loadGiroDesign(lang), locale.startsWith("it") ? "it" : "en");
+  await settle(1500);
   // avvio: i.4
   await record("avvio");
-  // NOVAstitch (module 0, contract rev 2051): no sample design; the first launch opens the empty design of «New».
-  // For the rest of the tour, a design with one object per stitch type of the old sample (fill, running, satin),
-  // with names made of digits only (the same in every language)
-  await page.evaluate(async () => {
-    const { emptyDoc, useStore } = await import("/src/store.ts");
-    const g = await import("/src/lib/geometry.ts");
-    const ring = (cx, cy, r) => ({ closed: true, nodes: Array.from({ length: 24 }, (_, i) => ({ p: [cx + r * Math.cos((i * Math.PI) / 12), cy + r * Math.sin((i * Math.PI) / 12)] })) });
-    const o = (id, thread, paths, stitch) => ({ id, name: id, thread, visible: true, locked: false, paths, stitch, trimAfter: false, stopAfter: false });
-    const threads = ["1", "2", "3"].map((id, i) => ({ id, name: id, color: ["#9fd3ea", "#353b45", "#1f2a56"][i], brand: "", code: "" }));
-    const objects = [
-      o("1", "1", [ring(50, 50, 30)], { type: "fill", ...g.defaultFill() }),
-      o("2", "2", [{ closed: false, nodes: [{ p: [20, 33] }, { p: [30, 27] }, { p: [41, 33] }] }], { type: "running", ...g.defaultRunning(), beanRepeats: 2, length: 1.8 }),
-      o("3", "3", [ring(50, 50, 38), ring(50, 50, 42)], { type: "satin", ...g.defaultSatin(), contourUnderlay: true, centerWalk: false, pullComp: 0.25 }),
-    ];
-    const s = useStore.getState();
-    s.setDoc({ ...emptyDoc(), name: "1", threads, objects, options: g.defaultDesignOptions() });
-    s.set({ saved: true, filePath: null, selection: [] });
-  });
-  await settle(1500);
   const objects = await store((s) => s.doc.objects.map((o) => ({ id: o.id, type: o.stitch.type })));
   const firstOf = (type) => objects.find((o) => o.type === type)?.id;
   const fill = firstOf("fill");
