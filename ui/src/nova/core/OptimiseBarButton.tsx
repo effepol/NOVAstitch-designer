@@ -1,24 +1,17 @@
 // The bar's «Optimise» button (Filum's), or «De-optimise» on an optimised design (module 0, rev 2034): see optimizeButton.ts.
 
-import { useSyncExternalStore } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import { SewOrder } from "../../icons/stitch";
-import { optimizeOrder } from "../../lib/actions";
 import { useStore } from "../../store";
-import { t as filumT } from "../i18n/filum";
 import { t } from "./i18n";
 import { deoptimizeFor, deoptimizeVersion, onDeoptimizeChange } from "./optimizeButton";
 
-export function OptimiseBarButton() {
+/** children: Filum's «Optimise» button, shown as it is when the design is not optimised. */
+export function OptimiseBarButton({ children }: { children: ReactNode }) {
   useSyncExternalStore(onDeoptimizeChange, deoptimizeVersion, deoptimizeVersion);
   const doc = useStore((s) => s.doc);
   const de = deoptimizeFor(doc);
-  if (!de)
-    return (
-      <button className="btn ghost" onClick={optimizeOrder} title={filumT("filum.barre.reorder_to_minimise_colour_changes")}>
-        <SewOrder size={14} />
-        {filumT("filum.barre.optimise")}
-      </button>
-    );
+  if (!de) return <>{children}</>;
   return (
     <button
       className="btn ghost"
