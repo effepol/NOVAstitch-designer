@@ -44,7 +44,9 @@ Un doppio clic su uno di questi file apre il programma con quel file. Se nel pro
 
 ## L'avvio
 
-A ogni avvio il programma riapre il disegno a cui stavi lavorando, anche se non l'avevi salvato in un file: lo tiene da parte il **salvataggio automatico** (vedi più sotto).
+Al primo avvio il programma si apre vuoto, come con **File ▸ Nuovo disegno** ([1.3](01-03-new-design.it.md)).
+
+Agli avvii successivi il programma riapre il disegno a cui stavi lavorando, anche se non l'avevi salvato in un file: lo tiene da parte il **salvataggio automatico** (vedi più sotto).
 
 ## La lingua
 

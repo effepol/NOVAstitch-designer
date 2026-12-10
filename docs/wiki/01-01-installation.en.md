@@ -44,7 +44,9 @@ Double-clicking one of these files opens the program with that file. If the prog
 
 ## Starting up
 
-Each time it starts, the program reopens the design you were working on, even if you had not saved it to a file: the **autosave** keeps it (see below).
+The first time, the program opens empty, as with **File ▸ New design** ([1.3](01-03-new-design.en.md)).
+
+At the following starts the program reopens the design you were working on, even if you had not saved it to a file: the **autosave** keeps it (see below).
 
 ## The language
 
