@@ -434,3 +434,43 @@ fn a_visit_ends_on_the_rail_its_passage_leaves_from() {
         assert!(extra.len() <= 1 && extra.iter().all(|(k, n)| k[0] == k[2] && **n <= whole.get(*k).copied().unwrap_or(0) + 1), "{extra:?}");
     }
 }
+
+/// NOVAstitch (module 0, rev 2045, Signor Poletti): what the plan does after the first of two visits of a
+/// column, `a`, followed by a short line `x` 1 mm away (below any trim distance) and the last visit `b`.
+fn after_first_visit(a: Object, c: &Object) -> (usize, usize) {
+    let mut x = obj("x", vec![line(&[(25.0, 3.0), (25.0, 8.0)])], StitchParams::Running(RunningParams::default()));
+    x.link = Some(ObjectLink::Join);
+    let mut b = visit(c, 25.0, 50.0, SpanUnderlay::None);
+    b.link = Some(ObjectLink::Join);
+    let mut end = obj("e", vec![line(&[(60.0, 0.0), (70.0, 0.0)])], StitchParams::Running(RunningParams::default()));
+    end.link = None;
+    let plan = Engine::new().plan(&doc(vec![a, x, b, end]));
+    let of = |f: u8| plan.stitches.iter().filter(|s| s.object == 0 && s.flags & f != 0).count();
+    (of(flags::TRIM), of(flags::STOP))
+}
+
+#[test]
+fn a_trim_of_the_route_after_a_visit_that_is_not_the_last_is_made() {
+    // r's route ends the thread after a visit (postman.ts, a «trim» passage): link none and trimAfter on the
+    // visit. The column goes on in a later visit, yet the trim is made there, even with the next piece close by
+    let c = column(no_underlay());
+    let mut a = visit(&c, 0.0, 25.0, SpanUnderlay::None);
+    a.link = None;
+    a.trim_after = true;
+    assert_eq!(after_first_visit(a.clone(), &c), (1, 0));
+    // the user's stop copied from the column is no route trim: a trim, never a stop, before the last visit
+    a.stop_after = true;
+    assert_eq!(after_first_visit(a, &c), (1, 0));
+}
+
+#[test]
+fn the_users_trim_or_stop_copied_into_a_visit_that_is_not_the_last_is_left_for_the_last() {
+    // the user's «rasafilo dopo» / «stop dopo» of the column is in every visit (a copy of the column), joined
+    // to what follows: the thread goes on to the next piece, the cut comes after the last visit (rev 1908)
+    let mut c = column(no_underlay());
+    c.trim_after = true;
+    c.stop_after = true;
+    let mut a = visit(&c, 0.0, 25.0, SpanUnderlay::None);
+    a.link = Some(ObjectLink::Join);
+    assert_eq!(after_first_visit(a, &c), (0, 0));
+}
