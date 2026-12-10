@@ -11,7 +11,6 @@ In cima ci sono il colore del filo, il nome dell'oggetto e due pulsanti: l'occhi
 | **Trasforma** | Posizione, misure, rotazione, inclinazione ([3.1](03-01-select.it.md)); sotto, quanti **Nodi** ha l'oggetto |
 | **Filo** | Il filo dell'oggetto: si cambia scegliendone un altro dall'elenco. **Titolo**: lo spessore del filo |
 | **Opzioni del punto** | Il tipo di punto e tutte le sue impostazioni (vedi sotto) |
-| **Cucitura nascosta** | Se il programma toglie i punti coperti da altri oggetti: **Nasconde** Autom., Sempre o Mai. Solo per riempimenti, satin, applicazioni e punto dritto |
 | **Comandi** | **Punto di partenza** e **Punto di arrivo**, **Rasafilo dopo**, **Stop dopo**, le **Fermature** (Entrambi, Inizio, End, Nessuno), **Forza la fermatura**, **Punto min.** e **Salto min.** (con **Predefinito** valgono quelli della macchina) |
 | **Informazioni sull'elemento** | Chiusa all'inizio: tipo, misure, punti, salti, tagli, fermate, punto più lungo e più corto |
 

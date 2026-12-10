@@ -42,11 +42,9 @@ Con l'installazione su Windows il sistema impara ad aprire con NOVAstitch Design
 
 Un doppio clic su uno di questi file apre il programma con quel file. Se nel programma c'era un disegno con modifiche non salvate, prima ti chiede se vuoi perderle.
 
-## Il primo avvio
+## L'avvio
 
-Al primo avvio la tela mostra il disegno d'esempio **«Toppa con montagne»**: una toppa rotonda con cielo, sole, montagne, lago e bordo satin. Serve per provare gli strumenti senza dover disegnare niente. Puoi riaprirlo quando vuoi con **File ▸ Carica il disegno d'esempio**.
-
-Agli avvii successivi il programma riapre il disegno a cui stavi lavorando, anche se non l'avevi salvato in un file: lo tiene da parte il **salvataggio automatico** (vedi più sotto).
+A ogni avvio il programma riapre il disegno a cui stavi lavorando, anche se non l'avevi salvato in un file: lo tiene da parte il **salvataggio automatico** (vedi più sotto).
 
 ## La lingua
 

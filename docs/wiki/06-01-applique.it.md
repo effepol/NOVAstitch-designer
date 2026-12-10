@@ -67,10 +67,6 @@ Con **Nessuno (bordo vivo)** le altre opzioni della copertura spariscono.
 
 **Bordo libero** fa un'applicazione a bordo libero: la linea di posizionamento si cuce 5 mm dentro il bordo, il fissaggio non si cuce (qualunque punto sia scelto in **2 · Fissaggio**), c'è una sola fermata, per la colla spray e il tessuto, poi la copertura. Con il bordo libero acceso, il **Rientro** della linea di posizionamento sparisce: la distanza è sempre 5 mm.
 
-## La cucitura nascosta
-
-Nel pannello **Disegno**, sezione **Cucitura nascosta**, l'opzione **Tessuto dell'applicazione** (accesa all'inizio) dice che il tessuto di un'applicazione nasconde ciò che ha sotto; posizionamento, fissaggio e copertura non si tagliano mai.
-
 ## Esempio: una toppa rettangolare
 
 1. Disegna un rettangolo di 60 × 40 mm ([3.3](03-03-shapes.it.md)).

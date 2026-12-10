@@ -42,11 +42,9 @@ The Windows installation teaches the system to open with NOVAstitch Designer:
 
 Double-clicking one of these files opens the program with that file. If the program had a design with unsaved changes, it first asks whether you want to lose them.
 
-## The first start
+## Starting up
 
-At the first start the canvas shows the sample design **«Mountain badge»**: a round badge with sky, sun, mountains, lake and a satin border. It is there to try the tools without drawing anything. You can open it again whenever you like with **File ▸ Load sample design**.
-
-At the following starts the program reopens the design you were working on, even if you had not saved it to a file: the **autosave** keeps it (see below).
+Each time it starts, the program reopens the design you were working on, even if you had not saved it to a file: the **autosave** keeps it (see below).
 
 ## The language
 

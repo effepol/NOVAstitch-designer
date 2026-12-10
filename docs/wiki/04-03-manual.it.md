@@ -32,7 +32,7 @@ Nel pannello **Proprietà**, **Opzioni del punto**:
 | **Dividi se più lunghi** | Divide in parti uguali i punti più lunghi di questa misura; 0 = li tiene come sono | 0 | da 0 a 12 mm |
 | **Motivo del punto triplo** | Per ogni punto, quante volte è ripetuto avanti e indietro, a turno: per esempio `1` (triplo) o `0 1` | vuoto | numeri da 0 a 5 |
 
-Il programma non aggiunge fermature agli oggetti a punti manuali, a meno che nella sezione **Comandi** sia acceso **Forza la fermatura** ([4.1](04-01-properties.it.md)). Non hanno i segnalini di inizio e fine né la sezione **Cucitura nascosta**.
+Il programma non aggiunge fermature agli oggetti a punti manuali, a meno che nella sezione **Comandi** sia acceso **Forza la fermatura** ([4.1](04-01-properties.it.md)). Non hanno i segnalini di inizio e fine.
 
 ## Modificare i punti
 

@@ -11,7 +11,6 @@ At the top there are the thread colour, the object's name and two buttons: the e
 | **Transform** | Position, size, rotation, skew ([3.1](03-01-select.en.md)); below, how many **Nodes** the object has |
 | **Thread** | The object's thread: change it by picking another from the list. **Weight**: the thickness of the thread |
 | **Stitch options** | The stitch type and all its settings (see below) |
-| **Hidden stitching** | Whether the program removes the stitches covered by other objects: **Hides** Auto, Always or Never. Only for fills, satins, appliqués and running stitch |
 | **Commands** | **Start point** and **End point**, **Trim after**, **Stop after**, the **Locks** (Both, Start, End, None), **Force lock**, **Min. stitch** and **Min. jump** (with **Default** the machine's values apply) |
 | **Element info** | Closed at the start: type, size, stitches, jumps, trims, stops, longest and shortest stitch |
 

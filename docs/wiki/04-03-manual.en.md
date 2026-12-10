@@ -32,7 +32,7 @@ In the **Properties** panel, **Stitch options**:
 | **Split longer** | Splits stitches longer than this into equal parts; 0 = keeps them as they are | 0 | 0 to 12 mm |
 | **Bean pattern** | For each stitch, how many times it is repeated back and forth, in turn: for example `1` (triple) or `0 1` | empty | numbers 0 to 5 |
 
-The program adds no locks to manual stitch objects, unless **Force lock** is on in the **Commands** section ([4.1](04-01-properties.en.md)). They have no start and end pins and no **Hidden stitching** section.
+The program adds no locks to manual stitch objects, unless **Force lock** is on in the **Commands** section ([4.1](04-01-properties.en.md)). They have no start and end pins.
 
 ## Editing the stitches
 

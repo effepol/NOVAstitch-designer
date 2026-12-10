@@ -127,7 +127,7 @@ While the program computes the stitches, the canvas shows «generating stitches�
 It has two tabs. When you select an object the **Selection** tab opens by itself; when you clear the selection it goes back to **Design**.
 
 - **Selection**: the settings of the selected objects (stitch type, colour, sizes…).
-- **Design**: the settings of the whole design, saved with the design: Hoop, Fabric & thread, Hidden stitching, Stitch processing, Machine, Stitch-out, Time estimates, Fabric look, Design info.
+- **Design**: the settings of the whole design, saved with the design: Hoop, Fabric & thread, Stitch processing, Machine, Stitch-out, Time estimates, Fabric look, Design info.
 
 To find a setting:
 

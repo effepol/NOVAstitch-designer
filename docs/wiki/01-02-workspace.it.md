@@ -127,7 +127,7 @@ Mentre il programma calcola i punti, sulla tela compare la scritta «calcolo dei
 Ha due schede. Quando selezioni un oggetto si apre da sola la scheda **Selezione**; quando togli la selezione torna **Disegno**.
 
 - **Selezione**: le impostazioni degli oggetti selezionati (tipo di punto, colore, misure…).
-- **Disegno**: le impostazioni di tutto il disegno, salvate con il disegno: Telaio, Tessuto e filo, Cucitura nascosta, Elaborazione dei punti, Macchina, Cucitura, Stima dei tempi, Aspetto del tessuto, Informazioni sul disegno.
+- **Disegno**: le impostazioni di tutto il disegno, salvate con il disegno: Telaio, Tessuto e filo, Elaborazione dei punti, Macchina, Cucitura, Stima dei tempi, Aspetto del tessuto, Informazioni sul disegno.
 
 Per trovare un'impostazione:
 
