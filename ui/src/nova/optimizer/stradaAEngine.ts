@@ -8,6 +8,7 @@ import { optimizeDesignA, type DesignA, type StradaAParams } from "./stradaA";
 import { measurePlan, unsewn } from "./planMeasure";
 import { netSide, neverWorse } from "./maiPeggio";
 import { overMaxOf } from "./doc";
+import { withRecordA } from "./deoptimize";
 import { techReportOf } from "./techReportOf";
 
 /** The engine's calls strada A needs (wasm StitchEngine). */
@@ -53,7 +54,8 @@ export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; p
   const tech = techReportOf({ doc: data.doc, params: data.params ?? {}, a, planBefore: pb, planAfter: pa, before, after, verdict, unsewn: lost, overMax: limits.overMax, netMs });
   return {
     ok: true as const,
-    doc: a.doc,
+    // with strada A's record and the design before (rev 2031), for «De-ottimizza»; the objects as strada A made them
+    doc: withRecordA(data.doc, a.doc),
     report: {
       before, after, verdict, overMax: limits.overMax, netMs, ms: a.ms, engineCalls: a.engineCalls + 2, corners: a.corners, outside: a.outside,
       threads: a.threads.map((t) => ({ thread: t.thread, tot: t.tot, timing: t.timing })),

@@ -11,10 +11,11 @@ import type { DesignObject, StitchDocument } from "../../types";
 import { runCommand } from "../core/commands";
 import { fillRect, planOf } from "../font-creator/fontkit";
 import { distToRings, insideRings } from "./cover";
-import { registerOptimizerCommands } from "./install";
+import { registerClassicOptimize, registerOptimizerCommands } from "./install";
 import { optimizationsOf } from "./doc";
 
 const off = registerOptimizerCommands();
+const offClassic = registerClassicOptimize();
 const s = () => useStore.getState();
 const THREADS = [
   { id: "k1", name: "Rosso", color: "#cc0000", brand: "", code: "" },
@@ -34,7 +35,7 @@ check(
 );
 
 const undoBefore = s().past?.length ?? 0;
-runCommand("r.optimize.design", {});
+runCommand("r.optimize.classic", {});
 const d = s().doc;
 const ids = d.objects.map((o) => o.id);
 check(
@@ -98,4 +99,5 @@ check(
 check((s().past?.length ?? 0) === undoBefore + 1, "one Undo step");
 
 off();
+offClassic();
 done("r.1 on the plan");
