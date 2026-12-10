@@ -4,7 +4,8 @@
 // the hoop refused; 5 add in the middle of a segment of a «V»: the shape the same, the new node's number;
 // 6 delete with keep_shape, too few nodes refused; 7 indicated: the nearest node to the Indica point; 8 the
 // refusals (a piece of a «Dividi e dirigi» group, a two-rail satin to round, locked, an argument not for the
-// action), the design as it was; 9 Undo all the way gives the design back.
+// action), the design as it was; 9 Undo all the way gives the design back; 10 set_corners points to
+// edit_nodes for a radius.
 
 import { check, done } from "../core/testkit";
 import { emptyDoc, useStore } from "../../store";
@@ -20,6 +21,7 @@ import "../satin-tools/texts";
 import { handleRequest, type Gate, type WindowReply } from "./bridge";
 import { setIndicated } from "./indica";
 import { installTools } from "./install";
+import { toolEntry } from "./catalogue";
 
 async function main() {
   setLanguage("it");
@@ -147,6 +149,9 @@ async function main() {
   // 9 Undo all the way
   while (S().past.length) S().undo();
   check(json() === first, "9 Undo all the way: the design as it was");
+
+  // the catalogue sends «arrotonda» to edit_nodes, not to set_corners (Signor Poletti's battery, 07/12)
+  check(/edit_nodes with action round/.test(toolEntry("set_corners")?.description ?? ""), "10 set_corners says: to round with a radius, edit_nodes");
 
   // English
   setLanguage("en");

@@ -297,7 +297,7 @@ Dove: programma aperto, assistente acceso.
 
 Dove: programma aperto, assistente acceso.
 
-The style of the sharp corners of a satin, as module m's four «Angoli» buttons: normal, mitred, capped (a cap across the corner) or overlap (the two arms overlapping in the corner). On every sharp corner of the satin, or of the «Dividi e dirigi» group it is a piece of. One Undo step; a satin that becomes columns (mitred, capped, overlap) is replaced by a group: the answer gives its new objects. No sharp corner: no step, corners 0. The style it already has: no step, changed false. Only satins and the pieces of a group.
+The style of the sharp corners of a satin, as module m's four «Angoli» buttons: normal, mitred, capped (a cap across the corner) or overlap (the two arms overlapping in the corner). On every sharp corner of the satin, or of the «Dividi e dirigi» group it is a piece of. One Undo step; a satin that becomes columns (mitred, capped, overlap) is replaced by a group: the answer gives its new objects. No sharp corner: no step, corners 0. The style it already has: no step, changed false. Only satins and the pieces of a group. To round corners with a radius (any object, the user says «arrotonda»), use edit_nodes with action round, not this tool.
 
 | Parametro | Tipo | Obbligatorio | Limiti e valori | Descrizione |
 |---|---|---|---|---|
