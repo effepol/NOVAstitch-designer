@@ -1331,7 +1331,11 @@ function designOnce(
   for (const [ti, th] of threads.entries()) {
     const out: DesignObject[] = [];
     const mine = doc.objects.filter((o) => o.thread === th && o.visible !== false);
-    const satins = mine.filter((o) => o.stitch.type === "satin" && !links.has(o.id));
+    // rev 2058: a satin the route cuts into visits; locked ones and those over 3D foam stay as drawn, and one without
+    // two rails (one line: no centre) stays as it is, among the fixed ones (before, the first two were cut into visits
+    // and the third left the design)
+    const satins = mine.filter((o) => o.stitch.type === "satin" && !links.has(o.id) && !o.locked && !(o.stitch as { foam?: unknown }).foam && centre(o) !== null);
+    const satinSet = new Set(satins.map((o) => o.id));
     // the fills the route sews (rev 1922): not locked, no S or E of the user's, with an outline
     const fills = mine.filter((o) => o.stitch.type === "fill" && !o.locked && !o.start && !o.end && !underlays.has(o.id) && !links.has(o.id) && o.paths.some((q) => q.closed && q.nodes.length >= 3));
     const fillSet = new Set(fills.map((o) => o.id));
@@ -1340,7 +1344,7 @@ function designOnce(
     // the font's travel runs (k's map) go: the route makes its own passages (-rpN)
     const lettered = mine.filter((o) => o.text?.letter !== undefined);
     const travel = new Set((lettered.length ? lettersMaps(lettered) ?? [] : []).flatMap((m) => m.travel.map((t) => t.id)));
-    append(out, mine.filter((o) => !underlays.has(o.id) && !links.has(o.id) && !travel.has(o.id) && o.stitch.type !== "satin" && !fillSet.has(o.id)));
+    append(out, mine.filter((o) => !underlays.has(o.id) && !links.has(o.id) && !travel.has(o.id) && !satinSet.has(o.id) && !fillSet.has(o.id)));
     // the contacts between columns: m's «Dividi e dirigi» groups and k's letters (rev 1920 bis: head on side, side on
     // side and crossings are nodes of the map, not only coinciding ends)
     const joints: { a: string; b: string; at: Vec2; corner?: boolean }[] = [];
@@ -1368,7 +1372,26 @@ function designOnce(
     if (!m) { const r = q.r; m = timed("stretches", () => asStretches(doc, translate(doc, r.candidates[i].route, centres), snap, centres) as DesignObject[]); q.made.set(i, m); }
     return m;
   };
-  const docOf = () => ({ ...doc, objects: parts.flatMap((q) => [...q.fixed, ...objectsOf(q, q.pick)]) });
+  // rev 2058: the hidden objects (no thread's part: they are not sewn) back in their place, each after what the object
+  // before it in the design became (its last visit for a column cut into visits), else first; the optimizer's own
+  // connections among them stay out, as for the visible ones
+  const hidden = doc.objects.filter((o) => o.visible === false && !links.has(o.id));
+  const withHidden = (objects: DesignObject[]): DesignObject[] => {
+    if (!hidden.length) return objects;
+    const of = (o: DesignObject) => (o as { visitOf?: string }).visitOf ?? o.id;
+    const out = [...objects];
+    for (const h of hidden) {
+      const at = doc.objects.indexOf(h);
+      let k = -1;
+      for (let j = at - 1; j >= 0 && k < 0; j--) {
+        const id = doc.objects[j].id;
+        k = out.map(of).lastIndexOf(id);
+      }
+      out.splice(k + 1, 0, h);
+    }
+    return out;
+  };
+  const docOf = () => ({ ...doc, objects: withHidden(parts.flatMap((q) => [...q.fixed, ...objectsOf(q, q.pick)])) });
   // the check on the real plan (after rev 1928, the go of Signor Poletti: «verificata sul piano vero»): each thread's
   // candidates planned by the engine and measured with b's metro, the rest of the design as chosen so far; the best by
   // pieces over the sewing beyond thresholds.overMax (the design's, rev 1989), then trims, then in sight, then over
