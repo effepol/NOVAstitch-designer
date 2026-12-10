@@ -10,6 +10,8 @@
 // - a.6 one trim more (the worker's answer altered): left as it is, why in the message; «Applica lo stesso» applies
 //   strada A's design as one Undo step;
 // - a.7 a red: left as it is, «Applica lo stesso» not offered.
+// technical report (rev 2018–2019):
+// - a.8 one report in each case (applied, left as it is, red), none when the worker fails; 0's names, r's numbers.
 
 import { check, done } from "../core/testkit";
 import type { StitchDocument } from "../../types";
@@ -20,6 +22,7 @@ import { StitchEngine } from "../../wasm/pkg/filum_wasm";
 import { stradaAAnswer, type StradaAEngine } from "./stradaAEngine";
 import { applyAnyway, canApplyAnyway, install } from "./install";
 import { neverWorse } from "./maiPeggio";
+import { setTechReportOpener, type NovaTechReport } from "../core/techReport";
 
 const eng = new StitchEngine() as unknown as StradaAEngine;
 let fail = false;
@@ -32,7 +35,9 @@ class StandIn {
   constructor(public url: URL | string) {}
   postMessage(data: { doc: StitchDocument; params: object }) {
     posted.push(data.params);
-    setTimeout(() => this.onmessage?.({ data: fail ? { ok: false, error: "prova" } : (tamper ?? ((a) => a))(stradaAAnswer(eng, data)) }), 0);
+    // an altered verdict (a.6, a.7) is the technical report's too, as in the worker, which makes both from one verdict
+    const answer = () => { const a = (tamper ?? ((x) => x))(stradaAAnswer(eng, data)); const v = a.report.verdict; return { ...a, report: { ...a.report, tech: { ...a.report.tech, verdict: { ...v, winner: v.keep === "after" ? "stradaA" : "net" } } } }; };
+    setTimeout(() => this.onmessage?.({ data: fail ? { ok: false, error: "prova" } : answer() }), 0);
   }
   terminate() {}
 }
@@ -40,6 +45,8 @@ class StandIn {
 const toasts: { text: string; kind?: string }[] = [];
 useStore.setState({ toast: (text: string, kind?: string) => void toasts.push({ text, kind }) } as never);
 install();
+const reports: NovaTechReport[] = [];
+setTechReportOpener((r) => void reports.push(r));
 
 const RED = { id: "k1", name: "Rosso", color: "#cc0000", brand: "", code: "" };
 // three columns as drawn, a trim between B and C: strada A sews them in one go (trims 2 → 1)
@@ -95,5 +102,21 @@ void (async () => {
   const said7 = toasts.map((x) => x.text).join(" | ");
   check(useStore.getState().doc === three && /(scucita|unsewn)/.test(said7) && !canApplyAnyway() && !applyAnyway(), `a.7 a red: left as it is, «Applica lo stesso» not offered (${said7})`);
   tamper = null;
+
+  // a.8 the technical report: a.1, a.5, a.6 and a.7 (not a.4, the worker failed)
+  await new Promise((r) => setTimeout(r, 0));
+  const [r1] = reports;
+  const names = ["v", "machine", "build", "design", "params", "timing", "before", "after", "verdict"];
+  check(
+    reports.length === 4 &&
+      names.every((k) => k in r1) &&
+      r1.design.objects === 3 && r1.design.columns === 3 && r1.design.threads === 1 && r1.design.stitchesBefore > 0 && r1.design.stitchesAfter > 0 &&
+      r1.params.rounds === 150 && r1.params.tries === 400 && r1.params.stall === 20 && r1.params.candidates === 12 && r1.params.sewThrough > 0 && r1.params.trimOver > 0 && r1.params.thresholds.overMax === 1 &&
+      r1.timing.totalMs >= r1.timing.planMeasureMs && r1.timing.rounds >= 1 && r1.timing.bestRound >= 1 && r1.machine.usedCores === 1 &&
+      r1.verdict.winner === "stradaA" && reports.slice(1).every((r) => r.verdict.winner === "net") &&
+      reports[3].after.reds === 0 && r1.before.reds === 0 && r1.before.yellows === 0,
+    `a.8 one technical report per case (${reports.length}: ${reports.map((r) => r.verdict.winner).join(", ")}); design ${JSON.stringify(r1?.design)}, params ${JSON.stringify(r1?.params)}, rounds ${r1?.timing.rounds}/${r1?.timing.bestRound}`,
+  );
+  setTechReportOpener(null);
   done("menuA");
 })();

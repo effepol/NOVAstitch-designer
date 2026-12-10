@@ -24,6 +24,7 @@ import {
 } from "./commands";
 import { t } from "./texts";
 import { optimizeDesignAInWorker, stradaAText } from "./stradaAClient";
+import { openTechReport } from "../core/techReport";
 
 /** The commands (also used by the tests, which do not run install). */
 export function registerOptimizerCommands(): () => void {
@@ -182,9 +183,12 @@ export function install(): () => void {
         const { doc: out, report } = await optimizeDesignAInWorker(doc, { rounds: 150, tries: 400 }, ctx?.signal);
         // «mai peggio di oggi» (rev 1970): the design left as it is (no Undo step) unless strada A's is better; strada
         // A's kept aside for «Applica lo stesso», not with a red
+        // the technical report (rev 2018–2019) in the three cases (applied, left as it is, red): 0's window, technical
+        // builds only (in a release openTechReport does nothing)
         if (report.verdict.keep === "after") {
           aside = null;
           useStore.getState().toast(stradaAText(report), "info");
+          void openTechReport(report.tech);
           return out;
         }
         aside = { start: doc, out, red: report.verdict.why === "red" };
@@ -192,6 +196,8 @@ export function install(): () => void {
         // «Applica lo stesso» (one Undo step) or «Lascia com'è»; with a red, the toast as before
         if (aside.red) useStore.getState().toast(stradaAText(report), "info");
         else void askApplyAnyway(stradaAText(report)).then((yes) => yes && applyAnyway());
+        // 0's window waits by itself for the message and for the answer to «Applica lo stesso»
+        void openTechReport(report.tech);
         return null;
       },
     }),

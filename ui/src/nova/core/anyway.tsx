@@ -62,6 +62,12 @@ function openWindow(text: string): Promise<boolean> {
   return openNow;
 }
 
+/** NOVAstitch (rev 2018): settles once the «Apply anyway» window has been answered (at once if none is open):
+ *  the technical report opens after it. */
+export const afterAnyway = async (): Promise<void> => {
+  if (openNow) await openNow;
+};
+
 /** r's message in a window that stays until the user chooses: true for «Apply anyway». It opens once the
  *  «Optimising…» window has closed. Without a window (no document): the message as a toast, and false. */
 export async function askApplyAnyway(text: string): Promise<boolean> {
