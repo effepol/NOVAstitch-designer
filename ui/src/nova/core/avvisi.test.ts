@@ -154,12 +154,13 @@ void (async () => {
     twice = true;
   }
   check(twice, "n.8 registerDeoptimize: a second registration is refused");
-  const barPlain = renderToStaticMarkup(createElement(OptimiseBarButton));
+  const filum = createElement("button", { id: "filum-optimise" }, "Optimise");
+  const barPlain = renderToStaticMarkup(createElement(OptimiseBarButton, null, filum));
   optimised = true;
-  const barDe = renderToStaticMarkup(createElement(OptimiseBarButton));
-  check(!barPlain.includes("core.deoptimize.button") && barDe.includes('data-nova-anchor="core.deoptimize.button"') && barDe.includes(coreT("core.deoptimize.button")) && barDe.includes("var(--warning-text)") && deoptimizeFor(useStore.getState().doc) !== null, "n.8 the bar: «Optimise» as before, «De-optimise» in another colour on an optimised design");
+  const barDe = renderToStaticMarkup(createElement(OptimiseBarButton, null, filum));
+  check(barPlain === '<button id="filum-optimise">Optimise</button>' && !barDe.includes("filum-optimise") && barDe.includes('data-nova-anchor="core.deoptimize.button"') && barDe.includes(coreT("core.deoptimize.button")) && barDe.includes("var(--warning-text)") && deoptimizeFor(useStore.getState().doc) !== null, "n.8 the bar: «Optimise» as before, «De-optimise» in another colour on an optimised design");
   offDe();
-  check(deoptimizeFor(useStore.getState().doc) === null && /<OptimiseBarButton \/>/.test(src("components", "Bars.tsx")), "n.8 nothing registered: «Optimise»; the button is in the bar");
+  check(deoptimizeFor(useStore.getState().doc) === null && /<OptimiseBarButton>\s*<button className="btn ghost" onClick=\{optimizeOrder\}/.test(src("components", "Bars.tsx")), "n.8 nothing registered: «Optimise»; the button is in the bar");
 
   // n.9
   offFirst();

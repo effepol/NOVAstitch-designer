@@ -12,6 +12,8 @@
 // - While it computes, a message says so (after BUSY_AFTER ms, so a quick one shows nothing), and the
 //   same action asked again meanwhile is ignored.
 // - Nothing registered: Filum's action, exactly as before.
+// - A replacement may say first that it cannot run on this design (canRun, agreement with r rev 2043: «Optimise
+//   design» on a design already optimised): its message as a toast, no confirmation, nothing runs.
 // - Before a replacement that changes the whole design (CONFIRM_OF: «Optimise design», rev 2031/2034) the
 //   confirmation (confirmWhole.tsx), always; Cancel: nothing runs. (The notice with «Don't show this again» of
 //   rev 1949/1968 is gone: rev 2034.)
@@ -35,6 +37,9 @@ export interface ActionReplacementEntry {
   action: ReplaceableAction;
   /** `ctx.signal` aborts when the user presses Stop (NOVAstitch rev 1971): the replacement may end its work. */
   run(doc: StitchDocument, ctx?: { signal: AbortSignal }): StitchDocument | null | Promise<StitchDocument | null>;
+  /** NOVAstitch (rev 2043): asked before the confirmation; a message (in the current language) when it cannot run on
+   *  this design, null when it can. */
+  canRun?(doc: StitchDocument): string | null;
 }
 
 const entries = new Map<ReplaceableAction, ActionReplacementEntry>();
@@ -65,6 +70,12 @@ export async function replaceAction(action: ReplaceableAction): Promise<boolean>
   const e = entries.get(action);
   if (!e) return false;
   if (running.has(action)) return true;
+  // a replacement that cannot run on this design says so, before any window
+  const refused = e.canRun?.(useStore.getState().doc) ?? null;
+  if (refused) {
+    useStore.getState().toast(refused, "info");
+    return true;
+  }
   // the confirmation first (from the menu or the bar: no time limit); the design is taken once it is answered
   const confirm = CONFIRM_OF[action];
   if (confirm) {
