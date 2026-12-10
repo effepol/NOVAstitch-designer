@@ -3,6 +3,7 @@
 // s.2 registered: it runs instead, gets the design, its result in one commit (one Undo step);
 // s.3 null: nothing applied, no commit;
 // s.4 the design changed during the computation: nothing applied, a message;
+// s.8 canRun (rev 2043): a replacement that cannot run on this design says so before the confirmation;
 // s.5 a replacement that throws: nothing applied, an error message;
 // s.6 one per action; removed: Filum's again;
 // s.7 a long computation: a message after BUSY_AFTER ms; asked again meanwhile: ignored.
@@ -13,6 +14,7 @@ import path from "node:path";
 import type { DesignObject, StitchDocument } from "../../types";
 import { emptyDoc, useStore } from "../../store";
 import { actionReplacement, BUSY_AFTER, registerActionReplacement, replaceAction } from "./actionReplacement";
+import { setConfirmWholeOpener } from "./confirmWhole";
 
 const src = (...p: string[]) => readFileSync(path.join(process.cwd(), "src", ...p), "utf8");
 const obj = (id: string): DesignObject =>
@@ -56,10 +58,27 @@ void (async () => {
   // s.4
   reset();
   const run = replaceAction("optimizeOrder");
+  // during the computation (rev 2034: the design is taken once the confirmation is answered)
+  await new Promise((r) => setTimeout(r, 1));
   useStore.getState().commit((d) => ({ ...d, objects: [...d.objects, obj("d")] }));
   check((await run) === true && ids() === "a,b,c,d", "s.4 the design changed meanwhile: the edit stays, nothing applied");
   check(toasts.length === 1 && toasts[0].kind === "info" && /cambiato|changed/.test(toasts[0].text), `s.4 a message says so (${toasts[0]?.text})`);
   off();
+
+  // s.8 (rev 2043): canRun refuses before the confirmation: its message, no window, nothing runs
+  reset();
+  let ran6 = 0;
+  const asked6: string[] = [];
+  setConfirmWholeOpener(async (a) => (asked6.push(a), "confirmed"));
+  const off6 = registerActionReplacement({ id: "r.six", module: "r", action: "optimizeOrder", canRun: () => "already", run: (d) => (ran6++, d) });
+  const past6 = useStore.getState().past?.length ?? 0;
+  check((await replaceAction("optimizeOrder")) === true && ran6 === 0 && asked6.length === 0 && toasts.map((x) => `${x.kind}:${x.text}`).join() === "info:already" && (useStore.getState().past?.length ?? 0) === past6, "s.8 canRun says no: its message, no confirmation, nothing runs");
+  off6();
+  const off6b = registerActionReplacement({ id: "r.six", module: "r", action: "optimizeOrder", canRun: () => null, run: (d) => (ran6++, d) });
+  await replaceAction("optimizeOrder");
+  check(ran6 === 1 && asked6.join() === "optimize", "s.8 canRun null: the confirmation, then it runs");
+  off6b();
+  setConfirmWholeOpener(null);
 
   // s.3
   reset();
