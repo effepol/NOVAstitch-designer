@@ -197,5 +197,13 @@
   "p.tool.nodes_radius_skipped": "{n} angoli non raccordati: tratti troppo corti o linea dritta.",
   "p.tool.nodes_left_hoop": "«{name}» ora esce dal telaio.",
   "p.tool.order_place_too_big": "Il posto {place} non c'è: per questi oggetti l'ultimo posto è {last}.",
+  "p.tool.optimize_ask_user.optimize": "Ottimizza cambia l'ordine di tutto il disegno: chiedi prima all'utente se vuole farlo, e chiama di nuovo con user_confirmed: true solo dopo il suo sì.",
+  "p.tool.optimize_ask_user.unoptimize": "De-ottimizza cambia tutto il disegno: chiedi prima all'utente se vuole farlo, e chiama di nuovo con user_confirmed: true solo dopo il suo sì.",
+  "p.tool.optimize_finished": "Hai finito il disegno? Ottimizza va fatto a disegno finito e cambia tutto l'ordine; per cambiarlo dopo si usa De-ottimizza. Chiedilo all'utente.",
+  "p.tool.optimize_cancelled": "L'utente ha annullato nella finestra di conferma: il disegno non è cambiato. Non riprovare da solo: chiedi all'utente.",
+  "p.tool.optimize_expired": "Nessuna risposta entro 2 minuti: annullato. Il disegno non è cambiato. Non riprovare da solo: chiedi all'utente.",
+  "p.tool.optimize_changed": "Rileggi il disegno e chiedi all'utente se riprovare.",
+  "p.tool.optimize_done": "Disegno ottimizzato: nuovo ordine di cucitura, un passo di Annulla.",
+  "p.tool.optimize_same": "Il disegno resta com'è: il programma ha mostrato all'utente il motivo.",
   "p.refuse.ask_user": "Se il valore viene dall'utente, non correggerlo da solo: chiedigli quale vuole."
 }

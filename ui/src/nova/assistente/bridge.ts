@@ -38,6 +38,11 @@ export interface Gate {
 
 const tools = new Map<string, ToolFn>();
 
+/** Where the request being answered comes from (rev 2038): the program's chat or the chat app (MCP). One request
+ * at a time, so the tool that runs reads it here (optimize_order gives it to runCommandAsync). */
+let source: "assistant" | "bridge" = "bridge";
+export const requestSource = (): "assistant" | "bridge" => source;
+
 /** A tool of the program side (named in strumenti.json with where: "program"); returns the function that removes it. */
 export function registerTool(name: string, fn: ToolFn): () => void {
   const entry = toolEntry(name);
@@ -78,6 +83,7 @@ export async function handleRequest(req: WindowRequest, gate: Gate): Promise<Win
   const check = checkArgs(entry.inputSchema, args);
   if (!check.ok) return refuse(check.code, check.reason, check.field);
   if (gate.dragging()) return refuse("dragging", t("p.refuse.dragging"));
+  source = gate.inProgram ? "assistant" : "bridge";
   try {
     const result = await fn(withDefaults(entry.inputSchema, args));
     return { ok: true, result: result === undefined ? null : result };

@@ -18,6 +18,7 @@ import { addShape, newDesign, redo, setStitch, transform, undo } from "./tools/e
 import { deleteObjects, duplicateObjects, selectObjects, setThread } from "./tools/objects";
 import { readWarnings, stitchCount } from "./tools/plan";
 import { setConnection, setOrder, setStartEnd, setTies } from "./tools/order";
+import { optimizeOrder } from "./tools/optimize";
 import { listVarieties, setVariety } from "./tools/varieties";
 import { setUnderlay } from "./tools/underlay";
 import { lookAtDesign } from "./tools/preview";
@@ -60,6 +61,7 @@ export function installTools(): () => void {
     registerTool("set_start_end", setStartEnd),
     registerTool("set_ties", setTies),
     registerTool("set_connection", setConnection),
+    registerTool("optimize_order", optimizeOrder),
     registerTool("split_and_direct", splitAndDirect),
     registerTool("set_corners", setCorners),
     registerTool("read_nodes", readNodes),

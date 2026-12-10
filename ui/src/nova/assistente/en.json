@@ -197,5 +197,13 @@
   "p.tool.nodes_radius_skipped": "{n} corners not rounded: segments too short or a straight line.",
   "p.tool.nodes_left_hoop": "“{name}” now goes off the hoop.",
   "p.tool.order_place_too_big": "There is no place {place}: for these objects the last place is {last}.",
+  "p.tool.optimize_ask_user.optimize": "Optimise changes the order of the whole design: ask the user first whether to do it, and call again with user_confirmed: true only after their yes.",
+  "p.tool.optimize_ask_user.unoptimize": "De-optimise changes the whole design: ask the user first whether to do it, and call again with user_confirmed: true only after their yes.",
+  "p.tool.optimize_finished": "Is the design finished? Optimise is done on a finished design and changes the whole order; to change it afterwards, De-optimise is used. Ask the user.",
+  "p.tool.optimize_cancelled": "The user cancelled in the confirmation window: the design did not change. Do not try again by yourself: ask the user.",
+  "p.tool.optimize_expired": "No answer within 2 minutes: cancelled. The design did not change. Do not try again by yourself: ask the user.",
+  "p.tool.optimize_changed": "Read the design again and ask the user whether to try again.",
+  "p.tool.optimize_done": "Design optimised: new sewing order, one Undo step.",
+  "p.tool.optimize_same": "The design stays as it is: the program showed the user why.",
   "p.refuse.ask_user": "If the value comes from the user, do not correct it yourself: ask them which one they want."
 }
