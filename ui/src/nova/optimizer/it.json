@@ -44,5 +44,11 @@
   "r.net.name.trims": "i rasafili",
   "r.net.name.jumps": "i salti senza rasafilo",
   "r.net.name.sight": "il filo in vista",
-  "r.net.name.overOk": "il filo sopra il cucito ammesso"
+  "r.net.name.overOk": "il filo sopra il cucito ammesso",
+  "r.deoptimize.label": "De-ottimizza",
+  "r.deoptimize.why.not-optimized": "Il disegno non è ottimizzato: non c'è niente da de-ottimizzare.",
+  "r.deoptimize.why.running": "Ottimizzazione in corso: aspetta che finisca.",
+  "r.deoptimize.done.whole": "De-ottimizza: è tornato il disegno di prima.",
+  "r.deoptimize.done.columns": "De-ottimizza: colonne ricomposte e passaggi tolti; l'ordine e le fermature di prima non c'erano più.",
+  "r.optimize.already": "Il disegno è già ottimizzato: prima De-ottimizza."
 }

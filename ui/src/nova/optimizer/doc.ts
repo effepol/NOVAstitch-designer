@@ -64,10 +64,15 @@ export interface Optimization {
   status: "optimized" | "following";
   dontAsk?: boolean;
   text?: { fillEnds: FillEnd[] };
+  /** The design before (standard b8f3839, optional; rev 2031): for strada A («r/A», level design) every object as it
+   *  was, in the user's order, for «De-ottimizza». */
+  before?: { objects: DesignObject[] };
 }
 
 /** The algorithm written in the record. */
 export const ALGORITHM = "r/1";
+/** The algorithm of «Ottimizza disegno» on strada A (rev 1947; its record with the design before: rev 2031). */
+export const ALGORITHM_A = "r/A";
 /** The longest stitch of a passage the optimizer adds (mm; Signor Poletti on #318). */
 export const PASSAGE_STITCH_MAX = 2.5;
 
