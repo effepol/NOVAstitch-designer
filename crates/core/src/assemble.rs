@@ -1092,8 +1092,15 @@ fn assemble_basted(doc: &Document, items: &[(usize, Vec<Run>)], prefix: &[Run], 
             b.run(run, o);
         }
         let is_last = n + 1 == items.len();
+        // NOVAstitch (module 0, rev 2045): a trim of r's route after a visit that is not the column's last (a «trim»
+        // passage, postman.ts objectsOf: trimAfter with no link) is made there; the user's trim or stop copied into
+        // the visit from the column (still joined to what follows) waits for the last visit (rev 1908)
+        let route_trim = !column_ends_here && obj.trim_after && obj.link.is_none();
         if (obj.trim_after || obj.stop_after) && !is_last && column_ends_here {
             b.cut(o, obj.stop_after, false);
+            b.pending = Some((ConnectionKind::Trim, true));
+        } else if route_trim && !is_last {
+            b.cut(o, false, false);
             b.pending = Some((ConnectionKind::Trim, true));
         } else if obj.force_lock && !is_last && column_ends_here {
             b.force_lock(o);
