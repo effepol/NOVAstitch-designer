@@ -85,21 +85,25 @@ check(greyBlinkOn(), "…then bright again");
 now += 5000;
 check(!greyBlinkOn() && !strokes().includes(COLORS.greyBlink) && strokes().includes(COLORS.invalid), "the blink ends after a while: the line stays grey");
 
-// --- the tribal «sua»: 8 of its 84 directions grey, said on each change of the group --------
-const T = tribal as unknown as { paths: DesignObject["paths"]; sua: { cuts: Vec2[][]; directions: Vec2[][] } };
+// --- the tribal: its 8 ends put back on the true outline (rev 2035), no direction grey any more --
+type Set = { cuts: Vec2[][]; directions: Vec2[][] };
+const T = tribal as unknown as { paths: DesignObject["paths"]; sua: Set; sinistra: Set; destra: Set };
 const TRI: DesignObject = { ...shape("tri", []), paths: T.paths, id: "tri" };
 start([TRI], "tri");
-const grey = lineStatus(TRI, { cuts: T.sua.cuts as never, directions: T.sua.directions as never }).directions.filter((v) => !v).length;
-check(grey === 8, `tribal «sua»: 8 of its ${T.sua.directions.length} directions grey (${grey})`);
+for (const name of ["sua", "sinistra", "destra"] as const) {
+  const set = T[name];
+  const grey = lineStatus(TRI, { cuts: set.cuts as never, directions: set.directions as never }).directions.filter((v) => !v).length;
+  check(grey === 0, `tribal «${name}»: none of its ${set.directions.length} directions grey (${grey})`);
+}
 runCommand("m.split.apply", { id: "tri", cuts: T.sua.cuts, directions: T.sua.directions });
 const g = (doc().nova?.splitGroups ?? [])[0];
-check(!!g && g.rungs.length === 84, "the group keeps all 84 directions, the grey ones too");
+check(!!g && g.rungs.length === 84, "the group keeps all 84 directions");
 s().set({ selection: [g.pieceIds[0]], toasts: [] } as never);
 activateDrawingTool("select");
 activateDrawingTool("m.split");
-check(toolKey("m.split", "Backspace"), "a change of the group (the last direction taken away, a good one)");
-check(toasts().includes(greyNote(8)), `the change says it: «${greyNote(8)}» (${JSON.stringify(toasts())})`);
-check(strokes().filter((c) => c === COLORS.greyBlink).length === 8, "the 8 grey directions blink");
+check(toolKey("m.split", "Backspace"), "a change of the group (the last direction taken away)");
+check(!toasts().some((x) => Array.from({ length: 84 }, (_, i) => greyNote(i + 1)).includes(x)), `no grey note on the change (${JSON.stringify(toasts())})`);
+check(!strokes().includes(COLORS.greyBlink), "nothing blinks");
 
 setBlinkClock();
 off();
