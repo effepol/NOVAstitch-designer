@@ -7,7 +7,9 @@
 //
 // Needs ImageMagick (`magick`) for the WebP conversion and `rsvg-convert` for
 // the test picture. Each shot starts in a fresh browser profile, so it sees the
-// sample design ("Mountain badge") and default settings. The app's store is
+// empty design of «New» and default settings (NOVAstitch, module 0, contract
+// rev 2051: the sample design "Mountain badge" is gone; module w waits for a new
+// design from Signor Poletti). The app's store is
 // imported from the dev server (/src/store.ts) to set views and selections.
 
 import { execFileSync } from "node:child_process";
@@ -46,7 +48,8 @@ async function waitPlan(p) {
   }
 }
 const select = async (p, name, view = "stitch") => {
-  const id = await run(p, `return s.doc.objects.find((o) => o.name === a[0])?.id`, name);
+  // NOVAstitch (rev 2051): the object by name, or the first one (none in the empty design, for now)
+  const id = await run(p, `return (s.doc.objects.find((o) => o.name === a[0]) ?? s.doc.objects[0])?.id`, name);
   await run(p, `s.select([a[0]]); useStore.setState({ inspectorTab: "selection" }); s.setViewMode(a[1])`, id, view);
 };
 const emptyDesign = (p) => p.evaluate(async () => {

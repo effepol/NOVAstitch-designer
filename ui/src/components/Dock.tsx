@@ -1,6 +1,5 @@
 import { t, tn, tx } from "../nova/i18n/filum";
 import { Info, OctagonAlert, Shapes, TriangleAlert, type LucideIcon, Eye, EyeOff, Lock, Sparkles, Type, Unlock } from "lucide-react";
-import { HiddenStitchingSection, ObjectHiddenSection } from "./HiddenStitching";
 import { DensityMap, Hoop, StitchFill, StitchRunning, StitchSatin } from "../icons/stitch";
 import { CommandsSection } from "./CommandsSection";
 import { MachineSettings } from "./MachineSettings";
@@ -142,7 +141,7 @@ export function ScenePanel() {
       <Section title={t("filum.pannelli.fabric_thread")}>
         <MaterialSection />
       </Section>
-      <HiddenStitchingSection />
+      {/* NOVAstitch (module 0, contract rev 2050): the «Hidden stitching» section is gone, every design is sewn whole */}
       <DesignOptionsSection />
       <MachineSettings />
       <Section title={t("filum.pannelli.fabric_look")} defaultOpen={false}>
@@ -1215,7 +1214,7 @@ export function PropertiesPanel() {
           <StitchOptions o={o} />
         </Section>
       )}
-      {!o.clone && <ObjectHiddenSection o={o} />}
+      {/* NOVAstitch (module 0, contract rev 2050): the object's «Hidden stitching» section is gone */}
       <CommandsSection objects={oneGradient ? sel : [o]} />
       <ElementInfoSection ids={oneGradient ? sel.map((x) => x.id) : [o.id]} name="elementInfo" />
     </div>

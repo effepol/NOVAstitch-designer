@@ -7,7 +7,6 @@ import { useState, useSyncExternalStore } from "react";
 import { AlertTriangle, Check, ChevronRight } from "lucide-react";
 import { fitView } from "../canvas/Canvas";
 import { classShares, CLASS_LABELS, colorAt, DENSITY_MODES, densityAt, densityHover, densityScale, THIN_BLUE } from "../lib/density";
-import { defaultDesignOptions } from "../lib/geometry";
 import { fabricInfo } from "../lib/materials";
 import { useStore } from "../store";
 
@@ -19,7 +18,6 @@ export function DensityLegend() {
   const mode = useStore((s) => s.densityMode);
   const fabric = useStore((s) => s.doc.fabric);
   const objects = useStore((s) => s.doc.objects);
-  const removeOverlaps = useStore((s) => !!s.doc.options?.removeOverlaps);
   const set = useStore((s) => s.set);
   const hover = useSyncExternalStore(densityHover.subscribe, densityHover.get);
   const [hot, setHot] = useState(-1);
@@ -35,8 +33,7 @@ export function DensityLegend() {
   const shares = f ? classShares(f.stats) : null;
   const spots = f?.hotspots ?? [];
   const fab = fabricInfo(fabric);
-  // fills stacked on fills: Remove hidden stitching takes the layers out
-  const stacked = !removeOverlaps && spots.some((h) => h.objects.filter((i) => objects[i]?.stitch.type === "fill").length >= 2);
+  // NOVAstitch (module 0, contract rev 2050): no «Remove hidden» button for fills stacked on fills, every design is sewn whole
 
   const showHot = (k: number) => {
     const h = spots[k];
@@ -133,15 +130,6 @@ export function DensityLegend() {
                   </span>
                 )}
               </span>
-              {stacked && (
-                <button
-                  className="btn sm primary"
-                  title={t("filum.pannelli.fills_stack_on_top_of")}
-                  onClick={() => useStore.getState().commit((d) => ({ ...d, options: { ...(d.options ?? defaultDesignOptions()), removeOverlaps: true } }))}
-                >
-                  {t("filum.pannelli.remove_hidden")}
-                </button>
-              )}
               <button className="btn sm" onClick={() => showHot((hot + 1) % spots.length)} title={t("filum.pannelli.zoom_to_the_next_place")}>
                 {hot < 0 ? t("filum.pannelli.show") : t("filum.pannelli.next")} <ChevronRight size={12} />
               </button>

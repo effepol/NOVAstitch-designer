@@ -1,14 +1,6 @@
 {
   "_nota": "Modulo i: le aree della traduzione di Filum. Ogni file di Filum con testi visibili sta in una sola area; 'schermate' sono i prefissi delle schermate del giro (giro.mjs) che l'area controlla (vince il prefisso più lungo). 'fatta': true quando la PR dell'area è entrata: da quel momento il linter (check-texts.mjs) e il giro la controllano in italiano. 'fuori' sono parti dello schermo (selettori CSS) che appartengono ad altre aree: il controllo i.1 dell'area non le conta.",
   "aree": {
-    "esempio": {
-      "descrizione": "Disegno d'esempio del primo avvio (nomi del disegno, degli oggetti, dei fili)",
-      "fatta": true,
-      "file": [
-        "sample.ts"
-      ],
-      "schermate": []
-    },
     "menu": {
       "descrizione": "Menu, ricerca comandi",
       "fatta": true,
@@ -67,7 +59,6 @@
         "components/Lettering.tsx",
         "components/SatinGuides.tsx",
         "components/MulticolorSatin.tsx",
-        "components/HiddenStitching.tsx",
         "components/FabricLook.tsx",
         "components/LockPicker.tsx",
         "components/MeanderPicker.tsx",
@@ -76,8 +67,7 @@
         "components/ui.tsx",
         "components/CommandsSection.tsx",
         "components/MachineSettings.tsx",
-        "lib/layerTools.ts",
-        "lib/hiddenStitching.ts"
+        "lib/layerTools.ts"
       ],
       "schermate": [
         "pannello/",
