@@ -275,6 +275,18 @@ What comes after an object: trim (cut the thread), jump (locked, a jump, no trim
 | `id` | string | sì | — | The object's id (from read_design). |
 | `link` | string | sì | uno di: `trim`, `jump`, `join`, `auto` | The connection to the next object. |
 
+## `optimize_order` — Ottimizza l'ordine
+
+Dove: programma aperto, assistente acceso.
+
+Optimise or de-optimise the sewing order of the whole design (Optimise design / De-optimise). It changes the whole order, so only after the user said yes in the chat (user_confirmed: true). optimize: only on a finished design (design_finished: true; else ask the user «Hai finito il disegno? Ottimizza va fatto a disegno finito e cambia tutto l'ordine; per cambiarlo dopo si usa De-ottimizza»), and not on a design already optimised (de-optimise first). Then the program shows its own confirmation window and waits for the user's click, 2 minutes at most. Answers confirmed (false: cancelled or no answer, the design did not change: do not try again by yourself, ask the user), changed (false with confirmed true: the design stays as it is, the message says why), the order and a message; a change is one Undo step. Refused with code changed when the design changed meanwhile: read it again and ask the user whether to try again.
+
+| Parametro | Tipo | Obbligatorio | Limiti e valori | Descrizione |
+|---|---|---|---|---|
+| `action` | string | sì | uno di: `optimize`, `unoptimize` | optimize = Optimise design; unoptimize = De-optimise (the design before back). |
+| `user_confirmed` | boolean | sì | — | true only when the user said yes in the chat to this action. |
+| `design_finished` | boolean | no | — | optimize: true only when the user said the design is finished. |
+
 ## `split_and_direct` — Dividi e dirigi
 
 Dove: programma aperto, assistente acceso.
