@@ -3,7 +3,8 @@
 // directions that count (76 of 84: more than the old limit of 50), the shape off the hoop, start and end on
 // it (off the hoop too): taken, the group made, inside_hoop false in the answer; 2 the group's ends changed
 // off the hoop: taken; 3 the same shape inside the hoop: a start off the hoop is still refused, the design as
-// it was; the group made there says inside_hoop true; 4 more than 150 directions: refused.
+// it was; the group made there says inside_hoop true; 4 more than 150 directions: refused; 5 all his 84
+// directions: the 10th goes out of its piece, refused with its number and «ask the user» (rule, 10/12).
 
 import { check, done } from "../core/testkit";
 import { emptyDoc, useStore } from "../../store";
@@ -65,6 +66,13 @@ async function main() {
   check(!r.ok && r.code === "outside_hoop" && r.field === "start" && json() === before, "3 the shape inside the hoop, start off it: refused, the design as it was");
   r = await call("split_and_direct", { id: "tr", cuts: p.cuts, directions: p.directions, start: [30, 25] });
   check(result(r)?.inside_hoop === true, "  the group made inside: inside_hoop true");
+
+  // 5 his whole drawing: direction 10 goes out of its piece; refused with its number, the user asked
+  p = place(0);
+  const all = (tribal as unknown as { sua: { directions: Line[] } }).sua.directions;
+  const before5 = json();
+  r = await call("split_and_direct", { id: "tr", cuts: p.cuts, directions: all });
+  check(!r.ok && r.code === "line_misses" && r.field === "directions.9" && r.reason.includes("La direzione 10") && r.reason.includes("un pezzo solo") && r.reason.includes("chiedigli") && json() === before5, "5 all his 84 directions: the 10th goes out of its piece, refused with its number, ask the user (rule confirmed 10/12)");
 
   // 4 the new limit
   p = place(0);

@@ -109,7 +109,7 @@
   "p.tool.split_blocked_cut": "In “{name}” {n} pieces are left that are not columns (for example a bar that crosses the stem): nothing was changed. Suggested cut to add: {cuts}.",
   "p.tool.split_blocked": "In “{name}” {n} pieces are left that are not columns and no cut was found: nothing was changed.",
   "p.tool.split_cut_misses": "Cut {n} {line} does not cross the shape: a cut goes from one edge to the other.",
-  "p.tool.split_direction_misses": "Direction {n} {line} is not inside the shape.",
+  "p.tool.split_direction_misses": "Direction {n} {line} goes out of its piece: every direction line must lie wholly inside one piece, from one side of the column to the other. Tell the user and ask them to correct it.",
   "p.tool.split_point_outside": "The point {x}, {y} is outside the hoop.",
   "p.tool.split_no_line": "No line is marked with Indica: the user drags with the I key, from where it starts to where it ends.",
   "p.tool.split_no_point": "No point is marked with Indica: the user clicks with the I key.",
