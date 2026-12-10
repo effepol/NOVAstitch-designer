@@ -3,6 +3,7 @@
 
 import type { StitchDocument } from "../../types";
 import type { StradaAParams } from "./stradaA";
+import type { NovaTechReport } from "../core/techReport";
 import { t } from "./texts";
 import { decimal } from "../core/numbers";
 import { NET_KEYS, netChanges, type NetSide, type NetVerdict } from "./maiPeggio";
@@ -22,6 +23,8 @@ export interface StradaAReport {
   corners: { used: string[]; banned: string[]; checks: number };
   outside: Record<string, { n: number; ms: number }>;
   threads: { thread: string; tot: Record<string, number>; timing: Record<string, number> }[];
+  /** The technical report's object (rev 2018–2019): always made; 0 shows it in technical builds only. */
+  tech: NovaTechReport;
 }
 
 /** The whole design on strada A, off the main thread, with the engine's rows and the candidates on the real plan.
