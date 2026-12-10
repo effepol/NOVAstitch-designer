@@ -89,14 +89,17 @@ const cases: { name: string; satins: DesignObject[]; fills?: DesignObject[]; joi
 // fillhub, barbell and comb: taken on 6e43843 (fills in road A), before the speed-ups of the Fleury check.
 // Rev 1980 (module r): «cucitura dritta fino a» measured on the rails adds straight moves between columns whose centres
 // are 3-5 mm apart: knot, ring and comb have such columns and their candidates change by that rule (was knot
-// 15de29a5:11802, ring 05a4a4fd:11443, comb c777d995:14383); L, fillhub and barbell have none and stay as they were
+// 15de29a5:11802, ring 05a4a4fd:11443, comb c777d995:14383); L, fillhub and barbell have none and stay as they were.
+// Rev 2046 (module r, cases 7–11 of rule 1980): visits cut where two columns' rails come nearest, short moves whose
+// needle points are farther than the limit dropped, the entry on the worse rail: knot and comb have columns whose rails
+// come within the limit and change (were knot ef5d3e0a:11509, comb 2ecd8a87:14319); L, ring, fillhub, barbell stay
 const BEFORE: Record<string, string> = {
   L: "4747e7a3:2349",
-  knot: "ef5d3e0a:11509",
+  knot: "5bf156e7:11501",
   ring: "bab51113:11221",
   fillhub: "f4d45a1f:2528",
   barbell: "21ed60f8:9708",
-  comb: "2ecd8a87:14319",
+  comb: "5e79396f:14279",
 };
 
 const print = (globalThis as unknown as { process?: { env: Record<string, string | undefined> } }).process?.env.STRADA_A_FP;
