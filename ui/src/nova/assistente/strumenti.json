@@ -781,7 +781,7 @@
             },
             "minItems": 0,
             "maxItems": 150,
-            "description": "Direction lines, each [[x1, y1], [x2, y2]] in mm, inside the column it sets the angle of."
+            "description": "Direction lines, each [[x1, y1], [x2, y2]] in mm, inside the column it sets the angle of. Each one wholly inside one piece (rule of the Signor Poletti): one that goes out of its piece is refused, with its number; ask the user to correct it."
           },
           "start": {
             "type": "array",
