@@ -44,5 +44,15 @@
   "r.net.name.trims": "the trims",
   "r.net.name.jumps": "the jumps without a trim",
   "r.net.name.sight": "the thread in sight",
-  "r.net.name.overOk": "the allowed thread over the sewing"
+  "r.net.name.overOk": "the allowed thread over the sewing",
+  "r.deoptimize.label": "De-optimise",
+  "r.deoptimize.why.not-optimized": "The design is not optimised: there is nothing to de-optimise.",
+  "r.deoptimize.why.running": "Optimisation running: wait for it to end.",
+  "r.deoptimize.done.whole": "De-optimise: the design before is back.",
+  "r.deoptimize.done.columns": "De-optimise: columns put back together and passages taken out; the order and ties before were no longer kept.",
+  "r.optimize.already": "The design is already optimised: De-optimise it first.",
+  "r.optimize.changed": "The design changed while I was optimising it: nothing applied, try again.",
+  "r.deoptimize.changed": "The design changed before the confirmation: not de-optimised, try again.",
+  "r.confirm.cancelled": "Cancelled: the design stays as it is.",
+  "r.confirm.expired": "No answer to the confirmation: the design stays as it is."
 }

@@ -15,6 +15,7 @@ import type { TextSpec } from "../../lib/text";
 import { bestRoute } from "./input";
 import { measure, type Measure } from "./measure";
 import {
+  ALGORITHM_A,
   applyRoute,
   docModel,
   groupScope,
@@ -162,9 +163,11 @@ export function ownsLettering(
   const ids = new Set(
     doc.objects.filter((o) => o.text?.group === spec.group).map((o) => o.id),
   );
+  // strada A's record («r/A») owns no lettering: its letters are not optimized again by the old way (rev 2034)
   return optimizationsOf(doc as StitchDocument).some(
     (x) =>
       x.status === "optimized" &&
+      x.algorithm !== ALGORITHM_A &&
       (x.group === spec.group ||
         (x.level === "design" && x.objectIds.some((id) => ids.has(id)))),
   );
