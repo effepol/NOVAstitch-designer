@@ -518,9 +518,11 @@ const NEXT_TOL = 0.2;
  * - An object with points before and none after, itself or a visit of it (`visitOf`), is missing whole (visits 0).
  * - A satin column: every needle point of its top stitches before (no commands, underlay, travel or ties: rev
  *   1963/1965, b's metro c73c91c) must have, within `radius`, a needle point after of the column on its visits: their
- *   top stitches but the ties, and the needle point just before and just after each visit (its top stitches, ties
- *   in) when it is no command or tie and lies on the column (inside its drawn outline or within 0.2 mm, rev 1948).
- *   `lost` are those not found again. Rev 1966: `missing` (red) from MIN_MISSING points lost in a column; a single
+ *   top stitches but the ties, and the needle point just before and just after each visit (the whole visit, underlay
+ *   and travel in: b's correction of 10/12, rev 1948) when it is no command or tie and lies on the column (inside its
+ *   drawn outline or within 0.2 mm); or, rev 2045 (Signor Poletti), within `radius` of the visit's thread: a stretch
+ *   between two consecutive points of the plan, both of the visit, both top stitches (no command, underlay, travel or
+ *   tie). Other objects' needle points and threads do not count. `lost` are those not found again. Rev 1966: `missing` (red) from MIN_MISSING points lost in a column; a single
  *   point lost is listed with `missing` false (yellow, «un punto non ritrovato»: to look at).
  */
 export function unsewn(
@@ -571,6 +573,7 @@ export function unsewn(
   };
   const onCol = (q: Vec2, pl: Vec2[]) => inside(q, pl) || pl.some((a, i) => segD(q, a, pl[(i + 1) % pl.length]) <= NEXT_TOL);
   const nB = all(before), nA = all(after), tB = tops(before), tA = tops(after);
+  const span = new Map<number, [number, number]>();
   const out: { id: string; name: string; visits: number; points: number; lost: Vec2[]; missing: boolean }[] = [];
   before.objects.forEach((o, k) => {
     if (moves(o) || !nB.has(k)) return;
@@ -581,16 +584,25 @@ export function unsewn(
     if (!isCol(o)) return;
     const pl = outline(o);
     const found: Vec2[] = [];
+    const thread: [Vec2, Vec2][] = [];
+    const n = after.plan.flags.length;
+    // every visit's first and last point but commands (b's `vis`), underlay and travel in
+    if (!span.size) for (let i = 0; i < n; i++) if (!(after.plan.flags[i] & CMD)) { const j = after.plan.objects[i], v = span.get(j); if (v) v[1] = i; else span.set(j, [i, i]); }
+    const top = (i: number) => !(after.plan.flags[i] & (CMD | FLAG.UNDERLAY | FLAG.TRAVEL | FLAG.TIE));
     for (const j of ks) {
       const idx = tA.get(j);
       if (!idx) continue;
       append(found, idx.filter((i) => !tie(after, i)).map((i) => at(after, i)));
+      // rev 2045: the visit's thread
+      for (let x = 1; x < idx.length; x++) if (idx[x] === idx[x - 1] + 1 && top(idx[x]) && top(idx[x - 1])) thread.push([at(after, idx[x - 1]), at(after, idx[x])]);
       if (!pl) continue;
-      for (const i of [idx[0] - 1, idx.at(-1)! + 1])
-        if (i >= 0 && i < after.plan.flags.length && !(after.plan.flags[i] & (CMD | FLAG.TIE)) && onCol(at(after, i), pl)) found.push(at(after, i));
+      // rev 1948 (b, 10/12): just before and just after the whole visit, not its first and last top stitch
+      const [first, last] = span.get(j)!;
+      for (const i of [first - 1, last + 1])
+        if (i >= 0 && i < n && !(after.plan.flags[i] & (CMD | FLAG.TIE)) && onCol(at(after, i), pl)) found.push(at(after, i));
     }
     const own = (tB.get(k) ?? []).filter((i) => !tie(before, i)).map((i) => at(before, i));
-    const lost = own.filter((q) => !found.some((p) => d(p, q) <= radius + 1e-9));
+    const lost = own.filter((q) => !found.some((p) => d(p, q) <= radius + 1e-9) && !thread.some(([a, b]) => segD(q, a, b) <= radius + 1e-9));
     if (lost.length) out.push({ id: o.id, name: o.name, visits: ks.length, points: own.length, lost, missing: lost.length >= MIN_MISSING });
   });
   return out;
