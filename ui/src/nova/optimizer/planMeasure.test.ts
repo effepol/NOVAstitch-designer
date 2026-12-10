@@ -51,11 +51,12 @@ const sat = (id: string, visitOf?: string) => ({ id, name: id, thread: "t", stit
   check(Math.abs(p.sight - 6) < 0.01 && p.covered === 0, `r.1965.1 a satin «-rpN» is a passage: in sight ${p.sight.toFixed(2)} of 6, covered ${p.covered.toFixed(2)}`);
 }
 
-// r.1965.2: a column of 5 needle points; after, its visit sews them with the last moved by 0.5 or 0.8 mm
+// r.1965.2: a column of 5 needle points; after, its visits sew them with the last moved by 0.5 or 0.8 mm (rev 2045: the
+// last point in a second visit of its own, so that the first visit's thread does not pass by it)
 {
   const col: [number, number][] = [[0, 0], [1, 2], [2, 0], [3, 2], [4, 0]];
   const before = { objects: [sat("A")], plan: planOfPts(col.map(([x, y]) => [x, y, 0, 0])) };
-  const moved = (d: number) => ({ objects: [sat("A-v1", "A")], plan: planOfPts(col.map(([x, y], i) => [i === 4 ? x + d : x, y, 0, 0])) });
+  const moved = (d: number) => ({ objects: [sat("A-v1", "A"), sat("A-v2", "A")], plan: planOfPts(col.map(([x, y], i) => [i === 4 ? x + d : x, y, i === 4 ? 1 : 0, 0])) });
   const m5 = unsewn(before, moved(0.5)), m8 = unsewn(before, moved(0.8));
   const gone = unsewn(before, { objects: [sat("B")], plan: planOfPts([[9, 9, 0, 0]]) });
   // ties are left out on both sides (rev 1963/1965): a tie of the column before, at the far end, is not looked for
@@ -66,8 +67,15 @@ const sat = (id: string, visitOf?: string) => ({ id, name: id, thread: "t", stit
     `r.1965.2 missing: last point moved 0.5 mm found (${m5.length} listed), 0.8 mm not (${m8.map((x) => `${x.lost.length}/${x.points}, ${x.missing ? "red" : "yellow"}`).join("")}); no visit: listed whole (${gone.map((x) => `${x.lost.length}/${x.points}, visits ${x.visits}, ${x.missing ? "red" : "yellow"}`).join("")})`,
   );
   // rev 1966: two points not found again in a column are red
-  const two = unsewn(before, { objects: [sat("A-v1", "A")], plan: planOfPts(col.map(([x, y], i) => [i >= 3 ? x + 0.8 : x, y, 0, 0])) });
+  const two = unsewn(before, { objects: [sat("A-v1", "A"), sat("A-v2", "A")], plan: planOfPts(col.map(([x, y], i) => [i >= 3 ? x + 0.8 : x, y, i >= 3 ? 1 : 0, 0])) });
   check(two.length === 1 && two[0].lost.length === 2 && two[0].missing, `r.1966.1 two points not found again: red (${two.map((x) => `${x.lost.length}/${x.points}, ${x.missing ? "red" : "yellow"}`).join("")})`);
+  // rev 2045 (Signor Poletti): the point 0.8 mm from any needle point, but within 0.6 mm of the same visit's thread (the
+  // stretch from (3; 2) to the moved point passes 0.54 mm from it): found. Another object's thread there does not count,
+  // nor a stretch with a tie at one end
+  const one = unsewn(before, { objects: [sat("A-v1", "A")], plan: planOfPts(col.map(([x, y], i) => [i === 4 ? x + 0.8 : x, y, 0, 0])) });
+  const other = unsewn(before, { objects: [sat("A-v1", "A"), sat("B")], plan: planOfPts([...col.slice(0, 4).map(([x, y]): [number, number, number, number] => [x, y, 0, 0]), [3, 2, 1, 0], [4.8, 0, 1, 0]]) });
+  const tieEnd = unsewn(before, { objects: [sat("A-v1", "A")], plan: planOfPts(col.map(([x, y], i) => [i === 4 ? x + 0.8 : x, y, 0, i === 4 ? FLAG.TIE : 0])) });
+  check(one.length === 0 && other.length === 1 && other[0].lost.length === 1 && tieEnd.length === 1, `r.2045.1 the same visit's thread within 0.6 mm: found (${one.length} listed); another object's thread: not (${other.map((x) => x.lost.length).join("")}); a stretch to a tie: not (${tieEnd.map((x) => x.lost.length).join("")})`);
 }
 
 done("r empty travel");

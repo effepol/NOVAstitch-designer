@@ -106,6 +106,7 @@ export interface StradaACandidate { route: Route; tot: Record<string, number>; m
 export const jointId = (j: { a: string; b: string; at: Vec2 }) => `${j.a}|${j.b}|${j.at[0].toFixed(3)},${j.at[1].toFixed(3)}`;
 
 const STEP = 1; // mm between nodes along a column
+const MOVE_NEAR = 0.3; // rev 1980/2016 (cases 7–11): a cut this near a node of the column moves the node instead
 // mm: «Cucitura dritta fino a» (machine.sewThrough) when the design has none (rev 1999: stradaA reads the design's, p.sewThrough)
 const TRIM_BASE = 3;
 /** Without them in the parameters: rounds, walks per round, rounds without a better one before stopping, candidates
@@ -370,6 +371,71 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     const u = cutAt(j.a, j.at), v = cutAt(j.b, j.at);
     if (u !== null && v !== null && u !== v) jointPairs.push([Math.min(u, v), Math.max(u, v), j.corner ? jointId(j) : null]);
   }
+  // Rev 2046 (cases 7–11 of rule 1980, the three corrections of rev 2016): where two columns' rails come nearest
+  // (within TRIM) a node on each own column, cut at that point: the visit then ends (or starts) on the rung through it,
+  // where the distance is measured. Against a later column, its whole rails (as case 6).
+  {
+    const bbOf = (P: Vec2[]) => P.reduce<[number, number, number, number]>((b, q) => [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[0]), Math.max(b[3], q[1])], [Infinity, Infinity, -Infinity, -Infinity]);
+    const near2 = (P: Vec2[], Q: Vec2[]) => {
+      let d = Infinity, a: Vec2 = P[0], b: Vec2 = Q[0];
+      for (const x of P) for (let i = 1; i < Q.length; i++) { const r = proj(x, [Q[i - 1], Q[i]]), dd = d2(x, r); if (dd < d) (d = dd), (a = x), (b = r); }
+      for (const y of Q) for (let i = 1; i < P.length; i++) { const r = proj(y, [P[i - 1], P[i]]), dd = d2(y, r); if (dd < d) (d = dd), (a = r), (b = y); }
+      return { d, a, b };
+    };
+    const own = satins.filter((o) => known.has(o.id)).flatMap((o) => { const r = rails(o); return r ? [{ id: o.id, r, bb: bbOf([...r[0], ...r[1]]), own: true }] : []; });
+    const oth = [...own, ...(p.later ?? []).flatMap((l) => (l.rails && l.id ? [{ id: `L:${l.id}`, r: l.rails, bb: bbOf([...l.rails[0], ...l.rails[1]]), own: false }] : []))];
+    const cuts: [string, Vec2][] = [];
+    // (rev 2016, 1) only where the two columns have no passage within TRIM yet: on their nodes' rungs (a later column:
+    // its whole rails)
+    const nodesOf = new Map<string, number[]>();
+    for (const g of segs) if (!g.fill) for (const k of [g.u, g.v]) { const l = nodesOf.get(g.col) ?? nodesOf.set(g.col, []).get(g.col)!; if (!l.includes(k)) l.push(k); }
+    const rungs = (id: string, r: [Vec2[], Vec2[]]) => (nodesOf.get(id) ?? []).flatMap((k) => [proj(nodes[k].p, r[0]), proj(nodes[k].p, r[1])]);
+    let already = 0;
+    for (let x = 0; x < own.length; x++) for (let y = 0; y < oth.length; y++) {
+      const A = own[x], B = oth[y];
+      if (B.own && y <= x) continue;
+      if (A.bb[0] - TRIM > B.bb[2] || B.bb[0] - TRIM > A.bb[2] || A.bb[1] - TRIM > B.bb[3] || B.bb[1] - TRIM > A.bb[3]) continue;
+      const pc: { a: Vec2; b: Vec2 }[] = [];
+      for (const ra of A.r) for (const rb of B.r) { const n = near2(ra, rb); if (n.d <= TRIM && n.d > 1e-6) pc.push(n); }
+      if (!pc.length) continue;
+      const ka = rungs(A.id, A.r);
+      const has = B.own ? (() => { const kb = rungs(B.id, B.r); return ka.some((q) => kb.some((w) => d2(q, w) <= TRIM)); })() : ka.some((q) => B.r.some((rl) => plDist([q], rl) <= TRIM));
+      if (has) { already++; continue; }
+      for (const n of pc) { cuts.push([A.id, n.a]); if (B.own) cuts.push([B.id, n.b]); }
+    }
+    // (rev 2016, 2) within MOVE_NEAR of a node of the column: no cut, that node moved there (not a junction, a contact
+    // or a node of another column)
+    const fixed = new Set<number>(jointPairs.flatMap(([u, v]) => [u, v]));
+    let moved = 0;
+    const cutOrMove = (col: string, q: Vec2) => {
+      let best = -1, bp: Vec2 = q, bd = Infinity, bi = 0;
+      segs.forEach((g, k) => { if (g.col !== col || g.fill) return; for (let i = 1; i < g.pl.length; i++) { const r = proj(q, [g.pl[i - 1], g.pl[i]]), dd = d2(q, r); if (dd < bd) (bd = dd), (best = k), (bp = r), (bi = i); } });
+      if (best < 0) return;
+      const g = segs[best];
+      for (const n of [g.u, g.v]) {
+        if (d2(bp, nodes[n].p) >= MOVE_NEAR || nodes[n].junction || fixed.has(n)) continue;
+        const touching = segs.filter((h) => !h.fill && (h.u === n || h.v === n));
+        if (touching.some((h) => h.col !== col) || touching.length > 2) continue;
+        // the piece holding bp loses the stretch from n to bp; the other piece at n gains it
+        const other = touching.find((h) => h !== g);
+        const part = n === g.u ? [...g.pl.slice(0, bi), bp] : [bp, ...g.pl.slice(bi)];
+        const rest = n === g.u ? [bp, ...g.pl.slice(bi)] : [...g.pl.slice(0, bi), bp];
+        segs[best] = { ...g, pl: rest, w: plen(rest) };
+        if (other) {
+          const pl2 = other.v === n ? [...other.pl.slice(0, -1), ...(n === g.u ? part : [...part].reverse())] : [...(n === g.u ? [...part].reverse() : part), ...other.pl.slice(1)];
+          segs[other.sid] = { ...other, pl: pl2, w: plen(pl2) };
+        }
+        nodes[n] = { ...nodes[n], p: bp };
+        moved++;
+        return;
+      }
+      cutAt(col, q);
+    };
+    for (const [id, q] of cuts) cutOrMove(id, q);
+    timing.visitCuts = cuts.length;
+    timing.visitAlready = already;
+    timing.visitMoved = moved;
+  }
   const sFix = p.start ? cutAt(null, p.start) : null;
   timing.joints = jointPairs.length;
   // the fills (rev 1922): a node of its own each (its «hub», at the middle of its first ring: no place the needle goes),
@@ -551,7 +617,11 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   const railGap = (i: number, j: number): number => {
     let m = Infinity;
     for (const a of railsAt.get(i) ?? []) for (const b of railsAt.get(j) ?? []) if (a.col !== b.col) {
-      if (a.col.startsWith("L:") || b.col.startsWith("L:")) { for (const P of a.st) for (const Q of b.st) m = Math.min(m, plDist(P, Q)); }
+      const La = a.col.startsWith("L:"), Lb = b.col.startsWith("L:");
+      // rev 2046: two later columns, their stretches of rail; a later column and one of the thread's, the thread's rung
+      // points against the later one's stretches; two of the thread's, the rung points
+      if (La && Lb) for (const P of a.st) for (const Q of b.st) m = Math.min(m, plDist(P, Q));
+      else if (La || Lb) { const o = La ? b : a, l = La ? a : b; for (const q of o.r) for (const P of l.st) m = Math.min(m, plDist([q, q], P)); }
       else for (const p of a.r) for (const q of b.r) m = Math.min(m, d2(p, q));
     }
     return m;
@@ -575,6 +645,23 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     }
   }
   timing.railMoves = byRails.size;
+  // case 8 (rev 2046): a short move between centres within TRIM whose needle points (rails) are farther: no move; at two
+  // column ends a trim instead (case 11)
+  {
+    let dropped = 0;
+    for (let k = baseConns.length - 1; k >= 0; k--) {
+      const c = baseConns[k];
+      if (c.trim || byRails.has(c.key) || c.w < 1e-6) continue;
+      const A = railsAt.get(c.u), B = railsAt.get(c.v);
+      if (!A || !B || A.some((a) => B.some((b) => b.col === a.col))) continue;
+      if (A.every((a) => a.col.startsWith("L:")) && B.every((b) => b.col.startsWith("L:"))) continue;
+      if (railGap(c.u, c.v) <= TRIM) continue;
+      dropped++;
+      if (nodes[c.u].junction && nodes[c.v].junction) baseConns[k] = { ...c, cov: null, trim: true };
+      else baseConns.splice(k, 1);
+    }
+    timing.shortDropped = dropped;
+  }
   const junctions = nodes.flatMap((n, i) => (n.junction ? [i] : []));
   for (let x = 0; x < junctions.length; x++) for (let y = x + 1; y < junctions.length; y++) {
     const i = junctions[x], j = junctions[y], dd = d2(nodes[i].p, nodes[j].p);
@@ -586,9 +673,13 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   for (const f of hubs) {
     for (let j = 0; j < N; j++) {
       if (isHub(j)) continue;
-      const q = nodes[j].p, b = entryOf(q, f.rings), dd = d2(q, b), inner = d2(b, nodes[f.h].p);
-      if (dd <= TRIM) baseConns.push({ u: f.h, v: j, w: dd, key: `f${f.h}-${j}`, pl: [b, q], cov: dd < 1e-6 ? null : covers(b, q), inner });
-      else if (nodes[j].junction) baseConns.push({ u: f.h, v: j, w: dd, key: `f${f.h}-${j}t`, pl: [b, q], cov: null, trim: true, inner });
+      // rev 2046: the distance to the fill from the column's rail nearest to it (where the needle is), the move itself
+      // from the centre as before
+      let q = nodes[j].p;
+      { let bd = Infinity; for (const x of (railsAt.get(j) ?? []).filter((y) => !y.col.startsWith("L:"))) for (const r of x.r) { const dd0 = d2(r, entryOf(r, f.rings)); if (dd0 < bd) (bd = dd0), (q = r); } }
+      const b = entryOf(q, f.rings), dd = d2(q, b), inner = d2(b, nodes[f.h].p);
+      if (dd <= TRIM) { const qc = nodes[j].p, bc = entryOf(qc, f.rings); baseConns.push({ u: f.h, v: j, w: dd, key: `f${f.h}-${j}`, pl: [bc, qc], cov: d2(bc, qc) < 1e-6 ? null : covers(bc, qc), inner }); }
+      else if (nodes[j].junction) baseConns.push({ u: f.h, v: j, w: dd, key: `f${f.h}-${j}t`, pl: [b, nodes[j].p], cov: null, trim: true, inner });
     }
   }
   for (let x = 0; x < hubs.length; x++) for (let y = x + 1; y < hubs.length; y++) {
@@ -686,6 +777,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
    * every time). The same numbers as stretch() on each part of the line, one after the other.
    */
   const runCache = new Map<number, { exit: Vec2 | null; runs: { g: ReturnType<typeof geometry>; len: number }[] }[]>();
+  const entryRuns = new Map<string, { g: ReturnType<typeof geometry>; len: number }[]>();
   const runsOf = (key: number, exit: Vec2 | null, l: Vec2[]) => {
     let list = runCache.get(key);
     if (!list) runCache.set(key, (list = []));
@@ -722,13 +814,13 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
    * limit; or as many, and as many or more moves under) is not judged to the end: null. A walk that can be better is
    * judged in full, as before.
    */
-  const judge = (route: Item[], bound?: { long: number; under: number }): { long: Set<string>; under: Set<string> } | null => {
+  const judge = (route: Item[], bound?: { long: number; under: number }): { long: Set<string>; under: Set<string>; lostEntry: Set<string> } | null => {
     for (const e of route) if (e.kind !== "satin") delete e.exit;
     const left = new Map<number, number>();
     for (const e of route) if (e.kind === "satin") left.set(e.sid!, (left.get(e.sid!) ?? 0) + 1);
     const sewnAt = new Map<number, number>([[ALWAYS, Infinity]]);
     route.forEach((e, t) => { if (e.kind === "satin") { const n = left.get(e.sid!)!; left.set(e.sid!, n - 1); e.hidden = n > 1; if (!e.hidden) sewnAt.set(e.sid!, t); } });
-    const under = new Set<string>(), long = new Set<string>();
+    const under = new Set<string>(), long = new Set<string>(), lostEntry = new Set<string>();
     route.forEach((e, t) => { if (e.kind !== "satin" && e.cov && !e.cov.every((c) => c.some((sid) => (sewnAt.get(sid) ?? -1) > t))) under.add(e.key!); });
     // over columns already sewn, piece by piece (Signor Poletti, after rev 1927): every continuous piece within OVER,
     // closed at the first point not over a sewn column; a piece longer than that makes every move in it late. The
@@ -744,14 +836,45 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       let l = e.line, exit: Vec2 | null = null;
       if (exitPt) { const nx = l.find((q) => d2(q, l[0]) > 0.05) ?? l[l.length - 1]; const r = d2(exitPt[0], nx) <= d2(exitPt[1], nx) ? exitPt[0] : exitPt[1]; l = [r, ...l.slice(1)]; if (l.length === 1) l.push(nx); e.exit = r; exit = r; }
       exitPt = null;
-      for (const { g, len } of runsOf(edgeDir(e), exit, l)) {
+      // case 9 (rev 2046): the move ends where the needle enters the next column, on the rail facing it
+      let runs: { g: ReturnType<typeof geometry>; len: number }[] | null = null;
+      const nx2 = route[t + 1];
+      if (nx2 && nx2.kind === "satin" && !nx2.hidden && l.length >= 2) {
+        const si = satIndex.get(nx2.col!), s = si === undefined || sat[si].rings ? undefined : sat[si];
+        if (s) {
+          // (rev 2016, 3) the engine's entry rail cannot be chosen: the worse of the two (the farther from the move) counts
+          const st = nx2.line[0], pv = l[l.length - 2], en = [proj(st, s.x), proj(st, s.y)], r = d2(en[0], pv) > d2(en[1], pv) ? en[0] : en[1], rn = r === en[0] ? en[1] : en[0];
+          const runsTo = (r2: Vec2) => {
+            const ck = `${edgeDir(e)}|${exit ? exit.join() : ""}|${r2.join()}`;
+            let rr = entryRuns.get(ck);
+            if (!rr) {
+              const l2 = [...l.slice(0, -1), r2];
+              rr = [];
+              for (let i = 1; i < l2.length; i++) {
+                const a = l2[i - 1], b = l2[i], L = d2(a, b), ns = Math.max(1, Math.ceil(L / RUNLEN - 1e-9));
+                for (let k = 0; k < ns; k++) {
+                  const sa: Vec2 = [a[0] + ((b[0] - a[0]) * k) / ns, a[1] + ((b[1] - a[1]) * k) / ns], sb: Vec2 = [a[0] + ((b[0] - a[0]) * (k + 1)) / ns, a[1] + ((b[1] - a[1]) * (k + 1)) / ns];
+                  for (const x of stretch(sa, sb, L / ns)) rr.push(x);
+                }
+              }
+              if (entryRuns.size < 200_000) entryRuns.set(ck, rr);
+            }
+            return rr;
+          };
+          runs = runsTo(r);
+          // the passages the near rail would have allowed and the worse one does not (counted on the move alone)
+          const overLen = (rr: { g: ReturnType<typeof geometry>; len: number }[]) => { let m = 0, cur = 0; for (const { g, len } of rr) { if (overKind(g, t, sewnAt, jfCol)) cur += len; else (m = Math.max(m, cur)), (cur = 0); } return Math.max(m, cur); };
+          if (e.key && overLen(runs) > OVER + 1e-9 && overLen(runsTo(rn)) <= OVER + 1e-9) lostEntry.add(e.key);
+        }
+      }
+      for (const { g, len } of runs ?? runsOf(edgeDir(e), exit, l)) {
         if (overKind(g, t, sewnAt, jfCol)) { piece += len; if (e.key) keys.add(e.key); }
         else close();
       }
     });
     close();
     } catch (x) { if (x === STOP) return null; throw x; }
-    return { long, under };
+    return { long, under, lostEntry };
   };
 
   // --- one round: the postman's walk with the moves priced, the best Euler walk -----------------------
@@ -1058,7 +1181,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     rounds++;
     const isBest = !best || better(s, best);
     roundsLog.push({ round: r + 1, try: s.bestTry, key: key(s).map((x) => Math.round(x * 100) / 100), best: isBest });
-    if (isBest) (best = s), (still = 0), (timing.bestRound = r + 1), (timing.bestTry = s.bestTry);
+    if (isBest) (best = s), (still = 0), (timing.bestRound = r + 1), (timing.bestTry = s.bestTry), (timing.entryLost = (s as { lostEntry?: Set<string> }).lostEntry?.size ?? 0);
     else if (++still >= STALL) break;
     if (!s.late.length) break;
     for (const k of s.late) lastLate.set(k, r);
