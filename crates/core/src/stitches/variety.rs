@@ -272,9 +272,12 @@ mod tests {
         // taken on main before module n (26/11): tatami and satin of the test files
         let text = std::fs::read_to_string(format!("{}/../../schema/examples/completo.nsd", env!("CARGO_MANIFEST_DIR"))).unwrap();
         assert!(text.contains("\"tatami\"") && text.contains("\"satin\""));
-        assert_eq!(fingerprint("Stemma.filum"), (12550, 17125093263148416306));
-        assert_eq!(fingerprint("Stemma.nsd"), (12550, 10481459970429607690));
-        assert_eq!(fingerprint("completo.nsd"), (12550, 10481459970429607690));
+        // NOVAstitch (module 0, contract rev 2050): the test files have «Remove hidden stitching» on, now read
+        // and ignored: every fill is sewn whole, so the fingerprints were taken again
+        // (before: 12550 stitches, 17125093263148416306 and 10481459970429607690)
+        assert_eq!(fingerprint("Stemma.filum"), (16849, 11429416334760522257));
+        assert_eq!(fingerprint("Stemma.nsd"), (16849, 3669271835438036783));
+        assert_eq!(fingerprint("completo.nsd"), (16849, 3669271835438036783));
     }
 
     // ---- tatami (n.2–n.6) ----

@@ -4,7 +4,7 @@ import { hideSelection, lockSelection, orderSelection, showAll, unlockAll } from
 import { DensityLegend } from "./components/DensityPanel";
 import { is2D, removeNodes, selectedGradient } from "./lib/gradient";
 import { TextEditorOverlay } from "./components/Lettering";
-import { Box, Mountain, Scissors, Spline, Type, Upload, XCircle } from "lucide-react";
+import { Box, Scissors, Spline, Type, Upload, XCircle } from "lucide-react";
 import { Digitize, StitchRunning } from "./icons/stitch";
 import { useEffect } from "react";
 import { Canvas } from "./canvas/Canvas";
@@ -18,7 +18,6 @@ import { MenuBar } from "./components/MenuBar";
 import { fit, importFile, newDocument, nudge, openDocument, selectAll, cloneSelection } from "./lib/actions";
 import { saveKey } from "./nova/core/saveKey";
 import { CanvasStrip, ModeBarSlot, useCanvasStrips, useModeBar } from "./nova/core/ModeBar";
-import { loadSample } from "./sample";
 import { useStore } from "./store";
 import { nodeToolKey } from "./lib/nodeActions";
 import { referenceKey } from "./lib/references";
@@ -242,10 +241,7 @@ function EmptyHint() {
           <Type size={18} />
           <b>{t("filum.barre.lettering")}</b>{t("filum.barre.click_to_type_stitched_embroidery")}
         </button>
-        <button className="card" onClick={loadSample}>
-          <Mountain size={18} />
-          <b>{t("filum.barre.sample")}</b>{t("filum.barre.open_the_mountain_badge_demo")}
-        </button>
+        {/* NOVAstitch (module 0, contract rev 2051): no «Sample» card (the Mountain badge demo is gone) */}
       </div>
     </div>
   );

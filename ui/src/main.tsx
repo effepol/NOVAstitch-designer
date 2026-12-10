@@ -5,9 +5,8 @@ import "./styles.css";
 import { startLanguage } from "./nova/core/language";
 import { registerCoreItems } from "./nova/core/menu";
 import { flushAutosave, loadAutosave, useStore } from "./store";
-import { sampleDocument } from "./sample";
 import { engine } from "./engine/client";
-import { openDroppedFile, openLaunchFiles } from "./lib/actions";
+import { newDesign, openDroppedFile, openLaunchFiles } from "./lib/actions";
 import { setFabricDefaults } from "./lib/geometry";
 import { calibratedDefaults } from "./lib/calibration";
 import { composedFabricDefaults } from "./nova/core/objectDefaults";
@@ -29,8 +28,9 @@ registerCoreItems();
 
 // Restore the last session (when autosave is on), or open the sample design
 // on first launch. A restored design with changes not in a file stays unsaved.
+// NOVAstitch (module 0, contract rev 2051): no sample design: the first launch opens the empty design of «New»
 const restored = useStore.getState().prefs.autosave ? loadAutosave() : null;
-useStore.setState({ doc: restored?.doc ?? sampleDocument(), saved: !restored?.dirty, past: [], future: [] });
+useStore.setState({ doc: restored?.doc ?? newDesign(), saved: !restored?.dirty, past: [], future: [] });
 // leaving: the last edits go into the autosave (it waits 600 ms after an edit)
 window.addEventListener("pagehide", () => void flushAutosave());
 window.addEventListener("beforeunload", () => void flushAutosave());
