@@ -75,6 +75,8 @@ const STEP = 0.001;
 const OVER_PIECE = 1.0;
 const CMD = FLAG.COMMANDS;
 /** The satin test's grid (module s, step A): cells of G mm; a triangle over more than WIDE cells is tried apart. */
+/** Rev 2031 (with b's metro): a shape's box is this much wider than its widest test (mm). */
+const BOX_MARGIN = 0.01;
 const G = 1;
 const WIDE = 4096;
 // two cells with the same key only share a list: each triangle is still tested in full, so the answer is the same
@@ -187,10 +189,21 @@ function shapesOf(objects: readonly DesignObject[], plan: PlanData): Shape[] {
             segD(q, t[2], t[0]) <= FILO)
         );
       };
+      // rev 2031 (with b): the box of all its triangles' boxes (FILO in them), 0.01 mm wider; a point outside it can
+      // meet no triangle, so the answer is the same; inside, the test as before
+      let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
+      for (const { box } of tris) {
+        if (box[0] < bx0) bx0 = box[0];
+        if (box[1] < by0) by0 = box[1];
+        if (box[2] > bx1) bx1 = box[2];
+        if (box[3] > by1) by1 = box[3];
+      }
+      bx0 -= BOX_MARGIN; by0 -= BOX_MARGIN; bx1 += BOX_MARGIN; by1 += BOX_MARGIN;
       shapes.push({
         k,
         col: true,
         test: (q) => {
+          if (!(q[0] >= bx0 && q[0] <= bx1 && q[1] >= by0 && q[1] <= by1)) return false;
           const h = hits(q);
           return (grid.get(cell(Math.floor(q[0] / G), Math.floor(q[1] / G)))?.some(h) ?? false) || wide.some(h);
         },
@@ -199,12 +212,24 @@ function shapesOf(objects: readonly DesignObject[], plan: PlanData): Shape[] {
     }
     if (type === "fill") {
       const rings = o.paths.map((sp) => sp.nodes.map((n) => n.p));
+      // rev 2031 (with b): the box of the outlines' nodes, TOL (nearPoly's) and 0.01 mm wider; inside a ring or
+      // within TOL of it is inside the box, so outside it the answer is no, as before
+      let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
+      for (const ring of rings)
+        for (const p of ring) {
+          if (p[0] < bx0) bx0 = p[0];
+          if (p[1] < by0) by0 = p[1];
+          if (p[0] > bx1) bx1 = p[0];
+          if (p[1] > by1) by1 = p[1];
+        }
+      bx0 -= TOL + BOX_MARGIN; by0 -= TOL + BOX_MARGIN; bx1 += TOL + BOX_MARGIN; by1 += TOL + BOX_MARGIN;
       shapes.push({
         k,
         col: false,
         test: (q) =>
-          rings.reduce((c, ring) => c !== inPoly0(q, ring), false) ||
-          rings.some((ring) => nearPoly(q, ring)),
+          q[0] >= bx0 && q[0] <= bx1 && q[1] >= by0 && q[1] <= by1 &&
+          (rings.reduce((c, ring) => c !== inPoly0(q, ring), false) ||
+            rings.some((ring) => nearPoly(q, ring))),
       });
     }
   });
