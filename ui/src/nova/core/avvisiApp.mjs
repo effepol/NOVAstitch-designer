@@ -202,7 +202,10 @@ try {
     now = await state();
     check(!(await page.$('[data-nova-anchor="core.anyway.apply"]')) && now.doc === kept.doc && now.past === kept.past, `${lang}: with a red, no window and no «${anyway.apply}»: the design as it was`);
     await page.evaluate(() => (window.__verdict = null));
-    // rev 2034: «De-optimise» on the bar, in another colour, on a design r says is optimised; its window after changes
+    // rev 2034: «De-optimise» on the bar, in another colour, on a design r says is optimised; its window after changes.
+    // A stand-in for r's registration (isOptimized always true): the messages of the runs above are cleared first, so
+    // that no «left as it is» from them shows beside a «De-optimise» they did not cause.
+    await page.evaluate(async () => (await import("/src/store.ts")).useStore.setState({ toasts: [] }));
     const de = await page.evaluate(async () => {
       const B = await import("/src/nova/core/optimizeButton.ts");
       const C = await import("/src/nova/core/confirmWhole.tsx");
