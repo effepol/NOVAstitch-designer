@@ -84,8 +84,10 @@ check(!!validate(withOpt(deopt)), `an optimization with the objects before is va
 for (const level of ["selection", "design"]) check(!!validate(withOpt({ ...deopt, level, group: undefined })), `the scope «${level}» is valid`);
 check(!!validate(withOpt({ ...deopt, level: "color", thread: "t1", group: undefined })), "the scope «color» with its thread is valid");
 check(!!validate(withOpt({ ...deopt, before: undefined, text: { fillEnds: [] } })), "a lettering may have no before (it is made again from its text)");
+// before is optional (contract rev 2026-2029, 2031; standard b8f3839): without it De-ottimizza only puts the columns back together
+check(!!validate(withOpt({ ...deopt, before: undefined })), "no before, not a lettering: valid (De-ottimizza then only puts the columns back together)");
+check(!!validate(withOpt({ ...deopt, level: "design", group: undefined, before: undefined })), "the whole design without before: valid");
 const deoptRefused: [string, unknown][] = [
-  ["no before, not a lettering", withOpt({ ...deopt, before: undefined })],
   ["a color without its thread", withOpt({ ...deopt, level: "color" })],
   ["an unknown scope", withOpt({ ...deopt, level: "everything" })],
   ["before without objects", withOpt({ ...deopt, before: {} })],
@@ -98,6 +100,14 @@ const optimized = { ...base, objects: [{ ...base.objects[0], id: "o1-v1" }, { ..
 const reopened = JSON.parse(nsdText(readProject("Ottimizzato.nsd", new TextEncoder().encode(JSON.stringify(optimized, null, 2))).doc));
 check(JSON.stringify(reopened.nova.optimizations[0].before) === JSON.stringify(deopt.before), "before.objects survives saving and opening, untouched");
 check(!!validate(reopened), `the saved .nsd with before is valid${validate(reopened) ? "" : `: ${errors()}`}`);
+
+// an optimization without before opens and is saved as it was, and the bytes are stable
+const noBefore = { ...base, objects: [{ ...base.objects[0], id: "o1-v1" }], nova: { schemaVersion: 1, optimizer, optimizations: [JSON.parse(JSON.stringify({ ...deopt, before: undefined }))] } };
+const noBeforeText = nsdText(readProject("Ottimizzato.nsd", new TextEncoder().encode(JSON.stringify(noBefore, null, 2))).doc);
+const noBeforeSaved = JSON.parse(noBeforeText);
+check(noBeforeSaved.nova.optimizations.length === 1 && !("before" in noBeforeSaved.nova.optimizations[0]), "an optimization without before opens and is saved, without before");
+check(!!validate(noBeforeSaved), `the saved .nsd without before is valid${validate(noBeforeSaved) ? "" : `: ${errors()}`}`);
+check(nsdText(readProject("Ottimizzato.nsd", new TextEncoder().encode(noBeforeText)).doc) === noBeforeText, "without before: identical bytes again (a.3)");
 
 // on saving, an optimization whose objects are all gone is taken out (as patch groups); one with some left stays
 const gone = { ...optimized, objects: [{ ...base.objects[0], id: "other" }] };
