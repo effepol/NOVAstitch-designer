@@ -17,7 +17,6 @@ import { Dialog, Num, Row, Toggle } from "./ui";
 import { safeSetItem } from "../lib/storage";
 import { t } from "../nova/i18n/filum";
 import { BaseValuesRows } from "../nova/core/machineBase";
-import { NoticesRows } from "../nova/core/notices";
 import { t as coreT } from "../nova/core/i18n";
 
 type Tab = "appearance" | "canvas" | "export" | "threads" | "digitizer" | "downloads" | "files" | "keys";
@@ -129,12 +128,6 @@ function Appearance() {
           </label>
         </div>
       </Section>
-      {/* NOVAstitch (rev 1949/1968): the notices before long actions, back on from here */}
-      <div data-nova="core">
-        <Section title={coreT("core.notice.section")} hint={coreT("core.notice.section_hint")}>
-          <NoticesRows />
-        </Section>
-      </div>
     </>
   );
 }
