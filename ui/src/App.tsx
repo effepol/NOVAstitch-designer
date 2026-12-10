@@ -6,7 +6,7 @@ import { is2D, removeNodes, selectedGradient } from "./lib/gradient";
 import { TextEditorOverlay } from "./components/Lettering";
 import { Box, Mountain, Scissors, Spline, Type, Upload, XCircle } from "lucide-react";
 import { Digitize, StitchRunning } from "./icons/stitch";
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { Canvas } from "./canvas/Canvas";
 import { BottomBar } from "./components/BottomBar";
 import { StitchOutPanel, seek, stepBlock, stepStitch } from "./components/StitchOut";
@@ -31,6 +31,7 @@ import { t } from "./nova/i18n/filum";
 import { drawingTool, isReplaced, toolForKey } from "./nova/core/registry";
 import { printSheet } from "./nova/core/print";
 import { welcomePageShown } from "./nova/core/mode";
+import { labelTopNow, onLabelMoved, toastBottom } from "./nova/core/canvasHint";
 
 const TOOL_KEYS: Record<string, Tool> = {
   v: "select",
@@ -265,8 +266,11 @@ function PlanningIndicator() {
 
 function Toasts() {
   const toasts = useStore((s) => s.toasts);
+  // NOVAstitch (module 0, Architect): above the tool's label at the bottom of the canvas, 8 px away; where it
+  // was when there is none (nova/core/canvasHint.ts)
+  const labelTop = useSyncExternalStore(onLabelMoved, labelTopNow, () => null);
   return (
-    <div className="toasts" aria-live="polite">
+    <div className="toasts" aria-live="polite" style={labelTop === null ? undefined : { bottom: toastBottom(window.innerHeight, labelTop) }}>
       {toasts.map((t) => (
         <div key={t.id} className={`toast ${t.kind ?? ""}`}>
           {/* NOVAstitch (r.4): an error is not told by its colour alone */}

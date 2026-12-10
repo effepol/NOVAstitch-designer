@@ -9,7 +9,7 @@
 import { check, done } from "./testkit";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { HINT_MS, hintPosition, hintVisible, markToolPicked, onToolPicked } from "./canvasHint";
+import { HINT_MS, TOAST_BOTTOM, TOAST_GAP, hintPosition, hintVisible, labelTopNow, markToolPicked, onLabelMoved, onToolPicked, setLabelTop, toastBottom } from "./canvasHint";
 import { useStore } from "../../store";
 
 check(HINT_MS === 10_000, "10 seconds");
@@ -40,5 +40,25 @@ const interactive = readFileSync(path.join(process.cwd(), "src", "canvas", "inte
 check(/hintPosition\(/.test(interactive) && !/const sx = px \+ 14/.test(interactive), "the label is drawn at that place, no longer next to the cursor");
 const store = readFileSync(path.join(process.cwd(), "src", "store.ts"), "utf8");
 check(/setTool: \(tool\) => \{\s*markToolPicked\(\);/.test(store), "store.setTool marks every choice of a tool");
+
+// the toasts above the label (Architect, «gli avvisi si sovrappongono al suggerimento»): 8 px above its box while it
+// is at the bottom; where they were (48 px from the bottom) when it is not there
+check(TOAST_GAP === 8 && TOAST_BOTTOM === 48, "8 px of gap; 48 px from the bottom without a label");
+check(toastBottom(800, null) === 48, "no label: the toasts stay where they were");
+check(toastBottom(800, 760) === 48, "a label lower than the toasts' place: they stay");
+check(toastBottom(800, 700) === 108, "a label whose top is 100 px from the bottom: the toasts end 108 px from the bottom");
+let moved = 0;
+const offMoved = onLabelMoved(() => moved++);
+setLabelTop(700.4);
+setLabelTop(700.2);
+check(labelTopNow() === 700 && moved === 1, "the painter says where the label is; the same place twice is heard once");
+setLabelTop(null);
+check(labelTopNow() === null && moved === 2, "the label gone: heard, the toasts go back");
+offMoved();
+check(/publishLabel\(ctx\.canvas, at\.y < vh \/ 2 \? null : sy - 15\)/.test(interactive) && /else publishLabel\(ctx\.canvas, null\)/.test(interactive), "the painter publishes the label's top at the bottom, nothing when it is at the top or not drawn");
+const app = readFileSync(path.join(process.cwd(), "src", "App.tsx"), "utf8");
+check(/useSyncExternalStore\(onLabelMoved, labelTopNow/.test(app) && /bottom: toastBottom\(window\.innerHeight, labelTop\)/.test(app), "every toast (the store's column) moves above the label");
+const css = readFileSync(path.join(process.cwd(), "src", "styles.css"), "utf8");
+check(/\.toasts \{[^}]*bottom: 48px;/.test(css), "the column's place without a label is the same 48 px as the stylesheet");
 
 done("etichetta della tela");
