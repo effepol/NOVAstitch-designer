@@ -27,6 +27,7 @@ import {
 } from "./commands";
 import { t } from "./texts";
 import { optimizeDesignAInWorker, stradaAText, type StradaAReport } from "./stradaAClient";
+import { openTechReport } from "../core/techReport";
 import { canDeoptimize, deoptimizeDesign, designOptimized, editedSince } from "./deoptimize";
 
 /** Strada A's design of the last «Ottimizza disegno» the net left aside, and the design it was made from. */
@@ -51,6 +52,9 @@ async function stradaA(doc: StitchDocument, job: Promise<{ doc: StitchDocument; 
   if (report.verdict.keep === "after") {
     aside = null;
     useStore.getState().toast(stradaAText(report), "info");
+    // the technical report (rev 2018–2019) in the three cases (applied, left as it is, red): 0's window, technical
+    // builds only (in a release openTechReport does nothing)
+    void openTechReport(report.tech);
     return { out, report };
   }
   aside = { start: doc, out, red: report.verdict.why === "red" };
@@ -58,6 +62,8 @@ async function stradaA(doc: StitchDocument, job: Promise<{ doc: StitchDocument; 
   // «Applica lo stesso» (one Undo step) or «Lascia com'è»; with a red, the toast as before
   if (aside.red) useStore.getState().toast(stradaAText(report), "info");
   else void askApplyAnyway(stradaAText(report)).then((yes) => yes && applyAnyway());
+  // 0's window waits by itself for the message and for the answer to «Applica lo stesso»
+  void openTechReport(report.tech);
   return { out: null, report };
 }
 
