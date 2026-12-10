@@ -4,6 +4,8 @@
 // f.3 a satin of one line (no two rails) stays, unchanged (before: it left the design and the net kept the old one)
 // f.4 a hidden object stays in the design, unchanged, right after what the object before it became
 // f.5 with none of these the route is the same as without the new rules (the other columns still cut into visits)
+// f.6 rev 2061: a fixed object stays in its place in the thread's order, the route broken there (before, first in its
+//     thread): A, B locked, C → A's route, B, C's route; a straight-stitch line drawn after the columns stays after them
 
 import { check, done } from "../core/testkit";
 import type { DesignObject, StitchDocument } from "../../types";
@@ -51,5 +53,14 @@ for (const [n, what, f] of [
 {
   const { out } = run((o) => o);
   check(["A", "B", "C"].every((id) => out.some((o) => of(o) === id && (o as { span?: unknown }).span)), `f.5 without them every column is cut into visits as before (${list(out)})`);
+}
+{
+  const { out } = run((o) => ({ ...o, locked: true }));
+  const iB = out.findIndex((o) => o.id === "B");
+  check(iB > 0 && out.slice(0, iB).every((o) => of(o) === "A") && out.slice(iB + 1).every((o) => of(o) === "C"), `f.6 a locked B between A and C stays between them (${list(out)})`);
+  const line: DesignObject = { ...base()[0], id: "L", name: "L", stitch: { type: "running", length: 2.5, tolerance: 0.2, repeats: 1, beanRepeats: 0 } as DesignObject["stitch"], paths: [{ closed: false, nodes: [{ p: [2, 5] }, { p: [8, 5] }] }] };
+  const doc: StitchDocument = { ...emptyDoc(), threads: [RED], objects: [...base(), line] };
+  const o2 = (stradaAAnswer(eng, { doc, params: P }) as unknown as { doc: StitchDocument }).doc.objects;
+  check(o2[o2.length - 1]?.id === "L" && o2.filter((o) => (o as { span?: unknown }).span).length >= 3, `f.6 a straight-stitch line drawn after the columns stays after them (${list(o2)})`);
 }
 done("r fixed and hidden objects (rev 2058)");
