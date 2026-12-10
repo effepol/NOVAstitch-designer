@@ -13,8 +13,40 @@ export interface Command<P = unknown> {
   label: { it: string; en: string };
   /** Applied by the program (fabric preset, Assisted rules): not a manual edit. */
   system?: boolean;
+  /**
+   * NOVAstitch (06/12): work that takes time (a font loading, letters laid out), done before the step,
+   * on the design as it is then; what it gives is apply's third argument. Pure as apply is: no effect
+   * on the design or the store. A command with prepare runs only through runCommandAsync.
+   */
+  prepare?(doc: StitchDocument, params: P, ctx?: CommandContext): Promise<unknown>;
   /** Pure: no effect outside the document it returns. */
-  apply(doc: StitchDocument, params: P): StitchDocument;
+  apply(doc: StitchDocument, params: P, prepared?: unknown): StitchDocument;
+}
+
+/**
+ * A request a command cannot do (module 0, 05/12): `code` for programs (the assistant's bridge, the
+ * tests), `field` when one value is at fault, the message already in the current language. Thrown by
+ * apply, it goes through runCommand and the design is not changed.
+ */
+/**
+ * NOVAstitch (module 0, contract rev 2038): where a command run with runCommandAsync comes from. Without it
+ * (no ctx) the command comes from the menu. With a source, prepare refuses with a CommandError (code
+ * "cancelled" | "expired" | "not_optimized" | "running") instead of only showing a message.
+ */
+export type CommandSource = "assistant" | "bridge";
+export interface CommandContext {
+  source: CommandSource;
+}
+
+export class CommandError extends Error {
+  constructor(
+    readonly code: string,
+    message: string,
+    readonly field?: string,
+  ) {
+    super(message);
+    this.name = "CommandError";
+  }
 }
 
 const commands = new Map<string, Command<never>>();
@@ -38,8 +70,27 @@ export const getCommand = (id: string): Command<unknown> | undefined => commands
 export function runCommand<P>(id: string, params: P): void {
   const cmd = commands.get(id) as Command<P> | undefined;
   if (!cmd) throw new Error(`Unknown command "${id}"`);
+  if (cmd.prepare) throw new Error(`Command "${id}" prepares its work first: run it with runCommandAsync`);
+  step(cmd, params, undefined);
+}
+
+/**
+ * NOVAstitch (06/12): run a registered command whose work takes time. prepare runs first, on the design
+ * as it is then; the step itself is one commit, as runCommand's, on the design as it is when prepare
+ * ends (apply refuses with a CommandError if what it prepared no longer fits). Any command runs here.
+ */
+export async function runCommandAsync<P>(id: string, params: P, opts?: { source?: CommandSource }): Promise<void> {
+  const cmd = commands.get(id) as Command<P> | undefined;
+  if (!cmd) throw new Error(`Unknown command "${id}"`);
+  // NOVAstitch (rev 2038): the caller's source reaches prepare; none = the menu (prepare gets no ctx)
+  const ctx: CommandContext | undefined = opts?.source ? { source: opts.source } : undefined;
+  const prepared = cmd.prepare ? await (ctx ? cmd.prepare(useStore.getState().doc, params, ctx) : cmd.prepare(useStore.getState().doc, params)) : undefined;
+  step(cmd, params, prepared);
+}
+
+function step<P>(cmd: Command<P>, params: P, prepared: unknown): void {
   const store = useStore.getState();
-  const next = cmd.apply(store.doc, params);
+  const next = cmd.apply(store.doc, params, prepared);
   if (next !== store.doc) withRunning({ id: cmd.id, system: !!cmd.system }, () => store.commit(() => next));
-  emit("command.executed", { id, params });
+  emit("command.executed", { id: cmd.id, params });
 }

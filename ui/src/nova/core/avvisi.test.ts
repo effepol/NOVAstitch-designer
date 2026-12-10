@@ -1,16 +1,18 @@
-// Notice before «Optimize design» (Signor Poletti, rev 1949, confirmed rev 1968): the calculation can
-// take long; «Don't show this again» kept in the program's settings; back on in Preferences.
-// n.1 at the first start the notice is shown; Cancel: nothing runs, nothing changes, no Undo step;
-// n.2 «Optimize» without the box: it runs (one Undo step), the notice stays on, nothing saved;
-// n.3 «Optimize» with the box ticked: it runs, saved in the settings (core.notices.hidden), not asked again;
-// n.4 the settings read again at the next start: still hidden;
-// n.5 turned back on (Preferences ▸ Appearance ▸ Notices): asked again, saved;
+// The confirmation before «Optimise design» and «De-optimise» (Signor Poletti, rev 2031/2034; with r and p rev
+// 2037–2038), in place of the notice with «Don't show this again» of rev 1949/1968.
+// n.1 «Optimise design» from the menu asks confirmWholeDesign("optimize", { from: "menu" }) first; Cancel: nothing
+//     runs, nothing changes, no Undo step;
+// n.2 confirmed: it runs and is applied (one Undo step);
+// n.3 asked every time: there is no «Don't show this again» any more;
+// n.4 "expired" or "cancelled": nothing runs;
+// n.5 the notice is gone: no Preferences ▸ Appearance ▸ Notices, nothing read at start, no core.notice.* texts;
 // n.6 asked again while the window is open: ignored (one window, one calculation);
-// n.7 the window and the Preferences rows: texts in Italian and English, the switch shows the state;
-// n.8 only the replaced action asks: Filum's optimizeOrder without a replacement, and the commands
-//     (r.optimize.design for the Assistant), never show it; the calculation is untouched.
+// n.7 the window: the band «⚠ Cambia tutto il disegno», the text, the time it can take (Optimise only), «Procedere?»;
+//     «De-optimise» after changes: the band says they are lost and Cancel is the button Enter chooses; it/en;
+// n.8 from the menu no time limit; from the Assistant or the bridge 2 minutes; one window at a time; «De-optimise»
+//     on the bar: r's registerDeoptimize, refused twice, the button only on an optimised design.
 // Rev 1971:
-// n.9  «Optimizing…» stays over the design while it computes (notice on or off) and closes by itself;
+// n.9  «Optimizing…» stays over the design while it computes (once confirmed) and closes by itself;
 //      the result is applied in one Undo step;
 // n.10 Stop: the calculation is aborted (its signal; r's worker ended), the design stays identical, no Undo
 //      step, a message; what the calculation returns later is ignored;
@@ -30,12 +32,14 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { DesignObject } from "../../types";
 import { emptyDoc, useStore } from "../../store";
-import { NOTICE_OF, PROGRESS_OF, registerActionReplacement, replaceAction } from "./actionReplacement";
+import { existsSync } from "node:fs";
+import { CONFIRM_OF, PROGRESS_OF, registerActionReplacement, replaceAction } from "./actionReplacement";
 import { blocked, elapsedText, setProgressOpener } from "./progress";
 import { AnywayWindow, askApplyAnyway, setAnywayOpener } from "./anyway";
 import { t as coreT } from "./i18n";
-import { openPrefs, type PrefsStore } from "./prefs";
-import { NOTICES_PREF, NoticeWindow, NoticesRows, loadNotices, noticeShown, setNoticeOpener, setNoticeShown, type NoticeId } from "./notices";
+import { ConfirmWholeWindow, EXPIRE_AFTER, expiryOf, setConfirmWholeOpener, wholeTexts, type WholeAction, type WholeAnswer, type WholeOptions } from "./confirmWhole";
+import { deoptimizeFor, registerDeoptimize } from "./optimizeButton";
+import { OptimiseBarButton } from "./OptimiseBarButton";
 import it from "./it.json";
 import en from "./en.json";
 
@@ -46,17 +50,7 @@ const ids = () => useStore.getState().doc.objects.map((o) => o.id).join();
 useStore.setState({ toast: () => {} } as never);
 const reset = () => useStore.getState().setDoc({ ...emptyDoc(), objects: [obj("a"), obj("b"), obj("c")] });
 
-const files = new Map<string, string>();
-const store: PrefsStore = {
-  read: async (n) => files.get(n) ?? null,
-  write: async (n, x) => void files.set(n, x),
-  rename: async (a, b) => void (files.set(b, files.get(a)!), files.delete(a)),
-  remove: async (n) => void files.delete(n),
-};
-const saved = () => JSON.parse(files.get("nova-prefs.json") ?? "{}").values?.[NOTICES_PREF];
-
 void (async () => {
-  loadNotices(await openPrefs(store));
   let runs = 0;
   const offFirst = registerActionReplacement({
     id: "r.optimize.design",
@@ -67,90 +61,108 @@ void (async () => {
       return { ...d, objects: [...d.objects].reverse() };
     },
   });
-  let asked: NoticeId[] = [];
-  let answer = { go: false, dontShow: false };
-  setNoticeOpener(async (id) => {
-    asked.push(id);
+  let asked: [WholeAction, WholeOptions][] = [];
+  let answer: WholeAnswer = "cancelled";
+  setConfirmWholeOpener(async (action, opts) => {
+    asked.push([action, opts]);
     return answer;
   });
+  const I = it as Record<string, string>;
+  const E = en as Record<string, string>;
 
   // n.1
   reset();
   const past = useStore.getState().past?.length ?? 0;
-  check(NOTICE_OF.optimizeOrder === "optimize" && noticeShown("optimize"), "n.1 at the first start the notice is on");
-  check((await replaceAction("optimizeOrder")) === true && asked.join() === "optimize", "n.1 «Optimize design»: the notice is asked first");
+  check(CONFIRM_OF.optimizeOrder === "optimize", "n.1 «Optimise design» has the confirmation");
+  check((await replaceAction("optimizeOrder")) === true && JSON.stringify(asked) === '[["optimize",{"from":"menu"}]]', "n.1 asked first: confirmWholeDesign(\"optimize\", { from: \"menu\" })");
   check(runs === 0 && ids() === "a,b,c" && (useStore.getState().past?.length ?? 0) === past, "n.1 Cancel: nothing runs, nothing changes, no Undo step");
 
   // n.2
   reset();
   asked = [];
-  answer = { go: true, dontShow: false };
-  check((await replaceAction("optimizeOrder")) === true && runs === 1 && ids() === "c,b,a", "n.2 «Optimize»: the calculation runs and is applied");
-  check(noticeShown("optimize") && saved() === undefined, "n.2 without the box: the notice stays on, nothing saved");
+  answer = "confirmed";
+  check((await replaceAction("optimizeOrder")) === true && runs === 1 && ids() === "c,b,a" && (useStore.getState().past?.length ?? 0) === past + 2, "n.2 confirmed: the calculation runs and is applied (one Undo step)");
 
   // n.3
   reset();
   asked = [];
-  answer = { go: true, dontShow: true };
   await replaceAction("optimizeOrder");
-  check(runs === 2 && !noticeShown("optimize") && JSON.stringify(saved()) === '["optimize"]', "n.3 with the box: it runs, and core.notices.hidden = [\"optimize\"] in the settings");
-  reset();
-  asked = [];
   await replaceAction("optimizeOrder");
-  check(runs === 3 && asked.length === 0 && ids() === "c,b,a", "n.3 next time: no notice, the calculation starts at once");
+  check(asked.length === 2 && runs === 3, "n.3 asked every time");
 
   // n.4
-  loadNotices(await openPrefs(store));
-  check(!noticeShown("optimize"), "n.4 the next start reads it from the settings: still hidden");
+  for (const a of ["expired", "cancelled"] as const) {
+    reset();
+    answer = a;
+    await replaceAction("optimizeOrder");
+    check(runs === 3 && ids() === "a,b,c", `n.4 "${a}": nothing runs`);
+  }
 
   // n.5
-  await setNoticeShown("optimize", true);
-  check(noticeShown("optimize") && JSON.stringify(saved()) === "[]", "n.5 turned back on: saved (none hidden)");
-  reset();
-  asked = [];
-  answer = { go: false, dontShow: false };
-  await replaceAction("optimizeOrder");
-  check(asked.join() === "optimize" && runs === 3, "n.5 the notice is asked again");
+  const dialog = src("components", "SettingsDialog.tsx");
+  check(!/NoticesRows|core\.notice\./.test(dialog) && !/loadNotices/.test(src("nova", "core", "bridge.ts")) && !existsSync(path.join(process.cwd(), "src", "nova", "core", "notices.tsx")), "n.5 no Notices section in Preferences, nothing read at start, notices.tsx gone");
+  check(!Object.keys(I).some((k) => k.startsWith("core.notice.")) && !Object.keys(E).some((k) => k.startsWith("core.notice.")), "n.5 no core.notice.* texts (no «Non mostrare più»)");
 
   // n.6
   reset();
   asked = [];
-  let release: (a: { go: boolean; dontShow: boolean }) => void = () => {};
-  setNoticeOpener(async (id) => {
-    asked.push(id);
+  let release: (a: WholeAnswer) => void = () => {};
+  setConfirmWholeOpener(async (action, opts) => {
+    asked.push([action, opts]);
     return new Promise((r) => (release = r));
   });
   const first = replaceAction("optimizeOrder");
   await new Promise((r) => setTimeout(r, 5));
   const second = await replaceAction("optimizeOrder");
-  release({ go: true, dontShow: false });
+  release("confirmed");
   await first;
   check(second === true && asked.length === 1 && runs === 4, "n.6 asked again while the window is open: ignored, one calculation");
 
   // n.7
-  const keys = ["title", "text", "go", "pref", "pref_title"].map((k) => `core.notice.optimize.${k}`).concat(["core.notice.cancel", "core.notice.dont_show", "core.notice.where", "core.notice.section", "core.notice.section_hint"]);
-  const I = it as Record<string, string>;
-  const E = en as Record<string, string>;
-  check(keys.every((k) => I[k] && E[k]), "n.7 every text in Italian and English");
-  check(I["core.notice.optimize.text"].includes("può durare a lungo") && I["core.notice.dont_show"] === "Non mostrare più questo avviso" && I["core.notice.where"].includes("Preferenze ▸ Aspetto ▸ Avvisi"), "n.7 the Italian text: long, «Non mostrare più», where to turn it back on");
-  const win = renderToStaticMarkup(createElement(NoticeWindow, { id: "optimize", onAnswer: () => {} }));
-  check(win.includes('type="checkbox"') && !win.includes("checked") && win.includes('data-nova-anchor="core.notice.go"') && win.includes('data-nova-anchor="core.notice.cancel"'), "n.7 the window: the box unticked, Cancel and Optimize");
-  const rowOn = renderToStaticMarkup(createElement(NoticesRows));
-  await setNoticeShown("optimize", false);
-  const rowOff = renderToStaticMarkup(createElement(NoticesRows));
-  check(rowOn.includes('aria-pressed="true"') && rowOff.includes('aria-pressed="false"'), "n.7 Preferences ▸ Appearance ▸ Notices: the switch shows whether the notice is on");
-  const dialog = src("components", "SettingsDialog.tsx");
-  const appearance = dialog.slice(dialog.indexOf("function Appearance()"), dialog.indexOf("function CanvasPrefs()"));
-  check(/<NoticesRows \/>/.test(appearance) && /core\.notice\.section/.test(appearance), "n.7 the rows are in Preferences ▸ Appearance, section Notices");
-  check(/loadNotices\(p\)/.test(src("nova", "core", "bridge.ts")), "n.7 the settings are read at start");
+  const keys = Object.keys(I).filter((k) => k.startsWith("core.confirm.") || k.startsWith("core.deoptimize."));
+  check(keys.length === 14 && keys.every((k) => I[k] && E[k]) && Object.keys(E).filter((k) => k.startsWith("core.confirm.") || k.startsWith("core.deoptimize.")).length === 14, "n.7 every text in Italian and English");
+  check(
+    I["core.confirm.band"] === "Cambia tutto il disegno" &&
+      I["core.confirm.optimize.text"] === "Ottimizza riordina e cambia tutto il disegno. Si può tornare indietro con De-ottimizza o Annulla." &&
+      I["core.confirm.deoptimize.text"] === "Il disegno torna com'era prima dell'ottimizzazione. Si può tornare indietro con Annulla." &&
+      I["core.confirm.band_lost"] === "Le modifiche dopo l'ottimizzazione si perdono" &&
+      I["core.confirm.deoptimize.text_lost"] === "Si torna al disegno di prima dell'ottimizzazione: le modifiche fatte dopo si perdono (Annulla le riporta)." &&
+      I["core.confirm.ask"] === "Procedere?" &&
+      I["core.confirm.optimize.time"].startsWith("Il calcolo può durare a lungo"),
+    "n.7 the Italian texts of the mockups (contenuti c449bdc), and the time sentence",
+  );
+  const winOpt = renderToStaticMarkup(createElement(ConfirmWholeWindow, { action: "optimize", onAnswer: () => {} }));
+  const bandAt = winOpt.indexOf("⚠"), textAt = winOpt.indexOf(coreT("core.confirm.optimize.text")), timeAt = winOpt.indexOf(coreT("core.confirm.optimize.time")), askAt = winOpt.indexOf(coreT("core.confirm.ask"));
+  check(bandAt > 0 && bandAt < textAt && textAt < timeAt && timeAt < askAt && winOpt.includes(coreT("core.confirm.band")) && !winOpt.includes('type="checkbox"'), "n.7 «Optimise»: band, text, the time it can take, «Procedere?»; no box");
+  check(/class="btn primary" data-nova-anchor="core\.confirm\.optimize\.go"/.test(winOpt) && /class="btn" data-nova-anchor="core\.confirm\.cancel"/.test(winOpt), "n.7 «Optimise» is the main button");
+  const winDe = renderToStaticMarkup(createElement(ConfirmWholeWindow, { action: "deoptimize", onAnswer: () => {} }));
+  check(winDe.includes(coreT("core.confirm.band")) && winDe.includes(coreT("core.confirm.deoptimize.text")) && !winDe.includes(coreT("core.confirm.optimize.time")) && /class="btn primary" data-nova-anchor="core\.confirm\.deoptimize\.go"/.test(winDe), "n.7 «De-optimise»: band, its text, no time sentence");
+  const winLost = renderToStaticMarkup(createElement(ConfirmWholeWindow, { action: "deoptimize", opts: { editedSince: true }, onAnswer: () => {} }));
+  check(winLost.includes(coreT("core.confirm.band_lost")) && winLost.includes(coreT("core.confirm.deoptimize.text_lost")) && /class="btn primary" data-nova-anchor="core\.confirm\.cancel"/.test(winLost) && wholeTexts("deoptimize", { editedSince: true }).safe && !wholeTexts("optimize", { editedSince: true }).safe, "n.7 «De-optimise» after changes: they are lost, Cancel is the main button");
+  check(E["core.confirm.optimize.title"] === "Optimise design" && E["core.confirm.deoptimize.go"] === "De-optimise" && E["core.confirm.cancel"] === "Cancel" && E["core.confirm.ask"] === "Continue?", "n.7 British English: Optimise / De-optimise / Cancel / Continue?");
 
   // n.8
-  const callers = ["lib/actions.ts", "nova/optimizer/install.ts", "nova/optimizer/commands.ts", "nova/core/commands.ts"].filter((f) => /askNotice/.test(src(...f.split("/"))));
-  check(callers.length === 0 && /askNotice\(notice\)/.test(src("nova", "core", "actionReplacement.ts")), "n.8 only the replaced action asks; commands and the calculation are untouched");
+  check(expiryOf(undefined) === null && expiryOf("menu") === null && expiryOf("assistant") === EXPIRE_AFTER && expiryOf("bridge") === EXPIRE_AFTER && EXPIRE_AFTER === 120000, "n.8 from the menu no time limit; from the Assistant and the bridge 2 minutes");
+  setConfirmWholeOpener(null);
+  let optimised = false;
+  const deRuns: string[] = [];
+  const offDe = registerDeoptimize({ isOptimized: () => optimised, run: async () => void deRuns.push("run") });
+  let twice = false;
+  try {
+    registerDeoptimize({ isOptimized: () => true, run: async () => {} });
+  } catch {
+    twice = true;
+  }
+  check(twice, "n.8 registerDeoptimize: a second registration is refused");
+  const barPlain = renderToStaticMarkup(createElement(OptimiseBarButton));
+  optimised = true;
+  const barDe = renderToStaticMarkup(createElement(OptimiseBarButton));
+  check(!barPlain.includes("core.deoptimize.button") && barDe.includes('data-nova-anchor="core.deoptimize.button"') && barDe.includes(coreT("core.deoptimize.button")) && barDe.includes("var(--warning-text)") && deoptimizeFor(useStore.getState().doc) !== null, "n.8 the bar: «Optimise» as before, «De-optimise» in another colour on an optimised design");
+  offDe();
+  check(deoptimizeFor(useStore.getState().doc) === null && /<OptimiseBarButton \/>/.test(src("components", "Bars.tsx")), "n.8 nothing registered: «Optimise»; the button is in the bar");
 
   // n.9
   offFirst();
-  await setNoticeShown("optimize", false);
   let gate: (d: unknown) => void = () => {};
   let signal: AbortSignal | undefined;
   let mode: "ok" | "fail" = "ok";
@@ -176,7 +188,7 @@ void (async () => {
   let past9 = useStore.getState().past?.length ?? 0;
   let job = replaceAction("optimizeOrder");
   await new Promise((r) => setTimeout(r, 5));
-  check(PROGRESS_OF.optimizeOrder === "core.progress.optimize.title" && windows.length === 1 && windows[0].title === coreT("core.progress.optimize.title") && !windows[0].closed, "n.9 with the notice off too: «Ottimizzazione in corso…» / «Optimizing…» is open while it computes");
+  check(PROGRESS_OF.optimizeOrder === "core.progress.optimize.title" && windows.length === 1 && windows[0].title === coreT("core.progress.optimize.title") && !windows[0].closed, "n.9 once confirmed: «Ottimizzazione in corso…» / «Optimizing…» is open while it computes");
   gate(null);
   await job;
   check(windows[0].closed && ids() === "c,b,a" && (useStore.getState().past?.length ?? 0) === past9 + 1, "n.9 at the end the window closes by itself and the result is applied (one Undo step)");
@@ -211,9 +223,9 @@ void (async () => {
 
   // n.12
   check(
-    I["core.notice.optimize.text"] === "Il programma ricalcola l'ordine di cucitura di tutto il disegno. Il calcolo può durare a lungo, anche alcuni minuti su un disegno grande. Durante il calcolo il disegno non si può modificare; puoi interromperlo in qualsiasi momento." &&
-      E["core.notice.optimize.text"] === "The program works out the stitch order of the whole design again. The calculation can take a long time, even a few minutes on a large design. While it runs the design cannot be changed; you can stop it at any time.",
-    "n.12 the notice's text as decided (rev 1971)",
+    I["core.confirm.optimize.time"] === "Il calcolo può durare a lungo, anche alcuni minuti su un disegno grande. Durante il calcolo il disegno non si può modificare; puoi interromperlo in qualsiasi momento." &&
+      E["core.confirm.optimize.time"] === "The calculation can take a long time, even a few minutes on a large design. While it runs the design cannot be changed; you can stop it at any time.",
+    "n.12 the time sentence as decided (rev 1971), now in the confirmation (rev 2034)",
   );
   check(I["core.progress.optimize.title"] === "Ottimizzazione in corso…" && E["core.progress.optimize.title"] === "Optimising…" && I["core.progress.stop"] === "Interrompi" && E["core.progress.stop"] === "Stop", "n.12 «Ottimizzazione in corso…» / «Optimising…», «Interrompi» / «Stop»");
   check(/optimizeDesignAInWorker\(doc, \{ rounds: 150, tries: 400 \}, ctx\?\.signal\)/.test(src("nova", "optimizer", "install.ts")) && /signal\?\.addEventListener\("abort"/.test(src("nova", "optimizer", "stradaAClient.ts")) && /\.finally\(\(\) => w\.terminate\(\)\)/.test(src("nova", "optimizer", "stradaAClient.ts")), "n.12 r's worker gets the signal and is ended on Stop; its calculation unchanged");
@@ -227,7 +239,7 @@ void (async () => {
 
   // n.14
   check(
-    E["core.notice.optimize.title"] === "Optimise design" && E["core.notice.optimize.go"] === "Optimise" && E["core.notice.optimize.pref"] === "Before «Optimise design»" && E["core.progress.stopped"] === "Optimisation stopped: the design has not changed." && E["core.machine.optimizer"] === "Path optimiser",
+    E["core.confirm.optimize.title"] === "Optimise design" && E["core.confirm.optimize.go"] === "Optimise" && E["core.progress.stopped"] === "Optimisation stopped: the design has not changed." && E["core.machine.optimizer"] === "Path optimiser",
     "n.14 British English in module 0's texts",
   );
   check(!Object.values(E).some((x) => /optimiz/i.test(x)), "n.14 no «optimiz…» left in module 0's English");

@@ -1,5 +1,5 @@
 import { MoveHorizontal, Route, SlidersHorizontal } from "lucide-react";
-import { Digitize, Fabric as FabricIcon, Hoop, PullCompensation, RowSpacing, SewOrder, Spool, StitchAngle, StitchFill, StitchLength, StitchRunning, StitchSatin, Underlay } from "../icons/stitch";
+import { Digitize, Fabric as FabricIcon, Hoop, PullCompensation, RowSpacing, Spool, StitchAngle, StitchFill, StitchLength, StitchRunning, StitchSatin, Underlay } from "../icons/stitch";
 import { TOOL_ICONS } from "../icons/toolIcons";
 import { autoRouteSatins, autoRouteSelection } from "../lib/autoRoute";
 import { openRoute } from "./RouteDialog";
@@ -10,7 +10,8 @@ import { BuilderToolBar, GuidesToolBar, NodeToolBar, ToolOptionsBar } from "./To
 import { TextBar, useSelectedTextGroup } from "./Lettering";
 import { ConvertMenuButton } from "./ConvertTools";
 import { ArrowLeftRight, Circle, CircleCheck, Import, Layers3 } from "lucide-react";
-import { importFile, optimizeOrder } from "../lib/actions";
+import { importFile } from "../lib/actions";
+import { OptimiseBarButton } from "../nova/core/OptimiseBarButton";
 import { normAngle } from "../lib/geometry";
 import { FABRICS } from "../lib/materials";
 import { HOOP_GROUPS, HOOPS, hoopIndex, hoopOf } from "../lib/hoops";
@@ -122,9 +123,8 @@ export function TitleBar() {
           {t(b.label)}
         </button>
       ))}
-      <button className="btn ghost" onClick={optimizeOrder} title={t("filum.barre.reorder_to_minimise_colour_changes")}>
-        <SewOrder size={14} />{t("filum.barre.optimise")}
-      </button>
+      {/* NOVAstitch (rev 2034): «Optimise», or «De-optimise» in another colour on an optimised design */}
+      <OptimiseBarButton />
       <button className="btn primary" onClick={() => setDialog("export")}>
         {t("filum.barre.export")}
       </button>
