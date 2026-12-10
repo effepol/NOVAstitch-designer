@@ -109,7 +109,10 @@ const STEP = 1; // mm between nodes along a column
 const MOVE_NEAR = 0.3; // rev 1980/2016 (cases 7–11): a cut this near a node of the column moves the node instead
 // mm: «Cucitura dritta fino a» (machine.sewThrough) when the design has none (rev 1999: stradaA reads the design's, p.sewThrough)
 const TRIM_BASE = 3;
-const NODE_TOL = 0.01; // column ends this close are one node
+/** Without them in the parameters: rounds, walks per round, rounds without a better one before stopping, candidates
+ *  checked on the real plan (the technical report says the ones used, rev 2018). */
+export const ROUNDS_BASE = 30, TRIES_BASE = 40, STALL_BASE = 20, CANDIDATES_BASE = 12;
+export const NODE_TOL = 0.01; // column ends this close are one node
 const TOL = 0.9; // a column's end this close to another's middle cuts it there
 const RUNLEN = 2; // mm: the longest stitch of a passage
 const JOINT = 0.35; // at a joint the visit sewn first reaches one row past it
@@ -1114,7 +1117,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     };
     let best: Walk | null = null, bestTry = 0;
     const worse = (a: Walk, b: Walk) => a.long.size > b.long.size || (a.long.size === b.long.size && a.under.size > b.under.size);
-    for (let k = 0; k < (p.tries ?? 40); k++) {
+    for (let k = 0; k < (p.tries ?? TRIES_BASE); k++) {
       // a walk that cannot beat the best so far is not judged to the end (module s): it would not be kept anyway
       const bound: Bound = best ? { long: best.long.size, under: best.under.size } : undefined;
       const r: Walk | null = k % 2 === 1 ? ordered(bound) : euler(sFix === null && k % 2 ? Eend : S, k > 1, bound);
@@ -1171,8 +1174,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   let rounds = 0, still = 0;
   // for s (velocità): per round, the try its walk came from and its criterion; where the best was found
   const roundsLog: { round: number; try: number; key: number[]; best: boolean }[] = [];
-  const lastLate = new Map<string, number>(), MEM = p.memory ?? 1, STALL = p.stall ?? 20;
-  for (let r = 0; r < (p.rounds ?? 30); r++) {
+  const lastLate = new Map<string, number>(), MEM = p.memory ?? 1, STALL = p.stall ?? STALL_BASE;
+  for (let r = 0; r < (p.rounds ?? ROUNDS_BASE); r++) {
     const s = solve(LATE);
     all.push(s);
     rounds++;
@@ -1356,7 +1359,7 @@ function designOnce(
       if (u && u.length && mine.some((o) => underlays.has(o.id))) start = u[u.length - 1];
     }
     for (const m of lettered.length ? lettersMaps(lettered) ?? [] : []) for (const j of m.joints) joints.push({ a: j.a, b: j.b, at: j.at });
-    const r = satins.length || fills.length ? stradaA(satins, { ...opts, joints, start, centres, fills, later, candidates: opts.planOf ? (opts.candidates ?? 12) : 1 }) : null;
+    const r = satins.length || fills.length ? stradaA(satins, { ...opts, joints, start, centres, fills, later, candidates: opts.planOf ? (opts.candidates ?? CANDIDATES_BASE) : 1 }) : null;
     parts.push({ fixed: out, r, satins, fills, th, made: new Map(), pick: 0 });
   }
   const objectsOf = (q: (typeof parts)[number], i: number): DesignObject[] => {

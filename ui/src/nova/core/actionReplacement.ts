@@ -12,8 +12,11 @@
 // - While it computes, a message says so (after BUSY_AFTER ms, so a quick one shows nothing), and the
 //   same action asked again meanwhile is ignored.
 // - Nothing registered: Filum's action, exactly as before.
-// - Before a replacement with a notice (NOTICE_OF: «Optimize design», rev 1949/1968) the notice window,
-//   unless the user chose not to see it again (notices.tsx); Cancel: nothing runs.
+// - A replacement may say first that it cannot run on this design (canRun, agreement with r rev 2043: «Optimise
+//   design» on a design already optimised): its message as a toast, no confirmation, nothing runs.
+// - Before a replacement that changes the whole design (CONFIRM_OF: «Optimise design», rev 2031/2034) the
+//   confirmation (confirmWhole.tsx), always; Cancel: nothing runs. (The notice with «Don't show this again» of
+//   rev 1949/1968 is gone: rev 2034.)
 // - While a replacement with a progress window (PROGRESS_OF, rev 1971) computes, that window stays over the
 //   design (time gone by, Stop) and the design cannot be changed; it closes by itself at the end. Stop
 //   aborts the replacement (ctx.signal) and leaves the design as it is: nothing applied, no Undo step.
@@ -22,7 +25,7 @@
 import type { StitchDocument } from "../../types";
 import { useStore } from "../../store";
 import { t } from "./i18n";
-import { askNotice, noticeNeeded, type NoticeId } from "./notices";
+import { confirmWholeDesign, type WholeAction } from "./confirmWhole";
 import { openProgress } from "./progress";
 
 export type ReplaceableAction = "optimizeOrder";
@@ -34,11 +37,14 @@ export interface ActionReplacementEntry {
   action: ReplaceableAction;
   /** `ctx.signal` aborts when the user presses Stop (NOVAstitch rev 1971): the replacement may end its work. */
   run(doc: StitchDocument, ctx?: { signal: AbortSignal }): StitchDocument | null | Promise<StitchDocument | null>;
+  /** NOVAstitch (rev 2043): asked before the confirmation; a message (in the current language) when it cannot run on
+   *  this design, null when it can. */
+  canRun?(doc: StitchDocument): string | null;
 }
 
 const entries = new Map<ReplaceableAction, ActionReplacementEntry>();
-/** The notice shown before an action's replacement runs (Signor Poletti, rev 1949: the calculation can take long). */
-export const NOTICE_OF: Partial<Record<ReplaceableAction, NoticeId>> = { optimizeOrder: "optimize" };
+/** The confirmation shown before an action's replacement runs (Signor Poletti, rev 2031/2034: it changes the whole design). */
+export const CONFIRM_OF: Partial<Record<ReplaceableAction, WholeAction>> = { optimizeOrder: "optimize" };
 /** The title of the window shown while an action's replacement computes (rev 1971). */
 export const PROGRESS_OF: Partial<Record<ReplaceableAction, string>> = { optimizeOrder: "core.progress.optimize.title" };
 const running = new Set<ReplaceableAction>();
@@ -64,17 +70,23 @@ export async function replaceAction(action: ReplaceableAction): Promise<boolean>
   const e = entries.get(action);
   if (!e) return false;
   if (running.has(action)) return true;
-  // the notice only when it is shown: otherwise the design is taken at once, as before
-  const notice = NOTICE_OF[action];
-  if (notice && noticeNeeded(notice)) {
+  // a replacement that cannot run on this design says so, before any window
+  const refused = e.canRun?.(useStore.getState().doc) ?? null;
+  if (refused) {
+    useStore.getState().toast(refused, "info");
+    return true;
+  }
+  // the confirmation first (from the menu or the bar: no time limit); the design is taken once it is answered
+  const confirm = CONFIRM_OF[action];
+  if (confirm) {
     running.add(action);
-    let go: boolean;
+    let answer: string;
     try {
-      go = await askNotice(notice);
+      answer = await confirmWholeDesign(confirm, { from: "menu" });
     } finally {
       running.delete(action);
     }
-    if (!go) return true;
+    if (answer !== "confirmed") return true;
   }
   const s = useStore.getState();
   const start = s.doc;

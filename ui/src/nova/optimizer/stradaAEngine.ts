@@ -8,6 +8,7 @@ import { optimizeDesignA, type DesignA, type StradaAParams } from "./stradaA";
 import { measurePlan, unsewn } from "./planMeasure";
 import { netSide, neverWorse } from "./maiPeggio";
 import { overMaxOf } from "./doc";
+import { techReportOf } from "./techReportOf";
 
 /** The engine's calls strada A needs (wasm StitchEngine). */
 export interface StradaAEngine {
@@ -44,15 +45,19 @@ export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; p
   // the net judges with the design's own limit (thresholds.overMax), the one the route was made with (rev 1987, 1989)
   const limits = { overMax: data.params?.over ?? overMaxOf(data.doc) };
   const before = netSide(measurePlan(data.doc.objects, pb, limits)), after = netSide(measurePlan(a.doc.objects, pa, limits));
-  const reds = unsewn({ objects: data.doc.objects, plan: pb }, { objects: a.doc.objects, plan: pa }).filter((x) => x.missing).map((x) => x.name);
+  const lost = unsewn({ objects: data.doc.objects, plan: pb }, { objects: a.doc.objects, plan: pa });
+  const reds = lost.filter((x) => x.missing).map((x) => x.name);
   const verdict = neverWorse(before, after, reds);
   const netMs = Date.now() - t0;
+  // the technical report (rev 2018–2019): only what is measured above, in every case
+  const tech = techReportOf({ doc: data.doc, params: data.params ?? {}, a, planBefore: pb, planAfter: pa, before, after, verdict, unsewn: lost, overMax: limits.overMax, netMs });
   return {
     ok: true as const,
     doc: a.doc,
     report: {
       before, after, verdict, overMax: limits.overMax, netMs, ms: a.ms, engineCalls: a.engineCalls + 2, corners: a.corners, outside: a.outside,
       threads: a.threads.map((t) => ({ thread: t.thread, tot: t.tot, timing: t.timing })),
+      tech,
     },
   };
 }
