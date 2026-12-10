@@ -107,5 +107,9 @@
   "core.progress.stopped": "Optimisation stopped: the design has not changed.",
   "core.anyway.title": "Optimise design",
   "core.anyway.apply": "Apply anyway",
-  "core.anyway.leave": "Leave as it is"
+  "core.anyway.leave": "Leave as it is",
+  "core.tech.title": "Technical report",
+  "core.tech.copy": "Copy",
+  "core.tech.copied": "Report copied to the clipboard.",
+  "core.tech.copy_failed": "Could not copy: select the text and copy it by hand."
 }

@@ -5,6 +5,8 @@
 use std::sync::Mutex;
 
 mod nova_files;
+// NOVAstitch (module 0, rev 2018): the computer for the technical report
+mod nova_machine;
 
 
 /// Files waiting to be opened by the editor: the ones Filum was started
@@ -65,7 +67,8 @@ pub fn run() {
             nova_files::nova_project_read,
             nova_files::nova_project_rename,
             nova_files::nova_project_remove,
-            nova_files::nova_project_list
+            nova_files::nova_project_list,
+            nova_machine::nova_machine_info
         ])
         .build(tauri::generate_context!())
         .expect("error while running Filum");
