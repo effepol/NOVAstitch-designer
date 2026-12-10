@@ -10,7 +10,10 @@
 //   confirmed → strada A's design, one Undo step;
 // - c.7 while strada A runs: «De-ottimizza» refused with "running";
 // - c.8 «mai peggio» leaves the design as it is (one column alone): no record, the design is not optimized, the bar
-//   keeps «Ottimizza».
+//   keeps «Ottimizza»;
+// - c.9 one trim more (the answer altered): «Lascia com'è» → not optimized; «Applica lo stesso» → strada A's design
+//   with its record (before), optimized, the bar says «De-ottimizza»;
+// - c.10 Stop in the progress window: nothing applied, not optimized.
 
 import { check, done } from "../core/testkit";
 import type { StitchDocument } from "../../types";
@@ -20,6 +23,9 @@ import { replaceAction } from "../core/actionReplacement";
 import { runCommandAsync, CommandError } from "../core/commands";
 import { setConfirmWholeOpener, type WholeAction, type WholeAnswer, type WholeOptions } from "../core/confirmWhole";
 import { deoptimizeFor } from "../core/optimizeButton";
+import { setAnywayOpener } from "../core/anyway";
+import { setProgressOpener } from "../core/progress";
+import { neverWorse } from "./maiPeggio";
 import { StitchEngine } from "../../wasm/pkg/filum_wasm";
 import { stradaAAnswer, type StradaAEngine } from "./stradaAEngine";
 import { install, optimizingNow } from "./install";
@@ -28,13 +34,14 @@ import { designOptimized, recordA } from "./deoptimize";
 const eng = new StitchEngine() as unknown as StradaAEngine;
 let asked = 0;
 let delay = 0;
+let tamper: ((a: ReturnType<typeof stradaAAnswer>) => ReturnType<typeof stradaAAnswer>) | null = null;
 class StandIn {
   onmessage: ((e: { data: unknown }) => void) | null = null;
   onerror: ((e: { message: string }) => void) | null = null;
   constructor(public url: URL | string) {}
   postMessage(data: { doc: StitchDocument; params: object }) {
     asked++;
-    setTimeout(() => this.onmessage?.({ data: stradaAAnswer(eng, data) }), delay);
+    setTimeout(() => this.onmessage?.({ data: (tamper ?? ((a) => a))(stradaAAnswer(eng, data)) }), delay);
   }
   terminate() {}
 }
@@ -145,6 +152,32 @@ void (async () => {
   reset();
   await runCommandAsync("r.optimize.design", {}, { source: "assistant" });
   check(s().doc === one && !designOptimized(s().doc) && !deoptimizeFor(s().doc), "c.8 the same from the Assistant");
+
+  // c.9
+  tamper = (a) => { const after = { ...a.report.after, trims: a.report.before.trims + 1 }; return { ...a, report: { ...a.report, after, verdict: neverWorse(a.report.before, after) } }; };
+  for (const yes of [false, true]) {
+    s().setDoc(doc);
+    reset();
+    let asked9 = false;
+    setAnywayOpener(async () => ((asked9 = true), yes));
+    await replaceAction("optimizeOrder");
+    await new Promise((r) => setTimeout(r, 0));
+    const d9 = s().doc;
+    if (!yes) check(asked9 && d9 === doc && !designOptimized(d9) && !deoptimizeFor(d9), "c.9 «Lascia com'è»: not optimized, the bar says «Ottimizza»");
+    else check(asked9 && d9 !== doc && designOptimized(d9) && !!recordA(d9)?.before && !!deoptimizeFor(d9), `c.9 «Applica lo stesso»: optimized with its record, the bar says «De-ottimizza» (${ids(d9)})`);
+  }
+  setAnywayOpener(null);
+  tamper = null;
+
+  // c.10
+  s().setDoc(doc);
+  reset();
+  delay = 30;
+  setProgressOpener(() => ({ close: () => {}, stopped: new Promise((r) => setTimeout(r, 5)) }));
+  await replaceAction("optimizeOrder");
+  await new Promise((r) => setTimeout(r, 40));
+  check(s().doc === doc && !designOptimized(s().doc) && !deoptimizeFor(s().doc), `c.10 Stop: nothing applied, not optimized (${toasts.map((x) => x.text).join(" | ")})`);
+  setProgressOpener(null);
 
   done("comandiA");
 })();
