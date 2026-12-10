@@ -76,7 +76,7 @@ export interface StradaAParams {
    * What the threads sewn after this one lay down (rev 1904, 1905, 1923): a passage under them is covered, whatever
    * their colour; running and triple running cover nothing. `fill`: rings of a fill (the margin kept), else a column.
    */
-  later?: { rings: Vec2[][]; fill: boolean; centre?: Vec2[] }[];
+  later?: { rings: Vec2[][]; fill: boolean; centre?: Vec2[]; rails?: [Vec2[], Vec2[]]; id?: string }[];
 }
 
 export interface StradaAResult {
@@ -204,6 +204,35 @@ function proj(q: Vec2, pl: Vec2[]): Vec2 {
     if (dd < bd) (bd = dd), (best = r);
   }
   return best;
+}
+/** The stretch of polyline P within h (arc length) each way of the point nearest q (a closed P wraps). Rev 2015. */
+function around(P: Vec2[], q: Vec2, h: number): Vec2[] {
+  let bi = 1, br = P[0], bd = Infinity;
+  for (let i = 1; i < P.length; i++) { const r = proj(q, [P[i - 1], P[i]]), dd = d2(q, r); if (dd < bd) (bd = dd), (br = r), (bi = i); }
+  const closed = P.length > 2 && d2(P[0], P[P.length - 1]) < 1e-6, n = P.length;
+  const walk = (k: number, dir: number) => {
+    const out: Vec2[] = []; let cur = br, left = h;
+    for (let guard = 0; left > 1e-9 && guard < 4 * n; guard++) {
+      if (k < 0 || k >= n) { if (!closed) break; k = dir < 0 ? n - 2 : 1; }
+      const v = P[k], L = d2(cur, v);
+      if (L >= left) { out.push([cur[0] + ((v[0] - cur[0]) * left) / L, cur[1] + ((v[1] - cur[1]) * left) / L]); break; }
+      out.push(v); left -= L; cur = v; k += dir;
+    }
+    return out;
+  };
+  return [...walk(bi - 1, -1).reverse(), br, ...walk(bi, 1)];
+}
+/** The least distance between two polylines. Rev 2015. */
+function plDist(P: Vec2[], Q: Vec2[]): number {
+  let m = Infinity;
+  for (let i = 1; i < P.length; i++) for (let j = 1; j < Q.length; j++) m = Math.min(m, segSeg(P[i - 1], P[i], Q[j - 1], Q[j]));
+  if (P.length === 1) for (let j = 1; j < Q.length; j++) m = Math.min(m, segDist(P[0], Q[j - 1], Q[j]));
+  return m;
+}
+function segSeg(a: Vec2, b: Vec2, c: Vec2, d: Vec2): number {
+  const cr = (p: Vec2, q: Vec2, r: Vec2) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+  if (cr(a, b, c) * cr(a, b, d) < 0 && cr(c, d, a) * cr(c, d, b) < 0) return 0;
+  return Math.min(segDist(a, c, d), segDist(b, c, d), segDist(c, a, b), segDist(d, a, b));
 }
 
 /** A small binary heap of (cost, node). */
@@ -356,17 +385,22 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   }
   // what later colours lay down (rev 1923), as ways the route may take under them, nothing to sew: a later column's
   // centre line, a node every STEP (the moves between them are covered: inside the column, sewn after the thread); a
-  // later fill, a hub like the thread's own fills, entered FILL_MARGIN inside its outline (rev 1951)
+  // later fill, a hub like the thread's own fills, entered FILL_MARGIN inside its outline (rev 1951).
+  // Rev 2015 (case 6 of rule 1980): a node every STEP also inside a long segment of the centre line (before, only at its
+  // vertices: a straight side of a patch's border had none, and the route could not run under it)
   const laterHubs: { h: number; rings: Vec2[][] }[] = [];
+  const laterNodes: { k: number; l: NonNullable<StradaAParams["later"]>[number] }[] = [];
   for (const l of p.later ?? []) {
     if (l.fill) { const h = nodes.push({ p: middle(l.rings[0]) }) - 1; hubSet.add(h); laterHubs.push({ h, rings: l.rings }); continue; }
     const c = l.centre;
     if (!c || c.length < 2) continue;
     let acc = 0;
-    nodes.push({ p: c[0] });
+    laterNodes.push({ k: nodes.push({ p: c[0] }) - 1, l });
     for (let q = 1; q < c.length; q++) {
-      acc += d2(c[q], c[q - 1]);
-      if (acc >= STEP || q === c.length - 1) { nodes.push({ p: c[q] }); acc = 0; }
+      const L = d2(c[q], c[q - 1]);
+      for (let t = STEP - acc; t < L - 1e-6; t += STEP) { const u = t / L; laterNodes.push({ k: nodes.push({ p: [c[q - 1][0] + (c[q][0] - c[q - 1][0]) * u, c[q - 1][1] + (c[q][1] - c[q - 1][1]) * u] }) - 1, l }); acc = -t; }
+      acc += L;
+      if (acc >= STEP - 1e-6 || q === c.length - 1) { laterNodes.push({ k: nodes.push({ p: c[q] }) - 1, l }); acc = 0; }
     }
   }
   const isHub = (i: number) => hubSet.has(i);
@@ -497,24 +531,31 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   // the two rail points of the rung through it (as the judge's exit point); between nodes of two different columns the
   // nearest pair of them counts. The moves this adds (centres farther than TRIM, rail points within it) come after the
   // others, so a design with none keeps its moves as they were, in order; between them no trim
-  const railsAt = new Map<number, { col: string; r: [Vec2, Vec2] }[]>();
+  // Rev 2015 (case 6): the later colours' columns too, with their rails; between a later column and another column the
+  // whole rails count (the stretch of each rail within STEP/2 of the rung, both sides: the point facing the letter),
+  // between two of the thread's own columns the rung points as before
+  const railsAt = new Map<number, { col: string; r: [Vec2, Vec2]; st: Vec2[][] }[]>();
   const satById = new Map(sat.map((s) => [s.id, s]));
   for (const g of segs) {
     const s = g.fill ? undefined : satById.get(g.col);
     if (!s || s.rings) continue;
     for (const k of [g.u, g.v]) {
       const l = railsAt.get(k) ?? railsAt.set(k, []).get(k)!;
-      if (!l.some((x) => x.col === g.col)) l.push({ col: g.col, r: [proj(nodes[k].p, s.x), proj(nodes[k].p, s.y)] });
+      if (!l.some((x) => x.col === g.col)) l.push({ col: g.col, r: [proj(nodes[k].p, s.x), proj(nodes[k].p, s.y)], st: [around(s.x, nodes[k].p, STEP / 2), around(s.y, nodes[k].p, STEP / 2)] });
     }
   }
+  for (const { k, l } of laterNodes) if (l.rails) (railsAt.get(k) ?? railsAt.set(k, []).get(k)!).push({ col: `L:${l.id}`, r: [proj(nodes[k].p, l.rails[0]), proj(nodes[k].p, l.rails[1])], st: [around(l.rails[0], nodes[k].p, STEP / 2), around(l.rails[1], nodes[k].p, STEP / 2)] });
   const railGap = (i: number, j: number): number => {
     let m = Infinity;
-    for (const a of railsAt.get(i) ?? []) for (const b of railsAt.get(j) ?? []) if (a.col !== b.col) for (const p of a.r) for (const q of b.r) m = Math.min(m, d2(p, q));
+    for (const a of railsAt.get(i) ?? []) for (const b of railsAt.get(j) ?? []) if (a.col !== b.col) {
+      if (a.col.startsWith("L:") || b.col.startsWith("L:")) { for (const P of a.st) for (const Q of b.st) m = Math.min(m, plDist(P, Q)); }
+      else for (const p of a.r) for (const q of b.r) m = Math.min(m, d2(p, q));
+    }
     return m;
   };
   let half = 0;
   for (const [k, l] of railsAt) for (const { r } of l) for (const q of r) half = Math.max(half, d2(nodes[k].p, q));
-  const REACH = TRIM + 2 * half;
+  const REACH = TRIM + 2 * half + STEP;
   const G2 = new Map<string, number[]>();
   const railNodes = [...railsAt.keys()].sort((x, y) => x - y);
   for (const i of railNodes) { const k = `${Math.floor(nodes[i].p[0] / REACH)},${Math.floor(nodes[i].p[1] / REACH)}`; (G2.get(k) ?? G2.set(k, []).get(k)!).push(i); }
@@ -1156,9 +1197,9 @@ function designOnce(
   // per thread: the objects that stay, and the route's candidates (made into visits and passages when asked)
   const parts: { fixed: DesignObject[]; r: StradaAResult | null; satins: DesignObject[]; fills: DesignObject[]; th: string; made: Map<number, DesignObject[]>; pick: number }[] = [];
   /** The covers an object lays down for the threads before it (rev 1923): columns and fills; running and triple nothing. */
-  const coverOf = (o: DesignObject): { rings: Vec2[][]; fill: boolean; centre?: Vec2[] } | null => {
+  const coverOf = (o: DesignObject): { rings: Vec2[][]; fill: boolean; centre?: Vec2[]; rails?: [Vec2[], Vec2[]]; id?: string } | null => {
     if (o.stitch.type === "fill") { const rings = o.paths.filter((q) => q.closed && q.nodes.length >= 3).map((q) => q.nodes.map((n) => n.p as Vec2)); return rings.length ? { rings, fill: true } : null; }
-    if (o.stitch.type === "satin") { const r = rails(o); return r ? { rings: [[...r[0], ...[...r[1]].reverse()]], fill: false, centre: centre(o) ?? undefined } : null; }
+    if (o.stitch.type === "satin") { const r = rails(o); return r ? { rings: [[...r[0], ...[...r[1]].reverse()]], fill: false, centre: centre(o) ?? undefined, rails: r, id: o.id } : null; }
     return null;
   };
   for (const [ti, th] of threads.entries()) {

@@ -8,7 +8,7 @@ import { emptyDoc } from "../../store";
 import { fillRect, planOf, satin } from "../font-creator/fontkit";
 import { optimizeDesignA, stradaA } from "./stradaA";
 import { optimizeDesign } from "./commands";
-import { asStretches, rowSnap, translate, type EngineCentre } from "./postman";
+import { asStretches, centre, rails, rowSnap, translate, type EngineCentre } from "./postman";
 import { unsewn } from "./planMeasure";
 import { optimizeDesignAWith, planWith, type StradaAEngine } from "./stradaAEngine";
 import { StitchEngine } from "../../wasm/pkg/filum_wasm";
@@ -172,6 +172,21 @@ const trimsOf = (d: StitchDocument) => Array.from(planOf(d).flags).filter((f) =>
     const trims = r.route.route.filter((it) => it.kind === "trim").length;
     check((trims > 0) === trim && r.tot.trims === (trim ? 2 : 1), `1980: rails ${gap} mm apart (centres ${2 + gap}): ${trim ? "a trim" : "no trim, a straight move"} (trims in the route ${trims}, model ${r.tot.trims}; moves on the rails ${r.timing.railMoves})`);
   }
+}
+
+// rev 2015 (case 6 of rule 1980): a later colour's column with a long straight side (two vertices, 24 mm apart) beside
+// two of the thread's columns 8 mm apart: its rails 2 mm from theirs (centres 4.5). Before, the later column had nodes
+// only at its vertices and the route could not run under it: a trim between the two. Now a node every mm and its whole
+// rails: under it, no trim between them
+{
+  const doc = design([satin("A", 2, 0, 6, 0, 2), satin("B", 14, 0, 18, 0, 2)]);
+  const L = satin("L", -2, 4.5, 22, 4.5, 3);
+  const r0 = stradaA(doc.objects, { rounds: 3, tries: 4 })!;
+  const lr = rails(L)!;
+  const later = [{ rings: [[...lr[0], ...[...lr[1]].reverse()]], fill: false, centre: centre(L)!, rails: lr, id: "L" }];
+  const r1 = stradaA(doc.objects, { rounds: 3, tries: 4, later })!;
+  const trims = (r: typeof r0) => r.route.route.filter((it) => it.kind === "trim").length;
+  check(trims(r0) === 1 && trims(r1) === 0 && r1.timing.railMoves > r0.timing.railMoves, `2015: under a later column's straight side: trims ${trims(r0)} → ${trims(r1)}, moves on the rails ${r0.timing.railMoves} → ${r1.timing.railMoves}`);
 }
 
 done("stradaA");
