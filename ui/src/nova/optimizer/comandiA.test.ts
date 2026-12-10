@@ -8,7 +8,9 @@
 // - c.5 not optimized: the reason, no confirmation (menu: message; bridge: CommandError "not_optimized");
 // - c.6 from the Assistant: the confirmation with from "assistant"; "expired" → CommandError, the worker not asked;
 //   confirmed → strada A's design, one Undo step;
-// - c.7 while strada A runs: «De-ottimizza» refused with "running".
+// - c.7 while strada A runs: «De-ottimizza» refused with "running";
+// - c.8 «mai peggio» leaves the design as it is (one column alone): no record, the design is not optimized, the bar
+//   keeps «Ottimizza».
 
 import { check, done } from "../core/testkit";
 import type { StitchDocument } from "../../types";
@@ -132,6 +134,17 @@ void (async () => {
   const c7 = await codeOf(() => runCommandAsync("r.deoptimize.design", {}, { source: "assistant" }));
   await running;
   check(c7 === "running" && !optimizingNow() && designOptimized(s().doc), `c.7 while strada A runs: «De-ottimizza» refused (${c7})`);
+
+  // c.8
+  delay = 0;
+  s().setDoc({ ...doc, objects: doc.objects.slice(0, 1) });
+  reset();
+  const one = s().doc;
+  await replaceAction("optimizeOrder");
+  check(s().doc === one && !designOptimized(s().doc) && !deoptimizeFor(s().doc) && !recordA(s().doc), `c.8 «mai peggio», left as it is: not optimized, the bar says «Ottimizza» (${toasts.map((x) => x.text).join(" | ")})`);
+  reset();
+  await runCommandAsync("r.optimize.design", {}, { source: "assistant" });
+  check(s().doc === one && !designOptimized(s().doc) && !deoptimizeFor(s().doc), "c.8 the same from the Assistant");
 
   done("comandiA");
 })();
