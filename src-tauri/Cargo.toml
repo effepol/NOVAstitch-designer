@@ -20,3 +20,12 @@ tauri-plugin-dialog = "2"
 tauri-plugin-fs = "2"
 tauri-plugin-opener = "2"
 tauri-plugin-single-instance = "2"
+# NOVAstitch (module 0, rev 2018): the technical report's computer (nova_machine.rs)
+serde = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+
+# NOVAstitch (module 0, rev 2018): the processor's model and the memory on Windows (nova_machine.rs)
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_System_Registry", "Win32_System_SystemInformation"] }

@@ -1,9 +1,11 @@
-// Module 0 — «Optimize design» in the real window (Chromium, Playwright; Signor Poletti, rev 1949/1968/1971):
-// the notice, then «Optimizing…» over the design while r's worker computes. Meanwhile nothing changes the
+// Module 0 — «Optimize design» in the real window (Chromium, Playwright; Signor Poletti, rev 1971, 2031/2034):
+// the confirmation (band «Changes the whole design», the time it can take; Cancel leaves everything as it was), then
+// «Optimizing…» over the design while r's worker computes. Meanwhile nothing changes the
 // design: keys (Delete, Ctrl+Z, Ctrl+A, Ctrl+D, Ctrl+V, arrows), the menus, the canvas, the wheel. Stop ends
 // the worker and leaves the design identical (no Undo step); at the end the window closes by itself and the
 // result is applied. r's worker runs for real; its answer is held back until the check lets it through.
-// Screenshots of the window, Italian and English, into OUT (optional).
+// «De-optimise» on the bar on an optimised design (another colour) and its window after changes.
+// Screenshots of the windows, Italian and English, into OUT (optional).
 //
 // Use (from the repository's root; first: npm run wasm):
 //   node ui/src/nova/core/avvisiApp.mjs [OUT]
@@ -74,7 +76,7 @@ try {
       });
     const texts = await page.evaluate(async () => {
       const { t } = await import("/src/nova/core/i18n.ts");
-      return { notice: t("core.notice.optimize.text"), title: t("core.progress.optimize.title"), stop: t("core.progress.stop") };
+      return { band: t("core.confirm.band"), time: t("core.confirm.optimize.time"), cancel: t("core.confirm.cancel"), title: t("core.progress.optimize.title"), stop: t("core.progress.stop") };
     });
     // one object selected: Delete, arrows and Ctrl+D would change the design
     await page.evaluate(async () => {
@@ -86,16 +88,26 @@ try {
         const A = await import("/src/lib/actions.ts");
         void A.optimizeOrder();
       });
-      await page.waitForSelector('[data-nova-anchor="core.notice.go"]', { timeout: 10000 });
+      await page.waitForSelector('[data-nova-anchor="core.confirm.optimize.go"]', { timeout: 10000 });
     };
 
-    // the notice, then Stop
-    await start();
-    check((await page.textContent(".dialog-body")).includes(texts.notice), `${lang}: the notice with the text of rev 1971`);
+    // the confirmation: Cancel leaves everything as it was
     const before = await state();
-    await page.click('[data-nova-anchor="core.notice.go"]');
+    await start();
+    const body = await page.textContent(".dialog-body");
+    check(body.includes(texts.band) && body.includes(texts.time) && !(await page.$('.dialog input[type="checkbox"]')), `${lang}: the confirmation: «⚠ ${texts.band}», the time it can take, no «Don't show again»`);
+    if (OUT) await page.screenshot({ path: path.join(OUT, `conferma-ottimizza-${lang}.png`) });
+    await page.click('[data-nova-anchor="core.confirm.cancel"]');
+    await page.waitForSelector('[data-nova-anchor="core.confirm.optimize.go"]', { state: "detached" });
+    await page.waitForTimeout(300);
+    const cancelled = await state();
+    check(cancelled.doc === before.doc && cancelled.past === before.past && !(await page.$('[data-nova-anchor="core.progress.stop"]')), `${lang}: «${texts.cancel}»: nothing runs, the design as it was, no Undo step`);
+
+    // confirmed, then Stop
+    await start();
+    await page.click('[data-nova-anchor="core.confirm.optimize.go"]');
     await page.waitForSelector('[data-nova-anchor="core.progress.stop"]', { timeout: 10000 });
-    await page.waitForSelector('[data-nova-anchor="core.notice.go"]', { state: "detached" });
+    await page.waitForSelector('[data-nova-anchor="core.confirm.optimize.go"]', { state: "detached" });
     check((await page.locator('.dialog:has([data-nova-anchor="core.progress.stop"]) h2').textContent()) === texts.title, `${lang}: «${texts.title}» over the design`);
     const t0 = await page.textContent('[data-nova-anchor="core.progress.elapsed"]');
     for (const k of ["Delete", "Backspace", "Control+z", "Control+a", "Control+d", "Control+v", "ArrowLeft", "Shift+ArrowUp"]) await page.keyboard.press(k);
@@ -126,19 +138,14 @@ try {
     await page.waitForTimeout(300);
     check((await state()).doc === before.doc, `${lang}: nothing arrives after Stop`);
 
-    // the notice off: the window all the same, closing by itself with the result
-    await page.evaluate(async () => {
-      const N = await import("/src/nova/core/notices.tsx");
-      await N.setNoticeShown("optimize", false);
-      // this run applies its result (r's net forced to «after»)
-      window.__verdict = { keep: "after", reds: [] };
-    });
-    await page.evaluate(async () => {
-      const A = await import("/src/lib/actions.ts");
-      void A.optimizeOrder();
-    });
+    // confirmed again: the window closes by itself with the result
+    // this run applies its result (r's net forced to «after»)
+    await page.evaluate(() => (window.__verdict = { keep: "after", reds: [] }));
+    await start();
+    await page.click('[data-nova-anchor="core.confirm.optimize.go"]');
     await page.waitForSelector('[data-nova-anchor="core.progress.stop"]', { timeout: 10000 });
-    check(!(await page.$('[data-nova-anchor="core.notice.go"]')), `${lang}: with the notice off, «${texts.title}» all the same`);
+    await page.waitForSelector('[data-nova-anchor="core.confirm.optimize.go"]', { state: "detached", timeout: 5000 });
+    check(!!(await page.$('[data-nova-anchor="core.progress.stop"]')), `${lang}: confirmed: «${texts.title}»`);
     await page.waitForFunction(() => window.__held.length > 0, null, { timeout: 300000 });
     const ready = await state();
     await page.evaluate(() => window.__release());
@@ -153,10 +160,8 @@ try {
     });
     const runKept = async (verdict) => {
       await page.evaluate((v) => (window.__verdict = v), verdict);
-      await page.evaluate(async () => {
-        const A = await import("/src/lib/actions.ts");
-        void A.optimizeOrder();
-      });
+      await start();
+      await page.click('[data-nova-anchor="core.confirm.optimize.go"]');
       await page.waitForFunction(() => window.__held.length > 0, null, { timeout: 300000 });
       const r = await state();
       await page.evaluate(() => window.__release());
@@ -197,6 +202,43 @@ try {
     now = await state();
     check(!(await page.$('[data-nova-anchor="core.anyway.apply"]')) && now.doc === kept.doc && now.past === kept.past, `${lang}: with a red, no window and no «${anyway.apply}»: the design as it was`);
     await page.evaluate(() => (window.__verdict = null));
+    // rev 2034: «De-optimise» on the bar, in another colour, on a design r says is optimised; its window after changes.
+    // A stand-in for r's registration (isOptimized always true): the messages of the runs above are cleared first, so
+    // that no «left as it is» from them shows beside a «De-optimise» they did not cause.
+    await page.evaluate(async () => (await import("/src/store.ts")).useStore.setState({ toasts: [] }));
+    const de = await page.evaluate(async () => {
+      const B = await import("/src/nova/core/optimizeButton.ts");
+      const C = await import("/src/nova/core/confirmWhole.tsx");
+      const { t } = await import("/src/nova/core/i18n.ts");
+      window.__deAnswers = [];
+      window.__offDe = B.registerDeoptimize({ isOptimized: () => true, run: async () => void window.__deAnswers.push(await C.confirmWholeDesign("deoptimize", { editedSince: true })) });
+      return { button: t("core.deoptimize.button"), lost: t("core.confirm.band_lost") };
+    });
+    await page.waitForSelector('[data-nova-anchor="core.deoptimize.button"]', { timeout: 5000 });
+    const deBtn = page.locator('[data-nova-anchor="core.deoptimize.button"]');
+    const deStyle = await deBtn.evaluate((b) => ({ text: b.textContent, color: getComputedStyle(b).color }));
+    const optStyle = await page.evaluate(() => getComputedStyle(document.querySelector(".btn.ghost")).color);
+    check(deStyle.text.includes(de.button) && deStyle.color !== optStyle, `${lang}: «${de.button}» on the bar, in another colour (${deStyle.color})`);
+    if (OUT) {
+      // the whole bar (1920 px wide), the button's end of it
+      await page.setViewportSize({ width: 1920, height: 800 });
+      await page.waitForTimeout(300);
+      const b = await deBtn.boundingBox();
+      const x = Math.max(0, Math.min(b.x + b.width + 160, 1920) - 760);
+      await page.screenshot({ path: path.join(OUT, `pulsante-deottimizza-${lang}.png`), clip: { x, y: 0, width: 760, height: 120 } });
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.waitForTimeout(300);
+    }
+    await deBtn.click();
+    await page.waitForSelector('[data-nova-anchor="core.confirm.deoptimize.go"]', { timeout: 5000 });
+    check((await page.textContent(".dialog-body")).includes(de.lost) && (await page.evaluate(() => document.activeElement?.getAttribute("data-nova-anchor"))) === "core.confirm.cancel", `${lang}: after changes: «${de.lost}», Cancel focused`);
+    if (OUT) await page.screenshot({ path: path.join(OUT, `conferma-deottimizza-modifiche-${lang}.png`) });
+    await page.keyboard.press("Enter");
+    await page.waitForSelector('[data-nova-anchor="core.confirm.deoptimize.go"]', { state: "detached", timeout: 5000 });
+    await page.waitForTimeout(100);
+    check((await page.evaluate(() => window.__deAnswers.join())) === "cancelled", `${lang}: Enter there = Cancel ("cancelled")`);
+    await page.evaluate(() => window.__offDe());
+    await page.waitForSelector('[data-nova-anchor="core.deoptimize.button"]', { state: "detached", timeout: 5000 });
     // the same keys with no calculation running do change the design: it was the window that held them
     await page.evaluate(async () => {
       const { useStore } = await import("/src/store.ts");
