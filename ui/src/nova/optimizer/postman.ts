@@ -771,10 +771,14 @@ function objectsOf<T extends DesignObject>(
     if (s.type === "visit") {
       const o = doc.objects[s.k];
       lastText = o;
+      // rev 2047 (Signor Poletti, 0's measure of assemble.rs:471): the user's trim, stop and forced tie only on the column's
+      // LAST visit (the engine applies them there alone, and reading them on the others misplaces their ends)
+      const last = lastOf.get(s.k) === s;
       out.push({
         ...visit(o, s, centres(o)!),
         id: `${o.id}-v${++nv}`,
         link: "join",
+        ...(last ? {} : { trimAfter: false, stopAfter: false, forceLock: undefined }),
       });
       if (cut) {
         const k = out.length - 1;
