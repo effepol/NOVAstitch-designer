@@ -336,13 +336,7 @@ export async function createOutline(opt: OutlineOptions): Promise<number> {
   return o.paths.length;
 }
 
-/** Stitch counts with and without hidden-stitch removal (for the savings readout). */
-export async function overlapSavings(doc: StitchDocument): Promise<{ before: number; after: number }> {
-  const on = { ...doc, options: { ...(doc.options ?? {}), removeOverlaps: true } } as StitchDocument;
-  const off = { ...doc, options: { ...(doc.options ?? {}), removeOverlaps: false } } as StitchDocument;
-  const [a, b] = await Promise.all([engine.planDetached(off), engine.planDetached(on)]);
-  return { before: a.stats.stitches, after: b.stats.stitches };
-}
+// NOVAstitch (module 0, contract rev 2050): overlapSavings is gone with «Remove hidden stitching»
 
 // ---------------------------------------------------------------------------
 // Groups and shape booleans

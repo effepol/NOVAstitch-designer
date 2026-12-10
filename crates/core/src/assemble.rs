@@ -1,31 +1,26 @@
 //! Turn a document into a machine stitch plan: generate every object (with a
-//! per-object cache), apply the design options (hidden-stitch removal,
-//! basting), then connect runs with lock stitches, trims, jumps, stops and
+//! per-object cache), apply the design options (basting,
+//! knockdown), then connect runs with lock stitches, trims, jumps, stops and
 //! colour changes.
 
-use std::borrow::Cow;
 use std::collections::hash_map::DefaultHasher;
 use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 
 use crate::geom::{point_in_ring, pt, Point, Rect, Ring};
-use crate::model::{thread_density_scale, Basting, CoverMode, DesignOptions, Document, Fabric, FillMethod, LockOverride, MachineSettings, Object, ObjectLink, StitchParams, SubPath, Thread, Ties};
+use crate::model::{thread_density_scale, Basting, Document, Fabric, LockOverride, MachineSettings, Object, ObjectLink, StitchParams, Thread, Ties};
 use crate::plan::{flags, Connection, ConnectionKind, Stitch, StitchPlan};
-use crate::region::{object_cover, outline, subtract_min, Cover};
+use crate::region::{object_cover, outline, Cover};
 use crate::stitches::applique::is_stop;
-use crate::stitches::fill::fill_rings;
 use crate::stitches::running::running_stitch;
 use crate::stitches::{self, Run};
 
 /// Caches generated runs keyed by a hash of the object's geometry + params +
-/// fabric + thread weight, and clipped fill shapes keyed by the objects stacked on top.
+/// fabric + thread weight.
+// NOVAstitch (module 0, contract rev 2050): no clipped shapes any more, every object is sewn whole
 #[derive(Default)]
 pub struct Engine {
     cache: HashMap<u64, Vec<Run>>,
-    clips: HashMap<u64, Option<Vec<Ring>>>,
-    lines: HashMap<u64, Option<Vec<Vec<Point>>>>,
-    /// Whether an object's shape has a part at least so wide (cover width test).
-    wide: HashMap<u64, bool>,
 }
 
 fn key(json: &str, fabric: Fabric, weight: u32) -> u64 {
@@ -34,56 +29,6 @@ fn key(json: &str, fabric: Fabric, weight: u32) -> u64 {
     (fabric as u8).hash(&mut h);
     weight.hash(&mut h);
     h.finish()
-}
-
-/// Objects whose stitching hides what lies underneath.
-fn covers_others(o: &Object) -> bool {
-    o.visible && matches!(o.stitch, StitchParams::Fill(_) | StitchParams::Satin(_) | StitchParams::Applique(_))
-}
-
-fn cover_mode(o: &Object) -> CoverMode {
-    o.hidden.map(|h| h.covers).unwrap_or_default()
-}
-
-/// Textured fills: open by nature, whatever their spacing.
-fn textured(o: &Object) -> bool {
-    matches!(&o.stitch, StitchParams::Fill(f) if matches!(f.method, FillMethod::Stipple | FillMethod::Meander | FillMethod::Hilbert | FillMethod::Cross))
-}
-
-/// Whether an object may hide what lies under it, by its kind and settings
-/// (the width test needs its shape and comes after).
-fn may_cover(o: &Object, opts: &DesignOptions) -> bool {
-    if !covers_others(o) {
-        return false;
-    }
-    let open = |spacing: f64| opts.cover_max_spacing > 0.0 && spacing > opts.cover_max_spacing + 1e-9;
-    match cover_mode(o) {
-        CoverMode::Never => false,
-        CoverMode::Always => true,
-        CoverMode::Auto => match &o.stitch {
-            StitchParams::Fill(f) => !see_through(o) && (opts.textured_covers || !textured(o)) && !open(f.row_spacing),
-            StitchParams::Satin(p) => !open(p.spacing),
-            StitchParams::Applique(_) => opts.applique_covers,
-            _ => false,
-        },
-    }
-}
-
-/// The colour layers an object is one of: the layers of a multi-colour
-/// gradient or a tartan share one shape and interleave their rows, so none of
-/// them hides another. Together they cover the shape like any fill.
-fn layer_group(o: &Object) -> Option<&str> {
-    match &o.stitch {
-        StitchParams::Fill(f) => f.gradient.as_ref().map(|g| g.group.as_str()).or(f.tartan.as_ref().map(|t| t.group.as_str())),
-        _ => None,
-    }
-}
-
-/// Fills that leave gaps for what's under them: a density ramp (colour
-/// blending puts two of them over each other) or rows that open up towards
-/// the end (end row spacing).
-fn see_through(o: &Object) -> bool {
-    matches!(&o.stitch, StitchParams::Fill(f) if f.ramp.is_some() || f.end_row_spacing > 0.0)
 }
 
 impl Engine {
@@ -138,132 +83,9 @@ impl Engine {
         r
     }
 
-    /// Whether an object has a part at least `width` mm wide (cached).
-    fn is_wide(&mut self, o: &Object, width: f64) -> bool {
-        if width <= 0.0 {
-            return true;
-        }
-        crate::prof!("hidden: is_wide (incl. key)");
-        let json = serde_json::to_string(&(&o.paths, &o.stitch, width)).unwrap_or_default();
-        let k = key(&json, Fabric::Cotton, 0);
-        if let Some(&w) = self.wide.get(&k) {
-            return w;
-        }
-        let w = {
-            crate::prof!("hidden: has_width (miss)");
-            crate::region::has_width(&object_cover(o), width)
-        };
-        if self.wide.len() > 4000 {
-            self.wide.clear();
-        }
-        self.wide.insert(k, w);
-        w
-    }
-
     /// Runs of one object as drawn (without design options).
     pub fn object_runs(&mut self, doc: &Document, index: usize) -> Vec<Run> {
         self.runs_for(&doc.objects[index], doc, None)
-    }
-
-    /// The object as it is stitched: with "remove overlaps" a fill loses the
-    /// parts hidden under objects stacked on top of it. `None` = fully hidden.
-    pub fn stitched_object<'a>(&mut self, doc: &'a Document, i: usize) -> Option<Cow<'a, Object>> {
-        self.stitched_in(doc, i, &mut Scan::new(doc))
-    }
-
-    /// Every object as it is stitched (see `stitched_object`), in one pass
-    /// over the document.
-    pub fn stitched_objects<'a>(&mut self, doc: &'a Document) -> Vec<Option<Cow<'a, Object>>> {
-        let mut scan = Scan::new(doc);
-        (0..doc.objects.len()).map(|i| self.stitched_in(doc, i, &mut scan)).collect()
-    }
-
-    /// `stitched_object` with what is known of the objects on top (their
-    /// bounds, width test and key, worked out once per document).
-    fn stitched_in<'a>(&mut self, doc: &'a Document, i: usize, scan: &mut Scan) -> Option<Cow<'a, Object>> {
-        let obj = &doc.objects[i];
-        let opts = &doc.options;
-        let lines = matches!(obj.stitch, StitchParams::Running(_)) && opts.trim_running;
-        if !opts.remove_overlaps || !(matches!(obj.stitch, StitchParams::Fill(_)) || lines) || obj.hidden.is_some_and(|h| h.keep) {
-            return Some(Cow::Borrowed(obj));
-        }
-        crate::prof!("hidden: stitched_object");
-        let b = scan.bounds(doc, i);
-        // a colour layer isn't hidden by its own group, and a group covers once (by its first layer)
-        let own = layer_group(obj);
-        let mut groups: Vec<&str> = Vec::new();
-        let mut above: Vec<usize> = Vec::new();
-        // a line the next line (a satin column or running line in the same
-        // thread) sews over right away is its way there, under it (a routed
-        // underpath): taking it out would leave a jump and a trim in its place
-        let next = (i + 1..doc.objects.len()).find(|&j| doc.objects[j].visible);
-        let underpath = |j: usize| {
-            lines && Some(j) == next && matches!(doc.objects[j].stitch, StitchParams::Satin(_) | StitchParams::Running(_)) && doc.same_spool(&obj.thread, &doc.objects[j].thread)
-        };
-        for j in i + 1..doc.objects.len() {
-            if underpath(j) || !(scan.may_cover(doc, j) && scan.bounds(doc, j).intersects(&b)) {
-                continue;
-            }
-            match layer_group(&doc.objects[j]) {
-                Some(g) if Some(g) == own || groups.contains(&g) => continue,
-                Some(g) => groups.push(g),
-                None => {}
-            }
-            above.push(j);
-        }
-        // thin objects (outlines, borders, narrow satins) don't hide what lies under them
-        let min_w = opts.cover_min_width;
-        above.retain(|&j| cover_mode(&doc.objects[j]) == CoverMode::Always || *scan.wide[j].get_or_insert_with(|| self.is_wide(&doc.objects[j], min_w)));
-        if above.is_empty() {
-            return Some(Cow::Borrowed(obj));
-        }
-        crate::prof!("hidden: key + clip");
-        let above_keys: Vec<u64> = above.iter().map(|&j| scan.key(doc, j)).collect();
-        let above: Vec<&Object> = above.iter().map(|&j| &doc.objects[j]).collect();
-        let json = serde_json::to_string(&(&obj.paths, lines, above_keys, opts.overlap_margin, opts.min_fragment)).unwrap_or_default();
-        let k = key(&json, doc.fabric, 0);
-        if lines {
-            if !self.lines.contains_key(&k) {
-                let polys: Vec<Vec<Point>> = obj
-                    .paths
-                    .iter()
-                    .map(|sp| {
-                        let mut pts = sp.flatten(0.05);
-                        if sp.closed && pts.len() > 2 {
-                            pts.push(pts[0]);
-                        }
-                        pts
-                    })
-                    .collect();
-                let covers: Vec<Cover> = above.iter().flat_map(|o| object_cover(o)).collect();
-                crate::prof!("hidden: clip_lines (miss)");
-                let cut = crate::region::clip_lines(&polys, &covers, opts.overlap_margin, 0.8);
-                if self.lines.len() > 2000 {
-                    self.lines.clear();
-                }
-                self.lines.insert(k, cut);
-            }
-            return match &self.lines[&k] {
-                None => Some(Cow::Borrowed(obj)),
-                Some(l) if l.is_empty() => None,
-                Some(l) => Some(Cow::Owned(Object { paths: l.iter().map(|p| SubPath::polyline(p, false)).collect(), ..obj.clone() })),
-            };
-        }
-        if !self.clips.contains_key(&k) {
-            crate::prof!("hidden: subtract_min (miss)");
-            let area = fill_rings(&obj.paths);
-            let covers: Vec<Cover> = above.iter().flat_map(|o| object_cover(o)).collect();
-            let clipped = subtract_min(&area, &covers, opts.overlap_margin.max(0.0), opts.min_fragment.max(0.0));
-            if self.clips.len() > 2000 {
-                self.clips.clear();
-            }
-            self.clips.insert(k, clipped);
-        }
-        match &self.clips[&k] {
-            None => Some(Cow::Borrowed(obj)),
-            Some(r) if r.is_empty() => None,
-            Some(r) => Some(Cow::Owned(Object { paths: r.iter().map(|ring| SubPath::polyline(ring, true)).collect(), ..obj.clone() })),
-        }
     }
 
     pub fn plan(&mut self, doc: &Document) -> StitchPlan {
@@ -300,14 +122,13 @@ impl Engine {
         let mut prev_obj: Option<usize> = None;
         // the object sewn last was a satin turned to end where this one starts
         let mut after_exit = false;
-        let mut scan = Scan::new(doc);
         for i in 0..doc.objects.len() {
             if !doc.objects[i].visible {
                 continue;
             }
-            let Some(obj) = self.stitched_in(doc, i, &mut scan) else { continue };
-            // cut by what lies on top: with "keep underlay" the full underlay stays under it
-            let keep_under = doc.options.keep_underlay && matches!(obj, Cow::Owned(_)) && matches!(obj.stitch, StitchParams::Fill(_));
+            // NOVAstitch (module 0, contract rev 2050): every object is sewn whole, «Remove hidden stitching»
+            // (removeOverlaps and its settings) is read and ignored
+            let obj = &doc.objects[i];
             // NOVAstitch («b parte 3»): the automatic start is a hint apart, not the object's start,
             // so only a start the user set asks for the new start rules
             let near = match (obj.start, prev) {
@@ -317,20 +138,14 @@ impl Engine {
                 (None, Some(p)) if starts_near(&obj.stitch) => Some(pt((p.x * 2.0).round() / 2.0, (p.y * 2.0).round() / 2.0)),
                 _ => None,
             };
-            let ends = linked_ends(doc, i, &obj, prev_obj.map(|j| &doc.objects[j]), prev).map(|(entry, exit)| {
+            let ends = linked_ends(doc, i, obj, prev_obj.map(|j| &doc.objects[j]), prev).map(|(entry, exit)| {
                 if entry.is_none() && exit.is_some() {
                     leaving.push(i);
                 }
                 // kept as before: started near where the object before it ended
                 (entry, exit, if entry.is_none() && keep.contains(&i) { near } else { None })
             });
-            let mut runs: Vec<Run> = self.runs_linked(&obj, doc, near, ends).into_iter().filter(|r| !r.is_empty()).collect();
-            if keep_under {
-                let full = Object { start: obj.start, ..doc.objects[i].clone() };
-                let (under, _) = split_underlay(self.runs_for(&full, doc, near));
-                let (_, top) = split_underlay(runs);
-                runs = splice_underlay(&full, under, top);
-            }
+            let runs: Vec<Run> = self.runs_linked(obj, doc, near, ends).into_iter().filter(|r| !r.is_empty()).collect();
             if let Some(&(q, _)) = runs.last().and_then(|r| r.last()) {
                 prev = Some(q);
             }
@@ -351,112 +166,6 @@ impl Engine {
         prefix.extend(knock);
         (assemble_basted(doc, &items, &prefix, thread, basting), leaving)
     }
-}
-
-/// What hidden-stitch removal asks of every object on top of a fill, worked
-/// out once per document instead of once per fill under it: its bounds,
-/// whether it may hide what's under it, its width test and a key of its
-/// shape and stitching.
-struct Scan {
-    bounds: Vec<Option<Rect>>,
-    covers: Vec<Option<bool>>,
-    wide: Vec<Option<bool>>,
-    keys: Vec<Option<u64>>,
-}
-
-impl Scan {
-    fn new(doc: &Document) -> Scan {
-        let n = doc.objects.len();
-        Scan { bounds: vec![None; n], covers: vec![None; n], wide: vec![None; n], keys: vec![None; n] }
-    }
-    fn bounds(&mut self, doc: &Document, j: usize) -> Rect {
-        *self.bounds[j].get_or_insert_with(|| doc.objects[j].bounds())
-    }
-    fn may_cover(&mut self, doc: &Document, j: usize) -> bool {
-        *self.covers[j].get_or_insert_with(|| may_cover(&doc.objects[j], &doc.options))
-    }
-    fn key(&mut self, doc: &Document, j: usize) -> u64 {
-        *self.keys[j].get_or_insert_with(|| {
-            let o = &doc.objects[j];
-            key(&serde_json::to_string(&(&o.paths, &o.stitch)).unwrap_or_default(), Fabric::Cotton, 0)
-        })
-    }
-}
-
-/// Runs split into the underlay and the rest (a run that changes over is cut there).
-fn split_underlay(runs: Vec<Run>) -> (Vec<Run>, Vec<Run>) {
-    let (mut under, mut top) = (Vec::new(), Vec::new());
-    for run in runs {
-        let mut cur: Run = Vec::new();
-        let mut is_under = None;
-        for s in run {
-            let u = s.1 & flags::UNDERLAY != 0;
-            if is_under.is_some_and(|x| x != u) {
-                let done = std::mem::take(&mut cur);
-                if is_under == Some(true) {
-                    under.push(done)
-                } else {
-                    top.push(done)
-                }
-            }
-            is_under = Some(u);
-            cur.push(s);
-        }
-        if !cur.is_empty() {
-            if is_under == Some(true) {
-                under.push(cur)
-            } else {
-                top.push(cur)
-            }
-        }
-    }
-    (under, top)
-}
-
-/// The full underlay of a fill and the top stitching of what's left of it
-/// ("keep underlay"), sewn as one: the clipped fill's own way from its
-/// (clipped) underlay to the top goes, and the needle travels from the end
-/// of the full underlay to the first top stitch inside the full shape,
-/// under the stitching to come — no tie-off, trim and jump inside the object.
-fn splice_underlay(full: &Object, mut under: Vec<Run>, mut top: Vec<Run>) -> Vec<Run> {
-    under.retain(|r| !r.is_empty());
-    if under.is_empty() {
-        return top.into_iter().filter(|r| !r.is_empty()).collect();
-    }
-    // the clipped fill's travel from its own underlay's end
-    if let Some(first) = top.first_mut() {
-        let lead = first.iter().take_while(|s| s.1 & flags::TRAVEL != 0).count();
-        if lead < first.len() {
-            first.drain(..lead);
-        }
-    }
-    top.retain(|r| !r.is_empty());
-    let (Some(last), Some(first)) = (under.last_mut(), top.first()) else { return under.into_iter().chain(top).collect() };
-    let (a, b) = (last[last.len() - 1].0, first[0].0);
-    let travel = match &full.stitch {
-        StitchParams::Fill(f) => f.travel_length,
-        _ => 3.0,
-    };
-    let rings = fill_rings(&full.paths);
-    if let Some(path) = crate::stitches::fill::travel_path(&rings, a, b) {
-        for q in running_stitch(&path, travel.max(0.5), 0.1).into_iter().skip(1) {
-            if last.last().is_some_and(|s| s.0.dist(q) < 1e-6) {
-                continue;
-            }
-            last.push((q, flags::TRAVEL));
-        }
-        let mut it = top.into_iter();
-        let first = it.next().unwrap_or_default();
-        for s in first {
-            if last.last().is_some_and(|x| x.0.dist(s.0) < 1e-6) {
-                continue;
-            }
-            last.push(s);
-        }
-        under.extend(it);
-        return under;
-    }
-    under.into_iter().chain(top).collect()
 }
 
 /// NOVAstitch (module 0, contract rev 1887 «Il satin parte dove arriva il collegamento»):
@@ -1220,170 +929,30 @@ mod tests {
         assert!((st.bobbin_m * 1000.0 - (len / 2.0 + cut)).abs() < 1e-6);
     }
 
+    // NOVAstitch (module 0, contract rev 2050): «Remove hidden stitching» is gone: a design with the
+    // option on (and every setting that went with it) is sewn whole, stitch for stitch as with it off
     #[test]
-    fn remove_overlaps_saves_stitches() {
+    fn hidden_stitching_is_always_sewn() {
         let fill = StitchParams::Fill(FillParams { underlay: false, ..Default::default() });
-        let mut d = doc(vec![obj("a", square(0.0, 0.0, 30.0), fill.clone()), obj("b", square(5.0, 5.0, 20.0), fill)]);
-        // the lower 30 mm square loses the 20 mm square on top (minus the margin)
-        let lower = |p: &StitchPlan| p.stitches.iter().filter(|s| s.is_stitch() && s.object == 0).count();
-        let full = lower(&Engine::new().plan(&d));
-        d.options.remove_overlaps = true;
-        let mut eng = Engine::new();
-        let clipped = lower(&eng.plan(&d));
-        // (61 % of the area: the frame's four sections turn twice as often)
-        assert!(clipped < full * 85 / 100, "{clipped} vs {full}");
-        // 900 mm² minus the cover shrunk by the 0.6 mm margin (18.8² mm²)
-        let shape = eng.stitched_object(&d, 0).unwrap();
-        let area = crate::geom::rings_area(&fill_rings(&shape.paths));
-        assert!((area - (900.0 - 18.8 * 18.8)).abs() < 12.0, "area {area}");
-    }
-
-    #[test]
-    fn colour_layers_do_not_hide_each_other() {
-        use crate::model::GradientParams;
-        let layer = |n: u32, group: &str| StitchParams::Fill(FillParams { underlay: false, gradient: Some(GradientParams { layer: n, group: group.into(), ..Default::default() }), ..Default::default() });
-        // a two-colour gradient over a plain fill, then a second gradient over the first
-        let base = StitchParams::Fill(FillParams { underlay: false, ..Default::default() });
-        let mut d = doc(vec![
-            obj("under", square(5.0, 5.0, 10.0), base),
-            obj("g1", square(0.0, 0.0, 30.0), layer(0, "g")),
-            obj("g2", square(0.0, 0.0, 30.0), layer(1, "g")),
+        let line = StitchParams::Running(Default::default());
+        let off = doc(vec![
+            obj("a", square(0.0, 0.0, 30.0), fill.clone()),
+            obj("l", vec![SubPath::polyline(&[pt(2.0, 15.0), pt(28.0, 15.0)], false)], line),
+            obj("b", square(5.0, 5.0, 20.0), fill.clone()),
+            obj("c", square(40.0, 0.0, 10.0), fill.clone()),
+            obj("d", square(38.0, -2.0, 14.0), fill),
         ]);
-        d.options.remove_overlaps = true;
-        d.options.overlap_margin = 0.0;
-        let mut eng = Engine::new();
-        // every layer of the gradient is stitched in full
-        for i in 1..3 {
-            let shape = eng.stitched_object(&d, i).unwrap();
-            assert!(matches!(shape, Cow::Borrowed(_)), "layer {i} is not clipped");
-        }
-        // what lies under the whole gradient is still hidden
-        assert!(eng.stitched_object(&d, 0).is_none(), "the fill under the gradient is hidden");
-
-        // colour blending: two fills with opposite ramps over each other
-        let ramp = |a: f64| StitchParams::Fill(FillParams { underlay: false, ramp: Some(crate::model::DensityRamp { from: [0.0, 0.0], to: [a, 0.0], ..Default::default() }), ..Default::default() });
-        let d2 = Document { options: d.options.clone(), ..doc(vec![obj("a", square(0.0, 0.0, 30.0), ramp(30.0)), obj("b", square(0.0, 0.0, 30.0), ramp(-30.0))]) };
-        assert!(matches!(Engine::new().stitched_object(&d2, 0), Some(Cow::Borrowed(_))), "a blend layer keeps its stitches");
-    }
-
-    /// A 30 mm fill under `top`, hidden stitching removed without a margin.
-    fn under(top: Object) -> Document {
-        let fill = StitchParams::Fill(FillParams { underlay: false, ..Default::default() });
-        let mut d = doc(vec![obj("under", square(0.0, 0.0, 30.0), fill), top]);
-        d.options.remove_overlaps = true;
-        d.options.overlap_margin = 0.0;
-        d
-    }
-    fn is_cut(d: &Document) -> bool {
-        matches!(Engine::new().stitched_object(d, 0), Some(Cow::Owned(_)) | None)
-    }
-
-    #[test]
-    fn thin_objects_do_not_hide_what_is_under_them() {
-        // a 1 mm wide strip of fill over the square: an outline, not a cover
-        let strip = vec![SubPath::polyline(&[pt(5.0, 5.0), pt(25.0, 5.0), pt(25.0, 6.0), pt(5.0, 6.0)], true)];
-        let fill = StitchParams::Fill(FillParams { underlay: false, ..Default::default() });
-        let mut d = under(obj("strip", strip, fill));
-        assert!(!is_cut(&d), "1 mm is under the 1.5 mm cover width");
-        d.options.cover_min_width = 0.5;
-        assert!(is_cut(&d), "with a 0.5 mm cover width it hides");
-    }
-
-    #[test]
-    fn open_and_textured_fills_do_not_hide_what_is_under_them() {
-        let open = StitchParams::Fill(FillParams { underlay: false, row_spacing: 2.0, ..Default::default() });
-        let mut d = under(obj("open", square(5.0, 5.0, 20.0), open));
-        assert!(!is_cut(&d), "rows 2 mm apart are open");
-        d.options.cover_max_spacing = 3.0;
-        assert!(is_cut(&d), "unless open rows are allowed to hide");
-
-        let stipple = StitchParams::Fill(FillParams { underlay: false, method: FillMethod::Stipple, ..Default::default() });
-        let mut d = under(obj("stipple", square(5.0, 5.0, 20.0), stipple));
-        assert!(!is_cut(&d), "a texture shows what is under it");
-        d.options.textured_covers = true;
-        assert!(is_cut(&d));
-    }
-
-    #[test]
-    fn an_object_can_always_or_never_hide_and_can_keep_its_stitches() {
-        let fill = StitchParams::Fill(FillParams { underlay: false, ..Default::default() });
-        let mut top = obj("top", square(5.0, 5.0, 20.0), fill.clone());
-        let d = under(top.clone());
-        assert!(is_cut(&d));
-        top.hidden = Some(HiddenRule { covers: CoverMode::Never, keep: false });
-        assert!(!is_cut(&under(top.clone())), "never hides");
-
-        // a thin strip told to hide anyway
-        let strip = vec![SubPath::polyline(&[pt(5.0, 5.0), pt(25.0, 5.0), pt(25.0, 6.0), pt(5.0, 6.0)], true)];
-        let mut thin = obj("strip", strip, fill.clone());
-        thin.hidden = Some(HiddenRule { covers: CoverMode::Always, keep: false });
-        assert!(is_cut(&under(thin)), "always hides");
-
-        // the fill underneath keeps everything
-        let mut d = under(obj("top", square(5.0, 5.0, 20.0), fill));
-        d.objects[0].hidden = Some(HiddenRule { covers: CoverMode::Auto, keep: true });
-        assert!(!is_cut(&d), "keeps its stitches");
-    }
-
-    #[test]
-    fn small_leftovers_are_not_worth_a_jump() {
-        // the cover leaves a 1 x 30 mm strip on the left (30 mm²) and, through a hole in it, a 3 x 3 mm island
-        let fill = StitchParams::Fill(FillParams { underlay: false, ..Default::default() });
-        let mut cover = vec![SubPath::polyline(&[pt(1.0, -1.0), pt(31.0, -1.0), pt(31.0, 31.0), pt(1.0, 31.0)], true)];
-        cover.extend(square(15.0, 15.0, 3.0));
-        let mut d = under(obj("top", cover, fill));
-        d.options.min_fragment = 0.0;
-        let all = crate::geom::rings_area(&fill_rings(&Engine::new().stitched_object(&d, 0).unwrap().paths));
-        assert!((all - 39.0).abs() < 2.0, "the strip and the island: {all}");
-        d.options.min_fragment = 20.0;
-        let mut eng = Engine::new();
-        let kept = eng.stitched_object(&d, 0).unwrap();
-        let area = crate::geom::rings_area(&fill_rings(&kept.paths));
-        assert!((area - 30.0).abs() < 2.0, "only the strip is left: {area}");
-        d.options.min_fragment = 40.0;
-        assert!(Engine::new().stitched_object(&d, 0).is_none(), "and not even that");
-    }
-
-    #[test]
-    fn keep_underlay_sews_the_whole_underlay() {
-        let under_fill = StitchParams::Fill(FillParams { underlay: true, underlay_auto: false, ..Default::default() });
-        let top = StitchParams::Fill(FillParams { underlay: false, ..Default::default() });
-        let mut d = doc(vec![obj("under", square(0.0, 0.0, 30.0), under_fill), obj("top", square(0.0, 0.0, 25.0), top)]);
-        d.options.remove_overlaps = true;
-        // underlay stitches well under the 25 mm cover
-        let ul = |d: &Document| {
-            let under = |s: &&Stitch| s.x > 3.0 && s.x < 22.0 && s.y > 3.0 && s.y < 22.0;
-            Engine::new().plan(d).stitches.iter().filter(|s| s.object == 0 && s.is_stitch() && s.flags & flags::UNDERLAY != 0).filter(under).count()
-        };
-        let cut = ul(&d);
-        d.options.keep_underlay = true;
-        let kept = ul(&d);
-        assert!(cut == 0 && kept > 50, "the underlay under the cover stays: {kept} vs {cut}");
-    }
-
-    #[test]
-    fn running_stitches_under_a_cover_can_go_too() {
-        let line = vec![SubPath::polyline(&[pt(0.0, 15.0), pt(40.0, 15.0)], false)];
-        let fill = StitchParams::Fill(FillParams { underlay: false, ..Default::default() });
-        let mut d = doc(vec![obj("line", line, StitchParams::Running(RunningParams::default())), obj("top", square(10.0, 0.0, 20.0), fill)]);
-        d.options.remove_overlaps = true;
-        d.options.overlap_margin = 0.5;
-        assert!(matches!(Engine::new().stitched_object(&d, 0), Some(Cow::Borrowed(_))), "lines stay unless asked");
-        d.options.trim_running = true;
-        let cut = Engine::new().stitched_object(&d, 0).unwrap().into_owned();
-        assert_eq!(cut.paths.len(), 2, "a piece on each side of the cover");
-        let xs: Vec<f64> = cut.paths.iter().flat_map(|p| p.nodes.iter().map(|n| n.p[0])).collect();
-        assert!(xs.iter().all(|&x| x <= 10.6 || x >= 29.4), "reaching 0.5 mm under the cover: {xs:?}");
-    }
-
-    #[test]
-    fn fully_hidden_fill_is_dropped() {
-        let fill = StitchParams::Fill(FillParams { underlay: false, ..Default::default() });
-        let mut d = doc(vec![obj("a", square(5.0, 5.0, 10.0), fill.clone()), obj("b", square(0.0, 0.0, 30.0), fill)]);
-        d.options.remove_overlaps = true;
-        d.options.overlap_margin = 0.0;
-        let plan = Engine::new().plan(&d);
-        assert!(plan.stitches.iter().all(|s| s.object != 0), "object a is hidden");
+        let mut on = off.clone();
+        on.options.remove_overlaps = true;
+        on.options.trim_running = true;
+        on.options.keep_underlay = true;
+        on.options.overlap_margin = 0.0;
+        let (a, b) = (Engine::new().plan(&off), Engine::new().plan(&on));
+        assert!(a.stitches.iter().any(|s| s.object == 2), "the design has stitches");
+        assert_eq!(a.stitches.len(), b.stitches.len());
+        assert!(a.stitches.iter().zip(&b.stitches).all(|(x, y)| x.x == y.x && x.y == y.y && x.flags == y.flags && x.object == y.object), "the same stitches");
+        // and the fill under the other, all of it
+        assert!(b.stitches.iter().any(|s| s.object == 3));
     }
 
     #[test]

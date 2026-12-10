@@ -160,10 +160,8 @@ export function sampleDocument(): StitchDocument {
       pullComp: 0.25,
     }),
   ];
-  // sewn as a production badge: what lies under the objects on top is left out (the sky
-  // under the ridges, the ridge under the mountains, the mountains under the lake), with
-  // the default 0.6 mm overlap, so the fills don't stack into a stiff, heavy patch
-  return { ...emptyDoc(), name: t("filum.esempio.nome"), threads, objects, options: { ...defaultDesignOptions(), removeOverlaps: true } };
+  // NOVAstitch (module 0, contract rev 2050): sewn whole, «Remove hidden stitching» is gone
+  return { ...emptyDoc(), name: t("filum.esempio.nome"), threads, objects, options: defaultDesignOptions() };
 }
 
 export function loadSample() {

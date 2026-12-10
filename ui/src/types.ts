@@ -551,7 +551,8 @@ export type Basting = "none" | "box" | "contour";
 /** Design-wide processing applied when the stitch plan is built. */
 export interface DesignOptions {
   /** Remove stitching hidden under objects stacked on top. */
-  removeOverlaps: boolean;
+  // NOVAstitch (module 0, contract rev 2050): read and ignored (every design is sewn whole), no longer written
+  removeOverlaps?: boolean;
   /** How far a lower fill (or line) still reaches under the object on top, mm. */
   overlapMargin: number;
   /** Objects with no part this wide don't hide what's under them (outlines, thin borders), mm. */

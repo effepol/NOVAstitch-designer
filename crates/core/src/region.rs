@@ -204,76 +204,7 @@ pub fn covers_overlap(a: &[Cover], b: &[Cover]) -> bool {
     clip::area(&clip::intersect(&covers_region(a), &covers_region(b))) > 0.01
 }
 
-/// Does any part of the covers reach this wide (mm)? An outline or a thin
-/// border has no part as wide as a fill.
-pub fn has_width(covers: &[Cover], width: f64) -> bool {
-    if width <= 0.0 {
-        return true;
-    }
-    let r = covers_region(covers);
-    clip::area(&clip::offset(&r, -width / 2.0)) > 1e-6
-}
-
-/// Lines with the parts under the covers taken out; they still reach
-/// `margin` mm under a cover. Pieces shorter than `min_len` mm are dropped.
-/// `None` when nothing is hidden.
-pub fn clip_lines(lines: &[Vec<Point>], covers: &[Cover], margin: f64, min_len: f64) -> Option<Vec<Vec<Point>>> {
-    let hidden = clip::rings(&clip::offset(&covers_region(covers), -margin.max(0.0)));
-    if hidden.is_empty() {
-        return None;
-    }
-    let inside = |p: Point| crate::geom::point_in_rings(p, &hidden);
-    let mut out: Vec<Vec<Point>> = Vec::new();
-    let mut cut = false;
-    for line in lines {
-        let mut piece: Vec<Point> = Vec::new();
-        let flush = |piece: &mut Vec<Point>, out: &mut Vec<Vec<Point>>| {
-            if piece.len() >= 2 && crate::geom::polyline_length(piece) >= min_len {
-                out.push(std::mem::take(piece));
-            } else {
-                piece.clear();
-            }
-        };
-        for w in line.windows(2) {
-            let (a, b) = (w[0], w[1]);
-            let n = ((a.dist(b) / 0.2).ceil() as usize).max(1);
-            for k in 0..=n {
-                if k == 0 && !piece.is_empty() {
-                    continue;
-                }
-                let p = a.lerp(b, k as f64 / n as f64);
-                if inside(p) {
-                    cut = true;
-                    flush(&mut piece, &mut out);
-                } else {
-                    piece.push(p);
-                }
-            }
-        }
-        flush(&mut piece, &mut out);
-    }
-    if !cut {
-        return None;
-    }
-    // back to the drawn corners: drop the 0.2 mm samples on straight stretches
-    Some(out.into_iter().map(|l| simplify(&l)).collect())
-}
-
-/// Collinear points removed (the samples `clip_lines` adds).
-fn simplify(pts: &[Point]) -> Vec<Point> {
-    let mut out: Vec<Point> = Vec::with_capacity(pts.len());
-    for &p in pts {
-        if out.len() >= 2 {
-            let (a, b) = (out[out.len() - 2], out[out.len() - 1]);
-            let cross = (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
-            if cross.abs() < 1e-6 && (b.x - a.x) * (p.x - b.x) + (b.y - a.y) * (p.y - b.y) >= 0.0 {
-                out.pop();
-            }
-        }
-        out.push(p);
-    }
-    out
-}
+// NOVAstitch (module 0, contract rev 2050): has_width and clip_lines served only «Remove hidden stitching», gone
 
 /// Union of the covers grown by `offset` mm (outline / backing / basting shape).
 pub fn outline(covers: &[Cover], offset: f64, _res: f64) -> Vec<Ring> {

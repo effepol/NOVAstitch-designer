@@ -67,7 +67,6 @@
         "components/Lettering.tsx",
         "components/SatinGuides.tsx",
         "components/MulticolorSatin.tsx",
-        "components/HiddenStitching.tsx",
         "components/FabricLook.tsx",
         "components/LockPicker.tsx",
         "components/MeanderPicker.tsx",
@@ -76,8 +75,7 @@
         "components/ui.tsx",
         "components/CommandsSection.tsx",
         "components/MachineSettings.tsx",
-        "lib/layerTools.ts",
-        "lib/hiddenStitching.ts"
+        "lib/layerTools.ts"
       ],
       "schermate": [
         "pannello/",

@@ -42,7 +42,15 @@ export function forSaving(doc: StitchDocument): StitchDocument {
   // SPEC §5: version (1), threads, objects and nova always there; present ones keep their place and value
   const version = doc.version === undefined ? { version: 1 } : {};
   const objects = withLiveOrder(doc.objects);
-  return { ...version, ...doc, threads: Array.isArray(doc.threads) ? doc.threads : [], ...(objects === doc.objects ? {} : { objects }), nova: out };
+  // NOVAstitch (module 0, contract rev 2050): «Remove hidden stitching» is gone: the option of a file that has it is
+  // read and ignored, and not written again
+  const options = doc.options && "removeOverlaps" in doc.options ? { options: withoutRemoveOverlaps(doc.options) } : {};
+  return { ...version, ...doc, threads: Array.isArray(doc.threads) ? doc.threads : [], ...(objects === doc.objects ? {} : { objects }), ...options, nova: out };
+}
+
+function withoutRemoveOverlaps<T extends object>(options: T): T {
+  const { removeOverlaps: _gone, ...rest } = options as T & { removeOverlaps?: unknown };
+  return rest as T;
 }
 
 type Order = { before?: unknown; after?: unknown; [k: string]: unknown };

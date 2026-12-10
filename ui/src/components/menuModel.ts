@@ -391,8 +391,7 @@ export function buildMenus(): Record<string, MenuItem[]> {
       },
       { label: t("filum.menu.optimise_stitch_order"), icon: SewOrder, run: optimizeOrder, hint: t("filum.menu.fewer_colour_changes_jumps_and") },
       "-",
-      toggle(t("filum.menu.remove_hidden_stitching"), !!opts.removeOverlaps, () => setOpts({ removeOverlaps: !opts.removeOverlaps }), undefined, t("filum.menu.leave_out_what_lies_under")),
-      toggle(t("filum.menu.show_hidden_stitching"), s.showHidden, () => s.set({ showHidden: !s.showHidden }), undefined, t("filum.menu.mark_what_is_left_out")),
+      // NOVAstitch (module 0, contract rev 2050): «Remove hidden stitching» and «Show hidden stitching» are gone, every design is sewn whole
       {
         label: t("filum.menu.clean_up_tiny_objects"),
         run: () => {
