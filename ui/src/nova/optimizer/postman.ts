@@ -141,6 +141,11 @@ export type Centres = ((o: DesignObject) => Vec2[] | null) & { engine?: Set<stri
  */
 /** How far the study's centre may go off the engine's before the engine's is taken (mm). */
 const OFF = 0.2;
+// rev 2052 (Signor Poletti, the patch frame's corner): a visit's end on a ring's seam, when it cannot be the seam
+// itself (a start going backward, an end coming backward: the engine reads the seam point as s = 0 for a start and
+// s = total for an end, satin.rs 1847), goes this far inside its arc (mm): under the engine's END (0.01, satin.rs
+// 1842), so the engine still reads the arc (the direction) from it and takes the seam's row (at_start / at_end, 1855)
+const SEAM_HAIR = 0.005;
 
 export function engineCentres(centreOf: (id: string) => EngineCentre | null): Centres {
   const cache = new Map<string, Vec2[] | null>();
@@ -554,7 +559,7 @@ export function rowSnap(centreOf: (id: string) => EngineCentre | null) {
       // seam's row was sewn by neither: now exactly on the seam where the engine reads it on this side
       const low = proj(seam.inner) < c.total / 2; // the visit lies just after s = 0 (else just before s = total)
       const exact = low ? !seam.isTo : seam.isTo; // a start at 0 going forward, an end at total coming forward
-      s = low ? (exact ? 0 : 1e-4 * c.total) : exact ? c.total : c.total - 1e-4 * c.total;
+      s = low ? (exact ? 0 : SEAM_HAIR) : exact ? c.total : c.total - SEAM_HAIR;
     } else if (c.ring && (s < 1e-3 || s > c.total - 1e-3)) {
       // a seam end (1e-4 inside its arc): kept on its side
     } else {
