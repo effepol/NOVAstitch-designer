@@ -13,8 +13,8 @@
   "p.arg.missing": "Manca il parametro «{field}».",
   "p.arg.type": "Il parametro «{field}» deve essere {type}.",
   "p.arg.enum": "Il parametro «{field}» deve essere uno di: {values}.",
-  "p.arg.min": "Il parametro «{field}» deve essere almeno {min}.",
-  "p.arg.max": "Il parametro «{field}» deve essere al massimo {max}.",
+  "p.arg.min": "Il parametro «{field}» deve essere almeno {min}. Se il valore viene dall'utente, non correggerlo da solo: chiedigli quale vuole.",
+  "p.arg.max": "Il parametro «{field}» deve essere al massimo {max}. Se il valore viene dall'utente, non correggerlo da solo: chiedigli quale vuole.",
   "p.arg.items": "Il parametro «{field}» deve avere da {min} a {max} elementi.",
   "p.type.string": "un testo",
   "p.type.number": "un numero",
@@ -195,5 +195,7 @@
   "p.tool.nodes_outside": "Il nodo finirebbe fuori dal telaio, in [{x}, {y}] mm.",
   "p.tool.nodes_radius_smaller": "Raggio ridotto in {n} angoli perché il tratto è corto (percorso/nodo: raggio usato in mm): {list}.",
   "p.tool.nodes_radius_skipped": "{n} angoli non raccordati: tratti troppo corti o linea dritta.",
-  "p.tool.nodes_left_hoop": "«{name}» ora esce dal telaio."
+  "p.tool.nodes_left_hoop": "«{name}» ora esce dal telaio.",
+  "p.tool.order_place_too_big": "Il posto {place} non c'è: per questi oggetti l'ultimo posto è {last}.",
+  "p.refuse.ask_user": "Se il valore viene dall'utente, non correggerlo da solo: chiedigli quale vuole."
 }

@@ -87,8 +87,17 @@ const off8 = registerTool("program_status", () => {
   throw new CommandError("out_of_range", "La larghezza va da 0,5 a 12 mm.", "width");
 });
 r = await handleRequest({ id: 12, tool: "program_status", args: {} }, gate);
-check(!r.ok && r.code === "out_of_range" && r.field === "width" && r.reason === "La larghezza va da 0,5 a 12 mm.", "8 CommandError: code, field and reason as they are");
+check(
+  !r.ok && r.code === "out_of_range" && r.field === "width" && r.reason === "La larghezza va da 0,5 a 12 mm. Se il valore viene dall'utente, non correggerlo da solo: chiedigli quale vuole.",
+  "8 CommandError: code, field and reason as they are; out of range: ask the user, not correct it (07/12)",
+);
 off8();
+const off8b = registerTool("program_status", () => {
+  throw new CommandError("locked", "«Cerchio» è bloccato", "ids");
+});
+r = await handleRequest({ id: 13, tool: "program_status", args: {} }, gate);
+check(!r.ok && r.reason === "«Cerchio» è bloccato", "  another refusal: its reason alone");
+off8b();
 
 // 9 any other failure: «failed», with the message
 const off9 = registerTool("program_status", () => {

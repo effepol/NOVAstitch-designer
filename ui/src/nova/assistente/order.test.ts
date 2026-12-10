@@ -46,7 +46,9 @@ async function main() {
   let r = await call("set_order", { ids: ["c"], place: 1 });
   check(r.ok && order() === "c,a,b,l" && S().past.length === 1 && result(r)!.changed === true && result(r)!.order[0].id === "c" && result(r)!.order[0].place === 1, "set_order: c sewn first, one Undo step, the whole order back");
   r = await call("set_order", { ids: ["a", "b"], place: 99 });
-  check(r.ok && order() === "c,l,a,b" && S().past.length === 2, "two objects to the end, in their order");
+  check(refused(r, "out_of_range", "place") && !r.ok && r.reason.includes("l'ultimo posto è 3") && r.reason.includes("chiedigli") && order() === "c,a,b,l" && S().past.length === 1, "place 99 of 3: refused with the last place, not moved to the end in silence");
+  r = await call("set_order", { ids: ["a", "b"], place: 3 });
+  check(r.ok && order() === "c,l,a,b" && S().past.length === 2, "two objects to the end (place 3), in their order");
   r = await call("set_order", { ids: ["a", "b"], place: 3 });
   check(r.ok && result(r)!.changed === false && S().past.length === 2, "already in place: changed false, no step");
   check(refused(await call("set_order", { ids: ["zz"], place: 1 }), "not_found", "ids") && order() === "c,l,a,b", "an object that is not there: refused, the order as it was");

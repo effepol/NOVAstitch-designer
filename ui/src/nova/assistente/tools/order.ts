@@ -45,6 +45,9 @@ export function setOrder(a: Args): Record<string, unknown> {
   const ids = [...new Set(a.ids as string[])];
   for (const id of ids) objectOf(id, "ids");
   const before = useStore.getState().doc;
+  // a place past the end is not moved to the end in silence (battery of 07/12): refused with the last place
+  const last = before.objects.filter((o) => !ids.includes(o.id)).length + 1;
+  if (Number(a.place) > last) refuse("out_of_range", "p.tool.order_place_too_big", { place: Number(a.place), last }, "place");
   runCommand("b.reorder", { ids, toIndex: Number(a.place) - 1 });
   return { changed: useStore.getState().doc !== before, order: sewingOrder(), ...state() };
 }
