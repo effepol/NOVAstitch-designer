@@ -7,7 +7,8 @@
 export const norm = (s) => s.replace(/\d+(?:[.,  ]\d+)*/g, "#");
 
 /** Una voce di catalogo come confronto: cifre → #, un segnaposto {nome} vale qualunque testo. */
-export const pattern = (text) => new RegExp("^" + norm(text).split(/\{\w+\}/).map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(".+") + "$");
+// NOVAstitch (module 0, rev 2051): a placeholder with digits ({v1}) is {v#} after norm: still a placeholder
+export const pattern = (text) => new RegExp("^" + norm(text).split(/\{[\w#]+\}/).map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(".+") + "$");
 
 /**
  * Le scritte di Filum dentro elementi marcati, schermata per schermata: {schermata: ["scritta (modulo)"]}.

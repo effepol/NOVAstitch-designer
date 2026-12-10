@@ -27,7 +27,6 @@ import {
   Waves,
   X,
   type LucideIcon,
-  Layers2,
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Applique, BatchLettering, EmbroideryMachine, Fabric as FabricIcon, Hoop, LockStitch, Spool, StitchFill, StitchProcessing, StitchRunning, StitchSatin, TextArc } from "../icons/stitch";
@@ -373,7 +372,6 @@ const SECTION_ICONS: [string, LucideIcon][] = [
   ["filum.pannelli.hoop", Hoop],
   ["filum.pannelli.fabric_thread", FabricIcon],
   ["filum.pannelli.stitch_processing", StitchProcessing],
-  ["filum.pannelli.hidden_stitching", Layers2],
   ["filum.pannelli.machine", EmbroideryMachine],
   ["filum.pannelli.stitch_out", LockStitch],
   ["filum.pannelli.time_estimates", Timer],
