@@ -15,7 +15,7 @@ import { CommandError, runCommand } from "../../core/commands";
 import { t } from "../../core/i18n";
 import { nodesAddPlace, roundPlan, type NodeAt, type NodesRoundParams } from "../../core/nodeCommands";
 import { getIndicated } from "../indica";
-import { boxOf } from "./design";
+import { boxOf, insideHoop as onHoop } from "./design";
 import "../texts";
 
 type Args = Record<string, unknown>;
@@ -41,11 +41,7 @@ function objectOf(doc: StitchDocument, id: unknown): DesignObject {
 
 const groupOf = (doc: StitchDocument, id: string) => (doc.nova?.splitGroups ?? []).find((g) => g.pieceIds.includes(id) || g.linkIds.includes(id));
 
-const insideHoop = (doc: StitchDocument, o: DesignObject | undefined): boolean => {
-  if (!o) return true;
-  const h = doc.hoop;
-  return o.paths.every((sp) => sp.nodes.every((n) => n.p[0] >= -1e-6 && n.p[1] >= -1e-6 && n.p[0] <= h.width + 1e-6 && n.p[1] <= h.height + 1e-6));
-};
+const insideHoop = (doc: StitchDocument, o: DesignObject | undefined): boolean => !o || onHoop(o, doc.hoop);
 
 /** The nodes of every path: where, corner or smooth, and how much the line turns there. */
 function pathsOf(o: DesignObject) {

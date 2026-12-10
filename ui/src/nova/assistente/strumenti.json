@@ -38,7 +38,7 @@
       "name": "read_design",
       "title": "Leggi il disegno",
       "where": "program",
-      "description": "Read the open design: the hoop, threads, objects in sewing order (id, name, stitch type, style card, box, stitch values, start and end points, ties, connection to the next, variety, underlay), the letterings (group, text, font, height, spacings, objects, box), the «Dividi e dirigi» groups (split_groups: pieces, cuts, directions, start, end, overlap), the selection, the point, or the area and line, the user marked with the «Indica» tool (indicated: a click gives a point; a drag an area and the line from where it was pressed to where it was let go), the stitch styles you can use, and whether Undo and Redo can go. All lengths in mm on the hoop: x to the right, y down, 0,0 the hoop's top-left corner. Changes nothing. Read it before changing the design, and again after the user has worked on it.",
+      "description": "Read the open design: the hoop and inside_hoop (false: a visible object is off the hoop, the export's only true block: say so and propose to centre or reduce the design, then let the user choose), threads, objects in sewing order (id, name, stitch type, style card, box, inside_hoop, stitch values, start and end points, ties, connection to the next, variety, underlay), the letterings (group, text, font, height, spacings, objects, box), the «Dividi e dirigi» groups (split_groups: pieces, cuts, directions, start, end, overlap), the selection, the point, or the area and line, the user marked with the «Indica» tool (indicated: a click gives a point; a drag an area and the line from where it was pressed to where it was let go), the stitch styles you can use, and whether Undo and Redo can go. All lengths in mm on the hoop: x to the right, y down, 0,0 the hoop's top-left corner. Changes nothing. Read it before changing the design, and again after the user has worked on it.",
       "inputSchema": {
         "type": "object",
         "properties": {},
@@ -158,7 +158,7 @@
       "name": "transform",
       "title": "Trasforma",
       "where": "program",
-      "description": "Move, scale, rotate, mirror or skew objects, as the Transform panel does: one of these per call, one Undo step. Locked objects are left as they are. scale_percent: 80 makes them 20 % smaller («stringilo del 20 %»), 120 20 % bigger; scale_axis says on which side (both, width, height). Scale, rotation and skew go about the objects' middle unless about is given.",
+      "description": "Move, scale, rotate, mirror or skew objects, as the Transform panel does: one of these per call, one Undo step. Locked objects are left as they are. scale_percent: 80 makes them 20 % smaller («stringilo del 20 %»), 120 20 % bigger; scale_axis says on which side (both, width, height). Scale, rotation and skew go about the objects' middle unless about is given. The answer gives each object's box and inside_hoop, and design_inside_hoop (false: say so and propose to centre or reduce).",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -192,8 +192,7 @@
               "width",
               "height"
             ],
-            "default": "both",
-            "description": "With scale_percent: both sides, only the width, only the height."
+            "description": "With scale_percent: both sides, only the width, only the height. Left out: both."
           },
           "rotate": {
             "type": "number",
@@ -339,7 +338,7 @@
       "name": "duplicate_objects",
       "title": "Duplica",
       "where": "program",
-      "description": "Duplicate objects, as Duplicate: the copies go 5 mm right and down, named «… copy», and are selected. One Undo step. Returns the copies' ids.",
+      "description": "Duplicate objects, as Duplicate: the copies go 5 mm right and down, named «… copy», and are selected. One Undo step. Returns the copies' ids. The answer says design_inside_hoop.",
       "inputSchema": {
         "type": "object",
         "properties": {

@@ -32,7 +32,7 @@ Nessun parametro.
 
 Dove: programma aperto, assistente acceso.
 
-Read the open design: the hoop, threads, objects in sewing order (id, name, stitch type, style card, box, stitch values, start and end points, ties, connection to the next, variety, underlay), the letterings (group, text, font, height, spacings, objects, box), the «Dividi e dirigi» groups (split_groups: pieces, cuts, directions, start, end, overlap), the selection, the point, or the area and line, the user marked with the «Indica» tool (indicated: a click gives a point; a drag an area and the line from where it was pressed to where it was let go), the stitch styles you can use, and whether Undo and Redo can go. All lengths in mm on the hoop: x to the right, y down, 0,0 the hoop's top-left corner. Changes nothing. Read it before changing the design, and again after the user has worked on it.
+Read the open design: the hoop and inside_hoop (false: a visible object is off the hoop, the export's only true block: say so and propose to centre or reduce the design, then let the user choose), threads, objects in sewing order (id, name, stitch type, style card, box, inside_hoop, stitch values, start and end points, ties, connection to the next, variety, underlay), the letterings (group, text, font, height, spacings, objects, box), the «Dividi e dirigi» groups (split_groups: pieces, cuts, directions, start, end, overlap), the selection, the point, or the area and line, the user marked with the «Indica» tool (indicated: a click gives a point; a drag an area and the line from where it was pressed to where it was let go), the stitch styles you can use, and whether Undo and Redo can go. All lengths in mm on the hoop: x to the right, y down, 0,0 the hoop's top-left corner. Changes nothing. Read it before changing the design, and again after the user has worked on it.
 
 Nessun parametro.
 
@@ -63,14 +63,14 @@ Add one shape to the design, as the shape tools and the pen make it: one Undo st
 
 Dove: programma aperto, assistente acceso.
 
-Move, scale, rotate, mirror or skew objects, as the Transform panel does: one of these per call, one Undo step. Locked objects are left as they are. scale_percent: 80 makes them 20 % smaller («stringilo del 20 %»), 120 20 % bigger; scale_axis says on which side (both, width, height). Scale, rotation and skew go about the objects' middle unless about is given.
+Move, scale, rotate, mirror or skew objects, as the Transform panel does: one of these per call, one Undo step. Locked objects are left as they are. scale_percent: 80 makes them 20 % smaller («stringilo del 20 %»), 120 20 % bigger; scale_axis says on which side (both, width, height). Scale, rotation and skew go about the objects' middle unless about is given. The answer gives each object's box and inside_hoop, and design_inside_hoop (false: say so and propose to centre or reduce).
 
 | Parametro | Tipo | Obbligatorio | Limiti e valori | Descrizione |
 |---|---|---|---|---|
 | `ids` | array di string | no | almeno 1 elementi | The objects' ids (from read_design). Left out: the objects the user has selected. |
 | `move` | array di number | no | 2 elementi | Move by [dx, dy], mm. |
 | `scale_percent` | number | no | min 1; max 1000 | New size in % of the current one. |
-| `scale_axis` | string | no | uno di: `both`, `width`, `height`; predefinito `"both"` | With scale_percent: both sides, only the width, only the height. |
+| `scale_axis` | string | no | uno di: `both`, `width`, `height` | With scale_percent: both sides, only the width, only the height. Left out: both. |
 | `rotate` | number | no | min -360; max 360 | Degrees, clockwise. |
 | `mirror` | string | no | uno di: `h`, `v` | h: left to right; v: top to bottom. |
 | `skew` | array di number | no | 2 elementi | Skew [x, y] in degrees, each under 80. |
@@ -137,7 +137,7 @@ Delete objects, as the Delete key: one Undo step. A locked object is never delet
 
 Dove: programma aperto, assistente acceso.
 
-Duplicate objects, as Duplicate: the copies go 5 mm right and down, named «… copy», and are selected. One Undo step. Returns the copies' ids.
+Duplicate objects, as Duplicate: the copies go 5 mm right and down, named «… copy», and are selected. One Undo step. Returns the copies' ids. The answer says design_inside_hoop.
 
 | Parametro | Tipo | Obbligatorio | Limiti e valori | Descrizione |
 |---|---|---|---|---|
