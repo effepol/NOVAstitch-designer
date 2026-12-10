@@ -1,6 +1,6 @@
 // Module r, contract rev 2058: what strada A leaves as it is.
 // f.1 a locked satin stays as drawn (not cut into visits), its object unchanged
-// f.2 a satin over 3D foam (module j) the same
+// f.2 a satin over 3D foam (module j) the same; rev 2060: bisatin and multi-column too (the engine cannot cut them)
 // f.3 a satin of one line (no two rails) stays, unchanged (before: it left the design and the net kept the old one)
 // f.4 a hidden object stays in the design, unchanged, right after what the object before it became
 // f.5 with none of these the route is the same as without the new rules (the other columns still cut into visits)
@@ -27,6 +27,8 @@ const list = (l: DesignObject[]) => l.map((o) => o.id).join(" ");
 for (const [n, what, f] of [
   ["f.1", "locked", (o: DesignObject) => ({ ...o, locked: true })],
   ["f.2", "over 3D foam", (o: DesignObject) => ({ ...o, stitch: { ...o.stitch, foam: { contourPasses: 1, densityFactor: 1.45, caps: true } } as DesignObject["stitch"] })],
+  ["f.2", "bisatin", (o: DesignObject) => ({ ...o, stitch: { ...o.stitch, bisatin: true } as DesignObject["stitch"] })],
+  ["f.2", "multi-column", (o: DesignObject) => ({ ...o, stitch: { ...o.stitch, multi: true } as DesignObject["stitch"] })],
   ["f.3", "of one line", (o: DesignObject) => ({ ...o, paths: [o.paths[0]] })],
 ] as const) {
   const { doc, out, keep } = run(f);
