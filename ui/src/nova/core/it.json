@@ -111,5 +111,9 @@
   "core.progress.stopped": "Ottimizzazione interrotta: il disegno non è cambiato.",
   "core.anyway.title": "Ottimizza disegno",
   "core.anyway.apply": "Applica lo stesso",
-  "core.anyway.leave": "Lascia com'è"
+  "core.anyway.leave": "Lascia com'è",
+  "core.tech.title": "Rapporto tecnico",
+  "core.tech.copy": "Copia",
+  "core.tech.copied": "Rapporto copiato negli appunti.",
+  "core.tech.copy_failed": "Non è stato possibile copiare: seleziona il testo e copialo a mano."
 }
