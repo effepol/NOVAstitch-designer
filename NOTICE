@@ -51,6 +51,13 @@ decoders (each ported file keeps its attribution header)
   Copyright (c) 2018 Tatarize and contributors. MIT.
   https://github.com/inkstitch/pystitch
 
+NetworkX: abbinamento di peso massimo (metodo blossom di Edmonds), portato
+in TypeScript nell'ottimizzatore (ui/src/nova/optimizer/blossom.ts) /
+maximum-weight matching (Edmonds' blossom method), ported to TypeScript in
+the optimizer, from networkx/algorithms/matching.py
+  Copyright (c) 2004-2026, NetworkX Developers. BSD-3-Clause.
+  https://github.com/networkx/networkx
+
 Modelli inclusi nel digitalizzatore / Models bundled with the digitizer
   MobileSAM: Chaoning Zhang et al. (MobileSAM); Meta AI (Segment
     Anything); ONNX export by Acly. MIT AND Apache-2.0.

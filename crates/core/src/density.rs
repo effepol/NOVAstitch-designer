@@ -518,6 +518,8 @@ mod tests {
             lock: None,
             color_sort_index: None,
             link: None,
+            span: None,
+            visit_of: None,
         }
     }
     fn doc(objects: Vec<Object>) -> Document {

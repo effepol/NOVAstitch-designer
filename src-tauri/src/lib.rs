@@ -9,6 +9,8 @@ mod nova_files;
 mod nova_ponte;
 // NOVAstitch module p, phase 4 (07/12): the program's chat (models, key in the keychain)
 mod nova_chat;
+// NOVAstitch (module 0, rev 2018): the computer for the technical report
+mod nova_machine;
 
 
 /// Files waiting to be opened by the editor: the ones Filum was started
@@ -84,7 +86,8 @@ pub fn run() {
             nova_chat::nova_chat_key_forget,
             nova_chat::nova_chat_models,
             nova_chat::nova_chat_try,
-            nova_chat::nova_chat_turn
+            nova_chat::nova_chat_turn,
+            nova_machine::nova_machine_info
         ])
         .build(tauri::generate_context!())
         .expect("error while running Filum");

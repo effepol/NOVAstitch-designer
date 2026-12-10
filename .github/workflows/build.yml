@@ -3,6 +3,7 @@
 # GitHub release marked pre-release. No code signing for now: Windows warns that the publisher is unknown.
 # macOS (.dmg) is left out until 1.0 (Architect, 25/11): see the commented lines in the plan job below.
 # A technical build (02/12): «Windows .exe only» and «draft» make a draft release with only the NSIS installer.
+# A draft is a technical build (rev 2018–2019): VITE_NOVA_TECH=1, the «Technical report» after «Ottimizza disegno».
 # The command line (04/12): «cli» also builds the Linux `novastitch` binary (crates/cli) and publishes it alone
 # in its own release cli-<tag>, a pre-release and never a draft, so TIMEMACHINE's CI (effepol/nsd-format)
 # can download it without credentials at a fixed version. «cli only» (06/12) builds that alone: no installers.
@@ -142,6 +143,9 @@ jobs:
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # NOVAstitch (module 0, Architect rev 2018–2019): a technical build (draft) has the «Technical report»
+          # window after «Ottimizza disegno»; a release has not (ui/vite.config.ts, __NOVA_TECH__)
+          VITE_NOVA_TECH: ${{ inputs.draft && '1' || '' }}
         with:
           tauriScript: npx tauri
           args: ${{ matrix.args }}

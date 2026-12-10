@@ -248,10 +248,20 @@ pub fn generate_with(obj: &Object, fabric: &FabricProfile, near: Option<Point>) 
 /// satin it cannot take, is sewn as by `generate_with`.
 pub fn generate_linked(obj: &Object, fabric: &FabricProfile, near: Option<Point>, entry: Option<Point>, exit: Option<Point>, from: Option<Point>) -> Vec<Run> {
     if let StitchParams::Satin(p) = &obj.stitch {
-        if obj.start.is_none() && obj.end.is_none() {
+        // a visit (`span`) is sewn where it says, not turned to the links
+        if obj.start.is_none() && obj.end.is_none() && obj.span.is_none() {
             if let Some(runs) = satin::satin_linked(&obj.paths, p, fabric, entry, exit, from) {
                 return if obj.patterns.is_empty() { runs } else { apply_patterns(runs, &obj.patterns) };
             }
+        }
+        // NOVAstitch (module 0, contract rev 1908–1911): a visit joined to what follows ends on
+        // its last row where that leaves (rule (c), 04/12), not across the column just sewn
+        if let (Some(_), Some(e)) = (&obj.span, exit) {
+            let mut runs = generate_with(obj, fabric, near);
+            if let Some(last) = runs.iter_mut().rev().find(|r| !r.is_empty()) {
+                satin::end_on_last_row(last, e, p);
+            }
+            return runs;
         }
     }
     generate_with(obj, fabric, near)
@@ -435,6 +445,12 @@ fn generate_plain(obj: &Object, fabric: &FabricProfile, near: Option<Point>) -> 
                 .collect()
         }
         StitchParams::Satin(p) => {
+            // NOVAstitch (module 0, contract rev 1908–1911): one visit of a satin sewn in several
+            if let Some(sp) = &obj.span {
+                if let Some(run) = satin::satin_span(&obj.paths, p, fabric, Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay == crate::model::SpanUnderlay::Own) {
+                    return vec![run];
+                }
+            }
             // NOVAstitch («b parte 3»): a start the user set in the middle of the column is kept
             if let Some(runs) = satin::satin_with_ends(&obj.paths, p, fabric, obj.start.map(Point::from_arr), obj.end.map(Point::from_arr)) {
                 return runs;
@@ -503,6 +519,8 @@ mod tests {
             lock: None,
             color_sort_index: None,
             link: None,
+            span: None,
+            visit_of: None,
         }
     }
 
@@ -568,6 +586,8 @@ mod pattern_tests {
             lock: None,
             color_sort_index: None,
             link: None,
+            span: None,
+            visit_of: None,
         }
     }
     fn pts(o: &Object) -> Vec<Point> {

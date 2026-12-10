@@ -30,6 +30,8 @@ fn obj(id: &str, thread: &str, paths: Vec<SubPath>, stitch: StitchParams) -> Obj
         lock: None,
         color_sort_index: None,
         link: None,
+        span: None,
+        visit_of: None,
     }
 }
 
