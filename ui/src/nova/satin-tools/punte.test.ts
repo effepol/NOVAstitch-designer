@@ -84,7 +84,7 @@ for (let i = 1; i < p.flags.length; i++) {
   if (TIPS.some((t) => Math.hypot(m[0] - t[0], m[1] - t[1]) < 3)) atTips += l;
 }
 check(objs[0].stitch.type === "running" && atTips < 0.01, `the contour underlay at the tips is under a satin (${atTips.toFixed(2)} mm uncovered there)`);
-// before: 13.6 mm uncovered; what is left is the narrow stalk at [63, 45] (a stretch 0.5 mm wide)
+// before: 13.6 mm uncovered (the thin spike at [63, 45], 0.5 mm wide, is soglia.test's)
 check(bare < 4, `the contour underlay of the whole shape: ${bare.toFixed(1)} mm uncovered (13.6 mm before)`);
 
 // a group already saved stays as it is until changed

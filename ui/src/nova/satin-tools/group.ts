@@ -6,7 +6,7 @@
 // (m.split.unlink: plain satins). Each is one command, one undo step.
 
 import type { DesignObject, SatinParams, SplitGroup, StitchDocument, StitchParams } from "../../types";
-import { planSplit, type GroupUnderlay, type Line, type SplitPlan } from "./split";
+import { planSplit, UNDERLAY_PARAMS, type GroupUnderlay, type Line, type SplitPlan } from "./split";
 import { tidyNumber } from "../format/numbers";
 import type { Vec2 } from "../../types";
 
@@ -83,6 +83,12 @@ export const isOldGroup = (g: SplitGroup): boolean => g.overlap === undefined;
 
 type Over = { cuts?: Line[]; rungs?: Line[]; laps?: Line[]; start?: Vec2 | null; end?: Vec2 | null; overlap?: number; offers?: boolean; piecesOnly?: boolean };
 
+/** The underlay settings changed by hand on the group's pieces (their nova.edited). */
+function handUnderlayOf(doc: StitchDocument, g: SplitGroup): { handUnderlay?: string[] } {
+  const names = new Set(doc.objects.filter((o) => g.pieceIds.includes(o.id)).flatMap((o) => o.nova?.edited ?? []).filter((k) => UNDERLAY_PARAMS.includes(k)));
+  return names.size ? { handUnderlay: [...names] } : {};
+}
+
 /** What making the group again would give (null: its shape is gone); a plan with `blocked` pieces changes nothing. */
 export function groupPlan(doc: StitchDocument, g: SplitGroup, over: Over = {}): SplitPlan | null {
   const base = withSource(doc, g);
@@ -103,6 +109,8 @@ export function groupPlan(doc: StitchDocument, g: SplitGroup, over: Over = {}): 
     ...(over.piecesOnly ? { piecesOnly: true } : {}),
     // kept as it was
     ...(underlayOf(g) ? { underlay: underlayOf(g) } : {}),
+    // the underlay chosen by hand on the pieces wins (rev 1914)
+    ...handUnderlayOf(doc, g),
   });
 }
 
