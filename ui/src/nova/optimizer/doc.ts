@@ -90,13 +90,9 @@ export function paramsOf(doc: StitchDocument): OptimizerParams {
   };
   const { preset: _p, ...rest } = o;
   void _p;
-  // the narrowest column that covers is the design's own option (options.coverMinWidth, the engine's)
-  const cover = (doc.options as { coverMinWidth?: number } | undefined)
-    ?.coverMinWidth;
-  return withDefaults({
-    ...rest,
-    ...(cover !== undefined ? { coverMinWidth: cover } : {}),
-  });
+  // rev 2051 (standard nsd-format ec6d4b3): options.coverMinWidth is gone from the standard; the narrowest column that
+  // covers is r's own parameter only (nova.optimizer.coverMinWidth, base 1.5 mm, the engine's base value)
+  return withDefaults(rest);
 }
 
 /** The design's «pieces over the sewing» limit (mm, rev 1989): nova.optimizer.thresholds.overMax, else OVER_MAX (1). */

@@ -343,15 +343,20 @@ const grid = () => [
       p.runLength === PRESET.runLength,
     "r.17: the design's values, the others the preset's",
   );
+  // rev 2051: options.coverMinWidth left the standard; only r's own parameter counts (base 1.5 mm)
   start(grid(), {
     options: {
       ...emptyDoc().options,
       coverMinWidth: 2.5,
     } as StitchDocument["options"],
   });
+  const fromOptions = paramsOf(s().doc).coverMinWidth;
+  start(grid(), {
+    nova: { schemaVersion: 1, optimizer: { coverMinWidth: 2.5 } },
+  } as Partial<StitchDocument>);
   check(
-    paramsOf(s().doc).coverMinWidth === 2.5,
-    "r.17: the narrowest covering column is the design's option (options.coverMinWidth)",
+    fromOptions === 1.5 && paramsOf(s().doc).coverMinWidth === 2.5,
+    `r.17: the narrowest covering column is r's parameter (nova.optimizer.coverMinWidth), not options.coverMinWidth (${fromOptions})`,
   );
   start(grid(), {
     nova: { schemaVersion: 1, optimizer: { fillMargin: 1.5 } },
