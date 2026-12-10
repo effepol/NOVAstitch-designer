@@ -8,14 +8,13 @@
 // can be one of them: a drag gives a line (a cut or a direction), a click a point (start or end).
 
 import { useStore } from "../../../store";
-import { objectBounds } from "../../../lib/geometry";
 import type { DesignObject, SplitGroup, StitchDocument, Vec2 } from "../../../types";
 import { CommandError, runCommand } from "../../core/commands";
 import { t } from "../../core/i18n";
 import { asFillDoc, lineStatus, planSplit, type Line, type SplitPlan } from "../../satin-tools/split";
 import { groupPlan, splitGroupState } from "../../satin-tools/group";
 import { getIndicated } from "../indica";
-import { boxOf } from "./design";
+import { boxOf, insideHoop as onHoop } from "./design";
 import "../texts";
 
 type Args = Record<string, unknown>;
@@ -87,14 +86,8 @@ function checkLines(o: DesignObject, cuts: Line[], directions: Line[]): void {
   if (d >= 0) refuse("line_misses", "p.tool.split_direction_misses", { n: d + 1, line: lineText(directions[d]) }, `directions.${d}`);
 }
 
-/** Do the objects lie inside the hoop? (their boxes) */
-function insideHoop(objs: DesignObject[]): boolean {
-  const h = useStore.getState().doc.hoop;
-  return objs.every((o) => {
-    const b = objectBounds(o);
-    return !b || (b.x >= -1e-6 && b.y >= -1e-6 && b.x + b.w <= h.width + 1e-6 && b.y + b.h <= h.height + 1e-6);
-  });
-}
+/** Do the objects lie on the hoop? (as read_design and the export see it) */
+const insideHoop = (objs: DesignObject[]): boolean => objs.every((o) => onHoop(o));
 
 /** A start or end off the hoop is refused while the shape is inside it (a slip); with the shape itself off
  *  the hoop it is taken (battery of 07/12: the tribal off the hoop), and the answer says inside_hoop: false. */

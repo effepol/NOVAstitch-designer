@@ -5,7 +5,7 @@
 import { useStore } from "../../../store";
 import { CommandError, runCommand } from "../../core/commands";
 import { t } from "../../core/i18n";
-import { boxOf } from "./design";
+import { boxOf, offHoop } from "./design";
 import "../texts";
 
 type Args = Record<string, unknown>;
@@ -66,7 +66,7 @@ export function duplicateObjects(a: Args): Record<string, unknown> {
     .map((o) => o.id);
   // as Duplicate does: the copies are selected
   useStore.setState({ selection: copies });
-  return { copies: brief(copies), ...state() };
+  return { copies: brief(copies), design_inside_hoop: offHoop().length === 0, ...state() };
 }
 
 export function setThread(a: Args): Record<string, unknown> {

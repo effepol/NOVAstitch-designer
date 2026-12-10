@@ -11,7 +11,7 @@ import { newDesignByCommand } from "../../core/newDesignCommand";
 import { t } from "../../core/i18n";
 import { stitchLimit, type StitchKind } from "../../core/stitchLimits";
 import type { Vec2 } from "../../../types";
-import { boxOf } from "./design";
+import { boxOf, insideHoop, offHoop } from "./design";
 import { asFillDoc, planSplit } from "../../satin-tools/split";
 import "../texts";
 
@@ -43,7 +43,7 @@ function run(id: string, params: unknown): boolean {
 
 function described(ids: string[]) {
   const objs = useStore.getState().doc.objects.filter((o) => ids.includes(o.id));
-  return objs.map((o) => ({ id: o.id, name: o.name, box: boxOf(o) }));
+  return objs.map((o) => ({ id: o.id, name: o.name, box: boxOf(o), inside_hoop: insideHoop(o) }));
 }
 
 // ---------------------------------------------------------------------------
@@ -63,10 +63,7 @@ export function addShape(a: Args): Record<string, unknown> {
   useStore.setState({ selection: [id] });
   const s = useStore.getState();
   const o = s.doc.objects.find((x) => x.id === id)!;
-  const b = objectBounds(o);
-  const hoop = s.doc.hoop;
-  const inside = !b || (b.x >= 0 && b.y >= 0 && b.x + b.w <= hoop.width && b.y + b.h <= hoop.height);
-  return { id, name: o.name, stitch: o.stitch.type, box: boxOf(o), inside_hoop: inside, ...state() };
+  return { id, name: o.name, stitch: o.stitch.type, box: boxOf(o), inside_hoop: insideHoop(o, s.doc.hoop), ...state() };
 }
 
 export function transform(a: Args): Record<string, unknown> {
@@ -79,7 +76,8 @@ export function transform(a: Args): Record<string, unknown> {
     p.scale = [axis === "height" ? 1 : f, axis === "width" ? 1 : f];
   } else if (a.scale_axis !== undefined) refuse("bad_argument", "p.tool.axis_without_scale", {}, "scale_axis");
   run("0.transform", p);
-  return { objects: described(ids), ...state() };
+  // off the hoop after it: said, so the model proposes to centre or reduce (battery of 07/12)
+  return { objects: described(ids), design_inside_hoop: offHoop().length === 0, ...state() };
 }
 
 /** The narrowest a closed shape may be for a satin along its contour (Signor Poletti, 05/12): under it the

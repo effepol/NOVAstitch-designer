@@ -10,6 +10,7 @@ import type { DesignObject } from "../../../types";
 import { CommandError, runCommandAsync } from "../../core/commands";
 import { availableFonts, type FontLists } from "../../core/textCommands";
 import { t } from "../../core/i18n";
+import { insideHoop } from "./design";
 import "../texts";
 
 type Args = Record<string, unknown>;
@@ -44,10 +45,9 @@ function boxOfAll(objs: DesignObject[]) {
 
 function lettering(group: string): Record<string, unknown> {
   const l = letterings().find((x) => x.group === group)!;
-  const hoop = useStore.getState().doc.hoop;
-  const b = l.box as { x: number; y: number; w: number; h: number } | null;
-  const inside = !b || (b.x >= 0 && b.y >= 0 && b.x + b.w <= hoop.width && b.y + b.h <= hoop.height);
-  return { ...l, inside_hoop: inside };
+  const d = useStore.getState().doc;
+  const ids = l.objects as string[];
+  return { ...l, inside_hoop: d.objects.filter((o) => ids.includes(o.id)).every((o) => insideHoop(o, d.hoop)) };
 }
 
 export async function listFonts(lists?: FontLists): Promise<Record<string, unknown>> {
