@@ -68,7 +68,6 @@ Per cambiarne una basta scrivere la scelta nella colonna «Decisione»: la PR su
 | dither | retinatura | dithering | filum.pannelli.dither | dither |
 | kerning / glyph / advance | crenatura / glifo / avanzamento | kerning | filum.pannelli.kerning, filum.pannelli.advance | kerning / glifo / avanzamento |
 | sett / warp / weft / twill (tartan) | sett / ordito / trama / saia | — | filum.pannelli.weft, filum.pannelli.warp, filum.pannelli.twill_angle | sett / warp / weft / twill (tartan) |
-| hidden stitching | punti nascosti | cucitura nascosta | filum.pannelli.hidden_stitching e vicine | cucitura nascosta |
 | spm (stitches per minute) | ppm (punti per minuto) | spm | filum.pannelli.spm | ppm (punti per minuto) |
 
 Le righe si aggiungono a ogni PR di traduzione, area per area.

@@ -130,4 +130,8 @@ for (const [what, d] of thresholdsRefused) check(!validate(d), `the schema refus
 const savedThresholds = JSON.parse(nsdText(readProject("Ottimizzato.nsd", new TextEncoder().encode(JSON.stringify({ ...withThresholds, objects: optimized.objects }, null, 2))).doc));
 check(JSON.stringify(savedThresholds.nova.optimizer.thresholds) === JSON.stringify(thresholds) && JSON.stringify(savedThresholds.nova.optimizations[0].thresholds) === JSON.stringify(thresholds), "the thresholds survive saving and opening, untouched");
 
+// coverMinWidth of the optimizer (contract rev 2051): its current value is nova.optimizer.coverMinWidth (options.coverMinWidth is gone)
+check(!!validate(doc({ optimizer: { coverMinWidth: 1.5 } })), "nova.optimizer.coverMinWidth is valid");
+check(!validate(doc({ optimizer: { coverMinWidth: -1 } })), "the schema refuses a negative nova.optimizer.coverMinWidth");
+
 done("module a, the optimizer's fields");

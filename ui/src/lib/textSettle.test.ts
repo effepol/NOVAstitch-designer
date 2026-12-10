@@ -98,9 +98,9 @@ const letter = (id: string, x: number, p: Partial<DesignObject> = {}, t?: TextSp
   check(out[0].ties === undefined && out[2].ties === undefined, "other letters: a lock set on one letter is not spread");
   check(out[0].id === "a" && out[1].id === "b" && out[2].id === "n3", "other letters: ids in place, new letters get new ones");
   // set on all letters: the whole lettering
-  const all = [letter("a", 0, { minStitch: 0.8, forceLock: true, hidden: { keep: true } }), letter("b", 4, { minStitch: 0.8, forceLock: true, hidden: { keep: true } })];
+  const all = [letter("a", 0, { minStitch: 0.8, forceLock: true }), letter("b", 4, { minStitch: 0.8, forceLock: true })];
   out = carryOver(all, base, [letter("n1", 0), letter("n2", 4), letter("n3", 8)]);
-  check(out.every((o) => o.minStitch === 0.8 && o.forceLock && o.hidden?.keep), "the same setting on every letter applies to all new letters");
+  check(out.every((o) => o.minStitch === 0.8 && o.forceLock), "the same setting on every letter applies to all new letters");
   // the font's own values are not the user's: not carried to other letters
   const fontBase = [letter("1", 0, { start: [1, -5], minStitch: 0.4 }), letter("2", 4, { start: [5, -5] })];
   const fromFont = [letter("a", 0, { start: [1, -5], minStitch: 0.4 }), letter("b", 4, { start: [5, -5] })];
