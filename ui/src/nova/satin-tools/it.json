@@ -24,6 +24,8 @@
   "m.hint.split.shape": "Dividi e dirigi · trascina col sinistro un taglio, col destro una direzione · Invio applica",
   "m.hint.split.assisted": "Dividi e dirigi · trascina per tagliare · Invio applica",
   "m.hint.split.group": "Dividi e dirigi · trascina le linee, l'inizio (cerchio) e la fine (quadrato) · clic su una linea la seleziona, Canc la cancella · Backspace toglie l'ultima",
+  "m.split.greyDirection": "1 linea di direzione grigia non conta: esce dal pezzo.",
+  "m.split.greyDirections": "{n} linee di direzione grigie non contano: escono dal pezzo.",
   "m.split.uncovered": "Con questo inizio e questa fine un collegamento resta scoperto (cucito sopra un satin già fatto). Se c'è, il taglio a T grigio lo risolve: cliccalo per aggiungerlo; altrimenti sposta l'inizio o la fine.",
   "m.corners.normal": "Normale",
   "m.corners.mitred": "Mitrale",

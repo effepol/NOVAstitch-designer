@@ -14,7 +14,7 @@ import { flattenSubPath, constrainAngle } from "../../lib/bezier";
 import { guideAcross, guideHit, guidesOf, isSatin, setGuides, type Guide } from "../../lib/satinGuides";
 import { unitIds } from "../../canvas/transform";
 import { groupOffers, groupPlan, splitGroupOf, splitGroupState } from "./group";
-import { registerDrawingTool, type LayerInfo, type ToolKey, type ToolPointerEvent } from "../core/registry";
+import { redrawCanvas, registerDrawingTool, type LayerInfo, type ToolKey, type ToolPointerEvent } from "../core/registry";
 import { runCommand } from "../core/commands";
 import { currentMode } from "../core/mode";
 import { t } from "../core/i18n";
@@ -38,6 +38,8 @@ export const COLORS = {
   vertex: "#ffd600",
   selected: "#ffffff",
   invalid: "#a0a0a0",
+  /** A grey direction line blinking after its warning: white in the bright half, seen on any thread. */
+  greyBlink: "#ffffff",
   start: "#2b9348",
   end: "#6a4c93",
   edge: "#ffffff",
@@ -251,6 +253,7 @@ function commitGroup(): void {
   }
   runAndSelect("m.split.edit", { group: g.id, cuts: of("cut"), rungs: of("direction") });
   warnUncovered();
+  warnGrey();
 }
 
 /** The plan of the lines drawn (cached: the preview asks at every frame). */
@@ -267,6 +270,39 @@ function blockedPlan(): SplitPlan | null {
   const plan = g ? groupPlan(doc, g, { cuts: params.cuts, rungs: params.directions, piecesOnly: true }) : planSplit(doc, { id: o.id, ...params, piecesOnly: true });
   planned = { key, doc, plan };
   return plan;
+}
+
+/**
+ * The direction lines that count for nothing (grey: not wholly inside one piece) are said, with
+ * how many, and blink on the canvas for a while (Signor Poletti, rev 2028): a line is never
+ * left out in silence. On «Applica» and on each change of a group.
+ */
+const BLINK_MS = 2400;
+const BLINK_HALF = 300;
+let blinkUntil = 0;
+const realClock = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
+let clock = realClock;
+/** The tests set the blink's clock (ms); none: the real one. */
+export function setBlinkClock(c?: () => number): void {
+  clock = c ?? realClock;
+}
+/** Whether the grey direction lines are in the bright half of their blink now (it starts bright). */
+export function greyBlinkOn(at: number = clock()): boolean {
+  const since = at - (blinkUntil - BLINK_MS);
+  return since >= 0 && at < blinkUntil && Math.floor(since / BLINK_HALF) % 2 === 0;
+}
+function warnGrey(): void {
+  const o = targetObject();
+  if (!o) return;
+  const n = lineStatus(o, { cuts: of("cut"), directions: of("direction") }).directions.filter((v) => !v).length;
+  if (!n) return;
+  useStore.getState().toast(t(n === 1 ? "m.split.greyDirection" : "m.split.greyDirections", { n }), "info");
+  blinkUntil = clock() + BLINK_MS;
+  const tick = () => {
+    redrawCanvas();
+    if (clock() < blinkUntil) (setTimeout(tick, BLINK_HALF) as { unref?: () => void }).unref?.();
+  };
+  tick();
 }
 
 /** After the group is made again: a link left uncovered is said (a grey T may solve it). */
@@ -502,6 +538,7 @@ function splitKey(key: ToolKey): boolean {
   }
   runAndSelect("m.split.apply", params);
   for (const w of splitWarnings(plan, currentMode())) toast(w);
+  warnGrey();
   return true;
 }
 
@@ -541,8 +578,11 @@ function splitPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
     }
   ctx.setLineDash([]);
   for (const l of all) {
-    const color = !ok(l) ? COLORS.invalid : l.kind === "cut" ? COLORS.cut : COLORS.direction;
-    strokeLine(ctx, l.line[0], l.line[1], color, 2.5 * px, l === pending ? [4 * px, 3 * px] : []);
+    const grey = !ok(l);
+    const color = grey ? COLORS.invalid : l.kind === "cut" ? COLORS.cut : COLORS.direction;
+    // a grey direction just said blinks: thicker and white in its bright half
+    const blink = grey && l.kind === "direction" && greyBlinkOn();
+    strokeLine(ctx, l.line[0], l.line[1], blink ? COLORS.greyBlink : color, (blink ? 4.5 : 2.5) * px, l === pending ? [4 * px, 3 * px] : []);
   }
   ctx.setLineDash([]);
   // a group's start (green circle) and end (purple square), to drag; the T's offered, grey and dashed
