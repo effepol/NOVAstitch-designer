@@ -1333,8 +1333,10 @@ function designOnce(
     const mine = doc.objects.filter((o) => o.thread === th && o.visible !== false);
     // rev 2058: a satin the route cuts into visits; locked ones and those over 3D foam stay as drawn, and one without
     // two rails (one line: no centre) stays as it is, among the fixed ones (before, the first two were cut into visits
-    // and the third left the design)
-    const satins = mine.filter((o) => o.stitch.type === "satin" && !links.has(o.id) && !o.locked && !(o.stitch as { foam?: unknown }).foam && centre(o) !== null);
+    // and the third left the design). Rev 2060: bisatin and multi-column ones too, like foam: the engine cannot cut
+    // them (satin_span: sewn whole), two visits sewed them twice (the «E»'s spine, 208 → 408 points)
+    const uncut = (o: DesignObject) => { const s = o.stitch as { foam?: unknown; bisatin?: boolean; multi?: boolean }; return !!s.foam || !!s.bisatin || !!s.multi; };
+    const satins = mine.filter((o) => o.stitch.type === "satin" && !links.has(o.id) && !o.locked && !uncut(o) && centre(o) !== null);
     const satinSet = new Set(satins.map((o) => o.id));
     // the fills the route sews (rev 1922): not locked, no S or E of the user's, with an outline
     const fills = mine.filter((o) => o.stitch.type === "fill" && !o.locked && !o.start && !o.end && !underlays.has(o.id) && !links.has(o.id) && o.paths.some((q) => q.closed && q.nodes.length >= 3));
