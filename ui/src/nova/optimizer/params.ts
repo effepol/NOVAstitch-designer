@@ -15,7 +15,7 @@ export interface OptimizerParams {
   runLength: number;
   /** mm: a run under a fill keeps this far from its border (strada A: where it can, as prudence; rev 1986). */
   fillMargin: number;
-  /** mm: the narrowest satin column that covers a run (options.coverMinWidth). */
+  /** mm: the narrowest satin column that covers a run (nova.optimizer.coverMinWidth; rev 2051: no more options.coverMinWidth). */
   coverMinWidth: number;
   /** Starts and ends set by hand. */
   manualSE: ManualSE;

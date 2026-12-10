@@ -14,11 +14,12 @@ import type { DesignObject, StitchDocument } from "../../types";
 import type { TextSpec } from "../../lib/text";
 import { runCommand } from "../core/commands";
 import { fillRect, run, satin } from "../font-creator/fontkit";
-import { registerOptimizerCommands } from "./install";
+import { registerClassicOptimize, registerOptimizerCommands } from "./install";
 import { letteringPass, ownsLettering, touchedBy } from "./commands";
 import { optimizationsOf } from "./doc";
 
 const off = registerOptimizerCommands();
+const offClassic = registerClassicOptimize();
 const s = () => useStore.getState();
 const RED = { id: "k1", name: "Rosso", color: "#cc0000", brand: "", code: "" };
 const start = (objects: DesignObject[], more: Partial<StitchDocument> = {}) =>
@@ -137,7 +138,7 @@ const optimized = (afterEdit?: string) => {
         } as Partial<StitchDocument>)
       : {},
   );
-  runCommand("r.optimize.design", {});
+  runCommand("r.optimize.classic", {});
   // the user moves H a little (an edit the optimizer did not make)
   s().commit((d) => ({
     ...d,
@@ -205,4 +206,5 @@ const optimized = (afterEdit?: string) => {
 }
 
 off();
+offClassic();
 done("r phase 2 (r.7, r.9)");
