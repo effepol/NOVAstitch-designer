@@ -1292,7 +1292,7 @@ export function optimizeDesignA(
   // (fillMargin, strada A's prudence); a design without them: 1 and 1, as before. Given here, they win (tests, the bench)
   // rev 1999: «Cucitura dritta fino a» of the design (machine.sewThrough; none: 3 mm, the machine's default)
   opts = { ...opts, over: opts.over ?? overMaxOf(doc), fillMargin: opts.fillMargin ?? paramsOf(doc).fillMargin, sewThrough: opts.sewThrough ?? machineOf(doc).sewThrough };
-  const limits = { overMax: opts.over };
+  const limits = { overMax: opts.over, sewThrough: opts.sewThrough };
   // m's corner contacts (08/12, Signor Poletti): a way through only where the measure on the real plan gives the
   // passage covered. Without the engine's plan, never; with it, the route is made, planned and measured, the corners
   // in sight forbidden and the route made again (a few times at most)
@@ -1464,7 +1464,7 @@ function designOnce(
   let planned = 0;
   if (opts.planOf) {
     const OV = opts.over ?? 1;
-    const score = (d: StitchDocument) => { planned++; const pl = timed("plan", () => opts.planOf!(d)); const m = timed("measure", () => measurePlan(d.objects, pl, { overMax: OV })); return [m.pieces.filter((x) => x.length > OV + 1e-9).length, m.trims, m.sight, m.over]; };
+    const score = (d: StitchDocument) => { planned++; const pl = timed("plan", () => opts.planOf!(d)); const m = timed("measure", () => measurePlan(d.objects, pl, { overMax: OV, sewThrough: opts.sewThrough })); return [m.pieces.filter((x) => x.length > OV + 1e-9).length, m.fillPieces.filter((x) => x.length > m.fillMax + 1e-9).length, m.trims, m.sight, m.over]; };
     const less = (a: number[], b: number[]) => { for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > 1e-9) return a[i] < b[i]; return false; };
     for (const q of parts) {
       if (!q.r || q.r.candidates.length < 2) continue;

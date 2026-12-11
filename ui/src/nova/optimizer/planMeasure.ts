@@ -18,7 +18,8 @@
 //   nothing (before, flag 0 and the object's: not measured, counted as covering). A join set on the object counts the
 //   same (the route sets one on every piece it makes: «manual» for the engine), so before and after are measured alike.
 // - Rev 2066 B: over the fill of another colour sewn before, a stretch is in sight, not «over the sewing» (the 1 mm
-//   limit stays over columns, and over the thread's own fills).
+//   limit stays over columns, and over the thread's own fills); allowed up to «Cucitura dritta fino a» (machine.sewThrough,
+//   3 mm when the design has none) in one piece: a longer piece is an error, as a piece over the sewing beyond its limit.
 
 import { FLAG, type DesignObject, type PlanData, type Vec2 } from "../../types";
 import { append, maxOf, minOf } from "./lists";
@@ -54,6 +55,12 @@ export interface PlanMeasure {
   overNotAllowed: number;
   /** The limit the pieces were judged with (mm): the design's thresholds.overMax, 1 when it has none (rev 1987, 1989). */
   overMax: number;
+  /** Rev 2066 B: the continuous pieces in sight over the fill of another colour sewn before (tried as `pieces`). */
+  fillPieces: { length: number; parts: [Vec2, Vec2][] }[];
+  /** Their limit (mm): the design's machine.sewThrough, 3 when it has none. */
+  fillMax: number;
+  /** The length of the pieces longer than fillMax (mm): an error. */
+  fillNotAllowed: number;
   /**
    * Empty travel (rev 1936, 1938, 1939; the bench's metro.mjs 9a20e08). «With thread» (mm): the straight stitch that
    * moves the thread (connections and hidden passages, in sight or covered), the last stretch of each connection (to
@@ -81,6 +88,8 @@ const JOIN_TOL = 0.01;
 const STEP = 0.001;
 /** A piece over the sewing up to this long is allowed (rev 1928, Signor Poletti; the bench's SOGLIA_SOPRA). */
 const OVER_PIECE = 1.0;
+/** Rev 2066 B: «Cucitura dritta fino a» when the design has none (mm, the machine's default). */
+const SEW_THROUGH = 3;
 const CMD = FLAG.COMMANDS;
 /** The satin test's grid (module s, step A): cells of G mm; a triangle over more than WIDE cells is tried apart. */
 /** Rev 2031 (with b's metro): a shape's box is this much wider than its widest test (mm). */
@@ -260,9 +269,10 @@ export function measurePlan(
   objects: readonly DesignObject[],
   plan: PlanData,
   /** The design's values (rev 1987, 1989): a piece over the sewing allowed up to `overMax` mm (thresholds.overMax; absent: 1). */
-  limits: { overMax?: number } = {},
+  limits: { overMax?: number; sewThrough?: number } = {},
 ): PlanMeasure {
   const OVER_MAX = limits.overMax ?? OVER_PIECE;
+  const FILL_MAX = limits.sewThrough ?? SEW_THROUGH;
   const n = plan.flags.length;
   const X = (i: number) => plan.coords[2 * i];
   const Y = (i: number) => plan.coords[2 * i + 1];
@@ -298,6 +308,7 @@ export function measurePlan(
   // rev 2066 B: a shape over which a stretch from stitch i is «over the sewing» once finished: a column, or a fill of
   // the same thread (a fill of another colour sewn before: in sight)
   const overShape = (s: Shape, i: number) => s.col || s.th === thOf(i);
+  const fillShape = (s: Shape, i: number) => !s.col && s.th !== thOf(i);
   // first and last top stitch (no underlay, no travel) of every object
   const last = new Map<number, number>();
   for (let i = 0; i < n; i++) {
@@ -364,6 +375,9 @@ export function measurePlan(
     segments: [],
     pieces: [],
     overMax: OVER_MAX,
+    fillPieces: [],
+    fillMax: FILL_MAX,
+    fillNotAllowed: 0,
     overAllowed: 0,
     overNotAllowed: 0,
     emptyWithThread: 0,
@@ -379,6 +393,15 @@ export function measurePlan(
   // per stretch, its over length (5 points); the stretches in a piece over the limit
   const onL: number[] = [];
   const notAllowed = new Set<number>();
+  // rev 2066 B: the pieces over another colour's fill, as the pieces over the sewing
+  let fcur: { length: number; parts: [Vec2, Vec2][]; seg: number } | null = null;
+  const closeFill = () => {
+    if (fcur) {
+      out.fillPieces.push({ length: fcur.length, parts: fcur.parts });
+      if (fcur.length > FILL_MAX + 1e-9) out.fillNotAllowed += fcur.length;
+    }
+    fcur = null;
+  };
   const closePiece = () => {
     if (cur) {
       out.pieces.push({ length: cur.length, parts: cur.parts });
@@ -453,16 +476,26 @@ export function measurePlan(
       onL.push(on);
       // the continuous pieces over what is already sewn, tried every PIECE_STEP mm along the stretch
       const segNo = out.segments.length - 1;
-      if (lastSegEnd !== lastI) closePiece();
+      if (lastSegEnd !== lastI) { closePiece(); closeFill(); }
       const N = Math.max(1, Math.ceil(L / PIECE_STEP));
       const af = justFinished(i);
       for (let m = 0; m < N; m++) {
         const t = (m + 0.5) / N;
         const q: Vec2 = [a[0] + (p[0] - a[0]) * t, a[1] + (p[1] - a[1]) * t];
         const hit = shapes.filter((s) => s.test(q));
+        const seen = !hit.some((s) => (last.get(s.k) ?? -1) > i);
         const overHere =
-          !hit.some((s) => (last.get(s.k) ?? -1) > i) &&
+          seen &&
           hit.some((s) => (last.get(s.k) ?? Infinity) < i && overShape(s, i) && !(s === af && piece(s, a, p, t, L) < BIT));
+        const q0f: Vec2 = [a[0] + ((p[0] - a[0]) * m) / N, a[1] + ((p[1] - a[1]) * m) / N];
+        const q1f: Vec2 = [a[0] + ((p[0] - a[0]) * (m + 1)) / N, a[1] + ((p[1] - a[1]) * (m + 1)) / N];
+        if (seen && !overHere && hit.some((s) => (last.get(s.k) ?? Infinity) < i && fillShape(s, i))) {
+          if (!fcur) fcur = { length: 0, parts: [], seg: -1 };
+          fcur.length += L / N;
+          if (fcur.seg === segNo) fcur.parts[fcur.parts.length - 1][1] = q1f;
+          else fcur.parts.push([q0f, q1f]);
+          fcur.seg = segNo;
+        } else closeFill();
         if (!overHere) {
           closePiece();
           continue;
@@ -485,6 +518,7 @@ export function measurePlan(
   }
   if (open) out.runs++;
   closePiece();
+  closeFill();
   out.segments.forEach((sg, k) => {
     if (!sg.over) return;
     if (notAllowed.has(k)) out.overNotAllowed += onL[k];
@@ -535,6 +569,9 @@ export const benchNumbers = (m: PlanMeasure) => ({
   sopraNonAmmesso: +m.overNotAllowed.toFixed(1),
   linee: m.pieces.map((x) => x.length).sort((a, b) => b - a).map((v) => +v.toFixed(2)),
   coperto: +m.covered.toFixed(1),
+  // rev 2066 B: the pieces in sight over another colour's fill, longest first, and the length of those beyond sewThrough
+  riempimentoAltri: m.fillPieces.map((x) => x.length).sort((a, b) => b - a).map((v) => +v.toFixed(2)),
+  riempimentoNonAmmesso: +m.fillNotAllowed.toFixed(1),
   punti: m.stitches,
   tratti: m.runs,
 });

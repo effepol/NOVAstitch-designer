@@ -4,13 +4,15 @@
 // r.1966.1 a column is red from two points not found again; one alone is yellow (b's metro 3b1de09)
 // r.2066.A the machine's straight connection between two objects (plan.links «sew», a join stitch between) is a
 //           passage: in sight, and its stitches cover nothing; without the links, as before (not measured)
-// r.2066.B over the fill of another colour sewn before: in sight, not over the sewing; over the thread's own fill: over
+// r.2066.B over the fill of another colour sewn before: in sight, not over the sewing, up to «Cucitura dritta fino a» in one
+//           piece (beyond: an error, a key of the net of its own); over the thread's own fill: over
 // r.empty.1 a passage («-rpN») and the last stretch after it; a trim and a colour change (after them: «dopo rasafilo»,
 //           a colour change is not a jump); a jump with no trim (with thread); the contour underlay left out
 
 import { check, done } from "../core/testkit";
 import { FLAG, type DesignObject, type PlanData } from "../../types";
 import { emptyNumbers, measurePlan, unsewn } from "./planMeasure";
+import { netSide } from "./maiPeggio";
 
 const run = (id: string, name = id, group?: string) => ({ id, name, thread: "t", stitch: { type: "running" }, paths: [], group }) as unknown as DesignObject;
 // the sewing (no group), a passage of the optimizer, the group's contour underlay (a running object of the group)
@@ -102,6 +104,12 @@ const sat = (id: string, visitOf?: string) => ({ id, name: id, thread: "t", stit
   const other = measurePlan([fill("a"), pas], q), own = measurePlan([fill("b"), pas], q);
   check(Math.abs(other.sight - 3) < 0.01 && other.over === 0 && other.pieces.length === 0, `r.2066.B over another colour's fill: in sight ${other.sight.toFixed(2)}, over ${other.over.toFixed(2)}`);
   check(Math.abs(own.over - 3) < 0.01 && own.overNotAllowed > 2.9, `r.2066.B over the thread's own fill: over ${own.over.toFixed(2)}, not allowed ${own.overNotAllowed.toFixed(2)}`);
+  check(other.fillPieces.length === 1 && Math.abs(other.fillPieces[0].length - 3) < 0.01 && other.fillNotAllowed === 0 && other.fillMax === 3, `r.2066.B one piece of 3 mm, within «Cucitura dritta fino a» (3 mm): allowed (${other.fillNotAllowed})`);
+  // two passages one after the other, 3 + 2 mm: one piece of 5 mm, beyond 3 mm (an error); with the design's 6 mm, allowed
+  const q5 = planOfPts([[1, 1, 0, 0], [19, 1, 0, 0], [19, 19, 0, 0], [5, 10, 1, FLAG.COLOR_CHANGE], [5, 10, 1, 0], [8, 10, 1, 0], [10, 10, 1, 0]]);
+  const five = measurePlan([fill("a"), pas], q5), six = measurePlan([fill("a"), pas], q5, { sewThrough: 6 });
+  check(five.fillPieces.length === 1 && Math.abs(five.fillNotAllowed - 5) < 0.01 && netSide(five).fillPieces === 1 && netSide(five).pieces === 0, `r.2066.B a piece of 5 mm beyond 3 mm: an error for the net (${five.fillNotAllowed.toFixed(2)}, ${JSON.stringify(netSide(five))})`);
+  check(six.fillNotAllowed === 0 && netSide(six).fillPieces === 0, `r.2066.B with the design's 6 mm: allowed (${six.fillNotAllowed})`);
 }
 
 done("r empty travel");
