@@ -29,6 +29,7 @@ import { groupGraph } from "../satin-tools/group";
 import { asStretches, centre, engineCentres, rails, rowSnap, translate, type Centres, type EngineCentre, type Route, type RouteItem } from "./postman";
 import { append } from "./lists";
 import { repairWalk } from "./riordino";
+import { NET_TOL } from "./maiPeggio";
 
 export interface StradaAParams {
   /** Rounds of «solve, price the late moves again» (the study ran up to 200). */
@@ -1865,7 +1866,10 @@ function designOnce(
   if (opts.planOf) {
     const OV = opts.over ?? 1;
     const score = (d: StitchDocument) => { planned++; const pl = timed("plan", () => opts.planOf!(d)); const m = timed("measure", () => measurePlan(d.objects, pl, { overMax: OV, sewThrough: opts.sewThrough })); return [m.pieces.filter((x) => x.length > OV + 1e-9).length, m.fillPieces.filter((x) => x.length > m.fillMax + 1e-9).length, m.trims, m.sight, m.over]; };
-    const less = (a: number[], b: number[]) => { for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > 1e-9) return a[i] < b[i]; return false; };
+    // rev 2119 (Signor Poletti): the net's rule for equals (rev 1970): lengths within NET_TOL are equal, the next measure
+    // decides; counts as they are. All equal: the candidate first by the route's model stays
+    const LEN = [false, false, false, true, true];
+    const less = (a: number[], b: number[]) => { for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > (LEN[i] ? NET_TOL : 0) + 1e-9) return a[i] < b[i]; return false; };
     for (const q of parts) {
       if (!q.r || q.r.candidates.length < 2) continue;
       let bestS: number[] | null = null, bestI = 0;
