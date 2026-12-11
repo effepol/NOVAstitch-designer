@@ -489,9 +489,11 @@ export function letteringPass(spec: TextSpec, objs: DesignObject[], before?: Des
       const own = { ...(o.text ?? text) };
       if (next.nova) own.nova = next.nova;
       else delete own.nova;
-      // the font's minimum jump (3 mm on every glyph, protect.ts) stays in the font: the lettering follows
-      // the design's thresholds (Signor Poletti, 07/12); one set on the lettering by hand is carried by carryOver
-      const { minJump: _font, ...rest } = o;
+      // the font's minimum jump (3 mm on every glyph) and its forced lock (on each glyph's last object,
+      // protect.ts) stay in the font: the lettering follows the design's thresholds (Signor Poletti, 07/12)
+      // and locks only where a trim is (rev 1988 point 6); the ones set on the lettering by hand are carried
+      // by carryOver (module 0)
+      const { minJump: _font, forceLock: _lock, ...rest } = o;
       return { ...rest, text: own } as DesignObject;
     });
   });
