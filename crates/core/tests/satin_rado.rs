@@ -249,3 +249,54 @@ fn a_sparse_copy_ends_on_its_last_point_and_the_way_on_follows_the_link_rules() 
         assert!(!c.manual, "{c:?}");
     }
 }
+
+/// Prova 2b (contract rev 2119/2120): the column BD, x 68.5 to 71.5, y 70 to 85, its head the side
+/// y = 70.
+fn column_bd() -> Object {
+    obj("colonna-bd", vec![line(&[(68.5, 70.0), (68.5, 85.0)]), line(&[(71.5, 70.0), (71.5, 85.0)])], StitchParams::Satin(SatinParams::default()))
+}
+
+#[test]
+fn never_the_row_on_the_head_and_in_from_the_rail_the_thread_comes_from() {
+    // contract rev 2120: at least half a step (0.45 mm) inside the column from either end; the
+    // first point on the rail nearest `from`
+    let c = column_bd();
+    let cases = [
+        ([68.5, 71.30434782608695], [70.0, 70.0], 68.5), // prova 2b, colonna-bd-rz1
+        ([71.5, 71.3], [70.0, 70.0], 71.5),
+        ([68.5, 83.7], [70.0, 85.0], 68.5), // the other head
+        ([71.5, 83.7], [70.0, 85.0], 71.5),
+        ([70.0, 70.0], [68.5, 72.6], 68.5), // from the head inwards: the rail nearest `from`'s own
+    ];
+    for (from, to, rail) in cases {
+        let run = sewn(&sparse(&c, from, to));
+        assert!(!run.is_empty(), "{from:?}");
+        for q in &run {
+            assert!(q.0.y >= 70.45 - 1e-6 && q.0.y <= 85.0 - 0.45 + 1e-6, "{:?} on the head ({from:?} → {to:?}): {run:?}", q.0);
+            assert!(q.1 & flags::TRAVEL != 0);
+        }
+        if (from[0] - 70.0_f64).abs() > 0.1 {
+            assert!((run[0].0.x - rail).abs() < 1e-6, "in from x {} not {rail} ({from:?} → {to:?}): {run:?}", run[0].0.x);
+        }
+    }
+}
+
+#[test]
+fn a_long_copy_in_the_middle_stays_as_it_was() {
+    // contract rev 2120: far from the heads, from and to on the centre, nothing changes
+    let c = column_bd();
+    let rows = |ys: Vec<f64>| -> Vec<(f64, f64)> { ys.into_iter().flat_map(|y| [(68.5, y), (71.5, y)]).collect() };
+    let ys: Vec<f64> = (0..10).map(|i| 73.6 + 0.9 * i as f64).collect();
+    let mut fwd = vec![(71.5, 72.7)];
+    fwd.extend(rows(ys.clone()));
+    let mut back: Vec<(f64, f64)> = ys.iter().rev().flat_map(|&y| [(71.5, y), (68.5, y)]).collect();
+    back.push((71.5, 72.7));
+    for ((from, to), want) in [(([70.0, 73.0], [70.0, 82.0]), fwd), (([70.0, 82.0], [70.0, 73.0]), back)] {
+        let run = sewn(&sparse(&c, from, to));
+        let got: Vec<(f64, f64)> = run.iter().map(|q| (q.0.x, q.0.y)).collect();
+        assert_eq!(got.len(), want.len(), "{from:?}: {got:?}");
+        for (g, w) in got.iter().zip(&want) {
+            assert!((g.0 - w.0).abs() < 1e-4 && (g.1 - w.1).abs() < 1e-4, "{from:?}: {got:?} != {want:?}");
+        }
+    }
+}
