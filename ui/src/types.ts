@@ -475,8 +475,10 @@ export interface DesignObject {
   /** NOVAstitch (contract rev 1908–1911): a visit of a satin sewn in several: the stretch of the column
    *  from `from` to `to` (points onto its centre), with its own underlay or none. Absent: the whole column.
    *  NOVAstitch (module 0, contract rev 2070/2071): "column", the underlay of the whole column, sewn once by the first
-   *  visit from `from` on the centre; "none", none. Every visit ends on its last row. "own" only in designs saved before. */
-  span?: { from: [number, number]; to: [number, number]; underlay: "own" | "none" | "column" };
+   *  visit from `from` on the centre; "none", none. Every visit ends on its last row. "own" only in designs saved before.
+   *  NOVAstitch (module 0, contract rev 2085/2093): sparse, a passage over the column already sewn: a sparse zigzag
+   *  across it, rail to rail, 0.9 mm between the points of one rail, all travel; no visitOf. Absent: false. */
+  span?: { from: [number, number]; to: [number, number]; underlay: "own" | "none" | "column"; sparse?: boolean };
   /** NOVAstitch (contract rev 1908–1911): the id of the satin this object is a visit of. */
   visitOf?: string;
 }

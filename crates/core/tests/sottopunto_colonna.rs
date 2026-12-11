@@ -29,7 +29,7 @@ fn column_w(w: f64, p: SatinParams) -> Object {
 fn visit(o: &Object, from: f64, to: f64, underlay: SpanUnderlay) -> Object {
     let mut v = o.clone();
     v.id = format!("{}-v{from}-{to}", o.id);
-    v.span = Some(Span { from: [from, 0.0], to: [to, 0.0], underlay });
+    v.span = Some(Span { from: [from, 0.0], to: [to, 0.0], underlay, sparse: false });
     v.visit_of = Some(o.id.clone());
     v
 }
@@ -176,7 +176,7 @@ fn ring(p: SatinParams) -> Object {
 
 fn visit_at(o: &Object, from: [f64; 2], to: [f64; 2], underlay: SpanUnderlay) -> Object {
     let mut v = o.clone();
-    v.span = Some(Span { from, to, underlay });
+    v.span = Some(Span { from, to, underlay, sparse: false });
     v.visit_of = Some(o.id.clone());
     v
 }

@@ -1595,6 +1595,15 @@ pub struct Span {
     pub to: [f64; 2],
     #[serde(default)]
     pub underlay: SpanUnderlay,
+    /// NOVAstitch (module 0, contract rev 2085/2093, Signor Poletti): a passage over the column,
+    /// already sewn, from `from` to `to`: instead of straight stitch, a sparse zigzag across it,
+    /// rail to rail, as wide as the column and in the direction of its stitches (its rows), 0.9 mm
+    /// between the points of one rail, whatever the column's spacing and the fabric. No underlay
+    /// (`underlay` is not read), no pull compensation, a plain zigzag (also on E-stitch or random
+    /// columns), long stitches split as the column's, no ties; every stitch a travel. A column
+    /// narrower than 1 mm: straight stitch on its centre. Not a visit: no `visitOf`. Missing: false.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub sparse: bool,
 }
 
 /// The underlay of a visit. NOVAstitch (module 0, contract rev 2070/2071): the underlay of a
