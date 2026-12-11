@@ -12,6 +12,8 @@
 //  9 the design changed while the window was open: refused «changed», nothing applied, «Rileggi»
 // 10 no improvement (one column alone): confirmed true, changed false
 // 11 unoptimize while an optimization runs: refused «running», no window
+// 12 r's outcome (lastOptimizeOutcome, rev 2126): «worse» (one trim more): r's text, why worse, «Applica lo stesso»
+//    said; in 5 and 10 the message is r's (before → after; «non migliora nessuna voce»)
 
 import { check, done } from "../core/testkit";
 import type { StitchDocument } from "../../types";
@@ -20,6 +22,8 @@ import { satin } from "../font-creator/fontkit";
 import { runCommandAsync } from "../core/commands";
 import { setConfirmWholeOpener, type WholeAction, type WholeAnswer, type WholeOptions } from "../core/confirmWhole";
 import { setLanguage } from "../core/i18n";
+import { setAnywayOpener } from "../core/anyway";
+import { neverWorse } from "../optimizer/maiPeggio";
 import { installFilumCommands } from "../core/filumCommands";
 import { StitchEngine } from "../../wasm/pkg/filum_wasm";
 import { stradaAAnswer, type StradaAEngine } from "../optimizer/stradaAEngine";
@@ -31,13 +35,14 @@ import { installTools } from "./install";
 const eng = new StitchEngine() as unknown as StradaAEngine;
 let asked = 0;
 let delay = 0;
+let tamper: ((a: ReturnType<typeof stradaAAnswer>) => ReturnType<typeof stradaAAnswer>) | null = null;
 class StandIn {
   onmessage: ((e: { data: unknown }) => void) | null = null;
   onerror: ((e: { message: string }) => void) | null = null;
   constructor(public url: URL | string) {}
   postMessage(data: { doc: StitchDocument; params: object }) {
     asked++;
-    setTimeout(() => this.onmessage?.({ data: stradaAAnswer(eng, data) }), delay);
+    setTimeout(() => this.onmessage?.({ data: (tamper ?? ((a) => a))(stradaAAnswer(eng, data)) }), delay);
   }
   terminate() {}
 }
@@ -108,6 +113,7 @@ void (async () => {
   o = res(await call(chat, yes));
   const opt = s().doc;
   check(o?.confirmed === true && o?.changed === true && designOptimized(opt) && s().past.length === past + 1 && o?.can_undo === true, `5 confirmed: optimized, one Undo step (${ids()}; ${o?.message})`);
+  check(/^Ottimizza disegno: .* da \d+(\.\d+)? a \d+.*Un passo di Annulla\.$/.test(o?.message) && o?.why === undefined, `  the message is r's, before → after (${o?.message})`);
   check(Array.isArray(o?.order) && o!.order.map((x: any) => x.id).join(" ") === ids() && o!.order[0].place === 1, "  the answer has the new order");
 
   // 6
@@ -140,7 +146,8 @@ void (async () => {
   reset();
   const one = s().doc;
   o = res(await call(chat, yes));
-  check(o?.confirmed === true && o?.changed === false && s().doc === one && !designOptimized(one) && typeof o?.message === "string", `10 no improvement: confirmed true, changed false (${JSON.stringify(o)})`);
+  check(o?.confirmed === true && o?.changed === false && s().doc === one && !designOptimized(one) && o?.why === "same", `10 no improvement: confirmed true, changed false, why same (${JSON.stringify(o)})`);
+  check(/^Ottimizza disegno: lasciato com'è, l'ottimizzato non migliora nessuna voce\. .*«Applica lo stesso».*rileggi il disegno/.test(o?.message), `  r's text and «Applica lo stesso» said (${o?.message})`);
 
   // 11
   s().setDoc(doc);
@@ -152,6 +159,23 @@ void (async () => {
   r = await call(chat, { action: "unoptimize", user_confirmed: true });
   await running;
   check(!r.ok && r.code === "running" && confirms.length === confirmsBefore, `11 while an optimization runs: refused «running», no window (${why(r)})`);
+
+  // 12
+  delay = 0;
+  s().setDoc(doc);
+  reset();
+  let asked12 = false;
+  setAnywayOpener(async () => ((asked12 = true), false));
+  tamper = (a) => {
+    const after = { ...a.report.before, trims: a.report.before.trims + 1 };
+    return { ...a, report: { ...a.report, after, verdict: neverWorse(a.report.before, after) } };
+  };
+  o = res(await call(app, yes));
+  await new Promise((x) => setTimeout(x, 0));
+  check(o?.confirmed === true && o?.changed === false && o?.why === "worse" && s().doc === doc && asked12, `12 worse: left as it is, why worse, r's window asked (${JSON.stringify(o)})`);
+  check(/^Ottimizza disegno: lasciato com'è, perché peggiorerebbe .*Con l'ottimizzato: .*«Applica lo stesso»/.test(o?.message), `  r's text with the measures, «Applica lo stesso» said (${o?.message})`);
+  tamper = null;
+  setAnywayOpener(null);
 
   done("assistente/ottimizza");
 })();
