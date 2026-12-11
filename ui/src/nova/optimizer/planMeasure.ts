@@ -377,6 +377,11 @@ export function measurePlan(
     while (u1 + du <= 1 && s.test(at(u1 + du))) u1 += du;
     return (u1 - u0) * L + STEP;
   };
+  // rev 2093: the stitch into the first point of a «-rzN» starts where its sparse stretch starts (span.from, 0.05 mm)
+  const atSparseStart = (i: number, j: number | null) => {
+    const f = (objects[plan.objects[i]] as { span?: { from?: number[] } } | undefined)?.span?.from;
+    return j !== null && !!f && d2([X(j), Y(j)], [f[0], f[1]]) <= 0.05;
+  };
   const isTravel = (i: number) =>
     !!(plan.flags[i] & FLAG.TRAVEL) || travelObject(objects[plan.objects[i]]) || !!joinPt[i] || !!joinEnd[i];
   // empty travel without the underlay (rev 1938): UNDER points and group running objects named «underlay» or
@@ -485,8 +490,10 @@ export function measurePlan(
     if (lastI === null || pend?.trim || pend?.other) {
       if (open) out.runs++;
       open = true;
-    } else if (!pend?.jump && plan.objects[i] === plan.objects[lastI] && sparseObject(objects[plan.objects[i]])) {
-      // rev 2093: sewn sparse over the column
+    } else if (!pend?.jump && sparseObject(objects[plan.objects[i]]) && (plan.objects[i] === plan.objects[lastI] || atSparseStart(i, lastI))) {
+      // rev 2093: sewn sparse over the column. Its first stitch too when the thread is already at the start of the
+      // sparse stretch (span.from): over a narrow column 0's engine crosses it in that one stitch (01 at 3 mm, -rz1:
+      // 1.17 mm), which is the sparse satin, not a passage over the sewing
       out.sparse += d2([X(lastI), Y(lastI)], p);
       closePiece();
       closeFill();
