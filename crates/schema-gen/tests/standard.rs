@@ -9,11 +9,12 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// effepol/nsd-format 2cbfc21 (branch designer/ottimizzatore, draft PR #23): one commit for both schemas
-/// (contract rev 2051, 2070). core.schema.json: the model without hidden-stitch removal (standard ec6d4b3), with
+/// effepol/nsd-format ce9a00e (branch designer/ottimizzatore, draft PR #23): one commit for both schemas
+/// (contract rev 2051, 2070, 2073, 2078/2079). core.schema.json: the model without hidden-stitch removal (standard ec6d4b3), with
 /// the satin visits (rev 1908–1911) and their underlay "column" (rev 2070), without the jump fields (they come
-/// back with module 0's #335); nsd.schema.json: the optimizer's coverMinWidth in nova.optimizer (as 78c125f).
-pub const NSD_FORMAT_COMMIT: &str = "2cbfc21f814360be9f1759c41f3be3bf1972da8f";
+/// back with module 0's #335); nsd.schema.json: the optimizer's coverMinWidth in nova.optimizer (as 78c125f) and
+/// optimizeRuns, «Optimise running and triple stitch too» (rev 2078).
+pub const NSD_FORMAT_COMMIT: &str = "ce9a00e5f30250bc447f38aabe8aba3776047412";
 const NSD_FORMAT_URL: &str = "https://github.com/effepol/nsd-format.git";
 
 fn root() -> PathBuf {

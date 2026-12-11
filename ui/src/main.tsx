@@ -4,6 +4,8 @@ import App from "./App";
 import "./styles.css";
 import { startLanguage } from "./nova/core/language";
 import { registerCoreItems } from "./nova/core/menu";
+// NOVAstitch (rev 2078): «Optimise running and triple stitch too»
+import { registerOptimizeRuns } from "./nova/core/optimizeRuns";
 import { flushAutosave, loadAutosave, useStore } from "./store";
 import { engine } from "./engine/client";
 import { newDesign, openDroppedFile, openLaunchFiles } from "./lib/actions";
@@ -25,6 +27,7 @@ setFabricDefaults(composedFabricDefaults(() => calibratedDefaults(useStore.getSt
 // NOVAstitch: the interface language (the system's, or the one chosen and saved)
 void startLanguage();
 registerCoreItems();
+registerOptimizeRuns();
 
 // Restore the last session (when autosave is on), or open the sample design
 // on first launch. A restored design with changes not in a file stays unsaved.
