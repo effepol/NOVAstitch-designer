@@ -36,6 +36,17 @@ let aside: { start: StitchDocument; out: StitchDocument; red: boolean } | null =
 let optimizing = false;
 export const optimizingNow = (): boolean => optimizing;
 
+/** The outcome of the last «Ottimizza disegno» (rev for module p, «nessun miglioramento»): whether the design changed,
+ *  why it was left as it is, and the message the user sees (stradaAText, in the current language). null before the
+ *  first one ends. Set when the command's strada A ends, before runCommandAsync resolves; «Applica lo stesso» after it
+ *  does not change it. */
+export type OptimizeOutcome = { changed: boolean; why?: "same" | "worse" | "red"; text: string };
+let lastOutcome: OptimizeOutcome | null = null;
+export const lastOptimizeOutcome = (): OptimizeOutcome | null => lastOutcome;
+/** The outcome of strada A's report through the net (also used by the tests). */
+export const outcomeOf = (report: StradaAReport): OptimizeOutcome =>
+  report.verdict.keep === "after" ? { changed: true, text: stradaAText(report) } : { changed: false, why: report.verdict.why, text: stradaAText(report) };
+
 /** Strada A's answer for `doc` (the worker's `job`, started by the caller), with the net «mai peggio di oggi» (rev 1970): its design when it is better, else
  *  null (left aside for «Applica lo stesso», the message says why). Messages: the toast, or 0's window. */
 async function stradaA(doc: StitchDocument, job: Promise<{ doc: StitchDocument; report: StradaAReport }>): Promise<{ out: StitchDocument | null; report: StradaAReport }> {
@@ -47,6 +58,7 @@ async function stradaA(doc: StitchDocument, job: Promise<{ doc: StitchDocument; 
     optimizing = false;
   }
   const { doc: out, report } = got;
+  lastOutcome = outcomeOf(report);
   // «mai peggio di oggi» (rev 1970): the design left as it is (no Undo step) unless strada A's is better; strada
   // A's kept aside for «Applica lo stesso», not with a red
   if (report.verdict.keep === "after") {
