@@ -24,7 +24,7 @@ const offL = registerMachineSetting({ id: "r.runLength", module: "r", order: 20,
 const off = registerOptimizeRuns();
 const e = machineSettings().find((x) => x.id === "core.optimizeRuns");
 check(e?.kind === "boolean" && e.key === "optimizeRuns" && e.default === true, "od.1 a switch on nova.optimizer.optimizeRuns, on by default");
-check(machineSettings().map((x) => x.id).join() === "r.hiddenRuns,core.optimizeRuns,r.runLength", "od.1 right after r's «hidden runs»");
+check(machineSettings().map((x) => x.id).join() === "r.hiddenRuns,core.optimizeRuns,core.hiddenAlongLines,core.hiddenAlongOtherLines,r.runLength", "od.1 right after r's «hidden runs»");
 useStore.getState().setDoc({ ...emptyDoc() });
 const r = renderToStaticMarkup(createElement(MachineSettingRows));
 check(r.includes('data-nova="core"') && [it, en].some((l) => r.includes((l as Record<string, string>)["core.machine.optimize_runs"])), "od.1 shown, marked as module 0's");
