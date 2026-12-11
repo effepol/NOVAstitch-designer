@@ -253,8 +253,9 @@ function centreAt(c: Vec2[], u: number): Vec2 {
 }
 
 export interface RouteItem {
-  /** "fill": a fill sewn whole (rev 1922), from line[0] to line[1]; `id` the fill, `free` its S, E left to the engine. */
-  kind: "satin" | "sight" | "covered" | "trim" | "fill" | "line";
+  /** "fill": a fill sewn whole (rev 1922), from line[0] to line[1]; `id` the fill, `free` its S, E left to the engine.
+   *  "sparse" (rev 2093): a passage sewn sparse over the column `id`, already sewn, from line[0] to line[1]. */
+  kind: "satin" | "sight" | "covered" | "trim" | "fill" | "line" | "sparse";
   id?: string;
   free?: [boolean, boolean];
   hidden?: boolean;
@@ -318,7 +319,19 @@ export interface LineStep {
   items: number[];
 }
 
-export type Step = Visit | Passage | FillStep | LineStep;
+/**
+ * Rev 2093 (Signor Poletti, with 0's engine): a passage over column `k`, already sewn, as a sparse zigzag across it from
+ * `from` to `to` (points the engine takes onto its centre): the column's copy «<column>-rzN» with span.sparse.
+ */
+export interface SparseStep {
+  type: "sparse";
+  k: number;
+  from: Vec2;
+  to: Vec2;
+  items: number[];
+}
+
+export type Step = Visit | Passage | FillStep | LineStep | SparseStep;
 
 export interface Translation {
   steps: Step[];
@@ -442,6 +455,15 @@ export function translate(doc: StitchDocument, R: Route, centres: Centres = cent
       steps.push({ type: "line", k, start, items: [i] });
       const nd = doc.objects[k].paths[0].nodes;
       pos = ring ? start : d(start, nd[0].p as Vec2) <= d(start, nd[nd.length - 1].p as Vec2) ? (nd[nd.length - 1].p as Vec2) : (nd[0].p as Vec2);
+      return;
+    }
+    if (it.kind === "sparse") {
+      close();
+      const k = doc.objects.findIndex((o) => o.id === it.id);
+      if (k < 0) { unplaced.push(i); return; }
+      gapTo(l[0]);
+      steps.push({ type: "sparse", k, from: l[0], to: l[l.length - 1], items: [i] });
+      pos = l[l.length - 1];
       return;
     }
     if (it.kind === "fill") {
@@ -757,7 +779,7 @@ function objectsOf<T extends DesignObject>(
   const out: (T | DesignObject)[] = [];
   let lastText: DesignObject | null = null;
   let nv = 0;
-  let np = 0;
+  let np = 0, nz = 0;
   let prev: Step | null = null;
   // with the engine's rule (c) the visit ends on its last row, up to ~0.2 mm short of the column's end: a passage
   // starting at the rail point there would add a stitch along the edge of the column just sewn (b's metro: over it);
@@ -830,6 +852,30 @@ function objectsOf<T extends DesignObject>(
       cut = false;
       userCutOpen = false;
       if (userCut(s)) (endsThread(), (cut = true), (userCutOpen = true));
+      prev = s;
+      continue;
+    }
+    if (s.type === "sparse") {
+      // rev 2093: the column's copy, sewn sparse from `from` to `to` (0's engine: rail to rail, 0.9 mm between the points
+      // of one rail, no underlay, no compensation, all travel); no visit (no visitOf), no tie, no trim or stop of the
+      // column's (as a passage)
+      const o = doc.objects[s.k];
+      out.push({
+        ...o,
+        id: `${o.id}-rz${++nz}`,
+        name: `${o.name} · rado`,
+        span: { from: s.from, to: s.to, underlay: "none", sparse: true },
+        visitOf: undefined,
+        start: undefined,
+        end: undefined,
+        trimAfter: false,
+        stopAfter: false,
+        forceLock: undefined,
+        ties: cut ? "start" : "none",
+        lock: undefined,
+        link: "join",
+      });
+      cut = false;
       prev = s;
       continue;
     }

@@ -54,6 +54,10 @@ export interface StradaAParams {
    *  sewn after may be longer than «Cucitura dritta fino a». Absent: the design's nova.optimizer.hiddenAlongLines, else
    *  true (on by default). false: along a line only up to sewThrough, as any move. */
   alongLines?: boolean;
+  /** Rev 2093 (Signor Poletti, with 0's engine): a piece of a move over a column of this thread already sewn, at least
+   *  SPARSE_MIN long, is sewn as a sparse satin over the column (a copy «<column>-rzN» with span.sparse), priced between
+   *  covered and in sight. Default true; false: those pieces as before (over the sewing, within OVER). */
+  sparse?: boolean;
   /** Rev 2071: the first visit of a column (span.underlay «column») starts on span.from, on the centre, and the judge
    *  measures the move into it to the node (default); the other visits start on their first cover stitch, and every
    *  visit ends on its last cover stitch, on the rails (rev 2016, case 9). false: the rails for every visit, as before. */
@@ -138,7 +142,9 @@ const TOL = 0.9; // a column's end this close to another's middle cuts it there
 const RUNLEN = 2; // mm: the longest stitch of a passage
 const JOINT = 0.35; // at a joint the visit sewn first reaches one row past it
 const FILO = 0.2; // mm: a sewn column covers its outline and the thread's thickness around it (metro «trifilo», rev 1927)
-const W = { trim: 1e5, jump: 1e3, sight: 100 };
+const W = { trim: 1e5, jump: 1e3, sight: 100, sparse: 50 };
+/** Rev 2093: under this length (mm) a piece over a column already sewn stays straight stitch (within OVER). */
+const SPARSE_MIN = 1;
 const REPAIR_BASE = 400; // walks judged at most per round by the repair (a number, never a time: rev 1995)
 /**
  * Under a fill sewn after it, a passage counts as covered only at least this far inside the fill's outline (mm).
@@ -151,6 +157,15 @@ const ALWAYS = -2; // a cover sewn after the whole thread (a later colour's obje
 
 const d2 = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const plen = (pl: Vec2[]) => pl.slice(1).reduce((s, p, i) => s + d2(p, pl[i]), 0);
+/** The point s mm along a line (its last point past the end). */
+const pointAt = (pl: Vec2[], s: number): Vec2 => {
+  for (let i = 1; i < pl.length; i++) {
+    const L = d2(pl[i - 1], pl[i]);
+    if (s <= L + 1e-12 || i === pl.length - 1) { const f = L > 0 ? Math.max(0, Math.min(1, s / L)) : 0; return [pl[i - 1][0] + (pl[i][0] - pl[i - 1][0]) * f, pl[i - 1][1] + (pl[i][1] - pl[i - 1][1]) * f]; }
+    s -= L;
+  }
+  return pl[pl.length - 1];
+};
 
 interface Node { p: Vec2; junction?: boolean }
 /** A piece to sew: a stretch of a column, or (`fill`) a whole fill, a loop on its own node (the fill's «hub»). */
@@ -162,13 +177,16 @@ interface Seg {
 }
 interface Conn {
   u: number; v: number; w: number; key: string; pl: Vec2[];
-  kind: "trim" | "same" | "covered" | "sight" | "overNo" | "overOk";
+  kind: "trim" | "same" | "covered" | "sight" | "overNo" | "overOk" | "sparse";
   cost: number; cov: number[][] | null; gap?: boolean; id: number;
 }
 type Edge = Seg | Conn;
 interface Item {
   e: Edge; from: number; to: number; line: Vec2[];
   kind: string; hidden?: boolean; exit?: Vec2; key?: string; w: number; sid?: number; col?: string; cov?: number[][] | null;
+  /** Rev 2093: the pieces of this move sewn sparse over a column already sewn, in the move's order: the column and the
+   *  two points on the line the judge read (the exit and entry rails in place of its ends), set by the judge. */
+  sparse?: { col: string; a: Vec2; b: Vec2 }[];
 }
 /** An outline that covers: a column (its rails), or a fill (`rings`, even-odd; `poly` its first ring). */
 interface Sat { id: string; x: Vec2[]; y: Vec2[]; poly: Vec2[]; bb: [number, number, number, number]; segs: number[]; rings?: Vec2[][] }
@@ -313,6 +331,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   const t0 = Date.now();
   // rev 1928: every continuous piece over the sewing within 1 mm (was 0.8 here, a margin: the real plan decides now)
   const OVER = p.over ?? 1;
+  const SPARSE = p.sparse ?? true;
   // rev 2071: a column's first visit enters on span.from, on the centre (0's engine, where its underlay starts); the others
   // enter on the rails, and every visit leaves from the rails; false: on the rails, as before
   const CENTRE_ENDS = p.centreEnds ?? true;
@@ -645,6 +664,22 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     }
     return other ? "other" : jf ? "jf" : null;
   };
+  /**
+   * Rev 2093: which column of this thread, sewn before step t, q lies on (its index); -1 over the sewing of a thread before
+   * and none of ours; null not over anything sewn (as overKind).
+   */
+  const overCol = (geo: ReturnType<typeof geometry>, t: number, sewnAt: Map<number, number>): number | null => {
+    let col: number | null = null, other = false;
+    for (const { i, k: near, joint } of geo) {
+      if (i === -2) continue;
+      if (i < 0) { other = true; continue; }
+      let st = sewnAt.get(near) ?? Infinity;
+      if (st > t && JOINT > 0) for (const k of joint) { const sk = sewnAt.get(k); if (sk !== undefined && sk < t) { st = sk; break; } }
+      if (st > t) return null;
+      if (st < t && col === null && !sat[i].rings) col = i;
+    }
+    return col !== null ? col : other ? -1 : -3;
+  };
   timing.map = Date.now() - t0;
 
   // --- 2. the straight moves (any two nodes up to 3 mm; farther: column end to column end, with a trim) ----
@@ -903,6 +938,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     if (c.w < 1e-6) return { ...c, kind: "same", cost: inner };
     const over = LATE.has(c.key);
     if (over && c.w > OVER) return { ...c, kind: "overNo", cost: W.trim + c.w + inner };
+    // rev 2093: a move the judge found with a piece sewn sparse over a column: between covered and in sight
+    if (!over && LATE.has(`r:${c.key}`)) return { ...c, kind: "sparse", cost: W.sparse + c.w + inner };
     const ok = !!c.cov && !over;
     return { ...c, kind: ok ? "covered" : "sight", cost: (ok ? c.w : W.sight + c.w) + inner };
   });
@@ -1018,24 +1055,49 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
    * limit; or as many, and as many or more moves under) is not judged to the end: null. A walk that can be better is
    * judged in full, as before.
    */
-  const judge = (route: Item[], bound?: { long: number; under: number }): { long: Set<string>; under: Set<string>; lostEntry: Set<string> } | null => {
-    for (const e of route) if (e.kind !== "satin") delete e.exit;
+  const judge = (route: Item[], bound?: { long: number; under: number }): { long: Set<string>; under: Set<string>; lostEntry: Set<string>; sparse: Set<string> } | null => {
+    for (const e of route) if (e.kind !== "satin") { delete e.exit; delete e.sparse; }
     const left = new Map<number, number>();
     for (const e of route) if (e.kind === "satin") left.set(e.sid!, (left.get(e.sid!) ?? 0) + 1);
     const sewnAt = new Map<number, number>([[ALWAYS, Infinity]]);
     route.forEach((e, t) => { if (e.kind === "satin") { const n = left.get(e.sid!)!; left.set(e.sid!, n - 1); e.hidden = n > 1; if (!e.hidden) sewnAt.set(e.sid!, t); } });
-    const under = new Set<string>(), long = new Set<string>(), lostEntry = new Set<string>();
+    const under = new Set<string>(), long = new Set<string>(), lostEntry = new Set<string>(), sparse = new Set<string>();
     route.forEach((e, t) => { if (e.kind !== "satin" && e.cov && !e.cov.every((c) => c.some((sid) => (sewnAt.get(sid) ?? -1) > t))) under.add(e.key!); });
     // over columns already sewn, piece by piece (Signor Poletti, after rev 1927): every continuous piece within OVER,
     // closed at the first point not over a sewn column; a piece longer than that makes every move in it late. The
     // short pieces at the two ends of a move (the thread's thickness around the column it leaves or meets) are pieces
     // of their own, within the limit
-    let piece = 0, keys = new Set<string>(), jfCol: string | null = null, exitPt: [Vec2, Vec2] | null = null;
+    let jfCol: string | null = null, exitPt: [Vec2, Vec2] | null = null;
+    // rev 2093: the piece run by run: its column (overCol: ≥ 0 ours, -1 another thread's, -3 something else sewn), its
+    // length, the move it is on and where on the line the judge read (from s0 to s1 mm)
+    let buf: { col: number; len: number; e: Item | null; l: Vec2[]; s0: number }[] = [];
     // rev 2071: the columns with a visit already sewn on this route (the next visit of one of them has no underlay)
     const sewnCol = new Set<string>();
     const beaten = () => !!bound && (long.size > bound.long || (long.size === bound.long && under.size >= bound.under));
     if (beaten()) return null;
-    const close = () => { if (piece > OVER + 1e-9) { for (const k of keys) long.add(k); if (beaten()) throw STOP; } piece = 0; keys = new Set(); };
+    // the piece closed: the runs on one column of ours at least SPARSE_MIN long are sewn sparse over it (rev 2093); the
+    // rest, between them, straight: every continuous straight piece within OVER, else every move in it late
+    const close = () => {
+      if (!buf.length) return;
+      let straight = 0, keys = new Set<string>();
+      const flush = () => { if (straight > OVER + 1e-9) { for (const k of keys) long.add(k); if (beaten()) throw STOP; } straight = 0; keys = new Set(); };
+      for (let i = 0; i < buf.length; ) {
+        let j = i, L = 0;
+        while (j < buf.length && buf[j].col === buf[i].col) L += buf[j++].len;
+        if (SPARSE && buf[i].col >= 0 && L >= SPARSE_MIN - 1e-9 && buf.slice(i, j).every((x) => x.e && x.e.key)) {
+          flush();
+          const col = sat[buf[i].col].id;
+          for (let q = i; q < j; q++) {
+            const x = buf[q], e = x.e!, a = pointAt(x.l, x.s0), b = pointAt(x.l, x.s0 + x.len), list = (e.sparse ??= []), last = list[list.length - 1];
+            if (last && last.col === col && d2(last.b, a) < 1e-9) last.b = b; else list.push({ col, a, b });
+            sparse.add(e.key!);
+          }
+        } else for (let q = i; q < j; q++) { straight += buf[q].len; if (buf[q].e?.key) keys.add(buf[q].e!.key!); }
+        i = j;
+      }
+      flush();
+      buf = [];
+    };
     // study rev 2058–2059: the pieces in sight over another colour's fill, move after move (through a node where nothing
     // is sewn and no way runs along a line): within «Cucitura dritta fino a» (TRIM), as the metro's (rev 2066 B)
     let fpiece = 0, fkeys = new Set<string>();
@@ -1049,7 +1111,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       if (e.kind === "satin" && (!e.hidden || e.e.kind === "satin" && (e.e.line || e.e.ring))) fclose();
       if (e.kind === "satin" && e.hidden && e.e.kind === "satin" && e.e.line) {
         // a pass along a line sewn later: covered; over the columns already sewn, as any move
-        for (const { g, len } of runsOf(edgeDir(e), null, e.line)) { if (overKind(g, t, sewnAt, jfCol)) { piece += len; } else close(); }
+        let s0 = 0;
+        for (const { g, len } of runsOf(edgeDir(e), null, e.line)) { if (overKind(g, t, sewnAt, jfCol)) buf.push({ col: -3, len, e: null, l: e.line, s0 }); else close(); s0 += len; }
         return;
       }
       if (e.kind === "satin" && !e.hidden) { close(); jfCol = e.col!; sewnCol.add(e.col!); const si = satIndex.get(e.col!), s = si === undefined || sat[si].rings ? undefined : sat[si]; const end = e.line[e.line.length - 1]; if (s) { const ek = edgeDir(e); let v = exitCache[ek]; if (!v) { v = [proj(end, s.x), proj(end, s.y)]; exitCache[ek] = v; } exitPt = v; } else exitPt = null; return; }
@@ -1058,7 +1121,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       exitPt = null;
       // case 9 (rev 2046): the move ends where the needle enters the next column, on the rail facing it. Rev 2071 (with
       // 0): the column's first visit (its underlay, «column») starts on span.from, on the centre: the move ends on the node
-      let runs: { g: ReturnType<typeof geometry>; len: number }[] | null = null;
+      let runs: { g: ReturnType<typeof geometry>; len: number }[] | null = null, lr = l;
       const nx2 = route[t + 1];
       if (nx2 && nx2.kind === "satin" && !nx2.hidden && !(CENTRE_ENDS && !sewnCol.has(nx2.col!)) && l.length >= 2) {
         const si = satIndex.get(nx2.col!), s = si === undefined || sat[si].rings ? undefined : sat[si];
@@ -1083,14 +1146,18 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
             return rr;
           };
           runs = runsTo(r);
+          lr = [...l.slice(0, -1), r];
           // the passages the near rail would have allowed and the worse one does not (counted on the move alone)
           const overLen = (rr: { g: ReturnType<typeof geometry>; len: number }[]) => { let m = 0, cur = 0; for (const { g, len } of rr) { if (overKind(g, t, sewnAt, jfCol)) cur += len; else (m = Math.max(m, cur)), (cur = 0); } return Math.max(m, cur); };
           if (e.key && overLen(runs) > OVER + 1e-9 && overLen(runsTo(rn)) <= OVER + 1e-9) lostEntry.add(e.key);
         }
       }
+      let s0 = 0;
       for (const { g, len } of runs ?? runsOf(edgeDir(e), exit, l)) {
-        if (overKind(g, t, sewnAt, jfCol)) { piece += len; if (e.key) keys.add(e.key); }
+        const c = overKind(g, t, sewnAt, jfCol) ? overCol(g, t, sewnAt) : null;
+        if (c !== null) buf.push({ col: c, len, e, l: lr, s0 });
         else close();
+        s0 += len;
         if (g.length && g.every((x) => x.i === -2)) { fpiece += len; if (e.key) fkeys.add(e.key); }
         else fclose();
       }
@@ -1098,7 +1165,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     close();
     fclose();
     } catch (x) { if (x === STOP) return null; throw x; }
-    return { long, under, lostEntry };
+    return { long, under, lostEntry, sparse };
   };
 
   // --- one round: the postman's walk with the moves priced, the best Euler walk -----------------------
@@ -1239,7 +1306,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     let epoch = 0;
     let S = S0, Eend = E0;
     // Euler walks
-    type Walk = { route: Item[]; long: Set<string>; under: Set<string>; start: number };
+    type Walk = { route: Item[]; long: Set<string>; under: Set<string>; sparse: Set<string>; start: number };
     type Bound = { long: number; under: number } | undefined;
     const euler = (start: number, shuffle: boolean, bound?: Bound): Walk | null => {
       let ad = adList;
@@ -1364,22 +1431,25 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       best = out.kept ? { ...out.walk, ...judge(out.walk.route)! } : best;
     }
     if (best!.start === Eend) [S, Eend] = [Eend, S];
-    const route = best!.route, { long, under } = best!;
+    const route = best!.route, { long, under, sparse } = best!;
     // every move named by this walk's own judgement, whatever it was priced at
     for (const e of route) {
       if (e.kind === "satin" || e.kind === "trim" || e.kind === "same") continue;
-      e.kind = long.has(e.key!) ? "overNo" : !e.cov ? "sight" : under.has(e.key!) ? "overOk" : "covered";
+      e.kind = long.has(e.key!) ? "overNo" : sparse.has(e.key!) ? "sparse" : !e.cov ? "sight" : under.has(e.key!) ? "overOk" : "covered";
     }
     const late = [...long, ...under];
+    // rev 2093: the length sewn sparse; the rest of such a move in sight
+    const sparseOf = (e: Item) => (e.sparse ?? []).reduce((t, x) => t + d2(x.a, x.b), 0);
     // the model's numbers, in the criterion's order
     const sum = (a: Item[]) => a.reduce((s, e) => s + e.w, 0), by = (k: string) => route.filter((e) => e.kind === k);
     const tot = {
       late: late.length, trims: by("trim").length + 1, jumps: 0, overNo: by("overNo").length,
-      sightLen: sum(by("sight")), overOkLen: sum(by("overOk")), coveredLen: sum(by("covered")),
+      sightLen: sum(by("sight")) + by("sparse").reduce((t, e) => t + Math.max(0, e.w - sparseOf(e)), 0), sparseLen: by("sparse").reduce((t, e) => t + sparseOf(e), 0),
+      overOkLen: sum(by("overOk")), coveredLen: sum(by("covered")),
       hidden: sum(route.filter((e) => e.kind === "satin" && e.hidden)), sewn: sum(route.filter((e) => e.kind === "satin" && !e.hidden)),
     };
-    const empty = tot.sightLen + tot.overOkLen + tot.coveredLen + tot.hidden + sum(by("trim"));
-    return { route, late, tot: { ...tot, empty }, S, E: Eend, bestTry };
+    const empty = tot.sightLen + tot.sparseLen + tot.overOkLen + tot.coveredLen + tot.hidden + sum(by("trim"));
+    return { route, late, sparse: [...sparse], tot: { ...tot, empty }, S, E: Eend, bestTry };
   };
 
   // --- rounds: the late moves priced again as in sight, solved again; the best by the criterion kept ----
@@ -1388,7 +1458,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   type Round = ReturnType<typeof solve>;
   let best: Round | null = null;
   // a piece over the sewing longer than OVER is not allowed, a trim is (rev 1928): first the moves over, then the trims
-  const key = (r: Round) => [r.tot.overNo, r.tot.trims, r.tot.jumps, r.tot.sightLen, r.tot.empty];
+  // rev 2093: the length sewn sparse after the length in sight (its price is between covered and in sight)
+  const key = (r: Round) => [r.tot.overNo, r.tot.trims, r.tot.jumps, r.tot.sightLen, r.tot.sparseLen, r.tot.empty];
   const better = (a: Round, b: Round) => { const x = key(a), y = key(b); for (let i = 0; i < x.length; i++) if (Math.abs(x[i] - y[i]) > 1e-9) return x[i] < y[i]; return false; };
   // each round priced only by the previous round's own judgement (Signor Poletti, after rev 1928: a move over the
   // sewing in one walk is not penalized in the walks after); a pricing seen before ends the rounds (they would repeat)
@@ -1407,8 +1478,9 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     roundsLog.push({ round: r + 1, try: s.bestTry, key: key(s).map((x) => Math.round(x * 100) / 100), best: isBest });
     if (isBest) (best = s), (still = 0), (timing.bestRound = r + 1), (timing.bestTry = s.bestTry), (timing.entryLost = (s as { lostEntry?: Set<string> }).lostEntry?.size ?? 0);
     else if (++still >= STALL) break;
-    if (!s.late.length) break;
+    if (!s.late.length && !s.sparse.length) break;
     for (const k of s.late) lastLate.set(k, r);
+    for (const k of s.sparse) lastLate.set(`r:${k}`, r);
     LATE.clear();
     for (const [k, at] of lastLate) if (r - at < MEM) LATE.add(k);
   }
@@ -1427,13 +1499,31 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       }
       if (e.e.kind !== "satin" && ringOfHub.has(e.to)) {
         // by a ring's hub and straight out again (the ring sewn at another pass): the move, then the way along its line
-        const nx = b.route[i + 1], r = ringOfHub.get(e.to)!, me: RouteItem = { kind: (e.kind === "covered" ? "covered" : e.kind === "trim" ? "trim" : "sight") as RouteItem["kind"], line: e.line, w: e.w };
+        const nx = b.route[i + 1], r = ringOfHub.get(e.to)!, me: RouteItem = { kind: (e.kind === "covered" ? "covered" : e.kind === "trim" || (SPARSE && e.kind === "overNo") ? "trim" : "sight") as RouteItem["kind"], line: e.line, w: e.w };
         if (nx && nx.kind !== "satin" && nx.from === r.h) {
           const l = arc(r, e.line[e.line.length - 1], nx.line[0]);
           return plen(l) > 1e-6 ? [me, { kind: "satin", hidden: true, line: l, w: plen(l) }] : [me];
         }
       }
       if (e.e.kind === "satin" && e.e.line && !e.hidden) return [{ kind: "line", id: e.col, line: e.line, w: e.w }];
+      if (e.kind === "sparse" && e.sparse?.length) {
+        // rev 2093: the move cut where it runs sparse over a column: straight in sight up to the column, sparse over it
+        // (from where the judge read it entering to where it leaves), straight on
+        const L = e.line, cum = [0];
+        for (let k = 1; k < L.length; k++) cum.push(cum[k - 1] + d2(L[k - 1], L[k]));
+        const sOf = (q: Vec2) => { let bd = Infinity, bs = 0; for (let k = 1; k < L.length; k++) { const a = L[k - 1], c = L[k], dx = c[0] - a[0], dy = c[1] - a[1], L2 = dx * dx + dy * dy, u = L2 ? Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L2)) : 0, dd = d2(q, [a[0] + u * dx, a[1] + u * dy]); if (dd < bd) (bd = dd), (bs = cum[k - 1] + u * Math.sqrt(L2)); } return bs; };
+        const sub = (s0: number, s1: number): Vec2[] => [pointAt(L, s0), ...L.filter((_, k) => cum[k] > s0 + 1e-9 && cum[k] < s1 - 1e-9), pointAt(L, s1)];
+        const out: RouteItem[] = [];
+        let at = 0;
+        for (const x of e.sparse) {
+          const s0 = Math.max(at, sOf(x.a)), s1 = Math.max(s0, sOf(x.b));
+          if (s0 - at > 1e-6) out.push({ kind: "sight", hidden: false, line: sub(at, s0), w: s0 - at, ...(out.length ? {} : { exit: e.exit }) });
+          out.push({ kind: "sparse", id: x.col, line: [x.a, x.b], w: d2(x.a, x.b) });
+          at = s1;
+        }
+        if (cum[cum.length - 1] - at > 1e-6) out.push({ kind: "sight", hidden: false, line: sub(at, cum[cum.length - 1]), w: cum[cum.length - 1] - at });
+        return out;
+      }
       return [((): RouteItem => {
       if (e.e.kind === "satin" && e.e.fill) {
         // the fill, sewn whole: entering where the move before ends, leaving where the move after starts; no S (E) of
@@ -1444,7 +1534,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         return { kind: "fill", id: e.col, line: [S, E], free: [!prev || prev.kind === "trim", !next || next.kind === "trim"], w: 0 };
       }
       return {
-        kind: (e.kind === "satin" ? "satin" : e.kind === "covered" ? "covered" : e.kind === "trim" ? "trim" : "sight") as RouteItem["kind"],
+        kind: (e.kind === "satin" ? "satin" : e.kind === "covered" ? "covered" : e.kind === "trim" || (SPARSE && e.kind === "overNo") ? "trim" : "sight") as RouteItem["kind"],
         hidden: !!e.hidden, line: e.line, w: e.w, exit: e.exit,
       };
       })()];
