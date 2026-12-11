@@ -85,6 +85,8 @@ const FILO = 0.2;
 const BIT = 0.1;
 /** Rev 2066 A: a join stitch lies on the straight line of its connection, within this (mm). */
 const JOIN_TOL = 0.01;
+/** Study rev 2059 (Signor Poletti, rev 2060–2064 point 4): «on the line» of a running sewn after, the machine's resolution. */
+const LINE_TOL = 0.1;
 const STEP = 0.001;
 /** A piece over the sewing up to this long is allowed (rev 1928, Signor Poletti; the bench's SOGLIA_SOPRA). */
 const OVER_PIECE = 1.0;
@@ -132,6 +134,9 @@ interface Shape {
   th: string;
   /** A column (satin, layered3d), not a fill. */
   col: boolean;
+  /** Study rev 2059: a running (or triple) line: it covers a stretch along it (within LINE_TOL) only when sewn after it;
+   *  sewn before, it is nothing to be over. */
+  line?: boolean;
   test: (q: Vec2) => boolean;
 }
 
@@ -230,6 +235,28 @@ function shapesOf(objects: readonly DesignObject[], plan: PlanData, joinPt: Uint
       });
       return;
     }
+    if (type === "running" && !travelObject(o)) {
+      // study rev 2059 (Signor Poletti): a stretch that runs on the line of a running or triple stitch sewn after it,
+      // within LINE_TOL (0.1 mm, the machine's resolution), is covered, as in the triple: the line is its top stitches
+      // in the plan, one after the other
+      const st = stitchesOf.get(k) ?? [];
+      if (st.length < 2) return;
+      let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
+      for (const p of st) { bx0 = Math.min(bx0, p[0]); by0 = Math.min(by0, p[1]); bx1 = Math.max(bx1, p[0]); by1 = Math.max(by1, p[1]); }
+      bx0 -= LINE_TOL + BOX_MARGIN; by0 -= LINE_TOL + BOX_MARGIN; bx1 += LINE_TOL + BOX_MARGIN; by1 += LINE_TOL + BOX_MARGIN;
+      shapes.push({
+        k,
+        th: o.thread,
+        col: false,
+        line: true,
+        test: (q) => {
+          if (!(q[0] >= bx0 && q[0] <= bx1 && q[1] >= by0 && q[1] <= by1)) return false;
+          for (let j = 1; j < st.length; j++) if (segD(q, st[j - 1], st[j]) <= LINE_TOL) return true;
+          return false;
+        },
+      });
+      return;
+    }
     if (type === "fill") {
       const rings = o.paths.map((sp) => sp.nodes.map((n) => n.p));
       // rev 2031 (with b): the box of the outlines' nodes, TOL (nearPoly's) and 0.01 mm wider; inside a ring or
@@ -307,8 +334,8 @@ export function measurePlan(
   const thOf = (i: number) => objects[plan.objects[i]]?.thread;
   // rev 2066 B: a shape over which a stretch from stitch i is «over the sewing» once finished: a column, or a fill of
   // the same thread (a fill of another colour sewn before: in sight)
-  const overShape = (s: Shape, i: number) => s.col || s.th === thOf(i);
-  const fillShape = (s: Shape, i: number) => !s.col && s.th !== thOf(i);
+  const overShape = (s: Shape, i: number) => !s.line && (s.col || s.th === thOf(i));
+  const fillShape = (s: Shape, i: number) => !s.line && !s.col && s.th !== thOf(i);
   // first and last top stitch (no underlay, no travel) of every object
   const last = new Map<number, number>();
   for (let i = 0; i < n; i++) {
