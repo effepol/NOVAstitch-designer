@@ -12,7 +12,10 @@
 // - pd.7 rev 2090–2092 (prova 1b): a triple of a thread sewn after covers (rule rev 2059): the first thread's two columns,
 //   28 mm apart, are joined by a passage along the triple's line, no trim between them;
 // - pd.8 the option off (hiddenAlongLines false, or the parameter): along the line only up to «Cucitura dritta», so a
-//   trim between the two columns again.
+//   trim between the two columns again;
+// - pd.9 rev 2095–2096 (prova 2b): a square of running and four columns at its corners, one thread. On: one trim, the
+//   end's; the first option off: no hidden way along the square longer than «Cucitura dritta», the trims in the plan;
+// - pd.10 the second option off alone: thread 1 trims between its columns (1b); the first option off turns it off too.
 
 import { check, done } from "../core/testkit";
 import type { DesignObject, StitchDocument } from "../../types";
@@ -106,6 +109,30 @@ const ring = (id: string, x: number, y: number, s: number): DesignObject =>
   const off = optimizeDesignAWith(eng, { ...bi, nova: { ...bi.nova, optimizer: { ...bi.nova?.optimizer, hiddenAlongLines: false } } } as StitchDocument, P).doc.objects;
   const offP = optimizeDesignAWith(eng, bi, { ...P, alongLines: false }).doc.objects;
   check(inner(bi, off, "k1") === 1 && JSON.stringify(off) === JSON.stringify(offP), `pd.8 the option off: a trim between the columns again (${inner(bi, off, "k1")})`);
+}
+
+// pd.9, pd.10 (rev 2095–2096)
+{
+  const sq: DesignObject = { ...ring("Q", 30, 30, 40), thread: "k1" };
+  const col = (id: string, x: number, y0: number, y1: number) => ({ ...satin(id, x, y0, x, y1, 3), thread: "k1" }) as DesignObject;
+  const doc: StitchDocument = { ...emptyDoc(), threads: [RED], objects: [sq, col("AS", 30, 15, 30), col("AD", 70, 15, 30), col("BD", 70, 70, 85), col("BS", 30, 70, 85)] };
+  const trims = (d: StitchDocument, out: DesignObject[]) => { const pl = planWith(eng, { ...d, objects: out }); let n = 0; for (const f of pl.flags) if (f & FLAG.TRIM) n++; return n; };
+  const on = optimizeDesignAWith(eng, doc, P).doc.objects;
+  check(trims(doc, on) === 1, `pd.9 on: one trim, the end's (${trims(doc, on)})`);
+  const offDoc = { ...doc, nova: { ...doc.nova, optimizer: { ...doc.nova?.optimizer, hiddenAlongLines: false } } } as StitchDocument;
+  const off = optimizeDesignAWith(eng, offDoc, P).doc.objects;
+  // the length of each passage that runs along the square (its stretches with both ends on one side)
+  const onSq = (q: number[]) => ((Math.abs(q[0] - 30) < 1e-6 || Math.abs(q[0] - 70) < 1e-6) && q[1] > 30 - 1e-6 && q[1] < 70 + 1e-6) || ((Math.abs(q[1] - 30) < 1e-6 || Math.abs(q[1] - 70) < 1e-6) && q[0] > 30 - 1e-6 && q[0] < 70 + 1e-6);
+  const ways = off.filter((o) => /-rp\d+$/.test(o.id)).map((o) => o.paths[0].nodes.reduce((t, n, i, a) => (i && onSq(n.p) && onSq(a[i - 1].p) ? t + Math.hypot(n.p[0] - a[i - 1].p[0], n.p[1] - a[i - 1].p[1]) : t), 0));
+  const asked = off.filter((o) => o.trimAfter).length + 1;
+  check(Math.max(0, ...ways) <= 3 + 1e-6 && trims(offDoc, off) === asked && asked > 1, `pd.9 the first option off: no passage along the square longer than 3 mm (${Math.max(0, ...ways).toFixed(2)}), every trim in the plan (${trims(offDoc, off)} of ${asked})`);
+  const arc = [[36, 42.5], [43, 39.67], [50, 38.5], [57, 39.67], [64, 42.5]];
+  const tri = { ...ring("T", 0, 0, 0), thread: "b", stitch: { ...run, beanRepeats: 2 }, paths: [{ closed: false, nodes: arc.map((p) => ({ p })) }] } as DesignObject;
+  const bi: StitchDocument = { ...emptyDoc(), threads: [RED, BLUE], objects: [col("C1", 36, 42.5, 57.5), col("C2", 64, 42.5, 57.5), tri] };
+  const k1 = (d: StitchDocument, out: DesignObject[]) => { const pl = planWith(eng, { ...d, objects: out }); let n = 0, last = -1; for (let i = 0; i < pl.flags.length; i++) { if (pl.flags[i] & FLAG.TRIM) { if (last >= 0 && out[last].thread === "k1") n++; } else if (!(pl.flags[i] & FLAG.COMMANDS)) last = pl.objects[i]; } return n; };
+  const o2 = optimizeDesignAWith(eng, bi, { ...P, alongOtherLines: false }).doc.objects;
+  const o3 = optimizeDesignAWith(eng, bi, { ...P, alongLines: false, alongOtherLines: true }).doc.objects;
+  check(k1(bi, o2) === 1 && JSON.stringify(o3) === JSON.stringify(o2), `pd.10 the second option off: a trim on thread 1 (${k1(bi, o2)}); the first off turns it off too`);
 }
 
 done("puntoDritto");
