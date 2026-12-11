@@ -422,6 +422,8 @@ struct Builder<'a> {
     /// `force_lock`, Ink/Stitch's force_lock_stitches): the way to the next object was not
     /// chosen by hand, and follows the rule of the connections nobody chose.
     forced: bool,
+    /// NOVAstitch (rev 1907): the next run starts after a short jump without lock stitches.
+    no_tie_in: bool,
     /// The connections between consecutive objects, for the plan.
     links: Vec<Connection>,
 }
@@ -530,6 +532,25 @@ impl Builder<'_> {
     /// A connection nobody chose, sewn: NOVAstitch (contract rev 1891, choice A of the
     /// Signor Poletti) — longer than the sew-through length it is sewn in running stitches
     /// of 2.5 mm, as a link join, not as one long stitch under what covers it.
+    /// NOVAstitch (contract rev 1906 / 1907): a connection nobody chose between two objects,
+    /// that would be trimmed, is a jump without a trim up to `jump_up_to`: locked (as the link
+    /// «Jump» chosen by hand) when longer than `jump_lock_over`, without locks when shorter.
+    /// Not within an object; also when the object set its own minimum jump (Filum writes one in
+    /// every object of a lettering). Returns whether it jumped.
+    fn jump_instead_of_trim(&mut self, p: Point, start: Point, between: bool) -> bool {
+        let gap = p.dist(start);
+        if !between || self.m.jump_up_to <= 0.0 || gap > self.m.jump_up_to {
+            return false;
+        }
+        if gap > self.m.jump_lock_over {
+            self.jump_cut();
+        } else {
+            self.needs_tie_in = true;
+            self.no_tie_in = true;
+        }
+        true
+    }
+
     fn sew_through(&mut self, p: Point, start: Point) {
         if p.dist(start) > self.m.sew_through {
             self.join_stitches(p, start);
@@ -558,8 +579,13 @@ impl Builder<'_> {
                     }
                     (true, None) if forced => {
                         if self.auto_trims(p, start, o) {
-                            self.cut(o, false, false);
-                            (ConnectionKind::Trim, false)
+                            // forced lock: locked already, so the jump needs no lock of its own
+                            if self.jump_instead_of_trim(p, start, between) {
+                                (ConnectionKind::Jump, false)
+                            } else {
+                                self.cut(o, false, false);
+                                (ConnectionKind::Trim, false)
+                            }
                         } else {
                             self.needs_tie_in = false;
                             self.sew_through(p, start);
@@ -582,8 +608,12 @@ impl Builder<'_> {
                     }
                     (false, None) => {
                         if self.auto_trims(p, start, o) {
-                            self.cut(o, false, false);
-                            (ConnectionKind::Trim, false)
+                            if self.jump_instead_of_trim(p, start, between) {
+                                (ConnectionKind::Jump, false)
+                            } else {
+                                self.cut(o, false, false);
+                                (ConnectionKind::Trim, false)
+                            }
                         } else {
                             self.sew_through(p, start);
                             (ConnectionKind::Sew, false)
@@ -603,7 +633,8 @@ impl Builder<'_> {
         }
         if self.needs_tie_in {
             self.out.push(Stitch::new(start, 0, o));
-            if m.ties {
+            // NOVAstitch (rev 1907): after a short jump without a trim, no lock stitches
+            if m.ties && !std::mem::replace(&mut self.no_tie_in, false) {
                 self.tie_in(run, o);
             }
             self.needs_tie_in = false;
@@ -704,6 +735,7 @@ fn assemble_basted(doc: &Document, items: &[(usize, Vec<Run>)], prefix: &[Run], 
         end_pos: None,
         pending: None,
         forced: false,
+        no_tie_in: false,
         links: Vec::new(),
     };
     let mut at = 0usize;

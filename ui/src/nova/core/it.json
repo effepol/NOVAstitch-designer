@@ -121,5 +121,9 @@
   "core.tech.title": "Rapporto tecnico",
   "core.tech.copy": "Copia",
   "core.tech.copied": "Rapporto copiato negli appunti.",
-  "core.tech.copy_failed": "Non è stato possibile copiare: seleziona il testo e copialo a mano."
+  "core.tech.copy_failed": "Non è stato possibile copiare: seleziona il testo e copialo a mano.",
+  "core.machine.jump_up_to": "Salti senza rasafilo fino a",
+  "core.machine.jump_up_to_title": "Un collegamento fra due forme che verrebbe tagliato diventa un salto senza rasafilo fino a questa lunghezza; 0: spento",
+  "core.machine.jump_lock_over": "Fermapunti sui salti oltre",
+  "core.machine.jump_lock_over_title": "Un salto senza rasafilo fino a questa lunghezza non ha fermapunti; più lungo, li ha prima e dopo"
 }

@@ -147,6 +147,17 @@ export function MachineSettings() {
         </Row>
         {/* NOVAstitch (contract rev 1896, rev 1978/1979): this design's values as the base for new designs */}
         <MachineBaseButtons />
+        {/* NOVAstitch (contract rev 1906 / 1907): jumps without a trim between shapes, off at 0 */}
+        <span data-nova="core" style={{ display: "contents" }}>
+          <Row label={coreT("core.machine.jump_up_to")} title={coreT("core.machine.jump_up_to_title")}>
+            <Num value={m.jumpUpTo ?? 0} unit={coreT("core.unit.mm")} step={0.5} min={0} onChange={(v) => up({ jumpUpTo: v })} />
+          </Row>
+          {(m.jumpUpTo ?? 0) > 0 && (
+            <Row label={coreT("core.machine.jump_lock_over")} title={coreT("core.machine.jump_lock_over_title")}>
+              <Num value={m.jumpLockOver ?? 0} unit={coreT("core.unit.mm")} step={0.5} min={0} max={m.jumpUpTo} onChange={(v) => up({ jumpLockOver: v })} />
+            </Row>
+          )}
+        </span>
         <Row label={t("filum.pannelli.thread_cutter")} title={t("filum.pannelli.what_the_machine_cuts_jumps")}>
           <select
             className="select"

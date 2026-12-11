@@ -23,6 +23,7 @@ check(/Cmd::ColorChange \| Cmd::Stop =>/.test(dst) && /## Stop = colour change/.
 check(num(machine, /trim_distance: ([\d.]+),/) === 10 && doc.includes("10 mm by\n  default") && doc.includes("| Trim distance | 10 mm |"), "trim distance 10 mm");
 check(num(machine, /sew_through: ([\d.]+),/) === 3 && doc.includes("`sewThrough`, 3 mm\n  by default") && doc.includes("| Sew-through length | 3 mm |"), "sewn through up to 3 mm");
 check(doc.includes("sewn through when\n  what is sewn later covers it, and cut when it would show"), "between the two: sewn when covered, cut when it would show");
+check(/jump_up_to: 0\.0,/.test(machine) && /jump_lock_over: 0\.0,/.test(machine) && doc.includes("| Jumps without trim | off (0) |") && doc.includes("`jumpLockOver` it has no locks"), "jumps without trim: off by default, short ones without locks");
 check(num(assemble, /const JOIN_STITCH: f64 = ([\d.]+);/) === 2.5 && doc.includes("running\n  stitches of 2.5 mm"), "link join: 2.5 mm running stitches");
 check(/ties: true,/.test(machine) && /lock_start: LockStyle::HalfStitch,/.test(machine) && /lock_end: LockStyle::HalfStitch,/.test(machine) && num(machine, /lock_scale: ([\d.]+),/) === 100 && num(machine, /lock_length: ([\d.]+),/) === 0.7 && doc.includes("*half stitch* at the start and at the end") && doc.includes("100 % size") && doc.includes("0.7 mm long"), "lock stitches on: half stitch, 100 %, 0.7 mm");
 check(num(machine, /min_stitch: ([\d.]+),/) === 0.3 && doc.includes("0.3 mm by\ndefault") , "minimum stitch 0.3 mm");

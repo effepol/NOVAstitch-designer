@@ -121,5 +121,9 @@
   "core.tech.title": "Technical report",
   "core.tech.copy": "Copy",
   "core.tech.copied": "Report copied to the clipboard.",
-  "core.tech.copy_failed": "Could not copy: select the text and copy it by hand."
+  "core.tech.copy_failed": "Could not copy: select the text and copy it by hand.",
+  "core.machine.jump_up_to": "Jumps without trim up to",
+  "core.machine.jump_up_to_title": "A connection between two shapes that would be trimmed is a jump without a trim up to this length; 0: off",
+  "core.machine.jump_lock_over": "Lock jumps over",
+  "core.machine.jump_lock_over_title": "A jump without a trim up to this length has no lock stitches; a longer one is locked before and after"
 }
