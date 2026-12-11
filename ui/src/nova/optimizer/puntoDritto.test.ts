@@ -6,7 +6,13 @@
 //   is sewn between the two columns it lies between, whole, with no trim in the thread;
 // - pd.4 the same line locked stays as drawn (its object unchanged);
 // - pd.5 optimizeRuns false (in the design, nova.optimizer.optimizeRuns, or the parameter): the lines stay as before,
-//   the same output as with the parameter false; absent = true.
+//   the same output as with the parameter false; absent = true;
+// - pd.6 rev 2090 (prova 1a): a triple whose ends lie on two columns' end edges is not «over» them: it enters the route,
+//   column → triple → column, no trim in the thread;
+// - pd.7 rev 2090–2092 (prova 1b): a triple of a thread sewn after covers (rule rev 2059): the first thread's two columns,
+//   28 mm apart, are joined by a passage along the triple's line, no trim between them;
+// - pd.8 the option off (hiddenAlongLines false, or the parameter): along the line only up to «Cucitura dritta», so a
+//   trim between the two columns again.
 
 import { check, done } from "../core/testkit";
 import type { DesignObject, StitchDocument } from "../../types";
@@ -73,6 +79,33 @@ const ring = (id: string, x: number, y: number, s: number): DesignObject =>
   const offDoc = optimizeDesignAWith(eng, { ...doc, nova: { ...doc.nova, optimizer: { ...doc.nova?.optimizer, optimizeRuns: false } } } as StitchDocument, P).doc.objects;
   check(off[0].id === "L" && JSON.stringify(off[0]) === JSON.stringify(L), "pd.5 runs false: the line stays as drawn, first");
   check(JSON.stringify(offDoc) === JSON.stringify(off), "pd.5 nova.optimizer.optimizeRuns false: the same output as the parameter false");
+}
+
+// pd.6–pd.8: two columns 28 mm apart, a triple arc from the top of one to the top of the other (b's prove 1a and 1b)
+{
+  const arc = [[36, 42.5], [39.5, 40.97], [43, 39.67], [46.5, 38.8], [50, 38.5], [53.5, 38.8], [57, 39.67], [60.5, 40.97], [64, 42.5]];
+  const col = (id: string, x: number) => ({ ...satin(id, x, 42.5, x, 57.5, 3), thread: "k1" }) as DesignObject;
+  const tri = (thread: string) => ({ ...ring("T", 0, 0, 0), thread, stitch: { ...run, beanRepeats: 2 }, paths: [{ closed: false, nodes: arc.map((p) => ({ p })) }] }) as DesignObject;
+  const inner = (doc: StitchDocument, out: DesignObject[], th: string) => {
+    const plan = planWith(eng, { ...doc, objects: out });
+    const ks = new Set(out.flatMap((o, k) => (o.thread === th ? [k] : [])));
+    const idx = Array.from(plan.objects).flatMap((k, i) => (ks.has(k) ? [i] : []));
+    let n = 0;
+    for (let i = idx[0]; i < idx[idx.length - 1]; i++) if (plan.flags[i] & FLAG.TRIM) n++;
+    return n;
+  };
+  const mono: StitchDocument = { ...emptyDoc(), threads: [RED], objects: [col("C1", 36), col("C2", 64), tri("k1")] };
+  const o1 = optimizeDesignAWith(eng, mono, P).doc.objects;
+  const t1 = o1.find((o) => o.id === "T");
+  check(!!t1 && t1.link === "join" && inner(mono, o1, "k1") === 0, `pd.6 the triple on the columns' ends is in the route, no trim (${o1.map((o) => o.id).join(" ")})`);
+  const bi: StitchDocument = { ...emptyDoc(), threads: [RED, BLUE], objects: [col("C1", 36), col("C2", 64), tri("b")] };
+  const o2 = optimizeDesignAWith(eng, bi, P).doc.objects;
+  const pass = o2.filter((o) => /-rp\d+$/.test(o.id) && o.thread === "k1");
+  const along = pass.some((o) => o.paths[0].nodes.length > 4);
+  check(inner(bi, o2, "k1") === 0 && along, `pd.7 thread 1 goes along the later triple, no trim between its columns (${o2.map((o) => o.id).join(" ")})`);
+  const off = optimizeDesignAWith(eng, { ...bi, nova: { ...bi.nova, optimizer: { ...bi.nova?.optimizer, hiddenAlongLines: false } } } as StitchDocument, P).doc.objects;
+  const offP = optimizeDesignAWith(eng, bi, { ...P, alongLines: false }).doc.objects;
+  check(inner(bi, off, "k1") === 1 && JSON.stringify(off) === JSON.stringify(offP), `pd.8 the option off: a trim between the columns again (${inner(bi, off, "k1")})`);
 }
 
 done("puntoDritto");
