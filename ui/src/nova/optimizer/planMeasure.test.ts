@@ -2,6 +2,9 @@
 // r.1965.1 a passage «-rpN» sewn as satin is a passage: in sight, covering nothing (b's metro 0fc670f)
 // r.1965.2 what is missing: a column's needle point found again within 0.6 mm, not at 0.8 mm; ties left out (b's metro c73c91c)
 // r.1966.1 a column is red from two points not found again; one alone is yellow (b's metro 3b1de09)
+// r.2066.A the machine's straight connection between two objects (plan.links «sew», a join stitch between) is a
+//           passage: in sight, and its stitches cover nothing; without the links, as before (not measured)
+// r.2066.B over the fill of another colour sewn before: in sight, not over the sewing; over the thread's own fill: over
 // r.empty.1 a passage («-rpN») and the last stretch after it; a trim and a colour change (after them: «dopo rasafilo»,
 //           a colour change is not a jump); a jump with no trim (with thread); the contour underlay left out
 
@@ -76,6 +79,29 @@ const sat = (id: string, visitOf?: string) => ({ id, name: id, thread: "t", stit
   const other = unsewn(before, { objects: [sat("A-v1", "A"), sat("B")], plan: planOfPts([...col.slice(0, 4).map(([x, y]): [number, number, number, number] => [x, y, 0, 0]), [3, 2, 1, 0], [4.8, 0, 1, 0]]) });
   const tieEnd = unsewn(before, { objects: [sat("A-v1", "A")], plan: planOfPts(col.map(([x, y], i) => [i === 4 ? x + 0.8 : x, y, 0, i === 4 ? FLAG.TIE : 0])) });
   check(one.length === 0 && other.length === 1 && other[0].lost.length === 1 && tieEnd.length === 1, `r.2045.1 the same visit's thread within 0.6 mm: found (${one.length} listed); another object's thread: not (${other.map((x) => x.lost.length).join("")}); a stretch to a tie: not (${tieEnd.map((x) => x.lost.length).join("")})`);
+}
+
+// r.2066.A: column A (0..2), a join stitch at (4,0) (the engine gives it to A), column B (6..8): 4 mm of connection
+{
+  const zig = (x0: number, k: number): [number, number, number, number][] => [[x0, 1, k, 0], [x0 + 1, -1, k, 0], [x0 + 2, 0, k, 0]];
+  const q = planOfPts([...zig(0, 0), [4, 0, 0, 0], ...zig(6, 1).map(([x, y, k, f], i) => [i === 0 ? 6 : x, i === 0 ? 0 : y, k, f] as [number, number, number, number])]);
+  const linked = { ...q, links: [{ from: 0, to: 1, kind: "sew", manual: false, visible: true, start: [2, 0], end: [6, 0] }] } as unknown as PlanData;
+  const a = measurePlan([sat("A"), sat("B")], linked), b = measurePlan([sat("A"), sat("B")], q);
+  check(Math.abs(a.sight - 4) < 0.01 && a.covered < 0.01, `r.2066.A the connection is a passage: in sight ${a.sight.toFixed(2)} of 4, covered ${a.covered.toFixed(2)}`);
+  check(b.sight === 0 && b.segments.length === 0, `r.2066.A without the plan's links, as before (${b.segments.length} stretches)`);
+  const manual = measurePlan([sat("A"), sat("B")], { ...linked, links: [{ ...linked.links![0], manual: true }] } as PlanData);
+  check(Math.abs(manual.sight - 4) < 0.01, `r.2066.A a join set on the object (the route's) counts the same (${manual.sight.toFixed(2)})`);
+}
+
+// r.2066.B: a fill F (a 20 mm square), sewn; then a passage of 3 mm across it: F of thread «a» and the passage of «b»:
+// in sight, not over; F of the passage's own thread: over
+{
+  const fill = (th: string) => ({ id: "F", name: "F", thread: th, stitch: { type: "fill" }, paths: [{ closed: true, nodes: [[0, 0], [20, 0], [20, 20], [0, 20]].map((p) => ({ p })) }] }) as unknown as DesignObject;
+  const pas = { id: "y-rp3", name: "y-rp3", thread: "b", stitch: { type: "running" }, paths: [] } as unknown as DesignObject;
+  const q = planOfPts([[1, 1, 0, 0], [19, 1, 0, 0], [19, 19, 0, 0], [5, 10, 1, FLAG.COLOR_CHANGE], [5, 10, 1, 0], [8, 10, 1, 0]]);
+  const other = measurePlan([fill("a"), pas], q), own = measurePlan([fill("b"), pas], q);
+  check(Math.abs(other.sight - 3) < 0.01 && other.over === 0 && other.pieces.length === 0, `r.2066.B over another colour's fill: in sight ${other.sight.toFixed(2)}, over ${other.over.toFixed(2)}`);
+  check(Math.abs(own.over - 3) < 0.01 && own.overNotAllowed > 2.9, `r.2066.B over the thread's own fill: over ${own.over.toFixed(2)}, not allowed ${own.overNotAllowed.toFixed(2)}`);
 }
 
 done("r empty travel");
