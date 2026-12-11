@@ -709,7 +709,6 @@ function objectsOf<T extends DesignObject>(
   fromRow = false,
   centres: Centres = centre,
 ): (T | DesignObject)[] {
-  const running = doc.objects.find((o) => o.stitch.type === "running");
   const out: (T | DesignObject)[] = [];
   let lastText: DesignObject | null = null;
   let nv = 0;
@@ -802,9 +801,10 @@ function objectsOf<T extends DesignObject>(
         ...like,
         id: `${like.id}-rp${++np}`,
         name: `${like.name} · passaggio`,
-        // a passage is a running object (contract rev 1888): the design's running stitch, or with no running object
-        // the default running stitch (a copy of a column's or a fill's stitch would sew a satin or a fill on the line)
-        stitch: running ? running.stitch : defaultStitch("running"),
+        // a passage is a running object (contract rev 1888). Rev 2078 (Signor Poletti): always plain straight stitch, one
+        // pass, the base stitch length; never the design's first running copied (a triple, ripple or motif there sewed the
+        // passage back and forth: bandiera 18, every passage of 2.0 mm 3.83 mm in sight over the field)
+        stitch: defaultStitch("running"),
         paths: [{ closed: false, nodes: line(s).map((p) => ({ p })) }],
         start: undefined,
         end: undefined,
