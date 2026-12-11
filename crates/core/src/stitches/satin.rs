@@ -1834,8 +1834,11 @@ pub fn satin_linked(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::F
 /// the rows; `None`, the rows only. The visit ends on its last row (rule (c), 04/12, in
 /// `generate_linked`). `Own` (designs saved before) as it was.
 /// `None`: a column this cannot cut (several columns, foam, bisatin), sewn whole.
-pub fn satin_span(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::FabricProfile, from: Point, to: Point, under: crate::model::SpanUnderlay) -> Option<Run> {
+pub fn satin_span(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::FabricProfile, from: Point, to: Point, under: crate::model::SpanUnderlay, sparse: bool) -> Option<Run> {
     use crate::model::SpanUnderlay;
+    if sparse {
+        return Some(sparse_span(paths, p, fabric, from, to));
+    }
     let own_underlay = under == SpanUnderlay::Own;
     if (p.multi && paths.len() > 1) || p.foam.is_some() || p.bisatin {
         return None;
@@ -1920,6 +1923,90 @@ pub fn satin_span(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::Fab
         }
     }
     Some(run)
+}
+
+/// NOVAstitch (module 0, contract rev 2085/2093): the distance between the points of one rail of
+/// a sparse passage (`Span::sparse`), mm.
+pub const SPARSE_SPACING: f64 = 0.9;
+/// Narrower than this (mm), a sparse passage is straight stitch on the column's centre.
+const SPARSE_MIN_WIDTH: f64 = 1.0;
+/// The straight stitch of a sparse passage on a narrow column, mm.
+const SPARSE_RUN: f64 = 2.5;
+
+/// NOVAstitch (module 0, contract rev 2085/2093, Signor Poletti): a passage over a column already
+/// sewn, from `from` to `to`, as a sparse zigzag across it: the column's own rows (its rails and
+/// guides: the direction of its stitches) every `SPARSE_SPACING` on each rail, whatever its
+/// spacing and the fabric; no pull compensation, no underlay, a plain zigzag (also on E-stitch or
+/// random columns), long stitches split as the column's. Every stitch a travel. A column narrower
+/// than `SPARSE_MIN_WIDTH`, or one the visits cannot sew: straight stitch on the way.
+fn sparse_span(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::FabricProfile, from: Point, to: Point) -> Run {
+    let mut q = p.clone();
+    q.method = SatinMethod::Satin;
+    q.spacing = SPARSE_SPACING;
+    q.pull_comp = 0.0;
+    q.pull_comp_pct = 0.0;
+    if let Some(sr) = q.second_rail.as_mut() {
+        sr.pull_comp = None;
+        sr.pull_comp_pct = None;
+    }
+    q.random_wider = 0.0;
+    q.random_narrower = 0.0;
+    q.random_spacing = 0.0;
+    q.foam = None;
+    q.bisatin = false;
+    let flat = crate::model::FabricProfile { pull_comp: 0.0, density_scale: 1.0, ..*fabric };
+    let narrow = satin_geometry(paths, &q).is_none_or(|geo| {
+        let pairs = plot_points_on_rails(&geo, 1.0, 0.0, 0.0);
+        pairs.iter().map(|(a, b)| a.dist(*b)).sum::<f64>() / (pairs.len().max(1) as f64) < SPARSE_MIN_WIDTH
+    });
+    let zig = if narrow { None } else { satin_span(paths, &q, &flat, from, to, crate::model::SpanUnderlay::None, false) };
+    let mut run = match zig {
+        Some(run) if !run.is_empty() => run,
+        // no row between `from` and `to` (a passage across the column): its nearest row, rail to rail
+        _ => (!narrow).then(|| sparse_one_row(paths, &q, from, to)).flatten().unwrap_or_else(|| sparse_on_centre(paths, &q, from, to)),
+    };
+    for s in run.iter_mut() {
+        s.1 = (s.1 & !flags::UNDERLAY) | flags::TRAVEL;
+    }
+    run
+}
+
+/// A sparse passage with no row between `from` and `to` (across the column): the column's row
+/// (at `SPARSE_SPACING`, without compensation) nearest the middle of the two, rail to rail, from
+/// the first rail to the second going forward (`from` before `to` along the column), the other
+/// way back; split as the column's long stitches.
+fn sparse_one_row(paths: &[SubPath], p: &SatinParams, from: Point, to: Point) -> Option<Run> {
+    let geo = satin_geometry(paths, p)?;
+    let c = centre(&geo);
+    let (fa, ta) = (along_at(&c, from)?, along_at(&c, to)?);
+    let mid = point_along(&c, Along { s: (fa.s + ta.s) / 2.0, ..fa });
+    let pairs = plot_pairs(&geo, SPARSE_SPACING, Offsets::even(0.0, 0.0), None);
+    let &(a, b) = pairs.iter().min_by(|x, y| x.0.lerp(x.1, 0.5).dist(mid).partial_cmp(&y.0.lerp(y.1, 0.5).dist(mid)).unwrap())?;
+    let (a, b) = if fa.s <= ta.s { (a, b) } else { (b, a) };
+    let n = if p.max_stitch_length > 0.0 { (a.dist(b) / p.max_stitch_length).ceil().max(1.0) as usize } else { 1 };
+    Some((0..=n).map(|i| (a.lerp(b, i as f64 / n as f64), 0u8)).collect())
+}
+
+/// A sparse passage on a narrow column: straight stitch along its centre from `from` to `to`
+/// (a straight line if it has none).
+fn sparse_on_centre(paths: &[SubPath], p: &SatinParams, from: Point, to: Point) -> Run {
+    let way: Vec<Point> = satin_geometry(paths, p)
+        .and_then(|geo| {
+            let c = centre(&geo);
+            let (fa, ta) = (along_at(&c, from)?, along_at(&c, to)?);
+            let (lo, hi) = (fa.s.min(ta.s), fa.s.max(ta.s));
+            let mut w = vec![point_along(&c, fa)];
+            let inner: Vec<Point> = c.iter().filter(|x| x.1.s > lo && x.1.s < hi).map(|x| x.0).collect();
+            if fa.s <= ta.s {
+                w.extend(inner);
+            } else {
+                w.extend(inner.into_iter().rev());
+            }
+            w.push(point_along(&c, ta));
+            Some(w)
+        })
+        .unwrap_or_else(|| vec![from, to]);
+    running_stitch(&way, SPARSE_RUN, 0.2).into_iter().map(|q| (q, 0u8)).collect()
 }
 
 /// NOVAstitch (module 0, contract rev 2070): the point of the centre at a place along it.
