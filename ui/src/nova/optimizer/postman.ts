@@ -701,6 +701,14 @@ export function emulate(
   });
 }
 
+/** Plain straight stitch: one pass, one length, nothing sewn back, aside or cut (rev 2081: the passages take its length). */
+export function isPlainRunning(o: DesignObject): boolean {
+  if (o.stitch.type !== "running") return false;
+  const s = o.stitch;
+  return (s.repeats ?? 1) <= 1 && !s.beanRepeats && !(s.beanPattern ?? []).some((n) => n > 0) && !s.ripple && !s.stem && !s.motif && !s.zigzag &&
+    !(s.lengthPattern ?? []).length && !s.randomLength && !s.cutworkNeedle && s.length > 0;
+}
+
 function objectsOf<T extends DesignObject>(
   doc: StitchDocument,
   t: Translation,
@@ -709,6 +717,7 @@ function objectsOf<T extends DesignObject>(
   fromRow = false,
   centres: Centres = centre,
 ): (T | DesignObject)[] {
+  const plainRunning = doc.objects.find(isPlainRunning);
   const out: (T | DesignObject)[] = [];
   let lastText: DesignObject | null = null;
   let nv = 0;
@@ -801,10 +810,10 @@ function objectsOf<T extends DesignObject>(
         ...like,
         id: `${like.id}-rp${++np}`,
         name: `${like.name} · passaggio`,
-        // a passage is a running object (contract rev 1888). Rev 2078 (Signor Poletti): always plain straight stitch, one
-        // pass, the base stitch length; never the design's first running copied (a triple, ripple or motif there sewed the
-        // passage back and forth: bandiera 18, every passage of 2.0 mm 3.83 mm in sight over the field)
-        stitch: defaultStitch("running"),
+        // a passage is a running object (contract rev 1888). Rev 2078/2081 (Signor Poletti): always plain straight stitch,
+        // one pass, with the stitch length of the design's first PLAIN running, else the base (2.5 mm); never a triple,
+        // ripple or motif copied (bandiera 18: every passage of 2.0 mm was 3.83 mm in sight over the field)
+        stitch: plainRunning ? plainRunning.stitch : defaultStitch("running"),
         paths: [{ closed: false, nodes: line(s).map((p) => ({ p })) }],
         start: undefined,
         end: undefined,
