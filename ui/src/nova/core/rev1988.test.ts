@@ -26,14 +26,14 @@ check(MACHINES.filter((m) => m.id !== "doc").every((m) => profileValues(m).minSt
 const fresh = currentPreset(emptyDoc().machine);
 check(fresh.preset?.id === "inkstitch" && !fresh.modified, "a new design still reads as the Ink/Stitch preset, not changed");
 
-// the preset's hint says the real values (Architect rev 2138), a wanted difference from Filum's text, registered
+// the preset's hint says the real values (Architect rev 2138; texts approved rev 2139: NOVAstitch Designer's own preset), a wanted difference from Filum's text, registered
 const hint = "filum.dati.inkstitch_preset_hint";
 check(
-  (filumIt as Record<string, string>)[hint] === "I valori predefiniti di Ink/Stitch, da cui parte un nuovo disegno: punto più corto 0,3 mm, salti 10 mm, 700 ppm e 10 s per rasafilo / cambio colore.",
+  (filumIt as Record<string, string>)[hint] === "Il preset Ink/Stitch di NOVAstitch Designer, da cui parte un nuovo disegno: punto più corto 0,3 mm, salti 10 mm, 700 ppm e 10 s per rasafilo / cambio colore.",
   "the Ink/Stitch preset's hint, Italian: 0,3 mm and 10 mm",
 );
 check(
-  (filumEn as Record<string, string>)[hint] === "Ink/Stitch's defaults, what a new design starts with: 0.3 mm shortest stitch, 10 mm jumps, 700 spm and 10 s per trim / colour change.",
+  (filumEn as Record<string, string>)[hint] === "NOVAstitch Designer's Ink/Stitch preset, what a new design starts with: 0.3 mm shortest stitch, 10 mm jumps, 700 spm and 10 s per trim / colour change.",
   "the Ink/Stitch preset's hint, English: 0.3 mm and 10 mm",
 );
 check(hint in (eccezioni as { chiavi: Record<string, string> }).chiavi, "…registered as a wanted difference from Filum 0.2.1 (eccezioni-i3.json)");
