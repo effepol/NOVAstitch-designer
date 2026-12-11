@@ -134,4 +134,12 @@ check(JSON.stringify(savedThresholds.nova.optimizer.thresholds) === JSON.stringi
 check(!!validate(doc({ optimizer: { coverMinWidth: 1.5 } })), "nova.optimizer.coverMinWidth is valid");
 check(!validate(doc({ optimizer: { coverMinWidth: -1 } })), "the schema refuses a negative nova.optimizer.coverMinWidth");
 
+// «Ottimizza anche punto dritto e triplo» (contract rev 2078): nova.optimizer.optimizeRuns, and its copy in each optimization's params
+check(!!validate(doc({ optimizer: { optimizeRuns: false } })), "nova.optimizer.optimizeRuns is valid");
+check(!validate(doc({ optimizer: { optimizeRuns: "yes" } })), "the schema refuses optimizeRuns not a boolean in nova.optimizer");
+check(!validate(doc({ optimizations: [JSON.parse(JSON.stringify({ ...deopt, params: { ...params, optimizeRuns: "yes" } }))] })), "the schema refuses optimizeRuns not a boolean in an optimization's params");
+check(!!validate(doc({ optimizations: [JSON.parse(JSON.stringify({ ...deopt, params: { ...params, optimizeRuns: true } }))] })) && !!validate(doc({ optimizations: [JSON.parse(JSON.stringify(deopt))] })), "params with optimizeRuns, and without it (made before the field), are valid");
+const savedRuns = JSON.parse(nsdText(readProject("Ottimizzato.nsd", new TextEncoder().encode(JSON.stringify({ ...base, nova: { schemaVersion: 1, optimizer: { ...optimizer, optimizeRuns: false } } }, null, 2))).doc));
+check(savedRuns.nova.optimizer.optimizeRuns === false, "optimizeRuns survives saving and opening, untouched");
+
 done("module a, the optimizer's fields");
