@@ -20,6 +20,10 @@
 // - Rev 2066 B: over the fill of another colour sewn before, a stretch is in sight, not «over the sewing» (the 1 mm
 //   limit stays over columns, and over the thread's own fills); allowed up to «Cucitura dritta fino a» (machine.sewThrough,
 //   3 mm when the design has none) in one piece: a longer piece is an error, as a piece over the sewing beyond its limit.
+// - Rev 2093 (Signor Poletti): the stitches of a sparse passage over a column already sewn (the object «-rzN», 0's engine:
+//   all travel) are a measure of their own, «rado sopra colonna» (mm): neither in sight nor over the sewing, and they
+//   cover nothing; a piece over the sewing ends there. The stretch into its first stitch and out of its last are
+//   measured as any passage.
 
 import { FLAG, type DesignObject, type PlanData, type Vec2 } from "../../types";
 import { append, maxOf, minOf } from "./lists";
@@ -76,6 +80,8 @@ export interface PlanMeasure {
   afterTrim: number;
   /** Of the straight stitch in sight, the stretches with both ends in the underlay (mm, rev 1939). */
   sightUnderlay: number;
+  /** Rev 2093: sewn sparse over columns already sewn (mm), between two stitches of the same «-rzN». */
+  sparse: number;
 }
 
 const TOL = 0.05;
@@ -286,6 +292,8 @@ function shapesOf(objects: readonly DesignObject[], plan: PlanData, joinPt: Uint
 
 /** A passage of the optimizer: the object with id «-rpN», whatever its stitch (Signor Poletti, rev 1965). */
 const passage = (o: DesignObject | undefined) => !!o && /-rp\d+$/.test(o.id);
+/** Rev 2093: a sparse passage over a column already sewn: the object with id «-rzN». */
+const sparseObject = (o: DesignObject | undefined) => !!o && /-rz\d+$/.test(o.id);
 
 /** Stitch that moves the thread: a passage of the optimizer, or running stitch of a lettering or a group. */
 const travelObject = (o: DesignObject | undefined) =>
@@ -369,6 +377,11 @@ export function measurePlan(
     while (u1 + du <= 1 && s.test(at(u1 + du))) u1 += du;
     return (u1 - u0) * L + STEP;
   };
+  // rev 2093: the stitch into the first point of a «-rzN» starts where its sparse stretch starts (span.from, 0.05 mm)
+  const atSparseStart = (i: number, j: number | null) => {
+    const f = (objects[plan.objects[i]] as { span?: { from?: number[] } } | undefined)?.span?.from;
+    return j !== null && !!f && d2([X(j), Y(j)], [f[0], f[1]]) <= 0.05;
+  };
   const isTravel = (i: number) =>
     !!(plan.flags[i] & FLAG.TRAVEL) || travelObject(objects[plan.objects[i]]) || !!joinPt[i] || !!joinEnd[i];
   // empty travel without the underlay (rev 1938): UNDER points and group running objects named «underlay» or
@@ -415,6 +428,7 @@ export function measurePlan(
     emptyJumps: 0,
     afterTrim: 0,
     sightUnderlay: 0,
+    sparse: 0,
   };
   const PIECE_STEP = 0.01; // mm
   let lastSegEnd: number | null = null;
@@ -476,6 +490,15 @@ export function measurePlan(
     if (lastI === null || pend?.trim || pend?.other) {
       if (open) out.runs++;
       open = true;
+    } else if (!pend?.jump && sparseObject(objects[plan.objects[i]]) && (plan.objects[i] === plan.objects[lastI] || atSparseStart(i, lastI))) {
+      // rev 2093: sewn sparse over the column. Its first stitch too when the thread is already at the start of the
+      // sparse stretch (span.from): over a narrow column 0's engine crosses it in that one stitch (01 at 3 mm, -rz1:
+      // 1.17 mm), which is the sparse satin, not a passage over the sewing
+      out.sparse += d2([X(lastI), Y(lastI)], p);
+      closePiece();
+      closeFill();
+      lastSegEnd = null;
+      chain = 0;
     } else if (!pend?.jump && isTravel(i)) {
       const a: Vec2 = [X(lastI), Y(lastI)];
       const L = d2(a, p);
@@ -603,6 +626,8 @@ export const benchNumbers = (m: PlanMeasure) => ({
   riempimentoNonAmmesso: +m.fillNotAllowed.toFixed(1),
   punti: m.stitches,
   tratti: m.runs,
+  // rev 2093: sewn sparse over columns already sewn (only where there is some: the numbers written before stay as they are)
+  ...(m.sparse > 1e-9 ? { rado: +m.sparse.toFixed(1) } : {}),
 });
 
 /** The empty travel and the underlay in sight, rounded as the bench reports them (metro.mjs 9a20e08). */
