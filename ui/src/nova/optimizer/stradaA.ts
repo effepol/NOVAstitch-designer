@@ -1529,7 +1529,7 @@ function designOnce(
     // on by default): the user's own (not k's or m's: no group, no text), one path of straight sides (no handles), not
     // locked (rev 2078: a line with the user's S and E too, the route sets where it starts). Rev 1981: a line over another object of its thread (a sample of it inside a
     // column or a fill) stays where it is, sewn after that object
-    const RUNS = opts.runs ?? (doc.nova?.optimizer as { optimizeRuns?: boolean } | undefined)?.optimizeRuns ?? true;
+    const RUNS = opts.runs ?? doc.nova?.optimizer?.optimizeRuns ?? true;
     const outlines = mine.flatMap((o) => (o.stitch.type === "satin" ? (() => { const r = rails(o); return r ? [{ id: o.id, rings: [[...r[0], ...[...r[1]].reverse()]] }] : []; })() : o.stitch.type === "fill" ? [{ id: o.id, rings: o.paths.filter((q) => q.closed && q.nodes.length >= 3).map((q) => q.nodes.map((n) => n.p as Vec2)) }] : []));
     const overOther = (o: DesignObject) => {
       const P = o.paths[0].nodes.map((n) => n.p as Vec2);
