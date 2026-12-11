@@ -1333,8 +1333,10 @@ function designOnce(
     const mine = doc.objects.filter((o) => o.thread === th && o.visible !== false);
     // rev 2058: a satin the route cuts into visits; locked ones and those over 3D foam stay as drawn, and one without
     // two rails (one line: no centre) stays as it is, among the fixed ones (before, the first two were cut into visits
-    // and the third left the design)
-    const satins = mine.filter((o) => o.stitch.type === "satin" && !links.has(o.id) && !o.locked && !(o.stitch as { foam?: unknown }).foam && centre(o) !== null);
+    // and the third left the design). Rev 2060: bisatin and multi-column ones too, like foam: the engine cannot cut
+    // them (satin_span: sewn whole), two visits sewed them twice (the «E»'s spine, 208 → 408 points)
+    const uncut = (o: DesignObject) => { const s = o.stitch as { foam?: unknown; bisatin?: boolean; multi?: boolean }; return !!s.foam || !!s.bisatin || !!s.multi; };
+    const satins = mine.filter((o) => o.stitch.type === "satin" && !links.has(o.id) && !o.locked && !uncut(o) && centre(o) !== null);
     const satinSet = new Set(satins.map((o) => o.id));
     // the fills the route sews (rev 1922): not locked, no S or E of the user's, with an outline
     const fills = mine.filter((o) => o.stitch.type === "fill" && !o.locked && !o.start && !o.end && !underlays.has(o.id) && !links.has(o.id) && o.paths.some((q) => q.closed && q.nodes.length >= 3));
@@ -1344,7 +1346,18 @@ function designOnce(
     // the font's travel runs (k's map) go: the route makes its own passages (-rpN)
     const lettered = mine.filter((o) => o.text?.letter !== undefined);
     const travel = new Set((lettered.length ? lettersMaps(lettered) ?? [] : []).flatMap((m) => m.travel.map((t) => t.id)));
-    append(out, mine.filter((o) => !underlays.has(o.id) && !links.has(o.id) && !travel.has(o.id) && !satinSet.has(o.id) && !fillSet.has(o.id)));
+    // rev 2061 (Signor Poletti; the intent of rev 1867, 1981): the fixed objects stay in their place in the thread's
+    // order and the route is broken there: the route of the objects before it, the fixed object, the route of those
+    // after it (before, all the fixed ones went first in their thread). Segments: [fixed…, then a route of satins and
+    // fills]; m's contour underlay stays first (m's contract)
+    const segs: { fixed: DesignObject[]; route: DesignObject[] }[] = [{ fixed: out, route: [] }];
+    for (const o of mine) {
+      if (underlays.has(o.id) || links.has(o.id) || travel.has(o.id)) continue;
+      const cur = segs[segs.length - 1];
+      if (satinSet.has(o.id) || fillSet.has(o.id)) cur.route.push(o);
+      else if (cur.route.length) segs.push({ fixed: [o], route: [] });
+      else cur.fixed.push(o);
+    }
     // the contacts between columns: m's «Dividi e dirigi» groups and k's letters (rev 1920 bis: head on side, side on
     // side and crossings are nodes of the map, not only coinciding ends)
     const joints: { a: string; b: string; at: Vec2; corner?: boolean }[] = [];
@@ -1363,8 +1376,20 @@ function designOnce(
       if (u && u.length && mine.some((o) => underlays.has(o.id))) start = u[u.length - 1];
     }
     for (const m of lettered.length ? lettersMaps(lettered) ?? [] : []) for (const j of m.joints) joints.push({ a: j.a, b: j.b, at: j.at });
-    const r = satins.length || fills.length ? stradaA(satins, { ...opts, joints, start, centres, fills, later, candidates: opts.planOf ? (opts.candidates ?? CANDIDATES_BASE) : 1 }) : null;
-    parts.push({ fixed: out, r, satins, fills, th, made: new Map(), pick: 0 });
+    const sewThrough = opts.sewThrough ?? TRIM_BASE;
+    segs.forEach((sg, k) => {
+      const sSat = satins.filter((o) => sg.route.includes(o)), sFill = fills.filter((o) => sg.route.includes(o));
+      // what the thread's later segments lay down is sewn after this one, as the later threads
+      const after = segs.slice(k + 1).flatMap((x) => [...x.fixed, ...x.route]).flatMap((o) => { const c = coverOf(o); return c ? [c] : []; });
+      // after a fixed object the route starts where it ended, when a column of the segment is within «Cucitura dritta»
+      let st = k === 0 ? start : undefined;
+      const last = k > 0 ? sg.fixed[sg.fixed.length - 1] : undefined;
+      const lp = last?.paths[last.paths.length - 1]?.nodes;
+      const endAt: Vec2 | undefined = last ? (last.end ?? (lp && lp.length ? (lp[lp.length - 1].p as Vec2) : undefined)) : undefined;
+      if (endAt && sSat.some((o) => { const r = rails(o); return !!r && plDist([endAt], [...r[0], ...[...r[1]].reverse(), r[0][0]]) <= sewThrough; })) st = endAt;
+      const r = sSat.length || sFill.length ? stradaA(sSat, { ...opts, joints, start: st, centres, fills: sFill, later: [...after, ...later], candidates: opts.planOf ? (opts.candidates ?? CANDIDATES_BASE) : 1 }) : null;
+      parts.push({ fixed: sg.fixed, r, satins: sSat, fills: sFill, th, made: new Map(), pick: 0 });
+    });
   }
   const objectsOf = (q: (typeof parts)[number], i: number): DesignObject[] => {
     if (!q.r) return [...q.fills, ...q.satins];
