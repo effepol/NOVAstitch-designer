@@ -72,4 +72,4 @@ out = carryOver(
 );
 check(out.find((o) => o.id === "l2o1")!.forceLock === true, "saved today, one lock by hand on a last object: it stays");
 
-done();
+done("j scritte salvate prima");

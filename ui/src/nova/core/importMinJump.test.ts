@@ -53,7 +53,7 @@ check(
 void (async () => {
   // the question, answered
   const file = design([obj("a", 3), obj("b")]);
-  let asked: { text: string; trim: number } | null = null;
+  let asked = null as { text: string; trim: number } | null;
   setImportJumpOpener(async (text, trim) => ((asked = { text, trim }), true));
   let out = await askImportMinJump(file.objects, 12);
   check(!!asked && asked!.trim === 12 && out.every((o) => o.minJump === undefined), "«Align»: the objects come without the minimum jump; the note names the design's trim");
@@ -69,5 +69,5 @@ void (async () => {
   out = await askImportMinJump(file.objects, 10);
   check(out === file.objects, "without a window the file's values stay");
 
-  done();
+  done("j domanda salto minimo import");
 })();

@@ -38,4 +38,4 @@ check(
 );
 check(hint in (eccezioni as { chiavi: Record<string, string> }).chiavi, "…registered as a wanted difference from Filum 0.2.1 (eccezioni-i3.json)");
 
-done();
+done("j rev 1988 fermature");
