@@ -13,9 +13,9 @@ export interface OptimizerParams {
   hiddenRuns: boolean;
   /** mm: stitch length of the runs and connections the optimizer makes. */
   runLength: number;
-  /** mm: a run under a fill keeps this far from its border. */
+  /** mm: a run under a fill keeps this far from its border (strada A: where it can, as prudence; rev 1986). */
   fillMargin: number;
-  /** mm: the narrowest satin column that covers a run (options.coverMinWidth). */
+  /** mm: the narrowest satin column that covers a run (nova.optimizer.coverMinWidth; rev 2051: no more options.coverMinWidth). */
   coverMinWidth: number;
   /** Starts and ends set by hand. */
   manualSE: ManualSE;
@@ -37,6 +37,12 @@ export const PRESET: Readonly<OptimizerParams> = Object.freeze({
 });
 
 export const PRESET_ID = { id: "novastitch.r", rev: 2 } as const;
+
+/**
+ * The base of nova.optimizer.thresholds.overMax (mm, the standard's; rev 1928, 1989): straight stitch over what is
+ * already sewn allowed up to this, in one line. A design without it: this.
+ */
+export const OVER_MAX = 1;
 
 /** The preset with the given values over it. */
 export const withDefaults = (

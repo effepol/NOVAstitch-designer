@@ -29,6 +29,7 @@ import {
 import { measure } from "./measure";
 import { compare, optimizeModel, type Cost, type Step } from "./order";
 import { withDefaults, type OptimizerParams } from "./params";
+import { append } from "./lists";
 
 /** The id of the fixed run standing for a group's contour underlay. */
 export const UNDERLAY = (group: string) => `${group}-r-underlay`;
@@ -107,8 +108,8 @@ export function lettersModel(
   const left: string[] = [];
   for (const m of maps) {
     const x = piecesOf(m, spool);
-    pieces.push(...x.pieces);
-    left.push(...x.left);
+    append(pieces, x.pieces);
+    append(left, x.left);
   }
   return {
     pieces,

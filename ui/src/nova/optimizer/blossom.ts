@@ -46,6 +46,8 @@
 // small graph that keeps NetworkX's insertion order; weights should be integers (the optimizer passes
 // micrometres), so that, as in NetworkX, every computation is exact and the optimum is verified.
 
+import { append, maxOf, minOf } from "./lists";
+
 /** An undirected simple graph that keeps the insertion order of nodes and neighbours, as NetworkX's Graph does. */
 export class Graph {
   readonly nodes: number[] = [];
@@ -100,7 +102,7 @@ class Blossom {
     const stack: BV[] = [...this.childs];
     while (stack.length) {
       const t = stack.pop()!;
-      if (t instanceof Blossom) stack.push(...t.childs);
+      if (t instanceof Blossom) append(stack, t.childs);
       else yield t;
     }
   }
@@ -162,7 +164,7 @@ export function maxWeightMatching(G: Graph, maxCardinality = false): Map<number,
     bestedge.set(w, null);
     bestedge.set(b, null);
     if (t === 1) {
-      if (b instanceof Blossom) queue.push(...b.leaves());
+      if (b instanceof Blossom) append(queue, b.leaves());
       else queue.push(b);
     } else if (t === 2) {
       const base = blossombase.get(b)!;
@@ -409,12 +411,12 @@ export function maxWeightMatching(G: Graph, maxCardinality = false): Map<number,
 
   const verifyOptimum = (): void => {
     const duals = [...dualvar.values()];
-    const vdualoffset = maxCardinality ? Math.max(0, -Math.min(...duals)) : 0;
+    const vdualoffset = maxCardinality ? Math.max(0, -minOf(duals)) : 0;
     const fail = (m: string) => {
       throw new Error(`blossom: optimum not verified (${m})`);
     };
-    if (Math.min(...duals) + vdualoffset < 0) fail("vertex dual");
-    if (blossomdual.size && Math.min(...blossomdual.values()) < 0) fail("blossom dual");
+    if (minOf(duals) + vdualoffset < 0) fail("vertex dual");
+    if (blossomdual.size && minOf(blossomdual.values()) < 0) fail("blossom dual");
     for (const [i, j, wt] of G.edges()) {
       if (i === j) continue;
       let s = dualvar.get(i)! + dualvar.get(j)! - 2 * wt;
@@ -501,7 +503,7 @@ export function maxWeightMatching(G: Graph, maxCardinality = false): Map<number,
       let deltablossom: Blossom | null = null;
       if (!maxCardinality) {
         deltatype = 1;
-        delta = Math.min(...dualvar.values());
+        delta = minOf(dualvar.values());
       }
       for (const v of G.nodes) {
         const be = best(v);
@@ -535,7 +537,7 @@ export function maxWeightMatching(G: Graph, maxCardinality = false): Map<number,
       }
       if (deltatype === -1) {
         deltatype = 1;
-        delta = Math.max(0, Math.min(...dualvar.values()));
+        delta = Math.max(0, minOf(dualvar.values()));
       }
       for (const v of gnodes) {
         const l = lab(inblossom.get(v)!);
@@ -585,7 +587,7 @@ export function matchingPairs(mate: Map<number, number>): [number, number][] {
 export function minWeightMatching(G: Graph): [number, number][] {
   const edges = G.edges();
   if (!edges.length) return matchingPairs(maxWeightMatching(G, true));
-  const maxW = 1 + Math.max(...edges.map((e) => e[2]));
+  const maxW = 1 + maxOf(edges.map((e) => e[2]));
   const inv = new Graph();
   for (const [u, v, w] of edges) inv.addEdge(u, v, maxW - w);
   return matchingPairs(maxWeightMatching(inv, true));

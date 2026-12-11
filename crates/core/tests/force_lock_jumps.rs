@@ -25,11 +25,12 @@ fn run(id: &str, pts: &[(f64, f64)]) -> Object {
         clone: None,
         lock: None,
         color_sort_index: None,
-        hidden: None,
         patterns: vec![],
         start: None,
         end: None,
         link: None,
+        span: None,
+        visit_of: None,
     }
 }
 

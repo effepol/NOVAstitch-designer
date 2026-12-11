@@ -1553,9 +1553,6 @@ pub struct Object {
     /// its own transform; the editor keeps its shape in step.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub clone: Option<CloneLink>,
-    /// How this object takes part in removing hidden stitching (none: automatic).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub hidden: Option<HiddenRule>,
     /// Where stitching should begin (Ink/Stitch "starting point" / "fill start" command).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub start: Option<[f64; 2]>,
@@ -1574,6 +1571,61 @@ pub struct Object {
     /// contract «b, parte 2»); absent: as Filum decides (the trim distance).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub link: Option<ObjectLink>,
+    /// NOVAstitch (module 0, contract rev 1908–1911): a satin sewn in several visits, each one
+    /// an object in the sewing order: this visit sews the stretch of the column from `from` to
+    /// `to`. Absent: the whole column, as before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub span: Option<Span>,
+    /// NOVAstitch (contract rev 1908–1911): the id of the satin this object is a visit of (with
+    /// `span`), so that the visits of one column are known as one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub visit_of: Option<String>,
+}
+
+/// NOVAstitch (module 0, contract rev 1908–1911, the format agreed with module r): the stretch of
+/// a satin column one visit sews. `from` and `to` are points, taken onto the column's centre as
+/// S and E are; the visit sews the cover rows whose place lies between them, from `from` to `to`.
+/// The rows are those of the whole column: the visits of one column, end to end, sew every
+/// stitch of it once.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "camelCase")]
+pub struct Span {
+    pub from: [f64; 2],
+    pub to: [f64; 2],
+    #[serde(default)]
+    pub underlay: SpanUnderlay,
+    /// NOVAstitch (module 0, contract rev 2085/2093, Signor Poletti): a passage over the column,
+    /// already sewn, from `from` to `to`: instead of straight stitch, a sparse zigzag across it,
+    /// rail to rail, as wide as the column and in the direction of its stitches (its rows), 0.9 mm
+    /// between the points of one rail, whatever the column's spacing and the fabric. No underlay
+    /// (`underlay` is not read), no pull compensation, a plain zigzag (also on E-stitch or random
+    /// columns), long stitches split as the column's, no ties; every stitch a travel. A column
+    /// narrower than 1 mm: straight stitch on its centre. Not a visit: no `visitOf`. Missing: false.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub sparse: bool,
+}
+
+/// The underlay of a visit. NOVAstitch (module 0, contract rev 2070/2071): the underlay of a
+/// column sewn in several visits is sewn once, all of it, by the first visit sewn ("column");
+/// the others have none. "own" is kept for designs saved before: it is no longer written. Every
+/// visit ends on its last row of cover.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "camelCase")]
+pub enum SpanUnderlay {
+    /// The column's rule on the stretch only (none under the width threshold, rev 1910), sewn
+    /// before the stretch's rows; the visit starts where its underlay starts and ends on the
+    /// rail of its last row. Designs saved before rev 2070.
+    #[default]
+    Own,
+    /// No underlay: the visit sews the stretch's rows only, from the row before them (rev 2070/2071).
+    None,
+    /// The underlay of the whole column (its rule, automatic or chosen by hand, none under the
+    /// width threshold), from `from`, on the centre, back to it: first the part of the column
+    /// away from the visit's way, out and back, then the part it covers, out and back; then the
+    /// stretch's rows, as with "none" (rev 2070/2071).
+    Column,
 }
 
 /// The connection to the next object, chosen by hand. A colour change after
@@ -2011,59 +2063,13 @@ pub enum Basting {
     Contour,
 }
 
-/// Whether an object hides the stitching under it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
-#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
-#[serde(rename_all = "camelCase")]
-pub enum CoverMode {
-    /// By the design's rules (width, row spacing, texture, appliqué).
-    #[default]
-    Auto,
-    /// Always, even when thin or open.
-    Always,
-    /// Never: what's under it is stitched in full.
-    Never,
-}
-
-/// An object's own setting for hidden stitching.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
-#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
-#[serde(rename_all = "camelCase", default)]
-pub struct HiddenRule {
-    /// Does it hide what's under it?
-    pub covers: CoverMode,
-    /// Keep all of its own stitches, even where something hides them.
-    pub keep: bool,
-}
-
 /// Design-wide stitch processing applied when the plan is built
 /// (non-destructive: the objects themselves are not changed).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "camelCase", default)]
 pub struct DesignOptions {
-    /// Remove fill stitching hidden under objects stacked on top (remove overlaps).
-    pub remove_overlaps: bool,
-    /// How far a lower fill still reaches under the object above (mm).
-    pub overlap_margin: f64,
-    /// Objects with no part at least this wide don't hide what's under
-    /// them (outlines, thin borders, narrow satins), mm.
-    pub cover_min_width: f64,
-    /// Fills and satins with rows further apart than this are open and
-    /// don't hide what's under them, mm.
-    pub cover_max_spacing: f64,
-    /// Textured fills (stipple, meander, Hilbert, cross stitch) hide what's under them.
-    pub textured_covers: bool,
-    /// An appliqué's fabric hides what's under it.
-    pub applique_covers: bool,
-    /// Leftover pieces (and holes) smaller than this are not worth a
-    /// jump: pieces are dropped, holes stitched over, mm².
-    pub min_fragment: f64,
-    /// Keep the full underlay under the parts that are removed (steadier
-    /// fabric under the object on top).
-    pub keep_underlay: bool,
-    /// Running stitches under a cover are removed too.
-    pub trim_running: bool,
+    // NOVAstitch (module 0, contract rev 2050–2051): no hidden-stitch removal (removeOverlaps and its settings), gone from the standard
     /// Basting stitched first to hold fabric and stabiliser together.
     pub basting: Basting,
     /// Distance of the basting from the design (mm).
@@ -2102,15 +2108,6 @@ pub struct DesignOptions {
 impl Default for DesignOptions {
     fn default() -> Self {
         DesignOptions {
-            remove_overlaps: false,
-            overlap_margin: 0.6,
-            cover_min_width: 1.5,
-            cover_max_spacing: 1.0,
-            textured_covers: false,
-            applique_covers: true,
-            min_fragment: 2.0,
-            keep_underlay: false,
-            trim_running: false,
             basting: Basting::None,
             basting_margin: 6.0,
             basting_length: 5.0,

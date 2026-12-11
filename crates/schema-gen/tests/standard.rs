@@ -9,8 +9,12 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// effepol/nsd-format: main with PR #4, #6, #17, #18, #19, #21 and #24, plus the optimizer fields of module r (branch designer/ottimizzatore, draft PR #23, merged at the go of module r's final PR: then this commit moves to main's).
-pub const NSD_FORMAT_COMMIT: &str = "8b99ba731cd1a698001e1b3d6f8cbc89e6fe3f06";
+/// effepol/nsd-format 836cbf1 (branch designer/ottimizzatore, draft PR #23: 825c175 merged over 6b713b0): one commit
+/// for both schemas (contract rev 2051, 2070, 2073, 2078/2079, 2093, 2094, 2096/2097). core.schema.json: the model without hidden-stitch removal (standard ec6d4b3), with
+/// the satin visits (rev 1908–1911), their underlay "column" (rev 2070) and the sparse passage span.sparse (rev 2093), without the jump fields (they come
+/// back with module 0's #335: TO BE PINNED at the standard's commit with jumpUpTo/jumpLockOver, contract rev 2138); nsd.schema.json: the optimizer's coverMinWidth in nova.optimizer (as 78c125f) and
+/// optimizeRuns, «Optimise running and triple stitch too» (rev 2078), and hiddenAlongLines / hiddenAlongOtherLines (rev 2094, 2096/2097).
+pub const NSD_FORMAT_COMMIT: &str = "836cbf14ec21d06707372bf06873a7214efe5dca";
 const NSD_FORMAT_URL: &str = "https://github.com/effepol/nsd-format.git";
 
 fn root() -> PathBuf {
@@ -23,18 +27,19 @@ fn git(dir: &Path, args: &[&str]) -> Vec<u8> {
     out.stdout
 }
 
-/// The standard's file at the fixed commit.
+/// The standard's file at its fixed commit.
 fn standard(file: &str) -> Vec<u8> {
+    let commit = NSD_FORMAT_COMMIT;
     if let Ok(dir) = std::env::var("NSD_FORMAT_DIR") {
-        return git(Path::new(&dir), &["show", &format!("{NSD_FORMAT_COMMIT}:schema/{file}")]);
+        return git(Path::new(&dir), &["show", &format!("{commit}:schema/{file}")]);
     }
-    let dir = std::env::temp_dir().join(format!("nsd-format-{NSD_FORMAT_COMMIT}"));
-    if !dir.join(".git").is_dir() || Command::new("git").current_dir(&dir).args(["cat-file", "-e", &format!("{NSD_FORMAT_COMMIT}^{{commit}}")]).status().map(|s| !s.success()).unwrap_or(true) {
+    let dir = std::env::temp_dir().join(format!("nsd-format-{commit}"));
+    if !dir.join(".git").is_dir() || Command::new("git").current_dir(&dir).args(["cat-file", "-e", &format!("{commit}^{{commit}}")]).status().map(|s| !s.success()).unwrap_or(true) {
         std::fs::create_dir_all(&dir).unwrap();
         git(&dir, &["init", "-q"]);
-        git(&dir, &["fetch", "-q", "--depth", "1", NSD_FORMAT_URL, NSD_FORMAT_COMMIT]);
+        git(&dir, &["fetch", "-q", "--depth", "1", NSD_FORMAT_URL, commit]);
     }
-    git(&dir, &["show", &format!("{NSD_FORMAT_COMMIT}:schema/{file}")])
+    git(&dir, &["show", &format!("{commit}:schema/{file}")])
 }
 
 #[test]
@@ -44,7 +49,8 @@ fn our_two_schemas_are_the_standards() {
         let theirs = standard(file);
         assert!(
             ours == theirs,
-            "schema/{file} differs from effepol/nsd-format {NSD_FORMAT_COMMIT}: a change of the model goes first through a pull request on the standard"
+            "schema/{file} differs from effepol/nsd-format {}: a change of the model goes first through a pull request on the standard",
+            NSD_FORMAT_COMMIT
         );
     }
 }

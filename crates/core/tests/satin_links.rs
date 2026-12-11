@@ -30,11 +30,12 @@ fn obj(id: &str, paths: Vec<SubPath>, stitch: StitchParams) -> Object {
         clone: None,
         lock: None,
         color_sort_index: None,
-        hidden: None,
         patterns: vec![],
         start: None,
         end: None,
         link: None,
+        span: None,
+        visit_of: None,
     }
 }
 

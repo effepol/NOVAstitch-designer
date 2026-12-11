@@ -21,6 +21,7 @@
 // - The objects outside the scope do not move. The objects in scope take the place of the first one.
 // - nova.optimizations gets one entry for what was optimized (the earlier ones on the same objects go).
 
+import { contradiction, edgesOf, repair } from "./vincoli";
 import type {
   DesignObject,
   StitchDocument,
@@ -36,11 +37,13 @@ import { thresholdsOf, type Machine, type Model, type Piece } from "./graph";
 import type { Step } from "./order";
 import {
   PRESET,
+  OVER_MAX,
   PRESET_ID,
   withDefaults,
   type OptimizerParams,
 } from "./params";
 import { t } from "./texts";
+import { append } from "./lists";
 
 // --- the record in the design (nsd.schema.json, nova.optimizations; agreed with module a) ---------------
 
@@ -61,10 +64,15 @@ export interface Optimization {
   status: "optimized" | "following";
   dontAsk?: boolean;
   text?: { fillEnds: FillEnd[] };
+  /** The design before (standard b8f3839, optional; rev 2031): for strada A («r/A», level design) every object as it
+   *  was, in the user's order, for «De-ottimizza». */
+  before?: { objects: DesignObject[] };
 }
 
 /** The algorithm written in the record. */
 export const ALGORITHM = "r/1";
+/** The algorithm of «Ottimizza disegno» on strada A (rev 1947; its record with the design before: rev 2031). */
+export const ALGORITHM_A = "r/A";
 /** The longest stitch of a passage the optimizer adds (mm; Signor Poletti on #318). */
 export const PASSAGE_STITCH_MAX = 2.5;
 
@@ -82,13 +90,15 @@ export function paramsOf(doc: StitchDocument): OptimizerParams {
   };
   const { preset: _p, ...rest } = o;
   void _p;
-  // the narrowest column that covers is the design's own option (options.coverMinWidth, the engine's)
-  const cover = (doc.options as { coverMinWidth?: number } | undefined)
-    ?.coverMinWidth;
-  return withDefaults({
-    ...rest,
-    ...(cover !== undefined ? { coverMinWidth: cover } : {}),
-  });
+  // rev 2051 (standard nsd-format ec6d4b3): options.coverMinWidth is gone from the standard; the narrowest column that
+  // covers is r's own parameter only (nova.optimizer.coverMinWidth, base 1.5 mm, the engine's base value)
+  return withDefaults(rest);
+}
+
+/** The design's «pieces over the sewing» limit (mm, rev 1989): nova.optimizer.thresholds.overMax, else OVER_MAX (1). */
+export function overMaxOf(doc: StitchDocument): number {
+  const t = doc.nova?.optimizer?.thresholds;
+  return typeof t?.overMax === "number" && Number.isFinite(t.overMax) && t.overMax >= 0 ? t.overMax : OVER_MAX;
 }
 
 /** The machine's two thresholds of a design (Machine section). */
@@ -317,6 +327,28 @@ export function docModel(
       if (overlaps(a, b)) after.push(a.id);
     }
     if (after.length) pieces[j] = { ...b, after };
+  }
+  // the user's order constraints (nova.order, rev 1904): every «a before b» as b sewn after a, the way stacking is
+  // kept; the drawn order is first changed as little as the rules need, so that the search starts from a valid one.
+  // Two rules against each other: not here (optimize refuses with the warning)
+  const inModel = scope.filter((o) => objects.has(o.id));
+  const rules = edgesOf(inModel);
+  if (rules.length && !contradiction(inModel)) {
+    const order =
+      repair(
+        inModel,
+        pieces.map((p) => p.id),
+      ) ?? [];
+    const at = new Map(order.map((id, k) => [id, k]));
+    if (!pieces.some((p) => p.fixed))
+      pieces.sort((a, b) => (at.get(a.id) ?? 0) - (at.get(b.id) ?? 0));
+    for (const e of rules) {
+      const k = pieces.findIndex((p) => p.id === e.b);
+      if (k < 0 || pieces[k].fixed || !objects.has(e.a)) continue;
+      const after = pieces[k].after ?? [];
+      if (!after.includes(e.a))
+        pieces[k] = { ...pieces[k], after: [...after, e.a] };
+    }
   }
   const m = machineOf(doc);
   return {
@@ -561,11 +593,11 @@ export function applyRoute(
       continue;
     }
     if (!placed) {
-      objects.push(...block);
+      append(objects, block);
       placed = true;
     }
   }
-  if (!placed) objects.push(...block);
+  if (!placed) append(objects, block);
   const ids = made.map((o) => o.id);
   const idSet = new Set(ids);
   const kept = optimizationsOf(doc).filter(

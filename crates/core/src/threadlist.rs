@@ -330,12 +330,13 @@ mod tests {
             min_jump: None,
             patterns: vec![],
             clone: None,
-            hidden: None,
             start: None,
             end: None,
             lock: None,
             color_sort_index: None,
             link: None,
+            span: None,
+            visit_of: None,
         }
     }
 

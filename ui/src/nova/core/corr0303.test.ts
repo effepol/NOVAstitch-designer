@@ -22,7 +22,8 @@ const E = enF as Record<string, string>;
 // --- 1
 const panels = src("components", "Panels.tsx");
 const keys = [...panels.matchAll(/\["(filum\.pannelli\.[a-z0-9_]+)", /g)].map((m) => m[1]);
-check(keys.length >= 23 && keys.every((k) => typeof I[k] === "string" && typeof E[k] === "string"), `1 the section icons by catalogue key, every key in it and en (${keys.length})`);
+// NOVAstitch (contract rev 2050): 22, the «Hidden stitching» section is gone
+check(keys.length >= 22 && keys.every((k) => typeof I[k] === "string" && typeof E[k] === "string"), `1 the section icons by catalogue key, every key in it and en (${keys.length})`);
 check(I["filum.pannelli.transform"] !== E["filum.pannelli.transform"] && keys.includes("filum.pannelli.transform"), "the titles differ in Italian: the key finds the icon anyway");
 check(/sectionIcons\(\)/.test(panels) && /\[t\("filum\.pannelli\.stitch_options"\)\]/.test(panels) && !/"Stitch options":/.test(panels), "the icons are looked up by the title in the current language");
 

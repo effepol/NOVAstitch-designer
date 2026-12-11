@@ -13,13 +13,17 @@
 // - Option `along`: stitch running along the last stitches of the satin just finished (module m's
 //   rule of 04/12: «links into and out of a piece go along the last stitch of the satin just sewn»)
 //   does not count as over; without it, every stitch over a sewn column counts (the bench's measure).
+// - Option `shortOver` (Signor Poletti's decision on A/B): a line of straight stitch over sewn columns
+//   up to that length (mm) is allowed, a longer one is not (overLines: as the bench's PNG draws them).
+//   Among a letter's S/E pairs, those with no longer line; if none, the least length in longer lines.
 // Nothing here fixes a threshold: the jumps it needs are read from its result.
 
 import type { DesignObject, PlanData, StitchDocument, Vec2 } from "../../types";
 import { satinRails } from "../../lib/multicolorSatin";
 import { sewGlyph } from "../font-creator/rtl";
-import { measurePlan } from "./planMeasure";
+import { measurePlan, type PlanMeasure } from "./planMeasure";
 import type { Planner } from "./engineLoop";
+import { append, maxOf, minOf } from "./lists";
 
 const d = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
@@ -135,6 +139,41 @@ export function overSplit(
   return { along, across, bare };
 }
 
+/**
+ * The lines of straight stitch in sight over columns already sewn, as the bench's PNG draws them: every
+ * stretch the measure marks «over», with the ones whose ends are within `join` mm of each other merged
+ * into one line. A line's length is the farthest two of its ends (mm).
+ */
+export function overLines(
+  m: PlanMeasure,
+  join = 0.3,
+): { length: number; at: Vec2 }[] {
+  // rev 1928: the continuous pieces over what is already sewn, each on its own (the bench's metro 3c3ad03); `join` is the
+  // grouping of before (stretches with ends within 0.3 mm), kept only for a measure without pieces
+  if (m.pieces) return m.pieces.map((x) => ({ length: x.length, at: x.parts[0]?.[0] ?? [0, 0] }));
+  const segs = m.segments.filter((s) => s.over);
+  const up = segs.map((_, i) => i);
+  const root = (i: number): number => (up[i] === i ? i : (up[i] = root(up[i])));
+  for (let i = 0; i < segs.length; i++)
+    for (let j = 0; j < i; j++) {
+      const [a, b] = [segs[i], segs[j]];
+      if (Math.min(d(a.a, b.a), d(a.a, b.b), d(a.b, b.a), d(a.b, b.b)) <= join)
+        up[root(i)] = root(j);
+    }
+  const groups = new Map<number, Vec2[]>();
+  segs.forEach((s, i) => {
+    const g = groups.get(root(i)) ?? [];
+    g.push(s.a, s.b);
+    groups.set(root(i), g);
+  });
+  return [...groups.values()].map((pts) => {
+    let length = 0;
+    for (const p of pts)
+      for (const q of pts) length = Math.max(length, d(p, q));
+    return { length, at: pts[0] };
+  });
+}
+
 interface Letter {
   objs: DesignObject[];
   sat: DesignObject[];
@@ -154,7 +193,7 @@ export interface LettersOutcome {
 export function lettersOnEngine(
   doc: StitchDocument,
   plan: Planner,
-  opts: { along?: boolean; serpentine?: boolean } = {},
+  opts: { along?: boolean; serpentine?: boolean; shortOver?: number } = {},
 ): LettersOutcome | null {
   const letters: Letter[] = [];
   let lastKey = "";
@@ -179,18 +218,18 @@ export function lettersOnEngine(
           (r[0][i][0] + r[1][i][0]) / 2,
           (r[0][i][1] + r[1][i][1]) / 2,
         ]);
-      pts.push(...r[0], ...r[1]);
+      append(append(pts, r[0]), r[1]);
     }
     l.box = [
-      Math.min(...pts.map((p) => p[0])),
-      Math.min(...pts.map((p) => p[1])),
-      Math.max(...pts.map((p) => p[0])),
-      Math.max(...pts.map((p) => p[1])),
+      minOf(pts.map((p) => p[0])),
+      minOf(pts.map((p) => p[1])),
+      maxOf(pts.map((p) => p[0])),
+      maxOf(pts.map((p) => p[1])),
     ];
   }
   // rows by height (centres within half a letter's height), the serpentine
   const cy = (l: Letter) => (l.box[1] + l.box[3]) / 2;
-  const h = Math.min(...letters.map((l) => l.box[3] - l.box[1]));
+  const h = minOf(letters.map((l) => l.box[3] - l.box[1]));
   const rows: Letter[][] = [];
   for (const l of [...letters].sort((a, b) => cy(a) - cy(b))) {
     const r = rows.find((r) => Math.abs(cy(r[0]) - cy(l)) < h / 2);
@@ -225,11 +264,18 @@ export function lettersOnEngine(
         all.push({
           S,
           E,
-          over: opts.along ? overSplit(sewn, p).across : m.over,
+          over:
+            opts.shortOver !== undefined
+              ? overLines(m)
+                  .filter((l) => l.length > opts.shortOver! + 1e-9)
+                  .reduce((s, l) => s + l.length, 0)
+              : opts.along
+                ? overSplit(sewn, p).across
+                : m.over,
           sewn,
         });
       }
-    const min = Math.min(...all.map((c) => c.over));
+    const min = minOf(all.map((c) => c.over));
     return all.filter((c) => c.over <= min + 0.05);
   });
   if (cands.some((c) => !c.length)) return null;
@@ -248,7 +294,7 @@ export function lettersOnEngine(
       }),
     );
   const lastCost = cost[cands.length - 1];
-  let j = lastCost.indexOf(Math.min(...lastCost));
+  let j = lastCost.indexOf(minOf(lastCost));
   const pick: Cand[] = [];
   for (let k = cands.length - 1; k >= 0; k--) {
     pick.unshift(cands[k][j]);

@@ -1,5 +1,5 @@
 // Module r: the bench's designs sewn «a ritroso» (lettersOnEngine), for module b's measure.
-// node scripts/r-ritroso.mjs <bench folder> <out folder> [along] [names…]
+// node scripts/r-ritroso.mjs <bench folder> <out folder> [along | corti=<mm>] [names…]
 // Writes <out>/<name>.json = { before, after }, each { objects, plan } in the form of the bench's
 // oggettiDaDoc and the engine's plan; prints the measured numbers and the jumps between letters.
 import "../core/testkit";
@@ -7,15 +7,18 @@ import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import type { StitchDocument } from "../../types";
 import { planOf } from "../font-creator/fontkit";
 import { readProject } from "../format/read";
-import { lettersOnEngine, overSplit } from "./lettersOnEngine";
+import { lettersOnEngine, overLines, overSplit } from "./lettersOnEngine";
 import { benchNumbers, measurePlan } from "./planMeasure";
 
 const argv = (
   globalThis as unknown as { process: { argv: string[] } }
 ).process.argv.slice(2);
 const [IN, OUT, ...rest] = argv;
+// mode: "along" (variant B) or "corti=<mm>" (lines over sewn columns allowed up to <mm>)
 const along = rest[0] === "along";
-const names = along ? rest.slice(1) : rest;
+const short = /^corti=([\d.]+)$/.exec(rest[0] ?? "");
+const shortOver = short ? Number(short[1]) : undefined;
+const names = along || short ? rest.slice(1) : rest;
 const dump = (doc: StitchDocument) => {
   const p = planOf(doc);
   return {
@@ -45,7 +48,7 @@ for (const f of readdirSync(IN)
   if (names.length && !names.some((n) => name.includes(n))) continue;
   const doc = readProject(f, readFileSync(`${IN}/${f}`)).doc;
   const t = performance.now();
-  const o = lettersOnEngine(doc, planOf, { along });
+  const o = lettersOnEngine(doc, planOf, { along, shortOver });
   const after = o?.doc ?? doc;
   const p0 = planOf(doc);
   const p1 = planOf(after);
@@ -59,6 +62,14 @@ for (const f of readdirSync(IN)
     "→",
     JSON.stringify(benchNumbers(measurePlan(after.objects, p1))),
     `a vista: lungo l'ultimo punto del satin ${s.along.toFixed(1)}, sopra attraversando ${s.across.toFixed(1)}, sul tessuto nudo ${s.bare.toFixed(1)}`,
+  );
+  console.log(
+    "  linee sopra colonne già cucite (mm, dalla più lunga):",
+    overLines(measurePlan(after.objects, p1))
+      .map((l) => l.length)
+      .sort((a, b) => b - a)
+      .map((v) => v.toFixed(2))
+      .join(" "),
   );
   if (o)
     console.log(

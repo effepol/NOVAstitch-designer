@@ -6,9 +6,11 @@
 // (m.split.unlink: plain satins). Each is one command, one undo step.
 
 import type { DesignObject, SatinParams, SplitGroup, StitchDocument, StitchParams } from "../../types";
-import { isContourOf, planSplit, type GroupUnderlay, type Line, type SplitPlan } from "./split";
+import { contourWidth, isContourOf, planSplit, UNDERLAY_PARAMS, type GroupUnderlay, type Line, type SplitPlan } from "./split";
 import { pieceGraph, type Step } from "./sequence";
 import type { GroupGraph } from "./pieceGraph";
+import { defaultStitch } from "../../lib/geometry";
+import { newObjectDefaults } from "../presets/apply";
 import { tidyNumber } from "../format/numbers";
 import type { Vec2 } from "../../types";
 
@@ -85,6 +87,12 @@ export const isOldGroup = (g: SplitGroup): boolean => g.overlap === undefined;
 
 type Over = { cuts?: Line[]; rungs?: Line[]; laps?: Line[]; start?: Vec2 | null; end?: Vec2 | null; overlap?: number; offers?: boolean; piecesOnly?: boolean };
 
+/** The underlay settings changed by hand on the group's pieces (their nova.edited). */
+function handUnderlayOf(doc: StitchDocument, g: SplitGroup): { handUnderlay?: string[] } {
+  const names = new Set(doc.objects.filter((o) => g.pieceIds.includes(o.id)).flatMap((o) => o.nova?.edited ?? []).filter((k) => UNDERLAY_PARAMS.includes(k)));
+  return names.size ? { handUnderlay: [...names] } : {};
+}
+
 /** What making the group again would give (null: its shape is gone); a plan with `blocked` pieces changes nothing. */
 export function groupPlan(doc: StitchDocument, g: SplitGroup, over: Over = {}): SplitPlan | null {
   const base = withSource(doc, g);
@@ -105,6 +113,8 @@ export function groupPlan(doc: StitchDocument, g: SplitGroup, over: Over = {}): 
     ...(over.piecesOnly ? { piecesOnly: true } : {}),
     // kept as it was
     ...(underlayOf(g) ? { underlay: underlayOf(g) } : {}),
+    // the underlay chosen by hand on the pieces wins (rev 1914)
+    ...handUnderlayOf(doc, g),
   });
 }
 
@@ -415,7 +425,12 @@ export function groupGraph(doc: StitchDocument, groupId: string): GroupGraph | n
   if (!satins.length) return null;
   const graph = pieceGraph(satins.map((o) => ({ id: o.id, rails: railsOf(o) })));
   const first = objects[0];
-  const contour = first.stitch.type !== "satin" && isContourOf(g.source, first.paths[0]?.nodes.map((n) => n.p) ?? []);
+  // the contour underlay is made with the fabric's threshold (#329 of m): the same width here; a group made before
+  // #329 has the whole contour (W = 0), tried when the first does not match
+  const base = { ...defaultStitch("satin"), ...newObjectDefaults(doc).satin, ...(commonSettings(doc, g) ?? g.stitch) } as SatinParams;
+  const W = contourWidth(base, handUnderlayOf(doc, g).handUnderlay, doc.fabric);
+  const path = first.paths[0]?.nodes.map((n) => n.p) ?? [];
+  const contour = first.stitch.type !== "satin" && (isContourOf(g.source, path, W) || (W !== 0 && isContourOf(g.source, path, 0)));
   const steps: Step[] = [];
   objects.forEach((o, k) => {
     if (o.stitch.type === "satin") steps.push({ kind: "satin", id: o.id, reverse: !!(o.stitch as SatinParams).reverse });

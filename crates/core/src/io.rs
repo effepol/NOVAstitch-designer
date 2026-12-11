@@ -133,13 +133,14 @@ pub fn plan_to_document(plan: &StitchPlan, name: &str) -> Document {
             min_stitch: None,
             min_jump: None,
             clone: None,
-            hidden: None,
             patterns: vec![],
             start: None,
             end: None,
             lock: None,
             color_sort_index: None,
             link: None,
+            span: None,
+            visit_of: None,
         });
     };
     for s in &plan.stitches {
@@ -355,12 +356,13 @@ mod origin_tests {
             min_jump: None,
             patterns: vec![],
             clone: None,
-            hidden: None,
             start: None,
             end: None,
             lock: None,
             color_sort_index: None,
             link: None,
+            span: None,
+            visit_of: None,
         }];
         let mut e = Engine::new();
         let one = export_plan(&doc, &mut e, &ExportOptions::default());

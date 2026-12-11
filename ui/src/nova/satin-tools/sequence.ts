@@ -184,7 +184,42 @@ class Column {
     return c;
   }
   holds(q: Vec2, tol = 0.05): boolean {
-    return this.nearBox(q, tol) && (this.contains(q) || distToPoly(this.outline, q) <= tol);
+    return this.nearBox(q, tol) && (this.contains(q) || this.nearOutline(q, tol));
+  }
+  /** The outline's edges by the 1 mm cells their boxes cover (08/12: touchesOf asks for every corner of the other piece). */
+  private cells: Map<string, number[]> | null = null;
+  /**
+   * Whether q is within tol of the outline: the same distance as distToPoly, on the edges of q's
+   * cell and the next ones only (an edge within tol ≤ 1 mm of q has its box in one of them).
+   */
+  nearOutline(q: Vec2, tol: number): boolean {
+    if (tol > 1) return distToPoly(this.outline, q) <= tol;
+    const o = this.outline;
+    if (!this.cells) {
+      const cells = new Map<string, number[]>();
+      for (let i = 0; i < o.length; i++) {
+        const [a, b] = [o[i], o[(i + 1) % o.length]];
+        for (let x = Math.floor(Math.min(a[0], b[0])); x <= Math.floor(Math.max(a[0], b[0])); x++)
+          for (let y = Math.floor(Math.min(a[1], b[1])); y <= Math.floor(Math.max(a[1], b[1])); y++) {
+            const k = `${x},${y}`;
+            const list = cells.get(k);
+            if (list) list.push(i);
+            else cells.set(k, [i]);
+          }
+      }
+      this.cells = cells;
+    }
+    const [cx, cy] = [Math.floor(q[0]), Math.floor(q[1])];
+    for (let x = cx - 1; x <= cx + 1; x++)
+      for (let y = cy - 1; y <= cy + 1; y++)
+        for (const i of this.cells.get(`${x},${y}`) ?? []) {
+          const a = o[i];
+          const e = sub(o[(i + 1) % o.length], a);
+          const l2 = dot(e, e);
+          const t = l2 < 1e-18 ? 0 : Math.max(0, Math.min(1, dot(sub(q, a), e) / l2));
+          if (len(sub(q, add(a, mul(e, t)))) <= tol) return true;
+        }
+    return false;
   }
 }
 
@@ -194,10 +229,17 @@ interface Touch {
   b: number;
   at: Vec2;
   byEnd: boolean;
+  /** The outlines meet at one point only (a contact no longer than CORNER_SPAN): the graph's «corner». */
+  corner?: boolean;
+  /** Found by the rule before 08/12 (a corner of the first piece strictly inside the second): sequence() goes through it as it did. */
+  before?: boolean;
 }
 
 /** How near counts as touching (Column.holds), mm. */
 const TOUCH_TOL = 0.05;
+
+/** A contact no longer than this, mm, is a corner alone (two outlines meeting at one point). */
+const CORNER_SPAN = 0.3;
 
 /**
  * The pieces that touch: an end of one inside the other; or, where a piece meets another
@@ -213,11 +255,21 @@ function touchesOf(cols: Column[]): Touch[] {
   for (let i = 0; i < n; i++)
     for (let j = i + 1; j < n; j++) {
       if (touches.some((t) => (t.a === i && t.b === j) || (t.a === j && t.b === i))) continue;
-      const shared = cols[i].outline.filter((q) => cols[j].nearBox(q) && cols[j].contains(q));
+      // the corners of each outline in the other, or on its edge within the tolerance: both ways
+      // (Signor Poletti, 08/12: a piece lying along another's side has its corners on the
+      // other's edge, the other's corners inside it)
+      // boxes apart by more than the tolerance: no contact
+      const [A, B] = [cols[i].box, cols[j].box];
+      if (A[0] > B[2] + TOUCH_TOL || B[0] > A[2] + TOUCH_TOL || A[1] > B[3] + TOUCH_TOL || B[1] > A[3] + TOUCH_TOL) continue;
+      const shared = [...cols[i].outline.filter((q) => cols[j].holds(q, TOUCH_TOL)), ...cols[j].outline.filter((q) => cols[i].holds(q, TOUCH_TOL))];
+      const before = cols[i].outline.some((q) => cols[j].nearBox(q) && cols[j].contains(q));
       if (!shared.length) continue;
-      // the shared corner nearest their middle: inside both
+      // the shared corner nearest their middle: in both
       const c: Vec2 = [shared.reduce((x, q) => x + q[0], 0) / shared.length, shared.reduce((y, q) => y + q[1], 0) / shared.length];
-      touches.push({ a: i, b: j, at: shared.reduce((p, q) => (len(sub(q, c)) < len(sub(p, c)) ? q : p)), byEnd: false });
+      const xs = shared.map((q) => q[0]);
+      const ys = shared.map((q) => q[1]);
+      const span = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+      touches.push({ a: i, b: j, at: shared.reduce((p, q) => (len(sub(q, c)) < len(sub(p, c)) ? q : p)), byEnd: false, corner: span <= CORNER_SPAN, before });
     }
   return touches;
 }
@@ -258,7 +310,7 @@ export function pieceGraph(pieces: Piece[]): PieceGraph {
       at: t.at,
       atA: cols[t.a].project(t.at),
       atB: cols[t.b].project(t.at),
-      kind: nearAnEnd(cols[t.a], t.at) && nearAnEnd(cols[t.b], t.at) ? "end-end" : t.byEnd ? "end-side" : "cross",
+      kind: t.corner ? "corner" : nearAnEnd(cols[t.a], t.at) && nearAnEnd(cols[t.b], t.at) ? "end-end" : t.byEnd ? "end-side" : "cross",
     })),
     parts,
     tol: TOUCH_TOL,
@@ -277,7 +329,10 @@ export function sequence(pieces: Piece[], start: Vec2 | null, end: Vec2 | null, 
   const S = start ?? ends.reduce((p, q) => (q[0] < p[0] ? q : p));
   const E = end ?? ends.reduce((p, q) => (q[0] > p[0] ? q : p));
 
-  const touches = touchesOf(cols);
+  // today's order changes only where there is a true new contact (Signor Poletti, 08/12): a
+  // corner alone is gone through only where the rule before 08/12 found it; the graph shows
+  // every corner (kind «corner») and r decides
+  const touches = touchesOf(cols).filter((t) => !t.corner || t.before);
   const neighbours = (i: number) => [...new Set(touches.flatMap((t) => (t.a === i ? [t.b] : t.b === i ? [t.a] : [])))];
   const touchPoints = (i: number, j: number) => touches.filter((t) => (t.a === i && t.b === j) || (t.a === j && t.b === i)).map((t) => t.at);
 

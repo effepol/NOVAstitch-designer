@@ -427,14 +427,7 @@ export type StitchParams =
 
 export type StitchType = StitchParams["type"];
 
-/** Whether an object hides the stitching under it: by the design's rules, always or never. */
-export type CoverMode = "auto" | "always" | "never";
-/** An object's own setting for hidden stitching. */
-export interface HiddenRule {
-  covers?: CoverMode;
-  /** Keep all of its own stitches, even where something hides them. */
-  keep?: boolean;
-}
+// NOVAstitch (module 0, contract rev 2050–2051): no CoverMode / HiddenRule (hidden-stitch removal is gone, also from the standard)
 
 export interface DesignObject {
   id: string;
@@ -470,8 +463,7 @@ export interface DesignObject {
   group?: string;
   /** Stitch patterns drawn over the object (Ink/Stitch pattern markers). */
   patterns?: StitchPattern[];
-  /** How it takes part in removing hidden stitching (none: automatic). */
-  hidden?: HiddenRule;
+  // NOVAstitch (module 0, contract rev 2050–2051): no `hidden` (hidden-stitch removal is gone)
   /** Linked clone: follows another object through its own transform (see lib/clones). */
   clone?: import("./lib/clones").CloneLink;
   /** NOVAstitch: per-object data (contract, section 2). */
@@ -480,6 +472,15 @@ export interface DesignObject {
    * join: sewn through in 2.5 mm running stitches, no locks; jump: locked, a jump, locked, no trim.
    * A colour change after the object, or trimAfter / stopAfter, win over it. */
   link?: "join" | "jump";
+  /** NOVAstitch (contract rev 1908–1911): a visit of a satin sewn in several: the stretch of the column
+   *  from `from` to `to` (points onto its centre), with its own underlay or none. Absent: the whole column.
+   *  NOVAstitch (module 0, contract rev 2070/2071): "column", the underlay of the whole column, sewn once by the first
+   *  visit from `from` on the centre; "none", none. Every visit ends on its last row. "own" only in designs saved before.
+   *  NOVAstitch (module 0, contract rev 2085/2093): sparse, a passage over the column already sewn: a sparse zigzag
+   *  across it, rail to rail, 0.9 mm between the points of one rail, all travel; no visitOf. Absent: false. */
+  span?: { from: [number, number]; to: [number, number]; underlay: "own" | "none" | "column"; sparse?: boolean };
+  /** NOVAstitch (contract rev 1908–1911): the id of the satin this object is a visit of. */
+  visitOf?: string;
 }
 
 export interface Thread {
@@ -551,24 +552,8 @@ export type Basting = "none" | "box" | "contour";
 
 /** Design-wide processing applied when the stitch plan is built. */
 export interface DesignOptions {
-  /** Remove stitching hidden under objects stacked on top. */
-  removeOverlaps: boolean;
-  /** How far a lower fill (or line) still reaches under the object on top, mm. */
-  overlapMargin: number;
-  /** Objects with no part this wide don't hide what's under them (outlines, thin borders), mm. */
-  coverMinWidth?: number;
-  /** Fills and satins with rows further apart than this are open and don't hide, mm (0: any). */
-  coverMaxSpacing?: number;
-  /** Textured fills (stipple, meander, Hilbert, cross stitch) hide what's under them. */
-  texturedCovers?: boolean;
-  /** An appliqué's fabric hides what's under it. */
-  appliqueCovers?: boolean;
-  /** Leftover pieces and holes smaller than this are dropped / stitched over, mm². */
-  minFragment?: number;
-  /** Keep the full underlay under the removed parts. */
-  keepUnderlay?: boolean;
-  /** Running stitches under a cover are removed too. */
-  trimRunning?: boolean;
+  // NOVAstitch (module 0, contract rev 2050–2051): no hidden-stitch removal (removeOverlaps and its
+  // settings), gone from the standard; a file of others that has them keeps them (SPEC §9)
   basting: Basting;
   bastingMargin: number;
   bastingLength: number;
@@ -661,6 +646,27 @@ export interface NovaOptimizer {
   manualSE?: string;
   afterEdit?: string;
   colorOrder?: string;
+  /** NOVAstitch (module 0, rev 2078): «Optimise running and triple stitch too». Absent: true (running and triple
+   *  stitch lines enter the route); false: they stay as they are. Module r reads it. */
+  optimizeRuns?: boolean;
+  /** NOVAstitch (module 0, rev 2091/2092/2094, 2096/2097): «Hidden passages along lines». Absent: true (the thread may
+   *  run hidden along a running or triple stitch line of the same colour sewn later, beyond machine.sewThrough); false:
+   *  only up to it. Module r reads it. */
+  hiddenAlongLines?: boolean;
+  /** NOVAstitch (module 0, rev 2096/2097): «Also along lines of other colours». Absent: true. Counts only with
+   *  hiddenAlongLines on (off: false, its value kept). hiddenAlongLines alone (designs before): both. */
+  hiddenAlongOtherLines?: boolean;
+  /** NOVAstitch (rev 1989): the optimizer's thresholds (nsd.schema.json Thresholds, contract rev 1912), in mm. overMax:
+   *  «Pieces over the sewing allowed up to» (base value 1). The standard requires all four when the block is there. */
+  thresholds?: NovaThresholds;
+}
+
+/** NOVAstitch: nova.optimizer.thresholds (nsd.schema.json Thresholds). */
+export interface NovaThresholds {
+  overMax?: number;
+  sightMax?: number;
+  touch?: number;
+  nodeTol?: number;
 }
 
 export type NovaMode = "assisted" | "studio";

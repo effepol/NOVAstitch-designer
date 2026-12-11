@@ -788,7 +788,7 @@ pub fn circular(
         return vec![pieces[0].iter().map(|&q| (q, f)).collect()];
     }
     let ends: Vec<(Point, Point)> = pieces.iter().map(|p| (p[0], p[p.len() - 1])).collect();
-    let path = find_stitch_path(rings, &ends, start, end, 0);
+    let path = find_stitch_path(rings, &ends, start, end, 0, false);
     let mut travel = PathTravel::new(rings, angle, &path);
     if !underpath {
         travel.graph.forbid(&|_| false);

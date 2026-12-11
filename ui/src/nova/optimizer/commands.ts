@@ -15,6 +15,7 @@ import type { TextSpec } from "../../lib/text";
 import { bestRoute } from "./input";
 import { measure, type Measure } from "./measure";
 import {
+  ALGORITHM_A,
   applyRoute,
   docModel,
   groupScope,
@@ -25,12 +26,25 @@ import {
   type Built,
 } from "./doc";
 import { t } from "./texts";
+import { broken, contradiction } from "./vincoli";
+import { optimizeDesignA } from "./stradaA";
+import type { EngineCentre } from "./postman";
 
 export interface OptimizeParams {
   /** Starts and ends set by hand: kept or overridden (absent: the design's parameter; «ask» keeps). */
   manualSE?: "keep" | "override";
   /** Apply the route even when today's sewing measures as well (after an edit: «ri-ottimizza»). */
   force?: boolean;
+  /**
+   * «A»: strada A (stradaA.ts), the porting under way (rev 1920, stage 1): the postman's walk over the columns,
+   * made visits and passages. Only on request until stage 3 («mai peggio di oggi», the order rules) is in.
+   */
+  strada?: "A";
+  /** Strada A: the rounds and the tries of each round (absent: the study's, 150 and 400). */
+  rounds?: number;
+  tries?: number;
+  /** Strada A: the engine's centre of a satin, to set visit ends on its rows (absent: no snapping). */
+  centreOf?: (docJson: string, id: string) => EngineCentre | null;
 }
 
 export interface Outcome {
@@ -39,6 +53,8 @@ export interface Outcome {
   changed: boolean;
   before: Measure | null;
   after: Measure | null;
+  /** Not optimized because two of the user's order rules contradict each other: the warning, in Italian. */
+  warning?: string;
 }
 
 /** The same objects, numbers within a micron (a design read again from its file is rounded). */
@@ -61,8 +77,22 @@ function optimize(
 ): Outcome {
   if (!built.model.pieces.some((p) => !p.fixed))
     return { doc, changed: false, before: null, after: null };
+  // the user's order rules (nova.order): two that contradict each other, no optimization and a warning
+  const c = contradiction(built.scope.filter((o) => built.objects.has(o.id)));
+  if (c)
+    return {
+      doc,
+      changed: false,
+      before: null,
+      after: null,
+      warning: c.message,
+    };
   const today = todayOfDoc(built);
-  const best = bestRoute(built.model, force ? null : today);
+  // today's order breaking a rule is no order to keep
+  const keep =
+    !force &&
+    !broken(built.scope.filter((o) => built.objects.has(o.id))).length;
+  const best = bestRoute(built.model, keep ? today : null);
   const before = measure(built.model, today);
   const after = measure(built.model, best.steps);
   if (best.kept) return { doc, changed: false, before, after: before };
@@ -82,6 +112,10 @@ export function optimizeDesign(
   doc: StitchDocument,
   p: OptimizeParams = {},
 ): Outcome {
+  if (p.strada === "A") {
+    const a = optimizeDesignA(doc, { rounds: p.rounds ?? 150, tries: p.tries ?? 400, centreOf: p.centreOf });
+    return { doc: a.doc, changed: true, before: null, after: null };
+  }
   return optimize(doc, docModel(doc, null, p), { level: "design" }, p.force);
 }
 
@@ -105,6 +139,7 @@ const mm = (x: number) => (Math.round(x * 10) / 10).toLocaleString();
 
 /** The message after an optimization. */
 export function outcomeText(o: Outcome): string {
+  if (o.warning) return o.warning;
   if (!o.before) return t("r.nothing");
   if (!o.changed || !o.after) return t("r.same");
   return t("r.done", {
@@ -128,9 +163,11 @@ export function ownsLettering(
   const ids = new Set(
     doc.objects.filter((o) => o.text?.group === spec.group).map((o) => o.id),
   );
+  // strada A's record («r/A») owns no lettering: its letters are not optimized again by the old way (rev 2034)
   return optimizationsOf(doc as StitchDocument).some(
     (x) =>
       x.status === "optimized" &&
+      x.algorithm !== ALGORITHM_A &&
       (x.group === spec.group ||
         (x.level === "design" && x.objectIds.some((id) => ids.has(id)))),
   );

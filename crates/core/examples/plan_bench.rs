@@ -10,17 +10,17 @@
 //! are built (many fills, curved fills, gradient groups, satins, a pile of
 //! overlapping objects). Each design is planned
 //!
-//! * cold (a new engine) without and with hidden-stitch removal,
+//! * cold (a new engine),
 //! * warm: the same document again on the same engine (all cached),
 //! * after an edit: the first object moved by 0.3 mm, then re-planned
-//!   ("regen": objects generated again with removal on),
-//! * as the editor does it per edit with removal on: the plan, plus the
-//!   hidden-stitching report (a plan without removal, one with it and the
-//!   stitched shapes, see ui/src/lib/hiddenStitching.ts).
+//!   ("regen": objects generated again).
+//!
+//! NOVAstitch (module 0, contract rev 2050): hidden-stitch removal is gone, every design is
+//! planned once per step (no «off»/«on» columns and no hidden-stitching report).
 //!
 //! With `--features prof` the engine's scope timers break every cold plan
-//! down into its phases (stitch generation by type, hidden-stitch removal,
-//! streamline tracing, travel and ordering, assembly); `--phases` prints them.
+//! down into its phases (stitch generation by type, streamline tracing,
+//! travel and ordering, assembly); `--phases` prints them.
 
 use std::path::PathBuf;
 use std::time::Instant;
@@ -58,81 +58,47 @@ fn main() -> Result<(), String> {
         }
         println!("{} designs written to {dir}", cases.len());
     }
-    println!(
-        "{:<22} {:>4} {:>7} | {:>8} {:>8} | {:>8} {:>8} | {:>8} {:>8} {:>5} | {:>9} | {:>7} {:>16}",
-        "design", "objs", "digit s", "cold off", "cold on", "warm off", "warm on", "edit off", "edit on", "regen", "UI/edit", "stitches", "plan hash (off^on)"
-    );
+    println!("{:<22} {:>4} {:>7} | {:>8} | {:>8} | {:>8} {:>5} | {:>7} {:>16}", "design", "objs", "digit s", "cold", "warm", "edit", "regen", "stitches", "plan hash");
     let mut totals: std::collections::BTreeMap<&'static str, (f64, u64)> = Default::default();
     for c in &cases {
-        let mut off = c.doc.clone();
-        off.options.remove_overlaps = false;
-        let mut on = c.doc.clone();
-        on.options.remove_overlaps = true;
+        let d = &c.doc;
         let _ = prof::take();
-
-        // cold, without and with removal
-        let (cold_off, plan_off) = time(|| Engine::new().plan(&off));
-        let t_off = prof::take();
-        let mut eng_on = Engine::new();
-        let (cold_on, plan_on) = time(|| eng_on.plan(&on));
-        let t_on = prof::take();
+        // cold
+        let mut eng = Engine::new();
+        let (cold, plan) = time(|| eng.plan(d));
+        let t_cold = prof::take();
         // warm: everything cached
-        let mut eng_off = Engine::new();
-        eng_off.plan(&off);
-        let (warm_off, _) = time(|| eng_off.plan(&off));
-        let (warm_on, _) = time(|| eng_on.plan(&on));
+        let (warm, _) = time(|| eng.plan(d));
         let _ = prof::take();
         // an edit: the first object nudged
-        let (off2, on2) = (nudge(&off), nudge(&on));
-        let (edit_off, _) = time(|| eng_off.plan(&off2));
-        let _ = prof::take();
-        let (edit_on, _) = time(|| eng_on.plan(&on2));
+        let d2 = nudge(d);
+        let (edit, _) = time(|| eng.plan(&d2));
         let regen: u64 = prof::take().iter().filter(|x| x.0.starts_with("gen ")).map(|x| x.2).sum();
-        // the editor, per edit with removal on: the plan, then the report's
-        // two plans and the stitched shapes on the same (warm) engine
-        let mut ui = Engine::new();
-        ui.plan(&on);
-        ui.plan(&off);
-        let _ = ui.stitched_objects(&on);
-        let (on3, off3) = (nudge(&nudge(&on)), nudge(&nudge(&off)));
-        let (ui_edit, _) = time(|| {
-            ui.plan(&on3);
-            ui.plan(&off3);
-            ui.plan(&on3);
-            // the stitched shapes (crates/wasm stitchedShapes)
-            let _ = ui.stitched_objects(&on3);
-        });
-        let _ = prof::take();
 
-        let stitches = plan_on.stitches.iter().filter(|s| s.is_stitch()).count();
+        let stitches = plan.stitches.iter().filter(|s| s.is_stitch()).count();
         println!(
-            "{:<22} {:>4} {:>7} | {:>8.3} {:>8.3} | {:>8.3} {:>8.3} | {:>8.3} {:>8.3} {:>5} | {:>9.3} | {:>7} {:016x}",
+            "{:<22} {:>4} {:>7} | {:>8.3} | {:>8.3} | {:>8.3} {:>5} | {:>7} {:016x}",
             c.name,
-            c.doc.objects.len(),
+            d.objects.len(),
             c.digitize_s.map_or("-".to_string(), |s| format!("{s:.2}")),
-            cold_off,
-            cold_on,
-            warm_off,
-            warm_on,
-            edit_off,
-            edit_on,
+            cold,
+            warm,
+            edit,
             regen,
-            ui_edit,
             stitches,
-            plan_hash(&plan_off) ^ plan_hash(&plan_on).rotate_left(1)
+            plan_hash(&plan)
         );
         if phases {
-            print_phases("  cold off", &t_off);
-            print_phases("  cold on", &t_on);
+            print_phases("  cold", &t_cold);
         }
-        for (k, s, n) in t_on {
+        for (k, s, n) in t_cold {
             let e = totals.entry(k).or_default();
             e.0 += s;
             e.1 += n;
         }
     }
     if !totals.is_empty() {
-        println!("\nPhases over all cold plans with removal on (inclusive seconds, calls):");
+        println!("\nPhases over all cold plans (inclusive seconds, calls):");
         let mut v: Vec<_> = totals.into_iter().collect();
         v.sort_by(|a, b| b.1 .0.partial_cmp(&a.1 .0).unwrap());
         for (k, (s, n)) in v {
@@ -245,13 +211,14 @@ fn object(id: String, thread: usize, paths: Vec<SubPath>, stitch: StitchParams) 
         min_stitch: None,
         min_jump: None,
         clone: None,
-        hidden: None,
         patterns: vec![],
         start: None,
         end: None,
         lock: None,
         color_sort_index: None,
         link: None,
+        span: None,
+        visit_of: None,
     }
 }
 

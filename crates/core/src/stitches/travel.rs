@@ -755,7 +755,7 @@ fn insert_node(rings: &[Ring], perim: &[f64], p: Point, nodes: &mut Vec<Point>, 
 /// `find_stitch_path` + `fill_gaps` + `collapse_sequential_outline_edges`).
 /// `ends`: each piece's first and last point. `gap_rows`: Ink/Stitch
 /// `gap_fill_rows` (rounded up to even; straight rows only).
-pub fn find_stitch_path(rings: &[Ring], ends: &[(Point, Point)], start: Option<Point>, end: Option<Point>, gap_rows: u32) -> StitchPath {
+pub fn find_stitch_path(rings: &[Ring], ends: &[(Point, Point)], start: Option<Point>, end: Option<Point>, gap_rows: u32, end_close: bool) -> StitchPath {
     let mut out = StitchPath::default();
     if ends.is_empty() || rings.is_empty() {
         return out;
@@ -804,8 +804,37 @@ pub fn find_stitch_path(rings: &[Ring], ends: &[(Point, Point)], start: Option<P
     if let Some(p) = start {
         insert_node(rings, &perim, p, &mut nodes, &mut pos, &mut edges, &mut alive);
     }
+    let mut inner: Vec<usize> = Vec::new();
     if let Some(p) = end {
-        insert_node(rings, &perim, p, &mut nodes, &mut pos, &mut edges, &mut alive);
+        let e_node = insert_node(rings, &perim, p, &mut nodes, &mut pos, &mut edges, &mut alive);
+        // NOVAstitch (rule 1922, rev 1952): an E far from every row end (the middle of an edge the
+        // rows run along) splits the row nearest it, so the last piece of row ends beside E
+        if let Some(en) = e_node.filter(|_| end_close) {
+            let at = nodes[en];
+            let near_node = (0..nodes.len()).filter(|&v| v != en).map(|v| nodes[v].dist(at)).fold(f64::INFINITY, f64::min);
+            let row = (0..edges.len()).filter(|&e| alive[e] && edges[e].2 == Kind::Segment).min_by(|&e, &f| {
+                let d = |e: usize| dist_to_seg(at, nodes[edges[e].0], nodes[edges[e].1]);
+                d(e).partial_cmp(&d(f)).unwrap()
+            });
+            if let Some(e) = row.filter(|_| near_node > 1.0) {
+                let (a, b, _, i) = edges[e];
+                let (pa, pb) = (nodes[a], nodes[b]);
+                let len = pa.dist(pb);
+                let t = if len > 1e-9 { ((at.x - pa.x) * (pb.x - pa.x) + (at.y - pa.y) * (pb.y - pa.y)) / (len * len) } else { 0.0 };
+                let m = pt(pa.x + t * (pb.x - pa.x), pa.y + t * (pb.y - pa.y));
+                if t * len > 1.0 && (1.0 - t) * len > 1.0 && m.dist(at) < near_node {
+                    let id = nodes.len();
+                    nodes.push(m);
+                    pos.push(pos[en]);
+                    inner.push(id);
+                    alive[e] = false;
+                    for x in [(a, id, Kind::Segment, i), (id, b, Kind::Segment, i), (en, id, Kind::Euler, 0)] {
+                        edges.push(x);
+                        alive.push(true);
+                    }
+                }
+            }
+        }
     }
     let n = nodes.len();
     let degree = |edges: &[GEdge], alive: &[bool]| {
@@ -853,6 +882,13 @@ pub fn find_stitch_path(rings: &[Ring], ends: &[(Point, Point)], start: Option<P
     let nearest = |p: Point| (0..n).min_by(|&x, &y| nodes[x].dist(p).partial_cmp(&nodes[y].dist(p)).unwrap()).unwrap();
     let starting = nearest(start.unwrap_or(nodes[0]));
     let ending = end.map_or(starting, nearest);
+    // NOVAstitch (rule 1922, rev 1952): the circuit's first step from the end node is its last one,
+    // so the shortest edge goes first there: the last row ends at the row end nearest E, not across
+    // the outline from it (`end_close`: the end is the object's E)
+    if end_close && end.is_some() {
+        let len = |e: usize| nodes[edges[e].0].dist(nodes[edges[e].1]);
+        adj[ending].sort_by(|&x, &y| len(x).partial_cmp(&len(y)).unwrap_or(std::cmp::Ordering::Equal));
+    }
     // Hierholzer (networkx `eulerian_circuit`), taking a row when there is one
     let mut deg = degree(&edges, &alive);
     let mut used: Vec<bool> = alive.iter().map(|a| !a).collect();
@@ -920,6 +956,9 @@ pub fn find_stitch_path(rings: &[Ring], ends: &[(Point, Point)], start: Option<P
     // a start inside the shape: travel from there (Ink/Stitch starts at the
     // travel graph's node nearest the start, which may be inside)
     let mut pos: Vec<Option<OutlinePos>> = pos.into_iter().map(Some).collect();
+    for &m in &inner {
+        pos[m] = None;
+    }
     if let Some(p) = start.filter(|p| point_in_rings(*p, rings) && p.dist(nodes[starting]) > 1e-6) {
         nodes.push(p);
         pos.push(None);

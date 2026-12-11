@@ -163,26 +163,6 @@
       ],
       "type": "string"
     },
-    "CoverMode": {
-      "description": "Whether an object hides the stitching under it.",
-      "oneOf": [
-        {
-          "const": "auto",
-          "description": "By the design's rules (width, row spacing, texture, appliqué).",
-          "type": "string"
-        },
-        {
-          "const": "always",
-          "description": "Always, even when thin or open.",
-          "type": "string"
-        },
-        {
-          "const": "never",
-          "description": "Never: what's under it is stitched in full.",
-          "type": "string"
-        }
-      ]
-    },
     "CrossKind": {
       "description": "Stitches of a cross-stitch cell.",
       "oneOf": [
@@ -301,11 +281,6 @@
     "DesignOptions": {
       "description": "Design-wide stitch processing applied when the plan is built\n(non-destructive: the objects themselves are not changed).",
       "properties": {
-        "appliqueCovers": {
-          "default": true,
-          "description": "An appliqué's fabric hides what's under it.",
-          "type": "boolean"
-        },
         "basting": {
           "$ref": "#/$defs/Basting",
           "default": "none",
@@ -321,23 +296,6 @@
           "description": "Distance of the basting from the design (mm).",
           "format": "double",
           "type": "number"
-        },
-        "coverMaxSpacing": {
-          "default": 1.0,
-          "description": "Fills and satins with rows further apart than this are open and\ndon't hide what's under them, mm.",
-          "format": "double",
-          "type": "number"
-        },
-        "coverMinWidth": {
-          "default": 1.5,
-          "description": "Objects with no part at least this wide don't hide what's under\nthem (outlines, thin borders, narrow satins), mm.",
-          "format": "double",
-          "type": "number"
-        },
-        "keepUnderlay": {
-          "default": false,
-          "description": "Keep the full underlay under the parts that are removed (steadier\nfabric under the object on top).",
-          "type": "boolean"
         },
         "knockdown": {
           "default": false,
@@ -384,12 +342,6 @@
           "format": "double",
           "type": "number"
         },
-        "minFragment": {
-          "default": 2.0,
-          "description": "Leftover pieces (and holes) smaller than this are not worth a\njump: pieces are dropped, holes stitched over, mm².",
-          "format": "double",
-          "type": "number"
-        },
         "origin": {
           "description": "The point that becomes 0,0 in machine files (Ink/Stitch \"origin\"\ncommand); none: the centre of the design.",
           "items": {
@@ -402,17 +354,6 @@
             "array",
             "null"
           ]
-        },
-        "overlapMargin": {
-          "default": 0.6,
-          "description": "How far a lower fill still reaches under the object above (mm).",
-          "format": "double",
-          "type": "number"
-        },
-        "removeOverlaps": {
-          "default": false,
-          "description": "Remove fill stitching hidden under objects stacked on top (remove overlaps).",
-          "type": "boolean"
         },
         "stopPosition": {
           "description": "Where the frame moves before every stop (Ink/Stitch \"stop position\",\na.k.a. frame out), so the operator can reach the fabric; none: it stays.",
@@ -427,22 +368,12 @@
             "null"
           ]
         },
-        "texturedCovers": {
-          "default": false,
-          "description": "Textured fills (stipple, meander, Hilbert, cross stitch) hide what's under them.",
-          "type": "boolean"
-        },
         "threadWeight": {
           "default": 40,
           "description": "Thread weight of the top thread (No. 40 = the standard); scales\nsatin and fill spacing (`thread_density_scale`).",
           "format": "uint32",
           "minimum": 0,
           "type": "integer"
-        },
-        "trimRunning": {
-          "default": false,
-          "description": "Running stitches under a cover are removed too.",
-          "type": "boolean"
         }
       },
       "type": "object"
@@ -1319,22 +1250,6 @@
         }
       ]
     },
-    "HiddenRule": {
-      "description": "An object's own setting for hidden stitching.",
-      "properties": {
-        "covers": {
-          "$ref": "#/$defs/CoverMode",
-          "default": "auto",
-          "description": "Does it hide what's under it?"
-        },
-        "keep": {
-          "default": false,
-          "description": "Keep all of its own stitches, even where something hides them.",
-          "type": "boolean"
-        }
-      },
-      "type": "object"
-    },
     "Hoop": {
       "properties": {
         "height": {
@@ -2052,17 +1967,6 @@
           "description": "Lock stitches even where the object joins the next one without a\ntrim (Ink/Stitch `force_lock_stitches`).",
           "type": "boolean"
         },
-        "hidden": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/HiddenRule"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "How this object takes part in removing hidden stitching (none: automatic)."
-        },
         "id": {
           "type": "string"
         },
@@ -2124,6 +2028,17 @@
             "$ref": "#/$defs/StitchPattern"
           },
           "type": "array"
+        },
+        "span": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Span"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "NOVAstitch (module 0, contract rev 1908–1911): a satin sewn in several visits, each one\nan object in the sewing order: this visit sews the stretch of the column from `from` to\n`to`. Absent: the whole column, as before."
         },
         "start": {
           "description": "Where stitching should begin (Ink/Stitch \"starting point\" / \"fill start\" command).",
@@ -2226,6 +2141,13 @@
         "visible": {
           "default": true,
           "type": "boolean"
+        },
+        "visitOf": {
+          "description": "NOVAstitch (contract rev 1908–1911): the id of the satin this object is a visit of (with\n`span`), so that the visits of one column are known as one.",
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [
@@ -2952,6 +2874,62 @@
       },
       "type": "object"
     },
+    "Span": {
+      "description": "NOVAstitch (module 0, contract rev 1908–1911, the format agreed with module r): the stretch of\na satin column one visit sews. `from` and `to` are points, taken onto the column's centre as\nS and E are; the visit sews the cover rows whose place lies between them, from `from` to `to`.\nThe rows are those of the whole column: the visits of one column, end to end, sew every\nstitch of it once.",
+      "properties": {
+        "from": {
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "sparse": {
+          "description": "NOVAstitch (module 0, contract rev 2085/2093, Signor Poletti): a passage over the column,\nalready sewn, from `from` to `to`: instead of straight stitch, a sparse zigzag across it,\nrail to rail, as wide as the column and in the direction of its stitches (its rows), 0.9 mm\nbetween the points of one rail, whatever the column's spacing and the fabric. No underlay\n(`underlay` is not read), no pull compensation, a plain zigzag (also on E-stitch or random\ncolumns), long stitches split as the column's, no ties; every stitch a travel. A column\nnarrower than 1 mm: straight stitch on its centre. Not a visit: no `visitOf`. Missing: false.",
+          "type": "boolean"
+        },
+        "to": {
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "underlay": {
+          "$ref": "#/$defs/SpanUnderlay",
+          "default": "own"
+        }
+      },
+      "required": [
+        "from",
+        "to"
+      ],
+      "type": "object"
+    },
+    "SpanUnderlay": {
+      "description": "The underlay of a visit. NOVAstitch (module 0, contract rev 2070/2071): the underlay of a\ncolumn sewn in several visits is sewn once, all of it, by the first visit sewn (\"column\");\nthe others have none. \"own\" is kept for designs saved before: it is no longer written. Every\nvisit ends on its last row of cover.",
+      "oneOf": [
+        {
+          "const": "own",
+          "description": "The column's rule on the stretch only (none under the width threshold, rev 1910), sewn\nbefore the stretch's rows; the visit starts where its underlay starts and ends on the\nrail of its last row. Designs saved before rev 2070.",
+          "type": "string"
+        },
+        {
+          "const": "none",
+          "description": "No underlay: the visit sews the stretch's rows only, from the row before them (rev 2070/2071).",
+          "type": "string"
+        },
+        {
+          "const": "column",
+          "description": "The underlay of the whole column (its rule, automatic or chosen by hand, none under the\nwidth threshold), from `from`, on the centre, back to it: first the part of the column\naway from the visit's way, out and back, then the part it covers, out and back; then the\nstretch's rows, as with \"none\" (rev 2070/2071).",
+          "type": "string"
+        }
+      ]
+    },
     "StemParams": {
       "description": "Stem stitch (hand embroidery's stem / outline stitch).",
       "properties": {
@@ -3394,13 +3372,9 @@
     "options": {
       "$ref": "#/$defs/DesignOptions",
       "default": {
-        "appliqueCovers": true,
         "basting": "none",
         "bastingLength": 5.0,
         "bastingMargin": 6.0,
-        "coverMaxSpacing": 1.0,
-        "coverMinWidth": 1.5,
-        "keepUnderlay": false,
         "knockdown": false,
         "knockdownAngle": 45.0,
         "knockdownColor": "",
@@ -3409,12 +3383,7 @@
         "knockdownLength": 4.0,
         "knockdownOffset": 2.0,
         "knockdownSpacing": 2.0,
-        "minFragment": 2.0,
-        "overlapMargin": 0.6,
-        "removeOverlaps": false,
-        "texturedCovers": false,
-        "threadWeight": 40,
-        "trimRunning": false
+        "threadWeight": 40
       }
     },
     "threadLocks": {

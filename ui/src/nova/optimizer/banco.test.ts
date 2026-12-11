@@ -3,7 +3,7 @@
 // NOVA_BANCO to that folder to run this test; without it, nothing is checked.
 //
 // - b.1 planMeasure gives, on the engine's plan of each design as opened, the numbers of
-//   codice/misure.jsonl («main»), to the tenth of a millimetre.
+//   codice/misure.jsonl («main»), to the tenth of a millimetre (b's metro rev 1965, misure.jsonl d400a3f).
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { check, done } from "../core/testkit";
