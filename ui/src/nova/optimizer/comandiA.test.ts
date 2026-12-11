@@ -7,9 +7,10 @@
 // - c.4 changed since (order moved): the confirmation says the changes are lost;
 // - c.5 not optimized: the reason, no confirmation (menu: message; bridge: CommandError "not_optimized");
 // - c.6 from the Assistant: the confirmation with from "assistant"; "expired" → CommandError, the worker not asked;
-//   confirmed → strada A's design, one Undo step;
+//   confirmed → strada A's design, one Undo step; lastOptimizeOutcome() (for module p): changed, the message;
 // - c.7 while strada A runs: «De-ottimizza» refused with "running";
 // - c.8 «mai peggio» leaves the design as it is (one column alone): no record, the design is not optimized, the bar
+//   (lastOptimizeOutcome(): not changed, why, the message «lasciato com'è»);
 //   keeps «Ottimizza»;
 // - c.9 one trim more (the answer altered): «Lascia com'è» → not optimized; «Applica lo stesso» → strada A's design
 //   with its record (before), optimized, the bar says «De-ottimizza»;
@@ -28,7 +29,7 @@ import { setProgressOpener } from "../core/progress";
 import { neverWorse } from "./maiPeggio";
 import { StitchEngine } from "../../wasm/pkg/filum_wasm";
 import { stradaAAnswer, type StradaAEngine } from "./stradaAEngine";
-import { install, optimizingNow } from "./install";
+import { install, lastOptimizeOutcome, optimizingNow } from "./install";
 import { designOptimized, recordA } from "./deoptimize";
 
 const eng = new StitchEngine() as unknown as StradaAEngine;
@@ -131,6 +132,8 @@ void (async () => {
   const past6 = s().past.length;
   await runCommandAsync("r.optimize.design", {}, { source: "assistant" });
   check(JSON.stringify(s().doc.objects) === JSON.stringify(opt.objects) && s().past.length === past6 + 1 && confirms.length === 1, `c.6 Assistant, confirmed: strada A's design, one Undo step (${ids()})`);
+  const o6 = lastOptimizeOutcome();
+  check(o6?.changed === true && o6.why === undefined && /^Ottimizza disegno: |^Optimi[sz]e design: /.test(o6.text), `c.6 lastOptimizeOutcome: changed, the message (${JSON.stringify(o6)})`);
 
   // c.7
   s().setDoc(doc);
@@ -152,6 +155,8 @@ void (async () => {
   reset();
   await runCommandAsync("r.optimize.design", {}, { source: "assistant" });
   check(s().doc === one && !designOptimized(s().doc) && !deoptimizeFor(s().doc), "c.8 the same from the Assistant");
+  const o8 = lastOptimizeOutcome();
+  check(o8?.changed === false && !!o8.why && /lasciato com'è|left as it is/i.test(o8.text), `c.8 lastOptimizeOutcome: not changed, why and the message for module p (${JSON.stringify(o8)})`);
 
   // c.9
   // rev 2066 A: the design before has a connection of its own measured (A → B, 1.13 mm over A), so the altered answer
