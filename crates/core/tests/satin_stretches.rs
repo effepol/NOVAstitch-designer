@@ -409,15 +409,16 @@ fn a_column_locked_at_its_end_is_locked_once_after_its_last_visit() {
 fn a_visit_ends_on_the_rail_its_passage_leaves_from() {
     // r on the bench: 16 of the 17 lines over sewn columns longer than 1 mm start where a visit
     // ends on the far rail and its passage crosses the column just sewn. The join tells the
-    // engine where the passage leaves: the visit ends on its last row there (rule (c), 04/12)
+    // engine where the passage leaves: the visit ends on its last row there (rule (c), 04/12).
+    // Rev 2070: visits of designs saved before ("own"; here without underlay) as they were
     let c = column(no_underlay());
     let whole = plan_cover(&doc(vec![c.clone()]), &[0]);
     let ends_at = |rail_y: f64| {
-        let mut a = visit(&c, 0.0, 25.0, SpanUnderlay::None);
+        let mut a = visit(&c, 0.0, 25.0, SpanUnderlay::Own);
         a.link = Some(ObjectLink::Join);
         let mut p = obj("p", vec![line(&[(25.0, rail_y * 1.5), (25.0, rail_y * 4.0)])], StitchParams::Running(RunningParams::default()));
         p.link = Some(ObjectLink::Join);
-        let b = visit(&c, 25.0, 50.0, SpanUnderlay::None);
+        let b = visit(&c, 25.0, 50.0, SpanUnderlay::Own);
         let d = doc(vec![a, p, b]);
         let plan = Engine::new().plan(&d);
         // the visit's end: its last point on a rail (what follows is the way to the passage)

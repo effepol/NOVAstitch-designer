@@ -1597,15 +1597,26 @@ pub struct Span {
     pub underlay: SpanUnderlay,
 }
 
-/// The underlay of a visit: its own (the column's rule on the stretch only, none under the
-/// width threshold, rev 1910), or none (the stretch is already covered from below).
+/// The underlay of a visit. NOVAstitch (module 0, contract rev 2070): the underlay of a column
+/// sewn in several visits is sewn once, all of it, by the first visit sewn ("column"); the
+/// others have none. "own" is kept for designs saved before: it is no longer written.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "camelCase")]
 pub enum SpanUnderlay {
+    /// The column's rule on the stretch only (none under the width threshold, rev 1910), sewn
+    /// before the stretch's rows; the visit starts where its underlay starts and ends on the
+    /// rail of its last row. Designs saved before rev 2070.
     #[default]
     Own,
+    /// No underlay: the visit starts at `from`, goes along the row there to its first row, and
+    /// ends at `to`, back along its last row (rev 2070).
     None,
+    /// The underlay of the whole column (its rule, automatic or chosen by hand, none under the
+    /// width threshold), from `from` back to `from`: first the part of the column away from the
+    /// visit's way, out and back, then the part it covers, out and back; then the stretch's
+    /// rows, and it ends at `to`, back along its last row, as with "none" (rev 2070).
+    Column,
 }
 
 /// The connection to the next object, chosen by hand. A colour change after

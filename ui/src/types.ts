@@ -473,8 +473,10 @@ export interface DesignObject {
    * A colour change after the object, or trimAfter / stopAfter, win over it. */
   link?: "join" | "jump";
   /** NOVAstitch (contract rev 1908–1911): a visit of a satin sewn in several: the stretch of the column
-   *  from `from` to `to` (points onto its centre), with its own underlay or none. Absent: the whole column. */
-  span?: { from: [number, number]; to: [number, number]; underlay: "own" | "none" };
+   *  from `from` to `to` (points onto its centre), with its own underlay or none. Absent: the whole column.
+   *  NOVAstitch (module 0, contract rev 2070): "column", the underlay of the whole column, sewn once by the first
+   *  visit; "none", none; every visit from `from` to `to` on the centre. "own" only in designs saved before. */
+  span?: { from: [number, number]; to: [number, number]; underlay: "own" | "none" | "column" };
   /** NOVAstitch (contract rev 1908–1911): the id of the satin this object is a visit of. */
   visitOf?: string;
 }
