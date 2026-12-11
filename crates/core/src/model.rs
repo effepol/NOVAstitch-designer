@@ -1597,9 +1597,10 @@ pub struct Span {
     pub underlay: SpanUnderlay,
 }
 
-/// The underlay of a visit. NOVAstitch (module 0, contract rev 2070): the underlay of a column
-/// sewn in several visits is sewn once, all of it, by the first visit sewn ("column"); the
-/// others have none. "own" is kept for designs saved before: it is no longer written.
+/// The underlay of a visit. NOVAstitch (module 0, contract rev 2070/2071): the underlay of a
+/// column sewn in several visits is sewn once, all of it, by the first visit sewn ("column");
+/// the others have none. "own" is kept for designs saved before: it is no longer written. Every
+/// visit ends on its last row of cover.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "camelCase")]
@@ -1609,13 +1610,12 @@ pub enum SpanUnderlay {
     /// rail of its last row. Designs saved before rev 2070.
     #[default]
     Own,
-    /// No underlay: the visit starts at `from`, goes along the row there to its first row, and
-    /// ends at `to`, back along its last row (rev 2070).
+    /// No underlay: the visit sews the stretch's rows only, from the row before them (rev 2070/2071).
     None,
     /// The underlay of the whole column (its rule, automatic or chosen by hand, none under the
-    /// width threshold), from `from` back to `from`: first the part of the column away from the
-    /// visit's way, out and back, then the part it covers, out and back; then the stretch's
-    /// rows, and it ends at `to`, back along its last row, as with "none" (rev 2070).
+    /// width threshold), from `from`, on the centre, back to it: first the part of the column
+    /// away from the visit's way, out and back, then the part it covers, out and back; then the
+    /// stretch's rows, as with "none" (rev 2070/2071).
     Column,
 }
 

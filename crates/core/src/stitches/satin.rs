@@ -1829,10 +1829,10 @@ pub fn satin_linked(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::F
 /// hole, no stitch twice at a joint), either way. `own_underlay`: first the column's underlay
 /// under the stretch only, out from `from` and back to it (none on a column under the width
 /// threshold, contract rev 1910). From end to end along the column: the column as before.
-/// NOVAstitch (module 0, contract rev 2070): `Column`, the underlay of the whole column, once,
-/// by the visit sewn first, from `from` back to it (`column_underlay`); with `Column` and `None`
-/// the visit starts at `from` and ends at `to`, on the centre, along the rows there. `Own`
-/// (designs saved before) as it was.
+/// NOVAstitch (module 0, contract rev 2070/2071): `Column`, the underlay of the whole column,
+/// once, by the visit sewn first, from `from` (on the centre) back to it (`column_underlay`), then
+/// the rows; `None`, the rows only. The visit ends on its last row (rule (c), 04/12, in
+/// `generate_linked`). `Own` (designs saved before) as it was.
 /// `None`: a column this cannot cut (several columns, foam, bisatin), sewn whole.
 pub fn satin_span(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::FabricProfile, from: Point, to: Point, under: crate::model::SpanUnderlay) -> Option<Run> {
     use crate::model::SpanUnderlay;
@@ -1864,13 +1864,12 @@ pub fn satin_span(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::Fab
     }
     let (extra_pull, density) = (fabric.pull_comp, fabric.density_scale);
     let mut run: Run = Vec::new();
-    // rev 2070: the visit starts at `from`, on the centre (the place the tour knows)
-    let ends = under != SpanUnderlay::Own;
-    let (fc, tc) = (point_along(&c, fa), point_along(&c, ta));
-    if ends {
-        let u = if under == SpanUnderlay::Column { column_underlay(&geo, p, fabric, fa, forward) } else { Vec::new() };
-        push(&mut run, fc, if u.is_empty() { flags::TRAVEL } else { flags::UNDERLAY });
+    // rev 2070/2071: "column", the whole column's underlay from `from`, on the centre, back to it
+    if under == SpanUnderlay::Column {
+        let fc = point_along(&c, fa);
+        let u = column_underlay(&geo, p, fabric, fa, forward);
         if !u.is_empty() {
+            push(&mut run, fc, flags::UNDERLAY);
             for (q, f) in u {
                 push(&mut run, q, f);
             }
@@ -1919,10 +1918,6 @@ pub fn satin_span(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::Fab
                 push(&mut run, q, 0);
             }
         }
-    }
-    // rev 2070: and ends at `to`, on the centre, back along its last row
-    if ends {
-        push(&mut run, tc, flags::TRAVEL);
     }
     Some(run)
 }
@@ -2070,13 +2065,12 @@ fn ring_from(geo: &SatinGeometry, c: &[(Point, Along)], p: &SatinParams, fabric:
     }
     let (extra_pull, density) = (fabric.pull_comp, fabric.density_scale);
     let mut run: Run = Vec::new();
-    // rev 2070: from `at` on the centre (the whole ring's underlay, out and back on either side), back to it
-    let ends = under != SpanUnderlay::Own;
-    let ac = point_along(c, at);
-    if ends {
-        let u = if under == SpanUnderlay::Column { column_underlay(geo, p, fabric, at, true) } else { Vec::new() };
-        push(&mut run, ac, if u.is_empty() { flags::TRAVEL } else { flags::UNDERLAY });
+    // rev 2070/2071: "column", the whole ring's underlay from `at`, on the centre, out and back on either side
+    if under == SpanUnderlay::Column {
+        let ac = point_along(c, at);
+        let u = column_underlay(geo, p, fabric, at, true);
         if !u.is_empty() {
+            push(&mut run, ac, flags::UNDERLAY);
             for (q, f) in u {
                 push(&mut run, q, f);
             }
@@ -2111,9 +2105,6 @@ fn ring_from(geo: &SatinGeometry, c: &[(Point, Along)], p: &SatinParams, fabric:
     let cover = pts[begin..].iter().chain(pts[wrap].iter());
     for &q in cover {
         push(&mut run, q, 0);
-    }
-    if ends {
-        push(&mut run, ac, flags::TRAVEL);
     }
     run
 }

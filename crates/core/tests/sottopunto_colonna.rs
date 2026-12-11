@@ -1,9 +1,9 @@
 //! NOVAstitch (module 0, contract rev 2070, Signor Poletti): the underlay of a satin column sewn in
 //! several visits is sewn once, all of it, by the first visit sewn (`span.underlay` "column"), from
 //! `span.from` back to it: first the part of the column away from the visit's way, out and back,
-//! then the part it goes on. The other visits ("none") have none. Every visit starts at
-//! `span.from` and ends at `span.to`, on the centre, along the rows there. "own" (designs saved
-//! before) is sewn as it was (`satin_stretches.rs`).
+//! then the part it goes on. The other visits ("none") have none and start on their first point of
+//! cover, as before. Every visit ends on its last row of cover (rev 2071, rule (c) of 04/12 when
+//! joined). "own" (designs saved before) is sewn as it was (`satin_stretches.rs`).
 
 use filum_core::geom::{pt, Point};
 use filum_core::*;
@@ -120,17 +120,23 @@ fn the_underlay_starts_and_ends_at_from_first_the_part_away_from_the_visits_way(
 }
 
 #[test]
-fn every_visit_starts_at_from_and_ends_at_to_on_the_centre() {
+fn a_visit_ends_on_its_last_row_and_one_without_underlay_starts_on_its_first_as_before() {
+    // rev 2071: no stitch from the centre in, none to the centre out (r's bench: 206 + 131 mm over the
+    // sewing in monocolore-10); "none" is the stretch's rows only, as "own" on a column with no underlay
+    let bare = SatinParams { underlay_auto: false, center_walk: false, contour_underlay: false, zigzag_underlay: false, ..SatinParams::default() };
+    let b = column_w(4.0, bare);
     let c = wide();
-    for (from, to, u) in [(20.0, 35.0, SpanUnderlay::Column), (20.0, 35.0, SpanUnderlay::None), (35.0, 20.0, SpanUnderlay::None), (0.0, 50.0, SpanUnderlay::Column), (50.0, 0.0, SpanUnderlay::None)] {
-        let run = sewn(&visit(&c, from, to, u));
-        assert!(near(run[0].0, pt(from, 0.0)), "{from} {to} {u:?}: starts at {:?}", run[0]);
-        assert!(near(run.last().unwrap().0, pt(to, 0.0)), "{from} {to} {u:?}: ends at {:?}", run.last());
-        // out along the last row: the last stitch no longer than half the width (and a hair); in along the first one
-        // without underlay (with it, the first stitch is the underlay's)
-        let n = run.len();
-        assert!(run[n - 2].0.dist(run[n - 1].0) < 2.3, "{from} {to} {u:?}");
-        assert!(u == SpanUnderlay::Column || run[0].0.dist(run[1].0) < 2.3, "{from} {to} {u:?}");
+    for (from, to) in [(20.0f64, 35.0f64), (35.0, 20.0), (0.0, 50.0), (50.0, 0.0), (12.3, 31.7)] {
+        // (from end to end, "own" is the column as before, sewn by its own rule: not this comparison)
+        if (to - from).abs() < 50.0 {
+            assert_eq!(sewn(&visit(&c, from, to, SpanUnderlay::None)), sewn(&visit(&b, from, to, SpanUnderlay::Own)), "{from} {to}");
+        }
+        for u in [SpanUnderlay::None, SpanUnderlay::Column] {
+            let run = sewn(&visit(&c, from, to, u));
+            let last = run.last().unwrap();
+            assert!(last.1 == 0 && last.0.y.abs() > 1.9, "{from} {to} {u:?}: ends at {last:?}");
+            assert!(run.iter().all(|q| q.1 & flags::TRAVEL == 0), "{from} {to} {u:?}");
+        }
     }
 }
 
@@ -147,9 +153,10 @@ fn visits_of_one_column_sew_every_stitch_of_its_cover_once_both_ways() {
 
 #[test]
 fn the_automatic_underlay_of_a_narrow_column_is_left_out_one_chosen_by_hand_is_sewn_once() {
-    // under 1.2 mm, automatic: none (rev 1910)
+    // under 1.2 mm, automatic: none (rev 1910), and then nothing from the centre either: as "none"
     let narrow = column_w(1.0, SatinParams { underlay_auto: true, ..SatinParams::default() });
     assert!(under(&sewn(&visit(&narrow, 10.0, 30.0, SpanUnderlay::Column))).is_empty());
+    assert_eq!(sewn(&visit(&narrow, 10.0, 30.0, SpanUnderlay::Column)), sewn(&visit(&narrow, 10.0, 30.0, SpanUnderlay::None)));
     // chosen by hand: the whole column's, by the first visit only (rev 2070, over the 08/12 rule)
     let zigzag = SatinParams { underlay_auto: false, center_walk: false, contour_underlay: false, zigzag_underlay: true, ..SatinParams::default() };
     let z = column_w(0.9, zigzag);
@@ -185,29 +192,29 @@ fn a_ring_the_whole_underlay_by_the_first_visit_from_its_point_back_to_it() {
     // all round the ring: on both sides of it
     assert!(u.iter().any(|q| q.x < -7.0) && u.iter().any(|q| q.x > 7.0), "{:?}", reach(&u));
     assert!(under(&second).is_empty());
-    assert!(near(first.last().unwrap().0, pt(0.0, -8.0)) && near(second[0].0, pt(0.0, -8.0)) && near(second.last().unwrap().0, pt(0.0, 8.0)));
+    // both end on their cover, not on the centre
+    assert!(first.last().unwrap().1 == 0 && second.last().unwrap().1 == 0 && second[0].1 == 0);
 }
 
 #[test]
-fn a_visit_joined_to_what_follows_ends_at_to_whichever_side_it_leaves() {
-    // rev 2070 over rule (c) of 04/12 for visits: the end at `to` is where the tour goes on from
-    let c = column_w(4.0, SatinParams { underlay_auto: false, center_walk: false, contour_underlay: false, zigzag_underlay: false, ..SatinParams::default() });
+fn a_visit_joined_to_what_follows_ends_on_its_last_row_where_that_leaves() {
+    // rev 2071: rule (c) of 04/12 for every visit, "column" and "none" as "own"
+    let c = column_w(4.0, SatinParams::default());
     for rail in [-2.0, 2.0] {
-        let mut a = visit(&c, 0.0, 25.0, SpanUnderlay::Column);
-        a.link = Some(ObjectLink::Join);
-        let mut p = obj("p", vec![line(&[(25.0, rail * 1.5), (25.0, rail * 4.0)])], StitchParams::Running(RunningParams::default()));
-        p.link = Some(ObjectLink::Join);
-        let b = visit(&c, 25.0, 50.0, SpanUnderlay::None);
-        let mut d = Document::default();
-        d.threads = vec![Thread { id: "a".into(), name: "Red".into(), color: "#c8102e".into(), brand: String::new(), code: String::new(), weight: None }];
-        d.objects = vec![a, p, b];
-        let plan = Engine::new().plan(&d);
-        // the visit's stitches end at `to`; what follows is the straight way from there to the passage
-        let mine: Vec<Point> = plan.stitches.iter().filter(|s| s.object == 0).map(|s| pt(s.x, s.y)).collect();
-        let at = mine.iter().rposition(|q| near(*q, pt(25.0, 0.0))).expect("the visit reaches `to`");
-        assert!(mine[at + 1..].iter().all(|q| (q.x - 25.0).abs() < 1e-6 && q.y * rail > 0.0), "rail {rail}: {:?}", &mine[at..]);
-        let cover_after = mine[..at].iter().rposition(|q| q.y.abs() > 1.9).unwrap();
-        assert_eq!(cover_after + 1, at, "rail {rail}: from the last row straight to `to`");
+        for u in [SpanUnderlay::Column, SpanUnderlay::None] {
+            let mut a = visit(&c, 0.0, 25.0, u);
+            a.link = Some(ObjectLink::Join);
+            let mut p = obj("p", vec![line(&[(25.0, rail * 1.5), (25.0, rail * 4.0)])], StitchParams::Running(RunningParams::default()));
+            p.link = Some(ObjectLink::Join);
+            let b = visit(&c, 25.0, 50.0, SpanUnderlay::None);
+            let mut d = Document::default();
+            d.threads = vec![Thread { id: "a".into(), name: "Red".into(), color: "#c8102e".into(), brand: String::new(), code: String::new(), weight: None }];
+            d.objects = vec![a, p, b];
+            let plan = Engine::new().plan(&d);
+            let last = plan.stitches.iter().filter(|s| s.object == 0 && s.y.abs() >= 1.9).next_back().map(|s| pt(s.x, s.y)).unwrap();
+            assert!((last.y - rail).abs() < 0.5, "rail {rail} {u:?}: the visit ends at {last:?}");
+            assert!(!plan.stitches.iter().any(|s| s.object == 0 && near(pt(s.x, s.y), pt(25.0, 0.0))), "rail {rail} {u:?}: a stitch to `to`");
+        }
     }
 }
 
