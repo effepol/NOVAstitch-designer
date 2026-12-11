@@ -6,6 +6,9 @@ import { check, done } from "./testkit";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { emptyDoc } from "../../store";
+import filumIt from "../i18n/filum/it.json";
+import filumEn from "../i18n/filum/en.json";
+import eccezioni from "../i18n/filum/eccezioni-i3.json";
 import { INKSTITCH_DEFAULTS, SETTINGS_PRESETS, currentPreset, profileValues, MACHINES } from "../../lib/machines";
 
 const src = (...p: string[]) => readFileSync(path.join(process.cwd(), "src", ...p), "utf8");
@@ -22,5 +25,17 @@ check(SETTINGS_PRESETS.every((p) => p.values.minStitch === 0.3), "every preset, 
 check(MACHINES.filter((m) => m.id !== "doc").every((m) => profileValues(m).minStitch === 0.3), "the machine profiles stay 0.3 mm");
 const fresh = currentPreset(emptyDoc().machine);
 check(fresh.preset?.id === "inkstitch" && !fresh.modified, "a new design still reads as the Ink/Stitch preset, not changed");
+
+// the preset's hint says the real values (Architect rev 2138), a wanted difference from Filum's text, registered
+const hint = "filum.dati.inkstitch_preset_hint";
+check(
+  (filumIt as Record<string, string>)[hint] === "I valori predefiniti di Ink/Stitch, da cui parte un nuovo disegno: punto più corto 0,3 mm, salti 10 mm, 700 ppm e 10 s per rasafilo / cambio colore.",
+  "the Ink/Stitch preset's hint, Italian: 0,3 mm and 10 mm",
+);
+check(
+  (filumEn as Record<string, string>)[hint] === "Ink/Stitch's defaults, what a new design starts with: 0.3 mm shortest stitch, 10 mm jumps, 700 spm and 10 s per trim / colour change.",
+  "the Ink/Stitch preset's hint, English: 0.3 mm and 10 mm",
+);
+check(hint in (eccezioni as { chiavi: Record<string, string> }).chiavi, "…registered as a wanted difference from Filum 0.2.1 (eccezioni-i3.json)");
 
 done();
