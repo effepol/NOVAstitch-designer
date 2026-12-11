@@ -46,4 +46,4 @@ check(m.sparse >= spans - 0.05, `rz.4 «rado» ${m.sparse.toFixed(2)} mm, at lea
 const off = optimizeDesignAWith(eng, doc, { ...P, sparse: false }).doc.objects;
 check(!off.some((o) => /-rz\d+$/.test(o.id)), `rz.5 sparse false: no copy (${off.map((o) => o.id).join(" ")})`);
 
-done();
+done("r sparse satin");
