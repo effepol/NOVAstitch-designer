@@ -9,12 +9,13 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// effepol/nsd-format 836cbf1 (branch designer/ottimizzatore, draft PR #23: 825c175 merged over 6b713b0): one commit
-/// for both schemas (contract rev 2051, 2070, 2073, 2078/2079, 2093, 2094, 2096/2097). core.schema.json: the model without hidden-stitch removal (standard ec6d4b3), with
-/// the satin visits (rev 1908–1911), their underlay "column" (rev 2070) and the sparse passage span.sparse (rev 2093), without the jump fields (they come
-/// back with module 0's #335: TO BE PINNED at the standard's commit with jumpUpTo/jumpLockOver, contract rev 2138); nsd.schema.json: the optimizer's coverMinWidth in nova.optimizer (as 78c125f) and
-/// optimizeRuns, «Optimise running and triple stitch too» (rev 2078), and hiddenAlongLines / hiddenAlongOtherLines (rev 2094, 2096/2097).
-pub const NSD_FORMAT_COMMIT: &str = "836cbf14ec21d06707372bf06873a7214efe5dca";
+/// effepol/nsd-format 9bc3338 (branch designer/salti-senza-preset: 611c258 without the presets of PR #26): one commit
+/// for both schemas (contract rev 2051, 2070, 2073, 2078/2079, 2093, 2094, 2096/2097, 2138). core.schema.json: the model without hidden-stitch removal
+/// (standard ec6d4b3), with the satin visits (rev 1908–1911), their underlay "column" (rev 2070), the sparse passage span.sparse (rev 2093) and
+/// the jump fields jumpUpTo / jumpLockOver back (module 0's #335, rev 2138); nsd.schema.json: the optimizer's coverMinWidth in nova.optimizer
+/// (as 78c125f), optimizeRuns (rev 2078), hiddenAlongLines / hiddenAlongOtherLines (rev 2094, 2096/2097) and the licence comment MIT (611c258).
+/// When the program has the presets, the pin goes back to branch designer/ottimizzatore.
+pub const NSD_FORMAT_COMMIT: &str = "9bc3338b91553bc24f1260117329eeee49a31bfb";
 const NSD_FORMAT_URL: &str = "https://github.com/effepol/nsd-format.git";
 
 fn root() -> PathBuf {
