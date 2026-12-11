@@ -194,14 +194,40 @@ interface Item {
   /** Rev 2093: the pieces of this move sewn sparse over a column already sewn, in the move's order: the column and the
    *  two points on the line the judge read (the exit and entry rails in place of its ends), set by the judge. */
   sparse?: { col: string; a: Vec2; b: Vec2 }[];
+  /** Rev 2122: the thread its sparse satin lays, as the engine sews it (sparseAsSewn), set by the judge. */
+  sparseLen?: number;
 }
 /** An outline that covers: a column (its rails), or a fill (`rings`, even-odd; `poly` its first ring). */
 interface Sat { id: string; x: Vec2[]; y: Vec2[]; poly: Vec2[]; bb: [number, number, number, number]; segs: number[]; rings?: Vec2[][] }
 
-/** Rev 2117 (Signor Poletti): no sparse satin on a column's head: an end of the run this near (mm) where the rails end. */
-const HEAD_GAP = 0.5;
-/** Rev 2117: and a run going along the column less than a row (mm) stays a normal move. */
+/** Rev 2117, 2120: a run going along the column less than a row (mm) stays a normal move (the head is left to the engine). */
 const SPARSE_ROW = 0.9;
+/** Rev 2120 (0's engine, #388): the sparse satin stays this far (mm) inside each head of the column. */
+const SPARSE_IN = 0.45;
+/** Rev 2122 (Signor Poletti, strada B): the sparse satin as 0's engine sews it over column c, for the stretch the judge
+ *  read from a to z: rows across the column every SPARSE_ROW from the column's start head (quota 0), only those at least
+ *  SPARSE_IN inside both heads (one row in the middle when none is), from a's side to z's; every row from the rail
+ *  nearest a to the other (rev 2120); under 1 mm wide, along the centre. first and last: its first and last stitch
+ *  points; len: the thread it lays from a (the first stitch from a, as the metro counts it, rev 2093). */
+function sparseAsSewn(c: Sat, a: Vec2, z: Vec2): { first: Vec2; last: Vec2; len: number } {
+  const lx = plen(c.x), ly = plen(c.y), Lc = (lx + ly) / 2;
+  const uOf = (q: Vec2, r: Vec2[], L: number) => { let bd = Infinity, bs = 0, acc = 0; for (let k = 1; k < r.length; k++) { const p0 = r[k - 1], p1 = r[k], dx = p1[0] - p0[0], dy = p1[1] - p0[1], l2 = dx * dx + dy * dy, sl = Math.sqrt(l2), u = l2 ? Math.max(0, Math.min(1, ((q[0] - p0[0]) * dx + (q[1] - p0[1]) * dy) / l2)) : 0, dd = Math.hypot(q[0] - p0[0] - u * dx, q[1] - p0[1] - u * dy); if (dd < bd) (bd = dd), (bs = acc + u * sl); acc += sl; } return L > 0 ? bs / L : 0; };
+  const qOf = (q: Vec2) => ((uOf(q, c.x, lx) + uOf(q, c.y, ly)) / 2) * Lc;
+  const qa = qOf(a), qz = qOf(z), lo = Math.max(Math.min(qa, qz), SPARSE_IN), hi = Math.min(Math.max(qa, qz), Lc - SPARSE_IN);
+  let rows: number[] = [];
+  for (let k = Math.ceil((lo - 1e-9) / SPARSE_ROW); k * SPARSE_ROW <= hi + 1e-9; k++) rows.push(k * SPARSE_ROW);
+  if (!rows.length) rows = [lo <= hi ? (lo + hi) / 2 : Lc / 2];
+  if (qa > qz) rows.reverse();
+  const at = (r: Vec2[], L: number, q: number) => pointAt(r, (q / Lc) * L);
+  const near = d2(a, proj(a, c.x)) <= d2(a, proj(a, c.y)), R1 = near ? c.x : c.y, L1 = near ? lx : ly, R2 = near ? c.y : c.x, L2 = near ? ly : lx;
+  const mid = rows[Math.floor(rows.length / 2)], narrow = d2(at(R1, L1, mid), at(R2, L2, mid)) < 1;
+  const pts: Vec2[] = [];
+  for (const q of rows) {
+    const p = at(R1, L1, q), o = at(R2, L2, q);
+    if (narrow) pts.push([(p[0] + o[0]) / 2, (p[1] + o[1]) / 2]); else pts.push(p, o);
+  }
+  return { first: pts[0], last: pts[pts.length - 1], len: d2(a, pts[0]) + plen(pts) };
+}
 /** Rev 2113: a run over a column is sparse only if its stretch along the column is at least this part of it. */
 const ALONG_PART = 0.5;
 /** Rev 2113: the column's direction near q: the unit vector of the rail side nearest q (either rail). */
@@ -1101,7 +1127,11 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
    * judged in full, as before.
    */
   const judge = (route: Item[], bound?: { long: number; under: number }): { long: Set<string>; under: Set<string>; lostEntry: Set<string>; sparse: Set<string> } | null => {
-    for (const e of route) if (e.kind !== "satin") { delete e.exit; delete e.sparse; }
+    for (const e of route) if (e.kind !== "satin") { delete e.exit; delete e.sparse; delete e.sparseLen; }
+    // rev 2122: where the visit before a move ends (its line's end, the centre: the engine's last point), when the move
+    // leaves from the rail (exit)
+    const exitFrom = new Map<Item, Vec2>();
+    let visitEnd: Vec2 | null = null;
     const left = new Map<number, number>();
     for (const e of route) if (e.kind === "satin") left.set(e.sid!, (left.get(e.sid!) ?? 0) + 1);
     const sewnAt = new Map<number, number>([[ALWAYS, Infinity]]);
@@ -1128,9 +1158,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       const a = pointAt(b[i].l, b[i].s0), z = pointAt(b[j - 1].l, b[j - 1].s0 + b[j - 1].len), dir = colDir(sat[b[i].col], [(a[0] + z[0]) / 2, (a[1] + z[1]) / 2]);
       if (!dir) return false;
       const along = Math.abs((z[0] - a[0]) * dir[0] + (z[1] - a[1]) * dir[1]);
-      // rev 2117: not on the column's head: no end of the run within HEAD_GAP of where the rails end, and at least a row
-      const c = sat[b[i].col], ends: [Vec2, Vec2][] = [[c.x[0], c.y[0]], [c.x[c.x.length - 1], c.y[c.y.length - 1]]];
-      if ([a, z].some((q) => ends.some(([u, v]) => segDist(q, u, v) <= HEAD_GAP + 1e-9))) return false;
+      // rev 2117, 2120: at least a row along the column (the head is the engine's: the sparse satin stays inside it, rev 2120)
       return along >= SPARSE_MIN - 1e-9 && along >= SPARSE_ROW - 1e-9 && along >= ALONG_PART * L - 1e-9;
     };
     const close = () => {
@@ -1141,13 +1169,21 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         let j = i, L = 0;
         while (j < buf.length && buf[j].col === buf[i].col) L += buf[j++].len;
         if (SPARSE && buf[i].col >= 0 && L >= SPARSE_MIN - 1e-9 && buf.slice(i, j).every((x) => x.e && x.e.key) && alongCol(buf, i, j, L)) {
+          // rev 2122 (strada B): the copy as the engine sews it; the way in (from where the visit before ends, when the
+          // run starts on the move's exit rail) and the way out (from its last point to where the run leaves the
+          // column) are straight, priced as any piece over the sewing
+          const c = sat[buf[i].col], col = c.id, ra = pointAt(buf[i].l, buf[i].s0), rz = pointAt(buf[j - 1].l, buf[j - 1].s0 + buf[j - 1].len), sw = sparseAsSewn(c, ra, rz);
+          const e0 = buf[i].e!, from = buf[i].s0 < 1e-9 ? exitFrom.get(e0) : undefined;
+          if (from && d2(from, ra) > 1e-9) { straight += d2(from, ra); keys.add(e0.key!); }
           flush();
-          const col = sat[buf[i].col].id;
+          e0.sparseLen = (e0.sparseLen ?? 0) + sw.len;
           for (let q = i; q < j; q++) {
             const x = buf[q], e = x.e!, a = pointAt(x.l, x.s0), b = pointAt(x.l, x.s0 + x.len), list = (e.sparse ??= []), last = list[list.length - 1];
             if (last && last.col === col && d2(last.b, a) < 1e-9) last.b = b; else list.push({ col, a, b });
             sparse.add(e.key!);
           }
+          const eZ = buf[j - 1].e!;
+          if (d2(sw.last, rz) > 1e-9) { straight += d2(sw.last, rz); keys.add(eZ.key!); }
         } else for (let q = i; q < j; q++) { straight += buf[q].len; if (buf[q].e?.key) keys.add(buf[q].e!.key!); }
         i = j;
       }
@@ -1171,9 +1207,9 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         for (const { g, len } of runsOf(edgeDir(e), null, e.line)) { if (overKind(g, t, sewnAt, jfCol)) buf.push({ col: -3, len, e: null, l: e.line, s0 }); else close(); s0 += len; }
         return;
       }
-      if (e.kind === "satin" && !e.hidden) { close(); jfCol = e.col!; sewnCol.add(e.col!); const si = satIndex.get(e.col!), s = si === undefined || sat[si].rings ? undefined : sat[si]; const end = e.line[e.line.length - 1]; if (s) { const ek = edgeDir(e); let v = exitCache[ek]; if (!v) { v = [proj(end, s.x), proj(end, s.y)]; exitCache[ek] = v; } exitPt = v; } else exitPt = null; return; }
+      if (e.kind === "satin" && !e.hidden) { close(); jfCol = e.col!; sewnCol.add(e.col!); const si = satIndex.get(e.col!), s = si === undefined || sat[si].rings ? undefined : sat[si]; const end = e.line[e.line.length - 1]; visitEnd = end; if (s) { const ek = edgeDir(e); let v = exitCache[ek]; if (!v) { v = [proj(end, s.x), proj(end, s.y)]; exitCache[ek] = v; } exitPt = v; } else exitPt = null; return; }
       let l = e.line, exit: Vec2 | null = null;
-      if (exitPt) { const nx = l.find((q) => d2(q, l[0]) > 0.05) ?? l[l.length - 1]; const r = d2(exitPt[0], nx) <= d2(exitPt[1], nx) ? exitPt[0] : exitPt[1]; l = [r, ...l.slice(1)]; if (l.length === 1) l.push(nx); e.exit = r; exit = r; }
+      if (exitPt) { const nx = l.find((q) => d2(q, l[0]) > 0.05) ?? l[l.length - 1]; const r = d2(exitPt[0], nx) <= d2(exitPt[1], nx) ? exitPt[0] : exitPt[1]; l = [r, ...l.slice(1)]; if (l.length === 1) l.push(nx); e.exit = r; exit = r; if (visitEnd) exitFrom.set(e, visitEnd); }
       exitPt = null;
       // case 9 (rev 2046): the move ends where the needle enters the next column, on the rail facing it. Rev 2071 (with
       // 0): the column's first visit (its underlay, «column») starts on span.from, on the centre: the move ends on the node
@@ -1497,11 +1533,13 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     const late = [...long, ...under];
     // rev 2093: the length sewn sparse; the rest of such a move in sight
     const sparseOf = (e: Item) => (e.sparse ?? []).reduce((t, x) => t + d2(x.a, x.b), 0);
+    // rev 2122: the thread laid sparse as the engine sews it
+    const sparseLaid = (e: Item) => e.sparseLen ?? sparseOf(e);
     // the model's numbers, in the criterion's order
     const sum = (a: Item[]) => a.reduce((s, e) => s + e.w, 0), by = (k: string) => route.filter((e) => e.kind === k);
     const tot = {
       late: late.length, trims: by("trim").length + 1 + longWays(route).size, jumps: 0, overNo: by("overNo").length,
-      sightLen: sum(by("sight")) + by("sparse").reduce((t, e) => t + Math.max(0, e.w - sparseOf(e)), 0), sparseLen: by("sparse").reduce((t, e) => t + sparseOf(e), 0),
+      sightLen: sum(by("sight")) + by("sparse").reduce((t, e) => t + Math.max(0, e.w - sparseOf(e)), 0), sparseLen: by("sparse").reduce((t, e) => t + sparseLaid(e), 0),
       overOkLen: sum(by("overOk")), coveredLen: sum(by("covered")),
       hidden: sum(route.filter((e) => e.kind === "satin" && e.hidden)), sewn: sum(route.filter((e) => e.kind === "satin" && !e.hidden)),
     };

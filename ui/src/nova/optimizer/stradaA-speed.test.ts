@@ -104,9 +104,9 @@ const BEFORE: Record<string, string> = {
 };
 
 const print = (globalThis as unknown as { process?: { env: Record<string, string | undefined> } }).process?.env.STRADA_A_FP;
-// Rev 2093, 2113, 2117 (module r, the sparse satin): no case has a move running along a column already sewn away from
-// its heads: with the sparse satin off and on every case is as before (rev 2113 changed comb, e670df53:14277, by a
-// piece on a column's head, which rev 2117 leaves a normal move)
+// Rev 2093, 2113, 2117, 2122 (module r, the sparse satin): with the sparse satin off and on every case is as before (rev
+// 2113 changed comb, e670df53:14277, by a piece on a column's head; with the copy priced as the engine sews it and its
+// ways in and out as the metro's, rev 2122, that route is no better)
 for (const sparse of [false, true])
   for (const c of cases) {
     const r = stradaA(c.satins, { joints: c.joints, fills: c.fills, rounds: 40, tries: 60, candidates: 12, sparse });
