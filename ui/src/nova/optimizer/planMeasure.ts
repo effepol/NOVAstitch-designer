@@ -309,11 +309,13 @@ export function measurePlan(
   // the same thread (a fill of another colour sewn before: in sight)
   const overShape = (s: Shape, i: number) => s.col || s.th === thOf(i);
   const fillShape = (s: Shape, i: number) => !s.col && s.th !== thOf(i);
-  // first and last top stitch (no underlay, no travel) of every object
+  // the last top stitch (no underlay, no travel) of every object. Rev 2074 (Signor Poletti, as b's metro): the join
+  // stitches of the machine's connections (joinPt) are not the object's the connection leaves, here either: the column
+  // ends where its own sewing ends, and the connection over it after that is over the sewing
   const last = new Map<number, number>();
   for (let i = 0; i < n; i++) {
     const f = plan.flags[i];
-    if (f & (CMD | FLAG.UNDERLAY | FLAG.TRAVEL)) continue;
+    if (f & (CMD | FLAG.UNDERLAY | FLAG.TRAVEL) || joinPt[i]) continue;
     last.set(plan.objects[i], i);
   }
   // the column just finished before stitch i: the satin whose last top stitch is the latest before i
