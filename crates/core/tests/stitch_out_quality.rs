@@ -155,12 +155,32 @@ fn an_objects_own_locks_are_used() {
     };
     let machine = reach(plain.clone());
     assert!(machine <= 1.6, "half stitch: {machine}");
-    let own = |mm: f64| Object { lock: Some(LockOverride { start: Some(LockStyle::BackForth), start_length: Some(mm), ..Default::default() }), ..plain.clone() };
-    let mine = reach(own(0.8));
-    assert!((mine - 1.6).abs() < 0.05, "back and forth over 0.8 mm twice: {mine}");
-    // NOVAstitch (rev 1988 point 1): a lock is at most 1 mm, an object's own too
-    let capped = reach(own(2.0));
-    assert!((capped - 2.0).abs() < 0.05, "2 mm asked: back and forth over 1 mm twice: {capped}");
+    let own = Object { lock: Some(LockOverride { start: Some(LockStyle::BackForth), start_length: Some(2.0), ..Default::default() }), ..plain };
+    let mine = reach(own);
+    assert!((mine - 4.0).abs() < 0.05, "back and forth over 2 mm twice: {mine}");
+}
+
+/// NOVAstitch (Signor Poletti, rev 1988 point 1, rev 2146): the general back-and-forth lock (machine
+/// section, base 0.7, presets) is at most 1 mm a step, even when a file asks for more; an object's own
+/// lock is not limited (an_objects_own_locks_are_used).
+#[test]
+fn the_general_back_and_forth_lock_is_at_most_one_millimetre() {
+    let run = StitchParams::Running(RunningParams::default());
+    let plain = obj("a", "r", line(&[(0.0, 0.0), (30.0, 0.0)]), run);
+    let reach = |mm: f64| {
+        let mut d = doc(vec![plain.clone()]);
+        d.machine.lock_start = LockStyle::BackForth;
+        d.machine.lock_length = mm;
+        let p = Engine::new().plan(&d);
+        let start = p.stitches.iter().find(|s| s.is_stitch()).unwrap().pos();
+        p.stitches.iter().take_while(|s| !s.is_stitch() || s.is(flags::TIE) || s.pos().dist(start) < 1e-9).map(|s| s.pos().dist(start)).fold(0.0, f64::max)
+    };
+    let base = reach(0.7);
+    assert!((base - 1.4).abs() < 0.05, "base 0.7 mm: back and forth over 0.7 mm twice: {base}");
+    let one = reach(1.0);
+    assert!((one - 2.0).abs() < 0.05, "1 mm: as asked: {one}");
+    let asked = reach(3.0);
+    assert!((asked - 2.0).abs() < 0.05, "3 mm asked in the machine section: back and forth over 1 mm twice: {asked}");
 }
 
 /// 3. The optimiser keeps a detail in the same thread on top of the fill

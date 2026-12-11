@@ -1,5 +1,6 @@
 // NOVAstitch (module 0, Signor Poletti rev 1988 points 1 and 2):
-// 1. back-and-forth lock length: 0.7 mm at the start, at most 1 mm (Filum: 3; the engine clamps it too, locks.rs);
+// 1. back-and-forth lock length: 0.7 mm at the start, at most 1 mm (Filum: 3) as the general setting: machine section,
+//    base and presets (the engine clamps the general value too, assemble.rs); an object's own lock is sewn as written (rev 2146);
 // 2. shortest stitch 0.3 mm in every new design, the Ink/Stitch preset included (Ink/Stitch: 0.1).
 
 import { check, done } from "./testkit";
@@ -17,6 +18,7 @@ const src = (...p: string[]) => readFileSync(path.join(process.cwd(), "src", ...
 const settings = src("components", "MachineSettings.tsx");
 check(/<Num value=\{m\.lockLength \?\? 0\.7\} unit="mm" step=\{0\.1\} min=\{0\.2\} max=\{1\}/.test(settings), "lock length: 0.7 mm at the start, 0.2 to 1 mm");
 check(!/lockLength[^\n]*max=\{3\}/.test(settings), "no 3 mm maximum left");
+check(SETTINGS_PRESETS.every((p) => ((p.values as { lockLength?: number }).lockLength ?? 0.7) <= 1), "every preset: lock length at most 1 mm");
 
 // point 2
 check(INKSTITCH_DEFAULTS.minStitch === 0.3, "the Ink/Stitch preset: shortest stitch 0.3 mm");
