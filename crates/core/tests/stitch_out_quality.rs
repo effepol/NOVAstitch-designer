@@ -155,9 +155,12 @@ fn an_objects_own_locks_are_used() {
     };
     let machine = reach(plain.clone());
     assert!(machine <= 1.6, "half stitch: {machine}");
-    let own = Object { lock: Some(LockOverride { start: Some(LockStyle::BackForth), start_length: Some(2.0), ..Default::default() }), ..plain };
-    let mine = reach(own);
-    assert!((mine - 4.0).abs() < 0.05, "back and forth over 2 mm twice: {mine}");
+    let own = |mm: f64| Object { lock: Some(LockOverride { start: Some(LockStyle::BackForth), start_length: Some(mm), ..Default::default() }), ..plain.clone() };
+    let mine = reach(own(0.8));
+    assert!((mine - 1.6).abs() < 0.05, "back and forth over 0.8 mm twice: {mine}");
+    // NOVAstitch (rev 1988 point 1): a lock is at most 1 mm, an object's own too
+    let capped = reach(own(2.0));
+    assert!((capped - 2.0).abs() < 0.05, "2 mm asked: back and forth over 1 mm twice: {capped}");
 }
 
 /// 3. The optimiser keeps a detail in the same thread on top of the fill
