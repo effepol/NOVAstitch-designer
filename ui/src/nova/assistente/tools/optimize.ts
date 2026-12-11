@@ -10,12 +10,15 @@
 // Cancelled or no answer: confirmed false, the design as it was; the model does not try again by itself.
 // «changed» (the design changed meanwhile): refused, nothing applied; the model reads the design again and
 // asks the user. «running»: refused with r's reason.
+// Optimize's message is r's own (lastOptimizeOutcome, contract rev 2126): the measures before → after, or why
+// the design was left as it is (why: same, worse, red). With same and worse r's window «Applica lo stesso» stays
+// open after the answer: the model is told the design may still change.
 
 import { useStore } from "../../../store";
 import { CommandError, runCommandAsync } from "../../core/commands";
 import { t } from "../../core/i18n";
 import { canDeoptimize, designOptimized } from "../../optimizer/deoptimize";
-import { optimizingNow } from "../../optimizer/install";
+import { lastOptimizeOutcome, optimizingNow } from "../../optimizer/install";
 import "../../optimizer/texts";
 import { requestSource } from "../bridge";
 import { sewingOrder } from "./order";
@@ -46,6 +49,7 @@ export async function optimizeOrder(a: Args): Promise<Record<string, unknown>> {
     else kind = can.kind;
   }
   const command = action === "optimize" ? "r.optimize.design" : "r.deoptimize.design";
+  const earlier = lastOptimizeOutcome();
   try {
     await runCommandAsync(command, {}, { source: requestSource() });
   } catch (e) {
@@ -57,10 +61,13 @@ export async function optimizeOrder(a: Args): Promise<Record<string, unknown>> {
     throw e;
   }
   const changed = useStore.getState().doc !== doc;
-  const message = !changed
-    ? t("p.tool.optimize_same")
-    : action === "optimize"
-      ? t("p.tool.optimize_done")
-      : t(`r.deoptimize.done.${kind ?? "whole"}`);
-  return { action, confirmed: true, changed, message, order: sewingOrder(), ...state() };
+  const done = { action, confirmed: true, changed, order: sewingOrder(), ...state() };
+  if (action === "unoptimize")
+    return { ...done, message: changed ? t(`r.deoptimize.done.${kind ?? "whole"}`) : t("p.tool.optimize_same") };
+  // r's outcome of this Ottimizza (a new object at each run; the earlier one if r gave none)
+  const outcome = lastOptimizeOutcome();
+  const r = outcome && outcome !== earlier ? outcome : null;
+  if (changed) return { ...done, message: r ? `${r.text} ${t("p.tool.optimize_undo")}` : t("p.tool.optimize_done") };
+  if (!r) return { ...done, message: t("p.tool.optimize_same") };
+  return { ...done, why: r.why ?? "same", message: r.why === "red" ? r.text : `${r.text} ${t("p.tool.optimize_apply_anyway")}` };
 }
