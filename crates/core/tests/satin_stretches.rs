@@ -33,7 +33,7 @@ fn column(p: SatinParams) -> Object {
 fn visit(o: &Object, from: f64, to: f64, underlay: SpanUnderlay) -> Object {
     let mut v = o.clone();
     v.id = format!("{}-v{from}-{to}", o.id);
-    v.span = Some(Span { from: [from, 0.0], to: [to, 0.0], underlay });
+    v.span = Some(Span { from: [from, 0.0], to: [to, 0.0], underlay, sparse: false });
     v.visit_of = Some(o.id.clone());
     v
 }
@@ -232,7 +232,7 @@ fn a_curved_column_with_random_texture_and_split_stitches_joins_without_holes_or
     let whole = cover_stitches(&sewn(&c));
     // on the centre (r = 24.5): at 0°, 50°, 120°, 180°
     let at = |deg: f64| { let a = deg.to_radians(); [30.0 + 24.5 * a.cos(), 24.5 * a.sin()] };
-    let v = |a: f64, b: f64, u: SpanUnderlay| { let mut v = c.clone(); v.span = Some(Span { from: at(a), to: at(b), underlay: u }); v };
+    let v = |a: f64, b: f64, u: SpanUnderlay| { let mut v = c.clone(); v.span = Some(Span { from: at(a), to: at(b), underlay: u, sparse: false }); v };
     let parts = union(&[sewn(&v(50.0, 0.0, SpanUnderlay::Own)), sewn(&v(50.0, 120.0, SpanUnderlay::None)), sewn(&v(180.0, 120.0, SpanUnderlay::Own))]);
     assert!(whole.len() > 100);
     assert_eq!(parts, whole);
@@ -270,7 +270,7 @@ fn seam_once(whole: &BTreeMap<[i64; 4], usize>, once: &BTreeMap<[i64; 4], usize>
 fn visit_at(o: &Object, at: [f64; 2], underlay: SpanUnderlay) -> Object {
     let mut v = o.clone();
     v.id = format!("{}-v1", o.id);
-    v.span = Some(Span { from: at, to: at, underlay });
+    v.span = Some(Span { from: at, to: at, underlay, sparse: false });
     v.visit_of = Some(o.id.clone());
     v
 }

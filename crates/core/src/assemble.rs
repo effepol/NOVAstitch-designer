@@ -769,7 +769,13 @@ fn assemble_basted(doc: &Document, items: &[(usize, Vec<Run>)], prefix: &[Run], 
         b.min_stitch = obj.min_stitch.unwrap_or(doc.machine.min_stitch).max(0.0);
         b.min_jump = obj.min_jump.unwrap_or(doc.machine.trim_distance).max(0.0);
         b.min_jump_set = obj.min_jump.is_some();
-        b.link = obj.link;
+        // NOVAstitch (module 0, contract rev 2117): out of a sparse copy (`span.sparse`) a join is
+        // no join: the connection follows the rules nobody chose (sewn up to «Sew through up to»,
+        // then sewn if covered, else a trim or a jump); a jump chosen by hand stays
+        b.link = match obj.link {
+            Some(ObjectLink::Join) if obj.span.as_ref().is_some_and(|s| s.sparse) => None,
+            l => l,
+        };
         for run in runs {
             b.at = at;
             at += 1;
