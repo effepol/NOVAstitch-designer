@@ -254,7 +254,7 @@ function centreAt(c: Vec2[], u: number): Vec2 {
 
 export interface RouteItem {
   /** "fill": a fill sewn whole (rev 1922), from line[0] to line[1]; `id` the fill, `free` its S, E left to the engine. */
-  kind: "satin" | "sight" | "covered" | "trim" | "fill";
+  kind: "satin" | "sight" | "covered" | "trim" | "fill" | "line";
   id?: string;
   free?: [boolean, boolean];
   hidden?: boolean;
@@ -307,7 +307,18 @@ export interface FillStep {
   items: number[];
 }
 
-export type Step = Visit | Passage | FillStep;
+/**
+ * Study rev 2058–2059: a running (or triple) line sewn whole, starting at `start` (an open one: either end; a closed
+ * one: the vertex where it opens).
+ */
+export interface LineStep {
+  type: "line";
+  k: number;
+  start: Vec2;
+  items: number[];
+}
+
+export type Step = Visit | Passage | FillStep | LineStep;
 
 export interface Translation {
   steps: Step[];
@@ -418,6 +429,21 @@ export function translate(doc: StitchDocument, R: Route, centres: Centres = cent
   };
   R.route.forEach((it, i) => {
     const l = orient(it.line);
+    if (it.kind === "line") {
+      // study rev 2058–2059: an open line sewn from l[0] to its other end; a closed one: the way l[0] → l[last] along
+      // its line first (hidden, the line is sewn over it), then the ring from l[last] back to it
+      close();
+      const k = doc.objects.findIndex((o) => o.id === it.id);
+      if (k < 0) { unplaced.push(i); return; }
+      const ring = !!doc.objects[k].paths[0]?.closed;
+      if (ring && plen(l) > 0.01) pushPassage(l, "hidden", i);
+      const start = ring ? l[l.length - 1] : l[0];
+      gapTo(start);
+      steps.push({ type: "line", k, start, items: [i] });
+      const nd = doc.objects[k].paths[0].nodes;
+      pos = ring ? start : d(start, nd[0].p as Vec2) <= d(start, nd[nd.length - 1].p as Vec2) ? (nd[nd.length - 1].p as Vec2) : (nd[0].p as Vec2);
+      return;
+    }
     if (it.kind === "fill") {
       close();
       const k = doc.objects.findIndex((o) => o.id === it.id);
@@ -594,6 +620,7 @@ export function rowSnap(centreOf: (id: string) => EngineCentre | null) {
 }
 
 /** The visits as module 0 sews them (agreement with 0): the column's copy with `span` { from, to, underlay } and `visitOf`. */
+
 export function asStretches(
   doc: StitchDocument,
   t: Translation,
@@ -710,6 +737,14 @@ export function emulate(
   });
 }
 
+/** Plain straight stitch: one pass, one length, nothing sewn back, aside or cut (rev 2081: the passages take its length). */
+export function isPlainRunning(o: DesignObject): boolean {
+  if (o.stitch.type !== "running") return false;
+  const s = o.stitch;
+  return (s.repeats ?? 1) <= 1 && !s.beanRepeats && !(s.beanPattern ?? []).some((n) => n > 0) && !s.ripple && !s.stem && !s.motif && !s.zigzag &&
+    !(s.lengthPattern ?? []).length && !s.randomLength && !s.cutworkNeedle && s.length > 0;
+}
+
 function objectsOf<T extends DesignObject>(
   doc: StitchDocument,
   t: Translation,
@@ -718,7 +753,7 @@ function objectsOf<T extends DesignObject>(
   fromRow = false,
   centres: Centres = centre,
 ): (T | DesignObject)[] {
-  const running = doc.objects.find((o) => o.stitch.type === "running");
+  const plainRunning = doc.objects.find(isPlainRunning);
   const out: (T | DesignObject)[] = [];
   let lastText: DesignObject | null = null;
   let nv = 0;
@@ -742,8 +777,8 @@ function objectsOf<T extends DesignObject>(
   // its LAST visit (the engine's rule, assemble.rs column_ends_here): the moves up to the next piece are not sewn (no
   // passage), the piece before ends with its tie and the next one starts with its tie, as after r's own trims
   const lastOf = new Map<number, Step>();
-  for (const s of t.steps) if (s.type === "visit" || s.type === "fill") lastOf.set(s.k, s);
-  const userCut = (s: Step) => (s.type === "visit" || s.type === "fill") && lastOf.get(s.k) === s && !!(doc.objects[s.k].trimAfter || doc.objects[s.k].stopAfter);
+  for (const s of t.steps) if (s.type === "visit" || s.type === "fill" || s.type === "line") lastOf.set(s.k, s);
+  const userCut = (s: Step) => (s.type === "visit" || s.type === "fill" || s.type === "line") && lastOf.get(s.k) === s && !!(doc.objects[s.k].trimAfter || doc.objects[s.k].stopAfter);
   let userCutOpen = false;
   const endsThread = () => {
     const k = out.length - 1;
@@ -757,13 +792,47 @@ function objectsOf<T extends DesignObject>(
       continue;
     }
     if (s.type === "passage" && s.why === "trim") {
-      // no object: the one before ends the thread (tie and trim), the one after starts it again (tie)
+      // no object: the one before ends the thread (tie and trim), the one after starts it again (tie). A passage of no
+      // length just before (the move into a ring's or a fill's hub) has no stitch: the engine drops it and its trim with
+      // it (rev 2095–2096, prova 2b with the option off: 3 trims asked, 1 in the plan); it goes, the trim is the object's before
+      while (out.length && /-rp\d+$/.test(out[out.length - 1].id) && out[out.length - 1].paths[0].nodes.every((n, _, a) => Math.hypot(n.p[0] - a[0].p[0], n.p[1] - a[0].p[1]) < 1e-9)) out.pop();
       const k = out.length - 1;
       if (k >= 0) {
         const o = out[k];
         out[k] = { ...o, link: undefined, trimAfter: true, ties: o.ties === "start" || o.ties === "both" ? "both" : "end" };
       }
       cut = true;
+      prev = s;
+      continue;
+    }
+    if (s.type === "line") {
+      // study rev 2058–2059: the line as it is, its nodes in the order it is sewn: an open one turned when it starts at
+      // its last node (a node's handles swapped), a closed one started at the vertex where it opens
+      const o = doc.objects[s.k];
+      // the passages after it are of its thread (they copy the last object sewn: before, the design's first satin, another
+      // colour's in bandiera 17 and 18)
+      lastText = o;
+      const path = o.paths[0];
+      let nodes = path.nodes;
+      if (path.closed) {
+        let at = 0;
+        nodes.forEach((n, j) => { if (d(n.p as Vec2, s.start) < d(nodes[at].p as Vec2, s.start)) at = j; });
+        nodes = [...nodes.slice(at), ...nodes.slice(0, at)];
+      } else if (d(nodes[nodes.length - 1].p as Vec2, s.start) < d(nodes[0].p as Vec2, s.start)) {
+        nodes = [...nodes].reverse().map((n) => ({ p: n.p, ...(n.o ? { i: n.o } : {}), ...(n.i ? { o: n.i } : {}) }));
+      }
+      // rev 2078: the user's S and E of a line in the route give way to where the route sews it from and to: given to
+      // the engine, which else starts a closed line where it is nearest to the needle (after a colour change or a trim)
+      const S0 = nodes[0].p as Vec2, E0 = (path.closed ? nodes[0].p : nodes[nodes.length - 1].p) as Vec2;
+      out.push({ ...o, paths: [{ ...path, nodes }, ...o.paths.slice(1)], start: S0, end: E0, link: "join" });
+      if (cut) {
+        const k = out.length - 1;
+        const v = out[k];
+        out[k] = { ...v, ties: v.ties === "end" || v.ties === "both" ? "both" : "start" };
+      }
+      cut = false;
+      userCutOpen = false;
+      if (userCut(s)) (endsThread(), (cut = true), (userCutOpen = true));
       prev = s;
       continue;
     }
@@ -811,9 +880,10 @@ function objectsOf<T extends DesignObject>(
         ...like,
         id: `${like.id}-rp${++np}`,
         name: `${like.name} · passaggio`,
-        // a passage is a running object (contract rev 1888): the design's running stitch, or with no running object
-        // the default running stitch (a copy of a column's or a fill's stitch would sew a satin or a fill on the line)
-        stitch: running ? running.stitch : defaultStitch("running"),
+        // a passage is a running object (contract rev 1888). Rev 2078/2081 (Signor Poletti): always plain straight stitch,
+        // one pass, with the stitch length of the design's first PLAIN running, else the base (2.5 mm); never a triple,
+        // ripple or motif copied (bandiera 18: every passage of 2.0 mm was 3.83 mm in sight over the field)
+        stitch: plainRunning ? plainRunning.stitch : defaultStitch("running"),
         paths: [{ closed: false, nodes: line(s).map((p) => ({ p })) }],
         start: undefined,
         end: undefined,

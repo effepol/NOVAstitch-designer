@@ -28,6 +28,9 @@ interface Base {
   /** Label and tooltip: keys of the module's texts (or plain text). */
   label: string;
   title?: string;
+  /** NOVAstitch (rev 2096): a row that counts only while another row's switch is on. With that one off it is
+   *  shown indented under it, off and greyed, and cannot be changed; its saved value is kept. */
+  dependsOn?: Key;
 }
 export type MachineSettingEntry =
   | (Base & {
@@ -97,6 +100,15 @@ const text = (k: string) => {
   return a !== k ? a : filumT(k);
 };
 
+/** NOVAstitch (rev 2096): whether the switch a row depends on is on (its row's value, else the design's, else on). */
+export function dependencyOn(key: Key, o: NovaOptimizer | undefined): boolean {
+  const e = machineSettings().find((x) => x.key === key);
+  if (e) return machineSettingValue(e, o) !== false;
+  const th = threshold(key);
+  const v = th ? o?.thresholds?.[th] : o?.[key as Exclude<Key, `thresholds.${string}`>];
+  return v !== false;
+}
+
 /** The section with the registered rows (in MachineSettings, after Filum's sections). */
 export function NovaMachineSettings() {
   useMachineSettingsChanged();
@@ -112,32 +124,48 @@ export function NovaMachineSettings() {
 
 /** The registered rows, with the design's values. */
 export function MachineSettingRows() {
-  useMachineSettingsChanged();
   const o = useStore((s) => s.doc.nova?.optimizer);
+  return <MachineSettingRowsOf o={o} />;
+}
+
+/** The registered rows with the values of `o` (nova.optimizer). */
+export function MachineSettingRowsOf({ o }: { o: NovaOptimizer | undefined }) {
+  useMachineSettingsChanged();
   return (
     <>
       {machineSettings().map((e) => {
-        const v = machineSettingValue(e, o);
+        const locked = e.dependsOn !== undefined && !dependencyOn(e.dependsOn, o);
+        const v = locked ? false : machineSettingValue(e, o);
+        const row = (
+          <Row label={text(e.label)} title={e.title ? text(e.title) : undefined}>
+            {e.kind === "number" ? (
+              <>
+                <Num value={v as number} unit={e.unit} step={e.step} min={e.min} max={e.max} digits={e.digits} onChange={(x) => setMachineSetting(e.key, x)} />
+                {e.advised && <AdvisedNote advised={e.advised} value={v as number} />}
+              </>
+            ) : e.kind === "boolean" ? (
+              <Toggle on={v as boolean} onChange={(x) => locked || setMachineSetting(e.key, x)} />
+            ) : (
+              <select className="select" value={v as string} onChange={(ev) => setMachineSetting(e.key, ev.target.value)}>
+                {e.options.map((op) => (
+                  <option key={op.value} value={op.value}>
+                    {text(op.label)}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Row>
+        );
+        // NOVAstitch (rev 2096): a dependent row, indented; greyed and untouchable while the row it depends on is off
+        if (e.dependsOn !== undefined)
+          return (
+            <div key={e.id} data-nova={e.module} data-depends={e.dependsOn} aria-disabled={locked || undefined} style={{ paddingLeft: 14, opacity: locked ? 0.45 : undefined, pointerEvents: locked ? "none" : undefined }}>
+              {row}
+            </div>
+          );
         return (
           <span key={e.id} data-nova={e.module} style={{ display: "contents" }}>
-            <Row label={text(e.label)} title={e.title ? text(e.title) : undefined}>
-              {e.kind === "number" ? (
-                <>
-                  <Num value={v as number} unit={e.unit} step={e.step} min={e.min} max={e.max} digits={e.digits} onChange={(x) => setMachineSetting(e.key, x)} />
-                  {e.advised && <AdvisedNote advised={e.advised} value={v as number} />}
-                </>
-              ) : e.kind === "boolean" ? (
-                <Toggle on={v as boolean} onChange={(x) => setMachineSetting(e.key, x)} />
-              ) : (
-                <select className="select" value={v as string} onChange={(ev) => setMachineSetting(e.key, ev.target.value)}>
-                  {e.options.map((op) => (
-                    <option key={op.value} value={op.value}>
-                      {text(op.label)}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </Row>
+            {row}
           </span>
         );
       })}
