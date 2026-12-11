@@ -22,7 +22,8 @@ const col = (id: string, a: Vec2, b: Vec2, width = 2): DesignObject => {
 };
 /** A fingerprint of a value: FNV-1a over its JSON, numbers to 9 decimals. */
 const fp = (x: unknown) => {
-  const s = JSON.stringify(x, (_k, v) => (typeof v === "number" ? Number(v.toFixed(9)) : v));
+  // rev 2093: a candidate's sparseLen (the sparse satin over columns) left out when 0, so the fingerprints stay
+  const s = JSON.stringify(x, (_k, v) => (_k === "sparseLen" && v === 0 ? undefined : typeof v === "number" ? Number(v.toFixed(9)) : v));
   let h = 0x811c9dc5;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193) >>> 0;
   return h.toString(16).padStart(8, "0") + ":" + s.length;
@@ -103,11 +104,15 @@ const BEFORE: Record<string, string> = {
 };
 
 const print = (globalThis as unknown as { process?: { env: Record<string, string | undefined> } }).process?.env.STRADA_A_FP;
-for (const c of cases) {
-  const r = stradaA(c.satins, { joints: c.joints, fills: c.fills, rounds: 40, tries: 60, candidates: 12 });
-  const got = fp(r?.candidates ?? null);
-  if (print) console.log(`  ${JSON.stringify(c.name)}: ${JSON.stringify(got)},`);
-  else check(got === BEFORE[c.name], `road A, ${c.name}: the same candidates as before the speed-ups (${got}, before ${BEFORE[c.name]})`);
-}
+// Rev 2093, 2113 (module r, the sparse satin): comb has a move running along a column already sewn, sewn sparse now;
+// with the sparse satin off every case is as before (BEFORE), on only comb changes, to SPARSE_ON
+const SPARSE_ON: Record<string, string> = { comb: "e670df53:14277" };
+for (const sparse of [false, true])
+  for (const c of cases) {
+    const r = stradaA(c.satins, { joints: c.joints, fills: c.fills, rounds: 40, tries: 60, candidates: 12, sparse });
+    const got = fp(r?.candidates ?? null), want = (sparse && SPARSE_ON[c.name]) || BEFORE[c.name];
+    if (print) console.log(`  ${sparse ? "on " : "off"} ${JSON.stringify(c.name)}: ${JSON.stringify(got)},`);
+    else check(got === want, `road A, ${c.name}, sparse satin ${sparse ? "on" : "off"}: the same candidates as before the speed-ups (${got}, before ${want})`);
+  }
 
 done("stradaA-speed");
