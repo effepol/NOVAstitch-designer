@@ -197,6 +197,10 @@ interface Item {
 /** An outline that covers: a column (its rails), or a fill (`rings`, even-odd; `poly` its first ring). */
 interface Sat { id: string; x: Vec2[]; y: Vec2[]; poly: Vec2[]; bb: [number, number, number, number]; segs: number[]; rings?: Vec2[][] }
 
+/** Rev 2117 (Signor Poletti): no sparse satin on a column's head: an end of the run this near (mm) where the rails end. */
+const HEAD_GAP = 0.5;
+/** Rev 2117: and a run going along the column less than a row (mm) stays a normal move. */
+const SPARSE_ROW = 0.9;
 /** Rev 2113: a run over a column is sparse only if its stretch along the column is at least this part of it. */
 const ALONG_PART = 0.5;
 /** Rev 2113: the column's direction near q: the unit vector of the rail side nearest q (either rail). */
@@ -1123,7 +1127,10 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       const a = pointAt(b[i].l, b[i].s0), z = pointAt(b[j - 1].l, b[j - 1].s0 + b[j - 1].len), dir = colDir(sat[b[i].col], [(a[0] + z[0]) / 2, (a[1] + z[1]) / 2]);
       if (!dir) return false;
       const along = Math.abs((z[0] - a[0]) * dir[0] + (z[1] - a[1]) * dir[1]);
-      return along >= SPARSE_MIN - 1e-9 && along >= ALONG_PART * L - 1e-9;
+      // rev 2117: not on the column's head: no end of the run within HEAD_GAP of where the rails end, and at least a row
+      const c = sat[b[i].col], ends: [Vec2, Vec2][] = [[c.x[0], c.y[0]], [c.x[c.x.length - 1], c.y[c.y.length - 1]]];
+      if ([a, z].some((q) => ends.some(([u, v]) => segDist(q, u, v) <= HEAD_GAP + 1e-9))) return false;
+      return along >= SPARSE_MIN - 1e-9 && along >= SPARSE_ROW - 1e-9 && along >= ALONG_PART * L - 1e-9;
     };
     const close = () => {
       if (!buf.length) return;
@@ -1551,7 +1558,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       }
       if (e.e.kind !== "satin" && ringOfHub.has(e.to)) {
         // by a ring's hub and straight out again (the ring sewn at another pass): the move, then the way along its line
-        const nx = b.route[i + 1], r = ringOfHub.get(e.to)!, me: RouteItem = { kind: (e.kind === "covered" ? "covered" : e.kind === "trim" || (SPARSE && e.kind === "overNo") ? "trim" : "sight") as RouteItem["kind"], line: e.line, w: e.w };
+        const nx = b.route[i + 1], r = ringOfHub.get(e.to)!, me: RouteItem = { kind: (e.kind === "covered" ? "covered" : e.kind === "trim" ? "trim" : "sight") as RouteItem["kind"], line: e.line, w: e.w };
         if (nx && nx.kind !== "satin" && nx.from === r.h) {
           const l = arc(r, e.line[e.line.length - 1], nx.line[0]);
           if (cut.has(i)) return [me, { kind: "trim", line: [l[0], l[l.length - 1]], w: d2(l[0], l[l.length - 1]) }];
@@ -1588,7 +1595,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         return { kind: "fill", id: e.col, line: [S, E], free: [!prev || prev.kind === "trim", !next || next.kind === "trim"], w: 0 };
       }
       return {
-        kind: (e.kind === "satin" ? "satin" : e.kind === "covered" ? "covered" : e.kind === "trim" || (SPARSE && e.kind === "overNo") ? "trim" : "sight") as RouteItem["kind"],
+        kind: (e.kind === "satin" ? "satin" : e.kind === "covered" ? "covered" : e.kind === "trim" ? "trim" : "sight") as RouteItem["kind"],
         hidden: !!e.hidden, line: e.line, w: e.w, exit: e.exit,
       };
       })()];
