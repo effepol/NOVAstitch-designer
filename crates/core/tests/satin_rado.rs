@@ -179,6 +179,23 @@ fn a_ring_from_a_point_back_to_it() {
 }
 
 #[test]
+fn across_the_column_from_and_to_almost_the_same_at_least_its_nearest_row() {
+    let c = column_w(4.0, heavy());
+    for (a, b) in [(25.0, 25.0), (25.0, 25.05), (25.05, 25.0)] {
+        let run = sewn_on(&sparse(&c, [a, 0.0], [b, 0.0]), &stretchy());
+        assert!(run.len() >= 2, "{run:?}");
+        let (first, last) = (run[0].0, run.last().unwrap().0);
+        // rail to rail, without compensation, near the point
+        assert!((first.y.abs() - 2.0).abs() < 1e-6 && (last.y.abs() - 2.0).abs() < 1e-6 && first.y * last.y < 0.0, "{first:?} {last:?}");
+        assert!(run.iter().all(|q| (q.0.x - 25.0).abs() < SPARSE_SPACING && q.1 & flags::TRAVEL != 0));
+    }
+    // the way the passage goes: forward from one rail, back from the other
+    let f = sewn(&sparse(&c, [25.0, 0.0], [25.05, 0.0]));
+    let r = sewn(&sparse(&c, [25.05, 0.0], [25.0, 0.0]));
+    assert!(f[0].0.y * r[0].0.y < 0.0);
+}
+
+#[test]
 fn a_narrow_column_straight_stitch_on_its_centre() {
     let run = sewn(&sparse(&column_w(0.8, SatinParams::default()), [10.0, 0.0], [40.0, 0.0]));
     assert!(run.iter().all(|q| q.0.y.abs() < 1e-6 && q.1 & flags::TRAVEL != 0));
