@@ -803,6 +803,9 @@ function objectsOf<T extends DesignObject>(
       // study rev 2058–2059: the line as it is, its nodes in the order it is sewn: an open one turned when it starts at
       // its last node (a node's handles swapped), a closed one started at the vertex where it opens
       const o = doc.objects[s.k];
+      // the passages after it are of its thread (they copy the last object sewn: before, the design's first satin, another
+      // colour's in bandiera 17 and 18)
+      lastText = o;
       const path = o.paths[0];
       let nodes = path.nodes;
       if (path.closed) {
@@ -812,7 +815,10 @@ function objectsOf<T extends DesignObject>(
       } else if (d(nodes[nodes.length - 1].p as Vec2, s.start) < d(nodes[0].p as Vec2, s.start)) {
         nodes = [...nodes].reverse().map((n) => ({ p: n.p, ...(n.o ? { i: n.o } : {}), ...(n.i ? { o: n.i } : {}) }));
       }
-      out.push({ ...o, paths: [{ ...path, nodes }, ...o.paths.slice(1)], link: "join" });
+      // rev 2078: the user's S and E of a line in the route give way to where the route sews it from and to: given to
+      // the engine, which else starts a closed line where it is nearest to the needle (after a colour change or a trim)
+      const S0 = nodes[0].p as Vec2, E0 = (path.closed ? nodes[0].p : nodes[nodes.length - 1].p) as Vec2;
+      out.push({ ...o, paths: [{ ...path, nodes }, ...o.paths.slice(1)], start: S0, end: E0, link: "join" });
       if (cut) {
         const k = out.length - 1;
         const v = out[k];
