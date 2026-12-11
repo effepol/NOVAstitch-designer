@@ -205,5 +205,7 @@
   "p.tool.optimize_changed": "Rileggi il disegno e chiedi all'utente se riprovare.",
   "p.tool.optimize_done": "Disegno ottimizzato: nuovo ordine di cucitura, un passo di Annulla.",
   "p.tool.optimize_same": "Il disegno resta com'è: il programma ha mostrato all'utente il motivo.",
+  "p.tool.optimize_undo": "Un passo di Annulla.",
+  "p.tool.optimize_apply_anyway": "Il disegno è rimasto com'è, ma nella finestra l'utente può ancora scegliere «Applica lo stesso»: rileggi il disegno prima di continuare.",
   "p.refuse.ask_user": "Se il valore viene dall'utente, non correggerlo da solo: chiedigli quale vuole."
 }
