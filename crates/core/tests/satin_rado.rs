@@ -214,3 +214,38 @@ fn sparse_in_the_file_written_only_when_true_missing_is_false() {
     let back: Span = serde_json::from_value(serde_json::json!({ "from": [0, 0], "to": [1, 0] })).unwrap();
     assert!(!back.sparse);
 }
+
+/// Bandiera 16, «striscia 10»: a column from x 2 to x 98 between y 59.21 and y 64.10, sewn with
+/// a sparse copy on its head and the next stripe starting far away, at x 2.
+fn flag_stripe(id: &str, y0: f64, y1: f64) -> Object {
+    let p = SatinParams { spacing: 0.4, pull_comp: 0.0, center_walk: false, contour_underlay: false, zigzag_underlay: false, underlay_auto: false, ..SatinParams::default() };
+    obj(id, vec![line(&[(2.0, y0), (98.0, y0)]), line(&[(2.0, y1), (98.0, y1)])], StitchParams::Satin(p))
+}
+
+#[test]
+fn a_sparse_copy_ends_on_its_last_point_and_the_way_on_follows_the_link_rules() {
+    // contract rev 2117: no straight stitch added to the copy towards the next object; the
+    // connection is the plan's (sewn up to 3 mm, then a trim or a jump), whatever its link
+    let stripe = flag_stripe("striscia-10", 59.211538, 64.096154);
+    for link in [Some(ObjectLink::Join), None] {
+        let mut copy = sparse(&stripe, [98.0, 64.17], [98.0, 61.65]);
+        copy.id = "striscia-10-rz3".into();
+        copy.link = link;
+        let mut d = Document::default();
+        d.threads = vec![Thread { id: "a".into(), name: "White".into(), color: "#ffffff".into(), brand: String::new(), code: String::new(), weight: None }];
+        d.objects = vec![stripe.clone(), copy, flag_stripe("striscia-12", 69.423077, 74.307692)];
+        let plan = Engine::new().plan(&d);
+        let own: Vec<&Stitch> = plan.stitches.iter().filter(|s| s.object == 1).collect();
+        assert!(own.iter().all(|s| s.x > 97.0), "the copy stays on the head ({link:?}): {:?}", own.iter().map(|s| (s.x, s.y)).collect::<Vec<_>>());
+        // from the copy's last stitch to the next object's first: nothing sewn longer than 3 mm
+        let last = plan.stitches.iter().rposition(|s| s.object == 1).unwrap();
+        let next = plan.stitches.iter().position(|s| s.object == 2).unwrap();
+        for w in plan.stitches[last..=next].windows(2) {
+            let sewn = w[1].flags & (flags::JUMP | flags::TRIM) == 0;
+            assert!(!sewn || w[0].pos().dist(w[1].pos()) <= 3.0 + 1e-6, "a stitch of {:.1} mm sewn at the exit ({link:?})", w[0].pos().dist(w[1].pos()));
+        }
+        let c = plan.links.iter().find(|c| c.from == 1 && c.to == 2).unwrap();
+        assert_ne!(c.kind, ConnectionKind::Sew, "{c:?}");
+        assert!(!c.manual, "{c:?}");
+    }
+}
