@@ -4,7 +4,8 @@
 // 1. pieces over the sewing beyond the design's thresholds.overMax (1 mm when it has none, rev 1987, 1989): their number, then
 //    their length; then (rev 2066 B) the pieces in sight over another colour's fill beyond «Cucitura dritta fino a»
 //    (machine.sewThrough): their number, then their length;
-// 2. trims; 3. jumps without a trim; 4. straight stitch in sight; 5. over the sewing allowed.
+// 2. trims; 3. jumps without a trim; 4. straight stitch in sight; 5. (rev 2093) sewn sparse over columns already sewn;
+// 6. over the sewing allowed.
 // The first measure that differs decides; lengths are equal within 0.1 mm (the step b's metro writes them with). All
 // equal: before is kept (no change, no Undo step). Yellows are left out.
 
@@ -26,6 +27,8 @@ export interface NetSide {
   jumps: number;
   /** Straight stitch in sight (mm). */
   sight: number;
+  /** Rev 2093: sewn sparse over columns already sewn (mm); absent: 0. */
+  sparse?: number;
   /** Over the sewing allowed (mm). */
   overOk: number;
 }
@@ -39,6 +42,7 @@ export const NET_KEYS: readonly { key: keyof NetSide; len: boolean }[] = [
   { key: "trims", len: false },
   { key: "jumps", len: false },
   { key: "sight", len: true },
+  { key: "sparse", len: true },
   { key: "overOk", len: true },
 ];
 
@@ -61,6 +65,7 @@ export function netSide(m: PlanMeasure): NetSide {
     trims: m.trims,
     jumps: m.jumps.length,
     sight: m.sight,
+    sparse: m.sparse ?? 0,
     overOk: m.overAllowed,
   };
 }
