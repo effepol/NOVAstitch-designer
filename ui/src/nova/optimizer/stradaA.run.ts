@@ -12,7 +12,7 @@ import { benchNumbers, emptyNumbers, measurePlan, unsewn } from "./planMeasure";
 import { StitchEngine } from "../../wasm/pkg/filum_wasm";
 import type { EngineCentre } from "./postman";
 import { optimizeDesignA } from "./stradaA";
-import { overMaxOf } from "./doc";
+import { machineOf, overMaxOf } from "./doc";
 import { netSide, neverWorse } from "./maiPeggio";
 import { stradaAText, type StradaAReport } from "./stradaAClient";
 import { setLanguage } from "../core/i18n";
@@ -39,7 +39,7 @@ const dump = (d: StitchDocument) => {
 };
 const b = dump(doc), a = dump(res.doc);
 // the design's limit over the sewing (thresholds.overMax, rev 1989; none: 1), as «Ottimizza disegno» judges with it
-const limits = { overMax: overMaxOf(doc) };
+const limits = { overMax: overMaxOf(doc), sewThrough: machineOf(doc).sewThrough };
 const m0 = measurePlan(doc.objects, b.p, limits), m1 = measurePlan(res.doc.objects, a.p, limits);
 console.log(`${name}: «Ottimizza disegno» strada A in ${res.ms} ms, chiamate al motore ${res.engineCalls} (satinCentre); piano del motore ${a.ms} ms`);
 console.log(`  contatti di spigolo: usati ${res.corners.used.length} (${res.corners.used.join("; ")}), vietati dal piano vero ${res.corners.banned.length} (${res.corners.banned.join("; ")}), controlli ${res.corners.checks}`);

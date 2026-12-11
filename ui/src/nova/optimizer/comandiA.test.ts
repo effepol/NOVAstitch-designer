@@ -154,7 +154,9 @@ void (async () => {
   check(s().doc === one && !designOptimized(s().doc) && !deoptimizeFor(s().doc), "c.8 the same from the Assistant");
 
   // c.9
-  tamper = (a) => { const after = { ...a.report.after, trims: a.report.before.trims + 1 }; return { ...a, report: { ...a.report, after, verdict: neverWorse(a.report.before, after) } }; };
+  // rev 2066 A: the design before has a connection of its own measured (A → B, 1.13 mm over A), so the altered answer
+  // is the design before with one trim more
+  tamper = (a) => { const after = { ...a.report.before, trims: a.report.before.trims + 1 }; return { ...a, report: { ...a.report, after, verdict: neverWorse(a.report.before, after) } }; };
   for (const yes of [false, true]) {
     s().setDoc(doc);
     reset();

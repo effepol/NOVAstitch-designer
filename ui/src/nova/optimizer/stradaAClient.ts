@@ -16,6 +16,8 @@ export interface StradaAReport {
   verdict: NetVerdict;
   /** The limit the pieces over the sewing were judged with (mm, the design's; absent: 1). */
   overMax?: number;
+  /** Rev 2066 B: the limit of the pieces over another colour's fill (mm, the design's machine.sewThrough; absent: 3). */
+  fillMax?: number;
   /** The net's own time (two plans, two measures, the sewing check; ms). */
   netMs: number;
   ms: number;
@@ -48,10 +50,10 @@ export function optimizeDesignAInWorker(doc: StitchDocument, params: StradaAPara
 const limitText = (v = 1) => (Number.isInteger(v) ? String(v) : decimal(v, 1));
 
 /** One measure before → after, as the message writes it (lengths in mm with one decimal). */
-const changeText = (c: { key: keyof NetSide; before: number; after: number }, n: string) => {
+const changeText = (c: { key: keyof NetSide; before: number; after: number }, n: string, m: string) => {
   const len = NET_KEYS.find((k) => k.key === c.key)!.len;
   const f = (v: number) => (len ? decimal(v, 1) : String(v));
-  return t(`r.net.${c.key}`, { before: f(c.before), after: f(c.after), n });
+  return t(`r.net.${c.key}`, { before: f(c.before), after: f(c.after), n, m });
 };
 
 /**
@@ -61,13 +63,15 @@ const changeText = (c: { key: keyof NetSide; before: number; after: number }, n:
 export function stradaAText(r: StradaAReport): string {
   // the length over the limit only when the number of pieces stays (it says the same thing again otherwise)
   const all = netChanges(r.before, r.after);
-  const n = limitText(r.overMax);
-  const ch = all.filter((c) => c.key !== "piecesLen" || !all.some((x) => x.key === "pieces")).map((c) => changeText(c, n));
+  const n = limitText(r.overMax), m = limitText(r.fillMax ?? 3);
+  const ch = all
+    .filter((c) => (c.key !== "piecesLen" || !all.some((x) => x.key === "pieces")) && (c.key !== "fillPiecesLen" || !all.some((x) => x.key === "fillPieces")))
+    .map((c) => changeText(c, n, m));
   const list = ch.join(" · ");
   const first = list ? list[0].toUpperCase() + list.slice(1) : "";
   const v = r.verdict;
   if (v.keep === "after") return t("r.net.applied", { changes: first });
   if (v.why === "red") return t("r.net.kept.red", { names: v.reds.join(", "), changes: list || t("r.net.none") });
-  if (v.why === "worse") return t("r.net.kept.worse", { what: t(`r.net.name.${v.by}`, { n }), changes: list });
+  if (v.why === "worse") return t("r.net.kept.worse", { what: t(`r.net.name.${v.by}`, { n, m }), changes: list });
   return t("r.net.kept.same");
 }
