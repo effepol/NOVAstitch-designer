@@ -600,7 +600,7 @@ export function asStretches(
   snap?: ReturnType<typeof rowSnap>,
   centres: Centres = centre,
 ): (DesignObject & {
-  span?: { from: Vec2; to: Vec2; underlay: "own" | "none" };
+  span?: { from: Vec2; to: Vec2; underlay: "own" | "none" | "column" };
   visitOf?: string;
 })[] {
   // an end within 1e-3 of an open column's end is that end (the route's pieces stop a hair short of it, b 08/12:
