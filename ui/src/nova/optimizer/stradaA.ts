@@ -50,10 +50,16 @@ export interface StradaAParams {
   /** Study rev 2058–2059 (option «Ottimizza anche punto dritto e triplo», rev 1981): the running and triple lines in the
    *  route. Absent: the design's nova.optimizer.optimizeRuns, else true (on by default). */
   runs?: boolean;
-  /** Rev 2091–2092 (option «Passaggi nascosti lungo le linee», case A): a move hidden along a running or triple line
-   *  sewn after may be longer than «Cucitura dritta fino a». Absent: the design's nova.optimizer.hiddenAlongLines, else
-   *  true (on by default). false: along a line only up to sewThrough, as any move. */
+  /** Rev 2095–2096 (option «Passaggi nascosti lungo le linee»): a passage hidden along a running or triple line of this
+   *  thread, sewn over it later (case 2b: an open line walked hidden, or a ring's way from vertex to vertex before it is
+   *  sewn), may be longer than «Cucitura dritta fino a». Absent: the design's nova.optimizer.hiddenAlongLines, else true.
+   *  false: such a way up to sewThrough; a longer one is a trim. */
   alongLines?: boolean;
+  /** Rev 2091–2092, 2095–2096 (the second option, under the first): a move hidden along a running or triple line of a
+   *  thread of another colour sewn later (case 1b) may be longer than «Cucitura dritta fino a». Only with alongLines on.
+   *  Absent: the design's nova.optimizer.hiddenAlongOtherLines, else true. false: along those lines only up to
+   *  sewThrough, as any move. */
+  alongOtherLines?: boolean;
   /** Rev 2093 (Signor Poletti, with 0's engine): a piece of a move over a column of this thread already sewn, at least
    *  SPARSE_MIN long, is sewn as a sparse satin over the column (a copy «<column>-rzN» with span.sparse), priced between
    *  covered and in sight. Default true; false: those pieces as before (over the sewing, within OVER). */
@@ -331,6 +337,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   const t0 = Date.now();
   // rev 1928: every continuous piece over the sewing within 1 mm (was 0.8 here, a margin: the real plan decides now)
   const OVER = p.over ?? 1;
+  const SAME = p.alongLines ?? true;
   const SPARSE = p.sparse ?? true;
   // rev 2071: a column's first visit enters on span.from, on the centre (0's engine, where its underlay starts); the others
   // enter on the rails, and every visit leaves from the rails; false: on the rails, as before
@@ -869,7 +876,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   // (straight to its nearest point), along the line, to another such node. Case A, an option (alongLines, on by
   // default): longer than «Cucitura dritta fino a»; off, up to it as any move
   {
-    const ALONG = p.alongLines ?? true;
+    const ALONG = (p.alongLines ?? true) && (p.alongOtherLines ?? true);
     let added = 0;
     later.forEach((l, li) => {
       if (!l.line || l.line.length < 2) return;
@@ -1049,6 +1056,25 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     for (let k = ia; ; k = (k - 1 + n) % n) { bw.push(r.ring[k]); if (k === ic) break; }
     return plen(fw) <= plen(bw) ? fw : bw;
   };
+  // rev 2095–2096: with alongLines off, the hidden ways along this thread's lines longer than TRIM (an open line walked
+  // hidden, a ring's way from the vertex the route arrives at to the one it leaves from) are trims: the item index → true
+  const longWays = (route: Item[]): Set<number> => {
+    const out = new Set<number>();
+    if (SAME) return out;
+    route.forEach((e, i) => {
+      if (e.kind === "satin" && e.hidden && e.e.kind === "satin" && e.e.line && !e.e.ring && e.w > TRIM + 1e-9) out.add(i);
+      else if (e.e.kind === "satin" && e.e.ring) {
+        const prev = route[i - 1], next = route[i + 1], r = ringOfSid.get(e.e.sid)!;
+        const S = prev && prev.to === r.h ? prev.line[prev.line.length - 1] : next && next.from === r.h ? next.line[0] : r.ring[0];
+        const E = next && next.from === r.h ? next.line[0] : S;
+        if (plen(arc(r, S, E)) > TRIM + 1e-9) out.add(i);
+      } else if (e.kind !== "satin" && ringOfHub.has(e.to)) {
+        const nx = route[i + 1], r = ringOfHub.get(e.to)!;
+        if (nx && nx.kind !== "satin" && nx.from === r.h && plen(arc(r, e.line[e.line.length - 1], nx.line[0])) > TRIM + 1e-9) out.add(i);
+      }
+    });
+    return out;
+  };
   const STOP = {};
   /**
    * `bound` (module s): the best walk of the round so far. A walk that cannot be better than it (more moves over the
@@ -1192,7 +1218,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     for (let i = 0; i < N; i++) off[i + 1] += off[i];
     const fill = off.slice(0, N), to = new Int32Array(off[N]), eid = new Int32Array(off[N]), cst = new Float64Array(off[N]);
     E.forEach((e, k) => {
-      const c = e.kind === "satin" ? e.w : (e as Conn).cost;
+      // rev 2095–2096: with alongLines off an open line of this thread is not walked hidden beyond TRIM: priced as a trim
+      const c = e.kind === "satin" ? (!SAME && e.line && e.w > TRIM + 1e-9 ? W.trim + e.w : e.w) : (e as Conn).cost;
       let q = fill[e.u]++; to[q] = e.v; eid[q] = k; cst[q] = c;
       q = fill[e.v]++; to[q] = e.u; eid[q] = k; cst[q] = c;
     });
@@ -1443,7 +1470,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     // the model's numbers, in the criterion's order
     const sum = (a: Item[]) => a.reduce((s, e) => s + e.w, 0), by = (k: string) => route.filter((e) => e.kind === k);
     const tot = {
-      late: late.length, trims: by("trim").length + 1, jumps: 0, overNo: by("overNo").length,
+      late: late.length, trims: by("trim").length + 1 + longWays(route).size, jumps: 0, overNo: by("overNo").length,
       sightLen: sum(by("sight")) + by("sparse").reduce((t, e) => t + Math.max(0, e.w - sparseOf(e)), 0), sparseLen: by("sparse").reduce((t, e) => t + sparseOf(e), 0),
       overOkLen: sum(by("overOk")), coveredLen: sum(by("covered")),
       hidden: sum(route.filter((e) => e.kind === "satin" && e.hidden)), sewn: sum(route.filter((e) => e.kind === "satin" && !e.hidden)),
@@ -1488,6 +1515,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   timing.solve = Date.now() - t2;
   timing.total = Date.now() - t0;
   const pack = (b: Round): StradaACandidate => {
+    const cut = longWays(b.route);
     const out: RouteItem[] = b.route.flatMap((e, i): RouteItem[] => {
       if (e.e.kind === "satin" && e.e.ring) {
         // the ring, sewn whole: the route arrives at vertex S and leaves from vertex E; it opens at E (the way S → E
@@ -1495,6 +1523,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         const prev = b.route[i - 1], next = b.route[i + 1], r = ringOfSid.get(e.e.sid)!;
         const S = prev && prev.to === r.h ? prev.line[prev.line.length - 1] : next && next.from === r.h ? next.line[0] : r.ring[0];
         const E = next && next.from === r.h ? next.line[0] : S;
+        // rev 2095–2096: alongLines off and the way S → E longer than TRIM: a trim to E, the ring from there
+        if (cut.has(i)) return [{ kind: "trim", line: [S, E], w: d2(S, E) }, { kind: "line", id: e.col, line: [E], w: e.w }];
         return [{ kind: "line", id: e.col, line: arc(r, S, E), w: e.w }];
       }
       if (e.e.kind !== "satin" && ringOfHub.has(e.to)) {
@@ -1502,6 +1532,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         const nx = b.route[i + 1], r = ringOfHub.get(e.to)!, me: RouteItem = { kind: (e.kind === "covered" ? "covered" : e.kind === "trim" || (SPARSE && e.kind === "overNo") ? "trim" : "sight") as RouteItem["kind"], line: e.line, w: e.w };
         if (nx && nx.kind !== "satin" && nx.from === r.h) {
           const l = arc(r, e.line[e.line.length - 1], nx.line[0]);
+          if (cut.has(i)) return [me, { kind: "trim", line: [l[0], l[l.length - 1]], w: d2(l[0], l[l.length - 1]) }];
           return plen(l) > 1e-6 ? [me, { kind: "satin", hidden: true, line: l, w: plen(l) }] : [me];
         }
       }
@@ -1524,6 +1555,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         if (cum[cum.length - 1] - at > 1e-6) out.push({ kind: "sight", hidden: false, line: sub(at, cum[cum.length - 1]), w: cum[cum.length - 1] - at });
         return out;
       }
+      if (cut.has(i)) return [{ kind: "trim", line: [e.line[0], e.line[e.line.length - 1]], w: e.w }];
       return [((): RouteItem => {
       if (e.e.kind === "satin" && e.e.fill) {
         // the fill, sewn whole: entering where the move before ends, leaving where the move after starts; no S (E) of
@@ -1688,7 +1720,10 @@ function designOnce(
     // column or a fill) stays where it is, sewn after that object
     const RUNS = opts.runs ?? doc.nova?.optimizer?.optimizeRuns ?? true;
     // rev 2091–2092: case A, the move hidden along a line sewn after beyond «Cucitura dritta» (option, on by default)
-    const ALONG = opts.alongLines ?? (doc.nova?.optimizer as { hiddenAlongLines?: boolean } | undefined)?.hiddenAlongLines ?? true;
+    // rev 2095–2096 (Signor Poletti): two options; the second (other colours) only with the first (the same colour) on
+    const nopt = doc.nova?.optimizer as { hiddenAlongLines?: boolean; hiddenAlongOtherLines?: boolean } | undefined;
+    const ALONG = opts.alongLines ?? nopt?.hiddenAlongLines ?? true;
+    const ALONG_OTHER = ALONG && (opts.alongOtherLines ?? nopt?.hiddenAlongOtherLines ?? true);
     const outlines = mine.flatMap((o) => (o.stitch.type === "satin" ? (() => { const r = rails(o); return r ? [{ id: o.id, rings: [[...r[0], ...[...r[1]].reverse()]] }] : []; })() : o.stitch.type === "fill" ? [{ id: o.id, rings: o.paths.filter((q) => q.closed && q.nodes.length >= 3).map((q) => q.nodes.map((n) => n.p as Vec2)) }] : []));
     // rev 2090 (Signor Poletti, prova 1a): a point on another object's border (within FILO) is not inside it, and an
     // open line's points within LINE_END of its ends do not count (a triple starting on a column's end touches it, it
@@ -1764,7 +1799,7 @@ function designOnce(
       if (endAt && sSat.some((o) => { const r = rails(o); return !!r && plDist([endAt], [...r[0], ...[...r[1]].reverse(), r[0][0]]) <= sewThrough; })) st = endAt;
       // rev 2062: what is sewn before this segment: the threads before and this thread's segments before
       const before = [...earlierCov, ...[...segs.slice(0, k).flatMap((x) => [...x.fixed, ...x.route]), ...sg.fixed].flatMap((o) => { const c = coverOf(o); return c && !c.line ? [{ rings: c.rings, fill: c.fill }] : []; })];
-      const r = sSat.length || sFill.length || sLine.length ? stradaA(sSat, { ...opts, alongLines: ALONG, joints, start: st, centres, fills: sFill, lines: sLine, later: [...after, ...later], before, candidates: opts.planOf ? (opts.candidates ?? CANDIDATES_BASE) : 1 }) : null;
+      const r = sSat.length || sFill.length || sLine.length ? stradaA(sSat, { ...opts, alongLines: ALONG, alongOtherLines: ALONG_OTHER, joints, start: st, centres, fills: sFill, lines: sLine, later: [...after, ...later], before, candidates: opts.planOf ? (opts.candidates ?? CANDIDATES_BASE) : 1 }) : null;
       parts.push({ fixed: sg.fixed, r, satins: sSat, fills: sFill, lines: sLine, th, made: new Map(), pick: 0 });
     });
   }

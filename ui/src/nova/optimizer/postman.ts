@@ -814,7 +814,10 @@ function objectsOf<T extends DesignObject>(
       continue;
     }
     if (s.type === "passage" && s.why === "trim") {
-      // no object: the one before ends the thread (tie and trim), the one after starts it again (tie)
+      // no object: the one before ends the thread (tie and trim), the one after starts it again (tie). A passage of no
+      // length just before (the move into a ring's or a fill's hub) has no stitch: the engine drops it and its trim with
+      // it (rev 2095–2096, prova 2b with the option off: 3 trims asked, 1 in the plan); it goes, the trim is the object's before
+      while (out.length && /-rp\d+$/.test(out[out.length - 1].id) && out[out.length - 1].paths[0].nodes.every((n, _, a) => Math.hypot(n.p[0] - a[0].p[0], n.p[1] - a[0].p[1]) < 1e-9)) out.pop();
       const k = out.length - 1;
       if (k >= 0) {
         const o = out[k];
