@@ -121,5 +121,12 @@
   "core.tech.title": "Technical report",
   "core.tech.copy": "Copy",
   "core.tech.copied": "Report copied to the clipboard.",
-  "core.tech.copy_failed": "Could not copy: select the text and copy it by hand."
+  "core.tech.copy_failed": "Could not copy: select the text and copy it by hand.",
+  "core.importJump.title": "Minimum jump from the file",
+  "core.importJump.many": "{n} objects have a minimum jump of {x} mm. Align them with the design's values?",
+  "core.importJump.one": "1 object has a minimum jump of {x} mm. Align it with the design's values?",
+  "core.importJump.range": "{n} objects have a minimum jump from {min} to {max} mm. Align them with the design's values?",
+  "core.importJump.note": "Aligned, they follow the design's Machine section (trim jumps over {trim} mm).",
+  "core.importJump.align": "Align",
+  "core.importJump.keep": "Keep the file's"
 }
