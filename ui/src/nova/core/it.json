@@ -72,6 +72,8 @@
   "core.machine.optimizer": "Ottimizzatore del percorso",
   "core.machine.optimize_runs": "Ottimizza anche punto dritto e triplo",
   "core.machine.optimize_runs_title": "Riordina e collega anche le linee di punto dritto e di punto triplo (non bloccate), non solo satin e riempimenti",
+  "core.machine.hidden_along_lines": "Passaggi nascosti lungo le linee",
+  "core.machine.hidden_along_lines_title": "Il filo può correre nascosto lungo una linea di punto dritto o triplo cucita dopo, anche oltre «Cucitura dritta fino a». Spento: lungo le linee solo fino a quella distanza, come ogni passaggio.",
   "core.section.ctrl_click_open_only_this": "Ctrl+clic: apri solo questa",
   "core.machine.sew_through": "Cucitura dritta fino a",
   "core.machine.sew_through_title": "Un collegamento più corto si cuce sempre; più lungo, fino al rasafilo, solo se lo copre ciò che si cuce dopo",
