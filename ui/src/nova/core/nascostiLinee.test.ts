@@ -4,6 +4,7 @@
 // nl.3 a change writes nova.optimizer.hiddenAlongLines, one Undo step, the other fields kept;
 // nl.4 the texts approved (it/en);
 // nl.5 the standard's nsd.schema.json has the field (boolean, default true, not required).
+// (the second row, «Also along lines of other colours», rev 2096/2097: nascostiAltriColori.test.ts)
 
 import { check, done } from "./testkit";
 import { readFileSync } from "node:fs";
@@ -21,7 +22,7 @@ const I = it as Record<string, string>, E = en as Record<string, string>;
 // nl.1
 const off = registerOptimizeRuns();
 const ids = machineSettings().map((x) => x.id);
-check(ids.join() === "core.optimizeRuns,core.hiddenAlongLines", "nl.1 right after «Optimise running and triple stitch too»");
+check(ids.join() === "core.optimizeRuns,core.hiddenAlongLines,core.hiddenAlongOtherLines", "nl.1 right after «Optimise running and triple stitch too», the second under it");
 const e = machineSettings().find((x) => x.id === "core.hiddenAlongLines");
 check(e?.kind === "boolean" && e.key === "hiddenAlongLines" && e.default === true && e.order === 16 && e.module === "core", "nl.1 a switch on nova.optimizer.hiddenAlongLines, order 16, module 0's");
 useStore.getState().setDoc({ ...emptyDoc() });
@@ -43,9 +44,9 @@ check(useStore.getState().past.length === past + 1, "nl.3 one Undo step");
 // nl.4
 check(I["core.machine.hidden_along_lines"] === "Passaggi nascosti lungo le linee" && E["core.machine.hidden_along_lines"] === "Hidden passages along lines", "nl.4 label it/en");
 check(
-  I["core.machine.hidden_along_lines_title"] === "Il filo può correre nascosto lungo una linea di punto dritto o triplo cucita dopo, anche oltre «Cucitura dritta fino a». Spento: lungo le linee solo fino a quella distanza, come ogni passaggio." &&
-    E["core.machine.hidden_along_lines_title"] === 'The thread may run hidden along a running or triple stitch line sewn later, even beyond "Sew through up to". Off: along lines only up to that distance, like any passage.',
-  "nl.4 tooltip it/en (approved, rev 2094)",
+  I["core.machine.hidden_along_lines_title"] === "Il filo può correre nascosto lungo una linea di punto dritto o triplo dello stesso colore, cucita dopo, anche oltre «Cucitura dritta fino a». Spento: lungo le linee solo fino a quella distanza, come ogni passaggio." &&
+    E["core.machine.hidden_along_lines_title"] === 'The thread may run hidden along a running or triple stitch line of the same colour, sewn later, even beyond "Sew through up to". Off: along lines only up to that distance, like any passage.',
+  "nl.4 tooltip it/en (approved, rev 2097)",
 );
 
 // nl.5
@@ -55,5 +56,5 @@ check(f?.type === "boolean" && f.default === true && !nsd.$defs.OptimizerParams.
 check(nsd.$defs.OptimizerSettings.properties.hiddenAlongLines?.$ref === "#/$defs/OptimizerParams/properties/hiddenAlongLines", "nl.5 OptimizerSettings refers to it");
 
 off();
-check(machineSettings().length === 0, "nl.1 removed: both gone");
+check(machineSettings().length === 0, "nl.1 removed: all gone");
 done("passaggi nascosti lungo le linee");

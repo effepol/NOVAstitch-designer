@@ -641,9 +641,13 @@ export interface NovaOptimizer {
   /** NOVAstitch (module 0, rev 2078): «Optimise running and triple stitch too». Absent: true (running and triple
    *  stitch lines enter the route); false: they stay as they are. Module r reads it. */
   optimizeRuns?: boolean;
-  /** NOVAstitch (module 0, rev 2091/2092/2094): «Hidden passages along lines». Absent: true (the thread may run hidden
-   *  along a running or triple stitch line sewn later, beyond machine.sewThrough); false: only up to it. Module r reads it. */
+  /** NOVAstitch (module 0, rev 2091/2092/2094, 2096/2097): «Hidden passages along lines». Absent: true (the thread may
+   *  run hidden along a running or triple stitch line of the same colour sewn later, beyond machine.sewThrough); false:
+   *  only up to it. Module r reads it. */
   hiddenAlongLines?: boolean;
+  /** NOVAstitch (module 0, rev 2096/2097): «Also along lines of other colours». Absent: true. Counts only with
+   *  hiddenAlongLines on (off: false, its value kept). hiddenAlongLines alone (designs before): both. */
+  hiddenAlongOtherLines?: boolean;
   /** NOVAstitch (rev 1989): the optimizer's thresholds (nsd.schema.json Thresholds, contract rev 1912), in mm. overMax:
    *  «Pieces over the sewing allowed up to» (base value 1). The standard requires all four when the block is there. */
   thresholds?: NovaThresholds;
