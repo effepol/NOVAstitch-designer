@@ -2,7 +2,7 @@
 // od.1 registered at startup, a switch in the «Path optimiser» section, right after r's «hidden runs», marked as module 0's;
 // od.2 absent in the design: on; present: the design's value;
 // od.3 a change writes nova.optimizer.optimizeRuns, one Undo step, the other fields kept;
-// od.4 texts in Italian and English.
+// od.4 texts in Italian and English (tooltip: contract rev 2079).
 
 import { check, done } from "./testkit";
 import { readFileSync } from "node:fs";
@@ -44,7 +44,7 @@ check(useStore.getState().past.length === past + 1, "od.3 one Undo step");
 // od.4
 const I = it as Record<string, string>, E = en as Record<string, string>;
 check(I["core.machine.optimize_runs"] === "Ottimizza anche punto dritto e triplo" && E["core.machine.optimize_runs"] === "Optimise running and triple stitch too", "od.4 label it/en");
-check(!!I["core.machine.optimize_runs_title"] && !!E["core.machine.optimize_runs_title"], "od.4 tooltip it/en");
+check(I["core.machine.optimize_runs_title"] === "Riordina e collega anche le linee di punto dritto e di punto triplo (non bloccate), non solo satin e riempimenti" && E["core.machine.optimize_runs_title"] === "Reorder and connect running and triple stitch lines too (unlocked ones), not only satins and fills", "od.4 tooltip it/en (rev 2079)");
 
 off(); offL(); offR();
 check(machineSettings().length === 0, "od.1 removed: gone");
