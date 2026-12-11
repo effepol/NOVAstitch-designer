@@ -84,7 +84,9 @@ void (async () => {
   toasts.length = 0;
   useStore.getState().setDoc(doc);
   const two = useStore.getState().doc, past6 = useStore.getState().past.length;
-  tamper = (a) => { const after = { ...a.report.after, trims: a.report.before.trims + 1 }; return { ...a, report: { ...a.report, after, verdict: neverWorse(a.report.before, after) } }; };
+  // rev 2066 A: the design before has a connection of its own measured (1.1 mm over the column it leaves), so the
+  // altered answer is the design before with one trim more
+  tamper = (a) => { const after = { ...a.report.before, trims: a.report.before.trims + 1 }; return { ...a, report: { ...a.report, after, verdict: neverWorse(a.report.before, after) } }; };
   await replaceAction("optimizeOrder");
   const said6 = toasts.map((x) => x.text).join(" | ");
   const kept6 = useStore.getState().doc === two && useStore.getState().past.length === past6;

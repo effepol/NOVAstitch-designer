@@ -2897,12 +2897,24 @@
       "type": "object"
     },
     "SpanUnderlay": {
-      "description": "The underlay of a visit: its own (the column's rule on the stretch only, none under the\nwidth threshold, rev 1910), or none (the stretch is already covered from below).",
-      "enum": [
-        "own",
-        "none"
-      ],
-      "type": "string"
+      "description": "The underlay of a visit. NOVAstitch (module 0, contract rev 2070/2071): the underlay of a\ncolumn sewn in several visits is sewn once, all of it, by the first visit sewn (\"column\");\nthe others have none. \"own\" is kept for designs saved before: it is no longer written. Every\nvisit ends on its last row of cover.",
+      "oneOf": [
+        {
+          "const": "own",
+          "description": "The column's rule on the stretch only (none under the width threshold, rev 1910), sewn\nbefore the stretch's rows; the visit starts where its underlay starts and ends on the\nrail of its last row. Designs saved before rev 2070.",
+          "type": "string"
+        },
+        {
+          "const": "none",
+          "description": "No underlay: the visit sews the stretch's rows only, from the row before them (rev 2070/2071).",
+          "type": "string"
+        },
+        {
+          "const": "column",
+          "description": "The underlay of the whole column (its rule, automatic or chosen by hand, none under the\nwidth threshold), from `from`, on the centre, back to it: first the part of the column\naway from the visit's way, out and back, then the part it covers, out and back; then the\nstretch's rows, as with \"none\" (rev 2070/2071).",
+          "type": "string"
+        }
+      ]
     },
     "StemParams": {
       "description": "Stem stitch (hand embroidery's stem / outline stitch).",

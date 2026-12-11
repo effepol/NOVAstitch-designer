@@ -7,7 +7,7 @@ import type { EngineCentre } from "./postman";
 import { optimizeDesignA, type DesignA, type StradaAParams } from "./stradaA";
 import { measurePlan, unsewn } from "./planMeasure";
 import { netSide, neverWorse } from "./maiPeggio";
-import { overMaxOf } from "./doc";
+import { machineOf, overMaxOf } from "./doc";
 import { withRecordA } from "./deoptimize";
 import { techReportOf } from "./techReportOf";
 
@@ -44,7 +44,7 @@ export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; p
   const t0 = Date.now();
   const pb = planWith(eng, data.doc), pa = planWith(eng, a.doc);
   // the net judges with the design's own limit (thresholds.overMax), the one the route was made with (rev 1987, 1989)
-  const limits = { overMax: data.params?.over ?? overMaxOf(data.doc) };
+  const limits = { overMax: data.params?.over ?? overMaxOf(data.doc), sewThrough: data.params?.sewThrough ?? machineOf(data.doc).sewThrough };
   const before = netSide(measurePlan(data.doc.objects, pb, limits)), after = netSide(measurePlan(a.doc.objects, pa, limits));
   const lost = unsewn({ objects: data.doc.objects, plan: pb }, { objects: a.doc.objects, plan: pa });
   const reds = lost.filter((x) => x.missing).map((x) => x.name);
@@ -57,7 +57,7 @@ export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; p
     // with strada A's record and the design before (rev 2031), for «De-ottimizza»; the objects as strada A made them
     doc: withRecordA(data.doc, a.doc),
     report: {
-      before, after, verdict, overMax: limits.overMax, netMs, ms: a.ms, engineCalls: a.engineCalls + 2, corners: a.corners, outside: a.outside,
+      before, after, verdict, overMax: limits.overMax, fillMax: limits.sewThrough, netMs, ms: a.ms, engineCalls: a.engineCalls + 2, corners: a.corners, outside: a.outside,
       threads: a.threads.map((t) => ({ thread: t.thread, tot: t.tot, timing: t.timing })),
       tech,
     },

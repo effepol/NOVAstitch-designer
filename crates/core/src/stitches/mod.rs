@@ -256,6 +256,7 @@ pub fn generate_linked(obj: &Object, fabric: &FabricProfile, near: Option<Point>
         }
         // NOVAstitch (module 0, contract rev 1908–1911): a visit joined to what follows ends on
         // its last row where that leaves (rule (c), 04/12), not across the column just sewn
+        // (every visit, rev 2071)
         if let (Some(_), Some(e)) = (&obj.span, exit) {
             let mut runs = generate_with(obj, fabric, near);
             if let Some(last) = runs.iter_mut().rev().find(|r| !r.is_empty()) {
@@ -447,7 +448,7 @@ fn generate_plain(obj: &Object, fabric: &FabricProfile, near: Option<Point>) -> 
         StitchParams::Satin(p) => {
             // NOVAstitch (module 0, contract rev 1908–1911): one visit of a satin sewn in several
             if let Some(sp) = &obj.span {
-                if let Some(run) = satin::satin_span(&obj.paths, p, fabric, Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay == crate::model::SpanUnderlay::Own) {
+                if let Some(run) = satin::satin_span(&obj.paths, p, fabric, Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay) {
                     return vec![run];
                 }
             }

@@ -51,8 +51,10 @@ const fp = (v: unknown) => {
 const m = measurePlan(objects, plan);
 // rev 1987: the measure also says the limit it judged the pieces with (overMax, 1 with none given); the rest of it,
 // fingerprinted as before, must not change
-const { overMax: limit, ...asBefore } = m;
+// rev 2066 B: and the pieces over another colour's fill (none here: one thread), left out of the fingerprint too
+const { overMax: limit, fillPieces, fillMax, fillNotAllowed, ...asBefore } = m;
 check(limit === 1, `s.measure.0 the limit with none given: 1 (${limit})`);
+check(fillPieces.length === 0 && fillMax === 3 && fillNotAllowed === 0, `s.measure.0 one thread: no piece over another colour's fill (limit ${fillMax})`);
 const got = fp(asBefore);
 // rev 1955: the measure has overAllowed and overNotAllowed too (b's metro 3613a46); without them it is still fb58312a:6701
 const BEFORE = "13b21478:6748";

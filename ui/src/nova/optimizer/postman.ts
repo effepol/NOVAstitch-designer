@@ -600,7 +600,7 @@ export function asStretches(
   snap?: ReturnType<typeof rowSnap>,
   centres: Centres = centre,
 ): (DesignObject & {
-  span?: { from: Vec2; to: Vec2; underlay: "own" | "none" };
+  span?: { from: Vec2; to: Vec2; underlay: "own" | "none" | "column" };
   visitOf?: string;
 })[] {
   // an end within 1e-3 of an open column's end is that end (the route's pieces stop a hair short of it, b 08/12:
@@ -646,9 +646,8 @@ export function asStretches(
         span: {
           from: at(v.from, false),
           to: at(v.to, true),
-          // the column's own underlay under the stretch: the automatic one left out on narrow columns by the engine (rev
-          // 1910), one chosen by hand kept under every visit (Signor Poletti, 08/12)
-          underlay: "own" as const,
+          // set below (rev 2070): the column's underlay once, on its first visit
+          underlay: "none" as "own" | "none" | "column",
         },
         visitOf: o.id,
       };
@@ -658,12 +657,22 @@ export function asStretches(
   );
   // a visit shorter than the space between two rows holds no row once its ends are between rows (from = to):
   // the rows around it are its neighbours'; it is left out (with the engine's rows only)
-  return snap
+  const kept = snap
     ? out.filter((o) => {
         const sp = (o as { span?: { from: Vec2; to: Vec2 } }).span;
         return !sp || d(sp.from, sp.to) > 1e-9;
       })
     : out;
+  // rev 2070 (Signor Poletti rev 2068, with 0): the column's underlay once, the whole column's, sewn by its first visit
+  // left (in sewing order), from span.from and back to it («column»); the others none. The engine's rules stay (left out
+  // on narrow columns, the one chosen by hand), measured on the whole column. Before: «own», under every visit
+  const seen = new Set<string>();
+  return kept.map((o) => {
+    if (!o.span || !o.visitOf) return o;
+    const first = !seen.has(o.visitOf);
+    seen.add(o.visitOf);
+    return { ...o, span: { ...o.span, underlay: first ? "column" : "none" } };
+  });
 }
 
 /**
