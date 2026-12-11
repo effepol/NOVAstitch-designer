@@ -100,6 +100,9 @@ fn along(path: &[Point], d: f64) -> Point {
     path[path.len() - 1]
 }
 
+/// NOVAstitch (Signor Poletti, rev 1988 point 1): the longest back-and-forth step (mm).
+pub const MAX_BACK_FORTH: f64 = 1.0;
+
 /// The lock stitches at `path[0]` (see the module docs), without the lock
 /// point itself where the path already holds it.
 pub fn lock_points(style: LockStyle, path: &[Point], scale_pct: f64, length_mm: f64, end: bool) -> Vec<Point> {
@@ -130,7 +133,8 @@ pub fn lock_points(style: LockStyle, path: &[Point], scale_pct: f64, length_mm: 
             deltas.iter().map(|d| origin + dir * (d * len)).collect()
         }
         LockStyle::BackForth => {
-            let a = length_mm.max(0.1);
+            // NOVAstitch (rev 1988 point 1): at most 1 mm (Filum: any length)
+            let a = length_mm.clamp(0.1, MAX_BACK_FORTH);
             let ds: &[f64] = if end { &[a, 2.0 * a, a, 0.0] } else { &[0.0, a, 2.0 * a, a] };
             ds.iter().map(|d| along(&path, *d)).collect()
         }
@@ -195,5 +199,16 @@ mod tests {
         let p = lock_points(LockStyle::BackForth, &path, 100.0, 0.5, false);
         let ys: Vec<f64> = p.iter().map(|q| q.y).collect();
         assert_eq!(ys, vec![0.0, 0.5, 1.0, 0.5]);
+    }
+
+    /// NOVAstitch (Signor Poletti, rev 1988 point 1): back and forth is at most 1 mm a step, whoever
+    /// sets it (the machine section, an object, a file): a longer lock would count as sewn over.
+    #[test]
+    fn back_and_forth_is_at_most_one_millimetre() {
+        let path = [pt(0.0, 0.0), pt(0.0, 5.0)];
+        let ys = |len: f64| lock_points(LockStyle::BackForth, &path, 100.0, len, false).iter().map(|q| q.y).collect::<Vec<f64>>();
+        assert_eq!(ys(3.0), vec![0.0, 1.0, 2.0, 1.0]);
+        assert_eq!(ys(1.0), vec![0.0, 1.0, 2.0, 1.0]);
+        assert_eq!(ys(0.7).iter().map(|y| (y * 10.0).round() / 10.0).collect::<Vec<f64>>(), vec![0.0, 0.7, 1.4, 0.7]);
     }
 }

@@ -597,7 +597,8 @@ export const INKSTITCH_DEFAULTS: MachineValues = {
   trimDistance: 10,
   sewThrough: 3,
   ties: true,
-  minStitch: 0.1,
+  // NOVAstitch (Signor Poletti, rev 1988 point 2): 0.3 mm in every new design, as the machine profiles (Ink/Stitch: 0.1)
+  minStitch: 0.3,
   maxStitch: 12.1,
   spm: 700,
   trimSeconds: 10,
