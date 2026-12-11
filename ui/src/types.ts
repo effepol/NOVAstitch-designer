@@ -638,6 +638,9 @@ export interface NovaOptimizer {
   manualSE?: string;
   afterEdit?: string;
   colorOrder?: string;
+  /** NOVAstitch (module 0, rev 2078): «Optimise running and triple stitch too». Absent: true (running and triple
+   *  stitch lines enter the route); false: they stay as they are. Module r reads it. */
+  optimizeRuns?: boolean;
   /** NOVAstitch (rev 1989): the optimizer's thresholds (nsd.schema.json Thresholds, contract rev 1912), in mm. overMax:
    *  «Pieces over the sewing allowed up to» (base value 1). The standard requires all four when the block is there. */
   thresholds?: NovaThresholds;
