@@ -60,7 +60,7 @@ export interface StradaAParams {
    *  Absent: the design's nova.optimizer.hiddenAlongOtherLines, else true. false: along those lines only up to
    *  sewThrough, as any move. */
   alongOtherLines?: boolean;
-  /** Rev 2093 (Signor Poletti, with 0's engine): a piece of a move over a column of this thread already sewn, at least
+  /** Rev 2093, 2113 (Signor Poletti, with 0's engine): a piece of a move running ALONG a column of this thread already sewn, at least
    *  SPARSE_MIN long, is sewn as a sparse satin over the column (a copy «<column>-rzN» with span.sparse), priced between
    *  covered and in sight. Default true; false: those pieces as before (over the sewing, within OVER). */
   sparse?: boolean;
@@ -197,6 +197,20 @@ interface Item {
 /** An outline that covers: a column (its rails), or a fill (`rings`, even-odd; `poly` its first ring). */
 interface Sat { id: string; x: Vec2[]; y: Vec2[]; poly: Vec2[]; bb: [number, number, number, number]; segs: number[]; rings?: Vec2[][] }
 
+/** Rev 2113: a run over a column is sparse only if its stretch along the column is at least this part of it. */
+const ALONG_PART = 0.5;
+/** Rev 2113: the column's direction near q: the unit vector of the rail side nearest q (either rail). */
+function colDir(c: Sat, q: Vec2): Vec2 | null {
+  let bd = Infinity, best: Vec2 | null = null;
+  for (const r of [c.x, c.y])
+    for (let k = 1; k < r.length; k++) {
+      const a = r[k - 1], b = r[k], dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy;
+      if (l2 < 1e-18) continue;
+      const u = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / l2)), d = Math.hypot(a[0] + dx * u - q[0], a[1] + dy * u - q[1]);
+      if (d < bd) { bd = d; const l = Math.sqrt(l2); best = [dx / l, dy / l]; }
+    }
+  return best;
+}
 const insideRings = (q: Vec2, rings: Vec2[][]) => rings.reduce((c, r) => c !== inside(q, r), false);
 /** Rev 2090: an open line's points this near its ends (mm, along it) are not «over another object» (prova 1a). */
 const LINE_END = 0.5;
@@ -1103,6 +1117,14 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     if (beaten()) return null;
     // the piece closed: the runs on one column of ours at least SPARSE_MIN long are sewn sparse over it (rev 2093); the
     // rest, between them, straight: every continuous straight piece within OVER, else every move in it late
+    // rev 2113 (Signor Poletti, strada a): a run over a column goes sparse only if it runs ALONG it: the stretch along the
+    // column's direction (its nearest rail side) at least SPARSE_MIN and at least half the run; across it stays straight
+    const alongCol = (b: typeof buf, i: number, j: number, L: number) => {
+      const a = pointAt(b[i].l, b[i].s0), z = pointAt(b[j - 1].l, b[j - 1].s0 + b[j - 1].len), dir = colDir(sat[b[i].col], [(a[0] + z[0]) / 2, (a[1] + z[1]) / 2]);
+      if (!dir) return false;
+      const along = Math.abs((z[0] - a[0]) * dir[0] + (z[1] - a[1]) * dir[1]);
+      return along >= SPARSE_MIN - 1e-9 && along >= ALONG_PART * L - 1e-9;
+    };
     const close = () => {
       if (!buf.length) return;
       let straight = 0, keys = new Set<string>();
@@ -1110,7 +1132,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       for (let i = 0; i < buf.length; ) {
         let j = i, L = 0;
         while (j < buf.length && buf[j].col === buf[i].col) L += buf[j++].len;
-        if (SPARSE && buf[i].col >= 0 && L >= SPARSE_MIN - 1e-9 && buf.slice(i, j).every((x) => x.e && x.e.key)) {
+        if (SPARSE && buf[i].col >= 0 && L >= SPARSE_MIN - 1e-9 && buf.slice(i, j).every((x) => x.e && x.e.key) && alongCol(buf, i, j, L)) {
           flush();
           const col = sat[buf[i].col].id;
           for (let q = i; q < j; q++) {
