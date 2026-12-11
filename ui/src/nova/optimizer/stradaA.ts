@@ -47,8 +47,9 @@ export interface StradaAParams {
    * design's machine.sewThrough (rev 1999). Absent: TRIM_BASE (3).
    */
   sewThrough?: number;
-  /** Rev 2070: the engine starts a visit on span.from and ends it on span.to, on the centre; the judge measures the moves
-   *  from and to the nodes (default). false: the rails, as before (rev 2016, case 9). */
+  /** Rev 2071: the first visit of a column (span.underlay «column») starts on span.from, on the centre, and the judge
+   *  measures the move into it to the node (default); the other visits start on their first cover stitch, and every
+   *  visit ends on its last cover stitch, on the rails (rev 2016, case 9). false: the rails for every visit, as before. */
   centreEnds?: boolean;
   /**
    * Where two columns touch (m's group graph, k's letter map): a node on each column's centre line where `at` falls,
@@ -290,7 +291,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   const t0 = Date.now();
   // rev 1928: every continuous piece over the sewing within 1 mm (was 0.8 here, a margin: the real plan decides now)
   const OVER = p.over ?? 1;
-  // rev 2070: visits enter on span.from and leave on span.to, on the centre (0's engine); false: on the rails, as before
+  // rev 2071: a column's first visit enters on span.from, on the centre (0's engine, where its underlay starts); the others
+  // enter on the rails, and every visit leaves from the rails; false: on the rails, as before
   const CENTRE_ENDS = p.centreEnds ?? true;
   const FILL_MARGIN = p.fillMargin ?? FILL_MARGIN_BASE;
   const TRIM = p.sewThrough ?? TRIM_BASE;
@@ -868,22 +870,24 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     // short pieces at the two ends of a move (the thread's thickness around the column it leaves or meets) are pieces
     // of their own, within the limit
     let piece = 0, keys = new Set<string>(), jfCol: string | null = null, exitPt: [Vec2, Vec2] | null = null;
+    // rev 2071: the columns with a visit already sewn on this route (the next visit of one of them has no underlay)
+    const sewnCol = new Set<string>();
     const beaten = () => !!bound && (long.size > bound.long || (long.size === bound.long && under.size >= bound.under));
     if (beaten()) return null;
     const close = () => { if (piece > OVER + 1e-9) { for (const k of keys) long.add(k); if (beaten()) throw STOP; } piece = 0; keys = new Set(); };
     try {
     route.forEach((e, t) => {
-      // rev 2070 (with 0): a visit ends on span.to, on the centre (the engine goes back along the boundary row): the move
-      // leaves from the column's node, not from a rail (before: the rail nearest the move, rev 2016)
-      if (e.kind === "satin" && !e.hidden) { close(); jfCol = e.col!; const si = satIndex.get(e.col!), s = CENTRE_ENDS || si === undefined || sat[si].rings ? undefined : sat[si]; const end = e.line[e.line.length - 1]; if (s) { const ek = edgeDir(e); let v = exitCache[ek]; if (!v) { v = [proj(end, s.x), proj(end, s.y)]; exitCache[ek] = v; } exitPt = v; } else exitPt = null; return; }
+      // rev 2071 (Signor Poletti, with 0): every visit ends on its last cover stitch: the move leaves from the rail nearest
+      // it (rev 2016)
+      if (e.kind === "satin" && !e.hidden) { close(); jfCol = e.col!; sewnCol.add(e.col!); const si = satIndex.get(e.col!), s = si === undefined || sat[si].rings ? undefined : sat[si]; const end = e.line[e.line.length - 1]; if (s) { const ek = edgeDir(e); let v = exitCache[ek]; if (!v) { v = [proj(end, s.x), proj(end, s.y)]; exitCache[ek] = v; } exitPt = v; } else exitPt = null; return; }
       let l = e.line, exit: Vec2 | null = null;
       if (exitPt) { const nx = l.find((q) => d2(q, l[0]) > 0.05) ?? l[l.length - 1]; const r = d2(exitPt[0], nx) <= d2(exitPt[1], nx) ? exitPt[0] : exitPt[1]; l = [r, ...l.slice(1)]; if (l.length === 1) l.push(nx); e.exit = r; exit = r; }
       exitPt = null;
-      // case 9 (rev 2046): the move ends where the needle enters the next column, on the rail facing it. Rev 2070 (with
-      // 0): a visit starts on span.from, on the centre (with its column's underlay or none): the move ends on the node
+      // case 9 (rev 2046): the move ends where the needle enters the next column, on the rail facing it. Rev 2071 (with
+      // 0): the column's first visit (its underlay, «column») starts on span.from, on the centre: the move ends on the node
       let runs: { g: ReturnType<typeof geometry>; len: number }[] | null = null;
       const nx2 = route[t + 1];
-      if (!CENTRE_ENDS && nx2 && nx2.kind === "satin" && !nx2.hidden && l.length >= 2) {
+      if (nx2 && nx2.kind === "satin" && !nx2.hidden && !(CENTRE_ENDS && !sewnCol.has(nx2.col!)) && l.length >= 2) {
         const si = satIndex.get(nx2.col!), s = si === undefined || sat[si].rings ? undefined : sat[si];
         if (s) {
           // (rev 2016, 3) the engine's entry rail cannot be chosen: the worse of the two (the farther from the move) counts
