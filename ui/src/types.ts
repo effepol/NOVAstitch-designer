@@ -711,6 +711,7 @@ export interface SplitGroup {
    * overlapping in the corner. Missing: none.
    */
   laps?: [Vec2, Vec2][];
+  contourUnderlayId?: string; // the id of its contour underlay object, written when made (module m, rev 2151; missing: found by its shape)
 }
 
 export interface LessonState {
