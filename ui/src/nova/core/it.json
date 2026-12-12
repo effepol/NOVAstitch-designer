@@ -121,5 +121,12 @@
   "core.tech.title": "Rapporto tecnico",
   "core.tech.copy": "Copia",
   "core.tech.copied": "Rapporto copiato negli appunti.",
-  "core.tech.copy_failed": "Non è stato possibile copiare: seleziona il testo e copialo a mano."
+  "core.tech.copy_failed": "Non è stato possibile copiare: seleziona il testo e copialo a mano.",
+  "core.importJump.title": "Salto minimo dal file",
+  "core.importJump.many": "{n} oggetti hanno salto minimo {x} mm. Allineare ai valori del disegno?",
+  "core.importJump.one": "1 oggetto ha salto minimo {x} mm. Allinearlo ai valori del disegno?",
+  "core.importJump.range": "{n} oggetti hanno salto minimo da {min} a {max} mm. Allineare ai valori del disegno?",
+  "core.importJump.note": "Allineati, seguono la sezione Macchina del disegno (rasafilo sui salti oltre {trim} mm).",
+  "core.importJump.align": "Allinea",
+  "core.importJump.keep": "Tieni quelli del file"
 }

@@ -528,7 +528,7 @@
   "filum.dati.fusible_woven_interfacing_tear_away": "Teletta adesiva tessuta + strappabile",
   "filum.dati.heavy_cut_away": "Da tagliare pesante",
   "filum.dati.illustration": "Illustrazione",
-  "filum.dati.inkstitch_preset_hint": "I valori predefiniti di Ink/Stitch, da cui parte un nuovo disegno: punto più corto 0,1 mm, salti 3 mm, 700 ppm e 10 s per rasafilo / cambio colore.",
+  "filum.dati.inkstitch_preset_hint": "Il preset Ink/Stitch di NOVAstitch Designer, da cui parte un nuovo disegno: punto più corto 0,3 mm, salti 10 mm, 700 ppm e 10 s per rasafilo / cambio colore.",
   "filum.dati.knit_jersey": "Maglia / Jersey",
   "filum.dati.knockdown_circle": "Knockdown (cerchio)",
   "filum.dati.knockdown_rect": "Knockdown (rettangolo)",

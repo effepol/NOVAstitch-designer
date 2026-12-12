@@ -427,6 +427,12 @@ struct Builder<'a> {
 }
 
 impl Builder<'_> {
+    /// NOVAstitch (Signor Poletti, rev 1988 point 1, rev 2146): the general back-and-forth length (machine
+    /// section, base 0.7, presets) is at most 1 mm; an object's own length is used as written.
+    fn general_lock_length(&self) -> f64 {
+        self.m.lock_length.min(crate::locks::MAX_BACK_FORTH)
+    }
+
     /// The end lock at `at`, along the stitches sewn before it.
     fn tie_off(&mut self, at: Point, o: u32) {
         if !matches!(self.prev_ties, Ties::Both | Ties::End) {
@@ -435,7 +441,7 @@ impl Builder<'_> {
         let behind: Vec<Point> = self.out.iter().rev().filter(|s| s.is_stitch()).take(20).map(|s| s.pos()).collect();
         let behind = if behind.first().is_some_and(|p| p.dist(at) < 1e-6) { behind } else { std::iter::once(at).chain(behind).collect() };
         let l = self.prev_lock;
-        let (style, scale, length) = (l.end.unwrap_or(self.m.lock_end), l.end_scale.unwrap_or(self.m.lock_scale), l.end_length.unwrap_or(self.m.lock_length));
+        let (style, scale, length) = (l.end.unwrap_or(self.m.lock_end), l.end_scale.unwrap_or(self.m.lock_scale), l.end_length.unwrap_or(self.general_lock_length()));
         for p in crate::locks::lock_points(style, &behind, scale, length, true) {
             self.out.push(Stitch::new(p, flags::TIE, o));
             // a shape lock (arrow, star…) ends away from the lock point:
@@ -451,7 +457,7 @@ impl Builder<'_> {
         }
         let ahead: Vec<Point> = run.iter().take(20).map(|x| x.0).collect();
         let l = self.lock;
-        let (style, scale, length) = (l.start.unwrap_or(self.m.lock_start), l.start_scale.unwrap_or(self.m.lock_scale), l.start_length.unwrap_or(self.m.lock_length));
+        let (style, scale, length) = (l.start.unwrap_or(self.m.lock_start), l.start_scale.unwrap_or(self.m.lock_scale), l.start_length.unwrap_or(self.general_lock_length()));
         for p in crate::locks::lock_points(style, &ahead, scale, length, false) {
             if self.out.last().is_some_and(|s| s.pos().dist(p) < 1e-6) {
                 continue;

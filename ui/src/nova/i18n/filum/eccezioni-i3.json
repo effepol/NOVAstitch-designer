@@ -8,7 +8,8 @@
     "filum.finestre.ctrl_click": "nella finestra delle scorciatoie la riga «Pick one object inside a group» è di Alt-clic, non più di Ctrl-clic (Ctrl-clic aggiunge o toglie come Maiuscolo-clic; Signor Poletti, 03/12, correzioni della build 0.3.0-3, voce 2)",
     "filum.barre.drag_to_draw_shift_square": "il comando Arrotonda gli angoli sta in Tracciato ▸ Effetti, non direttamente in Tracciato (segnalazione del modulo w; Signor Poletti, 03/12, correzioni della build 0.3.0-3)",
     "filum.barre.pivot_for_rotating_and_scaling": "il perno vale per la rotazione; per la scalatura solo tenendo Alt (Canvas.tsx, trascinamento delle maniglie; segnalazione del modulo w; Signor Poletti, 03/12, correzioni della build 0.3.0-3)",
-    "filum.pannelli.not_stitched_hidden_or_covered": "senza la parentesi «(remove hidden stitching)»: «Togli la cucitura nascosta» è tolta, NOVAstitch cuce sempre tutto (Signor Poletti, contratto rev 2051)"
+    "filum.pannelli.not_stitched_hidden_or_covered": "senza la parentesi «(remove hidden stitching)»: «Togli la cucitura nascosta» è tolta, NOVAstitch cuce sempre tutto (Signor Poletti, contratto rev 2051)",
+    "filum.dati.inkstitch_preset_hint": "presentato come preset di NOVAstitch Designer (Ink/Stitch di base usa 0,1 mm) con i valori veri dei disegni nuovi: punto più corto 0,3 mm (Signor Poletti, rev 1988 punto 2) e salti 10 mm (rev 1891), in italiano e in inglese; scostamento voluto dal testo di Filum 0.2.1 (contratto rev 2138, testi approvati rev 2139)"
   },
   "_nota_schermate": "Eccezioni legate a una schermata (Architetto, 25/11): sulla schermata indicata la scritta «riferimento» di Filum 0.2.1 è ammessa come «oggi» (‹app› è il nome del programma). giro.mjs le legge.",
   "schermate": {
