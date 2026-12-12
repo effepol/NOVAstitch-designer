@@ -35,8 +35,8 @@ If the grid goes beyond the hoop, the panel shows: «The patch goes … mm beyon
 |---|---|---|---|
 | **Rows** | How many pieces up and down, the original included | 2 | 1 to 20 |
 | **Columns** | How many pieces across, the original included | 2 | 1 to 20 |
-| **Horizontal gap** | The space between the right edge of a piece and the left edge of the next | 5 mm | |
-| **Vertical gap** | The space between the bottom edge of a piece and the top edge of the one below | 5 mm | |
+| **Horizontal gap** | The space between the right edge of a piece and the left edge of the next | 5 mm | 2 mm or more |
+| **Vertical gap** | The space between the bottom edge of a piece and the top edge of the one below | 5 mm | 2 mm or more |
 | **Order of the pieces** | In what order the machine goes from one piece to the next | **Row by row** | **Row by row**, **Serpentine** |
 | **Colours** | How the colours are grouped | **One colour at a time across all pieces** | **One colour at a time across all pieces**, **One whole piece at a time** |
 

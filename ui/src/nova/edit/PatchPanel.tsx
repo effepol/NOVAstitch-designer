@@ -10,7 +10,7 @@ import { t, useLanguage } from "../core/i18n";
 import { Num, Row } from "../../components/ui";
 import { useStore } from "../../store";
 import type { PatchGroup, StitchDocument, Vec2 } from "../../types";
-import { colorChanges, GROUPINGS, ORDERS, type ColorGrouping } from "./patch";
+import { colorChanges, GROUPINGS, MIN_PATCH_GAP, ORDERS, type ColorGrouping } from "./patch";
 import { getDraft, onDraft, setDraft } from "./draft";
 import { LibraryPanel } from "./LibraryPanel";
 import "./texts";
@@ -130,11 +130,11 @@ export function PatchPanel() {
       <p className="hint">{t("f.patch.pieces", { n: draft.rows * draft.cols })}</p>
       <Row label={t("f.patch.gapX")}>
         <span data-nova-anchor="f.patch.gap">
-          <Num value={draft.gap[0]} unit="mm" step={0.5} onChange={(v) => gap(0, v)} />
+          <Num value={draft.gap[0]} unit="mm" step={0.5} min={MIN_PATCH_GAP} onChange={(v) => gap(0, v)} />
         </span>
       </Row>
       <Row label={t("f.patch.gapY")}>
-        <Num value={draft.gap[1]} unit="mm" step={0.5} onChange={(v) => gap(1, v)} />
+        <Num value={draft.gap[1]} unit="mm" step={0.5} min={MIN_PATCH_GAP} onChange={(v) => gap(1, v)} />
       </Row>
       <Row label={t("f.patch.order")}>
         <select className="select" value={draft.order} onChange={(e) => setDraft({ order: e.target.value as typeof draft.order })}>
