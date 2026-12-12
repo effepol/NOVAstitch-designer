@@ -10,6 +10,7 @@
 
 import type { DesignObject, Vec2 } from "../types";
 import type { TextSpec } from "./text";
+import { PROTECTIONS } from "../nova/font-creator/protect";
 
 // ---------------------------------------------------------------------------
 // settleTexts
@@ -289,7 +290,7 @@ const put = (o: DesignObject, k: Key, v: unknown) => ((o as unknown as Record<st
  * differs from the one its own spec generates (`base`), or — without a
  * generated letter to compare — from the default.
  */
-function userSet(o: DesignObject, base: DesignObject | undefined, k: Key): boolean {
+function setOnLetter(o: DesignObject, base: DesignObject | undefined, k: Key): boolean {
   if (base && (k === "start" || k === "end")) {
     // points relative to the letter: a letter the font's metrics moved still has the font's point
     const rel = (x: DesignObject) => {
@@ -300,6 +301,20 @@ function userSet(o: DesignObject, base: DesignObject | undefined, k: Key): boole
     return !same(k, rel(o), rel(base));
   }
   return !same(k, get(o, k), base ? get(base, k) : undefined);
+}
+
+/**
+ * NOVAstitch (Architect rev 2136): the font's protections on a lettering saved before rev 1988 point 6,
+ * as protect.ts writes them on every glyph: a forced lock on the last object of every letter (all of
+ * them: one lock on one letter is the user's) and the font's minimum jump on every object.
+ */
+function fontProtections(old: DesignObject[]): (o: DesignObject, k: Key) => boolean {
+  const last = new Map<number, DesignObject>();
+  for (const o of old) if (typeof o.text?.letter === "number") last.set(o.text.letter, o);
+  const lockOnEveryLast = last.size > 0 && [...last.values()].every((o) => o.forceLock === true);
+  const fontJump = old.every((o) => o.minJump === PROTECTIONS.minJump);
+  const lastOnes = new Set(last.values());
+  return (o, k) => (k === "forceLock" && lockOnEveryLast && lastOnes.has(o)) || (k === "minJump" && fontJump);
 }
 
 const firstPoint = (o: DesignObject): Vec2 | null => o.paths[0]?.nodes[0]?.p ?? null;
@@ -357,6 +372,10 @@ export function carryOver(old: DesignObject[], base: DesignObject[] | null, fres
   if (!old.length || !n) return out;
   const match = base ? matchMembers(old, base) : old.map(() => -1);
   const baseOf = (i: number) => (base && match[i] >= 0 ? base[match[i]] : undefined);
+  // NOVAstitch (rev 2136, with rev 1988 point 6): a lettering saved before still has the font's protections
+  // (protect.ts): not the user's, so they are not carried
+  const fontsOwn = fontProtections(old);
+  const userSet = (o: DesignObject, b: DesignObject | undefined, k: Key) => !fontsOwn(o, k) && setOnLetter(o, b, k);
   const sameLetters = !!base && base.length === n && old.length === n && match.every((j) => j >= 0);
   if (sameLetters) {
     old.forEach((o, i) => {
