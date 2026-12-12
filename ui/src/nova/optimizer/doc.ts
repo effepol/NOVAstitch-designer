@@ -128,18 +128,9 @@ export function linksOf(doc: StitchDocument): {
     if (isPassage(o) || (o.text && isLetterLink(o))) links.add(o.id);
   for (const g of doc.nova?.splitGroups ?? []) {
     const gg = groupGraph(doc, g.id);
-    let under: string | null = null;
-    if (gg?.underlay) {
-      const first = gg.underlay.path[0];
-      const o = doc.objects.find(
-        (x) =>
-          g.linkIds.includes(x.id) &&
-          x.stitch.type !== "satin" &&
-          x.paths[0]?.nodes[0] &&
-          dist(x.paths[0].nodes[0].p, first) < 1e-6,
-      );
-      if (o) under = o.id;
-    }
+    // rev 2151: the group's contour underlay is the object m's groupGraph names (from the group's contourUnderlayId,
+    // or by its shape in a group made before it), not one found here by its first point
+    const under = gg?.underlay?.id ?? null;
     for (const id of g.linkIds) if (id !== under) links.add(id);
     if (under) underlays.add(under);
   }
