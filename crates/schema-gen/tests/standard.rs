@@ -9,12 +9,16 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// effepol/nsd-format 836cbf1 (branch designer/ottimizzatore, draft PR #23: 825c175 merged over 6b713b0): one commit
-/// for both schemas (contract rev 2051, 2070, 2073, 2078/2079, 2093, 2094, 2096/2097). core.schema.json: the model without hidden-stitch removal (standard ec6d4b3), with
+/// effepol/nsd-format c444ec0 (branch designer/r-motore-contorno): 836cbf1 and only nova.splitGroups[].contourUnderlayId more
+/// (module m, contract rev 2150/2151: the group names its contour underlay object). 836cbf1 (branch designer/ottimizzatore,
+/// draft PR #23: 825c175 merged over 6b713b0) for the rest (contract rev 2051, 2070, 2073, 2078/2079, 2093, 2094, 2096/2097).
+/// core.schema.json: the model without hidden-stitch removal (standard ec6d4b3), with
 /// the satin visits (rev 1908–1911), their underlay "column" (rev 2070) and the sparse passage span.sparse (rev 2093), without the jump fields (they come
 /// back with module 0's #335); nsd.schema.json: the optimizer's coverMinWidth in nova.optimizer (as 78c125f) and
 /// optimizeRuns, «Optimise running and triple stitch too» (rev 2078), and hiddenAlongLines / hiddenAlongOtherLines (rev 2094, 2096/2097).
-pub const NSD_FORMAT_COMMIT: &str = "836cbf14ec21d06707372bf06873a7214efe5dca";
+/// The way of this pin: c444ec0 now; 560b1ed when #335 comes into r-motore (the jumps and this field); 3317edc when the
+/// program has the presets.
+pub const NSD_FORMAT_COMMIT: &str = "c444ec010e4db3fe570fc3c5394427d3d57755d9";
 const NSD_FORMAT_URL: &str = "https://github.com/effepol/nsd-format.git";
 
 fn root() -> PathBuf {
