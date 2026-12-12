@@ -2432,6 +2432,8 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
     overlap: tidyNumber(overlap),
     ...(params.laps?.length ? { laps: params.laps } : {}),
     ...(params.underlay ? { underlay: params.underlay } : {}),
+    // which object is its contour underlay (rev 2150-2151): found by this, not by its shape, whatever the fabric
+    ...(contour.length > 1 ? { contourUnderlayId: final[0].id } : {}),
   };
   const others = out.nova?.splitGroups ?? [];
   const at = others.findIndex((x) => x.id === record.id);
