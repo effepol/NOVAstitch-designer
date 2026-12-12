@@ -149,7 +149,7 @@ const TOL = 0.9; // a column's end this close to another's middle cuts it there
 const RUNLEN = 2; // mm: the longest stitch of a passage
 const JOINT = 0.35; // at a joint the visit sewn first reaches one row past it
 const FILO = 0.2; // mm: a sewn column covers its outline and the thread's thickness around it (metro «trifilo», rev 1927)
-const W = { trim: 1e5, jump: 1e3, sight: 100, sparse: 50 };
+const W = { trim: 1e5, jump: 1e3, sight: 100, sparse: 50, over: 1e7 };
 /** Rev 2093: under this length (mm) a piece over a column already sewn stays straight stitch (within OVER). */
 const SPARSE_MIN = 1;
 const REPAIR_BASE = 400; // walks judged at most per round by the repair (a number, never a time: rev 1995)
@@ -989,7 +989,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     if (c.trim) return { ...c, kind: "trim", cost: W.trim + c.w + inner };
     if (c.w < 1e-6) return { ...c, kind: "same", cost: inner };
     const over = LATE.has(c.key);
-    if (over && c.w > OVER) return { ...c, kind: "overNo", cost: W.trim + c.w + inner };
+    if (over && c.w > OVER) return { ...c, kind: "overNo", cost: W.over + c.w + inner };
     // rev 2093: a move the judge found with a piece sewn sparse over a column: between covered and in sight
     if (!over && LATE.has(`r:${c.key}`)) return { ...c, kind: "sparse", cost: W.sparse + c.w + inner };
     const ok = !!c.cov && !over;
@@ -1565,6 +1565,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   // for s (velocità): per round, the try its walk came from and its criterion; where the best was found
   const roundsLog: { round: number; try: number; key: number[]; best: boolean }[] = [];
   const lastLate = new Map<string, number>(), MEM = p.memory ?? 1, STALL = p.stall ?? STALL_BASE;
+  const overEver = new Set<string>();
   for (let r = 0; r < (p.rounds ?? ROUNDS_BASE); r++) {
     const s = solve(LATE);
     all.push(s);
@@ -1576,8 +1577,10 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     if (!s.late.length && !s.sparse.length) break;
     for (const k of s.late) lastLate.set(k, r);
     for (const k of s.sparse) lastLate.set(`r:${k}`, r);
+    for (const e of s.route) if (e.kind === "overNo") overEver.add(e.key!);
     LATE.clear();
     for (const [k, at] of lastLate) if (r - at < MEM) LATE.add(k);
+    for (const k of overEver) LATE.add(k);
   }
   timing.rounds = rounds;
   timing.solve = Date.now() - t2;
