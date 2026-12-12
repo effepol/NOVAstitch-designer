@@ -919,20 +919,23 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   // rev 2090–2092 (Signor Poletti, prove 1b and 2b): along a running or triple line sewn after, a move may follow the
   // line (covered, rule rev 2059), not only go straight from node to node: from each node up to TRIM from the line
   // (straight to its nearest point), along the line, to another such node. Case A, an option (alongLines, on by
-  // default): longer than «Cucitura dritta fino a»; off, up to it as any move
+  // default): longer than «Cucitura dritta fino a»; off, up to it as any move.
+  // Rev 2169 (Signor Poletti, case 20): the thread's fills are such nodes too, entered FILL_SE inside where the line
+  // comes nearest (up to TRIM); and the thread's own open lines in this route are such lines, covering the move only
+  // if the route sews the line after it (its piece, as a column sewn after: else the move is late, priced as one).
+  // The line stays sewn whole: the move only runs hidden under it
   {
     const ALONG = (p.alongLines ?? true) && (p.alongOtherLines ?? true);
     let added = 0;
-    later.forEach((l, li) => {
-      if (!l.line || l.line.length < 2) return;
-      const P = l.line, cum = [0];
+    type At = { j: number; e: Vec2; s: number; d: number; from?: Vec2; inner?: number };
+    const bbOfPl = (P: Vec2[]) => P.reduce<[number, number, number, number]>((b, q) => [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[0]), Math.max(b[3], q[1])], [Infinity, Infinity, -Infinity, -Infinity]);
+    const hubBox = hubs.map((f) => bbOfPl(f.rings.flat()));
+    const along = (P: Vec2[], bb: [number, number, number, number], keyOf: (u: number, v: number) => string, own: { sid: number; ends: number[] } | null) => {
+      const cum = [0];
       for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + d2(P[i - 1], P[i]));
       const closed = d2(P[0], P[P.length - 1]) < 1e-9, total = cum[cum.length - 1];
-      const at: { j: number; e: Vec2; s: number; d: number }[] = [];
-      for (let j = 0; j < N; j++) {
-        if (isHub(j)) continue;
-        const q = nodes[j].p;
-        if (q[0] < l.bb[0] - TRIM || q[0] > l.bb[2] + TRIM || q[1] < l.bb[1] - TRIM || q[1] > l.bb[3] + TRIM) continue;
+      /** The point of the line nearest q, its distance and its position along the line. */
+      const nearOn = (q: Vec2): { e: Vec2; s: number; d: number } => {
         let bd = Infinity, be: Vec2 = P[0], bs = 0;
         for (let i = 1; i < P.length; i++) {
           const a = P[i - 1], b = P[i], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy;
@@ -940,29 +943,73 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
           const e: Vec2 = [a[0] + u * dx, a[1] + u * dy], dd = d2(q, e);
           if (dd < bd) (bd = dd), (be = e), (bs = cum[i - 1] + u * Math.sqrt(L2));
         }
-        if (bd <= TRIM) at.push({ j, e: be, s: bs, d: bd });
+        return { e: be, s: bs, d: bd };
+      };
+      const at: At[] = [];
+      for (let j = 0; j < N; j++) {
+        if (isHub(j)) continue;
+        const q = nodes[j].p;
+        if (q[0] < bb[0] - TRIM || q[0] > bb[2] + TRIM || q[1] < bb[1] - TRIM || q[1] > bb[3] + TRIM) continue;
+        const n = nearOn(q);
+        if (n.d <= TRIM) at.push({ j, ...n });
       }
+      // rev 2169: the thread's fills: along the line, the stretches within TRIM of the fill (its entry FILL_SE inside);
+      // on each, its two ends and its nearest point (a fill entered and left by the same line, at two places: its S and E
+      // apart)
+      const atH: At[] = [];
+      const SAMPLE = 0.5;
+      hubs.forEach((f, fi) => {
+        const hb = hubBox[fi];
+        if (hb[0] > bb[2] + TRIM || hb[2] < bb[0] - TRIM || hb[1] > bb[3] + TRIM || hb[3] < bb[1] - TRIM) return;
+        const samples: { e: Vec2; s: number }[] = [];
+        for (let i = 1; i < P.length; i++) {
+          const a = P[i - 1], b = P[i], L = cum[i] - cum[i - 1], m = Math.max(1, Math.ceil(L / SAMPLE));
+          for (let k = i === 1 ? 0 : 1; k <= m; k++) samples.push({ e: [a[0] + ((b[0] - a[0]) * k) / m, a[1] + ((b[1] - a[1]) * k) / m], s: cum[i - 1] + (L * k) / m });
+        }
+        const atOf = (x: { e: Vec2; s: number }): At => { const b = entryOf(x.e, f.rings); return { j: f.h, e: x.e, s: x.s, d: d2(x.e, b), from: b, inner: d2(b, nodes[f.h].p) }; };
+        let run: At[] = [];
+        const flush = () => {
+          if (!run.length) return;
+          const near = run.reduce((m, x) => (x.d < m.d ? x : m), run[0]);
+          for (const x of [run[0], near, run[run.length - 1]]) if (!atH.some((y) => y.j === x.j && Math.abs(y.s - x.s) < SAMPLE - 1e-9)) atH.push(x);
+          run = [];
+        };
+        for (const x of samples) { const a = atOf(x); if (a.d <= TRIM) run.push(a); else flush(); }
+        flush();
+      });
       // the line from position s1 to s2 (closed: the shorter way round)
       const piece = (s1: number, s2: number): Vec2[] => {
         const fwd = (a: number, b: number) => { const out: Vec2[] = []; for (let i = 0; i < P.length; i++) if (cum[i] > a + 1e-9 && cum[i] < b - 1e-9) out.push(P[i]); return out; };
         if (s1 <= s2) { if (!closed || s2 - s1 <= total - (s2 - s1)) return fwd(s1, s2); return [...fwd(s2, total)].reverse().concat([...fwd(0, s1)].reverse()); }
         return [...piece(s2, s1)].reverse();
       };
-      for (let x = 0; x < at.length; x++) for (let y = x + 1; y < at.length; y++) {
-        const A = at[x], B = at[y];
-        if (A.j === B.j) continue;
-        const pl: Vec2[] = [nodes[A.j].p, A.e, ...piece(A.s, B.s), B.e, nodes[B.j].p].filter((q, i, a) => i === 0 || d2(q, a[i - 1]) > 1e-9);
-        if (pl.length < 2) continue;
+      const pair = (A: At, B: At) => {
+        if (A.j === B.j) return;
+        // the line's own two ends: that is its piece, walked hidden as before
+        if (own && own.ends.includes(A.j) && own.ends.includes(B.j)) return;
+        // rev 2169: a node within TRIM of a fill has its straight move to it (rev 1922): no way along a line between them
+        const near = (X: At, Y: At) => { if (!X.from || Y.from) return false; const f = hubs.find((h) => h.h === X.j)!, q = nodes[Y.j].p; return d2(q, entryOf(q, f.rings)) <= TRIM; };
+        if (near(A, B) || near(B, A)) return;
+        const pl: Vec2[] = [A.from ?? nodes[A.j].p, A.e, ...piece(A.s, B.s), B.e, B.from ?? nodes[B.j].p].filter((q, i, a) => i === 0 || d2(q, a[i - 1]) > 1e-9);
+        if (pl.length < 2) return;
         const w = pl.reduce((s, q, i) => (i ? s + d2(pl[i - 1], q) : 0), 0);
-        if (w <= TRIM || (!ALONG && w > TRIM)) continue; // up to TRIM the straight moves are there already
-        // covered: the stretches on and off the line as any move, the way along it covered by the line
+        if (w <= TRIM || (!ALONG && w > TRIM)) return; // up to TRIM the straight moves are there already
+        // covered: a later thread's line, the stretches on and off the line as any move, the way along it covered by
+        // the line; the thread's own line covers it if sewn after it (the stretches off it, within TRIM, as any move)
         let cov: number[][] | null = [];
-        for (let i = 1; i < pl.length && cov; i++) { const c = covers(pl[i - 1], pl[i]); cov = c ? [...cov, ...c] : null; }
-        const u = Math.min(A.j, B.j), v = Math.max(A.j, B.j);
-        baseConns.push({ u, v, w, key: `a${li}-${u}-${v}`, pl: u === A.j ? pl : [...pl].reverse(), cov });
+        if (own) cov = [[own.sid]];
+        else for (let i = 1; i < pl.length && cov; i++) { const c = covers(pl[i - 1], pl[i]); cov = c ? [...cov, ...c] : null; }
+        const u = Math.min(A.j, B.j), v = Math.max(A.j, B.j), inner = (A.inner ?? 0) + (B.inner ?? 0);
+        const tag = (X: At) => (X.from ? `@${X.s.toFixed(2)}` : "");
+        baseConns.push({ u, v, w, key: keyOf(u, v) + (A.from || B.from ? (u === A.j ? tag(A) + tag(B) : tag(B) + tag(A)) : ""), pl: u === A.j ? pl : [...pl].reverse(), cov, ...(A.from || B.from ? { inner } : {}) });
         added++;
-      }
-    });
+      };
+      for (let x = 0; x < at.length; x++) for (let y = x + 1; y < at.length; y++) pair(at[x], at[y]);
+      for (const H of atH) for (const A of at) pair(A, H);
+      for (let x = 0; x < atH.length; x++) for (let y = x + 1; y < atH.length; y++) pair(atH[x], atH[y]);
+    };
+    later.forEach((l, li) => { if (l.line && l.line.length >= 2) along(l.line, l.bb, (u, v) => `a${li}-${u}-${v}`, null); });
+    if (ALONG) for (const sg of segs) if (sg.line && !sg.ring && sg.pl.length >= 2) along(sg.pl, bbOfPl(sg.pl), (u, v) => `o${sg.sid}-${u}-${v}`, { sid: sg.sid, ends: [sg.u, sg.v] });
     timing.alongLines = added;
   }
   // the contacts: the move between the two columns' nodes, whatever its length (inside both columns)
