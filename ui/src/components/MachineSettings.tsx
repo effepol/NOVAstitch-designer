@@ -128,7 +128,8 @@ export function MachineSettings() {
             )}
             {[m.lockStart, m.lockEnd].includes("backForth") && (
               <Row label={t("filum.pannelli.lock_length")} title={t("filum.pannelli.length_of_the_back_and")}>
-                <Num value={m.lockLength ?? 0.7} unit="mm" step={0.1} min={0.2} max={3} onChange={(v) => up({ lockLength: v })} />
+                {/* NOVAstitch (rev 1988 point 1): at most 1 mm (Filum: 3) */}
+                <Num value={m.lockLength ?? 0.7} unit="mm" step={0.1} min={0.2} max={1} onChange={(v) => up({ lockLength: v })} />
               </Row>
             )}
           </>

@@ -35,8 +35,8 @@ Se la griglia esce dal telaio, nel pannello compare: «La griglia di toppe esce 
 |---|---|---|---|
 | **Righe** | Quanti pezzi in verticale, compreso l'originale | 2 | da 1 a 20 |
 | **Colonne** | Quanti pezzi in orizzontale, compreso l'originale | 2 | da 1 a 20 |
-| **Distanza orizzontale** | Lo spazio tra il bordo destro di un pezzo e il bordo sinistro del successivo | 5 mm | |
-| **Distanza verticale** | Lo spazio tra il bordo in basso di un pezzo e il bordo in alto di quello sotto | 5 mm | |
+| **Distanza orizzontale** | Lo spazio tra il bordo destro di un pezzo e il bordo sinistro del successivo | 5 mm | da 2 mm in su |
+| **Distanza verticale** | Lo spazio tra il bordo in basso di un pezzo e il bordo in alto di quello sotto | 5 mm | da 2 mm in su |
 | **Ordine dei pezzi** | In che ordine la macchina passa da un pezzo all'altro | **Per righe** | **Per righe**, **A serpentina** |
 | **Colori** | Come si raggruppano i colori | **Un colore alla volta su tutti i pezzi** | **Un colore alla volta su tutti i pezzi**, **Un pezzo intero alla volta** |
 

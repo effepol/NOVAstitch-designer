@@ -1871,12 +1871,19 @@ pub fn satin_span(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::Fab
     if under == SpanUnderlay::Column {
         let fc = point_along(&c, fa);
         let u = column_underlay(&geo, p, fabric, fa, forward);
+        // NOVAstitch (rev 2130/2131): from a head, the underlay starts on the rail there and ends where
+        // it ends, with no stitch to the centre of the head and back
+        let from_head = fa.s <= END || fa.s >= total - END;
         if !u.is_empty() {
-            push(&mut run, fc, flags::UNDERLAY);
+            if !from_head {
+                push(&mut run, fc, flags::UNDERLAY);
+            }
             for (q, f) in u {
                 push(&mut run, q, f);
             }
-            push(&mut run, fc, flags::UNDERLAY);
+            if !from_head {
+                push(&mut run, fc, flags::UNDERLAY);
+            }
         }
     }
     if own_underlay {
@@ -2124,8 +2131,12 @@ fn column_underlay(geo: &SatinGeometry, p: &SatinParams, fabric: &crate::model::
     // out and back: a centre walk an even number of times
     let mut q = p.clone();
     q.center_walk_repeats = q.center_walk_repeats.max(1).div_ceil(2) * 2;
+    // NOVAstitch (rev 2130/2131, measured by r): a part shorter than one row of cover (the head behind a
+    // `from` on it) has no row of its own: no underlay there and back across it
+    let row = (p.spacing * fabric.density_scale).max(0.1);
+    let long_enough = |g: &SatinGeometry| centre(g).last().is_some_and(|x| x.1.s >= row);
     for part in [away, ahead] {
-        if !part.sections.is_empty() {
+        if !part.sections.is_empty() && long_enough(&part) {
             underlay(&part, &q, which, passes, &mut run, fabric.density_scale);
         }
     }

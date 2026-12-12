@@ -4,11 +4,13 @@
 
 import { check, done } from "../core/testkit";
 import { useStore, emptyDoc } from "../../store";
-import type { DesignObject, StitchDocument } from "../../types";
+import { readFileSync } from "node:fs";
+import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { getCommand, runCommand } from "../core/commands";
 import { on } from "../core/events";
 import { defaultSatin, objectBounds, unionBoxes } from "../../lib/geometry";
-import { colorChanges, patchGroups } from "./patch";
+import { colorChanges, MIN_PATCH_GAP, patchGroups } from "./patch";
+import { getDraft } from "./draft";
 import { installPatch } from "./install";
 
 const s = () => useStore.getState();
@@ -181,6 +183,20 @@ runCommand("f.patch.create", { sourceIds: ["nothing"], rows: 2, cols: 2, gap: [5
 runCommand("f.patch.create", { sourceIds: ["A"], rows: 1, cols: 1, gap: [5, 5], order: "rows", colorGrouping: "byCopy" });
 runCommand("f.patch.create", { sourceIds: ["C"], rows: 2, cols: 2, gap: [5, 5], order: "rows", colorGrouping: "byCopy" });
 check(s().past.length === past, "unknown sources, 1×1, or a source already in a patch: no change, no undo step");
+
+// NOVAstitch (Architect, 11/12): the gap between patches is at least 2 mm, X and Y, whoever asks
+// (the panel, a file, the Assistito): 0, a negative gap or anything under 2 mm is refused
+check(MIN_PATCH_GAP === 2, "the smallest gap is 2 mm");
+s().setDoc(design([rect("G", 10, 10, 40, 30)]));
+past = s().past.length;
+for (const g of [[0, 5], [5, 0], [-3, 5], [5, -1], [1.99, 5], [5, 1.9]] as Vec2[])
+  runCommand("f.patch.create", { sourceIds: ["G"], rows: 1, cols: 2, gap: g, order: "rows", colorGrouping: "byCopy" });
+check(s().past.length === past && patchGroups(doc()).length === 0, "a gap under 2 mm (0 and negative included): no change, no undo step");
+runCommand("f.patch.create", { sourceIds: ["G"], rows: 1, cols: 2, gap: [2, 2], order: "rows", colorGrouping: "byCopy" });
+check(s().past.length === past + 1 && patchGroups(doc()).length === 1, "a gap of exactly 2 mm is accepted");
+const panel = readFileSync(`${process.cwd()}/src/nova/edit/PatchPanel.tsx`, "utf8");
+check((panel.match(/<Num value=\{draft\.gap\[[01]\]\} unit="mm" step=\{0\.5\} min=\{MIN_PATCH_GAP\}/g) ?? []).length === 2, "the panel's «Spazio X» and «Spazio Y» stop at 2 mm, typed or with the arrows");
+check(getDraft().gap[0] === 5 && getDraft().gap[1] === 5, "the default gap stays 5 mm");
 
 offEv();
 offInstall();

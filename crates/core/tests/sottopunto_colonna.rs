@@ -103,7 +103,9 @@ fn the_underlay_starts_and_ends_at_from_first_the_part_away_from_the_visits_way(
         let run = sewn(&visit(&c, from, to, SpanUnderlay::Column));
         let f = pt(from, 0.0);
         let u = under(&run);
-        assert!(near(run[0].0, f) && near(u[0], f) && near(*u.last().unwrap(), f), "{from} {to}: {:?} {:?}", run[0], u.last());
+        // from the middle: at `from` and back to it; from a head: on the rail (rev 2131, below)
+        let on_head = from == 0.0 || from == 50.0;
+        assert!(on_head || (near(run[0].0, f) && near(u[0], f) && near(*u.last().unwrap(), f)), "{from} {to}: {:?} {:?}", run[0], u.last());
         // all the underlay before the cover
         let first_cover = run.iter().position(|q| q.1 & OFF == 0).unwrap();
         assert!(run[first_cover..].iter().all(|q| q.1 & flags::UNDERLAY == 0), "{from} {to}");
@@ -231,3 +233,60 @@ fn the_value_column_is_read_and_written_own_and_none_as_before() {
     assert_eq!(s.underlay, SpanUnderlay::Own);
 }
 
+
+/// NOVAstitch (module 0, Architect rev 2130/2131, measured by r): a visit whose `from` is on a head
+/// (the middle of the head, as the tour puts it) has nothing of the column behind it: no underlay
+/// out and back across the head, and no stitch to the centre and back. The underlay starts on the
+/// rail at that head and ends where it ends; the cover then starts on its first row as before.
+/// A part of the column shorter than one row of cover gets no underlay of its own.
+#[test]
+fn from_a_head_the_underlay_starts_and_ends_on_the_rail_and_never_goes_across_the_head_and_back() {
+    let w = 4.0;
+    for (name, p) in [
+        ("centre", SatinParams::default()),
+        ("contour", SatinParams { underlay_auto: false, center_walk: false, contour_underlay: true, zigzag_underlay: false, ..SatinParams::default() }),
+        ("zig-zag", SatinParams { underlay_auto: false, center_walk: false, contour_underlay: false, zigzag_underlay: true, ..SatinParams::default() }),
+    ] {
+        let c = column_w(w, p);
+        for (from, to) in [(0.0, 25.0), (50.0, 25.0), (0.0, 50.0)] {
+            let run = sewn(&visit(&c, from, to, SpanUnderlay::Column));
+            let f = pt(from, 0.0);
+            let u = under(&run);
+            assert!(!u.is_empty(), "{name} {from} {to}: an underlay");
+            // the first stitch of the visit is the first of the underlay
+            assert!(near(run[0].0, u[0]) && (u[0].x - from).abs() < 1.0, "{name} {from} {to}: starts at {:?}", u[0]);
+            // a centre walk is on the centre by itself; any other underlay never touches the centre of the
+            // head, and starts and ends on a rail
+            if name != "centre" {
+                let rail = |q: &Point| q.y.abs() > 0.5;
+                assert!(u.iter().all(|q| q.dist(f) > 0.3), "{name} {from} {to}: a stitch to the centre of the head {u:?}");
+                assert!(rail(&u[0]) && rail(u.last().unwrap()), "{name} {from} {to}: {:?} … {:?}", u[0], u.last());
+            }
+            // no little walk out and back behind the head: every underlay stitch is at least 0.1 mm long
+            // or a turn of the walk at the far end
+            let back_at_head = u.windows(3).filter(|s| (s[0].x - from).abs() < 0.3 && near(s[0], s[2]) && s[0].dist(s[1]) < 1.0).count();
+            assert!(back_at_head == 0, "{name} {from} {to}: out and back at the head");
+            // across the head at most once (the contour closing), never there and back
+            let across = u.windows(2).filter(|s| (s[0].x - from).abs() < 0.3 && (s[1].x - from).abs() < 0.3 && s[0].y * s[1].y < 0.0).count();
+            assert!(across <= 1, "{name} {from} {to}: across the head {across} times");
+            // the cover as before: whole, after the underlay
+            let first_cover = run.iter().position(|q| q.1 & OFF == 0).unwrap();
+            assert!(run[first_cover..].iter().all(|q| q.1 & flags::UNDERLAY == 0), "{name} {from} {to}");
+            let (lo, hi) = reach(&u);
+            assert!(lo < 1.0 && hi > 49.0, "{name} {from} {to}: the whole column {lo} {hi}");
+        }
+    }
+}
+
+/// From a point less than a row from a head, the little part behind it gets no underlay either.
+#[test]
+fn a_part_shorter_than_one_row_gets_no_underlay() {
+    let c = wide();
+    let row = SatinParams::default().spacing * Fabric::Cotton.profile().density_scale;
+    let from = row * 0.5;
+    let run = sewn(&visit(&c, from, 25.0, SpanUnderlay::Column));
+    let u = under(&run);
+    // nothing goes behind `from` towards the head and back
+    let behind = u.iter().filter(|q| q.x < from - 1e-6).count();
+    assert!(behind <= 2, "{behind} stitches behind from: {u:?}");
+}
