@@ -69,6 +69,11 @@ Between two stitch runs (within an object or from one object to the next):
   by default) is **sewn through**;
 - a gap between the two, from one object to the next, is sewn through when
   what is sewn later covers it, and cut when it would show;
+- **jumps without trim** (NOVAstitch, machine settings `jumpUpTo`, off by
+  default): a connection from one object to the next that would be cut is a
+  jump without a trim up to `jumpUpTo`, also over the trim distance; up to
+  `jumpLockOver` it has no locks, a longer one is locked before and after.
+  Within an object, and a link chosen by hand, nothing changes;
 - after a **force lock**, the next connection follows the same rules (if it
   is cut, the forced lock is its only lock);
 - **trim after** / **stop after** on an object: always cut after it (and stop);
@@ -155,6 +160,7 @@ next row).
 | Trim as 3 jumps | fixed (`TRIM_AT = 3`) | `crates/formats/src/dst.rs` |
 | Trim distance | 10 mm | machine settings `trimDistance`, object `minJump`; for new designs, the user's base values |
 | Sew-through length | 3 mm | machine settings `sewThrough`; for new designs, the user's base values |
+| Jumps without trim | off (0) | machine settings `jumpUpTo`, `jumpLockOver` |
 | Link join stitch | 2.5 mm | `crates/core/src/assemble.rs` `JOIN_STITCH` |
 | Lock stitches | on, half stitch, 100 %, 0.7 mm | machine settings `ties`, `lockStart`, `lockEnd`, `lockScale`, `lockLength` |
 | Minimum stitch | 0.3 mm | machine settings `minStitch`, object `minStitch` |
@@ -176,3 +182,4 @@ pull request, in the same change that makes it (Architect, 25/11).
 | 08/12/2026 | A satin in several visits (`span`, `visitOf`, new): the visits cut the whole column's cover at the rows; without them nothing changes | #337 |
 | 08/12/2026 | A fill's start on its outline counts on every side (before: only the top and left edges); elsewhere nothing changes | #340 |
 | 09/12/2026 | A fill with E is sewn by sections, as Ink/Stitch's path, its last row ending beside E (before: all rows from S, then a travel to E over them, up to 31 mm on a 30×20 rectangle); a fill without E is unchanged | #345 |
+| 11/12/2026 | Jumps without trim between objects, off by default (`jumpUpTo`, `jumpLockOver`, new; nothing changes while they are 0) | #335 |
