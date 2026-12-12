@@ -100,6 +100,10 @@ fn along(path: &[Point], d: f64) -> Point {
     path[path.len() - 1]
 }
 
+/// NOVAstitch (Signor Poletti, rev 1988 point 1, rev 2146): the longest back-and-forth step (mm) of the
+/// general setting (the machine section, its base and the presets). An object's own lock is sewn as written.
+pub const MAX_BACK_FORTH: f64 = 1.0;
+
 /// The lock stitches at `path[0]` (see the module docs), without the lock
 /// point itself where the path already holds it.
 pub fn lock_points(style: LockStyle, path: &[Point], scale_pct: f64, length_mm: f64, end: bool) -> Vec<Point> {

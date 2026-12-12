@@ -1,4 +1,5 @@
 import { runImportSteps } from "../nova/core/registry";
+import { askImportMinJump } from "../nova/core/importMinJump";
 import { replaceAction } from "../nova/core/actionReplacement";
 import { withNewDesignLocks } from "../nova/core/newDesign";
 import { withMachineBase } from "../nova/core/machineBase";
@@ -115,6 +116,10 @@ async function handleBytes(name: string, path: string | null, bytes: Uint8Array,
       doc = await withSvgTexts(r.document, r.texts ?? []);
       // NOVAstitch (03/12): the import steps the modules register (nova/core/registry); none: as before
       doc = { ...doc, objects: runImportSteps(doc.objects, { format: "svg", doc }) };
+      // NOVAstitch (rev 1988 point 7): a minimum jump from the file: «Align with the design's values?» first,
+      // so that «Align» is one step with the import; the design is this one, or the file's when it opens as new
+      const own = mode === "launch" || (mode === "open" && !s.doc.objects.length);
+      doc = { ...doc, objects: await askImportMinJump(doc.objects, (own ? doc : s.doc).machine?.trimDistance ?? 10) };
       warnings = r.warnings;
       doc.name = name.replace(/\.[^.]+$/, "");
     } else if (ext === "filum" || ext === "json") {

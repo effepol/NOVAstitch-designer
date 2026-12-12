@@ -411,6 +411,21 @@ function endsOf(o: DesignObject): [Vec2, Vec2] {
 }
 
 /**
+ * Whether `first`, the group's first object in the design's order, is its contour underlay. A group
+ * that names it (contourUnderlayId, rev 2150-2151): that object, and only while it is the first; an
+ * id no object has: none, its shape is not looked at. A group from before: by its shape, as before:
+ * the contour made with the fabric's threshold (#329 of m), and the whole contour (W = 0) of a group
+ * made before #329, tried when the first does not match.
+ */
+function isGroupContour(doc: StitchDocument, g: SplitGroup, first: DesignObject): boolean {
+  if (g.contourUnderlayId !== undefined) return first.id === g.contourUnderlayId;
+  const base = { ...defaultStitch("satin"), ...newObjectDefaults(doc).satin, ...(commonSettings(doc, g) ?? g.stitch) } as SatinParams;
+  const W = contourWidth(base, handUnderlayOf(doc, g).handUnderlay, doc.fabric);
+  const path = first.paths[0]?.nodes.map((n) => n.p) ?? [];
+  return isContourOf(g.source, path, W) || (W !== 0 && isContourOf(g.source, path, 0));
+}
+
+/**
  * The graph of a «Dividi e dirigi» group as it is in the design (for module r): its pieces
  * (the satins, in the design's order), the joints and the parts standing apart as sequence()
  * sees them, its start and end, the contour underlay sewn first, and how it is sewn today
@@ -425,12 +440,7 @@ export function groupGraph(doc: StitchDocument, groupId: string): GroupGraph | n
   if (!satins.length) return null;
   const graph = pieceGraph(satins.map((o) => ({ id: o.id, rails: railsOf(o) })));
   const first = objects[0];
-  // the contour underlay is made with the fabric's threshold (#329 of m): the same width here; a group made before
-  // #329 has the whole contour (W = 0), tried when the first does not match
-  const base = { ...defaultStitch("satin"), ...newObjectDefaults(doc).satin, ...(commonSettings(doc, g) ?? g.stitch) } as SatinParams;
-  const W = contourWidth(base, handUnderlayOf(doc, g).handUnderlay, doc.fabric);
-  const path = first.paths[0]?.nodes.map((n) => n.p) ?? [];
-  const contour = first.stitch.type !== "satin" && (isContourOf(g.source, path, W) || (W !== 0 && isContourOf(g.source, path, 0)));
+  const contour = first.stitch.type !== "satin" && isGroupContour(doc, g, first);
   const steps: Step[] = [];
   objects.forEach((o, k) => {
     if (o.stitch.type === "satin") steps.push({ kind: "satin", id: o.id, reverse: !!(o.stitch as SatinParams).reverse });
@@ -441,7 +451,7 @@ export function groupGraph(doc: StitchDocument, groupId: string): GroupGraph | n
     ...graph,
     start: g.start ?? endsOf(first)[0],
     end: g.end ?? endsOf(objects[objects.length - 1])[1],
-    ...(contour ? { underlay: { path: first.paths[0].nodes.map((n) => n.p) } } : {}),
+    ...(contour ? { underlay: { path: first.paths[0].nodes.map((n) => n.p), id: first.id } } : {}),
     steps,
   };
 }

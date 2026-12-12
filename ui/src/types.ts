@@ -521,6 +521,12 @@ export interface MachineSettings {
   /** NOVAstitch (contract rev 1891): a connection nobody chose is sewn through up to this (mm) always,
    *  up to trimDistance when covered; unset: 3 mm (Filum: 2 mm, fixed). */
   sewThrough?: number;
+  /** NOVAstitch (contract rev 1906 / 1907): a connection nobody chose between two objects, that would be
+   *  trimmed, is a jump without a trim up to this (mm); unset or 0: off. Value from module r's calculation. */
+  jumpUpTo?: number;
+  /** NOVAstitch (contract rev 1907): such a jump up to this (mm) has no lock stitches, a longer one is
+   *  locked; unset or 0: every one locked. */
+  jumpLockOver?: number;
   ties: boolean;
   lockStart?: LockStyle;
   lockEnd?: LockStyle;
@@ -711,6 +717,7 @@ export interface SplitGroup {
    * overlapping in the corner. Missing: none.
    */
   laps?: [Vec2, Vec2][];
+  contourUnderlayId?: string; // the id of its contour underlay object, written when made (module m, rev 2151; missing: found by its shape)
 }
 
 export interface LessonState {
