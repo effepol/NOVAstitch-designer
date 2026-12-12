@@ -987,6 +987,9 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         if (A.j === B.j) return;
         // the line's own two ends: that is its piece, walked hidden as before
         if (own && own.ends.includes(A.j) && own.ends.includes(B.j)) return;
+        // between two non-fill nodes the thread's own line is walked by its earlier hidden passes, as before (pd.3):
+        // a way of its own along it only where a fill enters or leaves
+        if (own && !A.from && !B.from) return;
         // rev 2169: a node within TRIM of a fill has its straight move to it (rev 1922): no way along a line between them
         const near = (X: At, Y: At) => { if (!X.from || Y.from) return false; const f = hubs.find((h) => h.h === X.j)!, q = nodes[Y.j].p; return d2(q, entryOf(q, f.rings)) <= TRIM; };
         if (near(A, B) || near(B, A)) return;
