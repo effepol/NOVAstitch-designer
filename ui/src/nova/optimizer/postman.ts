@@ -767,6 +767,18 @@ export function isPlainRunning(o: DesignObject): boolean {
     !(s.lengthPattern ?? []).length && !s.randomLength && !s.cutworkNeedle && s.length > 0;
 }
 
+/** The stitch of the passages the route writes (rev 2081): the design's first plain straight stitch, else the base. */
+export function passageStitch(objects: readonly DesignObject[]): DesignObject["stitch"] {
+  const plain = objects.find(isPlainRunning);
+  return plain ? plain.stitch : (defaultStitch("running") as DesignObject["stitch"]);
+}
+
+/** The length of a passage's stitches (mm), as the engine sews the passage written with passageStitch (rev 2081, 2191). */
+export function passageLength(objects: readonly DesignObject[]): number {
+  const s = passageStitch(objects);
+  return s.type === "running" ? s.length : 2.5;
+}
+
 function objectsOf<T extends DesignObject>(
   doc: StitchDocument,
   t: Translation,
@@ -775,7 +787,6 @@ function objectsOf<T extends DesignObject>(
   fromRow = false,
   centres: Centres = centre,
 ): (T | DesignObject)[] {
-  const plainRunning = doc.objects.find(isPlainRunning);
   const out: (T | DesignObject)[] = [];
   let lastText: DesignObject | null = null;
   let nv = 0;
@@ -929,7 +940,7 @@ function objectsOf<T extends DesignObject>(
         // a passage is a running object (contract rev 1888). Rev 2078/2081 (Signor Poletti): always plain straight stitch,
         // one pass, with the stitch length of the design's first PLAIN running, else the base (2.5 mm); never a triple,
         // ripple or motif copied (bandiera 18: every passage of 2.0 mm was 3.83 mm in sight over the field)
-        stitch: plainRunning ? plainRunning.stitch : defaultStitch("running"),
+        stitch: passageStitch(doc.objects),
         paths: [{ closed: false, nodes: line(s).map((p) => ({ p })) }],
         start: undefined,
         end: undefined,
