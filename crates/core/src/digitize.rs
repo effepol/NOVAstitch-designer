@@ -924,15 +924,15 @@ fn segs_to_subpath(segs: &[Seg], s: f64, closed: bool) -> SubPath {
     let mut nodes: Vec<Node> = Vec::new();
     for seg in segs {
         if nodes.is_empty() {
-            nodes.push(Node { p: mm(seg.start()), i: None, o: None });
+            nodes.push(Node { p: mm(seg.start()), i: None, o: None, corner: None });
         }
         match *seg {
-            Seg::Line(_, b) => nodes.push(Node { p: mm(b), i: None, o: None }),
+            Seg::Line(_, b) => nodes.push(Node { p: mm(b), i: None, o: None, corner: None }),
             Seg::Cubic(_, c1, c2, b) => {
                 if let Some(last) = nodes.last_mut() {
                     last.o = Some(mm(c1));
                 }
-                nodes.push(Node { p: mm(b), i: Some(mm(c2)), o: None });
+                nodes.push(Node { p: mm(b), i: Some(mm(c2)), o: None, corner: None });
             }
         }
     }
