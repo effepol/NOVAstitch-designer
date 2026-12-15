@@ -147,6 +147,33 @@ export function overlapFor(doc: StitchDocument): number {
   return doc.nova?.hoopKind === "cap" ? p.overlap.cap : p.overlap.flat;
 }
 
+/** All the group's objects: pieces, links and contour underlays (each once). */
+export function groupIds(g: SplitGroup): string[] {
+  return [...new Set([...g.pieceIds, ...g.linkIds, ...(g.contourUnderlayIds ?? [])])];
+}
+
+/**
+ * The part of the shape `o` a point is in (index in regionsOf): the one holding it, else the one
+ * whose outline is nearest (a point on an outline: a jump's landing, a piece's end). -1: no part.
+ */
+export function partAt(o: DesignObject, q: Vec2): number {
+  const regions = regionsOf(o);
+  const k = regions.findIndex((r) => insideRegion(r, q));
+  if (k >= 0 || !regions.length) return k;
+  const edge = (r: Region) => {
+    const c = corners(r.outer);
+    return Math.min(
+      ...c.map((p, i) => {
+        const d = sub(c[(i + 1) % c.length], p);
+        const L2 = dot(d, d);
+        const u = L2 > 0 ? Math.max(0, Math.min(1, dot(sub(q, p), d) / L2)) : 0;
+        return len(sub(q, add(p, mul(d, u))));
+      }),
+    );
+  };
+  return regions.reduce((m, r, i) => (edge(r) < edge(regions[m]) ? i : m), 0);
+}
+
 /** Warnings (i18n keys) the tool shows after the split, by mode. */
 export function splitWarnings(plan: SplitPlan, mode: NovaMode): string[] {
   const out: string[] = [];
@@ -2339,7 +2366,7 @@ function cutAtE(shape: DesignObject, plan: SplitPlan, E: Vec2): Line | null {
 /** The group's objects in their order (pieces and links) in a plan's document. */
 function groupObjects(p: SplitPlan): DesignObject[] {
   const g = p.doc.nova?.splitGroups?.find((x) => x.id === p.record);
-  const ids = new Set([...(g?.pieceIds ?? []), ...(g?.linkIds ?? [])]);
+  const ids = new Set(g ? groupIds(g) : []);
   return p.doc.objects.filter((x) => ids.has(x.id));
 }
 
@@ -2448,8 +2475,10 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
   if (contour.length > 1) steps.unshift({ kind: "run", path: back > 1 ? contour.slice(1, back + 1).reverse() : [P0, S] });
   const byId = new Map(made.map((m) => [m.id, m]));
   const ordered: DesignObject[] = [];
+  // the group's contour underlays, in sewing order (contourUnderlayIds, rev 2187-2188)
+  const underlayIds: string[] = [];
   const underlayOf = (path: Vec2[]): DesignObject => ({
-    id: uid(),
+    id: underlayIds[underlayIds.push(uid()) - 1],
     name: `${o.name} – ${t("m.split.contour")}`,
     thread: o.thread,
     visible: o.visible,
@@ -2462,23 +2491,7 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
   if (contour.length > 1) ordered.push(underlayOf(contour));
   // a part apart (the dot of the i): its own contour underlay, from where the jump lands, before its
   // pieces (rev 2187); then back there the way it left, and on
-  const regions = regionsOf(o);
-  // (the jump lands on the part's outline, at its piece's end: the part nearest it)
-  const edgeDist = (r: Region, q: Vec2) => {
-    const c = corners(r.outer);
-    return Math.min(
-      ...c.map((p, i) => {
-        const d = sub(c[(i + 1) % c.length], p);
-        const L2 = dot(d, d);
-        const u = L2 > 0 ? Math.max(0, Math.min(1, dot(sub(q, p), d) / L2)) : 0;
-        return len(sub(q, add(p, mul(d, u))));
-      }),
-    );
-  };
-  const regionAt = (q: Vec2) => {
-    const k = regions.findIndex((r) => insideRegion(r, q));
-    return k >= 0 || !regions.length ? k : regions.reduce((m, r, i) => (edgeDist(r, q) < edgeDist(regions[m], q) ? i : m), 0);
-  };
+  const regionAt = (q: Vec2) => partAt(o, q);
   const underlaid = new Set([regionAt(S)]);
   let run: Vec2[] = [];
   let links = 0;
@@ -2557,8 +2570,10 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
     overlap: tidyNumber(overlap),
     ...(params.laps?.length ? { laps: params.laps } : {}),
     ...(params.underlay ? { underlay: params.underlay } : {}),
-    // which object is its contour underlay (rev 2150-2151): found by this, not by its shape, whatever the fabric
-    ...(contour.length > 1 ? { contourUnderlayId: final[0].id } : {}),
+    // which objects are its contour underlays (rev 2150-2151, 2187-2188): found by this, not by their shape, whatever
+    // the fabric; the first in the old field too (the 0.7.0-ottimizza.1 reads only that), and all of them still in
+    // linkIds during the passage (a program that does not know the list makes the group again without leaving them)
+    ...(underlayIds.length ? { contourUnderlayId: underlayIds[0], contourUnderlayIds: [...underlayIds] } : {}),
   };
   const others = out.nova?.splitGroups ?? [];
   const at = others.findIndex((x) => x.id === record.id);
