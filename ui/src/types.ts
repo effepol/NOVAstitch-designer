@@ -485,6 +485,8 @@ export interface DesignObject {
   span?: { from: [number, number]; to: [number, number]; underlay: "own" | "none" | "column"; sparse?: boolean };
   /** NOVAstitch (contract rev 1908–1911): the id of the satin this object is a visit of. */
   visitOf?: string;
+  /** NOVAstitch (module 0, rev 2185–2186): a passage under a line of straight stitch, from A to B along it, in the line's own holes (the engine reads it later; absent: the object's own path). */
+  along?: { line: string; from: Vec2; to: Vec2; backward?: boolean };
 }
 
 export interface Thread {
