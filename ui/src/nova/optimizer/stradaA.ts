@@ -26,6 +26,7 @@ import { Graph, minWeightMatching } from "./blossom";
 import { linksOf, machineOf, overMaxOf, paramsOf } from "./doc";
 import { lettersMaps } from "../font-creator/letterMap";
 import { groupGraph } from "../satin-tools/group";
+import { groupIds } from "../satin-tools/split";
 import { asStretches, centre, engineCentres, rails, rowSnap, translate, type Centres, type EngineCentre, type Route, type RouteItem } from "./postman";
 import { append } from "./lists";
 import { repairWalk } from "./riordino";
@@ -1704,6 +1705,39 @@ export interface DesignA {
   ms: number;
 }
 
+/** Where an object's sewing ends, as drawn: its E, a visit's span end, else its last path's last node. */
+function endOf(o: DesignObject): Vec2 | undefined {
+  const x = o as DesignObject & { end?: Vec2; span?: { to?: Vec2 } };
+  if (x.end) return x.end;
+  if (x.span?.to) return x.span.to;
+  const n = o.paths[o.paths.length - 1]?.nodes;
+  return n && n.length ? (n[n.length - 1].p as Vec2) : undefined;
+}
+
+/**
+ * Rev 2187-2188: the objects of a thread with each «Dividi e dirigi» group's parts standing apart moved after the rest
+ * of the group, each as [its contour underlay, its pieces in the design's order]; everything else as it is.
+ */
+export function byParts(doc: StitchDocument, objects: DesignObject[], partUnderlays: ReadonlySet<string>): DesignObject[] {
+  if (!partUnderlays.size) return objects;
+  let out = objects;
+  for (const g of doc.nova?.splitGroups ?? []) {
+    const gg = groupGraph(doc, g.id);
+    const pus = (gg?.partUnderlays ?? []).filter((u) => u.part >= 0 && out.some((o) => o.id === u.id));
+    if (!gg || !pus.length) continue;
+    const blocks = pus.map((u) => {
+      const ids = new Set(gg.parts[u.part] ?? []);
+      return [out.find((o) => o.id === u.id)!, ...out.filter((o) => ids.has(o.id))];
+    });
+    const moved = new Set(blocks.flat().map((o) => o.id));
+    const ids = new Set(groupIds(g));
+    const rest = out.filter((o) => !moved.has(o.id));
+    const last = rest.reduce((k, o, i) => (ids.has(o.id) ? i : k), -1);
+    out = [...rest.slice(0, last + 1), ...blocks.flat(), ...rest.slice(last + 1)];
+  }
+  return out;
+}
+
 /**
  * The whole design on strada A. `centreOf`: the engine's centre of a column (module 0's satinCentre), so the visits
  * end between two rows; without it, where the route says. Kept as they are: the groups' contour underlays (first),
@@ -1771,7 +1805,7 @@ function designOnce(
   opts: StradaAParams & { centreOf?: (docJson: string, id: string) => EngineCentre | null; planOf?: (doc: StitchDocument) => PlanData },
   banned: Set<string> | null,
 ): { doc: StitchDocument; threads: DesignA["threads"]; engineCalls: number; used: { id: string; line: Vec2[] }[]; outside: DesignA["outside"] } {
-  const { links, underlays } = linksOf(doc);
+  const { links, underlays, partUnderlays } = linksOf(doc);
   const threads: string[] = [];
   for (const o of doc.objects) if (o.visible !== false && !threads.includes(o.thread)) threads.push(o.thread);
   let engineCalls = 0;
@@ -1811,7 +1845,11 @@ function designOnce(
   };
   for (const [ti, th] of threads.entries()) {
     const out: DesignObject[] = [];
-    const mine = doc.objects.filter((o) => o.thread === th && o.visible !== false);
+    // rev 2187-2188 (m's contract): a part standing apart (the dot of an «i») is sewn right after its own contour
+    // underlay, part by part: the group's pieces of the main part first, then each part apart after its underlay, in the
+    // group's order of the underlays. The underlay is a fixed object, so the route is broken there (rev 2061): no way
+    // back and forth between the parts
+    const mine = byParts(doc, doc.objects.filter((o) => o.thread === th && o.visible !== false), partUnderlays);
     // rev 2058: a satin the route cuts into visits; locked ones and those over 3D foam stay as drawn, and one without
     // two rails (one line: no centre) stays as it is, among the fixed ones (before, the first two were cut into visits
     // and the third left the design). Rev 2060: bisatin and multi-column ones too, like foam: the engine cannot cut
@@ -1941,7 +1979,19 @@ function designOnce(
     }
     return out;
   };
-  const docOf = () => ({ ...doc, objects: withHidden(parts.flatMap((q) => [...q.fixed, ...objectsOf(q, q.pick)])) });
+  // rev 2187-2188: a part standing apart farther than «Sew straight up to» is entered with a jump, as m's group enters
+  // it (a jump, no trim unless the machine cuts its jumps): the object sewn before its contour underlay jumps
+  const SEW = opts.sewThrough ?? TRIM_BASE;
+  const jumpsIntoParts = (objects: DesignObject[]): DesignObject[] =>
+    partUnderlays.size
+      ? objects.map((o, i) => {
+          const u = objects[i + 1];
+          if (!u || !partUnderlays.has(u.id) || u.thread !== o.thread || o.link === "jump") return o;
+          const at = endOf(o), first = u.paths[0]?.nodes[0]?.p as Vec2 | undefined;
+          return at && first && d2(at, first) > SEW ? { ...o, link: "jump" } : o;
+        })
+      : objects;
+  const docOf = () => ({ ...doc, objects: jumpsIntoParts(withHidden(parts.flatMap((q) => [...q.fixed, ...objectsOf(q, q.pick)]))) });
   // the check on the real plan (after rev 1928, the go of Signor Poletti: «verificata sul piano vero»): each thread's
   // candidates planned by the engine and measured with b's metro, the rest of the design as chosen so far; the best by
   // pieces over the sewing beyond thresholds.overMax (the design's, rev 1989), then trims, then in sight, then over
