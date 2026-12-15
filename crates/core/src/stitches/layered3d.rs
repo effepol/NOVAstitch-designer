@@ -65,6 +65,39 @@ pub fn layered3d(paths: &[SubPath], p: &Layered3dParams, fabric: &FabricProfile)
     layers(paths, p, fabric).0
 }
 
+/// NOVAstitch (module 0, contract rev 2166–2167): the whole piece from the head the caller
+/// chooses: the one nearest `start` (the S, else the engine's hint of where the thread is); without
+/// it, the way that ends nearest `end`; without either, as before. Its first and last point are
+/// those of the runs (the core and its underlay may begin away from the head's centre; a layer too
+/// narrow, left out, changes the head the final layer ends on). `entry`: the caller's S on the
+/// column at that head: the piece begins there, under the column to where its core begins.
+pub fn layered_from(paths: &[SubPath], p: &Layered3dParams, fabric: &FabricProfile, start: Option<Point>, end: Option<Point>, entry: Option<Point>) -> Vec<Run> {
+    let mut runs = layered3d(paths, p, fabric);
+    if start.is_none() && end.is_none() {
+        return runs;
+    }
+    let other = Layered3dParams { satin: SatinParams { reverse: !p.satin.reverse, ..p.satin.clone() }, ..p.clone() };
+    let flipped = layered3d(paths, &other, fabric);
+    let first = |r: &[Run]| r.iter().find_map(|x| x.first()).map(|q| q.0);
+    let last = |r: &[Run]| r.iter().rev().find_map(|x| x.last()).map(|q| q.0);
+    let nearer = |a: Option<Point>, b: Option<Point>, to: Point| matches!((a, b), (Some(a), Some(b)) if a.dist(to) < b.dist(to));
+    let flip = match (start, end) {
+        (Some(s), _) => super::satin::column_ends(paths, &p.satin).is_some_and(|(a, b)| {
+            let head = if s.dist(a) <= s.dist(b) { a } else { b };
+            nearer(first(&flipped), first(&runs), head)
+        }),
+        (None, Some(e)) => nearer(last(&flipped), last(&runs), e),
+        _ => false,
+    };
+    if flip {
+        runs = flipped;
+    }
+    if let Some(s) = entry {
+        super::satin::enter_from(paths, &p.satin, s, &mut runs);
+    }
+    runs
+}
+
 /// NOVAstitch (module 0, contract rev 2166–2167): the layered 3D's runs, and the index of the
 /// final layer's first run in them (`runs.len()` when there is no final layer).
 pub fn layers(paths: &[SubPath], p: &Layered3dParams, fabric: &FabricProfile) -> (Vec<Run>, usize) {
