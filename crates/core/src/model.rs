@@ -15,11 +15,43 @@ pub struct Node {
     pub i: Option<[f64; 2]>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub o: Option<[f64; 2]>,
+    /// NOVAstitch (module 0, contract rev 2180–2183): the style of the satin's corner at this
+    /// node, when it differs from the satin's `cornerStyle`; "free": the corner's lines are the
+    /// user's own. Missing: the satin's style. The engine does not read it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub corner: Option<NodeCorner>,
+}
+
+/// NOVAstitch (module 0, contract rev 2180–2183): the style of a satin's corners («Angoli del
+/// satin»): "normal" no cut, one direction line from the inner vertex to the outer one;
+/// "mitred" one cut from the outer vertex to the inner one; "capped" one cut across the
+/// corner through the inner vertex; "overlap" no cut, each arm goes on to the outer tip.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "camelCase")]
+pub enum CornerStyle {
+    Normal,
+    Mitred,
+    Capped,
+    Overlap,
+}
+
+/// NOVAstitch (module 0, contract rev 2180–2183): the style of one corner of a satin: a
+/// `CornerStyle`, or "free" (its lines drawn by hand).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "camelCase")]
+pub enum NodeCorner {
+    Normal,
+    Mitred,
+    Capped,
+    Overlap,
+    Free,
 }
 
 impl Node {
     pub fn corner(x: f64, y: f64) -> Node {
-        Node { p: [x, y], i: None, o: None }
+        Node { p: [x, y], i: None, o: None, corner: None }
     }
     pub fn point(&self) -> Point {
         Point::from_arr(self.p)
@@ -505,6 +537,11 @@ pub struct SatinParams {
     /// wide, the first sewn from start to end, the second back (not with foam).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub bisatin: bool,
+    /// NOVAstitch (module 0, contract rev 2180–2183): the style chosen for the satin's corners.
+    /// Missing: a file from before the field (the style is recognised from its lines). The
+    /// engine does not read it: the corners are sewn from their lines.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub corner_style: Option<CornerStyle>,
 }
 
 impl Default for SatinParams {
@@ -554,6 +591,7 @@ impl Default for SatinParams {
             split_length_range: None,
             split_offset_range: None,
             bisatin: false,
+            corner_style: None,
         }
     }
 }
@@ -1583,6 +1621,34 @@ pub struct Object {
     /// `span`), so that the visits of one column are known as one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub visit_of: Option<String>,
+    /// NOVAstitch (module 0, contract rev 2185–2186, Signor Poletti): a passage that runs under a
+    /// line of straight stitch, from A to B along it (a running object). Its needle points are the
+    /// line's own holes, taken from the line as it is sewn. Absent: a running stitch on the
+    /// object's own path, as before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub along: Option<Along>,
+}
+
+/// NOVAstitch (module 0, contract rev 2185–2186): where a passage runs under a line. `from` (A)
+/// and `to` (B) are points in mm, each taken to the line's nearest hole; the passage sews the
+/// line's holes from A to B, one by one. On an open line the way is from A to B (backwards when
+/// B comes before A); on a closed line `backward` chooses: false along the line's sewing
+/// direction, true against it. A triple (bean) line's holes once each; a line with repeats: its
+/// first pass. The link is ignored, and the object sews its own path as a running stitch, when
+/// the line is no longer in the design or is not a running stitch, when it is a zigzag, stem,
+/// motif or ripple, when A or B lies more than 0.5 mm (provisional) from it, when A and B are on
+/// different sub-paths of it, or when the object itself is not a plain running stitch.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "camelCase")]
+pub struct Along {
+    /// The id of the line (a running object).
+    pub line: String,
+    pub from: [f64; 2],
+    pub to: [f64; 2],
+    /// Only for a closed line: against its sewing direction. Missing: false.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub backward: bool,
 }
 
 /// NOVAstitch (module 0, contract rev 1908–1911, the format agreed with module r): the stretch of
@@ -2262,5 +2328,73 @@ mod contour_direction_tests {
         let d: Document = serde_json::from_str(r#"{"objects":[{"id":"a","thread":"t","paths":[],"stitch":{"type":"fill","method":"spiral","clockwise":true}}]}"#).unwrap();
         let StitchParams::Fill(p) = &d.objects[0].stitch else { panic!() };
         assert!(!p.clockwise);
+    }
+}
+
+#[cfg(test)]
+mod corner_style_tests {
+    use super::*;
+
+    /// A satin with two rails turning a sharp corner (an L), as JSON.
+    fn satin(extra: &str, node_extra: &str) -> String {
+        format!(
+            r#"{{"objects":[{{"id":"s","thread":"t","paths":[{{"nodes":[{{"p":[0,0]}},{{"p":[20,0]{node_extra}}},{{"p":[20,20]}}],"closed":false}},{{"nodes":[{{"p":[0,4]}},{{"p":[16,4]}},{{"p":[16,20]}}],"closed":false}}],"stitch":{{"type":"satin"{extra}}}}}]}}"#
+        )
+    }
+
+    #[test]
+    fn the_corner_fields_are_read_written_and_left_out_when_missing() {
+        // NOVAstitch (module 0, contract rev 2180–2183)
+        let d: Document = serde_json::from_str(&satin(r#","cornerStyle":"mitred""#, r#","corner":"free""#)).unwrap();
+        let StitchParams::Satin(p) = &d.objects[0].stitch else { panic!() };
+        assert_eq!(p.corner_style, Some(CornerStyle::Mitred));
+        assert_eq!(d.objects[0].paths[0].nodes[1].corner, Some(NodeCorner::Free));
+        let json = serde_json::to_string(&d).unwrap();
+        assert!(json.contains(r#""cornerStyle":"mitred""#) && json.contains(r#""corner":"free""#), "{json}");
+        for (k, s) in [("normal", CornerStyle::Normal), ("mitred", CornerStyle::Mitred), ("capped", CornerStyle::Capped), ("overlap", CornerStyle::Overlap)] {
+            assert_eq!(serde_json::from_str::<CornerStyle>(&format!("\"{k}\"")).unwrap(), s);
+            assert!(serde_json::from_str::<NodeCorner>(&format!("\"{k}\"")).is_ok());
+        }
+        assert!(serde_json::from_str::<CornerStyle>("\"free\"").is_err(), "free is only a node's");
+        // a file from before the fields: none, and none written
+        let old: Document = serde_json::from_str(&satin("", "")).unwrap();
+        let StitchParams::Satin(p) = &old.objects[0].stitch else { panic!() };
+        assert!(p.corner_style.is_none() && old.objects[0].paths[0].nodes.iter().all(|n| n.corner.is_none()));
+        let json = serde_json::to_string(&old).unwrap();
+        assert!(!json.contains("cornerStyle") && !json.contains("\"corner\""), "{json}");
+    }
+
+    #[test]
+    fn the_corner_fields_change_no_stitch() {
+        let plan = |json: String| {
+            let d: Document = serde_json::from_str(&json).unwrap();
+            crate::assemble::Engine::new().plan(&d).stitches
+        };
+        let before = plan(satin("", ""));
+        assert!(!before.is_empty());
+        for style in ["normal", "mitred", "capped", "overlap"] {
+            for node in ["normal", "free"] {
+                assert_eq!(plan(satin(&format!(r#","cornerStyle":"{style}""#), &format!(r#","corner":"{node}""#))), before, "{style} {node}");
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod along_tests {
+    use super::*;
+
+    #[test]
+    fn along_is_read_written_and_left_out_when_missing() {
+        // NOVAstitch (module 0, contract rev 2185–2186)
+        let o: Object = serde_json::from_str(r#"{"id":"p","thread":"t","paths":[],"stitch":{"type":"running"},"along":{"line":"l","from":[1,2],"to":[3,4]}}"#).unwrap();
+        assert_eq!(o.along, Some(Along { line: "l".into(), from: [1.0, 2.0], to: [3.0, 4.0], backward: false }));
+        let json = serde_json::to_string(&o).unwrap();
+        assert!(json.contains(r#""along":{"line":"l","from":[1.0,2.0],"to":[3.0,4.0]}"#), "backward false not written: {json}");
+        let back: Object = serde_json::from_str(r#"{"id":"p","thread":"t","paths":[],"stitch":{"type":"running"},"along":{"line":"l","from":[1,2],"to":[3,4],"backward":true}}"#).unwrap();
+        assert!(back.along.unwrap().backward);
+        let old: Object = serde_json::from_str(r#"{"id":"p","thread":"t","paths":[],"stitch":{"type":"running"}}"#).unwrap();
+        assert!(old.along.is_none() && !serde_json::to_string(&old).unwrap().contains("along"));
+        assert!(serde_json::from_str::<Object>(r#"{"id":"p","thread":"t","paths":[],"stitch":{"type":"running"},"along":{"line":"l"}}"#).is_err(), "from and to are required");
     }
 }
