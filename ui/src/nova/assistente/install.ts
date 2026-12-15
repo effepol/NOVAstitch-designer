@@ -11,7 +11,7 @@ import { registerSlot } from "../core/slots";
 import { registerPanel, registerRailCorner } from "../core/registry";
 import { isPanelOpen, togglePanel } from "../core/openPanels";
 import { registerTool } from "./bridge";
-import { ensureAssistantFolder, tauriDataFolder } from "./folder";
+import { ASSISTANT_DIR, ensureAssistantFolder, tauriDataFolder } from "./folder";
 import { installIndica } from "./indica";
 import { readDesign } from "./tools/design";
 import { addShape, newDesign, redo, setStitch, transform, undo } from "./tools/edit";
@@ -31,7 +31,7 @@ import { programStatus } from "./tools/status";
 import { AssistantSettings, type SettingsSide } from "./Settings";
 import { cliPath, desktopGate, desktopSwitch, startDesktopBridge } from "./window";
 import { CHAT_PREF, desktopChat, readChatSettings } from "./chatConnections";
-import { Chat, desktopChatDeps } from "./chat";
+import { Chat, desktopChatDeps, LOG_FILE } from "./chat";
 import { ChatPanel } from "./ChatPanel";
 import { prefs } from "../core/prefs";
 import "./texts";
@@ -119,6 +119,7 @@ export async function install(): Promise<void> {
       desktopChatDeps({
         settings: async () => readChatSettings((await prefs()).get(CHAT_PREF)),
         readFile: (f) => folder.read?.(f) ?? Promise.resolve(null),
+        appendLog: (line) => folder.append?.(`${ASSISTANT_DIR}/${LOG_FILE}`, `${line}\n`) ?? Promise.resolve(),
         gate: { ...desktopGate, inProgram: true },
       }),
     ),

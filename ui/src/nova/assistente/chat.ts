@@ -89,6 +89,22 @@ export interface ChatDeps {
   /** The text of a file of the ASSISTENTE folder; null: not there. */
   readFile(file: string): Promise<string | null>;
   gate: Gate;
+  /** Adds one line to ASSISTENTE/registro-chat.jsonl (the log for the trials); left out: no log. */
+  appendLog?(line: string): Promise<void>;
+}
+
+export const LOG_FILE = "registro-chat.jsonl";
+
+/** Rules on how to write (contracts rev 2172–2173), the same for `novastitch mcp` (crates/cli/src/mcp.rs). */
+export const MODEL_RULES =
+  "Write plain text: no emoji. Do not apologize and do not comment on the user's feelings (no «I understand your frustration»); do not flatter the user or praise their requests. " +
+  "If a value looks wrong for the design, even when it is within the limits (a 5000 mm rectangle on a 100 mm hoop, a density far from the usual), ask the user before you use it.";
+
+/** A tool call the model wrote in its text instead of making it (seen with some local models): nothing was done. */
+export function callInText(text: string): boolean {
+  if (/<\/?tool_call>|<\|tool_call|\[TOOL_CALLS\]/i.test(text)) return true;
+  for (const m of text.matchAll(/"name"\s*:\s*"([a-z_]+)"/g)) if (toolEntry(m[1])) return true;
+  return false;
 }
 
 /** What the model is told before the user's files (the same rules as `novastitch mcp`). */
@@ -96,6 +112,8 @@ export const CHAT_INSTRUCTIONS =
   "You are the assistant inside NOVAstitch Designer, an embroidery digitizing program. The user writes to you in the program's own chat; " +
   "answer in the user's language, briefly. You work on the design open in the program through these tools. The user decides; you carry out " +
   "what they ask. Every change you make is one step the user can undo (Ctrl Z). A refused action changed nothing; its reason says why. " +
+  MODEL_RULES +
+  " " +
   "What follows are the files of the user's ASSISTENTE folder (the manual for models, the digitizer's rules): follow them.";
 
 export async function systemPrompt(readFile: ChatDeps["readFile"]): Promise<string> {
@@ -216,15 +234,28 @@ export class Chat {
         this.told.add(`tools ${key}`);
         this.note(t("p.chat.no_tools", { model: conn.model ?? "" }), true);
       }
+      // Ollama loads the model in memory at its first answer (rev 2171): said once per model
+      if (provider === "ollama" && !this.told.has(`loading ${key}`)) {
+        this.told.add(`loading ${key}`);
+        this.note(t("p.chat.ollama_loading"));
+      }
       const turn = { system: await systemPrompt(this.deps.readFile), tools: toolSpecs(caps.vision) };
       this.history.push({ role: "user", content: [{ type: "text", text }] });
-      await this.loop(conn, provider, turn);
+      const log = settings.log && this.deps.appendLog ? this.deps.appendLog : null;
+      await this.log(log, { message: text, provider, model: conn.model });
+      await this.loop(conn, provider, turn, log);
     } finally {
       this.set({ status: "idle", stopping: false, tool: undefined });
     }
   }
 
-  private async loop(conn: Connection, provider: Provider, turn: Omit<Turn, "messages">): Promise<void> {
+  /** One line of the log (when it is on); a log that cannot be written does not stop the chat. */
+  private async log(log: ChatDeps["appendLog"] | null, entry: Record<string, unknown>): Promise<void> {
+    if (!log) return;
+    await log(JSON.stringify({ time: new Date().toISOString(), ...entry })).catch((e) => console.warn("nova p: the chat log could not be written", e));
+  }
+
+  private async loop(conn: Connection, provider: Provider, turn: Omit<Turn, "messages">, log: ChatDeps["appendLog"] | null = null): Promise<void> {
     for (let round = 1; ; round++) {
       if (this.state.stopping) return this.note(t("p.chat.stopped"));
       if (round > MAX_ROUNDS) return this.note(t("p.chat.limit", { n: String(MAX_ROUNDS) }), true);
@@ -238,6 +269,8 @@ export class Chat {
       // «Ferma» while the model was answering: its answer is thrown away (it changed nothing)
       if (this.state.stopping) return this.note(t("p.chat.stopped"));
       this.history.push({ role: "assistant", text: a.text, calls: a.calls, raw: a.raw });
+      // the answer as it came: the text, the calls as the model sent them, and whether a call is written in the text
+      await this.log(log, { round, provider, model: a.model, stop: a.stop, text: a.text, calls: a.calls, call_in_text: !a.calls.length && callInText(a.text), raw: a.raw });
       if (a.text) this.show({ kind: "assistant", text: a.text });
       if (a.stop === "max_tokens") this.note(t("p.chat.max_tokens"), true);
       if (!a.calls.length) return;
@@ -261,6 +294,7 @@ export class Chat {
         this.show({ kind: "tool", id: call.id, name: call.name, title, ok: reply.ok, ...(reply.ok ? {} : { reason: reply.reason }) });
       }
       this.history.push({ role: "tool", results });
+      await this.log(log, { round, results: results.map((r) => ({ name: r.name, ok: r.ok, text: r.text })) });
     }
   }
 }
@@ -268,10 +302,11 @@ export class Chat {
 const invoke = async <T>(cmd: string, args?: Record<string, unknown>): Promise<T> => (await import("@tauri-apps/api/core")).invoke<T>(cmd, args);
 
 /** The desktop's side of the chat: the model's turns through nova_chat.rs, the files of ASSISTENTE. */
-export function desktopChatDeps(o: { settings(): Promise<ChatSettings>; readFile(file: string): Promise<string | null>; gate: Gate }): ChatDeps {
+export function desktopChatDeps(o: { settings(): Promise<ChatSettings>; readFile(file: string): Promise<string | null>; appendLog?(line: string): Promise<void>; gate: Gate }): ChatDeps {
   return {
     settings: o.settings,
     readFile: o.readFile,
+    appendLog: o.appendLog,
     gate: o.gate,
     turn: (connection, turn) => invoke<Answer>("nova_chat_turn", { connection, turn }),
     models: (connection) => invoke<ModelInfo[]>("nova_chat_models", { connection }),

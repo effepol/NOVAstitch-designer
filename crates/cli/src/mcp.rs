@@ -37,7 +37,8 @@ const FILES: [(&str, &str, &str, &str); 2] = [
 const INSTRUCTIONS: &str = "You work on the design open in NOVAstitch Designer, an embroidery digitizing program, through these tools. \
 The user decides; you carry out what they ask. Every change you make is one step the user can undo (Ctrl Z). \
 Before your first action, call read_instructions. The program must be open on this computer, with the assistant switched on \
-(Preferences ▸ Assisted): otherwise the design tools do nothing and say so. A refused action changed nothing; its reason says why.";
+(Preferences ▸ Assisted): otherwise the design tools do nothing and say so. A refused action changed nothing; its reason says why. \
+Write plain text: no emoji. Do not apologize and do not comment on the user's feelings (no «I understand your frustration»); do not flatter the user or praise their requests. If a value looks wrong for the design, even when it is within the limits (a 5000 mm rectangle on a 100 mm hoop, a density far from the usual), ask the user before you use it.";
 
 pub fn run() -> Result<(), String> {
     let server = Server::new(dir::data_dir());

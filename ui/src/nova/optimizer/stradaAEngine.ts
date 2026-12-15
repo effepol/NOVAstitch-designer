@@ -5,7 +5,7 @@
 import type { PlanData, StitchDocument } from "../../types";
 import type { EngineCentre } from "./postman";
 import { optimizeDesignA, type DesignA, type StradaAParams } from "./stradaA";
-import { measurePlan, unsewn } from "./planMeasure";
+import { buried, measurePlan, unsewn } from "./planMeasure";
 import { netSide, neverWorse } from "./maiPeggio";
 import { machineOf, overMaxOf } from "./doc";
 import { withRecordA } from "./deoptimize";
@@ -47,7 +47,9 @@ export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; p
   const limits = { overMax: data.params?.over ?? overMaxOf(data.doc), sewThrough: data.params?.sewThrough ?? machineOf(data.doc).sewThrough };
   const before = netSide(measurePlan(data.doc.objects, pb, limits)), after = netSide(measurePlan(a.doc.objects, pa, limits));
   const lost = unsewn({ objects: data.doc.objects, plan: pb }, { objects: a.doc.objects, plan: pa });
-  const reds = lost.filter((x) => x.missing).map((x) => x.name);
+  // Contract rev 2186: a column buried under a fill of its thread drawn before it and sewn after it is a red too.
+  const under = buried(data.doc.objects, { objects: a.doc.objects, plan: pa });
+  const reds = [...lost.filter((x) => x.missing).map((x) => x.name), ...under.filter((x) => x.red).map((x) => `${x.name} (sepolta)`)];
   const verdict = neverWorse(before, after, reds);
   const netMs = Date.now() - t0;
   // the technical report (rev 2018–2019): only what is measured above, in every case

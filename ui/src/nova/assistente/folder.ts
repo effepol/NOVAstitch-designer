@@ -17,6 +17,8 @@ export interface DataFolder {
   /** Phase 4: the program's chat reads the two files (null: not there). */
   read?(file: string): Promise<string | null>;
   reveal?(file: string): Promise<void>;
+  /** Adds text at the end of a file (made if missing): the chat's log for the trials. */
+  append?(file: string, text: string): Promise<void>;
 }
 
 /** Makes the folder and its LEGGIMI if they are missing (a LEGGIMI already there is left as it is). */
@@ -47,6 +49,10 @@ export function tauriDataFolder(): DataFolder {
     async write(file, text) {
       const { writeTextFile, BaseDirectory } = await fs();
       await writeTextFile(file, text, { baseDir: BaseDirectory.AppConfig });
+    },
+    async append(file, text) {
+      const { writeTextFile, BaseDirectory } = await fs();
+      await writeTextFile(file, text, { baseDir: BaseDirectory.AppConfig, append: true });
     },
     async read(file) {
       const { exists, readTextFile, BaseDirectory } = await fs();

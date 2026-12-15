@@ -139,7 +139,7 @@ pub fn plan_to_document(plan: &StitchPlan, name: &str) -> Document {
             lock: None,
             color_sort_index: None,
             link: None,
-            span: None,
+            span: None, along: None,
             visit_of: None,
         });
     };
@@ -361,7 +361,7 @@ mod origin_tests {
             lock: None,
             color_sort_index: None,
             link: None,
-            span: None,
+            span: None, along: None,
             visit_of: None,
         }];
         let mut e = Engine::new();
