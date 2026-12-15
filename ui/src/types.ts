@@ -6,6 +6,8 @@ export interface PathNode {
   p: Vec2;
   i?: Vec2;
   o?: Vec2;
+  /** NOVAstitch (module 0, rev 2180–2183): this corner's style when it differs from the satin's cornerStyle; "free": lines drawn by hand. */
+  corner?: "normal" | "mitred" | "capped" | "overlap" | "free";
 }
 
 export interface SubPath {
@@ -164,6 +166,8 @@ export interface SatinParams {
   splitOffsetRange?: [number, number];
   /** NOVAstitch (module n): two columns half as wide, the second sewn back (not with foam). */
   bisatin?: boolean;
+  /** NOVAstitch (module 0, rev 2180–2183): the style chosen for the corners; missing: a file from before (recognised from the lines). Not read by the engine. */
+  cornerStyle?: "normal" | "mitred" | "capped" | "overlap";
 }
 
 /** NOVAstitch (module j): a satin's foam block (Architect, 24/11). */
@@ -481,6 +485,8 @@ export interface DesignObject {
   span?: { from: [number, number]; to: [number, number]; underlay: "own" | "none" | "column"; sparse?: boolean };
   /** NOVAstitch (contract rev 1908–1911): the id of the satin this object is a visit of. */
   visitOf?: string;
+  /** NOVAstitch (module 0, rev 2185–2186): a passage under a line of straight stitch, from A to B along it, in the line's own holes (the engine reads it later; absent: the object's own path). */
+  along?: { line: string; from: Vec2; to: Vec2; backward?: boolean };
 }
 
 export interface Thread {

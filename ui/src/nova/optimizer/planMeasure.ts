@@ -377,10 +377,11 @@ export function measurePlan(
     while (u1 + du <= 1 && s.test(at(u1 + du))) u1 += du;
     return (u1 - u0) * L + STEP;
   };
-  // rev 2093: the stitch into the first point of a «-rzN» starts where its sparse stretch starts (span.from, 0.05 mm)
+  // rev 2093: the stitch into the first point of a «-rzN» starts where its sparse stretch starts (span.from); rev 2140
+  // (as agreed with b): within one row, 0.9 mm, since the engine puts that first point on the rail of «from»
   const atSparseStart = (i: number, j: number | null) => {
     const f = (objects[plan.objects[i]] as { span?: { from?: number[] } } | undefined)?.span?.from;
-    return j !== null && !!f && d2([X(j), Y(j)], [f[0], f[1]]) <= 0.05;
+    return j !== null && !!f && d2([X(j), Y(j)], [f[0], f[1]]) <= 0.9;
   };
   const isTravel = (i: number) =>
     !!(plan.flags[i] & FLAG.TRAVEL) || travelObject(objects[plan.objects[i]]) || !!joinPt[i] || !!joinEnd[i];
@@ -741,4 +742,50 @@ export function unsewn(
     if (lost.length) out.push({ id: o.id, name: o.name, visits: ks.length, points: own.length, lost, missing: lost.length >= MIN_MISSING });
   });
   return out;
+}
+
+/**
+ * Contract rev 2186 (Signor Poletti): a column buried under a fill sewn after it, a red of the net «mai peggio» (the
+ * same definition in b's metro). On the engine's plan after: a needle point of a column's top stitches (satin or 3D in
+ * layers, its visits -vN in; no command, underlay, travel or tie) inside the outline of a fill of the same thread
+ * (its closed paths, even-odd, farther than FILO 0.2 mm from their edges), the fill drawn before the column in the
+ * design as it was (`drawn`, the objects before), the fill's first needle point in the plan after that point. A column
+ * with MIN_MISSING (2) such points is red; one alone is listed, not red (as the points not found again). The sparse
+ * copies -rzN and the passages -rpN are not the column (passages, the sparse satin's judge decides them, rev 2123).
+ */
+export function buried(
+  drawn: readonly DesignObject[],
+  after: { objects: readonly DesignObject[]; plan: PlanData },
+): { id: string; name: string; fill: string; points: number; red: boolean }[] {
+  const order = new Map(drawn.map((o, i) => [o.id, i]));
+  const base = (o: DesignObject) => (o as { visitOf?: string }).visitOf ?? o.id.replace(/-v\d+$/, "");
+  const isCol = (o: DesignObject) => (o.stitch.type as string) === "satin" || (o.stitch.type as string) === "layered3d";
+  const P = after.plan, objs = after.objects;
+  const first = new Map<number, number>();
+  for (let i = 0; i < P.flags.length; i++) if (!(P.flags[i] & CMD) && !first.has(P.objects[i])) first.set(P.objects[i], i);
+  const inRing = (q: Vec2, r: Vec2[]) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if (r[i][1] > q[1] !== r[j][1] > q[1] && q[0] < ((r[j][0] - r[i][0]) * (q[1] - r[i][1])) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
+  const edgeD = (q: Vec2, r: Vec2[]) => { let m = Infinity; for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length], dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L)) : 0; m = Math.min(m, Math.hypot(q[0] - a[0] - t * dx, q[1] - a[1] - t * dy)); } return m; };
+  const fills = objs.flatMap((o, k) => {
+    if (o.stitch.type !== "fill" || !first.has(k) || order.get(o.id) === undefined) return [];
+    const rings = o.paths.filter((q) => q.closed && q.nodes.length >= 3).map((q) => q.nodes.map((n) => n.p as Vec2));
+    return rings.length ? [{ o, k, rings, at: first.get(k)! }] : [];
+  });
+  const out = new Map<string, { id: string; name: string; fill: string; points: number; red: boolean }>();
+  if (!fills.length) return [];
+  for (let i = 0; i < P.flags.length; i++) {
+    if (P.flags[i] & (CMD | FLAG.UNDERLAY | FLAG.TRAVEL | FLAG.TIE)) continue;
+    const o = objs[P.objects[i]];
+    if (!o || !isCol(o) || /-r[zp]\d+$/.test(o.id)) continue;
+    const id = base(o), dc = order.get(id);
+    if (dc === undefined) continue;
+    const q: Vec2 = [P.coords[2 * i], P.coords[2 * i + 1]];
+    for (const f of fills) {
+      if (f.o.thread !== o.thread || f.at < i || order.get(f.o.id)! >= dc) continue;
+      if (!f.rings.reduce((c, r) => c !== inRing(q, r), false) || f.rings.some((r) => edgeD(q, r) <= FILO)) continue;
+      const key = `${id}|${f.o.id}`, x = out.get(key) ?? out.set(key, { id, name: drawn[dc].name ?? id, fill: f.o.id, points: 0, red: false }).get(key)!;
+      x.points++;
+    }
+  }
+  for (const x of out.values()) x.red = x.points >= MIN_MISSING;
+  return [...out.values()];
 }

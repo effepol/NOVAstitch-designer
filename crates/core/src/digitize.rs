@@ -924,15 +924,15 @@ fn segs_to_subpath(segs: &[Seg], s: f64, closed: bool) -> SubPath {
     let mut nodes: Vec<Node> = Vec::new();
     for seg in segs {
         if nodes.is_empty() {
-            nodes.push(Node { p: mm(seg.start()), i: None, o: None });
+            nodes.push(Node { p: mm(seg.start()), i: None, o: None, corner: None });
         }
         match *seg {
-            Seg::Line(_, b) => nodes.push(Node { p: mm(b), i: None, o: None }),
+            Seg::Line(_, b) => nodes.push(Node { p: mm(b), i: None, o: None, corner: None }),
             Seg::Cubic(_, c1, c2, b) => {
                 if let Some(last) = nodes.last_mut() {
                     last.o = Some(mm(c1));
                 }
-                nodes.push(Node { p: mm(b), i: Some(mm(c2)), o: None });
+                nodes.push(Node { p: mm(b), i: Some(mm(c2)), o: None, corner: None });
             }
         }
     }
@@ -1351,7 +1351,7 @@ pub fn digitize_rgba(rgba: &[u8], width: u32, height: u32, opts: &DigitizeOption
                 lock: None,
                 color_sort_index: None,
                 link: None,
-                span: None,
+                span: None, along: None,
                 visit_of: None,
             });
         };
@@ -1469,7 +1469,7 @@ pub fn digitize_rgba(rgba: &[u8], width: u32, height: u32, opts: &DigitizeOption
                     lock: None,
                     color_sort_index: None,
                     link: None,
-                    span: None,
+                    span: None, along: None,
                     visit_of: None,
                 });
             }
@@ -1510,7 +1510,7 @@ pub fn digitize_rgba(rgba: &[u8], width: u32, height: u32, opts: &DigitizeOption
             lock: None,
             color_sort_index: None,
             link: None,
-            span: None,
+            span: None, along: None,
             visit_of: None,
         });
     };
@@ -2179,7 +2179,7 @@ fn photo_zigzag(prep: &Prepared, opts: &DigitizeOptions) -> DigitizeResult {
             lock: None,
             color_sort_index: None,
             link: None,
-            span: None,
+            span: None, along: None,
             visit_of: None,
         });
     }
