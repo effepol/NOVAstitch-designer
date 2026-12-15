@@ -97,13 +97,16 @@ const cases: { name: string; satins: DesignObject[]; fills?: DesignObject[]; joi
 // Rev 2140–2141 (prova B, Signor Poletti): a piece over the sewing not allowed costs more than a trim and stays priced
 // so in every later round: comb's best walk had one (overNo 1, every candidate); now the walks without it are found
 // (overNo 0, the same trim), and sparse off and on differ (was comb 5e79396f:14279 for both); the others stay
+// Rev 2197, defect 1 (module r): the Euler walks start from the other end too (every other shuffled one). Comb (no
+// cycle: where a walk starts decides it) changes: sparse off the same best (empty 22.93 mm) and 12 candidates (were 10),
+// sparse on a better best (empty 22.93 → 22.45 mm) (were comb efd75989:72841 off, c96c5399:50901 on); the others stay
 const BEFORE: Record<string, string | { off: string; on: string }> = {
   L: "4747e7a3:2349",
   knot: "5bf156e7:11501",
   ring: "bab51113:11221",
   fillhub: "f4d45a1f:2528",
   barbell: "21ed60f8:9708",
-  comb: { off: "efd75989:72841", on: "c96c5399:50901" },
+  comb: { off: "37e7b94c:87699", on: "c02b4b36:43867" },
 };
 
 const print = (globalThis as unknown as { process?: { env: Record<string, string | undefined> } }).process?.env.STRADA_A_FP;
