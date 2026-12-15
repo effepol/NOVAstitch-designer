@@ -1618,6 +1618,34 @@ pub struct Object {
     /// `span`), so that the visits of one column are known as one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub visit_of: Option<String>,
+    /// NOVAstitch (module 0, contract rev 2185–2186, Signor Poletti): a passage that runs under a
+    /// line of straight stitch, from A to B along it (a running object). Its needle points are the
+    /// line's own holes, taken from the line as it is sewn. Absent: a running stitch on the
+    /// object's own path, as before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub along: Option<Along>,
+}
+
+/// NOVAstitch (module 0, contract rev 2185–2186): where a passage runs under a line. `from` (A)
+/// and `to` (B) are points in mm, each taken to the line's nearest hole; the passage sews the
+/// line's holes from A to B, one by one. On an open line the way is from A to B (backwards when
+/// B comes before A); on a closed line `backward` chooses: false along the line's sewing
+/// direction, true against it. A triple (bean) line's holes once each; a line with repeats: its
+/// first pass. The link is ignored, and the object sews its own path as a running stitch, when
+/// the line is no longer in the design or is not a running stitch, when it is a zigzag, stem,
+/// motif or ripple, when A or B lies more than 0.5 mm (provisional) from it, when A and B are on
+/// different sub-paths of it, or when the object itself is not a plain running stitch.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "camelCase")]
+pub struct Along {
+    /// The id of the line (a running object).
+    pub line: String,
+    pub from: [f64; 2],
+    pub to: [f64; 2],
+    /// Only for a closed line: against its sewing direction. Missing: false.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub backward: bool,
 }
 
 /// NOVAstitch (module 0, contract rev 1908–1911, the format agreed with module r): the stretch of
@@ -2346,5 +2374,24 @@ mod corner_style_tests {
                 assert_eq!(plan(satin(&format!(r#","cornerStyle":"{style}""#), &format!(r#","corner":"{node}""#))), before, "{style} {node}");
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod along_tests {
+    use super::*;
+
+    #[test]
+    fn along_is_read_written_and_left_out_when_missing() {
+        // NOVAstitch (module 0, contract rev 2185–2186)
+        let o: Object = serde_json::from_str(r#"{"id":"p","thread":"t","paths":[],"stitch":{"type":"running"},"along":{"line":"l","from":[1,2],"to":[3,4]}}"#).unwrap();
+        assert_eq!(o.along, Some(Along { line: "l".into(), from: [1.0, 2.0], to: [3.0, 4.0], backward: false }));
+        let json = serde_json::to_string(&o).unwrap();
+        assert!(json.contains(r#""along":{"line":"l","from":[1.0,2.0],"to":[3.0,4.0]}"#), "backward false not written: {json}");
+        let back: Object = serde_json::from_str(r#"{"id":"p","thread":"t","paths":[],"stitch":{"type":"running"},"along":{"line":"l","from":[1,2],"to":[3,4],"backward":true}}"#).unwrap();
+        assert!(back.along.unwrap().backward);
+        let old: Object = serde_json::from_str(r#"{"id":"p","thread":"t","paths":[],"stitch":{"type":"running"}}"#).unwrap();
+        assert!(old.along.is_none() && !serde_json::to_string(&old).unwrap().contains("along"));
+        assert!(serde_json::from_str::<Object>(r#"{"id":"p","thread":"t","paths":[],"stitch":{"type":"running"},"along":{"line":"l"}}"#).is_err(), "from and to are required");
     }
 }
