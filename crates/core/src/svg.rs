@@ -515,12 +515,12 @@ fn path_to_subpaths(d: &str, tf: Affine) -> Vec<SubPath> {
             S::MoveTo { x, y } => {
                 flush(&mut cur, &mut out);
                 last = pt(x, y);
-                cur = Some(SubPath { nodes: vec![Node { p: tf.apply(last).arr(), i: None, o: None }], closed: false });
+                cur = Some(SubPath { nodes: vec![Node { p: tf.apply(last).arr(), i: None, o: None, corner: None }], closed: false });
             }
             S::LineTo { x, y } => {
                 last = pt(x, y);
                 if let Some(sp) = cur.as_mut() {
-                    sp.nodes.push(Node { p: tf.apply(last).arr(), i: None, o: None });
+                    sp.nodes.push(Node { p: tf.apply(last).arr(), i: None, o: None, corner: None });
                 }
             }
             S::CurveTo { x1, y1, x2, y2, x, y } => {
@@ -528,7 +528,7 @@ fn path_to_subpaths(d: &str, tf: Affine) -> Vec<SubPath> {
                     if let Some(prev) = sp.nodes.last_mut() {
                         prev.o = Some(tf.apply(pt(x1, y1)).arr());
                     }
-                    sp.nodes.push(Node { p: tf.apply(pt(x, y)).arr(), i: Some(tf.apply(pt(x2, y2)).arr()), o: None });
+                    sp.nodes.push(Node { p: tf.apply(pt(x, y)).arr(), i: Some(tf.apply(pt(x2, y2)).arr()), o: None, corner: None });
                 }
                 last = pt(x, y);
             }
@@ -541,7 +541,7 @@ fn path_to_subpaths(d: &str, tf: Affine) -> Vec<SubPath> {
                     if let Some(prev) = sp.nodes.last_mut() {
                         prev.o = Some(tf.apply(c1).arr());
                     }
-                    sp.nodes.push(Node { p: tf.apply(end).arr(), i: Some(tf.apply(c2).arr()), o: None });
+                    sp.nodes.push(Node { p: tf.apply(end).arr(), i: Some(tf.apply(c2).arr()), o: None, corner: None });
                 }
                 last = end;
             }
@@ -563,7 +563,7 @@ fn path_to_subpaths(d: &str, tf: Affine) -> Vec<SubPath> {
                     let start = sp.nodes[0];
                     flush(&mut cur, &mut out);
                     // a following segment without MoveTo starts at the same point
-                    cur = Some(SubPath { nodes: vec![Node { p: start.p, i: None, o: None }], closed: false });
+                    cur = Some(SubPath { nodes: vec![Node { p: start.p, i: None, o: None, corner: None }], closed: false });
                     // inverse-transform not needed: `last` is only used for quadratic control points
                     last = tf_inverse_hint(last);
                 }
@@ -589,7 +589,7 @@ fn ellipse_subpath(cx: f64, cy: f64, rx: f64, ry: f64, tf: Affine) -> SubPath {
             let p = pt(cx + rx * x, cy + ry * y);
             // tangent direction (counter-clockwise in y-down = clockwise visually)
             let t = pt(-y * rx * K, x * ry * K);
-            Node { p: tf.apply(p).arr(), i: Some(tf.apply(p - t).arr()), o: Some(tf.apply(p + t).arr()) }
+            Node { p: tf.apply(p).arr(), i: Some(tf.apply(p - t).arr()), o: Some(tf.apply(p + t).arr()), corner: None }
         })
         .collect();
     SubPath { nodes, closed: true }
@@ -626,7 +626,7 @@ fn rounded_rect(x: f64, y: f64, w: f64, h: f64, rx: f64, ry: f64, tf: Affine) ->
         nodes[0].2 = nodes[0].2.or(last.2);
     }
     SubPath {
-        nodes: nodes.into_iter().map(|(p, i, o)| Node { p: tf.apply(p).arr(), i: i.map(|v| tf.apply(v).arr()), o: o.map(|v| tf.apply(v).arr()) }).collect(),
+        nodes: nodes.into_iter().map(|(p, i, o)| Node { p: tf.apply(p).arr(), i: i.map(|v| tf.apply(v).arr()), o: o.map(|v| tf.apply(v).arr()), corner: None }).collect(),
         closed: true,
     }
 }
@@ -1104,6 +1104,7 @@ fn ink_satin(ink: &Ink) -> SatinParams {
         split_length_range: None,
         split_offset_range: None,
         bisatin: false,
+        corner_style: None,
     }
 }
 
