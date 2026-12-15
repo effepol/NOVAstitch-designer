@@ -497,7 +497,8 @@ export function translate(doc: StitchDocument, R: Route, centres: Centres = cent
       close();
       const k = doc.objects.findIndex((o) => o.id === it.id);
       if (k < 0) { unplaced.push(i); return; }
-      const ring = !!doc.objects[k].paths[0]?.closed;
+      // PR 4: a manual line is never a ring (the engine does not close it)
+      const ring = !!doc.objects[k].paths[0]?.closed && (doc.objects[k].stitch.type as string) !== "manual";
       if (ring && plen(l) > 0.01) pushPassage(l, "hidden", i);
       const start = ring ? l[l.length - 1] : l[0];
       gapTo(start);
@@ -885,7 +886,11 @@ function objectsOf<T extends DesignObject>(
       lastText = o;
       const path = o.paths[0];
       let nodes = path.nodes;
-      if (path.closed) {
+      // PR 4: a manual line: its nodes, turned when it is sewn from its last; no S and E (the engine sews it node by node)
+      const manual = (o.stitch.type as string) === "manual";
+      if (manual) {
+        if (d(nodes[nodes.length - 1].p as Vec2, s.start) < d(nodes[0].p as Vec2, s.start)) nodes = [...nodes].reverse().map((n) => ({ p: n.p, ...(n.o ? { i: n.o } : {}), ...(n.i ? { o: n.i } : {}) }));
+      } else if (path.closed) {
         let at = 0;
         nodes.forEach((n, j) => { if (d(n.p as Vec2, s.start) < d(nodes[at].p as Vec2, s.start)) at = j; });
         nodes = [...nodes.slice(at), ...nodes.slice(0, at)];
@@ -895,7 +900,7 @@ function objectsOf<T extends DesignObject>(
       // rev 2078: the user's S and E of a line in the route give way to where the route sews it from and to: given to
       // the engine, which else starts a closed line where it is nearest to the needle (after a colour change or a trim)
       const S0 = nodes[0].p as Vec2, E0 = (path.closed ? nodes[0].p : nodes[nodes.length - 1].p) as Vec2;
-      out.push({ ...o, paths: [{ ...path, nodes }, ...o.paths.slice(1)], start: S0, end: E0, link: "join" });
+      out.push(manual ? { ...o, paths: [{ ...path, nodes }, ...o.paths.slice(1)], link: "join" } : { ...o, paths: [{ ...path, nodes }, ...o.paths.slice(1)], start: S0, end: E0, link: "join" });
       if (cut) {
         const k = out.length - 1;
         const v = out[k];
