@@ -94,16 +94,19 @@ const cases: { name: string; satins: DesignObject[]; fills?: DesignObject[]; joi
 // Rev 2046 (module r, cases 7–11 of rule 1980): visits cut where two columns' rails come nearest, short moves whose
 // needle points are farther than the limit dropped, the entry on the worse rail: knot and comb have columns whose rails
 // come within the limit and change (were knot ef5d3e0a:11509, comb 2ecd8a87:14319); L, ring, fillhub, barbell stay
+// Rev 2140–2141 (prova B, Signor Poletti): a piece over the sewing not allowed costs more than a trim and stays priced
+// so in every later round: comb's best walk had one (overNo 1, every candidate); now the walks without it are found
+// (overNo 0, the same trim), and sparse off and on differ (was comb 5e79396f:14279 for both); the others stay
 // PR 5 (b) (module r, Architect 15/12): a fill left by a move ends on its outline where the move crosses it. In fillhub
 // the fill F's E goes from 21.7 (FILL_SE inside) to 22 (its outline) and the move to B starts there, 2.3 → 2 mm; nothing
 // else in any candidate moves (was fillhub f4d45a1f:2528); the other cases have no fill and stay
-const BEFORE: Record<string, string> = {
+const BEFORE: Record<string, string | { off: string; on: string }> = {
   L: "4747e7a3:2349",
   knot: "5bf156e7:11501",
   ring: "bab51113:11221",
   fillhub: "25677d54:2522",
   barbell: "21ed60f8:9708",
-  comb: "5e79396f:14279",
+  comb: { off: "efd75989:72841", on: "c96c5399:50901" },
 };
 
 const print = (globalThis as unknown as { process?: { env: Record<string, string | undefined> } }).process?.env.STRADA_A_FP;
@@ -113,7 +116,7 @@ const print = (globalThis as unknown as { process?: { env: Record<string, string
 for (const sparse of [false, true])
   for (const c of cases) {
     const r = stradaA(c.satins, { joints: c.joints, fills: c.fills, rounds: 40, tries: 60, candidates: 12, sparse });
-    const got = fp(r?.candidates ?? null), want = BEFORE[c.name];
+    const b = BEFORE[c.name], got = fp(r?.candidates ?? null), want = typeof b === "string" ? b : sparse ? b.on : b.off;
     if (print) console.log(`  ${sparse ? "on " : "off"} ${JSON.stringify(c.name)}: ${JSON.stringify(got)},`);
     else check(got === want, `road A, ${c.name}, sparse satin ${sparse ? "on" : "off"}: the same candidates as before the speed-ups (${got}, before ${want})`);
   }
