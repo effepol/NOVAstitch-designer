@@ -885,7 +885,8 @@ function objectsOf<T extends DesignObject>(
     if (s.type === "fill") {
       // the fill as it is (rows, angle, density, underlay), only its S and E where the route enters and leaves it
       const o = doc.objects[s.k];
-      out.push({ ...o, start: s.free[0] ? o.start : s.S, end: s.free[1] ? o.end : s.E, link: "join" });
+      // PR 5: the user's S and E are not kept, at a free end either (the engine's own there)
+      out.push({ ...o, start: s.free[0] ? undefined : s.S, end: s.free[1] ? undefined : s.E, link: "join" });
       if (cut) {
         const k = out.length - 1;
         const v = out[k];

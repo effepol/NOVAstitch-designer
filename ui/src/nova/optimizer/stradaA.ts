@@ -1780,7 +1780,9 @@ function designOnce(
     const satins = mine.filter((o) => o.stitch.type === "satin" && !links.has(o.id) && !o.locked && !uncut(o) && centre(o) !== null);
     const satinSet = new Set(satins.map((o) => o.id));
     // the fills the route sews (rev 1922): not locked, no S or E of the user's, with an outline
-    const fills = mine.filter((o) => o.stitch.type === "fill" && !o.locked && !o.start && !o.end && !underlays.has(o.id) && !links.has(o.id) && o.paths.some((q) => q.closed && q.nodes.length >= 3));
+    // PR 5 (contract rev 2164–2165 point 4): a fill with the user's S or E enters the route too, both ignored (the route
+    // sets where it is entered and left; «De-ottimizza» brings them back, the design before is in the record)
+    const fills = mine.filter((o) => o.stitch.type === "fill" && !o.locked && !underlays.has(o.id) && !links.has(o.id) && o.paths.some((q) => q.closed && q.nodes.length >= 3));
     const fillSet = new Set(fills.map((o) => o.id));
     // study rev 2058–2059: the running and triple lines the route sews (option «Ottimizza anche punto dritto e triplo»,
     // on by default): the user's own (not k's or m's: no group, no text), one path of straight sides (no handles), not
