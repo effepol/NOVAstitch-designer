@@ -189,7 +189,7 @@ mod tests {
             lock: None,
             color_sort_index: None,
             link: None,
-            span: None,
+            span: None, along: None,
             visit_of: None,
         }
     }
