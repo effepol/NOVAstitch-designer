@@ -1,7 +1,8 @@
 // Module r, contract rev 2058: what strada A leaves as it is.
 // f.1 a locked satin stays as drawn (not cut into visits), its object unchanged
 // f.2 a satin over 3D foam (module j) the same; rev 2060: bisatin and multi-column too (the engine cannot cut them)
-// f.3 a satin of one line (no two rails) stays, unchanged (before: it left the design and the net kept the old one)
+// f.3 a satin of one line (no two rails): rev 2058 kept it as it was; contract rev 2164–2165 (Signor Poletti, case 19)
+//     takes it into the route like the others: it is cut into visits too, and A and C still go by the route
 // f.4 a hidden object stays in the design, unchanged, right after what the object before it became
 // f.5 with none of these the route is the same as without the new rules (the other columns still cut into visits)
 // f.6 rev 2061: a fixed object stays in its place in the thread's order, the route broken there (before, first in its
@@ -31,13 +32,17 @@ for (const [n, what, f] of [
   ["f.2", "over 3D foam", (o: DesignObject) => ({ ...o, stitch: { ...o.stitch, foam: { contourPasses: 1, densityFactor: 1.45, caps: true } } as DesignObject["stitch"] })],
   ["f.2", "bisatin", (o: DesignObject) => ({ ...o, stitch: { ...o.stitch, bisatin: true } as DesignObject["stitch"] })],
   ["f.2", "multi-column", (o: DesignObject) => ({ ...o, stitch: { ...o.stitch, multi: true } as DesignObject["stitch"] })],
-  ["f.3", "of one line", (o: DesignObject) => ({ ...o, paths: [o.paths[0]] })],
 ] as const) {
   const { doc, out, keep } = run(f);
   const B = doc.objects.find((o) => o.id === "B")!;
   const bs = out.filter((o) => of(o) === "B");
   check(bs.length === 1 && JSON.stringify(bs[0]) === JSON.stringify(B), `${n} a satin ${what}: kept whole and unchanged (${list(out)})`);
   check(["A", "C"].every((id) => out.some((o) => of(o) === id && (o as { span?: unknown }).span)), `${n} the other columns still go by the route (net: ${keep})`);
+}
+{
+  const { out, keep } = run((o) => ({ ...o, paths: [o.paths[0]] }));
+  check(["A", "B", "C"].every((id) => out.some((o) => of(o) === id && (o as { span?: unknown }).span)),
+    `f.3 a satin of one line enters the route like the others (rev 2164–2165), cut into visits; A and C too (${list(out)}; net: ${keep})`);
 }
 {
   const { doc, out } = run((o) => ({ ...o, visible: false }));
