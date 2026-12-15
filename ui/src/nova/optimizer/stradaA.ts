@@ -30,6 +30,7 @@ import { asStretches, centre, engineCentres, rails, rowSnap, translate, type Cen
 import { append } from "./lists";
 import { repairWalk } from "./riordino";
 import { NET_TOL } from "./maiPeggio";
+import { ends } from "./engineLoop";
 
 export interface StradaAParams {
   /** Rounds of «solve, price the late moves again» (the study ran up to 200). */
@@ -1769,6 +1770,12 @@ function designOnce(
     if (o.stitch.type === "satin") { const r = rails(o); return r ? { rings: [[...r[0], ...[...r[1]].reverse()]], fill: false, centre: centre(o) ?? undefined, rails: r, id: o.id } : null; }
     return null;
   };
+  const objectsOf = (q: (typeof parts)[number], i: number): DesignObject[] => {
+    if (!q.r) return q.lines.length ? doc.objects.filter((o) => q.fills.includes(o) || q.satins.includes(o) || q.lines.includes(o)) : [...q.fills, ...q.satins];
+    let m = q.made.get(i);
+    if (!m) { const r = q.r; m = timed("stretches", () => asStretches(doc, translate(doc, r.candidates[i].route, centres), snap, centres) as DesignObject[]); q.made.set(i, m); }
+    return m;
+  };
   for (const [ti, th] of threads.entries()) {
     const out: DesignObject[] = [];
     const mine = doc.objects.filter((o) => o.thread === th && o.visible !== false);
@@ -1861,9 +1868,20 @@ function designOnce(
       const after = segs.slice(k + 1).flatMap((x) => [...x.fixed, ...x.route]).flatMap((o) => { const c = coverOf(o); return c ? [c] : []; });
       // after a fixed object the route starts where it ended, when a column of the segment is within «Cucitura dritta»
       let st = k === 0 ? start : undefined;
-      const last = k > 0 ? sg.fixed[sg.fixed.length - 1] : undefined;
+      // PR 0: a thread opening with a fixed object (not m's contour underlay, whose end is «start») counts as well
+      const lastF = sg.fixed[sg.fixed.length - 1];
+      const last = k > 0 || (lastF && !underlays.has(lastF.id)) ? lastF : undefined;
       const lp = last?.paths[last.paths.length - 1]?.nodes;
-      const endAt: Vec2 | undefined = last ? (last.end ?? (lp && lp.length ? (lp[lp.length - 1].p as Vec2) : undefined)) : undefined;
+      let endAt: Vec2 | undefined = last ? (last.end ?? (lp && lp.length ? (lp[lp.length - 1].p as Vec2) : undefined)) : undefined;
+      // rev 2164 (PR 0): the end of the fixed object is its last stitch in the engine's real plan (the engine turns an
+      // open path from the stitch before it, and a fill or a ripple ends where its own sewing ends), not the path's last
+      // node or E: the design as chosen so far (the threads and segments before, their first candidates) and this
+      // segment's fixed objects, planned once
+      if (last && sSat.length && opts.planOf) {
+        const so = [...parts.flatMap((q) => [...q.fixed, ...objectsOf(q, 0)]), ...sg.fixed];
+        const real = ends(timed("plan", () => opts.planOf!({ ...doc, objects: so }))).last.get(so.length - 1);
+        if (real) endAt = real;
+      }
       if (endAt && sSat.some((o) => { const r = rails(o); return !!r && plDist([endAt], [...r[0], ...[...r[1]].reverse(), r[0][0]]) <= sewThrough; })) st = endAt;
       // rev 2062: what is sewn before this segment: the threads before and this thread's segments before
       const before = [...earlierCov, ...[...segs.slice(0, k).flatMap((x) => [...x.fixed, ...x.route]), ...sg.fixed].flatMap((o) => { const c = coverOf(o); return c && !c.line ? [{ rings: c.rings, fill: c.fill }] : []; })];
@@ -1871,12 +1889,6 @@ function designOnce(
       parts.push({ fixed: sg.fixed, r, satins: sSat, fills: sFill, lines: sLine, th, made: new Map(), pick: 0 });
     });
   }
-  const objectsOf = (q: (typeof parts)[number], i: number): DesignObject[] => {
-    if (!q.r) return q.lines.length ? doc.objects.filter((o) => q.fills.includes(o) || q.satins.includes(o) || q.lines.includes(o)) : [...q.fills, ...q.satins];
-    let m = q.made.get(i);
-    if (!m) { const r = q.r; m = timed("stretches", () => asStretches(doc, translate(doc, r.candidates[i].route, centres), snap, centres) as DesignObject[]); q.made.set(i, m); }
-    return m;
-  };
   // rev 2058: the hidden objects (no thread's part: they are not sewn) back in their place, each after what the object
   // before it in the design became (its last visit for a column cut into visits), else first; the optimizer's own
   // connections among them stay out, as for the visible ones
