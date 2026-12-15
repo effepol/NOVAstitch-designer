@@ -29,7 +29,7 @@ import { groupGraph } from "../satin-tools/group";
 import { asStretches, centre, engineCentres, rails, rowSnap, translate, type Centres, type EngineCentre, type Route, type RouteItem } from "./postman";
 import { append } from "./lists";
 import { repairWalk } from "./riordino";
-import { NET_TOL } from "./maiPeggio";
+import { NET_KEYS, NET_TOL, netSide } from "./maiPeggio";
 import { ends } from "./engineLoop";
 
 export interface StradaAParams {
@@ -410,6 +410,14 @@ export function linePoints(q: { closed: boolean; nodes: { p: number[]; i?: numbe
   // a closed path: its first point repeated at the end by the segment back to it; the callers drop it as before
   return q.closed && out.length > 1 ? out.slice(0, -1) : out;
 }
+
+/** Rev 2197 (defect 4): a candidate's numbers on the real plan, the net's (maiPeggio NET_KEYS), in its order. */
+export const candidateScore = (m: PlanMeasure): number[] => { const n = netSide(m); return NET_KEYS.map(({ key }) => n[key] ?? 0); };
+/** The net's rule for equals (rev 1970, 2119): lengths within NET_TOL are equal, counts as they are; the first that differs. */
+export const candidateLess = (a: readonly number[], b: readonly number[]): boolean => {
+  for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > (NET_KEYS[i].len ? NET_TOL : 0) + 1e-9) return a[i] < b[i];
+  return false;
+};
 
 export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}): StradaAResult | null {
   const t0 = Date.now();
@@ -2030,11 +2038,12 @@ function designOnce(
   let planned = 0;
   if (opts.planOf) {
     const OV = opts.over ?? 1;
-    const score = (d: StitchDocument) => { planned++; const pl = timed("plan", () => opts.planOf!(d)); const m = timed("measure", () => measurePlan(d.objects, pl, { overMax: OV, sewThrough: opts.sewThrough })); return [m.pieces.filter((x) => x.length > OV + 1e-9).length, m.fillPieces.filter((x) => x.length > m.fillMax + 1e-9).length, m.trims, m.sight, m.over]; };
-    // rev 2119 (Signor Poletti): the net's rule for equals (rev 1970): lengths within NET_TOL are equal, the next measure
-    // decides; counts as they are. All equal: the candidate first by the route's model stays
-    const LEN = [false, false, false, true, true];
-    const less = (a: number[], b: number[]) => { for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > (LEN[i] ? NET_TOL : 0) + 1e-9) return a[i] < b[i]; return false; };
+    // rev 2197 (defect 4): a candidate's numbers are the net's (NET_KEYS, rev 1970, 2066 B, 2093): pieces over the
+    // limit and their length, fill pieces beyond «Cucitura dritta fino a» and their length, trims, jumps, in sight,
+    // sparse, over the sewing allowed (before: no lengths of the pieces, no jumps, no sparse, and all over the sewing).
+    // All equal: the candidate first by the route's model stays (rev 2119)
+    const score = (d: StitchDocument) => { planned++; const pl = timed("plan", () => opts.planOf!(d)); return candidateScore(timed("measure", () => measurePlan(d.objects, pl, { overMax: OV, sewThrough: opts.sewThrough }))); };
+    const less = candidateLess;
     for (const q of parts) {
       if (!q.r || q.r.candidates.length < 2) continue;
       let bestS: number[] | null = null, bestI = 0;
