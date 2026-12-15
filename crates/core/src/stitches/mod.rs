@@ -2,6 +2,7 @@
 //! of needle penetrations (with informational flags). Runs are joined into a
 //! machine plan by [`crate::assemble`].
 
+pub mod along;
 pub mod applique;
 pub mod decor;
 pub mod fields;
