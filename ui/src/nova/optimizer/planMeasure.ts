@@ -377,10 +377,11 @@ export function measurePlan(
     while (u1 + du <= 1 && s.test(at(u1 + du))) u1 += du;
     return (u1 - u0) * L + STEP;
   };
-  // rev 2093: the stitch into the first point of a «-rzN» starts where its sparse stretch starts (span.from, 0.05 mm)
+  // rev 2093: the stitch into the first point of a «-rzN» starts where its sparse stretch starts (span.from); rev 2140
+  // (as agreed with b): within one row, 0.9 mm, since the engine puts that first point on the rail of «from»
   const atSparseStart = (i: number, j: number | null) => {
     const f = (objects[plan.objects[i]] as { span?: { from?: number[] } } | undefined)?.span?.from;
-    return j !== null && !!f && d2([X(j), Y(j)], [f[0], f[1]]) <= 0.05;
+    return j !== null && !!f && d2([X(j), Y(j)], [f[0], f[1]]) <= 0.9;
   };
   const isTravel = (i: number) =>
     !!(plan.flags[i] & FLAG.TRAVEL) || travelObject(objects[plan.objects[i]]) || !!joinPt[i] || !!joinEnd[i];
