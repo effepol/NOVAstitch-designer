@@ -105,6 +105,10 @@ export function ChatModelsSection({ side, start }: { side: ChatSide; /** the tes
           {t(s.busy === "try" ? "p.chat.trying" : "p.chat.try")}
         </button>
       </div>
+      <label data-nova-chat="log" style={{ display: "flex", gap: 6, alignItems: "center", margin: "6px 0" }}>
+        <input type="checkbox" checked={s.settings.log} onChange={(e) => void ctl.setLog(e.target.checked)} /> {t("p.chat.log")}
+      </label>
+      <p className="hint">{t("p.chat.log_hint")}</p>
       {s.message && <p className={s.message.ok ? "hint" : "hint warn"} data-nova-chat-message={s.message.ok ? "ok" : "error"}>{s.message.text}</p>}
     </section>
   );

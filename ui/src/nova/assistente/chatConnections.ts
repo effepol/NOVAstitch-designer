@@ -20,12 +20,15 @@ export interface ChatSettings {
   provider: Provider;
   claude: { model: string };
   ollama: { url: string; model: string };
+  /** For the trials (Architect, 15/12): every answer of the model as it came, in ASSISTENTE/registro-chat.jsonl. */
+  log: boolean;
 }
 
 export const DEFAULT_CHAT: ChatSettings = {
   provider: "claude",
   claude: { model: CLAUDE_DEFAULT_MODEL },
   ollama: { url: OLLAMA_DEFAULT_URL, model: "" },
+  log: false,
 };
 
 /** A connection as the desktop side reads it (crates/nova-chat: Connection). */
@@ -75,7 +78,7 @@ export function readChatSettings(raw: unknown): ChatSettings {
   const provider = PROVIDERS.includes(r.provider) ? (r.provider as Provider) : DEFAULT_CHAT.provider;
   const claudeModel = text(r.claude?.model, "") || CLAUDE_DEFAULT_MODEL;
   const url = text(r.ollama?.url, "") || OLLAMA_DEFAULT_URL;
-  return { provider, claude: { model: claudeModel }, ollama: { url, model: text(r.ollama?.model, "") } };
+  return { provider, claude: { model: claudeModel }, ollama: { url, model: text(r.ollama?.model, "") }, log: r.log === true };
 }
 
 /** The connection of a provider (the chosen one if none is named). */
@@ -160,6 +163,12 @@ export class ChatModels {
     const s = this.state.settings;
     await this.saveSettings(s.provider === "claude" ? { ...s, claude: { model } } : { ...s, ollama: { ...s.ollama, model } });
     this.set({ message: null });
+  }
+
+  /** The log of the model's answers, for the trials: on or off. */
+  async setLog(log: boolean): Promise<void> {
+    if (log === this.state.settings.log) return;
+    await this.saveSettings({ ...this.state.settings, log });
   }
 
   /** Ollama's address: saved as written (empty: the usual one); the list read again. */

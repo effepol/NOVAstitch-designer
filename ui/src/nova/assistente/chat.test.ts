@@ -4,7 +4,10 @@
 // (its answer thrown away) and between two tools (the second not done, and the model told so); 4 at most
 // 30 rounds; 5 the switch off: nothing sent; no consent asked, the external app's consent untouched;
 // 6 the instructions (the two files, a missing one said), the tools (look_at_design only to a model that
-// sees images); 7 errors in words; 8 «Nuova chat»; Undo all the way: the design as it was.
+// sees images); 7 errors in words; 8 «Nuova chat»; Undo all the way: the design as it was;
+// 9 (15/12) the rules for the models in the program's chat and in `novastitch mcp` (rev 2172–2173); the line for
+// Ollama's first answer (rev 2171), once per model, not for Claude; the log for the trials: off, nothing; on, every
+// answer as it came, and a call written in the text instead of made (the Qwen case) marked.
 
 import { check, done } from "../core/testkit";
 import { emptyDoc, useStore } from "../../store";
@@ -14,7 +17,9 @@ import { setLanguage } from "../core/i18n";
 import { consentState, handleRequest, type Gate } from "./bridge";
 import { installTools } from "./install";
 import { DEFAULT_CHAT, type ChatSettings, type Connection, type ModelInfo } from "./chatConnections";
-import { Chat, CHAT_INSTRUCTIONS, LOOK_TOOL, MAX_ROUNDS, resultOf, systemPrompt, toolSpecs, type Answer, type ChatDeps, type Turn } from "./chat";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { Chat, CHAT_INSTRUCTIONS, MODEL_RULES, callInText, LOOK_TOOL, MAX_ROUNDS, resultOf, systemPrompt, toolSpecs, type Answer, type ChatDeps, type Turn } from "./chat";
 
 const end = (text: string): Answer => ({ text, calls: [], stop: "end", model: "fake", raw: [{ type: "text", text }] });
 const ask = (text: string, ...calls: [string, Record<string, unknown> | unknown][]): Answer => ({
@@ -184,6 +189,44 @@ async function main() {
   check(chat.reset() && chat.history.length === 0 && chat.state.entries.length === 0, "8 Nuova chat: empty");
   await handleRequest({ id: 1000, tool: "undo", args: {} }, gate);
   check(JSON.stringify(S().doc) === first && S().past.length === 0, "  Undo all the way: the design as it was");
+  // 9 the rules
+  check(CHAT_INSTRUCTIONS.includes(MODEL_RULES) && (await systemPrompt(deps.readFile)).includes("no emoji"), "9 the rules in the program's chat: no emoji, no apologies, no flattery, ask on a value that looks wrong");
+  const mcp = readFileSync(path.resolve(process.cwd(), "../crates/cli/src/mcp.rs"), "utf8");
+  check(mcp.includes(MODEL_RULES), "  the same rules in novastitch mcp's instructions");
+  // the line for Ollama
+  const notes = (c: Chat) => c.state.entries.filter((e) => e.kind === "note" && e.text.includes("un paio di minuti")).length;
+  const fresh = new Chat(deps);
+  settings = { ...DEFAULT_CHAT };
+  script = [() => end("Ciao.")];
+  await fresh.send("Ciao");
+  check(notes(fresh) === 0, "  Claude: no line about loading");
+  settings = { ...DEFAULT_CHAT, provider: "ollama", ollama: { url: "http://localhost:11434", model: "qwen2.5:7b" } };
+  models = [{ id: "qwen2.5:7b", name: "qwen2.5:7b", vision: false, tools: true }];
+  script = [() => end("Ciao."), () => end("Ancora.")];
+  await fresh.send("Ciao");
+  const line = fresh.state.entries.find((e) => e.kind === "note" && e.text.includes("un paio di minuti"));
+  check(notes(fresh) === 1 && line?.kind === "note" && line.text === "Con Ollama la prima risposta può metterci fino a un paio di minuti: Ollama carica il modello in memoria.", "  Ollama: the line before the first answer");
+  await fresh.send("Ancora");
+  check(notes(fresh) === 1, "  once per model, not at every message");
+  // the log
+  const lines: string[] = [];
+  const logged = new Chat({ ...deps, appendLog: async (l) => void lines.push(l) });
+  script = [() => end("Ciao.")];
+  await logged.send("Ciao");
+  check(lines.length === 0, "  the log off: nothing written");
+  settings = { ...settings, log: true };
+  const written = '<tool_call>{"name": "add_shape", "arguments": {"kind": "rect", "w": 20, "h": 10}}</tool_call> Ecco il suo rettangolo.';
+  script = [() => ({ ...end(written), raw: { role: "assistant", content: written } })];
+  await logged.send("Fammi un rettangolo");
+  const rows = lines.map((l) => JSON.parse(l));
+  check(rows.length === 2 && rows[0].message === "Fammi un rettangolo" && rows[0].provider === "ollama" && typeof rows[0].time === "string", `  the log on: the message (${lines[0]})`);
+  check(rows[1].text === written && rows[1].calls.length === 0 && rows[1].call_in_text === true && rows[1].raw.content === written, "  the answer as it came, the call written in the text marked");
+  lines.length = 0;
+  script = [() => ask("Lo aggiungo.", ["add_shape", { kind: "rect", center: [50, 50], w: 20, h: 10, stitch: "fill" }]), () => end("Fatto.")];
+  await logged.send("Fammi un rettangolo");
+  const rows2 = lines.map((l) => JSON.parse(l));
+  check(rows2.length === 4 && rows2[1].calls[0].name === "add_shape" && rows2[1].call_in_text === false && rows2[2].results[0].name === "add_shape" && rows2[2].results[0].ok === true, "  a real call: the call, then its result");
+  check(callInText('{"name": "set_order", "arguments": {}}') && !callInText('Il "name" è "Rosso"') && !callInText("Fatto: un rettangolo di 20 mm."), "  a call in the text: a tool's name in JSON, or <tool_call>; ordinary words are not");
   done("assistente/chat");
 }
 void main();
