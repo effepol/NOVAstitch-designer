@@ -1600,7 +1600,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     // the model's numbers, in the criterion's order
     const sum = (a: Item[]) => a.reduce((s, e) => s + e.w, 0), by = (k: string) => route.filter((e) => e.kind === k);
     const tot = {
-      order, late: late.length, trims: by("trim").length + 1 + longWays(route).size, jumps: 0, overNo: by("overNo").length,
+      // rev 2186: the order rule's count only when broken (the candidates taken never break it, and stay as before)
+      ...(order ? { order } : {}), late: late.length, trims: by("trim").length + 1 + longWays(route).size, jumps: 0, overNo: by("overNo").length,
       sightLen: sum(by("sight")) + by("sparse").reduce((t, e) => t + Math.max(0, e.w - sparseOf(e)), 0), sparseLen: by("sparse").reduce((t, e) => t + sparseLaid(e), 0),
       overOkLen: sum(by("overOk")), coveredLen: sum(by("covered")),
       hidden: sum(route.filter((e) => e.kind === "satin" && e.hidden)), sewn: sum(route.filter((e) => e.kind === "satin" && !e.hidden)),
@@ -1616,7 +1617,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   let best: Round | null = null;
   // a piece over the sewing longer than OVER is not allowed, a trim is (rev 1928): first the moves over, then the trims
   // rev 2093: the length sewn sparse after the length in sight (its price is between covered and in sight)
-  const key = (r: Round) => [r.tot.order, r.tot.overNo, r.tot.trims, r.tot.jumps, r.tot.sightLen, r.tot.sparseLen, r.tot.empty];
+  const key = (r: Round) => [r.tot.order ?? 0, r.tot.overNo, r.tot.trims, r.tot.jumps, r.tot.sightLen, r.tot.sparseLen, r.tot.empty];
   const better = (a: Round, b: Round) => { const x = key(a), y = key(b); for (let i = 0; i < x.length; i++) if (Math.abs(x[i] - y[i]) > 1e-9) return x[i] < y[i]; return false; };
   // each round priced only by the previous round's own judgement (Signor Poletti, after rev 1928: a move over the
   // sewing in one walk is not penalized in the walks after); a pricing seen before ends the rounds (they would repeat)

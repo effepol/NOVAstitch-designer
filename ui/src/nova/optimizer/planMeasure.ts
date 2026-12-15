@@ -749,7 +749,8 @@ export function unsewn(
  * layers, its visits -vN in; no command, underlay, travel or tie) inside the outline of a fill of the same thread
  * (its closed paths, even-odd, farther than FILO 0.2 mm from their edges), the fill drawn before the column in the
  * design as it was (`drawn`, the objects before), the fill's first needle point in the plan after that point. A column
- * with MIN_MISSING (2) such points is red; one alone is listed, not red (as the points not found again).
+ * with MIN_MISSING (2) such points is red; one alone is listed, not red (as the points not found again). The sparse
+ * copies -rzN and the passages -rpN are not the column (passages, the sparse satin's judge decides them, rev 2123).
  */
 export function buried(
   drawn: readonly DesignObject[],
@@ -773,7 +774,7 @@ export function buried(
   for (let i = 0; i < P.flags.length; i++) {
     if (P.flags[i] & (CMD | FLAG.UNDERLAY | FLAG.TRAVEL | FLAG.TIE)) continue;
     const o = objs[P.objects[i]];
-    if (!o || !isCol(o)) continue;
+    if (!o || !isCol(o) || /-r[zp]\d+$/.test(o.id)) continue;
     const id = base(o), dc = order.get(id);
     if (dc === undefined) continue;
     const q: Vec2 = [P.coords[2 * i], P.coords[2 * i + 1]];
