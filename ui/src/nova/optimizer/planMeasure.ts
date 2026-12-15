@@ -168,13 +168,17 @@ function shapesOf(objects: readonly DesignObject[], plan: PlanData, joinPt: Uint
     st.push([plan.coords[2 * i], plan.coords[2 * i + 1]]);
     stitchesOf.set(k, st);
   }
-  // rev 2202: where the needle is when a line starts (the record before its first, no trim, jump or command between):
-  // the line's first stitch runs from there (case 20: L's first stitch is filed under the passage before it)
+  // rev 2202: where the needle is when a line starts (the record before its first, no trim, jump or command between)
+  // on the line's own start: the line's first stitch runs from there (case 20: L's first stitch is filed under the passage before it)
   const entryOf = new Map<number, Vec2>();
   for (let i = 1; i < plan.flags.length; i++) {
     const k = plan.objects[i];
     if (plan.objects[i - 1] === k || entryOf.has(k) || plan.flags[i] & CMD || plan.flags[i - 1] & CMD) continue;
-    entryOf.set(k, [plan.coords[2 * (i - 1)], plan.coords[2 * (i - 1) + 1]]);
+    // only where the needle already stands on the line's own start (its path's first or last node, or its S): there the
+    // engine leaves that point out and the first stitch is the line's; elsewhere the stretch into it is a connection
+    const q: Vec2 = [plan.coords[2 * (i - 1)], plan.coords[2 * (i - 1) + 1]], o = objects[k];
+    const ends = [o?.start, o?.paths[0]?.nodes[0]?.p, o?.paths[0]?.nodes[o.paths[0].nodes.length - 1]?.p].filter((x): x is Vec2 => !!x);
+    if (ends.some((p) => d2(p, q) <= 0.05)) entryOf.set(k, q);
   }
   objects.forEach((o, k) => {
     if (passage(o)) return; // rev 1965: a passage covers nothing, whatever its stitch
