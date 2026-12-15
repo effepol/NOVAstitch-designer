@@ -1351,7 +1351,7 @@ pub fn digitize_rgba(rgba: &[u8], width: u32, height: u32, opts: &DigitizeOption
                 lock: None,
                 color_sort_index: None,
                 link: None,
-                span: None,
+                span: None, along: None,
                 visit_of: None,
             });
         };
@@ -1469,7 +1469,7 @@ pub fn digitize_rgba(rgba: &[u8], width: u32, height: u32, opts: &DigitizeOption
                     lock: None,
                     color_sort_index: None,
                     link: None,
-                    span: None,
+                    span: None, along: None,
                     visit_of: None,
                 });
             }
@@ -1510,7 +1510,7 @@ pub fn digitize_rgba(rgba: &[u8], width: u32, height: u32, opts: &DigitizeOption
             lock: None,
             color_sort_index: None,
             link: None,
-            span: None,
+            span: None, along: None,
             visit_of: None,
         });
     };
@@ -2179,7 +2179,7 @@ fn photo_zigzag(prep: &Prepared, opts: &DigitizeOptions) -> DigitizeResult {
             lock: None,
             color_sort_index: None,
             link: None,
-            span: None,
+            span: None, along: None,
             visit_of: None,
         });
     }
