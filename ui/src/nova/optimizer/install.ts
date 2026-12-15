@@ -11,7 +11,7 @@ import { CommandError, registerCommand, runCommandAsync, type CommandContext } f
 import { registerActionReplacement } from "../core/actionReplacement";
 import { confirmWholeDesign } from "../core/confirmWhole";
 import { registerDeoptimize } from "../core/optimizeButton";
-import { askApplyAnyway } from "../core/anyway";
+import { askApplyAnyway, tellNoImprovement } from "../core/anyway";
 import { registerMachineSetting } from "../core/machineSettings";
 import { registerTextPass } from "../core/textPasses";
 import { registerLetteringOwner } from "../font-creator/lettering";
@@ -73,6 +73,8 @@ async function stradaA(doc: StitchDocument, job: Promise<{ doc: StitchDocument; 
   // NOVAstitch (module 0, rev 1987): without a red the message stays in a window until the user chooses
   // «Applica lo stesso» (one Undo step) or «Lascia com'è»; with a red, the toast as before
   if (aside.red) useStore.getState().toast(stradaAText(report), "info");
+  // NOVAstitch (module 0, contract rev 2197): it improves nothing: no window, «Nessun miglioramento trovato»
+  else if (report.verdict.why === "same") void tellNoImprovement();
   else void askApplyAnyway(stradaAText(report)).then((yes) => yes && applyAnyway());
   // 0's window waits by itself for the message and for the answer to «Applica lo stesso»
   void openTechReport(report.tech);
