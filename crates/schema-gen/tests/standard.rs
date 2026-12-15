@@ -9,13 +9,15 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// effepol/nsd-format 560b1ed (the jumps and contourUnderlayId, without the presets of PR #26): one commit
+/// effepol/nsd-format ac0f14a (branch designer/salti-senza-preset: 560b1ed, the satin corners (f9bb303), Object.along and
+/// the split group's contourUnderlayIds; without the presets of PR #26): one commit
 /// for both schemas (contract rev 2051, 2070, 2073, 2078/2079, 2093, 2094, 2096/2097, 2138, 2155). core.schema.json: the model without hidden-stitch removal
 /// (standard ec6d4b3), with the satin visits (rev 1908–1911), their underlay "column" (rev 2070), the sparse passage span.sparse (rev 2093) and
-/// the jump fields jumpUpTo / jumpLockOver (module 0's #335, rev 2138); nsd.schema.json: the optimizer's coverMinWidth in nova.optimizer
-/// (as 78c125f), optimizeRuns (rev 2078), hiddenAlongLines / hiddenAlongOtherLines (rev 2094, 2096/2097), the licence comment MIT (611c258)
-/// and the split group's contourUnderlayId (rev 2150, 2151). When the program has the presets, the pin goes back to branch designer/ottimizzatore.
-pub const NSD_FORMAT_COMMIT: &str = "560b1eda8722b58835af236ffe1fca48c213be50";
+/// the jump fields jumpUpTo / jumpLockOver (module 0's #335, rev 2138) and the satin corners SatinParams.cornerStyle / Node.corner
+/// (rev 2180–2183) and the passage along a line Object.along (rev 2185–2186); nsd.schema.json: the optimizer's coverMinWidth in nova.optimizer
+/// (as 78c125f), optimizeRuns (rev 2078), hiddenAlongLines / hiddenAlongOtherLines (rev 2094, 2096/2097), the licence comment MIT (611c258),
+/// the split group's contourUnderlayId (rev 2150, 2151) and contourUnderlayIds (module m). When the program has the presets, the pin goes back to branch designer/ottimizzatore (now 3c78fa5).
+pub const NSD_FORMAT_COMMIT: &str = "ac0f14add39999812de5edf7b2e1c2516a11f901";
 const NSD_FORMAT_URL: &str = "https://github.com/effepol/nsd-format.git";
 
 fn root() -> PathBuf {
