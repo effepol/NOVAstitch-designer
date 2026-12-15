@@ -881,6 +881,20 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     }
     timing.shortDropped = dropped;
   }
+  // rev 2197 (defect 3): a move between two different columns is priced and counted where the needle passes, between
+  // their rails (the nearest pair, as the threshold above, rev 1980), not between their centres; its line stays from
+  // centre to centre (the judge reads the exit and the entry on the rails); rails that touch: 0.01 mm, still a move
+  {
+    let railW = 0;
+    for (const c of baseConns) {
+      if (c.trim || c.w < 1e-6) continue;
+      const A = railsAt.get(c.u), B = railsAt.get(c.v);
+      if (!A || !B || A.some((x) => B.some((y) => y.col === x.col))) continue;
+      const g = railGap(c.u, c.v);
+      if (g < c.w - 1e-9) (c.w = Math.max(g, 0.01)), railW++;
+    }
+    timing.railW = railW;
+  }
   // rev 2066 B: over the fill of another colour sewn before a move is in sight, allowed up to «Cucitura dritta fino a»
   // (TRIM) in one go; a move with a longer stretch there (outside the thread's outlines, not under a later thread): no
   // move; between two column ends a trim instead (as case 8)
