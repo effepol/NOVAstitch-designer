@@ -3,13 +3,13 @@
 // leave on those lines, and on the lines of later threads. The line stays sewn whole.
 // Case 20 (rebuilt): fills A and B (corners rounded 2 mm), a running line L sewn after, its first stretch ~1 mm above both.
 // - dl.1 the route has ways along L (alongLines > 0) and the real plan only the final trim (3 → 1);
-// - dl.2 every way along L comes before L is sewn (its piece, not hidden), and L is one object, sewn whole;
+// - dl.2 L is one object, sewn whole; every way along L is Object.along on L (rev 2202: in its holes, before L or after it);
 // - dl.3 the metro: no piece over the sewing beyond 1 mm, nothing over it not allowed;
 // - dl.4 L in a later colour: the fills' thread goes from one fill to the other under it (no trim between them).
 // Rev 2193–2194 (Architect, case 20): the way along the thread's own line is written as Object.along (the engine sews it
 // in the line's holes), its stretches off the line priced in sight per mm, the way in the line hidden at 1 per mm.
-// - dl.5 the green route or better: one way along L as Object.along, in sight off the line at most 2.75 + 1.34 mm (rounded: 4.10)
-//   (into the line and out of it, and from A to L's end), and every stitch of it in a hole of L.
+// - dl.5 the green route or better: the ways along L as Object.along, in sight off the line at most 2.75 + 1.34 mm (rounded:
+//   4.10), on the model and on the metro, and every stitch of them in a hole of L (its first stitch's too, rev 2202).
 import { check, done } from "../core/testkit";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { emptyDoc } from "../../store";
@@ -45,15 +45,17 @@ const trims = (d: StitchDocument) => Array.from(planOf(d).flags).filter((f) => f
   const out = optimizeDesignA(doc, { rounds: 150, tries: 400, centreOf, planOf });
   const th = out.threads[0];
   check(th.timing.alongLines > 0 && trims(doc) === 3 && trims(out.doc) === 1, `dl.1 ways along the line (${th.timing.alongLines}), trims ${trims(doc)} → ${trims(out.doc)}`);
-  const ids = out.doc.objects.map((o) => o.id), kL = ids.indexOf("L");
+  const ids = out.doc.objects.map((o) => o.id);
   const ways = out.doc.objects.filter((o) => /-rp\d+$/.test(o.id) && o.paths[0].nodes.some((n, i, a) => i > 0 && Math.hypot(n.p[0] - a[i - 1].p[0], n.p[1] - a[i - 1].p[1]) > 3));
-  check(ids.filter((x) => x === "L").length === 1 && ways.length > 0 && ways.every((o) => ids.indexOf(o.id) < kL), `dl.2 L sewn once, whole, after the ways along it (${ids.join(" ")})`);
+  check(ids.filter((x) => x === "L").length === 1 && ways.length > 0 && ways.every((o) => o.along?.line === "L"), `dl.2 L sewn once, whole, the ways along it in its holes (${out.doc.objects.map((o) => o.id + (o.along ? "↔" + o.along.line : "")).join(" ")})`);
   const m = measurePlan(out.doc.objects, planOf(out.doc));
   check(!m.pieces.some((x) => x.length > 1 + 1e-9) && m.overNotAllowed < 1e-6, `dl.3 the metro: pieces over the sewing ${m.pieces.map((x) => x.length.toFixed(2)).join(" ") || "none"}, not allowed ${m.overNotAllowed.toFixed(2)} mm, in sight ${m.sight.toFixed(2)} mm`);
   const al = out.doc.objects.filter((o) => o.along?.line === "L"), plan = planOf(out.doc);
   const at = (id: string) => { const k = out.doc.objects.findIndex((o) => o.id === id), r: Vec2[] = []; for (let i = 0; i < plan.objects.length; i++) if (plan.objects[i] === k) r.push([plan.coords[2 * i], plan.coords[2 * i + 1]]); return r; };
-  const holes = at("L"), off = al.length ? at(al[0].id).filter((q) => !holes.some((h) => Math.hypot(h[0] - q[0], h[1] - q[1]) < 0.01)) : [];
-  check(al.length === 1 && th.tot.sightLen <= 4.1 && at(al[0].id).length > 2 && off.length === 0, `dl.5 the way along L as Object.along (${al.length}), in sight ${th.tot.sightLen.toFixed(2)} mm (green 2.75 + 1.34, rounded: ≤ 4.10), stitches off L's holes ${off.length} of ${al.length ? at(al[0].id).length : 0}`);
+  const kL0 = out.doc.objects.findIndex((o) => o.id === "L"), r0 = plan.objects.indexOf(kL0);
+  const holes = [...(r0 > 0 ? [[plan.coords[2 * r0 - 2], plan.coords[2 * r0 - 1]] as Vec2] : []), ...at("L")];
+  const mine = al.flatMap((o) => at(o.id)), off = mine.filter((q) => !holes.some((h) => Math.hypot(h[0] - q[0], h[1] - q[1]) < 0.01));
+  check(al.length >= 1 && th.tot.sightLen <= 4.1 && m.sight <= 4.1 && mine.length > 2 && off.length === 0, `dl.5 the ways along L as Object.along (${al.length}), in sight ${th.tot.sightLen.toFixed(2)} mm, metro ${m.sight.toFixed(2)} mm (green 2.75 + 1.34, rounded: ≤ 4.10), stitches off L's holes ${off.length} of ${mine.length}`);
 }
 
 {

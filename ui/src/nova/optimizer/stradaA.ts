@@ -1074,14 +1074,12 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     if (c.trim) return { ...c, kind: "trim", cost: W.trim + c.w + inner };
     if (c.w < 1e-6) return { ...c, kind: "same", cost: inner };
     const over = LATE.has(c.key);
-    // rev 2193–2194: a way along the thread's own line taken after the line is sewn runs on top of it: all in sight
-    if (over && c.on) return { ...c, kind: "sight", cost: W.sight * c.w + inner };
     if (over && c.w > OVER) return { ...c, kind: "overNo", cost: W.over + c.w + inner };
     // rev 2093: a move the judge found with a piece sewn sparse over a column: between covered and in sight
     if (!over && LATE.has(`r:${c.key}`)) return { ...c, kind: "sparse", cost: W.sparse + c.w + inner };
     const ok = !!c.cov && !over;
-    // rev 2193–2194 (case 20): a way along the thread's own line sewn after it is sewn by the engine in the line's own
-    // holes (0's Object.along): under the line it is hidden (1 per mm); its stretches off the line are thread in sight,
+    // rev 2193–2194 (case 20), 2202: a way along the thread's own line is sewn by the engine in the line's own holes
+    // (0's Object.along), the line sewn after it or before it: in the line it is hidden (1 per mm); its stretches off the line are thread in sight,
     // W.sight per mm as the criterion counts them (before: W.sight once for the whole way, every mm at 1, so two
     // diagonals that shorten the way under the line won over two short verticals)
     if (ok && c.on) { const vis = Math.min(c.on.vis, c.w); return { ...c, kind: "covered", cost: W.sight * vis + (c.w - vis) + inner }; }
@@ -1229,7 +1227,9 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     const sewnAt = new Map<number, number>([[ALWAYS, Infinity]]);
     route.forEach((e, t) => { if (e.kind === "satin") { const n = left.get(e.sid!)!; left.set(e.sid!, n - 1); e.hidden = n > 1; if (!e.hidden) sewnAt.set(e.sid!, t); } });
     const under = new Set<string>(), long = new Set<string>(), lostEntry = new Set<string>(), sparse = new Set<string>();
-    route.forEach((e, t) => { if (e.kind !== "satin" && e.cov && !e.cov.every((c) => c.some((sid) => (sewnAt.get(sid) ?? -1) > t))) under.add(e.key!); });
+    // rev 2202 (Signor Poletti): a way along the thread's own line is in the line's holes (Object.along), sewn before the
+    // line or after it: never under
+    route.forEach((e, t) => { if (e.kind !== "satin" && e.cov && !(e.e as Conn).on && !e.cov.every((c) => c.some((sid) => (sewnAt.get(sid) ?? -1) > t))) under.add(e.key!); });
     // over columns already sewn, piece by piece (Signor Poletti, after rev 1927): every continuous piece within OVER,
     // closed at the first point not over a sewn column; a piece longer than that makes every move in it late. The
     // short pieces at the two ends of a move (the thread's thickness around the column it leaves or meets) are pieces
@@ -1337,7 +1337,17 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         }
       }
       let s0 = 0;
+      // rev 2202: the stretch of a way along the thread's own line in its holes (from where it joins the line to where it
+      // leaves it): no piece over the sewing, the line already sewn or not
+      const on = (e.e as Conn).on, inHoles = (() => {
+        if (!on) return null;
+        const cum = [0]; for (let k = 1; k < lr.length; k++) cum.push(cum[k - 1] + d2(lr[k - 1], lr[k]));
+        const at = (q: Vec2) => cum[lr.reduce((m, x, k) => (d2(x, q) < d2(lr[m], q) ? k : m), 0)];
+        const a = at(on.from), b = at(on.to);
+        return [Math.min(a, b), Math.max(a, b)] as const;
+      })();
       for (const { g, len } of runs ?? runsOf(edgeDir(e), exit, l)) {
+        if (inHoles && s0 + len / 2 > inHoles[0] && s0 + len / 2 < inHoles[1]) { close(); s0 += len; continue; }
         const c = overKind(g, t, sewnAt, jfCol) ? overCol(g, t, sewnAt) : null;
         if (c !== null) buf.push({ col: c, len, e, l: lr, s0 });
         else close();
@@ -1638,8 +1648,6 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     // rev 2193–2194: a way along the thread's own line counts its stretches off the line in sight
     const onVis = by("covered").reduce((t, e) => t + Math.min((e.e as Conn).on?.vis ?? 0, e.w), 0);
     if (onVis > 0) (tot.sightLen += onVis), (tot.coveredLen -= onVis);
-    const onLate = by("overOk").reduce((t, e) => t + ((e.e as Conn).on ? e.w : 0), 0);
-    if (onLate > 0) (tot.sightLen += onLate), (tot.overOkLen -= onLate);
     const empty = tot.sightLen + tot.sparseLen + tot.overOkLen + tot.coveredLen + tot.hidden + sum(by("trim"));
     return { route, late, sparse: [...sparse], tot: { ...tot, empty }, S, E: Eend, bestTry };
   };
@@ -1674,9 +1682,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     if (!s.late.length && !s.sparse.length) break;
     for (const k of s.late) lastLate.set(k, r);
     for (const k of s.sparse) lastLate.set(`r:${k}`, r);
-    // rev 2193–2194: a way along the thread's own line once found after its line stays late (in sight): the walks
-    // else swing between two such ways, each priced covered in the round after the other
-    for (const e of s.route) if (e.kind === "overNo" || ((e.kind === "overOk" || e.kind === "sight") && e.e.kind !== "satin" && (e.e as Conn).on)) overEver.add(e.key!);
+    for (const e of s.route) if (e.kind === "overNo") overEver.add(e.key!);
     LATE.clear();
     for (const [k, at] of lastLate) if (r - at < MEM) LATE.add(k);
     for (const k of overEver) LATE.add(k);
@@ -1726,9 +1732,13 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         return out;
       }
       if (cut.has(i)) return [{ kind: "trim", line: [e.line[0], e.line[e.line.length - 1]], w: e.w }];
+      // rev 2202: a line walked hidden (from one end to the other, the line sewn after) is a way along its own line too:
+      // in its holes (Object.along); a plain passage there leaves stitches off the line where it bends (c06)
+      if (e.e.kind === "satin" && e.e.line && e.hidden && e.line.length >= 2 && plen(e.line) > 1e-6)
+        return [{ kind: "covered", hidden: false, line: e.line, w: e.w, along: { line: e.col!, from: e.line[0], to: e.line[e.line.length - 1] } }];
       const on = e.e.kind !== "satin" && e.kind === "covered" ? (e.e as Conn).on : undefined;
       if (on) {
-        // rev 2193–2194 (case 20): a way along the thread's own line, the line sewn after it: in sight to the line, in the
+        // rev 2193–2194 (case 20): a way along the thread's own line, the line sewn after it or before it (rev 2202): in sight to the line, in the
         // line's holes along it (Object.along: the engine sews it there), in sight from the line on
         const L = e.line, idx = (q: Vec2) => L.reduce((m, x, k) => (d2(x, q) < d2(L[m], q) ? k : m), 0);
         const [a, z] = [idx(on.from), idx(on.to)].sort((x, y) => x - y);
