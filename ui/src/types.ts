@@ -412,7 +412,7 @@ export interface Layered3dParams extends SatinParams {
   underlayZigzagSpacing: number;
   /** How much narrower each inner layer is than the next, mm, both sides together (provisional 0.6). */
   shrinkPerLayer: number;
-  /** Thread id of the inner layers (absent: the object's thread). */
+  /** Thread id of the inner layers. NOVAstitch (module 0, rev 2166–2167): no longer used, kept as older files have it; the whole piece in the object's thread. */
   baseThread?: string;
 }
 

@@ -791,7 +791,7 @@ fn assemble_basted(doc: &Document, items: &[(usize, Vec<Run>)], prefix: &[Run], 
         // a colour change only when the spool changes (threads fitted or
         // merged onto the same spool are sewn as one colour)
         let after_prefix = std::mem::replace(&mut first_object, false) && own_prefix;
-        // NOVAstitch (module j): a layered 3D starts in its base thread, an appliqué in «Appliqué»
+        // NOVAstitch (module j): an appliqué starts in «Appliqué» (a layered 3D in its own thread: rev 2166–2167)
         let first_thread = crate::stitches::layered3d::start_thread(obj, doc, runs);
         if after_prefix || cur_thread.map_or(true, |c| !doc.same_spool(c, first_thread)) {
             if cur_thread.is_some() || after_prefix {
@@ -818,7 +818,8 @@ fn assemble_basted(doc: &Document, items: &[(usize, Vec<Run>)], prefix: &[Run], 
             b.at = at;
             at += 1;
             if crate::stitches::layered3d::is_thread_switch(run) {
-                // NOVAstitch (module j): the layered 3D's final layer in the object's own thread
+                // NOVAstitch (module j): the appliqué's steps in their threads (the layered 3D has no
+                // thread change since contract rev 2166–2167: the whole piece in the object's thread)
                 if cur_thread.map_or(true, |c| !doc.same_spool(c, &obj.thread)) {
                     if matches!(obj.stitch, StitchParams::Applique(_)) {
                         // the appliqué (25/11): trim, then the colour change (every machine stops)
