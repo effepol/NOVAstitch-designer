@@ -1882,8 +1882,9 @@ function designOnce(
     const out: DesignObject[] = [];
     const mine = doc.objects.filter((o) => o.thread === th && o.visible !== false);
     // rev 2058: a satin the route cuts into visits; locked ones and those over 3D foam stay as drawn, and one without
-    // two rails (one line: no centre) stays as it is, among the fixed ones (before, the first two were cut into visits
-    // and the third left the design). Rev 2060: bisatin and multi-column ones too, like foam: the engine cannot cut
+    // two rails (one line: no centre) stayed as it is, among the fixed ones (before, the first two were cut into visits
+    // and the third left the design); contract rev 2164–2165: a satin of one line enters, its centre the line, its rails
+    // the engine's (postman lineRails). Rev 2060: bisatin and multi-column ones too, like foam: the engine cannot cut
     // them (satin_span: sewn whole), two visits sewed them twice (the «E»'s spine, 208 → 408 points)
     const uncut = (o: DesignObject) => { const s = o.stitch as { foam?: unknown; bisatin?: boolean; multi?: boolean }; return !!s.foam || !!s.bisatin || !!s.multi; };
     const satins = mine.filter((o) => o.stitch.type === "satin" && !links.has(o.id) && !o.locked && !uncut(o) && centre(o) !== null);
