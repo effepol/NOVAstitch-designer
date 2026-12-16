@@ -74,30 +74,28 @@ for (const name of ["12-misto", "t01-satin-linea-singola", "06-lettera-a", "19-f
   // q.6
   const gone = before.objects.filter((o) => !originals.includes(o.id));
   check(gone.every(FILUM_LINK), `q.6 ${name}: what goes away is only Filum's links (${gone.map((o) => o.name).join(", ") || "nothing"})`);
-  // q.7 from the panel: every drop the panel can make (dropOnto), on the design with its record
+  // q.7 from the panel: every drop the panel can make (dropOnto), on the design with its record: every object is in
+  //     objectIds (strada A's record), split or whole, so every drop is refused (rev 2231)
   const opt = optimizedDoc(after);
-  let lockedDrops = 0;
-  let besideDrops = 0;
-  const wrong: string[] = [];
-  const wrongBeside: string[] = [];
+  let drops = 0;
+  const allowed: string[] = [];
   for (const r of rows)
     for (const o of rows)
       for (const at of ["above", "below"] as const) {
         if (o === r) continue;
         const target = dropOnto(opt, r.row.ids, o.row.ids, at);
         if (!target) continue;
-        const refused = reorderRefused(opt, target.ids, target.toIndex);
-        if (hasOptimizerPieces(opt, r.row.ids)) {
-          lockedDrops++;
-          if (!refused) wrong.push(`${r.row.key}→${at} ${o.row.key}`);
-        } else if (o.row.ids.length > 1 && hasOptimizerPieces(opt, o.row.ids)) {
-          // a joined row (more pieces of Ottimizza in one row)
-          besideDrops++;
-          if (!refused) wrongBeside.push(`${r.row.key}→${at} ${o.row.key}`);
-        }
+        drops++;
+        if (!reorderRefused(opt, target.ids, target.toIndex)) allowed.push(`${r.row.key}→${at} ${o.row.key}`);
       }
-  check(lockedDrops > 0 && wrong.length === 0, `q.7 ${name}: a row with Ottimizza's pieces is not reordered (${lockedDrops} drops)${wrong.length ? `; allowed: ${wrong.join(", ")}` : ""}`);
-  check(wrongBeside.length === 0, `q.7 ${name}: another row left above or below a joined row is refused (${besideDrops} drops)${wrongBeside.length ? `; allowed: ${wrongBeside.join(", ")}` : ""}`);
+  check(drops > 0 && allowed.length === 0, `q.7 ${name}: no row of the optimized design is reordered, split or whole, nor left beside a joined row (${drops} drops)${allowed.length ? `; allowed: ${allowed.join(", ")}` : ""}`);
+  // an object added after the optimization (not in objectIds): moved before or after Ottimizza's objects, not between
+  const last = opt.objects[opt.objects.length - 1];
+  const added: StitchDocument = { ...opt, objects: [...opt.objects, { ...last, id: "added-1", name: "aggiunto", visitOf: undefined, span: undefined } as DesignObject] };
+  const n = added.objects.length;
+  check(!reorderRefused(added, ["added-1"], 0), `q.7 ${name}: an object added after is moved before Ottimizza's objects`);
+  check(reorderRefused(added, ["added-1"], Math.floor(n / 2)), `q.7 ${name}: an object added after is not put between Ottimizza's objects`);
+  check(reorderRefused(added, [opt.objects[0].id], n), `q.7 ${name}: an object of Ottimizza is not moved after an object added after`);
   check(!reorderRefused(after, rows[0].row.ids, opt.objects.length), `q.7 ${name}: without nova.optimizations, b.reorder as before`);
   cases.push({ name, opt, rows });
   // q.4
@@ -112,10 +110,17 @@ check((it as Record<string, string>)["core.sequence.optimized"] === "Diviso da O
   check(/joinOptimized\(doc, panelRows\(/.test(src) && src.includes("core.sequence.optimized") && src.includes('data-nova-anchor="b.optimized"'), "q.5 the Sequence panel joins Ottimizza's pieces and shows the mark (b.optimized)");
   check(/onDragStart=\{\(e\) => \{\s*if \(h\.locked\(r\)\) return void e\.preventDefault\(\);/.test(src), "q.7 the drag of a row with Ottimizza's pieces does not start (the notice)");
   check(/try \{\s*runCommand\("b\.reorder", target\);\s*\} catch \(err\) \{\s*if \(!\(err instanceof CommandError\)\) throw err;/.test(src), "q.7 a drop b.reorder refuses: the design as it is, the notice is b.reorder's");
-  check(/locked: \(r: SequenceRow\) => \{\s*if \(!hasOptimizerPieces\(doc, r\.ids\)\) return false;\s*void tellOrderLocked\(\);/.test(src), "q.7 the panel's notice is the same as b.reorder's");
+  check(/locked: \(r: SequenceRow\) => \{[^}]*const kept = optimizedIds\(doc\);\s*if \(!r\.ids\.some\(\(id\) => kept\.has\(id\)\)\) return false;\s*void tellOrderLocked\(\);/.test(src), "q.7 the panel's notice, on every row whose order Ottimizza chose, is the same as b.reorder's");
   check(/if \(!handlers\.locked\(r\)\) setMenu\(\{ x, y, items: linkMenu\(/.test(src), "q.8 Studio: the connection's menu on a locked row is the notice");
   check(/h\.locked\(r\) \|\| runCommand\("b\.setTrimAfter"/.test(src), "q.8 Assisted: the trim on a locked row is the notice");
   check(/tie\("end"\)/.test(src) && !/h\.locked\(r\) \|\| tie/.test(src), "q.8 the end tie and stop stay editable (on the last piece)");
+}
+{
+  const c = cases.find((x) => x.name === "12-misto")!;
+  const row = (id: string) => c.rows.find((r) => r.row.ids.includes(id))!;
+  const pairs: [string, string, "above" | "below"][] = [["F1", "R1", "below"], ["R1", "F1", "above"], ["F1", "S1-v3", "above"], ["S1-v3", "R1", "below"], ["R1", "S1-v3", "above"]];
+  const tried = pairs.map(([a, b, at]) => dropOnto(c.opt, row(a).row.ids, row(b).row.ids, at)).filter((x): x is NonNullable<typeof x> => !!x);
+  check(tried.length >= 3 && tried.every((x) => reorderRefused(c.opt, x.ids, x.toIndex)), `q.7 12-misto: the drops among F1, R1, S1 are refused (${tried.length})`);
 }
 check((it as Record<string, string>)["core.sequence.locked"] === "Disegno ottimizzato: per cambiare l'ordine, De-ottimizza prima", "q.7 the notice's text");
 

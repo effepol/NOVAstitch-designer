@@ -26,7 +26,7 @@ import { clickSelection, dropOnto, indexOf, panelRows, rowOf, rowStitches, stitc
 import { LINK_COLOR, TIE_COLOR, linkKinds, type LinkKind } from "./overlay";
 import "./texts";
 // NOVAstitch (module 0, PR 4 g): after Ottimizza one row for each original object
-import { hasOptimizerPieces, joinOptimized, type OptimizedRow } from "../core/optimizedRows";
+import { joinOptimized, optimizedIds, type OptimizedRow } from "../core/optimizedRows";
 import { tellOrderLocked } from "../core/orderLocked";
 import { CommandError } from "../core/commands";
 
@@ -171,7 +171,9 @@ export function SequenceView({
     end: () => setDrag(null),
     // NOVAstitch (module 0, PR 4 g): a row with Ottimizza's pieces keeps Ottimizza's order and connection
     locked: (r: SequenceRow) => {
-      if (!hasOptimizerPieces(doc, r.ids)) return false;
+      // rev 2231: every object whose order Ottimizza chose, split or whole
+      const kept = optimizedIds(doc);
+      if (!r.ids.some((id) => kept.has(id))) return false;
       void tellOrderLocked();
       return true;
     },

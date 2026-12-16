@@ -93,16 +93,30 @@ function reordered(doc: StitchDocument, ids: readonly string[], toIndex: number)
   return [...rest.slice(0, at), ...doc.objects.filter((o) => moving.has(o.id)), ...rest.slice(at)];
 }
 
-/** On a design with nova.optimizations, whether a reorder breaks Ottimizza's order (PR 4, 16/12): a piece of Ottimizza
- *  (-vN, -rpN, -rzN, a visit) changes place, or an object moved ends up between two pieces of Ottimizza. */
-export function reorderRefused(doc: StitchDocument, ids: readonly string[], toIndex: number): boolean {
+/** The objects whose order Ottimizza chose (rev 2231): every one listed in nova.optimizations[].objectIds, whole or
+ *  split, and every piece it made (-vN, -rpN, -rzN, a visit). Empty without nova.optimizations. */
+export function optimizedIds(doc: StitchDocument): Set<string> {
   const list = (doc.nova as { optimizations?: unknown } | undefined)?.optimizations;
-  if (!Array.isArray(list) || !list.length) return false;
+  const out = new Set<string>();
+  if (!Array.isArray(list) || !list.length) return out;
+  for (const x of list) for (const id of Array.isArray(x?.objectIds) ? (x.objectIds as unknown[]) : []) if (typeof id === "string") out.add(id);
   const owners = ownersOf(doc);
-  const piece = (o: DesignObject | undefined) => !!o && (owners.get(o.id) ?? o.id) !== o.id;
-  if (!doc.objects.some(piece)) return false;
+  for (const o of doc.objects) if ((owners.get(o.id) ?? o.id) !== o.id) out.add(o.id);
+  return out;
+}
+
+/** On a design with nova.optimizations, whether a reorder breaks Ottimizza's order (PR 4, 16/12; rev 2231): it moves
+ *  an object whose order Ottimizza chose (optimizedIds), or it puts an object added after (not in it) between two of
+ *  them. A reorder that changes nothing is not refused. */
+export function reorderRefused(doc: StitchDocument, ids: readonly string[], toIndex: number): boolean {
+  const kept = optimizedIds(doc);
+  if (!kept.size) return false;
   const next = reordered(doc, ids, toIndex);
-  if (next.some((o, i) => piece(o) && doc.objects[i] !== o)) return true;
+  if (next.every((o, i) => o === doc.objects[i])) return false;
+  if (ids.some((id) => kept.has(id))) return true;
+  const inKept = (o: DesignObject) => kept.has(o.id);
+  const first = next.findIndex(inKept);
+  const last = next.length - 1 - [...next].reverse().findIndex(inKept);
   const moving = new Set(ids);
-  return next.some((o, i) => moving.has(o.id) && piece(next[i - 1]) && piece(next[i + 1]));
+  return first >= 0 && next.some((o, i) => moving.has(o.id) && i > first && i < last);
 }
