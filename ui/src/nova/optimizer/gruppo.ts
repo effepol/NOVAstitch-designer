@@ -47,6 +47,10 @@ export interface GroupRouteParams {
   reduced?: boolean;
   /** The full map's mm between nodes along a column (absent: 1; BIG_STEP in the last try). */
   step?: number;
+  /** Rev 2229 (m): the objects sewn just before a part of the group (its contour underlay): `part` the id of one of its
+   *  columns. They go right before the first visit of that part (`objects` holds them there; `GroupVisit.before`
+   *  names them); `fixed` stays the first part's only. */
+  partFixed?: { part: string; objects: DesignObject[] }[];
   /** Rev 2227: the reference already measured (groupMeasure of `before`, same overMax and along): not measured again
    *  (today's route of a tribal took 2 s of the metro). */
   beforeMeasure?: GroupMeasure;
@@ -59,6 +63,8 @@ export interface GroupVisit {
   id: string; from: Vec2; to: Vec2; underlay: "own" | "none" | "column";
   /** Rev 2224: a spare trim after this visit (between parts of the group that do not touch). */
   trim?: boolean;
+  /** Rev 2229: the ids of the objects of `partFixed` sewn right before this visit (after its links), as they are. */
+  before?: string[];
 }
 
 export interface GroupRouteResult {
@@ -177,7 +183,8 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
   const fixed = p.fixed ?? [];
   // the fixed objects stay as they are, sewn first: none of them is a connection to make again (the group's record
   // names the contour underlay among its links)
-  const fixedIds = new Set(fixed.map((o) => o.id));
+  const partFixed = (p.partFixed ?? []).filter((x) => x.objects.length);
+  const fixedIds = new Set([...fixed, ...partFixed.flatMap((x) => x.objects)].map((o) => o.id));
   const nova = doc.nova ? { ...doc.nova, splitGroups: (doc.nova.splitGroups ?? []).map((g) => ({ ...g, linkIds: g.linkIds.filter((id) => !fixedIds.has(id)) })) } : doc.nova;
   const gd: StitchDocument = { ...doc, objects: [...fixed, ...pieces], nova };
   const centreOf = typeof eng.satinCentre === "function"
@@ -193,7 +200,7 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
     return r.measure;
   };
   let before: GroupMeasure | null = p.beforeMeasure ?? null;
-  const beforeOf = () => (before ??= measureOf(p.before ?? [...fixed, ...pieces]));
+  const beforeOf = () => (before ??= measureOf(p.before ?? [...fixed, ...partFixed.flatMap((x) => x.objects), ...pieces]));
   // the map reduced first (rev 2222); a route not at zero there, the full map (a node every STEP: the hidden ways
   // between a column's end and a neighbour's middle the reduced map has not), at most `passes` visits all the same
   type Try = { objects: DesignObject[]; measure: GroupMeasure; zero: boolean; admitted: boolean; key: number[]; spare: SpareTrim[] };
@@ -216,7 +223,7 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
       start: p.start, end: p.end, ...(rule ? { along: rule } : {}), ...(p.realCover ? { realCover: true } : {}), ...(p.overMax !== undefined ? { over: p.overMax } : {}),
       rounds: p.rounds ?? ROUNDS_BASE, tries: p.tries ?? TRIES_BASE, candidates: p.candidates ?? CANDIDATES_BASE,
     });
-    let objects = r.doc.objects.filter((o) => !fixedIds.has(o.id));
+    let objects = withPartFixed(r.doc.objects.filter((o) => !fixedIds.has(o.id)), partFixed, part);
     let measure = measureOf([...fixed, ...objects]);
     // rev 2226: a passage's end at a column's pointed end, the column's first row a little in (or the other way out):
     // the stitch between in sight, the passage ends (starts) on the row instead, when the plan says so
@@ -280,17 +287,37 @@ function tipJoins(nFixed: number, objects: DesignObject[], pm: { plan: ReturnTyp
   return any ? out : null;
 }
 
+/**
+ * Rev 2229: `objects` (a route) with each part's own objects (`partFixed`) right before the first visit of that part
+ * (after the passages to it): a part, the columns of `part` (groupParts) with the same number; a column not in it, its
+ * own part.
+ */
+function withPartFixed(objects: DesignObject[], partFixed: { part: string; objects: DesignObject[] }[], part: Map<string, number>): DesignObject[] {
+  if (!partFixed.length) return objects;
+  const same = (a: string, b: string) => a === b || (part.has(a) && part.get(a) === part.get(b));
+  const out = objects.slice();
+  for (const pf of partFixed) {
+    const k = out.findIndex((o) => isVisit(o) && same(o.visitOf, pf.part));
+    if (k < 0) out.push(...pf.objects);
+    else out.splice(k, 0, ...pf.objects);
+  }
+  return out;
+}
+
 /** The visits and the links of a route's objects: each visit, and the passages before it joined in one line. */
 export function readVisits(objects: readonly DesignObject[]): Pick<GroupRouteResult, "visits" | "links"> {
   const visits: GroupVisit[] = [], links: Vec2[][][] = [];
   let cur: Vec2[][] = [];
+  let pre: string[] = [];
   objects.forEach((o, k) => {
     if (isPassage(o)) { cur.push(o.paths[0].nodes.map((n) => n.p as Vec2)); return; }
-    if (!isVisit(o)) return;
+    // rev 2229: a part's own objects (partFixed), before the visit
+    if (!isVisit(o)) { pre.push(o.id); return; }
     links.push(cur);
     const trim = k < objects.length - 1 && o.link !== "join";
-    visits.push({ id: o.visitOf, from: o.span.from as Vec2, to: o.span.to as Vec2, underlay: o.span.underlay, ...(trim ? { trim } : {}) });
+    visits.push({ id: o.visitOf, from: o.span.from as Vec2, to: o.span.to as Vec2, underlay: o.span.underlay, ...(trim ? { trim } : {}), ...(pre.length ? { before: pre } : {}) });
     cur = [];
+    pre = [];
   });
   return { visits, links };
 }
@@ -315,6 +342,7 @@ export function visitObjects(doc: StitchDocument, visits: readonly GroupVisit[],
       if (!l.length) continue;
       out.push({ ...like, id: `${like.id}-rp${++np}`, name: `${like.name} · passaggio`, stitch, paths: [{ closed: false, nodes: l.map((p) => ({ p })) }], start: undefined, end: undefined, span: undefined, visitOf: undefined, trimAfter: false, stopAfter: false, forceLock: undefined, ties: "none", lock: undefined, link: "join" });
     }
+    for (const id of v.before ?? []) { const x = byId.get(id); if (x) out.push(x); }
     const last = lastOf.get(v.id) === k;
     out.push({ ...o, id: `${o.id}-v${k + 1}`, span: { from: v.from, to: v.to, underlay: v.underlay }, visitOf: o.id, start: undefined, end: undefined, link: "join", ...(last ? {} : { trimAfter: false, stopAfter: false, forceLock: undefined }), ...(v.trim ? { link: undefined, trimAfter: true } : {}) });
   });

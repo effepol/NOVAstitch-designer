@@ -14,7 +14,8 @@
 //   (`other`) is not allowed;
 // - gr.7 `along: null`: no over at all allowed (every over is `other`);
 // - gr.8 rev 2226: the answer even when not at zero (zero false), the passages across listed by length;
-//   rev 2227 (gr.6): passages across up to 2.5 mm each admitted (`admitted`), not at strict zero.
+//   rev 2227 (gr.6): passages across up to 2.5 mm each admitted (`admitted`), not at strict zero;
+// - gr.9 rev 2229 partFixed: a part's underlay right before its first visit, and again from visits and links.
 
 import { check, done } from "../core/testkit";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
@@ -111,6 +112,18 @@ for (const [start, end] of [[[5, 0], [10, 10]], [[5, 0], [0, 10]], [[0, 10], [5,
   const r = groupRoute(H, ["left", "right", "cross"], eng, { start: [0, 0], end: [10, 0], passes: 1 });
   check(!!r && !r.zero && r.visits.length >= 3 && Array.isArray(r.measure.across), `gr.8 «H» with one visit a column (no route at zero): the answer, zero false (${line(r)}; across ${JSON.stringify(r?.measure.across.map((x) => +x.toFixed(2)))})`);
   check(!!r && r.measure.across.every((x, i, a) => x > 0 && (i === 0 || a[i - 1] >= x)), "gr.8 the passages across, each its length, longest first");
+}
+
+// gr.9 rev 2229 (m): a part's own underlay (partFixed) sewn right before the first visit of that part, kept by visitObjects
+{
+  const a = satin("a", 0, 0, 0, 10, 2), b = satin("b", 6, 0, 6, 10, 2);
+  const ub: DesignObject = { ...b, id: "ub", name: "ub", stitch: { type: "running", length: 2, tolerance: 0.2, repeats: 1, beanRepeats: 0 } as DesignObject["stitch"], paths: [{ closed: false, nodes: [{ p: [6, 9] }, { p: [6, 1] }] }] };
+  const far = docOf([a, b, ub]);
+  const r = groupRoute(far, ["a", "b"], eng, { partFixed: [{ part: "b", objects: [ub] }] });
+  const k = r ? r.objects.findIndex((o) => o.id === "ub") : -1, next = r?.objects[k + 1] as (DesignObject & { visitOf?: string }) | undefined;
+  check(!!r && k >= 0 && next?.visitOf === "b" && r.objects.slice(0, k).every((o) => (o as { visitOf?: string }).visitOf !== "b"), `gr.9 the underlay of b right before b's first visit (at ${k}: ${r?.objects.map((o) => o.id).join(" ")})`);
+  const again = r ? visitObjects(far, r.visits, r.links) : [];
+  check(!!r && again.map((o) => o.id).join(" ") === r.objects.map((o) => o.id).join(" ") && r.visits.some((v) => v.before?.includes("ub")), `gr.9 visitObjects puts it back (visit.before): ${again.map((o) => o.id).join(" ")}`);
 }
 
 done("gruppo");
