@@ -6,8 +6,7 @@
 // design's. No «Use» any more: hoops are chosen from the picker.
 
 import { check, done } from "../core/testkit";
-import { existsSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -18,8 +17,10 @@ import { hoopEditor, panels } from "../core/registry";
 import type { PrefsStore } from "../core/prefs";
 import { installHoopsApp } from "./install";
 import { HoopDialog, deleteHoop, draftFor, saveDraft, type EditorRequest } from "./HoopDialog";
+// the folder is removed when the test ends, passed or failed (temp-dir.mjs; before, one left at every run)
+import { tempDir } from "../../../scripts/temp-dir.mjs";
 
-const dir = mkdtempSync(path.join(tmpdir(), "nova-i32-"));
+const dir = tempDir("nova-i32-");
 const disk: PrefsStore = {
   read: async (n) => (existsSync(path.join(dir, n)) ? readFileSync(path.join(dir, n), "utf8") : null),
   write: async (n, t) => writeFileSync(path.join(dir, n), t),
