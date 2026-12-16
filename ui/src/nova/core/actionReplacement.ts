@@ -26,7 +26,7 @@ import type { StitchDocument } from "../../types";
 import { useStore } from "../../store";
 import { t } from "./i18n";
 import { confirmWholeDesign, type WholeAction } from "./confirmWhole";
-import { openProgress } from "./progress";
+import { elapsedText, lastProgressMs, openProgress, type ProgressStep } from "./progress";
 
 export type ReplaceableAction = "optimizeOrder";
 
@@ -36,7 +36,8 @@ export interface ActionReplacementEntry {
   module: string;
   action: ReplaceableAction;
   /** `ctx.signal` aborts when the user presses Stop (NOVAstitch rev 1971): the replacement may end its work. */
-  run(doc: StitchDocument, ctx?: { signal: AbortSignal }): StitchDocument | null | Promise<StitchDocument | null>;
+  /** NOVAstitch (rev 2208 f): `ctx.progress` shows in the progress window how far the work has gone (r's onProgress). */
+  run(doc: StitchDocument, ctx?: { signal: AbortSignal; progress?: (step: ProgressStep) => void }): StitchDocument | null | Promise<StitchDocument | null>;
   /** NOVAstitch (rev 2043): asked before the confirmation; a message (in the current language) when it cannot run on
    *  this design, null when it can. */
   canRun?(doc: StitchDocument): string | null;
@@ -98,7 +99,7 @@ export async function replaceAction(action: ReplaceableAction): Promise<boolean>
   const abort = new AbortController();
   const STOPPED = Symbol("stopped");
   try {
-    const job = Promise.resolve().then(() => e.run(start, { signal: abort.signal }));
+    const job = Promise.resolve().then(() => e.run(start, { signal: abort.signal, progress: (step) => progress?.report?.(step) }));
     // after Stop its end (or its error) is of no interest any more
     job.catch(() => {});
     const out = await Promise.race([job, ...(progress ? [progress.stopped.then(() => STOPPED)] : [])]);
@@ -108,6 +109,8 @@ export async function replaceAction(action: ReplaceableAction): Promise<boolean>
       return true;
     }
     next = out as StitchDocument | null;
+    // NOVAstitch (rev 2208 f, with r rev 2209): the last phase, applying the result, is module 0's
+    if (next) progress?.report?.({ phase: "apply", done: 0, total: 0.98 });
   } catch (err) {
     console.error(`nova: the replacement of "${action}" (module "${e.module}") failed`, err);
     useStore.getState().toast(t("core.action.failed", { message: (err as Error)?.message ?? String(err) }), "error");
@@ -124,5 +127,8 @@ export async function replaceAction(action: ReplaceableAction): Promise<boolean>
   }
   const result = next;
   useStore.getState().commit(() => result);
+  // NOVAstitch (rev 2208 f): at the end, how long it took («Ottimizzato in 0:42»)
+  const ms = progress ? lastProgressMs() : null;
+  if (action === "optimizeOrder" && ms !== null) useStore.getState().toast(t("core.progress.done", { time: elapsedText(ms) }), "info");
   return true;
 }

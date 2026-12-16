@@ -13,6 +13,9 @@ import { useStore } from "../../store";
 import { t } from "../core/i18n";
 import { refreshAutoEnds, remadeOldGroups } from "../satin-tools/group";
 import "../satin-tools/texts";
+// NOVAstitch (module 0, PR 4, 16/12): Ottimizza's order is kept until «De-ottimizza»
+import { reorderRefused } from "../core/optimizedRows";
+import { refuseReorder } from "../core/orderLocked";
 
 export type Ties = "both" | "start" | "end" | "none";
 export const TIES: Ties[] = ["both", "start", "end", "none"];
@@ -68,6 +71,8 @@ export function reorder(doc: StitchDocument, p: { ids: string[]; toIndex: number
   const ids = new Set(p.ids);
   const moving = doc.objects.filter((o) => ids.has(o.id));
   if (!moving.length) return doc;
+  // NOVAstitch (module 0, PR 4): a piece of Ottimizza moved, or an object put between two: refused, with the notice
+  if (reorderRefused(doc, p.ids, p.toIndex)) throw refuseReorder();
   const rest = doc.objects.filter((o) => !ids.has(o.id));
   const at = Math.max(0, Math.min(rest.length, Math.round(p.toIndex)));
   const objects = [...rest.slice(0, at), ...moving, ...rest.slice(at)];
