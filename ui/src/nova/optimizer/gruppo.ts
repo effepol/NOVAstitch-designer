@@ -72,6 +72,9 @@ export interface GroupRouteResult {
   before: GroupMeasure;
   /** The rule of zero kept and not worse than `before`. */
   zero: boolean;
+  /** Rev 2227: the rule of zero with the passages across the sewing up to ACROSS_MAX mm each allowed (`zero` or short
+   *  passages across only), not worse than `before`. */
+  admitted: boolean;
   /**
    * Rev 2224 (Signor Poletti): the trims beyond the last, each where a crossing between two columns cannot be hidden
    * under any piece: `from` and `to` in parts of the group that do not touch (groupParts). The rule of zero allows
@@ -87,6 +90,10 @@ export const BIG = 10;
 /** Rev 2226: the full map's step (mm) for the big groups (the tribals: 4–5 mm none across, 6 and more worse; 1 mm
  *  short pieces at the columns' ends crossed on the way out). */
 export const BIG_STEP = 5;
+/** Rev 2227 (Signor Poletti): a passage over the sewing across, at most this long (mm); longer, another way. */
+export const ACROSS_MAX = 2.5;
+/** Rev 2227: the time for a big group (ms, on the Signor Poletti's PC): a further map only while it fits. */
+export const BIG_MS = 8000;
 
 /** A spare trim: from column `from` (the thread at `a`) to column `to` (at `b`). */
 export interface SpareTrim { from: string; to: string; a: Vec2; b: Vec2 }
@@ -130,8 +137,11 @@ export type GroupMeasure = NetSide & OverAlong;
 /** The rule of zero with strada P (m's tests, rev 2222): no trim but the last, no jump, nothing in sight but the over
  *  along (planMeasure's sight holds the over), nothing over
  *  another colour's fill, no sparse, and over the sewing only along (the rest within ZERO_TOL). */
-export const zeroAlong = (n: GroupMeasure, spare = 0): boolean =>
-  n.trims <= 1 + spare && n.jumps === 0 && n.sight - n.overAlong <= ZERO_TOL && (n.fillPieces ?? 0) === 0 && (n.sparse ?? 0) <= ZERO_TOL && n.other <= ZERO_TOL;
+export const zeroAlong = (n: GroupMeasure, spare = 0, acrossMax = 0): boolean =>
+  n.trims <= 1 + spare && n.jumps === 0 && n.sight - n.overAlong - (acrossMax ? n.other : 0) <= ZERO_TOL && (n.fillPieces ?? 0) === 0 && (n.sparse ?? 0) <= ZERO_TOL
+  && (acrossMax ? longAcross(n, acrossMax) <= ZERO_TOL : n.other <= ZERO_TOL);
+/** Rev 2227: the passages across longer than `max` (mm, their sum). */
+export const longAcross = (n: GroupMeasure, max = ACROSS_MAX): number => n.across.reduce((x, l) => x + (l > max ? l : 0), 0);
 /** The net's numbers for never-worse with P: the over along taken out of the over and of the sight (planMeasure counts
  *  the over in sight too); the rest as overOk, no piece beyond the limit. */
 const judged = (n: GroupMeasure): NetSide => ({ ...n, sight: Math.max(0, n.sight - n.overAlong), pieces: 0, piecesLen: 0, overOk: n.other });
@@ -170,7 +180,7 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
   const beforeOf = () => (before ??= measureOf(p.before ?? [...fixed, ...pieces]));
   // the map reduced first (rev 2222); a route not at zero there, the full map (a node every STEP: the hidden ways
   // between a column's end and a neighbour's middle the reduced map has not), at most `passes` visits all the same
-  type Try = { objects: DesignObject[]; measure: GroupMeasure; zero: boolean; key: number[]; spare: SpareTrim[] };
+  type Try = { objects: DesignObject[]; measure: GroupMeasure; zero: boolean; admitted: boolean; key: number[]; spare: SpareTrim[] };
   // rev 2224: the spare trims allowed, between parts of the group that do not touch
   const part = groupParts(pieces.filter((o) => o.stitch.type === "satin"));
   let best: Try | null = null;
@@ -181,8 +191,10 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
   // rev 2226: the full map with a node every BIG_STEP mm (no piece that short at a column's end: the engine's way out
   // of a visit crossed the piece sewn before) is the big groups' map, and the small groups' third try
   const maps: { reduced: boolean; step?: number }[] = p.reduced !== undefined ? [{ reduced: p.reduced, step: p.step }]
-    : satins > BIG ? [{ reduced: false, step: p.step ?? BIG_STEP }] : [{ reduced: true }, { reduced: false, step: p.step }, { reduced: false, step: BIG_STEP }];
-  for (const { reduced, step } of maps) {
+    : satins > BIG ? [{ reduced: false, step: p.step ?? BIG_STEP }, { reduced: false, step: BIG_STEP - 1 }] : [{ reduced: true }, { reduced: false, step: p.step }, { reduced: false, step: BIG_STEP }];
+  for (const [mi, { reduced, step }] of maps.entries()) {
+    // rev 2227: a big group's further map only while the time for big groups holds two of them
+    if (satins > BIG && p.reduced === undefined && mi > 0 && (Date.now() - t0) * (mi + 1) / mi > BIG_MS) break;
     const r = optimizeDesignA(gd, {
       centreOf, planOf, sparse: false, reduced, passes, rowEnds: true, parts: part, ...(step ? { step } : {}),
       start: p.start, end: p.end, ...(rule ? { along: rule } : {}), ...(p.realCover ? { realCover: true } : {}), ...(p.overMax !== undefined ? { over: p.overMax } : {}),
@@ -199,19 +211,22 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
     const extra = [...per.values()].reduce((x, v) => x + Math.max(0, v - passes), 0);
     const trims = routeTrims(objects), spare = trims.filter((t) => part.has(t.from) && part.has(t.to) && part.get(t.from) !== part.get(t.to));
     // every trim but the last a spare one; the judge's trims less the spare ones (the reference has none)
-    const zero = !extra && spare.length === trims.length && zeroAlong(measure, spare.length) && neverWorse(judged(beforeOf()), { ...judged(measure), trims: measure.trims - spare.length }).why !== "worse";
+    const notWorse = neverWorse(judged(beforeOf()), { ...judged(measure), trims: measure.trims - spare.length }).why !== "worse";
+    const zero = !extra && spare.length === trims.length && zeroAlong(measure, spare.length) && notWorse;
+    const admitted = !extra && spare.length === trims.length && zeroAlong(measure, spare.length, ACROSS_MAX) && notWorse;
     // rev 2226, the order of preference: hidden, over along, a short passage across the sewing, only last a spare trim
     // (the bare thread in sight before all of them): a spare trim never instead of a short passage across
+    // rev 2227: a passage across longer than ACROSS_MAX next to the bare thread, before the spare trims
     const bare = Math.max(0, measure.sight - measure.overAlong - measure.other);
-    const key = [extra, measure.trims - spare.length, measure.jumps, Math.round(bare * 10), spare.length, Math.round(measure.other * 10), zero ? 0 : 1];
+    const key = [extra, measure.trims - spare.length, measure.jumps, Math.round(bare * 10), Math.round(longAcross(measure) * 10), spare.length, Math.round(measure.other * 10), zero ? 0 : 1];
     const i = best ? key.findIndex((v, k) => v !== best!.key[k]) : -1;
-    if (!best || (i >= 0 && key[i] < best.key[i])) best = { objects, measure, zero, key, spare };
+    if (!best || (i >= 0 && key[i] < best.key[i])) best = { objects, measure, zero, admitted, key, spare };
     if (zero && !spare.length) break;
   }
   // rev 2226: the answer even when not at zero, with its measures (m takes it when better than today)
   if (!best) return null;
   const { visits, links } = readVisits(best.objects);
-  return { visits, links, objects: best.objects, measure: best.measure, before: beforeOf(), zero: best.zero, spareTrims: best.spare, ms: Date.now() - t0 };
+  return { visits, links, objects: best.objects, measure: best.measure, before: beforeOf(), zero: best.zero, admitted: best.admitted, spareTrims: best.spare, ms: Date.now() - t0 };
 }
 
 /**

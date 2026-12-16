@@ -13,7 +13,8 @@
 // - gr.6 zeroAlong: the over along is taken out of the sight (planMeasure's sight holds the over), the rest of the over
 //   (`other`) is not allowed;
 // - gr.7 `along: null`: no over at all allowed (every over is `other`);
-// - gr.8 rev 2226: the answer even when not at zero (zero false), the passages across listed by length.
+// - gr.8 rev 2226: the answer even when not at zero (zero false), the passages across listed by length;
+//   rev 2227 (gr.6): passages across up to 2.5 mm each admitted (`admitted`), not at strict zero.
 
 import { check, done } from "../core/testkit";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
@@ -21,7 +22,7 @@ import { emptyDoc } from "../../store";
 import { satin } from "../font-creator/fontkit";
 import { StitchEngine } from "../../wasm/pkg/filum_wasm";
 import type { StradaAEngine } from "./stradaAEngine";
-import { groupParts, groupRoute, visitObjects, zeroAlong, type GroupMeasure } from "./gruppo";
+import { ACROSS_MAX, groupParts, groupRoute, visitObjects, zeroAlong, type GroupMeasure } from "./gruppo";
 import { runsAlong, wayUnder } from "./nelVerso";
 import { planWith } from "./stradaAEngine";
 import { measurePlan } from "./planMeasure";
@@ -95,6 +96,11 @@ for (const [start, end] of [[[5, 0], [10, 10]], [[5, 0], [0, 10]], [[0, 10], [5,
   check(zeroAlong({ ...n, overAlong: 3, overAlongPieces: 1, other: 0 }), "gr.6 the sight all over along: at zero");
   check(!zeroAlong({ ...n, overAlong: 2.5, overAlongPieces: 1, other: 0.5 }), "gr.6 half a mm of the over not along: not at zero");
   check(!zeroAlong({ ...n, sight: 3.5, overAlong: 3, overAlongPieces: 1, other: 0 }), "gr.6 half a mm in sight besides the over along: not at zero");
+  // rev 2227: passages across up to ACROSS_MAX (2.5 mm) each admitted; one longer, not; the bare thread still not
+  check(zeroAlong({ ...n, overAlong: 1, overAlongPieces: 1, other: 2, across: [1.2, 0.8] }, 0, ACROSS_MAX), "gr.6 rev 2227: two passages across of 1.2 and 0.8 mm admitted");
+  check(!zeroAlong({ ...n, overAlong: 1, overAlongPieces: 1, other: 2, across: [1.2, 0.8] }), "gr.6 rev 2227: the same not at strict zero");
+  check(!zeroAlong({ ...n, overAlong: 0, overAlongPieces: 0, other: 3, across: [3] }, 0, ACROSS_MAX), "gr.6 rev 2227: one passage across of 3 mm not admitted");
+  check(!zeroAlong({ ...n, sight: 3.5, overAlong: 1, overAlongPieces: 1, other: 2, across: [2] }, 0, ACROSS_MAX), "gr.6 rev 2227: half a mm bare in sight besides the short passage: not admitted");
   const r = groupRoute(T, ["stem", "bar"], eng, { along: null, always: true });
   check(!!r && r.measure.overAlong === 0 && Math.abs(r.measure.other - (r.measure.piecesLen + r.measure.overOk)) < 1e-9 + (r.measure.pieces ? 1 : 0), `gr.7 along null: every over is other (${line(r)})`);
 }
