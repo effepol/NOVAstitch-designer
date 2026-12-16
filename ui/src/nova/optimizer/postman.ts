@@ -17,7 +17,7 @@
 //   engine can plan it today and module b's measure can compare the model with a real plan.
 
 import type { DesignObject, StitchDocument, SubPath, Vec2 } from "../../types";
-import { defaultStitch } from "../../lib/geometry";
+import { defaultStitch, flatten } from "../../lib/geometry";
 import { append, maxOf, minOf } from "./lists";
 
 const d = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -97,8 +97,57 @@ function railPick(P: Vec2[][]): Vec2[][] {
   return [Math.min(idx[0], idx[1]), Math.max(idx[0], idx[1])].map((i) => P[i]);
 }
 
-/** A satin's two rails (picked as the engine does, the second turned to run with the first). */
+/**
+ * The engine's offset of a polyline by `w` (geom.rs offset_polyline_impl): at each point the mitre of the two
+ * neighbouring normals, mitre limit 4; `closed`, the joins taken cyclically (the first point not repeated).
+ */
+function offsetLine(P: Vec2[], w: number, closed: boolean): Vec2[] {
+  const n = P.length;
+  if (n < 2) return P.map((q): Vec2 => [q[0], q[1]]);
+  const unit = (x: number, y: number): Vec2 => { const L = Math.hypot(x, y); return L > 0 ? [x / L, y / L] : [0, 0]; };
+  const out: Vec2[] = [];
+  for (let i = 0; i < n; i++) {
+    const prev = i > 0 ? unit(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]) : closed ? unit(P[0][0] - P[n - 1][0], P[0][1] - P[n - 1][1]) : unit(P[1][0] - P[0][0], P[1][1] - P[0][1]);
+    const next = i + 1 < n ? unit(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]) : closed ? unit(P[0][0] - P[i][0], P[0][1] - P[i][1]) : prev;
+    const n0: Vec2 = [-prev[1], prev[0]], n1: Vec2 = [-next[1], next[0]];
+    let m = unit(n0[0] + n1[0], n0[1] + n1[1]);
+    if (m[0] * m[0] + m[1] * m[1] < 1e-12) m = n0;
+    const c = Math.max(m[0] * n1[0] + m[1] * n1[1], 0.25);
+    out.push([P[i][0] + (m[0] * w) / c, P[i][1] + (m[1] * w) / c]);
+  }
+  return out;
+}
+
+/**
+ * Contract rev 2164–2165 (Signor Poletti, case 19): a satin of one line, the centre line of its width, as the engine
+ * reads it (satin.rs satin_geometry): the line flattened (turned if `reverse`), its rails the line offset by half the
+ * width each side (closed: cyclically, the first point repeated at the end), swapped if `swapRails`. The flattening of
+ * curved nodes is the study's (12 steps a segment), not the engine's (0.05 mm): within a few hundredths on curves.
+ */
+function lineRails(o: DesignObject): [Vec2[], Vec2[]] | null {
+  if (o.stitch.type !== "satin") return null;
+  const usable = o.paths.filter((p) => p.nodes.length >= 2);
+  if (usable.length !== 1) return null;
+  const s = o.stitch as { width?: number; reverse?: boolean; swapRails?: boolean };
+  let c = flatten(usable[0]).map((q): Vec2 => [q[0], q[1]]);
+  if (c.length < 2) return null;
+  if (s.reverse) c = c.reverse();
+  const w = Math.max(s.width ?? 0, 0.1) / 2;
+  const off = (by: number): Vec2[] => {
+    if (!usable[0].closed) return offsetLine(c, by, false);
+    const dup = c.length > 2 && d(c[0], c[c.length - 1]) < 1e-9;
+    const ring = dup ? c.slice(0, -1) : c, out = offsetLine(ring, by, true);
+    return dup ? [...out, out[0]] : out;
+  };
+  let r0 = off(-w), r1 = off(w);
+  if (s.swapRails) [r0, r1] = [r1, r0];
+  return [r0, r1];
+}
+
+/** A satin's two rails (picked as the engine does, the second turned to run with the first); one line: `lineRails`. */
 export function rails(o: DesignObject): [Vec2[], Vec2[]] | null {
+  const one = lineRails(o);
+  if (one) return one;
   // a path closed by its flag, its first node not repeated (rev 1977, the border of the patch: a ring the study saw
   // open, three sides, and its one visit lost): read as the same path with its first node repeated, as the engine
   // sews it, so the centre line, the route and the visits treat it as every other ring
@@ -265,6 +314,8 @@ export interface RouteItem {
   w?: number;
   /** The rail point the satin just sewn ends on, where this move starts (the model's choice: the rail facing the move). */
   exit?: Vec2;
+  /** Rev 2193–2194 (case 20): a way along a line of the same thread, sewn by the engine in that line's holes (Object.along). */
+  along?: { line: string; from: Vec2; to: Vec2 };
 }
 
 export interface Route {
@@ -296,6 +347,8 @@ export interface Passage {
   line: Vec2[];
   why: "hidden" | "sight" | "covered" | "gap" | "trim";
   items: number[];
+  /** Rev 2193–2194: sewn in the holes of a line (Object.along); never merged with the passages next to it. */
+  along?: { line: string; from: Vec2; to: Vec2 };
 }
 
 /** A fill sewn whole (rev 1922), entered at S and left at E; `free`: S, E not set (the engine's own). */
@@ -378,6 +431,7 @@ export function translate(doc: StitchDocument, R: Route, centres: Centres = cent
     if (
       last?.type === "passage" &&
       last.why === why &&
+      !last.along &&
       d(last.line[last.line.length - 1], l[0]) < 0.01
     ) {
       append(last.line, l.slice(1));
@@ -448,7 +502,8 @@ export function translate(doc: StitchDocument, R: Route, centres: Centres = cent
       close();
       const k = doc.objects.findIndex((o) => o.id === it.id);
       if (k < 0) { unplaced.push(i); return; }
-      const ring = !!doc.objects[k].paths[0]?.closed;
+      // PR 4: a manual line is never a ring (the engine does not close it)
+      const ring = !!doc.objects[k].paths[0]?.closed && (doc.objects[k].stitch.type as string) !== "manual";
       if (ring && plen(l) > 0.01) pushPassage(l, "hidden", i);
       const start = ring ? l[l.length - 1] : l[0];
       gapTo(start);
@@ -534,6 +589,13 @@ export function translate(doc: StitchDocument, R: Route, centres: Centres = cent
         );
         return;
       }
+    }
+    if (it.along) {
+      // rev 2193–2194: a passage of its own, in the line's holes
+      gapTo(l[0]);
+      steps.push({ type: "passage", line: [...l], why: "covered", items: [i], along: it.along });
+      pos = l[l.length - 1];
+      return;
     }
     pushPassage(l, it.kind === "satin" ? "hidden" : it.kind, i);
   });
@@ -836,7 +898,11 @@ function objectsOf<T extends DesignObject>(
       lastText = o;
       const path = o.paths[0];
       let nodes = path.nodes;
-      if (path.closed) {
+      // PR 4: a manual line: its nodes, turned when it is sewn from its last; no S and E (the engine sews it node by node)
+      const manual = (o.stitch.type as string) === "manual";
+      if (manual) {
+        if (d(nodes[nodes.length - 1].p as Vec2, s.start) < d(nodes[0].p as Vec2, s.start)) nodes = [...nodes].reverse().map((n) => ({ p: n.p, ...(n.o ? { i: n.o } : {}), ...(n.i ? { o: n.i } : {}) }));
+      } else if (path.closed) {
         let at = 0;
         nodes.forEach((n, j) => { if (d(n.p as Vec2, s.start) < d(nodes[at].p as Vec2, s.start)) at = j; });
         nodes = [...nodes.slice(at), ...nodes.slice(0, at)];
@@ -846,7 +912,7 @@ function objectsOf<T extends DesignObject>(
       // rev 2078: the user's S and E of a line in the route give way to where the route sews it from and to: given to
       // the engine, which else starts a closed line where it is nearest to the needle (after a colour change or a trim)
       const S0 = nodes[0].p as Vec2, E0 = (path.closed ? nodes[0].p : nodes[nodes.length - 1].p) as Vec2;
-      out.push({ ...o, paths: [{ ...path, nodes }, ...o.paths.slice(1)], start: S0, end: E0, link: "join" });
+      out.push(manual ? { ...o, paths: [{ ...path, nodes }, ...o.paths.slice(1)], link: "join" } : { ...o, paths: [{ ...path, nodes }, ...o.paths.slice(1)], start: S0, end: E0, link: "join" });
       if (cut) {
         const k = out.length - 1;
         const v = out[k];
@@ -942,6 +1008,8 @@ function objectsOf<T extends DesignObject>(
         ties: "none",
         lock: undefined,
         link: "join",
+        // rev 2193–2194: sewn by the engine in the holes of its line
+        ...(s.type === "passage" && s.along ? { along: s.along } : {}),
       });
       if (cut) out[out.length - 1] = { ...out[out.length - 1], ties: "start" };
       cut = false;
