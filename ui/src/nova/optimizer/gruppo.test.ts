@@ -5,7 +5,8 @@
 //   at the end;
 // - gr.3 an «H» (two posts, a bar between them 2 mm under their tops): from one post's foot to the other's, every
 //   column, no more than 2 visits each, at zero;
-// - gr.4 two columns 6 mm apart: no route at zero (null; with `always` the answer, zero false);
+// - gr.4 rev 2224 (spare trim): two columns 6 mm apart, two parts of the group: at zero with one spare trim between
+//   them, listed (`spareTrims`: the columns, where the thread is cut and where it goes on); one part, no spare trim;
 // - gr.5 nelVerso (b's metro, m's judge): a run along the stitches of the satin under it, or 15° off, is along;
 //   25° or across is not; off the satin it is not; a passage is split where the run turns back;
 // - gr.6 zeroAlong: the over along is taken out of the sight (planMeasure's sight holds the over), the rest of the over
@@ -18,7 +19,7 @@ import { emptyDoc } from "../../store";
 import { satin } from "../font-creator/fontkit";
 import { StitchEngine } from "../../wasm/pkg/filum_wasm";
 import type { StradaAEngine } from "./stradaAEngine";
-import { groupRoute, visitObjects, zeroAlong, type GroupMeasure } from "./gruppo";
+import { groupParts, groupRoute, visitObjects, zeroAlong, type GroupMeasure } from "./gruppo";
 import { runsAlong, wayUnder } from "./nelVerso";
 import { planWith } from "./stradaAEngine";
 import { measurePlan } from "./planMeasure";
@@ -61,9 +62,14 @@ for (const [start, end] of [[[5, 0], [10, 10]], [[5, 0], [0, 10]], [[0, 10], [5,
 // gr.4
 {
   const far = docOf([satin("a", 0, 0, 0, 10, 2), satin("b", 6, 0, 6, 10, 2)]);
-  check(groupRoute(far, ["a", "b"], eng) === null, "gr.4 two columns 6 mm apart: null");
-  const r = groupRoute(far, ["a", "b"], eng, { always: true });
-  check(!!r && !r.zero, `gr.4 with always: the answer, zero false (${line(r)})`);
+  const r = groupRoute(far, ["a", "b"], eng);
+  const t = r?.spareTrims[0];
+  check(!!r && r.zero && r.measure.trims === 2 && r.spareTrims.length === 1 && !!t && new Set([t.from, t.to]).size === 2, `gr.4 two columns 6 mm apart (two parts): at zero with one spare trim between them (${line(r)}; ${JSON.stringify(r?.spareTrims)})`);
+  check(!!t && d2(t.a, t.b) > 2, `gr.4 the spare trim's two points, the thread cut at a and going on at b (${t?.a} → ${t?.b})`);
+  const parts = groupParts([satin("a", 0, 0, 0, 10, 2), satin("b", 6, 0, 6, 10, 2), satin("c", 0, 5, 6, 5, 2), satin("d", 20, 0, 20, 5, 2)]);
+  check(parts.get("a") === parts.get("b") && parts.get("a") === parts.get("c") && parts.get("d") !== parts.get("a"), "gr.4 groupParts: a and b joined by c that touches both, d apart");
+  const T1 = groupRoute(T, ["stem", "bar"], eng);
+  check(!!T1 && T1.spareTrims.length === 0 && T1.measure.trims === 1, "gr.4 one part (the «T»): no spare trim, the last only");
 }
 
 // gr.5: the satin's stitches across a column along x (rungs along y), a stitch there and back every 0.4 mm

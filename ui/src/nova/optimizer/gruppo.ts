@@ -12,11 +12,11 @@
 //   them, and the two measures. visitObjects makes the objects again from visits and links.
 
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
-import { optimizeDesignA, CANDIDATES_BASE, ROUNDS_BASE, TRIES_BASE } from "./stradaA";
+import { optimizeDesignA, routeTrims, CANDIDATES_BASE, ROUNDS_BASE, TRIES_BASE } from "./stradaA";
 import { measurePlan } from "./planMeasure";
 import { netSide, neverWorse, type NetSide } from "./maiPeggio";
 import { machineOf, overMaxOf } from "./doc";
-import { passageStitch, type EngineCentre } from "./postman";
+import { passageStitch, rails, type EngineCentre } from "./postman";
 import { planWith, type StradaAEngine } from "./stradaAEngine";
 import { ZERO_TOL } from "./pezziInteri";
 import { ALONG, overAlong, type AlongRule, type OverAlong } from "./nelVerso";
@@ -67,6 +67,12 @@ export interface GroupRouteResult {
   before: GroupMeasure;
   /** The rule of zero kept and not worse than `before` (always true without `always`). */
   zero: boolean;
+  /**
+   * Rev 2224 (Signor Poletti): the trims beyond the last, each where a crossing between two columns cannot be hidden
+   * under any piece: `from` and `to` in parts of the group that do not touch (groupParts). The rule of zero allows
+   * these and no other trim.
+   */
+  spareTrims: SpareTrim[];
   /** The calculation (ms). */
   ms: number;
 }
@@ -74,13 +80,50 @@ export interface GroupRouteResult {
 /** Contract rev 2224 (m): a group with more satin columns than this is big (5 s, not 1 s). */
 export const BIG = 10;
 
+/** A spare trim: from column `from` (the thread at `a`) to column `to` (at `b`). */
+export interface SpareTrim { from: string; to: string; a: Vec2; b: Vec2 }
+
+/** Rev 2224: two columns touch when their outlines come this near (mm, the metro's edge). */
+export const TOUCH = 0.2;
+const segSeg = (p: Vec2, q: Vec2, r: Vec2, t: Vec2) => {
+  const cr = (a: Vec2, b: Vec2, c: Vec2) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  if (cr(p, q, r) * cr(p, q, t) < 0 && cr(r, t, p) * cr(r, t, q) < 0) return 0;
+  const ps = (x: Vec2, a: Vec2, b: Vec2) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy, u = l ? Math.max(0, Math.min(1, ((x[0] - a[0]) * dx + (x[1] - a[1]) * dy) / l)) : 0; return Math.hypot(a[0] + u * dx - x[0], a[1] + u * dy - x[1]); };
+  return Math.min(ps(p, r, t), ps(q, r, t), ps(r, p, q), ps(t, p, q));
+};
+const insidePoly = (q: Vec2, poly: Vec2[]) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if (a[1] > q[1] !== b[1] > q[1] && q[0] < ((b[0] - a[0]) * (q[1] - a[1])) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+/**
+ * Rev 2224: the parts of a group: its satin columns joined when their outlines (the two rails closed) touch, within
+ * TOUCH, one inside the other included. A crossing between two parts lies off every column on its way: no piece can
+ * hide it. part.get(id): the part's number.
+ */
+export function groupParts(columns: readonly DesignObject[]): Map<string, number> {
+  const outl = columns.flatMap((o) => { const r = rails(o); return r ? [{ id: o.id, ring: [...r[0], ...[...r[1]].reverse(), r[0][0]] as Vec2[] }] : []; });
+  const up = outl.map((_, i) => i), find = (i: number): number => (up[i] === i ? i : (up[i] = find(up[i])));
+  // each outline's box, and its sides kept only where they come within TOUCH of the other's box
+  const box = (r: Vec2[]) => r.reduce((b, q) => [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[0]), Math.max(b[3], q[1])], [Infinity, Infinity, -Infinity, -Infinity]);
+  const boxes = outl.map((o) => box(o.ring));
+  const meets = (x: number[], y: number[]) => x[0] <= y[2] + TOUCH && y[0] <= x[2] + TOUCH && x[1] <= y[3] + TOUCH && y[1] <= x[3] + TOUCH;
+  const sides = (r: Vec2[], bb: number[]) => { const out: [Vec2, Vec2][] = []; for (let i = 1; i < r.length; i++) { const sb = box([r[i - 1], r[i]]); if (meets(sb, bb)) out.push([r[i - 1], r[i]]); } return out; };
+  const near = (i: number, j: number) => {
+    const a = outl[i].ring, b = outl[j].ring;
+    if (insidePoly(a[0], b) || insidePoly(b[0], a)) return true;
+    const sa = sides(a, boxes[j]), sb = sides(b, boxes[i]);
+    for (const [p, q] of sa) { const pb = box([p, q]); for (const [r, t] of sb) if (meets(pb, box([r, t])) && segSeg(p, q, r, t) <= TOUCH) return true; }
+    return false;
+  };
+  for (let i = 0; i < outl.length; i++) for (let j = i + 1; j < outl.length; j++) if (find(i) !== find(j) && meets(boxes[i], boxes[j]) && near(i, j)) up[find(i)] = find(j);
+  return new Map(outl.map((o, i) => [o.id, find(i)]));
+}
+export { routeTrims };
+
 export type GroupMeasure = NetSide & OverAlong;
 
 /** The rule of zero with strada P (m's tests, rev 2222): no trim but the last, no jump, nothing in sight but the over
  *  along (planMeasure's sight holds the over), nothing over
  *  another colour's fill, no sparse, and over the sewing only along (the rest within ZERO_TOL). */
-export const zeroAlong = (n: GroupMeasure): boolean =>
-  n.trims <= 1 && n.jumps === 0 && n.sight - n.overAlong <= ZERO_TOL && (n.fillPieces ?? 0) === 0 && (n.sparse ?? 0) <= ZERO_TOL && n.other <= ZERO_TOL;
+export const zeroAlong = (n: GroupMeasure, spare = 0): boolean =>
+  n.trims <= 1 + spare && n.jumps === 0 && n.sight - n.overAlong <= ZERO_TOL && (n.fillPieces ?? 0) === 0 && (n.sparse ?? 0) <= ZERO_TOL && n.other <= ZERO_TOL;
 /** The net's numbers for never-worse with P: the over along taken out of the over and of the sight (planMeasure counts
  *  the over in sight too); the rest as overOk, no piece beyond the limit. */
 const judged = (n: GroupMeasure): NetSide => ({ ...n, sight: Math.max(0, n.sight - n.overAlong), pieces: 0, piecesLen: 0, overOk: n.other });
@@ -117,14 +160,16 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
   const beforeOf = () => (before ??= measureOf(p.before ?? [...fixed, ...pieces]));
   // the map reduced first (rev 2222); a route not at zero there, the full map (a node every STEP: the hidden ways
   // between a column's end and a neighbour's middle the reduced map has not), at most `passes` visits all the same
-  type Try = { objects: DesignObject[]; measure: GroupMeasure; zero: boolean; key: number[] };
+  type Try = { objects: DesignObject[]; measure: GroupMeasure; zero: boolean; key: number[]; spare: SpareTrim[] };
+  // rev 2224: the spare trims allowed, between parts of the group that do not touch
+  const part = groupParts(pieces.filter((o) => o.stitch.type === "satin"));
   let best: Try | null = null;
   // a big group (more than BIG columns, m rev 2224: the tribals) the full map only, within the time for big groups
   const satins = pieces.filter((o) => o.stitch.type === "satin").length;
   const maps = p.reduced !== undefined ? [p.reduced] : satins > BIG ? [false] : [true, false];
   for (const reduced of maps) {
     const r = optimizeDesignA(gd, {
-      centreOf, planOf, sparse: false, reduced, passes, rowEnds: true,
+      centreOf, planOf, sparse: false, reduced, passes, rowEnds: true, parts: part,
       start: p.start, end: p.end, ...(rule ? { along: rule } : {}), ...(p.realCover ? { realCover: true } : {}), ...(p.overMax !== undefined ? { over: p.overMax } : {}),
       rounds: p.rounds ?? ROUNDS_BASE, tries: p.tries ?? TRIES_BASE, candidates: p.candidates ?? CANDIDATES_BASE,
     });
@@ -133,15 +178,17 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
     const per = new Map<string, number>();
     for (const o of objects) if (isVisit(o)) per.set(o.visitOf, (per.get(o.visitOf) ?? 0) + 1);
     const extra = [...per.values()].reduce((x, v) => x + Math.max(0, v - passes), 0);
-    const zero = !extra && zeroAlong(measure) && neverWorse(judged(beforeOf()), judged(measure)).why !== "worse";
-    const key = [zero ? 0 : 1, extra, measure.trims, measure.jumps, Math.round(measure.other * 10), Math.round(Math.max(0, measure.sight - measure.overAlong) * 10)];
+    const trims = routeTrims(objects), spare = trims.filter((t) => part.has(t.from) && part.has(t.to) && part.get(t.from) !== part.get(t.to));
+    // every trim but the last a spare one; the judge's trims less the spare ones (the reference has none)
+    const zero = !extra && spare.length === trims.length && zeroAlong(measure, spare.length) && neverWorse(judged(beforeOf()), { ...judged(measure), trims: measure.trims - spare.length }).why !== "worse";
+    const key = [zero ? 0 : 1, extra, measure.trims - spare.length, measure.jumps, Math.round(measure.other * 10), Math.round(Math.max(0, measure.sight - measure.overAlong) * 10)];
     const i = best ? key.findIndex((v, k) => v !== best!.key[k]) : -1;
-    if (!best || (i >= 0 && key[i] < best.key[i])) best = { objects, measure, zero, key };
+    if (!best || (i >= 0 && key[i] < best.key[i])) best = { objects, measure, zero, key, spare };
     if (zero) break;
   }
   if (!best || (!best.zero && !p.always)) return null;
   const { visits, links } = readVisits(best.objects);
-  return { visits, links, objects: best.objects, measure: best.measure, before: beforeOf(), zero: best.zero, ms: Date.now() - t0 };
+  return { visits, links, objects: best.objects, measure: best.measure, before: beforeOf(), zero: best.zero, spareTrims: best.spare, ms: Date.now() - t0 };
 }
 
 /** The visits and the links of a route's objects: each visit, and the passages before it joined in one line. */

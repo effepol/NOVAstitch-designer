@@ -125,6 +125,12 @@ export interface StradaAParams {
    */
   along?: { angle: number; length: number };
   /**
+   * Contract rev 2224 (Signor Poletti, the spare trim, m's «fratello minore» only): the part of the group each column
+   * is in (columns whose outlines touch, gruppo.ts groupParts). Between two parts a move is a spare trim, at any
+   * distance: cheaper than thread in sight, not counted among the trims; on the real plan the same. Absent: as «Ottimizza disegno».
+   */
+  parts?: ReadonlyMap<string, number>;
+  /**
    * Rev 2222 (m's «fratello minore»: judge and metro read the same thing): what each column really covers, the
    * triangles between three consecutive top stitches of the engine's plan (underlay and travel left out), as the
    * metro's «trifilo» (FILO around them). Given for a column, «covered» and «over» are read on these instead of its
@@ -240,6 +246,8 @@ interface Conn {
   /** Rev 2193–2194 (case 20): a way along the thread's own line, sewn by the engine in the line's holes (Object.along):
    *  the line, where the way joins and leaves it, and its length off the line (in sight). */
   on?: { line: string; from: Vec2; to: Vec2; vis: number };
+  /** Rev 2224: a spare trim (between two parts of the group, StradaAParams.parts). */
+  spare?: boolean;
 }
 type Edge = Seg | Conn;
 interface Item {
@@ -520,7 +528,9 @@ export const candidateLess = (a: readonly number[], b: readonly number[]): boole
 
 /** A move's kind and price in a round, from the late moves the round before found (LATE: «key» late, «l:key» over the
  *  sewing beyond OVER, «r:key» sewn sparse, «o:key» against the order rule). */
-export function priceMove(b: { key: string; w: number; cov: unknown; trim?: boolean; inner?: number; on?: { vis: number } }, LATE: ReadonlySet<string>, OVER: number): { kind: Conn["kind"]; cost: number } {
+export function priceMove(b: { key: string; w: number; cov: unknown; trim?: boolean; spare?: boolean; inner?: number; on?: { vis: number } }, LATE: ReadonlySet<string>, OVER: number): { kind: Conn["kind"]; cost: number } {
+  // rev 2224: a spare trim between two parts of the group, cheaper than thread in sight
+  if (b.spare) return { kind: "trim", cost: W.sight / 2 + b.w + (b.inner ?? 0) };
   // rev 2186: a move into a fill after a piece that lies on it (the order rule broken in a round before) costs a trim:
   // the next walks reach the fill another way
   const inner = (b.inner ?? 0) + (LATE.has(`o:${b.key}`) ? W.trim : 0);
@@ -1000,7 +1010,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (const j of G.get(`${cx + dx},${cy + dy}`) ?? []) if (j > i) out.push(j);
     return out;
   };
-  const baseConns: { u: number; v: number; w: number; key: string; pl: Vec2[]; cov: number[][] | null; trim?: boolean; id?: number; inner?: number; seen?: boolean; on?: Conn["on"] }[] = [];
+  const baseConns: { u: number; v: number; w: number; key: string; pl: Vec2[]; cov: number[][] | null; trim?: boolean; spare?: boolean; id?: number; inner?: number; seen?: boolean; on?: Conn["on"] }[] = [];
   for (let i = 0; i < N; i++) if (!isHub(i)) for (const j of near(i)) {
     const a = nodes[i].p, b = nodes[j].p, dd = d2(a, b);
     if (dd > TRIM) continue;
@@ -1097,9 +1107,14 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     timing.sightDropped = dropped;
   }
   const junctions = nodes.flatMap((n, i) => (n.junction ? [i] : []));
+  // rev 2224: the parts of the columns at each node; two nodes apart when no part is shared
+  const nodeParts = new Map<number, Set<number>>();
+  if (p.parts) for (const g of segs) { if (g.fill || g.line) continue; const k = p.parts.get(g.col); if (k === undefined) continue; for (const nd of [g.u, g.v]) (nodeParts.get(nd) ?? nodeParts.set(nd, new Set()).get(nd)!).add(k); }
+  const apart = (i: number, j: number) => { const a = nodeParts.get(i), b = nodeParts.get(j); return !!a && !!b && ![...a].some((k) => b.has(k)); };
   for (let x = 0; x < junctions.length; x++) for (let y = x + 1; y < junctions.length; y++) {
     const i = junctions[x], j = junctions[y], dd = d2(nodes[i].p, nodes[j].p);
-    if (dd > TRIM && !byRails.has(`${Math.min(i, j)}-${Math.max(i, j)}`)) baseConns.push({ u: Math.min(i, j), v: Math.max(i, j), w: dd, key: `${Math.min(i, j)}-${Math.max(i, j)}`, pl: [nodes[i].p, nodes[j].p], cov: null, trim: true });
+    if (p.parts && apart(i, j)) baseConns.push({ u: Math.min(i, j), v: Math.max(i, j), w: dd, key: `${Math.min(i, j)}-${Math.max(i, j)}s`, pl: [nodes[i].p, nodes[j].p], cov: null, trim: true, spare: true });
+    else if (dd > TRIM && !byRails.has(`${Math.min(i, j)}-${Math.max(i, j)}`)) baseConns.push({ u: Math.min(i, j), v: Math.max(i, j), w: dd, key: `${Math.min(i, j)}-${Math.max(i, j)}`, pl: [nodes[i].p, nodes[j].p], cov: null, trim: true });
   }
   // the fills: from every node up to TRIM from the outline (or inside it) a move to the hub, entering FILL_SE inside;
   // the way across under the fill is priced as from the entry to the hub's middle (`inner`, covered: the fill is sewn
@@ -1950,7 +1965,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     const sum = (a: Item[]) => a.reduce((s, e) => s + e.w, 0), by = (k: string) => route.filter((e) => e.kind === k);
     const tot = {
       // rev 2186: the order rule's count only when broken (the candidates taken never break it, and stay as before)
-      ...(order ? { order } : {}), ...(best!.extra ? { extra: best!.extra } : {}), late: late.length, trims: by("trim").length + 1 + longWays(route).size, jumps: 0, overNo: by("overNo").length,
+      ...(order ? { order } : {}), ...(best!.extra ? { extra: best!.extra } : {}), late: late.length, trims: by("trim").filter((e) => !(e.e as Conn).spare).length + 1 + longWays(route).size, jumps: 0, overNo: by("overNo").length,
       sightLen: sum(by("sight")) + by("sparse").reduce((t, e) => t + Math.max(0, e.w - sparseOf(e)), 0), sparseLen: by("sparse").reduce((t, e) => t + sparseLaid(e), 0),
       overOkLen: sum(by("overOk")), coveredLen: sum(by("covered")),
       hidden: sum(route.filter((e) => e.kind === "satin" && e.hidden)), sewn: sum(route.filter((e) => e.kind === "satin" && !e.hidden)),
@@ -2234,6 +2249,23 @@ export function optimizeDesignA(
     if (!shown.length) return { doc: r.doc, threads: r.threads, engineCalls: calls, ms: Date.now() - t0, outside: r.outside, corners: { used: r.used.map((c) => c.id), banned: [...banned], checks } };
     for (const id of shown) banned.add(id);
   }
+}
+
+/** Rev 2224: a trim of a route's objects but the last: the column before and after it, where the thread is cut and
+ *  where it goes on (the visits: `visitOf` and `span`). */
+export interface RouteTrim { from: string; to: string; a: Vec2; b: Vec2 }
+export function routeTrims(objects: readonly DesignObject[]): RouteTrim[] {
+  const out: RouteTrim[] = [];
+  const visit = (o: DesignObject) => !!o.visitOf && !!o.span;
+  let col: string | null = null;
+  const lastPt = (o: DesignObject): Vec2 => (visit(o) ? (o.span!.to as Vec2) : (o.paths[o.paths.length - 1].nodes.at(-1)!.p as Vec2));
+  objects.forEach((o, k) => {
+    if (visit(o)) col = o.visitOf!;
+    if (k === objects.length - 1 || o.link === "join") return;
+    const next = objects.slice(k + 1).find(visit), n = objects[k + 1];
+    out.push({ from: col ?? "", to: next?.visitOf ?? "", a: lastPt(o), b: (visit(n) ? n.span!.from : n.paths[0].nodes[0].p) as Vec2 });
+  });
+  return out;
 }
 
 /** Rev 2222: an end this far (mm) from every other column's outline is free (rowEnded). */
@@ -2564,9 +2596,11 @@ function designOnce(
     const score = (d: StitchDocument) => {
       planned++;
       const pl = timed("plan", () => opts.planOf!(d)), m = timed("measure", () => measurePlan(d.objects, pl, { overMax: OV, sewThrough: opts.sewThrough }));
-      if (!opts.along) return candidateScore(m);
-      const n = netSide(m), o = overAlong(d.objects, pl, m, n, opts.along);
-      return NET_KEYS.map(({ key }) => (key === "pieces" || key === "piecesLen" ? 0 : key === "overOk" ? o.other : key === "sight" ? Math.max(0, n.sight - o.overAlong) : n[key] ?? 0));
+      if (!opts.along && !opts.parts) return candidateScore(m);
+      const n = netSide(m), o = opts.along ? overAlong(d.objects, pl, m, n, opts.along) : { overAlong: 0, other: n.overOk };
+      // rev 2224: the spare trims (between parts of the group) not counted
+      const spare = opts.parts ? routeTrims(d.objects).filter((t) => opts.parts!.has(t.from) && opts.parts!.has(t.to) && opts.parts!.get(t.from) !== opts.parts!.get(t.to)).length : 0;
+      return NET_KEYS.map(({ key }) => (opts.along && (key === "pieces" || key === "piecesLen") ? 0 : key === "overOk" ? o.other : key === "sight" ? Math.max(0, n.sight - o.overAlong) : key === "trims" ? n.trims - spare : n[key] ?? 0));
     };
     const less = candidateLess;
     // up to 0.9 of «check»: the rest is the net's plans before and after (stradaAAnswer), which ends it
