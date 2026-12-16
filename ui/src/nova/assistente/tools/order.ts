@@ -48,8 +48,16 @@ export function setOrder(a: Args): Record<string, unknown> {
   // a place past the end is not moved to the end in silence (battery of 07/12): refused with the last place
   const last = before.objects.filter((o) => !ids.includes(o.id)).length + 1;
   if (Number(a.place) > last) refuse("out_of_range", "p.tool.order_place_too_big", { place: Number(a.place), last }, "place");
-  runCommand("b.reorder", { ids, toIndex: Number(a.place) - 1 });
-  return { changed: useStore.getState().doc !== before, order: sewingOrder(), ...state() };
+  // On an optimized design module 0 blocks every move that touches Ottimizza's objects (b.reorder, PR 4, rev 2231):
+  // a CommandError "optimized". The model is told that De-ottimizza is the user's to confirm; it does not run it.
+  try {
+    runCommand("b.reorder", { ids, toIndex: Number(a.place) - 1 });
+  } catch (e) {
+    if (e instanceof CommandError && e.code === "optimized") refuse("optimized", "p.tool.order_optimized", {}, "ids");
+    throw e;
+  }
+  const changed = useStore.getState().doc !== before;
+  return { changed, order: sewingOrder(), ...state() };
 }
 
 export function setStartEnd(a: Args): Record<string, unknown> {

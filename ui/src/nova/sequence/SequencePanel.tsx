@@ -5,7 +5,7 @@
 // dragging a row reorders on the drop, with b.reorder.
 
 import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent } from "react";
-import { ChevronDown, ChevronRight, ChevronUp, Eye, EyeOff, GripVertical, ImagePlus, Lock, MapPin, MapPinOff, Trash2, TriangleAlert, Type, Unlock } from "lucide-react";
+import { ChevronDown, ChevronRight, ChevronUp, Eye, EyeOff, GripVertical, ImagePlus, Lock, MapPin, MapPinOff, Split, Trash2, TriangleAlert, Type, Unlock } from "lucide-react";
 import { addReference, moveReference, removeReference, updateReference } from "../../lib/references";
 import { openFile } from "../../lib/platform";
 import { setGroupsFolded, Thumb } from "../../components/Dock";
@@ -22,9 +22,13 @@ import { LINK_CHOICES, linkChoice, withTie, tiesOf, type LinkChoice } from "./co
 import { focusRow } from "./events";
 import { stillOf } from "./branch";
 import { canSplit, splitLettering } from "./letters";
-import { clickSelection, dropOnto, indexOf, panelRows, rowStitches, stitchesPerObject, uncoveredJoins, type SequenceRow } from "./rows";
+import { clickSelection, dropOnto, indexOf, panelRows, rowOf, rowStitches, stitchesPerObject, uncoveredJoins, type SequenceRow } from "./rows";
 import { LINK_COLOR, TIE_COLOR, linkKinds, type LinkKind } from "./overlay";
 import "./texts";
+// NOVAstitch (module 0, PR 4 g): after Ottimizza one row for each original object
+import { joinOptimized, optimizedIds, type OptimizedRow } from "../core/optimizedRows";
+import { tellOrderLocked } from "../core/orderLocked";
+import { CommandError } from "../core/commands";
 
 // two lines: grip, eye, lock, place, preview, name; under the name, at the right: stitches,
 // start/end, lock stitches, connection, stop (the panel is narrow: the name keeps its room)
@@ -108,7 +112,7 @@ export function SequenceView({
   /** The interface language (the rows are drawn again when it changes). */
   lang?: unknown;
 }) {
-  const rows = useMemo(() => panelRows(doc, new Set(folded ?? [])), [doc, folded]);
+  const rows = useMemo(() => joinOptimized(doc, panelRows(doc, new Set(folded ?? [])), rowOf), [doc, folded]);
   const idsOf = (key: string) => {
     const r = rows.find((x) => x.key === key);
     return r ? (r.kind === "group" ? r.g.ids : r.row.ids) : [];
@@ -127,6 +131,7 @@ export function SequenceView({
     end: () => hRef.current!.end(),
     linkMenu: (r, x, y) => hRef.current!.linkMenu(r, x, y),
     rowMenu: (r, x, y) => hRef.current!.rowMenu(r, x, y),
+    locked: (r) => hRef.current!.locked(r),
   }));
 
   const refs = doc.references ?? [];
@@ -155,10 +160,26 @@ export function SequenceView({
       const d = drag;
       setDrag(null);
       const target = d && dropOnto(doc, idsOf(d.key), idsOf(key), d.at);
-      if (target) runCommand("b.reorder", target);
+      // NOVAstitch (module 0, PR 4): b.reorder refuses to break Ottimizza's order (its notice says so)
+      if (target)
+        try {
+          runCommand("b.reorder", target);
+        } catch (err) {
+          if (!(err instanceof CommandError)) throw err;
+        }
     },
     end: () => setDrag(null),
-    linkMenu: (r: SequenceRow, x: number, y: number) => setMenu({ x, y, items: linkMenu(r.last.id, linkChoice(r.last)) }),
+    // NOVAstitch (module 0, PR 4 g): a row with Ottimizza's pieces keeps Ottimizza's order and connection
+    locked: (r: SequenceRow) => {
+      // rev 2231: every object whose order Ottimizza chose, split or whole
+      const kept = optimizedIds(doc);
+      if (!r.ids.some((id) => kept.has(id))) return false;
+      void tellOrderLocked();
+      return true;
+    },
+    linkMenu: (r: SequenceRow, x: number, y: number) => {
+      if (!handlers.locked(r)) setMenu({ x, y, items: linkMenu(r.last.id, linkChoice(r.last)) });
+    },
     rowMenu: (r: SequenceRow, x: number, y: number) => {
       const items = rowMenu(r);
       if (items.length) setMenu({ x, y, items });
@@ -209,6 +230,8 @@ interface Handlers {
   start: (key: string) => void;
   over: (key: string, e: DragEvent) => void;
   drop: (key: string, e: DragEvent) => void;
+  /** NOVAstitch (module 0): true, with the notice, on a row whose order Ottimizza keeps. */
+  locked: (r: SequenceRow) => boolean;
   end: () => void;
   linkMenu: (r: SequenceRow, x: number, y: number) => void;
   /** The row's own menu (right click); false: it has none. */
@@ -335,6 +358,7 @@ function RowView({
       }}
       draggable
       onDragStart={(e) => {
+        if (h.locked(r)) return void e.preventDefault();
         e.dataTransfer.effectAllowed = "move";
         h.start(r.key);
       }}
@@ -357,6 +381,12 @@ function RowView({
           </span>
         )}
         {r.text && <Type size={11} style={{ verticalAlign: -1, marginRight: 4, opacity: 0.7 }} aria-label={t("b.lettering")} />}
+        {/* NOVAstitch (module 0, PR 4 g): an object Ottimizza split into stretches */}
+        {((r as OptimizedRow).optimized ?? 0) > 1 && (
+          <span data-nova-anchor="b.optimized" title={t("core.sequence.optimized", { n: (r as OptimizedRow).optimized! })} aria-label={t("core.sequence.optimized", { n: (r as OptimizedRow).optimized! })} style={{ marginRight: 4, opacity: 0.7 }}>
+            <Split size={11} style={{ verticalAlign: -1 }} />
+          </span>
+        )}
         {name}
       </span>
       <div style={SECOND_LINE}>
@@ -407,7 +437,7 @@ function RowView({
             aria-pressed={r.trimAfter}
             title={t(r.trimAfter ? "b.trim.on" : "b.trim.off")}
             aria-label={t(r.trimAfter ? "b.trim.on" : "b.trim.off")}
-            onClick={(e) => (stop(e), runCommand("b.setTrimAfter", { id: r.last.id, value: !r.trimAfter }))}
+            onClick={(e) => (stop(e), h.locked(r) || runCommand("b.setTrimAfter", { id: r.last.id, value: !r.trimAfter }))}
           >
             <Trim size={14} />
           </button>

@@ -52,7 +52,10 @@ export interface PlanMeasure {
    * allowed up to 1 mm): length tried every 0.01 mm; a piece goes on into the next stretch when the two follow each
    * other (the same needle point, no command between). The bench's metro.mjs 3c3ad03.
    */
-  pieces: { length: number; parts: [Vec2, Vec2][] }[];
+  pieces: { length: number; parts: [Vec2, Vec2][]; partSegs?: number[] }[];
+  /** Rev 2224 (the fratello's «sopra nel verso», b's quota by stretch): each stretch's over (5 points), by `segments`
+   *  index; with limits.bySeg only (and pieces[].partSegs, each part's stretch), the measure as before otherwise. */
+  overOn?: number[];
   /**
    * The over (tried at 5 points, as `over`) split by the pieces (rev 1928, b's metro 3613a46): a stretch over the
    * sewing is not allowed when it lies in a piece longer than OVER_PIECE (the design's thresholds.overMax); allowed otherwise.
@@ -318,7 +321,7 @@ export function measurePlan(
   objects: readonly DesignObject[],
   plan: PlanData,
   /** The design's values (rev 1987, 1989): a piece over the sewing allowed up to `overMax` mm (thresholds.overMax; absent: 1). */
-  limits: { overMax?: number; sewThrough?: number } = {},
+  limits: { overMax?: number; sewThrough?: number; bySeg?: boolean } = {},
 ): PlanMeasure {
   const OVER_MAX = limits.overMax ?? OVER_PIECE;
   const FILL_MAX = limits.sewThrough ?? SEW_THROUGH;
@@ -448,7 +451,7 @@ export function measurePlan(
   };
   const PIECE_STEP = 0.01; // mm
   let lastSegEnd: number | null = null;
-  let cur: { length: number; parts: [Vec2, Vec2][]; seg: number; segs: Set<number> } | null = null;
+  let cur: { length: number; parts: [Vec2, Vec2][]; partSegs: number[]; seg: number; segs: Set<number> } | null = null;
   // per stretch, its over length (5 points); the stretches in a piece over the limit
   const onL: number[] = [];
   const notAllowed = new Set<number>();
@@ -463,7 +466,7 @@ export function measurePlan(
   };
   const closePiece = () => {
     if (cur) {
-      out.pieces.push({ length: cur.length, parts: cur.parts });
+      out.pieces.push(limits.bySeg ? { length: cur.length, parts: cur.parts, partSegs: cur.partSegs } : { length: cur.length, parts: cur.parts });
       if (cur.length > OVER_MAX) for (const k of cur.segs) notAllowed.add(k);
     }
     cur = null;
@@ -573,11 +576,11 @@ export function measurePlan(
         }
         const q0: Vec2 = [a[0] + ((p[0] - a[0]) * m) / N, a[1] + ((p[1] - a[1]) * m) / N];
         const q1: Vec2 = [a[0] + ((p[0] - a[0]) * (m + 1)) / N, a[1] + ((p[1] - a[1]) * (m + 1)) / N];
-        if (!cur) cur = { length: 0, parts: [], seg: -1, segs: new Set() };
+        if (!cur) cur = { length: 0, parts: [], partSegs: [], seg: -1, segs: new Set() };
         cur.length += L / N;
         cur.segs.add(segNo);
         if (cur.seg === segNo) cur.parts[cur.parts.length - 1][1] = q1;
-        else cur.parts.push([q0, q1]);
+        else cur.parts.push([q0, q1]), cur.partSegs.push(segNo);
         cur.seg = segNo;
       }
       lastSegEnd = i;
@@ -590,6 +593,7 @@ export function measurePlan(
   if (open) out.runs++;
   closePiece();
   closeFill();
+  if (limits.bySeg) out.overOn = onL;
   out.segments.forEach((sg, k) => {
     if (!sg.over) return;
     if (notAllowed.has(k)) out.overNotAllowed += onL[k];
