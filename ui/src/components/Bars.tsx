@@ -10,7 +10,7 @@ import { BuilderToolBar, GuidesToolBar, NodeToolBar, ToolOptionsBar } from "./To
 import { TextBar, useSelectedTextGroup } from "./Lettering";
 import { ConvertMenuButton } from "./ConvertTools";
 import { ArrowLeftRight, Circle, CircleCheck, ImagePlus, Import, Layers3 } from "lucide-react";
-import { addReferencePicture } from "../nova/core/rasterReference";
+import { addReferencePicture } from "./menuModel";
 import { importFile, optimizeOrder } from "../lib/actions";
 import { OptimiseBarButton } from "../nova/core/OptimiseBarButton";
 import { normAngle } from "../lib/geometry";

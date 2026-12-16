@@ -5,7 +5,7 @@ import { DensityLegend } from "./components/DensityPanel";
 import { is2D, removeNodes, selectedGradient } from "./lib/gradient";
 import { TextEditorOverlay } from "./components/Lettering";
 import { Box, ImagePlus, Scissors, Spline, Type, Upload, XCircle } from "lucide-react";
-import { addReferencePicture } from "./nova/core/rasterReference";
+import { addReferencePicture } from "./components/menuModel";
 import { StitchRunning } from "./icons/stitch";
 import { useEffect } from "react";
 import { Canvas } from "./canvas/Canvas";

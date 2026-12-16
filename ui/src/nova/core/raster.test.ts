@@ -5,7 +5,6 @@
 import { check, done } from "./testkit";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { RASTER_EXT } from "./rasterReference";
 
 const src = (...p: string[]) => readFileSync(path.join(process.cwd(), "src", ...p), "utf8");
 const menu = src("components", "menuModel.ts");
@@ -31,7 +30,7 @@ check(!/filum\.barre\.auto_digitize_this_picture/.test(refBar), "reference bar: 
 check(!/\["digitize", </.test(canvas) && /\["reference", </.test(canvas), "a picture dragged onto the canvas: only «Reference picture»");
 // a picture opened, imported or dropped on the window: a reference picture
 check(/if \(IMAGE_EXT\.includes\(ext\)\) \{\n\s*await addReference\(name, bytes\);\n\s*return;/.test(actions), "a picture opened or imported: a reference picture");
-check(RASTER_EXT.join() === "png,jpg,jpeg,webp,bmp,gif" && /const IMAGE_EXT = \["png", "jpg", "jpeg", "webp", "bmp", "gif"\]/.test(actions), "the same raster pictures as Filum's import");
+check(/extensions: \["png", "jpg", "jpeg", "webp", "bmp", "gif"\]/.test(menu) && /const IMAGE_EXT = \["png", "jpg", "jpeg", "webp", "bmp", "gif"\]/.test(actions), "the same raster pictures as Filum's import");
 // unreachable, not deleted
 check(/case "digitize":\n\s*return <DigitizeDialog/.test(src("components", "Dialogs.tsx")), "the auto-digitizer's code stays (unreachable)");
 done("autodigitalizzatore irraggiungibile, immagini come riferimento");

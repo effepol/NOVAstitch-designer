@@ -42,7 +42,8 @@ import {
 import { applies } from "../lib/convertActions";
 import { exportTarget, PICTURE_SETTINGS } from "../lib/exportFiles";
 import { defaultDesignOptions } from "../lib/geometry";
-import { addReferencePicture } from "../nova/core/rasterReference";
+import { openFile } from "../lib/platform";
+import { addReference } from "../lib/references";
 import { builderTargets, divideSelection } from "../lib/shapeBuilder";
 import { cleanupDocument } from "../lib/shapeCheck";
 import { DEFAULT_LAYOUT } from "../lib/layout";
@@ -136,6 +137,13 @@ export function zoomBy(f: number) {
   const scale = Math.max(0.3, Math.min(400, s.view.scale * f));
   const k = scale / s.view.scale;
   s.setView({ scale, ox: mx - (mx - s.view.ox) * k, oy: my - (my - s.view.oy) * k });
+}
+
+/** «Add reference picture…»: choose a picture, then it is a reference picture. NOVAstitch (module 0, contract rev
+ *  2153/2208): also the bar's picture button and the welcome page's card (the auto-digitizer is out). */
+export async function addReferencePicture() {
+  const f = await openFile([{ name: t("filum.menu.pictures"), extensions: ["png", "jpg", "jpeg", "webp", "bmp", "gif"] }]);
+  if (f) await addReference(f.name, f.bytes);
 }
 
 export const mod = navigator.platform.toLowerCase().includes("mac") ? "⌘" : "Ctrl+";
