@@ -23,7 +23,7 @@ type Print = { objects: number; stitches: number; plan: string; style: string | 
 /** The stitch plan's print: every coordinate and flag, in order. */
 const print = (doc: StitchDocument): Omit<Print, "style"> => {
   const p = engine.plan(JSON.stringify(doc)) as { coords: Float32Array; flags: Uint8Array };
-  const h = createHash("sha256").update(Buffer.from(p.coords.buffer, p.coords.byteOffset, p.coords.byteLength)).update(Buffer.from(p.flags)).digest("hex").slice(0, 16);
+  const h = createHash("sha256").update(JSON.stringify([Array.from(p.coords), Array.from(p.flags)])).digest("hex").slice(0, 16);
   return { objects: doc.objects.length, stitches: p.flags.length, plan: h };
 };
 /** Remade: the same stitches and flags, every coordinate within 0.0001 mm (the file keeps 6 decimals). */
@@ -39,7 +39,7 @@ const files = readdirSync(DIR).filter((f) => f.endsWith(".nsd")).sort();
 const open = (f: string) => readProject(f, readFileSync(path.join(DIR, f))).doc;
 const firstSatin = (d: StitchDocument) => d.objects.find((o) => o.stitch.type === "satin")!.id;
 
-if (process.env.M_REGISTRA) {
+if ((process as unknown as { env: Record<string, string | undefined> }).env.M_REGISTRA) {
   const out: Record<string, Print> = {};
   for (const f of files) {
     const d = open(f);

@@ -3,37 +3,37 @@
   "angoli-cappuccio.nsd": {
     "objects": 11,
     "stitches": 662,
-    "plan": "a74ba041cd64fff6",
+    "plan": "f0b923d2bc4982fe",
     "style": "capped"
   },
   "angoli-gruppo-da-riempimento.nsd": {
     "objects": 13,
     "stitches": 283,
-    "plan": "8ed68ca32163d1bb",
+    "plan": "6ee75cf0d5662d51",
     "style": "mitred"
   },
   "angoli-linee-a-mano.nsd": {
     "objects": 5,
     "stitches": 605,
-    "plan": "0d323d07ca108b6d",
+    "plan": "a5c0fb314be3f18d",
     "style": null
   },
   "angoli-mitrale.nsd": {
     "objects": 7,
     "stitches": 776,
-    "plan": "319c91816b905a3a",
+    "plan": "0596c3c638374a21",
     "style": "mitred"
   },
   "angoli-normale.nsd": {
     "objects": 1,
     "stitches": 279,
-    "plan": "9ced7bf185590c2a",
+    "plan": "23c5bd4f3e973e0b",
     "style": "normal"
   },
   "angoli-sovrapposto.nsd": {
     "objects": 7,
     "stitches": 694,
-    "plan": "a554cc1b7742da29",
+    "plan": "ee40f5bdbe5fad6a",
     "style": "overlap"
   }
 }

@@ -66,6 +66,8 @@ const stitches = (d: StitchDocument) => {
   return { coords: Array.from(p.coords), flags: Array.from(p.flags) };
 };
 const samePoints = (a: StitchDocument, b: StitchDocument) => JSON.stringify(stitches(a)) === JSON.stringify(stitches(b));
+/** The same line within 1e-5 mm (the group keeps 6 decimals). */
+const same = (a: Line, b: Line) => a.every((p, i) => Math.hypot(p[0] - b[i][0], p[1] - b[i][1]) < 1e-5);
 const lines = (d: StitchDocument = doc()): Line[] => {
   const g = splitGroupOf(d, satinId());
   return g ? [...g.cuts, ...g.rungs, ...(g.laps ?? [])] : (((fieldSatin(d).stitch as SatinParams).guides ?? []) as Line[]);
@@ -105,7 +107,7 @@ let before = doc();
 runCommand("m.corners.free", { id: satinId(), corner: 0 });
 check(JSON.stringify(kinds()) === '["free","mitred","mitred"]' && nodeFields() === "-,free,-,-,-", `«Rendi modificabile» on corner 1: "free" (${JSON.stringify(kinds())}; ${nodeFields()})`);
 check(samePoints(before, doc()) && JSON.stringify(lines(before)) === JSON.stringify(lines()), "…the same lines and the same points");
-check(generatedLines(doc(), satinId()).length === lines().length - 3, `…its lines are no longer generated (they can be dragged): ${lines().length - generatedLines(doc(), satinId()).length} freed`);
+check(generatedLines(doc(), satinId()).length === lines().length - 5, `…its 5 lines (1 cut, 4 directions) are no longer generated, they can be dragged (${lines().length - generatedLines(doc(), satinId()).length} freed)`);
 s().undo();
 check(JSON.stringify(kinds()) === '["mitred","mitred","mitred"]', "«Rendi modificabile» is one undo step");
 
@@ -130,10 +132,10 @@ runCommand("m.split.edit", { group: g.id, cuts: moved, rungs: g.rungs });
 before = doc();
 check(styleField() === "mitred" && JSON.stringify(kinds()) === '["free","mitred","mitred"]', `a corner's cut moved by hand: that corner is "free", the field notwithstanding (${JSON.stringify(kinds())})`);
 g = splitGroupOf(doc(), satinId())!;
-check(g.cuts.some((l) => JSON.stringify(l) === JSON.stringify(moved[0])), "…the moved cut stays where it was put: nothing made again by itself");
+check(g.cuts.some((l) => same(l, moved[0])), "…the moved cut stays where it was put: nothing made again by itself");
 runCommand("m.corners.apply", { id: satinId(), style: "capped" });
 g = splitGroupOf(doc(), satinId())!;
-check(JSON.stringify(kinds()) === '["free","capped","capped"]' && g.cuts.some((l) => JSON.stringify(l) === JSON.stringify(moved[0])), `«su tutti» A cappuccio: the hand corner untouched (${JSON.stringify(kinds())})`);
+check(JSON.stringify(kinds()) === '["free","capped","capped"]' && g.cuts.some((l) => same(l, moved[0])), `«su tutti» A cappuccio: the hand corner untouched (${JSON.stringify(kinds())})`);
 
 // a field written with no lines at all (lines deleted by hand): free, nothing made
 start([centreSatin("Z", ZIG)]);
@@ -149,7 +151,8 @@ const WANT: Record<string, string> = {
   "angoli-mitrale.nsd": '["mitred","mitred"]',
   "angoli-cappuccio.nsd": '["capped","capped"]',
   "angoli-sovrapposto.nsd": '["overlap","overlap"]',
-  "angoli-linee-a-mano.nsd": '["free","mitred"]',
+  // the cut moved by hand is the second corner's in the order of the satin's nodes
+  "angoli-linee-a-mano.nsd": '["mitred","free"]',
   "angoli-gruppo-da-riempimento.nsd": '["mitred","mitred","mitred"]',
 };
 for (const [f, want] of Object.entries(WANT)) {
