@@ -21,8 +21,7 @@
 
 import { check, done } from "../core/testkit";
 import "./headless/noRun";
-import { mkdtempSync, readFileSync, writeFileSync, existsSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import opentype from "opentype.js";
 import { setLanguage, t } from "../core/i18n";
@@ -34,6 +33,8 @@ import { designOf } from "./glyphs";
 import { newFont } from "./model";
 import { codiceUscita, crea, CreaError, ordine, rapportoTesto, type Sorgente } from "./headless/crea";
 import { main } from "./headless/main";
+// the folder is removed when the test ends, passed or failed (temp-dir.mjs; before, one left at every run)
+import { tempDir } from "../../../scripts/temp-dir.mjs";
 
 type P = [number, number];
 const glyph = (name: string, ch: string, adv: number, polys: P[][]) => {
@@ -204,7 +205,7 @@ const FULL = {
 
   // --- k.56
   check(ordine(["a", "B", "H", "A", "z", "o"]).join("") === "AHoaBz", "k.56 the masters first (A H M G o a p), then the others");
-  const dir = mkdtempSync(path.join(tmpdir(), "font-crea-"));
+  const dir = tempDir("font-crea-");
   const ttfPath = path.join(dir, "Prova.ttf");
   writeFileSync(ttfPath, ttf().kind === "font" ? (ttf() as { bytes: Uint8Array }).bytes : new Uint8Array());
   const specPath = path.join(dir, "spec.json");
