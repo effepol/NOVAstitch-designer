@@ -166,8 +166,10 @@ for (const k of ["sua", "sinistra", "destra", "a"]) {
   check(uncovered(m, "outer") < 1e-9, `i: the stem and the dot covered (uncovered ${uncovered(m, "outer").toFixed(1)} mm)`);
   check(m.underlays.length === 2, `i: two contour underlays, the stem's and the dot's (${m.underlays.length})`);
   check(outside(m) === 0, `i: nothing of the underlays outside the shape (${outside(m)})`);
-  // before: underlay, link, jump to the dot, link, the dot's satin, jump back, link, the stem's satin
-  check(order(m) === "ulJulsJls", `i: the dot's underlay right after the jump to the dot, before its satin (${order(m)}; before ${P.i.order})`);
+  // underlay, link, jump to the dot, link, the dot's satin, jump back, the stem's satin. 16/12: the dot is a column from
+  // side to side (rails on two facing sides, no bare corner), so the jump back lands on the stem's satin start and the
+  // link there is no more (before: ulJulsJls)
+  check(order(m) === "ulJulsJs", `i: the dot's underlay right after the jump to the dot, before its satin (${order(m)}; before ${P.i.order})`);
   check(jumps(order(m)) === jumps(P.i.order), "i: no jump more than before");
   const dot = regionsOf(m.source).find((r) => r.outer.every((n) => n.p[1] > 9.9)) ?? regionsOf(m.source).reduce((p, r) => (r.outer.length < p.outer.length ? r : p));
   const inDot = (q: Vec2) => {
@@ -177,10 +179,10 @@ for (const k of ["sua", "sinistra", "destra", "a"]) {
   };
   check(!!m.underlays[1] && m.underlays[1].paths[0].nodes.every((n) => inDot(n.p)), "i: the second underlay is the dot's, all in it");
   check(groupGraph(m.plan.doc, m.plan.doc.nova!.splitGroups![0].id)?.underlay?.id === m.underlays[0].id, "i: the record names the stem's (the first object)");
-  // the links: the ones before the jump to the dot and after it as before; the one in the dot starts with the way back
+  // the links: the one before the jump to the dot as before; the one after the jump back is no more (16/12)
   const before = P.i.links;
   const now = linkPrints(m);
-  check(now.length === before.length && now[0] === before[0] && now[2] === before[2], "i: the links outside the dot as before");
+  check(now.length === before.length - 1 && now[0] === before[0], "i: the link before the dot as before, none after the jump back");
 }
 
 done("sottopunto-buchi");
