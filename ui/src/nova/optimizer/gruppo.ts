@@ -156,8 +156,10 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
   const rule = p.along === undefined ? ALONG : p.along;
   const passes = p.passes ?? 2;
   const limits = { overMax: p.overMax ?? overMaxOf(doc), sewThrough: machineOf(doc).sewThrough, bySeg: true };
+  let lastPlan: { plan: ReturnType<typeof planWith>; m: ReturnType<typeof measurePlan> } | null = null;
   const measureOf = (objs: DesignObject[]): GroupMeasure => {
     const plan = planWith(eng, { ...doc, objects: objs }), m = measurePlan(objs, plan, limits), n = netSide(m);
+    lastPlan = { plan, m };
     return { ...n, ...(rule ? overAlong(objs, plan, m, n, rule) : { overAlong: 0, overAlongPieces: 0, other: n.piecesLen + n.overOk + (n.pieces ? 1 : 0), across: [] }) };
   };
   let before: GroupMeasure | null = null;
@@ -168,6 +170,8 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
   // rev 2224: the spare trims allowed, between parts of the group that do not touch
   const part = groupParts(pieces.filter((o) => o.stitch.type === "satin"));
   let best: Try | null = null;
+  // the stretches the plan leaves in sight, all kinds together (a polish is kept only when this goes down, nothing else up)
+  const keyOf = (m: GroupMeasure) => m.trims * 1e6 + m.jumps * 1e4 + m.other * 10 + Math.max(0, m.sight - m.overAlong);
   // a big group (more than BIG columns, m rev 2224: the tribals) the full map only, within the time for big groups
   const satins = pieces.filter((o) => o.stitch.type === "satin").length;
   // rev 2226: the full map with a node every BIG_STEP mm (no piece that short at a column's end: the engine's way out
@@ -180,8 +184,12 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
       start: p.start, end: p.end, ...(rule ? { along: rule } : {}), ...(p.realCover ? { realCover: true } : {}), ...(p.overMax !== undefined ? { over: p.overMax } : {}),
       rounds: p.rounds ?? ROUNDS_BASE, tries: p.tries ?? TRIES_BASE, candidates: p.candidates ?? CANDIDATES_BASE,
     });
-    const objects = r.doc.objects.filter((o) => !fixedIds.has(o.id));
-    const measure = measureOf([...fixed, ...objects]);
+    let objects = r.doc.objects.filter((o) => !fixedIds.has(o.id));
+    let measure = measureOf([...fixed, ...objects]);
+    // rev 2226: a passage's end at a column's pointed end, the column's first row a little in (or the other way out):
+    // the stitch between in sight, the passage ends (starts) on the row instead, when the plan says so
+    const tipped = tipJoins(fixed.length, objects, lastPlan!);
+    if (tipped) { const m2 = measureOf([...fixed, ...tipped]); if (keyOf(m2) < keyOf(measure)) (objects = tipped), (measure = m2); }
     const per = new Map<string, number>();
     for (const o of objects) if (isVisit(o)) per.set(o.visitOf, (per.get(o.visitOf) ?? 0) + 1);
     const extra = [...per.values()].reduce((x, v) => x + Math.max(0, v - passes), 0);
@@ -197,6 +205,38 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
   if (!best) return null;
   const { visits, links } = readVisits(best.objects);
   return { visits, links, objects: best.objects, measure: best.measure, before: beforeOf(), zero: best.zero, spareTrims: best.spare, ms: Date.now() - t0 };
+}
+
+/**
+ * Rev 2226: the passages that end (start) at a column's end where the engine's first (last) row of the visit is not:
+ * the stitch between them in sight on `pm` (the plan of the fixed objects, `nFixed`, then `objects`). Each such passage
+ * gets its last (first) point on the row instead. Null: none.
+ */
+function tipJoins(nFixed: number, objects: DesignObject[], pm: { plan: ReturnType<typeof planWith>; m: ReturnType<typeof measurePlan> }): DesignObject[] | null {
+  const { plan, m } = pm;
+  const key = (x: number, y: number) => `${x.toFixed(4)},${y.toFixed(4)}`;
+  const seen = new Set(m.segments.filter((g) => g.sight).map((g) => key(g.a[0], g.a[1]) + ">" + key(g.b[0], g.b[1])));
+  const out = objects.slice();
+  let any = false;
+  for (let i = 1; i < plan.objects.length; i++) {
+    const k0 = plan.objects[i - 1] - nFixed, k1 = plan.objects[i] - nFixed;
+    if (k0 < 0 || k1 < 0 || k0 === k1) continue;
+    const a: Vec2 = [plan.coords[2 * i - 2], plan.coords[2 * i - 1]], b: Vec2 = [plan.coords[2 * i], plan.coords[2 * i + 1]];
+    if (!seen.has(key(a[0], a[1]) + ">" + key(b[0], b[1]))) continue;
+    const o0 = out[k0], o1 = out[k1];
+    if (o0 && isPassage(o0) && o1 && isVisit(o1)) {
+      const nodes = o0.paths[0].nodes;
+      if (nodes.length < 2) continue;
+      out[k0] = { ...o0, paths: [{ ...o0.paths[0], nodes: [...nodes.slice(0, -1), { p: b }] }] };
+      any = true;
+    } else if (o0 && isVisit(o0) && o1 && isPassage(o1)) {
+      const nodes = o1.paths[0].nodes;
+      if (nodes.length < 2) continue;
+      out[k1] = { ...o1, paths: [{ ...o1.paths[0], nodes: [{ p: a }, ...nodes.slice(1)] }] };
+      any = true;
+    }
+  }
+  return any ? out : null;
 }
 
 /** The visits and the links of a route's objects: each visit, and the passages before it joined in one line. */
