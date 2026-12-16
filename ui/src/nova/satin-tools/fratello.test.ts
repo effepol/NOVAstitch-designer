@@ -2,7 +2,7 @@
 // Step 2: the tests, before the code. On the bench's groups (tribali 03/04/05 from tribal.json, the letters a, k, b, t,
 // i of the bench, the corner files with a group), each made with the brother and with today's sequence:
 //   f.1 the rule of zero (rev 1898–1899): in the group alone, on the engine's real plan, no trim but the last, no
-//       jump (but into a part standing apart, as today), no thread in sight, nothing over the sewing;
+//       jump (but into a part standing apart, as today), no thread in sight, over the sewing only as RULE allows;
 //   f.2 no zero reachable: today's route, exactly (the fallback);
 //   f.3 never worse than today's (the net's verdict, as «Ottimizza disegno»);
 //   f.4 the same shapes, cuts, lines, corner types and contour underlays, and every column of today's sewn whole
@@ -12,7 +12,10 @@
 //   f.6 the preview (pieces only) as today;
 //   f.7 the time it adds to Enter within the ceiling (proposed: 1 s on a group of the letters' size, 2 s on the tribal,
 //       on this machine; to be fixed with the Architect after the measures, contenuti passi/m-fratello-misure);
-//   f.8 a change of the group is one undo step.
+//   f.8 in the app: the group made at once with today's route, the brother's after, in the same undo step;
+//   f.9 an E set by the user stays exact;
+//   f.10 start and end set by the user elsewhere (as Pulse, contenuti ca1c90c passi/pulse-lettere): still at zero.
+// The rule of zero has two open values (RULE: the sparse satin allowed, the over allowed), given by the Architect.
 
 import { check, done } from "../core/testkit";
 import { readFileSync, readdirSync } from "node:fs";
@@ -28,7 +31,7 @@ import { planWith } from "../optimizer/stradaAEngine";
 import { machineOf, overMaxOf } from "../optimizer/doc";
 import { registerSatinToolCommands } from "./commands";
 import { groupPlan } from "./group";
-import { applySplit, clearSplitMemory, regionsOf, type Line } from "./split";
+import { applySplit, clearSplitMemory, regionsOf, snapToOutline, type Line } from "./split";
 import { cornerTypes } from "./corners";
 import { brotherDoc } from "./fratello";
 import { brotherWatch } from "./fratelloWatch";
@@ -92,9 +95,22 @@ const measure = (d: StitchDocument): NetSide => {
   return netSide(measurePlan(objects, planWith(engine, { ...d, objects }), limits));
 };
 const ZERO = 0.05; // mm: a stretch the metro reads but no needle sees (module r's ZERO_TOL)
+/**
+ * The rule of zero's two open values (Architect 16/12: how to pass over the sewing where needed is still to be chosen,
+ * strada A's sparse satin or a run along the stitches as Pulse does; the values come from the Architect):
+ * `sparse` the sparse satin over a column already sewn allowed, `over` the straight stitch over the sewing allowed (mm,
+ * in all). Until then: neither.
+ */
+const RULE = { sparse: false, over: 0 };
 /** The rule of zero; `jumps`: the jumps allowed (into the parts standing apart, as today). */
-const zeroOk = (n: NetSide, jumps: number) =>
-  n.trims <= 1 && n.jumps <= jumps && n.sight <= ZERO && n.pieces === 0 && n.piecesLen <= ZERO && n.overOk <= ZERO && (n.fillPieces ?? 0) === 0 && (n.sparse ?? 0) <= ZERO;
+const zeroOk = (n: NetSide, jumps: number, rule: { sparse: boolean; over: number } = RULE) =>
+  n.trims <= 1 &&
+  n.jumps <= jumps &&
+  n.sight <= ZERO &&
+  (n.fillPieces ?? 0) === 0 &&
+  (rule.sparse || (n.sparse ?? 0) <= ZERO) &&
+  n.piecesLen + n.overOk <= Math.max(ZERO, rule.over) &&
+  (rule.over > ZERO || n.pieces === 0);
 /** The group's objects without their ids (made again, every object has a new id). */
 const route = (d: StitchDocument) => JSON.stringify(alone(d).map(({ id: _id, ...o }) => o));
 /** The satins as a set: each one's rails and settings (its way aside). */
@@ -186,6 +202,41 @@ for (const b of benches) {
   const l2 = out[out.length - 1];
   const ends = l2.stitch.type === "satin" ? [l2.paths[0].nodes, l2.paths[1].nodes].flatMap((n) => [n[0].p, n[n.length - 1].p]) : [(l2.end ?? l2.paths[0].nodes.at(-1)!.p)];
   check(ends.some((q) => Math.hypot(q[0] - E[0], q[1] - E[1]) <= 0.05), `f.9 E set by the user: the group still ends there (${mine ? "brother" : "today's"})`);
+}
+
+// --- f.10 start and end set by the user elsewhere (Pulse, contenuti ca1c90c passi/pulse-lettere: k versions 5 and 8,
+// b versions 7 and 10): the route still at zero, starting at S and ending at E ------------------------------------------
+{
+  const L = lettere as unknown as Record<string, StitchDocument>;
+  // points as fractions of the shape's box (y up), on its outline
+  const cases: { name: string; key: string; S: [number, number]; E: [number, number] }[] = [
+    { name: "k: S on the arm's tip, E at the foot of the stem (Pulse 5)", key: "07-lettera-k", S: [1, 0.78], E: [0, 0] },
+    { name: "k: S and E both on the arm (Pulse 8)", key: "07-lettera-k", S: [1, 0.78], E: [0.85, 0.66] },
+    { name: "b: S on the bowl's side, E on the stem (Pulse 7)", key: "08-lettera-b", S: [1, 0.25], E: [0, 0.62] },
+    { name: "b: S and E both on the bowl's side (Pulse 10)", key: "08-lettera-b", S: [1, 0.25], E: [1, 0.35] },
+  ];
+  for (const c of cases) {
+    const d = L[c.key];
+    const g = groupOf(d);
+    const pts = g.source.paths.flatMap((sp) => sp.nodes.map((n) => n.p));
+    const x0 = Math.min(...pts.map((q) => q[0])), x1 = Math.max(...pts.map((q) => q[0]));
+    const y0 = Math.min(...pts.map((q) => q[1])), y1 = Math.max(...pts.map((q) => q[1]));
+    const at = (f: [number, number]) => snapToOutline(g.source, [x0 + f[0] * (x1 - x0), y0 + f[1] * (y1 - y0)]);
+    const S = at(c.S), E = at(c.E);
+    const p = groupPlan(d, g, { start: S, end: E });
+    check(!!p && !p.blocked.length, `f.10 ${c.name}: the group is made`);
+    if (!p || p.blocked.length) continue;
+    const mine = brotherDoc(p.doc, groupOf(p.doc).id, eng) ?? p.doc;
+    const now = measure(mine);
+    check(zeroOk(now, 0), `f.10 ${c.name}: at zero (${show(now)}; oggi ${show(measure(p.doc))})`);
+    // where the sewing starts and ends: S, E (the group's first and last needle points)
+    const objs = alone(mine);
+    const pl = planWith(engine, { ...mine, objects: objs });
+    const pts2: [number, number][] = [];
+    for (let i = 0; i < pl.flags.length; i++) if (!(pl.flags[i] & 3)) pts2.push([pl.coords[2 * i], pl.coords[2 * i + 1]]);
+    const d2 = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    check(d2(pts2[0], S) <= 0.6 && d2(pts2[pts2.length - 1], E) <= 0.6, `f.10 ${c.name}: starts at S and ends at E (${r1(d2(pts2[0], S))}, ${r1(d2(pts2[pts2.length - 1], E))} mm)`);
+  }
 }
 
 // --- f.8 in the app: the command at once, the brother after, one undo step -------------------------------------------
