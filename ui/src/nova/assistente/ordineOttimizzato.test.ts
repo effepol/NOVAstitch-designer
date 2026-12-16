@@ -1,6 +1,6 @@
 // Module p: set_order on an optimized design (0's block in b.reorder, PR 4 commit 491331e). On module b's small
 // bench design «12-misto» (core/sequenza-pr4), optimized for real through optimize_order (r's commands, Strada A in
-// a stand-in Worker, as ottimizza.test.ts):
+// a stand-in Worker, as ottimizza.test.ts). 0's refusal is a CommandError "optimized" (#438, rev 2231):
 //  o.1 before Ottimizza: set_order moves the objects as always
 //  o.2 optimized: a move of one of Ottimizza's pieces (-vN, -rpN, -rzN) is refused «optimized», with the message
 //      «Disegno ottimizzato: per cambiare l'ordine serve De-ottimizza, che l'utente deve confermare»; the design as
@@ -94,7 +94,7 @@ void (async () => {
 
   // o.3: an object between two pieces (the first object that is no piece, or a piece, between the first two pieces)
   const at = order.findIndex((id, i) => i > 0 && piece(id) && piece(order[i - 1]));
-  const other = order.find((id, i) => i !== at && i !== at - 1)!;
+  const other = order.find((_, i) => i !== at && i !== at - 1)!;
   if (at > 0) {
     r = await call("set_order", { ids: [other], place: at + (order.indexOf(other) < at ? 0 : 1) });
     check(blocked(r) && s().doc === opt && s().past.length === steps, `o.3 ${other} put between ${order[at - 1]} and ${order[at]}: refused the same way (${why(r)})`);

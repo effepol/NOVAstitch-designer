@@ -8,7 +8,6 @@ import type { DesignObject, Vec2 } from "../../../types";
 import { CommandError, runCommand } from "../../core/commands";
 import { currentMode } from "../../core/mode";
 import { t } from "../../core/i18n";
-import { designOptimized } from "../../optimizer/deoptimize";
 import { linkChoice, tiesOf } from "../../sequence/commands";
 import { getIndicated } from "../indica";
 import "../texts";
@@ -42,15 +41,6 @@ export const sewingOrder = () => useStore.getState().doc.objects.map((o, i) => (
 /** What an object has about its sewing: start, end, ties, the connection after it. */
 export const sewingOf = (o: DesignObject) => ({ start: o.start ?? null, end: o.end ?? null, ties: tiesOf(o), link: linkChoice(o) });
 
-/** Whether moving ids to the place changes the order (as b.reorder places them). */
-function wouldMove(order: string[], ids: string[], toIndex: number): boolean {
-  const rest = order.filter((id) => !ids.includes(id));
-  const at = Math.max(0, Math.min(rest.length, Math.round(toIndex)));
-  const moving = order.filter((id) => ids.includes(id));
-  const next = [...rest.slice(0, at), ...moving, ...rest.slice(at)];
-  return next.some((id, i) => id !== order[i]);
-}
-
 export function setOrder(a: Args): Record<string, unknown> {
   const ids = [...new Set(a.ids as string[])];
   for (const id of ids) objectOf(id, "ids");
@@ -58,18 +48,15 @@ export function setOrder(a: Args): Record<string, unknown> {
   // a place past the end is not moved to the end in silence (battery of 07/12): refused with the last place
   const last = before.objects.filter((o) => !ids.includes(o.id)).length + 1;
   if (Number(a.place) > last) refuse("out_of_range", "p.tool.order_place_too_big", { place: Number(a.place), last }, "place");
-  // On an optimized design module 0 blocks every move that touches a piece of Ottimizza (rev 0, b.reorder):
-  // the model is told why, and that De-ottimizza is the user's to confirm; it does not run it by itself.
-  const optimized = designOptimized(before);
+  // On an optimized design module 0 blocks every move that touches Ottimizza's objects (b.reorder, PR 4, rev 2231):
+  // a CommandError "optimized". The model is told that De-ottimizza is the user's to confirm; it does not run it.
   try {
     runCommand("b.reorder", { ids, toIndex: Number(a.place) - 1 });
   } catch (e) {
-    if (optimized && e instanceof CommandError) refuse("optimized", "p.tool.order_optimized", {}, "ids");
+    if (e instanceof CommandError && e.code === "optimized") refuse("optimized", "p.tool.order_optimized", {}, "ids");
     throw e;
   }
   const changed = useStore.getState().doc !== before;
-  // a block that changes nothing without a word: told all the same, when the order asked was another
-  if (!changed && optimized && wouldMove(before.objects.map((o) => o.id), ids, Number(a.place) - 1)) refuse("optimized", "p.tool.order_optimized", {}, "ids");
   return { changed, order: sewingOrder(), ...state() };
 }
 
