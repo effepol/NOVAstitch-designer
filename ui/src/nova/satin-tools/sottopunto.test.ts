@@ -35,7 +35,8 @@ const made = (fabric: Fabric): StitchDocument => {
 const rec = (d: StitchDocument): SplitGroup => d.nova!.splitGroups![0];
 const under = (d: StitchDocument) => groupGraph(d, rec(d).id)?.underlay;
 const withRecord = (d: StitchDocument, change: (g: SplitGroup) => SplitGroup): StitchDocument => ({ ...d, nova: { ...d.nova!, splitGroups: [change(rec(d))] } });
-const withoutField = (d: StitchDocument) => withRecord(d, ({ contourUnderlayId: _x, ...g }) => (void _x, g));
+// (a file from before: neither the old field nor the list, rev 2187-2188)
+const withoutField = (d: StitchDocument) => withRecord(d, ({ contourUnderlayId: _x, contourUnderlayIds: _y, ...g }) => (void _x, void _y, g));
 
 // --- made on each fabric: the record names its contour underlay, groupGraph finds it ---------------------
 for (const fabric of ["cotton", "fleece", "silk"] as Fabric[]) {
@@ -90,9 +91,10 @@ const reordered: StitchDocument = { ...cotton, objects: [s1, u, ...rest] };
 check(!under(reordered), "the underlay no longer first in the group: no underlay");
 
 // --- an id no object has: none, its shape not looked at -----------------------------------------------------
-const lost = withRecord(cotton, (g) => ({ ...g, contourUnderlayId: "nessuno" }));
+// (the old field alone, as a file before the list: the list would win over it)
+const lost = withRecord(cotton, ({ contourUnderlayIds: _y, ...g }) => (void _y, { ...g, contourUnderlayId: "nessuno" }));
 check(!under(lost), "an id no object has: no underlay (its shape, which matches, not looked at)");
-const notUnderlay = withRecord(cotton, (g) => ({ ...g, contourUnderlayId: g.pieceIds[0] }));
+const notUnderlay = withRecord(cotton, ({ contourUnderlayIds: _y, ...g }) => (void _y, { ...g, contourUnderlayId: g.pieceIds[0] }));
 check(!under(notUnderlay), "an id of another object of the group: no underlay");
 
 // --- a group with no contour underlay: no field -------------------------------------------------------------

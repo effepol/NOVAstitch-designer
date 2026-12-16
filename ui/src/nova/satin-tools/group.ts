@@ -6,7 +6,7 @@
 // (m.split.unlink: plain satins). Each is one command, one undo step.
 
 import type { DesignObject, SatinParams, SplitGroup, StitchDocument, StitchParams } from "../../types";
-import { contourWidth, isContourOf, planSplit, UNDERLAY_PARAMS, type GroupUnderlay, type Line, type SplitPlan } from "./split";
+import { contourWidth, groupIds, isContourOf, partAt, planSplit, UNDERLAY_PARAMS, type GroupUnderlay, type Line, type SplitPlan } from "./split";
 import { pieceGraph, type Step } from "./sequence";
 import type { GroupGraph } from "./pieceGraph";
 import { defaultStitch } from "../../lib/geometry";
@@ -32,7 +32,7 @@ export function newFirstUnderlay(doc: StitchDocument, told: Set<string>): string
 
 /** The «Dividi e dirigi» group an object (a piece or a link) belongs to. */
 export function splitGroupOf(doc: StitchDocument, objectId: string): SplitGroup | undefined {
-  return groupsOf(doc).find((g) => g.pieceIds.includes(objectId) || g.linkIds.includes(objectId));
+  return groupsOf(doc).find((g) => groupIds(g).includes(objectId));
 }
 
 /** A piece's satin settings without its own way (the group sews it either way). */
@@ -69,7 +69,7 @@ export function groupThread(doc: StitchDocument, g: SplitGroup): DesignObject["t
 
 /** The design with the group's pieces and links back to the shape they were made from, in the pieces' thread. */
 function withSource(doc: StitchDocument, g: SplitGroup): StitchDocument | null {
-  const ids = new Set([...g.pieceIds, ...g.linkIds]);
+  const ids = new Set(groupIds(g));
   const at = doc.objects.findIndex((o) => ids.has(o.id));
   if (at < 0) return null;
   const objects = doc.objects.filter((o) => !ids.has(o.id));
@@ -183,9 +183,9 @@ export function refreshAutoEnds(doc: StitchDocument): StitchDocument {
     if (!g || splitGroupState(out, g).state !== "ok") continue;
     const plan = groupPlan(out, g);
     if (!plan || plan.blocked.length) continue;
-    const ids = new Set([...g.pieceIds, ...g.linkIds]);
+    const ids = new Set(groupIds(g));
     const made = plan.doc.nova?.splitGroups?.find((x) => x.id === g.id);
-    const mine = new Set([...(made?.pieceIds ?? []), ...(made?.linkIds ?? [])]);
+    const mine = new Set(made ? groupIds(made) : []);
     const have = out.objects.filter((o) => ids.has(o.id));
     const want = plan.doc.objects.filter((o) => mine.has(o.id));
     if (isOldGroup(g)) {
@@ -251,7 +251,8 @@ export function unlinkGroup(doc: StitchDocument, p: { group: string }): StitchDo
 export function splitGroupState(doc: StitchDocument, g: SplitGroup): { state: "ok" | "broken" | "gone"; pieceEdited: boolean } {
   const byId = new Map(doc.objects.map((o) => [o.id, o]));
   const pieces = g.pieceIds.map((id) => byId.get(id));
-  const links = g.linkIds.map((id) => byId.get(id));
+  // the links and the contour underlays, each once (an underlay is in linkIds too during the passage, rev 2188)
+  const links = groupIds(g).filter((id) => !g.pieceIds.includes(id)).map((id) => byId.get(id));
   if (!pieces.some(Boolean)) return { state: "gone", pieceEdited: false };
   const present = pieces.filter((x): x is DesignObject => !!x);
   const pieceEdited = new Set(present.map(settingsOf)).size > 1;
@@ -279,7 +280,7 @@ export function followHandEdits(change: { before: StitchDocument; after: StitchD
   for (const g of groupsOf(after)) {
     // made (again) by the program in this step: not the user's hand
     if (was.get(g.id) !== g) continue;
-    const ids = [...g.pieceIds, ...g.linkIds];
+    const ids = groupIds(g);
     if (!ids.some((id) => removed.has(id) || moved.has(id))) continue;
     if (!ids.some((id) => removed.has(id)) && ids.every((id) => moved.has(id))) {
       const m = wholeMove(before, after, ids);
@@ -418,6 +419,8 @@ function endsOf(o: DesignObject): [Vec2, Vec2] {
  * made before #329, tried when the first does not match.
  */
 function isGroupContour(doc: StitchDocument, g: SplitGroup, first: DesignObject): boolean {
+  // the list wins over the old field (standard ac0f14a); the old field alone counts as a list of one
+  if (g.contourUnderlayIds?.length) return first.id === g.contourUnderlayIds[0];
   if (g.contourUnderlayId !== undefined) return first.id === g.contourUnderlayId;
   const base = { ...defaultStitch("satin"), ...newObjectDefaults(doc).satin, ...(commonSettings(doc, g) ?? g.stitch) } as SatinParams;
   const W = contourWidth(base, handUnderlayOf(doc, g).handUnderlay, doc.fabric);
@@ -434,7 +437,7 @@ function isGroupContour(doc: StitchDocument, g: SplitGroup, first: DesignObject)
 export function groupGraph(doc: StitchDocument, groupId: string): GroupGraph | null {
   const g = recordOf(doc, groupId);
   if (!g || splitGroupState(doc, g).state !== "ok") return null;
-  const ids = new Set([...g.pieceIds, ...g.linkIds]);
+  const ids = new Set(groupIds(g));
   const objects = doc.objects.filter((o) => ids.has(o.id));
   const satins = objects.filter((o) => o.stitch.type === "satin" && o.paths.length >= 2);
   if (!satins.length) return null;
@@ -447,11 +450,24 @@ export function groupGraph(doc: StitchDocument, groupId: string): GroupGraph | n
     else steps.push({ kind: "run", path: o.paths[0]?.nodes.map((n) => n.p) ?? [] });
     if (o.link === "jump" && k < objects.length - 1) steps.push({ kind: "jump", to: endsOf(objects[k + 1])[0] });
   });
+  // the contour underlays of the parts standing apart (rev 2187-2188): each with the part it is in, found from the
+  // shape (the part of the source holding its path), as the index in graph.parts
+  const partOfPiece = graph.parts.map((ps) => ps.map((id) => satins.find((o) => o.id === id)!).map((o) => partAt(g.source, railsOf(o)[0][Math.floor(railsOf(o)[0].length / 2)])));
+  const partUnderlays = contour
+    ? (g.contourUnderlayIds ?? []).slice(1).flatMap((id) => {
+        const o = objects.find((x) => x.id === id);
+        const path = o?.paths[0]?.nodes.map((n) => n.p) ?? [];
+        if (!o || o.stitch.type === "satin" || path.length < 2) return [];
+        const r = partAt(g.source, path[0]);
+        return [{ id, path, part: partOfPiece.findIndex((rs) => rs.includes(r)) }];
+      })
+    : [];
   return {
     ...graph,
     start: g.start ?? endsOf(first)[0],
     end: g.end ?? endsOf(objects[objects.length - 1])[1],
     ...(contour ? { underlay: { path: first.paths[0].nodes.map((n) => n.p), id: first.id } } : {}),
+    ...(partUnderlays.length ? { partUnderlays } : {}),
     steps,
   };
 }
