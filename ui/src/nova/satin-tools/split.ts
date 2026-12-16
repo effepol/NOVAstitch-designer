@@ -1106,7 +1106,49 @@ function columnRails(o: Outline, runs: Run[]): Column | null {
   }
   if (!Number.isFinite(best.v)) return null;
   const [e1, e2] = flatEnds([best.s, best.s], best.t, false);
-  return { rails: railsBetween(o, e1, e2), ends: [null, null] };
+  const rails = railsBetween(o, e1, e2);
+  // a piece about as wide as long (the dot of the «i», 16/12): the slenderest pair of points may give one rail a
+  // short stretch of a side and the other the rest of the outline, and the satin leaves a corner bare. There, the two
+  // facing flat sides that make the slenderest column are the ends
+  return { rails: lopsided(rails) ? (facingSides(o, banned) ?? rails) : rails, ends: [null, null] };
+}
+
+/** One rail less than half the other's length. */
+function lopsided([a, b]: Rails): boolean {
+  const la = cumulative(a).at(-1) ?? 0, lb = cumulative(b).at(-1) ?? 0;
+  return Math.min(la, lb) < 0.5 * Math.max(la, lb);
+}
+
+/**
+ * The rails between two facing flat sides of the outline (each a stretch between two corners, a turn of more than
+ * 45°, not `banned`), the slenderest pair not lopsided itself; else null.
+ */
+function facingSides(o: Outline, banned: (d: number) => boolean): Rails | null {
+  const n = o.p.length;
+  const corner = (i: number) => {
+    const u = unit(sub(o.p[i], o.p[(i - 1 + n) % n]));
+    const v = unit(sub(o.p[(i + 1) % n], o.p[i]));
+    return Math.acos(Math.max(-1, Math.min(1, dot(u, v)))) > Math.PI / 4;
+  };
+  const cs = o.p.map((_, i) => i).filter(corner).map((i) => o.c[i]);
+  if (cs.length < 4) return null;
+  const sides = cs.map((c, k) => {
+    let e = cs[(k + 1) % cs.length];
+    if (e <= c) e += o.L;
+    return [c, e] as [number, number];
+  });
+  let best: { rails: Rails; v: number } | null = null;
+  for (let i = 0; i < sides.length; i++)
+    for (let j = i + 2; j < sides.length; j++) {
+      if ((j + 1) % sides.length === i) continue; // neighbours: no rail between them
+      const [a, b] = [sides[i], sides[j]];
+      if (banned((a[0] + a[1]) / 2) || banned((b[0] + b[1]) / 2)) continue;
+      const rails = railsBetween(o, a, b);
+      if (lopsided(rails)) continue;
+      const v = slenderness(rails[0], rails[1]);
+      if (!best || v < best.v) best = { rails, v };
+    }
+  return best ? best.rails : null;
 }
 
 /** Hits of the line through m along n with a polyline: arc position on it and distance along the line. */
