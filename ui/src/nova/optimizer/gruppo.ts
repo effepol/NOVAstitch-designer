@@ -43,8 +43,10 @@ export interface GroupRouteParams {
   along?: AlongRule | null;
   /** The columns' real cover (the trifilo of the engine's top stitches) in the model, as optimizeDesignA's realCover. */
   realCover?: boolean;
-  /** The map: reduced (true) or full (false); absent: reduced first, then full (a big group: full only). */
+  /** The map: reduced (true) or full (false); absent: reduced, full, full every BIG_STEP (a big group: the last only). */
   reduced?: boolean;
+  /** The full map's mm between nodes along a column (absent: 1; BIG_STEP in the last try). */
+  step?: number;
   /** Rev 2226: the answer is always given (`zero` tells whether it keeps to the rule); kept for the callers of before. */
   always?: boolean;
 }
@@ -78,6 +80,9 @@ export interface GroupRouteResult {
 
 /** Contract rev 2224 (m): a group with more satin columns than this is big (5 s, not 1 s). */
 export const BIG = 10;
+/** Rev 2226: the full map's step (mm) for the big groups (the tribals: 4–5 mm none across, 6 and more worse; 1 mm
+ *  short pieces at the columns' ends crossed on the way out). */
+export const BIG_STEP = 5;
 
 /** A spare trim: from column `from` (the thread at `a`) to column `to` (at `b`). */
 export interface SpareTrim { from: string; to: string; a: Vec2; b: Vec2 }
@@ -165,10 +170,13 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
   let best: Try | null = null;
   // a big group (more than BIG columns, m rev 2224: the tribals) the full map only, within the time for big groups
   const satins = pieces.filter((o) => o.stitch.type === "satin").length;
-  const maps = p.reduced !== undefined ? [p.reduced] : satins > BIG ? [false] : [true, false];
-  for (const reduced of maps) {
+  // rev 2226: the full map with a node every BIG_STEP mm (no piece that short at a column's end: the engine's way out
+  // of a visit crossed the piece sewn before) is the big groups' map, and the small groups' third try
+  const maps: { reduced: boolean; step?: number }[] = p.reduced !== undefined ? [{ reduced: p.reduced, step: p.step }]
+    : satins > BIG ? [{ reduced: false, step: p.step ?? BIG_STEP }] : [{ reduced: true }, { reduced: false, step: p.step }, { reduced: false, step: BIG_STEP }];
+  for (const { reduced, step } of maps) {
     const r = optimizeDesignA(gd, {
-      centreOf, planOf, sparse: false, reduced, passes, rowEnds: true, parts: part,
+      centreOf, planOf, sparse: false, reduced, passes, rowEnds: true, parts: part, ...(step ? { step } : {}),
       start: p.start, end: p.end, ...(rule ? { along: rule } : {}), ...(p.realCover ? { realCover: true } : {}), ...(p.overMax !== undefined ? { over: p.overMax } : {}),
       rounds: p.rounds ?? ROUNDS_BASE, tries: p.tries ?? TRIES_BASE, candidates: p.candidates ?? CANDIDATES_BASE,
     });
