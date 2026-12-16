@@ -1,6 +1,8 @@
 // Module m, the «fratello minore» of the engine for the «Dividi e dirigi» groups (contract rev 2175–2176, plan
 // approved rev 2219, essential for 1.0 rev 2220): the group's inner route (order of the pieces, their ways, the links)
-// worked out with strada A's rules and judge (module r's whole pieces, pezziInteri.ts), limited to the group.
+// worked out with strada A's rules and judge, limited to the group (module r's groupRoute, gruppo.ts: at most 2 visits a
+// column, over the sewing only along the satin under it, strada P, rev 2222; a spare trim only between parts apart, rev
+// 2224).
 // Kept as they are: the shapes, the cuts, the lines, the corner types, the contour underlays (sewn first, as today);
 // only the order, the ways and the links change. The rule of zero is hard: a route that is not at zero, or is worse
 // than today's, is not taken, and today's route (sequence) stays: the fallback is always there.
@@ -10,14 +12,12 @@
 // its answer replaces the group's objects in the same undo step, only if the group is still the one it worked on
 // (brotherWatch, from install.ts). In Node (tests, bench) brotherDoc runs sync with an engine at hand.
 
-import type { DesignObject, SplitGroup, StitchDocument, StitchParams, Vec2 } from "../../types";
-import { defaultStitch, uid } from "../../lib/geometry";
-import { wholePieces, zeroOk } from "../optimizer/pezziInteri";
+import { FLAG, type DesignObject, type SplitGroup, type StitchDocument, type Vec2 } from "../../types";
+import { groupRoute } from "../optimizer/gruppo";
 import { measurePlan } from "../optimizer/planMeasure";
-import { netSide, neverWorse, type NetSide } from "../optimizer/maiPeggio";
+import { netSide, type NetSide } from "../optimizer/maiPeggio";
 import { planWith, type StradaAEngine } from "../optimizer/stradaAEngine";
 import { machineOf, overMaxOf } from "../optimizer/doc";
-import { t } from "../core/i18n";
 import { regionsOf } from "./split";
 import "./texts";
 
@@ -45,7 +45,16 @@ const lastPoint = (o: DesignObject): Vec2 | undefined => {
   const n = o.paths[o.paths.length - 1]?.nodes;
   return n && n.length ? (n[n.length - 1].p as Vec2) : undefined;
 };
-const long = (l: Vec2[]) => l.length >= 2 && l.some((q, i) => i > 0 && Math.hypot(q[0] - l[i - 1][0], q[1] - l[i - 1][1]) > 1e-6);
+
+/** Whether the group's objects, sewn alone on the real plan, end with the needle at `e` (within 0.05 mm). */
+function endsAt(doc: StitchDocument, objects: DesignObject[], e: Vec2, eng: StradaAEngine): boolean {
+  const plan = planWith(eng, { ...doc, objects });
+  for (let i = plan.flags.length - 1; i >= 0; i--) {
+    if (plan.flags[i] & FLAG.COMMANDS) continue;
+    return Math.hypot(plan.coords[2 * i] - e[0], plan.coords[2 * i + 1] - e[1]) <= 0.05;
+  }
+  return false;
+}
 
 /** The group alone on the engine's real plan, as «Ottimizza disegno» judges it. */
 export function groupMeasure(doc: StitchDocument, objects: DesignObject[], eng: StradaAEngine): NetSide {
@@ -74,48 +83,23 @@ export function brotherDoc(doc: StitchDocument, groupId: string, eng: StradaAEng
   const start = underlays.length ? lastPoint(underlays[underlays.length - 1]) : first.stitch.type !== "satin" ? (first.paths[0].nodes[0].p as Vec2) : undefined;
   const end = last.stitch.type !== "satin" ? lastPoint(last) : (g.end ?? undefined);
   const alone: StitchDocument = { ...doc, objects: today };
-  const r = wholePieces(alone, pieces.map((o) => o.id), eng, { ...(start ? { start } : {}), ...(end ? { end } : {}), ...search, before: today, fixed: underlays });
-  if (!r) return null;
-  // the group made again: the underlays first, then each piece after the link that reaches it, the last link to E
-  const byId = new Map(pieces.map((o) => [o.id, o]));
-  const name = g.source.name;
-  let n = 0;
-  const link = (path: Vec2[], toE: boolean): DesignObject => ({
-    id: uid(),
-    name: `${name} – ${t("m.split.link")} ${++n}`,
-    thread: g.source.thread,
-    visible: g.source.visible,
-    locked: false,
-    paths: [{ closed: false, nodes: path.map((p) => ({ p })) }],
-    stitch: { ...defaultStitch("running"), length: 2 } as StitchParams,
-    trimAfter: false,
-    stopAfter: false,
-    ...(toE ? { start: path[0], end: path[path.length - 1] } : {}),
-  });
-  const made: DesignObject[] = [...underlays];
-  r.order.forEach(({ id, reverse }, k) => {
-    const l = r.links[k] ?? [];
-    if (long(l)) made.push(link(l, false));
-    const o = byId.get(id)!;
-    made.push({ ...o, stitch: { ...o.stitch, reverse } as StitchParams });
-  });
-  const tail = r.links[r.order.length];
-  if (tail && long(tail)) made.push(link(tail, true));
-  // inside the group the thread is never cut: each object joins the next; after the last one Filum decides
-  const final = made.map((x, k) => {
-    const { link: _l, ...o } = x;
+  // strada A limited to the group (module r's groupRoute, rev 2222–2224): at most 2 visits a column, entry and exit
+  // where they suit, over the sewing only along the satin under it, a spare trim only between parts apart; null when
+  // no route keeps to the rule of zero or is worse than today's
+  const r = groupRoute(alone, pieces.map((o) => o.id), eng, { ...(start ? { start } : {}), ...(end ? { end } : {}), ...search, before: today, fixed: underlays });
+  if (!r || !r.zero) return null;
+  // the group made again: the underlays first (as today), then the route's passages and visits; inside the group the
+  // thread is never cut but where a spare trim is (the route's own objects say so); after the last one Filum decides
+  const made: DesignObject[] = [...underlays.map((o) => ({ ...o, link: "join" as const })), ...r.objects];
+  const final = made.map((o, k) => {
+    if (k < made.length - 1) return { ...o, group: g.id };
+    const { link: _l, ...x } = o;
     void _l;
-    return { ...(k === made.length - 1 ? o : { ...o, link: "join" as const }), group: g.id };
+    return { ...x, group: g.id };
   });
-  // an E the user set stays where it is: the route must end there (within 0.05 mm), else today's stays
-  if (g.end) {
-    const lastSatin = final[final.length - 1];
-    const ends = lastSatin.stitch.type === "satin" ? [lastSatin.paths[0].nodes, lastSatin.paths[1].nodes].flatMap((n) => [n[0].p, n[n.length - 1].p]) : [lastPoint(lastSatin)!];
-    if (!ends.some((q) => Math.hypot(q[0] - g.end![0], q[1] - g.end![1]) <= 0.05)) return null;
-  }
-  // the judge again on what is made here: at zero and never worse than today's, else today's stays
-  const now = groupMeasure(doc, final, eng), was = groupMeasure(doc, today, eng);
-  if (!zeroOk(now) || neverWorse(was, now).why === "worse") return null;
+  // an E the user set stays where it is: the needle's last point on the real plan must be there (within 0.05 mm),
+  // else today's stays
+  if (g.end && !endsAt(doc, final, g.end, eng)) return null;
   const record: SplitGroup = { ...g, pieceIds: final.filter((x) => x.stitch.type === "satin").map((x) => x.id), linkIds: final.filter((x) => x.stitch.type !== "satin").map((x) => x.id) };
   return withGroup(doc, record, final);
 }
