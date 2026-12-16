@@ -4,8 +4,9 @@ import { hideSelection, lockSelection, orderSelection, showAll, unlockAll } from
 import { DensityLegend } from "./components/DensityPanel";
 import { is2D, removeNodes, selectedGradient } from "./lib/gradient";
 import { TextEditorOverlay } from "./components/Lettering";
-import { Box, Scissors, Spline, Type, Upload, XCircle } from "lucide-react";
-import { Digitize, StitchRunning } from "./icons/stitch";
+import { Box, ImagePlus, Scissors, Spline, Type, Upload, XCircle } from "lucide-react";
+import { addReferencePicture } from "./nova/core/rasterReference";
+import { StitchRunning } from "./icons/stitch";
 import { useEffect } from "react";
 import { Canvas } from "./canvas/Canvas";
 import { BottomBar } from "./components/BottomBar";
@@ -221,7 +222,6 @@ function ViewModes() {
 
 function EmptyHint() {
   const n = useStore((s) => s.doc.objects.length);
-  const setDialog = useStore((s) => s.setDialog);
   // NOVAstitch: the welcome page only in Assisted mode; in Studio the empty canvas stays empty (Signor Poletti, 01/12)
   if (!welcomePageShown(n)) return null;
   return (
@@ -229,9 +229,10 @@ function EmptyHint() {
       <div style={{ fontSize: "var(--fs-xl)", fontWeight: "var(--fw-semibold)", color: "var(--text)" }}>{t("filum.barre.start_a_design")}</div>
       <div>{t("filum.barre.draw_with_the_tools_on")}</div>
       <div className="cards">
-        <button className="card" onClick={() => setDialog("digitize")}>
-          <Digitize size={18} />
-          <b>{t("filum.barre.auto_digitize")}</b>{t("filum.barre.turn_a_logo_or_picture")}
+        {/* NOVAstitch (module 0, contract rev 2153/2208): no auto-digitizer: a reference picture to trace over */}
+        <button className="card" onClick={() => void addReferencePicture()}>
+          <ImagePlus size={18} />
+          <b>{t("filum.barre.reference_picture")}</b>{t("filum.barre.trace_over_it_with_the")}
         </button>
         <button className="card" onClick={importFile}>
           <Upload size={18} />

@@ -13,10 +13,10 @@
 //   Help
 
 import { AlignCenterHorizontal, ArrowDownUp, Clipboard, SquareSplitHorizontal, ArrowRightLeft, Blend, ClipboardPaste, Combine, Copy, CopyPlus, Eye, EyeOff, FileCode, FileDown, FilePlus, FlipHorizontal2, FlipVertical2, Flower2, FolderOpen, Grid2x2Check, Group, ImagePlus, Import, Link2, Lock, LockOpen, Printer, Redo2, RotateCw, Route, Ruler, Scissors, Settings, Spline, Trash2, Undo2, Ungroup, Unlink, Wand2, ZoomIn, ZoomOut, type LucideIcon } from "lucide-react";
-import { Applique, Basting, Rebuild, StitchAngle, Cutwork, DensityMap, Digitize, GradientTool, Hoop, Jump, Knockdown, PatchBorder, SewOrder, Spool, StitchCross, StitchRunning, StitchSatin } from "../icons/stitch";
+import { Applique, Basting, Rebuild, StitchAngle, Cutwork, DensityMap, GradientTool, Hoop, Jump, Knockdown, PatchBorder, SewOrder, Spool, StitchCross, StitchRunning, StitchSatin } from "../icons/stitch";
 import { TOOL_ICONS } from "../icons/toolIcons";
 import { unlinkClone } from "../lib/clones";
-import { centerInHoop, cloneSelection, exportDesign, fit, importFile, newDocument, openDigitizer, openDocument, optimizeOrder, selectAll } from "../lib/actions";
+import { centerInHoop, cloneSelection, exportDesign, fit, importFile, newDocument, openDocument, optimizeOrder, selectAll } from "../lib/actions";
 import {
   align,
   copyProperties,
@@ -42,8 +42,7 @@ import {
 import { applies } from "../lib/convertActions";
 import { exportTarget, PICTURE_SETTINGS } from "../lib/exportFiles";
 import { defaultDesignOptions } from "../lib/geometry";
-import { openFile } from "../lib/platform";
-import { addReference } from "../lib/references";
+import { addReferencePicture } from "../nova/core/rasterReference";
 import { builderTargets, divideSelection } from "../lib/shapeBuilder";
 import { cleanupDocument } from "../lib/shapeCheck";
 import { DEFAULT_LAYOUT } from "../lib/layout";
@@ -146,10 +145,6 @@ const clipboardWrite = (text: string | null) => {
   if (text) navigator.clipboard?.writeText(text).catch(() => {});
 };
 
-async function addReferencePicture() {
-  const f = await openFile([{ name: t("filum.menu.pictures"), extensions: ["png", "jpg", "jpeg", "webp", "bmp", "gif"] }]);
-  if (f) await addReference(f.name, f.bytes);
-}
 
 /** The application's menus, for the current state. */
 export function buildMenus(): Record<string, MenuItem[]> {
@@ -198,8 +193,8 @@ export function buildMenus(): Record<string, MenuItem[]> {
       // NOVAstitch (module 0, contract rev 2051): no «Load sample design» (the Mountain badge demo is gone)
       "-",
       { label: t("filum.menu.import_artwork_or_embroidery"), icon: Import, kbd: `${mod}I`, run: importFile, hint: t("filum.menu.svg_artwork_machine_files_dst") },
-      { label: t("filum.menu.digitize_a_picture"), icon: Digitize, run: () => openDigitizer("shapes"), hint: t("filum.menu.turn_a_picture_into_fills") },
-      { label: t("filum.menu.cross_stitch_from_a_picture"), icon: StitchCross, run: () => openDigitizer("cross"), hint: t("filum.menu.turn_a_picture_into_cross") },
+      // NOVAstitch (module 0, contract rev 2153/2208): no auto-digitizer («Digitize a picture», «Cross stitch from a
+      // picture»): a picture is a reference picture to trace over
       { label: t("filum.menu.add_reference_picture"), icon: ImagePlus, run: () => void addReferencePicture(), hint: t("filum.menu.a_picture_to_trace_over") },
       "-",
       { label: t("filum.menu.save"), kbd: `${mod}S`, run: () => void saveKey() },

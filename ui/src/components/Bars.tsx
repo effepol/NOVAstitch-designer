@@ -1,5 +1,5 @@
 import { MoveHorizontal, Route, SlidersHorizontal } from "lucide-react";
-import { Digitize, Fabric as FabricIcon, Hoop, PullCompensation, RowSpacing, SewOrder, Spool, StitchAngle, StitchFill, StitchLength, StitchRunning, StitchSatin, Underlay } from "../icons/stitch";
+import { Fabric as FabricIcon, Hoop, PullCompensation, RowSpacing, SewOrder, Spool, StitchAngle, StitchFill, StitchLength, StitchRunning, StitchSatin, Underlay } from "../icons/stitch";
 import { TOOL_ICONS } from "../icons/toolIcons";
 import { autoRouteSatins, autoRouteSelection } from "../lib/autoRoute";
 import { openRoute } from "./RouteDialog";
@@ -9,7 +9,8 @@ import { ArrangeButtons } from "./ArrangeTools";
 import { BuilderToolBar, GuidesToolBar, NodeToolBar, ToolOptionsBar } from "./ToolOptions";
 import { TextBar, useSelectedTextGroup } from "./Lettering";
 import { ConvertMenuButton } from "./ConvertTools";
-import { ArrowLeftRight, Circle, CircleCheck, Import, Layers3 } from "lucide-react";
+import { ArrowLeftRight, Circle, CircleCheck, ImagePlus, Import, Layers3 } from "lucide-react";
+import { addReferencePicture } from "../nova/core/rasterReference";
 import { importFile, optimizeOrder } from "../lib/actions";
 import { OptimiseBarButton } from "../nova/core/OptimiseBarButton";
 import { normAngle } from "../lib/geometry";
@@ -400,8 +401,9 @@ export function ToolRail() {
       <button className="icon-btn" title={t("filum.barre.import_artwork_or_embroidery_file")} onClick={importFile}>
         <Import size={17} />
       </button>
-      <button className="icon-btn" title={t("filum.barre.digitize_a_picture")} onClick={() => setDialog("digitize")}>
-        <Digitize size={17} />
+      {/* NOVAstitch (module 0, contract rev 2153/2208): no auto-digitizer: the picture button adds a reference picture */}
+      <button className="icon-btn" title={t("filum.barre.reference_picture")} onClick={() => void addReferencePicture()}>
+        <ImagePlus size={17} />
       </button>
       <button className="icon-btn" title={t("filum.barre.thread_colours")} onClick={() => setDialog("threads")}>
         <Spool size={17} />
