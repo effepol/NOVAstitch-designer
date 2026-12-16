@@ -5,7 +5,9 @@
 //       jump (but into a part standing apart, as today), no thread in sight, nothing over the sewing;
 //   f.2 no zero reachable: today's route, exactly (the fallback);
 //   f.3 never worse than today's (the net's verdict, as «Ottimizza disegno»);
-//   f.4 the same shapes, cuts, lines, corner types and contour underlays: only the order and the links change;
+//   f.4 the same shapes, cuts, lines, corner types and contour underlays, and every column of today's sewn whole
+//       (b's «manca» check, points found again within 0.6 mm): the columns may be sewn in more passes (16/12: the
+//       tribal in Pulse breaks them and runs hidden under the pieces sewn after), the stitched shape stays;
 //   f.5 the same group twice: the same route;
 //   f.6 the preview (pieces only) as today;
 //   f.7 the time it adds to Enter within the ceiling (proposed: 1 s on a group of the letters' size, 2 s on the tribal,
@@ -20,7 +22,7 @@ import { emptyDoc, useStore } from "../../store";
 import type { DesignObject, SplitGroup, StitchDocument } from "../../types";
 import { runCommand } from "../core/commands";
 import { readProject } from "../format/read";
-import { measurePlan } from "../optimizer/planMeasure";
+import { measurePlan, unsewn } from "../optimizer/planMeasure";
 import { netSide, neverWorse, type NetSide } from "../optimizer/maiPeggio";
 import { planWith } from "../optimizer/stradaAEngine";
 import { machineOf, overMaxOf } from "../optimizer/doc";
@@ -106,6 +108,14 @@ const pieces = (d: StitchDocument) =>
       })
       .sort(),
   );
+/** Every column of `was` sewn whole in `now` (b's «manca»: no column with points lost), the group alone. */
+const allSewn = (was: StitchDocument, now: StitchDocument) => {
+  const side = (d: StitchDocument) => {
+    const objects = alone(d);
+    return { objects, plan: planWith(engine, { ...d, objects }) };
+  };
+  return !unsewn(side(was), side(now)).some((m) => m.missing);
+};
 /** The record without the ids of what it made. */
 const record = (d: StitchDocument) => {
   const { pieceIds: _p, linkIds: _l, contourUnderlayId: _u, contourUnderlayIds: _us, ...r } = groupOf(d);
@@ -137,7 +147,8 @@ const show = (n: NetSide) => `rasafili ${n.trims}, salti ${n.jumps}, vista ${r1(
 for (const b of benches) {
   clearSplitMemory();
   const today = make(b.doc, false);
-  const mine = make(b.doc, true);
+  // the brother on today's making itself (the same ids: the columns are found again by id)
+  const mine = today && (brotherDoc(today, groupOf(today).id, eng) ?? today);
   check(!!today && !!mine, `${b.name}: the group is made, with the brother and without`);
   if (!today || !mine) continue;
   const was = measure(today), now = measure(mine);
@@ -148,7 +159,7 @@ for (const b of benches) {
   check(zero, `f.1 ${b.name}: the rule of zero inside the group (${show(now)})`);
   check(zero || route(mine) === route(today), `f.2 ${b.name}: no zero reached: today's route, exactly`);
   check(neverWorse(was, now).why !== "worse", `f.3 ${b.name}: never worse than today's (${neverWorse(was, now).why})`);
-  check(pieces(mine) === pieces(today), `f.4 ${b.name}: the same pieces (rails and settings)`);
+  check(allSewn(today, mine), `f.4 ${b.name}: every column of today's sewn whole`);
   check(record(mine) === record(today), `f.4 ${b.name}: the same record: cuts, lines, start, end, overlap, laps, corners`);
   check(underlays(mine) === underlays(today), `f.4 ${b.name}: the same contour underlays`);
   check(corners(mine) === corners(today), `f.4 ${b.name}: the same corner types`);
@@ -199,7 +210,7 @@ void (async () => {
   check(waits.length === 1 && s().doc !== madeToday && s().past.length === past + 1, "f.8 the brother's route takes its place, in the same step");
   const was = measure(madeToday), now = measure(s().doc);
   check(zeroOk(now, 0) && !zeroOk(was, 0), `f.8 the group at zero after the brother (${show(was)} → ${show(now)})`);
-  check(pieces(s().doc) === pieces(madeToday) && record(s().doc) === record(madeToday), "f.8 the same pieces and record");
+  check(allSewn(madeToday, s().doc) && record(s().doc) === record(madeToday), "f.8 every column sewn whole, the same record");
   s().undo();
   check(s().doc === before, "f.8 one undo brings the group back as it was");
   await tick();
@@ -216,9 +227,12 @@ void (async () => {
   runCommand("m.split.edit", { group: g.id, cuts: g.cuts, rungs: [] });
   const changed = s().doc;
   await tick();
-  releases.forEach((r) => r());
+  // the answer for the first making arrives after the second: dropped
+  releases[0]();
+  await late[0];
+  check(releases.length === 2 && s().doc === changed, "f.8 an answer for a group changed meanwhile is dropped");
+  releases[1]();
   await Promise.all(late);
-  check(s().doc === changed || pieces(s().doc) === pieces(changed), "f.8 an answer for a group changed meanwhile is dropped");
   stop2();
   off();
   done("Fratello minore: il percorso interno dei gruppi Dividi e dirigi (rev 2219)");
