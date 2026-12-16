@@ -229,7 +229,7 @@ void (async () => {
     "n.12 the time sentence as decided (rev 1971), now in the confirmation (rev 2034)",
   );
   check(I["core.progress.optimize.title"] === "Ottimizzazione in corso…" && E["core.progress.optimize.title"] === "Optimising…" && I["core.progress.stop"] === "Interrompi" && E["core.progress.stop"] === "Stop", "n.12 «Ottimizzazione in corso…» / «Optimising…», «Interrompi» / «Stop»");
-  check(/optimizeDesignAInWorker\(doc, \{ rounds: 150, tries: 400 \}, ctx\?\.signal\)/.test(src("nova", "optimizer", "install.ts")) && /signal\?\.addEventListener\("abort"/.test(src("nova", "optimizer", "stradaAClient.ts")) && /\.finally\(\(\) => w\.terminate\(\)\)/.test(src("nova", "optimizer", "stradaAClient.ts")), "n.12 r's worker gets the signal and is ended on Stop; its calculation unchanged");
+  check(/optimizeDesignAInWorker\(doc, \{ rounds: 150, tries: 400 \}, ctx\?\.signal(, ctx\?\.progress)?\)/.test(src("nova", "optimizer", "install.ts")) && /signal\?\.addEventListener\("abort"/.test(src("nova", "optimizer", "stradaAClient.ts")) && /\.finally\(\(\) => w\.terminate\(\)\)/.test(src("nova", "optimizer", "stradaAClient.ts")), "n.12 r's worker gets the signal and is ended on Stop; its calculation unchanged");
 
   // n.13
   const outside = ["keydown:Delete", "keydown:z", "keydown:ArrowLeft", "keydown:Enter", "paste:", "drop:", "wheel:", "pointerdown:", "mousedown:", "contextmenu:"];
@@ -284,7 +284,8 @@ void (async () => {
   check(toasts16.length === 0, "n.16 not while «Optimising…» is open");
   h16.close();
   await told;
-  check(toasts16.join() === coreT("core.anyway.none") && asked16.length === 0, `n.16 once it has closed, the notice and no window (${toasts16.join()})`);
+  // NOVAstitch (PR 4): after a window, the time it took after the notice
+  check((toasts16.join() === coreT("core.anyway.none") || new RegExp(`^${coreT("core.anyway.none")} · \\d+:\\d\\d$`).test(toasts16.join())) && asked16.length === 0, `n.16 once it has closed, the notice and no window (${toasts16.join()})`);
   useStore.setState({ toast: keepToast } as never);
   setAnywayOpener(null);
   setProgressOpener(null);
