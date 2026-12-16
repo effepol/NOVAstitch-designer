@@ -47,5 +47,12 @@
   "m.hint.directions.select": "Direzioni · seleziona un satin o un gruppo «Dividi e dirigi»",
   "m.hint.directions.satin": "Direzioni · clic o trascina di traverso per una guida · Maiusc: 15° · Alt-clic la cancella · Canc cancella quella selezionata",
   "m.hint.directions.group": "Direzioni · trascina una linea di direzione (rossa); i tagli restano fermi · clic su una linea la seleziona, Canc la cancella · Backspace toglie l'ultima",
-  "m.directions.outside": "Le linee di direzione vanno da un bordo all'altro della sagoma, con i vertici sul contorno, senza uscirne: questa linea non è stata creata o spostata."
+  "m.directions.outside": "Le linee di direzione vanno da un bordo all'altro della sagoma, con i vertici sul contorno, senza uscirne: questa linea non è stata creata o spostata.",
+  "m.corners.free": "Rendi modificabile",
+  "m.corners.free.title": "Rendi modificabile: le linee dell'angolo scelto (o di tutti gli angoli) diventano linee normali, da spostare a mano; i punti restano uguali. I pulsanti «su tutti» non le toccano più",
+  "m.corners.one": "Angolo {n} di {total}",
+  "m.corners.all": "Tutti gli angoli",
+  "m.corners.isFree": "modificabile",
+  "m.corners.dot": "Clic sul pallino: sceglie questo angolo (di nuovo: tutti gli angoli)",
+  "m.corners.generated": "Linea dell'angolo: per spostarla a mano, prima «Rendi modificabile»"
 }
