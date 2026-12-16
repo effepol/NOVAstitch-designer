@@ -2552,6 +2552,118 @@
       "motivo": "l'unità «mm²» del pezzo più piccolo della sezione «Cucitura nascosta» (scritta a mano, la stessa di questa chiave), tolta: NOVAstitch cuce sempre tutto; la chiave resta usata altrove (ancora_usata)",
       "contratto": "rev 2050",
       "ancora_usata": true
+    },
+    {
+      "chiave": "filum.barre.auto_digitize",
+      "schermate": [],
+      "motivo": "autodigitalizzatore tolto dal programma (irraggiungibile): la scheda della pagina iniziale e la zona di rilascio sulla tela",
+      "contratto": "rev 2153/2208, piccole correzioni (modulo 0)"
+    },
+    {
+      "chiave": "filum.barre.auto_digitize_this_picture",
+      "schermate": [],
+      "motivo": "autodigitalizzatore tolto dal programma (irraggiungibile): il pulsante della barra dell'immagine di riferimento",
+      "contratto": "rev 2153/2208, piccole correzioni (modulo 0)"
+    },
+    {
+      "chiave": "filum.barre.digitize_a_picture",
+      "schermate": [
+        "avvio",
+        "strumento/select",
+        "strumento/node",
+        "strumento/pan",
+        "strumento/ruler",
+        "strumento/pen",
+        "strumento/curve",
+        "strumento/freehand",
+        "strumento/satin",
+        "strumento/rect",
+        "strumento/ellipse",
+        "strumento/text",
+        "strumento/cut",
+        "strumento/gradient",
+        "strumento/builder",
+        "pannello/disegno",
+        "pannello/disegno#scheda1",
+        "pannello/disegno#scheda2",
+        "pannello/disegno#scheda3",
+        "pannello/oggetto/fill",
+        "pannello/oggetto/fill#scheda1",
+        "pannello/oggetto/fill#scheda3",
+        "pannello/oggetto/running",
+        "pannello/oggetto/running#scheda1",
+        "pannello/oggetto/running#scheda2",
+        "pannello/oggetto/running#scheda3",
+        "pannello/oggetto/satin",
+        "pannello/oggetto/satin#scheda1",
+        "pannello/oggetto/satin#scheda2",
+        "pannello/oggetto/satin#scheda3",
+        "pannello/oggetti"
+      ],
+      "motivo": "autodigitalizzatore tolto dal programma (irraggiungibile): il pulsante della barra",
+      "contratto": "rev 2153/2208, piccole correzioni (modulo 0)"
+    },
+    {
+      "chiave": "filum.barre.turn_a_logo_or_picture",
+      "schermate": [],
+      "motivo": "autodigitalizzatore tolto dal programma (irraggiungibile): la scheda della pagina iniziale",
+      "contratto": "rev 2153/2208, piccole correzioni (modulo 0)"
+    },
+    {
+      "chiave": "filum.barre.turn_the_picture_into_stitches",
+      "schermate": [],
+      "motivo": "autodigitalizzatore tolto dal programma (irraggiungibile): la zona di rilascio sulla tela",
+      "contratto": "rev 2153/2208, piccole correzioni (modulo 0)"
+    },
+    {
+      "chiave": "filum.digitalizza.from_a_picture",
+      "schermate": [
+        "finestra/crossstitch"
+      ],
+      "motivo": "autodigitalizzatore tolto dal programma (irraggiungibile): il pulsante dell'assistente punto croce",
+      "contratto": "rev 2153/2208, piccole correzioni (modulo 0)"
+    },
+    {
+      "chiave": "filum.digitalizza.pictures_become_cross_stitch_in",
+      "schermate": [
+        "finestra/crossstitch"
+      ],
+      "motivo": "autodigitalizzatore tolto dal programma (irraggiungibile): il pulsante dell'assistente punto croce (il suggerimento)",
+      "contratto": "rev 2153/2208, piccole correzioni (modulo 0)"
+    },
+    {
+      "chiave": "filum.menu.cross_stitch_from_a_picture",
+      "schermate": [
+        "menu/0"
+      ],
+      "motivo": "autodigitalizzatore tolto dal programma (irraggiungibile): la voce del menu File",
+      "contratto": "rev 2153/2208, piccole correzioni (modulo 0)"
+    },
+    {
+      "chiave": "filum.menu.digitize_a_picture",
+      "schermate": [
+        "menu/0",
+        "contesto/vuoto"
+      ],
+      "motivo": "autodigitalizzatore tolto dal programma (irraggiungibile): la voce del menu File",
+      "contratto": "rev 2153/2208, piccole correzioni (modulo 0)"
+    },
+    {
+      "chiave": "filum.menu.turn_a_picture_into_cross",
+      "schermate": [
+        "menu/0"
+      ],
+      "motivo": "autodigitalizzatore tolto dal programma (irraggiungibile): la voce del menu File (il suggerimento)",
+      "contratto": "rev 2153/2208, piccole correzioni (modulo 0)"
+    },
+    {
+      "chiave": "filum.menu.turn_a_picture_into_fills",
+      "schermate": [
+        "menu/0",
+        "contesto/vuoto"
+      ],
+      "motivo": "autodigitalizzatore tolto dal programma (irraggiungibile): la voce del menu File (il suggerimento)",
+      "contratto": "rev 2153/2208, piccole correzioni (modulo 0)"
     }
   ],
   "_nota_sostituiti": "Strumenti di Filum sostituiti dallo strumento di un modulo (registerDrawingTool con replaces; NOVAstitch, «Dividi e dirigi», Signor Poletti, 05/12). Contano solo quando lo strumento che sostituisce è registrato; senza, il giro confronta tutto come prima. Allora: la schermata strumento/<strumento> non è più dovuta (il giro la visita a parte, come modulo/<modulo>/strumento/<strumento>, per i.1 e i.4); la lettera del tasto non è più richiesta sulle schermate_tasto (ora è dello strumento del modulo, marcata, e non conta come scritta di Filum); nei menu il posto della voce tolta resta saltato davanti alla voce di Filum che la seguiva («prima», la sua chiave: il giro la legge nella lingua del giro), così i sottomenu dopo tengono il numero del riferimento. Le scritte delle voci tolte sono nell'elenco «tolte» (ancora_usata). Le funzioni sono in tolte.mjs (withoutReplaced, menuGaps).",
