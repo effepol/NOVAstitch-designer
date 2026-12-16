@@ -1,6 +1,6 @@
 // «Fratello minore» of the engine for the «Dividi e dirigi» groups (contract rev 2175–2176, plan approved rev 2219).
 // Step 2: the tests, before the code. On the bench's groups (tribali 03/04/05 from tribal.json, the letters a, k, b, t,
-// i of the bench, the corner files with a group), each made with the brother and with today's sequence:
+// i of the bench, the shapes R, L, U, S, Y, the corner files with a group), each made with the brother and today's:
 //   f.1 the rule of zero (rev 1898–1899): in the group alone, on the engine's real plan, no trim but the last, no
 //       jump (but into a part standing apart, as today), no thread in sight, over the sewing only as RULE allows;
 //   f.2 no zero reachable: today's route, exactly (the fallback);
@@ -38,6 +38,7 @@ import { brotherWatch } from "./fratelloWatch";
 import type { StradaAEngine } from "../optimizer/stradaAEngine";
 import tribal from "./tribal.json";
 import lettere from "./fratello-lettere.json";
+import forme from "./fratello-forme.json";
 import "./texts";
 
 initSync({ module: readFileSync(path.join(process.cwd(), "src", "wasm", "pkg", "filum_wasm_bg.wasm")) });
@@ -64,17 +65,36 @@ const tribalDoc = (name: "sua" | "sinistra" | "destra"): StitchDocument => {
   const base: StitchDocument = { ...emptyDoc(), threads: [{ id: "T1", name: "Nero", color: "#060606", brand: "", code: "" }], objects: [shape] };
   return applySplit(base, { id: "tri", cuts: T[name].cuts, directions: T[name].directions });
 };
+/** The shapes R, L, U, S, Y (contenuti b5268bb, banco/forme-m): a fill split on its cuts, no direction lines. */
+const shapeDoc = (k: string): StitchDocument => {
+  const f = (forme as unknown as Record<string, { outer: [number, number][]; holes: [number, number][][]; cuts: Line[] }>)[k];
+  const ring = (pts: [number, number][]) => ({ closed: true, nodes: pts.map((p) => ({ p })) });
+  const shape: DesignObject = {
+    id: `forma-${k}`,
+    name: `Forma ${k}`,
+    thread: "T1",
+    visible: true,
+    locked: false,
+    paths: [ring(f.outer), ...f.holes.map(ring)],
+    stitch: { type: "fill", method: "tatami", angle: 0, rowSpacing: 0.4, maxStitchLength: 3, underlay: true } as DesignObject["stitch"],
+    trimAfter: false,
+    stopAfter: false,
+  };
+  const base: StitchDocument = { ...emptyDoc(), threads: [{ id: "T1", name: "Nero", color: "#060606", brand: "", code: "" }], objects: [shape] };
+  return applySplit(base, { id: shape.id, cuts: f.cuts, directions: [] });
+};
 const ANGOLI = path.join(process.cwd(), "src", "nova", "satin-tools", "angoli-banco");
 const benches: { name: string; doc: StitchDocument; big: boolean }[] = [
   ...(["sua", "sinistra", "destra"] as const).map((n, i) => ({ name: `0${i + 3}-tribale-${n}`, doc: tribalDoc(n), big: true })),
   ...Object.entries(lettere as unknown as Record<string, StitchDocument>).map(([name, doc]) => ({ name, doc, big: false })),
+  ...["R", "L", "U", "S", "Y"].map((k) => ({ name: `forma-${k}`, doc: shapeDoc(k), big: false })),
   ...readdirSync(ANGOLI)
     .filter((f) => f.endsWith(".nsd"))
     .sort()
     .map((f) => ({ name: f.replace(/\.nsd$/, ""), doc: readProject(f, readFileSync(path.join(ANGOLI, f))).doc, big: false }))
     .filter((b) => (b.doc.nova?.splitGroups ?? []).length > 0),
 ];
-check(benches.length === 13, `the bench's 13 groups are here (${benches.map((b) => b.name).join(", ")})`);
+check(benches.length === 18, `the bench's 18 groups are here (${benches.map((b) => b.name).join(", ")})`);
 
 // --- helpers -------------------------------------------------------------------------------------------------------
 const groupOf = (d: StitchDocument): SplitGroup => d.nova!.splitGroups![0];
