@@ -145,7 +145,7 @@ activateDrawingTool("select");
 {
   const file = path.join(process.cwd(), "src", "nova", "satin-tools", "angoli-banco", "angoli-linee-a-mano.nsd");
   const bytes = readFileSync(file);
-  const raw = JSON.parse(bytes.toString("utf8")) as StitchDocument;
+  const raw = JSON.parse(new TextDecoder().decode(bytes)) as StitchDocument;
   const opened = readProject("angoli-linee-a-mano.nsd", bytes).doc;
   const groupsOf = (d: StitchDocument): SplitGroup[] => d.nova?.splitGroups ?? [];
   const satinsOf = (d: StitchDocument) => d.objects.filter((o) => o.stitch.type === "satin").map((o) => [o.id, guidesOf(o)]);
