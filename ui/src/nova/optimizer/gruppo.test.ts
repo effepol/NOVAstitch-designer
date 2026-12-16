@@ -7,7 +7,7 @@
 //   column, no more than 2 visits each, at zero;
 // - gr.4 rev 2224 (spare trim): two columns 6 mm apart, two parts of the group: at zero with one spare trim between
 //   them, listed (`spareTrims`: the columns, where the thread is cut and where it goes on), kept by visitObjects
-//   (`visit.trim`); one part, no spare trim;
+//   (`visit.trim`); one part, no spare trim; rev 2231: none unless `spare: true`;
 // - gr.5 nelVerso (b's metro, m's judge): a run along the stitches of the satin under it, or 15° off, is along;
 //   25° or across is not; off the satin it is not; a passage is split where the run turns back;
 // - gr.6 zeroAlong: the over along is taken out of the sight (planMeasure's sight holds the over), the rest of the over
@@ -67,7 +67,7 @@ for (const [start, end] of [[[5, 0], [10, 10]], [[5, 0], [0, 10]], [[0, 10], [5,
 // gr.4
 {
   const far = docOf([satin("a", 0, 0, 0, 10, 2), satin("b", 6, 0, 6, 10, 2)]);
-  const r = groupRoute(far, ["a", "b"], eng);
+  const r = groupRoute(far, ["a", "b"], eng, { spare: true });
   const t = r?.spareTrims[0];
   check(!!r && r.zero && r.measure.trims === 2 && r.spareTrims.length === 1 && !!t && new Set([t.from, t.to]).size === 2, `gr.4 two columns 6 mm apart (two parts): at zero with one spare trim between them (${line(r)}; ${JSON.stringify(r?.spareTrims)})`);
   check(!!t && d2(t.a, t.b) > 2, `gr.4 the spare trim's two points, the thread cut at a and going on at b (${t?.a} → ${t?.b})`);
@@ -77,6 +77,9 @@ for (const [start, end] of [[[5, 0], [10, 10]], [[5, 0], [0, 10]], [[0, 10], [5,
   check(!!r && r.visits.filter((v) => v.trim).length === 1 && ma.trims === 2, `gr.4 visitObjects keeps the spare trim (visits with trim ${r?.visits.filter((v) => v.trim).length}, trims ${ma.trims})`);
   const parts = groupParts([satin("a", 0, 0, 0, 10, 2), satin("b", 6, 0, 6, 10, 2), satin("c", 0, 5, 6, 5, 2), satin("d", 20, 0, 20, 5, 2)]);
   check(parts.get("a") === parts.get("b") && parts.get("a") === parts.get("c") && parts.get("d") !== parts.get("a"), "gr.4 groupParts: a and b joined by c that touches both, d apart");
+  // rev 2231 (m's rule): no spare trim unless asked; a trim between the two columns apart is then a trim like any other (not at zero)
+  const off = groupRoute(far, ["a", "b"], eng);
+  check(!!off && off.spareTrims.length === 0 && !off.zero && !off.admitted, `gr.4 rev 2231: without spare, no spare trim and not at zero (${line(off)})`);
   const T1 = groupRoute(T, ["stem", "bar"], eng);
   check(!!T1 && T1.spareTrims.length === 0 && T1.measure.trims === 1, "gr.4 one part (the «T»): no spare trim, the last only");
 }

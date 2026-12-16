@@ -47,6 +47,9 @@ export interface GroupRouteParams {
   reduced?: boolean;
   /** The full map's mm between nodes along a column (absent: 1; BIG_STEP in the last try). */
   step?: number;
+  /** Rev 2224 spare trims between parts of the group apart. Rev 2231 (m's rule, accepted): the brother never takes more
+   *  trims than today's, so absent (false) none; true: allowed, as before. */
+  spare?: boolean;
   /** `end` set by the user (m's g.end): the needle's last point there within 0.05 mm, with a last passage when the
    *  route's last visit does not end there (f.10, Pulse 8). Absent: the route ends at the node nearest `end`. */
   endExact?: boolean;
@@ -222,7 +225,7 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
     // rev 2227: a big group's further map only while the time for big groups holds two of them
     if (satins > BIG && p.reduced === undefined && mi > 0 && (Date.now() - t0) * (mi + 1) / mi > BIG_MS) break;
     const r = optimizeDesignA(gd, {
-      centreOf, planOf, sparse: false, reduced, passes, rowEnds: true, parts: part, ...(step ? { step } : {}),
+      centreOf, planOf, sparse: false, reduced, passes, rowEnds: true, ...(p.spare ? { parts: part } : {}), ...(step ? { step } : {}),
       start: p.start, end: p.end, ...(rule ? { along: rule } : {}), ...(p.realCover ? { realCover: true } : {}), ...(p.overMax !== undefined ? { over: p.overMax } : {}),
       rounds: p.rounds ?? ROUNDS_BASE, tries: p.tries ?? TRIES_BASE, candidates: p.candidates ?? CANDIDATES_BASE,
     });
@@ -239,7 +242,7 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
     const per = new Map<string, number>();
     for (const o of objects) if (isVisit(o)) per.set(o.visitOf, (per.get(o.visitOf) ?? 0) + 1);
     const extra = [...per.values()].reduce((x, v) => x + Math.max(0, v - passes), 0);
-    const trims = routeTrims(objects), spare = trims.filter((t) => part.has(t.from) && part.has(t.to) && part.get(t.from) !== part.get(t.to));
+    const trims = routeTrims(objects), spare = !p.spare ? [] : trims.filter((t) => part.has(t.from) && part.has(t.to) && part.get(t.from) !== part.get(t.to));
     // every trim but the last a spare one; the judge's trims less the spare ones (the reference has none)
     // the reference measured only for a route that keeps the rule (rev 2227: 2 s on a tribal's today)
     const notWorse = () => neverWorse(judged(beforeOf()), { ...judged(measure), trims: measure.trims - spare.length }).why !== "worse";
