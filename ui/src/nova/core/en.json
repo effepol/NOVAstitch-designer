@@ -146,5 +146,8 @@
   "core.anyway.noneTime": "No improvement found · {time}",
   "core.sequence.optimized": "Split by Optimise into {n} stretches",
   "core.sequence.locked": "Optimised design: to change the order, De-optimise first",
-  "core.sequence.close": "Close"
+  "core.sequence.close": "Close",
+  "core.raster.add": "Add a reference image",
+  "core.raster.card": "Trace an image",
+  "core.raster.cardHint": "Add a reference image to trace with the tools."
 }
