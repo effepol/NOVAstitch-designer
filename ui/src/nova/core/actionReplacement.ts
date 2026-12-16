@@ -27,6 +27,7 @@ import { useStore } from "../../store";
 import { t } from "./i18n";
 import { confirmWholeDesign, type WholeAction } from "./confirmWhole";
 import { elapsedText, lastProgressMs, openProgress, type ProgressStep } from "./progress";
+import { withFabricRecord } from "./fabricRecord";
 
 export type ReplaceableAction = "optimizeOrder";
 
@@ -125,7 +126,8 @@ export async function replaceAction(action: ReplaceableAction): Promise<boolean>
     useStore.getState().toast(t("core.action.changed_meanwhile"), "info");
     return true;
   }
-  const result = next;
+  // NOVAstitch (module 0, rev 2225): «Ottimizza disegno» applied: the fabric it was made for in its entry, same Undo step
+  const result = action === "optimizeOrder" ? withFabricRecord(start, next) : next;
   useStore.getState().commit(() => result);
   // NOVAstitch (rev 2208 f): at the end, how long it took («Ottimizzato in 0:42»)
   const ms = progress ? lastProgressMs() : null;
