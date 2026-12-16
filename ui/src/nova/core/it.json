@@ -133,5 +133,9 @@
   "core.importJump.range": "{n} oggetti hanno salto minimo da {min} a {max} mm. Allineare ai valori del disegno?",
   "core.importJump.note": "Allineati, seguono la sezione Macchina del disegno (rasafilo sui salti oltre {trim} mm).",
   "core.importJump.align": "Allinea",
-  "core.importJump.keep": "Tieni quelli del file"
+  "core.importJump.keep": "Tieni quelli del file",
+  "core.fabric.title": "Tessuto cambiato",
+  "core.fabric.changed": "Il tessuto è cambiato dopo l'ottimizzazione: conviene ottimizzare di nuovo.",
+  "core.fabric.again": "Ottimizza di nuovo",
+  "core.fabric.close": "Chiudi"
 }

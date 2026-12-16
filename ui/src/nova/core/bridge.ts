@@ -11,6 +11,7 @@ import { browserPrefsStore, openPrefs, prefs } from "./prefs";
 import { loadOpenPanels } from "./openPanels";
 import { loadMachineBase } from "./machineBase";
 import { isTauri } from "../../lib/platform";
+import { installFabricRecord } from "./fabricRecord";
 
 /** Filum's 1× zoom: 96 CSS px per inch (BottomBar). Module c may calibrate it. */
 export const FILUM_PX_PER_MM = 96 / 25.4;
@@ -34,10 +35,13 @@ export function installBridge(): () => void {
       loadMachineBase(p);
     })
     .catch((e) => console.warn("nova: the open panels start closed, new designs on factory values (settings not readable)", e));
+  // NOVAstitch (module 0, rev 2225): the fabric an optimization was made for, and the notice when it changes
+  const offFabric = installFabricRecord();
   // the modules hang on Filum through the hooks: start them once
   void startModules();
   installed = () => {
     unsub();
+    offFabric();
     installed = null;
   };
   return installed;
