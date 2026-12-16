@@ -361,7 +361,7 @@ function RowView({
         {r.text && <Type size={11} style={{ verticalAlign: -1, marginRight: 4, opacity: 0.7 }} aria-label={t("b.lettering")} />}
         {/* NOVAstitch (module 0, PR 4 g): an object Ottimizza split into stretches */}
         {((r as OptimizedRow).optimized ?? 0) > 1 && (
-          <span data-nova-anchor="core.sequence.optimized" title={t("core.sequence.optimized", { n: (r as OptimizedRow).optimized! })} aria-label={t("core.sequence.optimized", { n: (r as OptimizedRow).optimized! })} style={{ marginRight: 4, opacity: 0.7 }}>
+          <span title={t("core.sequence.optimized", { n: (r as OptimizedRow).optimized! })} aria-label={t("core.sequence.optimized", { n: (r as OptimizedRow).optimized! })} style={{ marginRight: 4, opacity: 0.7 }}>
             <Split size={11} style={{ verticalAlign: -1 }} />
           </span>
         )}
