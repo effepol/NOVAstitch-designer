@@ -3,10 +3,8 @@
 // grid goes on the cells. Pictures become cross stitch in the digitizer
 // (Cross stitch output), which shares the colour work of every other style.
 
-import { ImageUp } from "lucide-react";
 import { useState } from "react";
 import { crossParams, gridOver, pixelate, ringsToPaths } from "../lib/crossStitch";
-import { openDigitizer } from "../lib/actions";
 import { flatten, objectBounds, unionBoxes } from "../lib/geometry";
 import { useStore } from "../store";
 import type { CrossKind, DesignObject, FillParams } from "../types";
@@ -70,16 +68,7 @@ export function CrossStitchDialog({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       footer={
         <>
-          <button
-            className="btn ghost"
-            title={t("filum.digitalizza.pictures_become_cross_stitch_in")}
-            onClick={() => {
-              onClose();
-              openDigitizer("cross");
-            }}
-          >
-            <ImageUp size={14} />{t("filum.digitalizza.from_a_picture")}
-          </button>
+          {/* NOVAstitch (module 0, contract rev 2153/2208): no «From a picture» (the auto-digitizer is out) */}
           <div className="spacer" />
           <button className="btn" onClick={onClose}>
             {t("filum.digitalizza.cancel")}

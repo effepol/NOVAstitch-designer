@@ -5,9 +5,11 @@
 // - A column's free end where the engine really starts (ends) sewing it (rowEnds): at a pointed end the top stitches
 //   start inside the rails.
 // - `start` and `end` are constraints (the user's E: the route adapts): the route begins at `start` and ends at `end`.
-// - The rule of zero: no trim (but the last and the spare ones), no jump, no thread in sight, no over the sewing (but
-//   along the satin under it, strada P: nelVerso.ts); the answer given at zero or not (`zero`, rev 2226);
-//   on the engine's real plan of the group alone (`fixed` first), within ZERO_TOL. Then never worse than `before`.
+// - The rule of zero: no trim but the last (a spare one only with `spare`, rev 2231), no jump but between parts of
+//   the group that do not touch (a jump with the ties, as today, rev 2233), no thread in sight, no over the sewing
+//   but along the satin under it (strada P: nelVerso.ts; `admitted`: passages across up to 2.5 mm each, rev 2227);
+//   trims and jumps never more than `before`'s; the answer given at zero or not (`zero`, rev 2226); on the engine's
+//   real plan of the group alone (`fixed` first), within ZERO_TOL. Then never worse than `before`.
 // - The answer: the visits (column, from, to), the links before each visit, the objects as «Ottimizza disegno» makes
 //   them, and the two measures. visitObjects makes the objects again from visits and links.
 
@@ -69,6 +71,8 @@ export interface GroupVisit {
   id: string; from: Vec2; to: Vec2; underlay: "own" | "none" | "column";
   /** Rev 2224: a spare trim after this visit (between parts of the group that do not touch). */
   trim?: boolean;
+  /** Rev 2233: a jump with the ties after this visit (between parts of the group that do not touch). */
+  jump?: boolean;
   /** Rev 2229: the ids of the objects of `partFixed` sewn right before this visit (after its links), as they are. */
   before?: string[];
 }
@@ -96,6 +100,8 @@ export interface GroupRouteResult {
    * these and no other trim.
    */
   spareTrims: SpareTrim[];
+  /** Rev 2233: the jumps with the ties between parts of the group that do not touch (`link: "jump"`, as today's). */
+  partJumps: number;
   /** The calculation (ms). */
   ms: number;
 }
@@ -152,8 +158,8 @@ export type GroupMeasure = NetSide & OverAlong;
 /** The rule of zero with strada P (m's tests, rev 2222): no trim but the last, no jump, nothing in sight but the over
  *  along (planMeasure's sight holds the over), nothing over
  *  another colour's fill, no sparse, and over the sewing only along (the rest within ZERO_TOL). */
-export const zeroAlong = (n: GroupMeasure, spare = 0, acrossMax = 0): boolean =>
-  n.trims <= 1 + spare && n.jumps === 0 && n.sight - n.overAlong - (acrossMax ? n.other : 0) <= ZERO_TOL && (n.fillPieces ?? 0) === 0 && (n.sparse ?? 0) <= ZERO_TOL
+export const zeroAlong = (n: GroupMeasure, spare = 0, acrossMax = 0, jumps = 0): boolean =>
+  n.trims <= 1 + spare && n.jumps <= jumps && n.sight - n.overAlong - (acrossMax ? n.other : 0) <= ZERO_TOL && (n.fillPieces ?? 0) === 0 && (n.sparse ?? 0) <= ZERO_TOL
   && (acrossMax ? longAcross(n, acrossMax) <= ZERO_TOL : n.other <= ZERO_TOL);
 /** Rev 2227: the passages across longer than `max` (mm, their sum). */
 export const longAcross = (n: GroupMeasure, max = ACROSS_MAX): number => n.across.reduce((x, l) => x + (l > max ? l : 0), 0);
@@ -209,7 +215,7 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
   const beforeOf = () => (before ??= measureOf(p.before ?? [...fixed, ...partFixed.flatMap((x) => x.objects), ...pieces]));
   // the map reduced first (rev 2222); a route not at zero there, the full map (a node every STEP: the hidden ways
   // between a column's end and a neighbour's middle the reduced map has not), at most `passes` visits all the same
-  type Try = { objects: DesignObject[]; measure: GroupMeasure; zero: boolean; admitted: boolean; key: number[]; spare: SpareTrim[] };
+  type Try = { objects: DesignObject[]; measure: GroupMeasure; zero: boolean; admitted: boolean; key: number[]; spare: SpareTrim[]; jumps: number };
   // rev 2224: the spare trims allowed, between parts of the group that do not touch
   const part = groupParts(pieces.filter((o) => o.stitch.type === "satin"));
   let best: Try | null = null;
@@ -225,11 +231,15 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
     // rev 2227: a big group's further map only while the time for big groups holds two of them
     if (satins > BIG && p.reduced === undefined && mi > 0 && (Date.now() - t0) * (mi + 1) / mi > BIG_MS) break;
     const r = optimizeDesignA(gd, {
-      centreOf, planOf, sparse: false, reduced, passes, rowEnds: true, ...(p.spare ? { parts: part } : {}), ...(step ? { step } : {}),
+      centreOf, planOf, sparse: false, reduced, passes, rowEnds: true, parts: part, ...(step ? { step } : {}),
       start: p.start, end: p.end, ...(rule ? { along: rule } : {}), ...(p.realCover ? { realCover: true } : {}), ...(p.overMax !== undefined ? { over: p.overMax } : {}),
       rounds: p.rounds ?? ROUNDS_BASE, tries: p.tries ?? TRIES_BASE, candidates: p.candidates ?? CANDIDATES_BASE,
     });
     let objects = withPartFixed(r.doc.objects.filter((o) => !fixedIds.has(o.id)), partFixed, part);
+    // rev 2233 (Signor Poletti, the «i»): between parts that do not touch a jump with the ties, as today, not a trim
+    // (rev 2231: no spare trim unless asked)
+    const jumped = p.spare ? { objects, n: 0 } : partJumps(objects, part);
+    objects = jumped.objects;
     let measure = measureOf([...fixed, ...objects]);
     // f.10 (m, Pulse 8): an E the user set where the route's last visit does not end (the node nearest it, on the
     // centre; E on the outline): a passage on to E, as today's last link
@@ -242,26 +252,32 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
     const per = new Map<string, number>();
     for (const o of objects) if (isVisit(o)) per.set(o.visitOf, (per.get(o.visitOf) ?? 0) + 1);
     const extra = [...per.values()].reduce((x, v) => x + Math.max(0, v - passes), 0);
-    const trims = routeTrims(objects), spare = !p.spare ? [] : trims.filter((t) => part.has(t.from) && part.has(t.to) && part.get(t.from) !== part.get(t.to));
+    const trims = routeTrims(objects.map((o) => (o.link === "jump" ? { ...o, link: "join" as const } : o))), spare = !p.spare ? [] : trims.filter((t) => part.has(t.from) && part.has(t.to) && part.get(t.from) !== part.get(t.to));
     // every trim but the last a spare one; the judge's trims less the spare ones (the reference has none)
     // the reference measured only for a route that keeps the rule (rev 2227: 2 s on a tribal's today)
-    const notWorse = () => neverWorse(judged(beforeOf()), { ...judged(measure), trims: measure.trims - spare.length }).why !== "worse";
+    // rev 2233: trims and jumps never more than today's
+    const notWorse = () => {
+      const b = beforeOf();
+      return measure.trims - spare.length <= b.trims && measure.jumps <= b.jumps && neverWorse(judged(b), { ...judged(measure), trims: measure.trims - spare.length }).why !== "worse";
+    };
+    const nj = jumped.n;
     const ruled = !extra && spare.length === trims.length;
-    const admitted = ruled && zeroAlong(measure, spare.length, ACROSS_MAX) && notWorse();
-    const zero = ruled && zeroAlong(measure, spare.length) && notWorse();
+    const admitted = ruled && zeroAlong(measure, spare.length, ACROSS_MAX, nj) && notWorse();
+    const zero = ruled && zeroAlong(measure, spare.length, 0, nj) && notWorse();
     // rev 2226, the order of preference: hidden, over along, a short passage across the sewing, only last a spare trim
     // (the bare thread in sight before all of them): a spare trim never instead of a short passage across
     // rev 2227: a passage across longer than ACROSS_MAX next to the bare thread, before the spare trims
     const bare = Math.max(0, measure.sight - measure.overAlong - measure.other);
-    const key = [extra, measure.trims - spare.length, measure.jumps, Math.round(bare * 10), Math.round(longAcross(measure) * 10), spare.length, Math.round(measure.other * 10), zero ? 0 : 1];
+    // rev 2233: a jump between parts apart, as a spare trim, after the bare thread; any other jump before it
+    const key = [extra, measure.trims - spare.length, Math.max(0, measure.jumps - nj), Math.round(bare * 10), Math.round(longAcross(measure) * 10), spare.length + nj, Math.round(measure.other * 10), zero ? 0 : 1];
     const i = best ? key.findIndex((v, k) => v !== best!.key[k]) : -1;
-    if (!best || (i >= 0 && key[i] < best.key[i])) best = { objects, measure, zero, admitted, key, spare };
+    if (!best || (i >= 0 && key[i] < best.key[i])) best = { objects, measure, zero, admitted, key, spare, jumps: nj };
     if (zero && !spare.length) break;
   }
   // rev 2226: the answer even when not at zero, with its measures (m takes it when better than today)
   if (!best) return null;
   const { visits, links } = readVisits(best.objects);
-  const out = { visits, links, objects: best.objects, measure: best.measure, zero: best.zero, admitted: best.admitted, spareTrims: best.spare, ms: Date.now() - t0 };
+  const out = { visits, links, objects: best.objects, measure: best.measure, zero: best.zero, admitted: best.admitted, spareTrims: best.spare, partJumps: best.jumps, ms: Date.now() - t0 };
   return Object.defineProperty(out, "before", { get: beforeOf, enumerable: true }) as GroupRouteResult;
 }
 
@@ -315,6 +331,23 @@ function endPassage(objects: DesignObject[], plan: ReturnType<typeof planWith>, 
 }
 
 /**
+ * Rev 2233: `objects` with each cut between parts that do not touch (the visit's link not «join», the columns before
+ * and after in different parts of `part`) made a jump with the ties (`link: "jump"`, no trim), as today's route.
+ */
+function partJumps(objects: DesignObject[], part: Map<string, number>): { objects: DesignObject[]; n: number } {
+  let n = 0, col: string | null = null;
+  const out = objects.map((o, k) => {
+    if (isVisit(o)) col = o.visitOf;
+    if (k === objects.length - 1 || o.link === "join" || !col) return o;
+    const next = objects.slice(k + 1).find(isVisit);
+    if (!next || !part.has(col) || !part.has(next.visitOf) || part.get(col) === part.get(next.visitOf)) return o;
+    n++;
+    return { ...o, link: "jump" as const, trimAfter: false, stopAfter: false };
+  });
+  return { objects: out, n };
+}
+
+/**
  * Rev 2229: `objects` (a route) with each part's own objects (`partFixed`) right before the first visit of that part
  * (after the passages to it): a part, the columns of `part` (groupParts) with the same number; a column not in it, its
  * own part.
@@ -341,8 +374,8 @@ export function readVisits(objects: readonly DesignObject[]): Pick<GroupRouteRes
     // rev 2229: a part's own objects (partFixed), before the visit
     if (!isVisit(o)) { pre.push(o.id); return; }
     links.push(cur);
-    const trim = k < objects.length - 1 && o.link !== "join";
-    visits.push({ id: o.visitOf, from: o.span.from as Vec2, to: o.span.to as Vec2, underlay: o.span.underlay, ...(trim ? { trim } : {}), ...(pre.length ? { before: pre } : {}) });
+    const cut = k < objects.length - 1 && o.link !== "join", jump = cut && o.link === "jump", trim = cut && !jump;
+    visits.push({ id: o.visitOf, from: o.span.from as Vec2, to: o.span.to as Vec2, underlay: o.span.underlay, ...(trim ? { trim } : {}), ...(jump ? { jump } : {}), ...(pre.length ? { before: pre } : {}) });
     cur = [];
     pre = [];
   });
@@ -371,7 +404,7 @@ export function visitObjects(doc: StitchDocument, visits: readonly GroupVisit[],
     }
     for (const id of v.before ?? []) { const x = byId.get(id); if (x) out.push(x); }
     const last = lastOf.get(v.id) === k;
-    out.push({ ...o, id: `${o.id}-v${k + 1}`, span: { from: v.from, to: v.to, underlay: v.underlay }, visitOf: o.id, start: undefined, end: undefined, link: "join", ...(last ? {} : { trimAfter: false, stopAfter: false, forceLock: undefined }), ...(v.trim ? { link: undefined, trimAfter: true } : {}) });
+    out.push({ ...o, id: `${o.id}-v${k + 1}`, span: { from: v.from, to: v.to, underlay: v.underlay }, visitOf: o.id, start: undefined, end: undefined, link: "join", ...(last ? {} : { trimAfter: false, stopAfter: false, forceLock: undefined }), ...(v.trim ? { link: undefined, trimAfter: true } : {}), ...(v.jump ? { link: "jump" as const, trimAfter: false } : {}) });
   });
   if (out.length) out[out.length - 1] = { ...out[out.length - 1], link: undefined };
   return out;
