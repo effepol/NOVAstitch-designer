@@ -4,7 +4,10 @@
 // - n.3 a red in after: before stays, whatever the measures;
 // - n.4 parity (lengths within 0.1 mm): before stays;
 // - n.5 the order: pieces over 1 mm before trims, trims before thread in sight;
-// - n.6 the message's changes: every measure that changes, in the order of importance, lengths to the tenth.
+// - n.6 the message's changes: every measure that changes, in the order of importance, lengths to the tenth;
+// - n.7 rev 2198: the travel with the thread cut, last: it decides when all the others are equal (less: after stays;
+//   more: before stays, by it; within 0.1 mm: parity), never before them (less of it with more in sight: before stays);
+//   absent on one side (numbers written before rev 2198): 0.
 
 import { check, done } from "../core/testkit";
 import { netChanges, neverWorse, type NetSide } from "./maiPeggio";
@@ -36,5 +39,15 @@ const side = (o: Partial<NetSide> = {}): NetSide => ({ pieces: 0, piecesLen: 0, 
 {
   const ch = netChanges(side({ pieces: 3, piecesLen: 3.44, trims: 7, sight: 5.44 }), side({ trims: 1, sight: 4.61, overOk: 1.04 }));
   check(JSON.stringify(ch) === JSON.stringify([{ key: "pieces", before: 3, after: 0 }, { key: "piecesLen", before: 3.4, after: 0 }, { key: "trims", before: 7, after: 1 }, { key: "sight", before: 5.4, after: 4.6 }]), `n.6 the changes for the message (${JSON.stringify(ch)})`);
+}
+{
+  const a = neverWorse(side({ cutTravel: 178.31 }), side({ cutTravel: 104.29 }));
+  const b = neverWorse(side({ cutTravel: 100 }), side({ cutTravel: 120 }));
+  const c = neverWorse(side({ cutTravel: 50.04 }), side({ cutTravel: 50.12 }));
+  const d = neverWorse(side({ cutTravel: 178 }), side({ sight: 5.5, cutTravel: 10 }));
+  const e = neverWorse(side(), side({ cutTravel: 0.05 }));
+  const ch = netChanges(side({ cutTravel: 178.31 }), side({ cutTravel: 104.29 }));
+  check(a.keep === "after" && a.by === "cutTravel" && b.keep === "before" && b.why === "worse" && b.by === "cutTravel" && c.why === "same" && d.keep === "before" && d.by === "sight" && e.why === "same" && JSON.stringify(ch) === JSON.stringify([{ key: "cutTravel", before: 178.3, after: 104.3 }]),
+    `n.7 the travel with the thread cut, last (${a.by} ${b.by} ${c.why} ${d.by} ${e.why} ${JSON.stringify(ch)})`);
 }
 done("r mai peggio");
