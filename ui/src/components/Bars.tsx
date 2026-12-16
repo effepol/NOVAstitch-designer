@@ -11,6 +11,7 @@ import { TextBar, useSelectedTextGroup } from "./Lettering";
 import { ConvertMenuButton } from "./ConvertTools";
 import { ArrowLeftRight, Circle, CircleCheck, ImagePlus, Import, Layers3 } from "lucide-react";
 import { addReferencePicture } from "./menuModel";
+import { t as coreT } from "../nova/core/i18n";
 import { importFile, optimizeOrder } from "../lib/actions";
 import { OptimiseBarButton } from "../nova/core/OptimiseBarButton";
 import { normAngle } from "../lib/geometry";
@@ -402,7 +403,7 @@ export function ToolRail() {
         <Import size={17} />
       </button>
       {/* NOVAstitch (module 0, contract rev 2153/2208): no auto-digitizer: the picture button adds a reference picture */}
-      <button className="icon-btn" title={t("filum.barre.reference_picture")} onClick={() => void addReferencePicture()}>
+      <button className="icon-btn" data-nova="core" title={coreT("core.raster.add")} onClick={() => void addReferencePicture()}>
         <ImagePlus size={17} />
       </button>
       <button className="icon-btn" title={t("filum.barre.thread_colours")} onClick={() => setDialog("threads")}>

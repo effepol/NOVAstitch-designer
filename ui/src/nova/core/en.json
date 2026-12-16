@@ -132,5 +132,8 @@
   "core.importJump.range": "{n} objects have a minimum jump from {min} to {max} mm. Align them with the design's values?",
   "core.importJump.note": "Aligned, they follow the design's Machine section (trim jumps over {trim} mm).",
   "core.importJump.align": "Align",
-  "core.importJump.keep": "Keep the file's"
+  "core.importJump.keep": "Keep the file's",
+  "core.raster.add": "Add a reference image",
+  "core.raster.card": "Trace an image",
+  "core.raster.cardHint": "Add a reference image to trace with the tools."
 }

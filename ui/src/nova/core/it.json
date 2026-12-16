@@ -132,5 +132,8 @@
   "core.importJump.range": "{n} oggetti hanno salto minimo da {min} a {max} mm. Allineare ai valori del disegno?",
   "core.importJump.note": "Allineati, seguono la sezione Macchina del disegno (rasafilo sui salti oltre {trim} mm).",
   "core.importJump.align": "Allinea",
-  "core.importJump.keep": "Tieni quelli del file"
+  "core.importJump.keep": "Tieni quelli del file",
+  "core.raster.add": "Aggiungi un'immagine di riferimento",
+  "core.raster.card": "Ricalca un'immagine",
+  "core.raster.cardHint": "Aggiungi un'immagine di riferimento da ricalcare con gli strumenti."
 }

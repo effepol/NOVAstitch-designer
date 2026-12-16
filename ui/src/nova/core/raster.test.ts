@@ -23,9 +23,9 @@ for (const [name, text] of [["menu", menu], ["bar", bars], ["welcome page", app]
 check(!/filum\.menu\.digitize_a_picture|filum\.menu\.cross_stitch_from_a_picture/.test(menu), "menu: no «Digitize a picture», no «Cross stitch from a picture»");
 check(/filum\.menu\.add_reference_picture"\), icon: ImagePlus, run: \(\) => void addReferencePicture\(\)/.test(menu), "menu: «Add reference picture…» stays");
 check(/filum\.menu\.import_artwork_or_embroidery"\), icon: Import, kbd: `\$\{mod\}I`, run: importFile/.test(menu), "menu: «Import artwork or embroidery…» as it is");
-check(/title=\{t\("filum\.barre\.reference_picture"\)\} onClick=\{\(\) => void addReferencePicture\(\)\}/.test(bars), "bar: the picture button adds a reference picture");
+check(/data-nova="core" title=\{coreT\("core\.raster\.add"\)\} onClick=\{\(\) => void addReferencePicture\(\)\}/.test(bars), "bar: the picture button adds a reference picture (module 0's, its own words)");
 check(/onClick=\{importFile\}/.test(bars), "bar: «Import artwork or embroidery file» as it is");
-check(/onClick=\{\(\) => void addReferencePicture\(\)\}[\s\S]{0,120}filum\.barre\.reference_picture/.test(app), "welcome page: «Reference picture» instead of «Auto-digitize»");
+check(/data-nova="core" onClick=\{\(\) => void addReferencePicture\(\)\}[\s\S]{0,120}core\.raster\.card/.test(app), "welcome page: «Trace an image» instead of «Auto-digitize»");
 check(!/filum\.barre\.auto_digitize_this_picture/.test(refBar), "reference bar: no «Auto-digitize this picture»");
 check(!/\["digitize", </.test(canvas) && /\["reference", </.test(canvas), "a picture dragged onto the canvas: only «Reference picture»");
 // a picture opened, imported or dropped on the window: a reference picture

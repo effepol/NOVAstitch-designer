@@ -6,6 +6,7 @@ import { is2D, removeNodes, selectedGradient } from "./lib/gradient";
 import { TextEditorOverlay } from "./components/Lettering";
 import { Box, ImagePlus, Scissors, Spline, Type, Upload, XCircle } from "lucide-react";
 import { addReferencePicture } from "./components/menuModel";
+import { t as coreT } from "./nova/core/i18n";
 import { StitchRunning } from "./icons/stitch";
 import { useEffect } from "react";
 import { Canvas } from "./canvas/Canvas";
@@ -230,9 +231,9 @@ function EmptyHint() {
       <div>{t("filum.barre.draw_with_the_tools_on")}</div>
       <div className="cards">
         {/* NOVAstitch (module 0, contract rev 2153/2208): no auto-digitizer: a reference picture to trace over */}
-        <button className="card" onClick={() => void addReferencePicture()}>
+        <button className="card" data-nova="core" onClick={() => void addReferencePicture()}>
           <ImagePlus size={18} />
-          <b>{t("filum.barre.reference_picture")}</b>{t("filum.barre.trace_over_it_with_the")}
+          <b>{coreT("core.raster.card")}</b>{coreT("core.raster.cardHint")}
         </button>
         <button className="card" onClick={importFile}>
           <Upload size={18} />

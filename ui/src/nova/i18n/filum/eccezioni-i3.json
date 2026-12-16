@@ -2567,7 +2567,39 @@
     },
     {
       "chiave": "filum.barre.digitize_a_picture",
-      "schermate": [],
+      "schermate": [
+        "avvio",
+        "strumento/select",
+        "strumento/node",
+        "strumento/pan",
+        "strumento/ruler",
+        "strumento/pen",
+        "strumento/curve",
+        "strumento/freehand",
+        "strumento/satin",
+        "strumento/rect",
+        "strumento/ellipse",
+        "strumento/text",
+        "strumento/cut",
+        "strumento/gradient",
+        "strumento/builder",
+        "pannello/disegno",
+        "pannello/disegno#scheda1",
+        "pannello/disegno#scheda2",
+        "pannello/disegno#scheda3",
+        "pannello/oggetto/fill",
+        "pannello/oggetto/fill#scheda1",
+        "pannello/oggetto/fill#scheda3",
+        "pannello/oggetto/running",
+        "pannello/oggetto/running#scheda1",
+        "pannello/oggetto/running#scheda2",
+        "pannello/oggetto/running#scheda3",
+        "pannello/oggetto/satin",
+        "pannello/oggetto/satin#scheda1",
+        "pannello/oggetto/satin#scheda2",
+        "pannello/oggetto/satin#scheda3",
+        "pannello/oggetti"
+      ],
       "motivo": "autodigitalizzatore tolto dal programma (irraggiungibile): il pulsante della barra",
       "contratto": "rev 2153/2208, piccole correzioni (modulo 0)"
     },
@@ -2585,37 +2617,51 @@
     },
     {
       "chiave": "filum.digitalizza.from_a_picture",
-      "schermate": [],
+      "schermate": [
+        "finestra/crossstitch"
+      ],
       "motivo": "autodigitalizzatore tolto dal programma (irraggiungibile): il pulsante dell'assistente punto croce",
       "contratto": "rev 2153/2208, piccole correzioni (modulo 0)"
     },
     {
       "chiave": "filum.digitalizza.pictures_become_cross_stitch_in",
-      "schermate": [],
+      "schermate": [
+        "finestra/crossstitch"
+      ],
       "motivo": "autodigitalizzatore tolto dal programma (irraggiungibile): il pulsante dell'assistente punto croce (il suggerimento)",
       "contratto": "rev 2153/2208, piccole correzioni (modulo 0)"
     },
     {
       "chiave": "filum.menu.cross_stitch_from_a_picture",
-      "schermate": [],
+      "schermate": [
+        "menu/0"
+      ],
       "motivo": "autodigitalizzatore tolto dal programma (irraggiungibile): la voce del menu File",
       "contratto": "rev 2153/2208, piccole correzioni (modulo 0)"
     },
     {
       "chiave": "filum.menu.digitize_a_picture",
-      "schermate": [],
+      "schermate": [
+        "menu/0",
+        "contesto/vuoto"
+      ],
       "motivo": "autodigitalizzatore tolto dal programma (irraggiungibile): la voce del menu File",
       "contratto": "rev 2153/2208, piccole correzioni (modulo 0)"
     },
     {
       "chiave": "filum.menu.turn_a_picture_into_cross",
-      "schermate": [],
+      "schermate": [
+        "menu/0"
+      ],
       "motivo": "autodigitalizzatore tolto dal programma (irraggiungibile): la voce del menu File (il suggerimento)",
       "contratto": "rev 2153/2208, piccole correzioni (modulo 0)"
     },
     {
       "chiave": "filum.menu.turn_a_picture_into_fills",
-      "schermate": [],
+      "schermate": [
+        "menu/0",
+        "contesto/vuoto"
+      ],
       "motivo": "autodigitalizzatore tolto dal programma (irraggiungibile): la voce del menu File (il suggerimento)",
       "contratto": "rev 2153/2208, piccole correzioni (modulo 0)"
     }
