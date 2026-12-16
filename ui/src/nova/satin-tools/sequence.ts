@@ -233,6 +233,11 @@ interface Touch {
   corner?: boolean;
   /** Found by the rule before 08/12 (a corner of the first piece strictly inside the second): sequence() goes through it as it did. */
   before?: boolean;
+  /**
+   * Where the rule before 08/12 put the contact (the corner of the first piece strictly inside the second
+   * nearest their middle): the links go by it, as before (rev 2156). Missing: a contact that rule did not see.
+   */
+  atBefore?: Vec2;
 }
 
 /** How near counts as touching (Column.holds), mm. */
@@ -262,14 +267,17 @@ function touchesOf(cols: Column[]): Touch[] {
       const [A, B] = [cols[i].box, cols[j].box];
       if (A[0] > B[2] + TOUCH_TOL || B[0] > A[2] + TOUCH_TOL || A[1] > B[3] + TOUCH_TOL || B[1] > A[3] + TOUCH_TOL) continue;
       const shared = [...cols[i].outline.filter((q) => cols[j].holds(q, TOUCH_TOL)), ...cols[j].outline.filter((q) => cols[i].holds(q, TOUCH_TOL))];
-      const before = cols[i].outline.some((q) => cols[j].nearBox(q) && cols[j].contains(q));
+      const inside = cols[i].outline.filter((q) => cols[j].nearBox(q) && cols[j].contains(q));
+      const before = inside.length > 0;
       if (!shared.length) continue;
       // the shared corner nearest their middle: in both
       const c: Vec2 = [shared.reduce((x, q) => x + q[0], 0) / shared.length, shared.reduce((y, q) => y + q[1], 0) / shared.length];
       const xs = shared.map((q) => q[0]);
       const ys = shared.map((q) => q[1]);
       const span = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
-      touches.push({ a: i, b: j, at: shared.reduce((p, q) => (len(sub(q, c)) < len(sub(p, c)) ? q : p)), byEnd: false, corner: span <= CORNER_SPAN, before });
+      const ci: Vec2 = before ? [inside.reduce((x, q) => x + q[0], 0) / inside.length, inside.reduce((y, q) => y + q[1], 0) / inside.length] : c;
+      const atBefore = before ? inside.reduce((p, q) => (len(sub(q, ci)) < len(sub(p, ci)) ? q : p)) : undefined;
+      touches.push({ a: i, b: j, at: shared.reduce((p, q) => (len(sub(q, c)) < len(sub(p, c)) ? q : p)), byEnd: false, corner: span <= CORNER_SPAN, before, atBefore });
     }
   return touches;
 }
@@ -335,6 +343,9 @@ export function sequence(pieces: Piece[], start: Vec2 | null, end: Vec2 | null, 
   const touches = touchesOf(cols).filter((t) => !t.corner || t.before);
   const neighbours = (i: number) => [...new Set(touches.flatMap((t) => (t.a === i ? [t.b] : t.b === i ? [t.a] : [])))];
   const touchPoints = (i: number, j: number) => touches.filter((t) => (t.a === i && t.b === j) || (t.a === j && t.b === i)).map((t) => t.at);
+  // the way of the links between two pieces: through the contact as the rule before 08/12 put it, where that
+  // rule saw it (rev 2156: the «corner» rule stays for r's graph and the order, the links go as before)
+  const wayPoints = (i: number, j: number) => touches.filter((t) => (t.a === i && t.b === j) || (t.a === j && t.b === i)).map((t) => t.atBefore ?? t.at);
 
   // the piece a point lies in (else the nearest)
   const pieceAt = (q: Vec2, among: number[] = cols.map((_, i) => i)) => {
@@ -427,7 +438,7 @@ export function sequence(pieces: Piece[], start: Vec2 | null, end: Vec2 | null, 
     const k = N === 0 ? 0 : Math.min(a.length, b.length) - 1;
     const reach = len(sub(a[k], b[k])) / 2 + 0.6;
     const endPt = c.at(N);
-    return touchPoints(i, j).some((q) => len(sub(q, endPt)) <= reach);
+    return wayPoints(i, j).some((q) => len(sub(q, endPt)) <= reach);
   };
 
   const steps: Step[] = [];
@@ -452,7 +463,7 @@ export function sequence(pieces: Piece[], start: Vec2 | null, end: Vec2 | null, 
     // where each child hangs on this piece
     const hung = children.get(i)!.map((ch) => {
       if (ch.kind === "apart") return { ch, at: c.project(ch.here) };
-      const pts = touchPoints(i, ch.piece);
+      const pts = wayPoints(i, ch.piece);
       const at = pts.length ? c.project(pts.reduce((p, q) => (Math.abs(c.project(q) - entry) < Math.abs(c.project(p) - entry) ? q : p))) : c.project(cols[ch.piece].mids[0]);
       return { ch, at };
     });
@@ -541,7 +552,7 @@ export function sequence(pieces: Piece[], start: Vec2 | null, end: Vec2 | null, 
     let target: number;
     if (next === undefined) target = c.project(E);
     else {
-      const pts = touchPoints(i, next);
+      const pts = wayPoints(i, next);
       target = pts.length ? c.project(pts[0]) : c.project(cols[next].mids[0]);
     }
     // the last piece ends the group: what hangs off it is sewn before it
