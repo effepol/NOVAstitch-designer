@@ -5,7 +5,8 @@
 //    their length; then (rev 2066 B) the pieces in sight over another colour's fill beyond «Cucitura dritta fino a»
 //    (machine.sewThrough): their number, then their length;
 // 2. trims; 3. jumps without a trim; 4. straight stitch in sight; 5. (rev 2093) sewn sparse over columns already sewn;
-// 6. over the sewing allowed.
+// 6. over the sewing allowed; 7. (rev 2198) the travel with the thread cut, from each trim or colour change to the
+//    first point sewn after it: last, it decides only when all the others are equal.
 // The first measure that differs decides; lengths are equal within 0.1 mm (the step b's metro writes them with). All
 // equal: before is kept (no change, no Undo step). Yellows are left out.
 
@@ -31,6 +32,9 @@ export interface NetSide {
   sparse?: number;
   /** Over the sewing allowed (mm). */
   overOk: number;
+  /** Rev 2198: the travel with the thread cut (mm), from each trim or colour change to the first point sewn after it
+   *  (the metro's afterTrim); absent: 0 (numbers written before rev 2198). */
+  cutTravel?: number;
 }
 
 /** The measures in the order of importance; `len`: compared within TOL, written in mm. */
@@ -44,6 +48,7 @@ export const NET_KEYS: readonly { key: keyof NetSide; len: boolean }[] = [
   { key: "sight", len: true },
   { key: "sparse", len: true },
   { key: "overOk", len: true },
+  { key: "cutTravel", len: true },
 ];
 
 /** Lengths equal within this (mm). */
@@ -67,6 +72,7 @@ export function netSide(m: PlanMeasure): NetSide {
     sight: m.sight,
     sparse: m.sparse ?? 0,
     overOk: m.overAllowed,
+    cutTravel: m.afterTrim,
   };
 }
 

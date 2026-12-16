@@ -1676,22 +1676,27 @@ pub fn layered_with_ends(paths: &[SubPath], p: &crate::model::Layered3dParams, f
     // the layers from X: the first one begins at the column's start
     let reverse = if x_is_start { p.satin.reverse } else { !p.satin.reverse };
     let lp = crate::model::Layered3dParams { satin: SatinParams { reverse, ..p.satin.clone() }, ..p.clone() };
-    let mut runs = super::layered3d::layered3d(paths, &lp, fabric);
+    // NOVAstitch (module 0, contract rev 2166–2167): the final layer is found by its index, no
+    // more by the colour change before it (none now: the whole piece in one thread)
+    let (mut runs, k) = super::layered3d::layers(paths, &lp, fabric);
     if runs.is_empty() {
         return None;
     }
+    // where the final layer begins (before the way from S is put in front of the first run)
+    let wrap_at = runs.get(k).and_then(|r| r.first()).map(|q| q.0);
     let mut lead: Run = Vec::new();
     push(&mut lead, en.s, flags::TRAVEL);
     let to_x: Vec<Point> = std::iter::once(en.s).chain(en.c[..=en.si].iter().rev().map(|x| x.0)).collect();
     under_run(&mut lead, &to_x);
+    // no inner layer (all too narrow): the way from S goes before the final layer as sewn with E
+    let lead_alone = (k == 0).then(|| lead.clone());
     for (q, f) in runs[0].drain(..) {
         push(&mut lead, q, f);
     }
     runs[0] = lead;
     // the last layer: from where it begins, with E
     if en.end.is_some() {
-        let k = runs.iter().rposition(super::layered3d::is_thread_switch)?;
-        let at = runs.get(k + 1)?.first()?.0;
+        let at = wrap_at?;
         let (extra_pull, density) = (fabric.pull_comp, fabric.density_scale);
         let plain = SatinParams { underlay_auto: false, center_walk: false, contour_underlay: false, zigzag_underlay: false, foam: None, ..p.satin.clone() };
         let wgeo = satin_geometry(paths, &plain)?;
@@ -1712,8 +1717,16 @@ pub fn layered_with_ends(paths: &[SubPath], p: &crate::model::Layered3dParams, f
         let e_on = if ea.s < AT_END || ea.s > total - AT_END { None } else { en.end.and_then(|e| nearest(&c, e)) };
         let wrap = Ends { s: at, end: en.end, geo: wgeo, c, si: 0, e_on };
         cover_to_end(&mut run, &wrap, &plain, extra_pull, density)?;
-        runs.truncate(k + 1);
-        runs.push(run);
+        runs.truncate(k);
+        match lead_alone {
+            Some(mut lead) => {
+                for (q, f) in run {
+                    push(&mut lead, q, f);
+                }
+                runs.push(lead);
+            }
+            None => runs.push(run),
+        }
     }
     Some(runs)
 }
