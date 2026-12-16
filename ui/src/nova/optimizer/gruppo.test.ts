@@ -16,7 +16,8 @@
 // - gr.8 rev 2226: the answer even when not at zero (zero false), the passages across listed by length;
 //   rev 2227 (gr.6): passages across up to 2.5 mm each admitted (`admitted`), not at strict zero;
 // - gr.9 rev 2229 partFixed: a part's underlay right before its first visit, and again from visits and links;
-// - gr.10 (m's f.10, Pulse 8): an E on the outline off the last node: a last passage, the needle ends at E.
+// - gr.10 (m's f.10, Pulse 8): an E on the outline off the last node: a last passage, the needle ends at E;
+// - gr.11 rev 2233: between parts apart a jump with the ties (`partJumps`, `visit.jump`), never more than today's.
 
 import { check, done } from "../core/testkit";
 import { FLAG, type DesignObject, type StitchDocument, type Vec2 } from "../../types";
@@ -139,6 +140,20 @@ for (const [start, end] of [[[5, 0], [10, 10]], [[5, 0], [0, 10]], [[0, 10], [5,
   while (pl && i >= 0 && pl.flags[i] & FLAG.COMMANDS) i--;
   const q: Vec2 = pl && i >= 0 ? [pl.coords[2 * i], pl.coords[2 * i + 1]] : [NaN, NaN];
   check(!!r && d2(q, E) <= 0.05, `gr.10 E on the outline: the needle's last point there (${q.map((v) => v.toFixed(2))}; ${line(r)})`);
+}
+
+// gr.11 rev 2233 (Signor Poletti, the «i»): between two parts apart a jump with the ties, as today, never more than today
+{
+  const stemI = satin("stemI", 1, 0, 1, 8, 2), dot = satin("dot", 1, 10, 1, 12, 2);
+  const iDoc = docOf([stemI, dot]);
+  const today = [{ ...iDoc.objects[0], link: "jump" as const }, iDoc.objects[1]];
+  const r = groupRoute(iDoc, ["stemI", "dot"], eng, { before: today });
+  check(!!r && r.zero && r.partJumps === 1 && r.measure.jumps === 1 && r.measure.trims === 1 && r.spareTrims.length === 0 && r.before.jumps >= 1,
+    `gr.11 the «i»: at zero with one jump between stem and dot, one trim (${line(r)}; partJumps ${r?.partJumps}, today's jumps ${r?.before.jumps})`);
+  const again = r ? visitObjects(iDoc, r.visits, r.links) : [];
+  check(!!r && r.visits.filter((v) => v.jump).length === 1 && again.some((o) => o.link === "jump"), "gr.11 visitObjects keeps the jump (visit.jump)");
+  const noJump = groupRoute(iDoc, ["stemI", "dot"], eng, { before: [{ ...today[0], link: undefined, trimAfter: true }, today[1]] });
+  check(!!noJump && !noJump.zero, `gr.11 today without a jump (a trim there): the jump is one more than today, not at zero (${line(noJump)})`);
 }
 
 done("gruppo");
