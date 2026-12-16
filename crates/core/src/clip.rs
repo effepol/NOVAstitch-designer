@@ -292,14 +292,14 @@ pub fn fit_ring(ring: &[Point], accuracy: f64, corner_deg: f64) -> SubPath {
                 if let Some(prev) = nodes.last_mut() {
                     prev.o = Some([c1.x, c1.y]);
                 }
-                nodes.push(Node { p: [p.x, p.y], i: Some([c2p.x, c2p.y]), o: None });
+                nodes.push(Node { p: [p.x, p.y], i: Some([c2p.x, c2p.y]), o: None, corner: None });
             }
             PathEl::QuadTo(c, p) => {
                 let p0 = nodes.last().map(|n| n.p).unwrap_or([p.x, p.y]);
                 if let Some(prev) = nodes.last_mut() {
                     prev.o = Some([p0[0] + (c.x - p0[0]) * 2.0 / 3.0, p0[1] + (c.y - p0[1]) * 2.0 / 3.0]);
                 }
-                nodes.push(Node { p: [p.x, p.y], i: Some([p.x + (c.x - p.x) * 2.0 / 3.0, p.y + (c.y - p.y) * 2.0 / 3.0]), o: None });
+                nodes.push(Node { p: [p.x, p.y], i: Some([p.x + (c.x - p.x) * 2.0 / 3.0, p.y + (c.y - p.y) * 2.0 / 3.0]), o: None, corner: None });
             }
             PathEl::ClosePath => {}
         }

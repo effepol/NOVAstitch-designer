@@ -85,7 +85,18 @@ impl Engine {
 
     /// Runs of one object as drawn (without design options).
     pub fn object_runs(&mut self, doc: &Document, index: usize) -> Vec<Run> {
-        self.runs_for(&doc.objects[index], doc, None)
+        let obj = &doc.objects[index];
+        // NOVAstitch (module 0, contract rev 2185–2186): a passage along a line, in the line's holes
+        // (the line as drawn, without the plan's hints)
+        if let Some(link) = stitches::along::link_of(obj) {
+            if let Some((_, line)) = stitches::along::line_of(&doc.objects, link).filter(|(j, _)| *j != index) {
+                let line_runs = self.runs_for(line, doc, None);
+                if let Some(run) = stitches::along::along_holes(link, &line_runs) {
+                    return vec![run];
+                }
+            }
+        }
+        self.runs_for(obj, doc, None)
     }
 
     pub fn plan(&mut self, doc: &Document) -> StitchPlan {
@@ -122,6 +133,19 @@ impl Engine {
         let mut prev_obj: Option<usize> = None;
         // the object sewn last was a satin turned to end where this one starts
         let mut after_exit = false;
+        // NOVAstitch (module 0, contract rev 2185–2186, 2194): passages sewn in the holes of a line
+        // (`Object::along`): the lines they name, their runs once sewn in this plan, and the passages
+        // waiting for a line sewn after them (item, passage, line). A passage before its line is sewn
+        // on its own path first (where it ends is the hint for what follows), then put in the line's
+        // holes once the line is sewn; a passage after its line, at once.
+        let lines: Vec<usize> = doc
+            .objects
+            .iter()
+            .enumerate()
+            .filter_map(|(i, o)| stitches::along::link_of(o).and_then(|l| stitches::along::line_of(&doc.objects, l)).map(|(j, _)| j).filter(|&j| j != i))
+            .collect();
+        let mut line_runs: HashMap<usize, Vec<Run>> = HashMap::new();
+        let mut waiting: Vec<(usize, usize, usize)> = Vec::new();
         for i in 0..doc.objects.len() {
             if !doc.objects[i].visible {
                 continue;
@@ -145,13 +169,37 @@ impl Engine {
                 // kept as before: started near where the object before it ended
                 (entry, exit, if entry.is_none() && keep.contains(&i) { near } else { None })
             });
-            let runs: Vec<Run> = self.runs_linked(obj, doc, near, ends).into_iter().filter(|r| !r.is_empty()).collect();
+            let mut runs: Vec<Run> = self.runs_linked(obj, doc, near, ends).into_iter().filter(|r| !r.is_empty()).collect();
+            let link = stitches::along::link_of(obj).and_then(|l| stitches::along::line_of(&doc.objects, l).map(|(j, _)| (l, j))).filter(|(_, j)| *j != i);
+            let mut wait_for = None;
+            if let Some((l, j)) = link {
+                match line_runs.get(&j) {
+                    Some(lr) => {
+                        if let Some(run) = stitches::along::along_holes(l, lr) {
+                            runs = vec![run];
+                        }
+                    }
+                    None if j > i => wait_for = Some(j),
+                    None => {}
+                }
+            }
             if let Some(&(q, _)) = runs.last().and_then(|r| r.last()) {
                 prev = Some(q);
+            }
+            if lines.contains(&i) {
+                line_runs.insert(i, runs.clone());
+                for &(k, oi, _) in waiting.iter().filter(|w| w.2 == i) {
+                    if let Some(run) = doc.objects[oi].along.as_ref().and_then(|l| stitches::along::along_holes(l, &runs)) {
+                        items[k].1 = vec![run];
+                    }
+                }
             }
             if !runs.is_empty() {
                 after_exit = matches!(ends, Some((_, Some(_), _)));
                 prev_obj = Some(i);
+                if let Some(j) = wait_for {
+                    waiting.push((items.len(), i, j));
+                }
                 items.push((i, runs));
             }
         }
@@ -900,7 +948,7 @@ mod tests {
             lock: None,
             color_sort_index: None,
             link: None,
-            span: None,
+            span: None, along: None,
             visit_of: None,
         }
     }
@@ -1137,7 +1185,7 @@ mod trim_tests {
             lock: None,
             color_sort_index: None,
             link: None,
-            span: None,
+            span: None, along: None,
             visit_of: None,
         }
     }
