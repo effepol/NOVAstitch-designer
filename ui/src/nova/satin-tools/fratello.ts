@@ -74,7 +74,7 @@ export function brotherDoc(doc: StitchDocument, groupId: string, eng: StradaAEng
   const start = underlays.length ? lastPoint(underlays[underlays.length - 1]) : first.stitch.type !== "satin" ? (first.paths[0].nodes[0].p as Vec2) : undefined;
   const end = last.stitch.type !== "satin" ? lastPoint(last) : (g.end ?? undefined);
   const alone: StitchDocument = { ...doc, objects: today };
-  const r = wholePieces(alone, pieces.map((o) => o.id), eng, { ...(start ? { start } : {}), ...(end ? { end } : {}), ...search });
+  const r = wholePieces(alone, pieces.map((o) => o.id), eng, { ...(start ? { start } : {}), ...(end ? { end } : {}), ...search, before: today, fixed: underlays });
   if (!r) return null;
   // the group made again: the underlays first, then each piece after the link that reaches it, the last link to E
   const byId = new Map(pieces.map((o) => [o.id, o]));
