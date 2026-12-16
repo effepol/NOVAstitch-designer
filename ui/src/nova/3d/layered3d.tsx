@@ -4,13 +4,12 @@
 // section in the properties panel. From a satin column the core
 // (crates/core/src/stitches/layered3d.rs) makes 2 to 4 growing inner layers —
 // a core over two underlay layers and a contour, then wider layers — and the
-// final layer, the column itself; edges staggered by 0.3 mm. The inner layers
-// are sewn with the thread the operator chooses (baseThread); a metallic only
-// on the final layer.
+// final layer, the column itself; edges staggered by 0.3 mm.
+// NOVAstitch (module 0, contract rev 2166–2167, Signor Poletti): the whole piece in the
+// object's thread; the inner layers' thread (baseThread) is no longer offered here.
 
 import type { DesignObject, Layered3dParams, SatinParams, StitchParams, Thread } from "../../types";
 import { defaultSatin } from "../../lib/geometry";
-import { useStore } from "../../store";
 import { Num, Row, Slider } from "../../components/ui";
 import { registerStitchType, type StitchSectionProps } from "../core/stitchTypes";
 import { t } from "../core/i18n";
@@ -43,9 +42,7 @@ const icon = (
   </svg>
 );
 
-export function Layered3dSection({ o, up, threads }: StitchSectionProps & { threads?: Thread[] }) {
-  const docThreads = useStore((s) => s.doc.threads);
-  const list = threads ?? docThreads;
+export function Layered3dSection({ o, up }: StitchSectionProps & { threads?: Thread[] }) {
   const st = o.stitch as { type: "layered3d" } & Layered3dParams;
   const centreLine = o.paths.filter((p) => p.nodes.length >= 2).length === 1;
   return (
@@ -69,18 +66,6 @@ export function Layered3dSection({ o, up, threads }: StitchSectionProps & { thre
       </Row>
       <Row label={t("j.layered3d.shrinkPerLayer")} title={t("j.layered3d.shrinkPerLayer.title")}>
         <Num value={st.shrinkPerLayer} step={0.1} digits={2} min={0.6} max={3} unit="mm" onChange={(v) => up({ shrinkPerLayer: v })} />
-      </Row>
-      <Row label={t("j.layered3d.baseThread")} title={t("j.layered3d.baseThread.title")}>
-        <select className="select" style={{ width: "100%" }} data-nova-anchor="j.layered3d.baseThread" value={st.baseThread ?? ""} onChange={(e) => up({ baseThread: e.target.value || undefined })}>
-          <option value="">{t("j.layered3d.baseThread.same")}</option>
-          {list
-            .filter((th) => th.id !== o.thread)
-            .map((th) => (
-              <option key={th.id} value={th.id}>
-                {[th.name, th.brand, th.code].filter(Boolean).join(" · ")}
-              </option>
-            ))}
-        </select>
       </Row>
     </div>
   );
