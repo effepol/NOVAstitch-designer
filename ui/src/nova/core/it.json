@@ -132,5 +132,7 @@
   "core.importJump.range": "{n} oggetti hanno salto minimo da {min} a {max} mm. Allineare ai valori del disegno?",
   "core.importJump.note": "Allineati, seguono la sezione Macchina del disegno (rasafilo sui salti oltre {trim} mm).",
   "core.importJump.align": "Allinea",
-  "core.importJump.keep": "Tieni quelli del file"
+  "core.importJump.keep": "Tieni quelli del file",
+  "core.directions.far": "Punto a più di 2 mm dal bordo: la linea di direzione non è fatta",
+  "core.directions.back": "Punto a più di 2 mm dal bordo: il capo torna dov'era"
 }

@@ -132,5 +132,7 @@
   "core.importJump.range": "{n} objects have a minimum jump from {min} to {max} mm. Align them with the design's values?",
   "core.importJump.note": "Aligned, they follow the design's Machine section (trim jumps over {trim} mm).",
   "core.importJump.align": "Align",
-  "core.importJump.keep": "Keep the file's"
+  "core.importJump.keep": "Keep the file's",
+  "core.directions.far": "Point more than 2 mm from the edge: the direction line is not made",
+  "core.directions.back": "Point more than 2 mm from the edge: the end goes back"
 }
