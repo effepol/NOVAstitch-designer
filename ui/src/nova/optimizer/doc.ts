@@ -117,13 +117,18 @@ export function machineOf(doc: StitchDocument): Required<Machine> {
 /** A passage the optimizer added. */
 export const isPassage = (o: DesignObject): boolean => /-rp\d+$/.test(o.id);
 
-/** Ids of the connections the optimizer leaves out and makes again; and the groups' contour underlays (kept). */
+/**
+ * Ids of the connections the optimizer leaves out and makes again; the groups' contour underlays (kept, sewn first);
+ * and the contour underlays of the parts standing apart (kept, each sewn just before its part: m's rev 2187-2188).
+ */
 export function linksOf(doc: StitchDocument): {
   links: Set<string>;
   underlays: Set<string>;
+  partUnderlays: Set<string>;
 } {
   const links = new Set<string>();
   const underlays = new Set<string>();
+  const partUnderlays = new Set<string>();
   for (const o of doc.objects)
     if (isPassage(o) || (o.text && isLetterLink(o))) links.add(o.id);
   for (const g of doc.nova?.splitGroups ?? []) {
@@ -131,10 +136,12 @@ export function linksOf(doc: StitchDocument): {
     // rev 2151: the group's contour underlay is the object m's groupGraph names (from the group's contourUnderlayId,
     // or by its shape in a group made before it), not one found here by its first point
     const under = gg?.underlay?.id ?? null;
-    for (const id of g.linkIds) if (id !== under) links.add(id);
+    // rev 2187-2188: a part's contour underlay is in linkIds during the passage; it is not a connection
+    for (const u of gg?.partUnderlays ?? []) partUnderlays.add(u.id);
+    for (const id of g.linkIds) if (id !== under && !partUnderlays.has(id)) links.add(id);
     if (under) underlays.add(under);
   }
-  return { links, underlays };
+  return { links, underlays, partUnderlays };
 }
 
 // --- pieces --------------------------------------------------------------------------------------------
