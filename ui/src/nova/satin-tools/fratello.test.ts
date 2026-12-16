@@ -32,7 +32,7 @@ import { runCommand } from "../core/commands";
 import { readProject } from "../format/read";
 import { measurePlan, unsewn } from "../optimizer/planMeasure";
 import { overAlong, runsAlong, wayUnder } from "../optimizer/nelVerso";
-import { ACROSS_MAX, TOUCH } from "../optimizer/gruppo";
+import { ACROSS_MAX, TOUCH, zeroAlong, type GroupMeasure } from "../optimizer/gruppo";
 import { netSide, neverWorse, type NetSide } from "../optimizer/maiPeggio";
 import { planWith } from "../optimizer/stradaAEngine";
 import { machineOf, overMaxOf } from "../optimizer/doc";
@@ -160,6 +160,12 @@ const zeroOk = (n: Measure, jumps: number, spare = 0, rule: Rule = RULE) =>
   (n.fillPieces ?? 0) === 0 &&
   (rule.sparse || (n.sparse ?? 0) <= ZERO) &&
   n.other <= ZERO;
+/** The measure as module r's GroupMeasure, for its rule of zero (zeroAlong: spare trims, passages across, and since
+ *  rev 2233 the jumps allowed between parts apart, its fourth argument). */
+const asGroup = (n: Measure): GroupMeasure => ({ ...n, overAlong: n.along, overAlongPieces: 0, other: n.other, across: n.across });
+/** Rev 2233: the rule of zero as r's zeroAlong, strict or with the short passages across (ACROSS_MAX) admitted. */
+const zeroRule = (n: Measure, jumps: number, spare = 0) =>
+  zeroAlong(asGroup(n), spare, 0, jumps) || zeroAlong(asGroup(n), spare, ACROSS_MAX, jumps);
 /** Rev 2227: the passages over the sewing across longer than ACROSS_MAX (their sum, mm). */
 const longAcrossOf = (n: Measure) => n.across.reduce((x, l) => x + (l > ACROSS_MAX ? l : 0), 0);
 /** Rev 2227: the rule of zero with the short passages across admitted (each up to ACROSS_MAX). */
@@ -301,8 +307,9 @@ for (const b of benches) {
   const spare = spareTrims(today);
   const jumps = spare ? was.jumps : 0;
   if (spare) console.log(`     ${b.name}: ${spare} rasafili di riserva ammessi`);
-  const zero = zeroOk(now, jumps, spare) || admittedOk(now, jumps, spare);
-  if (zero && !zeroOk(now, jumps, spare)) console.log(`     ${b.name}: a zero con passaggi corti di traverso (${now.across.map((l) => l.toFixed(2)).join(", ")} mm)`);
+  const zero = zeroRule(now, jumps, spare);
+  check(zero === (zeroOk(now, jumps, spare) || admittedOk(now, jumps, spare)), `f.1 ${b.name}: r's zeroAlong and the test's rule agree`);
+  if (zero && !zeroAlong(asGroup(now), spare, 0, jumps)) console.log(`     ${b.name}: a zero con passaggi corti di traverso (${now.across.map((l) => l.toFixed(2)).join(", ")} mm)`);
   // rev 2226: zero is the aim; a route not at zero but better than today's in every number is taken, not an error
   const taken = route(mine) !== route(today);
   const better = betterThan(was, now);
@@ -368,7 +375,7 @@ for (const b of benches) {
     if (!p || p.blocked.length) continue;
     const mine = brotherDoc(p.doc, groupOf(p.doc).id, eng) ?? p.doc;
     const now = measure(mine);
-    check(zeroOk(now, 0, spareTrims(p.doc)), `f.10 ${c.name}: at zero (${show(now)}; oggi ${show(measure(p.doc))})`);
+    check(zeroRule(now, 0, spareTrims(p.doc)), `f.10 ${c.name}: at zero (${show(now)}; oggi ${show(measure(p.doc))})`);
     // where the sewing starts and ends: S, E (the group's first and last needle points)
     const objs = alone(mine);
     const pl = planWith(engine, { ...mine, objects: objs });
