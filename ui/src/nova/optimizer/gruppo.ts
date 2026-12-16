@@ -47,6 +47,9 @@ export interface GroupRouteParams {
   reduced?: boolean;
   /** The full map's mm between nodes along a column (absent: 1; BIG_STEP in the last try). */
   step?: number;
+  /** Rev 2227: the reference already measured (groupMeasure of `before`, same overMax and along): not measured again
+   *  (today's route of a tribal took 2 s of the metro). */
+  beforeMeasure?: GroupMeasure;
   /** Rev 2226: the answer is always given (`zero` tells whether it keeps to the rule); kept for the callers of before. */
   always?: boolean;
 }
@@ -68,8 +71,8 @@ export interface GroupRouteResult {
   objects: DesignObject[];
   /** The group alone on the real plan, `fixed` first (the net's numbers), its over split along / other (strada P). */
   measure: GroupMeasure;
-  /** The reference, the same way. */
-  before: GroupMeasure;
+  /** The reference, the same way (rev 2227: measured when first read, unless given as `beforeMeasure`). */
+  readonly before: GroupMeasure;
   /** The rule of zero kept and not worse than `before`. */
   zero: boolean;
   /** Rev 2227: the rule of zero with the passages across the sewing up to ACROSS_MAX mm each allowed (`zero` or short
@@ -146,6 +149,20 @@ export const longAcross = (n: GroupMeasure, max = ACROSS_MAX): number => n.acros
  *  the over in sight too); the rest as overOk, no piece beyond the limit. */
 const judged = (n: GroupMeasure): NetSide => ({ ...n, sight: Math.max(0, n.sight - n.overAlong), pieces: 0, piecesLen: 0, overOk: n.other });
 
+/** Rev 2227: a group's objects (`fixed` first) on the real plan, as groupRoute measures them (its `before` and `measure`):
+ *  for the caller that has today's route measured once, to give it as `beforeMeasure`. */
+export function groupMeasure(doc: StitchDocument, objects: DesignObject[], eng: StradaAEngine, p: Pick<GroupRouteParams, "overMax" | "along"> = {}): GroupMeasure {
+  return measured(doc, objects, eng, p).measure;
+}
+
+function measured(doc: StitchDocument, objs: DesignObject[], eng: StradaAEngine, p: Pick<GroupRouteParams, "overMax" | "along">) {
+  const rule = p.along === undefined ? ALONG : p.along;
+  const limits = { overMax: p.overMax ?? overMaxOf(doc), sewThrough: machineOf(doc).sewThrough, bySeg: true };
+  const plan = planWith(eng, { ...doc, objects: objs }), m = measurePlan(objs, plan, limits), n = netSide(m);
+  const measure: GroupMeasure = { ...n, ...(rule ? overAlong(objs, plan, m, n, rule) : { overAlong: 0, overAlongPieces: 0, other: n.piecesLen + n.overOk + (n.pieces ? 1 : 0), across: [] }) };
+  return { plan, m, measure };
+}
+
 const isVisit = (o: DesignObject): o is DesignObject & { visitOf: string; span: NonNullable<DesignObject["span"]> } => !!o.visitOf && !!o.span;
 const isPassage = (o: DesignObject) => /-rp\d+$/.test(o.id) && o.stitch.type === "running";
 
@@ -169,14 +186,13 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
   const planOf = (d: StitchDocument) => planWith(eng, d);
   const rule = p.along === undefined ? ALONG : p.along;
   const passes = p.passes ?? 2;
-  const limits = { overMax: p.overMax ?? overMaxOf(doc), sewThrough: machineOf(doc).sewThrough, bySeg: true };
   let lastPlan: { plan: ReturnType<typeof planWith>; m: ReturnType<typeof measurePlan> } | null = null;
   const measureOf = (objs: DesignObject[]): GroupMeasure => {
-    const plan = planWith(eng, { ...doc, objects: objs }), m = measurePlan(objs, plan, limits), n = netSide(m);
-    lastPlan = { plan, m };
-    return { ...n, ...(rule ? overAlong(objs, plan, m, n, rule) : { overAlong: 0, overAlongPieces: 0, other: n.piecesLen + n.overOk + (n.pieces ? 1 : 0), across: [] }) };
+    const r = measured(doc, objs, eng, p);
+    lastPlan = r;
+    return r.measure;
   };
-  let before: GroupMeasure | null = null;
+  let before: GroupMeasure | null = p.beforeMeasure ?? null;
   const beforeOf = () => (before ??= measureOf(p.before ?? [...fixed, ...pieces]));
   // the map reduced first (rev 2222); a route not at zero there, the full map (a node every STEP: the hidden ways
   // between a column's end and a neighbour's middle the reduced map has not), at most `passes` visits all the same
@@ -211,9 +227,11 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
     const extra = [...per.values()].reduce((x, v) => x + Math.max(0, v - passes), 0);
     const trims = routeTrims(objects), spare = trims.filter((t) => part.has(t.from) && part.has(t.to) && part.get(t.from) !== part.get(t.to));
     // every trim but the last a spare one; the judge's trims less the spare ones (the reference has none)
-    const notWorse = neverWorse(judged(beforeOf()), { ...judged(measure), trims: measure.trims - spare.length }).why !== "worse";
-    const zero = !extra && spare.length === trims.length && zeroAlong(measure, spare.length) && notWorse;
-    const admitted = !extra && spare.length === trims.length && zeroAlong(measure, spare.length, ACROSS_MAX) && notWorse;
+    // the reference measured only for a route that keeps the rule (rev 2227: 2 s on a tribal's today)
+    const notWorse = () => neverWorse(judged(beforeOf()), { ...judged(measure), trims: measure.trims - spare.length }).why !== "worse";
+    const ruled = !extra && spare.length === trims.length;
+    const admitted = ruled && zeroAlong(measure, spare.length, ACROSS_MAX) && notWorse();
+    const zero = ruled && zeroAlong(measure, spare.length) && notWorse();
     // rev 2226, the order of preference: hidden, over along, a short passage across the sewing, only last a spare trim
     // (the bare thread in sight before all of them): a spare trim never instead of a short passage across
     // rev 2227: a passage across longer than ACROSS_MAX next to the bare thread, before the spare trims
@@ -226,7 +244,8 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
   // rev 2226: the answer even when not at zero, with its measures (m takes it when better than today)
   if (!best) return null;
   const { visits, links } = readVisits(best.objects);
-  return { visits, links, objects: best.objects, measure: best.measure, before: beforeOf(), zero: best.zero, admitted: best.admitted, spareTrims: best.spare, ms: Date.now() - t0 };
+  const out = { visits, links, objects: best.objects, measure: best.measure, zero: best.zero, admitted: best.admitted, spareTrims: best.spare, ms: Date.now() - t0 };
+  return Object.defineProperty(out, "before", { get: beforeOf, enumerable: true }) as GroupRouteResult;
 }
 
 /**
