@@ -203,6 +203,7 @@
   "p.tool.nodes_radius_skipped": "{n} angoli non raccordati: tratti troppo corti o linea dritta.",
   "p.tool.nodes_left_hoop": "«{name}» ora esce dal telaio.",
   "p.tool.order_place_too_big": "Il posto {place} non c'è: per questi oggetti l'ultimo posto è {last}.",
+  "p.tool.order_optimized": "Disegno ottimizzato: per cambiare l'ordine serve De-ottimizza, che l'utente deve confermare. Chiedi all'utente se vuole De-ottimizzare: non farlo da solo. Niente è stato cambiato.",
   "p.tool.optimize_ask_user.optimize": "Ottimizza cambia l'ordine di tutto il disegno: chiedi prima all'utente se vuole farlo, e chiama di nuovo con user_confirmed: true solo dopo il suo sì.",
   "p.tool.optimize_ask_user.unoptimize": "De-ottimizza cambia tutto il disegno: chiedi prima all'utente se vuole farlo, e chiama di nuovo con user_confirmed: true solo dopo il suo sì.",
   "p.tool.optimize_finished": "Hai finito il disegno? Ottimizza va fatto a disegno finito e cambia tutto l'ordine; per cambiarlo dopo si usa De-ottimizza. Chiedilo all'utente.",

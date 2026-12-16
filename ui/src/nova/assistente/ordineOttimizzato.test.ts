@@ -1,0 +1,115 @@
+// Module p: set_order on an optimized design (0's block in b.reorder, PR 4 commit 491331e). On module b's small
+// bench design «12-misto» (core/sequenza-pr4), optimized for real through optimize_order (r's commands, Strada A in
+// a stand-in Worker, as ottimizza.test.ts):
+//  o.1 before Ottimizza: set_order moves the objects as always
+//  o.2 optimized: a move of one of Ottimizza's pieces (-vN, -rpN, -rzN) is refused «optimized», with the message
+//      «Disegno ottimizzato: per cambiare l'ordine serve De-ottimizza, che l'utente deve confermare»; the design as
+//      it was, no Undo step, no window: the model does not run De-ottimizza by itself
+//  o.3 an object put between two pieces: refused the same way
+//  o.4 a place it is already in: no step, changed false, no refusal
+//  o.5 after De-ottimizza (the user's yes, optimize_order unoptimize): set_order moves the objects again
+
+import { check, done } from "../core/testkit";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import type { StitchDocument } from "../../types";
+import { useStore } from "../../store";
+import { readProject } from "../format/read";
+import { setConfirmWholeOpener, type WholeAction } from "../core/confirmWhole";
+import { setLanguage } from "../core/i18n";
+import { installFilumCommands } from "../core/filumCommands";
+import { registerSequenceCommands } from "../sequence/commands";
+import { initSync, StitchEngine } from "../../wasm/pkg/filum_wasm";
+import { stradaAAnswer, type StradaAEngine } from "../optimizer/stradaAEngine";
+import { install as installOptimizer } from "../optimizer/install";
+import { designOptimized } from "../optimizer/deoptimize";
+import { handleRequest, type Gate, type WindowReply } from "./bridge";
+import { installTools } from "./install";
+
+initSync({ module: readFileSync(path.join(process.cwd(), "src", "wasm", "pkg", "filum_wasm_bg.wasm")) });
+const eng = new StitchEngine() as unknown as StradaAEngine;
+class StandIn {
+  onmessage: ((e: { data: unknown }) => void) | null = null;
+  onerror: ((e: { message: string }) => void) | null = null;
+  constructor(public url: URL | string) {}
+  postMessage(data: { doc: StitchDocument; params: object }) {
+    setTimeout(() => this.onmessage?.({ data: stradaAAnswer(eng, data) }), 0);
+  }
+  terminate() {}
+}
+(globalThis as unknown as { Worker: unknown }).Worker = StandIn;
+useStore.setState({ toast: () => undefined } as never);
+const confirms: WholeAction[] = [];
+setConfirmWholeOpener(async (action) => {
+  confirms.push(action);
+  return "confirmed";
+});
+
+const FILE = path.join(process.cwd(), "src", "nova", "core", "sequenza-pr4", "12-misto.nsd");
+const s = () => useStore.getState();
+const ids = (d: StitchDocument = s().doc) => d.objects.map((o) => o.id);
+const piece = (id: string) => /-(v|rp|rz)\d+$/.test(id);
+
+void (async () => {
+  setLanguage("it");
+  installFilumCommands();
+  registerSequenceCommands();
+  installOptimizer();
+  installTools();
+  const chat: Gate = { switchOn: () => true, askConsent: async () => true, dragging: () => false, inProgram: true };
+  let n = 0;
+  const call = (tool: string, args: Record<string, unknown>) => handleRequest({ id: ++n, tool, args }, chat);
+  const res = (r: WindowReply) => (r.ok ? (r.result as Record<string, any>) : null);
+  const why = (r: WindowReply) => (r.ok ? `ok ${JSON.stringify((r.result as any).order?.map((x: any) => x.id))}` : `${r.code}: ${r.reason}`);
+  const blocked = (r: WindowReply) =>
+    !r.ok && r.code === "optimized" && r.field === "ids" && r.reason.includes("Disegno ottimizzato: per cambiare l'ordine serve De-ottimizza, che l'utente deve confermare");
+
+  const before = readProject("12-misto.nsd", readFileSync(FILE)).doc;
+  s().setDoc(before);
+  s().set({ past: [], future: [], selection: [] });
+
+  // o.1
+  const first = ids();
+  let r = await call("set_order", { ids: [first[first.length - 1]], place: 1 });
+  check(res(r)?.changed === true && ids()[0] === first[first.length - 1], `o.1 12-misto not optimized: set_order moves as always (${why(r)})`);
+  s().undo();
+  check(ids().join() === first.join(), "    Undo: the order of the file");
+
+  // optimized for real, with the user's yes
+  r = await call("optimize_order", { action: "optimize", user_confirmed: true, design_finished: true });
+  const opt = s().doc;
+  check(res(r)?.changed === true && designOptimized(opt) && ids(opt).some(piece), `12-misto optimized by Ottimizza: its pieces ${ids(opt).filter(piece).join(" ")}`);
+  confirms.length = 0;
+  const steps = s().past.length;
+
+  // o.2: a piece of Ottimizza moved, first to the end and then to the start
+  const order = ids(opt);
+  const p = order.find(piece)!;
+  for (const place of [order.length, 1]) {
+    if (order.indexOf(p) === place - 1) continue;
+    r = await call("set_order", { ids: [p], place });
+    check(blocked(r) && s().doc === opt && s().past.length === steps && confirms.length === 0 && designOptimized(s().doc), `o.2 the piece ${p} to place ${place}: refused «optimized», the design as it was, no step, no window (${why(r)})`);
+  }
+  check(!r.ok && /non farlo da solo/.test(r.reason) && /Niente è stato cambiato/.test(r.reason), "    the message says to ask the user, not to do it alone");
+
+  // o.3: an object between two pieces (the first object that is no piece, or a piece, between the first two pieces)
+  const at = order.findIndex((id, i) => i > 0 && piece(id) && piece(order[i - 1]));
+  const other = order.find((id, i) => i !== at && i !== at - 1)!;
+  if (at > 0) {
+    r = await call("set_order", { ids: [other], place: at + (order.indexOf(other) < at ? 0 : 1) });
+    check(blocked(r) && s().doc === opt && s().past.length === steps, `o.3 ${other} put between ${order[at - 1]} and ${order[at]}: refused the same way (${why(r)})`);
+  } else check(false, "o.3 12-misto optimized has two pieces next to each other");
+
+  // o.4: where it already is
+  r = await call("set_order", { ids: [order[0]], place: 1 });
+  check(res(r)?.changed === false && s().doc === opt && s().past.length === steps, `o.4 already in place: changed false, no step (${why(r)})`);
+
+  // o.5: De-ottimizza with the user's yes, then the order changes again
+  r = await call("optimize_order", { action: "unoptimize", user_confirmed: true });
+  check(res(r)?.changed === true && !designOptimized(s().doc) && confirms.includes("deoptimize"), "o.5 De-ottimizza with the user's yes: the design before");
+  const back = ids();
+  r = await call("set_order", { ids: [back[back.length - 1]], place: 1 });
+  check(res(r)?.changed === true && ids()[0] === back[back.length - 1], `    set_order moves the objects again (${why(r)})`);
+
+  done("assistente/ordineOttimizzato");
+})();

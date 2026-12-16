@@ -233,7 +233,7 @@ A picture of the design as it is now, as it will be sewn (the engine's stitches,
 
 Dove: programma aperto, assistente acceso.
 
-Move objects in the sewing order (the order of objects in read_design, first sewn first). The objects ids, kept in their order, go so that the first lands at place (1 = sewn first; past the end = last). One Undo step; already in place: no step, changed false. Answers the whole order.
+Move objects in the sewing order (the order of objects in read_design, first sewn first). The objects ids, kept in their order, go so that the first lands at place (1 = sewn first; past the end: refused with the last place). One Undo step; already in place: no step, changed false. Answers the whole order. On an optimized design («Ottimizza disegno») a move that touches its pieces is refused (optimized): tell the user that changing the order needs De-optimize, and run it (optimize_order, unoptimize) only if the user says so.
 
 | Parametro | Tipo | Obbligatorio | Limiti e valori | Descrizione |
 |---|---|---|---|---|
