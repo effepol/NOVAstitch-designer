@@ -144,5 +144,6 @@
   "core.progress.estimating": "Time left: estimating",
   "core.progress.done": "Optimised in {time}",
   "core.anyway.noneTime": "No improvement found · {time}",
-  "core.sequence.optimized": "Split by Optimise into {n} stretches"
+  "core.sequence.optimized": "Split by Optimise into {n} stretches",
+  "core.sequence.locked": "Optimised design: to change the order, De-optimise first"
 }

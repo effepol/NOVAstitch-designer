@@ -144,5 +144,6 @@
   "core.progress.estimating": "Tempo restante: stima in corso",
   "core.progress.done": "Ottimizzato in {time}",
   "core.anyway.noneTime": "Nessun miglioramento trovato · {time}",
-  "core.sequence.optimized": "Diviso da Ottimizza in {n} tratti"
+  "core.sequence.optimized": "Diviso da Ottimizza in {n} tratti",
+  "core.sequence.locked": "Disegno ottimizzato: per cambiare l'ordine, De-ottimizza prima"
 }

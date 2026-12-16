@@ -2,10 +2,15 @@
 // one row for every original object, its name, in the place of its first visit. The pieces Ottimizza made have no
 // row of their own: the visits (visitOf, id «<original>-vN»), the passages («<original>-rpN») and the sparse satins
 // («<original>-rzN»); a click on the row selects them all (the row's ids). The row has a small «optimized» mark,
-// «Diviso da Ottimizza in N tratti». The document does not change: only what the Sequence shows.
+// «Diviso da Ottimizza in N tratti» (more than one visit). The document does not change: only what the Sequence shows.
+// A row with Ottimizza's pieces keeps Ottimizza's order (16/12): no dragging and no change of its connection here; the
+// attempt shows «Disegno ottimizzato: per cambiare l'ordine, De-ottimizza prima» with the «De-optimise» button.
 
 import type { DesignObject, StitchDocument } from "../../types";
+import type { MenuItem } from "../../components/menuModel";
 import type { PanelRow, SequenceRow } from "../sequence/rows";
+import { t } from "./i18n";
+import { deoptimizeFor } from "./optimizeButton";
 
 /** A row of the Sequence, with the number of stretches Ottimizza split its object into (none: not split). */
 export type OptimizedRow = SequenceRow & { optimized?: number };
@@ -75,4 +80,21 @@ export function joinOptimized(doc: StitchDocument, rows: PanelRow[], rowOf: (doc
     out.push({ ...r, key: row.key, row });
   }
   return out;
+}
+
+/** Whether some of these objects were made by Ottimizza: a visit, a passage or a sparse satin. */
+export function hasOptimizerPieces(doc: StitchDocument, ids: readonly string[]): boolean {
+  const owners = ownersOf(doc);
+  return ids.some((id) => (owners.get(id) ?? id) !== id);
+}
+
+/** A row with Ottimizza's pieces: the order and the connection stay Ottimizza's. The notice (a disabled line) and
+ *  «De-optimise» when module r has it for this design; null on any other row. */
+export function orderLockedNotice(doc: StitchDocument, ids: readonly string[]): MenuItem[] | null {
+  if (!hasOptimizerPieces(doc, ids)) return null;
+  const de = deoptimizeFor(doc);
+  return [
+    { label: t("core.sequence.locked"), disabled: true, nova: "core" },
+    ...(de ? [{ label: t("core.deoptimize.button"), nova: "core", run: () => void de.run().catch((e) => console.error("nova: De-optimise failed", e)) }] : []),
+  ];
 }
