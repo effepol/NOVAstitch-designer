@@ -105,6 +105,12 @@ export interface StradaAParams {
    * sparse satin; `start` and `end` at the nearest end of a piece. Absent or false: as «Ottimizza disegno».
    */
   whole?: boolean;
+  /**
+   * Contract rev 2221–2222 (m's «fratello minore», strada P): the map reduced. A column has nodes only where it may be
+   * cut: its ends, the T junctions, the joints, the contacts (where two columns' rails come within «Cucitura dritta»,
+   * rev 2046), the start and the end; not every STEP. Absent or false: as «Ottimizza disegno».
+   */
+  reduced?: boolean;
   /** The columns' centre lines (the engine's, from optimizeDesignA with the engine): absent, the study's. */
   centres?: Centres;
   /**
@@ -558,7 +564,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     for (let q = 1; q < e.pl.length; q++) {
       len += d2(e.pl[q], e.pl[q - 1]); acc.push(e.pl[q]);
       const last = q === e.pl.length - 1;
-      if (last || (!p.whole && len >= STEP)) {
+      if (last || (!p.whole && !p.reduced && len >= STEP)) {
         const v = last ? e.v! : nodes.push({ p: e.pl[q] }) - 1;
         segs.push({ sid: segs.length, u: prev, v, w: len, pl: acc, col: e.id, kind: "satin" });
         prev = v; acc = [e.pl[q]]; len = 0;
@@ -606,10 +612,31 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   // where the distance is measured. Against a later column, its whole rails (as case 6). Rev 2219: not for whole pieces
   if (!p.whole) {
     const bbOf = (P: Vec2[]) => P.reduce<[number, number, number, number]>((b, q) => [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[0]), Math.max(b[3], q[1])], [Infinity, Infinity, -Infinity, -Infinity]);
+    // rev 2222 (time): only the nearest pair within TRIM counts, so a segment whose box (grown by the best distance so
+    // far, at most TRIM) does not hold the point is skipped: the same pair as trying them all, without the far ones
+    const segBoxes = new Map<Vec2[], Float64Array>();
+    const boxesOf = (Q: Vec2[]) => {
+      let b = segBoxes.get(Q);
+      if (!b) {
+        b = new Float64Array(Math.max(0, Q.length - 1) * 4);
+        for (let i = 1; i < Q.length; i++) { const p = Q[i - 1], q = Q[i], k = (i - 1) * 4; b[k] = Math.min(p[0], q[0]); b[k + 1] = Math.min(p[1], q[1]); b[k + 2] = Math.max(p[0], q[0]); b[k + 3] = Math.max(p[1], q[1]); }
+        segBoxes.set(Q, b);
+      }
+      return b;
+    };
     const near2 = (P: Vec2[], Q: Vec2[]) => {
       let d = Infinity, a: Vec2 = P[0], b: Vec2 = Q[0];
-      for (const x of P) for (let i = 1; i < Q.length; i++) { const r = proj(x, [Q[i - 1], Q[i]]), dd = d2(x, r); if (dd < d) (d = dd), (a = x), (b = r); }
-      for (const y of Q) for (let i = 1; i < P.length; i++) { const r = proj(y, [P[i - 1], P[i]]), dd = d2(y, r); if (dd < d) (d = dd), (a = r), (b = y); }
+      const bq = boxesOf(Q), bp = boxesOf(P);
+      for (const x of P) for (let i = 1; i < Q.length; i++) {
+        const k = (i - 1) * 4, m = Math.min(d, TRIM);
+        if (x[0] < bq[k] - m || x[0] > bq[k + 2] + m || x[1] < bq[k + 1] - m || x[1] > bq[k + 3] + m) continue;
+        const r = proj(x, [Q[i - 1], Q[i]]), dd = d2(x, r); if (dd < d) (d = dd), (a = x), (b = r);
+      }
+      for (const y of Q) for (let i = 1; i < P.length; i++) {
+        const k = (i - 1) * 4, m = Math.min(d, TRIM);
+        if (y[0] < bp[k] - m || y[0] > bp[k + 2] + m || y[1] < bp[k + 1] - m || y[1] > bp[k + 3] + m) continue;
+        const r = proj(y, [P[i - 1], P[i]]), dd = d2(y, r); if (dd < d) (d = dd), (a = r), (b = y);
+      }
       return { d, a, b };
     };
     const own = satins.filter((o) => known.has(o.id)).flatMap((o) => { const r = rails(o); return r ? [{ id: o.id, r, bb: bbOf([...r[0], ...r[1]]), own: true }] : []; });
