@@ -83,8 +83,8 @@ export const BIG = 10;
 /** A spare trim: from column `from` (the thread at `a`) to column `to` (at `b`). */
 export interface SpareTrim { from: string; to: string; a: Vec2; b: Vec2 }
 
-/** Rev 2224: two columns touch when their outlines come this near (mm, the metro's edge). */
-export const TOUCH = 0.2;
+/** Rev 2224: two columns touch when their outlines come this near (mm, as m's test: 0.1, the puntino of the «i» 2 mm off its stem is a part of its own). */
+export const TOUCH = 0.1;
 const segSeg = (p: Vec2, q: Vec2, r: Vec2, t: Vec2) => {
   const cr = (a: Vec2, b: Vec2, c: Vec2) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
   if (cr(p, q, r) * cr(p, q, t) < 0 && cr(r, t, p) * cr(r, t, q) < 0) return 0;
