@@ -28,13 +28,16 @@ import { registerSatinToolCommands } from "./commands";
 import { groupPlan } from "./group";
 import { applySplit, clearSplitMemory, regionsOf, type Line } from "./split";
 import { cornerTypes } from "./corners";
-import { setBrother } from "./fratello";
+import { brotherDoc } from "./fratello";
+import { brotherWatch } from "./fratelloWatch";
+import type { StradaAEngine } from "../optimizer/stradaAEngine";
 import tribal from "./tribal.json";
 import lettere from "./fratello-lettere.json";
 import "./texts";
 
 initSync({ module: readFileSync(path.join(process.cwd(), "src", "wasm", "pkg", "filum_wasm_bg.wasm")) });
 const engine = new StitchEngine();
+const eng = engine as unknown as StradaAEngine;
 const off = registerSatinToolCommands();
 const s = () => useStore.getState();
 
@@ -72,10 +75,10 @@ check(benches.length === 13, `the bench's 13 groups are here (${benches.map((b) 
 const groupOf = (d: StitchDocument): SplitGroup => d.nova!.splitGroups![0];
 /** The group made again, with the brother (on) or with today's sequence (off). */
 const make = (d: StitchDocument, on: boolean, over: { piecesOnly?: boolean } = {}): StitchDocument | null => {
-  setBrother(on);
   const p = groupPlan(d, groupOf(d), over);
-  setBrother(true);
-  return p && !p.blocked.length ? p.doc : null;
+  if (!p || p.blocked.length) return null;
+  // the brother follows today's making (off the main thread in the app, sync here with the engine at hand)
+  return on && !over.piecesOnly ? (brotherDoc(p.doc, groupOf(p.doc).id, eng) ?? p.doc) : p.doc;
 };
 const alone = (d: StitchDocument): DesignObject[] => {
   const g = groupOf(d);
@@ -159,18 +162,49 @@ for (const b of benches) {
   check(tOn - tOff <= ceiling, `f.7 ${b.name}: the brother adds at most ${ceiling} ms to Enter (${tOn - tOff} ms)`);
 }
 
-// --- f.8 one undo step ---------------------------------------------------------------------------------------------
-{
-  const d = (lettere as unknown as Record<string, StitchDocument>)["07-lettera-k"];
+// --- f.8 in the app: the command at once, the brother after, one undo step -------------------------------------------
+void (async () => {
+  const waits: Promise<void>[] = [];
+  const stop = brotherWatch((d, g) => Promise.resolve(brotherDoc(d, g, eng)), (p) => waits.push(p));
+  // the «t» of the bench: the brother takes it to zero
+  const d = (lettere as unknown as Record<string, StitchDocument>)["09-lettera-t"];
+  // opened as loadDoc opens a design: set, then the undo list emptied
   s().setDoc(d);
+  s().set({ past: [], future: [] });
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+  await tick();
+  check(waits.length === 0, "f.8 a design opened starts nothing");
   const before = s().doc, past = s().past.length;
   const g = groupOf(before);
-  const src = g.source.paths[0].nodes;
-  runCommand("m.split.setEnds", { group: g.id, start: src[0].p, end: src[Math.floor(src.length / 2)].p });
-  check(s().doc !== before && s().past.length === past + 1, "f.8 a new start and end: the group made again, one step");
+  runCommand("m.split.edit", { group: g.id, cuts: g.cuts, rungs: g.rungs });
+  const madeToday = s().doc;
+  check(madeToday !== before && s().past.length === past + 1, "f.8 the group made again at once (today's route), one step");
+  await tick();
+  await Promise.all(waits);
+  check(waits.length === 1 && s().doc !== madeToday && s().past.length === past + 1, "f.8 the brother's route takes its place, in the same step");
+  const was = measure(madeToday), now = measure(s().doc);
+  check(zeroOk(now, 0) && !zeroOk(was, 0), `f.8 the group at zero after the brother (${show(was)} → ${show(now)})`);
+  check(pieces(s().doc) === pieces(madeToday) && record(s().doc) === record(madeToday), "f.8 the same pieces and record");
   s().undo();
   check(s().doc === before, "f.8 one undo brings the group back as it was");
-}
-
-off();
-done("Fratello minore: il percorso interno dei gruppi Dividi e dirigi (rev 2219)");
+  await tick();
+  check(waits.length === 1, "f.8 the undo starts nothing");
+  s().redo();
+  await tick();
+  check(waits.length === 1 && zeroOk(measure(s().doc), 0), "f.8 the redo brings the brother's route back, and starts nothing");
+  // the group changed while the brother worked: its answer is dropped
+  const releases: (() => void)[] = [];
+  const late: Promise<void>[] = [];
+  stop();
+  const stop2 = brotherWatch((dd, gg) => new Promise((ok) => void releases.push(() => ok(brotherDoc(dd, gg, eng)))), (p) => late.push(p));
+  runCommand("m.split.edit", { group: g.id, cuts: g.cuts, rungs: g.rungs });
+  runCommand("m.split.edit", { group: g.id, cuts: g.cuts, rungs: [] });
+  const changed = s().doc;
+  await tick();
+  releases.forEach((r) => r());
+  await Promise.all(late);
+  check(s().doc === changed || pieces(s().doc) === pieces(changed), "f.8 an answer for a group changed meanwhile is dropped");
+  stop2();
+  off();
+  done("Fratello minore: il percorso interno dei gruppi Dividi e dirigi (rev 2219)");
+})();

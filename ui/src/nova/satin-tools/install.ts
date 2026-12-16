@@ -3,7 +3,8 @@
 // «Dividi e dirigi» panel, and module 0's hooks: a double click on a group's piece
 // reopens its lines; after an SVG import every detached outline (with
 // its counters) is an object of its own; after an edit the groups whose start and end
-// the program chose follow their neighbours (same undo step).
+// the program chose follow their neighbours (same undo step); a group made again gets the
+// «fratello minore»'s route when it is at zero (rev 2219–2220, same undo step).
 
 import { createElement } from "react";
 import { registerEditPass, registerImportStep, registerObjectDoubleClick, registerPanel } from "../core/registry";
@@ -15,6 +16,7 @@ import { SplitIcon } from "./icons";
 import { editLines, SplitPanel } from "./SplitPanel";
 import { followHandEdits, newFirstUnderlay, refreshAutoEnds, remadeOldGroups, splitGroupOf } from "./group";
 import { separateParts } from "./parts";
+import { brotherWatch } from "./fratelloWatch";
 import type { StitchDocument } from "../../types";
 import "./texts";
 
@@ -49,6 +51,8 @@ export function installSatinTools(): () => void {
       },
     }),
     firstUnderlayNotice(),
+    // the «fratello minore» (rev 2219–2220): a group made again gets the brother's route off the main thread
+    brotherWatch(),
   ];
   return () => offs.forEach((off) => off());
 }
