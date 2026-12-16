@@ -417,6 +417,29 @@ export function linePoints(q: { closed: boolean; nodes: { p: number[]; i?: numbe
   return q.closed && out.length > 1 ? out.slice(0, -1) : out;
 }
 
+/** A move's kind and price in a round, from the late moves the round before found (LATE: «key» late, «l:key» over the
+ *  sewing beyond OVER, «r:key» sewn sparse, «o:key» against the order rule). */
+export function priceMove(b: { key: string; w: number; cov: unknown; trim?: boolean; inner?: number; on?: { vis: number } }, LATE: ReadonlySet<string>, OVER: number): { kind: Conn["kind"]; cost: number } {
+  // rev 2186: a move into a fill after a piece that lies on it (the order rule broken in a round before) costs a trim:
+  // the next walks reach the fill another way
+  const inner = (b.inner ?? 0) + (LATE.has(`o:${b.key}`) ? W.trim : 0);
+  if (b.trim) return { kind: "trim", cost: W.trim + b.w + inner };
+  if (b.w < 1e-6) return { kind: "same", cost: inner };
+  // rev 2197 (defect 2): W.over only for a move the judge found over the sewing beyond OVER («l:», long); a move late
+  // only because its cover was sewn before it («under») is in sight, not over (before: W.over for both)
+  const over = LATE.has(b.key) || LATE.has(`l:${b.key}`);
+  if (LATE.has(`l:${b.key}`) && b.w > OVER) return { kind: "overNo", cost: W.over + b.w + inner };
+  // rev 2093: a move the judge found with a piece sewn sparse over a column: between covered and in sight
+  if (!over && LATE.has(`r:${b.key}`)) return { kind: "sparse", cost: W.sparse + b.w + inner };
+  const ok = !!b.cov && !over;
+  // rev 2193–2194 (case 20), 2202: a way along the thread's own line is sewn by the engine in the line's own holes
+  // (0's Object.along), the line sewn after it or before it: in the line it is hidden (1 per mm); its stretches off the line are thread in sight,
+  // W.sight per mm as the criterion counts them (before: W.sight once for the whole way, every mm at 1, so two
+  // diagonals that shorten the way under the line won over two short verticals)
+  if (ok && b.on) { const vis = Math.min(b.on.vis, b.w); return { kind: "covered", cost: W.sight * vis + (b.w - vis) + inner }; }
+  return { kind: ok ? "covered" : "sight", cost: (ok ? b.w : W.sight + b.w) + inner };
+}
+
 /** Rev 2197 (defect 1): try k of the walks: an Euler walk (even k) from the other end E when the start is free, every
  *  other one of the shuffled ones (k = 2, 6, 10, …); the odd tries are the ordered walks. */
 export const eulerFromEnd = (k: number, free: boolean): boolean => free && k % 4 === 2;
@@ -1109,24 +1132,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   if (below.size) for (const c of baseConns) for (const [h, nd] of [[c.u, c.v], [c.v, c.u]]) if (hubOfSid.size && hubs.some((f) => f.h === h)) (hubMoves.get(`${h}:${nd}`) ?? hubMoves.set(`${h}:${nd}`, []).get(`${h}:${nd}`)!).push(c.key);
   timing.moves = Date.now() - t1;
 
-  const priced = (LATE: Set<string>): Conn[] => baseConns.map((b): Conn => {
-    // rev 2186: a move into a fill after a piece that lies on it (the order rule broken in a round before) costs a trim:
-    // the next walks reach the fill another way
-    const c = { ...b, id: b.id! }, inner = (b.inner ?? 0) + (LATE.has(`o:${b.key}`) ? W.trim : 0);
-    if (c.trim) return { ...c, kind: "trim", cost: W.trim + c.w + inner };
-    if (c.w < 1e-6) return { ...c, kind: "same", cost: inner };
-    const over = LATE.has(c.key);
-    if (over && c.w > OVER) return { ...c, kind: "overNo", cost: W.over + c.w + inner };
-    // rev 2093: a move the judge found with a piece sewn sparse over a column: between covered and in sight
-    if (!over && LATE.has(`r:${c.key}`)) return { ...c, kind: "sparse", cost: W.sparse + c.w + inner };
-    const ok = !!c.cov && !over;
-    // rev 2193–2194 (case 20), 2202: a way along the thread's own line is sewn by the engine in the line's own holes
-    // (0's Object.along), the line sewn after it or before it: in the line it is hidden (1 per mm); its stretches off the line are thread in sight,
-    // W.sight per mm as the criterion counts them (before: W.sight once for the whole way, every mm at 1, so two
-    // diagonals that shorten the way under the line won over two short verticals)
-    if (ok && c.on) { const vis = Math.min(c.on.vis, c.w); return { ...c, kind: "covered", cost: W.sight * vis + (c.w - vis) + inner }; }
-    return { ...c, kind: ok ? "covered" : "sight", cost: (ok ? c.w : W.sight + c.w) + inner };
-  });
+  const priced = (LATE: Set<string>): Conn[] => baseConns.map((b): Conn => ({ ...b, id: b.id!, ...priceMove(b, LATE, OVER) }));
 
   // --- judging a walk: which pass sews each piece; the late moves --------------------------------------
   // the columns under each stretch of a move, found once (the Architect, after rev 1928): a walk only asks whether
@@ -1724,7 +1730,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     const onVis = by("covered").reduce((t, e) => t + Math.min((e.e as Conn).on?.vis ?? 0, e.w), 0);
     if (onVis > 0) (tot.sightLen += onVis), (tot.coveredLen -= onVis);
     const empty = tot.sightLen + tot.sparseLen + tot.overOkLen + tot.coveredLen + tot.hidden + sum(by("trim"));
-    return { route, late, sparse: [...sparse], orderKeys: [...orderKeys], tot: { ...tot, empty }, S, E: Eend, bestTry };
+    return { route, late, long: [...long], sparse: [...sparse], orderKeys: [...orderKeys], tot: { ...tot, empty }, S, E: Eend, bestTry };
   };
 
   // --- rounds: the late moves priced again as in sight, solved again; the best by the criterion kept ----
@@ -1756,9 +1762,10 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     else if (++still >= STALL) break;
     if (!s.late.length && !s.sparse.length && !s.orderKeys.length) break;
     for (const k of s.late) lastLate.set(k, r);
+    for (const k of s.long) lastLate.set(`l:${k}`, r);
     for (const k of s.sparse) lastLate.set(`r:${k}`, r);
     for (const k of s.orderKeys) lastLate.set(`o:${k}`, r);
-    for (const e of s.route) if (e.kind === "overNo") overEver.add(e.key!);
+    for (const e of s.route) if (e.kind === "overNo") overEver.add(`l:${e.key!}`);
     LATE.clear();
     // rev 2186: the order rule's prices stay for every round after (a broken order is never wanted back)
     for (const [k, at] of lastLate) if (r - at < MEM || k.startsWith("o:")) LATE.add(k);
