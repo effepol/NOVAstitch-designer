@@ -41,6 +41,8 @@ export interface GroupRouteParams {
   /** Strada P (rev 2222): over the sewing allowed only along the satin under it (absent: ALONG, ±20°, 5 mm a passage);
    *  null: no over at all, as pezziInteri. */
   along?: AlongRule | null;
+  /** The columns' real cover (the trifilo of the engine's top stitches) in the model, as optimizeDesignA's realCover. */
+  realCover?: boolean;
   /** Answer even when the route does not keep to the rule of zero or is worse (`zero` false): for the bench and the
    *  diagnosis. Absent: null then. */
   always?: boolean;
@@ -100,24 +102,38 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
     : undefined;
   const planOf = (d: StitchDocument) => planWith(eng, d);
   const rule = p.along === undefined ? ALONG : p.along;
-  const r = optimizeDesignA(gd, {
-    centreOf, planOf, sparse: false, reduced: true, passes: p.passes ?? 2, rowEnds: true,
-    start: p.start, end: p.end, ...(rule ? { along: rule } : {}), ...(p.overMax !== undefined ? { over: p.overMax } : {}),
-    rounds: p.rounds ?? ROUNDS_BASE, tries: p.tries ?? TRIES_BASE, candidates: p.candidates ?? CANDIDATES_BASE,
-  });
+  const passes = p.passes ?? 2;
   const limits = { overMax: p.overMax ?? overMaxOf(doc), sewThrough: machineOf(doc).sewThrough };
   const measureOf = (objs: DesignObject[]): GroupMeasure => {
     const plan = planWith(eng, { ...doc, objects: objs }), m = measurePlan(objs, plan, limits), n = netSide(m);
     return { ...n, ...(rule ? overAlong(objs, plan, m, n, rule) : { overAlong: 0, overAlongPieces: 0, other: n.piecesLen + n.overOk + (n.pieces ? 1 : 0) }) };
   };
-  const objects = r.doc.objects.filter((o) => !fixedIds.has(o.id));
-  const measure = measureOf([...fixed, ...objects]);
-  if (!zeroAlong(measure) && !p.always) return null;
-  const before = measureOf(p.before ?? [...fixed, ...pieces]);
-  const zero = zeroAlong(measure) && neverWorse(judged(before), judged(measure)).why !== "worse";
-  if (!zero && !p.always) return null;
-  const { visits, links } = readVisits(objects);
-  return { visits, links, objects, measure, before, zero, ms: Date.now() - t0 };
+  let before: GroupMeasure | null = null;
+  const beforeOf = () => (before ??= measureOf(p.before ?? [...fixed, ...pieces]));
+  // the map reduced first (rev 2222); a route not at zero there, the full map (a node every STEP: the hidden ways
+  // between a column's end and a neighbour's middle the reduced map has not), at most `passes` visits all the same
+  type Try = { objects: DesignObject[]; measure: GroupMeasure; zero: boolean; key: number[] };
+  let best: Try | null = null;
+  for (const reduced of (p as { reduced?: boolean }).reduced === undefined ? [true, false] : [(p as { reduced?: boolean }).reduced!]) {
+    const r = optimizeDesignA(gd, {
+      centreOf, planOf, sparse: false, reduced, passes, rowEnds: true,
+      start: p.start, end: p.end, ...(rule ? { along: rule } : {}), ...(p.realCover ? { realCover: true } : {}), ...(p.overMax !== undefined ? { over: p.overMax } : {}),
+      rounds: p.rounds ?? ROUNDS_BASE, tries: p.tries ?? TRIES_BASE, candidates: p.candidates ?? CANDIDATES_BASE,
+    });
+    const objects = r.doc.objects.filter((o) => !fixedIds.has(o.id));
+    const measure = measureOf([...fixed, ...objects]);
+    const per = new Map<string, number>();
+    for (const o of objects) if (isVisit(o)) per.set(o.visitOf, (per.get(o.visitOf) ?? 0) + 1);
+    const extra = [...per.values()].reduce((x, v) => x + Math.max(0, v - passes), 0);
+    const zero = !extra && zeroAlong(measure) && neverWorse(judged(beforeOf()), judged(measure)).why !== "worse";
+    const key = [zero ? 0 : 1, extra, measure.trims, measure.jumps, Math.round(measure.other * 10), Math.round(Math.max(0, measure.sight - measure.overAlong) * 10)];
+    const i = best ? key.findIndex((v, k) => v !== best!.key[k]) : -1;
+    if (!best || (i >= 0 && key[i] < best.key[i])) best = { objects, measure, zero, key };
+    if (zero) break;
+  }
+  if (!best || (!best.zero && !p.always)) return null;
+  const { visits, links } = readVisits(best.objects);
+  return { visits, links, objects: best.objects, measure: best.measure, before: beforeOf(), zero: best.zero, ms: Date.now() - t0 };
 }
 
 /** The visits and the links of a route's objects: each visit, and the passages before it joined in one line. */
