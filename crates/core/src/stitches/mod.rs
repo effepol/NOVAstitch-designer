@@ -2,6 +2,7 @@
 //! of needle penetrations (with informational flags). Runs are joined into a
 //! machine plan by [`crate::assemble`].
 
+pub mod along;
 pub mod applique;
 pub mod decor;
 pub mod fields;
@@ -524,7 +525,7 @@ mod tests {
             lock: None,
             color_sort_index: None,
             link: None,
-            span: None,
+            span: None, along: None,
             visit_of: None,
         }
     }
@@ -590,7 +591,7 @@ mod pattern_tests {
             lock: None,
             color_sort_index: None,
             link: None,
-            span: None,
+            span: None, along: None,
             visit_of: None,
         }
     }

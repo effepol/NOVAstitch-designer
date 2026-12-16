@@ -130,6 +130,8 @@ export interface SplitPlan {
   proposals: Line[];
   /** Stretches of link left uncovered (the warning; with or without a cut offered). */
   uncovered: number;
+  /** Counters the contour underlay could not reach inside the shape (their outlines; rev 2187). */
+  countersLeft?: Vec2[][];
   /** The group record's id in `doc` (internal: the branches' rounds). */
   record?: string;
   /** The user's cuts the plan was made with (without the program's T's). */
@@ -145,12 +147,40 @@ export function overlapFor(doc: StitchDocument): number {
   return doc.nova?.hoopKind === "cap" ? p.overlap.cap : p.overlap.flat;
 }
 
+/** All the group's objects: pieces, links and contour underlays (each once). */
+export function groupIds(g: SplitGroup): string[] {
+  return [...new Set([...g.pieceIds, ...g.linkIds, ...(g.contourUnderlayIds ?? [])])];
+}
+
+/**
+ * The part of the shape `o` a point is in (index in regionsOf): the one holding it, else the one
+ * whose outline is nearest (a point on an outline: a jump's landing, a piece's end). -1: no part.
+ */
+export function partAt(o: DesignObject, q: Vec2): number {
+  const regions = regionsOf(o);
+  const k = regions.findIndex((r) => insideRegion(r, q));
+  if (k >= 0 || !regions.length) return k;
+  const edge = (r: Region) => {
+    const c = corners(r.outer);
+    return Math.min(
+      ...c.map((p, i) => {
+        const d = sub(c[(i + 1) % c.length], p);
+        const L2 = dot(d, d);
+        const u = L2 > 0 ? Math.max(0, Math.min(1, dot(sub(q, p), d) / L2)) : 0;
+        return len(sub(q, add(p, mul(d, u))));
+      }),
+    );
+  };
+  return regions.reduce((m, r, i) => (edge(r) < edge(regions[m]) ? i : m), 0);
+}
+
 /** Warnings (i18n keys) the tool shows after the split, by mode. */
 export function splitWarnings(plan: SplitPlan, mode: NovaMode): string[] {
   const out: string[] = [];
   if (mode === "studio" && plan.auto.length) out.push("m.split.autoDirection");
   if (plan.blocked.length) out.push("m.split.blocked");
   if (plan.uncovered) out.push("m.split.uncovered");
+  if (plan.countersLeft?.length) out.push("m.split.counterLeft");
   return out;
 }
 
@@ -1836,14 +1866,22 @@ export function autoEnds(doc: StitchDocument, o: DesignObject, pieces: { rails: 
  * again, then round each counter of that part (there and back from that point,
  * where the way lies in the shape). The satins sewn after cover it.
  */
-const contours = new WeakMap<DesignObject, Map<string, Vec2[]>>();
-function contourOf(o: DesignObject, from: Vec2, W: number): Vec2[] {
+const contours = new WeakMap<DesignObject, Map<string, Contour>>();
+interface Contour {
+  path: Vec2[];
+  /** The counters it could not reach inside the shape (their outlines): the plan says so (rev 2187). */
+  left: Vec2[][];
+}
+function workedContour(o: DesignObject, from: Vec2, W: number, before = false): Contour {
   // the same shape from the same point: the same way round (made many times over by the T's and the offers)
-  const known = contours.get(o) ?? new Map<string, Vec2[]>();
+  const known = contours.get(o) ?? new Map<string, Contour>();
   contours.set(o, known);
-  const key = `${from[0]},${from[1]},${W}`;
-  if (!known.has(key)) known.set(key, workContour(o, from, W));
-  return known.get(key)!.map((q): Vec2 => [q[0], q[1]]);
+  const key = `${from[0]},${from[1]},${W},${before}`;
+  if (!known.has(key)) known.set(key, workContour(o, from, W, before));
+  return known.get(key)!;
+}
+function contourOf(o: DesignObject, from: Vec2, W: number, before = false): Vec2[] {
+  return workedContour(o, from, W, before).path.map((q): Vec2 => [q[0], q[1]]);
 }
 
 /**
@@ -1994,9 +2032,9 @@ function alongTip(ring: Vec2[], inward: (r: Vec2[]) => Vec2[], from: Vec2, to: V
   return way.slice(0, -1).filter((q) => len(sub(q, to)) > 1e-6);
 }
 
-function workContour(o: DesignObject, from: Vec2, W: number): Vec2[] {
+function workContour(o: DesignObject, from: Vec2, W: number, before: boolean): Contour {
   const regions = regionsOf(o);
-  if (!regions.length) return [];
+  if (!regions.length) return { path: [], left: [] };
   const g = regions.find((r) => insideRegion(r, from)) ?? regions.reduce((p, r) => (Math.min(...corners(r.outer).map((q) => len(sub(q, from)))) < Math.min(...corners(p.outer).map((q) => len(sub(q, from)))) ? r : p));
   const inset = 0.3;
   // each corner moved inside (to the left of the way round: outlines anticlockwise, counters clockwise)
@@ -2018,7 +2056,7 @@ function workContour(o: DesignObject, from: Vec2, W: number): Vec2[] {
   // not where the shape is narrower than a column with an underlay (07/12)
   const round = (r: Vec2[]) => (W > 0 ? keepOutOfNarrow(r, inward, g, W, inShape) : inward(r));
   const outer = round(corners(g.outer));
-  if (outer.length < 2) return [];
+  if (outer.length < 2) return { path: [], left: [] };
   // the group starts exactly on S (Signor Poletti, 04/12): from S straight to the
   // nearest corner it sees inside the shape, then round
   const seen = outer.map((_, i) => i).filter((i) => inShape(from, outer[i]));
@@ -2028,14 +2066,97 @@ function workContour(o: DesignObject, from: Vec2, W: number): Vec2[] {
   // the shorter way to P0, not straight across it (08/12)
   const lead = seen.length && len(sub(from, P0)) > 1e-6 ? alongTip(corners(g.outer), inward, from, P0, W) : [];
   const path = lead.length ? [from, ...lead, ...loop(outer, k0)] : seen.length && len(sub(from, P0)) > 1e-6 ? [from, ...loop(outer, k0)] : loop(outer, k0);
+  // each counter: where P0 sees it straight, round it from P0 at the end, as before (02/12); the
+  // others (rev 2187) hang on the point of the round nearest them that sees them straight, there and
+  // back on that point; seen from none, the shortest way inside the shape; reached by none, left (said)
+  const pending: { ring: Vec2[]; hole: Vec2[] }[] = [];
+  const left: Vec2[][] = [];
   for (const h of g.holes) {
     const ring = round(corners(h));
     if (ring.length < 2) continue;
     const k = nearest(ring, P0);
-    if (!inShape(P0, ring[k])) continue;
-    path.push(...loop(ring, k), P0);
+    if (inShape(P0, ring[k])) path.push(...loop(ring, k), P0);
+    else if (!before) pending.push({ ring, hole: corners(h) });
   }
-  return path.map(tidyPoint).filter((q, i, all) => i === 0 || len(sub(q, all[i - 1])) > 1e-6);
+  // the corners a way inside the shape may pass: the outlines' and the counters', moved inside, about 1 mm apart
+  const passes = (): Vec2[] => [corners(g.outer), ...g.holes.map(corners)].flatMap((r) => everyStep(inward(r), 1));
+  while (pending.length) {
+    // the counter nearest the round made so far that some point of it sees straight
+    let best: { h: number; i: number; k: number; d: number } | null = null;
+    pending.forEach(({ ring }, h) => {
+      const tries = path.map((p, i) => ({ i, k: nearest(ring, p), p })).map((x) => ({ ...x, d: len(sub(ring[x.k], x.p)) }));
+      tries.sort((x, y) => x.d - y.d);
+      const seen = tries.find((x) => inShape(x.p, ring[x.k]));
+      if (seen && (!best || seen.d < best.d)) best = { h, i: seen.i, k: seen.k, d: seen.d };
+    });
+    if (best) {
+      const { h, i, k } = best;
+      path.splice(i + 1, 0, ...loop(pending[h].ring, k), path[i]);
+      pending.splice(h, 1);
+      continue;
+    }
+    // none seen straight: the shortest way inside the shape, there and back
+    const { ring, hole } = pending.shift()!;
+    const way = wayInside(path, passes(), ring, inShape);
+    if (!way) left.push(hole);
+    else path.splice(way.i + 1, 0, ...way.via, ...loop(ring, way.k), ...[...way.via].reverse(), path[way.i]);
+  }
+  return { path: path.map(tidyPoint).filter((q, i, all) => i === 0 || len(sub(q, all[i - 1])) > 1e-6), left };
+}
+
+/** A ring's corners, with corners added where two are farther apart than `step` (closed). */
+function everyStep(ring: Vec2[], step: number): Vec2[] {
+  return ring.flatMap((p, i) => {
+    const d = sub(ring[(i + 1) % ring.length], p);
+    const m = Math.max(1, Math.ceil(len(d) / step));
+    return Array.from({ length: m }, (_, k): Vec2 => add(p, mul(d, k / m)));
+  });
+}
+
+/**
+ * The shortest way inside the shape from a point of `path` to a corner of `ring`, through the
+ * points `passes` (each joined to those within 3 mm it sees straight). Null: none.
+ * `i`: the point of `path`; `k`: the corner of `ring`; `via`: the points in between.
+ */
+function wayInside(path: Vec2[], passes: Vec2[], ring: Vec2[], inShape: (p: Vec2, q: Vec2) => boolean): { i: number; k: number; via: Vec2[] } | null {
+  // the round in steps of about 1 mm
+  const keep: number[] = [];
+  path.forEach((p, i) => {
+    if (!keep.length || i === path.length - 1 || len(sub(p, path[keep[keep.length - 1]])) >= 1) keep.push(i);
+  });
+  const nodes: Vec2[] = [...keep.map((i) => path[i]), ...passes, ...ring];
+  const np = keep.length;
+  const nr = nodes.length - ring.length;
+  const near = 3;
+  const edges: [number, number][][] = nodes.map(() => []);
+  for (let a = 0; a < nodes.length; a++)
+    for (let b = a + 1; b < nodes.length; b++) {
+      const d = len(sub(nodes[a], nodes[b]));
+      if (d <= near && inShape(nodes[a], nodes[b])) {
+        edges[a].push([b, d]);
+        edges[b].push([a, d]);
+      }
+    }
+  // from every point of the round at once, to the first corner of the counter reached
+  const dist = nodes.map((_, a) => (a < np ? 0 : Infinity));
+  const prev = nodes.map(() => -1);
+  const done = nodes.map(() => false);
+  for (;;) {
+    let a = -1;
+    for (let c = 0; c < nodes.length; c++) if (!done[c] && dist[c] < Infinity && (a < 0 || dist[c] < dist[a])) a = c;
+    if (a < 0) return null;
+    done[a] = true;
+    if (a >= nr) {
+      const chain: number[] = [];
+      for (let x = a; x >= 0; x = prev[x]) chain.unshift(x);
+      return { i: keep[chain[0]], k: a - nr, via: chain.slice(1, -1).map((x) => nodes[x]) };
+    }
+    for (const [b, d] of edges[a])
+      if (!done[b] && dist[a] + d < dist[b]) {
+        dist[b] = dist[a] + d;
+        prev[b] = a;
+      }
+  }
 }
 
 /** What m.split.apply does, with what the tool needs to tell the user. Null: nothing to split. */
@@ -2245,7 +2366,7 @@ function cutAtE(shape: DesignObject, plan: SplitPlan, E: Vec2): Line | null {
 /** The group's objects in their order (pieces and links) in a plan's document. */
 function groupObjects(p: SplitPlan): DesignObject[] {
   const g = p.doc.nova?.splitGroups?.find((x) => x.id === p.record);
-  const ids = new Set([...(g?.pieceIds ?? []), ...(g?.linkIds ?? [])]);
+  const ids = new Set(g ? groupIds(g) : []);
   return p.doc.objects.filter((x) => ids.has(x.id));
 }
 
@@ -2345,6 +2466,7 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
   // (one object, Signor Poletti 02/12), then the columns in a row
   const W = contourWidth(base, params.handUnderlay, doc.fabric);
   const contour = W === null ? [] : contourOf(o, S, W);
+  const countersLeft = W === null ? [] : [...workedContour(o, S, W).left];
   const steps = sequence(pieces, S, E, { exactEnd: !!params.end });
   // back to S the way the contour left it, along the tip when S is on one; then it ends on the
   // tip's last corner before S, so S stays the first stitch of the satin (08/12)
@@ -2353,18 +2475,24 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
   if (contour.length > 1) steps.unshift({ kind: "run", path: back > 1 ? contour.slice(1, back + 1).reverse() : [P0, S] });
   const byId = new Map(made.map((m) => [m.id, m]));
   const ordered: DesignObject[] = [];
-  if (contour.length > 1)
-    ordered.push({
-      id: uid(),
-      name: `${o.name} – ${t("m.split.contour")}`,
-      thread: o.thread,
-      visible: o.visible,
-      locked: false,
-      paths: [{ closed: false, nodes: contour.map((p) => ({ p })) }],
-      stitch: { ...defaultStitch("running"), length: 2 } as StitchParams,
-      trimAfter: false,
-      stopAfter: false,
-    });
+  // the group's contour underlays, in sewing order (contourUnderlayIds, rev 2187-2188)
+  const underlayIds: string[] = [];
+  const underlayOf = (path: Vec2[]): DesignObject => ({
+    id: underlayIds[underlayIds.push(uid()) - 1],
+    name: `${o.name} – ${t("m.split.contour")}`,
+    thread: o.thread,
+    visible: o.visible,
+    locked: false,
+    paths: [{ closed: false, nodes: path.map((p) => ({ p })) }],
+    stitch: { ...defaultStitch("running"), length: 2 } as StitchParams,
+    trimAfter: false,
+    stopAfter: false,
+  });
+  if (contour.length > 1) ordered.push(underlayOf(contour));
+  // a part apart (the dot of the i): its own contour underlay, from where the jump lands, before its
+  // pieces (rev 2187); then back there the way it left, and on
+  const regionAt = (q: Vec2) => partAt(o, q);
+  const underlaid = new Set([regionAt(S)]);
   let run: Vec2[] = [];
   let links = 0;
   // (the last run, to E, is kept however short: the group ends on E)
@@ -2393,6 +2521,16 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
       flush();
       // the object before a jump: locked, a jump, locked (a trim only if the machine cuts its jumps)
       if (ordered.length) ordered[ordered.length - 1] = { ...ordered[ordered.length - 1], link: "jump" };
+      const r = regionAt(st.to);
+      if (W === null || r < 0 || underlaid.has(r)) continue;
+      underlaid.add(r);
+      const part = contourOf(o, st.to, W);
+      countersLeft.push(...workedContour(o, st.to, W).left);
+      if (part.length < 2) continue;
+      ordered.push(underlayOf(part));
+      const end = part[part.length - 1];
+      const at = len(sub(part[0], end)) > 1e-6 ? part.findIndex((q, i) => i > 0 && len(sub(q, end)) < 1e-6) : -1;
+      run = [...(at > 1 ? part.slice(0, at + 1).reverse() : [end, st.to])];
     } else {
       flush();
       const m = byId.get(st.id)!;
@@ -2432,14 +2570,16 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
     overlap: tidyNumber(overlap),
     ...(params.laps?.length ? { laps: params.laps } : {}),
     ...(params.underlay ? { underlay: params.underlay } : {}),
-    // which object is its contour underlay (rev 2150-2151): found by this, not by its shape, whatever the fabric
-    ...(contour.length > 1 ? { contourUnderlayId: final[0].id } : {}),
+    // which objects are its contour underlays (rev 2150-2151, 2187-2188): found by this, not by their shape, whatever
+    // the fabric; the first in the old field too (the 0.7.0-ottimizza.1 reads only that), and all of them still in
+    // linkIds during the passage (a program that does not know the list makes the group again without leaving them)
+    ...(underlayIds.length ? { contourUnderlayId: underlayIds[0], contourUnderlayIds: [...underlayIds] } : {}),
   };
   const others = out.nova?.splitGroups ?? [];
   const at = others.findIndex((x) => x.id === record.id);
   const splitGroups = at >= 0 ? others.map((x, k) => (k === at ? record : x)) : [...others, record];
   const withGroup: StitchDocument = { ...out, nova: { schemaVersion: out.nova?.schemaVersion ?? 1, ...out.nova, splitGroups } };
-  return { doc: withGroup, parts: made.length, auto: autoDir, blocked, overlap, made: made.map((m) => m.id), proposals: [], uncovered: 0, ends: { start: S, end: E }, record: record.id, cuts: params.cuts ?? [] };
+  return { doc: withGroup, parts: made.length, auto: autoDir, blocked, overlap, made: made.map((m) => m.id), proposals: [], uncovered: 0, ends: { start: S, end: E }, record: record.id, cuts: params.cuts ?? [], ...(countersLeft.length ? { countersLeft } : {}) };
 }
 
 /**
@@ -2449,8 +2589,9 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
  */
 export function isContourOf(o: DesignObject, path: Vec2[], W: number | null): boolean {
   if (path.length < 2 || W === null) return false;
-  const c = contourOf(o, path[0], W);
-  return c.length === path.length && c.every((q, i) => len(sub(q, path[i])) <= 1e-3);
+  // (or as it was made before the counters seen from nowhere near got their round, rev 2187)
+  const same = (c: Vec2[]) => c.length === path.length && c.every((q, i) => len(sub(q, path[i])) <= 1e-3);
+  return same(contourOf(o, path[0], W)) || same(contourOf(o, path[0], W, true));
 }
 
 /** Ends nearer than this (mm) close an outline (asFill). */

@@ -25,6 +25,7 @@
   "m.hint.split.assisted": "Split and direct · drag to cut · Enter applies",
   "m.hint.split.group": "Split and direct · drag the lines, the start (circle) and the end (square) · a click on a line selects it, Del deletes it · Backspace takes the last one away",
   "m.split.uncovered": "With this start and end a link stays uncovered (sewn over a satin already made). If there is one, the grey T cut solves it: click it to add it; otherwise move the start or the end.",
+  "m.split.counterLeft": "The contour underlay cannot reach a counter of the shape: that counter stays without underlay. Check the shape or the cut lines.",
   "m.corners.normal": "Normal",
   "m.corners.mitred": "Mitred",
   "m.corners.capped": "Capped",
