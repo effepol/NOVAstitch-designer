@@ -151,6 +151,7 @@
   "core.sequence.optimized": "Diviso da Ottimizza in {n} tratti",
   "core.sequence.locked": "Disegno ottimizzato: per cambiare l'ordine, De-ottimizza prima",
   "core.sequence.close": "Chiudi",
+  "core.lock.title": "Bloccato: non si sposta, non si modifica e Ottimizza non lo riordina. Clic per sbloccare",
   "core.raster.add": "Aggiungi un'immagine di riferimento",
   "core.raster.card": "Ricalca un'immagine",
   "core.raster.cardHint": "Aggiungi un'immagine di riferimento da ricalcare con gli strumenti."
