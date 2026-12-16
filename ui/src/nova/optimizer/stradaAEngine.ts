@@ -4,7 +4,7 @@
 
 import type { PlanData, StitchDocument } from "../../types";
 import type { EngineCentre } from "./postman";
-import { optimizeDesignA, type DesignA, type StradaAParams } from "./stradaA";
+import { optimizeDesignA, PROGRESS_SPAN, type DesignA, type StradaAParams } from "./stradaA";
 import { buried, measurePlan, unsewn } from "./planMeasure";
 import { netSide, neverWorse } from "./maiPeggio";
 import { machineOf, overMaxOf } from "./doc";
@@ -52,6 +52,8 @@ export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; p
   const reds = [...lost.filter((x) => x.missing).map((x) => x.name), ...under.filter((x) => x.red).map((x) => `${x.name} (sepolta)`)];
   const verdict = neverWorse(before, after, reds);
   const netMs = Date.now() - t0;
+  // rev 2209 (with module 0): the last progress of strada A, always, at the end of «check» (0 signals «apply»)
+  data.params?.onProgress?.({ phase: "check", done: 1, total: PROGRESS_SPAN.check[1] });
   // the technical report (rev 2018–2019): only what is measured above, in every case
   const tech = techReportOf({ doc: data.doc, params: data.params ?? {}, a, planBefore: pb, planAfter: pa, before, after, verdict, unsewn: lost, overMax: limits.overMax, netMs });
   return {

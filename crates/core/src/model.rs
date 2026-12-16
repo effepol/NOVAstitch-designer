@@ -1488,6 +1488,9 @@ pub struct Layered3dParams {
     /// How much narrower each inner layer is than the next (mm, both sides together).
     pub shrink_per_layer: f64,
     /// Thread id of the inner layers (none: the object's thread).
+    // NOVAstitch (module 0, contract rev 2166–2167, Signor Poletti): no longer used. Still read and
+    // written back, so older files keep it; the whole piece is sewn in the object's thread. (A `//`
+    // comment: the doc comment above goes into the standard's schema, which is not changed here.)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub base_thread: Option<String>,
 }
