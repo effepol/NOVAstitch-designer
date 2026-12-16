@@ -416,7 +416,7 @@ export interface Layered3dParams extends SatinParams {
   underlayZigzagSpacing: number;
   /** How much narrower each inner layer is than the next, mm, both sides together (provisional 0.6). */
   shrinkPerLayer: number;
-  /** Thread id of the inner layers (absent: the object's thread). */
+  /** Thread id of the inner layers. NOVAstitch (module 0, rev 2166–2167): no longer used, kept as older files have it; the whole piece in the object's thread. */
   baseThread?: string;
 }
 
@@ -724,6 +724,7 @@ export interface SplitGroup {
    */
   laps?: [Vec2, Vec2][];
   contourUnderlayId?: string; // the id of its contour underlay object, written when made (module m, rev 2151; missing: found by its shape)
+  contourUnderlayIds?: string[]; // all its contour underlays in sewing order, the first = contourUnderlayId; during the passage also in linkIds (module m, rev 2187-2188)
 }
 
 export interface LessonState {

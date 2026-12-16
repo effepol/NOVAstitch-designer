@@ -14,7 +14,7 @@ import { t } from "../../core/i18n";
 import { asFillDoc, lineStatus, planSplit, type Line, type SplitPlan } from "../../satin-tools/split";
 import { groupPlan, splitGroupState } from "../../satin-tools/group";
 import { getIndicated } from "../indica";
-import { boxOf, insideHoop as onHoop } from "./design";
+import { boxOf, cornerList, insideHoop as onHoop } from "./design";
 import "../texts";
 
 type Args = Record<string, unknown>;
@@ -49,6 +49,11 @@ export function splitGroupInfo(doc: StitchDocument, g: SplitGroup): Record<strin
     end: g.end ? pt(g.end) : null,
     overlap_mm: g.overlap ?? null,
     edited_by_hand: splitGroupState(doc, g).state !== "ok",
+    ...(() => {
+      const piece = g.pieceIds.find((id) => byId.has(id));
+      const corners = piece ? cornerList(doc, piece) : [];
+      return corners.length ? { corners } : {};
+    })(),
   };
 }
 

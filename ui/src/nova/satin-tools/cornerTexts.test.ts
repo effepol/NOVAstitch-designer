@@ -77,7 +77,9 @@ const toast0 = st().toast;
 useStore.setState({ toast: ((m: string) => (told = m)) as typeof toast0 });
 setLanguage("it");
 const html = renderToStaticMarkup(createElement(CornerButtons, { id: piece().id }));
-check((html.match(/data-nova-anchor="m\.corners\./g) ?? []).length === 4 && !/disabled/.test(html), "the four corner buttons are shown, active");
+// the four types' buttons (beside them «Rendi modificabile», rev 2205)
+const typeButtons = html.match(/<button[^>]*data-nova-anchor="m\.corners\.(normal|mitred|capped|overlap)"[^>]*>/g) ?? [];
+check(typeButtons.length === 4 && typeButtons.every((b) => !/disabled/.test(b)), "the four corner buttons are shown, active");
 runCommand("m.corners.apply", { id: piece().id, style: "mitred" });
 useStore.setState({ toast: toast0 });
 const g = splitGroupOf(st().doc, piece().id)!;

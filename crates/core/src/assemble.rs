@@ -85,7 +85,18 @@ impl Engine {
 
     /// Runs of one object as drawn (without design options).
     pub fn object_runs(&mut self, doc: &Document, index: usize) -> Vec<Run> {
-        self.runs_for(&doc.objects[index], doc, None)
+        let obj = &doc.objects[index];
+        // NOVAstitch (module 0, contract rev 2185–2186): a passage along a line, in the line's holes
+        // (the line as drawn, without the plan's hints)
+        if let Some(link) = stitches::along::link_of(obj) {
+            if let Some((_, line)) = stitches::along::line_of(&doc.objects, link).filter(|(j, _)| *j != index) {
+                let line_runs = self.runs_for(line, doc, None);
+                if let Some(run) = stitches::along::along_holes(link, &line_runs) {
+                    return vec![run];
+                }
+            }
+        }
+        self.runs_for(obj, doc, None)
     }
 
     pub fn plan(&mut self, doc: &Document) -> StitchPlan {
@@ -122,6 +133,19 @@ impl Engine {
         let mut prev_obj: Option<usize> = None;
         // the object sewn last was a satin turned to end where this one starts
         let mut after_exit = false;
+        // NOVAstitch (module 0, contract rev 2185–2186, 2194): passages sewn in the holes of a line
+        // (`Object::along`): the lines they name, their runs once sewn in this plan, and the passages
+        // waiting for a line sewn after them (item, passage, line). A passage before its line is sewn
+        // on its own path first (where it ends is the hint for what follows), then put in the line's
+        // holes once the line is sewn; a passage after its line, at once.
+        let lines: Vec<usize> = doc
+            .objects
+            .iter()
+            .enumerate()
+            .filter_map(|(i, o)| stitches::along::link_of(o).and_then(|l| stitches::along::line_of(&doc.objects, l)).map(|(j, _)| j).filter(|&j| j != i))
+            .collect();
+        let mut line_runs: HashMap<usize, Vec<Run>> = HashMap::new();
+        let mut waiting: Vec<(usize, usize, usize)> = Vec::new();
         for i in 0..doc.objects.len() {
             if !doc.objects[i].visible {
                 continue;
@@ -145,13 +169,37 @@ impl Engine {
                 // kept as before: started near where the object before it ended
                 (entry, exit, if entry.is_none() && keep.contains(&i) { near } else { None })
             });
-            let runs: Vec<Run> = self.runs_linked(obj, doc, near, ends).into_iter().filter(|r| !r.is_empty()).collect();
+            let mut runs: Vec<Run> = self.runs_linked(obj, doc, near, ends).into_iter().filter(|r| !r.is_empty()).collect();
+            let link = stitches::along::link_of(obj).and_then(|l| stitches::along::line_of(&doc.objects, l).map(|(j, _)| (l, j))).filter(|(_, j)| *j != i);
+            let mut wait_for = None;
+            if let Some((l, j)) = link {
+                match line_runs.get(&j) {
+                    Some(lr) => {
+                        if let Some(run) = stitches::along::along_holes(l, lr) {
+                            runs = vec![run];
+                        }
+                    }
+                    None if j > i => wait_for = Some(j),
+                    None => {}
+                }
+            }
             if let Some(&(q, _)) = runs.last().and_then(|r| r.last()) {
                 prev = Some(q);
+            }
+            if lines.contains(&i) {
+                line_runs.insert(i, runs.clone());
+                for &(k, oi, _) in waiting.iter().filter(|w| w.2 == i) {
+                    if let Some(run) = doc.objects[oi].along.as_ref().and_then(|l| stitches::along::along_holes(l, &runs)) {
+                        items[k].1 = vec![run];
+                    }
+                }
             }
             if !runs.is_empty() {
                 after_exit = matches!(ends, Some((_, Some(_), _)));
                 prev_obj = Some(i);
+                if let Some(j) = wait_for {
+                    waiting.push((items.len(), i, j));
+                }
                 items.push((i, runs));
             }
         }
@@ -214,7 +262,9 @@ fn linked_ends(doc: &Document, i: usize, obj: &Object, before: Option<&Object>, 
 
 /// Stitch types that start where they are told (running, satins, fills).
 fn starts_near(st: &StitchParams) -> bool {
-    matches!(st, StitchParams::Running(_) | StitchParams::Satin(_) | StitchParams::Fill(_))
+    // NOVAstitch (module 0, Architect after PR B, 16/12): the layered 3D too, so it begins at the
+    // head nearest the thread (`layered3d::layered_from`)
+    matches!(st, StitchParams::Running(_) | StitchParams::Satin(_) | StitchParams::Fill(_) | StitchParams::Layered3d(_))
 }
 
 /// The knockdown's thread: its colour, else the fabric's (a light neutral).
@@ -791,7 +841,7 @@ fn assemble_basted(doc: &Document, items: &[(usize, Vec<Run>)], prefix: &[Run], 
         // a colour change only when the spool changes (threads fitted or
         // merged onto the same spool are sewn as one colour)
         let after_prefix = std::mem::replace(&mut first_object, false) && own_prefix;
-        // NOVAstitch (module j): a layered 3D starts in its base thread, an appliqué in «Appliqué»
+        // NOVAstitch (module j): an appliqué starts in «Appliqué» (a layered 3D in its own thread: rev 2166–2167)
         let first_thread = crate::stitches::layered3d::start_thread(obj, doc, runs);
         if after_prefix || cur_thread.map_or(true, |c| !doc.same_spool(c, first_thread)) {
             if cur_thread.is_some() || after_prefix {
@@ -818,7 +868,8 @@ fn assemble_basted(doc: &Document, items: &[(usize, Vec<Run>)], prefix: &[Run], 
             b.at = at;
             at += 1;
             if crate::stitches::layered3d::is_thread_switch(run) {
-                // NOVAstitch (module j): the layered 3D's final layer in the object's own thread
+                // NOVAstitch (module j): the appliqué's steps in their threads (the layered 3D has no
+                // thread change since contract rev 2166–2167: the whole piece in the object's thread)
                 if cur_thread.map_or(true, |c| !doc.same_spool(c, &obj.thread)) {
                     if matches!(obj.stitch, StitchParams::Applique(_)) {
                         // the appliqué (25/11): trim, then the colour change (every machine stops)

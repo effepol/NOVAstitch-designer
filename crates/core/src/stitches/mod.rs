@@ -2,6 +2,7 @@
 //! of needle penetrations (with informational flags). Runs are joined into a
 //! machine plan by [`crate::assemble`].
 
+pub mod along;
 pub mod applique;
 pub mod decor;
 pub mod fields;
@@ -491,7 +492,18 @@ fn generate_plain(obj: &Object, fabric: &FabricProfile, near: Option<Point>) -> 
         // NOVAstitch («b parte 3»): a start the user set is kept (`start` may be the engine's hint)
         StitchParams::Fill(p) => fill::fill_on_ends(&obj.paths, p, fabric, start, end, obj.start.is_some()),
         // NOVAstitch («b parte 4»): S in the middle, as the satin
-        StitchParams::Layered3d(p) => satin::layered_with_ends(&obj.paths, p, fabric, obj.start.map(Point::from_arr), obj.end.map(Point::from_arr)).unwrap_or_else(|| layered3d::layered3d(&obj.paths, p, fabric)),
+        // NOVAstitch (module 0, contract rev 2166–2167): otherwise the whole piece from the head the
+        // caller chooses; back along it, a sparse copy (`span.sparse`): the sparse satin on the final
+        // layer (the whole column); any other stretch is not read, the piece is always whole
+        StitchParams::Layered3d(p) => {
+            if let Some(sp) = obj.span.as_ref().filter(|sp| sp.sparse) {
+                if let Some(run) = satin::satin_span(&obj.paths, &p.satin, fabric, Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay, true) {
+                    return vec![run];
+                }
+            }
+            satin::layered_with_ends(&obj.paths, p, fabric, obj.start.map(Point::from_arr), obj.end.map(Point::from_arr))
+                .unwrap_or_else(|| layered3d::layered_from(&obj.paths, p, fabric, start, end, obj.start.map(Point::from_arr)))
+        }
     }
 }
 

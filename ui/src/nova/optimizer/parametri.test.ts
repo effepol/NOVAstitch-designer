@@ -9,6 +9,9 @@
 //          between them with 3 mm (and with none, the same), straight stitch with 5 mm
 // r.1993.1 the Machine section: the row of thresholds.overMax (default 1, advised 0.5–1.5) and fillMargin advised
 //          0.8–1.5; the row writes overMax inside thresholds, the other thresholds kept, and strada A reads it
+// r.2208.1 the panel has module r's four rows (hiddenRuns, runLength, fillMargin, thresholds.overMax) and no longer
+//          «Inizio e fine messi a mano», «Dopo una modifica», «Ordine dei colori» (strada A does not read them); a
+//          file saved with them still reads them (params.ts)
 
 import { check, done } from "../core/testkit";
 import type { StitchDocument, DesignObject } from "../../types";
@@ -97,6 +100,10 @@ const json = (d: StitchDocument) => JSON.stringify(d.objects);
   const o = withSetting({ thresholds: { overMax: 1, sightMax: 3, touch: 0.9, nodeTol: 0.01 } }, "thresholds.overMax", 0.6);
   check(o.thresholds?.overMax === 0.6 && o.thresholds?.sightMax === 3 && o.thresholds?.nodeTol === 0.01 && over !== undefined && machineSettingValue(over, o) === 0.6, `r.1993.1 the row writes thresholds.overMax, the other thresholds kept (${JSON.stringify(o.thresholds)})`);
   check(overMaxOf({ ...emptyDoc(), nova: { schemaVersion: 1, optimizer: o } } as StitchDocument) === 0.6, "r.1993.1 the value written is the one strada A, the net and planMeasure read");
+  const mine = rows.filter((e) => e.module === "r").map((e) => e.key);
+  check(mine.join() === "hiddenRuns,runLength,fillMargin,thresholds.overMax" && !rows.some((e) => ["manualSE", "afterEdit", "colorOrder"].includes(e.key)), `r.2208.1 module r's rows in the panel: ${mine.join(", ")}`);
+  const saved = paramsOf({ ...emptyDoc(), nova: { schemaVersion: 1, optimizer: { manualSE: "keep", afterEdit: "follow", colorOrder: "may" } } } as StitchDocument);
+  check(saved.manualSE === "keep" && saved.afterEdit === "follow" && saved.colorOrder === "may", `r.2208.1 a file saved with them still reads them (${saved.manualSE}, ${saved.afterEdit}, ${saved.colorOrder})`);
   off();
 }
 
