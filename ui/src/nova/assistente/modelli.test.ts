@@ -3,7 +3,9 @@
 // nothing, with a key the models; 3 the key saved (never kept by the window), forgotten, refused empty;
 // 4 Ollama: the address, the models with what each can do, the first that uses tools chosen; 5 «Prova»
 // and the errors in words (Ollama off, a wrong key); 6 the page drawn, in Italian and English, and in the
-// tab only when the desktop gives it; nothing of the design changes.
+// tab only when the desktop gives it; nothing of the design changes. 1–6 with Ollama's switch on (as before
+// rev 2241). 7 the switch off (the 1.0 build): nothing of Ollama in the tab, in Italian and English; Ollama
+// saved before is read as Claude, its own settings kept; it cannot be chosen; on again: all as before.
 
 import { check, done } from "../core/testkit";
 import { createElement } from "react";
@@ -13,7 +15,7 @@ import { SettingsDialog } from "../../components/SettingsDialog";
 import { setLanguage } from "../core/i18n";
 import { installSettings } from "./install";
 import { ChatModelsSection } from "./ChatModels";
-import { ChatModels, CLAUDE_DEFAULT_MODEL, DEFAULT_CHAT, errorText, modelNote, OLLAMA_DEFAULT_URL, readChatSettings, type ChatSettings, type ChatSide, type Connection, type ModelInfo } from "./chatConnections";
+import { ChatModels, CLAUDE_DEFAULT_MODEL, DEFAULT_CHAT, errorText, modelNote, OLLAMA_DEFAULT_URL, ollamaEnabled, providers, readChatSettings, setOllamaEnabled, type ChatSettings, type ChatSide, type Connection, type ModelInfo } from "./chatConnections";
 import type { SettingsSide } from "./Settings";
 
 const CLAUDE_MODELS: ModelInfo[] = [
@@ -59,6 +61,8 @@ function fakeSide(saved: unknown = undefined) {
 
 async function main() {
   setLanguage("it");
+  check(!ollamaEnabled() && providers().join() === "claude", "0 the 1.0 build: Ollama switched off, only Claude offered (rev 2241)");
+  setOllamaEnabled(true);
 
   // 1 the saved settings
   check(JSON.stringify(readChatSettings(undefined)) === JSON.stringify(DEFAULT_CHAT), "1 nothing saved: Claude, the recommended model, Ollama at its usual address");
@@ -151,6 +155,42 @@ async function main() {
   check(renderToStaticMarkup(createElement(SettingsDialog, { onClose: () => {} })).includes("Chat nel programma"), "  with it: the part, after the switch");
   off();
   check(JSON.stringify(useStore.getState().doc) === docBefore && useStore.getState().past.length === 0, "  nothing of the design changed, no Undo step");
+
+  // 7 Ollama switched off (the 1.0 build)
+  setOllamaEnabled(false);
+  const saved = { provider: "ollama", claude: { model: "claude-haiku-5-5" }, ollama: { url: "http://192.168.1.20:11434", model: "qwen3:8b" }, log: false };
+  const read = readChatSettings(saved);
+  check(read.provider === "claude" && read.claude.model === "claude-haiku-5-5" && read.ollama.url === "http://192.168.1.20:11434" && read.ollama.model === "qwen3:8b", "7 off: Ollama saved before is read as Claude, Ollama's settings kept for 1.5");
+  const g = fakeSide();
+  const ctl2 = new ChatModels(g.side);
+  await ctl2.open();
+  const calls = g.calls.length;
+  await ctl2.setProvider("ollama");
+  check(ctl2.state.settings.provider === "claude" && g.calls.length === calls && !g.calls.some((c) => c.includes("ollama")), "  Ollama cannot be chosen: nothing saved, nothing asked of Ollama");
+  const noOllama = (html: string) => !/ollama/i.test(html) && !html.includes("11434") && !html.includes("su questo computer") && !html.includes("on this computer");
+  for (const lang of ["it", "en"] as const) {
+    setLanguage(lang);
+    for (const st of [
+      { ...ctl2.state, settings: read, keyHas: false, models: { claude: null, ollama: null }, message: null },
+      { ...ctl2.state, settings: read, keyHas: true, models: { claude: CLAUDE_MODELS, ollama: OLLAMA_MODELS }, message: null },
+    ]) {
+      html = page(st);
+      const options = [...html.matchAll(/<option value="([^"]*)"/g)].map((m) => m[1]);
+      check(noOllama(html) && !options.includes("ollama") && options.includes("claude"), `  ${lang}, key ${st.keyHas ? "saved" : "missing"}: no Ollama in the part, only Claude to choose (${options.join(" ")})`);
+    }
+    serve("p.assistito");
+    off = installSettings({ ...base, chat: fakeSide().side });
+    const tab = renderToStaticMarkup(createElement(SettingsDialog, { onClose: () => {} }));
+    off();
+    check(tab.includes(lang === "it" ? "Chat nel programma" : "Chat in the program") && noOllama(tab), `  ${lang}: the whole «Assistito» tab without a word of Ollama`);
+  }
+  setLanguage("it");
+  // on again: as today
+  setOllamaEnabled(true);
+  check(readChatSettings(saved).provider === "ollama" && providers().join() === "claude,ollama", "  switched on again: Ollama read back and offered");
+  await ctl2.setProvider("ollama");
+  html = page({ ...ctl2.state, models: { claude: null, ollama: OLLAMA_MODELS } });
+  check(ctl2.state.settings.provider === "ollama" && /ollama/i.test(html) && html.includes(`value="${OLLAMA_DEFAULT_URL}"`), "  switched on: Ollama chosen, its address in the part, as before");
 
   done("assistente/modelli");
 }
