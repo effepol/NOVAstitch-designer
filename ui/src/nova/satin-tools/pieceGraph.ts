@@ -65,6 +65,12 @@ export interface GroupGraph extends PieceGraph {
   end: Vec2;
   /** The contour underlay of the whole shape, sewn first, from start, and its object (missing: none). */
   underlay?: { path: Vec2[]; id: string };
+  /**
+   * The contour underlays of the parts standing apart (the dot of an «i», rev 2187-2188): each fixed, its path as it
+   * is, sewn just before the first piece of its part (`part`: index in `parts`), the route coming to its first point.
+   * Missing: none.
+   */
+  partUnderlays?: { id: string; path: Vec2[]; part: number }[];
   /** How the group is sewn today, object by object in the design's order: the underlay, satins, links, jumps. */
   steps: Step[];
 }
