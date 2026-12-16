@@ -724,6 +724,7 @@ export interface SplitGroup {
    */
   laps?: [Vec2, Vec2][];
   contourUnderlayId?: string; // the id of its contour underlay object, written when made (module m, rev 2151; missing: found by its shape)
+  contourUnderlayIds?: string[]; // all its contour underlays in sewing order, the first = contourUnderlayId; during the passage also in linkIds (module m, rev 2187-2188)
 }
 
 export interface LessonState {

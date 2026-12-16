@@ -97,11 +97,14 @@ const cases: { name: string; satins: DesignObject[]; fills?: DesignObject[]; joi
 // Rev 2140–2141 (prova B, Signor Poletti): a piece over the sewing not allowed costs more than a trim and stays priced
 // so in every later round: comb's best walk had one (overNo 1, every candidate); now the walks without it are found
 // (overNo 0, the same trim), and sparse off and on differ (was comb 5e79396f:14279 for both); the others stay
+// PR 5 (b) (module r, Architect 15/12): a fill left by a move ends on its outline where the move crosses it. In fillhub
+// the fill F's E goes from 21.7 (FILL_SE inside) to 22 (its outline) and the move to B starts there, 2.3 → 2 mm; nothing
+// else in any candidate moves (was fillhub f4d45a1f:2528); the other cases have no fill and stay
 const BEFORE: Record<string, string | { off: string; on: string }> = {
   L: "4747e7a3:2349",
   knot: "5bf156e7:11501",
   ring: "bab51113:11221",
-  fillhub: "f4d45a1f:2528",
+  fillhub: "25677d54:2522",
   barbell: "21ed60f8:9708",
   comb: { off: "efd75989:72841", on: "c96c5399:50901" },
 };
