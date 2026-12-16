@@ -1,0 +1,176 @@
+// «Fratello minore» of the engine for the «Dividi e dirigi» groups (contract rev 2175–2176, plan approved rev 2219).
+// Step 2: the tests, before the code. On the bench's groups (tribali 03/04/05 from tribal.json, the letters a, k, b, t,
+// i of the bench, the corner files with a group), each made with the brother and with today's sequence:
+//   f.1 the rule of zero (rev 1898–1899): in the group alone, on the engine's real plan, no trim but the last, no
+//       jump (but into a part standing apart, as today), no thread in sight, nothing over the sewing;
+//   f.2 no zero reachable: today's route, exactly (the fallback);
+//   f.3 never worse than today's (the net's verdict, as «Ottimizza disegno»);
+//   f.4 the same shapes, cuts, lines, corner types and contour underlays: only the order and the links change;
+//   f.5 the same group twice: the same route;
+//   f.6 the preview (pieces only) as today;
+//   f.7 the time it adds to Enter within the ceiling (proposed: 1 s on a group of the letters' size, 2 s on the tribal,
+//       on this machine; to be fixed with the Architect after the measures, contenuti passi/m-fratello-misure);
+//   f.8 a change of the group is one undo step.
+
+import { check, done } from "../core/testkit";
+import { readFileSync, readdirSync } from "node:fs";
+import path from "node:path";
+import { initSync, StitchEngine } from "../../wasm/pkg/filum_wasm";
+import { emptyDoc, useStore } from "../../store";
+import type { DesignObject, SplitGroup, StitchDocument } from "../../types";
+import { runCommand } from "../core/commands";
+import { readProject } from "../format/read";
+import { measurePlan } from "../optimizer/planMeasure";
+import { netSide, neverWorse, type NetSide } from "../optimizer/maiPeggio";
+import { planWith } from "../optimizer/stradaAEngine";
+import { machineOf, overMaxOf } from "../optimizer/doc";
+import { registerSatinToolCommands } from "./commands";
+import { groupPlan } from "./group";
+import { applySplit, clearSplitMemory, regionsOf, type Line } from "./split";
+import { cornerTypes } from "./corners";
+import { setBrother } from "./fratello";
+import tribal from "./tribal.json";
+import lettere from "./fratello-lettere.json";
+import "./texts";
+
+initSync({ module: readFileSync(path.join(process.cwd(), "src", "wasm", "pkg", "filum_wasm_bg.wasm")) });
+const engine = new StitchEngine();
+const off = registerSatinToolCommands();
+const s = () => useStore.getState();
+
+// --- the bench's groups ------------------------------------------------------------------------------------------
+type Lines = { cuts: Line[]; directions: Line[] };
+const T = tribal as unknown as { paths: DesignObject["paths"]; sua: Lines; sinistra: Lines; destra: Lines };
+const tribalDoc = (name: "sua" | "sinistra" | "destra"): StitchDocument => {
+  const shape: DesignObject = {
+    id: "tri",
+    name: "Tribale",
+    thread: "T1",
+    visible: true,
+    locked: false,
+    paths: T.paths,
+    stitch: { type: "fill", method: "tatami", angle: 0, rowSpacing: 0.4, maxStitchLength: 3, underlay: true } as DesignObject["stitch"],
+    trimAfter: false,
+    stopAfter: false,
+  };
+  const base: StitchDocument = { ...emptyDoc(), threads: [{ id: "T1", name: "Nero", color: "#060606", brand: "", code: "" }], objects: [shape] };
+  return applySplit(base, { id: "tri", cuts: T[name].cuts, directions: T[name].directions });
+};
+const ANGOLI = path.join(process.cwd(), "src", "nova", "satin-tools", "angoli-banco");
+const benches: { name: string; doc: StitchDocument; big: boolean }[] = [
+  ...(["sua", "sinistra", "destra"] as const).map((n, i) => ({ name: `0${i + 3}-tribale-${n}`, doc: tribalDoc(n), big: true })),
+  ...Object.entries(lettere as unknown as Record<string, StitchDocument>).map(([name, doc]) => ({ name, doc, big: false })),
+  ...readdirSync(ANGOLI)
+    .filter((f) => f.endsWith(".nsd"))
+    .sort()
+    .map((f) => ({ name: f.replace(/\.nsd$/, ""), doc: readProject(f, readFileSync(path.join(ANGOLI, f))).doc, big: false }))
+    .filter((b) => (b.doc.nova?.splitGroups ?? []).length > 0),
+];
+check(benches.length === 13, `the bench's 13 groups are here (${benches.map((b) => b.name).join(", ")})`);
+
+// --- helpers -------------------------------------------------------------------------------------------------------
+const groupOf = (d: StitchDocument): SplitGroup => d.nova!.splitGroups![0];
+/** The group made again, with the brother (on) or with today's sequence (off). */
+const make = (d: StitchDocument, on: boolean, over: { piecesOnly?: boolean } = {}): StitchDocument | null => {
+  setBrother(on);
+  const p = groupPlan(d, groupOf(d), over);
+  setBrother(true);
+  return p && !p.blocked.length ? p.doc : null;
+};
+const alone = (d: StitchDocument): DesignObject[] => {
+  const g = groupOf(d);
+  return d.objects.filter((o) => o.group === g.id);
+};
+const measure = (d: StitchDocument): NetSide => {
+  const objects = alone(d);
+  const limits = { overMax: overMaxOf(d), sewThrough: machineOf(d).sewThrough };
+  return netSide(measurePlan(objects, planWith(engine, { ...d, objects }), limits));
+};
+const ZERO = 0.05; // mm: a stretch the metro reads but no needle sees (module r's ZERO_TOL)
+/** The rule of zero; `jumps`: the jumps allowed (into the parts standing apart, as today). */
+const zeroOk = (n: NetSide, jumps: number) =>
+  n.trims <= 1 && n.jumps <= jumps && n.sight <= ZERO && n.pieces === 0 && n.piecesLen <= ZERO && n.overOk <= ZERO && (n.fillPieces ?? 0) === 0 && (n.sparse ?? 0) <= ZERO;
+/** The group's objects without their ids (made again, every object has a new id). */
+const route = (d: StitchDocument) => JSON.stringify(alone(d).map(({ id: _id, ...o }) => o));
+/** The satins as a set: each one's rails and settings (its way aside). */
+const pieces = (d: StitchDocument) =>
+  JSON.stringify(
+    alone(d)
+      .filter((o) => o.stitch.type === "satin")
+      .map((o) => {
+        const { reverse: _r, ...st } = o.stitch as DesignObject["stitch"] & { reverse?: boolean };
+        return JSON.stringify({ paths: o.paths, stitch: st, name: o.name.replace(/ \d+$/, "") });
+      })
+      .sort(),
+  );
+/** The record without the ids of what it made. */
+const record = (d: StitchDocument) => {
+  const { pieceIds: _p, linkIds: _l, contourUnderlayId: _u, contourUnderlayIds: _us, ...r } = groupOf(d);
+  return JSON.stringify(r);
+};
+const underlays = (d: StitchDocument) => {
+  const ids = groupOf(d).contourUnderlayIds ?? [];
+  return JSON.stringify(ids.map((id) => d.objects.find((o) => o.id === id)?.paths ?? null));
+};
+const corners = (d: StitchDocument) => {
+  const first = alone(d).find((o) => o.stitch.type === "satin");
+  return first ? JSON.stringify(cornerTypes(d, first.id)) : "";
+};
+const ms = (f: () => unknown) => {
+  let best = Infinity;
+  for (let k = 0; k < 2; k++) {
+    const t0 = performance.now();
+    f();
+    best = Math.min(best, performance.now() - t0);
+  }
+  return Math.round(best);
+};
+const CEILING = 1000;
+const CEILING_BIG = 2000;
+const r1 = (v: number) => Math.round(v * 10) / 10;
+const show = (n: NetSide) => `rasafili ${n.trims}, salti ${n.jumps}, vista ${r1(n.sight)}, sopra ${r1(n.piecesLen + n.overOk)} mm`;
+
+// --- f.1–f.7 on every group -----------------------------------------------------------------------------------------
+for (const b of benches) {
+  clearSplitMemory();
+  const today = make(b.doc, false);
+  const mine = make(b.doc, true);
+  check(!!today && !!mine, `${b.name}: the group is made, with the brother and without`);
+  if (!today || !mine) continue;
+  const was = measure(today), now = measure(mine);
+  console.log(`     ${b.name}: oggi ${show(was)}; fratello ${show(now)}`);
+  // a shape of more parts (the dot of the «i»): the jumps into them stay as today
+  const jumps = regionsOf(groupOf(today).source).length > 1 ? was.jumps : 0;
+  const zero = zeroOk(now, jumps);
+  check(zero, `f.1 ${b.name}: the rule of zero inside the group (${show(now)})`);
+  check(zero || route(mine) === route(today), `f.2 ${b.name}: no zero reached: today's route, exactly`);
+  check(neverWorse(was, now).why !== "worse", `f.3 ${b.name}: never worse than today's (${neverWorse(was, now).why})`);
+  check(pieces(mine) === pieces(today), `f.4 ${b.name}: the same pieces (rails and settings)`);
+  check(record(mine) === record(today), `f.4 ${b.name}: the same record: cuts, lines, start, end, overlap, laps, corners`);
+  check(underlays(mine) === underlays(today), `f.4 ${b.name}: the same contour underlays`);
+  check(corners(mine) === corners(today), `f.4 ${b.name}: the same corner types`);
+  const again = make(b.doc, true);
+  check(!!again && route(again) === route(mine), `f.5 ${b.name}: the same group twice, the same route`);
+  const pv = make(b.doc, true, { piecesOnly: true }), pt = make(b.doc, false, { piecesOnly: true });
+  check(!!pv && !!pt && pieces(pv) === pieces(pt), `f.6 ${b.name}: the preview as today`);
+  const tOn = ms(() => make(b.doc, true)), tOff = ms(() => make(b.doc, false));
+  const ceiling = b.big ? CEILING_BIG : CEILING;
+  console.log(`     ${b.name}: Invio oggi ${tOff} ms, con il fratello ${tOn} ms`);
+  check(tOn - tOff <= ceiling, `f.7 ${b.name}: the brother adds at most ${ceiling} ms to Enter (${tOn - tOff} ms)`);
+}
+
+// --- f.8 one undo step ---------------------------------------------------------------------------------------------
+{
+  const d = (lettere as unknown as Record<string, StitchDocument>)["07-lettera-k"];
+  s().setDoc(d);
+  const before = s().doc, past = s().past.length;
+  const g = groupOf(before);
+  const src = g.source.paths[0].nodes;
+  runCommand("m.split.setEnds", { group: g.id, start: src[0].p, end: src[Math.floor(src.length / 2)].p });
+  check(s().doc !== before && s().past.length === past + 1, "f.8 a new start and end: the group made again, one step");
+  s().undo();
+  check(s().doc === before, "f.8 one undo brings the group back as it was");
+}
+
+off();
+done("Fratello minore: il percorso interno dei gruppi Dividi e dirigi (rev 2219)");
