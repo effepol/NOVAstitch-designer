@@ -3,8 +3,7 @@
 // panel lists them. a.13–a.15 from Filum's own pickers.
 
 import { check, done } from "../core/testkit";
-import { existsSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { useStore } from "../../store";
 import { chooseHoop, hoopGroups } from "../core/hoopChoice";
@@ -12,8 +11,10 @@ import { newDesign } from "../../lib/actions";
 import { panels } from "../core/registry";
 import type { PrefsStore } from "../core/prefs";
 import { installHoopsApp } from "./install";
+// the folder is removed when the test ends, passed or failed (temp-dir.mjs; before, one left at every run)
+import { tempDir } from "../../../scripts/temp-dir.mjs";
 
-const dir = mkdtempSync(path.join(tmpdir(), "nova-hoops-app-"));
+const dir = tempDir("nova-hoops-app-");
 const disk: PrefsStore = {
   read: async (n) => (existsSync(path.join(dir, n)) ? readFileSync(path.join(dir, n), "utf8") : null),
   write: async (n, t) => writeFileSync(path.join(dir, n), t),

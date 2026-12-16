@@ -11,7 +11,7 @@ import { CommandError, registerCommand, runCommandAsync, type CommandContext } f
 import { registerActionReplacement } from "../core/actionReplacement";
 import { confirmWholeDesign } from "../core/confirmWhole";
 import { registerDeoptimize } from "../core/optimizeButton";
-import { askApplyAnyway } from "../core/anyway";
+import { askApplyAnyway, tellNoImprovement } from "../core/anyway";
 import { registerMachineSetting } from "../core/machineSettings";
 import { registerTextPass } from "../core/textPasses";
 import { registerLetteringOwner } from "../font-creator/lettering";
@@ -73,6 +73,8 @@ async function stradaA(doc: StitchDocument, job: Promise<{ doc: StitchDocument; 
   // NOVAstitch (module 0, rev 1987): without a red the message stays in a window until the user chooses
   // «Applica lo stesso» (one Undo step) or «Lascia com'è»; with a red, the toast as before
   if (aside.red) useStore.getState().toast(stradaAText(report), "info");
+  // NOVAstitch (module 0, contract rev 2197): it improves nothing: no window, «Nessun miglioramento trovato»
+  else if (report.verdict.why === "same") void tellNoImprovement();
   else void askApplyAnyway(stradaAText(report)).then((yes) => yes && applyAnyway());
   // 0's window waits by itself for the message and for the answer to «Applica lo stesso»
   void openTechReport(report.tech);
@@ -176,8 +178,6 @@ export function registerClassicOptimize(): () => void {
 
 /** The rows of the Machine section. */
 export function registerOptimizerSettings(): () => void {
-  const choice = (key: string, values: string[]) =>
-    values.map((value) => ({ value, label: `r.set.${key}.${value}` }));
   const offs = [
     registerMachineSetting({
       id: "r.hiddenRuns",
@@ -238,39 +238,9 @@ export function registerOptimizerSettings(): () => void {
       digits: 1,
       advised: [0.5, 1.5],
     }),
-    registerMachineSetting({
-      id: "r.manualSE",
-      module: "r",
-      order: 40,
-      key: "manualSE",
-      label: "r.set.manualSE",
-      title: "r.set.manualSE.title",
-      kind: "choice",
-      default: PRESET.manualSE,
-      options: choice("manualSE", ["ask", "keep", "override"]),
-    }),
-    registerMachineSetting({
-      id: "r.afterEdit",
-      module: "r",
-      order: 50,
-      key: "afterEdit",
-      label: "r.set.afterEdit",
-      title: "r.set.afterEdit.title",
-      kind: "choice",
-      default: PRESET.afterEdit,
-      options: choice("afterEdit", ["ask", "reoptimize", "follow"]),
-    }),
-    registerMachineSetting({
-      id: "r.colorOrder",
-      module: "r",
-      order: 60,
-      key: "colorOrder",
-      label: "r.set.colorOrder",
-      title: "r.set.colorOrder.title",
-      kind: "choice",
-      default: PRESET.colorOrder,
-      options: choice("colorOrder", ["keep", "may"]),
-    }),
+    // rev 2208: «Inizio e fine messi a mano» (manualSE), «Dopo una modifica» (afterEdit) and «Ordine dei colori»
+    // (colorOrder) are no longer in the panel: «Ottimizza disegno» (strada A) does not read them. Their keys stay in
+    // params.ts, for the files saved with them
   ];
   return () => offs.forEach((f) => f());
 }

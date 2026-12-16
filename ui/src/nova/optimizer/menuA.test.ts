@@ -78,7 +78,8 @@ void (async () => {
   const one = useStore.getState().doc, past5 = useStore.getState().past.length;
   await replaceAction("optimizeOrder");
   const said5 = toasts.map((x) => x.text).join(" | ");
-  check(useStore.getState().doc === one && useStore.getState().past.length === past5 && /(com'è|as it is)/.test(said5), `a.5 parity: left as it is, no Undo step (${said5})`);
+  // NOVAstitch (module 0, contract rev 2197): nothing improved: the notice «Nessun miglioramento trovato»
+  check(useStore.getState().doc === one && useStore.getState().past.length === past5 && /(Nessun miglioramento trovato|No improvement found)/.test(said5), `a.5 parity: left as it is, no Undo step (${said5})`);
 
   // a.6 one trim more than the design as it is
   toasts.length = 0;

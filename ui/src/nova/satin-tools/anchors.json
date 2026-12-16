@@ -6,5 +6,7 @@
   "m.corners.capped": "Il pulsante «A cappuccio» degli angoli del satin / The «Capped» satin corners button",
   "m.corners.overlap": "Il pulsante «Sovrapposto» degli angoli del satin / The «Overlap» satin corners button",
   "m.split.overlap": "Il campo «Sormonto» di «Dividi e dirigi» / The «Overlap» field of «Split and direct»",
-  "m.split.editLines": "Il pulsante «Modifica linee» / The «Edit lines» button"
+  "m.split.editLines": "Il pulsante «Modifica linee» / The «Edit lines» button",
+  "m.corners.which": "La scritta degli angoli del satin: tutti o l'angolo scelto / The satin corners label: all or the corner chosen",
+  "m.corners.free": "Il pulsante «Rendi modificabile» degli angoli del satin / The «Make editable» satin corners button"
 }
