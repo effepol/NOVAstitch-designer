@@ -53,7 +53,8 @@ export interface PlanMeasure {
    * other (the same needle point, no command between). The bench's metro.mjs 3c3ad03.
    */
   pieces: { length: number; parts: [Vec2, Vec2][]; partSegs?: number[] }[];
-  /** Rev 2224 (the fratello's «sopra nel verso», b's quota by stretch): each stretch's over (5 points), by `segments` index. */
+  /** Rev 2224 (the fratello's «sopra nel verso», b's quota by stretch): each stretch's over (5 points), by `segments`
+   *  index; with limits.bySeg only (and pieces[].partSegs, each part's stretch), the measure as before otherwise. */
   overOn?: number[];
   /**
    * The over (tried at 5 points, as `over`) split by the pieces (rev 1928, b's metro 3613a46): a stretch over the
@@ -320,7 +321,7 @@ export function measurePlan(
   objects: readonly DesignObject[],
   plan: PlanData,
   /** The design's values (rev 1987, 1989): a piece over the sewing allowed up to `overMax` mm (thresholds.overMax; absent: 1). */
-  limits: { overMax?: number; sewThrough?: number } = {},
+  limits: { overMax?: number; sewThrough?: number; bySeg?: boolean } = {},
 ): PlanMeasure {
   const OVER_MAX = limits.overMax ?? OVER_PIECE;
   const FILL_MAX = limits.sewThrough ?? SEW_THROUGH;
@@ -465,7 +466,7 @@ export function measurePlan(
   };
   const closePiece = () => {
     if (cur) {
-      out.pieces.push({ length: cur.length, parts: cur.parts, partSegs: cur.partSegs });
+      out.pieces.push(limits.bySeg ? { length: cur.length, parts: cur.parts, partSegs: cur.partSegs } : { length: cur.length, parts: cur.parts });
       if (cur.length > OVER_MAX) for (const k of cur.segs) notAllowed.add(k);
     }
     cur = null;
@@ -592,7 +593,7 @@ export function measurePlan(
   if (open) out.runs++;
   closePiece();
   closeFill();
-  out.overOn = onL;
+  if (limits.bySeg) out.overOn = onL;
   out.segments.forEach((sg, k) => {
     if (!sg.over) return;
     if (notAllowed.has(k)) out.overNotAllowed += onL[k];

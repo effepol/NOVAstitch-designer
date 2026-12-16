@@ -2595,7 +2595,7 @@ function designOnce(
     // rev 2222 (strada P): the over along the satin under it taken out (nelVerso.ts), the rest as over allowed
     const score = (d: StitchDocument) => {
       planned++;
-      const pl = timed("plan", () => opts.planOf!(d)), m = timed("measure", () => measurePlan(d.objects, pl, { overMax: OV, sewThrough: opts.sewThrough }));
+      const pl = timed("plan", () => opts.planOf!(d)), m = timed("measure", () => measurePlan(d.objects, pl, { overMax: OV, sewThrough: opts.sewThrough, bySeg: !!opts.along }));
       if (!opts.along && !opts.parts) return candidateScore(m);
       const n = netSide(m), o = opts.along ? overAlong(d.objects, pl, m, n, opts.along) : { overAlong: 0, other: n.overOk };
       // rev 2224: the spare trims (between parts of the group) not counted

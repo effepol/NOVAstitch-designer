@@ -151,7 +151,7 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
   const planOf = (d: StitchDocument) => planWith(eng, d);
   const rule = p.along === undefined ? ALONG : p.along;
   const passes = p.passes ?? 2;
-  const limits = { overMax: p.overMax ?? overMaxOf(doc), sewThrough: machineOf(doc).sewThrough };
+  const limits = { overMax: p.overMax ?? overMaxOf(doc), sewThrough: machineOf(doc).sewThrough, bySeg: true };
   const measureOf = (objs: DesignObject[]): GroupMeasure => {
     const plan = planWith(eng, { ...doc, objects: objs }), m = measurePlan(objs, plan, limits), n = netSide(m);
     return { ...n, ...(rule ? overAlong(objs, plan, m, n, rule) : { overAlong: 0, overAlongPieces: 0, other: n.piecesLen + n.overOk + (n.pieces ? 1 : 0) }) };
