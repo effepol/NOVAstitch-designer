@@ -32,6 +32,7 @@ import { append } from "./lists";
 import { repairWalk } from "./riordino";
 import { NET_KEYS, NET_TOL, netSide } from "./maiPeggio";
 import { ends } from "./engineLoop";
+import { overAlong } from "./nelVerso";
 
 export interface StradaAParams {
   /** Contract rev 2191 (rev 2081): the length of the passages' stitches (mm), as postman writes them (passageLength of the
@@ -117,6 +118,12 @@ export interface StradaAParams {
    * Absent: no limit, as «Ottimizza disegno».
    */
   passes?: number;
+  /**
+   * Contract rev 2222 (Signor Poletti, strada P, m's «fratello minore» only): a run over a column of ours already sewn
+   * is allowed when it goes along the column's stitches (the rung between its rails there, within ±angle°) and is at
+   * most `length` mm; the candidates on the real plan judged the same way (nelVerso.ts). Absent: as «Ottimizza disegno».
+   */
+  along?: { angle: number; length: number };
   /**
    * Rev 2222 (m's «fratello minore»: judge and metro read the same thing): what each column really covers, the
    * triangles between three consecutive top stitches of the engine's plan (underlay and travel left out), as the
@@ -305,6 +312,13 @@ function colDir(c: Sat, q: Vec2): Vec2 | null {
       if (d < bd) { bd = d; const l = Math.sqrt(l2); best = [dx / l, dy / l]; }
     }
   return best;
+}
+/** Rev 2222 (strada P): the column's rung at q, the line between the nearest points of its two rails (unit), null when
+ *  they meet. */
+function rungAt(c: Sat, q: Vec2): Vec2 | null {
+  const near = (r: Vec2[]) => { let bd = Infinity, best: Vec2 = r[0]; for (let k = 1; k < r.length; k++) { const p = proj(q, [r[k - 1], r[k]]), d = d2(p, q); if (d < bd) (bd = d), (best = p); } return best; };
+  const a = near(c.x), b = near(c.y), l = d2(a, b);
+  return l < 1e-6 ? null : [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
 }
 const insideRings = (q: Vec2, rings: Vec2[][]) => rings.reduce((c, r) => c !== inside(q, r), false);
 /** Rev 2090: an open line's points this near its ends (mm, along it) are not «over another object» (prova 1a). */
@@ -891,14 +905,30 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     return out;
   };
   /** For each sample along a→b, the column pieces that would cover it (null if one is not covered). */
+  // rev 2222 (strada P): the parts of a move (covers' points) that go along the rung of a column they lie on, by piece
+  const alongPart = new WeakMap<number[], Set<number>>();
+  const alongCos = p.along ? Math.cos((p.along.angle * Math.PI) / 180) : 1;
+  const alongHere = (s: Sat, a: Vec2, b: Vec2, q: Vec2) => {
+    const l = d2(a, b), r = l > 1e-6 ? rungAt(s, q) : null;
+    return !!r && Math.abs(((b[0] - a[0]) * r[0] + (b[1] - a[1]) * r[1]) / l) >= alongCos - 1e-9;
+  };
   const covers = (a: Vec2, b: Vec2): number[][] | null => {
     const out: number[][] = [];
     for (let t = 0.1; t < 0.95; t += 0.2) {
       const q: Vec2 = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
       const c: number[] = [];
-      for (const i of satAt(q)) { const s = sat[i]; if (q[0] >= s.bb[0] && q[0] <= s.bb[2] && q[1] >= s.bb[1] && q[1] <= s.bb[3] && (s.rings ? deepIn(q, s.rings, FILL_MARGIN) : s.tri ? s.tri(q) : inside(q, s.poly))) c.push(s.rings ? s.segs[0] : segNearIn(q, i)); }
+      let al: Set<number> | null = null;
+      for (const i of satAt(q)) {
+        const s = sat[i];
+        if (!(q[0] >= s.bb[0] && q[0] <= s.bb[2] && q[1] >= s.bb[1] && q[1] <= s.bb[3] && (s.rings ? deepIn(q, s.rings, FILL_MARGIN) : s.tri ? s.tri(q) : inside(q, s.poly)))) continue;
+        const k = s.rings ? s.segs[0] : segNearIn(q, i);
+        c.push(k);
+        // rev 2222 (strada P): the move goes along this column's rung here
+        if (p.along && !s.rings && alongHere(s, a, b, q)) (al ??= new Set()).add(k);
+      }
       if (later.length && laterAt(q)) c.push(ALWAYS);
       if (!c.length) return null;
+      if (al) alongPart.set(c, al);
       out.push(c);
     }
     return out;
@@ -1406,7 +1436,9 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     const under = new Set<string>(), long = new Set<string>(), lostEntry = new Set<string>(), sparse = new Set<string>();
     // rev 2202 (Signor Poletti): a way along the thread's own line is in the line's holes (Object.along), sewn before the
     // line or after it: never under
-    route.forEach((e, t) => { if (e.kind !== "satin" && e.cov && !(e.e as Conn).on && !e.cov.every((c) => c.some((sid) => (sewnAt.get(sid) ?? -1) > t))) under.add(e.key!); });
+    // rev 2222 (strada P): a part over a piece sewn before is not under when the move goes along that piece's rung there
+    const partOk = (c: number[], t: number) => c.some((sid) => (sewnAt.get(sid) ?? -1) > t) || (!!p.along && c.some((sid) => alongPart.get(c)?.has(sid) && (sewnAt.get(sid) ?? -1) <= t));
+    route.forEach((e, t) => { if (e.kind !== "satin" && e.cov && !(e.e as Conn).on && !e.cov.every((c) => partOk(c, t))) under.add(e.key!); });
     // over columns already sewn, piece by piece (Signor Poletti, after rev 1927): every continuous piece within OVER,
     // closed at the first point not over a sewn column; a piece longer than that makes every move in it late. The
     // short pieces at the two ends of a move (the thread's thickness around the column it leaves or meets) are pieces
@@ -1448,6 +1480,21 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       // rev 2117, 2120: at least a row along the column (the head is the engine's: the sparse satin stays inside it, rev 2120)
       return along >= SPARSE_MIN - 1e-9 && along >= SPARSE_ROW - 1e-9 && along >= ALONG_PART * L - 1e-9;
     };
+    // rev 2222 (strada P): the run along the column's rungs (every half mm, within ±angle°) and within `length`
+    const alongRung = (b: typeof buf, i: number, j: number, L: number) => {
+      if (L > p.along!.length + 1e-9) return false;
+      const c = sat[b[i].col], cos = Math.cos((p.along!.angle * Math.PI) / 180);
+      for (let q = i; q < j; q++) {
+        const x = b[q], a = pointAt(x.l, x.s0), z = pointAt(x.l, x.s0 + x.len), l = d2(a, z);
+        if (l < 1e-6) continue;
+        const u: Vec2 = [(z[0] - a[0]) / l, (z[1] - a[1]) / l], n = Math.max(1, Math.ceil(l / 0.5));
+        for (let k = 0; k < n; k++) {
+          const t = (k + 0.5) / n, r = rungAt(c, [a[0] + (z[0] - a[0]) * t, a[1] + (z[1] - a[1]) * t]);
+          if (!r || Math.abs(u[0] * r[0] + u[1] * r[1]) < cos - 1e-9) return false;
+        }
+      }
+      return true;
+    };
     const close = () => {
       if (!buf.length) return;
       let straight = 0, keys = new Set<string>();
@@ -1471,7 +1518,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
           }
           const eZ = buf[j - 1].e!;
           if (d2(sw.last, rz) > 1e-9) { straight += d2(sw.last, rz); keys.add(eZ.key!); }
-        } else for (let q = i; q < j; q++) { straight += buf[q].len; if (buf[q].e?.key) keys.add(buf[q].e!.key!); }
+        } else if (p.along && buf[i].col >= 0 && alongRung(buf, i, j, L)) flush();
+        else for (let q = i; q < j; q++) { straight += buf[q].len; if (buf[q].e?.key) keys.add(buf[q].e!.key!); }
         i = j;
       }
       flush();
@@ -1689,6 +1737,17 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   /** The Euler walks on a pricing's graph, the best by its own judgement. */
   // rev 2221: the visits beyond `passes`, summed over the columns. A visit: sewn pieces of one column one after the
   // other in the route, each starting where the one before ended (the judge has marked the hidden passes)
+  // rev 2222 (passes): a move out and straight back (u→v, v→u, no trim) sews nothing and only cuts a visit in two: out
+  const dropSpurs = (route: Item[]) => {
+    if (p.passes === undefined) return;
+    const out: Item[] = [];
+    for (const e of route) {
+      const q = out[out.length - 1];
+      if (q && e.kind !== "satin" && q.kind !== "satin" && e.kind !== "trim" && q.kind !== "trim" && q.from === e.to && q.to === e.from) out.pop();
+      else out.push(e);
+    }
+    if (out.length !== route.length) route.splice(0, route.length, ...out);
+  };
   const extraVisits = (route: Item[]): number => {
     if (p.passes === undefined) return 0;
     const n = new Map<string, number>();
@@ -1758,6 +1817,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       }
       route.reverse();
       fillLast(route);
+      dropSpurs(route);
       const tJ = Date.now();
       const j = judge(route, bound);
       timing.judge = (timing.judge ?? 0) + Date.now() - tJ;
@@ -1826,6 +1886,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       }
       const route = back.reverse();
       fillLast(route);
+      dropSpurs(route);
       const tJ = Date.now();
       const j = judge(route, bound);
       timing.judge = (timing.judge ?? 0) + Date.now() - tJ;
@@ -2499,7 +2560,14 @@ function designOnce(
     // limit and their length, fill pieces beyond «Cucitura dritta fino a» and their length, trims, jumps, in sight,
     // sparse, over the sewing allowed (before: no lengths of the pieces, no jumps, no sparse, and all over the sewing).
     // All equal: the candidate first by the route's model stays (rev 2119)
-    const score = (d: StitchDocument) => { planned++; const pl = timed("plan", () => opts.planOf!(d)); return candidateScore(timed("measure", () => measurePlan(d.objects, pl, { overMax: OV, sewThrough: opts.sewThrough }))); };
+    // rev 2222 (strada P): the over along the satin under it taken out (nelVerso.ts), the rest as over allowed
+    const score = (d: StitchDocument) => {
+      planned++;
+      const pl = timed("plan", () => opts.planOf!(d)), m = timed("measure", () => measurePlan(d.objects, pl, { overMax: OV, sewThrough: opts.sewThrough }));
+      if (!opts.along) return candidateScore(m);
+      const n = netSide(m), o = overAlong(d.objects, pl, m, n, opts.along);
+      return NET_KEYS.map(({ key }) => (key === "pieces" || key === "piecesLen" ? 0 : key === "overOk" ? o.other : key === "sight" ? Math.max(0, n.sight - o.overAlong) : n[key] ?? 0));
+    };
     const less = candidateLess;
     // up to 0.9 of «check»: the rest is the net's plans before and after (stradaAAnswer), which ends it
     const toCheck = parts.reduce((n, q) => n + (q.r && q.r.candidates.length > 1 ? q.r.candidates.length : 0), 0);
@@ -2510,7 +2578,9 @@ function designOnce(
       let bestS: number[] | null = null, bestI = 0;
       const thread = { index: threads.indexOf(q.th) + 1, of: threads.length };
       send("check", (0.9 * checked) / toCheck, thread, true);
-      for (let i = 0; i < q.r.candidates.length; i++) { q.pick = i; const sc = score(docOf()); if (!bestS || less(sc, bestS)) (bestS = sc), (bestI = i); send("check", (0.9 * ++checked) / toCheck, thread); }
+      // rev 2221 (passes): a candidate with a column visited more often than allowed only when every one has
+      const minExtra = Math.min(...q.r.candidates.map((c) => c.tot.extra ?? 0));
+      for (let i = 0; i < q.r.candidates.length; i++) { if ((q.r.candidates[i].tot.extra ?? 0) > minExtra) { send("check", (0.9 * ++checked) / toCheck, thread); continue; } q.pick = i; const sc = score(docOf()); if (!bestS || less(sc, bestS)) (bestS = sc), (bestI = i); send("check", (0.9 * ++checked) / toCheck, thread); }
       q.pick = bestI;
     }
   }

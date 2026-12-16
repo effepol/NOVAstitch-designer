@@ -5,7 +5,8 @@
 // - A column's free end where the engine really starts (ends) sewing it (rowEnds): at a pointed end the top stitches
 //   start inside the rails.
 // - `start` and `end` are constraints (the user's E: the route adapts): the route begins at `start` and ends at `end`.
-// - The rule of zero, hard: a route with a trim (but the last), a jump, thread in sight or over the sewing is no answer;
+// - The rule of zero, hard: a route with a trim (but the last), a jump, thread in sight or over the sewing (but along
+//   the satin under it, strada P: nelVerso.ts) is no answer;
 //   on the engine's real plan of the group alone (`fixed` first), within ZERO_TOL. Then never worse than `before`.
 // - The answer: the visits (column, from, to), the links before each visit, the objects as «Ottimizza disegno» makes
 //   them, and the two measures. visitObjects makes the objects again from visits and links.
@@ -17,7 +18,8 @@ import { netSide, neverWorse, type NetSide } from "./maiPeggio";
 import { machineOf, overMaxOf } from "./doc";
 import { passageStitch, type EngineCentre } from "./postman";
 import { planWith, type StradaAEngine } from "./stradaAEngine";
-import { zeroOk } from "./pezziInteri";
+import { ZERO_TOL } from "./pezziInteri";
+import { ALONG, overAlong, type AlongRule, type OverAlong } from "./nelVerso";
 
 export interface GroupRouteParams {
   /** Where the route must begin (absent: where the group's contour underlay ends, as «Ottimizza disegno»). */
@@ -36,6 +38,9 @@ export interface GroupRouteParams {
   passes?: number;
   /** Over the sewing allowed up to this per piece (mm); absent: the design's thresholds.overMax. */
   overMax?: number;
+  /** Strada P (rev 2222): over the sewing allowed only along the satin under it (absent: ALONG, ±20°, 5 mm a passage);
+   *  null: no over at all, as pezziInteri. */
+  along?: AlongRule | null;
   /** Answer even when the route does not keep to the rule of zero or is worse (`zero` false): for the bench and the
    *  diagnosis. Absent: null then. */
   always?: boolean;
@@ -52,15 +57,26 @@ export interface GroupRouteResult {
   links: Vec2[][][];
   /** The route's objects (passages and visits), as «Ottimizza disegno» makes them, without `fixed`. */
   objects: DesignObject[];
-  /** The group alone on the real plan, `fixed` first (the net's numbers). */
-  measure: NetSide;
+  /** The group alone on the real plan, `fixed` first (the net's numbers), its over split along / other (strada P). */
+  measure: GroupMeasure;
   /** The reference, the same way. */
-  before: NetSide;
+  before: GroupMeasure;
   /** The rule of zero kept and not worse than `before` (always true without `always`). */
   zero: boolean;
   /** The calculation (ms). */
   ms: number;
 }
+
+export type GroupMeasure = NetSide & OverAlong;
+
+/** The rule of zero with strada P (m's tests, rev 2222): no trim but the last, no jump, nothing in sight but the over
+ *  along (planMeasure's sight holds the over), nothing over
+ *  another colour's fill, no sparse, and over the sewing only along (the rest within ZERO_TOL). */
+export const zeroAlong = (n: GroupMeasure): boolean =>
+  n.trims <= 1 && n.jumps === 0 && n.sight - n.overAlong <= ZERO_TOL && (n.fillPieces ?? 0) === 0 && (n.sparse ?? 0) <= ZERO_TOL && n.other <= ZERO_TOL;
+/** The net's numbers for never-worse with P: the over along taken out of the over and of the sight (planMeasure counts
+ *  the over in sight too); the rest as overOk, no piece beyond the limit. */
+const judged = (n: GroupMeasure): NetSide => ({ ...n, sight: Math.max(0, n.sight - n.overAlong), pieces: 0, piecesLen: 0, overOk: n.other });
 
 const isVisit = (o: DesignObject): o is DesignObject & { visitOf: string; span: NonNullable<DesignObject["span"]> } => !!o.visitOf && !!o.span;
 const isPassage = (o: DesignObject) => /-rp\d+$/.test(o.id) && o.stitch.type === "running";
@@ -83,18 +99,22 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
     ? (docJson: string, id: string) => { const r = eng.satinCentre!(docJson, id); return r == null ? null : ((typeof r === "string" ? JSON.parse(r) : r) as EngineCentre); }
     : undefined;
   const planOf = (d: StitchDocument) => planWith(eng, d);
+  const rule = p.along === undefined ? ALONG : p.along;
   const r = optimizeDesignA(gd, {
     centreOf, planOf, sparse: false, reduced: true, passes: p.passes ?? 2, rowEnds: true,
-    start: p.start, end: p.end, ...(p.overMax !== undefined ? { over: p.overMax } : {}),
+    start: p.start, end: p.end, ...(rule ? { along: rule } : {}), ...(p.overMax !== undefined ? { over: p.overMax } : {}),
     rounds: p.rounds ?? ROUNDS_BASE, tries: p.tries ?? TRIES_BASE, candidates: p.candidates ?? CANDIDATES_BASE,
   });
   const limits = { overMax: p.overMax ?? overMaxOf(doc), sewThrough: machineOf(doc).sewThrough };
-  const measureOf = (objs: DesignObject[]) => netSide(measurePlan(objs, planWith(eng, { ...doc, objects: objs }), limits));
+  const measureOf = (objs: DesignObject[]): GroupMeasure => {
+    const plan = planWith(eng, { ...doc, objects: objs }), m = measurePlan(objs, plan, limits), n = netSide(m);
+    return { ...n, ...(rule ? overAlong(objs, plan, m, n, rule) : { overAlong: 0, overAlongPieces: 0, other: n.piecesLen + n.overOk + (n.pieces ? 1 : 0) }) };
+  };
   const objects = r.doc.objects.filter((o) => !fixedIds.has(o.id));
   const measure = measureOf([...fixed, ...objects]);
-  if (!zeroOk(measure) && !p.always) return null;
+  if (!zeroAlong(measure) && !p.always) return null;
   const before = measureOf(p.before ?? [...fixed, ...pieces]);
-  const zero = zeroOk(measure) && neverWorse(before, measure).why !== "worse";
+  const zero = zeroAlong(measure) && neverWorse(judged(before), judged(measure)).why !== "worse";
   if (!zero && !p.always) return null;
   const { visits, links } = readVisits(objects);
   return { visits, links, objects, measure, before, zero, ms: Date.now() - t0 };
