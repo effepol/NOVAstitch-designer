@@ -1,5 +1,5 @@
 // Module p, phase 4, block 1 (Architect, 07/12): the models of the program's own chat, in Preferences ▸
-// Assistito. Claude (Anthropic's API, the user's key) or Ollama (on the computer). The window keeps only
+// Assistito. Claude (Anthropic's API, the user's key) or Ollama (on the computer; off in 1.0, rev 2241). The window keeps only
 // what is not secret (the provider, the model, Ollama's address: settings key "p.chat"); the key goes
 // straight to the system's keychain on the desktop side (src-tauri/src/nova_chat.rs) and never comes
 // back: the window can only save it, forget it and ask whether there is one.
@@ -10,7 +10,21 @@ import { t } from "../core/i18n";
 import "./texts";
 
 export type Provider = "claude" | "ollama";
+/** Every provider the code has; the ones offered are providers() (Ollama behind its switch). */
 export const PROVIDERS: readonly Provider[] = ["claude", "ollama"];
+
+// Rev 2241: in 1.0 the Assisted uses only Claude; Ollama (with OpenAI and Google) goes to 1.5. Its code stays,
+// switched off: nothing of Ollama in the interface. Building with VITE_NOVA_OLLAMA=1 turns it on, as before.
+const BUILT_WITH_OLLAMA = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_NOVA_OLLAMA === "1";
+let ollamaOn = BUILT_WITH_OLLAMA;
+/** Whether Ollama is offered (off in 1.0). */
+export const ollamaEnabled = (): boolean => ollamaOn;
+/** The switch, for the tests (the build sets it with VITE_NOVA_OLLAMA). */
+export function setOllamaEnabled(on: boolean): void {
+  ollamaOn = on;
+}
+/** The providers offered in the window. */
+export const providers = (): Provider[] => PROVIDERS.filter((p) => p !== "ollama" || ollamaOn);
 
 export const CHAT_PREF = "p.chat";
 export const CLAUDE_DEFAULT_MODEL = "claude-opus-5-5";
@@ -75,7 +89,8 @@ const text = (v: unknown, fallback: string) => (typeof v === "string" ? v.trim()
 /** The saved settings, whatever the file holds: what is missing or wrong takes the default. */
 export function readChatSettings(raw: unknown): ChatSettings {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, any>;
-  const provider = PROVIDERS.includes(r.provider) ? (r.provider as Provider) : DEFAULT_CHAT.provider;
+  // Ollama saved when it is switched off: Claude is used, Ollama's own settings are kept for when it comes back
+  const provider = providers().includes(r.provider) ? (r.provider as Provider) : DEFAULT_CHAT.provider;
   const claudeModel = text(r.claude?.model, "") || CLAUDE_DEFAULT_MODEL;
   const url = text(r.ollama?.url, "") || OLLAMA_DEFAULT_URL;
   return { provider, claude: { model: claudeModel }, ollama: { url, model: text(r.ollama?.model, "") }, log: r.log === true };
@@ -153,7 +168,7 @@ export class ChatModels {
   }
 
   async setProvider(provider: Provider): Promise<void> {
-    if (provider === this.state.settings.provider) return;
+    if (provider === this.state.settings.provider || !providers().includes(provider)) return;
     await this.saveSettings({ ...this.state.settings, provider });
     this.set({ message: null });
     if (!this.state.models[provider] && (!needsKey(provider) || this.state.keyHas)) await this.loadModels(true);

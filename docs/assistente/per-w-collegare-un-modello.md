@@ -1,6 +1,8 @@
 # Per il modulo w: «Collegare un modello»
 
-Dal modulo p, 07/12 (contratto rev 1895). Per ogni modello che la fase 4 aggiunge: cosa serve, quanto costa, cosa funziona e cosa no. Questo file si aggiorna a ogni modello nuovo: OpenAI e Google arrivano dopo Claude e Ollama, dentro la 1.0.
+Dal modulo p, 07/12 (contratto rev 1895). Per ogni modello che la fase 4 aggiunge: cosa serve, quanto costa, cosa funziona e cosa no. Questo file si aggiorna a ogni modello nuovo.
+
+**Nella 1.0 l'Assistito usa solo Claude** (decisione del Signor Poletti, rev 2241). Ollama, OpenAI e Google arrivano nella 1.5. Per la guida della 1.0 vale solo la parte su Claude. La parte su Ollama resta qui per la 1.5: nella build 1.0 Ollama non compare (né nella scelta del modello né nei testi).
 
 «Non verificato» vuol dire: non provato con il servizio vero, solo con finti server nei test.
 
@@ -53,7 +55,9 @@ In tutti e due i modi:
   - modello non disponibile per l'account;
   - servizio occupato: si riprova fra poco.
 
-## Ollama (su questo computer)
+## Ollama (su questo computer) — nella 1.5
+
+Nella build 1.0 Ollama è spento: il codice c'è, ma l'interfaccia non lo mostra. Una build fatta con `VITE_NOVA_OLLAMA=1` lo riaccende, tutto come prima.
 
 **Cosa serve**
 - Ollama installato e acceso. L'indirizzo di solito è `http://localhost:11434`; un altro computer della rete va scritto nel campo «Indirizzo».
@@ -85,5 +89,5 @@ In tutti e due i modi:
 
 ## In arrivo
 
-- **OpenAI e Google** (decisione del 05/12, dentro la 1.0): quando li aggiungo scrivo qui le stesse voci.
-- **I costi misurati** di un lavoro tipico con Claude, e **i modelli Ollama consigliati**: dopo la build di prova.
+- **OpenAI e Google** (nella 1.5, rev 2241): quando li aggiungo scrivo qui le stesse voci.
+- **I costi misurati** di un lavoro tipico con Claude, dopo la build di prova; **i modelli Ollama consigliati**: per la 1.5.

@@ -1,11 +1,11 @@
 // Module p, phase 4, block 1: the «Chat nel programma» part of the «Assistito» tab. It draws ChatModels
 // (chatConnections.ts): which model the program's chat uses, Claude's key (saved in the system's keychain,
-// never shown again), Ollama's address, the list of models, «Prova». Texts: keys p.chat.*.
+// never shown again), Ollama's address (Ollama off in 1.0: chatConnections.ts), the list of models, «Prova». Texts: keys p.chat.*.
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { t, useLanguage } from "../core/i18n";
 import { Row } from "../../components/ui";
-import { ChatModels, CLAUDE_DEFAULT_MODEL, modelNote, PROVIDERS, type ChatModelsState, type ChatSide, type Provider } from "./chatConnections";
+import { ChatModels, CLAUDE_DEFAULT_MODEL, modelNote, providers, type ChatModelsState, type ChatSide, type Provider } from "./chatConnections";
 import "./texts";
 
 export function ChatModelsSection({ side, start }: { side: ChatSide; /** the tests give a state, and nothing is read */ start?: ChatModelsState }) {
@@ -39,7 +39,7 @@ export function ChatModelsSection({ side, start }: { side: ChatSide; /** the tes
       <p className="hint">{t("p.chat.hint")}</p>
       <Row label={t("p.chat.provider")}>
         <select className="select" value={p} onChange={(e) => void ctl.setProvider(e.target.value as Provider)}>
-          {PROVIDERS.map((x) => (
+          {providers().map((x) => (
             <option key={x} value={x}>
               {t(`p.chat.provider.${x}`)}
             </option>
