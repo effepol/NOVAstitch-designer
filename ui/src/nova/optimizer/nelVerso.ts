@@ -97,6 +97,9 @@ export interface OverAlong {
   overAlong: number;
   /** The passages along. */
   overAlongPieces: number;
+  /** Rev 2226: each passage over the sewing not along (across the satin under it, or longer than the rule), its
+   *  length (mm, tried every 0.01 mm), longest first; the Signor Poletti fixes the longest allowed from these. */
+  across: number[];
   /** The rest of the over (mm): not allowed in the rule of zero with P. */
   other: number;
 }
@@ -108,6 +111,7 @@ export function overAlong(objects: readonly DesignObject[], plan: PlanData, m: P
   const way = wayUnder(satinStitches(objects, plan));
   const seg = new Map<number, { all: number; along: number }>();
   let pieces = 0;
+  const across: number[] = [];
   const lenOf = (q: readonly [Vec2, Vec2]) => Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]);
   for (const pc of m.pieces) {
     let run: [Vec2, Vec2][] = [], ks: number[] = [];
@@ -115,6 +119,7 @@ export function overAlong(objects: readonly DesignObject[], plan: PlanData, m: P
       if (!run.length) return;
       const len = run.reduce((t, q) => t + lenOf(q), 0), ok = len <= rule.length + 1e-9 && runsAlong(run, way, rule.angle);
       if (ok) pieces++;
+      else across.push(len);
       run.forEach((q, i) => { const e = seg.get(ks[i]) ?? seg.set(ks[i], { all: 0, along: 0 }).get(ks[i])!; e.all += lenOf(q); if (ok) e.along += lenOf(q); });
       run = [];
       ks = [];
@@ -131,5 +136,5 @@ export function overAlong(objects: readonly DesignObject[], plan: PlanData, m: P
   let a = 0;
   if (m.overOn) { for (const [k, e] of seg) if (k >= 0 && e.all > 1e-12) a += (m.overOn[k] ?? 0) * (e.along / e.all); }
   else { let al = 0, all = 0; for (const e of seg.values()) (al += e.along), (all += e.all); a = all > 1e-9 ? (over * al) / all : 0; }
-  return { overAlong: Math.min(a, over), overAlongPieces: pieces, other: Math.max(0, over - a) };
+  return { overAlong: Math.min(a, over), overAlongPieces: pieces, other: Math.max(0, over - a), across: across.sort((x, y) => y - x) };
 }

@@ -6,12 +6,15 @@
 // - gr.3 an «H» (two posts, a bar between them 2 mm under their tops): from one post's foot to the other's, every
 //   column, no more than 2 visits each, at zero;
 // - gr.4 rev 2224 (spare trim): two columns 6 mm apart, two parts of the group: at zero with one spare trim between
-//   them, listed (`spareTrims`: the columns, where the thread is cut and where it goes on); one part, no spare trim;
+//   them, listed (`spareTrims`: the columns, where the thread is cut and where it goes on), kept by visitObjects
+//   (`visit.trim`); one part, no spare trim;
 // - gr.5 nelVerso (b's metro, m's judge): a run along the stitches of the satin under it, or 15° off, is along;
 //   25° or across is not; off the satin it is not; a passage is split where the run turns back;
 // - gr.6 zeroAlong: the over along is taken out of the sight (planMeasure's sight holds the over), the rest of the over
 //   (`other`) is not allowed;
-// - gr.7 `along: null`: no over at all allowed (every over is `other`).
+// - gr.7 `along: null`: no over at all allowed (every over is `other`);
+// - gr.8 rev 2226: the answer even when not at zero (zero false), the passages across listed by length;
+//   rev 2227 (gr.6): passages across up to 2.5 mm each admitted (`admitted`), not at strict zero.
 
 import { check, done } from "../core/testkit";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
@@ -19,7 +22,7 @@ import { emptyDoc } from "../../store";
 import { satin } from "../font-creator/fontkit";
 import { StitchEngine } from "../../wasm/pkg/filum_wasm";
 import type { StradaAEngine } from "./stradaAEngine";
-import { groupParts, groupRoute, visitObjects, zeroAlong, type GroupMeasure } from "./gruppo";
+import { ACROSS_MAX, groupParts, groupRoute, visitObjects, zeroAlong, type GroupMeasure } from "./gruppo";
 import { runsAlong, wayUnder } from "./nelVerso";
 import { planWith } from "./stradaAEngine";
 import { measurePlan } from "./planMeasure";
@@ -66,6 +69,10 @@ for (const [start, end] of [[[5, 0], [10, 10]], [[5, 0], [0, 10]], [[0, 10], [5,
   const t = r?.spareTrims[0];
   check(!!r && r.zero && r.measure.trims === 2 && r.spareTrims.length === 1 && !!t && new Set([t.from, t.to]).size === 2, `gr.4 two columns 6 mm apart (two parts): at zero with one spare trim between them (${line(r)}; ${JSON.stringify(r?.spareTrims)})`);
   check(!!t && d2(t.a, t.b) > 2, `gr.4 the spare trim's two points, the thread cut at a and going on at b (${t?.a} → ${t?.b})`);
+  // rev 2226: m makes the objects again from visits and links: the spare trim goes with them (visit.trim)
+  const again = r ? visitObjects(far, r.visits, r.links) : [];
+  const ma = netSide(measurePlan(again, planWith(eng, { ...far, objects: again }), { overMax: 0.5, sewThrough: 7 }));
+  check(!!r && r.visits.filter((v) => v.trim).length === 1 && ma.trims === 2, `gr.4 visitObjects keeps the spare trim (visits with trim ${r?.visits.filter((v) => v.trim).length}, trims ${ma.trims})`);
   const parts = groupParts([satin("a", 0, 0, 0, 10, 2), satin("b", 6, 0, 6, 10, 2), satin("c", 0, 5, 6, 5, 2), satin("d", 20, 0, 20, 5, 2)]);
   check(parts.get("a") === parts.get("b") && parts.get("a") === parts.get("c") && parts.get("d") !== parts.get("a"), "gr.4 groupParts: a and b joined by c that touches both, d apart");
   const T1 = groupRoute(T, ["stem", "bar"], eng);
@@ -85,12 +92,25 @@ for (const [start, end] of [[[5, 0], [10, 10]], [[5, 0], [0, 10]], [[0, 10], [5,
 
 // gr.6, gr.7
 {
-  const n = { trims: 1, jumps: 0, sight: 3, pieces: 0, piecesLen: 0, overOk: 3, fillPieces: 0, fillPiecesLen: 0, sparse: 0, cutTravel: 0 };
+  const n = { trims: 1, jumps: 0, sight: 3, pieces: 0, piecesLen: 0, overOk: 3, fillPieces: 0, fillPiecesLen: 0, sparse: 0, cutTravel: 0, across: [] as number[] };
   check(zeroAlong({ ...n, overAlong: 3, overAlongPieces: 1, other: 0 }), "gr.6 the sight all over along: at zero");
   check(!zeroAlong({ ...n, overAlong: 2.5, overAlongPieces: 1, other: 0.5 }), "gr.6 half a mm of the over not along: not at zero");
   check(!zeroAlong({ ...n, sight: 3.5, overAlong: 3, overAlongPieces: 1, other: 0 }), "gr.6 half a mm in sight besides the over along: not at zero");
+  // rev 2227: passages across up to ACROSS_MAX (2.5 mm) each admitted; one longer, not; the bare thread still not
+  check(zeroAlong({ ...n, overAlong: 1, overAlongPieces: 1, other: 2, across: [1.2, 0.8] }, 0, ACROSS_MAX), "gr.6 rev 2227: two passages across of 1.2 and 0.8 mm admitted");
+  check(!zeroAlong({ ...n, overAlong: 1, overAlongPieces: 1, other: 2, across: [1.2, 0.8] }), "gr.6 rev 2227: the same not at strict zero");
+  check(!zeroAlong({ ...n, overAlong: 0, overAlongPieces: 0, other: 3, across: [3] }, 0, ACROSS_MAX), "gr.6 rev 2227: one passage across of 3 mm not admitted");
+  check(!zeroAlong({ ...n, sight: 3.5, overAlong: 1, overAlongPieces: 1, other: 2, across: [2] }, 0, ACROSS_MAX), "gr.6 rev 2227: half a mm bare in sight besides the short passage: not admitted");
   const r = groupRoute(T, ["stem", "bar"], eng, { along: null, always: true });
   check(!!r && r.measure.overAlong === 0 && Math.abs(r.measure.other - (r.measure.piecesLen + r.measure.overOk)) < 1e-9 + (r.measure.pieces ? 1 : 0), `gr.7 along null: every over is other (${line(r)})`);
+}
+
+// gr.8 (rev 2226): the answer even when not at zero, with its measures; the passages across listed by length
+{
+  const H = docOf([satin("left", 0, 0, 0, 12, 2), satin("right", 10, 0, 10, 12, 2), satin("cross", 0, 6, 10, 6, 2)]);
+  const r = groupRoute(H, ["left", "right", "cross"], eng, { start: [0, 0], end: [10, 0], passes: 1 });
+  check(!!r && !r.zero && r.visits.length >= 3 && Array.isArray(r.measure.across), `gr.8 «H» with one visit a column (no route at zero): the answer, zero false (${line(r)}; across ${JSON.stringify(r?.measure.across.map((x) => +x.toFixed(2)))})`);
+  check(!!r && r.measure.across.every((x, i, a) => x > 0 && (i === 0 || a[i - 1] >= x)), "gr.8 the passages across, each its length, longest first");
 }
 
 done("gruppo");

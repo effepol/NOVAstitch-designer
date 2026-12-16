@@ -130,6 +130,8 @@ export interface StradaAParams {
    * distance: cheaper than thread in sight, not counted among the trims; on the real plan the same. Absent: as «Ottimizza disegno».
    */
   parts?: ReadonlyMap<string, number>;
+  /** Rev 2226 (m's «fratello minore»): mm between nodes along a column in the full map (absent: STEP, 1). */
+  step?: number;
   /**
    * Rev 2222 (m's «fratello minore»: judge and metro read the same thing): what each column really covers, the
    * triangles between three consecutive top stitches of the engine's plan (underlay and travel left out), as the
@@ -620,7 +622,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     for (let q = 1; q < e.pl.length; q++) {
       len += d2(e.pl[q], e.pl[q - 1]); acc.push(e.pl[q]);
       const last = q === e.pl.length - 1;
-      if (last || (!p.whole && !p.reduced && len >= STEP)) {
+      if (last || (!p.whole && !p.reduced && len >= (p.step ?? STEP))) {
         const v = last ? e.v! : nodes.push({ p: e.pl[q] }) - 1;
         segs.push({ sid: segs.length, u: prev, v, w: len, pl: acc, col: e.id, kind: "satin" });
         prev = v; acc = [e.pl[q]]; len = 0;
