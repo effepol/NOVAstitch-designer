@@ -145,5 +145,6 @@
   "core.progress.done": "Ottimizzato in {time}",
   "core.anyway.noneTime": "Nessun miglioramento trovato · {time}",
   "core.sequence.optimized": "Diviso da Ottimizza in {n} tratti",
-  "core.sequence.locked": "Disegno ottimizzato: per cambiare l'ordine, De-ottimizza prima"
+  "core.sequence.locked": "Disegno ottimizzato: per cambiare l'ordine, De-ottimizza prima",
+  "core.sequence.close": "Chiudi"
 }

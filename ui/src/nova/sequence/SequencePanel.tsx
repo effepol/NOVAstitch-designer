@@ -26,7 +26,9 @@ import { clickSelection, dropOnto, indexOf, panelRows, rowOf, rowStitches, stitc
 import { LINK_COLOR, TIE_COLOR, linkKinds, type LinkKind } from "./overlay";
 import "./texts";
 // NOVAstitch (module 0, PR 4 g): after Ottimizza one row for each original object
-import { joinOptimized, orderLockedNotice, type OptimizedRow } from "../core/optimizedRows";
+import { hasOptimizerPieces, joinOptimized, type OptimizedRow } from "../core/optimizedRows";
+import { tellOrderLocked } from "../core/orderLocked";
+import { CommandError } from "../core/commands";
 
 // two lines: grip, eye, lock, place, preview, name; under the name, at the right: stitches,
 // start/end, lock stitches, connection, stop (the panel is narrow: the name keeps its room)
@@ -129,7 +131,7 @@ export function SequenceView({
     end: () => hRef.current!.end(),
     linkMenu: (r, x, y) => hRef.current!.linkMenu(r, x, y),
     rowMenu: (r, x, y) => hRef.current!.rowMenu(r, x, y),
-    locked: (r, x, y) => hRef.current!.locked(r, x, y),
+    locked: (r) => hRef.current!.locked(r),
   }));
 
   const refs = doc.references ?? [];
@@ -158,16 +160,24 @@ export function SequenceView({
       const d = drag;
       setDrag(null);
       const target = d && dropOnto(doc, idsOf(d.key), idsOf(key), d.at);
-      if (target) runCommand("b.reorder", target);
+      // NOVAstitch (module 0, PR 4): b.reorder refuses to break Ottimizza's order (its notice says so)
+      if (target)
+        try {
+          runCommand("b.reorder", target);
+        } catch (err) {
+          if (!(err instanceof CommandError)) throw err;
+        }
     },
     end: () => setDrag(null),
     // NOVAstitch (module 0, PR 4 g): a row with Ottimizza's pieces keeps Ottimizza's order and connection
-    locked: (r: SequenceRow, x: number, y: number) => {
-      const items = orderLockedNotice(doc, r.ids);
-      if (items) setMenu({ x, y, items });
-      return items !== null;
+    locked: (r: SequenceRow) => {
+      if (!hasOptimizerPieces(doc, r.ids)) return false;
+      void tellOrderLocked();
+      return true;
     },
-    linkMenu: (r: SequenceRow, x: number, y: number) => setMenu({ x, y, items: orderLockedNotice(doc, r.ids) ?? linkMenu(r.last.id, linkChoice(r.last)) }),
+    linkMenu: (r: SequenceRow, x: number, y: number) => {
+      if (!handlers.locked(r)) setMenu({ x, y, items: linkMenu(r.last.id, linkChoice(r.last)) });
+    },
     rowMenu: (r: SequenceRow, x: number, y: number) => {
       const items = rowMenu(r);
       if (items.length) setMenu({ x, y, items });
@@ -219,7 +229,7 @@ interface Handlers {
   over: (key: string, e: DragEvent) => void;
   drop: (key: string, e: DragEvent) => void;
   /** NOVAstitch (module 0): true, with the notice, on a row whose order Ottimizza keeps. */
-  locked: (r: SequenceRow, x: number, y: number) => boolean;
+  locked: (r: SequenceRow) => boolean;
   end: () => void;
   linkMenu: (r: SequenceRow, x: number, y: number) => void;
   /** The row's own menu (right click); false: it has none. */
@@ -346,7 +356,7 @@ function RowView({
       }}
       draggable
       onDragStart={(e) => {
-        if (h.locked(r, e.clientX, e.clientY)) return void e.preventDefault();
+        if (h.locked(r)) return void e.preventDefault();
         e.dataTransfer.effectAllowed = "move";
         h.start(r.key);
       }}
@@ -425,7 +435,7 @@ function RowView({
             aria-pressed={r.trimAfter}
             title={t(r.trimAfter ? "b.trim.on" : "b.trim.off")}
             aria-label={t(r.trimAfter ? "b.trim.on" : "b.trim.off")}
-            onClick={(e) => (stop(e), h.locked(r, e.clientX, e.clientY) || runCommand("b.setTrimAfter", { id: r.last.id, value: !r.trimAfter }))}
+            onClick={(e) => (stop(e), h.locked(r) || runCommand("b.setTrimAfter", { id: r.last.id, value: !r.trimAfter }))}
           >
             <Trim size={14} />
           </button>

@@ -7,10 +7,7 @@
 // attempt shows «Disegno ottimizzato: per cambiare l'ordine, De-ottimizza prima» with the «De-optimise» button.
 
 import type { DesignObject, StitchDocument } from "../../types";
-import type { MenuItem } from "../../components/menuModel";
 import type { PanelRow, SequenceRow } from "../sequence/rows";
-import { t } from "./i18n";
-import { deoptimizeFor } from "./optimizeButton";
 
 /** A row of the Sequence, with the number of stretches Ottimizza split its object into (none: not split). */
 export type OptimizedRow = SequenceRow & { optimized?: number };
@@ -88,13 +85,24 @@ export function hasOptimizerPieces(doc: StitchDocument, ids: readonly string[]):
   return ids.some((id) => (owners.get(id) ?? id) !== id);
 }
 
-/** A row with Ottimizza's pieces: the order and the connection stay Ottimizza's. The notice (a disabled line) and
- *  «De-optimise» when module r has it for this design; null on any other row. */
-export function orderLockedNotice(doc: StitchDocument, ids: readonly string[]): MenuItem[] | null {
-  if (!hasOptimizerPieces(doc, ids)) return null;
-  const de = deoptimizeFor(doc);
-  return [
-    { label: t("core.sequence.locked"), disabled: true, nova: "core" },
-    ...(de ? [{ label: t("core.deoptimize.button"), nova: "core", run: () => void de.run().catch((e) => console.error("nova: De-optimise failed", e)) }] : []),
-  ];
+/** The order b.reorder would give (the same arithmetic). */
+function reordered(doc: StitchDocument, ids: readonly string[], toIndex: number): DesignObject[] {
+  const moving = new Set(ids);
+  const rest = doc.objects.filter((o) => !moving.has(o.id));
+  const at = Math.max(0, Math.min(rest.length, Math.round(toIndex)));
+  return [...rest.slice(0, at), ...doc.objects.filter((o) => moving.has(o.id)), ...rest.slice(at)];
+}
+
+/** On a design with nova.optimizations, whether a reorder breaks Ottimizza's order (PR 4, 16/12): a piece of Ottimizza
+ *  (-vN, -rpN, -rzN, a visit) changes place, or an object moved ends up between two pieces of Ottimizza. */
+export function reorderRefused(doc: StitchDocument, ids: readonly string[], toIndex: number): boolean {
+  const list = (doc.nova as { optimizations?: unknown } | undefined)?.optimizations;
+  if (!Array.isArray(list) || !list.length) return false;
+  const owners = ownersOf(doc);
+  const piece = (o: DesignObject | undefined) => !!o && (owners.get(o.id) ?? o.id) !== o.id;
+  if (!doc.objects.some(piece)) return false;
+  const next = reordered(doc, ids, toIndex);
+  if (next.some((o, i) => piece(o) && doc.objects[i] !== o)) return true;
+  const moving = new Set(ids);
+  return next.some((o, i) => moving.has(o.id) && piece(next[i - 1]) && piece(next[i + 1]));
 }
