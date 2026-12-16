@@ -398,10 +398,6 @@ export interface Translation {
 }
 
 /** The route as visits and passages, in sewing order. */
-// rev 2166–2168, point b (experiment): the head given to the engine as the piece's S, or left to the engine (where the
-// thread arrives)
-const PIECE_S = ((globalThis as unknown as { process?: { env: Record<string, string | undefined> } }).process?.env.R3D_HEAD ?? "S") === "S";
-
 export function translate(doc: StitchDocument, R: Route, centres: Centres = centre): Translation {
   const cols: { k: number; c: Vec2[] }[] = [];
   doc.objects.forEach((o, k) => {
@@ -924,9 +920,11 @@ function objectsOf<T extends DesignObject>(
       // colour's in bandiera 17 and 18)
       lastText = o;
       if ((o.stitch.type as string) === "layered3d") {
-        // rev 2166–2168: the 3D piece as drawn, entered from the head the route chose (module 0's PR B: the engine
-        // takes the head nearest the S, with the hidden entry from it)
-        out.push({ ...o, start: PIECE_S ? s.start : undefined, end: undefined, link: "join" });
+        // rev 2166–2168: the 3D piece as drawn, entered from the head the route chose, given to the engine as its S
+        // (module 0's PR B: the head nearest the S, the hidden entry from it). Point b: on the bench the same plan as
+        // leaving the head to the engine (where the thread arrives); the S kept because the head is then in the file,
+        // whatever the needle's place (after a trim, a colour change, a plan made again)
+        out.push({ ...o, start: s.start, end: undefined, link: "join" });
         if (cut) { const k = out.length - 1; const v = out[k]; out[k] = { ...v, ties: v.ties === "end" || v.ties === "both" ? "both" : "start" }; }
         cut = false;
         userCutOpen = false;
