@@ -1,10 +1,11 @@
 // Module r for module m: strada A on a group of pieces, each sewn whole (contract rev 2219, m's «fratello minore»).
 // - Whole pieces: every piece sewn once, whole, the way that suits; no visits, no sparse copies (stradaA `whole`).
-// - `start` and `end`: where the route must begin and end (the same meaning as StradaAParams.start).
+// - `start` and `end`: where the route must begin and end (the same meaning as StradaAParams.start); the route ends on
+//   the piece end nearest `end`, with no link after it (nothing sewn after would cover it).
 // - The rule of zero as a hard constraint: a route with a trim, a jump, thread in sight or a passage over the sewing is
 //   no candidate (on the engine's real plan of the group alone, within ZERO_TOL).
-// - The judge as «Ottimizza disegno»: measurePlan on the real plan, the group alone, then neverWorse against the group
-//   as drawn; no candidate passing both: null (the group stays as it is).
+// - The judge as «Ottimizza disegno»: measurePlan on the real plan, the group alone (`fixed` sewn first), then neverWorse
+//   against the reference (`before`: the group as made today; absent, as drawn); no candidate passing both: null.
 // - The answer: the pieces' order (id and way) and the lines of the links between them; no objects of its own.
 // The pieces: columns (satin with two rails) and open running lines (plain or manual), as «Ottimizza disegno» takes them.
 // Rounds, tries and candidates are parameters (stradaA's, absent its own).
@@ -21,7 +22,8 @@ import { planWith, type StradaAEngine } from "./stradaAEngine";
 export interface WholePiecesParams {
   /** Where the route must begin (the nearest end of a piece). */
   start?: Vec2;
-  /** Where the route must end, the same meaning as `start`. */
+  /** Where the route must end, the same meaning as `start`: the route ends on the piece end nearest it (no link after
+   *  the last piece: nothing sewn after would cover it). */
   end?: Vec2;
   /** Rounds (absent: ROUNDS_BASE). */
   rounds?: number;
@@ -29,6 +31,12 @@ export interface WholePiecesParams {
   tries?: number;
   /** Candidates checked on the real plan (absent: CANDIDATES_BASE). */
   candidates?: number;
+  /** The judge's reference (m, rev 2219): the group as made today (underlays, pieces, links), measured as it is. Absent:
+   *  `fixed` and the pieces as drawn. */
+  before?: DesignObject[];
+  /** Objects sewn before the pieces (m: the contour underlay), in front of every candidate on the real plan: they cover
+   *  and change what lies over the sewing. Not in the answer. */
+  fixed?: DesignObject[];
 }
 
 export interface WholePiecesResult {
@@ -36,11 +44,11 @@ export interface WholePiecesResult {
    *  a line: its last node) to its first. */
   order: { id: string; reverse: boolean }[];
   /** The links: `links[k]` the way from where the needle is (the start, or the end of piece k − 1) to the start of piece
-   *  k; with `end`, one more after the last piece. Hidden ones run under a piece sewn after. Empty where none is needed. */
+   *  k (one per piece, none after the last). Hidden ones run under a piece sewn after. Empty where none is needed. */
   links: Vec2[][];
-  /** The group alone on the real plan, with these links (the net's numbers). */
+  /** The group alone on the real plan, `fixed` first, with these links (the net's numbers). */
   measure: NetSide;
-  /** The group as drawn, the same way. */
+  /** The reference (`before`, or `fixed` and the pieces as drawn), the same way. */
   before: NetSide;
 }
 
@@ -76,7 +84,6 @@ export function groupObjects(doc: StitchDocument, order: WholePiecesResult["orde
     const o = byId.get(id)!, [a, b] = endsOf(o);
     out.push({ ...o, start: reverse ? b : a, end: reverse ? a : b, ...(k || out.length ? { link: "join" as const } : {}) });
   });
-  if (long(links[order.length])) out.push(run(order.length, links[order.length]));
   return out;
 }
 
@@ -96,22 +103,28 @@ export function wholePieces(doc: StitchDocument, ids: readonly string[], eng: St
   if (!r) return null;
   const limits = { overMax: overMaxOf(doc), sewThrough: machineOf(doc).sewThrough };
   const measureOf = (objs: DesignObject[]) => netSide(measurePlan(objs, planWith(eng, { ...doc, objects: objs }), limits));
-  const drawn = doc.objects.filter((o) => ids.includes(o.id));
-  const before = measureOf(drawn);
+  // the group as drawn, measured only when a candidate keeps to the rule of zero (the metro is slow on a group whose
+  // pieces the engine joins with long stretches in sight: 2.9 s on a tribal of 19 pieces)
+  let before: NetSide | null = null;
+  const fixed = p.fixed ?? [];
+  const beforeOf = () => (before ??= measureOf(p.before ?? [...fixed, ...doc.objects.filter((o) => ids.includes(o.id))]));
   let best: WholePiecesResult | null = null;
   for (const c of r.candidates) {
-    const read = readRoute(c.route.route, group, p.start, p.end);
+    // the model's own word first: a move it found in sight or over the sewing beyond the limit, or a trim, can never
+    // keep to the rule of zero (and the metro is slow on long stretches in sight): no real plan for it
+    if (c.moves.some((m) => m.kind === "sight" || m.kind === "overNo" || m.kind === "trim")) continue;
+    const read = readRoute(c.route.route, group, p.start);
     if (!read) continue;
-    const measure = measureOf(groupObjects(doc, read.order, read.links));
+    const measure = measureOf([...fixed, ...groupObjects(doc, read.order, read.links)]);
     // the rule of zero, hard; then never worse than the group as drawn (equal is fine: the order is m's to take)
-    if (!zeroOk(measure) || neverWorse(before, measure).why === "worse") continue;
-    if (!best || neverWorse(best.measure, measure).keep === "after") best = { ...read, measure, before };
+    if (!zeroOk(measure) || neverWorse(beforeOf(), measure).why === "worse") continue;
+    if (!best || neverWorse(best.measure, measure).keep === "after") best = { ...read, measure, before: beforeOf() };
   }
   return best;
 }
 
 /** The order and the links of a walk: each sewn piece (a column's pass not hidden, a line), the rest links. */
-function readRoute(route: { kind: string; hidden?: boolean; line: Vec2[]; id?: string }[], group: DesignObject[], start?: Vec2, end?: Vec2): Pick<WholePiecesResult, "order" | "links"> | null {
+function readRoute(route: { kind: string; hidden?: boolean; line: Vec2[]; id?: string }[], group: DesignObject[], start?: Vec2): Pick<WholePiecesResult, "order" | "links"> | null {
   const ends = group.map((o) => ({ o, e: endsOf(o) }));
   const order: WholePiecesResult["order"] = [], links: Vec2[][] = [];
   let cur: Vec2[] = start ? [start] : [];
@@ -129,6 +142,5 @@ function readRoute(route: { kind: string; hidden?: boolean; line: Vec2[]; id?: s
     cur = [b];
   }
   if (order.length !== group.length) return null;
-  if (end) { add([end]); links.push(cur.length >= 2 ? cur : []); }
   return { order, links };
 }

@@ -567,11 +567,12 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   }
   // rev 2219: whole pieces keep a node every STEP along each column for the moves only (no piece ends there): a link
   // under a column sewn after it goes from node to node as in «Ottimizza disegno», the column stays one piece
-  // (the join of the pieces counts them in their column's component: it may reach a column in the middle)
-  const wayOf: [number, number][] = [];
+  // (the join of the pieces counts them in their column's component: it may reach a column in the middle, and goes on
+  // from there to one of the column's ends)
+  const wayOf = new Map<number, Seg>();
   if (p.whole) for (const g of [...segs]) {
     let len = 0;
-    for (let q = 1; q < g.pl.length - 1; q++) { len += d2(g.pl[q], g.pl[q - 1]); if (len >= STEP) { wayOf.push([nodes.push({ p: g.pl[q] }) - 1, g.u]); len = 0; } }
+    for (let q = 1; q < g.pl.length - 1; q++) { len += d2(g.pl[q], g.pl[q - 1]); if (len >= STEP) { wayOf.set(nodes.push({ p: g.pl[q] }) - 1, g); len = 0; } }
   }
   // the contacts and the start: a node on the column's centre line, the piece there cut in two
   const cutAt = (col: string | null, q: Vec2): number | null => {
@@ -1558,7 +1559,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     const c = nodes.map((_, i) => i);
     const f = (x: number): number => (c[x] === x ? x : (c[x] = f(c[x])));
     for (const e of segs) c[f(e.u)] = f(e.v);
-    for (const [k, u] of wayOf) c[f(k)] = f(u);
+    for (const [k, g] of wayOf) c[f(k)] = f(g.u);
     for (;;) {
       const roots = new Set(segs.map((s) => f(s.u)));
       if (roots.size <= 1) break;
@@ -1570,6 +1571,21 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       const walk = back(by, best);
       append(used, walk);
       for (const e of walk) c[f(e.u)] = f(e.v);
+      // rev 2219 (whole pieces): a join that leaves a column or reaches one in the middle goes on to one of its ends
+      // (the walk needs the column itself): the end left odd so far (no extra pairing there), else the nearer
+      let from = best;
+      for (const e of walk) from = e.u === from ? e.v : e.u;
+      for (const x of [best, from]) {
+        const g = wayOf.get(x);
+        if (!g) continue;
+        const degOf = (y: number) => used.reduce((n, e) => n + (e.u === y ? 1 : 0) + (e.v === y ? 1 : 0), 0) + (y === sFix ? 1 : 0) + (y === eFix ? 1 : 0);
+        const r2 = dijkstra([x]);
+        const [oa, ob] = [degOf(g.u) % 2, degOf(g.v) % 2];
+        const to = oa !== ob ? (oa ? g.u : g.v) : r2.dist[g.u] <= r2.dist[g.v] ? g.u : g.v;
+        const on = back(r2.by, to);
+        append(used, on);
+        for (const e of on) c[f(e.u)] = f(e.v);
+      }
     }
     timing.join = (timing.join ?? 0) + Date.now() - tS;
     const tP = Date.now();
@@ -1947,6 +1963,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       return {
         kind: (e.kind === "satin" ? "satin" : e.kind === "covered" ? "covered" : e.kind === "trim" ? "trim" : "sight") as RouteItem["kind"],
         hidden: !!e.hidden, line: lineOf(i), w: leave.has(i) ? plen(lineOf(i)) : e.w, exit: e.exit,
+        // rev 2219: whole pieces name their column (m reads the order by it)
+        ...(p.whole && e.e.kind === "satin" ? { id: e.col } : {}),
       };
       })()];
     });
