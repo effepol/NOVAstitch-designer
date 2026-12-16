@@ -2177,43 +2177,50 @@ export function optimizeDesignA(
 
 /** Rev 2222: an end this far (mm) from every other column's outline is free (rowEnded). */
 const FREE_END = 0.3;
-/** Rev 2222: each satin's real ends on `plan`: the middle of its first two top stitches and of its last two. */
-export function topEnds(objects: readonly DesignObject[], plan: PlanData): Map<string, [Vec2, Vec2]> {
-  const top = new Map<number, Vec2[]>();
+/** Rev 2222: each satin's top stitches on `plan` (underlay, travel and commands left out). */
+export function topStitches(objects: readonly DesignObject[], plan: PlanData): Map<string, Vec2[]> {
+  const top = new Map<string, Vec2[]>();
   for (let i = 0; i < plan.flags.length; i++) {
     if (plan.flags[i] & (FLAG.COMMANDS | FLAG.UNDERLAY | FLAG.TRAVEL)) continue;
-    const k = plan.objects[i];
-    if (objects[k]?.stitch.type !== "satin") continue;
-    (top.get(k) ?? top.set(k, []).get(k)!).push([plan.coords[2 * i], plan.coords[2 * i + 1]]);
+    const o = objects[plan.objects[i]];
+    if (o?.stitch.type !== "satin") continue;
+    (top.get(o.id) ?? top.set(o.id, []).get(o.id)!).push([plan.coords[2 * i], plan.coords[2 * i + 1]]);
   }
-  const mid = (a: Vec2, b: Vec2): Vec2 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-  const out = new Map<string, [Vec2, Vec2]>();
-  for (const [k, st] of top) if (st.length >= 4) out.set(objects[k].id, [mid(st[0], st[1]), mid(st[st.length - 2], st[st.length - 1])]);
-  return out;
+  return top;
 }
 
-/** Rev 2222: the centres with each free end (FREE_END from every other column) cut where the engine really starts
- *  (ends) sewing the column (optimizeDesignA's rowEnds). */
-function rowEnded(base: Centres, real: Map<string, [Vec2, Vec2]>, objects: readonly DesignObject[]): Centres {
+/** Rev 2222: the centres with each free end (FREE_END from every other column) cut where the engine really sews the
+ *  column from (to): the nearest and the farthest of its top stitches along the centre (optimizeDesignA's rowEnds; the
+ *  engine's rows at a pointed end have no width there, and the needle does not go). */
+function rowEnded(base: Centres, top: Map<string, Vec2[]>, objects: readonly DesignObject[]): Centres {
   const outlines = objects.flatMap((o) => { if (o.stitch.type !== "satin") return []; const r = rails(o); return r ? [{ id: o.id, ring: [...r[0], ...[...r[1]].reverse(), r[0][0]] }] : []; });
   const cache = new Map<string, Vec2[] | null>();
-  // c cut at its point nearest q: the part after it (from) or before it (to)
-  const cut = (c: Vec2[], q: Vec2, from: boolean): Vec2[] => {
-    let bi = 1, bp: Vec2 = c[0], bd = Infinity;
-    for (let i = 1; i < c.length; i++) { const r = proj(q, [c[i - 1], c[i]]), dd = d2(r, q); if (dd < bd) (bd = dd), (bi = i), (bp = r); }
-    const out = from ? [bp, ...c.slice(bi)] : [...c.slice(0, bi), bp];
-    return out.length >= 2 && plen(out) > 0.1 ? out : c;
+  // where q falls along c (mm from c[0])
+  const along = (c: Vec2[], q: Vec2) => {
+    let at = 0, best = 0, bd = Infinity;
+    for (let i = 1; i < c.length; i++) { const r = proj(q, [c[i - 1], c[i]]), dd = d2(r, q); if (dd < bd) (bd = dd), (best = at + d2(c[i - 1], r)); at += d2(c[i - 1], c[i]); }
+    return best;
+  };
+  // c between s0 and s1 (mm from c[0])
+  const between = (c: Vec2[], s0: number, s1: number): Vec2[] => {
+    const out: Vec2[] = [pointAt(c, s0)];
+    let at = 0;
+    for (let i = 1; i < c.length; i++) { at += d2(c[i - 1], c[i]); if (at > s0 + 1e-9 && at < s1 - 1e-9) out.push(c[i]); }
+    out.push(pointAt(c, s1));
+    return out;
   };
   const f = ((o: DesignObject) => {
     if (cache.has(o.id)) return cache.get(o.id)!;
     let c = base(o);
-    const e = c ? real.get(o.id) : undefined;
-    if (c && e) {
-      const flip = d2(c[0], e[0]) + d2(c[c.length - 1], e[1]) > d2(c[0], e[1]) + d2(c[c.length - 1], e[0]);
-      const [a, z] = flip ? [e[1], e[0]] : e;
+    const st = c ? top.get(o.id) : undefined;
+    if (c && st && st.length >= 4) {
+      const L = plen(c);
+      let lo = Infinity, hi = -Infinity;
+      for (const q of st) { const s = along(c, q); lo = Math.min(lo, s); hi = Math.max(hi, s); }
       const free = (q: Vec2) => outlines.every((x) => x.id === o.id || plDist([q], x.ring) > FREE_END);
-      if (free(c[0]) && d2(c[0], a) > 0.05) c = cut(c, a, true);
-      if (free(c[c.length - 1]) && d2(c[c.length - 1], z) > 0.05) c = cut(c, z, false);
+      const s0 = free(c[0]) && lo > 0.05 ? lo : 0, s1 = free(c[c.length - 1]) && hi < L - 0.05 ? hi : L;
+      // only a trim of the ends: the column keeps most of its length
+      if ((s0 > 0 || s1 < L) && s1 - s0 > Math.max(0.5, L / 2)) c = between(c, s0, s1);
     }
     cache.set(o.id, c);
     return c;
@@ -2284,7 +2291,7 @@ function designOnce(
   const drawnPlan = (opts.realCover || opts.rowEnds) && opts.planOf ? timed("plan", () => opts.planOf!(doc)) : undefined;
   const cover = opts.realCover && drawnPlan ? realCovers(doc.objects, drawnPlan) : undefined;
   const centres0: Centres | undefined = opts.centreOf ? engineCentres(ask) : undefined;
-  const centres: Centres | undefined = opts.rowEnds && drawnPlan ? rowEnded(centres0 ?? centre, topEnds(doc.objects, drawnPlan), doc.objects) : centres0;
+  const centres: Centres | undefined = opts.rowEnds && drawnPlan ? rowEnded(centres0 ?? centre, topStitches(doc.objects, drawnPlan), doc.objects) : centres0;
   // per thread: the objects that stay, and the route's candidates (made into visits and passages when asked)
   const parts: { fixed: DesignObject[]; r: StradaAResult | null; satins: DesignObject[]; fills: DesignObject[]; lines: DesignObject[]; th: string; made: Map<number, DesignObject[]>; pick: number }[] = [];
   /** The covers an object lays down for the threads before it (rev 1923): columns and fills; running and triple nothing. */
@@ -2420,7 +2427,8 @@ function designOnce(
       // what the thread's later segments lay down is sewn after this one, as the later threads
       const after = segs.slice(k + 1).flatMap((x) => [...x.fixed, ...x.route]).flatMap((o) => { const c = coverOf(o); return c ? [c] : []; });
       // after a fixed object the route starts where it ended, when a column of the segment is within «Cucitura dritta»
-      let st = k === 0 ? start : undefined;
+      // rev 2221 (m's «fratello minore»): a start given wins over the group's (the route's first segment only)
+      let st = k === 0 ? (opts.start ?? start) : undefined;
       // PR 0: a thread opening with a fixed object (not m's contour underlay, whose end is «start») counts as well
       const lastF = sg.fixed[sg.fixed.length - 1];
       const last = k > 0 || (lastF && !underlays.has(lastF.id)) ? lastF : undefined;
@@ -2435,10 +2443,10 @@ function designOnce(
         const real = ends(timed("plan", () => opts.planOf!({ ...doc, objects: so }))).last.get(so.length - 1);
         if (real) endAt = real;
       }
-      if (endAt && sSat.some((o) => { const r = rails(o); return !!r && plDist([endAt], [...r[0], ...[...r[1]].reverse(), r[0][0]]) <= sewThrough; })) st = endAt;
+      if (!(k === 0 && opts.start) && endAt && sSat.some((o) => { const r = rails(o); return !!r && plDist([endAt], [...r[0], ...[...r[1]].reverse(), r[0][0]]) <= sewThrough; })) st = endAt;
       // rev 2062: what is sewn before this segment: the threads before and this thread's segments before
       const before = [...earlierCov, ...[...segs.slice(0, k).flatMap((x) => [...x.fixed, ...x.route]), ...sg.fixed].flatMap((o) => { const c = coverOf(o); return c && !c.line ? [{ rings: c.rings, fill: c.fill }] : []; })];
-      const r = sSat.length || sFill.length || sLine.length ? stradaA(sSat, { ...opts, alongLines: ALONG, alongOtherLines: ALONG_OTHER, joints, start: st, centres, fills: sFill, lines: sLine.map(asLine), drawn, roundsDone, later: [...after, ...later], before, ...(cover ? { cover } : {}), runLength: passageLength(doc.objects), candidates: opts.planOf ? (opts.candidates ?? CANDIDATES_BASE) : 1 }) : null;
+      const r = sSat.length || sFill.length || sLine.length ? stradaA(sSat, { ...opts, alongLines: ALONG, alongOtherLines: ALONG_OTHER, joints, start: st, end: k === segs.length - 1 ? opts.end : undefined, centres, fills: sFill, lines: sLine.map(asLine), drawn, roundsDone, later: [...after, ...later], before, ...(cover ? { cover } : {}), runLength: passageLength(doc.objects), candidates: opts.planOf ? (opts.candidates ?? CANDIDATES_BASE) : 1 }) : null;
       parts.push({ fixed: sg.fixed, r, satins: sSat, fills: sFill, lines: sLine, th, made: new Map(), pick: 0 });
     });
   }

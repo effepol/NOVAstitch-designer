@@ -1,0 +1,142 @@
+// Module r for module m: the «fratello minore» on strada A (contract rev 2221–2222).
+// - Strada A limited to the group: its pieces (columns) cut only where they may be (the map reduced: ends, contacts,
+//   joints, start and end), at most `passes` visits per column (2), entering and leaving in the middle of a column at
+//   those cuts; no sparse satin.
+// - A column's free end where the engine really starts (ends) sewing it (rowEnds): at a pointed end the top stitches
+//   start inside the rails.
+// - `start` and `end` are constraints (the user's E: the route adapts): the route begins at `start` and ends at `end`.
+// - The rule of zero, hard: a route with a trim (but the last), a jump, thread in sight or over the sewing is no answer;
+//   on the engine's real plan of the group alone (`fixed` first), within ZERO_TOL. Then never worse than `before`.
+// - The answer: the visits (column, from, to), the links before each visit, the objects as «Ottimizza disegno» makes
+//   them, and the two measures. visitObjects makes the objects again from visits and links.
+
+import type { DesignObject, StitchDocument, Vec2 } from "../../types";
+import { optimizeDesignA, CANDIDATES_BASE, ROUNDS_BASE, TRIES_BASE } from "./stradaA";
+import { measurePlan } from "./planMeasure";
+import { netSide, neverWorse, type NetSide } from "./maiPeggio";
+import { machineOf, overMaxOf } from "./doc";
+import { passageStitch, type EngineCentre } from "./postman";
+import { planWith, type StradaAEngine } from "./stradaAEngine";
+import { zeroOk } from "./pezziInteri";
+
+export interface GroupRouteParams {
+  /** Where the route must begin (absent: where the group's contour underlay ends, as «Ottimizza disegno»). */
+  start?: Vec2;
+  /** Where the route must end (the user's E). */
+  end?: Vec2;
+  /** The judge's reference (the group as made today); absent: `fixed` and the pieces as drawn. */
+  before?: DesignObject[];
+  /** Objects sewn before the pieces (m: the contour underlay), in front of the route; not in the answer's visits. */
+  fixed?: DesignObject[];
+  /** Rounds, walks per round, candidates checked on the real plan (absent: stradaA's). */
+  rounds?: number;
+  tries?: number;
+  candidates?: number;
+  /** At most this many visits per column (absent: 2). */
+  passes?: number;
+  /** Over the sewing allowed up to this per piece (mm); absent: the design's thresholds.overMax. */
+  overMax?: number;
+  /** Answer even when the route does not keep to the rule of zero or is worse (`zero` false): for the bench and the
+   *  diagnosis. Absent: null then. */
+  always?: boolean;
+}
+
+/** A visit: column `id` sewn from `from` to `to` (points on its centre, as span), `underlay` as the engine reads it. */
+export interface GroupVisit { id: string; from: Vec2; to: Vec2; underlay: "own" | "none" | "column" }
+
+export interface GroupRouteResult {
+  /** The visits in the order sewn. */
+  visits: GroupVisit[];
+  /** links[k]: the passages before visit k, in order, each a line as the route writes it (none: empty). After a visit
+   *  the engine starts a passage at its second node (the visit ends on its last row, toward it). */
+  links: Vec2[][][];
+  /** The route's objects (passages and visits), as «Ottimizza disegno» makes them, without `fixed`. */
+  objects: DesignObject[];
+  /** The group alone on the real plan, `fixed` first (the net's numbers). */
+  measure: NetSide;
+  /** The reference, the same way. */
+  before: NetSide;
+  /** The rule of zero kept and not worse than `before` (always true without `always`). */
+  zero: boolean;
+  /** The calculation (ms). */
+  ms: number;
+}
+
+const isVisit = (o: DesignObject): o is DesignObject & { visitOf: string; span: NonNullable<DesignObject["span"]> } => !!o.visitOf && !!o.span;
+const isPassage = (o: DesignObject) => /-rp\d+$/.test(o.id) && o.stitch.type === "running";
+
+/**
+ * Strada A on the group `ids` of `doc` (its columns; one thread), at most `passes` visits per column. Null when no
+ * candidate keeps to the rule of zero and is not worse than `before`.
+ */
+export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: StradaAEngine, p: GroupRouteParams = {}): GroupRouteResult | null {
+  const t0 = Date.now();
+  const pieces = ids.map((id) => doc.objects.find((o) => o.id === id)).filter((o): o is DesignObject => !!o);
+  if (!pieces.length || pieces.length !== ids.length) return null;
+  const fixed = p.fixed ?? [];
+  // the fixed objects stay as they are, sewn first: none of them is a connection to make again (the group's record
+  // names the contour underlay among its links)
+  const fixedIds = new Set(fixed.map((o) => o.id));
+  const nova = doc.nova ? { ...doc.nova, splitGroups: (doc.nova.splitGroups ?? []).map((g) => ({ ...g, linkIds: g.linkIds.filter((id) => !fixedIds.has(id)) })) } : doc.nova;
+  const gd: StitchDocument = { ...doc, objects: [...fixed, ...pieces], nova };
+  const centreOf = typeof eng.satinCentre === "function"
+    ? (docJson: string, id: string) => { const r = eng.satinCentre!(docJson, id); return r == null ? null : ((typeof r === "string" ? JSON.parse(r) : r) as EngineCentre); }
+    : undefined;
+  const planOf = (d: StitchDocument) => planWith(eng, d);
+  const r = optimizeDesignA(gd, {
+    centreOf, planOf, sparse: false, reduced: true, passes: p.passes ?? 2, rowEnds: true,
+    start: p.start, end: p.end, ...(p.overMax !== undefined ? { over: p.overMax } : {}),
+    rounds: p.rounds ?? ROUNDS_BASE, tries: p.tries ?? TRIES_BASE, candidates: p.candidates ?? CANDIDATES_BASE,
+  });
+  const limits = { overMax: p.overMax ?? overMaxOf(doc), sewThrough: machineOf(doc).sewThrough };
+  const measureOf = (objs: DesignObject[]) => netSide(measurePlan(objs, planWith(eng, { ...doc, objects: objs }), limits));
+  const objects = r.doc.objects.filter((o) => !fixedIds.has(o.id));
+  const measure = measureOf([...fixed, ...objects]);
+  if (!zeroOk(measure) && !p.always) return null;
+  const before = measureOf(p.before ?? [...fixed, ...pieces]);
+  const zero = zeroOk(measure) && neverWorse(before, measure).why !== "worse";
+  if (!zero && !p.always) return null;
+  const { visits, links } = readVisits(objects);
+  return { visits, links, objects, measure, before, zero, ms: Date.now() - t0 };
+}
+
+/** The visits and the links of a route's objects: each visit, and the passages before it joined in one line. */
+export function readVisits(objects: readonly DesignObject[]): Pick<GroupRouteResult, "visits" | "links"> {
+  const visits: GroupVisit[] = [], links: Vec2[][][] = [];
+  let cur: Vec2[][] = [];
+  for (const o of objects) {
+    if (isPassage(o)) { cur.push(o.paths[0].nodes.map((n) => n.p as Vec2)); continue; }
+    if (!isVisit(o)) continue;
+    links.push(cur);
+    visits.push({ id: o.visitOf, from: o.span.from as Vec2, to: o.span.to as Vec2, underlay: o.span.underlay });
+    cur = [];
+  }
+  return { visits, links };
+}
+
+/**
+ * The objects of visits and links, as «Ottimizza disegno» writes them: before visit k its link as a passage (plain
+ * straight stitch, the design's), then the column's copy with `span` and `visitOf`; the user's trim, stop and forced
+ * tie only on a column's last visit; all joined.
+ */
+export function visitObjects(doc: StitchDocument, visits: readonly GroupVisit[], links: readonly (readonly Vec2[][])[]): DesignObject[] {
+  const byId = new Map(doc.objects.map((o) => [o.id, o]));
+  const lastOf = new Map(visits.map((v, k) => [v.id, k]));
+  const out: DesignObject[] = [];
+  const stitch = passageStitch(doc.objects);
+  let np = 0;
+  visits.forEach((v, k) => {
+    const o = byId.get(v.id);
+    if (!o) return;
+    // the passages as the route wrote them (copied from the column sewn before, else this one)
+    const like = (k > 0 ? byId.get(visits[k - 1].id) : undefined) ?? o;
+    for (const l of links[k] ?? []) {
+      if (!l.length) continue;
+      out.push({ ...like, id: `${like.id}-rp${++np}`, name: `${like.name} · passaggio`, stitch, paths: [{ closed: false, nodes: l.map((p) => ({ p })) }], start: undefined, end: undefined, span: undefined, visitOf: undefined, trimAfter: false, stopAfter: false, forceLock: undefined, ties: "none", lock: undefined, link: "join" });
+    }
+    const last = lastOf.get(v.id) === k;
+    out.push({ ...o, id: `${o.id}-v${k + 1}`, span: { from: v.from, to: v.to, underlay: v.underlay }, visitOf: o.id, start: undefined, end: undefined, link: "join", ...(last ? {} : { trimAfter: false, stopAfter: false, forceLock: undefined }) });
+  });
+  if (out.length) out[out.length - 1] = { ...out[out.length - 1], link: undefined };
+  return out;
+}
