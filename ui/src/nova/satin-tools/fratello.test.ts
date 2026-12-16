@@ -2,7 +2,7 @@
 // Step 2: the tests, before the code. On the bench's groups (tribali 03/04/05 from tribal.json, the letters a, k, b, t,
 // i of the bench, the shapes R, L, U, S, Y, the corner files with a group), each made with the brother and today's:
 //   f.1 the rule of zero (rev 1898–1899): in the group alone, on the engine's real plan, no trim but the last, no
-//       jump (but into a part standing apart, as today), no thread in sight, over the sewing only as RULE allows;
+//       jump (but into a part standing apart, as today), no thread in sight, over the sewing only along the satin under it (RULE);
 //   f.2 no zero reachable: today's route, exactly (the fallback);
 //   f.3 never worse than today's (the net's verdict, as «Ottimizza disegno»);
 //   f.4 the same shapes, cuts, lines, corner types and contour underlays, and every column of today's sewn whole
@@ -15,14 +15,15 @@
 //   f.8 in the app: the group made at once with today's route, the brother's after, in the same undo step;
 //   f.9 an E set by the user stays exact;
 //   f.10 start and end set by the user elsewhere (as Pulse, contenuti ca1c90c passi/pulse-lettere): still at zero.
-// The rule of zero has two open values (RULE: the sparse satin allowed, the over allowed), given by the Architect.
+// The rule of zero (rev 2222, strada P): no sparse satin, no new object; a run over a column already sewn is allowed
+// only along the stitches of the satin under it (within ±20°), up to 5 mm a passage; every other over stays forbidden.
 
 import { check, done } from "../core/testkit";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { initSync, StitchEngine } from "../../wasm/pkg/filum_wasm";
 import { emptyDoc, useStore } from "../../store";
-import type { DesignObject, SplitGroup, StitchDocument } from "../../types";
+import { FLAG, type DesignObject, type PlanData, type SplitGroup, type StitchDocument } from "../../types";
 import { runCommand } from "../core/commands";
 import { readProject } from "../format/read";
 import { measurePlan, unsewn } from "../optimizer/planMeasure";
@@ -109,28 +110,74 @@ const alone = (d: StitchDocument): DesignObject[] => {
   const g = groupOf(d);
   return d.objects.filter((o) => o.group === g.id);
 };
-const measure = (d: StitchDocument): NetSide => {
-  const objects = alone(d);
-  const limits = { overMax: overMaxOf(d), sewThrough: machineOf(d).sewThrough };
-  return netSide(measurePlan(objects, planWith(engine, { ...d, objects }), limits));
-};
 const ZERO = 0.05; // mm: a stretch the metro reads but no needle sees (module r's ZERO_TOL)
 /**
- * The rule of zero's two open values (Architect 16/12: how to pass over the sewing where needed is still to be chosen,
- * strada A's sparse satin or a run along the stitches as Pulse does; the values come from the Architect):
- * `sparse` the sparse satin over a column already sewn allowed, `over` the straight stitch over the sewing allowed (mm,
- * in all). Until then: neither.
+ * The rule of zero (contract rev 2222, Signor Poletti: strada P). `sparse`: the sparse satin allowed (no: no sparse
+ * copy, no new object, rev 2219); `along`: a run over a column already sewn allowed only along the stitches of the
+ * satin under it, within ±`angle`°, up to `length` mm a passage. Every other over is forbidden.
  */
-const RULE = { sparse: false, over: 0 };
+const RULE = { sparse: false, along: { angle: 20, length: 5 } };
+type Rule = typeof RULE;
+/** The group's measure, with its over split: `along` (mm) the passages that keep to RULE.along, `other` the rest. */
+type Measure = NetSide & { along: number; other: number };
+/** The satin's top stitches of the plan, in sewing order: [ax, ay, bx, by]. */
+const satinStitches = (objects: DesignObject[], plan: PlanData) => {
+  const out: number[][] = [];
+  for (let i = 1; i < plan.flags.length; i++) {
+    // the cover only: no command, no underlay, no tie, no travel
+    const skip = FLAG.COMMANDS | FLAG.UNDERLAY | FLAG.TIE | FLAG.TRAVEL;
+    if (plan.flags[i] & skip || plan.flags[i - 1] & FLAG.COMMANDS || plan.objects[i] !== plan.objects[i - 1]) continue;
+    if (objects[plan.objects[i]]?.stitch.type !== "satin") continue;
+    out.push([plan.coords[2 * i - 2], plan.coords[2 * i - 1], plan.coords[2 * i], plan.coords[2 * i + 1]]);
+  }
+  return out;
+};
+const segDist = (q: [number, number], s: number[]) => {
+  const dx = s[2] - s[0], dy = s[3] - s[1], L2 = dx * dx + dy * dy;
+  const t = L2 ? Math.max(0, Math.min(1, ((q[0] - s[0]) * dx + (q[1] - s[1]) * dy) / L2)) : 0;
+  return Math.hypot(q[0] - s[0] - t * dx, q[1] - s[1] - t * dy);
+};
+/** A part of a passage over the sewing runs along the satin under it: at every half millimetre, the last satin stitch
+ *  sewn there (within 0.25 mm: the one on top) lies within ±angle° of the part (either way). */
+const runsAlong = (part: [number, number][], stitches: number[][], angle: number) => {
+  const [a, b] = part;
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  if (L < 1e-6) return true;
+  const dir = Math.atan2(b[1] - a[1], b[0] - a[0]);
+  const N = Math.max(1, Math.ceil(L / 0.5));
+  for (let m = 0; m < N; m++) {
+    const t = (m + 0.5) / N;
+    const q: [number, number] = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    let top: number[] | undefined;
+    for (const s of stitches) if (segDist(q, s) <= 0.25) top = s;
+    if (!top) return false;
+    let d = Math.abs(Math.atan2(top[3] - top[1], top[2] - top[0]) - dir) % Math.PI;
+    d = Math.min(d, Math.PI - d);
+    if ((d * 180) / Math.PI > angle + 1e-9) return false;
+  }
+  return true;
+};
+const measure = (d: StitchDocument, rule: Rule = RULE): Measure => {
+  const objects = alone(d);
+  const limits = { overMax: overMaxOf(d), sewThrough: machineOf(d).sewThrough };
+  const plan = planWith(engine, { ...d, objects });
+  const m = measurePlan(objects, plan, limits);
+  const n = netSide(m);
+  const stitches = satinStitches(objects, plan);
+  let along = 0;
+  for (const pc of m.pieces)
+    if (pc.length <= rule.along.length + 1e-9 && pc.parts.every((p) => runsAlong(p as [number, number][], stitches, rule.along.angle))) along += pc.length;
+  const over = n.piecesLen + n.overOk;
+  return { ...n, along: Math.min(along, over), other: Math.max(0, over - along) };
+};
 /** The rule of zero; `jumps`: the jumps allowed (into the parts standing apart, as today). */
-const zeroOk = (n: NetSide, jumps: number, rule: { sparse: boolean; over: number } = RULE) =>
+const zeroOk = (n: Measure, jumps: number, rule: Rule = RULE) =>
   n.trims <= 1 &&
   n.jumps <= jumps &&
   n.sight <= ZERO &&
   (n.fillPieces ?? 0) === 0 &&
   (rule.sparse || (n.sparse ?? 0) <= ZERO) &&
-  n.piecesLen + n.overOk <= Math.max(ZERO, rule.over) &&
-  (rule.over > ZERO || n.pieces === 0);
+  n.other <= ZERO;
 /** The group's objects without their ids (made again, every object has a new id). */
 const route = (d: StitchDocument) => JSON.stringify(alone(d).map(({ id: _id, ...o }) => o));
 /** The satins as a set: each one's rails and settings (its way aside). */
@@ -177,7 +224,17 @@ const ms = (f: () => unknown) => {
 const CEILING = 1000;
 const CEILING_BIG = 2000;
 const r1 = (v: number) => Math.round(v * 10) / 10;
-const show = (n: NetSide) => `rasafili ${n.trims}, salti ${n.jumps}, vista ${r1(n.sight)}, sopra ${r1(n.piecesLen + n.overOk)} mm`;
+const show = (n: Measure) => `rasafili ${n.trims}, salti ${n.jumps}, vista ${r1(n.sight)}, sopra ${r1(n.other)} mm, nel verso ${r1(n.along)} mm`;
+
+// --- the judge of «along» (rev 2222) on its own: a column of stitches from y -1 to y 3, every 0.4 mm from x -2 to x 2 -
+{
+  const st = Array.from({ length: 11 }, (_, k) => [-2 + 0.4 * k, -1, -2 + 0.4 * k, 3]);
+  const tilt = (deg: number): [number, number][] => [[0, 0], [2 * Math.sin((deg * Math.PI) / 180), 2 * Math.cos((deg * Math.PI) / 180)]];
+  check(runsAlong(tilt(0), st, 20) && runsAlong(tilt(15), st, 20), "along: a run along the stitch, or 15° off it, is along");
+  check(!runsAlong(tilt(25), st, 20) && !runsAlong(tilt(90), st, 20), "along: 25° off the stitch, or across it, is not");
+  check(!runsAlong([[3, 0], [3, 2]], st, 20), "along: a run where no satin lies is not along");
+  check(!runsAlong([[0, 2], [0, 5]], st, 20), "along: a run that leaves the satin is not along");
+}
 
 // --- f.1–f.7 on every group -----------------------------------------------------------------------------------------
 for (const b of benches) {
