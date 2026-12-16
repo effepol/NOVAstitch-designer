@@ -6,7 +6,7 @@
 import { useStore } from "../../../store";
 import { objectBounds } from "../../../lib/geometry";
 import { allStitchStyles, hasClosedPath, isFillStyle } from "../../../components/StitchPanel";
-import type { DesignObject, Hoop } from "../../../types";
+import type { DesignObject, Hoop, StitchDocument } from "../../../types";
 import { inHoop } from "../../../lib/materials";
 import { getIndicated } from "../indica";
 import { sewingOf } from "./order";
@@ -14,6 +14,8 @@ import { varietyOf } from "./varieties";
 import { underlayOf } from "./underlay";
 import { letterings } from "./text";
 import { splitGroups } from "./split";
+import { cornerTypes } from "../../satin-tools/corners";
+import { splitGroupOf } from "../../satin-tools/group";
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
 
@@ -24,6 +26,16 @@ export function styleOf(o: DesignObject): string | null {
 export function boxOf(o: DesignObject): { x: number; y: number; w: number; h: number } | null {
   const b = objectBounds(o);
   return b ? { x: r2(b.x), y: r2(b.y), w: r2(b.w), h: r2(b.h) } : null;
+}
+
+/**
+ * The sharp corners of a satin, or of the «Dividi e dirigi» group it is a piece of, as module m's «Angoli»
+ * buttons see them (contract rev 2205): each with its number (from 0, the order of the shape's nodes; the
+ * buttons say «Angolo 1 di N» for corner 0), the node it sits on and its type: normal, mitred, capped,
+ * overlap, free (its lines are ordinary lines, «Rendi modificabile») or none (no line at it).
+ */
+export function cornerList(doc: StitchDocument, id: string): { corner: number; type: string; path: number | null; node: number | null }[] {
+  return cornerTypes(doc, id).map((c) => ({ corner: c.index, type: c.kind ?? "none", path: c.node?.path ?? null, node: c.node?.node ?? null }));
 }
 
 /**
@@ -41,6 +53,11 @@ export function insideHoop(o: DesignObject, hoop: Hoop = useStore.getState().doc
 
 /** The visible objects off the hoop, by id: what the export would block. */
 export const offHoop = (d = useStore.getState().doc): string[] => d.objects.filter((o) => o.visible && !insideHoop(o, d.hoop)).map((o) => o.id);
+
+const satinCorners = (d: StitchDocument, id: string) => {
+  const corners = cornerList(d, id);
+  return corners.length ? { corners } : {};
+};
 
 export function readDesign(): Record<string, unknown> {
   const s = useStore.getState();
@@ -68,6 +85,8 @@ export function readDesign(): Record<string, unknown> {
       ...sewingOf(o),
       variety: varietyOf(o.stitch),
       underlay: underlayOf(o.stitch),
+      // a satin's corners (a group's are in split_groups)
+      ...(o.stitch.type === "satin" && !splitGroupOf(d, o.id) ? satinCorners(d, o.id) : {}),
     })),
     letterings: letterings(d.objects),
     split_groups: splitGroups(d),

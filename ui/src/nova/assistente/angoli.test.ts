@@ -1,7 +1,9 @@
 // Module p, phase 3, set_corners (module m's «Angoli» buttons from the chat), through the window's side of
 // the bridge as the model calls it: an «L» satin column with the four styles, one Undo step each; the style
 // it already has and a straight bar (no sharp corner): no step; an object that is no satin and a locked one:
-// refused, the design as it was. Undo all the way gives the design back.
+// refused, the design as it was. Then corner by corner (module m's #427): read_design gives each corner's
+// number and type, set_corners on one corner, «Rendi modificabile» (free), the number out of range refused.
+// Undo all the way gives the design back.
 
 import { check, done } from "../core/testkit";
 import { emptyDoc, useStore } from "../../store";
@@ -11,7 +13,7 @@ import { installFilumCommands } from "../core/filumCommands";
 import { blankObject } from "../core/filumObjects";
 import { setLanguage } from "../core/i18n";
 import { registerSatinToolCommands } from "../satin-tools/commands";
-import { cornerStyleOf } from "../satin-tools/corners";
+import { cornerStyleOf, cornerTypes } from "../satin-tools/corners";
 import { ring } from "../satin-tools/fixtures";
 import "../satin-tools/texts";
 import { handleRequest, type Gate, type WindowReply } from "./bridge";
@@ -86,6 +88,62 @@ async function main() {
   check(refused(await call("set_corners", { id: lid, style: "capped" }), "locked", "id"), "a locked piece: refused");
   S().setDoc(JSON.parse(before), { history: false });
   check(json() === before && S().past.length === steps, "  after the refusals the design as it was, no step");
+
+  // ---- corner by corner (module m's #427: corner number, each corner's type, «Rendi modificabile») ----
+  const z = result(await call("add_shape", { kind: "path", nodes: [[100, 100], [130, 100], [115, 126], [145, 126]], closed: false, stitch: "satin" }))!;
+  const types = (id: string) => cornerTypes(S().doc, id).map((c) => c.kind ?? "none");
+  const listed = (list: { corner: number; type: string }[]) => list.map((c) => `${c.corner}:${c.type}`).join(" ");
+  const asM = (id: string) => types(id).map((k, i) => `${i}:${k}`).join(" ");
+  let zo = (result(await call("read_design"))!.objects as any[]).find((o) => o.id === z.id);
+  check(zo.corners?.length === 2 && listed(zo.corners) === asM(z.id) && zo.corners.every((c: any) => c.path === 0 && c.node > 0), `read_design: the «Z» satin's two corners with number, node and type, as module m reads them (${zo.corners && listed(zo.corners)})`);
+  // one corner: mitred on corner 1 only, one step; the satin becomes a group
+  steps = S().past.length;
+  r = await call("set_corners", { id: z.id, style: "mitred", corner: 1 });
+  let zr = result(r);
+  let zid = zr?.split_group?.pieces?.[0]?.id ?? z.id;
+  check(r.ok && zr!.changed && zr!.corner === 1 && S().past.length === steps + 1 && types(zid)[1] === "mitred" && types(zid)[0] !== "mitred" && listed(zr!.corner_types) === asM(zid), `corner 1 mitred, corner 0 as it was, one Undo step (${r.ok ? listed(zr!.corner_types) : JSON.stringify(r)})`);
+  // the other corner: capped, the first stays mitred
+  steps = S().past.length;
+  r = await call("set_corners", { id: zid, style: "capped", corner: 0 });
+  zr = result(r);
+  zid = zr?.split_group?.pieces?.[0]?.id ?? zid;
+  check(r.ok && zr!.changed && S().past.length === steps + 1 && types(zid).join() === "capped,mitred" && zr!.style === null, `corner 0 capped, corner 1 still mitred, style null (mixed) (${r.ok ? listed(zr!.corner_types) : JSON.stringify(r)})`);
+  const grp = (result(await call("read_design"))!.split_groups as any[]).find((g) => g.pieces.some((p: any) => p.id === zid));
+  check(!!grp && listed(grp.corners) === "0:capped 1:mitred" && grp.corners[1].path === 0, "read_design: the group's corners in split_groups");
+  // the type it already has on one corner: no step
+  steps = S().past.length;
+  r = await call("set_corners", { id: zid, style: "mitred", corner: 1 });
+  check(r.ok && result(r)!.changed === false && S().past.length === steps, "corner 1 already mitred: changed false, no step");
+  // «Rendi modificabile» on corner 0: free, its lines stay as ordinary lines; corner 1 untouched
+  const linesBefore = JSON.stringify(S().doc.nova!.splitGroups!.find((g) => g.pieceIds.includes(zid))!.cuts);
+  r = await call("set_corners", { id: zid, style: "free", corner: 0 });
+  zr = result(r);
+  check(r.ok && zr!.changed && S().past.length === steps + 1 && types(zid).join() === "free,mitred" && JSON.stringify(S().doc.nova!.splitGroups!.find((g) => g.pieceIds.includes(zid))!.cuts) === linesBefore, `free on corner 0: «Rendi modificabile», its lines kept, one Undo step (${r.ok ? listed(zr!.corner_types) : JSON.stringify(r)})`);
+  // a type with no corner chosen: every corner that is not free
+  steps = S().past.length;
+  r = await call("set_corners", { id: zid, style: "normal" });
+  zr = result(r);
+  zid = zr?.split_group?.pieces?.[0]?.id ?? zid;
+  check(r.ok && zr!.changed && S().past.length === steps + 1 && types(zid).join() === "free,normal", `normal with no corner: corner 1 normal, the free corner 0 left as it is (${r.ok ? listed(zr!.corner_types) : JSON.stringify(r)})`);
+  // free with no corner: every corner; again: nothing to free
+  steps = S().past.length;
+  r = await call("set_corners", { id: zid, style: "free" });
+  check(r.ok && result(r)!.changed && S().past.length === steps + 1 && types(zid).join() === "free,free", "free with no corner: every corner free, one Undo step");
+  steps = S().past.length;
+  r = await call("set_corners", { id: zid, style: "free" });
+  check(r.ok && result(r)!.changed === false && /già tutti/.test(result(r)!.note) && S().past.length === steps, "  free again: nothing to free, no step, the answer says so");
+  r = await call("set_corners", { id: zid, style: "mitred" });
+  check(r.ok && result(r)!.changed === false && /numero/.test(result(r)!.note) && S().past.length === steps, "  a type with no corner when all are free: no step, the answer says to give the corner's number");
+  // refusals on the number
+  const zBefore = json();
+  r = await call("set_corners", { id: zid, style: "mitred", corner: 2 });
+  check(refused(r, "out_of_range", "corner") && /da 0 a 1/.test((r as any).reason) && json() === zBefore, "corner 2 of two: refused (out_of_range, corner), the design as it was");
+  check(refused(await call("set_corners", { id: zid, style: "mitred", corner: -1 }), "bad_argument", "corner") && json() === zBefore, "corner −1: refused by the schema");
+  // a type on a free corner by its number: taken back
+  r = await call("set_corners", { id: zid, style: "overlap", corner: 1 });
+  zr = result(r);
+  zid = zr?.split_group?.pieces?.[0]?.id ?? zid;
+  check(r.ok && zr!.changed && types(zid).join() === "free,overlap" && S().past.length === steps + 1, `a free corner given a type by its number: overlap on corner 1 (${r.ok ? listed(zr!.corner_types) : JSON.stringify(r)})`);
 
   while (S().past.length) await call("undo");
   check(json() === first, "Undo all the way: the design as it was");
