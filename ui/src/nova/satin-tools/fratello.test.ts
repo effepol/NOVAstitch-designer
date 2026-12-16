@@ -12,13 +12,14 @@
 //       tribal in Pulse breaks them and runs hidden under the pieces sewn after), the stitched shape stays;
 //   f.5 the same group twice: the same route;
 //   f.6 the preview (pieces only) as today;
-//   f.7 the time it adds to Enter within the ceiling (rev 2224): 1 s on a typical group, 5 s on a big one (more than
-//       10 columns, as the tribals);
+//   f.7 the time it adds to Enter within the ceiling: 1 s on a typical group (rev 2224), 8 s on a big one (more than
+//       10 columns, as the tribals; rev 2227);
 //   f.8 in the app: the group made at once with today's route, the brother's after, in the same undo step;
 //   f.9 an E set by the user stays exact;
 //   f.10 start and end set by the user elsewhere (as Pulse, contenuti ca1c90c passi/pulse-lettere): still at zero.
 // The rule of zero (rev 2222, strada P): no sparse satin, no new object; a run over a column already sewn is allowed
-// only along the stitches of the satin under it (within ±20°), up to 5 mm a passage; every other over stays forbidden.
+// only along the stitches of the satin under it (within ±20°), up to 5 mm a passage. Rev 2227: a passage over the
+// sewing across admitted up to ACROSS_MAX (2.5 mm) each, never longer; rev 2229: the «i» with no more trims than today.
 
 import { check, done } from "../core/testkit";
 import { readFileSync, readdirSync } from "node:fs";
@@ -30,7 +31,7 @@ import { runCommand } from "../core/commands";
 import { readProject } from "../format/read";
 import { measurePlan, unsewn } from "../optimizer/planMeasure";
 import { overAlong, runsAlong, wayUnder } from "../optimizer/nelVerso";
-import { TOUCH } from "../optimizer/gruppo";
+import { ACROSS_MAX, TOUCH } from "../optimizer/gruppo";
 import { netSide, neverWorse, type NetSide } from "../optimizer/maiPeggio";
 import { planWith } from "../optimizer/stradaAEngine";
 import { machineOf, overMaxOf } from "../optimizer/doc";
@@ -123,7 +124,7 @@ const ZERO = 0.05; // mm: a stretch the metro reads but no needle sees (module r
 const RULE = { sparse: false, along: { angle: 20, length: 5 } };
 type Rule = typeof RULE;
 /** The group's measure, with its over split: `along` (mm) the passages that keep to RULE.along, `other` the rest. */
-type Measure = NetSide & { along: number; other: number };
+type Measure = NetSide & { along: number; other: number; across: number[] };
 const segDist = (q: [number, number], s: number[]) => {
   const dx = s[2] - s[0], dy = s[3] - s[1], L2 = dx * dx + dy * dy;
   const t = L2 ? Math.max(0, Math.min(1, ((q[0] - s[0]) * dx + (q[1] - s[1]) * dy) / L2)) : 0;
@@ -138,7 +139,7 @@ const measure = (d: StitchDocument, rule: Rule = RULE): Measure => {
   const m = measurePlan(objects, plan, limits);
   const n = netSide(m);
   const o = overAlong(objects, plan, m, n, rule.along);
-  return { ...n, along: o.overAlong, other: o.other };
+  return { ...n, along: o.overAlong, other: o.other, across: o.across };
 };
 /** Rev 2226 (Signor Poletti): the numbers a route is weighed by, in sight (the over along out of it), over not along,
  *  trims, jumps; better: none worse (beyond ZERO), one at least better. */
@@ -158,6 +159,11 @@ const zeroOk = (n: Measure, jumps: number, spare = 0, rule: Rule = RULE) =>
   (n.fillPieces ?? 0) === 0 &&
   (rule.sparse || (n.sparse ?? 0) <= ZERO) &&
   n.other <= ZERO;
+/** Rev 2227: the passages over the sewing across longer than ACROSS_MAX (their sum, mm). */
+const longAcrossOf = (n: Measure) => n.across.reduce((x, l) => x + (l > ACROSS_MAX ? l : 0), 0);
+/** Rev 2227: the rule of zero with the short passages across admitted (each up to ACROSS_MAX). */
+const admittedOk = (n: Measure, jumps: number, spare = 0) =>
+  n.trims <= 1 + spare && n.jumps <= jumps && n.sight - n.along - n.other <= ZERO && (n.fillPieces ?? 0) === 0 && (n.sparse ?? 0) <= ZERO && longAcrossOf(n) <= ZERO;
 /**
  * The spare trims a group may have (rev 2224, agreed with r): one for each part of its columns standing apart from
  * the rest, less one. Two columns are of one part when their outlines touch or overlap (within TOUCH), or through a
@@ -228,10 +234,10 @@ const ms = (f: () => unknown) => {
   }
   return Math.round(best);
 };
-// f.7 (contract rev 2224): under 1 s on a typical group, up to 5 s on a big one like the tribals. A group is big with
+// f.7 (contract rev 2224, 2227): under 1 s on a typical group, up to 8 s on a big one like the tribals. A group is big with
 // more than BIG_COLUMNS satin columns made today (the bench: letters, shapes and corners 2–6, the tribals 16–19)
 const CEILING = 1000;
-const CEILING_BIG = 5000;
+const CEILING_BIG = 8000; // rev 2227
 const BIG_COLUMNS = 10;
 const r1 = (v: number) => Math.round(v * 10) / 10;
 const show = (n: Measure) => `rasafili ${n.trims}, salti ${n.jumps}, vista ${r1(n.sight)}, sopra ${r1(n.other)} mm, nel verso ${r1(n.along)} mm`;
@@ -266,7 +272,8 @@ for (const b of benches) {
   const jumps = regionsOf(groupOf(today).source).length > 1 ? was.jumps : 0;
   const spare = spareTrims(today);
   if (spare) console.log(`     ${b.name}: ${spare} rasafili di riserva ammessi`);
-  const zero = zeroOk(now, jumps, spare);
+  const zero = zeroOk(now, jumps, spare) || admittedOk(now, jumps, spare);
+  if (zero && !zeroOk(now, jumps, spare)) console.log(`     ${b.name}: a zero con passaggi corti di traverso (${now.across.map((l) => l.toFixed(2)).join(", ")} mm)`);
   // rev 2226: zero is the aim; a route not at zero but better than today's in every number is taken, not an error
   const taken = route(mine) !== route(today);
   const better = betterThan(was, now);
@@ -274,6 +281,8 @@ for (const b of benches) {
   check(zero || (taken && better), `f.1 ${b.name}: the rule of zero inside the group, or better than today's in every number (${show(now)})`);
   check(zero || better || route(mine) === route(today), `f.2 ${b.name}: not at zero and not better: today's route, exactly`);
   check(!taken || zero || better, `f.2 ${b.name}: a route not at zero taken only when better than today's in every number`);
+  check(!taken || longAcrossOf(now) <= ZERO, `f.1 ${b.name}: no passage across longer than ${ACROSS_MAX} mm (${now.across.map((l) => l.toFixed(2)).join(", ")})`);
+  if (/lettera-i/.test(b.name)) check(now.trims <= was.trims, `f.1 ${b.name}: no more trims than today's (${was.trims} → ${now.trims}, rev 2229)`);
   check(neverWorse(was, now).why !== "worse", `f.3 ${b.name}: never worse than today's (${neverWorse(was, now).why})`);
   check(allSewn(today, mine), `f.4 ${b.name}: every column of today's sewn whole`);
   check(record(mine) === record(today), `f.4 ${b.name}: the same record: cuts, lines, start, end, overlap, laps, corners`);

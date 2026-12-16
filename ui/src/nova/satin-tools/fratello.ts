@@ -13,7 +13,7 @@
 // (brotherWatch, from install.ts). In Node (tests, bench) brotherDoc runs sync with an engine at hand.
 
 import { FLAG, type DesignObject, type SplitGroup, type StitchDocument, type Vec2 } from "../../types";
-import { BIG, groupRoute, type GroupMeasure } from "../optimizer/gruppo";
+import { ACROSS_MAX, BIG, BIG_MS, groupRoute, longAcross, type GroupMeasure } from "../optimizer/gruppo";
 import { ZERO_TOL } from "../optimizer/pezziInteri";
 import { measurePlan } from "../optimizer/planMeasure";
 import { netSide, type NetSide } from "../optimizer/maiPeggio";
@@ -46,8 +46,8 @@ const lastPoint = (o: DesignObject): Vec2 | undefined => {
   return n && n.length ? (n[n.length - 1].p as Vec2) : undefined;
 };
 
-/** Contract rev 2224: the time the brother may take, 1 s on a typical group, 5 s on a big one (more than BIG columns). */
-export const ceilingOf = (columns: number): number => (columns > BIG ? 5000 : 1000);
+/** The time the brother may take: 1 s on a typical group (rev 2224), 8 s on a big one (more than BIG columns, rev 2227). */
+export const ceilingOf = (columns: number): number => (columns > BIG ? BIG_MS : 1000);
 
 /**
  * Rev 2226 (Signor Poletti): the numbers a route is weighed by: thread in sight (the over along the satin out of it),
@@ -79,7 +79,8 @@ export function groupMeasure(doc: StitchDocument, objects: DesignObject[], eng: 
 
 /**
  * The group `groupId` of `doc` with the brother's route, or null: today's stays (no route at
- * zero and not better than today's in every number, or beyond the time ceiling: `ceiling` ms, absent ceilingOf). The
+ * zero, not admitted (short passages across, rev 2227) and not better than today's in every number, a passage across
+ * longer than ACROSS_MAX, more trims than today's, or beyond the time ceiling: `ceiling` ms, absent ceilingOf). The
  * doc is the one today's making gave; only the group's objects and its record's ids change.
  */
 export function brotherDoc(doc: StitchDocument, groupId: string, eng: StradaAEngine, search = BROTHER_SEARCH, ceiling?: number): StitchDocument | null {
@@ -103,7 +104,10 @@ export function brotherDoc(doc: StitchDocument, groupId: string, eng: StradaAEng
   // (rev 2226) not at zero but better than today's in every number; else, or beyond the time ceiling, today's stays
   const r = groupRoute(alone, pieces.map((o) => o.id), eng, { ...(start ? { start } : {}), ...(end ? { end } : {}), ...search, before: today, fixed: underlays, always: true });
   if (!r || r.ms > (ceiling ?? ceilingOf(pieces.length))) return null;
-  if (!r.zero && !betterEverywhere(r.before, r.measure)) return null;
+  if (!r.zero && !r.admitted && !betterEverywhere(r.before, r.measure)) return null;
+  // rev 2227: no passage over the sewing across longer than ACROSS_MAX; rev 2229: never more trims than today's (the
+  // spare trim between the stem and the dot of the «i» is a problem for the Signor Poletti)
+  if (longAcross(r.measure, ACROSS_MAX) > ZERO_TOL || r.measure.trims > r.before.trims) return null;
   // the group made again: the underlays first (as today), then the route's passages and visits; inside the group the
   // thread is never cut but where a spare trim is (the route's own objects say so); after the last one Filum decides
   const made: DesignObject[] = [...underlays.map((o) => ({ ...o, link: "join" as const })), ...r.objects];
