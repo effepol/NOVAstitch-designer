@@ -1,7 +1,8 @@
 // «Fratello minore» of the engine for the «Dividi e dirigi» groups (contract rev 2175–2176, plan approved rev 2219).
 // Step 2: the tests, before the code. On the bench's groups (tribali 03/04/05 from tribal.json, the letters a, k, b, t,
 // i of the bench, the shapes R, L, U, S, Y, the corner files with a group), each made with the brother and today's:
-//   f.1 the rule of zero (rev 1898–1899): in the group alone, on the engine's real plan, no trim but the last, no
+//   f.1 the rule of zero (rev 1898–1899): in the group alone, on the engine's real plan, no trim but the last (and a
+//       spare one where no piece can hide a crossing, rev 2224), no
 //       jump (but into a part standing apart, as today), no thread in sight, over the sewing only along the satin under it (RULE);
 //   f.2 no zero reachable: today's route, exactly (the fallback);
 //   f.3 never worse than today's (the net's verdict, as «Ottimizza disegno»);
@@ -217,13 +218,38 @@ const measure = (d: StitchDocument, rule: Rule = RULE): Measure => {
   return { ...n, along: a, other: Math.max(0, over - a) };
 };
 /** The rule of zero; `jumps`: the jumps allowed (into the parts standing apart, as today). */
-const zeroOk = (n: Measure, jumps: number, rule: Rule = RULE) =>
-  n.trims <= 1 &&
+/** `spare` (rev 2224): the trims allowed besides the last, one for each crossing no piece can hide (spareTrims). The
+ *  over along the stitches is in sight for the metro (over columns sewn), allowed: it is taken out of it (as r's
+ *  zeroAlong). */
+const zeroOk = (n: Measure, jumps: number, spare = 0, rule: Rule = RULE) =>
+  n.trims <= 1 + spare &&
   n.jumps <= jumps &&
-  n.sight <= ZERO &&
+  n.sight - n.along <= ZERO &&
   (n.fillPieces ?? 0) === 0 &&
   (rule.sparse || (n.sparse ?? 0) <= ZERO) &&
   n.other <= ZERO;
+/**
+ * The spare trims a group may have (rev 2224, agreed with r): one for each part of its columns standing apart from
+ * the rest, less one. Two columns are of one part when their outlines touch or overlap (within TOUCH), or through a
+ * chain of such: then a move between them can go under a piece; between columns apart it crosses bare fabric. The dot of
+ * the «i» stands apart: the way to it may be a trim (or a jump, as today).
+ */
+const TOUCH = 0.1; // mm
+const spareTrims = (d: StitchDocument): number => {
+  const cols = alone(d).filter((o) => o.stitch.type === "satin");
+  const ring = (o: DesignObject) => [...o.paths[0].nodes.map((x) => x.p), ...[...o.paths[1].nodes].reverse().map((x) => x.p)] as [number, number][];
+  const near = (a: [number, number][], b: [number, number][], w: number) => {
+    const seg = (q: [number, number], r: [number, number][]) => Math.min(...r.map((p, i) => segDist(q, [...p, ...r[(i + 1) % r.length]])));
+    return a.some((q) => seg(q, b) <= w) || b.some((q) => seg(q, a) <= w);
+  };
+  const w = TOUCH;
+  const rings = cols.map(ring);
+  const up = cols.map((_, i) => i);
+  const top = (i: number): number => (up[i] === i ? i : (up[i] = top(up[i])));
+  for (let i = 0; i < rings.length; i++) for (let j = i + 1; j < rings.length; j++) if (near(rings[i], rings[j], w)) up[top(i)] = top(j);
+  const parts = new Set(cols.map((_, i) => top(i))).size;
+  return parts - 1;
+};
 /** The group's objects without their ids (made again, every object has a new id). */
 const route = (d: StitchDocument) => JSON.stringify(alone(d).map(({ id: _id, ...o }) => o));
 /** The satins as a set: each one's rails and settings (its way aside). */
@@ -284,6 +310,13 @@ const show = (n: Measure) => `rasafili ${n.trims}, salti ${n.jumps}, vista ${r1(
   check(!runsAlong([[[3, 0], [3, 2]]], st, 20), "along: a run where no satin lies is not along");
 }
 
+// --- the spare trims on their own: the «i» (the dot apart) one, the «k» none ---------------------------------------
+{
+  const L = lettere as unknown as Record<string, StitchDocument>;
+  const i = make(L["10-lettera-i"], false), k = make(L["07-lettera-k"], false);
+  check(!!i && !!k && spareTrims(i) === 1 && spareTrims(k) === 0, `spare trims: the «i» 1, the «k» 0 (${i && spareTrims(i)}, ${k && spareTrims(k)})`);
+}
+
 // --- f.1–f.7 on every group -----------------------------------------------------------------------------------------
 for (const b of benches) {
   clearSplitMemory();
@@ -296,7 +329,9 @@ for (const b of benches) {
   console.log(`     ${b.name}: oggi ${show(was)}; fratello ${show(now)}`);
   // a shape of more parts (the dot of the «i»): the jumps into them stay as today
   const jumps = regionsOf(groupOf(today).source).length > 1 ? was.jumps : 0;
-  const zero = zeroOk(now, jumps);
+  const spare = spareTrims(today);
+  if (spare) console.log(`     ${b.name}: ${spare} rasafili di riserva ammessi`);
+  const zero = zeroOk(now, jumps, spare);
   check(zero, `f.1 ${b.name}: the rule of zero inside the group (${show(now)})`);
   check(zero || route(mine) === route(today), `f.2 ${b.name}: no zero reached: today's route, exactly`);
   check(neverWorse(was, now).why !== "worse", `f.3 ${b.name}: never worse than today's (${neverWorse(was, now).why})`);
@@ -354,7 +389,7 @@ for (const b of benches) {
     if (!p || p.blocked.length) continue;
     const mine = brotherDoc(p.doc, groupOf(p.doc).id, eng) ?? p.doc;
     const now = measure(mine);
-    check(zeroOk(now, 0), `f.10 ${c.name}: at zero (${show(now)}; oggi ${show(measure(p.doc))})`);
+    check(zeroOk(now, 0, spareTrims(p.doc)), `f.10 ${c.name}: at zero (${show(now)}; oggi ${show(measure(p.doc))})`);
     // where the sewing starts and ends: S, E (the group's first and last needle points)
     const objs = alone(mine);
     const pl = planWith(engine, { ...mine, objects: objs });
@@ -369,8 +404,8 @@ for (const b of benches) {
 void (async () => {
   const waits: Promise<void>[] = [];
   const stop = brotherWatch((d, g) => Promise.resolve(brotherDoc(d, g, eng)), (p) => waits.push(p));
-  // the «t» of the bench: the brother takes it to zero
-  const d = (lettere as unknown as Record<string, StitchDocument>)["09-lettera-t"];
+  // the «b» of the bench: the brother takes it to zero (the «t» is at zero already with the over along, rev 2222)
+  const d = (lettere as unknown as Record<string, StitchDocument>)["08-lettera-b"];
   // opened as loadDoc opens a design: set, then the undo list emptied
   s().setDoc(d);
   s().set({ past: [], future: [] });
