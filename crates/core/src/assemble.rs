@@ -262,7 +262,9 @@ fn linked_ends(doc: &Document, i: usize, obj: &Object, before: Option<&Object>, 
 
 /// Stitch types that start where they are told (running, satins, fills).
 fn starts_near(st: &StitchParams) -> bool {
-    matches!(st, StitchParams::Running(_) | StitchParams::Satin(_) | StitchParams::Fill(_))
+    // NOVAstitch (module 0, Architect after PR B, 16/12): the layered 3D too, so it begins at the
+    // head nearest the thread (`layered3d::layered_from`)
+    matches!(st, StitchParams::Running(_) | StitchParams::Satin(_) | StitchParams::Fill(_) | StitchParams::Layered3d(_))
 }
 
 /// The knockdown's thread: its colour, else the fabric's (a light neutral).
