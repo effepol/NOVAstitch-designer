@@ -5,7 +5,7 @@
 // dragging a row reorders on the drop, with b.reorder.
 
 import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent } from "react";
-import { ChevronDown, ChevronRight, ChevronUp, Eye, EyeOff, GripVertical, ImagePlus, Lock, MapPin, MapPinOff, Trash2, TriangleAlert, Type, Unlock } from "lucide-react";
+import { ChevronDown, ChevronRight, ChevronUp, Eye, EyeOff, GripVertical, ImagePlus, Lock, MapPin, MapPinOff, Split, Trash2, TriangleAlert, Type, Unlock } from "lucide-react";
 import { addReference, moveReference, removeReference, updateReference } from "../../lib/references";
 import { openFile } from "../../lib/platform";
 import { setGroupsFolded, Thumb } from "../../components/Dock";
@@ -22,9 +22,11 @@ import { LINK_CHOICES, linkChoice, withTie, tiesOf, type LinkChoice } from "./co
 import { focusRow } from "./events";
 import { stillOf } from "./branch";
 import { canSplit, splitLettering } from "./letters";
-import { clickSelection, dropOnto, indexOf, panelRows, rowStitches, stitchesPerObject, uncoveredJoins, type SequenceRow } from "./rows";
+import { clickSelection, dropOnto, indexOf, panelRows, rowOf, rowStitches, stitchesPerObject, uncoveredJoins, type SequenceRow } from "./rows";
 import { LINK_COLOR, TIE_COLOR, linkKinds, type LinkKind } from "./overlay";
 import "./texts";
+// NOVAstitch (module 0, PR 4 g): after Ottimizza one row for each original object
+import { joinOptimized, type OptimizedRow } from "../core/optimizedRows";
 
 // two lines: grip, eye, lock, place, preview, name; under the name, at the right: stitches,
 // start/end, lock stitches, connection, stop (the panel is narrow: the name keeps its room)
@@ -108,7 +110,7 @@ export function SequenceView({
   /** The interface language (the rows are drawn again when it changes). */
   lang?: unknown;
 }) {
-  const rows = useMemo(() => panelRows(doc, new Set(folded ?? [])), [doc, folded]);
+  const rows = useMemo(() => joinOptimized(doc, panelRows(doc, new Set(folded ?? [])), rowOf), [doc, folded]);
   const idsOf = (key: string) => {
     const r = rows.find((x) => x.key === key);
     return r ? (r.kind === "group" ? r.g.ids : r.row.ids) : [];
@@ -357,6 +359,12 @@ function RowView({
           </span>
         )}
         {r.text && <Type size={11} style={{ verticalAlign: -1, marginRight: 4, opacity: 0.7 }} aria-label={t("b.lettering")} />}
+        {/* NOVAstitch (module 0, PR 4 g): an object Ottimizza split into stretches */}
+        {((r as OptimizedRow).optimized ?? 0) > 1 && (
+          <span data-nova-anchor="core.sequence.optimized" title={t("core.sequence.optimized", { n: (r as OptimizedRow).optimized! })} aria-label={t("core.sequence.optimized", { n: (r as OptimizedRow).optimized! })} style={{ marginRight: 4, opacity: 0.7 }}>
+            <Split size={11} style={{ verticalAlign: -1 }} />
+          </span>
+        )}
         {name}
       </span>
       <div style={SECOND_LINE}>

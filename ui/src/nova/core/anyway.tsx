@@ -9,7 +9,7 @@ import { createRoot } from "react-dom/client";
 import { Dialog } from "../../components/ui";
 import { useStore } from "../../store";
 import { t } from "./i18n";
-import { afterProgress } from "./progress";
+import { afterProgress, elapsedText, lastProgressMs } from "./progress";
 
 type Opener = (text: string) => Promise<boolean>;
 let opener: Opener | null = null;
@@ -86,5 +86,7 @@ export async function askApplyAnyway(text: string): Promise<boolean> {
  *  «Optimising…» window has closed. */
 export async function tellNoImprovement(): Promise<void> {
   await afterProgress();
-  useStore.getState().toast(t("core.anyway.none"), "info");
+  // NOVAstitch (rev 2208 f): with the time the window was open, «Nessun miglioramento trovato · 0:42»
+  const ms = lastProgressMs();
+  useStore.getState().toast(ms === null ? t("core.anyway.none") : t("core.anyway.noneTime", { time: elapsedText(ms) }), "info");
 }
