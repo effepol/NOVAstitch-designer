@@ -74,6 +74,11 @@ export interface StradaAParams {
    *  measures the move into it to the node (default); the other visits start on their first cover stitch, and every
    *  visit ends on its last cover stitch, on the rails (rev 2016, case 9). false: the rails for every visit, as before. */
   centreEnds?: boolean;
+  /** Rev 2208–2209 (agreed with module 0): how far «Ottimizza disegno» has gone, for 0's «Ottimizzazione in corso»
+   *  window: at every change of phase and at most every 100 ms inside one. Total 0–0.98 (0 signals «apply»). */
+  onProgress?: (p: StradaAProgress) => void;
+  /** Inside strada A: the rounds' share done (0–1) of this call, for the progress of the «order» phase. */
+  roundsDone?: (f: number) => void;
   /**
    * Where two columns touch (m's group graph, k's letter map): a node on each column's centre line where `at` falls,
    * the column cut there (a visit may stop there), and the move between the two nodes, inside both columns.
@@ -416,6 +421,34 @@ export function linePoints(q: { closed: boolean; nodes: { p: number[]; i?: numbe
   // a closed path: its first point repeated at the end by the segment back to it; the callers drop it as before
   return q.closed && out.length > 1 ? out.slice(0, -1) : out;
 }
+
+/** Rev 2209: the phases of «Ottimizza disegno» (module 0 signals «apply»). */
+export type StradaAPhase = "read" | "order" | "links" | "check" | "apply";
+/** Rev 2209: the progress: the phase, its share done (0–1), the whole share done (0–1, never back), the thread. */
+export interface StradaAProgress {
+  phase: StradaAPhase;
+  done: number;
+  total: number;
+  /** The thread being worked on, 1-based, when the phase goes thread by thread (order, check). */
+  thread?: { index: number; of: number };
+}
+/** Rev 2209: each phase's share of the whole (read 0–5 %, order 5–75 %, links 75–85 %, check 85–98 %, apply 98–100 %). */
+export const PROGRESS_SPAN: Record<StradaAPhase, [number, number]> = { read: [0, 0.05], order: [0.05, 0.75], links: [0.75, 0.85], check: [0.85, 0.98], apply: [0.98, 1] };
+/** The progress sender: the whole share never goes back; inside the same phase at most one every `every` ms, a new
+ *  phase (or `force`) always. Without `on`, nothing. */
+export function progressSender(on?: (p: StradaAProgress) => void, every = 100, now: () => number = () => Date.now()) {
+  let last = -Infinity, phase: StradaAPhase | null = null, top = 0;
+  return (ph: StradaAPhase, done: number, thread?: { index: number; of: number }, force = false) => {
+    if (!on) return;
+    const d = Math.max(0, Math.min(1, Number.isFinite(done) ? done : 0)), [a, b] = PROGRESS_SPAN[ph], t = now();
+    if (!force && ph === phase && t - last < every) return;
+    top = Math.max(top, a + (b - a) * d);
+    phase = ph;
+    last = t;
+    on({ phase: ph, done: d, total: top, ...(thread ? { thread } : {}) });
+  };
+}
+export type ProgressSend = ReturnType<typeof progressSender>;
 
 /** Rev 2197 (defect 4): a candidate's numbers on the real plan, the net's (maiPeggio NET_KEYS), in its order. */
 export const candidateScore = (m: PlanMeasure): number[] => { const n = netSide(m); return NET_KEYS.map(({ key }) => n[key] ?? 0); };
@@ -1768,6 +1801,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     roundsLog.push({ round: r + 1, try: s.bestTry, key: key(s).map((x) => Math.round(x * 100) / 100), best: isBest });
     if (isBest) (best = s), (still = 0), (timing.bestRound = r + 1), (timing.bestTry = s.bestTry), (timing.entryLost = (s as { lostEntry?: Set<string> }).lostEntry?.size ?? 0);
     else if (++still >= STALL) break;
+    p.roundsDone?.(Math.max((r + 1) / (p.rounds ?? ROUNDS_BASE), still / STALL));
     if (!s.late.length && !s.sparse.length && !s.orderKeys.length) break;
     for (const k of s.late) lastLate.set(k, r);
     for (const k of s.long) lastLate.set(`l:${k}`, r);
@@ -1985,9 +2019,12 @@ export function optimizeDesignA(
   // in sight forbidden and the route made again (a few times at most)
   const banned = new Set<string>();
   let calls = 0, checks = 0;
+  // rev 2209: the progress for module 0's window (one sender: the whole share never goes back, the corner checks too)
+  const send = progressSender(opts.onProgress);
+  send("read", 0);
   for (;;) {
     // after three checks still some corner in sight: no corner contact at all
-    const r = designOnce(doc, opts, opts.planOf && checks < 3 ? banned : null);
+    const r = designOnce(doc, { ...opts, send }, opts.planOf && checks < 3 ? banned : null);
     calls += r.engineCalls;
     if (!opts.planOf || !r.used.length || checks >= 3) {
       return { doc: r.doc, threads: r.threads, engineCalls: calls, ms: Date.now() - t0, outside: r.outside, corners: { used: r.used.map((c) => c.id), banned: [...banned], checks } };
@@ -2025,7 +2062,7 @@ function segDist(q: Vec2, a: Vec2, b: Vec2): number {
 /** One route of the whole design; `banned`: the corner contacts forbidden (null: no corner contact at all). */
 function designOnce(
   doc: StitchDocument,
-  opts: StradaAParams & { centreOf?: (docJson: string, id: string) => EngineCentre | null; planOf?: (doc: StitchDocument) => PlanData },
+  opts: StradaAParams & { centreOf?: (docJson: string, id: string) => EngineCentre | null; planOf?: (doc: StitchDocument) => PlanData; send?: ProgressSend },
   banned: Set<string> | null,
 ): { doc: StitchDocument; threads: DesignA["threads"]; engineCalls: number; used: { id: string; line: Vec2[] }[]; outside: DesignA["outside"] } {
   const { links, underlays, partUnderlays } = linksOf(doc);
@@ -2071,6 +2108,8 @@ function designOnce(
     if (!m) { const r = q.r; m = timed("stretches", () => asStretches(doc, translate(doc, r.candidates[i].route, centres), snap, centres) as DesignObject[]); q.made.set(i, m); }
     return m;
   };
+  const send = opts.send ?? (() => {});
+  send("read", 1);
   for (const [ti, th] of threads.entries()) {
     const out: DesignObject[] = [];
     // rev 2187-2188 (m's contract): a part standing apart (the dot of an «i») is sewn right after its own contour
@@ -2167,7 +2206,11 @@ function designOnce(
     }
     for (const m of lettered.length ? lettersMaps(lettered) ?? [] : []) for (const j of m.joints) joints.push({ a: j.a, b: j.b, at: j.at });
     const sewThrough = opts.sewThrough ?? TRIM_BASE;
+    const thread = { index: ti + 1, of: threads.length };
+    // a new thread is sent at once, as a new phase (0's window names it)
+    send("order", ti / threads.length, thread, true);
     segs.forEach((sg, k) => {
+      const roundsDone = (f: number) => send("order", (ti + (k + f) / segs.length) / threads.length, thread);
       const sSat = satins.filter((o) => sg.route.includes(o)), sFill = fills.filter((o) => sg.route.includes(o)), sLine = lines.filter((o) => sg.route.includes(o));
       // what the thread's later segments lay down is sewn after this one, as the later threads
       const after = segs.slice(k + 1).flatMap((x) => [...x.fixed, ...x.route]).flatMap((o) => { const c = coverOf(o); return c ? [c] : []; });
@@ -2190,7 +2233,7 @@ function designOnce(
       if (endAt && sSat.some((o) => { const r = rails(o); return !!r && plDist([endAt], [...r[0], ...[...r[1]].reverse(), r[0][0]]) <= sewThrough; })) st = endAt;
       // rev 2062: what is sewn before this segment: the threads before and this thread's segments before
       const before = [...earlierCov, ...[...segs.slice(0, k).flatMap((x) => [...x.fixed, ...x.route]), ...sg.fixed].flatMap((o) => { const c = coverOf(o); return c && !c.line ? [{ rings: c.rings, fill: c.fill }] : []; })];
-      const r = sSat.length || sFill.length || sLine.length ? stradaA(sSat, { ...opts, alongLines: ALONG, alongOtherLines: ALONG_OTHER, joints, start: st, centres, fills: sFill, lines: sLine.map(asLine), drawn, later: [...after, ...later], before, runLength: passageLength(doc.objects), candidates: opts.planOf ? (opts.candidates ?? CANDIDATES_BASE) : 1 }) : null;
+      const r = sSat.length || sFill.length || sLine.length ? stradaA(sSat, { ...opts, alongLines: ALONG, alongOtherLines: ALONG_OTHER, joints, start: st, centres, fills: sFill, lines: sLine.map(asLine), drawn, roundsDone, later: [...after, ...later], before, runLength: passageLength(doc.objects), candidates: opts.planOf ? (opts.candidates ?? CANDIDATES_BASE) : 1 }) : null;
       parts.push({ fixed: sg.fixed, r, satins: sSat, fills: sFill, lines: sLine, th, made: new Map(), pick: 0 });
     });
   }
@@ -2229,6 +2272,13 @@ function designOnce(
   // the check on the real plan (after rev 1928, the go of Signor Poletti: «verificata sul piano vero»): each thread's
   // candidates planned by the engine and measured with b's metro, the rest of the design as chosen so far; the best by
   // pieces over the sewing beyond thresholds.overMax (the design's, rev 1989), then trims, then in sight, then over
+  // rev 2209: «links», the candidates made into visits and passages (each once, kept: the same objects as before, made
+  // here rather than when first planned)
+  {
+    const todo = parts.flatMap((q) => (q.r ? (opts.planOf && q.r.candidates.length > 1 ? q.r.candidates.map((_, i) => [q, i] as const) : [[q, 0] as const]) : []));
+    send("links", 0);
+    todo.forEach(([q, i], j) => { objectsOf(q, i); send("links", (j + 1) / todo.length); });
+  }
   let planned = 0;
   if (opts.planOf) {
     const OV = opts.over ?? 1;
@@ -2238,10 +2288,16 @@ function designOnce(
     // All equal: the candidate first by the route's model stays (rev 2119)
     const score = (d: StitchDocument) => { planned++; const pl = timed("plan", () => opts.planOf!(d)); return candidateScore(timed("measure", () => measurePlan(d.objects, pl, { overMax: OV, sewThrough: opts.sewThrough }))); };
     const less = candidateLess;
+    // up to 0.9 of «check»: the rest is the net's plans before and after (stradaAAnswer), which ends it
+    const toCheck = parts.reduce((n, q) => n + (q.r && q.r.candidates.length > 1 ? q.r.candidates.length : 0), 0);
+    let checked = 0;
+    send("check", 0);
     for (const q of parts) {
       if (!q.r || q.r.candidates.length < 2) continue;
       let bestS: number[] | null = null, bestI = 0;
-      for (let i = 0; i < q.r.candidates.length; i++) { q.pick = i; const sc = score(docOf()); if (!bestS || less(sc, bestS)) (bestS = sc), (bestI = i); }
+      const thread = { index: threads.indexOf(q.th) + 1, of: threads.length };
+      send("check", (0.9 * checked) / toCheck, thread, true);
+      for (let i = 0; i < q.r.candidates.length; i++) { q.pick = i; const sc = score(docOf()); if (!bestS || less(sc, bestS)) (bestS = sc), (bestI = i); send("check", (0.9 * ++checked) / toCheck, thread); }
       q.pick = bestI;
     }
   }
