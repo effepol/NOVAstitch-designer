@@ -1,0 +1,1574 @@
+{
+  "version": 1,
+  "name": "Untitled",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "Rosso",
+      "color": "#cc0000",
+      "brand": "",
+      "code": ""
+    }
+  ],
+  "objects": [
+    {
+      "id": "omxp4mcqj5wc7qn",
+      "name": "k – contour underlay",
+      "thread": "T1",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                1,
+                5.1
+              ]
+            },
+            {
+              "p": [
+                1.7,
+                5.124264
+              ]
+            },
+            {
+              "p": [
+                4.123079,
+                7.547343
+              ]
+            },
+            {
+              "p": [
+                6.711416,
+                0.3
+              ]
+            },
+            {
+              "p": [
+                8.583772,
+                0.3
+              ]
+            },
+            {
+              "p": [
+                5.656763,
+                9.081027
+              ]
+            },
+            {
+              "p": [
+                7.529108,
+                10.953373
+              ]
+            },
+            {
+              "p": [
+                6.538225,
+                11.613961
+              ]
+            },
+            {
+              "p": [
+                1.77039,
+                6.945672
+              ]
+            },
+            {
+              "p": [
+                1.7,
+                13.7
+              ]
+            },
+            {
+              "p": [
+                0.3,
+                13.7
+              ]
+            },
+            {
+              "p": [
+                0.3,
+                0.3
+              ]
+            },
+            {
+              "p": [
+                1.7,
+                0.3
+              ]
+            },
+            {
+              "p": [
+                1.7,
+                5.124264
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "running",
+        "length": 2,
+        "tolerance": 0.2,
+        "repeats": 1,
+        "beanRepeats": 0
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "link": "join",
+      "group": "gmxp4mcp22yztvl"
+    },
+    {
+      "id": "omxp4mcqj5xcn36",
+      "name": "k – link 1",
+      "thread": "T1",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                1.7,
+                5.124264
+              ]
+            },
+            {
+              "p": [
+                1,
+                5.1
+              ]
+            },
+            {
+              "p": [
+                1,
+                1.125
+              ]
+            },
+            {
+              "p": [
+                1,
+                0
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "running",
+        "length": 2,
+        "tolerance": 0.2,
+        "repeats": 1,
+        "beanRepeats": 0
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "link": "join",
+      "group": "gmxp4mcp22yztvl"
+    },
+    {
+      "id": "omxp4mcqi5uwikz",
+      "name": "k 5",
+      "thread": "T1",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                0,
+                5.1
+              ]
+            },
+            {
+              "p": [
+                0,
+                1.125
+              ]
+            },
+            {
+              "p": [
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                2,
+                5.1
+              ]
+            },
+            {
+              "p": [
+                2,
+                1.125
+              ]
+            },
+            {
+              "p": [
+                2,
+                0
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": true,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false,
+        "multi": false,
+        "reverseRails": "none"
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "group": "gmxp4mcp22yztvl",
+      "link": "join"
+    },
+    {
+      "id": "omxp4mcqj5yeam9",
+      "name": "k – link 2",
+      "thread": "T1",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                1,
+                5.1
+              ]
+            },
+            {
+              "p": [
+                1,
+                7.5
+              ]
+            },
+            {
+              "p": [
+                1,
+                14
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "running",
+        "length": 2,
+        "tolerance": 0.2,
+        "repeats": 1,
+        "beanRepeats": 0
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "link": "join",
+      "group": "gmxp4mcp22yztvl"
+    },
+    {
+      "id": "omxp4mcqi5vhx7w",
+      "name": "k 6",
+      "thread": "T1",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                2,
+                4.9
+              ]
+            },
+            {
+              "p": [
+                2,
+                7.5
+              ]
+            },
+            {
+              "p": [
+                2,
+                14
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                0,
+                4.9
+              ]
+            },
+            {
+              "p": [
+                0,
+                7.5
+              ]
+            },
+            {
+              "p": [
+                0,
+                14
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": true,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false,
+        "multi": false,
+        "reverseRails": "none"
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "group": "gmxp4mcp22yztvl",
+      "link": "join"
+    },
+    {
+      "id": "omxp4mcqj5z9fyt",
+      "name": "k – link 3",
+      "thread": "T1",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                1,
+                4.9
+              ]
+            },
+            {
+              "p": [
+                1.55,
+                4.9
+              ]
+            },
+            {
+              "p": [
+                1.8,
+                4.9
+              ]
+            },
+            {
+              "p": [
+                1.8,
+                6.05
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "running",
+        "length": 2,
+        "tolerance": 0.2,
+        "repeats": 1,
+        "beanRepeats": 0
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "link": "join",
+      "group": "gmxp4mcp22yztvl"
+    },
+    {
+      "id": "omxp4mcqh5r1td1",
+      "name": "k 2",
+      "thread": "T1",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                1.8,
+                4.8
+              ]
+            },
+            {
+              "p": [
+                3.25,
+                6.25
+              ]
+            },
+            {
+              "p": [
+                3.263158,
+                6.263158
+              ]
+            },
+            {
+              "p": [
+                3.368421,
+                6.368421
+              ]
+            },
+            {
+              "p": [
+                3.473684,
+                6.473684
+              ]
+            },
+            {
+              "p": [
+                3.684211,
+                6.684211
+              ]
+            },
+            {
+              "p": [
+                3.789474,
+                6.789474
+              ]
+            },
+            {
+              "p": [
+                4.070908,
+                7.070908
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                1.8,
+                7.3
+              ]
+            },
+            {
+              "p": [
+                2,
+                7.5
+              ]
+            },
+            {
+              "p": [
+                2.046896,
+                7.546896
+              ]
+            },
+            {
+              "p": [
+                2.093793,
+                7.593793
+              ]
+            },
+            {
+              "p": [
+                2.187586,
+                7.687586
+              ]
+            },
+            {
+              "p": [
+                2.468964,
+                7.968964
+              ]
+            },
+            {
+              "p": [
+                2.562757,
+                8.062757
+              ]
+            },
+            {
+              "p": [
+                2.727458,
+                8.227458
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false,
+        "multi": false,
+        "reverseRails": "none"
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "group": "gmxp4mcp22yztvl",
+      "link": "join"
+    },
+    {
+      "id": "omxp4mcqj60db2e",
+      "name": "k – link 4",
+      "thread": "T1",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                3.399183,
+                7.649183
+              ]
+            },
+            {
+              "p": [
+                3.434743,
+                7.628636
+              ]
+            },
+            {
+              "p": [
+                3.44252,
+                7.642096
+              ]
+            },
+            {
+              "p": [
+                3.512043,
+                7.728277
+              ]
+            },
+            {
+              "p": [
+                3.598225,
+                7.847775
+              ]
+            },
+            {
+              "p": [
+                3.803904,
+                8.153403
+              ]
+            },
+            {
+              "p": [
+                5.991759,
+                11.207482
+              ]
+            },
+            {
+              "p": [
+                6.059471,
+                11.290042
+              ]
+            },
+            {
+              "p": [
+                6.075971,
+                11.321389
+              ]
+            },
+            {
+              "p": [
+                6.105199,
+                11.354238
+              ]
+            },
+            {
+              "p": [
+                6.164122,
+                11.446477
+              ]
+            },
+            {
+              "p": [
+                6.422666,
+                11.804971
+              ]
+            },
+            {
+              "p": [
+                6.48343,
+                11.882393
+              ]
+            },
+            {
+              "p": [
+                6.554848,
+                11.88609
+              ]
+            },
+            {
+              "p": [
+                7.156314,
+                11.454175
+              ]
+            },
+            {
+              "p": [
+                6.443618,
+                10.461706
+              ]
+            },
+            {
+              "p": [
+                5.34835,
+                8.469457
+              ]
+            },
+            {
+              "p": [
+                5.33895,
+                8.458001
+              ]
+            },
+            {
+              "p": [
+                6.354961,
+                9.354961
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "running",
+        "length": 2,
+        "tolerance": 0.2,
+        "repeats": 1,
+        "beanRepeats": 0
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "link": "join",
+      "group": "gmxp4mcp22yztvl"
+    },
+    {
+      "id": "omxp4mcqh5tej8s",
+      "name": "k 4",
+      "thread": "T1",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                6.410557,
+                12.044721
+              ]
+            },
+            {
+              "p": [
+                5.81257,
+                10.848746
+              ]
+            },
+            {
+              "p": [
+                4.018606,
+                7.26082
+              ]
+            },
+            {
+              "p": [
+                4.014495,
+                7.252596
+              ]
+            },
+            {
+              "p": [
+                6.354961,
+                9.354961
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                8,
+                11
+              ]
+            },
+            {
+              "p": [
+                7.074666,
+                10.074666
+              ]
+            },
+            {
+              "p": [
+                6.678094,
+                9.678094
+              ]
+            },
+            {
+              "p": [
+                6.663406,
+                9.663406
+              ]
+            },
+            {
+              "p": [
+                6.354961,
+                9.354961
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": true,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false,
+        "multi": false,
+        "reverseRails": "none"
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "group": "gmxp4mcp22yztvl",
+      "link": "join"
+    },
+    {
+      "id": "omxp4mcqj615ibn",
+      "name": "k – link 5",
+      "thread": "T1",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                7.205279,
+                11.522361
+              ]
+            },
+            {
+              "p": [
+                6.768182,
+                11.809659
+              ]
+            },
+            {
+              "p": [
+                6.554848,
+                11.88609
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "running",
+        "length": 2,
+        "tolerance": 0.2,
+        "repeats": 1,
+        "beanRepeats": 0
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "link": "join",
+      "group": "gmxp4mcp22yztvl"
+    },
+    {
+      "id": "omxp4mcqh5sflcj",
+      "name": "k 3",
+      "thread": "T1",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                4.044789,
+                6.861769
+              ]
+            },
+            {
+              "p": [
+                4.089443,
+                6.955279
+              ]
+            },
+            {
+              "p": [
+                4.122759,
+                7.021911
+              ]
+            },
+            {
+              "p": [
+                4.156075,
+                7.088544
+              ]
+            },
+            {
+              "p": [
+                4.222708,
+                7.221809
+              ]
+            },
+            {
+              "p": [
+                4.422606,
+                7.621604
+              ]
+            },
+            {
+              "p": [
+                6.155053,
+                11.086499
+              ]
+            },
+            {
+              "p": [
+                6.184748,
+                11.145889
+              ]
+            },
+            {
+              "p": [
+                6.214443,
+                11.205279
+              ]
+            },
+            {
+              "p": [
+                6.221685,
+                11.219764
+              ]
+            },
+            {
+              "p": [
+                6.288318,
+                11.353029
+              ]
+            },
+            {
+              "p": [
+                6.488216,
+                11.752825
+              ]
+            },
+            {
+              "p": [
+                6.521532,
+                11.819457
+              ]
+            },
+            {
+              "p": [
+                6.554848,
+                11.88609
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                2.585642,
+                8.085642
+              ]
+            },
+            {
+              "p": [
+                2.75,
+                8.25
+              ]
+            },
+            {
+              "p": [
+                2.76228,
+                8.26228
+              ]
+            },
+            {
+              "p": [
+                2.868011,
+                8.368011
+              ]
+            },
+            {
+              "p": [
+                2.973741,
+                8.473741
+              ]
+            },
+            {
+              "p": [
+                3.185202,
+                8.685202
+              ]
+            },
+            {
+              "p": [
+                5.828464,
+                11.328464
+              ]
+            },
+            {
+              "p": [
+                5.934195,
+                11.434195
+              ]
+            },
+            {
+              "p": [
+                5.9375,
+                11.4375
+              ]
+            },
+            {
+              "p": [
+                5.988713,
+                11.488713
+              ]
+            },
+            {
+              "p": [
+                6.039925,
+                11.539925
+              ]
+            },
+            {
+              "p": [
+                6.357117,
+                11.857117
+              ]
+            },
+            {
+              "p": [
+                6.445328,
+                11.945328
+              ]
+            },
+            {
+              "p": [
+                6.554848,
+                11.88609
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": true,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false,
+        "multi": false,
+        "reverseRails": "none"
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "group": "gmxp4mcp22yztvl",
+      "link": "join"
+    },
+    {
+      "id": "omxp4mcqj62sh4v",
+      "name": "k – link 6",
+      "thread": "T1",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                3.315216,
+                7.473705
+              ]
+            },
+            {
+              "p": [
+                3.680002,
+                7.167737
+              ]
+            },
+            {
+              "p": [
+                3.925568,
+                7.20841
+              ]
+            },
+            {
+              "p": [
+                5.128359,
+                7.613144
+              ]
+            },
+            {
+              "p": [
+                4.927429,
+                8.210271
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "running",
+        "length": 2,
+        "tolerance": 0.2,
+        "repeats": 1,
+        "beanRepeats": 0
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "link": "join",
+      "group": "gmxp4mcp22yztvl"
+    },
+    {
+      "id": "omxp4mcqh5qgl55",
+      "name": "k 1",
+      "thread": "T1",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                3.925568,
+                7.20841
+              ]
+            },
+            {
+              "p": [
+                4,
+                7
+              ]
+            },
+            {
+              "p": [
+                4.05,
+                6.86
+              ]
+            },
+            {
+              "p": [
+                4.1,
+                6.72
+              ]
+            },
+            {
+              "p": [
+                6.5,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                5.929289,
+                9.212132
+              ]
+            },
+            {
+              "p": [
+                6.382979,
+                7.851064
+              ]
+            },
+            {
+              "p": [
+                6.44016,
+                7.679521
+              ]
+            },
+            {
+              "p": [
+                6.46875,
+                7.59375
+              ]
+            },
+            {
+              "p": [
+                9,
+                0
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false,
+        "multi": false,
+        "reverseRails": "none"
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "group": "gmxp4mcp22yztvl"
+    }
+  ],
+  "hoop": {
+    "name": "100 × 100 mm",
+    "width": 100,
+    "height": 100
+  },
+  "fabric": "cotton",
+  "machine": {
+    "trimDistance": 10,
+    "sewThrough": 3,
+    "ties": true,
+    "minStitch": 0.3,
+    "maxStitch": 12.1,
+    "spm": 700,
+    "trimSeconds": 10,
+    "colorChangeSeconds": 10
+  },
+  "nova": {
+    "schemaVersion": 1,
+    "hoopRef": null,
+    "hoopKind": "flat",
+    "fabricPreset": null,
+    "edit": {
+      "mirrorPivot": "selection",
+      "duplicateOffset": [
+        0,
+        0
+      ]
+    },
+    "patchGroups": [],
+    "mode": "studio",
+    "lesson": null,
+    "ext": {},
+    "splitGroups": [
+      {
+        "id": "gmxp4mcp22yztvl",
+        "source": {
+          "id": "k",
+          "name": "k",
+          "thread": "T1",
+          "visible": true,
+          "locked": false,
+          "paths": [
+            {
+              "closed": true,
+              "nodes": [
+                {
+                  "p": [
+                    0,
+                    0
+                  ]
+                },
+                {
+                  "p": [
+                    2,
+                    0
+                  ]
+                },
+                {
+                  "p": [
+                    2,
+                    5
+                  ]
+                },
+                {
+                  "p": [
+                    4,
+                    7
+                  ]
+                },
+                {
+                  "p": [
+                    6.5,
+                    0
+                  ]
+                },
+                {
+                  "p": [
+                    9,
+                    0
+                  ]
+                },
+                {
+                  "p": [
+                    6,
+                    9
+                  ]
+                },
+                {
+                  "p": [
+                    8,
+                    11
+                  ]
+                },
+                {
+                  "p": [
+                    6.5,
+                    12
+                  ]
+                },
+                {
+                  "p": [
+                    2,
+                    7.5
+                  ]
+                },
+                {
+                  "p": [
+                    2,
+                    14
+                  ]
+                },
+                {
+                  "p": [
+                    0,
+                    14
+                  ]
+                }
+              ]
+            }
+          ],
+          "stitch": {
+            "type": "fill",
+            "method": "tatami",
+            "angle": 0,
+            "rowSpacing": 0.4,
+            "maxStitchLength": 3,
+            "underlay": true
+          },
+          "trimAfter": false,
+          "stopAfter": false
+        },
+        "cuts": [
+          [
+            [
+              2,
+              5
+            ],
+            [
+              2,
+              7.5
+            ]
+          ],
+          [
+            [
+              4,
+              7
+            ],
+            [
+              6,
+              9
+            ]
+          ],
+          [
+            [
+              6.5,
+              12
+            ],
+            [
+              4,
+              7
+            ]
+          ],
+          [
+            [
+              2,
+              14
+            ],
+            [
+              6,
+              9
+            ]
+          ],
+          [
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              7.5
+            ]
+          ]
+        ],
+        "rungs": [
+          [
+            [
+              4,
+              7
+            ],
+            [
+              2.75,
+              8.25
+            ]
+          ],
+          [
+            [
+              6.125,
+              11.25
+            ],
+            [
+              5.9375,
+              11.4375
+            ]
+          ],
+          [
+            [
+              4,
+              7
+            ],
+            [
+              6.382979,
+              7.851064
+            ]
+          ],
+          [
+            [
+              6.125,
+              11.25
+            ],
+            [
+              6.482447,
+              11.37766
+            ]
+          ],
+          [
+            [
+              6,
+              9
+            ],
+            [
+              2.25,
+              7.75
+            ]
+          ],
+          [
+            [
+              2.6,
+              13.25
+            ],
+            [
+              2.0375,
+              13.0625
+            ]
+          ],
+          [
+            [
+              6,
+              9
+            ],
+            [
+              4.75,
+              10.25
+            ]
+          ],
+          [
+            [
+              2.6,
+              13.25
+            ],
+            [
+              2.4125,
+              13.4375
+            ]
+          ],
+          [
+            [
+              2,
+              7.5
+            ],
+            [
+              3.25,
+              6.25
+            ]
+          ],
+          [
+            [
+              2,
+              1.125
+            ],
+            [
+              2.1875,
+              0.9375
+            ]
+          ],
+          [
+            [
+              2,
+              7.5
+            ],
+            [
+              0,
+              7.5
+            ]
+          ],
+          [
+            [
+              2,
+              1.125
+            ],
+            [
+              1.7,
+              1.125
+            ]
+          ]
+        ],
+        "start": null,
+        "end": null,
+        "stitch": {
+          "method": "satin",
+          "width": 3,
+          "swapRails": false,
+          "spacing": 0.4,
+          "pullComp": 0,
+          "pullCompPct": 0,
+          "maxStitchLength": 0,
+          "shortStitchInset": 0.15,
+          "centerWalk": false,
+          "contourUnderlay": false,
+          "contourInset": 0.4,
+          "zigzagUnderlay": false,
+          "zigzagUnderlaySpacing": 3,
+          "zigzagUnderlayInset": 0.2,
+          "underlayAuto": false,
+          "multi": false,
+          "reverseRails": "none",
+          "reverse": false
+        },
+        "pieceIds": [
+          "omxp4mcqi5uwikz",
+          "omxp4mcqi5vhx7w",
+          "omxp4mcqh5r1td1",
+          "omxp4mcqh5tej8s",
+          "omxp4mcqh5sflcj",
+          "omxp4mcqh5qgl55"
+        ],
+        "linkIds": [
+          "omxp4mcqj5wc7qn",
+          "omxp4mcqj5xcn36",
+          "omxp4mcqj5yeam9",
+          "omxp4mcqj5z9fyt",
+          "omxp4mcqj60db2e",
+          "omxp4mcqj615ibn",
+          "omxp4mcqj62sh4v"
+        ],
+        "overlap": 0.2,
+        "contourUnderlayId": "omxp4mcqj5wc7qn"
+      }
+    ],
+    "app": {
+      "name": "NOVAstitch Designer",
+      "version": "0.6.0"
+    }
+  }
+}

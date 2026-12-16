@@ -35,7 +35,7 @@ import { emptyDoc, useStore } from "../../store";
 import { existsSync } from "node:fs";
 import { CONFIRM_OF, PROGRESS_OF, registerActionReplacement, replaceAction } from "./actionReplacement";
 import { blocked, elapsedText, setProgressOpener } from "./progress";
-import { AnywayWindow, askApplyAnyway, setAnywayOpener } from "./anyway";
+import { AnywayWindow, askApplyAnyway, setAnywayOpener, tellNoImprovement } from "./anyway";
 import { t as coreT } from "./i18n";
 import { ConfirmWholeWindow, EXPIRE_AFTER, expiryOf, setConfirmWholeOpener, wholeTexts, type WholeAction, type WholeAnswer, type WholeOptions } from "./confirmWhole";
 import { deoptimizeFor, registerDeoptimize } from "./optimizeButton";
@@ -270,6 +270,25 @@ void (async () => {
   useStore.setState({ toast: keepToast } as never);
   const inst = src("nova", "optimizer", "install.ts");
   check(inst.includes('if (aside.red) useStore.getState().toast(stradaAText(report), "info");') && inst.includes("else void askApplyAnyway(stradaAText(report)).then((yes) => yes && applyAnyway());"), "n.15 r: the window only when left as it is without a red; «Apply anyway» is r's applyAnyway (one Undo step)");
+
+  // n.16 (contract rev 2197): it improves nothing («same»): no «Apply anyway» window, a plain notice
+  check(I["core.anyway.none"] === "Nessun miglioramento trovato" && E["core.anyway.none"] === "No improvement found", "n.16 «Nessun miglioramento trovato» / «No improvement found»");
+  const toasts16: string[] = [];
+  const asked16: string[] = [];
+  setAnywayOpener(async (text) => (asked16.push(text), true));
+  useStore.setState({ toast: (x: string) => void toasts16.push(x) } as never);
+  setProgressOpener(() => ({ close: () => {}, stopped: new Promise(() => {}) }));
+  const h16 = openProgress("x")!;
+  const told = tellNoImprovement();
+  await new Promise((r) => setTimeout(r, 5));
+  check(toasts16.length === 0, "n.16 not while «Optimising…» is open");
+  h16.close();
+  await told;
+  check(toasts16.join() === coreT("core.anyway.none") && asked16.length === 0, `n.16 once it has closed, the notice and no window (${toasts16.join()})`);
+  useStore.setState({ toast: keepToast } as never);
+  setAnywayOpener(null);
+  setProgressOpener(null);
+  check(inst.includes('else if (report.verdict.why === "same") void tellNoImprovement();') && inst.indexOf("tellNoImprovement();") < inst.indexOf("else void askApplyAnyway"), "n.16 r: «same» goes to the notice before the window");
 
   done("avviso prima di «Ottimizza disegno» (rev 1949/1968/1971)");
 })();

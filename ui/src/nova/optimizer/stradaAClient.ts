@@ -2,7 +2,7 @@
 // when it is done; the worker is ended after each run (a second run starts a new one).
 
 import type { StitchDocument } from "../../types";
-import type { StradaAParams } from "./stradaA";
+import type { StradaAParams, StradaAProgress } from "./stradaA";
 import type { NovaTechReport } from "../core/techReport";
 import { t } from "./texts";
 import { decimal } from "../core/numbers";
@@ -31,18 +31,30 @@ export interface StradaAReport {
 
 /** The whole design on strada A, off the main thread, with the engine's rows and the candidates on the real plan.
  *  NOVAstitch (module 0, rev 1971): `signal` aborted (Stop in the progress window) ends the worker at once. */
-export function optimizeDesignAInWorker(doc: StitchDocument, params: StradaAParams = {}, signal?: AbortSignal): Promise<{ doc: StitchDocument; report: StradaAReport }> {
+export function optimizeDesignAInWorker(
+  doc: StitchDocument,
+  params: StradaAParams = {},
+  signal?: AbortSignal,
+  onProgress?: (p: StradaAProgress) => void,
+): Promise<{ doc: StitchDocument; report: StradaAReport }> {
   const w = new Worker(new URL("./stradaA.worker.ts", import.meta.url), { type: "module" });
+  // rev 2209: the callbacks stay here (a function cannot go to the worker); the progress comes back as { progress }
+  const { onProgress: given, roundsDone: _rounds, ...plain } = params;
+  const progress = onProgress ?? given;
   return new Promise<{ doc: StitchDocument; report: StradaAReport }>((resolve, reject) => {
     if (signal?.aborted) return reject(new DOMException("stopped", "AbortError"));
     signal?.addEventListener("abort", () => reject(new DOMException("stopped", "AbortError")), { once: true });
-    w.onmessage = (e: MessageEvent<{ ok: true; doc: StitchDocument; report: StradaAReport } | { ok: false; error: string }>) => {
+    w.onmessage = (e: MessageEvent<{ ok: true; doc: StitchDocument; report: StradaAReport } | { ok: false; error: string } | { progress: StradaAProgress }>) => {
       const m = e.data;
+      if ("progress" in m) {
+        progress?.(m.progress);
+        return;
+      }
       if (m.ok) resolve({ doc: m.doc, report: m.report });
       else reject(new Error(m.error));
     };
     w.onerror = (e) => reject(new Error(e.message || "strada A: the worker stopped"));
-    w.postMessage({ doc, params });
+    w.postMessage({ doc, params: plain });
   }).finally(() => w.terminate());
 }
 

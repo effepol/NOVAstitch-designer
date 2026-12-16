@@ -25,6 +25,7 @@
   "m.hint.split.assisted": "Split and direct · drag to cut · Enter applies",
   "m.hint.split.group": "Split and direct · drag the lines, the start (circle) and the end (square) · a click on a line selects it, Del deletes it · Backspace takes the last one away",
   "m.split.uncovered": "With this start and end a link stays uncovered (sewn over a satin already made). If there is one, the grey T cut solves it: click it to add it; otherwise move the start or the end.",
+  "m.split.counterLeft": "The contour underlay cannot reach a counter of the shape: that counter stays without underlay. Check the shape or the cut lines.",
   "m.corners.normal": "Normal",
   "m.corners.mitred": "Mitred",
   "m.corners.capped": "Capped",
@@ -46,5 +47,12 @@
   "m.hint.directions.select": "Directions · select a satin or a «Split and direct» group",
   "m.hint.directions.satin": "Directions · click or drag across for a guide · Shift: 15° · Alt-click deletes it · Del deletes the one selected",
   "m.hint.directions.group": "Directions · drag a direction line (red); the cuts stay where they are · a click on a line selects it, Del deletes it · Backspace takes the last one away",
-  "m.directions.outside": "Direction lines go from one edge of the shape to the other, their ends on the outline, without leaving it: this line was not made or moved."
+  "m.directions.outside": "Direction lines go from one edge of the shape to the other, their ends on the outline, without leaving it: this line was not made or moved.",
+  "m.corners.free": "Make editable",
+  "m.corners.free.title": "Make editable: the lines of the corner chosen (or of every corner) become ordinary lines, to move by hand; the stitches stay the same. The buttons for all corners no longer touch them",
+  "m.corners.one": "Corner {n} of {total}",
+  "m.corners.all": "All corners",
+  "m.corners.isFree": "editable",
+  "m.corners.dot": "Click the dot: chooses this corner (again: all corners)",
+  "m.corners.generated": "A corner's line: to move it by hand, «Make editable» first"
 }
