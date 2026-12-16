@@ -1584,6 +1584,39 @@ pub fn satin_with_ends(paths: &[SubPath], p: &SatinParams, fabric: &crate::model
         return Some(vec![bisatin_with_ends(&en, p, fabric)?]);
     }
     let (en, _) = ends_of(geo, start, end, &satin_x)?;
+    sew_with_ends(&en, p, fabric)
+}
+
+/// NOVAstitch (module 0, contract «uscita a metà colonna», 15/12): the user's S on a head (within `AT_END` of it) and E
+/// in the middle of the column: sewn as `satin_with_ends` from that head (X), the cover up to E,
+/// straight stitches under the rest to Y, then Y → E; the last stitch at E. `None` for anything
+/// else (S or E not set, S in the middle, E at an end, several columns, foam, a bisatin): as before.
+pub fn satin_from_head_to_e(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::FabricProfile, start: Option<Point>, end: Option<Point>) -> Option<Vec<Run>> {
+    let (s, e) = (start?, end?);
+    if (p.multi && paths.len() > 1) || p.foam.is_some() || p.bisatin {
+        return None;
+    }
+    let geo = satin_geometry(paths, p)?;
+    let c = centre(&geo);
+    let total = c.last()?.1.s;
+    if total < 2.0 * AT_END {
+        return None;
+    }
+    let ((_, sa), (_, ea)) = (nearest(&c, s)?, nearest(&c, e)?);
+    let at_end = |a: Along| a.s < AT_END || a.s > total - AT_END;
+    if !at_end(sa) || at_end(ea) {
+        return None;
+    }
+    // X: the head S is on
+    let geo = if sa.s < AT_END { geo } else { reversed(&geo) };
+    let c = centre(&geo);
+    let (si, _) = nearest(&c, s)?;
+    let e_on = nearest(&c, e);
+    sew_with_ends(&Ends { s, end: Some(e), geo, c, si, e_on }, p, fabric)
+}
+
+/// S, straight stitches to X, the underlay (back to X), the cover to E (`satin_with_ends`).
+fn sew_with_ends(en: &Ends, p: &SatinParams, fabric: &crate::model::FabricProfile) -> Option<Vec<Run>> {
     let geo = &en.geo;
 
     let (extra_pull, density) = (fabric.pull_comp, fabric.density_scale);
@@ -1598,7 +1631,7 @@ pub fn satin_with_ends(paths: &[SubPath], p: &SatinParams, fabric: &crate::model
 
     let mut run: Run = Vec::new();
     // 1. S, then straight stitches to X
-    travel_to_x(&mut run, &en, p, extra_pull, density);
+    travel_to_x(&mut run, en, p, extra_pull, density);
     // 2. the underlay, all together; back to X under the column if it ended elsewhere
     let x = en.c[0].0;
     let before = run.len();
@@ -1613,7 +1646,7 @@ pub fn satin_with_ends(paths: &[SubPath], p: &SatinParams, fabric: &crate::model
         }
     }
     // 3. the satin: X → Y, or X → E, straight stitches under the rest to Y, then Y → E; 4. the last stitch at E
-    cover_to_end(&mut run, &en, p, extra_pull, density)?;
+    cover_to_end(&mut run, en, p, extra_pull, density)?;
     Some(vec![run])
 }
 
