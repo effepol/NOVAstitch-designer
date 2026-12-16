@@ -62,6 +62,19 @@ pub fn run() {
             }
         }))
         .manage(OpenQueue(Mutex::new(launch_files())))
+        // NOVAstitch (module 0, contract rev 2155/2208): the window opens maximized, the Windows
+        // taskbar in sight. Without its frame (`decorations: false`) Windows does not keep
+        // `maximized` from the configuration and shows it at 1440 × 900: so it starts hidden,
+        // is maximized here and only then shown.
+        .setup(|app| {
+            use tauri::Manager;
+            if let Some(w) = app.get_webview_window("main") {
+                let _ = w.maximize();
+                let _ = w.show();
+                let _ = w.set_focus();
+            }
+            Ok(())
+        })
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_opener::init())

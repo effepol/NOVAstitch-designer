@@ -18,6 +18,7 @@ import { emit } from "../nova/core/events";
 import { projectFormat, type ProjectRead } from "../nova/core/project";
 import { modulesReady } from "../nova/core/modules";
 import { withHoop } from "../nova/core/hoopChoice";
+import { addReference } from "./references";
 
 // every embroidery format the engine reads (crates/formats), extension aliases included
 export const MACHINE_EXT = [
@@ -85,9 +86,9 @@ async function handleBytes(name: string, path: string | null, bytes: Uint8Array,
   const s = useStore.getState();
   const ext = name.split(".").pop()?.toLowerCase() ?? "";
   try {
+    // NOVAstitch (module 0, contract rev 2153/2208): a picture is a reference picture, no more the auto-digitizer
     if (IMAGE_EXT.includes(ext)) {
-      pending.image = { name, bytes };
-      s.setDialog("digitize");
+      await addReference(name, bytes);
       return;
     }
     // thread lists: apply their colours to the design (Ink/Stitch apply thread list)

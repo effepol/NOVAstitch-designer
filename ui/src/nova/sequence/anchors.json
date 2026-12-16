@@ -10,6 +10,7 @@
   "b.startAuto": "Il ritorno ad automatico della partenza / Start point back to automatic",
   "b.endAuto": "Il ritorno ad automatico dell'arrivo / End point back to automatic",
   "b.joinWarning": "L'avviso di cucitura scoperta / The uncovered sewn connection warning",
+  "b.optimized": "L'icona «Diviso da Ottimizza in N tratti» / The «Split by Optimise into N stretches» icon",
   "b.eye": "L'occhio di una riga o di un gruppo / A row's or group's eye",
   "b.lock": "Il lucchetto di una riga o di un gruppo / A row's or group's lock",
   "b.thumb": "L'anteprima di una riga / A row's preview",

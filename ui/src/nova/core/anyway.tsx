@@ -2,12 +2,14 @@
 // «never worse than today», rev 1970) and the result has no red, r's message stays in a window until the user
 // chooses: «Apply anyway» (the optimised design, one Undo step) or «Leave as it is». Esc and × are «Leave as it is».
 // With a red there is no window: r's message is a plain toast.
+// NOVAstitch (module 0, contract rev 2197): when the optimised design improves nothing («same») there is no window
+// either: a plain notice, «No improvement found».
 
 import { createRoot } from "react-dom/client";
 import { Dialog } from "../../components/ui";
 import { useStore } from "../../store";
 import { t } from "./i18n";
-import { afterProgress } from "./progress";
+import { afterProgress, elapsedText, lastProgressMs } from "./progress";
 
 type Opener = (text: string) => Promise<boolean>;
 let opener: Opener | null = null;
@@ -78,4 +80,13 @@ export async function askApplyAnyway(text: string): Promise<boolean> {
     return false;
   }
   return openWindow(text);
+}
+
+/** NOVAstitch (module 0, contract rev 2197): «Optimise design» improved nothing: a plain notice, once the
+ *  «Optimising…» window has closed. */
+export async function tellNoImprovement(): Promise<void> {
+  await afterProgress();
+  // NOVAstitch (rev 2208 f): with the time the window was open, «Nessun miglioramento trovato · 0:42»
+  const ms = lastProgressMs();
+  useStore.getState().toast(ms === null ? t("core.anyway.none") : t("core.anyway.noneTime", { time: elapsedText(ms) }), "info");
 }

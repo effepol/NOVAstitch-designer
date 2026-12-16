@@ -5,7 +5,6 @@ import { contextMenu } from "../components/menuModel";
 import { clipFromText, copySelection, pasteClipboard } from "../lib/arrange";
 import { setDensityHover } from "../lib/density";
 import { ImagePlus } from "lucide-react";
-import { Digitize } from "../icons/stitch";
 import {
   applyMat,
   dist,
@@ -2820,7 +2819,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
           {(
             [
               ["reference", <ImagePlus key="i" size={26} />, t("filum.barre.reference_picture"), t("filum.barre.trace_over_it_with_the")],
-              ["digitize", <Digitize key="w" size={26} />, t("filum.barre.auto_digitize"), t("filum.barre.turn_the_picture_into_stitches")],
+              // NOVAstitch (module 0, contract rev 2153/2208): no «Auto-digitize» zone (the auto-digitizer is out)
             ] as const
           ).map(([id, icon, title, hint]) => (
             <div

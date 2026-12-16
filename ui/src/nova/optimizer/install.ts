@@ -11,7 +11,7 @@ import { CommandError, registerCommand, runCommandAsync, type CommandContext } f
 import { registerActionReplacement } from "../core/actionReplacement";
 import { confirmWholeDesign } from "../core/confirmWhole";
 import { registerDeoptimize } from "../core/optimizeButton";
-import { askApplyAnyway } from "../core/anyway";
+import { askApplyAnyway, tellNoImprovement } from "../core/anyway";
 import { registerMachineSetting } from "../core/machineSettings";
 import { registerTextPass } from "../core/textPasses";
 import { registerLetteringOwner } from "../font-creator/lettering";
@@ -27,6 +27,7 @@ import {
 } from "./commands";
 import { t } from "./texts";
 import { optimizeDesignAInWorker, stradaAText, type StradaAReport } from "./stradaAClient";
+import type { StradaAProgress } from "./stradaA";
 import { openTechReport } from "../core/techReport";
 import { canDeoptimize, deoptimizeDesign, designOptimized, editedSince } from "./deoptimize";
 
@@ -73,6 +74,8 @@ async function stradaA(doc: StitchDocument, job: Promise<{ doc: StitchDocument; 
   // NOVAstitch (module 0, rev 1987): without a red the message stays in a window until the user chooses
   // «Applica lo stesso» (one Undo step) or «Lascia com'è»; with a red, the toast as before
   if (aside.red) useStore.getState().toast(stradaAText(report), "info");
+  // NOVAstitch (module 0, contract rev 2197): it improves nothing: no window, «Nessun miglioramento trovato»
+  else if (report.verdict.why === "same") void tellNoImprovement();
   else void askApplyAnyway(stradaAText(report)).then((yes) => yes && applyAnyway());
   // 0's window waits by itself for the message and for the answer to «Applica lo stesso»
   void openTechReport(report.tech);
@@ -270,10 +273,11 @@ export function install(): () => void {
       // NOVAstitch (module 0, rev 1971): Stop in the progress window aborts the signal, which ends the worker
       // already optimized: De-ottimizza first (rev 2034); 0 says it before its confirmation (canRun, rev 2043/2045)
       canRun: (doc: StitchDocument) => (designOptimized(doc) ? t("r.optimize.already") : null),
-      run: async (doc: StitchDocument, ctx?: { signal: AbortSignal }) => {
+      // NOVAstitch (module 0, rev 2208 f / 2209): ctx.progress is 0's progress window (the phases, the bar, the time left)
+      run: async (doc: StitchDocument, ctx?: { signal: AbortSignal; progress?: (p: StradaAProgress) => void }) => {
         // the design may have changed since canRun (no confirmation in between from elsewhere): the same refusal
         if (designOptimized(doc)) return refuse(undefined, "optimized", t("r.optimize.already"));
-        return (await stradaA(doc, optimizeDesignAInWorker(doc, { rounds: 150, tries: 400 }, ctx?.signal))).out;
+        return (await stradaA(doc, optimizeDesignAInWorker(doc, { rounds: 150, tries: 400 }, ctx?.signal, ctx?.progress))).out;
       },
     }),
     // the bar's «Ottimizza» becomes «De-ottimizza» on an optimized design (module 0, rev 2038)

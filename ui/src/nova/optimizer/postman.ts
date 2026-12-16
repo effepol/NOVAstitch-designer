@@ -316,6 +316,9 @@ export interface RouteItem {
   exit?: Vec2;
   /** Rev 2193–2194 (case 20): a way along a line of the same thread, sewn by the engine in that line's holes (Object.along). */
   along?: { line: string; from: Vec2; to: Vec2 };
+  /** Rev 2166–2168: a 3D piece («line») that ends at the head it was entered from: the sparse satin back over it to
+   *  the other head follows it (a copy «-rzN», span.sparse). */
+  back?: boolean;
 }
 
 export interface Route {
@@ -502,6 +505,15 @@ export function translate(doc: StitchDocument, R: Route, centres: Centres = cent
       close();
       const k = doc.objects.findIndex((o) => o.id === it.id);
       if (k < 0) { unplaced.push(i); return; }
+      if ((doc.objects[k].stitch.type as string) === "layered3d") {
+        // rev 2166–2168: a 3D piece, whole, entered from the head l[0]; one that ends there leaves by the other head
+        // with the sparse satin back over it
+        gapTo(l[0]);
+        steps.push({ type: "line", k, start: l[0], items: [i] });
+        if (it.back) steps.push({ type: "sparse", k, from: l[0], to: l[l.length - 1], items: [] });
+        pos = l[l.length - 1];
+        return;
+      }
       // PR 4: a manual line is never a ring (the engine does not close it)
       const ring = !!doc.objects[k].paths[0]?.closed && (doc.objects[k].stitch.type as string) !== "manual";
       if (ring && plen(l) > 0.01) pushPassage(l, "hidden", i);
@@ -907,6 +919,19 @@ function objectsOf<T extends DesignObject>(
       // the passages after it are of its thread (they copy the last object sewn: before, the design's first satin, another
       // colour's in bandiera 17 and 18)
       lastText = o;
+      if ((o.stitch.type as string) === "layered3d") {
+        // rev 2166–2168: the 3D piece as drawn, entered from the head the route chose, given to the engine as its S
+        // (module 0's PR B: the head nearest the S, the hidden entry from it). Point b: on the bench the same plan as
+        // leaving the head to the engine (where the thread arrives); the S kept because the head is then in the file,
+        // whatever the needle's place (after a trim, a colour change, a plan made again)
+        out.push({ ...o, start: s.start, end: undefined, link: "join" });
+        if (cut) { const k = out.length - 1; const v = out[k]; out[k] = { ...v, ties: v.ties === "end" || v.ties === "both" ? "both" : "start" }; }
+        cut = false;
+        userCutOpen = false;
+        if (userCut(s)) (endsThread(), (cut = true), (userCutOpen = true));
+        prev = s;
+        continue;
+      }
       const path = o.paths[0];
       let nodes = path.nodes;
       // PR 4: a manual line: its nodes, turned when it is sewn from its last; no S and E (the engine sews it node by node)

@@ -1,17 +1,48 @@
 // The window while a long action computes (module 0; Signor Poletti, rev 1971): «Optimizing…» over the
 // design with the time gone by and Stop. While it is open the design cannot be changed: the window covers
 // the canvas and the menus, and keys, paste and drops outside it go nowhere. It closes by itself at the end.
+// NOVAstitch (module 0, rev 2208 f, proposal approved; callback agreed with r, rev 2209): with reports (ctx.progress of a
+// replacement: r's StradaAProgress) the phases with a tick as they end, the thread at work, a bar of the whole work and
+// the time left (an estimate after the first 10 %). Without reports the window is as before.
 
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Dialog, fmtTime } from "../../components/ui";
 import { t } from "./i18n";
 
-/** The open window: `close()` at the end; `stopped` settles when the user presses Stop. */
+/** The phases of «Ottimizza disegno», as r reports them (stradaA.ts StradaAPhase); «apply» is module 0's. */
+export const PHASES = ["read", "order", "links", "check", "apply"] as const;
+export type ProgressPhase = (typeof PHASES)[number];
+/** One report: the phase, the fraction done in it, the fraction of the whole work (0..1), and in «order» and «check» the thread. */
+export interface ProgressStep {
+  phase: ProgressPhase;
+  done: number;
+  total: number;
+  thread?: { index: number; of: number };
+}
+
+/** The open window: `close()` at the end; `stopped` settles when the user presses Stop; `report` shows how far the work has gone. */
 export interface ProgressHandle {
   close(): void;
   stopped: Promise<void>;
+  report?(step: ProgressStep): void;
 }
+
+/** Each phase: done, at work, or still to come. */
+export function phaseStates(step: ProgressStep | null | undefined): ("done" | "now" | "todo")[] {
+  const at = step ? PHASES.indexOf(step.phase) : -1;
+  return PHASES.map((_, i) => (at < 0 ? "todo" : i < at ? "done" : i === at ? "now" : "todo"));
+}
+
+/** The time left, in ms: none before 10 % of the work, then elapsed × (1 − f) / f. */
+export function remainingMs(elapsed: number, total: number): number | null {
+  if (!(total >= 0.1)) return null;
+  return Math.max(0, (elapsed * (1 - Math.min(1, total))) / total);
+}
+
+let lastMs: number | null = null;
+/** How long the last progress window stayed open, in ms (null: none yet): the notice at the end says it. */
+export const lastProgressMs = (): number | null => lastMs;
 export type ProgressOpener = (title: string) => ProgressHandle;
 
 let opener: ProgressOpener | null = null;
@@ -32,12 +63,20 @@ export function openProgress(title: string): ProgressHandle | null {
   if (!h) return h;
   open++;
   let done = false;
+  const started = Date.now();
+  let best = 0;
   return {
     stopped: h.stopped,
+    // the fraction of the whole work never goes back
+    report: (step: ProgressStep) => {
+      best = Math.max(best, Number.isFinite(step.total) ? step.total : 0);
+      h.report?.({ ...step, total: best });
+    },
     close: () => {
       h.close();
       if (done) return;
       done = true;
+      lastMs = Date.now() - started;
       if (--open) return;
       const ws = idle;
       idle = [];
@@ -61,7 +100,7 @@ export function blocked(type: string, where: "dialog" | "beside" | "outside", ke
   return !(type.startsWith("pointer") || type.startsWith("mouse") || type === "click" || type === "wheel" || type === "contextmenu");
 }
 
-export function ProgressWindow({ title, started, onStop }: { title: string; started: number; onStop: () => void }) {
+export function ProgressWindow({ title, started, onStop, step }: { title: string; started: number; onStop: () => void; step?: ProgressStep | null }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 250);
@@ -79,9 +118,34 @@ export function ProgressWindow({ title, started, onStop }: { title: string; star
       }
     >
       <p style={{ margin: 0, maxWidth: 380, lineHeight: 1.45 }}>{t("core.progress.text")}</p>
+      {step && (
+        <>
+          <ul data-nova-anchor="core.progress.phases" style={{ listStyle: "none", padding: 0, margin: "10px 0 0", lineHeight: 1.6 }}>
+            {PHASES.map((p, i) => {
+              const state = phaseStates(step)[i];
+              return (
+                <li key={p} style={{ opacity: state === "todo" ? 0.55 : 1, fontWeight: state === "now" ? 600 : undefined }}>
+                  <span style={{ display: "inline-block", width: 18 }}>{state === "done" ? "✓" : state === "now" ? "›" : ""}</span>
+                  {t(`core.progress.phase.${p}`)}
+                  {state === "now" && step.thread ? t("core.progress.thread", { index: step.thread.index, of: step.thread.of }) : ""}
+                </li>
+              );
+            })}
+          </ul>
+          <progress data-nova-anchor="core.progress.bar" max={1} value={Math.max(0, Math.min(1, step.total))} style={{ width: "100%", margin: "8px 0 0" }} />
+        </>
+      )}
       <p data-nova-anchor="core.progress.elapsed" style={{ margin: "10px 0 0", fontVariantNumeric: "tabular-nums" }}>
         {t("core.progress.elapsed", { time: elapsedText(now - started) })}
       </p>
+      {step && (
+        <p data-nova-anchor="core.progress.remaining" style={{ margin: "4px 0 0", fontVariantNumeric: "tabular-nums" }}>
+          {(() => {
+            const left = remainingMs(now - started, step.total);
+            return left === null ? t("core.progress.estimating") : t("core.progress.remaining", { time: elapsedText(left) });
+          })()}
+        </p>
+      )}
     </Dialog>
   );
 }
@@ -114,6 +178,8 @@ function openProgressWindow(title: string): ProgressHandle {
     root.unmount();
     host.remove();
   };
-  root.render(<ProgressWindow title={title} started={Date.now()} onStop={() => stop()} />);
-  return { close, stopped };
+  const started = Date.now();
+  const show = (step: ProgressStep | null) => root.render(<ProgressWindow title={title} started={started} onStop={() => stop()} step={step} />);
+  show(null);
+  return { close, stopped, report: (step) => !closed && show(step) };
 }

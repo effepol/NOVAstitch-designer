@@ -35,7 +35,7 @@ import { emptyDoc, useStore } from "../../store";
 import { existsSync } from "node:fs";
 import { CONFIRM_OF, PROGRESS_OF, registerActionReplacement, replaceAction } from "./actionReplacement";
 import { blocked, elapsedText, setProgressOpener } from "./progress";
-import { AnywayWindow, askApplyAnyway, setAnywayOpener } from "./anyway";
+import { AnywayWindow, askApplyAnyway, setAnywayOpener, tellNoImprovement } from "./anyway";
 import { t as coreT } from "./i18n";
 import { ConfirmWholeWindow, EXPIRE_AFTER, expiryOf, setConfirmWholeOpener, wholeTexts, type WholeAction, type WholeAnswer, type WholeOptions } from "./confirmWhole";
 import { deoptimizeFor, registerDeoptimize } from "./optimizeButton";
@@ -229,7 +229,7 @@ void (async () => {
     "n.12 the time sentence as decided (rev 1971), now in the confirmation (rev 2034)",
   );
   check(I["core.progress.optimize.title"] === "Ottimizzazione in corso…" && E["core.progress.optimize.title"] === "Optimising…" && I["core.progress.stop"] === "Interrompi" && E["core.progress.stop"] === "Stop", "n.12 «Ottimizzazione in corso…» / «Optimising…», «Interrompi» / «Stop»");
-  check(/optimizeDesignAInWorker\(doc, \{ rounds: 150, tries: 400 \}, ctx\?\.signal\)/.test(src("nova", "optimizer", "install.ts")) && /signal\?\.addEventListener\("abort"/.test(src("nova", "optimizer", "stradaAClient.ts")) && /\.finally\(\(\) => w\.terminate\(\)\)/.test(src("nova", "optimizer", "stradaAClient.ts")), "n.12 r's worker gets the signal and is ended on Stop; its calculation unchanged");
+  check(/optimizeDesignAInWorker\(doc, \{ rounds: 150, tries: 400 \}, ctx\?\.signal(, ctx\?\.progress)?\)/.test(src("nova", "optimizer", "install.ts")) && /signal\?\.addEventListener\("abort"/.test(src("nova", "optimizer", "stradaAClient.ts")) && /\.finally\(\(\) => w\.terminate\(\)\)/.test(src("nova", "optimizer", "stradaAClient.ts")), "n.12 r's worker gets the signal and is ended on Stop; its calculation unchanged");
 
   // n.13
   const outside = ["keydown:Delete", "keydown:z", "keydown:ArrowLeft", "keydown:Enter", "paste:", "drop:", "wheel:", "pointerdown:", "mousedown:", "contextmenu:"];
@@ -270,6 +270,26 @@ void (async () => {
   useStore.setState({ toast: keepToast } as never);
   const inst = src("nova", "optimizer", "install.ts");
   check(inst.includes('if (aside.red) useStore.getState().toast(stradaAText(report), "info");') && inst.includes("else void askApplyAnyway(stradaAText(report)).then((yes) => yes && applyAnyway());"), "n.15 r: the window only when left as it is without a red; «Apply anyway» is r's applyAnyway (one Undo step)");
+
+  // n.16 (contract rev 2197): it improves nothing («same»): no «Apply anyway» window, a plain notice
+  check(I["core.anyway.none"] === "Nessun miglioramento trovato" && E["core.anyway.none"] === "No improvement found", "n.16 «Nessun miglioramento trovato» / «No improvement found»");
+  const toasts16: string[] = [];
+  const asked16: string[] = [];
+  setAnywayOpener(async (text) => (asked16.push(text), true));
+  useStore.setState({ toast: (x: string) => void toasts16.push(x) } as never);
+  setProgressOpener(() => ({ close: () => {}, stopped: new Promise(() => {}) }));
+  const h16 = openProgress("x")!;
+  const told = tellNoImprovement();
+  await new Promise((r) => setTimeout(r, 5));
+  check(toasts16.length === 0, "n.16 not while «Optimising…» is open");
+  h16.close();
+  await told;
+  // NOVAstitch (PR 4): after a window, the time it took after the notice
+  check((toasts16.join() === coreT("core.anyway.none") || new RegExp(`^${coreT("core.anyway.none")} · \\d+:\\d\\d$`).test(toasts16.join())) && asked16.length === 0, `n.16 once it has closed, the notice and no window (${toasts16.join()})`);
+  useStore.setState({ toast: keepToast } as never);
+  setAnywayOpener(null);
+  setProgressOpener(null);
+  check(inst.includes('else if (report.verdict.why === "same") void tellNoImprovement();') && inst.indexOf("tellNoImprovement();") < inst.indexOf("else void askApplyAnyway"), "n.16 r: «same» goes to the notice before the window");
 
   done("avviso prima di «Ottimizza disegno» (rev 1949/1968/1971)");
 })();

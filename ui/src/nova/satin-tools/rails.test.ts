@@ -284,3 +284,12 @@ const sep = separateParts(docOf([ciao]));
 check(sep.objects.length === 5 && sep.objects[0].id === "ciao" && sep.objects.every((o) => o.stitch.type === "fill" && o.thread === "T1"), "m parte 3: five objects after the import, in order, same thread and stitch");
 check(separateParts(sep) === sep && partsOf(shape("o", [circle([0, 0], 2), circle([0, 0], 1)])) === null, "m parte 3: a single outline with its counter stays one object");
 void ys;
+
+// --- a piece about as wide as long, no cut (the dot of the «i», 16/12) ---------------
+// its rails are two facing sides: the satin covers it all, not a short stretch of one side against the rest
+start([shape("puntino", [[[0, 10], [2, 10], [2, 12], [0, 12]]])]);
+const pd = planSplit(doc(), { id: "puntino", cuts: [], directions: [] });
+const dotSat = pd?.doc.objects.find((o) => pd.made.includes(o.id) && o.stitch.type === "satin");
+const railLen = (r: Vec2[]) => r.slice(1).reduce((t, q, k) => t + Math.hypot(q[0] - r[k][0], q[1] - r[k][1]), 0);
+const dotRails = dotSat?.paths.map((sp) => sp.nodes.map((n) => n.p)) ?? [];
+check(dotRails.length === 2 && dotRails.every((r) => Math.abs(railLen(r) - 2) < 1e-6), `m: the dot's rails are two facing sides of 2 mm (${dotRails.map((r) => railLen(r).toFixed(2)).join(", ")})`);
