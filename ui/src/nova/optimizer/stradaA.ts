@@ -1756,8 +1756,38 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   timing.rounds = rounds;
   timing.solve = Date.now() - t2;
   timing.total = Date.now() - t0;
+  // PR 5 (contract rev 2164–2165 point 4; Architect 15/12): a fill left by a move (not a trim) ends where that move
+  // crosses its outline, not FILL_SE inside: the engine ends its last row on the border and goes on from there (before,
+  // a stitch back to E, 0.3 mm inside, and the move out again over it: t03 0.31 + 0.30 mm on the fill)
+  const crossOut = (L: readonly Vec2[], rings: Vec2[][]): { at: Vec2; k: number } | null => {
+    if (L.length < 2 || !insideRings(L[0], rings)) return null;
+    for (let k = 1; k < L.length; k++) {
+      const a = L[k - 1], c = L[k];
+      let best = Infinity;
+      for (const r of rings) for (let j = 0; j < r.length; j++) {
+        const p = r[j], q = r[(j + 1) % r.length];
+        const dx = c[0] - a[0], dy = c[1] - a[1], ex = q[0] - p[0], ey = q[1] - p[1], den = dx * ey - dy * ex;
+        if (Math.abs(den) < 1e-12) continue;
+        const t = ((p[0] - a[0]) * ey - (p[1] - a[1]) * ex) / den, u = ((p[0] - a[0]) * dy - (p[1] - a[1]) * dx) / den;
+        if (t > 1e-9 && t <= 1 && u >= 0 && u <= 1 && t < best) best = t;
+      }
+      if (best < Infinity) return { at: [a[0] + (c[0] - a[0]) * best, a[1] + (c[1] - a[1]) * best], k };
+    }
+    return null;
+  };
   const pack = (b: Round): StradaACandidate => {
     const cut = longWays(b.route);
+    // the moves that leave a fill: their start moved onto the fill's outline (the fill's E with it)
+    const leave = new Map<number, Vec2[]>();
+    b.route.forEach((e, i) => {
+      const se = e.e;
+      if (se.kind !== "satin" || !se.fill || se.ring) return;
+      const nx = b.route[i + 1], f = hubs.find((x) => x.sid === se.sid);
+      if (!nx || !f || nx.kind === "satin" || nx.kind === "trim" || cut.has(i + 1) || nx.from !== f.h) return;
+      const x = crossOut(nx.line, f.rings);
+      if (x && d2(x.at, nx.line[0]) > 1e-6) leave.set(i + 1, [x.at, ...nx.line.slice(x.k)]);
+    });
+    const lineOf = (j: number) => leave.get(j) ?? b.route[j].line;
     const out: RouteItem[] = b.route.flatMap((e, i): RouteItem[] => {
       if (e.e.kind === "satin" && e.e.ring) {
         // the ring, sewn whole: the route arrives at vertex S and leaves from vertex E; it opens at E (the way S → E
@@ -1822,13 +1852,13 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         // the fill, sewn whole: entering where the move before ends, leaving where the move after starts; no S (E) of
         // ours after (before) a trim or at the design's ends (PERCORSI-DI-CUCITURA §4): the engine's own there
         const prev = b.route[i - 1], next = b.route[i + 1];
-        const S = prev ? prev.line[prev.line.length - 1] : next ? next.line[0] : e.line[0];
-        const E = next ? next.line[0] : S;
+        const S = prev ? prev.line[prev.line.length - 1] : next ? lineOf(i + 1)[0] : e.line[0];
+        const E = next ? lineOf(i + 1)[0] : S;
         return { kind: "fill", id: e.col, line: [S, E], free: [!prev || prev.kind === "trim", !next || next.kind === "trim"], w: 0 };
       }
       return {
         kind: (e.kind === "satin" ? "satin" : e.kind === "covered" ? "covered" : e.kind === "trim" ? "trim" : "sight") as RouteItem["kind"],
-        hidden: !!e.hidden, line: e.line, w: e.w, exit: e.exit,
+        hidden: !!e.hidden, line: lineOf(i), w: leave.has(i) ? plen(lineOf(i)) : e.w, exit: e.exit,
       };
       })()];
     });
@@ -2031,7 +2061,9 @@ function designOnce(
     const satins = mine.filter((o) => o.stitch.type === "satin" && !links.has(o.id) && !o.locked && !uncut(o) && centre(o) !== null);
     const satinSet = new Set(satins.map((o) => o.id));
     // the fills the route sews (rev 1922): not locked, no S or E of the user's, with an outline
-    const fills = mine.filter((o) => o.stitch.type === "fill" && !o.locked && !o.start && !o.end && !underlays.has(o.id) && !links.has(o.id) && o.paths.some((q) => q.closed && q.nodes.length >= 3));
+    // PR 5 (contract rev 2164–2165 point 4): a fill with the user's S or E enters the route too, both ignored (the route
+    // sets where it is entered and left; «De-ottimizza» brings them back, the design before is in the record)
+    const fills = mine.filter((o) => o.stitch.type === "fill" && !o.locked && !underlays.has(o.id) && !links.has(o.id) && o.paths.some((q) => q.closed && q.nodes.length >= 3));
     const fillSet = new Set(fills.map((o) => o.id));
     // study rev 2058–2059: the running and triple lines the route sews (option «Ottimizza anche punto dritto e triplo»,
     // on by default): the user's own (not k's or m's: no group, no text), one path (contract rev 2164–2165: with handles too, its points the engine's: linePoints), not
