@@ -120,6 +120,33 @@ void (async () => {
       reports[3].after.reds === 0 && r1.before.reds === 0 && r1.before.yellows === 0,
     `a.8 one technical report per case (${reports.length}: ${reports.map((r) => r.verdict.winner).join(", ")}); design ${JSON.stringify(r1?.design)}, params ${JSON.stringify(r1?.params)}, rounds ${r1?.timing.rounds}/${r1?.timing.bestRound}`,
   );
+  // a.9 «Applica lo stesso» writes the fabric the design was made for in its entry of nova.optimizations, in the same
+  // Undo step (module 0's withFabricRecord, rev 2222/2225): a fabric with its preset; a preset not valid → null; no
+  // preset → null. A fabric the standard does not know does not get here (the engine refuses the document): 0's
+  // tessutoOttimizza.test has it
+  type Opt = { algorithm?: string; fabric?: unknown };
+  const optsOf = (d: StitchDocument) => ((d.nova as { optimizations?: Opt[] } | undefined)?.optimizations ?? []);
+  const anyway = async (fabric: string, preset: unknown) => {
+    tamper = (a) => { const after = { ...a.report.before, trims: a.report.before.trims + 1 }; return { ...a, report: { ...a.report, after, verdict: neverWorse(a.report.before, after) } }; };
+    useStore.getState().setDoc({ ...doc, fabric, nova: { ...doc.nova, fabricPreset: preset } } as StitchDocument);
+    const start = useStore.getState().doc, past = useStore.getState().past.length;
+    await replaceAction("optimizeOrder");
+    const applied = applyAnyway();
+    const now = useStore.getState().doc;
+    const entry = optsOf(now).filter((x) => x.algorithm === "r/A").at(-1);
+    const step = useStore.getState().past.length === past + 1;
+    useStore.getState().undo();
+    const back = useStore.getState().doc === start;
+    tamper = null;
+    return { applied, entry, step, back };
+  };
+  const k = await anyway("denim", { id: "jeans", rev: 3 });
+  check(k.applied && k.step && k.back && JSON.stringify(k.entry?.fabric) === JSON.stringify({ fabric: "denim", preset: { id: "jeans", rev: 3 } }), `a.9 known fabric with preset: the block in the entry, one Undo step, Undo takes it away (${JSON.stringify(k.entry?.fabric)})`);
+  const n = await anyway("knit", { id: "maglia", rev: -1 });
+  check(n.applied && n.step && JSON.stringify(n.entry?.fabric) === JSON.stringify({ fabric: "knit", preset: null }), `a.9 preset not valid: preset null (${JSON.stringify(n.entry?.fabric)})`);
+  const u = await anyway("cotton", undefined);
+  check(u.applied && u.step && u.back && JSON.stringify(u.entry?.fabric) === JSON.stringify({ fabric: "cotton", preset: null }), `a.9 no preset: preset null (${JSON.stringify(u.entry?.fabric)})`);
+
   setTechReportOpener(null);
   done("menuA");
 })();
