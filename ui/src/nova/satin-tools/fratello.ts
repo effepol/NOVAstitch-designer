@@ -1,0 +1,164 @@
+// Module m, the «fratello minore» of the engine for the «Dividi e dirigi» groups (contract rev 2175–2176, plan
+// approved rev 2219, essential for 1.0 rev 2220): the group's inner route (order of the pieces, their ways, the links)
+// worked out with strada A's rules and judge, limited to the group (module r's groupRoute, gruppo.ts: at most 2 visits a
+// column, over the sewing only along the satin under it, strada P, rev 2222; a spare trim only between parts apart, rev
+// 2224).
+// Kept as they are: the shapes, the cuts, the lines, the corner types, the contour underlays (the first part's sewn first, the others each before its part, rev 2229);
+// only the order, the ways and the links change. The rule of zero is hard: a route that is not at zero, or is worse
+// than today's, is not taken, and today's route (sequence) stays: the fallback is always there.
+//
+// Where it runs: the commands are sync and the app's engine is in a worker, so the group is made at once with today's
+// route (as before) and the brother follows off the main thread, in its own worker with its own engine (as strada A's):
+// its answer replaces the group's objects in the same undo step, only if the group is still the one it worked on
+// (brotherWatch, from install.ts). In Node (tests, bench) brotherDoc runs sync with an engine at hand.
+
+import { FLAG, type DesignObject, type SplitGroup, type StitchDocument, type Vec2 } from "../../types";
+import { ACROSS_MAX, BIG, BIG_MS, groupParts, groupRoute, longAcross, type GroupMeasure } from "../optimizer/gruppo";
+import { ZERO_TOL } from "../optimizer/pezziInteri";
+import { measurePlan } from "../optimizer/planMeasure";
+import { netSide, type NetSide } from "../optimizer/maiPeggio";
+import { planWith, type StradaAEngine } from "../optimizer/stradaAEngine";
+import { machineOf, overMaxOf } from "../optimizer/doc";
+import "./texts";
+
+let on = true;
+
+/** The brother on or off (the tests compare it with today's sequence). */
+export function setBrother(v: boolean): void {
+  on = v;
+}
+
+/** Whether the group's route is the brother's. */
+export const brotherOn = (): boolean => on;
+
+/** Rounds, tries and candidates of strada A for a group (fewer than «Ottimizza disegno»: rev 2175, to be measured). */
+export const BROTHER_SEARCH = { rounds: 6, tries: 10, candidates: 3 };
+
+/** A group's objects, in the design's order. */
+const objectsOf = (doc: StitchDocument, g: SplitGroup): DesignObject[] => doc.objects.filter((o) => o.group === g.id);
+
+/** What makes a group as made: its objects' ids in order (every making gives new ids). */
+export const groupSignature = (doc: StitchDocument, g: SplitGroup): string => objectsOf(doc, g).map((o) => o.id).join(",");
+
+const lastPoint = (o: DesignObject): Vec2 | undefined => {
+  if (o.end) return o.end;
+  const n = o.paths[o.paths.length - 1]?.nodes;
+  return n && n.length ? (n[n.length - 1].p as Vec2) : undefined;
+};
+
+/** The time the brother may take: 1 s on a typical group (rev 2224), 8 s on a big one (more than BIG columns, rev 2227). */
+export const ceilingOf = (columns: number): number => (columns > BIG ? BIG_MS : 1000);
+
+/**
+ * Rev 2226 (Signor Poletti): the numbers a route is weighed by: thread in sight (the over along the satin out of it),
+ * over the sewing not along, trims, jumps.
+ */
+export const brotherNumbers = (n: GroupMeasure): number[] => [Math.max(0, n.sight - n.overAlong), n.other, n.trims, n.jumps];
+
+/** Rev 2226: `now` better than `was` in every number: none worse (beyond ZERO_TOL), at least one better. */
+export function betterEverywhere(was: GroupMeasure, now: GroupMeasure): boolean {
+  const a = brotherNumbers(was), b = brotherNumbers(now);
+  return b.every((v, k) => v <= a[k] + ZERO_TOL) && b.some((v, k) => v < a[k] - ZERO_TOL);
+}
+
+/** The part (groupParts) of the column nearest a contour underlay's points: the region it runs round. */
+function partOfUnderlay(u: DesignObject, pieces: readonly DesignObject[], parts: Map<string, number>): number | undefined {
+  const all = u.paths.flatMap((p) => p.nodes.map((n) => n.p as Vec2));
+  // a few of its points are enough (a tribal's underlay has thousands)
+  const pts = all.filter((_, i) => i % Math.max(1, Math.ceil(all.length / 16)) === 0);
+  let best: [number, number | undefined] = [Infinity, undefined];
+  for (const o of pieces) {
+    const ring = o.paths.flatMap((p) => p.nodes.map((n) => n.p as Vec2));
+    let d = 0;
+    for (const q of pts) {
+      let m = Infinity;
+      for (const r of ring) m = Math.min(m, Math.hypot(r[0] - q[0], r[1] - q[1]));
+      d += m;
+    }
+    if (d < best[0]) best = [d, parts.get(o.id)];
+  }
+  return best[1];
+}
+
+/** Whether the group's objects, sewn alone on the real plan, end with the needle at `e` (within 0.05 mm). */
+function endsAt(doc: StitchDocument, objects: DesignObject[], e: Vec2, eng: StradaAEngine): boolean {
+  const plan = planWith(eng, { ...doc, objects });
+  for (let i = plan.flags.length - 1; i >= 0; i--) {
+    if (plan.flags[i] & FLAG.COMMANDS) continue;
+    return Math.hypot(plan.coords[2 * i] - e[0], plan.coords[2 * i + 1] - e[1]) <= 0.05;
+  }
+  return false;
+}
+
+/** The group alone on the engine's real plan, as «Ottimizza disegno» judges it. */
+export function groupMeasure(doc: StitchDocument, objects: DesignObject[], eng: StradaAEngine): NetSide {
+  const limits = { overMax: overMaxOf(doc), sewThrough: machineOf(doc).sewThrough };
+  return netSide(measurePlan(objects, planWith(eng, { ...doc, objects }), limits));
+}
+
+/**
+ * The group `groupId` of `doc` with the brother's route, or null: today's stays (no route at
+ * zero, not admitted (short passages across, rev 2227) and not better than today's in every number, a passage across
+ * longer than ACROSS_MAX, more trims than today's, or beyond the time ceiling: `ceiling` ms, absent ceilingOf). The
+ * doc is the one today's making gave; only the group's objects and its record's ids change.
+ */
+export function brotherDoc(doc: StitchDocument, groupId: string, eng: StradaAEngine, search = BROTHER_SEARCH, ceiling?: number): StitchDocument | null {
+  const g = doc.nova?.splitGroups?.find((x) => x.id === groupId);
+  if (!g) return null;
+  // a shape of more parts (the tribals, the dot of the «i»): groupRoute's spare trims between parts apart (rev 2224);
+  // the contour underlays: the first part's sewn first, the others each before its part (rev 2229)
+  const today = objectsOf(doc, g);
+  const under = new Set(g.contourUnderlayIds ?? []);
+  const underlays = today.filter((o) => under.has(o.id));
+  const pieces = today.filter((o) => o.stitch.type === "satin");
+  if (pieces.length < 2 || today.some((o) => o.locked || o.visible === false)) return null;
+  const rest = today.filter((o) => !under.has(o.id));
+  // where today's route starts (the end of the contour underlay, else its first link) and ends (E: its last link)
+  const first = rest[0], last = rest[rest.length - 1];
+  // rev 2229 (r's partFixed): each contour underlay sewn right before its part; the first part's (the part of today's
+  // first underlay) in front of the route, as today
+  const parts = groupParts(pieces);
+  const one = new Set(parts.values()).size <= 1;
+  const partOf = new Map(underlays.map((u) => [u.id, one ? parts.get(pieces[0].id) : partOfUnderlay(u, pieces, parts)]));
+  const firstPart = underlays.length ? partOf.get(underlays[0].id) : undefined;
+  const fixed = underlays.filter((u) => partOf.get(u.id) === firstPart || partOf.get(u.id) === undefined);
+  const partFixed = [...new Set(underlays.filter((u) => !fixed.includes(u)).map((u) => partOf.get(u.id)!))].map((k) => ({
+    part: pieces.find((o) => parts.get(o.id) === k)!.id,
+    objects: underlays.filter((u) => !fixed.includes(u) && partOf.get(u.id) === k),
+  }));
+  const start = fixed.length ? lastPoint(fixed[fixed.length - 1]) : first.stitch.type !== "satin" ? (first.paths[0].nodes[0].p as Vec2) : undefined;
+  const end = last.stitch.type !== "satin" ? lastPoint(last) : (g.end ?? undefined);
+  const alone: StitchDocument = { ...doc, objects: today };
+  // strada A limited to the group (module r's groupRoute, rev 2222–2224): at most 2 visits a column, entry and exit
+  // where they suit, over the sewing along the satin under it, a spare trim only between parts apart. Taken at zero, or
+  // (rev 2226) not at zero but better than today's in every number; else, or beyond the time ceiling, today's stays
+  const r = groupRoute(alone, pieces.map((o) => o.id), eng, { ...(start ? { start } : {}), ...(end ? { end } : {}), ...search, before: today, fixed, ...(partFixed.length ? { partFixed } : {}), ...(g.end ? { endExact: true } : {}), always: true });
+  if (!r || r.ms > (ceiling ?? ceilingOf(pieces.length))) return null;
+  if (!r.zero && !r.admitted && !betterEverywhere(r.before, r.measure)) return null;
+  // rev 2227: no passage over the sewing across longer than ACROSS_MAX; rev 2229: never more trims than today's (the
+  // spare trim between the stem and the dot of the «i» is a problem for the Signor Poletti); rev 2233: nor more jumps
+  if (longAcross(r.measure, ACROSS_MAX) > ZERO_TOL || r.measure.trims > r.before.trims || r.measure.jumps > r.before.jumps) return null;
+  // the group made again: the underlays first (as today), then the route's passages and visits; inside the group the
+  // thread is never cut but where a spare trim is (the route's own objects say so); after the last one Filum decides
+  const made: DesignObject[] = [...fixed, ...r.objects].map((o) => (under.has(o.id) ? { ...o, link: "join" as const } : o));
+  const final = made.map((o, k) => {
+    if (k < made.length - 1) return { ...o, group: g.id };
+    const { link: _l, ...x } = o;
+    void _l;
+    return { ...x, group: g.id };
+  });
+  // an E the user set stays where it is: the needle's last point on the real plan must be there (within 0.05 mm),
+  // else today's stays
+  if (g.end && !endsAt(doc, final, g.end, eng)) return null;
+  const record: SplitGroup = { ...g, pieceIds: final.filter((x) => x.stitch.type === "satin").map((x) => x.id), linkIds: final.filter((x) => x.stitch.type !== "satin").map((x) => x.id) };
+  return withGroup(doc, record, final);
+}
+
+/** `doc` with the group `record` made of `objects`, in the place its objects had, its record replaced. */
+export function withGroup(doc: StitchDocument, record: SplitGroup, objects: DesignObject[]): StitchDocument {
+  const at = doc.objects.findIndex((o) => o.group === record.id);
+  if (at < 0) return doc;
+  const out = [...doc.objects.slice(0, at).filter((o) => o.group !== record.id), ...objects, ...doc.objects.slice(at).filter((o) => o.group !== record.id)];
+  const splitGroups = (doc.nova?.splitGroups ?? []).map((x) => (x.id === record.id ? record : x));
+  return { ...doc, objects: out, nova: { ...doc.nova!, splitGroups } };
+}
