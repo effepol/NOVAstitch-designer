@@ -24,6 +24,8 @@
 //   all travel) are a measure of their own, «rado sopra colonna» (mm): neither in sight nor over the sewing, and they
 //   cover nothing; a piece over the sewing ends there. The stretch into its first stitch and out of its last are
 //   measured as any passage.
+// - Rev 2202 (Signor Poletti): a passage with Object.along is sewn by the engine in the holes of its line: its stretches
+//   on that line (within LINE_TOL) are covered, the line sewn after it or before it; off the line, as any passage.
 
 import { FLAG, type DesignObject, type PlanData, type Vec2 } from "../../types";
 import { append, maxOf, minOf } from "./lists";
@@ -166,6 +168,18 @@ function shapesOf(objects: readonly DesignObject[], plan: PlanData, joinPt: Uint
     st.push([plan.coords[2 * i], plan.coords[2 * i + 1]]);
     stitchesOf.set(k, st);
   }
+  // rev 2202: where the needle is when a line starts (the record before its first, no trim, jump or command between)
+  // on the line's own start: the line's first stitch runs from there (case 20: L's first stitch is filed under the passage before it)
+  const entryOf = new Map<number, Vec2>();
+  for (let i = 1; i < plan.flags.length; i++) {
+    const k = plan.objects[i];
+    if (plan.objects[i - 1] === k || entryOf.has(k) || plan.flags[i] & CMD || plan.flags[i - 1] & CMD) continue;
+    // only where the needle already stands on the line's own start (its path's first or last node, or its S): there the
+    // engine leaves that point out and the first stitch is the line's; elsewhere the stretch into it is a connection
+    const q: Vec2 = [plan.coords[2 * (i - 1)], plan.coords[2 * (i - 1) + 1]], o = objects[k];
+    const ends = [o?.start, o?.paths[0]?.nodes[0]?.p, o?.paths[0]?.nodes[o.paths[0].nodes.length - 1]?.p].filter((x): x is Vec2 => !!x);
+    if (ends.some((p) => d2(p, q) <= 0.05)) entryOf.set(k, q);
+  }
   objects.forEach((o, k) => {
     if (passage(o)) return; // rev 1965: a passage covers nothing, whatever its stitch
     const type = o.stitch.type as string;
@@ -245,7 +259,7 @@ function shapesOf(objects: readonly DesignObject[], plan: PlanData, joinPt: Uint
       // study rev 2059 (Signor Poletti): a stretch that runs on the line of a running or triple stitch sewn after it,
       // within LINE_TOL (0.1 mm, the machine's resolution), is covered, as in the triple: the line is its top stitches
       // in the plan, one after the other
-      const st = stitchesOf.get(k) ?? [];
+      const e0 = entryOf.get(k), st = [...(e0 ? [e0] : []), ...(stitchesOf.get(k) ?? [])];
       if (st.length < 2) return;
       let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
       for (const p of st) { bx0 = Math.min(bx0, p[0]); by0 = Math.min(by0, p[1]); bx1 = Math.max(bx1, p[0]); by1 = Math.max(by1, p[1]); }
@@ -339,6 +353,7 @@ export function measurePlan(
     }
   }
   const shapes = shapesOf(objects, plan, joinPt);
+  const kOf = new Map(objects.map((o, k) => [o.id, k]));
   const thOf = (i: number) => objects[plan.objects[i]]?.thread;
   // rev 2066 B: a shape over which a stretch from stitch i is «over the sewing» once finished: a column, or a fill of
   // the same thread (a fill of another colour sewn before: in sight)
@@ -505,10 +520,13 @@ export function measurePlan(
       const L = d2(a, p);
       let vis = 0;
       let on = 0;
+      const al = objects[plan.objects[i]]?.along, alongK = al ? kOf.get(al.line) : undefined;
       for (let t = 0.1; t < 1; t += 0.2) {
         const q: Vec2 = [a[0] + (p[0] - a[0]) * t, a[1] + (p[1] - a[1]) * t];
         const hit = shapes.filter((s) => s.test(q));
         if (hit.some((s) => (last.get(s.k) ?? -1) > i)) continue;
+        // rev 2202: in the holes of its own line (Object.along), whenever the line is sewn
+        if (alongK !== undefined && hit.some((s) => s.line && s.k === alongK)) continue;
         vis += L / 5;
         const af = justFinished(i);
         if (
@@ -742,4 +760,50 @@ export function unsewn(
     if (lost.length) out.push({ id: o.id, name: o.name, visits: ks.length, points: own.length, lost, missing: lost.length >= MIN_MISSING });
   });
   return out;
+}
+
+/**
+ * Contract rev 2186 (Signor Poletti): a column buried under a fill sewn after it, a red of the net «mai peggio» (the
+ * same definition in b's metro). On the engine's plan after: a needle point of a column's top stitches (satin or 3D in
+ * layers, its visits -vN in; no command, underlay, travel or tie) inside the outline of a fill of the same thread
+ * (its closed paths, even-odd, farther than FILO 0.2 mm from their edges), the fill drawn before the column in the
+ * design as it was (`drawn`, the objects before), the fill's first needle point in the plan after that point. A column
+ * with MIN_MISSING (2) such points is red; one alone is listed, not red (as the points not found again). The sparse
+ * copies -rzN and the passages -rpN are not the column (passages, the sparse satin's judge decides them, rev 2123).
+ */
+export function buried(
+  drawn: readonly DesignObject[],
+  after: { objects: readonly DesignObject[]; plan: PlanData },
+): { id: string; name: string; fill: string; points: number; red: boolean }[] {
+  const order = new Map(drawn.map((o, i) => [o.id, i]));
+  const base = (o: DesignObject) => (o as { visitOf?: string }).visitOf ?? o.id.replace(/-v\d+$/, "");
+  const isCol = (o: DesignObject) => (o.stitch.type as string) === "satin" || (o.stitch.type as string) === "layered3d";
+  const P = after.plan, objs = after.objects;
+  const first = new Map<number, number>();
+  for (let i = 0; i < P.flags.length; i++) if (!(P.flags[i] & CMD) && !first.has(P.objects[i])) first.set(P.objects[i], i);
+  const inRing = (q: Vec2, r: Vec2[]) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if (r[i][1] > q[1] !== r[j][1] > q[1] && q[0] < ((r[j][0] - r[i][0]) * (q[1] - r[i][1])) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
+  const edgeD = (q: Vec2, r: Vec2[]) => { let m = Infinity; for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length], dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L)) : 0; m = Math.min(m, Math.hypot(q[0] - a[0] - t * dx, q[1] - a[1] - t * dy)); } return m; };
+  const fills = objs.flatMap((o, k) => {
+    if (o.stitch.type !== "fill" || !first.has(k) || order.get(o.id) === undefined) return [];
+    const rings = o.paths.filter((q) => q.closed && q.nodes.length >= 3).map((q) => q.nodes.map((n) => n.p as Vec2));
+    return rings.length ? [{ o, k, rings, at: first.get(k)! }] : [];
+  });
+  const out = new Map<string, { id: string; name: string; fill: string; points: number; red: boolean }>();
+  if (!fills.length) return [];
+  for (let i = 0; i < P.flags.length; i++) {
+    if (P.flags[i] & (CMD | FLAG.UNDERLAY | FLAG.TRAVEL | FLAG.TIE)) continue;
+    const o = objs[P.objects[i]];
+    if (!o || !isCol(o) || /-r[zp]\d+$/.test(o.id)) continue;
+    const id = base(o), dc = order.get(id);
+    if (dc === undefined) continue;
+    const q: Vec2 = [P.coords[2 * i], P.coords[2 * i + 1]];
+    for (const f of fills) {
+      if (f.o.thread !== o.thread || f.at < i || order.get(f.o.id)! >= dc) continue;
+      if (!f.rings.reduce((c, r) => c !== inRing(q, r), false) || f.rings.some((r) => edgeD(q, r) <= FILO)) continue;
+      const key = `${id}|${f.o.id}`, x = out.get(key) ?? out.set(key, { id, name: drawn[dc].name ?? id, fill: f.o.id, points: 0, red: false }).get(key)!;
+      x.points++;
+    }
+  }
+  for (const x of out.values()) x.red = x.points >= MIN_MISSING;
+  return [...out.values()];
 }
