@@ -27,6 +27,7 @@ import {
 } from "./commands";
 import { t } from "./texts";
 import { optimizeDesignAInWorker, stradaAText, type StradaAReport } from "./stradaAClient";
+import type { StradaAProgress } from "./stradaA";
 import { openTechReport } from "../core/techReport";
 import { canDeoptimize, deoptimizeDesign, designOptimized, editedSince } from "./deoptimize";
 
@@ -272,10 +273,11 @@ export function install(): () => void {
       // NOVAstitch (module 0, rev 1971): Stop in the progress window aborts the signal, which ends the worker
       // already optimized: De-ottimizza first (rev 2034); 0 says it before its confirmation (canRun, rev 2043/2045)
       canRun: (doc: StitchDocument) => (designOptimized(doc) ? t("r.optimize.already") : null),
-      run: async (doc: StitchDocument, ctx?: { signal: AbortSignal }) => {
+      // NOVAstitch (module 0, rev 2208 f / 2209): ctx.progress is 0's progress window (the phases, the bar, the time left)
+      run: async (doc: StitchDocument, ctx?: { signal: AbortSignal; progress?: (p: StradaAProgress) => void }) => {
         // the design may have changed since canRun (no confirmation in between from elsewhere): the same refusal
         if (designOptimized(doc)) return refuse(undefined, "optimized", t("r.optimize.already"));
-        return (await stradaA(doc, optimizeDesignAInWorker(doc, { rounds: 150, tries: 400 }, ctx?.signal))).out;
+        return (await stradaA(doc, optimizeDesignAInWorker(doc, { rounds: 150, tries: 400 }, ctx?.signal, ctx?.progress))).out;
       },
     }),
     // the bar's «Ottimizza» becomes «De-ottimizza» on an optimized design (module 0, rev 2038)
