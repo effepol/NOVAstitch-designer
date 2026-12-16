@@ -10,8 +10,8 @@
 //       tribal in Pulse breaks them and runs hidden under the pieces sewn after), the stitched shape stays;
 //   f.5 the same group twice: the same route;
 //   f.6 the preview (pieces only) as today;
-//   f.7 the time it adds to Enter within the ceiling (proposed: 1 s on a group of the letters' size, 2 s on the tribal,
-//       on this machine; to be fixed with the Architect after the measures, contenuti passi/m-fratello-misure);
+//   f.7 the time it adds to Enter within the ceiling (rev 2224): 1 s on a typical group, 5 s on a big one (more than
+//       10 columns, as the tribals);
 //   f.8 in the app: the group made at once with today's route, the brother's after, in the same undo step;
 //   f.9 an E set by the user stays exact;
 //   f.10 start and end set by the user elsewhere (as Pulse, contenuti ca1c90c passi/pulse-lettere): still at zero.
@@ -85,14 +85,14 @@ const shapeDoc = (k: string): StitchDocument => {
   return applySplit(base, { id: shape.id, cuts: f.cuts, directions: [] });
 };
 const ANGOLI = path.join(process.cwd(), "src", "nova", "satin-tools", "angoli-banco");
-const benches: { name: string; doc: StitchDocument; big: boolean }[] = [
-  ...(["sua", "sinistra", "destra"] as const).map((n, i) => ({ name: `0${i + 3}-tribale-${n}`, doc: tribalDoc(n), big: true })),
-  ...Object.entries(lettere as unknown as Record<string, StitchDocument>).map(([name, doc]) => ({ name, doc, big: false })),
-  ...["R", "L", "U", "S", "Y"].map((k) => ({ name: `forma-${k}`, doc: shapeDoc(k), big: false })),
+const benches: { name: string; doc: StitchDocument }[] = [
+  ...(["sua", "sinistra", "destra"] as const).map((n, i) => ({ name: `0${i + 3}-tribale-${n}`, doc: tribalDoc(n) })),
+  ...Object.entries(lettere as unknown as Record<string, StitchDocument>).map(([name, doc]) => ({ name, doc })),
+  ...["R", "L", "U", "S", "Y"].map((k) => ({ name: `forma-${k}`, doc: shapeDoc(k) })),
   ...readdirSync(ANGOLI)
     .filter((f) => f.endsWith(".nsd"))
     .sort()
-    .map((f) => ({ name: f.replace(/\.nsd$/, ""), doc: readProject(f, readFileSync(path.join(ANGOLI, f))).doc, big: false }))
+    .map((f) => ({ name: f.replace(/\.nsd$/, ""), doc: readProject(f, readFileSync(path.join(ANGOLI, f))).doc }))
     .filter((b) => (b.doc.nova?.splitGroups ?? []).length > 0),
 ];
 check(benches.length === 18, `the bench's 18 groups are here (${benches.map((b) => b.name).join(", ")})`);
@@ -267,8 +267,11 @@ const ms = (f: () => unknown) => {
   }
   return Math.round(best);
 };
+// f.7 (contract rev 2224): under 1 s on a typical group, up to 5 s on a big one like the tribals. A group is big with
+// more than BIG_COLUMNS satin columns made today (the bench: letters, shapes and corners 2–6, the tribals 16–19)
 const CEILING = 1000;
-const CEILING_BIG = 2000;
+const CEILING_BIG = 5000;
+const BIG_COLUMNS = 10;
 const r1 = (v: number) => Math.round(v * 10) / 10;
 const show = (n: Measure) => `rasafili ${n.trims}, salti ${n.jumps}, vista ${r1(n.sight)}, sopra ${r1(n.other)} mm, nel verso ${r1(n.along)} mm`;
 
@@ -306,8 +309,9 @@ for (const b of benches) {
   const pv = make(b.doc, true, { piecesOnly: true }), pt = make(b.doc, false, { piecesOnly: true });
   check(!!pv && !!pt && pieces(pv) === pieces(pt), `f.6 ${b.name}: the preview as today`);
   const tOn = ms(() => make(b.doc, true)), tOff = ms(() => make(b.doc, false));
-  const ceiling = b.big ? CEILING_BIG : CEILING;
-  console.log(`     ${b.name}: Invio oggi ${tOff} ms, con il fratello ${tOn} ms`);
+  const cols = alone(today).filter((o) => o.stitch.type === "satin").length;
+  const ceiling = cols > BIG_COLUMNS ? CEILING_BIG : CEILING;
+  console.log(`     ${b.name}: ${cols} colonne; Invio oggi ${tOff} ms, con il fratello ${tOn} ms`);
   check(tOn - tOff <= ceiling, `f.7 ${b.name}: the brother adds at most ${ceiling} ms to Enter (${tOn - tOff} ms)`);
 }
 
