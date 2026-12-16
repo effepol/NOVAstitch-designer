@@ -134,6 +134,8 @@
   "core.importJump.note": "Aligned, they follow the design's Machine section (trim jumps over {trim} mm).",
   "core.importJump.align": "Align",
   "core.importJump.keep": "Keep the file's",
+  "core.directions.far": "Point more than 2 mm from the edge: the direction line is not made",
+  "core.directions.back": "Point more than 2 mm from the edge: the end goes back",
   "core.fabric.title": "Fabric changed",
   "core.fabric.changed": "The fabric has changed since the optimisation: it is worth optimising again.",
   "core.fabric.again": "Optimise again",

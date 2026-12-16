@@ -29,6 +29,7 @@ import { t } from "./texts";
 import { optimizeDesignAInWorker, stradaAText, type StradaAReport } from "./stradaAClient";
 import type { StradaAProgress } from "./stradaA";
 import { openTechReport } from "../core/techReport";
+import { withFabricRecord } from "../core/fabricRecord";
 import { canDeoptimize, deoptimizeDesign, designOptimized, editedSince } from "./deoptimize";
 
 /** Strada A's design of the last «Ottimizza disegno» the net left aside, and the design it was made from. */
@@ -256,7 +257,9 @@ export function applyAnyway(): boolean {
   const a = aside;
   if (!a || !canApplyAnyway()) return false;
   aside = null;
-  useStore.getState().commit(() => a.out);
+  // the fabric it was made for (module 0's withFabricRecord, rev 2222/2225): in the entry of nova.optimizations, in
+  // the same commit (one Undo step); a fabric the standard does not know writes no block, a bad preset null
+  useStore.getState().commit(() => withFabricRecord(a.start, a.out));
   return true;
 }
 
