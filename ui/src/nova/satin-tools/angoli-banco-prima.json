@@ -1,0 +1,39 @@
+{
+  "_": "Impronta del piano dei punti dei 6 file del banco angoli (contenuti 68f3257) col codice prima del campo, r-motore d2590e8.",
+  "angoli-cappuccio.nsd": {
+    "objects": 11,
+    "stitches": 662,
+    "plan": "f0b923d2bc4982fe",
+    "style": "capped"
+  },
+  "angoli-gruppo-da-riempimento.nsd": {
+    "objects": 13,
+    "stitches": 283,
+    "plan": "6ee75cf0d5662d51",
+    "style": "mitred"
+  },
+  "angoli-linee-a-mano.nsd": {
+    "objects": 5,
+    "stitches": 605,
+    "plan": "a5c0fb314be3f18d",
+    "style": null
+  },
+  "angoli-mitrale.nsd": {
+    "objects": 7,
+    "stitches": 776,
+    "plan": "0596c3c638374a21",
+    "style": "mitred"
+  },
+  "angoli-normale.nsd": {
+    "objects": 1,
+    "stitches": 279,
+    "plan": "23c5bd4f3e973e0b",
+    "style": "normal"
+  },
+  "angoli-sovrapposto.nsd": {
+    "objects": 7,
+    "stitches": 694,
+    "plan": "ee40f5bdbe5fad6a",
+    "style": "overlap"
+  }
+}

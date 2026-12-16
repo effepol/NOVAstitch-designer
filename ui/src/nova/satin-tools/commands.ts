@@ -22,7 +22,7 @@ function telling<P>(apply: (doc: StitchDocument, p: P) => StitchDocument) {
   };
 }
 import { satinFromClicks } from "./twoRails";
-import { applyCorners } from "./corners";
+import { applyCorners, makeFree } from "./corners";
 
 export const SATIN_TOOL_COMMANDS = [
   { id: "m.satin.fromClicks", label: { it: "Satin a due binari", en: "Two-rail satin" }, apply: satinFromClicks },
@@ -32,6 +32,7 @@ export const SATIN_TOOL_COMMANDS = [
   { id: "m.split.setOverlap", label: { it: "Sormonto di «Dividi e dirigi»", en: "Overlap of «Split and direct»" }, apply: telling(setGroupOverlap) },
   { id: "m.split.unlink", label: { it: "Scollega", en: "Unlink" }, apply: unlinkGroup },
   { id: "m.corners.apply", label: { it: "Angoli del satin", en: "Satin corners" }, apply: applyCorners },
+  { id: "m.corners.free", label: { it: "Rendi modificabile l'angolo", en: "Make the corner editable" }, apply: makeFree },
 ] as unknown as Command<never>[];
 
 /** Registers module m's commands; returns the function that removes them. */
