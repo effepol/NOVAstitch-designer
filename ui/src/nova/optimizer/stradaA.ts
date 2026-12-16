@@ -417,6 +417,10 @@ export function linePoints(q: { closed: boolean; nodes: { p: number[]; i?: numbe
   return q.closed && out.length > 1 ? out.slice(0, -1) : out;
 }
 
+/** Rev 2197 (defect 1): try k of the walks: an Euler walk (even k) from the other end E when the start is free, every
+ *  other one of the shuffled ones (k = 2, 6, 10, …); the odd tries are the ordered walks. */
+export const eulerFromEnd = (k: number, free: boolean): boolean => free && k % 4 === 2;
+
 export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}): StradaAResult | null {
   const t0 = Date.now();
   // rev 1928: every continuous piece over the sewing within 1 mm (was 0.8 here, a margin: the real plan decides now)
@@ -1663,7 +1667,11 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     for (let k = 0; k < (p.tries ?? TRIES_BASE); k++) {
       // a walk that cannot beat the best so far is not judged to the end (module s): it would not be kept anyway
       const bound: Bound = best ? { long: best.long.size, under: best.under.size, order: best.order } : undefined;
-      let r: Walk | null = k % 2 === 1 ? ordered(bound) : euler(sFix === null && k % 2 ? Eend : S, k > 1, bound);
+      // rev 2197 (defect 1): the Euler walks alternate their start between the two ends when the start is free (before,
+      // `k % 2` inside the even tries was always 0: never from the other end)
+      const fromE = eulerFromEnd(k, sFix === null) && Eend !== S;
+      if (fromE) timing.eulerFromE = (timing.eulerFromE ?? 0) + 1;
+      let r: Walk | null = k % 2 === 1 ? ordered(bound) : euler(fromE ? Eend : S, k > 1, bound);
       // rev 2186: a walk against the order rule, walked backward (the same edges, from its end): a fill met first at
       // the start is often sewn before the pieces on it then (no fixed start: the route may begin at either end)
       if (r && r.order && sFix === null) {
