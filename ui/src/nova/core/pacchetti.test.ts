@@ -1,5 +1,6 @@
 // The NOVAstitch brand in the installers (module 0, Architect's decision of
-// 24/11): the version wherever it is written (0.6.0 since 06/12, the public release: Font Creator, Split and direct, carving, the Delete key) (tauri.conf.json, src-tauri's
+// 24/11): the version wherever it is written (0.6.0 since 06/12, the public release: Font Creator, Split and direct, carving, the Delete key;
+// NOVAstitch, contract rev 2208: the build's name, 0.7.0-ottimizza.2, then 1.0.0 at the release) (tauri.conf.json, src-tauri's
 // Cargo.toml, package.json, and nova.app.version in the .nsd files); the
 // installed program and the Linux package are «novastitch-designer»; the
 // description, the publisher and the site are NOVAstitch's. Internal names that
@@ -12,7 +13,7 @@ import { APP } from "../format/nova";
 
 const root = path.resolve(process.cwd(), "..");
 const read = (f: string) => (existsSync(path.join(root, f)) ? readFileSync(path.join(root, f), "utf8") : "");
-const VERSION = "0.6.0";
+const VERSION = "0.7.0-ottimizza.2";
 const NAME = "novastitch-designer";
 const DESCRIPTION = "NOVAstitch Designer — vector embroidery digitizing. Based on Filum.";
 const PUBLISHER = "Poletti Centro Cucito";
@@ -34,6 +35,11 @@ check(JSON.parse(read("package.json") || "{}").version === VERSION && JSON.parse
 check(APP.version === VERSION && APP.version === conf.version, `nova.app.version in the .nsd files: ${VERSION}, the same as the installers`);
 
 check(new RegExp(`^version = "${VERSION}"`, "m").test(read("crates/cli/Cargo.toml")), `the command line (novastitch): version ${VERSION}`);
+// NOVAstitch (module 0, contract rev 2208): the lock files say the same (a build with another version would rewrite them)
+const lockOf = (f: string) => JSON.parse(read(f) || "{}") as { version?: string; packages?: Record<string, { version?: string }> };
+check(["package-lock.json", "ui/package-lock.json"].every((f) => lockOf(f).version === VERSION && lockOf(f).packages?.[""]?.version === VERSION), `package-lock.json and ui/package-lock.json: version ${VERSION}`);
+const cargoLock = read("Cargo.lock");
+check(["novastitch-designer", "filum-cli"].every((n) => cargoLock.includes(`name = "${n}"\nversion = "${VERSION}"\n`)), `Cargo.lock: novastitch-designer and the command line at ${VERSION}`);
 check(new RegExp(`^name = "${NAME}"`, "m").test(cargo) && conf.mainBinaryName === NAME, "the installed program is «novastitch-designer»");
 check(/^\[lib\]\nname = "filum_desktop_lib"/m.test(cargo), "(the internal library name stays)");
 check(conf.productName === "NOVAstitch Designer", "the program's name everywhere it is shown: NOVAstitch Designer");

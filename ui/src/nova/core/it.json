@@ -118,6 +118,7 @@
   "core.anyway.title": "Ottimizza disegno",
   "core.anyway.apply": "Applica lo stesso",
   "core.anyway.leave": "Lascia com'è",
+  "core.anyway.none": "Nessun miglioramento trovato",
   "core.tech.title": "Rapporto tecnico",
   "core.tech.copy": "Copia",
   "core.tech.copied": "Rapporto copiato negli appunti.",
@@ -134,5 +135,8 @@
   "core.importJump.align": "Allinea",
   "core.importJump.keep": "Tieni quelli del file",
   "core.directions.far": "Punto a più di 2 mm dal bordo: la linea di direzione non è fatta",
-  "core.directions.back": "Punto a più di 2 mm dal bordo: il capo torna dov'era"
+  "core.directions.back": "Punto a più di 2 mm dal bordo: il capo torna dov'era",
+  "core.raster.add": "Aggiungi un'immagine di riferimento",
+  "core.raster.card": "Ricalca un'immagine",
+  "core.raster.cardHint": "Aggiungi un'immagine di riferimento da ricalcare con gli strumenti."
 }

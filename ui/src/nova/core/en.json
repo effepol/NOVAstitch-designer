@@ -118,6 +118,7 @@
   "core.anyway.title": "Optimise design",
   "core.anyway.apply": "Apply anyway",
   "core.anyway.leave": "Leave as it is",
+  "core.anyway.none": "No improvement found",
   "core.tech.title": "Technical report",
   "core.tech.copy": "Copy",
   "core.tech.copied": "Report copied to the clipboard.",
@@ -134,5 +135,8 @@
   "core.importJump.align": "Align",
   "core.importJump.keep": "Keep the file's",
   "core.directions.far": "Point more than 2 mm from the edge: the direction line is not made",
-  "core.directions.back": "Point more than 2 mm from the edge: the end goes back"
+  "core.directions.back": "Point more than 2 mm from the edge: the end goes back",
+  "core.raster.add": "Add a reference image",
+  "core.raster.card": "Trace an image",
+  "core.raster.cardHint": "Add a reference image to trace with the tools."
 }
