@@ -108,7 +108,7 @@ check((it as Record<string, string>)["core.sequence.optimized"] === "Diviso da O
 {
   const src = readFileSync(path.join(process.cwd(), "src", "nova", "sequence", "SequencePanel.tsx"), "utf8");
   check(/joinOptimized\(doc, panelRows\(/.test(src) && src.includes("core.sequence.optimized") && src.includes('data-nova-anchor="b.optimized"'), "q.5 the Sequence panel joins Ottimizza's pieces and shows the mark (b.optimized)");
-  check(/onDragStart=\{\(e\) => \{\s*if \(h\.locked\(r\)\) return void e\.preventDefault\(\);/.test(src), "q.7 the drag of a row with Ottimizza's pieces does not start (the notice)");
+  check(/onDragStart=\{\(e\) => \{\s*(\/\/[^\n]*\n\s*)?if \((locked \|\| )?h\.locked\(r\)\) return void e\.preventDefault\(\);/.test(src), "q.7 the drag of a row with Ottimizza's pieces does not start (the notice)");
   check(/try \{\s*runCommand\("b\.reorder", target\);\s*\} catch \(err\) \{\s*if \(!\(err instanceof CommandError\)\) throw err;/.test(src), "q.7 a drop b.reorder refuses: the design as it is, the notice is b.reorder's");
   check(/locked: \(r: SequenceRow\) => \{[^}]*const kept = optimizedIds\(doc\);\s*if \(!r\.ids\.some\(\(id\) => kept\.has\(id\)\)\) return false;\s*void tellOrderLocked\(\);/.test(src), "q.7 the panel's notice, on every row whose order Ottimizza chose, is the same as b.reorder's");
   check(/if \(!handlers\.locked\(r\)\) setMenu\(\{ x, y, items: linkMenu\(/.test(src), "q.8 Studio: the connection's menu on a locked row is the notice");

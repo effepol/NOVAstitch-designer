@@ -430,7 +430,8 @@ export const useStore = create<State>((set, get) => ({
     const fn = (d: StitchDocument) => ({
       ...d,
       objects: d.objects.map((o) => {
-        if (!ids.has(o.id)) return o;
+        // NOVAstitch (module 0, PR 5): a locked object is not changed
+        if (!ids.has(o.id) || o.locked) return o;
         const next =
           "type" in patch && patch.type && patch.type !== o.stitch.type
             ? defaultStitch(patch.type as StitchParams["type"], o.stitch)
