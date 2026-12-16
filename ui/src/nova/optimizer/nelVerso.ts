@@ -4,10 +4,11 @@
 // - the passages: measurePlan's pieces over the sewing, split where the run turns back (more than 90° from the part before);
 // - the way under a point: the nearest cover stitch of a satin (no underlay, tie, travel or command) within REACH mm and
 //   its nearer neighbour of the same column (a stitch there and back), their lines averaged, without way (0–180°);
-// - a passage is along when it is at most `length` mm and at every point tried (every STEP mm) the way under is within
+// - a passage is along when it is at most `length` mm and at every point tried (every STEP mm, 0.01 as b's metro) the way under is within
 //   ±angle° of the run; within EDGE mm of the satin's side (no stitch there) the angle of the point before counts; off
 //   the satin it is not along;
-// - in mm of the over (the net's 5 points a stretch), each passage for its share.
+// - in mm of the over (the net's 5 points a stretch), stretch by stretch for the share of its tried points along (b's
+//   quota, tried every 0.01 mm, rev 2224).
 
 import { FLAG, type DesignObject, type PlanData, type Vec2 } from "../../types";
 import type { PlanMeasure } from "./planMeasure";
@@ -16,7 +17,7 @@ import type { NetSide } from "./maiPeggio";
 export interface AlongRule { angle: number; length: number }
 /** Rev 2222 (Signor Poletti): ±20°, 5 mm a passage. */
 export const ALONG: AlongRule = { angle: 20, length: 5 };
-const REACH = 0.3, EDGE = 0.2, STEP = 0.05, CELL = 1;
+const REACH = 0.3, EDGE = 0.2, STEP = 0.01, CELL = 1;
 
 /** The cover stitches of the satins in a plan: [x0, y0, x1, y1, object]. */
 export function satinStitches(objects: readonly DesignObject[], plan: PlanData): number[][] {
@@ -100,26 +101,35 @@ export interface OverAlong {
   other: number;
 }
 
-/** The over of a measure split into along and other (rule `rule`), the passages read on `plan`. */
+/** The over of a measure split into along and other (rule `rule`), the passages read on `plan`. b's quota (rev 2224):
+ *  stretch by stretch, the stretch's over (5 points) × the part of its tried points (every 0.01 mm, measurePlan's
+ *  pieces) in passages along; summed over the group. */
 export function overAlong(objects: readonly DesignObject[], plan: PlanData, m: PlanMeasure, n: NetSide, rule: AlongRule = ALONG): OverAlong {
   const way = wayUnder(satinStitches(objects, plan));
-  let along = 0, all = 0, pieces = 0;
+  const seg = new Map<number, { all: number; along: number }>();
+  let pieces = 0;
+  const lenOf = (q: readonly [Vec2, Vec2]) => Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]);
   for (const pc of m.pieces) {
-    let run: [Vec2, Vec2][] = [];
+    let run: [Vec2, Vec2][] = [], ks: number[] = [];
     const close = () => {
-      const len = run.reduce((t, [a, b]) => t + Math.hypot(b[0] - a[0], b[1] - a[1]), 0);
-      all += len;
-      if (run.length && len <= rule.length + 1e-9 && runsAlong(run, way, rule.angle)) (along += len), pieces++;
+      if (!run.length) return;
+      const len = run.reduce((t, q) => t + lenOf(q), 0), ok = len <= rule.length + 1e-9 && runsAlong(run, way, rule.angle);
+      if (ok) pieces++;
+      run.forEach((q, i) => { const e = seg.get(ks[i]) ?? seg.set(ks[i], { all: 0, along: 0 }).get(ks[i])!; e.all += lenOf(q); if (ok) e.along += lenOf(q); });
       run = [];
+      ks = [];
     };
-    for (const p of pc.parts as [Vec2, Vec2][]) {
+    (pc.parts as [Vec2, Vec2][]).forEach((p, i) => {
       const q = run[run.length - 1];
       if (q && (q[1][0] - q[0][0]) * (p[1][0] - p[0][0]) + (q[1][1] - q[0][1]) * (p[1][1] - p[0][1]) < 0) close();
       run.push(p);
-    }
+      ks.push(pc.partSegs?.[i] ?? -1);
+    });
     close();
   }
   const over = n.piecesLen + n.overOk;
-  const a = all > 1e-9 ? (over * along) / all : 0;
-  return { overAlong: a, overAlongPieces: pieces, other: Math.max(0, over - a) };
+  let a = 0;
+  if (m.overOn) { for (const [k, e] of seg) if (k >= 0 && e.all > 1e-12) a += (m.overOn[k] ?? 0) * (e.along / e.all); }
+  else { let al = 0, all = 0; for (const e of seg.values()) (al += e.along), (all += e.all); a = all > 1e-9 ? (over * al) / all : 0; }
+  return { overAlong: Math.min(a, over), overAlongPieces: pieces, other: Math.max(0, over - a) };
 }
