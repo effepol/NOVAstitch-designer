@@ -4,7 +4,8 @@
 //   f.1 the rule of zero (rev 1898–1899): in the group alone, on the engine's real plan, no trim but the last (and a
 //       spare one where no piece can hide a crossing, rev 2224), no
 //       jump (but into a part standing apart, as today), no thread in sight, over the sewing only along the satin under it (RULE);
-//   f.2 no zero reachable: today's route, exactly (the fallback);
+//   f.2 no zero reachable: the brother's route when better than today's in every number (in sight, over, trims, jumps;
+//       rev 2226), else today's route, exactly (the fallback);
 //   f.3 never worse than today's (the net's verdict, as «Ottimizza disegno»);
 //   f.4 the same shapes, cuts, lines, corner types and contour underlays, and every column of today's sewn whole
 //       (b's «manca» check, points found again within 0.6 mm): the columns may be sewn in more passes (16/12: the
@@ -29,6 +30,7 @@ import { runCommand } from "../core/commands";
 import { readProject } from "../format/read";
 import { measurePlan, unsewn } from "../optimizer/planMeasure";
 import { overAlong, runsAlong, wayUnder } from "../optimizer/nelVerso";
+import { TOUCH } from "../optimizer/gruppo";
 import { netSide, neverWorse, type NetSide } from "../optimizer/maiPeggio";
 import { planWith } from "../optimizer/stradaAEngine";
 import { machineOf, overMaxOf } from "../optimizer/doc";
@@ -138,6 +140,13 @@ const measure = (d: StitchDocument, rule: Rule = RULE): Measure => {
   const o = overAlong(objects, plan, m, n, rule.along);
   return { ...n, along: o.overAlong, other: o.other };
 };
+/** Rev 2226 (Signor Poletti): the numbers a route is weighed by, in sight (the over along out of it), over not along,
+ *  trims, jumps; better: none worse (beyond ZERO), one at least better. */
+const numbers = (n: Measure) => [Math.max(0, n.sight - n.along), n.other, n.trims, n.jumps];
+const betterThan = (was: Measure, now: Measure) => {
+  const a = numbers(was), b = numbers(now);
+  return b.every((v, k) => v <= a[k] + ZERO) && b.some((v, k) => v < a[k] - ZERO);
+};
 /** The rule of zero; `jumps`: the jumps allowed (into the parts standing apart, as today). */
 /** `spare` (rev 2224): the trims allowed besides the last, one for each crossing no piece can hide (spareTrims). The
  *  over along the stitches is in sight for the metro (over columns sewn), allowed: it is taken out of it (as r's
@@ -155,7 +164,6 @@ const zeroOk = (n: Measure, jumps: number, spare = 0, rule: Rule = RULE) =>
  * chain of such: then a move between them can go under a piece; between columns apart it crosses bare fabric. The dot of
  * the «i» stands apart: the way to it may be a trim (or a jump, as today).
  */
-const TOUCH = 0.2; // mm, as r's groupParts and b's metro edge
 const spareTrims = (d: StitchDocument): number => {
   const cols = alone(d).filter((o) => o.stitch.type === "satin");
   const ring = (o: DesignObject) => [...o.paths[0].nodes.map((x) => x.p), ...[...o.paths[1].nodes].reverse().map((x) => x.p)] as [number, number][];
@@ -259,8 +267,13 @@ for (const b of benches) {
   const spare = spareTrims(today);
   if (spare) console.log(`     ${b.name}: ${spare} rasafili di riserva ammessi`);
   const zero = zeroOk(now, jumps, spare);
-  check(zero, `f.1 ${b.name}: the rule of zero inside the group (${show(now)})`);
-  check(zero || route(mine) === route(today), `f.2 ${b.name}: no zero reached: today's route, exactly`);
+  // rev 2226: zero is the aim; a route not at zero but better than today's in every number is taken, not an error
+  const taken = route(mine) !== route(today);
+  const better = betterThan(was, now);
+  if (!zero && taken) console.log(`     ${b.name}: non a zero, preso (${show(was)} → ${show(now)})`);
+  check(zero || (taken && better), `f.1 ${b.name}: the rule of zero inside the group, or better than today's in every number (${show(now)})`);
+  check(zero || better || route(mine) === route(today), `f.2 ${b.name}: not at zero and not better: today's route, exactly`);
+  check(!taken || zero || better, `f.2 ${b.name}: a route not at zero taken only when better than today's in every number`);
   check(neverWorse(was, now).why !== "worse", `f.3 ${b.name}: never worse than today's (${neverWorse(was, now).why})`);
   check(allSewn(today, mine), `f.4 ${b.name}: every column of today's sewn whole`);
   check(record(mine) === record(today), `f.4 ${b.name}: the same record: cuts, lines, start, end, overlap, laps, corners`);

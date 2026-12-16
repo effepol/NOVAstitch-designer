@@ -13,12 +13,12 @@
 // (brotherWatch, from install.ts). In Node (tests, bench) brotherDoc runs sync with an engine at hand.
 
 import { FLAG, type DesignObject, type SplitGroup, type StitchDocument, type Vec2 } from "../../types";
-import { groupRoute } from "../optimizer/gruppo";
+import { BIG, groupRoute, type GroupMeasure } from "../optimizer/gruppo";
+import { ZERO_TOL } from "../optimizer/pezziInteri";
 import { measurePlan } from "../optimizer/planMeasure";
 import { netSide, type NetSide } from "../optimizer/maiPeggio";
 import { planWith, type StradaAEngine } from "../optimizer/stradaAEngine";
 import { machineOf, overMaxOf } from "../optimizer/doc";
-import { regionsOf } from "./split";
 import "./texts";
 
 let on = true;
@@ -46,6 +46,21 @@ const lastPoint = (o: DesignObject): Vec2 | undefined => {
   return n && n.length ? (n[n.length - 1].p as Vec2) : undefined;
 };
 
+/** Contract rev 2224: the time the brother may take, 1 s on a typical group, 5 s on a big one (more than BIG columns). */
+export const ceilingOf = (columns: number): number => (columns > BIG ? 5000 : 1000);
+
+/**
+ * Rev 2226 (Signor Poletti): the numbers a route is weighed by: thread in sight (the over along the satin out of it),
+ * over the sewing not along, trims, jumps.
+ */
+export const brotherNumbers = (n: GroupMeasure): number[] => [Math.max(0, n.sight - n.overAlong), n.other, n.trims, n.jumps];
+
+/** Rev 2226: `now` better than `was` in every number: none worse (beyond ZERO_TOL), at least one better. */
+export function betterEverywhere(was: GroupMeasure, now: GroupMeasure): boolean {
+  const a = brotherNumbers(was), b = brotherNumbers(now);
+  return b.every((v, k) => v <= a[k] + ZERO_TOL) && b.some((v, k) => v < a[k] - ZERO_TOL);
+}
+
 /** Whether the group's objects, sewn alone on the real plan, end with the needle at `e` (within 0.05 mm). */
 function endsAt(doc: StitchDocument, objects: DesignObject[], e: Vec2, eng: StradaAEngine): boolean {
   const plan = planWith(eng, { ...doc, objects });
@@ -63,15 +78,15 @@ export function groupMeasure(doc: StitchDocument, objects: DesignObject[], eng: 
 }
 
 /**
- * The group `groupId` of `doc` with the brother's route, or null: today's stays (a shape of more parts, no route at
- * zero, or one worse than today's). The doc is the one today's making gave; only the group's objects and its record's
- * ids change.
+ * The group `groupId` of `doc` with the brother's route, or null: today's stays (no route at
+ * zero and not better than today's in every number, or beyond the time ceiling: `ceiling` ms, absent ceilingOf). The
+ * doc is the one today's making gave; only the group's objects and its record's ids change.
  */
-export function brotherDoc(doc: StitchDocument, groupId: string, eng: StradaAEngine, search = BROTHER_SEARCH): StitchDocument | null {
+export function brotherDoc(doc: StitchDocument, groupId: string, eng: StradaAEngine, search = BROTHER_SEARCH, ceiling?: number): StitchDocument | null {
   const g = doc.nova?.splitGroups?.find((x) => x.id === groupId);
   if (!g) return null;
-  // a shape of more parts (the dot of the «i»): each part has its own underlay and a jump between; not yet
-  if (regionsOf(g.source).length > 1) return null;
+  // a shape of more parts (the tribals, the dot of the «i»): groupRoute's spare trims between parts apart (rev 2224);
+  // the contour underlays all sewn first, as today (each before its part: asked of r)
   const today = objectsOf(doc, g);
   const under = new Set(g.contourUnderlayIds ?? []);
   const underlays = today.filter((o) => under.has(o.id));
@@ -84,10 +99,11 @@ export function brotherDoc(doc: StitchDocument, groupId: string, eng: StradaAEng
   const end = last.stitch.type !== "satin" ? lastPoint(last) : (g.end ?? undefined);
   const alone: StitchDocument = { ...doc, objects: today };
   // strada A limited to the group (module r's groupRoute, rev 2222–2224): at most 2 visits a column, entry and exit
-  // where they suit, over the sewing only along the satin under it, a spare trim only between parts apart; null when
-  // no route keeps to the rule of zero or is worse than today's
-  const r = groupRoute(alone, pieces.map((o) => o.id), eng, { ...(start ? { start } : {}), ...(end ? { end } : {}), ...search, before: today, fixed: underlays });
-  if (!r || !r.zero) return null;
+  // where they suit, over the sewing along the satin under it, a spare trim only between parts apart. Taken at zero, or
+  // (rev 2226) not at zero but better than today's in every number; else, or beyond the time ceiling, today's stays
+  const r = groupRoute(alone, pieces.map((o) => o.id), eng, { ...(start ? { start } : {}), ...(end ? { end } : {}), ...search, before: today, fixed: underlays, always: true });
+  if (!r || r.ms > (ceiling ?? ceilingOf(pieces.length))) return null;
+  if (!r.zero && !betterEverywhere(r.before, r.measure)) return null;
   // the group made again: the underlays first (as today), then the route's passages and visits; inside the group the
   // thread is never cut but where a spare trim is (the route's own objects say so); after the last one Filum decides
   const made: DesignObject[] = [...underlays.map((o) => ({ ...o, link: "join" as const })), ...r.objects];
