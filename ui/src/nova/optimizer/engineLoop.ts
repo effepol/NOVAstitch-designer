@@ -29,9 +29,8 @@ export interface EngineOutcome {
   tries: number;
 }
 
-/** Stitch length of a passage between separate shapes, and inside one (contract rev 1900). */
+/** Stitch length of a passage between separate shapes (contract rev 1900; inside one, 2 mm, was never used: rev 2191). */
 export const STITCH_BETWEEN = 2.5;
-export const STITCH_INSIDE = 2;
 
 const TOL = 0.05;
 
