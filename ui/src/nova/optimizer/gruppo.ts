@@ -43,6 +43,8 @@ export interface GroupRouteParams {
   along?: AlongRule | null;
   /** The columns' real cover (the trifilo of the engine's top stitches) in the model, as optimizeDesignA's realCover. */
   realCover?: boolean;
+  /** The map: reduced (true) or full (false); absent: reduced first, then full (a big group: full only). */
+  reduced?: boolean;
   /** Answer even when the route does not keep to the rule of zero or is worse (`zero` false): for the bench and the
    *  diagnosis. Absent: null then. */
   always?: boolean;
@@ -68,6 +70,9 @@ export interface GroupRouteResult {
   /** The calculation (ms). */
   ms: number;
 }
+
+/** Contract rev 2224 (m): a group with more satin columns than this is big (5 s, not 1 s). */
+export const BIG = 10;
 
 export type GroupMeasure = NetSide & OverAlong;
 
@@ -114,7 +119,10 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
   // between a column's end and a neighbour's middle the reduced map has not), at most `passes` visits all the same
   type Try = { objects: DesignObject[]; measure: GroupMeasure; zero: boolean; key: number[] };
   let best: Try | null = null;
-  for (const reduced of (p as { reduced?: boolean }).reduced === undefined ? [true, false] : [(p as { reduced?: boolean }).reduced!]) {
+  // a big group (more than BIG columns, m rev 2224: the tribals) the full map only, within the time for big groups
+  const satins = pieces.filter((o) => o.stitch.type === "satin").length;
+  const maps = p.reduced !== undefined ? [p.reduced] : satins > BIG ? [false] : [true, false];
+  for (const reduced of maps) {
     const r = optimizeDesignA(gd, {
       centreOf, planOf, sparse: false, reduced, passes, rowEnds: true,
       start: p.start, end: p.end, ...(rule ? { along: rule } : {}), ...(p.realCover ? { realCover: true } : {}), ...(p.overMax !== undefined ? { over: p.overMax } : {}),

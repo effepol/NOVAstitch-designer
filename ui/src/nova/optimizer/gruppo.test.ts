@@ -1,0 +1,90 @@
+// Module r for module m (contract rev 2221–2224, m's «fratello minore»): strada A on a group, strada P.
+// - gr.1 a «T» (the stem's top inside the bar): every column sewn, at most `passes` visits each, the rule of zero with
+//   P on the real plan, not worse than as drawn; the objects made again from visits and links (visitObjects) measure the same;
+// - gr.2 start and end are constraints: the first passage begins at the start (or the first visit), the last visit ends
+//   at the end;
+// - gr.3 an «H» (two posts, a bar between them 2 mm under their tops): from one post's foot to the other's, every
+//   column, no more than 2 visits each, at zero;
+// - gr.4 two columns 6 mm apart: no route at zero (null; with `always` the answer, zero false);
+// - gr.5 nelVerso (b's metro, m's judge): a run along the stitches of the satin under it, or 15° off, is along;
+//   25° or across is not; off the satin it is not; a passage is split where the run turns back;
+// - gr.6 zeroAlong: the over along is taken out of the sight (planMeasure's sight holds the over), the rest of the over
+//   (`other`) is not allowed;
+// - gr.7 `along: null`: no over at all allowed (every over is `other`).
+
+import { check, done } from "../core/testkit";
+import type { DesignObject, StitchDocument, Vec2 } from "../../types";
+import { emptyDoc } from "../../store";
+import { satin } from "../font-creator/fontkit";
+import { StitchEngine } from "../../wasm/pkg/filum_wasm";
+import type { StradaAEngine } from "./stradaAEngine";
+import { groupRoute, visitObjects, zeroAlong, type GroupMeasure } from "./gruppo";
+import { runsAlong, wayUnder } from "./nelVerso";
+import { planWith } from "./stradaAEngine";
+import { measurePlan } from "./planMeasure";
+import { netSide } from "./maiPeggio";
+
+const eng = new StitchEngine() as unknown as StradaAEngine;
+const d2 = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const docOf = (objects: DesignObject[]): StitchDocument => ({ ...emptyDoc(), objects: objects.map((o) => ({ ...o, thread: emptyDoc().threads[0]?.id ?? o.thread })) });
+const perColumn = (vs: { id: string }[]) => Math.max(0, ...[...vs.reduce((m, v) => m.set(v.id, (m.get(v.id) ?? 0) + 1), new Map<string, number>()).values()]);
+const line = (r: { measure: GroupMeasure } | null) => (r ? `trims ${r.measure.trims}, jumps ${r.measure.jumps}, sight ${r.measure.sight.toFixed(2)}, along ${r.measure.overAlong.toFixed(2)}, other ${r.measure.other.toFixed(2)}` : "null");
+
+const stem = satin("stem", 5, 0, 5, 10, 2), bar = satin("bar", 0, 10, 10, 10, 2);
+const T = docOf([stem, bar]);
+
+// gr.1
+{
+  const r = groupRoute(T, ["stem", "bar"], eng);
+  check(!!r && new Set(r.visits.map((v) => v.id)).size === 2 && perColumn(r.visits) <= 2, `gr.1 every column, at most 2 visits each (${r?.visits.map((v) => v.id).join(" ")})`);
+  check(!!r && r.zero && zeroAlong(r.measure), `gr.1 the rule of zero with P on the real plan (${line(r)})`);
+  if (r) {
+    const again = visitObjects(T, r.visits, r.links), m = netSide(measurePlan(again, planWith(eng, { ...T, objects: again }), { overMax: 1, sewThrough: 7 }));
+    check(m.trims === r.measure.trims && Math.abs(m.sight - r.measure.sight) < 0.05, `gr.1 visitObjects: the same measure (trims ${m.trims}, sight ${m.sight.toFixed(2)})`);
+  }
+}
+
+// gr.2
+for (const [start, end] of [[[5, 0], [10, 10]], [[5, 0], [0, 10]], [[0, 10], [5, 0]]] as [Vec2, Vec2][]) {
+  const r = groupRoute(T, ["stem", "bar"], eng, { start, end });
+  const first = r?.links[0]?.[0]?.[0] ?? r?.visits[0]?.from, last = r?.visits[r.visits.length - 1]?.to;
+  check(!!r && !!first && !!last && d2(first, start) < 0.6 && d2(last, end) < 0.6 && r.zero, `gr.2 from ${start} to ${end}: begins at the start, ends at the end, at zero (${first?.map((x) => x.toFixed(2))} … ${last?.map((x) => x.toFixed(2))}; ${line(r)})`);
+}
+
+// gr.3
+{
+  const H = docOf([satin("left", 0, 0, 0, 12, 2), satin("right", 10, 0, 10, 12, 2), satin("cross", 0, 6, 10, 6, 2)]);
+  const r = groupRoute(H, ["left", "right", "cross"], eng, { start: [0, 0], end: [10, 0] });
+  check(!!r && new Set(r.visits.map((v) => v.id)).size === 3 && perColumn(r.visits) <= 2 && r.zero, `gr.3 «H» foot to foot: every column, at most 2 visits, at zero (${r?.visits.map((v) => v.id).join(" ")}; ${line(r)})`);
+}
+
+// gr.4
+{
+  const far = docOf([satin("a", 0, 0, 0, 10, 2), satin("b", 6, 0, 6, 10, 2)]);
+  check(groupRoute(far, ["a", "b"], eng) === null, "gr.4 two columns 6 mm apart: null");
+  const r = groupRoute(far, ["a", "b"], eng, { always: true });
+  check(!!r && !r.zero, `gr.4 with always: the answer, zero false (${line(r)})`);
+}
+
+// gr.5: the satin's stitches across a column along x (rungs along y), a stitch there and back every 0.4 mm
+{
+  const st: number[][] = [];
+  for (let k = 0; k <= 25; k++) st.push(k % 2 ? [k * 0.4, 2, k * 0.4 + 0.4, -2, 0] : [k * 0.4, -2, k * 0.4 + 0.4, 2, 0]);
+  const way = wayUnder(st);
+  const tilt = (deg: number): [Vec2, Vec2][] => { const a = (deg * Math.PI) / 180; return [[[5 - 1.5 * Math.sin(a), -1.5 * Math.cos(a)], [5 + 1.5 * Math.sin(a), 1.5 * Math.cos(a)]]]; };
+  check(runsAlong(tilt(0), way, 20) && runsAlong(tilt(15), way, 20), "gr.5 along the stitches, or 15° off them: along");
+  check(!runsAlong(tilt(25), way, 20) && !runsAlong(tilt(90), way, 20), "gr.5 25° off, or across: not along");
+  check(!runsAlong([[[30, 0], [30, 1]]], way, 20), "gr.5 off the satin: not along");
+}
+
+// gr.6, gr.7
+{
+  const n = { trims: 1, jumps: 0, sight: 3, pieces: 0, piecesLen: 0, overOk: 3, fillPieces: 0, fillPiecesLen: 0, sparse: 0, cutTravel: 0 };
+  check(zeroAlong({ ...n, overAlong: 3, overAlongPieces: 1, other: 0 }), "gr.6 the sight all over along: at zero");
+  check(!zeroAlong({ ...n, overAlong: 2.5, overAlongPieces: 1, other: 0.5 }), "gr.6 half a mm of the over not along: not at zero");
+  check(!zeroAlong({ ...n, sight: 3.5, overAlong: 3, overAlongPieces: 1, other: 0 }), "gr.6 half a mm in sight besides the over along: not at zero");
+  const r = groupRoute(T, ["stem", "bar"], eng, { along: null, always: true });
+  check(!!r && r.measure.overAlong === 0 && Math.abs(r.measure.other - (r.measure.piecesLen + r.measure.overOk)) < 1e-9 + (r.measure.pieces ? 1 : 0), `gr.7 along null: every over is other (${line(r)})`);
+}
+
+done("gruppo");
