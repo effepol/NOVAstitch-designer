@@ -27,7 +27,7 @@ if (!p || p.blocked.length) throw new Error("the tribal «sua»: not made");
 const cotton = p.doc;
 const rec = (d: StitchDocument): SplitGroup => d.nova!.splitGroups![0];
 const withRecord = (d: StitchDocument, change: (g: SplitGroup) => SplitGroup): StitchDocument => ({ ...d, nova: { ...d.nova!, splitGroups: [change(rec(d))] } });
-const withoutField = (d: StitchDocument) => withRecord(d, ({ contourUnderlayId: _x, ...g }) => (void _x, g));
+const withoutField = (d: StitchDocument) => withRecord(d, ({ contourUnderlayId: _x, contourUnderlayIds: _y, ...g }) => (void _x, void _y, g));
 const U = cotton.objects[0].id;
 const kept = (d: StitchDocument) => { const { links, underlays } = linksOf(d); return underlays.has(U) && !links.has(U); };
 const remade = (d: StitchDocument) => { const { links, underlays } = linksOf(d); return links.has(U) && !underlays.has(U); };
@@ -44,7 +44,7 @@ check(cotton.objects[0].stitch.type === "running" && rec(cotton).contourUnderlay
 for (const fabric of ["cotton", "fleece", "knit", "silk"] as const) check(kept({ ...cotton, fabric }), `with the field, ${fabric}: the group's contour underlay is kept, not made again`);
 check(kept(byHand(cotton)), "with the field, a contour underlay set by hand on the satins: kept");
 // a field naming an object the design does not have: no underlay, the first object is one of the links as any other
-check(remade(withRecord(cotton, (g) => ({ ...g, contourUnderlayId: "nobody" }))), "a field naming no object: no underlay, the first object a link");
+check(remade(withRecord(cotton, ({ contourUnderlayIds: _y, ...g }) => (void _y, { ...g, contourUnderlayId: "nobody" }))), "a field naming no object: no underlay, the first object a link");
 // without the field (a file from before): as before
 check(kept(withoutField(cotton)) && kept(withoutField({ ...cotton, fabric: "polyester" })), "without the field, cotton or polyester (the threshold it was made with): kept, as before");
 check(remade(withoutField({ ...cotton, fabric: "fleece" })) && remade(withoutField(byHand(cotton))), "without the field, fleece or by hand: a link, as before (rev 2149)");

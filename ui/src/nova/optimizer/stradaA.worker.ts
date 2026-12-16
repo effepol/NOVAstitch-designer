@@ -14,7 +14,9 @@ const ready = init().then(() => {
 self.onmessage = async (e: MessageEvent<{ doc: StitchDocument; params: StradaAParams }>) => {
   try {
     await ready;
-    self.postMessage(stradaAAnswer(eng!, e.data));
+    // rev 2209: the progress as messages of their own, { progress }, without «ok»; the answer stays as it was
+    const params: StradaAParams = { ...e.data.params, onProgress: (progress) => self.postMessage({ progress }) };
+    self.postMessage(stradaAAnswer(eng!, { doc: e.data.doc, params }));
   } catch (err) {
     self.postMessage({ ok: false, error: err instanceof Error ? err.message : String(err) });
   }

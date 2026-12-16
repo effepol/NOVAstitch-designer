@@ -314,6 +314,11 @@ export interface RouteItem {
   w?: number;
   /** The rail point the satin just sewn ends on, where this move starts (the model's choice: the rail facing the move). */
   exit?: Vec2;
+  /** Rev 2193–2194 (case 20): a way along a line of the same thread, sewn by the engine in that line's holes (Object.along). */
+  along?: { line: string; from: Vec2; to: Vec2 };
+  /** Rev 2166–2168: a 3D piece («line») that ends at the head it was entered from: the sparse satin back over it to
+   *  the other head follows it (a copy «-rzN», span.sparse). */
+  back?: boolean;
 }
 
 export interface Route {
@@ -345,6 +350,8 @@ export interface Passage {
   line: Vec2[];
   why: "hidden" | "sight" | "covered" | "gap" | "trim";
   items: number[];
+  /** Rev 2193–2194: sewn in the holes of a line (Object.along); never merged with the passages next to it. */
+  along?: { line: string; from: Vec2; to: Vec2 };
 }
 
 /** A fill sewn whole (rev 1922), entered at S and left at E; `free`: S, E not set (the engine's own). */
@@ -427,6 +434,7 @@ export function translate(doc: StitchDocument, R: Route, centres: Centres = cent
     if (
       last?.type === "passage" &&
       last.why === why &&
+      !last.along &&
       d(last.line[last.line.length - 1], l[0]) < 0.01
     ) {
       append(last.line, l.slice(1));
@@ -497,6 +505,15 @@ export function translate(doc: StitchDocument, R: Route, centres: Centres = cent
       close();
       const k = doc.objects.findIndex((o) => o.id === it.id);
       if (k < 0) { unplaced.push(i); return; }
+      if ((doc.objects[k].stitch.type as string) === "layered3d") {
+        // rev 2166–2168: a 3D piece, whole, entered from the head l[0]; one that ends there leaves by the other head
+        // with the sparse satin back over it
+        gapTo(l[0]);
+        steps.push({ type: "line", k, start: l[0], items: [i] });
+        if (it.back) steps.push({ type: "sparse", k, from: l[0], to: l[l.length - 1], items: [] });
+        pos = l[l.length - 1];
+        return;
+      }
       // PR 4: a manual line is never a ring (the engine does not close it)
       const ring = !!doc.objects[k].paths[0]?.closed && (doc.objects[k].stitch.type as string) !== "manual";
       if (ring && plen(l) > 0.01) pushPassage(l, "hidden", i);
@@ -584,6 +601,13 @@ export function translate(doc: StitchDocument, R: Route, centres: Centres = cent
         );
         return;
       }
+    }
+    if (it.along) {
+      // rev 2193–2194: a passage of its own, in the line's holes
+      gapTo(l[0]);
+      steps.push({ type: "passage", line: [...l], why: "covered", items: [i], along: it.along });
+      pos = l[l.length - 1];
+      return;
     }
     pushPassage(l, it.kind === "satin" ? "hidden" : it.kind, i);
   });
@@ -817,6 +841,18 @@ export function isPlainRunning(o: DesignObject): boolean {
     !(s.lengthPattern ?? []).length && !s.randomLength && !s.cutworkNeedle && s.length > 0;
 }
 
+/** The stitch of the passages the route writes (rev 2081): the design's first plain straight stitch, else the base. */
+export function passageStitch(objects: readonly DesignObject[]): DesignObject["stitch"] {
+  const plain = objects.find(isPlainRunning);
+  return plain ? plain.stitch : (defaultStitch("running") as DesignObject["stitch"]);
+}
+
+/** The length of a passage's stitches (mm), as the engine sews the passage written with passageStitch (rev 2081, 2191). */
+export function passageLength(objects: readonly DesignObject[]): number {
+  const s = passageStitch(objects);
+  return s.type === "running" ? s.length : 2.5;
+}
+
 function objectsOf<T extends DesignObject>(
   doc: StitchDocument,
   t: Translation,
@@ -825,7 +861,6 @@ function objectsOf<T extends DesignObject>(
   fromRow = false,
   centres: Centres = centre,
 ): (T | DesignObject)[] {
-  const plainRunning = doc.objects.find(isPlainRunning);
   const out: (T | DesignObject)[] = [];
   let lastText: DesignObject | null = null;
   let nv = 0;
@@ -884,6 +919,19 @@ function objectsOf<T extends DesignObject>(
       // the passages after it are of its thread (they copy the last object sewn: before, the design's first satin, another
       // colour's in bandiera 17 and 18)
       lastText = o;
+      if ((o.stitch.type as string) === "layered3d") {
+        // rev 2166–2168: the 3D piece as drawn, entered from the head the route chose, given to the engine as its S
+        // (module 0's PR B: the head nearest the S, the hidden entry from it). Point b: on the bench the same plan as
+        // leaving the head to the engine (where the thread arrives); the S kept because the head is then in the file,
+        // whatever the needle's place (after a trim, a colour change, a plan made again)
+        out.push({ ...o, start: s.start, end: undefined, link: "join" });
+        if (cut) { const k = out.length - 1; const v = out[k]; out[k] = { ...v, ties: v.ties === "end" || v.ties === "both" ? "both" : "start" }; }
+        cut = false;
+        userCutOpen = false;
+        if (userCut(s)) (endsThread(), (cut = true), (userCutOpen = true));
+        prev = s;
+        continue;
+      }
       const path = o.paths[0];
       let nodes = path.nodes;
       // PR 4: a manual line: its nodes, turned when it is sewn from its last; no S and E (the engine sews it node by node)
@@ -939,7 +987,8 @@ function objectsOf<T extends DesignObject>(
     if (s.type === "fill") {
       // the fill as it is (rows, angle, density, underlay), only its S and E where the route enters and leaves it
       const o = doc.objects[s.k];
-      out.push({ ...o, start: s.free[0] ? o.start : s.S, end: s.free[1] ? o.end : s.E, link: "join" });
+      // PR 5: the user's S and E are not kept, at a free end either (the engine's own there)
+      out.push({ ...o, start: s.free[0] ? undefined : s.S, end: s.free[1] ? undefined : s.E, link: "join" });
       if (cut) {
         const k = out.length - 1;
         const v = out[k];
@@ -983,7 +1032,7 @@ function objectsOf<T extends DesignObject>(
         // a passage is a running object (contract rev 1888). Rev 2078/2081 (Signor Poletti): always plain straight stitch,
         // one pass, with the stitch length of the design's first PLAIN running, else the base (2.5 mm); never a triple,
         // ripple or motif copied (bandiera 18: every passage of 2.0 mm was 3.83 mm in sight over the field)
-        stitch: plainRunning ? plainRunning.stitch : defaultStitch("running"),
+        stitch: passageStitch(doc.objects),
         paths: [{ closed: false, nodes: line(s).map((p) => ({ p })) }],
         start: undefined,
         end: undefined,
@@ -995,6 +1044,8 @@ function objectsOf<T extends DesignObject>(
         ties: "none",
         lock: undefined,
         link: "join",
+        // rev 2193–2194: sewn by the engine in the holes of its line
+        ...(s.type === "passage" && s.along ? { along: s.along } : {}),
       });
       if (cut) out[out.length - 1] = { ...out[out.length - 1], ties: "start" };
       cut = false;

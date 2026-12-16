@@ -3,6 +3,8 @@
 // the way of the links between two pieces goes through the contact as the rule before 08/12 put it.
 // On the tribal shape, every link of the three groups has the length main gave before (b52d176):
 // with the way through the new contact point, two links a group went round a corner, 1.5 to 3.4 mm longer.
+// The contour underlay (#0) is the one exception: since rev 2187 (#409) it also goes round the
+// shape's holes, so it is longer; its length is checked on its own (UNDERLAY), the links one by one.
 
 import { check, done } from "../core/testkit";
 import { emptyDoc } from "../../store";
@@ -22,6 +24,8 @@ const len = (o: DesignObject) => {
 };
 
 // the contour underlay first, then the links in the order they are sewn (mm, as main gave them)
+/** The contour underlay with the holes (rev 2187, #409): the same on the three groups (same shape). */
+const UNDERLAY = 678.933;
 const BEFORE: Record<keyof Omit<typeof T, "paths">, number[]> = {
   sua: [601.44, 4.49, 31.3, 6.42, 3.83, 31.43, 49.08, 52.78, 2.33, 70.42, 53.83, 9.12, 24.58, 22.63, 15.87, 5.57, 21.96],
   sinistra: [601.44, 4.49, 31.3, 6.42, 3.83, 31.43, 49.08, 52.78, 2.33, 39.79, 30.21, 21.65, 16.25, 4.89, 49.34, 34.22, 6.65, 20.83, 3.92],
@@ -39,7 +43,9 @@ for (const name of ["sua", "sinistra", "destra"] as const) {
   check(!!p && !p.blocked.length, `tribal «${name}»: the group is made`);
   if (!p) continue;
   const links = p.doc.objects.filter((o) => o.stitch.type !== "satin").map(len);
-  const want = BEFORE[name];
+  // the underlay: before 08/12 601.44 mm round the outside; now also round the holes
+  check(Math.abs(links[0] - UNDERLAY) <= 0.006 && links[0] > BEFORE[name][0], `tribal «${name}»: the contour underlay also goes round the holes (${links[0].toFixed(2)} mm, ${BEFORE[name][0]} round the outside only)`);
+  const want = BEFORE[name].map((l, k) => (k === 0 ? UNDERLAY : l));
   const off = links.map((l, k) => (Math.abs(l - (want[k] ?? -1)) > 0.006 ? `#${k} ${l.toFixed(2)} (before ${want[k]})` : null)).filter(Boolean);
   check(links.length === want.length && !off.length, `tribal «${name}»: ${links.length} links, each as long as before 08/12 ${off.length ? JSON.stringify(off) : ""}`);
 
