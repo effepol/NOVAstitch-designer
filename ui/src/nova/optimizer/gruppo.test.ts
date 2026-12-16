@@ -11,7 +11,8 @@
 //   25° or across is not; off the satin it is not; a passage is split where the run turns back;
 // - gr.6 zeroAlong: the over along is taken out of the sight (planMeasure's sight holds the over), the rest of the over
 //   (`other`) is not allowed;
-// - gr.7 `along: null`: no over at all allowed (every over is `other`).
+// - gr.7 `along: null`: no over at all allowed (every over is `other`);
+// - gr.8 rev 2226: the answer even when not at zero (zero false), the passages across listed by length.
 
 import { check, done } from "../core/testkit";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
@@ -85,12 +86,20 @@ for (const [start, end] of [[[5, 0], [10, 10]], [[5, 0], [0, 10]], [[0, 10], [5,
 
 // gr.6, gr.7
 {
-  const n = { trims: 1, jumps: 0, sight: 3, pieces: 0, piecesLen: 0, overOk: 3, fillPieces: 0, fillPiecesLen: 0, sparse: 0, cutTravel: 0 };
+  const n = { trims: 1, jumps: 0, sight: 3, pieces: 0, piecesLen: 0, overOk: 3, fillPieces: 0, fillPiecesLen: 0, sparse: 0, cutTravel: 0, across: [] as number[] };
   check(zeroAlong({ ...n, overAlong: 3, overAlongPieces: 1, other: 0 }), "gr.6 the sight all over along: at zero");
   check(!zeroAlong({ ...n, overAlong: 2.5, overAlongPieces: 1, other: 0.5 }), "gr.6 half a mm of the over not along: not at zero");
   check(!zeroAlong({ ...n, sight: 3.5, overAlong: 3, overAlongPieces: 1, other: 0 }), "gr.6 half a mm in sight besides the over along: not at zero");
   const r = groupRoute(T, ["stem", "bar"], eng, { along: null, always: true });
   check(!!r && r.measure.overAlong === 0 && Math.abs(r.measure.other - (r.measure.piecesLen + r.measure.overOk)) < 1e-9 + (r.measure.pieces ? 1 : 0), `gr.7 along null: every over is other (${line(r)})`);
+}
+
+// gr.8 (rev 2226): the answer even when not at zero, with its measures; the passages across listed by length
+{
+  const H = docOf([satin("left", 0, 0, 0, 12, 2), satin("right", 10, 0, 10, 12, 2), satin("cross", 0, 6, 10, 6, 2)]);
+  const r = groupRoute(H, ["left", "right", "cross"], eng, { start: [0, 0], end: [10, 0], passes: 1 });
+  check(!!r && !r.zero && r.visits.length >= 3 && Array.isArray(r.measure.across), `gr.8 «H» with one visit a column (no route at zero): the answer, zero false (${line(r)}; across ${JSON.stringify(r?.measure.across.map((x) => +x.toFixed(2)))})`);
+  check(!!r && r.measure.across.every((x, i, a) => x > 0 && (i === 0 || a[i - 1] >= x)), "gr.8 the passages across, each its length, longest first");
 }
 
 done("gruppo");

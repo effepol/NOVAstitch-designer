@@ -5,8 +5,8 @@
 // - A column's free end where the engine really starts (ends) sewing it (rowEnds): at a pointed end the top stitches
 //   start inside the rails.
 // - `start` and `end` are constraints (the user's E: the route adapts): the route begins at `start` and ends at `end`.
-// - The rule of zero, hard: a route with a trim (but the last), a jump, thread in sight or over the sewing (but along
-//   the satin under it, strada P: nelVerso.ts) is no answer;
+// - The rule of zero: no trim (but the last and the spare ones), no jump, no thread in sight, no over the sewing (but
+//   along the satin under it, strada P: nelVerso.ts); the answer given at zero or not (`zero`, rev 2226);
 //   on the engine's real plan of the group alone (`fixed` first), within ZERO_TOL. Then never worse than `before`.
 // - The answer: the visits (column, from, to), the links before each visit, the objects as «Ottimizza disegno» makes
 //   them, and the two measures. visitObjects makes the objects again from visits and links.
@@ -45,8 +45,7 @@ export interface GroupRouteParams {
   realCover?: boolean;
   /** The map: reduced (true) or full (false); absent: reduced first, then full (a big group: full only). */
   reduced?: boolean;
-  /** Answer even when the route does not keep to the rule of zero or is worse (`zero` false): for the bench and the
-   *  diagnosis. Absent: null then. */
+  /** Rev 2226: the answer is always given (`zero` tells whether it keeps to the rule); kept for the callers of before. */
   always?: boolean;
 }
 
@@ -65,7 +64,7 @@ export interface GroupRouteResult {
   measure: GroupMeasure;
   /** The reference, the same way. */
   before: GroupMeasure;
-  /** The rule of zero kept and not worse than `before` (always true without `always`). */
+  /** The rule of zero kept and not worse than `before`. */
   zero: boolean;
   /**
    * Rev 2224 (Signor Poletti): the trims beyond the last, each where a crossing between two columns cannot be hidden
@@ -132,8 +131,8 @@ const isVisit = (o: DesignObject): o is DesignObject & { visitOf: string; span: 
 const isPassage = (o: DesignObject) => /-rp\d+$/.test(o.id) && o.stitch.type === "running";
 
 /**
- * Strada A on the group `ids` of `doc` (its columns; one thread), at most `passes` visits per column. Null when no
- * candidate keeps to the rule of zero and is not worse than `before`.
+ * Strada A on the group `ids` of `doc` (its columns; one thread), at most `passes` visits per column. The best route
+ * found, at zero or not (`zero`, rev 2226); null only when `ids` are not all in `doc`.
  */
 export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: StradaAEngine, p: GroupRouteParams = {}): GroupRouteResult | null {
   const t0 = Date.now();
@@ -154,7 +153,7 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
   const limits = { overMax: p.overMax ?? overMaxOf(doc), sewThrough: machineOf(doc).sewThrough, bySeg: true };
   const measureOf = (objs: DesignObject[]): GroupMeasure => {
     const plan = planWith(eng, { ...doc, objects: objs }), m = measurePlan(objs, plan, limits), n = netSide(m);
-    return { ...n, ...(rule ? overAlong(objs, plan, m, n, rule) : { overAlong: 0, overAlongPieces: 0, other: n.piecesLen + n.overOk + (n.pieces ? 1 : 0) }) };
+    return { ...n, ...(rule ? overAlong(objs, plan, m, n, rule) : { overAlong: 0, overAlongPieces: 0, other: n.piecesLen + n.overOk + (n.pieces ? 1 : 0), across: [] }) };
   };
   let before: GroupMeasure | null = null;
   const beforeOf = () => (before ??= measureOf(p.before ?? [...fixed, ...pieces]));
@@ -186,7 +185,8 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
     if (!best || (i >= 0 && key[i] < best.key[i])) best = { objects, measure, zero, key, spare };
     if (zero) break;
   }
-  if (!best || (!best.zero && !p.always)) return null;
+  // rev 2226: the answer even when not at zero, with its measures (m takes it when better than today)
+  if (!best) return null;
   const { visits, links } = readVisits(best.objects);
   return { visits, links, objects: best.objects, measure: best.measure, before: beforeOf(), zero: best.zero, spareTrims: best.spare, ms: Date.now() - t0 };
 }
