@@ -6,7 +6,8 @@
 // t.4 nothing else is written: an entry from before (a file without the field), an entry of a design opened
 // t.5 «De-ottimizza» removes it with its entry
 // t.6 fabric changed: fabric, preset id, preset rev, piece by piece; without the field: no notice
-// t.7 in the app: the record in the same Undo step as the result; the notice when the fabric changes, and on opening
+// t.7 in the app: «Ottimizza disegno» applied (0's replaceAction) writes it in the same Undo step; any other commit
+//     (r's «Applica lo stesso» writes its own) is left as it is; the notice when the fabric changes, and on opening
 // t.8 «Ottimizza di nuovo»: De-ottimizza, then Ottimizza; if De-ottimizza is cancelled, nothing else
 
 import { check, done } from "./testkit";
@@ -23,7 +24,8 @@ import { optimizationsOf } from "../optimizer/doc";
 import { fabricChanged, fabricRecordOf, installFabricRecord, optimizeAgain, setFabricNoticeOpener, withFabricRecord } from "./fabricRecord";
 import { emit } from "./events";
 import { registerDeoptimize } from "./optimizeButton";
-import { registerActionReplacement } from "./actionReplacement";
+import { registerActionReplacement, replaceAction } from "./actionReplacement";
+import { setConfirmWholeOpener } from "./confirmWhole";
 import { setLanguage } from "./i18n";
 import { nsdText } from "../format/serialize";
 
@@ -108,12 +110,22 @@ async function inTheApp(): Promise<void> {
 let told = 0;
 setFabricNoticeOpener(async () => (told++, false));
 const off = installFabricRecord();
-const st = useStore.getState();
-st.setDoc(doc, { history: false });
-st.commit(() => out);
+useStore.setState({ toast: () => {} } as never);
+setConfirmWholeOpener(async () => "confirmed");
+const offA = registerActionReplacement({ id: "t.strada", module: "t", action: "optimizeOrder", run: () => out });
+useStore.getState().setDoc(doc, { history: false });
+const pastBefore = useStore.getState().past.length;
+await replaceAction("optimizeOrder");
+offA();
+setConfirmWholeOpener(null);
 const applied = useStore.getState();
-check(same(blockOf(applied.doc), { fabric: "denim", preset: { id: "nova-denim", rev: 3 } }) && applied.past.at(-1) === doc, "t.7 applied: the fabric in the entry, in the same Undo step");
-applied.undo();
+check(same(blockOf(applied.doc), { fabric: "denim", preset: { id: "nova-denim", rev: 3 } }) && applied.past.at(-1) === doc && applied.past.length === pastBefore + 1, "t.7 «Ottimizza disegno» applied: the fabric in the entry, in the same Undo step");
+useStore.getState().setDoc(doc, { history: false });
+useStore.getState().commit(() => out);
+check(blockOf(useStore.getState().doc) === undefined, "t.7 another commit with the entry (r's «Applica lo stesso»): 0 does not change it after");
+useStore.getState().setDoc(doc, { history: false });
+useStore.getState().commit(() => applied.doc);
+useStore.getState().undo();
 check(useStore.getState().doc === doc, "t.7 one Undo: the design before");
 useStore.getState().redo();
 check(same(blockOf(useStore.getState().doc), blockOf(applied.doc)), "t.7 Redo: the entry with its fabric");

@@ -1,9 +1,10 @@
 // The fabric an optimization was made for (module 0, contract rev 2222, 2225; PR 4 h). Standard effepol/nsd-format
 // 2e46e99 (twin) / 1684fab: nova.optimizations[].fabric = { fabric: the core Fabric, preset: {id, rev} (rev an
 // integer ≥ 0) or null }. Inside the block both are required; the block itself is optional. nova.schemaVersion stays 1.
-// - Written when the result of «Ottimizza disegno» (strada A, «r/A») is applied, in the entry r writes, in the same
-//   Undo step: applied by 0 (actionReplacement) or by r («Applica lo stesso»). A copy of doc.fabric and of
-//   nova.fabricPreset at that moment. Only valid blocks: a fabric the standard does not know writes no block; a
+// - Written when the result of «Ottimizza disegno» (strada A, «r/A») is applied by 0 (actionReplacement), in the entry
+//   r writes, in the same commit (one Undo step). «Applica lo stesso» is applied by r, which writes it inside its own
+//   apply (the Architect, 16/12): withFabricRecord is here for that. A copy of doc.fabric and of nova.fabricPreset at
+//   that moment. Only valid blocks: a fabric the standard does not know writes no block; a
 //   preset that is not {id: string, rev: integer ≥ 0} is written as null.
 // - «De-ottimizza» removes it with its entry (r). An entry without it (a file from before): no notice, no error.
 // - The notice «fabric changed»: on an optimized design whose fabric, preset id or preset rev differ from the record
@@ -148,19 +149,10 @@ export async function tellFabricChanged(): Promise<void> {
   if (again) await optimizeAgain().catch((e) => console.error("nova: «Ottimizza di nuovo» failed", e));
 }
 
-/** Started once at start (bridge): the record at the apply, the notice on a change of fabric and on opening. */
+/** Started once at start (bridge): the notice on a change of fabric and on opening a file. */
 export function installFabricRecord(): () => void {
   const unsub = useStore.subscribe((s, prev) => {
-    if (s.doc === prev.doc) return;
-    // a result applied (a new Undo step from the design before): the record in the entry, in that same step
-    if (s.past[s.past.length - 1] === prev.doc) {
-      const doc = withFabricRecord(prev.doc, s.doc);
-      if (doc !== s.doc) {
-        useStore.setState({ doc });
-        return;
-      }
-    }
-    if (fabricKey(s.doc) !== fabricKey(prev.doc) && fabricChanged(s.doc)) void tellFabricChanged();
+    if (s.doc !== prev.doc && fabricKey(s.doc) !== fabricKey(prev.doc) && fabricChanged(s.doc)) void tellFabricChanged();
   });
   const off = on("doc.loaded", () => {
     if (fabricChanged(useStore.getState().doc)) void tellFabricChanged();
