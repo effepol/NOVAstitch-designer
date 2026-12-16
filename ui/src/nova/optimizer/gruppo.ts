@@ -11,7 +11,7 @@
 // - The answer: the visits (column, from, to), the links before each visit, the objects as «Ottimizza disegno» makes
 //   them, and the two measures. visitObjects makes the objects again from visits and links.
 
-import type { DesignObject, StitchDocument, Vec2 } from "../../types";
+import { FLAG, type DesignObject, type StitchDocument, type Vec2 } from "../../types";
 import { optimizeDesignA, routeTrims, CANDIDATES_BASE, ROUNDS_BASE, TRIES_BASE } from "./stradaA";
 import { measurePlan } from "./planMeasure";
 import { netSide, neverWorse, type NetSide } from "./maiPeggio";
@@ -47,6 +47,9 @@ export interface GroupRouteParams {
   reduced?: boolean;
   /** The full map's mm between nodes along a column (absent: 1; BIG_STEP in the last try). */
   step?: number;
+  /** `end` set by the user (m's g.end): the needle's last point there within 0.05 mm, with a last passage when the
+   *  route's last visit does not end there (f.10, Pulse 8). Absent: the route ends at the node nearest `end`. */
+  endExact?: boolean;
   /** Rev 2229 (m): the objects sewn just before a part of the group (its contour underlay): `part` the id of one of its
    *  columns. They go right before the first visit of that part (`objects` holds them there; `GroupVisit.before`
    *  names them); `fixed` stays the first part's only. */
@@ -225,6 +228,10 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
     });
     let objects = withPartFixed(r.doc.objects.filter((o) => !fixedIds.has(o.id)), partFixed, part);
     let measure = measureOf([...fixed, ...objects]);
+    // f.10 (m, Pulse 8): an E the user set where the route's last visit does not end (the node nearest it, on the
+    // centre; E on the outline): a passage on to E, as today's last link
+    const toEnd = p.end && p.endExact ? endPassage(objects, lastPlan!.plan, p.end, doc) : null;
+    if (toEnd) (objects = toEnd), (measure = measureOf([...fixed, ...objects]));
     // rev 2226: a passage's end at a column's pointed end, the column's first row a little in (or the other way out):
     // the stitch between in sight, the passage ends (starts) on the row instead, when the plan says so
     const tipped = tipJoins(fixed.length, objects, lastPlan!);
@@ -285,6 +292,23 @@ function tipJoins(nFixed: number, objects: DesignObject[], pm: { plan: ReturnTyp
     }
   }
   return any ? out : null;
+}
+
+/**
+ * `objects` with a last passage from the needle's last point on `plan` to `end`, when it is farther than 0.05 mm from
+ * it (the caller checks the needle's last point there); null: there already.
+ */
+function endPassage(objects: DesignObject[], plan: ReturnType<typeof planWith>, end: Vec2, doc: StitchDocument): DesignObject[] | null {
+  let i = plan.flags.length - 1;
+  while (i >= 0 && plan.flags[i] & FLAG.COMMANDS) i--;
+  if (i < 0 || !objects.length) return null;
+  const q: Vec2 = [plan.coords[2 * i], plan.coords[2 * i + 1]];
+  if (Math.hypot(q[0] - end[0], q[1] - end[1]) <= 0.05) return null;
+  const lastO = objects[objects.length - 1];
+  const n = Math.max(0, ...objects.map((o) => Number(/-rp(\d+)$/.exec(o.id)?.[1] ?? 0))) + 1;
+  const base = (lastO as { visitOf?: string }).visitOf ?? lastO.id;
+  const pass: DesignObject = { ...lastO, id: `${base}-rp${n}`, name: `${lastO.name} · passaggio`, stitch: passageStitch(doc.objects), paths: [{ closed: false, nodes: [{ p: q }, { p: end }] }], start: undefined, end: undefined, span: undefined, visitOf: undefined, trimAfter: lastO.trimAfter, stopAfter: lastO.stopAfter, forceLock: undefined, ties: "none", lock: undefined, link: lastO.link };
+  return [...objects.slice(0, -1), { ...lastO, link: "join", trimAfter: false, stopAfter: false }, pass];
 }
 
 /**

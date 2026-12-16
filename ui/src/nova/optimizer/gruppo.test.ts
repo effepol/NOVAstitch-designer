@@ -15,10 +15,11 @@
 // - gr.7 `along: null`: no over at all allowed (every over is `other`);
 // - gr.8 rev 2226: the answer even when not at zero (zero false), the passages across listed by length;
 //   rev 2227 (gr.6): passages across up to 2.5 mm each admitted (`admitted`), not at strict zero;
-// - gr.9 rev 2229 partFixed: a part's underlay right before its first visit, and again from visits and links.
+// - gr.9 rev 2229 partFixed: a part's underlay right before its first visit, and again from visits and links;
+// - gr.10 (m's f.10, Pulse 8): an E on the outline off the last node: a last passage, the needle ends at E.
 
 import { check, done } from "../core/testkit";
-import type { DesignObject, StitchDocument, Vec2 } from "../../types";
+import { FLAG, type DesignObject, type StitchDocument, type Vec2 } from "../../types";
 import { emptyDoc } from "../../store";
 import { satin } from "../font-creator/fontkit";
 import { StitchEngine } from "../../wasm/pkg/filum_wasm";
@@ -124,6 +125,17 @@ for (const [start, end] of [[[5, 0], [10, 10]], [[5, 0], [0, 10]], [[0, 10], [5,
   check(!!r && k >= 0 && next?.visitOf === "b" && r.objects.slice(0, k).every((o) => (o as { visitOf?: string }).visitOf !== "b"), `gr.9 the underlay of b right before b's first visit (at ${k}: ${r?.objects.map((o) => o.id).join(" ")})`);
   const again = r ? visitObjects(far, r.visits, r.links) : [];
   check(!!r && again.map((o) => o.id).join(" ") === r.objects.map((o) => o.id).join(" ") && r.visits.some((v) => v.before?.includes("ub")), `gr.9 visitObjects puts it back (visit.before): ${again.map((o) => o.id).join(" ")}`);
+}
+
+// gr.10 (m's f.10, Pulse 8): an E on the outline, off the centre where the route's last node is: the needle ends there
+{
+  const E: Vec2 = [9, 11];
+  const r = groupRoute(T, ["stem", "bar"], eng, { end: E, endExact: true });
+  const pl = r ? planWith(eng, { ...T, objects: r.objects }) : null;
+  let i = pl ? pl.flags.length - 1 : -1;
+  while (pl && i >= 0 && pl.flags[i] & FLAG.COMMANDS) i--;
+  const q: Vec2 = pl && i >= 0 ? [pl.coords[2 * i], pl.coords[2 * i + 1]] : [NaN, NaN];
+  check(!!r && d2(q, E) <= 0.05, `gr.10 E on the outline: the needle's last point there (${q.map((v) => v.toFixed(2))}; ${line(r)})`);
 }
 
 done("gruppo");
