@@ -52,7 +52,11 @@ export interface GroupRouteParams {
 }
 
 /** A visit: column `id` sewn from `from` to `to` (points on its centre, as span), `underlay` as the engine reads it. */
-export interface GroupVisit { id: string; from: Vec2; to: Vec2; underlay: "own" | "none" | "column" }
+export interface GroupVisit {
+  id: string; from: Vec2; to: Vec2; underlay: "own" | "none" | "column";
+  /** Rev 2224: a spare trim after this visit (between parts of the group that do not touch). */
+  trim?: boolean;
+}
 
 export interface GroupRouteResult {
   /** The visits in the order sewn. */
@@ -196,10 +200,13 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
     const trims = routeTrims(objects), spare = trims.filter((t) => part.has(t.from) && part.has(t.to) && part.get(t.from) !== part.get(t.to));
     // every trim but the last a spare one; the judge's trims less the spare ones (the reference has none)
     const zero = !extra && spare.length === trims.length && zeroAlong(measure, spare.length) && neverWorse(judged(beforeOf()), { ...judged(measure), trims: measure.trims - spare.length }).why !== "worse";
-    const key = [zero ? 0 : 1, extra, measure.trims - spare.length, measure.jumps, Math.round(measure.other * 10), Math.round(Math.max(0, measure.sight - measure.overAlong) * 10)];
+    // rev 2226, the order of preference: hidden, over along, a short passage across the sewing, only last a spare trim
+    // (the bare thread in sight before all of them): a spare trim never instead of a short passage across
+    const bare = Math.max(0, measure.sight - measure.overAlong - measure.other);
+    const key = [extra, measure.trims - spare.length, measure.jumps, Math.round(bare * 10), spare.length, Math.round(measure.other * 10), zero ? 0 : 1];
     const i = best ? key.findIndex((v, k) => v !== best!.key[k]) : -1;
     if (!best || (i >= 0 && key[i] < best.key[i])) best = { objects, measure, zero, key, spare };
-    if (zero) break;
+    if (zero && !spare.length) break;
   }
   // rev 2226: the answer even when not at zero, with its measures (m takes it when better than today)
   if (!best) return null;
@@ -243,13 +250,14 @@ function tipJoins(nFixed: number, objects: DesignObject[], pm: { plan: ReturnTyp
 export function readVisits(objects: readonly DesignObject[]): Pick<GroupRouteResult, "visits" | "links"> {
   const visits: GroupVisit[] = [], links: Vec2[][][] = [];
   let cur: Vec2[][] = [];
-  for (const o of objects) {
-    if (isPassage(o)) { cur.push(o.paths[0].nodes.map((n) => n.p as Vec2)); continue; }
-    if (!isVisit(o)) continue;
+  objects.forEach((o, k) => {
+    if (isPassage(o)) { cur.push(o.paths[0].nodes.map((n) => n.p as Vec2)); return; }
+    if (!isVisit(o)) return;
     links.push(cur);
-    visits.push({ id: o.visitOf, from: o.span.from as Vec2, to: o.span.to as Vec2, underlay: o.span.underlay });
+    const trim = k < objects.length - 1 && o.link !== "join";
+    visits.push({ id: o.visitOf, from: o.span.from as Vec2, to: o.span.to as Vec2, underlay: o.span.underlay, ...(trim ? { trim } : {}) });
     cur = [];
-  }
+  });
   return { visits, links };
 }
 
@@ -274,7 +282,7 @@ export function visitObjects(doc: StitchDocument, visits: readonly GroupVisit[],
       out.push({ ...like, id: `${like.id}-rp${++np}`, name: `${like.name} · passaggio`, stitch, paths: [{ closed: false, nodes: l.map((p) => ({ p })) }], start: undefined, end: undefined, span: undefined, visitOf: undefined, trimAfter: false, stopAfter: false, forceLock: undefined, ties: "none", lock: undefined, link: "join" });
     }
     const last = lastOf.get(v.id) === k;
-    out.push({ ...o, id: `${o.id}-v${k + 1}`, span: { from: v.from, to: v.to, underlay: v.underlay }, visitOf: o.id, start: undefined, end: undefined, link: "join", ...(last ? {} : { trimAfter: false, stopAfter: false, forceLock: undefined }) });
+    out.push({ ...o, id: `${o.id}-v${k + 1}`, span: { from: v.from, to: v.to, underlay: v.underlay }, visitOf: o.id, start: undefined, end: undefined, link: "join", ...(last ? {} : { trimAfter: false, stopAfter: false, forceLock: undefined }), ...(v.trim ? { link: undefined, trimAfter: true } : {}) });
   });
   if (out.length) out[out.length - 1] = { ...out[out.length - 1], link: undefined };
   return out;

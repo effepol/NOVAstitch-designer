@@ -6,7 +6,8 @@
 // - gr.3 an «H» (two posts, a bar between them 2 mm under their tops): from one post's foot to the other's, every
 //   column, no more than 2 visits each, at zero;
 // - gr.4 rev 2224 (spare trim): two columns 6 mm apart, two parts of the group: at zero with one spare trim between
-//   them, listed (`spareTrims`: the columns, where the thread is cut and where it goes on); one part, no spare trim;
+//   them, listed (`spareTrims`: the columns, where the thread is cut and where it goes on), kept by visitObjects
+//   (`visit.trim`); one part, no spare trim;
 // - gr.5 nelVerso (b's metro, m's judge): a run along the stitches of the satin under it, or 15° off, is along;
 //   25° or across is not; off the satin it is not; a passage is split where the run turns back;
 // - gr.6 zeroAlong: the over along is taken out of the sight (planMeasure's sight holds the over), the rest of the over
@@ -67,6 +68,10 @@ for (const [start, end] of [[[5, 0], [10, 10]], [[5, 0], [0, 10]], [[0, 10], [5,
   const t = r?.spareTrims[0];
   check(!!r && r.zero && r.measure.trims === 2 && r.spareTrims.length === 1 && !!t && new Set([t.from, t.to]).size === 2, `gr.4 two columns 6 mm apart (two parts): at zero with one spare trim between them (${line(r)}; ${JSON.stringify(r?.spareTrims)})`);
   check(!!t && d2(t.a, t.b) > 2, `gr.4 the spare trim's two points, the thread cut at a and going on at b (${t?.a} → ${t?.b})`);
+  // rev 2226: m makes the objects again from visits and links: the spare trim goes with them (visit.trim)
+  const again = r ? visitObjects(far, r.visits, r.links) : [];
+  const ma = netSide(measurePlan(again, planWith(eng, { ...far, objects: again }), { overMax: 0.5, sewThrough: 7 }));
+  check(!!r && r.visits.filter((v) => v.trim).length === 1 && ma.trims === 2, `gr.4 visitObjects keeps the spare trim (visits with trim ${r?.visits.filter((v) => v.trim).length}, trims ${ma.trims})`);
   const parts = groupParts([satin("a", 0, 0, 0, 10, 2), satin("b", 6, 0, 6, 10, 2), satin("c", 0, 5, 6, 5, 2), satin("d", 20, 0, 20, 5, 2)]);
   check(parts.get("a") === parts.get("b") && parts.get("a") === parts.get("c") && parts.get("d") !== parts.get("a"), "gr.4 groupParts: a and b joined by c that touches both, d apart");
   const T1 = groupRoute(T, ["stem", "bar"], eng);
