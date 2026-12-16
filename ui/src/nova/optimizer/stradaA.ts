@@ -20,7 +20,7 @@
 // 3. the late moves priced again as in sight, and solved again (rounds), the best by the criterion kept.
 // The route comes out in the study's format (Route), and postman.ts makes it visits and passages.
 
-import type { DesignObject, PlanData, StitchDocument, Vec2 } from "../../types";
+import { FLAG, type DesignObject, type PlanData, type StitchDocument, type Vec2 } from "../../types";
 import { measurePlan, type PlanMeasure } from "./planMeasure";
 import { Graph, minWeightMatching } from "./blossom";
 import { linksOf, machineOf, overMaxOf, paramsOf } from "./doc";
@@ -117,6 +117,14 @@ export interface StradaAParams {
    * Absent: no limit, as «Ottimizza disegno».
    */
   passes?: number;
+  /**
+   * Rev 2222 (m's «fratello minore»: judge and metro read the same thing): what each column really covers, the
+   * triangles between three consecutive top stitches of the engine's plan (underlay and travel left out), as the
+   * metro's «trifilo» (FILO around them). Given for a column, «covered» and «over» are read on these instead of its
+   * rails (at a pointed end the top stitches start inside the rails: a move there was hidden for the model, in sight
+   * on the real plan). Absent: the rails, as «Ottimizza disegno».
+   */
+  cover?: Readonly<Record<string, readonly [Vec2, Vec2, Vec2][]>>;
   /** The columns' centre lines (the engine's, from optimizeDesignA with the engine): absent, the study's. */
   centres?: Centres;
   /**
@@ -237,7 +245,24 @@ interface Item {
   sparseLen?: number;
 }
 /** An outline that covers: a column (its rails), or a fill (`rings`, even-odd; `poly` its first ring). */
-interface Sat { id: string; x: Vec2[]; y: Vec2[]; poly: Vec2[]; bb: [number, number, number, number]; segs: number[]; rings?: Vec2[][] }
+interface Sat { id: string; x: Vec2[]; y: Vec2[]; poly: Vec2[]; bb: [number, number, number, number]; segs: number[]; rings?: Vec2[][]; tri?: (q: Vec2) => boolean }
+const inTri = (q: Vec2, a: Vec2, b: Vec2, c: Vec2): boolean => {
+  const s1 = (b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]);
+  const s2 = (c[0] - b[0]) * (q[1] - b[1]) - (c[1] - b[1]) * (q[0] - b[0]);
+  const s3 = (a[0] - c[0]) * (q[1] - c[1]) - (a[1] - c[1]) * (q[0] - c[0]);
+  return (s1 >= 0 && s2 >= 0 && s3 >= 0) || (s1 <= 0 && s2 <= 0 && s3 <= 0);
+};
+/** Rev 2222: a test «within FILO of one of these triangles» (the metro's trifilo), the triangles in cells of 1 mm. */
+export function trifiloTest(tris: readonly [Vec2, Vec2, Vec2][]): (q: Vec2) => boolean {
+  const grid = new Map<number, number[]>(), key = (x: number, y: number) => x * 100003 + y;
+  tris.forEach((t, i) => {
+    const xs = t.map((q) => q[0]), ys = t.map((q) => q[1]);
+    for (let x = Math.floor(Math.min(...xs) - FILO); x <= Math.floor(Math.max(...xs) + FILO); x++)
+      for (let y = Math.floor(Math.min(...ys) - FILO); y <= Math.floor(Math.max(...ys) + FILO); y++) (grid.get(key(x, y)) ?? grid.set(key(x, y), []).get(key(x, y))!).push(i);
+  });
+  const near = (q: Vec2, a: Vec2, b: Vec2) => segDist(q, a, b) <= FILO;
+  return (q) => (grid.get(key(Math.floor(q[0]), Math.floor(q[1]))) ?? []).some((i) => { const [a, b, c] = tris[i]; return inTri(q, a, b, c) || near(q, a, b) || near(q, b, c) || near(q, c, a); });
+}
 
 /** Rev 2117, 2120: a run going along the column less than a row (mm) stays a normal move (the head is left to the engine). */
 const SPARSE_ROW = 0.9;
@@ -781,7 +806,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     const [x, y] = r;
     const poly = [...x, ...[...y].reverse()];
     const bb = poly.reduce<[number, number, number, number]>((b, q) => [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[0]), Math.max(b[3], q[1])], [Infinity, Infinity, -Infinity, -Infinity]);
-    sat.push({ id: o.id, x, y, poly, bb, segs: segs.filter((s) => s.col === o.id).map((s) => s.sid) });
+    const tris = p.cover?.[o.id];
+    sat.push({ id: o.id, x, y, poly, bb, segs: segs.filter((s) => s.col === o.id).map((s) => s.sid), ...(tris && tris.length ? { tri: trifiloTest(tris) } : {}) });
   }
   for (const f of hubs) {
     const all = f.rings.flat();
@@ -870,7 +896,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     for (let t = 0.1; t < 0.95; t += 0.2) {
       const q: Vec2 = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
       const c: number[] = [];
-      for (const i of satAt(q)) { const s = sat[i]; if (q[0] >= s.bb[0] && q[0] <= s.bb[2] && q[1] >= s.bb[1] && q[1] <= s.bb[3] && (s.rings ? deepIn(q, s.rings, FILL_MARGIN) : inside(q, s.poly))) c.push(s.rings ? s.segs[0] : segNearIn(q, i)); }
+      for (const i of satAt(q)) { const s = sat[i]; if (q[0] >= s.bb[0] && q[0] <= s.bb[2] && q[1] >= s.bb[1] && q[1] <= s.bb[3] && (s.rings ? deepIn(q, s.rings, FILL_MARGIN) : s.tri ? s.tri(q) : inside(q, s.poly))) c.push(s.rings ? s.segs[0] : segNearIn(q, i)); }
       if (later.length && laterAt(q)) c.push(ALWAYS);
       if (!c.length) return null;
       out.push(c);
@@ -889,7 +915,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       const s = sat[i];
       if (!(q[0] >= s.bb[0] - 0.05 && q[0] <= s.bb[2] + 0.05 && q[1] >= s.bb[1] - 0.05 && q[1] <= s.bb[3] + 0.05)) continue;
       if (s.rings) { if (insideRings(q, s.rings) || s.rings.some((r) => nearEdge(q, r))) g.push({ i, k: s.segs[0], joint: [] }); continue; }
-      if (!(inside(q, s.poly) || nearEdge(q, s.poly))) continue;
+      if (!(s.tri ? s.tri(q) : inside(q, s.poly) || nearEdge(q, s.poly))) continue;
       g.push({ i, k: segNearIn(q, i), joint: JOINT > 0 ? jointNear(q, i) : [] });
     }
     // study rev 2058–2059: in sight over the fill of another colour sewn before, off the thread's own outlines and not
@@ -2109,6 +2135,14 @@ export function optimizeDesignA(
     centreOf?: (docJson: string, id: string) => EngineCentre | null;
     /** The engine's plan of a design: with it, the corner contacts are tried and kept only where covered. */
     planOf?: (doc: StitchDocument) => PlanData;
+    /** Rev 2222 (m's «fratello minore»): the columns' real cover (StradaAParams.cover) from the engine's plan of the
+     *  design as given, planned once (needs planOf). Absent or false: the rails, as «Ottimizza disegno». */
+    realCover?: boolean;
+    /** Rev 2222 (m's «fratello minore»): a column's free end (touching no other column) on the centre at the engine's
+     *  first (last) row, not at the centre line's end: the moves reach the column where the engine sews (at a pointed
+     *  end the rows start inside, and the thread to the tip was in sight). The visits still sew the column whole (the
+     *  engine's own end, rowSnap). Needs centreOf. Absent or false: as «Ottimizza disegno». */
+    rowEnds?: boolean;
   } = {},
 ): DesignA {
   const t0 = Date.now();
@@ -2141,6 +2175,70 @@ export function optimizeDesignA(
   }
 }
 
+/** Rev 2222: an end this far (mm) from every other column's outline is free (rowEnded). */
+const FREE_END = 0.3;
+/** Rev 2222: each satin's real ends on `plan`: the middle of its first two top stitches and of its last two. */
+export function topEnds(objects: readonly DesignObject[], plan: PlanData): Map<string, [Vec2, Vec2]> {
+  const top = new Map<number, Vec2[]>();
+  for (let i = 0; i < plan.flags.length; i++) {
+    if (plan.flags[i] & (FLAG.COMMANDS | FLAG.UNDERLAY | FLAG.TRAVEL)) continue;
+    const k = plan.objects[i];
+    if (objects[k]?.stitch.type !== "satin") continue;
+    (top.get(k) ?? top.set(k, []).get(k)!).push([plan.coords[2 * i], plan.coords[2 * i + 1]]);
+  }
+  const mid = (a: Vec2, b: Vec2): Vec2 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const out = new Map<string, [Vec2, Vec2]>();
+  for (const [k, st] of top) if (st.length >= 4) out.set(objects[k].id, [mid(st[0], st[1]), mid(st[st.length - 2], st[st.length - 1])]);
+  return out;
+}
+
+/** Rev 2222: the centres with each free end (FREE_END from every other column) cut where the engine really starts
+ *  (ends) sewing the column (optimizeDesignA's rowEnds). */
+function rowEnded(base: Centres, real: Map<string, [Vec2, Vec2]>, objects: readonly DesignObject[]): Centres {
+  const outlines = objects.flatMap((o) => { if (o.stitch.type !== "satin") return []; const r = rails(o); return r ? [{ id: o.id, ring: [...r[0], ...[...r[1]].reverse(), r[0][0]] }] : []; });
+  const cache = new Map<string, Vec2[] | null>();
+  // c cut at its point nearest q: the part after it (from) or before it (to)
+  const cut = (c: Vec2[], q: Vec2, from: boolean): Vec2[] => {
+    let bi = 1, bp: Vec2 = c[0], bd = Infinity;
+    for (let i = 1; i < c.length; i++) { const r = proj(q, [c[i - 1], c[i]]), dd = d2(r, q); if (dd < bd) (bd = dd), (bi = i), (bp = r); }
+    const out = from ? [bp, ...c.slice(bi)] : [...c.slice(0, bi), bp];
+    return out.length >= 2 && plen(out) > 0.1 ? out : c;
+  };
+  const f = ((o: DesignObject) => {
+    if (cache.has(o.id)) return cache.get(o.id)!;
+    let c = base(o);
+    const e = c ? real.get(o.id) : undefined;
+    if (c && e) {
+      const flip = d2(c[0], e[0]) + d2(c[c.length - 1], e[1]) > d2(c[0], e[1]) + d2(c[c.length - 1], e[0]);
+      const [a, z] = flip ? [e[1], e[0]] : e;
+      const free = (q: Vec2) => outlines.every((x) => x.id === o.id || plDist([q], x.ring) > FREE_END);
+      if (free(c[0]) && d2(c[0], a) > 0.05) c = cut(c, a, true);
+      if (free(c[c.length - 1]) && d2(c[c.length - 1], z) > 0.05) c = cut(c, z, false);
+    }
+    cache.set(o.id, c);
+    return c;
+  }) as Centres;
+  if (base.engine) f.engine = base.engine;
+  return f;
+}
+
+/**
+ * Rev 2222: what each satin of `objects` really covers on `plan` (the engine's plan of them): the triangles between three
+ * consecutive top stitches, as the metro's «trifilo» (underlay, travel and commands left out).
+ */
+export function realCovers(objects: readonly DesignObject[], plan: PlanData): Record<string, [Vec2, Vec2, Vec2][]> {
+  const top = new Map<number, Vec2[]>();
+  for (let i = 0; i < plan.flags.length; i++) {
+    if (plan.flags[i] & (FLAG.COMMANDS | FLAG.UNDERLAY | FLAG.TRAVEL)) continue;
+    const k = plan.objects[i];
+    if (objects[k]?.stitch.type !== "satin") continue;
+    (top.get(k) ?? top.set(k, []).get(k)!).push([plan.coords[2 * i], plan.coords[2 * i + 1]]);
+  }
+  const out: Record<string, [Vec2, Vec2, Vec2][]> = {};
+  for (const [k, st] of top) { const t: [Vec2, Vec2, Vec2][] = []; for (let j = 0; j + 2 < st.length; j++) t.push([st[j], st[j + 1], st[j + 2]]); out[objects[k].id] = t; }
+  return out;
+}
+
 /** How much of `line` the real plan shows (mm): its stretches in sight that lie along the line, within 0.1 mm. */
 function inSight(m: PlanMeasure, line: Vec2[]): number {
   const near = (q: Vec2) => line.some((a, i) => i > 0 && segDist(q, line[i - 1], a) <= 0.1) || (line.length === 1 && d2(q, line[0]) <= 0.1);
@@ -2165,7 +2263,7 @@ function segDist(q: Vec2, a: Vec2, b: Vec2): number {
 /** One route of the whole design; `banned`: the corner contacts forbidden (null: no corner contact at all). */
 function designOnce(
   doc: StitchDocument,
-  opts: StradaAParams & { centreOf?: (docJson: string, id: string) => EngineCentre | null; planOf?: (doc: StitchDocument) => PlanData; send?: ProgressSend },
+  opts: StradaAParams & { centreOf?: (docJson: string, id: string) => EngineCentre | null; planOf?: (doc: StitchDocument) => PlanData; send?: ProgressSend; realCover?: boolean; rowEnds?: boolean },
   banned: Set<string> | null,
 ): { doc: StitchDocument; threads: DesignA["threads"]; engineCalls: number; used: { id: string; line: Vec2[] }[]; outside: DesignA["outside"] } {
   const { links, underlays, partUnderlays } = linksOf(doc);
@@ -2182,7 +2280,11 @@ function designOnce(
     return asked.get(id)!;
   };
   const snap = opts.centreOf ? rowSnap(ask) : undefined;
-  const centres: Centres | undefined = opts.centreOf ? engineCentres(ask) : undefined;
+  // rev 2222: the columns' real cover and real ends, from one plan of the design as given
+  const drawnPlan = (opts.realCover || opts.rowEnds) && opts.planOf ? timed("plan", () => opts.planOf!(doc)) : undefined;
+  const cover = opts.realCover && drawnPlan ? realCovers(doc.objects, drawnPlan) : undefined;
+  const centres0: Centres | undefined = opts.centreOf ? engineCentres(ask) : undefined;
+  const centres: Centres | undefined = opts.rowEnds && drawnPlan ? rowEnded(centres0 ?? centre, topEnds(doc.objects, drawnPlan), doc.objects) : centres0;
   // per thread: the objects that stay, and the route's candidates (made into visits and passages when asked)
   const parts: { fixed: DesignObject[]; r: StradaAResult | null; satins: DesignObject[]; fills: DesignObject[]; lines: DesignObject[]; th: string; made: Map<number, DesignObject[]>; pick: number }[] = [];
   /** The covers an object lays down for the threads before it (rev 1923): columns and fills; running and triple nothing. */
@@ -2336,7 +2438,7 @@ function designOnce(
       if (endAt && sSat.some((o) => { const r = rails(o); return !!r && plDist([endAt], [...r[0], ...[...r[1]].reverse(), r[0][0]]) <= sewThrough; })) st = endAt;
       // rev 2062: what is sewn before this segment: the threads before and this thread's segments before
       const before = [...earlierCov, ...[...segs.slice(0, k).flatMap((x) => [...x.fixed, ...x.route]), ...sg.fixed].flatMap((o) => { const c = coverOf(o); return c && !c.line ? [{ rings: c.rings, fill: c.fill }] : []; })];
-      const r = sSat.length || sFill.length || sLine.length ? stradaA(sSat, { ...opts, alongLines: ALONG, alongOtherLines: ALONG_OTHER, joints, start: st, centres, fills: sFill, lines: sLine.map(asLine), drawn, roundsDone, later: [...after, ...later], before, runLength: passageLength(doc.objects), candidates: opts.planOf ? (opts.candidates ?? CANDIDATES_BASE) : 1 }) : null;
+      const r = sSat.length || sFill.length || sLine.length ? stradaA(sSat, { ...opts, alongLines: ALONG, alongOtherLines: ALONG_OTHER, joints, start: st, centres, fills: sFill, lines: sLine.map(asLine), drawn, roundsDone, later: [...after, ...later], before, ...(cover ? { cover } : {}), runLength: passageLength(doc.objects), candidates: opts.planOf ? (opts.candidates ?? CANDIDATES_BASE) : 1 }) : null;
       parts.push({ fixed: sg.fixed, r, satins: sSat, fills: sFill, lines: sLine, th, made: new Map(), pick: 0 });
     });
   }
