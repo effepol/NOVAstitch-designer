@@ -162,6 +162,21 @@ for (const b of benches) {
   check(tOn - tOff <= ceiling, `f.7 ${b.name}: the brother adds at most ${ceiling} ms to Enter (${tOn - tOff} ms)`);
 }
 
+// --- f.9 an E set by the user stays: the brother's route ends there or today's stays ------------------------------
+{
+  const d = (lettere as unknown as Record<string, StitchDocument>)["07-lettera-k"];
+  const today = make(d, false)!;
+  const objs = alone(today), last = objs[objs.length - 1];
+  const E = (last.end ?? last.paths[last.paths.length - 1].nodes.at(-1)!.p) as [number, number];
+  const g = groupOf(today);
+  const withE: StitchDocument = { ...today, nova: { ...today.nova!, splitGroups: [{ ...g, end: E }] } };
+  const mine = brotherDoc(withE, g.id, eng);
+  const out = mine ? alone(mine) : objs;
+  const l2 = out[out.length - 1];
+  const ends = l2.stitch.type === "satin" ? [l2.paths[0].nodes, l2.paths[1].nodes].flatMap((n) => [n[0].p, n[n.length - 1].p]) : [(l2.end ?? l2.paths[0].nodes.at(-1)!.p)];
+  check(ends.some((q) => Math.hypot(q[0] - E[0], q[1] - E[1]) <= 0.05), `f.9 E set by the user: the group still ends there (${mine ? "brother" : "today's"})`);
+}
+
 // --- f.8 in the app: the command at once, the brother after, one undo step -------------------------------------------
 void (async () => {
   const waits: Promise<void>[] = [];

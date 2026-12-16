@@ -107,6 +107,12 @@ export function brotherDoc(doc: StitchDocument, groupId: string, eng: StradaAEng
     void _l;
     return { ...(k === made.length - 1 ? o : { ...o, link: "join" as const }), group: g.id };
   });
+  // an E the user set stays where it is: the route must end there (within 0.05 mm), else today's stays
+  if (g.end) {
+    const lastSatin = final[final.length - 1];
+    const ends = lastSatin.stitch.type === "satin" ? [lastSatin.paths[0].nodes, lastSatin.paths[1].nodes].flatMap((n) => [n[0].p, n[n.length - 1].p]) : [lastPoint(lastSatin)!];
+    if (!ends.some((q) => Math.hypot(q[0] - g.end![0], q[1] - g.end![1]) <= 0.05)) return null;
+  }
   // the judge again on what is made here: at zero and never worse than today's, else today's stays
   const now = groupMeasure(doc, final, eng), was = groupMeasure(doc, today, eng);
   if (!zeroOk(now) || neverWorse(was, now).why === "worse") return null;
