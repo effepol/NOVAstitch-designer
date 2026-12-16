@@ -190,3 +190,36 @@ fn after_the_sparse_copy_a_join_is_no_join() {
         assert_ne!(c.kind, ConnectionKind::Sew, "{c:?}");
     }
 }
+
+/// NOVAstitch (module 0, Architect after PR B, 16/12): in the design the engine's hint reaches the
+/// layered 3D too (`starts_near`): after a line ending near its far head, the piece begins there;
+/// the caller's S still wins; with nothing before it, as before.
+#[test]
+fn in_the_design_it_begins_at_the_head_nearest_the_thread() {
+    let design = |objects: Vec<Object>| -> Document {
+        let mut d: Document = serde_json::from_value(serde_json::json!({
+            "name": "d", "threads": [{ "id": "a", "name": "a", "color": "#000000" }], "objects": []
+        }))
+        .unwrap();
+        d.objects = objects;
+        d
+    };
+    let first = |d: &Document| {
+        let plan = Engine::new().plan(d);
+        let s = plan.stitches.iter().find(|s| s.object as usize == d.objects.len() - 1 && s.is_stitch()).unwrap();
+        pt(s.x, s.y)
+    };
+    let before = obj("r", vec![line(&[(80.0, 30.0), (43.0, 3.0)])], StitchParams::Running(RunningParams::default()));
+    for p in cases() {
+        let o = piece(p.clone());
+        // the line before ends 3 mm from the far head: the piece begins there
+        let a = first(&design(vec![before.clone(), o.clone()]));
+        assert!(a.x > 35.0, "{p:?}: begins at the head nearest the thread: {a:?}");
+        // the user's S on the other head wins
+        let b = first(&design(vec![before.clone(), with_start(&o, (0.0, 0.0))]));
+        assert!(b.x < 5.0, "{p:?}: begins at S: {b:?}");
+        // nothing before: as before, from the first head of the path
+        let c = first(&design(vec![o.clone()]));
+        assert!(c.x < 5.0, "{p:?}: as before: {c:?}");
+    }
+}
