@@ -314,6 +314,8 @@ export interface RouteItem {
   w?: number;
   /** The rail point the satin just sewn ends on, where this move starts (the model's choice: the rail facing the move). */
   exit?: Vec2;
+  /** Rev 2193–2194 (case 20): a way along a line of the same thread, sewn by the engine in that line's holes (Object.along). */
+  along?: { line: string; from: Vec2; to: Vec2 };
 }
 
 export interface Route {
@@ -345,6 +347,8 @@ export interface Passage {
   line: Vec2[];
   why: "hidden" | "sight" | "covered" | "gap" | "trim";
   items: number[];
+  /** Rev 2193–2194: sewn in the holes of a line (Object.along); never merged with the passages next to it. */
+  along?: { line: string; from: Vec2; to: Vec2 };
 }
 
 /** A fill sewn whole (rev 1922), entered at S and left at E; `free`: S, E not set (the engine's own). */
@@ -427,6 +431,7 @@ export function translate(doc: StitchDocument, R: Route, centres: Centres = cent
     if (
       last?.type === "passage" &&
       last.why === why &&
+      !last.along &&
       d(last.line[last.line.length - 1], l[0]) < 0.01
     ) {
       append(last.line, l.slice(1));
@@ -584,6 +589,13 @@ export function translate(doc: StitchDocument, R: Route, centres: Centres = cent
         );
         return;
       }
+    }
+    if (it.along) {
+      // rev 2193–2194: a passage of its own, in the line's holes
+      gapTo(l[0]);
+      steps.push({ type: "passage", line: [...l], why: "covered", items: [i], along: it.along });
+      pos = l[l.length - 1];
+      return;
     }
     pushPassage(l, it.kind === "satin" ? "hidden" : it.kind, i);
   });
@@ -995,6 +1007,8 @@ function objectsOf<T extends DesignObject>(
         ties: "none",
         lock: undefined,
         link: "join",
+        // rev 2193–2194: sewn by the engine in the holes of its line
+        ...(s.type === "passage" && s.along ? { along: s.along } : {}),
       });
       if (cut) out[out.length - 1] = { ...out[out.length - 1], ties: "start" };
       cut = false;
