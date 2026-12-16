@@ -19,14 +19,15 @@
 //   f.10 start and end set by the user elsewhere (as Pulse, contenuti ca1c90c passi/pulse-lettere): still at zero.
 // The rule of zero (rev 2222, strada P): no sparse satin, no new object; a run over a column already sewn is allowed
 // only along the stitches of the satin under it (within ±20°), up to 5 mm a passage. Rev 2227: a passage over the
-// sewing across admitted up to ACROSS_MAX (2.5 mm) each, never longer; rev 2229: the «i» with no more trims than today.
+// sewing across admitted up to ACROSS_MAX (2.5 mm) each, never longer; rev 2229, 2233: never more trims nor jumps than
+// today; between parts that do not touch a jump with the ties allowed (as today), none inside a part.
 
 import { check, done } from "../core/testkit";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { initSync, StitchEngine } from "../../wasm/pkg/filum_wasm";
 import { emptyDoc, useStore } from "../../store";
-import type { DesignObject, SplitGroup, StitchDocument } from "../../types";
+import { FLAG, type DesignObject, type SplitGroup, type StitchDocument } from "../../types";
 import { runCommand } from "../core/commands";
 import { readProject } from "../format/read";
 import { measurePlan, unsewn } from "../optimizer/planMeasure";
@@ -37,7 +38,7 @@ import { planWith } from "../optimizer/stradaAEngine";
 import { machineOf, overMaxOf } from "../optimizer/doc";
 import { registerSatinToolCommands } from "./commands";
 import { groupPlan } from "./group";
-import { applySplit, clearSplitMemory, regionsOf, snapToOutline, type Line } from "./split";
+import { applySplit, clearSplitMemory, snapToOutline, type Line } from "./split";
 import { cornerTypes } from "./corners";
 import { brotherDoc } from "./fratello";
 import { brotherWatch } from "./fratelloWatch";
@@ -170,7 +171,7 @@ const admittedOk = (n: Measure, jumps: number, spare = 0) =>
  * chain of such: then a move between them can go under a piece; between columns apart it crosses bare fabric. The dot of
  * the «i» stands apart: the way to it may be a trim (or a jump, as today).
  */
-const spareTrims = (d: StitchDocument): number => {
+const partsOf = (d: StitchDocument) => {
   const cols = alone(d).filter((o) => o.stitch.type === "satin");
   const ring = (o: DesignObject) => [...o.paths[0].nodes.map((x) => x.p), ...[...o.paths[1].nodes].reverse().map((x) => x.p)] as [number, number][];
   const near = (a: [number, number][], b: [number, number][], w: number) => {
@@ -182,8 +183,36 @@ const spareTrims = (d: StitchDocument): number => {
   const up = cols.map((_, i) => i);
   const top = (i: number): number => (up[i] === i ? i : (up[i] = top(up[i])));
   for (let i = 0; i < rings.length; i++) for (let j = i + 1; j < rings.length; j++) if (near(rings[i], rings[j], w)) up[top(i)] = top(j);
-  const parts = new Set(cols.map((_, i) => top(i))).size;
-  return parts - 1;
+  return { cols, rings, top };
+};
+const spareTrims = (d: StitchDocument): number => {
+  const { cols, top } = partsOf(d);
+  return new Set(cols.map((_, i) => top(i))).size - 1;
+};
+/**
+ * Rev 2233 (Signor Poletti): the jumps inside a part of the group (none allowed; between parts apart, as today). A jump:
+ * the needle moved by jump stitches with no trim, from the last point sewn to the next; each end's part is the part of
+ * the column nearest it.
+ */
+const jumpsInPart = (d: StitchDocument): number => {
+  const { rings, top } = partsOf(d);
+  const plan = planWith(engine, { ...d, objects: alone(d) });
+  const partAt = (q: [number, number]) => {
+    let best = [Infinity, -1];
+    rings.forEach((r, i) => { const m = Math.min(...r.map((p, k) => segDist(q, [...p, ...r[(k + 1) % r.length]]))); if (m < best[0]) best = [m, top(i)]; });
+    return best[1];
+  };
+  let n = 0, from: [number, number] | null = null, jumped = false, trimmed = false;
+  for (let i = 0; i < plan.flags.length; i++) {
+    const f = plan.flags[i], q: [number, number] = [plan.coords[2 * i], plan.coords[2 * i + 1]];
+    if (f & FLAG.TRIM) trimmed = true;
+    if (f & FLAG.JUMP) { jumped = true; continue; }
+    if (f & FLAG.COMMANDS) continue;
+    if (jumped && !trimmed && from && partAt(from) === partAt(q)) n++;
+    from = q;
+    jumped = trimmed = false;
+  }
+  return n;
 };
 /** The group's objects without their ids (made again, every object has a new id). */
 const route = (d: StitchDocument) => {
@@ -268,9 +297,9 @@ for (const b of benches) {
   if (!today || !mine) continue;
   const was = measure(today), now = measure(mine);
   console.log(`     ${b.name}: oggi ${show(was)}; fratello ${show(now)}`);
-  // a shape of more parts (the dot of the «i»): the jumps into them stay as today
-  const jumps = regionsOf(groupOf(today).source).length > 1 ? was.jumps : 0;
+  // rev 2233: between parts apart a jump with the ties, as today; never more jumps than today, none inside a part
   const spare = spareTrims(today);
+  const jumps = spare ? was.jumps : 0;
   if (spare) console.log(`     ${b.name}: ${spare} rasafili di riserva ammessi`);
   const zero = zeroOk(now, jumps, spare) || admittedOk(now, jumps, spare);
   if (zero && !zeroOk(now, jumps, spare)) console.log(`     ${b.name}: a zero con passaggi corti di traverso (${now.across.map((l) => l.toFixed(2)).join(", ")} mm)`);
@@ -282,7 +311,8 @@ for (const b of benches) {
   check(zero || better || route(mine) === route(today), `f.2 ${b.name}: not at zero and not better: today's route, exactly`);
   check(!taken || zero || better, `f.2 ${b.name}: a route not at zero taken only when better than today's in every number`);
   check(!taken || longAcrossOf(now) <= ZERO, `f.1 ${b.name}: no passage across longer than ${ACROSS_MAX} mm (${now.across.map((l) => l.toFixed(2)).join(", ")})`);
-  if (/lettera-i/.test(b.name)) check(now.trims <= was.trims, `f.1 ${b.name}: no more trims than today's (${was.trims} → ${now.trims}, rev 2229)`);
+  check(now.trims <= was.trims && now.jumps <= was.jumps, `f.1 ${b.name}: no more trims nor jumps than today's (rasafili ${was.trims} → ${now.trims}, salti ${was.jumps} → ${now.jumps}; rev 2229, 2233)`);
+  check(jumpsInPart(mine) === 0, `f.1 ${b.name}: no jump inside a part (${jumpsInPart(mine)}; rev 2233)`);
   check(neverWorse(was, now).why !== "worse", `f.3 ${b.name}: never worse than today's (${neverWorse(was, now).why})`);
   check(allSewn(today, mine), `f.4 ${b.name}: every column of today's sewn whole`);
   check(record(mine) === record(today), `f.4 ${b.name}: the same record: cuts, lines, start, end, overlap, laps, corners`);

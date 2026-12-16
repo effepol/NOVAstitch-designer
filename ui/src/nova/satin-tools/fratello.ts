@@ -136,8 +136,8 @@ export function brotherDoc(doc: StitchDocument, groupId: string, eng: StradaAEng
   if (!r || r.ms > (ceiling ?? ceilingOf(pieces.length))) return null;
   if (!r.zero && !r.admitted && !betterEverywhere(r.before, r.measure)) return null;
   // rev 2227: no passage over the sewing across longer than ACROSS_MAX; rev 2229: never more trims than today's (the
-  // spare trim between the stem and the dot of the «i» is a problem for the Signor Poletti)
-  if (longAcross(r.measure, ACROSS_MAX) > ZERO_TOL || r.measure.trims > r.before.trims) return null;
+  // spare trim between the stem and the dot of the «i» is a problem for the Signor Poletti); rev 2233: nor more jumps
+  if (longAcross(r.measure, ACROSS_MAX) > ZERO_TOL || r.measure.trims > r.before.trims || r.measure.jumps > r.before.jumps) return null;
   // the group made again: the underlays first (as today), then the route's passages and visits; inside the group the
   // thread is never cut but where a spare trim is (the route's own objects say so); after the last one Filum decides
   const made: DesignObject[] = [...fixed, ...r.objects].map((o) => (under.has(o.id) ? { ...o, link: "join" as const } : o));
