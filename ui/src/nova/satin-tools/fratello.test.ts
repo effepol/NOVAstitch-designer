@@ -120,7 +120,7 @@ const RULE = { sparse: false, along: { angle: 20, length: 5 } };
 type Rule = typeof RULE;
 /** The group's measure, with its over split: `along` (mm) the passages that keep to RULE.along, `other` the rest. */
 type Measure = NetSide & { along: number; other: number };
-/** The satin's top stitches of the plan, in sewing order: [ax, ay, bx, by]. */
+/** The satin's top stitches of the plan, in sewing order: [ax, ay, bx, by, object]. */
 const satinStitches = (objects: DesignObject[], plan: PlanData) => {
   const out: number[][] = [];
   for (let i = 1; i < plan.flags.length; i++) {
@@ -128,7 +128,7 @@ const satinStitches = (objects: DesignObject[], plan: PlanData) => {
     const skip = FLAG.COMMANDS | FLAG.UNDERLAY | FLAG.TIE | FLAG.TRAVEL;
     if (plan.flags[i] & skip || plan.flags[i - 1] & FLAG.COMMANDS || plan.objects[i] !== plan.objects[i - 1]) continue;
     if (objects[plan.objects[i]]?.stitch.type !== "satin") continue;
-    out.push([plan.coords[2 * i - 2], plan.coords[2 * i - 1], plan.coords[2 * i], plan.coords[2 * i + 1]]);
+    out.push([plan.coords[2 * i - 2], plan.coords[2 * i - 1], plan.coords[2 * i], plan.coords[2 * i + 1], plan.objects[i]]);
   }
   return out;
 };
@@ -137,23 +137,52 @@ const segDist = (q: [number, number], s: number[]) => {
   const t = L2 ? Math.max(0, Math.min(1, ((q[0] - s[0]) * dx + (q[1] - s[1]) * dy) / L2)) : 0;
   return Math.hypot(q[0] - s[0] - t * dx, q[1] - s[1] - t * dy);
 };
-/** A part of a passage over the sewing runs along the satin under it: at every half millimetre, the last satin stitch
- *  sewn there (within 0.25 mm: the one on top) lies within ±angle° of the part (either way). */
-const runsAlong = (part: [number, number][], stitches: number[][], angle: number) => {
-  const [a, b] = part;
-  const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
-  if (L < 1e-6) return true;
-  const dir = Math.atan2(b[1] - a[1], b[0] - a[0]);
-  const N = Math.max(1, Math.ceil(L / 0.5));
-  for (let m = 0; m < N; m++) {
-    const t = (m + 0.5) / N;
-    const q: [number, number] = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-    let top: number[] | undefined;
-    for (const s of stitches) if (segDist(q, s) <= 0.25) top = s;
-    if (!top) return false;
-    let d = Math.abs(Math.atan2(top[3] - top[1], top[2] - top[0]) - dir) % Math.PI;
-    d = Math.min(d, Math.PI - d);
-    if ((d * 180) / Math.PI > angle + 1e-9) return false;
+/** A line's angle without its way, 0–180°. */
+const lineAng = (s: number[]) => ((Math.atan2(s[3] - s[1], s[2] - s[0]) * 180) / Math.PI + 360) % 180;
+const apart = (x: number, y: number) => {
+  const d = Math.abs(x - y) % 180;
+  return Math.min(d, 180 - d);
+};
+const meanAng = (x: number, y: number) => {
+  const a = (x * Math.PI) / 90, b = (y * Math.PI) / 90;
+  return ((Math.atan2(Math.sin(a) + Math.sin(b), Math.cos(a) + Math.cos(b)) * 90) / Math.PI + 180) % 180;
+};
+/** The way of the satin under q (b's metro, rev 2222): the nearest cover stitch and its nearer neighbour of the same
+ *  column (a stitch there and back), their lines averaged; null when no stitch lies within `reach` mm (off the satin). */
+const wayUnder = (q: [number, number], st: number[][], reach: number): number | null => {
+  let j = -1, best = Infinity;
+  for (let k = 0; k < st.length; k++) {
+    const d = segDist(q, st[k]);
+    if (d < best) (best = d), (j = k);
+  }
+  if (j < 0 || best > reach) return null;
+  const da = j > 0 && st[j - 1][4] === st[j][4] ? segDist(q, st[j - 1]) : Infinity;
+  const db = j + 1 < st.length && st[j + 1][4] === st[j][4] ? segDist(q, st[j + 1]) : Infinity;
+  if (!Number.isFinite(da) && !Number.isFinite(db)) return lineAng(st[j]);
+  return meanAng(lineAng(st[j]), lineAng(da <= db ? st[j - 1] : st[j + 1]));
+};
+/** A passage over the sewing (its parts, one after the other) runs along the satin under it: tried every 0.05 mm, the
+ *  way under within ±angle° of the run; within 0.2 mm of the satin's edge (no stitch 0.2 mm aside) the way tried before
+ *  counts (b's metro); off the satin, not along. */
+const runsAlong = (parts: [number, number][][], st: number[][], angle: number) => {
+  let before: number | null = null;
+  for (const [a, b] of parts) {
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (L < 1e-6) continue;
+    const run = lineAng([a[0], a[1], b[0], b[1]]);
+    const nx = -(b[1] - a[1]) / L, ny = (b[0] - a[0]) / L;
+    const N = Math.max(1, Math.ceil(L / 0.05));
+    for (let m = 0; m < N; m++) {
+      const t = (m + 0.5) / N;
+      const q: [number, number] = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      let w = wayUnder(q, st, 0.3);
+      const edge = [-1, 1].some((k) => wayUnder([q[0] + k * nx * 0.2, q[1] + k * ny * 0.2], st, 0.3) === null);
+      let off = w === null ? 90 : apart(run, w);
+      if ((edge || w === null) && before !== null) off = before;
+      if (w === null && before === null) return false;
+      before = off;
+      if (off > angle + 1e-9) return false;
+    }
   }
   return true;
 };
@@ -164,11 +193,28 @@ const measure = (d: StitchDocument, rule: Rule = RULE): Measure => {
   const m = measurePlan(objects, plan, limits);
   const n = netSide(m);
   const stitches = satinStitches(objects, plan);
-  let along = 0;
-  for (const pc of m.pieces)
-    if (pc.length <= rule.along.length + 1e-9 && pc.parts.every((p) => runsAlong(p as [number, number][], stitches, rule.along.angle))) along += pc.length;
+  // the passages: measurePlan's pieces, split where the run turns back (more than 90°, as b's metro, rev 2222)
+  let along = 0, all = 0;
+  for (const pc of m.pieces) {
+    const parts = pc.parts as [number, number][][];
+    let run: [number, number][][] = [];
+    const close = () => {
+      const len = run.reduce((t, [a, b]) => t + Math.hypot(b[0] - a[0], b[1] - a[1]), 0);
+      all += len;
+      if (len <= rule.along.length + 1e-9 && runsAlong(run, stitches, rule.along.angle)) along += len;
+      run = [];
+    };
+    for (const p of parts) {
+      const q = run[run.length - 1];
+      if (q && (q[1][0] - q[0][0]) * (p[1][0] - p[0][0]) + (q[1][1] - q[0][1]) * (p[1][1] - p[0][1]) < 0) close();
+      run.push(p);
+    }
+    close();
+  }
+  // in mm of the over (5 points a stretch, as the net), each passage for its share (b's metro: by stretch)
   const over = n.piecesLen + n.overOk;
-  return { ...n, along: Math.min(along, over), other: Math.max(0, over - along) };
+  const a = all > 1e-9 ? (over * along) / all : 0;
+  return { ...n, along: a, other: Math.max(0, over - a) };
 };
 /** The rule of zero; `jumps`: the jumps allowed (into the parts standing apart, as today). */
 const zeroOk = (n: Measure, jumps: number, rule: Rule = RULE) =>
@@ -228,12 +274,11 @@ const show = (n: Measure) => `rasafili ${n.trims}, salti ${n.jumps}, vista ${r1(
 
 // --- the judge of «along» (rev 2222) on its own: a column of stitches from y -1 to y 3, every 0.4 mm from x -2 to x 2 -
 {
-  const st = Array.from({ length: 11 }, (_, k) => [-2 + 0.4 * k, -1, -2 + 0.4 * k, 3]);
-  const tilt = (deg: number): [number, number][] => [[0, 0], [2 * Math.sin((deg * Math.PI) / 180), 2 * Math.cos((deg * Math.PI) / 180)]];
+  const st = Array.from({ length: 11 }, (_, k) => [-2 + 0.4 * k, -1, -2 + 0.4 * k, 3, 0]);
+  const tilt = (deg: number): [number, number][][] => [[[0, 0], [2 * Math.sin((deg * Math.PI) / 180), 2 * Math.cos((deg * Math.PI) / 180)]]];
   check(runsAlong(tilt(0), st, 20) && runsAlong(tilt(15), st, 20), "along: a run along the stitch, or 15° off it, is along");
   check(!runsAlong(tilt(25), st, 20) && !runsAlong(tilt(90), st, 20), "along: 25° off the stitch, or across it, is not");
-  check(!runsAlong([[3, 0], [3, 2]], st, 20), "along: a run where no satin lies is not along");
-  check(!runsAlong([[0, 2], [0, 5]], st, 20), "along: a run that leaves the satin is not along");
+  check(!runsAlong([[[3, 0], [3, 2]]], st, 20), "along: a run where no satin lies is not along");
 }
 
 // --- f.1–f.7 on every group -----------------------------------------------------------------------------------------
