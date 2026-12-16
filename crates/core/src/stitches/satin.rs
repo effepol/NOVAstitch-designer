@@ -1731,6 +1731,38 @@ pub fn layered_with_ends(paths: &[SubPath], p: &crate::model::Layered3dParams, f
     Some(runs)
 }
 
+/// NOVAstitch (module 0, contract rev 2166–2167): a piece entered from `s`, a point on its column
+/// (the caller's S on a head): `s` first, then straight stitches under the column, along its
+/// centre, to where the runs begin. Nothing when `s` is not on the column or is that point.
+pub fn enter_from(paths: &[SubPath], p: &SatinParams, s: Point, runs: &mut [Run]) {
+    let Some(run) = runs.iter_mut().find(|r| !r.is_empty()) else { return };
+    let f = run[0].0;
+    if f.dist(s) <= 0.05 || onto_column(paths, p, s).is_none_or(|on| on.dist(s) > 1e-9) {
+        return;
+    }
+    let Some(geo) = satin_geometry(paths, p) else { return };
+    let c = centre(&geo);
+    let (Some((si, _)), Some((fi, _))) = (nearest(&c, s), nearest(&c, f)) else { return };
+    let mut way = vec![s];
+    if si <= fi {
+        way.extend(c[si..=fi].iter().map(|q| q.0));
+    } else {
+        way.extend(c[fi..=si].iter().rev().map(|q| q.0));
+    }
+    way.push(f);
+    let mut lead: Run = Vec::new();
+    push(&mut lead, s, flags::TRAVEL);
+    under_run(&mut lead, &way);
+    // the runs' first point keeps its own flags
+    if lead.len() > 1 && lead.last().is_some_and(|q| q.0.dist(f) < 1e-9) {
+        lead.pop();
+    }
+    for (q, fl) in run.drain(..) {
+        push(&mut lead, q, fl);
+    }
+    *run = lead;
+}
+
 // ---------------------------------------------------------------------------
 // NOVAstitch (module 0, contract rev 1887 «Il satin parte dove arriva il
 // collegamento»): a satin reached by a join (a link of module k's lettering,
