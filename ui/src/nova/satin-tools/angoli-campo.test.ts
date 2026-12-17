@@ -73,9 +73,9 @@ const lines = (d: StitchDocument = doc()): Line[] => {
   return g ? [...g.cuts, ...g.rungs, ...(g.laps ?? [])] : (((fieldSatin(d).stitch as SatinParams).guides ?? []) as Line[]);
 };
 
-// --- 3. a new satin: no field, no style; the first choice writes it -----------------------------------------
+// --- 3. a new satin: no field, Normale (rev 2270); the first choice writes it -----------------------------------------
 start([centreSatin("Z", ZIG)]);
-check(JSON.stringify(kinds()) === "[null,null,null]", `a new satin: three corners, none with a type (${JSON.stringify(kinds())})`);
+check(JSON.stringify(kinds()) === '["normal","normal","normal"]', `a new satin: three corners, Normale, as they are sewn (rev 2270) (${JSON.stringify(kinds())})`);
 check(styleField() === undefined && nodeFields() === "-,-,-,-,-", "a new satin: no field");
 runCommand("m.corners.apply", { id: "Z", style: "mitred" });
 check(styleField() === "mitred" && nodeFields() === "-,-,-,-,-", `«su tutti» Mitrale: cornerStyle written, no corner of its own (${styleField()}; ${nodeFields()})`);
@@ -95,10 +95,11 @@ runCommand("m.corners.apply", { id: "Z", style: "mitred" });
 runCommand("m.corners.apply", { id: satinId(), style: "capped", corner: 1 });
 check(JSON.stringify(kinds()) === '["mitred","capped","mitred"]', `corner 2 chosen, A cappuccio: only it changes (${JSON.stringify(kinds())})`);
 check(styleField() === "mitred" && nodeFields() === "-,-,capped,-,-", `…cornerStyle stays mitred, the corner's node says capped (${nodeFields()})`);
-// a satin never touched, one corner chosen: only that corner gets a type and a field
+// a satin never touched, one corner chosen: it gets its type; the others keep Normale, now written with their lines
+// (rev 2270), so they are sewn as before
 start([centreSatin("Z", ZIG)]);
 runCommand("m.corners.apply", { id: "Z", style: "overlap", corner: 2 });
-check(JSON.stringify(kinds()) === '[null,null,"overlap"]' && styleField() === undefined && nodeFields() === "-,-,-,overlap,-", `a new satin, one corner: only it (${JSON.stringify(kinds())}; ${styleField()}; ${nodeFields()})`);
+check(JSON.stringify(kinds()) === '["normal","normal","overlap"]' && styleField() === "normal" && nodeFields() === "-,-,-,overlap,-", `a new satin, one corner: it Sovrapposto, the others Normale (${JSON.stringify(kinds())}; ${styleField()}; ${nodeFields()})`);
 
 // --- 5. «Rendi modificabile»: free, the points the same -------------------------------------------------------
 start([centreSatin("Z", ZIG)]);
@@ -137,11 +138,11 @@ runCommand("m.corners.apply", { id: satinId(), style: "capped" });
 g = splitGroupOf(doc(), satinId())!;
 check(JSON.stringify(kinds()) === '["free","capped","capped"]' && g.cuts.some((l) => same(l, moved[0])), `«su tutti» A cappuccio: the hand corner untouched (${JSON.stringify(kinds())})`);
 
-// a field written with no lines at all (lines deleted by hand): free, nothing made
+// a field "normal" with no lines at all (lines deleted by hand): sewn as Normale, so Normale (rev 2270); nothing made
 start([centreSatin("Z", ZIG)]);
 s().setDoc({ ...doc(), objects: doc().objects.map((o) => ({ ...o, stitch: { ...o.stitch, cornerStyle: "normal" } as DesignObject["stitch"] })) });
 before = doc();
-check(JSON.stringify(kinds()) === '["free","free","free"]' && doc() === before, `cornerStyle "normal" without its lines: the three corners free, the satin as it is (${JSON.stringify(kinds())})`);
+check(JSON.stringify(kinds()) === '["normal","normal","normal"]' && doc() === before, `cornerStyle "normal" without its lines: the three corners Normale, the satin as it is (${JSON.stringify(kinds())})`);
 
 // --- the 6 bench files: opening writes nothing, the first change writes the field, the points stay ---------
 const DIR = path.join(process.cwd(), "src", "nova", "satin-tools", "angoli-banco");

@@ -1,8 +1,9 @@
 // «Angoli», the tool (rev 2266–2267, the human decider's simple version):
 //   a.1 a tool «Angoli» in the rail, key L; its hint says what to select when there is no satin with sharp corners;
 //   a.2 with a satin (or a «Dividi e dirigi» group made from it) selected: a marker on each sharp corner, the colour
-//       and letter of its style (N grey, M blue, C teal, S orange; editable: a purple ring with the pen; no type yet:
-//       white, no letter);
+//       and letter of its style (N grey, M blue, C teal, S orange; editable: a purple ring with the pen). A corner never
+//       touched shows the style it is sewn with: on a satin with no line, Normale (rev 2270); white, no letter, only
+//       where it has no type and its stitches follow lines away from it;
 //   a.3 each click on a marker turns the style: Normale → Mitrale → A cappuccio → Sovrapposto → Normale, the corner
 //       made again at once; one click = one undo step; after an undo the markers stay on the same satin;
 //   a.4 a style the corner cannot have is skipped, and a short line at the bottom says why (before, the program
@@ -122,31 +123,32 @@ check(doc().objects.length === 1 && !splitGroupOf(doc(), "R"), "…a click chang
 start([satin()]);
 check(cornerMarks(doc(), s().selection).length === 5, `the «M» selected: five markers (${cornerMarks(doc(), s().selection).length})`);
 check(/clic: stile seguente/.test(hint()) && /clic destro/.test(hint()), `…the hint says what a click and a right click do (${hint()})`);
-check(preview().filter((x) => x.fill === MARK.none.color).length >= 5 && letters() === "", `a new satin: five white markers, no letter (${letters()})`);
+check(letters() === "NNNNN" && [0, 1, 2, 3, 4].every((k) => kindAt(k) === "normal") && preview().filter((x) => x.fill === MARK.normal.color).length >= 5, `a new satin: five grey N, the corners are sewn as Normale (rev 2270) (${letters()})`);
 check(Object.values(MARK).every((m) => m.color !== COLORS.corner && m.color !== COLORS.direction && m.color !== COLORS.cut), "the markers' colours are not those of the old dot, of the direction lines nor of the cuts");
+start([{ ...satin(), stitch: { ...satin().stitch, guides: [[[-3, 22], [3, 22]]] } as DesignObject["stitch"] }]);
+check(kindAt(0) === null && preview().some((x) => x.fill === MARK.none.color), `a satin with a line of its own away from the corners: their stitches follow it, a white marker (${kinds()})`);
 
 // --- a.3 the turn ---------------------------------------------------------------------------------------------
-click(mark(0));
-check(kindAt(0) === "normal" && letters().includes("N"), `a click on corner 1 (no type): Normale, the marker N (${kinds()}; ${letters()})`);
-check(preview().some((x) => x.fill === MARK.normal.color), "…grey");
+start([satin()]);
 const past = s().past.length;
 click(mark(0));
-check(kindAt(0) === "mitred" && !!splitGroupOf(doc(), satinId()), `again: Mitrale, the satin cut into a group (${kinds()})`);
+check(kindAt(0) === "mitred" && !!splitGroupOf(doc(), satinId()), `a click on corner 1 (Normale): Mitrale, the satin cut into a group (${kinds()})`);
 check(s().past.length === past + 1, `…one undo step (${s().past.length - past})`);
 check(cornerMarks(doc(), s().selection).length === 5 && preview().some((x) => x.fill === MARK.mitred.color), "…the group made stays selected, five markers, corner 1 blue");
+check(cornerTypes(doc(), satinId()).slice(1).every((c) => c.kind === "normal" && c.lines === "normal"), `…the other corners still Normale, now with their lines, so they are sewn as before (${kinds()})`);
 click(mark(0));
 check(kindAt(0) === "capped", `again: A cappuccio (${kinds()})`);
 click(mark(0));
 check(kindAt(0) === "overlap", `again: Sovrapposto (${kinds()})`);
 click(mark(0));
 check(kindAt(0) === "normal", `again: back to Normale (${kinds()})`);
-check(JSON.stringify(cornerTypes(doc(), satinId()).slice(1).map((c) => c.kind)) === "[null,null,null,null]", `…the other corners untouched (${kinds()})`);
+check(cornerTypes(doc(), satinId()).slice(1).every((c) => c.kind === "normal"), `…the other corners untouched (${kinds()})`);
 s().undo();
 check(kindAt(0) === "overlap", `one undo: Sovrapposto again (${kinds()})`);
 s().undo();
 s().undo();
 s().undo();
-check(kindAt(0) === "normal" && !splitGroupOf(doc(), satinId()), `three more: Normale, the plain satin (${kinds()})`);
+check(kindAt(0) === "normal" && !splitGroupOf(doc(), satinId()) && letters() === "NNNNN", `three more: the plain satin, Normale (${kinds()})`);
 check(cornerMarks(doc(), s().selection).length === 5, `…the markers still on it, though the undo emptied the selection (${s().selection.join(",") || "none"})`);
 click(mark(0));
 check(kindAt(0) === "mitred", `…and a click goes on from there: Mitrale (${kinds()})`);
@@ -154,16 +156,13 @@ check(kindAt(0) === "mitred", `…and a click goes on from there: Mitrale (${kin
 // --- a.4 a style the corner cannot have -----------------------------------------------------------------------
 start([satin()]);
 click(mark(1));
-check(kindAt(1) === "normal", `corner 2 (the V): Normale (${kinds()})`);
-click(mark(1));
-check(kindAt(1) === "capped", `again: Mitrale skipped, A cappuccio (${kinds()})`);
+check(kindAt(1) === "capped", `corner 2 (the V, Normale): Mitrale skipped, A cappuccio (${kinds()})`);
 check(/^Mitrale non possibile qui: un pezzo non sarebbe una colonna/.test(hint()), `…the line at the bottom says why (${hint()})`);
 click(mark(1));
 check(kindAt(1) === "overlap" && !/non possibile/.test(hint()), `again: Sovrapposto, the line goes back to the hint (${kinds()}; ${hint()})`);
 
 // --- a.5 editable: the right click ----------------------------------------------------------------------------
 start([satin()]);
-click(mark(2));
 click(mark(2));
 check(kindAt(2) === "mitred", `corner 3: Mitrale (${kinds()})`);
 click(mark(2), 2);
@@ -174,8 +173,9 @@ click(mark(2));
 check(JSON.stringify(doc()) === before && /clic destro per rimetterlo nel giro/.test(hint()), `a left click on it: nothing changes, the line says to right-click (${hint()})`);
 click(mark(2), 2);
 check(kindAt(2) === "normal", `a right click again: back to Normale (${kinds()})`);
+start([satin()]);
 click(mark(3), 2);
-check(kindAt(3) === "free", `a right click on a corner with no type: editable too (${kinds()})`);
+check(kindAt(3) === "free" && [0, 1, 2, 4].every((k) => kindAt(k) === "normal"), `a right click on a new satin's corner: it editable, the others still Normale (${kinds()})`);
 
 // --- a.6 «Direzioni» and the panel ----------------------------------------------------------------------------
 start([satin()]);

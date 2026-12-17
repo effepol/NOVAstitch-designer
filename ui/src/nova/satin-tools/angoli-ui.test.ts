@@ -103,11 +103,11 @@ const preview = () => {
 // --- c) the buttons and the dots --------------------------------------------------------------------------
 start([satin()]);
 check(/data-nova-anchor="m\.corners\.free"[^>]*>Make editable</.test(html()), "«Make editable» is one of the corner buttons, module m's");
-check(which() === "All corners" && !canFree(), `a new satin: the buttons say «All corners»; «Make editable» off, no corner has a type (${which()})`);
+check(which() === "All corners" && canFree() && kinds() === '["normal","normal","normal"]', `a new satin: the buttons say «All corners»; its corners Normale (rev 2270), so «Make editable» on (${which()}; ${kinds()})`);
 chooseCorner(satinId(), "mitred", 1);
-check(kinds() === '[null,"mitred",null]', `Mitred on corner 2 alone (${kinds()})`);
+check(kinds() === '["normal","mitred","normal"]', `Mitred on corner 2 alone, the others still Normale (${kinds()})`);
 check(!!splitGroupOf(doc(), satinId()), "…the satin cut into a group");
-check(canFree() && which() === "All corners", "…«Make editable» on: a corner has a type; the buttons still say «All corners»");
+check(canFree() && which() === "All corners", "…«Make editable» on; the buttons still say «All corners»");
 chooseCorner(satinId(), "capped");
 check(kinds() === '["capped","capped","capped"]', `Capped from the buttons: all the corners (${kinds()})`);
 freeCorner(satinId(), 0);

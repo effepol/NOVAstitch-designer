@@ -21,7 +21,8 @@ export const CORNER_TOOL = "m.corners";
 /** The turn of the styles, a click each. */
 export const CORNER_CYCLE: CornerStyle[] = ["normal", "mitred", "capped", "overlap"];
 
-/** The markers (the PNG approved, rev 2267): colour and letter of each style; «none»: a corner with no type yet. */
+/** The markers (the PNG approved, rev 2267): colour and letter of each style; «none»: a corner with no type, its stitches
+ *  following lines away from it (a satin with no line at all is Normale, rev 2270). */
 export const MARK: Record<CornerKind | "none", { color: string; letter: string }> = {
   normal: { color: "#787e88", letter: "N" },
   mitred: { color: "#1f6feb", letter: "M" },
