@@ -1027,6 +1027,13 @@ function objectsOf<T extends DesignObject>(
       // another colour's), a column if there is one
       const first = t.steps.find((x): x is Visit => x.type === "visit") ?? t.steps.find((x): x is FillStep => x.type === "fill");
       const like = lastText ?? (first ? doc.objects[first.k] : doc.objects.find((o) => o.stitch.type === "satin")!);
+      // a passage of no length (rev 2253 point 5: two identical nodes, `line` above when its only stretch starts where the
+      // visit ends): no object; the engine goes from the row to the next piece's first point, which is the same point
+      const nodes = line(s);
+      if (nodes.every((p) => d(p, nodes[0]) < 1e-9)) {
+        prev = s;
+        continue;
+      }
       out.push({
         ...like,
         id: `${like.id}-rp${++np}`,
@@ -1035,7 +1042,7 @@ function objectsOf<T extends DesignObject>(
         // one pass, with the stitch length of the design's first PLAIN running, else the base (2.5 mm); never a triple,
         // ripple or motif copied (bandiera 18: every passage of 2.0 mm was 3.83 mm in sight over the field)
         stitch: passageStitch(doc.objects),
-        paths: [{ closed: false, nodes: line(s).map((p) => ({ p })) }],
+        paths: [{ closed: false, nodes: nodes.map((p) => ({ p })) }],
         start: undefined,
         end: undefined,
         // a passage is no column's end: no tie, trim or stop of the column it is copied from (0: forceLock made a
