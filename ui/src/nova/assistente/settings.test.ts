@@ -41,7 +41,9 @@ async function main() {
 
   // 1 the tab
   const nav = navOf(render());
-  check((nav.match(/<button/g)?.length ?? 0) === 9 && nav.lastIndexOf("<button") === nav.indexOf('<button data-nova="p"'), "1 the tab comes after Filum's eight, marked data-nova=\"p\"");
+  // after Filum's tabs, however many it shows (the «Digitalizzatore» one is out since rev 2153/2208)
+  const tabs = nav.match(/<button/g)?.length ?? 0;
+  check(tabs >= 2 && (nav.match(/<button data-nova="p"/g)?.length ?? 0) === 1 && nav.lastIndexOf("<button") === nav.indexOf('<button data-nova="p"'), `1 the tab comes after Filum's ${tabs - 1}, marked data-nova="p"`);
   check(nav.includes("Assistito</button>"), "  named «Assistito»");
   setLanguage("en");
   check(navOf(render()).includes("Assisted</button>"), "  «Assisted» in English");
