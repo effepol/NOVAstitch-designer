@@ -16,7 +16,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { useStore, emptyDoc } from "../../store";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
-import { activateDrawingTool, drawCanvasLayers, drawingTool, toolPointer, type ToolPointerEvent } from "../core/registry";
+import { activateDrawingTool, drawCanvasLayers, drawingTool, railTools, toolPointer, type ToolPointerEvent } from "../core/registry";
 import { setLanguage } from "../core/i18n";
 import { installSatinTools } from "./install";
 import { COLORS } from "./tools";
@@ -108,6 +108,8 @@ const letters = () => preview().filter((x) => x.text).map((x) => x.text).join(""
 // --- a.1 the tool ---------------------------------------------------------------------------------------------
 const tool = drawingTool(CORNER_TOOL);
 check(!!tool && tool.key === "L" && tool.module === "m", `«Angoli» is a tool of module m, key L (${tool?.key})`);
+const rail = (railTools().after.get("guides") ?? []).map((x) => x.id);
+check(rail.indexOf(CORNER_TOOL) === rail.indexOf("m.directions") + 1, `in the rail right after «Direzioni» (${rail.join()})`);
 start([]);
 check(/^Angoli · seleziona un satin/.test(hint()), `nothing selected: the hint says to select a satin (${hint()})`);
 check(cornerMarks(doc(), s().selection).length === 0 && !letters(), "…and no marker");

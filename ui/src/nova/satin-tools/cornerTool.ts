@@ -186,7 +186,8 @@ export function registerCornerTool(): () => void {
     module: "m",
     label: "m.tool.corners",
     icon: CornerIcon,
-    order: 4,
+    // after «Direzioni» (3), before module d's Manual (4): Manual stays last (rev 2155)
+    order: 3.5,
     key: "L",
     // in the rail after «Direzioni» (in Filum's group after Stitch direction)
     after: "guides",
