@@ -405,11 +405,15 @@ void (async () => {
   const g = groupOf(before);
   runCommand("m.split.edit", { group: g.id, cuts: g.cuts, rungs: g.rungs });
   const madeToday = s().doc;
+  const gToday = groupOf(madeToday);
+  s().select([...gToday.pieceIds, ...gToday.linkIds]);
   check(madeToday !== before && s().past.length === past + 1, "f.8 the group made again at once (today's route), one step");
   await tick();
   await Promise.all(waits);
   check(waits.length === 1 && s().doc !== madeToday && s().past.length === past + 1, "f.8 the brother's route takes its place, in the same step");
   const was = measure(madeToday), now = measure(s().doc);
+  const gNow = groupOf(s().doc);
+  check(s().selection.length === gNow.pieceIds.length + gNow.linkIds.length && gNow.pieceIds.every((id) => s().selection.includes(id)), "f.8 the group selected stays selected, by its new pieces (the «Angoli» tool, rev 2267)");
   check(zeroOk(now, 0) && !zeroOk(was, 0), `f.8 the group at zero after the brother (${show(was)} → ${show(now)})`);
   check(allSewn(madeToday, s().doc) && record(s().doc) === record(madeToday), "f.8 every column sewn whole, the same record");
   s().undo();

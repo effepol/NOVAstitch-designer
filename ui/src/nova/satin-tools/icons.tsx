@@ -15,3 +15,16 @@ export function SplitIcon({ size = 24 }: { size?: number }) {
     </svg>
   );
 }
+
+/** «Angoli» (rev 2267): a satin column turning a sharp corner, the corner's marker on it. */
+export function CornerIcon({ size = 24 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" data-nova-icon="m.corners">
+      {/* the column: its two edges turning the corner */}
+      <path data-part="column" d="M4 21V4H21" />
+      <path data-part="column" d="M9 21V9H21" />
+      {/* the corner's marker */}
+      <circle data-part="marker" cx="6.5" cy="6.5" r="2.6" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
