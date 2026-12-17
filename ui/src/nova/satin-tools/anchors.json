@@ -8,5 +8,6 @@
   "m.split.overlap": "Il campo «Sormonto» di «Dividi e dirigi» / The «Overlap» field of «Split and direct»",
   "m.split.editLines": "Il pulsante «Modifica linee» / The «Edit lines» button",
   "m.corners.which": "La scritta degli angoli del satin: tutti o l'angolo scelto / The satin corners label: all or the corner chosen",
-  "m.corners.free": "Il pulsante «Rendi modificabile» degli angoli del satin / The «Make editable» satin corners button"
+  "m.corners.free": "Il pulsante «Rendi modificabile» degli angoli del satin / The «Make editable» satin corners button",
+  "m.corners.tool": "Il pulsante «Uno per uno» degli angoli del satin, apre lo strumento Angoli / The «One by one» satin corners button, opens the Corners tool"
 }

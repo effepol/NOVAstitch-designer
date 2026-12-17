@@ -1885,11 +1885,12 @@ pub fn satin_linked(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::F
         push(&mut run, s, flags::TRAVEL);
     }
     // NOVAstitch (module 0, contract rev 2261, item 2): the exit on a rail at its head: the cover
-    // ends on the exit's rail (`column_on_rails`). Only the exit: turned for the entry, the column
-    // ended on the other rail and what follows began farther (b, 02-grand-hotel, #459); the entry
-    // is part 2 (b)
+    // ends on the exit's rail (`column_on_rails`). Part 2 (b), agreement r–0 rev 2275: the entry
+    // too, when the cover is the first thing sewn (no underlay before it); then the exit by the
+    // point B (in #459, turned for the entry by a point near the middle, the column ended on the
+    // other rail and what follows began farther: b, 02-grand-hotel)
     let col = (!back_to_x)
-        .then(|| column_on_rails(paths, p, !from_a, None, exit, |q| satin_geometry(paths, q).map(|g| column(&if from_a { g } else { reversed(&g) }, q, fabric))))
+        .then(|| column_on_rails(paths, p, !from_a, entry, true, exit, |q| satin_geometry(paths, q).map(|g| column(&if from_a { g } else { reversed(&g) }, q, fabric))))
         .flatten()
         .unwrap_or_else(|| column(&geo, p, fabric));
     let ends_at_x = col.last().is_some_and(|q| q.0.dist(x) < q.0.dist(y));
@@ -2020,6 +2021,41 @@ pub fn satin_span(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::Fab
         }
     }
     Some(run)
+}
+
+/// NOVAstitch (module 0, contract rev 2261, item 2 part 2 (b), agreement r–0 rev 2275): a visit
+/// (`satin_span`) the thread comes into at `entry` (where the link arrives, from the plan): when its
+/// cover is the first thing sewn (no underlay before it, rev 2130) and `entry` is on a rail of its
+/// first row (within a quarter of the row from one of its ends, `ON_RAIL_ROW`), the visit is sewn
+/// with its rails swapped if that begins it on `entry`'s rail. The same rows, the other way across.
+/// Not when the swap ends it farther from `exit` (where the link leaves): the rail a visit begins
+/// on also sets the one it ends on, and its last row is the seam with the next visit of its column
+/// (b, #462, 02-grand-hotel, GRAND · O: turned, it ended on the far rail, short of the seam row,
+/// and a stretch of thread showed, +0,15 mm).
+/// `None`: as `satin_span` (an underlay first, `entry` in the middle or away, the end farther from
+/// `exit`, E-stitch, a sparse passage, a column it cannot cut).
+pub fn satin_span_entered(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::FabricProfile, from: Point, to: Point, under: crate::model::SpanUnderlay, entry: Point, exit: Option<Point>) -> Option<Run> {
+    if p.method == SatinMethod::EStitch {
+        return None;
+    }
+    let one = satin_span(paths, p, fabric, from, to, under, false)?;
+    let turned = SatinParams { swap_rails: !p.swap_rails, ..p.clone() };
+    let two = satin_span(paths, &turned, fabric, from, to, under, false)?;
+    let (&(f1, g1), &(f2, g2)) = (one.first()?, two.first()?);
+    if g1 != 0 || g2 != 0 || entry.dist(f1).min(entry.dist(f2)) >= 0.25 * f1.dist(f2) {
+        return None;
+    }
+    if entry.dist(f1) <= entry.dist(f2) {
+        return Some(one);
+    }
+    // the end: not farther from the exit than unturned
+    let last = |r: &Run| r.iter().rev().find(|q| q.1 == 0).map(|q| q.0);
+    if let (Some(e), Some(l1), Some(l2)) = (exit, last(&one), last(&two)) {
+        if e.dist(l2) > e.dist(l1) {
+            return None;
+        }
+    }
+    Some(two)
 }
 
 /// NOVAstitch (module 0, contract rev 2085/2093): the distance between the points of one rail of
@@ -2441,7 +2477,7 @@ fn cover_ends(run: &Run) -> Option<(Point, Point)> {
 /// `from_end`. `None`: neither on a rail (the column as
 /// before, the same stitches), E-stitch, bisatin, several columns or foam, or a cover sewn from
 /// the far head back (an odd centre walk).
-fn column_on_rails(paths: &[SubPath], p: &SatinParams, from_end: bool, s: Option<Point>, e: Option<Point>, build: impl Fn(&SatinParams) -> Option<Run>) -> Option<Run> {
+fn column_on_rails(paths: &[SubPath], p: &SatinParams, from_end: bool, s: Option<Point>, s_cover_first: bool, e: Option<Point>, build: impl Fn(&SatinParams) -> Option<Run>) -> Option<Run> {
     if p.method == SatinMethod::EStitch || p.bisatin || p.foam.is_some() || (p.multi && paths.len() > 1) {
         return None;
     }
@@ -2458,7 +2494,10 @@ fn column_on_rails(paths: &[SubPath], p: &SatinParams, from_end: bool, s: Option
     // ends; the rails without the pull compensation are narrower than the cover, and on a narrow
     // column a point near its middle was taken for one on a rail (b, 02-grand-hotel, #459)
     let on_row = |q: Point, a: Point, b: Point| q.dist(a).min(q.dist(b)) < 0.25 * a.dist(b);
-    let s = s.filter(|&s| on_row(s, f1, f2));
+    // part 2 (b): where the thread comes in counts only when the cover is the first thing sewn
+    // (an underlay first, the thread is where the underlay ends: rev 2130)
+    let cover_first = !s_cover_first || (one.first().is_some_and(|q| q.1 == 0) && two.first().is_some_and(|q| q.1 == 0));
+    let s = s.filter(|&s| cover_first && on_row(s, f1, f2));
     let e = e.filter(|&e| on_row(e, l1, l2));
     if s.is_none() && e.is_none() {
         return None;
@@ -2492,7 +2531,7 @@ fn ends_at(run: &Run, e: Point) -> bool {
 /// rail at its head (`column_on_rails`), in the plain way (S/E at a head, not in the middle).
 /// `None`: as before.
 pub fn satin_on_rails(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::FabricProfile, s: Option<Point>, e: Option<Point>) -> Option<Vec<Run>> {
-    column_on_rails(paths, p, false, s, e, |q| satin_geometry(paths, q).map(|g| column(&g, q, fabric))).map(|run| vec![run])
+    column_on_rails(paths, p, false, s, false, e, |q| satin_geometry(paths, q).map(|g| column(&g, q, fabric))).map(|run| vec![run])
 }
 
 /// One column from X whose cover ends at X (`at_x`) or at Y: the underlay, straight
@@ -2678,6 +2717,62 @@ mod rail_tests {
         let v = cover(&on_rails(Some(pt(0.0, W)), Some(pt(LEN, 0.0))).unwrap());
         assert!(near(v[0], pt(0.0, W)) && near(*v.last().unwrap(), pt(LEN, 0.0)), "{:?} … {:?}", v[0], v.last());
         assert_eq!(v.len(), plain.len());
+    }
+
+    // part 2 (b): a visit begins on the rail the thread comes from
+    #[test]
+    fn a_visit_begins_on_the_entrys_rail() {
+        use crate::model::SpanUnderlay;
+        let (from, to) = (pt(10.0, W / 2.0), pt(30.0, W / 2.0));
+        let plain = satin_span(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, false).unwrap();
+        let f = plain[0].0;
+        assert_eq!(plain[0].1, 0, "no underlay: the cover first");
+        // the entry on the other end of that row: the visit begins there, the same rows
+        let other = pt(f.x, W - f.y);
+        let v = satin_span_entered(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, other, None).unwrap();
+        assert!(near(v[0].0, other), "{:?} for {other:?}", v[0].0);
+        assert_eq!(cover(&v).len(), cover(&plain).len());
+        // on its own rail, in the middle or away: as before
+        assert!(satin_span_entered(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, f, None).is_none_or(|v| v == plain));
+        assert!(satin_span_entered(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, pt(f.x, W / 2.0), None).is_none());
+        // the column's underlay first (rev 2130): the thread is where it ends, the entry does not count
+        let under = SatinParams { center_walk: true, ..params() };
+        assert!(satin_span_entered(&rails(), &under, &fabric(), from, to, SpanUnderlay::Column, other, None).is_none());
+    }
+
+    #[test]
+    fn a_visit_turned_for_its_entry_does_not_end_farther_from_its_exit() {
+        use crate::model::SpanUnderlay;
+        let (from, to) = (pt(10.0, W / 2.0), pt(30.0, W / 2.0));
+        let plain = satin_span(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, false).unwrap();
+        let f = plain[0].0;
+        let other = pt(f.x, W - f.y);
+        let turned = satin_span_entered(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, other, None).unwrap();
+        let (l1, l2) = (*cover(&plain).last().unwrap(), *cover(&turned).last().unwrap());
+        assert!(l1.dist(l2) > 0.5, "the two ends on the two rails: {l1:?} {l2:?}");
+        // the exit by the unturned end (the seam with the next visit): as before
+        assert!(satin_span_entered(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, other, Some(l1)).is_none());
+        // the exit by the turned end: turned
+        let v = satin_span_entered(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, other, Some(l2)).unwrap();
+        assert!(near(v[0].0, other), "{:?}", v[0].0);
+    }
+
+    #[test]
+    fn a_joined_column_begins_on_the_entrys_rail_without_underlay() {
+        // the entry on the second rail at the start (0.1 mm in: `push` would merge it with the first
+        // stitch), no exit: the cover begins there
+        let run = satin_linked(&rails(), &params(), &fabric(), Some(pt(0.0, W - 0.1)), None, None).unwrap().remove(0);
+        assert!(near(cover(&run)[0], pt(0.0, W)), "{:?}", cover(&run)[0]);
+        // and the exit on the same rail as the entry: the point B
+        let run = satin_linked(&rails(), &params(), &fabric(), Some(pt(0.0, W - 0.1)), Some(pt(LEN, W)), None).unwrap().remove(0);
+        let v = cover(&run);
+        let n = v.len();
+        assert!(near(v[0], pt(0.0, W)) && near(v[n - 1], pt(LEN, W)) && near(v[n - 2], pt(LEN, 0.0)), "{:?} … {:?} {:?}", v[0], v[n - 2], v[n - 1]);
+        // with an underlay first the entry does not count: as before
+        let under = SatinParams { center_walk: true, ..params() };
+        let run = satin_linked(&rails(), &under, &fabric(), Some(pt(0.0, W - 0.1)), None, None).unwrap().remove(0);
+        let plain = satin_linked(&rails(), &under, &fabric(), Some(pt(0.0, W / 2.0)), None, None).unwrap().remove(0);
+        assert_eq!(cover(&run), cover(&plain));
     }
 
     #[test]

@@ -50,9 +50,17 @@
   "m.directions.outside": "Le linee di direzione vanno da un bordo all'altro della sagoma, con i vertici sul contorno, senza uscirne: questa linea non è stata creata o spostata.",
   "m.corners.free": "Rendi modificabile",
   "m.corners.free.title": "Rendi modificabile: le linee dell'angolo scelto (o di tutti gli angoli) diventano linee normali, da spostare a mano; i punti restano uguali. I pulsanti «su tutti» non le toccano più",
-  "m.corners.one": "Angolo {n} di {total}",
   "m.corners.all": "Tutti gli angoli",
-  "m.corners.isFree": "modificabile",
-  "m.corners.dot": "Clic sul pallino: sceglie questo angolo (di nuovo: tutti gli angoli)",
-  "m.corners.generated": "Linea dell'angolo: per spostarla a mano, prima «Rendi modificabile»"
+  "m.corners.generated": "Linea dell'angolo: per spostarla a mano, prima «Rendi modificabile»",
+  "m.tool.corners": "Angoli: clic su un angolo vivo per cambiarne lo stile (Normale → Mitrale → A cappuccio → Sovrapposto); clic destro: modificabile",
+  "m.hint.corners.select": "Angoli · seleziona un satin o un gruppo «Dividi e dirigi» con angoli vivi",
+  "m.hint.corners.none": "Angoli · questo satin non ha angoli vivi",
+  "m.hint.corners.satin": "Angoli · clic: stile seguente · clic destro: modificabile (di nuovo: Normale)",
+  "m.corners.skip.one": "{styles} non possibile qui: un pezzo non sarebbe una colonna",
+  "m.corners.skip.many": "{styles} non possibili qui: un pezzo non sarebbe una colonna",
+  "m.corners.and": " e ",
+  "m.corners.stuck": "Nessun altro stile possibile qui: un pezzo non sarebbe una colonna",
+  "m.corners.freeClick": "Angolo modificabile: clic destro per rimetterlo nel giro",
+  "m.corners.tool": "Uno per uno",
+  "m.corners.tool.title": "Apri lo strumento Angoli (L): clic su ogni angolo per cambiarne lo stile"
 }
