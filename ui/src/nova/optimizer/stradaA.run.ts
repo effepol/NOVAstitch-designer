@@ -32,7 +32,7 @@ const dump = (d: StitchDocument) => {
     ms: Date.now() - t,
     out: {
       objects: d.objects.map((o) => ({ id: o.id, type: o.stitch.type, group: o.group ?? (o.text as { group?: string } | undefined)?.group ?? null, text: !!o.text, paths: o.paths.map((sp) => ({ closed: sp.closed, nodes: sp.nodes.map((n) => n.p) })) })),
-      plan: { coords: Array.from(p.coords), flags: Array.from(p.flags), objects: Array.from(p.objects), stats: p.stats },
+      plan: { coords: Array.from(p.coords), flags: Array.from(p.flags), objects: Array.from(p.objects), stats: p.stats, links: p.links },
     },
     p,
   };

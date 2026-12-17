@@ -267,13 +267,17 @@ interface Conn {
   on?: { line: string; from: Vec2; to: Vec2; vis: number };
   /** Rev 2224: a spare trim (between two parts of the group, StradaAParams.parts). */
   spare?: boolean;
+  /** Defect 3 (rev 2283 point 2): the mm of a covered move in sight, on the line the needle sews (bandVis). */
+  vis?: number;
 }
 type Edge = Seg | Conn;
 interface Item {
   e: Edge; from: number; to: number; line: Vec2[];
   kind: string; hidden?: boolean; exit?: Vec2; key?: string; w: number;
   /** Defect 3 (rev 2261): the move written, from the engine's real exit (set by the judge). */
-  real?: Vec2[]; sid?: number; col?: string; cov?: number[][] | null;
+  real?: Vec2[]; sid?: number;
+  /** Defect 3 (rev 2283): the mm of this move in sight on its real line (set by the judge). */
+  vis?: number; col?: string; cov?: number[][] | null;
   /** Rev 2093: the pieces of this move sewn sparse over a column already sewn, in the move's order: the column and the
    *  two points on the line the judge read (the exit and entry rails in place of its ends), set by the judge. */
   sparse?: { col: string; a: Vec2; b: Vec2 }[];
@@ -549,7 +553,7 @@ export const candidateLess = (a: readonly number[], b: readonly number[]): boole
 
 /** A move's kind and price in a round, from the late moves the round before found (LATE: «key» late, «l:key» over the
  *  sewing beyond OVER, «r:key» sewn sparse, «o:key» against the order rule). */
-export function priceMove(b: { key: string; w: number; cov: unknown; trim?: boolean; spare?: boolean; inner?: number; on?: { vis: number } }, LATE: ReadonlySet<string>, OVER: number): { kind: Conn["kind"]; cost: number } {
+export function priceMove(b: { key: string; w: number; cov: unknown; trim?: boolean; spare?: boolean; inner?: number; on?: { vis: number }; vis?: number }, LATE: ReadonlySet<string>, OVER: number): { kind: Conn["kind"]; cost: number } {
   // rev 2224: a spare trim between two parts of the group, cheaper than thread in sight
   if (b.spare) return { kind: "trim", cost: W.sight / 2 + b.w + (b.inner ?? 0) };
   // rev 2186: a move into a fill after a piece that lies on it (the order rule broken in a round before) costs a trim:
@@ -569,6 +573,9 @@ export function priceMove(b: { key: string; w: number; cov: unknown; trim?: bool
   // W.sight per mm as the criterion counts them (before: W.sight once for the whole way, every mm at 1, so two
   // diagonals that shorten the way under the line won over two short verticals)
   if (ok && b.on) { const vis = Math.min(b.on.vis, b.w); return { kind: "covered", cost: W.sight * vis + (b.w - vis) + inner }; }
+  // defect 3 (rev 2283 point 2): a move covered but for a stretch, that stretch in sight, per mm as the criterion counts
+  // it (as the way along a line above); never more than the whole move in sight
+  if (ok && b.vis) { const vis = Math.min(b.vis, b.w), part = W.sight * vis + (b.w - vis); return part < W.sight + b.w ? { kind: "covered", cost: part + inner } : { kind: "sight", cost: W.sight + b.w + inner }; }
   return { kind: ok ? "covered" : "sight", cost: (ok ? b.w : W.sight + b.w) + inner };
 }
 
@@ -988,20 +995,31 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     }
     return out;
   };
-  /** Defect 3 (rev 2261): the cover of a line as a band, every BAND_STEP along it (its ends left out), cached. */
-  const bandCache = new Map<string, number[][] | null>();
-  const bandCov = (l: Vec2[]): number[][] | null => {
+  /**
+   * Defect 3 (rev 2261, rev 2283): the cover of a line as the metro reads it, as a band: a point every BAND_STEP along
+   * it, the thread's thickness (FILO, the metro's «trifilo») at its two ends left out (there the needle leaves or meets
+   * a column: the thread lies in the column's own stitches). `cov` the covers of the covered points (null if none is),
+   * `vis` the mm of it not covered (in sight: rev 2283 point 2, only the stretch uncovered, not the whole move). Cached.
+   */
+  const bandCache = new Map<string, { cov: number[][] | null; vis: number }>();
+  const bandVis = (l: Vec2[]): { cov: number[][] | null; vis: number } => {
     const k = l.map((q) => q.join()).join("|");
-    if (bandCache.has(k)) return bandCache.get(k)!;
-    let out: number[][] | null = [];
-    for (let i = 1; i < l.length && out; i++) {
+    const got = bandCache.get(k);
+    if (got) return got;
+    const cov: number[][] = [];
+    let vis = 0;
+    for (let i = 1; i < l.length; i++) {
       const L = d2(l[i - 1], l[i]), m = Math.max(5, Math.ceil(L / BAND_STEP));
-      const E = (globalThis as any).process?.env?.D3ENDS ? FILO : -1;
-      const s0 = i === 1 ? E : -1, s1 = i === l.length - 1 ? E : -1;
-      const ts = Array.from({ length: m }, (_, j) => (j + 0.5) / m).filter((t) => t * L > s0 && (1 - t) * L > s1);
-      const c = ts.length ? covers(l[i - 1], l[i], ts) : [];
-      out = c ? [...out, ...c] : null;
+      const s0 = i === 1 ? FILO : -1, s1 = i === l.length - 1 ? FILO : -1;
+      for (let j = 0; j < m; j++) {
+        const t = (j + 0.5) / m;
+        if (t * L <= s0 || (1 - t) * L <= s1) continue;
+        const c = covers(l[i - 1], l[i], [t]);
+        if (c) cov.push(...c);
+        else vis += L / m;
+      }
     }
+    const out = { cov: cov.length || vis < 1e-9 ? cov : null, vis };
     if (bandCache.size < 200_000) bandCache.set(k, out);
     return out;
   };
@@ -1072,7 +1090,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (const j of G.get(`${cx + dx},${cy + dy}`) ?? []) if (j > i) out.push(j);
     return out;
   };
-  const baseConns: { u: number; v: number; w: number; key: string; pl: Vec2[]; cov: number[][] | null; trim?: boolean; spare?: boolean; id?: number; inner?: number; seen?: boolean; on?: Conn["on"] }[] = [];
+  const baseConns: { u: number; v: number; w: number; key: string; pl: Vec2[]; cov: number[][] | null; trim?: boolean; spare?: boolean; id?: number; inner?: number; seen?: boolean; on?: Conn["on"]; vis?: number }[] = [];
   for (let i = 0; i < N; i++) if (!isHub(i)) for (const j of near(i)) {
     const a = nodes[i].p, b = nodes[j].p, dd = d2(a, b);
     if (dd > TRIM) continue;
@@ -1163,7 +1181,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       for (const e of edges) { const w = wholeEnds.get(e.id); if (w) for (const [n, q] of [[e.u!, e.pl[0]], [e.v!, e.pl[e.pl.length - 1]]] as const) if (w.some((x) => d2(x, q) < 1e-6)) colEnds.add(n); }
       const want = new Set<string>(), asks: VisitAsk[] = [], keys: string[] = [];
       const shared = [...colSegsAt].filter(([, l]) => new Set(l.map((g) => g.col)).size > 1).map(([n]) => n);
-      const touched = new Set<number>([...baseConns.flatMap((c) => [c.u, c.v]), ...shared]);
+      const touched = new Set<number>([...baseConns.flatMap((c) => [c.u, c.v]), ...((globalThis as any).process?.env?.D3SH ? shared : [])]);
       for (const n of touched) for (const g of colSegsAt.get(n) ?? []) for (const dir of [0, 1] as const) for (const ul of ["column", "none"] as const) {
         const k = endKey(g.sid, dir, ul);
         if (want.has(k)) continue;
@@ -1199,7 +1217,9 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       if (!(globalThis as any).process?.env?.D3NOPRICE) c.w = Math.max(worst, 0.01);
       // defect 3 (rev 2261): the move from the real exit to the real entry, both on the rails, covered only if all of
       // it lies in the band of a column (its real rows when given, p.cover), every 0.2 mm, not on 5 points of a line
-      c.cov = bandCov([wa, wb]);
+      const bv = bandVis([wa, wb]);
+      c.cov = bv.cov;
+      c.vis = bv.cov && bv.vis > 1e-9 ? bv.vis : undefined;
       realW++;
     }
     timing.realW = realW;
@@ -1559,7 +1579,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
    * judged in full, as before.
    */
   const judge = (route: Item[], bound?: { long: number; under: number; order?: number }): { long: Set<string>; under: Set<string>; lostEntry: Set<string>; sparse: Set<string>; order: number; orderKeys: Set<string> } | null => {
-    for (const e of route) if (e.kind !== "satin") { delete e.exit; delete e.real; delete e.sparse; delete e.sparseLen; }
+    for (const e of route) if (e.kind !== "satin") { delete e.exit; delete e.real; delete e.vis; delete e.sparse; delete e.sparseLen; }
     // rev 2122: where the visit before a move ends (its line's end, the centre: the engine's last point), when the move
     // leaves from the rail (exit)
     const exitFrom = new Map<Item, Vec2>();
@@ -1575,7 +1595,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     const partOk = (c: number[], t: number) => c.some((sid) => (sewnAt.get(sid) ?? -1) > t) || (!!p.along && c.some((sid) => alongPart.get(c)?.has(sid) && (sewnAt.get(sid) ?? -1) <= t));
     // defect 3 (rev 2261): each move as the needle sews it, from the engine's real exit (the point of the last row of
     // the visit before nearest where the move goes) to the real entry (the next visit's first stitch, with its
-    // underlay on a first visit), and its cover read on that line as a band (bandCov); a move priced covered whose
+    // underlay on a first visit), and its cover read on that line as a band (bandVis); a move priced covered whose
     // real line is not: in sight here, and priced so in the rounds after (under)
     const realL = new Map<Item, { l: Vec2[]; row: boolean }>();
     if (ends.size) {
@@ -1592,9 +1612,10 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         const l = [head, ...l0.slice(1, -1), tail];
         realL.set(e, { l, row: !!r });
         if (e.kind === "satin" || e.kind === "trim" || (e.e as Conn).on || !e.cov) return;
-        if ((globalThis as any).process?.env?.D3NOBAND) return;
-        e.cov = bandCov(l);
+        const bv = bandVis(l);
+        e.cov = bv.cov;
         if (!e.cov) under.add(e.key!);
+        else if (bv.vis > 1e-9) e.vis = bv.vis;
       });
     }
     route.forEach((e, t) => { if (e.kind !== "satin" && e.cov && !(e.e as Conn).on && !e.cov.every((c) => partOk(c, t))) under.add(e.key!); });
@@ -2155,6 +2176,9 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     // rev 2193–2194: a way along the thread's own line counts its stretches off the line in sight
     const onVis = by("covered").reduce((t, e) => t + Math.min((e.e as Conn).on?.vis ?? 0, e.w), 0);
     if (onVis > 0) (tot.sightLen += onVis), (tot.coveredLen -= onVis);
+    // defect 3 (rev 2283): the stretches in sight of the moves covered but for them
+    const partVis = by("covered").reduce((t, e) => t + ((e.e as Conn).on ? 0 : Math.min(e.vis ?? 0, e.w)), 0);
+    if (partVis > 0) (tot.sightLen += partVis), (tot.coveredLen -= partVis);
     const empty = tot.sightLen + tot.sparseLen + tot.overOkLen + tot.coveredLen + tot.hidden + sum(by("trim"));
     return { route, late, long: [...long], sparse: [...sparse], orderKeys: [...orderKeys], tot: { ...tot, empty }, S, E: Eend, bestTry };
   };
@@ -2226,7 +2250,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       const l = e.real ?? e.line; let why: unknown = null;
       for (let i = 1; i < l.length && !why; i++) { const m = Math.max(5, Math.ceil(d2(l[i - 1], l[i]) / BAND_STEP)); for (let j = 0; j < m; j++) { const t = (j + 0.5) / m, q: Vec2 = [l[i - 1][0] + (l[i][0] - l[i - 1][0]) * t, l[i - 1][1] + (l[i][1] - l[i - 1][1]) * t]; if (!covers(q, q, [0])) { let dm = Infinity; for (const s of sat) { if (s.rings) continue; const P = s.poly; for (let k = 0; k < P.length; k++) dm = Math.min(dm, d2(onSeg(q, P[k], P[(k + 1) % P.length]), q)); } why = { seg: i, t: +t.toFixed(3), q, edge: +dm.toFixed(3), fromStart: +(d2(q, l[0])).toFixed(2), toEnd: +(d2(q, l[l.length - 1])).toFixed(2) }; break; } } }
       let unc = 0, tot = 0; for (let i = 1; i < l.length; i++) { const L = d2(l[i - 1], l[i]), m = Math.max(5, Math.ceil(L / BAND_STEP)); for (let j = 0; j < m; j++) { const t = (j + 0.5) / m, q: Vec2 = [l[i - 1][0] + (l[i][0] - l[i - 1][0]) * t, l[i - 1][1] + (l[i][1] - l[i - 1][1]) * t]; tot += L / m; if (!covers(q, q, [0])) unc += L / m; } }
-      return { kind: e.kind, key: e.key, w: e.w, from: e.from, to: e.to, line: e.line, real: e.real, cov: !!e.cov, band: !!bandCov(l), why, unc, tot };
+      const geo: string[] = []; for (let i = 1; i < l.length; i++) { const L = d2(l[i - 1], l[i]), m = Math.max(5, Math.ceil(L / 0.1)); for (let j = 0; j < m; j++) { const t = (j + 0.5) / m, q: Vec2 = [l[i - 1][0] + (l[i][0] - l[i - 1][0]) * t, l[i - 1][1] + (l[i][1] - l[i - 1][1]) * t]; geo.push(covers(q, q, [0]) ? "c" : "."); } }
+      return { geo: geo.join(" "), kind: e.kind, key: e.key, w: e.w, from: e.from, to: e.to, line: e.line, real: e.real, cov: !!e.cov, band: !!bandVis(l).cov, vis: bandVis(l).vis, why, unc, tot };
     }))); }
     if ((globalThis as any).process?.env?.D3GAP && ends.size) {
       const out: [number, string][] = [];
