@@ -5,6 +5,7 @@ import type { StitchDocument } from "../../types";
 import type { StradaAParams, StradaAProgress } from "./stradaA";
 import type { NovaTechReport } from "../core/techReport";
 import { t } from "./texts";
+import { getLanguage } from "../core/i18n";
 import { decimal } from "../core/numbers";
 import { NET_KEYS, netChanges, type NetSide, type NetVerdict } from "./maiPeggio";
 
@@ -54,7 +55,8 @@ export function optimizeDesignAInWorker(
       else reject(new Error(m.error));
     };
     w.onerror = (e) => reject(new Error(e.message || "strada A: the worker stopped"));
-    w.postMessage({ doc, params: plain });
+    // the names of the objects it makes (« · passage») in the user's language: the worker has its own i18n
+    w.postMessage({ doc, params: plain, lang: getLanguage() });
   }).finally(() => w.terminate());
 }
 
