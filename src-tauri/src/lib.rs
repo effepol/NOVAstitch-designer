@@ -66,6 +66,10 @@ pub fn run() {
         // taskbar in sight. Without its frame (`decorations: false`) Windows does not keep
         // `maximized` from the configuration and shows it at 1440 × 900: so it starts hidden,
         // is maximized here and only then shown.
+        // NOVAstitch (module 0, 17/12): the ONLY .setup() of the Builder. Tauri keeps just the last
+        // .setup() given, so a second one would leave the window hidden (build 0.7.0-ottimizza.2):
+        // the window is shown first, then module p's assistant bridge starts (05/12: it keeps its
+        // state and closes with the window); the window is shown even when the bridge fails.
         .setup(|app| {
             use tauri::Manager;
             if let Some(w) = app.get_webview_window("main") {
@@ -73,13 +77,11 @@ pub fn run() {
                 let _ = w.show();
                 let _ = w.set_focus();
             }
-            Ok(())
+            nova_ponte::init(app)
         })
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_opener::init())
-        // NOVAstitch module p (05/12): the assistant bridge keeps its state and closes with the window
-        .setup(|app| nova_ponte::init(app))
         // NOVAstitch module p, phase 4 (07/12): the chat's HTTP client
         .manage(nova_chat::state())
         .invoke_handler(tauri::generate_handler![
