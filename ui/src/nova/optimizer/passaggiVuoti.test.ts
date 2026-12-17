@@ -22,4 +22,8 @@ const a = stradaAAnswer(eng, { doc, params: { rounds: 150, tries: 400 } });
 const empty = a.doc.objects.filter((o) => /-rp\d+$/.test(o.id) && o.paths[0].nodes.every((n) => Math.hypot(n.p[0] - o.paths[0].nodes[0].p[0], n.p[1] - o.paths[0].nodes[0].p[1]) < 1e-9));
 check(empty.length === 0, `pv.1 no passage of no length (${a.doc.objects.map((o) => `${o.id.slice(-6)}:${o.paths[0].nodes.length}`).join(" ")})`);
 check(a.report.verdict.keep === "after" && a.report.after.trims === 1, `pv.2 applied, one trim (${JSON.stringify(a.report.verdict)} ${JSON.stringify(a.report.after)})`);
+// pv.3 (rev 2278 point 2): the passage after one that went starts where it is written: its S is its first node, so the
+// engine ends the visit towards it (linked_ends) and does not sew the passage backwards
+const started = a.doc.objects.filter((o) => /-rp\d+$/.test(o.id) && o.start);
+check(started.length > 0 && started.every((o) => Math.hypot(o.start![0] - o.paths[0].nodes[0].p[0], o.start![1] - o.paths[0].nodes[0].p[1]) < 1e-9), `pv.3 S of the next passage on its first node (${started.map((o) => o.id.slice(-6)).join(" ")})`);
 done("passaggiVuoti");

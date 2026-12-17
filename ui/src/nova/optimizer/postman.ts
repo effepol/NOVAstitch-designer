@@ -1067,7 +1067,11 @@ function objectsOf<T extends DesignObject>(
     if (!an.every((n) => d(n.p as Vec2, an[0].p as Vec2) < 1e-9) || d(bn[0].p as Vec2, an[0].p as Vec2) >= 1e-9) continue;
     const tieStart = a.ties === "start" || a.ties === "both";
     out.splice(i, 1);
-    if (tieStart) out[i] = { ...b, ties: b.ties === "end" || b.ties === "both" ? "both" : "start" };
+    // rev 2278 point 2: the passage that went was the engine's hook (assemble.rs linked_ends: a visit ends towards the
+    // nearest end of the next object). Without it the visit would end towards the far end of the next passage, which
+    // the engine then sews backwards (+1 stitch, 0.57 mm back over the row). The next passage starts where it is written:
+    // its first node as S, which linked_ends takes as the visit's exit (a passage is no satin: no S/E on visits, rev 2275).
+    out[i] = { ...b, start: [bn[0].p[0], bn[0].p[1]] as Vec2, ...(tieStart ? { ties: b.ties === "end" || b.ties === "both" ? "both" : "start" } : {}) };
   }
   if (out.length) {
     const last = out[out.length - 1];
