@@ -1,0 +1,129 @@
+// Operazioni fra forme (rev 2276): the two hooks module m adds to Filum, under module 0's conditions.
+//   1) nothing registered: the selection bar (Bars.tsx) and combineShapes (lib/arrange.ts) stay as Filum
+//      (same markup, same result);
+//   2) register, then unregister: back as before;
+//   3) the hook is asked before any selection or history change; «not mine» (false) leaves Filum's path;
+//   4) registerShapeBoolean is a single holder: a second one fails naming the first.
+
+import { check, done } from "../core/testkit";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { booleanShapes, initSync } from "../../wasm/pkg/filum_wasm";
+import { emptyDoc, useStore } from "../../store";
+import type { DesignObject, StitchDocument, SubPath, Vec2 } from "../../types";
+import { engine } from "../../engine/client";
+import { combineShapes } from "../../lib/arrange";
+import { ContextBar } from "../../components/Bars";
+import { registerSelectionButton, registerShapeBoolean, selectionBarButtons } from "../core/registry";
+import { setLanguage } from "../core/i18n";
+
+setLanguage("en");
+initSync({ module: readFileSync(path.join(process.cwd(), "src", "wasm", "pkg", "filum_wasm_bg.wasm")) });
+// the engine's worker does not run in Node: the same wasm function, called here
+(engine as unknown as { booleanShapes: typeof engine.booleanShapes }).booleanShapes = async (doc: StitchDocument, ids: string[], op: string) =>
+  JSON.parse(booleanShapes(JSON.stringify(doc), JSON.stringify(ids), op)) as SubPath[];
+
+const st = () => useStore.getState();
+const square = (id: string, x: number, y: number, s: number): DesignObject => {
+  const pts: Vec2[] = [
+    [x, y],
+    [x + s, y],
+    [x + s, y + s],
+    [x, y + s],
+  ];
+  return {
+    id,
+    name: id,
+    thread: "T1",
+    visible: true,
+    locked: false,
+    paths: [{ closed: true, nodes: pts.map((p) => ({ p })) }],
+    stitch: { type: "fill", angle: 0, spacing: 0.4, stitchLength: 3, underlay: false } as unknown as DesignObject["stitch"],
+    trimAfter: false,
+    stopAfter: false,
+  };
+};
+const start = () => {
+  const doc: StitchDocument = { ...emptyDoc(), threads: [{ id: "T1", name: "Rosso", color: "#cc0000", brand: "", code: "" }], objects: [square("B", 0, 0, 20), square("A", 10, 10, 20)] };
+  useStore.setState({ doc, past: [], future: [], selection: ["A", "B"], plan: null, toasts: [] } as never);
+};
+// server rendering reads the store's initial state (zustand): the current one copied there
+const bar = () => {
+  Object.assign(useStore.getInitialState(), { doc: st().doc, selection: st().selection });
+  return renderToStaticMarkup(createElement(ContextBar));
+};
+// the result's id is new each time (uid): compared without it
+const result = () => JSON.stringify({ objects: st().doc.objects.map((o) => ({ ...o, id: o.id === "A" || o.id === "B" ? o.id : "new" })), past: st().past.length, sel: st().selection.length });
+
+async function main(): Promise<void> {
+  // ------------------------------------------------------------------ 1) nothing registered
+  start();
+  check(selectionBarButtons().length === 0, "1: no selection button registered");
+  const filumBar = bar();
+  check(/objects selected/.test(filumBar) && !/data-nova/.test(filumBar), "1: the selection bar has Filum's buttons only (no data-nova)");
+  check((filumBar.match(/class="vsep"/g) ?? []).length === 2, "1: Filum's two separators, no extra one");
+
+  const filumOut: Record<string, string> = {};
+  for (const op of ["unite", "minusFront", "intersect", "exclude"] as const) {
+    start();
+    await combineShapes(op);
+    filumOut[op] = result();
+    check(st().doc.objects.length === 1 && st().past.length === 1, `1: ${op} — Filum's result (one new shape, one undo step)`);
+  }
+
+  // ------------------------------------------------------------------ 2) register, then unregister
+  start();
+  const offB = registerSelectionButton({ id: "m.test", module: "m", label: "Prova", enabled: (s) => (s.length > 1 ? null : "no"), run: () => {} });
+  const withB = bar();
+  check(/data-nova="m"/.test(withB) && /Prova/.test(withB) && /data-nova="core"/.test(withB), "2: a registered button shows in the selection bar, after Filum's");
+  check(withB.indexOf('data-nova="m"') > withB.split('class="vsep"').slice(0, 2).join('class="vsep"').length, "2: the module's button comes after the arrange buttons");
+  offB();
+  check(bar() === filumBar, "2: unregistered: the same markup as Filum's");
+
+  const seen: { op: string; objects: number; past: number; sel: string }[] = [];
+  let answer = true;
+  const offS = registerShapeBoolean({
+    id: "m.forme",
+    module: "m",
+    run: async (op) => {
+      seen.push({ op, objects: st().doc.objects.length, past: st().past.length, sel: st().selection.join(",") });
+      return answer;
+    },
+  });
+  start();
+  await combineShapes("minusFront");
+  check(seen.length === 1 && seen[0].op === "minusFront", "3: the registered operation is asked with the op");
+  check(seen[0].objects === 2 && seen[0].past === 0 && seen[0].sel === "A,B", "3: asked before any selection or history change");
+  check(st().doc.objects.length === 2 && st().past.length === 0, "3: «mine» (true): Filum's path does not run");
+  answer = false;
+  for (const op of ["unite", "minusFront", "intersect", "exclude"] as const) {
+    start();
+    await combineShapes(op);
+    check(result() === filumOut[op], `3: «not mine» (false): ${op} is Filum's, unchanged`);
+  }
+
+  // 4) a single holder
+  let msg = "";
+  try {
+    registerShapeBoolean({ id: "x.altro", module: "x", run: async () => false });
+  } catch (e) {
+    msg = String(e);
+  }
+  check(/m\.forme|"m"/.test(msg), `4: a second holder fails naming the first (${msg.slice(0, 80)})`);
+
+  offS();
+  for (const op of ["unite", "minusFront", "intersect", "exclude"] as const) {
+    start();
+    await combineShapes(op);
+    check(result() === filumOut[op], `2: unregistered: ${op} is Filum's again`);
+  }
+  start();
+  check(bar() === filumBar, "2: unregistered: the selection bar is Filum's again");
+  done("forme — hooks");
+}
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
