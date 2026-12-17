@@ -260,6 +260,19 @@ pub fn generate_linked(obj: &Object, fabric: &FabricProfile, near: Option<Point>
         // (every visit, rev 2071)
         // NOVAstitch (module 0, contract rev 2117): not a sparse copy (`span.sparse`), which ends
         // on its own last point: the way on is the plan's connection, by its rules
+        // NOVAstitch (module 0, contract rev 2261, item 2 part 2 (b), agreement r–0 rev 2275): a visit
+        // begins on the rail the thread comes from (`satin_span_entered`), then ends as below
+        if let (Some(sp), Some(en)) = (&obj.span, entry) {
+            if !sp.sparse && obj.start.is_none() && obj.end.is_none() {
+                if let Some(mut run) = satin::satin_span_entered(&obj.paths, p, fabric, Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay, en) {
+                    if let Some(e) = exit {
+                        satin::end_on_last_row(&mut run, e, p);
+                    }
+                    let runs = vec![run];
+                    return if obj.patterns.is_empty() { runs } else { apply_patterns(runs, &obj.patterns) };
+                }
+            }
+        }
         if let (Some(sp), Some(e)) = (&obj.span, exit) {
             if sp.sparse {
                 return generate_with(obj, fabric, near);
