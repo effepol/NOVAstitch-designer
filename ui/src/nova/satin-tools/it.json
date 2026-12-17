@@ -62,5 +62,8 @@
   "m.corners.stuck": "Nessun altro stile possibile qui: un pezzo non sarebbe una colonna",
   "m.corners.freeClick": "Angolo modificabile: clic destro per rimetterlo nel giro",
   "m.corners.tool": "Uno per uno",
-  "m.corners.tool.title": "Apri lo strumento Angoli (L): clic su ogni angolo per cambiarne lo stile"
+  "m.corners.tool.title": "Apri lo strumento Angoli (L): clic su ogni angolo per cambiarne lo stile",
+  "m.forme.pickTwo": "Seleziona almeno due forme: la prima cliccata comanda (A), le altre subiscono (B).",
+  "m.forme.noSatin": "Unisci ed Escludi non valgono per satin e punto dritto: sono linee, non aree. Usa Sottrai o Interseca per tagliarli.",
+  "m.forme.empty": "Il risultato è vuoto: non è cambiato niente."
 }

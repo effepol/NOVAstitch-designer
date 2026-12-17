@@ -62,5 +62,8 @@
   "m.corners.stuck": "No other style possible here: a piece would not be a column",
   "m.corners.freeClick": "Editable corner: right click to put it back in the turn",
   "m.corners.tool": "One by one",
-  "m.corners.tool.title": "Open the Corners tool (L): click each corner to change its style"
+  "m.corners.tool.title": "Open the Corners tool (L): click each corner to change its style",
+  "m.forme.pickTwo": "Select two shapes or more: the first one clicked commands (A), the others undergo (B).",
+  "m.forme.noSatin": "Unite and Exclude don't apply to satins and running stitches: they are lines, not areas. Use Subtract or Intersect to cut them.",
+  "m.forme.empty": "The result is empty: nothing changed."
 }
