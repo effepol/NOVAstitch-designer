@@ -649,6 +649,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     return nodes.length - 1;
   };
   for (const e of edges) (e.u = nodeOf(e.pl[0])), (e.v = nodeOf(e.pl[e.pl.length - 1])), (e.w = plen(e.pl));
+  if ((globalThis as any).process?.env?.D3NODE) { const [x, y] = (globalThis as any).process.env.D3NODE.split(",").map(Number); nodes.forEach((n, i) => { if (d2(n.p, [x, y]) < 3) console.error("NODE", i, JSON.stringify(n.p), edges.filter((e) => e.u === i || e.v === i).map((e) => `${e.id.slice(-6)}:${e.u === i ? "u" : "v"}`).join(" ")); }); }
   const segs: Seg[] = [];
   for (const e of edges) {
     let prev = e.u!, acc: Vec2[] = [e.pl[0]], len = 0;
@@ -994,8 +995,11 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     if (bandCache.has(k)) return bandCache.get(k)!;
     let out: number[][] | null = [];
     for (let i = 1; i < l.length && out; i++) {
-      const m = Math.max(5, Math.ceil(d2(l[i - 1], l[i]) / BAND_STEP));
-      const c = covers(l[i - 1], l[i], Array.from({ length: m }, (_, j) => (j + 0.5) / m));
+      const L = d2(l[i - 1], l[i]), m = Math.max(5, Math.ceil(L / BAND_STEP));
+      const E = (globalThis as any).process?.env?.D3ENDS ? FILO : -1;
+      const s0 = i === 1 ? E : -1, s1 = i === l.length - 1 ? E : -1;
+      const ts = Array.from({ length: m }, (_, j) => (j + 0.5) / m).filter((t) => t * L > s0 && (1 - t) * L > s1);
+      const c = ts.length ? covers(l[i - 1], l[i], ts) : [];
       out = c ? [...out, ...c] : null;
     }
     if (bandCache.size < 200_000) bandCache.set(k, out);
@@ -1158,7 +1162,9 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       const colEnds = new Set<number>();
       for (const e of edges) { const w = wholeEnds.get(e.id); if (w) for (const [n, q] of [[e.u!, e.pl[0]], [e.v!, e.pl[e.pl.length - 1]]] as const) if (w.some((x) => d2(x, q) < 1e-6)) colEnds.add(n); }
       const want = new Set<string>(), asks: VisitAsk[] = [], keys: string[] = [];
-      for (const c of baseConns) for (const n of [c.u, c.v]) for (const g of colSegsAt.get(n) ?? []) for (const dir of [0, 1] as const) for (const ul of ["column", "none"] as const) {
+      const shared = [...colSegsAt].filter(([, l]) => new Set(l.map((g) => g.col)).size > 1).map(([n]) => n);
+      const touched = new Set<number>([...baseConns.flatMap((c) => [c.u, c.v]), ...shared]);
+      for (const n of touched) for (const g of colSegsAt.get(n) ?? []) for (const dir of [0, 1] as const) for (const ul of ["column", "none"] as const) {
         const k = endKey(g.sid, dir, ul);
         if (want.has(k)) continue;
         want.add(k);
@@ -1169,7 +1175,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       const tE = Date.now();
       const got = asks.length ? p.endsOf(asks) : [];
       got.forEach((x, i) => { if (x) ends.set(keys[i], x); });
-      if ((globalThis as any).process?.env?.D3DBG) { let far = 0, ent = 0; got.forEach((x, i) => { if (!x) return; const a = asks[i]; if (d2(onSeg(a.to, x.row[0], x.row[1]), a.to) > 0.4) { far++; if (far < 6) console.error("row far", keys[i], a.col, JSON.stringify({ f: a.from, t: a.to, fe: a.fromEnd, te: a.toEnd, row: x.row, en: x.entry, d: d2(onSeg(a.to, x.row[0], x.row[1]), a.to) })); } if (d2(x.entry, a.from) > 0.6) ent++; }); got.forEach((x, i) => { if (asks[i].col.endsWith((globalThis as any).process.env.D3COL ?? '~')) console.error('L8', keys[i], JSON.stringify({ f: asks[i].from, t: asks[i].to, fe: asks[i].fromEnd, te: asks[i].toEnd, x })); }); console.error(`ends: ${got.length} asked, ${got.filter((x) => !x).length} null, rows far ${far}, entries far ${ent}`); }
+      if ((globalThis as any).process?.env?.D3DBG) { let far = 0, ent = 0; got.forEach((x, i) => { if (!x) return; const a = asks[i]; if (d2(onSeg(a.to, x.row[0], x.row[1]), a.to) > 0.4) { far++; if (far < 40) console.error("row far", keys[i], a.col, JSON.stringify({ f: a.from, t: a.to, fe: a.fromEnd, te: a.toEnd, row: x.row, en: x.entry, d: d2(onSeg(a.to, x.row[0], x.row[1]), a.to) })); } if (d2(x.entry, a.from) > 0.6) ent++; }); got.forEach((x, i) => { if (asks[i].col.endsWith((globalThis as any).process.env.D3COL ?? '~')) console.error('L8', keys[i], JSON.stringify({ f: asks[i].from, t: asks[i].to, fe: asks[i].fromEnd, te: asks[i].toEnd, x })); }); console.error(`ends: ${got.length} asked, ${got.filter((x) => !x).length} null, rows far ${far}, entries far ${ent}`); }
+      if ((globalThis as any).process?.env?.D3SH) { const out: string[] = []; for (const n of shared) { let worst = 0, wc = ""; const l = colSegsAt.get(n)!; for (const a of l) for (const b of l) if (a.col !== b.col) { const r = ends.get(endKey(a.sid, a.v === n ? 0 : 1, "none")); for (const ul of ["column", "none"] as const) { const e = ends.get(endKey(b.sid, b.u === n ? 0 : 1, ul)); if (r && e) { const dd = d2(onSeg(e.entry, r.row[0], r.row[1]), e.entry); if (dd > worst) (worst = dd), (wc = `${a.col.slice(-6)}>${b.col.slice(-6)} ${ul} row ${JSON.stringify(r.row.map((q) => q.map((v) => +v.toFixed(2))))} entry ${JSON.stringify(e.entry.map((v) => +v.toFixed(2)))}`); } } } out.push(`${n} ${JSON.stringify(nodes[n].p.map((v) => +v.toFixed(2)))} ${worst.toFixed(2)} ${wc}`); } console.error(`SHARED ${shared.length}\n` + out.join("\n")); }
       timing.endsAsked = asks.length;
       timing.endsMs = Date.now() - tE;
     }
@@ -1189,7 +1196,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         for (const r of R) for (const q of E) { const o = onSeg(q, r[0], r[1]), dd = d2(o, q); if (dd > worst) (worst = dd), (wa = o), (wb = q); }
       }
       if (worst < 0) continue;
-      c.w = Math.max(worst, 0.01);
+      if (!(globalThis as any).process?.env?.D3NOPRICE) c.w = Math.max(worst, 0.01);
       // defect 3 (rev 2261): the move from the real exit to the real entry, both on the rails, covered only if all of
       // it lies in the band of a column (its real rows when given, p.cover), every 0.2 mm, not on 5 points of a line
       c.cov = bandCov([wa, wb]);
@@ -1585,6 +1592,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         const l = [head, ...l0.slice(1, -1), tail];
         realL.set(e, { l, row: !!r });
         if (e.kind === "satin" || e.kind === "trim" || (e.e as Conn).on || !e.cov) return;
+        if ((globalThis as any).process?.env?.D3NOBAND) return;
         e.cov = bandCov(l);
         if (!e.cov) under.add(e.key!);
       });
@@ -1703,7 +1711,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         const head = l[0], tail = l[l.length - 1];
         if (rl.row) { e.exit = head; exit = head; if (visitEnd) exitFrom.set(e, visitEnd); }
         // the line written: from the real exit; it still ends on the node (the next visit's S: the engine enters from there)
-        if (rl.row) e.real = [head, ...e.line.slice(1)];
+        if (rl.row && !(globalThis as any).process?.env?.D3NOOUT) e.real = [head, ...e.line.slice(1)];
         if (e.kind !== "trim" && e.e.kind !== "satin") e.w = Math.max(plen(l), e.w > 1e-6 ? 0.01 : 0);
         exitPt = null;
         const ck = `r|${edgeDir(e)}|${head.join()}|${tail.join()}`;
@@ -2212,7 +2220,35 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     }
     return null;
   };
+  let dumped = false;
   const pack = (b: Round): StradaACandidate => {
+    if ((globalThis as any).process?.env?.D3MOVES && !dumped) { dumped = true; const fs = (globalThis as any).process.getBuiltinModule("node:fs"); fs.writeFileSync((globalThis as any).process.env.D3MOVES, JSON.stringify(b.route.filter((e) => e.kind !== "satin").map((e) => {
+      const l = e.real ?? e.line; let why: unknown = null;
+      for (let i = 1; i < l.length && !why; i++) { const m = Math.max(5, Math.ceil(d2(l[i - 1], l[i]) / BAND_STEP)); for (let j = 0; j < m; j++) { const t = (j + 0.5) / m, q: Vec2 = [l[i - 1][0] + (l[i][0] - l[i - 1][0]) * t, l[i - 1][1] + (l[i][1] - l[i - 1][1]) * t]; if (!covers(q, q, [0])) { let dm = Infinity; for (const s of sat) { if (s.rings) continue; const P = s.poly; for (let k = 0; k < P.length; k++) dm = Math.min(dm, d2(onSeg(q, P[k], P[(k + 1) % P.length]), q)); } why = { seg: i, t: +t.toFixed(3), q, edge: +dm.toFixed(3), fromStart: +(d2(q, l[0])).toFixed(2), toEnd: +(d2(q, l[l.length - 1])).toFixed(2) }; break; } } }
+      let unc = 0, tot = 0; for (let i = 1; i < l.length; i++) { const L = d2(l[i - 1], l[i]), m = Math.max(5, Math.ceil(L / BAND_STEP)); for (let j = 0; j < m; j++) { const t = (j + 0.5) / m, q: Vec2 = [l[i - 1][0] + (l[i][0] - l[i - 1][0]) * t, l[i - 1][1] + (l[i][1] - l[i - 1][1]) * t]; tot += L / m; if (!covers(q, q, [0])) unc += L / m; } }
+      return { kind: e.kind, key: e.key, w: e.w, from: e.from, to: e.to, line: e.line, real: e.real, cov: !!e.cov, band: !!bandCov(l), why, unc, tot };
+    }))); }
+    if ((globalThis as any).process?.env?.D3GAP && ends.size) {
+      const out: [number, string][] = [];
+      let row: [Vec2, Vec2] | null = null, lastCol = ""; const sewn = new Set<string>();
+      b.route.forEach((e, t) => {
+        if (e.kind === "satin" && e.e.kind === "satin" && !e.e.fill && !e.e.line) {
+          const entry = ends.get(endKey(e.e.sid, e.from === e.e.u ? 0 : 1, sewn.has(e.col!) ? "none" : "column"))?.entry;
+          const prev = b.route[t - 1];
+          if (row && entry && prev && prev.kind === "satin" && lastCol !== e.col) { const dd = d2(onSeg(entry, row[0], row[1]), entry); out.push([dd, `SAT ${lastCol.slice(-6)}>${e.col!.slice(-6)} node ${e.from} ${JSON.stringify(nodes[e.from].p.map((v) => +v.toFixed(2)))} row ${JSON.stringify(row.map((q) => q.map((v) => +v.toFixed(2))))} entry ${JSON.stringify(entry.map((v) => +v.toFixed(2)))} hidden ${!!e.hidden}`]); }
+          if (!e.hidden) sewn.add(e.col!);
+          row = ends.get(endKey(e.e.sid, e.from === e.e.u ? 0 : 1, "none"))?.row ?? null; lastCol = e.col!; return;
+        }
+        const nx = b.route[t + 1];
+        const entry = nx && nx.kind === "satin" && nx.e.kind === "satin" ? ends.get(endKey(nx.e.sid, nx.from === nx.e.u ? 0 : 1, sewn.has(nx.col!) ? "none" : "column"))?.entry : undefined;
+        if (row && entry) { const real = d2(onSeg(entry, row[0], row[1]), entry); if (real - e.w > 0.3) out.push([real - e.w, `MOVE ${e.kind} ${e.key} model ${e.w.toFixed(2)} real ${real.toFixed(2)} ${lastCol.slice(-6)}>${nx.col?.slice(-6)} row ${JSON.stringify(row.map((q) => q.map((v) => +v.toFixed(2))))} entry ${JSON.stringify(entry.map((v) => +v.toFixed(2)))}`]); }
+        row = null; lastCol = "";
+      });
+      const W8 = ((globalThis as any).process.env.D3ROUTE ?? "").split(",").filter(Boolean).map(Number);
+      b.route.forEach((e, t) => { if (W8.includes(e.from) || W8.includes(e.to)) for (const k of [t - 1, t, t + 1]) { const x = b.route[k]; if (x) console.error("R", k, x.kind, x.key, x.col?.slice(-6), x.from, x.to, x.w.toFixed(2), !!x.hidden, JSON.stringify(x.line.map((q) => q.map((v) => +v.toFixed(2)))), JSON.stringify(x.real?.map((q) => q.map((v) => +v.toFixed(2))))); } });
+      out.sort((x, y) => y[0] - x[0]);
+      console.error(`GAP ${out.length} sum ${out.reduce((s, x) => s + x[0], 0).toFixed(1)}\n` + out.slice(0, 25).map((x) => `${x[0].toFixed(2)} ${x[1]}`).join("\n"));
+    }
     const cut = longWays(b.route);
     // the moves that leave a fill: their start moved onto the fill's outline (the fill's E with it)
     const leave = new Map<number, Vec2[]>();
