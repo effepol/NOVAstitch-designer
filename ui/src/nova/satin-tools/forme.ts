@@ -218,15 +218,46 @@ function remadeGroup(doc: StitchDocument, g: SplitGroup, region: SubPath[], aRin
     [l[0][0] + (l[1][0] - l[0][0]) * 0.75, l[0][1] + (l[1][1] - l[0][1]) * 0.75],
   ];
   const keep = (ls: Line[] | undefined) => (ls ?? []).filter((l) => lineInside(rings, mid(l), 0));
+  // the new outline is fitted again (within 0.02 mm): a cut ending on the old one is brought to it along its line
+  const cuts = keep(g.cuts).map((l) => toOutline(rings, l) ?? l);
   const stitch = g.source.stitch.type === "satin" ? ({ type: "fill" } as DesignObject["stitch"]) : g.source.stitch;
   const source: DesignObject = { ...g.source, paths: region, stitch };
   const end = (p: Vec2 | null) => (p && inside(aRings, p) ? null : p);
   const record: SplitGroup = { ...g, source, start: end(g.start), end: end(g.end) };
   const withRecord: StitchDocument = { ...doc, nova: { ...doc.nova!, splitGroups: (doc.nova?.splitGroups ?? []).map((x) => (x.id === g.id ? record : x)) } };
-  const made = editGroup(withRecord, { group: g.id, cuts: keep(g.cuts), rungs: keep(g.rungs), laps: keep(g.laps) });
+  const made = editGroup(withRecord, { group: g.id, cuts, rungs: keep(g.rungs), laps: keep(g.laps) });
   if (made === withRecord) return null;
   const now = (made.nova?.splitGroups ?? []).find((x) => x.id === g.id);
   return now && splitGroupState(made, now).state === "ok" ? made : null;
+}
+
+/** How far past the new outline a cut reaching it is brought (mm): the outline is fitted again within 0.02. */
+export const CUT_PAST = 0.05;
+/** An end short of the new outline by more than this (mm) is not the fitting's doing: it stays as drawn. */
+export const CUT_GAP = 0.1;
+
+/**
+ * A cut after the outline was fitted again: an end that falls short of the outline it meets from the cut's middle,
+ * by at most CUT_GAP, goes on to CUT_PAST beyond it; any other end stays (a cut is never shortened). Null: no
+ * outline on a side.
+ */
+export function toOutline(rings: Vec2[][], l: Line): Line | null {
+  const m: Vec2 = [(l[0][0] + l[1][0]) / 2, (l[0][1] + l[1][1]) / 2];
+  const end = (to: Vec2): Vec2 | null => {
+    const d = Math.hypot(to[0] - m[0], to[1] - m[1]);
+    if (d < 1e-9) return null;
+    const u: Vec2 = [(to[0] - m[0]) / d, (to[1] - m[1]) / d];
+    const far: Vec2 = [m[0] + u[0] * (d * 4 + 1), m[1] + u[1] * (d * 4 + 1)];
+    const ts = crossings(rings, m, far);
+    if (!ts.length) return null;
+    const gap = ts[0] * (d * 4 + 1) - d;
+    if (gap <= 1e-6 || gap > CUT_GAP) return to;
+    const reach = d + gap + CUT_PAST;
+    return [m[0] + u[0] * reach, m[1] + u[1] * reach];
+  };
+  const a = end(l[0]);
+  const b = end(l[1]);
+  return a && b ? [a, b] : null;
 }
 
 const ringsOf = (paths: SubPath[]) => paths.map((sp) => flatten(sp, 16)).filter((r) => r.length >= 3);
