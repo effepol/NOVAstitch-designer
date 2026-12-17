@@ -106,7 +106,7 @@
       }
     ]
   },
-  "_nota_tolte": "Chiavi di Filum tolte per decisione dell'Architetto (02/12): possono mancare dal catalogo (cataloghi.test.ts) e la loro scritta non è richiesta sulle schermate indicate (giro.mjs, i.3). Le funzioni sono in tolte.mjs; origine-0.2.1.json resta il riferimento di Filum 0.2.1. Una voce { scheda, prima } è una scheda intera tolta: nel giro il suo posto resta saltato davanti alla scheda di Filum che la seguiva («prima»), così le schede dopo di lei tengono il numero del riferimento (Architetto, 02/12). Una voce con \"ancora_usata\": true è una chiave che Filum usa ancora altrove: resta nel catalogo e la sua scritta (anche composta) può mancare solo dalle schermate elencate (Architetto, 02/12).",
+  "_nota_tolte": "Chiavi di Filum tolte per decisione dell'Architetto (02/12): possono mancare dal catalogo (cataloghi.test.ts) e la loro scritta non è richiesta sulle schermate indicate (giro.mjs, i.3). Le funzioni sono in tolte.mjs; origine-0.2.1.json resta il riferimento di Filum 0.2.1. Una voce { scheda, prima } è una scheda intera tolta: nel giro il suo posto resta saltato davanti alla scheda di Filum che la seguiva («prima»), così le schede dopo di lei tengono il numero del riferimento (Architetto, 02/12). Una voce con \"ancora_usata\": true è una chiave che Filum usa ancora altrove: resta nel catalogo e la sua scritta (anche composta) può mancare solo dalle schermate elencate (Architetto, 02/12). Una voce { schermata } è una schermata intera tolta (una scheda delle Preferenze): il giro non la visita e il riferimento non la chiede (NOVAstitch, 17/12).",
   "tolte": [
     {
       "chiave": "filum.pannelli.corners",
@@ -2664,6 +2664,27 @@
       ],
       "motivo": "autodigitalizzatore tolto dal programma (irraggiungibile): la voce del menu File (il suggerimento)",
       "contratto": "rev 2153/2208, piccole correzioni (modulo 0)"
+    },
+    {
+      "chiave": "filum.finestre.digitizer",
+      "ancora_usata": true,
+      "schermate": [
+        "finestra/settings",
+        "finestra/settings/appearance",
+        "finestra/settings/canvas",
+        "finestra/settings/export",
+        "finestra/settings/threads",
+        "finestra/settings/downloads",
+        "finestra/settings/files",
+        "finestra/settings/keys"
+      ],
+      "motivo": "l'autodigitalizzatore è fuori dal programma (codice tenuto): la scheda «Digitalizzatore» delle Preferenze non c'è più (il nome della scheda)",
+      "contratto": "contratto rev 2153/2208; segnalazione di w, 17/12"
+    },
+    {
+      "schermata": "finestra/settings/digitizer",
+      "motivo": "l'autodigitalizzatore è fuori dal programma (codice tenuto): la scheda «Digitalizzatore» delle Preferenze non c'è più (la sua schermata: il giro non la visita, il riferimento non la chiede)",
+      "contratto": "contratto rev 2153/2208; segnalazione di w, 17/12"
     }
   ],
   "_nota_sostituiti": "Strumenti di Filum sostituiti dallo strumento di un modulo (registerDrawingTool con replaces; NOVAstitch, «Dividi e dirigi», Signor Poletti, 05/12). Contano solo quando lo strumento che sostituisce è registrato; senza, il giro confronta tutto come prima. Allora: la schermata strumento/<strumento> non è più dovuta (il giro la visita a parte, come modulo/<modulo>/strumento/<strumento>, per i.1 e i.4); la lettera del tasto non è più richiesta sulle schermate_tasto (ora è dello strumento del modulo, marcata, e non conta come scritta di Filum); nei menu il posto della voce tolta resta saltato davanti alla voce di Filum che la seguiva («prima», la sua chiave: il giro la legge nella lingua del giro), così i sottomenu dopo tengono il numero del riferimento. Le scritte delle voci tolte sono nell'elenco «tolte» (ancora_usata). Le funzioni sono in tolte.mjs (withoutReplaced, menuGaps).",

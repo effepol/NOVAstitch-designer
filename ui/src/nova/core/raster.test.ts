@@ -33,4 +33,8 @@ check(/if \(IMAGE_EXT\.includes\(ext\)\) \{\n\s*await addReference\(name, bytes\
 check(/extensions: \["png", "jpg", "jpeg", "webp", "bmp", "gif"\]/.test(menu) && /const IMAGE_EXT = \["png", "jpg", "jpeg", "webp", "bmp", "gif"\]/.test(actions), "the same raster pictures as Filum's import");
 // unreachable, not deleted
 check(/case "digitize":\n\s*return <DigitizeDialog/.test(src("components", "Dialogs.tsx")), "the auto-digitizer's code stays (unreachable)");
+// rev 2208 (17/12, w's report): Preferences have no «Digitizer» tab any more (its code stays)
+const settings = src("components", "SettingsDialog.tsx");
+check(/const TABS = ALL_TABS\.filter\(\(x\) => x\.id !== "digitizer"\);/.test(settings) && /TABS\.map\(/.test(settings) && !/ALL_TABS\.map\(/.test(settings), "Preferences: no «Digitizer» tab");
+check(/TABS\.some\(\(t\) => t\.id === stored\) \? stored : "appearance"/.test(settings), "Preferences: a «Digitizer» tab remembered from before opens «Appearance»");
 done("autodigitalizzatore irraggiungibile, immagini come riferimento");
