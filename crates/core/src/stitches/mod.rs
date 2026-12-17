@@ -488,6 +488,13 @@ fn generate_plain(obj: &Object, fabric: &FabricProfile, near: Option<Point>) -> 
                     }
                 }
             }
+            // NOVAstitch (module 0, contract rev 2261, item 2): the user's S or E on a rail at a head:
+            // the cover begins on S's rail and ends on E's (`swap_rails` chosen, the point B)
+            if obj.start.is_some() || obj.end.is_some() {
+                if let Some(runs) = satin::satin_on_rails(&obj.paths, &p, fabric, obj.start.map(Point::from_arr), obj.end.map(Point::from_arr)) {
+                    return runs;
+                }
+            }
             // NOVAstitch (module j): a satin with its foam block is sewn over 3D foam
             if p.foam.is_some() { foam::foam(&obj.paths, &p, fabric) } else { satin::satin_on(&obj.paths, &p, fabric) }
         }
