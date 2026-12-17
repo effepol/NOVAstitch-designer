@@ -2,8 +2,9 @@
 // are in install.ts.
 // - The record: «Ottimizza disegno» on strada A writes one entry in nova.optimizations, algorithm «r/A», level design,
 //   with the design before whole (before.objects, standard b8f3839). Earlier entries go: the whole design is in scope.
-// - A design is optimized when it has such an entry, or, optimized before the entry existed, visits (visitOf) or the
-//   optimizer's passages («-rpN»).
+// - A design is optimized only when it has such an entry (rev 2251): no signs read from the objects, because the
+//   «fratello minore» of a «Dividi e dirigi» group writes visits (visitOf) and passages («-rpN») too, and that design
+//   is not optimized (before, the bar said «De-ottimizza» and «Ottimizza disegno» was refused on it).
 // - De-ottimizza: with before, the design before comes back whole (what was changed since is lost, Undo brings it
 //   back); without it, only the columns are put back together (the first visit of each in its place, as the column)
 //   and the passages go.
@@ -17,9 +18,6 @@ const visitOf = (o: DesignObject) => (o as Visit).visitOf;
 /** Strada A's entry of a design, if any (the last one). */
 export const recordA = (doc: StitchDocument): Optimization | undefined =>
   [...optimizationsOf(doc)].reverse().find((x) => x.algorithm === ALGORITHM_A);
-
-/** Signs of an optimization without the entry: visits or the optimizer's passages. */
-const signs = (doc: StitchDocument) => doc.objects.some((o) => !!visitOf(o) || isPassage(o));
 
 /** `after` (strada A's design of `before`) with its entry: the design before whole, every earlier entry out. */
 export function withRecordA(before: StitchDocument, after: StitchDocument): StitchDocument {
@@ -42,7 +40,7 @@ export type CanDeoptimize = { ok: true; kind: "whole" | "columns" } | { ok: fals
 export function canDeoptimize(doc: StitchDocument, running = false): CanDeoptimize {
   if (running) return { ok: false, why: "running" };
   if (recordA(doc)?.before) return { ok: true, kind: "whole" };
-  if (recordA(doc) || signs(doc)) return { ok: true, kind: "columns" };
+  if (recordA(doc)) return { ok: true, kind: "columns" };
   return { ok: false, why: "not-optimized" };
 }
 
