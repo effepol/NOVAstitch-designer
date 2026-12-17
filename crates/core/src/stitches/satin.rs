@@ -1884,10 +1884,12 @@ pub fn satin_linked(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::F
     if let Some(s) = entry {
         push(&mut run, s, flags::TRAVEL);
     }
-    // NOVAstitch (module 0, contract rev 2261, item 2): the entry or the exit on a rail at its
-    // head: the cover begins on the entry's rail, or ends on the exit's (`column_on_rails`)
+    // NOVAstitch (module 0, contract rev 2261, item 2): the exit on a rail at its head: the cover
+    // ends on the exit's rail (`column_on_rails`). Only the exit: turned for the entry, the column
+    // ended on the other rail and what follows began farther (b, 02-grand-hotel, #459); the entry
+    // is part 2 (b)
     let col = (!back_to_x)
-        .then(|| column_on_rails(paths, p, !from_a, entry, exit, |q| satin_geometry(paths, q).map(|g| column(&if from_a { g } else { reversed(&g) }, q, fabric))))
+        .then(|| column_on_rails(paths, p, !from_a, None, exit, |q| satin_geometry(paths, q).map(|g| column(&if from_a { g } else { reversed(&g) }, q, fabric))))
         .flatten()
         .unwrap_or_else(|| column(&geo, p, fabric));
     let ends_at_x = col.last().is_some_and(|q| q.0.dist(x) < q.0.dist(y));
