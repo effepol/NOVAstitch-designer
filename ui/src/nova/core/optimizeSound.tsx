@@ -1,5 +1,5 @@
 // NOVAstitch (module 0, rev 2247): at the end of «Ottimizza disegno», only when the design was made better, the
-// sound of the logo (contenuti claude/architetto-pulse 0602db3, comunicazione/suono-logo/suono-logo-F3.wav, in
+// sound of the logo (contenuti claude/architetto-banco 0602db3, comunicazione/suono-logo/suono-logo-F3.wav, in
 // ui/public/suoni). «Nessun miglioramento trovato»: no sound. Preferences: «Suono a fine ottimizzazione», on by default
 // (a setting of the app, in its settings file: not in the document, not undoable).
 import { useSyncExternalStore } from "react";
