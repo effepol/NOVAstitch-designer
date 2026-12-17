@@ -489,7 +489,8 @@ export const useStore = create<State>((set, get) => ({
   updateObject: (id, patch) =>
     get().commit((d) => ({ ...d, objects: d.objects.map((o) => (o.id === id ? { ...o, ...patch } : o)) })),
   updateStitch: (id, patch, live) => {
-    const fn = (d: StitchDocument) => withStitchPatch(d, id, patch);
+    // NOVAstitch (module 0, PR 5): a locked object is not changed
+    const fn = (d: StitchDocument) => withStitchPatch(d, (typeof id === "string" ? [id] : id).filter((x) => !d.objects.find((o) => o.id === x)?.locked), patch);
     if (live) get().liveUpdate(fn);
     else get().commit(fn);
   },

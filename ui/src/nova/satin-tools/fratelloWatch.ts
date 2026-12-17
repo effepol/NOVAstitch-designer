@@ -1,0 +1,88 @@
+// Module m: the «fratello minore» in the app (rev 2219–2220). A group made again by m (its record replaced: a new
+// group, lines, start and end, overlap, corners) is made at once with today's route; then the brother works on it off
+// the main thread and its answer takes the group's place in the same undo step, only if the group is still the one it
+// worked on and its undo step is still there. Opening a design, undo, and «Ottimizza disegno» (which leaves the records
+// as they are) start nothing.
+
+import type { SplitGroup, StitchDocument } from "../../types";
+import { useStore } from "../../store";
+import { getLanguage } from "../core/i18n";
+import { brotherOn, groupSignature, withGroup } from "./fratello";
+
+/** The brother on a group alone: the group with its route, or null (today's stays). */
+export type BrotherRunner = (doc: StitchDocument, group: string) => Promise<StitchDocument | null>;
+
+/** The runner of the app: one worker, kept, the answers by number. */
+export function workerRunner(): BrotherRunner {
+  let w: Worker | null = null;
+  let next = 0;
+  const waiting = new Map<number, { ok: (d: StitchDocument | null) => void; no: (e: Error) => void }>();
+  const worker = () => {
+    if (w) return w;
+    w = new Worker(new URL("./fratello.worker.ts", import.meta.url), { type: "module" });
+    w.onmessage = (e: MessageEvent<{ n: number; ok: true; doc: StitchDocument | null } | { n: number; ok: false; error: string }>) => {
+      const m = e.data, p = waiting.get(m.n);
+      waiting.delete(m.n);
+      if (p) (m.ok ? p.ok(m.doc) : p.no(new Error(m.error)));
+    };
+    w.onerror = (e) => {
+      for (const p of waiting.values()) p.no(new Error(e.message || "fratello: the worker stopped"));
+      waiting.clear();
+      w?.terminate();
+      w = null;
+    };
+    return w;
+  };
+  return (doc, group) =>
+    new Promise((ok, no) => {
+      const n = ++next;
+      waiting.set(n, { ok, no });
+      worker().postMessage({ n, doc, group, lang: getLanguage() });
+    });
+}
+
+/** The groups whose record a change replaced (made again by m). */
+function remade(before: StitchDocument, after: StitchDocument): SplitGroup[] {
+  const old = new Map((before.nova?.splitGroups ?? []).map((g) => [g.id, g]));
+  return (after.nova?.splitGroups ?? []).filter((g) => old.get(g.id) !== g && old.get(g.id)?.pieceIds.join() !== g.pieceIds.join());
+}
+
+/** Watches the design; returns the function that stops it. Every answer that arrives is returned by `settled`. */
+export function brotherWatch(run: BrotherRunner = workerRunner(), settled?: (p: Promise<void>) => void): () => void {
+  // the groups' makings already given to the brother (and its own answers)
+  const tried = new Set<string>();
+  return useStore.subscribe((s, prev) => {
+    if (s.doc === prev.doc || !brotherOn()) return;
+    // only a change that is an undo step of its own (a command): not an undo, not a design opened
+    if (s.past[s.past.length - 1] !== prev.doc) return;
+    const base = prev.doc, groups = remade(prev.doc, s.doc);
+    if (!groups.length) return;
+    // a design opened passes here too and then empties the undo list (loadDoc): only a step still there counts
+    queueMicrotask(() => {
+      const st = useStore.getState();
+      if (!st.past.includes(base)) return;
+      for (const g of groups) {
+        const sig = groupSignature(s.doc, g);
+        if (!sig || tried.has(sig)) continue;
+        tried.add(sig);
+        const alone: StitchDocument = { ...s.doc, objects: s.doc.objects.filter((o) => o.group === g.id), nova: { ...s.doc.nova!, splitGroups: [g] } };
+        const done = run(alone, g.id)
+          .then((d) => {
+            const now = useStore.getState(), cur = now.doc;
+            const cg = cur.nova?.splitGroups?.find((x) => x.id === g.id);
+            const rec = d?.nova?.splitGroups?.find((x) => x.id === g.id);
+            // the group changed meanwhile, its step is gone, or no route at zero: today's stays
+            if (!d || !rec || !cg || groupSignature(cur, cg) !== sig || !now.past.includes(base)) return;
+            const next = withGroup(cur, rec, d.objects.filter((o) => o.group === g.id));
+            tried.add(groupSignature(next, rec));
+            // the same undo step as the making it follows
+            now.setDoc(next, { history: false, keepSelection: true });
+          })
+          .catch(() => {
+            // the brother failed: today's route stays
+          });
+        settled?.(done);
+      }
+    });
+  });
+}
