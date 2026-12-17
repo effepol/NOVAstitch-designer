@@ -1027,13 +1027,7 @@ function objectsOf<T extends DesignObject>(
       // another colour's), a column if there is one
       const first = t.steps.find((x): x is Visit => x.type === "visit") ?? t.steps.find((x): x is FillStep => x.type === "fill");
       const like = lastText ?? (first ? doc.objects[first.k] : doc.objects.find((o) => o.stitch.type === "satin")!);
-      // a passage of no length (rev 2253 point 5: two identical nodes, `line` above when its only stretch starts where the
-      // visit ends): no object; the engine goes from the row to the next piece's first point, which is the same point
       const nodes = line(s);
-      if (nodes.every((p) => d(p, nodes[0]) < 1e-9)) {
-        prev = s;
-        continue;
-      }
       out.push({
         ...like,
         id: `${like.id}-rp${++np}`,
@@ -1060,6 +1054,20 @@ function objectsOf<T extends DesignObject>(
       cut = false;
     }
     prev = s;
+  }
+  // rev 2253 point 5: a passage of no length (two identical nodes: `line` above, when its only stretch starts where the
+  // visit ends) followed by a passage that starts at that same point is the same stitch twice: it goes, its tie with the
+  // next. Followed by anything else it stays: it is the one stitch where the engine goes from the row before the next
+  // piece, which starts elsewhere (a visit starts on its first row), and the plan needs it.
+  const isPass = (o: T | DesignObject | undefined): o is DesignObject => !!o && /-rp\d+$/.test((o as DesignObject).id);
+  for (let i = out.length - 2; i >= 0; i--) {
+    const a = out[i], b = out[i + 1];
+    if (!isPass(a) || !isPass(b)) continue;
+    const an = a.paths[0].nodes, bn = b.paths[0].nodes;
+    if (!an.every((n) => d(n.p as Vec2, an[0].p as Vec2) < 1e-9) || d(bn[0].p as Vec2, an[0].p as Vec2) >= 1e-9) continue;
+    const tieStart = a.ties === "start" || a.ties === "both";
+    out.splice(i, 1);
+    if (tieStart) out[i] = { ...b, ties: b.ties === "end" || b.ties === "both" ? "both" : "start" };
   }
   if (out.length) {
     const last = out[out.length - 1];
