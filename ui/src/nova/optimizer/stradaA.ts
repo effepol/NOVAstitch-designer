@@ -221,6 +221,8 @@ const TOL = 0.9; // a column's end this close to another's middle cuts it there
 const JOINT = 0.35; // at a joint the visit sewn first reaches one row past it
 const FILO = 0.2; // mm: a sewn column covers its outline and the thread's thickness around it (metro «trifilo», rev 1927)
 const W = { trim: 1e5, jump: 1e3, sight: 100, sparse: 50, over: 1e7 };
+/** Defect 3 (rev 2261): the step (mm) the cover of a move between two columns is read at, as a band along it. */
+const BAND_STEP = 0.2;
 /** Rev 2093: under this length (mm) a piece over a column already sewn stays straight stitch (within OVER). */
 const SPARSE_MIN = 1;
 const REPAIR_BASE = 400; // walks judged at most per round by the repair (a number, never a time: rev 1995)
@@ -269,7 +271,9 @@ interface Conn {
 type Edge = Seg | Conn;
 interface Item {
   e: Edge; from: number; to: number; line: Vec2[];
-  kind: string; hidden?: boolean; exit?: Vec2; key?: string; w: number; sid?: number; col?: string; cov?: number[][] | null;
+  kind: string; hidden?: boolean; exit?: Vec2; key?: string; w: number;
+  /** Defect 3 (rev 2261): the move written, from the engine's real exit (set by the judge). */
+  real?: Vec2[]; sid?: number; col?: string; cov?: number[][] | null;
   /** Rev 2093: the pieces of this move sewn sparse over a column already sewn, in the move's order: the column and the
    *  two points on the line the judge read (the exit and entry rails in place of its ends), set by the judge. */
   sparse?: { col: string; a: Vec2; b: Vec2 }[];
@@ -610,6 +614,9 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   // rev 2166–2168: a layered 3D piece (two rails) enters as an open line along its centre, from head to head
   const lineObjs = (p.lines ?? []).filter((o) => isPiece3d(o) ? centre(o) !== null : o.paths.length === 1 && o.paths[0].nodes.length >= 2);
   if (!edges.length && !fillObjs.length && !lineObjs.length) return null;
+  // defect 3: each column's own ends (its whole centre line's, none for a ring), before the T junctions cut it: the
+  // engine sews a visit's end there at the column's own end (postman's rowSnap), elsewhere between two rows
+  const wholeEnds = new Map(edges.filter((e) => d2(e.pl[0], e.pl[e.pl.length - 1]) > 0.01).map((e) => [e.id, [e.pl[0], e.pl[e.pl.length - 1]]]));
   // T junctions: a column's end on another column's middle splits that one there
   for (let pass = 0; pass < (p.whole ? 0 : 3); pass++) {
     const next: Col[] = [];
@@ -958,9 +965,10 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     const l = d2(a, b), r = l > 1e-6 ? rungAt(s, q) : null;
     return !!r && Math.abs(((b[0] - a[0]) * r[0] + (b[1] - a[1]) * r[1]) / l) >= alongCos - 1e-9;
   };
-  const covers = (a: Vec2, b: Vec2): number[][] | null => {
+  const T5 = [0.1, 0.3, 0.5, 0.7, 0.9];
+  const covers = (a: Vec2, b: Vec2, ts: readonly number[] = T5): number[][] | null => {
     const out: number[][] = [];
-    for (let t = 0.1; t < 0.95; t += 0.2) {
+    for (const t of ts) {
       const q: Vec2 = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
       const c: number[] = [];
       let al: Set<number> | null = null;
@@ -977,6 +985,20 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       if (al) alongPart.set(c, al);
       out.push(c);
     }
+    return out;
+  };
+  /** Defect 3 (rev 2261): the cover of a line as a band, every BAND_STEP along it (its ends left out), cached. */
+  const bandCache = new Map<string, number[][] | null>();
+  const bandCov = (l: Vec2[]): number[][] | null => {
+    const k = l.map((q) => q.join()).join("|");
+    if (bandCache.has(k)) return bandCache.get(k)!;
+    let out: number[][] | null = [];
+    for (let i = 1; i < l.length && out; i++) {
+      const m = Math.max(5, Math.ceil(d2(l[i - 1], l[i]) / BAND_STEP));
+      const c = covers(l[i - 1], l[i], Array.from({ length: m }, (_, j) => (j + 0.5) / m));
+      out = c ? [...out, ...c] : null;
+    }
+    if (bandCache.size < 200_000) bandCache.set(k, out);
     return out;
   };
   // what a point lies on does not change from walk to walk: the outlines it is in (or on, within 0.05 mm), the piece
@@ -1134,7 +1156,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     for (const g of segs) if (colOk(g)) for (const n of [g.u, g.v]) (colSegsAt.get(n) ?? colSegsAt.set(n, []).get(n)!).push(g);
     if (p.endsOf) {
       const colEnds = new Set<number>();
-      for (const e of edges) if (d2(e.pl[0], e.pl[e.pl.length - 1]) > 0.01) colEnds.add(e.u!), colEnds.add(e.v!);
+      for (const e of edges) { const w = wholeEnds.get(e.id); if (w) for (const [n, q] of [[e.u!, e.pl[0]], [e.v!, e.pl[e.pl.length - 1]]] as const) if (w.some((x) => d2(x, q) < 1e-6)) colEnds.add(n); }
       const want = new Set<string>(), asks: VisitAsk[] = [], keys: string[] = [];
       for (const c of baseConns) for (const n of [c.u, c.v]) for (const g of colSegsAt.get(n) ?? []) for (const dir of [0, 1] as const) for (const ul of ["column", "none"] as const) {
         const k = endKey(g.sid, dir, ul);
@@ -1147,6 +1169,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       const tE = Date.now();
       const got = asks.length ? p.endsOf(asks) : [];
       got.forEach((x, i) => { if (x) ends.set(keys[i], x); });
+      if ((globalThis as any).process?.env?.D3DBG) { let far = 0, ent = 0; got.forEach((x, i) => { if (!x) return; const a = asks[i]; if (d2(onSeg(a.to, x.row[0], x.row[1]), a.to) > 0.4) { far++; if (far < 6) console.error("row far", keys[i], a.col, JSON.stringify({ f: a.from, t: a.to, fe: a.fromEnd, te: a.toEnd, row: x.row, en: x.entry, d: d2(onSeg(a.to, x.row[0], x.row[1]), a.to) })); } if (d2(x.entry, a.from) > 0.6) ent++; }); got.forEach((x, i) => { if (asks[i].col.endsWith((globalThis as any).process.env.D3COL ?? '~')) console.error('L8', keys[i], JSON.stringify({ f: asks[i].from, t: asks[i].to, fe: asks[i].fromEnd, te: asks[i].toEnd, x })); }); console.error(`ends: ${got.length} asked, ${got.filter((x) => !x).length} null, rows far ${far}, entries far ${ent}`); }
       timing.endsAsked = asks.length;
       timing.endsMs = Date.now() - tE;
     }
@@ -1167,7 +1190,9 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       }
       if (worst < 0) continue;
       c.w = Math.max(worst, 0.01);
-      c.cov = covers(wa, wb);
+      // defect 3 (rev 2261): the move from the real exit to the real entry, both on the rails, covered only if all of
+      // it lies in the band of a column (its real rows when given, p.cover), every 0.2 mm, not on 5 points of a line
+      c.cov = bandCov([wa, wb]);
       realW++;
     }
     timing.realW = realW;
@@ -1527,7 +1552,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
    * judged in full, as before.
    */
   const judge = (route: Item[], bound?: { long: number; under: number; order?: number }): { long: Set<string>; under: Set<string>; lostEntry: Set<string>; sparse: Set<string>; order: number; orderKeys: Set<string> } | null => {
-    for (const e of route) if (e.kind !== "satin") { delete e.exit; delete e.sparse; delete e.sparseLen; }
+    for (const e of route) if (e.kind !== "satin") { delete e.exit; delete e.real; delete e.sparse; delete e.sparseLen; }
     // rev 2122: where the visit before a move ends (its line's end, the centre: the engine's last point), when the move
     // leaves from the rail (exit)
     const exitFrom = new Map<Item, Vec2>();
@@ -1541,12 +1566,35 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     // line or after it: never under
     // rev 2222 (strada P): a part over a piece sewn before is not under when the move goes along that piece's rung there
     const partOk = (c: number[], t: number) => c.some((sid) => (sewnAt.get(sid) ?? -1) > t) || (!!p.along && c.some((sid) => alongPart.get(c)?.has(sid) && (sewnAt.get(sid) ?? -1) <= t));
+    // defect 3 (rev 2261): each move as the needle sews it, from the engine's real exit (the point of the last row of
+    // the visit before nearest where the move goes) to the real entry (the next visit's first stitch, with its
+    // underlay on a first visit), and its cover read on that line as a band (bandCov); a move priced covered whose
+    // real line is not: in sight here, and priced so in the rounds after (under)
+    const realL = new Map<Item, { l: Vec2[]; row: boolean }>();
+    if (ends.size) {
+      const sewn = new Set<string>();
+      let row: [Vec2, Vec2] | null = null;
+      route.forEach((e, t) => {
+        if (e.kind === "satin" && !e.hidden) { sewn.add(e.col!); row = e.e.kind === "satin" ? ends.get(endKey(e.e.sid, e.from === e.e.u ? 0 : 1, "none"))?.row ?? null : null; return; }
+        if (e.kind === "satin" && e.hidden && e.e.kind === "satin" && e.e.line) return;
+        const nx = route[t + 1], r = row as [Vec2, Vec2] | null;
+        row = null;
+        const entry = nx && nx.kind === "satin" && !nx.hidden && nx.e.kind === "satin" ? ends.get(endKey(nx.e.sid, nx.from === nx.e.u ? 0 : 1, sewn.has(nx.col!) ? "none" : "column"))?.entry : undefined;
+        if (!r && !entry) return;
+        const l0 = e.line, tail = entry ?? l0[l0.length - 1], head = r ? onSeg(l0.length > 2 ? l0[1] : tail, r[0], r[1]) : l0[0];
+        const l = [head, ...l0.slice(1, -1), tail];
+        realL.set(e, { l, row: !!r });
+        if (e.kind === "satin" || e.kind === "trim" || (e.e as Conn).on || !e.cov) return;
+        e.cov = bandCov(l);
+        if (!e.cov) under.add(e.key!);
+      });
+    }
     route.forEach((e, t) => { if (e.kind !== "satin" && e.cov && !(e.e as Conn).on && !e.cov.every((c) => partOk(c, t))) under.add(e.key!); });
     // over columns already sewn, piece by piece (Signor Poletti, after rev 1927): every continuous piece within OVER,
     // closed at the first point not over a sewn column; a piece longer than that makes every move in it late. The
     // short pieces at the two ends of a move (the thread's thickness around the column it leaves or meets) are pieces
     // of their own, within the limit
-    let jfCol: string | null = null, exitPt: [Vec2, Vec2] | null = null, realRow: [Vec2, Vec2] | null = null;
+    let jfCol: string | null = null, exitPt: [Vec2, Vec2] | null = null;
     // rev 2093: the piece run by run: its column (overCol: ≥ 0 ours, -1 another thread's, -3 something else sewn), its
     // length, the move it is on and where on the line the judge read (from s0 to s1 mm)
     let buf: { col: number; len: number; e: Item | null; l: Vec2[]; s0: number }[] = [];
@@ -1645,18 +1693,19 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         for (const { g, len } of runsOf(edgeDir(e), null, e.line)) { if (overKind(g, t, sewnAt, jfCol)) buf.push({ col: -3, len, e: null, l: e.line, s0 }); else close(); s0 += len; }
         return;
       }
-      if (e.kind === "satin" && !e.hidden) { close(); jfCol = e.col!; sewnCol.add(e.col!); const si = satIndex.get(e.col!), s = si === undefined || sat[si].rings ? undefined : sat[si]; const end = e.line[e.line.length - 1]; visitEnd = end; realRow = e.e.kind === "satin" ? ends.get(endKey(e.e.sid, e.from === e.e.u ? 0 : 1, "none"))?.row ?? null : null; if (s) { const ek = edgeDir(e); let v = exitCache[ek]; if (!v) { v = [proj(end, s.x), proj(end, s.y)]; exitCache[ek] = v; } exitPt = v; } else exitPt = null; return; }
+      if (e.kind === "satin" && !e.hidden) { close(); jfCol = e.col!; sewnCol.add(e.col!); const si = satIndex.get(e.col!), s = si === undefined || sat[si].rings ? undefined : sat[si]; const end = e.line[e.line.length - 1]; visitEnd = end; if (s) { const ek = edgeDir(e); let v = exitCache[ek]; if (!v) { v = [proj(end, s.x), proj(end, s.y)]; exitCache[ek] = v; } exitPt = v; } else exitPt = null; return; }
       let l = e.line, exit: Vec2 | null = null;
       // defect 3 (plan a, rev 2211): the engine's own exit (its last row, the point nearest where the move goes) and entry
       // (the next visit's first stitch, with its underlay on a first visit: rev 2130/2131 from a head, on the rail)
-      const nx2r = route[t + 1];
-      const realEntry = ends.size && nx2r && nx2r.kind === "satin" && !nx2r.hidden && nx2r.e.kind === "satin" ? ends.get(endKey(nx2r.e.sid, nx2r.from === nx2r.e.u ? 0 : 1, sewnCol.has(nx2r.col!) ? "none" : "column"))?.entry : undefined;
-      if (realRow || realEntry) {
-        const tail = realEntry ?? l[l.length - 1], head = realRow ? onSeg(l.length > 2 ? l[1] : tail, realRow[0], realRow[1]) : l[0];
-        l = [head, ...l.slice(1, -1), tail];
-        if (realRow) { e.exit = head; exit = head; if (visitEnd) exitFrom.set(e, visitEnd); }
+      const rl = realL.get(e);
+      if (rl) {
+        l = rl.l;
+        const head = l[0], tail = l[l.length - 1];
+        if (rl.row) { e.exit = head; exit = head; if (visitEnd) exitFrom.set(e, visitEnd); }
+        // the line written: from the real exit; it still ends on the node (the next visit's S: the engine enters from there)
+        if (rl.row) e.real = [head, ...e.line.slice(1)];
         if (e.kind !== "trim" && e.e.kind !== "satin") e.w = Math.max(plen(l), e.w > 1e-6 ? 0.01 : 0);
-        exitPt = null; realRow = null;
+        exitPt = null;
         const ck = `r|${edgeDir(e)}|${head.join()}|${tail.join()}`;
         let rr = entryRuns.get(ck);
         if (!rr) {
@@ -1681,7 +1730,6 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         }
         return;
       }
-      realRow = null;
       if (exitPt) { const nx = l.find((q) => d2(q, l[0]) > 0.05) ?? l[l.length - 1]; const r = d2(exitPt[0], nx) <= d2(exitPt[1], nx) ? exitPt[0] : exitPt[1]; l = [r, ...l.slice(1)]; if (l.length === 1) l.push(nx); e.exit = r; exit = r; if (visitEnd) exitFrom.set(e, visitEnd); }
       exitPt = null;
       // case 9 (rev 2046): the move ends where the needle enters the next column, on the rail facing it. Rev 2071 (with
@@ -2248,7 +2296,9 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       }
       return {
         kind: (e.kind === "satin" ? "satin" : e.kind === "covered" ? "covered" : e.kind === "trim" ? "trim" : "sight") as RouteItem["kind"],
-        hidden: !!e.hidden, line: lineOf(i), w: leave.has(i) ? plen(lineOf(i)) : e.w, exit: e.exit,
+        hidden: !!e.hidden, line: !leave.has(i) && e.real ? e.real : lineOf(i), w: leave.has(i) ? plen(lineOf(i)) : e.w, exit: e.exit,
+        // defect 3 (rev 2261): the line from the engine's real exit to its real entry, written as it is
+        ...(!leave.has(i) && e.real ? { onRow: true } : {}),
         // rev 2219: whole pieces name their column (m reads the order by it)
         ...(p.whole && e.e.kind === "satin" ? { id: e.col } : {}),
       };
@@ -2511,6 +2561,7 @@ function designOnce(
   };
   const snap = opts.centreOf ? rowSnap(ask) : undefined;
   // rev 2222: the columns' real cover and real ends, from one plan of the design as given
+  if ((globalThis as any).process?.env?.D3TRI && opts.realCover === undefined) opts = { ...opts, realCover: true };
   const drawnPlan = (opts.realCover || opts.rowEnds) && opts.planOf ? timed("plan", () => opts.planOf!(doc)) : undefined;
   const cover = opts.realCover && drawnPlan ? realCovers(doc.objects, drawnPlan) : undefined;
   const centres0: Centres | undefined = opts.centreOf ? engineCentres(ask) : undefined;
@@ -2519,7 +2570,7 @@ function designOnce(
   // as asStretches makes them): where each enters and its last row. A point pushed onto the last row toward the next
   // object (the engine's end_on_last_row), or the next object's start pushed after it, is not the row
   const byId = new Map(doc.objects.map((o) => [o.id, o]));
-  const endsOf = opts.planOf ? (asks: VisitAsk[]): (VisitEnds | null)[] => {
+  const endsOf = opts.planOf && !(globalThis as any).process?.env?.D3OFF ? (asks: VisitAsk[]): (VisitEnds | null)[] => {
     const objs = asks.map((q, k) => {
       const o = byId.get(q.col)!;
       const at = (v: Vec2, end: boolean) => (snap ? snap(o.id, v, end) : v);

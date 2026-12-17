@@ -316,6 +316,9 @@ export interface RouteItem {
   w?: number;
   /** The rail point the satin just sewn ends on, where this move starts (the model's choice: the rail facing the move). */
   exit?: Vec2;
+  /** Defect 3 (rev 2261): the line runs from the engine's real exit (on the last row of the visit before, where the
+   *  engine ends it: end_on_last_row) to the real entry of the visit after; the passage is written on it as it is. */
+  onRow?: boolean;
   /** Rev 2193–2194 (case 20): a way along a line of the same thread, sewn by the engine in that line's holes (Object.along). */
   along?: { line: string; from: Vec2; to: Vec2 };
   /** Rev 2166–2168: a 3D piece («line») that ends at the head it was entered from: the sparse satin back over it to
@@ -580,6 +583,13 @@ export function translate(doc: StitchDocument, R: Route, centres: Centres = cent
     }
     // the satin just sewn ends on the rail facing this move: the visit ends there and the passage starts there
     const prev = steps[steps.length - 1];
+    if (it.onRow && prev?.type === "visit") {
+      // defect 3: the visit ends on its last row where the move starts (the engine's own exit), the passage as judged
+      prev.exit = l[0];
+      pos = l[0];
+      pushPassage(l, it.kind === "satin" ? "hidden" : it.kind, i);
+      return;
+    }
     if (it.exit && prev?.type === "visit" && d(pos, l[0]) < 0.01) {
       // the rail point where the visit's last rung lands (same length fraction as the centre), on the model's rail
       const r = rails(doc.objects[prev.k]);
