@@ -11,15 +11,15 @@
 
 import { useStore } from "../../store";
 import { engine } from "../../engine/client";
-import type { DesignObject, SatinParams, StitchDocument, StitchParams, SubPath, Vec2 } from "../../types";
+import type { DesignObject, SatinParams, SplitGroup, StitchDocument, StitchParams, SubPath, Vec2 } from "../../types";
 import { flatten } from "../../lib/geometry";
 import { layerSetOf } from "../../lib/fillLayers";
 import { pruneGroups } from "../../lib/layerRows";
 import type { ShapeBooleanOpName } from "../core/registry";
 import { t } from "../core/i18n";
-import { splitGroupOf } from "./group";
+import { editGroup, splitGroupOf, splitGroupState } from "./group";
 import { satinOutline, satinSides } from "./outline";
-import { planSplit, type Line } from "./split";
+import { groupIds, planSplit, type Line } from "./split";
 import { lineInside } from "./edges";
 
 export type ShapeOp = ShapeBooleanOpName;
@@ -79,8 +79,19 @@ type Bool = (doc: StitchDocument, objects: DesignObject[], op: ShapeOp) => Promi
 /** The engine's boolean on these objects alone, in this order (minusFront: the first minus the others). */
 const engineBool: Bool = (doc, objects, op) => engine.booleanShapes({ ...doc, objects }, objects.map((o) => o.id), op);
 
+/** A group's shape as a fill (a satin source: its outline). */
+function sourceCover(g: SplitGroup, id: string): DesignObject | null {
+  const src = g.source;
+  if (src.stitch.type !== "satin") return { ...src, id };
+  const ring = satinOutline(src);
+  return ring ? { ...src, id, paths: [{ closed: true, nodes: ring.map((p) => ({ p })) }], stitch: { type: "fill" } as DesignObject["stitch"] } : null;
+}
+
 /** One object for a shape: a layer for a gradient; the union of the parts otherwise. */
 async function shapeObject(doc: StitchDocument, unit: string[], bool: Bool, id: string): Promise<DesignObject | null> {
+  // a «Dividi e dirigi» group: the shape it was made from
+  const g = splitGroupOf(doc, unit[0]);
+  if (g) return sourceCover(g, id);
   const objs = unit.map((x) => doc.objects.find((o) => o.id === x)!);
   const one = objs.filter((o, i) => !layerSetOf(o) || objs.findIndex((p) => layerSetOf(p) === layerSetOf(o)) === i);
   if (one.length === 1) return one[0];
@@ -195,6 +206,29 @@ function pieceSettings(o: DesignObject): SatinParams {
   return settings as SatinParams;
 }
 
+/**
+ * A «Dividi e dirigi» group made again on its new shape (same group): its cuts, direction lines and
+ * overlap corners that still lie in the shape; a start or end A took: the program's choice. Null: a
+ * piece would be no column (nothing changes then).
+ */
+function remadeGroup(doc: StitchDocument, g: SplitGroup, region: SubPath[], aRings: Vec2[][]): StitchDocument | null {
+  const rings = ringsOf(region);
+  const mid = (l: Line): Line => [
+    [l[0][0] + (l[1][0] - l[0][0]) * 0.25, l[0][1] + (l[1][1] - l[0][1]) * 0.25],
+    [l[0][0] + (l[1][0] - l[0][0]) * 0.75, l[0][1] + (l[1][1] - l[0][1]) * 0.75],
+  ];
+  const keep = (ls: Line[] | undefined) => (ls ?? []).filter((l) => lineInside(rings, mid(l), 0));
+  const stitch = g.source.stitch.type === "satin" ? ({ type: "fill" } as DesignObject["stitch"]) : g.source.stitch;
+  const source: DesignObject = { ...g.source, paths: region, stitch };
+  const end = (p: Vec2 | null) => (p && inside(aRings, p) ? null : p);
+  const record: SplitGroup = { ...g, source, start: end(g.start), end: end(g.end) };
+  const withRecord: StitchDocument = { ...doc, nova: { ...doc.nova!, splitGroups: (doc.nova?.splitGroups ?? []).map((x) => (x.id === g.id ? record : x)) } };
+  const made = editGroup(withRecord, { group: g.id, cuts: keep(g.cuts), rungs: keep(g.rungs), laps: keep(g.laps) });
+  if (made === withRecord) return null;
+  const now = (made.nova?.splitGroups ?? []).find((x) => x.id === g.id);
+  return now && splitGroupState(made, now).state === "ok" ? made : null;
+}
+
 const ringsOf = (paths: SubPath[]) => paths.map((sp) => flatten(sp, 16)).filter((r) => r.length >= 3);
 
 /** What the operation does, or a message when it can't. */
@@ -209,7 +243,11 @@ export async function planShapeOp(doc: StitchDocument, selection: readonly strin
   const select: string[] = [];
   const finish = (d: StitchDocument): ShapeOpPlan => {
     const objects = d.objects.filter((o) => !gone.has(o.id)).map((o) => (paths.has(o.id) ? { ...o, paths: paths.get(o.id)! } : o));
-    return { doc: pruneGroups({ ...d, objects }), select: select.filter((id) => objects.some((o) => o.id === id)) };
+    const left = new Set(objects.map((o) => o.id));
+    const groups = d.nova?.splitGroups;
+    // a group gone whole goes with its record (never left broken)
+    const nova = groups ? { ...d.nova!, splitGroups: groups.filter((g) => groupIds(g).some((id) => left.has(id))) } : d.nova;
+    return { doc: pruneGroups({ ...d, objects, ...(nova ? { nova } : {}) }), select: select.filter((id) => left.has(id)) };
   };
   if (op === "unite" || op === "exclude") {
     const all: DesignObject[] = [];
@@ -243,6 +281,20 @@ export async function planShapeOp(doc: StitchDocument, selection: readonly strin
       continue;
     }
     changed = true;
+    const g = splitGroupOf(d, first.id);
+    if (g) {
+      const region = await bool(doc, [b, a], op);
+      if (!region.length) {
+        groupIds(g).forEach((id) => gone.add(id));
+        continue;
+      }
+      const remade = remadeGroup(d, g, region, await ringsOfA());
+      if (!remade) return t("m.forme.noColumn");
+      d = remade;
+      const g2 = splitGroupOf(d, (d.nova?.splitGroups ?? []).find((x) => x.id === g.id)!.pieceIds[0])!;
+      select.push(...g2.pieceIds, ...g2.linkIds);
+      continue;
+    }
     if (first.stitch.type === "running") {
       const cut = clipLines(first.paths, await ringsOfA(), op === "intersect" ? "in" : "out");
       if (cut.length) {
