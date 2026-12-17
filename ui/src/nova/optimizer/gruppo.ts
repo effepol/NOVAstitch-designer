@@ -22,6 +22,8 @@ import { passageStitch, rails, type EngineCentre } from "./postman";
 import { planWith, type StradaAEngine } from "./stradaAEngine";
 import { ZERO_TOL } from "./pezziInteri";
 import { ALONG, overAlong, type AlongRule, type OverAlong } from "./nelVerso";
+// r's texts as `text` (here `t` is a local name in places, which would hide the import)
+import { t as text } from "./texts";
 
 export interface GroupRouteParams {
   /** Where the route must begin (absent: where the group's contour underlay ends, as «Ottimizza disegno»). */
@@ -53,7 +55,7 @@ export interface GroupRouteParams {
    *  trims than today's, so absent (false) none; true: allowed, as before. */
   spare?: boolean;
   /** `end` set by the user (m's g.end): the needle's last point there within 0.05 mm, with a last passage when the
-   *  route's last visit does not end there (f.10, Pulse 8). Absent: the route ends at the node nearest `end`. */
+   *  route's last visit does not end there (f.10). Absent: the route ends at the node nearest `end`. */
   endExact?: boolean;
   /** Rev 2229 (m): the objects sewn just before a part of the group (its contour underlay): `part` the id of one of its
    *  columns. They go right before the first visit of that part (`objects` holds them there; `GroupVisit.before`
@@ -241,7 +243,7 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
     const jumped = p.spare ? { objects, n: 0 } : partJumps(objects, part);
     objects = jumped.objects;
     let measure = measureOf([...fixed, ...objects]);
-    // f.10 (m, Pulse 8): an E the user set where the route's last visit does not end (the node nearest it, on the
+    // f.10 (m): an E the user set where the route's last visit does not end (the node nearest it, on the
     // centre; E on the outline): a passage on to E, as today's last link
     const toEnd = p.end && p.endExact ? endPassage(objects, lastPlan!.plan, p.end, doc) : null;
     if (toEnd) (objects = toEnd), (measure = measureOf([...fixed, ...objects]));
@@ -326,7 +328,7 @@ function endPassage(objects: DesignObject[], plan: ReturnType<typeof planWith>, 
   const lastO = objects[objects.length - 1];
   const n = Math.max(0, ...objects.map((o) => Number(/-rp(\d+)$/.exec(o.id)?.[1] ?? 0))) + 1;
   const base = (lastO as { visitOf?: string }).visitOf ?? lastO.id;
-  const pass: DesignObject = { ...lastO, id: `${base}-rp${n}`, name: `${lastO.name} · passaggio`, stitch: passageStitch(doc.objects), paths: [{ closed: false, nodes: [{ p: q }, { p: end }] }], start: undefined, end: undefined, span: undefined, visitOf: undefined, trimAfter: lastO.trimAfter, stopAfter: lastO.stopAfter, forceLock: undefined, ties: "none", lock: undefined, link: lastO.link };
+  const pass: DesignObject = { ...lastO, id: `${base}-rp${n}`, name: `${lastO.name} · ${text("r.passage")}`, stitch: passageStitch(doc.objects), paths: [{ closed: false, nodes: [{ p: q }, { p: end }] }], start: undefined, end: undefined, span: undefined, visitOf: undefined, trimAfter: lastO.trimAfter, stopAfter: lastO.stopAfter, forceLock: undefined, ties: "none", lock: undefined, link: lastO.link };
   return [...objects.slice(0, -1), { ...lastO, link: "join", trimAfter: false, stopAfter: false }, pass];
 }
 
@@ -400,7 +402,7 @@ export function visitObjects(doc: StitchDocument, visits: readonly GroupVisit[],
     const like = (k > 0 ? byId.get(visits[k - 1].id) : undefined) ?? o;
     for (const l of links[k] ?? []) {
       if (!l.length) continue;
-      out.push({ ...like, id: `${like.id}-rp${++np}`, name: `${like.name} · passaggio`, stitch, paths: [{ closed: false, nodes: l.map((p) => ({ p })) }], start: undefined, end: undefined, span: undefined, visitOf: undefined, trimAfter: false, stopAfter: false, forceLock: undefined, ties: "none", lock: undefined, link: "join" });
+      out.push({ ...like, id: `${like.id}-rp${++np}`, name: `${like.name} · ${text("r.passage")}`, stitch, paths: [{ closed: false, nodes: l.map((p) => ({ p })) }], start: undefined, end: undefined, span: undefined, visitOf: undefined, trimAfter: false, stopAfter: false, forceLock: undefined, ties: "none", lock: undefined, link: "join" });
     }
     for (const id of v.before ?? []) { const x = byId.get(id); if (x) out.push(x); }
     const last = lastOf.get(v.id) === k;

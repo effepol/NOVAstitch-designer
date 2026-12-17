@@ -358,7 +358,8 @@ function RowView({
       }}
       draggable
       onDragStart={(e) => {
-        if (h.locked(r)) return void e.preventDefault();
+        // NOVAstitch (module 0, PR 5): a locked row is not dragged
+        if (locked || h.locked(r)) return void e.preventDefault();
         e.dataTransfer.effectAllowed = "move";
         h.start(r.key);
       }}
@@ -497,10 +498,11 @@ function EyeLock({ ids, hidden, locked, some, name }: { ids: string[]; hidden: b
       >
         {hidden ? <EyeOff size={14} /> : <Eye size={14} />}
       </button>
+      {/* NOVAstitch (module 0, PR 5): a locked row's lock says what the lock does */}
       <button
         className={`mini ${some?.locked ? "mixed" : ""}`}
         data-nova-anchor="b.lock"
-        title={t(locked ? "b.lock.off" : "b.lock.on", { name })}
+        title={locked ? t("core.lock.title") : t("b.lock.on", { name })}
         aria-label={t(locked ? "b.lock.off" : "b.lock.on", { name })}
         aria-pressed={locked}
         onClick={(e) => (stop(e), runCommand("b.setLocked", { ids, locked: !locked }))}
@@ -544,6 +546,8 @@ function GroupRow({ g, colors, sel, drop, h }: { g: GroupLayerRow; colors: strin
       }}
       draggable={!renaming}
       onDragStart={(e) => {
+        // NOVAstitch (module 0, PR 5): a locked group is not dragged
+        if (g.locked === "all") return void e.preventDefault();
         e.dataTransfer.effectAllowed = "move";
         h.start(g.key);
       }}

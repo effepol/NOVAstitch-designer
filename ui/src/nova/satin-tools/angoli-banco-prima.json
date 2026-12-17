@@ -3,19 +3,19 @@
   "angoli-cappuccio.nsd": {
     "objects": 11,
     "stitches": 662,
-    "plan": "f0b923d2bc4982fe",
+    "plan": "b29e44e53e67d9ef",
     "style": "capped"
   },
   "angoli-gruppo-da-riempimento.nsd": {
     "objects": 13,
     "stitches": 283,
-    "plan": "6ee75cf0d5662d51",
+    "plan": "235bd2e26ed441b2",
     "style": "mitred"
   },
   "angoli-linee-a-mano.nsd": {
     "objects": 5,
     "stitches": 605,
-    "plan": "a5c0fb314be3f18d",
+    "plan": "2bcddb63b53cc04c",
     "style": null
   },
   "angoli-mitrale.nsd": {
@@ -27,7 +27,7 @@
   "angoli-normale.nsd": {
     "objects": 1,
     "stitches": 279,
-    "plan": "23c5bd4f3e973e0b",
+    "plan": "2adf4b44aa965953",
     "style": "normal"
   },
   "angoli-sovrapposto.nsd": {

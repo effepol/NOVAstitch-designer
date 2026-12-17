@@ -21,7 +21,9 @@ const buttons = (html: string) => navOf(html).match(/<button/g)?.length ?? 0;
 // 1 nothing registered
 serve("appearance");
 const filum = render();
-check(buttons(filum) === 8 && !/data-nova/.test(filum), "1 nothing registered: Filum's eight tabs, nothing of NOVAstitch");
+// NOVAstitch (module 0): Filum's tabs counted, not a fixed number (the Digitizer tab left Preferences, rev 2208)
+const filumTabs = buttons(filum);
+check(filumTabs > 0 && !/data-nova/.test(filum), `1 nothing registered: Filum's tabs (${filumTabs}), nothing of NOVAstitch`);
 serve("p.assistito");
 check(render() === filum, "an unknown tab shows Appearance, as today");
 
@@ -30,7 +32,7 @@ const off = registerSlot({ id: "p.assistito", module: "p", slot: "settings", tab
 serve("appearance");
 const withTab = render();
 const nav = navOf(withTab);
-check(buttons(withTab) === 9 && nav.lastIndexOf("<button") === nav.indexOf('<button data-nova="p"'), "2 the tab comes after Filum's, marked data-nova");
+check(buttons(withTab) === filumTabs + 1 && nav.lastIndexOf("<button") === nav.indexOf('<button data-nova="p"'), "2 the tab comes after Filum's, marked data-nova");
 check(/>Assistito<\/button>/.test(nav) && !withTab.includes("Impostazioni dell'assistente"), "with its name; its page only when chosen");
 useStore.getState().openSettings("p.assistito");
 Object.assign(useStore.getInitialState(), { settingsTab: "p.assistito" });

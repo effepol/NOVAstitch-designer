@@ -18,10 +18,11 @@ import { safeSetItem } from "../lib/storage";
 import { t } from "../nova/i18n/filum";
 import { slotEntries, useSlots } from "../nova/core/slots";
 import { BaseValuesRows } from "../nova/core/machineBase";
+import { OptimizeSoundRow } from "../nova/core/optimizeSound";
 import { t as coreT } from "../nova/core/i18n";
 
 type Tab = "appearance" | "canvas" | "export" | "threads" | "digitizer" | "downloads" | "files" | "keys";
-const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
+const ALL_TABS: { id: Tab; label: string; icon: ReactNode }[] = [
   { id: "appearance", get label() { return t("filum.finestre.appearance"); }, icon: <Brush size={15} /> },
   { id: "canvas", get label() { return t("filum.finestre.editing"); }, icon: <MousePointer2 size={15} /> },
   { id: "export", get label() { return t("filum.finestre.export"); }, icon: <FileDown size={15} /> },
@@ -31,6 +32,8 @@ const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
   { id: "files", get label() { return t("filum.finestre.files_data"); }, icon: <FolderCog size={15} /> },
   { id: "keys", get label() { return t("filum.finestre.keyboard"); }, icon: <Keyboard size={15} /> },
 ];
+// NOVAstitch (module 0, contract rev 2153/2208): the auto-digitizer is out of the program, so is its tab (its code stays)
+const TABS = ALL_TABS.filter((x) => x.id !== "digitizer");
 
 function Seg<T extends string | number>({ value, options, onChange }: { value: T; options: [T, string, string?][]; onChange: (v: T) => void }) {
   return (
@@ -71,7 +74,8 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
   useSlots();
   const extra = slotEntries("settings");
   const stored = useStore((s) => s.settingsTab);
-  const tab: string = TABS.some((t) => t.id === stored) || extra.some((e) => e.id === stored) ? stored : "appearance";
+  // a tab of a module (extra), else Filum's; a tab that is no more (the «Digitizer», rev 2208): «Appearance»
+  const tab: string = extra.some((e) => e.id === stored) ? stored : TABS.some((t) => t.id === stored) ? stored : "appearance";
   const setTab = (t: string) => useStore.setState({ settingsTab: t });
   return (
     <Dialog wide live title={t("filum.finestre.preferences")} onClose={onClose}>
@@ -253,6 +257,12 @@ function ExportPrefs() {
       <div data-nova="core">
         <Section title={coreT("core.base.section")} hint={coreT("core.base.note")}>
           <BaseValuesRows />
+        </Section>
+      </div>
+      {/* NOVAstitch (module 0, rev 2247): the sound of the logo when «Ottimizza disegno» made the design better */}
+      <div data-nova="core">
+        <Section title={coreT("core.sound.section")} hint={coreT("core.sound.note")}>
+          <OptimizeSoundRow />
         </Section>
       </div>
     </>
