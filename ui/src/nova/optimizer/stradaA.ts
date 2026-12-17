@@ -221,6 +221,8 @@ const TOL = 0.9; // a column's end this close to another's middle cuts it there
 const JOINT = 0.35; // at a joint the visit sewn first reaches one row past it
 /** Defect 3 (rev 2283 point 3): the tolerance added around the sewn shape (b's test:SEWN_SHAPE_0_3 uses 0.3). */
 const SEWN_TOLL = +((globalThis as any).process?.env?.D3TOLL ?? 0);
+/** Rev 2289 (way i, human decision-maker): the judge reads which piece covers a point from the visits' real stitches. */
+const REAL_PIECES = !(globalThis as any).process?.env?.D3NOI;
 /** b's JOIN_TOL (rev 2280): a point within this of a join's line, and not at its ends, is a join stitch. */
 const SEWN_JOIN_TOL = 0.01;
 const FILO = 0.2; // mm: a sewn column covers its outline and the thread's thickness around it (metro «trifilo», rev 1927)
@@ -590,7 +592,8 @@ export const eulerFromEnd = (k: number, free: boolean): boolean => free && k % 4
 /** A visit asked of the engine (defect 3): the column, its ends on the centre, the underlay; whether each end is the column's. */
 export interface VisitAsk { col: string; from: Vec2; to: Vec2; underlay: "column" | "none"; fromEnd: boolean; toEnd: boolean }
 /** Where the engine enters a visit (its first cover or underlay stitch) and its last row (the two points). */
-export interface VisitEnds { entry: Vec2; row: [Vec2, Vec2] }
+/** Rev 2289 (way i): `tris`, the visit's own stitches as sewn (b's sewn shape): what this visit really covers. */
+export interface VisitEnds { entry: Vec2; row: [Vec2, Vec2]; tris?: [Vec2, Vec2, Vec2][]; turned?: { entry: Vec2; row: [Vec2, Vec2] } }
 /** The point of segment a–b nearest q. */
 const onSeg = (q: Vec2, a: Vec2, b: Vec2): Vec2 => {
   const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, u = L > 1e-12 ? Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L)) : 1;
@@ -980,6 +983,16 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     return !!r && Math.abs(((b[0] - a[0]) * r[0] + (b[1] - a[1]) * r[1]) / l) >= alongCos - 1e-9;
   };
   const T5 = [0.1, 0.3, 0.5, 0.7, 0.9];
+  // rev 2289 (way i): per piece of a column, what its visits really cover (their stitches as sewn, b's shape, FILO
+  // around): filled once the engine's ends are read. A point of a column is covered by every piece whose stitches lie
+  // there, not by the piece whose centre comes nearest (at a head the visit just sewn lies over the next piece's centre)
+  const realPiece = new Map<number, (q: Vec2) => boolean>();
+  const piecesAt = (q: Vec2, i: number): number[] | null => {
+    if (!realPiece.size) return null;
+    const out: number[] = [];
+    for (const k of sat[i].segs) { const f = realPiece.get(k); if (f && f(q)) out.push(k); }
+    return out.length ? out : null;
+  };
   const covers = (a: Vec2, b: Vec2, ts: readonly number[] = T5): number[][] | null => {
     const out: number[][] = [];
     for (const t of ts) {
@@ -989,8 +1002,9 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       for (const i of satAt(q)) {
         const s = sat[i];
         if (!(q[0] >= s.bb[0] && q[0] <= s.bb[2] && q[1] >= s.bb[1] && q[1] <= s.bb[3] && (s.tri ? s.tri(q) : s.rings ? deepIn(q, s.rings, FILL_MARGIN) : inside(q, s.poly)))) continue;
-        const k = s.rings ? s.segs[0] : segNearIn(q, i);
-        c.push(k);
+        const real = s.rings ? null : piecesAt(q, i);
+        const k = s.rings ? s.segs[0] : real ? real[0] : segNearIn(q, i);
+        if (real) c.push(...real); else c.push(k);
         // rev 2222 (strada P): the move goes along this column's rung here
         if (p.along && !s.rings && alongHere(s, a, b, q)) (al ??= new Set()).add(k);
       }
@@ -1042,6 +1056,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       if (!(q[0] >= s.bb[0] - 0.05 && q[0] <= s.bb[2] + 0.05 && q[1] >= s.bb[1] - 0.05 && q[1] <= s.bb[3] + 0.05)) continue;
       if (s.rings) { if (s.tri ? s.tri(q) : insideRings(q, s.rings) || s.rings.some((r) => nearEdge(q, r))) g.push({ i, k: s.segs[0], joint: [] }); continue; }
       if (!(s.tri ? s.tri(q) : inside(q, s.poly) || nearEdge(q, s.poly))) continue;
+      const real = piecesAt(q, i);
+      if (real) { for (const k of real) g.push({ i, k, joint: [] }); continue; }
       g.push({ i, k: segNearIn(q, i), joint: JOINT > 0 ? jointNear(q, i) : [] });
     }
     // study rev 2058–2059: in sight over the fill of another colour sewn before, off the thread's own outlines and not
@@ -1199,6 +1215,14 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       const tE = Date.now();
       const got = asks.length ? p.endsOf(asks) : [];
       got.forEach((x, i) => { if (x) ends.set(keys[i], x); });
+      if (REAL_PIECES) {
+        const bySid = new Map<number, [Vec2, Vec2, Vec2][]>();
+        got.forEach((x, i) => { if (!x?.tris) return; const sid = +keys[i].split("|")[0]; (bySid.get(sid) ?? bySid.set(sid, []).get(sid)!).push(...x.tris); });
+        for (const [sid, t] of bySid) realPiece.set(sid, trifiloTest(t));
+        if ((globalThis as any).process?.env?.D3DBG) console.error(`real pieces ${realPiece.size} of ${segs.length} segs, asks ${got.length}, with tris ${got.filter((x) => x?.tris).length}`);
+        bandCache.clear();
+        geoCache.clear();
+      }
       if ((globalThis as any).process?.env?.D3DBG) { let far = 0, ent = 0; got.forEach((x, i) => { if (!x) return; const a = asks[i]; if (d2(onSeg(a.to, x.row[0], x.row[1]), a.to) > 0.4) { far++; if (far < 40) console.error("row far", keys[i], a.col, JSON.stringify({ f: a.from, t: a.to, fe: a.fromEnd, te: a.toEnd, row: x.row, en: x.entry, d: d2(onSeg(a.to, x.row[0], x.row[1]), a.to) })); } if (d2(x.entry, a.from) > 0.6) ent++; }); got.forEach((x, i) => { if (asks[i].col.endsWith((globalThis as any).process.env.D3COL ?? '~')) console.error('L8', keys[i], JSON.stringify({ f: asks[i].from, t: asks[i].to, fe: asks[i].fromEnd, te: asks[i].toEnd, x })); }); console.error(`ends: ${got.length} asked, ${got.filter((x) => !x).length} null, rows far ${far}, entries far ${ent}`); }
       if ((globalThis as any).process?.env?.D3SH) { const out: string[] = []; for (const n of shared) { let worst = 0, wc = ""; const l = colSegsAt.get(n)!; for (const a of l) for (const b of l) if (a.col !== b.col) { const r = ends.get(endKey(a.sid, a.v === n ? 0 : 1, "none")); for (const ul of ["column", "none"] as const) { const e = ends.get(endKey(b.sid, b.u === n ? 0 : 1, ul)); if (r && e) { const dd = d2(onSeg(e.entry, r.row[0], r.row[1]), e.entry); if (dd > worst) (worst = dd), (wc = `${a.col.slice(-6)}>${b.col.slice(-6)} ${ul} row ${JSON.stringify(r.row.map((q) => q.map((v) => +v.toFixed(2))))} entry ${JSON.stringify(e.entry.map((v) => +v.toFixed(2)))}`); } } } out.push(`${n} ${JSON.stringify(nodes[n].p.map((v) => +v.toFixed(2)))} ${worst.toFixed(2)} ${wc}`); } console.error(`SHARED ${shared.length}\n` + out.join("\n")); }
       timing.endsAsked = asks.length;
@@ -1606,13 +1630,22 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     const realL = new Map<Item, { l: Vec2[]; row: boolean }>();
     if (ends.size) {
       const sewn = new Set<string>();
+      // rev 2289 (way i): the visits the engine turns onto the rail the thread comes from (satin_span_entered)
+      const turnedV = new Set<Item>();
       let row: [Vec2, Vec2] | null = null;
       route.forEach((e, t) => {
-        if (e.kind === "satin" && !e.hidden) { sewn.add(e.col!); row = e.e.kind === "satin" ? ends.get(endKey(e.e.sid, e.from === e.e.u ? 0 : 1, "none"))?.row ?? null : null; return; }
+        if (e.kind === "satin" && !e.hidden) { sewn.add(e.col!); const x = e.e.kind === "satin" ? ends.get(endKey(e.e.sid, e.from === e.e.u ? 0 : 1, "none")) : undefined; row = (turnedV.has(e) ? x?.turned?.row : x?.row) ?? null; return; }
         if (e.kind === "satin" && e.hidden && e.e.kind === "satin" && e.e.line) return;
         const nx = route[t + 1], r = row as [Vec2, Vec2] | null;
         row = null;
-        const entry = nx && nx.kind === "satin" && !nx.hidden && nx.e.kind === "satin" ? ends.get(endKey(nx.e.sid, nx.from === nx.e.u ? 0 : 1, sewn.has(nx.col!) ? "none" : "column"))?.entry : undefined;
+        const xe = nx && nx.kind === "satin" && !nx.hidden && nx.e.kind === "satin" ? ends.get(endKey(nx.e.sid, nx.from === nx.e.u ? 0 : 1, sewn.has(nx.col!) ? "none" : "column")) : undefined;
+        let entry = xe?.entry;
+        // the engine's rule: turned when the thread arrives within a quarter of the first row of one of the two first
+        // stitches and nearer the turned one (the thread arrives at the move's last node)
+        if (xe?.turned && entry) {
+          const X = e.line[e.line.length - 1], f1 = entry, f2 = xe.turned.entry;
+          if (Math.min(d2(X, f1), d2(X, f2)) < 0.25 * d2(f1, f2) && d2(X, f2) < d2(X, f1)) { entry = f2; turnedV.add(nx!); }
+        }
         if (!r && !entry) return;
         const l0 = e.line, tail = entry ?? l0[l0.length - 1], head = r ? onSeg(l0.length > 2 ? l0[1] : tail, r[0], r[1]) : l0[0];
         const l = [head, ...l0.slice(1, -1), tail];
@@ -2687,23 +2720,41 @@ function designOnce(
   // object (the engine's end_on_last_row), or the next object's start pushed after it, is not the row
   const byId = new Map(doc.objects.map((o) => [o.id, o]));
   const endsOf = opts.planOf && !(globalThis as any).process?.env?.D3OFF ? (asks: VisitAsk[]): (VisitEnds | null)[] => {
-    const objs = asks.map((q, k) => {
+    // rev 2289 (way i): with #462 the engine turns a visit onto the rail the thread comes from (satin_span_entered:
+    // swap_rails, when the thread arrives within a quarter of the row of one of the two first stitches). Each visit is
+    // asked alone (a trim after each: no thread arriving) as it is and, without underlay, turned: the judge picks as
+    // the engine does from the real exit before it
+    const alone = REAL_PIECES;
+    const objs = asks.flatMap((q, k) => {
       const o = byId.get(q.col)!;
       const at = (v: Vec2, end: boolean) => (snap ? snap(o.id, v, end) : v);
-      return { ...o, id: `${o.id}~fine${k}`, span: { from: at(q.from, q.fromEnd), to: at(q.to, q.toEnd), underlay: q.underlay }, visitOf: o.id } as DesignObject;
+      const v = { ...o, id: `${o.id}~fine${k}`, span: { from: at(q.from, q.fromEnd), to: at(q.to, q.toEnd), underlay: q.underlay }, visitOf: o.id, ...(alone ? { trimAfter: true } : {}) } as DesignObject;
+      if (!alone || q.underlay !== "none") return [v];
+      const st = o.stitch as DesignObject["stitch"] & { swapRails?: boolean };
+      return [v, { ...v, id: `${o.id}~girata${k}`, stitch: { ...st, swapRails: !st.swapRails } } as DesignObject];
     });
+    const slot = new Map(objs.map((o, j) => [o.id, j]));
     engineCalls++;
     const plan = timed("ends", () => opts.planOf!({ ...doc, objects: objs }));
     const pts: Vec2[][] = objs.map(() => []);
     const SKIP = FLAG.COMMANDS | FLAG.TIE | FLAG.TRAVEL;
     for (let i = 0; i < plan.flags.length; i++) { const k = plan.objects[i]; if (k < pts.length && !(plan.flags[i] & SKIP)) pts[k].push([plan.coords[2 * i], plan.coords[2 * i + 1]]); }
-    return pts.map((P, k) => {
-      const nx = pts[k + 1]?.[0];
+    const shape = REAL_PIECES ? sewnShapes(objs, plan) : {};
+    const endOf = (k: number): { entry: Vec2; row: [Vec2, Vec2] } | null => {
+      const P = pts[k];
+      const nx = alone ? undefined : pts[k + 1]?.[0];
       const Q = nx && P.length > 2 && d2(P[P.length - 1], nx) < 1e-6 ? P.slice(0, -1) : P;
       if (Q.length < 2) return null;
       let n = Q.length;
       if (n >= 3) { const o = onSeg(Q[n - 1], Q[n - 3], Q[n - 2]); if (d2(o, Q[n - 1]) < 1e-3 && d2(Q[n - 1], Q[n - 2]) > 1e-6) n--; }
       return { entry: Q[0], row: [Q[n - 2], Q[n - 1]] as [Vec2, Vec2] };
+    };
+    return asks.map((q, k) => {
+      const j = slot.get(`${q.col}~fine${k}`)!, e = endOf(j);
+      if (!e) return null;
+      const jt = slot.get(`${q.col}~girata${k}`), t = jt !== undefined ? endOf(jt) : null;
+      const tris = [...(shape[objs[j].id] ?? []), ...(jt !== undefined ? shape[objs[jt].id] ?? [] : [])];
+      return { ...e, ...(tris.length ? { tris } : {}), ...(t ? { turned: t } : {}) };
     });
   } : undefined;
   // per thread: the objects that stay, and the route's candidates (made into visits and passages when asked)
