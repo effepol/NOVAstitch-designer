@@ -70,8 +70,8 @@ const area = (paths: SubPath[]) =>
   );
 
 async function main(): Promise<void> {
-  // the tail of the «t» (y below 3) under A
-  const cutA = () => fill("A", sq(-1, -1, 10, 4));
+  // the tail of the «t» (y below 3; its tip goes down to −2) under A: all of it, no part apart left (rev 2288)
+  const cutA = () => fill("A", sq(-1, -3, 10, 6));
 
   // ---------------------------------------------------------------- g.1 a group undergoes Sottrai
   let gid = start([cutA()], (ids) => ["A", ...ids]);
@@ -97,9 +97,11 @@ async function main(): Promise<void> {
   gid = start([fill("B", sq(-5, 8, 12, 4))], (ids) => [...ids, "B"]);
   const objsBefore = JSON.stringify(st().doc.objects.filter((o) => o.id !== "B"));
   await shapeOp("minusFront");
-  const b = st().doc.objects.find((o) => o.id === "B")!;
-  check(Math.abs(area(b.paths) - (48 - 20)) < 0.5, `g.3 Sottrai: B loses the group's shape (area ${area(b.paths).toFixed(2)}, expected 28)`);
-  check(JSON.stringify(st().doc.objects.filter((o) => o.id !== "B")) === objsBefore && splitGroupState(st().doc, group(gid)!).state === "ok", "g.3 the group stays as it is");
+  // the stem crosses B: two parts apart, two objects (rev 2288)
+  const bs = st().doc.objects.filter((o) => o.name.startsWith("B"));
+  check(bs.length === 2 && bs[0].id === "B" && bs.map((o) => o.name).join(",") === "B · 1,B · 2", `g.3 Sottrai: the stem cuts B in two objects (${bs.map((o) => o.name).join(",")})`);
+  check(Math.abs(bs.reduce((s, o) => s + area(o.paths), 0) - (48 - 20)) < 0.5, `g.3 Sottrai: B loses the group's shape (area ${bs.reduce((s, o) => s + area(o.paths), 0).toFixed(2)}, expected 28)`);
+  check(JSON.stringify(st().doc.objects.filter((o) => !o.name.startsWith("B"))) === objsBefore && splitGroupState(st().doc, group(gid)!).state === "ok", "g.3 the group stays as it is");
 
   // ---------------------------------------------------------------- g.4 a group commands Interseca
   gid = start([fill("B", sq(-5, 8, 12, 4))], (ids) => [...ids, "B"]);

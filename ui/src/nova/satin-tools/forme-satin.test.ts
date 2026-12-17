@@ -71,10 +71,12 @@ async function main(): Promise<void> {
   // ---------------------------------------------------------------- s.1 running stitch
   start([running("R"), fill("A", sq(0, 10, 20))], ["A", "R"]);
   await shapeOp("minusFront");
-  const r = obj("R")!;
-  check(r.stitch.type === "running" && r.paths.length === 2 && Math.abs(lengthOf(r) - 25) < 0.05, `s.1 Sottrai: the running stitch keeps its two stretches outside A (${r.paths.length} stretches, ${lengthOf(r).toFixed(2)} mm)`);
-  check(r.paths.every((sp) => !sp.closed) && r.thread === "TR" && !!obj("A"), "s.1 Sottrai: open stretches, its thread; A stays");
-  check(r.paths.flatMap((sp) => flatten(sp, 16)).every((p) => !inBox(p, 0, 10, 20, 30)), "s.1 Sottrai: nothing inside A");
+  // its two stretches apart: two running stitches (rev 2288)
+  const rs = st().doc.objects.filter((o) => o.stitch.type === "running");
+  const len = rs.reduce((s, o) => s + lengthOf(o), 0);
+  check(rs.length === 2 && rs[0].id === "R" && rs.every((o) => o.paths.length === 1) && Math.abs(len - 25) < 0.05, `s.1 Sottrai: the running stitch keeps its two stretches outside A, one object each (${rs.length} objects, ${len.toFixed(2)} mm)`);
+  check(rs.every((o) => o.paths.every((sp) => !sp.closed) && o.thread === "TR") && !!obj("A"), "s.1 Sottrai: open stretches, its thread; A stays");
+  check(rs.flatMap((o) => o.paths.flatMap((sp) => flatten(sp, 16))).every((p) => !inBox(p, 0, 10, 20, 30)), "s.1 Sottrai: nothing inside A");
   start([running("R"), fill("A", sq(0, 10, 20))], ["A", "R"]);
   await shapeOp("intersect");
   check(obj("R")!.paths.length === 1 && Math.abs(lengthOf(obj("R")!) - 20) < 0.05 && !obj("A"), `s.1 Interseca: the stretch inside A (${lengthOf(obj("R")!).toFixed(2)} mm); A goes`);
@@ -90,8 +92,10 @@ async function main(): Promise<void> {
   check(order[0] === "P" && order.at(-1) === "A" && ps.every((o) => order.indexOf(o.id) > 0 && order.indexOf(o.id) < order.length - 1), `s.2 the group sits in B's place (${order.join(",")})`);
   check(!!obj("A") && !obj("S"), "s.2 A stays; the satin is now the group");
   check(st().past.length === 1, "s.6 one undo step");
-  const g = splitGroupOf(st().doc, ps[0].id)!;
-  check(st().selection.length > 0 && st().selection.every((id) => [...g.pieceIds, ...g.linkIds].includes(id)), "s.6 the group's pieces are selected");
+  // the column cut in two: a group per piece (rev 2288)
+  const gs = ps.map((o) => splitGroupOf(st().doc, o.id)!);
+  check(gs.length === 2 && gs[0].id !== gs[1].id, "s.2 a group per part apart (rev 2288)");
+  check(st().selection.length > 0 && st().selection.every((id) => gs.some((g) => [...g.pieceIds, ...g.linkIds].includes(id))), "s.6 the groups' pieces are selected");
   st().undo();
   check(!!obj("S") && obj("S")!.stitch.type === "satin" && pieces().length === 0, "s.6 Annulla: the satin as before");
 

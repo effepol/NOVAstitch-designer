@@ -61,8 +61,9 @@ Cosa succede:
 
 - Il risultato prende **posto e aspetto di B**: lo stesso oggetto, con il suo filo, le sue impostazioni di punto, il suo posto nella Sequenza e il suo gruppo. Una B che resta vuota esce; se resta vuoto tutto, non cambia niente.
 - Una sfumatura, un tartan o una fusione di colore contano come una forma sola: tutti i loro colori cambiano insieme.
-- **Satin e punto dritto**: Sottrai e Interseca li tagliano lungo il bordo di A. Il punto dritto resta lo stesso oggetto, a tratti; il satin diventa un gruppo «Dividi e dirigi», con le stesse regole dei suoi tagli. **Unisci** ed **Escludi** sono spenti: sono linee, non aree (il suggerimento lo dice).
-- Un gruppo «Dividi e dirigi» conta come la forma da cui è fatto. Se subisce, viene rifatto sulla forma nuova, con le sue linee che ci restano dentro; se esce, esce intero. Non resta mai un gruppo rotto.
+- **Parti separate**: se B resta divisa in più parti staccate di quante ne aveva, ogni parte diventa un oggetto a sé, con le stesse impostazioni di B; poi sono indipendenti. Si chiamano «nome · 1», «nome · 2»… in ordine di lettura (dall'alto in basso, poi da sinistra a destra); la «· 1» resta lo stesso oggetto. Le parti stanno una dopo l'altra al posto di B nella Sequenza. Come si collegano le cuce Ottimizza, come due oggetti qualsiasi.
+- **Satin e punto dritto**: Sottrai e Interseca li tagliano lungo il bordo di A. Il punto dritto resta lo stesso oggetto (un oggetto per tratto, se resta in tratti staccati); il satin diventa un gruppo «Dividi e dirigi», con le stesse regole dei suoi tagli (un gruppo per parte staccata). **Unisci** ed **Escludi** sono spenti: sono linee, non aree (il suggerimento lo dice).
+- Un gruppo «Dividi e dirigi» conta come la forma da cui è fatto. Se subisce, viene rifatto sulla forma nuova, con le sue linee che ci restano dentro (in parti staccate: un gruppo per parte, ognuno con le sue linee); se esce, esce intero. Non resta mai un gruppo rotto.
 - Gli oggetti bloccati restano fuori.
 - Gli angoli restano vivi, le curve vengono ricostruite morbide.
 

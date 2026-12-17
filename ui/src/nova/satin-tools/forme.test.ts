@@ -127,7 +127,9 @@ async function main(): Promise<void> {
   check(obj("B1")!.thread === "TB1", "f.4 Unisci: with its thread and look");
   start([fill("B", sq(0, 0, 20)), fill("A", sq(10, 10, 20))], ["A", "B"]);
   await shapeOp("exclude");
-  check(ids() === "B" && near(area(obj("B")), 600), `f.4 Escludi: the parts covered once (area ${area(obj("B")).toFixed(1)})`);
+  // the two parts covered once touch only at two points: parts apart, two objects (rev 2288)
+  const ex = st().doc.objects;
+  check(ex.length === 2 && ex[0].id === "B" && ex.map((o) => o.name).join(",") === "B · 1,B · 2" && near(ex.reduce((s, o) => s + area(o), 0), 600), `f.4 Escludi: the parts covered once, one object each (${ex.map((o) => o.name).join(",")}, area ${ex.reduce((s, o) => s + area(o), 0).toFixed(1)})`);
 
   // ---------------------------------------------------------------- f.5 empty
   start([fill("B1", sq(0, 0, 20)), fill("B2", sq(100, 100, 5)), fill("A", sq(10, 10, 20))], ["A", "B1", "B2"]);
