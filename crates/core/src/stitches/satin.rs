@@ -2034,6 +2034,13 @@ pub fn satin_span_entered(paths: &[SubPath], p: &SatinParams, fabric: &crate::mo
     if p.method == SatinMethod::EStitch {
         return None;
     }
+    // a ring (the O of a letter: its two heads in one place) as before: turned, the visit's first
+    // row no longer met the stitches sewn at its seam and a stretch of thread showed (b, #462,
+    // 02-grand-hotel, GRAND · O, +0,15 mm); closed columns are left out in part 1 too
+    let c = centre(&satin_geometry(paths, p)?);
+    if c.first()?.0.dist(c.last()?.0) < 0.1 {
+        return None;
+    }
     let one = satin_span(paths, p, fabric, from, to, under, false)?;
     let turned = SatinParams { swap_rails: !p.swap_rails, ..p.clone() };
     let two = satin_span(paths, &turned, fabric, from, to, under, false)?;
@@ -2724,6 +2731,20 @@ mod rail_tests {
         // the column's underlay first (rev 2130): the thread is where it ends, the entry does not count
         let under = SatinParams { center_walk: true, ..params() };
         assert!(satin_span_entered(&rails(), &under, &fabric(), from, to, SpanUnderlay::Column, other).is_none());
+    }
+
+    #[test]
+    fn a_visit_of_a_ring_is_as_before() {
+        use crate::model::SpanUnderlay;
+        let ring: Vec<Point> = (0..64).map(|k| { let a = k as f64 / 64.0 * std::f64::consts::TAU; pt(10.0 * a.cos(), 10.0 * a.sin()) }).collect();
+        let paths = vec![SubPath::polyline(&ring, true)];
+        let p = SatinParams { width: 3.0, ..params() };
+        let (from, to) = (pt(10.0, 0.0), pt(-10.0, 0.0));
+        let plain = satin_span(&paths, &p, &fabric(), from, to, SpanUnderlay::None, false).unwrap();
+        let f = plain[0].0;
+        // the other end of its first row: across the ring's width through the point
+        let other = f + (pt(0.0, 0.0) - f) * (3.0 / f.dist(pt(0.0, 0.0))) * if f.dist(pt(0.0, 0.0)) > 10.0 { 1.0 } else { -1.0 };
+        assert!(satin_span_entered(&paths, &p, &fabric(), from, to, SpanUnderlay::None, other).is_none());
     }
 
     #[test]
