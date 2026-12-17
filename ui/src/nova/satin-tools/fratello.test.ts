@@ -9,14 +9,16 @@
 //   f.3 never worse than today's (the net's verdict, as «Ottimizza disegno»);
 //   f.4 the same shapes, cuts, lines, corner types and contour underlays, and every column of today's sewn whole
 //       (b's «manca» check, points found again within 0.6 mm): the columns may be sewn in more passes (16/12: the
-//       tribal in Pulse breaks them and runs hidden under the pieces sewn after), the stitched shape stays;
+//       tribal in a generic professional program breaks them and runs hidden under the pieces sewn after), the
+//       stitched shape stays;
 //   f.5 the same group twice: the same route;
 //   f.6 the preview (pieces only) as today;
 //   f.7 the time it adds to Enter within the ceiling: 1 s on a typical group (rev 2224), 8 s on a big one (more than
 //       10 columns, as the tribals; rev 2227);
 //   f.8 in the app: the group made at once with today's route, the brother's after, in the same undo step;
 //   f.9 an E set by the user stays exact;
-//   f.10 start and end set by the user elsewhere (as Pulse, contenuti ca1c90c passi/pulse-lettere): still at zero.
+//   f.10 start and end set by the user elsewhere (as a generic professional program, contenuti a9b3999
+//        passi/programma-generico-lettere): still at zero.
 // The rule of zero (rev 2222, strada P): no sparse satin, no new object; a run over a column already sewn is allowed
 // only along the stitches of the satin under it (within ±20°), up to 5 mm a passage. Rev 2227: a passage over the
 // sewing across admitted up to ACROSS_MAX (2.5 mm) each, never longer; rev 2229, 2233: never more trims nor jumps than
@@ -351,16 +353,17 @@ for (const b of benches) {
   check(ends.some((q) => Math.hypot(q[0] - E[0], q[1] - E[1]) <= 0.05), `f.9 E set by the user: the group still ends there (${mine ? "brother" : "today's"})`);
 }
 
-// --- f.10 start and end set by the user elsewhere (Pulse, contenuti ca1c90c passi/pulse-lettere: k versions 5 and 8,
-// b versions 7 and 10): the route still at zero, starting at S and ending at E ------------------------------------------
+// --- f.10 start and end set by the user elsewhere (a generic professional program, contenuti a9b3999
+// passi/programma-generico-lettere: k versions 5 and 8, b versions 7 and 10): the route still at zero, starting at S
+// and ending at E -------------------------------------------------------------------------------------------------------
 {
   const L = lettere as unknown as Record<string, StitchDocument>;
   // points as fractions of the shape's box (y up), on its outline
   const cases: { name: string; key: string; S: [number, number]; E: [number, number] }[] = [
-    { name: "k: S on the arm's tip, E at the foot of the stem (Pulse 5)", key: "07-lettera-k", S: [1, 0.78], E: [0, 0] },
-    { name: "k: S and E both on the arm (Pulse 8)", key: "07-lettera-k", S: [1, 0.78], E: [0.85, 0.66] },
-    { name: "b: S on the bowl's side, E on the stem (Pulse 7)", key: "08-lettera-b", S: [1, 0.25], E: [0, 0.62] },
-    { name: "b: S and E both on the bowl's side (Pulse 10)", key: "08-lettera-b", S: [1, 0.25], E: [1, 0.35] },
+    { name: "k: S on the arm's tip, E at the foot of the stem (version 5)", key: "07-lettera-k", S: [1, 0.78], E: [0, 0] },
+    { name: "k: S and E both on the arm (version 8)", key: "07-lettera-k", S: [1, 0.78], E: [0.85, 0.66] },
+    { name: "b: S on the bowl's side, E on the stem (version 7)", key: "08-lettera-b", S: [1, 0.25], E: [0, 0.62] },
+    { name: "b: S and E both on the bowl's side (version 10)", key: "08-lettera-b", S: [1, 0.25], E: [1, 0.35] },
   ];
   for (const c of cases) {
     const d = L[c.key];
