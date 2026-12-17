@@ -46,23 +46,23 @@ La barra mostra «Generatore di forme · N forme» e:
 
 ## Oggetto ▸ Combina forme
 
-Seleziona due o più oggetti e scegli:
+Seleziona due o più forme: **la prima che clicchi comanda (A)**, le altre subiscono (B). Se le selezioni con un riquadro, comanda quella più in alto nella **Sequenza**. Sulla tela A ha il contorno blu pieno con la scritta «A comanda», le B il contorno arancio tratteggiato con «B subisce». Gli stessi comandi sono nella barra della selezione, con **Scambia**: la prima B comanda e A subisce, senza rifare i clic.
 
 | Voce | Risultato |
 |---|---|
-| **Unisci** | Una forma sola, fatta di tutte |
-| **Sottrai** | La forma più in basso (cucita per prima) meno tutte le altre |
-| **Interseca** | Solo la parte dove si sovrappongono tutte |
-| **Escludi** | Le parti dove si sovrappone un numero dispari di forme (le sovrapposizioni doppie diventano buchi) |
+| **Unisci** | A e le B diventano una forma sola, al posto della B più in alto nella Sequenza |
+| **Sottrai** | Ogni B perde la parte coperta da A; **A resta** |
+| **Interseca** | Ogni B tiene solo la parte coperta da A; A esce |
+| **Escludi** | A e le B diventano una forma sola fatta delle parti coperte una volta sola, al posto della B più in alto nella Sequenza |
 | **Dividi in regioni** | Ogni zona di sovrapposizione diventa un oggetto a sé, con lo stile della forma che sta sopra in quella zona |
 | **Generatore di forme** | Apre lo strumento descritto sopra (`B`) |
 
 Cosa succede:
 
-- **Unisci**, **Sottrai**, **Interseca** ed **Escludi** sostituiscono gli oggetti selezionati con **un solo** oggetto nuovo. Il nome è quello dell'oggetto più l'operazione tra parentesi.
-- Lo stile (filo e impostazioni di punto) viene dalla forma **più in alto**; con **Sottrai**, da quella più in basso.
-- Il risultato è un riempimento (un'applicazione resta un'applicazione). Se lo stile viene da un satin o da una linea, il risultato prende le impostazioni normali del riempimento; una sfumatura, un tartan o una fusione di colore vengono tolti.
-- Contano anche satin e linee: un satin vale per l'area della sua colonna, una linea in punto dritto per una striscia sottile.
+- Il risultato prende **posto e aspetto di B**: lo stesso oggetto, con il suo filo, le sue impostazioni di punto, il suo posto nella Sequenza e il suo gruppo. Una B che resta vuota esce; se resta vuoto tutto, non cambia niente.
+- Una sfumatura, un tartan o una fusione di colore contano come una forma sola: tutti i loro colori cambiano insieme.
+- **Satin e punto dritto**: Sottrai e Interseca li tagliano lungo il bordo di A. Il punto dritto resta lo stesso oggetto, a tratti; il satin diventa un gruppo «Dividi e dirigi», con le stesse regole dei suoi tagli. **Unisci** ed **Escludi** sono spenti: sono linee, non aree (il suggerimento lo dice).
+- Un gruppo «Dividi e dirigi» conta come la forma da cui è fatto. Se subisce, viene rifatto sulla forma nuova, con le sue linee che ci restano dentro; se esce, esce intero. Non resta mai un gruppo rotto.
 - Gli oggetti bloccati restano fuori.
 - Gli angoli restano vivi, le curve vengono ricostruite morbide.
 
@@ -79,6 +79,6 @@ Lo stesso con il Generatore: premi `B`, clicca un cerchio, `Maiusc`+clic sugli a
 ## Errori tipici
 
 - **«Il Generatore non mostra le zone».** Le forme selezionate non sono riempimenti chiusi, o non si sovrappongono, o ne hai selezionata una sola: aggiungi le altre con `Maiusc`+clic.
-- **«Il risultato ha il colore sbagliato».** Lo stile viene dalla forma più in alto (con **Sottrai**, da quella più in basso). Nel Generatore, dalla prima zona toccata: ricomincia il trascinamento dalla zona del colore giusto.
-- **«Il risultato è vuoto».** Con **Interseca**, le forme non hanno una parte comune a tutte.
+- **«Il risultato ha il colore sbagliato».** Il risultato tiene l'aspetto della forma che subisce (B): forse comandava l'altra. Annulla, premi **Scambia** e rifai. Nel Generatore, lo stile viene dalla prima zona toccata: ricomincia il trascinamento dalla zona del colore giusto.
+- **«Il risultato è vuoto».** Con **Interseca**, A non tocca nessuna B; con **Sottrai**, A copre tutte le B.
 - **«Non funziona su una sfumatura o su un clone».** Sfumature, tartan e fusioni di colore tengono una sola forma per tutti i loro colori; i cloni collegati seguono il loro originale. Togli prima la sfumatura, o scollega il clone (**Modifica ▸ Scollega il clone**).

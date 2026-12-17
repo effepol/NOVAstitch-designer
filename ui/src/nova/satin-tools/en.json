@@ -67,5 +67,17 @@
   "m.forme.noSatin": "Unite and Exclude don't apply to satins and running stitches: they are lines, not areas. Use Subtract or Intersect to cut them.",
   "m.forme.empty": "The result is empty: nothing changed.",
   "m.forme.apart": "A touches none of the other shapes: nothing changed.",
-  "m.forme.noColumn": "A part of the cut satin would be no column: nothing changed. Try a cut with «Split and direct»."
+  "m.forme.noColumn": "A part of the cut satin would be no column: nothing changed. Try a cut with «Split and direct».",
+  "m.forme.unite": "Unite",
+  "m.forme.minusFront": "Subtract",
+  "m.forme.intersect": "Intersect",
+  "m.forme.exclude": "Exclude",
+  "m.forme.swap": "Swap",
+  "m.forme.tip.unite": "Unite: A and the B shapes become one shape, where the B highest in the Sequence was, with its thread and look.",
+  "m.forme.tip.minusFront": "Subtract: each B shape loses the part A covers and keeps its place, thread and look; A stays.",
+  "m.forme.tip.intersect": "Intersect: each B shape keeps only the part A covers, in its place, with its thread and look; A goes.",
+  "m.forme.tip.exclude": "Exclude: A and the B shapes become one shape made of the parts covered once, where the B highest in the Sequence was.",
+  "m.forme.tip.swap": "Swap: the first B shape commands and A undergoes, with no clicking again.",
+  "m.forme.commands": "A  commands",
+  "m.forme.undergoes": "B  undergoes"
 }

@@ -67,5 +67,17 @@
   "m.forme.noSatin": "Unisci ed Escludi non valgono per satin e punto dritto: sono linee, non aree. Usa Sottrai o Interseca per tagliarli.",
   "m.forme.empty": "Il risultato è vuoto: non è cambiato niente.",
   "m.forme.apart": "A non tocca nessuna delle altre forme: non è cambiato niente.",
-  "m.forme.noColumn": "Una parte del satin tagliato non sarebbe una colonna: non è cambiato niente. Prova con un taglio di «Dividi e dirigi»."
+  "m.forme.noColumn": "Una parte del satin tagliato non sarebbe una colonna: non è cambiato niente. Prova con un taglio di «Dividi e dirigi».",
+  "m.forme.unite": "Unisci",
+  "m.forme.minusFront": "Sottrai",
+  "m.forme.intersect": "Interseca",
+  "m.forme.exclude": "Escludi",
+  "m.forme.swap": "Scambia",
+  "m.forme.tip.unite": "Unisci: A e le forme B diventano una forma sola, al posto della B più in alto nella Sequenza, con il suo filo e il suo aspetto.",
+  "m.forme.tip.minusFront": "Sottrai: ogni forma B perde la parte coperta da A e tiene il suo posto, il suo filo e il suo aspetto; A resta.",
+  "m.forme.tip.intersect": "Interseca: ogni forma B tiene solo la parte coperta da A, al suo posto, con il suo filo e il suo aspetto; A esce.",
+  "m.forme.tip.exclude": "Escludi: A e le forme B diventano una forma sola fatta delle parti coperte una volta sola, al posto della B più in alto nella Sequenza.",
+  "m.forme.tip.swap": "Scambia: comanda la prima forma B e A subisce, senza rifare i clic.",
+  "m.forme.commands": "A  comanda",
+  "m.forme.undergoes": "B  subisce"
 }
