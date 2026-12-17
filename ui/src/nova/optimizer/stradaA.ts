@@ -219,6 +219,10 @@ export const ROUNDS_BASE = 30, TRIES_BASE = 40, STALL_BASE = 20, CANDIDATES_BASE
 export const NODE_TOL = 0.01; // column ends this close are one node
 const TOL = 0.9; // a column's end this close to another's middle cuts it there
 const JOINT = 0.35; // at a joint the visit sewn first reaches one row past it
+/** Defect 3 (rev 2283 point 3): the tolerance added around the sewn shape (b's test:SEWN_SHAPE_0_3 uses 0.3). */
+const SEWN_TOLL = +((globalThis as any).process?.env?.D3TOLL ?? 0);
+/** b's JOIN_TOL (rev 2280): a point within this of a join's line, and not at its ends, is a join stitch. */
+const SEWN_JOIN_TOL = 0.01;
 const FILO = 0.2; // mm: a sewn column covers its outline and the thread's thickness around it (metro «trifilo», rev 1927)
 const W = { trim: 1e5, jump: 1e3, sight: 100, sparse: 50, over: 1e7 };
 /** Defect 3 (rev 2261): the step (mm) the cover of a move between two columns is read at, as a band along it. */
@@ -293,14 +297,14 @@ const inTri = (q: Vec2, a: Vec2, b: Vec2, c: Vec2): boolean => {
   return (s1 >= 0 && s2 >= 0 && s3 >= 0) || (s1 <= 0 && s2 <= 0 && s3 <= 0);
 };
 /** Rev 2222: a test «within FILO of one of these triangles» (the metro's trifilo), the triangles in cells of 1 mm. */
-export function trifiloTest(tris: readonly [Vec2, Vec2, Vec2][]): (q: Vec2) => boolean {
+export function trifiloTest(tris: readonly [Vec2, Vec2, Vec2][], r = FILO + SEWN_TOLL): (q: Vec2) => boolean {
   const grid = new Map<number, number[]>(), key = (x: number, y: number) => x * 100003 + y;
   tris.forEach((t, i) => {
     const xs = t.map((q) => q[0]), ys = t.map((q) => q[1]);
-    for (let x = Math.floor(Math.min(...xs) - FILO); x <= Math.floor(Math.max(...xs) + FILO); x++)
-      for (let y = Math.floor(Math.min(...ys) - FILO); y <= Math.floor(Math.max(...ys) + FILO); y++) (grid.get(key(x, y)) ?? grid.set(key(x, y), []).get(key(x, y))!).push(i);
+    for (let x = Math.floor(Math.min(...xs) - r); x <= Math.floor(Math.max(...xs) + r); x++)
+      for (let y = Math.floor(Math.min(...ys) - r); y <= Math.floor(Math.max(...ys) + r); y++) (grid.get(key(x, y)) ?? grid.set(key(x, y), []).get(key(x, y))!).push(i);
   });
-  const near = (q: Vec2, a: Vec2, b: Vec2) => segDist(q, a, b) <= FILO;
+  const near = (q: Vec2, a: Vec2, b: Vec2) => segDist(q, a, b) <= r;
   return (q) => (grid.get(key(Math.floor(q[0]), Math.floor(q[1]))) ?? []).some((i) => { const [a, b, c] = tris[i]; return inTri(q, a, b, c) || near(q, a, b) || near(q, b, c) || near(q, c, a); });
 }
 
@@ -887,7 +891,9 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   for (const f of hubs) {
     const all = f.rings.flat();
     const bb = all.reduce<[number, number, number, number]>((b, q) => [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[0]), Math.max(b[3], q[1])], [Infinity, Infinity, -Infinity, -Infinity]);
-    sat.push({ id: f.id, x: [], y: [], poly: f.rings[0], bb, segs: [f.sid], rings: f.rings });
+    // rev 2283 point 3: a fill covers what its stitches really cover (b's sewn shape), not its drawn outline less a margin
+    const tris = (globalThis as any).process?.env?.D3NOFILL ? undefined : p.cover?.[f.id];
+    sat.push({ id: f.id, x: [], y: [], poly: f.rings[0], bb, segs: [f.sid], rings: f.rings, ...(tris && tris.length ? { tri: trifiloTest(tris) } : {}) });
   }
   // Contract rev 2186 (Signor Poletti, case 19): the order rule. For each piece of a column, the thread's fills drawn
   // before the column that it lies on (its centre or its rails inside the fill's outline, beyond the thread's thickness
@@ -982,7 +988,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       let al: Set<number> | null = null;
       for (const i of satAt(q)) {
         const s = sat[i];
-        if (!(q[0] >= s.bb[0] && q[0] <= s.bb[2] && q[1] >= s.bb[1] && q[1] <= s.bb[3] && (s.rings ? deepIn(q, s.rings, FILL_MARGIN) : s.tri ? s.tri(q) : inside(q, s.poly)))) continue;
+        if (!(q[0] >= s.bb[0] && q[0] <= s.bb[2] && q[1] >= s.bb[1] && q[1] <= s.bb[3] && (s.tri ? s.tri(q) : s.rings ? deepIn(q, s.rings, FILL_MARGIN) : inside(q, s.poly)))) continue;
         const k = s.rings ? s.segs[0] : segNearIn(q, i);
         c.push(k);
         // rev 2222 (strada P): the move goes along this column's rung here
@@ -1034,7 +1040,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     for (const i of satAt(q)) {
       const s = sat[i];
       if (!(q[0] >= s.bb[0] - 0.05 && q[0] <= s.bb[2] + 0.05 && q[1] >= s.bb[1] - 0.05 && q[1] <= s.bb[3] + 0.05)) continue;
-      if (s.rings) { if (insideRings(q, s.rings) || s.rings.some((r) => nearEdge(q, r))) g.push({ i, k: s.segs[0], joint: [] }); continue; }
+      if (s.rings) { if (s.tri ? s.tri(q) : insideRings(q, s.rings) || s.rings.some((r) => nearEdge(q, r))) g.push({ i, k: s.segs[0], joint: [] }); continue; }
       if (!(s.tri ? s.tri(q) : inside(q, s.poly) || nearEdge(q, s.poly))) continue;
       g.push({ i, k: segNearIn(q, i), joint: JOINT > 0 ? jointNear(q, i) : [] });
     }
@@ -2568,6 +2574,7 @@ function rowEnded(base: Centres, top: Map<string, Vec2[]>, objects: readonly Des
  * consecutive top stitches, as the metro's «trifilo» (underlay, travel and commands left out).
  */
 export function realCovers(objects: readonly DesignObject[], plan: PlanData): Record<string, [Vec2, Vec2, Vec2][]> {
+  if (!(globalThis as any).process?.env?.D3OLDTRI) return sewnShapes(objects, plan);
   const top = new Map<number, Vec2[]>();
   for (let i = 0; i < plan.flags.length; i++) {
     if (plan.flags[i] & (FLAG.COMMANDS | FLAG.UNDERLAY | FLAG.TRAVEL)) continue;
@@ -2577,6 +2584,54 @@ export function realCovers(objects: readonly DesignObject[], plan: PlanData): Re
   }
   const out: Record<string, [Vec2, Vec2, Vec2][]> = {};
   for (const [k, st] of top) { const t: [Vec2, Vec2, Vec2][] = []; for (let j = 0; j + 2 < st.length; j++) t.push([st[j], st[j + 1], st[j + 2]]); out[objects[k].id] = t; }
+  return out;
+}
+
+/**
+ * Defect 3 (rev 2283 point 3): the shape of each satin, 3D piece and fill as it is sewn, with b's definition
+ * (decisioni.tsv test:SEWN_SHAPE_0_3, rev 2280): the triangles between three needle points of the object that are
+ * really consecutive in the plan (commands, underlay, engine travel and the join stitches between two objects left
+ * out, and each of them breaks the run, so no triangle spans the gap); a run of 1 or 2 points is a degenerate
+ * triangle. The thread around them (FILO + SEWN_TOLL) is added by trifiloTest. Optimizer passages are no shape.
+ */
+export function sewnShapes(objects: readonly DesignObject[], plan: PlanData & { links?: readonly { kind: string; from: number; to: number; start: number[]; end: number[] }[] }): Record<string, [Vec2, Vec2, Vec2][]> {
+  const n = plan.flags.length, CMD = FLAG.COMMANDS;
+  const X = (i: number) => plan.coords[2 * i], Y = (i: number) => plan.coords[2 * i + 1];
+  // the join stitches between two objects (rev 2066 A, as planMeasure and b): no shape
+  const joinPt = new Uint8Array(n);
+  let pos = 1;
+  for (const l of plan.links ?? []) {
+    if (l.kind !== "sew" || l.from === l.to) continue;
+    let i = pos;
+    for (; i < n; i++) { if (plan.flags[i] & CMD || plan.objects[i] !== l.to) continue; let h = i - 1; while (h >= 0 && plan.flags[h] & CMD) h--; if (h >= 0 && plan.objects[h] === l.from) break; }
+    if (i >= n) continue;
+    pos = i + 1;
+    const a: Vec2 = [l.start[0], l.start[1]], b: Vec2 = [l.end[0], l.end[1]];
+    if (d2(a, b) < 1e-6) continue;
+    for (let h = i - 1; h >= 0 && !(plan.flags[h] & CMD); h--) { const q: Vec2 = [X(h), Y(h)]; if (segDist(q, a, b) > SEWN_JOIN_TOL || d2(q, a) <= SEWN_JOIN_TOL || d2(q, b) <= SEWN_JOIN_TOL) break; joinPt[h] = 1; }
+  }
+  const runs = new Map<number, Vec2[][]>();
+  let cur: Vec2[] | null = null, curK = -1;
+  for (let i = 0; i < n; i++) {
+    const k = plan.objects[i];
+    if (plan.flags[i] & (CMD | FLAG.UNDERLAY | FLAG.TRAVEL) || joinPt[i]) { cur = null; continue; }
+    if (!cur || curK !== k) { cur = []; curK = k; (runs.get(k) ?? runs.set(k, []).get(k)!).push(cur); }
+    cur.push([X(i), Y(i)]);
+  }
+  const out: Record<string, [Vec2, Vec2, Vec2][]> = {};
+  for (const [k, rs] of runs) {
+    const o = objects[k];
+    if (!o || /-rp\d+$/.test(o.id)) continue;
+    const t = o.stitch.type as string;
+    if (t !== "satin" && t !== "layered3d" && t !== "fill") continue;
+    const tris: [Vec2, Vec2, Vec2][] = [];
+    for (const r of rs) {
+      if (r.length === 1) tris.push([r[0], r[0], r[0]]);
+      else if (r.length === 2) tris.push([r[0], r[1], r[1]]);
+      for (let j = 0; j + 2 < r.length; j++) tris.push([r[j], r[j + 1], r[j + 2]]);
+    }
+    (out[o.id] ??= []).push(...tris);
+  }
   return out;
 }
 
