@@ -579,7 +579,15 @@ export async function shapeOp(op: ShapeOp, bool: Bool = engineBool): Promise<boo
   const s = useStore.getState();
   const doc = s.doc;
   if (unitsOf(doc, s.selection).length < 2) return false;
-  const plan = await planShapeOp(doc, s.selection, op, bool);
+  // the operation is module m's from here: a failure answers true, with nothing changed (Filum's own must not start)
+  let plan: ShapeOpPlan | string;
+  try {
+    plan = await planShapeOp(doc, s.selection, op, bool);
+  } catch (e) {
+    console.error("m.forme: the operation failed", e);
+    s.toast(t("m.forme.failed"), "error");
+    return true;
+  }
   if (typeof plan === "string") {
     s.toast(plan, "error");
     return true;

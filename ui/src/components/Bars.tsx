@@ -21,7 +21,7 @@ import { chooseHoop, hoopGroups, hoopRefListed, useHoopGroups } from "../nova/co
 import type { Hoop as DocHoop } from "../types";
 import { useStore } from "../store";
 import type { Fabric, StitchType, Tool } from "../types";
-import { isReplaced, railCorner, railTools, selectionBarButtons, topBarButtons, useRegistry, type DrawingToolEntry, type SelectionButtonEntry } from "../nova/core/registry";
+import { isReplaced, railCorner, railTools, runSelectionButton, selectionBarButtons, topBarButtons, useRegistry, type DrawingToolEntry, type SelectionButtonEntry } from "../nova/core/registry";
 import { Fragment } from "react";
 import { Num } from "./ui";
 import { t } from "../nova/i18n/filum";
@@ -447,7 +447,7 @@ function NovaSelectionButton({ b, selection }: { b: SelectionButtonEntry; select
     why = "";
   }
   return (
-    <button className="btn sm" data-nova={b.module} disabled={why !== null} title={why || (b.title ? coreT(b.title) : coreT(b.label))} onClick={() => b.run()}>
+    <button className="btn sm" data-nova={b.module} disabled={why !== null} title={why || (b.title ? coreT(b.title) : coreT(b.label))} onClick={() => runSelectionButton(b)}>
       {b.icon && <b.icon size={13} />}
       {coreT(b.label)}
     </button>

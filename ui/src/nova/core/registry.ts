@@ -316,6 +316,14 @@ export interface SelectionButtonEntry extends Entry {
 const selectionButtons = registry<SelectionButtonEntry>("Selection bar button");
 export const registerSelectionButton = selectionButtons.add;
 export const selectionBarButtons = selectionButtons.list;
+/** A selection button pressed: a module's error stays there (0's review of #463). */
+export function runSelectionButton(b: SelectionButtonEntry): void {
+  try {
+    b.run();
+  } catch (e) {
+    console.error(`nova: selection button "${b.id}" (module "${b.module}") failed`, e);
+  }
+}
 
 let activeTool: string | null = null;
 
@@ -903,6 +911,8 @@ export const saveKeyTaker = saveKeyHolder.get;
  */
 export type ShapeBooleanOpName = "unite" | "minusFront" | "intersect" | "exclude";
 export interface ShapeBooleanEntry extends Entry {
+  /** run changes nothing before it has decided the operation is its own; after that it answers true even when
+   *  something goes wrong (Filum's own must not start over a change made by half; 0's review of #463). */
   run: (op: ShapeBooleanOpName) => Promise<boolean>;
 }
 

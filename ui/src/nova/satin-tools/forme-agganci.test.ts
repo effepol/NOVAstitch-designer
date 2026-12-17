@@ -3,7 +3,10 @@
 //      (same markup, same result);
 //   2) register, then unregister: back as before;
 //   3) the hook is asked before any selection or history change; «not mine» (false) leaves Filum's path;
-//   4) registerShapeBoolean is a single holder: a second one fails naming the first.
+//   4) registerShapeBoolean is a single holder: a second one fails naming the first;
+//   5) a selection button whose run fails: the error stays in the module (0's review of #463, note 1);
+//   6) an operation that fails once it is module m's: true (Filum does not start over a half change), the design
+//      unchanged, a message (0's review of #463, note 2).
 
 import { check, done } from "../core/testkit";
 import { readFileSync } from "node:fs";
@@ -16,7 +19,8 @@ import type { DesignObject, StitchDocument, SubPath, Vec2 } from "../../types";
 import { engine } from "../../engine/client";
 import { combineShapes } from "../../lib/arrange";
 import { ContextBar } from "../../components/Bars";
-import { registerSelectionButton, registerShapeBoolean, selectionBarButtons } from "../core/registry";
+import { registerSelectionButton, registerShapeBoolean, runSelectionButton, selectionBarButtons } from "../core/registry";
+import { shapeOp } from "./forme";
 import { setLanguage } from "../core/i18n";
 
 setLanguage("en");
@@ -121,6 +125,25 @@ async function main(): Promise<void> {
   }
   start();
   check(bar() === filumBar, "2: unregistered: the selection bar is Filum's again");
+
+  // 5) a button's run that fails
+  let thrown = false;
+  try {
+    runSelectionButton({ id: "x.rotto", module: "x", label: "x", run: () => { throw new Error("rotto"); } });
+  } catch {
+    thrown = true;
+  }
+  check(!thrown, "5: a selection button whose run fails: the error stays in the module");
+
+  // 6) module m's operation failing after it took it
+  start();
+  const before = st().doc;
+  const said = await shapeOp("minusFront", async () => {
+    throw new Error("motore rotto");
+  });
+  const toasts = (st() as unknown as { toasts: { text: string; kind?: string }[] }).toasts;
+  check(said === true && st().doc === before && st().past.length === 0, "6: an operation failing once it is module m's: true, the design unchanged, no undo step");
+  check(toasts.some((x) => x.kind === "error" && x.text.length > 0), `6: with a message (${toasts.map((x) => x.text).join(" | ")})`);
   done("forme — hooks");
 }
 main().catch((e) => {
