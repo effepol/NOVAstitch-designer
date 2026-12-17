@@ -11,12 +11,16 @@
 
 import { useStore } from "../../store";
 import { engine } from "../../engine/client";
-import type { DesignObject, StitchDocument, SubPath } from "../../types";
+import type { DesignObject, SatinParams, StitchDocument, StitchParams, SubPath, Vec2 } from "../../types";
+import { flatten } from "../../lib/geometry";
 import { layerSetOf } from "../../lib/fillLayers";
 import { pruneGroups } from "../../lib/layerRows";
 import type { ShapeBooleanOpName } from "../core/registry";
 import { t } from "../core/i18n";
 import { splitGroupOf } from "./group";
+import { satinOutline, satinSides } from "./outline";
+import { planSplit, type Line } from "./split";
+import { lineInside } from "./edges";
 
 export type ShapeOp = ShapeBooleanOpName;
 
@@ -85,21 +89,128 @@ async function shapeObject(doc: StitchDocument, unit: string[], bool: Bool, id: 
 }
 
 export interface ShapeOpPlan {
-  /** New paths, by id. */
-  paths: Map<string, SubPath[]>;
-  /** Objects that go. */
-  gone: Set<string>;
+  /** The document afterwards. */
+  doc: StitchDocument;
   /** The selection afterwards. */
   select: string[];
 }
+
+// ---- running stitches and satins cut by A (Sottrai, Interseca) ---------------------------------------
+
+/** Even-odd: q inside the rings. */
+function inside(rings: Vec2[][], q: Vec2): boolean {
+  let c = false;
+  for (const r of rings)
+    for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+      const [a, b] = [r[i], r[j]];
+      if (a[1] > q[1] !== b[1] > q[1] && q[0] < ((b[0] - a[0]) * (q[1] - a[1])) / (b[1] - a[1]) + a[0]) c = !c;
+    }
+  return c;
+}
+
+/** Where segment p→q crosses the rings' edges (fractions along it, 0..1). */
+function crossings(rings: Vec2[][], p: Vec2, q: Vec2): number[] {
+  const out: number[] = [];
+  const d: Vec2 = [q[0] - p[0], q[1] - p[1]];
+  for (const r of rings)
+    for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+      const e: Vec2 = [r[i][0] - r[j][0], r[i][1] - r[j][1]];
+      const den = d[0] * e[1] - d[1] * e[0];
+      if (Math.abs(den) < 1e-12) continue;
+      const w: Vec2 = [r[j][0] - p[0], r[j][1] - p[1]];
+      const tt = (w[0] * e[1] - w[1] * e[0]) / den;
+      const u = (w[0] * d[1] - w[1] * d[0]) / den;
+      if (tt > 1e-9 && tt < 1 - 1e-9 && u >= 0 && u <= 1) out.push(tt);
+    }
+  return out.sort((x, y) => x - y);
+}
+
+/** A running stitch's lines cut by the rings: the stretches inside (keep "in") or outside. */
+export function clipLines(paths: SubPath[], rings: Vec2[][], keep: "in" | "out"): SubPath[] {
+  const out: SubPath[] = [];
+  const at = (p: Vec2, q: Vec2, k: number): Vec2 => [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k];
+  for (const sp of paths) {
+    const pts = flatten(sp, 16);
+    if (sp.closed && pts.length > 1) pts.push(pts[0]);
+    let run: Vec2[] = [];
+    const close = () => {
+      if (run.length >= 2) out.push({ closed: false, nodes: run.map((p) => ({ p })) });
+      run = [];
+    };
+    for (let i = 1; i < pts.length; i++) {
+      const [p, q] = [pts[i - 1], pts[i]];
+      const ts = [0, ...crossings(rings, p, q), 1];
+      for (let k = 1; k < ts.length; k++) {
+        const a = at(p, q, ts[k - 1]);
+        const b = at(p, q, ts[k]);
+        if (inside(rings, at(p, q, (ts[k - 1] + ts[k]) / 2)) === (keep === "in")) {
+          if (!run.length) run.push(a);
+          run.push(b);
+        } else close();
+      }
+    }
+    close();
+  }
+  return out;
+}
+
+/** A point at fraction f along a polyline (by length). */
+function along(pts: Vec2[], f: number): Vec2 {
+  const seg = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]));
+  let rest = f * seg.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < seg.length; i++) {
+    if (rest <= seg[i] || i === seg.length - 1) {
+      const k = seg[i] > 1e-12 ? Math.min(1, rest / seg[i]) : 0;
+      return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * k, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * k];
+    }
+    rest -= seg[i];
+  }
+  return pts[pts.length - 1];
+}
+
+/** Direction lines across the satin every RUNG_STEP mm, as it sews; those whose middle lies in the new shape. */
+const RUNG_STEP = 2;
+function satinRungs(sides: [Vec2[], Vec2[]], rings: Vec2[][]): Line[] {
+  const lenOf = (p: Vec2[]) => p.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - p[i][0], q[1] - p[i][1]), 0);
+  const n = Math.max(2, Math.ceil(Math.max(lenOf(sides[0]), lenOf(sides[1])) / RUNG_STEP));
+  const out: Line[] = [];
+  for (let k = 1; k < n; k++) {
+    const a = along(sides[0], k / n);
+    const b = along(sides[1], k / n);
+    const l: Line = [
+      [a[0] + (b[0] - a[0]) * 0.25, a[1] + (b[1] - a[1]) * 0.25],
+      [a[0] + (b[0] - a[0]) * 0.75, a[1] + (b[1] - a[1]) * 0.75],
+    ];
+    if (lineInside(rings, l, 0)) out.push(l);
+  }
+  return out;
+}
+
+/** A satin's settings for the pieces of its group (no guides, no corner field). */
+function pieceSettings(o: DesignObject): SatinParams {
+  const { guides: _g, type: _t, cornerStyle: _c, ...settings } = o.stitch as StitchParams & SatinParams & { type: string };
+  void _g;
+  void _t;
+  void _c;
+  return settings as SatinParams;
+}
+
+const ringsOf = (paths: SubPath[]) => paths.map((sp) => flatten(sp, 16)).filter((r) => r.length >= 3);
 
 /** What the operation does, or a message when it can't. */
 export async function planShapeOp(doc: StitchDocument, selection: readonly string[], op: ShapeOp, bool: Bool = engineBool): Promise<ShapeOpPlan | string> {
   const off = shapeOpOff(doc, selection, op);
   if (off) return off;
   const index = new Map(doc.objects.map((o, i) => [o.id, i]));
+  const byId = new Map(doc.objects.map((o) => [o.id, o]));
   const [aUnit, ...bUnits] = unitsOf(doc, selection);
-  const plan: ShapeOpPlan = { paths: new Map(), gone: new Set(), select: [] };
+  const paths = new Map<string, SubPath[]>();
+  const gone = new Set<string>();
+  const select: string[] = [];
+  const finish = (d: StitchDocument): ShapeOpPlan => {
+    const objects = d.objects.filter((o) => !gone.has(o.id)).map((o) => (paths.has(o.id) ? { ...o, paths: paths.get(o.id)! } : o));
+    return { doc: pruneGroups({ ...d, objects }), select: select.filter((id) => objects.some((o) => o.id === id)) };
+  };
   if (op === "unite" || op === "exclude") {
     const all: DesignObject[] = [];
     for (const [k, u] of [aUnit, ...bUnits].entries()) {
@@ -109,30 +220,67 @@ export async function planShapeOp(doc: StitchDocument, selection: readonly strin
     const res = await bool(doc, all, op);
     if (!res.length) return t("m.forme.empty");
     const target = [...bUnits].sort((x, y) => index.get(x[0])! - index.get(y[0])!)[0];
-    for (const id of target) plan.paths.set(id, res);
-    for (const u of [aUnit, ...bUnits]) if (u !== target) for (const id of u) plan.gone.add(id);
-    plan.select = [...target];
-    return plan;
+    for (const id of target) paths.set(id, res);
+    for (const u of [aUnit, ...bUnits]) if (u !== target) for (const id of u) gone.add(id);
+    select.push(...target);
+    return finish(doc);
   }
   const a = await shapeObject(doc, aUnit, bool, "__formeA");
   if (!a) return t("m.forme.empty");
+  let aRings: Vec2[][] | null = null;
+  const ringsOfA = async () => (aRings ??= ringsOf(await bool(doc, [a], "unite")));
+  let d = doc;
+  let changed = false;
   for (const u of bUnits) {
+    const first = byId.get(u[0])!;
     const b = await shapeObject(doc, u, bool, "__formeB");
-    const res = b ? await bool(doc, [b, a], op) : [];
+    // a B that A does not touch: Sottrai leaves it, Interseca takes it away
+    if (!b || !(await bool(doc, [b, a], "intersect")).length) {
+      if (op === "intersect") {
+        u.forEach((id) => gone.add(id));
+        changed = true;
+      }
+      continue;
+    }
+    changed = true;
+    if (first.stitch.type === "running") {
+      const cut = clipLines(first.paths, await ringsOfA(), op === "intersect" ? "in" : "out");
+      if (cut.length) {
+        paths.set(first.id, cut);
+        select.push(first.id);
+      } else gone.add(first.id);
+      continue;
+    }
+    if (first.stitch.type === "satin") {
+      const sides = satinSides(first);
+      const ring = satinOutline(first);
+      if (!sides || !ring) return t("m.forme.noColumn");
+      const cover: DesignObject = { ...first, id: "__formeB", paths: [{ closed: true, nodes: ring.map((p) => ({ p })) }], stitch: { type: "fill" } as DesignObject["stitch"] };
+      const region = await bool(doc, [cover, a], op);
+      if (!region.length) {
+        gone.add(first.id);
+        continue;
+      }
+      // the parts as a «Dividi e dirigi» group: the same rules as its cuts, the satin's own way as direction lines
+      const filled: DesignObject = { ...first, paths: region, stitch: { type: "fill" } as DesignObject["stitch"] };
+      const withFill = { ...d, objects: d.objects.map((o) => (o.id === first.id ? filled : o)) };
+      const made = planSplit(withFill, { id: first.id, cuts: [], directions: satinRungs(sides, ringsOf(region)), laps: [], stitch: pieceSettings(first) });
+      if (!made || made.blocked.length) return t("m.forme.noColumn");
+      d = made.doc;
+      const g = splitGroupOf(d, made.made[0]);
+      select.push(...(g ? [...g.pieceIds, ...g.linkIds] : made.made));
+      continue;
+    }
+    const res = await bool(doc, [b, a], op);
     if (res.length) {
-      for (const id of u) plan.paths.set(id, res);
-      plan.select.push(...u);
-    } else for (const id of u) plan.gone.add(id);
+      for (const id of u) paths.set(id, res);
+      select.push(...u);
+    } else u.forEach((id) => gone.add(id));
   }
-  if (!plan.select.length) return t("m.forme.empty");
-  if (op === "intersect") for (const id of aUnit) plan.gone.add(id);
-  return plan;
-}
-
-/** The plan on a document: B keep their place, the others go, Filum's lone groups dissolve. */
-export function applyShapeOp(doc: StitchDocument, plan: ShapeOpPlan): StitchDocument {
-  const objects = doc.objects.filter((o) => !plan.gone.has(o.id)).map((o) => (plan.paths.has(o.id) ? { ...o, paths: plan.paths.get(o.id)! } : o));
-  return pruneGroups({ ...doc, objects });
+  if (!changed) return t("m.forme.apart");
+  if (!select.length) return t("m.forme.empty");
+  if (op === "intersect") for (const id of aUnit) gone.add(id);
+  return finish(d);
 }
 
 /**
@@ -151,7 +299,7 @@ export async function shapeOp(op: ShapeOp, bool: Bool = engineBool): Promise<boo
   const st = useStore.getState();
   // changed while the engine worked: nothing done
   if (st.doc !== doc) return true;
-  st.commit((d) => applyShapeOp(d, plan));
+  st.commit(() => plan.doc);
   st.select(plan.select);
   return true;
 }

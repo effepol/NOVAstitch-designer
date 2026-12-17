@@ -65,5 +65,7 @@
   "m.corners.tool.title": "Open the Corners tool (L): click each corner to change its style",
   "m.forme.pickTwo": "Select two shapes or more: the first one clicked commands (A), the others undergo (B).",
   "m.forme.noSatin": "Unite and Exclude don't apply to satins and running stitches: they are lines, not areas. Use Subtract or Intersect to cut them.",
-  "m.forme.empty": "The result is empty: nothing changed."
+  "m.forme.empty": "The result is empty: nothing changed.",
+  "m.forme.apart": "A touches none of the other shapes: nothing changed.",
+  "m.forme.noColumn": "A part of the cut satin would be no column: nothing changed. Try a cut with «Split and direct»."
 }
