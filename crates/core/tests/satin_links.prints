@@ -1,4 +1,5 @@
 # design	object id	stitches	hash (written before the change, never rewritten)
+# NOVAstitch (module 0, contract rev 2261): 5 rows rewritten on purpose: the last row of a satin no longer shortened (o15, o16, o4, o5; t: the link from the foam column after it)
 # NOVAstitch (module 0, contract rev 2050): the three schema/examples had «Remove hidden stitching» on; the option is read and ignored, so their lines were taken again (the same stitches as before with the option off)
 schema/examples/Stemma.filum	omwe30j7l29i1	6977	f9385aa0a3757f53
 schema/examples/Stemma.filum	omwe30j7lzjxp	627	3a97d2d0c18d1587
@@ -49,8 +50,8 @@ crates/core/tests/suite/src/02-cartoon-outline.svg	o11	267	e19b01f0dd362ed3
 crates/core/tests/suite/src/02-cartoon-outline.svg	o12	60	8ad7648ff07e8b3e
 crates/core/tests/suite/src/02-cartoon-outline.svg	o13	58	b6ce47821bc71003
 crates/core/tests/suite/src/02-cartoon-outline.svg	o14	271	88d0576fa4d61d9b
-crates/core/tests/suite/src/02-cartoon-outline.svg	o15	155	c42904abf3b73bb6
-crates/core/tests/suite/src/02-cartoon-outline.svg	o16	346	f66c5fe0e43b629d
+crates/core/tests/suite/src/02-cartoon-outline.svg	o15	155	74e47b6a17d6b304
+crates/core/tests/suite/src/02-cartoon-outline.svg	o16	346	67bf66bf6828a0fd
 crates/core/tests/suite/src/02-cartoon-outline.svg	o17	346	6de9031464385960
 crates/core/tests/suite/src/03-line-art.svg	o1	35117	5646a19f82241d55
 crates/core/tests/suite/src/03-line-art.svg	o2	41	4aef12ae85af78dc
@@ -85,8 +86,8 @@ crates/core/tests/suite/src/05-tiny-details.svg	o15	2657	f0672bb7cded8335
 crates/core/tests/suite/src/06-rings.svg	o1	35117	5646a19f82241d55
 crates/core/tests/suite/src/06-rings.svg	o2	2687	ec0376de6ff2574f
 crates/core/tests/suite/src/06-rings.svg	o3	1939	18c5f26d9169d48f
-crates/core/tests/suite/src/06-rings.svg	o4	1415	89bf00261ccae5ca
-crates/core/tests/suite/src/06-rings.svg	o5	78	969b86b0b5bac7da
+crates/core/tests/suite/src/06-rings.svg	o4	1415	4c5ff82b949e7bd9
+crates/core/tests/suite/src/06-rings.svg	o5	78	91b041c6cc400273
 crates/core/tests/suite/src/06-rings.svg	o6	1381	891e04512f1a6dea
 crates/core/tests/suite/src/07-big-fill.svg	o1	35117	5646a19f82241d55
 crates/core/tests/suite/src/07-big-fill.svg	o2	18075	59670757876ce06a
@@ -128,4 +129,4 @@ made-up/join-satin-with-s	s	187	5d37da6a098c42e6
 made-up/join-satin-with-s	t	19	0e383f7332b31eea
 made-up/join-satin-foam	l1	18	efaf8e3afab16ba3
 made-up/join-satin-foam	foam	366	b25ca7782152b6e5
-made-up/join-satin-foam	t	19	d03d3e2aab69b6fa
+made-up/join-satin-foam	t	19	65ba839b6606953c
