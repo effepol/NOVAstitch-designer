@@ -112,4 +112,8 @@ check(/menuGaps\(json\("eccezioni-i3\.json"\)\.sostituiti, replaced, id\)/.test(
 const unfreed = withoutReplaced(ref, [], { guides: "m" });
 check("strumento/guides" in unfreed && guides!.schermate_tasto.every((id) => unfreed[id].includes("D")), "without the entry the giro fails again (D required, the tool's screen due)");
 
+// --- schermate intere tolte (NOVAstitch, 17/12): { schermata }, la scheda «Digitalizzatore» delle Preferenze
+const gone = all.filter((t) => (t as { schermata?: string }).schermata) as (Tolta & { schermata: string })[];
+check(gone.length > 0 && gone.every((t) => t.schermata in ref && !!t.motivo && !!t.contratto), "a removed screen: in the reference, with reason and contract");
+check(/goneScreens\.has\(`finestra\/settings\/\$\{tab\}`\)/.test(giro) && /if \(t\.schermata\) delete ref\[t\.schermata\]/.test(giro), "giro.mjs does not visit a removed screen nor ask for it");
 done("rule i.3, keys removed by decision");

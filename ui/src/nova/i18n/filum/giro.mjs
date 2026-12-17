@@ -363,8 +363,10 @@ async function tour(browser, url, locale, shots) {
     await recordWithTabs(id, DIALOG);
   };
   for (const d of dialogs) await dialog(`finestra/${d}`, () => store((s, d) => s.setDialog(d), d));
+  // NOVAstitch (17/12): a whole screen removed («tolte», { schermata }: the «Digitizer» tab) is not visited
+  const goneScreens = new Set(json("eccezioni-i3.json").tolte.filter((t) => t.schermata).map((t) => t.schermata));
   for (const tab of ["appearance", "canvas", "export", "threads", "digitizer", "downloads", "files", "keys"])
-    await dialog(`finestra/settings/${tab}`, () => store((s, tab) => s.openSettings(tab), tab));
+    if (!goneScreens.has(`finestra/settings/${tab}`)) await dialog(`finestra/settings/${tab}`, () => store((s, tab) => s.openSettings(tab), tab));
   for (const id of ["fillToSatin", "fillToStroke", "satinToStroke", "satinToRails", "zigzagToSatin", "patternSatin", "breakApart", "dedupe", "connectLines"])
     await dialog(`finestra/convert/${id}`, () => call("/src/components/ConvertTools.tsx", "openConvert", id));
   for (const id of ["corners", "pucker", "zigzag", "roughen", "twist", "warp", "simplify", "smooth", "anchors"])
@@ -553,6 +555,8 @@ try {
     Object.assign(ref, freed);
     // …e la schermata di una scheda tolta, al posto saltato (Architetto, 02/12)
     for (const id of en.goneTabs ?? []) delete ref[id];
+    // …e una schermata intera tolta («tolte», { schermata }; NOVAstitch, 17/12: la scheda «Digitalizzatore»)
+    for (const t of json("eccezioni-i3.json").tolte) if (t.schermata) delete ref[t.schermata];
     // le schermate modulo/… non sono di Filum: fuori da i.3 (contano per i.1 e i.4, qui sotto)
     const now = Object.fromEntries(Object.entries(textsOf(en.screens)).filter(([id]) => !id.startsWith("modulo/") && !aParte(id)).map(([id, l]) => [id, app(swap(oggi)(l))]));
     // …e sulle schermate di oggi: una scritta composta da una chiave tolta può mancare o esserci ancora
