@@ -264,7 +264,7 @@ pub fn generate_linked(obj: &Object, fabric: &FabricProfile, near: Option<Point>
         // begins on the rail the thread comes from (`satin_span_entered`), then ends as below
         if let (Some(sp), Some(en)) = (&obj.span, entry) {
             if !sp.sparse && obj.start.is_none() && obj.end.is_none() {
-                if let Some(mut run) = satin::satin_span_entered(&obj.paths, p, fabric, Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay, en) {
+                if let Some(mut run) = satin::satin_span_entered(&obj.paths, p, fabric, Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay, en, exit) {
                     if let Some(e) = exit {
                         satin::end_on_last_row(&mut run, e, p);
                     }

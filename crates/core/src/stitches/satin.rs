@@ -2028,17 +2028,14 @@ pub fn satin_span(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::Fab
 /// cover is the first thing sewn (no underlay before it, rev 2130) and `entry` is on a rail of its
 /// first row (within a quarter of the row from one of its ends, `ON_RAIL_ROW`), the visit is sewn
 /// with its rails swapped if that begins it on `entry`'s rail. The same rows, the other way across.
-/// `None`: as `satin_span` (an underlay first, `entry` in the middle or away, E-stitch, a sparse
-/// passage, a column it cannot cut).
-pub fn satin_span_entered(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::FabricProfile, from: Point, to: Point, under: crate::model::SpanUnderlay, entry: Point) -> Option<Run> {
+/// Not when the swap ends it farther from `exit` (where the link leaves): the rail a visit begins
+/// on also sets the one it ends on, and its last row is the seam with the next visit of its column
+/// (b, #462, 02-grand-hotel, GRAND · O: turned, it ended on the far rail, short of the seam row,
+/// and a stretch of thread showed, +0,15 mm).
+/// `None`: as `satin_span` (an underlay first, `entry` in the middle or away, the end farther from
+/// `exit`, E-stitch, a sparse passage, a column it cannot cut).
+pub fn satin_span_entered(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::FabricProfile, from: Point, to: Point, under: crate::model::SpanUnderlay, entry: Point, exit: Option<Point>) -> Option<Run> {
     if p.method == SatinMethod::EStitch {
-        return None;
-    }
-    // a ring (the O of a letter: its two heads in one place) as before: turned, the visit's first
-    // row no longer met the stitches sewn at its seam and a stretch of thread showed (b, #462,
-    // 02-grand-hotel, GRAND · O, +0,15 mm); closed columns are left out in part 1 too
-    let c = centre(&satin_geometry(paths, p)?);
-    if c.first()?.0.dist(c.last()?.0) < 0.1 {
         return None;
     }
     let one = satin_span(paths, p, fabric, from, to, under, false)?;
@@ -2048,7 +2045,17 @@ pub fn satin_span_entered(paths: &[SubPath], p: &SatinParams, fabric: &crate::mo
     if g1 != 0 || g2 != 0 || entry.dist(f1).min(entry.dist(f2)) >= 0.25 * f1.dist(f2) {
         return None;
     }
-    Some(if entry.dist(f1) <= entry.dist(f2) { one } else { two })
+    if entry.dist(f1) <= entry.dist(f2) {
+        return Some(one);
+    }
+    // the end: not farther from the exit than unturned
+    let last = |r: &Run| r.iter().rev().find(|q| q.1 == 0).map(|q| q.0);
+    if let (Some(e), Some(l1), Some(l2)) = (exit, last(&one), last(&two)) {
+        if e.dist(l2) > e.dist(l1) {
+            return None;
+        }
+    }
+    Some(two)
 }
 
 /// NOVAstitch (module 0, contract rev 2085/2093): the distance between the points of one rail of
@@ -2722,29 +2729,32 @@ mod rail_tests {
         assert_eq!(plain[0].1, 0, "no underlay: the cover first");
         // the entry on the other end of that row: the visit begins there, the same rows
         let other = pt(f.x, W - f.y);
-        let v = satin_span_entered(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, other).unwrap();
+        let v = satin_span_entered(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, other, None).unwrap();
         assert!(near(v[0].0, other), "{:?} for {other:?}", v[0].0);
         assert_eq!(cover(&v).len(), cover(&plain).len());
         // on its own rail, in the middle or away: as before
-        assert!(satin_span_entered(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, f).is_none_or(|v| v == plain));
-        assert!(satin_span_entered(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, pt(f.x, W / 2.0)).is_none());
+        assert!(satin_span_entered(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, f, None).is_none_or(|v| v == plain));
+        assert!(satin_span_entered(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, pt(f.x, W / 2.0), None).is_none());
         // the column's underlay first (rev 2130): the thread is where it ends, the entry does not count
         let under = SatinParams { center_walk: true, ..params() };
-        assert!(satin_span_entered(&rails(), &under, &fabric(), from, to, SpanUnderlay::Column, other).is_none());
+        assert!(satin_span_entered(&rails(), &under, &fabric(), from, to, SpanUnderlay::Column, other, None).is_none());
     }
 
     #[test]
-    fn a_visit_of_a_ring_is_as_before() {
+    fn a_visit_turned_for_its_entry_does_not_end_farther_from_its_exit() {
         use crate::model::SpanUnderlay;
-        let ring: Vec<Point> = (0..64).map(|k| { let a = k as f64 / 64.0 * std::f64::consts::TAU; pt(10.0 * a.cos(), 10.0 * a.sin()) }).collect();
-        let paths = vec![SubPath::polyline(&ring, true)];
-        let p = SatinParams { width: 3.0, ..params() };
-        let (from, to) = (pt(10.0, 0.0), pt(-10.0, 0.0));
-        let plain = satin_span(&paths, &p, &fabric(), from, to, SpanUnderlay::None, false).unwrap();
+        let (from, to) = (pt(10.0, W / 2.0), pt(30.0, W / 2.0));
+        let plain = satin_span(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, false).unwrap();
         let f = plain[0].0;
-        // the other end of its first row: across the ring's width through the point
-        let other = f + (pt(0.0, 0.0) - f) * (3.0 / f.dist(pt(0.0, 0.0))) * if f.dist(pt(0.0, 0.0)) > 10.0 { 1.0 } else { -1.0 };
-        assert!(satin_span_entered(&paths, &p, &fabric(), from, to, SpanUnderlay::None, other).is_none());
+        let other = pt(f.x, W - f.y);
+        let turned = satin_span_entered(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, other, None).unwrap();
+        let (l1, l2) = (*cover(&plain).last().unwrap(), *cover(&turned).last().unwrap());
+        assert!(l1.dist(l2) > 0.5, "the two ends on the two rails: {l1:?} {l2:?}");
+        // the exit by the unturned end (the seam with the next visit): as before
+        assert!(satin_span_entered(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, other, Some(l1)).is_none());
+        // the exit by the turned end: turned
+        let v = satin_span_entered(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, other, Some(l2)).unwrap();
+        assert!(near(v[0].0, other), "{:?}", v[0].0);
     }
 
     #[test]
