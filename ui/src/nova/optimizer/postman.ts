@@ -1027,6 +1027,7 @@ function objectsOf<T extends DesignObject>(
       // another colour's), a column if there is one
       const first = t.steps.find((x): x is Visit => x.type === "visit") ?? t.steps.find((x): x is FillStep => x.type === "fill");
       const like = lastText ?? (first ? doc.objects[first.k] : doc.objects.find((o) => o.stitch.type === "satin")!);
+      const nodes = line(s);
       out.push({
         ...like,
         id: `${like.id}-rp${++np}`,
@@ -1035,7 +1036,7 @@ function objectsOf<T extends DesignObject>(
         // one pass, with the stitch length of the design's first PLAIN running, else the base (2.5 mm); never a triple,
         // ripple or motif copied (bandiera 18: every passage of 2.0 mm was 3.83 mm in sight over the field)
         stitch: passageStitch(doc.objects),
-        paths: [{ closed: false, nodes: line(s).map((p) => ({ p })) }],
+        paths: [{ closed: false, nodes: nodes.map((p) => ({ p })) }],
         start: undefined,
         end: undefined,
         // a passage is no column's end: no tie, trim or stop of the column it is copied from (0: forceLock made a
@@ -1053,6 +1054,24 @@ function objectsOf<T extends DesignObject>(
       cut = false;
     }
     prev = s;
+  }
+  // rev 2253 point 5: a passage of no length (two identical nodes: `line` above, when its only stretch starts where the
+  // visit ends) followed by a passage that starts at that same point is the same stitch twice: it goes, its tie with the
+  // next. Followed by anything else it stays: it is the one stitch where the engine goes from the row before the next
+  // piece, which starts elsewhere (a visit starts on its first row), and the plan needs it.
+  const isPass = (o: T | DesignObject | undefined): o is DesignObject => !!o && /-rp\d+$/.test((o as DesignObject).id);
+  for (let i = out.length - 2; i >= 0; i--) {
+    const a = out[i], b = out[i + 1];
+    if (!isPass(a) || !isPass(b)) continue;
+    const an = a.paths[0].nodes, bn = b.paths[0].nodes;
+    if (!an.every((n) => d(n.p as Vec2, an[0].p as Vec2) < 1e-9) || d(bn[0].p as Vec2, an[0].p as Vec2) >= 1e-9) continue;
+    const tieStart = a.ties === "start" || a.ties === "both";
+    out.splice(i, 1);
+    // rev 2278 point 2: the passage that went was the engine's hook (assemble.rs linked_ends: a visit ends towards the
+    // nearest end of the next object). Without it the visit would end towards the far end of the next passage, which
+    // the engine then sews backwards (+1 stitch, 0.57 mm back over the row). The next passage starts where it is written:
+    // its first node as S, which linked_ends takes as the visit's exit (a passage is no satin: no S/E on visits, rev 2275).
+    out[i] = { ...b, start: [bn[0].p[0], bn[0].p[1]] as Vec2, ...(tieStart ? { ties: b.ties === "end" || b.ties === "both" ? "both" : "start" } : {}) };
   }
   if (out.length) {
     const last = out[out.length - 1];
