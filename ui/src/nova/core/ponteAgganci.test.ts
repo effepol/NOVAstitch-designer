@@ -24,7 +24,8 @@ check(/nova-ponte = \{ path = "\.\.\/crates\/nova-ponte" \}/.test(read("src-taur
 check(/nova-ponte = \{ path = "\.\.\/nova-ponte" \}/.test(read("crates/cli/Cargo.toml")), "the command line depends on nova-ponte");
 const lib = code(read("src-tauri/src/lib.rs"));
 check(/^mod nova_ponte;$/m.test(lib), "lib.rs: mod nova_ponte");
-check(/\.setup\(\|app\| nova_ponte::init\(app\)\)/.test(lib), "lib.rs: nova_ponte::init in the setup");
+// 17/12: in the one setup, after the window is shown (avvioFinestra w.1–w.3)
+check(/\.setup\(\|app\| \{[\s\S]*?nova_ponte::init\(app\)\s*\}\)/.test(lib), "lib.rs: nova_ponte::init in the setup");
 for (const c of ["nova_ponte_start", "nova_ponte_stop", "nova_ponte_reply", "nova_ponte_cli_path"]) check(new RegExp(`generate_handler!\\[[^\\]]*nova_ponte::${c}\\b`).test(lib), `lib.rs: the command ${c}`);
 const ponte = read("src-tauri/src/nova_ponte.rs");
 check(/pub fn init\(_?app: &mut tauri::App\) -> Result<\(\), Box<dyn std::error::Error>>/.test(ponte), "nova_ponte::init has module p's signature");
