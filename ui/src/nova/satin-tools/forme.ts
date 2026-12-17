@@ -18,7 +18,7 @@ import { pruneGroups } from "../../lib/layerRows";
 import type { ShapeBooleanOpName } from "../core/registry";
 import { t } from "../core/i18n";
 import { editGroup, splitGroupOf, splitGroupState } from "./group";
-import { satinOutline, satinSides } from "./outline";
+import { satinSides } from "./outline";
 import { groupIds, planSplit, type Line } from "./split";
 import { lineInside } from "./edges";
 
@@ -79,12 +79,9 @@ type Bool = (doc: StitchDocument, objects: DesignObject[], op: ShapeOp) => Promi
 /** The engine's boolean on these objects alone, in this order (minusFront: the first minus the others). */
 const engineBool: Bool = (doc, objects, op) => engine.booleanShapes({ ...doc, objects }, objects.map((o) => o.id), op);
 
-/** A group's shape as a fill (a satin source: its outline). */
+/** A group's shape (a satin source: its column, as the engine covers it). */
 function sourceCover(g: SplitGroup, id: string): DesignObject | null {
-  const src = g.source;
-  if (src.stitch.type !== "satin") return { ...src, id };
-  const ring = satinOutline(src);
-  return ring ? { ...src, id, paths: [{ closed: true, nodes: ring.map((p) => ({ p })) }], stitch: { type: "fill" } as DesignObject["stitch"] } : null;
+  return { ...g.source, id };
 }
 
 /** One object for a shape: a layer for a gradient; the union of the parts otherwise. */
@@ -336,10 +333,9 @@ export async function planShapeOp(doc: StitchDocument, selection: readonly strin
     }
     if (first.stitch.type === "satin") {
       const sides = satinSides(first);
-      const ring = satinOutline(first);
-      if (!sides || !ring) return t("m.forme.noColumn");
-      const cover: DesignObject = { ...first, id: "__formeB", paths: [{ closed: true, nodes: ring.map((p) => ({ p })) }], stitch: { type: "fill" } as DesignObject["stitch"] };
-      const region = await bool(doc, [cover, a], op);
+      if (!sides) return t("m.forme.noColumn");
+      // the column's area as the engine covers it (an outline of its own would cross itself at a sharp inner corner)
+      const region = await bool(doc, [{ ...first, id: "__formeB" }, a], op);
       if (!region.length) {
         gone.add(first.id);
         continue;

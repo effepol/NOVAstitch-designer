@@ -19,6 +19,7 @@ import { ContextBar } from "../../components/Bars";
 import { canvasLayers, selectionBarButtons } from "../core/registry";
 import { setLanguage, t } from "../core/i18n";
 import { installSatinTools } from "./install";
+import { reselect } from "./fratelloWatch";
 
 setLanguage("it");
 initSync({ module: readFileSync(path.join(process.cwd(), "src", "wasm", "pkg", "filum_wasm_bg.wasm")) });
@@ -100,6 +101,11 @@ async function main(): Promise<void> {
   start([fill("B", sq(0, 0, 20)), fill("A", sq(10, 10, 20))], ["A", "B"]);
   await combineShapes("minusFront");
   check(st().doc.objects.map((o) => o.id).join() === "B,A" && st().past.length === 1, "u.5 the menu's Sottrai: B keeps its id, A stays, one undo step");
+
+  // u.7 the «fratello minore» makes a group again: the group's new pieces take its place in the selection, A stays first
+  check(reselect(["A", "p1", "l1", "C"], new Set(["p1", "l1"]), ["p2", "l2"]).join() === "A,p2,l2,C", "u.7 after the brother: A still commands, the others stay");
+  check(reselect(["p1", "l1"], new Set(["p1", "l1"]), ["p2", "l2"]).join() === "p2,l2", "u.7 the group alone: its new pieces (f.8)");
+  check(reselect(["A", "B"], new Set(["p1"]), ["p2"]).join() === "A,B", "u.7 a group not selected: nothing changes");
 
   off();
   start([fill("B", sq(0, 0, 20)), fill("A", sq(10, 10, 20))], ["A", "B"]);

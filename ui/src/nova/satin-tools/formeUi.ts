@@ -53,9 +53,9 @@ function drawRoles(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
       ctx.stroke();
     }
     ctx.restore();
-    // the word, at the shape's top-left corner
+    // the word above the shape: A's at its top-right corner, B's at its top-left (two shapes side by side don't share it)
     const pts = lines.flatMap((l) => l.pts);
-    const x = Math.min(...pts.map((p) => p[0]));
+    const x = a ? Math.max(...pts.map((p) => p[0])) : Math.min(...pts.map((p) => p[0]));
     const y = Math.min(...pts.map((p) => p[1]));
     ctx.save();
     ctx.translate(x, y);
@@ -64,6 +64,7 @@ function drawRoles(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
     const text = t(a ? "m.forme.commands" : "m.forme.undergoes");
     ctx.font = "bold 13px sans-serif";
     const w = ctx.measureText(text).width + 18;
+    if (a) ctx.translate(-w + 8, 0);
     ctx.fillStyle = col;
     ctx.beginPath();
     ctx.roundRect(-4, -30, w, 24, 12);

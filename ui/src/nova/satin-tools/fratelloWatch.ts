@@ -82,7 +82,7 @@ export function brotherWatch(run: BrotherRunner = workerRunner(), settled?: (p: 
             now.setDoc(next, { history: false, keepSelection: true });
             if (picked) {
               const g2 = next.nova?.splitGroups?.find((x) => x.id === g.id);
-              if (g2) useStore.getState().select([...g2.pieceIds, ...g2.linkIds].filter((id) => next.objects.some((o) => o.id === id)));
+              if (g2) useStore.getState().select(reselect(now.selection, had, [...g2.pieceIds, ...g2.linkIds].filter((id) => next.objects.some((o) => o.id === id))));
             }
           })
           .catch(() => {
@@ -92,4 +92,16 @@ export function brotherWatch(run: BrotherRunner = workerRunner(), settled?: (p: 
       }
     });
   });
+}
+
+/**
+ * The selection after a group was made again: the group's old ids give way to its new ones, where the first of
+ * them was; every other shape stays, in its order (the first clicked still commands, «Operazioni fra forme»).
+ */
+export function reselect(selection: readonly string[], old: ReadonlySet<string>, now: readonly string[]): string[] {
+  const at = selection.findIndex((id) => old.has(id));
+  if (at < 0) return [...selection];
+  const rest = selection.filter((id) => !old.has(id) && !now.includes(id));
+  const before = selection.slice(0, at).filter((id) => !old.has(id) && !now.includes(id)).length;
+  return [...rest.slice(0, before), ...now, ...rest.slice(before)];
 }
