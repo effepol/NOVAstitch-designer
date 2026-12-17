@@ -12,6 +12,9 @@
 // - d.10 the new design is optimized as one never optimized: the same objects and verdict, one entry r-1 with it as before;
 // - d.11 only some objects deleted (all the pieces of A): De-ottimizza gives the design before without A;
 // - d.12 only the optimizer's passages left: the entry does not count, De-ottimizza takes them out (no object back).
+// Rev 2264: the objects added after Ottimizza stay:
+// - d.13 an object added (also between two optimized ones): De-ottimizza gives the design before, then it; not «lost»;
+// - d.14 added and one of the design deleted: the design before without it, then the added one, in their order.
 
 import { check, done } from "../core/testkit";
 import type { StitchDocument } from "../../types";
@@ -83,5 +86,21 @@ const backP = deoptimizeDesign(passagesOnly);
 check(
   passagesOnly.objects.length > 0 && recordA(passagesOnly) === undefined && c(passagesOnly) === '{"ok":true,"kind":"columns"}' && backP.objects.length === 0 && optimizationsOf(backP).length === 0,
   `d.12 only passages left: ${c(passagesOnly)} → ${backP.objects.length} objects (${passagesOnly.objects.map((o) => o.id).join()})`,
+);
+
+const N1 = { ...satin("N1", 0, 20, 10, 20, 2), thread: "k1" }, N2 = { ...satin("N2", 0, 25, 10, 25, 2), thread: "k1" };
+const addedEnd: StitchDocument = { ...out, objects: [...out.objects, N1, N2] };
+const addedMid: StitchDocument = { ...out, objects: [out.objects[0], N1, ...out.objects.slice(1), N2] };
+const bE = deoptimizeDesign(addedEnd), bM = deoptimizeDesign(addedMid);
+const want = JSON.stringify([...doc.objects, N1, N2]);
+check(
+  JSON.stringify(bE.objects) === want && JSON.stringify(bM.objects) === want && !editedSince(addedEnd) && !editedSince(addedMid) && optimizationsOf(bE).length === 0,
+  `d.13 added after: kept after the design before (${bE.objects.map((o) => o.id).join()} / ${bM.objects.map((o) => o.id).join()}), not lost (${editedSince(addedEnd)} ${editedSince(addedMid)})`,
+);
+const addedNoA: StitchDocument = { ...out, objects: [N2, ...out.objects.filter((o) => !ofA(o)), N1] };
+const bNA = deoptimizeDesign(addedNoA);
+check(
+  JSON.stringify(bNA.objects) === JSON.stringify([...doc.objects.filter((o) => o.id !== "A"), N2, N1]) && editedSince(addedNoA),
+  `d.14 added and A deleted: ${bNA.objects.map((o) => o.id).join()} (changed since ${editedSince(addedNoA)})`,
 );
 done("deoptimize");
