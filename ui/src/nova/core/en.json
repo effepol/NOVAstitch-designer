@@ -154,6 +154,9 @@
   "core.sequence.locked": "Optimised design: to change the order, De-optimise first",
   "core.sequence.close": "Close",
   "core.lock.title": "Locked: it is not moved, not changed and Optimise does not reorder it. Click to unlock",
+  "core.sound.section": "Optimise design",
+  "core.sound.optimize": "Sound at the end of optimisation",
+  "core.sound.note": "The sound of the logo when «Optimise design» has made the design better. No sound when it finds no improvement.",
   "core.raster.add": "Add a reference image",
   "core.raster.card": "Trace an image",
   "core.raster.cardHint": "Add a reference image to trace with the tools."

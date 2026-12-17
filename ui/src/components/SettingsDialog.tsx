@@ -17,6 +17,7 @@ import { Dialog, Num, Row, Toggle } from "./ui";
 import { safeSetItem } from "../lib/storage";
 import { t } from "../nova/i18n/filum";
 import { BaseValuesRows } from "../nova/core/machineBase";
+import { OptimizeSoundRow } from "../nova/core/optimizeSound";
 import { t as coreT } from "../nova/core/i18n";
 
 type Tab = "appearance" | "canvas" | "export" | "threads" | "digitizer" | "downloads" | "files" | "keys";
@@ -235,6 +236,12 @@ function ExportPrefs() {
       <div data-nova="core">
         <Section title={coreT("core.base.section")} hint={coreT("core.base.note")}>
           <BaseValuesRows />
+        </Section>
+      </div>
+      {/* NOVAstitch (module 0, rev 2247): the sound of the logo when «Ottimizza disegno» made the design better */}
+      <div data-nova="core">
+        <Section title={coreT("core.sound.section")} hint={coreT("core.sound.note")}>
+          <OptimizeSoundRow />
         </Section>
       </div>
     </>
