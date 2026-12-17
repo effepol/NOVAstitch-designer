@@ -1604,6 +1604,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     return out;
   };
   const STOP = {};
+  /** Rev 2291: a line without points repeated one after the other (within 1e-9 mm). */
+  const dedup = (l: Vec2[]): Vec2[] => l.filter((q, i) => i === 0 || d2(q, l[i - 1]) > 1e-9);
   /**
    * `bound` (module s): the best walk of the round so far. A walk that cannot be better than it (more moves over the
    * limit; or as many, and as many or more moves under) is not judged to the end: null. A walk that can be better is
@@ -1654,8 +1656,11 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
           if (Math.min(d2(X, f1), d2(X, f2)) < 0.25 * d2(f1, f2) && d2(X, f2) < d2(X, f1)) { entry = f2; turnedV.add(nx!); }
         }
         if (!r && !entry) return;
-        const l0 = e.line, tail = entry ?? l0[l0.length - 1], head = r ? onSeg(l0.length > 2 ? l0[1] : tail, r[0], r[1]) : l0[0];
-        const l = via && entry ? [head, ...l0.slice(1), via, tail] : [head, ...l0.slice(1, -1), tail];
+        // rev 2291: as the engine sews it: the exit on the last row toward the move's first point (end_on_last_row; the
+        // line written then starts there), the move's line on to its last node (the next visit's S), and from there
+        // the stretch to the visit's first point (its first stitch)
+        const l0 = e.line, tail = entry ?? l0[l0.length - 1], head = r ? onSeg(e.kind === "sparse" && (globalThis as any).process?.env?.D3SPOLD ? (l0.length > 2 ? l0[1] : tail) : l0[0], r[0], r[1]) : l0[0];
+        const l = dedup(via && entry ? [head, ...l0.slice(1), via, tail] : [head, ...l0.slice(1), tail]);
         realL.set(e, { l, row: !!r });
         if (e.kind === "satin" || e.kind === "trim" || (e.e as Conn).on || !e.cov) return;
         const bv = bandVis(l);
