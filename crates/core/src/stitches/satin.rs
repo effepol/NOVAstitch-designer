@@ -2432,7 +2432,8 @@ fn cover_ends(run: &Run) -> Option<(Point, Point)> {
 
 /// NOVAstitch (module 0, contract rev 2261, item 2: `swap_rails` automatic and the point B): a
 /// whole column whose start `s` (S, or where the thread comes in) or end `e` (E, or where it goes
-/// on) is on a rail at its head. The column is sewn both ways (`swap_rails` as it is and turned)
+/// on) is on a rail at its head: nearer a rail's end than the middle of the head, and within a
+/// quarter of the cover's row there from its end. The column is sewn both ways (`swap_rails` as it is and turned)
 /// and the one kept begins its cover nearest `s` or, without `s` on a rail, ends it nearest `e`;
 /// with `e` on a rail the cover ends on its last row where that is nearest (`end_on_last_row`,
 /// the point B: back across the row when `s` asked for the other rail). `build` sews the column
@@ -2453,6 +2454,15 @@ fn column_on_rails(paths: &[SubPath], p: &SatinParams, from_end: bool, s: Option
     let turned = SatinParams { swap_rails: !p.swap_rails, ..p.clone() };
     let (one, two) = (build(p)?, build(&turned)?);
     let ((f1, l1), (f2, l2)) = (cover_ends(&one)?, cover_ends(&two)?);
+    // on the rail by the cover itself: within a quarter of its first (last) row from one of its
+    // ends; the rails without the pull compensation are narrower than the cover, and on a narrow
+    // column a point near its middle was taken for one on a rail (b, 02-grand-hotel, #459)
+    let on_row = |q: Point, a: Point, b: Point| q.dist(a).min(q.dist(b)) < 0.25 * a.dist(b);
+    let s = s.filter(|&s| on_row(s, f1, f2));
+    let e = e.filter(|&e| on_row(e, l1, l2));
+    if s.is_none() && e.is_none() {
+        return None;
+    }
     // the cover sewn from the far head back: S and E are not where it begins and ends
     let (start, end) = {
         let c = centre(&geo);
