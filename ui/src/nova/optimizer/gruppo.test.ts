@@ -16,7 +16,7 @@
 // - gr.8 rev 2226: the answer even when not at zero (zero false), the passages across listed by length;
 //   rev 2227 (gr.6): passages across up to 2.5 mm each admitted (`admitted`), not at strict zero;
 // - gr.9 rev 2229 partFixed: a part's underlay right before its first visit, and again from visits and links;
-// - gr.10 (m's f.10, Pulse 8): an E on the outline off the last node: a last passage, the needle ends at E;
+// - gr.10 (m's f.10): an E on the outline off the last node: a last passage, the needle ends at E;
 // - gr.11 rev 2233: between parts apart a jump with the ties (`partJumps`, `visit.jump`), never more than today's.
 
 import { check, done } from "../core/testkit";
@@ -131,7 +131,7 @@ for (const [start, end] of [[[5, 0], [10, 10]], [[5, 0], [0, 10]], [[0, 10], [5,
   check(!!r && again.map((o) => o.id).join(" ") === r.objects.map((o) => o.id).join(" ") && r.visits.some((v) => v.before?.includes("ub")), `gr.9 visitObjects puts it back (visit.before): ${again.map((o) => o.id).join(" ")}`);
 }
 
-// gr.10 (m's f.10, Pulse 8): an E on the outline, off the centre where the route's last node is: the needle ends there
+// gr.10 (m's f.10): an E on the outline, off the centre where the route's last node is: the needle ends there
 {
   const E: Vec2 = [9, 11];
   const r = groupRoute(T, ["stem", "bar"], eng, { end: E, endExact: true });
