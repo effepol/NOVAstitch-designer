@@ -10,6 +10,7 @@ import { startModules } from "./modules";
 import { browserPrefsStore, openPrefs, prefs } from "./prefs";
 import { loadOpenPanels } from "./openPanels";
 import { loadMachineBase } from "./machineBase";
+import { loadOptimizeSound } from "./optimizeSound";
 import { isTauri } from "../../lib/platform";
 import { installFabricRecord } from "./fabricRecord";
 
@@ -33,6 +34,8 @@ export function installBridge(): () => void {
       loadOpenPanels(p);
       // the base values of the Machine section for new designs (rev 1896)
       loadMachineBase(p);
+      // the sound at the end of «Ottimizza disegno» (rev 2247)
+      loadOptimizeSound(p);
     })
     .catch((e) => console.warn("nova: the open panels start closed, new designs on factory values (settings not readable)", e));
   // NOVAstitch (module 0, rev 2225): the fabric an optimization was made for, and the notice when it changes

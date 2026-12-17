@@ -28,6 +28,7 @@ import { t } from "./i18n";
 import { confirmWholeDesign, type WholeAction } from "./confirmWhole";
 import { elapsedText, lastProgressMs, openProgress, type ProgressStep } from "./progress";
 import { withFabricRecord } from "./fabricRecord";
+import { optimizeImproved } from "./optimizeSound";
 
 export type ReplaceableAction = "optimizeOrder";
 
@@ -132,5 +133,7 @@ export async function replaceAction(action: ReplaceableAction): Promise<boolean>
   // NOVAstitch (rev 2208 f): at the end, how long it took («Ottimizzato in 0:42»)
   const ms = progress ? lastProgressMs() : null;
   if (action === "optimizeOrder" && ms !== null) useStore.getState().toast(t("core.progress.done", { time: elapsedText(ms) }), "info");
+  // NOVAstitch (module 0, rev 2247): the design made better and applied: the sound of the logo (if it is on)
+  if (action === "optimizeOrder") optimizeImproved();
   return true;
 }

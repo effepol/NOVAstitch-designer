@@ -154,6 +154,9 @@
   "core.sequence.locked": "Disegno ottimizzato: per cambiare l'ordine, De-ottimizza prima",
   "core.sequence.close": "Chiudi",
   "core.lock.title": "Bloccato: non si sposta, non si modifica e Ottimizza non lo riordina. Clic per sbloccare",
+  "core.sound.section": "Ottimizza disegno",
+  "core.sound.optimize": "Suono a fine ottimizzazione",
+  "core.sound.note": "Il suono del logo quando «Ottimizza disegno» ha migliorato il disegno. Se non trova miglioramenti, nessun suono.",
   "core.raster.add": "Aggiungi un'immagine di riferimento",
   "core.raster.card": "Ricalca un'immagine",
   "core.raster.cardHint": "Aggiungi un'immagine di riferimento da ricalcare con gli strumenti."
