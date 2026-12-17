@@ -11,6 +11,8 @@
 //   least one, the rule of the save, nova/format/serialize.ts); after «cancella tutto» the new design is one never
 //   optimized. De-ottimizza never brings back an object the user deleted: of the design before, only the objects with a
 //   piece still in the design (itself or a visit of it; the optimizer's passages and sparse copies are not pieces).
+// - Rev 2264 (Signor Poletti): De-ottimizza keeps the objects added after «Ottimizza disegno», after the design before,
+//   in their order; the confirmation does not count them as lost.
 
 import type { DesignObject, StitchDocument } from "../../types";
 import { ALGORITHM_A, isPassage, optimizationsOf, paramsOf, type Optimization } from "./doc";
@@ -83,14 +85,16 @@ export function canDeoptimize(doc: StitchDocument, running = false): CanDeoptimi
 export const designOptimized = (doc: StitchDocument): boolean => canDeoptimize(doc).ok;
 
 /**
- * Changed since «Ottimizza disegno» (0's confirmation then says what is lost): objects added, taken out or moved in the
+ * Changed since «Ottimizza disegno» (0's confirmation then says what is lost): objects taken out or moved in the
  * order, or an object with a manual edit (nova.edited, module 0) its origin in the design before did not have. A
- * change the edit record does not see (one that marks nothing) is not seen here either.
+ * change the edit record does not see (one that marks nothing) is not seen here either. Objects added since are not
+ * lost (rev 2264: De-ottimizza keeps them), wherever they are in the order.
  */
 export function editedSince(doc: StitchDocument): boolean {
   const x = recordA(doc);
   if (!x) return false;
-  const ids = doc.objects.map((o) => o.id);
+  const added = new Set(addedSince(x, doc).map((o) => o.id));
+  const ids = doc.objects.map((o) => o.id).filter((id) => !added.has(id));
   if (ids.length !== x.objectIds.length || ids.some((id, i) => id !== x.objectIds[i])) return true;
   const was = new Map((x.before?.objects ?? []).map((o) => [o.id, new Set(o.nova?.edited ?? [])]));
   return doc.objects.some((o) => {
@@ -98,6 +102,12 @@ export function editedSince(doc: StitchDocument): boolean {
     const before = was.get(origin) ?? new Set<string>();
     return (o.nova?.edited ?? []).some((n) => !before.has(n));
   });
+}
+
+/** The objects added after the entry (rev 2264): not among its objects, nor a passage or sparse copy of the optimizer. */
+function addedSince(x: Optimization, doc: StitchDocument): DesignObject[] {
+  const had = new Set(x.objectIds);
+  return doc.objects.filter((o) => !had.has(o.id) && !madeByOptimizer(o.id));
 }
 
 /** «De-ottimizza» (pure; the command is one Undo step). The design as it is when it cannot be done. */
@@ -109,7 +119,7 @@ export function deoptimizeDesign(doc: StitchDocument): StitchDocument {
   const ids = new Set(doc.objects.map((o) => o.id));
   const optimizations = optimizationsOf(doc).filter((y) => y !== x && (y.algorithm !== ALGORITHM_A || live(y, ids)));
   const nova = { ...doc.nova, optimizations } as StitchDocument["nova"];
-  if (can.kind === "whole") return { ...doc, objects: beforeKept(x!, doc), nova };
+  if (can.kind === "whole") return { ...doc, objects: [...beforeKept(x!, doc), ...addedSince(x!, doc)], nova };
   // the columns put back together: the first visit of each, as the column, where it is; the other visits and the
   // passages out; everything else as it is
   const seen = new Set<string>();
