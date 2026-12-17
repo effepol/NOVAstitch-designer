@@ -12,7 +12,7 @@
 // drawn and reversed (rev 2257):
 // - t3.1 1 trim (the final one; today 2);
 // - t3.2 the 3D piece whole, once: one object of its own, no visit «-vN», its needle points from one head to the
-//   other (first and last within 2.5 mm of opposite heads);
+//   other (first and last within 1.5 mm of the opposite head rows, the rows between the rails' ends);
 // - t3.3 no straight stitch in sight in one go beyond 3 mm, nothing over the sewing beyond the limit, no travel with
 //   the thread cut;
 // - t3.4 the two orders: the same trims, in sight within 20% of each other (rev 2257).
@@ -33,14 +33,12 @@ import "../font-creator/fontkit";
 import { StitchEngine } from "../../wasm/pkg/filum_wasm";
 import { planWith, stradaAAnswer, type StradaAEngine } from "./stradaAEngine";
 import { measurePlan } from "./planMeasure";
-import { centre } from "./postman";
 import file3d from "./attesi-3d.json";
 
 const eng = new StitchEngine() as unknown as StradaAEngine;
 const base = file3d as unknown as StitchDocument;
 const P3 = base.objects[0] as DesignObject, SAT = base.objects[1] as DesignObject;
 const d2 = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-const heads = (o: DesignObject): [Vec2, Vec2] => { const c = centre(o)!; return [c[0], c[c.length - 1]]; };
 
 const answer = (doc: StitchDocument) => stradaAAnswer(eng, { doc, params: { rounds: 150, tries: 400 } as never });
 const delivered = (doc: StitchDocument) => { const r = answer(doc); return r.report.verdict.keep === "after" ? r.doc : doc; };
@@ -54,9 +52,17 @@ const pointsOf = (doc: StitchDocument, id: string): Vec2[] => {
 const overNo = (m: ReturnType<typeof measure>) => m.pieces.filter((x) => x.length > 1 + 1e-9).length;
 /** The piece whole: one object with its id, no visit of it, first and last needle point at opposite heads. */
 const whole = (doc: StitchDocument, piece: DesignObject) => {
-  const ids = doc.objects.map((o) => o.id), pts = pointsOf(doc, piece.id), [h0, h1] = heads(piece);
+  const ids = doc.objects.map((o) => o.id), pts = pointsOf(doc, piece.id);
   const one = ids.filter((x) => x === piece.id).length === 1 && !ids.some((x) => x.startsWith(`${piece.id}-v`));
-  const ends = pts.length > 1 && Math.min(d2(pts[0], h0) + d2(pts[pts.length - 1], h1), d2(pts[0], h1) + d2(pts[pts.length - 1], h0)) < 5;
+  // a head: the row between the two rails' ends (the satin ends on it, anywhere between the rails)
+  const r0 = piece.paths[0].nodes.map((n) => n.p as Vec2), r1 = piece.paths[1].nodes.map((n) => n.p as Vec2);
+  const rowA: [Vec2, Vec2] = [r0[0], r1[0]], rowB: [Vec2, Vec2] = [r0[r0.length - 1], r1[r1.length - 1]];
+  const toRow = (p: Vec2, [a, b]: [Vec2, Vec2]) => {
+    const vx = b[0] - a[0], vy = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * vx + (p[1] - a[1]) * vy) / (vx * vx + vy * vy)));
+    return d2(p, [a[0] + t * vx, a[1] + t * vy]);
+  };
+  const f = pts[0], l = pts[pts.length - 1];
+  const ends = pts.length > 1 && Math.min(Math.max(toRow(f, rowA), toRow(l, rowB)), Math.max(toRow(f, rowB), toRow(l, rowA))) < 1.5;
   return { ok: one && ends, why: `${ids.join(" ")}; first ${JSON.stringify(pts[0]?.map((v) => +v.toFixed(1)))} last ${JSON.stringify(pts[pts.length - 1]?.map((v) => +v.toFixed(1)))}` };
 };
 

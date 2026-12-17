@@ -49,15 +49,20 @@ for (const [name, ord] of ORDERS) {
   check(trims === 1, `sm.1 ${name}: 1 trim (${trims})`);
 
   const pts = needles(out);
+  // a link: the thread from a needle point on one line to the next needle point on another line, through any points
+  // off the lines (the engine may cut a passage into shorter stitches); off: thread that leaves a line and comes back
+  // to the same one, or never comes back to a line
   const along = [0, 0, 0], links: number[] = [];
-  let off = 0;
+  let off = 0, from = -1, run = 0;
   for (let i = 1; i < pts.length; i++) {
     const a = lineOf(pts[i - 1]), b = lineOf(pts[i]), len = d2(pts[i - 1], pts[i]);
     if (len < 1e-6) continue;
-    if (a >= 0 && a === b) along[a] += len;
-    else if (a >= 0 && b >= 0) links.push(len);
-    else off += len;
+    if (a >= 0 && a === b) { along[a] += len; continue; }
+    if (a >= 0) (from = a), (run = 0);
+    run += len;
+    if (b >= 0) { if (from >= 0 && from !== b) links.push(run); else off += run; from = -1; run = 0; }
   }
+  off += run;
   check(links.length === 2 && links.every((l) => l <= 3.01), `sm.2 ${name}: two links between lines, ≤ 3 mm (${links.map((l) => l.toFixed(2)).join(", ") || "none"})`);
   check(along.every((l) => l <= 31.0 + 1e-6) && off < 1e-6, `sm.3 ${name}: no passage along a line (along ${along.map((l) => l.toFixed(1)).join(" / ")} mm; off the lines ${off.toFixed(1)} mm)`);
 
