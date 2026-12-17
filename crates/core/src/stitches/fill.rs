@@ -2022,18 +2022,37 @@ enum Part {
 fn fill_part_from(rings: &[Ring], whole: &[Ring], original: &[Ring], p: &FillParams, fabric: &crate::model::FabricProfile, s: Point, end: Option<Point>) -> Vec<Run> {
     let mut top = fill_part(rings, whole, original, p, fabric, Some(s), end, Part::Top);
     let Some(&(first, _)) = top.first().and_then(|r| r.first()) else { return top };
-    // where the rows begin: past the top's own way from `s`
-    let begin = top.iter().flatten().find(|q| q.1 & flags::TRAVEL == 0).map_or(first, |q| q.0);
-    let under = fill_part(rings, whole, original, p, fabric, Some(s), Some(begin), Part::Underlay);
+    // where the rows begin: past the top's own way from `s` (a cover stitch followed by another;
+    // a lone one at `s` is no row)
+    let cover = |q: &(Point, u8)| q.1 & flags::TRAVEL == 0;
+    let flat: Vec<(Point, u8)> = top.iter().flatten().copied().collect();
+    let begin = flat.windows(2).find(|w| cover(&w[0]) && cover(&w[1])).map_or(first, |w| w[0].0);
+    let mut under = fill_part(rings, whole, original, p, fabric, Some(s), Some(begin), Part::Underlay);
     if !under.is_empty() {
         // the underlay took the thread to the rows: the top's way from `s` goes
         while let Some(r) = top.first_mut() {
-            let k = r.iter().position(|q| q.1 & flags::TRAVEL == 0).unwrap_or(r.len());
+            let k = r.iter().position(|q| q.0 == begin).unwrap_or(r.len());
             r.drain(..k);
             if !r.is_empty() {
                 break;
             }
             top.remove(0);
+        }
+        // and on from the underlay's end into the rows, whose first stitch stays theirs (a cover
+        // stitch: `chain` would sew it as the end of a travel)
+        if let (Some(last), false) = (under.last_mut(), top.is_empty()) {
+            if let Some(&(a, _)) = last.last() {
+                let r = top.remove(0);
+                if let Some(path) = travel_path(rings, a, r[0].0) {
+                    let way = resample_max(&path, p.travel_length.max(0.5));
+                    for &q in way.iter().skip(1).take(way.len().saturating_sub(2)) {
+                        push(last, q, flags::TRAVEL);
+                    }
+                }
+                for &(q, f) in &r {
+                    push(last, q, f);
+                }
+            }
         }
     }
     let mut runs: Vec<Run> = vec![vec![(s, flags::TRAVEL)]];
