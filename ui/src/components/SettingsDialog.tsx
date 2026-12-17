@@ -74,7 +74,8 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
   useSlots();
   const extra = slotEntries("settings");
   const stored = useStore((s) => s.settingsTab);
-  const tab: string = TABS.some((t) => t.id === stored) || extra.some((e) => e.id === stored) ? stored : "appearance";
+  // a tab of a module (extra), else Filum's; a tab that is no more (the «Digitizer», rev 2208): «Appearance»
+  const tab: string = extra.some((e) => e.id === stored) ? stored : TABS.some((t) => t.id === stored) ? stored : "appearance";
   const setTab = (t: string) => useStore.setState({ settingsTab: t });
   return (
     <Dialog wide live title={t("filum.finestre.preferences")} onClose={onClose}>
