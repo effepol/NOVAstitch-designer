@@ -1893,6 +1893,13 @@ fn fill_on_inner(paths: &[SubPath], p: &FillParams, fabric: &crate::model::Fabri
     if rings.is_empty() {
         return vec![];
     }
+    // NOVAstitch (module 0, contract rev 2261, item 3): an E on the drawn outline of a grown fill
+    // (`expand`) is on its sewn edge: there, not on a piece of the edge row run back to the drawn
+    // outline and a step in (b, item 3, rectangles: 1.5 mm along the edge, 0.34 mm back)
+    let end = match end {
+        Some(e) if p.expand > 1e-6 && dist_to_boundary(&original, e) <= ON_DRAWN_OUTLINE => Some(nearest_on_outline(&rings, e)),
+        e => e,
+    };
     // Ink/Stitch sews a shape island by island (an outline with its holes):
     // underlay, then top, of the island nearest the start first, each
     // ending where the next island comes nearest (`FillStitch.to_stitch_groups`)
@@ -1940,6 +1947,28 @@ fn fill_on_inner(paths: &[SubPath], p: &FillParams, fabric: &crate::model::Fabri
     runs
 }
 
+/// NOVAstitch (module 0, contract rev 2261, item 3): within this of the drawn outline (mm), an E
+/// is on it.
+const ON_DRAWN_OUTLINE: f64 = 0.05;
+
+/// The point of the outline of `rings` nearest `p`.
+fn nearest_on_outline(rings: &[Ring], p: Point) -> Point {
+    let mut best = (f64::INFINITY, p);
+    for r in rings {
+        for k in 0..r.len() {
+            let (u, v) = (r[k], r[(k + 1) % r.len()]);
+            let e = v - u;
+            let l2 = e.length_sq();
+            let t = if l2 > 1e-18 { ((p - u).dot(e) / l2).clamp(0.0, 1.0) } else { 0.0 };
+            let q = u + e * t;
+            if q.dist(p) < best.0 {
+                best = (q.dist(p), q);
+            }
+        }
+    }
+    best.1
+}
+
 /// The point of `a`'s outline nearest `b` (shapely `nearest_points(a, b)[0]`).
 fn nearest_point_to(a: &[Ring], b: &[Ring]) -> Point {
     let near = |p: Point, rings: &[Ring]| -> (f64, Point) {
@@ -1985,13 +2014,28 @@ enum Part {
     Underlay,
 }
 
-/// A part with the user's start `s` in it («b parte 3»): `s`, straight stitches under the
-/// fill to where the rows begin, the underlay (from there, all together), then the rows
-/// from the row end chosen for `s`, and to the end as before.
+/// A part with the user's start `s` in it («b parte 3»): `s`, then the rows from the row end
+/// chosen for `s`, and to the end as before. NOVAstitch (module 0, contract rev 2261, item 3):
+/// the underlay goes first, from `s`, and ends where the rows begin; the rows then start there,
+/// without their own way from `s` (before: the underlay began where the rows begin and ended
+/// anywhere, and the thread went back to them under the fill; b, item 3).
 fn fill_part_from(rings: &[Ring], whole: &[Ring], original: &[Ring], p: &FillParams, fabric: &crate::model::FabricProfile, s: Point, end: Option<Point>) -> Vec<Run> {
-    let top = fill_part(rings, whole, original, p, fabric, Some(s), end, Part::Top);
-    let Some(&(begin, _)) = top.first().and_then(|r| r.first()) else { return top };
-    let under = fill_part(rings, whole, original, p, fabric, Some(begin), None, Part::Underlay);
+    let mut top = fill_part(rings, whole, original, p, fabric, Some(s), end, Part::Top);
+    let Some(&(first, _)) = top.first().and_then(|r| r.first()) else { return top };
+    // where the rows begin: past the top's own way from `s`
+    let begin = top.iter().flatten().find(|q| q.1 & flags::TRAVEL == 0).map_or(first, |q| q.0);
+    let under = fill_part(rings, whole, original, p, fabric, Some(s), Some(begin), Part::Underlay);
+    if !under.is_empty() {
+        // the underlay took the thread to the rows: the top's way from `s` goes
+        while let Some(r) = top.first_mut() {
+            let k = r.iter().position(|q| q.1 & flags::TRAVEL == 0).unwrap_or(r.len());
+            r.drain(..k);
+            if !r.is_empty() {
+                break;
+            }
+            top.remove(0);
+        }
+    }
     let mut runs: Vec<Run> = vec![vec![(s, flags::TRAVEL)]];
     runs.extend(under);
     runs.extend(top);
@@ -2021,8 +2065,12 @@ fn fill_part(rings: &[Ring], whole: &[Ring], original: &[Ring], p: &FillParams, 
             if plan.edge {
                 ul.extend(edge_run(&inset, p.underlay_stitch_length.min(3.0), start, flags::UNDERLAY));
             }
-            for a in &plan.passes {
+            // NOVAstitch (module 0, contract rev 2261, item 3): the underlay alone (`Part::Underlay`,
+            // before rows chosen for the user's S) ends at `end`, where those rows begin
+            let n_pass = plan.passes.len();
+            for (k, a) in plan.passes.iter().enumerate() {
                 let from = ul.last().and_then(|r| r.last()).map(|x| x.0).or(start);
+                let pass_end = if part == Part::Underlay && k + 1 == n_pass { end } else { None };
                 ul.extend(tatami(
                     &inset,
                     p.angle + a,
@@ -2034,7 +2082,7 @@ fn fill_part(rings: &[Ring], whole: &[Ring], original: &[Ring], p: &FillParams, 
                     0.0,
                     p.travel_length,
                     from,
-                    None,
+                    pass_end,
                     None,
                     flags::UNDERLAY,
                 ));
@@ -2987,5 +3035,67 @@ mod user_start_tests {
         // the same start as the engine's hint only: as before
         let p = FillParams { method: FillMethod::Tatami, ..FillParams::default() };
         assert_eq!(fill_on_ends(&sq(), &p, &f, Some(s), None, false), fill_on(&sq(), &p, &f, Some(s), None));
+    }
+
+    // NOVAstitch (module 0, contract rev 2261, item 3)
+    fn flat(runs: Vec<Run>) -> Vec<(Point, u8)> {
+        runs.into_iter().flatten().collect()
+    }
+
+    #[test]
+    fn with_the_users_s_the_underlay_ends_where_the_rows_begin() {
+        let f = Fabric::Cotton.profile();
+        let p = FillParams { method: FillMethod::Tatami, underlay: true, underlay_auto: false, ..FillParams::default() };
+        for s in [pt(25.0, 35.0), pt(11.0, 21.0), pt(10.0, 35.0), pt(39.0, 49.0)] {
+            let all = flat(fill_on_ends(&sq(), &p, &f, Some(s), Some(pt(38.0, 48.0)), true));
+            assert!(all[0].0.dist(s) < 1e-6, "{s:?}: first stitch at S");
+            let lu = all.iter().rposition(|q| q.1 & flags::UNDERLAY != 0).expect("an underlay");
+            let k = (lu + 1..all.len()).find(|&k| all[k].1 == 0).expect("rows");
+            // straight on: no way back under the fill between the underlay and the rows (at most
+            // one stitch and a row step of thread)
+            let way: f64 = all[lu..=k].windows(2).map(|w| w[0].0.dist(w[1].0)).sum();
+            assert!(way <= p.max_stitch_length + 1.0, "{s:?}: {way} mm from the underlay's end {:?} to the rows {:?}", all[lu].0, all[k].0);
+            // the underlay is all before the rows
+            assert!(all[k..].iter().all(|q| q.1 & flags::UNDERLAY == 0));
+        }
+    }
+
+    #[test]
+    fn an_e_on_the_drawn_outline_of_a_grown_fill_ends_on_its_sewn_edge() {
+        let f = Fabric::Cotton.profile();
+        let p = FillParams { method: FillMethod::Tatami, underlay: true, underlay_auto: false, expand: 0.4, ..FillParams::default() };
+        // E on the top side of the drawn square
+        let e = pt(32.0, 50.0);
+        let all = flat(fill_on_ends(&sq(), &p, &f, Some(pt(12.0, 22.0)), Some(e), true));
+        let last = all.last().unwrap().0;
+        let lc = all.iter().rposition(|q| q.1 == 0).unwrap();
+        // on the sewn edge by E: after the last row no step back in towards the drawn outline
+        assert!(all[lc..].iter().all(|q| q.0.y >= all[lc].0.y - 1e-9), "{:?}", &all[lc..]);
+        assert!(last.y >= 50.0 + 0.1 && last.dist(e) < 0.4 + 0.1, "{last:?} by {e:?}");
+        // an E inside the drawn outline: as before, exactly there
+        let inner = pt(32.0, 48.0);
+        let all = flat(fill_on_ends(&sq(), &p, &f, Some(pt(12.0, 22.0)), Some(inner), true));
+        assert!(all.last().unwrap().0.dist(inner) < 0.3);
+    }
+
+    #[test]
+    fn with_s_and_e_the_travel_stays_in_the_shape_and_nothing_is_cut() {
+        let f = Fabric::Cotton.profile();
+        let rings = fill_rings(&sq());
+        for expand in [0.0, 0.4] {
+            let p = FillParams { method: FillMethod::Tatami, underlay: true, underlay_auto: false, expand, ..FillParams::default() };
+            for (s, e) in [(pt(25.0, 35.0), pt(12.0, 22.0)), (pt(10.0, 20.0), pt(40.0, 50.0)), (pt(40.0, 35.0), pt(10.0, 35.0))] {
+                let all = flat(fill_on_ends(&sq(), &p, &f, Some(s), Some(e), true));
+                assert!(all.iter().all(|q| q.1 & (flags::TRIM | flags::JUMP) == 0), "{s:?} {e:?}: a cut");
+                for w in all.windows(2) {
+                    if w[1].1 & flags::TRAVEL != 0 {
+                        for t in [0.25, 0.5, 0.75] {
+                            let q = w[0].0.lerp(w[1].0, t);
+                            assert!(point_in_rings(q, &rings) || dist_to_boundary(&rings, q) <= expand + 0.1, "{s:?} {e:?}: travel out at {q:?}");
+                        }
+                    }
+                }
+            }
+        }
     }
 }
