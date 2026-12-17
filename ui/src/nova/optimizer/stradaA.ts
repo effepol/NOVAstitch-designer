@@ -1215,11 +1215,12 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       const tE = Date.now();
       const got = asks.length ? p.endsOf(asks) : [];
       got.forEach((x, i) => { if (x) ends.set(keys[i], x); });
+      if ((globalThis as any).process?.env?.D3KEYS) for (const k0 of (globalThis as any).process.env.D3KEYS.split(",")) got.forEach((x, i) => { if (keys[i].startsWith(k0 + "|")) console.error("KEY", keys[i], JSON.stringify(asks[i]), JSON.stringify(x && { entry: x.entry, row: x.row, turned: x.turned })); });
       if (REAL_PIECES) {
         const bySid = new Map<number, [Vec2, Vec2, Vec2][]>();
         got.forEach((x, i) => { if (!x?.tris) return; const sid = +keys[i].split("|")[0]; (bySid.get(sid) ?? bySid.set(sid, []).get(sid)!).push(...x.tris); });
         for (const [sid, t] of bySid) realPiece.set(sid, trifiloTest(t));
-        if ((globalThis as any).process?.env?.D3DBG) console.error(`real pieces ${realPiece.size} of ${segs.length} segs, asks ${got.length}, with tris ${got.filter((x) => x?.tris).length}`);
+        if ((globalThis as any).process?.env?.D3DBG) console.error(`real pieces ${realPiece.size} of ${segs.length} segs, asks ${got.length}, null ${got.filter((x) => !x).length}, with tris ${got.filter((x) => x?.tris).length}`);
         bandCache.clear();
         geoCache.clear();
       }
@@ -1636,19 +1637,25 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       route.forEach((e, t) => {
         if (e.kind === "satin" && !e.hidden) { sewn.add(e.col!); const x = e.e.kind === "satin" ? ends.get(endKey(e.e.sid, e.from === e.e.u ? 0 : 1, "none")) : undefined; row = (turnedV.has(e) ? x?.turned?.row : x?.row) ?? null; return; }
         if (e.kind === "satin" && e.hidden && e.e.kind === "satin" && e.e.line) return;
-        const nx = route[t + 1], r = row as [Vec2, Vec2] | null;
+        let nx = route[t + 1];
+        const r = row as [Vec2, Vec2] | null;
         row = null;
+        // rev 2289: a move into a piece passed over hidden (its cover comes later) and then sewn at once: the needle
+        // goes along the hidden piece and on to where that visit really enters (maybe across the head, the other rail):
+        // the move reaches there (before, the judge never read that stretch)
+        let via: Vec2 | null = null;
+        if (e.kind !== "satin" && nx && nx.kind === "satin" && nx.hidden && nx.e.kind === "satin" && !nx.e.line && route[t + 2]?.kind === "satin" && !route[t + 2].hidden && route[t + 2].sid === nx.sid) { via = nx.line[nx.line.length - 1]; nx = route[t + 2]; }
         const xe = nx && nx.kind === "satin" && !nx.hidden && nx.e.kind === "satin" ? ends.get(endKey(nx.e.sid, nx.from === nx.e.u ? 0 : 1, sewn.has(nx.col!) ? "none" : "column")) : undefined;
         let entry = xe?.entry;
         // the engine's rule: turned when the thread arrives within a quarter of the first row of one of the two first
         // stitches and nearer the turned one (the thread arrives at the move's last node)
         if (xe?.turned && entry) {
-          const X = e.line[e.line.length - 1], f1 = entry, f2 = xe.turned.entry;
+          const X = via ?? e.line[e.line.length - 1], f1 = entry, f2 = xe.turned.entry;
           if (Math.min(d2(X, f1), d2(X, f2)) < 0.25 * d2(f1, f2) && d2(X, f2) < d2(X, f1)) { entry = f2; turnedV.add(nx!); }
         }
         if (!r && !entry) return;
         const l0 = e.line, tail = entry ?? l0[l0.length - 1], head = r ? onSeg(l0.length > 2 ? l0[1] : tail, r[0], r[1]) : l0[0];
-        const l = [head, ...l0.slice(1, -1), tail];
+        const l = via && entry ? [head, ...l0.slice(1), via, tail] : [head, ...l0.slice(1, -1), tail];
         realL.set(e, { l, row: !!r });
         if (e.kind === "satin" || e.kind === "trim" || (e.e as Conn).on || !e.cov) return;
         const bv = bandVis(l);
@@ -2283,8 +2290,9 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     }
     return null;
   };
-  let dumped = false;
+  let dumped = false, dumpedRt = false;
   const pack = (b: Round): StradaACandidate => {
+    if ((globalThis as any).process?.env?.D3RT && !dumpedRt) { dumpedRt = true; const fs = (globalThis as any).process.getBuiltinModule("node:fs"); fs.writeFileSync((globalThis as any).process.env.D3RT, JSON.stringify(b.route.map((e) => ({ kind: e.kind, key: e.key, col: e.col, sid: e.sid, hidden: e.hidden, from: e.from, to: e.to, a: e.line[0], b: e.line[e.line.length - 1], real: e.real })))); }
     if ((globalThis as any).process?.env?.D3MOVES && !dumped) { dumped = true; const fs = (globalThis as any).process.getBuiltinModule("node:fs"); fs.writeFileSync((globalThis as any).process.env.D3MOVES, JSON.stringify(b.route.filter((e) => e.kind !== "satin").map((e) => {
       const l = e.real ?? e.line; let why: unknown = null;
       for (let i = 1; i < l.length && !why; i++) { const m = Math.max(5, Math.ceil(d2(l[i - 1], l[i]) / BAND_STEP)); for (let j = 0; j < m; j++) { const t = (j + 0.5) / m, q: Vec2 = [l[i - 1][0] + (l[i][0] - l[i - 1][0]) * t, l[i - 1][1] + (l[i][1] - l[i - 1][1]) * t]; if (!covers(q, q, [0])) { let dm = Infinity; for (const s of sat) { if (s.rings) continue; const P = s.poly; for (let k = 0; k < P.length; k++) dm = Math.min(dm, d2(onSeg(q, P[k], P[(k + 1) % P.length]), q)); } why = { seg: i, t: +t.toFixed(3), q, edge: +dm.toFixed(3), fromStart: +(d2(q, l[0])).toFixed(2), toEnd: +(d2(q, l[l.length - 1])).toFixed(2) }; break; } } }
@@ -2744,7 +2752,9 @@ function designOnce(
       const P = pts[k];
       const nx = alone ? undefined : pts[k + 1]?.[0];
       const Q = nx && P.length > 2 && d2(P[P.length - 1], nx) < 1e-6 ? P.slice(0, -1) : P;
-      if (Q.length < 2) return null;
+      if (!Q.length) return null;
+      // rev 2289: a visit of one stitch (a piece at a head shorter than a row): it enters and ends there
+      if (Q.length === 1) return { entry: Q[0], row: [Q[0], Q[0]] as [Vec2, Vec2] };
       let n = Q.length;
       if (n >= 3) { const o = onSeg(Q[n - 1], Q[n - 3], Q[n - 2]); if (d2(o, Q[n - 1]) < 1e-3 && d2(Q[n - 1], Q[n - 2]) > 1e-6) n--; }
       return { entry: Q[0], row: [Q[n - 2], Q[n - 1]] as [Vec2, Vec2] };
