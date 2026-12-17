@@ -1,0 +1,345 @@
+{
+ "version": 1,
+ "name": "Senza titolo",
+ "threads": [
+  {
+   "id": "tmxrkw1ow0y0yr",
+   "name": "Cherry",
+   "color": "#b3203a",
+   "brand": "",
+   "code": ""
+  }
+ ],
+ "objects": [
+  {
+   "id": "omxrkw1ow1d2xs",
+   "name": "Manuale 1",
+   "thread": "tmxrkw1ow0y0yr",
+   "visible": true,
+   "locked": false,
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        47,
+        35
+       ]
+      },
+      {
+       "p": [
+        47,
+        37.5
+       ]
+      },
+      {
+       "p": [
+        47,
+        40
+       ]
+      },
+      {
+       "p": [
+        47,
+        42.5
+       ]
+      },
+      {
+       "p": [
+        47,
+        45
+       ]
+      },
+      {
+       "p": [
+        47,
+        47.5
+       ]
+      },
+      {
+       "p": [
+        47,
+        50
+       ]
+      },
+      {
+       "p": [
+        47,
+        52.5
+       ]
+      },
+      {
+       "p": [
+        47,
+        55
+       ]
+      },
+      {
+       "p": [
+        47,
+        57.5
+       ]
+      },
+      {
+       "p": [
+        47,
+        60
+       ]
+      },
+      {
+       "p": [
+        47,
+        62.5
+       ]
+      },
+      {
+       "p": [
+        47,
+        65
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "manual"
+   },
+   "trimAfter": false,
+   "stopAfter": false
+  },
+  {
+   "id": "omxrkw1qk22tco",
+   "name": "Manuale 2",
+   "thread": "tmxrkw1ow0y0yr",
+   "visible": true,
+   "locked": false,
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        50,
+        35
+       ]
+      },
+      {
+       "p": [
+        50,
+        37.5
+       ]
+      },
+      {
+       "p": [
+        50,
+        40
+       ]
+      },
+      {
+       "p": [
+        50,
+        42.5
+       ]
+      },
+      {
+       "p": [
+        50,
+        45
+       ]
+      },
+      {
+       "p": [
+        50,
+        47.5
+       ]
+      },
+      {
+       "p": [
+        50,
+        50
+       ]
+      },
+      {
+       "p": [
+        50,
+        52.5
+       ]
+      },
+      {
+       "p": [
+        50,
+        55
+       ]
+      },
+      {
+       "p": [
+        50,
+        57.5
+       ]
+      },
+      {
+       "p": [
+        50,
+        60
+       ]
+      },
+      {
+       "p": [
+        50,
+        62.5
+       ]
+      },
+      {
+       "p": [
+        50,
+        65
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "manual"
+   },
+   "trimAfter": false,
+   "stopAfter": false
+  },
+  {
+   "id": "omxrkw1rt35wlb",
+   "name": "Manuale 3",
+   "thread": "tmxrkw1ow0y0yr",
+   "visible": true,
+   "locked": false,
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        53,
+        35
+       ]
+      },
+      {
+       "p": [
+        53,
+        37.5
+       ]
+      },
+      {
+       "p": [
+        53,
+        40
+       ]
+      },
+      {
+       "p": [
+        53,
+        42.5
+       ]
+      },
+      {
+       "p": [
+        53,
+        45
+       ]
+      },
+      {
+       "p": [
+        53,
+        47.5
+       ]
+      },
+      {
+       "p": [
+        53,
+        50
+       ]
+      },
+      {
+       "p": [
+        53,
+        52.5
+       ]
+      },
+      {
+       "p": [
+        53,
+        55
+       ]
+      },
+      {
+       "p": [
+        53,
+        57.5
+       ]
+      },
+      {
+       "p": [
+        53,
+        60
+       ]
+      },
+      {
+       "p": [
+        53,
+        62.5
+       ]
+      },
+      {
+       "p": [
+        53,
+        65
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "manual"
+   },
+   "trimAfter": false,
+   "stopAfter": false
+  }
+ ],
+ "hoop": {
+  "name": "100 \u00d7 100 mm",
+  "width": 100,
+  "height": 100
+ },
+ "fabric": "cotton",
+ "machine": {
+  "trimDistance": 10,
+  "sewThrough": 3,
+  "ties": true,
+  "minStitch": 0.3,
+  "maxStitch": 12.1,
+  "spm": 700,
+  "trimSeconds": 10,
+  "colorChangeSeconds": 10,
+  "lockStart": "backForth",
+  "lockEnd": "backForth"
+ },
+ "nova": {
+  "schemaVersion": 1,
+  "hoopRef": null,
+  "hoopKind": "flat",
+  "fabricPreset": null,
+  "edit": {
+   "mirrorPivot": "selection",
+   "duplicateOffset": [
+    0,
+    0
+   ]
+  },
+  "patchGroups": [],
+  "mode": "studio",
+  "lesson": null,
+  "ext": {},
+  "app": {
+   "name": "NOVAstitch Designer",
+   "version": "0.7.0-ottimizza.3"
+  }
+ }
+}
