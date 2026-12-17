@@ -432,7 +432,10 @@ fn inset_short_stitches(pairs: &[(Point, Point)], p: &SatinParams, split: &Split
         return pairs.to_vec();
     }
     let mut out = pairs.to_vec();
-    for i in (1..pairs.len()).step_by(2) {
+    // NOVAstitch (module 0, contract rev 2261): the first and the last row of the column are never shortened. The
+    // closing row at the head can fall a fraction of the spacing after the row before (`plot_pairs`); shortened, the
+    // head was left up to `inset` × width short on both rails and the thread went on from inside the column.
+    for i in (1..pairs.len().saturating_sub(1)).step_by(2) {
         let (a, b) = pairs[i];
         let (pa, pb) = pairs[i - 1];
         let mut inset_mm = inset * a.dist(b);
@@ -2463,5 +2466,45 @@ mod ends_tests {
         // the cover reaches both ends
         let xs: Vec<f64> = run.iter().filter(|q| q.1 == 0).map(|q| q.0.x).collect();
         assert!(xs.iter().cloned().fold(f64::INFINITY, f64::min) < 11.0 && xs.iter().cloned().fold(0.0, f64::max) > 59.0);
+    }
+}
+
+/// NOVAstitch (module 0, contract rev 2261): the head rows of a column are whole (basicissimo: the closing row was
+/// 1.1 mm short on both rails, 0.15 × 7.3).
+#[cfg(test)]
+mod head_row_tests {
+    use super::*;
+    use crate::geom::pt;
+
+    fn rails(len: f64, w: f64) -> Vec<SubPath> {
+        vec![SubPath::polyline(&[pt(0.0, 0.0), pt(len, 0.0)], false), SubPath::polyline(&[pt(0.0, w), pt(len, w)], false)]
+    }
+    fn params() -> SatinParams {
+        SatinParams { center_walk: false, contour_underlay: false, zigzag_underlay: false, underlay_auto: false, pull_comp: 0.0, spacing: 0.4, short_stitch_inset: 0.15, max_stitch_length: 0.0, ..Default::default() }
+    }
+    fn top(paths: &[SubPath], p: &SatinParams) -> Vec<Point> {
+        satin(paths, p, 0.0, 1.0).into_iter().flatten().filter(|x| x.1 & flags::UNDERLAY == 0).map(|x| x.0).collect()
+    }
+
+    #[test]
+    fn the_closing_row_is_not_shortened() {
+        let (w, p) = (7.3, params());
+        // a length whose closing row falls close to the row before, on an odd row (the one Ink/Stitch shortens)
+        let len = (0..200)
+            .map(|k| 49.5 + k as f64 * 0.005)
+            .find(|&len| {
+                let geo = satin_geometry(&rails(len, w), &p).unwrap();
+                let pairs = plot_pairs(&geo, p.spacing, Offsets::even(0.0, 0.0), None);
+                let n = pairs.len();
+                n % 2 == 0 && pairs[n - 1].0.dist(pairs[n - 2].0) < p.short_stitch_distance
+            })
+            .expect("a length with a close closing row on an odd row");
+        let v = top(&rails(len, w), &p);
+        let (a, b) = (v[v.len() - 2], v[v.len() - 1]);
+        assert!((a.x - len).abs() < 1e-6 && (b.x - len).abs() < 1e-6, "the last row at the head ({len}): {a:?} {b:?}");
+        assert!((a.y - b.y).abs() > w - 1e-6, "the last row whole across the column: {a:?} → {b:?}");
+        // the first row too
+        assert!((v[0].y - v[1].y).abs() > w - 1e-6, "the first row whole: {:?} → {:?}", v[0], v[1]);
+        // inside the column the short rows are still shortened: ink_parity_tests (the tight arc) is unchanged
     }
 }

@@ -55,7 +55,7 @@ export interface GroupRouteParams {
    *  trims than today's, so absent (false) none; true: allowed, as before. */
   spare?: boolean;
   /** `end` set by the user (m's g.end): the needle's last point there within 0.05 mm, with a last passage when the
-   *  route's last visit does not end there (f.10, Pulse 8). Absent: the route ends at the node nearest `end`. */
+   *  route's last visit does not end there (f.10). Absent: the route ends at the node nearest `end`. */
   endExact?: boolean;
   /** Rev 2229 (m): the objects sewn just before a part of the group (its contour underlay): `part` the id of one of its
    *  columns. They go right before the first visit of that part (`objects` holds them there; `GroupVisit.before`
@@ -243,7 +243,7 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
     const jumped = p.spare ? { objects, n: 0 } : partJumps(objects, part);
     objects = jumped.objects;
     let measure = measureOf([...fixed, ...objects]);
-    // f.10 (m, Pulse 8): an E the user set where the route's last visit does not end (the node nearest it, on the
+    // f.10 (m): an E the user set where the route's last visit does not end (the node nearest it, on the
     // centre; E on the outline): a passage on to E, as today's last link
     const toEnd = p.end && p.endExact ? endPassage(objects, lastPlan!.plan, p.end, doc) : null;
     if (toEnd) (objects = toEnd), (measure = measureOf([...fixed, ...objects]));
