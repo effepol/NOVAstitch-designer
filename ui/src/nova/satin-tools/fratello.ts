@@ -19,6 +19,7 @@ import { measurePlan } from "../optimizer/planMeasure";
 import { netSide, type NetSide } from "../optimizer/maiPeggio";
 import { planWith, type StradaAEngine } from "../optimizer/stradaAEngine";
 import { machineOf, overMaxOf } from "../optimizer/doc";
+import { contourUnderlayIdsOf } from "./group";
 import "./texts";
 
 let on = true;
@@ -108,11 +109,18 @@ export function brotherDoc(doc: StitchDocument, groupId: string, eng: StradaAEng
   // a shape of more parts (the tribals, the dot of the «i»): groupRoute's spare trims between parts apart (rev 2224);
   // the contour underlays: the first part's sewn first, the others each before its part (rev 2229)
   const today = objectsOf(doc, g);
-  const under = new Set(g.contourUnderlayIds ?? []);
+  // rev 2251: found by shape too on a group saved without their ids (as groupGraph does), never lost
+  const under = new Set(contourUnderlayIdsOf(doc, g));
   const underlays = today.filter((o) => under.has(o.id));
   const pieces = today.filter((o) => o.stitch.type === "satin");
   if (pieces.length < 2 || today.some((o) => o.locked || o.visible === false)) return null;
   const rest = today.filter((o) => !under.has(o.id));
+  // a closed running path left among the links is a contour underlay not recognised: today's stays rather than lose it
+  const closed = (o: DesignObject) => {
+    const n = o.paths[0]?.nodes ?? [];
+    return n.length > 2 && (o.paths[0].closed || Math.hypot(n[0].p[0] - n[n.length - 1].p[0], n[0].p[1] - n[n.length - 1].p[1]) < 0.05);
+  };
+  if (rest.some((o) => o.stitch.type !== "satin" && closed(o))) return null;
   // where today's route starts (the end of the contour underlay, else its first link) and ends (E: its last link)
   const first = rest[0], last = rest[rest.length - 1];
   // rev 2229 (r's partFixed): each contour underlay sewn right before its part; the first part's (the part of today's

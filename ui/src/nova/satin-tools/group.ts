@@ -429,6 +429,18 @@ function isGroupContour(doc: StitchDocument, g: SplitGroup, first: DesignObject)
 }
 
 /**
+ * The ids of a group's contour underlays, in sewing order: the record's list (rev 2187-2188), else its old field
+ * (rev 2150-2151), else, for a group saved before both, its objects that are the shape's contour (isGroupContour, as
+ * groupGraph finds it). Module m's brother needs them on every group, saved ones included (rev 2251).
+ */
+export function contourUnderlayIdsOf(doc: StitchDocument, g: SplitGroup): string[] {
+  if (g.contourUnderlayIds?.length) return [...g.contourUnderlayIds];
+  if (g.contourUnderlayId !== undefined) return [g.contourUnderlayId];
+  const ids = new Set(groupIds(g));
+  return doc.objects.filter((o) => ids.has(o.id) && o.stitch.type !== "satin" && isGroupContour(doc, g, o)).map((o) => o.id);
+}
+
+/**
  * The graph of a «Dividi e dirigi» group as it is in the design (for module r): its pieces
  * (the satins, in the design's order), the joints and the parts standing apart as sequence()
  * sees them, its start and end, the contour underlay sewn first, and how it is sewn today
