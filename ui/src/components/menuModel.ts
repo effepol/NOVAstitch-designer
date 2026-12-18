@@ -180,14 +180,19 @@ export function buildMenus(): Record<string, MenuItem[]> {
   };
   /** The modules' drawing tools (registerDrawingTool) in the Tools menu: after the Filum tool they follow, the others at the end. */
   const withModuleTools = (items: MenuItem[]): MenuItem[] => {
-    const own = (d: DrawingToolEntry): MenuItem => ({ label: t(d.label), kbd: d.key?.toUpperCase(), icon: d.icon as MenuEntry["icon"], run: () => s.setTool(d.id as Tool), checked: s.tool === d.id, nova: d.module });
+    // NOVAstitch (module m, rev 2332): a short name in the menu when the tool has one, its description as the tooltip
+    const own = (d: DrawingToolEntry): MenuItem => ({ label: t(d.name ?? d.label), hint: d.name ? t(d.label) : undefined, kbd: d.key?.toUpperCase(), icon: d.icon as MenuEntry["icon"], run: () => s.setTool(d.id as Tool), checked: s.tool === d.id, nova: d.module });
     const tools = drawingTools();
     const out: MenuItem[] = [];
+    const inMenu = new Set(items.map((it) => (typeof it === "string" ? undefined : toolOf.get(it))).filter(Boolean));
     for (const it of items) {
       const id = typeof it === "string" ? undefined : toolOf.get(it);
       // NOVAstitch (05/12): a module's tool that replaced this Filum tool takes its item
       const instead = id ? tools.find((d) => d.replaces === id) : undefined;
-      out.push(instead ? own(instead) : it);
+      // NOVAstitch (module m, rev 2332): with `after` too it goes where `after` says (registry), not also in this place;
+      // in this place when the menu has no `after` tool (0's note on #478)
+      if (!instead) out.push(it);
+      else if (!instead.after || !inMenu.has(instead.after)) out.push(own(instead));
       if (id) out.push(...tools.filter((d) => d.after === id).map(own));
     }
     const end = tools.filter((d) => !d.after && !d.replaces);

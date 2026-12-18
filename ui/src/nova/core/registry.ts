@@ -151,6 +151,9 @@ export function toolDeleteKey(id: string): boolean {
 export interface DrawingToolEntry extends Entry {
   /** t() key of its name (the rail's tooltip). */
   label: string;
+  /** NOVAstitch (module m, rev 2332): t() key of a short name for the Tools menu; there `label` becomes the item's
+   *  tooltip. Without it the menu shows `label`, as before. */
+  name?: string;
   icon: ComponentType<{ size?: number }>;
   /** CSS cursor on the canvas (default: crosshair). */
   cursor?: string;
