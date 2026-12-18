@@ -10,6 +10,8 @@ const release = !process.argv.includes("--dev");
 const run = (cmd) => execSync(cmd, { cwd: root, stdio: "inherit", env });
 
 run(`cargo build -p filum-wasm --target wasm32-unknown-unknown ${release ? "--release" : ""}`);
-const wasm = join(root, "target", "wasm32-unknown-unknown", release ? "release" : "debug", "filum_wasm.wasm");
+// cargo builds where CARGO_TARGET_DIR says (relative: from the repo, where cargo runs), else in <repo>/target
+const targetDir = process.env.CARGO_TARGET_DIR ? resolve(root, process.env.CARGO_TARGET_DIR) : join(root, "target");
+const wasm = join(targetDir, "wasm32-unknown-unknown", release ? "release" : "debug", "filum_wasm.wasm");
 run(`wasm-bindgen --target web --out-dir ui/src/wasm/pkg "${wasm}"`);
 console.log("wasm engine ready → ui/src/wasm/pkg");
