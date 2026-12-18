@@ -1,9 +1,9 @@
 // Module r: «mai peggio di oggi» for strada A (Signor Poletti, rev 1970). The design as it is (before) and strada A's
 // design (after) are planned by the engine and measured with b's metro; after is kept only if it is better:
 // 0. a red of the sewing check (unsewn, rev 1966) in after: after never;
-// 1. pieces over the sewing beyond the design's thresholds.overMax (1 mm when it has none, rev 1987, 1989): their number, then
-//    their length; then (rev 2066 B) the pieces in sight over another colour's fill beyond «Cucitura dritta fino a»
-//    (machine.sewThrough): their number, then their length;
+// 1. pieces over the sewing beyond the design's thresholds.overMax (1 mm when it has none, rev 1987, 1989): their length
+//    in mm (rev 2318: the mm, not their number, which rev 1970 counted first); then (rev 2066 B) the pieces in sight over
+//    another colour's fill beyond «Cucitura dritta fino a» (machine.sewThrough): their length in mm;
 // 2. trims; 3. jumps without a trim; 4. straight stitch in sight; 5. (rev 2093) sewn sparse over columns already sewn;
 // 6. over the sewing allowed; 7. (rev 2198) the travel with the thread cut, from each trim or colour change to the
 //    first point sewn after it: last, it decides only when all the others are equal.
@@ -37,11 +37,10 @@ export interface NetSide {
   cutTravel?: number;
 }
 
-/** The measures in the order of importance; `len`: compared within TOL, written in mm. */
+/** The measures in the order of importance; `len`: compared within TOL, written in mm. Rev 2318 (Signor Poletti): the
+ *  pieces over the sewing count by their mm, not by their number (`pieces`, `fillPieces` stay in NetSide, not compared). */
 export const NET_KEYS: readonly { key: keyof NetSide; len: boolean }[] = [
-  { key: "pieces", len: false },
   { key: "piecesLen", len: true },
-  { key: "fillPieces", len: false },
   { key: "fillPiecesLen", len: true },
   { key: "trims", len: false },
   { key: "jumps", len: false },
