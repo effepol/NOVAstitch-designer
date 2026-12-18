@@ -66,7 +66,8 @@ check(shownThreadName({ id: "t1", name: "Rosso" }) === "Rosso", "the user's thre
 check(/const plan = withShownThreadNames\(engined\);/.test(src("store.ts")), "the store's plan uses it");
 
 // --- 7 no leading space
-check(I["filum.barre.optimise"] === "Ottimizza" && I["filum.finestre.optimise_stitch_order"] === "Ottimizza l'ordine di cucitura", "7 «Ottimizza» without a leading space");
+// NOVAstitch (rev 2315): the thread panel's «Ottimizza l'ordine di cucitura» is gone (one way into Optimise)
+check(I["filum.barre.optimise"] === "Ottimizza", "7 «Ottimizza» without a leading space");
 check(E["filum.barre.optimise"] === " Optimise", "English as Filum");
 
 // --- 8 the last two Layers texts
