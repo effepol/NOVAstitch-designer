@@ -104,6 +104,24 @@
         "aggiunta": "Embroidery fonts",
         "nota": "strumenti delle scritte nel menu Strumenti, dopo Lettering (Signor Poletti, 04/12, correzioni della build 0.3.0-3): prima erano solo nel pannello e nella barra"
       }
+    ],
+    "menu/4": [
+      {
+        "aggiunta": "Optimise",
+        "nota": "un solo ingresso per Ottimizza: la voce del menu ha il nome del pulsante della barra (filum.barre.optimise), senza suggerimento; il pulsante del pannello dei fili è tolto (contratto rev 2315)"
+      }
+    ],
+    "menu/4/3": [
+      {
+        "aggiunta": "Optimise",
+        "nota": "un solo ingresso per Ottimizza: la voce del menu ha il nome del pulsante della barra (filum.barre.optimise), senza suggerimento; il pulsante del pannello dei fili è tolto (contratto rev 2315)"
+      }
+    ],
+    "menu/4/7": [
+      {
+        "aggiunta": "Optimise",
+        "nota": "un solo ingresso per Ottimizza: la voce del menu ha il nome del pulsante della barra (filum.barre.optimise), senza suggerimento; il pulsante del pannello dei fili è tolto (contratto rev 2315)"
+      }
     ]
   },
   "_nota_tolte": "Chiavi di Filum tolte per decisione dell'Architetto (02/12): possono mancare dal catalogo (cataloghi.test.ts) e la loro scritta non è richiesta sulle schermate indicate (giro.mjs, i.3). Le funzioni sono in tolte.mjs; origine-0.2.1.json resta il riferimento di Filum 0.2.1. Una voce { scheda, prima } è una scheda intera tolta: nel giro il suo posto resta saltato davanti alla scheda di Filum che la seguiva («prima»), così le schede dopo di lei tengono il numero del riferimento (Architetto, 02/12). Una voce con \"ancora_usata\": true è una chiave che Filum usa ancora altrove: resta nel catalogo e la sua scritta (anche composta) può mancare solo dalle schermate elencate (Architetto, 02/12). Una voce { schermata } è una schermata intera tolta (una scheda delle Preferenze): il giro non la visita e il riferimento non la chiede (NOVAstitch, 17/12).",
@@ -3168,6 +3186,42 @@
       "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso); conteggio usato solo dai loro avvisi: \"solo_schermate\", perché il suo modello composto (^.+ lines$) toglierebbe dal giro anche scritte d'altri (nessuna schermata: gli avvisi non sono nel riferimento)",
       "contratto": "rev 2303",
       "solo_schermate": true
+    },
+    {
+      "chiave": "filum.menu.optimise_stitch_order",
+      "schermate": [
+        "menu/4",
+        "menu/4/3",
+        "menu/4/7"
+      ],
+      "motivo": "un solo ingresso per Ottimizza: il pulsante «Ottimizza l'ordine di cucitura» del pannello dei fili lanciava la stessa Ottimizza della barra con un altro nome; la voce del menu resta, con il nome della barra e senza suggerimento",
+      "contratto": "rev 2315"
+    },
+    {
+      "chiave": "filum.menu.fewer_colour_changes_jumps_and",
+      "schermate": [
+        "menu/4",
+        "menu/4/3",
+        "menu/4/7"
+      ],
+      "motivo": "un solo ingresso per Ottimizza: il pulsante «Ottimizza l'ordine di cucitura» del pannello dei fili lanciava la stessa Ottimizza della barra con un altro nome; la voce del menu resta, con il nome della barra e senza suggerimento",
+      "contratto": "rev 2315"
+    },
+    {
+      "chiave": "filum.finestre.reorder_objects_to_minimise_colour",
+      "schermate": [
+        "finestra/threads"
+      ],
+      "motivo": "un solo ingresso per Ottimizza: il pulsante «Ottimizza l'ordine di cucitura» del pannello dei fili lanciava la stessa Ottimizza della barra con un altro nome; la voce del menu resta, con il nome della barra e senza suggerimento",
+      "contratto": "rev 2315"
+    },
+    {
+      "chiave": "filum.finestre.optimise_stitch_order",
+      "schermate": [
+        "finestra/threads"
+      ],
+      "motivo": "un solo ingresso per Ottimizza: il pulsante «Ottimizza l'ordine di cucitura» del pannello dei fili lanciava la stessa Ottimizza della barra con un altro nome; la voce del menu resta, con il nome della barra e senza suggerimento",
+      "contratto": "rev 2315"
     }
   ],
   "_nota_sostituiti": "Strumenti di Filum sostituiti dallo strumento di un modulo (registerDrawingTool con replaces; NOVAstitch, «Dividi e dirigi», Signor Poletti, 05/12). Contano solo quando lo strumento che sostituisce è registrato; senza, il giro confronta tutto come prima. Allora: la schermata strumento/<strumento> non è più dovuta (il giro la visita a parte, come modulo/<modulo>/strumento/<strumento>, per i.1 e i.4); la lettera del tasto non è più richiesta sulle schermate_tasto (ora è dello strumento del modulo, marcata, e non conta come scritta di Filum); nei menu il posto della voce tolta resta saltato davanti alla voce di Filum che la seguiva («prima», la sua chiave: il giro la legge nella lingua del giro), così i sottomenu dopo tengono il numero del riferimento. Le scritte delle voci tolte sono nell'elenco «tolte» (ancora_usata). Le funzioni sono in tolte.mjs (withoutReplaced, menuGaps).",

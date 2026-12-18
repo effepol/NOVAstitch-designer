@@ -3,14 +3,13 @@
 // chart, merge similar, remove unused, sort, import / export palettes).
 
 import { ArrowDownUp, Check, ChevronDown, ChevronUp, Copy, Crosshair, Download, Link2, ListPlus, Lock, RotateCcw, Search, Trash2, Undo2, Unlock, Upload, Replace, X } from "lucide-react";
-import { SewOrder, Spool } from "../icons/stitch";
+import { Spool } from "../icons/stitch";
 import { THREAD_WEIGHTS } from "../lib/materials";
 import { weightOfThread } from "../nova/core/threadWeight";
 import { MatchButton, useMatchOptions } from "./MatchPanel";
 import { NovaSlot } from "../nova/core/Slot";
 import { quality as qualityOf, type MatchCandidate } from "../lib/threadMatch";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { optimizeOrder } from "../lib/actions";
 import {
   assignChart,
   chartLabel,
@@ -629,9 +628,7 @@ export function ThreadManager({ onClose }: { onClose: () => void }) {
             </span>
           )}
         </div>
-        <button className="btn sm" title={t("filum.finestre.reorder_objects_to_minimise_colour")} onClick={optimizeOrder}>
-          <SewOrder size={13} />{t("filum.finestre.optimise_stitch_order")}
-        </button>
+        {/* NOVAstitch (module 0, rev 2315): «Optimise stitch order» is gone from here, Optimise has one way in (the bar, and the menu) */}
         <button className="btn sm ghost" title={t("filum.finestre.list_threads_in_the_order")} onClick={sortBySewOrder}>
           <ArrowDownUp size={13} />{t("filum.finestre.sort_by_sew_order")}
         </button>
