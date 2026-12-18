@@ -446,6 +446,7 @@ fn generate_plain(obj: &Object, fabric: &FabricProfile, near: Option<Point>) -> 
                             }
                         }
                     }
+                    let drawn_first = pts[0];
                     // start applies to the first sub-path, end to the last
                     // NOVAstitch («b parte 3»): a closed path with the user's start begins exactly there
                     let pts = match (sp.closed, k, obj.start) {
@@ -455,6 +456,14 @@ fn generate_plain(obj: &Object, fabric: &FabricProfile, near: Option<Point>) -> 
                     let mut s = match (&p.zigzag, &p.stem, &p.motif) {
                         (Some(z), _, _) => running::zigzag_stitch(&pts, z.spacing, z.width, z.pull_comp, z.angle, p.tolerance, sp.closed),
                         (None, Some(st), _) => decor::stem(&pts, p.length, st.width),
+                        // NOVAstitch (module 0, contract rev 2299): a motif is laid along the line as drawn,
+                        // on the side it was drawn on, and sewn backwards when the line is
+                        (None, None, Some(m)) if !sp.closed && pts[0] != drawn_first => {
+                            let drawn: Vec<Point> = pts.iter().rev().copied().collect();
+                            let mut s = decor::motif(&drawn, m.kind, m.size, p.length);
+                            s.reverse();
+                            s
+                        }
                         (None, None, Some(m)) => decor::motif(&pts, m.kind, m.size, p.length),
                         _ => running::running_stitch_with(&pts, &len, p.tolerance, k as u64),
                     };
@@ -577,6 +586,27 @@ mod tests {
         assert!(a.dist(pt(20.0, 0.0)) < 1e-6, "starts at the end nearest the start point");
         let (_, b) = first_last(&generate(&obj(line, st, None, Some([1.0, 0.0])), &Fabric::Cotton.profile()));
         assert!(b.dist(pt(0.0, 0.0)) < 1e-6, "ends at the end nearest the end point");
+    }
+
+    // NOVAstitch (module 0, contract rev 2299): a motif stays on the side of the line it was drawn on,
+    // whichever way the line is sewn (b, test per tipo «motivi al contrario»: scallop, loop and cross
+    // went over to the other side)
+    #[test]
+    fn a_motif_sewn_the_other_way_stays_on_its_side() {
+        let line = vec![SubPath::polyline(&[pt(0.0, 0.0), pt(30.0, 0.0)], false)];
+        let f = Fabric::Cotton.profile();
+        let pts = |runs: Vec<Run>| -> Vec<Point> { runs.into_iter().flatten().map(|q| q.0).collect() };
+        for kind in [MotifKind::Wave, MotifKind::Zigzag, MotifKind::Scallop, MotifKind::Loop, MotifKind::Diamond, MotifKind::Cross] {
+            let st = StitchParams::Running(RunningParams { motif: Some(MotifParams { kind, size: 4.0 }), ..Default::default() });
+            let fwd = pts(generate(&obj(line.clone(), st.clone(), None, None), &f));
+            let mut want = fwd.clone();
+            want.reverse();
+            // from the far end: the engine's hint (the line before ended there) or the user's start
+            for back in [pts(generate_with(&obj(line.clone(), st.clone(), None, None), &f, Some(pt(30.0, 0.0)))), pts(generate(&obj(line.clone(), st.clone(), Some([30.0, 0.0]), None), &f))] {
+                assert_eq!(back.len(), want.len(), "{kind:?}");
+                assert!(back.iter().zip(&want).all(|(a, b)| a.dist(*b) < 1e-9), "{kind:?}: the same stitches, sewn the other way");
+            }
+        }
     }
 
     #[test]
