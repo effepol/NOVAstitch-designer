@@ -1047,7 +1047,10 @@ function objectsOf<T extends DesignObject>(
         // ripple or motif copied (bandiera 18: every passage of 2.0 mm was 3.83 mm in sight over the field)
         stitch: passageStitch(doc.objects),
         paths: [{ closed: false, nodes: nodes.map((p) => ({ p })) }],
-        start: undefined,
+        // defect 3 (rev 2300): a passage whose first node (the exit on the row) went starts at its new first node, given
+        // as its S: without one the engine starts a running object at the end nearest the thread (assemble.rs
+        // starts_near), often its last node, and sewed it back (diagnosis rev 2298: 29 of 96 passages on 01)
+        start: s.type === "passage" && nodes !== s.line ? nodes[0] : undefined,
         end: undefined,
         // a passage is no column's end: no tie, trim or stop of the column it is copied from (0: forceLock made a
         // tie in the middle of the route)
