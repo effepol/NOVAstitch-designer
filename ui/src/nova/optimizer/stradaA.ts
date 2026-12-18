@@ -218,6 +218,10 @@ const FILO = 0.2; // mm: a sewn column covers its outline and the thread's thick
 const W = { trim: 1e5, jump: 1e3, sight: 100, sparse: 50, over: 1e7 };
 /** Rev 2093: under this length (mm) a piece over a column already sewn stays straight stitch (within OVER). */
 const SPARSE_MIN = 1;
+/** Rev 2327 (cause 1): the judge's samples along a move at most this far apart (mm), at least 5 a move. A technical
+ *  constant, not a parameter: the resolution of the part covered (up to 2.5 mm the 5 samples of before, so short moves
+ *  are read as before); finer costs time in every walk. */
+const COVER_STEP = 0.5;
 const REPAIR_BASE = 400; // walks judged at most per round by the repair (a number, never a time: rev 1995)
 /**
  * Under a fill sewn after it, a passage counts as covered only at least this far inside the fill's outline (mm).
@@ -255,6 +259,8 @@ interface Conn {
   u: number; v: number; w: number; key: string; pl: Vec2[];
   kind: "trim" | "same" | "covered" | "sight" | "overNo" | "overOk" | "sparse";
   cost: number; cov: number[][] | null; gap?: boolean; id: number;
+  /** Rev 2327: the length of its samples nothing covers (in sight); absent when every sample is covered. */
+  bare?: number;
   /** Rev 2193–2194 (case 20): a way along the thread's own line, sewn by the engine in the line's holes (Object.along):
    *  the line, where the way joins and leaves it, and its length off the line (in sight). */
   on?: { line: string; from: Vec2; to: Vec2; vis: number };
@@ -264,6 +270,8 @@ interface Conn {
 type Edge = Seg | Conn;
 interface Item {
   e: Edge; from: number; to: number; line: Vec2[];
+  /** Rev 2327: the length of its samples over a cover sewn before it (over the sewing); the walk's own. */
+  underLen?: number;
   kind: string; hidden?: boolean; exit?: Vec2; key?: string; w: number; sid?: number; col?: string; cov?: number[][] | null;
   /** Rev 2093: the pieces of this move sewn sparse over a column already sewn, in the move's order: the column and the
    *  two points on the line the judge read (the exit and entry rails in place of its ends), set by the judge. */
@@ -540,7 +548,7 @@ export const candidateLess = (a: readonly number[], b: readonly number[]): boole
 
 /** A move's kind and price in a round, from the late moves the round before found (LATE: «key» late, «l:key» over the
  *  sewing beyond OVER, «r:key» sewn sparse, «o:key» against the order rule). */
-export function priceMove(b: { key: string; w: number; cov: unknown; trim?: boolean; spare?: boolean; inner?: number; on?: { vis: number } }, LATE: ReadonlySet<string>, OVER: number): { kind: Conn["kind"]; cost: number } {
+export function priceMove(b: { key: string; w: number; cov: unknown; trim?: boolean; spare?: boolean; inner?: number; on?: { vis: number }; bare?: number }, LATE: ReadonlySet<string>, OVER: number): { kind: Conn["kind"]; cost: number } {
   // rev 2224: a spare trim between two parts of the group, cheaper than thread in sight
   if (b.spare) return { kind: "trim", cost: W.sight / 2 + b.w + (b.inner ?? 0) };
   // rev 2186: a move into a fill after a piece that lies on it (the order rule broken in a round before) costs a trim:
@@ -559,7 +567,10 @@ export function priceMove(b: { key: string; w: number; cov: unknown; trim?: bool
   // (0's Object.along), the line sewn after it or before it: in the line it is hidden (1 per mm); its stretches off the line are thread in sight,
   // W.sight per mm as the criterion counts them (before: W.sight once for the whole way, every mm at 1, so two
   // diagonals that shorten the way under the line won over two short verticals)
-  if (ok && b.on) { const vis = Math.min(b.on.vis, b.w); return { kind: "covered", cost: W.sight * vis + (b.w - vis) + inner }; }
+  if (ok && b.on && !b.bare) { const vis = Math.min(b.on.vis, b.w); return { kind: "covered", cost: W.sight * vis + (b.w - vis) + inner }; }
+  // rev 2327 (cause 1): a move covered in part, its samples nothing covers (`bare`) in sight, W.sight per mm, never more
+  // than the same move all in sight (W.sight once, as a move in sight is priced here)
+  if (ok && (b.on || b.bare)) { const vis = Math.min((b.on?.vis ?? 0) + (b.bare ?? 0), b.w); return { kind: "covered", cost: Math.min(W.sight * vis + (b.w - vis), W.sight + b.w) + inner }; }
   return { kind: ok ? "covered" : "sight", cost: (ok ? b.w : W.sight + b.w) + inner };
 }
 
@@ -935,17 +946,27 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     for (let x = cx - 1; x <= cx + 1; x++) for (let y = cy - 1; y <= cy + 1; y++) for (const { k, c } of g.get(ck(x, y)) ?? []) if (d2(c, q) <= JOINT) out.push(k);
     return out;
   };
-  /** For each sample along a→b, the column pieces that would cover it (null if one is not covered). */
+  /**
+   * For each sample along a→b, the column pieces that would cover it. Rev 2327 (cause 1): a sample nothing covers is an
+   * empty list, its share of the length in sight (`bareLen`), as the metro counts it stretch by stretch; null only when
+   * no sample is covered (before: null as soon as one was not, the whole move in sight). Samples every 0.5 mm at most,
+   * at least 5 (up to 2.5 mm the same 5 as before).
+   */
   // rev 2222 (strada P): the parts of a move (covers' points) that go along the rung of a column they lie on, by piece
   const alongPart = new WeakMap<number[], Set<number>>();
+  /** Rev 2327: the length of a move's samples nothing covers (in sight), by its cover list. */
+  const bareOf = new WeakMap<number[][], number>();
+  const bareLen = (c: number[][] | null | undefined) => (c ? (bareOf.get(c) ?? 0) : 0);
   const alongCos = p.along ? Math.cos((p.along.angle * Math.PI) / 180) : 1;
   const alongHere = (s: Sat, a: Vec2, b: Vec2, q: Vec2) => {
     const l = d2(a, b), r = l > 1e-6 ? rungAt(s, q) : null;
     return !!r && Math.abs(((b[0] - a[0]) * r[0] + (b[1] - a[1]) * r[1]) / l) >= alongCos - 1e-9;
   };
-  const covers = (a: Vec2, b: Vec2): number[][] | null => {
-    const out: number[][] = [];
-    for (let t = 0.1; t < 0.95; t += 0.2) {
+  const coversAll = (a: Vec2, b: Vec2): number[][] => {
+    const out: number[][] = [], L = d2(a, b), n = Math.max(5, Math.ceil(L / COVER_STEP - 1e-9));
+    let bare = 0;
+    for (let k = 0, t = 0.1; k < n; k++, t += 0.2) {
+      if (n !== 5) t = (k + 0.5) / n;
       const q: Vec2 = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
       const c: number[] = [];
       let al: Set<number> | null = null;
@@ -958,12 +979,14 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         if (p.along && !s.rings && alongHere(s, a, b, q)) (al ??= new Set()).add(k);
       }
       if (later.length && laterAt(q)) c.push(ALWAYS);
-      if (!c.length) return null;
+      if (!c.length) bare += L / n;
       if (al) alongPart.set(c, al);
       out.push(c);
     }
+    bareOf.set(out, bare);
     return out;
   };
+  const covers = (a: Vec2, b: Vec2): number[][] | null => { const c = coversAll(a, b); return c.some((x) => x.length) ? c : null; };
   // what a point lies on does not change from walk to walk: the outlines it is in (or on, within 0.05 mm), the piece
   // nearest it and the pieces within JOINT, kept per point (the judge samples the same moves in every walk)
   const geoCache = new Map<string, { i: number; k: number; joint: number[] }[]>();
@@ -1293,7 +1316,12 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         // the line; the thread's own line covers it if sewn after it (the stretches off it, within TRIM, as any move)
         let cov: number[][] | null = [];
         if (own) cov = [[own.sid]];
-        else for (let i = 1; i < pl.length && cov; i++) { const c = covers(pl[i - 1], pl[i]); cov = c ? [...cov, ...c] : null; }
+        else {
+          // rev 2327: piece by piece, the samples nothing covers in sight; null only when none is covered
+          let bare = 0;
+          for (let i = 1; i < pl.length; i++) { const c = coversAll(pl[i - 1], pl[i]); bare += bareLen(c); cov = [...cov, ...c]; }
+          if (!cov.some((x) => x.length)) cov = null; else bareOf.set(cov, bare);
+        }
         const u = Math.min(A.j, B.j), v = Math.max(A.j, B.j), inner = (A.inner ?? 0) + (B.inner ?? 0);
         const tag = (X: At) => (X.from ? `@${X.s.toFixed(2)}` : "");
         baseConns.push({ u, v, w, key: keyOf(u, v) + (A.from || B.from ? (u === A.j ? tag(A) + tag(B) : tag(B) + tag(A)) : ""), pl: u === A.j ? pl : [...pl].reverse(), cov, ...(A.from || B.from ? { inner } : {}), ...(own ? { seen: true, on: { line: own.id, from: u === A.j ? A.e : B.e, to: u === A.j ? B.e : A.e, vis } } : {}) });
@@ -1327,7 +1355,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   if (below.size) for (const c of baseConns) for (const [h, nd] of [[c.u, c.v], [c.v, c.u]]) if (hubOfSid.size && hubs.some((f) => f.h === h)) (hubMoves.get(`${h}:${nd}`) ?? hubMoves.set(`${h}:${nd}`, []).get(`${h}:${nd}`)!).push(c.key);
   timing.moves = Date.now() - t1;
 
-  const priced = (LATE: Set<string>): Conn[] => baseConns.map((b): Conn => ({ ...b, id: b.id!, ...priceMove(b, LATE, OVER) }));
+  const priced = (LATE: Set<string>): Conn[] => baseConns.map((b): Conn => { const bare = bareLen(b.cov); return { ...b, id: b.id!, ...(bare > 0 ? { bare } : {}), ...priceMove(bare > 0 ? { ...b, bare } : b, LATE, OVER) }; });
 
   // --- judging a walk: which pass sews each piece; the late moves --------------------------------------
   // the columns under each stretch of a move, found once (the Architect, after rev 1928): a walk only asks whether
@@ -1474,7 +1502,16 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     // line or after it: never under
     // rev 2222 (strada P): a part over a piece sewn before is not under when the move goes along that piece's rung there
     const partOk = (c: number[], t: number) => c.some((sid) => (sewnAt.get(sid) ?? -1) > t) || (!!p.along && c.some((sid) => alongPart.get(c)?.has(sid) && (sewnAt.get(sid) ?? -1) <= t));
-    route.forEach((e, t) => { if (e.kind !== "satin" && e.cov && !(e.e as Conn).on && !e.cov.every((c) => partOk(c, t))) under.add(e.key!); });
+    // rev 2327 (cause 1): sample by sample; the samples over a cover sewn before (`underLen`) over the sewing, the ones
+    // under a cover sewn after covered, the ones nothing covers in sight (Conn.bare)
+    route.forEach((e, t) => {
+      if (e.kind === "satin") return;
+      e.underLen = undefined;
+      if (!e.cov || (e.e as Conn).on) return;
+      let nu = 0;
+      for (const c of e.cov) if (c.length && !partOk(c, t)) nu++;
+      if (nu) { under.add(e.key!); e.underLen = (e.w * nu) / e.cov.length; }
+    });
     // over columns already sewn, piece by piece (Signor Poletti, after rev 1927): every continuous piece within OVER,
     // closed at the first point not over a sewn column; a piece longer than that makes every move in it late. The
     // short pieces at the two ends of a move (the thread's thickness around the column it leaves or meets) are pieces
@@ -1997,6 +2034,14 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     // rev 2193–2194: a way along the thread's own line counts its stretches off the line in sight
     const onVis = by("covered").reduce((t, e) => t + Math.min((e.e as Conn).on?.vis ?? 0, e.w), 0);
     if (onVis > 0) (tot.sightLen += onVis), (tot.coveredLen -= onVis);
+    // rev 2327 (cause 1): the samples of a covered move (or one over the sewing) that nothing covers, in sight
+    // and of one over the sewing only its samples over a cover sewn before; the rest covered
+    const bareVis = (k: string) => by(k).reduce((t, e) => t + Math.min((e.e as Conn).bare ?? 0, e.w - (k === "covered" ? Math.min((e.e as Conn).on?.vis ?? 0, e.w) : 0)), 0);
+    const bc = bareVis("covered"), bo = bareVis("overOk");
+    if (bc > 0) (tot.sightLen += bc), (tot.coveredLen -= bc);
+    if (bo > 0) (tot.sightLen += bo), (tot.overOkLen -= bo);
+    const laterCov = by("overOk").reduce((t, e) => t + Math.max(0, e.w - Math.min((e.e as Conn).bare ?? 0, e.w) - (e.underLen ?? e.w)), 0);
+    if (laterCov > 1e-9) (tot.overOkLen -= laterCov), (tot.coveredLen += laterCov);
     const empty = tot.sightLen + tot.sparseLen + tot.overOkLen + tot.coveredLen + tot.hidden + sum(by("trim"));
     return { route, late, long: [...long], sparse: [...sparse], orderKeys: [...orderKeys], tot: { ...tot, empty }, S, E: Eend, bestTry };
   };
