@@ -101,7 +101,15 @@ export function registerFormeUi(): () => void {
       run: () => now().select(swapCommander(now().doc, now().selection)),
     }),
     registerCanvasLayer({ id: "m.forme.roles", module: "m", z: "over", draw: drawRoles, visible: () => now().tool === "select" && unitsOf(now().doc, now().selection).length > 1 }),
-    registerShapeBoolean({ id: "m.forme", module: "m", run: (op) => shapeOp(op) }),
+    // rev 2332: Object ▸ Combine shapes and the Shape Builder's buttons with the bar's names, tips and rule
+    registerShapeBoolean({
+      id: "m.forme",
+      module: "m",
+      run: (op) => shapeOp(op),
+      label: (op) => t(`m.forme.${op}`),
+      tip: (op) => t(`m.forme.tip.${op}`),
+      off: (op) => shapeOpOff(now().doc, now().selection, op),
+    }),
   ];
   return () => offs.forEach((off) => off());
 }

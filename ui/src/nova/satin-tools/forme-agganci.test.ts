@@ -1,8 +1,8 @@
 // Operazioni fra forme (rev 2276): the two hooks module m adds to Filum, under module 0's conditions.
-//   1) nothing registered: the selection bar (Bars.tsx) and combineShapes (lib/arrange.ts) stay as Filum
-//      (same markup, same result);
+//   1) nothing registered: the selection bar (Bars.tsx) stays as Filum (same markup); combineShapes
+//      (lib/arrange.ts) changes nothing and says so with one message — Filum's own operation is gone (rev 2332);
 //   2) register, then unregister: back as before;
-//   3) the hook is asked before any selection or history change; «not mine» (false) leaves Filum's path;
+//   3) the hook is asked before any selection or history change; «not mine» (false): nothing changes, one message;
 //   4) registerShapeBoolean is a single holder: a second one fails naming the first;
 //   5) a selection button whose run fails: the error stays in the module (0's review of #463, note 1);
 //   6) an operation that fails once it is module m's: true (Filum does not start over a half change), the design
@@ -74,7 +74,8 @@ async function main(): Promise<void> {
     start();
     await combineShapes(op);
     filumOut[op] = result();
-    check(st().doc.objects.length === 1 && st().past.length === 1, `1: ${op} — Filum's result (one new shape, one undo step)`);
+    const said = (st() as unknown as { toasts: unknown[] }).toasts.length;
+    check(st().doc.objects.length === 2 && st().past.length === 0 && said === 1, `1: ${op} — nothing changes, one message (rev 2332: Filum's own operation removed)`);
   }
 
   // ------------------------------------------------------------------ 2) register, then unregister
@@ -105,7 +106,7 @@ async function main(): Promise<void> {
   for (const op of ["unite", "minusFront", "intersect", "exclude"] as const) {
     start();
     await combineShapes(op);
-    check(result() === filumOut[op], `3: «not mine» (false): ${op} is Filum's, unchanged`);
+    check(result() === filumOut[op], `3: «not mine» (false): ${op} changes nothing, as with nothing registered`);
   }
 
   // 4) a single holder
@@ -121,7 +122,7 @@ async function main(): Promise<void> {
   for (const op of ["unite", "minusFront", "intersect", "exclude"] as const) {
     start();
     await combineShapes(op);
-    check(result() === filumOut[op], `2: unregistered: ${op} is Filum's again`);
+    check(result() === filumOut[op], `2: unregistered: ${op} changes nothing again`);
   }
   start();
   check(bar() === filumBar, "2: unregistered: the selection bar is Filum's again");

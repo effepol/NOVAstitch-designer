@@ -60,7 +60,7 @@ import { chooseThreadList } from "./ThreadListDialog";
 import { lastChart } from "./ThreadPicker";
 import { compoundSelection, joinSelection, releaseSelection } from "../lib/pathActions";
 import { averageSelectedNodes } from "../lib/nodeActions";
-import { drawingTools, isReplaced, menuItems, type DrawingToolEntry } from "../nova/core/registry";
+import { drawingTools, isReplaced, menuItems, shapeBooleanLook, type DrawingToolEntry } from "../nova/core/registry";
 import { printSheet } from "../nova/core/print";
 import { showLetteringSection } from "../nova/core/letteringMenu";
 import { selectedTextGroup, textOnPath } from "../lib/textOps";
@@ -317,10 +317,12 @@ export function buildMenus(): Record<string, MenuItem[]> {
         label: t("filum.menu.combine_shapes"),
         icon: Combine,
         sub: [
-          { label: t("filum.menu.unite"), run: () => combineShapes("unite"), disabled: !many },
-          { label: t("filum.menu.minus_front"), run: () => combineShapes("minusFront"), disabled: !many },
-          { label: t("filum.menu.intersect"), run: () => combineShapes("intersect"), disabled: !many },
-          { label: t("filum.menu.exclude"), run: () => combineShapes("exclude"), disabled: !many },
+          // NOVAstitch (module m, rev 2332): module m's operations, with the selection bar's names and rule (off: why)
+          ...(["unite", "minusFront", "intersect", "exclude"] as const).map((op) => {
+            const look = shapeBooleanLook(op);
+            const filum = { unite: () => t("filum.menu.unite"), minusFront: () => t("filum.menu.minus_front"), intersect: () => t("filum.menu.intersect"), exclude: () => t("filum.menu.exclude") }[op];
+            return { label: look?.label ?? filum(), run: () => void combineShapes(op), disabled: !look || look.off !== null, hint: look?.off ?? undefined };
+          }),
           "-",
           // NOVAstitch (03/12): the same rule as the Shape Builder bar (two or more selected closed fills)
           { label: t("filum.menu.divide_into_regions"), icon: SquareSplitHorizontal, run: () => void divideSelection(), disabled: builderTargets().length < 2 },
