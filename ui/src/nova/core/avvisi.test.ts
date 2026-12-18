@@ -269,7 +269,8 @@ void (async () => {
   check((await askApplyAnyway("no window")) === false && toasts15.join() === "no window", "n.15 with no window to show it in: r's message as a toast, «Leave as it is»");
   useStore.setState({ toast: keepToast } as never);
   const inst = src("nova", "optimizer", "install.ts");
-  check(inst.includes('if (aside.red) useStore.getState().toast(stradaAText(report), "info");') && inst.includes("else void askApplyAnyway(stradaAText(report)).then((yes) => yes && applyAnyway());"), "n.15 r: the window only when left as it is without a red; «Apply anyway» is r's applyAnyway (one Undo step)");
+  // rev 2251 (Signor Poletti): r no longer opens the window: left as it is, always «Nessun miglioramento trovato»
+  check(!inst.includes("askApplyAnyway(") && !inst.includes("applyAnyway"), "n.15 r (rev 2251): no «Apply anyway» window from r any more");
 
   // n.16 (contract rev 2197): it improves nothing («same»): no «Apply anyway» window, a plain notice
   check(I["core.anyway.none"] === "Nessun miglioramento trovato" && E["core.anyway.none"] === "No improvement found", "n.16 «Nessun miglioramento trovato» / «No improvement found»");
@@ -289,7 +290,7 @@ void (async () => {
   useStore.setState({ toast: keepToast } as never);
   setAnywayOpener(null);
   setProgressOpener(null);
-  check(inst.includes('else if (report.verdict.why === "same") void tellNoImprovement();') && inst.indexOf("tellNoImprovement();") < inst.indexOf("else void askApplyAnyway"), "n.16 r: «same» goes to the notice before the window");
+  check(inst.includes("void tellNoImprovement();") && !inst.includes('report.verdict.why === "same"'), "n.16 r (rev 2251): left as it is for any reason («same», worse, red) goes to the notice");
 
   done("avviso prima di «Ottimizza disegno» (rev 1949/1968/1971)");
 })();
