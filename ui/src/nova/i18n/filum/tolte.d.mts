@@ -8,6 +8,8 @@ export interface Tolta {
   prima?: string;
   /** Una chiave che Filum usa ancora altrove: resta nel catalogo; la sua scritta manca solo dalle schermate elencate. */
   ancora_usata?: boolean;
+  /** NOVAstitch: a composite key out of the catalogue whose text counts only on the screens listed (rev 2303). */
+  solo_schermate?: boolean;
   motivo: string;
   contratto: string;
 }

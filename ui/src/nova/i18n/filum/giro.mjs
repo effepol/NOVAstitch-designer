@@ -362,16 +362,16 @@ async function tour(browser, url, locale, shots) {
     await settle(900);
     await recordWithTabs(id, DIALOG);
   };
-  for (const d of dialogs) await dialog(`finestra/${d}`, () => store((s, d) => s.setDialog(d), d));
   // NOVAstitch (17/12): a whole screen removed («tolte», { schermata }: the «Digitizer» tab) is not visited
   const goneScreens = new Set(json("eccezioni-i3.json").tolte.filter((t) => t.schermata).map((t) => t.schermata));
+  // NOVAstitch (rev 2303): nor a removed window (the Route window of the Ink/Stitch routing tools)
+  for (const d of dialogs) if (!goneScreens.has(`finestra/${d}`)) await dialog(`finestra/${d}`, () => store((s, d) => s.setDialog(d), d));
   for (const tab of ["appearance", "canvas", "export", "threads", "digitizer", "downloads", "files", "keys"])
     if (!goneScreens.has(`finestra/settings/${tab}`)) await dialog(`finestra/settings/${tab}`, () => store((s, tab) => s.openSettings(tab), tab));
   for (const id of ["fillToSatin", "fillToStroke", "satinToStroke", "satinToRails", "zigzagToSatin", "patternSatin", "breakApart", "dedupe", "connectLines"])
     await dialog(`finestra/convert/${id}`, () => call("/src/components/ConvertTools.tsx", "openConvert", id));
   for (const id of ["corners", "pucker", "zigzag", "roughen", "twist", "warp", "simplify", "smooth", "anchors"])
     await dialog(`finestra/effects/${id}`, () => call("/src/components/ShapeEffects.tsx", "openEffect", id));
-  for (const tab of ["running", "satin", "jumps"]) await dialog(`finestra/route/${tab}`, () => call("/src/components/RouteDialog.tsx", "openRoute", tab));
   await reset();
 
   await context.close();

@@ -451,8 +451,24 @@ function enterColumns(doc: StitchDocument, groupId: string): { asIs: DesignObjec
   const pieces = g.pieceIds.map((id) => byId.get(id)!).filter((o) => o.stitch.type === "satin");
   const visits = pieces.filter((o) => o.visitOf);
   if (!visits.length) return { asIs: pieces };
-  const p = groupPlan(doc, g);
-  if (!p || p.blocked.length) return null;
+  // rev 2322: the program's start and end follow the group's neighbours (autoEnds), and with them the order and the
+  // T's at the branches, so the pieces themselves: an object drawn before or after the group since Enter makes other
+  // columns. The recipe is tried in the design as it is (the group made again where it stands), then in the group
+  // alone (as Enter made it with no neighbours, the brother's case); the first whose columns are the visits' wins.
+  const ids = new Set(groupIds(g));
+  const alone: StitchDocument = { ...doc, objects: doc.objects.filter((o) => ids.has(o.id)) };
+  for (const where of [doc, alone]) {
+    const p = groupPlan(where, g);
+    if (!p || p.blocked.length) continue;
+    const found = enterIds(p, g, visits);
+    if (!found) continue;
+    return { g, plan: where === doc ? p : { ...p, doc: inPlace(doc, g, p.doc) }, made: found.made, ids: found.ids };
+  }
+  return null;
+}
+
+/** The plan's columns with Enter's ids, from the visits (columnsOf), or null when they are not the visits' columns. */
+function enterIds(p: SplitPlan, g: SplitGroup, visits: DesignObject[]): { made: DesignObject[]; ids: Map<string, string> } | null {
   const made = p.doc.objects.filter((o) => o.stitch.type === "satin" && (p.doc.nova?.splitGroups ?? []).some((x) => x.id === g.id && x.pieceIds.includes(o.id)));
   // the id of each column at Enter, from its visits (each carries its column's rails, rev 1908-1911): by the same
   // rails; else by the column's name (the recipe's own); else by place (the visit whose rails lie nearest)
@@ -483,7 +499,16 @@ function enterColumns(doc: StitchDocument, groupId: string): { asIs: DesignObjec
   })();
   const ids = made.map(idOf);
   if (ids.some((id) => !id) || new Set(ids).size !== ids.length || new Set(visits.map((v) => v.visitOf)).size !== ids.length) return null;
-  return { g, plan: p, made, ids: new Map(made.map((o, k) => [o.id, ids[k]!])) };
+  return { made, ids: new Map(made.map((o, k) => [o.id, ids[k]!])) };
+}
+
+/** `doc` with the group's objects and record as `made` (a plan of the group alone) has them, in the group's place. */
+function inPlace(doc: StitchDocument, g: SplitGroup, made: StitchDocument): StitchDocument {
+  const ids = new Set(groupIds(g));
+  const at = doc.objects.findIndex((o) => ids.has(o.id));
+  const before = doc.objects.slice(0, at).filter((o) => !ids.has(o.id));
+  const after = doc.objects.slice(at).filter((o) => !ids.has(o.id));
+  return { ...doc, objects: [...before, ...made.objects, ...after], nova: { ...doc.nova!, splitGroups: made.nova?.splitGroups ?? [] } };
 }
 
 /**

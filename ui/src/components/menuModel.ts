@@ -12,8 +12,8 @@
 //   Tools    the drawing and editing tools
 //   Help
 
-import { AlignCenterHorizontal, ArrowDownUp, Clipboard, SquareSplitHorizontal, ArrowRightLeft, Blend, ClipboardPaste, Combine, Copy, CopyPlus, Eye, EyeOff, FileCode, FileDown, FilePlus, FlipHorizontal2, FlipVertical2, Flower2, FolderOpen, Grid2x2Check, Group, ImagePlus, Import, Link2, Lock, LockOpen, Printer, Redo2, RotateCw, Route, Ruler, Scissors, Settings, Spline, Trash2, Undo2, Ungroup, Unlink, Wand2, ZoomIn, ZoomOut, type LucideIcon } from "lucide-react";
-import { Applique, Basting, Rebuild, StitchAngle, Cutwork, DensityMap, GradientTool, Hoop, Jump, Knockdown, PatchBorder, SewOrder, Spool, StitchCross, StitchRunning, StitchSatin } from "../icons/stitch";
+import { AlignCenterHorizontal, ArrowDownUp, Clipboard, SquareSplitHorizontal, ArrowRightLeft, Blend, ClipboardPaste, Combine, Copy, CopyPlus, Eye, EyeOff, FileCode, FileDown, FilePlus, FlipHorizontal2, FlipVertical2, Flower2, FolderOpen, Grid2x2Check, Group, ImagePlus, Import, Link2, Lock, LockOpen, Printer, Redo2, RotateCw, Ruler, Scissors, Settings, Spline, Trash2, Undo2, Ungroup, Unlink, Wand2, ZoomIn, ZoomOut, type LucideIcon } from "lucide-react";
+import { Applique, Basting, Rebuild, StitchAngle, Cutwork, DensityMap, GradientTool, Hoop, Knockdown, PatchBorder, SewOrder, Spool, StitchCross } from "../icons/stitch";
 import { TOOL_ICONS } from "../icons/toolIcons";
 import { unlinkClone } from "../lib/clones";
 import { centerInHoop, cloneSelection, exportDesign, fit, importFile, newDocument, openDocument, optimizeOrder, selectAll } from "../lib/actions";
@@ -54,7 +54,6 @@ import { useStore } from "../store";
 import type { Tool, ViewMode } from "../types";
 import { CONVERSIONS, openConvert } from "./ConvertTools";
 import { openKnockdown } from "./KnockdownDialog";
-import { openRoute } from "./RouteDialog";
 import { runCutwork } from "./CutworkPanel";
 import { EFFECTS, lineAsFillGuide, openEffect, pathCommand } from "./ShapeEffects";
 import { chooseThreadList } from "./ThreadListDialog";
@@ -350,15 +349,6 @@ export function buildMenus(): Record<string, MenuItem[]> {
           ...CONVERSIONS.map((c): MenuItem => ({ label: c.menu, hint: c.title, run: () => openConvert(c.id), disabled: !applies(c.id, selected) })),
           "-",
           { label: t("filum.menu.rebuild_shapes_from_stitches"), icon: Rebuild, run: () => s.setDialog("rebuild"), disabled: !hasSel },
-        ],
-      },
-      {
-        label: t("filum.menu.route"),
-        icon: Route,
-        sub: [
-          { label: t("filum.menu.auto_route_running_stitch"), icon: StitchRunning, run: () => openRoute("running"), disabled: !selected.some((o) => o.stitch.type === "running"), hint: t("filum.menu.also_out_and_back_redwork") },
-          { label: t("filum.menu.auto_route_satin_columns"), icon: StitchSatin, run: () => openRoute("satin"), disabled: !selected.some((o) => o.stitch.type === "satin") },
-          { label: t("filum.menu.jumps_to_running_stitch"), icon: Jump, run: () => openRoute("jumps") },
         ],
       },
       { label: t("filum.menu.cutwork_segmentation"), icon: Cutwork, run: () => runCutwork(s.selection), disabled: !selected.some((o) => o.stitch.type === "running") },

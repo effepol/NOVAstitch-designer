@@ -75,9 +75,6 @@ check(pointText([12.5, 3]) === "12.5, 3.0 mm", "…«12.5, 3.0 mm» in English, 
 check(/content = t\("filum\.pannelli\.text"\)/.test(src("lib", "textOps.ts")) && /\|\| t\("filum\.pannelli\.text"\);/.test(src("lib", "textLayout.ts")), "new lettering: the catalogue's «Text»");
 check(I["filum.pannelli.text"] === "Testo" && E["filum.pannelli.text"] === "Text", "«Testo» in Italian, «Text» in English");
 
-// --- route names
-check(/name: coreT\(redwork \? "core\.route\.redwork" : "core\.route\.routed", \{ name: first\.name \}\)/.test(src("lib", "autoRoute.ts")), "auto-route: the name from the catalogue");
-check(C.en["core.route.routed"] === "{name} (routed)" && C.en["core.route.redwork"] === "{name} (redwork)" && C.it["core.route.routed"] === "{name} (percorso automatico)", "«(percorso automatico)» in Italian, the English as before");
 
 // --- names
 check(["filum.menu.lettering", "filum.barre.lettering", "filum.pannelli.lettering"].every((k) => I[k] === "Scritte" && E[k] === "Lettering"), "Lettering: «Scritte»");

@@ -49,7 +49,6 @@ export type DialogName =
   | "crossstitch"
   | "palette"
   | "knockdown"
-  | "route"
   | "export"
   | "digitize"
   | "fonts"
