@@ -40,7 +40,7 @@ import { computeHandles, computeTextHandles, dragHandle, handleHit, reverseObjec
 import { createTextAt, selectedTextGroup, textSpec, updateText } from "../lib/textOps";
 import { members, type TextSpec } from "../lib/text";
 import type { InteractiveOverlay } from "./interactive";
-import { buildSatin, satinOutlineOf, zigzagPreview } from "../lib/satinDraw";
+import { buildSatin, satinOutlineOf } from "../lib/satinDraw";
 import {
   addPoint,
   canClose,
@@ -65,7 +65,7 @@ import {
   smoothDraft,
 } from "./penTool";
 import { extendStroke, finishStroke, isClosedStroke, ropeLength, startStroke, strokeToPath, type FreehandStroke } from "./freehand";
-import { constrainAngle, deleteNode, flattenSubPath, insertNode, nearestOnSubPath, resample, toggleSmooth } from "../lib/bezier";
+import { constrainAngle, deleteNode, insertNode, nearestOnSubPath, resample, toggleSmooth } from "../lib/bezier";
 import { defaultRunning, type Mat } from "../lib/geometry";
 import { ROTATE_CURSOR, SKEW_CURSOR, rotateZone, skewAbout, snapBox, snapTargets, unitIds, type SnapTargets } from "./transform";
 import { finishedPlan } from "../lib/cuts";
@@ -449,13 +449,13 @@ export function Canvas() {
             left: ol.left,
             right: ol.right,
             center: ol.center,
-            zig: zigzagPreview(ol.left, ol.right, ol.center, Math.max(0.4, 5 / s.view.scale)),
+            // NOVAstitch (module m, rev 2329/2332): while drawing only the line; the stitches show once it is finished
+            zig: [],
             nodes: [],
             color: threadColor,
             closing,
           };
         }
-        const len = s.toolOptions.pen.length;
         // curvature: the curve bends towards the cursor as if a point were there
         const cp = s.tool === "curve" && withCursor ? curvePreview(pd) : null;
         penOv = {
@@ -464,7 +464,8 @@ export function Canvas() {
           hover,
           active,
           color: threadColor,
-          stitches: pd.kind === "run" ? resample(flattenSubPath({ nodes: pd.nodes, closed: closing }, 0.2), len) : null,
+          // NOVAstitch (module m, rev 2329/2332): the pen and the curvature draw only the line; the stitches show once it is finished
+          stitches: null,
           drawPath: pd.kind === "run",
           closable: canClose(pd),
           closing,
