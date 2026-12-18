@@ -1670,7 +1670,8 @@ pub struct Span {
     /// between the points of one rail, whatever the column's spacing and the fabric. No underlay
     /// (`underlay` is not read), no pull compensation, a plain zigzag (also on E-stitch or random
     /// columns), long stitches split as the column's, no ties; every stitch a travel. A column
-    /// narrower than 1 mm: straight stitch on its centre. Not a visit: no `visitOf`. Missing: false.
+    /// narrower than 1 mm: straight stitch on its centre. Always at least one row, rail to rail (rev
+    /// 2325: denser down to 0.6 mm, else one row in the middle). Not a visit: no `visitOf`. Missing: false.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub sparse: bool,
 }
