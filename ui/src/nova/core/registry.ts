@@ -297,6 +297,34 @@ export const registerRailCorner = corner.add;
 /** The corner's buttons as shown, top to bottom (the lowest order last, on the bottom bar). */
 export const railCorner = (): RailCornerEntry[] => [...corner.list()].reverse();
 
+/**
+ * NOVAstitch (module m, rev 2276): a button in the selection bar (two or more objects selected: «N oggetti
+ * selezionati»), after Filum's Arrange buttons, in order (module m's shape operations). Nothing registered: the bar is
+ * Filum's.
+ */
+export interface SelectionButtonEntry extends Entry {
+  /** t() key of its text. */
+  label: string;
+  /** t() key of its tooltip (when it can be used). */
+  title?: string;
+  icon?: ComponentType<{ size?: number }>;
+  /** null: it can be used; else the reason it cannot (already a text, shown as its tooltip; the button off). */
+  enabled?: (selection: readonly string[]) => string | null;
+  run: () => void;
+}
+
+const selectionButtons = registry<SelectionButtonEntry>("Selection bar button");
+export const registerSelectionButton = selectionButtons.add;
+export const selectionBarButtons = selectionButtons.list;
+/** A selection button pressed: a module's error stays there (0's review of #463). */
+export function runSelectionButton(b: SelectionButtonEntry): void {
+  try {
+    b.run();
+  } catch (e) {
+    console.error(`nova: selection button "${b.id}" (module "${b.module}") failed`, e);
+  }
+}
+
 let activeTool: string | null = null;
 
 /** The canvas tells the registry which tool is picked: the old registered tool is left, the new one picked. */
@@ -875,3 +903,29 @@ export function showCanvasStrip(e: CanvasStripEntry): () => void {
 export const canvasStrip = (side: "top" | "bottom"): CanvasStripEntry | null => strips[side].get();
 export const takeSaveKey = saveKeyHolder.set;
 export const saveKeyTaker = saveKeyHolder.get;
+
+/**
+ * NOVAstitch (module m, rev 2276): Filum's shape booleans (Path ▸ Unite, Minus front, Intersect, Exclude and the Shape
+ * Builder's buttons, lib/arrange.ts combineShapes) to a module first. run answers true when it did the operation (Filum's
+ * own does not run), false to leave it to Filum. One holder (module m's shape operations); nothing registered: Filum's.
+ */
+export type ShapeBooleanOpName = "unite" | "minusFront" | "intersect" | "exclude";
+export interface ShapeBooleanEntry extends Entry {
+  /** run changes nothing before it has decided the operation is its own; after that it answers true even when
+   *  something goes wrong (Filum's own must not start over a change made by half; 0's review of #463). */
+  run: (op: ShapeBooleanOpName) => Promise<boolean>;
+}
+
+const shapeBooleanHolder = single<ShapeBooleanEntry>("Shape boolean");
+export const registerShapeBoolean = shapeBooleanHolder.set;
+/** Filum's combineShapes asks here first: true, a module did it. A module that fails leaves it to Filum. */
+export async function shapeBoolean(op: ShapeBooleanOpName): Promise<boolean> {
+  const e = shapeBooleanHolder.get();
+  if (!e) return false;
+  try {
+    return await e.run(op);
+  } catch (err) {
+    console.error(`nova: shape boolean "${e.id}" (module "${e.module}") failed`, err);
+    return false;
+  }
+}
