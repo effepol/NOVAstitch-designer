@@ -2685,6 +2685,489 @@
       "schermata": "finestra/settings/digitizer",
       "motivo": "l'autodigitalizzatore è fuori dal programma (codice tenuto): la scheda «Digitalizzatore» delle Preferenze non c'è più (la sua schermata: il giro non la visita, il riferimento non la chiede)",
       "contratto": "contratto rev 2153/2208; segnalazione di w, 17/12"
+    },
+    {
+      "chiave": "filum.barre.auto_route",
+      "schermate": [],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.barre.auto_route_join_the_lines",
+      "schermate": [],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.barre.auto_route_satins",
+      "schermate": [],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.barre.auto_route_satins_one_sewing",
+      "schermate": [],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.barre.options_trim_keep_order_keep",
+      "schermate": [],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.barre.redwork",
+      "schermate": [],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.barre.redwork_every_line_sewn_exactly",
+      "schermate": [],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.finestre.across_the_whole_design_select",
+      "schermate": [],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.finestre.between_the_selected_objects",
+      "schermate": [],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.finestre.conv_auto_route_joins",
+      "schermate": [],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.finestre.convert_jumps",
+      "schermate": [
+        "finestra/route/jumps"
+      ],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.finestre.every_line_is_sewn_out",
+      "schermate": [],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.finestre.jumps",
+      "schermate": [
+        "finestra/route",
+        "finestra/route/running",
+        "finestra/route/satin",
+        "finestra/route/jumps"
+      ],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.finestre.jumps_shorter_than_this_stay",
+      "schermate": [
+        "finestra/route/jumps"
+      ],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.finestre.keep_order",
+      "schermate": [
+        "finestra/route/satin"
+      ],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.finestre.keep_originals",
+      "schermate": [
+        "finestra/route/satin"
+      ],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.finestre.keep_the_order_of_the",
+      "schermate": [
+        "finestra/route/satin"
+      ],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.finestre.keep_the_original_satins_hidden",
+      "schermate": [
+        "finestra/route/satin"
+      ],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.finestre.lines_are_joined_into_as",
+      "schermate": [
+        "finestra/route",
+        "finestra/route/running"
+      ],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.finestre.longer_jumps_stay_jumps_and",
+      "schermate": [
+        "finestra/route/jumps"
+      ],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.finestre.longest",
+      "schermate": [
+        "finestra/route/jumps"
+      ],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.finestre.one_path_through_the_selected",
+      "schermate": [
+        "finestra/route",
+        "finestra/route/running",
+        "finestra/route/satin",
+        "finestra/route/jumps"
+      ],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.finestre.one_sewing_order_through_the",
+      "schermate": [],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.finestre.only_jumps_within_one_colour",
+      "schermate": [],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.finestre.out_and_back",
+      "schermate": [
+        "finestra/route",
+        "finestra/route/running"
+      ],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.finestre.redwork_every_line_sewn_twice",
+      "schermate": [],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.finestre.route",
+      "schermate": [
+        "finestra/route",
+        "finestra/route/running",
+        "finestra/route/satin",
+        "finestra/route/jumps"
+      ],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.finestre.running_lines_in_the_selection",
+      "schermate": [
+        "finestra/route/satin"
+      ],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.finestre.satin_columns",
+      "schermate": [
+        "finestra/route",
+        "finestra/route/running",
+        "finestra/route/satin",
+        "finestra/route/jumps"
+      ],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.finestre.short_jumps_between_objects_of",
+      "schermate": [
+        "finestra/route",
+        "finestra/route/running",
+        "finestra/route/satin",
+        "finestra/route/jumps"
+      ],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.finestre.shortest",
+      "schermate": [
+        "finestra/route/jumps"
+      ],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.finestre.trim_between_parts_that_do",
+      "schermate": [
+        "finestra/route/satin"
+      ],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.menu.also_out_and_back_redwork",
+      "schermate": [
+        "menu/3/6"
+      ],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.menu.auto_route_running_stitch",
+      "schermate": [
+        "menu/3/6"
+      ],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.menu.auto_route_satin_columns",
+      "schermate": [
+        "menu/3/6"
+      ],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.menu.jumps_to_running_stitch",
+      "schermate": [
+        "menu/3/6"
+      ],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.menu.route",
+      "schermate": [
+        "menu/3",
+        "menu/3/0",
+        "menu/3/3",
+        "menu/3/4",
+        "menu/3/5",
+        "menu/3/6"
+      ],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.messaggi.auto_routed",
+      "schermate": [],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.messaggi.in_parts_separate_parts",
+      "schermate": [],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.messaggi.n_routes_apart",
+      "schermate": [],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.messaggi.no_jumps",
+      "schermate": [],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.messaggi.no_jumps_between",
+      "schermate": [],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.messaggi.no_stitches_yet",
+      "schermate": [],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.messaggi.nothing_to_route",
+      "schermate": [],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.messaggi.one_path_no_jumps",
+      "schermate": [],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.messaggi.routed_lines_into_paths",
+      "schermate": [],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.messaggi.select_running_lines",
+      "schermate": [],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.messaggi.select_satin_columns",
+      "schermate": [],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.messaggi.trims_between_parts",
+      "schermate": [],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.messaggi.redwork_n_lines.one",
+      "schermate": [],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.messaggi.redwork_n_lines.other",
+      "schermate": [],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.messaggi.n_jumps_between_parts.one",
+      "schermate": [],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.messaggi.n_jumps_between_parts.other",
+      "schermate": [],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.messaggi.and_n_underpaths.one",
+      "schermate": [],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.messaggi.and_n_underpaths.other",
+      "schermate": [],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.messaggi.jumps_to_running.one",
+      "schermate": [],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.messaggi.jumps_to_running.other",
+      "schermate": [],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "schermata": "finestra/route",
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso) (la schermata intera: il giro non la visita, il riferimento non la chiede)",
+      "contratto": "rev 2303"
+    },
+    {
+      "schermata": "finestra/route/running",
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso) (la schermata intera: il giro non la visita, il riferimento non la chiede)",
+      "contratto": "rev 2303"
+    },
+    {
+      "schermata": "finestra/route/satin",
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso) (la schermata intera: il giro non la visita, il riferimento non la chiede)",
+      "contratto": "rev 2303"
+    },
+    {
+      "schermata": "finestra/route/jumps",
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso) (la schermata intera: il giro non la visita, il riferimento non la chiede)",
+      "contratto": "rev 2303"
+    },
+    {
+      "schermata": "menu/3/6",
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso) (la schermata intera: il giro non la visita, il riferimento non la chiede)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.finestre.trim",
+      "schermate": [],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso)",
+      "contratto": "rev 2303"
+    },
+    {
+      "chiave": "filum.messaggi.n_lines.one",
+      "schermate": [],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso); conteggio usato solo dai loro avvisi: \"solo_schermate\", perché il suo modello composto (^.+ lines$) toglierebbe dal giro anche scritte d'altri (nessuna schermata: gli avvisi non sono nel riferimento)",
+      "contratto": "rev 2303",
+      "solo_schermate": true
+    },
+    {
+      "chiave": "filum.messaggi.n_lines.other",
+      "schermate": [],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso); conteggio usato solo dai loro avvisi: \"solo_schermate\", perché il suo modello composto (^.+ lines$) toglierebbe dal giro anche scritte d'altri (nessuna schermata: gli avvisi non sono nel riferimento)",
+      "contratto": "rev 2303",
+      "solo_schermate": true
+    },
+    {
+      "chiave": "filum.messaggi.n_paths.one",
+      "schermate": [],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso); conteggio usato solo dai loro avvisi: \"solo_schermate\", perché il suo modello composto (^.+ lines$) toglierebbe dal giro anche scritte d'altri (nessuna schermata: gli avvisi non sono nel riferimento)",
+      "contratto": "rev 2303",
+      "solo_schermate": true
+    },
+    {
+      "chiave": "filum.messaggi.n_paths.other",
+      "schermate": [],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso); conteggio usato solo dai loro avvisi: \"solo_schermate\", perché il suo modello composto (^.+ lines$) toglierebbe dal giro anche scritte d'altri (nessuna schermata: gli avvisi non sono nel riferimento)",
+      "contratto": "rev 2303",
+      "solo_schermate": true
+    },
+    {
+      "chiave": "filum.messaggi.n_satins.one",
+      "schermate": [],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso); conteggio usato solo dai loro avvisi: \"solo_schermate\", perché il suo modello composto (^.+ lines$) toglierebbe dal giro anche scritte d'altri (nessuna schermata: gli avvisi non sono nel riferimento)",
+      "contratto": "rev 2303",
+      "solo_schermate": true
+    },
+    {
+      "chiave": "filum.messaggi.n_satins.other",
+      "schermate": [],
+      "motivo": "strumenti di percorso presi da Ink/Stitch tolti perché interferiscono con Ottimizza: Percorso automatico del punto dritto, Redwork, Percorso automatico dei satin, Salti in punto dritto (barra, menu Tracciato ▸ Percorso e la finestra Percorso); conteggio usato solo dai loro avvisi: \"solo_schermate\", perché il suo modello composto (^.+ lines$) toglierebbe dal giro anche scritte d'altri (nessuna schermata: gli avvisi non sono nel riferimento)",
+      "contratto": "rev 2303",
+      "solo_schermate": true
     }
   ],
   "_nota_sostituiti": "Strumenti di Filum sostituiti dallo strumento di un modulo (registerDrawingTool con replaces; NOVAstitch, «Dividi e dirigi», Signor Poletti, 05/12). Contano solo quando lo strumento che sostituisce è registrato; senza, il giro confronta tutto come prima. Allora: la schermata strumento/<strumento> non è più dovuta (il giro la visita a parte, come modulo/<modulo>/strumento/<strumento>, per i.1 e i.4); la lettera del tasto non è più richiesta sulle schermate_tasto (ora è dello strumento del modulo, marcata, e non conta come scritta di Filum); nei menu il posto della voce tolta resta saltato davanti alla voce di Filum che la seguiva («prima», la sua chiave: il giro la legge nella lingua del giro), così i sottomenu dopo tengono il numero del riferimento. Le scritte delle voci tolte sono nell'elenco «tolte» (ancora_usata). Le funzioni sono in tolte.mjs (withoutReplaced, menuGaps).",

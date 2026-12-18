@@ -270,7 +270,7 @@ export async function planFillToStroke(sel: DesignObject[], o: FillToStrokeOptio
   }
   if (!n) return t("filum.finestre.conv_no_centre_line");
   if (!o.keepOriginal) for (const x of cutObjs) replace[x.id] = [];
-  return { replace, select, summary: tn("filum.finestre.conv_n_line", n) + (o.output === "running" && n > 1 ? t("filum.finestre.conv_auto_route_joins") : "") };
+  return { replace, select, summary: tn("filum.finestre.conv_n_line", n) };
 }
 
 /** Ink/Stitch "Satin to stroke": a running stitch along the middle of every selected satin. */

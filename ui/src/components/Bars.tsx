@@ -1,8 +1,6 @@
-import { MoveHorizontal, Route, SlidersHorizontal } from "lucide-react";
+import { MoveHorizontal } from "lucide-react";
 import { Fabric as FabricIcon, Hoop, PullCompensation, RowSpacing, SewOrder, Spool, StitchAngle, StitchFill, StitchLength, StitchRunning, StitchSatin, Underlay } from "../icons/stitch";
 import { TOOL_ICONS } from "../icons/toolIcons";
-import { autoRouteSatins, autoRouteSelection } from "../lib/autoRoute";
-import { openRoute } from "./RouteDialog";
 import { textOnPath } from "../lib/textOps";
 import { GradientToolBar, ShapeToolBar } from "./ToolOptions";
 import { ArrangeButtons } from "./ArrangeTools";
@@ -193,32 +191,6 @@ export function ContextBar() {
               }}
             >
               {t("filum.barre.text_on_path")}
-            </button>
-            <div className="vsep" />
-          </>
-        )}
-        {sel.some((o) => o.stitch.type === "satin") && sel.every((o) => o.stitch.type === "satin" || o.stitch.type === "running") && <AutoSatinBar />}
-        {sel.every((o) => o.stitch.type === "running") && (
-          <>
-            <button
-              className="btn sm"
-              title={t("filum.barre.auto_route_join_the_lines")}
-              onClick={() => {
-                const err = autoRouteSelection();
-                if (err) useStore.getState().toast(err, "error");
-              }}
-            >
-              <Route size={13} />{t("filum.barre.auto_route")}
-            </button>
-            <button
-              className="btn sm ghost"
-              title={t("filum.barre.redwork_every_line_sewn_exactly")}
-              onClick={() => {
-                const err = autoRouteSelection(true);
-                if (err) useStore.getState().toast(err, "error");
-              }}
-            >
-              {t("filum.barre.redwork")}
             </button>
             <div className="vsep" />
           </>
@@ -464,24 +436,3 @@ function isOn(active?: () => boolean): boolean {
   }
 }
 
-/** Auto-route satin columns: the quick button (the options are in Path ▸ Route). */
-function AutoSatinBar() {
-  return (
-    <>
-      <button
-        className="btn sm"
-        title={t("filum.barre.auto_route_satins_one_sewing")}
-        onClick={() => {
-          const err = autoRouteSatins();
-          if (err) useStore.getState().toast(err, "error");
-        }}
-      >
-        <Route size={13} />{t("filum.barre.auto_route_satins")}
-      </button>
-      <button className="icon-btn" title={t("filum.barre.options_trim_keep_order_keep")} onClick={() => openRoute("satin")}>
-        <SlidersHorizontal size={14} />
-      </button>
-      <div className="vsep" />
-    </>
-  );
-}

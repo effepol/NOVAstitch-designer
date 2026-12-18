@@ -55,7 +55,6 @@ check(!/tatami: "Tatami"|cross: "Cross stitch"/.test(lt) && /const fillName = /.
 const tools = src("components", "LetteringTools.tsx");
 check(!/field\("(Name|Description|Licence|Original font)"/.test(tools) && !/label="Space"/.test(tools) && !/"ZIP archive"/.test(tools) && !/"ZIP archive"/.test(src("lib", "exportFiles.ts")), "the font card and the ZIP archive");
 check(["name", "description", "licence", "original_font", "original_font_url"].every((k) => C.it[`core.font_info.${k}`] && C.en[`core.font_info.${k}`]) && C.it["core.files.zip"] === "Archivio ZIP", "their texts in it and en");
-check(/coreT\("core\.route\.original", \{ name: o\.name \}\)/.test(src("lib", "autoRoute.ts")) && C.it["core.route.original"] === "{name} (originale)", "«(originale)»");
 check(/coreT\("core\.guide\.line_break"\)/.test(src("canvas", "handles.ts")) && C.it["core.guide.line_break"] === "Linea guida · Maiusc: spezza la curva", "the guide line's label");
 check(Object.entries(C.en).filter(([k]) => /^core\.(cutwork|gradient|font_info|files|route|guide)\./.test(k)).every(([k, v]) => C.it[k] && C.it[k] !== v || ["core.font_info.name"].includes(k) === false), "the new texts are translated");
 // the engine's own threads, in the interface
