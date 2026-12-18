@@ -12,6 +12,8 @@ import { useStore } from "../../store";
 import { t } from "../core/i18n";
 import { registerSatinToolCommands } from "./commands";
 import { registerSatinTools } from "./tools";
+import { registerCornerTool } from "./cornerTool";
+import { registerFormeUi } from "./formeUi";
 import { SplitIcon } from "./icons";
 import { editLines, SplitPanel } from "./SplitPanel";
 import { followHandEdits, newFirstUnderlay, refreshAutoEnds, remadeOldGroups, splitGroupOf } from "./group";
@@ -25,6 +27,10 @@ export function installSatinTools(): () => void {
   const offs = [
     registerSatinToolCommands(),
     registerSatinTools(),
+    // «Angoli» (rev 2267): one corner at a time, a click turns its style
+    registerCornerTool(),
+    // operazioni fra forme (rev 2268, 2276): the selection bar's buttons, A and B on the canvas, Filum's booleans
+    registerFormeUi(),
     registerPanel({ id: "m.split", module: "m", title: "m.split.panel.title", order: 70, icon: SplitIcon, render: () => createElement(SplitPanel) }),
     registerObjectDoubleClick({
       id: "m.split.editLines",

@@ -40,7 +40,7 @@ setFilumShortcuts(() => [
 ]);
 const offSource = installShortcutSource();
 const keyRows = shortcutGroups().flatMap((g) => g.rows.filter((r) => r[2] === "m").map((r) => [g.group, ...r].join("|")));
-check(keyRows.length === 3 && keyRows.includes(`Tools|W|${t("m.tool.twoRails")}|m`) && keyRows.includes(`Tools|K|${t("m.tool.split")}|m`) && keyRows.includes(`Tools|D|${t("m.tool.directions")}|m`), `W, K and D are in the shortcut list once each, with Filum's tools (${keyRows.join("; ")})`);
+check(keyRows.length === 4 && keyRows.includes(`Tools|W|${t("m.tool.twoRails")}|m`) && keyRows.includes(`Tools|K|${t("m.tool.split")}|m`) && keyRows.includes(`Tools|D|${t("m.tool.directions")}|m`) && keyRows.includes(`Tools|L|${t("m.tool.corners")}|m`), `W, K, D and L («Angoli», rev 2267) are in the shortcut list once each, with Filum's tools (${keyRows.join("; ")})`);
 offSource();
 const st = () => useStore.getState();
 const bar = shape("bar", [

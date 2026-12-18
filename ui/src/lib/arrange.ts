@@ -4,6 +4,7 @@
 // A lettering (objects sharing a text group) always acts as one unit.
 
 import { t, tn } from "../nova/i18n/filum";
+import { shapeBoolean } from "../nova/core/registry";
 import { engine } from "../engine/client";
 import { useStore } from "../store";
 import type { DesignObject, StitchDocument, StitchParams, SubPath, Vec2 } from "../types";
@@ -407,6 +408,9 @@ export type ShapeBooleanOp = "unite" | "minusFront" | "intersect" | "exclude";
  * is a plain fill in the colour of the layer it is styled on.
  */
 export async function combineShapes(op: ShapeBooleanOp) {
+  // NOVAstitch (module m, rev 2276): a module's shape operations first (nova/core/registry registerShapeBoolean);
+  // asked before anything changes, so «not mine» leaves Filum's as it is
+  if (await shapeBoolean(op)) return;
   const s = store();
   const doc = s.doc;
   const picked = doc.objects.filter((o) => s.selection.includes(o.id) && !o.locked);

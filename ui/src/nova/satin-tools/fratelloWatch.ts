@@ -75,8 +75,15 @@ export function brotherWatch(run: BrotherRunner = workerRunner(), settled?: (p: 
             if (!d || !rec || !cg || groupSignature(cur, cg) !== sig || !now.past.includes(base)) return;
             const next = withGroup(cur, rec, d.objects.filter((o) => o.group === g.id));
             tried.add(groupSignature(next, rec));
+            // the group selected (its pieces, its links) stays selected, by its new pieces
+            const had = new Set([...cg.pieceIds, ...cg.linkIds]);
+            const picked = now.selection.some((id) => had.has(id));
             // the same undo step as the making it follows
             now.setDoc(next, { history: false, keepSelection: true });
+            if (picked) {
+              const g2 = next.nova?.splitGroups?.find((x) => x.id === g.id);
+              if (g2) useStore.getState().select(reselect(now.selection, had, [...g2.pieceIds, ...g2.linkIds].filter((id) => next.objects.some((o) => o.id === id))));
+            }
           })
           .catch(() => {
             // the brother failed: today's route stays
@@ -85,4 +92,16 @@ export function brotherWatch(run: BrotherRunner = workerRunner(), settled?: (p: 
       }
     });
   });
+}
+
+/**
+ * The selection after a group was made again: the group's old ids give way to its new ones, where the first of
+ * them was; every other shape stays, in its order (the first clicked still commands, «Operazioni fra forme»).
+ */
+export function reselect(selection: readonly string[], old: ReadonlySet<string>, now: readonly string[]): string[] {
+  const at = selection.findIndex((id) => old.has(id));
+  if (at < 0) return [...selection];
+  const rest = selection.filter((id) => !old.has(id) && !now.includes(id));
+  const before = selection.slice(0, at).filter((id) => !old.has(id) && !now.includes(id)).length;
+  return [...rest.slice(0, before), ...now, ...rest.slice(before)];
 }
