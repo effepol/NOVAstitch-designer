@@ -188,7 +188,9 @@ export function buildMenus(): Record<string, MenuItem[]> {
       const id = typeof it === "string" ? undefined : toolOf.get(it);
       // NOVAstitch (05/12): a module's tool that replaced this Filum tool takes its item
       const instead = id ? tools.find((d) => d.replaces === id) : undefined;
-      out.push(instead ? own(instead) : it);
+      // NOVAstitch (module m, rev 2332): with `after` too it goes where `after` says (registry), not also in this place
+      if (!instead) out.push(it);
+      else if (!instead.after) out.push(own(instead));
       if (id) out.push(...tools.filter((d) => d.after === id).map(own));
     }
     const end = tools.filter((d) => !d.after && !d.replaces);
