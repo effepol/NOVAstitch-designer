@@ -28,7 +28,8 @@ const withFilza = catalogs.flatMap((f) => Object.entries(JSON.parse(readFileSync
 check(catalogs.length > 5 && withFilza.length === 0, `c.1 no «filza» in the ${catalogs.length} Italian catalogues (${withFilza.join(", ") || "none"})`);
 const it = JSON.parse(src("nova", "i18n", "filum", "it.json")) as Record<string, string>;
 check(it["filum.pannelli.run"] === "Punto dritto" && it["filum.finestre.converti.satinToStroke.label"] === "Satin → punto dritto", "«Filza» → «Punto dritto», «Satin → filza» → «Satin → punto dritto»");
-check(/linee a punto dritto/i.test(it["filum.finestre.running_lines_in_the_selection"]), "«linee in filza» → «linee a punto dritto»");
+// NOVAstitch: the Route window's line went with the routing tools (rev 2303); the same words in the conversions' summary
+check(/linee a punto dritto/i.test(it["filum.finestre.conv_n_running_line.other"]), "«linee in filza» → «linee a punto dritto»");
 const o = origine as Record<string, { testo: string }>;
 check(["filum.pannelli.run", "filum.barre.run", "filum.digitalizza.running"].every((k) => (enF as Record<string, string>)[k] === o[k].testo), "English unchanged («Run», «Running»…)");
 
