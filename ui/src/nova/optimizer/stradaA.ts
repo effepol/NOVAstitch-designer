@@ -21,7 +21,7 @@
 // The route comes out in the study's format (Route), and postman.ts makes it visits and passages.
 
 import { FLAG, type DesignObject, type PlanData, type StitchDocument, type Vec2 } from "../../types";
-import { COVER_TRIES, coverTests, measurePlan, type PlanMeasure } from "./planMeasure";
+import { COVER_TRIES, coverTests, measurePlan, triesInSight, type PlanMeasure } from "./planMeasure";
 import { Graph, minWeightMatching } from "./blossom";
 import { linksOf, machineOf, overMaxOf, paramsOf } from "./doc";
 import { lettersMaps } from "../font-creator/letterMap";
@@ -1069,11 +1069,11 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     for (const [a, b] of passageStitches(l, RUN)) {
       const L = d2(a, b);
       if (L < 1e-9) continue;
-      for (const t of COVER_TRIES) {
+      vis += triesInSight(a, b, (_q, t) => {
         const c = covers(a, b, [t]);
         if (c) cov.push(...c), wts.push(L / COVER_TRIES.length);
-        else vis += L / COVER_TRIES.length;
-      }
+        return !!c;
+      });
     }
     const out = { cov: cov.length || vis < 1e-9 ? cov : null, vis };
     covW.set(cov, wts);

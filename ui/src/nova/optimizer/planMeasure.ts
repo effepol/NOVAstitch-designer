@@ -370,6 +370,21 @@ export const COVER_TRIES: readonly number[] = (() => {
  * line, within LINE_TOL of its stitches; a passage none), by object id. The judge of strada A reads its moves on these,
  * so «covered» has one definition.
  */
+/**
+ * Defect 3 (rev 2300 a): the mm of the stretch a→b in sight, the metro's rule: each of COVER_TRIES not covered is a fifth
+ * of it. measurePlan and the judge of strada A both call this one; `covered` says what covers a try (the metro: a shape
+ * sewn after the stretch; the judge: a piece of its walk, then sewn after the move).
+ */
+export function triesInSight(a: Vec2, b: Vec2, covered: (q: Vec2, t: number) => boolean): number {
+  const L = d2(a, b);
+  let vis = 0;
+  for (const t of COVER_TRIES) {
+    const q: Vec2 = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    if (!covered(q, t)) vis += L / 5;
+  }
+  return vis;
+}
+
 export function coverTests(objects: readonly DesignObject[], plan: PlanData): Record<string, (q: Vec2) => boolean> {
   const out: Record<string, (q: Vec2) => boolean> = {};
   for (const s of shapesOf(objects, plan, joinPoints(plan).joinPt)) {
@@ -558,16 +573,13 @@ export function measurePlan(
     } else if (!pend?.jump && isTravel(i)) {
       const a: Vec2 = [X(lastI), Y(lastI)];
       const L = d2(a, p);
-      let vis = 0;
       let on = 0;
       const al = objects[plan.objects[i]]?.along, alongK = al ? kOf.get(al.line) : undefined;
-      for (const t of COVER_TRIES) {
-        const q: Vec2 = [a[0] + (p[0] - a[0]) * t, a[1] + (p[1] - a[1]) * t];
+      const vis = triesInSight(a, p, (q, t) => {
         const hit = shapes.filter((s) => s.test(q));
-        if (hit.some((s) => (last.get(s.k) ?? -1) > i)) continue;
+        if (hit.some((s) => (last.get(s.k) ?? -1) > i)) return true;
         // rev 2202: in the holes of its own line (Object.along), whenever the line is sewn
-        if (alongK !== undefined && hit.some((s) => s.line && s.k === alongK)) continue;
-        vis += L / 5;
+        if (alongK !== undefined && hit.some((s) => s.line && s.k === alongK)) return true;
         const af = justFinished(i);
         if (
           hit.some(
@@ -577,7 +589,8 @@ export function measurePlan(
           )
         )
           on += L / 5;
-      }
+        return false;
+      });
       out.sight += vis;
       // rev 1939: only the stretches with both ends in the underlay
       if (isUnder(i) && isUnder(lastI)) out.sightUnderlay += vis;
