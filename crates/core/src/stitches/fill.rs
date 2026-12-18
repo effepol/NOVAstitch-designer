@@ -2092,14 +2092,16 @@ fn way_in_under_the_rows(out: &mut [Run], rings: &[Ring], p: &FillParams) {
     way.extend(path);
     way.push(t);
     way.dedup_by(|a, b| a.dist(*b) < 1e-6);
-    // mm of a way nearer the edge than the margin
+    // mm of a way nearer the drawn outline than the margin, by distance (a point on the inset outline
+    // is in or out of it by the side it lies on: rev 2302, the reverse order's rectangle)
+    let margin = COVER_MARGIN + p.expand.max(0.0);
     let near = |w: &[Point]| -> f64 {
         let mut l = 0.0;
         for x in w.windows(2) {
             let n = ((x[0].dist(x[1]) / 0.1).ceil() as usize).max(1);
             for j in 0..n {
                 let q = x[0].lerp(x[1], (j as f64 + 0.5) / n as f64);
-                if !point_in_rings(q, &inner) {
+                if !point_in_rings(q, rings) || dist_to_boundary(rings, q) < margin - 1e-9 {
                     l += x[0].dist(x[1]) / n as f64;
                 }
             }
@@ -3191,8 +3193,6 @@ mod user_start_tests {
     #[test]
     fn the_way_in_from_the_users_s_runs_under_the_rows_not_along_the_edge() {
         let f = Fabric::Pique.profile();
-        let rect = vec![SubPath::polyline(&[pt(43.1, 60.29), pt(80.73, 60.29), pt(80.73, 80.6), pt(43.1, 80.6)], true)];
-        let drawn = fill_rings(&rect);
         let p = FillParams {
             method: FillMethod::Tatami,
             row_spacing: 0.25,
@@ -3205,8 +3205,13 @@ mod user_start_tests {
             expand: 0.4,
             ..FillParams::default()
         };
-        for s in [pt(60.55, 60.59), pt(43.4, 70.0), pt(62.0, 80.3), pt(60.0, 70.0)] {
-            let all: Vec<(Point, u8)> = fill_on_ends(&rect, &p, &f, Some(s), None, true).into_iter().flatten().collect();
+        // b's two rectangles: the second «com'è» (S by the top edge), the first in the reverse order (S
+        // by the bottom edge, rev 2302: the way ran on the inset outline and was taken as near the edge)
+        let second = vec![SubPath::polyline(&[pt(43.1, 60.29), pt(80.73, 60.29), pt(80.73, 80.6), pt(43.1, 80.6)], true)];
+        let first = vec![SubPath::polyline(&[pt(27.99, 29.3), pt(60.55, 29.3), pt(60.55, 58.07), pt(27.99, 58.07)], true)];
+        for (rect, s) in [(&second, pt(60.55, 60.59)), (&second, pt(43.4, 70.0)), (&second, pt(62.0, 80.3)), (&second, pt(60.0, 70.0)), (&first, pt(43.1, 57.77)), (&first, pt(28.29, 40.0))] {
+            let drawn = fill_rings(rect);
+            let all: Vec<(Point, u8)> = fill_on_ends(rect, &p, &f, Some(s), None, true).into_iter().flatten().collect();
             assert!(all[0].0.dist(s) < 1e-6, "{s:?}: first stitch at S");
             let k = all.iter().position(|q| q.1 & flags::TRAVEL == 0).expect("stitches");
             // the way in (its travel stitches), less than the fills' cover margin (1 mm) inside the drawn

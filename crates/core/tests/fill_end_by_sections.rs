@@ -140,7 +140,8 @@ fn digest(all: &[(Point, u8)]) -> u64 {
 /// both routes, several angles, S given or not, one part or two islands.
 /// NOVAstitch (module 0, contract rev 2261, item 3): rewritten when, with the user's S, the
 /// underlay came to end where the rows begin; again at rev 2294, when the way in from S came to run
-/// under the rows; the fills without S are the same, bit for bit, both times.
+/// under the rows, and at rev 2302, when it did on every side; the fills without S are the same, bit
+/// for bit, every time.
 #[test]
 fn without_e_the_fill_is_unchanged() {
     let islands = vec![
@@ -166,28 +167,28 @@ fn without_e_the_fill_is_unchanged() {
 
 #[rustfmt::skip]
 const BEFORE: [u64; 24] = [
-    0x75bdd28b50a6557f,
-    0x40e273e64bdce3f8,
-    0x820e44efa4b59f60,
-    0x7973854c14a56138,
-    0x9d95efea7d7c6210,
-    0x45a7d40bd67c7388,
-    0xd17c98af8049ef35,
-    0x4f03c46135b7ba26,
-    0x456cf6f22084bae7,
-    0x73749d9d4f7e8e71,
-    0xc3d7a5d13850d634,
-    0x27d65c1ebb9b3f38,
-    0x0e7c875dd129eec1,
-    0x60ce941a3cc78743,
+    0x572fab5d6013d39a,
+    0xf809635081f38208,
+    0x881a4cd3e5bc8fba,
+    0xfe40cc20072c3849,
+    0x77577785507cdde4,
+    0x5d362aa6f3fad951,
+    0x0f2c19940617b4af,
+    0x6859af2766281d8a,
+    0x08431e2f9718203d,
+    0x8ffa79854cce8b9b,
+    0x43f6d8afabb7fc4a,
+    0x33eddeb0d94ca4da,
+    0x1f5529b5a929071a,
+    0x737ab51a07bede84,
     0x7b5b0179dc99ff46,
-    0x4d1fc41569ece468,
-    0x66f958666b27ab58,
-    0x38dd8941d256a377,
-    0x27da4a98879adbcb,
-    0xcfa3d08cb08572c8,
-    0x34b92816546082a3,
-    0x135f177caa9883da,
-    0xf35ae6ce70e1f690,
-    0x561780b2c6a4f7f1,
+    0x83b0c637887d8d4a,
+    0xc6f57188d6153c6d,
+    0xa293f0f2e55393ad,
+    0x18dc845431873cd0,
+    0x10d4597b74aa766c,
+    0xa5e4fbe872ec25ad,
+    0xddce9c5885917e49,
+    0x2ff3f335afc1dc68,
+    0xc8d066c03a29d1fb,
 ];
