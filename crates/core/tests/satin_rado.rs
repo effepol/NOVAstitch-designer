@@ -198,7 +198,10 @@ fn across_the_column_from_and_to_almost_the_same_at_least_its_nearest_row() {
 #[test]
 fn a_narrow_column_straight_stitch_on_its_centre() {
     let run = sewn(&sparse(&column_w(0.8, SatinParams::default()), [10.0, 0.0], [40.0, 0.0]));
-    assert!(run.iter().all(|q| q.0.y.abs() < 1e-6 && q.1 & flags::TRAVEL != 0));
+    assert!(run.iter().all(|q| q.1 & flags::TRAVEL != 0));
+    // NOVAstitch (module 0, contract rev 2325): on the centre but for one row, rail to rail, in the middle
+    let off: Vec<Point> = run.iter().filter(|q| q.0.y.abs() > 1e-6).map(|q| q.0).collect();
+    assert!(off.len() == 2 && off.iter().all(|q| (q.y.abs() - 0.4).abs() < 1e-6) && off[0].y * off[1].y < 0.0 && (off[0].x - 25.0).abs() < 0.9, "{off:?}");
     assert!(run.windows(2).all(|w| w[0].0.dist(w[1].0) <= 2.5 + 1e-6));
     assert!((run[0].0.x - 10.0).abs() < 1e-6 && (run.last().unwrap().0.x - 40.0).abs() < 1e-6);
 }
