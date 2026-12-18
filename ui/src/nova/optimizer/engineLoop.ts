@@ -11,6 +11,8 @@
 import type { DesignObject, PlanData, StitchDocument, Vec2 } from "../../types";
 import { better, measurePlan, type PlanMeasure } from "./planMeasure";
 import { machineOf, passage } from "./doc";
+import { fillRings } from "./outline";
+import { drawnRing } from "./postman";
 
 export type Planner = (doc: StitchDocument) => PlanData;
 
@@ -86,29 +88,19 @@ function shapes(objects: readonly DesignObject[]): Shape[] {
       ];
     return [b[0] - TOL, b[1] - TOL, b[2] + TOL, b[3] + TOL];
   };
-  const d2 = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   objects.forEach((o, k) => {
     const type = o.stitch.type as string;
     if (type === "satin" || type === "layered3d") {
-      const r = [...o.paths]
-        .sort((a, b) => b.nodes.length - a.nodes.length)
-        .slice(0, 2)
-        .map((p) => p.nodes.map((n) => n.p));
-      if (r.length < 2) return;
-      let [a, b] = r;
-      if (
-        d2(a[0], b[0]) + d2(a[a.length - 1], b[b.length - 1]) >
-        d2(a[0], b[b.length - 1]) + d2(a[a.length - 1], b[0])
-      )
-        b = [...b].reverse();
-      const poly = [...a, ...[...b].reverse()];
+      // rev 2323: the drawn outline with its curves, one definition (outline.ts, postman drawnRing)
+      const poly = drawnRing(o);
+      if (!poly) return;
       out.push({
         k,
         box: boxOf(poly),
         test: (q) => inPoly(q, poly) || onEdge(q, poly),
       });
     } else if (type === "fill") {
-      const rings = o.paths.map((sp) => sp.nodes.map((n) => n.p));
+      const rings = fillRings(o.paths);
       out.push({
         k,
         box: boxOf(rings.flat()),
