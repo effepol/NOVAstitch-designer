@@ -429,6 +429,56 @@ function isGroupContour(doc: StitchDocument, g: SplitGroup, first: DesignObject)
 }
 
 /**
+ * The columns of a «Dividi e dirigi» group as Enter made them (contract rev 2251, strada R: nothing saved, the recipe
+ * makes them again): for module r's «Ottimizza», which sews columns, not the brother's visits. A group whose pieces are
+ * its columns: those, as they are. A group sewn by the brother (visits, visitOf): the group made again from its
+ * recipe (groupPlan: shape, lines, start, end, settings), each column with the id its visits name (by the same
+ * rails, else by name, else by the visits nearest it). The design is not touched; a tribal takes about 1 s. Null: no such group, a group no longer
+ * whole (unlinked: no recipe), or one its recipe no longer makes.
+ */
+export function columnsOf(doc: StitchDocument, groupId: string): DesignObject[] | null {
+  const g = recordOf(doc, groupId);
+  if (!g || splitGroupState(doc, g).state !== "ok") return null;
+  const byId = new Map(doc.objects.map((o) => [o.id, o]));
+  const pieces = g.pieceIds.map((id) => byId.get(id)!).filter((o) => o.stitch.type === "satin");
+  const visits = pieces.filter((o) => o.visitOf);
+  if (!visits.length) return pieces;
+  const p = groupPlan(doc, g);
+  if (!p || p.blocked.length) return null;
+  const made = p.doc.objects.filter((o) => o.stitch.type === "satin" && (p.doc.nova?.splitGroups ?? []).some((x) => x.id === g.id && x.pieceIds.includes(o.id)));
+  // the id of each column at Enter, from its visits (each carries its column's rails, rev 1908-1911): by the same
+  // rails; else by the column's name (the recipe's own); else by place (the visit whose rails lie nearest)
+  const rails = (o: DesignObject) => JSON.stringify(o.paths);
+  const ofRails = new Map(visits.map((v) => [rails(v), v.visitOf!]));
+  const ofName = new Map<string, string>();
+  for (const v of visits) if (!ofName.has(v.name)) ofName.set(v.name, v.visitOf!);
+  // by place: the visit whose rails lie nearest the column's (the mean distance of its rails' nodes to the column's)
+  const nodes = (o: DesignObject) => o.paths.flatMap((pt) => pt.nodes.map((n) => n.p as Vec2));
+  const far = (a: Vec2[], b: Vec2[]) => a.reduce((t, q) => t + Math.min(...b.map((r) => Math.hypot(r[0] - q[0], r[1] - q[1]))), 0) / Math.max(1, a.length);
+  const byPlace = (o: DesignObject): string | undefined => {
+    const mine = nodes(o);
+    let best: [number, string | undefined] = [Infinity, undefined];
+    for (const v of visits) {
+      const d = far(nodes(v), mine);
+      if (d < best[0]) best = [d, v.visitOf!];
+    }
+    return best[1];
+  };
+  const tries: ((o: DesignObject) => string | undefined)[] = [(o) => ofRails.get(rails(o)), (o) => ofName.get(o.name), byPlace];
+  const want = new Set(visits.map((v) => v.visitOf!));
+  const idOf = ((): ((o: DesignObject) => string | undefined) => {
+    for (const t of tries) {
+      const got = made.map(t);
+      if (got.every((id) => id && want.has(id)) && new Set(got).size === made.length) return t;
+    }
+    return () => undefined;
+  })();
+  const ids = made.map(idOf);
+  if (ids.some((id) => !id) || new Set(ids).size !== ids.length || new Set(visits.map((v) => v.visitOf)).size !== ids.length) return null;
+  return made.map((o, k) => ({ ...o, id: ids[k]! }));
+}
+
+/**
  * The graph of a «Dividi e dirigi» group as it is in the design (for module r): its pieces
  * (the satins, in the design's order), the joints and the parts standing apart as sequence()
  * sees them, its start and end, the contour underlay sewn first, and how it is sewn today
