@@ -1618,6 +1618,30 @@ pub fn satin_from_head_to_e(paths: &[SubPath], p: &SatinParams, fabric: &crate::
     sew_with_ends(&Ends { s, end: Some(e), geo, c, si, e_on }, p, fabric)
 }
 
+/// NOVAstitch (module 0, contract rev 2319): the user's S and E both on one head of the column (within `AT_END` of it):
+/// S, the underlay, straight stitches under the column to the other head, the satin back, the end at E (on its last
+/// row), as a column the links bring back to where they came in (`satin_linked`, `column_ending`). Before, E was left
+/// out (`column_on_rails` takes E only on the far head) and the satin ended on the other head. `None` for anything else
+/// (S or E not set or in the middle, several columns, foam, a bisatin, a festone): as before.
+pub fn satin_same_head(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::FabricProfile, start: Option<Point>, end: Option<Point>) -> Option<Vec<Run>> {
+    let (s, e) = (start?, end?);
+    if (p.multi && paths.len() > 1) || p.foam.is_some() || p.bisatin || p.method == SatinMethod::EStitch {
+        return None;
+    }
+    let geo = satin_geometry(paths, p)?;
+    let c = centre(&geo);
+    let total = c.last()?.1.s;
+    if total < 2.0 * AT_END {
+        return None;
+    }
+    let ((_, sa), (_, ea)) = (nearest(&c, s)?, nearest(&c, e)?);
+    let same_head = (sa.s < AT_END && ea.s < AT_END) || (sa.s > total - AT_END && ea.s > total - AT_END);
+    if !same_head {
+        return None;
+    }
+    satin_linked(paths, p, fabric, Some(s), Some(e), None)
+}
+
 /// S, straight stitches to X, the underlay (back to X), the cover to E (`satin_with_ends`).
 fn sew_with_ends(en: &Ends, p: &SatinParams, fabric: &crate::model::FabricProfile) -> Option<Vec<Run>> {
     let geo = &en.geo;
