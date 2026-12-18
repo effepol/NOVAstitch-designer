@@ -4,7 +4,9 @@
 //   with the design before whole (before.objects, standard b8f3839). Earlier entries go: the whole design is in scope.
 // - A design is optimized only when it has such an entry (rev 2251): no signs read from the objects, because the
 //   «fratello minore» of a «Dividi e dirigi» group writes visits (visitOf) and passages («-rpN») too, and that design
-//   is not optimized (before, the bar said «De-ottimizza» and «Ottimizza disegno» was refused on it).
+//   is not optimized (before, the bar said «De-ottimizza» and «Ottimizza disegno» was refused on it). Rev 2259 still
+//   holds: the optimizer's passages and sparse copies an entry of strada A names, left alone in the design (the entry no
+//   longer live), are De-ottimizza's to take out; the brother writes no entry, so its passes are never read so.
 // - De-ottimizza: with before, the design before comes back whole (what was changed since is lost, Undo brings it
 //   back); without it, only the columns are put back together (the first visit of each in its place, as the column)
 //   and the passages go.
@@ -30,6 +32,13 @@ export function recordA(doc: StitchDocument): Optimization | undefined {
 
 /** Not a piece of an object of the design before: the optimizer's passages (-rpN) and sparse copies (-rzN). */
 const madeByOptimizer = (id: string) => /-r[pz]\d+$/.test(id);
+
+/** Rev 2259 with rev 2251: objects made by the optimizer (passages, sparse copies) that an entry of strada A names,
+ *  still in the design; never the brother's passes, which no entry names. */
+const leftovers = (doc: StitchDocument): boolean => {
+  const named = new Set(optimizationsOf(doc).filter((x) => x.algorithm === ALGORITHM_A && Array.isArray(x.objectIds)).flatMap((x) => x.objectIds));
+  return doc.objects.some((o) => madeByOptimizer(o.id) && named.has(o.id));
+};
 
 /** An entry with an object of its own still in the design (rev 2259; the optimizer's passages and sparse copies left
  *  alone do not keep it). */
@@ -75,7 +84,7 @@ export type CanDeoptimize = { ok: true; kind: "whole" | "columns" } | { ok: fals
 export function canDeoptimize(doc: StitchDocument, running = false): CanDeoptimize {
   if (running) return { ok: false, why: "running" };
   if (recordA(doc)?.before) return { ok: true, kind: "whole" };
-  if (recordA(doc)) return { ok: true, kind: "columns" };
+  if (recordA(doc) || leftovers(doc)) return { ok: true, kind: "columns" };
   return { ok: false, why: "not-optimized" };
 }
 
