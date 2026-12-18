@@ -977,8 +977,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   const ck = (x: number, y: number) => x * 100003 + y;
   const satGrid = new Map<number, number[]>();
   sat.forEach((s, i) => {
-    for (let x = Math.floor((s.bb[0] - 0.05) / CELL); x <= Math.floor((s.bb[2] + 0.05) / CELL); x++)
-      for (let y = Math.floor((s.bb[1] - 0.05) / CELL); y <= Math.floor((s.bb[3] + 0.05) / CELL); y++) {
+    for (let x = Math.floor((s.bb[0] - FILO) / CELL); x <= Math.floor((s.bb[2] + FILO) / CELL); x++)
+      for (let y = Math.floor((s.bb[1] - FILO) / CELL); y <= Math.floor((s.bb[3] + FILO) / CELL); y++) {
         const k = ck(x, y);
         (satGrid.get(k) ?? satGrid.set(k, []).get(k)!).push(i);
       }
@@ -1037,8 +1037,11 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       let al: Set<number> | null = null;
       for (const i of satAt(q)) {
         const s = sat[i];
-        if (!(q[0] >= s.bb[0] && q[0] <= s.bb[2] && q[1] >= s.bb[1] && q[1] <= s.bb[3] && (s.tri ? s.tri(q) : s.rings ? deepIn(q, s.rings, FILL_MARGIN) : inside(q, s.poly)))) continue;
+        if (!(q[0] >= s.bb[0] - FILO && q[0] <= s.bb[2] + FILO && q[1] >= s.bb[1] - FILO && q[1] <= s.bb[3] + FILO)) continue;
+        // rev 2300 a: a visit's own stitches as the engine sews them (the metro's shapes of the visit, realPiece) cover
+        // first; else the shape of the whole column (or fill) on the design's plan
         const real = s.rings ? null : piecesAt(q, i);
+        if (!real && !(q[0] >= s.bb[0] && q[0] <= s.bb[2] && q[1] >= s.bb[1] && q[1] <= s.bb[3] && (s.tri ? s.tri(q) : s.rings ? deepIn(q, s.rings, FILL_MARGIN) : inside(q, s.poly)))) continue;
         const k = s.rings ? s.segs[0] : real ? real[0] : segNearIn(q, i);
         if (real) c.push(...real); else c.push(k);
         // rev 2222 (strada P): the move goes along this column's rung here
@@ -2776,7 +2779,9 @@ function designOnce(
   };
   const snap = opts.centreOf ? rowSnap(ask) : undefined;
   // rev 2222: the columns' real cover and real ends, from one plan of the design as given
-  if ((globalThis as any).process?.env?.D3TRI && opts.realCover === undefined) opts = { ...opts, realCover: true };
+  // rev 2300 a (rev 2275: «covered» has one definition, the metro's): with the engine, the judge reads the metro's own
+  // shapes on the engine's plan of the design (coverTests), not the columns' rails
+  if (opts.realCover === undefined && opts.planOf && !(globalThis as any).process?.env?.D3OFF) opts = { ...opts, realCover: true };
   const drawnPlan = (opts.realCover || opts.rowEnds) && opts.planOf ? timed("plan", () => opts.planOf!(doc)) : undefined;
   const cover = opts.realCover && drawnPlan ? realCovers(doc.objects, drawnPlan) : undefined;
   const centres0: Centres | undefined = opts.centreOf ? engineCentres(ask) : undefined;
