@@ -65,4 +65,4 @@ check(Math.abs(judge - m.sight) < 1e-4 && m.sight > 0 && m.covered > 0, `r.2300.
   check(s2.length === 4 && s2.some(([, b]) => b[0] === 3 && b[1] === 0), "r.2300.3 a corner of 90°: kept, each side in its own stitches");
   check(s3.length === 3, `r.2300.3 a bend under 45°: one curve (${s3.length} stitches)`);
 }
-done();
+done("coperturaUnica");
