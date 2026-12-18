@@ -2058,8 +2058,76 @@ fn fill_part_from(rings: &[Ring], whole: &[Ring], original: &[Ring], p: &FillPar
     let mut runs: Vec<Run> = vec![vec![(s, flags::TRAVEL)]];
     runs.extend(under);
     runs.extend(top);
-    chain(rings, runs, p.travel_length, flags::TRAVEL)
+    let mut out = chain(rings, runs, p.travel_length, flags::TRAVEL);
+    way_in_under_the_rows(&mut out, rings, p);
+    out
 }
+
+/// NOVAstitch (module 0, contract rev 2294): a fill covers its travel only at least this far inside its
+/// drawn outline (mm): the contract's «margine nei riempimenti» (rev 1951, 1 mm), the optimizer's
+/// `fillMargin`.
+const COVER_MARGIN: f64 = 1.0;
+
+/// NOVAstitch (module 0, contract rev 2294): the way in from the user's S (the travel the run begins
+/// with) goes inside the shape, at least `COVER_MARGIN` in from its drawn outline, under the rows that
+/// cover it, where it ran nearer the edge (b, rectangles «com'è»: 17.9 mm along the top edge, in sight).
+/// Only its ends, from S in and out to where the sewing begins, may lie nearer.
+fn way_in_under_the_rows(out: &mut [Run], rings: &[Ring], p: &FillParams) {
+    let Some(run) = out.first_mut() else { return };
+    let Some(k) = run.iter().position(|q| q.1 & flags::TRAVEL == 0) else { return };
+    if k < 2 {
+        return;
+    }
+    // to its last stitch: where the sewing begins (`chain` leaves a run's first stitch the travel's end)
+    let (s, t) = (run[0].0, run[k - 1].0);
+    // the drawn outline less the margin and a little more (the rings are grown by `expand`)
+    let inner = offset_rings(rings, -(COVER_MARGIN + WAY_IN_SLACK + p.expand.max(0.0)), offset_resolution(rings));
+    if inner.is_empty() {
+        return;
+    }
+    let onto = |q: Point| if point_in_rings(q, &inner) { q } else { nearest_on_outline(&inner, q) };
+    let (s1, t1) = (onto(s), onto(t));
+    let Some(path) = travel_path(&inner, s1, t1) else { return };
+    let mut way = vec![s];
+    way.extend(path);
+    way.push(t);
+    way.dedup_by(|a, b| a.dist(*b) < 1e-6);
+    // mm of a way nearer the edge than the margin
+    let near = |w: &[Point]| -> f64 {
+        let mut l = 0.0;
+        for x in w.windows(2) {
+            let n = ((x[0].dist(x[1]) / 0.1).ceil() as usize).max(1);
+            for j in 0..n {
+                let q = x[0].lerp(x[1], (j as f64 + 0.5) / n as f64);
+                if !point_in_rings(q, &inner) {
+                    l += x[0].dist(x[1]) / n as f64;
+                }
+            }
+        }
+        l
+    };
+    let old: Vec<Point> = run[..k].iter().map(|q| q.0).collect();
+    if near(&way) >= near(&old) - WAY_IN_GAIN || !way.windows(2).all(|x| segment_inside(rings, x[0], x[1])) {
+        return;
+    }
+    let f = run[1].1;
+    let mut new: Run = Vec::new();
+    push(&mut new, s, run[0].1);
+    for q in resample_max(&way, p.travel_length.max(0.5)).into_iter().skip(1) {
+        push(&mut new, q, f);
+    }
+    new.extend_from_slice(&run[k..]);
+    *run = new;
+}
+
+/// NOVAstitch (module 0, contract rev 2294): the way in runs this much farther in than `COVER_MARGIN` (mm):
+/// the inset outline is drawn with chords, which cut its rounded corners nearer the edge, and the
+/// optimizer measures the margin on sampled points.
+const WAY_IN_SLACK: f64 = 0.1;
+
+/// NOVAstitch (module 0, contract rev 2294): the way in is changed only when it lies this much less
+/// near the edge (mm).
+const WAY_IN_GAIN: f64 = 0.1;
 
 /// One island of a fill (or the whole shape): its underlay, then its top.
 /// `whole`: the whole shape (the underlay is chosen by its size).
@@ -3115,6 +3183,45 @@ mod user_start_tests {
                     }
                 }
             }
+        }
+    }
+
+    // NOVAstitch (module 0, contract rev 2294): the way in from the user's S runs inside the shape,
+    // under the rows (b, rectangles «com'è»: 17.9 mm along the top edge, in sight)
+    #[test]
+    fn the_way_in_from_the_users_s_runs_under_the_rows_not_along_the_edge() {
+        let f = Fabric::Pique.profile();
+        let rect = vec![SubPath::polyline(&[pt(43.1, 60.29), pt(80.73, 60.29), pt(80.73, 80.6), pt(43.1, 80.6)], true)];
+        let drawn = fill_rings(&rect);
+        let p = FillParams {
+            method: FillMethod::Tatami,
+            row_spacing: 0.25,
+            underlay: true,
+            underlay_auto: false,
+            underlay_angle: 90.0,
+            underlay_spacing: 0.75,
+            underlay_inset: 0.0,
+            travel_length: 2.5,
+            expand: 0.4,
+            ..FillParams::default()
+        };
+        for s in [pt(60.55, 60.59), pt(43.4, 70.0), pt(62.0, 80.3), pt(60.0, 70.0)] {
+            let all: Vec<(Point, u8)> = fill_on_ends(&rect, &p, &f, Some(s), None, true).into_iter().flatten().collect();
+            assert!(all[0].0.dist(s) < 1e-6, "{s:?}: first stitch at S");
+            let k = all.iter().position(|q| q.1 & flags::TRAVEL == 0).expect("stitches");
+            // the way in (its travel stitches), less than the fills' cover margin (1 mm) inside the drawn
+            // outline: only its ends, from S in and out to where the sewing begins
+            let mut near = 0.0;
+            for w in all[..k].windows(2) {
+                let n = ((w[0].0.dist(w[1].0) / 0.1).ceil() as usize).max(1);
+                for j in 0..n {
+                    let q = w[0].0.lerp(w[1].0, (j as f64 + 0.5) / n as f64);
+                    if !point_in_rings(q, &drawn) || dist_to_boundary(&drawn, q) < 1.0 - 1e-6 {
+                        near += w[0].0.dist(w[1].0) / n as f64;
+                    }
+                }
+            }
+            assert!(near <= 3.0, "{s:?}: {near:.2} mm of the way in near the edge, to {:?}", all[k - 1].0);
         }
     }
 }
