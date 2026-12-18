@@ -437,12 +437,20 @@ function isGroupContour(doc: StitchDocument, g: SplitGroup, first: DesignObject)
  * whole (unlinked: no recipe), or one its recipe no longer makes.
  */
 export function columnsOf(doc: StitchDocument, groupId: string): DesignObject[] | null {
+  const r = enterColumns(doc, groupId);
+  if (!r) return null;
+  if ("asIs" in r) return r.asIs;
+  return r.made.map((o) => ({ ...o, id: r.ids.get(o.id)! }));
+}
+
+/** The group as Enter made it (columnsOf): its pieces as they are, or its recipe's plan with each column's Enter id. */
+function enterColumns(doc: StitchDocument, groupId: string): { asIs: DesignObject[] } | { g: SplitGroup; plan: SplitPlan; made: DesignObject[]; ids: Map<string, string> } | null {
   const g = recordOf(doc, groupId);
   if (!g || splitGroupState(doc, g).state !== "ok") return null;
   const byId = new Map(doc.objects.map((o) => [o.id, o]));
   const pieces = g.pieceIds.map((id) => byId.get(id)!).filter((o) => o.stitch.type === "satin");
   const visits = pieces.filter((o) => o.visitOf);
-  if (!visits.length) return pieces;
+  if (!visits.length) return { asIs: pieces };
   const p = groupPlan(doc, g);
   if (!p || p.blocked.length) return null;
   const made = p.doc.objects.filter((o) => o.stitch.type === "satin" && (p.doc.nova?.splitGroups ?? []).some((x) => x.id === g.id && x.pieceIds.includes(o.id)));
@@ -475,7 +483,40 @@ export function columnsOf(doc: StitchDocument, groupId: string): DesignObject[] 
   })();
   const ids = made.map(idOf);
   if (ids.some((id) => !id) || new Set(ids).size !== ids.length || new Set(visits.map((v) => v.visitOf)).size !== ids.length) return null;
-  return made.map((o, k) => ({ ...o, id: ids[k]! }));
+  return { g, plan: p, made, ids: new Map(made.map((o, k) => [o.id, ids[k]!])) };
+}
+
+/**
+ * The design with a «Dividi e dirigi» group made again from its recipe (groupPlan), with ids that do not change from
+ * call to call (rev 2310, for module r's strada R, rev 2251): the columns with Enter's ids (columnsOf), the links
+ * «<group>-l1», «-l2»… in the plan's order, the contour underlays with the record's ids when they are as many (else
+ * «<group>-u1»…); the group's record names them. The same plan as groupPlan, only the ids differ. A group the brother
+ * left as made: the design as it is. Null as columnsOf. The design is not touched.
+ */
+export function recipeDoc(doc: StitchDocument, groupId: string): StitchDocument | null {
+  const r = enterColumns(doc, groupId);
+  if (!r) return null;
+  if ("asIs" in r) return doc;
+  const { g, plan, ids } = r;
+  const pg = recordOf(plan.doc, g.id)!;
+  const under = pg.contourUnderlayIds ?? (pg.contourUnderlayId !== undefined ? [pg.contourUnderlayId] : []);
+  const had = g.contourUnderlayIds ?? (g.contourUnderlayId !== undefined ? [g.contourUnderlayId] : []);
+  under.forEach((id, k) => ids.set(id, had.length === under.length ? had[k] : `${g.id}-u${k + 1}`));
+  let n = 0;
+  for (const id of pg.linkIds ?? []) if (!ids.has(id)) ids.set(id, `${g.id}-l${++n}`);
+  const to = (id: string) => ids.get(id) ?? id;
+  const splitGroups = (plan.doc.nova?.splitGroups ?? []).map((x) =>
+    x.id !== g.id
+      ? x
+      : {
+          ...x,
+          pieceIds: x.pieceIds.map(to),
+          linkIds: (x.linkIds ?? []).map(to),
+          ...(x.contourUnderlayIds ? { contourUnderlayIds: x.contourUnderlayIds.map(to) } : {}),
+          ...(x.contourUnderlayId !== undefined ? { contourUnderlayId: to(x.contourUnderlayId) } : {}),
+        },
+  );
+  return { ...plan.doc, objects: plan.doc.objects.map((o) => (ids.has(o.id) ? { ...o, id: to(o.id) } : o)), nova: { ...plan.doc.nova!, splitGroups } };
 }
 
 /**
