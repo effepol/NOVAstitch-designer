@@ -184,13 +184,15 @@ export function buildMenus(): Record<string, MenuItem[]> {
     const own = (d: DrawingToolEntry): MenuItem => ({ label: t(d.name ?? d.label), hint: d.name ? t(d.label) : undefined, kbd: d.key?.toUpperCase(), icon: d.icon as MenuEntry["icon"], run: () => s.setTool(d.id as Tool), checked: s.tool === d.id, nova: d.module });
     const tools = drawingTools();
     const out: MenuItem[] = [];
+    const inMenu = new Set(items.map((it) => (typeof it === "string" ? undefined : toolOf.get(it))).filter(Boolean));
     for (const it of items) {
       const id = typeof it === "string" ? undefined : toolOf.get(it);
       // NOVAstitch (05/12): a module's tool that replaced this Filum tool takes its item
       const instead = id ? tools.find((d) => d.replaces === id) : undefined;
-      // NOVAstitch (module m, rev 2332): with `after` too it goes where `after` says (registry), not also in this place
+      // NOVAstitch (module m, rev 2332): with `after` too it goes where `after` says (registry), not also in this place;
+      // in this place when the menu has no `after` tool (0's note on #478)
       if (!instead) out.push(it);
-      else if (!instead.after) out.push(own(instead));
+      else if (!instead.after || !inMenu.has(instead.after)) out.push(own(instead));
       if (id) out.push(...tools.filter((d) => d.after === id).map(own));
     }
     const end = tools.filter((d) => !d.after && !d.replaces);
