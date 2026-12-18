@@ -629,7 +629,7 @@ export const eulerFromEnd = (k: number, free: boolean): boolean => free && k % 4
 export interface VisitAsk { col: string; from: Vec2; to: Vec2; underlay: "column" | "none"; fromEnd: boolean; toEnd: boolean }
 /** Where the engine enters a visit (its first cover or underlay stitch) and its last row (the two points). */
 /** Rev 2289 (way i): `cover`, what this visit really covers, read with the metro's shapes (rev 2300 a: coverTests). */
-export interface VisitEnds { entry: Vec2; row: [Vec2, Vec2]; cover?: (q: Vec2) => boolean; turned?: { entry: Vec2; row: [Vec2, Vec2] } }
+export interface VisitEnds { entry: Vec2; row: [Vec2, Vec2]; cover?: (q: Vec2) => boolean; turned?: { entry: Vec2; row: [Vec2, Vec2]; cover?: (q: Vec2) => boolean } }
 /** The point of segment a–b nearest q. */
 const onSeg = (q: Vec2, a: Vec2, b: Vec2): Vec2 => {
   const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, u = L > 1e-12 ? Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L)) : 1;
@@ -1061,25 +1061,26 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
    * fifth of the stitch. `cov` the covers of the covered tries (null if none is), `vis` the mm in sight; the weight of
    * each covered try in covW (the judge adds those whose cover is sewn before the move). Cached.
    */
-  const covW = new WeakMap<number[][], number[]>();
+  const covW = new WeakMap<number[][], number[]>(), covQ = new WeakMap<number[][], Vec2[]>();
   const bandCache = new Map<string, { cov: number[][] | null; vis: number }>();
   const bandVis = (l: Vec2[]): { cov: number[][] | null; vis: number } => {
     const k = l.map((q) => q.join()).join("|");
     const got = bandCache.get(k);
     if (got) return got;
-    const cov: number[][] = [], wts: number[] = [];
+    const cov: number[][] = [], wts: number[] = [], qs: Vec2[] = [];
     let vis = 0;
     for (const [a, b] of passageStitches(l, RUN)) {
       const L = d2(a, b);
       if (L < 1e-9) continue;
-      vis += triesInSight(a, b, (_q, t) => {
+      vis += triesInSight(a, b, (q, t) => {
         const c = covers(a, b, [t]);
-        if (c) cov.push(...c), wts.push(L / COVER_TRIES.length);
+        if (c) cov.push(...c), wts.push(L / COVER_TRIES.length), qs.push(q);
         return !!c;
       });
     }
     const out = { cov: cov.length || vis < 1e-9 ? cov : null, vis };
     covW.set(cov, wts);
+    covQ.set(cov, qs);
     if (bandCache.size < 200_000) bandCache.set(k, out);
     return out;
   };
@@ -1234,6 +1235,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   // from a head enters on the rail where its underlay starts, not on the centre)
   const ends = new Map<string, VisitEnds>();
   const endKey = (sid: number, dir: 0 | 1, ul: "column" | "none") => `${sid}|${dir}|${ul}`;
+  /** Rev 2300 a: what a piece covers sewn one way (endKey, «|t» turned), the metro's shapes on the engine's plan of it. */
+  const varCover = new Map<string, (q: Vec2) => boolean>();
   const colSegsAt = new Map<number, Seg[]>();
   {
     const colOk = (g: Seg) => !g.fill && !g.line && satIndex.has(g.col) && !sat[satIndex.get(g.col)!].rings;
@@ -1259,7 +1262,9 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       if (REAL_PIECES) {
         const bySid = new Map<number, ((q: Vec2) => boolean)[]>();
         got.forEach((x, i) => { if (!x?.cover) return; const sid = +keys[i].split("|")[0]; (bySid.get(sid) ?? bySid.set(sid, []).get(sid)!).push(x.cover); });
+        // where any way of sewing the piece covers (a candidate); the judge then checks the way its walk sews it (varCover)
         for (const [sid, t] of bySid) realPiece.set(sid, (q) => t.some((f) => f(q)));
+        got.forEach((x, i) => { if (x?.cover) varCover.set(keys[i], x.cover); if (x?.turned?.cover) varCover.set(keys[i] + "|t", x.turned.cover); });
         if ((globalThis as any).process?.env?.D3DBG) console.error(`real pieces ${realPiece.size} of ${segs.length} segs, asks ${got.length}, null ${got.filter((x) => !x).length}, with cover ${got.filter((x) => x?.cover).length}`);
         bandCache.clear();
         geoCache.clear();
@@ -1668,6 +1673,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     const sewnAt = new Map<number, number>([[ALWAYS, Infinity]]);
     route.forEach((e, t) => { if (e.kind === "satin") { const n = left.get(e.sid!)!; left.set(e.sid!, n - 1); e.hidden = n > 1; if (!e.hidden) sewnAt.set(e.sid!, t); } });
     const under = new Set<string>(), long = new Set<string>(), lostEntry = new Set<string>(), sparse = new Set<string>();
+    // rev 2300 a: each piece's cover as the walk sews it: its direction, its underlay (the column's first visit), turned
+    const wayOf = new Map<number, (q: Vec2) => boolean>();
     // rev 2202 (Signor Poletti): a way along the thread's own line is in the line's holes (Object.along), sewn before the
     // line or after it: never under
     // rev 2222 (strada P): a part over a piece sewn before is not under when the move goes along that piece's rung there
@@ -1683,6 +1690,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       const turnedV = new Set<Item>();
       let row: [Vec2, Vec2] | null = null, dbgPrev: unknown = null;
       route.forEach((e, t) => {
+        if (e.kind === "satin" && !e.hidden && e.e.kind === "satin") { const vc = varCover.get(endKey(e.e.sid, e.from === e.e.u ? 0 : 1, sewn.has(e.col!) ? "none" : "column") + (turnedV.has(e) ? "|t" : "")); if (vc) wayOf.set(e.sid!, vc); }
         if (e.kind === "satin" && !e.hidden) { sewn.add(e.col!); const x = e.e.kind === "satin" ? ends.get(endKey(e.e.sid, e.from === e.e.u ? 0 : 1, "none")) : undefined; row = (turnedV.has(e) ? x?.turned?.row : x?.row) ?? null; dbgPrev = { t: turnedV.has(e), rows: [x?.row ?? null, x?.turned?.row ?? null], col: e.col }; return; }
         if (e.kind === "satin" && e.hidden && e.e.kind === "satin" && e.e.line) return;
         let nx = route[t + 1];
@@ -1725,8 +1733,14 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       if (e.kind === "satin" || !e.cov || (e.e as Conn).on) return;
       // rev 2300 a (the metro): a try whose every cover is sewn before the move is in sight, a fifth of its stitch
       const wts = covW.get(e.cov) ?? e.cov.map(() => e.w / Math.max(1, e.cov!.length));
+      const qs = covQ.get(e.cov);
       let vb = 0;
-      e.cov.forEach((c, i) => { if (!partOk(c, t)) vb += wts[i] ?? 0; });
+      // covered when a piece sewn after the move covers the try sewn the way the walk sews it (varCover)
+      e.cov.forEach((c, i) => {
+        const q = qs?.[i];
+        const ok = q ? c.some((sid) => sid === ALWAYS || ((sewnAt.get(sid) ?? -1) > t && (wayOf.get(sid)?.(q) ?? true))) || (!!p.along && partOk(c, t)) : partOk(c, t);
+        if (!ok) vb += wts[i] ?? 0;
+      });
       if (vb > 1e-9) { under.add(e.key!); e.vb = vb; e.vis = (e.vis ?? 0) + vb; }
     });
     // over columns already sewn, piece by piece (Signor Poletti, after rev 1927): every continuous piece within OVER,
@@ -2827,7 +2841,8 @@ function designOnce(
       if (!e) return null;
       const jt = slot.get(`${q.col}~girata${k}`), t = jt !== undefined ? endOf(jt) : null;
       const fs = [shape[objs[j].id], jt !== undefined ? shape[objs[jt].id] : undefined].filter((f): f is (q: Vec2) => boolean => !!f);
-      return { ...e, ...(fs.length ? { cover: (q: Vec2) => fs.some((f) => f(q)) } : {}), ...(t ? { turned: t } : {}) };
+      const c0 = shape[objs[j].id], c1 = jt !== undefined ? shape[objs[jt].id] : undefined;
+      return { ...e, ...(fs.length ? { cover: c0 ?? fs[0] } : {}), ...(t ? { turned: { ...t, ...(c1 ? { cover: c1 } : {}) } } : {}) };
     });
   } : undefined;
   // per thread: the objects that stay, and the route's candidates (made into visits and passages when asked)
@@ -3076,7 +3091,7 @@ function designOnce(
       send("check", (0.9 * checked) / toCheck, thread, true);
       // rev 2221 (passes): a candidate with a column visited more often than allowed only when every one has
       const minExtra = Math.min(...q.r.candidates.map((c) => c.tot.extra ?? 0));
-      for (let i = 0; i < q.r.candidates.length; i++) { if ((q.r.candidates[i].tot.extra ?? 0) > minExtra) { send("check", (0.9 * ++checked) / toCheck, thread); continue; } q.pick = i; const sc = score(docOf()); if (!bestS || less(sc, bestS)) (bestS = sc), (bestI = i); send("check", (0.9 * ++checked) / toCheck, thread); }
+      for (let i = 0; i < q.r.candidates.length; i++) { if ((q.r.candidates[i].tot.extra ?? 0) > minExtra) { send("check", (0.9 * ++checked) / toCheck, thread); continue; } q.pick = i; const sc = score(docOf()); if ((globalThis as any).process?.env?.D3CANDS) console.error("CAND", thread, i, JSON.stringify({ model: q.r.candidates[i].tot }), JSON.stringify(sc)); if (!bestS || less(sc, bestS)) (bestS = sc), (bestI = i); send("check", (0.9 * ++checked) / toCheck, thread); }
       q.pick = bestI;
     }
   }
