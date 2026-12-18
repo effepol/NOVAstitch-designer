@@ -3222,6 +3222,57 @@
       ],
       "motivo": "un solo ingresso per Ottimizza: il pulsante «Ottimizza l'ordine di cucitura» del pannello dei fili lanciava la stessa Ottimizza della barra con un altro nome; la voce del menu resta, con il nome della barra e senza suggerimento",
       "contratto": "rev 2315"
+    },
+    {
+      "chiave": "filum.messaggi.label_parts",
+      "schermate": [],
+      "motivo": "Combina forme di Filum tolto: il menu Oggetto ▸ Combina forme e la barra del Costruttore di forme eseguono le operazioni fra forme del modulo m, come i pulsanti della barra di selezione (il messaggio del risultato di Filum non c'è più); testo composto usato solo dal messaggio del risultato: \"solo_schermate\", perché il suo modello ({label}: {parts}, {n} parts) toglierebbe dal giro anche scritte d'altri (nessuna schermata: i messaggi non sono nel riferimento)",
+      "contratto": "rev 2332",
+      "solo_schermate": true
+    },
+    {
+      "chiave": "filum.messaggi.n_parts.one",
+      "schermate": [],
+      "motivo": "Combina forme di Filum tolto: il menu Oggetto ▸ Combina forme e la barra del Costruttore di forme eseguono le operazioni fra forme del modulo m, come i pulsanti della barra di selezione (il messaggio del risultato di Filum non c'è più); testo composto usato solo dal messaggio del risultato: \"solo_schermate\", perché il suo modello ({label}: {parts}, {n} parts) toglierebbe dal giro anche scritte d'altri (nessuna schermata: i messaggi non sono nel riferimento)",
+      "contratto": "rev 2332",
+      "solo_schermate": true
+    },
+    {
+      "chiave": "filum.messaggi.n_parts.other",
+      "schermate": [],
+      "motivo": "Combina forme di Filum tolto: il menu Oggetto ▸ Combina forme e la barra del Costruttore di forme eseguono le operazioni fra forme del modulo m, come i pulsanti della barra di selezione (il messaggio del risultato di Filum non c'è più); testo composto usato solo dal messaggio del risultato: \"solo_schermate\", perché il suo modello ({label}: {parts}, {n} parts) toglierebbe dal giro anche scritte d'altri (nessuna schermata: i messaggi non sono nel riferimento)",
+      "contratto": "rev 2332",
+      "solo_schermate": true
+    },
+    {
+      "chiave": "filum.messaggi.op_exclude",
+      "schermate": [],
+      "motivo": "Combina forme di Filum tolto: il menu Oggetto ▸ Combina forme e la barra del Costruttore di forme eseguono le operazioni fra forme del modulo m, come i pulsanti della barra di selezione (il messaggio del risultato di Filum non c'è più)",
+      "contratto": "rev 2332"
+    },
+    {
+      "chiave": "filum.messaggi.op_intersect",
+      "schermate": [],
+      "motivo": "Combina forme di Filum tolto: il menu Oggetto ▸ Combina forme e la barra del Costruttore di forme eseguono le operazioni fra forme del modulo m, come i pulsanti della barra di selezione (il messaggio del risultato di Filum non c'è più)",
+      "contratto": "rev 2332"
+    },
+    {
+      "chiave": "filum.messaggi.op_minus_front",
+      "schermate": [],
+      "motivo": "Combina forme di Filum tolto: il menu Oggetto ▸ Combina forme e la barra del Costruttore di forme eseguono le operazioni fra forme del modulo m, come i pulsanti della barra di selezione (il messaggio del risultato di Filum non c'è più)",
+      "contratto": "rev 2332"
+    },
+    {
+      "chiave": "filum.messaggi.op_unite",
+      "schermate": [],
+      "motivo": "Combina forme di Filum tolto: il menu Oggetto ▸ Combina forme e la barra del Costruttore di forme eseguono le operazioni fra forme del modulo m, come i pulsanti della barra di selezione (il messaggio del risultato di Filum non c'è più)",
+      "contratto": "rev 2332"
+    },
+    {
+      "chiave": "filum.messaggi.the_result_is_empty",
+      "schermate": [],
+      "motivo": "Combina forme di Filum tolto: il menu Oggetto ▸ Combina forme e la barra del Costruttore di forme eseguono le operazioni fra forme del modulo m, come i pulsanti della barra di selezione (il messaggio del risultato di Filum non c'è più)",
+      "contratto": "rev 2332"
     }
   ],
   "_nota_sostituiti": "Strumenti di Filum sostituiti dallo strumento di un modulo (registerDrawingTool con replaces; NOVAstitch, «Dividi e dirigi», Signor Poletti, 05/12). Contano solo quando lo strumento che sostituisce è registrato; senza, il giro confronta tutto come prima. Allora: la schermata strumento/<strumento> non è più dovuta (il giro la visita a parte, come modulo/<modulo>/strumento/<strumento>, per i.1 e i.4); la lettera del tasto non è più richiesta sulle schermate_tasto (ora è dello strumento del modulo, marcata, e non conta come scritta di Filum); nei menu il posto della voce tolta resta saltato davanti alla voce di Filum che la seguiva («prima», la sua chiave: il giro la legge nella lingua del giro), così i sottomenu dopo tengono il numero del riferimento. Le scritte delle voci tolte sono nell'elenco «tolte» (ancora_usata). Le funzioni sono in tolte.mjs (withoutReplaced, menuGaps).",
