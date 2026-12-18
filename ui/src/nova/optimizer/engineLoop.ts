@@ -11,6 +11,15 @@
 import type { DesignObject, PlanData, StitchDocument, Vec2 } from "../../types";
 import { better, measurePlan, type PlanMeasure } from "./planMeasure";
 import { machineOf, passage } from "./doc";
+import { MACHINE } from "./graph";
+
+/** Rev 2305 (human decision-maker): thread in sight costs 100 per mm of travel, for every move (strada A's judge, W.sight,
+ *  and the way under the shapes here, `fabric`): one definition. */
+export const SIGHT_PER_MM = 100;
+/** Rev 2309: the way under the shapes keeps its runs across the fabric this much under «Cucitura dritta fino a» (mm): the
+ *  grid's cells (R = 0.25 mm, a diagonal 0.35 mm) make the stitched stretch a little longer than the run counted on
+ *  them. The plan is measured after all the same (better(), the threshold): the margin only spares trials. */
+export const FABRIC_MARGIN = 0.4;
 
 export type Planner = (doc: StitchDocument) => PlanData;
 
@@ -135,12 +144,13 @@ export function routeUnder(
   b: Vec2,
   opts: { fabric?: number; maxFabric?: number; R?: number; free?: number } = {},
 ): Vec2[] | null {
-  const fabric = opts.fabric ?? 40;
+  const fabric = opts.fabric ?? SIGHT_PER_MM;
   const R = opts.R ?? 0.25;
   const U = R / 2; // the unit of a run across the fabric: a straight step is 2, a diagonal one 3
   // no cap (Infinity): one state per cell, the run across the fabric is not followed
-  const capped = Number.isFinite(opts.maxFabric ?? 2.6);
-  const limit = capped ? Math.floor((opts.maxFabric ?? 2.6) / U) : Infinity;
+  const maxFabric = opts.maxFabric ?? MACHINE.sewThrough - FABRIC_MARGIN;
+  const capped = Number.isFinite(maxFabric);
+  const limit = capped ? Math.floor(maxFabric / U) : Infinity;
   const K = capped ? limit + 1 : 1;
   const all = shapes(objects);
   const free = opts.free ?? 0.3;
@@ -401,7 +411,9 @@ export function optimizeOnEngine(
       const b = e.first.get(ti);
       if (!a || !b) continue;
       const way = routeUnder(cur.doc.objects, fi, a, b, {
-        maxFabric: opts.maxFabric ?? Math.min(2.6, sewThrough - 0.4),
+        // rev 2309: «Cucitura dritta fino a» of the design less the grid's margin (before: also never over 2.6 mm, the
+        // default 3 written as a number)
+        maxFabric: opts.maxFabric ?? sewThrough - FABRIC_MARGIN,
         free: opts.free,
       });
       if (!way) {
