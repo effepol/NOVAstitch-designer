@@ -1,19 +1,18 @@
 // Module r: «Dividi e dirigi» groups in «Ottimizza disegno», strada R (contract rev 2251, Signor Poletti).
 // - In the design a group made by the «fratello minore» has its passes (visits «-vN» with visitOf, passages «-rpN»), not
 //   its columns: read as they are, strada A took the visits for columns (the tribal: 21 instead of 18) and left parts
-//   unsewn. So strada A gets, for every intact group (its record there, every piece and link present) made by the
-//   brother, the columns made again from its recipe (shape, cuts, direction lines, overlap, underlay: m's groupPlan),
-//   as when the group was made. A group the brother did not touch is already its columns; a group no longer linked
-//   (no record) is plain objects: both as they are.
+//   unsewn. So strada A gets, for every whole group made by the brother, the group made again from its recipe as
+//   «Invio» makes it (m's recipeDoc, rev 2310: columns with the ids they had at «Invio», links «<group>-lN», contour
+//   underlays with the record's ids). A group the brother did not touch is already its columns; a group no longer
+//   whole (unlinked) or one its recipe no longer makes (recipeDoc null) is plain objects: both as they are.
 // - The columns are ordinary pieces: strada A works free (no block, no tie to the brother's route; the brother does not
 //   run inside Ottimizza). The net compares with the design as it is (the brother's route).
 // - The check of the sewing reads the group's columns (the recipe's), not the ids of the passes; after Ottimizza every
 //   group's record (pieceIds, linkIds, contour underlays) names the objects it has in the result, so the group is not
 //   lost on saving and m's tools find it.
-// TODO(m's columnsOf): when m's columnsOf (the same ids as at «Invio») is in r-motore, it takes groupPlan's place here.
 
 import type { DesignObject, SplitGroup, StitchDocument } from "../../types";
-import { groupPlan, splitGroupState } from "../satin-tools/group";
+import { recipeDoc } from "../satin-tools/group";
 import { isPassage } from "./doc";
 
 const visitOf = (o: DesignObject) => (o as { visitOf?: string }).visitOf;
@@ -22,16 +21,16 @@ const groupsOf = (doc: StitchDocument): SplitGroup[] => doc.nova?.splitGroups ??
 /** The group's objects are the brother's passes (visits or passages), not its columns. */
 export const passesOf = (doc: StitchDocument, g: SplitGroup): boolean => doc.objects.some((o) => o.group === g.id && (!!visitOf(o) || isPassage(o)));
 
-/** `doc` with every intact group made by the brother made again from its recipe (its columns, in its place); the
- *  design itself when there is none. A recipe that no longer makes columns (`blocked`): the group as it is. */
+/** `doc` with every whole group made by the brother made again from its recipe (m's recipeDoc: columns, links and
+ *  contour underlays, in its place, with stable ids); the design itself when there is none. A group recipeDoc cannot
+ *  make again (null): as it is. */
 export function fromRecipe(doc: StitchDocument): StitchDocument {
   let d = doc;
   for (const { id } of groupsOf(doc)) {
     const g = groupsOf(d).find((x) => x.id === id);
-    if (!g || !passesOf(d, g) || splitGroupState(d, g).state !== "ok") continue;
-    const plan = groupPlan(d, g);
-    if (!plan || plan.blocked.length) continue;
-    d = plan.doc;
+    if (!g || !passesOf(d, g)) continue;
+    const d2 = recipeDoc(d, id);
+    if (d2) d = d2;
   }
   return d;
 }
