@@ -2580,7 +2580,18 @@ fn column_ending(run: &mut Run, geo: &SatinGeometry, p: &SatinParams, fabric: &c
         if at.dist(to) > 0.5 {
             let (ai, _) = nearest(&c, at)?;
             let (ti, _) = nearest(&c, to)?;
-            let along: Vec<Point> = if ai <= ti { c[ai..=ti].iter().map(|q| q.0).collect() } else { c[ti..=ai].iter().rev().map(|q| q.0).collect() };
+            // NOVAstitch (module 0, contract rev 2319, #471): the way leaves the centre before the head, as far
+            // from it as the cover's first stitch is from the centre there, and goes up to the rail inside the
+            // column, under the first rows of the satin back (before: to the head's middle, then along its line)
+            let up = c[ti].0.dist(to);
+            let st = c[ti].1.s;
+            let before_head = |x: &(Point, Along)| if ai <= ti { x.1.s <= st - up } else { x.1.s >= st + up };
+            let mut along: Vec<Point> = if ai <= ti { c[ai..=ti].iter().filter(|x| before_head(x)).map(|q| q.0).collect() } else { c[ti..=ai].iter().rev().filter(|x| before_head(x)).map(|q| q.0).collect() };
+            // the centre's point where the way turns up to the rail (when the way passes it)
+            let turn = if ai <= ti { st - up } else { st + up };
+            if (ai <= ti && c[ai].1.s < turn) || (ai > ti && c[ai].1.s > turn) {
+                along.push(point_along(&c, Along { s: turn, ..c[ti].1 }));
+            }
             let path: Vec<Point> = std::iter::once(at).chain(along).chain(std::iter::once(to)).collect();
             under_run(run, &path);
         }

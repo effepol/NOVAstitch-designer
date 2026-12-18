@@ -637,6 +637,9 @@ mod tests {
             let cover: Vec<Point> = all[1..].iter().filter(|q| q.1 == 0).map(|q| q.0).collect();
             assert!((cover[0].x - y).abs() < 1.0, "the satin begins on the other head: {:?}", cover[0]);
             assert!(all.iter().take_while(|q| q.1 != 0 || q.0.dist(s) < 1e-6).any(|q| (q.0.x - y).abs() < 1.0), "under the column to the other head before the satin");
+            // #471: up to the rail inside the column, not along the head's line (one stitch there: the satin's first)
+            let way: Vec<Point> = all.iter().skip(1).take_while(|q| q.1 != 0).filter(|q| q.1 & crate::plan::flags::TRAVEL != 0 && q.1 & crate::plan::flags::UNDERLAY == 0).map(|q| q.0).collect();
+            assert!(way.iter().filter(|q| (q.x - y).abs() < 0.05).count() <= 1, "along the head's line: {way:?}");
         }
         // a festone, a bisatin, foam: as before (not this way)
         let festone = SatinParams { method: SatinMethod::EStitch, ..sp.clone() };
