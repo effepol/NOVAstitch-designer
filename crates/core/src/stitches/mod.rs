@@ -640,6 +640,8 @@ mod tests {
             // #471: up to the rail inside the column, not along the head's line (one stitch there: the satin's first)
             let way: Vec<Point> = all.iter().skip(1).take_while(|q| q.1 != 0).filter(|q| q.1 & crate::plan::flags::TRAVEL != 0 && q.1 & crate::plan::flags::UNDERLAY == 0).map(|q| q.0).collect();
             assert!(way.iter().filter(|q| (q.x - y).abs() < 0.05).count() <= 1, "along the head's line: {way:?}");
+            // rev 2326: it goes up almost parallel to the head, 0.3–0.4 mm inside the column
+            assert!(way.iter().filter(|q| (0.3..=0.4).contains(&(q.x - y).abs())).count() >= 2, "up 0.3–0.4 mm inside the head: {way:?}");
         }
         // a festone, a bisatin, foam: as before (not this way)
         let festone = SatinParams { method: SatinMethod::EStitch, ..sp.clone() };
