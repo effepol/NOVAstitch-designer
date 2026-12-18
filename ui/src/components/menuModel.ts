@@ -69,6 +69,7 @@ import { SHORTCUTS_PDF_COMMAND } from "../nova/core/shortcuts";
 import { t as coreT } from "../nova/core/i18n";
 import { openManual, openWiki } from "../nova/core/manual";
 import { saveKey } from "../nova/core/saveKey";
+import { deoptimizeFor } from "../nova/core/optimizeButton";
 import { inEnglish, t, tn } from "../nova/i18n/filum";
 
 /** The name of a menu on screen: Filum's own menus are translated, a module's new menu shows its own name. */
@@ -154,6 +155,14 @@ const clipboardWrite = (text: string | null) => {
 
 
 /** The application's menus, for the current state. */
+/** NOVAstitch (module 0, rev 2315): the menu's Optimise, named as the bar's button, and like it «De-optimise» (with module r's
+ *  run) on an optimised design (optimizeButton.ts). */
+export function optimiseItem(doc: Parameters<typeof deoptimizeFor>[0]): MenuEntry {
+  const de = deoptimizeFor(doc);
+  if (de) return { label: coreT("core.deoptimize.button"), icon: SewOrder, run: () => void de.run().catch((e) => console.error("nova: De-optimise failed", e)), nova: "core" };
+  return { label: t("filum.barre.optimise").trim(), icon: SewOrder, run: optimizeOrder };
+}
+
 export function buildMenus(): Record<string, MenuItem[]> {
   const s = useStore.getState();
   const hasSel = s.selection.length > 0;
@@ -381,7 +390,8 @@ export function buildMenus(): Record<string, MenuItem[]> {
           { label: t("filum.menu.following_the_design"), run: () => setOpts({ basting: "contour" }), checked: opts.basting === "contour" },
         ],
       },
-      { label: t("filum.menu.optimise_stitch_order"), icon: SewOrder, run: optimizeOrder, hint: t("filum.menu.fewer_colour_changes_jumps_and") },
+      // NOVAstitch (module 0, rev 2315): one way into Optimise: the bar's name, no hint; «De-optimise» on an optimised design, as the bar
+      optimiseItem(s.doc),
       "-",
       // NOVAstitch (module 0, contract rev 2050): «Remove hidden stitching» and «Show hidden stitching» are gone, every design is sewn whole
       {
