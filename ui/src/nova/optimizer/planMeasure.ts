@@ -316,21 +316,17 @@ const sparseObject = (o: DesignObject | undefined) => !!o && /-rz\d+$/.test(o.id
 const travelObject = (o: DesignObject | undefined) =>
   !!o && (passage(o) || (o.stitch.type === "running" && !!(o.group || o.text)));
 
-/** The measure of `plan`, the engine's plan of a design whose objects are `objects`. */
-export function measurePlan(
-  objects: readonly DesignObject[],
-  plan: PlanData,
-  /** The design's values (rev 1987, 1989): a piece over the sewing allowed up to `overMax` mm (thresholds.overMax; absent: 1). */
-  limits: { overMax?: number; sewThrough?: number; bySeg?: boolean } = {},
-): PlanMeasure {
-  const OVER_MAX = limits.overMax ?? OVER_PIECE;
-  const FILL_MAX = limits.sewThrough ?? SEW_THROUGH;
+/**
+ * Rev 2066 A: the machine's own straight connections between two objects (plan.links, sewing order): the join stitches
+ * between the two (joinPt) and the stretch into the next object's first stitch (joinEnd).
+ */
+function joinPoints(plan: PlanData): { joinPt: Uint8Array; joinEnd: Uint8Array } {
+  // the machine's own straight connections between two objects (plan.links, sewing order): the join
+  // stitches between the two (joinPt: on the straight line from the end of one to the start of the next) and the
+  // stretch into the next object's first stitch (joinEnd) are a passage
   const n = plan.flags.length;
   const X = (i: number) => plan.coords[2 * i];
   const Y = (i: number) => plan.coords[2 * i + 1];
-  // rev 2066 A: the machine's own straight connections between two objects (plan.links, sewing order): the join
-  // stitches between the two (joinPt: on the straight line from the end of one to the start of the next) and the
-  // stretch into the next object's first stitch (joinEnd) are a passage
   const joinPt = new Uint8Array(n), joinEnd = new Uint8Array(n);
   {
     let pos = 1;
@@ -355,6 +351,47 @@ export function measurePlan(
       }
     }
   }
+  return { joinPt, joinEnd };
+}
+
+/**
+ * Defect 3 (rev 2300 a, rev 2275: one definition, the metro's): where a stretch that moves the thread is tried, as
+ * fractions of the stretch (5 points, t = 0.1 … 0.9). The judge of strada A reads its moves on these same points.
+ */
+export const COVER_TRIES: readonly number[] = (() => {
+  const a: number[] = [];
+  for (let t = 0.1; t < 1; t += 0.2) a.push(t);
+  return a;
+})();
+
+/**
+ * Defect 3 (rev 2300 a): the shapes that cover, as the metro reads them on `plan` (shapesOf: a satin or 3D piece, whole
+ * or a visit, the triangles between its top stitches with FILO around; a fill, its drawn outline within TOL; a running
+ * line, within LINE_TOL of its stitches; a passage none), by object id. The judge of strada A reads its moves on these,
+ * so «covered» has one definition.
+ */
+export function coverTests(objects: readonly DesignObject[], plan: PlanData): Record<string, (q: Vec2) => boolean> {
+  const out: Record<string, (q: Vec2) => boolean> = {};
+  for (const s of shapesOf(objects, plan, joinPoints(plan).joinPt)) {
+    const id = objects[s.k]?.id;
+    if (id !== undefined) out[id] = s.test;
+  }
+  return out;
+}
+
+/** The measure of `plan`, the engine's plan of a design whose objects are `objects`. */
+export function measurePlan(
+  objects: readonly DesignObject[],
+  plan: PlanData,
+  /** The design's values (rev 1987, 1989): a piece over the sewing allowed up to `overMax` mm (thresholds.overMax; absent: 1). */
+  limits: { overMax?: number; sewThrough?: number; bySeg?: boolean } = {},
+): PlanMeasure {
+  const OVER_MAX = limits.overMax ?? OVER_PIECE;
+  const FILL_MAX = limits.sewThrough ?? SEW_THROUGH;
+  const n = plan.flags.length;
+  const X = (i: number) => plan.coords[2 * i];
+  const Y = (i: number) => plan.coords[2 * i + 1];
+  const { joinPt, joinEnd } = joinPoints(plan);
   const shapes = shapesOf(objects, plan, joinPt);
   const kOf = new Map(objects.map((o, k) => [o.id, k]));
   const thOf = (i: number) => objects[plan.objects[i]]?.thread;
@@ -524,7 +561,7 @@ export function measurePlan(
       let vis = 0;
       let on = 0;
       const al = objects[plan.objects[i]]?.along, alongK = al ? kOf.get(al.line) : undefined;
-      for (let t = 0.1; t < 1; t += 0.2) {
+      for (const t of COVER_TRIES) {
         const q: Vec2 = [a[0] + (p[0] - a[0]) * t, a[1] + (p[1] - a[1]) * t];
         const hit = shapes.filter((s) => s.test(q));
         if (hit.some((s) => (last.get(s.k) ?? -1) > i)) continue;
