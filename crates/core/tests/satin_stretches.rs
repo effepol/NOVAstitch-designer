@@ -474,3 +474,22 @@ fn the_users_trim_or_stop_copied_into_a_visit_that_is_not_the_last_is_left_for_t
     a.link = Some(ObjectLink::Join);
     assert_eq!(after_first_visit(a, &c), (0, 0));
 }
+
+/// NOVAstitch (module 0, contract rev 2326, point c, with r): a visit joined to the next visit ends where
+/// that one begins, as it is sewn (its first stitch, on its rail), not towards a head of the column.
+#[test]
+fn a_visit_joined_to_the_next_visit_ends_where_that_one_begins() {
+    for p in [SatinParams::default(), no_underlay()] {
+        let c = column(p);
+        for (a, m, z) in [(0.0, 25.0, 50.0), (50.0, 25.0, 0.0)] {
+            let mut v1 = visit(&c, a, m, SpanUnderlay::Column);
+            v1.link = Some(ObjectLink::Join);
+            let v2 = visit(&c, m, z, SpanUnderlay::None);
+            let own = sewn(&v2)[0].0;
+            let plan = Engine::new().plan(&doc(vec![v1, v2]));
+            let last = plan.stitches.iter().filter(|s| s.object == 0).last().map(|s| pt(s.x, s.y)).unwrap();
+            // one row away at most (before: from the centre to the rail, 2 mm)
+            assert!(last.dist(own) < 0.6, "{a}→{m}→{z}: the first visit ends at {last:?}, the second begins at {own:?}");
+        }
+    }
+}

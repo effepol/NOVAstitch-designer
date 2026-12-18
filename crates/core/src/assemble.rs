@@ -235,6 +235,21 @@ fn linked_ends(doc: &Document, i: usize, obj: &Object, before: Option<&Object>, 
         doc.objects.iter().skip(i + 1).find(|o| o.visible).filter(|next| joins(obj, next)).and_then(|next| {
             // where the next object may start: its S; a satin's ends; a path's ends (any node of a closed one)
             let starts: Vec<Point> = match (next.start, &next.stitch) {
+                // NOVAstitch (module 0, contract rev 2326, point c, with r): a visit (`span`) begins at its
+                // own first stitch, as it is sewn, wherever its S: not at a head of the column
+                (_, StitchParams::Satin(q)) if next.span.is_some_and(|sp| !sp.sparse) => next
+                    .span
+                    .as_ref()
+                    .and_then(|sp| {
+                        let weight = doc.thread(&next.thread).and_then(|t| t.weight).unwrap_or(doc.options.thread_weight);
+                        let mut profile = doc.fabric.profile();
+                        profile.density_scale *= thread_density_scale(weight);
+                        profile.knockdown = doc.options.knockdown;
+                        crate::stitches::satin::satin_span(&next.paths, q, &profile, Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay, false)
+                    })
+                    .and_then(|run| run.first().map(|f| vec![f.0]))
+                    .or_else(|| next.span.map(|sp| vec![Point::from_arr(sp.from)]))
+                    .unwrap_or_default(),
                 (Some(s), _) => vec![Point::from_arr(s)],
                 (None, StitchParams::Satin(q)) => crate::stitches::satin::column_ends(&next.paths, q).map(|(a, b)| vec![a, b]).unwrap_or_default(),
                 _ => next
