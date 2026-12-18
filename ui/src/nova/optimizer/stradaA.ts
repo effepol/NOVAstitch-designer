@@ -1635,9 +1635,9 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       const sewn = new Set<string>();
       // rev 2289 (way i): the visits the engine turns onto the rail the thread comes from (satin_span_entered)
       const turnedV = new Set<Item>();
-      let row: [Vec2, Vec2] | null = null;
+      let row: [Vec2, Vec2] | null = null, dbgPrev: unknown = null;
       route.forEach((e, t) => {
-        if (e.kind === "satin" && !e.hidden) { sewn.add(e.col!); const x = e.e.kind === "satin" ? ends.get(endKey(e.e.sid, e.from === e.e.u ? 0 : 1, "none")) : undefined; row = (turnedV.has(e) ? x?.turned?.row : x?.row) ?? null; return; }
+        if (e.kind === "satin" && !e.hidden) { sewn.add(e.col!); const x = e.e.kind === "satin" ? ends.get(endKey(e.e.sid, e.from === e.e.u ? 0 : 1, "none")) : undefined; row = (turnedV.has(e) ? x?.turned?.row : x?.row) ?? null; dbgPrev = { t: turnedV.has(e), rows: [x?.row ?? null, x?.turned?.row ?? null], col: e.col }; return; }
         if (e.kind === "satin" && e.hidden && e.e.kind === "satin" && e.e.line) return;
         let nx = route[t + 1];
         const r = row as [Vec2, Vec2] | null;
@@ -1659,9 +1659,11 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         // rev 2291: as the engine sews it: the exit on the last row toward the move's first point (end_on_last_row; the
         // line written then starts there), the move's line on to its last node (the next visit's S), and from there
         // the stretch to the visit's first point (its first stitch)
-        const l0 = e.line, tail = entry ?? l0[l0.length - 1], head = r ? onSeg(e.kind === "sparse" && (globalThis as any).process?.env?.D3SPOLD ? (l0.length > 2 ? l0[1] : tail) : l0[0], r[0], r[1]) : l0[0];
-        const l = dedup(via && entry ? [head, ...l0.slice(1), via, tail] : [head, ...l0.slice(1), tail]);
+        const l0 = e.line, tail = entry ?? l0[l0.length - 1], V3 = !!(globalThis as any).process?.env?.D3V3, head = r ? onSeg(V3 || (e.kind === "sparse" && (globalThis as any).process?.env?.D3SPOLD) ? (l0.length > 2 ? l0[1] : tail) : l0[0], r[0], r[1]) : l0[0];
+        const l = V3 ? (via && entry ? [head, ...l0.slice(1), via, tail] : [head, ...l0.slice(1, -1), tail]) : dedup(via && entry ? [head, ...l0.slice(1), via, tail] : [head, ...l0.slice(1), tail]);
         realL.set(e, { l, row: !!r });
+        (e as any).jl = l;
+        (e as any).jp = dbgPrev;
         if (e.kind === "satin" || e.kind === "trim" || (e.e as Conn).on || !e.cov) return;
         const bv = bandVis(l);
         e.cov = bv.cov;
@@ -2296,15 +2298,16 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     return null;
   };
   let dumped = false, dumpedRt = false;
+  const dumpCall = ((globalThis as any).__d3call = ((globalThis as any).__d3call ?? 0) + 1), dumpThread = `${(satins[0] ?? p.fills?.[0] ?? p.lines?.[0])?.thread}#${dumpCall}`;
   const pack = (b: Round): StradaACandidate => {
     if ((globalThis as any).process?.env?.D3RT && !dumpedRt) { dumpedRt = true; const fs = (globalThis as any).process.getBuiltinModule("node:fs"); fs.writeFileSync((globalThis as any).process.env.D3RT, JSON.stringify(b.route.map((e) => ({ kind: e.kind, key: e.key, col: e.col, sid: e.sid, hidden: e.hidden, from: e.from, to: e.to, a: e.line[0], b: e.line[e.line.length - 1], real: e.real })))); }
-    if ((globalThis as any).process?.env?.D3MOVES && !dumped) { dumped = true; const fs = (globalThis as any).process.getBuiltinModule("node:fs"); fs.writeFileSync((globalThis as any).process.env.D3MOVES, JSON.stringify(b.route.filter((e) => e.kind !== "satin").map((e) => {
+    if ((globalThis as any).process?.env?.D3MOVES) { dumped = true; const fs = (globalThis as any).process.getBuiltinModule("node:fs"); const jj = judge(b.route)!; const kj = (e: Item) => jj.long.has(e.key!) ? "overNo" : jj.sparse.has(e.key!) ? "sparse" : !e.cov ? "sight" : jj.under.has(e.key!) ? "overOk" : "covered"; fs.appendFileSync((globalThis as any).process.env.D3MOVES, "\n" + JSON.stringify({ thread: dumpThread, cand: candidates.length, moves: b.route.filter((e) => e.kind !== "satin").map((e) => {
       const l = e.real ?? e.line; let why: unknown = null;
       for (let i = 1; i < l.length && !why; i++) { const m = Math.max(5, Math.ceil(d2(l[i - 1], l[i]) / BAND_STEP)); for (let j = 0; j < m; j++) { const t = (j + 0.5) / m, q: Vec2 = [l[i - 1][0] + (l[i][0] - l[i - 1][0]) * t, l[i - 1][1] + (l[i][1] - l[i - 1][1]) * t]; if (!covers(q, q, [0])) { let dm = Infinity; for (const s of sat) { if (s.rings) continue; const P = s.poly; for (let k = 0; k < P.length; k++) dm = Math.min(dm, d2(onSeg(q, P[k], P[(k + 1) % P.length]), q)); } why = { seg: i, t: +t.toFixed(3), q, edge: +dm.toFixed(3), fromStart: +(d2(q, l[0])).toFixed(2), toEnd: +(d2(q, l[l.length - 1])).toFixed(2) }; break; } } }
       let unc = 0, tot = 0; for (let i = 1; i < l.length; i++) { const L = d2(l[i - 1], l[i]), m = Math.max(5, Math.ceil(L / BAND_STEP)); for (let j = 0; j < m; j++) { const t = (j + 0.5) / m, q: Vec2 = [l[i - 1][0] + (l[i][0] - l[i - 1][0]) * t, l[i - 1][1] + (l[i][1] - l[i - 1][1]) * t]; tot += L / m; if (!covers(q, q, [0])) unc += L / m; } }
       const geo: string[] = []; for (let i = 1; i < l.length; i++) { const L = d2(l[i - 1], l[i]), m = Math.max(5, Math.ceil(L / 0.1)); for (let j = 0; j < m; j++) { const t = (j + 0.5) / m, q: Vec2 = [l[i - 1][0] + (l[i][0] - l[i - 1][0]) * t, l[i - 1][1] + (l[i][1] - l[i - 1][1]) * t]; geo.push(covers(q, q, [0]) ? "c" : "."); } }
-      return { geo: geo.join(" "), kind: e.kind, key: e.key, w: e.w, from: e.from, to: e.to, line: e.line, real: e.real, cov: !!e.cov, band: !!bandVis(l).cov, vis: bandVis(l).vis, why, unc, tot };
-    }))); }
+      return { jp: (e as any).jp ?? null, kj: e.kind === "trim" || e.kind === "same" ? e.kind : kj(e), sparseSegs: e.sparse ?? null, jl: (e as any).jl ?? null, ecov: !!e.cov, evis: e.vis ?? 0, geo: geo.join(" "), kind: e.kind, key: e.key, w: e.w, from: e.from, to: e.to, line: e.line, real: e.real, cov: !!e.cov, band: !!bandVis(l).cov, vis: bandVis(l).vis, why, unc, tot };
+    }) })); }
     if ((globalThis as any).process?.env?.D3GAP && ends.size) {
       const out: [number, string][] = [];
       let row: [Vec2, Vec2] | null = null, lastCol = ""; const sewn = new Set<string>();
@@ -2431,7 +2434,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   if (!ranked.length) { timing.orderRefused = 1; return null; }
   const seenSig = new Set<string>(), candidates: StradaACandidate[] = [];
   for (const r of ranked) { if (candidates.length >= (p.candidates ?? 1)) break; const k = sig(r); if (seenSig.has(k)) continue; seenSig.add(k); candidates.push(pack(r)); }
-  return { ...candidates[0], timing, nodes: N, candidates, roundsLog };
+  return { ...candidates[0], timing, nodes: N, candidates, roundsLog, d3call: dumpCall } as StradaAResult;
 }
 
 /** PR 4: a manual stitch of one path (its nodes the needle points, contract rev 2164–2165 point 4). */
@@ -3028,6 +3031,7 @@ function designOnce(
     if (!q.r) continue;
     const c = q.r.candidates[q.pick];
     append(used, c.corners);
+    if ((globalThis as any).process?.env?.D3MOVES) (globalThis as any).process.getBuiltinModule("node:fs").appendFileSync((globalThis as any).process.env.D3MOVES, "\n" + JSON.stringify({ pick: q.pick, call: (q.r as any).d3call }));
     report.push({ thread: q.th, columns: q.satins.length, fills: q.fills.length, nodes: q.r.nodes, tot: c.tot, timing: { ...q.r.timing, candidates: q.r.candidates.length, chosen: q.pick }, moves: c.moves, roundsLog: q.r.roundsLog });
   }
   return { doc: docOf(), threads: report, engineCalls: engineCalls + planned, used, outside };
