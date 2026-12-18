@@ -1270,6 +1270,14 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   /** The rows a visit arriving at n ends on, and the entries of the visits leaving n (both underlays). */
   const rowsAt = (n: number): [Vec2, Vec2][] => (colSegsAt.get(n) ?? []).flatMap((g) => { const x = ends.get(endKey(g.sid, g.v === n ? 0 : 1, "none")); return x ? [x.row] : []; });
   const entriesAt = (n: number): Vec2[] => (colSegsAt.get(n) ?? []).flatMap((g) => (["column", "none"] as const).flatMap((ul) => { const x = ends.get(endKey(g.sid, g.u === n ? 0 : 1, ul)); return x ? [x.entry] : []; }));
+  // rev 2300 a (diagnosis rev 2298 a, point 1): every move read with the metro's rule on its line, not «in sight whole»
+  // as soon as one of 5 points on it is uncovered: its tries uncovered in sight, the rest covered (priced by priceMove)
+  for (const c of baseConns) {
+    if (c.trim || c.w < 1e-6 || c.pl.length < 2) continue;
+    const bv = bandVis(c.pl);
+    c.cov = bv.cov;
+    c.vis = bv.cov && bv.vis > 1e-9 ? bv.vis : undefined;
+  }
   if (ends.size) {
     let realW = 0;
     for (const c of baseConns) {
@@ -1690,7 +1698,10 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
           const X = via ?? e.line[e.line.length - 1], f1 = entry, f2 = xe.turned.entry;
           if (Math.min(d2(X, f1), d2(X, f2)) < 0.25 * d2(f1, f2) && d2(X, f2) < d2(X, f1)) { entry = f2; turnedV.add(nx!); }
         }
-        if (!r && !entry) return;
+        if (!r && !entry) {
+          if (e.kind !== "satin" && e.kind !== "trim" && !(e.e as Conn).on && e.line.length > 1) { const bv = bandVis(e.line); e.cov = bv.cov; if (e.cov && bv.vis > 1e-9) e.vis = bv.vis; }
+          return;
+        }
         // rev 2296 (diagnosis rev 2293): the engine ends the visit on its last row at the point nearest the next
         // object's S (end_on_last_row), which is the move's SECOND node (a move of two nodes: its end node); the line
         // from there on to the visit's real first stitch, as before (rev 2291's stretch from the node to the entry is gone)
@@ -1700,11 +1711,11 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         realL.set(e, { l, row: !!r });
         (e as any).jl = l;
         (e as any).jp = dbgPrev;
-        if (e.kind === "satin" || e.kind === "trim" || (e.e as Conn).on || !e.cov) return;
+        if (e.kind === "satin" || e.kind === "trim" || (e.e as Conn).on) return;
+        // rev 2300 a: read with the metro's rule on the line the needle sews; none of it covered: in sight («sight»)
         const bv = bandVis(l);
         e.cov = bv.cov;
-        if (!e.cov) under.add(e.key!);
-        else if (bv.vis > 1e-9) e.vis = bv.vis;
+        if (e.cov && bv.vis > 1e-9) e.vis = bv.vis;
       });
     }
     route.forEach((e, t) => {
