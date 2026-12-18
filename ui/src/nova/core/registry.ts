@@ -917,11 +917,22 @@ export interface ShapeBooleanEntry extends Entry {
   /** run changes nothing before it has decided the operation is its own; after that it answers true even when
    *  something goes wrong (Filum's own must not start over a change made by half; 0's review of #463). */
   run: (op: ShapeBooleanOpName) => Promise<boolean>;
+  /** NOVAstitch (module m, rev 2332): the menu's and the Shape Builder's name, tip and rule, the selection bar's own
+   *  (null: on; a text: off, and why). */
+  label?: (op: ShapeBooleanOpName) => string;
+  tip?: (op: ShapeBooleanOpName) => string;
+  off?: (op: ShapeBooleanOpName) => string | null;
 }
 
 const shapeBooleanHolder = single<ShapeBooleanEntry>("Shape boolean");
 export const registerShapeBoolean = shapeBooleanHolder.set;
-/** Filum's combineShapes asks here first: true, a module did it. A module that fails leaves it to Filum. */
+/** The registered operation's name, tip and rule for `op`, read now; null when none is registered. */
+export function shapeBooleanLook(op: ShapeBooleanOpName): { label?: string; tip?: string; off: string | null } | null {
+  const e = shapeBooleanHolder.get();
+  if (!e) return null;
+  return { label: e.label?.(op), tip: e.tip?.(op), off: e.off ? e.off(op) : null };
+}
+/** combineShapes asks here: true, a module did it (rev 2332: Filum's own booleans are gone). */
 export async function shapeBoolean(op: ShapeBooleanOpName): Promise<boolean> {
   const e = shapeBooleanHolder.get();
   if (!e) return false;
