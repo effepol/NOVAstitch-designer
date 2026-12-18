@@ -122,6 +122,35 @@
         "aggiunta": "Optimise",
         "nota": "un solo ingresso per Ottimizza: la voce del menu ha il nome del pulsante della barra (filum.barre.optimise), senza suggerimento; il pulsante del pannello dei fili è tolto (contratto rev 2315)"
       }
+    ],
+    "menu/2/13": [
+      {
+        "riferimento": "Minus front",
+        "oggi": "Subtract",
+        "nota": "Combina forme di Filum tolto (rev 2332): il menu Oggetto ▸ Combina forme e la barra del Costruttore di forme eseguono le operazioni fra forme del modulo m, con i nomi e i suggerimenti dei pulsanti della barra di selezione"
+      }
+    ],
+    "strumento/builder": [
+      {
+        "riferimento": "Unite: one shape of all",
+        "oggi": "Unite: A and the B shapes become one shape, where the B highest in the Sequence was, with its thread and look.",
+        "nota": "Combina forme di Filum tolto (rev 2332): il menu Oggetto ▸ Combina forme e la barra del Costruttore di forme eseguono le operazioni fra forme del modulo m, con i nomi e i suggerimenti dei pulsanti della barra di selezione"
+      },
+      {
+        "riferimento": "Minus front: the bottom shape minus the others",
+        "oggi": "Subtract: each B shape loses the part A covers and keeps its place, thread and look; A stays.",
+        "nota": "Combina forme di Filum tolto (rev 2332): il menu Oggetto ▸ Combina forme e la barra del Costruttore di forme eseguono le operazioni fra forme del modulo m, con i nomi e i suggerimenti dei pulsanti della barra di selezione"
+      },
+      {
+        "riferimento": "Intersect: only where all overlap",
+        "oggi": "Intersect: each B shape keeps only the part A covers, in its place, with its thread and look; A goes.",
+        "nota": "Combina forme di Filum tolto (rev 2332): il menu Oggetto ▸ Combina forme e la barra del Costruttore di forme eseguono le operazioni fra forme del modulo m, con i nomi e i suggerimenti dei pulsanti della barra di selezione"
+      },
+      {
+        "riferimento": "Exclude: where an odd number overlap",
+        "oggi": "Exclude: A and the B shapes become one shape made of the parts covered once, where the B highest in the Sequence was.",
+        "nota": "Combina forme di Filum tolto (rev 2332): il menu Oggetto ▸ Combina forme e la barra del Costruttore di forme eseguono le operazioni fra forme del modulo m, con i nomi e i suggerimenti dei pulsanti della barra di selezione"
+      }
     ]
   },
   "_nota_tolte": "Chiavi di Filum tolte per decisione dell'Architetto (02/12): possono mancare dal catalogo (cataloghi.test.ts) e la loro scritta non è richiesta sulle schermate indicate (giro.mjs, i.3). Le funzioni sono in tolte.mjs; origine-0.2.1.json resta il riferimento di Filum 0.2.1. Una voce { scheda, prima } è una scheda intera tolta: nel giro il suo posto resta saltato davanti alla scheda di Filum che la seguiva («prima»), così le schede dopo di lei tengono il numero del riferimento (Architetto, 02/12). Una voce con \"ancora_usata\": true è una chiave che Filum usa ancora altrove: resta nel catalogo e la sua scritta (anche composta) può mancare solo dalle schermate elencate (Architetto, 02/12). Una voce { schermata } è una schermata intera tolta (una scheda delle Preferenze): il giro non la visita e il riferimento non la chiede (NOVAstitch, 17/12).",
