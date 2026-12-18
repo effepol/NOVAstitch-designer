@@ -10,6 +10,9 @@
 //   rd.3 the columns with Enter's ids (the ids the visits name), links «<group>-l1…», contour underlays the record's;
 //   rd.4 the group's record names exactly its objects; no id twice in the design; the design not touched;
 //   rd.5 a group the brother left as made: the design as it is; unlinked or no such group: null.
+//   rd.6 (rev 2322) another object of the same thread drawn before or after the group, after the brother sewed it (its
+//        start and end, chosen by the program from the neighbours, are no longer those of Enter): the same 18 columns
+//        with Enter's ids; the other objects stay where they are; two calls the same.
 
 import { check, done } from "../core/testkit";
 import { readFileSync } from "node:fs";
@@ -98,5 +101,23 @@ check(new Set(r1!.objects.map((o) => o.id)).size === r1!.objects.length && r1!.o
 check(JSON.stringify(withOther) === before2, "rd.4 the design not touched");
 check(recipeDoc(enter, g.id) === enter, "rd.5 a group of whole columns: the design as it is");
 check(recipeDoc(broken, g.id) === null && recipeDoc(sewn, "nessuno") === null, "rd.5 unlinked, or no such group: null");
+
+// rd.6
+// each object outside the group, with whether it comes before or after the group's objects
+const sides = (d: StitchDocument) => d.objects.flatMap((o, k) => (o.group ? [] : [[o.id, k < d.objects.findIndex((x) => x.group === g.id)]]));
+const near = (id: string, x: number): DesignObject => ({ ...shape, id, name: id, paths: shift(T.paths).map((pt) => ({ ...pt, nodes: pt.nodes.map((n) => ({ ...n, p: [n.p[0] + x, n.p[1]] as [number, number] })) })) }) as DesignObject;
+for (const [where, d] of [
+  ["dopo", { ...sewn, objects: [...sewn.objects, near("dopo", 60)] }],
+  ["prima", { ...sewn, objects: [near("prima", 60), ...sewn.objects] }],
+  ["prima e dopo", { ...sewn, objects: [near("prima", -60), ...sewn.objects, near("dopo", 60)] }],
+] as [string, StitchDocument][]) {
+  const c6 = columnsOf(d, g.id);
+  check(!!c6 && c6.length === 18 && c6.every((o) => byId.has(o.id) && same(o, byId.get(o.id)!)), `rd.6 an object of the same thread ${where}: the 18 columns with Enter's ids (${c6?.length ?? null})`);
+  const a6 = recipeDoc(d, g.id);
+  const others = d.objects.filter((o) => !o.group);
+  check(!!a6 && JSON.stringify(a6) === JSON.stringify(recipeDoc(d, g.id)) && a6.objects.filter((o) => !o.group).every((o, k) => o === others[k]) && JSON.stringify(sides(a6)) === JSON.stringify(sides(d)), `rd.6 ${where}: recipeDoc the same at every call, the other objects where they were`);
+  const sats6 = a6?.objects.filter((o) => o.group === g.id && o.stitch.type === "satin") ?? [];
+  check(sats6.length === 18 && sats6.every((o) => byId.has(o.id)), `rd.6 ${where}: recipeDoc's columns with Enter's ids (${sats6.length})`);
+}
 
 done("columnsOf: le colonne di un gruppo rifatte dalla ricetta (rev 2251)");
