@@ -252,7 +252,7 @@
   "filum.barre.merge": "Unisci",
   "filum.barre.merge_them": "Uniscile",
   "filum.barre.minimize": "Riduci a icona",
-  "filum.barre.minus_front_the_bottom_shape": "Sottrai: la forma in fondo meno quelle davanti",
+  "filum.barre.minus_front_the_bottom_shape": "Sottrai: ogni forma che subisce (B) perde la parte coperta da quella che comanda (A, la prima cliccata); A resta",
   "filum.barre.mirror": "Specchia",
   "filum.barre.move": "Sposta",
   "filum.barre.move_a_copy": "Sposta una copia",
