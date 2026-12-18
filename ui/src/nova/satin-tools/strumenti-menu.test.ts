@@ -3,7 +3,8 @@
 //   sm.1 each of m's four tools: in the menu its short name (Italian and English), the description as hint;
 //   sm.2 the short name is the description's own name (the words before «:»);
 //   sm.3 a module tool without a short name keeps its name in the menu, with no hint (as before);
-//   sm.4 each tool once: «Direzioni» (in place of Stitch direction, placed after it) was listed twice.
+//   sm.4 each tool once: «Direzioni» (in place of Stitch direction, placed after it) was listed twice;
+//   sm.5 a tool in place of a Filum tool, «after» a tool the menu does not have: in the replaced tool's place (0's note on #478).
 
 import { check, done } from "../core/testkit";
 import { buildMenus, type MenuItem } from "../../components/menuModel";
@@ -38,4 +39,8 @@ const plain = entries().find((x) => x.nova === "x");
 check(!!plain && plain.label === t("m.tool.split") && plain.hint === undefined, "sm.3 a tool without a short name: its name, no hint (as before)");
 off();
 offs.forEach((f) => f());
+const offR = registerDrawingTool({ id: "x.altrove", module: "x", label: "m.tool.split", replaces: "guides", after: "nessuno" as never, icon: () => null, onPointer: () => {} });
+const labels = entries().map((x) => x.label);
+check(labels.filter((l) => l === t("m.tool.split")).length === 1 && labels.indexOf(t("m.tool.split")) === labels.indexOf(filumT("filum.menu.gradient")) + 1, `sm.5 «after» a tool not in the menu: in the replaced tool's place (${labels.join(", ")})`);
+offR();
 done("strumenti — nomi del menu");
