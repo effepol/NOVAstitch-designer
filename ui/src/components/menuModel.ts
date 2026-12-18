@@ -180,7 +180,8 @@ export function buildMenus(): Record<string, MenuItem[]> {
   };
   /** The modules' drawing tools (registerDrawingTool) in the Tools menu: after the Filum tool they follow, the others at the end. */
   const withModuleTools = (items: MenuItem[]): MenuItem[] => {
-    const own = (d: DrawingToolEntry): MenuItem => ({ label: t(d.label), kbd: d.key?.toUpperCase(), icon: d.icon as MenuEntry["icon"], run: () => s.setTool(d.id as Tool), checked: s.tool === d.id, nova: d.module });
+    // NOVAstitch (module m, rev 2332): a short name in the menu when the tool has one, its description as the tooltip
+    const own = (d: DrawingToolEntry): MenuItem => ({ label: t(d.name ?? d.label), hint: d.name ? t(d.label) : undefined, kbd: d.key?.toUpperCase(), icon: d.icon as MenuEntry["icon"], run: () => s.setTool(d.id as Tool), checked: s.tool === d.id, nova: d.module });
     const tools = drawingTools();
     const out: MenuItem[] = [];
     for (const it of items) {
