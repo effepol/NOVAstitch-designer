@@ -488,6 +488,10 @@ fn generate_plain(obj: &Object, fabric: &FabricProfile, near: Option<Point>) -> 
             if let Some(runs) = satin::satin_from_head_to_e(&obj.paths, p, fabric, obj.start.map(Point::from_arr), obj.end.map(Point::from_arr)) {
                 return runs;
             }
+            // NOVAstitch (module 0, contract rev 2319): S and E on the same head: under the column to the other head, the satin back, out at E
+            if let Some(runs) = satin::satin_same_head(&obj.paths, p, fabric, obj.start.map(Point::from_arr), obj.end.map(Point::from_arr)) {
+                return runs;
+            }
             let mut p = p.clone();
             if start.is_some() || end.is_some() {
                 if let Some(geo) = satin::satin_geometry(&obj.paths, &p) {
@@ -615,6 +619,40 @@ mod tests {
         let st = StitchParams::Satin(SatinParams { center_walk: false, ..Default::default() });
         let (a, _) = first_last(&generate(&obj(line, st, Some([30.0, 0.0]), None), &Fabric::Cotton.profile()));
         assert!(a.x > 28.0, "satin starts at the far end: {a:?}");
+    }
+
+    /// NOVAstitch (module 0, contract rev 2319): S and E on the same head of a satin: from S, under the column to the
+    /// other head, the satin back, out at E (before, E was left out and the satin ended on the other head).
+    #[test]
+    fn a_satin_with_s_and_e_on_one_head_comes_back_to_e() {
+        let rails = vec![SubPath::polyline(&[pt(10.0, 40.0), pt(60.0, 40.0)], false), SubPath::polyline(&[pt(10.0, 46.0), pt(60.0, 46.0)], false)];
+        let sp = SatinParams { center_walk: false, contour_underlay: true, zigzag_underlay: true, underlay_auto: false, ..Default::default() };
+        let f = Fabric::Cotton.profile();
+        for (s, e, x, y) in [(pt(10.3, 40.8), pt(10.3, 45.2), 10.0, 60.0), (pt(59.7, 45.2), pt(59.7, 40.8), 60.0, 10.0)] {
+            let runs = generate(&obj(rails.clone(), StitchParams::Satin(sp.clone()), Some([s.x, s.y]), Some([e.x, e.y])), &f);
+            let all: Vec<(Point, u8)> = runs.into_iter().flatten().collect();
+            assert!(all[0].0.dist(s) < 1e-6, "starts at S: {:?}", all[0]);
+            let (last, _) = *all.last().unwrap();
+            assert!(last.dist(e) < 1.0 && (last.x - x).abs() < 1.0, "ends at E, on the head it began: {last:?}");
+            let cover: Vec<Point> = all[1..].iter().filter(|q| q.1 == 0).map(|q| q.0).collect();
+            assert!((cover[0].x - y).abs() < 1.0, "the satin begins on the other head: {:?}", cover[0]);
+            assert!(all.iter().take_while(|q| q.1 != 0 || q.0.dist(s) < 1e-6).any(|q| (q.0.x - y).abs() < 1.0), "under the column to the other head before the satin");
+            // #471: up to the rail inside the column, not along the head's line (one stitch there: the satin's first)
+            let way: Vec<Point> = all.iter().skip(1).take_while(|q| q.1 != 0).filter(|q| q.1 & crate::plan::flags::TRAVEL != 0 && q.1 & crate::plan::flags::UNDERLAY == 0).map(|q| q.0).collect();
+            assert!(way.iter().filter(|q| (q.x - y).abs() < 0.05).count() <= 1, "along the head's line: {way:?}");
+            // rev 2326: it goes up almost parallel to the head, 0.3–0.4 mm inside the column
+            assert!(way.iter().filter(|q| (0.3..=0.4).contains(&(q.x - y).abs())).count() >= 2, "up 0.3–0.4 mm inside the head: {way:?}");
+        }
+        // a festone, a bisatin, foam: as before (not this way)
+        let festone = SatinParams { method: SatinMethod::EStitch, ..sp.clone() };
+        let bisatin = SatinParams { bisatin: true, ..sp.clone() };
+        let foam = SatinParams { foam: Some(FoamOptions { contour_passes: 1, density_factor: 1.45, caps: true }), ..sp.clone() };
+        for q in [festone, bisatin, foam] {
+            assert!(satin::satin_same_head(&rails, &q, &f, Some(pt(10.3, 40.8)), Some(pt(10.3, 45.2))).is_none());
+        }
+        // S and E in the middle, or on different heads: not this way
+        assert!(satin::satin_same_head(&rails, &sp, &f, Some(pt(30.0, 43.0)), Some(pt(40.0, 43.0))).is_none());
+        assert!(satin::satin_same_head(&rails, &sp, &f, Some(pt(10.3, 40.8)), Some(pt(59.7, 45.2))).is_none());
     }
 
     #[test]
