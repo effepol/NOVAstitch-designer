@@ -20,7 +20,9 @@ export function withoutRemoved(ref, tolte, origine) {
     if (testo === undefined) continue;
     // un testo con segnaposti ({name}): qualunque scritta fatta con quel modello, su ogni schermata
     // (una chiave ancora usata altrove, «ancora_usata»: solo sulle schermate elencate)
-    if (/\{\w+\}/.test(testo) && !t.ancora_usata) {
+    // NOVAstitch: "solo_schermate": a composite key whose text only a removed tool showed (a message): its model would
+    // also match unrelated texts (^.+ lines$), so it counts only on the screens listed, like an ancora_usata key (rev 2303)
+    if (/\{\w+\}/.test(testo) && !t.ancora_usata && !t.solo_schermate) {
       const model = pattern(asRead(testo));
       for (const id of Object.keys(out)) out[id] = out[id].filter((s) => !model.test(s));
       continue;

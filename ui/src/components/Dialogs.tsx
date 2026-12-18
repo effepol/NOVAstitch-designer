@@ -1,6 +1,5 @@
 import { setFilumShortcuts, shortcutGroups, type ShortcutGroup, type ShortcutRow } from "../nova/core/shortcuts";
 import { FontPickerDialog } from "./Lettering";
-import { RouteDialog } from "./RouteDialog";
 import { KnockdownDialog } from "./KnockdownDialog";
 import { CrossStitchDialog } from "./CrossStitchAssistant";
 import { CalibrateDialog } from "./CalibrateDialog";
@@ -191,8 +190,6 @@ export function Dialogs() {
   const dialog = useStore((s) => s.dialog);
   const close = () => useStore.getState().setDialog(null);
   switch (dialog) {
-    case "route":
-      return <RouteDialog onClose={close} />;
     case "knockdown":
       return <KnockdownDialog onClose={close} />;
     case "palette":
