@@ -2,7 +2,8 @@
 // description in the item's tooltip (hint); the rail's tooltip keeps the description.
 //   sm.1 each of m's four tools: in the menu its short name (Italian and English), the description as hint;
 //   sm.2 the short name is the description's own name (the words before «:»);
-//   sm.3 a module tool without a short name keeps its name in the menu, with no hint (as before).
+//   sm.3 a module tool without a short name keeps its name in the menu, with no hint (as before);
+//   sm.4 each tool once: «Direzioni» (in place of Stitch direction, placed after it) was listed twice.
 
 import { check, done } from "../core/testkit";
 import { buildMenus, type MenuItem } from "../../components/menuModel";
@@ -10,6 +11,7 @@ import { registerDrawingTool } from "../core/registry";
 import { registerSatinTools } from "./tools";
 import { registerCornerTool } from "./cornerTool";
 import { setLanguage, t } from "../core/i18n";
+import { t as filumT } from "../i18n/filum";
 import "./texts";
 
 const offs = [registerSatinTools(), registerCornerTool()];
@@ -29,6 +31,8 @@ for (const lang of ["it", "en"] as const) {
 }
 
 setLanguage("en");
+const seen = entries().map((x) => x.label);
+check(TOOLS.every((id) => seen.filter((l) => l === t(`m.tool.name.${id}`)).length === 1) && !seen.includes(filumT("filum.menu.stitch_direction")), `sm.4 each of m's tools once, Stitch direction gone (${seen.join(", ")})`);
 const off = registerDrawingTool({ id: "x.prova", module: "x", label: "m.tool.split", icon: () => null, onPointer: () => {} });
 const plain = entries().find((x) => x.nova === "x");
 check(!!plain && plain.label === t("m.tool.split") && plain.hint === undefined, "sm.3 a tool without a short name: its name, no hint (as before)");
