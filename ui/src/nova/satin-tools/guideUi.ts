@@ -5,7 +5,7 @@
 import { useStore } from "../../store";
 import type { StitchDocument, Vec2 } from "../../types";
 import type { MenuItem } from "../../components/menuModel";
-import { canvasPointer, redrawCanvas, registerCanvasLayer, setCanvasSnapped, type LayerInfo } from "../core/registry";
+import { canvasPointer, onCanvasPointer, redrawCanvas, registerCanvasLayer, setCanvasSnapped, type LayerInfo } from "../core/registry";
 import { RULER } from "../../canvas/render";
 import type { SnapTargets } from "../../canvas/transform";
 import { t } from "../core/i18n";
@@ -234,6 +234,15 @@ export function registerGuides(): () => void {
       },
     }),
     registerCanvasLayer({ id: "m.snapped", module: "m", z: "over", draw: drawSnapped }),
+    // the pink cross goes with the snap (the pointer left the canvas, or moved away): draw again
+    (() => {
+      let had = false;
+      return onCanvasPointer((p) => {
+        const has = !!p.snapped;
+        if (had && !has) redrawCanvas();
+        had = has;
+      });
+    })(),
   ];
   return () => offs.forEach((off) => off());
 }
