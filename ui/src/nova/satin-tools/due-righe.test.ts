@@ -59,8 +59,9 @@ check(/if \(tool === "pen" \|\| tool === "curve" \|\| tool === "freehand" \|\| t
 useStore.setState({ tool: "select" });
 
 const app = readFileSync("src/App.tsx", "utf8");
+const bar = bars.slice(bars.indexOf("export function ContextBar()"), bars.indexOf("function ContextRow()"));
 const css = readFileSync("src/styles.css", "utf8");
-check(/<TitleBar \/>[\s\S]*<FixedBar \/>[\s\S]*<ContextBar \/>/.test(app), "dr.5 App.tsx: row 1 between the title bar and the context bar");
+check(/<TitleBar \/>[\s\S]*<ModeBarSlot \/>\s*<ContextBar \/>/.test(app) && /<FixedBar \/>\s*<ContextRow \/>/.test(bar), "dr.5 the context bar draws row 1 then row 2, after the title bar and a module's mode bar (App.tsx as before)");
 check(/\.app \{\s*display: grid;\s*(\/\*[^*]*\*\/\s*)?grid-template-rows: 32px 38px 32px 32px minmax\(0, 1fr\) auto;/.test(css) && /\.app\.nova-with-mode-bar \{\s*grid-template-rows: 32px 38px auto 32px 32px minmax\(0, 1fr\) auto;/.test(css), "dr.5 the grid: one more fixed row of 32 px (with and without a mode bar)");
 
 off();
