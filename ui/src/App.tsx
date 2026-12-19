@@ -13,6 +13,7 @@ import { Canvas } from "./canvas/Canvas";
 import { BottomBar } from "./components/BottomBar";
 import { StitchOutPanel, seek, stepBlock, stepStitch } from "./components/StitchOut";
 import { ContextBar, TitleBar, ToolRail } from "./components/Bars";
+import { FixedBar } from "./nova/satin-tools/FixedBar"; // NOVAstitch (module m, rev 2338)
 import { Dialogs } from "./components/Dialogs";
 import { Workspace } from "./components/Panels";
 import { togglePanels } from "./lib/panelActions";
@@ -293,6 +294,8 @@ export default function App() {
       <TitleBar />
       {/* NOVAstitch: a module's mode bar (Font Creator 3B), nothing without one */}
       <ModeBarSlot />
+      {/* NOVAstitch (module m, rev 2338): the fixed row, align and shape operations, always there */}
+      <FixedBar />
       <ContextBar />
       <Workspace
         rail={<ToolRail />}

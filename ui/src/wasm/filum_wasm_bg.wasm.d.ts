@@ -1,0 +1,38 @@
+/* tslint:disable */
+/* eslint-disable */
+export const memory: WebAssembly.Memory;
+export const __wbg_stitchengine_free: (a: number, b: number) => void;
+export const booleanShapes: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
+export const convertShapes: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
+export const digitize: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+export const digitizePreview: (a: number, b: number, c: number, d: number) => [number, number, number];
+export const exportSvg: (a: number, b: number) => [number, number, number, number];
+export const formats: () => [number, number];
+export const importEmbroidery: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+export const importSvg: (a: number, b: number) => [number, number, number, number];
+export const meanderTiles: () => [number, number];
+export const outlineShapes: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
+export const parsePalette: (a: number, b: number) => [number, number];
+export const readThreadList: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+export const shapeBuild: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
+export const shapeRegions: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+export const stitchengine_applyThreadList: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
+export const stitchengine_densityField: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
+export const stitchengine_elementInfo: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
+export const stitchengine_export: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number];
+export const stitchengine_exportPlan: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
+export const stitchengine_machineColors: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
+export const stitchengine_new: () => number;
+export const stitchengine_optimize: (a: number, b: number, c: number) => [number, number, number, number];
+export const stitchengine_plan: (a: number, b: number, c: number) => [number, number, number];
+export const stitchengine_satinCentre: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
+export const stitchengine_stitchOutline: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
+export const version: () => [number, number];
+export const __wbindgen_exn_store: (a: number) => void;
+export const __externref_table_alloc: () => number;
+export const __wbindgen_externrefs: WebAssembly.Table;
+export const __wbindgen_malloc: (a: number, b: number) => number;
+export const __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
+export const __wbindgen_free: (a: number, b: number, c: number) => void;
+export const __externref_table_dealloc: (a: number) => void;
+export const __wbindgen_start: () => void;
