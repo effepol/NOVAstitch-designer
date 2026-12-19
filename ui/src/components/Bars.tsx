@@ -1,3 +1,4 @@
+import { FixedBar } from "../nova/satin-tools/FixedBar"; // NOVAstitch (module m, rev 2338)
 import { MoveHorizontal } from "lucide-react";
 import { Fabric as FabricIcon, Hoop, PullCompensation, RowSpacing, SewOrder, Spool, StitchAngle, StitchFill, StitchLength, StitchRunning, StitchSatin, Underlay } from "../icons/stitch";
 import { TOOL_ICONS } from "../icons/toolIcons";
@@ -141,7 +142,18 @@ const TYPES: { id: StitchType; icon: React.ReactNode; title: string }[] = [
   { id: "fill", icon: <StitchFill size={14} />, get title() { return t("filum.barre.fill"); } },
 ];
 
+/** NOVAstitch (module m, rev 2338): the two fixed rows: row 1 (align and shape operations, always there,
+ *  nova/satin-tools/FixedBar.tsx), then Filum's context bar (row 2). */
 export function ContextBar() {
+  return (
+    <>
+      <FixedBar />
+      <ContextRow />
+    </>
+  );
+}
+
+function ContextRow() {
   const doc = useStore((s) => s.doc);
   const selection = useStore((s) => s.selection);
   const updateStitch = useStore((s) => s.updateStitch);
