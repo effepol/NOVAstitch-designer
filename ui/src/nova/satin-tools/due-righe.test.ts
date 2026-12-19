@@ -1,0 +1,66 @@
+// Due righe fisse in alto (rev 2329, 2333, 2336, 2338; proposta approvata dal decisore con «solo simboli»):
+// row 1, always there: align, mirror, centre in hoop and the operations between shapes, as symbols only (no words);
+// off when the selection cannot use them. Row 2: today's context bar, without those buttons.
+//   dr.1 nothing selected: row 1 is there, every button off; the shape buttons have no words, a tooltip and a name;
+//   dr.2 one object: align, mirror, centre on; the shape buttons off;
+//   dr.3 two objects: all on; row 2 keeps the count, Convert and the stitch types, without align and shape buttons;
+//   dr.4 a drawing tool (pen): row 1 still there, off; row 2 the pen's options;
+//   dr.5 the window: row 1 between the title bar and the context bar (App.tsx), one more fixed row in the grid.
+
+import { check, done } from "../core/testkit";
+import { readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { useStore, emptyDoc } from "../../store";
+import type { StitchDocument } from "../../types";
+import { setLanguage, t } from "../core/i18n";
+import { t as filumT } from "../i18n/filum";
+import { ContextBar } from "../../components/Bars";
+import { registerFormeUi } from "./formeUi";
+import { FixedBar } from "./FixedBar";
+import { shape } from "./fixtures";
+import "./texts";
+
+setLanguage("it");
+const off = registerFormeUi();
+const doc: StitchDocument = { ...emptyDoc(), objects: [shape("A", [[[10, 10], [30, 10], [30, 30], [10, 30]]]), shape("B", [[[20, 20], [40, 20], [40, 40], [20, 40]]])] };
+const row1 = () => renderToStaticMarkup(createElement(FixedBar));
+const row2 = () => renderToStaticMarkup(createElement(ContextBar));
+const OPS = ["unite", "subtract", "intersect", "exclude", "swap"];
+const opButtons = (html: string) => OPS.map((op) => html.match(new RegExp(`<button[^>]*aria-label="${t(`m.forme.${op}`)}"[^>]*>(.*?)</button>`)));
+const words = (inner: string) => inner.replace(/<[^>]*>/g, "").trim();
+const alignOff = (html: string) => /<fieldset[^>]*disabled=""[^>]*>/.test(html);
+
+useStore.setState({ doc, selection: [], tool: "select" });
+let h = row1();
+let ops = opButtons(h);
+check(h.includes(filumT("filum.pannelli.align_left_hoop")) && alignOff(h), "dr.1 nothing selected: align, mirror, centre there and off");
+check(ops.every((m) => !!m && /disabled=""/.test(m[0]) && words(m[1]) === "" && /title="/.test(m[0])), `dr.1 the five shape buttons there, off, symbols only with a tooltip (${ops.map((m) => (m ? words(m[1]) || "∅" : "missing")).join(" ")})`);
+
+useStore.setState({ selection: ["A"] });
+h = row1();
+ops = opButtons(h);
+check(!alignOff(h) && h.includes(filumT("filum.pannelli.mirror_h")), "dr.2 one object: align, mirror, centre on");
+check(ops.every((m) => !!m && /disabled=""/.test(m[0])), "dr.2 one object: the shape buttons off");
+
+useStore.setState({ selection: ["A", "B"] });
+h = row1();
+ops = opButtons(h);
+check(!alignOff(h) && ops.every((m) => !!m && !/disabled=""/.test(m[0])), "dr.3 two objects: everything on");
+const r2 = row2();
+check(r2.includes(filumT("filum.barre.sel_objects_selected", { sel: 2 })) && r2.includes(filumT("filum.finestre.convert")), "dr.3 row 2: the count and Convert");
+check(!r2.includes(filumT("filum.pannelli.align_left_selection")) && !r2.includes(filumT("filum.pannelli.mirror_h")) && !OPS.some((op) => r2.includes(t(`m.forme.tip.${op}`))), "dr.3 row 2: no align, mirror or shape buttons any more");
+
+useStore.setState({ selection: [], tool: "pen" });
+h = row1();
+check(alignOff(h) && opButtons(h).every((m) => !!m && /disabled=""/.test(m[0])), "dr.4 the pen: row 1 there, off");
+check(row2().includes(filumT("filum.barre.pen")), "dr.4 the pen: row 2 its options");
+useStore.setState({ tool: "select" });
+
+const app = readFileSync("src/App.tsx", "utf8");
+const css = readFileSync("src/styles.css", "utf8");
+check(/<TitleBar \/>[\s\S]*<FixedBar \/>[\s\S]*<ContextBar \/>/.test(app), "dr.5 App.tsx: row 1 between the title bar and the context bar");
+check(/\.app \{\s*display: grid;\s*grid-template-rows: 32px 38px 32px 32px minmax\(0, 1fr\) auto;/.test(css) && /\.app\.nova-with-mode-bar \{\s*grid-template-rows: 32px 38px auto 32px 32px minmax\(0, 1fr\) auto;/.test(css), "dr.5 the grid: one more fixed row of 32 px (with and without a mode bar)");
+
+off();
+done("due righe fisse in alto");
