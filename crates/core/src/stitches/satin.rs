@@ -2089,6 +2089,14 @@ pub const SPARSE_SPACING: f64 = 0.9;
 const SPARSE_MIN_WIDTH: f64 = 1.0;
 /// The straight stitch of a sparse passage on a narrow column, mm.
 const SPARSE_RUN: f64 = 2.5;
+/// NOVAstitch (module 0, contract rev 2325): the fewest rows of a sparse passage (never only the way
+/// over the column sewn).
+const SPARSE_MIN_ROWS: usize = 1;
+/// NOVAstitch (module 0, contract rev 2325): how dense a sparse passage may get to have its rows, mm
+/// (the distance between the points of one rail).
+const SPARSE_SPACING_MIN: f64 = 0.6;
+/// The step from `SPARSE_SPACING` down to `SPARSE_SPACING_MIN`, mm.
+const SPARSE_SPACING_STEP: f64 = 0.05;
 
 /// NOVAstitch (module 0, contract rev 2085/2093, Signor Poletti): a passage over a column already
 /// sewn, from `from` to `to`, as a sparse zigzag across it: the column's own rows (its rails and
@@ -2141,6 +2149,34 @@ fn sparse_span(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::Fabric
         // no row between `from` and `to` (a passage across the column): its nearest row, rail to rail
         _ => (!narrow).then(|| sparse_one_row(paths, &q, from, to)).flatten().unwrap_or_else(|| sparse_on_centre(paths, &q, from, to)),
     };
+    // NOVAstitch (module 0, contract rev 2323/2325): never only the way over the column sewn: at least
+    // SPARSE_MIN_ROWS rows, also on a narrow column (rev 2093 corrected for this). First the zigzag a
+    // little denser, down to SPARSE_SPACING_MIN; if that is not enough, one row in the middle.
+    if let Some(inside) = inside.as_ref() {
+        if sparse_rows(&run, inside) < SPARSE_MIN_ROWS {
+            if !narrow {
+                let mut spacing = SPARSE_SPACING;
+                while spacing > SPARSE_SPACING_MIN + 1e-9 {
+                    spacing = (spacing - SPARSE_SPACING_STEP).max(SPARSE_SPACING_MIN);
+                    let denser = SatinParams { spacing, ..q.clone() };
+                    let more = satin_span(paths, &denser, &flat, from, to, crate::model::SpanUnderlay::None, false).map(|r| inside.keep(r));
+                    if let Some(more) = more.filter(|r| sparse_rows(r, inside) >= SPARSE_MIN_ROWS) {
+                        run = more;
+                        break;
+                    }
+                }
+            }
+            if sparse_rows(&run, inside) < SPARSE_MIN_ROWS {
+                if let Some(row) = sparse_one_row(paths, &q, from, to) {
+                    let (a, b) = (row[0].0, row[row.len() - 1].0);
+                    let mut with_row = sparse_on_centre(paths, &q, from, a);
+                    with_row.extend(row);
+                    with_row.extend(sparse_on_centre(paths, &q, b, to));
+                    run = with_row;
+                }
+            }
+        }
+    }
     for s in run.iter_mut() {
         s.1 = (s.1 & !flags::UNDERLAY) | flags::TRAVEL;
     }
@@ -2188,6 +2224,25 @@ impl SparseInside {
     fn keep(&self, run: Run) -> Run {
         run.into_iter().filter(|q| along_at(&self.c, q.0).is_none_or(|a| a.s >= SPARSE_HEAD - 1e-6 && a.s <= self.total - SPARSE_HEAD + 1e-6)).collect()
     }
+}
+
+/// NOVAstitch (module 0, contract rev 2325): the rows of a sparse passage, rail to rail: how many
+/// times its stitches go from one rail to the other (points about as near both rails do not count).
+fn sparse_rows(run: &Run, inside: &SparseInside) -> usize {
+    let mut last: Option<bool> = None;
+    let mut rows = 0;
+    for q in run {
+        let (d0, d1) = (inside.to_rail(q.0, false), inside.to_rail(q.0, true));
+        if (d0 - d1).abs() <= 0.1 {
+            continue;
+        }
+        let side = d1 < d0;
+        if last.is_some_and(|l| l != side) {
+            rows += 1;
+        }
+        last = Some(side);
+    }
+    rows
 }
 
 /// The distance from a point to the segment a–b.
@@ -2622,6 +2677,25 @@ mod ends_tests {
     use super::*;
     use crate::geom::pt;
     use crate::model::Fabric;
+
+    /// NOVAstitch (module 0, contract rev 2323/2325): a sparse passage always has at least one row, rail to
+    /// rail, also when short (1.42 mm) and also on a column narrower than 1 mm.
+    #[test]
+    fn a_sparse_passage_always_has_a_row() {
+        let f = Fabric::Cotton.profile();
+        let p = SatinParams::default();
+        let col = |w: f64| vec![SubPath::polyline(&[pt(10.0, 40.0), pt(20.0, 40.0)], false), SubPath::polyline(&[pt(10.0, 40.0 + w), pt(20.0, 40.0 + w)], false)];
+        for (w, a, b) in [(0.4, 15.0, 16.42), (0.4, 11.0, 19.0), (0.8, 18.58, 20.0), (4.0, 15.0, 16.42), (4.0, 15.2, 15.8)] {
+            let paths = col(w);
+            let mid = 40.0 + w / 2.0;
+            let run = satin_span(&paths, &p, &f, pt(a, mid), pt(b, mid), crate::model::SpanUnderlay::None, true).unwrap();
+            let geo = satin_geometry(&paths, &p).unwrap();
+            let inside = SparseInside::of(&geo, pt(a, mid));
+            assert!(sparse_rows(&run, &inside) >= SPARSE_MIN_ROWS, "w {w}, {a}→{b}: {run:?}");
+            assert!(run.iter().all(|q| q.1 & flags::TRAVEL != 0), "every stitch a travel");
+            assert!(run.iter().all(|q| q.0.y >= 40.0 - 1e-6 && q.0.y <= 40.0 + w + 1e-6), "inside the column: {run:?}");
+        }
+    }
 
     fn column() -> Vec<SubPath> {
         vec![SubPath::polyline(&[pt(10.0, 40.0), pt(60.0, 40.0)], false), SubPath::polyline(&[pt(10.0, 46.0), pt(60.0, 46.0)], false)]
