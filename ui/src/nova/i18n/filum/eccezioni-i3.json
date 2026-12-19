@@ -3325,7 +3325,9 @@
     },
     {
       "chiave": "filum.pannelli.angles_this_knife_cuts_0",
-      "schermate": [],
+      "schermate": [
+        "pannello/oggetto/running#scheda2"
+      ],
       "motivo": "Cutwork tolto (voce del menu Tracciato «Segmentazione cutwork» e la sezione Cutwork del pannello del punto dritto), come la #467 di 0; restano il campo cutworkNeedle e il motore: i disegni salvati si aprono uguali",
       "contratto": "rev 2332"
     },
