@@ -94,7 +94,7 @@ guideDragEnd([60, 20.6], px([60, 20.6]), true);
 
 setCanvasSnapped([1, 1]);
 setCanvasPointer("pen", [3, 3]);
-check(canvasPointer().snapped === null, "gu.6 each move starts unsnapped");
+check(!canvasPointer().snapped && !("snapped" in canvasPointer()), "gu.6 each move starts unsnapped (no field: module 0's pointer as before)");
 setCanvasSnapped([3, 3]);
 const cr = crossFor(canvasPointer());
 check(cr.normal === CROSS_COLORS.snapped && canvasPointer().cursor![0] === 3, "gu.6 module c's cross: pink when snapped, through the snapped point");

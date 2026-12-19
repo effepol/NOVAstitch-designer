@@ -1998,7 +1998,7 @@
   "filum.finestre.size_of_the_colour_pictures": "Size of the colour pictures in the operator detailed view (Ink/Stitch 15–110 mm)",
   "filum.finestre.skew_shift_15_steps": "Skew (Shift: 15° steps)",
   "filum.finestre.smart_guides": "Smart guides",
-  "filum.finestre.smart_guides_and_point_snapping": "Smart guides and point snapping are also in View ▸ Snap to (Object edges and centres, Nodes), with guides, grid and hoop; grid, jumps, underlay and stitch colours in the View menu; the fabric's look in the Design tab.",
+  "filum.finestre.smart_guides_and_point_snapping": "Smart guides and point snapping are also in View ▸ Snapping; grid, jumps, underlay and stitch colours in the View menu; the fabric's look in the Design tab.",
   "filum.finestre.smooth_curves_through_the_rail": "Smooth curves through the rail points (draw a doubled point to keep a corner)",
   "filum.finestre.smoothing": "Smoothing",
   "filum.finestre.snap_to_brand_code_name": "Snap to {brand} {code} {name} (ΔE {v4}, {v5})",
