@@ -61,8 +61,8 @@ const s5 = snapPointWith(hoopDoc, [61.7, 33.3], tol, { ...NONE, grid: true }, { 
 check(!!s5 && s5[0] === 62.5 && s5[1] === 32.5, `gd.6 the grid's lines, from the hoop's centre (${s5})`);
 const s6 = snapPointWith(hoopDoc, [61.7, 33.3], tol, { ...NONE, grid: true }, { show: false, step: 2.5, scale: 4 }, null);
 check(s6 === null, "gd.6 a hidden grid does not snap");
-const s6b = snapPointWith(hoopDoc, [55.3, 33.3], tol, { ...NONE, grid: true }, { show: true, step: 0, scale: 4 }, null);
-check(!!s6b && s6b[0] === 55 && s6b[1] === 33.3, `gd.6 automatic step (10 mm at this zoom, from the centre 50): ${s6b}`);
+const s6b = snapPointWith(hoopDoc, [59.4, 33.3], tol, { ...NONE, grid: true }, { show: true, step: 0, scale: 4 }, null);
+check(!!s6b && s6b[0] === 60 && s6b[1] === 33.3, `gd.6 automatic step (10 mm at this zoom, from the centre 50): ${s6b}`);
 
 const s7 = snapPointWith(hoopDoc, [50.4, 99.3], tol, { ...NONE, hoop: true }, grid, null);
 check(!!s7 && s7[0] === 50 && s7[1] === 100, "gd.7 the hoop's centre and edge");
@@ -87,4 +87,4 @@ check(moveTargetsWith(objDoc, new Set(), NONE) === null, "gd.9 all off: null");
 
 check(rulerAxis(100, 10, 22) === "y" && rulerAxis(10, 100, 22) === "x" && rulerAxis(100, 100, 22) === null && rulerAxis(5, 5, 22) === null, "gd.10 the ruler a press is in (the corner: none)");
 
-done();
+done("guide — dati e agganci");
