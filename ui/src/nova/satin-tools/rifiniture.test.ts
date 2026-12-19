@@ -43,7 +43,7 @@ const src = readFileSync("src/nova/satin-tools/FixedBar.tsx", "utf8");
 const shapeBtn = src.slice(src.indexOf("function ShapeBtn"), src.indexOf("export function FixedBar"));
 check(["onMouseEnter", "onMouseLeave", "onFocus", "onBlur"].every((k) => shapeBtn.includes(k)) && shapeBtn.includes("setHoveredButton("), "rf.2 the shape buttons tell pointer and focus");
 
-const moveBtn = (html: string) => html.match(new RegExp(`<button[^>]*aria-label="${t("m.riga.move")}"[^>]*>`))?.[0] ?? "";
+const moveBtn = (html: string) => html.match(new RegExp(`<button[^>]*aria-label="${t("m.riga.move").replace(/[()]/g, "\\$&")}"[^>]*>`))?.[0] ?? "";
 useStore.setState({ selection: [] });
 let h = renderToStaticMarkup(createElement(FixedBar));
 check(!!moveBtn(h) && /disabled=""/.test(moveBtn(h)) && h.includes(t("m.riga.move_x")) && h.includes(t("m.riga.move_y")), "rf.3 Sposta with X and Y, off with nothing selected");

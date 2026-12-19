@@ -20,6 +20,7 @@ import { canvasLayers, selectionBarButtons } from "../core/registry";
 import { setLanguage, t } from "../core/i18n";
 import { installSatinTools } from "./install";
 import { reselect } from "./fratelloWatch";
+import { setHoveredButton } from "./rigaHover";
 
 setLanguage("it");
 initSync({ module: readFileSync(path.join(process.cwd(), "src", "wasm", "pkg", "filum_wasm_bg.wasm")) });
@@ -87,7 +88,9 @@ async function main(): Promise<void> {
 
   // ---------------------------------------------------------------- u.4
   const layer = canvasLayers().find((l) => l.id === "m.forme.roles");
-  check(!!layer && layer.visible!() === true, "u.4 the layer is on with two shapes");
+  check(!!layer && layer.visible!() === false, "u.4 two shapes, pointer elsewhere: off (rev 2338)");
+  setHoveredButton("m.forme.unite");
+  check(!!layer && layer.visible!() === true, "u.4 the layer is on with two shapes and the pointer on Unisci");
   const drawn: string[] = [];
   const ctx = new Proxy({} as Record<string, unknown>, {
     get: (o, k: string) => (k in o ? o[k] : k === "measureText" ? () => ({ width: 50 }) : (...a: unknown[]) => (k === "fillText" ? drawn.push(String(a[0])) : undefined)),
@@ -97,6 +100,7 @@ async function main(): Promise<void> {
   check(drawn.join("|") === `${t("m.forme.commands")}|${t("m.forme.undergoes")}`, `u.4 the words: ${drawn.join(" / ")}`);
   st().select(["A"]);
   check(layer?.visible!() === false, "u.4 off with one shape");
+  setHoveredButton(null);
 
   // ---------------------------------------------------------------- u.5
   start([fill("B", sq(0, 0, 20)), fill("A", sq(10, 10, 20))], ["A", "B"]);

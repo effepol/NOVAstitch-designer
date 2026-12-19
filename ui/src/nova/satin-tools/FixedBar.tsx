@@ -3,18 +3,46 @@
 // modules register, module m's Unite, Subtract, Intersect, Exclude, Swap) as symbols only (decisore, 19/12: «solo
 // simboli, no scritta»), with their name and tooltip. A button the selection cannot use stays in its place, off.
 // Row 2 is Filum's context bar without these buttons (components/Bars.tsx).
+// Rev 2338 (decisore, build .1): «Sposta» X / Y in mm after centre in hoop; the shape buttons tell rigaHover where the
+// pointer is, so «comanda» / «subisce» show only while it is on one of them.
 // The texts are module m's own (the align ones with Filum's words): the row is marked data-nova="m" (rule i.3).
 
-import { createElement } from "react";
-import { AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignHorizontalDistributeCenter, AlignStartHorizontal, AlignStartVertical, AlignVerticalDistributeCenter, Crosshair, FlipHorizontal2, FlipVertical2 } from "lucide-react";
+import { createElement, useState } from "react";
+import { AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignHorizontalDistributeCenter, AlignStartHorizontal, AlignStartVertical, AlignVerticalDistributeCenter, Crosshair, FlipHorizontal2, FlipVertical2, Move } from "lucide-react";
 import { useStore } from "../../store";
 import { align, distribute, mirrorSelection } from "../../lib/arrange";
-import { centerInHoop } from "../../lib/actions";
+import { centerInHoop, nudge } from "../../lib/actions";
+import { Num } from "../../components/ui";
 import { runSelectionButton, selectionBarButtons, useRegistry, type SelectionButtonEntry } from "../core/registry";
 import { t, useLanguage } from "../core/i18n";
+import { setHoveredButton } from "./rigaHover";
 import "./texts";
 
 const h = createElement;
+
+/** «Sposta»'s mm, kept while the program runs (the next selection moves by the same amount). */
+const moveXY = { x: 0, y: 0 };
+export function setMoveXY(x: number, y: number): void {
+  moveXY.x = x;
+  moveXY.y = y;
+}
+/** Moves the selection by «Sposta»'s X, Y mm (Y down, as the rulers); locked objects stay; one undo step. */
+export function moveBy(): void {
+  if (moveXY.x || moveXY.y) nudge(moveXY.x, moveXY.y);
+}
+
+function MoveGroup({ off }: { off: boolean }) {
+  const [, again] = useState(0);
+  const field = (label: string, v: number, set: (v: number) => void) =>
+    h("label", { className: "nova-move-field", title: label, style: { display: "flex", alignItems: "center", gap: 3, fontSize: 12 } }, h("span", null, label), h(Num, { value: v, onChange: (n: number) => (set(n), again((k) => k + 1)), unit: "mm", step: 0.5 }));
+  return h(
+    "div",
+    { className: "seg", role: "group", "aria-label": t("m.riga.move"), style: { display: "flex", alignItems: "center", gap: 6 } },
+    field(t("m.riga.move_x"), moveXY.x, (x) => setMoveXY(x, moveXY.y)),
+    field(t("m.riga.move_y"), moveXY.y, (y) => setMoveXY(moveXY.x, y)),
+    h(Btn, { title: t("m.riga.move"), icon: h(Move, { size: 14 }), run: moveBy, off }),
+  );
+}
 
 function Btn({ title, icon, run, off }: { title: string; icon: React.ReactNode; run: () => void; off: boolean }) {
   // off: grey like the shape buttons (Filum's .seg buttons have no look of their own when off)
@@ -33,7 +61,18 @@ function ShapeBtn({ b, selection }: { b: SelectionButtonEntry; selection: readon
   const name = t(b.label);
   return h(
     "button",
-    { className: "btn sm icon", "aria-label": name, disabled: why !== null, title: why || (b.title ? t(b.title) : name), onClick: () => runSelectionButton(b), "data-nova": b.module },
+    {
+      className: "btn sm icon",
+      "aria-label": name,
+      disabled: why !== null,
+      title: why || (b.title ? t(b.title) : name),
+      onClick: () => runSelectionButton(b),
+      onMouseEnter: () => setHoveredButton(b.id),
+      onMouseLeave: () => setHoveredButton(null),
+      onFocus: () => setHoveredButton(b.id),
+      onBlur: () => setHoveredButton(null),
+      "data-nova": b.module,
+    },
     b.icon ? h(b.icon, { size: 15 }) : null,
   );
 }
@@ -75,6 +114,7 @@ export function FixedBar() {
       h(Btn, { title: t("m.riga.mirror_v"), icon: i(FlipVertical2), run: () => mirrorSelection("v"), off: !n }),
       h(Btn, { title: t("m.riga.centre_in_hoop"), icon: i(Crosshair), run: centerInHoop, off: !n }),
     ),
+    h(MoveGroup, { off: !n }),
     shapes.length > 0 && h("div", { className: "vsep" }),
     ...shapes.map((b) => h(ShapeBtn, { key: b.id, b, selection })),
   );
