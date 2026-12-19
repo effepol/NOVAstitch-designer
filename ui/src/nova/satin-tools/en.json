@@ -84,5 +84,16 @@
   "m.forme.tip.exclude": "Exclude: A and the B shapes become one shape made of the parts covered once, where the B highest in the Sequence was.",
   "m.forme.tip.swap": "Swap: the first B shape commands and A undergoes, with no clicking again.",
   "m.forme.commands": "A  commands",
-  "m.forme.undergoes": "B  undergoes"
+  "m.forme.undergoes": "B  undergoes",
+  "m.guide.show": "Show guides",
+  "m.guide.clear": "Clear all guides",
+  "m.guide.showHint": "Drag guides out of the top and left rulers; drag one back onto a ruler to remove it.",
+  "m.snap.menu": "Snap to",
+  "m.snap.guides": "Guides",
+  "m.snap.nodes": "Nodes",
+  "m.snap.grid": "Grid",
+  "m.snap.gridHint": "Only while the grid is shown.",
+  "m.snap.objects": "Object edges and centres",
+  "m.snap.hoop": "Hoop (edges and centre)",
+  "m.snap.ctrlHint": "Ctrl while dragging: no snapping."
 }

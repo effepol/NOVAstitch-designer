@@ -67,7 +67,10 @@ import {
 import { extendStroke, finishStroke, isClosedStroke, ropeLength, startStroke, strokeToPath, type FreehandStroke } from "./freehand";
 import { constrainAngle, deleteNode, insertNode, nearestOnSubPath, resample, toggleSmooth } from "../lib/bezier";
 import { defaultRunning, type Mat } from "../lib/geometry";
-import { ROTATE_CURSOR, SKEW_CURSOR, rotateZone, skewAbout, snapBox, snapTargets, unitIds, type SnapTargets } from "./transform";
+import { ROTATE_CURSOR, SKEW_CURSOR, rotateZone, skewAbout, snapBox, unitIds, type SnapTargets } from "./transform";
+// NOVAstitch (module m, rev 2336): the rulers' guides and the snaps of View ▸ Snap to
+import { boxSnapped, guideDragEnd, guideDragging, guideDragTo, moveTargets, pointSnap, rulerPress } from "../nova/satin-tools/guideUi";
+import { rulerAxis } from "../nova/satin-tools/guide";
 import { finishedPlan } from "../lib/cuts";
 import {
   commit2D,
@@ -1236,7 +1239,8 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
         return;
       }
     }
-    const snapped = !e.shiftKey && !e.ctrlKey && s.prefs.snapPoints ? snapToNode(p, tol) : null;
+    // NOVAstitch (module m, rev 2336): nodes, guides, grid, objects, hoop as switched in View ▸ Snap to
+    const snapped = !e.shiftKey && !e.ctrlKey ? pointSnap(p, tol, s.prefs.snapPoints ? snapToNode(p, tol) : null) : null;
     const q = snapped ?? placePoint(d, p, e.shiftKey);
     overlayRef.current.snap = null;
     if (d.kind === "satin") d.width = s.toolOptions.satin.width;
@@ -1377,6 +1381,15 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
     }
     const p = toMm(e);
     const tol = 6 / s.view.scale;
+    // NOVAstitch (module m, rev 2336): a press on a ruler drags out a guide
+    if (e.button === 0 && !spaceRef.current) {
+      const r = c.getBoundingClientRect();
+      const axis = rulerAxis(e.clientX - r.left, e.clientY - r.top, RULER);
+      if (axis) {
+        rulerPress(axis, p);
+        return;
+      }
+    }
     // NOVAstitch: a registered drawing tool gets the left and right buttons (middle button and Space still pan)
     if ((e.button === 0 || e.button === 2) && !spaceRef.current && toolPointer(s.tool, novaPointer("down", e, p, s.view.scale))) {
       novaDownRef.current = true;
@@ -1509,7 +1522,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
               dragRef.current = { kind: "skew", handle: hi, box, orig: sel, start: p, pivot: pv };
               return;
             }
-            const targets = s.smartGuides ? snapTargets(s.doc, new Set(s.selection)) : null;
+            const targets = moveTargets(s.doc, new Set(s.selection)); // NOVAstitch (module m, rev 2336)
             dragRef.current = { kind: "scale", handle: hi, box, orig: sel, uniform: sel.some((o) => o.text), targets, pivot: pv };
             return;
           }
@@ -1542,7 +1555,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
             })(),
             all: s.doc.objects.filter((o) => ids.includes(o.id)),
             moved: false,
-            targets: s.smartGuides ? snapTargets(s.doc, new Set(ids)) : null,
+            targets: moveTargets(s.doc, new Set(ids)), // NOVAstitch (module m, rev 2336)
             altPick,
           };
         } else {
@@ -1739,6 +1752,14 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
+    // NOVAstitch (module m, rev 2336): a guide being dragged out of a ruler
+    if (guideDragging()) {
+      const r = canvasRef.current!.getBoundingClientRect();
+      setCanvasPointer(useStore.getState().tool, toMm(e));
+      guideDragTo(toMm(e), { x: e.clientX - r.left, y: e.clientY - r.top }, e.ctrlKey || e.metaKey);
+      draw();
+      return;
+    }
     // NOVAstitch: a press on a module's layer that turns into a drag is Filum's press after all
     const lp = layerPressRef.current;
     // NOVAstitch (03/12): a layer keeping a drag gets the moves; Filum does not move the selection
@@ -1793,7 +1814,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
         if (pd && pd.nodes.length) {
           const hover = penHitTest(pd, p, tol);
           penHoverRef.current = hover;
-          const snap = hover.kind === "none" && !e.shiftKey && !e.ctrlKey && s.prefs.snapPoints ? snapToNode(p, tol) : null;
+          const snap = hover.kind === "none" && !e.shiftKey && !e.ctrlKey ? pointSnap(p, tol, s.prefs.snapPoints ? snapToNode(p, tol) : null) : null; // NOVAstitch (module m, rev 2336)
           overlayRef.current.snap = snap;
           pd.cursor = hover.kind === "none" ? (snap ?? placePoint(pd, p, e.shiftKey)) : null;
           const hints = s.tool === "curve" ? CURVE_HINTS : PEN_HINTS;
@@ -1806,7 +1827,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
         } else {
           penHoverRef.current = { kind: "none" };
           const cont = continuable(p, tol, s.tool === "satin" ? "satin" : "run");
-          overlayRef.current.snap = !cont && !e.ctrlKey && s.prefs.snapPoints ? snapToNode(p, tol) : null;
+          overlayRef.current.snap = !cont && !e.ctrlKey ? pointSnap(p, tol, s.prefs.snapPoints ? snapToNode(p, tol) : null) : null; // NOVAstitch (module m, rev 2336)
           penHint(
             cont
               ? t("filum.barre.click_to_continue_path")
@@ -1911,7 +1932,8 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
         if (e.shiftKey) dv = Math.abs(dv[0]) > Math.abs(dv[1]) ? [dv[0], 0] : [0, dv[1]];
         // snap the grabbed point to other points
         const target: Vec2 = [d.anchor[0] + dv[0], d.anchor[1] + dv[1]];
-        const snap = !e.ctrlKey && s.prefs.snapPoints ? snapToNode(target, 7 / s.view.scale, new Set(d.sel.map(nodeKey))) : null;
+        // NOVAstitch (module m, rev 2336): also guides, grid, other objects, hoop (the edited objects are no target)
+        const snap = !e.ctrlKey ? pointSnap(target, 7 / s.view.scale, s.prefs.snapPoints ? snapToNode(target, 7 / s.view.scale, new Set(d.sel.map(nodeKey))) : null, new Set(d.sel.map((n) => n.id))) : null;
         if (snap) dv = [snap[0] - d.anchor[0], snap[1] - d.anchor[1]];
         overlayRef.current.snap = snap;
         s.liveUpdate(() => syncAll(d.orig, moveNodes(d.orig, d.sel, dv)));
@@ -2027,7 +2049,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
             );
             s.select(copies.map((c) => c.id));
             d.orig = copies;
-            d.targets = s.smartGuides ? snapTargets(useStore.getState().doc, new Set(copies.map((c) => c.id))) : null;
+            d.targets = moveTargets(useStore.getState().doc, new Set(copies.map((c) => c.id))); // NOVAstitch (module m, rev 2336)
           }
         }
         d.moved = true;
@@ -2040,6 +2062,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
             if (!(e.shiftKey && dx === 0)) dx += snap.dx;
             if (!(e.shiftKey && dy === 0)) dy += snap.dy;
             iRef.current.guides = snap.guides;
+            boxSnapped(snap.guides.length > 0, p); // NOVAstitch (module m, rev 2336): the pink cross
           }
         }
         iRef.current.tooltip = { p, text: `${dx >= 0 ? "+" : ""}${dx.toFixed(1)}, ${dy >= 0 ? "+" : ""}${dy.toFixed(1)} mm${e.altKey ? t("filum.barre.copy") : ""}` };
@@ -2067,6 +2090,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
           );
           q = [p[0] + snap.dx, p[1] + snap.dy];
           iRef.current.guides = snap.guides;
+          boxSnapped(snap.guides.length > 0, q); // NOVAstitch (module m, rev 2336): the pink cross
         }
         // a flat box (a straight horizontal or vertical line) keeps that axis
         const flatX = Math.abs(hp[0] - ax) < 1e-6;
@@ -2391,6 +2415,13 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
 
   const onPointerUp = (e: React.PointerEvent) => {
     const s = useStore.getState();
+    // NOVAstitch (module m, rev 2336): a guide let go
+    if (guideDragging()) {
+      const r = canvasRef.current!.getBoundingClientRect();
+      guideDragEnd(toMm(e), { x: e.clientX - r.left, y: e.clientY - r.top }, e.ctrlKey || e.metaKey);
+      draw();
+      return;
+    }
     // NOVAstitch (03/12): the release ends a layer's drag
     if (layerDragging()) {
       layerDragEnd(toMm(e), { scale: s.view.scale, ox: s.view.ox, oy: s.view.oy });

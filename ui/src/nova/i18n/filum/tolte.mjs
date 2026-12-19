@@ -60,6 +60,15 @@ export function menuGaps(sostituiti, replaced, menuId) {
   return (sostituiti ?? []).filter((s) => replaced?.[s.strumento]).flatMap((s) => (s.menu ?? []).filter((m) => m.menu === menuId).map((m) => m.prima));
 }
 
+/**
+ * NOVAstitch (module m, rev 2336): i posti delle voci di menu di Filum tolte (voce { chiave, menu, prima } dell'elenco
+ * «tolte», come { scheda, prima } per le schede): nel menu `menuId` il posto resta saltato davanti alla voce di Filum
+ * che la seguiva («prima», la sua chiave), così i sottomenu dopo tengono il numero di Filum 0.2.1.
+ */
+export function removedMenuGaps(tolte, menuId) {
+  return (tolte ?? []).filter((t) => t.chiave && t.menu === menuId && t.prima).map((t) => t.prima);
+}
+
 /** Le chiavi di Filum 0.2.1 che mancano dal catalogo senza essere nell'elenco delle tolte. */
 export function lostKeys(origine, catalogo, tolte) {
   const ok = new Set((tolte ?? []).map((t) => t.chiave));

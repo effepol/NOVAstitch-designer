@@ -518,6 +518,9 @@ export interface CanvasPointer {
   last: Vec2 | null;
   /** A path is being drawn (there is a last point). */
   drawing: boolean;
+  /** NOVAstitch (module m, rev 2336): where the pointer snapped (a guide, node, grid line, object's edge or centre,
+   *  the hoop); the cursor is then that point. Module c's cross turns pink. Absent: not snapped (each move starts so). */
+  snapped?: Vec2 | null;
 }
 
 let pointer: CanvasPointer = { tool: "select", registered: false, cursor: null, last: null, drawing: false };
@@ -539,6 +542,19 @@ export function setCanvasPointer(tool: string, cursor: Vec2 | null): void {
     last = null;
   }
   pointer = { tool, registered: !!reg, cursor, last, drawing: !!last };
+  tellPointer();
+}
+
+/** NOVAstitch (module m, rev 2336): the pointer snapped at `at` (null: not snapped), after setCanvasPointer. */
+export function setCanvasSnapped(at: Vec2 | null): void {
+  const was = pointer.snapped ?? null;
+  if (was === at || (was && at && was[0] === at[0] && was[1] === at[1])) return;
+  const { snapped: _was, ...rest } = pointer;
+  pointer = at ? { ...rest, snapped: at, cursor: at } : rest;
+  tellPointer();
+}
+
+function tellPointer(): void {
   for (const fn of [...pointerListeners]) {
     try {
       fn(pointer);

@@ -3304,6 +3304,45 @@
       "contratto": "rev 2332"
     },
     {
+      "chiave": "filum.menu.snapping",
+      "schermate": [
+        "menu/6",
+        "menu/6/4",
+        "menu/6/4/3",
+        "menu/6/5",
+        "menu/6/12",
+        "menu/6/13"
+      ],
+      "motivo": "Visualizza ▸ Aggancio di Filum diventa Visualizza ▸ Aggancia a del modulo m: guide, nodi (l'aggancio ai punti di Filum), griglia, bordi e centri degli oggetti (le guide intelligenti di Filum), telaio (bordi e centro), ciascuno acceso o spento",
+      "contratto": "rev 2336",
+      "menu": "menu/6",
+      "prima": "filum.menu.zoom_in"
+    },
+    {
+      "chiave": "filum.menu.smart_guides",
+      "schermate": [],
+      "motivo": "Visualizza ▸ Aggancio di Filum diventa Visualizza ▸ Aggancia a del modulo m: guide, nodi (l'aggancio ai punti di Filum), griglia, bordi e centri degli oggetti (le guide intelligenti di Filum), telaio (bordi e centro), ciascuno acceso o spento",
+      "contratto": "rev 2336"
+    },
+    {
+      "chiave": "filum.menu.snap_to_other_objects_and",
+      "schermate": [],
+      "motivo": "Visualizza ▸ Aggancio di Filum diventa Visualizza ▸ Aggancia a del modulo m: guide, nodi (l'aggancio ai punti di Filum), griglia, bordi e centri degli oggetti (le guide intelligenti di Filum), telaio (bordi e centro), ciascuno acceso o spento",
+      "contratto": "rev 2336"
+    },
+    {
+      "chiave": "filum.menu.snap_to_points",
+      "schermate": [],
+      "motivo": "Visualizza ▸ Aggancio di Filum diventa Visualizza ▸ Aggancia a del modulo m: guide, nodi (l'aggancio ai punti di Filum), griglia, bordi e centri degli oggetti (le guide intelligenti di Filum), telaio (bordi e centro), ciascuno acceso o spento",
+      "contratto": "rev 2336"
+    },
+    {
+      "chiave": "filum.menu.pen_and_node_tool_points",
+      "schermate": [],
+      "motivo": "Visualizza ▸ Aggancio di Filum diventa Visualizza ▸ Aggancia a del modulo m: guide, nodi (l'aggancio ai punti di Filum), griglia, bordi e centri degli oggetti (le guide intelligenti di Filum), telaio (bordi e centro), ciascuno acceso o spento",
+      "contratto": "rev 2336"
+    },
+    {
       "chiave": "filum.menu.cutwork_segmentation",
       "schermate": [
         "menu/3",
@@ -3416,6 +3455,11 @@
       ],
       "motivo": "Cutwork tolto (voce del menu Tracciato «Segmentazione cutwork» e la sezione Cutwork del pannello del punto dritto), come la #467 di 0; restano il campo cutworkNeedle e il motore: i disegni salvati si aprono uguali",
       "contratto": "rev 2332"
+    },
+    {
+      "schermata": "menu/6/6",
+      "motivo": "il sottomenu Visualizza ▸ Aggancio di Filum non c'è più: al suo posto Visualizza ▸ Aggancia a del modulo m (marcato, il giro lo visita a parte come modulo/m/menu/6/6); i sottomenu dopo tengono il numero di Filum 0.2.1 (voce filum.menu.snapping con menu e prima)",
+      "contratto": "rev 2336"
     }
   ],
   "_nota_sostituiti": "Strumenti di Filum sostituiti dallo strumento di un modulo (registerDrawingTool con replaces; NOVAstitch, «Dividi e dirigi», Signor Poletti, 05/12). Contano solo quando lo strumento che sostituisce è registrato; senza, il giro confronta tutto come prima. Allora: la schermata strumento/<strumento> non è più dovuta (il giro la visita a parte, come modulo/<modulo>/strumento/<strumento>, per i.1 e i.4); la lettera del tasto non è più richiesta sulle schermate_tasto (ora è dello strumento del modulo, marcata, e non conta come scritta di Filum); nei menu il posto della voce tolta resta saltato davanti alla voce di Filum che la seguiva («prima», la sua chiave: il giro la legge nella lingua del giro), così i sottomenu dopo tengono il numero del riferimento. Le scritte delle voci tolte sono nell'elenco «tolte» (ancora_usata). Le funzioni sono in tolte.mjs (withoutReplaced, menuGaps).",
