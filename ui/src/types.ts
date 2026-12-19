@@ -638,8 +638,18 @@ export interface NovaDocument {
   /** The path optimizer's settings (module r; agreement of modules a and r), set from the Machine
    *  section's rows a module registers (nova/core/machineSettings). Absent: the preset's values. */
   optimizer?: NovaOptimizer;
+  /** NOVAstitch (module m, rev 2333/2336): the guides dragged out of the rulers, the program's own data (no field of
+   *  the .nsd standard, never in an embroidery file). Absent: none. */
+  guides?: NovaGuide[];
   /** Extended fields of third parties, keys with a prefix ("org.example.field"). */
   ext?: Record<string, unknown>;
+}
+
+/** NOVAstitch (module m, rev 2336): a guide, in mm of the design. axis "x": a vertical line at x = at (from the left
+ *  ruler); axis "y": a horizontal line at y = at (from the top ruler). */
+export interface NovaGuide {
+  axis: "x" | "y";
+  at: number;
 }
 
 /** NOVAstitch: module r's optimizer settings in the design (nsd.schema.json, nova.optimizer). No linkMax since

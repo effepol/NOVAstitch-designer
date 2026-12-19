@@ -105,5 +105,16 @@
   "m.riga.align": "Allinea",
   "m.riga.distribute": "Distribuisci",
   "m.riga.mirror": "Specchia",
-  "m.riga.label": "Allinea e operazioni fra forme"
+  "m.riga.label": "Allinea e operazioni fra forme",
+  "m.guide.show": "Mostra guide",
+  "m.guide.clear": "Cancella tutte le guide",
+  "m.guide.showHint": "Le guide si trascinano dal righello in alto e da quello a sinistra; per toglierne una riportala sul righello.",
+  "m.snap.menu": "Aggancia a",
+  "m.snap.guides": "Guide",
+  "m.snap.nodes": "Nodi",
+  "m.snap.grid": "Griglia",
+  "m.snap.gridHint": "Solo con la griglia visibile.",
+  "m.snap.objects": "Bordi e centri degli oggetti",
+  "m.snap.hoop": "Telaio (bordi e centro)",
+  "m.snap.ctrlHint": "Ctrl mentre trascini: senza aggancio."
 }

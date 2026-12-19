@@ -105,5 +105,16 @@
   "m.riga.align": "Align",
   "m.riga.distribute": "Distribute",
   "m.riga.mirror": "Mirror",
-  "m.riga.label": "Align and shape operations"
+  "m.riga.label": "Align and shape operations",
+  "m.guide.show": "Show guides",
+  "m.guide.clear": "Clear all guides",
+  "m.guide.showHint": "Drag guides out of the top and left rulers; drag one back onto a ruler to remove it.",
+  "m.snap.menu": "Snap to",
+  "m.snap.guides": "Guides",
+  "m.snap.nodes": "Nodes",
+  "m.snap.grid": "Grid",
+  "m.snap.gridHint": "Only while the grid is shown.",
+  "m.snap.objects": "Object edges and centres",
+  "m.snap.hoop": "Hoop (edges and centre)",
+  "m.snap.ctrlHint": "Ctrl while dragging: no snapping."
 }
