@@ -17,7 +17,8 @@ import "./texts";
 const h = createElement;
 
 function Btn({ title, icon, run, off }: { title: string; icon: React.ReactNode; run: () => void; off: boolean }) {
-  return h("button", { title, "aria-label": title, disabled: off, onClick: run }, icon);
+  // off: grey like the shape buttons (Filum's .seg buttons have no look of their own when off)
+  return h("button", { title, "aria-label": title, disabled: off, onClick: run, style: off ? { opacity: 0.38, cursor: "default" } : undefined }, icon);
 }
 
 /** A shape button: its symbol only; off with the module's reason as its tooltip. */
