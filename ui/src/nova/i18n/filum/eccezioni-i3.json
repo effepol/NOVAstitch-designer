@@ -3332,6 +3332,120 @@
       "schermate": [],
       "motivo": "Visualizza ▸ Aggancio di Filum diventa Visualizza ▸ Aggancia a del modulo m: guide, nodi (l'aggancio ai punti di Filum), griglia, bordi e centri degli oggetti (le guide intelligenti di Filum), telaio (bordi e centro), ciascuno acceso o spento",
       "contratto": "rev 2336"
+    },
+    {
+      "chiave": "filum.menu.cutwork_segmentation",
+      "schermate": [
+        "menu/3",
+        "menu/3/0",
+        "menu/3/3",
+        "menu/3/4",
+        "menu/3/5",
+        "menu/3/6"
+      ],
+      "motivo": "Cutwork tolto (voce del menu Tracciato «Segmentazione cutwork» e la sezione Cutwork del pannello del punto dritto), come la #467 di 0; restano il campo cutworkNeedle e il motore: i disegni salvati si aprono uguali",
+      "contratto": "rev 2332"
+    },
+    {
+      "chiave": "filum.messaggi.cutwork_needle_n",
+      "schermate": [],
+      "motivo": "Cutwork tolto (voce del menu Tracciato «Segmentazione cutwork» e la sezione Cutwork del pannello del punto dritto), come la #467 di 0; restano il campo cutworkNeedle e il motore: i disegni salvati si aprono uguali; testo composto: \"solo_schermate\", perché il suo modello toglierebbe dal giro anche scritte d'altri",
+      "contratto": "rev 2332",
+      "solo_schermate": true
+    },
+    {
+      "chiave": "filum.pannelli.angles_this_knife_cuts_0",
+      "schermate": [
+        "pannello/oggetto/running#scheda2"
+      ],
+      "motivo": "Cutwork tolto (voce del menu Tracciato «Segmentazione cutwork» e la sezione Cutwork del pannello del punto dritto), come la #467 di 0; restano il campo cutworkNeedle e il motore: i disegni salvati si aprono uguali",
+      "contratto": "rev 2332"
+    },
+    {
+      "chiave": "filum.pannelli.by_needle",
+      "schermate": [
+        "pannello/oggetto/running#scheda2"
+      ],
+      "motivo": "Cutwork tolto (voce del menu Tracciato «Segmentazione cutwork» e la sezione Cutwork del pannello del punto dritto), come la #467 di 0; restano il campo cutworkNeedle e il motore: i disegni salvati si aprono uguali",
+      "contratto": "rev 2332"
+    },
+    {
+      "chiave": "filum.pannelli.cut_by_needle_needle",
+      "schermate": [],
+      "motivo": "Cutwork tolto (voce del menu Tracciato «Segmentazione cutwork» e la sezione Cutwork del pannello del punto dritto), come la #467 di 0; restano il campo cutworkNeedle e il motore: i disegni salvati si aprono uguali; testo composto: \"solo_schermate\", perché il suo modello toglierebbe dal giro anche scritte d'altri",
+      "contratto": "rev 2332",
+      "solo_schermate": true
+    },
+    {
+      "chiave": "filum.pannelli.cutwork",
+      "schermate": [
+        "pannello/oggetto/running#scheda2"
+      ],
+      "motivo": "Cutwork tolto (voce del menu Tracciato «Segmentazione cutwork» e la sezione Cutwork del pannello del punto dritto), come la #467 di 0; restano il campo cutworkNeedle e il motore: i disegni salvati si aprono uguali",
+      "contratto": "rev 2332"
+    },
+    {
+      "chiave": "filum.pannelli.cutwork_n_pieces.one",
+      "schermate": [],
+      "motivo": "Cutwork tolto (voce del menu Tracciato «Segmentazione cutwork» e la sezione Cutwork del pannello del punto dritto), come la #467 di 0; restano il campo cutworkNeedle e il motore: i disegni salvati si aprono uguali; testo composto: \"solo_schermate\", perché il suo modello toglierebbe dal giro anche scritte d'altri",
+      "contratto": "rev 2332",
+      "solo_schermate": true
+    },
+    {
+      "chiave": "filum.pannelli.cutwork_n_pieces.other",
+      "schermate": [],
+      "motivo": "Cutwork tolto (voce del menu Tracciato «Segmentazione cutwork» e la sezione Cutwork del pannello del punto dritto), come la #467 di 0; restano il campo cutworkNeedle e il motore: i disegni salvati si aprono uguali; testo composto: \"solo_schermate\", perché il suo modello toglierebbe dal giro anche scritte d'altri",
+      "contratto": "rev 2332",
+      "solo_schermate": true
+    },
+    {
+      "chiave": "filum.pannelli.keep_original",
+      "schermate": [
+        "pannello/oggetto/running#scheda2"
+      ],
+      "motivo": "Cutwork tolto (voce del menu Tracciato «Segmentazione cutwork» e la sezione Cutwork del pannello del punto dritto), come la #467 di 0; restano il campo cutworkNeedle e il motore: i disegni salvati si aprono uguali",
+      "contratto": "rev 2332"
+    },
+    {
+      "chiave": "filum.pannelli.keep_the_line_hidden_to",
+      "schermate": [
+        "pannello/oggetto/running#scheda2"
+      ],
+      "motivo": "Cutwork tolto (voce del menu Tracciato «Segmentazione cutwork» e la sezione Cutwork del pannello del punto dritto), come la #467 di 0; restano il campo cutworkNeedle e il motore: i disegni salvati si aprono uguali",
+      "contratto": "rev 2332"
+    },
+    {
+      "chiave": "filum.pannelli.needle_v1",
+      "schermate": [
+        "pannello/oggetto/running#scheda2"
+      ],
+      "motivo": "Cutwork tolto (voce del menu Tracciato «Segmentazione cutwork» e la sezione Cutwork del pannello del punto dritto), come la #467 di 0; restano il campo cutworkNeedle e il motore: i disegni salvati si aprono uguali; testo composto: \"solo_schermate\", perché il suo modello toglierebbe dal giro anche scritte d'altri",
+      "contratto": "rev 2332",
+      "solo_schermate": true
+    },
+    {
+      "chiave": "filum.pannelli.sew_all_pieces_of_one",
+      "schermate": [
+        "pannello/oggetto/running#scheda2"
+      ],
+      "motivo": "Cutwork tolto (voce del menu Tracciato «Segmentazione cutwork» e la sezione Cutwork del pannello del punto dritto), come la #467 di 0; restano il campo cutworkNeedle e il motore: i disegni salvati si aprono uguali",
+      "contratto": "rev 2332"
+    },
+    {
+      "chiave": "filum.pannelli.split_for_cutwork_needles",
+      "schermate": [
+        "pannello/oggetto/running#scheda2"
+      ],
+      "motivo": "Cutwork tolto (voce del menu Tracciato «Segmentazione cutwork» e la sezione Cutwork del pannello del punto dritto), come la #467 di 0; restano il campo cutworkNeedle e il motore: i disegni salvati si aprono uguali",
+      "contratto": "rev 2332"
+    },
+    {
+      "chiave": "filum.pannelli.split_this_line_by_direction",
+      "schermate": [
+        "pannello/oggetto/running#scheda2"
+      ],
+      "motivo": "Cutwork tolto (voce del menu Tracciato «Segmentazione cutwork» e la sezione Cutwork del pannello del punto dritto), come la #467 di 0; restano il campo cutworkNeedle e il motore: i disegni salvati si aprono uguali",
+      "contratto": "rev 2332"
     }
   ],
   "_nota_sostituiti": "Strumenti di Filum sostituiti dallo strumento di un modulo (registerDrawingTool con replaces; NOVAstitch, «Dividi e dirigi», Signor Poletti, 05/12). Contano solo quando lo strumento che sostituisce è registrato; senza, il giro confronta tutto come prima. Allora: la schermata strumento/<strumento> non è più dovuta (il giro la visita a parte, come modulo/<modulo>/strumento/<strumento>, per i.1 e i.4); la lettera del tasto non è più richiesta sulle schermate_tasto (ora è dello strumento del modulo, marcata, e non conta come scritta di Filum); nei menu il posto della voce tolta resta saltato davanti alla voce di Filum che la seguiva («prima», la sua chiave: il giro la legge nella lingua del giro), così i sottomenu dopo tengono il numero del riferimento. Le scritte delle voci tolte sono nell'elenco «tolte» (ancora_usata). Le funzioni sono in tolte.mjs (withoutReplaced, menuGaps).",

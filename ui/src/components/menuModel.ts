@@ -14,7 +14,7 @@
 
 import { guideMenu, snapMenu } from "../nova/satin-tools/guideUi"; // NOVAstitch (module m, rev 2336)
 import { AlignCenterHorizontal, ArrowDownUp, Clipboard, SquareSplitHorizontal, ArrowRightLeft, Blend, ClipboardPaste, Combine, Copy, CopyPlus, Eye, EyeOff, FileCode, FileDown, FilePlus, FlipHorizontal2, FlipVertical2, Flower2, FolderOpen, Grid2x2Check, Group, ImagePlus, Import, Link2, Lock, LockOpen, Printer, Redo2, RotateCw, Ruler, Scissors, Settings, Spline, Trash2, Undo2, Ungroup, Unlink, Wand2, ZoomIn, ZoomOut, type LucideIcon } from "lucide-react";
-import { Applique, Basting, Rebuild, StitchAngle, Cutwork, DensityMap, GradientTool, Hoop, Knockdown, PatchBorder, SewOrder, Spool, StitchCross } from "../icons/stitch";
+import { Applique, Basting, Rebuild, StitchAngle, DensityMap, GradientTool, Hoop, Knockdown, PatchBorder, SewOrder, Spool, StitchCross } from "../icons/stitch";
 import { TOOL_ICONS } from "../icons/toolIcons";
 import { unlinkClone } from "../lib/clones";
 import { centerInHoop, cloneSelection, exportDesign, fit, importFile, newDocument, openDocument, optimizeOrder, selectAll } from "../lib/actions";
@@ -55,7 +55,6 @@ import { useStore } from "../store";
 import type { Tool, ViewMode } from "../types";
 import { CONVERSIONS, openConvert } from "./ConvertTools";
 import { openKnockdown } from "./KnockdownDialog";
-import { runCutwork } from "./CutworkPanel";
 import { EFFECTS, lineAsFillGuide, openEffect, pathCommand } from "./ShapeEffects";
 import { chooseThreadList } from "./ThreadListDialog";
 import { lastChart } from "./ThreadPicker";
@@ -368,7 +367,7 @@ export function buildMenus(): Record<string, MenuItem[]> {
           { label: t("filum.menu.rebuild_shapes_from_stitches"), icon: Rebuild, run: () => s.setDialog("rebuild"), disabled: !hasSel },
         ],
       },
-      { label: t("filum.menu.cutwork_segmentation"), icon: Cutwork, run: () => runCutwork(s.selection), disabled: !selected.some((o) => o.stitch.type === "running") },
+      // NOVAstitch (module m, rev 2332): no «Cutwork segmentation» (the cutworkNeedle field and the engine stay)
       { label: t("filum.menu.use_line_as_fill_guide"), icon: StitchAngle, run: lineAsFillGuide, disabled: s.selection.length !== 2, hint: t("filum.menu.select_a_fill_and_a") },
     ],
     Stitch: [
