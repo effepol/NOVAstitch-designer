@@ -3305,45 +3305,6 @@
       "contratto": "rev 2332"
     },
     {
-      "chiave": "filum.menu.snapping",
-      "schermate": [
-        "menu/6",
-        "menu/6/4",
-        "menu/6/4/3",
-        "menu/6/5",
-        "menu/6/12",
-        "menu/6/13"
-      ],
-      "motivo": "Visualizza ▸ Aggancio di Filum diventa Visualizza ▸ Aggancia a del modulo m: guide, nodi (l'aggancio ai punti di Filum), griglia, bordi e centri degli oggetti (le guide intelligenti di Filum), telaio (bordi e centro), ciascuno acceso o spento",
-      "contratto": "rev 2336",
-      "menu": "menu/6",
-      "prima": "filum.menu.zoom_in"
-    },
-    {
-      "chiave": "filum.menu.smart_guides",
-      "schermate": [],
-      "motivo": "Visualizza ▸ Aggancio di Filum diventa Visualizza ▸ Aggancia a del modulo m: guide, nodi (l'aggancio ai punti di Filum), griglia, bordi e centri degli oggetti (le guide intelligenti di Filum), telaio (bordi e centro), ciascuno acceso o spento",
-      "contratto": "rev 2336"
-    },
-    {
-      "chiave": "filum.menu.snap_to_other_objects_and",
-      "schermate": [],
-      "motivo": "Visualizza ▸ Aggancio di Filum diventa Visualizza ▸ Aggancia a del modulo m: guide, nodi (l'aggancio ai punti di Filum), griglia, bordi e centri degli oggetti (le guide intelligenti di Filum), telaio (bordi e centro), ciascuno acceso o spento",
-      "contratto": "rev 2336"
-    },
-    {
-      "chiave": "filum.menu.snap_to_points",
-      "schermate": [],
-      "motivo": "Visualizza ▸ Aggancio di Filum diventa Visualizza ▸ Aggancia a del modulo m: guide, nodi (l'aggancio ai punti di Filum), griglia, bordi e centri degli oggetti (le guide intelligenti di Filum), telaio (bordi e centro), ciascuno acceso o spento",
-      "contratto": "rev 2336"
-    },
-    {
-      "chiave": "filum.menu.pen_and_node_tool_points",
-      "schermate": [],
-      "motivo": "Visualizza ▸ Aggancio di Filum diventa Visualizza ▸ Aggancia a del modulo m: guide, nodi (l'aggancio ai punti di Filum), griglia, bordi e centri degli oggetti (le guide intelligenti di Filum), telaio (bordi e centro), ciascuno acceso o spento",
-      "contratto": "rev 2336"
-    },
-    {
       "chiave": "filum.menu.cutwork_segmentation",
       "schermate": [
         "menu/3",
@@ -3456,6 +3417,171 @@
       ],
       "motivo": "Cutwork tolto (voce del menu Tracciato «Segmentazione cutwork» e la sezione Cutwork del pannello del punto dritto), come la #467 di 0; restano il campo cutworkNeedle e il motore: i disegni salvati si aprono uguali",
       "contratto": "rev 2332"
+    },
+    {
+      "chiave": "filum.pannelli.align",
+      "schermate": [
+        "pannello/oggetti"
+      ],
+      "ancora_usata": true,
+      "motivo": "due righe fisse in alto: allinea, distribuisci, rifletti e centra nel telaio passano dalla barra di selezione di Filum alla riga fissa del modulo m (marcata, con le stesse parole nel catalogo del modulo m)",
+      "contratto": "rev 2338"
+    },
+    {
+      "chiave": "filum.pannelli.align_left_selection",
+      "schermate": [
+        "pannello/oggetti"
+      ],
+      "ancora_usata": true,
+      "motivo": "due righe fisse in alto: allinea, distribuisci, rifletti e centra nel telaio passano dalla barra di selezione di Filum alla riga fissa del modulo m (marcata, con le stesse parole nel catalogo del modulo m)",
+      "contratto": "rev 2338"
+    },
+    {
+      "chiave": "filum.pannelli.centre_h_selection",
+      "schermate": [
+        "pannello/oggetti"
+      ],
+      "ancora_usata": true,
+      "motivo": "due righe fisse in alto: allinea, distribuisci, rifletti e centra nel telaio passano dalla barra di selezione di Filum alla riga fissa del modulo m (marcata, con le stesse parole nel catalogo del modulo m)",
+      "contratto": "rev 2338"
+    },
+    {
+      "chiave": "filum.pannelli.align_right_selection",
+      "schermate": [
+        "pannello/oggetti"
+      ],
+      "ancora_usata": true,
+      "motivo": "due righe fisse in alto: allinea, distribuisci, rifletti e centra nel telaio passano dalla barra di selezione di Filum alla riga fissa del modulo m (marcata, con le stesse parole nel catalogo del modulo m)",
+      "contratto": "rev 2338"
+    },
+    {
+      "chiave": "filum.pannelli.align_top_selection",
+      "schermate": [
+        "pannello/oggetti"
+      ],
+      "ancora_usata": true,
+      "motivo": "due righe fisse in alto: allinea, distribuisci, rifletti e centra nel telaio passano dalla barra di selezione di Filum alla riga fissa del modulo m (marcata, con le stesse parole nel catalogo del modulo m)",
+      "contratto": "rev 2338"
+    },
+    {
+      "chiave": "filum.pannelli.centre_v_selection",
+      "schermate": [
+        "pannello/oggetti"
+      ],
+      "ancora_usata": true,
+      "motivo": "due righe fisse in alto: allinea, distribuisci, rifletti e centra nel telaio passano dalla barra di selezione di Filum alla riga fissa del modulo m (marcata, con le stesse parole nel catalogo del modulo m)",
+      "contratto": "rev 2338"
+    },
+    {
+      "chiave": "filum.pannelli.align_bottom_selection",
+      "schermate": [
+        "pannello/oggetti"
+      ],
+      "ancora_usata": true,
+      "motivo": "due righe fisse in alto: allinea, distribuisci, rifletti e centra nel telaio passano dalla barra di selezione di Filum alla riga fissa del modulo m (marcata, con le stesse parole nel catalogo del modulo m)",
+      "contratto": "rev 2338"
+    },
+    {
+      "chiave": "filum.pannelli.distribute",
+      "schermate": [
+        "pannello/oggetti"
+      ],
+      "ancora_usata": true,
+      "motivo": "due righe fisse in alto: allinea, distribuisci, rifletti e centra nel telaio passano dalla barra di selezione di Filum alla riga fissa del modulo m (marcata, con le stesse parole nel catalogo del modulo m)",
+      "contratto": "rev 2338"
+    },
+    {
+      "chiave": "filum.pannelli.distribute_h",
+      "schermate": [
+        "pannello/oggetti"
+      ],
+      "ancora_usata": true,
+      "motivo": "due righe fisse in alto: allinea, distribuisci, rifletti e centra nel telaio passano dalla barra di selezione di Filum alla riga fissa del modulo m (marcata, con le stesse parole nel catalogo del modulo m)",
+      "contratto": "rev 2338"
+    },
+    {
+      "chiave": "filum.pannelli.distribute_v",
+      "schermate": [
+        "pannello/oggetti"
+      ],
+      "ancora_usata": true,
+      "motivo": "due righe fisse in alto: allinea, distribuisci, rifletti e centra nel telaio passano dalla barra di selezione di Filum alla riga fissa del modulo m (marcata, con le stesse parole nel catalogo del modulo m)",
+      "contratto": "rev 2338"
+    },
+    {
+      "chiave": "filum.pannelli.mirror",
+      "schermate": [
+        "pannello/oggetti"
+      ],
+      "ancora_usata": true,
+      "motivo": "due righe fisse in alto: allinea, distribuisci, rifletti e centra nel telaio passano dalla barra di selezione di Filum alla riga fissa del modulo m (marcata, con le stesse parole nel catalogo del modulo m)",
+      "contratto": "rev 2338"
+    },
+    {
+      "chiave": "filum.pannelli.mirror_h",
+      "schermate": [
+        "pannello/oggetti"
+      ],
+      "ancora_usata": true,
+      "motivo": "due righe fisse in alto: allinea, distribuisci, rifletti e centra nel telaio passano dalla barra di selezione di Filum alla riga fissa del modulo m (marcata, con le stesse parole nel catalogo del modulo m)",
+      "contratto": "rev 2338"
+    },
+    {
+      "chiave": "filum.pannelli.mirror_v",
+      "schermate": [
+        "pannello/oggetti"
+      ],
+      "ancora_usata": true,
+      "motivo": "due righe fisse in alto: allinea, distribuisci, rifletti e centra nel telaio passano dalla barra di selezione di Filum alla riga fissa del modulo m (marcata, con le stesse parole nel catalogo del modulo m)",
+      "contratto": "rev 2338"
+    },
+    {
+      "chiave": "filum.pannelli.centre_in_hoop",
+      "schermate": [
+        "pannello/oggetti"
+      ],
+      "ancora_usata": true,
+      "motivo": "due righe fisse in alto: allinea, distribuisci, rifletti e centra nel telaio passano dalla barra di selezione di Filum alla riga fissa del modulo m (marcata, con le stesse parole nel catalogo del modulo m)",
+      "contratto": "rev 2338"
+    },
+    {
+      "chiave": "filum.menu.snapping",
+      "schermate": [
+        "menu/6",
+        "menu/6/4",
+        "menu/6/4/3",
+        "menu/6/5",
+        "menu/6/12",
+        "menu/6/13"
+      ],
+      "motivo": "Visualizza ▸ Aggancio di Filum diventa Visualizza ▸ Aggancia a del modulo m: guide, nodi (l'aggancio ai punti di Filum), griglia, bordi e centri degli oggetti (le guide intelligenti di Filum), telaio (bordi e centro), ciascuno acceso o spento",
+      "contratto": "rev 2336",
+      "menu": "menu/6",
+      "prima": "filum.menu.zoom_in"
+    },
+    {
+      "chiave": "filum.menu.smart_guides",
+      "schermate": [],
+      "motivo": "Visualizza ▸ Aggancio di Filum diventa Visualizza ▸ Aggancia a del modulo m: guide, nodi (l'aggancio ai punti di Filum), griglia, bordi e centri degli oggetti (le guide intelligenti di Filum), telaio (bordi e centro), ciascuno acceso o spento",
+      "contratto": "rev 2336"
+    },
+    {
+      "chiave": "filum.menu.snap_to_other_objects_and",
+      "schermate": [],
+      "motivo": "Visualizza ▸ Aggancio di Filum diventa Visualizza ▸ Aggancia a del modulo m: guide, nodi (l'aggancio ai punti di Filum), griglia, bordi e centri degli oggetti (le guide intelligenti di Filum), telaio (bordi e centro), ciascuno acceso o spento",
+      "contratto": "rev 2336"
+    },
+    {
+      "chiave": "filum.menu.snap_to_points",
+      "schermate": [],
+      "motivo": "Visualizza ▸ Aggancio di Filum diventa Visualizza ▸ Aggancia a del modulo m: guide, nodi (l'aggancio ai punti di Filum), griglia, bordi e centri degli oggetti (le guide intelligenti di Filum), telaio (bordi e centro), ciascuno acceso o spento",
+      "contratto": "rev 2336"
+    },
+    {
+      "chiave": "filum.menu.pen_and_node_tool_points",
+      "schermate": [],
+      "motivo": "Visualizza ▸ Aggancio di Filum diventa Visualizza ▸ Aggancia a del modulo m: guide, nodi (l'aggancio ai punti di Filum), griglia, bordi e centri degli oggetti (le guide intelligenti di Filum), telaio (bordi e centro), ciascuno acceso o spento",
+      "contratto": "rev 2336"
     },
     {
       "schermata": "menu/6/6",
