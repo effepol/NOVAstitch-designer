@@ -119,5 +119,6 @@
   "m.snap.ctrlHint": "Ctrl mentre trascini: senza aggancio.",
   "m.riga.move": "Sposta la selezione di X e Y mm (Y verso il basso, come i righelli)",
   "m.riga.move_x": "X",
-  "m.riga.move_y": "Y"
+  "m.riga.move_y": "Y",
+  "m.riga.mm": "mm"
 }

@@ -34,7 +34,7 @@ export function moveBy(): void {
 function MoveGroup({ off }: { off: boolean }) {
   const [, again] = useState(0);
   const field = (label: string, v: number, set: (v: number) => void) =>
-    h("label", { className: "nova-move-field", title: label, style: { display: "flex", alignItems: "center", gap: 3, fontSize: 12 } }, h("span", null, label), h(Num, { value: v, onChange: (n: number) => (set(n), again((k) => k + 1)), unit: "mm", step: 0.5 }));
+    h("label", { className: "nova-move-field", title: label, style: { display: "flex", alignItems: "center", gap: 3, fontSize: 12 } }, h("span", null, label), h(Num, { value: v, onChange: (n: number) => (set(n), again((k) => k + 1)), unit: t("m.riga.mm"), step: 0.5 }));
   return h(
     "div",
     { className: "seg", role: "group", "aria-label": t("m.riga.move"), style: { display: "flex", alignItems: "center", gap: 6 } },

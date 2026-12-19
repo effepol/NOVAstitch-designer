@@ -119,5 +119,6 @@
   "m.snap.ctrlHint": "Ctrl while dragging: no snapping.",
   "m.riga.move": "Move the selection by X and Y mm (Y down, as the rulers)",
   "m.riga.move_x": "X",
-  "m.riga.move_y": "Y"
+  "m.riga.move_y": "Y",
+  "m.riga.mm": "mm"
 }
