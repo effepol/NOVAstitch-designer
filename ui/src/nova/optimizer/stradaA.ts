@@ -27,7 +27,8 @@ import { linksOf, machineOf, overMaxOf, paramsOf } from "./doc";
 import { lettersMaps } from "../font-creator/letterMap";
 import { groupGraph } from "../satin-tools/group";
 import { groupIds } from "../satin-tools/split";
-import { asStretches, centre, engineCentres, passageLength, rails, rowSnap, translate, type Centres, type EngineCentre, type Route, type RouteItem } from "./postman";
+import { FLAT, fillRings, flattenSubPath } from "./outline";
+import { asStretches, centre, drawnRing, engineCentres, passageLength, rails, rowSnap, translate, type Centres, type EngineCentre, type Route, type RouteItem } from "./postman";
 import { append } from "./lists";
 import { repairWalk } from "./riordino";
 import { NET_KEYS, NET_TOL, netSide } from "./maiPeggio";
@@ -477,29 +478,13 @@ class Heap {
 
 /** The strada A route of a design's satin columns (one thread; the columns in the order given). */
 /**
- * A running line's points as the engine sews it (contract rev 2164–2165, the curved running line): its nodes, and on a
- * segment with handles the cubic cut into equal steps of its parameter, as many as keep it within 0.02 mm of the curve
- * (the engine flattens a running path at 0.02 mm, stitches/mod.rs): the bound of a cubic's second derivative,
- * 6·max(|P0 − 2P1 + P2|, |P1 − 2P2 + P3|), over 8·N² within the tolerance. Straight sides: the nodes, as before.
+ * A running line's points as the engine sews it (contract rev 2164–2165, the curved running line). Rev 2323: the engine's
+ * own flattening (outline.ts, stitches/mod.rs 0.02 mm), no longer equal steps of the parameter. A closed path: its first
+ * point not repeated at the end; the callers close it as before.
  */
 export function linePoints(q: { closed: boolean; nodes: { p: number[]; i?: number[]; o?: number[] }[] }): Vec2[] {
-  const n = q.nodes.length, out: Vec2[] = [];
-  if (!n) return out;
-  out.push([q.nodes[0].p[0], q.nodes[0].p[1]]);
-  const segs = q.closed ? n : n - 1;
-  for (let s = 0; s < segs; s++) {
-    const a = q.nodes[s], b = q.nodes[(s + 1) % n];
-    if (!a.o && !b.i) { out.push([b.p[0], b.p[1]]); continue; }
-    const P0 = a.p, P1 = a.o ?? a.p, P2 = b.i ?? b.p, P3 = b.p;
-    const dd = Math.max(Math.hypot(P0[0] - 2 * P1[0] + P2[0], P0[1] - 2 * P1[1] + P2[1]), Math.hypot(P1[0] - 2 * P2[0] + P3[0], P1[1] - 2 * P2[1] + P3[1]));
-    const N = Math.max(1, Math.ceil(Math.sqrt((6 * dd) / (8 * 0.02))));
-    for (let k = 1; k <= N; k++) {
-      const t = k / N, u = 1 - t;
-      out.push([u * u * u * P0[0] + 3 * u * u * t * P1[0] + 3 * u * t * t * P2[0] + t * t * t * P3[0], u * u * u * P0[1] + 3 * u * u * t * P1[1] + 3 * u * t * t * P2[1] + t * t * t * P3[1]]);
-    }
-  }
-  // a closed path: its first point repeated at the end by the segment back to it; the callers drop it as before
-  return q.closed && out.length > 1 ? out.slice(0, -1) : out;
+  const out = flattenSubPath(q, FLAT.running);
+  return q.closed && out.length > 1 && d2(out[0], out[out.length - 1]) < 1e-9 ? out.slice(0, -1) : out;
 }
 
 /** Rev 2209: the phases of «Ottimizza disegno» (module 0 signals «apply»). */
@@ -591,7 +576,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     const st = centre(o), c = centreOf(o);
     if (st && c) edges.push({ pl: c, st, id: o.id });
   }
-  const fillObjs = (p.fills ?? []).map((o) => ({ o, rings: o.paths.filter((q) => q.closed && q.nodes.length >= 3).map((q) => q.nodes.map((n) => n.p as Vec2)) })).filter((f) => f.rings.length);
+  const fillObjs = (p.fills ?? []).map((o) => ({ o, rings: fillRings(o.paths) })).filter((f) => f.rings.length);
   // rev 2166–2168: a layered 3D piece (two rails) enters as an open line along its centre, from head to head
   const lineObjs = (p.lines ?? []).filter((o) => isPiece3d(o) ? centre(o) !== null : o.paths.length === 1 && o.paths[0].nodes.length >= 2);
   if (!edges.length && !fillObjs.length && !lineObjs.length) return null;
@@ -2429,8 +2414,8 @@ function designOnce(
     // PR 4 (contract rev 2164–2165, point 4): a manual line, its nodes the needle points (the engine: no closing, no
     // handles), covers along them as a running line
     if (isManualLine(o)) return { rings: [], fill: false, line: asLine(o).paths[0].nodes.map((n) => n.p as Vec2), id: o.id };
-    if (o.stitch.type === "fill") { const rings = o.paths.filter((q) => q.closed && q.nodes.length >= 3).map((q) => q.nodes.map((n) => n.p as Vec2)); return rings.length ? { rings, fill: true } : null; }
-    if (o.stitch.type === "satin") { const r = rails(o); return r ? { rings: [[...r[0], ...[...r[1]].reverse()]], fill: false, centre: centre(o) ?? undefined, rails: r, id: o.id } : null; }
+    if (o.stitch.type === "fill") { const rings = fillRings(o.paths); return rings.length ? { rings, fill: true } : null; }
+    if (o.stitch.type === "satin") { const r = rails(o), ring = drawnRing(o); return r && ring ? { rings: [ring], fill: false, centre: centre(o) ?? undefined, rails: r, id: o.id } : null; }
     return null;
   };
   // rev 2186: the order rule reads where each object is in the design
@@ -2473,7 +2458,7 @@ function designOnce(
     const nopt = doc.nova?.optimizer as { hiddenAlongLines?: boolean; hiddenAlongOtherLines?: boolean } | undefined;
     const ALONG = opts.alongLines ?? nopt?.hiddenAlongLines ?? true;
     const ALONG_OTHER = ALONG && (opts.alongOtherLines ?? nopt?.hiddenAlongOtherLines ?? true);
-    const outlines = mine.flatMap((o) => (o.stitch.type === "satin" ? (() => { const r = rails(o); return r ? [{ id: o.id, rings: [[...r[0], ...[...r[1]].reverse()]] }] : []; })() : o.stitch.type === "fill" ? [{ id: o.id, rings: o.paths.filter((q) => q.closed && q.nodes.length >= 3).map((q) => q.nodes.map((n) => n.p as Vec2)) }] : []));
+    const outlines = mine.flatMap((o) => (o.stitch.type === "satin" ? (() => { const ring = drawnRing(o); return ring ? [{ id: o.id, rings: [ring] }] : []; })() : o.stitch.type === "fill" ? [{ id: o.id, rings: fillRings(o.paths) }] : []));
     // rev 2090 (Signor Poletti, prova 1a): a point on another object's border (within FILO) is not inside it, and an
     // open line's points within LINE_END of its ends do not count (a triple starting on a column's end touches it, it
     // is not sewn over it)

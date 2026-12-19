@@ -43,6 +43,7 @@ import {
   type OptimizerParams,
 } from "./params";
 import { t } from "./texts";
+import { FLAT, fillRings, flattenSubPath } from "./outline";
 import { append } from "./lists";
 
 // --- the record in the design (nsd.schema.json, nova.optimizations; agreed with module a) ---------------
@@ -169,11 +170,11 @@ function resample(line: Vec2[], n: number): Vec2[] {
   return out;
 }
 
-/** A satin's two rails with as many nodes each (the shorter list resampled). */
+/** A satin's two rails with as many nodes each (the shorter list resampled). Rev 2323: curved sides flattened as the engine does. */
 function railsOf(o: DesignObject): [Vec2[], Vec2[]] | null {
   if (o.paths.length < 2 || o.paths[0].closed || o.paths[1].closed) return null;
-  const a = pts(o, 0);
-  const b = pts(o, 1);
+  const a = flattenSubPath(o.paths[0], FLAT.satin);
+  const b = flattenSubPath(o.paths[1], FLAT.satin);
   if (a.length < 2 || b.length < 2) return null;
   if (a.length === b.length) return [a, b];
   const n = Math.max(a.length, b.length);
@@ -219,9 +220,7 @@ export function pieceOfObject(o: DesignObject, manual: boolean): Piece {
     return { ...common, kind: "run", line: pts(o, 0) };
   }
   if (st.type === "fill") {
-    const rings = o.paths
-      .filter((p) => p.closed && p.nodes.length >= 3)
-      .map((p) => p.nodes.map((n) => [n.p[0], n.p[1]] as Vec2));
+    const rings = fillRings(o.paths); // rev 2323: the drawn outline with its curves (outline.ts)
     return rings.length ? { ...common, kind: "fill", rings } : fixedLine();
   }
   return fixedLine();
