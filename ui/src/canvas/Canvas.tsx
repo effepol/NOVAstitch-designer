@@ -108,7 +108,7 @@ import { HINT_MS, hintVisible, onToolPicked } from "../nova/core/canvasHint";
 import { t, tn } from "../nova/i18n/filum";
 import { t as coreT } from "../nova/core/i18n";
 import { decimal } from "../nova/core/numbers";
-import { activateDrawingTool, activeStitchLine, drawingTool, drawingToolHint, oneToOneScale, setCanvasPointer, setFilumLastPoint, systemCursorHidden, toolDeleteKey, toolKey, toolPointer, useRegistry, type ToolPointerEvent } from "../nova/core/registry";
+import { activateDrawingTool, activeStitchLine, drawingTool, drawingToolHint, oneToOneScale, setCanvasPointer, setFilumLastPoint, systemCursorHiddenFor, toolDeleteKey, toolKey, toolPointer, useRegistry, type ToolPointerEvent } from "../nova/core/registry";
 
 /** NOVAstitch: a canvas pointer event, as a registered drawing tool receives it (mm, left or right button). */
 const novaPointer = (kind: ToolPointerEvent["kind"], e: React.PointerEvent, p: Vec2, scale: number): ToolPointerEvent => ({
@@ -2806,8 +2806,8 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
     {ctxMenu && <Menu items={contextMenu(ctxMenu.onObject)} x={ctxMenu.x} y={ctxMenu.y} onClose={() => setCtxMenu(null)} />}
     <div
       ref={wrapRef}
-      // NOVAstitch: module c's cross is on, the system cursor hides
-      className={`canvas-wrap${systemCursorHidden() ? " nova-no-cursor" : ""}`}
+      // NOVAstitch: module c's cross is on, the system cursor hides; not for a tool that refuses the cross (module m, rev 2338)
+      className={`canvas-wrap${systemCursorHiddenFor(tool) ? " nova-no-cursor" : ""}`}
       onDragOver={(e) => {
         e.preventDefault();
         if (!dropping) setDropping(isImageDrag(e) ? "none" : null);
