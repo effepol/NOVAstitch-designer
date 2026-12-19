@@ -11,7 +11,7 @@ import { CommandError, registerCommand, runCommandAsync, type CommandContext } f
 import { registerActionReplacement } from "../core/actionReplacement";
 import { confirmWholeDesign } from "../core/confirmWhole";
 import { registerDeoptimize } from "../core/optimizeButton";
-import { askApplyAnyway, tellNoImprovement } from "../core/anyway";
+import { tellNoImprovement } from "../core/anyway";
 import { registerMachineSetting } from "../core/machineSettings";
 import { registerTextPass } from "../core/textPasses";
 import { registerLetteringOwner } from "../font-creator/lettering";
@@ -29,29 +29,26 @@ import { t } from "./texts";
 import { optimizeDesignAInWorker, stradaAText, type StradaAReport } from "./stradaAClient";
 import type { StradaAProgress } from "./stradaA";
 import { openTechReport } from "../core/techReport";
-import { withFabricRecord } from "../core/fabricRecord";
 import { canDeoptimize, deoptimizeDesign, designOptimized, editedSince } from "./deoptimize";
 
-/** Strada A's design of the last «Ottimizza disegno» the net left aside, and the design it was made from. */
-let aside: { start: StitchDocument; out: StitchDocument; red: boolean } | null = null;
 /** An «Ottimizza disegno» on strada A is going on (De-ottimizza waits; a second one is refused). */
 let optimizing = false;
 export const optimizingNow = (): boolean => optimizing;
 
 /** The outcome of the last «Ottimizza disegno» (rev for module p, «nessun miglioramento»): whether the design changed,
  *  why it was left as it is, and the message the user sees (stradaAText, in the current language). null before the
- *  first one ends. Set when the command's strada A ends, before runCommandAsync resolves; «Applica lo stesso» after it
- *  does not change it. */
+ *  first one ends. Set when the command's strada A ends, before runCommandAsync resolves. Rev 2251: left as it is, the
+ *  message is «Nessun miglioramento trovato» whatever the reason (`why` stays, for module p). */
 export type OptimizeOutcome = { changed: boolean; why?: "same" | "worse" | "red"; text: string };
 let lastOutcome: OptimizeOutcome | null = null;
 export const lastOptimizeOutcome = (): OptimizeOutcome | null => lastOutcome;
 /** The outcome of strada A's report through the net (also used by the tests). */
 export const outcomeOf = (report: StradaAReport): OptimizeOutcome =>
-  report.verdict.keep === "after" ? { changed: true, text: stradaAText(report) } : { changed: false, why: report.verdict.why, text: stradaAText(report) };
+  report.verdict.keep === "after" ? { changed: true, text: stradaAText(report) } : { changed: false, why: report.verdict.why, text: t("core.anyway.none") };
 
 /** Strada A's answer for `doc` (the worker's `job`, started by the caller), with the net «mai peggio di oggi» (rev 1970): its design when it is better, else
- *  null (left aside for «Applica lo stesso», the message says why). Messages: the toast, or 0's window. */
-async function stradaA(doc: StitchDocument, job: Promise<{ doc: StitchDocument; report: StradaAReport }>): Promise<{ out: StitchDocument | null; report: StradaAReport }> {
+ *  null: «Nessun miglioramento trovato», the reason only in the technical report (rev 2251). */
+async function stradaA(job: Promise<{ doc: StitchDocument; report: StradaAReport }>): Promise<{ out: StitchDocument | null; report: StradaAReport }> {
   optimizing = true;
   let got: { doc: StitchDocument; report: StradaAReport };
   try {
@@ -61,24 +58,18 @@ async function stradaA(doc: StitchDocument, job: Promise<{ doc: StitchDocument; 
   }
   const { doc: out, report } = got;
   lastOutcome = outcomeOf(report);
-  // «mai peggio di oggi» (rev 1970): the design left as it is (no Undo step) unless strada A's is better; strada
-  // A's kept aside for «Applica lo stesso», not with a red
+  // «mai peggio di oggi» (rev 1970): the design left as it is (no Undo step) unless strada A's is better
   if (report.verdict.keep === "after") {
-    aside = null;
     useStore.getState().toast(stradaAText(report), "info");
-    // the technical report (rev 2018–2019) in the three cases (applied, left as it is, red): 0's window, technical
-    // builds only (in a release openTechReport does nothing)
+    // the technical report (rev 2018–2019) in every case: 0's window, technical builds only (in a release
+    // openTechReport does nothing)
     void openTechReport(report.tech);
     return { out, report };
   }
-  aside = { start: doc, out, red: report.verdict.why === "red" };
-  // NOVAstitch (module 0, rev 1987): without a red the message stays in a window until the user chooses
-  // «Applica lo stesso» (one Undo step) or «Lascia com'è»; with a red, the toast as before
-  if (aside.red) useStore.getState().toast(stradaAText(report), "info");
-  // NOVAstitch (module 0, contract rev 2197): it improves nothing: no window, «Nessun miglioramento trovato»
-  else if (report.verdict.why === "same") void tellNoImprovement();
-  else void askApplyAnyway(stradaAText(report)).then((yes) => yes && applyAnyway());
-  // 0's window waits by itself for the message and for the answer to «Applica lo stesso»
+  // rev 2251 (Signor Poletti): whenever the net keeps the design as it is, the user reads «Nessun miglioramento
+  // trovato» (module 0, rev 2197); why (a red, parts unsewn, a number worse) only in the technical report. No
+  // «Applica lo stesso» any more
+  void tellNoImprovement();
   void openTechReport(report.tech);
   return { out: null, report };
 }
@@ -123,7 +114,7 @@ export function registerOptimizerCommands(): () => void {
           const answer = await confirmWholeDesign("optimize", { from: ctx.source });
           if (answer !== "confirmed") throw new CommandError(answer, t(`r.confirm.${answer}`));
         }
-        const { out } = await stradaA(doc, optimizeDesignAInWorker(doc, { rounds: 150, tries: 400 }));
+        const { out } = await stradaA(optimizeDesignAInWorker(doc, { rounds: 150, tries: 400 }));
         return out ? { start: doc, out } : null;
       },
       apply: (doc, _p, prepared) => {
@@ -248,21 +239,6 @@ export function registerOptimizerSettings(): () => void {
 }
 
 
-/** «Applica lo stesso» can run: a design left aside, without a red, and the design unchanged since. */
-export const canApplyAnyway = (): boolean => !!aside && !aside.red && useStore.getState().doc === aside.start;
-
-/** «Applica lo stesso» (rev 1970): strada A's design left aside by the net, applied as one Undo step. False (nothing
- *  done) with a red, or if the design changed since. */
-export function applyAnyway(): boolean {
-  const a = aside;
-  if (!a || !canApplyAnyway()) return false;
-  aside = null;
-  // the fabric it was made for (module 0's withFabricRecord, rev 2222/2225): in the entry of nova.optimizations, in
-  // the same commit (one Undo step); a fabric the standard does not know writes no block, a bad preset null
-  useStore.getState().commit(() => withFabricRecord(a.start, a.out));
-  return true;
-}
-
 export function install(): () => void {
   const offs = [
     registerOptimizerCommands(),
@@ -280,7 +256,7 @@ export function install(): () => void {
       run: async (doc: StitchDocument, ctx?: { signal: AbortSignal; progress?: (p: StradaAProgress) => void }) => {
         // the design may have changed since canRun (no confirmation in between from elsewhere): the same refusal
         if (designOptimized(doc)) return refuse(undefined, "optimized", t("r.optimize.already"));
-        return (await stradaA(doc, optimizeDesignAInWorker(doc, { rounds: 150, tries: 400 }, ctx?.signal, ctx?.progress))).out;
+        return (await stradaA(optimizeDesignAInWorker(doc, { rounds: 150, tries: 400 }, ctx?.signal, ctx?.progress))).out;
       },
     }),
     // the bar's «Ottimizza» becomes «De-ottimizza» on an optimized design (module 0, rev 2038)
