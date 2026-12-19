@@ -7,13 +7,14 @@
 //   gu.5 the dragged guide snaps (an object's edge) and tells the canvas it is snapped (the pink cross);
 //   gu.6 a pointer move starts unsnapped; module c's cross turns pink when snapped;
 //   gu.7 the i.3 tour: Filum's «Snapping» keeps its place in View (before «Zoom in»), so the submenus after it keep
-//        Filum 0.2.1's numbers; its old submenu menu/6/6 is a removed screen.
+//        Filum 0.2.1's numbers; its old submenu menu/6/6 is a removed screen;
+//   gu.8 the pink cross goes when the snap goes (the pointer left the canvas): the canvas is drawn again.
 
 import { check, done } from "../core/testkit";
 import { useStore, emptyDoc } from "../../store";
 import type { StitchDocument } from "../../types";
 import { buildMenus, type MenuItem } from "../../components/menuModel";
-import { canvasLayers, canvasPointer, setCanvasPointer, setCanvasSnapped } from "../core/registry";
+import { canvasLayers, canvasPointer, onCanvasRedraw, setCanvasPointer, setCanvasSnapped } from "../core/registry";
 import { setLanguage, t } from "../core/i18n";
 import { shape } from "./fixtures";
 import { guidesOf, setSnapOn, snapOn } from "./guide";
@@ -106,6 +107,15 @@ check(cr.normal === CROSS_COLORS.snapped && canvasPointer().cursor![0] === 3, "g
 check(crossFor({ tool: "pen", cursor: [3, 3], last: null }).normal !== CROSS_COLORS.snapped, "gu.6 not snapped: its usual colour");
 
 const giro = readFileSync("src/nova/i18n/filum/giro.mjs", "utf8");
+let redraws = 0;
+const offR = onCanvasRedraw(() => redraws++);
+setCanvasPointer("pen", [3, 3]);
+setCanvasSnapped([3, 3]);
+const r0 = redraws;
+setCanvasPointer("pen", null);
+check(redraws > r0, "gu.8 the snap gone (pointer off the canvas): drawn again, no pink cross left");
+offR();
+
 const tolte = (eccezioni as { tolte: { chiave?: string; schermata?: string }[] }).tolte;
 check(removedMenuGaps(tolte, "menu/6").join() === "filum.menu.zoom_in" && removedMenuGaps(tolte, "menu/6/4").length === 0, "gu.7 the gap: before «Zoom in», only in View's own level");
 check(tolte.some((x) => x.schermata === "menu/6/6") && /removedMenuGaps\(json\("eccezioni-i3\.json"\)\.tolte, id\)/.test(giro), "gu.7 the old submenu is a removed screen; the giro uses the gap");
