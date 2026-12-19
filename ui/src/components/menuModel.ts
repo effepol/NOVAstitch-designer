@@ -12,6 +12,7 @@
 //   Tools    the drawing and editing tools
 //   Help
 
+import { guideMenu, snapMenu } from "../nova/satin-tools/guideUi"; // NOVAstitch (module m, rev 2336)
 import { AlignCenterHorizontal, ArrowDownUp, Clipboard, SquareSplitHorizontal, ArrowRightLeft, Blend, ClipboardPaste, Combine, Copy, CopyPlus, Eye, EyeOff, FileCode, FileDown, FilePlus, FlipHorizontal2, FlipVertical2, Flower2, FolderOpen, Grid2x2Check, Group, ImagePlus, Import, Link2, Lock, LockOpen, Printer, Redo2, RotateCw, Ruler, Scissors, Settings, Spline, Trash2, Undo2, Ungroup, Unlink, Wand2, ZoomIn, ZoomOut, type LucideIcon } from "lucide-react";
 import { Applique, Basting, Rebuild, StitchAngle, Cutwork, DensityMap, GradientTool, Hoop, Knockdown, PatchBorder, SewOrder, Spool, StitchCross } from "../icons/stitch";
 import { TOOL_ICONS } from "../icons/toolIcons";
@@ -487,13 +488,9 @@ export function buildMenus(): Record<string, MenuItem[]> {
           { label: t("filum.menu.only_the_active_colour"), run: () => s.set({ colorFocus: !s.colorFocus }), checked: s.colorFocus, disabled: !s.activeThread },
         ],
       },
-      {
-        label: t("filum.menu.snapping"),
-        sub: [
-          toggle(t("filum.menu.smart_guides"), s.smartGuides, () => s.set({ smartGuides: !s.smartGuides }), undefined, t("filum.menu.snap_to_other_objects_and")),
-          toggle(t("filum.menu.snap_to_points"), s.prefs.snapPoints, () => s.setPrefs({ snapPoints: !s.prefs.snapPoints }), undefined, t("filum.menu.pen_and_node_tool_points")),
-        ],
-      },
+      // NOVAstitch (module m, rev 2336): «Snap to» with its five switches, then the rulers' guides
+      snapMenu(),
+      ...guideMenu(),
       "-",
       { label: t("filum.menu.zoom_in"), icon: ZoomIn, kbd: "+", run: () => zoomBy(1.25) },
       { label: t("filum.menu.zoom_out"), icon: ZoomOut, kbd: "−", run: () => zoomBy(0.8) },

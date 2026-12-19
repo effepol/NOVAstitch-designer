@@ -3302,6 +3302,36 @@
       "schermate": [],
       "motivo": "Combina forme di Filum tolto: il menu Oggetto ▸ Combina forme e la barra del Costruttore di forme eseguono le operazioni fra forme del modulo m, come i pulsanti della barra di selezione (il messaggio del risultato di Filum non c'è più)",
       "contratto": "rev 2332"
+    },
+    {
+      "chiave": "filum.menu.snapping",
+      "schermate": [],
+      "motivo": "Visualizza ▸ Aggancio di Filum diventa Visualizza ▸ Aggancia a del modulo m: guide, nodi (l'aggancio ai punti di Filum), griglia, bordi e centri degli oggetti (le guide intelligenti di Filum), telaio (bordi e centro), ciascuno acceso o spento",
+      "contratto": "rev 2336"
+    },
+    {
+      "chiave": "filum.menu.smart_guides",
+      "schermate": [],
+      "motivo": "Visualizza ▸ Aggancio di Filum diventa Visualizza ▸ Aggancia a del modulo m: guide, nodi (l'aggancio ai punti di Filum), griglia, bordi e centri degli oggetti (le guide intelligenti di Filum), telaio (bordi e centro), ciascuno acceso o spento",
+      "contratto": "rev 2336"
+    },
+    {
+      "chiave": "filum.menu.snap_to_other_objects_and",
+      "schermate": [],
+      "motivo": "Visualizza ▸ Aggancio di Filum diventa Visualizza ▸ Aggancia a del modulo m: guide, nodi (l'aggancio ai punti di Filum), griglia, bordi e centri degli oggetti (le guide intelligenti di Filum), telaio (bordi e centro), ciascuno acceso o spento",
+      "contratto": "rev 2336"
+    },
+    {
+      "chiave": "filum.menu.snap_to_points",
+      "schermate": [],
+      "motivo": "Visualizza ▸ Aggancio di Filum diventa Visualizza ▸ Aggancia a del modulo m: guide, nodi (l'aggancio ai punti di Filum), griglia, bordi e centri degli oggetti (le guide intelligenti di Filum), telaio (bordi e centro), ciascuno acceso o spento",
+      "contratto": "rev 2336"
+    },
+    {
+      "chiave": "filum.menu.pen_and_node_tool_points",
+      "schermate": [],
+      "motivo": "Visualizza ▸ Aggancio di Filum diventa Visualizza ▸ Aggancia a del modulo m: guide, nodi (l'aggancio ai punti di Filum), griglia, bordi e centri degli oggetti (le guide intelligenti di Filum), telaio (bordi e centro), ciascuno acceso o spento",
+      "contratto": "rev 2336"
     }
   ],
   "_nota_sostituiti": "Strumenti di Filum sostituiti dallo strumento di un modulo (registerDrawingTool con replaces; NOVAstitch, «Dividi e dirigi», Signor Poletti, 05/12). Contano solo quando lo strumento che sostituisce è registrato; senza, il giro confronta tutto come prima. Allora: la schermata strumento/<strumento> non è più dovuta (il giro la visita a parte, come modulo/<modulo>/strumento/<strumento>, per i.1 e i.4); la lettera del tasto non è più richiesta sulle schermate_tasto (ora è dello strumento del modulo, marcata, e non conta come scritta di Filum); nei menu il posto della voce tolta resta saltato davanti alla voce di Filum che la seguiva («prima», la sua chiave: il giro la legge nella lingua del giro), così i sottomenu dopo tengono il numero del riferimento. Le scritte delle voci tolte sono nell'elenco «tolte» (ancora_usata). Le funzioni sono in tolte.mjs (withoutReplaced, menuGaps).",
