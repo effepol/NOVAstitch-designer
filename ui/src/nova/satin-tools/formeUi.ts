@@ -13,6 +13,7 @@ import { FormeIcon } from "./icons";
 import { shapeOp, shapeOpOff, swapCommander, unitsOf, type ShapeOp } from "./forme";
 import { splitGroupOf } from "./group";
 import { satinOutline } from "./outline";
+import { hoveredButton } from "./rigaHover";
 
 export const A_COLOR = "#1f6feb";
 export const B_COLOR = "#e8590c";
@@ -31,7 +32,7 @@ export function unitLines(doc: StitchDocument, unit: string[]): { pts: Vec2[]; c
   });
 }
 
-/** Who commands and who undergoes (shown while two shapes or more are selected). */
+/** Who commands and who undergoes (shown while two shapes or more are selected and the pointer is on an operation, rev 2338). */
 function drawRoles(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
   const s = useStore.getState();
   const units = unitsOf(s.doc, s.selection);
@@ -100,7 +101,7 @@ export function registerFormeUi(): () => void {
       enabled: (selection) => (unitsOf(now().doc, selection).length < 2 ? t("m.forme.pickTwo") : null),
       run: () => now().select(swapCommander(now().doc, now().selection)),
     }),
-    registerCanvasLayer({ id: "m.forme.roles", module: "m", z: "over", draw: drawRoles, visible: () => now().tool === "select" && unitsOf(now().doc, now().selection).length > 1 }),
+    registerCanvasLayer({ id: "m.forme.roles", module: "m", z: "over", draw: drawRoles, visible: () => now().tool === "select" && !!hoveredButton()?.startsWith("m.forme.") && unitsOf(now().doc, now().selection).length > 1 }),
     // rev 2332: Object ▸ Combine shapes and the Shape Builder's buttons with the bar's names, tips and rule
     registerShapeBoolean({
       id: "m.forme",
