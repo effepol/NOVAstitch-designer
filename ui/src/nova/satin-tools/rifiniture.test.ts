@@ -46,7 +46,7 @@ check(["onMouseEnter", "onMouseLeave", "onFocus", "onBlur"].every((k) => shapeBt
 const moveBtn = (html: string) => html.match(new RegExp(`<button[^>]*aria-label="${t("m.riga.move").replace(/[()]/g, "\\$&")}"[^>]*>`))?.[0] ?? "";
 useStore.setState({ selection: [] });
 let h = renderToStaticMarkup(createElement(FixedBar));
-check(!!moveBtn(h) && /disabled=""/.test(moveBtn(h)) && h.includes(t("m.riga.move_x")) && h.includes(t("m.riga.move_y")), "rf.3 Sposta with X and Y, off with nothing selected");
+check(!!moveBtn(h) && /disabled=""/.test(moveBtn(h)) && h.includes(t("m.riga.move_x")) && h.includes(t("m.riga.move_y")) && src.includes('unit: t("m.riga.mm")'), "rf.3 Sposta with X and Y in mm (module m's word, rule i.3), off with nothing selected");
 useStore.setState({ selection: ["A"] });
 h = renderToStaticMarkup(createElement(FixedBar));
 check(!!moveBtn(h) && !/disabled=""/.test(moveBtn(h)), "rf.3 on with one object");
