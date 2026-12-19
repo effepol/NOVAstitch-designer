@@ -1,7 +1,8 @@
 // Operazioni fra forme (rev 2276): the two hooks module m adds to Filum, under module 0's conditions.
-//   1) nothing registered: the selection bar (Bars.tsx) stays as Filum (same markup); combineShapes
+//   1) nothing registered: the selection bar (Bars.tsx, row 2 since rev 2338) has Filum's buttons only; combineShapes
 //      (lib/arrange.ts) changes nothing and says so with one message — Filum's own operation is gone (rev 2332);
-//   2) register, then unregister: back as before;
+//   2) register, then unregister: back as before; since rev 2338 a registered button is in the fixed row above
+//      (FixedBar.tsx), as a symbol after align, distribute and mirror;
 //   3) the hook is asked before any selection or history change; «not mine» (false): nothing changes, one message;
 //   4) registerShapeBoolean is a single holder: a second one fails naming the first;
 //   5) a selection button whose run fails: the error stays in the module (0's review of #463, note 1);
@@ -58,6 +59,9 @@ const bar = () => {
   Object.assign(useStore.getInitialState(), { doc: st().doc, selection: st().selection });
   return renderToStaticMarkup(createElement(ContextBar));
 };
+// rev 2338: the context bar draws the fixed row (module m's, data-nova="m") and then Filum's bar (row 2)
+const row2 = (html: string) => html.slice(html.indexOf('<div class="contextbar">'));
+const row1 = (html: string) => html.slice(0, html.indexOf('<div class="contextbar">'));
 // the result's id is new each time (uid): compared without it
 const result = () => JSON.stringify({ objects: st().doc.objects.map((o) => ({ ...o, id: o.id === "A" || o.id === "B" ? o.id : "new" })), past: st().past.length, sel: st().selection.length });
 
@@ -66,8 +70,8 @@ async function main(): Promise<void> {
   start();
   check(selectionBarButtons().length === 0, "1: no selection button registered");
   const filumBar = bar();
-  check(/objects selected/.test(filumBar) && !/data-nova/.test(filumBar), "1: the selection bar has Filum's buttons only (no data-nova)");
-  check((filumBar.match(/class="vsep"/g) ?? []).length === 2, "1: Filum's two separators, no extra one");
+  check(/objects selected/.test(row2(filumBar)) && !/data-nova/.test(row2(filumBar)) && /^<div class="contextbar nova-fixed-bar" data-nova="m"/.test(row1(filumBar)), "1: row 2 has Filum's buttons only (no data-nova); row 1 is module m's");
+  check((row2(filumBar).match(/class="vsep"/g) ?? []).length === 1 && !/class="vsep"/.test(row1(filumBar)), "1: row 2 one separator (align went up), row 1 none with no shape button");
 
   const filumOut: Record<string, string> = {};
   for (const op of ["unite", "minusFront", "intersect", "exclude"] as const) {
@@ -82,8 +86,8 @@ async function main(): Promise<void> {
   start();
   const offB = registerSelectionButton({ id: "m.test", module: "m", label: "Prova", enabled: (s) => (s.length > 1 ? null : "no"), run: () => {} });
   const withB = bar();
-  check(/data-nova="m"/.test(withB) && /Prova/.test(withB) && /data-nova="core"/.test(withB), "2: a registered button shows in the selection bar, after Filum's");
-  check(withB.indexOf('data-nova="m"') > withB.split('class="vsep"').slice(0, 2).join('class="vsep"').length, "2: the module's button comes after the arrange buttons");
+  check(/aria-label="Prova"[^>]*data-nova="m"/.test(row1(withB)) && !/Prova</.test(withB) && !/Prova/.test(row2(withB)), "2: a registered button shows in the fixed row, a symbol with its name (no words), not in row 2");
+  check(row1(withB).indexOf('aria-label="Prova"') > row1(withB).lastIndexOf('class="seg"'), "2: the module's button comes after align, distribute and mirror");
   offB();
   check(bar() === filumBar, "2: unregistered: the same markup as Filum's");
 

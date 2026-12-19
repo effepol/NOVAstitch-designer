@@ -186,6 +186,7 @@ export function registerCornerTool(): () => void {
     id: CORNER_TOOL,
     module: "m",
     label: "m.tool.corners",
+    name: "m.tool.name.corners",
     icon: CornerIcon,
     // after «Direzioni» (3), before module d's Manual (4): Manual stays last (rev 2155)
     order: 3.5,

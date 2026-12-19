@@ -151,6 +151,9 @@ export function toolDeleteKey(id: string): boolean {
 export interface DrawingToolEntry extends Entry {
   /** t() key of its name (the rail's tooltip). */
   label: string;
+  /** NOVAstitch (module m, rev 2332): t() key of a short name for the Tools menu; there `label` becomes the item's
+   *  tooltip. Without it the menu shows `label`, as before. */
+  name?: string;
   icon: ComponentType<{ size?: number }>;
   /** CSS cursor on the canvas (default: crosshair). */
   cursor?: string;
@@ -515,6 +518,9 @@ export interface CanvasPointer {
   last: Vec2 | null;
   /** A path is being drawn (there is a last point). */
   drawing: boolean;
+  /** NOVAstitch (module m, rev 2336): where the pointer snapped (a guide, node, grid line, object's edge or centre,
+   *  the hoop); the cursor is then that point. Module c's cross turns pink. Absent: not snapped (each move starts so). */
+  snapped?: Vec2 | null;
 }
 
 let pointer: CanvasPointer = { tool: "select", registered: false, cursor: null, last: null, drawing: false };
@@ -536,6 +542,19 @@ export function setCanvasPointer(tool: string, cursor: Vec2 | null): void {
     last = null;
   }
   pointer = { tool, registered: !!reg, cursor, last, drawing: !!last };
+  tellPointer();
+}
+
+/** NOVAstitch (module m, rev 2336): the pointer snapped at `at` (null: not snapped), after setCanvasPointer. */
+export function setCanvasSnapped(at: Vec2 | null): void {
+  const was = pointer.snapped ?? null;
+  if (was === at || (was && at && was[0] === at[0] && was[1] === at[1])) return;
+  const { snapped: _was, ...rest } = pointer;
+  pointer = at ? { ...rest, snapped: at, cursor: at } : rest;
+  tellPointer();
+}
+
+function tellPointer(): void {
   for (const fn of [...pointerListeners]) {
     try {
       fn(pointer);
@@ -561,6 +580,13 @@ export function setSystemCursorHidden(hidden: boolean): void {
   changed();
 }
 export const systemCursorHidden = (): boolean => hideCursor;
+/** NOVAstitch (module m, rev 2338): hidden only for a tool that shows the cross; a registered tool that refuses it
+ *  (crosshair: false, module m's «Angoli») keeps its own pointer, else neither cross nor pointer would show. */
+export function systemCursorHiddenFor(tool: string): boolean {
+  if (!hideCursor) return false;
+  const c = drawingCursor(tool);
+  return !c.registered || c.crosshair;
+}
 
 /** What a needle-path line draws with: the view, the plan and how far it is sewn (the stitch-out player). */
 export interface StitchLineInfo extends LayerInfo {
