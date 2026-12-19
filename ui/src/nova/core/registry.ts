@@ -580,6 +580,13 @@ export function setSystemCursorHidden(hidden: boolean): void {
   changed();
 }
 export const systemCursorHidden = (): boolean => hideCursor;
+/** NOVAstitch (module m, rev 2338): hidden only for a tool that shows the cross; a registered tool that refuses it
+ *  (crosshair: false, module m's «Angoli») keeps its own pointer, else neither cross nor pointer would show. */
+export function systemCursorHiddenFor(tool: string): boolean {
+  if (!hideCursor) return false;
+  const c = drawingCursor(tool);
+  return !c.registered || c.crosshair;
+}
 
 /** What a needle-path line draws with: the view, the plan and how far it is sewn (the stitch-out player). */
 export interface StitchLineInfo extends LayerInfo {
