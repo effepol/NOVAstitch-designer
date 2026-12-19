@@ -215,8 +215,9 @@ async function tour(browser, url, locale, shots) {
     const labels = [];
     for (let i = 0; i < k; i++) {
       marks.push(await tabs.nth(i).getAttribute("data-nova"));
-      // il nome della scheda: il suo primo testo («Issues», senza il contatore)
-      labels.push(await tabs.nth(i).evaluate((el) => [...el.childNodes].find((c) => c.nodeType === Node.TEXT_NODE && c.textContent.trim())?.textContent.trim() ?? ""));
+      // il nome della scheda: il suo primo testo («Issues», senza il contatore); una scheda a icona: il suo aria-label
+      // (NOVAstitch, modulo m, rev 2332, punto 4: «Issues» è un'icona come «Sequence»)
+      labels.push(await tabs.nth(i).evaluate((el) => [...el.childNodes].find((c) => c.nodeType === Node.TEXT_NODE && c.textContent.trim())?.textContent.trim() || el.getAttribute("aria-label") || ""));
     }
     // le schede di Filum, numerate senza quelle marcate: i nomi restano quelli del riferimento; il posto di una
     // scheda tolta per decisione («tolte», { scheda, prima }; Architetto, 02/12) resta saltato
