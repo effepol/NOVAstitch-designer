@@ -23,7 +23,9 @@ serve("appearance");
 const filum = render();
 // NOVAstitch (module 0): Filum's tabs counted, not a fixed number (the Digitizer tab left Preferences, rev 2208)
 const filumTabs = buttons(filum);
-check(filumTabs > 0 && !/data-nova/.test(filum), `1 nothing registered: Filum's tabs (${filumTabs}), nothing of NOVAstitch`);
+// NOVAstitch (module 0, rev 2356): module m's «Ottimizza» tab (rev 2333/2338) is built in among Filum's, marked
+// data-nova="m"; nothing registered: no other module's tab, no registered page
+check(filumTabs > 0 && !/<button[^>]*data-nova="(?!m")/.test(navOf(filum)) && !/data-nova-slot/.test(filum), `1 nothing registered: Filum's tabs (${filumTabs}), nothing registered by a module`);
 serve("p.assistito");
 check(render() === filum, "an unknown tab shows Appearance, as today");
 
