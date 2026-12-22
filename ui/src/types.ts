@@ -641,8 +641,8 @@ export interface NovaDocument {
   /** The path optimizer's settings (module r; agreement of modules a and r), set from the Machine
    *  section's rows a module registers (nova/core/machineSettings). Absent: the preset's values. */
   optimizer?: NovaOptimizer;
-  /** NOVAstitch (module m, rev 2333/2336): the guides dragged out of the rulers, the program's own data (no field of
-   *  the .nsd standard, never in an embroidery file). Absent: none. */
+  /** NOVAstitch (module m, rev 2333/2336; B9): the guides dragged out of the rulers, in the .nsd standard (SPEC §8,
+   *  information only, never in an embroidery file). Absent: none. */
   guides?: NovaGuide[];
   /** Extended fields of third parties, keys with a prefix ("org.example.field"). */
   ext?: Record<string, unknown>;
