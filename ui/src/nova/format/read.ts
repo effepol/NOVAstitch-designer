@@ -7,6 +7,7 @@ import type { NovaDocument, StitchDocument } from "../../types";
 import { t } from "../core/i18n";
 import { migrate, type RawDoc } from "./migrate";
 import { NOVA_SCHEMA, novaDefaults } from "./nova";
+import { refuseOther } from "../preset-files/notice";
 import "./texts";
 
 /** Where the design came from: only a .nsd is ever written back in place. */
@@ -62,6 +63,9 @@ export function readProject(name: string, bytes: Uint8Array): ReadResult {
   } catch (e) {
     throw damaged((e as Error).message);
   }
+  // NOVAstitch (module q, data, Architect): `content` first, before the objects and nova.schemaVersion (SPEC §15): a file of
+  // presets, or of a content this version does not know, is not opened as a design
+  if (isObj(raw)) refuseOther(name, raw);
   if (!isObj(raw) || !Array.isArray(raw.objects)) throw damaged("not a design (no objects list)");
 
   let fromSchema = 0;
