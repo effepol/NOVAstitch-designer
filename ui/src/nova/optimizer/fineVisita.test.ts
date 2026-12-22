@@ -6,6 +6,9 @@
 // fv.3: on the design Ottimizza makes (13-MIL piece, rado-13-pezzo.json), every visit after a move or a visit, joined,
 //       begins where visitEntered says: the engine's first stitch, or the stitch before when the two are nearer than the
 //       machine's shortest stitch (the engine leaves the shorter one out, assemble.rs min_stitch).
+// fv.4: on the same design, every visit followed by a passage ends where visitStarts' `end` says for that exit and that
+//       entry (the judge's move leaves from there): the engine's stitches after `end` are the connection, on the line to
+//       the passage's first stitch.
 import { check, done } from "../core/testkit";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { FLAG } from "../../types";
@@ -70,6 +73,32 @@ const P = { rounds: 3, tries: 4 };
   });
   check(n > 0, `fv.3 the piece has joined visits of columns already sewn (${n})`);
   check(wrong === 0, `fv.3 each begins where visitEntered says (${wrong} of ${n} elsewhere${why.length ? `: ${why.join("; ")}` : ""})`);
+}
+
+// fv.4
+{
+  const out = optimizeDesignAWith(eng, doc, P).doc;
+  const dj = JSON.stringify(out), pl = planWith(eng, out);
+  const idx = new Map<number, number[]>();
+  for (let i = 0; i < pl.objects.length; i++) { if (pl.flags[i] & (FLAG.JUMP | FLAG.TRIM)) continue; const k = pl.objects[i]; if (!idx.has(k)) idx.set(k, []); idx.get(k)!.push(i); }
+  const at = (i: number): Vec2 => [pl.coords[2 * i], pl.coords[2 * i + 1]];
+  const onLine = (q: Vec2, a: Vec2, b: Vec2) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); return L < 1e-9 ? d2(q, a) : Math.abs((q[0] - a[0]) * dy - (q[1] - a[1]) * dx) / L; };
+  let n = 0;
+  const why: string[] = [];
+  out.objects.forEach((o: DesignObject, k) => {
+    const sp = (o as { span?: { sparse?: boolean } }).span, nx = out.objects[k + 1];
+    if (!sp || sp.sparse || !nx || nx.thread !== o.thread || !/-rp\d+$/.test(nx.id) || !idx.has(k) || !idx.has(k + 1) || !idx.has(k - 1)) return;
+    const mine = idx.get(k)!, ex = at(idx.get(k + 1)![0]), en = at(idx.get(k - 1)!.at(-1)!);
+    for (let i = mine.at(-1)! + 1; i <= idx.get(k + 1)![0]; i++) if (pl.flags[i] & FLAG.TRIM) return;
+    const v = JSON.parse(visitStarts(dj, o.id, ex, en)) as VisitStarts | null;
+    if (!v?.end) return;
+    n++;
+    const j = mine.findIndex((i) => d2(at(i), v.end!) < 0.05);
+    const rest = j < 0 ? null : mine.slice(j + 1).map(at);
+    if (!rest || rest.some((q) => onLine(q, v.end!, ex) > 0.05)) why.push(`${o.id}: end (${v.end.map((x) => x.toFixed(2))})${j < 0 ? " not sewn" : ", stitches after it off the way out"}`);
+  });
+  check(n > 0, `fv.4 the piece has visits followed by a passage (${n})`);
+  check(!why.length, `fv.4 each ends at visitStarts' end, then only the way out (${why.length} of ${n}${why.length ? `: ${why.join("; ")}` : ""})`);
 }
 
 done("r the move into a visit ends where the engine begins it (visitStarts, rev 2326 point c)");

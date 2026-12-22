@@ -2,7 +2,7 @@
 // (satinCentre) and the engine's plan of each candidate (planOf, measured with b's metro). Used by r's worker in the
 // program (stradaA.worker.ts) and by Node (tests, the bench script): the same function, the same result.
 
-import type { PlanData, StitchDocument } from "../../types";
+import type { PlanData, StitchDocument, Vec2 } from "../../types";
 import type { EngineCentre } from "./postman";
 import { optimizeDesignA, PROGRESS_SPAN, type DesignA, type StradaAParams, type VisitStarts } from "./stradaA";
 import { buried, measurePlan, unsewn } from "./planMeasure";
@@ -17,14 +17,14 @@ export interface StradaAEngine {
   plan(docJson: string): unknown;
   satinCentre?(docJson: string, id: string): unknown;
   /** Rev 2326 point c (module 0): where a visit begins and ends, as it is and turned. */
-  visitStarts?(docJson: string, id: string): unknown;
+  visitStarts?(docJson: string, id: string, exit?: number[], entry?: number[]): unknown;
 }
 
 /** The engine's visitStarts as the judge reads it (points [x, y]); absent from an older engine: undefined. */
-export function visitStartsWith(eng: StradaAEngine): ((docJson: string, id: string) => VisitStarts | null) | undefined {
+export function visitStartsWith(eng: StradaAEngine): ((docJson: string, id: string, exit?: Vec2, entry?: Vec2) => VisitStarts | null) | undefined {
   if (typeof eng.visitStarts !== "function") return undefined;
-  return (docJson, id) => {
-    const r = eng.visitStarts!(docJson, id);
+  return (docJson, id, exit, entry) => {
+    const r = eng.visitStarts!(docJson, id, exit, entry);
     const v = (typeof r === "string" ? JSON.parse(r) : r) as VisitStarts | null;
     return v ?? null;
   };
