@@ -20,6 +20,7 @@ import { drawTarget } from "./grids";
 import { calibratedScale } from "./zoom";
 import { CURSOR_MODES, createViewAids, type CursorMode, type ViewAids } from "./settings";
 import "./texts";
+import { Grid3x3, Plus, Target } from "lucide-react"; // NOVAstitch (module m, rev 2344): the title bar's icons
 
 /** The grid steps the bar button goes round. */
 export const GRID_STEPS = [1, 2, 5, 10];
@@ -96,6 +97,9 @@ export function installViewAids(aids: ViewAids): () => void {
         id: "c.gridStep",
         module: "c",
         order: 10,
+        // NOVAstitch (module m, rev 2344): an icon in the title bar, the step beside it
+        icon: Grid3x3,
+        badge: () => String((wantedStep ?? aids.gridStep()) || ""),
         anchor: "c.gridStep",
         label: stepLabel(wantedStep ?? aids.gridStep()),
         title: "c.grid.step.title",
@@ -112,7 +116,7 @@ export function installViewAids(aids: ViewAids): () => void {
     );
   const targetButton = () =>
     button(
-      { id: "c.target", module: "c", order: 20, anchor: "c.target", label: "c.target", title: "c.target.title", run: () => aids.showTarget(!aids.targetShown()), active: () => aids.targetShown() },
+      { id: "c.target", module: "c", order: 20, icon: Target, anchor: "c.target", label: "c.target", title: "c.target.title", run: () => aids.showTarget(!aids.targetShown()), active: () => aids.targetShown() },
       "c.target",
     );
   const modeButton = () =>
@@ -121,6 +125,7 @@ export function installViewAids(aids: ViewAids): () => void {
         id: "c.cursorMode",
         module: "c",
         order: 60,
+        icon: Plus, // NOVAstitch (module m, rev 2344)
         anchor: "c.cursorMode",
         label: `c.mode.button.${wantedMode ?? aids.cursorMode()}`,
         title: "c.mode.button.title",

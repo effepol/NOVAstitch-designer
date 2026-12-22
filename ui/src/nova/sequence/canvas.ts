@@ -14,6 +14,7 @@ import { linkMenu } from "./SequencePanel";
 import { openMenu } from "./menuHost";
 import { focusRow } from "./events";
 import { isOn, onViewOptions, toggleOption, type ViewOption } from "./view";
+import { Flag, Spline } from "lucide-react"; // NOVAstitch (module m, rev 2344): the title bar's icons
 
 /** The plan of the document on screen (a stale plan of another document is not drawn); while the design is dragged, the document before the drag (stillDoc). */
 function current() {
@@ -29,8 +30,8 @@ function fits(objects: Uint32Array, n: number): boolean {
 }
 
 const BUTTONS: { option: ViewOption; entry: Omit<ToolbarButtonEntry, "run" | "active"> }[] = [
-  { option: "startEnd", entry: { id: "b.startEnd", module: "b", label: "b.view.startEnd", title: "b.view.startEnd.title", order: 30 } },
-  { option: "links", entry: { id: "b.links", module: "b", label: "b.view.links", title: "b.view.links.title", order: 40 } },
+  { option: "startEnd", entry: { id: "b.startEnd", module: "b", icon: Flag, label: "b.view.startEnd", title: "b.view.startEnd.title", order: 30 } },
+  { option: "links", entry: { id: "b.links", module: "b", icon: Spline, label: "b.view.links", title: "b.view.links.title", order: 40 } },
 ];
 
 /**
