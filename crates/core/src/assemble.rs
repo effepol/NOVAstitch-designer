@@ -240,13 +240,7 @@ fn linked_ends(doc: &Document, i: usize, obj: &Object, before: Option<&Object>, 
                 (_, StitchParams::Satin(q)) if next.span.is_some_and(|sp| !sp.sparse) => next
                     .span
                     .as_ref()
-                    .and_then(|sp| {
-                        let weight = doc.thread(&next.thread).and_then(|t| t.weight).unwrap_or(doc.options.thread_weight);
-                        let mut profile = doc.fabric.profile();
-                        profile.density_scale *= thread_density_scale(weight);
-                        profile.knockdown = doc.options.knockdown;
-                        crate::stitches::satin::satin_span(&next.paths, q, &profile, Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay, false)
-                    })
+                    .and_then(|sp| crate::stitches::satin::satin_span(&next.paths, q, &sewn_profile(doc, next), Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay, false))
                     .and_then(|run| run.first().map(|f| vec![f.0]))
                     .or_else(|| next.span.map(|sp| vec![Point::from_arr(sp.from)]))
                     .unwrap_or_default(),
@@ -280,6 +274,31 @@ fn starts_near(st: &StitchParams) -> bool {
     // NOVAstitch (module 0, Architect after PR B, 16/12): the layered 3D too, so it begins at the
     // head nearest the thread (`layered3d::layered_from`)
     matches!(st, StitchParams::Running(_) | StitchParams::Satin(_) | StitchParams::Fill(_) | StitchParams::Layered3d(_))
+}
+
+/// NOVAstitch (module 0, contract rev 2326 point c): the fabric profile an object is sewn with (as
+/// `runs_linked`: the fabric, the thread's weight, knockdown).
+fn sewn_profile(doc: &Document, obj: &Object) -> crate::model::FabricProfile {
+    let weight = doc.thread(&obj.thread).and_then(|t| t.weight).unwrap_or(doc.options.thread_weight);
+    let mut profile = doc.fabric.profile();
+    profile.density_scale *= thread_density_scale(weight);
+    profile.knockdown = doc.options.knockdown;
+    profile
+}
+
+/// NOVAstitch (module 0, contract rev 2326 point c, with r): the ends of the visit `id` as it is sewn
+/// (`satin::visit_ends`), for r's judge (wasm `visitStarts`). `None`: no such object, not a satin
+/// visit, a sparse copy (`span.sparse`, sewn by its own rules), or nothing sewn. `can_turn` is also
+/// false with the user's S or E, which the engine never turns.
+pub fn visit_ends(doc: &Document, id: &str) -> Option<crate::stitches::satin::VisitEnds> {
+    let obj = doc.objects.iter().find(|o| o.id == id)?;
+    let (StitchParams::Satin(p), Some(sp)) = (&obj.stitch, &obj.span) else { return None };
+    if sp.sparse {
+        return None;
+    }
+    let mut ends = crate::stitches::satin::visit_ends(&obj.paths, p, &sewn_profile(doc, obj), Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay)?;
+    ends.can_turn &= obj.start.is_none() && obj.end.is_none();
+    Some(ends)
 }
 
 /// The knockdown's thread: its colour, else the fabric's (a light neutral).

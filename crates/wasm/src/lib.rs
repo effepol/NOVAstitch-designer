@@ -209,6 +209,30 @@ pub fn boolean_shapes(doc_json: &str, ids_json: &str, op: &str) -> Result<String
     serde_json::to_string(&paths).map_err(err)
 }
 
+/// NOVAstitch (module 0, contract rev 2326 point c, with r): where the visit `id` begins and ends, as it
+/// is sewn and turned, and whether the engine may turn it (`assemble::visit_ends`): one definition for
+/// the engine and r's judge. JSON: `{ asIs, turned, canTurn, lastAsIs, lastTurned }` (points `[x, y]`,
+/// the last ones `null` when there is no stitch of the cover), or `null`: not a satin visit, a sparse
+/// copy, or nothing sewn. The engine turns a visit when `canTurn` and the thread arrives within
+/// `entryTurn` (0.25) of the distance between `asIs` and `turned`, nearer `turned`, and `lastTurned` is not
+/// farther from where the thread goes next than `lastAsIs`.
+#[wasm_bindgen(js_name = visitStarts)]
+pub fn visit_starts(doc_json: &str, id: &str) -> Result<String, JsValue> {
+    let doc = parse_doc(doc_json)?;
+    let xy = |p: filum_core::geom::Point| [p.x, p.y];
+    let out = filum_core::assemble::visit_ends(&doc, id).map(|v| {
+        serde_json::json!({
+            "asIs": xy(v.as_is),
+            "turned": xy(v.turned),
+            "canTurn": v.can_turn,
+            "lastAsIs": v.last_as_is.map(xy),
+            "lastTurned": v.last_turned.map(xy),
+            "entryTurn": filum_core::stitches::satin::ENTRY_TURN,
+        })
+    });
+    serde_json::to_string(&out).map_err(err)
+}
+
 /// Shape Builder: the regions of the overlap arrangement of the given objects
 /// (stacking order) — every connected area covered by one set of them.
 /// JSON: [{ rings: [[[x, y], …], …], owners: [id, …] }].

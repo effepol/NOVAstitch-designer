@@ -2066,7 +2066,7 @@ pub fn satin_span_entered(paths: &[SubPath], p: &SatinParams, fabric: &crate::mo
     let turned = SatinParams { swap_rails: !p.swap_rails, ..p.clone() };
     let two = satin_span(paths, &turned, fabric, from, to, under, false)?;
     let (&(f1, g1), &(f2, g2)) = (one.first()?, two.first()?);
-    if g1 != 0 || g2 != 0 || entry.dist(f1).min(entry.dist(f2)) >= 0.25 * f1.dist(f2) {
+    if g1 != 0 || g2 != 0 || entry.dist(f1).min(entry.dist(f2)) >= ENTRY_TURN * f1.dist(f2) {
         return None;
     }
     if entry.dist(f1) <= entry.dist(f2) {
@@ -2080,6 +2080,46 @@ pub fn satin_span_entered(paths: &[SubPath], p: &SatinParams, fabric: &crate::mo
         }
     }
     Some(two)
+}
+
+/// NOVAstitch (module 0, contract rev 2261 item 2, agreement r–0 rev 2275): a visit turns only when the
+/// thread arrives this near one of its two first points, as a share of the distance between them (the
+/// column's width there).
+pub const ENTRY_TURN: f64 = 0.25;
+
+/// NOVAstitch (module 0, contract rev 2326 point c, with r): where a visit begins and ends, as it is and
+/// turned (its rails swapped), and whether `satin_span_entered` may turn it. One definition for the
+/// engine and r's judge (wasm `visitStarts`): the judge turns it when `can_turn` and the thread arrives
+/// within `ENTRY_TURN` of the distance between `as_is` and `turned`, nearer `turned`, and the turned
+/// end is not farther from where the thread goes next than `last_as_is`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct VisitEnds {
+    /// The first point as the visit is sewn without an entry.
+    pub as_is: Point,
+    /// The first point turned (the same as `as_is` when it cannot turn).
+    pub turned: Point,
+    /// Not E-stitch, and both first points are stitches of the cover (no underlay first).
+    pub can_turn: bool,
+    /// The last stitch of the cover, as it is and turned.
+    pub last_as_is: Option<Point>,
+    pub last_turned: Option<Point>,
+}
+
+/// NOVAstitch (module 0, contract rev 2326 point c): the ends of a visit from `from` to `to` (see
+/// `VisitEnds`); `None` where `satin_span` sews nothing.
+pub fn visit_ends(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::FabricProfile, from: Point, to: Point, under: crate::model::SpanUnderlay) -> Option<VisitEnds> {
+    let last = |r: &Run| r.iter().rev().find(|q| q.1 == 0).map(|q| q.0);
+    let one = satin_span(paths, p, fabric, from, to, under, false)?;
+    let &(f1, g1) = one.first()?;
+    let two = (p.method != SatinMethod::EStitch).then(|| satin_span(paths, &SatinParams { swap_rails: !p.swap_rails, ..p.clone() }, fabric, from, to, under, false)).flatten();
+    let first_two = two.as_ref().and_then(|r| r.first().copied());
+    Some(VisitEnds {
+        as_is: f1,
+        turned: first_two.map_or(f1, |f| f.0),
+        can_turn: first_two.is_some_and(|(_, g2)| g1 == 0 && g2 == 0),
+        last_as_is: last(&one),
+        last_turned: two.as_ref().and_then(last).or(last(&one)),
+    })
 }
 
 /// NOVAstitch (module 0, contract rev 2085/2093): the distance between the points of one rail of

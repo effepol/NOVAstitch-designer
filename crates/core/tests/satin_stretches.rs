@@ -493,3 +493,36 @@ fn a_visit_joined_to_the_next_visit_ends_where_that_one_begins() {
         }
     }
 }
+
+/// NOVAstitch (module 0, contract rev 2326 point c, with r): `visit_ends` (wasm `visitStarts`) says where
+/// a visit begins as it is and turned, and whether it may turn, as the plan sews it: a line joined to the
+/// visit that ends at `turned` makes the visit begin there, one that ends at `as_is` leaves it as it is.
+#[test]
+fn the_ends_of_a_visit_are_where_the_plan_begins_it() {
+    let c = column(no_underlay());
+    let v = visit(&c, 10.0, 40.0, SpanUnderlay::None);
+    let ends = assemble::visit_ends(&doc(vec![v.clone()]), &v.id).expect("a visit");
+    assert!(ends.can_turn, "{ends:?}");
+    assert!(ends.as_is.dist(ends.turned) > 3.0, "the two first points on the two rails: {ends:?}");
+    assert!(ends.last_as_is.is_some() && ends.last_turned.is_some());
+    for at in [ends.as_is, ends.turned] {
+        // the line stops 0.5 mm short (within ENTRY_TURN of the width, 1 mm): a stitch nearer the line's last
+        // would be merged with it
+        let mut lead = obj("lead", vec![line(&[(at.x - 6.0, at.y), (at.x - 0.5, at.y)])], StitchParams::Running(RunningParams::default()));
+        lead.link = Some(ObjectLink::Join);
+        let plan = Engine::new().plan(&doc(vec![lead, v.clone()]));
+        let first = plan.stitches.iter().find(|s| s.object == 1 && s.flags == 0).map(|s| pt(s.x, s.y)).unwrap();
+        assert!(first.dist(at) < 0.3, "the thread arrives near {at:?}: the visit begins at {first:?} ({ends:?})");
+    }
+    // the user's S, an underlay first, a sparse copy: no turning, or no visit to tell
+    let mut with_s = v.clone();
+    with_s.start = Some([10.0, 2.0]);
+    assert!(!assemble::visit_ends(&doc(vec![with_s.clone()]), &with_s.id).unwrap().can_turn);
+    let under = visit(&column(SatinParams::default()), 10.0, 40.0, SpanUnderlay::Column);
+    let e = assemble::visit_ends(&doc(vec![under.clone()]), &under.id).unwrap();
+    assert!(!e.can_turn, "the column's underlay first: {e:?}");
+    let mut sparse = v.clone();
+    sparse.span.as_mut().unwrap().sparse = true;
+    assert!(assemble::visit_ends(&doc(vec![sparse.clone()]), &sparse.id).is_none());
+    assert!(assemble::visit_ends(&doc(vec![c.clone()]), "c").is_none(), "not a visit");
+}
