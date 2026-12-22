@@ -11,8 +11,14 @@ import { MACHINES } from "../../lib/machines";
 import { CAP_FRAMES, CAP_HOOPS } from "../hoops/capHoops";
 import { presetHoops } from "../hoops/hoops";
 import { readPresets } from "../preset-files/read";
-import { baseVarieties } from "../varieties/varieties";
-import { BASE, BASE_ID, baseHoop } from "./base";
+import { entriesFor } from "../varieties/Panel";
+import { baseCarvings, baseVarieties, setVarietyList } from "../varieties/varieties";
+import vEn from "../varieties/en.json";
+import vIt from "../varieties/it.json";
+import "../varieties/texts";
+import { setLanguage } from "../core/i18n";
+import type { Preset } from "../preset-files/types";
+import { BASE, BASE_ID, baseHoop, listVarieties } from "./base";
 
 const dir = path.resolve(process.cwd(), "src/nova/base-presets");
 const schemaDir = path.resolve(process.cwd(), "../schema");
@@ -48,6 +54,33 @@ async function run() {
   const varieties = BASE.filter((p) => p.type === "variety");
   check(varieties.length === 12 && varieties.filter((p) => p.data.carve !== undefined).length === 5, "7 varieties and 5 carvings");
   check(varieties.every((p) => p.data.carveSize === undefined), "a carving's size is not in the preset: the object keeps its own");
+  // names: the program's from the catalogue, varieties and carvings alike; the person's from their file (rev 2365)
+  const text = (c: Record<string, string>, p: Preset) => (p.data.carve === undefined ? c[`n.variety.${p.id.slice(`${BASE_ID}variety.`.length)}`] : c[`n.carve.${p.data.carve}`]);
+  for (const p of varieties) {
+    const [it, en] = [text(vIt, p), text(vEn, p)];
+    const same = p.data.carve === undefined ? p.name === it && p.names?.en === en : p.name === `Carving ${it.toLowerCase()}` && p.names?.en === `${en} carving`;
+    check(!!it && !!en && same, `${p.id}: named in the catalogue, and the file says the same (${it}, ${en})`);
+  }
+  setVarietyList([...baseVarieties().map((v) => ({ ...v, name: { it: "x", en: "x" } })), { id: "mia", name: { it: "La mia", en: "Mine" }, type: "satin", values: {}, user: true }]);
+  setLanguage("en");
+  check(entriesFor("satin", "en").map((e) => e.name).join() === `${vEn["n.normal"]},Long-short,Mine`, "in the list: the program's name from the catalogue, the person's from their file");
+  setLanguage("it");
+  check(entriesFor("satin", "it").map((e) => e.name).join() === `${vIt["n.normal"]},Lungo-corto,La mia`, "the same in Italian");
+  setVarietyList([]);
+
+  // a stitch this program does not know: skipped and said, never a tatami
+  const odd = (id: string, data: Record<string, unknown>) => ({ end: id, preset: { type: "variety", id: `${BASE_ID}variety.${id}`, rev: 1, name: id, data } as Preset });
+  const strange = [odd("a", { type: "cross", lengthPattern: [3] }), odd("b", { lengthPattern: [3] }), odd("c", { type: "toString", offsetPattern: [0] }), odd("d", { type: "cross", carve: "waves" }), odd("e", { type: "satin", carve: "waves" })];
+  const said: string[] = [];
+  const warn = console.warn;
+  console.warn = (m: string) => void said.push(m);
+  const [vs, cs] = [baseVarieties([...strange, ...listVarieties]), baseCarvings([...strange, ...listVarieties])];
+  const once = said.splice(0).length;
+  const clean = baseVarieties().length === 7 && baseCarvings().length === 5 && !said.length;
+  console.warn = warn;
+  check(vs.length === 7 && cs.length === 5 && !vs.some((v) => strange.some((s) => s.end === v.id)), "a preset of another stitch is skipped, the rest is there");
+  check(once === 2 * strange.length && clean, `each is said (${once} warnings), and nothing for the program's own`);
+
   // the engine's tests still read the JSON files: until they move, the two say the same
   const lib = path.resolve(process.cwd(), "src/nova/varieties/library");
   for (const v of baseVarieties()) check(JSON.stringify(json(path.join(lib, `${v.id}.json`))) === JSON.stringify(v), `library/${v.id}.json, read by the engine's tests, says the same`);

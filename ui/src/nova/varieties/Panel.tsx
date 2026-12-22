@@ -86,9 +86,10 @@ export function carvingEntries(st?: StitchParams): Entry[] {
   return baseCarvings().map((c) => ({ id: carveId(c), name: t(`n.carve.${c}`), patch: carvePatch(c, st), thumb: { ...carvePatch(c), [CARVE_SIZE_KEY]: THUMB_CARVE_SIZE } }));
 }
 
+// NOVAstitch (module q, data, Architect): the program's names are texts of the catalogue, as the carvings'; the person's are in their file (rev 2365)
 /** The list's entries: «Normale» first, then the library's. */
 export function entriesFor(kind: VarietyKind, lang: "it" | "en"): Entry[] {
-  return [{ id: NORMAL_ID, name: t("n.normal"), patch: varietyPatch(kind, null) }, ...varietyList(kind).map((v) => ({ id: v.id, name: v.name[lang], patch: varietyPatch(kind, v) }))];
+  return [{ id: NORMAL_ID, name: t("n.normal"), patch: varietyPatch(kind, null) }, ...varietyList(kind).map((v) => ({ id: v.id, name: v.user ? v.name[lang] : t(`n.variety.${v.id}`), patch: varietyPatch(kind, v) }))];
 }
 
 function Item({ e, kind, used, set }: { e: Entry; kind: VarietyKind; used: string | null; set: (p: Patch) => void }) {

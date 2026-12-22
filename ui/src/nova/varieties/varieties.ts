@@ -118,17 +118,28 @@ export function parseVariety(json: string): Variety | null {
 }
 
 // NOVAstitch (module q, data, Architect): the program's own come from the base presets; the values are only there
+type BaseList = typeof listVarieties;
+/** The preset's stitch → this module's kind. Another stitch is not taken for a tatami: the preset is skipped, as a file that is not valid. */
+const KIND_OF_DATA: Record<string, VarietyKind> = { fill: "tatami", satin: "satin" };
+const ofKnownKind = (from: BaseList): BaseList =>
+  from.filter(({ preset }) => {
+    const { type } = preset.data;
+    const known = typeof type === "string" && Object.hasOwn(KIND_OF_DATA, type) && (preset.data[CARVE_KEY] === undefined || type === "fill");
+    if (!known) console.warn(`nova: variety preset skipped (stitch type not known: ${String(type)}): ${preset.id}`);
+    return known;
+  });
+
 /** The program's varieties (the carvings, base presets too, are entries of their own: Panel.tsx). */
-export const baseVarieties = (): Variety[] =>
-  listVarieties
+export const baseVarieties = (from: BaseList = listVarieties): Variety[] =>
+  ofKnownKind(from)
     .filter(({ preset }) => preset.data[CARVE_KEY] === undefined)
     .map(({ end, preset }) => {
       const { type, ...values } = structuredClone(preset.data) as { type: string } & Variety["values"];
-      return { id: end, name: { it: preset.name, en: preset.names?.en ?? preset.name }, type: type === "satin" ? "satin" : "tatami", values };
+      return { id: end, name: { it: preset.name, en: preset.names?.en ?? preset.name }, type: KIND_OF_DATA[type], values };
     });
 
 /** The carvings of the base presets, in the list's order. */
-export const baseCarvings = (): Carving[] => listVarieties.map(({ preset }) => preset.data[CARVE_KEY]).filter((c): c is Carving => (CARVINGS as readonly unknown[]).includes(c));
+export const baseCarvings = (from: BaseList = listVarieties): Carving[] => ofKnownKind(from).map(({ preset }) => preset.data[CARVE_KEY]).filter((c): c is Carving => (CARVINGS as readonly unknown[]).includes(c));
 
 /** The program's varieties, then the user's files (file name → text); invalid files and repeated ids are skipped. */
 export function loadVarieties(shipped: readonly Variety[], user: Record<string, string> = {}): Variety[] {
