@@ -11,7 +11,10 @@
 //   st.6 the hook in lib/actions.ts: after the import steps, before the minimum jump (marked);
 //   st.8 decisore, rev 2347: tracciato by tracciato, only one with real Ink/Stitch (or our) parameters on it becomes
 //        embroidery; Inkscape's SVG with only the declaration: all tracciati; a mixed file: the others tracciati.
-//   st.7 saved and opened again (.nsd): still tracciati, the suggested stitch kept (object.nova, not in the engine).
+//   st.7 saved and opened again (.nsd): still tracciati, the suggested stitch kept (not in the engine);
+//   st.9 TM, rev 2350 (SPEC §4, §6.2, §9): every object has a thread of threads[]; the suggested stitch only under a
+//        namespaced key on the object ("app.novastitch.designer.suggested"), nothing in object.nova; the saved .nsd
+//        validates against the NSD schema (schema/nsd.schema.json, the same as effepol/nsd-format).
 
 import { check, done } from "../core/testkit";
 import { readFileSync } from "node:fs";
@@ -19,7 +22,8 @@ import path from "node:path";
 import { importSvg, initSync } from "../../wasm/pkg/filum_wasm";
 import type { DesignObject, StitchDocument } from "../../types";
 import { minJumpSummary } from "../core/importMinJump";
-import { asTracciati, isDigitizedSvg, tracciatiOf } from "./svgTracciati";
+import { asTracciati, isDigitizedSvg, SUGGESTED, tracciatiOf } from "./svgTracciati";
+import Ajv2020 from "ajv/dist/2020";
 import { nsdBytes } from "../format/serialize";
 import { readProject } from "../format/read";
 
@@ -43,7 +47,7 @@ const doc = (JSON.parse(importSvg(plain)) as { document: StitchDocument }).docum
 const before = doc.objects;
 const after = asTracciati(doc).objects;
 const by = (id: string) => after.find((o) => o.name === id || o.id === id);
-const sugg = (o: DesignObject | undefined) => o?.nova?.suggested;
+const sugg = (o: DesignObject | undefined) => o?.[SUGGESTED];
 check(after.length === before.length && after.every((o) => o.stitch.type === "none"), `st.2 every object a tracciato (${after.map((o) => `${o.name}:${o.stitch.type}`).join(" ")})`);
 check(after.every((o, i) => o.id === before[i].id && o.name === before[i].name && o.thread === before[i].thread && JSON.stringify(o.paths) === JSON.stringify(before[i].paths)), "st.2 same ids, names, threads, paths");
 check(after.every((o, i) => JSON.stringify(sugg(o)) === JSON.stringify(before[i].stitch)), "st.2 the stitch it would have had kept in nova (suggested)");
@@ -78,7 +82,7 @@ check(iSteps > 0 && iHook > iSteps && iJump > iHook && /NOVAstitch \(module m, r
 
 // st.7
 const back = readProject("prova.nsd", nsdBytes({ ...doc, objects: after })).doc.objects;
-check(back.length === after.length && back.every((o, i) => o.stitch.type === "none" && JSON.stringify(o.nova?.suggested) === JSON.stringify(after[i].nova?.suggested)), `st.7 saved and opened again: tracciati, suggested kept (${back.map((o) => o.nova?.suggested?.type ?? "∅").join(" ")})`);
+check(back.length === after.length && back.every((o, i) => o.stitch.type === "none" && JSON.stringify(sugg(o)) === JSON.stringify(sugg(after[i]))), `st.7 saved and opened again: tracciati, suggested kept (${back.map((o) => sugg(o)?.type ?? "∅").join(" ")})`);
 
 // st.8
 const types = (svg: string) => tracciatiOf((JSON.parse(importSvg(svg)) as { document: StitchDocument }).document, svg).objects.map((o) => `${o.name}:${o.stitch.type}`).join(" ");
@@ -95,5 +99,18 @@ const both = types(declared.replace('<circle id="tondo"', '<circle inkstitch:fil
 check(/tondo:fill/.test(both) && /tondo outline:(running|satin)/.test(both) && /quadro:none/.test(both), `st.8 a filled element with parameters: its outline (the engine's «… outline») stays embroidery too (${both})`);
 const plainAll = types(plain);
 check(!/:(fill|running|satin)/.test(plainAll), `st.8 a plain SVG: all tracciati (${plainAll})`);
+
+// st.9
+const mixedDoc = tracciatiOf((JSON.parse(importSvg(ink)) as { document: StitchDocument }).document, ink);
+const threadIds = new Set(mixedDoc.threads.map((th) => th.id));
+check(mixedDoc.threads.length > 0 && mixedDoc.objects.every((o) => threadIds.has(o.thread)), `st.9 every object, tracciati too, has a thread of threads[] (${mixedDoc.objects.map((o) => `${o.name}:${o.thread}`).join(" ")})`);
+check(mixedDoc.objects.every((o) => o.nova === undefined || !("suggested" in o.nova)) && mixedDoc.objects.some((o) => SUGGESTED in o) && SUGGESTED === "app.novastitch.designer.suggested", "st.9 the suggested stitch under the namespaced key only, nothing new in object.nova");
+const schemaDir = "../schema";
+const ajv = new Ajv2020({ allErrors: true, strict: false });
+for (const f of ["uint", "uint8", "uint16", "uint32", "uint64", "int32", "int64", "int", "double", "float"]) ajv.addFormat(f, { type: "number", validate: (n: number) => Number.isFinite(n) });
+ajv.addSchema(JSON.parse(readFileSync(`${schemaDir}/core.schema.json`, "utf8")));
+const validate = ajv.compile(JSON.parse(readFileSync(`${schemaDir}/nsd.schema.json`, "utf8")));
+const saved = JSON.parse(new TextDecoder().decode(nsdBytes(mixedDoc)));
+check(!!validate(saved), `st.9 the saved .nsd validates against the NSD schema${validate.errors ? `: ${ajv.errorsText(validate.errors).slice(0, 300)}` : ""}`);
 
 done("import SVG come tracciati");
