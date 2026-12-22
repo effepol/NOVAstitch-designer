@@ -1,13 +1,15 @@
 // Spaces a module can fill (module 0, for modules e and l): Filum's fabric panel
 // (components/MaterialPanel.tsx, under the fabric picker), the export
 // dialog (components/ExportDialog.tsx, in the settings column) and every
-// thread of the thread panel (components/ThreadManager.tsx), and a lettering's
+// thread of the thread panel (components/ThreadManager.tsx), a lettering's
 // properties (components/Lettering.tsx, after Stitches: module k's lettering
-// «a rami», release 1.0). Each
+// «a rami», release 1.0), and Preferences (components/SettingsDialog.tsx): a
+// module's own tab after Filum's (for module p: «Assistito», Signor Poletti
+// 05/12). Each
 // registered component is drawn in a box marked data-nova; with nothing
 // registered nothing changes. Texts come from the registering module.
 
-import { useSyncExternalStore, type ComponentType } from "react";
+import { useSyncExternalStore, type ComponentType, type ReactNode } from "react";
 import type { DesignObject, Thread } from "../../types";
 import type { TextSpec } from "../../lib/text";
 
@@ -17,6 +19,8 @@ export interface SlotProps {
   export: { format: string };
   /** On every thread of Filum's thread panel (Thread colours): the thread of that row. */
   thread: { thread: Thread };
+  /** A tab of its own in Preferences, after Filum's tabs (needs `tab`). */
+  settings: Record<string, never>;
   /** In a lettering's properties, after Stitches: the lettering (its group), its spec (as the
    *  first object has it), its objects (stitch order) and whether its font is an embroidery font. */
   lettering: { group: string; spec: TextSpec; objects: DesignObject[]; embroidery: boolean };
@@ -29,6 +33,8 @@ export interface SlotEntry<S extends SlotName = SlotName> {
   module: string;
   slot: S;
   Component: ComponentType<SlotProps[S]>;
+  /** Slot "settings" only: the tab's name (in the current language) and icon. */
+  tab?: { label: () => string; icon?: ReactNode };
 }
 
 const entries = new Map<string, SlotEntry>();
@@ -40,6 +46,7 @@ const changed = () => {
 };
 
 export function registerSlot<S extends SlotName>(e: SlotEntry<S>): () => void {
+  if (e.slot === "settings" && !e.tab) throw new Error(`Slot entry "${e.id}" from module "${e.module}": a Preferences tab needs a name (tab.label)`);
   if (entries.has(e.id)) throw new Error(`Slot entry "${e.id}" from module "${e.module}" is already registered`);
   entries.set(e.id, e as unknown as SlotEntry);
   changed();
