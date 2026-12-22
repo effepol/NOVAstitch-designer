@@ -18,6 +18,7 @@
 //   Among a letter's S/E pairs, those with no longer line; if none, the least length in longer lines.
 // Nothing here fixes a threshold: the jumps it needs are read from its result.
 
+import { drawnRing } from "./postman";
 import type { DesignObject, PlanData, StitchDocument, Vec2 } from "../../types";
 import { satinRails } from "../../lib/multicolorSatin";
 import { sewGlyph } from "../font-creator/rtl";
@@ -64,18 +65,9 @@ export function overSplit(
   const shapes: { k: number; test: (q: Vec2) => boolean }[] = [];
   objects.forEach((o, k) => {
     if (o.stitch.type !== "satin") return;
-    const r = [...o.paths]
-      .sort((a, b) => b.nodes.length - a.nodes.length)
-      .slice(0, 2)
-      .map((p) => p.nodes.map((x) => x.p));
-    if (r.length < 2) return;
-    let [a, b] = r;
-    if (
-      d(a[0], b[0]) + d(a[a.length - 1], b[b.length - 1]) >
-      d(a[0], b[b.length - 1]) + d(a[a.length - 1], b[0])
-    )
-      b = [...b].reverse();
-    const poly = [...a, ...[...b].reverse()];
+    // rev 2323: the drawn outline with its curves, one definition (outline.ts, postman drawnRing)
+    const poly = drawnRing(o);
+    if (!poly) return;
     shapes.push({
       k,
       test: (q) =>
