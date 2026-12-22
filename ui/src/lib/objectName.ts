@@ -12,5 +12,6 @@ export function objectName(o: DesignObject, at?: readonly DesignObject[] | numbe
   if (o.name) return o.name;
   const type = TYPED.has(o.stitch?.type) ? t(`filum.pannelli.tipo.${o.stitch.type}`) : t("core.object.kind");
   const n = typeof at === "number" ? at : at ? at.findIndex((x) => x.id === o.id) + 1 : 0;
-  return n > 0 ? t("core.object.shown", { type, n }) : type;
+  // the type and the number: no catalog text of its own (a text of placeholders only matches Filum's reference)
+  return n > 0 ? `${type} ${n}` : type;
 }

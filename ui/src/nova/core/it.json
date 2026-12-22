@@ -208,6 +208,5 @@
   "core.raster.add": "Aggiungi un'immagine di riferimento",
   "core.raster.card": "Ricalca un'immagine",
   "core.raster.cardHint": "Aggiungi un'immagine di riferimento da ricalcare con gli strumenti.",
-  "core.object.kind": "Oggetto",
-  "core.object.shown": "{type} {n}"
+  "core.object.kind": "Oggetto"
 }

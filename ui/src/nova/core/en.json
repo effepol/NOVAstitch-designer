@@ -208,6 +208,5 @@
   "core.raster.add": "Add a reference image",
   "core.raster.card": "Trace an image",
   "core.raster.cardHint": "Add a reference image to trace with the tools.",
-  "core.object.kind": "Object",
-  "core.object.shown": "{type} {n}"
+  "core.object.kind": "Object"
 }
