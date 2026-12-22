@@ -27,14 +27,15 @@ export function crossArms(cursor: Vec2, prev: Vec2 | null): CrossArms {
  * The arms' colours: «normal» (grey; NOVAstitch red with the Select tool, correction 2
  * of build 0.3.0-2, 03/12) and «aligned» (green, told apart also by a thicker line).
  */
-export const CROSS_COLORS = { normal: "rgba(120, 120, 140, 0.85)", select: "#CC1219", aligned: "#16a34a" } as const;
+export const CROSS_COLORS = { normal: "rgba(120, 120, 140, 0.85)", select: "#CC1219", aligned: "#16a34a", snapped: "#EC4899" } as const;
 
 /** The normal colour of the cross for a tool: red with Select, grey with every other one. */
 export const crossNormalColor = (tool: string): string => (tool === "select" ? CROSS_COLORS.select : CROSS_COLORS.normal);
 
 /** The cross for where the pointer is: hidden off the canvas and on a registered tool that refuses it (crosshair: false). */
-export function crossFor(p: Pick<CanvasPointer, "tool" | "cursor" | "last">): CrossArms & { shown: boolean; normal: string } {
-  const normal = crossNormalColor(p.tool);
+// NOVAstitch (module m, rev 2336): pink while the pointer is snapped (a guide, node, grid line, object, the hoop)
+export function crossFor(p: Pick<CanvasPointer, "tool" | "cursor" | "last" | "snapped">): CrossArms & { shown: boolean; normal: string } {
+  const normal = p.snapped ? CROSS_COLORS.snapped : crossNormalColor(p.tool);
   if (!p.cursor) return { vertical: false, horizontal: false, shown: false, normal };
   const reg = drawingCursor(p.tool);
   return { ...crossArms(p.cursor, p.last), shown: !reg.registered || reg.crosshair, normal };
