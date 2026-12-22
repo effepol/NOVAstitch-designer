@@ -7,7 +7,10 @@
 //        the file had it (absent);
 //   ca.4 the names made from an object's name (parts, copies, contours, passages…) of an object with no name stay
 //        without a name (derivedName): the list shows them by type and number (B11), nothing is written;
-//   ca.5 the changes in other modules' files are marked.
+//   ca.5 the changes in other modules' files are marked;
+//   ca.6 a design that comes back from a worker (Ottimizza, the brother, the thread list: a structured copy, which
+//        drops what the object remembers) gets it back by id (keepAbsent; a visit by its visitOf): opened without
+//        visible / locked → through the worker → saved → neither written (0's review of #516).
 
 import { check, done } from "../core/testkit";
 import { mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
@@ -17,6 +20,7 @@ import { useStore } from "../../store";
 import { setLanguage } from "../core/i18n";
 import { openBytes, saveDocument } from "../../lib/actions";
 import { derivedName } from "../../lib/objectName";
+import { keepAbsent } from "../../lib/docCheck";
 import { installFormat } from "../format/install";
 import type { FileOps } from "../format/atomic";
 
@@ -81,6 +85,19 @@ const same = (i: number) => JSON.stringify(savedObjects()[i]) === JSON.stringify
   s.updateObject("c", { locked: false });
   check(await saveDocument(), "ca.3 Save works");
   check(same(0) && same(2), "ca.3 shown and unlocked again: as the file had them (absent)");
+  // ---- ca.6
+  const opened = useStore.getState().doc;
+  const back = structuredClone(opened); // what a worker sends back
+  const visit = { ...structuredClone(opened.objects[2]), id: "c-v1", visitOf: "c" };
+  back.objects = [back.objects[3], back.objects[2], back.objects[1], back.objects[0], visit];
+  useStore.getState().setDoc(keepAbsent(opened, back));
+  check(await saveDocument(), "ca.6 Save works");
+  const after = savedObjects();
+  const byId = (id: string) => after.find((o) => o.id === id)!;
+  check(["a", "c", "c-v1"].every((id) => !("visible" in byId(id)) && !("locked" in byId(id))), `ca.6 through the worker: still not written (${["a", "c", "c-v1"].map((id) => Object.keys(byId(id)).join("+")).join(" | ")})`);
+  check(byId("b").visible === true && byId("b").locked === false && byId("d").visible === false, "ca.6 the fields the file had stay written");
+  for (const [f, n] of [["nova/optimizer/stradaAClient.ts", 1], ["nova/satin-tools/fratelloWatch.ts", 1], ["components/ThreadListDialog.tsx", 1]] as const)
+    check((read(f).match(/keepAbsent\(/g) ?? []).length >= n, `ca.6 ${f}: what the worker sends back goes through keepAbsent`);
   off();
 
   // ---- ca.4
@@ -100,7 +117,7 @@ const same = (i: number) => JSON.stringify(savedObjects()[i]) === JSON.stringify
   }
 
   // ---- ca.5
-  for (const f of ["lib/docCheck.ts", "nova/format/serialize.ts", ...sites.map(([f]) => f).filter((f) => !f.startsWith("nova/satin-tools/"))])
+  for (const f of ["lib/docCheck.ts", "nova/format/serialize.ts", "nova/optimizer/stradaAClient.ts", "components/ThreadListDialog.tsx", ...sites.map(([f]) => f).filter((f) => !f.startsWith("nova/satin-tools/"))])
     check(/NOVAstitch \(module m, B14\)/.test(read(f)), `ca.5 ${f} is marked`);
 
   rmSync(dir, { recursive: true, force: true });
