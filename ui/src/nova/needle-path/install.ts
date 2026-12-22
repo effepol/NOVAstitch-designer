@@ -9,6 +9,7 @@ import { drawNeedlePath } from "./draw";
 import { installManual } from "./manualInstall";
 import { loadNeedlePathSettings, needlePathSettings, onNeedlePathSettings, setNeedlePathSetting } from "./state";
 import "./texts";
+import { Route } from "lucide-react"; // NOVAstitch (module m, rev 2344)
 
 /** The line widths offered in the menu (px); any other comes from the settings file. */
 export const WIDTHS = [1, 2, 3] as const;
@@ -29,6 +30,7 @@ export function installNeedlePath(): () => void {
     offButton = registerToolbarButton({
       id: "d.needlePath",
       module: "d",
+      icon: Route, // NOVAstitch (module m, rev 2344): the title bar's icon
       label: "d.bar.needlePath",
       title: "d.bar.needlePath.title",
       order: 50,

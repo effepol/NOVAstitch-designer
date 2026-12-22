@@ -61,9 +61,17 @@ function load(): Kept {
 /** The switches module m keeps (guides, grid, hoop) and «Show guides». */
 export const snapOn = (): Kept => ({ ...load() });
 
+const snapListeners = new Set<() => void>();
+/** Told whenever a switch changes (the bar's buttons, rev 2344); returns the function that stops it. */
+export function onSnapChange(fn: () => void): () => void {
+  snapListeners.add(fn);
+  return () => void snapListeners.delete(fn);
+}
+
 export function setSnapOn(p: Partial<Kept>): void {
   kept = { ...load(), ...p };
   safeSetItem(KEY, JSON.stringify(kept));
+  for (const fn of [...snapListeners]) fn();
 }
 
 /** The grid as it is drawn (canvas/render.ts): shown or not, the chosen step (0: automatic) and the zoom. */
