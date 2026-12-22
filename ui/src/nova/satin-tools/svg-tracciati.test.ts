@@ -77,8 +77,10 @@ check(minJumpSummary(withJump) === null, "st.5 no minimum jump left: no question
 // st.6
 const actions = readFileSync("src/lib/actions.ts", "utf8");
 const svgBranch = actions.slice(actions.indexOf('} else if (ext === "svg") {'), actions.indexOf('} else if (ext === "filum"'));
-const iSteps = svgBranch.indexOf("runImportSteps("), iHook = svgBranch.indexOf("tracciatiOf("), iJump = svgBranch.indexOf("askImportMinJump(");
-check(iSteps > 0 && iHook > iSteps && iJump > iHook && /NOVAstitch \(module m, rev 2342[,)]/.test(svgBranch), "st.6 the hook: after the import steps, before the minimum jump (marked)");
+// rev 2357: the SVG is read in readSvgImport (shared with the import command), before the minimum jump's question
+const reader = actions.slice(actions.indexOf("export async function readSvgImport("), actions.indexOf("export function mergeImported("));
+const iSteps = reader.indexOf("runImportSteps("), iHook = reader.indexOf("tracciatiOf(");
+check(svgBranch.indexOf("readSvgImport(") > 0 && svgBranch.indexOf("readSvgImport(") < svgBranch.indexOf("askImportMinJump(") && iSteps > 0 && iHook > iSteps && /NOVAstitch \(module m, rev 2342[,)]/.test(actions), "st.6 the hook: after the import steps, before the minimum jump (marked)");
 
 // st.7
 const back = readProject("prova.nsd", nsdBytes({ ...doc, objects: after })).doc.objects;
