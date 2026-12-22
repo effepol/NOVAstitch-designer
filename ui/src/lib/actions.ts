@@ -122,7 +122,6 @@ async function handleBytes(name: string, path: string | null, bytes: Uint8Array,
       const own = mode === "launch" || (mode === "open" && !s.doc.objects.length);
       doc = { ...doc, objects: await askImportMinJump(doc.objects, (own ? doc : s.doc).machine?.trimDistance ?? 10) };
       warnings = r.warnings;
-      doc.name = name.replace(/\.[^.]+$/, "");
     } else if (ext === "filum" || ext === "json") {
       doc = JSON.parse(dec.decode(bytes));
     } else {
@@ -135,10 +134,14 @@ async function handleBytes(name: string, path: string | null, bytes: Uint8Array,
       else loadDoc(doc, ext === "filum" ? path : null, warnings);
     } else {
       // merge into the current design, centred in the hoop (NOVAstitch, module m, rev 2357: in mergeImported,
-      // shared with the import command)
-      const merged = mergeImported(s.doc, doc);
-      s.commit(() => merged.doc);
-      s.select(merged.ids);
+      // shared with the import command; on the design as it is at the commit, not as it was before the awaits)
+      let ids: string[] = [];
+      s.commit((d) => {
+        const merged = mergeImported(d, doc);
+        ids = merged.ids;
+        return merged.doc;
+      });
+      s.select(ids);
     }
     for (const w of warnings) s.toast(w);
     s.toast(t("filum.messaggi.loaded_name", { name }), "success");

@@ -3,6 +3,8 @@
 // File ▸ Import does (lib/actions.ts readSvgImport and mergeImported: tracciatiOf, the same code), as one Undo step,
 // and gives the new objects' ids, or «cancelled». Cancelled from the Assistant or the bridge (a source): a
 // CommandError "cancelled"; from the menu (no source): nothing changes, no error (contract rev 2038).
+// No other window than the file's: the minimum jump's question («Align…», a digitized SVG with its own minimum jump)
+// is File ▸ Import's only (lib/actions.ts handleBytes); the reading's warnings are not shown (the result is the ids).
 
 import { CommandError, registerCommand } from "../core/commands";
 import { mergeImported, pickFileForImport, readSvgImport } from "../../lib/actions";
