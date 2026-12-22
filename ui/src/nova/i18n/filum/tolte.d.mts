@@ -29,4 +29,6 @@ export interface Sostituito {
   contratto: string;
 }
 export declare function withoutReplaced(ref: Record<string, string[]>, sostituiti: Sostituito[] | undefined, replaced: Record<string, string> | undefined): Record<string, string[]>;
+/** NOVAstitch (module m, rev 2336): the kept places of Filum menu items taken away ({ chiave, menu, prima }). */
+export declare function removedMenuGaps(tolte: { chiave?: string; menu?: string; prima?: string }[] | undefined, menuId: string): string[];
 export declare function menuGaps(sostituiti: Sostituito[] | undefined, replaced: Record<string, string> | undefined, menuId: string): string[];
