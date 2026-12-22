@@ -23,6 +23,9 @@ const isolation = { "Cross-Origin-Opener-Policy": "same-origin", "Cross-Origin-E
 export default defineConfig({
   plugins: [react()],
   clearScreen: false,
+  // NOVAstitch (module m, B2): Vite's cache in ui/.vite, each working copy its own (they share node_modules: two
+  // windows at once rewrote the same cache, «504 Outdated Optimize Dep»)
+  cacheDir: ".vite",
   server: { port: 1420, strictPort: true, host: process.env.TAURI_DEV_HOST || false, headers: isolation },
   preview: { headers: isolation },
   worker: { format: "es" },
