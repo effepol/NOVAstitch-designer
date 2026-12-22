@@ -10,10 +10,10 @@
 //   confirmed → strada A's design, one Undo step; lastOptimizeOutcome() (for module p): changed, the message;
 // - c.7 while strada A runs: «De-ottimizza» refused with "running";
 // - c.8 «mai peggio» leaves the design as it is (one column alone): no record, the design is not optimized, the bar
-//   (lastOptimizeOutcome(): not changed, why, the message «lasciato com'è»);
+//   (lastOptimizeOutcome(): not changed, why, the message «Nessun miglioramento trovato», rev 2251);
 //   keeps «Ottimizza»;
-// - c.9 one trim more (the answer altered): «Lascia com'è» → not optimized; «Applica lo stesso» → strada A's design
-//   with its record (before), optimized, the bar says «De-ottimizza»;
+// - c.9 one trim more (the answer altered), rev 2251: no «Applica lo stesso» window, the design as it is, not
+//   optimized, the bar says «Ottimizza»;
 // - c.10 Stop in the progress window: nothing applied, not optimized.
 
 import { check, done } from "../core/testkit";
@@ -156,22 +156,21 @@ void (async () => {
   await runCommandAsync("r.optimize.design", {}, { source: "assistant" });
   check(s().doc === one && !designOptimized(s().doc) && !deoptimizeFor(s().doc), "c.8 the same from the Assistant");
   const o8 = lastOptimizeOutcome();
-  check(o8?.changed === false && !!o8.why && /lasciato com'è|left as it is/i.test(o8.text), `c.8 lastOptimizeOutcome: not changed, why and the message for module p (${JSON.stringify(o8)})`);
+  check(o8?.changed === false && !!o8.why && /Nessun miglioramento trovato|No improvement found/.test(o8.text), `c.8 lastOptimizeOutcome: not changed, why and the message for module p (${JSON.stringify(o8)})`);
 
   // c.9
   // rev 2066 A: the design before has a connection of its own measured (A → B, 1.13 mm over A), so the altered answer
   // is the design before with one trim more
   tamper = (a) => { const after = { ...a.report.before, trims: a.report.before.trims + 1 }; return { ...a, report: { ...a.report, after, verdict: neverWorse(a.report.before, after) } }; };
-  for (const yes of [false, true]) {
+  {
     s().setDoc(doc);
     reset();
     let asked9 = false;
-    setAnywayOpener(async () => ((asked9 = true), yes));
+    setAnywayOpener(async () => ((asked9 = true), true));
     await replaceAction("optimizeOrder");
     await new Promise((r) => setTimeout(r, 0));
     const d9 = s().doc;
-    if (!yes) check(asked9 && d9 === doc && !designOptimized(d9) && !deoptimizeFor(d9), "c.9 «Lascia com'è»: not optimized, the bar says «Ottimizza»");
-    else check(asked9 && d9 !== doc && designOptimized(d9) && !!recordA(d9)?.before && !!deoptimizeFor(d9), `c.9 «Applica lo stesso»: optimized with its record, the bar says «De-ottimizza» (${ids(d9)})`);
+    check(!asked9 && d9 === doc && !designOptimized(d9) && !deoptimizeFor(d9), "c.9 one trim more: no «Applica lo stesso» window, not optimized, the bar says «Ottimizza»");
   }
   setAnywayOpener(null);
   tamper = null;
