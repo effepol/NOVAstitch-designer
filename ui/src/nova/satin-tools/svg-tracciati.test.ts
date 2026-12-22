@@ -1,0 +1,72 @@
+// Import SVG come tracciati senza punto (rev 2342, via del decisore): an SVG that is not already digitized (no
+// inkstitch:, no filum:) comes in as tracciati to digitize, {"type":"none"}, with its shape, colour and name, and the
+// stitch it would have had kept in nova (the suggested type). Lettering from its texts becomes tracciati too. A fill
+// and an outline of one element stay two objects, as today.
+//   st.1 which SVG is digitized: Ink/Stitch's and ours keep their stitches;
+//   st.2 a real SVG through the engine: fill → tracciato (suggested fill), thin stroke → open tracciato (running),
+//        wide stroke → open tracciato (satin, its width); same ids, names, threads, paths;
+//   st.3 a fill with an outline: two tracciati, as today;
+//   st.4 lettering: tracciati without the text (fill glyphs as they are, a satin glyph as its area);
+//   st.5 no minimum jump left: the question at import is not asked;
+//   st.6 the hook in lib/actions.ts: after the import steps, only for an SVG not digitized.
+
+import { check, done } from "../core/testkit";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { importSvg, initSync } from "../../wasm/pkg/filum_wasm";
+import type { DesignObject, StitchDocument } from "../../types";
+import { minJumpSummary } from "../core/importMinJump";
+import { asTracciati, isDigitizedSvg } from "./svgTracciati";
+
+initSync({ module: readFileSync(path.join(process.cwd(), "src", "wasm", "pkg", "filum_wasm_bg.wasm")) });
+
+// st.1
+const plain = `<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="100mm" viewBox="0 0 100 100">
+  <rect id="quadro" x="10" y="10" width="30" height="20" fill="#ff0000"/>
+  <path id="sottile" d="M 10 60 L 80 60" fill="none" stroke="#0000ff" stroke-width="0.5"/>
+  <path id="largo" d="M 10 80 L 80 80" fill="none" stroke="#00aa00" stroke-width="4"/>
+  <circle id="tondo" cx="70" cy="25" r="10" fill="#ffcc00" stroke="#000000" stroke-width="0.5"/>
+</svg>`;
+const ink = plain.replace('<svg xmlns="http://www.w3.org/2000/svg"', '<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkstitch="http://inkstitch.org/namespace"');
+const ours = plain.replace('<rect id="quadro"', '<rect filum:params="{}" id="quadro"');
+check(!isDigitizedSvg(plain) && isDigitizedSvg(ink) && isDigitizedSvg(ours), "st.1 a plain SVG is not digitized; Ink/Stitch's and ours are");
+
+// st.2
+const doc = (JSON.parse(importSvg(plain)) as { document: StitchDocument }).document;
+const before = doc.objects;
+const after = asTracciati(doc).objects;
+const by = (id: string) => after.find((o) => o.name === id || o.id === id);
+const sugg = (o: DesignObject | undefined) => o?.nova?.suggested;
+check(after.length === before.length && after.every((o) => o.stitch.type === "none"), `st.2 every object a tracciato (${after.map((o) => `${o.name}:${o.stitch.type}`).join(" ")})`);
+check(after.every((o, i) => o.id === before[i].id && o.name === before[i].name && o.thread === before[i].thread && JSON.stringify(o.paths) === JSON.stringify(before[i].paths)), "st.2 same ids, names, threads, paths");
+check(after.every((o, i) => JSON.stringify(sugg(o)) === JSON.stringify(before[i].stitch)), "st.2 the stitch it would have had kept in nova (suggested)");
+const q = by("quadro"), s = by("sottile"), l = by("largo");
+check(sugg(q)?.type === "fill" && q!.paths.every((p) => p.closed), `st.2 the rect: a closed tracciato, suggested fill (${sugg(q)?.type})`);
+check(sugg(s)?.type === "running" && s!.paths.every((p) => !p.closed), `st.2 the thin stroke: an open tracciato, suggested running (${sugg(s)?.type})`);
+check(sugg(l)?.type === "satin" && Math.abs(((sugg(l) as { width?: number }).width ?? 0) - 4) < 0.01, `st.2 the wide stroke: suggested satin 4 mm (${sugg(l)?.type})`);
+
+// st.3
+const round = before.filter((o) => o.name.startsWith("tondo"));
+check(round.length === 2 && after.filter((o) => o.name.startsWith("tondo")).length === 2, `st.3 the circle's fill and outline: two tracciati (${round.map((o) => o.name).join(", ")})`);
+
+// st.4 lettering (made by hand: a fill glyph and a satin glyph)
+const spec = { content: "Ab", group: "txt1" } as unknown as DesignObject["text"];
+const glyphFill: DesignObject = { ...before[0], id: "g1", name: "A", text: spec, group: "txt1" };
+const glyphSatin: DesignObject = { ...before[0], id: "g2", name: "b", text: spec, group: "txt1", paths: [{ closed: false, nodes: [{ p: [10, 10] }, { p: [10, 30] }] }, { closed: false, nodes: [{ p: [13, 10] }, { p: [13, 30] }] }], stitch: { type: "satin", width: 3 } as unknown as DesignObject["stitch"] };
+const lt = asTracciati({ ...doc, objects: [glyphFill, glyphSatin] }).objects;
+check(lt.every((o) => o.stitch.type === "none" && !o.text), "st.4 lettering: tracciati without the text");
+check(JSON.stringify(lt[0].paths) === JSON.stringify(glyphFill.paths), "st.4 a fill glyph: its outline as it is");
+const xs = lt[1].paths.flatMap((p) => p.nodes.map((n) => n.p[0]));
+check(lt[1].paths.length === 1 && lt[1].paths[0].closed && Math.min(...xs) <= 10.01 && Math.max(...xs) >= 12.99, `st.4 a satin glyph: its area, closed (${lt[1].paths.length} path, x ${Math.min(...xs)}–${Math.max(...xs)})`);
+
+// st.5
+const withJump = asTracciati({ ...doc, objects: before.map((o) => ({ ...o, minJump: 2 })) }).objects;
+check(minJumpSummary(withJump) === null, "st.5 no minimum jump left: no question at import");
+
+// st.6
+const actions = readFileSync("src/lib/actions.ts", "utf8");
+const svgBranch = actions.slice(actions.indexOf('} else if (ext === "svg") {'), actions.indexOf('} else if (ext === "filum"'));
+const iSteps = svgBranch.indexOf("runImportSteps("), iHook = svgBranch.indexOf("asTracciati("), iJump = svgBranch.indexOf("askImportMinJump(");
+check(iSteps > 0 && iHook > iSteps && iJump > iHook && /isDigitizedSvg\(/.test(svgBranch.slice(iSteps, iJump)) && /NOVAstitch \(module m, rev 2342\)/.test(svgBranch), "st.6 the hook: after the import steps, before the minimum jump, only for an SVG not digitized (marked)");
+
+done("import SVG come tracciati");
