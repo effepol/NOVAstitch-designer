@@ -7,7 +7,7 @@ import { t, tn } from "../nova/i18n/filum";
 import { engine, type SvgText } from "../engine/client";
 import { machineById, presetById } from "./machines";
 import { conjugate, makeClone } from "./clones";
-import { emptyDoc, useStore } from "../store";
+import { emptyDoc, useStore, withAddedObjects } from "../store"; // NOVAstitch (module m, rev 2357): withAddedObjects
 import type { DesignObject, ExportOptions, StitchDocument } from "../types";
 import { objectBounds, transformObject, translateMat, unionBoxes, uid } from "./geometry";
 import { dec, enc, isTauri, openFile, saveFile } from "./platform";
@@ -114,15 +114,9 @@ async function handleBytes(name: string, path: string | null, bytes: Uint8Array,
       doc = read.doc;
       warnings = read.warnings;
     } else if (ext === "svg") {
-      const text = dec.decode(bytes);
-      const r = await engine.importSvg(text);
-      doc = await withSvgTexts(r.document, r.texts ?? []);
-      // NOVAstitch (03/12): the import steps the modules register (nova/core/registry); none: as before
-      doc = { ...doc, objects: runImportSteps(doc.objects, { format: "svg", doc }) };
-      // NOVAstitch (module m, rev 2342, 2347): the elements not already digitized (no inkstitch:/filum:/embroider_
-      // attributes) come in as tracciati to digitize, without stitches; with no minimum jump left the question below
-      // is not asked
-      doc = tracciatiOf(doc, text);
+      // NOVAstitch (module m, rev 2357): read in readSvgImport, shared with the import command (m.file.importSvg)
+      const r = await readSvgImport(name, bytes);
+      doc = r.doc;
       // NOVAstitch (rev 1988 point 7): a minimum jump from the file: «Align with the design's values?» first,
       // so that «Align» is one step with the import; the design is this one, or the file's when it opens as new
       const own = mode === "launch" || (mode === "open" && !s.doc.objects.length);
@@ -140,21 +134,11 @@ async function handleBytes(name: string, path: string | null, bytes: Uint8Array,
       if (read) loadDoc(doc, path, warnings, read);
       else loadDoc(doc, ext === "filum" ? path : null, warnings);
     } else {
-      // merge into the current design, centred in the hoop
-      const box = unionBoxes(doc.objects.map(objectBounds));
-      const dx = box ? s.doc.hoop.width / 2 - (box.x + box.w / 2) : 0;
-      const dy = box ? s.doc.hoop.height / 2 - (box.y + box.h / 2) : 0;
-      const m = translateMat(dx, dy);
-      // its groups, letterings, gradients and blends get new ids (it may be the same file again);
-      // threads of a colour the design has are shared (addObjects)
-      const fresh = freshCopies(doc, doc.objects);
-      const objs = fresh.objects.map((o) => {
-        const t = transformObject(o, m);
-        // a clone moved with its original keeps its place relative to it
-        return o.clone ? { ...t, clone: { ...conjugate(o.clone, m), of: fresh.ids.get(o.clone.of) ?? o.clone.of } } : t;
-      });
-      s.addObjects(objs, doc.threads, fresh.parents, fresh.names);
-      s.select(objs.map((o) => o.id));
+      // merge into the current design, centred in the hoop (NOVAstitch, module m, rev 2357: in mergeImported,
+      // shared with the import command)
+      const merged = mergeImported(s.doc, doc);
+      s.commit(() => merged.doc);
+      s.select(merged.ids);
     }
     for (const w of warnings) s.toast(w);
     s.toast(t("filum.messaggi.loaded_name", { name }), "success");
@@ -162,6 +146,45 @@ async function handleBytes(name: string, path: string | null, bytes: Uint8Array,
     s.toast(t("filum.messaggi.could_not_open_name_message", { name, message: (e as Error).message }), "error");
   }
 }
+
+/**
+ * NOVAstitch (module m, rev 2357): an SVG read as File ▸ Import reads it, without windows: the engine's import, its
+ * texts, the import steps the modules register, then tracciatiOf (the elements not already digitized, no
+ * inkstitch:/filum:/embroider_ attributes, come in as tracciati to digitize, without stitches, so no minimum jump is
+ * left to ask about). Shared by handleBytes and the import command (m.file.importSvg).
+ */
+export async function readSvgImport(name: string, bytes: Uint8Array): Promise<{ doc: StitchDocument; warnings: string[] }> {
+  const text = dec.decode(bytes);
+  const r = await engine.importSvg(text);
+  let doc = await withSvgTexts(r.document, r.texts ?? []);
+  // NOVAstitch (03/12): the import steps the modules register (nova/core/registry); none: as before
+  doc = { ...doc, objects: runImportSteps(doc.objects, { format: "svg", doc }) };
+  // NOVAstitch (module m, rev 2342, 2347): the elements not already digitized come in as tracciati to digitize
+  doc = tracciatiOf(doc, text);
+  return { doc: { ...doc, name: name.replace(/\.[^.]+$/, "") }, warnings: r.warnings };
+}
+
+/**
+ * NOVAstitch (module m, rev 2357): an imported design merged into this one, centred in the hoop, as File ▸ Import
+ * does (Filum's code, made pure): its groups, letterings, gradients and blends get new ids (it may be the same file
+ * again); threads of a colour the design has are shared. Gives the design and the new objects' ids.
+ */
+export function mergeImported(current: StitchDocument, doc: StitchDocument): { doc: StitchDocument; ids: string[] } {
+  const box = unionBoxes(doc.objects.map(objectBounds));
+  const dx = box ? current.hoop.width / 2 - (box.x + box.w / 2) : 0;
+  const dy = box ? current.hoop.height / 2 - (box.y + box.h / 2) : 0;
+  const m = translateMat(dx, dy);
+  const fresh = freshCopies(doc, doc.objects);
+  const objs = fresh.objects.map((o) => {
+    const t = transformObject(o, m);
+    // a clone moved with its original keeps its place relative to it
+    return o.clone ? { ...t, clone: { ...conjugate(o.clone, m), of: fresh.ids.get(o.clone.of) ?? o.clone.of } } : t;
+  });
+  return { doc: withAddedObjects(current, objs, doc.threads, fresh.parents, fresh.names), ids: objs.map((o) => o.id) };
+}
+
+/** NOVAstitch (module m, rev 2357): the file window, as File ▸ Open and Import use it (a file that can't be read says so). */
+export const pickFileForImport = (filters: Parameters<typeof openFile>[0]) => pickFile(filters);
 
 /** NOVAstitch: open a file's bytes as File ▸ Open does (the project format's hook test uses it). */
 export const openBytes = (name: string, path: string | null, bytes: Uint8Array) => handleBytes(name, path, bytes, "open");

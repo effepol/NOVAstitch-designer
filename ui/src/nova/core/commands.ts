@@ -7,7 +7,7 @@ import type { StitchDocument } from "../../types";
 import { emit } from "./events";
 import { withRunning } from "./running";
 
-export interface Command<P = unknown> {
+export interface Command<P = unknown, R = unknown> {
   /** "<module>.<name>", e.g. "b.reorder". */
   id: string;
   label: { it: string; en: string };
@@ -21,6 +21,9 @@ export interface Command<P = unknown> {
   prepare?(doc: StitchDocument, params: P, ctx?: CommandContext): Promise<unknown>;
   /** Pure: no effect outside the document it returns. */
   apply(doc: StitchDocument, params: P, prepared?: unknown): StitchDocument;
+  /** NOVAstitch (module m, rev 2357): what runCommandAsync gives back, from the design before and after the step
+   *  (e.g. the new objects' ids). Pure. Without it runCommandAsync gives undefined. */
+  result?(before: StitchDocument, after: StitchDocument, prepared: unknown): R;
 }
 
 /**
@@ -55,7 +58,7 @@ const commands = new Map<string, Command<never>>();
 export { runningCommand } from "./running";
 
 /** Register a command; returns a function that removes it. */
-export function registerCommand<P>(cmd: Command<P>): () => void {
+export function registerCommand<P, R = unknown>(cmd: Command<P, R>): () => void {
   if (!/^[a-z0-9]+\.[A-Za-z0-9_.-]+$/.test(cmd.id)) throw new Error(`Command id "${cmd.id}" is not "<module>.<name>"`);
   if (commands.has(cmd.id)) throw new Error(`Command "${cmd.id}" is already registered`);
   commands.set(cmd.id, cmd as unknown as Command<never>);
@@ -79,16 +82,19 @@ export function runCommand<P>(id: string, params: P): void {
  * as it is then; the step itself is one commit, as runCommand's, on the design as it is when prepare
  * ends (apply refuses with a CommandError if what it prepared no longer fits). Any command runs here.
  */
-export async function runCommandAsync<P>(id: string, params: P, opts?: { source?: CommandSource }): Promise<void> {
-  const cmd = commands.get(id) as Command<P> | undefined;
+export async function runCommandAsync<P, R = unknown>(id: string, params: P, opts?: { source?: CommandSource }): Promise<R | undefined> {
+  const cmd = commands.get(id) as Command<P, R> | undefined;
   if (!cmd) throw new Error(`Unknown command "${id}"`);
   // NOVAstitch (rev 2038): the caller's source reaches prepare; none = the menu (prepare gets no ctx)
   const ctx: CommandContext | undefined = opts?.source ? { source: opts.source } : undefined;
   const prepared = cmd.prepare ? await (ctx ? cmd.prepare(useStore.getState().doc, params, ctx) : cmd.prepare(useStore.getState().doc, params)) : undefined;
+  // NOVAstitch (module m, rev 2357): the command's result, from the design before and after its step
+  const before = useStore.getState().doc;
   step(cmd, params, prepared);
+  return cmd.result?.(before, useStore.getState().doc, prepared);
 }
 
-function step<P>(cmd: Command<P>, params: P, prepared: unknown): void {
+function step<P, R>(cmd: Command<P, R>, params: P, prepared: unknown): void {
   const store = useStore.getState();
   const next = cmd.apply(store.doc, params, prepared);
   if (next !== store.doc) withRunning({ id: cmd.id, system: !!cmd.system }, () => store.commit(() => next));

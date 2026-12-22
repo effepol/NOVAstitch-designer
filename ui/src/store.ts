@@ -232,6 +232,28 @@ export interface State {
   openSettings: (tab?: string) => void;
 }
 
+/** NOVAstitch (module m, rev 2357): the design with these objects added, as addObjects commits it (Filum's body,
+ *  unchanged, made pure so the import command can use it too). */
+export function withAddedObjects(d: StitchDocument, objs: DesignObject[], threads?: Thread[], groupParents?: Record<string, string>, groupNames?: Record<string, string>): StitchDocument {
+  // threads from elsewhere (clipboard, another design): the same colour is reused,
+  // an id that is another colour here gets a new one
+  const { add, map } = mergeThreads(d.threads, threads ?? []);
+  const placed = map.size ? objs.map((o) => remapThreads(o, (id) => map.get(id) ?? id)) : objs;
+  const parents = groupParents && Object.keys(groupParents).length ? { ...d.groupParents, ...groupParents } : d.groupParents;
+  const names = groupNames && Object.keys(groupNames).length ? { ...d.groupNames, ...groupNames } : d.groupNames;
+  // groups a paste holds only one thing of dissolve (one object copied out of a group);
+  // a gradient or tartan copied only in part is renumbered (one layer: a plain fill)
+  return pruneGroups(
+    repairLayers({
+      ...d,
+      threads: [...d.threads, ...add],
+      objects: [...d.objects, ...placed],
+      ...(parents ? { groupParents: parents } : {}),
+      ...(names ? { groupNames: names } : {}),
+    }),
+  );
+}
+
 const THEME_KEY = "filum.theme";
 /** The last checkpoint, so a drag that changed nothing can take it back. */
 /** NOVAstitch: `doc` with the nova.lesson of `now` (Undo and Redo leave the lesson's progress as it is). */
@@ -441,26 +463,8 @@ export const useStore = create<State>((set, get) => ({
     if (live) get().liveUpdate(fn);
     else get().commit(fn);
   },
-  addObjects: (objs, threads, groupParents, groupNames) =>
-    get().commit((d) => {
-      // threads from elsewhere (clipboard, another design): the same colour is reused,
-      // an id that is another colour here gets a new one
-      const { add, map } = mergeThreads(d.threads, threads ?? []);
-      const placed = map.size ? objs.map((o) => remapThreads(o, (id) => map.get(id) ?? id)) : objs;
-      const parents = groupParents && Object.keys(groupParents).length ? { ...d.groupParents, ...groupParents } : d.groupParents;
-      const names = groupNames && Object.keys(groupNames).length ? { ...d.groupNames, ...groupNames } : d.groupNames;
-      // groups a paste holds only one thing of dissolve (one object copied out of a group);
-      // a gradient or tartan copied only in part is renumbered (one layer: a plain fill)
-      return pruneGroups(
-        repairLayers({
-          ...d,
-          threads: [...d.threads, ...add],
-          objects: [...d.objects, ...placed],
-          ...(parents ? { groupParents: parents } : {}),
-          ...(names ? { groupNames: names } : {}),
-        }),
-      );
-    }),
+  // NOVAstitch (module m, rev 2357): Filum's body moved, unchanged, into withAddedObjects (pure, shared with the import command)
+  addObjects: (objs, threads, groupParents, groupNames) => get().commit((d) => withAddedObjects(d, objs, threads, groupParents, groupNames)),
   deleteSelection: () => {
     const sel = new Set(get().selection);
     if (!sel.size) return;
