@@ -7,6 +7,7 @@
 //! novastitch info design.svg                       # stitch count, colours, time, thread
 //! novastitch digitize photo.png out.dst --colors 6 --width 90
 //! novastitch optimize in.svg out.svg               # fewer colour changes & jumps
+//! novastitch mcp                                  # the assistant's server, started by an assistant app
 //! novastitch font crea --sorgente font.ttf --uscita cartella   # an embroidery font (module k's Font Creator, with Node)
 //! ```
 
@@ -17,6 +18,9 @@ use std::process::ExitCode;
 mod font_crea;
 
 use filum_core::{io, optimize, Document, Engine};
+
+// NOVAstitch module p (05/12): `novastitch mcp`, the server an assistant app starts
+mod mcp;
 
 /// `println!` that stops quietly when the reader goes away (`novastitch formats | head`)
 /// instead of panicking on the closed pipe.
@@ -129,6 +133,7 @@ fn run(args: Vec<String>) -> Result<(), String> {
             save(&doc, &mut engine, &args[2])?;
             info(&doc, &mut engine)?;
         }
+        Some("mcp") => mcp::run()?,
         Some("formats") => {
             for f in io::formats() {
                 out!(
@@ -142,7 +147,7 @@ fn run(args: Vec<String>) -> Result<(), String> {
         }
         _ => {
             eprintln!(
-                "novastitch {} (NOVAstitch Designer)\n\nUSAGE:\n  novastitch convert <in> <out>\n  novastitch info <file>\n  novastitch optimize <in> <out>\n  novastitch digitize <image> <out> [--colors N] [--width MM]\n  novastitch formats\n  {}",
+                "novastitch {} (NOVAstitch Designer)\n\nUSAGE:\n  novastitch convert <in> <out>\n  novastitch info <file>\n  novastitch optimize <in> <out>\n  novastitch digitize <image> <out> [--colors N] [--width MM]\n  novastitch formats\n  novastitch mcp          the assistant's server (see COMMAND-LINE.md)\n  {}",
                 env!("CARGO_PKG_VERSION"),
                 font_crea::USAGE
             );
