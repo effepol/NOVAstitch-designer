@@ -8,7 +8,9 @@
 //   st.3 a fill with an outline: two tracciati, as today;
 //   st.4 lettering: tracciati without the text (fill glyphs as they are, a satin glyph as its area);
 //   st.5 no minimum jump left: the question at import is not asked;
-//   st.6 the hook in lib/actions.ts: after the import steps, only for an SVG not digitized;
+//   st.6 the hook in lib/actions.ts: after the import steps, before the minimum jump (marked);
+//   st.8 decisore, rev 2347: tracciato by tracciato, only one with real Ink/Stitch (or our) parameters on it becomes
+//        embroidery; Inkscape's SVG with only the declaration: all tracciati; a mixed file: the others tracciati.
 //   st.7 saved and opened again (.nsd): still tracciati, the suggested stitch kept (object.nova, not in the engine).
 
 import { check, done } from "../core/testkit";
@@ -17,7 +19,7 @@ import path from "node:path";
 import { importSvg, initSync } from "../../wasm/pkg/filum_wasm";
 import type { DesignObject, StitchDocument } from "../../types";
 import { minJumpSummary } from "../core/importMinJump";
-import { asTracciati, isDigitizedSvg } from "./svgTracciati";
+import { asTracciati, isDigitizedSvg, tracciatiOf } from "./svgTracciati";
 import { nsdBytes } from "../format/serialize";
 import { readProject } from "../format/read";
 
@@ -71,11 +73,25 @@ check(minJumpSummary(withJump) === null, "st.5 no minimum jump left: no question
 // st.6
 const actions = readFileSync("src/lib/actions.ts", "utf8");
 const svgBranch = actions.slice(actions.indexOf('} else if (ext === "svg") {'), actions.indexOf('} else if (ext === "filum"'));
-const iSteps = svgBranch.indexOf("runImportSteps("), iHook = svgBranch.indexOf("asTracciati("), iJump = svgBranch.indexOf("askImportMinJump(");
-check(iSteps > 0 && iHook > iSteps && iJump > iHook && /isDigitizedSvg\(/.test(svgBranch.slice(iSteps, iJump)) && /NOVAstitch \(module m, rev 2342\)/.test(svgBranch), "st.6 the hook: after the import steps, before the minimum jump, only for an SVG not digitized (marked)");
+const iSteps = svgBranch.indexOf("runImportSteps("), iHook = svgBranch.indexOf("tracciatiOf("), iJump = svgBranch.indexOf("askImportMinJump(");
+check(iSteps > 0 && iHook > iSteps && iJump > iHook && /NOVAstitch \(module m, rev 2342\)/.test(svgBranch), "st.6 the hook: after the import steps, before the minimum jump (marked)");
 
 // st.7
 const back = readProject("prova.nsd", nsdBytes({ ...doc, objects: after })).doc.objects;
 check(back.length === after.length && back.every((o, i) => o.stitch.type === "none" && JSON.stringify(o.nova?.suggested) === JSON.stringify(after[i].nova?.suggested)), `st.7 saved and opened again: tracciati, suggested kept (${back.map((o) => o.nova?.suggested?.type ?? "∅").join(" ")})`);
+
+// st.8
+const types = (svg: string) => tracciatiOf((JSON.parse(importSvg(svg)) as { document: StitchDocument }).document, svg).objects.map((o) => `${o.name}:${o.stitch.type}`).join(" ");
+const onlyDeclared = types(declared);
+check(!/:(fill|running|satin)/.test(onlyDeclared), `st.8 Inkscape with only the declaration: all tracciati (${onlyDeclared})`);
+const mixed = types(ink);
+check(/quadro:fill/.test(mixed) && /sottile:none/.test(mixed) && /largo:none/.test(mixed) && /tondo[^ ]*:none/.test(mixed) && !/tondo[^ ]*:(fill|running)/.test(mixed), `st.8 mixed: the rect with parameters embroidery, the others tracciati (${mixed})`);
+const labelled = ink.replace('<path id="sottile"', '<path id="p1" inkscape:label="sottile" embroider_running_stitch_length_mm="2"').replace('<svg xmlns=', '<svg xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns=');
+const byLabel = types(labelled);
+check(/sottile:running/.test(byLabel) && /largo:none/.test(byLabel), `st.8 by Inkscape's label too, and the old embroider_ parameters (${byLabel})`);
+const oursAll = types(ours);
+check(/quadro:fill/.test(oursAll) && /largo:none/.test(oursAll), `st.8 ours: the same rule (${oursAll})`);
+const plainAll = types(plain);
+check(!/:(fill|running|satin)/.test(plainAll), `st.8 a plain SVG: all tracciati (${plainAll})`);
 
 done("import SVG come tracciati");
