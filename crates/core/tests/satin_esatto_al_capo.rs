@@ -62,3 +62,22 @@ fn s_and_e_away_from_the_heads_are_not_moved_onto_them() {
     let r = sewn(&column(Some([-3.0, 0.0]), Some([23.0, 0.0])));
     assert!(r[0].0.dist(pt(-3.0, 0.0)) > 1.0 && r.last().unwrap().0.dist(pt(23.0, 0.0)) > 1.0);
 }
+
+// NOVAstitch (module 0, k.7): a column whose length is a rounding off whole rows (a font read back from
+// ltr.svg: 4.8006 mm, rows 0.4 mm) ends its last row 0.0006 mm before the head; E in the head's middle
+// is that row's middle, no stitch of its own (before: one more stitch, 0.0006 mm long, «AB» in the
+// Lettering 467 against 466 in the Font Creator)
+#[test]
+fn e_a_rounding_off_the_last_row_adds_no_stitch() {
+    let bar = |len: f64| {
+        let json = serde_json::json!({ "id": "b", "name": "b", "thread": "a", "paths": [] });
+        let mut o: Object = serde_json::from_value(json).unwrap();
+        o.paths = vec![SubPath::polyline(&[pt(0.0, -0.5), pt(len, -0.5)], false), SubPath::polyline(&[pt(0.0, 0.5), pt(len, 0.5)], false)];
+        o.stitch = StitchParams::Satin(SatinParams { contour_underlay: false, zigzag_underlay: false, center_walk: false, underlay_auto: false, spacing: 0.4, ..SatinParams::default() });
+        o.end = Some([len, 0.0]);
+        sewn(&o)
+    };
+    let (whole, off) = (bar(4.8), bar(4.8006));
+    assert_eq!(off.len(), whole.len(), "tail {:?}", &off[off.len() - 3..]);
+    assert!(off.last().unwrap().0.dist(pt(4.8006, 0.0)) < 1e-9, "E exact: {:?}", off.last());
+}
