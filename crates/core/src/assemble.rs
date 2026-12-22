@@ -297,6 +297,28 @@ fn visit_last(doc: &Document, obj: &Object, entry: Option<Point>) -> Option<Poin
     if turns { e.last_turned } else { e.last_as_is }
 }
 
+/// NOVAstitch (module 0, contract rev 2326 point c, r 22/12): the last point of the visit `id` as the plan
+/// sews it for the thread arriving at `entry` and leaving for `exit` (each `None`: no join there), as
+/// `stitches::generate_linked` does: begun on the rail the thread comes from (`satin_span_entered`), then
+/// ended on its last row towards the exit (`end_on_last_row`). The step from there to `exit` is the
+/// plan's connection. `None`: not a satin visit, sparse, or nothing sewn.
+pub fn visit_end(doc: &Document, id: &str, entry: Option<Point>, exit: Option<Point>) -> Option<Point> {
+    use crate::stitches::satin;
+    let obj = doc.objects.iter().find(|o| o.id == id)?;
+    let (StitchParams::Satin(p), Some(sp)) = (&obj.stitch, &obj.span) else { return None };
+    if sp.sparse {
+        return None;
+    }
+    let profile = sewn_profile(doc, obj);
+    let (from, to) = (Point::from_arr(sp.from), Point::from_arr(sp.to));
+    let entered = entry.filter(|_| obj.start.is_none() && obj.end.is_none()).and_then(|en| satin::satin_span_entered(&obj.paths, p, &profile, from, to, sp.underlay, en, exit));
+    let mut run = entered.or_else(|| satin::satin_span(&obj.paths, p, &profile, from, to, sp.underlay, false))?;
+    if let Some(e) = exit {
+        satin::end_on_last_row(&mut run, e, p);
+    }
+    run.last().map(|q| q.0)
+}
+
 /// Stitch types that start where they are told (running, satins, fills).
 fn starts_near(st: &StitchParams) -> bool {
     // NOVAstitch (module 0, Architect after PR B, 16/12): the layered 3D too, so it begins at the
