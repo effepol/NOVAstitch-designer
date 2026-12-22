@@ -602,6 +602,14 @@ export const candidateLess = (a: readonly number[], b: readonly number[]): boole
 export const MM_ROUND = 0.01;
 const mmRound = (v: number) => Math.round(v / MM_ROUND) * MM_ROUND;
 
+/**
+ * Cause 1 of the judge-metro test (23/12, «eccesso»): the mm in sight of an «overOk» move, one definition for the judge's
+ * total and for its moves as the test reads them. `vis` is set only when some try is in sight (bandVis): a move read
+ * on the cover tests (`cov`) with no `vis` is covered whole, 0 in sight, as priceMove prices it; a move with no cover
+ * tests is in sight whole. Before, both places read a missing `vis` as the whole move in sight.
+ */
+export const overOkVis = (e: { w: number; vis?: number; cov?: unknown }): number => Math.min(e.vis ?? (e.cov ? 0 : e.w), e.w);
+
 export function priceMove(b: { key: string; w: number; cov: unknown; trim?: boolean; inner?: number; on?: { vis: number }; vis?: number }, LATE: ReadonlySet<string>, OVER: number, MM?: ReadonlyMap<string, number>, wTrim: number = W.trim): { kind: Conn["kind"]; cost: number } {
   // rev 2186: a move into a fill after a piece that lies on it (the order rule broken in a round before) costs a trim:
   // the next walks reach the fill another way
@@ -2176,7 +2184,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     const onVis = by("covered").reduce((t, e) => t + Math.min((e.e as Conn).on?.vis ?? 0, e.w), 0);
     if (onVis > 0) (tot.sightLen += onVis), (tot.coveredLen -= onVis);
     // defect 3 (rev 2283): the stretches in sight of the moves covered but for them
-    const partVis = by("covered").reduce((t, e) => t + ((e.e as Conn).on ? 0 : Math.min(e.vis ?? 0, e.w)), 0) + by("overOk").reduce((t, e) => t + Math.min(e.vis ?? e.w, e.w), 0);
+    const partVis = by("covered").reduce((t, e) => t + ((e.e as Conn).on ? 0 : Math.min(e.vis ?? 0, e.w)), 0) + by("overOk").reduce((t, e) => t + overOkVis(e), 0);
     if (partVis > 0) (tot.sightLen += partVis), (tot.coveredLen -= partVis);
     const empty = tot.sightLen + tot.sparseLen + tot.overOkLen + tot.coveredLen + tot.hidden + sum(by("trim"));
     return { route, late, long: [...long], under: [...under], longMm: best!.longMm, sparse: [...sparse], orderKeys: [...orderKeys], tot: { ...tot, empty }, S, E: Eend, bestTry };
@@ -2351,7 +2359,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     // rev 2307 (the judge against the metro): each move's mm in sight and over not allowed as the key counts them, and
     // the line the judge read
     const sparseMm = (e: Item) => (e.sparse ?? []).reduce((t, x) => t + d2(x.a, x.b), 0);
-    const visOf = (e: Item) => e.kind === "sight" || e.kind === "overNo" ? e.w : e.kind === "sparse" ? Math.max(0, e.w - sparseMm(e)) : e.kind === "covered" ? Math.min((e.e as Conn).on?.vis ?? e.vis ?? 0, e.w) : e.kind === "overOk" ? Math.min(e.vis ?? e.w, e.w) : 0;
+    const visOf = (e: Item) => e.kind === "sight" || e.kind === "overNo" ? e.w : e.kind === "sparse" ? Math.max(0, e.w - sparseMm(e)) : e.kind === "covered" ? Math.min((e.e as Conn).on?.vis ?? e.vis ?? 0, e.w) : e.kind === "overOk" ? overOkVis(e) : 0;
     const moves = b.route.filter((e) => e.kind !== "satin" && e.w > 1e-6).map((e) => ({ kind: e.kind, w: e.w, a: e.line[0], b: e.line[e.line.length - 1], key: e.key, vis: visOf(e), no: e.kind === "overNo" ? b.longMm?.get(e.key!) ?? e.w : 0, line: e.line }));
     const corners = b.route.filter((e) => e.kind !== "satin" && e.key !== undefined && cornerOf.has(e.key)).map((e) => ({ id: cornerOf.get(e.key!)!, line: e.line }));
     // a route starting or ending on a fill's hub starts or ends where the fill does (the hub is no place)
