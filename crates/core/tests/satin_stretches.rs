@@ -560,26 +560,18 @@ fn a_visit_joined_to_the_next_visit_may_let_that_one_turn() {
     assert!(turned > 0, "the next visit never begins turned");
 }
 
-/// NOVAstitch (module 0, contract rev 2326 point c; b's bench on #496, monocolore-10): a visit joined to a
-/// visit of another column that begins where the two meet ends as before (towards that column's heads),
-/// not on the other one's first stitch, which lies on the cover just sewn: the step to it crossed that cover.
+/// NOVAstitch (module 0, contract rev 2326 point c; b's bench on #496, monocolore-10, contenuti 00d7920): a
+/// visit joined to a visit of another column, which begins where the two columns meet, ends as before
+/// (towards that column's heads), not near the other's first stitch: that lies on the cover just sewn, and
+/// the step to it crossed that cover (b: 18 pieces of ~1.5 mm). The two visits of the «c» (objects 13, 14).
 #[test]
-fn a_visit_joined_to_a_visit_of_another_column_does_not_step_over_its_own_cover() {
-    for p in [SatinParams::default(), no_underlay()] {
-        // A along y = 0 from x = 0 to 20; B up from y = -2 to 20 along x = 18, across A's end
-        let a = column(p.clone());
-        let mut b = obj("b", vec![line(&[(16.0, -2.0), (16.0, 20.0)]), line(&[(20.0, -2.0), (20.0, 20.0)])], StitchParams::Satin(p));
-        b.id = "b".into();
-        let mut va = visit(&a, 0.0, 18.0, SpanUnderlay::None);
-        va.link = Some(ObjectLink::Join);
-        let mut vb = visit(&b, 0.0, 0.0, SpanUnderlay::None);
-        vb.span = Some(Span { from: [18.0, 0.0], to: [18.0, 20.0], underlay: SpanUnderlay::None, sparse: false });
-        let plan = Engine::new().plan(&doc(vec![va, vb]));
-        let last = plan.stitches.iter().filter(|s| s.object == 0).last().map(|s| pt(s.x, s.y)).unwrap();
-        let first = plan.stitches.iter().find(|s| s.object == 1).map(|s| pt(s.x, s.y)).unwrap();
-        // the step from A's end to B's beginning, on A's cover (|y| < 2, x < 18): no longer than a row
-        let on_a = |q: Point| q.y.abs() < 1.9 && q.x < 17.9;
-        let step = last.dist(first);
-        assert!(!(on_a(last) && on_a(first) && step > 0.6), "A ends at {last:?}, B begins at {first:?}: a step of {step:.2} mm on A's cover");
-    }
+fn a_visit_joined_to_a_visit_of_another_column_ends_as_before() {
+    let objects: Vec<Object> = serde_json::from_str(include_str!("data/visite-due-colonne.json")).unwrap();
+    let mut d = doc(objects);
+    d.threads[0].id = "c1".into();
+    let plan = Engine::new().plan(&d);
+    let last = plan.stitches.iter().filter(|s| s.object == 0).last().map(|s| pt(s.x, s.y)).unwrap();
+    // as on r-motore 2271105: the column's end (span.to), where the two meet; with #496 before this
+    // correction, (88.40, 223.68), beside the next one's first stitch
+    assert!(last.dist(pt(88.303, 222.348)) < 0.05, "the first visit ends at {last:?}");
 }
