@@ -72,4 +72,4 @@ const P = { rounds: 3, tries: 4 };
   check(wrong === 0, `fv.3 each begins where visitEntered says (${wrong} of ${n} elsewhere${why.length ? `: ${why.join("; ")}` : ""})`);
 }
 
-done();
+done("r the move into a visit ends where the engine begins it (visitStarts, rev 2326 point c)");
