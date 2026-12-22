@@ -8,7 +8,8 @@ import { useStore } from "../../../store";
 import type { SplitGroup, StitchDocument } from "../../../types";
 import { CommandError, runCommand } from "../../core/commands";
 import { t } from "../../core/i18n";
-import { cornerStyleOf, cornerTypes } from "../../satin-tools/corners";
+import { applyCorners, CORNER_STYLES, cornerStyleOf, cornerTypes, type CornerStyle } from "../../satin-tools/corners";
+import "../../satin-tools/texts";
 import { splitGroupOf, splitGroupState } from "../../satin-tools/group";
 import { splitGroupInfo } from "./split";
 import { boxOf, cornerList } from "./design";
@@ -24,6 +25,11 @@ const state = () => {
   const s = useStore.getState();
   return { can_undo: s.past.length > 0, can_redo: s.future.length > 0 };
 };
+
+/** The styles the corners chosen can have (a piece stays a column), or already have. */
+function possibleStyles(doc: StitchDocument, id: string, corner: number | undefined, targets: { kind: string | null }[]): CornerStyle[] {
+  return CORNER_STYLES.filter((x) => targets.every((c) => c.kind === x) || applyCorners(doc, corner !== undefined ? { id, style: x, corner } : { id, style: x }) !== doc);
+}
 
 export function setCorners(a: Args): Record<string, unknown> {
   const doc = useStore.getState().doc;
@@ -63,7 +69,13 @@ export function setCorners(a: Args): Record<string, unknown> {
   else runCommand("m.corners.apply", corner !== undefined ? { id, style, corner } : { id, style });
   const now = useStore.getState().doc;
   // a satin whose corners would leave a piece that is no column: module m changes nothing
-  if (now === doc) refuse("not_a_column", "p.tool.corners_blocked", { name: o.name, style }, "style");
+  // as module m's «Angoli» tool, which skips a style a piece cannot have: the model is told the styles that can go there
+  if (now === doc) {
+    const can = possibleStyles(doc, id, corner, targets).filter((x) => x !== style);
+    const blocked = t("p.tool.corners_blocked", { name: o.name, style });
+    const next = can.length ? t("p.tool.corners_possible", { styles: can.map((x) => `${x} («${t(`m.corners.${x}`)}»)`).join(", ") }) : t("p.tool.corners_none_possible");
+    throw new CommandError("not_a_column", `${blocked} ${next}`, "style");
+  }
   const made = now.objects.filter((x) => !before.has(x.id));
   const piece = made.find((x) => x.stitch.type === "satin") ?? now.objects.find((x) => x.id === id);
   const g2 = piece ? splitGroupOf(now, piece.id) : undefined;

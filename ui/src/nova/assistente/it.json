@@ -122,6 +122,8 @@
   "p.tool.corners_not_satin": "«{name}» non è un satin: gli angoli sono quelli di un satin o di un gruppo di «Dividi e dirigi».",
   "p.tool.corners_none": "«{name}» non ha angoli vivi: nessun angolo da cambiare.",
   "p.tool.corners_blocked": "Con gli angoli «{style}» un pezzo di «{name}» non sarebbe una colonna: niente è stato cambiato.",
+  "p.tool.corners_possible": "Qui si possono usare: {styles}. Chiedi all'utente quale vuole.",
+  "p.tool.corners_none_possible": "Qui nessuno stile di angolo è possibile: lascia l'angolo com'è o rendilo modificabile (free).",
   "p.tool.corners_no_such": "«{name}» non ha l'angolo {corner}: gli angoli vanno da 0 a {last}.",
   "p.tool.corners_all_free": "Tutti gli angoli di «{name}» sono modificabili a mano: per dare un tipo a uno di loro indica il suo numero (corner).",
   "p.tool.corners_none_to_free": "Gli angoli di «{name}» sono già tutti modificabili a mano: niente è stato cambiato.",

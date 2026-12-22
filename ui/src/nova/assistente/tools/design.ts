@@ -32,7 +32,8 @@ export function boxOf(o: DesignObject): { x: number; y: number; w: number; h: nu
  * The sharp corners of a satin, or of the «Dividi e dirigi» group it is a piece of, as module m's «Angoli»
  * buttons see them (contract rev 2205): each with its number (from 0, the order of the shape's nodes; the
  * buttons say «Angolo 1 di N» for corner 0), the node it sits on and its type: normal, mitred, capped,
- * overlap, free (its lines are ordinary lines, «Rendi modificabile») or none (no line at it).
+ * overlap, free (its lines are ordinary lines, «Rendi modificabile») or none (its stitches follow lines away from
+ * it; a satin with no line at all is normal, rev 2270).
  */
 export function cornerList(doc: StitchDocument, id: string): { corner: number; type: string; path: number | null; node: number | null }[] {
   return cornerTypes(doc, id).map((c) => ({ corner: c.index, type: c.kind ?? "none", path: c.node?.path ?? null, node: c.node?.node ?? null }));

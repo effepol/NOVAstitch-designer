@@ -145,6 +145,20 @@ async function main() {
   zid = zr?.split_group?.pieces?.[0]?.id ?? zid;
   check(r.ok && zr!.changed && types(zid).join() === "free,overlap" && S().past.length === steps + 1, `a free corner given a type by its number: overlap on corner 1 (${r.ok ? listed(zr!.corner_types) : JSON.stringify(r)})`);
 
+  // ---- a style the corner cannot have (rev 2267: module m's tool skips it and says why) ----
+  // module m's «M»: at the V in the middle (corner 1) a mitred cut would leave a piece that is no column
+  const m = result(await call("add_shape", { kind: "path", nodes: [[10, 140], [10, 104], [26, 124], [42, 104], [42, 140], [60, 140], [60, 112]], closed: false, stitch: "satin" }))!;
+  zo = (result(await call("read_design"))!.objects as any[]).find((o) => o.id === m.id);
+  check(zo.corners?.length === 5 && zo.corners.every((c: any) => c.type === "normal"), `a satin with no line: every corner Normale (rev 2270) (${zo.corners && listed(zo.corners)})`);
+  steps = S().past.length;
+  const mBefore = json();
+  r = await call("set_corners", { id: m.id, style: "mitred", corner: 1 });
+  const reason = r.ok ? "" : r.reason;
+  check(refused(r, "not_a_column", "style") && json() === mBefore && S().past.length === steps, `Mitrale on the V: refused, the design as it was (${r.ok ? "ok" : r.code})`);
+  check(/capped \(«A cappuccio»\)/.test(reason) && !/mitred \(«Mitrale»\)/.test(reason) && /Chiedi all'utente/.test(reason), `  the answer says the styles that can go there, not Mitrale (${reason})`);
+  r = await call("set_corners", { id: m.id, style: "capped", corner: 1 });
+  check(r.ok && result(r)!.changed && listed(result(r)!.corner_types).startsWith("0:normal 1:capped"), `  A cappuccio, as offered: done (${r.ok ? listed(result(r)!.corner_types) : JSON.stringify(r)})`);
+
   while (S().past.length) await call("undo");
   check(json() === first, "Undo all the way: the design as it was");
   done("assistente/angoli");
