@@ -28,8 +28,10 @@ import { lineInside } from "./edges";
 
 export type ShapeOp = ShapeBooleanOpName;
 
-/** Satins and running stitches: lines, not areas to join. */
-const isLine = (o: DesignObject) => o.stitch.type === "satin" || o.stitch.type === "running";
+/** A tracciato not yet digitized drawn as a line (an SVG stroke, rev 2342): no stitches, no closed path. */
+const openTracciato = (o: DesignObject) => o.stitch.type === "none" && o.paths.every((sp) => !sp.closed);
+/** Satins, running stitches and open tracciati: lines, not areas to join. */
+const isLine = (o: DesignObject) => o.stitch.type === "satin" || o.stitch.type === "running" || openTracciato(o);
 
 /**
  * The selected shapes, in the order of the selection (click order; a marquee gives the document's):
@@ -95,7 +97,8 @@ async function shapeObject(doc: StitchDocument, unit: string[], bool: Bool, id: 
   if (g) return sourceCover(g, id);
   const objs = unit.map((x) => doc.objects.find((o) => o.id === x)!);
   const one = objs.filter((o, i) => !layerSetOf(o) || objs.findIndex((p) => layerSetOf(p) === layerSetOf(o)) === i);
-  if (one.length === 1) return one[0];
+  // an open tracciato: the engine covers a «none» as an area, an open one has none; as a running stitch it has its line
+  if (one.length === 1) return openTracciato(one[0]) ? { ...one[0], stitch: { type: "running", length: 2.5, repeats: 1 } as DesignObject["stitch"] } : one[0];
   const paths = await bool(doc, one, "unite");
   return paths.length ? { ...one[0], id, paths, stitch: { ...(one[0].stitch.type === "fill" ? one[0].stitch : { type: "fill" }) } as DesignObject["stitch"] } : null;
 }
@@ -508,7 +511,8 @@ export async function planShapeOp(doc: StitchDocument, selection: readonly strin
       d = res;
       continue;
     }
-    if (first.stitch.type === "running") {
+    // a running stitch, or an open tracciato (rev 2342): clipped as a line, its stitch kept
+    if (first.stitch.type === "running" || openTracciato(first)) {
       const cut = clipLines(first.paths, await ringsOfA(), op === "intersect" ? "in" : "out");
       if (!cut.length) {
         gone.add(first.id);
