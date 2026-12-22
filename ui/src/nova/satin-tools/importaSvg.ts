@@ -11,11 +11,13 @@ import { t } from "../core/i18n";
 import "./texts";
 
 type Picker = typeof pickFileForImport;
-let picker: Picker = pickFileForImport;
+// null = the program's window. lib/actions is read only when the command runs, never while modules load:
+// actions.ts and this module import each other through the modules' install (a value read here at load is not there yet).
+let picker: Picker | null = null;
 /** The window that picks the file (tests give a fake one); returns the function that puts the program's back. */
 export function setSvgPicker(p: Picker): () => void {
   picker = p;
-  return () => void (picker = pickFileForImport);
+  return () => void (picker = null);
 }
 
 export type ImportSvgResult = string[] | "cancelled";
@@ -25,7 +27,7 @@ export function registerImportSvgCommand(): () => void {
     id: "m.file.importSvg",
     label: { it: "Importa SVG", en: "Import SVG" },
     async prepare(_doc, _params, ctx) {
-      const f = await picker([{ name: t("m.importSvg.filter"), extensions: ["svg"] }]);
+      const f = await (picker ?? pickFileForImport)([{ name: t("m.importSvg.filter"), extensions: ["svg"] }]);
       if (!f) {
         if (ctx) throw new CommandError("cancelled", t("m.importSvg.cancelled"));
         return null;
