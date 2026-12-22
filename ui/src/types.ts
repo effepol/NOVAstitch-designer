@@ -750,6 +750,8 @@ export interface LessonState {
 export interface NovaObject {
   /** Parameters changed by hand in Studio (e.g. "stitch.underlay", "ties"): a new preset leaves them alone. */
   edited?: string[];
+  /** NOVAstitch (module m, rev 2342): a tracciato from an SVG (stitch "none"): the stitch the import would have given. */
+  suggested?: DesignObject["stitch"];
 }
 
 /** A reference picture on the canvas, for tracing. */
