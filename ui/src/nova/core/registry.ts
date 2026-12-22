@@ -151,6 +151,9 @@ export function toolDeleteKey(id: string): boolean {
 export interface DrawingToolEntry extends Entry {
   /** t() key of its name (the rail's tooltip). */
   label: string;
+  /** NOVAstitch (module m, rev 2332): t() key of a short name for the Tools menu; there `label` becomes the item's
+   *  tooltip. Without it the menu shows `label`, as before. */
+  name?: string;
   icon: ComponentType<{ size?: number }>;
   /** CSS cursor on the canvas (default: crosshair). */
   cursor?: string;
@@ -296,6 +299,34 @@ const corner = registry<RailCornerEntry>("Rail corner button");
 export const registerRailCorner = corner.add;
 /** The corner's buttons as shown, top to bottom (the lowest order last, on the bottom bar). */
 export const railCorner = (): RailCornerEntry[] => [...corner.list()].reverse();
+
+/**
+ * NOVAstitch (module m, rev 2276): a button in the selection bar (two or more objects selected: «N oggetti
+ * selezionati»), after Filum's Arrange buttons, in order (module m's shape operations). Nothing registered: the bar is
+ * Filum's.
+ */
+export interface SelectionButtonEntry extends Entry {
+  /** t() key of its text. */
+  label: string;
+  /** t() key of its tooltip (when it can be used). */
+  title?: string;
+  icon?: ComponentType<{ size?: number }>;
+  /** null: it can be used; else the reason it cannot (already a text, shown as its tooltip; the button off). */
+  enabled?: (selection: readonly string[]) => string | null;
+  run: () => void;
+}
+
+const selectionButtons = registry<SelectionButtonEntry>("Selection bar button");
+export const registerSelectionButton = selectionButtons.add;
+export const selectionBarButtons = selectionButtons.list;
+/** A selection button pressed: a module's error stays there (0's review of #463). */
+export function runSelectionButton(b: SelectionButtonEntry): void {
+  try {
+    b.run();
+  } catch (e) {
+    console.error(`nova: selection button "${b.id}" (module "${b.module}") failed`, e);
+  }
+}
 
 let activeTool: string | null = null;
 
@@ -487,6 +518,9 @@ export interface CanvasPointer {
   last: Vec2 | null;
   /** A path is being drawn (there is a last point). */
   drawing: boolean;
+  /** NOVAstitch (module m, rev 2336): where the pointer snapped (a guide, node, grid line, object's edge or centre,
+   *  the hoop); the cursor is then that point. Module c's cross turns pink. Absent: not snapped (each move starts so). */
+  snapped?: Vec2 | null;
 }
 
 let pointer: CanvasPointer = { tool: "select", registered: false, cursor: null, last: null, drawing: false };
@@ -508,6 +542,19 @@ export function setCanvasPointer(tool: string, cursor: Vec2 | null): void {
     last = null;
   }
   pointer = { tool, registered: !!reg, cursor, last, drawing: !!last };
+  tellPointer();
+}
+
+/** NOVAstitch (module m, rev 2336): the pointer snapped at `at` (null: not snapped), after setCanvasPointer. */
+export function setCanvasSnapped(at: Vec2 | null): void {
+  const was = pointer.snapped ?? null;
+  if (was === at || (was && at && was[0] === at[0] && was[1] === at[1])) return;
+  const { snapped: _was, ...rest } = pointer;
+  pointer = at ? { ...rest, snapped: at, cursor: at } : rest;
+  tellPointer();
+}
+
+function tellPointer(): void {
   for (const fn of [...pointerListeners]) {
     try {
       fn(pointer);
@@ -533,6 +580,13 @@ export function setSystemCursorHidden(hidden: boolean): void {
   changed();
 }
 export const systemCursorHidden = (): boolean => hideCursor;
+/** NOVAstitch (module m, rev 2338): hidden only for a tool that shows the cross; a registered tool that refuses it
+ *  (crosshair: false, module m's «Angoli») keeps its own pointer, else neither cross nor pointer would show. */
+export function systemCursorHiddenFor(tool: string): boolean {
+  if (!hideCursor) return false;
+  const c = drawingCursor(tool);
+  return !c.registered || c.crosshair;
+}
 
 /** What a needle-path line draws with: the view, the plan and how far it is sewn (the stitch-out player). */
 export interface StitchLineInfo extends LayerInfo {
@@ -875,3 +929,40 @@ export function showCanvasStrip(e: CanvasStripEntry): () => void {
 export const canvasStrip = (side: "top" | "bottom"): CanvasStripEntry | null => strips[side].get();
 export const takeSaveKey = saveKeyHolder.set;
 export const saveKeyTaker = saveKeyHolder.get;
+
+/**
+ * NOVAstitch (module m, rev 2276): Filum's shape booleans (Path ▸ Unite, Minus front, Intersect, Exclude and the Shape
+ * Builder's buttons, lib/arrange.ts combineShapes) to a module first. run answers true when it did the operation (Filum's
+ * own does not run), false to leave it to Filum. One holder (module m's shape operations); nothing registered: Filum's.
+ */
+export type ShapeBooleanOpName = "unite" | "minusFront" | "intersect" | "exclude";
+export interface ShapeBooleanEntry extends Entry {
+  /** run changes nothing before it has decided the operation is its own; after that it answers true even when
+   *  something goes wrong (Filum's own must not start over a change made by half; 0's review of #463). */
+  run: (op: ShapeBooleanOpName) => Promise<boolean>;
+  /** NOVAstitch (module m, rev 2332): the menu's and the Shape Builder's name, tip and rule, the selection bar's own
+   *  (null: on; a text: off, and why). */
+  label?: (op: ShapeBooleanOpName) => string;
+  tip?: (op: ShapeBooleanOpName) => string;
+  off?: (op: ShapeBooleanOpName) => string | null;
+}
+
+const shapeBooleanHolder = single<ShapeBooleanEntry>("Shape boolean");
+export const registerShapeBoolean = shapeBooleanHolder.set;
+/** The registered operation's name, tip and rule for `op`, read now; null when none is registered. */
+export function shapeBooleanLook(op: ShapeBooleanOpName): { label?: string; tip?: string; off: string | null } | null {
+  const e = shapeBooleanHolder.get();
+  if (!e) return null;
+  return { label: e.label?.(op), tip: e.tip?.(op), off: e.off ? e.off(op) : null };
+}
+/** combineShapes asks here: true, a module did it (rev 2332: Filum's own booleans are gone). */
+export async function shapeBoolean(op: ShapeBooleanOpName): Promise<boolean> {
+  const e = shapeBooleanHolder.get();
+  if (!e) return false;
+  try {
+    return await e.run(op);
+  } catch (err) {
+    console.error(`nova: shape boolean "${e.id}" (module "${e.module}") failed`, err);
+    return false;
+  }
+}

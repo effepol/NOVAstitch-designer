@@ -2,13 +2,22 @@
 // b.setTies, b.setLink), one Undo step each. The sewing order is the order of the objects in the design.
 // A point left out is the one the user marked with Indica. In Assisted the program keeps the ties and
 // the connections (module b): the tools say so instead of answering as if done.
+// S and E as module b's markers on the canvas (rev 2356): an object of a «Dividi e dirigi» group moves the group's
+// one S or E (m.split.setEnds, through split_and_direct's checks); a letter of a lettering its own S or E (module k's
+// k.lettering.setEnds, snapped to the letter); any other object its own (b.setStart / b.setEnd).
 
 import { useStore } from "../../../store";
 import type { DesignObject, Vec2 } from "../../../types";
 import { CommandError, runCommand } from "../../core/commands";
 import { currentMode } from "../../core/mode";
 import { t } from "../../core/i18n";
+import { getCommand } from "../../core/commands";
 import { linkChoice, tiesOf } from "../../sequence/commands";
+import { letterPins } from "../../sequence/letters";
+import { snapToLetter } from "../../font-creator/lettering";
+import { members } from "../../../lib/text";
+import { splitGroupOf } from "../../satin-tools/group";
+import { splitAndDirect } from "./split";
 import { getIndicated } from "../indica";
 import "../texts";
 
@@ -75,9 +84,22 @@ export function setStartEnd(a: Args): Record<string, unknown> {
     point = (ind as { point: Vec2 }).point;
   }
   const doc = useStore.getState().doc;
+  // a piece of a group: the group's S or E (split_and_direct checks it: on the shape, on the hoop, columns)
+  const g = splitGroupOf(doc, o.id);
+  if (g) return { ...splitAndDirect({ group: g.id, [which]: point }), id: o.id, which, of: "group" };
   if (point && (point[0] < 0 || point[1] < 0 || point[0] > doc.hoop.width || point[1] > doc.hoop.height)) refuse("outside_hoop", "p.tool.point_outside", {}, "point");
+  // a letter of a lettering: its own S or E, as module b's markers (module k snaps it to the letter)
+  const group = o.text?.group;
+  const letter = o.text?.letter;
+  const pin = () => (group && letter ? letterPins(useStore.getState().doc, group).find((x) => x.letter === letter && x.kind === which) : undefined);
+  if (group && letter && getCommand("k.lettering.setEnds") && pin()) {
+    // module k keeps the point on the letter (the letter is sewn again with it by the text pass)
+    const at = point && snapToLetter(members(doc.objects, group), letter, point);
+    runCommand("k.lettering.setEnds", { group, letter, [which]: point });
+    return { id: o.id, name: o.name, of: "letter", lettering: group, letter, which, point: at ? at.map((v) => Math.round(v * 100) / 100) : null, automatic: point === null, ...state() };
+  }
   runCommand(which === "start" ? "b.setStart" : "b.setEnd", { id: o.id, point });
-  return { id: o.id, name: o.name, ...sewingOf(objectOf(o.id)), ...state() };
+  return { id: o.id, name: o.name, of: "object", ...sewingOf(objectOf(o.id)), ...state() };
 }
 
 export function setTies(a: Args): Record<string, unknown> {

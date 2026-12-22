@@ -240,7 +240,8 @@ input[type="range"]:focus-visible {
 
 .app {
   display: grid;
-  grid-template-rows: 32px 38px 32px minmax(0, 1fr) auto;
+  /* NOVAstitch (module m, rev 2338): + the fixed row (align, shape operations) above the context bar */
+  grid-template-rows: 32px 38px 32px 32px minmax(0, 1fr) auto;
   height: 100%;
   background: var(--bg);
 }
@@ -7392,7 +7393,7 @@ tr.on .cal-letter {
    A module's mode bar between the title bar and the context bar, and its strips fixed above and below
    the canvas (nova/core/ModeBar.tsx). Without them none of these rules applies: the window is Filum's. */
 .app.nova-with-mode-bar {
-  grid-template-rows: 32px 38px auto 32px minmax(0, 1fr) auto;
+  grid-template-rows: 32px 38px auto 32px 32px minmax(0, 1fr) auto;
 }
 .nova-mode-bar {
   min-width: 0;

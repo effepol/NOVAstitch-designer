@@ -289,6 +289,7 @@ export function cornerTypes(doc: StitchDocument, id: string): CornerType[] {
   const now = currentLines(doc, id);
   const all = [...now.cuts, ...now.rungs, ...now.laps];
   const base = isSatin(holder) ? (holder.stitch as SatinParams).cornerStyle : undefined;
+  const bare = !all.length && !splitGroupOf(doc, id);
   const list = cornersIn(rings).map(({ ring, c }) => {
     const node = nodeOf(holder, c);
     const own = node ? holder.paths[node.path]?.nodes[node.node]?.corner : undefined;
@@ -296,8 +297,9 @@ export function cornerTypes(doc: StitchDocument, id: string): CornerType[] {
     const lines = linesStyle(ring, c, now);
     let kind: CornerKind | null;
     if (field === "free") kind = "free";
-    else if (field) kind = lines === field ? field : "free";
-    else kind = lines ?? (all.some((l) => nearCorner(c, l)) ? "free" : null);
+    else if (field) kind = lines === field || (bare && field === "normal") ? field : "free";
+    // no line at all on a satin alone: the corner is sewn exactly as Normale (rev 2270), so it is Normale
+    else kind = lines ?? (all.some((l) => nearCorner(c, l)) ? "free" : bare ? "normal" : null);
     return { index: 0, ring, c, node, field, lines, kind };
   });
   list.sort((a, b) => (a.node && b.node ? a.node.path - b.node.path || a.node.node - b.node.node : 0));
@@ -369,7 +371,10 @@ export function cornerPlan(doc: StitchDocument, p: { id: string; style: CornerSt
       const m = cornerLines(t.ring, t.c, t.lines);
       return [...m.cuts, ...m.rungs, ...m.laps].some((x) => sameLine(x, l));
     });
-  const made = targets.map((t) => cornerLines(t.ring, t.c, p.style));
+  // the other corners that are Normale without their lines (a satin with none, rev 2270): their lines made too, so
+  // they are sewn as before and not by the new lines of the corner chosen
+  const bareNormal = types.filter((t) => !targets.includes(t) && t.kind === "normal" && !t.lines);
+  const made = [...targets.map((t) => cornerLines(t.ring, t.c, p.style)), ...bareNormal.map((t) => cornerLines(t.ring, t.c, "normal"))];
   return {
     cuts: [...now.cuts.filter((l) => !goes(l)), ...made.flatMap((m) => m.cuts)],
     rungs: [...now.rungs.filter((l) => !goes(l)), ...made.flatMap((m) => m.rungs)],

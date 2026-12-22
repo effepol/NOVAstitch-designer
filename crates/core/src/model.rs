@@ -15,9 +15,11 @@ pub struct Node {
     pub i: Option<[f64; 2]>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub o: Option<[f64; 2]>,
-    /// NOVAstitch (module 0, contract rev 2180–2183): the style of the satin's corner at this
-    /// node, when it differs from the satin's `cornerStyle`; "free": the corner's lines are the
-    /// user's own. Missing: the satin's style. The engine does not read it.
+    /// NOVAstitch (module 0, contract rev 2180–2183): the style of the corner at this node, when
+    /// it differs from the satin's (or the group's) `cornerStyle`; "free": the corner's lines are
+    /// the user's own. The node is the one nearest to the corner's inner vertex: on the satin, or
+    /// on the source of a «Dividi e dirigi» group (splitGroups[].source). Missing: the satin's (or
+    /// group's) style. The engine does not read it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub corner: Option<NodeCorner>,
 }

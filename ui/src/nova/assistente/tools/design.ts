@@ -32,7 +32,8 @@ export function boxOf(o: DesignObject): { x: number; y: number; w: number; h: nu
  * The sharp corners of a satin, or of the «Dividi e dirigi» group it is a piece of, as module m's «Angoli»
  * buttons see them (contract rev 2205): each with its number (from 0, the order of the shape's nodes; the
  * buttons say «Angolo 1 di N» for corner 0), the node it sits on and its type: normal, mitred, capped,
- * overlap, free (its lines are ordinary lines, «Rendi modificabile») or none (no line at it).
+ * overlap, free (its lines are ordinary lines, «Rendi modificabile») or none (its stitches follow lines away from
+ * it; a satin with no line at all is normal, rev 2270).
  */
 export function cornerList(doc: StitchDocument, id: string): { corner: number; type: string; path: number | null; node: number | null }[] {
   return cornerTypes(doc, id).map((c) => ({ corner: c.index, type: c.kind ?? "none", path: c.node?.path ?? null, node: c.node?.node ?? null }));
@@ -69,6 +70,8 @@ export function readDesign(): Record<string, unknown> {
     units: "mm",
     hoop: { name: d.hoop.name, width: d.hoop.width, height: d.hoop.height, shape: d.hoop.shape ?? "rect" },
     inside_hoop: offHoop(d).length === 0,
+    // module m's guides from the rulers (rev 2336), read only (rev 2356): x a vertical line, y a horizontal one, in mm
+    guides: (d.nova?.guides ?? []).map((g) => ({ axis: g.axis, at: Math.round(g.at * 100) / 100 })),
     threads: d.threads.map((th) => ({ id: th.id, name: th.name, color: th.color })),
     objects: d.objects.map((o) => ({
       id: o.id,

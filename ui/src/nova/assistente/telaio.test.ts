@@ -5,6 +5,7 @@
 // hoop: the box inside the hoop's rectangle but a corner out of the ellipse: off; 5 duplicate says it too;
 // 6 the 0.5 mm of slack of the export. 2 also checks that transform with move alone is taken: the schema's
 // default scale_axis made every move, rotate, mirror and skew refused through the bridge (found here).
+// 7 (rev 2356) read_design gives module m's guides (nova.guides), read only: none, then the two of the design.
 
 import { check, done } from "../core/testkit";
 import { emptyDoc, useStore } from "../../store";
@@ -71,6 +72,12 @@ async function main() {
   check((await read()).inside_hoop === true, "6 0.4 mm over: on, as the export (0.5 mm of slack)");
   S().setDoc({ ...d0, objects: [sq("s", 80.6, 10)] }, { history: false });
   check((await read()).inside_hoop === false, "  0.6 mm over: off");
+  // 7 the guides
+  check(Array.isArray((await read()).guides) && (await read()).guides.length === 0, "7 read_design: no guides, an empty list");
+  S().setDoc({ ...S().doc, nova: { ...S().doc.nova, guides: [{ axis: "x", at: 50 }, { axis: "y", at: 12.3456 }] } as never });
+  const g = (await read()).guides;
+  check(JSON.stringify(g) === '[{"axis":"x","at":50},{"axis":"y","at":12.35}]', `  the design's two guides, in mm (${JSON.stringify(g)})`);
+
   done("assistente/telaio");
 }
 void main();

@@ -12,8 +12,8 @@
 //  9 the design changed while the window was open: refused «changed», nothing applied, «Rileggi»
 // 10 no improvement (one column alone): confirmed true, changed false
 // 11 unoptimize while an optimization runs: refused «running», no window
-// 12 r's outcome (lastOptimizeOutcome, rev 2126): «worse» (one trim more): r's text, why worse, «Applica lo stesso»
-//    said; in 5 and 10 the message is r's (before → after; «non migliora nessuna voce»)
+// 12 r's outcome (lastOptimizeOutcome, rev 2126, 2251): «worse» (one trim more): left as it is, why worse, r's
+//    «Nessun miglioramento trovato» and no «Applica lo stesso» window any more; in 5 and 10 the message is r's
 
 import { check, done } from "../core/testkit";
 import type { StitchDocument } from "../../types";
@@ -147,7 +147,7 @@ void (async () => {
   const one = s().doc;
   o = res(await call(chat, yes));
   check(o?.confirmed === true && o?.changed === false && s().doc === one && !designOptimized(one) && o?.why === "same", `10 no improvement: confirmed true, changed false, why same (${JSON.stringify(o)})`);
-  check(/^Ottimizza disegno: lasciato com'è, l'ottimizzato non migliora nessuna voce\. .*«Applica lo stesso».*rileggi il disegno/.test(o?.message), `  r's text and «Applica lo stesso» said (${o?.message})`);
+  check(o?.message === "Nessun miglioramento trovato. Il disegno è rimasto com'è: l'ottimizzato non migliorava nessuna voce.", `  r's text, the why in words, no «Applica lo stesso» (${o?.message})`);
 
   // 11
   s().setDoc(doc);
@@ -172,8 +172,8 @@ void (async () => {
   };
   o = res(await call(app, yes));
   await new Promise((x) => setTimeout(x, 0));
-  check(o?.confirmed === true && o?.changed === false && o?.why === "worse" && s().doc === doc && asked12, `12 worse: left as it is, why worse, r's window asked (${JSON.stringify(o)})`);
-  check(/^Ottimizza disegno: lasciato com'è, perché peggiorerebbe .*Con l'ottimizzato: .*«Applica lo stesso»/.test(o?.message), `  r's text with the measures, «Applica lo stesso» said (${o?.message})`);
+  check(o?.confirmed === true && o?.changed === false && o?.why === "worse" && s().doc === doc && !asked12, `12 worse: left as it is, why worse, no «Applica lo stesso» window (rev 2251) (${JSON.stringify(o)})`);
+  check(/^Nessun miglioramento trovato\. .*avrebbe peggiorato/.test(o?.message) && !/Applica lo stesso/.test(o?.message), `  r's text, why worse in words (${o?.message})`);
   tamper = null;
   setAnywayOpener(null);
 

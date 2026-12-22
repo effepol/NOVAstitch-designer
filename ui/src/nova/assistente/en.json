@@ -122,6 +122,8 @@
   "p.tool.corners_not_satin": "“{name}” is not a satin: corners are those of a satin or of a «Split and direct» group.",
   "p.tool.corners_none": "“{name}” has no sharp corner: no corner to change.",
   "p.tool.corners_blocked": "With «{style}» corners a piece of “{name}” would not be a column: nothing was changed.",
+  "p.tool.corners_possible": "Here these can be used: {styles}. Ask the user which one.",
+  "p.tool.corners_none_possible": "No corner style is possible here: leave the corner as it is or make it editable (free).",
   "p.tool.corners_no_such": "“{name}” has no corner {corner}: corners go from 0 to {last}.",
   "p.tool.corners_all_free": "Every corner of “{name}” is editable by hand: to give one of them a type, give its number (corner).",
   "p.tool.corners_none_to_free": "The corners of “{name}” are all editable by hand already: nothing was changed.",
@@ -212,7 +214,9 @@
   "p.tool.optimize_changed": "Read the design again and ask the user whether to try again.",
   "p.tool.optimize_done": "Design optimised: new sewing order, one Undo step.",
   "p.tool.optimize_same": "The design stays as it is: the program showed the user why.",
+  "p.tool.optimize_left.same": "The design stayed as it is: the optimized one improved nothing.",
+  "p.tool.optimize_left.worse": "The design stayed as it is: the optimized one would have made something worse (jumps, trims or visible thread).",
+  "p.tool.optimize_left.red": "The design stayed as it is: the optimized one had a serious problem.",
   "p.tool.optimize_undo": "One Undo step.",
-  "p.tool.optimize_apply_anyway": "The design stayed as it is, but in the window the user can still choose «Apply anyway»: read the design again before going on.",
   "p.refuse.ask_user": "If the value comes from the user, do not correct it yourself: ask them which one they want."
 }
