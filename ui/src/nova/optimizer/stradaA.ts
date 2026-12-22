@@ -296,28 +296,50 @@ export function trifiloTest(tris: readonly [Vec2, Vec2, Vec2][]): (q: Vec2) => b
 const SPARSE_ROW = 0.9;
 /** Rev 2120 (0's engine, #388): the sparse satin stays this far (mm) inside each head of the column. */
 const SPARSE_IN = 0.45;
-/** Rev 2122 (Signor Poletti, strada B): the sparse satin as 0's engine sews it over column c, for the stretch the judge
- *  read from a to z: rows across the column every SPARSE_ROW from the column's start head (quota 0), only those at least
- *  SPARSE_IN inside both heads (one row in the middle when none is), from a's side to z's; every row from the rail
- *  nearest a to the other (rev 2120); under 1 mm wide, along the centre. first and last: its first and last stitch
- *  points; len: the thread it lays from a (the first stitch from a, as the metro counts it, rev 2093). */
-function sparseAsSewn(c: Sat, a: Vec2, z: Vec2): { first: Vec2; last: Vec2; len: number } {
+/** Rev 2093/2325 (0's engine, satin.rs SPARSE_MIN_WIDTH, a copy): a column narrower than this (mm, its mean width) is
+ *  sewn sparse along its centre (with one row across it, rev 2325). */
+const SPARSE_MIN_WIDTH = 1;
+/** Rev 2122 (Signor Poletti, strada B), rev 2323/2325: the sparse satin as 0's engine sews it over column c, for the
+ *  stretch the judge read from a to z (quota along the column, its start head 0; never nearer a head than SPARSE_IN):
+ *  - rows across the column every SPARSE_ROW from the start head, from a's side to z's, every row from the rail nearest a
+ *    to the other (rev 2120);
+ *  - none in the stretch: the row of that grid nearest the middle of a and z (0's sparse_one_row);
+ *  - a column narrower than SPARSE_MIN_WIDTH (its mean width, every mm): along its centre from a to z with that one row
+ *    across it in the middle (rev 2325: never without a row), from the rail a lies on (on the centre: from the first rail
+ *    going forward, the second going back).
+ *  Not modelled (rare; 0's engine, #475): the grid denser down to SPARSE_SPACING_MIN when the zigzag has stitches but no
+ *  row (seen only within a row of the end head), and the zigzag's first point on the second rail one row before.
+ *  first and last: its first and last stitch points; len: the thread it lays from a (the first stitch from a, as the
+ *  metro counts it, rev 2093). Exported for its test (rado13). */
+export function sparseAsSewn(c: Pick<Sat, "x" | "y">, a: Vec2, z: Vec2): { first: Vec2; last: Vec2; len: number } {
   const lx = plen(c.x), ly = plen(c.y), Lc = (lx + ly) / 2;
   const uOf = (q: Vec2, r: Vec2[], L: number) => { let bd = Infinity, bs = 0, acc = 0; for (let k = 1; k < r.length; k++) { const p0 = r[k - 1], p1 = r[k], dx = p1[0] - p0[0], dy = p1[1] - p0[1], l2 = dx * dx + dy * dy, sl = Math.sqrt(l2), u = l2 ? Math.max(0, Math.min(1, ((q[0] - p0[0]) * dx + (q[1] - p0[1]) * dy) / l2)) : 0, dd = Math.hypot(q[0] - p0[0] - u * dx, q[1] - p0[1] - u * dy); if (dd < bd) (bd = dd), (bs = acc + u * sl); acc += sl; } return L > 0 ? bs / L : 0; };
   const qOf = (q: Vec2) => ((uOf(q, c.x, lx) + uOf(q, c.y, ly)) / 2) * Lc;
   const qa = qOf(a), qz = qOf(z), lo = Math.max(Math.min(qa, qz), SPARSE_IN), hi = Math.min(Math.max(qa, qz), Lc - SPARSE_IN);
-  let rows: number[] = [];
-  for (let k = Math.ceil((lo - 1e-9) / SPARSE_ROW); k * SPARSE_ROW <= hi + 1e-9; k++) rows.push(k * SPARSE_ROW);
-  if (!rows.length) rows = [lo <= hi ? (lo + hi) / 2 : Lc / 2];
-  if (qa > qz) rows.reverse();
   const at = (r: Vec2[], L: number, q: number) => pointAt(r, (q / Lc) * L);
-  const near = d2(a, proj(a, c.x)) <= d2(a, proj(a, c.y)), R1 = near ? c.x : c.y, L1 = near ? lx : ly, R2 = near ? c.y : c.x, L2 = near ? ly : lx;
-  const mid = rows[Math.floor(rows.length / 2)], narrow = d2(at(R1, L1, mid), at(R2, L2, mid)) < 1;
+  const centreAt = (q: number): Vec2 => { const p = at(c.x, lx, q), o = at(c.y, ly, q); return [(p[0] + o[0]) / 2, (p[1] + o[1]) / 2]; };
+  // the mean width, every mm along the column (the engine: its rails' pairs every 1 mm)
+  let wSum = 0, wN = 0;
+  for (let q = 0; q <= Lc + 1e-9; q += 1) (wSum += d2(at(c.x, lx, q), at(c.y, ly, q))), wN++;
+  const narrow = wN > 0 && wSum / wN < SPARSE_MIN_WIDTH;
+  // the row of the SPARSE_ROW grid nearest the middle of a and z, never nearer a head than SPARSE_IN
+  const middle = () => {
+    const m = (qa + qz) / 2, ks: number[] = [];
+    for (let k = Math.ceil((SPARSE_IN - 1e-9) / SPARSE_ROW); k * SPARSE_ROW <= Lc - SPARSE_IN + 1e-9; k++) ks.push(k * SPARSE_ROW);
+    return ks.length ? ks.reduce((b, q) => (Math.abs(q - m) < Math.abs(b - m) ? q : b)) : Lc / 2;
+  };
+  let rows: number[] = [];
+  if (!narrow) for (let k = Math.ceil((lo - 1e-9) / SPARSE_ROW); k * SPARSE_ROW <= hi + 1e-9; k++) rows.push(k * SPARSE_ROW);
+  if (!rows.length) rows = [middle()];
+  if (qa > qz) rows.reverse();
+  const da = d2(a, proj(a, c.x)), db = d2(a, proj(a, c.y)), first = Math.abs(da - db) > 0.1 ? da <= db : qa <= qz;
+  const R1 = first ? c.x : c.y, L1 = first ? lx : ly, R2 = first ? c.y : c.x, L2 = first ? ly : lx;
   const pts: Vec2[] = [];
-  for (const q of rows) {
-    const p = at(R1, L1, q), o = at(R2, L2, q);
-    if (narrow) pts.push([(p[0] + o[0]) / 2, (p[1] + o[1]) / 2]); else pts.push(p, o);
-  }
+  if (narrow) {
+    // along the centre to the row, across it, along the centre on (0's sparse_on_centre, clamped inside the heads)
+    const clamp = (q: number) => (Lc > 2 * SPARSE_IN ? Math.max(SPARSE_IN, Math.min(Lc - SPARSE_IN, q)) : q), r = rows[0];
+    pts.push(centreAt(clamp(qa)), centreAt(r), at(R1, L1, r), at(R2, L2, r), centreAt(r), centreAt(clamp(qz)));
+  } else for (const q of rows) pts.push(at(R1, L1, q), at(R2, L2, q));
   return { first: pts[0], last: pts[pts.length - 1], len: d2(a, pts[0]) + plen(pts) };
 }
 /** Rev 2113: a run over a column is sparse only if its stretch along the column is at least this part of it. */
