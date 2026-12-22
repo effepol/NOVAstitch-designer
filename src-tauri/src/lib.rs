@@ -5,6 +5,10 @@
 use std::sync::Mutex;
 
 mod nova_files;
+// NOVAstitch module p (05/12): the assistant bridge
+mod nova_ponte;
+// NOVAstitch module p, phase 4 (07/12): the program's chat (models, key in the keychain)
+mod nova_chat;
 // NOVAstitch (module 0, rev 2018): the computer for the technical report
 mod nova_machine;
 
@@ -62,6 +66,10 @@ pub fn run() {
         // taskbar in sight. Without its frame (`decorations: false`) Windows does not keep
         // `maximized` from the configuration and shows it at 1440 × 900: so it starts hidden,
         // is maximized here and only then shown.
+        // NOVAstitch (module 0, 17/12): the ONLY .setup() of the Builder. Tauri keeps just the last
+        // .setup() given, so a second one would leave the window hidden (build 0.7.0-ottimizza.2):
+        // the window is shown first, then module p's assistant bridge starts (05/12: it keeps its
+        // state and closes with the window); the window is shown even when the bridge fails.
         .setup(|app| {
             use tauri::Manager;
             if let Some(w) = app.get_webview_window("main") {
@@ -69,11 +77,13 @@ pub fn run() {
                 let _ = w.show();
                 let _ = w.set_focus();
             }
-            Ok(())
+            nova_ponte::init(app)
         })
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_opener::init())
+        // NOVAstitch module p, phase 4 (07/12): the chat's HTTP client
+        .manage(nova_chat::state())
         .invoke_handler(tauri::generate_handler![
             startup_files,
             nova_files::nova_project_write,
@@ -81,6 +91,17 @@ pub fn run() {
             nova_files::nova_project_rename,
             nova_files::nova_project_remove,
             nova_files::nova_project_list,
+            nova_files::nova_project_write_new,
+            nova_ponte::nova_ponte_start,
+            nova_ponte::nova_ponte_stop,
+            nova_ponte::nova_ponte_reply,
+            nova_ponte::nova_ponte_cli_path,
+            nova_chat::nova_chat_key_has,
+            nova_chat::nova_chat_key_set,
+            nova_chat::nova_chat_key_forget,
+            nova_chat::nova_chat_models,
+            nova_chat::nova_chat_try,
+            nova_chat::nova_chat_turn,
             nova_machine::nova_machine_info
         ])
         .build(tauri::generate_context!())

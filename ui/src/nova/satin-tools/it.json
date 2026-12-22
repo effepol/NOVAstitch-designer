@@ -121,5 +121,7 @@
   "m.riga.move_x": "X",
   "m.riga.move_y": "Y",
   "m.riga.mm": "mm",
-  "m.pref.optimize": "Ottimizza"
+  "m.pref.optimize": "Ottimizza",
+  "m.importSvg.filter": "Disegno SVG",
+  "m.importSvg.cancelled": "Importazione SVG annullata"
 }

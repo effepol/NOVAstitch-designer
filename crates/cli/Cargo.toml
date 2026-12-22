@@ -12,3 +12,5 @@ path = "src/main.rs"
 [dependencies]
 filum-core.workspace = true
 serde_json.workspace = true
+# NOVAstitch module p (05/12): `novastitch mcp` (src/mcp.rs)
+nova-ponte = { path = "../nova-ponte" }

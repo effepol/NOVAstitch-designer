@@ -1,12 +1,14 @@
 // Module n (varieties): the library of stitch varieties and the changes they
 // make to an object. A variety is a pattern of the tatami rows or of the split
 // satin stitches (contract, module n): lengths used in turn and shifts from
-// row to row. The library is a folder, one JSON file per variety: those in the
-// program (library/*.json) and the user's own (the folder «varieta/» in the
-// app's data, desktop only). A file that is not valid is skipped, no error.
+// row to row. Those in the program are base presets (module q,
+// nova/base-presets/varieta.nsd); the user's own are a folder, one JSON file per
+// variety («varieta/» in the app's data, desktop only). A file that is not
+// valid is skipped, no error.
 // «Normale» takes the fields away; «Casuale» and «Bisatin» are switches.
 // Density, compensation and underlay are the preset's, never touched here.
 
+import { listVarieties } from "../base-presets/base";
 import type { DesignObject, StitchDocument, StitchParams } from "../../types";
 
 export type VarietyKind = "tatami" | "satin";
@@ -22,9 +24,6 @@ export interface Variety {
 
 // ---- provisional values: to check at the first stitch-out (Signor Poletti, 26/11)
 
-/** Lungo-corto: 4.0 / 2.0 mm, shifts 0, ⅓, ⅔. PROVISIONAL: the files in library/ hold the same values. */
-export const LONG_SHORT_LENGTHS = [4.0, 2.0];
-export const LONG_SHORT_OFFSETS = [0, 0.333333, 0.666667];
 /** Casuale: lengths 2.5–4.5 mm, shifts 0–1. PROVISIONAL. */
 export const RANDOM_LENGTHS: [number, number] = [2.5, 4.5];
 export const RANDOM_OFFSETS: [number, number] = [0, 1];
@@ -118,23 +117,43 @@ export function parseVariety(json: string): Variety | null {
   return { id: o.id, name: { it: name.it as string, en: name.en as string }, type: o.type, values: values as Record<string, number[] | number> };
 }
 
-/** The varieties of the program and of the user (file name → text); invalid files and repeated ids are skipped. */
-export function loadVarieties(shipped: Record<string, string>, user: Record<string, string> = {}): Variety[] {
-  const out: Variety[] = [];
-  const add = (files: Record<string, string>, isUser: boolean) => {
-    for (const name of Object.keys(files).sort()) {
-      if (!name.toLowerCase().endsWith(".json")) continue;
-      const v = parseVariety(files[name]);
-      if (!v) {
-        console.warn(`nova: variety file skipped (not valid): ${name}`);
-        continue;
-      }
-      if (out.some((x) => x.id === v.id)) continue;
-      out.push(isUser ? { ...v, user: true } : v);
+// NOVAstitch (module q, data, Architect): the program's own come from the base presets; the values are only there
+type BaseList = typeof listVarieties;
+/** The preset's stitch → this module's kind. Another stitch is not taken for a tatami: the preset is skipped, as a file that is not valid. */
+const KIND_OF_DATA: Record<string, VarietyKind> = { fill: "tatami", satin: "satin" };
+const ofKnownKind = (from: BaseList): BaseList =>
+  from.filter(({ preset }) => {
+    const { type } = preset.data;
+    const known = typeof type === "string" && Object.hasOwn(KIND_OF_DATA, type) && (preset.data[CARVE_KEY] === undefined || type === "fill");
+    if (!known) console.warn(`nova: variety preset skipped (stitch type not known: ${String(type)}): ${preset.id}`);
+    return known;
+  });
+
+/** The program's varieties (the carvings, base presets too, are entries of their own: Panel.tsx). */
+export const baseVarieties = (from: BaseList = listVarieties): Variety[] =>
+  ofKnownKind(from)
+    .filter(({ preset }) => preset.data[CARVE_KEY] === undefined)
+    .map(({ end, preset }) => {
+      const { type, ...values } = structuredClone(preset.data) as { type: string } & Variety["values"];
+      return { id: end, name: { it: preset.name, en: preset.names?.en ?? preset.name }, type: KIND_OF_DATA[type], values };
+    });
+
+/** The carvings of the base presets, in the list's order. */
+export const baseCarvings = (from: BaseList = listVarieties): Carving[] => ofKnownKind(from).map(({ preset }) => preset.data[CARVE_KEY]).filter((c): c is Carving => (CARVINGS as readonly unknown[]).includes(c));
+
+/** The program's varieties, then the user's files (file name → text); invalid files and repeated ids are skipped. */
+export function loadVarieties(shipped: readonly Variety[], user: Record<string, string> = {}): Variety[] {
+  const out: Variety[] = [...shipped];
+  for (const name of Object.keys(user).sort()) {
+    if (!name.toLowerCase().endsWith(".json")) continue;
+    const v = parseVariety(user[name]);
+    if (!v) {
+      console.warn(`nova: variety file skipped (not valid): ${name}`);
+      continue;
     }
-  };
-  add(shipped, false);
-  add(user, true);
+    if (out.some((x) => x.id === v.id)) continue;
+    out.push({ ...v, user: true });
+  }
   return out;
 }
 
@@ -230,7 +249,9 @@ export function patchObject(o: DesignObject, patch: Patch): DesignObject {
   if (!changed.length) return o;
   const had = o.nova?.edited ?? [];
   const add = changed.map((k) => `stitch.${k}`).filter((n) => !had.includes(n));
-  return { ...o, stitch: st as unknown as StitchParams, nova: { ...o.nova, edited: [...had, ...add] } };
+  // NOVAstitch (module q, data, Architect): another choice of variety takes the record of the preset away (SPEC §15)
+  const { varietyPreset: _preset, ...nova } = (o.nova ?? {}) as NonNullable<DesignObject["nova"]> & { varietyPreset?: unknown };
+  return { ...o, stitch: st as unknown as StitchParams, nova: { ...nova, edited: [...had, ...add] } };
 }
 
 export interface SetParams {

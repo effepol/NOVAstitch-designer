@@ -235,6 +235,19 @@ fn linked_ends(doc: &Document, i: usize, obj: &Object, before: Option<&Object>, 
         doc.objects.iter().skip(i + 1).find(|o| o.visible).filter(|next| joins(obj, next)).and_then(|next| {
             // where the next object may start: its S; a satin's ends; a path's ends (any node of a closed one)
             let starts: Vec<Point> = match (next.start, &next.stitch) {
+                // NOVAstitch (module 0, contract rev 2326, point c, with r): a visit (`span`) begins at its
+                // own first stitch, as it is sewn, wherever its S: not at a head of the column
+                // Only a visit of the same column (b's bench, #496: a visit of another column begins where
+                // the two columns meet, on the cover just sewn: the step to it crossed that cover)
+                (_, StitchParams::Satin(q)) if same_column_visit(obj, next) => next
+                    .span
+                    .as_ref()
+                    .and_then(|sp| crate::stitches::satin::visit_ends(&next.paths, q, &sewn_profile(doc, next), Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay))
+                    // NOVAstitch (module 0, contract rev 2326 point c, Architect 22/12): also its first
+                    // stitch turned, when it may turn (`satin_span_entered` turns it for this entry)
+                    .map(|e| if e.can_turn && next.start.is_none() && next.end.is_none() { vec![e.as_is, e.turned] } else { vec![e.as_is] })
+                    .or_else(|| next.span.map(|sp| vec![Point::from_arr(sp.from)]))
+                    .unwrap_or_default(),
                 (Some(s), _) => vec![Point::from_arr(s)],
                 (None, StitchParams::Satin(q)) => crate::stitches::satin::column_ends(&next.paths, q).map(|(a, b)| vec![a, b]).unwrap_or_default(),
                 _ => next
@@ -247,10 +260,14 @@ fn linked_ends(doc: &Document, i: usize, obj: &Object, before: Option<&Object>, 
                     })
                     .unwrap_or_default(),
             };
+            // NOVAstitch (module 0, contract rev 2326 point c, Architect 22/12): a visit before a visit (both
+            // on the column): the start nearest where this one's cover ends (turned for its entry as
+            // `satin_span_entered` turns it), not the nearest the column (both are on it)
+            let last = same_column_visit(obj, next).then(|| visit_last(doc, obj, entry)).flatten();
             // the one nearest the column, on the column
             let on = starts
                 .into_iter()
-                .filter_map(|s| crate::stitches::satin::onto_column(&obj.paths, p, s).map(|on| (on.dist(s), on, s)))
+                .filter_map(|s| crate::stitches::satin::onto_column(&obj.paths, p, s).map(|on| (last.map_or(on.dist(s), |l| l.dist(s)), on, s)))
                 .min_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
             // NOVAstitch (module 0, contract rev 1908–1911): a visit ends on its last row towards
             // where the next one leaves, on whichever side of the column that is: the point itself
@@ -260,11 +277,78 @@ fn linked_ends(doc: &Document, i: usize, obj: &Object, before: Option<&Object>, 
     (entry.is_some() || exit.is_some()).then_some((entry, exit))
 }
 
+/// NOVAstitch (module 0, contract rev 2326 point c): `next` is a visit (not sparse) of the column `obj`
+/// is a visit of.
+fn same_column_visit(obj: &Object, next: &Object) -> bool {
+    next.span.is_some_and(|sp| !sp.sparse) && obj.visit_of.is_some() && next.visit_of == obj.visit_of
+}
+
+/// NOVAstitch (module 0, contract rev 2326 point c, Architect 22/12): where the visit `obj` ends its
+/// cover, as it is or turned for `entry` (the rule of `satin_span_entered`, without its check on the
+/// exit, which is what this finds). `None`: not a satin visit, or sparse.
+fn visit_last(doc: &Document, obj: &Object, entry: Option<Point>) -> Option<Point> {
+    let (StitchParams::Satin(p), Some(sp)) = (&obj.stitch, &obj.span) else { return None };
+    if sp.sparse {
+        return None;
+    }
+    let e = crate::stitches::satin::visit_ends(&obj.paths, p, &sewn_profile(doc, obj), Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay)?;
+    let width = e.as_is.dist(e.turned);
+    let turns = e.can_turn && entry.is_some_and(|en| en.dist(e.turned) < en.dist(e.as_is) && en.dist(e.turned) < crate::stitches::satin::ENTRY_TURN * width);
+    if turns { e.last_turned } else { e.last_as_is }
+}
+
+/// NOVAstitch (module 0, contract rev 2326 point c, r 22/12): the last point of the visit `id` as the plan
+/// sews it for the thread arriving at `entry` and leaving for `exit` (each `None`: no join there), as
+/// `stitches::generate_linked` does: begun on the rail the thread comes from (`satin_span_entered`), then
+/// ended on its last row towards the exit (`end_on_last_row`). The step from there to `exit` is the
+/// plan's connection. `None`: not a satin visit, sparse, or nothing sewn.
+pub fn visit_end(doc: &Document, id: &str, entry: Option<Point>, exit: Option<Point>) -> Option<Point> {
+    use crate::stitches::satin;
+    let obj = doc.objects.iter().find(|o| o.id == id)?;
+    let (StitchParams::Satin(p), Some(sp)) = (&obj.stitch, &obj.span) else { return None };
+    if sp.sparse {
+        return None;
+    }
+    let profile = sewn_profile(doc, obj);
+    let (from, to) = (Point::from_arr(sp.from), Point::from_arr(sp.to));
+    let entered = entry.filter(|_| obj.start.is_none() && obj.end.is_none()).and_then(|en| satin::satin_span_entered(&obj.paths, p, &profile, from, to, sp.underlay, en, exit));
+    let mut run = entered.or_else(|| satin::satin_span(&obj.paths, p, &profile, from, to, sp.underlay, false))?;
+    if let Some(e) = exit {
+        satin::end_on_last_row(&mut run, e, p);
+    }
+    run.last().map(|q| q.0)
+}
+
 /// Stitch types that start where they are told (running, satins, fills).
 fn starts_near(st: &StitchParams) -> bool {
     // NOVAstitch (module 0, Architect after PR B, 16/12): the layered 3D too, so it begins at the
     // head nearest the thread (`layered3d::layered_from`)
     matches!(st, StitchParams::Running(_) | StitchParams::Satin(_) | StitchParams::Fill(_) | StitchParams::Layered3d(_))
+}
+
+/// NOVAstitch (module 0, contract rev 2326 point c): the fabric profile an object is sewn with (as
+/// `runs_linked`: the fabric, the thread's weight, knockdown).
+fn sewn_profile(doc: &Document, obj: &Object) -> crate::model::FabricProfile {
+    let weight = doc.thread(&obj.thread).and_then(|t| t.weight).unwrap_or(doc.options.thread_weight);
+    let mut profile = doc.fabric.profile();
+    profile.density_scale *= thread_density_scale(weight);
+    profile.knockdown = doc.options.knockdown;
+    profile
+}
+
+/// NOVAstitch (module 0, contract rev 2326 point c, with r): the ends of the visit `id` as it is sewn
+/// (`satin::visit_ends`), for r's judge (wasm `visitStarts`). `None`: no such object, not a satin
+/// visit, a sparse copy (`span.sparse`, sewn by its own rules), or nothing sewn. `can_turn` is also
+/// false with the user's S or E, which the engine never turns.
+pub fn visit_ends(doc: &Document, id: &str) -> Option<crate::stitches::satin::VisitEnds> {
+    let obj = doc.objects.iter().find(|o| o.id == id)?;
+    let (StitchParams::Satin(p), Some(sp)) = (&obj.stitch, &obj.span) else { return None };
+    if sp.sparse {
+        return None;
+    }
+    let mut ends = crate::stitches::satin::visit_ends(&obj.paths, p, &sewn_profile(doc, obj), Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay)?;
+    ends.can_turn &= obj.start.is_none() && obj.end.is_none();
+    Some(ends)
 }
 
 /// The knockdown's thread: its colour, else the fabric's (a light neutral).

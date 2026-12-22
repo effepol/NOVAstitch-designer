@@ -25,7 +25,8 @@ const SNAP = 6;
 export function snapNow(): SnapOn {
   const s = now();
   const k = snapOn();
-  return { guides: k.guides, nodes: s.prefs.snapPoints, grid: k.grid, objects: s.smartGuides, hoop: k.hoop };
+  // hidden guides do not snap (w, rev 2351)
+  return { guides: k.guides && k.show, nodes: s.prefs.snapPoints, grid: k.grid, objects: s.smartGuides, hoop: k.hoop };
 }
 
 const gridNow = () => {
