@@ -18,9 +18,17 @@ use crate::stitches::{self, Run};
 /// Caches generated runs keyed by a hash of the object's geometry + params +
 /// fabric + thread weight.
 // NOVAstitch (module 0, contract rev 2050): no clipped shapes any more, every object is sewn whole
-#[derive(Default)]
 pub struct Engine {
     cache: HashMap<u64, Vec<Run>>,
+    /// NOVAstitch (module 0, contract rev 1951, 2294): the fills' cover margin (mm), the design's
+    /// `nova.optimizer.fillMargin` (`model::fill_margin_of`), which the engine does not read itself.
+    cover_margin: f64,
+}
+
+impl Default for Engine {
+    fn default() -> Engine {
+        Engine { cache: HashMap::new(), cover_margin: crate::model::COVER_MARGIN_BASE }
+    }
 }
 
 fn key(json: &str, fabric: Fabric, weight: u32) -> u64 {
@@ -34,6 +42,12 @@ fn key(json: &str, fabric: Fabric, weight: u32) -> u64 {
 impl Engine {
     pub fn new() -> Engine {
         Engine::default()
+    }
+
+    /// NOVAstitch (module 0, contract rev 1951, 2294): the fills' cover margin of the design sewn next
+    /// (mm; its `nova.optimizer.fillMargin`, `model::fill_margin_of`). Below 0 or not a number: 1 mm.
+    pub fn set_cover_margin(&mut self, mm: f64) {
+        self.cover_margin = if mm.is_finite() && mm >= 0.0 { mm } else { crate::model::COVER_MARGIN_BASE };
     }
 
     /// Runs of an object on the design's fabric, with its thread's weight
@@ -65,13 +79,14 @@ impl Engine {
             }
         };
         let knockdown = doc.options.knockdown;
-        let k = key(&json, fabric, weight) ^ (knockdown as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+        let k = key(&json, fabric, weight) ^ (knockdown as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ self.cover_margin.to_bits().rotate_left(17);
         if let Some(r) = self.cache.get(&k) {
             return r.clone();
         }
         let mut profile = fabric.profile();
         profile.density_scale *= thread_density_scale(weight);
         profile.knockdown = knockdown;
+        profile.cover_margin = self.cover_margin;
         let r = match ends {
             Some((entry, exit, from)) => stitches::generate_linked(obj, &profile, near, entry, exit, from),
             None => stitches::generate_with(obj, &profile, near),
