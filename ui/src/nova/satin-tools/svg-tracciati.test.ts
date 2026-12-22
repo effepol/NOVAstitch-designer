@@ -8,7 +8,8 @@
 //   st.3 a fill with an outline: two tracciati, as today;
 //   st.4 lettering: tracciati without the text (fill glyphs as they are, a satin glyph as its area);
 //   st.5 no minimum jump left: the question at import is not asked;
-//   st.6 the hook in lib/actions.ts: after the import steps, only for an SVG not digitized.
+//   st.6 the hook in lib/actions.ts: after the import steps, only for an SVG not digitized;
+//   st.7 saved and opened again (.nsd): still tracciati, the suggested stitch kept (object.nova, not in the engine).
 
 import { check, done } from "../core/testkit";
 import { readFileSync } from "node:fs";
@@ -17,6 +18,8 @@ import { importSvg, initSync } from "../../wasm/pkg/filum_wasm";
 import type { DesignObject, StitchDocument } from "../../types";
 import { minJumpSummary } from "../core/importMinJump";
 import { asTracciati, isDigitizedSvg } from "./svgTracciati";
+import { nsdBytes } from "../format/serialize";
+import { readProject } from "../format/read";
 
 initSync({ module: readFileSync(path.join(process.cwd(), "src", "wasm", "pkg", "filum_wasm_bg.wasm")) });
 
@@ -68,5 +71,9 @@ const actions = readFileSync("src/lib/actions.ts", "utf8");
 const svgBranch = actions.slice(actions.indexOf('} else if (ext === "svg") {'), actions.indexOf('} else if (ext === "filum"'));
 const iSteps = svgBranch.indexOf("runImportSteps("), iHook = svgBranch.indexOf("asTracciati("), iJump = svgBranch.indexOf("askImportMinJump(");
 check(iSteps > 0 && iHook > iSteps && iJump > iHook && /isDigitizedSvg\(/.test(svgBranch.slice(iSteps, iJump)) && /NOVAstitch \(module m, rev 2342\)/.test(svgBranch), "st.6 the hook: after the import steps, before the minimum jump, only for an SVG not digitized (marked)");
+
+// st.7
+const back = readProject("prova.nsd", nsdBytes({ ...doc, objects: after })).doc.objects;
+check(back.length === after.length && back.every((o, i) => o.stitch.type === "none" && JSON.stringify(o.nova?.suggested) === JSON.stringify(after[i].nova?.suggested)), `st.7 saved and opened again: tracciati, suggested kept (${back.map((o) => o.nova?.suggested?.type ?? "∅").join(" ")})`);
 
 done("import SVG come tracciati");
