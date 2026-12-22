@@ -30,9 +30,11 @@ const plain = `<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="100
   <path id="largo" d="M 10 80 L 80 80" fill="none" stroke="#00aa00" stroke-width="4"/>
   <circle id="tondo" cx="70" cy="25" r="10" fill="#ffcc00" stroke="#000000" stroke-width="0.5"/>
 </svg>`;
-const ink = plain.replace('<svg xmlns="http://www.w3.org/2000/svg"', '<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkstitch="http://inkstitch.org/namespace"');
+const declared = plain.replace('<svg xmlns="http://www.w3.org/2000/svg"', '<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkstitch="http://inkstitch.org/namespace"');
+const ink = declared.replace('<rect id="quadro"', '<rect inkstitch:fill_method="tatami_fill" id="quadro"');
 const ours = plain.replace('<rect id="quadro"', '<rect filum:params="{}" id="quadro"');
 check(!isDigitizedSvg(plain) && isDigitizedSvg(ink) && isDigitizedSvg(ours), "st.1 a plain SVG is not digitized; Ink/Stitch's and ours are");
+check(!isDigitizedSvg(declared), "st.1 Inkscape with the Ink/Stitch extension, its namespace but no stitches: not digitized (decisore, rev 2344)");
 
 // st.2
 const doc = (JSON.parse(importSvg(plain)) as { document: StitchDocument }).document;
