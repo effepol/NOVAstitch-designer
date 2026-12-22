@@ -23,7 +23,7 @@ import { canonical } from "../preset-files/identity";
 import type { Data } from "../preset-files/types";
 import { install as installPresets } from "../preset-creator/install";
 import { myPresets } from "../preset-creator/mine";
-import { setPresetStore } from "../preset-creator/store";
+import { presetFolder, setPresetStore } from "../preset-creator/store";
 import { design, planOf, thread } from "../worksheet/testkit";
 import { APPLY_HOOP, applyHoop } from "./apply";
 import { tryHoop, triedHoop } from "./canvas";
@@ -31,7 +31,8 @@ import { installFrameCreator } from "./install";
 import { cornerIssues } from "./issues";
 import { dataOfDesign, fitOf, hoopOfData, inside, kindOfData, radiusOf, sameArea, withField, type FullHoop } from "./model";
 import { FrameCreatorPanel, HoopDrawing } from "./Panel";
-import { hoopSession as s, rename, startCopy, startFromDesign, startNew } from "./session";
+import type { Preset } from "../preset-files/types";
+import { editMyHoop, hoopSession as s, rename, startCopy, startFromDesign, startNew } from "./session";
 import it from "./it.json";
 import en from "./en.json";
 
@@ -145,6 +146,10 @@ async function run() {
   s.go("open");
   hoopEditor()!.editHoop(id);
   check(s.get().draft?.id === id && !!s.get().saved, "«Edit hoop» on a preset opens it here");
+  const variety: Preset = { type: "variety", id: "44444444-4444-4444-8444-444444444444", rev: 1, name: "Non un telaio", data: { type: "fill", lengthPattern: [4, 2], offsetPattern: [0, 0.5] } };
+  await (await presetFolder()).install(variety);
+  check(myPresets("variety").length === 1 && editMyHoop(variety.id) === false && s.get().draft?.id === id, "a preset that is not a hoop is not opened here");
+  await (await presetFolder()).remove(variety.id);
 
   // ---- copies, and what is said
   startCopy(baseOf("hoop")[0]);

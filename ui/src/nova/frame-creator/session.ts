@@ -25,7 +25,7 @@ export const startFromDesign = (): void => hoopSession.leave(() => hoopSession.s
 /** «Edit hoop» on one of the person's presets. */
 export function editMyHoop(id: string): boolean {
   const p = myPreset(id);
-  if (!p) return false;
+  if (p?.type !== "hoop") return false;
   openFrameCreator();
   if (hoopSession.get().draft?.id !== id) hoopSession.leave(() => hoopSession.start(p, true));
   return true;

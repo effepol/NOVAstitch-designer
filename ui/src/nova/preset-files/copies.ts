@@ -13,11 +13,14 @@ export function setPresetSource(list: () => readonly Preset[], base: (id: string
   return () => void ([person, isBase] = [() => [], () => false]);
 }
 
-/** Every reference to a preset in the design: id → revision, when it says one. */
-export function presetRefs(doc: StitchDocument): Map<string, number | undefined> {
-  const out = new Map<string, number | undefined>();
+/** Every reference to a preset in the design: id → the revisions named (none: a hoop chosen before hoops were presets). */
+export function presetRefs(doc: StitchDocument): Map<string, Set<number>> {
+  const out = new Map<string, Set<number>>();
   const add = (r: unknown) => {
-    if (isObj(r) && typeof r.id === "string" && !out.has(r.id)) out.set(r.id, typeof r.rev === "number" ? r.rev : undefined);
+    if (!isObj(r) || typeof r.id !== "string") return;
+    const revs = out.get(r.id) ?? new Set<number>();
+    if (typeof r.rev === "number") revs.add(r.rev);
+    out.set(r.id, revs);
   };
   const nova = (doc.nova ?? {}) as Data;
   add(nova.hoopRef);
@@ -32,16 +35,20 @@ export function presetRefs(doc: StitchDocument): Map<string, number | undefined>
   return out;
 }
 
-/** The design with the copies it needs; the same object when its list is right already. */
+/**
+ * The design with the copies it needs; the same object when its list is right
+ * already. Only the revision the design names is copied, never another one
+ * (module 0, B2): without it there is no copy, and the values in the design are
+ * the truth all the same. Ids are unique, so one copy when two are named.
+ */
 export function withPresetCopies(doc: StitchDocument): StitchDocument {
   const old = (doc as { presets?: unknown }).presets;
   const inside = Array.isArray(old) ? (old as Preset[]) : [];
   const next: Preset[] = [];
-  for (const [id, rev] of presetRefs(doc)) {
+  for (const [id, revs] of presetRefs(doc)) {
     if (isBase(id)) continue;
-    // the design's own first; the person's when that is the revision the design says
-    const found = [...inside, ...person()].filter((p) => isObj(p) && p.id === id);
-    const p = found.find((x) => x.rev === rev) ?? found[0];
+    // the design's own first; with no revision named, only that
+    const p = [...inside, ...(revs.size ? person() : [])].find((x) => isObj(x) && x.id === id && (!revs.size || revs.has(x.rev)));
     if (p) next.push(p);
   }
   if (old === undefined ? !next.length : Array.isArray(old) && next.length > 0 && next.length === old.length && next.every((p, i) => p === old[i])) return doc;
