@@ -105,13 +105,16 @@ const cases: { name: string; satins: DesignObject[]; fills?: DesignObject[]; joi
 // sparse on a better best (empty 22.93 → 22.45 mm) (were comb efd75989:72841 off, c96c5399:50901 on); the others stay
 // With #413 (the judge divides a passage with the written passage length) under it, comb on keeps the same walk: one
 // sparse piece of T2 ends 0.001 mm away (15.33288 → 15.33302), sight 1.19923 → 1.19820 mm (was c02b4b36:43867 on)
+// Rev 2368 (Signor Poletti, module r): the joint stitch between two visits of the same column, over the satin already
+// sewn, allowed up to VISIT_JOIN_OVER_SEWN (3 mm): comb changes, a better best with the same trim and no piece over not
+// allowed (empty 22.93 → 22.45 mm off, 22.45 → 20.58 mm on; were comb 37e7b94c:87699 off, 8e344b95:43867 on); the others stay
 const BEFORE: Record<string, string | { off: string; on: string }> = {
   L: "4747e7a3:2349",
   knot: "5bf156e7:11501",
   ring: "bab51113:11221",
   fillhub: "25677d54:2522",
   barbell: "21ed60f8:9708",
-  comb: { off: "37e7b94c:87699", on: "8e344b95:43867" },
+  comb: { off: "8194fd10:28948", on: "0a6dd104:28856" },
 };
 
 const print = (globalThis as unknown as { process?: { env: Record<string, string | undefined> } }).process?.env.STRADA_A_FP;
