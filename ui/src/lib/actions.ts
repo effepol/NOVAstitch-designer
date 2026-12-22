@@ -7,7 +7,7 @@ import { t, tn } from "../nova/i18n/filum";
 import { engine, type SvgText } from "../engine/client";
 import { machineById, presetById } from "./machines";
 import { conjugate, makeClone } from "./clones";
-import { emptyDoc, useStore, withAddedObjects } from "../store"; // NOVAstitch (module m, rev 2357): withAddedObjects
+import { emptyDoc, useStore, withObjectsAdded } from "../store"; // NOVAstitch (module m, rev 2357): withObjectsAdded (module 0)
 import type { DesignObject, ExportOptions, StitchDocument } from "../types";
 import { objectBounds, transformObject, translateMat, unionBoxes, uid } from "./geometry";
 import { dec, enc, isTauri, openFile, saveFile } from "./platform";
@@ -180,7 +180,7 @@ export function mergeImported(current: StitchDocument, doc: StitchDocument): { d
     // a clone moved with its original keeps its place relative to it
     return o.clone ? { ...t, clone: { ...conjugate(o.clone, m), of: fresh.ids.get(o.clone.of) ?? o.clone.of } } : t;
   });
-  return { doc: withAddedObjects(current, objs, doc.threads, fresh.parents, fresh.names), ids: objs.map((o) => o.id) };
+  return { doc: withObjectsAdded(current, objs, doc.threads, fresh.parents, fresh.names), ids: objs.map((o) => o.id) };
 }
 
 /** NOVAstitch (module m, rev 2357): the file window, as File ▸ Open and Import use it (a file that can't be read says so). */
