@@ -38,6 +38,13 @@ check(presetById("brother-m380d")!.values.spm === 400, "M380D: 400 spm embroider
 const prof = machineById("brother-pr10");
 check(pickFrame(prof, { width: 120, height: 50 })?.name === "Large 18 × 13 cm", "flat designs get a flat frame, not the cap frame");
 check(pickFrame(prof, { width: 350, height: 350 })?.name === "Jumbo frame 36 × 36 cm", "a special frame when only it fits");
+// NOVAstitch (module q): the machine lists and the hoop list agree on which hoops are oval
+const ovalName = (n: string) => /\boval\b|Ø/i.test(n);
+const wrongShape = [...HOOPS, ...MACHINES.flatMap((m) => m.frames)].filter((h) => ovalName(h.name) && h.shape !== "oval").map((h) => h.name);
+check(wrongShape.length === 0, `every hoop called oval has the oval's shape${wrongShape.length ? `: not ${wrongShape.join(", ")}` : ""}`);
+const bernina = machineById("bernina-7");
+check(pickFrame(bernina, { width: 60, height: 40 })?.name === "Medium 100 × 130 mm", "Bernina: a 60 × 40 mm rectangle does not fit the small oval");
+check(pickFrame(bernina, { width: 140, height: 250 })?.name === "Midi 165 × 265 mm", "Bernina: a 140 × 250 mm rectangle does not fit the large oval");
 const round = { name: "Ø100", width: 100, height: 100, shape: "oval" };
 check(areaFits(round, 80, 80, (w) => 40 / (w / 2)) && !areaFits(round, 80, 80), "round frames: by the stitches, else by the corners");
 

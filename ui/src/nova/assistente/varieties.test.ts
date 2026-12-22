@@ -4,8 +4,6 @@
 // with no variety, a variety of the other kind and locked objects are refused and change nothing.
 
 import { check, done } from "../core/testkit";
-import { readdirSync, readFileSync } from "node:fs";
-import path from "node:path";
 import { emptyDoc, useStore } from "../../store";
 import { defaultStitch } from "../../lib/geometry";
 import type { StitchDocument } from "../../types";
@@ -20,9 +18,8 @@ import { installTools } from "./install";
 
 async function main() {
   setLanguage("it");
-  const libDir = path.resolve(process.cwd(), "src/nova/varieties/library");
-  const shipped = Object.fromEntries(readdirSync(libDir).filter((f) => f.endsWith(".json")).map((f) => [f, readFileSync(path.join(libDir, f), "utf8")]));
-  setSources(shipped, null);
+  // NOVAstitch (module q, data, Architect): the program's varieties are base presets, no longer given here
+  setSources(null);
   await reloadVarieties();
   installFilumCommands();
   installVarieties();
