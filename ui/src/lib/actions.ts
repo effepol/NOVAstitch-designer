@@ -119,8 +119,9 @@ async function handleBytes(name: string, path: string | null, bytes: Uint8Array,
       doc = await withSvgTexts(r.document, r.texts ?? []);
       // NOVAstitch (03/12): the import steps the modules register (nova/core/registry); none: as before
       doc = { ...doc, objects: runImportSteps(doc.objects, { format: "svg", doc }) };
-      // NOVAstitch (module m, rev 2342): an SVG not already digitized (Ink/Stitch's, ours) comes in as tracciati to
-      // digitize, without stitches; no minimum jump is left, so the question below is not asked
+      // NOVAstitch (module m, rev 2342, 2347): the elements not already digitized (no inkstitch:/filum:/embroider_
+      // attributes) come in as tracciati to digitize, without stitches; with no minimum jump left the question below
+      // is not asked
       doc = tracciatiOf(doc, text);
       // NOVAstitch (rev 1988 point 7): a minimum jump from the file: «Align with the design's values?» first,
       // so that «Align» is one step with the import; the design is this one, or the file's when it opens as new
