@@ -7,9 +7,9 @@
 // - a.4 a worker that fails: nothing applied, an error message;
 // «mai peggio di oggi» (rev 1970):
 // - a.5 exact parity (one column alone): left as it is, no Undo step, the message says so;
-// - a.6 one trim more (the worker's answer altered): left as it is, why in the message; «Applica lo stesso» applies
-//   strada A's design as one Undo step;
-// - a.7 a red: left as it is, «Applica lo stesso» not offered.
+// - a.6 one trim more (the worker's answer altered): left as it is, no Undo step; rev 2251: the user reads «Nessun
+//   miglioramento trovato», not why (only in the technical report); no «Applica lo stesso»;
+// - a.7 a red: the same, «Nessun miglioramento trovato», no word of the red.
 // technical report (rev 2018–2019):
 // - a.8 one report in each case (applied, left as it is, red), none when the worker fails; 0's names, r's numbers.
 
@@ -20,7 +20,7 @@ import { satin } from "../font-creator/fontkit";
 import { replaceAction } from "../core/actionReplacement";
 import { StitchEngine } from "../../wasm/pkg/filum_wasm";
 import { stradaAAnswer, type StradaAEngine } from "./stradaAEngine";
-import { applyAnyway, canApplyAnyway, install } from "./install";
+import { install } from "./install";
 import { neverWorse } from "./maiPeggio";
 import { setTechReportOpener, type NovaTechReport } from "../core/techReport";
 
@@ -91,10 +91,7 @@ void (async () => {
   await replaceAction("optimizeOrder");
   const said6 = toasts.map((x) => x.text).join(" | ");
   const kept6 = useStore.getState().doc === two && useStore.getState().past.length === past6;
-  const offered = canApplyAnyway();
-  const applied = applyAnyway();
-  const now6 = useStore.getState().doc;
-  check(kept6 && /(com'è|as it is)/.test(said6) && /(rasafili|trims)/.test(said6) && offered && applied && now6 !== two && now6.objects.some((o) => (o as { visitOf?: string }).visitOf) && useStore.getState().past.length === past6 + 1, `a.6 one trim more: left as it is (${said6}); «Applica lo stesso» applies it, one Undo step (${offered}, ${applied})`);
+  check(kept6 && /(Nessun miglioramento trovato|No improvement found)/.test(said6) && !/(rasafili|trims|com'è|as it is)/.test(said6), `a.6 one trim more: left as it is, «Nessun miglioramento trovato», no reason (${said6})`);
 
   // a.7 a red in strada A's design
   toasts.length = 0;
@@ -103,7 +100,7 @@ void (async () => {
   tamper = (a) => ({ ...a, report: { ...a.report, verdict: neverWorse(a.report.before, a.report.after, ["B"]) } });
   await replaceAction("optimizeOrder");
   const said7 = toasts.map((x) => x.text).join(" | ");
-  check(useStore.getState().doc === three && /(scucita|unsewn)/.test(said7) && !canApplyAnyway() && !applyAnyway(), `a.7 a red: left as it is, «Applica lo stesso» not offered (${said7})`);
+  check(useStore.getState().doc === three && /(Nessun miglioramento trovato|No improvement found)/.test(said7) && !/(scucita|unsewn)/.test(said7), `a.7 a red: left as it is, «Nessun miglioramento trovato», no word of the red (${said7})`);
   tamper = null;
 
   // a.8 the technical report: a.1, a.5, a.6 and a.7 (not a.4, the worker failed)
@@ -120,33 +117,6 @@ void (async () => {
       reports[3].after.reds === 0 && r1.before.reds === 0 && r1.before.yellows === 0,
     `a.8 one technical report per case (${reports.length}: ${reports.map((r) => r.verdict.winner).join(", ")}); design ${JSON.stringify(r1?.design)}, params ${JSON.stringify(r1?.params)}, rounds ${r1?.timing.rounds}/${r1?.timing.bestRound}`,
   );
-  // a.9 «Applica lo stesso» writes the fabric the design was made for in its entry of nova.optimizations, in the same
-  // Undo step (module 0's withFabricRecord, rev 2222/2225): a fabric with its preset; a preset not valid → null; no
-  // preset → null. A fabric the standard does not know does not get here (the engine refuses the document): 0's
-  // tessutoOttimizza.test has it
-  type Opt = { algorithm?: string; fabric?: unknown };
-  const optsOf = (d: StitchDocument) => ((d.nova as { optimizations?: Opt[] } | undefined)?.optimizations ?? []);
-  const anyway = async (fabric: string, preset: unknown) => {
-    tamper = (a) => { const after = { ...a.report.before, trims: a.report.before.trims + 1 }; return { ...a, report: { ...a.report, after, verdict: neverWorse(a.report.before, after) } }; };
-    useStore.getState().setDoc({ ...doc, fabric, nova: { ...doc.nova, fabricPreset: preset } } as StitchDocument);
-    const start = useStore.getState().doc, past = useStore.getState().past.length;
-    await replaceAction("optimizeOrder");
-    const applied = applyAnyway();
-    const now = useStore.getState().doc;
-    const entry = optsOf(now).filter((x) => x.algorithm === "r/A").at(-1);
-    const step = useStore.getState().past.length === past + 1;
-    useStore.getState().undo();
-    const back = useStore.getState().doc === start;
-    tamper = null;
-    return { applied, entry, step, back };
-  };
-  const k = await anyway("denim", { id: "jeans", rev: 3 });
-  check(k.applied && k.step && k.back && JSON.stringify(k.entry?.fabric) === JSON.stringify({ fabric: "denim", preset: { id: "jeans", rev: 3 } }), `a.9 known fabric with preset: the block in the entry, one Undo step, Undo takes it away (${JSON.stringify(k.entry?.fabric)})`);
-  const n = await anyway("knit", { id: "maglia", rev: -1 });
-  check(n.applied && n.step && JSON.stringify(n.entry?.fabric) === JSON.stringify({ fabric: "knit", preset: null }), `a.9 preset not valid: preset null (${JSON.stringify(n.entry?.fabric)})`);
-  const u = await anyway("cotton", undefined);
-  check(u.applied && u.step && u.back && JSON.stringify(u.entry?.fabric) === JSON.stringify({ fabric: "cotton", preset: null }), `a.9 no preset: preset null (${JSON.stringify(u.entry?.fabric)})`);
-
   setTechReportOpener(null);
   done("menuA");
 })();
