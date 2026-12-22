@@ -15,7 +15,18 @@ import { safeSetItem } from "../../lib/storage";
 
 export type { NovaGuide };
 
-export const guidesOf = (doc: StitchDocument): NovaGuide[] => doc.nova?.guides ?? [];
+/** A complete guide: axis "x" or "y" and a finite number in at. */
+const complete = (g: unknown): g is NovaGuide => {
+  const c = g as Partial<NovaGuide> | null;
+  return !!c && typeof c === "object" && (c.axis === "x" || c.axis === "y") && typeof c.at === "number" && Number.isFinite(c.at);
+};
+
+/** The design's guides. An incomplete one (no axis "x" | "y", no finite at) is skipped, the others kept; a
+ *  nova.guides that is not a list: none (rev 2362; the rule proposed for the standard, rev 2359). */
+export const guidesOf = (doc: StitchDocument): NovaGuide[] => {
+  const list: unknown = doc.nova?.guides;
+  return Array.isArray(list) ? list.filter(complete) : [];
+};
 
 /** The design with these guides (none: the list leaves nova). A Filum design gets its nova block. */
 export function withGuides(doc: StitchDocument, list: NovaGuide[]): StitchDocument {

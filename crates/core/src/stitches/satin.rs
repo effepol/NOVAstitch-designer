@@ -2066,7 +2066,7 @@ pub fn satin_span_entered(paths: &[SubPath], p: &SatinParams, fabric: &crate::mo
     let turned = SatinParams { swap_rails: !p.swap_rails, ..p.clone() };
     let two = satin_span(paths, &turned, fabric, from, to, under, false)?;
     let (&(f1, g1), &(f2, g2)) = (one.first()?, two.first()?);
-    if g1 != 0 || g2 != 0 || entry.dist(f1).min(entry.dist(f2)) >= 0.25 * f1.dist(f2) {
+    if g1 != 0 || g2 != 0 || entry.dist(f1).min(entry.dist(f2)) >= ENTRY_TURN * f1.dist(f2) {
         return None;
     }
     if entry.dist(f1) <= entry.dist(f2) {
@@ -2082,6 +2082,46 @@ pub fn satin_span_entered(paths: &[SubPath], p: &SatinParams, fabric: &crate::mo
     Some(two)
 }
 
+/// NOVAstitch (module 0, contract rev 2261 item 2, agreement r–0 rev 2275): a visit turns only when the
+/// thread arrives this near one of its two first points, as a share of the distance between them (the
+/// column's width there).
+pub const ENTRY_TURN: f64 = 0.25;
+
+/// NOVAstitch (module 0, contract rev 2326 point c, with r): where a visit begins and ends, as it is and
+/// turned (its rails swapped), and whether `satin_span_entered` may turn it. One definition for the
+/// engine and r's judge (wasm `visitStarts`): the judge turns it when `can_turn` and the thread arrives
+/// within `ENTRY_TURN` of the distance between `as_is` and `turned`, nearer `turned`, and the turned
+/// end is not farther from where the thread goes next than `last_as_is`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct VisitEnds {
+    /// The first point as the visit is sewn without an entry.
+    pub as_is: Point,
+    /// The first point turned (the same as `as_is` when it cannot turn).
+    pub turned: Point,
+    /// Not E-stitch, and both first points are stitches of the cover (no underlay first).
+    pub can_turn: bool,
+    /// The last stitch of the cover, as it is and turned.
+    pub last_as_is: Option<Point>,
+    pub last_turned: Option<Point>,
+}
+
+/// NOVAstitch (module 0, contract rev 2326 point c): the ends of a visit from `from` to `to` (see
+/// `VisitEnds`); `None` where `satin_span` sews nothing.
+pub fn visit_ends(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::FabricProfile, from: Point, to: Point, under: crate::model::SpanUnderlay) -> Option<VisitEnds> {
+    let last = |r: &Run| r.iter().rev().find(|q| q.1 == 0).map(|q| q.0);
+    let one = satin_span(paths, p, fabric, from, to, under, false)?;
+    let &(f1, g1) = one.first()?;
+    let two = (p.method != SatinMethod::EStitch).then(|| satin_span(paths, &SatinParams { swap_rails: !p.swap_rails, ..p.clone() }, fabric, from, to, under, false)).flatten();
+    let first_two = two.as_ref().and_then(|r| r.first().copied());
+    Some(VisitEnds {
+        as_is: f1,
+        turned: first_two.map_or(f1, |f| f.0),
+        can_turn: first_two.is_some_and(|(_, g2)| g1 == 0 && g2 == 0),
+        last_as_is: last(&one),
+        last_turned: two.as_ref().and_then(last).or(last(&one)),
+    })
+}
+
 /// NOVAstitch (module 0, contract rev 2085/2093): the distance between the points of one rail of
 /// a sparse passage (`Span::sparse`), mm.
 pub const SPARSE_SPACING: f64 = 0.9;
@@ -2089,6 +2129,14 @@ pub const SPARSE_SPACING: f64 = 0.9;
 const SPARSE_MIN_WIDTH: f64 = 1.0;
 /// The straight stitch of a sparse passage on a narrow column, mm.
 const SPARSE_RUN: f64 = 2.5;
+/// NOVAstitch (module 0, contract rev 2325): the fewest rows of a sparse passage (never only the way
+/// over the column sewn).
+const SPARSE_MIN_ROWS: usize = 1;
+/// NOVAstitch (module 0, contract rev 2325): how dense a sparse passage may get to have its rows, mm
+/// (the distance between the points of one rail).
+const SPARSE_SPACING_MIN: f64 = 0.6;
+/// The step from `SPARSE_SPACING` down to `SPARSE_SPACING_MIN`, mm.
+const SPARSE_SPACING_STEP: f64 = 0.05;
 
 /// NOVAstitch (module 0, contract rev 2085/2093, Signor Poletti): a passage over a column already
 /// sewn, from `from` to `to`, as a sparse zigzag across it: the column's own rows (its rails and
@@ -2141,6 +2189,34 @@ fn sparse_span(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::Fabric
         // no row between `from` and `to` (a passage across the column): its nearest row, rail to rail
         _ => (!narrow).then(|| sparse_one_row(paths, &q, from, to)).flatten().unwrap_or_else(|| sparse_on_centre(paths, &q, from, to)),
     };
+    // NOVAstitch (module 0, contract rev 2323/2325): never only the way over the column sewn: at least
+    // SPARSE_MIN_ROWS rows, also on a narrow column (rev 2093 corrected for this). First the zigzag a
+    // little denser, down to SPARSE_SPACING_MIN; if that is not enough, one row in the middle.
+    if let Some(inside) = inside.as_ref() {
+        if sparse_rows(&run, inside) < SPARSE_MIN_ROWS {
+            if !narrow {
+                let mut spacing = SPARSE_SPACING;
+                while spacing > SPARSE_SPACING_MIN + 1e-9 {
+                    spacing = (spacing - SPARSE_SPACING_STEP).max(SPARSE_SPACING_MIN);
+                    let denser = SatinParams { spacing, ..q.clone() };
+                    let more = satin_span(paths, &denser, &flat, from, to, crate::model::SpanUnderlay::None, false).map(|r| inside.keep(r));
+                    if let Some(more) = more.filter(|r| sparse_rows(r, inside) >= SPARSE_MIN_ROWS) {
+                        run = more;
+                        break;
+                    }
+                }
+            }
+            if sparse_rows(&run, inside) < SPARSE_MIN_ROWS {
+                if let Some(row) = sparse_one_row(paths, &q, from, to) {
+                    let (a, b) = (row[0].0, row[row.len() - 1].0);
+                    let mut with_row = sparse_on_centre(paths, &q, from, a);
+                    with_row.extend(row);
+                    with_row.extend(sparse_on_centre(paths, &q, b, to));
+                    run = with_row;
+                }
+            }
+        }
+    }
     for s in run.iter_mut() {
         s.1 = (s.1 & !flags::UNDERLAY) | flags::TRAVEL;
     }
@@ -2188,6 +2264,25 @@ impl SparseInside {
     fn keep(&self, run: Run) -> Run {
         run.into_iter().filter(|q| along_at(&self.c, q.0).is_none_or(|a| a.s >= SPARSE_HEAD - 1e-6 && a.s <= self.total - SPARSE_HEAD + 1e-6)).collect()
     }
+}
+
+/// NOVAstitch (module 0, contract rev 2325): the rows of a sparse passage, rail to rail: how many
+/// times its stitches go from one rail to the other (points about as near both rails do not count).
+fn sparse_rows(run: &Run, inside: &SparseInside) -> usize {
+    let mut last: Option<bool> = None;
+    let mut rows = 0;
+    for q in run {
+        let (d0, d1) = (inside.to_rail(q.0, false), inside.to_rail(q.0, true));
+        if (d0 - d1).abs() <= 0.1 {
+            continue;
+        }
+        let side = d1 < d0;
+        if last.is_some_and(|l| l != side) {
+            rows += 1;
+        }
+        last = Some(side);
+    }
+    rows
 }
 
 /// The distance from a point to the segment a–b.
@@ -2622,6 +2717,25 @@ mod ends_tests {
     use super::*;
     use crate::geom::pt;
     use crate::model::Fabric;
+
+    /// NOVAstitch (module 0, contract rev 2323/2325): a sparse passage always has at least one row, rail to
+    /// rail, also when short (1.42 mm) and also on a column narrower than 1 mm.
+    #[test]
+    fn a_sparse_passage_always_has_a_row() {
+        let f = Fabric::Cotton.profile();
+        let p = SatinParams::default();
+        let col = |w: f64| vec![SubPath::polyline(&[pt(10.0, 40.0), pt(20.0, 40.0)], false), SubPath::polyline(&[pt(10.0, 40.0 + w), pt(20.0, 40.0 + w)], false)];
+        for (w, a, b) in [(0.4, 15.0, 16.42), (0.4, 11.0, 19.0), (0.8, 18.58, 20.0), (4.0, 15.0, 16.42), (4.0, 15.2, 15.8)] {
+            let paths = col(w);
+            let mid = 40.0 + w / 2.0;
+            let run = satin_span(&paths, &p, &f, pt(a, mid), pt(b, mid), crate::model::SpanUnderlay::None, true).unwrap();
+            let geo = satin_geometry(&paths, &p).unwrap();
+            let inside = SparseInside::of(&geo, pt(a, mid));
+            assert!(sparse_rows(&run, &inside) >= SPARSE_MIN_ROWS, "w {w}, {a}→{b}: {run:?}");
+            assert!(run.iter().all(|q| q.1 & flags::TRAVEL != 0), "every stitch a travel");
+            assert!(run.iter().all(|q| q.0.y >= 40.0 - 1e-6 && q.0.y <= 40.0 + w + 1e-6), "inside the column: {run:?}");
+        }
+    }
 
     fn column() -> Vec<SubPath> {
         vec![SubPath::polyline(&[pt(10.0, 40.0), pt(60.0, 40.0)], false), SubPath::polyline(&[pt(10.0, 46.0), pt(60.0, 46.0)], false)]

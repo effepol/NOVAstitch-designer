@@ -11,7 +11,7 @@ import { applyRamp } from "../lib/ramp";
 import { collapseLayers } from "../lib/fillLayers";
 import { makeTartan } from "../lib/tartan";
 import { useStore } from "../store";
-import type { DesignObject, StitchParams } from "../types";
+import type { DesignObject, StitchDocument, StitchParams } from "../types";
 import { FLAG } from "../types";
 import { useEditTargets } from "./editTargets";
 import { stitchTypeOf, stitchTypes, useStitchTypes, type StitchTypeEntry } from "../nova/core/stitchTypes";
@@ -362,7 +362,34 @@ const novaStyle = (e: StitchTypeEntry): NovaStyle => ({
   needs: e.needs,
 });
 
-const hasClosed = (o: DesignObject) => o.paths.some((p) => p.closed && p.nodes.length >= 3);
+// NOVAstitch (module m, rev 2351): 2 nodes with a curved side close an area too (a lens leaf, common in SVGs; w)
+const curved = (n: DesignObject["paths"][number]["nodes"][number]) => [n.i, n.o].some((h) => !!h && (h[0] !== n.p[0] || h[1] !== n.p[1]));
+export const hasClosed = (o: DesignObject) => o.paths.some((p) => p.closed && (p.nodes.length >= 3 || (p.nodes.length === 2 && p.nodes.some(curved))));
+
+/** NOVAstitch (05/12): a style card, for the named commands (nova/core/filumCommands.ts). */
+export type StitchStyle = Style;
+
+/** Every style card: Filum's (fill, then line) and the modules' registered stitch types. */
+export const allStitchStyles = (): Style[] => [...FILL_STYLES, ...LINE_STYLES, ...stitchTypes().map(novaStyle)];
+
+/** A fill style (it goes only on closed shapes). */
+export const isFillStyle = (s: Style): boolean => FILL_STYLES.includes(s) || (s as NovaStyle).group === "fill";
+
+/** A style on several objects, each with its own settings carried over (the picker with a multi-selection). */
+export function withStyle(d: StitchDocument, ids: ReadonlySet<string>, s: Style): StitchDocument {
+  return {
+    ...d,
+    objects: d.objects.map((x) => {
+      // a fill style only on closed shapes
+      if (!ids.has(x.id) || s.needs?.(x) || (isFillStyle(s) && !hasClosed(x))) return x;
+      const r = s.apply(x);
+      return typeof r === "string" ? x : { ...x, stitch: r };
+    }),
+  };
+}
+
+/** A closed shape (fill styles need one). */
+export const hasClosedPath = (o: DesignObject): boolean => hasClosed(o);
 
 /** Visual stitch style picker. */
 export function StylePicker({ o }: { o: DesignObject }) {
@@ -378,15 +405,7 @@ export function StylePicker({ o }: { o: DesignObject }) {
   // several objects: each takes the style with its own settings carried over
   const pickMany = (s: Style) => {
     const ids = new Set(targets);
-    useStore.getState().commit((d) => ({
-      ...d,
-      objects: d.objects.map((x) => {
-        // a fill style only on closed shapes
-        if (!ids.has(x.id) || s.needs?.(x) || ((FILL_STYLES.includes(s) || (s as NovaStyle).group === "fill") && !hasClosed(x))) return x;
-        const r = s.apply(x);
-        return typeof r === "string" ? x : { ...x, stitch: r };
-      }),
-    }));
+    useStore.getState().commit((d) => withStyle(d, ids, s));
   };
   const pickStyle = (s: Style) => {
     if (many) return pickMany(s);

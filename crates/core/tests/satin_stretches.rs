@@ -474,3 +474,132 @@ fn the_users_trim_or_stop_copied_into_a_visit_that_is_not_the_last_is_left_for_t
     a.link = Some(ObjectLink::Join);
     assert_eq!(after_first_visit(a, &c), (0, 0));
 }
+
+/// NOVAstitch (module 0, contract rev 2326, point c, with r): a visit joined to the next visit ends where
+/// that one begins, as it is sewn (its first stitch, on its rail), not towards a head of the column.
+#[test]
+fn a_visit_joined_to_the_next_visit_ends_where_that_one_begins() {
+    for p in [SatinParams::default(), no_underlay()] {
+        let c = column(p);
+        for (a, m, z) in [(0.0, 25.0, 50.0), (50.0, 25.0, 0.0)] {
+            let mut v1 = visit(&c, a, m, SpanUnderlay::Column);
+            v1.link = Some(ObjectLink::Join);
+            let v2 = visit(&c, m, z, SpanUnderlay::None);
+            let own = sewn(&v2)[0].0;
+            let plan = Engine::new().plan(&doc(vec![v1, v2]));
+            let last = plan.stitches.iter().filter(|s| s.object == 0).last().map(|s| pt(s.x, s.y)).unwrap();
+            // one row away at most (before: from the centre to the rail, 2 mm)
+            assert!(last.dist(own) < 0.6, "{a}→{m}→{z}: the first visit ends at {last:?}, the second begins at {own:?}");
+        }
+    }
+}
+
+/// NOVAstitch (module 0, contract rev 2326 point c, with r): `visit_ends` (wasm `visitStarts`) says where
+/// a visit begins as it is and turned, and whether it may turn, as the plan sews it: a line joined to the
+/// visit that ends at `turned` makes the visit begin there, one that ends at `as_is` leaves it as it is.
+#[test]
+fn the_ends_of_a_visit_are_where_the_plan_begins_it() {
+    let c = column(no_underlay());
+    let v = visit(&c, 10.0, 40.0, SpanUnderlay::None);
+    let ends = assemble::visit_ends(&doc(vec![v.clone()]), &v.id).expect("a visit");
+    assert!(ends.can_turn, "{ends:?}");
+    assert!(ends.as_is.dist(ends.turned) > 3.0, "the two first points on the two rails: {ends:?}");
+    assert!(ends.last_as_is.is_some() && ends.last_turned.is_some());
+    for at in [ends.as_is, ends.turned] {
+        // the line stops 0.5 mm short (within ENTRY_TURN of the width, 1 mm): a stitch nearer the line's last
+        // would be merged with it
+        let mut lead = obj("lead", vec![line(&[(at.x - 6.0, at.y), (at.x - 0.5, at.y)])], StitchParams::Running(RunningParams::default()));
+        lead.link = Some(ObjectLink::Join);
+        let plan = Engine::new().plan(&doc(vec![lead, v.clone()]));
+        let first = plan.stitches.iter().find(|s| s.object == 1 && s.flags == 0).map(|s| pt(s.x, s.y)).unwrap();
+        assert!(first.dist(at) < 0.3, "the thread arrives near {at:?}: the visit begins at {first:?} ({ends:?})");
+    }
+    // the user's S, an underlay first, a sparse copy: no turning, or no visit to tell
+    let mut with_s = v.clone();
+    with_s.start = Some([10.0, 2.0]);
+    assert!(!assemble::visit_ends(&doc(vec![with_s.clone()]), &with_s.id).unwrap().can_turn);
+    let under = visit(&column(SatinParams::default()), 10.0, 40.0, SpanUnderlay::Column);
+    let e = assemble::visit_ends(&doc(vec![under.clone()]), &under.id).unwrap();
+    assert!(!e.can_turn, "the column's underlay first: {e:?}");
+    let mut sparse = v.clone();
+    sparse.span.as_mut().unwrap().sparse = true;
+    assert!(assemble::visit_ends(&doc(vec![sparse.clone()]), &sparse.id).is_none());
+    assert!(assemble::visit_ends(&doc(vec![c.clone()]), "c").is_none(), "not a visit");
+}
+
+/// NOVAstitch (module 0, contract rev 2326 point c, Architect 22/12): a visit joined to the next visit
+/// ends near the next one's first stitch as it is or turned, whichever is nearer, when it may turn; the
+/// next one then begins there (`satin_span_entered`): no stitch back along the last row only to reach
+/// the other rail.
+#[test]
+fn a_visit_joined_to_the_next_visit_may_let_that_one_turn() {
+    let mut turned = 0;
+    for p in [SatinParams::default(), no_underlay()] {
+        let c = column(p);
+        for (a, m, z) in [(0.0, 25.0, 50.0), (50.0, 25.0, 0.0), (0.0, 24.8, 50.0), (50.0, 24.8, 0.0)] {
+            // the first visit with its rails swapped: its rows end on the rail where the second does not begin
+            let mut v1 = visit(&c, a, m, SpanUnderlay::Column);
+            if let StitchParams::Satin(q) = &mut v1.stitch {
+                q.swap_rails = !q.swap_rails;
+            }
+            v1.link = Some(ObjectLink::Join);
+            let v2 = visit(&c, m, z, SpanUnderlay::None);
+            let ends = assemble::visit_ends(&doc(vec![v2.clone()]), &v2.id).unwrap();
+            let plan = Engine::new().plan(&doc(vec![v1, v2]));
+            let last = plan.stitches.iter().filter(|s| s.object == 0).last().map(|s| pt(s.x, s.y)).unwrap();
+            let first = plan.stitches.iter().find(|s| s.object == 1 && s.flags == 0).map(|s| pt(s.x, s.y)).unwrap();
+            // the first visit ends on the second's first stitch (merged with it) or a row away at most
+            let on_start = [ends.as_is, ends.turned].into_iter().find(|q| q.dist(last) < 1e-6);
+            assert!(on_start.is_some() || last.dist(first) < 0.6, "{a}→{m}→{z}: the first visit ends at {last:?}, the second begins at {first:?}");
+            let begins = on_start.unwrap_or(first);
+            if begins.dist(ends.turned) < 0.3 && ends.as_is.dist(ends.turned) > 1.0 {
+                turned += 1;
+            }
+        }
+    }
+    assert!(turned > 0, "the next visit never begins turned");
+}
+
+/// NOVAstitch (module 0, contract rev 2326 point c; b's bench on #496, monocolore-10, contenuti 00d7920): a
+/// visit joined to a visit of another column, which begins where the two columns meet, ends as before
+/// (towards that column's heads), not near the other's first stitch: that lies on the cover just sewn, and
+/// the step to it crossed that cover (b: 18 pieces of ~1.5 mm). The two visits of the «c» (objects 13, 14).
+#[test]
+fn a_visit_joined_to_a_visit_of_another_column_ends_as_before() {
+    let objects: Vec<Object> = serde_json::from_str(include_str!("data/visite-due-colonne.json")).unwrap();
+    let mut d = doc(objects);
+    d.threads[0].id = "c1".into();
+    let plan = Engine::new().plan(&d);
+    let last = plan.stitches.iter().filter(|s| s.object == 0).last().map(|s| pt(s.x, s.y)).unwrap();
+    // as on r-motore 2271105: the column's end (span.to), where the two meet; with #496 before this
+    // correction, (88.40, 223.68), beside the next one's first stitch
+    assert!(last.dist(pt(88.303, 222.348)) < 0.05, "the first visit ends at {last:?}");
+}
+
+/// NOVAstitch (module 0, contract rev 2326 point c, r 22/12): `visit_end` (wasm `visitStarts`, `end`) is
+/// the visit's last point as the plan sews it, for the thread arriving and leaving where it does: the
+/// judge's move begins there.
+#[test]
+fn the_end_of_a_visit_is_where_the_plan_ends_it() {
+    let c = column(no_underlay());
+    let mut v = visit(&c, 10.0, 40.0, SpanUnderlay::None);
+    v.link = Some(ObjectLink::Join);
+    for (ex, ey) in [(40.5, 4.0), (40.5, -4.0), (46.0, 0.0)] {
+        let mut lead = obj("lead", vec![line(&[(9.5, -2.0), (3.0, -2.0)])], StitchParams::Running(RunningParams::default()));
+        lead.link = Some(ObjectLink::Join);
+        let after = obj("after", vec![line(&[(ex, ey), (ex + 6.0, ey)])], StitchParams::Running(RunningParams::default()));
+        let mut lead_r = lead.clone();
+        lead_r.paths = vec![line(&[(3.0, -2.0), (9.5, -2.0)])];
+        let plan = Engine::new().plan(&doc(vec![lead_r, v.clone(), after]));
+        let mine: Vec<Point> = plan.stitches.iter().filter(|s| s.object == 1).map(|s| pt(s.x, s.y)).collect();
+        let exit = pt(ex, ey);
+        let end = assemble::visit_end(&doc(vec![v.clone()]), &v.id, Some(pt(9.5, -2.0)), Some(exit)).unwrap();
+        // the plan has `end`, and after it only the connection to the exit (a long one split into stitches,
+        // still under the visit's object): points on the straight line from `end` to the exit
+        let at = mine.iter().rposition(|q| q.dist(end) < 1e-6).unwrap_or_else(|| panic!("exit ({ex}, {ey}): {end:?} is not in the plan"));
+        for q in &mine[at + 1..] {
+            let along = (*q - end).dot(exit - end) / end.dist(exit).powi(2);
+            assert!((0.0..=1.0).contains(&along) && (end + (exit - end) * along).dist(*q) < 1e-6, "exit ({ex}, {ey}): after {end:?} the plan sews {q:?}, off the connection");
+        }
+    }
+}
