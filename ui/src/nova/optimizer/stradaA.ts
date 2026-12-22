@@ -590,6 +590,12 @@ export const candidateLess = (a: readonly number[], b: readonly number[]): boole
  *  sewing beyond OVER, «r:key» sewn sparse, «o:key» against the order rule); MM: the mm the judge found for each of
  *  them (key: in sight; «l:key»: over not allowed; «r:key»: sewn sparse). Rev 2305, 2307: every item per mm as the
  *  metro counts it (before: thread in sight, sparse and over not allowed per move). */
+/** Rev 2361 a): the mm a move is priced by once the judge found it late (in sight, over not allowed, sparse), rounded to
+ *  this (mm). Technical constant, not a preset: it only makes equal prices equal (the graph of a pricing is kept by
+ *  them, and two rounds differing by less than this price alike); 0.01 mm is below anything the metro tells apart. */
+export const MM_ROUND = 0.01;
+const mmRound = (v: number) => Math.round(v / MM_ROUND) * MM_ROUND;
+
 export function priceMove(b: { key: string; w: number; cov: unknown; trim?: boolean; inner?: number; on?: { vis: number }; vis?: number }, LATE: ReadonlySet<string>, OVER: number, MM?: ReadonlyMap<string, number>, wTrim: number = W.trim): { kind: Conn["kind"]; cost: number } {
   // rev 2186: a move into a fill after a piece that lies on it (the order rule broken in a round before) costs a trim:
   // the next walks reach the fill another way
@@ -1754,9 +1760,13 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   // the walks' graph of a pricing (module s): the tree, the paths and the pairing depend only on which moves are priced
   // late, and the rounds often price the same ones again; kept, and only the Euler walks are drawn anew
   const graphs = new Map<string, { used: Edge[]; S: number; E: number }>();
+  // rev 2361 a) (correctness): the prices read the mm of each move priced late (lateMm, rev 2307), which change from
+  // round to round; so the graph is kept by the set and by those mm (rounded as stored, MM_ROUND), never by the set alone
+  const graphKey = (LATE: Set<string>) =>
+    [...LATE].sort().map((x) => { const k = x.replace(/^[lro]:/, ""); return `${x}=${["", "l:", "r:"].map((q) => lateMm.get(q + k) ?? "").join("/")}`; }).join(" ");
   const solve = (LATE: Set<string>) => {
     const tS = Date.now();
-    const lateKey = [...LATE].sort().join(" ");
+    const lateKey = graphKey(LATE);
     const known = graphs.get(lateKey);
     const { used, S: S0, E: E0 } = known ?? solveGraph(LATE, tS);
     if (!known) graphs.set(lateKey, { used, S: S0, E: E0 });
@@ -2150,9 +2160,10 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     const sU = new Set(s.under), sL = new Set(s.long), sR = new Set(s.sparse);
     for (const e of s.route) {
       if (e.kind === "satin" || !e.key) continue;
-      if (sU.has(e.key)) lateMm.set(e.key, Math.min(e.vis ?? e.w, e.w));
-      if (sL.has(e.key)) lateMm.set(`l:${e.key}`, s.longMm.get(e.key) ?? e.w);
-      if (sR.has(e.key)) lateMm.set(`r:${e.key}`, (e.sparse ?? []).reduce((t, x) => t + d2(x.a, x.b), 0));
+      // rounded (MM_ROUND): the same mm price the move and key its graph (rev 2361 a)
+      if (sU.has(e.key)) lateMm.set(e.key, mmRound(Math.min(e.vis ?? e.w, e.w)));
+      if (sL.has(e.key)) lateMm.set(`l:${e.key}`, mmRound(s.longMm.get(e.key) ?? e.w));
+      if (sR.has(e.key)) lateMm.set(`r:${e.key}`, mmRound((e.sparse ?? []).reduce((t, x) => t + d2(x.a, x.b), 0)));
     }
     for (const k of s.long) lastLate.set(`l:${k}`, r);
     for (const k of s.sparse) lastLate.set(`r:${k}`, r);
