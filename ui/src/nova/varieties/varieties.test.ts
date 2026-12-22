@@ -25,11 +25,10 @@ import { installVarieties } from "./install";
 import { SET_COMMAND, VarietyFields } from "./Panel";
 import { thumbnail, thumbnailCount } from "./thumbs";
 import {
-  LONG_SHORT_LENGTHS,
-  LONG_SHORT_OFFSETS,
   NORMAL_ID,
   RANDOM_LENGTHS,
   RANDOM_OFFSETS,
+  baseVarieties,
   bisatinPatch,
   kindOf,
   loadVarieties,
@@ -47,9 +46,13 @@ import anchors from "./anchors.json";
 
 const here = path.resolve(process.cwd(), "src/nova/varieties");
 const libDir = path.join(here, "library");
+/** Lungo-corto: 4.0 / 2.0 mm, shifts 0, ⅓, ⅔. PROVISIONAL. */
+const LONG_SHORT_LENGTHS = [4.0, 2.0];
+const LONG_SHORT_OFFSETS = [0, 0.333333, 0.666667];
 /** The varieties in the program (Signor Poletti, 26/11 and 01/12). */
 const SHIPPED = ["lungo-corto-tatami", "lungo-corto-satin", "piatto", "multicolonna", "rotante", "zigzag", "mattoni"];
-const shipped = Object.fromEntries(readdirSync(libDir).filter((f) => f.endsWith(".json")).map((f) => [f, readFileSync(path.join(libDir, f), "utf8")]));
+/** The JSON files they were until 22/12: still read by the engine's tests (crates/core/src/stitches/variety.rs). */
+const legacy = Object.fromEntries(readdirSync(libDir).filter((f) => f.endsWith(".json")).map((f) => [f, readFileSync(path.join(libDir, f), "utf8")]));
 
 (async () => {
   setLanguage("it");
@@ -66,7 +69,7 @@ const shipped = Object.fromEntries(readdirSync(libDir).filter((f) => f.endsWith(
     list: async (dir) => (dir === "varieta" ? Object.keys(files).map((name) => ({ name, isDirectory: false })) : null),
     read: async (f) => files[f.replace(/^varieta\//, "")],
   });
-  setSources(shipped, folder(user));
+  setSources(folder(user));
   let threw = false;
   try {
     await reloadVarieties();
@@ -82,8 +85,8 @@ const shipped = Object.fromEntries(readdirSync(libDir).filter((f) => f.endsWith(
   await reloadVarieties();
   check(varietyById("mia")?.user === true && varietyList("tatami").length === 7, "n.13 un file aggiunto nella cartella diventa una voce");
   check(parseVariety(JSON.stringify({ id: "normale", name: { it: "N", en: "N" }, type: "tatami", values: { lengthPattern: [3] } })) === null, "n.13 «normale» è riservato");
-  check(loadVarieties({ "a.json": shipped["lungo-corto-tatami.json"], "b.json": shipped["lungo-corto-tatami.json"] }).length === 1, "n.13 un id ripetuto è saltato");
-  // the provisional values, the same in the files and in the constants
+  check(loadVarieties([], { "a.json": legacy["lungo-corto-tatami.json"], "b.json": legacy["lungo-corto-tatami.json"] }).length === 1 && loadVarieties(baseVarieties(), legacy).length === SHIPPED.length, "n.13 un id ripetuto è saltato, anche quello di una varietà del programma");
+  // the provisional values, as decided
   check(JSON.stringify(lc?.values) === JSON.stringify({ lengthPattern: LONG_SHORT_LENGTHS, offsetPattern: LONG_SHORT_OFFSETS }), "valori provvisori del Lungo-corto (tatami) uguali alle costanti");
   check(JSON.stringify(ls?.values) === JSON.stringify({ splitLengthPattern: LONG_SHORT_LENGTHS, splitOffsetPattern: LONG_SHORT_OFFSETS }), "valori provvisori del Lungo-corto (satin) uguali alle costanti");
   check(JSON.stringify(RANDOM_LENGTHS) === "[2.5,4.5]" && JSON.stringify(RANDOM_OFFSETS) === "[0,1]", "valori provvisori del Casuale: 2,5–4,5 mm e 0–1");

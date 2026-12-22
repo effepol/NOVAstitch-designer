@@ -139,5 +139,19 @@
     {"type":"hoop","id":"app.novastitch.designer.hoop.machine.pfaff-viking-360x350-mm","rev":1,"name":"Pfaff / Viking 360 × 350 mm","data":{"name":"Pfaff / Viking 360 × 350 mm","width":350,"height":360,"brand":"Pfaff / Viking"}},
     {"type":"hoop","id":"app.novastitch.designer.hoop.machine.singer-100x100-mm","rev":1,"name":"Singer 100 × 100 mm","data":{"name":"Singer 100 × 100 mm","width":100,"height":100,"brand":"Singer"}},
     {"type":"hoop","id":"app.novastitch.designer.hoop.machine.singer-150x260-mm","rev":1,"name":"Singer 150 × 260 mm","data":{"name":"Singer 150 × 260 mm","width":150,"height":260,"brand":"Singer"}}
+  ],
+  "varieta": [
+    {"type":"variety","id":"app.novastitch.designer.variety.lungo-corto-satin","rev":1,"name":"Lungo-corto","names":{"en":"Long-short"},"data":{"type":"satin","splitLengthPattern":[4,2],"splitOffsetPattern":[0,0.333333,0.666667]}},
+    {"type":"variety","id":"app.novastitch.designer.variety.lungo-corto-tatami","rev":1,"name":"Lungo-corto","names":{"en":"Long-short"},"data":{"type":"fill","lengthPattern":[4,2],"offsetPattern":[0,0.333333,0.666667]}},
+    {"type":"variety","id":"app.novastitch.designer.variety.mattoni","rev":1,"name":"Mattoni","names":{"en":"Brickwork"},"data":{"type":"fill","maxStitchLength":4,"offsetPattern":[1,0,1,0,1,0,0.5,0.5,0.5,0.5,0.5,0.5]}},
+    {"type":"variety","id":"app.novastitch.designer.variety.multicolonna","rev":1,"name":"Multicolonna","names":{"en":"Multi-column"},"data":{"type":"fill","maxStitchLength":2,"offsetPattern":[0,0]}},
+    {"type":"variety","id":"app.novastitch.designer.variety.piatto","rev":1,"name":"Piatto","names":{"en":"Flat"},"data":{"type":"fill","maxStitchLength":3.5,"offsetPattern":[0,0.34,0.66,1,0.33,0.67]}},
+    {"type":"variety","id":"app.novastitch.designer.variety.rotante","rev":1,"name":"Rotante","names":{"en":"Rotating"},"data":{"type":"fill","maxStitchLength":4,"offsetPattern":[0.96,0.84,0.8,0.68,0.64,0.52,0.48,0.36,0.32,0.19,0.16,0.04]}},
+    {"type":"variety","id":"app.novastitch.designer.variety.zigzag","rev":1,"name":"Zig-zag","names":{"en":"Zigzag"},"data":{"type":"fill","maxStitchLength":4,"offsetPattern":[0.85,0.7,0.5,0.35,0.15,0,0.15,0.35,0.5,0.7,0.85,1]}},
+    {"type":"variety","id":"app.novastitch.designer.variety.carve-diamonds","rev":1,"name":"Carving rombi","names":{"en":"Diamonds carving"},"data":{"type":"fill","carve":"diamonds"}},
+    {"type":"variety","id":"app.novastitch.designer.variety.carve-waves","rev":1,"name":"Carving onde","names":{"en":"Waves carving"},"data":{"type":"fill","carve":"waves"}},
+    {"type":"variety","id":"app.novastitch.designer.variety.carve-chevrons","rev":1,"name":"Carving spina di pesce","names":{"en":"Chevrons carving"},"data":{"type":"fill","carve":"chevrons"}},
+    {"type":"variety","id":"app.novastitch.designer.variety.carve-bricks","rev":1,"name":"Carving mattoni","names":{"en":"Bricks carving"},"data":{"type":"fill","carve":"bricks"}},
+    {"type":"variety","id":"app.novastitch.designer.variety.carve-circles","rev":1,"name":"Carving cerchi","names":{"en":"Circles carving"},"data":{"type":"fill","carve":"circles"}}
   ]
 }
