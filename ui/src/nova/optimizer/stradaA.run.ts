@@ -9,7 +9,8 @@ import { planOf } from "../font-creator/fontkit";
 import { readProject } from "../format/read";
 import { overLines } from "./lettersOnEngine";
 import { benchNumbers, emptyNumbers, measurePlan, unsewn } from "./planMeasure";
-import { StitchEngine } from "../../wasm/pkg/filum_wasm";
+import { StitchEngine, visitStarts } from "../../wasm/pkg/filum_wasm";
+import { visitStartsWith, type StradaAEngine } from "./stradaAEngine";
 import type { EngineCentre } from "./postman";
 import { optimizeDesignA } from "./stradaA";
 import { machineOf, overMaxOf } from "./doc";
@@ -28,7 +29,9 @@ const centreOf = typeof eng.satinCentre === "function"
 // rev 2251 (strada R): a group made by the «fratello minore» goes in as its columns, from the recipe (as in the app's
 // worker, stradaAAnswer); before = the design as it is, the check of the sewing on those columns
 const src = fromRecipe(doc);
-const res0 = optimizeDesignA(src, { centreOf, planOf, rounds: ROUNDS ? +ROUNDS : undefined, tries: TRIES ? +TRIES : undefined });
+// rev 2326 point c (as the app's worker, stradaA.worker.ts): the judge asks the engine where a visit begins and ends
+const visitStartsOf = visitStartsWith(Object.assign(new StitchEngine() as unknown as StradaAEngine, { visitStarts }));
+const res0 = optimizeDesignA(src, { centreOf, planOf, visitStartsOf, rounds: ROUNDS ? +ROUNDS : undefined, tries: TRIES ? +TRIES : undefined });
 const res = { ...res0, doc: withGroupRecords(res0.doc) };
 const dump = (d: StitchDocument) => {
   const t = Date.now();
