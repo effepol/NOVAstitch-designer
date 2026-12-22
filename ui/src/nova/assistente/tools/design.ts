@@ -70,6 +70,8 @@ export function readDesign(): Record<string, unknown> {
     units: "mm",
     hoop: { name: d.hoop.name, width: d.hoop.width, height: d.hoop.height, shape: d.hoop.shape ?? "rect" },
     inside_hoop: offHoop(d).length === 0,
+    // module m's guides from the rulers (rev 2336), read only (rev 2356): x a vertical line, y a horizontal one, in mm
+    guides: (d.nova?.guides ?? []).map((g) => ({ axis: g.axis, at: Math.round(g.at * 100) / 100 })),
     threads: d.threads.map((th) => ({ id: th.id, name: th.name, color: th.color })),
     objects: d.objects.map((o) => ({
       id: o.id,
