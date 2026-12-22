@@ -1114,7 +1114,8 @@ function MultiProperties({ objects }: { objects: DesignObject[] }) {
   );
 }
 
-const TYPE_LABEL: Record<string, string> = { fill: "Fill", satin: "Satin", running: "Line", applique: "Appliqué", manual: "Manual stitch", none: "No stitches", zigzag: "Zig-zag" };
+// NOVAstitch (module m, rev 2351): the type names through the translations (were written in English here; w)
+const TYPE_KEY: Record<string, string> = { fill: "filum.pannelli.tipo.fill", satin: "filum.pannelli.tipo.satin", running: "filum.pannelli.tipo.running", applique: "filum.pannelli.tipo.applique", manual: "filum.pannelli.tipo.manual", none: "filum.pannelli.tipo.none", zigzag: "filum.pannelli.metodo.zigzag" };
 
 /**
  * Several objects selected: their stitch settings, one panel per stitch type,
@@ -1138,7 +1139,7 @@ function MultiStitchOptions({ objects }: { objects: DesignObject[] }) {
       {[...groups].map(([type, objs]) => {
         const differ = differingSettings(objs);
         return (
-          <Section key={type} title={t("filum.pannelli.stitch_options_type", { type: TYPE_LABEL[type] ?? type }) + (groups.size > 1 || objs.length !== objects.length ? ` (${objs.length})` : "")}>
+          <Section key={type} title={t("filum.pannelli.stitch_options_type", { type: TYPE_KEY[type] ? t(TYPE_KEY[type]) : type }) + (groups.size > 1 || objs.length !== objects.length ? ` (${objs.length})` : "")}>
             <p className="hint" style={{ margin: "2px 0 6px" }}>
               {objs.length > 1 ? t("filum.pannelli.changes_apply_to_all_length", { length: objs.length }) : t("filum.pannelli.changes_apply_to_this_one")}
               {differ.length > 0 && (differ.length > 5 ? t("filum.pannelli.they_differ_in_more", { list: differ.slice(0, 5).map(settingLabel).join(", "), more: differ.length - 5 }) : t("filum.pannelli.they_differ_in", { list: differ.slice(0, 5).map(settingLabel).join(", ") }))}
