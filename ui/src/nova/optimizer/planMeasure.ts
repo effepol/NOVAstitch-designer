@@ -29,6 +29,8 @@
 
 import { FLAG, type DesignObject, type PlanData, type Vec2 } from "../../types";
 import { append, maxOf, minOf } from "./lists";
+import { fillRings } from "./outline";
+import { drawnRing } from "./postman";
 
 export interface PlanMeasure {
   trims: number;
@@ -281,7 +283,7 @@ function shapesOf(objects: readonly DesignObject[], plan: PlanData, joinPt: Uint
       return;
     }
     if (type === "fill") {
-      const rings = o.paths.map((sp) => sp.nodes.map((n) => n.p));
+      const rings = fillRings(o.paths); // rev 2323: the drawn outline with its curves, as the engine flattens it
       // rev 2031 (with b): the box of the outlines' nodes, TOL (nearPoly's) and 0.01 mm wider; inside a ring or
       // within TOL of it is inside the box, so outside it the answer is no, as before
       let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
@@ -713,14 +715,8 @@ export function unsewn(
     return Math.hypot(q[0] - a[0] - t * dx, q[1] - a[1] - t * dy);
   };
   // the drawn outline: the two longest rails, the second turned to follow the first
-  const outline = (o: DesignObject): Vec2[] | null => {
-    const r = [...o.paths].sort((a, b) => b.nodes.length - a.nodes.length).slice(0, 2).map((p) => p.nodes.map((n) => n.p as Vec2));
-    if (r.length < 2) return null;
-    const a = r[0];
-    let b = r[1];
-    if (d(a[0], b[0]) + d(a.at(-1)!, b.at(-1)!) > d(a[0], b.at(-1)!) + d(a.at(-1)!, b[0])) b = [...b].reverse();
-    return [...a, ...[...b].reverse()];
-  };
+  // rev 2323: the drawn outline, rails picked as the engine does and their curves flattened as it does (outline.ts)
+  const outline = (o: DesignObject): Vec2[] | null => drawnRing(o);
   const inside = (q: Vec2, pl: Vec2[]) => {
     let c = false;
     for (let i = 0, j = pl.length - 1; i < pl.length; j = i++) {
@@ -789,7 +785,7 @@ export function buried(
   const edgeD = (q: Vec2, r: Vec2[]) => { let m = Infinity; for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length], dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L)) : 0; m = Math.min(m, Math.hypot(q[0] - a[0] - t * dx, q[1] - a[1] - t * dy)); } return m; };
   const fills = objs.flatMap((o, k) => {
     if (o.stitch.type !== "fill" || !first.has(k) || order.get(o.id) === undefined) return [];
-    const rings = o.paths.filter((q) => q.closed && q.nodes.length >= 3).map((q) => q.nodes.map((n) => n.p as Vec2));
+    const rings = fillRings(o.paths);
     return rings.length ? [{ o, k, rings, at: first.get(k)! }] : [];
   });
   const out = new Map<string, { id: string; name: string; fill: string; points: number; red: boolean }>();
