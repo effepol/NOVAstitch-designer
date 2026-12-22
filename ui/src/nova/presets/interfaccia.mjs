@@ -31,7 +31,8 @@ const check = (ok, msg) => {
 };
 
 const { createServer } = await import(pathToFileURL(path.join(UI, "node_modules/vite/dist/node/index.js")).href);
-const server = await createServer({ root: UI, configFile: path.join(UI, "vite.config.ts"), server: { port: 0, hmr: false }, logLevel: "error", clearScreen: false });
+// NOVAstitch (module m, B2): strictPort false, another port when one is taken (checks running at the same time)
+const server = await createServer({ root: UI, configFile: path.join(UI, "vite.config.ts"), server: { port: 0, strictPort: false, hmr: false }, logLevel: "error", clearScreen: false });
 await server.listen();
 const browser = await chromium.launch();
 const page = await (await browser.newContext({ locale: "it-IT", viewport: { width: 1600, height: 1000 } })).newPage();
