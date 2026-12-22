@@ -17,14 +17,14 @@
 //        validates against the NSD schema (schema/nsd.schema.json, the same as effepol/nsd-format).
 
 import { check, done } from "../core/testkit";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { importSvg, initSync } from "../../wasm/pkg/filum_wasm";
 import type { DesignObject, StitchDocument } from "../../types";
 import { minJumpSummary } from "../core/importMinJump";
 import { asTracciati, isDigitizedSvg, SUGGESTED, tracciatiOf } from "./svgTracciati";
 import Ajv2020 from "ajv/dist/2020";
-import { nsdBytes } from "../format/serialize";
+import { nsdBytes, nsdText } from "../format/serialize";
 import { readProject } from "../format/read";
 
 initSync({ module: readFileSync(path.join(process.cwd(), "src", "wasm", "pkg", "filum_wasm_bg.wasm")) });
@@ -111,6 +111,9 @@ for (const f of ["uint", "uint8", "uint16", "uint32", "uint64", "int32", "int64"
 ajv.addSchema(JSON.parse(readFileSync(`${schemaDir}/core.schema.json`, "utf8")));
 const validate = ajv.compile(JSON.parse(readFileSync(`${schemaDir}/nsd.schema.json`, "utf8")));
 const saved = JSON.parse(new TextDecoder().decode(nsdBytes(mixedDoc)));
+// NSD_OUT=<file>: the same .nsd written out, for effepol/nsd-format's tools/validate.py (the PR's proof)
+const nsdOut = (process as unknown as { env: Record<string, string | undefined> }).env.NSD_OUT;
+if (nsdOut) writeFileSync(nsdOut, nsdText(mixedDoc));
 check(!!validate(saved), `st.9 the saved .nsd validates against the NSD schema${validate.errors ? `: ${ajv.errorsText(validate.errors).slice(0, 300)}` : ""}`);
 
 done("import SVG come tracciati");
