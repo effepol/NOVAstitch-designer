@@ -6,6 +6,7 @@ import { MoveHorizontal } from "lucide-react";
 import { GradientTool, StitchAngle, StitchLength, StitchSatin } from "../icons/stitch";
 import { alignSelected, breakNodes, deleteNodes, joinSelected, nodeType, segmentType, toggleClosedSelected } from "../lib/nodeActions";
 import { combineShapes } from "../lib/arrange";
+import { shapeBooleanLook } from "../nova/core/registry"; // NOVAstitch (module m, rev 2332)
 import { divideSelection, builderTargets } from "../lib/shapeBuilder";
 import { RAMP_PROFILES, rampMembers, rampOf, removeRamp, selectedRamp, updateRamp } from "../lib/ramp";
 import { useStore } from "../store";
@@ -475,11 +476,15 @@ export function BuilderToolBar() {
       <button className="icon-btn" title={t("filum.barre.divide_every_overlap_region_becomes")} disabled={n < 2} onClick={() => void divideSelection()}>
         <BoolIcon op="divide" />
       </button>
-      {ops.map(([op, title]) => (
-        <button key={op} className="icon-btn" title={title} disabled={n < 2} onClick={() => void combineShapes(op)}>
-          <BoolIcon op={op as "unite"} />
-        </button>
-      ))}
+      {ops.map(([op, title]) => {
+        // NOVAstitch (module m, rev 2332): module m's operations, with the selection bar's tips and rule
+        const look = shapeBooleanLook(op);
+        return (
+          <button key={op} className="icon-btn" title={look?.tip ?? title} disabled={!look || look.off !== null} onClick={() => void combineShapes(op)}>
+            <BoolIcon op={op as "unite"} />
+          </button>
+        );
+      })}
       <span className="ctx-help">
         {n
           ? t("filum.barre.drag_across_regions_to_merge_2")

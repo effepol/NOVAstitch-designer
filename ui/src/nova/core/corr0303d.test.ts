@@ -10,13 +10,10 @@ import enF from "../i18n/filum/en.json";
 import it from "./it.json";
 import en from "./en.json";
 import { emptyDoc, useStore } from "../../store";
-import type { DesignObject, StitchDocument } from "../../types";
 import { setLanguage } from "./i18n";
 import { decimal, pointText } from "./numbers";
 import { resetPreferences } from "./resetPreferences";
 import { DEFAULT_PREFS } from "../../lib/prefs";
-import { cutworkSegmentation } from "../../lib/cutwork";
-import { defaultFill, defaultRunning, defaultSatin } from "../../lib/geometry";
 
 const src = (...p: string[]) => readFileSync(path.join(process.cwd(), "src", ...p), "utf8");
 const I = itF as Record<string, string>;
@@ -45,13 +42,7 @@ const dock = src("components", "Dock.tsx");
 check(/<option value="none">\{t\("filum\.menu\.none"\)\}<\/option>\s*<option value="box">\{t\("filum\.pannelli\.box_around_the_design"\)\}/.test(dock), "basting: the panel uses the menu's «Nessuna»");
 check(I["filum.menu.none"] === "Nessuna" && E["filum.menu.none"] === E["filum.pannelli.none"], "«Nessuna» in Italian, «None» in English as before");
 
-// --- cutwork: only running lines are cut
-const obj = (id: string, stitch: DesignObject["stitch"]): DesignObject => ({ id, name: id, thread: "t1", visible: true, locked: false, trimAfter: false, stopAfter: false, stitch, paths: [{ closed: false, nodes: [{ p: [0, 0] }, { p: [20, 0] }, { p: [20, 20] }] }] });
-const doc: StitchDocument = { ...emptyDoc(), threads: [{ id: "t1", name: "a", color: "#000000", brand: "", code: "" }], objects: [obj("run", { type: "running", ...defaultRunning() }), obj("sat", { type: "satin", ...defaultSatin() }), obj("fil", { type: "fill", ...defaultFill() })] };
-const cut = cutworkSegmentation(doc, ["run", "sat", "fil"]);
-check(cut.objects.some((o) => o.id === "sat") && cut.objects.some((o) => o.id === "fil") && !cut.objects.some((o) => o.id === "run"), "cutwork: the satin and the fill stay whole, the running line is split");
-check(cut.objects.filter((o) => o.stitch.type === "running" && "cutworkNeedle" in o.stitch).length >= 2, "…into pieces per needle");
-check(cutworkSegmentation({ ...doc, objects: doc.objects.slice(1) }, ["sat", "fil"]).objects.length === 2, "only satins and fills selected: nothing changes");
+// --- cutwork: removed (module m, rev 2332, like 0's #467); its test went with it (nova/satin-tools/cutwork-tolto.test.ts)
 
 // --- satin and freehand width: a visible label
 const to = src("components", "ToolOptions.tsx");

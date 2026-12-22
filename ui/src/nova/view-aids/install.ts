@@ -69,14 +69,14 @@ export function installViewAids(aids: ViewAids): () => void {
       draw: (ctx, info) => {
         const c = aids.cursor();
         if (!c || aids.cursorMode() !== "crossCanvas") return;
-        const cross = crossFor({ tool: c.tool, cursor: c.mm, last: c.last });
+        const cross = crossFor({ tool: c.tool, cursor: c.mm, last: c.last, snapped: c.snapped });
         if (cross.shown) drawCross(ctx, info, c.mm, cross);
       },
     }),
   );
 
   // the pointer on the canvas and the last point drawn (module 0's hook)
-  offs.push(onCanvasPointer((p: CanvasPointer) => aids.setCursor(p.cursor ? { tool: p.tool, mm: p.cursor, last: p.last, client: toClient(p.cursor) } : null)));
+  offs.push(onCanvasPointer((p: CanvasPointer) => aids.setCursor(p.cursor ? { tool: p.tool, mm: p.cursor, last: p.last, client: toClient(p.cursor), snapped: p.snapped } : null)));
   // with a cross on, the system cursor hides over the canvas
   const hideSystemCursor = () => setSystemCursorHidden(aids.cursorMode() !== "normal");
   hideSystemCursor();
@@ -192,7 +192,7 @@ export function installViewAids(aids: ViewAids): () => void {
       } else if (what === "cursor") {
         const c = aids.cursor();
         if (aids.cursorMode() === "crossWindow") {
-          const cross = c ? crossFor({ tool: c.tool, cursor: c.mm, last: c.last }) : null;
+          const cross = c ? crossFor({ tool: c.tool, cursor: c.mm, last: c.last, snapped: c.snapped }) : null;
           showWindowCross(c && cross?.shown ? c.client : null, cross ?? undefined);
         } else if (aids.cursorMode() === "crossCanvas" && canvasLayers().some((l) => l.id === "c.cross")) redrawCanvas();
       }
