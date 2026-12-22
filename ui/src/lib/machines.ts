@@ -8,6 +8,7 @@
 // to Ink/Stitch's defaults (what a new design starts with).
 
 import { t, tn } from "../nova/i18n/filum";
+import { baseHoop } from "../nova/base-presets/base";
 import type { MachineSettings, PlanStats } from "../types";
 import { cutterOf, DEFAULT_CUT_OVER, type Cutter } from "./cuts";
 
@@ -74,112 +75,60 @@ const COLOR_CHANGES: Limit = {
 };
 const BROTHER_NOTE = () => t("filum.dati.brother_note");
 
+// NOVAstitch (module q, data, Architect): a frame's name, size and shape are those of a base preset
+// (nova/base-presets/telai.nsd, telai-macchine.nsd), by the end of its id; here are only the frames each machine takes,
+// with their short id (saved in the settings) and what to know about them.
+const framesOf =
+  (brand: string) =>
+  (id: string, preset: string, note?: () => string): Frame => {
+    const { name, width, height, shape } = baseHoop(preset);
+    const f: Frame = { id, name: name.slice(brand.length + 1), width, height, ...(shape === "oval" ? { shape } : {}) };
+    // read at every use: the language may change
+    return note ? Object.defineProperty(f, "note", { get: note, enumerable: true, configurable: true }) : f;
+  };
+const brother = framesOf("Brother");
+const babyLockFrame = framesOf("Baby Lock");
+const janome = framesOf("Janome");
+const bernina = framesOf("Bernina");
+const pfaff = framesOf("Pfaff / Viking");
+const singer = framesOf("Singer");
+
 // frames shared by several profiles (embroidery area, as mounted)
 const F = {
-  bS: { id: "s", name: "S frame 2 × 6 cm (EF82)", width: 60, height: 20 },
-  bM: { id: "m", name: "M frame 10 × 10 cm", width: 100, height: 100 },
-  bL: { id: "l", name: "L frame 13 × 18 cm", width: 130, height: 180 },
-  b1626: { id: "16x26", name: "16 × 26 cm", width: 160, height: 260 },
-  bXL: { id: "xl", name: "20 × 30 cm", width: 200, height: 300 },
-  prS: { id: "pr-s", name: "Small 6 × 4 cm", width: 60, height: 40 },
-  prM: { id: "pr-m", name: "Medium 10 × 10 cm", width: 100, height: 100 },
-  prL: { id: "pr-l", name: "Large 18 × 13 cm", width: 180, height: 130 },
-  prXL: {
-    id: "pr-xl",
-    name: "Extra large 30 × 20 cm",
-    width: 300,
-    height: 200,
-  },
+  bM: brother("m", "machine.brother-m-frame-10x10-cm"),
+  bL: brother("l", "machine.brother-l-frame-13x18-cm"),
+  b1626: brother("16x26", "brother-16x26-cm"),
+  bXL: brother("xl", "machine.brother-20x30-cm"),
+  prS: brother("pr-s", "machine.brother-small-6x4-cm"),
+  prM: brother("pr-m", "machine.brother-medium-10x10-cm"),
+  prL: brother("pr-l", "machine.brother-large-18x13-cm"),
+  prXL: brother("pr-xl", "machine.brother-extra-large-30x20-cm"),
   // optional PR frames (PR680W / PR1055X / PR670E / PR1000e manuals)
-  prQuilt: {
-    id: "pr-quilt",
-    name: "Quilt frame 20 × 20 cm",
-    width: 200,
-    height: 200,
-  },
-  prBorder: {
-    id: "pr-border",
-    name: "Border frame 30 × 10 cm",
-    width: 300,
-    height: 100,
-  },
-  prSleeve: {
-    id: "pr-sleeve",
-    name: "Sleeve frame 7 × 20 cm",
-    width: 70,
-    height: 200,
-    get note() { return t("filum.dati.note_sleeves"); },
-  },
-  prR100: {
-    id: "pr-r100",
-    name: "Round frame Ø 10 cm",
-    width: 100,
-    height: 100,
-    shape: "oval",
-  },
-  prR130: {
-    id: "pr-r130",
-    name: "Round frame Ø 13 cm",
-    width: 130,
-    height: 130,
-    shape: "oval",
-  },
-  prR160: {
-    id: "pr-r160",
-    name: "Round frame Ø 16 cm",
-    width: 160,
-    height: 160,
-    shape: "oval",
-  },
-  prClampS: {
-    id: "pr-clamp-s",
-    name: "Clamp frame S 4.5 × 2.4 cm",
-    width: 45,
-    height: 24,
-    get note() { return t("filum.dati.note_clamp"); },
-  },
-  prCompact: {
-    id: "pr-compact",
-    name: "Compact frame 5 × 5 cm",
-    width: 50,
-    height: 50,
-    get note() { return t("filum.dati.note_compact"); },
-  },
-  prCap: {
-    id: "pr-cap",
-    name: "Cap frame 13 × 6 cm",
-    width: 130,
-    height: 60,
-    get note() { return t("filum.dati.note_cap"); },
-  },
-  prCylinder: {
-    id: "pr-cylinder",
-    name: "Cylinder frame 9 × 8 cm",
-    width: 90,
-    height: 80,
-    get note() { return t("filum.dati.note_cylinder"); },
-  },
-  jSQ14: { id: "sq14", name: "SQ14 14 × 14 cm", width: 140, height: 140 },
-  jSQ20: { id: "sq20", name: "SQ20 20 × 20 cm", width: 200, height: 200 },
-  jRE28: { id: "re28", name: "RE28 20 × 28 cm", width: 200, height: 280 },
-  beS: { id: "small", name: "Small oval 72 × 50 mm", width: 72, height: 50, shape: "oval" },
-  beM: { id: "medium", name: "Medium 100 × 130 mm", width: 100, height: 130 },
-  beL: {
-    id: "large",
-    name: "Large oval 145 × 255 mm",
-    width: 145,
-    height: 255,
-    shape: "oval",
-  },
-  beMidi: { id: "midi", name: "Midi 165 × 265 mm", width: 165, height: 265 },
-  beMaxi: { id: "maxi", name: "Maxi 210 × 400 mm", width: 210, height: 400 },
+  prQuilt: brother("pr-quilt", "machine.brother-quilt-frame-20x20-cm"),
+  prBorder: brother("pr-border", "machine.brother-border-frame-30x10-cm"),
+  prSleeve: brother("pr-sleeve", "machine.brother-sleeve-frame-7x20-cm", () => t("filum.dati.note_sleeves")),
+  prR100: brother("pr-r100", "machine.brother-round-frame-d-10-cm"),
+  prR130: brother("pr-r130", "machine.brother-round-frame-d-13-cm"),
+  prR160: brother("pr-r160", "machine.brother-round-frame-d-16-cm"),
+  prClampS: brother("pr-clamp-s", "machine.brother-clamp-frame-s-4.5x2.4-cm", () => t("filum.dati.note_clamp")),
+  prCompact: brother("pr-compact", "machine.brother-compact-frame-5x5-cm", () => t("filum.dati.note_compact")),
+  prCap: brother("pr-cap", "machine.brother-cap-frame-13x6-cm", () => t("filum.dati.note_cap")),
+  prCylinder: brother("pr-cylinder", "machine.brother-cylinder-frame-9x8-cm", () => t("filum.dati.note_cylinder")),
+  jSQ14: janome("sq14", "machine.janome-sq14-14x14-cm"),
+  jSQ20: janome("sq20", "machine.janome-sq20-20x20-cm"),
+  jRE28: janome("re28", "machine.janome-re28-20x28-cm"),
+  beS: bernina("small", "bernina-small-oval-72x50-mm"),
+  beM: bernina("medium", "bernina-medium-100x130-mm"),
+  beL: bernina("large", "bernina-large-oval-145x255-mm"),
+  beMidi: bernina("midi", "bernina-midi-165x265-mm"),
+  beMaxi: bernina("maxi", "bernina-maxi-210x400-mm"),
 } satisfies Record<string, Frame>;
 
 const BL = {
-  f4x4: { id: "4x4", name: "4 × 4″", width: 100, height: 100 },
-  f5x7: { id: "5x7", name: "5 × 7″", width: 130, height: 180 },
-  f6x10: { id: "6x10", name: "6.25 × 10.25″", width: 160, height: 260 },
-  f8x12: { id: "8x12", name: "8 × 12″", width: 200, height: 300 },
+  f4x4: babyLockFrame("4x4", "machine.baby-lock-4x4in"),
+  f5x7: babyLockFrame("5x7", "machine.baby-lock-5x7in"),
+  f6x10: babyLockFrame("6x10", "machine.baby-lock-6.25x10.25in"),
+  f8x12: babyLockFrame("8x12", "machine.baby-lock-8x12in"),
 } satisfies Record<string, Frame>;
 
 function babyLock(id: string, name: string, models: string, width: number, height: number, needles: number, spm: number, frames: Frame[]): MachineProfile {
@@ -215,7 +164,7 @@ export const MACHINES: MachineProfile[] = [
     models: "SE / PE series, Innov-is F420 / F440E / F540E / F580",
     formats: ["pes", "dst"],
     field: { width: 100, height: 100 },
-    frames: [{ ...F.bS, name: "S frame 2 × 6 cm (EF82)" }, F.bM],
+    frames: [brother("s", "machine.brother-s-frame-2x6-cm-ef82"), F.bM],
     needles: 1,
     speed: { spm: 400, get source() { return t("filum.dati.fonte.se600_specification_embroidery"); } },
     maxStitches: {
@@ -238,8 +187,8 @@ export const MACHINES: MachineProfile[] = [
     formats: ["pes", "dst"],
     field: { width: 100, height: 100 },
     frames: [
-      { ...F.bS, name: "S frame 2 × 6 cm (EF61 / EF82, optional)" },
-      { ...F.bM, name: "M frame 10 × 10 cm (included)" },
+      brother("s", "machine.brother-s-frame-2x6-cm-ef61-ef82-optional"),
+      brother("m", "machine.brother-m-frame-10x10-cm-included"),
     ],
     needles: 1,
     speed: {
@@ -257,7 +206,7 @@ export const MACHINES: MachineProfile[] = [
     models: "Innov-is NV / 1250 / M240ED, PE800, SE1900",
     formats: ["pes", "dst"],
     field: { width: 130, height: 180 },
-    frames: [{ ...F.bS, name: "S frame 2 × 6 cm" }, F.bM, F.bL],
+    frames: [brother("s", "machine.brother-s-frame-2x6-cm"), F.bM, F.bL],
     needles: 1,
     speed: { spm: 650, get source() { return t("filum.dati.fonte.pe800_se1900_specification_embroidery"); } },
     maxStitches: { value: 500000, source: BROTHER_MANUALS, documented: true },
@@ -286,7 +235,7 @@ export const MACHINES: MachineProfile[] = [
     models: "Innov-is V3 / V5 / XV, NQ3550W",
     formats: ["pes", "dst"],
     field: { width: 200, height: 300 },
-    frames: [{ ...F.bM, name: "10 × 10 cm" }, { ...F.bL, name: "13 × 18 cm" }, F.bXL],
+    frames: [brother("m", "machine.brother-10x10-cm"), brother("l", "machine.brother-13x18-cm"), F.bXL],
     needles: 1,
     speed: { spm: 1050, get source() { return t("filum.dati.fonte.brother_20_30_cm_class_dealer_listings"); } },
     maxStitches: { value: 500000, source: BROTHER_MANUALS, documented: true },
@@ -302,10 +251,10 @@ export const MACHINES: MachineProfile[] = [
     formats: ["pes", "dst"],
     field: { width: 240, height: 360 },
     frames: [
-      { ...F.bM, name: "10 × 10 cm (EF74S)" },
-      { ...F.bL, name: "13 × 18 cm (EF75S)" },
-      { ...F.bXL, name: "20 × 30 cm (EF92)" },
-      { id: "xxl", name: "24 × 36 cm (EF95S)", width: 240, height: 360 },
+      brother("m", "machine.brother-10x10-cm-ef74s"),
+      brother("l", "machine.brother-13x18-cm-ef75s"),
+      brother("xl", "machine.brother-20x30-cm-ef92"),
+      brother("xxl", "machine.brother-24x36-cm-ef95s"),
     ],
     needles: 1,
     speed: { spm: 1050, get source() { return t("filum.dati.fonte.stellaire_xe2_dealer_listings"); } },
@@ -321,7 +270,7 @@ export const MACHINES: MachineProfile[] = [
     models: "Luminaire XP1 / XP2 / XP3",
     formats: ["pes", "dst"],
     field: { width: 272, height: 408 },
-    frames: [{ ...F.bL, name: "13 × 18 cm" }, F.bXL, { id: "xxl", name: "27.2 × 40.8 cm (EF99)", width: 272, height: 408 }],
+    frames: [brother("l", "machine.brother-13x18-cm"), F.bXL, brother("xxl", "machine.brother-27.2x40.8-cm-ef99")],
     needles: 1,
     speed: { spm: 1050, get source() { return t("filum.dati.fonte.luminaire_xp3_dealer_listings"); } },
     maxStitches: { value: 750000, source: BROTHER_FAQ, documented: true },
@@ -365,26 +314,9 @@ export const MACHINES: MachineProfile[] = [
       F.prQuilt,
       F.prBorder,
       F.prXL,
-      {
-        id: "pr-xl360",
-        name: "Extra large 36 × 20 cm",
-        width: 360,
-        height: 200,
-      },
-      {
-        id: "pr-widecap",
-        name: "Wide cap frame 36 × 6 cm",
-        width: 360,
-        height: 60,
-        get note() { return t("filum.dati.note_wide_cap"); },
-      },
-      {
-        id: "pr-jumbo",
-        name: "Jumbo frame 36 × 36 cm",
-        width: 360,
-        height: 360,
-        get note() { return t("filum.dati.note_wide_table"); },
-      },
+      brother("pr-xl360", "machine.brother-extra-large-36x20-cm"),
+      brother("pr-widecap", "machine.brother-wide-cap-frame-36x6-cm", () => t("filum.dati.note_wide_cap")),
+      brother("pr-jumbo", "machine.brother-jumbo-frame-36x36-cm", () => t("filum.dati.note_wide_table")),
     ],
     needles: 10,
     speed: { spm: 1000, get source() { return t("filum.dati.fonte.brother_pr1055x_specification"); } },
@@ -395,16 +327,16 @@ export const MACHINES: MachineProfile[] = [
   // pages on babylock.com (inches there; mm = the matching Brother frame).
   babyLock("babylock-100x100", "Baby Lock 4 × 4″", "Aurora, Verve", 100, 100, 1, 400, [BL.f4x4]),
   babyLock("babylock-160x260", "Baby Lock 6.25 × 10.25″", "Flare, Vesta", 160, 260, 1, 850, [BL.f4x4, BL.f5x7, BL.f6x10]),
-  babyLock("babylock-200x200", "Baby Lock Alliance 8 × 8″", "Alliance (embroidery only)", 200, 200, 1, 1000, [BL.f4x4, BL.f5x7, { id: "8x8", name: "8 × 8″", width: 200, height: 200 }]),
-  babyLock("babylock-180x300", "Baby Lock 7 × 12″", "Journey, Unity, Spirit", 180, 300, 1, 1050, [BL.f4x4, BL.f5x7, { id: "7x12", name: "7 × 12″", width: 180, height: 300 }]),
+  babyLock("babylock-200x200", "Baby Lock Alliance 8 × 8″", "Alliance (embroidery only)", 200, 200, 1, 1000, [BL.f4x4, BL.f5x7, babyLockFrame("8x8", "machine.baby-lock-8x8in")]),
+  babyLock("babylock-180x300", "Baby Lock 7 × 12″", "Journey, Unity, Spirit", 180, 300, 1, 1050, [BL.f4x4, BL.f5x7, babyLockFrame("7x12", "machine.baby-lock-7x12in")]),
   babyLock("babylock-200x300", "Baby Lock 8 × 12″", "Pathfinder, Aerial (Capella: 1000 spm)", 200, 300, 1, 1050, [BL.f4x4, BL.f5x7, BL.f8x12]),
   babyLock("babylock-240x360", "Baby Lock 9.5 × 14″", "Destiny II, Meridian 2, Reflection, Altair 2", 240, 360, 1, 1050, [
     BL.f4x4,
     BL.f5x7,
     BL.f8x12,
-    { id: "9.5x14", name: "9.5 × 14″", width: 240, height: 360 },
+    babyLockFrame("9.5x14", "machine.baby-lock-9.5x14in"),
   ]),
-  babyLock("babylock-solaris", "Baby Lock Solaris", "Solaris Vision, Solaris 2", 272, 408, 1, 1050, [BL.f5x7, BL.f8x12, { id: "10.6x16", name: "10.6 × 16″", width: 272, height: 408 }]),
+  babyLock("babylock-solaris", "Baby Lock Solaris", "Solaris Vision, Solaris 2", 272, 408, 1, 1050, [BL.f5x7, BL.f8x12, babyLockFrame("10.6x16", "machine.baby-lock-10.6x16in")]),
   babyLock("babylock-array", "Baby Lock Array (6 needles)", "Array, 7⅞ × 11¾″", 300, 200, 6, 1000, []),
   babyLock("babylock-valiant", "Baby Lock Valiant / Venture (10 needles)", "Valiant, Venture, 7⅞ × 14″", 360, 200, 10, 1000, []),
   // Janome / Elna
@@ -415,7 +347,7 @@ export const MACHINES: MachineProfile[] = [
     models: "Memory Craft 400E / 500E (SQ14 / SQ20 frames)",
     formats: ["jef", "dst"],
     field: { width: 140, height: 200 },
-    frames: [F.jSQ14, { id: "rc", name: "RE20 14 × 20 cm", width: 140, height: 200 }],
+    frames: [F.jSQ14, janome("rc", "machine.janome-re20-14x20-cm")],
     needles: 1,
     speed: {
       spm: 860,
@@ -443,7 +375,7 @@ export const MACHINES: MachineProfile[] = [
     models: "Memory Craft 550E",
     formats: ["jef", "dst"],
     field: { width: 200, height: 360 },
-    frames: [F.jSQ14, F.jSQ20, F.jRE28, { id: "re36", name: "RE36 20 × 36 cm", width: 200, height: 360 }],
+    frames: [F.jSQ14, F.jSQ20, F.jRE28, janome("re36", "machine.janome-re36-20x36-cm")],
     needles: 1,
     speed: {
       spm: 860,
@@ -457,7 +389,7 @@ export const MACHINES: MachineProfile[] = [
     models: "Continental M17",
     formats: ["jef", "dst"],
     field: { width: 280, height: 460 },
-    frames: [F.jSQ14, F.jSQ20, F.jRE28, { id: "re46", name: "RE46 28 × 46 cm", width: 280, height: 460 }],
+    frames: [F.jSQ14, F.jSQ20, F.jRE28, janome("re46", "machine.janome-re46-28x46-cm")],
     needles: 1,
     speed: {
       spm: 860,
@@ -494,7 +426,7 @@ export const MACHINES: MachineProfile[] = [
     models: "B 880 PLUS (Jumbo hoop)",
     formats: ["exp", "dst"],
     field: { width: 260, height: 400 },
-    frames: [F.beS, F.beM, F.beL, F.beMidi, F.beMaxi, { id: "jumbo", name: "Jumbo 260 × 400 mm", width: 260, height: 400 }],
+    frames: [F.beS, F.beM, F.beL, F.beMidi, F.beMaxi, bernina("jumbo", "bernina-jumbo-260x400-mm")],
     needles: 1,
   },
   {
@@ -517,9 +449,9 @@ export const MACHINES: MachineProfile[] = [
     formats: ["vp3", "dst"],
     field: { width: 200, height: 360 },
     frames: [
-      { id: "120", name: "120 × 115 mm", width: 120, height: 115 },
-      { id: "240", name: "240 × 150 mm", width: 150, height: 240 },
-      { id: "360", name: "360 × 200 mm", width: 200, height: 360 },
+      pfaff("120", "machine.pfaff-viking-120x115-mm"),
+      pfaff("240", "machine.pfaff-viking-240x150-mm"),
+      pfaff("360", "machine.pfaff-viking-360x200-mm"),
     ],
     needles: 1,
   },
@@ -531,10 +463,10 @@ export const MACHINES: MachineProfile[] = [
     formats: ["vp3", "dst"],
     field: { width: 350, height: 360 },
     frames: [
-      { id: "120", name: "120 × 120 mm", width: 120, height: 120 },
-      { id: "260", name: "260 × 200 mm", width: 200, height: 260 },
-      { id: "360", name: "360 × 200 mm", width: 200, height: 360 },
-      { id: "360x350", name: "360 × 350 mm", width: 350, height: 360 },
+      pfaff("120", "machine.pfaff-viking-120x120-mm"),
+      pfaff("260", "machine.pfaff-viking-260x200-mm"),
+      pfaff("360", "machine.pfaff-viking-360x200-mm"),
+      pfaff("360x350", "machine.pfaff-viking-360x350-mm"),
     ],
     needles: 1,
     speed: {
@@ -551,8 +483,8 @@ export const MACHINES: MachineProfile[] = [
     formats: ["xxx", "dst"],
     field: { width: 150, height: 260 },
     frames: [
-      { id: "100", name: "100 × 100 mm", width: 100, height: 100 },
-      { id: "260", name: "150 × 260 mm", width: 150, height: 260 },
+      singer("100", "machine.singer-100x100-mm"),
+      singer("260", "machine.singer-150x260-mm"),
     ],
     needles: 1,
   },
