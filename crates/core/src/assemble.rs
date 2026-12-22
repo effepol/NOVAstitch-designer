@@ -237,7 +237,9 @@ fn linked_ends(doc: &Document, i: usize, obj: &Object, before: Option<&Object>, 
             let starts: Vec<Point> = match (next.start, &next.stitch) {
                 // NOVAstitch (module 0, contract rev 2326, point c, with r): a visit (`span`) begins at its
                 // own first stitch, as it is sewn, wherever its S: not at a head of the column
-                (_, StitchParams::Satin(q)) if next.span.is_some_and(|sp| !sp.sparse) => next
+                // Only a visit of the same column (b's bench, #496: a visit of another column begins where
+                // the two columns meet, on the cover just sewn: the step to it crossed that cover)
+                (_, StitchParams::Satin(q)) if same_column_visit(obj, next) => next
                     .span
                     .as_ref()
                     .and_then(|sp| crate::stitches::satin::visit_ends(&next.paths, q, &sewn_profile(doc, next), Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay))
@@ -261,7 +263,7 @@ fn linked_ends(doc: &Document, i: usize, obj: &Object, before: Option<&Object>, 
             // NOVAstitch (module 0, contract rev 2326 point c, Architect 22/12): a visit before a visit (both
             // on the column): the start nearest where this one's cover ends (turned for its entry as
             // `satin_span_entered` turns it), not the nearest the column (both are on it)
-            let last = next.span.is_some_and(|sp| !sp.sparse).then(|| visit_last(doc, obj, entry)).flatten();
+            let last = same_column_visit(obj, next).then(|| visit_last(doc, obj, entry)).flatten();
             // the one nearest the column, on the column
             let on = starts
                 .into_iter()
@@ -273,6 +275,12 @@ fn linked_ends(doc: &Document, i: usize, obj: &Object, before: Option<&Object>, 
         })
     };
     (entry.is_some() || exit.is_some()).then_some((entry, exit))
+}
+
+/// NOVAstitch (module 0, contract rev 2326 point c): `next` is a visit (not sparse) of the column `obj`
+/// is a visit of.
+fn same_column_visit(obj: &Object, next: &Object) -> bool {
+    next.span.is_some_and(|sp| !sp.sparse) && obj.visit_of.is_some() && next.visit_of == obj.visit_of
 }
 
 /// NOVAstitch (module 0, contract rev 2326 point c, Architect 22/12): where the visit `obj` ends its
