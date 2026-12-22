@@ -6,6 +6,7 @@
 import type { StitchDocument } from "../../types";
 import { APP, NOVA_SCHEMA, novaDefaults } from "./nova";
 import { tidyStringify } from "./numbers";
+import { withPresetCopies } from "../preset-files/copies";
 
 /**
  * The document as it is written: nova.app names the writer; a design without
@@ -85,7 +86,9 @@ function withLiveOrder<T extends { id: string }>(objects: T[]): T[] {
 /** The text of the .nsd. */
 export function nsdText(doc: StitchDocument): string {
   // numbers with at most 6 decimals (a.22)
-  return `${tidyStringify(forSaving(doc), 2)}\n`;
+  // NOVAstitch (module q, data, Architect): copies of the person's presets the design refers to (SPEC §15); a newer version's block is left as it is
+  const newer = (doc.nova?.schemaVersion ?? 0) > NOVA_SCHEMA;
+  return `${tidyStringify(forSaving(newer ? doc : withPresetCopies(doc)), 2)}\n`;
 }
 
 /** The bytes of the .nsd (UTF-8, no byte order mark). */
