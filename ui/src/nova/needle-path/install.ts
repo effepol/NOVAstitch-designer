@@ -30,10 +30,10 @@ export function installNeedlePath(): () => void {
     offButton = registerToolbarButton({
       id: "d.needlePath",
       module: "d",
-      icon: Route, // NOVAstitch (module m, rev 2344): the title bar's icon
       label: "d.bar.needlePath",
       title: "d.bar.needlePath.title",
       order: 50,
+      icon: Route, // NOVAstitch (module m, rev 2344): the title bar's icon
       anchor: "d.needlePath",
       run: () => void setNeedlePathSetting("enabled", !s().enabled),
       active: () => s().enabled,
