@@ -1,7 +1,8 @@
 // Guide dai righelli (rev 2333, 2336). A guide is a line across the whole canvas, dragged out of a ruler: from
 // the top ruler a horizontal one (axis "y", at = its y), from the left ruler a vertical one (axis "x", at = its x),
 // in mm of the design (origin at the hoop's top-left, as the objects). They are kept in the file's «nova» space
-// (nova.guides, the program's own data like nova.optimizer): not in the .nsd standard, never in an embroidery file.
+// (nova.guides): in the .nsd standard (SPEC §8, nsd-format 778a596, rev 2360; B9), information only, never in an
+// embroidery file.
 //
 // The snaps (View ▸ Snap to, each on or off): guides, nodes, grid, objects' edges and centres, the hoop's edges and
 // centre. Nodes and objects keep Filum's own switches (prefs.snapPoints, smartGuides); guides, grid and hoop are
@@ -22,7 +23,7 @@ const complete = (g: unknown): g is NovaGuide => {
 };
 
 /** The design's guides. An incomplete one (no axis "x" | "y", no finite at) is skipped, the others kept; a
- *  nova.guides that is not a list: none (rev 2362; the rule proposed for the standard, rev 2359). */
+ *  nova.guides that is not a list: none (rev 2362; the standard's rule, SPEC §8). */
 export const guidesOf = (doc: StitchDocument): NovaGuide[] => {
   const list: unknown = doc.nova?.guides;
   return Array.isArray(list) ? list.filter(complete) : [];
@@ -72,9 +73,17 @@ function load(): Kept {
 /** The switches module m keeps (guides, grid, hoop) and «Show guides». */
 export const snapOn = (): Kept => ({ ...load() });
 
+const snapListeners = new Set<() => void>();
+/** Told whenever a switch changes (the bar's buttons, rev 2344); returns the function that stops it. */
+export function onSnapChange(fn: () => void): () => void {
+  snapListeners.add(fn);
+  return () => void snapListeners.delete(fn);
+}
+
 export function setSnapOn(p: Partial<Kept>): void {
   kept = { ...load(), ...p };
   safeSetItem(KEY, JSON.stringify(kept));
+  for (const fn of [...snapListeners]) fn();
 }
 
 /** The grid as it is drawn (canvas/render.ts): shown or not, the chosen step (0: automatic) and the zoom. */

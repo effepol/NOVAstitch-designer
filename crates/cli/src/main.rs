@@ -39,8 +39,11 @@ fn ext(p: &str) -> String {
     Path::new(p).extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase()
 }
 
-fn load(path: &str) -> Result<Document, String> {
+/// NOVAstitch (module 0, contract rev 1951, 2294): a design, its fills' cover margin
+/// (`nova.optimizer.fillMargin`, in a .nsd) given to the engine.
+fn load_into(engine: &mut Engine, path: &str) -> Result<Document, String> {
     let bytes = std::fs::read(path).map_err(|e| format!("{path}: {e}"))?;
+    engine.set_cover_margin(filum_core::model::fill_margin_of(std::str::from_utf8(&bytes).unwrap_or("")));
     io::import(&bytes, Some(path))
 }
 
@@ -98,16 +101,16 @@ fn run(args: Vec<String>) -> Result<(), String> {
     }
     match args.first().map(String::as_str) {
         Some("convert") if args.len() >= 3 => {
-            let doc = load(&args[1])?;
+            let doc = load_into(&mut engine, &args[1])?;
             save(&doc, &mut engine, &args[2])?;
             out!("wrote {}", args[2]);
         }
         Some("info") if args.len() >= 2 => {
-            let doc = load(&args[1])?;
+            let doc = load_into(&mut engine, &args[1])?;
             info(&doc, &mut engine)?;
         }
         Some("optimize") if args.len() >= 3 => {
-            let mut doc = load(&args[1])?;
+            let mut doc = load_into(&mut engine, &args[1])?;
             let r = optimize::optimize_order(&doc, &mut engine);
             optimize::apply_order(&mut doc, &r.order);
             out!(

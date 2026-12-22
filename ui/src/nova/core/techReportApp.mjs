@@ -36,7 +36,8 @@ const { createServer } = await import(pathToFileURL(path.join(UI, "node_modules/
 const serve = async (tech) => {
   if (tech) process.env.VITE_NOVA_TECH = "1";
   else delete process.env.VITE_NOVA_TECH;
-  const s = await createServer({ root: UI, configFile: path.join(UI, "vite.config.ts"), server: { port: 0, hmr: false }, logLevel: "error", clearScreen: false });
+  // NOVAstitch (module m, B2): strictPort false, another port when one is taken (checks running at the same time)
+  const s = await createServer({ root: UI, configFile: path.join(UI, "vite.config.ts"), server: { port: 0, strictPort: false, hmr: false }, logLevel: "error", clearScreen: false });
   await s.listen();
   return s;
 };

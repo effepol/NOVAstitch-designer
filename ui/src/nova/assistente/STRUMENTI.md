@@ -32,7 +32,7 @@ Nessun parametro.
 
 Dove: programma aperto, assistente acceso.
 
-Read the open design: the hoop and inside_hoop (false: a visible object is off the hoop, the export's only true block: say so and propose to centre or reduce the design, then let the user choose), the guides the user dragged out of the rulers (guides: axis x a vertical line at x = at, axis y a horizontal line at y = at; read only: to line things up with them use their numbers), threads, objects in sewing order (id, name, stitch type, style card, box, inside_hoop, stitch values, start and end points, ties, connection to the next, variety, underlay; a satin's sharp corners: corners, each with its number, the path and node it sits on, and its type: normal, mitred, capped, overlap, free or none), the letterings (group, text, font, height, spacings, objects, box), the «Dividi e dirigi» groups (split_groups: pieces, cuts, directions, start, end, overlap, corners), the selection, the point, or the area and line, the user marked with the «Indica» tool (indicated: a click gives a point; a drag an area and the line from where it was pressed to where it was let go), the stitch styles you can use, and whether Undo and Redo can go. All lengths in mm on the hoop: x to the right, y down, 0,0 the hoop's top-left corner. Changes nothing. Read it before changing the design, and again after the user has worked on it.
+Read the open design: the hoop and inside_hoop (false: a visible object is off the hoop, the export's only true block: say so and propose to centre or reduce the design, then let the user choose), the guides the user dragged out of the rulers (guides: axis x a vertical line at x = at, axis y a horizontal line at y = at; read only: to line things up with them use their numbers), threads, objects in sewing order (id, name, stitch type (none: a path without stitches, from an SVG; suggested: the stitch the import would give), style card, box, inside_hoop, stitch values, start and end points, ties, connection to the next, variety, underlay; a satin's sharp corners: corners, each with its number, the path and node it sits on, and its type: normal, mitred, capped, overlap, free or none), the letterings (group, text, font, height, spacings, objects, box), the «Dividi e dirigi» groups (split_groups: pieces, cuts, directions, start, end, overlap, corners), the selection, the point, or the area and line, the user marked with the «Indica» tool (indicated: a click gives a point; a drag an area and the line from where it was pressed to where it was let go), the stitch styles you can use, and whether Undo and Redo can go. All lengths in mm on the hoop: x to the right, y down, 0,0 the hoop's top-left corner. Changes nothing. Read it before changing the design, and again after the user has worked on it.
 
 Nessun parametro.
 
@@ -80,7 +80,7 @@ Move, scale, rotate, mirror or skew objects, as the Transform panel does: one of
 
 Dove: programma aperto, assistente acceso.
 
-Change the stitch of objects: one Undo step. Either style, a style card's id from read_design's styles (tatami, satin, run, triple, …: as clicking the card in the Stitch panel), or values, some of the stitch's values (read_design gives each object's values; names, units and limits as the Stitch panel's; a value out of range is refused with the reason). satin on a closed shape 6 mm wide or more makes a satin along its outline (made: satin_contour); a closed shape narrower than 6 mm becomes a satin column that fills it, whatever stitch it had (made: satin_column, its new objects selected, one shape per call, one Undo step); a piece that is no column (a bar crossing a stem) is refused with the cut to give split_and_direct.
+Change the stitch of objects: one Undo step. Either style, a style card's id from read_design's styles (tatami, satin, run, triple, …: as clicking the card in the Stitch panel), or values, some of the stitch's values (read_design gives each object's values; names, units and limits as the Stitch panel's; a value out of range is refused with the reason). satin on a closed shape 6 mm wide or more makes a satin along its outline (made: satin_contour); a closed shape narrower than 6 mm becomes a satin column that fills it, whatever stitch it had (made: satin_column, its new objects selected, one shape per call, one Undo step); a piece that is no column (a bar crossing a stem) is refused with the cut to give split_and_direct. A path without stitches (stitch none, from import_svg): give it a style (its suggested one, or another the user prefers) only after the user said yes in the chat.
 
 | Parametro | Tipo | Obbligatorio | Limiti e valori | Descrizione |
 |---|---|---|---|---|
@@ -286,6 +286,16 @@ Optimise or de-optimise the sewing order of the whole design (Optimise design / 
 | `action` | string | sì | uno di: `optimize`, `unoptimize` | optimize = Optimise design; unoptimize = De-optimise (the design before back). |
 | `user_confirmed` | boolean | sì | — | true only when the user said yes in the chat to this action. |
 | `design_finished` | boolean | no | — | optimize: true only when the user said the design is finished. |
+
+## `import_svg` — Importa SVG
+
+Dove: programma aperto, assistente acceso.
+
+Import an SVG file into the open design, as File ▸ Import does. The user chooses the file in the program's window (SVG only): you give no path and never look for files. Only after the user said yes in the chat (user_confirmed: true). Shapes not already digitized come in as paths without stitches (stitch «none», shown but not stitched), each with suggested: the stitch the import would give (stitch type and style card); an SVG made with Ink/Stitch or NOVAstitch keeps its stitches. The import is centred on the hoop; one Undo step. Answers imported (false: the window was closed without a file, do not try again by yourself), the new objects (id, name, stitch, suggested, box, inside_hoop), inside_hoop and a message. Then read the design, propose the stitches to the user and set them with set_stitch only after their yes; off the hoop: propose to centre or reduce the design.
+
+| Parametro | Tipo | Obbligatorio | Limiti e valori | Descrizione |
+|---|---|---|---|---|
+| `user_confirmed` | boolean | sì | — | true only when the user said yes in the chat to importing an SVG. |
 
 ## `split_and_direct` — Dividi e dirigi
 

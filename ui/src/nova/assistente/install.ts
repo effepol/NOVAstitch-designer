@@ -19,6 +19,7 @@ import { deleteObjects, duplicateObjects, selectObjects, setThread } from "./too
 import { readWarnings, stitchCount } from "./tools/plan";
 import { setConnection, setOrder, setStartEnd, setTies } from "./tools/order";
 import { optimizeOrder } from "./tools/optimize";
+import { importSvg } from "./tools/importSvg";
 import { listVarieties, setVariety } from "./tools/varieties";
 import { setUnderlay } from "./tools/underlay";
 import { lookAtDesign } from "./tools/preview";
@@ -62,6 +63,7 @@ export function installTools(): () => void {
     registerTool("set_ties", setTies),
     registerTool("set_connection", setConnection),
     registerTool("optimize_order", optimizeOrder),
+    registerTool("import_svg", importSvg),
     registerTool("split_and_direct", splitAndDirect),
     registerTool("set_corners", setCorners),
     registerTool("read_nodes", readNodes),

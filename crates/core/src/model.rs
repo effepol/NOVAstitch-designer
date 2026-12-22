@@ -1907,6 +1907,43 @@ pub struct FabricProfile {
     /// contour twice on columns wider than 2 mm (NOVAstitch, 18/11; Punch pp. 118–122).
     #[serde(default)]
     pub knit: bool,
+    /// NOVAstitch (module 0, contract rev 1951, 2294): a fill covers its travel only at least this far
+    /// inside its drawn outline (mm): the design's `nova.optimizer.fillMargin`, which the engine is
+    /// given (`Engine::set_cover_margin`), not read from this profile's JSON.
+    #[serde(skip, default = "cover_margin_base")]
+    #[cfg_attr(feature = "schema", schemars(skip))]
+    pub cover_margin: f64,
+}
+
+/// NOVAstitch (module 0, contract rev 1951): the fills' cover margin when the design does not say
+/// one (`nova.optimizer.fillMargin` missing): 1 mm.
+pub const COVER_MARGIN_BASE: f64 = 1.0;
+
+fn cover_margin_base() -> f64 {
+    COVER_MARGIN_BASE
+}
+
+/// NOVAstitch (module 0, contract rev 1951, 2294): the fills' cover margin a design's JSON says
+/// (`nova.optimizer.fillMargin`, mm); missing, not a number or below 0: `COVER_MARGIN_BASE`. The rest
+/// of `nova` stays unread.
+pub fn fill_margin_of(json: &str) -> f64 {
+    #[derive(Deserialize)]
+    struct Doc {
+        #[serde(default)]
+        nova: Option<Nova>,
+    }
+    #[derive(Deserialize)]
+    struct Nova {
+        #[serde(default)]
+        optimizer: Option<Optimizer>,
+    }
+    #[derive(Deserialize)]
+    struct Optimizer {
+        #[serde(default, rename = "fillMargin")]
+        fill_margin: Option<serde_json::Value>,
+    }
+    let m = serde_json::from_str::<Doc>(json).ok().and_then(|d| d.nova?.optimizer?.fill_margin?.as_f64());
+    m.filter(|m| m.is_finite() && *m >= 0.0).unwrap_or(COVER_MARGIN_BASE)
 }
 
 impl Fabric {
@@ -1922,6 +1959,7 @@ impl Fabric {
             delicate: matches!(self, Fabric::Silk | Fabric::Leather),
             knockdown: false,
             knit: matches!(self, Fabric::Knit | Fabric::Pique | Fabric::Fleece),
+            cover_margin: COVER_MARGIN_BASE,
         };
         match self {
             Fabric::Cotton => p(1.0, false, 1.0),
