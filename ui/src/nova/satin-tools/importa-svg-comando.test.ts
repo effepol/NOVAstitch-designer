@@ -92,6 +92,22 @@ async function main() {
   }
   check(!thrown && res === "cancelled" && useStore.getState().doc === doc0 && useStore.getState().past.length === 0, `ic.5 cancelled from the menu: no error, nothing changed, «cancelled» (${String(res)})`);
 
+  // ic.7 (0's review): File ▸ Importa merging into a design merges into the design as it is at the commit, not as it
+  // was before the awaits (reading in the engine, the minimum jump's question): what changed meanwhile stays
+  reset();
+  await openDroppedFile(new File([bytes], "prova.svg"));
+  const eng = engine as unknown as { importSvg: (t: string) => Promise<unknown> };
+  const read = eng.importSvg;
+  eng.importSvg = async (text: string) => {
+    const s = useStore.getState();
+    s.commit((d) => ({ ...d, objects: [...d.objects, { ...d.objects[0], id: "intruso", name: "intruso" }] }));
+    return read(text);
+  };
+  await openDroppedFile(new File([bytes], "prova.svg"));
+  eng.importSvg = read;
+  const merged = useStore.getState().doc;
+  check(merged.objects.some((o) => o.id === "intruso") && merged.objects.length === 7, `ic.7 merged into the design as it is at the commit: what changed meanwhile stays (${merged.objects.length} objects)`);
+
   // the program's window: actions.ts and importaSvg.ts import each other (through the modules' install), so
   // lib/actions is read only when the command runs: a value read while modules load is not there yet
   const src = readFileSync(path.resolve(process.cwd(), "src/nova/satin-tools/importaSvg.ts"), "utf8").replace(/\/\/.*$/gm, "");
