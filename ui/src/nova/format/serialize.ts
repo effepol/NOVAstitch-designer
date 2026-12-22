@@ -42,8 +42,19 @@ export function forSaving(doc: StitchDocument): StitchDocument {
   }
   // SPEC §5: version (1), threads, objects and nova always there; present ones keep their place and value
   const version = doc.version === undefined ? { version: 1 } : {};
-  const objects = withLiveOrder(doc.objects);
+  const objects = withoutEmptyNames(withLiveOrder(doc.objects));
   return { ...version, ...doc, threads: Array.isArray(doc.threads) ? doc.threads : [], ...(objects === doc.objects ? {} : { objects }), nova: out };
+}
+
+// NOVAstitch (module m, B11): an object with no name in the file has an empty one in the design (lib/docCheck.ts);
+// it is written without, as it came (SPEC: name is «may»). Objects with a name are the same objects.
+function withoutEmptyNames<T>(objects: T[]): T[] {
+  if (!Array.isArray(objects) || !objects.some((o) => (o as { name?: unknown }).name === "")) return objects;
+  return objects.map((o) => {
+    if ((o as { name?: unknown }).name !== "") return o;
+    const { name: _none, ...rest } = o as { name?: unknown };
+    return rest as T;
+  });
 }
 
 type Order = { before?: unknown; after?: unknown; [k: string]: unknown };
