@@ -462,7 +462,6 @@ function drawVectorObject(ctx: CanvasRenderingContext2D, o: DesignObject, color:
   if (st.type === "none") return drawTracciato(ctx, o, color, scale);
   if (st.type === "fill") {
     const p = objectPath(o);
-    ctx.globalAlpha = 1;
     ctx.fillStyle = color;
     ctx.fill(p, "evenodd");
     ctx.globalAlpha = 1;

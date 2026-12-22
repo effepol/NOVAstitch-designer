@@ -8,8 +8,9 @@
 import type { DesignObject, StitchDocument, SubPath } from "../../types";
 import { satinOutline } from "./outline";
 
-/** An SVG made with Ink/Stitch or by NOVAstitch/Filum: its stitches are kept. */
-export const isDigitizedSvg = (text: string): boolean => /xmlns:inkstitch|\binkstitch:[a-z_]+\s*=|xmlns:filum|\bfilum:[a-z_]+\s*=/.test(text);
+/** An SVG with stitches of Ink/Stitch or of NOVAstitch/Filum (an attribute, not the namespace only: Inkscape with the
+ *  Ink/Stitch extension declares it on plain artwork too; decisore): its stitches are kept. */
+export const isDigitizedSvg = (text: string): boolean => /\s(inkstitch|filum):[a-z_]+\s*=/.test(text);
 
 /** A satin glyph's area (its two rails as one closed outline); else its paths. */
 function areaOf(o: DesignObject): SubPath[] {
