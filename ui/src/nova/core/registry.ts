@@ -96,6 +96,12 @@ export interface ToolbarButtonEntry extends Entry {
   active?: () => boolean;
   /** Lesson anchor ("<module>.<name>", listed in the module's anchors.json): data-nova-anchor on the button. */
   anchor?: string;
+  /** NOVAstitch (module m, rev 2344): its icon: the bar shows it alone, the name in the tooltip (no icon: the words). */
+  icon?: ComponentType<{ size?: number }>;
+  /** A short text beside the icon (the grid's step). */
+  badge?: () => string;
+  /** The bar starts a group before it: a separator and this icon, with this title (t() key). */
+  group?: { icon: ComponentType<{ size?: number }>; title: string };
 }
 
 let version = 0;

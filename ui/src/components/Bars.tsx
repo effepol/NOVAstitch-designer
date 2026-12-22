@@ -19,10 +19,11 @@ import { chooseHoop, hoopGroups, hoopRefListed, useHoopGroups } from "../nova/co
 import type { Hoop as DocHoop } from "../types";
 import { useStore } from "../store";
 import type { Fabric, StitchType, Tool } from "../types";
-import { isReplaced, railCorner, railTools, topBarButtons, useRegistry, type DrawingToolEntry } from "../nova/core/registry";
+import { isReplaced, railCorner, railTools, useRegistry, type DrawingToolEntry } from "../nova/core/registry";
 import { Fragment } from "react";
 import { Num } from "./ui";
 import { t } from "../nova/i18n/filum";
+import { TopBarButtons } from "../nova/satin-tools/TopBarButtons"; // NOVAstitch (module m, rev 2344)
 
 /** NOVAstitch: the value a hoop picker shows: a module's hoop ("user:<id>", nova.hoopRef), a preset index, or -1 (custom). */
 export function hoopValue(hoop: DocHoop, ref: { id: string } | null | undefined): string {
@@ -117,12 +118,9 @@ export function TitleBar() {
         </select>
       </label>
       <div className="spacer" />
-      {/* NOVAstitch (02/12, i3.5): the buttons registered by the modules, left of Optimise and Export */}
-      {topBarButtons().map((b) => (
-        <button key={b.id} data-nova={b.module} data-nova-anchor={b.anchor} className="btn sm ghost" title={b.title ? t(b.title) : undefined} onClick={b.run} style={b.active?.() ? { color: "var(--accent-text)", fontWeight: "var(--fw-semibold)" } : undefined}>
-          {t(b.label)}
-        </button>
-      ))}
+      {/* NOVAstitch (02/12, i3.5): the buttons registered by the modules, left of Optimise and Export; module m, rev 2344:
+          small icons with the name in the tooltip, another colour when on, the snaps after a magnet */}
+      <TopBarButtons />
       {/* NOVAstitch (rev 2034): «De-optimise» in another colour on an optimised design, otherwise Filum's button */}
       <OptimiseBarButton>
         <button className="btn ghost" onClick={optimizeOrder} title={t("filum.barre.reorder_to_minimise_colour_changes")}>
