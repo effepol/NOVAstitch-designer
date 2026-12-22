@@ -16,6 +16,7 @@ import { letterings } from "./text";
 import { splitGroups } from "./split";
 import { cornerTypes } from "../../satin-tools/corners";
 import { splitGroupOf } from "../../satin-tools/group";
+import { suggestedOf } from "./importSvg";
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
 
@@ -79,6 +80,8 @@ export function readDesign(): Record<string, unknown> {
       thread: o.thread,
       stitch: o.stitch.type,
       style: styleOf(o),
+      // a tracciato from an SVG (stitch "none", #490): the stitch the import would give (rev 2357)
+      ...(suggestedOf(o) ? { suggested: suggestedOf(o) } : {}),
       closed: hasClosedPath(o),
       box: boxOf(o),
       inside_hoop: insideHoop(o, d.hoop),
