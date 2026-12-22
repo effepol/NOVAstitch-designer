@@ -19,7 +19,7 @@ import { projectFormat, type ProjectRead } from "../nova/core/project";
 import { modulesReady } from "../nova/core/modules";
 import { withHoop } from "../nova/core/hoopChoice";
 import { addReference } from "./references";
-import { asTracciati, isDigitizedSvg } from "../nova/satin-tools/svgTracciati"; // NOVAstitch (module m, rev 2342)
+import { tracciatiOf } from "../nova/satin-tools/svgTracciati"; // NOVAstitch (module m, rev 2342, 2347)
 
 // every embroidery format the engine reads (crates/formats), extension aliases included
 export const MACHINE_EXT = [
@@ -121,7 +121,7 @@ async function handleBytes(name: string, path: string | null, bytes: Uint8Array,
       doc = { ...doc, objects: runImportSteps(doc.objects, { format: "svg", doc }) };
       // NOVAstitch (module m, rev 2342): an SVG not already digitized (Ink/Stitch's, ours) comes in as tracciati to
       // digitize, without stitches; no minimum jump is left, so the question below is not asked
-      if (!isDigitizedSvg(text)) doc = asTracciati(doc);
+      doc = tracciatiOf(doc, text);
       // NOVAstitch (rev 1988 point 7): a minimum jump from the file: «Align with the design's values?» first,
       // so that «Align» is one step with the import; the design is this one, or the file's when it opens as new
       const own = mode === "launch" || (mode === "open" && !s.doc.objects.length);
