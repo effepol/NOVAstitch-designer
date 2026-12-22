@@ -103,6 +103,11 @@ const LINE_TOL = 0.1;
 const STEP = 0.001;
 /** A piece over the sewing up to this long is allowed (rev 1928, Signor Poletti; the bench's SOGLIA_SOPRA). */
 const OVER_PIECE = 1.0;
+/** Rev 2368 (Signor Poletti), «punto di giunta sopra il cucito, fino a»: one stitch alone at the join between two visits of
+ *  the same column (the last point of one visit to the first of the next, the same visitOf, both satin), over the satin
+ *  already sewn, is allowed up to this long (mm); every other piece keeps OVER_PIECE (or the design's overMax). The one
+ *  definition for the metro here and r's judge (stradaA.ts imports it); the engine does not read it. */
+export const VISIT_JOIN_OVER_SEWN = 3;
 /** Rev 2066 B: «Cucitura dritta fino a» when the design has none (mm, the machine's default). */
 const SEW_THROUGH = 3;
 const CMD = FLAG.COMMANDS;
@@ -323,9 +328,10 @@ export function measurePlan(
   objects: readonly DesignObject[],
   plan: PlanData,
   /** The design's values (rev 1987, 1989): a piece over the sewing allowed up to `overMax` mm (thresholds.overMax; absent: 1). */
-  limits: { overMax?: number; sewThrough?: number; bySeg?: boolean } = {},
+  limits: { overMax?: number; sewThrough?: number; bySeg?: boolean; visitJoin?: number } = {},
 ): PlanMeasure {
   const OVER_MAX = limits.overMax ?? OVER_PIECE;
+  const JOIN_MAX = Math.max(OVER_MAX, limits.visitJoin ?? VISIT_JOIN_OVER_SEWN);
   const FILL_MAX = limits.sewThrough ?? SEW_THROUGH;
   const n = plan.flags.length;
   const X = (i: number) => plan.coords[2 * i];
@@ -454,6 +460,12 @@ export function measurePlan(
   const PIECE_STEP = 0.01; // mm
   let lastSegEnd: number | null = null;
   let cur: { length: number; parts: [Vec2, Vec2][]; partSegs: number[]; seg: number; segs: Set<number> } | null = null;
+  // rev 2368: every stretch's stitches (the one before, its own), for the join between two visits of a column
+  const segAt: [number, number][] = [];
+  const joinSeg = (k: number) => {
+    const [h, i] = segAt[k] ?? [-1, -1], a = objects[plan.objects[h]], b = objects[plan.objects[i]];
+    return h >= 0 && plan.objects[h] !== plan.objects[i] && !!a?.visitOf && a.visitOf === b?.visitOf && a.stitch.type === "satin" && b.stitch.type === "satin";
+  };
   // per stretch, its over length (5 points); the stretches in a piece over the limit
   const onL: number[] = [];
   const notAllowed = new Set<number>();
@@ -469,7 +481,9 @@ export function measurePlan(
   const closePiece = () => {
     if (cur) {
       out.pieces.push(limits.bySeg ? { length: cur.length, parts: cur.parts, partSegs: cur.partSegs } : { length: cur.length, parts: cur.parts });
-      if (cur.length > OVER_MAX) for (const k of cur.segs) notAllowed.add(k);
+      // rev 2368: a piece of one stretch, the join between two visits of the same column, up to VISIT_JOIN_OVER_SEWN
+      const lim = cur.segs.size === 1 && joinSeg([...cur.segs][0]) ? JOIN_MAX : OVER_MAX;
+      if (cur.length > lim) for (const k of cur.segs) notAllowed.add(k);
     }
     cur = null;
   };
@@ -549,6 +563,7 @@ export function measurePlan(
       out.over += on;
       out.covered += L - vis;
       out.segments.push({ a, b: p, sight: vis > 1e-9, over: on > 1e-9 });
+      segAt[out.segments.length - 1] = [lastI, i];
       onL.push(on);
       // the continuous pieces over what is already sewn, tried every PIECE_STEP mm along the stretch
       const segNo = out.segments.length - 1;

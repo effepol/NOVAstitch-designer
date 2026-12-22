@@ -3,6 +3,8 @@
 // they were in library/*.json and in the code. Each is put on objects that are
 // new, that have another variety, that have a carving, that have «Casuale»:
 // the object and every stitch of the plan are compared.
+// Since B7 (rev 2370) a variety turns «Casuale» off, as a carving did already:
+// that is the one difference from before (varieties/casuale.test.ts).
 
 import { check, done } from "../core/testkit";
 import { defaultStitch, rectPath } from "../../lib/geometry";
@@ -37,10 +39,10 @@ const STARTS: Record<VarietyKind, [string, Values][]> = {
 };
 const sorted = (v: unknown): string => JSON.stringify(v, (_k, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
 
-/** The object as the program made it before: the sequences replaced, a carving instead of a variety, the size kept. */
+/** The object as the program made it before: the sequences replaced, a carving instead of a variety, the size kept; «Casuale» off (B7). */
 function old(o: DesignObject, kind: VarietyKind, values: Values): DesignObject {
   const st = { ...(o.stitch as unknown as Values) };
-  const gone = kind === "satin" ? ["splitLengthPattern", "splitOffsetPattern"] : ["lengthPattern", "offsetPattern", "carve", ...(values.carve ? ["lengthRange", "offsetRange"] : [])];
+  const gone = kind === "satin" ? ["splitLengthPattern", "splitOffsetPattern", "splitLengthRange", "splitOffsetRange"] : ["lengthPattern", "offsetPattern", "carve", "lengthRange", "offsetRange"];
   for (const k of gone) delete st[k];
   Object.assign(st, values);
   if (values.carve && st.carveSize === undefined) st.carveSize = 6;

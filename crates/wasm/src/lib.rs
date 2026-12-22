@@ -22,6 +22,16 @@ pub struct StitchEngine {
     engine: Engine,
 }
 
+// NOVAstitch (module 0, contract rev 1951, 2294)
+impl StitchEngine {
+    /// The design, and its fills' cover margin (`nova.optimizer.fillMargin`) given to the engine.
+    fn doc(&mut self, json: &str) -> Result<Document, JsValue> {
+        let doc = parse_doc(json)?;
+        self.engine.set_cover_margin(filum_core::model::fill_margin_of(json));
+        Ok(doc)
+    }
+}
+
 #[wasm_bindgen]
 impl StitchEngine {
     #[wasm_bindgen(constructor)]
@@ -33,7 +43,7 @@ impl StitchEngine {
     /// `{ coords: Float32Array(x,y,...), flags: Uint8Array, objects: Uint32Array, meta: string(JSON) }`
     /// where meta = `{ threads, stats, bounds }`.
     pub fn plan(&mut self, doc_json: &str) -> Result<JsValue, JsValue> {
-        let doc = parse_doc(doc_json)?;
+        let doc = self.doc(doc_json)?;
         let plan = self.engine.plan(&doc);
         Ok(plan_js(&plan, &doc))
     }
@@ -42,7 +52,7 @@ impl StitchEngine {
     /// same shape as `plan` — for pictures of the export (PNG, print).
     #[wasm_bindgen(js_name = exportPlan)]
     pub fn export_plan(&mut self, doc_json: &str, opts_json: &str) -> Result<JsValue, JsValue> {
-        let doc = parse_doc(doc_json)?;
+        let doc = self.doc(doc_json)?;
         let opts: io::ExportOptions = serde_json::from_str(if opts_json.trim().is_empty() { "{}" } else { opts_json }).map_err(err)?;
         let plan = io::export_plan(&doc, &mut self.engine, &opts);
         Ok(plan_js(&plan, &doc))
@@ -53,7 +63,7 @@ impl StitchEngine {
     /// where meta = `{ x0, y0, cell, cols, rows, limits, stats, hotspots }`.
     #[wasm_bindgen(js_name = densityField)]
     pub fn density_field(&mut self, doc_json: &str, opts_json: &str) -> Result<JsValue, JsValue> {
-        let doc = parse_doc(doc_json)?;
+        let doc = self.doc(doc_json)?;
         let opts: filum_core::density::DensityOptions = serde_json::from_str(if opts_json.trim().is_empty() { "{}" } else { opts_json }).map_err(err)?;
         let plan = self.engine.plan(&doc);
         let f = filum_core::density::density_field(&doc, &plan, &opts);
@@ -70,7 +80,7 @@ impl StitchEngine {
     /// Element info of the objects `ids` (all when empty): JSON `ElementInfo`.
     #[wasm_bindgen(js_name = elementInfo)]
     pub fn element_info(&mut self, doc_json: &str, ids_json: &str) -> Result<String, JsValue> {
-        let doc = parse_doc(doc_json)?;
+        let doc = self.doc(doc_json)?;
         let ids: Vec<String> = serde_json::from_str(ids_json).map_err(err)?;
         serde_json::to_string(&filum_core::info::element_info(&doc, &mut self.engine, &ids)).map_err(err)
     }
@@ -80,7 +90,7 @@ impl StitchEngine {
     /// rows }`; `null` when the object is no single satin column.
     #[wasm_bindgen(js_name = satinCentre)]
     pub fn satin_centre(&mut self, doc_json: &str, id: &str) -> Result<String, JsValue> {
-        let doc = parse_doc(doc_json)?;
+        let doc = self.doc(doc_json)?;
         serde_json::to_string(&filum_core::stitches::satin::satin_centre_of(&doc, id)).map_err(err)
     }
 
@@ -88,7 +98,7 @@ impl StitchEngine {
     /// colours: JSON `{ document, report }`.
     #[wasm_bindgen(js_name = applyThreadList)]
     pub fn apply_thread_list(&mut self, doc_json: &str, entries_json: &str) -> Result<String, JsValue> {
-        let doc = parse_doc(doc_json)?;
+        let doc = self.doc(doc_json)?;
         let entries: Vec<filum_core::threadlist::ThreadListEntry> = serde_json::from_str(entries_json).map_err(err)?;
         let (document, report) = filum_core::threadlist::apply_thread_list(&doc, &mut self.engine, &entries);
         serde_json::to_string(&serde_json::json!({ "document": document, "report": report })).map_err(err)
@@ -98,7 +108,7 @@ impl StitchEngine {
     /// outline): JSON `[{ id, paths: SubPath[] }]`.
     #[wasm_bindgen(js_name = stitchOutline)]
     pub fn stitch_outline(&mut self, doc_json: &str, ids_json: &str, params_json: &str) -> Result<String, JsValue> {
-        let doc = parse_doc(doc_json)?;
+        let doc = self.doc(doc_json)?;
         let ids: Vec<String> = serde_json::from_str(ids_json).map_err(err)?;
         let p: filum_core::stitch_outline::OutlineParams = serde_json::from_str(if params_json.trim().is_empty() { "{}" } else { params_json }).map_err(err)?;
         let out: Vec<serde_json::Value> = (0..doc.objects.len())
@@ -110,14 +120,14 @@ impl StitchEngine {
 
     /// Optimise stitch order. Returns JSON `OptimizeReport`.
     pub fn optimize(&mut self, doc_json: &str) -> Result<String, JsValue> {
-        let doc = parse_doc(doc_json)?;
+        let doc = self.doc(doc_json)?;
         let r = optimize::optimize_order(&doc, &mut self.engine);
         serde_json::to_string(&r).map_err(err)
     }
 
     /// Export to a machine format ("dst", "pes", "jef", "exp", "vp3", ...), or "svg"/"json".
     pub fn export(&mut self, doc_json: &str, format: &str, opts_json: &str) -> Result<Uint8Array, JsValue> {
-        let doc = parse_doc(doc_json)?;
+        let doc = self.doc(doc_json)?;
         let opts: io::ExportOptions = serde_json::from_str(if opts_json.trim().is_empty() { "{}" } else { opts_json }).map_err(err)?;
         let bytes = io::export_with(&doc, &mut self.engine, format, &opts).map_err(err)?;
         Ok(Uint8Array::from(&bytes[..]))
@@ -126,7 +136,7 @@ impl StitchEngine {
     /// What the machine will show for each colour block (JSON `MachineColorInfo[]`).
     #[wasm_bindgen(js_name = machineColors)]
     pub fn machine_colors(&mut self, doc_json: &str, format: &str, opts_json: &str) -> Result<String, JsValue> {
-        let doc = parse_doc(doc_json)?;
+        let doc = self.doc(doc_json)?;
         let opts: io::ExportOptions = serde_json::from_str(if opts_json.trim().is_empty() { "{}" } else { opts_json }).map_err(err)?;
         let r = io::machine_colors(&doc, &mut self.engine, format, &opts).map_err(err)?;
         serde_json::to_string(&r).map_err(err)
