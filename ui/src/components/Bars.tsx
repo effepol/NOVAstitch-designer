@@ -1,11 +1,9 @@
-import { MoveHorizontal, Route, SlidersHorizontal } from "lucide-react";
+import { FixedBar } from "../nova/satin-tools/FixedBar"; // NOVAstitch (module m, rev 2338)
+import { MoveHorizontal } from "lucide-react";
 import { Fabric as FabricIcon, Hoop, PullCompensation, RowSpacing, SewOrder, Spool, StitchAngle, StitchFill, StitchLength, StitchRunning, StitchSatin, Underlay } from "../icons/stitch";
 import { TOOL_ICONS } from "../icons/toolIcons";
-import { autoRouteSatins, autoRouteSelection } from "../lib/autoRoute";
-import { openRoute } from "./RouteDialog";
 import { textOnPath } from "../lib/textOps";
 import { GradientToolBar, ShapeToolBar } from "./ToolOptions";
-import { ArrangeButtons } from "./ArrangeTools";
 import { BuilderToolBar, GuidesToolBar, NodeToolBar, ToolOptionsBar } from "./ToolOptions";
 import { TextBar, useSelectedTextGroup } from "./Lettering";
 import { ConvertMenuButton } from "./ConvertTools";
@@ -144,7 +142,18 @@ const TYPES: { id: StitchType; icon: React.ReactNode; title: string }[] = [
   { id: "fill", icon: <StitchFill size={14} />, get title() { return t("filum.barre.fill"); } },
 ];
 
+/** NOVAstitch (module m, rev 2338): the two fixed rows: row 1 (align and shape operations, always there,
+ *  nova/satin-tools/FixedBar.tsx), then Filum's context bar (row 2). */
 export function ContextBar() {
+  return (
+    <>
+      <FixedBar />
+      <ContextRow />
+    </>
+  );
+}
+
+function ContextRow() {
   const doc = useStore((s) => s.doc);
   const selection = useStore((s) => s.selection);
   const updateStitch = useStore((s) => s.updateStitch);
@@ -152,6 +161,8 @@ export function ContextBar() {
   const tool = useStore((s) => s.tool);
   // the stitch count follows the plan as it is recomputed
   useStore((s) => s.plan);
+  // NOVAstitch (module m, rev 2276): the selection bar's registered buttons follow the registry
+  useRegistry();
   if (tool === "pen" || tool === "curve" || tool === "freehand" || tool === "satin") return <ToolOptionsBar tool={tool} />;
   if (tool === "gradient") return <GradientToolBar />;
   if (tool === "node") return <NodeToolBar />;
@@ -169,8 +180,8 @@ export function ContextBar() {
           <span>{t("filum.barre.sel_objects_selected", { sel: sel.length })}</span>
         </span>
         <div className="vsep" />
-        <ArrangeButtons count={sel.length} />
-        <div className="vsep" />
+        {/* NOVAstitch (module m, rev 2338): align, distribute, mirror and the registered shape buttons are in the fixed
+            row above (nova/satin-tools/FixedBar.tsx), always there */}
         {sel.some((o) => o.text) && sel.some((o) => !o.text) && (
           <>
             <button
@@ -181,32 +192,6 @@ export function ContextBar() {
               }}
             >
               {t("filum.barre.text_on_path")}
-            </button>
-            <div className="vsep" />
-          </>
-        )}
-        {sel.some((o) => o.stitch.type === "satin") && sel.every((o) => o.stitch.type === "satin" || o.stitch.type === "running") && <AutoSatinBar />}
-        {sel.every((o) => o.stitch.type === "running") && (
-          <>
-            <button
-              className="btn sm"
-              title={t("filum.barre.auto_route_join_the_lines")}
-              onClick={() => {
-                const err = autoRouteSelection();
-                if (err) useStore.getState().toast(err, "error");
-              }}
-            >
-              <Route size={13} />{t("filum.barre.auto_route")}
-            </button>
-            <button
-              className="btn sm ghost"
-              title={t("filum.barre.redwork_every_line_sewn_exactly")}
-              onClick={() => {
-                const err = autoRouteSelection(true);
-                if (err) useStore.getState().toast(err, "error");
-              }}
-            >
-              {t("filum.barre.redwork")}
             </button>
             <div className="vsep" />
           </>
@@ -424,6 +409,8 @@ export function ToolRail() {
   );
 }
 
+/* NOVAstitch (module m, rev 2338): the selection bar buttons are drawn in the fixed row (nova/satin-tools/FixedBar.tsx). */
+
 /** NOVAstitch: a corner button's «open» state; a module's error leaves it unpressed. */
 function isOn(active?: () => boolean): boolean {
   try {
@@ -434,24 +421,3 @@ function isOn(active?: () => boolean): boolean {
   }
 }
 
-/** Auto-route satin columns: the quick button (the options are in Path ▸ Route). */
-function AutoSatinBar() {
-  return (
-    <>
-      <button
-        className="btn sm"
-        title={t("filum.barre.auto_route_satins_one_sewing")}
-        onClick={() => {
-          const err = autoRouteSatins();
-          if (err) useStore.getState().toast(err, "error");
-        }}
-      >
-        <Route size={13} />{t("filum.barre.auto_route_satins")}
-      </button>
-      <button className="icon-btn" title={t("filum.barre.options_trim_keep_order_keep")} onClick={() => openRoute("satin")}>
-        <SlidersHorizontal size={14} />
-      </button>
-      <div className="vsep" />
-    </>
-  );
-}

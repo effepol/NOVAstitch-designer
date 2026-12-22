@@ -1,11 +1,22 @@
 // Module r: strada A's record and «De-ottimizza» (rev 2031, 2034, 2038), pure part.
 // - d.1 «Ottimizza disegno» on strada A writes one entry «r/A», level design, with the design before whole;
-// - d.2 designOptimized / canDeoptimize: not optimized, whole (with before), columns (without it), running;
+// - d.2 designOptimized / canDeoptimize: not optimized, whole (with before), columns (without it), running; rev 2251:
+//   visits and passages without an entry (the «fratello minore»'s) are not an optimization;
 // - d.3 De-ottimizza «whole»: the objects before, identical, and no entry;
 // - d.4 De-ottimizza «columns»: one column per visited one, with its id, no visits or passages, no entry;
 // - d.5 editedSince: false as optimized; true after a manual edit (nova.edited) or an object moved;
 // - d.6 strada A's entry owns no lettering (the old way does not optimize its letters again);
 // - d.7 the objects are strada A's as before (the record touches only nova).
+// Rev 2259 (the session of the app: draw, Ottimizza, «cancella tutto», draw again, Ottimizza):
+// - d.8 the objects of the entry all gone, other objects drawn: not optimized, the entry does not count;
+// - d.9 the design emptied: not optimized;
+// - d.10 the new design is optimized as one never optimized: the same objects and verdict, one entry r-1 with it as before;
+// - d.11 only some objects deleted (all the pieces of A): De-ottimizza gives the design before without A;
+// - d.12 only the optimizer's passages left (named by its entry): the entry does not count, De-ottimizza takes them out
+//   (no object back); rev 2251: passes no entry names (the brother's) are not an optimization.
+// Rev 2264: the objects added after Ottimizza stay:
+// - d.13 an object added (also between two optimized ones): De-ottimizza gives the design before, then it; not «lost»;
+// - d.14 added and one of the design deleted: the design before without it, then the added one, in their order.
 
 import { check, done } from "../core/testkit";
 import type { StitchDocument } from "../../types";
@@ -30,7 +41,7 @@ const noBefore: StitchDocument = { ...out, nova: { ...out.nova, optimizations: o
 const signsOnly: StitchDocument = { ...out, nova: { schemaVersion: 1 } as StitchDocument["nova"] };
 const c = (d: StitchDocument, r = false) => JSON.stringify(canDeoptimize(d, r));
 check(
-  !designOptimized(doc) && c(doc) === '{"ok":false,"why":"not-optimized"}' && designOptimized(out) && c(out) === '{"ok":true,"kind":"whole"}' && c(noBefore) === '{"ok":true,"kind":"columns"}' && c(signsOnly) === '{"ok":true,"kind":"columns"}' && c(out, true) === '{"ok":false,"why":"running"}',
+  !designOptimized(doc) && c(doc) === '{"ok":false,"why":"not-optimized"}' && designOptimized(out) && c(out) === '{"ok":true,"kind":"whole"}' && c(noBefore) === '{"ok":true,"kind":"columns"}' && c(signsOnly) === '{"ok":false,"why":"not-optimized"}' && !designOptimized(signsOnly) && deoptimizeDesign(signsOnly) === signsOnly && c(out, true) === '{"ok":false,"why":"running"}',
   `d.2 canDeoptimize: ${c(doc)} ${c(out)} ${c(noBefore)} ${c(signsOnly)} ${c(out, true)}`,
 );
 
@@ -49,4 +60,55 @@ check(!ownsLettering({ group: "g" } as never, lettered), "d.6 strada A's entry o
 
 const plain = optimizeDesignAWith(eng, doc, P).doc;
 check(JSON.stringify(plain.objects) === JSON.stringify(out.objects), "d.7 the objects are strada A's, the record touches only nova");
+
+const fresh = [satin("D", 30, 0, 40, 0, 2), satin("E", 30, 5, 40, 5, 2)].map((o) => ({ ...o, thread: "k1" }));
+const redrawn: StitchDocument = { ...out, objects: fresh };
+check(recordA(redrawn) === undefined && !designOptimized(redrawn) && c(redrawn) === '{"ok":false,"why":"not-optimized"}' && deoptimizeDesign(redrawn) === redrawn && !editedSince(redrawn), `d.8 drawn again after «cancella tutto»: ${c(redrawn)}`);
+const emptied: StitchDocument = { ...out, objects: [] };
+check(!designOptimized(emptied) && c(emptied) === '{"ok":false,"why":"not-optimized"}', `d.9 emptied: ${c(emptied)}`);
+
+const again = stradaAAnswer(eng, { doc: redrawn, params: P }), first = stradaAAnswer(eng, { doc: { ...doc, objects: fresh }, params: P });
+const rec2 = recordA(again.doc);
+check(
+  JSON.stringify(again.doc.objects) === JSON.stringify(first.doc.objects) && JSON.stringify(again.report.verdict) === JSON.stringify(first.report.verdict) && optimizationsOf(again.doc).length === 1 && rec2?.id === "r-1" && JSON.stringify(rec2?.before?.objects) === JSON.stringify(fresh),
+  `d.10 the new design as one never optimized (verdict ${JSON.stringify(again.report.verdict)}, ${again.doc.objects.map((o) => o.id).join()} / ${first.doc.objects.map((o) => o.id).join()})`,
+);
+
+const ofA = (o: { id: string; visitOf?: string }) => o.id === "A" || (o as { visitOf?: string }).visitOf === "A";
+const withoutA: StitchDocument = { ...out, objects: out.objects.filter((o) => !ofA(o)) };
+const backNoA = deoptimizeDesign(withoutA);
+check(
+  out.objects.some(ofA) && c(withoutA) === '{"ok":true,"kind":"whole"}' && JSON.stringify(backNoA.objects) === JSON.stringify(doc.objects.filter((o) => o.id !== "A")) && optimizationsOf(backNoA).length === 0,
+  `d.11 A deleted: De-ottimizza without A (${backNoA.objects.map((o) => o.id).join()})`,
+);
+
+// a passage of the optimizer left alone (this small design has none of its own: one made as strada A names them)
+// (rev 2251: named by the entry, as strada A's entry names every object of its result; the brother's passes, which no
+// entry names, are not an optimization)
+const passagesOnly: StitchDocument = {
+  ...out,
+  objects: [{ ...out.objects[0], id: "A-rp1", visitOf: undefined, span: undefined } as StitchDocument["objects"][number]],
+  nova: { ...out.nova, optimizations: optimizationsOf(out).map((x) => (x.algorithm === ALGORITHM_A ? { ...x, objectIds: [...x.objectIds, "A-rp1"] } : x)) } as StitchDocument["nova"],
+};
+const backP = deoptimizeDesign(passagesOnly);
+check(
+  passagesOnly.objects.length > 0 && recordA(passagesOnly) === undefined && c(passagesOnly) === '{"ok":true,"kind":"columns"}' && backP.objects.length === 0 && optimizationsOf(backP).length === 0,
+  `d.12 only passages left: ${c(passagesOnly)} → ${backP.objects.length} objects (${passagesOnly.objects.map((o) => o.id).join()})`,
+);
+
+const N1 = { ...satin("N1", 0, 20, 10, 20, 2), thread: "k1" }, N2 = { ...satin("N2", 0, 25, 10, 25, 2), thread: "k1" };
+const addedEnd: StitchDocument = { ...out, objects: [...out.objects, N1, N2] };
+const addedMid: StitchDocument = { ...out, objects: [out.objects[0], N1, ...out.objects.slice(1), N2] };
+const bE = deoptimizeDesign(addedEnd), bM = deoptimizeDesign(addedMid);
+const want = JSON.stringify([...doc.objects, N1, N2]);
+check(
+  JSON.stringify(bE.objects) === want && JSON.stringify(bM.objects) === want && !editedSince(addedEnd) && !editedSince(addedMid) && optimizationsOf(bE).length === 0,
+  `d.13 added after: kept after the design before (${bE.objects.map((o) => o.id).join()} / ${bM.objects.map((o) => o.id).join()}), not lost (${editedSince(addedEnd)} ${editedSince(addedMid)})`,
+);
+const addedNoA: StitchDocument = { ...out, objects: [N2, ...out.objects.filter((o) => !ofA(o)), N1] };
+const bNA = deoptimizeDesign(addedNoA);
+check(
+  JSON.stringify(bNA.objects) === JSON.stringify([...doc.objects.filter((o) => o.id !== "A"), N2, N1]) && editedSince(addedNoA),
+  `d.14 added and A deleted: ${bNA.objects.map((o) => o.id).join()} (changed since ${editedSince(addedNoA)})`,
+);
 done("deoptimize");

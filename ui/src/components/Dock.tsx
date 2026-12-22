@@ -43,7 +43,6 @@ import { defaultRippleGuide, guidePair, isRipple, useAsRippleGuide } from "../li
 import { clonesOf, unlinkClone } from "../lib/clones";
 import { applyPatterns, patternPair } from "../lib/stitchPatterns";
 import { TartanSection } from "./TartanPanel";
-import { CutworkSection } from "./CutworkPanel";
 import { ElementInfoSection } from "./ElementInfo";
 import { differingSettings, EditTargets, settingLabel, useEditTargets } from "./editTargets";
 import { panelRange } from "../nova/core/stitchLimits";
@@ -880,7 +879,7 @@ function StitchOptions({ o }: { o: DesignObject }) {
           <Row label={t("filum.pannelli.bean_repeats")} title={t("filum.pannelli.n0_single_2_triple_bean")}>
             <Num value={st.beanRepeats} {...lim("beanRepeats")} digits={0} onChange={(v) => up({ beanRepeats: Math.round(v) })} />
           </Row>
-          <CutworkSection o={o} />
+          {/* NOVAstitch (module m, rev 2332): no Cutwork section (the cutworkNeedle field and the engine stay) */}
           {!st.stem && !st.motif && (
             <Section name="lengthPattern" title={t("filum.pannelli.length_pattern_texture")} defaultOpen={!!(st.lengthPattern?.length || st.beanPattern?.length || st.randomLength)}>
               <Row label={t("filum.pannelli.lengths")} title={t("filum.pannelli.several_stitch_lengths_used_in")}>

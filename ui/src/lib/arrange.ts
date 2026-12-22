@@ -4,6 +4,7 @@
 // A lettering (objects sharing a text group) always acts as one unit.
 
 import { t, tn } from "../nova/i18n/filum";
+import { shapeBoolean, shapeBooleanLook } from "../nova/core/registry";
 import { engine } from "../engine/client";
 import { useStore } from "../store";
 import type { DesignObject, StitchDocument, StitchParams, SubPath, Vec2 } from "../types";
@@ -11,7 +12,7 @@ import { gatherAtTop, groupInfo, isFixedMember, nextGroupName, pruneGroups } fro
 import { chainOf, commonGroup, groupsOf, objectsIn, parentOf, parentsOf, selectedUnits, topGroupOf, withParent } from "./groups";
 import { defaultApplique, defaultFill, defaultRunning, defaultSatin, normAngle, objectBounds, rotateAbout, satinRailIndices, scaleAbout, transformObject, translateMat, uid, unionBoxes, type Box } from "./geometry";
 import { freshCopies, placeCopies, threadsOf } from "./copies";
-import { layerSetOf, oneLayerEach, pastedStitchDoc, plainGroupOf, plainLayerStitch } from "./fillLayers";
+import { pastedStitchDoc } from "./fillLayers";
 
 type Mat = [number, number, number, number, number, number];
 
@@ -406,49 +407,13 @@ export function ungroupSelection() {
 export type ShapeBooleanOp = "unite" | "minusFront" | "intersect" | "exclude";
 
 /**
- * Shape booleans on the selected objects (their stitched areas).
- * The result replaces them; Minus front keeps the bottom object's style,
- * the others keep the top object's. A gradient, tartan or colour blend
- * takes part as one shape (its layers share it) and goes whole; the result
- * is a plain fill in the colour of the layer it is styled on.
+ * Unite, minus front, intersect or exclude the selected shapes.
+ * NOVAstitch (module m, rev 2332): module m's shape operations (nova/core/registry registerShapeBoolean), the same as
+ * the selection bar's buttons; Filum's own booleans are gone. Nothing done: the reason, as a message.
  */
 export async function combineShapes(op: ShapeBooleanOp) {
-  const s = store();
-  const doc = s.doc;
-  const picked = doc.objects.filter((o) => s.selection.includes(o.id) && !o.locked);
-  // identical layers would cancel out (Minus front, Exclude): one shape per set
-  const sel = oneLayerEach(picked);
-  if (sel.length < 2) return s.toast(t("filum.messaggi.select_two_or_more_shapes"));
-  const shapes = await engine.booleanShapes(doc, sel.map((o) => o.id), op);
-  if (!shapes.length) return s.toast(t("filum.messaggi.the_result_is_empty"), "error");
-  const style = op === "minusFront" ? sel[0] : sel[sel.length - 1];
-  const stitch: StitchParams =
-    style.stitch.type === "fill" ? plainLayerStitch(style.stitch) : style.stitch.type === "applique" ? style.stitch : { type: "fill", ...defaultFill() };
-  const label = { unite: t("filum.messaggi.op_unite"), minusFront: t("filum.messaggi.op_minus_front"), intersect: t("filum.messaggi.op_intersect"), exclude: t("filum.messaggi.op_exclude") }[op];
-  const result: DesignObject = {
-    id: uid(),
-    name: `${style.name.replace(/ · colour \d+$/, "")} (${label.toLowerCase()})`,
-    thread: style.thread,
-    visible: true,
-    locked: false,
-    paths: shapes,
-    stitch,
-    trimAfter: false,
-    stopAfter: false,
-  };
-  // it stays in the group its style object was in (a layer's own gradient / tartan group: the one around it)
-  const group = plainGroupOf(doc, style);
-  if (group) result.group = group;
-  const sets = new Set(picked.map(layerSetOf).filter(Boolean));
-  const st = store();
-  st.commit((d) => {
-    const ids = new Set([...picked.map((o) => o.id), ...d.objects.filter((o) => !o.clone && sets.has(layerSetOf(o))).map((o) => o.id)]);
-    const at = d.objects.findIndex((o) => ids.has(o.id));
-    const rest = d.objects.filter((o) => !ids.has(o.id));
-    return pruneGroups({ ...d, objects: [...rest.slice(0, at), result, ...rest.slice(at)] });
-  });
-  st.select([result.id]);
-  st.toast(t("filum.messaggi.label_parts", { label, parts: tn("filum.messaggi.n_parts", shapes.length) }), "success");
+  if (await shapeBoolean(op)) return;
+  store().toast(shapeBooleanLook(op)?.off || t("filum.messaggi.select_two_or_more_shapes"));
 }
 
 // ---- stitch order, rotation, visibility, clipboard -------------------------

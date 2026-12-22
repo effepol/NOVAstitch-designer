@@ -41,7 +41,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { markedWithFilum, norm } from "./regola-i3.mjs";
-import { menuGaps, screenDiff, tabNumbers, withoutRemoved, withoutReplaced } from "./tolte.mjs";
+import { menuGaps, removedMenuGaps, screenDiff, tabNumbers, withoutRemoved, withoutReplaced } from "./tolte.mjs";
 import { collectTexts } from "./raccolta.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -215,8 +215,9 @@ async function tour(browser, url, locale, shots) {
     const labels = [];
     for (let i = 0; i < k; i++) {
       marks.push(await tabs.nth(i).getAttribute("data-nova"));
-      // il nome della scheda: il suo primo testo («Issues», senza il contatore)
-      labels.push(await tabs.nth(i).evaluate((el) => [...el.childNodes].find((c) => c.nodeType === Node.TEXT_NODE && c.textContent.trim())?.textContent.trim() ?? ""));
+      // il nome della scheda: il suo primo testo («Issues», senza il contatore); una scheda a icona: il suo aria-label
+      // (NOVAstitch, modulo m, rev 2332, punto 4: «Issues» è un'icona come «Sequence»)
+      labels.push(await tabs.nth(i).evaluate((el) => [...el.childNodes].find((c) => c.nodeType === Node.TEXT_NODE && c.textContent.trim())?.textContent.trim() || el.getAttribute("aria-label") || ""));
     }
     // le schede di Filum, numerate senza quelle marcate: i nomi restano quelli del riferimento; il posto di una
     // scheda tolta per decisione («tolte», { scheda, prima }; Architetto, 02/12) resta saltato
@@ -292,6 +293,8 @@ async function tour(browser, url, locale, shots) {
       // le voci di Filum, numerate senza quelle dei moduli; un sottomenu di un modulo va a parte. Il posto della voce
       // di uno strumento sostituito («sostituiti», menuGaps) resta saltato davanti alla voce di Filum che la seguiva
       const gaps = menuGaps(json("eccezioni-i3.json").sostituiti, replaced, id).map((k) => json(lang === "it" ? "it.json" : "en.json")[k]);
+      // NOVAstitch (module m, rev 2336): anche il posto di una voce di Filum tolta ({ chiave, menu, prima } in «tolte»)
+      gaps.push(...removedMenuGaps(json("eccezioni-i3.json").tolte, id).map((k) => json(lang === "it" ? "it.json" : "en.json")[k]));
       let j = 0;
       for (let x = 0; x < k; x++) {
         const it = items.nth(x);
@@ -362,16 +365,16 @@ async function tour(browser, url, locale, shots) {
     await settle(900);
     await recordWithTabs(id, DIALOG);
   };
-  for (const d of dialogs) await dialog(`finestra/${d}`, () => store((s, d) => s.setDialog(d), d));
   // NOVAstitch (17/12): a whole screen removed («tolte», { schermata }: the «Digitizer» tab) is not visited
   const goneScreens = new Set(json("eccezioni-i3.json").tolte.filter((t) => t.schermata).map((t) => t.schermata));
+  // NOVAstitch (rev 2303): nor a removed window (the Route window of the Ink/Stitch routing tools)
+  for (const d of dialogs) if (!goneScreens.has(`finestra/${d}`)) await dialog(`finestra/${d}`, () => store((s, d) => s.setDialog(d), d));
   for (const tab of ["appearance", "canvas", "export", "threads", "digitizer", "downloads", "files", "keys"])
     if (!goneScreens.has(`finestra/settings/${tab}`)) await dialog(`finestra/settings/${tab}`, () => store((s, tab) => s.openSettings(tab), tab));
   for (const id of ["fillToSatin", "fillToStroke", "satinToStroke", "satinToRails", "zigzagToSatin", "patternSatin", "breakApart", "dedupe", "connectLines"])
     await dialog(`finestra/convert/${id}`, () => call("/src/components/ConvertTools.tsx", "openConvert", id));
   for (const id of ["corners", "pucker", "zigzag", "roughen", "twist", "warp", "simplify", "smooth", "anchors"])
     await dialog(`finestra/effects/${id}`, () => call("/src/components/ShapeEffects.tsx", "openEffect", id));
-  for (const tab of ["running", "satin", "jumps"]) await dialog(`finestra/route/${tab}`, () => call("/src/components/RouteDialog.tsx", "openRoute", tab));
   await reset();
 
   await context.close();

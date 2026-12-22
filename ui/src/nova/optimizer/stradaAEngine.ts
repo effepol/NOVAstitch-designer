@@ -10,6 +10,7 @@ import { netSide, neverWorse } from "./maiPeggio";
 import { machineOf, overMaxOf } from "./doc";
 import { withRecordA } from "./deoptimize";
 import { techReportOf } from "./techReportOf";
+import { fromRecipe, withGroupRecords } from "./ricetta";
 
 /** The engine's calls strada A needs (wasm StitchEngine). */
 export interface StradaAEngine {
@@ -38,17 +39,23 @@ export function optimizeDesignAWith(eng: StradaAEngine, doc: StitchDocument, p: 
 
 /** What r's worker answers to { doc, params }: strada A's design and the report, with before and after on the engine's
  *  plan measured with b's metro, and the verdict of «mai peggio di oggi» (rev 1970, maiPeggio.ts): `keep` says which
- *  design stays; `doc` is strada A's design all the same (for «Applica lo stesso»). The same in the worker and in Node. */
+ *  design stays; `doc` is strada A's design with its record. The same in the worker and in Node. */
 export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; params?: StradaAParams }) {
-  const a = optimizeDesignAWith(eng, data.doc, data.params ?? {});
+  // rev 2251 (strada R): the groups made by the «fratello minore» go in as their columns, made again from the recipe;
+  // the net still compares with the design as it is, the check of the sewing with those columns (per group, not by id)
+  const src = fromRecipe(data.doc);
+  const a0 = optimizeDesignAWith(eng, src, data.params ?? {});
+  // every group's record names its objects in the result (pieceIds, linkIds): found by m's tools, kept on saving
+  const a = { ...a0, doc: withGroupRecords(a0.doc) };
   const t0 = Date.now();
   const pb = planWith(eng, data.doc), pa = planWith(eng, a.doc);
+  const ps = src === data.doc ? pb : planWith(eng, src);
   // the net judges with the design's own limit (thresholds.overMax), the one the route was made with (rev 1987, 1989)
   const limits = { overMax: data.params?.over ?? overMaxOf(data.doc), sewThrough: data.params?.sewThrough ?? machineOf(data.doc).sewThrough };
   const before = netSide(measurePlan(data.doc.objects, pb, limits)), after = netSide(measurePlan(a.doc.objects, pa, limits));
-  const lost = unsewn({ objects: data.doc.objects, plan: pb }, { objects: a.doc.objects, plan: pa });
+  const lost = unsewn({ objects: src.objects, plan: ps }, { objects: a.doc.objects, plan: pa });
   // Contract rev 2186: a column buried under a fill of its thread drawn before it and sewn after it is a red too.
-  const under = buried(data.doc.objects, { objects: a.doc.objects, plan: pa });
+  const under = buried(src.objects, { objects: a.doc.objects, plan: pa });
   const reds = [...lost.filter((x) => x.missing).map((x) => x.name), ...under.filter((x) => x.red).map((x) => `${x.name} (sepolta)`)];
   const verdict = neverWorse(before, after, reds);
   const netMs = Date.now() - t0;

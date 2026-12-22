@@ -2,7 +2,7 @@
 // canvas and editing, the machine of this design, export defaults, threads,
 // the digitizer, optional downloads and files.
 
-import { Brush, Cpu, Download, FileDown, FolderCog, Keyboard, MousePointer2 } from "lucide-react";
+import { Brush, Cpu, Download, Sparkles, FileDown, FolderCog, Keyboard, MousePointer2 } from "lucide-react";
 import { Digitize, Spool } from "../icons/stitch";
 import { createElement, useState, type ReactNode } from "react";
 import { machineById } from "../lib/machines";
@@ -20,12 +20,15 @@ import { slotEntries, useSlots } from "../nova/core/slots";
 import { BaseValuesRows } from "../nova/core/machineBase";
 import { OptimizeSoundRow } from "../nova/core/optimizeSound";
 import { t as coreT } from "../nova/core/i18n";
+import "../nova/satin-tools/texts"; // NOVAstitch (module m, rev 2338): the «Ottimizza» tab's name (module m's text)
 
-type Tab = "appearance" | "canvas" | "export" | "threads" | "digitizer" | "downloads" | "files" | "keys";
+type Tab = "appearance" | "canvas" | "export" | "optimize" | "threads" | "digitizer" | "downloads" | "files" | "keys";
 const ALL_TABS: { id: Tab; label: string; icon: ReactNode }[] = [
   { id: "appearance", get label() { return t("filum.finestre.appearance"); }, icon: <Brush size={15} /> },
   { id: "canvas", get label() { return t("filum.finestre.editing"); }, icon: <MousePointer2 size={15} /> },
   { id: "export", get label() { return t("filum.finestre.export"); }, icon: <FileDown size={15} /> },
+  // NOVAstitch (module m, rev 2333/2338): «Ottimizza disegno»'s base values and sound get a tab of their own
+  { id: "optimize", get label() { return coreT("m.pref.optimize"); }, icon: <Sparkles size={15} /> },
   { id: "threads", get label() { return t("filum.finestre.threads"); }, icon: <Spool size={15} /> },
   { id: "digitizer", get label() { return t("filum.finestre.digitizer"); }, icon: <Digitize size={15} /> },
   { id: "downloads", get label() { return t("filum.finestre.downloads"); }, icon: <Download size={15} /> },
@@ -82,7 +85,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
       <div className="st">
         <nav className="st-nav">
           {TABS.map((t) => (
-            <button key={t.id} className={tab === t.id ? "on" : ""} onClick={() => setTab(t.id)}>
+            <button key={t.id} className={tab === t.id ? "on" : ""} onClick={() => setTab(t.id)} data-nova={t.id === "optimize" ? "m" : undefined}>
               {t.icon}
               {t.label}
             </button>
@@ -98,6 +101,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
           {tab === "appearance" && <Appearance />}
           {tab === "canvas" && <CanvasPrefs />}
           {tab === "export" && <ExportPrefs />}
+          {tab === "optimize" && <OptimizePrefs />}
           {tab === "threads" && <ThreadPrefs />}
           {tab === "digitizer" && <DigitizerPrefs />}
           {tab === "downloads" && <DownloadsPanel />}
@@ -253,6 +257,14 @@ function ExportPrefs() {
         )}
         <p className="hint">{machine.models}</p>
       </Section>
+    </>
+  );
+}
+
+// NOVAstitch (module m, rev 2338): moved here from Esportazione, as they were
+function OptimizePrefs() {
+  return (
+    <>
       {/* NOVAstitch (rev 1978/1979): the base values for new designs */}
       <div data-nova="core">
         <Section title={coreT("core.base.section")} hint={coreT("core.base.note")}>
