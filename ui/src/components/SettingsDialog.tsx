@@ -18,8 +18,8 @@ import { safeSetItem } from "../lib/storage";
 import { t } from "../nova/i18n/filum";
 import { BaseValuesRows } from "../nova/core/machineBase";
 import { OptimizeSoundRow } from "../nova/core/optimizeSound";
-import { t as coreT, t as mT } from "../nova/core/i18n"; // NOVAstitch (module m, rev 2338): mT, the «Ottimizza» tab's name (module m's text)
-import "../nova/satin-tools/texts";
+import { t as coreT } from "../nova/core/i18n";
+import "../nova/satin-tools/texts"; // NOVAstitch (module m, rev 2338): the «Ottimizza» tab's name (module m's text)
 
 type Tab = "appearance" | "canvas" | "export" | "optimize" | "threads" | "digitizer" | "downloads" | "files" | "keys";
 const ALL_TABS: { id: Tab; label: string; icon: ReactNode }[] = [
@@ -27,7 +27,7 @@ const ALL_TABS: { id: Tab; label: string; icon: ReactNode }[] = [
   { id: "canvas", get label() { return t("filum.finestre.editing"); }, icon: <MousePointer2 size={15} /> },
   { id: "export", get label() { return t("filum.finestre.export"); }, icon: <FileDown size={15} /> },
   // NOVAstitch (module m, rev 2333/2338): «Ottimizza disegno»'s base values and sound get a tab of their own
-  { id: "optimize", get label() { return mT("m.pref.optimize"); }, icon: <Sparkles size={15} /> },
+  { id: "optimize", get label() { return coreT("m.pref.optimize"); }, icon: <Sparkles size={15} /> },
   { id: "threads", get label() { return t("filum.finestre.threads"); }, icon: <Spool size={15} /> },
   { id: "digitizer", get label() { return t("filum.finestre.digitizer"); }, icon: <Digitize size={15} /> },
   { id: "downloads", get label() { return t("filum.finestre.downloads"); }, icon: <Download size={15} /> },
