@@ -216,10 +216,15 @@ pub fn boolean_shapes(doc_json: &str, ids_json: &str, op: &str) -> Result<String
 /// copy, or nothing sewn. The engine turns a visit when `canTurn` and the thread arrives within
 /// `entryTurn` (0.25) of the distance between `asIs` and `turned`, nearer `turned`, and `lastTurned` is not
 /// farther from where the thread goes next than `lastAsIs`.
+/// `exit`, `entry` ([x, y], each optional): where the thread goes next and where it comes from; `end` is
+/// then the visit's last point as the plan sews it (its last row towards `exit`; the step from there to
+/// `exit` is the connection). Without them: as it is, with no join.
 #[wasm_bindgen(js_name = visitStarts)]
-pub fn visit_starts(doc_json: &str, id: &str) -> Result<String, JsValue> {
+pub fn visit_starts(doc_json: &str, id: &str, exit: Option<Box<[f64]>>, entry: Option<Box<[f64]>>) -> Result<String, JsValue> {
     let doc = parse_doc(doc_json)?;
     let xy = |p: filum_core::geom::Point| [p.x, p.y];
+    let at = |v: &Option<Box<[f64]>>| v.as_ref().filter(|v| v.len() == 2).map(|v| filum_core::geom::pt(v[0], v[1]));
+    let end = filum_core::assemble::visit_end(&doc, id, at(&entry), at(&exit));
     let out = filum_core::assemble::visit_ends(&doc, id).map(|v| {
         serde_json::json!({
             "asIs": xy(v.as_is),
@@ -228,6 +233,7 @@ pub fn visit_starts(doc_json: &str, id: &str) -> Result<String, JsValue> {
             "lastAsIs": v.last_as_is.map(xy),
             "lastTurned": v.last_turned.map(xy),
             "entryTurn": filum_core::stitches::satin::ENTRY_TURN,
+            "end": end.map(xy),
         })
     });
     serde_json::to_string(&out).map_err(err)
