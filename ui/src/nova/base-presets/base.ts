@@ -10,7 +10,7 @@ import json from "./base.json";
 /** What every base preset's id begins with. */
 export const BASE_ID = "app.novastitch.designer.";
 
-const files = json as unknown as Record<"telai" | "telai-macchine", Preset[]>;
+const files = json as unknown as Record<"telai" | "telai-macchine" | "varieta", Preset[]>;
 
 /** Every base preset. The program gets the objects themselves: whoever changes one, copies it first. */
 export const BASE: readonly Preset[] = Object.values(files).flat();
@@ -43,3 +43,6 @@ export function baseHoop(end: string): BaseHoop {
 
 /** The cap frames, by full name (the maker's name first). */
 export const capHoops: readonly string[] = [...byId.values()].filter((h) => h.kind === "cap").map((h) => h.name);
+
+/** The base varieties and carvings, in the list's order, each with the end of its id. */
+export const listVarieties: readonly { end: string; preset: Preset }[] = files.varieta.map((preset) => ({ end: preset.id.slice(`${BASE_ID}variety.`.length), preset }));

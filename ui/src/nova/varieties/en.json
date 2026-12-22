@@ -31,5 +31,12 @@
   "n.carve.waves": "Waves",
   "n.carve.chevrons": "Chevrons",
   "n.carve.bricks": "Bricks",
-  "n.carve.circles": "Circles"
+  "n.carve.circles": "Circles",
+  "n.variety.lungo-corto-satin": "Long-short",
+  "n.variety.lungo-corto-tatami": "Long-short",
+  "n.variety.mattoni": "Brickwork",
+  "n.variety.multicolonna": "Multi-column",
+  "n.variety.piatto": "Flat",
+  "n.variety.rotante": "Rotating",
+  "n.variety.zigzag": "Zigzag"
 }

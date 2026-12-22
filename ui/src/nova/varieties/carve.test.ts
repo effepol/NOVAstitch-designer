@@ -4,7 +4,7 @@
 // files with `carve` open with that carving chosen.
 
 import { check, done } from "../core/testkit";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -26,12 +26,10 @@ import { thumbnail } from "./thumbs";
 import { CARVE_SIZE, CARVINGS, carveId, carvePatch, randomPatch, varietyById, varietyInUse, varietyPatch } from "./varieties";
 
 const root = path.resolve(process.cwd(), "..");
-const libDir = path.resolve(process.cwd(), "src/nova/varieties/library");
-const shipped = Object.fromEntries(readdirSync(libDir).filter((f) => f.endsWith(".json")).map((f) => [f, readFileSync(path.join(libDir, f), "utf8")]));
 
 (async () => {
   setLanguage("it");
-  setSources(shipped, null);
+  setSources(null);
   await reloadVarieties();
   const off = installVarieties();
   setModeSource(() => "studio");
