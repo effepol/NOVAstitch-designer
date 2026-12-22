@@ -24,6 +24,7 @@ import { FLAG, type DesignObject, type PlanData, type StitchDocument, type Vec2 
 import { measurePlan, VISIT_JOIN_OVER_SEWN, type PlanMeasure } from "./planMeasure";
 import { Graph, minWeightMatching } from "./blossom";
 import { linksOf, machineOf, overMaxOf, paramsOf } from "./doc";
+import { routeFill } from "./tipiRiempimento";
 import { lettersMaps } from "../font-creator/letterMap";
 import { groupGraph } from "../satin-tools/group";
 import { groupIds } from "../satin-tools/split";
@@ -2544,7 +2545,9 @@ function designOnce(
     // the fills the route sews (rev 1922): not locked, no S or E of the user's, with an outline
     // PR 5 (contract rev 2164–2165 point 4): a fill with the user's S or E enters the route too, both ignored (the route
     // sets where it is entered and left; «De-ottimizza» brings them back, the design before is in the record)
-    const fills = mine.filter((o) => o.stitch.type === "fill" && !o.locked && !underlays.has(o.id) && !links.has(o.id) && o.paths.some((q) => q.closed && q.nodes.length >= 3));
+    // rev 2371 (B5): only tatami and its varieties (tipiRiempimento.ts, routeFill); every other fill stays as drawn,
+    // like a locked one
+    const fills = mine.filter((o) => o.stitch.type === "fill" && routeFill(o) && !o.locked && !underlays.has(o.id) && !links.has(o.id) && o.paths.some((q) => q.closed && q.nodes.length >= 3));
     const fillSet = new Set(fills.map((o) => o.id));
     // study rev 2058–2059: the running and triple lines the route sews (option «Ottimizza anche punto dritto e triplo»,
     // on by default): the user's own (not k's or m's: no group, no text), one path (contract rev 2164–2165: with handles too, its points the engine's: linePoints), not
