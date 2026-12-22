@@ -1,12 +1,15 @@
 // Segnalazioni di w (rev 2351), for #490:
 //   sw.1 hidden guides (View ▸ «Mostra guide» off) do not snap: snapNow() gives guides off while they are hidden;
 //   sw.3 a closed shape with 2 nodes and curved sides (a lens leaf, common in SVGs) is a closed area: the fills are
-//        offered (components/StitchPanel.tsx hasClosed); 2 nodes with straight sides are not; 3 nodes are;
+//        offered (components/StitchPanel.tsx hasClosed) and the engine stitches it; 2 nodes with straight sides are not; 3 nodes are;
 //   sw.4 several objects selected: the stitch type in the panel's section title goes through the translations
 //        (components/Dock.tsx), Italian in Italian: no type name written in the code.
 
 import { check, done } from "../core/testkit";
 import { readFileSync } from "node:fs";
+import path from "node:path";
+import { initSync, StitchEngine } from "../../wasm/pkg/filum_wasm";
+import { emptyDoc } from "../../store";
 import type { DesignObject } from "../../types";
 import { setSnapOn } from "./guide";
 import { snapNow } from "./guideUi";
@@ -33,6 +36,11 @@ check(hasClosed(lens), "sw.3 a lens leaf, 2 nodes with curved sides: a closed ar
 check(!hasClosed(flat), "sw.3 2 nodes, straight sides: no area");
 check(hasClosed(tri), "sw.3 3 nodes: a closed area, as before");
 check(!hasClosed(open), "sw.3 an open curve: no area");
+initSync({ module: readFileSync(path.join(process.cwd(), "src", "wasm", "pkg", "filum_wasm_bg.wasm")) });
+const base = emptyDoc();
+const leaf = { ...lens, thread: base.threads[0]?.id ?? "t1", paths: [{ closed: true, nodes: [{ p: [20, 30], o: [30, 15], i: [30, 45] }, { p: [40, 30], o: [30, 45], i: [30, 15] }] }], stitch: { type: "fill", angle: 0, spacing: 0.4, length: 3 } } as unknown as DesignObject;
+const planned = new StitchEngine().plan(JSON.stringify({ ...base, threads: base.threads.length ? base.threads : [{ id: "t1", name: "a", color: "#000000" }], objects: [leaf] })) as { flags: Uint8Array };
+check(planned.flags.length > 50, `sw.3 the engine fills the lens leaf (${planned.flags.length} stitches)`);
 
 // sw.4
 const dock = readFileSync("src/components/Dock.tsx", "utf8");
