@@ -1051,7 +1051,8 @@ function MultiProperties({ objects }: { objects: DesignObject[] }) {
     <div className="props">
       <div className="props-head">
         <span className="grow">{t("filum.pannelli.objects_objects", { objects: objects.length })}</span>
-        <span className="stat">{types.join(" · ")}</span>
+        {/* NOVAstitch (module m, rev 2351): the types translated (w) */}
+        <span className="stat">{types.map((type) => (TYPE_KEY[type] ? t(TYPE_KEY[type]) : type)).join(" · ")}</span>
       </div>
       {(() => {
         const pair = guidePair(objects);
