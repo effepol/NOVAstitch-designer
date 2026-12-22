@@ -21,7 +21,7 @@
 // The route comes out in the study's format (Route), and postman.ts makes it visits and passages.
 
 import { FLAG, type DesignObject, type PlanData, type StitchDocument, type Vec2 } from "../../types";
-import { measurePlan, type PlanMeasure } from "./planMeasure";
+import { measurePlan, VISIT_JOIN_OVER_SEWN, type PlanMeasure } from "./planMeasure";
 import { Graph, minWeightMatching } from "./blossom";
 import { linksOf, machineOf, overMaxOf, paramsOf } from "./doc";
 import { lettersMaps } from "../font-creator/letterMap";
@@ -1499,6 +1499,10 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     // rev 2122: where the visit before a move ends (its line's end, the centre: the engine's last point), when the move
     // leaves from the rail (exit)
     const exitFrom = new Map<Item, Vec2>();
+    // rev 2368: the moves that join two visits of the same column (no passage between: the engine sews one stitch, or
+    // trims beyond its trim distance), and the column of the visit just sewn while the move after it is read
+    const joinMove = new Set<string>();
+    let lastVisitCol: string | null = null;
     let visitEnd: Vec2 | null = null;
     const left = new Map<number, number>();
     for (const e of route) if (e.kind === "satin") left.set(e.sid!, (left.get(e.sid!) ?? 0) + 1);
@@ -1572,7 +1576,11 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     const close = () => {
       if (!buf.length) return;
       let straight = 0, keys = new Set<string>();
-      const flush = () => { if (straight > OVER + 1e-9) { for (const k of keys) long.add(k); if (beaten()) throw STOP; } straight = 0; keys = new Set(); };
+      // rev 2368 (metro: planMeasure, the same definition): a piece of one move alone, the joint stitch between two visits
+      // of the same column, is allowed up to VISIT_JOIN_OVER_SEWN
+      let mixed = false;
+      const limit = () => (!mixed && keys.size === 1 && joinMove.has([...keys][0]) ? Math.max(OVER, VISIT_JOIN_OVER_SEWN) : OVER);
+      const flush = () => { const over = straight > limit() + 1e-9; mixed = false; if (over) { for (const k of keys) long.add(k); if (beaten()) throw STOP; } straight = 0; keys = new Set(); };
       for (let i = 0; i < buf.length; ) {
         let j = i, L = 0;
         while (j < buf.length && buf[j].col === buf[i].col) L += buf[j++].len;
@@ -1593,7 +1601,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
           const eZ = buf[j - 1].e!;
           if (d2(sw.last, rz) > 1e-9) { straight += d2(sw.last, rz); keys.add(eZ.key!); }
         } else if (p.along && buf[i].col >= 0 && alongRung(buf, i, j, L)) flush();
-        else for (let q = i; q < j; q++) { straight += buf[q].len; if (buf[q].e?.key) keys.add(buf[q].e!.key!); }
+        else for (let q = i; q < j; q++) { straight += buf[q].len; if (buf[q].e?.key) keys.add(buf[q].e!.key!); else mixed = true; }
         i = j;
       }
       flush();
@@ -1614,9 +1622,10 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         // a pass along a line sewn later: covered; over the columns already sewn, as any move
         let s0 = 0;
         for (const { g, len } of runsOf(edgeDir(e), null, e.line)) { if (overKind(g, t, sewnAt, jfCol)) buf.push({ col: -3, len, e: null, l: e.line, s0 }); else close(); s0 += len; }
+        lastVisitCol = null;
         return;
       }
-      if (e.kind === "satin" && !e.hidden) { close(); jfCol = e.col!; exitVisit = { col: e.col!, line: e.line, first: !sewnCol.has(e.col!), entry: visitEntry }; visitEntry = undefined; sewnCol.add(e.col!); const si = satIndex.get(e.col!), s = si === undefined || sat[si].rings ? undefined : sat[si]; const end = e.line[e.line.length - 1]; visitEnd = end; if (s) { const ek = edgeDir(e); let v = exitCache[ek]; if (!v) { v = [proj(end, s.x), proj(end, s.y)]; exitCache[ek] = v; } exitPt = v; } else exitPt = null; return; }
+      if (e.kind === "satin" && !e.hidden) { close(); lastVisitCol = e.col!; jfCol = e.col!; exitVisit = { col: e.col!, line: e.line, first: !sewnCol.has(e.col!), entry: visitEntry }; visitEntry = undefined; sewnCol.add(e.col!); const si = satIndex.get(e.col!), s = si === undefined || sat[si].rings ? undefined : sat[si]; const end = e.line[e.line.length - 1]; visitEnd = end; if (s) { const ek = edgeDir(e); let v = exitCache[ek]; if (!v) { v = [proj(end, s.x), proj(end, s.y)]; exitCache[ek] = v; } exitPt = v; } else exitPt = null; return; }
       let l = e.line, exit: Vec2 | null = null;
       if (exitPt) { const nx = l.find((q) => d2(q, l[0]) > 0.05) ?? l[l.length - 1];
         // rev 2326 point c (with 0): the move leaves from where the engine ends the visit for this exit (visitStarts
@@ -1625,6 +1634,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         const r = ve ?? (d2(exitPt[0], nx) <= d2(exitPt[1], nx) ? exitPt[0] : exitPt[1]); l = [r, ...l.slice(1)]; if (l.length === 1) l.push(nx); e.exit = r; exit = r; if (visitEnd) exitFrom.set(e, visitEnd); }
       exitPt = null;
       exitVisit = null;
+      const joinFrom = lastVisitCol;
+      lastVisitCol = null;
       // case 9 (rev 2046): the move ends where the needle enters the next column, on the rail facing it. Rev 2071 (with
       // 0): the column's first visit (its underlay, «column») starts on span.from, on the centre: the move ends on the node
       let runs: { g: ReturnType<typeof geometry>; len: number }[] | null = null, lr = l;
@@ -1660,6 +1671,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
           };
           runs = runsTo(r);
           lr = [...l.slice(0, -1), r];
+          if (e.key && joinFrom !== null && nx2.col === joinFrom) joinMove.add(e.key);
           // the passages the near rail would have allowed and the worse one does not (counted on the move alone)
           const overLen = (rr: { g: ReturnType<typeof geometry>; len: number }[]) => { let m = 0, cur = 0; for (const { g, len } of rr) { if (overKind(g, t, sewnAt, jfCol)) cur += len; else (m = Math.max(m, cur)), (cur = 0); } return Math.max(m, cur); };
           if (e.key && overLen(runs) > OVER + 1e-9 && overLen(runsTo(rn)) <= OVER + 1e-9) lostEntry.add(e.key);
