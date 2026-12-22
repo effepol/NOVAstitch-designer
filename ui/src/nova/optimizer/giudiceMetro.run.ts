@@ -45,6 +45,8 @@ for (const { name, doc } of designs) {
       sight: r3(sum("sightLen")), overNo: r3(sum("overNo")), trims: sum("trims"), travel: r3(sum("empty")), overOk: r3(sum("overOkLen")), sparse: r3(sum("sparseLen")),
       moves: res.threads.flatMap((th) => th.moves.map((mv) => ({ thread: th.thread, kind: mv.kind, key: mv.key, w: r3(mv.w), vis: r3(mv.vis ?? 0), no: r3(mv.no ?? 0), line: (mv.line ?? [mv.a, mv.b]).map((q) => [r3(q[0]), r3(q[1])]) }))),
     },
+    // B15 (23/12): the tie stitches of the final plan (FLAG.TIE = 32), to see how many mm of the differences touch them
+    ties: Array.from({ length: pl.flags.length }, (_, i) => i).filter((i) => pl.flags[i] & 32).map((i) => [r3(pl.coords[2 * i]), r3(pl.coords[2 * i + 1])]),
     metro: {
       sight: r3(m.sight), overNo: r3(m.overNotAllowed + (m.fillNotAllowed ?? 0)), trims: m.trims, travel: r3(m.emptyWithThread), overOk: r3(m.overAllowed),
       // every stretch that moves the thread, its length by the object that sews it (the travel, object by object)
