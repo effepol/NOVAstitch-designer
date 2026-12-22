@@ -22,7 +22,7 @@ export interface Command<P = unknown, R = unknown> {
   /** Pure: no effect outside the document it returns. */
   apply(doc: StitchDocument, params: P, prepared?: unknown): StitchDocument;
   /** NOVAstitch (module m, rev 2357): what runCommandAsync gives back, from the design before and after the step
-   *  (e.g. the new objects' ids). Pure. Without it runCommandAsync gives undefined. */
+   *  (e.g. the new objects' ids). It may tell the person (toasts), it changes no design. Without it runCommandAsync gives undefined. */
   result?(before: StitchDocument, after: StitchDocument, prepared: unknown): R;
 }
 
