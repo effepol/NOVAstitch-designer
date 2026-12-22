@@ -249,7 +249,9 @@ export function patchObject(o: DesignObject, patch: Patch): DesignObject {
   if (!changed.length) return o;
   const had = o.nova?.edited ?? [];
   const add = changed.map((k) => `stitch.${k}`).filter((n) => !had.includes(n));
-  return { ...o, stitch: st as unknown as StitchParams, nova: { ...o.nova, edited: [...had, ...add] } };
+  // NOVAstitch (module q, data, Architect): another choice of variety takes the record of the preset away (SPEC §15)
+  const { varietyPreset: _preset, ...nova } = (o.nova ?? {}) as NonNullable<DesignObject["nova"]> & { varietyPreset?: unknown };
+  return { ...o, stitch: st as unknown as StitchParams, nova: { ...nova, edited: [...had, ...add] } };
 }
 
 export interface SetParams {

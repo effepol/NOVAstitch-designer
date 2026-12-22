@@ -11,6 +11,9 @@ import { registerHoopEditor } from "../core/registry";
 import { installHoops, presetHoops } from "./hoops";
 import { openHoopDialog, type EditorRequest } from "./HoopDialog";
 import { openUserHoops, type UserHoops } from "./userHoops";
+import { APPLY_HOOP, paramsOf } from "../frame-creator/apply";
+import { myPreset } from "../preset-creator/mine";
+import { editMyHoop } from "../frame-creator/session";
 import "./texts";
 
 /** The command a hoop choice runs; null: an id module a does not know (left to Filum). */
@@ -19,6 +22,9 @@ function asCommand(c: HoopChoice, hoops: UserHoops): { id: string; params: unkno
     const { name, width, height, shape } = c.hoop;
     return { id: "a.hoop.custom", params: { name, width, height, shape: shape ?? "rect" } };
   }
+  // NOVAstitch (module q, data, Architect): one of the person's hoop presets (the group «q.hoops» of the pickers)
+  const preset = c.source === "user" && !hoops.get(c.id) ? myPreset(c.id) : undefined;
+  if (preset?.type === "hoop") return { id: APPLY_HOOP, params: paramsOf(preset) };
   if (c.source === "preset" ? !presetHoops().some((p) => p.id === c.id) : !hoops.get(c.id)) return null;
   return { id: "a.hoop.select", params: { source: c.source, id: c.id } };
 }
@@ -51,7 +57,8 @@ export async function installHoopsApp(store: PrefsStore, opts: { show?: (r: Edit
       module: "a",
       newHoop: () => show({ hoops, id: null }),
       // a hoop no longer in the list: nothing to edit
-      editHoop: (id) => void (hoops.get(id) && show({ hoops, id })),
+      // NOVAstitch (module q, data, Architect): a hoop preset is edited in the Frame Creator
+      editHoop: (id) => void (hoops.get(id) ? show({ hoops, id }) : editMyHoop(id)),
     }),
   ];
   return { hoops, uninstall: () => offs.forEach((off) => off()) };

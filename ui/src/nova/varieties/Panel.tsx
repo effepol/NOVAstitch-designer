@@ -39,6 +39,7 @@ import {
   type Patch,
   type VarietyKind,
 } from "./varieties";
+import { isMyVariety, MyVarieties } from "../variety-creator/MyVarieties";
 
 /** The pictures come from the engine's export plan (it does not replace the editor's plan). */
 const enginePlan: PlanFn = (doc) => engine.exportPlan(doc);
@@ -110,7 +111,7 @@ function Item({ e, kind, used, set }: { e: Entry; kind: VarietyKind; used: strin
   );
 }
 
-export function VarietyList({ kind, st, set }: { kind: VarietyKind; st: StitchParams; set: (p: Patch) => void }) {
+export function VarietyList({ kind, st, set, own }: { kind: VarietyKind; st: StitchParams; set: (p: Patch) => void; own?: boolean }) {
   const lang = useLanguage();
   useSyncExternalStore(onVarietyList, varietyVersion, varietyVersion);
   useEffect(() => {
@@ -133,7 +134,7 @@ export function VarietyList({ kind, st, set }: { kind: VarietyKind; st: StitchPa
           ))}
         </>
       )}
-      {used === null && <p className="hint">{t("n.custom")}</p>}
+      {used === null && !own && <p className="hint">{t("n.custom")}</p>}
       {isDesktop() && (
         <span style={{ display: "flex", gap: 4, flexWrap: "wrap", width: "100%" }}>
           <button type="button" className="btn sm ghost" data-nova-anchor="n.folder.open" title={t("n.folder.open.title")} onClick={() => void openUserFolder().catch((e) => console.error("nova: varieties folder", e))}>
@@ -183,7 +184,9 @@ export function VarietyFields({ o, targets }: StitchSectionProps) {
       <Row label={t("n.title")} title={t("n.title.title")}>
         <span />
       </Row>
-      <VarietyList kind={kind} st={st} set={set} />
+      {/* NOVAstitch (module q, data, Architect): the person's varieties, presets, and «Create variety» */}
+      <VarietyList kind={kind} st={st} set={set} own={isMyVariety(o)} />
+      <MyVarieties o={o} targets={targets} />
       {carving && (
         <Row label={t("n.carve.size")} title={t("n.carve.size.title")}>
           <span data-nova-anchor="n.carve.size">
