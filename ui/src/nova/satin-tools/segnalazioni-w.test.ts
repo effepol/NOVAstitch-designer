@@ -45,6 +45,7 @@ check(planned.flags.length > 50, `sw.3 the engine fills the lens leaf (${planned
 // sw.4
 const dock = readFileSync("src/components/Dock.tsx", "utf8");
 check(!/"No stitches"|"Manual stitch"|"Appliqué"/.test(dock), "sw.4 no type name written in Dock.tsx");
+check(!/\{types\.join\(" · "\)\}/.test(dock), "sw.4 the panel's head (2 objects · type) translated too, not the raw type");
 check(/NOVAstitch \(module m, rev 2351\)/.test(dock) && /filum\.pannelli\.tipo\./.test(dock), "sw.4 the section title through the translations (marked)");
 setLanguage("it");
 check(t("filum.pannelli.tipo.none") === "Non cucito" && t("filum.pannelli.tipo.fill") === "Riempimento", "sw.4 Italian: «Non cucito», «Riempimento»");
