@@ -11,6 +11,7 @@ import { MACHINES } from "../../lib/machines";
 import { CAP_FRAMES, CAP_HOOPS } from "../hoops/capHoops";
 import { presetHoops } from "../hoops/hoops";
 import { readPresets } from "../preset-files/read";
+import { baseVarieties } from "../varieties/varieties";
 import { BASE, BASE_ID, baseHoop } from "./base";
 
 const dir = path.resolve(process.cwd(), "src/nova/base-presets");
@@ -44,6 +45,12 @@ async function run() {
   check(frames.every(({ m, f }) => hoops.some((p) => p.name === `${m.brand} ${f.name}` && p.data.width === f.width && p.data.height === f.height && p.data.shape === f.shape)), "every machine's frame is a base preset, with the maker's name first");
   check(CAP_FRAMES.join() === "pr-cap,pr-widecap", `the cap frames: ${CAP_FRAMES.join()}`);
   check(CAP_HOOPS.join() === "Cap 130 × 60 mm,Brother PR Cap frame 13 × 6 cm,Brother PR Wide cap frame 36 × 6 cm (10-needle)", `the cap hoops: ${CAP_HOOPS.join()}`);
+  const varieties = BASE.filter((p) => p.type === "variety");
+  check(varieties.length === 12 && varieties.filter((p) => p.data.carve !== undefined).length === 5, "7 varieties and 5 carvings");
+  check(varieties.every((p) => p.data.carveSize === undefined), "a carving's size is not in the preset: the object keeps its own");
+  // the engine's tests still read the JSON files: until they move, the two say the same
+  const lib = path.resolve(process.cwd(), "src/nova/varieties/library");
+  for (const v of baseVarieties()) check(JSON.stringify(json(path.join(lib, `${v.id}.json`))) === JSON.stringify(v), `library/${v.id}.json, read by the engine's tests, says the same`);
   let error = "";
   try {
     baseHoop("nope");

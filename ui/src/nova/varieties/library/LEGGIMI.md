@@ -1,5 +1,7 @@
 # Varietà incluse (modulo n)
 
+Dal 22/12 il programma legge le sue varietà dai preset di base (`nova/base-presets/varieta.nsd`, modulo q). Questi JSON dicono le stesse cose (un test lo controlla) e restano finché i test del motore li leggono (`crates/core/src/stitches/variety.rs`).
+
 Un file JSON per varietà: `id`, `name` (`it`, `en`), `type` (`tatami` o `satin`), `values`.
 
 - tatami: `maxStitchLength` (una sola lunghezza, mm: il campo normale del tatami, che resta modificabile) oppure `lengthPattern` (lunghezze in mm usate a turno lungo la riga); `offsetPattern` (spostamento della riga k, quota della lunghezza da 0 a 1, ciclico; 1 = 0)
@@ -7,11 +9,11 @@ Un file JSON per varietà: `id`, `name` (`it`, `en`), `type` (`tatami` o `satin`
 
 Numeri con al massimo 6 decimali. Un file non valido è saltato.
 
-Incluse: Lungo-corto (tatami e satin; valori provvisori, vedi `varieties.ts`), Piatto, Multicolonna, Rotante, Zig-zag, Mattoni (01/12, solo tatami). I nomi sono nostri.
+Incluse: Lungo-corto (tatami e satin; valori provvisori), Piatto, Multicolonna, Rotante, Zig-zag, Mattoni (01/12, solo tatami). I nomi sono nostri.
 
 ## Carving
 
-Nel pannello Varietà del tatami, sotto «Carving», ci sono anche i cinque carving di Filum (Rombi, Onde, Spina di pesce, Mattoni, Cerchi) con la misura in mm (da 1 a 40, campi `carve` e `carveSize` del tatami). Varietà e carving sono una scelta sola: scegliere un carving toglie la varietà e il casuale; scegliere una varietà, o «Normale», toglie il carving. Il campo «Carving» di Filum non compare più nel pannello del tatami. Un file con un carving si apre con quel carving scelto. I carving non sono ancora file: per ora sono i cinque del programma.
+Nel pannello Varietà del tatami, sotto «Carving», ci sono anche i cinque carving di Filum (Rombi, Onde, Spina di pesce, Mattoni, Cerchi) con la misura in mm (da 1 a 40, campi `carve` e `carveSize` del tatami). Varietà e carving sono una scelta sola: scegliere un carving toglie la varietà e il casuale; scegliere una varietà, o «Normale», toglie il carving. Il campo «Carving» di Filum non compare più nel pannello del tatami. Un file con un carving si apre con quel carving scelto. I cinque del programma sono anche loro preset di base.
 
 ## Le varietà dell'utente
 

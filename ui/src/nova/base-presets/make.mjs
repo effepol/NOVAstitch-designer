@@ -9,7 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-export const FILES = ["telai", "telai-macchine"];
+export const FILES = ["telai", "telai-macchine", "varieta"];
 
 /** The text of base.json: each file's presets, one a line. */
 export function baseJson() {

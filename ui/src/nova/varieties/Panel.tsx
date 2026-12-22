@@ -17,7 +17,7 @@ import {
   BISATIN_KEY,
   CARVE_SIZE,
   CARVE_SIZE_KEY,
-  CARVINGS,
+  baseCarvings,
   carveId,
   carvePatch,
   carvingOf,
@@ -82,7 +82,8 @@ const THUMB_CARVE_SIZE = 4;
 
 /** The tatami's carvings as entries (Filum's names, in this module's catalogue). */
 export function carvingEntries(st?: StitchParams): Entry[] {
-  return CARVINGS.map((c) => ({ id: carveId(c), name: t(`n.carve.${c}`), patch: carvePatch(c, st), thumb: { ...carvePatch(c), [CARVE_SIZE_KEY]: THUMB_CARVE_SIZE } }));
+  // NOVAstitch (module q, data, Architect): which ones, from the base presets
+  return baseCarvings().map((c) => ({ id: carveId(c), name: t(`n.carve.${c}`), patch: carvePatch(c, st), thumb: { ...carvePatch(c), [CARVE_SIZE_KEY]: THUMB_CARVE_SIZE } }));
 }
 
 /** The list's entries: «Normale» first, then the library's. */
