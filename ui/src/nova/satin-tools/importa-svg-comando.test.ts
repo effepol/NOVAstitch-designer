@@ -92,6 +92,10 @@ async function main() {
   }
   check(!thrown && res === "cancelled" && useStore.getState().doc === doc0 && useStore.getState().past.length === 0, `ic.5 cancelled from the menu: no error, nothing changed, «cancelled» (${String(res)})`);
 
+  // the program's window: actions.ts and importaSvg.ts import each other (through the modules' install), so
+  // lib/actions is read only when the command runs: a value read while modules load is not there yet
+  const src = readFileSync(path.resolve(process.cwd(), "src/nova/satin-tools/importaSvg.ts"), "utf8").replace(/\/\/.*$/gm, "");
+  check(!/^(?:let|const|var)\s[^\n]*=\s*(?:pickFileForImport|readSvgImport|mergeImported)\b/m.test(src), "ic.6 lib/actions is not read while modules load (the window opens)");
   done("comando importa SVG");
 }
 main().catch((e) => {
