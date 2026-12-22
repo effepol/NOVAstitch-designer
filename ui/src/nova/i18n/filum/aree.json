@@ -50,7 +50,6 @@
         "components/GradientPanel.tsx",
         "components/DensityPanel.tsx",
         "components/MaterialPanel.tsx",
-        "components/CutworkPanel.tsx",
         "components/TartanPanel.tsx",
         "components/TransformPanel.tsx",
         "components/ElementInfo.tsx",

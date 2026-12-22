@@ -1618,6 +1618,30 @@ pub fn satin_from_head_to_e(paths: &[SubPath], p: &SatinParams, fabric: &crate::
     sew_with_ends(&Ends { s, end: Some(e), geo, c, si, e_on }, p, fabric)
 }
 
+/// NOVAstitch (module 0, contract rev 2319): the user's S and E both on one head of the column (within `AT_END` of it):
+/// S, the underlay, straight stitches under the column to the other head, the satin back, the end at E (on its last
+/// row), as a column the links bring back to where they came in (`satin_linked`, `column_ending`). Before, E was left
+/// out (`column_on_rails` takes E only on the far head) and the satin ended on the other head. `None` for anything else
+/// (S or E not set or in the middle, several columns, foam, a bisatin, a festone): as before.
+pub fn satin_same_head(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::FabricProfile, start: Option<Point>, end: Option<Point>) -> Option<Vec<Run>> {
+    let (s, e) = (start?, end?);
+    if (p.multi && paths.len() > 1) || p.foam.is_some() || p.bisatin || p.method == SatinMethod::EStitch {
+        return None;
+    }
+    let geo = satin_geometry(paths, p)?;
+    let c = centre(&geo);
+    let total = c.last()?.1.s;
+    if total < 2.0 * AT_END {
+        return None;
+    }
+    let ((_, sa), (_, ea)) = (nearest(&c, s)?, nearest(&c, e)?);
+    let same_head = (sa.s < AT_END && ea.s < AT_END) || (sa.s > total - AT_END && ea.s > total - AT_END);
+    if !same_head {
+        return None;
+    }
+    satin_linked(paths, p, fabric, Some(s), Some(e), None)
+}
+
 /// S, straight stitches to X, the underlay (back to X), the cover to E (`satin_with_ends`).
 fn sew_with_ends(en: &Ends, p: &SatinParams, fabric: &crate::model::FabricProfile) -> Option<Vec<Run>> {
     let geo = &en.geo;
@@ -2534,6 +2558,13 @@ pub fn satin_on_rails(paths: &[SubPath], p: &SatinParams, fabric: &crate::model:
     column_on_rails(paths, p, false, s, false, e, |q| satin_geometry(paths, q).map(|g| column(&g, q, fabric))).map(|run| vec![run])
 }
 
+/// NOVAstitch (module 0, contract rev 2326, #471): how far inside the column, from the head, the way
+/// goes up to the rail where the satin back starts (decided: 0.3–0.4 mm).
+const CLIMB_INSET: f64 = 0.35;
+/// NOVAstitch (module 0, contract rev 2326, #471): under this distance from the centre to the rail the way
+/// goes up as before (along the centre to the head, then to the rail).
+const CLIMB_MIN_HALF: f64 = 0.5;
+
 /// One column from X whose cover ends at X (`at_x`) or at Y: the underlay, straight
 /// stitches under the column to where the cover starts, then the cover.
 fn column_ending(run: &mut Run, geo: &SatinGeometry, p: &SatinParams, fabric: &crate::model::FabricProfile, at_x: bool) -> Option<()> {
@@ -2556,7 +2587,26 @@ fn column_ending(run: &mut Run, geo: &SatinGeometry, p: &SatinParams, fabric: &c
         if at.dist(to) > 0.5 {
             let (ai, _) = nearest(&c, at)?;
             let (ti, _) = nearest(&c, to)?;
-            let along: Vec<Point> = if ai <= ti { c[ai..=ti].iter().map(|q| q.0).collect() } else { c[ti..=ai].iter().rev().map(|q| q.0).collect() };
+            // NOVAstitch (module 0, contract rev 2319 and 2326, #471): on a column wider than CLIMB_MIN_HALF the
+            // way leaves the centre CLIMB_INSET before the head and goes up to the rail almost parallel to the
+            // head, inside the column, under the first rows of the satin back (before: to the head's middle,
+            // then along its line). On a narrower column it goes on as before.
+            let up = c[ti].0.dist(to);
+            let st = c[ti].1.s;
+            let fwd = ai <= ti;
+            let turn = if fwd { st - CLIMB_INSET } else { st + CLIMB_INSET };
+            let passes_turn = if fwd { c[ai].1.s < turn } else { c[ai].1.s > turn };
+            let along: Vec<Point> = if up < CLIMB_MIN_HALF || !passes_turn {
+                if fwd { c[ai..=ti].iter().map(|q| q.0).collect() } else { c[ti..=ai].iter().rev().map(|q| q.0).collect() }
+            } else {
+                let before_turn = |x: &(Point, Along)| if fwd { x.1.s < turn } else { x.1.s > turn };
+                let mut v: Vec<Point> = if fwd { c[ai..=ti].iter().filter(|x| before_turn(x)).map(|q| q.0).collect() } else { c[ti..=ai].iter().rev().filter(|x| before_turn(x)).map(|q| q.0).collect() };
+                let on_centre = point_along(&c, Along { s: turn, ..c[ti].1 });
+                // the same step as from the head's middle to the cover's first stitch, CLIMB_INSET inside
+                v.push(on_centre);
+                v.push(on_centre + (to - c[ti].0));
+                v
+            };
             let path: Vec<Point> = std::iter::once(at).chain(along).chain(std::iter::once(to)).collect();
             under_run(run, &path);
         }

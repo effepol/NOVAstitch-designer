@@ -29,6 +29,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { TriangleAlert } from "lucide-react"; // NOVAstitch (module m, rev 2332)
 import { Applique, BatchLettering, EmbroideryMachine, Fabric as FabricIcon, Hoop, LockStitch, Spool, StitchFill, StitchProcessing, StitchRunning, StitchSatin, TextArc } from "../icons/stitch";
 import { clamp, DEFAULT_LAYOUT, LIMITS, type Layout } from "../lib/layout";
 import { useStore } from "../store";
@@ -317,7 +318,8 @@ export function OutlinePanel({ side, mainRef }: { side: "left" | "right"; mainRe
         tabs={[
           // NOVAstitch (02/12, i3.3): no Layers tab; its functions are in module b's Sequence panel
           ...fixed.map((p) => (p.icon ? { id: p.id, label: <p.icon size={15} />, title: t(p.title), ariaLabel: t(p.title), nova: p.module } : { id: p.id, label: <>{t(p.title)}</>, nova: p.module })),
-          { id: "issues", label: <>{t("filum.pannelli.issues")}{issues > 0 && <span className="count">{issues}</span>}</>, title: t("filum.pannelli.problems_that_would_sew_badly") },
+          // NOVAstitch (module m, rev 2332, point 4: B, all icons): Issues as an icon like Sequence, its name as aria-label
+          { id: "issues", label: <><TriangleAlert size={15} />{issues > 0 && <span className="count">{issues}</span>}</>, title: t("filum.pannelli.problems_that_would_sew_badly"), ariaLabel: t("filum.pannelli.issues") },
           // NOVAstitch: panels registered by the modules (nova/core/registry)
           ...extra
             .filter((p) => !hidden.includes(p.id))

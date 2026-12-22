@@ -25,7 +25,8 @@ Object.assign(useStore.getInitialState(), { doc, outlineTab: "b.sequence" });
 const html = renderToStaticMarkup(createElement(OutlinePanel, { side: "left", mainRef: { current: null } as never }));
 const tabs = [...html.matchAll(/role="tab"[^>]*>(.*?)<\/button>/g)].map((m) => m[1].replace(/<[^>]+>/g, ""));
 check(!tabs.some((x) => /^Layers/.test(x)), `no Layers tab (tabs: ${tabs.join(" | ")})`);
-check(html.includes("SEQUENZA") && /Issues/.test(tabs.join()), "Sequence shown, Issues there");
+// NOVAstitch (module m, rev 2332, point 4: B): Issues is an icon, its name as aria-label
+check(html.includes("SEQUENZA") && /role="tab"[^>]*aria-label="Issues"/.test(html), "Sequence shown, Issues there");
 check(!/Collapse all groups|Expand all groups/.test(html), "no «collapse groups» button");
 const panels = src("components", "Panels.tsx");
 check(!/LayersPanel|FoldAllGroups|id: "layers"/.test(panels), "Panels.tsx: no Layers tab, no FoldAllGroups");

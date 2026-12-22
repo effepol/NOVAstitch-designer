@@ -13,6 +13,7 @@ import { StitchEngine } from "../../wasm/pkg/filum_wasm";
 import type { EngineCentre } from "./postman";
 import { optimizeDesignA } from "./stradaA";
 import { machineOf, overMaxOf } from "./doc";
+import { fromRecipe, withGroupRecords } from "./ricetta";
 import { netSide, neverWorse } from "./maiPeggio";
 import { stradaAText, type StradaAReport } from "./stradaAClient";
 import { setLanguage } from "../core/i18n";
@@ -24,7 +25,11 @@ const eng = new StitchEngine() as unknown as { satinCentre?: (doc: string, id: s
 const centreOf = typeof eng.satinCentre === "function"
   ? (docJson: string, id: string) => { const r = eng.satinCentre!(docJson, id); return r == null ? null : ((typeof r === "string" ? JSON.parse(r) : r) as EngineCentre); }
   : undefined;
-const res = optimizeDesignA(doc, { centreOf, planOf, rounds: ROUNDS ? +ROUNDS : undefined, tries: TRIES ? +TRIES : undefined });
+// rev 2251 (strada R): a group made by the «fratello minore» goes in as its columns, from the recipe (as in the app's
+// worker, stradaAAnswer); before = the design as it is, the check of the sewing on those columns
+const src = fromRecipe(doc);
+const res0 = optimizeDesignA(src, { centreOf, planOf, rounds: ROUNDS ? +ROUNDS : undefined, tries: TRIES ? +TRIES : undefined });
+const res = { ...res0, doc: withGroupRecords(res0.doc) };
 const dump = (d: StitchDocument) => {
   const t = Date.now();
   const p = planOf(d);
@@ -56,9 +61,10 @@ const sewn = new Set<number>(); for (let i = 0; i < a.p.flags.length; i++) if (!
 console.log(`  visite ${vis.length}, senza punti ${res.doc.objects.filter((o, k) => /-v\d+$/.test(o.id) && !sewn.has(k)).length}; passaggi ${res.doc.objects.filter((o) => /-rp\d+$/.test(o.id)).length}; oggetti ${res.doc.objects.length}`);
 // what is missing (b's check, rev 1965/1966): objects with no stitches after, columns with 2 points or more not found
 // again within 0.6 mm (red); a column with 1 point not found is yellow
-const check = unsewn({ objects: doc.objects, plan: b.p }, { objects: res.doc.objects, plan: a.p });
+const pSrc = src === doc ? b.p : planOf(src);
+const check = unsewn({ objects: src.objects, plan: pSrc }, { objects: res.doc.objects, plan: a.p });
 const miss = check.filter((m) => m.missing), one = check.filter((m) => !m.missing); // rev 1966: red from 2 points, 1 is yellow
-const cols = doc.objects.filter((o) => o.stitch.type === "satin" && o.visible !== false);
+const cols = src.objects.filter((o) => o.stitch.type === "satin" && o.visible !== false);
 const r2 = (v: number) => v.toFixed(2);
 console.log(`  colonne cucite del tutto: ${cols.filter((o) => !miss.some((m) => m.id === o.id)).length} su ${cols.length}${miss.length ? "; MANCA: " + miss.map((m) => `${m.name} (${m.id}) visite ${m.visits}, punti non ritrovati ${m.lost.length}/${m.points}: ${m.lost.slice(0, 6).map((q) => `${r2(q[0])};${r2(q[1])}`).join(" ")}`).join("; ") : ""}${one.length ? "; un punto non ritrovato (giallo): " + one.map((m) => `${m.name} ${r2(m.lost[0][0])};${r2(m.lost[0][1])}`).join(", ") : ""}`);
 // «mai peggio di oggi» (rev 1970): the net's verdict and the message as the program writes it
@@ -66,7 +72,7 @@ console.log(`  colonne cucite del tutto: ${cols.filter((o) => !miss.some((m) => 
   // the net's own cost in the program (stradaAAnswer): the two plans, the two measures and the sewing check again
   const tn = Date.now();
   const p0 = planOf(doc), p1 = planOf(res.doc);
-  const again = unsewn({ objects: doc.objects, plan: p0 }, { objects: res.doc.objects, plan: p1 }).filter((m) => m.missing);
+  const again = unsewn({ objects: src.objects, plan: src === doc ? p0 : planOf(src) }, { objects: res.doc.objects, plan: p1 }).filter((m) => m.missing);
   const before = netSide(measurePlan(doc.objects, p0, limits)), after = netSide(measurePlan(res.doc.objects, p1, limits)), verdict = neverWorse(before, after, again.map((m) => m.name));
   const netMs = Date.now() - tn;
   setLanguage("it");
