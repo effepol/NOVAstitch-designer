@@ -22,3 +22,6 @@ __pycache__/
 
 # the PDF manuals, made by the build from docs/wiki (scripts/wiki/pdf.mjs, tauri.conf.json beforeBuildCommand)
 /src-tauri/manuals/*.pdf
+
+# novastitch.exe for the Windows installer, built by build.yml (src-tauri/tauri.windows.conf.json, externalBin)
+/src-tauri/binaries
