@@ -8,6 +8,7 @@ node_modules/
 /src-tauri/gen
 /src-tauri/target
 /ui/tsconfig.tsbuildinfo
+/ui/.vite/
 /node_modules
 
 # AI models and runtimes are downloaded at build time (npm run models)
