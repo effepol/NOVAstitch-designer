@@ -1,6 +1,6 @@
 // Import SVG come tracciati senza punto (rev 2342, via del decisore): an SVG that is not already digitized comes in as
 // tracciati to digitize, {"type":"none"} (in the .nsd standard: shown, not stitched), with its shape, colour and name.
-// The stitch the import would have given is kept in the object's nova space (nova.suggested). An SVG made with
+// The stitch the import would have given is kept on the object under a namespaced key (SUGGESTED; NSD SPEC §9). An SVG made with
 // Ink/Stitch (inkstitch:) or by NOVAstitch/Filum (filum:) is already digitized and keeps its stitches.
 // Lettering from the SVG's texts becomes tracciati too: a fill glyph's outline as it is, a satin glyph's area.
 // A fill and an outline of one element stay two objects, as the import makes them today.
@@ -45,12 +45,15 @@ function areaOf(o: DesignObject): SubPath[] {
 }
 
 /** One object as a tracciato: no stitches, its stitch as the suggestion, no text, no minimum jump. */
+/** NSD SPEC §9 (TM, rev 2350): our own data under a key with a reversed domain, never a plain key nor object.nova. */
+export const SUGGESTED = "app.novastitch.designer.suggested";
+
 export function asTracciato(o: DesignObject): DesignObject {
   if (o.stitch.type === "none") return o;
   const { text: _text, minJump: _jump, ...rest } = o;
   void _text;
   void _jump;
-  return { ...rest, paths: o.text ? areaOf(o) : o.paths, stitch: { type: "none" }, nova: { ...o.nova, suggested: o.stitch } };
+  return { ...rest, paths: o.text ? areaOf(o) : o.paths, stitch: { type: "none" }, [SUGGESTED]: o.stitch };
 }
 
 /** The design's objects as tracciati. */

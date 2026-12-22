@@ -487,6 +487,9 @@ export interface DesignObject {
   visitOf?: string;
   /** NOVAstitch (module 0, rev 2185–2186): a passage under a line of straight stitch, from A to B along it, in the line's own holes (the engine reads it later; absent: the object's own path). */
   along?: { line: string; from: Vec2; to: Vec2; backward?: boolean };
+  /** NOVAstitch (module m, rev 2342, 2350): a tracciato from an SVG (stitch "none"): the stitch the import would have
+   *  given. A namespaced key (NSD SPEC §9: our data never in plain keys); the engine does not read it. */
+  "app.novastitch.designer.suggested"?: DesignObject["stitch"];
 }
 
 export interface Thread {
@@ -750,8 +753,6 @@ export interface LessonState {
 export interface NovaObject {
   /** Parameters changed by hand in Studio (e.g. "stitch.underlay", "ties"): a new preset leaves them alone. */
   edited?: string[];
-  /** NOVAstitch (module m, rev 2342): a tracciato from an SVG (stitch "none"): the stitch the import would have given. */
-  suggested?: DesignObject["stitch"];
 }
 
 /** A reference picture on the canvas, for tracing. */
