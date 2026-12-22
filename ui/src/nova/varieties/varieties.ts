@@ -203,12 +203,15 @@ export async function userVarietyFiles(reader: FolderReader): Promise<Record<str
 /** Fields to set (undefined: taken away). */
 export type Patch = Record<string, unknown>;
 
-/** The fields a variety writes: its own values, the rest of its kind's sequences taken away («Normale»: all of them). */
+/** The fields a variety writes: its own values, the rest of its kind's sequences taken away, and «Casuale» with them, which
+ *  would win in the engine and hide the choice (SPEC §15). «Normale»: all of them taken away. The seed stays. */
 export function varietyPatch(kind: VarietyKind, v: Variety | null): Patch {
   const out: Patch = {};
   for (const k of PATTERN_KEYS[kind]) out[k] = v && v.type === kind && k in v.values ? [...(v.values[k] as number[])] : undefined;
   // one length: Filum's field (never taken away: «Normale» keeps the length the object has)
   if (kind === "tatami" && v && v.type === kind && typeof v.values[LENGTH_KEY] === "number") out[LENGTH_KEY] = v.values[LENGTH_KEY];
+  // NOVAstitch (module q, data, Architect): and «Casuale» (decisions of rev 2348, B6), as a carving and the person's varieties do
+  for (const k of RANGE_KEYS[kind]) out[k] = undefined;
   // a variety (and «Normale») takes the carving away: carving and variety are one choice
   if (kind === "tatami") out[CARVE_KEY] = undefined;
   return out;
