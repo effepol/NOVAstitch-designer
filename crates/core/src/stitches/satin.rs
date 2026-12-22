@@ -2563,6 +2563,40 @@ pub(crate) fn end_on_last_row(run: &mut Run, e: Point, p: &SatinParams) {
     }
 }
 
+/// NOVAstitch (module 0, contract rev 2331 point 1): the user's S and E on a head of a plain satin
+/// (not a bisatin, foam, festone or multi-column) are exact: S becomes the first stitch, straight to
+/// where the sewing begins (under the column, which covers it), and the column ends at E along its last
+/// row (`end_on_last_row`), E the last stitch. Only S or E within `AT_END` of a head's line (rail to
+/// rail) is moved to; farther away it stays a hint for the way, as before.
+pub(crate) fn exact_at_heads(runs: &mut [Run], paths: &[SubPath], p: &SatinParams, start: Option<Point>, end: Option<Point>) {
+    if p.method != SatinMethod::Satin || p.bisatin || p.foam.is_some() || (p.multi && paths.len() > 1) {
+        return;
+    }
+    let Some(geo) = satin_geometry(paths, p) else { return };
+    let heads = (|| {
+        let (f0, f1) = geo.sections.first()?;
+        let (l0, l1) = geo.sections.last()?;
+        Some([(*f0.first()?, *f1.first()?), (*l0.last()?, *l1.last()?)])
+    })();
+    let Some(heads) = heads else { return };
+    let on_head = |q: Point| heads.iter().any(|&(a, b)| crate::geom::seg_dist(q, a, b) <= AT_END);
+    if let Some(s) = start.filter(|&s| on_head(s)) {
+        if let Some(run) = runs.iter_mut().find(|r| !r.is_empty()) {
+            if run[0].0.dist(s) > 1e-6 {
+                run.insert(0, (s, flags::TRAVEL));
+            }
+        }
+    }
+    if let Some(e) = end.filter(|&e| on_head(e)) {
+        if let Some(run) = runs.iter_mut().rev().find(|r| !r.is_empty()) {
+            end_on_last_row(run, e, p);
+            if run.last().is_some_and(|q| q.0.dist(e) > 1e-6) {
+                push(run, e, 0);
+            }
+        }
+    }
+}
+
 /// NOVAstitch (module 0, contract rev 2261, item 2): is `q` at a head of the column (its start,
 /// or its end with `at_end`) and nearer one rail's end than the middle of that head? A point in
 /// the middle, away from that head or on a closed column (its two heads in one place): no.
