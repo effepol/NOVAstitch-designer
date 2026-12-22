@@ -89,8 +89,10 @@ check(/quadro:fill/.test(mixed) && /sottile:none/.test(mixed) && /largo:none/.te
 const labelled = ink.replace('<path id="sottile"', '<path id="p1" inkscape:label="sottile" embroider_running_stitch_length_mm="2"').replace('<svg xmlns=', '<svg xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns=');
 const byLabel = types(labelled);
 check(/sottile:running/.test(byLabel) && /largo:none/.test(byLabel), `st.8 by Inkscape's label too, and the old embroider_ parameters (${byLabel})`);
-const oursAll = types(ours);
+const oursAll = types(ours.replace("<svg xmlns=", '<svg xmlns:filum="https://github.com/benkl/filum#namespace" xmlns='));
 check(/quadro:fill/.test(oursAll) && /largo:none/.test(oursAll), `st.8 ours: the same rule (${oursAll})`);
+const both = types(declared.replace('<circle id="tondo"', '<circle inkstitch:fill_method="tatami_fill" id="tondo"'));
+check(/tondo:fill/.test(both) && /tondo outline:(running|satin)/.test(both) && /quadro:none/.test(both), `st.8 a filled element with parameters: its outline (the engine's «… outline») stays embroidery too (${both})`);
 const plainAll = types(plain);
 check(!/:(fill|running|satin)/.test(plainAll), `st.8 a plain SVG: all tracciati (${plainAll})`);
 
