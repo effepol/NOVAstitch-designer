@@ -78,7 +78,7 @@ check(minJumpSummary(withJump) === null, "st.5 no minimum jump left: no question
 const actions = readFileSync("src/lib/actions.ts", "utf8");
 const svgBranch = actions.slice(actions.indexOf('} else if (ext === "svg") {'), actions.indexOf('} else if (ext === "filum"'));
 const iSteps = svgBranch.indexOf("runImportSteps("), iHook = svgBranch.indexOf("tracciatiOf("), iJump = svgBranch.indexOf("askImportMinJump(");
-check(iSteps > 0 && iHook > iSteps && iJump > iHook && /NOVAstitch \(module m, rev 2342\)/.test(svgBranch), "st.6 the hook: after the import steps, before the minimum jump (marked)");
+check(iSteps > 0 && iHook > iSteps && iJump > iHook && /NOVAstitch \(module m, rev 2342[,)]/.test(svgBranch), "st.6 the hook: after the import steps, before the minimum jump (marked)");
 
 // st.7
 const back = readProject("prova.nsd", nsdBytes({ ...doc, objects: after })).doc.objects;
