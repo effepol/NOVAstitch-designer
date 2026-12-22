@@ -9,6 +9,7 @@
 import { check, done } from "../core/testkit";
 import { readFileSync } from "node:fs";
 import type { DesignObject, SubPath, Vec2 } from "../../types";
+import { drawTracciato } from "./tracciatoDraw";
 
 type Op = { op: string; alpha: number; style: string; width: number; closed: number; open: number };
 const ops: Op[] = [];
@@ -23,22 +24,17 @@ class FakePath {
   }
 }
 (globalThis as unknown as { Path2D: unknown }).Path2D = FakePath;
-const ctx = {
-  globalAlpha: 1,
-  fillStyle: "",
-  strokeStyle: "",
-  lineWidth: 1,
+const c = { globalAlpha: 1, fillStyle: "", strokeStyle: "", lineWidth: 1 };
+const ctx = Object.assign(c, {
   save() {},
   restore() {},
   fill(p: FakePath) {
-    ops.push({ op: "fill", alpha: this.globalAlpha, style: this.fillStyle, width: this.lineWidth, closed: p.closed, open: 0 });
+    ops.push({ op: "fill", alpha: c.globalAlpha, style: c.fillStyle, width: c.lineWidth, closed: p.closed, open: 0 });
   },
   stroke() {
-    ops.push({ op: "stroke", alpha: this.globalAlpha, style: this.strokeStyle, width: this.lineWidth, closed: 0, open: 0 });
+    ops.push({ op: "stroke", alpha: c.globalAlpha, style: c.strokeStyle, width: c.lineWidth, closed: 0, open: 0 });
   },
-} as unknown as CanvasRenderingContext2D;
-
-const { drawTracciato } = await import("./tracciatoDraw");
+}) as unknown as CanvasRenderingContext2D;
 
 const sq = (x: number): SubPath => ({ closed: true, nodes: ([[x, 0], [x + 10, 0], [x + 10, 10], [x, 10]] as Vec2[]).map((p) => ({ p })) });
 const line: SubPath = { closed: false, nodes: [{ p: [0, 20] }, { p: [30, 20] }] };

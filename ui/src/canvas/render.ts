@@ -8,6 +8,7 @@ import { paintInteractive, paintUnderlays, type InteractiveOverlay } from "./int
 import { colourGroup, groupPicture } from "./vectorGradient";
 import type { DensityMode } from "../lib/density";
 import { canvasLayersVersion, drawCanvasLayers, drawStitchLine } from "../nova/core/registry";
+import { drawTracciato } from "../nova/satin-tools/tracciatoDraw"; // NOVAstitch (module m, rev 2343)
 
 // Rendering model
 // ---------------
@@ -457,9 +458,11 @@ function drawVectorObject(ctx: CanvasRenderingContext2D, o: DesignObject, color:
   const st = o.stitch;
   const outline = shade(color, -0.35);
   const hair = 1 / scale;
-  if (st.type === "fill" || st.type === "none") {
+  // NOVAstitch (module m, rev 2343): a tracciato without stitches is artwork: a vector line, a light veil when closed
+  if (st.type === "none") return drawTracciato(ctx, o, color, scale);
+  if (st.type === "fill") {
     const p = objectPath(o);
-    ctx.globalAlpha = st.type === "none" ? 0.35 : 1;
+    ctx.globalAlpha = 1;
     ctx.fillStyle = color;
     ctx.fill(p, "evenodd");
     ctx.globalAlpha = 1;
