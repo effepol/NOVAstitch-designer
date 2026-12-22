@@ -3587,6 +3587,18 @@
       "schermata": "menu/6/6",
       "motivo": "il sottomenu Visualizza ▸ Aggancio di Filum non c'è più: al suo posto Visualizza ▸ Aggancia a del modulo m (marcato, il giro lo visita a parte come modulo/m/menu/6/6); i sottomenu dopo tengono il numero di Filum 0.2.1 (voce filum.menu.snapping con menu e prima)",
       "contratto": "rev 2336"
+    },
+    {
+      "chiave": "filum.messaggi.line_runs_over_itself",
+      "schermate": [],
+      "motivo": "pannello Problemi: «La linea passa sopra se stessa» tolto (i percorsi sotto fatti apposta lo facevano scattare sempre); elenco dei messaggi approvato dal decisore",
+      "contratto": "rev 2338"
+    },
+    {
+      "chiave": "filum.messaggi.mm_mm_of_it_goes",
+      "schermate": [],
+      "motivo": "pannello Problemi: «La linea passa sopra se stessa» tolto (i percorsi sotto fatti apposta lo facevano scattare sempre); elenco dei messaggi approvato dal decisore",
+      "contratto": "rev 2338"
     }
   ],
   "_nota_sostituiti": "Strumenti di Filum sostituiti dallo strumento di un modulo (registerDrawingTool con replaces; NOVAstitch, «Dividi e dirigi», Signor Poletti, 05/12). Contano solo quando lo strumento che sostituisce è registrato; senza, il giro confronta tutto come prima. Allora: la schermata strumento/<strumento> non è più dovuta (il giro la visita a parte, come modulo/<modulo>/strumento/<strumento>, per i.1 e i.4); la lettera del tasto non è più richiesta sulle schermate_tasto (ora è dello strumento del modulo, marcata, e non conta come scritta di Filum); nei menu il posto della voce tolta resta saltato davanti alla voce di Filum che la seguiva («prima», la sua chiave: il giro la legge nella lingua del giro), così i sottomenu dopo tengono il numero del riferimento. Le scritte delle voci tolte sono nell'elenco «tolte» (ancora_usata). Le funzioni sono in tolte.mjs (withoutReplaced, menuGaps).",
