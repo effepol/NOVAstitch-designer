@@ -6,6 +6,7 @@
 // the program chose follow their neighbours (same undo step); a group made again gets the
 // «fratello minore»'s route when it is at zero (rev 2219–2220, same undo step).
 
+import { registerGuides } from "./guideUi";
 import { createElement } from "react";
 import { registerEditPass, registerImportStep, registerObjectDoubleClick, registerPanel } from "../core/registry";
 import { useStore } from "../../store";
@@ -31,6 +32,8 @@ export function installSatinTools(): () => void {
     registerCornerTool(),
     // operazioni fra forme (rev 2268, 2276): the selection bar's buttons, A and B on the canvas, Filum's booleans
     registerFormeUi(),
+    // guide dai righelli (rev 2333, 2336): drawn, moved, and the snapped point's pink cross
+    registerGuides(),
     registerPanel({ id: "m.split", module: "m", title: "m.split.panel.title", order: 70, icon: SplitIcon, render: () => createElement(SplitPanel) }),
     registerObjectDoubleClick({
       id: "m.split.editLines",

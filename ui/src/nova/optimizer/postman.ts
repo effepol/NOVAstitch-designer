@@ -17,7 +17,8 @@
 //   engine can plan it today and module b's measure can compare the model with a real plan.
 
 import type { DesignObject, StitchDocument, SubPath, Vec2 } from "../../types";
-import { defaultStitch, flatten } from "../../lib/geometry";
+import { defaultStitch } from "../../lib/geometry";
+import { FLAT, flattenSubPath } from "./outline";
 import { append, maxOf, minOf } from "./lists";
 // r's texts as `text` (here `t` is a local name in places, which would hide the import)
 import { t as text } from "./texts";
@@ -123,15 +124,15 @@ function offsetLine(P: Vec2[], w: number, closed: boolean): Vec2[] {
 /**
  * Contract rev 2164–2165 (Signor Poletti, case 19): a satin of one line, the centre line of its width, as the engine
  * reads it (satin.rs satin_geometry): the line flattened (turned if `reverse`), its rails the line offset by half the
- * width each side (closed: cyclically, the first point repeated at the end), swapped if `swapRails`. The flattening of
- * curved nodes is the study's (12 steps a segment), not the engine's (0.05 mm): within a few hundredths on curves.
+ * width each side (closed: cyclically, the first point repeated at the end), swapped if `swapRails`. Rev 2323: the line
+ * flattened as the engine flattens it (outline.ts, 0.05 mm), no longer 12 steps a segment.
  */
 function lineRails(o: DesignObject): [Vec2[], Vec2[]] | null {
   if (o.stitch.type !== "satin") return null;
   const usable = o.paths.filter((p) => p.nodes.length >= 2);
   if (usable.length !== 1) return null;
   const s = o.stitch as { width?: number; reverse?: boolean; swapRails?: boolean };
-  let c = flatten(usable[0]).map((q): Vec2 => [q[0], q[1]]);
+  let c = flattenSubPath(usable[0], FLAT.satin);
   if (c.length < 2) return null;
   if (s.reverse) c = c.reverse();
   const w = Math.max(s.width ?? 0, 0.1) / 2;
@@ -148,6 +149,24 @@ function lineRails(o: DesignObject): [Vec2[], Vec2[]] | null {
 
 /** A satin's two rails (picked as the engine does, the second turned to run with the first); one line: `lineRails`. */
 export function rails(o: DesignObject): [Vec2[], Vec2[]] | null {
+  return railsRead(o, false);
+}
+
+/**
+ * Rev 2323: a satin's two rails as drawn, their curved sides flattened as the engine flattens them (outline.ts,
+ * 0.05 mm): the outline for what measures (covers, «inside»). `rails` keeps the nodes, the route's points.
+ */
+export function drawnRails(o: DesignObject): [Vec2[], Vec2[]] | null {
+  return railsRead(o, true);
+}
+
+/** A satin's drawn outline: its drawn rails, the second backwards, one ring. */
+export function drawnRing(o: DesignObject): Vec2[] | null {
+  const r = drawnRails(o);
+  return r ? [...r[0], ...[...r[1]].reverse()] : null;
+}
+
+function railsRead(o: DesignObject, curved: boolean): [Vec2[], Vec2[]] | null {
   const one = lineRails(o);
   if (one) return one;
   // a path closed by its flag, its first node not repeated (rev 1977, the border of the patch: a ring the study saw
@@ -155,6 +174,7 @@ export function rails(o: DesignObject): [Vec2[], Vec2[]] | null {
   // sews it, so the centre line, the route and the visits treat it as every other ring
   const r = railPick(
     o.paths.map((p) => {
+      if (curved) return flattenSubPath(p, FLAT.satin);
       const q = p.nodes.map((n) => n.p);
       return p.closed && q.length > 2 && d(q[0], q[q.length - 1]) >= 0.01 ? [...q, q[0]] : q;
     }),
