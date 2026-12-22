@@ -45,7 +45,7 @@ check(I["filum.pannelli.stop_after"] === "Stop dopo" && I["filum.finestre.foglio
 // --- 5 English written in the code: through the catalogue
 setLanguage("it");
 check(/<Row label=\{t\("filum\.finestre\.knockdown"\)\}/.test(src("components", "Dock.tsx")) && !/"Knockdown"/.test(src("lib", "knockdown.ts")), "5 Knockdown: the panel and the new thread from the catalogue");
-check(/coreT\("core\.cutwork\.needle", \{ name: o\.name, n: needle \+ 1 \}\)/.test(src("lib", "cutwork.ts")) && C.it["core.cutwork.needle"] === "{name} · ago {n}", "cutwork pieces: «· ago N»");
+// (cutwork pieces «· ago N»: Cutwork removed, module m, rev 2332)
 const opts = src("components", "ToolOptions.tsx");
 check(/coreT\("core\.gradient\.help_mesh"\)/.test(opts) && /coreT\("core\.gradient\.help_linear"\)/.test(opts) && !/"Drag the ends/.test(opts), "the gradient tool's help");
 check(/ensureThread\("#1f2a56", t\("filum\.pannelli\.navy"\)\)/.test(src("lib", "textOps.ts")) && I["filum.pannelli.navy"] === "Blu navy", "the spare thread: «Blu navy»");

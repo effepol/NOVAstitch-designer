@@ -1,5 +1,5 @@
 // Operazioni fra forme on screen (rev 2268, 2276), module m installed:
-//   u.1 the selection bar shows Unisci, Sottrai, Interseca, Escludi and Scambia, after Filum's buttons;
+//   u.1 the fixed row (rev 2338) shows Unisci, Sottrai, Interseca, Escludi and Scambia as symbols, after align and mirror;
 //   u.2 on a satin Unisci and Escludi are off, the reason in the tooltip; Sottrai and Interseca on;
 //   u.3 Scambia: the other shape commands;
 //   u.4 the canvas layer shows who commands and who undergoes, only with two shapes or more;
@@ -20,6 +20,7 @@ import { canvasLayers, selectionBarButtons } from "../core/registry";
 import { setLanguage, t } from "../core/i18n";
 import { installSatinTools } from "./install";
 import { reselect } from "./fratelloWatch";
+import { setHoveredButton } from "./rigaHover";
 
 setLanguage("it");
 initSync({ module: readFileSync(path.join(process.cwd(), "src", "wasm", "pkg", "filum_wasm_bg.wasm")) });
@@ -60,7 +61,8 @@ const bar = () => {
   Object.assign(useStore.getInitialState(), { doc: st().doc, selection: st().selection, tool: "select" });
   return renderToStaticMarkup(createElement(ContextBar));
 };
-const button = (html: string, label: string) => html.match(new RegExp(`<button[^>]*data-nova="m"[^>]*>(?:(?!</button>).)*${label}</button>`))?.[0] ?? "";
+// rev 2338: symbols only, the name in aria-label
+const button = (html: string, label: string) => html.match(new RegExp(`<button[^>]*aria-label="${label}"[^>]*data-nova="m"[^>]*>(?:(?!</button>).)*</button>`))?.[0] ?? "";
 
 async function main(): Promise<void> {
   // ---------------------------------------------------------------- u.1
@@ -68,7 +70,7 @@ async function main(): Promise<void> {
   const html = bar();
   const labels = ["Unisci", "Sottrai", "Interseca", "Escludi", "Scambia"];
   check(labels.every((l) => button(html, l)), "u.1 the five buttons in the selection bar");
-  check(labels.every((l, i) => i === 0 || html.indexOf(`${labels[i - 1]}</button>`) < html.indexOf(`${l}</button>`)), "u.1 in this order");
+  check(labels.every((l, i) => i === 0 || html.indexOf(`aria-label="${labels[i - 1]}"`) < html.indexOf(`aria-label="${l}"`)), "u.1 in this order");
   check(labels.every((l) => !/disabled/.test(button(html, l))), "u.1 two fills: all on");
   check(selectionBarButtons().every((b) => b.module === "m"), "u.1 the buttons are module m's");
 
@@ -86,7 +88,9 @@ async function main(): Promise<void> {
 
   // ---------------------------------------------------------------- u.4
   const layer = canvasLayers().find((l) => l.id === "m.forme.roles");
-  check(!!layer && layer.visible!() === true, "u.4 the layer is on with two shapes");
+  check(!!layer && layer.visible!() === false, "u.4 two shapes, pointer elsewhere: off (rev 2338)");
+  setHoveredButton("m.forme.unite");
+  check(!!layer && layer.visible!() === true, "u.4 the layer is on with two shapes and the pointer on Unisci");
   const drawn: string[] = [];
   const ctx = new Proxy({} as Record<string, unknown>, {
     get: (o, k: string) => (k in o ? o[k] : k === "measureText" ? () => ({ width: 50 }) : (...a: unknown[]) => (k === "fillText" ? drawn.push(String(a[0])) : undefined)),
@@ -96,6 +100,7 @@ async function main(): Promise<void> {
   check(drawn.join("|") === `${t("m.forme.commands")}|${t("m.forme.undergoes")}`, `u.4 the words: ${drawn.join(" / ")}`);
   st().select(["A"]);
   check(layer?.visible!() === false, "u.4 off with one shape");
+  setHoveredButton(null);
 
   // ---------------------------------------------------------------- u.5
   start([fill("B", sq(0, 0, 20)), fill("A", sq(10, 10, 20))], ["A", "B"]);
@@ -109,7 +114,8 @@ async function main(): Promise<void> {
 
   off();
   start([fill("B", sq(0, 0, 20)), fill("A", sq(10, 10, 20))], ["A", "B"]);
-  check(selectionBarButtons().length === 0 && !/data-nova/.test(bar()), "u.6 module m removed: Filum's bar again");
+  const rest = bar();
+check(selectionBarButtons().length === 0 && !/data-nova/.test(rest.slice(rest.indexOf('<div class="contextbar">'))) && !/aria-label="Unisci"/.test(rest), "u.6 module m removed: Filum's bar again, no shape buttons in the fixed row");
   done("forme — on screen");
 }
 main().catch((e) => {

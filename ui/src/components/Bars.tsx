@@ -1,9 +1,9 @@
+import { FixedBar } from "../nova/satin-tools/FixedBar"; // NOVAstitch (module m, rev 2338)
 import { MoveHorizontal } from "lucide-react";
 import { Fabric as FabricIcon, Hoop, PullCompensation, RowSpacing, SewOrder, Spool, StitchAngle, StitchFill, StitchLength, StitchRunning, StitchSatin, Underlay } from "../icons/stitch";
 import { TOOL_ICONS } from "../icons/toolIcons";
 import { textOnPath } from "../lib/textOps";
 import { GradientToolBar, ShapeToolBar } from "./ToolOptions";
-import { ArrangeButtons } from "./ArrangeTools";
 import { BuilderToolBar, GuidesToolBar, NodeToolBar, ToolOptionsBar } from "./ToolOptions";
 import { TextBar, useSelectedTextGroup } from "./Lettering";
 import { ConvertMenuButton } from "./ConvertTools";
@@ -19,7 +19,7 @@ import { chooseHoop, hoopGroups, hoopRefListed, useHoopGroups } from "../nova/co
 import type { Hoop as DocHoop } from "../types";
 import { useStore } from "../store";
 import type { Fabric, StitchType, Tool } from "../types";
-import { isReplaced, railCorner, railTools, runSelectionButton, selectionBarButtons, topBarButtons, useRegistry, type DrawingToolEntry, type SelectionButtonEntry } from "../nova/core/registry";
+import { isReplaced, railCorner, railTools, topBarButtons, useRegistry, type DrawingToolEntry } from "../nova/core/registry";
 import { Fragment } from "react";
 import { Num } from "./ui";
 import { t } from "../nova/i18n/filum";
@@ -142,7 +142,18 @@ const TYPES: { id: StitchType; icon: React.ReactNode; title: string }[] = [
   { id: "fill", icon: <StitchFill size={14} />, get title() { return t("filum.barre.fill"); } },
 ];
 
+/** NOVAstitch (module m, rev 2338): the two fixed rows: row 1 (align and shape operations, always there,
+ *  nova/satin-tools/FixedBar.tsx), then Filum's context bar (row 2). */
 export function ContextBar() {
+  return (
+    <>
+      <FixedBar />
+      <ContextRow />
+    </>
+  );
+}
+
+function ContextRow() {
   const doc = useStore((s) => s.doc);
   const selection = useStore((s) => s.selection);
   const updateStitch = useStore((s) => s.updateStitch);
@@ -169,18 +180,8 @@ export function ContextBar() {
           <span>{t("filum.barre.sel_objects_selected", { sel: sel.length })}</span>
         </span>
         <div className="vsep" />
-        <ArrangeButtons count={sel.length} />
-        <div className="vsep" />
-        {/* NOVAstitch (module m, rev 2276): the buttons a module registered for the selection (nova/core/registry
-            registerSelectionButton); nothing registered, nothing here */}
-        {selectionBarButtons().length > 0 && (
-          <>
-            {selectionBarButtons().map((b) => (
-              <NovaSelectionButton key={b.id} b={b} selection={selection} />
-            ))}
-            <div className="vsep" data-nova="core" />
-          </>
-        )}
+        {/* NOVAstitch (module m, rev 2338): align, distribute, mirror and the registered shape buttons are in the fixed
+            row above (nova/satin-tools/FixedBar.tsx), always there */}
         {sel.some((o) => o.text) && sel.some((o) => !o.text) && (
           <>
             <button
@@ -408,23 +409,7 @@ export function ToolRail() {
   );
 }
 
-/** NOVAstitch (module m, rev 2276): a selection bar button; off, with the module's reason as its tooltip, when it says
- *  it cannot be used. A module's error leaves it off. */
-function NovaSelectionButton({ b, selection }: { b: SelectionButtonEntry; selection: readonly string[] }) {
-  let why: string | null;
-  try {
-    why = b.enabled ? b.enabled(selection) : null;
-  } catch (e) {
-    console.error(`nova: selection button "${b.id}" (module "${b.module}") failed to say whether it can be used`, e);
-    why = "";
-  }
-  return (
-    <button className="btn sm" data-nova={b.module} disabled={why !== null} title={why || (b.title ? coreT(b.title) : coreT(b.label))} onClick={() => runSelectionButton(b)}>
-      {b.icon && <b.icon size={13} />}
-      {coreT(b.label)}
-    </button>
-  );
-}
+/* NOVAstitch (module m, rev 2338): the selection bar buttons are drawn in the fixed row (nova/satin-tools/FixedBar.tsx). */
 
 /** NOVAstitch: a corner button's «open» state; a module's error leaves it unpressed. */
 function isOn(active?: () => boolean): boolean {
