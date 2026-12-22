@@ -108,6 +108,26 @@ async function main() {
   const merged = useStore.getState().doc;
   check(merged.objects.some((o) => o.id === "intruso") && merged.objects.length === 7, `ic.7 merged into the design as it is at the commit: what changed meanwhile stays (${merged.objects.length} objects)`);
 
+  // ic.8 (the decisore, 22/12): the reading's warnings shown as from File ▸ Importa
+  const eng8 = engine as unknown as { importSvg: (t: string) => Promise<{ warnings: string[] }> };
+  const read8 = eng8.importSvg;
+  eng8.importSvg = async (text: string) => {
+    const r = await read8(text);
+    return { ...r, warnings: [...(r.warnings ?? []), "Avviso di prova"] };
+  };
+  const shown = () => useStore.getState().toasts.filter((x) => x.text === "Avviso di prova").map((x) => x.kind);
+  reset();
+  useStore.setState({ toasts: [] } as never);
+  answer = { name: "prova.svg", path: null, bytes };
+  await openDroppedFile(new File([bytes], "prova.svg"));
+  const viaMenuToasts = shown();
+  useStore.setState({ toasts: [] } as never);
+  reset();
+  await runCommandAsync("m.file.importSvg", {}, { source: "assistant" });
+  const viaCmdToasts = shown();
+  eng8.importSvg = read8;
+  check(viaMenuToasts.length === 1 && JSON.stringify(viaCmdToasts) === JSON.stringify(viaMenuToasts), `ic.8 the reading's warnings shown as from File ▸ Importa (${JSON.stringify(viaMenuToasts)} ${JSON.stringify(viaCmdToasts)})`);
+
   // the program's window: actions.ts and importaSvg.ts import each other (through the modules' install), so
   // lib/actions is read only when the command runs: a value read while modules load is not there yet
   const src = readFileSync(path.resolve(process.cwd(), "src/nova/satin-tools/importaSvg.ts"), "utf8").replace(/\/\/.*$/gm, "");
