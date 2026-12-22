@@ -362,7 +362,9 @@ const novaStyle = (e: StitchTypeEntry): NovaStyle => ({
   needs: e.needs,
 });
 
-const hasClosed = (o: DesignObject) => o.paths.some((p) => p.closed && p.nodes.length >= 3);
+// NOVAstitch (module m, rev 2351): 2 nodes with a curved side close an area too (a lens leaf, common in SVGs; w)
+const curved = (n: DesignObject["paths"][number]["nodes"][number]) => [n.i, n.o].some((h) => !!h && (h[0] !== n.p[0] || h[1] !== n.p[1]));
+export const hasClosed = (o: DesignObject) => o.paths.some((p) => p.closed && (p.nodes.length >= 3 || (p.nodes.length === 2 && p.nodes.some(curved))));
 
 /** Visual stitch style picker. */
 export function StylePicker({ o }: { o: DesignObject }) {

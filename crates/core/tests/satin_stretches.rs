@@ -526,3 +526,36 @@ fn the_ends_of_a_visit_are_where_the_plan_begins_it() {
     assert!(assemble::visit_ends(&doc(vec![sparse.clone()]), &sparse.id).is_none());
     assert!(assemble::visit_ends(&doc(vec![c.clone()]), "c").is_none(), "not a visit");
 }
+
+/// NOVAstitch (module 0, contract rev 2326 point c, Architect 22/12): a visit joined to the next visit
+/// ends near the next one's first stitch as it is or turned, whichever is nearer, when it may turn; the
+/// next one then begins there (`satin_span_entered`): no stitch back along the last row only to reach
+/// the other rail.
+#[test]
+fn a_visit_joined_to_the_next_visit_may_let_that_one_turn() {
+    let mut turned = 0;
+    for p in [SatinParams::default(), no_underlay()] {
+        let c = column(p);
+        for (a, m, z) in [(0.0, 25.0, 50.0), (50.0, 25.0, 0.0), (0.0, 24.8, 50.0), (50.0, 24.8, 0.0)] {
+            // the first visit with its rails swapped: its rows end on the rail where the second does not begin
+            let mut v1 = visit(&c, a, m, SpanUnderlay::Column);
+            if let StitchParams::Satin(q) = &mut v1.stitch {
+                q.swap_rails = !q.swap_rails;
+            }
+            v1.link = Some(ObjectLink::Join);
+            let v2 = visit(&c, m, z, SpanUnderlay::None);
+            let ends = assemble::visit_ends(&doc(vec![v2.clone()]), &v2.id).unwrap();
+            let plan = Engine::new().plan(&doc(vec![v1, v2]));
+            let last = plan.stitches.iter().filter(|s| s.object == 0).last().map(|s| pt(s.x, s.y)).unwrap();
+            let first = plan.stitches.iter().find(|s| s.object == 1 && s.flags == 0).map(|s| pt(s.x, s.y)).unwrap();
+            // the first visit ends on the second's first stitch (merged with it) or a row away at most
+            let on_start = [ends.as_is, ends.turned].into_iter().find(|q| q.dist(last) < 1e-6);
+            assert!(on_start.is_some() || last.dist(first) < 0.6, "{a}→{m}→{z}: the first visit ends at {last:?}, the second begins at {first:?}");
+            let begins = on_start.unwrap_or(first);
+            if begins.dist(ends.turned) < 0.3 && ends.as_is.dist(ends.turned) > 1.0 {
+                turned += 1;
+            }
+        }
+    }
+    assert!(turned > 0, "the next visit never begins turned");
+}
