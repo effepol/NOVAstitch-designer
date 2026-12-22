@@ -8,9 +8,10 @@
 //   ca.4 the names made from an object's name (parts, copies, contours, passages…) of an object with no name stay
 //        without a name (derivedName): the list shows them by type and number (B11), nothing is written;
 //   ca.5 the changes in other modules' files are marked;
-//   ca.6 a design that comes back from a worker (Ottimizza, the brother, the thread list: a structured copy, which
+//   ca.6 a design that comes back from a worker (Ottimizza, the brother: a structured copy, which
 //        drops what the object remembers) gets it back by id (keepAbsent; a visit by its visitOf): opened without
-//        visible / locked → through the worker → saved → neither written (0's review of #516).
+//        visible / locked → through the worker → saved → neither written (0's review of #516). The thread list
+//        takes only the threads from the engine and keeps the design's own objects: nothing to do there.
 
 import { check, done } from "../core/testkit";
 import { mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
@@ -96,7 +97,7 @@ const same = (i: number) => JSON.stringify(savedObjects()[i]) === JSON.stringify
   const byId = (id: string) => after.find((o) => o.id === id)!;
   check(["a", "c", "c-v1"].every((id) => !("visible" in byId(id)) && !("locked" in byId(id))), `ca.6 through the worker: still not written (${["a", "c", "c-v1"].map((id) => Object.keys(byId(id)).join("+")).join(" | ")})`);
   check(byId("b").visible === true && byId("b").locked === false && byId("d").visible === false, "ca.6 the fields the file had stay written");
-  for (const [f, n] of [["nova/optimizer/stradaAClient.ts", 1], ["nova/satin-tools/fratelloWatch.ts", 1], ["components/ThreadListDialog.tsx", 1]] as const)
+  for (const [f, n] of [["nova/optimizer/stradaAClient.ts", 1], ["nova/satin-tools/fratelloWatch.ts", 1]] as const)
     check((read(f).match(/keepAbsent\(/g) ?? []).length >= n, `ca.6 ${f}: what the worker sends back goes through keepAbsent`);
   off();
 
@@ -117,7 +118,7 @@ const same = (i: number) => JSON.stringify(savedObjects()[i]) === JSON.stringify
   }
 
   // ---- ca.5
-  for (const f of ["lib/docCheck.ts", "nova/format/serialize.ts", "nova/optimizer/stradaAClient.ts", "components/ThreadListDialog.tsx", ...sites.map(([f]) => f).filter((f) => !f.startsWith("nova/satin-tools/"))])
+  for (const f of ["lib/docCheck.ts", "nova/format/serialize.ts", "nova/optimizer/stradaAClient.ts", ...sites.map(([f]) => f).filter((f) => !f.startsWith("nova/satin-tools/"))])
     check(/NOVAstitch \(module m, B14\)/.test(read(f)), `ca.5 ${f} is marked`);
 
   rmSync(dir, { recursive: true, force: true });

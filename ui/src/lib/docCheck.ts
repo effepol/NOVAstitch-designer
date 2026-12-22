@@ -29,6 +29,29 @@ function withAbsent<T extends object>(raw: object, o: T): T {
 }
 
 /**
+ * NOVAstitch (module m, B14): a design that comes back from a worker (a structured copy: «Ottimizza disegno», the
+ * brother) has lost what its objects remember; they get it back from `before` by id, a visit by its visitOf.
+ * Objects that keep it, or had none, are the same objects (0's review of #516).
+ */
+export function keepAbsent(before: StitchDocument, after: StitchDocument): StitchDocument {
+  const had = new Map<string, AbsentField[]>();
+  for (const o of before.objects) {
+    const a = (o as { [ABSENT_ON_OPEN]?: AbsentField[] })[ABSENT_ON_OPEN];
+    if (a) had.set(o.id, a);
+  }
+  if (!had.size) return after;
+  let changed = false;
+  const objects = after.objects.map((o) => {
+    if (ABSENT_ON_OPEN in o) return o;
+    const a = had.get(o.id) ?? (o.visitOf ? had.get(o.visitOf) : undefined);
+    if (!a) return o;
+    changed = true;
+    return Object.assign({ ...o }, { [ABSENT_ON_OPEN]: a });
+  });
+  return changed ? { ...after, objects } : after;
+}
+
+/**
  * `raw` on top of `base` (an empty design): null when it isn't a design at
  * all, else the design and how many objects were left out.
  */
