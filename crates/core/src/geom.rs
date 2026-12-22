@@ -679,7 +679,7 @@ pub fn dist_to_boundary(rings: &[Ring], p: Point) -> f64 {
 
 /// Distance from a point to the segment a–b (as `dist_to_boundary` measures it).
 #[inline]
-fn seg_dist(p: Point, a: Point, b: Point) -> f64 {
+pub fn seg_dist(p: Point, a: Point, b: Point) -> f64 {
     let ab = b - a;
     let l2 = ab.length_sq();
     let t = if l2 < 1e-18 { 0.0 } else { ((p - a).dot(ab) / l2).clamp(0.0, 1.0) };

@@ -398,6 +398,10 @@ fn generate_plain(obj: &Object, fabric: &FabricProfile, near: Option<Point>) -> 
     // the user's start, else the engine's hint (as before: the hint used to be written in start)
     let start = obj.start.map(Point::from_arr).or(near);
     let end = obj.end.map(Point::from_arr);
+    // NOVAstitch (module 0, contract rev 2331 point 2): the hint never wins over the user's E: with E
+    // alone, a single line and a satin begin where E makes them begin (a fill ends at E whatever its
+    // start; with several paths E is on the last one and the hint still turns the first)
+    let start_e = if obj.end.is_some() { obj.start.map(Point::from_arr) } else { start };
     match &obj.stitch {
         StitchParams::None => vec![],
         StitchParams::Manual(m) => obj
@@ -451,7 +455,7 @@ fn generate_plain(obj: &Object, fabric: &FabricProfile, near: Option<Point>) -> 
                     // NOVAstitch («b parte 3»): a closed path with the user's start begins exactly there
                     let pts = match (sp.closed, k, obj.start) {
                         (true, 0, Some(us)) => loop_from(&pts, Point::from_arr(us), if n == 1 { obj.end.map(Point::from_arr) } else { None }),
-                        _ => orient_polyline(pts, sp.closed, if k == 0 { start } else { None }, if k + 1 == n { end } else { None }),
+                        _ => orient_polyline(pts, sp.closed, if k == 0 && n == 1 { start_e } else if k == 0 { start } else { None }, if k + 1 == n { end } else { None }),
                     };
                     let mut s = match (&p.zigzag, &p.stem, &p.motif) {
                         (Some(z), _, _) => running::zigzag_stitch(&pts, z.spacing, z.width, z.pull_comp, z.angle, p.tolerance, sp.closed),
@@ -493,6 +497,7 @@ fn generate_plain(obj: &Object, fabric: &FabricProfile, near: Option<Point>) -> 
                 return runs;
             }
             let mut p = p.clone();
+            let start = start_e;
             if start.is_some() || end.is_some() {
                 if let Some(geo) = satin::satin_geometry(&obj.paths, &p) {
                     let ends = (|| {
@@ -522,7 +527,13 @@ fn generate_plain(obj: &Object, fabric: &FabricProfile, near: Option<Point>) -> 
                 }
             }
             // NOVAstitch (module j): a satin with its foam block is sewn over 3D foam
-            if p.foam.is_some() { foam::foam(&obj.paths, &p, fabric) } else { satin::satin_on(&obj.paths, &p, fabric) }
+            if p.foam.is_some() {
+                return foam::foam(&obj.paths, &p, fabric);
+            }
+            let mut runs = satin::satin_on(&obj.paths, &p, fabric);
+            // NOVAstitch (module 0, contract rev 2331 point 1): the user's S and E on a head, exact
+            satin::exact_at_heads(&mut runs, &obj.paths, &p, obj.start.map(Point::from_arr), obj.end.map(Point::from_arr));
+            runs
         }
         // NOVAstitch («b parte 3»): the user's start and end (the engine's hint was never used here)
         StitchParams::Applique(p) => applique::applique_ends(&obj.paths, p, fabric.pull_comp, fabric.density_scale, obj.start.map(Point::from_arr), obj.end.map(Point::from_arr)),
@@ -590,6 +601,24 @@ mod tests {
         assert!(a.dist(pt(20.0, 0.0)) < 1e-6, "starts at the end nearest the start point");
         let (_, b) = first_last(&generate(&obj(line, st, None, Some([1.0, 0.0])), &Fabric::Cotton.profile()));
         assert!(b.dist(pt(0.0, 0.0)) < 1e-6, "ends at the end nearest the end point");
+    }
+
+    // NOVAstitch (module 0, contract rev 2331 point 2): with the user's E alone, the engine's hint (where
+    // the object before ended) does not choose the way: the object ends at E, beginning from the other end
+    // (it began at the end nearest the hint, and ended away from E)
+    #[test]
+    fn with_e_alone_the_hint_does_not_choose_the_way() {
+        let f = Fabric::Cotton.profile();
+        // an open line, E at its right end, the object before ended there too
+        let line = vec![SubPath::polyline(&[pt(0.0, 0.0), pt(20.0, 0.0)], false)];
+        let st = StitchParams::Running(RunningParams::default());
+        let (a, b) = first_last(&generate_with(&obj(line, st, None, Some([20.0, 0.0])), &f, Some(pt(20.0, 0.0))));
+        assert!(a.dist(pt(0.0, 0.0)) < 1e-6 && b.dist(pt(20.0, 0.0)) < 1e-6, "line: {a:?} → {b:?}");
+        // a satin column, E at its head B (x 60), the hint by B
+        let rails = vec![SubPath::polyline(&[pt(10.0, 40.0), pt(60.0, 40.0)], false), SubPath::polyline(&[pt(10.0, 46.0), pt(60.0, 46.0)], false)];
+        let st = StitchParams::Satin(SatinParams::default());
+        let (a, b) = first_last(&generate_with(&obj(rails, st, None, Some([60.0, 43.0])), &f, Some(pt(61.0, 43.0))));
+        assert!(a.x < 15.0 && b.x > 55.0, "satin: from head A to head B, {a:?} → {b:?}");
     }
 
     // NOVAstitch (module 0, contract rev 2299): a motif stays on the side of the line it was drawn on,
