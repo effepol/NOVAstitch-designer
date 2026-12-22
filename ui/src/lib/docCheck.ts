@@ -16,12 +16,25 @@ function usable(o: unknown): o is DesignObject {
 }
 
 /**
+ * NOVAstitch (module m, B14) (decision rev 2385): opening adds nothing the file did not have. The design reads an
+ * absent visible as visible and an absent locked as not locked (every part of the app reads them so), and the
+ * object remembers which of the two were absent: saving (nova/format/serialize.ts) leaves them out while they
+ * still have that value. A symbol: copied with the object ({ ...o }), never written (JSON leaves it out).
+ */
+export const ABSENT_ON_OPEN = Symbol("absentOnOpen");
+export type AbsentField = "visible" | "locked";
+function withAbsent<T extends object>(raw: object, o: T): T {
+  const absent = (["visible", "locked"] as const).filter((k) => !(k in raw));
+  return absent.length ? Object.assign(o, { [ABSENT_ON_OPEN]: absent }) : o;
+}
+
+/**
  * `raw` on top of `base` (an empty design): null when it isn't a design at
  * all, else the design and how many objects were left out.
  */
 export function checkDoc(raw: unknown, base: StitchDocument): { doc: StitchDocument; dropped: number } | null {
   if (!isObj(raw) || !Array.isArray(raw.objects)) return null;
-  const objects = raw.objects.filter(usable).map((o) => ({
+  const objects = raw.objects.filter(usable).map((o) => withAbsent(o, {
     ...o,
     // NOVAstitch (module m, B11): no name in the file stays no name (an empty one in the design, dropped again on
     // saving, nova/format/serialize.ts); the list shows type and number through t() (lib/objectName.ts)

@@ -8,6 +8,7 @@ import type { DensityRamp, DesignObject, FillParams, RampProfile, StitchDocument
 import { rampMembers, rampOf, removeRampDoc } from "./fillLayers";
 import { uid } from "./geometry";
 import { INK_TATAMI } from "./inkDefaults";
+import { derivedName } from "./objectName"; // NOVAstitch (module m, B14): a name made from an object with no name stays none (rev 2385)
 
 export const RAMP_PROFILES: { id: RampProfile; label: string; hint: string }[] = [
   { id: "linear", get label() { return t("filum.messaggi.linear"); }, get hint() { return t("filum.messaggi.even_change_from_dense_to"); } },
@@ -123,7 +124,7 @@ export function applyRamp(id: string, a: Vec2, b: Vec2, mode: "density" | "blend
   const b1: DesignObject = {
     ...o,
     id: uid(),
-    name: `${o.name} · blend`,
+    name: derivedName(o.name, `${o.name} · blend`),
     thread: second,
     stitch: { type: "fill", ...fill(o.stitch, { ...base, additive: true, reverse: true, group }) } as DesignObject["stitch"],
   };

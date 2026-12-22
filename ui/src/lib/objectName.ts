@@ -15,3 +15,7 @@ export function objectName(o: DesignObject, at?: readonly DesignObject[] | numbe
   // the type and the number: no catalog text of its own (a text of placeholders only matches Filum's reference)
   return n > 0 ? `${type} ${n}` : type;
 }
+
+/** NOVAstitch (module m, B14, rev 2385): a name made from `base` (a part, a copy, a contour…): an object with no
+ *  name gives parts with no name, shown by type and number like it and never written. */
+export const derivedName = (base: string | undefined, name: string): string => (base ? name : "");

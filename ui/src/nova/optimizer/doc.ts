@@ -45,6 +45,7 @@ import {
 import { t } from "./texts";
 import { FLAT, fillRings, flattenSubPath } from "./outline";
 import { append } from "./lists";
+import { derivedName } from "../../lib/objectName"; // NOVAstitch (module m, B14): a name made from an object with no name stays none (rev 2385)
 
 // --- the record in the design (nsd.schema.json, nova.optimizations; agreed with module a) ---------------
 
@@ -460,7 +461,7 @@ export function passage(
 ): DesignObject {
   return {
     id: `${from.id}-rp${n}`,
-    name: `${from.name} – ${t("r.passage")} ${n}`,
+    name: derivedName(from.name, `${from.name} – ${t("r.passage")} ${n}`),
     thread,
     visible: true,
     locked: false,

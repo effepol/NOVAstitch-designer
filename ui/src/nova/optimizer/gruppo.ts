@@ -24,6 +24,7 @@ import { ZERO_TOL } from "./pezziInteri";
 import { ALONG, overAlong, type AlongRule, type OverAlong } from "./nelVerso";
 // r's texts as `text` (here `t` is a local name in places, which would hide the import)
 import { t as text } from "./texts";
+import { derivedName } from "../../lib/objectName"; // NOVAstitch (module m, B14): a name made from an object with no name stays none (rev 2385)
 
 export interface GroupRouteParams {
   /** Where the route must begin (absent: where the group's contour underlay ends, as «Ottimizza disegno»). */
@@ -328,7 +329,7 @@ function endPassage(objects: DesignObject[], plan: ReturnType<typeof planWith>, 
   const lastO = objects[objects.length - 1];
   const n = Math.max(0, ...objects.map((o) => Number(/-rp(\d+)$/.exec(o.id)?.[1] ?? 0))) + 1;
   const base = (lastO as { visitOf?: string }).visitOf ?? lastO.id;
-  const pass: DesignObject = { ...lastO, id: `${base}-rp${n}`, name: `${lastO.name} · ${text("r.passage")}`, stitch: passageStitch(doc.objects), paths: [{ closed: false, nodes: [{ p: q }, { p: end }] }], start: undefined, end: undefined, span: undefined, visitOf: undefined, trimAfter: lastO.trimAfter, stopAfter: lastO.stopAfter, forceLock: undefined, ties: "none", lock: undefined, link: lastO.link };
+  const pass: DesignObject = { ...lastO, id: `${base}-rp${n}`, name: derivedName(lastO.name, `${lastO.name} · ${text("r.passage")}`), stitch: passageStitch(doc.objects), paths: [{ closed: false, nodes: [{ p: q }, { p: end }] }], start: undefined, end: undefined, span: undefined, visitOf: undefined, trimAfter: lastO.trimAfter, stopAfter: lastO.stopAfter, forceLock: undefined, ties: "none", lock: undefined, link: lastO.link };
   return [...objects.slice(0, -1), { ...lastO, link: "join", trimAfter: false, stopAfter: false }, pass];
 }
 
@@ -402,7 +403,7 @@ export function visitObjects(doc: StitchDocument, visits: readonly GroupVisit[],
     const like = (k > 0 ? byId.get(visits[k - 1].id) : undefined) ?? o;
     for (const l of links[k] ?? []) {
       if (!l.length) continue;
-      out.push({ ...like, id: `${like.id}-rp${++np}`, name: `${like.name} · ${text("r.passage")}`, stitch, paths: [{ closed: false, nodes: l.map((p) => ({ p })) }], start: undefined, end: undefined, span: undefined, visitOf: undefined, trimAfter: false, stopAfter: false, forceLock: undefined, ties: "none", lock: undefined, link: "join" });
+      out.push({ ...like, id: `${like.id}-rp${++np}`, name: derivedName(like.name, `${like.name} · ${text("r.passage")}`), stitch, paths: [{ closed: false, nodes: l.map((p) => ({ p })) }], start: undefined, end: undefined, span: undefined, visitOf: undefined, trimAfter: false, stopAfter: false, forceLock: undefined, ties: "none", lock: undefined, link: "join" });
     }
     for (const id of v.before ?? []) { const x = byId.get(id); if (x) out.push(x); }
     const last = lastOf.get(v.id) === k;

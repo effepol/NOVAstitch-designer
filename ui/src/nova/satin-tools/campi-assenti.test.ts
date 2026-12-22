@@ -85,11 +85,13 @@ const same = (i: number) => JSON.stringify(savedObjects()[i]) === JSON.stringify
 
   // ---- ca.4
   check(derivedName("", "x a") === "" && derivedName("Cuore", "Cuore a") === "Cuore a", "ca.4 derivedName: no name stays no name, a name gives the derived name");
+  // how many calls: convertActions names its objects in derived() (one call for its 5 names) and the parts left
+  // unconverted; forme.ts in partName (its 4 parts)
   const sites: [string, number][] = [
     ["components/TestSwatches.tsx", 1], ["components/RebuildShapes.tsx", 1], ["store.ts", 1],
-    ["lib/cut.ts", 5], ["lib/pathOps.ts", 1], ["lib/ramp.ts", 1], ["lib/multicolorSatin.ts", 1], ["lib/shapeBuilder.ts", 1], ["lib/convertActions.ts", 6],
+    ["lib/cut.ts", 5], ["lib/pathOps.ts", 1], ["lib/ramp.ts", 1], ["lib/multicolorSatin.ts", 1], ["lib/shapeBuilder.ts", 1], ["lib/convertActions.ts", 2],
     ["nova/edit/patch.ts", 1], ["nova/optimizer/gruppo.ts", 2], ["nova/optimizer/doc.ts", 1], ["nova/optimizer/postman.ts", 2],
-    ["nova/satin-tools/split.ts", 3], ["nova/satin-tools/parts.ts", 1], ["nova/satin-tools/forme.ts", 4],
+    ["nova/satin-tools/split.ts", 3], ["nova/satin-tools/parts.ts", 1], ["nova/satin-tools/forme.ts", 1],
   ];
   for (const [f, n] of sites) {
     const text = read(f);
