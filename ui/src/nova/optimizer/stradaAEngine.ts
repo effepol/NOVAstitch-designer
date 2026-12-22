@@ -4,7 +4,7 @@
 
 import type { PlanData, StitchDocument } from "../../types";
 import type { EngineCentre } from "./postman";
-import { optimizeDesignA, PROGRESS_SPAN, type DesignA, type StradaAParams } from "./stradaA";
+import { optimizeDesignA, PROGRESS_SPAN, type DesignA, type StradaAParams, type VisitStarts } from "./stradaA";
 import { buried, measurePlan, unsewn } from "./planMeasure";
 import { netSide, neverWorse } from "./maiPeggio";
 import { machineOf, overMaxOf } from "./doc";
@@ -16,6 +16,18 @@ import { fromRecipe, withGroupRecords } from "./ricetta";
 export interface StradaAEngine {
   plan(docJson: string): unknown;
   satinCentre?(docJson: string, id: string): unknown;
+  /** Rev 2326 point c (module 0): where a visit begins and ends, as it is and turned. */
+  visitStarts?(docJson: string, id: string): unknown;
+}
+
+/** The engine's visitStarts as the judge reads it (points [x, y]); absent from an older engine: undefined. */
+export function visitStartsWith(eng: StradaAEngine): ((docJson: string, id: string) => VisitStarts | null) | undefined {
+  if (typeof eng.visitStarts !== "function") return undefined;
+  return (docJson, id) => {
+    const r = eng.visitStarts!(docJson, id);
+    const v = (typeof r === "string" ? JSON.parse(r) : r) as VisitStarts | null;
+    return v ?? null;
+  };
 }
 
 /** The engine's plan of a design, as the app's worker reads it. */
@@ -34,7 +46,7 @@ export function optimizeDesignAWith(eng: StradaAEngine, doc: StitchDocument, p: 
           return r == null ? null : ((typeof r === "string" ? JSON.parse(r) : r) as EngineCentre);
         }
       : undefined;
-  return optimizeDesignA(doc, { ...p, centreOf, planOf: (d) => planWith(eng, d) });
+  return optimizeDesignA(doc, { ...p, centreOf, visitStartsOf: visitStartsWith(eng), planOf: (d) => planWith(eng, d) });
 }
 
 /** What r's worker answers to { doc, params }: strada A's design and the report, with before and after on the engine's
