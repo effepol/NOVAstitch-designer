@@ -212,7 +212,9 @@
   "p.tool.optimize_changed": "Read the design again and ask the user whether to try again.",
   "p.tool.optimize_done": "Design optimised: new sewing order, one Undo step.",
   "p.tool.optimize_same": "The design stays as it is: the program showed the user why.",
+  "p.tool.optimize_left.same": "The design stayed as it is: the optimized one improved nothing.",
+  "p.tool.optimize_left.worse": "The design stayed as it is: the optimized one would have made something worse (jumps, trims or visible thread).",
+  "p.tool.optimize_left.red": "The design stayed as it is: the optimized one had a serious problem.",
   "p.tool.optimize_undo": "One Undo step.",
-  "p.tool.optimize_apply_anyway": "The design stayed as it is, but in the window the user can still choose «Apply anyway»: read the design again before going on.",
   "p.refuse.ask_user": "If the value comes from the user, do not correct it yourself: ask them which one they want."
 }

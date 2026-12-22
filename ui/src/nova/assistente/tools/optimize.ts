@@ -11,8 +11,8 @@
 // «changed» (the design changed meanwhile): refused, nothing applied; the model reads the design again and
 // asks the user. «running»: refused with r's reason.
 // Optimize's message is r's own (lastOptimizeOutcome, contract rev 2126): the measures before → after, or why
-// the design was left as it is (why: same, worse, red). With same and worse r's window «Applica lo stesso» stays
-// open after the answer: the model is told the design may still change.
+// the design was left as it is. Since rev 2251 the user reads only «Nessun miglioramento trovato» (no «Applica lo
+// stesso» window any more); the model gets r's why (same, worse, red) and a sentence for it.
 
 import { useStore } from "../../../store";
 import { CommandError, runCommandAsync } from "../../core/commands";
@@ -69,5 +69,6 @@ export async function optimizeOrder(a: Args): Promise<Record<string, unknown>> {
   const r = outcome && outcome !== earlier ? outcome : null;
   if (changed) return { ...done, message: r ? `${r.text} ${t("p.tool.optimize_undo")}` : t("p.tool.optimize_done") };
   if (!r) return { ...done, message: t("p.tool.optimize_same") };
-  return { ...done, why: r.why ?? "same", message: r.why === "red" ? r.text : `${r.text} ${t("p.tool.optimize_apply_anyway")}` };
+  const why = r.why ?? "same";
+  return { ...done, why, message: `${r.text}. ${t(`p.tool.optimize_left.${why}`)}` };
 }
