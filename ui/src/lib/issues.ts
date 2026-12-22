@@ -125,12 +125,14 @@ export function computeIssues(doc: StitchDocument, plan: PlanData | null): Issue
     const add = (i: Omit<Issue, "id" | "objId">) => out.push({ ...i, id: `${o.id}:${out.length}`, objId: o.id });
     const st = o.stitch;
 
+    // NOVAstitch (module m, rev 2338, list approved by the decisore): a line drawn on top of another is often on purpose,
+    // so it is a note (info, out of the tab's count), same words; a line running over itself is no message any more
     const ov = overlaps.get(o.id);
-    if (ov) {
+    if (ov?.other) {
       const mm = ov.length.toFixed(ov.length < 10 ? 1 : 0);
-      if (ov.other && ov.share >= 0.95)
+      if (ov.share >= 0.95)
         add({
-          level: "warning",
+          level: "info",
           title: t("filum.messaggi.line_on_top_of_another"),
           detail: t("filum.messaggi.it_lies_on_v1_the", { v1: nameOf(ov.other), mm }),
           at: ov.at,
@@ -138,11 +140,9 @@ export function computeIssues(doc: StitchDocument, plan: PlanData | null): Issue
         });
       else
         add({
-          level: ov.other ? "warning" : "info",
-          title: ov.other ? t("filum.messaggi.lines_on_top_of_each") : t("filum.messaggi.line_runs_over_itself"),
-          detail: ov.other
-            ? t("filum.messaggi.mm_mm_of_it_lies", { mm, v2: nameOf(ov.other) })
-            : t("filum.messaggi.mm_mm_of_it_goes", { mm }),
+          level: "info",
+          title: t("filum.messaggi.lines_on_top_of_each"),
+          detail: t("filum.messaggi.mm_mm_of_it_lies", { mm, v2: nameOf(ov.other) }),
           at: ov.at,
           fix: { label: t("filum.messaggi.cut_out_the_doubled_part"), apply: () => ov.cut() },
         });
@@ -251,7 +251,9 @@ export function computeIssues(doc: StitchDocument, plan: PlanData | null): Issue
     // shape geometry (Ink/Stitch troubleshoot)
     for (const pr of shapeProblemsCached(o)) add({ level: pr.level, title: pr.title, detail: pr.detail, at: pr.at ?? c });
     const lg = longestOf(index);
-    if (lg && lg.len > 8 && st.type !== "satin") {
+    // NOVAstitch (module m, rev 2338): not for the manual stitch, whose long stitches the user puts there (over the DST's
+    // 12,1 mm module d's own message says it)
+    if (lg && lg.len > 8 && st.type !== "satin" && st.type !== "manual") {
       add({ level: "warning", title: t("filum.messaggi.long_stitches"), detail: t("filum.messaggi.contains_a_v1_mm_stitch", { v1: lg.len.toFixed(1) }), at: lg.at });
     }
   });
