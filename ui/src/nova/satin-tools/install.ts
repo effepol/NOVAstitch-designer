@@ -23,6 +23,7 @@ import { brotherWatch } from "./fratelloWatch";
 import type { StitchDocument } from "../../types";
 import "./texts";
 import { registerSnapButtons } from "./zonaAlta";
+import { registerImportSvgCommand } from "./importaSvg";
 
 /** Module m's commands and tools; returns the function that removes them. */
 export function installSatinTools(): () => void {
@@ -35,6 +36,8 @@ export function installSatinTools(): () => void {
     registerFormeUi(),
     // rev 2344: the snaps in the title bar's zone
     registerSnapButtons(),
+    // rev 2357: the import command for the Assistant
+    registerImportSvgCommand(),
     // guide dai righelli (rev 2333, 2336): drawn, moved, and the snapped point's pink cross
     registerGuides(),
     registerPanel({ id: "m.split", module: "m", title: "m.split.panel.title", order: 70, icon: SplitIcon, render: () => createElement(SplitPanel) }),
