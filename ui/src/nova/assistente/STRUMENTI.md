@@ -244,7 +244,7 @@ Move objects in the sewing order (the order of objects in read_design, first sew
 
 Dove: programma aperto, assistente acceso.
 
-Where an object starts or ends sewing: a point [x, y] in mm on the hoop (the engine starts at the nearest place of the object), or automatic. Point left out: the point the user marked with Indica (tool I). One Undo step. Locked objects are refused.
+Where an object starts or ends sewing: a point [x, y] in mm on the hoop, or automatic. Point left out: the point the user marked with Indica (tool I). One Undo step. Locked objects are refused. As the S and E markers on the canvas: an ordinary object gets its own (a fill starts at the nearest place inside or on its edge; a satin column at its head starts on the rail nearest the point); a piece of a «Dividi e dirigi» group moves the group's one S or E (of: group, the answer of split_and_direct); a letter of a lettering moves that letter's own S or E, snapped to the letter (of: letter, the point it got).
 
 | Parametro | Tipo | Obbligatorio | Limiti e valori | Descrizione |
 |---|---|---|---|---|
