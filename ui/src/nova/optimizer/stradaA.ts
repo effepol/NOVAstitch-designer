@@ -2166,14 +2166,19 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         const sOf = (q: Vec2) => { let bd = Infinity, bs = 0; for (let k = 1; k < L.length; k++) { const a = L[k - 1], c = L[k], dx = c[0] - a[0], dy = c[1] - a[1], L2 = dx * dx + dy * dy, u = L2 ? Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L2)) : 0, dd = d2(q, [a[0] + u * dx, a[1] + u * dy]); if (dd < bd) (bd = dd), (bs = cum[k - 1] + u * Math.sqrt(L2)); } return bs; };
         const sub = (s0: number, s1: number): Vec2[] => [pointAt(L, s0), ...L.filter((_, k) => cum[k] > s0 + 1e-9 && cum[k] < s1 - 1e-9), pointAt(L, s1)];
         const out: RouteItem[] = [];
-        let at = 0;
+        let at = 0, from: Vec2 | null = null;
+        // rev 2366 point 1 (rz13.5): the way on starts where the sparse satin really ends (sparseAsSewn), not at its
+        // span.to: the engine sews a passage from its nearer end, and from span.to it went out and back over the column
+        const piece = (s0: number, s1: number): Vec2[] => { const l = sub(s0, s1); if (from) l[0] = from; from = null; return l; };
         for (const x of e.sparse) {
           const s0 = Math.max(at, sOf(x.a)), s1 = Math.max(s0, sOf(x.b));
-          if (s0 - at > 1e-6) out.push({ kind: "sight", hidden: false, line: sub(at, s0), w: s0 - at, ...(out.length ? {} : { exit: e.exit }) });
-          out.push({ kind: "sparse", id: x.col, line: [x.a, x.b], w: d2(x.a, x.b) });
+          if (s0 - at > 1e-6) { const l = piece(at, s0); out.push({ kind: "sight", hidden: false, line: l, w: plen(l), ...(out.length ? {} : { exit: e.exit }) }); }
+          const si = satIndex.get(x.col);
+          from = si === undefined || sat[si].rings ? null : sparseAsSewn(sat[si], x.a, x.b).last;
+          out.push({ kind: "sparse", id: x.col, line: [x.a, x.b], w: d2(x.a, x.b), ...(from ? { end: from } : {}) });
           at = s1;
         }
-        if (cum[cum.length - 1] - at > 1e-6) out.push({ kind: "sight", hidden: false, line: sub(at, cum[cum.length - 1]), w: cum[cum.length - 1] - at });
+        if (cum[cum.length - 1] - at > 1e-6) { const l = piece(at, cum[cum.length - 1]); out.push({ kind: "sight", hidden: false, line: l, w: plen(l) }); }
         return out;
       }
       if (cut.has(i)) return [{ kind: "trim", line: [e.line[0], e.line[e.line.length - 1]], w: e.w }];
