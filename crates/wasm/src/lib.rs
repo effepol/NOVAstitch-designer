@@ -105,6 +105,18 @@ impl StitchEngine {
         serde_json::to_string(&out).map_err(err)
     }
 
+    /// NOVAstitch (module 0, B61 cause 7, with r): where the plan cuts the thread inside the object `id`, for the
+    /// thread arriving at `entry` ([x, y], optional; the same point as `objectTravel`): JSON
+    /// `{ trims: [[x, y], [x, y]][] }`, each cut from the needle's point before it to the next; `null`: no such
+    /// object, or hidden.
+    #[wasm_bindgen(js_name = objectTrims)]
+    pub fn object_trims(&mut self, doc_json: &str, id: &str, entry: Option<Box<[f64]>>) -> Result<String, JsValue> {
+        let doc = self.doc(doc_json)?;
+        let entry = entry.as_ref().filter(|v| v.len() == 2).map(|v| filum_core::geom::pt(v[0], v[1]));
+        let out = self.engine.object_trims(&doc, id, entry).map(|t| serde_json::json!({ "trims": t.iter().map(|[a, b]| [[a.x, a.y], [b.x, b.y]]).collect::<Vec<_>>() }));
+        serde_json::to_string(&out).map_err(err)
+    }
+
     /// Apply a thread list (one entry per colour block) to the design's
     /// colours: JSON `{ document, report }`.
     #[wasm_bindgen(js_name = applyThreadList)]

@@ -114,6 +114,39 @@ impl Engine {
         Some(travel_lines(&runs, entry))
     }
 
+    /// NOVAstitch (module 0, B61 cause 7, contract rev 2445 and 2447, with r): where the plan cuts the thread
+    /// inside the object `id` (a trim, a stop or a colour change between two of its own stitches) when the
+    /// thread arrives from `entry`: for each cut the needle's point before it and the next one. `entry` is where
+    /// the object before it ended (its last stitch, before any lock), the point `object_travel` takes too. Nothing
+    /// else is sewn: a way inside the object that only an object sewn after it covers is a cut here. `None`: no
+    /// such object, or hidden.
+    pub fn object_trims(&mut self, doc: &Document, id: &str, entry: Option<Point>) -> Option<Vec<[Point; 2]>> {
+        let i = doc.objects.iter().position(|o| o.id == id && o.visible)?;
+        let obj = &doc.objects[i];
+        let near = match (obj.start, entry) {
+            (None, Some(p)) if starts_near(&obj.stitch) => Some(pt((p.x * 2.0).round() / 2.0, (p.y * 2.0).round() / 2.0)),
+            _ => None,
+        };
+        let runs: Vec<Run> = self.runs_for(obj, doc, near).into_iter().filter(|r| !r.is_empty()).collect();
+        let plan = assemble(doc, &[(i, runs)]);
+        let mut cuts = Vec::new();
+        let mut needle: Option<Point> = None;
+        let mut cut = false;
+        for s in &plan.stitches {
+            if s.flags & (flags::TRIM | flags::STOP | flags::COLOR_CHANGE) != 0 {
+                cut = true;
+            } else if s.flags & flags::COMMANDS == 0 {
+                let q = pt(s.x, s.y);
+                if let (true, Some(p)) = (cut, needle) {
+                    cuts.push([p, q]);
+                }
+                cut = false;
+                needle = Some(q);
+            }
+        }
+        Some(cuts)
+    }
+
     /// NOVAstitch (module 0, B11 cause 3c, with r; B28, B29): the cover of a visit of the column `col_id` from
     /// `from` to `to` as the plan lays it, for r's judge (wasm `visitShape`): the column's copy with that span
     /// (underlay «column» for the first visit, `first`, else none) and `visitOf`, as the route writes it, sewn
@@ -1425,6 +1458,40 @@ mod trim_tests {
         assert!(p.stitches[next + 1].is(flags::TIE), "tie-in after the colour change");
         // only the end trims
         assert_eq!(trims(&p), 1);
+    }
+
+    #[test]
+    fn object_trims_are_the_plan_s_for_where_the_thread_arrives() {
+        // NOVAstitch (module 0, B61 cause 7, contract rev 2445): a line in two paths, sewn from the end the thread
+        // arrives at: the first path begins at its end nearest the thread: 2 mm between the paths from the left (sewn), 12 mm back over the first path otherwise (cut)
+        let two = |gap: f64| {
+            let mut x = line("x", "t", &[(0.0, 0.0), (10.0, 0.0)]);
+            x.paths.extend(line("y", "t", &[(10.0 + gap, 0.0), (20.0 + gap, 0.0)]).paths);
+            x
+        };
+        for gap in [2.0, 6.0, 12.0] {
+            for (from, at) in [((-6.0, 0.0), (-1.0, 0.0)), ((9.5, -4.0), (9.5, -1.0)), ((40.0, 0.0), (21.0 + gap, 0.0))] {
+                let before = line("a", "t", &[from, at]);
+                let mut d = Document::default();
+                d.threads = vec![thread("t", "#000000")];
+                d.objects = vec![before, two(gap)];
+                let p = Engine::new().plan(&d);
+                // the plan's own cuts between two stitches of x
+                let mut inside = 0;
+                for (i, s) in p.stitches.iter().enumerate().filter(|(_, s)| s.is(flags::TRIM)) {
+                    let needle = |s: &&Stitch| s.flags & flags::COMMANDS == 0;
+                    let (a, b) = (p.stitches[..i].iter().rev().find(needle), p.stitches[i..].iter().find(needle));
+                    inside += usize::from(matches!((a, b), (Some(a), Some(b)) if a.object == 1 && b.object == 1));
+                    let _ = s;
+                }
+                let cuts = Engine::new().object_trims(&d, "x", Some(pt(at.0, at.1))).unwrap();
+                assert_eq!(cuts.len(), inside, "gap {gap}, from {at:?}: {cuts:?}");
+                if gap == 2.0 {
+                    assert_eq!(cuts.len(), usize::from(at.0 > 0.0), "from {at:?}");
+                }
+            }
+        }
+        assert!(Engine::new().object_trims(&Document::default(), "x", None).is_none());
     }
 
     #[test]
