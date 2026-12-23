@@ -17,5 +17,10 @@ interface ChartThread {
 export function chartThreads(text: string): { name: string; code: string; color: string }[] {
   const p = (JSON.parse(text) as { presets?: Preset[] }).presets?.find((x) => x.type === "threadChart");
   if (!p) throw new Error("no thread chart in the file");
+  return chartColours(p);
+}
+
+/** The colours of a chart, in its order. */
+export function chartColours(p: Preset): { name: string; code: string; color: string }[] {
   return (p.data.threads as ChartThread[]).map((t) => ({ name: t.name, code: t.code ?? "", color: t.color.toLowerCase() }));
 }

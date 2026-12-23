@@ -37,5 +37,9 @@
   "q.c.licence.mine": "All rights reserved",
   "q.c.check": "Check",
   "q.c.check.ok": "All right",
-  "q.c.save": "Save"
+  "q.c.save": "Save",
+  "q.c.saveCopy": "Save a copy…",
+  "q.c.saveCopy.title": "Saves a file to give to others: opening it installs it",
+  "q.c.saveCopy.filter": "NOVAstitch preset",
+  "q.c.saveCopy.done": "Copy saved: {name}"
 }
