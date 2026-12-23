@@ -136,7 +136,7 @@ function Paste({ at, onDone }: { at: number; onDone: (n: number) => void }) {
           {n > 3 && <p className="hint" style={NOTE}>{t("q.t.more", { n: n - 3 })}</p>}
         </div>
       )}
-      {read.skipped.length > 0 && <p className="hint warn" style={NOTE}>{t("q.t.paste.skipped", { lines: some(read.skipped.map(String)) })}</p>}
+      {read.skipped.length > 0 && <p className="hint warn" style={NOTE}>{skippedText(read.skipped)}</p>}
       <div style={{ ...BAR, marginTop: 6 }}>
         <button
           type="button"
@@ -337,6 +337,13 @@ const goTo = (i: number) => {
 };
 
 /** What there is to say of the chart, more than the standard's check. */
+/** The lines of a paste that were left out, by number: «Line 7», «Lines 7 and 9», «Lines 1, 2, 3, 4, 5 and 12 more». */
+export function skippedText(lines: number[]): string {
+  if (lines.length === 1) return t("q.t.paste.line", { n: lines[0] });
+  const [list, last] = lines.length > 6 ? [lines.slice(0, 5), t("q.t.paste.more", { n: lines.length - 5 })] : [lines.slice(0, -1), lines[lines.length - 1]];
+  return t("q.t.paste.lines", { list: list.join(", "), last });
+}
+
 export function issuesOf(p: Preset, own: readonly Preset[], palettes: readonly string[], saved: Preset | null): Issue[] {
   const list = coloursOf(p.data);
   const out: Issue[] = [];

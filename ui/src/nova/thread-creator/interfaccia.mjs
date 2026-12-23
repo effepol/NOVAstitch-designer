@@ -71,7 +71,7 @@ try {
   await panel.locator("label", { hasText: /^Serie/ }).locator("input").fill("Cotone 40");
   await button("Incolla da un foglio…").click();
   await panel.locator("[data-q-paste] textarea").fill("Codice\tNome\tColore\n0010\tBianco\t#F4F4EE\n0147\tRosso\t#C4161C\n0147\tRosso scuro\t#9A1016\n\tEcru\t#ECE0C0\n0210\tBlu\t#1E3F8A\n0300\tVerde\tverde\n");
-  check(/non.*leggibile|senza un colore leggibile: 7/.test(await panel.locator("[data-q-paste]").innerText()), "dice la riga che non si legge");
+  check(/Riga 7: colore non leggibile/.test(await panel.locator("[data-q-paste]").innerText()), "dice la riga che non si legge");
   await shot("2-incolla");
   await button("Aggiungi 5 colori").click();
   let w = await work();
