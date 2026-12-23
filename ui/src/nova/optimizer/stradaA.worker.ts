@@ -10,7 +10,7 @@ import { setLanguage, type Language } from "../core/i18n";
 let eng: StradaAEngine | null = null;
 const ready = init().then(() => {
   // rev 2326 point c: the engine's visitStarts (a free function of the wasm) next to the engine's methods
-  eng = Object.assign(new StitchEngine() as unknown as StradaAEngine, { visitStarts, visitShape });
+  eng = Object.assign(Object.assign(new StitchEngine() as unknown as StradaAEngine, { visitStarts }), { visitShape });
 });
 
 self.onmessage = async (e: MessageEvent<{ doc: StitchDocument; params: StradaAParams; lang?: Language }>) => {
