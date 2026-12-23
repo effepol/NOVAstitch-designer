@@ -95,7 +95,7 @@ import { computeIssues } from "../lib/issues";
 import { issuesShown } from "../lib/panelActions";
 import { displayPlan } from "../lib/threads";
 import { cornerWidgets, radiusFromWidget, roundCorners, shapeToolPath, type CornerStyle } from "../lib/shapeOps";
-import { openDroppedFile } from "../lib/actions";
+import { openDroppedFile, openDroppedFiles } from "../lib/actions";
 import { flatten as flattenSub, normAngle } from "../lib/geometry";
 import { pruneGroups } from "../lib/layerRows";
 import { freshCopies } from "../lib/copies";
@@ -2713,8 +2713,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
   const onDrop = async (e: React.DragEvent) => {
     e.preventDefault();
     setDropping(null);
-    const f = e.dataTransfer.files?.[0];
-    if (f) await openDroppedFile(f);
+    await openDroppedFiles([...(e.dataTransfer.files ?? [])]);
   };
   const dropAs = async (as: "reference" | "digitize", e: React.DragEvent) => {
     e.preventDefault();
