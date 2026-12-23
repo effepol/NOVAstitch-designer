@@ -229,8 +229,8 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
   const maps: { reduced: boolean; step?: number }[] = p.reduced !== undefined ? [{ reduced: p.reduced, step: p.step }]
     : satins > BIG ? [{ reduced: false, step: p.step ?? BIG_STEP }, { reduced: false, step: BIG_STEP - 1 }] : [{ reduced: true }, { reduced: false, step: p.step }, { reduced: false, step: BIG_STEP }];
   for (const { reduced, step } of maps) {
-    // NOVAstitch (module m, B27–B29, rev 2437): every map tried, a big group's too; no stop on the time taken (it
-    // skipped the second map on a slow computer: the route depended on its speed). The limit is the maps' number
+    // NOVAstitch (module m, B27–B29, rev 2437): every map until one is at zero, a big group's too; no stop on the time
+    // taken (it skipped the second map on a slow computer: the route depended on its speed). The limit is the maps' number
     const r = optimizeDesignA(gd, {
       centreOf, visitStartsOf: visitStartsWith(eng), planOf, sparse: false, reduced, passes, rowEnds: true, parts: part, ...(step ? { step } : {}),
       start: p.start, end: p.end, ...(rule ? { along: rule } : {}), ...(p.realCover ? { realCover: true } : {}), ...(p.overMax !== undefined ? { over: p.overMax } : {}),
