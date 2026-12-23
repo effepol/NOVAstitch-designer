@@ -273,7 +273,7 @@ interface Conn {
 type Edge = Seg | Conn;
 interface Item {
   e: Edge; from: number; to: number; line: Vec2[];
-  kind: string; hidden?: boolean; exit?: Vec2; key?: string; w: number;
+  kind: string; hidden?: boolean; exit?: Vec2; entryAt?: Vec2; key?: string; w: number;
   sid?: number;
   /** Defect 3 (rev 2283): the mm of this move in sight on its real line (set by the judge). */
   vis?: number; col?: string; cov?: number[][] | null;
@@ -608,6 +608,18 @@ const mmRound = (v: number) => Math.round(v / MM_ROUND) * MM_ROUND;
  * on the cover tests (`cov`) with no `vis` is covered whole, 0 in sight, as priceMove prices it; a move with no cover
  * tests is in sight whole. Before, both places read a missing `vis` as the whole move in sight.
  */
+/**
+ * Cause 6 of the judge-metro test (23/12, «fuori»): a move's line as the judge walked and priced it. It leaves from
+ * where the engine ends the visit before it (`exit`, visitStarts `end`) and ends where the engine enters the column
+ * after it (`entryAt`). The report's moves carried the drawn line (node to node), so the test matched the metro's
+ * stretches against a line up to 1 mm off (01: 183-923 from (30.28; 5.05), walked from (30.55; 4.59)).
+ */
+export const walkedLine = (e: { line: Vec2[]; exit?: Vec2; entryAt?: Vec2 }): Vec2[] => {
+  const l = e.line;
+  if (l.length < 2 || (!e.exit && !e.entryAt)) return l;
+  return [e.exit ?? l[0], ...l.slice(1, -1), e.entryAt ?? l[l.length - 1]];
+};
+
 export const overOkVis = (e: { w: number; vis?: number; cov?: unknown }): number => Math.min(e.vis ?? (e.cov ? 0 : e.w), e.w);
 
 export function priceMove(b: { key: string; w: number; cov: unknown; trim?: boolean; inner?: number; on?: { vis: number }; vis?: number }, LATE: ReadonlySet<string>, OVER: number, MM?: ReadonlyMap<string, number>, wTrim: number = W.trim): { kind: Conn["kind"]; cost: number } {
@@ -1595,7 +1607,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
    * judged in full, as before.
    */
   const judge = (route: Item[], bound?: { long: number; under: number; order?: number }): { long: Set<string>; under: Set<string>; lostEntry: Set<string>; sparse: Set<string>; order: number; orderKeys: Set<string>; longMm: Map<string, number>; longSum: number; underSum: number } | null => {
-    for (const e of route) if (e.kind !== "satin") { delete e.exit; delete e.vis; delete e.vb; delete e.sparse; delete e.sparseLen; }
+    for (const e of route) if (e.kind !== "satin") { delete e.exit; delete e.entryAt; delete e.vis; delete e.vb; delete e.sparse; delete e.sparseLen; }
     // rev 2122: where the visit before a move ends (its line's end, the centre: the engine's last point), when the move
     // leaves from the rail (exit)
     const exitFrom = new Map<Item, Vec2>();
@@ -1765,6 +1777,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
           const r = vs ? visitEntered(vs, l[l.length - 1], out) : d2(en[0], pv) > d2(en[1], pv) ? en[0] : en[1];
           const rn = vs ? (r === vs.asIs ? vs.turned : vs.asIs) : r === en[0] ? en[1] : en[0];
           visitEntry = r;
+          // the judge-metro test (cause 6): the move as walked ends where the engine enters the column
+          e.entryAt = r;
           const runsTo = (r2: Vec2) => {
             const ck = `${edgeDir(e)}|${exit ? exit.join() : ""}|${r2.join()}`;
             let rr = entryRuns.get(ck);
@@ -2360,7 +2374,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     // the line the judge read
     const sparseMm = (e: Item) => (e.sparse ?? []).reduce((t, x) => t + d2(x.a, x.b), 0);
     const visOf = (e: Item) => e.kind === "sight" || e.kind === "overNo" ? e.w : e.kind === "sparse" ? Math.max(0, e.w - sparseMm(e)) : e.kind === "covered" ? Math.min((e.e as Conn).on?.vis ?? e.vis ?? 0, e.w) : e.kind === "overOk" ? overOkVis(e) : 0;
-    const moves = b.route.filter((e) => e.kind !== "satin" && e.w > 1e-6).map((e) => ({ kind: e.kind, w: e.w, a: e.line[0], b: e.line[e.line.length - 1], key: e.key, vis: visOf(e), no: e.kind === "overNo" ? b.longMm?.get(e.key!) ?? e.w : 0, line: e.line }));
+    const moves = b.route.filter((e) => e.kind !== "satin" && e.w > 1e-6).map((e) => { const wl = walkedLine(e); return { kind: e.kind, w: e.w, a: wl[0], b: wl[wl.length - 1], key: e.key, vis: visOf(e), no: e.kind === "overNo" ? b.longMm?.get(e.key!) ?? e.w : 0, line: wl }; });
     const corners = b.route.filter((e) => e.kind !== "satin" && e.key !== undefined && cornerOf.has(e.key)).map((e) => ({ id: cornerOf.get(e.key!)!, line: e.line }));
     // a route starting or ending on a fill's hub starts or ends where the fill does (the hub is no place)
     const S = isHub(b.S) && out.length ? out[0].line[0] : nodes[b.S].p, E = isHub(b.E) && out.length ? out[out.length - 1].line[out[out.length - 1].line.length - 1] : nodes[b.E].p;
