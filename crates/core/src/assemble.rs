@@ -98,6 +98,22 @@ impl Engine {
         r
     }
 
+    /// NOVAstitch (module 0, B11 cause 4, with r): the travel the plan lays inside the object `id` (one the
+    /// route did not write: a frozen fill, a locked object) for the thread arriving at `entry`, as the metro
+    /// reads travel (planMeasure `isTravel`): each stretch of steps into points flagged TRAVEL, as polylines;
+    /// the step from `entry` into a first point flagged TRAVEL too. The object begins where the plan begins
+    /// it after an object that ended at `entry` (the start hint on the half-millimetre grid, `plan`). Empty:
+    /// none. `None`: no such object, or hidden.
+    pub fn object_travel(&mut self, doc: &Document, id: &str, entry: Option<Point>) -> Option<Vec<Vec<Point>>> {
+        let obj = doc.objects.iter().find(|o| o.id == id && o.visible)?;
+        let near = match (obj.start, entry) {
+            (None, Some(p)) if starts_near(&obj.stitch) => Some(pt((p.x * 2.0).round() / 2.0, (p.y * 2.0).round() / 2.0)),
+            _ => None,
+        };
+        let runs: Vec<Run> = self.runs_for(obj, doc, near).into_iter().filter(|r| !r.is_empty()).collect();
+        Some(travel_lines(&runs, entry))
+    }
+
     /// Runs of one object as drawn (without design options).
     pub fn object_runs(&mut self, doc: &Document, index: usize) -> Vec<Run> {
         let obj = &doc.objects[index];
@@ -332,6 +348,33 @@ pub fn visit_end(doc: &Document, id: &str, entry: Option<Point>, exit: Option<Po
         satin::end_on_last_row(&mut run, e, p);
     }
     run.last().map(|q| q.0)
+}
+
+/// NOVAstitch (module 0, B11 causes 4 and 5): the travel of an object's runs as the metro reads it: each
+/// stretch of steps into points flagged TRAVEL (the first point of the first run from `entry`; a later run
+/// begins after a connection of the plan, not travel), as polylines.
+fn travel_lines(runs: &[Run], entry: Option<Point>) -> Vec<Vec<Point>> {
+    let mut out: Vec<Vec<Point>> = Vec::new();
+    for (k, run) in runs.iter().enumerate() {
+        let mut prev = if k == 0 { entry } else { None };
+        let mut open = false;
+        for &(q, f) in run {
+            match (f & crate::plan::flags::TRAVEL != 0, prev) {
+                (true, Some(a)) if a.dist(q) > 1e-9 => {
+                    if open {
+                        out.last_mut().expect("an open stretch").push(q);
+                    } else {
+                        out.push(vec![a, q]);
+                        open = true;
+                    }
+                }
+                (true, _) => {}
+                (false, _) => open = false,
+            }
+            prev = Some(q);
+        }
+    }
+    out
 }
 
 /// Stitch types that start where they are told (running, satins, fills).
