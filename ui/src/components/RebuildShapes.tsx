@@ -14,6 +14,7 @@ import "../output.css";
 import { safeSetItem } from "../lib/storage";
 import { t, tn, useLanguage } from "../nova/i18n/filum";
 import { keepEnds } from "../nova/sequence/keepEnds";
+import { derivedName } from "../lib/objectName"; // NOVAstitch (module m, B14): a name made from an object with no name stays none (rev 2385)
 
 /** Ink/Stitch's outline options (mm, threshold mm²). */
 interface OutlineParams {
@@ -156,7 +157,7 @@ export function RebuildShapesDialog({ onClose }: { onClose: () => void }) {
         if (keep) {
           const id = uid();
           // NOVAstitch (03/12): the copy's name in the current language («(forma)» / «(shape)»)
-          out.push(o, { ...rebuilt, id, name: coreT("core.rebuild.shape_copy", { name: o.name }) });
+          out.push(o, { ...rebuilt, id, name: derivedName(o.name, coreT("core.rebuild.shape_copy", { name: o.name })) });
           made.push(id);
         } else {
           out.push(rebuilt);
