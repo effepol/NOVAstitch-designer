@@ -52,7 +52,8 @@ export function VarietyChoice({ o, targets }: { o: DesignObject; targets: string
       <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
         <Picture kind={kind} data={now?.data ?? ownData(o)} width={w} height={h} />
         <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-start" }}>
-          <b data-q-now style={{ overflowWrap: "anywhere" }}>
+          {/* its name is a text of the varieties' module */}
+          <b data-nova="n" data-q-now style={{ overflowWrap: "anywhere" }}>
             {now?.name ?? t(randomOn(o.stitch, kind) ? "n.random" : "n.custom")}
           </b>
           <button type="button" className="btn sm primary" data-nova-anchor="n.list" title={t("q.w.choose.title")} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
