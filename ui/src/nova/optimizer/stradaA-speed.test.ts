@@ -105,25 +105,16 @@ const cases: { name: string; satins: DesignObject[]; fills?: DesignObject[]; joi
 // sparse on a better best (empty 22.93 → 22.45 mm) (were comb efd75989:72841 off, c96c5399:50901 on); the others stay
 // With #413 (the judge divides a passage with the written passage length) under it, comb on keeps the same walk: one
 // sparse piece of T2 ends 0.001 mm away (15.33288 → 15.33302), sight 1.19923 → 1.19820 mm (was c02b4b36:43867 on)
-// Rev 2305, 2307 (module r): every weight in the metro's unit (thread in sight 100 per mm for every move, over not
-// allowed 1e7 per mm, sparse per mm; no spare trim) and the model's numbers with them (overNo in mm; sightLen with the
-// moves over not allowed and the stretches in sight of the moves covered but for them), and every move read with the
-// metro's rule on its line (rev 2300 a: its stitches and the metro's tries, not «in sight whole»): knot, ring, fillhub and comb
-// change (were knot 5bf156e7:11501, ring bab51113:11221, fillhub 25677d54:2522, comb 37e7b94c:87699 off,
-// 8e344b95:43867 on); L and barbell stay
 // Rev 2368 (Signor Poletti, module r): the joint stitch between two visits of the same column, over the satin already
 // sewn, allowed up to VISIT_JOIN_OVER_SEWN (3 mm): comb changes, a better best with the same trim and no piece over not
-// allowed (with rev 2305/2307 above: were comb c08b9767:96190 off, b9c13a88:39359 on); the others stay
-// Rev 2366 point 1 (module r, rz13.5): the way on after a sparse satin starts at its last stitch as the engine sews it
-// (sparseAsSewn), not at span.to; with the three above, comb: the same numbers as with rev 2368 alone (empty 22.45 mm off,
-// 20.58 mm on, 1 trim, no piece over not allowed), a different walk among the equal ones; the others stay
+// allowed (empty 22.93 → 22.45 mm off, 22.45 → 20.58 mm on; were comb 37e7b94c:87699 off, 8e344b95:43867 on); the others stay
 const BEFORE: Record<string, string | { off: string; on: string }> = {
   L: "4747e7a3:2349",
-  knot: "6d1ca0f2:12062",
-  ring: "480f66cf:11526",
-  fillhub: "b6e5f8ca:2634",
+  knot: "5bf156e7:11501",
+  ring: "bab51113:11221",
+  fillhub: "25677d54:2522",
   barbell: "21ed60f8:9708",
-  comb: { off: "0070fc82:31665", on: "96640681:31390" },
+  comb: { off: "8194fd10:28948", on: "0a6dd104:28856" },
 };
 
 const print = (globalThis as unknown as { process?: { env: Record<string, string | undefined> } }).process?.env.STRADA_A_FP;

@@ -53,15 +53,11 @@ const m = measurePlan(objects, plan);
 // fingerprinted as before, must not change
 // rev 2066 B: and the pieces over another colour's fill (none here: one thread), left out of the fingerprint too
 // rev 2093: and the sparse satin over columns (none here), left out too
-// rev 2307: and the empty travel by object (the judge against the metro), left out too
-const { overMax: limit, fillPieces, fillMax, fillNotAllowed, sparse, emptyBy, ...asBefore } = m;
-check(Math.abs(Object.values(emptyBy).reduce((t, v) => t + v, 0) - m.emptyWithThread) < 1e-6, `s.measure.0 the travel by object adds up to the travel`);
+const { overMax: limit, fillPieces, fillMax, fillNotAllowed, sparse, ...asBefore } = m;
 check(sparse === 0, `s.measure.0 no sparse satin here (${sparse})`);
 check(limit === 1, `s.measure.0 the limit with none given: 1 (${limit})`);
 check(fillPieces.length === 0 && fillMax === 3 && fillNotAllowed === 0, `s.measure.0 one thread: no piece over another colour's fill (limit ${fillMax})`);
-// rev 2307: the stretches also say their mm in sight and over, their plan point and «not allowed» (the judge against the
-// metro, stretch by stretch): left out of the fingerprint, the stretches as before
-const got = fp({ ...asBefore, segments: asBefore.segments.map(({ a, b, sight, over }) => ({ a, b, sight, over })) });
+const got = fp(asBefore);
 // rev 1955: the measure has overAllowed and overNotAllowed too (b's metro 3613a46); without them it is still fb58312a:6701
 const BEFORE = "13b21478:6748";
 const print = (globalThis as unknown as { process?: { env: Record<string, string | undefined> } }).process?.env.STRADA_A_FP;
