@@ -8,7 +8,7 @@ import { registerCoreItems } from "./nova/core/menu";
 import { registerOptimizeRuns } from "./nova/core/optimizeRuns";
 import { flushAutosave, loadAutosave, useStore } from "./store";
 import { engine } from "./engine/client";
-import { newDesign, openDroppedFile, openLaunchFiles } from "./lib/actions";
+import { newDesign, openDroppedFiles, openLaunchFiles } from "./lib/actions";
 import { setFabricDefaults } from "./lib/geometry";
 import { calibratedDefaults } from "./lib/calibration";
 import { composedFabricDefaults } from "./nova/core/objectDefaults";
@@ -64,10 +64,10 @@ window.addEventListener("dragover", (e) => {
   if (e.dataTransfer?.types.includes("Files")) e.preventDefault();
 });
 window.addEventListener("drop", (e) => {
-  const f = e.dataTransfer?.files?.[0];
-  if (!f || e.defaultPrevented) return;
+  const files = [...(e.dataTransfer?.files ?? [])];
+  if (!files.length || e.defaultPrevented) return;
   e.preventDefault();
-  if (!document.querySelector(".backdrop")) void openDroppedFile(f);
+  if (!document.querySelector(".backdrop")) void openDroppedFiles(files);
 });
 
 // Desktop: a file Filum was opened with replaces the restored design.

@@ -37,5 +37,9 @@
   "q.c.licence.mine": "Tutti i diritti riservati",
   "q.c.check": "Controllo",
   "q.c.check.ok": "Tutto a posto",
-  "q.c.save": "Salva"
+  "q.c.save": "Salva",
+  "q.c.saveCopy": "Salva una copia…",
+  "q.c.saveCopy.title": "Salva un file da dare ad altri: aprendolo, si installa",
+  "q.c.saveCopy.filter": "Preset NOVAstitch",
+  "q.c.saveCopy.done": "Copia salvata: {name}"
 }
