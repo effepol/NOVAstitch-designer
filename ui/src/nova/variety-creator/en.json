@@ -61,7 +61,6 @@
   "q.v.warn.long": "Long stitches: {mm} mm",
   "q.v.warn.groove": "Needle points one under the other for {rows} rows: a groove may form",
   "q.v.warn.grooveAll": "Needle points one under the other in every row: a groove forms",
-  "q.v.mine": "My varieties",
   "q.v.create": "Create variety",
   "q.v.create.title": "Opens the Variety Creator with this object's variety"
 }

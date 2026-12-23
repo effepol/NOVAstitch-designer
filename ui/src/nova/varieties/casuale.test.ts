@@ -15,6 +15,7 @@ import { readProject } from "../format/read";
 import { design, fill, fingerprint, obj, rails, satin, square } from "../sequence/corpus";
 import { fullPlan } from "../sequence/dst";
 import { installVarieties } from "./install";
+import { itemsFor } from "../variety-window/items";
 import { SET_COMMAND, VarietyFields } from "./Panel";
 import { baseVarieties, NORMAL_ID, patchObject, randomOn, randomPatch, RANGE_KEYS, setVarietyList, varietyInUse, varietyPatch, type Patch, type Variety, type VarietyKind } from "./varieties";
 
@@ -28,7 +29,9 @@ const stitch = (o: DesignObject) => o.stitch as unknown as Record<string, unknow
 /** The entries the object's panel shows as chosen, and whether it says «values of its own». */
 const panel = (o: DesignObject) => {
   const html = renderToStaticMarkup(createElement(VarietyFields, { o, targets: [o.id], up: () => {}, live: () => {}, begin: () => {} }));
-  return { chosen: (html.match(/aria-selected="true"/g) ?? []).length, own: html.includes(t("n.custom")) };
+  // NOVAstitch (module q, 23/12, Architect, B25): the list is in the varieties window; the panel shows the one in use
+  const on = itemsFor(o, "it").filter((i) => i.on);
+  return { chosen: on.length === 1 && !html.includes(`>${on[0].name}</b>`) ? -1 : on.length, own: html.includes(t("n.custom")) };
 };
 /** The choice as it was before: the ranges are not touched. */
 const before = (kind: VarietyKind, v: Variety | null): Patch => {
