@@ -261,6 +261,21 @@ pub fn visit_starts(doc_json: &str, id: &str, exit: Option<Box<[f64]>>, entry: O
     serde_json::to_string(&out).map_err(err)
 }
 
+/// NOVAstitch (module 0, B11 cause 3c, with r; B28, B29): the cover of a visit of the column `col_id` from
+/// `from` to `to` ([x, y]) as the plan lays it (`Engine::visit_shape`), for r's judge: the same key as
+/// `visitStarts`, `exit` and `entry` optional, `first` the first visit (its underlay «column»). JSON
+/// `[[x, y], …]` in the plan's order, without underlay, travel, ties and commands; `null`: no such column,
+/// not a satin, or nothing sewn.
+#[wasm_bindgen(js_name = visitShape)]
+pub fn visit_shape(doc_json: &str, col_id: &str, from: Box<[f64]>, to: Box<[f64]>, exit: Option<Box<[f64]>>, entry: Option<Box<[f64]>>, first: Option<bool>) -> Result<String, JsValue> {
+    let doc = parse_doc(doc_json)?;
+    let at = |v: &[f64]| (v.len() == 2).then(|| filum_core::geom::pt(v[0], v[1]));
+    let (Some(from), Some(to)) = (at(&from), at(&to)) else { return Err(JsValue::from_str("visitShape: from and to are [x, y]")) };
+    let opt = |v: &Option<Box<[f64]>>| v.as_deref().and_then(at);
+    let out = filum_core::Engine::new().visit_shape(&doc, col_id, from, to, opt(&entry), opt(&exit), first.unwrap_or(false));
+    serde_json::to_string(&out.map(|v| v.iter().map(|q| [q.x, q.y]).collect::<Vec<_>>())).map_err(err)
+}
+
 /// Shape Builder: the regions of the overlap arrangement of the given objects
 /// (stacking order) — every connected area covered by one set of them.
 /// JSON: [{ rings: [[[x, y], …], …], owners: [id, …] }].
