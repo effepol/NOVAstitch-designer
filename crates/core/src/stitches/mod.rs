@@ -551,6 +551,10 @@ fn generate_plain(obj: &Object, fabric: &FabricProfile, near: Option<Point>) -> 
             if let Some(runs) = satin::satin_with_ends(&obj.paths, p, fabric, obj.start.map(Point::from_arr), obj.end.map(Point::from_arr)) {
                 return runs;
             }
+            // NOVAstitch (module 0, contract rev 2331, 2261; B20 group 3): a bisatin with S on a head, or E alone on one
+            if let Some(runs) = satin::bisatin_from_head(&obj.paths, p, fabric, obj.start.map(Point::from_arr), obj.end.map(Point::from_arr)) {
+                return runs;
+            }
             // NOVAstitch (module 0, contract «uscita a metà colonna», 15/12): S on a head and E in the middle: out on E
             if let Some(runs) = satin::satin_from_head_to_e(&obj.paths, p, fabric, obj.start.map(Point::from_arr), obj.end.map(Point::from_arr)) {
                 return runs;

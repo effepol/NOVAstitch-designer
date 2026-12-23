@@ -80,12 +80,12 @@ fn everything_else_as_before() {
     // S on a head and E on the other: the column as before, out on the last head
     let (f, l) = ends(&column(Some([0.0, 0.0]), Some([20.0, 0.0])));
     assert!(f.x < 1.0 && l.x > 19.0);
-    // a bisatin with S on a head and E in the middle: as before
+    // a bisatin with S on a head and E in the middle: not this rule. NOVAstitch (module 0, B20 group 3): the
+    // bisatin's own (`satin::bisatin_from_head`, tests/bisatin_segnalini.rs), out on E (before: E not read)
     let mut b = column(Some([0.0, 0.0]), Some([10.0, 0.0]));
     if let StitchParams::Satin(p) = &mut b.stitch {
         p.bisatin = true;
     }
-    let mut no_e = b.clone();
-    no_e.end = None;
-    assert_eq!(sewn(&b), sewn(&no_e));
+    let (f, l) = ends(&b);
+    assert!(f.dist(pt(0.0, 0.0)) < 1e-9 && l.dist(pt(10.0, 0.0)) < 1e-9, "bisatin: {f:?} → {l:?}");
 }
