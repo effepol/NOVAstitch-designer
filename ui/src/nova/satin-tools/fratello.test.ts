@@ -271,7 +271,8 @@ const ms = (f: () => unknown) => {
   }
   return Math.round(best);
 };
-// f.7 (contract rev 2224, 2227): under 1 s on a typical group, up to 8 s on a big one like the tribals. A group is big with
+// f.7 (contract rev 2224, 2227): under 1 s on a typical group, up to 8 s on a big one like the tribals: a measure of the
+// bench, not a rule of the program, which has no time ceiling (B27–B29: senza-tempo.test). A group is big with
 // more than BIG_COLUMNS satin columns made today (the bench: letters, shapes and corners 2–6, the tribals 16–19)
 const CEILING = 1000;
 const CEILING_BIG = 8000; // rev 2227

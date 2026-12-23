@@ -109,15 +109,13 @@ export interface GroupRouteResult {
   ms: number;
 }
 
-/** Contract rev 2224 (m): a group with more satin columns than this is big (5 s, not 1 s). */
+/** Contract rev 2224 (m): a group with more satin columns than this is big: its maps are the full ones (BIG_STEP). */
 export const BIG = 10;
 /** Rev 2226: the full map's step (mm) for the big groups (the tribals: 4–5 mm none across, 6 and more worse; 1 mm
  *  short pieces at the columns' ends crossed on the way out). */
 export const BIG_STEP = 5;
 /** Rev 2227 (Signor Poletti): a passage over the sewing across, at most this long (mm); longer, another way. */
 export const ACROSS_MAX = 2.5;
-/** Rev 2227: the time for a big group (ms, on the Signor Poletti's PC): a further map only while it fits. */
-export const BIG_MS = 8000;
 
 /** A spare trim: from column `from` (the thread at `a`) to column `to` (at `b`). */
 export interface SpareTrim { from: string; to: string; a: Vec2; b: Vec2 }
@@ -224,15 +222,15 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
   let best: Try | null = null;
   // the stretches the plan leaves in sight, all kinds together (a polish is kept only when this goes down, nothing else up)
   const keyOf = (m: GroupMeasure) => m.trims * 1e6 + m.jumps * 1e4 + m.other * 10 + Math.max(0, m.sight - m.overAlong);
-  // a big group (more than BIG columns, m rev 2224: the tribals) the full map only, within the time for big groups
+  // a big group (more than BIG columns, m rev 2224: the tribals) the full maps only
   const satins = pieces.filter((o) => o.stitch.type === "satin").length;
   // rev 2226: the full map with a node every BIG_STEP mm (no piece that short at a column's end: the engine's way out
   // of a visit crossed the piece sewn before) is the big groups' map, and the small groups' third try
   const maps: { reduced: boolean; step?: number }[] = p.reduced !== undefined ? [{ reduced: p.reduced, step: p.step }]
     : satins > BIG ? [{ reduced: false, step: p.step ?? BIG_STEP }, { reduced: false, step: BIG_STEP - 1 }] : [{ reduced: true }, { reduced: false, step: p.step }, { reduced: false, step: BIG_STEP }];
-  for (const [mi, { reduced, step }] of maps.entries()) {
-    // rev 2227: a big group's further map only while the time for big groups holds two of them
-    if (satins > BIG && p.reduced === undefined && mi > 0 && (Date.now() - t0) * (mi + 1) / mi > BIG_MS) break;
+  for (const { reduced, step } of maps) {
+    // NOVAstitch (module m, B27–B29, rev 2437): every map tried, a big group's too; no stop on the time taken (it
+    // skipped the second map on a slow computer: the route depended on its speed). The limit is the maps' number
     const r = optimizeDesignA(gd, {
       centreOf, visitStartsOf: visitStartsWith(eng), planOf, sparse: false, reduced, passes, rowEnds: true, parts: part, ...(step ? { step } : {}),
       start: p.start, end: p.end, ...(rule ? { along: rule } : {}), ...(p.realCover ? { realCover: true } : {}), ...(p.overMax !== undefined ? { over: p.overMax } : {}),
