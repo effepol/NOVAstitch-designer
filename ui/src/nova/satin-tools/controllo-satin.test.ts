@@ -47,19 +47,26 @@ const line = (pts: Vec2[]): SubPath => ({ closed: false, nodes: pts.map((p) => (
 const satinOf = (paths: SubPath[], w: number, extra: object = {}): DesignObject =>
   ({ id: "s", name: "s", thread: "t1", paths, stitch: { ...defaultSatin(), type: "satin", width: w, ...extra }, visible: true, locked: false }) as unknown as DesignObject;
 
-/** The engine's longest satin stitch (cover rows: no underlay, no jumps). */
-function sewnWidest(o: DesignObject): number {
+/** The engine's widest row. A satin's cover is a zigzag: a row across (one pair of the rails), then the way back to the
+ *  next pair, on a slant and a little longer. The rows are every other stitch of the cover: of the two halves, the one
+ *  with the shorter longest stitch. Also its longest stitch of all (rows and the way back). */
+function sewn(o: DesignObject): { row: number; any: number } {
   const plan = planOf(designOf(newFont(), [o]));
-  let max = 0;
-  for (let i = 1; i < plan.objects.length; i++)
-    if ((plan.flags[i] | plan.flags[i - 1]) === 0)
-      max = Math.max(max, Math.hypot(plan.coords[2 * i] - plan.coords[2 * i - 2], plan.coords[2 * i + 1] - plan.coords[2 * i - 1]));
-  return max;
+  const runs: number[][] = [];
+  let cur: number[] = [];
+  for (let i = 1; i < plan.objects.length; i++) {
+    if ((plan.flags[i] | plan.flags[i - 1]) === 0) cur.push(Math.hypot(plan.coords[2 * i] - plan.coords[2 * i - 2], plan.coords[2 * i + 1] - plan.coords[2 * i - 1]));
+    else if (cur.length) (runs.push(cur), (cur = []));
+  }
+  if (cur.length) runs.push(cur);
+  const cover = runs.reduce((a, b) => (b.length > a.length ? b : a), [] as number[]);
+  const half = (k: number) => Math.max(...cover.filter((_, i) => i % 2 === k));
+  return { row: Math.min(half(0), half(1)), any: Math.max(...cover) };
 }
 const near = (o: DesignObject, label: string) => {
   const c = columnWidth(o)!;
-  const sewn = sewnWidest(o);
-  check(!!c && Math.abs(c.widest - sewn) <= 0.1, `${label}: the check's widest ${c?.widest.toFixed(2)} mm, the engine's longest stitch ${sewn.toFixed(2)} mm`);
+  const e = sewn(o);
+  check(!!c && Math.abs(c.widest - e.row) <= 0.1, `${label}: the check's widest ${c?.widest.toFixed(2)} mm, the engine's widest row ${e.row.toFixed(2)} mm (longest stitch ${e.any.toFixed(2)})`);
   return c;
 };
 
