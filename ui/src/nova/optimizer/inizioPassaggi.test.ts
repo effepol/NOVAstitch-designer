@@ -2,10 +2,13 @@
 // out its first node (the visit ends on its last row, fromRow); without an S the engine started the open line that is
 // left at its end nearest to the needle, which can be the last one: the passage was sewn backwards (the N of MILAN in 01:
 // a thread of 5 mm in sight).
+// Rev 2439: not on a passage shorter than the design's shortest stitch (machine.minStitch): the engine sews one point of it.
 // - ip.1 every passage has its first node as S, and no E;
 // - ip.2 in the plan every passage begins at its first node's side and ends at its last node's (the case: after column A
 //   the line's first node is farther from the needle than its last one);
-// - ip.3 the case does what it says: without the S the engine does sew that passage backwards.
+// - ip.3 the case does what it says: without the S the engine does sew that passage backwards;
+// - ip.4 a passage shorter than machine.minStitch has no S, one just as long or longer has it;
+// - ip.5 the passage after one of no length that went (rev 2278) keeps its S, however short.
 
 import { check, done } from "../core/testkit";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
@@ -44,4 +47,18 @@ const sewn = passages(objects);
 check(sewn.length === 1 && sewn.every((x) => x.forward), `ip.2 the engine sews every passage as written (${JSON.stringify(sewn)})`);
 const without = passages(objects.map((o) => (/-rp\d+$/.test(o.id) ? { ...o, start: undefined } : o)));
 check(without.length === 1 && !without[0].forward, `ip.3 without the S the engine sews it backwards (${JSON.stringify(without)})`);
+// a passage after another one keeps its nodes as they are: only the second one's length changes
+const MIN = d0.machine.minStitch;
+const second = (l: number, first: Vec2[]) => {
+  const q = first[first.length - 1];
+  const steps = [t.steps[0], { type: "passage", line: first, why: "sight", items: [1] }, { type: "passage", line: [q, [q[0], q[1] + l]], why: "sight", items: [2] }, t.steps[2]];
+  const all = (asStretches(d0, { steps } as unknown as Translation) as DesignObject[]).filter((o) => /-rp\d+$/.test(o.id));
+  return { n: all.length, o: all[all.length - 1] };
+};
+const long: Vec2[] = [exit, [26, 1.5], [22, 5]];
+const short = second(MIN - 0.01, long), enough = second(MIN + 0.01, long);
+check(short.n === 2 && !short.o.start && enough.n === 2 && !!enough.o.start && near(enough.o.start, enough.o.paths[0].nodes[0].p) < 1e-9,
+  `ip.4 no S under ${MIN} mm (${MIN - 0.01}: ${short.o.start ?? "none"}; ${MIN + 0.01}: ${enough.o.start?.join(";")})`);
+const kept = second(MIN / 2, [exit, [22, 5]]);
+check(kept.n === 1 && !!kept.o.start && near(kept.o.start, kept.o.paths[0].nodes[0].p) < 1e-9, `ip.5 S kept after a passage of no length that went (${kept.n} passage, S ${kept.o.start?.join(";")})`);
 done("inizioPassaggi");
