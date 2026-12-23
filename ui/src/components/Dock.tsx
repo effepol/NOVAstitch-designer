@@ -47,6 +47,7 @@ import { ElementInfoSection } from "./ElementInfo";
 import { differingSettings, EditTargets, settingLabel, useEditTargets } from "./editTargets";
 import { panelRange } from "../nova/core/stitchLimits";
 import { stitchFieldsFor, stitchTypeOf, useStitchTypes, type FieldsPlace, type StitchSectionProps } from "../nova/core/stitchTypes";
+import { objectName } from "../lib/objectName"; // NOVAstitch (module m, B11): an object with no name shows its type and number (lib/objectName.ts)
 
 /** An object's small picture (its shape in its colour). NOVAstitch (02/12): exported for module b's Sequence panel. */
 export function Thumb({ o, color }: { o: DesignObject; color: string }) {
@@ -1184,7 +1185,8 @@ export function PropertiesPanel() {
     <div className="props">
       <div className="props-head">
         <span className="swatch" style={{ background: doc.threads.find((t) => t.id === o.thread)?.color }} />
-        <span className="grow">{o.name}</span>
+        {/* NOVAstitch (module m, B11): an object with no name shows its type and number (lib/objectName.ts) */}
+        <span className="grow">{objectName(o, doc.objects)}</span>
         <button className="icon-btn" title={o.visible ? t("filum.pannelli.hide") : t("filum.pannelli.show")} onClick={() => useStore.getState().updateObject(o.id, { visible: !o.visible })}>
           {o.visible ? <Eye size={14} /> : <EyeOff size={14} />}
         </button>
@@ -1273,7 +1275,7 @@ export function IssuesPanel() {
                 {i.title}
               </b>
               <span className="stat">
-                {o ? `${o.name} · ` : ""}
+                {o ? `${objectName(o, doc.objects)} · ` : ""}
                 {i.detail}
               </span>
             </div>

@@ -55,9 +55,10 @@ fn timemachine_s_four_trials() {
     // S on the head + E at 6 mm: now out on E (it went out at the last head)
     let (f, l) = ends(&column(Some([0.0, 0.0]), Some([6.0, 0.0])));
     assert!(f.dist(pt(0.0, 0.0)) < 1e-9 && l.dist(pt(6.0, 0.0)) < 1e-9, "{f:?} {l:?}");
-    // E alone at 6 mm: as before, from the head away from E to the other one
+    // E alone at 6 mm: NOVAstitch (module 0, contract rev 2327; B20 group 4) out on E too, from the head
+    // nearest the thread (without a thread, the column's start); before, E was ignored (out at the head)
     let (f, l) = ends(&column(None, Some([6.0, 0.0])));
-    assert!(f.x > 19.0 && l.x < 1.0, "{f:?} {l:?}");
+    assert!(f.x < 1.0 && l.dist(pt(6.0, 0.0)) < 1e-9, "{f:?} {l:?}");
     // S 1.2 mm inside the head + E at 6 mm, and at 10 mm: as before, out on E
     for ex in [6.0, 10.0] {
         let (f, l) = ends(&column(Some([1.2, 0.0]), Some([ex, 0.0])));
@@ -80,12 +81,12 @@ fn everything_else_as_before() {
     // S on a head and E on the other: the column as before, out on the last head
     let (f, l) = ends(&column(Some([0.0, 0.0]), Some([20.0, 0.0])));
     assert!(f.x < 1.0 && l.x > 19.0);
-    // a bisatin with S on a head and E in the middle: as before
+    // a bisatin with S on a head and E in the middle: not this rule. NOVAstitch (module 0, B20 group 3): the
+    // bisatin's own (`satin::bisatin_from_head`, tests/bisatin_segnalini.rs), out on E (before: E not read)
     let mut b = column(Some([0.0, 0.0]), Some([10.0, 0.0]));
     if let StitchParams::Satin(p) = &mut b.stitch {
         p.bisatin = true;
     }
-    let mut no_e = b.clone();
-    no_e.end = None;
-    assert_eq!(sewn(&b), sewn(&no_e));
+    let (f, l) = ends(&b);
+    assert!(f.dist(pt(0.0, 0.0)) < 1e-9 && l.dist(pt(10.0, 0.0)) < 1e-9, "bisatin: {f:?} → {l:?}");
 }
