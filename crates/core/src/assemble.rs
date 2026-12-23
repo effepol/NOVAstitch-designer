@@ -114,6 +114,33 @@ impl Engine {
         Some(travel_lines(&runs, entry))
     }
 
+    /// NOVAstitch (module 0, B11 cause 3c, with r; B28, B29): the cover of a visit of the column `col_id` from
+    /// `from` to `to` as the plan lays it, for r's judge (wasm `visitShape`): the column's copy with that span
+    /// (underlay «column» for the first visit, `first`, else none) and `visitOf`, as the route writes it, sewn
+    /// as the plan sews it for the thread arriving at `entry` and leaving for `exit` (`generate_linked`: begun
+    /// on the rail the thread comes from, ended on its last row towards the exit). Its points in the plan's
+    /// order without underlay, travel, ties and commands (what the metro's `shapesOf` reads). `None`: no such
+    /// column, not a satin, or nothing sewn.
+    pub fn visit_shape(&mut self, doc: &Document, col_id: &str, from: Point, to: Point, entry: Option<Point>, exit: Option<Point>, first: bool) -> Option<Vec<Point>> {
+        let col = doc.objects.iter().find(|o| o.id == col_id)?;
+        if !matches!(col.stitch, StitchParams::Satin(_)) {
+            return None;
+        }
+        let mut v = col.clone();
+        v.span = Some(crate::model::Span {
+            from: [from.x, from.y],
+            to: [to.x, to.y],
+            underlay: if first { crate::model::SpanUnderlay::Column } else { crate::model::SpanUnderlay::None },
+            sparse: false,
+        });
+        v.visit_of = Some(col_id.to_string());
+        let ends = (entry.is_some() || exit.is_some()).then_some((entry, exit, None));
+        let runs = self.runs_linked(&v, doc, None, ends);
+        let skip = crate::plan::flags::UNDERLAY | crate::plan::flags::TRAVEL | crate::plan::flags::TIE | crate::plan::flags::COMMANDS;
+        let pts: Vec<Point> = runs.iter().flatten().filter(|q| q.1 & skip == 0).map(|q| q.0).collect();
+        (!pts.is_empty()).then_some(pts)
+    }
+
     /// Runs of one object as drawn (without design options).
     pub fn object_runs(&mut self, doc: &Document, index: usize) -> Vec<Run> {
         let obj = &doc.objects[index];
