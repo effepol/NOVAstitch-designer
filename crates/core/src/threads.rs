@@ -28,6 +28,20 @@ pub struct Palette {
 /// Ink/Stitch) skip it as a comment and read the entry line as usual.
 pub const FILUM_ENTRY: &str = "# Filum:";
 
+/// NOVAstitch (module 0, B40): a colour measured as L*a*b*, the last column of some charts: "22.34,-0.6,-0.46".
+fn measured_colour(word: &str) -> bool {
+    let number = |v: &str| {
+        let v = v.strip_prefix('-').unwrap_or(v);
+        let digits = |d: &str| !d.is_empty() && d.bytes().all(|c| c.is_ascii_digit());
+        match v.split_once('.') {
+            Some((whole, part)) => digits(whole) && digits(part),
+            None => digits(v),
+        }
+    };
+    let parts: Vec<&str> = word.split(',').collect();
+    parts.len() == 3 && parts.into_iter().all(number)
+}
+
 /// Parse a GIMP palette file as used by Ink/Stitch (`palettes/InkStitch *.gpl`).
 /// Lines look like `  0   0   0	Black 1000` (rgb, then "name code"); a
 /// [`FILUM_ENTRY`] comment before a line gives its name, code and brand exactly.
@@ -64,6 +78,12 @@ pub fn parse_gpl(text: &str) -> Palette {
             Some((n, code, brand)) => (n, code, Some(brand)),
             None => {
                 let (n, code) = match rest.split_last() {
+                    // NOVAstitch (module 0, B40, chosen by the Signor Poletti): after a measured colour the word before
+                    // it is the code, «n/a» for none (as gplColours of ui/scripts/chart-nsd.mjs reads the included charts)
+                    Some((last, init)) if init.len() > 1 && measured_colour(last) => {
+                        let code = init[init.len() - 1];
+                        (init[..init.len() - 1].join(" "), if code == "n/a" { String::new() } else { code.to_string() })
+                    }
                     Some((last, init)) if !init.is_empty() && last.chars().any(|c| c.is_ascii_digit()) => (init.join(" "), last.to_string()),
                     _ => (rest.join(" "), String::new()),
                 };
@@ -243,6 +263,14 @@ mod tests {
     }
 
     /// The text Filum's "My threads" export writes (ui/src/lib/gpl.ts, myThreadsGpl).
+    #[test]
+    fn gpl_a_measured_colour_is_not_the_code() {
+        // NOVAstitch (module 0, B40): the lines of charts.test.ts, read the same way
+        let p = parse_gpl("GIMP Palette\nName: Lab\n 52  54  54  Dark Grey  0707  22.34,-0.6,-15.0\n1 2 3 N. Yellow n/a 88.08,-18.93,83.81\n1 2 3 Red 1,2\n1 2 3 Blue 1,2,x\n4 5 6 Black 1000\n");
+        let read: Vec<(&str, &str)> = p.entries.iter().map(|e| (e.name.as_str(), e.code.as_str())).collect();
+        assert_eq!(read, vec![("Dark Grey", "0707"), ("N. Yellow", ""), ("Red", "1,2"), ("Blue", "1,2,x"), ("Black", "1000")]);
+    }
+
     #[test]
     fn gpl_my_threads_round_trip() {
         let text = "GIMP Palette\nName: My threads\nColumns: 4\n# RGB Value\tColor Name Number\n\
