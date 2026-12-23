@@ -104,7 +104,7 @@ fn along(path: &[Point], d: f64) -> Point {
 /// general setting (the machine section, its base and the presets). An object's own lock is sewn as written.
 pub const MAX_BACK_FORTH: f64 = 1.0;
 
-/// NOVAstitch (module 0, B60, contract rev 2450, chosen by the Signor Poletti): the shortest stitch (mm) of a shape
+/// NOVAstitch (module 0, B60, contract rev 2450, a decision): the shortest stitch (mm) of a shape
 /// lock made smaller to stay in its column; below it the lock is sewn back and forth. Not tried on fabric.
 pub const MIN_FIGURE_STITCH: f64 = 0.3;
 /// A point this far (mm) from the column's stitches still counts as on them.
@@ -124,7 +124,7 @@ pub enum ColumnLock {
     BackForth,
 }
 
-/// NOVAstitch (module 0, B60, contract rev 2446 and 2450, chosen by the Signor Poletti): a shape lock on a satin lies
+/// NOVAstitch (module 0, B60, contract rev 2446 and 2450, a decision): a shape lock on a satin lies
 /// along the column, from the centre of the row nearest the lock point `at`, and is made smaller only when it
 /// does not fit; never larger than the written scale, which the file keeps. Filum turned it along the first
 /// stitch, across the column, and it went out of it. `cover`: the column's stitches without underlay, in sewing
