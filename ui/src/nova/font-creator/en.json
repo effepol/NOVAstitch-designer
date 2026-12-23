@@ -24,6 +24,7 @@
   "k.guide.satinMax": "Widest satin",
   "k.save.noLicense": "The font has no licence: choose one in «Font information» before saving. No file was written.",
   "k.save.noName": "The font has no name: type it in «Font information» before saving. No file was written.",
+  "k.save.noOriginal": "The original font has no name: type it in «Font information» before saving (you are not the author). No file was written.",
   "k.read.noFontJson": "This folder holds no font: font.json is missing.",
   "k.panel.title": "Font Creator",
   "k.menu.open": "Font Creator…",
