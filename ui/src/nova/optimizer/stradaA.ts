@@ -29,7 +29,7 @@ import { lettersMaps } from "../font-creator/letterMap";
 import { groupGraph } from "../satin-tools/group";
 import { groupIds } from "../satin-tools/split";
 import { FLAT, fillRings, flattenSubPath } from "./outline";
-import { asStretches, centre, drawnRing, engineCentres, passageLength, rails, rowSnap, translate, type Centres, type EngineCentre, type Route, type RouteItem } from "./postman";
+import { asStretches, centre, drawnRing, engineCentres, hiddenFromExit, passageLength, rails, rowSnap, translate, type Centres, type EngineCentre, type Route, type RouteItem } from "./postman";
 import { append } from "./lists";
 import { repairWalk } from "./riordino";
 import { NET_KEYS, NET_TOL, netSide } from "./maiPeggio";
@@ -1869,7 +1869,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         // rev 2326 point c (with 0): the move leaves from where the engine ends the visit for this exit (visitStarts
         // `end`: its last row toward the exit); without it, the rail nearer the exit, as before
         const ve = VS && exitVisit ? visitOf(exitVisit.col, exitVisit.line, { exit: nx, entry: exitVisit.entry, first: exitVisit.first, ...(exitVisit.toward ? { toward: exitVisit.toward } : {}) })?.end : null;
-        const r = ve ?? (d2(exitPt[0], nx) <= d2(exitPt[1], nx) ? exitPt[0] : exitPt[1]); l = [r, ...l.slice(1)]; if (l.length === 1) l.push(nx); e.exit = r; exit = r; if (visitEnd) exitFrom.set(e, visitEnd); }
+        const r = ve ?? (d2(exitPt[0], nx) <= d2(exitPt[1], nx) ? exitPt[0] : exitPt[1]); l = e.kind === "satin" ? hiddenFromExit(r, l) : [r, ...l.slice(1)]; if (l.length === 1) l.push(nx); e.exit = r; exit = r; if (visitEnd) exitFrom.set(e, visitEnd); }
       exitPt = null;
       exitVisit = null;
       const joinFrom = lastVisitCol;
