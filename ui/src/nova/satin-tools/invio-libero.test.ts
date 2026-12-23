@@ -17,6 +17,9 @@
 // il.7 the parts the worker worked out come back with its answer, into the main thread's memory (what comes after
 //      Enter there, the edit passes and the group's preview, finds them as after today's Enter): copied as a worker
 //      copies them, they give the same plans, byte for byte, as without them.
+// il.8 after the answer, the design unchanged since Enter: the main thread makes no plan (the edit pass of the starts
+//      and ends, the group's preview: its start, end, T's offered, red pieces take the plan's, which are the same:
+//      checked on the bench's 18 groups). The design changed meanwhile: they are worked out here, as today.
 
 import { check, done } from "../core/testkit";
 import { readFileSync, readdirSync } from "node:fs";
@@ -35,7 +38,8 @@ import { exportTarget, PICTURE_SETTINGS } from "../../lib/exportFiles";
 import { registerProjectFormat, type ProjectFormat } from "../core/project";
 import { closeQuestion, pendingWork } from "../core/pendingWork";
 import { installSatinTools } from "./install";
-import { addSplitMemory, applySplit, clearSplitMemory, planSplit, setSplitCalibration, type Line } from "./split";
+import { addSplitMemory, applySplit, clearSplitMemory, planSplit, setSplitCalibration, splitPlansMade, type Line } from "./split";
+import { groupOffers, groupPlan, refreshAutoEnds } from "./group";
 import { applySplitContext, answerOf, splitContext, type SplitAnswer, type SplitJob } from "./splitJob";
 import { applySplitPatch, setSplitTransport, splitBusy } from "./splitRun";
 import { COLORS } from "./tools";
@@ -158,6 +162,16 @@ for (const c of cases) {
   setFabricDefaults(() => ({}));
 }
 
+// --- il.8 what the pass and the preview take from the plan: the same as worked out again --------------------------
+for (const c of cases) {
+  const p = planSplit(c.doc, c.params)!;
+  const g = p.doc.nova!.splitGroups!.find((x) => x.id === p.record)!;
+  const offers = groupOffers(p.doc, g);
+  check(refreshAutoEnds(p.doc) === p.doc, `il.8 ${c.name}: just made, the edit pass changes nothing`);
+  check(JSON.stringify(groupPlan(p.doc, g, { offers: false })?.ends) === JSON.stringify(p.ends), `il.8 ${c.name}: start and end worked out again are the plan's`);
+  check(JSON.stringify(offers.proposals) === JSON.stringify(p.proposals) && offers.uncovered === p.uncovered, `il.8 ${c.name}: the T's offered worked out again are the plan's`);
+}
+
 // --- il.7 the memory given back ----------------------------------------------------------------------------------
 for (const name of ["03-tribale-sua", "05-tribale-destra", "forma-S"]) {
   const c = cases.find((x) => x.name === name)!;
@@ -267,9 +281,38 @@ void (async () => {
   check(satins() === 2 && !doc().objects.some((o) => o.id === "A"), "il.2 the answer: the shape split in two satins");
   check(doc().objects.find((o) => o.id === "B")?.name === "B nuovo", "il.2 …and the change made meanwhile stays");
   check(s().past.length === steps + 2 && !splitBusy("A") && pendingWork().length === 0, "il.2 one Undo step for the split (one for the change meanwhile), the work over");
+  check(splitPlansMade() > 0, "il.2 (the plans are counted)");
   check(s().selection.length >= 2 && s().selection.join() === doc().objects.filter((o) => !before.objects.some((b) => b.id === o.id)).map((o) => o.id).join(), "il.2 what the split made selected, as today");
   s().undo();
   check(doc().objects.some((o) => o.id === "A") && satins() === 0 && doc().objects.find((o) => o.id === "B")?.name === "B nuovo", "il.2 one Annulla brings back the shape, the other change stays");
+
+  // --- il.8 through the tool: no plan on the main thread after the answer ---
+  start([rect("A", 0)]);
+  s().select(["A"]);
+  cutAt(10);
+  toolKey("m.split", "Enter");
+  {
+    const n0 = splitPlansMade();
+    await answer();
+    const n1 = splitPlansMade();
+    cutStrokes();
+    drawingTool("m.split")!.hint!();
+    const n2 = splitPlansMade();
+    check(satins() === 2 && n1 - n0 === 1, `il.8 the answer: one plan, the worker's; the edit pass makes none (${n1 - n0})`);
+    check(n2 === n1, `il.8 the group's preview after it makes none (${n2 - n1})`);
+  }
+  // the design changed meanwhile: worked out here
+  start([rect("A", 0), rect("B", 40)]);
+  s().select(["A"]);
+  cutAt(10);
+  toolKey("m.split", "Enter");
+  s().commit((d) => ({ ...d, objects: d.objects.map((o) => (o.id === "B" ? { ...o, name: "B2" } : o)) }));
+  {
+    const n0 = splitPlansMade();
+    await answer();
+    cutStrokes();
+    check(satins() === 2 && splitPlansMade() - n0 > 1, "il.8 the design changed meanwhile: the pass and the preview work it out here, as today");
+  }
 
   // --- il.3 the result thrown away ----------------------------------------------------------------------------------
   // the shape changed
