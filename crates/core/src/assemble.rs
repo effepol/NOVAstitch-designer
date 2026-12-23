@@ -685,6 +685,21 @@ impl Builder<'_> {
         // (an object of a single stitch, a dot, still along the stitches before it: on them, not in a fixed direction)
         let last = |own: bool| -> Vec<Point> { self.out.iter().rev().filter(|s| s.is_stitch()).take_while(|s| !own || s.object == o).take(20).map(|s| s.pos()).collect() };
         let behind = last(true);
+        // NOVAstitch (module 0, B28): a dot whose own stitches all lie within the machine's minimum stitch: the
+        // lock went back and forth on them, four needle drops in the same hole. It goes along the stitches sewn
+        // just before it (the join that brought the needle there), never past a jump or a trim; with none, on
+        // its own stitches as before
+        let min = self.m.min_stitch.max(1e-6);
+        let behind = if behind.iter().all(|q| q.dist(at) < min) {
+            let sewn: Vec<Point> = self.out.iter().rev().take_while(|s| s.is_stitch()).take(20).map(|s| s.pos()).collect();
+            if sewn.iter().any(|q| q.dist(at) >= min) {
+                sewn
+            } else {
+                behind
+            }
+        } else {
+            behind
+        };
         let behind = if behind.iter().any(|q| q.dist(at) > 1e-6) { behind } else { last(false) };
         let behind = if behind.first().is_some_and(|p| p.dist(at) < 1e-6) { behind } else { std::iter::once(at).chain(behind).collect() };
         let l = self.prev_lock;

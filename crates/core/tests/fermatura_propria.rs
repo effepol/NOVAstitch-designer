@@ -62,3 +62,53 @@ fn the_end_lock_of_a_dot_goes_along_the_stitches_before_it() {
     }
 }
 
+
+/// The plan of a line and a dot joined after it (`link`) or not (a trim before the dot).
+fn dot_plan(at: f64, len: f64, joined: bool) -> StitchPlan {
+    let mut line = obj("line", vec![SubPath::polyline(&[pt(-1.4, 6.0), pt(-1.4, 0.0), pt(0.0, 0.0)], false)], StitchParams::Running(RunningParams::default()));
+    if joined {
+        line.link = Some(ObjectLink::Join);
+    }
+    let mut dot = obj("dot", vec![SubPath::polyline(&[pt(at, 0.0), pt(at + len, 0.0)], false)], StitchParams::Running(RunningParams::default()));
+    dot.ties = Ties::End;
+    let mut d = Document::default();
+    d.threads = vec![Thread { id: "a".into(), name: "Red".into(), color: "#c8102e".into(), brand: String::new(), code: String::new(), weight: None }];
+    d.machine.lock_end = LockStyle::HalfStitch;
+    d.objects = vec![line, dot];
+    Engine::new().plan(&d)
+}
+
+fn dot_ties(p: &StitchPlan) -> (Point, Vec<Point>) {
+    let end = p.stitches.iter().filter(|s| s.object == 1 && s.is_stitch() && !s.is(flags::TIE)).map(|s| s.pos()).last().expect("sewn");
+    (end, p.stitches.iter().filter(|s| s.object == 1 && s.is(flags::TIE)).map(|s| s.pos()).collect())
+}
+
+/// NOVAstitch (module 0, B28): a dot joined after a line (its own two stitches 0.03 or 0.2 mm apart, within the
+/// machine's minimum stitch, 0.3 mm) was locked in its own hole: four needle drops in the same place. The lock goes
+/// back along the stitches sewn just before it, the join from the line, 0.5 to 1.5 mm as the half stitch does.
+#[test]
+fn a_dot_is_not_locked_in_its_own_hole() {
+    for len in [0.03, 0.2] {
+        let (end, ties) = dot_ties(&dot_plan(3.0, len, true));
+        assert!(!ties.is_empty(), "{len}: locked");
+        let far = ties.iter().map(|t| t.dist(end)).fold(0.0, f64::max);
+        assert!(far >= 0.5 - 1e-6, "{len}: the lock stays in the dot's hole (farthest {far:.3} mm) {ties:?}");
+        // on the join sewn before it, from (0, 0) to the dot
+        for t in &ties {
+            assert!(t.y.abs() < 1e-6 && t.x <= 3.0 + len + 1e-6 && t.x >= -1e-6, "{len}: lock stitch {t:?} off the stitches");
+        }
+    }
+}
+
+/// A dot after a trim has nothing sewn next to it: its lock stays on its own stitches, never out into the fabric
+/// towards the stitches of the object before the trim.
+#[test]
+fn a_dot_after_a_trim_does_not_lock_towards_the_object_before() {
+    let p = dot_plan(20.0, 0.03, false);
+    assert!(p.stitches.iter().any(|s| s.is(flags::TRIM)), "a trim before the dot");
+    let (_, ties) = dot_ties(&p);
+    assert!(!ties.is_empty(), "locked");
+    for t in &ties {
+        assert!(t.y.abs() < 1e-6 && t.x >= 20.0 - 1e-6 && t.x <= 20.03 + 1e-6, "lock stitch {t:?} out of the dot");
+    }
+}

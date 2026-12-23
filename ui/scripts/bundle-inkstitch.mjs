@@ -23,6 +23,7 @@
 // The outputs are committed; rerun to update. Downloads come from
 // raw.githubusercontent.com at the commits recorded in index.json.
 
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { corelEntries, corelTitle } from "../src/lib/corelPalette.mjs";
 import { chartNsd, gplColours } from "./chart-nsd.mjs";
@@ -34,6 +35,9 @@ const root = path.resolve(here, "../..");
 const pub = path.join(root, "ui/public");
 const INK = "inkstitch/inkstitch";
 const EN = "Matthewenderle/Embroidery-Thread-Palette-Converter";
+// NOVAstitch (module q, 2026-12-23, Architect): a chart that carries the name of a
+// commercial program is not listed; known by its file's name, hashed so as not to write it
+const leftOut = (stem) => createHash("sha256").update(stem).digest("hex").startsWith("b7238f47d017fc12");
 const PX = 25.4 / 96; // Ink/Stitch works in CSS pixels
 
 async function get(url, as = "text") {
@@ -105,7 +109,7 @@ async function palettes(ink, en) {
   });
   // Embroidery Nerds: corel-swatches/*.xml, listed for download (converted in the app)
   fs.rmSync(path.join(dir, "en"), { recursive: true, force: true });
-  const enFiles = en.files.filter((f) => /^corel-swatches\/.*\.xml$/.test(f));
+  const enFiles = en.files.filter((f) => /^corel-swatches\/.*\.xml$/.test(f) && !leftOut(path.basename(f, ".xml")));
   const items = [];
   await pool(enFiles, 8, async (f) => {
     const stem = path.basename(f, ".xml");
