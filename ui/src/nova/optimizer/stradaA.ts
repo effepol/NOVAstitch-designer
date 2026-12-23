@@ -953,20 +953,29 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     return g;
   });
   const satIndex = new Map(sat.map((s, i) => [s.id, i]));
-  /** The piece of outline i whose centre line comes nearest q (ring by ring of cells, then all as before if none). */
-  const segNearIn = (q: Vec2, i: number) => {
-    const g = ptGrid[i], cx = Math.floor(q[0] / CELL), cy = Math.floor(q[1] / CELL);
-    let b = -1, bd = Infinity;
-    for (let r = 0; r < 12; r++) {
-      for (let x = cx - r; x <= cx + r; x++) for (let y = cy - r; y <= cy + r; y++) {
-        if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) !== r) continue;
-        for (const { k, c } of g.get(ck(x, y)) ?? []) { const dd = d2(c, q); if (dd < bd || (dd === bd && k < b)) (bd = dd), (b = k); }
-      }
-      if (b >= 0 && bd <= r * CELL) break;
+  /** Rev 2457 (board B58): the piece of column i q lies on: the piece of the row that passes there. A row joins the points
+   *  of the two rails at the same part of their lengths, and belongs to the piece whose centre line its middle lies on.
+   *  Before, the piece with the nearest vertex: on a column of few nodes a point over the part already sewn was given to
+   *  the part sewn later (nonottimizza: 5.14 mm over the sewing the judge did not see). */
+  const ROW = 0.2;
+  const rowsOf = new Map<number, { a: Vec2; b: Vec2; m: Vec2; r: number; k: number }[]>();
+  const rowPiece = (q: Vec2, i: number): number => {
+    const s = sat[i];
+    if (s.segs.length < 2) return s.segs[0] ?? -1;
+    let rows = rowsOf.get(i);
+    if (!rows) {
+      const lx = plen(s.x), ly = plen(s.y), n = Math.max(1, Math.ceil(Math.max(lx, ly) / ROW));
+      const onLine = (m: Vec2) => { let k = -1, bd = Infinity; for (const g of s.segs) { const d = d2(proj(m, segs[g].pl), m); if (d < bd) (bd = d), (k = g); } return k; };
+      rows = Array.from({ length: n + 1 }, (_, j) => {
+        const a = pointAt(s.x, (lx * j) / n), b = pointAt(s.y, (ly * j) / n), m: Vec2 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        return { a, b, m, r: d2(a, b) / 2, k: onLine(m) };
+      });
+      rowsOf.set(i, rows);
     }
-    return b >= 0 ? b : segNear(q, sat[i].segs);
+    let k = -1, bd = Infinity;
+    for (const w of rows) { if (d2(w.m, q) - w.r >= bd) continue; const d = segDist(q, w.a, w.b); if (d < bd) (bd = d), (k = w.k); }
+    return k;
   };
-  const segNear = (q: Vec2, ids: number[]) => { let b = -1, bd = Infinity; for (const k of ids) for (const c of segs[k].pl) { const dd = d2(c, q); if (dd < bd) (bd = dd), (b = k); } return b; };
   /** Pieces of outline i with a centre-line point within JOINT of q. */
   const jointNear = (q: Vec2, i: number) => {
     const g = ptGrid[i], cx = Math.floor(q[0] / CELL), cy = Math.floor(q[1] / CELL), out: number[] = [];
@@ -990,7 +999,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       for (const i of satAt(q)) {
         const s = sat[i];
         if (!(q[0] >= s.bb[0] && q[0] <= s.bb[2] && q[1] >= s.bb[1] && q[1] <= s.bb[3] && (s.rings ? deepIn(q, s.rings, FILL_MARGIN) : s.tri ? s.tri(q) : inside(q, s.poly)))) continue;
-        const k = s.rings ? s.segs[0] : segNearIn(q, i);
+        const k = s.rings ? s.segs[0] : rowPiece(q, i);
         c.push(k);
         // rev 2222 (strada P): the move goes along this column's rung here
         if (p.along && !s.rings && alongHere(s, a, b, q)) (al ??= new Set()).add(k);
@@ -1015,7 +1024,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       if (!(q[0] >= s.bb[0] - 0.05 && q[0] <= s.bb[2] + 0.05 && q[1] >= s.bb[1] - 0.05 && q[1] <= s.bb[3] + 0.05)) continue;
       if (s.rings) { if (insideRings(q, s.rings) || s.rings.some((r) => nearEdge(q, r))) g.push({ i, k: s.segs[0], joint: [] }); continue; }
       if (!(s.tri ? s.tri(q) : inside(q, s.poly) || nearEdge(q, s.poly))) continue;
-      g.push({ i, k: segNearIn(q, i), joint: JOINT > 0 ? jointNear(q, i) : [] });
+      g.push({ i, k: rowPiece(q, i), joint: JOINT > 0 ? jointNear(q, i) : [] });
     }
     // study rev 2058–2059: in sight over the fill of another colour sewn before, off the thread's own outlines and not
     // under a later thread: i = -2 (nothing to be over: the judge adds these up as one piece within «Cucitura dritta»)
@@ -1416,7 +1425,16 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     }
     return v;
   };
-  for (const c of baseConns) if (!c.trim && !c.cov && c.w > 1e-6) c.vis = openMm(c.pl);
+  // the thread leaves a visit from the rail facing the move, not from its centre (as the judge's exit): the lines that
+  // leave so from either end; the least of them, the judge corrects it up
+  const leaving = (k: number, l: Vec2[]): Vec2[] | null => {
+    const r = (railsAt.get(k) ?? []).filter((x) => !x.col.startsWith("L:")).flatMap((x) => x.r), nx = l.find((q) => d2(q, l[0]) > 0.05);
+    return r.length && nx ? [r.reduce((m, q) => (d2(q, nx) < d2(m, nx) ? q : m)), ...l.slice(1)] : null;
+  };
+  for (const c of baseConns) if (!c.trim && !c.cov && c.w > 1e-6) {
+    const w = [leaving(c.u, c.pl), leaving(c.v, [...c.pl].reverse())].flatMap((l) => (l ? [openMm(l)] : []));
+    c.vis = Math.min(openMm(c.pl), ...w);
+  }
   /** The mm in sight the judge found on a move's real line, when more than its price said (the next round's price). */
   const SEEN = new Map<string, number>();
   const priced = (LATE: Set<string>): Conn[] => baseConns.map((b): Conn => ({ ...b, id: b.id!, ...priceMove(b, LATE, OVER, SEEN) }));
@@ -2140,7 +2158,6 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   // for s (velocità): per round, the try its walk came from and its criterion; where the best was found
   const roundsLog: { round: number; try: number; key: number[]; best: boolean }[] = [];
   const lastLate = new Map<string, number>(), MEM = p.memory ?? 1, STALL = p.stall ?? STALL_BASE;
-  const overEver = new Set<string>();
   for (let r = 0; r < (p.rounds ?? ROUNDS_BASE); r++) {
     const s = solve(LATE);
     all.push(s);
@@ -2158,11 +2175,9 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     for (const k of s.long) lastLate.set(`l:${k}`, r);
     for (const k of s.sparse) lastLate.set(`r:${k}`, r);
     for (const k of s.orderKeys) lastLate.set(`o:${k}`, r);
-    for (const e of s.route) if (e.kind === "overNo") overEver.add(`l:${e.key!}`);
     LATE.clear();
     // rev 2186: the order rule's prices stay for every round after (a broken order is never wanted back)
     for (const [k, at] of lastLate) if (r - at < MEM || k.startsWith("o:")) LATE.add(k);
-    for (const k of overEver) LATE.add(k);
   }
   timing.rounds = rounds;
   timing.solve = Date.now() - t2;

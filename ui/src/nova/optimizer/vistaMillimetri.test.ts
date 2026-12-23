@@ -1,7 +1,8 @@
 // Module r (board B58, rev 2457, human decision-maker): of a move, only the mm nothing covers are in sight. Before, a
 // move with one uncovered point counted in sight whole, the part under a column too, and the search took a worse way.
 // The case «nonottimizza»: three columns that a person sews in one thread, in every order they are drawn in: one trim
-// (the last), no piece over the sewing.
+// (the last), no piece over the sewing. It takes two more: the piece of a column under a point is the one of its row
+// (before, the nearest vertex), and a move found over the sewing in one walk is not forbidden in every walk after.
 
 import { check, done } from "../core/testkit";
 import type { DesignObject, StitchDocument } from "../../types";
