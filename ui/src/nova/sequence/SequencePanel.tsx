@@ -29,6 +29,7 @@ import "./texts";
 import { joinOptimized, optimizedIds, type OptimizedRow } from "../core/optimizedRows";
 import { tellOrderLocked } from "../core/orderLocked";
 import { CommandError } from "../core/commands";
+import { objectName } from "../../lib/objectName"; // NOVAstitch (module m, B11): an object with no name shows its type and number (lib/objectName.ts)
 
 // two lines: grip, eye, lock, place, preview, name; under the name, at the right: stitches,
 // start/end, lock stitches, connection, stop (the panel is narrow: the name keeps its room)
@@ -322,8 +323,10 @@ function RowView({
   lang?: unknown;
   h: Handlers;
 }) {
-  const text = r.first.text?.content?.split("\n")[0] ?? r.first.name;
-  const name = r.split ? r.split.name : r.letter ? t("b.letters.row", { char: r.letter.char || "?", text }) : r.text ? text : r.first.name;
+  // NOVAstitch (module m, B11): an object with no name shows its type and number (lib/objectName.ts)
+  const own = objectName(r.first, n);
+  const text = r.first.text?.content?.split("\n")[0] ?? own;
+  const name = r.split ? r.split.name : r.letter ? t("b.letters.row", { char: r.letter.char || "?", text }) : r.text ? text : own;
   // an object selected on the design: its row lights up and comes into view
   const el = useRef<HTMLDivElement>(null);
   useEffect(() => {
