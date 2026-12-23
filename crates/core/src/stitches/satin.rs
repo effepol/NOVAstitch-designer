@@ -1735,7 +1735,28 @@ fn bisatin_with_ends(en: &Ends, p: &SatinParams, fabric: &crate::model::FabricPr
 /// (rev 2261), without that the one away from E's rail, so the last row is E's. The first stitch at S,
 /// the last at E (along the last row, `end_on_last_row`). `None`: not a bisatin, S in the middle
 /// (`satin_with_ends`), E alone in the middle, neither set, several columns or foam.
-pub fn bisatin_from_head(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::FabricProfile, start: Option<Point>, end: Option<Point>) -> Option<Vec<Run>> {
+/// NOVAstitch (module 0, contract rev 2327, 2331 point 2; B20 group 4): a satin (not a bisatin) with the
+/// user's E alone in the middle: the middle of the head nearest the thread (`near`, the engine's hint; else
+/// the column's start), where the column begins. `None`: E on a head, a bisatin, several columns or foam.
+pub fn head_for_e_alone(paths: &[SubPath], p: &SatinParams, e: Point, near: Option<Point>) -> Option<Point> {
+    if p.bisatin || (p.multi && paths.len() > 1) || p.foam.is_some() {
+        return None;
+    }
+    let geo = satin_geometry(paths, p)?;
+    let c = centre(&geo);
+    let total = c.last()?.1.s;
+    let (_, ea) = nearest(&c, e)?;
+    if total < 2.0 * AT_END || ea.s < AT_END || ea.s > total - AT_END {
+        return None;
+    }
+    let (a, b) = (c.first()?.0, c.last()?.0);
+    Some(match near {
+        Some(h) if h.dist(b) < h.dist(a) => b,
+        _ => a,
+    })
+}
+
+pub fn bisatin_from_head(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::FabricProfile, start: Option<Point>, end: Option<Point>, near: Option<Point>) -> Option<Vec<Run>> {
     if !p.bisatin || (p.multi && paths.len() > 1) || p.foam.is_some() || p.method == SatinMethod::EStitch {
         return None;
     }
@@ -1752,6 +1773,9 @@ pub fn bisatin_from_head(paths: &[SubPath], p: &SatinParams, fabric: &crate::mod
         (Some(a), _) if !on_head(a) => return None,
         (_, Some(e)) if on_head(e) => e < total / 2.0,
         (Some(a), _) => a < total / 2.0,
+        // NOVAstitch (module 0, contract rev 2327, 2331 point 2; B20 group 4): E alone in the middle: X is the
+        // head nearest the thread (the engine's hint), else the column's start
+        (None, Some(_)) => near.map_or(true, |h| h.dist(c.first().map_or(h, |q| q.0)) <= h.dist(c.last().map_or(h, |q| q.0))),
         _ => return None,
     };
     let mut geo = if x_is_start { geo } else { reversed(&geo) };
