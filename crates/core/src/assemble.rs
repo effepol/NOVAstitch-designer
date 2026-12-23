@@ -114,13 +114,13 @@ impl Engine {
         Some(travel_lines(&runs, entry))
     }
 
-    /// NOVAstitch (module 0, B61 cause 7, contract rev 2445 and 2447, with r): where the plan cuts the thread
-    /// inside the object `id` (a trim, a stop or a colour change between two of its own stitches) when the
-    /// thread arrives from `entry`: for each cut the needle's point before it and the next one. `entry` is where
-    /// the object before it ended (its last stitch, before any lock), the point `object_travel` takes too. Nothing
-    /// else is sewn: a way inside the object that only an object sewn after it covers is a cut here. `None`: no
-    /// such object, or hidden.
-    pub fn object_trims(&mut self, doc: &Document, id: &str, entry: Option<Point>) -> Option<Vec<[Point; 2]>> {
+    /// NOVAstitch (module 0, B61 cause 7, contract rev 2443, 2445 and 2447, with r): the object `id` as the plan
+    /// sews it when the thread arrives from `entry`: its first and last points, and its ways from one run to the
+    /// next that are cut or longer than the sew-through length. `entry` is where the object before it ended (its
+    /// last stitch, before any lock, also after a trim or a colour change), the point `object_travel` takes too.
+    /// Nothing else is sewn: a way that only an object sewn after it covers is `cut`, and not `fixed`.
+    /// `None`: no such object, hidden, or nothing sewn.
+    pub fn object_trims(&mut self, doc: &Document, id: &str, entry: Option<Point>) -> Option<ObjectTrims> {
         let i = doc.objects.iter().position(|o| o.id == id && o.visible)?;
         let obj = &doc.objects[i];
         let near = match (obj.start, entry) {
@@ -128,23 +128,47 @@ impl Engine {
             _ => None,
         };
         let runs: Vec<Run> = self.runs_for(obj, doc, near).into_iter().filter(|r| !r.is_empty()).collect();
-        let plan = assemble(doc, &[(i, runs)]);
-        let mut cuts = Vec::new();
-        let mut needle: Option<Point> = None;
-        let mut cut = false;
+        let plan = assemble(doc, &[(i, runs.clone())]);
+        // where the thread lands after each cut of the plan
+        let mut landed: Vec<Point> = Vec::new();
+        let mut cutting = false;
         for s in &plan.stitches {
             if s.flags & (flags::TRIM | flags::STOP | flags::COLOR_CHANGE) != 0 {
-                cut = true;
-            } else if s.flags & flags::COMMANDS == 0 {
-                let q = pt(s.x, s.y);
-                if let (true, Some(p)) = (cut, needle) {
-                    cuts.push([p, q]);
-                }
-                cut = false;
-                needle = Some(q);
+                cutting = true;
+            } else if std::mem::take(&mut cutting) {
+                landed.push(pt(s.x, s.y));
             }
         }
-        Some(cuts)
+        let limit = obj.min_jump.unwrap_or(doc.machine.trim_distance).max(0.0);
+        let command = |r: &Run| r.len() == 1 && r[0].1 & (flags::STOP | flags::COLOR_CHANGE) != 0;
+        let mut landed = landed.into_iter().peekable();
+        let mut out: Option<ObjectTrims> = None;
+        // a stop or a colour change of the object's own phases before the next run
+        let mut phase = false;
+        for run in &runs {
+            if command(run) {
+                phase = true;
+                continue;
+            }
+            let (from_here, to_here) = (run[0].0, run[run.len() - 1].0);
+            match out.as_mut() {
+                None => out = Some(ObjectTrims { first: from_here, last: to_here, gaps: Vec::new() }),
+                Some(t) => {
+                    let gap = t.last.dist(from_here);
+                    let cut = phase || landed.peek().is_some_and(|q| q.dist(from_here) < 1e-6);
+                    if cut {
+                        landed.next();
+                    }
+                    if cut || gap > doc.machine.sew_through {
+                        let fixed = cut && (phase || gap > limit || obj.min_jump.is_some());
+                        t.gaps.push(ObjectGap { from: t.last, to: from_here, cut, fixed });
+                    }
+                    t.last = to_here;
+                }
+            }
+            phase = false;
+        }
+        out
     }
 
     /// NOVAstitch (module 0, B11 cause 3c, with r; B28, B29): the cover of a visit of the column `col_id` from
@@ -439,6 +463,25 @@ fn travel_lines(runs: &[Run], entry: Option<Point>) -> Vec<Vec<Point>> {
         }
     }
     out
+}
+
+/// NOVAstitch (module 0, B61 cause 7, with r): an object's ends and its ways between runs (`Engine::object_trims`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct ObjectTrims {
+    pub first: Point,
+    pub last: Point,
+    pub gaps: Vec<ObjectGap>,
+}
+
+/// A way inside an object, from the last point of a run to the first of the next: whether the plan cuts it with
+/// nothing sewn after the object, and whether it cuts it whatever is sewn after (a stop or a colour change of the
+/// object's own phases, or a way longer than its limit: what covers it does not count).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ObjectGap {
+    pub from: Point,
+    pub to: Point,
+    pub cut: bool,
+    pub fixed: bool,
 }
 
 /// Stitch types that start where they are told (running, satins, fills).
@@ -1484,8 +1527,17 @@ mod trim_tests {
                     inside += usize::from(matches!((a, b), (Some(a), Some(b)) if a.object == 1 && b.object == 1));
                     let _ = s;
                 }
-                let cuts = Engine::new().object_trims(&d, "x", Some(pt(at.0, at.1))).unwrap();
-                assert_eq!(cuts.len(), inside, "gap {gap}, from {at:?}: {cuts:?}");
+                let t = Engine::new().object_trims(&d, "x", Some(pt(at.0, at.1))).unwrap();
+                let cuts: Vec<&ObjectGap> = t.gaps.iter().filter(|g| g.cut).collect();
+                assert_eq!(cuts.len(), inside, "gap {gap}, from {at:?}: {t:?}");
+                assert_eq!([t.first.x, t.first.y], p.links[0].end, "gap {gap}, from {at:?}");
+                assert!(cuts.iter().all(|g| g.fixed == (g.from.dist(g.to) > d.machine.trim_distance)), "{t:?}");
+                // covered by an object sewn after it: only a way within the trim distance is sewn
+                let mut c = d.clone();
+                c.objects.push(line("c", "t", &[(-1.0, 0.0), (25.0 + gap, 0.0)]));
+                let p = Engine::new().plan(&c);
+                let sewn = p.stitches.iter().filter(|s| s.is(flags::TRIM)).count() - 1;
+                assert_eq!(sewn, cuts.iter().filter(|g| g.fixed).count() + p.links.iter().filter(|l| l.kind == ConnectionKind::Trim).count(), "gap {gap}, from {at:?}");
                 if gap == 2.0 {
                     assert_eq!(cuts.len(), usize::from(at.0 > 0.0), "from {at:?}");
                 }
