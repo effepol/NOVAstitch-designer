@@ -84,8 +84,9 @@ function guess(rows: string[][]): Columns {
   const share = (i: number, ok: (s: string) => boolean) => rows.filter((r) => ok(r[i] ?? "")).length / rows.length;
   const out: Columns = {};
   // a code of six digits reads as a colour too: one with # wins, then the last
+  // with letters a–f (a code is often digits only), then the last
   const reads = all.filter((i) => share(i, (s) => !!readColour(s)) > 0.5);
-  const color = reads.filter((i) => share(i, (s) => /^(#|rgb)/i.test(s)) > 0.5).pop() ?? reads.pop();
+  const color = reads.filter((i) => share(i, (s) => /^(#|rgb)/i.test(s)) > 0.5).pop() ?? reads.filter((i) => share(i, (s) => /[a-f]/i.test(s)) > 0.5).pop() ?? reads.pop();
   let used: number[] = [];
   if (color !== undefined) [out.color, used] = [color, [color]];
   else {

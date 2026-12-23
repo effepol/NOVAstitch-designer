@@ -189,6 +189,7 @@ try {
   await page.locator(".chart-menu").getByRole("button", { name: "Crea o modifica una tabella…" }).click();
   await panel.waitFor();
   check((await panel.getByText("Le mie tabelle").count()) > 0, "e da lì si apre il Filati Creator");
+  check((await page.locator(".thread-pop, .chart-menu").count()) === 0, "e i riquadri aperti si chiudono");
   check(errors.length === 0, `nessun errore nella pagina ${errors.join(" | ")}`);
 } catch (e) {
   check(false, String(e).slice(0, 600));

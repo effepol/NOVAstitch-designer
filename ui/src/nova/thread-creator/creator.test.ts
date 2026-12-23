@@ -49,6 +49,7 @@ async function run() {
   check(P('7,"Verde, scuro",#0a5') === "7|Verde, scuro|#00aa55" && P("7,Verde,rgb(1, 2, 3)") === "7|Verde|#010203", "quotes, short colours, rgb()");
   check(P("Rosso\t0147\t#c4161c\nBlu\t0210\t#1e3f8a") === "0147|Rosso|#c4161c 0210|Blu|#1e3f8a", "name first: the column with the digits is the code");
   check(P("123456\tRosso\tc4161c\n234567\tBlu\t1e3f8a") === "123456|Rosso|#c4161c 234567|Blu|#1e3f8a", "six digit codes are not the colour");
+  check(P("ff0000\t100000\tRosso\n00ff00\t100001\tVerde") === "100000|Rosso|#ff0000 100001|Verde|#00ff00" && P("111111\tNero\t222222") === "111111|Nero|#222222", "nor when the colour comes first; digits only on both sides: the last");
   check(P("#c4161c\n#1e3f8a") === "-||#c4161c -||#1e3f8a" && P("0147\t#c4161c") === "0147||#c4161c" && P("Rosso vivo\t#c4161c") === "-|Rosso vivo|#c4161c", "only colours, or one column with them");
   const bad = pasted("1\tUno\t#111111\n\n2\tDue\tnero\n3\tTre\t#333333\n");
   check(bad.colours.length === 2 && bad.skipped.join() === "3", "a line with no colour is left out and said, an empty one is not");
