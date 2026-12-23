@@ -7,7 +7,7 @@ import { engine } from "../../engine/client";
 import { renderPicture } from "../../lib/planImage";
 import { canonical } from "../preset-files/identity";
 import { sampleDoc } from "../varieties/thumbs";
-import type { Patch, VarietyKind } from "../varieties/varieties";
+import { CARVE_SIZE_KEY, type Patch, type VarietyKind } from "../varieties/varieties";
 
 /** To raise when the engine or the drawing change what a picture shows: all are made again. */
 export const PICTURE_VERSION = 1;
@@ -18,11 +18,19 @@ const SPACING = 0.4;
 const COLOR = "#c0392b";
 const FABRIC = "#f3efe6";
 
-export const pictureKey = (kind: VarietyKind, data: Patch): string => `${PICTURE_VERSION}:${kind}:${canonical(data)}`;
+/** A larger carving is drawn at this size (mm), so its motif shows on the sample. */
+const CARVE_AT_MOST = 8;
+/** What the picture shows of a variety. */
+const seen = (data: Patch): Patch => {
+  const size = data[CARVE_SIZE_KEY];
+  return typeof size === "number" && size > CARVE_AT_MOST ? { ...data, [CARVE_SIZE_KEY]: CARVE_AT_MOST } : data;
+};
+
+export const pictureKey = (kind: VarietyKind, data: Patch): string => `${PICTURE_VERSION}:${kind}:${canonical(seen(data))}`;
 
 async function draw(kind: VarietyKind, data: Patch): Promise<Blob> {
   const size = SAMPLE_SIZE[kind];
-  const plan = await engine.exportPlan(sampleDoc(kind, data, { size, spacing: SPACING, color: COLOR }));
+  const plan = await engine.exportPlan(sampleDoc(kind, seen(data), { size, spacing: SPACING, color: COLOR }));
   const c = renderPicture(plan, { kind: "realistic", dpi: (PICTURE_WIDTH / size[0]) * 25.4, margin: 0, background: "fabric", fabricColor: FABRIC });
   return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("picture"))), "image/webp", 0.85));
 }

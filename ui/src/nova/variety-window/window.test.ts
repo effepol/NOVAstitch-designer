@@ -121,6 +121,8 @@ async function run() {
   used("tatami", "preset:gone");
   check(keptNow().starred.length === 0 && !quick(items(tat), "tatami").some((i) => i.key === "preset:gone"), "one no longer there is passed over");
   check(pictureKey("tatami", { offsetPattern: [0, 0.5], carve: undefined }) === pictureKey("tatami", { offsetPattern: [0, 0.5] }) && pictureKey("tatami", { offsetPattern: [0, 0.5] }) !== pictureKey("tatami", { offsetPattern: [0, 0.4] }), "a picture is kept under what it shows");
+  const carved = (carveSize: number) => pictureKey("tatami", { carve: "waves", carveSize });
+  check(carved(40) === carved(8) && carved(6) !== carved(8), "a large carving is drawn smaller, so its motif shows");
 
   // ---- trying
   const plan = (n: string) => ({ n }) as unknown as PlanData;
