@@ -57,7 +57,7 @@ const it = both("it");
 const itOne = one();
 check(it.includes("Realistica") && it.includes("Semplice") && itOne.includes("Risoluzione"), "me.4 in Italian: Realistica, Semplice, Risoluzione");
 check(!/>(Realistic|Simple|Resolution)</.test(it + itOne) && !it.includes("A white background"), "me.4 in Italian: no English words");
-check(it.includes(`title="${t("filum.finestre.white_background")}"`), "me.4 the white background's hint through t()");
+check(it.includes(`title="${t("core.export.whiteBackground")}"`), "me.4 the white background's hint through t()");
 const en = both("en");
 check(en.includes("Realistic") && en.includes("Simple") && one().includes("Resolution") && en.includes("A white background"), "me.4 in English as before");
 setLanguage("it");
