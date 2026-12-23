@@ -82,11 +82,12 @@ void (async () => {
   confirms.length = 0;
   const steps = s().past.length;
 
-  // o.2: a piece of Ottimizza moved, first to the end and then to the start
+  // o.2: a piece of Ottimizza moved twice, each time where it is not: to the end (one before, when the optimizer
+  // already sews it last), then to the start (place 2, when it sews it first), whatever order Ottimizza chose
   const order = ids(opt);
   const p = order.find(piece)!;
-  for (const place of [order.length, 1]) {
-    if (order.indexOf(p) === place - 1) continue;
+  const pAt = order.indexOf(p) + 1;
+  for (const place of [pAt === order.length ? order.length - 1 : order.length, pAt === 1 ? 2 : 1]) {
     r = await call("set_order", { ids: [p], place });
     check(blocked(r) && s().doc === opt && s().past.length === steps && confirms.length === 0 && designOptimized(s().doc), `o.2 the piece ${p} to place ${place}: refused «optimized», the design as it was, no step, no window (${why(r)})`);
   }
