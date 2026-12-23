@@ -342,9 +342,6 @@ export interface RouteItem {
   /** Rev 2166–2168: a 3D piece («line») that ends at the head it was entered from: the sparse satin back over it to
    *  the other head follows it (a copy «-rzN», span.sparse). */
   back?: boolean;
-  /** Rev 2366 point 1 (rz13.5): a sparse satin's last stitch as the engine sews it (sparseAsSewn), where the way on
-   *  starts; else line[1]. */
-  end?: Vec2;
 }
 
 export interface Route {
@@ -556,7 +553,7 @@ export function translate(doc: StitchDocument, R: Route, centres: Centres = cent
       if (k < 0) { unplaced.push(i); return; }
       gapTo(l[0]);
       steps.push({ type: "sparse", k, from: l[0], to: l[l.length - 1], items: [i] });
-      pos = it.end ?? l[l.length - 1];
+      pos = l[l.length - 1];
       return;
     }
     if (it.kind === "fill") {
