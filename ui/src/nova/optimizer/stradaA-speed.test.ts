@@ -119,11 +119,15 @@ const cases: { name: string; satins: DesignObject[]; fills?: DesignObject[]; joi
 // 20.58 mm on, 1 trim, no piece over not allowed), a different walk among the equal ones; the others stay
 const BEFORE: Record<string, string | { off: string; on: string }> = {
   L: "4747e7a3:2349",
-  knot: "6d1ca0f2:12062",
-  ring: "480f66cf:11526",
-  fillhub: "b6e5f8ca:2634",
+  // cause 6 of the judge-metro test (23/12): the moves of a candidate carry the line the judge walks (walkedLine:
+  // the exit from visitStarts end, the entry where the engine enters the column), so knot, ring, fillhub and comb have
+  // new fingerprints. Without the moves' lines (a, b, line) the fingerprints are the same before and after: the same
+  // route and numbers (knot ee4c228e:5707, ring 0bcca55e:4789, fillhub d16e555b:1341, comb f98d5fed:16178 / 24fb8a8b:16063)
+  knot: "6d577472:12062",
+  ring: "d8041ec9:11530",
+  fillhub: "4ee46254:2634",
   barbell: "21ed60f8:9708",
-  comb: { off: "0070fc82:31665", on: "96640681:31390" },
+  comb: { off: "2c2f22e6:31803", on: "74506619:31538" },
 };
 
 const print = (globalThis as unknown as { process?: { env: Record<string, string | undefined> } }).process?.env.STRADA_A_FP;
