@@ -753,6 +753,8 @@ impl Builder<'_> {
             let p = self.pos.unwrap_or(p);
             // a colour change cuts the thread itself (the machine trims there;
             // Ink/Stitch writes no trim before it): no trim of our own
+            // (NOVAstitch, contract rev 2462, decided: the cut is the machine's at every colour change; only one at
+            // an appliqué, where the machine may just stop, gets our trim when the way is far: rev 2460, in `run`)
             if !color_change {
                 self.out.push(Stitch::new(p, flags::TRIM, o));
             }
