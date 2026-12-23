@@ -636,6 +636,9 @@ struct Builder<'a> {
     /// and those of the object sewn before (its tie-off is its own).
     lock: LockOverride,
     prev_lock: LockOverride,
+    /// NOVAstitch (contract rev 2398): the current object, and the one sewn last, is a satin.
+    satin: bool,
+    prev_satin: bool,
     /// The object the last stitches belong to (its tie-off is its own).
     last_obj: u32,
     /// The current object's minimum stitch and jump (mm), and the jump
@@ -704,6 +707,8 @@ impl Builder<'_> {
         let behind = if behind.first().is_some_and(|p| p.dist(at) < 1e-6) { behind } else { std::iter::once(at).chain(behind).collect() };
         let l = self.prev_lock;
         let (style, scale, length) = (l.end.unwrap_or(self.m.lock_end), l.end_scale.unwrap_or(self.m.lock_scale), l.end_length.unwrap_or(self.general_lock_length()));
+        // NOVAstitch (module 0, B36, contract rev 2398): on a satin a shape lock no longer than the column is wide
+        let scale = if self.prev_satin { crate::locks::scale_in_column(style, &behind, scale) } else { scale };
         for p in crate::locks::lock_points(style, &behind, scale, length, true) {
             self.out.push(Stitch::new(p, flags::TIE, o));
             // a shape lock (arrow, star…) ends away from the lock point:
@@ -720,6 +725,7 @@ impl Builder<'_> {
         let ahead: Vec<Point> = run.iter().take(20).map(|x| x.0).collect();
         let l = self.lock;
         let (style, scale, length) = (l.start.unwrap_or(self.m.lock_start), l.start_scale.unwrap_or(self.m.lock_scale), l.start_length.unwrap_or(self.general_lock_length()));
+        let scale = if self.satin { crate::locks::scale_in_column(style, &ahead, scale) } else { scale };
         for p in crate::locks::lock_points(style, &ahead, scale, length, false) {
             if self.out.last().is_some_and(|s| s.pos().dist(p) < 1e-6) {
                 continue;
@@ -929,6 +935,7 @@ impl Builder<'_> {
         self.last_min_jump_set = self.min_jump_set;
         self.prev_ties = self.ties;
         self.prev_lock = self.lock;
+        self.prev_satin = self.satin;
     }
 }
 
@@ -988,6 +995,8 @@ fn assemble_basted(doc: &Document, items: &[(usize, Vec<Run>)], prefix: &[Run], 
         prev_ties: Ties::Both,
         lock: LockOverride::default(),
         prev_lock: LockOverride::default(),
+        satin: false,
+        prev_satin: false,
         last_obj: u32::MAX,
         min_stitch: doc.machine.min_stitch,
         min_jump: doc.machine.trim_distance,
@@ -1064,6 +1073,7 @@ fn assemble_basted(doc: &Document, items: &[(usize, Vec<Run>)], prefix: &[Run], 
         }
         b.ties = object_ties(obj);
         b.lock = obj.lock.unwrap_or_default();
+        b.satin = matches!(obj.stitch, StitchParams::Satin(_));
         b.min_stitch = obj.min_stitch.unwrap_or(doc.machine.min_stitch).max(0.0);
         b.min_jump = obj.min_jump.unwrap_or(doc.machine.trim_distance).max(0.0);
         b.min_jump_set = obj.min_jump.is_some();

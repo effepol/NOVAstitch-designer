@@ -104,6 +104,33 @@ fn along(path: &[Point], d: f64) -> Point {
 /// general setting (the machine section, its base and the presets). An object's own lock is sewn as written.
 pub const MAX_BACK_FORTH: f64 = 1.0;
 
+/// NOVAstitch (module 0, B36, contract rev 2398, chosen by the Signor Poletti): the scale (%) a shape lock is sewn with
+/// on a satin: the written one, or less when the shape is longer than the column is wide there. The width is
+/// the column's stitch at the lock point, `path[0]` → `path[1]`, with the needle points a long stitch is split
+/// at. Never more than the written scale; the file keeps it. Not a shape lock: the scale as it is.
+pub fn scale_in_column(style: LockStyle, path: &[Point], scale_pct: f64) -> f64 {
+    let Some(d) = shape(style) else { return scale_pct };
+    let pts = end_points(d);
+    let Some(&origin) = path.first() else { return scale_pct };
+    let mut ahead = path.iter().copied().skip_while(|q| q.dist(origin) < 1e-6);
+    let Some(first) = ahead.next() else { return scale_pct };
+    let across = (first - origin).unit();
+    let mut width = first.dist(origin);
+    for q in ahead {
+        // still the same stitch: farther along the same line
+        let v = q - origin;
+        let far = v.dot(across);
+        if far <= width || (v - across * far).length() > 0.05 {
+            break;
+        }
+        width = far;
+    }
+    let (m0, m1) = (pts[pts.len() - 2], pts[pts.len() - 1]);
+    let mark = (m1 - m0).unit();
+    let (lo, hi) = pts[..pts.len() - 2].iter().map(|q| (*q - m0).dot(mark)).fold((0.0_f64, 0.0_f64), |(a, b), u| (a.min(u), b.max(u)));
+    scale_pct.min(100.0 * width / (hi - lo).max(1e-9))
+}
+
 /// The lock stitches at `path[0]` (see the module docs), without the lock
 /// point itself where the path already holds it.
 pub fn lock_points(style: LockStyle, path: &[Point], scale_pct: f64, length_mm: f64, end: bool) -> Vec<Point> {
@@ -193,6 +220,33 @@ mod tests {
         let small = lock_points(LockStyle::Cross, &[pt(0.0, 0.0), pt(5.0, 0.0)], 100.0, 0.7, false);
         let reach = |v: &Vec<Point>| v.iter().map(|q| q.length()).fold(0.0, f64::max);
         assert!((reach(&big) / reach(&small) - 2.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn a_shape_lock_is_no_longer_than_the_column_is_wide() {
+        // NOVAstitch (module 0, B36, contract rev 2398)
+        let shapes = [LockStyle::Arrow, LockStyle::Bowtie, LockStyle::Cross, LockStyle::Star, LockStyle::Simple, LockStyle::Triangle, LockStyle::Zigzag];
+        let column = |w: f64| vec![pt(0.0, 0.0), pt(w, 0.0), pt(0.0, 0.4), pt(w, 0.4)];
+        let across = |style, path: &[Point], scale: f64| {
+            let p = lock_points(style, path, scale_in_column(style, path, scale), 0.7, true);
+            let (lo, hi) = p.iter().fold((0.0_f64, 0.0_f64), |(a, b), q| (a.min(q.x), b.max(q.x)));
+            hi - lo
+        };
+        for style in shapes {
+            // a column 0.8 mm wide: the shape across it, at 100% and at 300%
+            for scale in [100.0, 300.0] {
+                let a = across(style, &column(0.8), scale);
+                assert!(a <= 0.8 + 1e-6, "{style:?} {scale}%: {a:.2} mm across a column of 0.8");
+            }
+            // wide enough: as written, never larger
+            assert_eq!(scale_in_column(style, &column(4.0), 100.0), 100.0, "{style:?}");
+            assert_eq!(scale_in_column(style, &column(4.0), 30.0), 30.0, "{style:?}");
+        }
+        // a long stitch split in three: the whole width counts
+        let split = [pt(0.0, 0.0), pt(1.0, 0.0), pt(2.0, 0.0), pt(3.0, 0.0), pt(0.0, 0.4)];
+        assert_eq!(scale_in_column(LockStyle::Zigzag, &split, 100.0), 100.0);
+        // the back and forth and the half stitch have no scale
+        assert_eq!(scale_in_column(LockStyle::HalfStitch, &column(0.8), 100.0), 100.0);
     }
 
     #[test]
