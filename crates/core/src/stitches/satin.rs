@@ -108,8 +108,24 @@ pub fn satin_geometry(paths: &[SubPath], p: &SatinParams) -> Option<SatinGeometr
         }
         if !p.guides.is_empty() {
             // direction guides: they cut both rails, the stitches turn evenly between them
-            let (c0, c1) = (cumulative_lengths(&r0), cumulative_lengths(&r1));
-            let cuts = guide_cuts(&p.guides, &r0, &c0, &r1, &c1, p.width.max(0.1) * 2.0);
+            let (mut c0, mut c1) = (cumulative_lengths(&r0), cumulative_lengths(&r1));
+            let mut cuts = guide_cuts(&p.guides, &r0, &c0, &r1, &c1, p.width.max(0.1) * 2.0);
+            // NOVAstitch (module 0, B37): on a closed line a slanted guide across the point where the line closes
+            // cuts one rail just after its start and the other just before its end; that section took a sliver of
+            // one rail and the whole other one, stitches across the whole shape. The rings start again at that guide
+            if usable[0].closed {
+                let (l0, l1) = (*c0.last().unwrap_or(&0.0), *c1.last().unwrap_or(&0.0));
+                let across = |&(d0, d1): &(f64, f64)| l0 > 0.0 && l1 > 0.0 && (d0 / l0 - d1 / l1).abs() > 0.5;
+                if let Some(&(d0, d1)) = cuts.iter().find(|c| across(c)) {
+                    r0 = ring_restart(&r0, &c0, d0);
+                    r1 = ring_restart(&r1, &c1, d1);
+                    (c0, c1) = (cumulative_lengths(&r0), cumulative_lengths(&r1));
+                    cuts = guide_cuts(&p.guides, &r0, &c0, &r1, &c1, p.width.max(0.1) * 2.0);
+                    // the guide is now at both ends; another across the start (two guides there) is left out
+                    let (l0, l1) = (*c0.last().unwrap_or(&0.0), *c1.last().unwrap_or(&0.0));
+                    cuts.retain(|&(a, b)| (a / l0 - b / l1).abs() <= 0.5);
+                }
+            }
             if !cuts.is_empty() {
                 return Some(SatinGeometry { sections: sections_from_cuts(&r0, &c0, &r1, &c1, cuts, false) });
             }
@@ -184,6 +200,14 @@ pub fn satin_geometry(paths: &[SubPath], p: &SatinParams) -> Option<SatinGeometr
         }
     }
     Some(SatinGeometry { sections: sections_from_cuts(&r0, &c0, &r1, &c1, cuts, p.reverse) })
+}
+
+/// NOVAstitch (module 0, B37): a closed ring (last point = first) started again at arc position `d`.
+fn ring_restart(r: &[Point], c: &[f64], d: f64) -> Vec<Point> {
+    let l = *c.last().unwrap_or(&0.0);
+    let mut out = substring(r, c, d, l);
+    out.extend(substring(r, c, 0.0, d).into_iter().skip(1));
+    out
 }
 
 /// Rails split at the cuts (arc positions on both rails), in rail order.

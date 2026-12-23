@@ -131,9 +131,9 @@ try {
 
   // l'elenco «Varietà» dell'oggetto, nel pannello di destra
   await store((m) => m.useStore.getState().set({ selection: ["tatami"] }));
-  const list = page.locator("[data-q-mine]").first();
+  const list = page.locator("[data-q-variety]").first();
   await list.scrollIntoViewIfNeeded();
-  check((await list.getByRole("option", { name: "Onda mia" }).getAttribute("aria-selected")) === "true" && (await list.locator("[data-q-create]").isVisible()), "nell'elenco dell'oggetto, riconosciuta, con «Crea varietà»");
+  check((await list.locator("[data-q-now]").innerText()) === "Onda mia" && (await list.locator("[data-q-create]").isVisible()), "nell'elenco dell'oggetto, riconosciuta, con «Crea varietà»");
   await shot("6-elenco-oggetto");
 
   await tab("Disegna").click();

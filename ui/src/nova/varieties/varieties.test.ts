@@ -22,6 +22,7 @@ import { parsePreset } from "../presets/preset";
 import { setPresetList } from "../presets/registry";
 import { openUserFolder, reloadVarieties, setSources, type FolderOpener } from "./load";
 import { installVarieties } from "./install";
+import { itemsFor } from "../variety-window/items";
 import { SET_COMMAND, VarietyFields } from "./Panel";
 import { thumbnail, thumbnailCount } from "./thumbs";
 import {
@@ -222,7 +223,8 @@ const legacy = Object.fromEntries(readdirSync(libDir).filter((f) => f.endsWith("
   const keysEn = Object.keys(en).sort();
   check(JSON.stringify(keysIt) === JSON.stringify(keysEn) && keysIt.every((k) => k.startsWith("n.")), "n.16 le stesse chiavi n.* in it.json ed en.json");
   check(keysIt.every((k) => (it as Record<string, string>)[k].trim() && (en as Record<string, string>)[k].trim()), "n.16 nessun testo vuoto");
-  const src = readdirSync(here).filter((f) => f.endsWith(".tsx") || (f.endsWith(".ts") && !f.endsWith(".test.ts"))).map((f) => readFileSync(path.join(here, f), "utf8")).join("\n");
+  // NOVAstitch (module q, 23/12, Architect, B25): the window of the varieties too
+  const src = [here, path.join(here, "../variety-window")].flatMap((dir) => readdirSync(dir).filter((f) => f.endsWith(".tsx") || (f.endsWith(".ts") && !f.endsWith(".test.ts"))).map((f) => readFileSync(path.join(dir, f), "utf8"))).join("\n");
   const used = [...src.matchAll(/data-nova-anchor="([^"]+)"/g)].map((m) => m[1]);
   check(used.length > 0 && used.every((a) => a.startsWith("n.") && a in anchors), `n.16 ogni ancora n.* è in anchors.json (${used.join(", ")})`);
   check(Object.keys(anchors).every((a) => used.includes(a)), "n.16 ogni ancora di anchors.json è usata");
@@ -235,8 +237,8 @@ const legacy = Object.fromEntries(readdirSync(libDir).filter((f) => f.endsWith("
     const tat = renderToStaticMarkup(createElement(VarietyFields, { ...props, o: get("t"), targets: ["t"] }));
     const sat = renderToStaticMarkup(createElement(VarietyFields, { ...props, o: get("s"), targets: ["s"] }));
     const cat = lang === "it" ? it : en;
-    check(tat.includes(cat["n.title"]) && tat.includes(cat["n.normal"]) && tat.includes(lang === "it" ? "Lungo-corto" : "Long-short") && tat.includes(cat["n.random"]) && !tat.includes(cat["n.bisatin"]), `n.16 pannello tatami in ${lang}: Varietà, Normale, Lungo-corto, Casuale`);
-    check(sat.includes(cat["n.bisatin"]) && /aria-selected="true"[^>]*>.*?/.test(sat), `n.16 pannello satin in ${lang}: Bisatin, la voce in uso evidenziata`);
+    check(tat.includes(cat["n.title"]) && tat.includes(`>${cat["n.normal"]}</b>`) && itemsFor(get("t"), lang).some((i) => i.name === (lang === "it" ? "Lungo-corto" : "Long-short")) && tat.includes(cat["n.random"]) && !tat.includes(cat["n.bisatin"]), `n.16 pannello tatami in ${lang}: Varietà, Normale, Lungo-corto, Casuale`);
+    check(sat.includes(cat["n.bisatin"]) && itemsFor(get("s"), lang).filter((i) => i.on).some((i) => sat.includes(`>${i.name}</b>`)), `n.16 pannello satin in ${lang}: Bisatin, la voce in uso evidenziata`);
   }
 
   offN();
