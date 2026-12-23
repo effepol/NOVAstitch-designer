@@ -1,0 +1,25 @@
+{
+"version": 1, "content": "presets", "name": "Preset: filati Simthread Glow In The Dark 15 Colors", "threads": [], "objects": [],
+"nova": {"schemaVersion":1,"app":{"name":"NOVAstitch Designer","version":"0.7.0-ottimizza.2"}},
+"presets": [{"type": "threadChart", "id": "app.novastitch.designer.threads.simthread-glow-in-the-dark-15-colors", "rev": 1, "name": "Simthread Glow In The Dark 15 Colors",
+"author": "Ink/Stitch authors",
+"license": {"spdx":"GPL-3.0-or-later"},
+"origin": "https://github.com/inkstitch/inkstitch/tree/d22526223c2296044d9dd6145cc78de3bb0d5c75/palettes",
+"data": {"brand": "Simthread", "series": "Glow In The Dark 15 Colors", "threads": [
+{"name":"N. Yellow n/a","color":"#e5e41d","code":"88.08,-18.93,83.81"},
+{"name":"Blue n/a","color":"#97bcd1","code":"74.37,-7.77,-14.35"},
+{"name":"N. Green n/a","color":"#b6d76d","code":"81.69,-27.66,48.46"},
+{"name":"Orange n/a","color":"#e27047","code":"59.96,41.53,42.77"},
+{"name":"Purple n/a","color":"#a7a2c0","code":"67.89,7.9,-15.0"},
+{"name":"Gold n/a","color":"#e9c553","code":"80.61,0.21,60.1"},
+{"name":"Pink n/a","color":"#f7bcb9","code":"81.47,20.51,9.79"},
+{"name":"Rose n/a","color":"#f6a8c6","code":"77.04,32.78,-3.92"},
+{"name":"White n/a","color":"#e0dfec","code":"89.15,2.85,-6.36"},
+{"name":"Raw White n/a","color":"#e2e2d5","code":"89.51,-1.89,6.05"},
+{"name":"Yellow n/a","color":"#dce2a0","code":"87.93,-12.42,31.77"},
+{"name":"Green n/a","color":"#c7d795","code":"83.51,-16.2,31.13"},
+{"name":"Red n/a","color":"#cd4f6a","code":"51.4,51.89,11.02"},
+{"name":"L. Blue n/a","color":"#a6d6d4","code":"82.39,-16.18,-4.05"},
+{"name":"Grey n/a","color":"#afb2b3","code":"72.52,-1.03,-0.72"}
+]}}]
+}

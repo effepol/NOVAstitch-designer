@@ -15,7 +15,7 @@
 //   node ui/scripts/bundle-cotona.mjs
 //
 // Needs Ghostscript (gswin64c / gs, or GS=<path>) and ImageMagick (magick).
-// Writes ui/public/palettes/madeira/Cotona-{50,30,80}.gpl and adds them to
+// Writes ui/public/palettes/madeira/Cotona-{50,30,80}.nsd and adds them to
 // ui/public/palettes/index.json.
 
 import { execFileSync } from "node:child_process";
@@ -23,6 +23,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { chartNsd } from "./chart-nsd.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const pub = path.resolve(here, "../public/palettes");
@@ -188,21 +189,16 @@ console.log(`cards agree: median ΔE ${checks[checks.length >> 1].toFixed(2)}, 9
 
 // --- charts
 fs.mkdirSync(path.join(pub, "madeira"), { recursive: true });
-const gpl = (name, list) =>
-  [
-    "GIMP Palette",
-    `Name: ${name}`,
-    "Columns: 4",
-    "# Sampled from Madeira's Cotona colour cards (Madeira; Madeira USA / Quilting Thread)",
-    "# RGB Value\tColor Name Number",
-    ...list.map((e) => `${e.rgb.map((v) => String(v).padStart(3)).join(" ")}\t${e.name}${e.multi ? " Multicolour" : ""} ${e.code}`),
-  ].join("\n") + "\n";
 const charts = [
   { id: "madeira/Cotona-50", name: "Madeira Cotona 50", list: entries },
   { id: "madeira/Cotona-30", name: "Madeira Cotona 30", list: entries.filter((e) => e.no30) },
   { id: "madeira/Cotona-80", name: "Madeira Cotona 80", list: entries.filter((e) => e.no80) },
 ];
-for (const c of charts) fs.writeFileSync(path.join(pub, `${c.id}.gpl`), gpl(c.name, c.list));
+// NOVAstitch (module q): written as presets
+for (const c of charts) {
+  const colours = c.list.map((e) => ({ rgb: e.rgb, name: `${e.name}${e.multi ? " Multicolour" : ""}`, code: e.code }));
+  fs.writeFileSync(path.join(pub, `${c.id}.nsd`), chartNsd({ name: c.name, brand: "Madeira", source: "madeira" }, CARDS.madeira, colours));
+}
 
 // --- index
 const indexFile = path.join(pub, "index.json");
@@ -213,4 +209,4 @@ index.charts.push(...charts.map((c) => ({ id: c.id, name: c.name, brand: "Madeir
 index.charts.sort((a, b) => a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name) || a.source.localeCompare(b.source));
 fs.writeFileSync(indexFile, JSON.stringify(index, null, 1) + "\n");
 fs.rmSync(work, { recursive: true, force: true });
-console.log(`→ ${charts.map((c) => `${c.id}.gpl (${c.list.length})`).join(", ")}`);
+console.log(`→ ${charts.map((c) => `${c.id}.nsd (${c.list.length})`).join(", ")}`);

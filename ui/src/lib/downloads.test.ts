@@ -61,7 +61,7 @@ check(chartPack.items.length === 163 && chartPack.items.every((i) => charts.some
 const leftOut = "b7238f47d017fc12"; // the chart's file name, hashed
 const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 check(![...charts, ...chartPack.items].some((c) => hash(c.id.replace("en/", "")).startsWith(leftOut)), "the chart named after a commercial program is in neither list");
-check(charts.filter((c) => !c.download).every((c) => existsSync(path.join(pub, "palettes", `${c.id}.gpl`))), "every bundled chart has its file");
+check(charts.filter((c) => !c.download).every((c) => existsSync(path.join(pub, "palettes", `${c.id}.nsd`))), "every bundled chart has its file");
 
 // --- chart conversion (the same code the build used for the bundled charts)
 const xml = `<?xml version="1.0"?><palette guid="x" name="Madeira - Polyneon &amp; Co">
