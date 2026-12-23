@@ -336,6 +336,10 @@ fn visit_last(doc: &Document, obj: &Object, entry: Option<Point>) -> Option<Poin
 pub fn visit_end(doc: &Document, id: &str, entry: Option<Point>, exit: Option<Point>) -> Option<Point> {
     use crate::stitches::satin;
     let obj = doc.objects.iter().find(|o| o.id == id)?;
+    // NOVAstitch (module 0, B11 cause 3b, with r): a sparse copy ends on its own last point (rev 2117)
+    if let Some((_, last)) = sparse_ends(doc, obj) {
+        return Some(last);
+    }
     let (StitchParams::Satin(p), Some(sp)) = (&obj.stitch, &obj.span) else { return None };
     if sp.sparse {
         return None;
@@ -400,6 +404,11 @@ fn sewn_profile(doc: &Document, obj: &Object) -> crate::model::FabricProfile {
 /// false with the user's S or E, which the engine never turns.
 pub fn visit_ends(doc: &Document, id: &str) -> Option<crate::stitches::satin::VisitEnds> {
     let obj = doc.objects.iter().find(|o| o.id == id)?;
+    // NOVAstitch (module 0, B11 cause 3b, with r): a sparse copy is sewn as it is, whatever the thread: its
+    // first and last points (it does not turn, rev 2117)
+    if let Some((first, last)) = sparse_ends(doc, obj) {
+        return Some(crate::stitches::satin::VisitEnds { as_is: first, turned: first, can_turn: false, last_as_is: Some(last), last_turned: Some(last) });
+    }
     let (StitchParams::Satin(p), Some(sp)) = (&obj.stitch, &obj.span) else { return None };
     if sp.sparse {
         return None;
@@ -407,6 +416,17 @@ pub fn visit_ends(doc: &Document, id: &str) -> Option<crate::stitches::satin::Vi
     let mut ends = crate::stitches::satin::visit_ends(&obj.paths, p, &sewn_profile(doc, obj), Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay)?;
     ends.can_turn &= obj.start.is_none() && obj.end.is_none();
     Some(ends)
+}
+
+/// NOVAstitch (module 0, B11 cause 3b, with r): the first and last points of a sparse copy (`span.sparse`)
+/// as the plan sews it (it reads neither entry nor exit: `generate_linked`). `None`: not a sparse copy, or
+/// nothing sewn.
+fn sparse_ends(doc: &Document, obj: &Object) -> Option<(Point, Point)> {
+    obj.span.as_ref().filter(|sp| sp.sparse)?;
+    let runs = stitches::generate(obj, &sewn_profile(doc, obj));
+    let first = runs.iter().find_map(|r| r.first())?.0;
+    let last = runs.iter().rev().find_map(|r| r.last())?.0;
+    Some((first, last))
 }
 
 /// The knockdown's thread: its colour, else the fabric's (a light neutral).
