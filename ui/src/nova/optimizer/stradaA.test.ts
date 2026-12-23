@@ -117,8 +117,14 @@ const trimsOf = (d: StitchDocument) => Array.from(planOf(d).flags).filter((f) =>
   const k1 = out.doc.objects.findIndex((o) => o.id === "F1"), k2 = out.doc.objects.findIndex((o) => o.id === "F2");
   const between = out.doc.objects.slice(Math.min(k1, k2), Math.max(k1, k2) + 1);
   check(Math.abs(k1 - k2) <= 2 && between.slice(0, -1).every((o) => !o.trimAfter), `1922: no trim between the two fills (${between.map((o) => o.id).join(" ")})`);
-  const inner = fills.filter((o) => o.start || o.end);
-  check(inner.length >= 1 && inner.every((o) => [o.start, o.end].filter(Boolean).every((q) => q![0] > 0.29 && q![0] < 20.71 && q![1] > 0.29 && q![1] < 9.71)), `1922: S and E inside the outline (${inner.map((o) => `${o.id} ${JSON.stringify(o.start)} ${JSON.stringify(o.end)}`).join("; ")})`);
+  // the passage's ends (the first fill's E, the second's S): inside the outline as before; rev 2440: the first fill's S,
+  // next to the trim from the column, on the outline itself (the engine takes it, rule 1922)
+  const [fa, fb] = (k1 < k2 ? ["F1", "F2"] : ["F2", "F1"]).map((id) => fills.find((o) => o.id === id)!);
+  const inside = (q?: readonly number[] | null) => !!q && q[0] > 0.29 && q[0] < 20.71 && q[1] > 0.29 && q[1] < 9.71;
+  const at = (o: DesignObject) => `${o.id} [${o.start}] [${o.end}]`;
+  check(inside(fa.end) && inside(fb.start), `1922: S and E inside the outline where the passage goes (${at(fa)}; ${at(fb)})`);
+  const x0 = fa.id === "F1" ? 0 : 11, s = fa.start;
+  check(!!s && Math.abs(Math.min(s[0] - x0, x0 + 10 - s[0], s[1], 10 - s[1])) < 1e-6, `2440: S on the outline next to the trim (${at(fa)})`);
   check(trimsOf(out.doc) < before, `1922: fewer trims than as drawn (${before} → ${trimsOf(out.doc)})`);
 }
 

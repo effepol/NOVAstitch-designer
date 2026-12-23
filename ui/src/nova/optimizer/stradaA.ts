@@ -1175,7 +1175,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   }
   // the fills: from every node up to TRIM from the outline (or inside it) a move to the hub, entering FILL_SE inside;
   // the way across under the fill is priced as from the entry to the hub's middle (`inner`, covered: the fill is sewn
-  // after it or there); farther, a trim. Between two fills up to TRIM apart, a move between their nearest points
+  // after it or there); farther, a trim, from the outline itself (rev 2440: no passage to hide, and the engine takes S
+  // and E there, rule 1922). Between two fills up to TRIM apart, a move between their nearest points
   for (const f of hubs) {
     for (let j = 0; j < N; j++) {
       if (isHub(j)) continue;
@@ -1185,7 +1186,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       { let bd = Infinity; for (const x of (railsAt.get(j) ?? []).filter((y) => !y.col.startsWith("L:"))) for (const r of x.r) { const dd0 = d2(r, entryOf(r, f.rings)); if (dd0 < bd) (bd = dd0), (q = r); } }
       const b = entryOf(q, f.rings), dd = d2(q, b), inner = d2(b, nodes[f.h].p);
       if (dd <= TRIM) { const qc = nodes[j].p, bc = entryOf(qc, f.rings); baseConns.push({ u: f.h, v: j, w: dd, key: `f${f.h}-${j}`, pl: [bc, qc], cov: d2(bc, qc) < 1e-6 ? null : covers(bc, qc), inner }); }
-      else if (nodes[j].junction) baseConns.push({ u: f.h, v: j, w: dd, key: `f${f.h}-${j}t`, pl: [b, nodes[j].p], cov: null, trim: true, inner });
+      else if (nodes[j].junction) baseConns.push({ u: f.h, v: j, w: dd, key: `f${f.h}-${j}t`, pl: [ringNear(q, f.rings).p, nodes[j].p], cov: null, trim: true, inner });
     }
   }
   for (let x = 0; x < hubs.length; x++) for (let y = x + 1; y < hubs.length; y++) {
@@ -1195,7 +1196,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     for (const r of F.rings) for (const q of r) { const n = ringNear(q, H.rings); if (n.d < bd) (bd = n.d), (pa = q), (pb = n.p); }
     for (const r of H.rings) for (const q of r) { const n = ringNear(q, F.rings); if (n.d < bd) (bd = n.d), (pb = q), (pa = n.p); }
     const a = entryOf(pb, F.rings), b = entryOf(pa, H.rings), dd = d2(a, b), inner = d2(a, nodes[F.h].p) + d2(b, nodes[H.h].p);
-    baseConns.push({ u: F.h, v: H.h, w: dd, key: `f${F.h}-f${H.h}${dd > TRIM ? "t" : ""}`, pl: [a, b], cov: dd > TRIM || dd < 1e-6 ? null : covers(a, b), trim: dd > TRIM, inner });
+    baseConns.push({ u: F.h, v: H.h, w: dd, key: `f${F.h}-f${H.h}${dd > TRIM ? "t" : ""}`, pl: dd > TRIM ? [pa, pb] : [a, b], cov: dd > TRIM || dd < 1e-6 ? null : covers(a, b), trim: dd > TRIM, inner });
   }
   // study rev 2058–2059: the rings. From every node up to TRIM from a ring's nearest vertex a move to its hub (that
   // vertex the hub's end of it), farther a trim from the column ends; between two rings a move for every pair of
@@ -2241,12 +2242,13 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       }
       return [((): RouteItem => {
       if (e.e.kind === "satin" && e.e.fill) {
-        // the fill, sewn whole: entering where the move before ends, leaving where the move after starts; no S (E) of
-        // ours after (before) a trim or at the design's ends (PERCORSI-DI-CUCITURA §4): the engine's own there
+        // the fill, sewn whole: entering where the move before ends, leaving where the move after starts, a trim too (rev
+        // 2440: left to the engine there, the thread went from a far corner to another, 32 mm for two fills 3 mm apart);
+        // no S (E) of ours only at the route's ends: the engine's own there
         const prev = b.route[i - 1], next = b.route[i + 1];
         const S = prev ? prev.line[prev.line.length - 1] : next ? lineOf(i + 1)[0] : e.line[0];
         const E = next ? lineOf(i + 1)[0] : S;
-        return { kind: "fill", id: e.col, line: [S, E], free: [!prev || prev.kind === "trim", !next || next.kind === "trim"], w: 0 };
+        return { kind: "fill", id: e.col, line: [S, E], free: [!prev, !next], w: 0 };
       }
       return {
         kind: (e.kind === "satin" ? "satin" : e.kind === "covered" ? "covered" : e.kind === "trim" ? "trim" : "sight") as RouteItem["kind"],
