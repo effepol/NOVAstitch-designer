@@ -93,7 +93,9 @@ const P = { rounds: 3, tries: 4 };
     const v = JSON.parse(visitStarts(dj, o.id, ex, en)) as VisitStarts | null;
     if (!v?.end) return;
     n++;
-    const j = mine.findIndex((i) => d2(at(i), v.end!) < 0.05);
+    // the last stitch at `end`: the zigzag can pass the same needle point before (#469 route, v17: end, one more cover
+    // stitch, end again, then out)
+    const j = mine.findLastIndex((i) => d2(at(i), v.end!) < 0.05);
     const rest = j < 0 ? null : mine.slice(j + 1).map(at);
     if (!rest || rest.some((q) => onLine(q, v.end!, ex) > 0.05)) why.push(`${o.id}: end (${v.end.map((x) => x.toFixed(2))})${j < 0 ? " not sewn" : ", stitches after it off the way out"}`);
   });
