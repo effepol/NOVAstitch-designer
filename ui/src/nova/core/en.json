@@ -209,5 +209,7 @@
   "core.raster.card": "Trace an image",
   "core.raster.cardHint": "Add a reference image to trace with the tools.",
   "core.object.kind": "Object",
-  "core.export.whiteBackground": "A white background"
+  "core.export.whiteBackground": "A white background",
+  "core.short.title": "Piece shorter than the minimum stitch",
+  "core.short.detail": "“{name}” is {mm} mm long, less than the machine’s minimum stitch ({min} mm): the machine sews it in one hole, often with a trim, a jump and a lock of its own. Join it to the piece next to it or remove it; in a lettering, laying it out again is enough."
 }

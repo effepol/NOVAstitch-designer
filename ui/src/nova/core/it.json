@@ -209,5 +209,7 @@
   "core.raster.card": "Ricalca un'immagine",
   "core.raster.cardHint": "Aggiungi un'immagine di riferimento da ricalcare con gli strumenti.",
   "core.object.kind": "Oggetto",
-  "core.export.whiteBackground": "Uno sfondo bianco"
+  "core.export.whiteBackground": "Uno sfondo bianco",
+  "core.short.title": "Pezzo più corto del punto minimo",
+  "core.short.detail": "«{name}» è lungo {mm} mm, meno del punto minimo della macchina ({min} mm): la macchina lo cuce in un solo buco, e spesso con un rasafilo, un salto e una fermatura tutti per lui. Unisci il pezzo a quello vicino o toglilo; in una scritta basta ricomporla."
 }

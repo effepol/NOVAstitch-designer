@@ -262,10 +262,13 @@ function sewnSatins(objs: DesignObject[], S: Vec2, E: Vec2, tag: string): Design
   type Entry = { run: Vec2[]; jump?: boolean } | { o: DesignObject };
   const seq: Entry[] = [];
   let run: Vec2[] = [];
-  const flush = (keep: boolean) => {
+  // NOVAstitch (module 0, B41–B42, rev 2418–2419): a run shorter than 0.3 mm is left out, the first and the last of
+  // the letter too (they were kept: S 0.02–0.06 mm from a column's corner made an object of its own, sewn after a
+  // trim and a jump with its own lock, four needle drops in one hole); the letter starts on the column's corner
+  const flush = (_keep: boolean) => {
     const pts = run.filter((q, i) => i === 0 || len(sub(q, run[i - 1])) > 1e-6);
     run = [];
-    if (pts.length < 2 || (!keep && pts.slice(1).reduce((l, q, i) => l + len(sub(q, pts[i])), 0) < 0.3)) return;
+    if (pts.length < 2 || pts.slice(1).reduce((l, q, i) => l + len(sub(q, pts[i])), 0) < 0.3) return;
     seq.push({ run: pts });
   };
   for (const st of steps) {
