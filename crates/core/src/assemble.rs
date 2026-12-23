@@ -98,6 +98,22 @@ impl Engine {
         r
     }
 
+    /// NOVAstitch (module 0, B11 cause 4, with r): the travel the plan lays inside the object `id` (one the
+    /// route did not write: a frozen fill, a locked object) for the thread arriving at `entry`, as the metro
+    /// reads travel (planMeasure `isTravel`): each stretch of steps into points flagged TRAVEL, as polylines;
+    /// the step from `entry` into a first point flagged TRAVEL too. The object begins where the plan begins
+    /// it after an object that ended at `entry` (the start hint on the half-millimetre grid, `plan`). Empty:
+    /// none. `None`: no such object, or hidden.
+    pub fn object_travel(&mut self, doc: &Document, id: &str, entry: Option<Point>) -> Option<Vec<Vec<Point>>> {
+        let obj = doc.objects.iter().find(|o| o.id == id && o.visible)?;
+        let near = match (obj.start, entry) {
+            (None, Some(p)) if starts_near(&obj.stitch) => Some(pt((p.x * 2.0).round() / 2.0, (p.y * 2.0).round() / 2.0)),
+            _ => None,
+        };
+        let runs: Vec<Run> = self.runs_for(obj, doc, near).into_iter().filter(|r| !r.is_empty()).collect();
+        Some(travel_lines(&runs, entry))
+    }
+
     /// Runs of one object as drawn (without design options).
     pub fn object_runs(&mut self, doc: &Document, index: usize) -> Vec<Run> {
         let obj = &doc.objects[index];
@@ -316,10 +332,14 @@ fn visit_last(doc: &Document, obj: &Object, entry: Option<Point>) -> Option<Poin
 /// sews it for the thread arriving at `entry` and leaving for `exit` (each `None`: no join there), as
 /// `stitches::generate_linked` does: begun on the rail the thread comes from (`satin_span_entered`), then
 /// ended on its last row towards the exit (`end_on_last_row`). The step from there to `exit` is the
-/// plan's connection. `None`: not a satin visit, sparse, or nothing sewn.
+/// plan's connection. A sparse copy: its own last point. `None`: not a satin visit, or nothing sewn.
 pub fn visit_end(doc: &Document, id: &str, entry: Option<Point>, exit: Option<Point>) -> Option<Point> {
     use crate::stitches::satin;
     let obj = doc.objects.iter().find(|o| o.id == id)?;
+    // NOVAstitch (module 0, B11 cause 3b, with r): a sparse copy ends on its own last point (rev 2117)
+    if let Some((_, last)) = sparse_ends(doc, obj) {
+        return Some(last);
+    }
     let (StitchParams::Satin(p), Some(sp)) = (&obj.stitch, &obj.span) else { return None };
     if sp.sparse {
         return None;
@@ -332,6 +352,33 @@ pub fn visit_end(doc: &Document, id: &str, entry: Option<Point>, exit: Option<Po
         satin::end_on_last_row(&mut run, e, p);
     }
     run.last().map(|q| q.0)
+}
+
+/// NOVAstitch (module 0, B11 causes 4 and 5): the travel of an object's runs as the metro reads it: each
+/// stretch of steps into points flagged TRAVEL (the first point of the first run from `entry`; a later run
+/// begins after a connection of the plan, not travel), as polylines.
+fn travel_lines(runs: &[Run], entry: Option<Point>) -> Vec<Vec<Point>> {
+    let mut out: Vec<Vec<Point>> = Vec::new();
+    for (k, run) in runs.iter().enumerate() {
+        let mut prev = if k == 0 { entry } else { None };
+        let mut open = false;
+        for &(q, f) in run {
+            match (f & crate::plan::flags::TRAVEL != 0, prev) {
+                (true, Some(a)) if a.dist(q) > 1e-9 => {
+                    if open {
+                        out.last_mut().expect("an open stretch").push(q);
+                    } else {
+                        out.push(vec![a, q]);
+                        open = true;
+                    }
+                }
+                (true, _) => {}
+                (false, _) => open = false,
+            }
+            prev = Some(q);
+        }
+    }
+    out
 }
 
 /// Stitch types that start where they are told (running, satins, fills).
@@ -352,11 +399,16 @@ fn sewn_profile(doc: &Document, obj: &Object) -> crate::model::FabricProfile {
 }
 
 /// NOVAstitch (module 0, contract rev 2326 point c, with r): the ends of the visit `id` as it is sewn
-/// (`satin::visit_ends`), for r's judge (wasm `visitStarts`). `None`: no such object, not a satin
-/// visit, a sparse copy (`span.sparse`, sewn by its own rules), or nothing sewn. `can_turn` is also
+/// (`satin::visit_ends`), for r's judge (wasm `visitStarts`); a sparse copy (`span.sparse`, sewn by its own
+/// rules): its first and last points, not turned. `None`: no such object, not a satin visit, or nothing sewn. `can_turn` is also
 /// false with the user's S or E, which the engine never turns.
 pub fn visit_ends(doc: &Document, id: &str) -> Option<crate::stitches::satin::VisitEnds> {
     let obj = doc.objects.iter().find(|o| o.id == id)?;
+    // NOVAstitch (module 0, B11 cause 3b, with r): a sparse copy is sewn as it is, whatever the thread: its
+    // first and last points (it does not turn, rev 2117)
+    if let Some((first, last)) = sparse_ends(doc, obj) {
+        return Some(crate::stitches::satin::VisitEnds { as_is: first, turned: first, can_turn: false, last_as_is: Some(last), last_turned: Some(last) });
+    }
     let (StitchParams::Satin(p), Some(sp)) = (&obj.stitch, &obj.span) else { return None };
     if sp.sparse {
         return None;
@@ -364,6 +416,17 @@ pub fn visit_ends(doc: &Document, id: &str) -> Option<crate::stitches::satin::Vi
     let mut ends = crate::stitches::satin::visit_ends(&obj.paths, p, &sewn_profile(doc, obj), Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay)?;
     ends.can_turn &= obj.start.is_none() && obj.end.is_none();
     Some(ends)
+}
+
+/// NOVAstitch (module 0, B11 cause 3b, with r): the first and last points of a sparse copy (`span.sparse`)
+/// as the plan sews it (it reads neither entry nor exit: `generate_linked`). `None`: not a sparse copy, or
+/// nothing sewn.
+fn sparse_ends(doc: &Document, obj: &Object) -> Option<(Point, Point)> {
+    obj.span.as_ref().filter(|sp| sp.sparse)?;
+    let runs = stitches::generate(obj, &sewn_profile(doc, obj));
+    let first = runs.iter().find_map(|r| r.first())?.0;
+    let last = runs.iter().rev().find_map(|r| r.last())?.0;
+    Some((first, last))
 }
 
 /// The knockdown's thread: its colour, else the fabric's (a light neutral).
@@ -589,7 +652,13 @@ impl Builder<'_> {
         if !matches!(self.prev_ties, Ties::Both | Ties::End) {
             return;
         }
-        let behind: Vec<Point> = self.out.iter().rev().filter(|s| s.is_stitch()).take(20).map(|s| s.pos()).collect();
+        // NOVAstitch (module 0, B16, B24–B26): along the object's own last stitches only (Filum took the last 20
+        // of the plan, whatever their object: on an object shorter than the lock, a satin serif of a letter, the
+        // half stitch went out along the stitch of the object before it, up to 1.4 mm out of the column)
+        // (an object of a single stitch, a dot, still along the stitches before it: on them, not in a fixed direction)
+        let last = |own: bool| -> Vec<Point> { self.out.iter().rev().filter(|s| s.is_stitch()).take_while(|s| !own || s.object == o).take(20).map(|s| s.pos()).collect() };
+        let behind = last(true);
+        let behind = if behind.iter().any(|q| q.dist(at) > 1e-6) { behind } else { last(false) };
         let behind = if behind.first().is_some_and(|p| p.dist(at) < 1e-6) { behind } else { std::iter::once(at).chain(behind).collect() };
         let l = self.prev_lock;
         let (style, scale, length) = (l.end.unwrap_or(self.m.lock_end), l.end_scale.unwrap_or(self.m.lock_scale), l.end_length.unwrap_or(self.general_lock_length()));

@@ -41,6 +41,7 @@ const good: Preset[] = [
   preset("variety", { type: "fill", carve: "waves", carveSize: 9 }),
   preset("variety", { type: "satin", splitLengthPattern: [4, 2], splitOffsetPattern: [0, 0.3] }),
   preset("variety", { type: "satin", splitLengthRange: [2.5, 4.5], splitOffsetRange: [0, 1] }),
+  preset("threadChart", { brand: "B", series: "S", threads: [{ name: "Red", color: "#C00000", code: "0012", lab: [40.5, 60, 50] }, { name: "Ecru", color: "#ece2c6" }] }),
 ];
 for (const p of good) check(valid(p) && usable(checkPreset(p)) && !checkPreset(p).length, `q.1 right for the schema and the check: ${JSON.stringify(p.data)}`);
 
@@ -49,6 +50,7 @@ const BAD: unknown[] = [undefined, null, "", "x", "rect", "oval", "cap", "waves"
 const FIELDS: Record<string, string[]> = {
   hoop: ["name", "width", "height", "shape", "cornerRadius", "outer", "kind", "brand", "code", "zones"],
   variety: ["type", "lengthPattern", "offsetPattern", "lengthRange", "offsetRange", "maxStitchLength", "carve", "carveSize", "splitLengthPattern", "splitOffsetPattern", "splitLengthRange", "splitOffsetRange", "rowSpacing"],
+  threadChart: ["brand", "series", "threads", "weight"],
 };
 const ENVELOPE = ["type", "id", "rev", "name", "names", "description", "author", "year", "license", "origin", "data"];
 let tried = 0;
@@ -79,6 +81,9 @@ for (const p of good) {
       for (const k2 of fields.slice(i + 1)) for (const v2 of BAD) both({ ...p, data: { ...p.data, [k]: v, [k2]: v2 } });
     }
 }
+// a chart's colour, every field spoiled
+for (const k of ["name", "color", "code", "lab", "weight"]) for (const v of [...BAD, "#c00000", "#c0000", "#c0000g", "c00000", " #c00000", [1, 2, 3], [1, 2, "3"], [1, 2, 3, 4]]) both(preset("threadChart", { brand: "B", threads: [{ name: "Red", color: "#c00000", [k]: v }] }));
+for (const v of BAD) both(preset("threadChart", { brand: "B", threads: [{ name: "Red", color: "#c00000" }, v] }));
 check(tried > 100000 && refusedBySchema > 1000, `q.2 ${tried} presets through the schema and the check (${refusedBySchema} refused by the schema)`);
 check(!loose.length, `q.2 nothing the schema refuses is accepted (${loose.length}) ${loose.slice(0, 3).join(" ")}`);
 check(!strict.length, `q.2 the check refuses more only for the program's own limits (${ownRules} of them, ${strict.length} others) ${strict.slice(0, 3).join(" ")}`);

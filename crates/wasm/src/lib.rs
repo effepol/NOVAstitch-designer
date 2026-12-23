@@ -94,6 +94,17 @@ impl StitchEngine {
         serde_json::to_string(&filum_core::stitches::satin::satin_centre_of(&doc, id)).map_err(err)
     }
 
+    /// NOVAstitch (module 0, B11 cause 4, with r): the travel the plan lays inside the object `id` (one the
+    /// route did not write) for the thread arriving at `entry` ([x, y], optional), as the metro reads travel:
+    /// JSON `{ travel: [[x, y], …][] }`, `[]` none; `null`: no such object, or hidden.
+    #[wasm_bindgen(js_name = objectTravel)]
+    pub fn object_travel(&mut self, doc_json: &str, id: &str, entry: Option<Box<[f64]>>) -> Result<String, JsValue> {
+        let doc = self.doc(doc_json)?;
+        let entry = entry.as_ref().filter(|v| v.len() == 2).map(|v| filum_core::geom::pt(v[0], v[1]));
+        let out = self.engine.object_travel(&doc, id, entry).map(|t| serde_json::json!({ "travel": t.iter().map(|l| l.iter().map(|q| [q.x, q.y]).collect::<Vec<_>>()).collect::<Vec<_>>() }));
+        serde_json::to_string(&out).map_err(err)
+    }
+
     /// Apply a thread list (one entry per colour block) to the design's
     /// colours: JSON `{ document, report }`.
     #[wasm_bindgen(js_name = applyThreadList)]
@@ -222,8 +233,9 @@ pub fn boolean_shapes(doc_json: &str, ids_json: &str, op: &str) -> Result<String
 /// NOVAstitch (module 0, contract rev 2326 point c, with r): where the visit `id` begins and ends, as it
 /// is sewn and turned, and whether the engine may turn it (`assemble::visit_ends`): one definition for
 /// the engine and r's judge. JSON: `{ asIs, turned, canTurn, lastAsIs, lastTurned }` (points `[x, y]`,
-/// the last ones `null` when there is no stitch of the cover), or `null`: not a satin visit, a sparse
-/// copy, or nothing sewn. The engine turns a visit when `canTurn` and the thread arrives within
+/// the last ones `null` when there is no stitch of the cover), or `null`: not a satin visit, or nothing
+/// sewn. NOVAstitch (module 0, B11 cause 3b): a sparse copy (`span.sparse`) too: its first and last points
+/// as the plan sews it (`asIs` = `turned`, `lastAsIs` = `lastTurned` = `end`, `canTurn` false). The engine turns a visit when `canTurn` and the thread arrives within
 /// `entryTurn` (0.25) of the distance between `asIs` and `turned`, nearer `turned`, and `lastTurned` is not
 /// farther from where the thread goes next than `lastAsIs`.
 /// `exit`, `entry` ([x, y], each optional): where the thread goes next and where it comes from; `end` is

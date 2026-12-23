@@ -8,6 +8,7 @@ import { t } from "./texts";
 import { getLanguage } from "../core/i18n";
 import { decimal } from "../core/numbers";
 import { NET_KEYS, netChanges, type NetSide, type NetVerdict } from "./maiPeggio";
+import { keepAbsent } from "../../lib/docCheck";
 
 export interface StradaAReport {
   /** On the engine's plan, measured with b's metro: the design as it was and strada A's. */
@@ -51,7 +52,8 @@ export function optimizeDesignAInWorker(
         progress?.(m.progress);
         return;
       }
-      if (m.ok) resolve({ doc: m.doc, report: m.report });
+      // NOVAstitch (module m, B14): the fields absent in the file stay absent (lib/docCheck.ts keepAbsent)
+      if (m.ok) resolve({ doc: keepAbsent(doc, m.doc), report: m.report });
       else reject(new Error(m.error));
     };
     w.onerror = (e) => reject(new Error(e.message || "strada A: the worker stopped"));
