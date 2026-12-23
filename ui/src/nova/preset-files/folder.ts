@@ -45,6 +45,12 @@ export class PresetRefused extends Error {
   }
 }
 
+/** A preset to put in; `instead`: one of the person's that goes away for it. */
+export interface Change {
+  preset: Preset;
+  instead?: string;
+}
+
 export interface PresetFolder {
   /** The presets this program can use, by file name. */
   list(type?: string): Preset[];
@@ -57,6 +63,8 @@ export interface PresetFolder {
   save(p: Preset): Promise<Preset>;
   /** Put in a preset as it comes from a file, its revision kept. */
   install(p: Preset): Promise<Preset>;
+  /** Put in many, the folder read again once at the end. One that fails does not stop the others; `failed` says why, in words. */
+  installAll(changes: readonly Change[]): Promise<{ installed: Preset[]; failed: string[] }>;
   /** Whoever calls has asked the person first. Returns whether it was there. */
   remove(id: string): Promise<boolean>;
   /** Read the folder again. */
@@ -153,29 +161,49 @@ export async function openPresetFolder(store: PresetStore, basePresets: () => re
     }
   };
 
+  /** Writes one, and `entries` with it; the folder is not read again here. */
+  const write = async (p: Preset, keepRev: boolean, instead?: string): Promise<Preset> => {
+    const base = basePresets();
+    if (!usable(checkPreset(p, opts()))) throw new PresetRefused("wrong", String(p?.name ?? ""));
+    if (base.some((b) => b.id === p.id)) throw new PresetRefused("base", p.name);
+    if (base.some((b) => sameName(b, p))) throw new PresetRefused("baseName", p.name);
+    const had = entries.find((e) => e.preset.id === p.id);
+    if (entries.some((e) => e !== had && e.preset.id !== instead && sameName(e.preset, p))) throw new PresetRefused("name", p.name);
+    if (!had) {
+      const file = await freeFile(p.name);
+      await writeAtomic(ops, file, docBytes(presetDoc([p])));
+      const findings = checkPreset(p, opts());
+      entries = [...entries, { preset: p, findings, usable: usable(findings), file }];
+      return p;
+    }
+    const f = await fresh(had);
+    const now = f.entries.find((e) => e.preset.id === p.id)!.preset;
+    if (canonical({ ...now, rev: 0 }) === canonical({ ...p, rev: 0 }) && (!keepRev || now.rev === p.rev)) return now;
+    const next = keepRev ? p : { ...p, rev: Math.max(now.rev, p.rev) + 1 };
+    let done = false; // an id met twice in the file: the first is the one read
+    const list = rawList(f).map((x) => (!done && x?.id === p.id ? ((done = true), next) : x));
+    await writeAtomic(ops, had.file, docBytes(withPresets(f.doc, list)));
+    entries = entries.map((e) => (e === had ? { ...e, preset: next } : e));
+    return next;
+  };
+
   const put = (p: Preset, keepRev: boolean) =>
     inTurn(async () => {
-      const base = basePresets();
-      if (!usable(checkPreset(p, opts()))) throw new PresetRefused("wrong", String(p?.name ?? ""));
-      if (base.some((b) => b.id === p.id)) throw new PresetRefused("base", p.name);
-      if (base.some((b) => sameName(b, p))) throw new PresetRefused("baseName", p.name);
-      const had = entries.find((e) => e.preset.id === p.id);
-      if (entries.some((e) => e !== had && sameName(e.preset, p))) throw new PresetRefused("name", p.name);
-      if (!had) {
-        await writeAtomic(ops, await freeFile(p.name), docBytes(presetDoc([p])));
-        await load();
-        return p;
-      }
-      const f = await fresh(had);
-      const now = f.entries.find((e) => e.preset.id === p.id)!.preset;
-      if (canonical({ ...now, rev: 0 }) === canonical({ ...p, rev: 0 }) && (!keepRev || now.rev === p.rev)) return now;
-      const next = keepRev ? p : { ...p, rev: Math.max(now.rev, p.rev) + 1 };
-      let done = false; // an id met twice in the file: the first is the one read
-      const list = rawList(f).map((x) => (!done && x?.id === p.id ? ((done = true), next) : x));
-      await writeAtomic(ops, had.file, docBytes(withPresets(f.doc, list)));
-      await load();
-      return next;
+      const was = entries;
+      const out = await write(p, keepRev);
+      if (entries !== was) await load();
+      return out;
     });
+
+  const erase = async (e: FolderEntry): Promise<void> => {
+    const id = e.preset.id;
+    const f = await fresh(e);
+    const at = rawList(f).findIndex((x) => x?.id === id); // the one read: another with its id stays
+    const rest = rawList(f).filter((_, i) => i !== at);
+    if (rest.length) await writeAtomic(ops, e.file, docBytes(withPresets(f.doc, rest)));
+    else await store.remove(e.file);
+    entries = entries.filter((x) => x !== e);
+  };
 
   await load();
   return {
@@ -185,15 +213,29 @@ export async function openPresetFolder(store: PresetStore, basePresets: () => re
     get: (id) => entries.find((e) => e.usable && e.preset.id === id)?.preset,
     save: (p) => put(p, false),
     install: (p) => put(p, true),
+    installAll: (changes) =>
+      inTurn(async () => {
+        const installed: Preset[] = [];
+        const failed: string[] = [];
+        for (const { preset, instead } of changes) {
+          try {
+            // the new one is on the disk before the old one goes
+            const p = await write(preset, true, instead);
+            const old = instead === undefined ? undefined : entries.find((e) => e.preset.id === instead);
+            if (old) await erase(old);
+            installed.push(p);
+          } catch (e) {
+            failed.push(e instanceof PresetRefused ? e.message : `${preset.name}: ${(e as Error)?.message ?? e}`);
+          }
+        }
+        await load();
+        return { installed, failed };
+      }),
     remove: (id) =>
       inTurn(async () => {
         const e = entries.find((x) => x.preset.id === id);
         if (!e) return false;
-        const f = await fresh(e);
-        const at = rawList(f).findIndex((x) => x?.id === id); // the one read: another with its id stays
-        const rest = rawList(f).filter((_, i) => i !== at);
-        if (rest.length) await writeAtomic(ops, e.file, docBytes(withPresets(f.doc, rest)));
-        else await store.remove(e.file);
+        await erase(e);
         await load();
         return true;
       }),

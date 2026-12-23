@@ -14,6 +14,7 @@ import {
   deltaLabel,
   inkOn,
   installPalette,
+  isPresetChart,
   loadChart,
   MY_CHART,
   ownedKey,
@@ -200,7 +201,8 @@ function ChartMenu({ anchor, value, none, onPick, onClose }: { anchor: HTMLEleme
                     title={t("filum.finestre.remove_this_installed_chart")}
                     onClick={(e) => {
                       e.stopPropagation();
-                      removeInstalledChart(c.id);
+                      // NOVAstitch (module q): a preset's file is deleted, so it asks
+                      if (!isPresetChart(c.id) || confirm(nt("q.c.delete.ask", { name: c.name }))) removeInstalledChart(c.id);
                     }}
                   >
                     <Trash2 size={12} />
