@@ -275,13 +275,16 @@ export function applyVariety(doc: StitchDocument, { ids, patch }: SetParams): St
   return touched ? { ...doc, objects } : doc;
 }
 
-/** The variety the stitch has: «Normale», a library id, or null (values of its own, not in the library). */
+/** The variety the stitch sews: «Normale», a library id, or null: values of its own, not in the library, or «Casuale», which
+ *  wins in the engine over the variety the object may still hold (m's note on #504, B11). */
 export function varietyInUse(st: StitchParams, kind: VarietyKind, all: Variety[] = varietyList(kind)): string | null {
   const s = st as unknown as Record<string, unknown>;
   const [lk, ok] = PATTERN_KEYS[kind];
   // a carving decides the needle points: it is the choice in use (files with `carve` open with it chosen)
   const carving = kind === "tatami" ? carvingOf(st) : null;
   if (carving) return carveId(carving);
+  // NOVAstitch (module q, data, Architect): what is sewn is chance, not an entry of the list
+  if (randomOn(st, kind)) return null;
   if (s[lk] === undefined && s[ok] === undefined) return NORMAL_ID;
   const hit = all.find((v) => v.type === kind && same(v.values[lk], s[lk]) && same(v.values[ok], s[ok]) && (!(LENGTH_KEY in v.values) || same(v.values[LENGTH_KEY], s[LENGTH_KEY])));
   return hit ? hit.id : null;

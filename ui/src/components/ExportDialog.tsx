@@ -18,6 +18,7 @@ import { FLAG, type ExportOptions, type FormatInfo, type MachineColorInfo, type 
 import { Dialog, fmtTime, Num } from "./ui";
 import { FrameButtons, MachineOptions } from "./MachineOptions";
 import { NovaSlot } from "../nova/core/Slot";
+import { cornerExportChecks } from "../nova/frame-creator/issues";
 import { cutterOf, DEFAULT_CUT_OVER, uncutTrims } from "../lib/cuts";
 import { safeSetItem } from "../lib/storage";
 
@@ -167,6 +168,8 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
         for (let i = 0; i < flags.length; i++) if (!(flags[i] & (FLAG.COLOR_CHANGE | FLAG.TRIM | FLAG.STOP | FLAG.END)) && !inHoop(doc.hoop, coords[2 * i], coords[2 * i + 1], 0.5)) return true;
         return false;
       })()));
+  // NOVAstitch (module q, B10): the hoop's rounded corners, by the rule of the Issues list
+  const corners = useMemo(() => cornerExportChecks(doc, plan), [doc, plan]);
   const fileName = cleanFileName(name, machineFormat ? machine.fileNames : undefined);
   const distinct = useMemo(() => new Set((colours ?? []).map((c) => `${c.color}|${c.code}|${c.brand}`)).size, [colours]);
   // the plan as it goes into the file (long stitches split at the machine's
@@ -231,6 +234,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
           }
         : undefined,
   });
+  if (machineFormat && copies === 1) checks.push(...corners);
   // colours the machine screen shows quite differently (the order is right)
   const far = (colours ?? []).filter((c) => c.shown && !c.exact && (c.deltaE ?? 0) > 10).length;
   if (far && checkFmt === "pes")
