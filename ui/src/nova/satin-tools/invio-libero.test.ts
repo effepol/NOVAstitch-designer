@@ -421,7 +421,8 @@ void (async () => {
         offFmt = registerProjectFormat(fmt);
       }
     }],
-    ["Export (lib/actions exportDesign)", () => exportDesign("dst")],
+    // the engine does not answer here: the message is at the start, before it (not awaited)
+    ["Export (lib/actions exportDesign)", () => (void exportDesign("dst"), Promise.resolve())],
     ["Export ZIP", () => exportZip(["filum"], {}, PICTURE_SETTINGS, "prova")],
   ] as [string, () => Promise<unknown>][]) {
     clearToasts();

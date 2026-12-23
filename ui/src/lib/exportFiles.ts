@@ -71,6 +71,7 @@ export async function targetBytes(doc: StitchDocument, th: string, opts: ExportO
  *  NOVAstitch: a machine file once written sends file.exported {path, format} (module l's work sheet beside it);
  *  `machine` comes from the export dialog, `save` is replaced only in tests. */
 export async function exportTarget(th: string, opts: ExportOptions, pics: PictureSettings, name: string, machine = false, save: typeof saveFile = saveFile) {
+  warnPendingWork(); // NOVAstitch (module m, B40, rev 2462)
   const s = useStore.getState();
   const file = targetFileName(th, name, false);
   try {
@@ -78,7 +79,6 @@ export async function exportTarget(th: string, opts: ExportOptions, pics: Pictur
     const ext = targetExtension(th);
     const path = await save(file, bytes, [{ name: ext.toUpperCase(), extensions: [ext] }]);
     if (path) s.toast(t("filum.messaggi.exported_file", { file }), "success");
-    if (path) warnPendingWork(); // NOVAstitch (module m, B40, rev 2462)
     if (path && machine) emit("file.exported", { path, format: th });
   } catch (e) {
     s.toast(t("filum.messaggi.export_failed_message", { message: (e as Error).message }), "error");
@@ -87,6 +87,7 @@ export async function exportTarget(th: string, opts: ExportOptions, pics: Pictur
 
 /** Ink/Stitch ZIP export: every chosen target in one archive. */
 export async function exportZip(targets: string[], opts: ExportOptions, pics: PictureSettings, name: string) {
+  warnPendingWork(); // NOVAstitch (module m, B40, rev 2462)
   const s = useStore.getState();
   if (!targets.length) return s.toast(t("filum.messaggi.no_file_formats_selected"), "error");
   try {
@@ -94,7 +95,6 @@ export async function exportZip(targets: string[], opts: ExportOptions, pics: Pi
     for (const t of targets) entries.push({ name: targetFileName(t, name, true), bytes: await targetBytes(s.doc, t, opts, pics) });
     const path = await saveFile(`${name}.zip`, zip(entries), [{ name: coreT("core.files.zip"), extensions: ["zip"] }]);
     if (path) s.toast(tn("filum.messaggi.exported_zip_n_files", entries.length, { name }), "success");
-    if (path) warnPendingWork(); // NOVAstitch (module m, B40, rev 2462)
   } catch (e) {
     s.toast(t("filum.messaggi.export_failed_message", { message: (e as Error).message }), "error");
   }

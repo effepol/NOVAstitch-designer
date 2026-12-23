@@ -15,7 +15,7 @@ import { composedFabricDefaults } from "./nova/core/objectDefaults";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { isTauri } from "./lib/platform";
 import { installBridge } from "./nova/core/bridge";
-import { closeQuestion } from "./nova/core/pendingWork"; // NOVAstitch (module m, B40, rev 2462)
+import { holdUnload, mayClose } from "./nova/core/pendingWork"; // NOVAstitch (module m, B40, rev 2462)
 import { t } from "./nova/i18n/filum";
 
 // NOVAstitch: Filum's changes of document, selection, view and plan go on the event bus
@@ -40,7 +40,7 @@ window.addEventListener("pagehide", () => void flushAutosave());
 window.addEventListener("beforeunload", (e) => {
   void flushAutosave();
   // NOVAstitch (module m, B40, rev 2462): a work not finished (its result not in the design yet): the browser asks first
-  if (closeQuestion()) e.preventDefault();
+  holdUnload(e);
 });
 // Desktop: closing the window. With autosave on the design comes back at the
 // next start; without it, unsaved changes are asked about first.
@@ -48,8 +48,7 @@ if (isTauri)
   void import("@tauri-apps/api/window").then(({ getCurrentWindow }) =>
     getCurrentWindow().onCloseRequested((e) => {
       // NOVAstitch (module m, B40, rev 2462): a work not finished: asked first, with what the file will not have
-      const work = closeQuestion();
-      if (work && !confirm(work)) return e.preventDefault();
+      if (!mayClose(confirm)) return e.preventDefault();
       // what the autosave couldn't keep (it's off, or the design didn't fit) is asked about
       const kept = flushAutosave();
       const s = useStore.getState();

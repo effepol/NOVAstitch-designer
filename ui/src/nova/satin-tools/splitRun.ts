@@ -186,7 +186,7 @@ export function startSplit(params: SplitParams, mode: NovaMode, hooks: SplitHook
   const shape = before.objects.find((o) => o.id === params.id);
   if (!shape) return false;
   running.set(params.id, { shape, before, params });
-  const end = beginWork({ id: `m.split:${params.id}`, module: "m", notInFile: () => t("m.split.notInFile", { name: shape.name || shape.id }) });
+  const end = beginWork(() => t("m.split.notInFile", { name: shape.name || shape.id }));
   const finish = (a: SplitAnswer | Error) => {
     running.delete(params.id);
     end();
