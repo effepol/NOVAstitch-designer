@@ -1202,6 +1202,7 @@ function pairRails(a: Vec2[], b: Vec2[], directions: Line[], middle: Vec2[] | nu
   if (directions.length || middle) return workPairs(a, b, directions, middle);
   const key = JSON.stringify([a, b]);
   const known = plainPairs.get(key);
+  noted?.pairs.add(key);
   if (known) return { pairs: known.pairs.map((p): [number, number] => [p[0], p[1]]), forced: [] };
   const made = workPairs(a, b, directions, middle);
   plainPairs.set(key, made);
@@ -1752,6 +1753,43 @@ export function clearSplitMemory(): void {
   memory.clear();
   plainPairs.clear();
 }
+
+/** NOVAstitch (module m, B40): the parts a plan in the worker used or worked out, to give back with its answer. */
+export interface SplitMemory {
+  parts: [string, Core | null][];
+  pairs: [string, { pairs: [number, number][]; forced: [number, number][] }][];
+}
+let noted: { parts: Set<string>; pairs: Set<string> } | null = null;
+/** Starts noting the parts used; the function returned stops and gives them (in the order of the memory). */
+export function noteSplitMemory(): () => SplitMemory {
+  const mine = { parts: new Set<string>(), pairs: new Set<string>() };
+  noted = mine;
+  return () => {
+    if (noted === mine) noted = null;
+    return {
+      parts: [...memory].filter(([k]) => mine.parts.has(k)),
+      pairs: [...plainPairs].filter(([k]) => mine.pairs.has(k)),
+    };
+  };
+}
+/**
+ * The parts a plan in the worker used, in this thread's memory: what comes after on the main thread (the edit passes,
+ * the preview of the group) finds them, as after a plan made here (the memory changes no result, only the time).
+ */
+export function addSplitMemory(m: SplitMemory): void {
+  for (const [k, c] of m.parts) {
+    // a part's outline is an Outline: a copy from another thread has its fields, not its methods
+    if (c && !(c.o instanceof Outline)) Object.setPrototypeOf(c.o, Outline.prototype);
+    memory.delete(k);
+    memory.set(k, c);
+    if (memory.size > MEMORY) memory.delete(memory.keys().next().value!);
+  }
+  for (const [k, v] of m.pairs) {
+    plainPairs.delete(k);
+    plainPairs.set(k, v);
+    if (plainPairs.size > 50) plainPairs.delete(plainPairs.keys().next().value!);
+  }
+}
 function reaching(g: Region, cutLines: Line[]): Line[] {
   let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
   for (const { p } of g.outer) (x0 = Math.min(x0, p[0])), (y0 = Math.min(y0, p[1])), (x1 = Math.max(x1, p[0])), (y1 = Math.max(y1, p[1]));
@@ -1761,6 +1799,7 @@ function reaching(g: Region, cutLines: Line[]): Line[] {
 function columnCore(g: Region, cutLines: Line[], directions: Line[]): Core | null {
   const cuts = reaching(g, cutLines);
   const key = JSON.stringify([pts(g.outer), g.holes.map(pts), cuts, directions]);
+  noted?.parts.add(key);
   if (memory.has(key)) {
     const c = memory.get(key)!;
     // the newest at the back: the oldest are forgotten first

@@ -10,7 +10,7 @@ import { presetList, setPresetList } from "../presets/registry";
 import { defaultFill, defaultRunning, defaultSatin, setFabricDefaults } from "../../lib/geometry";
 import { calibratedDefaults } from "../../lib/calibration";
 import { getLanguage, setLanguage, type Language } from "../core/i18n";
-import { planSplit, setSplitCalibration, type SplitParams, type SplitPlan } from "./split";
+import { noteSplitMemory, planSplit, setSplitCalibration, type SplitMemory, type SplitParams, type SplitPlan } from "./split";
 
 export interface SplitContext {
   lang: Language;
@@ -44,7 +44,10 @@ export interface SplitPatch {
 }
 
 /** What it gives back: nothing to split, a piece that is no column (nothing made), or the plan (its design as a patch). */
-export type SplitAnswer = { kind: "nothing" } | { kind: "blocked" } | { kind: "made"; patch: SplitPatch; info: Omit<SplitPlan, "doc"> };
+export type SplitAnswer = ({ kind: "nothing" } | { kind: "blocked" } | { kind: "made"; patch: SplitPatch; info: Omit<SplitPlan, "doc"> }) & {
+  /** The parts the plan used, for the main thread's memory (what comes after Enter there finds them). */
+  memory?: SplitMemory;
+};
 
 /** `after`'s changes from `before`. */
 export function patchOf(before: StitchDocument, after: StitchDocument): SplitPatch {
@@ -86,9 +89,12 @@ export function applySplitContext(ctx: SplitContext): void {
 
 /** The plan of Enter, as today's (planSplit on the design at Enter). */
 export function answerOf(job: SplitJob): SplitAnswer {
+  const stop = noteSplitMemory();
   const plan = planSplit(job.doc, job.params);
+  const memory = stop();
   if (!plan) return { kind: "nothing" };
-  if (plan.blocked.length) return { kind: "blocked" };
+  // a piece that is no column: the lines come back and the preview works out the red pieces again, from the memory
+  if (plan.blocked.length) return { kind: "blocked", memory };
   const { doc, ...info } = plan;
-  return { kind: "made", patch: patchOf(job.doc, doc), info };
+  return { kind: "made", patch: patchOf(job.doc, doc), info, memory };
 }

@@ -11,7 +11,7 @@ import { t } from "../core/i18n";
 import { runCommand } from "../core/commands";
 import { beginWork } from "../core/pendingWork";
 import { keepAbsent } from "../../lib/docCheck";
-import { splitWarnings, type SplitParams, type SplitPlan } from "./split";
+import { addSplitMemory, splitWarnings, type SplitParams, type SplitPlan } from "./split";
 import { answerOf, splitContext, type SplitAnswer, type SplitJob, type SplitPatch } from "./splitJob";
 import "./texts";
 
@@ -176,6 +176,9 @@ export function startSplit(params: SplitParams, mode: NovaMode, back: () => void
   const finish = (a: SplitAnswer | Error) => {
     running.delete(params.id);
     end();
+    // B40: the parts the worker worked out, in this thread's memory first: the edit passes and the preview that follow
+    // the split find them, as after today's Enter (otherwise they would work them out again here, the program stopped)
+    if (!(a instanceof Error) && a.memory && transport !== inline) addSplitMemory(a.memory);
     const s = useStore.getState(), now = s.doc.objects.find((o) => o.id === params.id);
     if (a instanceof Error) {
       toast("m.split.failed", { reason: a.message });
