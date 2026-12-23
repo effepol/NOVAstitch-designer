@@ -16,12 +16,48 @@ function usable(o: unknown): o is DesignObject {
 }
 
 /**
+ * NOVAstitch (module m, B14) (decision rev 2385): opening adds nothing the file did not have. The design reads an
+ * absent visible as visible and an absent locked as not locked (every part of the app reads them so), and the
+ * object remembers which of the two were absent: saving (nova/format/serialize.ts) leaves them out while they
+ * still have that value. A symbol: copied with the object ({ ...o }), never written (JSON leaves it out).
+ */
+export const ABSENT_ON_OPEN = Symbol("absentOnOpen");
+export type AbsentField = "visible" | "locked";
+function withAbsent<T extends object>(raw: object, o: T): T {
+  const absent = (["visible", "locked"] as const).filter((k) => !(k in raw));
+  return absent.length ? Object.assign(o, { [ABSENT_ON_OPEN]: absent }) : o;
+}
+
+/**
+ * NOVAstitch (module m, B14): a design that comes back from a worker (a structured copy: «Ottimizza disegno», the
+ * brother) has lost what its objects remember; they get it back from `before` by id, a visit by its visitOf.
+ * Objects that keep it, or had none, are the same objects (0's review of #516).
+ */
+export function keepAbsent(before: StitchDocument, after: StitchDocument): StitchDocument {
+  const had = new Map<string, AbsentField[]>();
+  for (const o of before.objects) {
+    const a = (o as { [ABSENT_ON_OPEN]?: AbsentField[] })[ABSENT_ON_OPEN];
+    if (a) had.set(o.id, a);
+  }
+  if (!had.size) return after;
+  let changed = false;
+  const objects = after.objects.map((o) => {
+    if (ABSENT_ON_OPEN in o) return o;
+    const a = had.get(o.id) ?? (o.visitOf ? had.get(o.visitOf) : undefined);
+    if (!a) return o;
+    changed = true;
+    return Object.assign({ ...o }, { [ABSENT_ON_OPEN]: a });
+  });
+  return changed ? { ...after, objects } : after;
+}
+
+/**
  * `raw` on top of `base` (an empty design): null when it isn't a design at
  * all, else the design and how many objects were left out.
  */
 export function checkDoc(raw: unknown, base: StitchDocument): { doc: StitchDocument; dropped: number } | null {
   if (!isObj(raw) || !Array.isArray(raw.objects)) return null;
-  const objects = raw.objects.filter(usable).map((o) => ({
+  const objects = raw.objects.filter(usable).map((o) => withAbsent(o, {
     ...o,
     // NOVAstitch (module m, B11): no name in the file stays no name (an empty one in the design, dropped again on
     // saving, nova/format/serialize.ts); the list shows type and number through t() (lib/objectName.ts)

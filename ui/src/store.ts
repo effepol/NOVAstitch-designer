@@ -34,6 +34,7 @@ import type {
   Tool,
   ViewMode,
 } from "./types";
+import { derivedName } from "./lib/objectName"; // NOVAstitch (module m, B14): a name made from an object with no name stays none (rev 2385)
 
 export type StitchPatch = { type?: StitchParams["type"] } & Record<string, unknown>;
 
@@ -319,7 +320,7 @@ export function duplicatesOf(doc: StitchDocument, ids: ReadonlySet<string>): { c
     doc.objects.filter((o) => ids.has(o.id)),
     { inPlace: true },
   );
-  const copies = placeCopies(fresh.objects, translateMat(5, 5)).map((c) => ({ ...c, name: `${c.name} copy` }));
+  const copies = placeCopies(fresh.objects, translateMat(5, 5)).map((c) => ({ ...c, name: derivedName(c.name, `${c.name} copy`) }));
   return { copies, parents: fresh.parents, names: fresh.names };
 }
 
