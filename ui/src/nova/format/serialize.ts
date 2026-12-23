@@ -7,6 +7,7 @@ import type { StitchDocument } from "../../types";
 import { APP, NOVA_SCHEMA, novaDefaults } from "./nova";
 import { tidyStringify } from "./numbers";
 import { withPresetCopies } from "../preset-files/copies";
+import { ABSENT_ON_OPEN, type AbsentField } from "../../lib/docCheck"; // NOVAstitch (module m, B14)
 
 /**
  * The document as it is written: nova.app names the writer; a design without
@@ -42,8 +43,29 @@ export function forSaving(doc: StitchDocument): StitchDocument {
   }
   // SPEC §5: version (1), threads, objects and nova always there; present ones keep their place and value
   const version = doc.version === undefined ? { version: 1 } : {};
-  const objects = withLiveOrder(doc.objects);
+  const objects = withoutEmptyNames(withLiveOrder(doc.objects));
   return { ...version, ...doc, threads: Array.isArray(doc.threads) ? doc.threads : [], ...(objects === doc.objects ? {} : { objects }), nova: out };
+}
+
+// NOVAstitch (module m, B11): an object with no name in the file has an empty one in the design (lib/docCheck.ts);
+// it is written without, as it came (SPEC: name is «may»). NOVAstitch (module m, B14, rev 2385): the same for
+// visible and locked absent in the file, while they keep the value they were read with (visible, not locked);
+// changed by the person, they are written. Objects with nothing to leave out are the same objects.
+const DEFAULT: Record<AbsentField, unknown> = { visible: true, locked: false };
+const leftOut = (o: object): string[] => {
+  const absent = (o as { [ABSENT_ON_OPEN]?: AbsentField[] })[ABSENT_ON_OPEN] ?? [];
+  const r = o as Record<string, unknown>;
+  return [...(r.name === "" ? ["name"] : []), ...absent.filter((k) => r[k] === DEFAULT[k])];
+};
+function withoutEmptyNames<T>(objects: T[]): T[] {
+  if (!Array.isArray(objects) || !objects.some((o) => leftOut(o as object).length)) return objects;
+  return objects.map((o) => {
+    const out = leftOut(o as object);
+    if (!out.length) return o;
+    const rest = { ...(o as Record<string, unknown>) };
+    for (const k of out) delete rest[k];
+    return rest as T;
+  });
 }
 
 type Order = { before?: unknown; after?: unknown; [k: string]: unknown };

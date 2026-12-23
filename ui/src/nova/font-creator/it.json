@@ -24,6 +24,7 @@
   "k.guide.satinMax": "Larghezza massima del satin",
   "k.save.noLicense": "Manca la licenza del font: scegli una licenza in «Informazioni sul font» prima di salvare. Nessun file è stato scritto.",
   "k.save.noName": "Manca il nome del font: scrivilo in «Informazioni sul font» prima di salvare. Nessun file è stato scritto.",
+  "k.save.noOriginal": "Manca il nome del font originale: scrivilo in «Informazioni sul font» prima di salvare (non sei l'autore). Nessun file è stato scritto.",
   "k.read.noFontJson": "Questa cartella non contiene un font: manca font.json.",
   "k.panel.title": "Creatore di font",
   "k.menu.open": "Creatore di font…",

@@ -652,7 +652,13 @@ impl Builder<'_> {
         if !matches!(self.prev_ties, Ties::Both | Ties::End) {
             return;
         }
-        let behind: Vec<Point> = self.out.iter().rev().filter(|s| s.is_stitch()).take(20).map(|s| s.pos()).collect();
+        // NOVAstitch (module 0, B16, B24–B26): along the object's own last stitches only (Filum took the last 20
+        // of the plan, whatever their object: on an object shorter than the lock, a satin serif of a letter, the
+        // half stitch went out along the stitch of the object before it, up to 1.4 mm out of the column)
+        // (an object of a single stitch, a dot, still along the stitches before it: on them, not in a fixed direction)
+        let last = |own: bool| -> Vec<Point> { self.out.iter().rev().filter(|s| s.is_stitch()).take_while(|s| !own || s.object == o).take(20).map(|s| s.pos()).collect() };
+        let behind = last(true);
+        let behind = if behind.iter().any(|q| q.dist(at) > 1e-6) { behind } else { last(false) };
         let behind = if behind.first().is_some_and(|p| p.dist(at) < 1e-6) { behind } else { std::iter::once(at).chain(behind).collect() };
         let l = self.prev_lock;
         let (style, scale, length) = (l.end.unwrap_or(self.m.lock_end), l.end_scale.unwrap_or(self.m.lock_scale), l.end_length.unwrap_or(self.general_lock_length()));
