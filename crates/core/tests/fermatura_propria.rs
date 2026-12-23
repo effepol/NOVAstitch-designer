@@ -46,3 +46,19 @@ fn the_end_lock_of_a_short_object_stays_on_its_own_stitches() {
         }
     }
 }
+
+/// A dot of a letter (02 ltr3: one stitch): its lock goes along what is sewn (its own stitches, else the
+/// stitches before it, as before), never in a fixed direction where nothing is sewn.
+#[test]
+fn the_end_lock_of_a_dot_goes_along_the_stitches_before_it() {
+    let mut dot = obj("dot", vec![SubPath::polyline(&[pt(0.0, 0.0), pt(0.01, 0.0)], false)], StitchParams::Running(RunningParams::default()));
+    dot.ties = Ties::End;
+    let p = plan(LockStyle::HalfStitch, dot);
+    let ties: Vec<Point> = p.stitches.iter().filter(|s| s.object == 1 && s.is(flags::TIE)).map(|s| s.pos()).collect();
+    assert!(!ties.is_empty(), "locked");
+    // the line before goes from (-1.4, 0) to (0, 0), the dot to (0.01, 0): the lock lies on what is sewn
+    for t in &ties {
+        assert!(t.y.abs() < 1e-6 && t.x <= 0.01 + 1e-6 && t.x >= -1.4 - 1e-6, "lock stitch {t:?} off the stitches");
+    }
+}
+
