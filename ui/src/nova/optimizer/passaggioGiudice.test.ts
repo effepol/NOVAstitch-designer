@@ -38,7 +38,8 @@ const run = (extra: object) => ({ ...(defaultStitch("running") as object), ...ex
 // pg.2
 {
   const F1 = obj("F", defaultStitch("fill") as DesignObject["stitch"], [[16.7, 21.5], [30.7, 21.5], [30.7, 37.4], [16.7, 37.4]], true);
-  const X = obj("X", defaultStitch("fill") as DesignObject["stitch"], [[33, 24], [40, 24], [40, 31], [33, 31]], true);
+  // a column, not a fill: between two fills this near there is no passage (rev 2457)
+  const X = obj("X", defaultStitch("satin") as DesignObject["stitch"], [[34, 24], [34, 31]], false);
   const L = obj("L", run({ length: 1.8 }), [[16, 45], [40, 45]], false);
   const d0: StitchDocument = { ...emptyDoc(), threads: [K], objects: [F1, X, L] };
   const out = (stradaAAnswer(eng, { doc: d0, params: { rounds: 150, tries: 400 } }) as unknown as { doc: StitchDocument }).doc;
