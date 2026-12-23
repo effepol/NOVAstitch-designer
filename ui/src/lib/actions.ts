@@ -10,12 +10,12 @@ import { conjugate, makeClone } from "./clones";
 import { emptyDoc, useStore, withObjectsAdded } from "../store"; // NOVAstitch (module m, rev 2357): withObjectsAdded (module 0)
 import type { DesignObject, ExportOptions, StitchDocument } from "../types";
 import { objectBounds, transformObject, translateMat, unionBoxes, uid } from "./geometry";
-import { dec, enc, isTauri, openFile, saveFile } from "./platform";
+import { dec, enc, isTauri, openFile, openFiles, saveFile, type OpenedFile } from "./platform";
 import { pendingThreadList, THREAD_LIST_EXT } from "./threadList";
 import { freshCopies } from "./copies";
 import { checkDoc } from "./docCheck";
 import { emit } from "../nova/core/events";
-import { projectFormat, type ProjectRead } from "../nova/core/project";
+import { projectFormat, takeOtherFiles, type ProjectRead } from "../nova/core/project";
 import { modulesReady } from "../nova/core/modules";
 import { withHoop } from "../nova/core/hoopChoice";
 import { addReference } from "./references";
@@ -190,26 +190,42 @@ export function mergeImported(current: StitchDocument, doc: StitchDocument): { d
 export const pickFileForImport = (filters: Parameters<typeof openFile>[0]) => pickFile(filters);
 
 /** NOVAstitch: open a file's bytes as File ▸ Open does (the project format's hook test uses it). */
-export const openBytes = (name: string, path: string | null, bytes: Uint8Array) => handleBytes(name, path, bytes, "open");
+export const openBytes = (name: string, path: string | null, bytes: Uint8Array) => openAll([{ name, path, bytes }], "open");
+
+/**
+ * NOVAstitch (module q, data, Architect): files of presets are installed, all in one window, and the open design stays;
+ * of the others the first is opened, as Filum does at launch.
+ */
+async function openAll(files: OpenedFile[], mode: "open" | "import" | "launch") {
+  await modulesReady();
+  const [f, ...rest] = await takeOtherFiles(files);
+  if (!f) return;
+  // a restored design with unsaved changes is asked about at launch too
+  if (mode === "launch" && !confirmDiscard()) return;
+  await handleBytes(f.name, f.path, f.bytes, mode);
+  if (rest.length) useStore.getState().toast(tn("filum.messaggi.opened_open_the_others", rest.length, { name: f.name }));
+}
 
 export async function openDocument() {
   // NOVAstitch: the project format's extensions (module a: .nsd) first
   const fmt = projectFormat();
   const projectExt = fmt ? fmt.extensions.filter((e) => e !== "json") : [];
-  const f = await pickFile([
+  // NOVAstitch (module q): several at once, for files of presets
+  const files = await picked(() => openFiles([
     { name: t("filum.messaggi.all_supported"), extensions: [...new Set([...projectExt, "filum", "svg", ...MACHINE_EXT, ...IMAGE_EXT])] },
     ...(fmt ? [{ name: fmt.filterName(), extensions: projectExt }] : []),
     { name: t("filum.messaggi.filum_project"), extensions: ["filum"] },
     { name: t("filum.messaggi.ink_stitch_svg"), extensions: ["svg"] },
     { name: t("filum.messaggi.embroidery_files"), extensions: MACHINE_EXT },
-  ]);
-  if (f) await handleBytes(f.name, f.path, f.bytes, "open");
+  ]));
+  if (files?.length) await openAll(files, "open");
 }
 
 /** The file picker; a file that can't be read says so. */
-async function pickFile(filters: Parameters<typeof openFile>[0]) {
+const pickFile = (filters: Parameters<typeof openFile>[0]) => picked(() => openFile(filters));
+async function picked<T>(pick: () => Promise<T>): Promise<T | null> {
   try {
-    return await openFile(filters);
+    return await pick();
   } catch (e) {
     useStore.getState().toast(t("filum.messaggi.could_not_open_the_file", { v1: (e as Error)?.message ?? e }), "error");
     return null;
@@ -237,29 +253,26 @@ export async function openLaunchFiles() {
     import("@tauri-apps/plugin-fs"),
   ]);
   const openQueued = async () => {
-    const [path, ...rest] = await invoke<string[]>("startup_files");
-    if (!path) return;
-    const s = useStore.getState();
-    // a restored design with unsaved changes is asked about at launch too
-    if (!confirmDiscard()) return;
-    const name = path.split(/[\\/]/).pop() ?? path;
-    let bytes: Uint8Array;
-    try {
-      bytes = await readFile(path);
-    } catch (e) {
-      s.toast(t("filum.messaggi.could_not_open_name_v2", { name, v2: (e as Error).message ?? e }), "error");
-      return;
+    const files: OpenedFile[] = [];
+    for (const path of await invoke<string[]>("startup_files")) {
+      const name = path.split(/[\\/]/).pop() ?? path;
+      try {
+        files.push({ name, path, bytes: await readFile(path) });
+      } catch (e) {
+        useStore.getState().toast(t("filum.messaggi.could_not_open_name_v2", { name, v2: (e as Error).message ?? e }), "error");
+      }
     }
     // replaced only once the file has loaded (a broken file leaves the design as it was)
-    await handleBytes(name, path, bytes, "launch");
-    if (rest.length) s.toast(tn("filum.messaggi.opened_open_the_others", rest.length, { name }));
+    await openAll(files, "launch");
   };
   await listen("open-files", () => void openQueued());
   await openQueued();
 }
 
-export async function openDroppedFile(file: File) {
-  await handleBytes(file.name, null, new Uint8Array(await file.arrayBuffer()), "import");
+export const openDroppedFile = (file: File) => openDroppedFiles([file]);
+/** NOVAstitch (module q): all the files dropped, for those of presets. */
+export async function openDroppedFiles(files: Iterable<File>) {
+  await openAll(await Promise.all([...files].map(async (f) => ({ name: f.name, path: null, bytes: new Uint8Array(await f.arrayBuffer()) }))), "import");
 }
 
 export async function saveDocument(saveAs = false): Promise<boolean> {

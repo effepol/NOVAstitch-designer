@@ -5,11 +5,14 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { Redo2, Trash2, Undo2 } from "lucide-react";
+import { saveFile } from "../../lib/platform";
 import { getLanguage, t, useLanguage } from "../core/i18n";
 import type { Finding } from "../preset-files/check";
 import { nameIn, type Licence, type Preset } from "../preset-files/types";
 import { readPresets } from "../preset-files/read";
+import { fileNameOf } from "../preset-files/folder";
 import { findingText } from "../preset-files/texts";
+import { docBytes, presetDoc } from "../preset-files/write";
 import { checkOptions, isDesktop, revealPresetFolder } from "./store";
 import { STEPS, type Session, type Step } from "./session";
 import "./texts";
@@ -239,6 +242,16 @@ export function OpenStep({ session: s, children, picture }: { session: Session; 
   );
 }
 
+/** «Salva una copia…»: the preset as it is now, in a file to give to others. */
+async function saveCopy(s: Session, p: Preset): Promise<void> {
+  try {
+    const path = await saveFile(`${fileNameOf(p.name)}.nsd`, docBytes(presetDoc([p])), [{ name: t("q.c.saveCopy.filter"), extensions: ["nsd"] }]);
+    if (path) s.say("info", t("q.c.saveCopy.done", { name: path.split(/[\\/]/).pop() ?? path }));
+  } catch (e) {
+    s.say("error", (e as Error)?.message ?? String(e));
+  }
+}
+
 const LICENCES = ["CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0"];
 
 /** A text field that writes when it is left (one Undo step for a whole name). */
@@ -323,6 +336,11 @@ export function SaveStep({ session: s, rename, extra = [], textOf = findingText 
         <button type="button" className="btn primary" disabled={!!errors.length || st.busy || (!!st.saved && !s.dirty())} onClick={() => void s.save()} data-q-save>
           {t("q.c.save")}
         </button>
+        {isDesktop() && (
+          <button type="button" className="btn" disabled={!!errors.length || st.busy} title={t("q.c.saveCopy.title")} onClick={() => void saveCopy(s, p)}>
+            {t("q.c.saveCopy")}
+          </button>
+        )}
       </div>
     </>
   );
