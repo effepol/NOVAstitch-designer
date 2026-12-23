@@ -48,7 +48,7 @@ export interface PlanMeasure {
   /** The longest straight stitch in sight in one go (mm): consecutive stitches in sight, end to end. */
   longestSight: number;
   /** The stretches, for the pictures. */
-  segments: { a: Vec2; b: Vec2; sight: boolean; over: boolean; vis?: number; on?: number; no?: boolean; i?: number }[];
+  segments: { a: Vec2; b: Vec2; sight: boolean; over: boolean }[];
   /**
    * The continuous pieces over columns or fills already sewn (rev 1928, Signor Poletti: each measured on its own,
    * allowed up to 1 mm): length tried every 0.01 mm; a piece goes on into the next stretch when the two follow each
@@ -79,8 +79,6 @@ export interface PlanMeasure {
    * and group running objects named «underlay» or «sottopunto») and the engine's travel inside one object are left out.
    */
   emptyWithThread: number;
-  /** the empty travel with thread by the object of its stitch ("motore:" before the id when the engine flagged it travel) */
-  emptyBy: Record<string, number>;
   /** Of which: the passages (with their last stretches), the last stretches alone, the jumps. */
   emptyPassages: number;
   emptyLast: number;
@@ -325,17 +323,22 @@ const sparseObject = (o: DesignObject | undefined) => !!o && /-rz\d+$/.test(o.id
 const travelObject = (o: DesignObject | undefined) =>
   !!o && (passage(o) || (o.stitch.type === "running" && !!(o.group || o.text)));
 
-/**
- * Rev 2066 A: the machine's own straight connections between two objects (plan.links, sewing order): the join stitches
- * between the two (joinPt) and the stretch into the next object's first stitch (joinEnd).
- */
-function joinPoints(plan: PlanData): { joinPt: Uint8Array; joinEnd: Uint8Array } {
-  // the machine's own straight connections between two objects (plan.links, sewing order): the join
-  // stitches between the two (joinPt: on the straight line from the end of one to the start of the next) and the
-  // stretch into the next object's first stitch (joinEnd) are a passage
+/** The measure of `plan`, the engine's plan of a design whose objects are `objects`. */
+export function measurePlan(
+  objects: readonly DesignObject[],
+  plan: PlanData,
+  /** The design's values (rev 1987, 1989): a piece over the sewing allowed up to `overMax` mm (thresholds.overMax; absent: 1). */
+  limits: { overMax?: number; sewThrough?: number; bySeg?: boolean; visitJoin?: number } = {},
+): PlanMeasure {
+  const OVER_MAX = limits.overMax ?? OVER_PIECE;
+  const JOIN_MAX = Math.max(OVER_MAX, limits.visitJoin ?? VISIT_JOIN_OVER_SEWN);
+  const FILL_MAX = limits.sewThrough ?? SEW_THROUGH;
   const n = plan.flags.length;
   const X = (i: number) => plan.coords[2 * i];
   const Y = (i: number) => plan.coords[2 * i + 1];
+  // rev 2066 A: the machine's own straight connections between two objects (plan.links, sewing order): the join
+  // stitches between the two (joinPt: on the straight line from the end of one to the start of the next) and the
+  // stretch into the next object's first stitch (joinEnd) are a passage
   const joinPt = new Uint8Array(n), joinEnd = new Uint8Array(n);
   {
     let pos = 1;
@@ -360,63 +363,6 @@ function joinPoints(plan: PlanData): { joinPt: Uint8Array; joinEnd: Uint8Array }
       }
     }
   }
-  return { joinPt, joinEnd };
-}
-
-/**
- * Defect 3 (rev 2300 a, rev 2275: one definition, the metro's): where a stretch that moves the thread is tried, as
- * fractions of the stretch (5 points, t = 0.1 … 0.9). The judge of strada A reads its moves on these same points.
- */
-export const COVER_TRIES: readonly number[] = (() => {
-  const a: number[] = [];
-  for (let t = 0.1; t < 1; t += 0.2) a.push(t);
-  return a;
-})();
-
-/**
- * Defect 3 (rev 2300 a): the shapes that cover, as the metro reads them on `plan` (shapesOf: a satin or 3D piece, whole
- * or a visit, the triangles between its top stitches with FILO around; a fill, its drawn outline within TOL; a running
- * line, within LINE_TOL of its stitches; a passage none), by object id. The judge of strada A reads its moves on these,
- * so «covered» has one definition.
- */
-/**
- * Defect 3 (rev 2300 a): the mm of the stretch a→b in sight, the metro's rule: each of COVER_TRIES not covered is a fifth
- * of it. measurePlan and the judge of strada A both call this one; `covered` says what covers a try (the metro: a shape
- * sewn after the stretch; the judge: a piece of its walk, then sewn after the move).
- */
-export function triesInSight(a: Vec2, b: Vec2, covered: (q: Vec2, t: number) => boolean): number {
-  const L = d2(a, b);
-  let vis = 0;
-  for (const t of COVER_TRIES) {
-    const q: Vec2 = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-    if (!covered(q, t)) vis += L / 5;
-  }
-  return vis;
-}
-
-export function coverTests(objects: readonly DesignObject[], plan: PlanData): Record<string, (q: Vec2) => boolean> {
-  const out: Record<string, (q: Vec2) => boolean> = {};
-  for (const s of shapesOf(objects, plan, joinPoints(plan).joinPt)) {
-    const id = objects[s.k]?.id;
-    if (id !== undefined) out[id] = s.test;
-  }
-  return out;
-}
-
-/** The measure of `plan`, the engine's plan of a design whose objects are `objects`. */
-export function measurePlan(
-  objects: readonly DesignObject[],
-  plan: PlanData,
-  /** The design's values (rev 1987, 1989): a piece over the sewing allowed up to `overMax` mm (thresholds.overMax; absent: 1). */
-  limits: { overMax?: number; sewThrough?: number; bySeg?: boolean; visitJoin?: number } = {},
-): PlanMeasure {
-  const OVER_MAX = limits.overMax ?? OVER_PIECE;
-  const JOIN_MAX = Math.max(OVER_MAX, limits.visitJoin ?? VISIT_JOIN_OVER_SEWN);
-  const FILL_MAX = limits.sewThrough ?? SEW_THROUGH;
-  const n = plan.flags.length;
-  const X = (i: number) => plan.coords[2 * i];
-  const Y = (i: number) => plan.coords[2 * i + 1];
-  const { joinPt, joinEnd } = joinPoints(plan);
   const shapes = shapesOf(objects, plan, joinPt);
   const kOf = new Map(objects.map((o, k) => [o.id, k]));
   const thOf = (i: number) => objects[plan.objects[i]]?.thread;
@@ -504,7 +450,6 @@ export function measurePlan(
     overAllowed: 0,
     overNotAllowed: 0,
     emptyWithThread: 0,
-    emptyBy: {},
     emptyPassages: 0,
     emptyLast: 0,
     emptyJumps: 0,
@@ -542,10 +487,6 @@ export function measurePlan(
     }
     cur = null;
   };
-  const addEmpty = (i: number, L: number) => {
-    const k = (plan.flags[i] & FLAG.TRAVEL ? "motore:" : "") + (objects[plan.objects[i]]?.id ?? "");
-    out.emptyBy[k] = (out.emptyBy[k] ?? 0) + L;
-  };
   let chain = 0;
   let lastI: number | null = null;
   let pend: { trim?: boolean; jump?: boolean; other?: boolean; cc?: boolean } | null = null;
@@ -575,12 +516,11 @@ export function measurePlan(
       const L = d2([X(lastI), Y(lastI)], p);
       out.emptyWithThread += L;
       out.emptyJumps += L;
-      addEmpty(i, L);
     } else if (lastI !== null && !pend) {
       // rev 1938: the underlay is sewing, not empty travel
       const L = d2([X(lastI), Y(lastI)], p);
-      if (isEmpty(i) || joinEnd[i]) { out.emptyWithThread += L; out.emptyPassages += L; addEmpty(i, L); }
-      else if (isEmpty(lastI)) { out.emptyWithThread += L; out.emptyPassages += L; out.emptyLast += L; addEmpty(lastI, L); }
+      if (isEmpty(i) || joinEnd[i]) { out.emptyWithThread += L; out.emptyPassages += L; }
+      else if (isEmpty(lastI)) { out.emptyWithThread += L; out.emptyPassages += L; out.emptyLast += L; }
     }
     if (lastI === null || pend?.trim || pend?.other) {
       if (open) out.runs++;
@@ -597,13 +537,16 @@ export function measurePlan(
     } else if (!pend?.jump && isTravel(i)) {
       const a: Vec2 = [X(lastI), Y(lastI)];
       const L = d2(a, p);
+      let vis = 0;
       let on = 0;
       const al = objects[plan.objects[i]]?.along, alongK = al ? kOf.get(al.line) : undefined;
-      const vis = triesInSight(a, p, (q, t) => {
+      for (let t = 0.1; t < 1; t += 0.2) {
+        const q: Vec2 = [a[0] + (p[0] - a[0]) * t, a[1] + (p[1] - a[1]) * t];
         const hit = shapes.filter((s) => s.test(q));
-        if (hit.some((s) => (last.get(s.k) ?? -1) > i)) return true;
+        if (hit.some((s) => (last.get(s.k) ?? -1) > i)) continue;
         // rev 2202: in the holes of its own line (Object.along), whenever the line is sewn
-        if (alongK !== undefined && hit.some((s) => s.line && s.k === alongK)) return true;
+        if (alongK !== undefined && hit.some((s) => s.line && s.k === alongK)) continue;
+        vis += L / 5;
         const af = justFinished(i);
         if (
           hit.some(
@@ -613,15 +556,13 @@ export function measurePlan(
           )
         )
           on += L / 5;
-        return false;
-      });
+      }
       out.sight += vis;
       // rev 1939: only the stretches with both ends in the underlay
       if (isUnder(i) && isUnder(lastI)) out.sightUnderlay += vis;
       out.over += on;
       out.covered += L - vis;
-      // rev 2307 (the judge against the metro, stretch by stretch): its mm in sight, over the sewing, its plan point
-      out.segments.push({ a, b: p, sight: vis > 1e-9, over: on > 1e-9, vis, on, i });
+      out.segments.push({ a, b: p, sight: vis > 1e-9, over: on > 1e-9 });
       segAt[out.segments.length - 1] = [lastI, i];
       onL.push(on);
       // the continuous pieces over what is already sewn, tried every PIECE_STEP mm along the stretch
@@ -672,7 +613,7 @@ export function measurePlan(
   if (limits.bySeg) out.overOn = onL;
   out.segments.forEach((sg, k) => {
     if (!sg.over) return;
-    if (notAllowed.has(k)) { out.overNotAllowed += onL[k]; out.segments[k].no = true; }
+    if (notAllowed.has(k)) out.overNotAllowed += onL[k];
     else out.overAllowed += onL[k];
   });
   return out;
