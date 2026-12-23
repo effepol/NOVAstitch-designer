@@ -431,6 +431,15 @@ export interface Translation {
  * went straight from the visit's last row along the column's edge, in sight, instead of under the visit after it.
  * The judge walks the same line (stradaA.ts): one definition.
  */
+/**
+ * serie-patch-nova-monocolore-03 (B25): the line arrays of the hidden passages (objectsOf), and the visits' starts
+ * before rowSnap (asStretches). A hidden passage ends on the route's node where the next visit starts; rowSnap moves
+ * that start onto a row, so the passage now ends on the snapped start too (else the engine went from the node, on the
+ * column already sewn by the visit before, to the visit's first row: 0.69 mm over the sewing, not allowed).
+ */
+const hiddenPaths = new WeakSet<object>();
+const rawFrom = new WeakMap<object, Vec2>();
+
 export function hiddenFromExit(ex: Vec2, l: readonly Vec2[]): Vec2[] {
   return l.length && Math.hypot(ex[0] - l[0][0], ex[1] - l[0][1]) > 1e-6 ? [ex, ...l] : [ex, ...l.slice(1)];
 }
@@ -801,16 +810,14 @@ export function asStretches(
         const seam = loop && (w < 1e-3 || w > 1 - 1e-3) ? { inner: centreAt(c, u + Math.sign(other - u) * Math.min(0.01, Math.abs(other - u) / 2)), isTo } : false;
         return snap ? snap(o.id, q, !loop && (u < 1e-3 || u > 1 - 1e-3), toward, seam) : q;
       };
-      return {
-        ...o,
-        span: {
-          from: at(v.from, false),
-          to: at(v.to, true),
-          // set below (rev 2070): the column's underlay once, on its first visit
-          underlay: "none" as "own" | "none" | "column",
-        },
-        visitOf: o.id,
+      const span = {
+        from: at(v.from, false),
+        to: at(v.to, true),
+        // set below (rev 2070): the column's underlay once, on its first visit
+        underlay: "none" as "own" | "none" | "column",
       };
+      rawFrom.set(span, centreAt(c, v.from));
+      return { ...o, span, visitOf: o.id };
     },
     true,
     centres,
@@ -826,6 +833,13 @@ export function asStretches(
   // rev 2070 (Signor Poletti rev 2068, with 0): the column's underlay once, the whole column's, sewn by its first visit
   // left (in sewing order), from span.from and back to it («column»); the others none. The engine's rules stay (left out
   // on narrow columns, the one chosen by hand), measured on the whole column. Before: «own», under every visit
+  kept.forEach((o, i) => {
+    const nx = kept[i + 1] as { span?: { from: Vec2 } } | undefined;
+    const raw = nx?.span ? rawFrom.get(nx.span) : undefined;
+    if (o.span || !raw || !hiddenPaths.has(o.paths)) return;
+    const ns = o.paths[0].nodes, q = ns[ns.length - 1].p as Vec2;
+    if (d(q, raw) < 1e-6 && d(raw, nx!.span!.from) > 1e-9) kept[i] = { ...o, paths: [{ ...o.paths[0], nodes: [...ns.slice(0, -1), { ...ns[ns.length - 1], p: nx!.span!.from }] }] };
+  });
   const seen = new Set<string>();
   return kept.map((o) => {
     if (!o.span || !o.visitOf) return o;
@@ -1063,6 +1077,8 @@ function objectsOf<T extends DesignObject>(
       const first = t.steps.find((x): x is Visit => x.type === "visit") ?? t.steps.find((x): x is FillStep => x.type === "fill");
       const like = lastText ?? (first ? doc.objects[first.k] : doc.objects.find((o) => o.stitch.type === "satin")!);
       const nodes = line(s);
+      const paths = [{ closed: false, nodes: nodes.map((p) => ({ p })) }];
+      if (s.why === "hidden") hiddenPaths.add(paths);
       out.push({
         ...like,
         id: `${like.id}-rp${++np}`,
@@ -1071,7 +1087,7 @@ function objectsOf<T extends DesignObject>(
         // one pass, with the stitch length of the design's first PLAIN running, else the base (2.5 mm); never a triple,
         // ripple or motif copied (bandiera 18: every passage of 2.0 mm was 3.83 mm in sight over the field)
         stitch: passageStitch(doc.objects),
-        paths: [{ closed: false, nodes: nodes.map((p) => ({ p })) }],
+        paths,
         start: undefined,
         end: undefined,
         // a passage is no column's end: no tie, trim or stop of the column it is copied from (0: forceLock made a

@@ -4,12 +4,14 @@
 // r.nasc.1 the route: the passage between the visits is not empty, it runs along the centre under the visit after
 // r.nasc.2 the judge walks the same line (hiddenFromExit, one definition): the route's passage is that line after the
 //          rail point (where the engine is at the end of the visit)
+// r.nasc.3 serie-patch-nova-monocolore-03 (B25): a hidden passage ends where the next visit starts after rowSnap, not
+//          on the route's node (0.69 mm over the visit sewn before it, not allowed); a passage of another kind as before
 
 import { check, done } from "../core/testkit";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { emptyDoc } from "../../store";
 import { satin } from "../font-creator/fontkit";
-import { asStretches, hiddenFromExit, translate } from "./postman";
+import { asStretches, centre, hiddenFromExit, rowSnap, translate, type EngineCentre } from "./postman";
 
 const A: DesignObject = { ...satin("A", 0, 0, 10, 0, 2), thread: "k1" };
 const doc: StitchDocument = { ...emptyDoc(), threads: [{ id: "k1", name: "Rosso", color: "#cc0000", brand: "", code: "" }], objects: [A] };
@@ -33,4 +35,31 @@ const judge = ex ? hiddenFromExit(ex, [[5, 0], [10, 0]]) : [];
 check(!!ex && JSON.stringify(judge.slice(1)) === JSON.stringify(nodes), `r.nasc.2 the judge walks the route's line (judge ${JSON.stringify(judge)}, route ${JSON.stringify(nodes)})`);
 const other = hiddenFromExit([5, 1], [[5, 1], [10, 0]]);
 check(other.length === 2 && other[0][1] === 1, "r.nasc.2 a line already starting on the rail point: no point twice");
+
+{
+  // visit 10 → 6, a covered move back to 2, hidden 2 → 6 under the rest, visit 6 → 0. The engine's rows every 0.5 mm:
+  // 6 is on a row, so the visit's start goes halfway to the next one (5.75 or 6.25), the hidden passage's end with it
+  const c = centre(A)!;
+  const s: number[] = [0];
+  for (let i = 1; i < c.length; i++) s.push(s[i - 1] + Math.hypot(c[i][0] - c[i - 1][0], c[i][1] - c[i - 1][1]));
+  const total = s[s.length - 1];
+  const eng = { ring: false, total, points: c, s, rows: Array.from({ length: Math.floor(total / 0.5) + 1 }, (_, i) => i * 0.5) } as unknown as EngineCentre;
+  const t2 = translate(doc, {
+    S: [10, 0], E: [0, 0],
+    route: [
+      { kind: "satin", line: [[10, 0], [6, 0]] },
+      { kind: "covered", line: [[6, 0], [2, 0]] },
+      { kind: "satin", hidden: true, line: [[2, 0], [6, 0]] },
+      { kind: "satin", line: [[6, 0], [0, 0]] },
+    ],
+  });
+  const o2 = asStretches(doc, t2, rowSnap(() => eng)) as (DesignObject & { span?: { from: Vec2; to: Vec2 } })[];
+  const k = o2.findIndex((o, i) => !o.span && o2[i + 1]?.span && i > 0 && o2[i - 1] && !o2[i - 1].span);
+  const hid = o2[k], nxt = o2[k + 1];
+  const end = hid?.paths[0].nodes[hid.paths[0].nodes.length - 1].p as Vec2 | undefined;
+  check(!!end && !!nxt?.span && Math.abs(nxt.span.from[0] - 6) > 0.1 && end[0] === nxt.span.from[0] && end[1] === nxt.span.from[1], `r.nasc.3 the hidden passage ends on the visit's start after rowSnap (end ${JSON.stringify(end)}, start ${JSON.stringify(nxt?.span?.from)})`);
+  const cov = o2[k - 1];
+  const cend = cov?.paths[0].nodes[cov.paths[0].nodes.length - 1].p as Vec2 | undefined;
+  check(!!cend && cend[0] === 2, `r.nasc.3 the covered move before it: as before, on its node (${JSON.stringify(cend)})`);
+}
 done("nascostoIntero");
