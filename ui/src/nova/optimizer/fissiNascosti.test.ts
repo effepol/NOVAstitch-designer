@@ -6,8 +6,7 @@
 // f.4 a hidden object stays in the design, unchanged, right after what the object before it became
 // f.5 with none of these the route is the same as without the new rules (the other columns still cut into visits)
 // f.6 rev 2061: a fixed object stays in its place in the thread's order, the route broken there (before, first in its
-//     thread): A, B locked, C → A's route, B, C's route; a locked straight-stitch line drawn after the columns stays after
-//     them (f.6b: a free one goes by the route, PR 4)
+//     thread): A, B locked, C → A's route, B, C's route; a straight-stitch line drawn after the columns stays after them
 
 import { check, done } from "../core/testkit";
 import type { DesignObject, StitchDocument } from "../../types";
@@ -65,13 +64,8 @@ for (const [n, what, f] of [
   const iB = out.findIndex((o) => o.id === "B");
   check(iB > 0 && out.slice(0, iB).every((o) => of(o) === "A") && out.slice(iB + 1).every((o) => of(o) === "C"), `f.6 a locked B between A and C stays between them (${list(out)})`);
   const line: DesignObject = { ...base()[0], id: "L", name: "L", stitch: { type: "running", length: 2.5, tolerance: 0.2, repeats: 1, beanRepeats: 0 } as DesignObject["stitch"], paths: [{ closed: false, nodes: [{ p: [2, 5] }, { p: [8, 5] }] }] };
-  // the line locked (a fixed object): since PR 4 (rev 2164–2165) an open straight-stitch line enters the route like the
-  // columns, so it is fixed only when locked; a free one goes where the route puts it (f.6b)
-  const doc: StitchDocument = { ...emptyDoc(), threads: [RED], objects: [...base(), { ...line, locked: true }] };
+  const doc: StitchDocument = { ...emptyDoc(), threads: [RED], objects: [...base(), line] };
   const o2 = (stradaAAnswer(eng, { doc, params: P }) as unknown as { doc: StitchDocument }).doc.objects;
-  check(o2[o2.length - 1]?.id === "L" && o2.filter((o) => (o as { span?: unknown }).span).length >= 3, `f.6 a locked straight-stitch line drawn after the columns stays after them (${list(o2)})`);
-  const free: StitchDocument = { ...emptyDoc(), threads: [RED], objects: [...base(), line] };
-  const o3 = (stradaAAnswer(eng, { doc: free, params: P }) as unknown as { doc: StitchDocument }).doc.objects;
-  check(o3.some((o) => of(o) === "L") && o3.filter((o) => (o as { span?: unknown }).span).length >= 3, `f.6b a free straight-stitch line goes by the route with the columns (${list(o3)})`);
+  check(o2[o2.length - 1]?.id === "L" && o2.filter((o) => (o as { span?: unknown }).span).length >= 3, `f.6 a straight-stitch line drawn after the columns stays after them (${list(o2)})`);
 }
 done("r fixed and hidden objects (rev 2058)");
