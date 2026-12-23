@@ -332,7 +332,7 @@ fn visit_last(doc: &Document, obj: &Object, entry: Option<Point>) -> Option<Poin
 /// sews it for the thread arriving at `entry` and leaving for `exit` (each `None`: no join there), as
 /// `stitches::generate_linked` does: begun on the rail the thread comes from (`satin_span_entered`), then
 /// ended on its last row towards the exit (`end_on_last_row`). The step from there to `exit` is the
-/// plan's connection. `None`: not a satin visit, sparse, or nothing sewn.
+/// plan's connection. A sparse copy: its own last point. `None`: not a satin visit, or nothing sewn.
 pub fn visit_end(doc: &Document, id: &str, entry: Option<Point>, exit: Option<Point>) -> Option<Point> {
     use crate::stitches::satin;
     let obj = doc.objects.iter().find(|o| o.id == id)?;
@@ -399,8 +399,8 @@ fn sewn_profile(doc: &Document, obj: &Object) -> crate::model::FabricProfile {
 }
 
 /// NOVAstitch (module 0, contract rev 2326 point c, with r): the ends of the visit `id` as it is sewn
-/// (`satin::visit_ends`), for r's judge (wasm `visitStarts`). `None`: no such object, not a satin
-/// visit, a sparse copy (`span.sparse`, sewn by its own rules), or nothing sewn. `can_turn` is also
+/// (`satin::visit_ends`), for r's judge (wasm `visitStarts`); a sparse copy (`span.sparse`, sewn by its own
+/// rules): its first and last points, not turned. `None`: no such object, not a satin visit, or nothing sewn. `can_turn` is also
 /// false with the user's S or E, which the engine never turns.
 pub fn visit_ends(doc: &Document, id: &str) -> Option<crate::stitches::satin::VisitEnds> {
     let obj = doc.objects.iter().find(|o| o.id == id)?;
