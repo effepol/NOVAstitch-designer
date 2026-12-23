@@ -23,6 +23,7 @@ import { append, maxOf, minOf } from "./lists";
 // r's texts as `text` (here `t` is a local name in places, which would hide the import)
 import { t as text } from "./texts";
 import { derivedName } from "../../lib/objectName"; // NOVAstitch (module m, B14): a name made from an object with no name stays none (rev 2385)
+import { machineOf } from "./doc";
 
 const d = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const plen = (pl: Vec2[]) =>
@@ -1084,6 +1085,17 @@ function objectsOf<T extends DesignObject>(
   // next. Followed by anything else it stays: it is the one stitch where the engine goes from the row before the next
   // piece, which starts elsewhere (a visit starts on its first row), and the plan needs it.
   const isPass = (o: T | DesignObject | undefined): o is DesignObject => !!o && /-rp\d+$/.test((o as DesignObject).id);
+  // rev 2457 (board B57): between two fills the straight way from the E of one to the S of the other, within «Cucitura
+  // dritta fino a», is left to the engine's rule for a connection nobody chose: one stitch over the empty fabric. A
+  // passage is sewn in stitches of its own length and a link «join» in stitches of 2.5 mm (assemble.rs JOIN_STITCH),
+  // with a needle point in the middle of nothing (rettangoli: 2.53 mm in two of 1.26)
+  const same = (p: Vec2 | undefined, q: Vec2) => !!p && d(p, q) < 1e-6;
+  for (let i = out.length - 2; i >= 1; i--) {
+    const a = out[i - 1], w = out[i], b = out[i + 1];
+    if (!isPass(w) || w.along || w.ties !== "none" || a.stitch.type !== "fill" || b.stitch.type !== "fill") continue;
+    const n = w.paths[0].nodes.map((x) => x.p as Vec2);
+    if (n.length === 2 && d(n[0], n[1]) <= machineOf(doc).sewThrough + 1e-9 && same(a.end as Vec2 | undefined, n[0]) && same(b.start as Vec2 | undefined, n[1])) { out[i - 1] = { ...a, link: undefined }; out.splice(i, 1); }
+  }
   for (let i = out.length - 2; i >= 0; i--) {
     const a = out[i], b = out[i + 1];
     if (!isPass(a) || !isPass(b)) continue;
