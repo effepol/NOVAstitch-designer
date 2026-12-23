@@ -37,6 +37,7 @@ import { safeSetItem } from "../lib/storage";
 import { t } from "../nova/i18n/filum";
 import { t as nt } from "../nova/core/i18n";
 import { weightOfThread } from "../nova/core/threadWeight";
+import { openThreadCreator } from "../nova/thread-creator/session";
 import { threadAdded } from "../nova/core/threadBar";
 
 const CHART_KEY = "filum.chart";
@@ -236,6 +237,15 @@ function ChartMenu({ anchor, value, none, onPick, onClose }: { anchor: HTMLEleme
         </button>
         <span className="stat">{t("filum.finestre.is_ink_stitch_en_embroidery")}</span>
       </div>
+      {/* NOVAstitch (module q, data, Architect): the person's own charts are made in the Filati Creator; not from a window, which would cover it */}
+      {!anchor.closest(".dialog") && (
+        <div className="cm-foot" data-nova="q">
+          <button type="button" className="btn sm" onClick={() => (onClose(), openThreadCreator())}>
+            <Plus size={12} />
+            {nt("q.t.pick")}
+          </button>
+        </div>
+      )}
     </div>,
     document.body,
   );
