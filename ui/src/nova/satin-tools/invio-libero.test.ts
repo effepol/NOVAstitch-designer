@@ -33,10 +33,12 @@ import { parsePreset } from "../presets/preset";
 import { setPresetList } from "../presets/registry";
 import { setFabricDefaults } from "../../lib/geometry";
 import { saveCalibration } from "../../lib/calibration";
-import { saveDocument } from "../../lib/actions";
-import { exportTarget, PICTURE_SETTINGS } from "../../lib/exportFiles";
+import { exportDesign, loadDoc, newDesign, saveDocument } from "../../lib/actions";
+import { exportTarget, exportZip, PICTURE_SETTINGS } from "../../lib/exportFiles";
+import { exportDesign as assistantExport, saveAsNewFile } from "../assistente/tools/files";
 import { registerProjectFormat, type ProjectFormat } from "../core/project";
-import { closeQuestion, pendingWork } from "../core/pendingWork";
+import { closeQuestion, holdUnload, mayClose, pendingNotice } from "../core/pendingWork";
+const works = () => (pendingNotice() ?? "").split("\n").filter(Boolean).length;
 import { installSatinTools } from "./install";
 import { addSplitMemory, applySplit, clearSplitMemory, planSplit, setSplitCalibration, splitPlansMade, type Line } from "./split";
 import { groupOffers, groupPlan, refreshAutoEnds } from "./group";
@@ -273,14 +275,14 @@ void (async () => {
   check(toolKey("m.split", "Enter") === true, "il.2 Enter is used");
   check(doc() === before && waiting.length === 1 && splitBusy("A"), "il.2 while the worker works the design is as it was, the shape busy");
   check(hint() === "Sto dividendo…" && cutStrokes() === 1, "il.2 «sto dividendo…» on the canvas, the shape's line still drawn");
-  check(pendingWork().length === 1, "il.2 the work is known to Save, Export and closing");
+  check(works() === 1, "il.2 the work is known to Save, Export and closing");
   // the rest of the design is usable meanwhile
   s().commit((d) => ({ ...d, objects: d.objects.map((o) => (o.id === "B" ? { ...o, name: "B nuovo" } : o)) }));
   check(doc().objects.find((o) => o.id === "B")?.name === "B nuovo", "il.2 meanwhile another object can be changed");
   await answer();
   check(satins() === 2 && !doc().objects.some((o) => o.id === "A"), "il.2 the answer: the shape split in two satins");
   check(doc().objects.find((o) => o.id === "B")?.name === "B nuovo", "il.2 …and the change made meanwhile stays");
-  check(s().past.length === steps + 2 && !splitBusy("A") && pendingWork().length === 0, "il.2 one Undo step for the split (one for the change meanwhile), the work over");
+  check(s().past.length === steps + 2 && !splitBusy("A") && works() === 0, "il.2 one Undo step for the split (one for the change meanwhile), the work over");
   check(splitPlansMade() > 0, "il.2 (the plans are counted)");
   check(s().selection.length >= 2 && s().selection.join() === doc().objects.filter((o) => !before.objects.some((b) => b.id === o.id)).map((o) => o.id).join(), "il.2 what the split made selected, as today");
   s().undo();
@@ -363,17 +365,18 @@ void (async () => {
   cutAt(50);
   const steps2 = s().past.length;
   check(toolKey("m.split", "Enter") === true && waiting.length === 2 && splitBusy("A") && splitBusy("B"), "il.4 Enter on another shape: a second work, in line");
-  check(pendingWork().length === 2, "il.4 both known to Save");
+  check(works() === 2, "il.4 both known to Save");
   await answer();
   check(satins() === 2 && doc().objects.some((o) => o.id === "B") && splitBusy("B"), "il.4 the first answer: A split, B still waiting");
   await answer();
-  check(satins() === 4 && !doc().objects.some((o) => o.id === "A" || o.id === "B") && pendingWork().length === 0, "il.4 the second answer: B split too");
+  check(satins() === 4 && !doc().objects.some((o) => o.id === "A" || o.id === "B") && works() === 0, "il.4 the second answer: B split too");
   check(s().past.length === steps2 + 2, "il.4 one Undo step each");
   s().undo();
   check(satins() === 2 && doc().objects.some((o) => o.id === "B"), "il.4 Annulla takes back only the last split");
 
   // --- il.5 Save, Export, closing while it works --------------------------------------------------------------------
   const saved: StitchDocument[] = [];
+  let warnedAtDialog = false;
   const fmt: ProjectFormat = {
     module: "x",
     extensions: ["nsd"],
@@ -382,11 +385,12 @@ void (async () => {
       throw new Error("not used");
     },
     save: async (d) => {
+      warnedAtDialog = toasts().some((x) => x.startsWith("«Dividi e dirigi» non ha ancora finito"));
       saved.push(d);
       return "/tmp/prova.nsd";
     },
   };
-  const offFmt = registerProjectFormat(fmt);
+  let offFmt = registerProjectFormat(fmt);
   start([rect("A", 0)]);
   s().select(["A"]);
   cutAt(10);
@@ -396,6 +400,7 @@ void (async () => {
   check(saved.length === 1 && saved[0].objects.length === 1 && saved[0].objects[0].id === "A", "il.5 the file has the shape whole, as before Enter");
   check(toasts().some((x) => x.startsWith("«Dividi e dirigi» non ha ancora finito")), "il.5 a message says so when saving");
   check(s().saved === true, "il.5 the design is saved");
+  check(warnedAtDialog, "il.5 the message is there when the file window opens (0: at the start of Save)");
   // Export
   const files: { name: string; bytes: Uint8Array }[] = [];
   clearToasts();
@@ -406,11 +411,60 @@ void (async () => {
   const exported = JSON.parse(new TextDecoder().decode(files[0]?.bytes)) as StitchDocument;
   check(exported.objects.length === 1 && exported.objects[0].id === "A", "il.5 Export writes the shape whole");
   check(toasts().some((x) => x.startsWith("«Dividi e dirigi» non ha ancora finito")), "il.5 a message says so when exporting");
-  // closing
+  // the other ways a file goes out (0's list): the message at the start, whatever happens next
+  for (const [name, go] of [
+    ["Save, the .filum branch", async () => {
+      offFmt();
+      try {
+        await saveDocument();
+      } finally {
+        offFmt = registerProjectFormat(fmt);
+      }
+    }],
+    ["Export (lib/actions exportDesign)", () => exportDesign("dst")],
+    ["Export ZIP", () => exportZip(["filum"], {}, PICTURE_SETTINGS, "prova")],
+  ] as [string, () => Promise<unknown>][]) {
+    clearToasts();
+    await go().catch(() => undefined);
+    check(toasts().some((x) => x.startsWith("«Dividi e dirigi» non ha ancora finito")), `il.5 ${name}: the message`);
+  }
+  // the assistant's tools (module p): the message in the tool's result too, or the assistant does not know
+  const disk = new Map<string, Uint8Array>();
+  const r1 = await saveAsNewFile({ writeNew: async (p, b) => (disk.set(p, b), true), askPath: async () => "/tmp/nuovo.nsd" });
+  check(String(r1.notice ?? "").startsWith("«Dividi e dirigi» non ha ancora finito"), "il.5 the assistant's save_as_new: the notice in its result");
+  const r2 = await assistantExport({ format: "dst" }, { confirm: async () => true, render: async () => new Uint8Array([1]), save: async (n) => `/tmp/${n}` });
+  check(String(r2.notice ?? "").startsWith("«Dividi e dirigi» non ha ancora finito"), "il.5 the assistant's export: the notice in its result");
+  // closing: the desktop window asks even with autosave on; the browser's page holds
+  let asked = "";
+  check(mayClose((q) => ((asked = q), false)) === false && asked.includes("non ha ancora finito"), "il.5 the desktop window: asked first, «no» keeps it open");
+  check(mayClose(() => true) === true, "il.5 …«yes» closes");
+  let held = 0;
+  holdUnload({ preventDefault: () => held++ });
+  check(held === 1, "il.5 the browser: the page asks before leaving");
   check(!!closeQuestion() && closeQuestion()!.includes("non ha ancora finito"), "il.5 closing asks first, saying the work is not done");
   await answer();
   check(satins() === 2 && s().saved === false, "il.5 the split comes after the save: the design is to be saved again");
   check(closeQuestion() === null, "il.5 nothing at work: closing asks nothing more");
+  let askedNow = false;
+  held = 0;
+  holdUnload({ preventDefault: () => held++ });
+  check(mayClose(() => ((askedNow = true), false)) === true && !askedNow && held === 0, "il.5 nothing at work: no question, the page leaves as before");
+  clearToasts();
+  saved.length = 0;
+  await saveDocument();
+  await exportTarget("filum", {}, PICTURE_SETTINGS, "prova", false, async (n) => `/tmp/${n}`);
+  const r3 = await assistantExport({ format: "dst" }, { confirm: async () => true, render: async () => new Uint8Array([1]), save: async (n) => `/tmp/${n}` });
+  check(saved.length === 1 && !toasts().some((x) => x.includes("non ha ancora finito")) && r3.notice === undefined, "il.5 nothing at work: no message on Save and Export");
+
+  // New or Open while it works: the design changes, the result is thrown away, the work is over
+  start([rect("A", 0)]);
+  s().select(["A"]);
+  cutAt(10);
+  toolKey("m.split", "Enter");
+  loadDoc(newDesign(), null);
+  const fresh = doc();
+  await answer();
+  check(doc() === fresh && works() === 0 && pendingNotice() === null, "il.5 New meanwhile: nothing applied to the new design, the work over");
   offFmt();
 
   // --- il.6 the worker fails ----------------------------------------------------------------------------------------
@@ -420,7 +474,7 @@ void (async () => {
   const beforeFail = doc();
   toolKey("m.split", "Enter");
   await answer("out of memory");
-  check(doc() === beforeFail && !splitBusy("A") && pendingWork().length === 0, "il.6 the worker failed: the shape as it was");
+  check(doc() === beforeFail && !splitBusy("A") && works() === 0 && pendingNotice() === null, "il.6 the worker failed: the shape as it was, the register empty");
   check(toasts().some((x) => x.startsWith("«Dividi e dirigi» non è riuscito") && x.includes("out of memory")), "il.6 …a clear message, with the reason");
   check(cutStrokes() === 1, "il.6 …the lines are back");
 
