@@ -262,6 +262,10 @@ function sewnSatins(objs: DesignObject[], S: Vec2, E: Vec2, tag: string): Design
   type Entry = { run: Vec2[]; jump?: boolean } | { o: DesignObject };
   const seq: Entry[] = [];
   let run: Vec2[] = [];
+  // NOVAstitch (module 0, B41–B42, B46, rev 2418–2422): a run shorter than 0.3 mm is left out, the first of the letter
+  // too (it was kept: S 0.02–0.06 mm from a column's corner made an object of its own, sewn after a trim and a jump
+  // with its own lock, four needle drops in one hole); the letter starts on the column's corner. The last stays (keep):
+  // it takes the needle to E, across the column's end, towards the next letter
   const flush = (keep: boolean) => {
     const pts = run.filter((q, i) => i === 0 || len(sub(q, run[i - 1])) > 1e-6);
     run = [];
@@ -271,13 +275,13 @@ function sewnSatins(objs: DesignObject[], S: Vec2, E: Vec2, tag: string): Design
   for (const st of steps) {
     if (st.kind === "run") run.push(...(run.length ? st.path.slice(1) : st.path));
     else if (st.kind === "jump") {
-      flush(!seq.length);
+      flush(false);
       // a part standing apart (the dot of an i): a jump, trimmed where the user had trims between pieces
       const e = seq[seq.length - 1];
       if (e && "o" in e) seq[seq.length - 1] = { o: { ...e.o, link: "jump", ...(userTrims ? { trimAfter: true } : {}) } };
       else if (e) seq[seq.length - 1] = { ...e, jump: true };
     } else {
-      flush(!seq.length);
+      flush(false);
       const x = byId.get(st.id)!;
       byId.delete(st.id);
       const { start: _s, end: _e, link: _l, trimAfter: _t, ...rest } = x.o;
