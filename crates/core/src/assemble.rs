@@ -1512,7 +1512,7 @@ mod trim_tests {
             x.paths.extend(line("y", "t", &[(10.0 + gap, 0.0), (20.0 + gap, 0.0)]).paths);
             x
         };
-        for gap in [2.0, 6.0, 12.0] {
+        for gap in [2.0, 4.0, 6.0, 9.0, 12.0] {
             for (from, at) in [((-6.0, 0.0), (-1.0, 0.0)), ((9.5, -4.0), (9.5, -1.0)), ((40.0, 0.0), (21.0 + gap, 0.0))] {
                 let before = line("a", "t", &[from, at]);
                 let mut d = Document::default();
@@ -1544,6 +1544,41 @@ mod trim_tests {
             }
         }
         assert!(Engine::new().object_trims(&Document::default(), "x", None).is_none());
+    }
+
+    #[test]
+    fn object_trims_of_the_bench_line_and_of_a_layered_3d() {
+        // NOVAstitch (module 0, B61 cause 7, with r): the line in two paths of the bench design f10 from nine
+        // arrivals (three without a cut inside, six with one), and a layered 3D from either head: the ends and the
+        // cuts of the plan
+        let mut x = line("x", "t", &[(32.2, 23.0), (33.5, 25.2), (34.6, 27.4), (35.6, 29.6)]);
+        x.paths.extend(line("y", "t", &[(36.6, 31.8), (37.6, 34.0), (38.6, 36.2)]).paths);
+        let mut l3 = line("x", "t", &[(0.0, 0.0), (30.0, 0.0)]);
+        l3.stitch = serde_json::from_value(serde_json::json!({ "type": "layered3d", "width": 8.0 })).unwrap();
+        let around = |c: (f64, f64), h: (f64, f64)| {
+            let mut v: Vec<(f64, f64)> = (0..8).map(|k| k as f64 * std::f64::consts::FRAC_PI_4).map(|a| (c.0 + (h.0 + 4.0) * a.cos(), c.1 + (h.1 + 4.0) * a.sin())).collect();
+            v.push(c);
+            v
+        };
+        let mut seen = Vec::new();
+        for (obj, arrivals) in [(x, around((35.4, 29.6), (3.2, 6.6))), (l3, vec![(-6.0, 0.0), (36.0, 0.0)])] {
+            for at in arrivals {
+                let mut d = Document::default();
+                d.threads = vec![thread("t", "#000000")];
+                d.objects = vec![line("a", "t", &[(at.0 - 3.0, at.1), at]), obj.clone()];
+                let p = Engine::new().plan(&d);
+                let t = Engine::new().object_trims(&d, "x", Some(pt(at.0, at.1))).unwrap();
+                assert_eq!([t.first.x, t.first.y], p.links[0].end, "from {at:?}");
+                let end = p.stitches.iter().rev().find(|s| s.flags & (flags::COMMANDS | flags::TIE) == 0).unwrap();
+                assert!(t.last.dist(pt(end.x, end.y)) < 1e-6, "from {at:?}: {t:?}, the plan ends at {}, {}", end.x, end.y);
+                let trims = p.stitches.iter().filter(|s| s.is(flags::TRIM)).count() - 1 - usize::from(p.links[0].kind == ConnectionKind::Trim);
+                let cuts = t.gaps.iter().filter(|g| g.cut).count();
+                assert_eq!(cuts, trims, "from {at:?}: {t:?}");
+                seen.push((cuts, t.first));
+            }
+        }
+        assert_eq!(seen[..9].iter().filter(|c| c.0 == 0).count(), 3, "{seen:?}");
+        assert!(seen[9].1.dist(seen[10].1) > 20.0, "the 3D begins at the head the thread comes to: {seen:?}");
     }
 
     #[test]
