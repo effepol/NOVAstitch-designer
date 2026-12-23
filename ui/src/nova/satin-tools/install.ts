@@ -20,7 +20,7 @@ import { editLines, SplitPanel } from "./SplitPanel";
 import { followHandEdits, newFirstUnderlay, refreshAutoEnds, remadeOldGroups, splitGroupOf } from "./group";
 import { separateParts } from "./parts";
 import { brotherWatch } from "./fratelloWatch";
-import { setSplitTransport, workerTransport } from "./splitRun";
+import { justMadeGroup, setSplitTransport, workerTransport } from "./splitRun";
 import type { StitchDocument } from "../../types";
 import "./texts";
 import { registerSnapButtons } from "./zonaAlta";
@@ -61,7 +61,8 @@ export function installSatinTools(): () => void {
         const hand = followHandEdits(change);
         if (hand.unlinked) queueMicrotask(() => useStore.getState().toast(t("m.split.unlinked")));
         const after = hand.doc;
-        const out = refreshAutoEnds(after);
+        // B40: the group Enter is putting in the design, planned on the design as it is, is left as its plan made it
+        const out = refreshAutoEnds(after, justMadeGroup());
         if (remadeOldGroups(after, out)) queueMicrotask(() => useStore.getState().toast(t("m.split.oldRules")));
         return out;
       },

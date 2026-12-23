@@ -13,7 +13,7 @@ import type { DesignObject, PathNode, SplitGroup, SubPath, Vec2 } from "../../ty
 import { flattenSubPath, constrainAngle } from "../../lib/bezier";
 import { guideAcross, guideHit, guidesOf, isSatin, setGuides, type Guide } from "../../lib/satinGuides";
 import { unitIds } from "../../canvas/transform";
-import { groupOffers, groupPlan, splitGroupOf, splitGroupState } from "./group";
+import { groupOffers, groupPlan, seedGroupOffers, splitGroupOf, splitGroupState } from "./group";
 import { redrawCanvas, registerDrawingTool, type LayerInfo, type ToolKey, type ToolPointerEvent } from "../core/registry";
 import { runCommand } from "../core/commands";
 import { currentMode } from "../core/mode";
@@ -555,14 +555,23 @@ function splitKey(key: ToolKey): boolean {
   // A piece that is no column, a shape changed meanwhile, a worker that fails: the lines come back, to try again.
   const drawn = lines;
   resetSplit();
-  startSplit(
-    params,
-    currentMode(),
-    () => {
+  startSplit(params, currentMode(), {
+    back: () => {
       if (!lines.length && target() === id) lines = drawn;
     },
-    (ids) => useStore.getState().select(ids),
-  );
+    select: (ids) => useStore.getState().select(ids),
+    // the group's preview (its start and end, the T's offered, no red piece) from the plan that made it: the same
+    // as worked out again (invio-libero.test il.8), without working it out again here, the program stopped
+    fresh: (doc, g, info) => {
+      seedGroupOffers(g, { proposals: info.proposals, uncovered: info.uncovered });
+      if (info.ends && !(g.start && g.end)) {
+        const objs = doc.objects.filter((o) => g.pieceIds.includes(o.id) || g.linkIds.includes(o.id));
+        const first = objs[0]?.paths[0]?.nodes[0]?.p ?? [0, 0];
+        endsCache = { doc, g, ends: { start: g.start ?? info.ends.start ?? first, end: g.end ?? info.ends.end ?? first } };
+      }
+      planned = { key: JSON.stringify([g.id, { cuts: g.cuts, directions: g.rungs }]), doc, plan: { ...info, doc } as SplitPlan };
+    },
+  });
   // the frozen lines and «sto dividendo…» drawn at once (nothing in the store changed)
   redrawCanvas();
   return true;

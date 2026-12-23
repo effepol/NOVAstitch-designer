@@ -2322,7 +2322,11 @@ function lapped(parts: Region[], laps: Line[]): { region: Region; lines: Line[] 
   });
 }
 
+/** NOVAstitch (module m, B40): how many plans this thread has made (the tests count the main thread's after Enter). */
+let plansMade = 0;
+export const splitPlansMade = (): number => plansMade;
 export function planSplit(doc: StitchDocument, raw: SplitParams): SplitPlan | null {
+  plansMade++;
   if (raw.asFill) {
     const { asFill: _a, ...rest } = raw;
     void _a;

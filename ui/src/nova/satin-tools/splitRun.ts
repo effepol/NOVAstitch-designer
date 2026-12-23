@@ -12,6 +12,7 @@ import { runCommand } from "../core/commands";
 import { beginWork } from "../core/pendingWork";
 import { keepAbsent } from "../../lib/docCheck";
 import { addSplitMemory, splitWarnings, type SplitParams, type SplitPlan } from "./split";
+
 import { answerOf, splitContext, type SplitAnswer, type SplitJob, type SplitPatch } from "./splitJob";
 import "./texts";
 
@@ -153,6 +154,18 @@ export function applySplitPatch(cur: StitchDocument, before: StitchDocument, pat
   return keepAbsent(before, out);
 }
 
+/** The group Enter is putting in the design while its step commits, when planned on the design as it is then. */
+let madeNow: string | null = null;
+export const justMadeGroup = (): string | null => madeNow;
+
+/** What the tool does around a split: its lines back, the new objects selected, its preview given the plan's. */
+export interface SplitHooks {
+  back: () => void;
+  select: (ids: string[]) => void;
+  /** The design unchanged since Enter: the group made, with the plan (start, end, T's offered), for the preview. */
+  fresh?: (doc: StitchDocument, g: SplitGroup, info: Omit<SplitPlan, "doc">) => void;
+}
+
 /** The params of m.split.apply when the plan is already made (in the worker): the patch and the design at Enter. */
 export interface PlannedSplit {
   planned: { before: StitchDocument; patch: SplitPatch };
@@ -162,7 +175,8 @@ export interface PlannedSplit {
  * Enter: the plan of `params` in the worker. `back` gives the tool its lines again when nothing is applied; `select`
  * selects what the split made. False: the shape is already being split (nothing started, a message).
  */
-export function startSplit(params: SplitParams, mode: NovaMode, back: () => void, select: (ids: string[]) => void): boolean {
+export function startSplit(params: SplitParams, mode: NovaMode, hooks: SplitHooks): boolean {
+  const { back, select } = hooks;
   const toast = (key: string, vars?: Record<string, string>, kind: "info" | "error" = "error") => useStore.getState().toast(t(key, vars), kind);
   if (running.has(params.id)) {
     toast("m.split.stillWorking", undefined, "info");
@@ -199,7 +213,14 @@ export function startSplit(params: SplitParams, mode: NovaMode, back: () => void
     const prev = s.doc;
     const ids = new Set(prev.objects.map((o) => o.id));
     const wasSelected = s.selection.length === 1 && s.selection[0] === params.id;
-    runCommand<SplitParams & PlannedSplit>("m.split.apply", { ...params, planned: { before, patch: a.patch } });
+    // the design as at Enter: what follows (the edit pass, the preview) takes the plan's start, end and T's
+    const fresh = prev === before && !!a.info.record;
+    madeNow = fresh ? a.info.record! : null;
+    try {
+      runCommand<SplitParams & PlannedSplit>("m.split.apply", { ...params, planned: { before, patch: a.patch } });
+    } finally {
+      madeNow = null;
+    }
     const after = useStore.getState();
     if (after.doc === prev) {
       toast("m.split.changed");
@@ -208,6 +229,8 @@ export function startSplit(params: SplitParams, mode: NovaMode, back: () => void
     }
     // what it made is selected, as today, if the person has not selected something else meanwhile
     const added = after.doc.objects.filter((o) => !ids.has(o.id)).map((o) => o.id);
+    const g = fresh ? after.doc.nova?.splitGroups?.find((x) => x.id === a.info.record) : undefined;
+    if (g) hooks.fresh?.(after.doc, g, a.info);
     if (added.length && (wasSelected || !after.selection.length)) select(added);
     for (const w of splitWarnings({ ...a.info, doc: after.doc } as SplitPlan, mode)) toast(w, undefined, "info");
   };
