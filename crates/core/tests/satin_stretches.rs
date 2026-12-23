@@ -514,7 +514,7 @@ fn the_ends_of_a_visit_are_where_the_plan_begins_it() {
         let first = plan.stitches.iter().find(|s| s.object == 1 && s.flags == 0).map(|s| pt(s.x, s.y)).unwrap();
         assert!(first.dist(at) < 0.3, "the thread arrives near {at:?}: the visit begins at {first:?} ({ends:?})");
     }
-    // the user's S, an underlay first, a sparse copy: no turning, or no visit to tell
+    // the user's S, an underlay first, a sparse copy: no turning; not a visit: nothing to tell
     let mut with_s = v.clone();
     with_s.start = Some([10.0, 2.0]);
     assert!(!assemble::visit_ends(&doc(vec![with_s.clone()]), &with_s.id).unwrap().can_turn);
@@ -523,7 +523,8 @@ fn the_ends_of_a_visit_are_where_the_plan_begins_it() {
     assert!(!e.can_turn, "the column's underlay first: {e:?}");
     let mut sparse = v.clone();
     sparse.span.as_mut().unwrap().sparse = true;
-    assert!(assemble::visit_ends(&doc(vec![sparse.clone()]), &sparse.id).is_none());
+    // NOVAstitch (module 0, B11 cause 3b, with r): a sparse copy answers too, never turned (before: none)
+    assert!(!assemble::visit_ends(&doc(vec![sparse.clone()]), &sparse.id).expect("a sparse copy's ends").can_turn);
     assert!(assemble::visit_ends(&doc(vec![c.clone()]), "c").is_none(), "not a visit");
 }
 

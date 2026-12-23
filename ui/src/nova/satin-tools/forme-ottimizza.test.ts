@@ -10,7 +10,7 @@
 import { check, done } from "../core/testkit";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { booleanShapes, initSync, StitchEngine } from "../../wasm/pkg/filum_wasm";
+import { booleanShapes, initSync, StitchEngine, visitStarts } from "../../wasm/pkg/filum_wasm";
 import { emptyDoc, useStore } from "../../store";
 import type { DesignObject, StitchDocument, SubPath, Vec2 } from "../../types";
 import { engine } from "../../engine/client";
@@ -30,7 +30,8 @@ setLanguage("it");
 initSync({ module: readFileSync(path.join(process.cwd(), "src", "wasm", "pkg", "filum_wasm_bg.wasm")) });
 (engine as unknown as { booleanShapes: typeof engine.booleanShapes }).booleanShapes = async (doc: StitchDocument, ids: string[], op: string) =>
   JSON.parse(booleanShapes(JSON.stringify(doc), JSON.stringify(ids), op)) as SubPath[];
-const eng = new StitchEngine() as unknown as StradaAEngine;
+// rev 2326 point c: the engine's visitStarts next to its methods, as the app's worker (stradaA.worker.ts)
+const eng = Object.assign(new StitchEngine() as unknown as StradaAEngine, { visitStarts });
 // «Ottimizza disegno» runs in a worker: here its own function on Node's engine (as comandiA.test.ts)
 class StandIn {
   onmessage: ((e: { data: unknown }) => void) | null = null;

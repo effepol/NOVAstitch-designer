@@ -488,7 +488,23 @@ fn generate_plain(obj: &Object, fabric: &FabricProfile, near: Option<Point>) -> 
                     let beans = p.beans();
                     // NOVAstitch (module 0, contract rev 2326, 2373): a single open plain line, S on an end, E on the
                     // same end or in the middle: out and back, the way back one plain pass in the line's holes
-                    if let (1, false, Some(us), Some(ue), None, None, None) = (n, sp.closed, obj.start, obj.end, &p.zigzag, &p.stem, &p.motif) {
+                    // NOVAstitch (module 0, contract rev 2327, 2331 point 2; B20 group 4): with E alone in the middle,
+                    // from the end nearest the thread (the engine's hint), to the far end and back to E
+                    let us = obj.start.or_else(|| {
+                        let ue = Point::from_arr(obj.end?);
+                        let cum = crate::geom::cumulative_lengths(&pts);
+                        let (total, ea) = (*cum.last()?, crate::geom::project(&pts, &cum, ue).0);
+                        if ea <= LINE_AT_END || ea >= total - LINE_AT_END {
+                            return None;
+                        }
+                        let (a, b) = (pts[0], *pts.last()?);
+                        let x = match near {
+                            Some(h) if h.dist(b) < h.dist(a) => b,
+                            _ => a,
+                        };
+                        Some([x.x, x.y])
+                    });
+                    if let (1, false, Some(us), Some(ue), None, None, None) = (n, sp.closed, us, obj.end, &p.zigzag, &p.stem, &p.motif) {
                         if p.repeats <= 1 || p.repeats % 2 == 1 {
                             let plain = |q: &[Point]| running::running_stitch_with(q, &len, p.tolerance, 0);
                             let finish = |h: &[Point]| running::bean_stitch_pattern(&running::repeat_path(h, p.repeats), &beans);
@@ -550,6 +566,26 @@ fn generate_plain(obj: &Object, fabric: &FabricProfile, near: Option<Point>) -> 
             // NOVAstitch («b parte 3»): a start the user set in the middle of the column is kept
             if let Some(runs) = satin::satin_with_ends(&obj.paths, p, fabric, obj.start.map(Point::from_arr), obj.end.map(Point::from_arr)) {
                 return runs;
+            }
+            // NOVAstitch (module 0, contract rev 2331, 2261; B20 group 3): a bisatin with S on a head, or E alone on one
+            // (group 4: or E alone in the middle, from the head nearest the thread)
+            if let Some(runs) = satin::bisatin_from_head(&obj.paths, p, fabric, obj.start.map(Point::from_arr), obj.end.map(Point::from_arr), near) {
+                return runs;
+            }
+            // NOVAstitch (module 0, contract rev 2327, 2331 point 2; B20 group 4): a satin with E alone in the middle:
+            // from the head nearest the thread (the engine's hint), as S on that head and E in the middle
+            if let (None, Some(e)) = (obj.start, obj.end) {
+                if let Some(x) = satin::head_for_e_alone(&obj.paths, p, Point::from_arr(e), near) {
+                    if let Some(mut runs) = satin::satin_from_head_to_e(&obj.paths, p, fabric, Some(x), Some(Point::from_arr(e))) {
+                        // the engine's head is no stitch of its own: the column begins there
+                        if let Some(r) = runs.iter_mut().find(|r| !r.is_empty()) {
+                            if r[0].0.dist(x) < 1e-9 && r[0].1 & crate::plan::flags::TRAVEL != 0 && r.len() > 1 {
+                                r.remove(0);
+                            }
+                        }
+                        return runs;
+                    }
+                }
             }
             // NOVAstitch (module 0, contract «uscita a metà colonna», 15/12): S on a head and E in the middle: out on E
             if let Some(runs) = satin::satin_from_head_to_e(&obj.paths, p, fabric, obj.start.map(Point::from_arr), obj.end.map(Point::from_arr)) {

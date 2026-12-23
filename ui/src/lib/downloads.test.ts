@@ -55,7 +55,7 @@ check(charts.filter((c) => c.source === "embroiderynerd").every((c) => c.downloa
 check(!existsSync(path.join(pub, "palettes", "en")) || readdirSync(path.join(pub, "palettes", "en")).length === 0, "no Embroidery Nerds chart files in the app");
 const chartPack = byId.get("embroiderynerd-charts")!;
 check(charts.filter((c) => c.download).every((c) => chartPack.items.some((i) => i.id === c.id)), "every downloadable chart is in the chart pack");
-check(charts.filter((c) => !c.download).every((c) => existsSync(path.join(pub, "palettes", `${c.id}.gpl`))), "every bundled chart has its file");
+check(charts.filter((c) => !c.download).every((c) => existsSync(path.join(pub, "palettes", `${c.id}.nsd`))), "every bundled chart has its file");
 
 // --- chart conversion (the same code the build used for the bundled charts)
 const xml = `<?xml version="1.0"?><palette guid="x" name="Madeira - Polyneon &amp; Co">
