@@ -127,6 +127,17 @@ try {
     return computeIssues(s.doc, s.plan).filter((i) => i.id.startsWith("q.corner")).map((i) => i.objId);
   });
   check(issues.join() === "Angolo", `Problemi: fuori dagli angoli (${issues})`);
+  // l'esportazione lo dice prima di scrivere il file, e non blocca
+  await page.getByRole("button", { name: "Esporta", exact: true }).first().click();
+  const line = page.locator(".xp-checks > *", { hasText: "Fuori dagli angoli del telaio" });
+  await line.waitFor();
+  check((await line.count()) === 1 && (await line.innerText()).includes("Angolo: "), `Esporta: l'avviso, una volta (${(await line.innerText()).replace(/\n/g, " · ")})`);
+  const go = page.locator(".btn", { hasText: /^Esporta .*\.|^Esporta comunque/ }).last();
+  check(await go.isEnabled(), `Esporta: si può esportare lo stesso (${await go.innerText()})`);
+  await line.scrollIntoViewIfNeeded();
+  await shot("6-esporta");
+  await page.keyboard.press("Escape");
+  await page.locator(".xp-checks").waitFor({ state: "detached" });
   await start();
   if (!(await panel.isVisible())) await open();
   await page.waitForTimeout(500);
