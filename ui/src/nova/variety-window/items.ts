@@ -12,7 +12,7 @@ import { hasVariety, myVarietiesFor } from "../variety-creator/mine";
 import { carvingEntries, entriesFor, SET_COMMAND } from "../varieties/entries";
 import { carvePatch, carvingOf, kindOf, varietyById, varietyInUse, type Patch, type SetParams, type VarietyKind } from "../varieties/varieties";
 import "./texts";
-import { BASE_FAMILY, familyOf, FAMILIES, type Family } from "./families";
+import { baseFamily, familyOf, FAMILIES, type Family } from "./families";
 
 export interface Item {
   /** Its name in the favourites and the last used. */
@@ -46,7 +46,7 @@ export function itemsFor(o: DesignObject, lang: "it" | "en"): Item[] {
       // a carving and a variety can have the same name
       name: carving ? t("q.w.carving", { name: e.name }) : e.name,
       words: plain([e.name, ...(v ? [v.name.it, v.name.en] : [])].join("\n")),
-      family: BASE_FAMILY[e.id] ?? null,
+      family: baseFamily(e.id),
       mine: !!v?.user,
       on: used === e.id,
       data: carving && kind === "tatami" ? carvePatch(carving) : e.patch,

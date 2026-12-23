@@ -4,6 +4,8 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { readFileSync } from "node:fs";
+import { listVarieties } from "../base-presets/base";
 import { check, done } from "../core/testkit";
 import { runCommand } from "../core/commands";
 import { setLanguage, t } from "../core/i18n";
@@ -22,7 +24,7 @@ import { carvingEntries, entriesFor, SET_COMMAND } from "../varieties/entries";
 import { installVarieties } from "../varieties/install";
 import { baseVarieties, setVarietyList } from "../varieties/varieties";
 import { VarietyChoice } from "./Choice";
-import { BASE_FAMILY, FAMILIES, familyOf } from "./families";
+import { baseFamily, FAMILIES, familyOf } from "./families";
 import { choose, familiesIn, inUse, itemsFor, onShelf, search, tried } from "./items";
 import { keptNow, QUICK, quick, readKept, toggleStar, used } from "./kept";
 import { pictureKey } from "./pictures";
@@ -101,7 +103,9 @@ async function run() {
   // ---- families and search
   const names = (xs: { name: string }[]) => xs.map((i) => i.name).join();
   check(FAMILIES.length === 11 && [it, en].every((c) => FAMILIES.every((f) => `q.w.family.${f}` in c)), "eleven families, with a name in both languages");
-  check(["tatami", "satin"].every((k) => entriesFor(k as "tatami", "it").every((e) => e.id === "vecchia" || BASE_FAMILY[e.id])) && carvingEntries().every((e) => BASE_FAMILY[e.id]), "each of the program's varieties has one");
+  check(["tatami", "satin"].every((k) => entriesFor(k as "tatami", "it").every((e) => e.id === "vecchia" || baseFamily(e.id))) && carvingEntries().every((e) => baseFamily(e.id)), "each of the program's varieties has one");
+  check(listVarieties.every((v) => familyOf(v.preset.family)) && baseFamily("mattoni") === "geometric" && baseFamily("carve:waves") === "lines" && baseFamily("normale") === "plain" && baseFamily("vecchia") === null, "read from the program's own presets, in their field");
+  check(JSON.stringify(FAMILIES) === JSON.stringify([...(JSON.parse(readFileSync("../schema/nsd.schema.json", "utf8")).$defs.Preset.properties.family.description as string).split("Known values:")[1].split(". ")[0].matchAll(/"(\w+)"/g)].map((m) => m[1])), "the families are those of the standard, in its order");
   check(familyOf("com.example.boh") === null && familyOf(3) === null, "a family not known is none");
   check(names(onShelf(items(tat), "animal", [])) === "Squame" && onShelf(items(tat), "all", []).some((i) => i.name === "Senza famiglia") && names(onShelf(items(tat), "mine", [])) === "Età,Senza famiglia,Squame", "a shelf: its own; without a family only among all");
   check(!familiesIn(items(tat)).includes("metal") && familiesIn(items(sat)).join() === "plain,weave", "a family with nothing in it is not shown");

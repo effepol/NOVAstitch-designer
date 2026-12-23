@@ -41,9 +41,16 @@ const good: Preset[] = [
   preset("variety", { type: "fill", carve: "waves", carveSize: 9 }),
   preset("variety", { type: "satin", splitLengthPattern: [4, 2], splitOffsetPattern: [0, 0.3] }),
   preset("variety", { type: "satin", splitLengthRange: [2.5, 4.5], splitOffsetRange: [0, 1] }),
+  preset("variety", { type: "fill", carve: "waves" }, { family: "stone" }),
+  preset("variety", { type: "fill", carve: "waves" }, { family: "com.example.boh" }),
   preset("threadChart", { brand: "B", series: "S", threads: [{ name: "Red", color: "#C00000", code: "0012", lab: [40.5, 60, 50] }, { name: "Ecru", color: "#ece2c6" }] }),
 ];
 for (const p of good) check(valid(p) && usable(checkPreset(p)) && !checkPreset(p).length, `q.1 right for the schema and the check: ${JSON.stringify(p.data)}`);
+
+for (const family of [3, "", ["animal"], null]) {
+  const p = preset("variety", { type: "fill", carve: "waves" }, { family });
+  check(!valid(p) && codes(p).length === 1, `q.1 no family is ${JSON.stringify(family)}: refused by both`);
+}
 
 // ---- one or two fields spoiled, in every way of the list
 const BAD: unknown[] = [undefined, null, "", "x", "rect", "oval", "cap", "waves", "none", "fill", "satin", 0, -1, 0.05, 0.5, 3, 7.25, 60, 1e9, true, [], {}, [1], [0, 1], [1, 0], [4, 2], [0.5, "x"], ["a"], [null, 1], [0.05, 60], Array(70).fill(1), { width: 1, height: 1 }, { width: 0, height: 5 }, { width: 5 }, { spdx: "" }, { url: "u" }, { text: "t" }, { en: "" }, { en: "e" }];
@@ -52,7 +59,7 @@ const FIELDS: Record<string, string[]> = {
   variety: ["type", "lengthPattern", "offsetPattern", "lengthRange", "offsetRange", "maxStitchLength", "carve", "carveSize", "splitLengthPattern", "splitOffsetPattern", "splitLengthRange", "splitOffsetRange", "rowSpacing"],
   threadChart: ["brand", "series", "threads", "weight"],
 };
-const ENVELOPE = ["type", "id", "rev", "name", "names", "description", "author", "year", "license", "origin", "data"];
+const ENVELOPE = ["type", "id", "rev", "name", "family", "names", "description", "author", "year", "license", "origin", "data"];
 let tried = 0;
 let refusedBySchema = 0;
 let ownRules = 0;

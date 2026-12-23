@@ -296,13 +296,15 @@ interface SaveProps {
   /** Under the name; and no name in the other language, where the name is not a text of the program. */
   nameHint?: string;
   oneName?: boolean;
+  /** The creator's own fields, under the names. */
+  fields?: ReactNode;
   /** Author and licence came with a copy: shown, not changed. */
   lockedCredits?: string;
   /** More buttons beside «Salva». */
   actions?: ReactNode;
 }
 
-export function SaveStep({ session: s, rename, extra = [], textOf = findingText, issues = [], covers = () => false, nameHint, oneName, lockedCredits, actions }: SaveProps) {
+export function SaveStep({ session: s, rename, extra = [], textOf = findingText, issues = [], covers = () => false, nameHint, oneName, fields, lockedCredits, actions }: SaveProps) {
   const st = s.use();
   const p = st.draft!;
   const lang = getLanguage();
@@ -335,6 +337,7 @@ export function SaveStep({ session: s, rename, extra = [], textOf = findingText,
           <Text value={p.names?.[other] ?? ""} onChange={setOther} />
         </Field>
       )}
+      {fields}
       <details open={!!(p.author || p.license || p.description)} style={{ margin: "8px 0" }}>
         <summary>{t("q.c.credits")}</summary>
         <Field label={t("q.c.description")}>
