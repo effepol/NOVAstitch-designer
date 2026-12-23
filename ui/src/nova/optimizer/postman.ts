@@ -22,6 +22,7 @@ import { FLAT, flattenSubPath } from "./outline";
 import { append, maxOf, minOf } from "./lists";
 // r's texts as `text` (here `t` is a local name in places, which would hide the import)
 import { t as text } from "./texts";
+import { derivedName } from "../../lib/objectName"; // NOVAstitch (module m, B14): a name made from an object with no name stays none (rev 2385)
 
 const d = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const plen = (pl: Vec2[]) =>
@@ -993,7 +994,7 @@ function objectsOf<T extends DesignObject>(
       out.push({
         ...o,
         id: `${o.id}-rz${++nz}`,
-        name: `${o.name} · rado`,
+        name: derivedName(o.name, `${o.name} · rado`),
         span: { from: s.from, to: s.to, underlay: "none", sparse: true },
         visitOf: undefined,
         start: undefined,
@@ -1054,7 +1055,7 @@ function objectsOf<T extends DesignObject>(
       out.push({
         ...like,
         id: `${like.id}-rp${++np}`,
-        name: `${like.name} · ${text("r.passage")}`,
+        name: derivedName(like.name, `${like.name} · ${text("r.passage")}`),
         // a passage is a running object (contract rev 1888). Rev 2078/2081 (Signor Poletti): always plain straight stitch,
         // one pass, with the stitch length of the design's first PLAIN running, else the base (2.5 mm); never a triple,
         // ripple or motif copied (bandiera 18: every passage of 2.0 mm was 3.83 mm in sight over the field)
