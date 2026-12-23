@@ -114,8 +114,7 @@ const json = (d: StitchDocument) => JSON.stringify(d.objects);
   const kinds = (d: StitchDocument) => optimizeDesignA(d, { rounds: 3, tries: 4 }).threads.flatMap((t) => t.moves.map((m) => `${m.kind} ${m.w.toFixed(1)}`)).join(", ");
   const none = kinds(d0), three = kinds(withSew(3)), five = kinds(withSew(5));
   check(/trim 4\.0/.test(three) && none === three, `r.1999.1 with 3 mm (and none): a trim of 4 mm (${three}; none: ${none})`);
-  // rev 2307: with thread in sight per mm the walk may take a covered way instead of the 4 mm in sight: no trim is the rule
-  check(!/trim/.test(five), `r.1999.1 with 5 mm: no trim (${five})`);
+  check(!/trim/.test(five) && /4\.0/.test(five), `r.1999.1 with 5 mm: straight stitch of 4 mm, no trim (${five})`);
 }
 
 done("r design values (rev 1987)");
