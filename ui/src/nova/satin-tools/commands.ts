@@ -2,7 +2,8 @@
 // runCommand (one command = one undo step).
 
 import { registerCommand, type Command } from "../core/commands";
-import { applySplit } from "./split";
+import { applySplit, type SplitParams } from "./split";
+import { applySplitPatch, type PlannedSplit } from "./splitRun";
 import { editGroup, remadeOldGroups, setGroupEnds, setGroupOverlap, unlinkGroup } from "./group";
 import { useStore } from "../../store";
 import { t } from "../core/i18n";
@@ -26,7 +27,8 @@ import { applyCorners, makeFree } from "./corners";
 
 export const SATIN_TOOL_COMMANDS = [
   { id: "m.satin.fromClicks", label: { it: "Satin a due binari", en: "Two-rail satin" }, apply: satinFromClicks },
-  { id: "m.split.apply", label: { it: "Dividi e dirigi", en: "Split and direct" }, apply: applySplit },
+  // B40: Enter's plan made in the worker comes as a patch, on the design as it is now (null: no longer fits, nothing)
+  { id: "m.split.apply", label: { it: "Dividi e dirigi", en: "Split and direct" }, apply: (doc: StitchDocument, p: SplitParams & Partial<PlannedSplit>) => (p.planned ? (applySplitPatch(doc, p.planned.before, p.planned.patch) ?? doc) : applySplit(doc, p)) },
   { id: "m.split.edit", label: { it: "Modifica le linee di «Dividi e dirigi»", en: "Change the lines of «Split and direct»" }, apply: telling(editGroup) },
   { id: "m.split.setEnds", label: { it: "Inizio e fine di «Dividi e dirigi»", en: "Start and end of «Split and direct»" }, apply: telling(setGroupEnds) },
   { id: "m.split.setOverlap", label: { it: "Sormonto di «Dividi e dirigi»", en: "Overlap of «Split and direct»" }, apply: telling(setGroupOverlap) },

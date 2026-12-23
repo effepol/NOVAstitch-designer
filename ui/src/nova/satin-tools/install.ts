@@ -20,6 +20,7 @@ import { editLines, SplitPanel } from "./SplitPanel";
 import { followHandEdits, newFirstUnderlay, refreshAutoEnds, remadeOldGroups, splitGroupOf } from "./group";
 import { separateParts } from "./parts";
 import { brotherWatch } from "./fratelloWatch";
+import { setSplitTransport, workerTransport } from "./splitRun";
 import type { StitchDocument } from "../../types";
 import "./texts";
 import { registerSnapButtons } from "./zonaAlta";
@@ -68,6 +69,8 @@ export function installSatinTools(): () => void {
     firstUnderlayNotice(),
     // the «fratello minore» (rev 2219–2220): a group made again gets the brother's route off the main thread
     brotherWatch(),
+    // B40: «Dividi e dirigi»'s Enter in a worker, in the app (Vite); in Node (the tests) on the main thread, at once
+    typeof import.meta.env !== "undefined" ? setSplitTransport(workerTransport()) : () => {},
   ];
   return () => offs.forEach((off) => off());
 }

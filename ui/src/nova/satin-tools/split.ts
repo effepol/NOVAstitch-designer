@@ -33,7 +33,7 @@
 // a pure command cannot call it, so its rule (the ends of a section split at
 // half its length) is followed here.
 
-import type { DesignObject, Fabric, SatinParams, SplitGroup, StitchDocument, StitchParams, SubPath, Vec2 } from "../../types";
+import type { DesignObject, Fabric, FillParams, SatinParams, SplitGroup, StitchDocument, StitchParams, SubPath, Vec2 } from "../../types";
 import type { NovaMode } from "../../types";
 import { defaultStitch, flatten, uid } from "../../lib/geometry";
 import { applyPlan } from "../../lib/convertActions";
@@ -140,6 +140,14 @@ export interface SplitPlan {
   /** Where the group's sewing starts and ends (the user's points, else the program's). */
   ends?: { start: Vec2; end: Vec2 };
 }
+
+// NOVAstitch (module m, B40): in the worker of Enter the fabric's calibration comes with the message (the worker has
+// no storage to read it from); null: read it as the app does (newObjectDefaults' own).
+let calibrated: { satin?: Partial<SatinParams>; fill?: Partial<FillParams> } | null = null;
+export function setSplitCalibration(c: typeof calibrated): void {
+  calibrated = c;
+}
+const objectDefaults = (doc: StitchDocument) => (calibrated ? newObjectDefaults(doc, calibrated) : newObjectDefaults(doc));
 
 /** Overlap between neighbouring parts: the preset's (flat / cap), else 0.2 mm. */
 export function overlapFor(doc: StitchDocument): number {
@@ -2466,7 +2474,7 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
   };
   const autoDir: number[] = [];
   const blocked: { outline: Vec2[]; cut: Line | null }[] = [];
-  const base = { ...defaultStitch("satin"), ...newObjectDefaults(doc).satin, ...params.stitch, type: "satin", reverse: false, multi: false, guides: undefined, reverseRails: "none" } as StitchParams & SatinParams;
+  const base = { ...defaultStitch("satin"), ...objectDefaults(doc).satin, ...params.stitch, type: "satin", reverse: false, multi: false, guides: undefined, reverseRails: "none" } as StitchParams & SatinParams;
   const group = parts.length > 1 ? uid("g") : undefined;
   const hand = (params.handUnderlay ?? []).filter((k) => UNDERLAY_PARAMS.includes(k));
   const made: DesignObject[] = [];
@@ -2656,7 +2664,7 @@ export function asFillDoc(doc: StitchDocument, id: string): StitchDocument | nul
     return { ...sp, closed: true, nodes: [{ ...n[0], ...(last.i ? { i: last.i } : {}) }, ...n.slice(1, -1)] };
   });
   if (!paths.some((sp) => sp.closed && sp.nodes.length >= 3)) return null;
-  const stitch = { ...defaultStitch("fill"), ...newObjectDefaults(doc).fill, type: "fill" } as StitchParams;
+  const stitch = { ...defaultStitch("fill"), ...objectDefaults(doc).fill, type: "fill" } as StitchParams;
   const filled: DesignObject = { ...o, paths, stitch };
   return { ...doc, objects: doc.objects.map((x) => (x === o ? filled : x)) };
 }
