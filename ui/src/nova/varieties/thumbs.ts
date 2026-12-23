@@ -15,21 +15,22 @@ const SAMPLE = { tatami: [12, 12], satin: [20, 5] } as const;
 /** Rows (and satin stitches) 1 mm apart on the sample, so the needle points show in a small picture. */
 const SAMPLE_SPACING = 1;
 
+// NOVAstitch (module q, 23/12, Architect): another size, spacing and colour, for the window's pictures
 /** The sample sewn with a variety's fields. */
-export function sampleDoc(kind: VarietyKind, patch: Patch): StitchDocument {
+export function sampleDoc(kind: VarietyKind, patch: Patch, { size = SAMPLE[kind], spacing = SAMPLE_SPACING, color = "#000000" }: { size?: readonly [number, number]; spacing?: number; color?: string } = {}): StitchDocument {
   const base: StitchParams =
     kind === "tatami"
-      ? { ...(defaultStitch("fill") as Extract<StitchParams, { type: "fill" }>), method: "tatami", angle: 0, rowSpacing: SAMPLE_SPACING, underlay: false, underlayAuto: false }
-      : { ...(defaultStitch("satin") as Extract<StitchParams, { type: "satin" }>), width: SAMPLE.satin[1], spacing: SAMPLE_SPACING, centerWalk: false, contourUnderlay: false, zigzagUnderlay: false, underlayAuto: false };
+      ? { ...(defaultStitch("fill") as Extract<StitchParams, { type: "fill" }>), method: "tatami", angle: 0, rowSpacing: spacing, underlay: false, underlayAuto: false }
+      : { ...(defaultStitch("satin") as Extract<StitchParams, { type: "satin" }>), width: size[1], spacing, centerWalk: false, contourUnderlay: false, zigzagUnderlay: false, underlayAuto: false };
   const stitch = { ...(base as unknown as Record<string, unknown>) };
   for (const [k, v] of Object.entries(patch)) {
     if (v === undefined) delete stitch[k];
     else stitch[k] = v;
   }
-  const [w, h] = SAMPLE[kind];
+  const [w, h] = size;
   const paths = kind === "tatami" ? [rectPath(0, 0, w, h)] : [{ closed: false, nodes: [{ p: [0, h / 2] as [number, number] }, { p: [w, h / 2] as [number, number] }] }];
   const o: DesignObject = { id: "n-sample", name: "sample", thread: "n", visible: true, locked: false, trimAfter: false, stopAfter: false, paths, stitch: stitch as unknown as StitchParams };
-  return { ...emptyDoc(), threads: [{ id: "n", name: "n", color: "#000000", brand: "", code: "" }], objects: [o] };
+  return { ...emptyDoc(), threads: [{ id: "n", name: "n", color, brand: "", code: "" }], objects: [o] };
 }
 
 const r2 = (v: number) => Math.round(v * 100) / 100;

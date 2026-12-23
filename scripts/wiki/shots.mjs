@@ -464,7 +464,9 @@ const SHOTS = {
       await dragAt(p, [20, 25], [80, 75]);
       await run(p, `s.setTool("select"); s.select([s.doc.objects[0].id])`);
       await wait(p, 500);
-      await p.locator('[data-nova-anchor="n.carve"] ~ [data-nova-anchor="n.item"]').first().click();
+      // NOVAstitch (module q, 23/12, Architect, B25): the carvings are in the varieties window
+      await p.locator('[data-nova-anchor="n.list"]').click();
+      await p.locator('[data-q-tile="carve:diamonds"] [data-nova-anchor="n.item"]').click();
       await wait(p, 300);
       const size = p.locator('[data-nova-anchor="n.carve.size"] input');
       await size.fill("10");
