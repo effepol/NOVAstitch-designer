@@ -233,8 +233,9 @@ pub fn boolean_shapes(doc_json: &str, ids_json: &str, op: &str) -> Result<String
 /// NOVAstitch (module 0, contract rev 2326 point c, with r): where the visit `id` begins and ends, as it
 /// is sewn and turned, and whether the engine may turn it (`assemble::visit_ends`): one definition for
 /// the engine and r's judge. JSON: `{ asIs, turned, canTurn, lastAsIs, lastTurned }` (points `[x, y]`,
-/// the last ones `null` when there is no stitch of the cover), or `null`: not a satin visit, a sparse
-/// copy, or nothing sewn. The engine turns a visit when `canTurn` and the thread arrives within
+/// the last ones `null` when there is no stitch of the cover), or `null`: not a satin visit, or nothing
+/// sewn. NOVAstitch (module 0, B11 cause 3b): a sparse copy (`span.sparse`) too: its first and last points
+/// as the plan sews it (`asIs` = `turned`, `lastAsIs` = `lastTurned` = `end`, `canTurn` false). The engine turns a visit when `canTurn` and the thread arrives within
 /// `entryTurn` (0.25) of the distance between `asIs` and `turned`, nearer `turned`, and `lastTurned` is not
 /// farther from where the thread goes next than `lastAsIs`.
 /// `exit`, `entry` ([x, y], each optional): where the thread goes next and where it comes from; `end` is
