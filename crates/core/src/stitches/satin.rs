@@ -1727,6 +1727,91 @@ fn bisatin_with_ends(en: &Ends, p: &SatinParams, fabric: &crate::model::FabricPr
     Some(run)
 }
 
+/// NOVAstitch (module 0, contract rev 2331, 2261; B20 group 3): a bisatin with the user's S on a head, or E
+/// alone on a head. The bisatin comes back to the head it begins from (X): X is E's head when E is on one,
+/// else S's. From S under the centre to X (the whole column when S is on the other head: hidden under both
+/// halves), then as `bisatin_with_ends`: the first half X → Y, the second back to X, or with E in the middle
+/// Y → E, under the rest of it back to X, then X → E. The half sewn first is the one on S's rail at its head
+/// (rev 2261), without that the one away from E's rail, so the last row is E's. The first stitch at S,
+/// the last at E (along the last row, `end_on_last_row`). `None`: not a bisatin, S in the middle
+/// (`satin_with_ends`), E alone in the middle, neither set, several columns or foam.
+/// NOVAstitch (module 0, contract rev 2327, 2331 point 2; B20 group 4): a satin (not a bisatin) with the
+/// user's E alone in the middle: the middle of the head nearest the thread (`near`, the engine's hint; else
+/// the column's start), where the column begins. `None`: E on a head, a bisatin, several columns or foam.
+pub fn head_for_e_alone(paths: &[SubPath], p: &SatinParams, e: Point, near: Option<Point>) -> Option<Point> {
+    if p.bisatin || (p.multi && paths.len() > 1) || p.foam.is_some() {
+        return None;
+    }
+    let geo = satin_geometry(paths, p)?;
+    let c = centre(&geo);
+    let total = c.last()?.1.s;
+    let (_, ea) = nearest(&c, e)?;
+    if total < 2.0 * AT_END || ea.s < AT_END || ea.s > total - AT_END {
+        return None;
+    }
+    let (a, b) = (c.first()?.0, c.last()?.0);
+    Some(match near {
+        Some(h) if h.dist(b) < h.dist(a) => b,
+        _ => a,
+    })
+}
+
+pub fn bisatin_from_head(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::FabricProfile, start: Option<Point>, end: Option<Point>, near: Option<Point>) -> Option<Vec<Run>> {
+    if !p.bisatin || (p.multi && paths.len() > 1) || p.foam.is_some() || p.method == SatinMethod::EStitch {
+        return None;
+    }
+    let geo = satin_geometry(paths, p)?;
+    let c = centre(&geo);
+    let total = c.last()?.1.s;
+    if total < 2.0 * AT_END {
+        return None;
+    }
+    let along = |q: Point| nearest(&c, q).map(|x| x.1.s);
+    let on_head = |a: f64| a < AT_END || a > total - AT_END;
+    let (sa, ea) = (start.and_then(along), end.and_then(along));
+    let x_is_start = match (sa, ea) {
+        (Some(a), _) if !on_head(a) => return None,
+        (_, Some(e)) if on_head(e) => e < total / 2.0,
+        (Some(a), _) => a < total / 2.0,
+        // NOVAstitch (module 0, contract rev 2327, 2331 point 2; B20 group 4): E alone in the middle: X is the
+        // head nearest the thread (the engine's hint), else the column's start
+        (None, Some(_)) => near.map_or(true, |h| h.dist(c.first().map_or(h, |q| q.0)) <= h.dist(c.last().map_or(h, |q| q.0))),
+        _ => return None,
+    };
+    let mut geo = if x_is_start { geo } else { reversed(&geo) };
+    // the half sewn first: on S's rail at X, else away from E's rail at X (rev 2261)
+    if let Some(((r0, r1), mid)) = geo.sections.first().and_then(|(s0, s1)| Some(((*s0.first()?, *s1.first()?), s0.first()?.lerp(*s1.first()?, 0.5)))) {
+        let near_x = |q: Point| q.dist(mid) <= r0.dist(r1).max(0.5);
+        let on_rail1 = |q: Point| near_x(q) && q.dist(r1) < q.dist(r0) && q.dist(r1) < q.dist(mid);
+        let on_rail0 = |q: Point| near_x(q) && q.dist(r0) < q.dist(r1) && q.dist(r0) < q.dist(mid);
+        let swap = match (start, end) {
+            (Some(s), _) if on_rail1(s) || on_rail0(s) => on_rail1(s),
+            (_, Some(e)) => on_rail0(e),
+            _ => false,
+        };
+        if swap {
+            geo = SatinGeometry { sections: geo.sections.iter().map(|(s0, s1)| (s1.clone(), s0.clone())).collect() };
+        }
+    }
+    let c = centre(&geo);
+    let s = start.unwrap_or(c.first()?.0);
+    let (si, _) = nearest(&c, s)?;
+    let e_on = end.and_then(|e| nearest(&c, e)).filter(|(_, a)| !on_head(a.s));
+    let en = Ends { s, end: None, geo, c, si, e_on };
+    let mut run = bisatin_with_ends(&en, p, fabric)?;
+    if start.is_none() && run.first().is_some_and(|q| q.1 & flags::TRAVEL != 0) {
+        run.remove(0);
+    }
+    if let Some(e) = end {
+        end_on_last_row(&mut run, e, p);
+        match run.last_mut() {
+            Some(q) if q.0.dist(e) <= SAME_HOLE => q.0 = e,
+            _ => push(&mut run, e, 0),
+        }
+    }
+    Some(vec![run])
+}
+
 /// NOVAstitch («b parte 4»): 3D layers with S in the middle, like the satin: S, straight
 /// stitches under the column to X, the layers from X; the last layer (the whole column,
 /// in the object's thread) with E as the satin's cover. `None`: S not set or at an end.

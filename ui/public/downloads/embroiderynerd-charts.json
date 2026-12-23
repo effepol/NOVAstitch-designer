@@ -2,7 +2,7 @@
  "id": "embroiderynerd-charts",
  "kind": "charts",
  "title": "Embroidery Nerds thread charts",
- "summary": "164 more thread charts from the Embroidery Nerds thread database, by Matthew Enderle — Amann, Angelking, ARC, Aurifil, Coats, Fil-Tec, Floriani, Hemingworth, Kingfisher, Sulky and many more.",
+ "summary": "163 more thread charts from the Embroidery Nerds thread database, by Matthew Enderle — Amann, Angelking, ARC, Aurifil, Coats, Fil-Tec, Floriani, Hemingworth, Kingfisher, Sulky and many more.",
  "license": {
   "name": "No licence stated",
   "url": "https://github.com/Matthewenderle/Embroidery-Thread-Palette-Converter",
@@ -1948,18 +1948,6 @@
    ]
   },
   {
-   "id": "en/Wilcom",
-   "name": "Wilcom",
-   "brand": "Wilcom",
-   "count": 56,
-   "files": [
-    [
-     "corel-swatches/Wilcom.xml",
-     6966
-    ]
-   ]
-  },
-  {
    "id": "en/Wonang_100_Viscose_Rayon",
    "name": "Wonang 100% Viscose Rayon",
    "brand": "Wonang",
@@ -1984,5 +1972,5 @@
    ]
   }
  ],
- "bytes": 4462323
+ "bytes": 4455357
 }

@@ -170,6 +170,25 @@ function checkVariety(d: Data): Finding[] {
   return out;
 }
 
+// ---- thread charts
+
+const CHART_FIELDS = ["brand", "series", "threads"];
+const COLOUR = /^#[0-9a-f]{6}$/i;
+const lab = (v: unknown) => Array.isArray(v) && v.length === 3 && v.every(num);
+
+function checkChart(d: Data): Finding[] {
+  const out: Finding[] = [];
+  if (d.brand === undefined) out.push(err("missing", "brand"));
+  else if (!text(d.brand)) out.push(err("wrong", "brand"));
+  if (d.series !== undefined && !text(d.series)) out.push(err("wrong", "series"));
+  const list = d.threads;
+  if (list === undefined) out.push(err("missing", "threads"));
+  else if (!Array.isArray(list)) out.push(err("wrong", "threads"));
+  else if (!list.length) out.push(err("empty", "threads"));
+  else if (!list.every((x) => isObj(x) && text(x.name) && typeof x.color === "string" && COLOUR.test(x.color) && (x.code === undefined || text(x.code)) && (x.lab === undefined || lab(x.lab)))) out.push(err("wrong", "threads"));
+  return out;
+}
+
 // ---- the optimizer
 
 /** The value of a field of nova.optimizer, "thresholds.<name>" included. */
@@ -212,7 +231,7 @@ export function knownData(p: Preset, opts: CheckOptions = {}): { data: Data; lef
     }
     return { data, leftOut };
   }
-  const fields = p.type === "hoop" ? HOOP_FIELDS : p.type === "variety" ? varietyFields(p.data.type === "satin" ? "satin" : "fill") : [];
+  const fields = p.type === "hoop" ? HOOP_FIELDS : p.type === "threadChart" ? CHART_FIELDS : p.type === "variety" ? varietyFields(p.data.type === "satin" ? "satin" : "fill") : [];
   const entries = Object.entries(p.data);
   const data = Object.fromEntries(entries.filter(([k]) => fields.includes(k)));
   if (p.type === "hoop") {
@@ -232,6 +251,7 @@ export function checkPreset(p: unknown, opts: CheckOptions = {}): Finding[] {
   if (!isKnownType(preset.type)) return [err("type", "type")];
   if (preset.type === "hoop") out.push(...checkHoop(preset.data));
   else if (preset.type === "variety") out.push(...checkVariety(preset.data));
+  else if (preset.type === "threadChart") out.push(...checkChart(preset.data));
   else out.push(...checkOptimizer(preset.data, opts.optimizer ?? []));
   if (preset.type === "variety" && out.some((f) => f.field === "type")) return out;
   return [...out, ...knownData(preset, opts).leftOut.map((k) => warn("leftOut", k))];

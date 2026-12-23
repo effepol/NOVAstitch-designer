@@ -24,6 +24,7 @@ import { Fragment } from "react";
 import { Num } from "./ui";
 import { t } from "../nova/i18n/filum";
 import { TopBarButtons } from "../nova/satin-tools/TopBarButtons"; // NOVAstitch (module m, rev 2344)
+import { objectName } from "../lib/objectName"; // NOVAstitch (module m, B11): an object with no name shows its type and number (lib/objectName.ts)
 
 /** NOVAstitch: the value a hoop picker shows: a module's hoop ("user:<id>", nova.hoopRef), a preset index, or -1 (custom). */
 export function hoopValue(hoop: DocHoop, ref: { id: string } | null | undefined): string {
@@ -219,15 +220,18 @@ function ContextRow() {
     <div className="contextbar">
       <span className="obj-name">
         <span className="swatch" style={{ background: thread?.color }} />
-        <span>{o.name}</span>
+        <span>{objectName(o, doc.objects)}</span>
       </span>
-      <div className="seg" role="group" aria-label={t("filum.barre.stitch_type")}>
-        {TYPES.map((t) => (
-          <button key={t.id} title={t.title} className={st.type === t.id ? "on" : ""} onClick={() => updateStitch(o.id, { type: t.id })}>
-            {t.icon}
-          </button>
-        ))}
-      </div>
+      {/* NOVAstitch (module m, B18): no type buttons for manual stitches (one click turned them into another type) */}
+      {st.type !== "manual" && (
+        <div className="seg" role="group" aria-label={t("filum.barre.stitch_type")}>
+          {TYPES.map((t) => (
+            <button key={t.id} title={t.title} className={st.type === t.id ? "on" : ""} onClick={() => updateStitch(o.id, { type: t.id })}>
+              {t.icon}
+            </button>
+          ))}
+        </div>
+      )}
       {st.type === "fill" && (
         <>
           <label className="ctx-field" title={t("filum.barre.fill_angle")}>
