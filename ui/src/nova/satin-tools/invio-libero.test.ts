@@ -32,9 +32,9 @@ import { exportTarget, PICTURE_SETTINGS } from "../../lib/exportFiles";
 import { registerProjectFormat, type ProjectFormat } from "../core/project";
 import { closeQuestion, pendingWork } from "../core/pendingWork";
 import { installSatinTools } from "./install";
-import { applySplit, type Line } from "./split";
+import { applySplit, setSplitCalibration, type Line } from "./split";
 import { applySplitContext, answerOf, splitContext, type SplitAnswer, type SplitJob } from "./splitJob";
-import { mergePlanned, setSplitTransport, splitBusy } from "./splitRun";
+import { applySplitPatch, setSplitTransport, splitBusy } from "./splitRun";
 import { COLORS } from "./tools";
 import tribal from "./tribal.json";
 import forme from "./fratello-forme.json";
@@ -99,9 +99,11 @@ function throughWorker(d: StitchDocument, params: Case["params"]): StitchDocumen
   const job: SplitJob = copied({ doc: d, params, ctx: splitContext(d) });
   applySplitContext(job.ctx);
   const a: SplitAnswer = copied(answerOf(job));
+  // the «worker» is this process: its calibration is not left for the main thread's plans
+  setSplitCalibration(null);
   if (a.kind === "nothing") return null;
   if (a.kind === "blocked") return "blocked";
-  return mergePlanned(d, d, a.plan.doc);
+  return applySplitPatch(d, d, a.patch);
 }
 
 // --- il.1 the same design ------------------------------------------------------------------------------------------
@@ -144,7 +146,8 @@ for (const c of cases) {
   setFabricDefaults(() => ({}));
   applySplitContext(job.ctx);
   const a = copied(answerOf(job));
-  const now = a.kind === "made" ? mergePlanned(d, d, a.plan.doc) : null;
+  setSplitCalibration(null);
+  const now = a.kind === "made" ? applySplitPatch(d, d, a.patch) : null;
   const sat = today.objects.find((o) => o.stitch.type === "satin")!.stitch as unknown as Record<string, number>;
   check(sat.pullComp === 0.37 && sat.density === 0.31, "il.1 preset: today's Enter uses the calibration and the defaults (the test sees them)");
   check(!!now && plain(now, idsOf(d)) === plain(today, idsOf(d)), "il.1 preset: with a preset, a calibration and the app's defaults, the same design byte for byte");
@@ -162,7 +165,9 @@ async function answer(fail?: string): Promise<void> {
   if (fail) w.no(new Error(fail));
   else {
     applySplitContext(w.job.ctx);
-    w.ok(copied(answerOf(w.job)));
+    const a = copied(answerOf(w.job));
+    setSplitCalibration(null);
+    w.ok(a);
   }
   await new Promise((r) => setTimeout(r, 0));
 }
@@ -217,137 +222,139 @@ function cutStrokes(): number {
 }
 const hint = () => drawingTool("m.split")!.hint!();
 
-// --- il.2 through the tool ----------------------------------------------------------------------------------------
-start([rect("A", 0), rect("B", 40)]);
-s().select(["A"]);
-cutAt(10);
-const before = doc();
-const steps = s().past.length;
-check(toolKey("m.split", "Enter") === true, "il.2 Enter is used");
-check(doc() === before && waiting.length === 1 && splitBusy("A"), "il.2 while the worker works the design is as it was, the shape busy");
-check(hint() === "Sto dividendo…" && cutStrokes() === 1, "il.2 «sto dividendo…» on the canvas, the shape's line still drawn");
-check(pendingWork().length === 1, "il.2 the work is known to Save, Export and closing");
-// the rest of the design is usable meanwhile
-s().commit((d) => ({ ...d, objects: d.objects.map((o) => (o.id === "B" ? { ...o, name: "B nuovo" } : o)) }));
-check(doc().objects.find((o) => o.id === "B")?.name === "B nuovo", "il.2 meanwhile another object can be changed");
-await answer();
-check(satins() === 2 && !doc().objects.some((o) => o.id === "A"), "il.2 the answer: the shape split in two satins");
-check(doc().objects.find((o) => o.id === "B")?.name === "B nuovo", "il.2 …and the change made meanwhile stays");
-check(s().past.length === steps + 2 && !splitBusy("A") && pendingWork().length === 0, "il.2 one Undo step for the split (one for the change meanwhile), the work over");
-check(s().selection.length === 2 && s().selection.every((id) => doc().objects.find((o) => o.id === id)?.stitch.type === "satin"), "il.2 the new group selected, as today");
-s().undo();
-check(doc().objects.some((o) => o.id === "A") && satins() === 0 && doc().objects.find((o) => o.id === "B")?.name === "B nuovo", "il.2 one Annulla brings back the shape, the other change stays");
+void (async () => {
+  // --- il.2 through the tool ----------------------------------------------------------------------------------------
+  start([rect("A", 0), rect("B", 40)]);
+  s().select(["A"]);
+  cutAt(10);
+  const before = doc();
+  const steps = s().past.length;
+  check(toolKey("m.split", "Enter") === true, "il.2 Enter is used");
+  check(doc() === before && waiting.length === 1 && splitBusy("A"), "il.2 while the worker works the design is as it was, the shape busy");
+  check(hint() === "Sto dividendo…" && cutStrokes() === 1, "il.2 «sto dividendo…» on the canvas, the shape's line still drawn");
+  check(pendingWork().length === 1, "il.2 the work is known to Save, Export and closing");
+  // the rest of the design is usable meanwhile
+  s().commit((d) => ({ ...d, objects: d.objects.map((o) => (o.id === "B" ? { ...o, name: "B nuovo" } : o)) }));
+  check(doc().objects.find((o) => o.id === "B")?.name === "B nuovo", "il.2 meanwhile another object can be changed");
+  await answer();
+  check(satins() === 2 && !doc().objects.some((o) => o.id === "A"), "il.2 the answer: the shape split in two satins");
+  check(doc().objects.find((o) => o.id === "B")?.name === "B nuovo", "il.2 …and the change made meanwhile stays");
+  check(s().past.length === steps + 2 && !splitBusy("A") && pendingWork().length === 0, "il.2 one Undo step for the split (one for the change meanwhile), the work over");
+  check(s().selection.length >= 2 && s().selection.join() === doc().objects.filter((o) => !before.objects.some((b) => b.id === o.id)).map((o) => o.id).join(), "il.2 what the split made selected, as today");
+  s().undo();
+  check(doc().objects.some((o) => o.id === "A") && satins() === 0 && doc().objects.find((o) => o.id === "B")?.name === "B nuovo", "il.2 one Annulla brings back the shape, the other change stays");
 
-// --- il.3 the result thrown away ----------------------------------------------------------------------------------
-// the shape changed
-start([rect("A", 0)]);
-s().select(["A"]);
-cutAt(10);
-toolKey("m.split", "Enter");
-s().commit((d) => ({ ...d, objects: d.objects.map((o) => (o.id === "A" ? { ...o, name: "A cambiata" } : o)) }));
-const changed = doc();
-await answer();
-check(doc() === changed && satins() === 0, "il.3 the shape changed meanwhile: nothing applied");
-check(toasts().some((x) => x.startsWith("La forma è cambiata")), "il.3 …a message says why");
-check(cutStrokes() === 1 && !splitBusy("A"), "il.3 …the lines are back, to try again");
-// the shape deleted
-start([rect("A", 0), rect("B", 40)]);
-s().select(["A"]);
-cutAt(10);
-toolKey("m.split", "Enter");
-s().commit((d) => ({ ...d, objects: d.objects.filter((o) => o.id !== "A") }));
-const deleted = doc();
-await answer();
-check(doc() === deleted && satins() === 0 && toasts().some((x) => x.startsWith("La forma è cambiata")), "il.3 the shape deleted meanwhile: nothing applied, a message");
-// undone: the shape was the last step
-start([rect("B", 40)]);
-s().commit((d) => ({ ...d, objects: [...d.objects, rect("A", 0)] }));
-s().select(["A"]);
-cutAt(10);
-toolKey("m.split", "Enter");
-s().undo();
-const undone = doc();
-await answer();
-check(doc() === undone && !doc().objects.some((o) => o.id === "A") && satins() === 0, "il.3 Annulla meanwhile took the shape away: nothing applied");
-check(toasts().some((x) => x.startsWith("La forma è cambiata")), "il.3 …a message says why");
+  // --- il.3 the result thrown away ----------------------------------------------------------------------------------
+  // the shape changed
+  start([rect("A", 0)]);
+  s().select(["A"]);
+  cutAt(10);
+  toolKey("m.split", "Enter");
+  s().commit((d) => ({ ...d, objects: d.objects.map((o) => (o.id === "A" ? { ...o, name: "A cambiata" } : o)) }));
+  const changed = doc();
+  await answer();
+  check(doc() === changed && satins() === 0, "il.3 the shape changed meanwhile: nothing applied");
+  check(toasts().some((x) => x.startsWith("La forma è cambiata")), "il.3 …a message says why");
+  check(cutStrokes() === 1 && !splitBusy("A"), "il.3 …the lines are back, to try again");
+  // the shape deleted
+  start([rect("A", 0), rect("B", 40)]);
+  s().select(["A"]);
+  cutAt(10);
+  toolKey("m.split", "Enter");
+  s().commit((d) => ({ ...d, objects: d.objects.filter((o) => o.id !== "A") }));
+  const deleted = doc();
+  await answer();
+  check(doc() === deleted && satins() === 0 && toasts().some((x) => x.startsWith("La forma è cambiata")), "il.3 the shape deleted meanwhile: nothing applied, a message");
+  // undone: the shape was the last step
+  start([rect("B", 40)]);
+  s().commit((d) => ({ ...d, objects: [...d.objects, rect("A", 0)] }));
+  s().select(["A"]);
+  cutAt(10);
+  toolKey("m.split", "Enter");
+  s().undo();
+  const undone = doc();
+  await answer();
+  check(doc() === undone && !doc().objects.some((o) => o.id === "A") && satins() === 0, "il.3 Annulla meanwhile took the shape away: nothing applied");
+  check(toasts().some((x) => x.startsWith("La forma è cambiata")), "il.3 …a message says why");
 
-// --- il.4 two shapes ----------------------------------------------------------------------------------------------
-start([rect("A", 0), rect("B", 40)]);
-s().select(["A"]);
-cutAt(10);
-toolKey("m.split", "Enter");
-// the same shape again: ignored
-s().select(["A"]);
-clearToasts();
-cutAt(5);
-check(cutStrokes() === 0, "il.4 on the busy shape no new line is drawn");
-check(toolKey("m.split", "Enter") === false || waiting.length === 1, "il.4 a second Enter on the same shape starts nothing");
-check(waiting.length === 1 && toasts().some((x) => x.startsWith("Sto ancora dividendo")), "il.4 …and says the shape is still being split");
-s().select(["B"]);
-cutAt(50);
-const steps2 = s().past.length;
-check(toolKey("m.split", "Enter") === true && waiting.length === 2 && splitBusy("A") && splitBusy("B"), "il.4 Enter on another shape: a second work, in line");
-check(pendingWork().length === 2, "il.4 both known to Save");
-await answer();
-check(satins() === 2 && doc().objects.some((o) => o.id === "B") && splitBusy("B"), "il.4 the first answer: A split, B still waiting");
-await answer();
-check(satins() === 4 && !doc().objects.some((o) => o.id === "A" || o.id === "B") && pendingWork().length === 0, "il.4 the second answer: B split too");
-check(s().past.length === steps2 + 2, "il.4 one Undo step each");
-s().undo();
-check(satins() === 2 && doc().objects.some((o) => o.id === "B"), "il.4 Annulla takes back only the last split");
+  // --- il.4 two shapes ----------------------------------------------------------------------------------------------
+  start([rect("A", 0), rect("B", 40)]);
+  s().select(["A"]);
+  cutAt(10);
+  toolKey("m.split", "Enter");
+  // the same shape again: ignored
+  s().select(["A"]);
+  clearToasts();
+  cutAt(5);
+  check(cutStrokes() === 1, "il.4 on the busy shape no new line is drawn (only its own, frozen)");
+  check(toolKey("m.split", "Enter") === false || waiting.length === 1, "il.4 a second Enter on the same shape starts nothing");
+  check(waiting.length === 1 && toasts().some((x) => x.startsWith("Sto ancora dividendo")), "il.4 …and says the shape is still being split");
+  s().select(["B"]);
+  cutAt(50);
+  const steps2 = s().past.length;
+  check(toolKey("m.split", "Enter") === true && waiting.length === 2 && splitBusy("A") && splitBusy("B"), "il.4 Enter on another shape: a second work, in line");
+  check(pendingWork().length === 2, "il.4 both known to Save");
+  await answer();
+  check(satins() === 2 && doc().objects.some((o) => o.id === "B") && splitBusy("B"), "il.4 the first answer: A split, B still waiting");
+  await answer();
+  check(satins() === 4 && !doc().objects.some((o) => o.id === "A" || o.id === "B") && pendingWork().length === 0, "il.4 the second answer: B split too");
+  check(s().past.length === steps2 + 2, "il.4 one Undo step each");
+  s().undo();
+  check(satins() === 2 && doc().objects.some((o) => o.id === "B"), "il.4 Annulla takes back only the last split");
 
-// --- il.5 Save, Export, closing while it works --------------------------------------------------------------------
-const saved: StitchDocument[] = [];
-const fmt: ProjectFormat = {
-  module: "x",
-  extensions: ["nsd"],
-  filterName: () => "Progetto",
-  read: () => {
-    throw new Error("not used");
-  },
-  save: async (d) => {
-    saved.push(d);
-    return "/tmp/prova.nsd";
-  },
-};
-const offFmt = registerProjectFormat(fmt);
-start([rect("A", 0)]);
-s().select(["A"]);
-cutAt(10);
-toolKey("m.split", "Enter");
-clearToasts();
-check(await saveDocument(), "il.5 Save does not wait");
-check(saved.length === 1 && saved[0].objects.length === 1 && saved[0].objects[0].id === "A", "il.5 the file has the shape whole, as before Enter");
-check(toasts().some((x) => x.startsWith("«Dividi e dirigi» non ha ancora finito")), "il.5 a message says so when saving");
-check(s().saved === true, "il.5 the design is saved");
-// Export
-const files: { name: string; bytes: Uint8Array }[] = [];
-clearToasts();
-await exportTarget("filum", {}, PICTURE_SETTINGS, "prova", false, async (name, bytes) => {
-  files.push({ name, bytes });
-  return `/tmp/${name}`;
-});
-const exported = JSON.parse(new TextDecoder().decode(files[0]?.bytes)) as StitchDocument;
-check(exported.objects.length === 1 && exported.objects[0].id === "A", "il.5 Export writes the shape whole");
-check(toasts().some((x) => x.startsWith("«Dividi e dirigi» non ha ancora finito")), "il.5 a message says so when exporting");
-// closing
-check(!!closeQuestion() && closeQuestion()!.includes("non ha ancora finito"), "il.5 closing asks first, saying the work is not done");
-await answer();
-check(satins() === 2 && s().saved === false, "il.5 the split comes after the save: the design is to be saved again");
-check(closeQuestion() === null, "il.5 nothing at work: closing asks nothing more");
-offFmt();
+  // --- il.5 Save, Export, closing while it works --------------------------------------------------------------------
+  const saved: StitchDocument[] = [];
+  const fmt: ProjectFormat = {
+    module: "x",
+    extensions: ["nsd"],
+    filterName: () => "Progetto",
+    read: () => {
+      throw new Error("not used");
+    },
+    save: async (d) => {
+      saved.push(d);
+      return "/tmp/prova.nsd";
+    },
+  };
+  const offFmt = registerProjectFormat(fmt);
+  start([rect("A", 0)]);
+  s().select(["A"]);
+  cutAt(10);
+  toolKey("m.split", "Enter");
+  clearToasts();
+  check(await saveDocument(), "il.5 Save does not wait");
+  check(saved.length === 1 && saved[0].objects.length === 1 && saved[0].objects[0].id === "A", "il.5 the file has the shape whole, as before Enter");
+  check(toasts().some((x) => x.startsWith("«Dividi e dirigi» non ha ancora finito")), "il.5 a message says so when saving");
+  check(s().saved === true, "il.5 the design is saved");
+  // Export
+  const files: { name: string; bytes: Uint8Array }[] = [];
+  clearToasts();
+  await exportTarget("filum", {}, PICTURE_SETTINGS, "prova", false, async (name, bytes) => {
+    files.push({ name, bytes });
+    return `/tmp/${name}`;
+  });
+  const exported = JSON.parse(new TextDecoder().decode(files[0]?.bytes)) as StitchDocument;
+  check(exported.objects.length === 1 && exported.objects[0].id === "A", "il.5 Export writes the shape whole");
+  check(toasts().some((x) => x.startsWith("«Dividi e dirigi» non ha ancora finito")), "il.5 a message says so when exporting");
+  // closing
+  check(!!closeQuestion() && closeQuestion()!.includes("non ha ancora finito"), "il.5 closing asks first, saying the work is not done");
+  await answer();
+  check(satins() === 2 && s().saved === false, "il.5 the split comes after the save: the design is to be saved again");
+  check(closeQuestion() === null, "il.5 nothing at work: closing asks nothing more");
+  offFmt();
 
-// --- il.6 the worker fails ----------------------------------------------------------------------------------------
-start([rect("A", 0)]);
-s().select(["A"]);
-cutAt(10);
-const beforeFail = doc();
-toolKey("m.split", "Enter");
-await answer("out of memory");
-check(doc() === beforeFail && !splitBusy("A") && pendingWork().length === 0, "il.6 the worker failed: the shape as it was");
-check(toasts().some((x) => x.startsWith("«Dividi e dirigi» non è riuscito") && x.includes("out of memory")), "il.6 …a clear message, with the reason");
-check(cutStrokes() === 1, "il.6 …the lines are back");
+  // --- il.6 the worker fails ----------------------------------------------------------------------------------------
+  start([rect("A", 0)]);
+  s().select(["A"]);
+  cutAt(10);
+  const beforeFail = doc();
+  toolKey("m.split", "Enter");
+  await answer("out of memory");
+  check(doc() === beforeFail && !splitBusy("A") && pendingWork().length === 0, "il.6 the worker failed: the shape as it was");
+  check(toasts().some((x) => x.startsWith("«Dividi e dirigi» non è riuscito") && x.includes("out of memory")), "il.6 …a clear message, with the reason");
+  check(cutStrokes() === 1, "il.6 …the lines are back");
 
-offTransport();
-off();
-done("Dividi e dirigi: Invio senza programma fermo (B40)");
+  offTransport();
+  off();
+  done("Dividi e dirigi: Invio senza programma fermo (B40)");
+})();
