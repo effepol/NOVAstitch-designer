@@ -58,6 +58,8 @@ export function folderName(name: string): string {
 export function saveProblem(f: FontProject): string | null {
   if (!String(f.info.font_license ?? "").trim()) return t("k.save.noLicense");
   if (!String(f.info.name ?? "").trim()) return t("k.save.noName");
+  // NOVAstitch (module m, B18): «not the author»: the original font's name, marked required, is needed too
+  if (f.notAuthor && !String(f.info.original_font ?? "").trim()) return t("k.save.noOriginal");
   return null;
 }
 
