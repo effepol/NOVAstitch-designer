@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { engine } from "../../engine/client";
 import type { Preset } from "../preset-files/types";
-import { LINE_COLOR, thumbnail } from "../varieties/thumbs";
+import { ThumbView } from "../varieties/ThumbView";
+import { thumbnail } from "../varieties/thumbs";
 import { carveOf, kindOfData } from "./model";
 
 export function Thumb({ p }: { p: Preset }) {
@@ -21,6 +22,5 @@ export function Thumb({ p }: { p: Preset }) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, kind]);
-  const [width, height] = kind === "satin" ? [64, 18] : [48, 48];
-  return <span style={{ width, height, display: "block", color: LINE_COLOR }} data-nova-thumb={kind} dangerouslySetInnerHTML={{ __html: svg ?? "" }} />;
+  return <ThumbView kind={kind} svg={svg} />;
 }
