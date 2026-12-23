@@ -10,7 +10,7 @@
 import { check, done } from "../core/testkit";
 import type { DesignObject, Vec2 } from "../../types";
 import { emptyDoc } from "../../store";
-import { fillRect, planOf, run } from "./fontkit";
+import { fillRect, planOf, run, satin } from "./fontkit";
 import { sewGlyph, UNCOVERED_MAX } from "./rtl";
 
 const links = (o: DesignObject[]) => o.map((x) => x.link ?? "-").join();
@@ -55,9 +55,10 @@ const bang = () => [run("stroke", [[0, 12], [0, 0]]), run("dot", [[0, 18], [0, 1
   // S on the line's far end: the line first, up to the fill's edge, then the fill from its far side
   const under = sewGlyph([{ ...line }, { ...fill, start: [0.5, 5], end: [9.5, 5] }], [-6, 5], [0.5, 5], "ltr");
   check(under[0].id === "line" && kinds(under) === "sew", `ls.2 6.5 mm under the fill sewn next: sewn by the engine, no trim (${under[0].id} ${links(under)}; ${kinds(under)})`);
-  const inside: DesignObject = { ...run("line", [[-6, 5], [2, 5]]), start: [2, 5], end: [-6, 5] };
-  const short = sewGlyph([inside, { ...fill, start: [0.5, 5], end: [4, 5] }], [-6, 5], [0.5, 5], "ltr");
-  check(short[0].id === "line" && links(short) === "join,-" && kinds(short) === "sew", `ls.2 2 mm under it: joined (${short[0].id} ${links(short)}; ${kinds(short)})`);
+  // the same under a satin column sewn next, 2 mm: joined
+  const short = sewGlyph([run("line", [[2, 0], [2, -6]]), satin("col", 8, 0, 0, 0, 2), run("tail", [[8, 3], [8, 0]])].map((o, n) => (n === 0 ? { ...o, start: [2, 0], end: [2, -6] } : o)) as DesignObject[], [2, -6], [8, 3], "ltr");
+  const at = short.findIndex((o) => o.id === "line");
+  check(at === 0 && short[1].id === "col" && short[0].link === "join", `ls.2 2 mm under a column sewn next: joined (${short.map((o) => o.id)} ${links(short)})`);
   // S in the fill: the fill first, ending at its far side; the way to the line passes over the fill only
   const over = sewGlyph([{ ...fill, start: [9.5, 5], end: [5, 5] }, { ...line, start: [-6, 5], end: [0, 5] }], [5, 5], [-6, 5], "ltr");
   check(over[0].id === "f" && links(over) === "-,-" && kinds(over) === "trim", `ls.3 9 mm over what is sewn before only: trimmed (${over[0].id} ${links(over)})`);
@@ -75,13 +76,16 @@ for (const [d, want] of [[UNCOVERED_MAX - 0.05, "join,-"], [UNCOVERED_MAX + 0.7,
   const out = sewGlyph(cut, [0, 18], [0, 0], "ltr");
   check(out[0].trimAfter === true && out[0].link === undefined, "ls.5 a trim the user had between two pieces stays");
 }
-// ---- ls.6: a piece whose end the engine moves (a cross stitch fill, manual stitches, two lines): no link written
+// ---- ls.6: a piece whose ends the engine may move (a fill, its S and E set or not; two lines): no link written
 {
-  const cross = { ...fillRect("x", 0, 0, 10, 10, 0) };
-  cross.stitch = { ...cross.stitch, method: "cross" } as DesignObject["stitch"];
   const two = { ...run("two", [[11, 0], [11, 5]]), paths: [...run("p", [[11, 0], [11, 5]]).paths, ...run("q", [[14, 0], [14, 5]]).paths] } as DesignObject;
-  const a = sewGlyph([{ ...run("l", [[10.2, 5], [16, 5]]) }, { ...cross, start: [1, 1], end: [10, 5] }], [1, 1], [16, 5], "ltr");
+  for (const method of ["tatami", "cross", "guided", "tartan"]) {
+    const f = { ...fillRect("x", 0, 0, 10, 10, 0) };
+    f.stitch = { ...f.stitch, method } as DesignObject["stitch"];
+    const a = sewGlyph([run("l", [[10.2, 5], [16, 5]]), { ...f, start: [1, 1], end: [10, 5] }], [1, 1], [16, 5], "ltr");
+    check(links(a) === "-,-", `ls.6 a ${method} fill: left to the engine (${links(a)})`);
+  }
   const b = sewGlyph([two, run("l", [[11.2, 5], [16, 5]])], [16, 5], [11, 0], "ltr");
-  check(links(a) === "-,-" && links(b) === "-,-", `ls.6 an end not known here: left to the engine (${links(a)} ${links(b)})`);
+  check(links(b) === "-,-", `ls.6 two lines in one piece: left to the engine (${links(b)})`);
 }
 done("lettere-salti");

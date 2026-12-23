@@ -313,10 +313,11 @@ function sewnSatins(objs: DesignObject[], S: Vec2, E: Vec2, tag: string): Design
 export const UNCOVERED_MAX = 0.5;
 /** …a way in the open is a jump up to this long (mm, the machine's default «Sew straight up to»); longer, a trim. */
 export const JUMP_MAX = 3;
-/** Does the piece begin and end where endsOf says? Not manual stitches, several lines, a cross stitch fill (the engine
- *  ends them elsewhere, up to 50 mm away). */
+/** Does the piece begin and end where endsOf says? A satin or a single line. Not a fill, even with its S and E set, nor
+ *  manual stitches, nor several lines: measured on the bundled fonts, the engine begins or ends them up to 131 mm away
+ *  (module m's review, #545). */
 const endsKnown = (o: DesignObject): boolean =>
-  !!satinRails(o) || (o.stitch.type === "running" ? o.paths.filter((sp) => sp.nodes.length > 1).length === 1 : o.stitch.type === "fill" && (o.stitch as { method?: string }).method !== "cross");
+  !!satinRails(o) || (o.stitch.type === "running" && o.paths.filter((sp) => sp.nodes.length > 1).length === 1);
 /** The longest stretch of the way a → b outside every ink (the pieces sewn after it). */
 function uncovered(a: Vec2, b: Vec2, later: Ink[]): number {
   const l = len(sub(b, a));
