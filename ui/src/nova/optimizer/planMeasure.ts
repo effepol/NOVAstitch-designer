@@ -167,6 +167,78 @@ function inTri(q: Vec2, a: Vec2, b: Vec2, c: Vec2): boolean {
   return (s1 >= 0 && s2 >= 0 && s3 >= 0) || (s1 <= 0 && s2 <= 0 && s3 <= 0);
 }
 
+/**
+ * Cause 3c of the judge-metro test (23/12, rev 2390 B18): what a column, whole or a visit of it, covers, from its top
+ * stitches in the order the plan lays them: the triangles between three consecutive stitches, FILO around them
+ * («trifilo», rev 1927). One definition: the metro's shapes (shapesOf) and the judge's visits (stradaA, with the
+ * engine's visitShape) both read it.
+ */
+export function stitchCover(st: readonly Vec2[]): (q: Vec2) => boolean {
+  const tris: {
+    t: [Vec2, Vec2, Vec2];
+    box: [number, number, number, number];
+  }[] = [];
+  for (let j = 0; j + 2 < st.length; j++) {
+    const t: [Vec2, Vec2, Vec2] = [st[j], st[j + 1], st[j + 2]];
+    const xs = t.map((p) => p[0]);
+    const ys = t.map((p) => p[1]);
+    tris.push({
+      t,
+      box: [
+        minOf(xs) - FILO,
+        minOf(ys) - FILO,
+        maxOf(xs) + FILO,
+        maxOf(ys) + FILO,
+      ],
+    });
+  }
+  // speed (module s, step A): the triangles in cells of G mm, each in every cell its box meets. A point can pass
+  // a triangle's box test only if the box meets the point's cell, so the point's cell holds every triangle that
+  // can answer yes: the same answer as scanning them all. A triangle whose box spans more than WIDE cells (or is
+  // not finite) is kept apart and always tried.
+  const grid = new Map<number, typeof tris>();
+  const wide: typeof tris = [];
+  for (const tr of tris) {
+    const x0 = Math.floor(tr.box[0] / G), x1 = Math.floor(tr.box[2] / G);
+    const y0 = Math.floor(tr.box[1] / G), y1 = Math.floor(tr.box[3] / G);
+    if (!((x1 - x0 + 1) * (y1 - y0 + 1) <= WIDE)) { wide.push(tr); continue; }
+    for (let x = x0; x <= x1; x++)
+      for (let y = y0; y <= y1; y++) {
+        const key = cell(x, y);
+        const l = grid.get(key);
+        if (l) l.push(tr); else grid.set(key, [tr]);
+      }
+  }
+  const hits = (q: Vec2) => (tr: (typeof tris)[number]) => {
+    const { t, box } = tr;
+    return (
+      q[0] >= box[0] &&
+      q[0] <= box[2] &&
+      q[1] >= box[1] &&
+      q[1] <= box[3] &&
+      (inTri(q, ...t) ||
+        segD(q, t[0], t[1]) <= FILO ||
+        segD(q, t[1], t[2]) <= FILO ||
+        segD(q, t[2], t[0]) <= FILO)
+    );
+  };
+  // rev 2031 (with b): the box of all its triangles' boxes (FILO in them), 0.01 mm wider; a point outside it can
+  // meet no triangle, so the answer is the same; inside, the test as before
+  let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
+  for (const { box } of tris) {
+    if (box[0] < bx0) bx0 = box[0];
+    if (box[1] < by0) by0 = box[1];
+    if (box[2] > bx1) bx1 = box[2];
+    if (box[3] > by1) by1 = box[3];
+  }
+  bx0 -= BOX_MARGIN; by0 -= BOX_MARGIN; bx1 += BOX_MARGIN; by1 += BOX_MARGIN;
+  return (q) => {
+    if (!(q[0] >= bx0 && q[0] <= bx1 && q[1] >= by0 && q[1] <= by1)) return false;
+    const h = hits(q);
+    return (grid.get(cell(Math.floor(q[0] / G), Math.floor(q[1] / G)))?.some(h) ?? false) || wide.some(h);
+  };
+}
+
 function shapesOf(objects: readonly DesignObject[], plan: PlanData, joinPt: Uint8Array): Shape[] {
   const shapes: Shape[] = [];
   // a satin, whole or a visit of it (object with span), covers what it really sews: the triangles between three
@@ -197,73 +269,12 @@ function shapesOf(objects: readonly DesignObject[], plan: PlanData, joinPt: Uint
     const type = o.stitch.type as string;
     if (type === "satin" || type === "layered3d") {
       const st = stitchesOf.get(k) ?? [];
-      const tris: {
-        t: [Vec2, Vec2, Vec2];
-        box: [number, number, number, number];
-      }[] = [];
-      for (let j = 0; j + 2 < st.length; j++) {
-        const t: [Vec2, Vec2, Vec2] = [st[j], st[j + 1], st[j + 2]];
-        const xs = t.map((p) => p[0]);
-        const ys = t.map((p) => p[1]);
-        tris.push({
-          t,
-          box: [
-            minOf(xs) - FILO,
-            minOf(ys) - FILO,
-            maxOf(xs) + FILO,
-            maxOf(ys) + FILO,
-          ],
-        });
-      }
-      // speed (module s, step A): the triangles in cells of G mm, each in every cell its box meets. A point can pass
-      // a triangle's box test only if the box meets the point's cell, so the point's cell holds every triangle that
-      // can answer yes: the same answer as scanning them all. A triangle whose box spans more than WIDE cells (or is
-      // not finite) is kept apart and always tried.
-      const grid = new Map<number, typeof tris>();
-      const wide: typeof tris = [];
-      for (const tr of tris) {
-        const x0 = Math.floor(tr.box[0] / G), x1 = Math.floor(tr.box[2] / G);
-        const y0 = Math.floor(tr.box[1] / G), y1 = Math.floor(tr.box[3] / G);
-        if (!((x1 - x0 + 1) * (y1 - y0 + 1) <= WIDE)) { wide.push(tr); continue; }
-        for (let x = x0; x <= x1; x++)
-          for (let y = y0; y <= y1; y++) {
-            const key = cell(x, y);
-            const l = grid.get(key);
-            if (l) l.push(tr); else grid.set(key, [tr]);
-          }
-      }
-      const hits = (q: Vec2) => (tr: (typeof tris)[number]) => {
-        const { t, box } = tr;
-        return (
-          q[0] >= box[0] &&
-          q[0] <= box[2] &&
-          q[1] >= box[1] &&
-          q[1] <= box[3] &&
-          (inTri(q, ...t) ||
-            segD(q, t[0], t[1]) <= FILO ||
-            segD(q, t[1], t[2]) <= FILO ||
-            segD(q, t[2], t[0]) <= FILO)
-        );
-      };
-      // rev 2031 (with b): the box of all its triangles' boxes (FILO in them), 0.01 mm wider; a point outside it can
-      // meet no triangle, so the answer is the same; inside, the test as before
-      let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
-      for (const { box } of tris) {
-        if (box[0] < bx0) bx0 = box[0];
-        if (box[1] < by0) by0 = box[1];
-        if (box[2] > bx1) bx1 = box[2];
-        if (box[3] > by1) by1 = box[3];
-      }
-      bx0 -= BOX_MARGIN; by0 -= BOX_MARGIN; bx1 += BOX_MARGIN; by1 += BOX_MARGIN;
+      const test = stitchCover(st);
       shapes.push({
         k,
         th: o.thread,
         col: true,
-        test: (q) => {
-          if (!(q[0] >= bx0 && q[0] <= bx1 && q[1] >= by0 && q[1] <= by1)) return false;
-          const h = hits(q);
-          return (grid.get(cell(Math.floor(q[0] / G), Math.floor(q[1] / G)))?.some(h) ?? false) || wide.some(h);
-        },
+        test,
       });
       return;
     }

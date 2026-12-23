@@ -424,6 +424,17 @@ export interface Translation {
 }
 
 /** The route as visits and passages, in sewing order. */
+/**
+ * Bi-03 (rev 2417, B23): a hidden passage leaving a visit keeps its whole line after the rail point the visit ends
+ * on: the rail point first, then every node of the line. Without it (the first node replaced by the rail point) the
+ * rule of #520 (a passage after a visit starts at its second node) emptied a two-node hidden passage, and the engine
+ * went straight from the visit's last row along the column's edge, in sight, instead of under the visit after it.
+ * The judge walks the same line (stradaA.ts): one definition.
+ */
+export function hiddenFromExit(ex: Vec2, l: readonly Vec2[]): Vec2[] {
+  return l.length && Math.hypot(ex[0] - l[0][0], ex[1] - l[0][1]) > 1e-6 ? [ex, ...l] : [ex, ...l.slice(1)];
+}
+
 export function translate(doc: StitchDocument, R: Route, centres: Centres = centre): Translation {
   const cols: { k: number; c: Vec2[] }[] = [];
   doc.objects.forEach((o, k) => {
@@ -621,7 +632,7 @@ export function translate(doc: StitchDocument, R: Route, centres: Centres = cent
         prev.exit = ex;
         pos = ex;
         pushPassage(
-          [ex, ...l.slice(1)],
+          it.kind === "satin" ? hiddenFromExit(ex, l) : [ex, ...l.slice(1)],
           it.kind === "satin" ? "hidden" : it.kind,
           i,
         );

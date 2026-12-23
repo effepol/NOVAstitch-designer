@@ -19,7 +19,7 @@ import { measurePlan } from "./planMeasure";
 import { netSide, neverWorse, type NetSide } from "./maiPeggio";
 import { machineOf, overMaxOf } from "./doc";
 import { passageStitch, rails, type EngineCentre } from "./postman";
-import { planWith, visitStartsWith, type StradaAEngine } from "./stradaAEngine";
+import { planWith, visitShapeWith, visitStartsWith, type StradaAEngine } from "./stradaAEngine";
 import { ZERO_TOL } from "./pezziInteri";
 import { ALONG, overAlong, type AlongRule, type OverAlong } from "./nelVerso";
 // r's texts as `text` (here `t` is a local name in places, which would hide the import)
@@ -234,7 +234,7 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
     // rev 2227: a big group's further map only while the time for big groups holds two of them
     if (satins > BIG && p.reduced === undefined && mi > 0 && (Date.now() - t0) * (mi + 1) / mi > BIG_MS) break;
     const r = optimizeDesignA(gd, {
-      centreOf, visitStartsOf: visitStartsWith(eng), planOf, sparse: false, reduced, passes, rowEnds: true, parts: part, ...(step ? { step } : {}),
+      centreOf, visitStartsOf: visitStartsWith(eng), visitShapeOf: visitShapeWith(eng), planOf, sparse: false, reduced, passes, rowEnds: true, parts: part, ...(step ? { step } : {}),
       start: p.start, end: p.end, ...(rule ? { along: rule } : {}), ...(p.realCover ? { realCover: true } : {}), ...(p.overMax !== undefined ? { over: p.overMax } : {}),
       rounds: p.rounds ?? ROUNDS_BASE, tries: p.tries ?? TRIES_BASE, candidates: p.candidates ?? CANDIDATES_BASE,
     });
