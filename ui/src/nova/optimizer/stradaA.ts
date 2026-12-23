@@ -1226,20 +1226,61 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     if (!n) baseConns.push({ u: A.h, v: B.h, w: bd, key: `r${A.h}-r${B.h}t`, pl: [pa, pb], cov: null, trim: true });
   }
   // a later fill: from every node up to TRIM from it a move to its hub, FILL_MARGIN inside (the way across under it is
-  // hidden, priced as before); and from the thread's own fills. No trim to it: there is nothing to sew there
-  for (const f of laterHubs) {
+  // hidden, priced as before); from the thread's own fills; and (rev 2440) from another later fill. No trim to it: there
+  // is nothing to sew there.
+  // Rev 2440 (case v1 «attraversa»): TRIM is for the thread in sight, from border to border: from the column's rail (as
+  // rev 2046 for the thread's own fills) to the fill's outline, FILL_MARGIN not counted (it is under the fill)
+  const boxes = laterHubs.map((f) => boxed(f));
+  /** Between two boxes, at most (mm). */
+  const apartBy = (a: readonly number[], b: readonly number[]) => Math.hypot(Math.max(0, a[0] - b[2], b[0] - a[2]), Math.max(0, a[1] - b[3], b[1] - a[3]));
+  /** The longest stretch in sight of a move: on none of the thread's outlines, under nothing sewn later. */
+  const inTheOpen = (a: Vec2, b: Vec2) => {
+    const L = d2(a, b), m = Math.max(1, Math.ceil(L / 0.05));
+    let run = 0, worst = 0;
+    for (let k = 0; k < m; k++) {
+      const q: Vec2 = [a[0] + ((b[0] - a[0]) * (k + 0.5)) / m, a[1] + ((b[1] - a[1]) * (k + 0.5)) / m];
+      const on = geometry(q).some((x) => x.i !== -2) || later.some((l) => !l.line && q[0] >= l.bb[0] && q[0] <= l.bb[2] && q[1] >= l.bb[1] && q[1] <= l.bb[3] && insideRings(q, l.rings));
+      worst = Math.max(worst, (run = on ? 0 : run + L / m));
+    }
+    return worst;
+  };
+  const short = (a: Vec2, b: Vec2) => inTheOpen(a, b) <= TRIM + 0.05;
+  for (const [fi, f] of laterHubs.entries()) {
     const c = nodes[f.h].p;
+    /** From q to the fill's outline (0 inside). */
+    const gap = (q: Vec2) => (apartBy([q[0], q[1], q[0], q[1]], boxes[fi]) > TRIM ? Infinity : insideRings(q, f.rings) ? 0 : ringNear(q, f.rings).d);
     for (let j = 0; j < N; j++) {
       if (isHub(j)) continue;
-      const q = nodes[j].p, b = entryOf(q, f.rings, FILL_MARGIN), dd = d2(q, b);
-      if (dd <= TRIM) baseConns.push({ u: f.h, v: j, w: dd, key: `l${f.h}-${j}`, pl: [b, q], cov: dd < 1e-6 ? null : covers(b, q), inner: d2(b, c) });
+      const q = nodes[j].p;
+      if (Math.min(gap(q), ...(railsAt.get(j) ?? []).flatMap((x) => x.r.map(gap))) > TRIM) continue;
+      const b = entryOf(q, f.rings, FILL_MARGIN), dd = d2(q, b);
+      if (short(b, q)) baseConns.push({ u: f.h, v: j, w: dd, key: `l${f.h}-${j}`, pl: [b, q], cov: dd < 1e-6 ? null : covers(b, q), inner: d2(b, c) });
     }
     for (const F of hubs) {
       let bd = Infinity, pa: Vec2 = nodes[F.h].p, pb: Vec2 = c;
       for (const r of F.rings) for (const q of r) { const n = ringNear(q, f.rings); if (n.d < bd) (bd = n.d), (pa = q), (pb = n.p); }
       for (const r of f.rings) for (const q of r) { const n = ringNear(q, F.rings); if (n.d < bd) (bd = n.d), (pb = q), (pa = n.p); }
       const a = entryOf(pb, F.rings), b = entryOf(pa, f.rings, FILL_MARGIN), dd = d2(a, b);
-      if (dd <= TRIM) baseConns.push({ u: F.h, v: f.h, w: dd, key: `f${F.h}-l${f.h}`, pl: [a, b], cov: dd < 1e-6 ? null : covers(a, b), inner: d2(a, nodes[F.h].p) + d2(b, c) });
+      if (short(a, b)) baseConns.push({ u: F.h, v: f.h, w: dd, key: `f${F.h}-l${f.h}`, pl: [a, b], cov: dd < 1e-6 ? null : covers(a, b), inner: d2(a, nodes[F.h].p) + d2(b, c) });
+    }
+    // two later fills: where they come within TRIM of each other, the place with the shortest way between their middles
+    // (along two sides facing each other every point is as near: the first corner would be a detour)
+    for (let y = fi + 1; y < laterHubs.length; y++) {
+      const H = laterHubs[y], ch = nodes[H.h].p;
+      if (apartBy(boxes[fi], boxes[y]) > TRIM) continue;
+      let best: { a: Vec2; b: Vec2; w: number; inner: number } | null = null;
+      for (const [P, O, back] of [[f, H, false], [H, f, true]] as const) for (const r of P.rings) for (let i = 0; i < r.length; i++) {
+        const u = r[i], v = r[(i + 1) % r.length], m = Math.max(1, Math.ceil(d2(u, v) / STEP));
+        for (let k = 0; k < m; k++) {
+          const q: Vec2 = [u[0] + ((v[0] - u[0]) * k) / m, u[1] + ((v[1] - u[1]) * k) / m];
+          const over = insideRings(q, O.rings), n = ringNear(q, O.rings);
+          if (!over && n.d > TRIM) continue;
+          const e = entryOf(over ? q : n.p, P.rings, FILL_MARGIN), g = entryOf(q, O.rings, FILL_MARGIN), [a, b] = back ? [g, e] : [e, g];
+          const w = d2(a, b), inner = d2(a, c) + d2(b, ch);
+          if ((!best || w + inner < best.w + best.inner - 1e-9) && short(a, b)) best = { a, b, w, inner };
+        }
+      }
+      if (best) baseConns.push({ u: f.h, v: H.h, w: best.w, key: `l${f.h}-l${H.h}`, pl: [best.a, best.b], cov: best.w < 1e-6 ? null : covers(best.a, best.b), inner: best.inner });
     }
   }
   // rev 2090–2092 (Signor Poletti, prove 1b and 2b): along a running or triple line sewn after, a move may follow the
