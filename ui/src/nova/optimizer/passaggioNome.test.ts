@@ -14,6 +14,7 @@ import { optimizeDesignAWith, type StradaAEngine } from "./stradaAEngine";
 import { groupRoute, visitObjects, type GroupVisit } from "./gruppo";
 import { getLanguage, setLanguage } from "../core/i18n";
 import { optimizeDesignAInWorker } from "./stradaAClient";
+import { PROGRAM_SEARCH } from "./params";
 
 const eng = new StitchEngine() as unknown as StradaAEngine;
 const RED = { id: "k1", name: "Rosso", color: "#cc0000", brand: "", code: "" };
@@ -31,7 +32,7 @@ const T = docOf([satin("stem", 5, 0, 5, 10, 2), satin("bar", 0, 10, 10, 10, 2)])
 const E: Vec2 = [9, 11];
 
 const made = () => {
-  const a = optimizeDesignAWith(eng, sA, { rounds: 150, tries: 400 }).doc.objects;
+  const a = optimizeDesignAWith(eng, sA, PROGRAM_SEARCH).doc.objects;
   const g = groupRoute(T, ["stem", "bar"], eng, { end: E, endExact: true })?.objects ?? [];
   // visitObjects: a route's link between two visits, written back as a passage
   const v = visitObjects(T, [{ id: "stem", from: [5, 0], to: [5, 10], underlay: "own" }, { id: "bar", from: [0, 10], to: [10, 10], underlay: "own" }] as GroupVisit[], [[], [[[5, 10], [0, 10]]]]);
