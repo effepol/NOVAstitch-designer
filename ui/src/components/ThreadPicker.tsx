@@ -37,6 +37,7 @@ import { safeSetItem } from "../lib/storage";
 import { t } from "../nova/i18n/filum";
 import { t as nt } from "../nova/core/i18n";
 import { weightOfThread } from "../nova/core/threadWeight";
+import { openThreadCreator } from "../nova/thread-creator/session";
 import { threadAdded } from "../nova/core/threadBar";
 
 const CHART_KEY = "filum.chart";
@@ -60,7 +61,7 @@ const SOURCE_TAG: Record<ChartMeta["source"], string> = { mine: "MY", inkstitch:
  * all charts (name, brand, collection), lists recently used ones first and
  * the rest by brand, and installs .gpl palettes.
  */
-export function ChartSelect({ value, onChange, none }: { value: string; onChange: (id: string) => void; none?: string }) {
+export function ChartSelect({ value, onChange, none, onLeave }: { value: string; onChange: (id: string) => void; none?: string; onLeave?: () => void }) {
   const list = useCharts();
   const [open, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
@@ -90,13 +91,14 @@ export function ChartSelect({ value, onChange, none }: { value: string; onChange
             setOpen(false);
           }}
           onClose={() => setOpen(false)}
+          onLeave={onLeave}
         />
       )}
     </>
   );
 }
 
-function ChartMenu({ anchor, value, none, onPick, onClose }: { anchor: HTMLElement; value: string; none?: string; onPick: (id: string) => void; onClose: () => void }) {
+function ChartMenu({ anchor, value, none, onPick, onClose, onLeave }: { anchor: HTMLElement; value: string; none?: string; onPick: (id: string) => void; onClose: () => void; onLeave?: () => void }) {
   const list = useCharts();
   const ref = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -236,6 +238,15 @@ function ChartMenu({ anchor, value, none, onPick, onClose }: { anchor: HTMLEleme
         </button>
         <span className="stat">{t("filum.finestre.is_ink_stitch_en_embroidery")}</span>
       </div>
+      {/* NOVAstitch (module q, data, Architect): the person's own charts are made in the Filati Creator; not from a window, which would cover it */}
+      {!anchor.closest(".dialog") && (
+        <div className="cm-foot" data-nova="q">
+          <button type="button" className="btn sm" onClick={() => (onClose(), onLeave?.(), openThreadCreator())}>
+            <Plus size={12} />
+            {nt("q.t.pick")}
+          </button>
+        </div>
+      )}
     </div>,
     document.body,
   );
@@ -280,6 +291,7 @@ export function ChartBrowser({
   chart: controlled,
   onChart,
   markOwned,
+  onLeave,
 }: {
   near?: string;
   onPick: (e: ChartEntry) => void;
@@ -288,6 +300,8 @@ export function ChartBrowser({
   onChart?: (c: string) => void;
   /** Check the spools that are in My threads. */
   markOwned?: boolean;
+  /** NOVAstitch (module q, data, Architect): the person goes to the Filati Creator: what holds the list closes too */
+  onLeave?: () => void;
 }) {
   const mineList = useMyThreads();
   const owned = useMemo(() => (markOwned ? new Set(mineList.map(ownedKey)) : null), [markOwned, mineList]);
@@ -312,6 +326,7 @@ export function ChartBrowser({
             setChart(c);
             setLastChart(c);
           }}
+          onLeave={onLeave}
         />
         <label className="chart-search">
           <Search size={13} />
@@ -414,7 +429,7 @@ function ThreadPopover({ anchor, current, onPick, onClose }: { anchor: HTMLEleme
   return createPortal(
     <div className="thread-pop" ref={ref} style={{ ...pos, transform: mv.moved ? `translate(${mv.off[0]}px, ${mv.off[1]}px)` : undefined }} data-movable>
       <Grip grip={mv.grip} label={t("filum.finestre.thread")} />
-      <ChartBrowser near={custom} onPick={(e) => pick({ name: e.name, color: e.color, brand: e.brand, code: e.code })} height={170} />
+      <ChartBrowser near={custom} onPick={(e) => pick({ name: e.name, color: e.color, brand: e.brand, code: e.code })} height={170} onLeave={onClose} />
       <div className="pop-sec">
         <span className="chart-cap">{t("filum.finestre.custom")}</span>
         <input
