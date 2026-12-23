@@ -1060,8 +1060,12 @@ function objectsOf<T extends DesignObject>(
         // ripple or motif copied (bandiera 18: every passage of 2.0 mm was 3.83 mm in sight over the field)
         stitch: passageStitch(doc.objects),
         paths: [{ closed: false, nodes: nodes.map((p) => ({ p })) }],
-        start: undefined,
-        end: undefined,
+        // cause 6 of the judge-metro test (23/12, «fuori»): sewn from its first node, as the route walks it. With no S the
+        // engine starts an open line at its end nearer the needle: after a visit whose exit is the passage's dropped
+        // first node (line(), fromRow) it sewed the passage backwards, and the thread went there and back in sight
+        // (10-lettera-i rp2: (2; 8) → (2; 10) → (1; 10,4) → (2; 10), 1,6 mm in sight the judge read covered)
+        start: nodes[0],
+        end: nodes[nodes.length - 1],
         // a passage is no column's end: no tie, trim or stop of the column it is copied from (0: forceLock made a
         // tie in the middle of the route)
         trimAfter: false,
