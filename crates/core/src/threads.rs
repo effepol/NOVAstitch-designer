@@ -78,7 +78,7 @@ pub fn parse_gpl(text: &str) -> Palette {
             Some((n, code, brand)) => (n, code, Some(brand)),
             None => {
                 let (n, code) = match rest.split_last() {
-                    // NOVAstitch (module 0, B40, chosen by the Signor Poletti): after a measured colour the word before
+                    // NOVAstitch (module 0, B40, human decision-maker): after a measured colour the word before
                     // it is the code, «n/a» for none (as gplColours of ui/scripts/chart-nsd.mjs reads the included charts)
                     Some((last, init)) if init.len() > 1 && measured_colour(last) => {
                         let code = init[init.len() - 1];
