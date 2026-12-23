@@ -14,6 +14,9 @@
 // il.5 Save, Export, closing while it works: the file goes out at once with the shape whole as it was before Enter, and
 //      a message says so at that moment; when the split comes after, the design is to be saved again.
 // il.6 the worker fails: a clear message, the shape and its lines as they were.
+// il.7 the parts the worker worked out come back with its answer, into the main thread's memory (what comes after
+//      Enter there, the edit passes and the group's preview, finds them as after today's Enter): copied as a worker
+//      copies them, they give the same plans, byte for byte, as without them.
 
 import { check, done } from "../core/testkit";
 import { readFileSync, readdirSync } from "node:fs";
@@ -32,7 +35,7 @@ import { exportTarget, PICTURE_SETTINGS } from "../../lib/exportFiles";
 import { registerProjectFormat, type ProjectFormat } from "../core/project";
 import { closeQuestion, pendingWork } from "../core/pendingWork";
 import { installSatinTools } from "./install";
-import { applySplit, setSplitCalibration, type Line } from "./split";
+import { addSplitMemory, applySplit, clearSplitMemory, planSplit, setSplitCalibration, type Line } from "./split";
 import { applySplitContext, answerOf, splitContext, type SplitAnswer, type SplitJob } from "./splitJob";
 import { applySplitPatch, setSplitTransport, splitBusy } from "./splitRun";
 import { COLORS } from "./tools";
@@ -154,6 +157,30 @@ for (const c of cases) {
   setPresetList([]);
   setFabricDefaults(() => ({}));
 }
+
+// --- il.7 the memory given back ----------------------------------------------------------------------------------
+for (const name of ["03-tribale-sua", "05-tribale-destra", "forma-S"]) {
+  const c = cases.find((x) => x.name === name)!;
+  clearSplitMemory();
+  const today = applySplit(c.doc, c.params);
+  clearSplitMemory();
+  const a = copied(answerOf(copied({ doc: c.doc, params: c.params, ctx: splitContext(c.doc) })));
+  check(!!a.memory && a.memory.parts.length > 0, `il.7 ${name}: the answer brings the parts worked out (${a.memory?.parts.length})`);
+  // the main thread: its memory empty, then the worker's parts in it
+  clearSplitMemory();
+  addSplitMemory(a.memory!);
+  let again: ReturnType<typeof applySplit> | null = null;
+  let error = "";
+  try {
+    again = applySplit(c.doc, c.params);
+    // the group's preview and edit passes after Enter: the same lines, the pieces only, from the memory
+    planSplit(c.doc, { ...c.params, piecesOnly: true });
+  } catch (e) {
+    error = String(e);
+  }
+  check(!error && !!again && plain(again, idsOf(c.doc)) === plain(today, idsOf(c.doc)), `il.7 ${name}: with the worker's parts the same design byte for byte ${error}`);
+}
+clearSplitMemory();
 
 // --- a worker the test answers ------------------------------------------------------------------------------------
 type Waiting = { job: SplitJob; ok: (a: SplitAnswer) => void; no: (e: Error) => void };
