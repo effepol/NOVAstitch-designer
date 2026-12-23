@@ -13,6 +13,9 @@ import { chainOf, commonGroup, groupsOf, objectsIn, parentOf, parentsOf, selecte
 import { defaultApplique, defaultFill, defaultRunning, defaultSatin, normAngle, objectBounds, rotateAbout, satinRailIndices, scaleAbout, transformObject, translateMat, uid, unionBoxes, type Box } from "./geometry";
 import { freshCopies, placeCopies, threadsOf } from "./copies";
 import { pastedStitchDoc } from "./fillLayers";
+// NOVAstitch (module m, B18): the Sequence's two refusals for a new order (locked objects, Ottimizza's order)
+import { optimizedIds } from "../nova/core/optimizedRows";
+import { tellOrderLocked } from "../nova/core/orderLocked";
 
 type Mat = [number, number, number, number, number, number];
 
@@ -360,6 +363,8 @@ export function groupSelection() {
   for (const o of s.doc.objects) if (sel.has(o.id) && isFixedMember(o)) for (const x of objectsIn(s.doc, o.group!)) sel.add(x.id);
   const { groups, objects: loose } = selectedUnits(s.doc, sel);
   if (groups.length + loose.length < 2) return s.toast(t("filum.messaggi.select_two_or_more_objects"));
+  // NOVAstitch (module m, B18): bringing them together is a new order, refused as the Sequence refuses it
+  if (orderRefused(s.doc, sel, gatherAtTop(s.doc.objects, sel))) return;
   const g = uid("g");
   s.commit((d) => {
     // the new group sits in the deepest group that holds everything selected
@@ -418,16 +423,38 @@ export async function combineShapes(op: ShapeBooleanOp) {
 
 // ---- stitch order, rotation, visibility, clipboard -------------------------
 
-/** Move the selection in the stitch order: front = sewn last (on top). */
-export function orderSelection(kind: "front" | "forward" | "backward" | "back") {
-  const s = store();
-  const sel = new Set(s.selection);
-  if (!sel.size) return;
-  s.commit((d) => {
+/**
+ * NOVAstitch (module m, B18, decision rev 2397): a new order for `moved` (the selection) refused as b.reorder refuses it
+ * (nova/sequence/commands.ts): a locked object among them that changes place, or, on an optimized design, one of
+ * Ottimizza's objects among them, or one put between two of them. Refused: the Sequence's message (the locked one) or
+ * its notice «De-ottimizza prima», and true.
+ */
+function orderRefused(d: StitchDocument, moved: ReadonlySet<string>, objects: readonly DesignObject[]): boolean {
+  if (objects.every((o, i) => o.id === d.objects[i]?.id)) return false;
+  const at = new Map(d.objects.map((o, i) => [o.id, i]));
+  if (objects.some((o, i) => moved.has(o.id) && o.locked && at.get(o.id) !== i)) {
+    store().toast(t("core.lock.title"));
+    return true;
+  }
+  const kept = optimizedIds(d);
+  if (!kept.size) return false;
+  const first = objects.findIndex((o) => kept.has(o.id));
+  let last = -1;
+  objects.forEach((o, i) => kept.has(o.id) && (last = i));
+  if ([...moved].some((id) => kept.has(id)) || objects.some((o, i) => moved.has(o.id) && i > first && i < last)) {
+    void tellOrderLocked();
+    return true;
+  }
+  return false;
+}
+
+/** The new order of orderSelection (the arithmetic only). */
+function orderedFor(d: StitchDocument, sel: ReadonlySet<string>, kind: "front" | "forward" | "backward" | "back"): DesignObject[] {
+  {
     const picked = d.objects.filter((o) => sel.has(o.id));
     const rest = d.objects.filter((o) => !sel.has(o.id));
-    if (kind === "front") return { ...d, objects: [...rest, ...picked] };
-    if (kind === "back") return { ...d, objects: [...picked, ...rest] };
+    if (kind === "front") return [...rest, ...picked];
+    if (kind === "back") return [...picked, ...rest];
     // one place: each selected object past its unselected neighbour
     const objs = d.objects.slice();
     if (kind === "forward") {
@@ -435,8 +462,18 @@ export function orderSelection(kind: "front" | "forward" | "backward" | "back") 
     } else {
       for (let i = 1; i < objs.length; i++) if (sel.has(objs[i].id) && !sel.has(objs[i - 1].id)) [objs[i], objs[i - 1]] = [objs[i - 1], objs[i]];
     }
-    return { ...d, objects: objs };
-  });
+    return objs;
+  }
+}
+
+/** Move the selection in the stitch order: front = sewn last (on top). */
+export function orderSelection(kind: "front" | "forward" | "backward" | "back") {
+  const s = store();
+  const sel = new Set(s.selection);
+  if (!sel.size) return;
+  // NOVAstitch (module m, B18): refused as the Sequence refuses it
+  if (orderRefused(s.doc, sel, orderedFor(s.doc, sel, kind))) return;
+  s.commit((d) => ({ ...d, objects: orderedFor(d, sel, kind) }));
 }
 
 /** Rotate the selection about its centre (90° steps keep satins and fills crisp). */
