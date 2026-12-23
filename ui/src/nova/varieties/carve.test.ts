@@ -20,6 +20,7 @@ import { readProject } from "../format/read";
 import { nsdText } from "../format/serialize";
 import { setSources, reloadVarieties } from "./load";
 import { installVarieties } from "./install";
+import { itemsFor } from "../variety-window/items";
 import { SET_COMMAND, VarietyFields, carvingEntries } from "./Panel";
 import { CARVING_SECTION, hiddenFor } from "./hidden";
 import { thumbnail } from "./thumbs";
@@ -53,11 +54,11 @@ const root = path.resolve(process.cwd(), "..");
   load([obj("t", tatami()), obj("s", { ...defaultStitch("satin"), width: 6 } as DesignObject["stitch"])]);
   const props = (id: string) => ({ o: get(id), targets: [id], up: () => {}, live: () => {}, begin: () => {} });
   let html = renderToStaticMarkup(createElement(VarietyFields, props("t")));
-  check(CARVINGS.every((c) => html.includes(`>${t(`n.carve.${c}`)}<`)) && html.includes(t("n.carve")), "A i cinque carving sono nell'elenco Varietà del tatami");
-  check(!renderToStaticMarkup(createElement(VarietyFields, props("s"))).includes(t("n.carve.waves")), "A non nel satin");
+  check(CARVINGS.every((c) => itemsFor(get("t"), "it").some((i) => i.key === carveId(c) && i.name.includes(t(`n.carve.${c}`)))), "A i cinque carving sono nell'elenco Varietà del tatami");
+  check(!itemsFor(get("s"), "it").some((i) => i.key.startsWith("carve:")), "A non nel satin");
   check(!html.includes(t("n.carve.size")), "senza carving nessuna misura");
   const pics = new Set<string>([await thumbnail("normale", "tatami", varietyPatch("tatami", null), planOf)]);
-  for (const e of carvingEntries()) pics.add(await thumbnail(e.id, "tatami", e.thumb ?? e.patch, planOf));
+  for (const e of carvingEntries()) pics.add(await thumbnail(e.id, "tatami", e.patch, planOf));
   check(pics.size === 6, `A anteprime dei carving fatte dal motore, tutte diverse e diverse da Normale (${pics.size})`);
 
   // ---- one choice: a carving takes the variety away, a variety takes the carving away
@@ -88,8 +89,9 @@ const root = path.resolve(process.cwd(), "..");
   check(fs.carve === "chevrons" && fs.carveSize === 12, "A il file si riapre uguale (carve, carveSize)");
   check(varietyInUse(back.objects[0].stitch, "tatami") === carveId("chevrons"), "A e nel pannello Varietà il suo carving è scelto");
   html = renderToStaticMarkup(createElement(VarietyFields, props("f")));
-  const selected = html.split('aria-selected="true"').slice(1).map((x) => x.slice(0, x.indexOf("</button>")));
-  check(selected.length === 1 && selected[0].includes(`>${t("n.carve.chevrons")}<`), "A la voce del carving è l'unica evidenziata");
+  // NOVAstitch (module q, 23/12, Architect, B25): the list is in the varieties window; the panel shows the one in use
+  const selected = itemsFor(get("f"), "it").filter((i) => i.on);
+  check(selected.length === 1 && selected[0].key === carveId("chevrons") && html.includes(`${t("n.carve.chevrons")} (carving)</b>`), "A la voce del carving è l'unica evidenziata");
   check(planOf(st().doc).coords.length === planOf(back).coords.length, "stessi punti dopo il salvataggio");
 
   // ---- Filum's «Carving» row hidden for a tatami (module 0's section name)
