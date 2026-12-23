@@ -1,7 +1,8 @@
 // Module r: the sparse satin over a column already sewn (rev 2085–2089, 2093, 2113, 2117, 2122; 0's engine, span.sparse).
 // A real piece: letters 16–20 of 01 (GRAND HOTEL, 3 mm), one thread. Without the sparse satin a move there lies over a
 // column already sewn beyond the limit; with it the route sews it sparse, a copy «<column>-rzN» with span.sparse.
-// - rz.1 at least one «-rzN», each with span.sparse true and no underlay;
+// - rz.1 each «-rzN» with span.sparse true and no underlay (rev 2307: none may be needed, rz.1b: then nothing over not
+//   allowed and no more in sight than with the sparse satin off);
 // - rz.2 rev 2113, 2117, 2122 (Signor Poletti): each runs ALONG its column: the stretch along the column's direction at
 //   least SPARSE_MIN (1 mm), a row (0.9 mm) and half the copy's span; its stitches (0's engine, rev 2120: 0.45 mm inside
 //   along the column) at least 0.4 mm from both heads (measured square to the head, a slanted head gives a little less);
@@ -53,8 +54,11 @@ const col = (id: string, x0: number, y0: number, x1: number, y1: number) => ({ .
 const doc = piece as unknown as StitchDocument;
 const out = optimizeDesignAWith(eng, doc, P).doc.objects;
 const rz = copies(out);
-check(rz.length > 0 && rz.every((o) => spanOf(o)?.sparse === true && spanOf(o)?.underlay === "none"),
-  `rz.1 copies sewn sparse, span.sparse, no underlay (${rz.map((o) => o.id).join(" ")})`);
+// rev 2307: with the judge reading the cover as the metro and pricing per mm, this piece finds a route with no move over
+// the column already sewn (01, letters 16–20: 1.05 mm in sight, nothing over not allowed): no copy is needed. The copies,
+// when there are some, as before; none: the route as good as with the sparse satin off (rz.1b, after rz.8)
+check(rz.every((o) => spanOf(o)?.sparse === true && spanOf(o)?.underlay === "none"),
+  `rz.1 copies sewn sparse, span.sparse, no underlay (${rz.map((o) => o.id).join(" ") || "none needed"})`);
 const along = rz.map((o) => { const s = spanOf(o)!, dir = dirAt(o, [(s.from[0] + s.to[0]) / 2, (s.from[1] + s.to[1]) / 2]); return [Math.abs((s.to[0] - s.from[0]) * dir[0] + (s.to[1] - s.from[1]) * dir[1]), d2(s.from, s.to)]; });
 const plan = planWith(eng, { ...doc, objects: out });
 // the distance of a point from the column's heads (the segments between the rails' first and last points)
@@ -74,7 +78,8 @@ check(m.overNotAllowed <= mOff.overNotAllowed + 1e-6, `rz.8 over the sewing not 
 const ks = new Set(rz.map((o) => out.indexOf(o)));
 let inner = 0;
 for (let i = 1; i < plan.objects.length; i++) if (ks.has(plan.objects[i]) && plan.objects[i - 1] === plan.objects[i]) inner += Math.hypot(plan.coords[2 * i] - plan.coords[2 * i - 2], plan.coords[2 * i + 1] - plan.coords[2 * i - 1]);
-check(m.sparse > 0 && m.sparse >= inner - 0.05, `rz.4 «rado» ${m.sparse.toFixed(2)} mm, at least the copies' own stitches ${inner.toFixed(2)} mm`);
+if (!rz.length) check(m.overNotAllowed < 1e-6 && m.sight <= mOff.sight + 1e-6, `rz.1b no copy needed: nothing over not allowed (${m.overNotAllowed.toFixed(2)} mm), in sight ${m.sight.toFixed(2)} mm, without the sparse satin ${mOff.sight.toFixed(2)}`);
+check(rz.length ? m.sparse > 0 && m.sparse >= inner - 0.05 : m.sparse < 1e-6, `rz.4 «rado» ${m.sparse.toFixed(2)} mm, at least the copies' own stitches ${inner.toFixed(2)} mm`);
 check(!copies(off).length, `rz.5 sparse false: no copy (${copies(off).map((o) => o.id).join(" ")})`);
 
 const across: StitchDocument = {

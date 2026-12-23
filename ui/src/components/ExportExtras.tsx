@@ -13,6 +13,7 @@ import type { ExportOptions, PlanData } from "../types";
 import { Num } from "./ui";
 import "../output.css";
 import { t, tn } from "../nova/i18n/filum";
+import { t as coreT } from "../nova/core/i18n"; // NOVAstitch (module m, B18)
 
 /** Ink/Stitch "stop position": where the frame moves before every stop. */
 export function StopPositionChoice({ stops }: { stops: number }) {
@@ -114,11 +115,12 @@ export function PictureOptionsPanel({ kinds, pics, set }: { kinds: string[]; pic
       <Num value={value} unit={t("filum.finestre.dpi")} step={50} min={100} max={2000} digits={0} onChange={put} />
     </label>
   );
+  // NOVAstitch (module m, B18): the labels through t() (they were English in the Italian program too)
   return (
     <>
       <h4>{t("filum.finestre.picture")}</h4>
-      {realistic && dpiRow(pics.dpiRealistic, (v) => set({ ...pics, dpiRealistic: v }), simple ? "Realistic" : "Resolution")}
-      {simple && dpiRow(pics.dpiSimple, (v) => set({ ...pics, dpiSimple: v }), realistic ? "Simple" : "Resolution")}
+      {realistic && dpiRow(pics.dpiRealistic, (v) => set({ ...pics, dpiRealistic: v }), simple ? t("filum.finestre.realistic") : t("filum.digitalizza.resolution"))}
+      {simple && dpiRow(pics.dpiSimple, (v) => set({ ...pics, dpiSimple: v }), realistic ? t("filum.finestre.simple") : t("filum.digitalizza.resolution"))}
       {simple && (
         <label className="xp-dpi" title={t("filum.finestre.width_of_the_stitch_lines")}>
           <span>{t("filum.finestre.line_width")}</span>
@@ -129,7 +131,7 @@ export function PictureOptionsPanel({ kinds, pics, set }: { kinds: string[]; pic
         {(
           [
             ["transparent", t("filum.finestre.transparent"), t("filum.finestre.no_background_place_it_on")],
-            ["white", t("filum.finestre.white"), "A white background"],
+            ["white", t("filum.finestre.white"), coreT("core.export.whiteBackground")],
             ["fabric", t("filum.finestre.fabric"), t("filum.finestre.the_fabric_colour_of_the")],
           ] as const
         ).map(([v, l, t]) => (

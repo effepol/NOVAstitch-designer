@@ -1,5 +1,6 @@
 // Module r: the route knows what is sewn before it (rev 2062, 2066).
-// r.2066.1 a move over a column of a thread before (not covered later) is over the sewing: the 1 mm limit
+// r.2066.1 a move over a column of a thread before (not covered later) is over the sewing: the 1 mm limit (or the thread
+// is cut there)
 // r.2066.2 a move over the fill of another colour sewn before is in sight (rev 2066 B), not over the sewing
 // r.2066.3 without anything before, as before (in sight)
 
@@ -16,7 +17,9 @@ const tot = (before?: { rings: Vec2[][]; fill: boolean; sight?: boolean }[]) => 
 
 const none = tot(), col = tot([{ rings: band, fill: false }]), fill = tot([{ rings: band, fill: true, sight: true }]);
 check(none.overNo === 0 && none.sightLen > 0, `r.2066.3 nothing before: the move in sight (${JSON.stringify(none)})`);
-check(col.overNo + col.late > 0 && col.sightLen === 0, `r.2066.1 over a column sewn before: over the sewing (${JSON.stringify(col)})`);
+// rev 2307: over the sewing past the limit costs 1e7 per mm, so the route cuts the thread there (one trim more than with
+// nothing before); a move with the thread cut is no piece over the sewing
+check((col.overNo + col.late > 0 || col.trims > none.trims) && col.sightLen === 0, `r.2066.1 over a column sewn before: over the sewing, or the thread cut there (${JSON.stringify(col)})`);
 check(fill.overNo === 0 && fill.late === 0 && Math.abs(fill.sightLen - none.sightLen) < 1e-6, `r.2066.2 over another colour's fill: in sight, as with nothing (${JSON.stringify(fill)})`);
 
 done("r fili prima");
