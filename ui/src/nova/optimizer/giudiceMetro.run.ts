@@ -13,8 +13,8 @@ import type { StitchDocument } from "../../types";
 import { planOf } from "../font-creator/fontkit";
 import { readProject } from "../format/read";
 import { measurePlan } from "./planMeasure";
-import { StitchEngine, visitStarts } from "../../wasm/pkg/filum_wasm";
-import { visitStartsWith, type StradaAEngine } from "./stradaAEngine";
+import { StitchEngine, visitShape, visitStarts } from "../../wasm/pkg/filum_wasm";
+import { visitShapeWith, visitStartsWith, type StradaAEngine } from "./stradaAEngine";
 import type { EngineCentre } from "./postman";
 import { optimizeDesignA } from "./stradaA";
 import { machineOf, overMaxOf } from "./doc";
@@ -27,13 +27,15 @@ const centreOf = typeof eng.satinCentre === "function"
   : undefined;
 // rev 2326 point c (as the app's worker): the judge asks the engine where a visit begins and ends
 const visitStartsOf = visitStartsWith(Object.assign(new StitchEngine() as unknown as StradaAEngine, { visitStarts }));
+// cause 3c: VSH=0 measures without the visits' shapes
+const visitShapeOf = (globalThis as unknown as { process: { env: Record<string, string> } }).process.env.VSH === "0" ? undefined : visitShapeWith(Object.assign(new StitchEngine() as unknown as StradaAEngine, { visitShape }));
 const designs: { name: string; doc: StitchDocument }[] = SRC === "corpus:all"
   ? corpus().map(({ name, doc }) => ({ name: `b27-${name.replace(/[^a-z0-9]+/gi, "-")}`, doc }))
   : [{ name: SRC.replace(/^.*\//, "").replace(/\.nsd$/, ""), doc: readProject(SRC, readFileSync(SRC)).doc }];
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
 for (const { name, doc } of designs) {
   const t0 = Date.now();
-  const res = optimizeDesignA(doc, { centreOf, planOf, visitStartsOf, rounds: ROUNDS ? +ROUNDS : undefined, tries: TRIES ? +TRIES : undefined });
+  const res = optimizeDesignA(doc, { centreOf, planOf, visitStartsOf, visitShapeOf, rounds: ROUNDS ? +ROUNDS : undefined, tries: TRIES ? +TRIES : undefined });
   const ms = Date.now() - t0;
   const pl = planOf(res.doc);
   const limits = { overMax: overMaxOf(doc), sewThrough: machineOf(doc).sewThrough };
