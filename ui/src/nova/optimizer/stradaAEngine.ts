@@ -18,6 +18,7 @@ export interface StradaAEngine {
   satinCentre?(docJson: string, id: string): unknown;
   /** Rev 2326 point c (module 0): where a visit begins and ends, as it is and turned. */
   visitStarts?(docJson: string, id: string, exit?: number[], entry?: number[]): unknown;
+  visitShape?(docJson: string, colId: string, from: number[], to: number[], exit?: number[] | null, entry?: number[] | null, first?: boolean | null): unknown;
 }
 
 /** The engine's visitStarts as the judge reads it (points [x, y]); absent from an older engine: undefined. */
@@ -26,6 +27,16 @@ export function visitStartsWith(eng: StradaAEngine): ((docJson: string, id: stri
   return (docJson, id, exit, entry) => {
     const r = eng.visitStarts!(docJson, id, exit, entry);
     const v = (typeof r === "string" ? JSON.parse(r) : r) as VisitStarts | null;
+    return v ?? null;
+  };
+}
+
+/** Cause 3c: the engine's visitShape as the judge reads it (points [x, y]); absent from an older engine: undefined. */
+export function visitShapeWith(eng: StradaAEngine): ((docJson: string, id: string, from: Vec2, to: Vec2, exit?: Vec2, entry?: Vec2, first?: boolean) => Vec2[] | null) | undefined {
+  if (typeof eng.visitShape !== "function") return undefined;
+  return (docJson, id, from, to, exit, entry, first) => {
+    const r = eng.visitShape!(docJson, id, from, to, exit ?? null, entry ?? null, first ?? null);
+    const v = (typeof r === "string" ? JSON.parse(r) : r) as Vec2[] | null;
     return v ?? null;
   };
 }
@@ -46,7 +57,7 @@ export function optimizeDesignAWith(eng: StradaAEngine, doc: StitchDocument, p: 
           return r == null ? null : ((typeof r === "string" ? JSON.parse(r) : r) as EngineCentre);
         }
       : undefined;
-  return optimizeDesignA(doc, { ...p, centreOf, visitStartsOf: visitStartsWith(eng), planOf: (d) => planWith(eng, d) });
+  return optimizeDesignA(doc, { ...p, centreOf, visitStartsOf: visitStartsWith(eng), visitShapeOf: visitShapeWith(eng), planOf: (d) => planWith(eng, d) });
 }
 
 /** What r's worker answers to { doc, params }: strada A's design and the report, with before and after on the engine's

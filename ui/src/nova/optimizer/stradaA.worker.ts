@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 // Module r: strada A off the main thread, with its own engine (the same wasm as the app's worker), so the engine's
 // calls it needs are sync: satinCentre for the rows, plan for the candidates (stradaAEngine.ts).
-import init, { StitchEngine, visitStarts } from "../../wasm/pkg/filum_wasm.js";
+import init, { StitchEngine, visitShape, visitStarts } from "../../wasm/pkg/filum_wasm.js";
 import type { StitchDocument } from "../../types";
 import type { StradaAParams } from "./stradaA";
 import { stradaAAnswer, type StradaAEngine } from "./stradaAEngine";
@@ -10,7 +10,7 @@ import { setLanguage, type Language } from "../core/i18n";
 let eng: StradaAEngine | null = null;
 const ready = init().then(() => {
   // rev 2326 point c: the engine's visitStarts (a free function of the wasm) next to the engine's methods
-  eng = Object.assign(new StitchEngine() as unknown as StradaAEngine, { visitStarts });
+  eng = Object.assign(Object.assign(new StitchEngine() as unknown as StradaAEngine, { visitStarts }), { visitShape });
 });
 
 self.onmessage = async (e: MessageEvent<{ doc: StitchDocument; params: StradaAParams; lang?: Language }>) => {

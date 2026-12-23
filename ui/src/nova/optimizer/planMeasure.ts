@@ -48,7 +48,7 @@ export interface PlanMeasure {
   /** The longest straight stitch in sight in one go (mm): consecutive stitches in sight, end to end. */
   longestSight: number;
   /** The stretches, for the pictures. */
-  segments: { a: Vec2; b: Vec2; sight: boolean; over: boolean }[];
+  segments: { a: Vec2; b: Vec2; sight: boolean; over: boolean; vis?: number; on?: number; no?: boolean; i?: number }[];
   /**
    * The continuous pieces over columns or fills already sewn (rev 1928, Signor Poletti: each measured on its own,
    * allowed up to 1 mm): length tried every 0.01 mm; a piece goes on into the next stretch when the two follow each
@@ -79,6 +79,8 @@ export interface PlanMeasure {
    * and group running objects named «underlay» or «sottopunto») and the engine's travel inside one object are left out.
    */
   emptyWithThread: number;
+  /** the empty travel with thread by the object of its stitch ("motore:" before the id when the engine flagged it travel) */
+  emptyBy: Record<string, number>;
   /** Of which: the passages (with their last stretches), the last stretches alone, the jumps. */
   emptyPassages: number;
   emptyLast: number;
@@ -165,6 +167,78 @@ function inTri(q: Vec2, a: Vec2, b: Vec2, c: Vec2): boolean {
   return (s1 >= 0 && s2 >= 0 && s3 >= 0) || (s1 <= 0 && s2 <= 0 && s3 <= 0);
 }
 
+/**
+ * Cause 3c of the judge-metro test (23/12, rev 2390 B18): what a column, whole or a visit of it, covers, from its top
+ * stitches in the order the plan lays them: the triangles between three consecutive stitches, FILO around them
+ * («trifilo», rev 1927). One definition: the metro's shapes (shapesOf) and the judge's visits (stradaA, with the
+ * engine's visitShape) both read it.
+ */
+export function stitchCover(st: readonly Vec2[]): (q: Vec2) => boolean {
+  const tris: {
+    t: [Vec2, Vec2, Vec2];
+    box: [number, number, number, number];
+  }[] = [];
+  for (let j = 0; j + 2 < st.length; j++) {
+    const t: [Vec2, Vec2, Vec2] = [st[j], st[j + 1], st[j + 2]];
+    const xs = t.map((p) => p[0]);
+    const ys = t.map((p) => p[1]);
+    tris.push({
+      t,
+      box: [
+        minOf(xs) - FILO,
+        minOf(ys) - FILO,
+        maxOf(xs) + FILO,
+        maxOf(ys) + FILO,
+      ],
+    });
+  }
+  // speed (module s, step A): the triangles in cells of G mm, each in every cell its box meets. A point can pass
+  // a triangle's box test only if the box meets the point's cell, so the point's cell holds every triangle that
+  // can answer yes: the same answer as scanning them all. A triangle whose box spans more than WIDE cells (or is
+  // not finite) is kept apart and always tried.
+  const grid = new Map<number, typeof tris>();
+  const wide: typeof tris = [];
+  for (const tr of tris) {
+    const x0 = Math.floor(tr.box[0] / G), x1 = Math.floor(tr.box[2] / G);
+    const y0 = Math.floor(tr.box[1] / G), y1 = Math.floor(tr.box[3] / G);
+    if (!((x1 - x0 + 1) * (y1 - y0 + 1) <= WIDE)) { wide.push(tr); continue; }
+    for (let x = x0; x <= x1; x++)
+      for (let y = y0; y <= y1; y++) {
+        const key = cell(x, y);
+        const l = grid.get(key);
+        if (l) l.push(tr); else grid.set(key, [tr]);
+      }
+  }
+  const hits = (q: Vec2) => (tr: (typeof tris)[number]) => {
+    const { t, box } = tr;
+    return (
+      q[0] >= box[0] &&
+      q[0] <= box[2] &&
+      q[1] >= box[1] &&
+      q[1] <= box[3] &&
+      (inTri(q, ...t) ||
+        segD(q, t[0], t[1]) <= FILO ||
+        segD(q, t[1], t[2]) <= FILO ||
+        segD(q, t[2], t[0]) <= FILO)
+    );
+  };
+  // rev 2031 (with b): the box of all its triangles' boxes (FILO in them), 0.01 mm wider; a point outside it can
+  // meet no triangle, so the answer is the same; inside, the test as before
+  let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
+  for (const { box } of tris) {
+    if (box[0] < bx0) bx0 = box[0];
+    if (box[1] < by0) by0 = box[1];
+    if (box[2] > bx1) bx1 = box[2];
+    if (box[3] > by1) by1 = box[3];
+  }
+  bx0 -= BOX_MARGIN; by0 -= BOX_MARGIN; bx1 += BOX_MARGIN; by1 += BOX_MARGIN;
+  return (q) => {
+    if (!(q[0] >= bx0 && q[0] <= bx1 && q[1] >= by0 && q[1] <= by1)) return false;
+    const h = hits(q);
+    return (grid.get(cell(Math.floor(q[0] / G), Math.floor(q[1] / G)))?.some(h) ?? false) || wide.some(h);
+  };
+}
+
 function shapesOf(objects: readonly DesignObject[], plan: PlanData, joinPt: Uint8Array): Shape[] {
   const shapes: Shape[] = [];
   // a satin, whole or a visit of it (object with span), covers what it really sews: the triangles between three
@@ -195,73 +269,12 @@ function shapesOf(objects: readonly DesignObject[], plan: PlanData, joinPt: Uint
     const type = o.stitch.type as string;
     if (type === "satin" || type === "layered3d") {
       const st = stitchesOf.get(k) ?? [];
-      const tris: {
-        t: [Vec2, Vec2, Vec2];
-        box: [number, number, number, number];
-      }[] = [];
-      for (let j = 0; j + 2 < st.length; j++) {
-        const t: [Vec2, Vec2, Vec2] = [st[j], st[j + 1], st[j + 2]];
-        const xs = t.map((p) => p[0]);
-        const ys = t.map((p) => p[1]);
-        tris.push({
-          t,
-          box: [
-            minOf(xs) - FILO,
-            minOf(ys) - FILO,
-            maxOf(xs) + FILO,
-            maxOf(ys) + FILO,
-          ],
-        });
-      }
-      // speed (module s, step A): the triangles in cells of G mm, each in every cell its box meets. A point can pass
-      // a triangle's box test only if the box meets the point's cell, so the point's cell holds every triangle that
-      // can answer yes: the same answer as scanning them all. A triangle whose box spans more than WIDE cells (or is
-      // not finite) is kept apart and always tried.
-      const grid = new Map<number, typeof tris>();
-      const wide: typeof tris = [];
-      for (const tr of tris) {
-        const x0 = Math.floor(tr.box[0] / G), x1 = Math.floor(tr.box[2] / G);
-        const y0 = Math.floor(tr.box[1] / G), y1 = Math.floor(tr.box[3] / G);
-        if (!((x1 - x0 + 1) * (y1 - y0 + 1) <= WIDE)) { wide.push(tr); continue; }
-        for (let x = x0; x <= x1; x++)
-          for (let y = y0; y <= y1; y++) {
-            const key = cell(x, y);
-            const l = grid.get(key);
-            if (l) l.push(tr); else grid.set(key, [tr]);
-          }
-      }
-      const hits = (q: Vec2) => (tr: (typeof tris)[number]) => {
-        const { t, box } = tr;
-        return (
-          q[0] >= box[0] &&
-          q[0] <= box[2] &&
-          q[1] >= box[1] &&
-          q[1] <= box[3] &&
-          (inTri(q, ...t) ||
-            segD(q, t[0], t[1]) <= FILO ||
-            segD(q, t[1], t[2]) <= FILO ||
-            segD(q, t[2], t[0]) <= FILO)
-        );
-      };
-      // rev 2031 (with b): the box of all its triangles' boxes (FILO in them), 0.01 mm wider; a point outside it can
-      // meet no triangle, so the answer is the same; inside, the test as before
-      let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
-      for (const { box } of tris) {
-        if (box[0] < bx0) bx0 = box[0];
-        if (box[1] < by0) by0 = box[1];
-        if (box[2] > bx1) bx1 = box[2];
-        if (box[3] > by1) by1 = box[3];
-      }
-      bx0 -= BOX_MARGIN; by0 -= BOX_MARGIN; bx1 += BOX_MARGIN; by1 += BOX_MARGIN;
+      const test = stitchCover(st);
       shapes.push({
         k,
         th: o.thread,
         col: true,
-        test: (q) => {
-          if (!(q[0] >= bx0 && q[0] <= bx1 && q[1] >= by0 && q[1] <= by1)) return false;
-          const h = hits(q);
-          return (grid.get(cell(Math.floor(q[0] / G), Math.floor(q[1] / G)))?.some(h) ?? false) || wide.some(h);
-        },
+        test,
       });
       return;
     }
@@ -323,22 +336,17 @@ const sparseObject = (o: DesignObject | undefined) => !!o && /-rz\d+$/.test(o.id
 const travelObject = (o: DesignObject | undefined) =>
   !!o && (passage(o) || (o.stitch.type === "running" && !!(o.group || o.text)));
 
-/** The measure of `plan`, the engine's plan of a design whose objects are `objects`. */
-export function measurePlan(
-  objects: readonly DesignObject[],
-  plan: PlanData,
-  /** The design's values (rev 1987, 1989): a piece over the sewing allowed up to `overMax` mm (thresholds.overMax; absent: 1). */
-  limits: { overMax?: number; sewThrough?: number; bySeg?: boolean; visitJoin?: number } = {},
-): PlanMeasure {
-  const OVER_MAX = limits.overMax ?? OVER_PIECE;
-  const JOIN_MAX = Math.max(OVER_MAX, limits.visitJoin ?? VISIT_JOIN_OVER_SEWN);
-  const FILL_MAX = limits.sewThrough ?? SEW_THROUGH;
+/**
+ * Rev 2066 A: the machine's own straight connections between two objects (plan.links, sewing order): the join stitches
+ * between the two (joinPt) and the stretch into the next object's first stitch (joinEnd).
+ */
+function joinPoints(plan: PlanData): { joinPt: Uint8Array; joinEnd: Uint8Array } {
+  // the machine's own straight connections between two objects (plan.links, sewing order): the join
+  // stitches between the two (joinPt: on the straight line from the end of one to the start of the next) and the
+  // stretch into the next object's first stitch (joinEnd) are a passage
   const n = plan.flags.length;
   const X = (i: number) => plan.coords[2 * i];
   const Y = (i: number) => plan.coords[2 * i + 1];
-  // rev 2066 A: the machine's own straight connections between two objects (plan.links, sewing order): the join
-  // stitches between the two (joinPt: on the straight line from the end of one to the start of the next) and the
-  // stretch into the next object's first stitch (joinEnd) are a passage
   const joinPt = new Uint8Array(n), joinEnd = new Uint8Array(n);
   {
     let pos = 1;
@@ -363,6 +371,63 @@ export function measurePlan(
       }
     }
   }
+  return { joinPt, joinEnd };
+}
+
+/**
+ * Defect 3 (rev 2300 a, rev 2275: one definition, the metro's): where a stretch that moves the thread is tried, as
+ * fractions of the stretch (5 points, t = 0.1 … 0.9). The judge of strada A reads its moves on these same points.
+ */
+export const COVER_TRIES: readonly number[] = (() => {
+  const a: number[] = [];
+  for (let t = 0.1; t < 1; t += 0.2) a.push(t);
+  return a;
+})();
+
+/**
+ * Defect 3 (rev 2300 a): the shapes that cover, as the metro reads them on `plan` (shapesOf: a satin or 3D piece, whole
+ * or a visit, the triangles between its top stitches with FILO around; a fill, its drawn outline within TOL; a running
+ * line, within LINE_TOL of its stitches; a passage none), by object id. The judge of strada A reads its moves on these,
+ * so «covered» has one definition.
+ */
+/**
+ * Defect 3 (rev 2300 a): the mm of the stretch a→b in sight, the metro's rule: each of COVER_TRIES not covered is a fifth
+ * of it. measurePlan and the judge of strada A both call this one; `covered` says what covers a try (the metro: a shape
+ * sewn after the stretch; the judge: a piece of its walk, then sewn after the move).
+ */
+export function triesInSight(a: Vec2, b: Vec2, covered: (q: Vec2, t: number) => boolean): number {
+  const L = d2(a, b);
+  let vis = 0;
+  for (const t of COVER_TRIES) {
+    const q: Vec2 = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    if (!covered(q, t)) vis += L / 5;
+  }
+  return vis;
+}
+
+export function coverTests(objects: readonly DesignObject[], plan: PlanData): Record<string, (q: Vec2) => boolean> {
+  const out: Record<string, (q: Vec2) => boolean> = {};
+  for (const s of shapesOf(objects, plan, joinPoints(plan).joinPt)) {
+    const id = objects[s.k]?.id;
+    if (id !== undefined) out[id] = s.test;
+  }
+  return out;
+}
+
+/** The measure of `plan`, the engine's plan of a design whose objects are `objects`. */
+export function measurePlan(
+  objects: readonly DesignObject[],
+  plan: PlanData,
+  /** The design's values (rev 1987, 1989): a piece over the sewing allowed up to `overMax` mm (thresholds.overMax; absent: 1). */
+  limits: { overMax?: number; sewThrough?: number; bySeg?: boolean; visitJoin?: number } = {},
+): PlanMeasure {
+  const OVER_MAX = limits.overMax ?? OVER_PIECE;
+  const JOIN_MAX = Math.max(OVER_MAX, limits.visitJoin ?? VISIT_JOIN_OVER_SEWN);
+  const FILL_MAX = limits.sewThrough ?? SEW_THROUGH;
+  const n = plan.flags.length;
+  const X = (i: number) => plan.coords[2 * i];
+  const Y = (i: number) => plan.coords[2 * i + 1];
+  const { joinPt, joinEnd } = joinPoints(plan);
   const shapes = shapesOf(objects, plan, joinPt);
   const kOf = new Map(objects.map((o, k) => [o.id, k]));
   const thOf = (i: number) => objects[plan.objects[i]]?.thread;
@@ -450,6 +515,7 @@ export function measurePlan(
     overAllowed: 0,
     overNotAllowed: 0,
     emptyWithThread: 0,
+    emptyBy: {},
     emptyPassages: 0,
     emptyLast: 0,
     emptyJumps: 0,
@@ -487,6 +553,10 @@ export function measurePlan(
     }
     cur = null;
   };
+  const addEmpty = (i: number, L: number) => {
+    const k = (plan.flags[i] & FLAG.TRAVEL ? "motore:" : "") + (objects[plan.objects[i]]?.id ?? "");
+    out.emptyBy[k] = (out.emptyBy[k] ?? 0) + L;
+  };
   let chain = 0;
   let lastI: number | null = null;
   let pend: { trim?: boolean; jump?: boolean; other?: boolean; cc?: boolean } | null = null;
@@ -516,11 +586,12 @@ export function measurePlan(
       const L = d2([X(lastI), Y(lastI)], p);
       out.emptyWithThread += L;
       out.emptyJumps += L;
+      addEmpty(i, L);
     } else if (lastI !== null && !pend) {
       // rev 1938: the underlay is sewing, not empty travel
       const L = d2([X(lastI), Y(lastI)], p);
-      if (isEmpty(i) || joinEnd[i]) { out.emptyWithThread += L; out.emptyPassages += L; }
-      else if (isEmpty(lastI)) { out.emptyWithThread += L; out.emptyPassages += L; out.emptyLast += L; }
+      if (isEmpty(i) || joinEnd[i]) { out.emptyWithThread += L; out.emptyPassages += L; addEmpty(i, L); }
+      else if (isEmpty(lastI)) { out.emptyWithThread += L; out.emptyPassages += L; out.emptyLast += L; addEmpty(lastI, L); }
     }
     if (lastI === null || pend?.trim || pend?.other) {
       if (open) out.runs++;
@@ -537,16 +608,13 @@ export function measurePlan(
     } else if (!pend?.jump && isTravel(i)) {
       const a: Vec2 = [X(lastI), Y(lastI)];
       const L = d2(a, p);
-      let vis = 0;
       let on = 0;
       const al = objects[plan.objects[i]]?.along, alongK = al ? kOf.get(al.line) : undefined;
-      for (let t = 0.1; t < 1; t += 0.2) {
-        const q: Vec2 = [a[0] + (p[0] - a[0]) * t, a[1] + (p[1] - a[1]) * t];
+      const vis = triesInSight(a, p, (q, t) => {
         const hit = shapes.filter((s) => s.test(q));
-        if (hit.some((s) => (last.get(s.k) ?? -1) > i)) continue;
+        if (hit.some((s) => (last.get(s.k) ?? -1) > i)) return true;
         // rev 2202: in the holes of its own line (Object.along), whenever the line is sewn
-        if (alongK !== undefined && hit.some((s) => s.line && s.k === alongK)) continue;
-        vis += L / 5;
+        if (alongK !== undefined && hit.some((s) => s.line && s.k === alongK)) return true;
         const af = justFinished(i);
         if (
           hit.some(
@@ -556,13 +624,15 @@ export function measurePlan(
           )
         )
           on += L / 5;
-      }
+        return false;
+      });
       out.sight += vis;
       // rev 1939: only the stretches with both ends in the underlay
       if (isUnder(i) && isUnder(lastI)) out.sightUnderlay += vis;
       out.over += on;
       out.covered += L - vis;
-      out.segments.push({ a, b: p, sight: vis > 1e-9, over: on > 1e-9 });
+      // rev 2307 (the judge against the metro, stretch by stretch): its mm in sight, over the sewing, its plan point
+      out.segments.push({ a, b: p, sight: vis > 1e-9, over: on > 1e-9, vis, on, i });
       segAt[out.segments.length - 1] = [lastI, i];
       onL.push(on);
       // the continuous pieces over what is already sewn, tried every PIECE_STEP mm along the stretch
@@ -613,7 +683,7 @@ export function measurePlan(
   if (limits.bySeg) out.overOn = onL;
   out.segments.forEach((sg, k) => {
     if (!sg.over) return;
-    if (notAllowed.has(k)) out.overNotAllowed += onL[k];
+    if (notAllowed.has(k)) { out.overNotAllowed += onL[k]; out.segments[k].no = true; }
     else out.overAllowed += onL[k];
   });
   return out;
