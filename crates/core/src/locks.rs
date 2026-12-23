@@ -104,6 +104,117 @@ fn along(path: &[Point], d: f64) -> Point {
 /// general setting (the machine section, its base and the presets). An object's own lock is sewn as written.
 pub const MAX_BACK_FORTH: f64 = 1.0;
 
+/// NOVAstitch (module 0, B60, contract rev 2450, chosen by the Signor Poletti): the shortest stitch (mm) of a shape
+/// lock made smaller to stay in its column; below it the lock is sewn back and forth. Not tried on fabric.
+pub const MIN_FIGURE_STITCH: f64 = 0.3;
+/// A point this far (mm) from the column's stitches still counts as on them.
+const ON_COLUMN: f64 = 0.05;
+/// The way of the column is read this far (mm) from the row the lock is on.
+const COLUMN_WAY: f64 = 1.0;
+
+/// A shape lock may begin this far (mm) into the column from the row it is on, before it is made smaller.
+const SLIDE: f64 = 0.5;
+
+/// How a shape lock is sewn on a satin column (`in_column`).
+#[derive(Clone, Debug, PartialEq)]
+pub enum ColumnLock {
+    /// The shape, along the column.
+    Shape(Vec<Point>),
+    /// Too small there: back and forth.
+    BackForth,
+}
+
+/// NOVAstitch (module 0, B60, contract rev 2446 and 2450, chosen by the Signor Poletti): a shape lock on a satin lies
+/// along the column, from the centre of the row nearest the lock point `at`, and is made smaller only when it
+/// does not fit; never larger than the written scale, which the file keeps. Filum turned it along the first
+/// stitch, across the column, and it went out of it. `cover`: the column's stitches without underlay, in sewing
+/// order. When the shape made smaller would have stitches under [`MIN_FIGURE_STITCH`]: back and forth. `None`:
+/// not a shape lock, or no row to lie on (sewn as anywhere else).
+pub fn in_column(style: LockStyle, at: Point, cover: &[Point], scale_pct: f64, end: bool) -> Option<ColumnLock> {
+    let pts = end_points(shape(style)?);
+    if pts.len() < 3 {
+        return None;
+    }
+    // the shape along its direction mark (u) and across it (v), from the mark's start
+    let (m0, m1) = (pts[pts.len() - 2], pts[pts.len() - 1]);
+    let mark = (m1 - m0).unit();
+    let uv: Vec<Point> = pts[..pts.len() - 2].iter().map(|q| pt((*q - m0).dot(mark), (*q - m0).dot(pt(-mark.y, mark.x)))).collect();
+    let (lo, hi) = uv.iter().fold((0.0_f64, 0.0_f64), |(a, b), q| (a.min(q.x), b.max(q.x)));
+    let side = uv.iter().map(|q| q.y.abs()).fold(1e-9, f64::max);
+    // the column's rows: a long stitch split at needle points is one
+    let mut edge: Vec<Point> = Vec::new();
+    for &q in cover {
+        if edge.last().is_some_and(|l| l.dist(q) < 1e-6) {
+            continue;
+        }
+        if let [.., a, b] = edge[..] {
+            let (u, w) = ((b - a).unit(), q - b);
+            if w.dot(u) > 0.0 && (w - u * w.dot(u)).length() < ON_COLUMN {
+                edge.pop();
+            }
+        }
+        edge.push(q);
+    }
+    let mids: Vec<Point> = edge.windows(2).map(|w| (w[0] + w[1]) * 0.5).collect();
+    let row = (0..mids.len()).min_by(|&a, &b| seg_dist(at, edge[a], edge[a + 1]).total_cmp(&seg_dist(at, edge[b], edge[b + 1])))?;
+    let (centre, width) = (mids[row], edge[row].dist(edge[row + 1]));
+    let written = scale_pct.max(1.0) / 100.0;
+    let need = (hi - lo) * written;
+    // along the column on the side with more room
+    let room = |way: &mut dyn Iterator<Item = &Point>| {
+        let (mut far, mut length) = (centre, 0.0_f64);
+        for q in way {
+            let d = q.dist(centre);
+            if far.dist(centre) < COLUMN_WAY && d > far.dist(centre) {
+                far = *q;
+            }
+            length = length.max(d);
+            if length >= need.max(COLUMN_WAY) {
+                break;
+            }
+        }
+        (far, length)
+    };
+    let (ahead, behind) = (room(&mut mids[row..].iter()), room(&mut mids[..=row].iter().rev()));
+    let (far, length) = if ahead.1 >= behind.1 { ahead } else { behind };
+    if length < 1e-6 {
+        return Some(ColumnLock::BackForth);
+    }
+    let u = (far - centre).unit();
+    let inside = |q: Point| edge.windows(2).any(|w| seg_dist(q, w[0], w[1]) < ON_COLUMN) || edge.windows(3).any(|w| in_triangle(q, w[0], w[1], w[2]));
+    let mut k = written.min(width / 2.0 / side).min(length / (hi - lo).max(1e-9));
+    loop {
+        let placed = |slide: f64| -> Vec<Point> { uv.iter().map(|q| centre + u * ((q.x - lo) * k + slide) + pt(-u.y, u.x) * (q.y * k)).collect() };
+        let shortest = placed(0.0).windows(2).map(|w| w[0].dist(w[1])).filter(|d| *d > 1e-6).fold(f64::INFINITY, f64::min);
+        if k < written && shortest < MIN_FIGURE_STITCH {
+            return Some(ColumnLock::BackForth);
+        }
+        // as it is, else a little further in: a slanted last row leaves a corner out at any size
+        let steps = (SLIDE / 0.1).round() as usize;
+        let fits = (0..=steps).map(|n| placed(n as f64 * 0.1)).find(|p| p.iter().all(|q| inside(*q)));
+        if let Some(mut out) = fits.or_else(|| (k * (hi - lo) < 0.1).then(|| placed(0.0))) {
+            if end {
+                out.reverse();
+            }
+            return Some(ColumnLock::Shape(out));
+        }
+        k *= 0.95;
+    }
+}
+
+fn seg_dist(p: Point, a: Point, b: Point) -> f64 {
+    let d = b - a;
+    let l2 = d.length_sq();
+    let t = if l2 < 1e-12 { 0.0 } else { ((p - a).dot(d) / l2).clamp(0.0, 1.0) };
+    (a + d * t).dist(p)
+}
+
+fn in_triangle(p: Point, a: Point, b: Point, c: Point) -> bool {
+    let s = |a: Point, b: Point| (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
+    let (x, y, z) = (s(a, b), s(b, c), s(c, a));
+    (x >= 0.0 && y >= 0.0 && z >= 0.0) || (x <= 0.0 && y <= 0.0 && z <= 0.0)
+}
+
 /// The lock stitches at `path[0]` (see the module docs), without the lock
 /// point itself where the path already holds it.
 pub fn lock_points(style: LockStyle, path: &[Point], scale_pct: f64, length_mm: f64, end: bool) -> Vec<Point> {
@@ -193,6 +304,42 @@ mod tests {
         let small = lock_points(LockStyle::Cross, &[pt(0.0, 0.0), pt(5.0, 0.0)], 100.0, 0.7, false);
         let reach = |v: &Vec<Point>| v.iter().map(|q| q.length()).fold(0.0, f64::max);
         assert!((reach(&big) / reach(&small) - 2.0).abs() < 1e-6);
+    }
+
+    const SHAPES: [LockStyle; 7] = [LockStyle::Arrow, LockStyle::Bowtie, LockStyle::Cross, LockStyle::Star, LockStyle::Simple, LockStyle::Triangle, LockStyle::Zigzag];
+
+    #[test]
+    fn a_shape_lock_on_a_satin_lies_along_the_column_and_inside_it() {
+        // NOVAstitch (module 0, B60, contract rev 2446, 2450): columns along x, rows 0.4 mm apart, from x 0 to `long`
+        let column = |wide: f64, long: f64| -> Vec<Point> { (0..=(long / 0.2) as usize).map(|k| pt(k as f64 * 0.2, if k % 2 == 0 { 0.0 } else { wide })).collect() };
+        for style in SHAPES {
+            let full = end_points(shape(style).unwrap()).len() - 2;
+            for (wide, long) in [(4.0, 20.0), (1.5, 20.0), (0.8, 20.0), (4.0, 3.0)] {
+                let c = column(wide, long);
+                for (at, end) in [(c[0], false), (*c.last().unwrap(), true)] {
+                    match in_column(style, at, &c, 100.0, end).unwrap() {
+                        ColumnLock::Shape(p) => {
+                            assert_eq!(p.len(), full);
+                            assert!(p.iter().all(|q| q.x > -0.06 && q.x < long + 0.06 && q.y > -0.06 && q.y < wide + 0.06), "{style:?} on {wide} x {long}: {p:?}");
+                            assert!(p.windows(2).map(|w| w[0].dist(w[1])).filter(|d| *d > 1e-6).all(|d| d >= MIN_FIGURE_STITCH));
+                        }
+                        ColumnLock::BackForth => assert!(wide < 4.0, "{style:?} on {wide} x {long}"),
+                    }
+                }
+            }
+            // room for it: as written, never larger
+            let reach = |p: ColumnLock| match p {
+                ColumnLock::Shape(p) => p.iter().flat_map(|a| p.iter().map(move |b| a.dist(*b))).fold(0.0, f64::max),
+                ColumnLock::BackForth => panic!("{style:?}"),
+            };
+            let (c, straight) = (column(8.0, 30.0), [pt(0.0, 0.0), pt(5.0, 0.0)]);
+            let asked = reach(ColumnLock::Shape(lock_points(style, &straight, 100.0, 0.7, false)));
+            assert!((reach(in_column(style, c[0], &c, 100.0, false).unwrap()) - asked).abs() < 1e-6, "{style:?}");
+            assert!((reach(in_column(style, c[0], &c, 50.0, false).unwrap()) - asked / 2.0).abs() < 1e-6, "{style:?}");
+            // a column of half a millimetre: back and forth
+            assert_eq!(in_column(style, pt(0.0, 0.0), &column(0.3, 0.4), 100.0, false), Some(ColumnLock::BackForth), "{style:?}");
+        }
+        assert_eq!(in_column(LockStyle::HalfStitch, pt(0.0, 0.0), &column(4.0, 20.0), 100.0, false), None);
     }
 
     #[test]
