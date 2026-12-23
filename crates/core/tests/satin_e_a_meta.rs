@@ -55,9 +55,10 @@ fn timemachine_s_four_trials() {
     // S on the head + E at 6 mm: now out on E (it went out at the last head)
     let (f, l) = ends(&column(Some([0.0, 0.0]), Some([6.0, 0.0])));
     assert!(f.dist(pt(0.0, 0.0)) < 1e-9 && l.dist(pt(6.0, 0.0)) < 1e-9, "{f:?} {l:?}");
-    // E alone at 6 mm: as before, from the head away from E to the other one
+    // E alone at 6 mm: NOVAstitch (module 0, contract rev 2327; B20 group 4) out on E too, from the head
+    // nearest the thread (without a thread, the column's start); before, E was ignored (out at the head)
     let (f, l) = ends(&column(None, Some([6.0, 0.0])));
-    assert!(f.x > 19.0 && l.x < 1.0, "{f:?} {l:?}");
+    assert!(f.x < 1.0 && l.dist(pt(6.0, 0.0)) < 1e-9, "{f:?} {l:?}");
     // S 1.2 mm inside the head + E at 6 mm, and at 10 mm: as before, out on E
     for ex in [6.0, 10.0] {
         let (f, l) = ends(&column(Some([1.2, 0.0]), Some([ex, 0.0])));
