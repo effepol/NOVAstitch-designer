@@ -17,7 +17,7 @@
 //   rev 2227 (gr.6): passages across up to 2.5 mm each admitted (`admitted`), not at strict zero;
 // - gr.9 rev 2229 partFixed: a part's underlay right before its first visit, and again from visits and links;
 // - gr.10 (m's f.10): an E on the outline off the last node: a last passage, the needle ends at E;
-// - gr.11 rev 2318: between parts apart the general rule: a passage under the threshold, a trim beyond (no jump due).
+// - gr.11 rev 2233: between parts apart a jump with the ties (`partJumps`, `visit.jump`), never more than today's.
 
 import { check, done } from "../core/testkit";
 import { FLAG, type DesignObject, type StitchDocument, type Vec2 } from "../../types";
@@ -142,21 +142,18 @@ for (const [start, end] of [[[5, 0], [10, 10]], [[5, 0], [0, 10]], [[0, 10], [5,
   check(!!r && d2(q, E) <= 0.05, `gr.10 E on the outline: the needle's last point there (${q.map((v) => v.toFixed(2))}; ${line(r)})`);
 }
 
-// gr.11 rev 2318 (Signor Poletti, the «i»; was rev 2233, a jump with the ties): between parts apart the general rule,
-// a passage under the threshold («Cucitura dritta fino a», 3 mm here), a trim beyond it; the jump with the ties no
-// longer due. The stem and the dot 2 mm apart: one passage (1.79 mm in sight), one trim (the final), no jump
+// gr.11 rev 2233 (Signor Poletti, the «i»): between two parts apart a jump with the ties, as today, never more than today
 {
   const stemI = satin("stemI", 1, 0, 1, 8, 2), dot = satin("dot", 1, 10, 1, 12, 2);
   const iDoc = docOf([stemI, dot]);
   const today = [{ ...iDoc.objects[0], link: "jump" as const }, iDoc.objects[1]];
   const r = groupRoute(iDoc, ["stemI", "dot"], eng, { before: today });
+  check(!!r && r.zero && r.partJumps === 1 && r.measure.jumps === 1 && r.measure.trims === 1 && r.spareTrims.length === 0 && r.before.jumps >= 1,
+    `gr.11 the «i»: at zero with one jump between stem and dot, one trim (${line(r)}; partJumps ${r?.partJumps}, today's jumps ${r?.before.jumps})`);
   const again = r ? visitObjects(iDoc, r.visits, r.links) : [];
-  const pass = again.filter((o) => o.stitch.type === "running");
-  check(!!r && r.measure.trims === 1 && r.measure.jumps === 0 && r.partJumps === 0 && r.spareTrims.length === 0 && r.measure.sight > 1 && r.measure.sight < 3 && r.measure.piecesLen === 0,
-    `gr.11 the «i»: a passage under the threshold between stem and dot, one trim, no jump (${line(r)}; partJumps ${r?.partJumps})`);
-  check(pass.length === 1 && !again.some((o) => o.link === "jump") && again.slice(0, -1).every((o) => o.link === "join" && !o.trimAfter), `gr.11 visitObjects: the passage joined, no jump, no trim between (${again.map((o) => `${o.id}:${o.link ?? "-"}`).join(" ")})`);
-  const cut = groupRoute(iDoc, ["stemI", "dot"], eng, { before: [{ ...today[0], link: undefined, trimAfter: true }, today[1]] });
-  check(!!cut && cut.measure.trims === 1 && cut.measure.trims < cut.before.trims && cut.measure.jumps === 0, `gr.11 today with a trim there: one trim less than today (${line(cut)}; today's trims ${cut?.before.trims})`);
+  check(!!r && r.visits.filter((v) => v.jump).length === 1 && again.some((o) => o.link === "jump"), "gr.11 visitObjects keeps the jump (visit.jump)");
+  const noJump = groupRoute(iDoc, ["stemI", "dot"], eng, { before: [{ ...today[0], link: undefined, trimAfter: true }, today[1]] });
+  check(!!noJump && !noJump.zero, `gr.11 today without a jump (a trim there): the jump is one more than today, not at zero (${line(noJump)})`);
 }
 
 done("gruppo");
