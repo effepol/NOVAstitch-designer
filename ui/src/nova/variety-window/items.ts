@@ -46,7 +46,7 @@ export function itemsFor(o: DesignObject, lang: "it" | "en"): Item[] {
       // a carving and a variety can have the same name
       name: carving ? t("q.w.carving", { name: e.name }) : e.name,
       words: plain([e.name, ...(v ? [v.name.it, v.name.en] : [])].join("\n")),
-      family: baseFamily(e.id),
+      family: v?.user ? familyOf(v.family) : baseFamily(e.id),
       mine: !!v?.user,
       on: used === e.id,
       data: carving && kind === "tatami" ? carvePatch(carving) : e.patch,

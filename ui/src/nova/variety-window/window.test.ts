@@ -53,7 +53,7 @@ async function run() {
   setPresetStore(() => disk);
   installVarieties();
   installCreator();
-  setVarietyList([...baseVarieties(), { id: "vecchia", name: { it: "Età", en: "Age" }, type: "tatami", values: { offsetPattern: [0, 0.3] }, user: true }]);
+  setVarietyList([...baseVarieties(), { id: "vecchia", name: { it: "Età", en: "Age" }, type: "tatami", values: { offsetPattern: [0, 0.3] }, user: true, family: "stone" }]);
   await followMine();
   const folder = await presetFolder();
   await folder.installAll([
@@ -108,6 +108,7 @@ async function run() {
   check(JSON.stringify(FAMILIES) === JSON.stringify([...(JSON.parse(readFileSync("../schema/nsd.schema.json", "utf8")).$defs.Preset.properties.family.description as string).split("Known values:")[1].split(". ")[0].matchAll(/"(\w+)"/g)].map((m) => m[1])), "the families are those of the standard, in its order");
   check(familyOf("com.example.boh") === null && familyOf(3) === null, "a family not known is none");
   check(names(onShelf(items(tat), "animal", [])) === "Squame" && onShelf(items(tat), "all", []).some((i) => i.name === "Senza famiglia") && names(onShelf(items(tat), "mine", [])) === "Età,Senza famiglia,Squame", "a shelf: its own; without a family only among all");
+  check(names(onShelf(items(tat), "stone", [])) === "Età", "an old .json file of the person too, by the family it says");
   check(!familiesIn(items(tat)).includes("metal") && familiesIn(items(sat)).join() === "plain,weave", "a family with nothing in it is not shown");
   check(names(search(items(tat), " SQUÀM ")) === "Squame" && names(search(items(tat), "scales")) === "Squame" && names(search(items(tat), "eta")) === "Età" && search(items(tat), "").length === items(tat).length && search(items(tat), "squame zebra").length === 0, "the search: capitals, accents, the other language");
   const p = variety(9, "A", { type: "fill", offsetPattern: [0, 0.5] });
