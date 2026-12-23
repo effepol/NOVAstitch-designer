@@ -661,6 +661,9 @@ struct Builder<'a> {
     /// `force_lock`, Ink/Stitch's force_lock_stitches): the way to the next object was not
     /// chosen by hand, and follows the rule of the connections nobody chose.
     forced: bool,
+    /// NOVAstitch (module 0, contract rev 2460): the colour change just written is before or after an appliqué: the
+    /// thread is trimmed there too when the way to the next stitch is one the engine trims
+    applique_change: bool,
     /// NOVAstitch (rev 1907): the next run starts after a short jump without lock stitches.
     no_tie_in: bool,
     /// The connections between consecutive objects, for the plan.
@@ -750,6 +753,8 @@ impl Builder<'_> {
             let p = self.pos.unwrap_or(p);
             // a colour change cuts the thread itself (the machine trims there;
             // Ink/Stitch writes no trim before it): no trim of our own
+            // (NOVAstitch, contract rev 2462, decided: the cut is the machine's at every colour change; only one at
+            // an appliqué, where the machine may just stop, gets our trim when the way is far: rev 2460, in `run`)
             if !color_change {
                 self.out.push(Stitch::new(p, flags::TRIM, o));
             }
@@ -833,6 +838,15 @@ impl Builder<'_> {
                 let gap = p.dist(start);
                 let from = self.end_pos.unwrap_or(p);
                 let decided = self.needs_tie_in;
+                // NOVAstitch (module 0, contract rev 2460): a colour change writes no trim (the machine cuts there), but
+                // where it is only a stop the thread ran across the appliqués to the next object: the trim before the
+                // change, as inside an appliqué (25/11), when the way is one the engine trims
+                if std::mem::replace(&mut self.applique_change, false) && between && self.auto_trims(p, start, o) {
+                    if let Some(k) = self.out.len().checked_sub(1).filter(|k| self.out[*k].is(flags::COLOR_CHANGE)) {
+                        let c = self.out[k];
+                        self.out.insert(k, Stitch { flags: flags::TRIM, ..c });
+                    }
+                }
                 let forced = std::mem::replace(&mut self.forced, false) && between;
                 let (kind, manual) = match (decided, if between { self.last_link } else { None }) {
                     // NOVAstitch (contract rev 1891): after a forced lock (locked already) a join
@@ -1001,6 +1015,7 @@ fn assemble_basted(doc: &Document, items: &[(usize, Vec<Run>)], prefix: &[Run], 
         end_pos: None,
         pending: None,
         forced: false,
+        applique_change: false,
         no_tie_in: false,
         links: Vec::new(),
     };
@@ -1058,6 +1073,8 @@ fn assemble_basted(doc: &Document, items: &[(usize, Vec<Run>)], prefix: &[Run], 
                 // the tie-off and colour change end the prefix when it has its own colour
                 b.cut(if after_prefix { u32::MAX } else { o }, false, true);
                 b.pending = Some((ConnectionKind::ColorChange, false));
+                let applique = |k: usize| matches!(doc.objects[items[k].0].stitch, StitchParams::Applique(_));
+                b.applique_change = !after_prefix && (applique(n) || (n > 0 && applique(n - 1)));
             }
             threads.push(thread_of(first_thread, threads.len()));
             cur_thread = Some(first_thread);
@@ -1268,6 +1285,32 @@ mod tests {
         let d = doc(vec![obj("a", square(0.0, 0.0, 30.0), StitchParams::Applique(AppliqueParams::default()))]);
         let plan = Engine::new().plan(&d);
         assert_eq!((count(&plan, flags::STOP), count(&plan, flags::COLOR_CHANGE)), (1, 1));
+    }
+
+    /// NOVAstitch (module 0, contract rev 2460): the colour change from one appliqué to the next, far: trimmed first;
+    /// near (3 mm at most to sew): as before; between two objects that are no appliqués: never a trim of our own.
+    #[test]
+    fn a_far_colour_change_at_an_applique_is_trimmed() {
+        let ap = || StitchParams::Applique(AppliqueParams::default());
+        // (way, trim just before the change) of the change between the two objects
+        let change = |a: Object, b: Object| {
+            let p = Engine::new().plan(&Document { objects: vec![a, b], ..two_threads() });
+            let first = p.stitches.iter().position(|s| s.object == 1 && s.is_stitch()).unwrap();
+            let k = p.stitches[..first].iter().rposition(|s| s.is(flags::COLOR_CHANGE)).unwrap();
+            let last = p.stitches[..k].iter().rposition(|s| s.is_stitch()).unwrap();
+            (p.stitches[last].pos().dist(p.stitches[first].pos()), p.stitches[k - 1].is(flags::TRIM))
+        };
+        let (way, cut) = change(obj("a", square(0.0, 0.0, 15.0), ap()), obj("b", square(40.0, 0.0, 15.0), ap()));
+        assert!(way > 10.0 && cut, "two far appliqués: {way:.2} mm, trimmed {cut}");
+        let line = |id: &str, a: Point, b: Point, t: &str| Object { thread: t.into(), ..obj(id, vec![SubPath::polyline(&[a, b], false)], StitchParams::Running(RunningParams::default())) };
+        let (way, cut) = change(line("a", pt(35.0, 1.25), pt(15.0, 1.25), "t"), obj("b", square(0.0, 0.0, 15.0), ap()));
+        assert!(way < 3.0 && !cut, "a near appliqué: {way:.2} mm, trimmed {cut}");
+        let (way, cut) = change(line("a", pt(0.0, 0.0), pt(20.0, 0.0), "t"), line("b", pt(60.0, 0.0), pt(80.0, 0.0), "u"));
+        assert!(way > 10.0 && !cut, "no appliqué: {way:.2} mm, trimmed {cut}");
+    }
+    fn two_threads() -> Document {
+        let th = |id: &str, color: &str| Thread { id: id.into(), name: id.into(), color: color.into(), brand: "".into(), code: "".into(), weight: None };
+        Document { threads: vec![th("t", "#000000"), th("u", "#ff0000")], ..Default::default() }
     }
 
     #[test]
