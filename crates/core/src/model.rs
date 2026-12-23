@@ -1629,6 +1629,20 @@ pub struct Object {
     /// object's own path, as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub along: Option<Along>,
+    /// NOVAstitch (module 0, contract rev 2438/2441): which letter of which lettering the object
+    /// belongs to, read from the editor's `text`; never written.
+    #[serde(default, skip_serializing)]
+    #[cfg_attr(feature = "schema", schemars(skip))]
+    pub text: Option<TextLetter>,
+}
+
+/// NOVAstitch (module 0, contract rev 2438/2441): the part of the editor's `text` the engine reads:
+/// the lettering (`group`) and the number of the letter in it, from 1 (embroidery fonts only).
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct TextLetter {
+    pub group: String,
+    pub letter: Option<u32>,
 }
 
 /// NOVAstitch (module 0, contract rev 2185–2186): where a passage runs under a line. `from` (A)

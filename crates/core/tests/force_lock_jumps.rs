@@ -29,7 +29,7 @@ fn run(id: &str, pts: &[(f64, f64)]) -> Object {
         start: None,
         end: None,
         link: None,
-        span: None, along: None,
+        span: None, along: None, text: None,
         visit_of: None,
     }
 }
