@@ -1765,17 +1765,20 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       // 0): the column's first visit (its underlay, «column») starts on span.from, on the centre: the move ends on the node
       let runs: { g: ReturnType<typeof geometry>; len: number }[] | null = null, lr = l;
       const nx2 = route[t + 1];
-      if (nx2 && nx2.kind === "satin" && !nx2.hidden && !(CENTRE_ENDS && !sewnCol.has(nx2.col!)) && l.length >= 2) {
+      // cause 5 of the judge-metro test (23/12, with 0): a column's first visit begins where the engine begins it too,
+      // where its underlay «column» starts (visitStarts with first: 01 v72 at (34.28; 5.17), not span.from (33.47; 5.17))
+      const firstVs = nx2 && nx2.kind === "satin" && !nx2.hidden && CENTRE_ENDS && !sewnCol.has(nx2.col!) && VS && l.length >= 2 ? visitOf(nx2.col!, nx2.line, { first: true }) : null;
+      if (nx2 && nx2.kind === "satin" && !nx2.hidden && (!(CENTRE_ENDS && !sewnCol.has(nx2.col!)) || firstVs) && l.length >= 2) {
         const si = satIndex.get(nx2.col!), s = si === undefined || sat[si].rings ? undefined : sat[si];
         if (s) {
           // (rev 2016, 3) the engine's entry rail cannot be chosen: the worse of the two (the farther from the move) counts
           // rev 2326 point c (with 0): a visit of a column already sewn begins where the engine begins it (visitStarts:
           // as it is, or turned toward the thread when it arrives near the turned start); the other start for lostEntry
           const st = nx2.line[0], pv = l[l.length - 2], en = [proj(st, s.x), proj(st, s.y)];
-          const vs = VS && sewnCol.has(nx2.col!) ? visitOf(nx2.col!, nx2.line) : null;
+          const vs = firstVs ?? (VS && sewnCol.has(nx2.col!) ? visitOf(nx2.col!, nx2.line) : null);
           const nx3 = route[t + 2], out = nx3 && nx3.kind !== "satin" ? nx3.line[0] : null;
           const r = vs ? visitEntered(vs, l[l.length - 1], out) : d2(en[0], pv) > d2(en[1], pv) ? en[0] : en[1];
-          const rn = vs ? (r === vs.asIs ? vs.turned : vs.asIs) : r === en[0] ? en[1] : en[0];
+          const rn = vs ? (!vs.canTurn ? r : r === vs.asIs ? vs.turned : vs.asIs) : r === en[0] ? en[1] : en[0];
           visitEntry = r;
           // the judge-metro test (cause 6): the move as walked ends where the engine enters the column
           e.entryAt = r;
