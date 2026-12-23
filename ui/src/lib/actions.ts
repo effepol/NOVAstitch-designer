@@ -15,6 +15,7 @@ import { pendingThreadList, THREAD_LIST_EXT } from "./threadList";
 import { freshCopies } from "./copies";
 import { checkDoc } from "./docCheck";
 import { emit } from "../nova/core/events";
+import { warnPendingWork } from "../nova/core/pendingWork"; // NOVAstitch (module m, B40, rev 2462): Save and Export say what is not in the file yet
 import { projectFormat, takeOtherFiles, type ProjectRead } from "../nova/core/project";
 import { modulesReady } from "../nova/core/modules";
 import { withHoop } from "../nova/core/hoopChoice";
@@ -291,6 +292,7 @@ export async function saveDocument(saveAs = false): Promise<boolean> {
     if (!path) return false;
     useStore.getState().set({ saved: useStore.getState().doc === doc, filePath: path });
     s.toast(t("filum.messaggi.saved"), "success");
+    warnPendingWork(); // NOVAstitch (module m, B40, rev 2462)
     emit("doc.saved", { path });
     return true;
   }
@@ -305,6 +307,7 @@ export async function saveDocument(saveAs = false): Promise<boolean> {
   // saved is what was written: edits made while the file was written stay unsaved
   s.set({ saved: useStore.getState().doc === doc, filePath: path.includes("/") || path.includes("\\") ? path : s.filePath });
   s.toast(t("filum.messaggi.saved"), "success");
+  warnPendingWork(); // NOVAstitch (module m, B40, rev 2462)
   emit("doc.saved", { path });
   return true;
 }
@@ -317,6 +320,7 @@ export async function exportDesign(format: string, opts: ExportOptions = {}, fil
     const name = `${fileName || s.doc.name || "design"}.${format}`;
     const path = await saveFile(name, bytes, [{ name: format.toUpperCase(), extensions: [format] }]);
     if (path) s.toast(t("filum.messaggi.exported_name", { name }), "success");
+    if (path) warnPendingWork(); // NOVAstitch (module m, B40, rev 2462)
   } catch (e) {
     s.toast(t("filum.messaggi.export_failed_message", { message: (e as Error).message }), "error");
   }

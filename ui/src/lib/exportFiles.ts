@@ -11,6 +11,7 @@ import { PICTURE_DEFAULTS, planPng, type PictureBackground } from "./planImage";
 import { saveFile } from "./platform";
 import { zip } from "./zip";
 import { emit } from "../nova/core/events";
+import { warnPendingWork } from "../nova/core/pendingWork"; // NOVAstitch (module m, B40, rev 2462): Export says what is not in the file yet
 
 /** Picture targets and Ink/Stitch's thread list (not engine formats). */
 export const PNG_TARGETS = ["png_realistic", "png_simple"] as const;
@@ -77,6 +78,7 @@ export async function exportTarget(th: string, opts: ExportOptions, pics: Pictur
     const ext = targetExtension(th);
     const path = await save(file, bytes, [{ name: ext.toUpperCase(), extensions: [ext] }]);
     if (path) s.toast(t("filum.messaggi.exported_file", { file }), "success");
+    if (path) warnPendingWork(); // NOVAstitch (module m, B40, rev 2462)
     if (path && machine) emit("file.exported", { path, format: th });
   } catch (e) {
     s.toast(t("filum.messaggi.export_failed_message", { message: (e as Error).message }), "error");
@@ -92,6 +94,7 @@ export async function exportZip(targets: string[], opts: ExportOptions, pics: Pi
     for (const t of targets) entries.push({ name: targetFileName(t, name, true), bytes: await targetBytes(s.doc, t, opts, pics) });
     const path = await saveFile(`${name}.zip`, zip(entries), [{ name: coreT("core.files.zip"), extensions: ["zip"] }]);
     if (path) s.toast(tn("filum.messaggi.exported_zip_n_files", entries.length, { name }), "success");
+    if (path) warnPendingWork(); // NOVAstitch (module m, B40, rev 2462)
   } catch (e) {
     s.toast(t("filum.messaggi.export_failed_message", { message: (e as Error).message }), "error");
   }
