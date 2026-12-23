@@ -582,8 +582,9 @@ export function priceMove(b: { key: string; w: number; cov: unknown; trim?: bool
  *  other one of the shuffled ones (k = 2, 6, 10, …); the odd tries are the ordered walks. */
 /** Rev 2326 point c: a visit's ends as the engine sews it (wasm visitStarts of module 0). */
 export interface VisitStarts { asIs: Vec2; turned: Vec2; canTurn: boolean; lastAsIs: Vec2 | null; lastTurned: Vec2 | null; entryTurn: number; end?: Vec2 | null }
-/** Rev 2326 point c: where the thread goes after the visit and where it comes from (the engine's `end` needs them). */
-export interface VisitWay { exit?: Vec2; entry?: Vec2; first?: boolean }
+/** Rev 2326 point c: where the thread goes after the visit and where it comes from (the engine's `end` needs them).
+ *  `toward` (rev 2457): the visit ends at a joint moved one row that way (postman asStretches, the two visits of a spur). */
+export interface VisitWay { exit?: Vec2; entry?: Vec2; first?: boolean; toward?: Vec2 }
 
 /** Rev 2326 point c (satin_span_entered, with 0): where the engine begins the visit when the thread arrives at `entry`
  *  and goes on toward `exit` (null: not known, no condition on the end). */
@@ -610,7 +611,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   const vsAsked = new Map<string, VisitStarts | null>();
   const r3 = (q?: Vec2) => (q ? `${q[0].toFixed(3)},${q[1].toFixed(3)}` : "");
   const visitOf = (id: string, line: readonly Vec2[], way?: VisitWay): VisitStarts | null => {
-    const a = line[0], b = line[line.length - 1], k = `${id}|${a.join()}|${b.join()}|${r3(way?.exit)}|${r3(way?.entry)}|${way?.first ? 1 : 0}`;
+    const a = line[0], b = line[line.length - 1], k = `${id}|${a.join()}|${b.join()}|${r3(way?.exit)}|${r3(way?.entry)}|${way?.first ? 1 : 0}|${r3(way?.toward)}`;
     if (!vsAsked.has(k)) vsAsked.set(k, VS!(id, a, b, way));
     return vsAsked.get(k)!;
   };
@@ -1597,7 +1598,27 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     let jfCol: string | null = null, exitPt: [Vec2, Vec2] | null = null;
     // rev 2326 point c: the visit just sewn (its exit is asked of the engine at the move after it) and where the thread
     // came into the next visit (the move's end)
-    let exitVisit: { col: string; line: Vec2[]; first: boolean; entry?: Vec2 } | null = null, visitEntry: Vec2 | undefined;
+    let exitVisit: { col: string; line: Vec2[]; first: boolean; entry?: Vec2; toward?: Vec2 } | null = null, visitEntry: Vec2 | undefined;
+    // rev 2457: a spur's two visits (the thread goes to the joint, hidden to the column's end, and sews back to the same
+    // joint) both end one row back toward where the first began, as asStretches writes them: the move after them leaves
+    // from there (before, from the joint: a row, 0.4 mm, over the sewing the judge did not count)
+    const spurTo = new Map<Item, Vec2>();
+    if (VS) {
+      const visits: { col: string; items: Item[]; hidden: boolean }[] = [];
+      let hidden = true, near = false;
+      for (const e of route) {
+        if (e.kind !== "satin") { hidden = false; near = false; continue; }
+        if (e.hidden) { near = false; continue; }
+        const l = visits[visits.length - 1];
+        if (near && l.col === e.col) l.items.push(e); else visits.push({ col: e.col!, items: [e], hidden });
+        hidden = true; near = true;
+      }
+      const end = (v: { items: Item[] }) => { const l = v.items[v.items.length - 1].line; return l[l.length - 1]; };
+      visits.forEach((b, i) => {
+        const a = visits[i - 1];
+        if (a && b.hidden && a.col === b.col && d2(end(a), end(b)) < 1e-6) for (const e of [...a.items, ...b.items]) spurTo.set(e, a.items[0].line[0]);
+      });
+    }
     // rev 2093: the piece run by run: its column (overCol: ≥ 0 ours, -1 another thread's, -3 something else sewn), its
     // length, the move it is on and where on the line the judge read (from s0 to s1 mm)
     let buf: { col: number; len: number; e: Item | null; l: Vec2[]; s0: number }[] = [];
@@ -1701,12 +1722,12 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         lastVisitCol = null;
         return;
       }
-      if (e.kind === "satin" && !e.hidden) { close(); lastVisitCol = e.col!; jfCol = e.col!; exitVisit = { col: e.col!, line: e.line, first: !sewnCol.has(e.col!), entry: visitEntry }; visitEntry = undefined; sewnCol.add(e.col!); const si = satIndex.get(e.col!), s = si === undefined || sat[si].rings ? undefined : sat[si]; const end = e.line[e.line.length - 1]; visitEnd = end; if (s) { const ek = edgeDir(e); let v = exitCache[ek]; if (!v) { v = [proj(end, s.x), proj(end, s.y)]; exitCache[ek] = v; } exitPt = v; } else exitPt = null; return; }
+      if (e.kind === "satin" && !e.hidden) { close(); lastVisitCol = e.col!; jfCol = e.col!; exitVisit = { col: e.col!, line: e.line, first: !sewnCol.has(e.col!), entry: visitEntry, toward: spurTo.get(e) }; visitEntry = undefined; sewnCol.add(e.col!); const si = satIndex.get(e.col!), s = si === undefined || sat[si].rings ? undefined : sat[si]; const end = e.line[e.line.length - 1]; visitEnd = end; if (s) { const ek = edgeDir(e); let v = exitCache[ek]; if (!v) { v = [proj(end, s.x), proj(end, s.y)]; exitCache[ek] = v; } exitPt = v; } else exitPt = null; return; }
       let l = e.line, exit: Vec2 | null = null;
       if (exitPt) { const nx = l.find((q) => d2(q, l[0]) > 0.05) ?? l[l.length - 1];
         // rev 2326 point c (with 0): the move leaves from where the engine ends the visit for this exit (visitStarts
         // `end`: its last row toward the exit); without it, the rail nearer the exit, as before
-        const ve = VS && exitVisit ? visitOf(exitVisit.col, exitVisit.line, { exit: nx, entry: exitVisit.entry, first: exitVisit.first })?.end : null;
+        const ve = VS && exitVisit ? visitOf(exitVisit.col, exitVisit.line, { exit: nx, entry: exitVisit.entry, first: exitVisit.first, toward: exitVisit.toward })?.end : null;
         const r = ve ?? (d2(exitPt[0], nx) <= d2(exitPt[1], nx) ? exitPt[0] : exitPt[1]); l = [r, ...l.slice(1)]; if (l.length === 1) l.push(nx); e.exit = r; exit = r; if (visitEnd) exitFrom.set(e, visitEnd); }
       exitPt = null;
       exitVisit = null;
@@ -1716,14 +1737,16 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       // 0): the column's first visit (its underlay, «column») starts on span.from, on the centre: the move ends on the node
       let runs: { g: ReturnType<typeof geometry>; len: number }[] | null = null, lr = l;
       const nx2 = route[t + 1];
-      if (nx2 && nx2.kind === "satin" && !nx2.hidden && !(CENTRE_ENDS && !sewnCol.has(nx2.col!)) && l.length >= 2) {
+      if (nx2 && nx2.kind === "satin" && !nx2.hidden && (VS || !CENTRE_ENDS || sewnCol.has(nx2.col!)) && l.length >= 2) {
         const si = satIndex.get(nx2.col!), s = si === undefined || sat[si].rings ? undefined : sat[si];
         if (s) {
           // (rev 2016, 3) the engine's entry rail cannot be chosen: the worse of the two (the farther from the move) counts
           // rev 2326 point c (with 0): a visit of a column already sewn begins where the engine begins it (visitStarts:
           // as it is, or turned toward the thread when it arrives near the turned start); the other start for lostEntry
           const st = nx2.line[0], pv = l[l.length - 2], en = [proj(st, s.x), proj(st, s.y)];
-          const vs = VS && sewnCol.has(nx2.col!) ? visitOf(nx2.col!, nx2.line) : null;
+          // rev 2457: the first visit too (its underlay, or its cover without one, starts on a rail: before, taken as on the
+          // centre, rev 2071, and the way from there to the rail over the sewing was not counted)
+          const vs = VS ? visitOf(nx2.col!, nx2.line, { first: !sewnCol.has(nx2.col!), toward: spurTo.get(nx2) }) : null;
           const nx3 = route[t + 2], out = nx3 && nx3.kind !== "satin" ? nx3.line[0] : null;
           const r = vs ? visitEntered(vs, l[l.length - 1], out) : d2(en[0], pv) > d2(en[1], pv) ? en[0] : en[1];
           const rn = vs ? (r === vs.asIs ? vs.turned : vs.asIs) : r === en[0] ? en[1] : en[0];
@@ -2158,6 +2181,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   // for s (velocità): per round, the try its walk came from and its criterion; where the best was found
   const roundsLog: { round: number; try: number; key: number[]; best: boolean }[] = [];
   const lastLate = new Map<string, number>(), MEM = p.memory ?? 1, STALL = p.stall ?? STALL_BASE;
+  const overEver = new Set<string>();
   for (let r = 0; r < (p.rounds ?? ROUNDS_BASE); r++) {
     const s = solve(LATE);
     all.push(s);
@@ -2175,9 +2199,11 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     for (const k of s.long) lastLate.set(`l:${k}`, r);
     for (const k of s.sparse) lastLate.set(`r:${k}`, r);
     for (const k of s.orderKeys) lastLate.set(`o:${k}`, r);
+    for (const e of s.route) if (e.kind === "overNo") overEver.add(`l:${e.key!}`);
     LATE.clear();
     // rev 2186: the order rule's prices stay for every round after (a broken order is never wanted back)
     for (const [k, at] of lastLate) if (r - at < MEM || k.startsWith("o:")) LATE.add(k);
+    for (const k of overEver) LATE.add(k);
   }
   timing.rounds = rounds;
   timing.solve = Date.now() - t2;
@@ -2382,7 +2408,8 @@ export function optimizeDesignA(
     /** The engine's plan of a design: with it, the corner contacts are tried and kept only where covered. */
     planOf?: (doc: StitchDocument) => PlanData;
     /** Rev 2222 (m's «fratello minore»): the columns' real cover (StradaAParams.cover) from the engine's plan of the
-     *  design as given, planned once (needs planOf). Absent or false: the rails, as «Ottimizza disegno». */
+     *  design as given, planned once (needs planOf). Rev 2457: on unless false; «Ottimizza disegno» too, so the judge and the
+     *  metro read one cover (by the rails a column covered up to 0.3 mm more than its stitches do). */
     realCover?: boolean;
     /** Rev 2222 (m's «fratello minore»): a column's free end (touching no other column) on the centre at the engine's
      *  first (last) row, not at the centre line's end: the moves reach the column where the engine sews (at a pointed
@@ -2551,8 +2578,8 @@ function designOnce(
   };
   const snap = opts.centreOf ? rowSnap(ask) : undefined;
   // rev 2222: the columns' real cover and real ends, from one plan of the design as given
-  const drawnPlan = (opts.realCover || opts.rowEnds) && opts.planOf ? timed("plan", () => opts.planOf!(doc)) : undefined;
-  const cover = opts.realCover && drawnPlan ? realCovers(doc.objects, drawnPlan) : undefined;
+  const drawnPlan = ((opts.realCover ?? true) || opts.rowEnds) && opts.planOf ? timed("plan", () => opts.planOf!(doc)) : undefined;
+  const cover = (opts.realCover ?? true) && drawnPlan ? realCovers(doc.objects, drawnPlan) : undefined;
   const centres0: Centres | undefined = opts.centreOf ? engineCentres(ask) : undefined;
   const centres: Centres | undefined = opts.rowEnds && drawnPlan ? rowEnded(centres0 ?? centre, topStitches(doc.objects, drawnPlan), doc.objects) : centres0;
   // rev 2326 point c (with 0): the engine's starts of a visit (wasm visitStarts), on the column alone with its span, its
@@ -2562,9 +2589,9 @@ function designOnce(
     ? (id: string, from: Vec2, to: Vec2, way?: VisitWay): VisitStarts | null => {
         const o = doc.objects.find((x) => x.id === id), c = o && (centres ?? centre)(o);
         if (!o || !c) return null;
-        const at = (q: Vec2) => (snap ? snap(id, q, d2(q, c[0]) < 1e-3 || d2(q, c[c.length - 1]) < 1e-3) : q);
+        const at = (q: Vec2, toward?: Vec2) => (snap ? snap(id, q, d2(q, c[0]) < 1e-3 || d2(q, c[c.length - 1]) < 1e-3, toward) : q);
         // a column's first visit sews the column's underlay first («column», asStretches); the others none
-        const v = { ...o, span: { from: at(from), to: at(to), underlay: way?.first ? ("column" as const) : ("none" as const) }, visitOf: id };
+        const v = { ...o, span: { from: at(from), to: at(to, way?.toward), underlay: way?.first ? ("column" as const) : ("none" as const) }, visitOf: id };
         engineCalls++;
         return vsOf(JSON.stringify({ ...doc, objects: [v] }), id, way?.exit, way?.entry);
       }
