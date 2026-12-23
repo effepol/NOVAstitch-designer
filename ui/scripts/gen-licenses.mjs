@@ -241,7 +241,7 @@ const ported = [
     license: "none stated · not included",
     author: "Matthew Enderle, The Embroidery Nerds, LLC",
     url: "https://github.com/Matthewenderle/Embroidery-Thread-Palette-Converter",
-    note: "164 thread charts (corel-swatches, from the embroiderynerd.io thread database). No licence is stated, so they are not included: Preferences ▸ Downloads fetches them from the author's repository and converts them to .gpl on the user's device. Thread names may be trademarks of their owners and are used for description only.",
+    note: "163 thread charts (corel-swatches, from the embroiderynerd.io thread database). No licence is stated, so they are not included: Preferences ▸ Downloads fetches them from the author's repository and converts them to .gpl on the user's device. Thread names may be trademarks of their owners and are used for description only.",
     files: [],
   },
   {
