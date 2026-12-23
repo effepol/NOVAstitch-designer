@@ -30,6 +30,7 @@ import { pruneGroups } from "./layerRows";
 import { connectLines, DEFAULT_CONNECT, type ConnectOptions } from "./connectLines";
 import { t, tn } from "../nova/i18n/filum";
 import { keepEnds } from "../nova/sequence/keepEnds";
+import { derivedName } from "./objectName"; // NOVAstitch (module m, B14): a name made from an object with no name stays none (rev 2385)
 
 export type ConvertId = "fillToSatin" | "fillToStroke" | "satinToStroke" | "satinToRails" | "zigzagToSatin" | "patternSatin" | "breakApart" | "dedupe" | "connectLines";
 
@@ -140,7 +141,7 @@ const line = (pts: Vec2[], closed = false): SubPath => fitPath(pts, 0.05, closed
 function derived(from: DesignObject, name: string, paths: SubPath[], stitch: StitchParams, group?: string): DesignObject {
   return {
     id: uid(),
-    name,
+    name: derivedName(from.name, name),
     thread: from.thread,
     visible: true,
     locked: false,
@@ -220,7 +221,7 @@ export async function planFillToSatin(sel: DesignObject[], o: FillToSatinOptions
     const rest: DesignObject[] = [];
     if (o.keep === "fills" || o.keep === "all") rest.push(f);
     else if (o.keep === "unused" && r.unused.length) {
-      const part = { ...f, id: uid(), name: t("filum.finestre.conv_name_not_converted", { name: f.name }), paths: r.unused.flatMap((poly) => poly.map((rg) => ring(rg))) };
+      const part = { ...f, id: uid(), name: derivedName(f.name, t("filum.finestre.conv_name_not_converted", { name: f.name })), paths: r.unused.flatMap((poly) => poly.map((rg) => ring(rg))) };
       rest.push(part);
     }
     replace[f.id] = [...rest, ...made];
