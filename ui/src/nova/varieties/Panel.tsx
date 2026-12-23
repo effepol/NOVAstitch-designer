@@ -1,153 +1,19 @@
-// Module n: the «Varietà» list in Filum's tatami and satin sections (module 0's
-// hook registerStitchFields): an entry per variety with its picture and name,
-// the one in use highlighted; «Casuale» with its ranges and seed; «Bisatin»
-// in the satin. Every choice is one undo step (runCommand) and is recorded in
-// nova.edited. Not on a satin over foam (n.11).
+// Module n: the «Varietà» fields in Filum's tatami and satin sections (module 0's
+// hook registerStitchFields): the variety in use and the window to choose one
+// (module q); «Casuale» with its ranges and seed; «Bisatin» in the satin. Every
+// choice is one undo step (runCommand) and is recorded in nova.edited. Not on a
+// satin over foam (n.11).
 
-import { useEffect, useState, useSyncExternalStore } from "react";
 import { Num, Row, Toggle } from "../../components/ui";
 import { runCommand } from "../core/commands";
-import { t, useLanguage } from "../core/i18n";
+import { t } from "../core/i18n";
 import type { StitchSectionProps } from "../core/stitchTypes";
-import { engine } from "../../engine/client";
-import type { StitchParams } from "../../types";
-import { isDesktop, openUserFolder, reloadVarieties } from "./load";
-import { LINE_COLOR, thumbnail, type PlanFn } from "./thumbs";
-import {
-  BISATIN_KEY,
-  CARVE_SIZE,
-  CARVE_SIZE_KEY,
-  baseCarvings,
-  carveId,
-  carvePatch,
-  carvingOf,
-  NORMAL_ID,
-  RANDOM_LENGTHS,
-  RANDOM_OFFSETS,
-  RANGE_KEYS,
-  SEED_KEY,
-  bisatinPatch,
-  kindOf,
-  nextSeed,
-  onVarietyList,
-  randomOn,
-  randomPatch,
-  varietyInUse,
-  varietyList,
-  varietyPatch,
-  varietyVersion,
-  type Patch,
-  type VarietyKind,
-} from "./varieties";
-import { isMyVariety, MyVarieties } from "../variety-creator/MyVarieties";
+import { VarietyChoice } from "../variety-window/Choice";
+import { SET_COMMAND } from "./entries";
+import { BISATIN_KEY, CARVE_SIZE, CARVE_SIZE_KEY, RANDOM_LENGTHS, RANDOM_OFFSETS, RANGE_KEYS, SEED_KEY, bisatinPatch, carvingOf, kindOf, nextSeed, randomOn, randomPatch, type Patch } from "./varieties";
 
-/** The pictures come from the engine's export plan (it does not replace the editor's plan). */
-const enginePlan: PlanFn = (doc) => engine.exportPlan(doc);
-
-export const SET_COMMAND = "n.variety.set";
-
-function Thumb({ id, kind, patch }: { id: string; kind: VarietyKind; patch: Patch }) {
-  const [svg, setSvg] = useState<string | null>(null);
-  useEffect(() => {
-    let live = true;
-    thumbnail(id, kind, patch, enginePlan).then(
-      (s) => live && setSvg(s),
-      () => {},
-    );
-    return () => {
-      live = false;
-    };
-    // the picture belongs to the variety: made once
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, kind]);
-  return <ThumbView kind={kind} svg={svg} />;
-}
-
-/** The picture inline (not an <img>, where the theme's colours do not reach): its lines take the
- *  theme's text colour and change with the theme by themselves (c.3). The SVG is ours: numbers only. */
-export function ThumbView({ kind, svg }: { kind: VarietyKind; svg: string | null }) {
-  const box = { width: kind === "satin" ? 64 : 48, height: kind === "satin" ? 18 : 48, display: "block", color: LINE_COLOR } as const;
-  return svg ? <span style={box} data-nova-thumb={kind} dangerouslySetInnerHTML={{ __html: svg }} /> : <span style={box} />;
-}
-
-export interface Entry {
-  id: string;
-  name: string;
-  patch: Patch;
-  /** The picture's fields, when they differ from the patch (a carving: a smaller size, so the motif shows on the sample). */
-  thumb?: Patch;
-}
-
-/** The carving's size on the 12 mm sample picture (mm). */
-const THUMB_CARVE_SIZE = 4;
-
-/** The tatami's carvings as entries (Filum's names, in this module's catalogue). */
-export function carvingEntries(st?: StitchParams): Entry[] {
-  // NOVAstitch (module q, data, Architect): which ones, from the base presets
-  return baseCarvings().map((c) => ({ id: carveId(c), name: t(`n.carve.${c}`), patch: carvePatch(c, st), thumb: { ...carvePatch(c), [CARVE_SIZE_KEY]: THUMB_CARVE_SIZE } }));
-}
-
-// NOVAstitch (module q, data, Architect): the program's names are texts of the catalogue, as the carvings'; the person's are in their file (rev 2365)
-/** The list's entries: «Normale» first, then the library's. */
-export function entriesFor(kind: VarietyKind, lang: "it" | "en"): Entry[] {
-  return [{ id: NORMAL_ID, name: t("n.normal"), patch: varietyPatch(kind, null) }, ...varietyList(kind).map((v) => ({ id: v.id, name: v.user ? v.name[lang] : t(`n.variety.${v.id}`), patch: varietyPatch(kind, v) }))];
-}
-
-function Item({ e, kind, used, set }: { e: Entry; kind: VarietyKind; used: string | null; set: (p: Patch) => void }) {
-  return (
-    <button
-      type="button"
-      role="option"
-      aria-selected={used === e.id}
-      className={`btn sm${used === e.id ? "" : " ghost"}`}
-      data-nova-anchor="n.item"
-      title={e.id === NORMAL_ID ? t("n.normal.title") : e.name}
-      onClick={() => set(e.patch)}
-      style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, height: "auto", padding: 4, outline: used === e.id ? "2px solid var(--accent)" : undefined }}
-    >
-      <Thumb id={e.id} kind={kind} patch={e.thumb ?? e.patch} />
-      <span>{e.name}</span>
-    </button>
-  );
-}
-
-export function VarietyList({ kind, st, set, own }: { kind: VarietyKind; st: StitchParams; set: (p: Patch) => void; own?: boolean }) {
-  const lang = useLanguage();
-  useSyncExternalStore(onVarietyList, varietyVersion, varietyVersion);
-  useEffect(() => {
-    // a file added to the user's folder becomes an entry
-    void reloadVarieties();
-  }, []);
-  const used = varietyInUse(st, kind);
-  return (
-    <div data-nova-anchor="n.list" role="listbox" aria-label={t("n.title")} style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
-      {entriesFor(kind, lang).map((e) => (
-        <Item key={e.id} e={e} kind={kind} used={used} set={set} />
-      ))}
-      {kind === "tatami" && (
-        <>
-          <span className="hint" data-nova-anchor="n.carve" title={t("n.carve.title")} style={{ width: "100%" }}>
-            {t("n.carve")}
-          </span>
-          {carvingEntries(st).map((e) => (
-            <Item key={e.id} e={e} kind={kind} used={used} set={set} />
-          ))}
-        </>
-      )}
-      {used === null && !own && !randomOn(st, kind) && <p className="hint">{t("n.custom")}</p>}
-      {isDesktop() && (
-        <span style={{ display: "flex", gap: 4, flexWrap: "wrap", width: "100%" }}>
-          <button type="button" className="btn sm ghost" data-nova-anchor="n.folder.open" title={t("n.folder.open.title")} onClick={() => void openUserFolder().catch((e) => console.error("nova: varieties folder", e))}>
-            {t("n.folder.open")}
-          </button>
-          <button type="button" className="btn sm ghost" data-nova-anchor="n.folder.reload" title={t("n.folder.reload.title")} onClick={() => void reloadVarieties()}>
-            {t("n.folder.reload")}
-          </button>
-        </span>
-      )}
-    </div>
-  );
-}
+export { SET_COMMAND, carvingEntries, entriesFor } from "./entries";
+export { ThumbView } from "./ThumbView";
 
 function Range({ value, onChange, min, max, step, digits }: { value: [number, number]; onChange: (v: [number, number]) => void; min: number; max: number; step: number; digits: number }) {
   return (
@@ -184,9 +50,8 @@ export function VarietyFields({ o, targets }: StitchSectionProps) {
       <Row label={t("n.title")} title={t("n.title.title")}>
         <span />
       </Row>
-      {/* NOVAstitch (module q, data, Architect): the person's varieties, presets, and «Create variety» */}
-      <VarietyList kind={kind} st={st} set={set} own={isMyVariety(o)} />
-      <MyVarieties o={o} targets={targets} />
+      {/* NOVAstitch (module q, 23/12, Architect, B25): the list is a window now; here the one in use, «Choose…» and the last used */}
+      <VarietyChoice o={o} targets={targets} />
       {carving && (
         <Row label={t("n.carve.size")} title={t("n.carve.size.title")}>
           <span data-nova-anchor="n.carve.size">
