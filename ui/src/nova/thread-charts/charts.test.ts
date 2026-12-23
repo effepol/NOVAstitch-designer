@@ -93,15 +93,12 @@ async function run() {
     check(e instanceof NotADesignError && e.message.includes("(filati)"), `opened as a design, it says what it is: ${(e as Error).message}`);
   }
 
-  // ---- the standard: the schema here follows effepol/nsd-format, where the type is on its way (contract rev 2394)
+  // ---- the standard
   const schemaDir = path.resolve(process.cwd(), "../schema");
-  const schema = json(path.join(schemaDir, "nsd.schema.json"));
-  if (schema.$defs.ThreadChartData) {
-    const ajv = new Ajv2020({ strict: true, validateFormats: false });
-    ajv.addSchema(json(path.join(schemaDir, "core.schema.json")));
-    const valid = ajv.compile(schema);
-    check(ours.every((c) => valid(json(path.join(dir, `${c.id}.nsd`)))), "every file is right for the standard");
-  } else console.log("note: the schema does not have threadChart yet: the files are checked by checkPreset only");
+  const ajv = new Ajv2020({ strict: true, validateFormats: false });
+  ajv.addSchema(json(path.join(schemaDir, "core.schema.json")));
+  const valid = ajv.compile(json(path.join(schemaDir, "nsd.schema.json")));
+  check(ours.every((c) => valid(json(path.join(dir, `${c.id}.nsd`)))), "every file is right for the standard");
 }
 
 run().then(() => done("thread charts"));
