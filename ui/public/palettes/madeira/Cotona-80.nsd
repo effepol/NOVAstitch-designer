@@ -1,0 +1,20 @@
+{
+"version": 1, "content": "presets", "name": "Preset: filati Madeira Cotona 80", "threads": [], "objects": [],
+"nova": {"schemaVersion":1,"app":{"name":"NOVAstitch Designer","version":"0.7.0-ottimizza.2"}},
+"presets": [{"type": "threadChart", "id": "app.novastitch.designer.threads.madeira-cotona-80", "rev": 1, "name": "Madeira Cotona 80",
+"license": {"text":"Colours sampled from the maker's published colour card; no licence stated.","url":"https://garne.madeira.de/fileadmin/user_upload/home/Farbkarten_2024/Colour_Card_COTONA.pdf"},
+"origin": "https://garne.madeira.de/fileadmin/user_upload/home/Farbkarten_2024/Colour_Card_COTONA.pdf",
+"data": {"brand": "Madeira", "series": "Cotona 80", "threads": [
+{"name":"Black","color":"#070505","code":"500"},
+{"name":"White","color":"#fcfbfb","code":"502"},
+{"name":"Ecru","color":"#f8f0db","code":"504"},
+{"name":"Pale Powder Blue","color":"#c9cccf","code":"570"},
+{"name":"Light Peach","color":"#fcd9cb","code":"585"},
+{"name":"Light Pink","color":"#fcd5cd","code":"590"},
+{"name":"Pale Yellow","color":"#fef2ae","code":"610"},
+{"name":"Pale Seafoam","color":"#c7d4b6","code":"618"},
+{"name":"Pale Lavender","color":"#ebc1cb","code":"640"},
+{"name":"Tawny Tan","color":"#e3cab3","code":"735"},
+{"name":"Pale Aqua","color":"#c5dfd5","code":"744"}
+]}}]
+}
