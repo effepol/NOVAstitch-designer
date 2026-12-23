@@ -123,12 +123,14 @@ pub fn lock_points(style: LockStyle, path: &[Point], scale_pct: f64, length_mm: 
     match style {
         LockStyle::HalfStitch => {
             // the direction of the first stitch longer than 0.5 mm, 0.5–1.5 mm long
-            let (dir, len) = path
-                .iter()
-                .skip(1)
-                .take(15)
+            let near = path.iter().skip(1).take(15);
+            let (dir, len) = near
+                .clone()
                 .find(|q| q.dist(origin) > 0.5)
                 .map(|q| ((*q - origin).unit(), q.dist(origin).clamp(0.5, 1.5)))
+                // NOVAstitch (module 0, B16, B24–B26): an object whose stitches all lie within 0.5 mm (a satin
+                // serif): towards its farthest stitch and no longer, so the lock stays on what it sewed
+                .or_else(|| near.max_by(|a, b| a.dist(origin).total_cmp(&b.dist(origin))).filter(|q| q.dist(origin) > 1e-6).map(|q| ((*q - origin).unit(), q.dist(origin))))
                 .unwrap_or((pt(1.0, 0.0), 0.5));
             let deltas: &[f64] = if end { &[0.5, 1.0, 0.5, 0.0] } else { &[0.0, 0.5, 1.0, 0.5, 0.0] };
             deltas.iter().map(|d| origin + dir * (d * len)).collect()

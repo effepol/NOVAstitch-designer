@@ -25,6 +25,7 @@ import { editGroup, splitGroupOf, splitGroupState } from "./group";
 import { satinSides } from "./outline";
 import { groupIds, planSplit, type Line, type SplitParams } from "./split";
 import { lineInside } from "./edges";
+import { derivedName } from "../../lib/objectName";
 
 export type ShapeOp = ShapeBooleanOpName;
 
@@ -319,7 +320,8 @@ export function readingOrder(parts: SubPath[][]): SubPath[][] {
   }
   return rows.flatMap((r) => r.sort((x, y) => x.b[0] + x.b[2] - (y.b[0] + y.b[2])).map((it) => it.p));
 }
-const partName = (name: string, k: number) => `${name} · ${k + 1}`;
+// B14 (rev 2385): a part of an object with no name has no name either
+const partName = (name: string, k: number) => derivedName(name, `${name} · ${k + 1}`);
 /** A layer set's stitch with a set id of its own (a part's layers are a new set). */
 function withSet(st: DesignObject["stitch"], set: string): DesignObject["stitch"] {
   const s = st as StitchParams & { gradient?: { group: string }; tartan?: { group: string }; ramp?: { group?: string } };

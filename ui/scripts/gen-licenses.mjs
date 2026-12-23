@@ -223,7 +223,7 @@ const ported = [
     license: "GPL-3.0-or-later",
     author: "Ink/Stitch authors",
     url: "https://github.com/inkstitch/inkstitch",
-    note: "Stitch algorithms (running, ripple, satin, tatami, contour, meander, guided and circular fills, underlay, lettering layout) and the SVG parameter dialect with commands and markers are ported from Ink/Stitch. Bundled resources: 75 thread charts (palettes/), 75 meander tiles (tiles/), command symbols and markers (symbols/) and the embroidery fonts whose licences allow it (the non-commercial ones are an optional download, Preferences ▸ Downloads).",
+    note: "Stitch algorithms (running, ripple, satin, tatami, contour, meander, guided and circular fills, underlay, lettering layout) and the SVG parameter dialect with commands and markers are ported from Ink/Stitch. Bundled resources: 75 thread charts (palettes/, converted to .nsd presets), 75 meander tiles (tiles/), command symbols and markers (symbols/) and the embroidery fonts whose licences allow it (the non-commercial ones are an optional download, Preferences ▸ Downloads).",
     files: [{ file: "LICENSE", text: gpl }],
   },
   {

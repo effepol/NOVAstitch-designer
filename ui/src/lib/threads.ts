@@ -5,6 +5,7 @@
 
 import { useEffect, useState } from "react";
 import { engine } from "../engine/client";
+import { chartThreads } from "../nova/thread-charts/read";
 import { useStore } from "../store";
 import { FLAG, type PlanData, type StitchDocument, type Thread, type ThreadSource } from "../types";
 import { objectBounds, uid } from "./geometry";
@@ -53,7 +54,7 @@ export function deltaLabel(d: number): string {
 
 export type ChartSource = "mine" | "inkstitch" | "embroiderynerd" | "madeira" | "custom";
 export interface ChartMeta {
-  /** Path under /palettes without .gpl ("Madeira-Polyneon", "en/Madeira_Classic_40"), or "custom/…". */
+  /** Path under /palettes without the extension ("Madeira-Polyneon", "en/Madeira_Classic_40"), or "custom/…". */
   id: string;
   name: string;
   brand: string;
@@ -263,19 +264,14 @@ export function loadChart(chart: string): Promise<ChartEntry[]> {
           if (meta?.download) {
             const text = await storedChart(chart);
             if (!text) throw new Error(t("filum.messaggi.optional_download_get_it", { name: meta.name }));
-            return text;
+            return (await engine.parsePalette(text)).entries.map((e) => ({ name: e.name, code: e.code, color: rgbToHex(e.rgb) }));
           }
-          const r = await fetch(`/palettes/${chart}.gpl`);
+          // NOVAstitch (module q, data, Architect): the program's charts are presets (.nsd)
+          const r = await fetch(`/palettes/${chart}.nsd`);
           if (!r.ok) throw new Error(`chart ${chart}: HTTP ${r.status}`);
-          return r.text();
+          return chartThreads(await r.text());
         })
-        .then((t) => engine.parsePalette(t))
-        .then((pal) =>
-          pal.entries.map((e) => {
-            const color = rgbToHex(e.rgb);
-            return { name: e.name, code: e.code, color, lab: lab(color), brand: chartLabel(chart) };
-          }),
-        );
+        .then((list) => list.map((e) => ({ ...e, lab: lab(e.color), brand: chartLabel(chart) })));
     }
     p.catch(() => chartCache.delete(chart));
     chartCache.set(chart, p);
