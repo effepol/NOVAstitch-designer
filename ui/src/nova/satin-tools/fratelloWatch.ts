@@ -8,6 +8,7 @@ import type { SplitGroup, StitchDocument } from "../../types";
 import { useStore } from "../../store";
 import { getLanguage } from "../core/i18n";
 import { brotherOn, groupSignature, withGroup } from "./fratello";
+import { keepAbsent } from "../../lib/docCheck";
 
 /** The brother on a group alone: the group with its route, or null (today's stays). */
 export type BrotherRunner = (doc: StitchDocument, group: string) => Promise<StitchDocument | null>;
@@ -73,7 +74,8 @@ export function brotherWatch(run: BrotherRunner = workerRunner(), settled?: (p: 
             const rec = d?.nova?.splitGroups?.find((x) => x.id === g.id);
             // the group changed meanwhile, its step is gone, or no route at zero: today's stays
             if (!d || !rec || !cg || groupSignature(cur, cg) !== sig || !now.past.includes(base)) return;
-            const next = withGroup(cur, rec, d.objects.filter((o) => o.group === g.id));
+            // B14: what the worker sends back has lost the fields absent in the file; they come back by id
+            const next = withGroup(cur, rec, keepAbsent(cur, d).objects.filter((o) => o.group === g.id));
             tried.add(groupSignature(next, rec));
             // the group selected (its pieces, its links) stays selected, by its new pieces
             const had = new Set([...cg.pieceIds, ...cg.linkIds]);

@@ -134,7 +134,7 @@ export function VarietyList({ kind, st, set, own }: { kind: VarietyKind; st: Sti
           ))}
         </>
       )}
-      {used === null && !own && <p className="hint">{t("n.custom")}</p>}
+      {used === null && !own && !randomOn(st, kind) && <p className="hint">{t("n.custom")}</p>}
       {isDesktop() && (
         <span style={{ display: "flex", gap: 4, flexWrap: "wrap", width: "100%" }}>
           <button type="button" className="btn sm ghost" data-nova-anchor="n.folder.open" title={t("n.folder.open.title")} onClick={() => void openUserFolder().catch((e) => console.error("nova: varieties folder", e))}>

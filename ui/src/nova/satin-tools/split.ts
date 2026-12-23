@@ -48,6 +48,7 @@ import { DELICATE, STRETCH } from "../../lib/underlay";
 /** A point with at most 6 decimals, as the .nsd keeps it. */
 const tidyPoint = (p: Vec2): Vec2 => [tidyNumber(p[0]), tidyNumber(p[1])];
 import "./texts";
+import { derivedName } from "../../lib/objectName";
 
 export type Line = [Vec2, Vec2];
 
@@ -2483,7 +2484,7 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
     const rails = col.rails;
     made.push({
       id: uid(),
-      name: parts.length > 1 ? `${o.name} ${k + 1}` : o.name,
+      name: parts.length > 1 ? derivedName(o.name, `${o.name} ${k + 1}`) : o.name,
       thread: o.thread,
       visible: o.visible,
       locked: false,
@@ -2521,7 +2522,7 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
   const underlayIds: string[] = [];
   const underlayOf = (path: Vec2[]): DesignObject => ({
     id: underlayIds[underlayIds.push(uid()) - 1],
-    name: `${o.name} – ${t("m.split.contour")}`,
+    name: derivedName(o.name, `${o.name} – ${t("m.split.contour")}`),
     thread: o.thread,
     visible: o.visible,
     locked: false,
@@ -2545,7 +2546,7 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
     links++;
     ordered.push({
       id: uid(),
-      name: `${o.name} – ${t("m.split.link")} ${links}`,
+      name: derivedName(o.name, `${o.name} – ${t("m.split.link")} ${links}`),
       thread: o.thread,
       visible: o.visible,
       locked: false,
