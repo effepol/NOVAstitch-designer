@@ -5,18 +5,17 @@
 
 import type { Issue } from "../../lib/issues";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
+import { objectBoundsCached } from "../../lib/geometry";
 import { getLanguage, t } from "./i18n";
 
 const SEWN_NOT = new Set(["none"]);
 
-/** The farthest two of an object's drawn points are apart (its size); null: no points. */
+/** How big an object is as sewn: the diagonal of its bounds (curves, a satin's width and a centre line's
+ *  columns included, as the canvas draws it); null: nothing drawn. */
 function sizeOf(o: DesignObject): { size: number; at: Vec2 } | null {
-  const pts = o.paths.flatMap((p) => p.nodes.map((n) => n.p));
-  if (!pts.length) return null;
-  const xs = pts.map((p) => p[0]);
-  const ys = pts.map((p) => p[1]);
-  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  return { size: Math.hypot(x1 - x0, y1 - y0), at: [(x0 + x1) / 2, (y0 + y1) / 2] };
+  const b = objectBoundsCached(o);
+  if (!b) return null;
+  return { size: Math.hypot(b.w, b.h), at: [b.x + b.w / 2, b.y + b.h / 2] };
 }
 
 const mm = (v: number): string => (getLanguage() === "it" ? v.toFixed(2).replace(".", ",") : v.toFixed(2));

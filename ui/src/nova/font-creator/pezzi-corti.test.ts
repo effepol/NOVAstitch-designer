@@ -3,12 +3,14 @@
 //   pc.1 no link shorter than 0.3 mm, the first and the last of the letter included;
 //   pc.2 a link of 0.3 mm or more stays (the first one included);
 //   pc.3 the Issues panel (module 0's check «0.short»): an object smaller than the design's machine.minStitch,
-//        its name and where; a hidden one, a «no stitches» one, or one as long as the minimum stitch: nothing.
+//        its name and where; a hidden one, a «no stitches» one, or one as long as the minimum stitch: nothing;
+//        its size as sewn (module m's review): a centre-line satin 0.2 mm long and 2 mm wide is no short piece.
 
 import { check, done } from "../core/testkit";
 import { setLanguage, t } from "../core/i18n";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { emptyDoc } from "../../store";
+import { defaultStitch } from "../../lib/geometry";
 import { satin } from "./fontkit";
 import { sewGlyph } from "./rtl";
 import { shortPieceIssues } from "../core/shortPieces";
@@ -55,4 +57,8 @@ check(issues.map((i) => i.objId).join() === "tiny,zero", `pc.3 the short pieces,
 check(issues[0]?.title === t("core.short.title") && issues[0].detail.includes("«tiny»") && issues[0].detail.includes("0,03 mm") && issues[0].detail.includes("0,30 mm"), `pc.3 name, length and minimum stitch (${issues[0]?.detail})`);
 check(issues[0]?.level === "warning" && Math.abs(issues[0].at[0] - 8.265) < 1e-6, "pc.3 a warning, where the piece is");
 check(shortPieceIssues(doc(0.01, [obj("tiny", [[8.27, 11.12], [8.26, 11.15]])])).length === 0, "pc.3 the design's minimum stitch: under it, nothing");
+{
+  const dot = { ...obj("dot", [[5, 5], [5.2, 5]]), stitch: { ...(defaultStitch("satin") as object), width: 2 } } as unknown as DesignObject;
+  check(shortPieceIssues(doc(0.3, [dot])).length === 0, "pc.3 a centre-line satin dot 2 mm wide: no short piece");
+}
 done("pezzi-corti");
