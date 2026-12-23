@@ -28,7 +28,7 @@ import { design, planOf, thread } from "../worksheet/testkit";
 import { APPLY_HOOP, applyHoop } from "./apply";
 import { tryHoop, triedHoop } from "./canvas";
 import { installFrameCreator } from "./install";
-import { cornerIssues } from "./issues";
+import { cornerExportChecks, cornerIssues } from "./issues";
 import { dataOfDesign, fitOf, hoopOfData, inside, kindOfData, radiusOf, sameArea, withField, type FullHoop } from "./model";
 import { FrameCreatorPanel, HoopDrawing } from "./Panel";
 import type { Preset } from "../preset-files/types";
@@ -84,6 +84,15 @@ check(baseOf("hoop").every((p) => same(hoopOfData(p.data), { name: p.data.name, 
 // ---- the issue
 const cut = applyHoop(d1, { data: { name: "x", width: 130, height: 60, cornerRadius: 20 }, ref: null });
 check(cornerIssues(cut, planOf(cut)).map((i) => i.objId).join() === "angolo" && !cornerIssues(d1, planOf(d1)).length && !cornerIssues(cut, null).length, "Issues: only what is in a cut corner; none without a radius or a plan");
+
+// ---- the export's line: the same rule, a warning (B10)
+const line = cornerExportChecks(cut, planOf(cut));
+check(line.length === 1 && line[0].level === "warn" && line[0].title === it["q.f.issue.corner"] && line[0].detail.startsWith("angolo: ") && line[0].detail.includes("raggio 20 mm"), `Export: a warning with the object's name (${line[0]?.detail})`);
+check(!cornerExportChecks(d1, planOf(d1)).length && !cornerExportChecks(cut, null).length, "Export: nothing to say without a radius or a plan");
+const inHere = applyHoop(doc(box("centro", 40, 25, 20, 10)), { data: { name: "x", width: 130, height: 60, cornerRadius: 20 }, ref: null });
+check(!cornerExportChecks(inHere, planOf(inHere)).length, "Export: nothing to say when all is inside the rounded corners");
+const five = applyHoop(doc(box("a", 0, 0, 9, 9), box("b", 121, 0, 9, 9), box("c", 0, 51, 9, 9), box("d", 121, 51, 9, 9), box("e", 1, 1, 7, 7)), { data: { name: "x", width: 130, height: 60, cornerRadius: 20 }, ref: null });
+check(cornerIssues(five, planOf(five)).length === 5 && cornerExportChecks(five, planOf(five))[0].detail.startsWith("a, b, c e altri 2: "), "Export: one line for many objects, the first three by name");
 
 const files = new Map<string, Uint8Array>();
 const disk: PresetStore = {

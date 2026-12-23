@@ -42,5 +42,7 @@
   "q.f.try.wrong": "Prima correggi le misure: vedi «Salva».",
   "q.f.warn.same": "Stesse misure di “{name}”",
   "q.f.issue.corner": "Fuori dagli angoli del telaio",
-  "q.f.issue.corner.detail": "Una parte è cucita dove gli angoli sono stondati (raggio {r} mm). Spostalo o rimpiccioliscilo."
+  "q.f.issue.corner.detail": "Una parte è cucita dove gli angoli sono stondati (raggio {r} mm). Spostalo o rimpiccioliscilo.",
+  "q.f.export.corner": "{names}: una parte è cucita dove gli angoli del telaio sono stondati (raggio {r} mm). Il file si esporta lo stesso.",
+  "q.f.export.corner.more": "{names} e altri {n}: una parte è cucita dove gli angoli del telaio sono stondati (raggio {r} mm). Il file si esporta lo stesso."
 }

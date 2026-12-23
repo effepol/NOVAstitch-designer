@@ -9,6 +9,7 @@ import type { DesignObject, PatchGroup, StitchDocument, Vec2 } from "../../types
 import { objectBounds, translateMat, transformObject, uid, unionBoxes, type Box } from "../../lib/geometry";
 import { freshCopies, placeCopies } from "../../lib/copies";
 import { unlinkClone } from "../../lib/clones";
+import { derivedName } from "../../lib/objectName"; // NOVAstitch (module m, B14): a name made from an object with no name stays none (rev 2385)
 
 export type PatchOrder = PatchGroup["order"];
 export type ColorGrouping = PatchGroup["colorGrouping"];
@@ -162,7 +163,7 @@ export function createPatch(doc: StitchDocument, p: PatchParams): StitchDocument
       const fresh = freshCopies(doc, sources);
       const placed = placeCopies(fresh.objects, translateMat(col * px, row * py)).map((c) => {
         const plain = c.clone ? unlinkClone(c) : c;
-        return { ...plain, name: `${plain.name} ${row + 1}.${col + 1}` };
+        return { ...plain, name: derivedName(plain.name, `${plain.name} ${row + 1}.${col + 1}`) };
       });
       Object.assign(parents, fresh.parents);
       Object.assign(names, fresh.names);

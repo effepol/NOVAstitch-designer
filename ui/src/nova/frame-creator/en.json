@@ -42,5 +42,7 @@
   "q.f.try.wrong": "Correct the sizes first: see “Save”.",
   "q.f.warn.same": "Same size as “{name}”",
   "q.f.issue.corner": "Outside the hoop's corners",
-  "q.f.issue.corner.detail": "Part of it is sewn where the corners are rounded (radius {r} mm). Move it or make it smaller."
+  "q.f.issue.corner.detail": "Part of it is sewn where the corners are rounded (radius {r} mm). Move it or make it smaller.",
+  "q.f.export.corner": "{names}: a part is sewn where the hoop's corners are rounded (radius {r} mm). The file is exported all the same.",
+  "q.f.export.corner.more": "{names} and {n} more: a part is sewn where the hoop's corners are rounded (radius {r} mm). The file is exported all the same."
 }
