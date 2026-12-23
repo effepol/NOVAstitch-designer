@@ -207,5 +207,6 @@
   "core.sound.note": "The sound of the logo when «Optimise design» has made the design better. No sound when it finds no improvement.",
   "core.raster.add": "Add a reference image",
   "core.raster.card": "Trace an image",
-  "core.raster.cardHint": "Add a reference image to trace with the tools."
+  "core.raster.cardHint": "Add a reference image to trace with the tools.",
+  "core.object.kind": "Object"
 }

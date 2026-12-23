@@ -207,5 +207,6 @@
   "core.sound.note": "Il suono del logo quando «Ottimizza disegno» ha migliorato il disegno. Se non trova miglioramenti, nessun suono.",
   "core.raster.add": "Aggiungi un'immagine di riferimento",
   "core.raster.card": "Ricalca un'immagine",
-  "core.raster.cardHint": "Aggiungi un'immagine di riferimento da ricalcare con gli strumenti."
+  "core.raster.cardHint": "Aggiungi un'immagine di riferimento da ricalcare con gli strumenti.",
+  "core.object.kind": "Oggetto"
 }

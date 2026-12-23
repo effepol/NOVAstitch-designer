@@ -23,7 +23,9 @@ export function checkDoc(raw: unknown, base: StitchDocument): { doc: StitchDocum
   if (!isObj(raw) || !Array.isArray(raw.objects)) return null;
   const objects = raw.objects.filter(usable).map((o) => ({
     ...o,
-    name: typeof o.name === "string" ? o.name : "Object",
+    // NOVAstitch (module m, B11): no name in the file stays no name (an empty one in the design, dropped again on
+    // saving, nova/format/serialize.ts); the list shows type and number through t() (lib/objectName.ts)
+    name: typeof o.name === "string" ? o.name : "",
     visible: o.visible !== false,
     locked: !!o.locked,
   }));
