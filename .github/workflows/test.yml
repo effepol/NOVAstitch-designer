@@ -23,7 +23,9 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    # NOVAstitch (module 0, B16): 60, was 40. The job takes 28-40 minutes (npm test about 21, the interface tour
+    # about 5, the desktop part about 4): the limit stopped green runs
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
