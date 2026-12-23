@@ -1,7 +1,7 @@
 // Bundle the Ink/Stitch resources the app replicates into the repository, and
 // describe the Embroidery Nerds thread charts as an optional download:
 //
-//   ui/public/palettes/*.gpl              Ink/Stitch thread charts (GPL-3.0)
+//   ui/public/palettes/*.nsd              Ink/Stitch thread charts (GPL-3.0), as presets (chart-nsd.mjs)
 //   ui/public/palettes/index.json         chart list: id, name, brand, source, count
 //                                         (download: the pack a chart comes from)
 //   ui/public/downloads/embroiderynerd-charts.json
@@ -25,6 +25,7 @@
 
 import fs from "node:fs";
 import { corelEntries, corelTitle } from "../src/lib/corelPalette.mjs";
+import { chartNsd, gplColours } from "./chart-nsd.mjs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -82,7 +83,6 @@ function brandOf(name) {
   return norm[brand] ?? brand;
 }
 
-const countGpl = (text) => text.split("\n").filter((l) => /^\s*\d+\s+\d+\s+\d+/.test(l)).length;
 
 // ---------------------------------------------------------------------------
 // Palettes
@@ -91,14 +91,17 @@ async function palettes(ink, en) {
   const dir = path.join(pub, "palettes");
   fs.mkdirSync(path.join(dir, "en"), { recursive: true });
   const index = [];
-  // Ink/Stitch: "palettes/InkStitch Madeira Polyneon.gpl" → Madeira-Polyneon.gpl
+  // Ink/Stitch: "palettes/InkStitch Madeira Polyneon.gpl" → Madeira-Polyneon.nsd
   const inkFiles = ink.files.filter((f) => /^palettes\/InkStitch .*\.gpl$/.test(f));
   await pool(inkFiles, 8, async (f) => {
     const name = path.basename(f, ".gpl").replace(/^InkStitch /, "");
     const id = name.replace(/\s+/g, "-");
     const text = await get(raw(INK, ink.sha, f));
-    fs.writeFileSync(path.join(dir, `${id}.gpl`), text.replace(/\r\n/g, "\n"));
-    index.push({ id, name, brand: brandOf(name), source: "inkstitch", count: countGpl(text) });
+    // NOVAstitch (module q): written as a preset
+    const colours = gplColours(text);
+    const chart = { id, name, brand: brandOf(name), source: "inkstitch", count: colours.length };
+    fs.writeFileSync(path.join(dir, `${id}.nsd`), chartNsd(chart, `https://github.com/${INK}/tree/${ink.sha}/palettes`, colours));
+    index.push(chart);
   });
   // Embroidery Nerds: corel-swatches/*.xml, listed for download (converted in the app)
   fs.rmSync(path.join(dir, "en"), { recursive: true, force: true });

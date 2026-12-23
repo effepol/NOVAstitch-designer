@@ -2,7 +2,7 @@
 // "presets" (NSD standard, SPEC §15; schema/nsd.schema.json, $defs/Preset).
 
 /** The preset types this module reads the data of. The others are kept, never used. */
-export const TYPES = ["hoop", "variety", "optimizer"] as const;
+export const TYPES = ["hoop", "variety", "optimizer", "threadChart"] as const;
 export type PresetType = (typeof TYPES)[number];
 export const isKnownType = (t: unknown): t is PresetType => (TYPES as readonly unknown[]).includes(t);
 
