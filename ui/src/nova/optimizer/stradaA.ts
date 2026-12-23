@@ -880,6 +880,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       if (acc >= STEP - 1e-6 || q === c.length - 1) { laterNodes.push({ k: nodes.push({ p: c[q] }) - 1, l }); acc = 0; }
     }
   }
+  const bareLines = segs.some((g) => g.bare);
   const isHub = (i: number) => hubSet.has(i);
   const N = nodes.length;
   // satin outlines, for «is it covered?»
@@ -1475,10 +1476,9 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   };
   // rev 2095–2096: with alongLines off, the hidden ways along this thread's lines longer than TRIM (an open line walked
   // hidden, a ring's way from the vertex the route arrives at to the one it leaves from) are trims: the item index → true
-  const bares = segs.some((g) => g.bare);
   const longWays = (route: Item[]): Set<number> => {
     const out = new Set<number>();
-    if (SAME && !bares) return out;
+    if (SAME && !bareLines) return out;
     route.forEach((e, i) => {
       if (e.kind === "satin" && e.hidden && e.e.kind === "satin" && e.e.line && !e.e.ring && !e.e.piece && (!SAME || e.e.bare) && e.w > TRIM + 1e-9) out.add(i);
       else if (SAME) return;
@@ -1844,6 +1844,12 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   // other in the route, each starting where the one before ended (the judge has marked the hidden passes)
   // rev 2222 (passes): a move out and straight back (u→v, v→u, no trim) sews nothing and only cuts a visit in two: out
   const dropSpurs = (route: Item[]) => {
+    // rev 2440: with lines that cover nothing (bare) a walk may end, or begin, with a move and nothing sewn beyond it:
+    // thread in sight for nothing, out (an end the caller fixed stays)
+    if (bareLines) {
+      if (!p.end) while (route.length && route[route.length - 1].kind !== "satin") route.pop();
+      if (!p.start) while (route.length && route[0].kind !== "satin") route.shift();
+    }
     if (p.passes === undefined) return;
     const out: Item[] = [];
     for (const e of route) {
@@ -2040,6 +2046,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       best = out.kept ? { ...out.walk, ...judge(out.walk.route)! } : best;
     }
     if (best!.start === Eend) [S, Eend] = [Eend, S];
+    // rev 2440: the ends of a walk a useless move was taken from (dropSpurs) are its own
+    if (bareLines && best!.route.length) (S = best!.route[0].from), (Eend = best!.route[best!.route.length - 1].to);
     const route = best!.route, { long, under, sparse, order, orderKeys } = best!;
     // every move named by this walk's own judgement, whatever it was priced at
     for (const e of route) {

@@ -3,6 +3,7 @@
 // - lm.1 no trim between the lines, nothing over the sewing not allowed, for every motif and the stem;
 // - lm.2 such a line covers nothing: no passage runs along it (before the rule: up to 28 mm in sight counted hidden);
 // - lm.3 a ripple and a zigzag line stay out: the design as it was;
+// - lm.5 no passage before the first line or after the last (it was there, 3 mm in sight for nothing);
 // - lm.4 the motif stays on its side however the line is sewn: the needle points of each line sewn alone.
 
 import { check, done } from "../core/testkit";
@@ -44,7 +45,9 @@ for (const [name, extra] of KINDS) {
   check(verdict.keep === "after" && after.trims < before.trims && after.pieces === 0, `lm.1 ${name}: no trim between the lines (trims ${before.trims} → ${after.trims})`);
   // a passage along a line: beyond the 3 mm between two lines, in the lines' direction
   const along = a.doc.objects.filter((o) => /-rp\d+$/.test(o.id)).flatMap((o) => o.paths[0].nodes.slice(1).map((n, i) => Math.abs((n.p as Vec2)[1] - (o.paths[0].nodes[i].p as Vec2)[1])));
-  check(Math.max(0, ...along) < 3 && after.sight < 12, `lm.2 ${name}: no passage along a line (${Math.max(0, ...along).toFixed(1)} mm; in sight ${after.sight.toFixed(1)})`);
+  check(Math.max(0, ...along) < 3 && after.sight < 8, `lm.2 ${name}: no passage along a line (${Math.max(0, ...along).toFixed(1)} mm; in sight ${after.sight.toFixed(1)})`);
+  const ids = a.doc.objects.map((o) => o.id), passage = (id: string) => /-rp\d+$/.test(id);
+  check(!passage(ids[0]) && !passage(ids[ids.length - 1]), `lm.5 ${name}: no passage before the first line or after the last (${ids.join(" ")})`);
   const off = ["L1", "L2", "L3"].map((id) => { const u = needle({ ...d, objects: d.objects.filter((o) => o.id === id) }, id), v = needle(a.doc, id); return [...u].filter((q) => !v.has(q)).length + [...v].filter((q) => !u.has(q)).length; });
   check(off.every((n) => n <= 2), `lm.4 ${name}: the same needle points as each line alone (different: ${off.join(", ")})`);
 }
