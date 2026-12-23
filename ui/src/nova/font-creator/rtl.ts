@@ -309,6 +309,29 @@ function sewnSatins(objs: DesignObject[], S: Vec2, E: Vec2, tag: string): Design
   });
 }
 
+/** NOVAstitch (module 0, B38, rev 2412): the longest stretch in the open a sewn way may have inside a letter (mm). */
+export const UNCOVERED_MAX = 0.5;
+/** …a way in the open is a jump up to this long (mm, the machine's default «Sew straight up to»); longer, a trim. */
+export const JUMP_MAX = 3;
+/** Does the piece begin and end where endsOf says? Not manual stitches, several lines, a cross stitch fill (the engine
+ *  ends them elsewhere, up to 50 mm away). */
+const endsKnown = (o: DesignObject): boolean =>
+  !!satinRails(o) || (o.stitch.type === "running" ? o.paths.filter((sp) => sp.nodes.length > 1).length === 1 : o.stitch.type === "fill" && (o.stitch as { method?: string }).method !== "cross");
+/** The longest stretch of the way a → b outside every ink (the pieces sewn after it). */
+function uncovered(a: Vec2, b: Vec2, later: Ink[]): number {
+  const l = len(sub(b, a));
+  if (l <= UNCOVERED_MAX) return l;
+  const n = Math.ceil(l / 0.05);
+  let open = 0;
+  let longest = 0;
+  for (let i = 0; i < n; i++) {
+    const q = add(a, mul(sub(b, a), (i + 0.5) / n));
+    open = later.some((k) => holds(k, q)) ? 0 : open + l / n;
+    longest = Math.max(longest, open);
+  }
+  return longest;
+}
+
 /** Any other glyph: the object holding S first, the one holding E last, the rest reversed. */
 function reordered(objs: DesignObject[], S: Vec2, E: Vec2): DesignObject[] {
   const letter = new Letter(objs, objectBoundsCached(objs[0])!);
@@ -325,7 +348,21 @@ function reordered(objs: DesignObject[], S: Vec2, E: Vec2): DesignObject[] {
   };
   const order = i0 === i1 ? [{ ...objs[i0], start: S, end: E }] : [{ ...swap(objs[i0]), start: S }, ...all.filter((i) => i !== i0 && i !== i1).reverse().map((i) => swap(objs[i])), { ...swap(objs[i1]), end: E }];
   // one after the other without cutting the thread, but where the user had trims between pieces
-  return order.map((o, k) => (k === order.length - 1 || o.trimAfter ? o : ({ ...o, link: "join" } as DesignObject)));
+  // NOVAstitch (module 0, B38, B52, rev 2412, 2438): it was joined whatever the distance (a «!» 20 mm high had 14 mm of
+  // thread sewn in the open). Up to JUMP_MAX: joined where the pieces sewn after cover the way, else a jump. Longer, or
+  // where a piece's ends are not known here: no link, the engine decides on its stitches (rev 1891: sewn when covered,
+  // else trimmed). Not trimAfter: that is the user's own trim, which the path optimizer keeps
+  const inks = order.map(inkOf);
+  return order.map((o, k) => {
+    if (k === order.length - 1 || o.trimAfter) return o;
+    const next = order[k + 1];
+    const from = endsOf(o)?.[1];
+    const to = endsOf(next)?.[0];
+    const { link: _l, ...free } = o;
+    void _l;
+    if (!from || !to || !endsKnown(o) || !endsKnown(next) || len(sub(to, from)) > JUMP_MAX) return free as DesignObject;
+    return { ...free, link: uncovered(from, to, inks.slice(k + 1)) > UNCOVERED_MAX ? "jump" : "join" } as DesignObject;
+  });
 }
 
 /**
