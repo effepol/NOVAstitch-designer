@@ -380,8 +380,8 @@ export function withStyle(d: StitchDocument, ids: ReadonlySet<string>, s: Style)
   return {
     ...d,
     objects: d.objects.map((x) => {
-      // a fill style only on closed shapes
-      if (!ids.has(x.id) || s.needs?.(x) || (isFillStyle(s) && !hasClosed(x))) return x;
+      // a fill style only on closed shapes; NOVAstitch (module m, B18): manual stitches are not turned into another type
+      if (!ids.has(x.id) || x.stitch.type === "manual" || s.needs?.(x) || (isFillStyle(s) && !hasClosed(x))) return x;
       const r = s.apply(x);
       return typeof r === "string" ? x : { ...x, stitch: r };
     }),
@@ -472,6 +472,15 @@ export function StylePicker({ o }: { o: DesignObject }) {
       </button>
     );
   };
+  // NOVAstitch (module m, B18, decision rev 2397): manual stitches have no cards: one click would turn them into another type
+  if (o.stitch.type === "manual")
+    return (
+      <div className="style-picker">
+        <div className="style-extra">
+          <span className="stat">{t("filum.pannelli.manual_stitches_imported")}</span>
+        </div>
+      </div>
+    );
   return (
     <div className="style-picker">
       {closed && (
@@ -487,7 +496,6 @@ export function StylePicker({ o }: { o: DesignObject }) {
         <button className={`link ${o.stitch.type === "none" ? "on" : ""}`} onClick={() => pickStyle({ ...LINE_STYLES[0], apply: () => ({ type: "none" }) })}>
           {t("filum.pannelli.no_stitches_guide")}
         </button>
-        {o.stitch.type === "manual" && <span className="stat">{t("filum.pannelli.manual_stitches_imported")}</span>}
       </div>
     </div>
   );
