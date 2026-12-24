@@ -5,7 +5,7 @@
 //  o.2 optimized: a move of one of Ottimizza's pieces (-vN, -rpN, -rzN) is refused «optimized», with the message
 //      «Disegno ottimizzato: per cambiare l'ordine serve De-ottimizza, che l'utente deve confermare»; the design as
 //      it was, no Undo step, no window: the model does not run De-ottimizza by itself
-//  o.2 also: a column Ottimizza left whole (rev 2443), its own id, or, when there is none, an object that is no piece: moved, refused the same way
+//  o.2 also: a column Ottimizza left whole (rev 2443), its own id: moved, refused the same way
 //  o.3 an object put between two pieces (or, when no two are next to each other, a piece and the object beside it):
 //      refused the same way
 //  o.4 a place it is already in: no step, changed false, no refusal
@@ -98,14 +98,11 @@ void (async () => {
 
   // o.2 again, on a column Ottimizza left whole (rev 2443: alone between two trims it keeps its own id): its place is
   // Ottimizza's as well
-  // (after #572 and #576 12-misto has none: then an object of Ottimizza's order that is no piece, as R1, is moved: the
-  // same rule, objectIds; the name says which case was tried)
   const whole = order.filter((x) => !piece(x) && opt.objects.find((o) => o.id === x)!.stitch.type === "satin");
-  const moved = whole.length ? whole : order.filter((x) => !piece(x)).slice(0, 1);
-  check(moved.length > 0, `    12-misto optimized has ${whole.length ? "a column left whole" : "no column left whole: an object that is no piece instead"} (${moved.join(", ")})`);
-  for (const id of moved) {
+  check(whole.length > 0, "    12-misto optimized has a column left whole");
+  for (const id of whole) {
     r = await call("set_order", { ids: [id], place: order.indexOf(id) === 0 ? 2 : 1 });
-    check(blocked(r) && s().doc === opt && s().past.length === steps, `o.2 ${whole.length ? "the whole column" : "the object, no piece,"} ${id} moved: refused the same way (${why(r)})`);
+    check(blocked(r) && s().doc === opt && s().past.length === steps, `o.2 the whole column ${id} moved: refused the same way (${why(r)})`);
   }
 
   // o.3: an object put between two others Ottimizza ordered, wherever: two pieces next to each other when there are,
