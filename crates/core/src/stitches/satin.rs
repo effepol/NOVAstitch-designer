@@ -1436,6 +1436,67 @@ fn nearest(c: &[(Point, Along)], p: Point) -> Option<(usize, Along)> {
     c.iter().enumerate().min_by(|a, b| a.1 .0.dist(p).partial_cmp(&b.1 .0.dist(p)).unwrap()).map(|(i, x)| (i, x.1))
 }
 
+/// NOVAstitch (module 0, board B91, B92): whether two places of the column near `p` are two passages of it
+/// over the same spot: between them the column goes away from `p`, by more than `AT_END`.
+fn passes_apart(c: &[(Point, Along)], p: Point, i: usize, j: usize) -> bool {
+    let away = c[i].0.dist(p).max(c[j].0.dist(p)) + AT_END;
+    c[i.min(j)..=i.max(j)].iter().any(|x| x.0.dist(p) > away)
+}
+
+/// NOVAstitch (module 0, board B91, B92): the place of S or E on a column that may pass again over itself,
+/// the lines' rule (`line_place`). Within `AT_END` of a head it is that head, even where another stretch
+/// passes nearer (of both heads: the nearer; the same distance: the first for S, the last for E, `last`).
+/// Elsewhere the nearest place; on several passages at the same distance the first, or the last with `last`.
+/// On a column that does not come back over that spot: `nearest`.
+fn place(geo: &SatinGeometry, c: &[(Point, Along)], p: Point, last: bool) -> Option<(usize, Along)> {
+    /// The centre is sampled every 0.2 mm: two passages this close to equal are at the same distance.
+    const SAME: f64 = 0.1;
+    let (i0, a0) = nearest(c, p)?;
+    let end = c.len() - 1;
+    let total = c[end].1.s;
+    // how far from a head's line, when S or E is on that head and not on the stretch `nearest` found
+    let head = |at: usize, line: Option<(Point, Point)>| -> Option<f64> {
+        let (a, b) = line?;
+        let ab = b - a;
+        let l2 = ab.dot(ab);
+        let t = if l2 < 1e-18 { 0.0 } else { ((p - a).dot(ab) / l2).clamp(0.0, 1.0) };
+        let d = (a + ab * t).dist(p);
+        let there = if at == 0 { a0.s < AT_END } else { a0.s > total - AT_END };
+        (there || (d <= AT_END && passes_apart(c, p, at, i0))).then_some(d)
+    };
+    let first_line = geo.sections.first().and_then(|(a, b)| Some((*a.first()?, *b.first()?)));
+    let last_line = geo.sections.last().and_then(|(a, b)| Some((*a.last()?, *b.last()?)));
+    let on = match (head(0, first_line), head(end, last_line)) {
+        (Some(da), Some(db)) if (da - db).abs() <= 1e-6 => Some(if last { end } else { 0 }),
+        (Some(da), Some(db)) => Some(if db < da { end } else { 0 }),
+        (Some(_), None) => Some(0),
+        (None, Some(_)) => Some(end),
+        (None, None) => None,
+    };
+    if let Some(at) = on {
+        // already on that head: its place as `nearest` found it
+        return Some(if passes_apart(c, p, at, i0) { (at, c[at].1) } else { (i0, a0) });
+    }
+    let limit = c[i0].0.dist(p) + SAME;
+    let other = |k: &usize| c[*k].0.dist(p) <= limit && passes_apart(c, p, *k, i0);
+    let far = if last { (i0..=end).rev().find(other) } else { (0..=i0).find(other) };
+    Some(far.map_or((i0, a0), |k| near_place(c, p, k)))
+}
+
+/// NOVAstitch (module 0, board B92): the place nearest `p` on the passage `k` is on.
+fn near_place(c: &[(Point, Along)], p: Point, k: usize) -> (usize, Along) {
+    if let Some((i, a)) = nearest(c, p) {
+        if !passes_apart(c, p, i, k) {
+            return (i, a);
+        }
+    }
+    let away = c[k].0.dist(p) + AT_END;
+    let lo = (0..k).rev().find(|&i| c[i].0.dist(p) > away).map_or(0, |i| i + 1);
+    let hi = (k..c.len()).find(|&i| c[i].0.dist(p) > away).unwrap_or(c.len());
+    let i = (lo..hi).min_by(|&a, &b| c[a].0.dist(p).partial_cmp(&c[b].0.dist(p)).unwrap()).unwrap_or(k);
+    (i, c[i].1)
+}
+
 /// The column cut at a place: (start → there, there → end).
 fn cut(geo: &SatinGeometry, at: Along) -> (SatinGeometry, SatinGeometry) {
     let (s0, s1) = &geo.sections[at.section];
@@ -1509,17 +1570,18 @@ fn ends_of(geo: SatinGeometry, start: Option<Point>, end: Option<Point>, x_rule:
     if total < 2.0 * AT_END {
         return None;
     }
-    let (_, sa) = nearest(&c, s_pt)?;
+    let (_, sa) = place(&geo, &c, s_pt, false)?;
     if sa.s < AT_END || sa.s > total - AT_END {
         return None;
     }
-    let ea = end.and_then(|e| nearest(&c, e).map(|x| x.1));
+    let ea = end.and_then(|e| place(&geo, &c, e, true).map(|x| x.1));
     let e_at_end = ea.is_some_and(|a| a.s < AT_END || a.s > total - AT_END);
     let x_is_start = x_rule(sa, ea, e_at_end, total);
     let geo = if x_is_start { geo } else { reversed(&geo) };
     let c = centre(&geo);
-    let (si, _) = nearest(&c, s_pt)?;
-    let e_on = ea.and(end).filter(|_| !e_at_end).and_then(|e| nearest(&c, e));
+    // (the same passages, on the column as it is sewn)
+    let (si, _) = place(&geo, &c, s_pt, !x_is_start)?;
+    let e_on = ea.and(end).filter(|_| !e_at_end).and_then(|e| place(&geo, &c, e, x_is_start));
     Some((Ends { s: s_pt, end, geo, c, si, e_on }, x_is_start))
 }
 
@@ -1557,7 +1619,7 @@ fn cover_to_end(run: &mut Run, en: &Ends, p: &SatinParams, extra_pull: f64, dens
                     let holes = e_base(&back, p, extra_pull, density);
                     through(run, holes.into_iter().rev());
                 } else {
-                    let (li, _) = nearest(&en.c, last)?;
+                    let (li, _) = near_place(&en.c, last, ei);
                     let to_y: Vec<Point> = std::iter::once(last).chain(en.c[li..].iter().map(|q| q.0)).collect();
                     under_run(run, &to_y);
                 }
@@ -1583,7 +1645,16 @@ fn travel_to_x(run: &mut Run, en: &Ends, p: &SatinParams, extra_pull: f64, densi
         let cut_geo = en.e_on.map(|(_, ea)| cut(&en.geo, ea).0);
         let first = cut_geo.as_ref().unwrap_or(&en.geo);
         let sa = en.c[en.si].1.s;
-        let holes: Vec<Point> = e_base(first, p, extra_pull, density).into_iter().filter(|h| nearest(&en.c, *h).is_some_and(|x| x.1.s <= sa + 1e-6)).collect();
+        // each hole from the one before on: on its own passage of the column
+        let mut k = 0;
+        let holes: Vec<Point> = e_base(first, p, extra_pull, density)
+            .into_iter()
+            .filter(|h| {
+                let (i, a) = near_place(&en.c, *h, k);
+                k = i;
+                a.s <= sa + 1e-6
+            })
+            .collect();
         through(run, holes.into_iter().rev());
         return;
     }
@@ -1629,16 +1700,18 @@ pub fn satin_from_head_to_e(paths: &[SubPath], p: &SatinParams, fabric: &crate::
     if total < 2.0 * AT_END {
         return None;
     }
-    let ((_, sa), (_, ea)) = (nearest(&c, s)?, nearest(&c, e)?);
+    let ((_, sa), (_, ea)) = (place(&geo, &c, s, false)?, place(&geo, &c, e, true)?);
     let at_end = |a: Along| a.s < AT_END || a.s > total - AT_END;
     if !at_end(sa) || at_end(ea) {
         return None;
     }
     // X: the head S is on
-    let geo = if sa.s < AT_END { geo } else { reversed(&geo) };
+    let from_start = sa.s < AT_END;
+    let geo = if from_start { geo } else { reversed(&geo) };
     let c = centre(&geo);
-    let (si, _) = nearest(&c, s)?;
-    let e_on = nearest(&c, e);
+    let (si, _) = place(&geo, &c, s, !from_start)?;
+    // (E on its last passage as the column is sewn: the shortest way under the rest)
+    let e_on = place(&geo, &c, e, true);
     sew_with_ends(&Ends { s, end: Some(e), geo, c, si, e_on }, p, fabric)
 }
 
@@ -1658,7 +1731,7 @@ pub fn satin_same_head(paths: &[SubPath], p: &SatinParams, fabric: &crate::model
     if total < 2.0 * AT_END {
         return None;
     }
-    let ((_, sa), (_, ea)) = (nearest(&c, s)?, nearest(&c, e)?);
+    let ((_, sa), (_, ea)) = (place(&geo, &c, s, false)?, place(&geo, &c, e, true)?);
     let same_head = (sa.s < AT_END && ea.s < AT_END) || (sa.s > total - AT_END && ea.s > total - AT_END);
     if !same_head {
         return None;
@@ -1690,7 +1763,7 @@ fn sew_with_ends(en: &Ends, p: &SatinParams, fabric: &crate::model::FabricProfil
     if run.len() > before {
         if let Some(&(at, _)) = run.last() {
             if at.dist(x) > 0.5 {
-                let (ai, _) = nearest(&en.c, at)?;
+                let (ai, _) = place(geo, &en.c, at, false)?;
                 let back: Vec<Point> = std::iter::once(at).chain(en.c[..=ai].iter().rev().map(|q| q.0)).collect();
                 under_run(&mut run, &back);
             }
@@ -1735,7 +1808,7 @@ fn bisatin_with_ends(en: &Ends, p: &SatinParams, fabric: &crate::model::FabricPr
                 // under the rest of the second column, still to be sewn, back to X
                 let ca = centre(&a);
                 if let Some(&(at, _)) = run.last() {
-                    let (ai, _) = nearest(&ca, at)?;
+                    let (ai, _) = near_place(&ca, at, ca.len() - 1);
                     let back: Vec<Point> = std::iter::once(at).chain(ca[..=ai].iter().rev().map(|q| q.0)).collect();
                     under_run(&mut run, &back);
                 }
@@ -1769,7 +1842,7 @@ pub fn head_for_e_alone(paths: &[SubPath], p: &SatinParams, e: Point, near: Opti
     let geo = satin_geometry(paths, p)?;
     let c = centre(&geo);
     let total = c.last()?.1.s;
-    let (_, ea) = nearest(&c, e)?;
+    let (_, ea) = place(&geo, &c, e, true)?;
     if total < 2.0 * AT_END || ea.s < AT_END || ea.s > total - AT_END {
         return None;
     }
@@ -1790,7 +1863,8 @@ pub fn bisatin_from_head(paths: &[SubPath], p: &SatinParams, fabric: &crate::mod
     if total < 2.0 * AT_END {
         return None;
     }
-    let along = |q: Point| nearest(&c, q).map(|x| x.1.s);
+    // (a bisatin comes back to where it begins: S and E on one spot are on one head)
+    let along = |q: Point| place(&geo, &c, q, false).map(|x| x.1.s);
     let on_head = |a: f64| a < AT_END || a > total - AT_END;
     let (sa, ea) = (start.and_then(along), end.and_then(along));
     let x_is_start = match (sa, ea) {
@@ -1819,8 +1893,8 @@ pub fn bisatin_from_head(paths: &[SubPath], p: &SatinParams, fabric: &crate::mod
     }
     let c = centre(&geo);
     let s = start.unwrap_or(c.first()?.0);
-    let (si, _) = nearest(&c, s)?;
-    let e_on = end.and_then(|e| nearest(&c, e)).filter(|(_, a)| !on_head(a.s));
+    let (si, _) = place(&geo, &c, s, !x_is_start)?;
+    let e_on = end.and_then(|e| place(&geo, &c, e, !x_is_start)).filter(|(_, a)| !on_head(a.s));
     let en = Ends { s, end: None, geo, c, si, e_on };
     let mut run = bisatin_with_ends(&en, p, fabric)?;
     if start.is_none() && run.first().is_some_and(|q| q.1 & flags::TRAVEL != 0) {
@@ -1874,7 +1948,7 @@ pub fn layered_with_ends(paths: &[SubPath], p: &crate::model::Layered3dParams, f
         let mut wgeo = if from_start { wgeo } else { reversed(&wgeo) };
         let mut c = centre(&wgeo);
         let total = c.last()?.1.s;
-        let (_, ea) = nearest(&c, en.end?)?;
+        let (_, ea) = place(&wgeo, &c, en.end?, true)?;
         let mut run: Run = Vec::new();
         if ea.s < AT_END {
             // E where the last layer begins: under it to the other end first, and from there
@@ -1883,7 +1957,7 @@ pub fn layered_with_ends(paths: &[SubPath], p: &crate::model::Layered3dParams, f
             wgeo = reversed(&wgeo);
             c = centre(&wgeo);
         }
-        let e_on = if ea.s < AT_END || ea.s > total - AT_END { None } else { en.end.and_then(|e| nearest(&c, e)) };
+        let e_on = if ea.s < AT_END || ea.s > total - AT_END { None } else { en.end.and_then(|e| place(&wgeo, &c, e, true)) };
         let wrap = Ends { s: at, end: en.end, geo: wgeo, c, si: 0, e_on };
         cover_to_end(&mut run, &wrap, &plain, extra_pull, density)?;
         runs.truncate(k);
@@ -1911,7 +1985,7 @@ pub fn enter_from(paths: &[SubPath], p: &SatinParams, s: Point, runs: &mut [Run]
     }
     let Some(geo) = satin_geometry(paths, p) else { return };
     let c = centre(&geo);
-    let (Some((si, _)), Some((fi, _))) = (nearest(&c, s), nearest(&c, f)) else { return };
+    let (Some((si, _)), Some((fi, _))) = (place(&geo, &c, s, false), place(&geo, &c, f, false)) else { return };
     let mut way = vec![s];
     if si <= fi {
         way.extend(c[si..=fi].iter().map(|q| q.0));
@@ -1997,7 +2071,7 @@ pub fn satin_linked(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::F
     // an exit in the middle of the column (and the entry at an end): as before
     let total = c.last()?.1.s;
     if let Some(e) = exit {
-        let (_, ea) = nearest(&c, e)?;
+        let (_, ea) = place(&geo, &c, e, true)?;
         if ea.s >= AT_END && ea.s <= total - AT_END {
             return None;
         }
@@ -2833,8 +2907,9 @@ fn column_ending(run: &mut Run, geo: &SatinGeometry, p: &SatinParams, fabric: &c
     let c = centre(geo);
     if let (Some(&(at, _)), Some(&to)) = (run.last(), top.first()) {
         if at.dist(to) > 0.5 {
-            let (ai, _) = nearest(&c, at)?;
-            let (ti, _) = nearest(&c, to)?;
+            let (ti, _) = near_place(&c, to, if at_x { c.len() - 1 } else { 0 });
+            // (the underlay ends by a head: on a ring, by the one the cover begins from)
+            let (ai, _) = place(geo, &c, at, at_x)?;
             // NOVAstitch (module 0, contract rev 2319 and 2326, #471): on a column wider than CLIMB_MIN_HALF the
             // way leaves the centre CLIMB_INSET before the head and goes up to the rail almost parallel to the
             // head, inside the column, under the first rows of the satin back (before: to the head's middle,

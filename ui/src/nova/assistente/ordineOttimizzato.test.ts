@@ -5,7 +5,9 @@
 //  o.2 optimized: a move of one of Ottimizza's pieces (-vN, -rpN, -rzN) is refused «optimized», with the message
 //      «Disegno ottimizzato: per cambiare l'ordine serve De-ottimizza, che l'utente deve confermare»; the design as
 //      it was, no Undo step, no window: the model does not run De-ottimizza by itself
-//  o.3 an object put between two pieces: refused the same way
+//  o.2 also: a column Ottimizza left whole (rev 2443), its own id: moved, refused the same way
+//  o.3 an object put between two pieces (or, when no two are next to each other, a piece and the object beside it):
+//      refused the same way
 //  o.4 a place it is already in: no step, changed false, no refusal
 //  o.5 after De-ottimizza (the user's yes, optimize_order unoptimize): set_order moves the objects again
 
@@ -94,13 +96,23 @@ void (async () => {
   }
   check(!r.ok && /non farlo da solo/.test(r.reason) && /Niente è stato cambiato/.test(r.reason), "    the message says to ask the user, not to do it alone");
 
-  // o.3: an object between two pieces (the first object that is no piece, or a piece, between the first two pieces)
-  const at = order.findIndex((id, i) => i > 0 && piece(id) && piece(order[i - 1]));
+  // o.2 again, on a column Ottimizza left whole (rev 2443: alone between two trims it keeps its own id): its place is
+  // Ottimizza's as well
+  const whole = order.filter((x) => !piece(x) && opt.objects.find((o) => o.id === x)!.stitch.type === "satin");
+  check(whole.length > 0, "    12-misto optimized has a column left whole");
+  for (const id of whole) {
+    r = await call("set_order", { ids: [id], place: order.indexOf(id) === 0 ? 2 : 1 });
+    check(blocked(r) && s().doc === opt && s().past.length === steps, `o.2 the whole column ${id} moved: refused the same way (${why(r)})`);
+  }
+
+  // o.3: an object put between two others Ottimizza ordered, wherever: two pieces next to each other when there are,
+  // else a piece and the object beside it (with the whole columns two pieces may not be next to each other)
+  const both = order.findIndex((id, i) => i > 0 && piece(id) && piece(order[i - 1]));
+  const at = both > 0 ? both : order.findIndex((id, i) => i > 0 && (piece(id) || piece(order[i - 1])));
   const other = order.find((_, i) => i !== at && i !== at - 1)!;
-  if (at > 0) {
-    r = await call("set_order", { ids: [other], place: at + (order.indexOf(other) < at ? 0 : 1) });
-    check(blocked(r) && s().doc === opt && s().past.length === steps, `o.3 ${other} put between ${order[at - 1]} and ${order[at]}: refused the same way (${why(r)})`);
-  } else check(false, "o.3 12-misto optimized has two pieces next to each other");
+  check(at > 0 && !!other, "    12-misto optimized has a piece with an object beside it, and another object to move");
+  r = await call("set_order", { ids: [other], place: at + (order.indexOf(other) < at ? 0 : 1) });
+  check(blocked(r) && s().doc === opt && s().past.length === steps, `o.3 (${both > 0 ? "two pieces next to each other" : "no two pieces next to each other: a piece and the object beside it"}) ${other} put between ${order[at - 1]} and ${order[at]}: refused the same way (${why(r)})`);
 
   // o.4: where it already is
   r = await call("set_order", { ids: [order[0]], place: 1 });
