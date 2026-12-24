@@ -450,8 +450,10 @@ function splitPointer(e: ToolPointerEvent): void {
     // line: a direction begun near a cut's end moved the cut (8 px is 0.8 mm at the whole view)
     const grab = 8 / e.scale;
     const drawsKind = !cutting || e.button === 2 ? "direction" : "cut";
+    // NOVAstitch (module m, B57, rev 2498): in «Dividi e dirigi» dragging always draws a new line, even from another
+    // line's end; an end moves only when its line is chosen first (a click on the line, then the dot dragged)
     for (let i = lines.length - 1; i >= 0 && !dragging; i--)
-      if (touchable(i) && lines[i].kind === drawsKind)
+      if (touchable(i) && lines[i].kind === drawsKind && (!cutting || selected === i))
         for (const end of [0, 1] as const) if (Math.hypot(lines[i].line[end][0] - e.p[0], lines[i].line[end][1] - e.p[1]) <= grab) dragging = { index: i, end };
     if (dragging) {
       selected = dragging.index;
@@ -659,6 +661,9 @@ function splitPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
       if (b.cut && cutting) strokeLine(ctx, b.cut[0], b.cut[1], COLORS.invalid, 2.5 * px, [5 * px, 3 * px]);
     }
   ctx.setLineDash([]);
+  // NOVAstitch (module m, B57): the chosen line is seen, a white line under it
+  const chosen = selected !== null ? lines[selected] : undefined;
+  if (chosen) strokeLine(ctx, chosen.line[0], chosen.line[1], COLORS.selected, 7 * px);
   for (const l of all) {
     const made = l !== pending && isGenerated(l.line);
     const color = !ok(l) ? COLORS.invalid : made ? COLORS.generated : l.kind === "cut" ? COLORS.cut : COLORS.direction;
