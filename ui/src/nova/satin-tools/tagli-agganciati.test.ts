@@ -1,0 +1,104 @@
+// Module m, B44 (rev 2468): a cut drawn with the pointer ends where the drawn line meets the outline, not at the
+// outline's nearest point. On the tribals the saved cuts end up to 0.6 mm off the outline; moved to the nearest point,
+// one end (05-tribale-destra, cut 6, end b, in the gap between two curls) went onto the other curl's edge and a piece
+// was no column (0, B75; m's bacheca 24/12). A line that does not reach the outline keeps the nearest point.
+//
+// ta.1 the three tribals, their saved cuts drawn through the tool (the saved directions): 0 pieces blocked, the pieces of today
+// ta.2 destra cut 6, end b: where the line leaves the curl, not on the other curl
+// ta.3 a cut from outside to outside, slanted: its ends where it meets the outline
+// ta.4 a line inside the shape, not reaching the outline: the nearest points, as before
+// ta.5 an end dragged: where the line from the other end to the pointer meets the outline
+// ta.6 a T: a cut drawn from outside across a cut ends at that cut's crossing… only when nearest its end (the line
+//      past the cut to the outline: the outline)
+
+import { check, done } from "../core/testkit";
+import { useStore, emptyDoc } from "../../store";
+import type { DesignObject, StitchDocument, Vec2 } from "../../types";
+import { activateDrawingTool, toolPointer, type ToolPointerEvent } from "../core/registry";
+import { setLanguage } from "../core/i18n";
+import { installSatinTools } from "./install";
+import { planSplit, snapToOutline, type Line } from "./split";
+import { splitLines } from "./tools";
+import tribal from "./tribal.json";
+
+setLanguage("it");
+const off = installSatinTools();
+const s = () => useStore.getState();
+const fill = { type: "fill", method: "tatami", angle: 0, rowSpacing: 0.4, maxStitchLength: 3, underlay: true } as DesignObject["stitch"];
+const shapeOf = (id: string, paths: DesignObject["paths"]): DesignObject => ({ id, name: id, thread: "T1", visible: true, locked: false, paths, stitch: fill, trimAfter: false, stopAfter: false });
+const docWith = (objects: DesignObject[]): StitchDocument => ({ ...emptyDoc(), threads: [{ id: "T1", name: "Nero", color: "#060606", brand: "", code: "" }], objects });
+const ring = (pts: [number, number][]) => ({ closed: true, nodes: pts.map((p) => ({ p: p as Vec2 })) });
+let scale = 10;
+const ev = (kind: ToolPointerEvent["kind"], p: Vec2, button: 0 | 2 = 0): ToolPointerEvent => ({ kind, p, button, shift: false, alt: false, ctrl: false, scale });
+const drag = (a: Vec2, b: Vec2, button: 0 | 2 = 0) => {
+  toolPointer("m.split", ev("down", a, button));
+  toolPointer("m.split", ev("move", b, button));
+  toolPointer("m.split", ev("up", b, button));
+};
+function start(o: DesignObject): void {
+  s().setDoc(docWith([o]));
+  s().set({ selection: [], toasts: [] } as never);
+  s().select([o.id]);
+  activateDrawingTool("select");
+  s().setTool("m.split" as never);
+  activateDrawingTool("m.split");
+}
+const dist = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const near = (a: Vec2, b: Vec2, tol = 1e-6) => dist(a, b) < tol;
+const onSegment = (p: Vec2, [a, b]: Line) => {
+  const e: Vec2 = [b[0] - a[0], b[1] - a[1]];
+  const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * e[0] + (p[1] - a[1]) * e[1]) / (e[0] ** 2 + e[1] ** 2)));
+  return dist(p, [a[0] + e[0] * t, a[1] + e[1] * t]) < 1e-6;
+};
+const cuts = () => splitLines().filter((l) => l.kind === "cut").map((l) => l.line);
+
+// --- ta.1, ta.2 the tribals -----------------------------------------------------------------------------------------
+type Set = { cuts: Line[]; directions: Line[] };
+const T = tribal as unknown as Record<string, Set> & { paths: DesignObject["paths"] };
+const tri = shapeOf("tri", T.paths);
+const today: Record<string, number> = { sua: 18, sinistra: 19, destra: 16 };
+// zoomed in (100 px/mm): a press 8 px from a line's end picks that end up, and the saved lines' ends touch (T's)
+scale = 100;
+for (const w of ["sua", "sinistra", "destra"]) {
+  start(tri);
+  for (const c of T[w].cuts) drag(c[0], c[1]);
+  for (const d of T[w].directions) drag(d[0], d[1], 2);
+  const cs = cuts();
+  // the cuts as the tool takes them; the directions as saved (drawn here, 2–3 of ~85 are not made: another matter)
+  check(cs.length === T[w].cuts.length, `ta.1 ${w}: every cut drawn (${cs.length})`);
+  check(cs.every((c) => c.every((p) => near(p, snapToOutline(tri, p), 1e-6) || cs.some((k) => k !== c && onSegment(p, k)))), `ta.1 ${w}: every cut's end on the outline or on a cut (a T)`);
+  const p = planSplit(s().doc, { id: "tri", cuts: cs, directions: T[w].directions });
+  const satins = p?.doc.objects.filter((o) => o.stitch.type === "satin").length ?? 0;
+  check(!!p && p.blocked.length === 0 && satins === today[w], `ta.1 ${w}: 0 pieces blocked, ${today[w]} pieces as the saved lines give (${p?.blocked.length} blocked, ${satins})`);
+  if (w === "destra") {
+    // cut 6: the line leaves the curl at t = 0.936 (47.774, 50.200); the other curl's edge is at t = 1.104
+    const c6 = cs[6];
+    check(near(c6[1], [47.774, 50.2], 0.01) && near(c6[0], [46.092, 46.771], 0.01), `ta.2 destra cut 6: its ends where the line meets the outline (${c6.map((q) => q.map((v) => v.toFixed(3)).join(",")).join(" → ")})`);
+  }
+}
+
+// --- ta.3–ta.6 a rectangle --------------------------------------------------------------------------------------------
+scale = 10;
+const rect = shapeOf("R", [ring([[0, 0], [20, 0], [20, 10], [0, 10]])]);
+start(rect);
+drag([4, -1], [6, 11]);
+let c = cuts()[0];
+check(!!c && near(c[0], [4 + 2 / 12, 0], 1e-9) && near(c[1], [4 + 22 / 12, 10], 1e-9), "ta.3 a slanted cut from outside to outside: its ends where it meets the outline (not straight down to it)");
+start(rect);
+drag([5, 2], [5, 8]);
+c = cuts()[0];
+check(!!c && near(c[0], [5, 0], 1e-9) && near(c[1], [5, 10], 1e-9), "ta.4 a line inside, not reaching the outline: the nearest points, as before");
+start(rect);
+drag([4, -1], [6, 11]);
+drag([4 + 22 / 12, 10], [7, 11]);
+c = cuts()[0];
+check(!!c && near(c[0], [4 + 2 / 12, 0], 1e-9) && near(c[1], [4 + 2 / 12 + (7 - 4 - 2 / 12) * (10 / 11), 10], 1e-9), "ta.5 an end dragged out: where the line from the other end to the pointer meets the outline");
+// a T: from outside the bottom edge to just past a vertical cut at x = 10
+start(rect);
+drag([10, -1], [10, 11]);
+drag([3, 5], [10.3, 5]);
+c = cuts()[1];
+check(!!c && near(c[1], [10, 5], 1e-9), "ta.6 a T drawn just past a cut: it ends on the cut");
+
+off();
+done("Dividi e dirigi: i tagli dove la linea incontra il contorno (B44)");
