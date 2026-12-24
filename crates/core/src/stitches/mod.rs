@@ -64,19 +64,25 @@ fn loop_from(pts: &[Point], s: Point, e: Option<Point>) -> Vec<Point> {
         out.push(q);
     }
     let Some(e) = e else { return out };
-    // the point nearest E, along the loop just sewn
+    // the point nearest E, along the loop just sewn. NOVAstitch (module 0, board B92): where the path passes
+    // more than once at that distance, the passage with the shortest way
     let cum = crate::geom::cumulative_lengths(&out);
     let total = *cum.last().unwrap();
     let (ke, qe) = {
         let mut best = (0, out[0], f64::INFINITY);
+        let mut way = f64::INFINITY;
         for i in 0..out.len() - 1 {
             let (a, b) = (out[i], out[i + 1]);
             let ab = b - a;
             let l2 = ab.length_sq();
             let t = if l2 > 1e-18 { ((e - a).dot(ab) / l2).clamp(0.0, 1.0) } else { 0.0 };
             let p = a + ab * t;
-            if p.dist(e) < best.2 {
-                best = (i, p, p.dist(e));
+            let at = cum[i] + a.dist(p);
+            let w = at.min(total - at);
+            let d = p.dist(e);
+            if d < best.2 - 1e-6 || (d <= best.2 + 1e-6 && w < way - 1e-6) {
+                best = (i, p, d);
+                way = w;
             }
         }
         (best.0, best.1)
@@ -879,6 +885,20 @@ mod tests {
             }
         }
         assert!(bad.is_empty(), "{}", bad.join("\n"));
+    }
+
+    // NOVAstitch (module 0, board B92): a closed path that passes twice over a stretch, E there: over what is
+    // sewn to E by the shortest of the ways, whichever passage it is on (40 mm instead of 20)
+    #[test]
+    fn a_closed_path_over_itself_goes_the_shortest_way_to_e() {
+        let f = Fabric::Cotton.profile();
+        // a stem of 20 mm out and back, and a triangle at its end, S on the triangle, the stem 10 mm behind it
+        let c = [pt(0.0, 0.0), pt(20.0, 0.0), pt(20.0, 10.0), pt(50.0, 0.0), pt(20.0, 0.0)];
+        let st = StitchParams::Running(RunningParams::default());
+        let run = |e: Option<[f64; 2]>| sewn(&generate(&obj(vec![SubPath::polyline(&c, true)], st.clone(), Some([20.0, 10.0]), e), &f));
+        let (round, _, _, _) = run(None);
+        let (len, max, _, q) = run(Some([10.0, 0.0]));
+        assert!((len - round - 20.0).abs() < 0.1 && max < 2.6 && q.dist(pt(10.0, 0.0)) < 1e-6, "{:.1} mm after the round, longest {max:.1}, ends {q:?}", len - round);
     }
 
     // NOVAstitch (module 0, board B92): a satin column that ends on its own middle, with S or E on that head:
