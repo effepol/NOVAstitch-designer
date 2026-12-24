@@ -1959,15 +1959,18 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   // the walks' graph of a pricing (module s): the tree, the paths and the pairing depend only on which moves are priced
   // late, and the rounds often price the same ones again; kept, and only the Euler walks are drawn anew
   type Walked = { used: Edge[]; S: number; E: number };
-  const graphs = new Map<string, Walked & { swapped: () => Walked | null }>();
-  const solve = (LATE: Set<string>): ReturnType<typeof walks> & { swapped: () => Walked | null } => {
+  const graphs = new Map<string, Walked>();
+  const solve = (LATE: Set<string>): { s: ReturnType<typeof walks>; swapped?: () => Walked | null } => {
     const tS = Date.now();
     const lateKey = [...LATE].sort().join(" ") + "|" + [...SEEN].map(([k, v]) => `${k}=${v.toFixed(2)}`).sort().join(" ");
     const known = graphs.get(lateKey);
-    const g = known ?? solveGraph(LATE, tS);
-    if (!known) graphs.set(lateKey, g);
-    else timing.reused = (timing.reused ?? 0) + 1;
-    return { ...walks(g.used, g.S, g.E, LATE), swapped: g.swapped };
+    if (known) {
+      timing.reused = (timing.reused ?? 0) + 1;
+      return { s: walks(known.used, known.S, known.E, LATE) };
+    }
+    const { swapped, ...g } = solveGraph(LATE, tS);
+    graphs.set(lateKey, g);
+    return { s: walks(g.used, g.S, g.E, LATE), swapped };
   };
   const solveGraph = (LATE: Set<string>, tS: number) => {
     const conns = priced(LATE);
@@ -2720,19 +2723,20 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   // sewing in one walk is not penalized in the walks after); a pricing seen before ends the rounds (they would repeat)
   // a pricing seen before is solved again all the same (the walks are drawn anew); the rounds end after STALL rounds
   // with no better walk
-  const all: Round[] = [], tops: { s: ReturnType<typeof solve>; late: Set<string> }[] = [];
+  const all: Round[] = [], tops: { swapped: () => Walked | null; late: Set<string> }[] = [];
   let rounds = 0, still = 0;
   // for s (velocità): per round, the try its walk came from and its criterion; where the best was found
   const roundsLog: { round: number; try: number; key: number[]; best: boolean }[] = [];
   const lastLate = new Map<string, number>(), MEM = p.memory ?? 1, STALL = p.stall ?? STALL_BASE;
   const overEver = new Set<string>();
   for (let r = 0; r < (p.rounds ?? ROUNDS_BASE); r++) {
-    const s = solve(LATE);
+    const { s, swapped } = solve(LATE);
     all.push(s);
     rounds++;
     const isBest = !best || better(s, best);
     roundsLog.push({ round: r + 1, try: s.bestTry, key: key(s).map((x) => Math.round(x * 100) / 100), best: isBest });
-    if (isBest) tops.push({ s, late: new Set(LATE) });
+    // (all the moves and ways of a pricing are kept with it: only for the last ones, or a big design runs out of memory)
+    if (isBest && tops.push({ swapped: swapped ?? solveGraph(LATE, Date.now()).swapped, late: new Set(LATE) }) > SWAPPED) tops.shift();
     if (isBest) (best = s), (still = 0), (timing.bestRound = r + 1), (timing.bestTry = s.bestTry), (timing.entryLost = (s as { lostEntry?: Set<string> }).lostEntry?.size ?? 0);
     else if (++still >= STALL) break;
     p.roundsDone?.(Math.max((r + 1) / (p.rounds ?? ROUNDS_BASE), still / STALL));
@@ -2756,8 +2760,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   // board B75, B86, B88: the joins' trims changed on the last of the rounds that were the best, and walked. After the
   // rounds, never in them: changed at every round they led the search elsewhere (monocolore-10: 15 trims → 16) and
   // took as long again. So what the rounds found is never lost, and the better one is kept
-  for (const { s, late } of tops.slice(-SWAPPED)) {
-    const tW = Date.now(), g = s.swapped();
+  for (const { swapped, late } of tops) {
+    const tW = Date.now(), g = swapped();
     timing.swap = (timing.swap ?? 0) + Date.now() - tW;
     if (!g) continue;
     const w = walks(g.used, g.S, g.E, late);
