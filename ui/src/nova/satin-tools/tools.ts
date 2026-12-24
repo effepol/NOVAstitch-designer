@@ -942,6 +942,9 @@ function guidesPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
   const px = 1 / info.scale;
   const sat = plainSatin();
   const guides = guidesOf(sat ?? undefined);
+  // NOVAstitch (module m, B59): the chosen guide is seen as the chosen line of «Dividi e dirigi», a white line under it
+  const chosen = sat && guideSel?.id === sat.id ? guides[guideSel.index] : undefined;
+  if (chosen) strokeLine(ctx, chosen[0], chosen[1], COLORS.selected, 7 * px);
   for (const g of guides) {
     const made = isGenerated(g as Line);
     strokeLine(ctx, g[0], g[1], made ? COLORS.generated : COLORS.direction, 2.5 * px, made ? [6 * px, 4 * px] : []);
