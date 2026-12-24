@@ -445,9 +445,12 @@ function splitPointer(e: ToolPointerEvent): void {
   if (e.kind === "down") {
     if (!o) return toast("m.split.selectShape", "error");
     // pressing on an end of a line already drawn picks it up (and selects the line)
+    // NOVAstitch (module m, 0's finding on build .4): the right button (a direction) takes a cut's end only when that
+    // cut is chosen; otherwise a direction begun near a cut's end moved the cut (8 px is 0.8 mm at the whole view)
     const grab = 8 / e.scale;
     for (let i = lines.length - 1; i >= 0 && !dragging; i--)
-      if (touchable(i)) for (const end of [0, 1] as const) if (Math.hypot(lines[i].line[end][0] - e.p[0], lines[i].line[end][1] - e.p[1]) <= grab) dragging = { index: i, end };
+      if (touchable(i) && !(e.button === 2 && lines[i].kind === "cut" && selected !== i))
+        for (const end of [0, 1] as const) if (Math.hypot(lines[i].line[end][0] - e.p[0], lines[i].line[end][1] - e.p[1]) <= grab) dragging = { index: i, end };
     if (dragging) {
       selected = dragging.index;
       return;
@@ -518,7 +521,9 @@ function splitPointer(e: ToolPointerEvent): void {
   if (e.kind !== "up") return;
   const [a, b] = pending.line;
   // a click without a drag adds no line: on a line it selects it, elsewhere it leaves the selection
-  const drawn = Math.hypot(b[0] - a[0], b[1] - a[1]) * e.scale >= 4;
+  // NOVAstitch (module m, 0's finding on build .4): for a cut, how far the pointer moved; its ends snapped to the
+  // outline are apart even for a click (a click on a cut inside the shape made a cut from the outline to it)
+  const drawn = (pending.raw && pending.kind === "cut" ? Math.hypot(e.p[0] - pending.raw[0], e.p[1] - pending.raw[1]) : Math.hypot(b[0] - a[0], b[1] - a[1])) * e.scale >= 4;
   // NOVAstitch (rev 2208 d): a direction with an end more than 2 mm from every edge is not made
   const far = drawn && pending.kind === "direction" && (pendingFar || tooFar(e.p, b));
   if (far) toast("core.directions.far", "error");
