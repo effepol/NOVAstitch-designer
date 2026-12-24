@@ -109,13 +109,13 @@ scale = 10;
 start(rect);
 drag([10, -1], [10, 11]);
 const cutBefore = cuts()[0];
-drag([10.3, 0.4], [15, 5], 2);
+drag([10.3, 0.4], [14, 10], 2);
 check(JSON.stringify(cuts()[0]) === JSON.stringify(cutBefore) && splitLines().filter((l) => l.kind === "direction").length === 1, "ta.7 a direction from near a cut's end: the cut stays, the direction is made");
 // with the cut chosen first (a click on it), the right button takes its end, as before
 toolPointer("m.split", ev("down", [10, 5]));
 toolPointer("m.split", ev("up", [10, 5]));
 drag([10, 10], [12, 10], 2);
-check(!near(cuts()[0][1], cutBefore[1]), "ta.7 …the cut chosen: the right button moves its end, as before");
+check(cuts().length === 1 && !near(cuts()[0][1], cutBefore[1]), "ta.7 …the cut chosen: the right button moves its end, as before");
 // the left button takes a cut's end as before
 start(rect);
 drag([10, -1], [10, 11]);
