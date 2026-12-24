@@ -1956,15 +1956,22 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   const rnd = () => (rs = (rs * 1103515245 + 12345) % 2147483648) / 2147483648;
   // the walks' graph of a pricing (module s): the tree, the paths and the pairing depend only on which moves are priced
   // late, and the rounds often price the same ones again; kept, and only the Euler walks are drawn anew
-  const graphs = new Map<string, { used: Edge[]; S: number; E: number }>();
-  const solve = (LATE: Set<string>) => {
+  type Walked = { used: Edge[]; S: number; E: number };
+  const graphs = new Map<string, Walked & { asJoined: Walked | null }>();
+  const solve = (LATE: Set<string>): ReturnType<typeof walks> => {
     const tS = Date.now();
     const lateKey = [...LATE].sort().join(" ") + "|" + [...SEEN].map(([k, v]) => `${k}=${v.toFixed(2)}`).sort().join(" ");
     const known = graphs.get(lateKey);
-    const { used, S: S0, E: E0 } = known ?? solveGraph(LATE, tS);
-    if (!known) graphs.set(lateKey, { used, S: S0, E: E0 });
+    const g = known ?? solveGraph(LATE, tS);
+    if (!known) graphs.set(lateKey, g);
     else timing.reused = (timing.reused ?? 0) + 1;
-    return walks(used, S0, E0, LATE);
+    const a = walks(g.used, g.S, g.E, LATE);
+    if (!g.asJoined) return a;
+    // the joins were changed on what the moves are priced; the walk's own judgement (its real lines, what it sews sparse)
+    // may say otherwise: the graph with the joins as they were is walked too, and the better one is this round's
+    // (t01-satin-linea-singola: a change that cost less put 22 mm of a walk under a sparse column)
+    const b = walks(g.asJoined.used, g.asJoined.S, g.asJoined.E, LATE);
+    return better(b, a) ? b : a;
   };
   const solveGraph = (LATE: Set<string>, tS: number) => {
     const conns = priced(LATE);
@@ -2073,6 +2080,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       return { odd, M, cost: M.reduce((t, [a, b]) => t + (b >= n ? 0 : walksFrom(odd[a]).dist[odd[b]]), 0) };
     };
     let got = paired(used);
+    const got0 = got, used0 = [...used];
     // board B73, B75: the joins take the shortest trim between two groups of pieces, without knowing what the pairing then
     // costs: a trim to a piece the others already meet (11-griglia-tatami, B to the fill 5,3 mm, before F to G 9,5) leaves
     // it odd, and the moves in sight beside it are walked twice. So a join's trim is changed for another across the same
@@ -2134,15 +2142,18 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         timing.joinChanged = (timing.joinChanged ?? 0) + 1;
       }
     }
-    const { odd, M } = got, n = odd.length;
-    const ends: number[] = [];
-    for (const [a, b] of M) { if (b >= n) ends.push(a); else append(used, back(walksFrom(odd[a]).by, odd[b])); }
+    const finish = (used: Edge[], { odd, M }: ReturnType<typeof paired>): Walked => {
+      const n = odd.length, ends: number[] = [];
+      for (const [a, b] of M) { if (b >= n) ends.push(a); else append(used, back(walksFrom(odd[a]).by, odd[b])); }
+      let S = odd.length ? odd[ends[0]] : segs[0].u, Eend = odd.length ? odd[ends[1]] : segs[0].u;
+      if (sFix !== null && eFix !== null) (S = sFix), (Eend = eFix);
+      else if (sFix !== null) (S = sFix), (Eend = odd[ends[0]]);
+      else if (eFix !== null) (S = odd.length ? odd[ends[0]] : eFix), (Eend = eFix);
+      return { used, S, E: Eend };
+    };
+    const out = { ...finish(used, got), asJoined: got === got0 ? null : finish(used0, got0) };
     timing.match = (timing.match ?? 0) + Date.now() - tP;
-    let S = odd.length ? odd[ends[0]] : segs[0].u, Eend = odd.length ? odd[ends[1]] : segs[0].u;
-    if (sFix !== null && eFix !== null) (S = sFix), (Eend = eFix);
-    else if (sFix !== null) (S = sFix), (Eend = odd[ends[0]]);
-    else if (eFix !== null) (S = odd.length ? odd[ends[0]] : eFix), (Eend = eFix);
-    return { used, S, E: Eend };
+    return out;
   };
   /** The Euler walks on a pricing's graph, the best by its own judgement. */
   // rev 2221: the visits beyond `passes`, summed over the columns. A visit: sewn pieces of one column one after the
