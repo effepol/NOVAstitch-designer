@@ -402,9 +402,9 @@ function ringNear(q: Vec2, rings: Vec2[][]): { d: number; p: Vec2; n: Vec2 } {
     }
   return best;
 }
-/** Where a fill is entered from q (or left toward q): q itself if it lies FILL_SE inside, else FILL_SE inside its nearest side. */
 /** From q to the border of a fill (0 inside): what «Cucitura dritta fino a» counts (rev 2440, 2465). */
 const toBorder = (q: Vec2, rings: Vec2[][]) => (insideRings(q, rings) ? 0 : ringNear(q, rings).d);
+/** Where a fill is entered from q (or left toward q): q itself if it lies FILL_SE inside, else FILL_SE inside its nearest side. */
 function entryOf(q: Vec2, rings: Vec2[][], depth = FILL_SE): Vec2 {
   const r = ringNear(q, rings);
   if (insideRings(q, rings) && r.d >= depth) return q;
