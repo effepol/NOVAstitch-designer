@@ -1,3 +1,4 @@
+// @ts-nocheck: node APIs the interface has no types for
 // NOVAstitch (module 0, contract B85): the build's download of the varieties' catalogues (scripts/catalogue/fetch.mjs).
 // c.1 the right files are written, whole; c.2 files already there are not downloaded again; c.3 a file that is not the one
 // expected is refused and not written; c.4 a missing release stops the build; c.5 the list in the repository is well formed.
