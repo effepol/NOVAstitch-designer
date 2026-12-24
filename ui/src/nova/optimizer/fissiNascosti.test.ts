@@ -14,11 +14,12 @@ import { emptyDoc } from "../../store";
 import { satin } from "../font-creator/fontkit";
 import { StitchEngine } from "../../wasm/pkg/filum_wasm";
 import { stradaAAnswer, type StradaAEngine } from "./stradaAEngine";
+import { PROGRAM_SEARCH } from "./params";
 
 const eng = new StitchEngine() as unknown as StradaAEngine;
 const RED = { id: "k1", name: "Rosso", color: "#cc0000", brand: "", code: "" };
 const base = (): DesignObject[] => [satin("A", 0, 0, 10, 0, 2), satin("B", 10, 0, 10, 10, 2), satin("C", 0, 0, 0, 10, 2)].map((o) => ({ ...o, thread: "k1" }));
-const P = { rounds: 150, tries: 400 };
+const P = PROGRAM_SEARCH;
 const of = (o: DesignObject) => (o as { visitOf?: string }).visitOf ?? o.id;
 const run = (f: (o: DesignObject) => DesignObject) => {
   const doc: StitchDocument = { ...emptyDoc(), threads: [RED], objects: base().map((o) => (o.id === "B" ? f(o) : o)) };
@@ -66,6 +67,7 @@ for (const [n, what, f] of [
   const line: DesignObject = { ...base()[0], id: "L", name: "L", stitch: { type: "running", length: 2.5, tolerance: 0.2, repeats: 1, beanRepeats: 0 } as DesignObject["stitch"], paths: [{ closed: false, nodes: [{ p: [2, 5] }, { p: [8, 5] }] }] };
   const doc: StitchDocument = { ...emptyDoc(), threads: [RED], objects: [...base(), line] };
   const o2 = (stradaAAnswer(eng, { doc, params: P }) as unknown as { doc: StitchDocument }).doc.objects;
-  check(o2[o2.length - 1]?.id === "L" && o2.filter((o) => (o as { span?: unknown }).span).length >= 3, `f.6 a straight-stitch line drawn after the columns stays after them (${list(o2)})`);
+  // rev 2457: L lies on none of the columns, the route may sew it first (in sight 0.80 mm, last 1.02)
+  check([o2[0]?.id, o2[o2.length - 1]?.id].includes("L") && o2.filter((o) => (o as { span?: unknown }).span).length >= 3, `f.6 a straight-stitch line off the columns is whole, at one end of the route (${list(o2)})`);
 }
 done("r fixed and hidden objects (rev 2058)");

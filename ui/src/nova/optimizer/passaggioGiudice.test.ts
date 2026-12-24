@@ -14,6 +14,7 @@ import "../font-creator/fontkit";
 import { StitchEngine } from "../../wasm/pkg/filum_wasm";
 import { stradaAAnswer, type StradaAEngine } from "./stradaAEngine";
 import { passageLength, passageStitch } from "./postman";
+import { PROGRAM_SEARCH } from "./params";
 
 const eng = new StitchEngine() as unknown as StradaAEngine;
 const K = { id: "k", name: "Nero", color: "#000000", brand: "", code: "" };
@@ -42,7 +43,7 @@ const run = (extra: object) => ({ ...(defaultStitch("running") as object), ...ex
   const X = obj("X", defaultStitch("satin") as DesignObject["stitch"], [[34, 24], [34, 31]], false);
   const L = obj("L", run({ length: 1.8 }), [[16, 45], [40, 45]], false);
   const d0: StitchDocument = { ...emptyDoc(), threads: [K], objects: [F1, X, L] };
-  const out = (stradaAAnswer(eng, { doc: d0, params: { rounds: 150, tries: 400 } }) as unknown as { doc: StitchDocument }).doc;
+  const out = (stradaAAnswer(eng, { doc: d0, params: PROGRAM_SEARCH }) as unknown as { doc: StitchDocument }).doc;
   const rp = out.objects.filter((o) => /-rp\d+$/.test(o.id));
   const len = passageLength(d0.objects);
   check(len === 1.8 && rp.length > 0 && rp.every((o) => o.stitch.type === "running" && o.stitch.length === len),

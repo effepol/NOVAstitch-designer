@@ -15,10 +15,11 @@ import "../font-creator/fontkit";
 import { StitchEngine } from "../../wasm/pkg/filum_wasm";
 import { planWith, stradaAAnswer, type StradaAEngine } from "./stradaAEngine";
 import { deoptimizeDesign } from "./deoptimize";
+import { PROGRAM_SEARCH } from "./params";
 
 const eng = new StitchEngine() as unknown as StradaAEngine;
 const K = { id: "k", name: "Nero", color: "#000000", brand: "", code: "" };
-const P = { rounds: 150, tries: 400 };
+const P = PROGRAM_SEARCH;
 type SE = DesignObject & { start?: Vec2; end?: Vec2 };
 const fill = (id: string, pts: number[][], extra: object = {}): SE =>
   ({ id, name: id, thread: "k", visible: true, locked: false, trimAfter: false, stopAfter: false, stitch: defaultStitch("fill"),
