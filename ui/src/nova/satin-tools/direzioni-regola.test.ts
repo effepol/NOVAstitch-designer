@@ -83,13 +83,14 @@ const sat = () => doc().objects.find((o) => o.id === "S")!;
 drag("m.directions", [10, 27], [10, 33]);
 check(guidesOf(sat()).length === 1 && selectedGuide() === null, `dr.2 a guide drawn; it is not chosen (${JSON.stringify(selectedGuide())})`);
 const g0: Guide = guidesOf(sat())[0];
-drag("m.directions", g0[1], [13, 33]); // from its end, not chosen: a new guide
+drag("m.directions", g0[1], [13, 28]); // from its end, not chosen: a new guide across
 check(guidesOf(sat()).length === 2 && same(guidesOf(sat())[0], g0), `dr.2 a drag from a guide's end, not chosen: a new guide, the other stays (${guidesOf(sat()).length})`);
-drag("m.directions", [10, 30], [12, 30.5]); // from its middle, not chosen: a new guide
+drag("m.directions", [10, 29.6], [11, 33]); // from its middle, not chosen: a new guide across
 check(guidesOf(sat()).length === 3 && same(guidesOf(sat())[0], g0), `dr.2 a drag from a guide's middle, not chosen: a new guide, the other stays (${guidesOf(sat()).length})`);
 const n2 = guidesOf(sat()).length;
-click("m.directions", [10, 29]);
+click("m.directions", [10, 30], { scale: 40 }); // on guide 0 only (the others start at its ends, 0.5 mm away here)
 check(same(selectedGuide(), { id: "S", index: 0 }) && guidesOf(sat()).length === n2, `dr.2 a click on a guide chooses it, no new guide (${JSON.stringify(selectedGuide())})`);
+// guide 1 begins where guide 0 ends: the chosen one, 0, is the one taken (B57 point 2)
 drag("m.directions", g0[1], [g0[1][0] + 2, g0[1][1] + 1]);
 check(guidesOf(sat()).length === n2 && near(guidesOf(sat())[0][1], [g0[1][0] + 2, g0[1][1]]), "dr.2 the chosen guide's end turns it, on the edge, as before");
 const m0 = guidesOf(sat())[0];
@@ -102,8 +103,8 @@ click("m.directions", guidesOf(sat())[n2][0], { alt: true });
 check(guidesOf(sat()).length === n2, "dr.2 Alt-click deletes a guide, chosen or not, as before");
 
 // --- dr.3 the short lines ----------------------------------------------------------------------------------------------
-// a narrow neck: two rectangles 10 wide joined by a strip 0.4 mm high; a direction across the strip, drawn 1 mm long
-// slanting, has both its ends nearest the same point of the edge
+// a narrow neck: two rectangles 10 wide joined by a strip 0.4 mm high; at 100 px/mm a direction drawn 0.14 mm across
+// the strip's lower half (14 px of pointer) has both its ends nearest the same point of the lower edge (0.01 mm apart)
 const N = fillOf("N", [[0, 0], [10, 0], [10, 4.8], [20, 4.8], [20, 0], [30, 0], [30, 10], [20, 10], [20, 5.2], [10, 5.2], [10, 10], [0, 10]]);
 start([N]);
 s().select(["N"]);
@@ -111,14 +112,14 @@ activateDrawingTool("select");
 s().setTool("m.split" as never);
 activateDrawingTool("m.split");
 s().set({ toasts: [] } as never);
-drag("m.split", [15, 4.81], [15.9, 4.82], { button: 2 });
+drag("m.split", [15, 4.85], [15.01, 4.99], { button: 2, scale: 100 });
 check(dirs().length === 0 && toasts().includes(t("m.split.tooShort.direction")), `dr.3 a direction too short: not made, the notice (${toasts().join(" | ")})`);
 s().set({ toasts: [] } as never);
-drag("m.split", [15, 4.81], [15.9, 4.82]);
+drag("m.split", [15, 4.85], [15.01, 4.99], { scale: 100 });
 check(splitLines().length === 0 && toasts().includes(t("m.split.tooShort.cut")), `dr.3 a cut too short: not made, the notice (${toasts().join(" | ")})`);
 s().set({ toasts: [] } as never);
-click("m.split", [5, 5], { button: 2 });
-click("m.split", [5, 5]);
+click("m.split", [15, 4.9], { button: 2, scale: 100 });
+click("m.split", [15, 4.9], { scale: 100 });
 check(splitLines().length === 0 && toasts().length === 0, `dr.3 a click without a drag: no notice (${toasts().join(" | ")})`);
 check(!!itTexts["m.split.tooShort.direction" as keyof typeof itTexts] && !!enTexts["m.split.tooShort.cut" as keyof typeof enTexts], "dr.3 the notices in both languages");
 
