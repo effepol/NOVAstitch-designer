@@ -451,9 +451,10 @@ function splitPointer(e: ToolPointerEvent): void {
     const grab = 8 / e.scale;
     const drawsKind = !cutting || e.button === 2 ? "direction" : "cut";
     // NOVAstitch (module m, B57, rev 2498): in «Dividi e dirigi» dragging always draws a new line, even from another
-    // line's end; an end moves only when its line is chosen first (a click on the line, then the dot dragged)
+    // line's end; an end moves only when its line is chosen first (a click on the line, then the dot dragged).
+    // The same in «Direzioni» (B58, rev 2499)
     for (let i = lines.length - 1; i >= 0 && !dragging; i--)
-      if (touchable(i) && lines[i].kind === drawsKind && (!cutting || selected === i))
+      if (touchable(i) && lines[i].kind === drawsKind && selected === i)
         for (const end of [0, 1] as const) if (Math.hypot(lines[i].line[end][0] - e.p[0], lines[i].line[end][1] - e.p[1]) <= grab) dragging = { index: i, end };
     if (dragging) {
       selected = dragging.index;
@@ -525,9 +526,14 @@ function splitPointer(e: ToolPointerEvent): void {
   if (e.kind !== "up") return;
   const [a, b] = pending.line;
   // a click without a drag adds no line: on a line it selects it, elsewhere it leaves the selection
-  // NOVAstitch (module m, 0's finding on build .4): for a cut, how far the pointer moved; its ends snapped to the
-  // outline are apart even for a click (a click on a cut inside the shape made a cut from the outline to it)
-  const drawn = (pending.raw && pending.kind === "cut" ? Math.hypot(e.p[0] - pending.raw[0], e.p[1] - pending.raw[1]) : Math.hypot(b[0] - a[0], b[1] - a[1])) * e.scale >= 4;
+  // NOVAstitch (module m, 0's finding on build .4): a click is how far the pointer moved, not how far apart the ends
+  // went (a cut's ends snapped to the outline are apart even for a click)
+  const moved = (pending.raw ? Math.hypot(e.p[0] - pending.raw[0], e.p[1] - pending.raw[1]) : Math.hypot(b[0] - a[0], b[1] - a[1])) * e.scale >= 4;
+  // NOVAstitch (module m, B58, rev 2499): dragged, but its two ends went to (nearly) the same point: too short, the
+  // notice in the status line; a click without a drag says nothing
+  const long = Math.hypot(b[0] - a[0], b[1] - a[1]) * e.scale >= 4;
+  if (moved && !long) toast(pending.kind === "cut" ? "m.split.tooShort.cut" : "m.split.tooShort.direction");
+  const drawn = moved && long;
   // NOVAstitch (rev 2208 d): a direction with an end more than 2 mm from every edge is not made
   const far = drawn && pending.kind === "direction" && (pendingFar || tooFar(e.p, b));
   if (far) toast("core.directions.far", "error");
@@ -697,7 +703,7 @@ function splitPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
 // Canc/Del as «Dividi e dirigi». On any other object only Filum's message: the guides are for satins.
 
 type GuideDrag =
-  | { kind: "draw"; id: string; a: Vec2; b: Vec2; shift: boolean }
+  | { kind: "draw"; id: string; a: Vec2; b: Vec2; shift: boolean; pick?: number }
   | { kind: "end"; id: string; index: number; end: 0 | 1; moved: boolean; before: Guide[]; far?: boolean }
   | { kind: "move"; id: string; index: number; start: Vec2; orig: Guide; moved: boolean; before: Guide[] };
 let guideDrag: GuideDrag | null = null;
@@ -766,7 +772,10 @@ function guidesPointer(e: ToolPointerEvent): void {
   if (e.kind === "down") {
     const sat = plainSatin();
     if (sat) {
-      const hit = guideHit(guidesOf(sat), e.p, grab);
+      // NOVAstitch (module m, B57 point 2, B58): where guides meet, the chosen one is taken first
+      const sel = guideSel?.id === sat.id ? guidesOf(sat)[guideSel.index] : undefined;
+      const selHit = sel ? guideHit([sel], e.p, grab) : null;
+      const hit = selHit ? { ...selHit, index: guideSel!.index } : guideHit(guidesOf(sat), e.p, grab);
       // a line of a corner's type is not to move: «Rendi modificabile» first
       if (hit && isGenerated(guidesOf(sat)[hit.index] as Line)) return toast("m.corners.generated");
       if (hit) {
@@ -776,7 +785,15 @@ function guidesPointer(e: ToolPointerEvent): void {
           guideSel = null;
           return;
         }
-        guideSel = { id: sat.id, index: hit.index };
+      }
+      // NOVAstitch (module m, B58, rev 2499): a guide not chosen is not taken: a drag from it draws a new guide, a
+      // click on it chooses it; the chosen one's end turns it and its middle moves it, as before
+      const chosen = hit && guideSel?.id === sat.id && guideSel.index === hit.index;
+      if (hit && !chosen) {
+        guideDrag = { kind: "draw", id: sat.id, a: e.p, b: e.p, shift: e.shift, pick: hit.index };
+        return;
+      }
+      if (hit) {
         s.checkpoint();
         const before = guidesOf(sat);
         guideDrag = hit.end === null ? { kind: "move", id: sat.id, index: hit.index, start: e.p, orig: before[hit.index], moved: false, before } : { kind: "end", id: sat.id, index: hit.index, end: hit.end, moved: false, before };
@@ -808,12 +825,18 @@ function guidesPointer(e: ToolPointerEvent): void {
     if (!o) return;
     // a click: a guide across the column there, from edge to edge; a drag: the line drawn, its ends on the edges
     const click = Math.hypot(d.b[0] - d.a[0], d.b[1] - d.a[1]) * e.scale < 6;
+    // a click on a guide chooses it (B58)
+    if (click && d.pick !== undefined) {
+      guideSel = { id: o.id, index: d.pick };
+      return;
+    }
     // NOVAstitch (rev 2208 d): a guide drawn with an end more than 2 mm from the edges is not made
     if (!click && !d.shift && edges && (tooFar(d.a, snapToEdges(edges, d.a).p) || tooFar(d.b, snapToEdges(edges, d.b).p))) return toast("core.directions.far", "error");
     const g = click ? acrossOnEdges(o, d.a) : drawnGuide(o, d.a, d.b, d.shift);
     if (!g || !edges || !guideOnEdges(edges, g)) return toast("m.directions.outside", "error");
     setGuides(o.id, [...guidesOf(o), g]);
-    guideSel = { id: o.id, index: guidesOf(o).length };
+    // the guide just drawn is not chosen (B57 point 1, B58)
+    guideSel = null;
     return;
   }
   const guides = guidesOf(o);

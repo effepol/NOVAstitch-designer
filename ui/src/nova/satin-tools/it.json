@@ -49,8 +49,8 @@
   "m.tool.directions": "Direzioni: sul satin, clic o trascinamento di traverso per una guida (Maiusc: passi di 15°), trascina i capi per girarla, Alt-clic la cancella; su un gruppo «Dividi e dirigi» le sue linee di direzione. Un clic su una linea la seleziona, Canc la cancella",
   "m.directions.forSatin": "Le guide di direzione sono per le colonne satin",
   "m.hint.directions.select": "Direzioni · seleziona un satin o un gruppo «Dividi e dirigi»",
-  "m.hint.directions.satin": "Direzioni · clic o trascina di traverso per una guida · Maiusc: 15° · Alt-clic la cancella · Canc cancella quella selezionata",
-  "m.hint.directions.group": "Direzioni · trascina una linea di direzione (rossa); i tagli restano fermi · clic su una linea la seleziona, Canc la cancella · Backspace toglie l'ultima",
+  "m.hint.directions.satin": "Direzioni · clic o trascina di traverso per una guida · per spostarla: clic sulla guida, poi trascina il pallino o il mezzo · Maiusc: 15° · Alt-clic la cancella · Canc cancella quella selezionata",
+  "m.hint.directions.group": "Direzioni · trascina una linea di direzione (rossa); i tagli restano fermi · per spostare una fine: clic sulla linea, poi trascina il pallino · Canc cancella quella selezionata · Backspace toglie l'ultima",
   "m.directions.outside": "Le linee di direzione vanno da un bordo all'altro della sagoma, con i vertici sul contorno, senza uscirne: questa linea non è stata creata o spostata.",
   "m.corners.free": "Rendi modificabile",
   "m.corners.free.title": "Rendi modificabile: le linee dell'angolo scelto (o di tutti gli angoli) diventano linee normali, da spostare a mano; i punti restano uguali. I pulsanti «su tutti» non le toccano più",
@@ -129,5 +129,7 @@
   "m.split.changed": "La forma è cambiata mentre la dividevo: non ho applicato niente. Se la forma c'è ancora, le sue linee sono lì: premi Invio per riprovare.",
   "m.split.failed": "«Dividi e dirigi» non è riuscito: {reason}. La forma è com'era.",
   "m.split.notInFile": "«Dividi e dirigi» non ha ancora finito su «{name}»: nel file la forma è intera, non divisa.",
-  "m.split.workerStopped": "il calcolo si è fermato"
+  "m.split.workerStopped": "il calcolo si è fermato",
+  "m.split.tooShort.direction": "Direzione troppo corta: non è fatta",
+  "m.split.tooShort.cut": "Taglio troppo corto: non è fatto"
 }
