@@ -48,7 +48,7 @@ async function main() {
   setVarietyList(baseVarieties());
   await followMine();
   await (await presetFolder()).installAll([
-    { preset: variety(1, "Squame", { type: "fill", offsetPattern: [0, 0.25, 0.5] }, { names: { en: "Scales" }, family: "animal" }) },
+    { preset: variety(1, "Ventaglio", { type: "fill", offsetPattern: [0, 0.25, 0.5] }, { names: { en: "Fans" }, family: "animal" }) },
     { preset: variety(2, "Senza famiglia", { type: "fill", offsetPattern: [0, 0.1] }, { family: "com.example.boh" }) },
   ]);
   check(myPresets("variety").length === 2, "two varieties of the person's, from the Variety Creator");
@@ -68,15 +68,15 @@ async function main() {
   check(all.families.length === 11 && all.families[0].id === "plain" && all.families[0].name === "Lisci", "list_varieties: the eleven families, id and name");
   check(all.tatami.find((v: any) => v.id === "normale")?.family === "plain" && all.tatami.find((v: any) => v.id === "carve:diamonds")?.family === "geometric", "  the program's and the carvings have their family");
   const sq = all.tatami.find((v: any) => v.id === "preset:3f0c2a4e-0000-4000-8000-000000000001");
-  check(sq?.family === "animal" && sq.user === true && sq.name === "Squame", "  a Variety Creator one: id «preset:…», its family, user");
+  check(sq?.family === "animal" && sq.user === true && sq.name === "Ventaglio", "  a Variety Creator one: id «preset:…», its family, user");
   check(all.tatami.find((v: any) => v.name === "Senza famiglia")?.family === null, "  an unknown family: null (only among all)");
   check(!ids(all.satin).some((id: string) => id.startsWith("carve:") || id.startsWith("preset:")), "  satin: no carvings, not the tatami presets");
 
   const geo = result(await call("list_varieties", { family: "geometric", kind: "tatami" }))!;
   check(geo.tatami.length > 0 && geo.tatami.every((v: any) => v.family === "geometric") && geo.satin === undefined, "by family and kind: only those");
-  const found = result(await call("list_varieties", { search: "scales" }))!;
-  check(ids(found.tatami).join() === "preset:3f0c2a4e-0000-4000-8000-000000000001" && found.satin.length === 0, "by name, in the other language: «scales» finds «Squame»");
-  const accent = result(await call("list_varieties", { search: "SQUAMÉ", family: "animal" }))!;
+  const found = result(await call("list_varieties", { search: "fans" }))!;
+  check(ids(found.tatami).join() === "preset:3f0c2a4e-0000-4000-8000-000000000001" && found.satin.length === 0, "by name, in the other language: «fans» finds «Ventaglio»");
+  const accent = result(await call("list_varieties", { search: "VENTAGLIÒ", family: "animal" }))!;
   check(accent.tatami.length === 1, "  capitals and accents do not count, with the family too");
   check(refused(await call("list_varieties", { family: "pesci" }), "bad_argument", "family"), "a family that does not exist: refused");
 

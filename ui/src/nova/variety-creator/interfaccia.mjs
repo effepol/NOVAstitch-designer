@@ -68,6 +68,18 @@ try {
   await panel.locator("summary", { hasText: "Copia di una varietà" }).click();
   await page.waitForTimeout(1500);
   check((await panel.locator("details li svg").count()) >= 12, "le varietà NOVAstitch con le loro figure");
+  const base = panel.locator("[data-q-base-list]");
+  const rows = () => base.locator("li").count();
+  check((await rows()) === 111, "tutte quelle del programma");
+  await panel.locator("[data-q-base-family]").selectOption("animal");
+  const animals = await rows();
+  await panel.locator("[data-q-base-family]").selectOption("");
+  await panel.locator("[data-q-base-search]").fill("animali");
+  check(animals > 1 && (await rows()) === animals, `per famiglia e cercandola per nome: le stesse ${animals}`);
+  await shot("1b-animali");
+  await panel.locator("[data-q-base-search]").fill("zzzz");
+  check((await rows()) === 0 && /Nessuna varietà/.test(await base.innerText()), "nessun risultato: lo dice");
+  await panel.locator("[data-q-base-search]").fill("");
   await shot("1-apri");
 
   await button("Nuova per tatami").click();
