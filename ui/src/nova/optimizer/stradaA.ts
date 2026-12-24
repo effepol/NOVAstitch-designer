@@ -239,6 +239,8 @@ const W = { trim: 1e5, jump: 1e3, sight: 100, sparse: 50, over: 1e7 };
 const SPARSE_MIN = 1;
 const TURNS = 40, TURN_PARTS = 24, PART_WAYS = 3, LAST_TURNS = 6, WHOLE_START = 0.5; // rev 2443: the changed walks judged at most for each walk, the parts it may have, the ways kept for a part, the rounds changed again at the end; how near its S the engine must begin a whole column (mm)
 const JOIN_CHANGES = 24; // board B75: the joins' trims changed at most for each pricing
+/** The rounds whose joins are tried again with other trims: the last that were the best (a number, never a time). */
+const SWAPPED = 3;
 const REPAIR_BASE = 400; // walks judged at most per round by the repair (a number, never a time: rev 1995)
 /**
  * Under a fill sewn after it, a passage counts as covered only at least this far inside the fill's outline (mm).
@@ -1957,21 +1959,15 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   // the walks' graph of a pricing (module s): the tree, the paths and the pairing depend only on which moves are priced
   // late, and the rounds often price the same ones again; kept, and only the Euler walks are drawn anew
   type Walked = { used: Edge[]; S: number; E: number };
-  const graphs = new Map<string, Walked & { asJoined: Walked | null }>();
-  const solve = (LATE: Set<string>): ReturnType<typeof walks> => {
+  const graphs = new Map<string, Walked & { swapped: () => Walked | null }>();
+  const solve = (LATE: Set<string>): ReturnType<typeof walks> & { swapped: () => Walked | null } => {
     const tS = Date.now();
     const lateKey = [...LATE].sort().join(" ") + "|" + [...SEEN].map(([k, v]) => `${k}=${v.toFixed(2)}`).sort().join(" ");
     const known = graphs.get(lateKey);
     const g = known ?? solveGraph(LATE, tS);
     if (!known) graphs.set(lateKey, g);
     else timing.reused = (timing.reused ?? 0) + 1;
-    const a = walks(g.used, g.S, g.E, LATE);
-    if (!g.asJoined) return a;
-    // the joins were changed on what the moves are priced; the walk's own judgement (its real lines, what it sews sparse)
-    // may say otherwise: the graph with the joins as they were is walked too, and the better one is this round's
-    // (t01-satin-linea-singola: a change that cost less put 22 mm of a walk under a sparse column)
-    const b = walks(g.asJoined.used, g.asJoined.S, g.asJoined.E, LATE);
-    return better(b, a) ? b : a;
+    return { ...walks(g.used, g.S, g.E, LATE), swapped: g.swapped };
   };
   const solveGraph = (LATE: Set<string>, tS: number) => {
     const conns = priced(LATE);
@@ -2081,15 +2077,16 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       for (const [a, b] of M) { if (a >= n) continue; if (b >= n) ends.push(odd[a]); else pairs.push([odd[a], odd[b]]); }
       return { pairs, ends };
     };
-    let got = paired(used);
-    const got0 = got, used0 = [...used];
+    const first = paired(used);
     // board B73, B75: the joins take the shortest trim between two groups of pieces, without knowing what the pairing then
     // costs: a trim to a piece the others already meet (11-griglia-tatami, B to the fill 5,3 mm, before F to G 9,5) leaves
     // it odd, and the moves in sight beside it are walked twice. So a join's trim is changed for another across the same
     // two groups while the whole costs less. What each change costs is read from the pairing made: the pairs of the
     // nodes that change are undone, and those left alone paired again at the least cost (never less than the true cost);
     // the best is taken, at most JOIN_CHANGES times for each pricing (a number, never a time)
-    if (!p.parts && !p.whole && !wayOf.size) {
+    const swapped = (joined: Edge[]): Walked | null => {
+      if (p.parts || p.whole || wayOf.size) return null;
+      const used = [...joined], got = first;
       // the shortest first: once one can gain nothing whatever pairs it undoes, those after it neither
       const trims = conns.filter((q) => q.kind === "trim").sort((a, b) => a.cost - b.cost);
       // (their numbers side by side: half a million trims on monocolore-10, read over and over)
@@ -2152,9 +2149,11 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         for (const z of best.undone) { mate.delete(z); pay[z] = 0; }
         for (const [x, y] of best.pairs) { mate.set(x, y); if (y !== OPEN) { mate.set(y, x); pay[x] = pay[y] = walksFrom(x).dist[y]; } }
       }
+      if (!changed) return null;
+      timing.joinChanged = (timing.joinChanged ?? 0) + changed;
       // the pairing kept up above is the walk's: made again whole, it took as long as the first one (monocolore-10)
-      if (changed) { got = { ends: [...mate].filter(([, y]) => y === OPEN).map(([x]) => x), pairs: [...mate].filter(([x, y]) => x < y) }; timing.joinChanged = (timing.joinChanged ?? 0) + changed; }
-    }
+      return finish(used, { ends: [...mate].filter(([, y]) => y === OPEN).map(([x]) => x), pairs: [...mate].filter(([x, y]) => x < y) });
+    };
     const finish = (used: Edge[], { pairs, ends }: ReturnType<typeof paired>): Walked => {
       for (const [x, y] of pairs) append(used, back(walksFrom(x).by, y));
       const some = pairs.length + ends.length > 0;
@@ -2164,7 +2163,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       else if (eFix !== null) (S = some ? ends[0] : eFix), (Eend = eFix);
       return { used, S, E: Eend };
     };
-    const out = { ...finish(used, got), asJoined: got === got0 ? null : finish(used0, got0) };
+    const joined = [...used], out = { ...finish(used, first), swapped: () => swapped(joined) };
     timing.match = (timing.match ?? 0) + Date.now() - tP;
     return out;
   };
@@ -2711,7 +2710,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   // --- rounds: the late moves priced again as in sight, solved again; the best by the criterion kept ----
   const t2 = Date.now();
   const LATE = new Set<string>();
-  type Round = ReturnType<typeof solve>;
+  type Round = ReturnType<typeof walks>;
   let best: Round | null = null;
   // a piece over the sewing longer than OVER is not allowed, a trim is (rev 1928): first the moves over, then the trims
   // rev 2093: the length sewn sparse after the length in sight (its price is between covered and in sight)
@@ -2721,7 +2720,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   // sewing in one walk is not penalized in the walks after); a pricing seen before ends the rounds (they would repeat)
   // a pricing seen before is solved again all the same (the walks are drawn anew); the rounds end after STALL rounds
   // with no better walk
-  const all: Round[] = [];
+  const all: Round[] = [], tops: { s: ReturnType<typeof solve>; late: Set<string> }[] = [];
   let rounds = 0, still = 0;
   // for s (velocità): per round, the try its walk came from and its criterion; where the best was found
   const roundsLog: { round: number; try: number; key: number[]; best: boolean }[] = [];
@@ -2733,6 +2732,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     rounds++;
     const isBest = !best || better(s, best);
     roundsLog.push({ round: r + 1, try: s.bestTry, key: key(s).map((x) => Math.round(x * 100) / 100), best: isBest });
+    if (isBest) tops.push({ s, late: new Set(LATE) });
     if (isBest) (best = s), (still = 0), (timing.bestRound = r + 1), (timing.bestTry = s.bestTry), (timing.entryLost = (s as { lostEntry?: Set<string> }).lostEntry?.size ?? 0);
     else if (++still >= STALL) break;
     p.roundsDone?.(Math.max((r + 1) / (p.rounds ?? ROUNDS_BASE), still / STALL));
@@ -2752,6 +2752,17 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     // rev 2186: the order rule's prices stay for every round after (a broken order is never wanted back)
     for (const [k, at] of lastLate) if (r - at < MEM || k.startsWith("o:")) LATE.add(k);
     for (const k of overEver) LATE.add(k);
+  }
+  // board B75, B86, B88: the joins' trims changed on the last of the rounds that were the best, and walked. After the
+  // rounds, never in them: changed at every round they led the search elsewhere (monocolore-10: 15 trims → 16) and
+  // took as long again. So what the rounds found is never lost, and the better one is kept
+  for (const { s, late } of tops.slice(-SWAPPED)) {
+    const tW = Date.now(), g = s.swapped();
+    timing.swap = (timing.swap ?? 0) + Date.now() - tW;
+    if (!g) continue;
+    const w = walks(g.used, g.S, g.E, late);
+    all.push(w);
+    if (better(w, best!)) (best = w), (timing.swapBest = (timing.swapBest ?? 0) + 1);
   }
   // rev 2443: the best rounds once more, with the ways of every part seen in all of them
   for (const r of [...all].sort((a, b) => (better(a, b) ? -1 : better(b, a) ? 1 : 0)).slice(0, LAST_TURNS)) {
