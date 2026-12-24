@@ -12,6 +12,7 @@ import { weightOfObject } from "../nova/core/threadWeight";
 import { shapeProblems } from "./shapeCheck";
 import { lineOverlaps } from "./lineOverlaps";
 import { issueChecksVersion, moduleIssues } from "../nova/core/issueChecks";
+import { isSet } from "../nova/varieties/absent";
 
 export interface Issue {
   id: string;
@@ -43,7 +44,7 @@ interface PlanStats {
 const SATIN_LONG = 9;
 /** The satin's stitches are shorter than its width: split by a variety or by «Casuale», or a bisatin's two halves (B51); `lengths`: with lengths of its own, so the longest stitch set for the satin counts for nothing. */
 const varietyOf = (st: object): { any: boolean; lengths: boolean } => {
-  const has = (k: string) => (st as Record<string, unknown>)[k] !== undefined;
+  const has = (k: string) => isSet((st as Record<string, unknown>)[k]);
   const lengths = has("splitLengthPattern") || has("splitLengthRange");
   return { any: lengths || has("splitOffsetPattern") || has("splitOffsetRange") || (st as Record<string, unknown>).bisatin === true, lengths };
 };
