@@ -80,6 +80,8 @@
   "p.tool.variety_none": "«{name}» non prende varietà: solo il tatami e il satin le hanno.",
   "p.tool.variety_mixed": "Gli oggetti devono essere tutti tatami o tutti satin.",
   "p.tool.variety_unknown": "Non c'è la varietà «{id}»: vedi list_varieties.",
+  "p.tool.variety_ask_filter": "Le varietà sono più di cento: qui ci sono solo le famiglie, con quante varietà ha ciascuna, «Normale» e quelle dell'utente. Per vederle chiedi con family, search o kind.",
+  "p.tool.variety_retired": "Questa varietà il programma non la offre più: resta solo sugli oggetti che ce l'hanno già («{name}» non ce l'ha). Proponi all'utente un'altra varietà.",
   "p.tool.variety_family": "Famiglia non conosciuta. Le famiglie sono: {families}.",
   "p.tool.variety_preset_alone": "Una varietà fatta nel Creatore di varietà si dà da sola: «Casuale» e «Bisatin» sono già dentro la varietà.",
   "p.tool.variety_kind": "La varietà «{id}» non è per {kind}.",

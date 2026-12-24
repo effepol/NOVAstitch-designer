@@ -17,7 +17,8 @@ import { followMine, myPresets } from "../preset-creator/mine";
 import { presetFolder, setPresetStore } from "../preset-creator/store";
 import { install as installCreator } from "../variety-creator/install";
 import { installVarieties } from "../varieties/install";
-import { baseVarieties, setVarietyList } from "../varieties/varieties";
+import { baseVarieties, setVarietyList, varietyById, varietyPatch } from "../varieties/varieties";
+import { runCommand } from "../core/commands";
 import { handleRequest, type Gate, type WindowReply } from "./bridge";
 import { installTools } from "./install";
 import { readWarnings, type PlanSource } from "./tools/plan";
@@ -63,7 +64,8 @@ async function main() {
   S().set({ past: [], future: [], selection: [] });
 
   // --- the list, with families
-  const all = result(await call("list_varieties"))!;
+  // with no filter only the families and the counts (B10); each kind asked on its own gives them all
+  const all: Record<string, any> = { ...result(await call("list_varieties", { kind: "tatami" }))!, satin: result(await call("list_varieties", { kind: "satin" }))!.satin };
   const ids = (l: any[]) => l.map((v) => v.id);
   check(all.families.length === 11 && all.families[0].id === "plain" && all.families[0].name === "Lisci", "list_varieties: the eleven families, id and name");
   check(all.tatami.find((v: any) => v.id === "normale")?.family === "plain" && all.tatami.find((v: any) => v.id === "carve:diamonds")?.family === "geometric", "  the program's and the carvings have their family");
@@ -95,6 +97,31 @@ async function main() {
   S().undo();
   check((S().doc.objects[0].stitch as unknown as Record<string, unknown>).offsetPattern === undefined || JSON.stringify((S().doc.objects[0].stitch as any).offsetPattern) !== "[0,0.25,0.5]", "Undo: the variety goes");
 
+  // --- B11 (rev after #565): the answer with no filter, the warnings, a variety no longer offered
+  const bare = result(await call("list_varieties"))!;
+  const counted = bare.families.reduce((n: number, f: any) => n + f.tatami + f.satin, 0);
+  check(bare.count.tatami + bare.count.satin > 100 && bare.families.every((f: any) => typeof f.tatami === "number" && typeof f.satin === "number"), `no filter: the families with how many varieties each kind has (${bare.count.tatami} tatami, ${bare.count.satin} satin)`);
+  check(counted <= bare.count.tatami + bare.count.satin && counted > 0, "  the families' counts are of the varieties listed");
+  check(ids(bare.tatami).join() === ["normale", ...ids(all.tatami).filter((id: string) => all.tatami.find((v: any) => v.id === id).user)].join() && ids(bare.satin).join() === "normale", "  and only «Normale» and the user's own, no program's variety, no carving");
+  check(typeof bare.message === "string" && /family, search o kind/.test(bare.message), "  the message says to ask with family, search or kind");
+  check(JSON.stringify(bare).length < JSON.stringify(all).length / 4, `  much shorter than the full list (${JSON.stringify(bare).length} against ${JSON.stringify(all).length} characters)`);
+  const warned = all.tatami.find((v: any) => typeof v.warning === "string" && v.warning.length > 0 && !v.user);
+  check(!!warned, `with a filter: a variety with its warning (${warned?.id}: ${warned?.warning})`);
+  check(!all.tatami.some((v: any) => v.id === "multicolonna"), "  a variety the program no longer offers is not listed (multicolonna)");
+  r = await call("set_variety", { ids: ["a"], variety: warned.id });
+  check(r.ok && result(r)!.objects[0].warning === warned.warning, "set_variety: the answer says the variety's warning");
+  check(result(await call("read_design"))!.objects.find((o: any) => o.id === "a").variety.warning === warned.warning, "read_design: the object's variety's warning");
+  const steps = S().past.length;
+  check(refused(await call("set_variety", { ids: ["a"], variety: "multicolonna" }), "retired", "variety") && S().past.length === steps, "set_variety with a variety no longer offered: refused «retired», nothing changed");
+  // an object that has it already (an old design) keeps it, as in the window
+  runCommand("n.variety.set", { ids: ["a"], patch: varietyPatch("tatami", varietyById("multicolonna")!) });
+  check(result(await call("read_design"))!.objects.find((o: any) => o.id === "a").variety.variety === "multicolonna", "  an object that has it already (an old design): read_design says it");
+  r = await call("set_variety", { ids: ["a"], variety: "multicolonna" });
+  check(r.ok && result(r)!.changed === false && result(r)!.objects[0].variety === "multicolonna", "  on it, given again: not refused, nothing to change");
+  S().undo();
+  S().undo();
+
+
   // --- short pieces
   S().setDoc({ ...S().doc, objects: [object("a", fill()), object("tiny", defaultStitch("running"), 0.1)] }, { history: false });
   const plan = { coords: new Float32Array(), flags: new Uint8Array(), objects: new Uint32Array(), threads: S().doc.threads, stats: { stitches: 0, jumps: 0, trims: 0, colorChanges: 0, stops: 0, width: 0, height: 0, threadM: 0, bobbinM: 0, seconds: 0, threadPerColorM: [], stitchesPerColor: [] } } as unknown as PlanData;
@@ -108,6 +135,9 @@ async function main() {
   const desc = (name: string) => (tools.tools as { name: string; description: string }[]).find((x) => x.name === name)!.description;
   check(/0\.short/.test(desc("read_warnings")) && /Font Creator/.test(desc("read_warnings")) && /ask first/.test(desc("read_warnings")), "read_warnings' description: 0.short, ask first, the Font Creator");
   check(/family/.test(desc("list_varieties")) && /search/.test(desc("list_varieties")) && /preset:/.test(desc("list_varieties")), "list_varieties' description: family, search, the person's");
+  check(/notice/.test(desc("save_as_new")) && /notice/.test(desc("export_design")) && /tell the user/.test(desc("export_design")), "save_as_new and export_design: notice, said to the user");
+  check(/left button draws a cut/.test(desc("split_and_direct")) && /right button draws a direction/.test(desc("split_and_direct")), "split_and_direct: the left and the right button by hand");
+  check(/Catalogo delle varietà \(PDF\)/.test(desc("list_varieties")) && /warning/.test(desc("list_varieties")) && /retired/.test(desc("set_variety")), "list_varieties: the PDF catalogue and the warnings; set_variety: retired");
   check(/Installa preset/.test(desc("import_svg")) && /cannot install/.test(desc("import_svg")), "import_svg's description: presets are opened as a file by the user");
 
   done("assistente/novita");
