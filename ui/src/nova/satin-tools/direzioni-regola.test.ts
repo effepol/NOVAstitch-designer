@@ -8,16 +8,17 @@
 // dr.3 a line that is not made because it is too short (its two ends go to the same point): the notice in the line at
 //      the bottom of the window (the tool's hint), «direzione troppo corta» or «taglio troppo corto», no pop-up over
 //      it; gone at the next press; a click without a drag: no notice
+// dr.5 the guide chosen on a satin is seen as the line chosen in «Dividi e dirigi»: a white line under it, wider
 // dr.4 the hints of «Direzioni» say how an end is moved (it, en)
 import { check, done } from "../core/testkit";
 import { useStore, emptyDoc } from "../../store";
 import type { DesignObject, SplitGroup, StitchDocument, SubPath, Vec2 } from "../../types";
-import { activateDrawingTool, drawingToolHint, toolKey, toolPointer, type ToolPointerEvent } from "../core/registry";
+import { activateDrawingTool, drawCanvasLayers, drawingToolHint, toolKey, toolPointer, type ToolPointerEvent } from "../core/registry";
 import { setLanguage, t } from "../core/i18n";
 import { defaultSatin } from "../../lib/geometry";
 import { guidesOf, type Guide } from "../../lib/satinGuides";
 import { installSatinTools } from "./install";
-import { selectedGuide, selectedLine, splitLines } from "./tools";
+import { COLORS, selectedGuide, selectedLine, splitLines } from "./tools";
 import itTexts from "./it.json";
 import enTexts from "./en.json";
 
@@ -98,6 +99,18 @@ const m0 = guidesOf(sat())[0];
 const mid: Vec2 = [(m0[0][0] + m0[1][0]) / 2, (m0[0][1] + m0[1][1]) / 2];
 drag("m.directions", mid, [mid[0] + 1, mid[1]]);
 check(guidesOf(sat()).length === n2 && near(guidesOf(sat())[0][0], [m0[0][0] + 1, m0[0][1]]), "dr.2 the chosen guide's middle moves it, as before");
+{
+  // dr.5
+  const log: { color: string; width: number }[] = [];
+  const ctx = {
+    fillStyle: "", strokeStyle: "", lineWidth: 1, globalAlpha: 1, font: "",
+    save() {}, restore() {}, beginPath() {}, closePath() {}, moveTo() {}, lineTo() {}, arc() {}, fillText() {}, strokeRect() {}, setLineDash() {}, fill() {}, fillRect() {},
+    stroke() { log.push({ color: String(ctx.strokeStyle), width: ctx.lineWidth }); },
+  };
+  drawCanvasLayers(ctx as unknown as CanvasRenderingContext2D, { scale: 10, ox: 0, oy: 0 }, "over");
+  const halo = log.filter((x) => x.color === COLORS.selected && x.width > 2.5 / 10);
+  check(selectedGuide() !== null && halo.length === 1, `dr.5 the chosen guide: a white line under it, wider (${halo.length})`);
+}
 click("m.directions", [25, 30]);
 check(guidesOf(sat()).length === n2 + 1, "dr.2 a click elsewhere on the column puts a guide there, as before");
 click("m.directions", guidesOf(sat())[n2][0], { alt: true });
