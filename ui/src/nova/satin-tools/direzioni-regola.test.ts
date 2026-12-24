@@ -115,11 +115,12 @@ activateDrawingTool("m.split");
 s().set({ toasts: [] } as never);
 drag("m.split", [15, 4.85], [15.01, 4.99], { button: 2, scale: 100 });
 const hint = () => drawingToolHint("m.split") ?? "";
-check(dirs().length === 0 && hint().startsWith(t("m.split.tooShort.direction")) && hint().includes(t("m.hint.split.shape")), `dr.3 a direction too short: not made, the notice at the start of the line at the bottom (${hint()})`);
+// (the notice alone: the line is cut at both sides when longer than the canvas, the notice first would go out of sight)
+check(dirs().length === 0 && hint() === t("m.split.tooShort.direction"), `dr.3 a direction too short: not made, the notice alone in the line at the bottom (${hint()})`);
 check(toasts().length === 0, `dr.3 …and no pop-up over that line (${toasts().join(" | ")})`);
 s().set({ toasts: [] } as never);
 drag("m.split", [15, 4.85], [15.01, 4.99], { scale: 100 });
-check(splitLines().length === 0 && hint().startsWith(t("m.split.tooShort.cut")) && toasts().length === 0, `dr.3 a cut too short: not made, the notice in the line at the bottom (${hint()})`);
+check(splitLines().length === 0 && hint() === t("m.split.tooShort.cut") && toasts().length === 0, `dr.3 a cut too short: not made, the notice in the line at the bottom (${hint()})`);
 s().set({ toasts: [] } as never);
 click("m.split", [15, 4.9], { button: 2, scale: 100 });
 click("m.split", [15, 4.9], { scale: 100 });
@@ -127,6 +128,9 @@ check(splitLines().length === 0 && toasts().length === 0 && hint() === t("m.hint
 check(!!itTexts["m.split.tooShort.direction" as keyof typeof itTexts] && !!enTexts["m.split.tooShort.cut" as keyof typeof enTexts], "dr.3 the notices in both languages");
 
 // --- dr.4 the hints ----------------------------------------------------------------------------------------------------
+// (the line at the bottom is cut at both sides when longer than the canvas: 125 characters fit a 1366 px window)
+for (const k of ["m.hint.split.shape", "m.hint.directions.group", "m.hint.directions.satin"] as const)
+  check(itTexts[k].length <= 125 && enTexts[k].length <= 125, `dr.4 ${k} fits the line at the bottom of a 1366 px window (${itTexts[k].length}, ${enTexts[k].length} characters)`);
 for (const k of ["m.hint.directions.group", "m.hint.directions.satin"] as const)
   check(itTexts[k].includes("clic") && itTexts[k].includes("pallino") && enTexts[k].includes("click") && enTexts[k].includes("dot"), `dr.4 ${k}: how an end is moved (it, en)`);
 

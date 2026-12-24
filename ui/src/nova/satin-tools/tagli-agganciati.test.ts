@@ -186,7 +186,7 @@ for (const w of ["sua", "sinistra", "destra"]) {
 
 // the hint says it (0, on B51): each button moves the ends of its own lines; the left one from a direction's end draws a cut
 // NOVAstitch (module m, B57): the hint now says how an end is moved (linea-nuova.test, ln.4); the two buttons stay in it
-check(itTexts["m.hint.split.shape"].includes("col sinistro un taglio") && itTexts["m.hint.split.shape"].includes("col destro una direzione") && enTexts["m.hint.split.shape"].includes("left button") && enTexts["m.hint.split.shape"].includes("right one"), "ta.7 the hint of «Dividi e dirigi»: what each button draws (it, en)");
+check(itTexts["m.hint.split.shape"].includes("sinistro: taglio") && itTexts["m.hint.split.shape"].includes("destro: direzione") && enTexts["m.hint.split.shape"].includes("left: cut") && enTexts["m.hint.split.shape"].includes("right: direction"), "ta.7 the hint of «Dividi e dirigi»: what each button draws (it, en)");
 
 off();
 done("Dividi e dirigi: i tagli dove la linea incontra il contorno (B44)");
