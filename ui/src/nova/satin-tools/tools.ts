@@ -254,6 +254,7 @@ function targetObject(): DesignObject | null {
 const target = () => targetObject()?.id ?? null;
 
 const resetSplit = () => {
+  shortNotice = null;
   lines = [];
   pending = null;
   dragging = null;
@@ -396,6 +397,8 @@ function removeLine(i: number): void {
 }
 
 function splitPointer(e: ToolPointerEvent): void {
+  // the notice of a line too short stays until the next press (B58)
+  if (e.kind === "down") shortNotice = null;
   // B40: a shape being split keeps its lines as they were at Enter: no line is drawn on it until the work ends
   if (!editing && splitBusy(target())) return;
   const o = targetObject();
@@ -450,8 +453,11 @@ function splitPointer(e: ToolPointerEvent): void {
     // line: a direction begun near a cut's end moved the cut (8 px is 0.8 mm at the whole view)
     const grab = 8 / e.scale;
     const drawsKind = !cutting || e.button === 2 ? "direction" : "cut";
+    // NOVAstitch (module m, B57, rev 2498): in «Dividi e dirigi» dragging always draws a new line, even from another
+    // line's end; an end moves only when its line is chosen first (a click on the line, then the dot dragged).
+    // The same in «Direzioni» (B58, rev 2499)
     for (let i = lines.length - 1; i >= 0 && !dragging; i--)
-      if (touchable(i) && lines[i].kind === drawsKind)
+      if (touchable(i) && lines[i].kind === drawsKind && selected === i)
         for (const end of [0, 1] as const) if (Math.hypot(lines[i].line[end][0] - e.p[0], lines[i].line[end][1] - e.p[1]) <= grab) dragging = { index: i, end };
     if (dragging) {
       selected = dragging.index;
@@ -523,9 +529,17 @@ function splitPointer(e: ToolPointerEvent): void {
   if (e.kind !== "up") return;
   const [a, b] = pending.line;
   // a click without a drag adds no line: on a line it selects it, elsewhere it leaves the selection
-  // NOVAstitch (module m, 0's finding on build .4): for a cut, how far the pointer moved; its ends snapped to the
-  // outline are apart even for a click (a click on a cut inside the shape made a cut from the outline to it)
-  const drawn = (pending.raw && pending.kind === "cut" ? Math.hypot(e.p[0] - pending.raw[0], e.p[1] - pending.raw[1]) : Math.hypot(b[0] - a[0], b[1] - a[1])) * e.scale >= 4;
+  // NOVAstitch (module m, 0's finding on build .4): a click is how far the pointer moved, not how far apart the ends
+  // went (a cut's ends snapped to the outline are apart even for a click)
+  const moved = (pending.raw ? Math.hypot(e.p[0] - pending.raw[0], e.p[1] - pending.raw[1]) : Math.hypot(b[0] - a[0], b[1] - a[1])) * e.scale >= 4;
+  // NOVAstitch (module m, B58, rev 2499): dragged, but its two ends went to (nearly) the same point: too short, the
+  // notice in the status line; a click without a drag says nothing
+  const long = Math.hypot(b[0] - a[0], b[1] - a[1]) * e.scale >= 4;
+  // (in the line at the bottom, at the start of the hint, until the next press: a pop-up covered that line)
+  if (moved && !long) shortNotice = pending.kind === "cut" ? "m.split.tooShort.cut" : "m.split.tooShort.direction";
+  // a direction is made when its ends are apart, as before (a short one at a small zoom is a short drag of the pointer);
+  // a cut when the pointer moved (0's finding on build .4) and its ends are apart
+  const drawn = long && (pending.kind === "direction" || moved);
   // NOVAstitch (rev 2208 d): a direction with an end more than 2 mm from every edge is not made
   const far = drawn && pending.kind === "direction" && (pendingFar || tooFar(e.p, b));
   if (far) toast("core.directions.far", "error");
@@ -659,6 +673,9 @@ function splitPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
       if (b.cut && cutting) strokeLine(ctx, b.cut[0], b.cut[1], COLORS.invalid, 2.5 * px, [5 * px, 3 * px]);
     }
   ctx.setLineDash([]);
+  // NOVAstitch (module m, B57): the chosen line is seen, a white line under it
+  const chosen = selected !== null ? lines[selected] : undefined;
+  if (chosen) strokeLine(ctx, chosen.line[0], chosen.line[1], COLORS.selected, 7 * px);
   for (const l of all) {
     const made = l !== pending && isGenerated(l.line);
     const color = !ok(l) ? COLORS.invalid : made ? COLORS.generated : l.kind === "cut" ? COLORS.cut : COLORS.direction;
@@ -692,7 +709,7 @@ function splitPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
 // Canc/Del as «Dividi e dirigi». On any other object only Filum's message: the guides are for satins.
 
 type GuideDrag =
-  | { kind: "draw"; id: string; a: Vec2; b: Vec2; shift: boolean }
+  | { kind: "draw"; id: string; a: Vec2; b: Vec2; shift: boolean; pick?: number }
   | { kind: "end"; id: string; index: number; end: 0 | 1; moved: boolean; before: Guide[]; far?: boolean }
   | { kind: "move"; id: string; index: number; start: Vec2; orig: Guide; moved: boolean; before: Guide[] };
 let guideDrag: GuideDrag | null = null;
@@ -755,13 +772,21 @@ function objectAt(p: Vec2, tol: number): DesignObject | null {
   return null;
 }
 
+/** NOVAstitch (module m, B58 point 2): the notice of a line too short, shown in the hint until the next press. */
+let shortNotice: "m.split.tooShort.cut" | "m.split.tooShort.direction" | null = null;
+// (the notice alone: the line is cut at both sides when longer than the canvas, the notice first went out of sight)
+const withNotice = (hint: string): string => (shortNotice ? t(shortNotice) : hint);
+
 function guidesPointer(e: ToolPointerEvent): void {
   const s = useStore.getState();
   const grab = 8 / e.scale;
   if (e.kind === "down") {
     const sat = plainSatin();
     if (sat) {
-      const hit = guideHit(guidesOf(sat), e.p, grab);
+      // NOVAstitch (module m, B57 point 2, B58): where guides meet, the chosen one is taken first
+      const sel = guideSel?.id === sat.id ? guidesOf(sat)[guideSel.index] : undefined;
+      const selHit = sel ? guideHit([sel], e.p, grab) : null;
+      const hit = selHit ? { ...selHit, index: guideSel!.index } : guideHit(guidesOf(sat), e.p, grab);
       // a line of a corner's type is not to move: «Rendi modificabile» first
       if (hit && isGenerated(guidesOf(sat)[hit.index] as Line)) return toast("m.corners.generated");
       if (hit) {
@@ -771,7 +796,15 @@ function guidesPointer(e: ToolPointerEvent): void {
           guideSel = null;
           return;
         }
-        guideSel = { id: sat.id, index: hit.index };
+      }
+      // NOVAstitch (module m, B58, rev 2499): a guide not chosen is not taken: a drag from it draws a new guide, a
+      // click on it chooses it; the chosen one's end turns it and its middle moves it, as before
+      const chosen = hit && guideSel?.id === sat.id && guideSel.index === hit.index;
+      if (hit && !chosen) {
+        guideDrag = { kind: "draw", id: sat.id, a: e.p, b: e.p, shift: e.shift, pick: hit.index };
+        return;
+      }
+      if (hit) {
         s.checkpoint();
         const before = guidesOf(sat);
         guideDrag = hit.end === null ? { kind: "move", id: sat.id, index: hit.index, start: e.p, orig: before[hit.index], moved: false, before } : { kind: "end", id: sat.id, index: hit.index, end: hit.end, moved: false, before };
@@ -803,12 +836,18 @@ function guidesPointer(e: ToolPointerEvent): void {
     if (!o) return;
     // a click: a guide across the column there, from edge to edge; a drag: the line drawn, its ends on the edges
     const click = Math.hypot(d.b[0] - d.a[0], d.b[1] - d.a[1]) * e.scale < 6;
+    // a click on a guide chooses it (B58)
+    if (click && d.pick !== undefined) {
+      guideSel = { id: o.id, index: d.pick };
+      return;
+    }
     // NOVAstitch (rev 2208 d): a guide drawn with an end more than 2 mm from the edges is not made
     if (!click && !d.shift && edges && (tooFar(d.a, snapToEdges(edges, d.a).p) || tooFar(d.b, snapToEdges(edges, d.b).p))) return toast("core.directions.far", "error");
     const g = click ? acrossOnEdges(o, d.a) : drawnGuide(o, d.a, d.b, d.shift);
     if (!g || !edges || !guideOnEdges(edges, g)) return toast("m.directions.outside", "error");
     setGuides(o.id, [...guidesOf(o), g]);
-    guideSel = { id: o.id, index: guidesOf(o).length };
+    // the guide just drawn is not chosen (B57 point 1, B58)
+    guideSel = null;
     return;
   }
   const guides = guidesOf(o);
@@ -903,6 +942,9 @@ function guidesPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
   const px = 1 / info.scale;
   const sat = plainSatin();
   const guides = guidesOf(sat ?? undefined);
+  // NOVAstitch (module m, B59): the chosen guide is seen as the chosen line of «Dividi e dirigi», a white line under it
+  const chosen = sat && guideSel?.id === sat.id ? guides[guideSel.index] : undefined;
+  if (chosen) strokeLine(ctx, chosen[0], chosen[1], COLORS.selected, 7 * px);
   for (const g of guides) {
     const made = isGenerated(g as Line);
     strokeLine(ctx, g[0], g[1], made ? COLORS.generated : COLORS.direction, 2.5 * px, made ? [6 * px, 4 * px] : []);
@@ -990,9 +1032,9 @@ export function registerSatinTools(): () => void {
       // the canvas label of the moment: a group, a shape (no direction lines in Assisted), or nothing selected
       hint: () => {
         if (splitBusy(target())) return t("m.split.working");
-        if (currentGroup()) return t("m.hint.split.group");
+        if (currentGroup()) return withNotice(t("m.hint.split.group"));
         if (!targetObject()) return t("m.hint.split.select");
-        return t(currentMode() === "assisted" ? "m.hint.split.assisted" : "m.hint.split.shape");
+        return withNotice(t(currentMode() === "assisted" ? "m.hint.split.assisted" : "m.hint.split.shape"));
       },
     }),
     registerDrawingTool({
@@ -1022,7 +1064,7 @@ export function registerSatinTools(): () => void {
         tool = "split";
       },
       lastPoint: () => (guideDrag?.kind === "draw" ? guideDrag.a : dragging ? (lines[dragging.index]?.line[1 - dragging.end] ?? null) : (pending?.line[0] ?? null)),
-      hint: () => t(currentGroup() ? "m.hint.directions.group" : plainSatin() ? "m.hint.directions.satin" : "m.hint.directions.select"),
+      hint: () => (currentGroup() ? withNotice(t("m.hint.directions.group")) : t(plainSatin() ? "m.hint.directions.satin" : "m.hint.directions.select")),
     }),
   ];
   return () => offs.forEach((off) => off());
