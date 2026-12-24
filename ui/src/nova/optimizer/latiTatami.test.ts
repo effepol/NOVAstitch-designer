@@ -10,10 +10,10 @@ import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { emptyDoc } from "../../store";
 import { defaultStitch } from "../../lib/geometry";
 import "../font-creator/fontkit";
-import { StitchEngine } from "../../wasm/pkg/filum_wasm";
-import { stradaAAnswer, type StradaAEngine } from "./stradaAEngine";
+import { optimizerEngine } from "./optimizerEngine";
+import { stradaAAnswer } from "./stradaAEngine";
 
-const eng = new StitchEngine() as unknown as StradaAEngine;
+const eng = optimizerEngine();
 const fill = (id: string, x: number, angle: number): DesignObject =>
   ({ id, name: id, thread: "k", visible: true, locked: false, trimAfter: false, stopAfter: false, stitch: { ...defaultStitch("fill"), angle },
      paths: [{ closed: true, nodes: [[x, 40], [x + 15, 40], [x + 15, 50], [x, 50]].map((p) => ({ p })) }] }) as unknown as DesignObject;

@@ -7,10 +7,10 @@ import type { DesignObject, StitchDocument } from "../../types";
 import { emptyDoc } from "../../store";
 import { defaultStitch } from "../../lib/geometry";
 import "../font-creator/fontkit";
-import { StitchEngine } from "../../wasm/pkg/filum_wasm";
-import { planWith, stradaAAnswer, type StradaAEngine } from "./stradaAEngine";
+import { optimizerEngine } from "./optimizerEngine";
+import { planWith, stradaAAnswer } from "./stradaAEngine";
 
-const eng = new StitchEngine() as unknown as StradaAEngine;
+const eng = optimizerEngine();
 const rect = (id: string, x0: number, y0: number, x1: number, y1: number): DesignObject =>
   ({ id, name: id, thread: "k", visible: true, locked: false, trimAfter: false, stopAfter: false, stitch: defaultStitch("fill"),
      paths: [{ closed: true, nodes: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map((p) => ({ p })) }] }) as unknown as DesignObject;

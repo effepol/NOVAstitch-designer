@@ -22,14 +22,14 @@ import { check, done } from "../core/testkit";
 import type { StitchDocument } from "../../types";
 import { emptyDoc } from "../../store";
 import { satin } from "../font-creator/fontkit";
-import { StitchEngine } from "../../wasm/pkg/filum_wasm";
-import { stradaAAnswer, optimizeDesignAWith, type StradaAEngine } from "./stradaAEngine";
+import { optimizerEngine } from "./optimizerEngine";
+import { stradaAAnswer, optimizeDesignAWith } from "./stradaAEngine";
 import { canDeoptimize, deoptimizeDesign, designOptimized, editedSince, recordA } from "./deoptimize";
 import { ALGORITHM_A, optimizationsOf } from "./doc";
 import { ownsLettering } from "./commands";
 import { PROGRAM_SEARCH } from "./params";
 
-const eng = new StitchEngine() as unknown as StradaAEngine;
+const eng = optimizerEngine();
 const RED = { id: "k1", name: "Rosso", color: "#cc0000", brand: "", code: "" };
 const doc: StitchDocument = { ...emptyDoc(), threads: [RED], objects: [satin("A", 0, 0, 10, 0, 2), satin("B", 10, 0, 10, 10, 2), satin("C", 0, 0, 0, 10, 2)].map((o) => ({ ...o, thread: "k1" })) };
 const P = PROGRAM_SEARCH;

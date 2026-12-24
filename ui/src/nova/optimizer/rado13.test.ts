@@ -16,8 +16,8 @@ import { check, done } from "../core/testkit";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { FLAG } from "../../types";
 import { satin } from "../font-creator/fontkit";
-import { StitchEngine } from "../../wasm/pkg/filum_wasm";
-import { optimizeDesignAWith, planWith, type StradaAEngine } from "./stradaAEngine";
+import { optimizerEngine } from "./optimizerEngine";
+import { optimizeDesignAWith, planWith } from "./stradaAEngine";
 import { measurePlan } from "./planMeasure";
 import { rails } from "./postman";
 import { sparseAsSewn } from "./stradaA";
@@ -26,7 +26,7 @@ import piece from "./rado-13-pezzo.json";
 import { PROGRAM_SEARCH } from "./params";
 
 void satin; // fontkit loads the engine (as rado.test)
-const eng = new StitchEngine() as unknown as StradaAEngine;
+const eng = optimizerEngine();
 type Span = { from: Vec2; to: Vec2; underlay?: string; sparse?: boolean };
 const spanOf = (o: DesignObject) => (o as DesignObject & { span?: Span }).span;
 const d = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0] - b[0], a[1] - b[1]);

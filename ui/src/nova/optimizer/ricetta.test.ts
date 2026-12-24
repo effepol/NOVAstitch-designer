@@ -9,21 +9,22 @@
 import { check, done } from "../core/testkit";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { initSync, StitchEngine } from "../../wasm/pkg/filum_wasm";
+import { initSync } from "../../wasm/pkg/filum_wasm";
+import { optimizerEngine } from "./optimizerEngine";
 import { emptyDoc } from "../../store";
 import type { DesignObject, SplitGroup, StitchDocument } from "../../types";
 import { applySplit, type Line } from "../satin-tools/split";
 import { brotherDoc } from "../satin-tools/fratello";
 import { satin } from "../font-creator/fontkit";
 import tribal from "../satin-tools/tribal.json";
-import { stradaAAnswer, type StradaAEngine } from "./stradaAEngine";
+import { stradaAAnswer } from "./stradaAEngine";
 import { canDeoptimize, deoptimizeDesign, designOptimized } from "./deoptimize";
 import { fromRecipe, passesOf } from "./ricetta";
 import "../satin-tools/texts";
 import { PROGRAM_SEARCH } from "./params";
 
 initSync({ module: readFileSync(path.join(process.cwd(), "src", "wasm", "pkg", "filum_wasm_bg.wasm")) });
-const eng = new StitchEngine() as unknown as StradaAEngine;
+const eng = optimizerEngine();
 const P = PROGRAM_SEARCH;
 
 type Lines = { cuts: Line[]; directions: Line[] };

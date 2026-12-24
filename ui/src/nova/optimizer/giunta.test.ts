@@ -20,8 +20,8 @@ import { emptyDoc } from "../../store";
 import { satin } from "../font-creator/fontkit";
 import { asStretches, centre, rowSnap, translate, type EngineCentre, type Visit } from "./postman";
 import { FLAG } from "../../types";
-import { StitchEngine } from "../../wasm/pkg/filum_wasm";
-import { planWith, type StradaAEngine } from "./stradaAEngine";
+import { optimizerEngine } from "./optimizerEngine";
+import { planWith } from "./stradaAEngine";
 
 // a square ring 10 × 10 from (0, 0) along x first: total 40, a row every 0.5
 const pts: Vec2[] = [[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]];
@@ -86,7 +86,7 @@ check(near(snap("r", seam, false, undefined, { inner: before, isTo: false }), [0
 // 1e-4 of the ring, is over END from 100 mm), with the engine's own centre; X on the left side; visit 1 from X back to the
 // seam (s going down, ends at s = 0), visit 2 from the seam (s = total) back to X (s going down)
 {
-  const eng = new StitchEngine() as unknown as StradaAEngine;
+  const eng = optimizerEngine();
   const sq = (a: number, b: number) => [[a, a], [b, a], [b, b], [a, b], [a, a]].map((p) => ({ p: p as Vec2 }));
   const Q: DesignObject = { ...satin("Q", 0, 0, 1, 0, 2), thread: "k1", paths: [{ closed: false, nodes: sq(-1, 61) }, { closed: false, nodes: sq(1, 59) }] };
   const doc: StitchDocument = { ...emptyDoc(), threads: [{ id: "k1", name: "Rosso", color: "#cc0000", brand: "", code: "" }], objects: [Q] };
