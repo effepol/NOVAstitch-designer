@@ -381,6 +381,21 @@ function movedGroup(g: SplitGroup, m: Affine): SplitGroup {
 }
 
 const offered = new WeakMap<SplitGroup, { proposals: Line[]; uncovered: number }>();
+/**
+ * B64: the brother's route took the group's place (fratelloWatch): the same record but for its objects' ids, so the
+ * same plan (fratello.ts, brotherDoc). What the preview knew of `from` in `fromDoc` it knows of `to` in `toDoc`.
+ */
+const carriers: ((fromDoc: StitchDocument, from: SplitGroup, toDoc: StitchDocument, to: SplitGroup) => void)[] = [];
+export function carryGroupPreview(fromDoc: StitchDocument, from: SplitGroup, toDoc: StitchDocument, to: SplitGroup): void {
+  const known = offered.get(from);
+  if (known && !offered.has(to)) offered.set(to, known);
+  for (const f of carriers) f(fromDoc, from, toDoc, to);
+}
+/** The tool's own caches of the preview (its start and end, its red pieces), carried the same way. */
+export function onGroupPreviewCarried(f: (typeof carriers)[number]): void {
+  carriers.push(f);
+}
+
 /** B40: the T's the plan that just made `g` offered (the same as worked out again: invio-libero.test il.8). */
 export function seedGroupOffers(g: SplitGroup, v: { proposals: Line[]; uncovered: number }): void {
   offered.set(g, v);

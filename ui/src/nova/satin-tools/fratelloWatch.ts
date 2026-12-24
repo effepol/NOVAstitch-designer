@@ -9,6 +9,7 @@ import { useStore } from "../../store";
 import { getLanguage } from "../core/i18n";
 import { brotherOn, groupSignature, withGroup } from "./fratello";
 import { keepAbsent } from "../../lib/docCheck";
+import { carryGroupPreview } from "./group";
 
 /** The brother on a group alone: the group with its route, or null (today's stays). */
 export type BrotherRunner = (doc: StitchDocument, group: string) => Promise<StitchDocument | null>;
@@ -80,6 +81,9 @@ export function brotherWatch(run: BrotherRunner = workerRunner(), settled?: (p: 
             // the group selected (its pieces, its links) stays selected, by its new pieces
             const had = new Set([...cg.pieceIds, ...cg.linkIds]);
             const picked = now.selection.some((id) => had.has(id));
+            // B64: the same plan as the making it follows: its preview (start, end, T's) is not worked out again
+            const made = next.nova?.splitGroups?.find((x) => x.id === g.id);
+            if (made) carryGroupPreview(cur, cg, next, made);
             // the same undo step as the making it follows
             now.setDoc(next, { history: false, keepSelection: true });
             if (picked) {

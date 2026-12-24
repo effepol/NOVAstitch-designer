@@ -13,7 +13,7 @@ import type { DesignObject, PathNode, SplitGroup, StitchDocument, SubPath, Vec2 
 import { flattenSubPath, constrainAngle } from "../../lib/bezier";
 import { guideAcross, guideHit, guidesOf, isSatin, setGuides, type Guide } from "../../lib/satinGuides";
 import { unitIds } from "../../canvas/transform";
-import { groupOffers, groupPlan, seedGroupOffers, splitGroupOf, splitGroupState } from "./group";
+import { groupOffers, groupPlan, onGroupPreviewCarried, seedGroupOffers, splitGroupOf, splitGroupState } from "./group";
 import { redrawCanvas, registerDrawingTool, type LayerInfo, type ToolKey, type ToolPointerEvent } from "../core/registry";
 import { runCommand } from "../core/commands";
 import { currentMode } from "../core/mode";
@@ -277,6 +277,12 @@ function groupEnds(g: SplitGroup): { start: Vec2; end: Vec2 } {
   endsCache = { doc, g, ends };
   return ends;
 }
+
+// B64: the brother's route in the group's place: the same plan, the preview's start, end and red pieces carried
+onGroupPreviewCarried((fromDoc, from, toDoc, to) => {
+  if (endsCache && endsCache.doc === fromDoc && endsCache.g === from) endsCache = { doc: toDoc, g: to, ends: endsCache.ends };
+  if (planned && planned.doc === fromDoc) planned = { ...planned, doc: toDoc };
+});
 
 /** A change of the group's lines: its satins made again (one undo step). */
 function commitGroup(): void {
