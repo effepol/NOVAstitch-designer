@@ -5,14 +5,15 @@
 // ln.2 a click on a line chooses it; then its end is dragged; the line just drawn is not chosen
 // ln.3 several lines with an end at the same point: only the chosen one moves
 // ln.4 the chosen line is seen: a white line under it; the hint says how an end is moved (it, en)
-// ln.5 the three tribals at the whole view (10.4 px/mm) and at 4.72 px/mm: every cut and every direction drawn, none moved
+// ln.5 the three tribals at the whole view (10.4 px/mm) and at 4.72 px/mm: every cut and every direction drawn, none moved;
+//      not made only a short direction whose two ends go to the same point of the edge (taken as a click)
 import { check, done } from "../core/testkit";
 import { useStore, emptyDoc } from "../../store";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { activateDrawingTool, drawCanvasLayers, toolPointer, type ToolPointerEvent } from "../core/registry";
 import { setLanguage } from "../core/i18n";
 import { installSatinTools } from "./install";
-import { planSplit, type Line } from "./split";
+import { planSplit, snapToOutline, type Line } from "./split";
 import { COLORS, selectedLine, splitLines } from "./tools";
 import tribal from "./tribal.json";
 import itTexts from "./it.json";
@@ -96,9 +97,10 @@ function fakeCtx() {
 }
 const strokes = () => { const c = fakeCtx(); drawCanvasLayers(c.ctx, { scale: 10, ox: 0, oy: 0 }, "over"); return c.log.filter((x) => x.op === "stroke"); };
 const halo = (log: { color: string; width: number }[]) => log.filter((x) => x.color === COLORS.selected && x.width > 2.5 / 10);
-click([5, 7], 2); // nothing there: nothing chosen
+click([19.5, 2], 2); // nothing there: nothing chosen
 const before = halo(strokes()).length;
-click([14, 5], 2);
+const mid2 = splitLines()[2].line;
+click([(mid2[0][0] + mid2[1][0]) / 2, (mid2[0][1] + mid2[1][1]) / 2], 2);
 check(before === 0 && halo(strokes()).length === 1, `ln.4 the chosen line is seen: a white line under it, wider (${before} → ${halo(strokes()).length})`);
 check(itTexts["m.hint.split.shape"].includes("clic") && itTexts["m.hint.split.shape"].includes("pallino") && enTexts["m.hint.split.shape"].includes("click") && enTexts["m.hint.split.shape"].includes("dot"), "ln.4 the hint says how an end is moved: a click on the line, then the dot dragged (it, en)");
 
@@ -112,12 +114,36 @@ for (const sc of [10.4, 4.72])
     start(tri);
     for (const c of T[w].cuts) drag(c[0], c[1]);
     const cs = JSON.stringify(splitLines().map((l) => l.line));
-    for (const d of T[w].directions) drag(d[0], d[1], 2);
+    const missed: number[] = [];
+    T[w].directions.forEach((d, i) => {
+      const n = splitLines().length;
+      drag(d[0], d[1], 2);
+      if (splitLines().length !== n + 1) missed.push(i);
+    });
+    // a short direction across a narrow part: both its ends go to the same point of the edge (less than 4 px apart):
+    // the tool takes it as a click, no line and no message, as today (B57 point 4: written down, not changed)
+    // where the tool puts an end: the nearest point of the outline or of a cut
+    const cutLines = splitLines().filter((l) => l.kind === "cut").map((l) => l.line);
+    const endAt = (p: Vec2): Vec2 => {
+      let best = snapToOutline(tri, p);
+      for (const [a, b] of cutLines) {
+        const e: Vec2 = [b[0] - a[0], b[1] - a[1]];
+        const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * e[0] + (p[1] - a[1]) * e[1]) / (e[0] ** 2 + e[1] ** 2)));
+        const q: Vec2 = [a[0] + e[0] * t, a[1] + e[1] * t];
+        if (Math.hypot(q[0] - p[0], q[1] - p[1]) < Math.hypot(best[0] - p[0], best[1] - p[1])) best = q;
+      }
+      return best;
+    };
+    const collapsed = T[w].directions.flatMap((d, i) => {
+      const [a, b] = [endAt(d[0]), endAt(d[1])];
+      return Math.hypot(a[0] - b[0], a[1] - b[1]) * sc < 4 ? [i] : [];
+    });
+    console.log(`     ln.5 ${w} at ${sc} px/mm: not made ${JSON.stringify(missed)}, their two ends on the same point of the edge ${JSON.stringify(collapsed)}`);
     const ls = splitLines();
     const cuts = ls.filter((l) => l.kind === "cut").map((l) => l.line);
     const dirs = ls.filter((l) => l.kind === "direction").map((l) => l.line);
     check(cuts.length === T[w].cuts.length && JSON.stringify(cuts) === cs, `ln.5 ${w} at ${sc} px/mm: every cut drawn, none moved by the directions (${cuts.length} of ${T[w].cuts.length})`);
-    check(dirs.length === T[w].directions.length, `ln.5 ${w} at ${sc} px/mm: every direction drawn (${dirs.length} of ${T[w].directions.length})`);
+    check(JSON.stringify(missed) === JSON.stringify(collapsed) && dirs.length === T[w].directions.length - collapsed.length, `ln.5 ${w} at ${sc} px/mm: every direction drawn but those whose two ends go to the same point of the edge (${dirs.length} of ${T[w].directions.length})`);
     const p = planSplit(s().doc, { id: "tri", cuts, directions: dirs });
     check(!!p && p.blocked.length === 0, `ln.5 ${w} at ${sc} px/mm: 0 pieces blocked (${p?.blocked.length})`);
   }
