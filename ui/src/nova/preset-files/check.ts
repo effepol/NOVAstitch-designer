@@ -61,6 +61,8 @@ function checkEnvelope(p: Data): Finding[] {
   need("rev", (v) => Number.isInteger(v) && (v as number) >= 0);
   need("name", text);
   need("data", isObj);
+  // a family not known is no family, never an error; what is not a text is wrong
+  may("family", text);
   may("names", (v) => isObj(v) && Object.values(v).every(text));
   may("description", (v) => typeof v === "string");
   may("origin", (v) => typeof v === "string");
