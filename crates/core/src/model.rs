@@ -2093,10 +2093,12 @@ pub struct MachineSettings {
     /// that would be trimmed, is a jump without a trim up to this long (mm). 0: off (the plan
     /// as before), not written in a design. Its value comes from module r's calculation.
     #[serde(skip_serializing_if = "is_off")]
+    #[cfg_attr(feature = "schema", schemars(extend("default" = 0.0)))]
     pub jump_up_to: f64,
     /// NOVAstitch (contract rev 1907): such a jump up to this long (mm) has no lock stitches;
     /// longer, it is locked before and after. 0: every one locked. Not written when 0.
     #[serde(skip_serializing_if = "is_off")]
+    #[cfg_attr(feature = "schema", schemars(extend("default" = 0.0)))]
     pub jump_lock_over: f64,
     /// Add tie-in/tie-off lock stitches.
     pub ties: bool,
