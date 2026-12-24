@@ -303,7 +303,8 @@ check(key("m.directions", "Backspace") && guidesOf(sat()).length === 0, "Backspa
   drag("m.split", [5, 0.1], [5, 19.9], { button: 2 });
   check(splitLines().length === 1, "a direction inside the shape is made");
   const kept = splitLines()[0].line;
-  drag("m.split", kept[1], [25, 19.9]); // its end dragged to the other leg: the line would cross the notch
+  // NOVAstitch (module m, B51): a direction's end is taken with the direction button (the right one, in «Dividi e dirigi»)
+  drag("m.split", kept[1], [25, 19.9], { button: 2 }); // its end dragged to the other leg: the line would cross the notch
   check(same(splitLines()[0].line, kept) && splitLines().length === 1, "a direction's end dragged so that it leaves the shape: it goes back where it was");
   key("m.split", "Escape");
 }
