@@ -17,10 +17,10 @@
 import { check, done } from "../core/testkit";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { initSync, StitchEngine } from "../../wasm/pkg/filum_wasm";
+import { initSync } from "../../wasm/pkg/filum_wasm";
+import { optimizerEngine } from "../optimizer/optimizerEngine";
 import { emptyDoc } from "../../store";
 import type { DesignObject, StitchDocument } from "../../types";
-import type { StradaAEngine } from "../optimizer/stradaAEngine";
 import { columnsOf, groupPlan, recipeDoc } from "./group";
 import { brotherDoc } from "./fratello";
 import { applySplit, clearSplitMemory, type Line } from "./split";
@@ -28,7 +28,7 @@ import tribal from "./tribal.json";
 import "./texts";
 
 initSync({ module: readFileSync(path.join(process.cwd(), "src", "wasm", "pkg", "filum_wasm_bg.wasm")) });
-const eng = new StitchEngine() as unknown as StradaAEngine;
+const eng = optimizerEngine();
 
 type Lines = { cuts: Line[]; directions: Line[] };
 const T = tribal as unknown as { paths: DesignObject["paths"]; sua: Lines };

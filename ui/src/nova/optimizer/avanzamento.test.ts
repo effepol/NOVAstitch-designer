@@ -10,8 +10,8 @@ import { check, done } from "../core/testkit";
 import type { StitchDocument } from "../../types";
 import { emptyDoc } from "../../store";
 import { satin } from "../font-creator/fontkit";
-import { StitchEngine } from "../../wasm/pkg/filum_wasm";
-import { stradaAAnswer, type StradaAEngine } from "./stradaAEngine";
+import { optimizerEngine } from "./optimizerEngine";
+import { stradaAAnswer } from "./stradaAEngine";
 import { progressSender, type StradaAProgress } from "./stradaA";
 
 {
@@ -25,7 +25,7 @@ import { progressSender, type StradaAProgress } from "./stradaA";
     `av.1 the sender: throttled in a phase, a new phase always, never back (${t})`);
 }
 
-const eng = new StitchEngine() as unknown as StradaAEngine;
+const eng = optimizerEngine();
 const T = (id: string) => ({ id, name: id, color: "#000000", brand: "", code: "" });
 const doc: StitchDocument = { ...emptyDoc(), threads: [T("k1"), T("k2")], objects: [
   { ...satin("A", 0, 0, 10, 0, 2), thread: "k1" }, { ...satin("B", 0, 5, 10, 5, 2), thread: "k1" }, { ...satin("C", 20, 0, 30, 0, 2), thread: "k1" },

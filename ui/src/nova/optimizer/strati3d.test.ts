@@ -21,14 +21,14 @@ import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { emptyDoc } from "../../store";
 import { satin } from "../font-creator/fontkit";
 import { defaultStitch } from "../../lib/geometry";
-import { StitchEngine } from "../../wasm/pkg/filum_wasm";
-import { optimizeDesignAWith, planWith, type StradaAEngine } from "./stradaAEngine";
+import { optimizerEngine } from "./optimizerEngine";
+import { optimizeDesignAWith, planWith } from "./stradaAEngine";
 import { measurePlan } from "./planMeasure";
 import { centre } from "./postman";
 import t04 from "./strati3d-t04.json";
 
 void emptyDoc; void satin; void defaultStitch;
-const eng = new StitchEngine() as unknown as StradaAEngine;
+const eng = optimizerEngine();
 const base = t04 as unknown as StitchDocument;
 const X0 = base.objects.find((o) => o.id === "X")!;
 const d2 = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);

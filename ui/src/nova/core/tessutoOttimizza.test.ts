@@ -17,8 +17,8 @@ import Ajv2020 from "ajv/dist/2020";
 import type { StitchDocument } from "../../types";
 import { emptyDoc, useStore } from "../../store";
 import { satin } from "../font-creator/fontkit";
-import { StitchEngine } from "../../wasm/pkg/filum_wasm";
-import { stradaAAnswer, type StradaAEngine } from "../optimizer/stradaAEngine";
+import { optimizerEngine } from "../optimizer/optimizerEngine";
+import { stradaAAnswer } from "../optimizer/stradaAEngine";
 import { deoptimizeDesign } from "../optimizer/deoptimize";
 import { optimizationsOf } from "../optimizer/doc";
 import { fabricChanged, fabricRecordOf, installFabricRecord, optimizeAgain, setFabricNoticeOpener, withFabricRecord } from "./fabricRecord";
@@ -43,7 +43,7 @@ const valid = (d: StitchDocument) => validate(JSON.parse(nsdText(d))) || (consol
 const blockOf = (d: StitchDocument) => (optimizationsOf(d).at(-1) as { fabric?: unknown } | undefined)?.fabric;
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-const eng = new StitchEngine() as unknown as StradaAEngine;
+const eng = optimizerEngine();
 const RED = { id: "k1", name: "Rosso", color: "#cc0000", brand: "", code: "" };
 const base = emptyDoc();
 const doc: StitchDocument = {
