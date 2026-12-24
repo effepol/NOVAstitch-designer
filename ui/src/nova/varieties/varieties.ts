@@ -20,6 +20,9 @@ export interface Variety {
   /** The fields the variety writes (lengths in mm, shifts as shares 0..1; tatami: maxStitchLength, one length). */
   values: Record<string, number[] | number>;
   user?: boolean;
+  // NOVAstitch (module q, data, Architect): as in the standard's presets; outside the values
+  /** The family the file says, known here or not. */
+  family?: string;
 }
 
 // ---- provisional values: to check at the first stitch-out (Signor Poletti, 26/11)
@@ -114,7 +117,8 @@ export function parseVariety(json: string): Variety | null {
   const nums = (x: unknown): x is number[] => Array.isArray(x) && x.length > 0 && x.length <= 64 && x.every((n) => typeof n === "number" && Number.isFinite(n));
   if (lengths in values && !(nums(values[lengths]) && values[lengths].every((n) => n >= 0.1 && n <= 50))) return null;
   if (offsets in values && !(nums(values[offsets]) && values[offsets].every((n) => n >= 0 && n <= 1))) return null;
-  return { id: o.id, name: { it: name.it as string, en: name.en as string }, type: o.type, values: values as Record<string, number[] | number> };
+  // NOVAstitch (module q, data, Architect): a family that is not a text is no family; the variety is still good
+  return { id: o.id, name: { it: name.it as string, en: name.en as string }, type: o.type, values: values as Record<string, number[] | number>, ...(text(o.family) ? { family: o.family as string } : {}) };
 }
 
 // NOVAstitch (module q, data, Architect): the program's own come from the base presets; the values are only there
