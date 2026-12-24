@@ -427,14 +427,18 @@ void (async () => {
   ] as [string, () => Promise<unknown>][]) {
     clearToasts();
     await go().catch(() => undefined);
-    check(toasts().some((x) => x.startsWith("«Dividi e dirigi» non ha ancora finito")), `il.5 ${name}: the message`);
+    check(toasts().filter((x) => x.startsWith("«Dividi e dirigi» non ha ancora finito")).length === 1, `il.5 ${name}: the message, once (ZIP: once for the whole archive)`);
   }
   // the assistant's tools (module p): the message in the tool's result too, or the assistant does not know
   const disk = new Map<string, Uint8Array>();
+  clearToasts();
   const r1 = await saveAsNewFile({ writeNew: async (p, b) => (disk.set(p, b), true), askPath: async () => "/tmp/nuovo.nsd" });
   check(String(r1.notice ?? "").startsWith("«Dividi e dirigi» non ha ancora finito"), "il.5 the assistant's save_as_new: the notice in its result");
+  check(toasts().filter((x) => x.startsWith("«Dividi e dirigi» non ha ancora finito")).length === 1, "il.5 …and the message once (saveAsNew says it, the tool does not again)");
+  clearToasts();
   const r2 = await assistantExport({ format: "dst" }, { confirm: async () => true, render: async () => new Uint8Array([1]), save: async (n) => `/tmp/${n}` });
   check(String(r2.notice ?? "").startsWith("«Dividi e dirigi» non ha ancora finito"), "il.5 the assistant's export: the notice in its result");
+  check(toasts().filter((x) => x.startsWith("«Dividi e dirigi» non ha ancora finito")).length === 1, "il.5 …and the message once");
   // closing: the desktop window asks even with autosave on; the browser's page holds
   let asked = "";
   check(mayClose((q) => ((asked = q), false)) === false && asked.includes("non ha ancora finito"), "il.5 the desktop window: asked first, «no» keeps it open");
