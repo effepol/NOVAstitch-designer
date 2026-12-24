@@ -26,7 +26,7 @@ import {
   type VarietyKind,
 } from "../../varieties/varieties";
 import "../../varieties/texts";
-import { inUse, itemsFor, onShelf, search, type Item } from "../../variety-window/items";
+import { inUse, itemsFor, offered, onShelf, search, type Item } from "../../variety-window/items";
 import { FAMILIES, familyOf, type Family } from "../../variety-window/families";
 import "../../variety-window/texts";
 import { defaultStitch } from "../../../lib/geometry";
@@ -68,7 +68,8 @@ export function listVarieties(a: Args = {}): Record<string, unknown> {
   const lang = getLanguage();
   if (a.family !== undefined && !familyOf(a.family)) refuse("bad_argument", "p.tool.variety_family", { families: FAMILIES.join(", ") }, "family");
   const pick = (kind: VarietyKind) => {
-    let items = itemsFor(sample(kind), lang);
+    // NOVAstitch (module q, data, Architect): not those the window no longer offers
+    let items = offered(itemsFor(sample(kind), lang), []);
     if (a.family !== undefined) items = onShelf(items, a.family as Family, []);
     if (typeof a.search === "string" && a.search.trim()) items = search(items, a.search);
     return listed(items);
