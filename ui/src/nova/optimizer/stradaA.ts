@@ -2077,7 +2077,9 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       }
       if (sFix === null && eFix === null) g.addEdge(n, n + 1, 1e9);
       const M = minWeightMatching(g).map(([a, b]) => (a < b ? [a, b] : [b, a])).sort((x, y) => x[0] - y[0] || x[1] - y[1]);
-      return { odd, M, cost: M.reduce((t, [a, b]) => t + (b >= n ? 0 : walksFrom(odd[a]).dist[odd[b]]), 0) };
+      const pairs: [number, number][] = [], ends: number[] = [];
+      for (const [a, b] of M) { if (a >= n) continue; if (b >= n) ends.push(odd[a]); else pairs.push([odd[a], odd[b]]); }
+      return { pairs, ends };
     };
     let got = paired(used);
     const got0 = got, used0 = [...used];
@@ -2088,10 +2090,12 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     // nodes that change are undone, and those left alone paired again at the least cost (never less than the true cost);
     // the best is taken, at most JOIN_CHANGES times for each pricing (a number, never a time)
     if (!p.parts && !p.whole && !wayOf.size) {
-      const trims = conns.filter((q) => q.kind === "trim");
+      // the shortest first: once one can gain nothing whatever pairs it undoes, those after it neither
+      const trims = conns.filter((q) => q.kind === "trim").sort((a, b) => a.cost - b.cost);
       const OPEN = -1, opens = (sFix === null ? 1 : 0) + (eFix === null ? 1 : 0);
-      const n = got.odd.length, mate = new Map<number, number>();
-      for (const [a, b] of got.M) { if (a >= n) continue; const x = got.odd[a], y = b >= n ? OPEN : got.odd[b]; mate.set(x, y); if (y !== OPEN) mate.set(y, x); }
+      const mate = new Map<number, number>();
+      for (const [x, y] of got.pairs) { mate.set(x, y); mate.set(y, x); }
+      for (const x of got.ends) mate.set(x, OPEN);
       // what the pair of each node costs: a change can gain no more than the pairs it undoes
       const pay = new Float64Array(N);
       for (const [x, y] of mate) if (y !== OPEN) pay[x] = walksFrom(x).dist[y];
@@ -2107,6 +2111,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       };
       let changed = 0;
       for (; changed < JOIN_CHANGES; changed++) {
+        const most = 2 * pay.reduce((a, b) => Math.max(a, b), 0);
         let best: { at: number; q: Conn; gain: number; undone: Set<number>; pairs: [number, number][] } | null = null;
         for (let at = segs.length; at < used.length; at++) {
           const o = used[at] as Conn;
@@ -2117,6 +2122,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
           if (A === B) continue;
           const side = nodes.map((_, i) => r(i));
           for (const q of trims) {
+            if (o.cost - q.cost + pay[o.u] + pay[o.v] + most <= (best?.gain ?? 0.05) + 1e-9) break;
             if (o.cost - q.cost + pay[o.u] + pay[o.v] + pay[q.u] + pay[q.v] <= (best?.gain ?? 0.05) + 1e-9) continue;
             const x = side[q.u], y = side[q.v];
             if (q.u === o.u && q.v === o.v || !((x === A && y === B) || (x === B && y === A))) continue;
@@ -2142,16 +2148,16 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         for (const z of best.undone) { mate.delete(z); pay[z] = 0; }
         for (const [x, y] of best.pairs) { mate.set(x, y); if (y !== OPEN) { mate.set(y, x); pay[x] = pay[y] = walksFrom(x).dist[y]; } }
       }
-      // the pairing made once, exact, on the joins as they are left (it costs no more than the one kept up above)
-      if (changed) { got = paired(used); timing.joinChanged = (timing.joinChanged ?? 0) + changed; }
+      // the pairing kept up above is the walk's: made again whole, it took as long as the first one (monocolore-10)
+      if (changed) { got = { ends: [...mate].filter(([, y]) => y === OPEN).map(([x]) => x), pairs: [...mate].filter(([x, y]) => x < y) }; timing.joinChanged = (timing.joinChanged ?? 0) + changed; }
     }
-    const finish = (used: Edge[], { odd, M }: ReturnType<typeof paired>): Walked => {
-      const n = odd.length, ends: number[] = [];
-      for (const [a, b] of M) { if (b >= n) ends.push(a); else append(used, back(walksFrom(odd[a]).by, odd[b])); }
-      let S = odd.length ? odd[ends[0]] : segs[0].u, Eend = odd.length ? odd[ends[1]] : segs[0].u;
+    const finish = (used: Edge[], { pairs, ends }: ReturnType<typeof paired>): Walked => {
+      for (const [x, y] of pairs) append(used, back(walksFrom(x).by, y));
+      const some = pairs.length + ends.length > 0;
+      let S = some ? ends[0] : segs[0].u, Eend = some ? ends[1] : segs[0].u;
       if (sFix !== null && eFix !== null) (S = sFix), (Eend = eFix);
-      else if (sFix !== null) (S = sFix), (Eend = odd[ends[0]]);
-      else if (eFix !== null) (S = odd.length ? odd[ends[0]] : eFix), (Eend = eFix);
+      else if (sFix !== null) (S = sFix), (Eend = ends[0]);
+      else if (eFix !== null) (S = some ? ends[0] : eFix), (Eend = eFix);
       return { used, S, E: Eend };
     };
     const out = { ...finish(used, got), asJoined: got === got0 ? null : finish(used0, got0) };
