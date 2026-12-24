@@ -533,7 +533,9 @@ function splitPointer(e: ToolPointerEvent): void {
   // notice in the status line; a click without a drag says nothing
   const long = Math.hypot(b[0] - a[0], b[1] - a[1]) * e.scale >= 4;
   if (moved && !long) toast(pending.kind === "cut" ? "m.split.tooShort.cut" : "m.split.tooShort.direction");
-  const drawn = moved && long;
+  // a direction is made when its ends are apart, as before (a short one at a small zoom is a short drag of the pointer);
+  // a cut when the pointer moved (0's finding on build .4) and its ends are apart
+  const drawn = long && (pending.kind === "direction" || moved);
   // NOVAstitch (rev 2208 d): a direction with an end more than 2 mm from every edge is not made
   const far = drawn && pending.kind === "direction" && (pendingFar || tooFar(e.p, b));
   if (far) toast("core.directions.far", "error");
