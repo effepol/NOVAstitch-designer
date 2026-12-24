@@ -22,12 +22,13 @@ import { install as installCreator } from "../variety-creator/install";
 import { APPLY_COMMAND } from "../variety-creator/apply";
 import { carvingEntries, entriesFor, SET_COMMAND } from "../varieties/entries";
 import { installVarieties } from "../varieties/install";
-import { baseVarieties, setVarietyList } from "../varieties/varieties";
+import { reloadVarieties, setSources } from "../varieties/load";
+import { baseVarieties, setVarietyList, varietyById } from "../varieties/varieties";
 import { VarietyChoice } from "./Choice";
 import { baseFamily, FAMILIES, familyOf } from "./families";
 import { choose, familiesIn, inUse, itemsFor, offered, onShelf, search, tried } from "./items";
 import { WARNINGS, warningOf } from "./warnings";
-import { keptNow, QUICK, quick, readKept, toggleStar, used } from "./kept";
+import { filesNow, keptNow, QUICK, quick, readKept, toggleStar, used } from "./kept";
 import { pictureKey } from "./pictures";
 import { createPreview } from "./preview";
 import it from "./it.json";
@@ -214,6 +215,22 @@ async function run() {
   check(asked.length === 9, "and the next one is tried");
 
   setLanguage("en");
+  // the favourites follow the person's varieties (B46)
+  const file = (name: string, offsets: number[]) => JSON.stringify({ id: "sabbia", name: { it: name, en: name }, type: "tatami", values: { offsetPattern: offsets } });
+  const mineDir: Record<string, string> = { "a.json": file("Mia sabbia", [0, 0.3]), "b.json": file("Altra sabbia", [0, 0.4]) };
+  setSources({ list: async () => Object.keys(mineDir).map((name) => ({ name, isDirectory: false })), read: async (f) => mineDir[f.replace("varieta/", "")] });
+  for (const k of [...keptNow().starred]) toggleStar(k);
+  toggleStar("sabbia");
+  used("tatami", "sabbia");
+  await reloadVarieties();
+  check(filesNow()?.["b.json"] === "mia-sabbia-2" && keptNow().starred.join() === "mia-sabbia" && keptNow().last.tatami[0] === "mia-sabbia", "the star on the person's Sabbia goes with it, and the last used");
+  toggleStar("sabbia");
+  toggleStar("mia-sabbia-2");
+  delete mineDir["a.json"];
+  await reloadVarieties();
+  check(keptNow().starred.join() === "mia-sabbia,sabbia,mia-sabbia-2" && varietyById("mia-sabbia-2")?.name.it === "Altra sabbia" && !varietyById("mia-sabbia"), "only once: a star on the program's stays there; without the other file, the id is the same");
+  check(readKept(JSON.stringify(keptNow())).files?.["b.json"] === "mia-sabbia-2" && [3, [], { a: 1 }].every((files) => !Object.keys(readKept(JSON.stringify({ files })).files ?? {}).length), "the ids are kept between one start and the next, damaged ones are not read");
+  setSources(null);
   done("varieties window");
 }
 void run();
