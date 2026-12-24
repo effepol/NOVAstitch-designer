@@ -544,7 +544,7 @@ export function translate(doc: StitchDocument, R: Route, centres: Centres = cent
       const start = ring ? l[l.length - 1] : l[0];
       gapTo(start);
       steps.push({ type: "line", k, start, items: [i] });
-      const nd = doc.objects[k].paths[0].nodes;
+      const ps = doc.objects[k].paths, nd = [ps[0].nodes[0], ps[ps.length - 1].nodes[ps[ps.length - 1].nodes.length - 1]];
       pos = ring ? start : d(start, nd[0].p as Vec2) <= d(start, nd[nd.length - 1].p as Vec2) ? (nd[nd.length - 1].p as Vec2) : (nd[0].p as Vec2);
       return;
     }
@@ -956,18 +956,31 @@ function objectsOf<T extends DesignObject>(
         prev = s;
         continue;
       }
+      const turned = (l: typeof o.paths[number]["nodes"]) => [...l].reverse().map((n) => ({ p: n.p, ...(n.o ? { i: n.o } : {}), ...(n.i ? { o: n.i } : {}) }));
+      if (o.paths.length > 1) {
+        // rev 2443: a line of several paths, whole: turned, its paths from the last to the first, each turned
+        const ends = (ps: typeof o.paths) => [ps[0].nodes[0].p, ps[ps.length - 1].nodes[ps[ps.length - 1].nodes.length - 1].p] as [Vec2, Vec2];
+        const [a, b] = ends(o.paths), paths = d(b, s.start) < d(a, s.start) ? [...o.paths].reverse().map((q) => ({ ...q, nodes: turned(q.nodes) })) : o.paths;
+        const [S0, E0] = ends(paths);
+        out.push({ ...o, paths, start: S0, end: E0, link: "join", ...(cut ? { ties: o.ties === "end" || o.ties === "both" ? "both" : "start" } : {}) });
+        cut = false;
+        userCutOpen = false;
+        if (userCut(s)) (endsThread(), (cut = true), (userCutOpen = true));
+        prev = s;
+        continue;
+      }
       const path = o.paths[0];
       let nodes = path.nodes;
       // PR 4: a manual line: its nodes, turned when it is sewn from its last; no S and E (the engine sews it node by node)
       const manual = (o.stitch.type as string) === "manual";
       if (manual) {
-        if (d(nodes[nodes.length - 1].p as Vec2, s.start) < d(nodes[0].p as Vec2, s.start)) nodes = [...nodes].reverse().map((n) => ({ p: n.p, ...(n.o ? { i: n.o } : {}), ...(n.i ? { o: n.i } : {}) }));
+        if (d(nodes[nodes.length - 1].p as Vec2, s.start) < d(nodes[0].p as Vec2, s.start)) nodes = turned(nodes);
       } else if (path.closed) {
         let at = 0;
         nodes.forEach((n, j) => { if (d(n.p as Vec2, s.start) < d(nodes[at].p as Vec2, s.start)) at = j; });
         nodes = [...nodes.slice(at), ...nodes.slice(0, at)];
       } else if (d(nodes[nodes.length - 1].p as Vec2, s.start) < d(nodes[0].p as Vec2, s.start)) {
-        nodes = [...nodes].reverse().map((n) => ({ p: n.p, ...(n.o ? { i: n.o } : {}), ...(n.i ? { o: n.i } : {}) }));
+        nodes = turned(nodes);
       }
       // rev 2078: the user's S and E of a line in the route give way to where the route sews it from and to: given to
       // the engine, which else starts a closed line where it is nearest to the needle (after a colour change or a trim)

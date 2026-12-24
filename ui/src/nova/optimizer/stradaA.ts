@@ -270,6 +270,8 @@ interface Seg {
   /** Rev 2166–2168: a layered 3D piece sewn whole from one head (`line` too); `back` the length of the sparse satin
    *  back over it to the other head, when the piece ends at the head it was entered from (0 when it ends at the other). */
   piece?: boolean; back?: number;
+  /** Rev 2443: a running line of several paths (`line`, `piece`), its paths in their order or all turned. */
+  split?: boolean;
 }
 interface Conn {
   u: number; v: number; w: number; key: string; pl: Vec2[];
@@ -653,8 +655,9 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   };
   /** Rev 2443: the first and last needle points of a piece sewn along `line` (its way), with nothing asked of its end
    *  (the thread is cut there). */
-  const pieceEnds = (s: Pick<Seg, "col" | "line" | "piece">, line: readonly Vec2[], first: boolean, entry?: Vec2, exit?: Vec2 | null): { first: Vec2; last: Vec2 } => {
+  const pieceEnds = (s: Pick<Seg, "col" | "line" | "piece" | "split">, line: readonly Vec2[], first: boolean, entry?: Vec2, exit?: Vec2 | null): { first: Vec2; last: Vec2 } => {
     const a = line[0], z = line[line.length - 1];
+    if (s.split) return { first: a, last: z };
     if (s.piece) return p.objectEnds?.(s.col, a) ?? { first: a, last: z };
     const v = s.line || !VS ? null : visitOf(s.col, line, { first });
     if (!v) return { first: a, last: z };
@@ -680,7 +683,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   }
   const fillObjs = (p.fills ?? []).map((o) => ({ o, rings: fillRings(o.paths) })).filter((f) => f.rings.length);
   // rev 2166–2168: a layered 3D piece (two rails) enters as an open line along its centre, from head to head
-  const lineObjs = (p.lines ?? []).filter((o) => isPiece3d(o) ? centre(o) !== null : o.paths.length === 1 && o.paths[0].nodes.length >= 2);
+  const lineObjs = (p.lines ?? []).filter((o) => isPiece3d(o) ? centre(o) !== null : isSplitLine(o) || (o.paths.length === 1 && o.paths[0].nodes.length >= 2));
   if (!edges.length && !fillObjs.length && !lineObjs.length) return null;
   // T junctions: a column's end on another column's middle splits that one there
   for (let pass = 0; pass < (p.whole ? 0 : 3); pass++) {
@@ -890,6 +893,13 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       // leaves by the other head with the sparse satin back over it
       const pts = centre(o)!, w = plen(pts);
       segs.push({ sid: segs.length, u: nodeOf(pts[0]), v: nodeOf(pts[pts.length - 1]), w, pl: pts, col: o.id, kind: "satin", line: true, piece: true, back: p.pieceSame?.has(o.id) ? w : 0 });
+      continue;
+    }
+    if (isSplitLine(o)) {
+      // rev 2443: a line of several paths, whole: from the first end of the first path to the last end of the last, or the
+      // whole turned; between its paths the thread goes as the engine makes it, the same both ways
+      const pts = o.paths.flatMap((q) => linePoints(q as Parameters<typeof linePoints>[0]));
+      segs.push({ sid: segs.length, u: nodeOf(pts[0]), v: nodeOf(pts[pts.length - 1]), w: plen(pts), pl: pts, col: o.id, kind: "satin", line: true, piece: true, split: true });
       continue;
     }
     const pts = linePoints(o.paths[0] as Parameters<typeof linePoints>[0]);
@@ -1450,7 +1460,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       for (let x = 0; x < atH.length; x++) for (let y = x + 1; y < atH.length; y++) pair(atH[x], atH[y]);
     };
     later.forEach((l, li) => { if (l.line && l.line.length >= 2) along(l.line, l.bb, (u, v) => `a${li}-${u}-${v}`, null); });
-    if (ALONG) for (const sg of segs) if (sg.line && !sg.ring && sg.pl.length >= 2) along(sg.pl, bbOfPl(sg.pl), (u, v) => `o${sg.sid}-${u}-${v}`, { sid: sg.sid, ends: [sg.u, sg.v], id: sg.col });
+    if (ALONG) for (const sg of segs) if (sg.line && !sg.ring && !sg.split && sg.pl.length >= 2) along(sg.pl, bbOfPl(sg.pl), (u, v) => `o${sg.sid}-${u}-${v}`, { sid: sg.sid, ends: [sg.u, sg.v], id: sg.col });
     timing.alongLines = added;
   }
   // the contacts: the move between the two columns' nodes, whatever its length (inside both columns)
@@ -2743,6 +2753,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
 }
 
 /** PR 4: a manual stitch of one path (its nodes the needle points, contract rev 2164–2165 point 4). */
+/** Rev 2443: a running line of several open paths: one object, sewn whole in its paths' order or in the reverse. */
+export const isSplitLine = (o: DesignObject): boolean => o.stitch.type === "running" && o.paths.length > 1 && o.paths.every((q) => !q.closed && q.nodes.length >= 2);
 export const isManualLine = (o: DesignObject): boolean => (o.stitch.type as string) === "manual" && o.paths.length === 1 && o.paths[0].nodes.length >= 2;
 /** A line as the engine sews it: a manual one open, through its nodes only (no handles); any other as it is. */
 /** Rev 2166–2168: a layered 3D piece the route sews whole (two rails, sewn from one head). */
@@ -3116,9 +3128,9 @@ function designOnce(
     // rev 2090 (Signor Poletti, prova 1a): a point on another object's border (within FILO) is not inside it, and an
     // open line's points within LINE_END of its ends do not count (a triple starting on a column's end touches it, it
     // is not sewn over it)
-    const overOther = (o: DesignObject) => {
-      const P = linePoints(o.paths[0] as Parameters<typeof linePoints>[0]);
-      const closed = o.paths[0].closed, pts = closed ? [...P, P[0]] : P;
+    const overOther = (o: DesignObject) => o.paths.some((path) => {
+      const P = linePoints(path as Parameters<typeof linePoints>[0]);
+      const closed = path.closed, pts = closed ? [...P, P[0]] : P;
       const total = pts.reduce((s, q, i) => (i ? s + d2(pts[i - 1], q) : 0), 0);
       let at = 0;
       for (let i = 1; i < pts.length; i++) {
@@ -3132,12 +3144,12 @@ function designOnce(
         at += L;
       }
       return false;
-    };
+    });
     const plainRun = (o: DesignObject) => { if (o.stitch.type !== "running") return false; const st = o.stitch as { ripple?: unknown; stem?: unknown; motif?: unknown; zigzag?: unknown }; return !st.ripple && !st.stem && !st.motif && !st.zigzag; };
     // PR 4 (contract rev 2164–2165, point 4): a manual line enters as the running lines, as the engine sews it: its nodes
     // the needle points, open (the engine does not close it), the handles not looked at; turned when sewn backward.
     // A plain running line curved or straight (contract rev 2164–2165, point 2: PR 2)
-    const lines = RUNS ? mine.filter((o) => (isManualLine(o) || (plainRun(o) && o.paths.length === 1 && o.paths[0].nodes.length >= 2)) && !o.locked && !o.group && !o.text && !links.has(o.id) && !underlays.has(o.id) && !overOther(asLine(o))) : [];
+    const lines = RUNS ? mine.filter((o) => (isManualLine(o) || (plainRun(o) && (isSplitLine(o) || (o.paths.length === 1 && o.paths[0].nodes.length >= 2)))) && !o.locked && !o.group && !o.text && !links.has(o.id) && !underlays.has(o.id) && !overOther(asLine(o))) : [];
     // rev 2166–2168 (module 0's PR B): a layered 3D piece enters the route whole, from one of its heads (not locked, no S or
     // E of the user's: the engine sews those as the user set them; not a link nor m's underlay). Whatever the option for
     // the running lines: it is no running line
