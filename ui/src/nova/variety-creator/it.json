@@ -61,6 +61,10 @@
   "q.v.warn.long": "Punti lunghi: {mm} mm",
   "q.v.warn.groove": "Punti d'ago uno sotto l'altro per {rows} righe: può formarsi un solco",
   "q.v.warn.grooveAll": "Punti d'ago uno sotto l'altro in tutte le righe: si forma un solco",
+  "q.v.family": "Famiglia",
+  "q.v.family.hint": "Dove si trova nella finestra «Scegli…»",
+  "q.v.family.none": "Nessuna",
+  "q.v.family.other": "{name} (da un altro programma)",
   "q.v.create": "Crea varietà",
   "q.v.create.title": "Apre il Varietà Creator con la varietà di questo oggetto"
 }
