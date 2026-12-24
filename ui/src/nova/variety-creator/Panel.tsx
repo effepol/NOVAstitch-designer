@@ -9,12 +9,14 @@ import { engine } from "../../engine/client";
 import { useStore } from "../../store";
 import { runCommand } from "../core/commands";
 import { t } from "../core/i18n";
-import { BAR, Choice, CreatorShell, NOTE, NUM, OpenStep, PresetButtons, SaveStep } from "../preset-creator/Shell";
+import { BAR, Choice, CreatorShell, Field, NOTE, NUM, OpenStep, PresetButtons, SaveStep } from "../preset-creator/Shell";
 import { basePresets } from "../preset-creator/store";
 import { VARIETY_LIMITS } from "../preset-files/check";
 import type { Data, Preset } from "../preset-files/types";
 import { planSvg } from "../varieties/thumbs";
 import { CARVINGS } from "../varieties/varieties";
+import { FAMILIES, familyOf } from "../variety-window/families";
+import "../variety-window/texts";
 import { APPLY_COMMAND, takes, type ApplyParams } from "./apply";
 import { Grid } from "./Grid";
 import { Thumb } from "./Thumb";
@@ -317,6 +319,27 @@ function Try({ p }: { p: Preset }) {
   );
 }
 
+// ---- 3 Salva
+
+/** Where the window to choose finds it. One this program does not know stays as it is in the file. */
+function FamilyField({ p }: { p: Preset }) {
+  const own = typeof p.family === "string" ? p.family : "";
+  const pick = (v: string) => session.change(({ family: _old, ...x }) => (v ? { ...x, family: v } : x) as Preset);
+  return (
+    <Field label={t("q.v.family")} hint={t("q.v.family.hint")}>
+      <select className="select" value={own} onChange={(e) => pick(e.target.value)} data-q-family>
+        <option value="">{t("q.v.family.none")}</option>
+        {FAMILIES.map((f) => (
+          <option key={f} value={f}>
+            {t(`q.w.family.${f}`)}
+          </option>
+        ))}
+        {own && !familyOf(own) && <option value={own}>{t("q.v.family.other", { name: own })}</option>}
+      </select>
+    </Field>
+  );
+}
+
 export function VarietyCreatorPanel() {
   const { draft } = session.use();
   return (
@@ -327,7 +350,7 @@ export function VarietyCreatorPanel() {
         open: <Open />,
         make: draft && <Make key={draft.id} d={draft.data} />,
         try: draft && <Try p={draft} />,
-        save: draft && <SaveStep session={session} textOf={varietyFinding} extra={warningsOf(draft.data).map(warningText)} />,
+        save: draft && <SaveStep session={session} fields={<FamilyField p={draft} />} textOf={varietyFinding} extra={warningsOf(draft.data).map(warningText)} />,
       }}
     />
   );

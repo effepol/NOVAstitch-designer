@@ -6,9 +6,10 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { copyOf } from "../preset-files/identity";
 import { check, done } from "../core/testkit";
 import { runCommand } from "../core/commands";
-import { setLanguage } from "../core/i18n";
+import { setLanguage, t } from "../core/i18n";
 import { defaultStitch, rectPath } from "../../lib/geometry";
 import { emptyDoc, useStore } from "../../store";
 import type { DesignObject, StitchDocument, StitchParams } from "../../types";
@@ -227,6 +228,19 @@ async function work() {
   s.changeData((d) => withLengths(d, [4, 2]));
   await s.save();
   check(s.get().saved!.rev === rev + 1 && files.size === 1 && s.get().mine.length === 1, "saved again: the same preset, its revision one more");
+  // the family: another program's stays as it is when the rest is saved
+  const kept = s.get().draft!;
+  s.change((p) => ({ ...p, family: "com.example.boh" }));
+  s.go("save");
+  check(/<option[^>]*value="com\.example\.boh"[^>]*>[^<]*com\.example\.boh/.test(html()) && html().includes(t("q.w.family.stone")), "a family not known is shown as it is, beside the eleven");
+  s.change((p) => ({ ...p, description: "x" }));
+  await s.save();
+  const inFile = () => JSON.parse(new TextDecoder().decode([...files.values()][0])).presets[0];
+  check(inFile().family === "com.example.boh" && inFile().data.family === undefined && inFile().rev === rev + 2, "and it stays in the file, beside the name");
+  check(copyOf(s.get().draft!, "Altra").family === "com.example.boh" && copyOf(basePresets("variety").find((p) => p.id.endsWith(".mattoni")) ?? s.get().draft!, "M").family !== undefined, "a copy keeps it");
+  s.change(() => ({ ...kept, rev: s.get().draft!.rev }));
+  await s.save();
+  check(!("family" in inFile()), "«None»: no field in the file");
   s.go("open");
   check(s.get().draft === null && html().includes("Onda larga"), "saved: «Apri» without a question, and it is in the list");
 
