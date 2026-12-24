@@ -8,7 +8,7 @@
     "frontendDist": "../ui/dist",
     "devUrl": "http://localhost:1420",
     "beforeDevCommand": "npm --prefix ui run dev",
-    "beforeBuildCommand": "npm --prefix ui run build && node scripts/wiki/pdf.mjs --out src-tauri/manuals"
+    "beforeBuildCommand": "npm --prefix ui run build && node scripts/wiki/pdf.mjs --out src-tauri/manuals && node scripts/catalogue/fetch.mjs --out src-tauri/manuals"
   },
   "app": {
     "windows": [

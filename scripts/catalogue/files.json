@@ -1,0 +1,8 @@
+{
+  "release": "risorse-varieta-1",
+  "url": "https://github.com/effepol/NOVAstitch-designer/releases/download/risorse-varieta-1/",
+  "files": {
+    "it": { "name": "NOVAstitch-Designer-Varieta-it.pdf", "bytes": 7971903, "sha256": "b9c8caf907db3038cad24d7d4b198911b97e7bea4957fd12c8932380c317080a" },
+    "en": { "name": "NOVAstitch-Designer-Varieties-en.pdf", "bytes": 7966550, "sha256": "f63dd2f8477cb66dd83570d7e60d86fb2021c041ea06c191e413ec87fc465623" }
+  }
+}
