@@ -9,6 +9,7 @@
 // Density, compensation and underlay are the preset's, never touched here.
 
 import { listVarieties } from "../base-presets/base";
+import { canonical } from "../preset-files/identity";
 import type { DesignObject, StitchDocument, StitchParams } from "../../types";
 
 export type VarietyKind = "tatami" | "satin";
@@ -145,18 +146,54 @@ export const baseVarieties = (from: BaseList = listVarieties): Variety[] =>
 /** The carvings of the base presets, in the list's order. */
 export const baseCarvings = (from: BaseList = listVarieties): Carving[] => ofKnownKind(from).map(({ preset }) => preset.data[CARVE_KEY]).filter((c): c is Carving => (CARVINGS as readonly unknown[]).includes(c));
 
-/** The program's varieties, then the user's files (file name → text); invalid files and repeated ids are skipped. */
-export function loadVarieties(shipped: readonly Variety[], user: Record<string, string> = {}): Variety[] {
+/** File name → the id its variety has in the list. */
+export type FileIds = Record<string, string>;
+/** The ids a variety whose file says `own` can have here: its own, or one made when that was taken. */
+const isFor = (id: string, own: string): boolean => id === own || (id.startsWith(`mia-${own}`) && /^(-\d+)?$/.test(id.slice(own.length + 4)));
+
+/** The program's varieties, then the user's files (file name → text); invalid files are skipped, and one that is the same as another.
+ *  `given`: the ids the files already had, which they keep whatever other files come and go: favourites are kept by id. */
+export function placeVarieties(shipped: readonly Variety[], user: Record<string, string> = {}, given: FileIds = {}): { list: Variety[]; ids: FileIds } {
   const out: Variety[] = [...shipped];
-  for (const name of Object.keys(user).sort()) {
-    if (!name.toLowerCase().endsWith(".json")) continue;
+  const files = Object.keys(user).sort().filter((name) => name.toLowerCase().endsWith(".json")).flatMap((name) => {
     const v = parseVariety(user[name]);
-    if (!v) {
-      console.warn(`nova: variety file skipped (not valid): ${name}`);
+    if (!v) console.warn(`nova: variety file skipped (not valid): ${name}`);
+    return v ? [{ name, v }] : [];
+  });
+  const had = (name: string, own: string): string | null => (Object.hasOwn(given, name) && isFor(given[name], own) && !shipped.some((x) => x.id === given[name]) ? given[name] : null);
+  const kept = new Set(files.map(({ name, v }) => had(name, v.id)));
+  const ids: FileIds = {};
+  for (const { name, v } of files) {
+    const taken = (id: string) => out.some((x) => x.id === id);
+    // NOVAstitch (module q, data, Architect): an id already taken is no reason to hide the person's variety (rev 2490): only the very same one is
+    const twin = out.find((x) => isFor(x.id, v.id) && x.type === v.type && same(x.name, v.name) && canonical(x.values) === canonical(v.values));
+    if (twin) {
+      if (twin.user) ids[name] = twin.id;
       continue;
     }
-    if (out.some((x) => x.id === v.id)) continue;
-    out.push({ ...v, user: true });
+    let id = had(name, v.id);
+    if (!id || taken(id)) {
+      id = v.id;
+      for (let i = 1; taken(id) || kept.has(id); i++) id = `mia-${v.id}${i > 1 ? `-${i}` : ""}`;
+    }
+    ids[name] = id;
+    out.push({ ...v, id, user: true });
+  }
+  return { list: out, ids };
+}
+export const loadVarieties = (shipped: readonly Variety[], user: Record<string, string> = {}, given: FileIds = {}): Variety[] => placeVarieties(shipped, user, given).list;
+
+/** The program's varieties before the hundred (rev 2490): a person's file with one of these ids was not in the list. */
+const BEFORE = new Set(["lungo-corto-tatami", "lungo-corto-satin", "mattoni", "multicolonna", "piatto", "rotante", "zigzag"]);
+
+/** The person's varieties whose id the program has taken since: old id → new id, for the favourites to follow them.
+ *  `given` null: the ids of the files were not kept yet, so the first file with an id is the one that had it. */
+export function movedIds(shipped: readonly Variety[], user: Record<string, string>, given: FileIds | null, ids: FileIds): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const name of Object.keys(ids).sort()) {
+    const own = given ? given[name] : parseVariety(user[name])?.id;
+    if (!own || own === ids[name] || Object.hasOwn(out, own) || (!given && BEFORE.has(own))) continue;
+    if (shipped.some((v) => v.id === own)) out[own] = ids[name];
   }
   return out;
 }
