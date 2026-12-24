@@ -85,6 +85,9 @@ export interface StradaAParams {
   /** Rev 2443: the first and the last needle point of a piece sewn whole (a layered 3D one) entered at `from`, as the
    *  engine sews it (wasm objectTrims). Absent: the ends of its line. */
   objectEnds?: (id: string, from: Vec2) => { first: Vec2; last: Vec2 } | null;
+  /** Rev 2443: the mm the engine sews over a fill's own finished rows, from its last row to the point it leaves from `e`,
+   *  entered at `s` (undefined: where the engine likes). Absent: none. */
+  fillTail?: (id: string, s: Vec2 | undefined, e: Vec2) => number;
   /** Board B64 (with 0): the first and last stitch points of the sparse copy of column `id` from `from` to `to`, as the
    *  engine sews it (wasm visitStarts, one definition); absent: the judge's own model (sparseAsSewn). */
   sparseEnds?: (id: string, from: Vec2, to: Vec2) => { first: Vec2; last: Vec2 } | null;
@@ -575,7 +578,8 @@ export function priceMove(b: { key: string; w: number; cov: unknown; trim?: bool
   const order = LATE.has(`o:${b.key}`) ? W.trim : 0;
   // board B49, rev 2453: next to a trim nothing is sewn from the fill's border to its middle: a trim costs its own length only
   // (before, `inner` too, twice between two fills: the trim over a fill still to sew cost less than the one beside it)
-  if (b.trim) return { kind: "trim", cost: W.trim + b.w + order };
+  // rev 2443: a trim after a fill that must go back over its own rows to be left there: as thread over the sewing
+  if (b.trim) return { kind: "trim", cost: W.trim + b.w + order + (LATE.has(`l:${b.key}`) ? W.trim : 0) };
   const inner = (b.inner ?? 0) + order;
   if (b.w < 1e-6) return { kind: "same", cost: inner };
   // rev 2197 (defect 2): W.over only for a move the judge found over the sewing beyond OVER («l:», long); a move late
@@ -1647,6 +1651,31 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     });
     return out;
   };
+  // PR 5 (contract rev 2164–2165 point 4; Architect 15/12): a fill left by a move (not a trim) ends where that move
+  // crosses its outline, not FILL_SE inside: the engine ends its last row on the border and goes on from there (before,
+  // a stitch back to E, 0.3 mm inside, and the move out again over it: t03 0.31 + 0.30 mm on the fill)
+  const crossOut = (L: readonly Vec2[], rings: Vec2[][]): { at: Vec2; k: number } | null => {
+    if (L.length < 2 || !insideRings(L[0], rings)) return null;
+    for (let k = 1; k < L.length; k++) {
+      const a = L[k - 1], c = L[k];
+      let best = Infinity;
+      for (const r of rings) for (let j = 0; j < r.length; j++) {
+        const p = r[j], q = r[(j + 1) % r.length];
+        const dx = c[0] - a[0], dy = c[1] - a[1], ex = q[0] - p[0], ey = q[1] - p[1], den = dx * ey - dy * ex;
+        if (Math.abs(den) < 1e-12) continue;
+        const t = ((p[0] - a[0]) * ey - (p[1] - a[1]) * ex) / den, u = ((p[0] - a[0]) * dy - (p[1] - a[1]) * dx) / den;
+        if (t > 1e-9 && t <= 1 && u >= 0 && u <= 1 && t < best) best = t;
+      }
+      if (best < Infinity) return { at: [a[0] + (c[0] - a[0]) * best, a[1] + (c[1] - a[1]) * best], k };
+    }
+    return null;
+  };
+  /** Where a fill of the route is entered and left (undefined: left to the engine), as `pack` writes it. */
+  const fillEnds = (route: readonly Item[], i: number): { s?: Vec2; e?: Vec2 } => {
+    const q = route[i - 1], n = route[i + 1], f = hubs.find((x) => x.sid === route[i].sid);
+    const x = n && f && n.kind !== "satin" && n.kind !== "trim" && n.from === f.h ? crossOut(n.line, f.rings) : null;
+    return { s: q?.line[q.line.length - 1], e: n && (x?.at ?? n.line[0]) };
+  };
   const STOP = {};
   /**
    * `bound` (module s): the best walk of the round so far. A walk that cannot be better than it (more moves over the
@@ -1894,6 +1923,13 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     });
     close();
     fclose();
+    // rev 2443: a fill left from where its last row does not end: the engine goes there over the finished rows
+    if (p.fillTail) route.forEach((e, t) => {
+      const n = route[t + 1];
+      if (e.kind !== "satin" || e.hidden || e.e.kind !== "satin" || !e.e.fill || e.e.ring || !n?.key || long.has(n.key)) return;
+      const { s, e: z } = fillEnds(route, t);
+      if (z && p.fillTail!(e.col!, s, z) > OVER + 1e-9) { long.add(n.key); if (beaten()) throw STOP; }
+    });
     } catch (x) { if (x === STOP) return null; throw x; }
     return { vis: visSum, long, under, lostEntry, sparse, order, orderKeys };
   };
@@ -2559,25 +2595,6 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   timing.rounds = rounds;
   timing.solve = Date.now() - t2;
   timing.total = Date.now() - t0;
-  // PR 5 (contract rev 2164–2165 point 4; Architect 15/12): a fill left by a move (not a trim) ends where that move
-  // crosses its outline, not FILL_SE inside: the engine ends its last row on the border and goes on from there (before,
-  // a stitch back to E, 0.3 mm inside, and the move out again over it: t03 0.31 + 0.30 mm on the fill)
-  const crossOut = (L: readonly Vec2[], rings: Vec2[][]): { at: Vec2; k: number } | null => {
-    if (L.length < 2 || !insideRings(L[0], rings)) return null;
-    for (let k = 1; k < L.length; k++) {
-      const a = L[k - 1], c = L[k];
-      let best = Infinity;
-      for (const r of rings) for (let j = 0; j < r.length; j++) {
-        const p = r[j], q = r[(j + 1) % r.length];
-        const dx = c[0] - a[0], dy = c[1] - a[1], ex = q[0] - p[0], ey = q[1] - p[1], den = dx * ey - dy * ex;
-        if (Math.abs(den) < 1e-12) continue;
-        const t = ((p[0] - a[0]) * ey - (p[1] - a[1]) * ex) / den, u = ((p[0] - a[0]) * dy - (p[1] - a[1]) * dx) / den;
-        if (t > 1e-9 && t <= 1 && u >= 0 && u <= 1 && t < best) best = t;
-      }
-      if (best < Infinity) return { at: [a[0] + (c[0] - a[0]) * best, a[1] + (c[1] - a[1]) * best], k };
-    }
-    return null;
-  };
   const pack = (b: Round): StradaACandidate => {
     const cut = longWays(b.route);
     // the moves that leave a fill: their start moved onto the fill's outline (the fill's E with it)
@@ -2962,6 +2979,31 @@ function designOnce(
         return etAsked.get(k)!;
       }
     : undefined;
+  // rev 2443: the last way of a fill sewn alone, from its last row to its E: what the engine sews over the finished rows
+  // (without an S the engine begins nearest the needle: where the sewing before this route ends, `needle`)
+  let needle: Vec2 | undefined;
+  const ftAsked = new Map<string, number>(), r2 = (q: Vec2): Vec2 => [Math.round(q[0] * 100) / 100, Math.round(q[1] * 100) / 100];
+  const fillTail = opts.planOf && vsOf
+    ? (id: string, s: Vec2 | undefined, e: Vec2) => {
+        const k = `${id}|${s ? r2(s).join() : `~${needle ? r2(needle).join() : ""}`}|${r2(e).join()}`;
+        let v = ftAsked.get(k);
+        if (v === undefined) {
+          v = 0;
+          const o = doc.objects.find((x) => x.id === id);
+          if (o) {
+            engineCalls++;
+            const from = !s && needle ? [{ ...o, id: `${o.id}-near`, stitch: { type: "running", length: 2.5 } as DesignObject["stitch"], paths: [{ closed: false, nodes: [{ p: [needle[0] - 1, needle[1]] as Vec2 }, { p: needle }] }], start: undefined, end: undefined, trimAfter: true, stopAfter: false, ties: "none" as const, link: undefined }] : [];
+            const pl = timed("plan", () => opts.planOf!({ ...doc, objects: [...from, { ...o, start: s, end: e, ties: "none", trimAfter: false, stopAfter: false, link: undefined }] }));
+            const XY = pl.coords;
+            let i = pl.flags.length - 1;
+            while (i > 0 && pl.flags[i] & FLAG.COMMANDS) i--;
+            for (; i > 0 && pl.flags[i] & FLAG.TRAVEL; i--) v += Math.hypot(XY[2 * i] - XY[2 * i - 2], XY[2 * i + 1] - XY[2 * i - 1]);
+          }
+          ftAsked.set(k, v);
+        }
+        return v;
+      }
+    : undefined;
   // the sparse copy as postman writes it: its span as the judge gives it
   const sparseEnds = vsOf
     ? (id: string, from: Vec2, to: Vec2) => {
@@ -3145,7 +3187,13 @@ function designOnce(
       if (!(k === 0 && opts.start) && endAt && sSat.some((o) => { const r = rails(o); return !!r && plDist([endAt], [...r[0], ...[...r[1]].reverse(), r[0][0]]) <= sewThrough; })) st = endAt;
       // rev 2062: what is sewn before this segment: the threads before and this thread's segments before
       const before = [...earlierCov, ...[...segs.slice(0, k).flatMap((x) => [...x.fixed, ...x.route]), ...sg.fixed].flatMap((o) => { const c = coverOf(o); return c && !c.line ? [{ rings: c.rings, fill: c.fill }] : []; })];
-      const r = sSat.length || sFill.length || sLine.length ? stradaA(sSat, { ...opts, alongLines: ALONG, alongOtherLines: ALONG_OTHER, joints, start: st, end: k === segs.length - 1 ? opts.end : undefined, centres, fills: sFill, lines: sLine.map(asLine), pieceSame, drawn, roundsDone, later: [...after, ...later], before, ...(cover ? { cover } : {}), runLength: passageLength(doc.objects), ...(visitStarts ? { visitStarts, sparseEnds } : {}), ...(objectEnds ? { objectEnds } : {}), candidates: opts.planOf ? (opts.candidates ?? CANDIDATES_BASE) : 1 }) : null;
+      // rev 2443: where the needle is before this route (a fill at its start, left to the engine, begins nearest it)
+      needle = undefined;
+      if (fillTail && sFill.length && (parts.length || sg.fixed.length)) {
+        const so = [...parts.flatMap((q) => [...q.fixed, ...objectsOf(q, 0)]), ...sg.fixed];
+        if (so.length) needle = ends(timed("plan", () => opts.planOf!({ ...doc, objects: so }))).last.get(so.length - 1);
+      }
+      const r = sSat.length || sFill.length || sLine.length ? stradaA(sSat, { ...opts, alongLines: ALONG, alongOtherLines: ALONG_OTHER, joints, start: st, end: k === segs.length - 1 ? opts.end : undefined, centres, fills: sFill, lines: sLine.map(asLine), pieceSame, drawn, roundsDone, later: [...after, ...later], before, ...(cover ? { cover } : {}), runLength: passageLength(doc.objects), ...(visitStarts ? { visitStarts, sparseEnds } : {}), ...(objectEnds ? { objectEnds } : {}), ...(fillTail ? { fillTail } : {}), candidates: opts.planOf ? (opts.candidates ?? CANDIDATES_BASE) : 1 }) : null;
       parts.push({ fixed: sg.fixed, r, satins: sSat, fills: sFill, lines: sLine, th, made: new Map(), pick: 0 });
     });
   }
