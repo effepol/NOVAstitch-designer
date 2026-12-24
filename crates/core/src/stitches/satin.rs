@@ -2757,6 +2757,18 @@ pub(crate) fn end_on_last_row(run: &mut Run, e: Point, p: &SatinParams) {
 /// `line_with_ends`): a stitch so short sews nothing.
 const SAME_HOLE: f64 = 0.05;
 
+/// NOVAstitch (module 0, board B98): the last stitch to E, over the last row: in equal parts no longer than the
+/// satin's longest stitch, as the rows (it was one stitch as long as the column is wide).
+fn push_split(run: &mut Run, e: Point, p: &SatinParams) {
+    if let Some(a) = run.last().map(|q| q.0).filter(|_| p.max_stitch_length > 0.0) {
+        let n = (a.dist(e) / p.max_stitch_length - 1e-9).ceil().max(1.0) as usize;
+        for k in 1..n {
+            push(run, a.lerp(e, k as f64 / n as f64), 0);
+        }
+    }
+    push(run, e, 0);
+}
+
 pub(crate) fn exact_at_heads(runs: &mut [Run], paths: &[SubPath], p: &SatinParams, start: Option<Point>, end: Option<Point>) {
     if p.method != SatinMethod::Satin || p.bisatin || p.foam.is_some() || (p.multi && paths.len() > 1) {
         return;
@@ -2786,7 +2798,7 @@ pub(crate) fn exact_at_heads(runs: &mut [Run], paths: &[SubPath], p: &SatinParam
             // whose length is a rounding off whole rows ends its last row 0.0006 mm before the head)
             match run.last_mut() {
                 Some(q) if q.0.dist(e) <= SAME_HOLE => q.0 = e,
-                _ => push(run, e, 0),
+                _ => push_split(run, e, p),
             }
         }
     }
@@ -2896,7 +2908,7 @@ pub fn satin_on_rails(paths: &[SubPath], p: &SatinParams, fabric: &crate::model:
     if let Some(e) = e.filter(|&e| satin_geometry(paths, p).is_some_and(|g| head_at(&g, e) == Some(true))) {
         if run.last().is_some_and(|q| q.0.dist(e) > SAME_HOLE) {
             end_on_last_row(&mut run, e, p);
-            push(&mut run, e, 0);
+            push_split(&mut run, e, p);
         }
     }
     Some(vec![run])
