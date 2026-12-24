@@ -5,7 +5,7 @@
 import type { PlanData, StitchDocument, Vec2 } from "../../types";
 import type { EngineCentre } from "./postman";
 import { optimizeDesignA, PROGRESS_SPAN, type DesignA, type StradaAParams, type VisitStarts } from "./stradaA";
-import { buried, measurePlan, unsewn } from "./planMeasure";
+import { buried, buriedByColour, measurePlan, unsewn } from "./planMeasure";
 import { netSide, neverWorse } from "./maiPeggio";
 import { machineOf, overMaxOf } from "./doc";
 import { withRecordA } from "./deoptimize";
@@ -74,7 +74,9 @@ export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; p
   const lost = unsewn({ objects: src.objects, plan: ps }, { objects: a.doc.objects, plan: pa });
   // Contract rev 2186: a column buried under a fill of its thread drawn before it and sewn after it is a red too.
   const under = buried(src.objects, { objects: a.doc.objects, plan: pa });
-  const reds = [...lost.filter((x) => x.missing).map((x) => x.name), ...under.filter((x) => x.red).map((x) => `${x.name} (sepolta)`)];
+  // board B82: and an object sewn under another colour that was drawn under it
+  const other = buriedByColour(src.objects, { objects: a.doc.objects, plan: pa });
+  const reds = [...lost.filter((x) => x.missing).map((x) => x.name), ...[...under, ...other].filter((x) => x.red).map((x) => `${x.name} (sepolta)`)];
   const verdict = neverWorse(before, after, reds);
   const netMs = Date.now() - t0;
   // rev 2209 (with module 0): the last progress of strada A, always, at the end of «check» (0 signals «apply»)
