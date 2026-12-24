@@ -98,7 +98,9 @@ void (async () => {
 
   // o.2 again, on a column Ottimizza left whole (rev 2443: alone between two trims it keeps its own id): its place is
   // Ottimizza's as well
-  for (const id of order.filter((x) => !piece(x) && opt.objects.find((o) => o.id === x)!.stitch.type === "satin")) {
+  const whole = order.filter((x) => !piece(x) && opt.objects.find((o) => o.id === x)!.stitch.type === "satin");
+  check(whole.length > 0, "    12-misto optimized has a column left whole");
+  for (const id of whole) {
     r = await call("set_order", { ids: [id], place: order.indexOf(id) === 0 ? 2 : 1 });
     check(blocked(r) && s().doc === opt && s().past.length === steps, `o.2 the whole column ${id} moved: refused the same way (${why(r)})`);
   }

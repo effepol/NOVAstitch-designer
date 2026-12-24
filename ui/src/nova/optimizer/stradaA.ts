@@ -238,6 +238,7 @@ const W = { trim: 1e5, jump: 1e3, sight: 100, sparse: 50, over: 1e7 };
 /** Rev 2093: under this length (mm) a piece over a column already sewn stays straight stitch (within OVER). */
 const SPARSE_MIN = 1;
 const TURNS = 40, TURN_PARTS = 24, PART_WAYS = 3, LAST_TURNS = 6, WHOLE_START = 0.5; // rev 2443: the changed walks judged at most for each walk, the parts it may have, the ways kept for a part, the rounds changed again at the end; how near its S the engine must begin a whole column (mm)
+const JOIN_TRIES = 40, JOIN_EACH = 6; // B73: the pairings made again at most for each pricing, for each trim of the joins
 const REPAIR_BASE = 400; // walks judged at most per round by the repair (a number, never a time: rev 1995)
 /**
  * Under a fill sewn after it, a passage counts as covered only at least this far inside the fill's outline (mm).
@@ -2047,33 +2048,75 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     }
     timing.join = (timing.join ?? 0) + Date.now() - tS;
     const tP = Date.now();
-    const deg = new Array(N).fill(0);
-    for (const e of used) deg[e.u]++, deg[e.v]++;
-    // a fixed start: an edge from outside into it (the walk comes in there), one open end left for the matching
-    if (sFix !== null) deg[sFix]++;
-    // rev 2219: a fixed end, the same: an edge out of it (the walk leaves there)
-    if (eFix !== null) deg[eFix]++;
-    const odd = deg.flatMap((x, i) => (x % 2 ? [i] : []));
-    const D: Float64Array[] = [];
-    const BY: Int32Array[] = [];
-    const isOdd = new Uint8Array(N);
-    for (const a of odd) isOdd[a] = 1;
-    // the distances land in the shared buffer, so each run keeps only its row at the odd nodes (all the matching reads)
-    for (const a of odd) { const r = dijkstra([a], isOdd, odd.length); const row = new Float64Array(odd.length); for (let j = 0; j < odd.length; j++) row[j] = r.dist[odd[j]]; D.push(row); BY.push(r.by); }
-    // exact pairing, two nodes left open (start and end), as the study's match.py
-    const n = odd.length, g = new Graph();
-    for (let i = 0; i < n; i++) {
-      for (let j = i + 1; j < n; j++) g.addEdge(i, j, D[i][j]);
-      if (sFix === null || eFix === null) g.addEdge(i, n, 0);
-      if (sFix === null && eFix === null) g.addEdge(i, n + 1, 0);
+    // the cheapest walks from a node, kept: the pairings of one graph start from the same nodes again and again
+    const from = new Map<number, { dist: Float64Array; by: Int32Array }>();
+    const walksFrom = (a: number) => { let r = from.get(a); if (!r) { const x = dijkstra([a]); from.set(a, (r = { dist: x.dist.slice(), by: x.by })); } return r; };
+    /** The nodes of odd degree paired at the least cost, two left open (start and end), on the pieces and their joins. */
+    const paired = (base: readonly Edge[]) => {
+      const deg = new Array(N).fill(0);
+      for (const e of base) deg[e.u]++, deg[e.v]++;
+      // a fixed start: an edge from outside into it (the walk comes in there), one open end left for the matching
+      if (sFix !== null) deg[sFix]++;
+      // rev 2219: a fixed end, the same: an edge out of it (the walk leaves there)
+      if (eFix !== null) deg[eFix]++;
+      const odd = deg.flatMap((x, i) => (x % 2 ? [i] : []));
+      // exact pairing, two nodes left open (start and end), as the study's match.py
+      const n = odd.length, g = new Graph();
+      for (let i = 0; i < n; i++) {
+        const { dist } = walksFrom(odd[i]);
+        for (let j = i + 1; j < n; j++) g.addEdge(i, j, dist[odd[j]]);
+        if (sFix === null || eFix === null) g.addEdge(i, n, 0);
+        if (sFix === null && eFix === null) g.addEdge(i, n + 1, 0);
+      }
+      if (sFix === null && eFix === null) g.addEdge(n, n + 1, 1e9);
+      const M = minWeightMatching(g).map(([a, b]) => (a < b ? [a, b] : [b, a])).sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+      return { odd, M, cost: M.reduce((t, [a, b]) => t + (b >= n ? 0 : walksFrom(odd[a]).dist[odd[b]]), 0) };
+    };
+    let got = paired(used);
+    // B73: the joins take the shortest trim between two groups of pieces, without knowing what the pairing then costs: a
+    // trim to a piece already met by the others (11-griglia-tatami, B to the fill 5,3 mm, before F to G 9,5) leaves
+    // it odd, and the moves in sight beside it are walked twice. So each join's trim is changed for another across the
+    // same two groups, the pairing made again, and the change kept when the whole costs less: at most JOIN_TRIES pairings
+    // for each pricing (a number, never a time)
+    if (!p.parts && !p.whole && !wayOf.size) {
+      const trims = conns.filter((q) => q.kind === "trim");
+      let tried = 0, total = used.reduce((t, e) => t + (e.kind === "satin" ? 0 : (e as Conn).cost), 0) + got.cost;
+      again: while (tried < JOIN_TRIES) {
+        const odd = new Set(got.odd), opts: { at: number; q: Conn; est: number }[] = [];
+        for (let at = segs.length; at < used.length; at++) {
+          const t = used[at] as Conn;
+          if (t.kind !== "trim") continue;
+          const h = nodes.map((_, i) => i), r = (x: number): number => (h[x] === x ? x : (h[x] = r(h[x])));
+          used.forEach((e, i) => { if (i !== at) h[r(e.u)] = r(e.v); });
+          const A = r(t.u), B = r(t.v);
+          if (A === B) continue;
+          // the ends the change makes even count for it, those it makes odd against it
+          const isOdd = (x: number) => odd.has(x) !== (x === t.u || x === t.v);
+          const near = trims.filter((q) => q !== t && ((r(q.u) === A && r(q.v) === B) || (r(q.u) === B && r(q.v) === A)));
+          for (const q of near) opts.push({ at, q, est: q.cost - t.cost + W.sight * ((isOdd(q.u) ? 0 : 1) + (isOdd(q.v) ? 0 : 1) - (isOdd(t.u) ? 0 : 1) - (isOdd(t.v) ? 0 : 1)) });
+        }
+        opts.sort((x, y) => x.est - y.est || x.at - y.at || x.q.id - y.q.id);
+        const seen = new Map<number, number>();
+        for (const o of opts) {
+          // (no more than JOIN_EACH for the same trim)
+          if ((seen.get(o.at) ?? 0) >= JOIN_EACH) continue;
+          seen.set(o.at, (seen.get(o.at) ?? 0) + 1);
+          if (tried++ >= JOIN_TRIES) break again;
+          const next = used.map((e, i) => (i === o.at ? o.q : e)), m = paired(next);
+          const all = next.reduce((t, e) => t + (e.kind === "satin" ? 0 : (e as Conn).cost), 0) + m.cost;
+          if (all >= total - 0.05) continue;
+          used.splice(0, used.length, ...next);
+          (got = m), (total = all), (timing.joinChanged = (timing.joinChanged ?? 0) + 1);
+          continue again;
+        }
+        break;
+      }
+      timing.joinTried = (timing.joinTried ?? 0) + tried;
     }
-    if (sFix === null && eFix === null) g.addEdge(n, n + 1, 1e9);
-    const tM = Date.now();
-    timing.paths = (timing.paths ?? 0) + tM - tP;
-    const M = minWeightMatching(g).map(([a, b]) => (a < b ? [a, b] : [b, a])).sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+    const { odd, M } = got, n = odd.length;
     const ends: number[] = [];
-    for (const [a, b] of M) { if (b >= n) ends.push(a); else append(used, back(BY[a], odd[b])); }
-    timing.match = (timing.match ?? 0) + Date.now() - tM;
+    for (const [a, b] of M) { if (b >= n) ends.push(a); else append(used, back(walksFrom(odd[a]).by, odd[b])); }
+    timing.match = (timing.match ?? 0) + Date.now() - tP;
     let S = odd.length ? odd[ends[0]] : segs[0].u, Eend = odd.length ? odd[ends[1]] : segs[0].u;
     if (sFix !== null && eFix !== null) (S = sFix), (Eend = eFix);
     else if (sFix !== null) (S = sFix), (Eend = odd[ends[0]]);
