@@ -9,6 +9,7 @@
 // Density, compensation and underlay are the preset's, never touched here.
 
 import { listVarieties } from "../base-presets/base";
+import { canonical } from "../preset-files/identity";
 import type { DesignObject, StitchDocument, StitchParams } from "../../types";
 
 export type VarietyKind = "tatami" | "satin";
@@ -145,7 +146,7 @@ export const baseVarieties = (from: BaseList = listVarieties): Variety[] =>
 /** The carvings of the base presets, in the list's order. */
 export const baseCarvings = (from: BaseList = listVarieties): Carving[] => ofKnownKind(from).map(({ preset }) => preset.data[CARVE_KEY]).filter((c): c is Carving => (CARVINGS as readonly unknown[]).includes(c));
 
-/** The program's varieties, then the user's files (file name → text); invalid files and repeated ids are skipped. */
+/** The program's varieties, then the user's files (file name → text); invalid files are skipped, and one that is the same as another. */
 export function loadVarieties(shipped: readonly Variety[], user: Record<string, string> = {}): Variety[] {
   const out: Variety[] = [...shipped];
   for (const name of Object.keys(user).sort()) {
@@ -155,8 +156,12 @@ export function loadVarieties(shipped: readonly Variety[], user: Record<string, 
       console.warn(`nova: variety file skipped (not valid): ${name}`);
       continue;
     }
-    if (out.some((x) => x.id === v.id)) continue;
-    out.push({ ...v, user: true });
+    // NOVAstitch (module q, data, Architect): an id already taken is no reason to hide the person's variety (rev 2490): only the very same one is
+    const twins = out.filter((x) => x.id === v.id || x.id.startsWith(`mia-${v.id}`));
+    if (twins.some((x) => x.type === v.type && same(x.name, v.name) && canonical(x.values) === canonical(v.values))) continue;
+    let id = v.id;
+    for (let i = 1; out.some((x) => x.id === id); i++) id = `mia-${v.id}${i > 1 ? `-${i}` : ""}`;
+    out.push({ ...v, id, user: true });
   }
   return out;
 }

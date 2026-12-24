@@ -86,7 +86,10 @@ const legacy = Object.fromEntries(readdirSync(libDir).filter((f) => f.endsWith("
   await reloadVarieties();
   check(varietyById("mia")?.user === true && varietyList("tatami").length === baseVarieties().filter((v) => v.type === "tatami").length + 1, "n.13 un file aggiunto nella cartella diventa una voce");
   check(parseVariety(JSON.stringify({ id: "normale", name: { it: "N", en: "N" }, type: "tatami", values: { lengthPattern: [3] } })) === null, "n.13 «normale» è riservato");
-  check(loadVarieties([], { "a.json": legacy["lungo-corto-tatami.json"], "b.json": legacy["lungo-corto-tatami.json"] }).length === 1 && loadVarieties(baseVarieties(), legacy).length === baseVarieties().length, "n.13 un id ripetuto è saltato, anche quello di una varietà del programma");
+  check(loadVarieties([], { "a.json": legacy["lungo-corto-tatami.json"], "b.json": legacy["lungo-corto-tatami.json"] }).length === 1 && loadVarieties(baseVarieties(), legacy).length === baseVarieties().length, "n.13 la stessa varietà due volte è una sola, anche se è una del programma");
+  const old = (id: string, name: string, offsets: number[]) => JSON.stringify({ id, name: { it: name, en: name }, type: "tatami", values: { offsetPattern: offsets } });
+  const kept = loadVarieties(baseVarieties(), { "a.json": old("sabbia", "Sabbia di prima", [0, 0.3]), "b.json": old("sabbia", "Altra", [0, 0.4]), "c.json": old("sabbia", "Altra", [0, 0.4]) }).filter((v) => v.user);
+  check(kept.map((v) => `${v.id} ${v.name.it}`).join() === "mia-sabbia Sabbia di prima,mia-sabbia-2 Altra", "n.13 un file della persona con l'id di una del programma resta fra le sue (rev 2490)");
   // the provisional values, as decided
   check(JSON.stringify(lc?.values) === JSON.stringify({ lengthPattern: LONG_SHORT_LENGTHS, offsetPattern: LONG_SHORT_OFFSETS }), "valori provvisori del Lungo-corto (tatami) uguali alle costanti");
   check(JSON.stringify(ls?.values) === JSON.stringify({ splitLengthPattern: LONG_SHORT_LENGTHS, splitOffsetPattern: LONG_SHORT_OFFSETS }), "valori provvisori del Lungo-corto (satin) uguali alle costanti");
