@@ -134,6 +134,8 @@ drag("m.directions", [20, 24], [21, 32]);
 check(guidesOf(sat()).length === 1 && toasts().includes(FAR), "d.12 a guide's end 4 mm beyond the edge: no guide, the notice");
 s().set({ toasts: [] } as never);
 const g0 = guidesOf(sat())[0];
+// NOVAstitch (module m, B58): an end moves only when its line is chosen first: a click on it
+drag("m.directions", [11, 30], [11, 30]); // the guide's middle
 drag("m.directions", [12, 32], [13, 33.9]);
 check(near(guidesOf(sat())[0][1], [13, 32]) && toasts().length === 0, "d.13 a guide's end dragged to 1.9 mm: onto the edge");
 drag("m.directions", [13, 32], [14, 36]);
