@@ -65,7 +65,14 @@ const limited = docOf(satin(15, { splitLengthPattern: [12], maxStitchLength: 7 }
 check(!is[0].fix && !!warned(docOf(satin(15, {})), null)[0].fix && longest(planOf(limited)) > 9 && warned(limited, planOf(limited)).length === 1, "«Split at 7 mm» is not offered where it changes no stitch, and a limit that does nothing does not take the message away");
 check(warned(long, null).length === 0, "with a variety, before the stitches are known: no message");
 // the object's own stitches, not those of the one beside it
+for (const [w, n] of [[10, 0], [15, 0], [20, 1]]) {
+  const doc = docOf(satin(w, bisatinPatch(true)));
+  const p = planOf(doc);
+  const m = warned(doc, p);
+  check(longest(p) > 9 === !!n && m.length === n && (!n || !!m[0].fix), `bisatin, ${w} mm: ${n ? "still a message" : "no message"}, its longest stitch is ${longest(p).toFixed(1)} mm`);
+}
+const cut = docOf(satin(20, { ...bisatinPatch(true), maxStitchLength: 7 }));
+check(longest(planOf(cut)) <= 7.1 && !warned(cut, planOf(cut)).length, "bisatin, 20 mm: «Split at 7 mm» splits it");
 const two = docOf({ ...satin(15, {}), id: "a" }, { ...satin(15, all[0].patch, [CURVE]), id: "b" });
 check(warned(two, planOf(two)).map((i) => i.objId).join() === "a", "two satins: only the one without a variety");
-if (TABLE) for (const w of [10, 15]) console.log(`bisatin ${w}: ${longest(planOf(docOf(satin(w, bisatinPatch(true))))).toFixed(2)}, messages ${warned(docOf(satin(w, bisatinPatch(true))), planOf(docOf(satin(w, bisatinPatch(true))))).length}`);
 done("wide satin with a variety");

@@ -41,11 +41,11 @@ interface PlanStats {
 }
 // NOVAstitch (module q, data, Architect): a stitch of the cover this long can snag (mm), as «Satin too wide» has it for the width
 const SATIN_LONG = 9;
-/** The satin's stitches are split by a variety, or by «Casuale»; `lengths`: with lengths of its own, so the longest stitch set for the satin counts for nothing. */
+/** The satin's stitches are shorter than its width: split by a variety or by «Casuale», or a bisatin's two halves (B51); `lengths`: with lengths of its own, so the longest stitch set for the satin counts for nothing. */
 const varietyOf = (st: object): { any: boolean; lengths: boolean } => {
   const has = (k: string) => (st as Record<string, unknown>)[k] !== undefined;
   const lengths = has("splitLengthPattern") || has("splitLengthRange");
-  return { any: lengths || has("splitOffsetPattern") || has("splitOffsetRange"), lengths };
+  return { any: lengths || has("splitOffsetPattern") || has("splitOffsetRange") || (st as Record<string, unknown>).bisatin === true, lengths };
 };
 const planStats = new WeakMap<PlanData, { key: string; stats: PlanStats }>();
 
@@ -202,7 +202,7 @@ export function computeIssues(doc: StitchDocument, plan: PlanData | null): Issue
     }
     if (st.type === "satin") {
       const w = o.paths.length === 1 ? st.width : undefined;
-      // NOVAstitch (module q, data, Architect): with a variety the stitches say it, not the width (B50, rev 2500);
+      // NOVAstitch (module q, data, Architect): with a variety or as a bisatin the stitches say it, not the width (B50, rev 2500);
       // until they are known there is no message, as for the long stitches
       const variety = varietyOf(st);
       const long = w !== undefined && variety.any ? (ps && index < ps.cover.length ? ps.cover[index] : 0) : w;

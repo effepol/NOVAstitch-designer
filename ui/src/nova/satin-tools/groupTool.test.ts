@@ -81,6 +81,12 @@ const past = s().past.length;
 const before = JSON.stringify(satins().map((o) => o.paths));
 const across = splitLines().find((l) => Math.abs(l.line[0][1] - 7) < 0.01 && Math.abs(l.line[1][1] - 7) < 0.01)!;
 const end1 = across.line[1][0] > across.line[0][0] ? across.line[1] : across.line[0];
+{
+  // NOVAstitch (module m, B57): an end moves only when its line is chosen first: a click on it
+  const mid: Vec2 = [(across.line[0][0] + across.line[1][0]) / 2, (across.line[0][1] + across.line[1][1]) / 2];
+  toolPointer("m.split", ev("down", mid));
+  toolPointer("m.split", ev("up", mid));
+}
 drag(end1, [11, 6]);
 check(s().past.length === past + 1, "m.13: dragging an end is one undo step");
 check(JSON.stringify(satins().map((o) => o.paths)) !== before && groups()[0].cuts.some((c) => c.some((q) => q[1] < 6.5 && q[0] > 9)), "m.13: the cut moved, the pieces made again");
