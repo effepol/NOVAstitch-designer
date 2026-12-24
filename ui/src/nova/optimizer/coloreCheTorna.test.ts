@@ -6,6 +6,9 @@
 // - ct.4 buriedByColour(): the pupil sewn before the white is a red, as drawn it is not; one point is not a red;
 // - ct.6 the case the program gave back wrong: three black columns out of order, the white, the pupil; fewer trims made the
 //   design with the pupil under the white the better one for the net;
+// - ct.7 a group of «Dividi e dirigi» with another colour between its pieces: no piece and no underlay lost, each piece in
+//   the block it was drawn in;
+// - ct.8 a passage hidden under a block of the same thread sewn later: covered, as under another colour;
 // - ct.5 an object hidden between two of the same colour does not split their block.
 
 import { check, done } from "../core/testkit";
@@ -16,6 +19,8 @@ import "../font-creator/fontkit";
 import { optimizerEngine } from "./optimizerEngine";
 import { planWith, stradaAAnswer } from "./stradaAEngine";
 import { buriedByColour } from "./planMeasure";
+import { planSplit } from "../satin-tools/split";
+import lettere from "../satin-tools/lettere.json";
 
 const eng = optimizerEngine();
 const T = [["k", "Nero", "#000000"], ["w", "Bianco", "#ffffff"], ["r", "Rosso", "#cc0000"], ["b", "Blu", "#0000cc"]].map(([id, name, color]) => ({ id, name, color, brand: "", code: "" }));
@@ -61,5 +66,24 @@ const EYE = doc([rect("fondo", "k", 0, 0, 30, 30), rect("bianco", "w", 8, 8, 14,
   const a = stradaAAnswer(eng, { doc: d, params: { rounds: 20, tries: 50 } }), v = a.report.verdict;
   check(v.keep === "after" && blocks(a.doc) === "k w k" && own(a.doc).slice(-2).join(" ") === "bianco pupilla" && a.report.after.trims < a.report.before.trims,
     `ct.6 columns out of order, white, pupil: optimized, the pupil on the white (${own(a.doc).join(" ")}; trims ${a.report.before.trims} → ${a.report.after.trims})`);
+}
+{
+  const I = (lettere as unknown as Record<string, { fabric: string; stitch: unknown }>).i;
+  // the «ü» of sottopuntoParti.test.ts: the main part and two dots
+  const rings = [[[0, 8], [1.8, 8], [1.8, 2], [4.2, 2], [4.2, 8], [6, 8], [6, 0], [0, 0]], [[0, 10], [2, 10], [2, 12], [0, 12]], [[4, 10], [6, 10], [6, 12], [4, 12]]];
+  const source = { ...rect("s", "k", 0, 0, 1, 1), paths: rings.map((r) => ({ closed: true, nodes: r.map((q) => ({ p: q })) })) } as unknown as DesignObject;
+  const plan = planSplit({ ...doc([source]), fabric: I.fabric as never }, { id: "s", cuts: [], directions: [], laps: [], start: null, end: null, stitch: I.stitch as never });
+  if (!plan || plan.blocked.length) throw new Error("not made");
+  const g = plan.doc, cols = g.objects.filter((o) => o.stitch.type === "satin"), mid = cols[Math.floor(cols.length / 2)].id;
+  const d: StitchDocument = { ...g, objects: g.objects.flatMap((o) => (o.id === mid ? [rect("blu", "b", 40, 0, 6, 6), o] : [o])) };
+  const a = stradaAAnswer(eng, { doc: d, params: { rounds: 20, tries: 50 } }), out = a.doc.objects, cut = d.objects.findIndex((o) => o.id === "blu"), now = out.findIndex((o) => o.id === "blu");
+  const side = cols.every((o) => { const k = out.flatMap((x, i) => (((x as { visitOf?: string }).visitOf ?? x.id) === o.id ? [i] : [])); return k.length > 0 && k.every((i) => (i < now) === (d.objects.indexOf(o) < cut)); });
+  const us = g.nova!.splitGroups![0].contourUnderlayIds ?? [];
+  check(cols.length > 1 && !a.report.verdict.reds.length && side && us.every((id) => out.some((o) => o.id === id)) && blocks(a.doc) === "k b k",
+    `ct.7 a group with blue between its ${cols.length} pieces: each in its block (${out.map((o) => o.name || o.id).join(", ")}; ${a.report.verdict.keep}, reds ${a.report.verdict.reds.join()})`);
+}
+{
+  const d = doc([col("a", "k", 0, 13, 5, 4), col("c", "k", 30, 13, 5, 4), rect("bianco", "w", 60, 0, 8, 8), rect("sopra", "k", 4, 5, 27, 20)]), a = stradaAAnswer(eng, { doc: d, params: { rounds: 20, tries: 50 } });
+  check(blocks(a.doc) === "k w k" && a.report.after.sight < 0.5 && a.report.after.pieces === 0 && a.report.after.trims < a.report.before.trims, `ct.8 two columns, white, a black fill over the way between them: hidden, trims ${a.report.before.trims} → ${a.report.after.trims}, in sight ${a.report.after.sight.toFixed(2)} (${own(a.doc).join(" ")})`);
 }
 done("coloreCheTorna");
