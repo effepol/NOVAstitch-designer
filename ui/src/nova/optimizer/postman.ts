@@ -1112,11 +1112,29 @@ function objectsOf<T extends DesignObject>(
   // passage is sewn in stitches of its own length and a link «join» in stitches of 2.5 mm (assemble.rs JOIN_STITCH),
   // with a needle point in the middle of nothing (rettangoli: 2.53 mm in two of 1.26)
   const same = (p: Vec2 | undefined, q: Vec2) => !!p && d(p, q) < 1e-6;
+  /** The point of a fill's border nearest to q. */
+  const onBorder = (o: DesignObject, q: Vec2): Vec2 => {
+    let best = q, bd = Infinity;
+    for (const sp of o.paths) {
+      const l = flattenSubPath(sp, FLAT.fill);
+      for (let k = 0; k < l.length; k++) {
+        const u = l[k], v = l[(k + 1) % l.length], dx = v[0] - u[0], dy = v[1] - u[1], l2 = dx * dx + dy * dy, t = l2 ? Math.max(0, Math.min(1, ((q[0] - u[0]) * dx + (q[1] - u[1]) * dy) / l2)) : 0;
+        const x: Vec2 = [u[0] + dx * t, u[1] + dy * t], dd = d(q, x);
+        if (dd < bd) (bd = dd), (best = x);
+      }
+    }
+    return best;
+  };
   for (let i = out.length - 2; i >= 1; i--) {
     const a = out[i - 1], w = out[i], b = out[i + 1];
     if (!isPass(w) || w.along || w.ties !== "none" || a.stitch.type !== "fill" || b.stitch.type !== "fill") continue;
-    const n = w.paths[0].nodes.map((x) => x.p as Vec2);
-    if (n.length === 2 && d(n[0], n[1]) <= machineOf(doc).sewThrough + 1e-9 && same(a.end as Vec2 | undefined, n[0]) && same(b.start as Vec2 | undefined, n[1])) { out[i - 1] = { ...a, link: undefined }; out.splice(i, 1); }
+    const n = w.paths[0].nodes.map((x) => x.p as Vec2), most = machineOf(doc).sewThrough + 1e-6;
+    if (n.length !== 2 || !same(a.end as Vec2 | undefined, n[0]) || !same(b.start as Vec2 | undefined, n[1])) continue;
+    // rev 2465 (board B67): the entries lie a little inside: where that alone makes the stitch too long, S and then E on the borders
+    let [e, st] = n as [Vec2, Vec2];
+    if (d(e, st) > most) st = onBorder(b as DesignObject, e);
+    if (d(e, st) > most) e = onBorder(a as DesignObject, st);
+    if (d(e, st) <= most) { out[i - 1] = { ...a, end: e, link: undefined }; out[i + 1] = { ...b, start: st }; out.splice(i, 1); }
   }
   for (let i = out.length - 2; i >= 0; i--) {
     const a = out[i], b = out[i + 1];

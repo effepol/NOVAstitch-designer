@@ -413,6 +413,8 @@ function ringNear(q: Vec2, rings: Vec2[][]): { d: number; p: Vec2; n: Vec2 } {
     }
   return best;
 }
+/** From q to the border of a fill (0 inside): what «Cucitura dritta fino a» counts (rev 2440, 2465). */
+const toBorder = (q: Vec2, rings: Vec2[][]) => (insideRings(q, rings) ? 0 : ringNear(q, rings).d);
 /** Where a fill is entered from q (or left toward q): q itself if it lies FILL_SE inside, else FILL_SE inside its nearest side. */
 function entryOf(q: Vec2, rings: Vec2[][], depth = FILL_SE): Vec2 {
   const r = ringNear(q, rings);
@@ -1256,7 +1258,9 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   // the fills: from every node up to TRIM from the outline (or inside it) a move to the hub, entering FILL_SE inside;
   // the way across under the fill is priced as from the entry to the hub's middle (`inner`, covered: the fill is sewn
   // after it or there); farther, a trim, from the outline itself (rev 2440: no passage to hide, and the engine takes S
-  // and E there, rule 1922). Between two fills up to TRIM apart, a move between their nearest points
+  // and E there, rule 1922). Between two fills up to TRIM apart, a move between their nearest points.
+  // Board B67 (rev 2465): TRIM from border to border, as for the later fills (rev 2440): the thread in sight. Before, from
+  // the entries FILL_SE inside: two fills 2.4 mm apart were 3.0 and cost a trim
   for (const f of hubs) {
     for (let j = 0; j < N; j++) {
       if (isHub(j)) continue;
@@ -1265,7 +1269,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       let q = nodes[j].p;
       { let bd = Infinity; for (const x of (railsAt.get(j) ?? []).filter((y) => !y.col.startsWith("L:"))) for (const r of x.r) { const dd0 = d2(r, entryOf(r, f.rings)); if (dd0 < bd) (bd = dd0), (q = r); } }
       const b = entryOf(q, f.rings), dd = d2(q, b), inner = d2(b, nodes[f.h].p);
-      if (dd <= TRIM) { const qc = nodes[j].p, bc = entryOf(qc, f.rings); baseConns.push({ u: f.h, v: j, w: dd, key: `f${f.h}-${j}`, pl: [bc, qc], cov: d2(bc, qc) < 1e-6 ? null : covers(bc, qc), inner }); }
+      if (toBorder(q, f.rings) <= TRIM) { const qc = nodes[j].p, bc = entryOf(qc, f.rings); baseConns.push({ u: f.h, v: j, w: dd, key: `f${f.h}-${j}`, pl: [bc, qc], cov: d2(bc, qc) < 1e-6 ? null : covers(bc, qc), inner }); }
       else if (nodes[j].junction) baseConns.push({ u: f.h, v: j, w: dd, key: `f${f.h}-${j}t`, pl: [ringNear(q, f.rings).p, nodes[j].p], cov: null, trim: true, inner });
     }
   }
@@ -1275,8 +1279,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     let bd = Infinity, pa: Vec2 = nodes[F.h].p, pb: Vec2 = nodes[H.h].p;
     for (const r of F.rings) for (const q of r) { const n = ringNear(q, H.rings); if (n.d < bd) (bd = n.d), (pa = q), (pb = n.p); }
     for (const r of H.rings) for (const q of r) { const n = ringNear(q, F.rings); if (n.d < bd) (bd = n.d), (pb = q), (pa = n.p); }
-    const a = entryOf(pb, F.rings), b = entryOf(pa, H.rings), dd = d2(a, b), inner = d2(a, nodes[F.h].p) + d2(b, nodes[H.h].p);
-    baseConns.push({ u: F.h, v: H.h, w: dd, key: `f${F.h}-f${H.h}${dd > TRIM ? "t" : ""}`, pl: dd > TRIM ? [pa, pb] : [a, b], cov: dd > TRIM || dd < 1e-6 ? null : covers(a, b), trim: dd > TRIM, inner });
+    const a = entryOf(pb, F.rings), b = entryOf(pa, H.rings), dd = d2(a, b), inner = d2(a, nodes[F.h].p) + d2(b, nodes[H.h].p), far = bd > TRIM + 1e-9;
+    baseConns.push({ u: F.h, v: H.h, w: dd, key: `f${F.h}-f${H.h}${far ? "t" : ""}`, pl: far ? [pa, pb] : [a, b], cov: far || dd < 1e-6 ? null : covers(a, b), trim: far, inner });
   }
   // study rev 2058–2059: the rings. From every node up to TRIM from a ring's nearest vertex a move to its hub (that
   // vertex the hub's end of it), farther a trim from the column ends; between two rings a move for every pair of
@@ -1292,8 +1296,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     for (const f of hubs) {
       let bd = Infinity, pa: Vec2 = r.at[0];
       for (const v of r.at) { const n = ringNear(v, f.rings); if (n.d < bd) (bd = n.d), (pa = v); }
-      const b = entryOf(pa, f.rings), dd = d2(pa, b);
-      baseConns.push({ u: Math.min(r.h, f.h), v: Math.max(r.h, f.h), w: dd, key: `r${r.h}-f${f.h}${dd > TRIM ? "t" : ""}`, pl: r.h < f.h ? [pa, b] : [b, pa], cov: dd > TRIM || dd < 1e-6 ? null : covers(pa, b), trim: dd > TRIM, inner: d2(b, nodes[f.h].p) });
+      const b = entryOf(pa, f.rings), dd = d2(pa, b), far = toBorder(pa, f.rings) > TRIM + 1e-9;
+      baseConns.push({ u: Math.min(r.h, f.h), v: Math.max(r.h, f.h), w: dd, key: `r${r.h}-f${f.h}${far ? "t" : ""}`, pl: r.h < f.h ? [pa, b] : [b, pa], cov: far || dd < 1e-6 ? null : covers(pa, b), trim: far, inner: d2(b, nodes[f.h].p) });
     }
   }
   for (let x = 0; x < ringHubs.length; x++) for (let y = x + 1; y < ringHubs.length; y++) {
@@ -1439,7 +1443,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         // a way of its own along it only where a fill enters or leaves
         if (own && !A.from && !B.from) return;
         // rev 2169: a node within TRIM of a fill has its straight move to it (rev 1922): no way along a line between them
-        const near = (X: At, Y: At) => { if (!X.from || Y.from) return false; const f = hubs.find((h) => h.h === X.j)!, q = nodes[Y.j].p; return d2(q, entryOf(q, f.rings)) <= TRIM; };
+        const near = (X: At, Y: At) => { if (!X.from || Y.from) return false; const f = hubs.find((h) => h.h === X.j)!, q = nodes[Y.j].p; return toBorder(q, f.rings) <= TRIM; };
         if (near(A, B) || near(B, A)) return;
         const pl: Vec2[] = [A.from ?? nodes[A.j].p, A.e, ...piece(A.s, B.s), B.e, B.from ?? nodes[B.j].p].filter((q, i, a) => i === 0 || d2(q, a[i - 1]) > 1e-9);
         if (pl.length < 2) return;
