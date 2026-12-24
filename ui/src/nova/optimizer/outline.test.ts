@@ -5,15 +5,15 @@ import type { DesignObject, PathNode, StitchDocument, SubPath, Vec2 } from "../.
 import { emptyDoc } from "../../store";
 import { satin } from "../font-creator/fontkit";
 import { defaultStitch } from "../../lib/geometry";
-import { StitchEngine } from "../../wasm/pkg/filum_wasm";
-import { planWith, type StradaAEngine } from "./stradaAEngine";
+import { optimizerEngine } from "./optimizerEngine";
+import { planWith } from "./stradaAEngine";
 import { FLAT, fillRings, flattenSubPath } from "./outline";
 import { drawnRing, rails } from "./postman";
 import { linePoints } from "./stradaA";
 import { measurePlan } from "./planMeasure";
 
 void satin; // loads the engine (fontkit), as the other engine tests
-const eng = new StitchEngine() as unknown as StradaAEngine;
+const eng = optimizerEngine();
 const K = 0.5522847498; // a quarter circle as one cubic
 const d = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const inRing = (q: Vec2, r: Vec2[]) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if (r[i][1] > q[1] !== r[j][1] > q[1] && q[0] < ((r[j][0] - r[i][0]) * (q[1] - r[i][1])) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };

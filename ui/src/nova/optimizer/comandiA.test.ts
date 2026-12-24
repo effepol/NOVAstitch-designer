@@ -27,12 +27,12 @@ import { deoptimizeFor } from "../core/optimizeButton";
 import { setAnywayOpener } from "../core/anyway";
 import { setProgressOpener } from "../core/progress";
 import { neverWorse } from "./maiPeggio";
-import { StitchEngine } from "../../wasm/pkg/filum_wasm";
-import { stradaAAnswer, type StradaAEngine } from "./stradaAEngine";
+import { optimizerEngine } from "./optimizerEngine";
+import { stradaAAnswer } from "./stradaAEngine";
 import { install, lastOptimizeOutcome, optimizingNow } from "./install";
 import { designOptimized, recordA } from "./deoptimize";
 
-const eng = new StitchEngine() as unknown as StradaAEngine;
+const eng = optimizerEngine();
 let asked = 0;
 let delay = 0;
 let tamper: ((a: ReturnType<typeof stradaAAnswer>) => ReturnType<typeof stradaAAnswer>) | null = null;

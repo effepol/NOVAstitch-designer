@@ -14,6 +14,7 @@ import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { FLAG } from "../../types";
 import { satin } from "../font-creator/fontkit";
 import { StitchEngine, visitStarts } from "../../wasm/pkg/filum_wasm";
+import { optimizerEngine } from "./optimizerEngine";
 import { optimizeDesignAWith, planWith, visitStartsWith, type StradaAEngine } from "./stradaAEngine";
 import { visitEntered, type VisitStarts } from "./stradaA";
 import piece from "./rado-13-pezzo.json";
@@ -33,7 +34,7 @@ const d2 = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0] - b[0
 }
 
 const eng0 = new StitchEngine() as unknown as StradaAEngine;
-const eng = Object.assign(new StitchEngine() as unknown as StradaAEngine, { visitStarts });
+const eng = optimizerEngine();
 const doc = piece as unknown as StitchDocument;
 const P = { rounds: 3, tries: 4 };
 

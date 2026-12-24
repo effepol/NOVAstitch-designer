@@ -37,16 +37,22 @@ export function planWith(eng: StradaAEngine, doc: StitchDocument): PlanData {
   return { coords: r.coords, flags: r.flags, objects: r.objects, threads: meta.threads, stats: meta.stats, basting: meta.basting ?? null, links: meta.links ?? [] };
 }
 
+/** The engine's calls as optimizeDesignA takes them, all of them (board B67): the columns' centres, where a visit begins
+ *  and ends, the plan. */
+export const engineCalls = (eng: StradaAEngine) => ({
+  centreOf: typeof eng.satinCentre === "function"
+    ? (docJson: string, id: string) => {
+        const r = eng.satinCentre!(docJson, id);
+        return r == null ? null : ((typeof r === "string" ? JSON.parse(r) : r) as EngineCentre);
+      }
+    : undefined,
+  visitStartsOf: visitStartsWith(eng),
+  planOf: (d: StitchDocument): PlanData => planWith(eng, d),
+});
+
 /** «Ottimizza disegno» on strada A with the engine: rows of the engine and up to 12 candidates checked on the real plan. */
 export function optimizeDesignAWith(eng: StradaAEngine, doc: StitchDocument, p: StradaAParams = {}): DesignA {
-  const centreOf =
-    typeof eng.satinCentre === "function"
-      ? (docJson: string, id: string) => {
-          const r = eng.satinCentre!(docJson, id);
-          return r == null ? null : ((typeof r === "string" ? JSON.parse(r) : r) as EngineCentre);
-        }
-      : undefined;
-  return optimizeDesignA(doc, { ...p, centreOf, visitStartsOf: visitStartsWith(eng), planOf: (d) => planWith(eng, d) });
+  return optimizeDesignA(doc, { ...p, ...engineCalls(eng) });
 }
 
 /** What r's worker answers to { doc, params }: strada A's design and the report, with before and after on the engine's

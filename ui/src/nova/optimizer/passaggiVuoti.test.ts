@@ -10,12 +10,13 @@ import type { StitchDocument } from "../../types";
 import { emptyDoc } from "../../store";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { initSync, StitchEngine } from "../../wasm/pkg/filum_wasm";
-import { stradaAAnswer, type StradaAEngine } from "./stradaAEngine";
+import { initSync } from "../../wasm/pkg/filum_wasm";
+import { optimizerEngine } from "./optimizerEngine";
+import { stradaAAnswer } from "./stradaAEngine";
 import { PROGRAM_SEARCH } from "./params";
 
 initSync({ module: readFileSync(path.resolve(process.cwd(), "src/wasm/pkg/filum_wasm_bg.wasm")) });
-const eng = new StitchEngine() as unknown as StradaAEngine;
+const eng = optimizerEngine();
 const RED = { id: "tmxrhue9ri626yt", name: "Cherry", color: "#cc0000", brand: "", code: "" };
 const doc: StitchDocument = { ...emptyDoc(), fabric: "cotton", threads: [RED], objects: [{"id": "omxrhue9ri7ro1m", "name": "Satin 1", "thread": "tmxrhue9ri626yt", "visible": true, "locked": false, "paths": [{"nodes": [{"p": [22.786458, 42.057292], "o": [23.828125, 41.927083], "i": [21.744792, 42.1875]}, {"p": [72.526042, 42.578125]}], "closed": false}], "stitch": {"type": "satin", "method": "satin", "width": 7.3, "swapRails": false, "reverse": false, "spacing": 0.4, "pullComp": 0, "pullCompPct": 0, "maxStitchLength": 0, "shortStitchInset": 0.15, "centerWalk": false, "contourUnderlay": false, "contourInset": 0.4, "zigzagUnderlay": false, "zigzagUnderlaySpacing": 3, "zigzagUnderlayInset": 0.2, "underlayAuto": false}, "trimAfter": false, "stopAfter": false}, {"id": "omxrhuh4ii8ikqm", "name": "Satin 2", "thread": "tmxrhue9ri626yt", "visible": true, "locked": false, "paths": [{"nodes": [{"p": [36.197917, 51.432292], "o": [37.239583, 51.432292], "i": [35.15625, 51.432292]}, {"p": [81.380208, 50.520833]}], "closed": false}], "stitch": {"type": "satin", "method": "satin", "width": 7.3, "swapRails": false, "reverse": false, "spacing": 0.4, "pullComp": 0, "pullCompPct": 0, "maxStitchLength": 0, "shortStitchInset": 0.15, "centerWalk": false, "contourUnderlay": false, "contourInset": 0.4, "zigzagUnderlay": false, "zigzagUnderlaySpacing": 3, "zigzagUnderlayInset": 0.2, "underlayAuto": false}, "trimAfter": false, "stopAfter": false}] as StitchDocument["objects"] };
 

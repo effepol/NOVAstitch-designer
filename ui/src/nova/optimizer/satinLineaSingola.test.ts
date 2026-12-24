@@ -13,12 +13,12 @@ import { FLAG } from "../../types";
 import { emptyDoc } from "../../store";
 import { defaultStitch } from "../../lib/geometry";
 import "../font-creator/fontkit";
-import { StitchEngine } from "../../wasm/pkg/filum_wasm";
-import { optimizeDesignAWith, planWith, type StradaAEngine } from "./stradaAEngine";
+import { optimizerEngine } from "./optimizerEngine";
+import { optimizeDesignAWith, planWith } from "./stradaAEngine";
 import { rails } from "./postman";
 import { PROGRAM_SEARCH } from "./params";
 
-const eng = new StitchEngine() as unknown as StradaAEngine;
+const eng = optimizerEngine();
 const K = { id: "k", name: "Nero", color: "#000000", brand: "", code: "" };
 const P = PROGRAM_SEARCH;
 const obj = (id: string, stitch: DesignObject["stitch"], closed: boolean, pts: number[][]): DesignObject =>

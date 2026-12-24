@@ -18,8 +18,8 @@ import { optimizeDesignA, routeTrims, CANDIDATES_BASE, ROUNDS_BASE, TRIES_BASE }
 import { measurePlan } from "./planMeasure";
 import { netSide, neverWorse, type NetSide } from "./maiPeggio";
 import { machineOf, overMaxOf } from "./doc";
-import { passageStitch, rails, type EngineCentre } from "./postman";
-import { planWith, visitStartsWith, type StradaAEngine } from "./stradaAEngine";
+import { passageStitch, rails } from "./postman";
+import { engineCalls, planWith, type StradaAEngine } from "./stradaAEngine";
 import { ZERO_TOL } from "./pezziInteri";
 import { ALONG, overAlong, type AlongRule, type OverAlong } from "./nelVerso";
 // r's texts as `text` (here `t` is a local name in places, which would hide the import)
@@ -200,10 +200,6 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
   const fixedIds = new Set([...fixed, ...partFixed.flatMap((x) => x.objects)].map((o) => o.id));
   const nova = doc.nova ? { ...doc.nova, splitGroups: (doc.nova.splitGroups ?? []).map((g) => ({ ...g, linkIds: g.linkIds.filter((id) => !fixedIds.has(id)) })) } : doc.nova;
   const gd: StitchDocument = { ...doc, objects: [...fixed, ...pieces], nova };
-  const centreOf = typeof eng.satinCentre === "function"
-    ? (docJson: string, id: string) => { const r = eng.satinCentre!(docJson, id); return r == null ? null : ((typeof r === "string" ? JSON.parse(r) : r) as EngineCentre); }
-    : undefined;
-  const planOf = (d: StitchDocument) => planWith(eng, d);
   const rule = p.along === undefined ? ALONG : p.along;
   const passes = p.passes ?? 2;
   let lastPlan: { plan: ReturnType<typeof planWith>; m: ReturnType<typeof measurePlan> } | null = null;
@@ -232,7 +228,7 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
     // NOVAstitch (module m, B27–B29, rev 2437): every map until one is at zero, a big group's too; no stop on the time
     // taken (it skipped the second map on a slow computer: the route depended on its speed). The limit is the maps' number
     const r = optimizeDesignA(gd, {
-      centreOf, visitStartsOf: visitStartsWith(eng), planOf, sparse: false, reduced, passes, rowEnds: true, parts: part, ...(step ? { step } : {}),
+      ...engineCalls(eng), sparse: false, reduced, passes, rowEnds: true, parts: part, ...(step ? { step } : {}),
       start: p.start, end: p.end, ...(rule ? { along: rule } : {}), ...(p.realCover ? { realCover: true } : {}), ...(p.overMax !== undefined ? { over: p.overMax } : {}),
       rounds: p.rounds ?? ROUNDS_BASE, tries: p.tries ?? TRIES_BASE, candidates: p.candidates ?? CANDIDATES_BASE,
     });

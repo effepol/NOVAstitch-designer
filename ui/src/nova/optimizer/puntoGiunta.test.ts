@@ -9,13 +9,13 @@
 import { check, done } from "../core/testkit";
 import type { DesignObject, StitchDocument } from "../../types";
 import { satin } from "../font-creator/fontkit";
-import { StitchEngine } from "../../wasm/pkg/filum_wasm";
-import { planWith, type StradaAEngine } from "./stradaAEngine";
+import { optimizerEngine } from "./optimizerEngine";
+import { planWith } from "./stradaAEngine";
 import { measurePlan, VISIT_JOIN_OVER_SEWN } from "./planMeasure";
 import piece from "./rado-13-pezzo.json";
 
 void satin; // fontkit loads the engine (as rado.test)
-const eng = new StitchEngine() as unknown as StradaAEngine;
+const eng = optimizerEngine();
 const base = piece as unknown as StitchDocument;
 const col = (id: string): DesignObject =>
   ({
