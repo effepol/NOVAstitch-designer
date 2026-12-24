@@ -5,13 +5,14 @@
 // dr.2 «Direzioni» on a plain satin: the same for the guides. A click on a guide chooses it; a drag from a guide not
 //      chosen draws a new guide; the chosen guide's end turns it, its middle moves it, as before; Shift (15°) and
 //      Alt-click (deletes) as before; a click elsewhere on the column puts a guide there, as before
-// dr.3 a line that is not made because it is too short (its two ends go to the same point): the notice in the status
-//      line, «direzione troppo corta» or «taglio troppo corto»; a click without a drag: no notice
+// dr.3 a line that is not made because it is too short (its two ends go to the same point): the notice in the line at
+//      the bottom of the window (the tool's hint), «direzione troppo corta» or «taglio troppo corto», no pop-up over
+//      it; gone at the next press; a click without a drag: no notice
 // dr.4 the hints of «Direzioni» say how an end is moved (it, en)
 import { check, done } from "../core/testkit";
 import { useStore, emptyDoc } from "../../store";
 import type { DesignObject, SplitGroup, StitchDocument, SubPath, Vec2 } from "../../types";
-import { activateDrawingTool, toolKey, toolPointer, type ToolPointerEvent } from "../core/registry";
+import { activateDrawingTool, drawingToolHint, toolKey, toolPointer, type ToolPointerEvent } from "../core/registry";
 import { setLanguage, t } from "../core/i18n";
 import { defaultSatin } from "../../lib/geometry";
 import { guidesOf, type Guide } from "../../lib/satinGuides";
@@ -113,14 +114,16 @@ s().setTool("m.split" as never);
 activateDrawingTool("m.split");
 s().set({ toasts: [] } as never);
 drag("m.split", [15, 4.85], [15.01, 4.99], { button: 2, scale: 100 });
-check(dirs().length === 0 && toasts().includes(t("m.split.tooShort.direction")), `dr.3 a direction too short: not made, the notice (${toasts().join(" | ")})`);
+const hint = () => drawingToolHint("m.split") ?? "";
+check(dirs().length === 0 && hint().startsWith(t("m.split.tooShort.direction")) && hint().includes(t("m.hint.split.shape")), `dr.3 a direction too short: not made, the notice at the start of the line at the bottom (${hint()})`);
+check(toasts().length === 0, `dr.3 …and no pop-up over that line (${toasts().join(" | ")})`);
 s().set({ toasts: [] } as never);
 drag("m.split", [15, 4.85], [15.01, 4.99], { scale: 100 });
-check(splitLines().length === 0 && toasts().includes(t("m.split.tooShort.cut")), `dr.3 a cut too short: not made, the notice (${toasts().join(" | ")})`);
+check(splitLines().length === 0 && hint().startsWith(t("m.split.tooShort.cut")) && toasts().length === 0, `dr.3 a cut too short: not made, the notice in the line at the bottom (${hint()})`);
 s().set({ toasts: [] } as never);
 click("m.split", [15, 4.9], { button: 2, scale: 100 });
 click("m.split", [15, 4.9], { scale: 100 });
-check(splitLines().length === 0 && toasts().length === 0, `dr.3 a click without a drag: no notice (${toasts().join(" | ")})`);
+check(splitLines().length === 0 && toasts().length === 0 && hint() === t("m.hint.split.shape"), `dr.3 a click without a drag: no notice, and the one before is gone (${hint()})`);
 check(!!itTexts["m.split.tooShort.direction" as keyof typeof itTexts] && !!enTexts["m.split.tooShort.cut" as keyof typeof enTexts], "dr.3 the notices in both languages");
 
 // --- dr.4 the hints ----------------------------------------------------------------------------------------------------
