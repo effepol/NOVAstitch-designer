@@ -2757,6 +2757,16 @@ pub(crate) fn end_on_last_row(run: &mut Run, e: Point, p: &SatinParams) {
 /// `line_with_ends`): a stitch so short sews nothing.
 const SAME_HOLE: f64 = 0.05;
 
+/// NOVAstitch (module 0, contract rev 2331 point 1): S is the run's first stitch, then straight to where the sewing
+/// begins, along the head, under the column. S nearer the first stitch than SAME_HOLE is in its hole (k.7).
+fn begin_at(run: &mut Run, s: Point) {
+    match run.first_mut() {
+        Some(q) if q.0.dist(s) <= SAME_HOLE => q.0 = s,
+        Some(_) => run.insert(0, (s, flags::TRAVEL)),
+        None => {}
+    }
+}
+
 /// NOVAstitch (module 0, board B98): the last stitch to E, over the last row: in equal parts no longer than the
 /// satin's longest stitch, as the rows (it was one stitch as long as the column is wide).
 fn push_split(run: &mut Run, e: Point, p: &SatinParams) {
@@ -2783,12 +2793,7 @@ pub(crate) fn exact_at_heads(runs: &mut [Run], paths: &[SubPath], p: &SatinParam
     let on_head = |q: Point| heads.iter().any(|&(a, b)| crate::geom::seg_dist(q, a, b) <= AT_END);
     if let Some(s) = start.filter(|&s| on_head(s)) {
         if let Some(run) = runs.iter_mut().find(|r| !r.is_empty()) {
-            // NOVAstitch (module 0, k.7): S nearer the first stitch than SAME_HOLE is in its hole
-            if run[0].0.dist(s) > SAME_HOLE {
-                run.insert(0, (s, flags::TRAVEL));
-            } else {
-                run[0].0 = s;
-            }
+            begin_at(run, s);
         }
     }
     if let Some(e) = end.filter(|&e| on_head(e)) {
@@ -2904,6 +2909,10 @@ fn ends_at(run: &Run, e: Point) -> bool {
 /// `None`: as before.
 pub fn satin_on_rails(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::FabricProfile, s: Option<Point>, e: Option<Point>) -> Option<Vec<Run>> {
     let mut run = column_on_rails(paths, p, false, s, false, e, |q| satin_geometry(paths, q).map(|g| column(&g, q, fabric)))?;
+    // board B97–B99: S on the first head is the first stitch, before the underlay too (as `exact_at_heads`)
+    if let Some(s) = s.filter(|&s| satin_geometry(paths, p).is_some_and(|g| head_at(&g, s) == Some(false))) {
+        begin_at(&mut run, s);
+    }
     // board B96: E on the last head is the last stitch, on a rail or not (as `exact_at_heads`)
     if let Some(e) = e.filter(|&e| satin_geometry(paths, p).is_some_and(|g| head_at(&g, e) == Some(true))) {
         if run.last().is_some_and(|q| q.0.dist(e) > SAME_HOLE) {

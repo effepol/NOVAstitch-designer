@@ -949,6 +949,38 @@ mod tests {
         assert!(bad.is_empty(), "{}", bad.join("\n"));
     }
 
+    // NOVAstitch (module 0, board B97–B99): S on a head of a satin is its first stitch, with every underlay, also when
+    // S or E is on a corner (the first stitch was where the underlay or the cover begins, up to 3 mm away)
+    #[test]
+    fn a_satin_begins_at_s_on_its_head_with_every_underlay() {
+        let f = Fabric::Cotton.profile();
+        let bare = SatinParams { underlay_auto: false, center_walk: false, contour_underlay: false, zigzag_underlay: false, ..SatinParams::default() };
+        let unders = [
+            ("none", bare.clone()),
+            ("centre", SatinParams { center_walk: true, ..bare.clone() }),
+            ("contour", SatinParams { contour_underlay: true, ..bare.clone() }),
+            ("zigzag", SatinParams { zigzag_underlay: true, ..bare.clone() }),
+            ("automatic", SatinParams { underlay_auto: true, ..bare.clone() }),
+        ];
+        let (mut n, mut bad) = (0, Vec::<String>::new());
+        for (name, p) in &unders {
+            for (l, w) in [(5.0, 1.0), (5.0, 6.0), (12.0, 2.0), (12.0, 4.0), (30.0, 6.0)] {
+                let paths = vec![SubPath::polyline(&[pt(0.0, 0.0), pt(l, 0.0)], false), SubPath::polyline(&[pt(0.0, w), pt(l, w)], false)];
+                for (x, y) in [(0.0, 0.0), (0.0, w), (0.0, w / 2.0), (0.0, w / 4.0), (l, 0.0), (l, w / 4.0)] {
+                    for e in [None, Some([l - x, 0.0]), Some([l - x, w]), Some([l - x, w / 2.0])] {
+                        let (_, longest, a, z) = sewn(&generate(&obj(paths.clone(), StitchParams::Satin(p.clone()), Some([x, y]), e), &f));
+                        let at_e = e.is_none_or(|e| z.dist(Point::from_arr(e)) < 0.06);
+                        n += 1;
+                        if a.dist(pt(x, y)) > 0.06 || !at_e || longest > w.max(3.0) + 0.5 {
+                            bad.push(format!("{name}, {l} × {w}, S {x},{y}, E {e:?}: begins {:.1} mm from S, longest {longest:.1}, at E {at_e}", a.dist(pt(x, y))));
+                        }
+                    }
+                }
+            }
+        }
+        assert!(bad.is_empty(), "{} of {n}\n{}", bad.len(), bad[..bad.len().min(12)].join("\n"));
+    }
+
     // NOVAstitch (module 0, board B98): a satin whose rows are split (2, 3, 5 stitches a row), S and E on corners:
     // E is the last stitch, not a point halfway on the last row, where its last stitch alone was looked at; and
     // the way back to E along that row is split as the rows are
