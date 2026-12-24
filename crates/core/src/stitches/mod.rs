@@ -899,6 +899,54 @@ mod tests {
         assert!((len - round - 20.0).abs() < 0.1 && max < 2.6 && q.dist(pt(10.0, 0.0)) < 1e-6, "{:.1} mm after the round, longest {max:.1}, ends {q:?}", len - round);
     }
 
+    // NOVAstitch (module 0, board B92): a satin column that ends on its own middle, with S or E on that head:
+    // the head counts as the head, not as the middle passing there (57 mm more, 25 stitches under the column)
+    #[test]
+    fn a_satin_over_its_own_head_with_s_or_e_there_is_sewn_from_head_to_head() {
+        let f = Fabric::Cotton.profile();
+        let arc = |cx: f64, cy: f64, r: f64, from: f64, n: usize| -> Vec<Point> {
+            (1..=n).map(|k| { let a = (from + k as f64 * 5.0).to_radians(); pt(cx + r * a.cos(), cy + r * a.sin()) }).collect()
+        };
+        // along the axis, round to the right, back above, round to the left, down on the middle of the start
+        let mut c: Vec<Point> = (0..=20).map(|k| pt(k as f64, 0.0)).collect();
+        c.extend(arc(20.0, 5.0, 5.0, -90.0, 36));
+        c.extend((1..=10).map(|k| pt(20.0 - k as f64, 10.0)));
+        c.extend(arc(10.0, 5.0, 5.0, 90.0, 35));
+        c.extend((0..=2).map(|k| pt(10.0 + k as f64 * 0.5, 0.0)));
+        let n = c.len();
+        let rail = |side: f64| -> Vec<Point> {
+            (0..n).map(|i| { let d = (c[(i + 1).min(n - 1)] - c[i.saturating_sub(1)]).unit(); pt(c[i].x - d.y * 1.5 * side, c[i].y + d.x * 1.5 * side) }).collect()
+        };
+        let paths = vec![SubPath::polyline(&rail(1.0), false), SubPath::polyline(&rail(-1.0), false)];
+        let (a, b) = (Some([0.0, 0.0]), Some([11.0, 0.0]));
+        let mut bad: Vec<String> = Vec::new();
+        for method in [SatinMethod::Satin, SatinMethod::EStitch] {
+            let st = StitchParams::Satin(SatinParams { method, ..SatinParams::default() });
+            let (plain, _, _, _) = sewn(&generate(&obj(paths.clone(), st.clone(), None, None), &f));
+            for (name, s, e) in [("E on the last head", None, b), ("S on the last head", b, None), ("S first, E last", a, b), ("S last, E first", b, a)] {
+                let runs = generate(&obj(paths.clone(), st.clone(), s, e), &f);
+                let under = runs.iter().flatten().filter(|q| q.1 & crate::plan::flags::TRAVEL != 0).count();
+                let (len, max, p, q) = sewn(&runs);
+                let at = |x: Option<[f64; 2]>, y: Point| x.is_none_or(|x| Point::from_arr(x).dist(y) < 1.6);
+                if under > 1 || (len - plain).abs() > 5.0 || max > 7.5 || !at(s, p) || !at(e, q) {
+                    bad.push(format!("{method:?} {name}: {len:.0} mm (without {plain:.0}), {under} under, longest {max:.1}, {p:?} → {q:?}"));
+                }
+            }
+        }
+        // a bisatin on one of the two heads: back to it, nothing under the column first
+        let st = StitchParams::Satin(SatinParams { bisatin: true, ..SatinParams::default() });
+        for (name, s, e) in [("E on the last head", None, b), ("S on the last head", b, None), ("S and E on the last head", b, b)] {
+            let runs = generate(&obj(paths.clone(), st.clone(), s, e), &f);
+            let under = runs.iter().flatten().filter(|q| q.1 & crate::plan::flags::TRAVEL != 0).count();
+            let (len, max, p, q) = sewn(&runs);
+            let near = |y: Point| y.dist(pt(11.0, 0.0)) < 1.6;
+            if under > 2 || max > 4.5 || !near(p) || !near(q) {
+                bad.push(format!("bisatin {name}: {len:.0} mm, {under} under, longest {max:.1}, {p:?} → {q:?}"));
+            }
+        }
+        assert!(bad.is_empty(), "{}", bad.join("\n"));
+    }
+
     // NOVAstitch (module 0, contract rev 2299): a motif stays on the side of the line it was drawn on,
     // whichever way the line is sewn (b, test per tipo «motivi al contrario»: scallop, loop and cross
     // went over to the other side)
