@@ -2092,6 +2092,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     if (!p.parts && !p.whole && !wayOf.size) {
       // the shortest first: once one can gain nothing whatever pairs it undoes, those after it neither
       const trims = conns.filter((q) => q.kind === "trim").sort((a, b) => a.cost - b.cost);
+      // (their numbers side by side: half a million trims on monocolore-10, read over and over)
+      const tU = Int32Array.from(trims, (q) => q.u), tV = Int32Array.from(trims, (q) => q.v), tC = Float64Array.from(trims, (q) => q.cost);
       const OPEN = -1, opens = (sFix === null ? 1 : 0) + (eFix === null ? 1 : 0);
       const mate = new Map<number, number>();
       for (const [x, y] of got.pairs) { mate.set(x, y); mate.set(y, x); }
@@ -2120,12 +2122,14 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
           used.forEach((e, i) => { if (i !== at) h[r(e.u)] = r(e.v); });
           const A = r(o.u), B = r(o.v);
           if (A === B) continue;
-          const side = nodes.map((_, i) => r(i));
-          for (const q of trims) {
-            if (o.cost - q.cost + pay[o.u] + pay[o.v] + most <= (best?.gain ?? 0.05) + 1e-9) break;
-            if (o.cost - q.cost + pay[o.u] + pay[o.v] + pay[q.u] + pay[q.v] <= (best?.gain ?? 0.05) + 1e-9) continue;
-            const x = side[q.u], y = side[q.v];
-            if (q.u === o.u && q.v === o.v || !((x === A && y === B) || (x === B && y === A))) continue;
+          const side = Int32Array.from(nodes, (_, i) => r(i)), ou = o.u, ov = o.v, own = o.cost + pay[ou] + pay[ov];
+          for (let k = 0; k < tC.length; k++) {
+            const bar = (best?.gain ?? 0.05) + 1e-9, qu = tU[k], qv = tV[k];
+            if (own - tC[k] + most <= bar) break;
+            if (own - tC[k] + pay[qu] + pay[qv] <= bar) continue;
+            const x = side[qu], y = side[qv];
+            if (qu === ou && qv === ov || !((x === A && y === B) || (x === B && y === A))) continue;
+            const q = trims[k];
             // the nodes whose number of ways turns from odd to even or back
             const turned = new Set<number>();
             for (const z of [o.u, o.v, q.u, q.v]) if (!turned.delete(z)) turned.add(z);
