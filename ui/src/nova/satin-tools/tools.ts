@@ -774,7 +774,8 @@ function objectAt(p: Vec2, tol: number): DesignObject | null {
 
 /** NOVAstitch (module m, B58 point 2): the notice of a line too short, shown in the hint until the next press. */
 let shortNotice: "m.split.tooShort.cut" | "m.split.tooShort.direction" | null = null;
-const withNotice = (hint: string): string => (shortNotice ? `${t(shortNotice)} · ${hint}` : hint);
+// (the notice alone: the line is cut at both sides when longer than the canvas, the notice first went out of sight)
+const withNotice = (hint: string): string => (shortNotice ? t(shortNotice) : hint);
 
 function guidesPointer(e: ToolPointerEvent): void {
   const s = useStore.getState();
