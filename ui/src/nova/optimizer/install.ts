@@ -15,7 +15,7 @@ import { tellNoImprovement } from "../core/anyway";
 import { registerMachineSetting } from "../core/machineSettings";
 import { registerTextPass } from "../core/textPasses";
 import { registerLetteringOwner } from "../font-creator/lettering";
-import { OVER_MAX, PRESET } from "./params";
+import { OVER_MAX, PRESET, PROGRAM_SEARCH } from "./params";
 import {
   afterEdit,
   letteringPass,
@@ -114,7 +114,7 @@ export function registerOptimizerCommands(): () => void {
           const answer = await confirmWholeDesign("optimize", { from: ctx.source });
           if (answer !== "confirmed") throw new CommandError(answer, t(`r.confirm.${answer}`));
         }
-        const { out } = await stradaA(optimizeDesignAInWorker(doc, { rounds: 150, tries: 400 }));
+        const { out } = await stradaA(optimizeDesignAInWorker(doc, PROGRAM_SEARCH));
         return out ? { start: doc, out } : null;
       },
       apply: (doc, _p, prepared) => {
@@ -256,7 +256,7 @@ export function install(): () => void {
       run: async (doc: StitchDocument, ctx?: { signal: AbortSignal; progress?: (p: StradaAProgress) => void }) => {
         // the design may have changed since canRun (no confirmation in between from elsewhere): the same refusal
         if (designOptimized(doc)) return refuse(undefined, "optimized", t("r.optimize.already"));
-        return (await stradaA(optimizeDesignAInWorker(doc, { rounds: 150, tries: 400 }, ctx?.signal, ctx?.progress))).out;
+        return (await stradaA(optimizeDesignAInWorker(doc, PROGRAM_SEARCH, ctx?.signal, ctx?.progress))).out;
       },
     }),
     // the bar's «Ottimizza» becomes «De-ottimizza» on an optimized design (module 0, rev 2038)

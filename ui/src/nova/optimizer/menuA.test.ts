@@ -23,6 +23,7 @@ import { stradaAAnswer, type StradaAEngine } from "./stradaAEngine";
 import { install } from "./install";
 import { neverWorse } from "./maiPeggio";
 import { setTechReportOpener, type NovaTechReport } from "../core/techReport";
+import { PROGRAM_SEARCH } from "./params";
 
 const eng = new StitchEngine() as unknown as StradaAEngine;
 let fail = false;
@@ -58,7 +59,7 @@ void (async () => {
   const past = useStore.getState().past.length;
   const ran = await replaceAction("optimizeOrder");
   const now = useStore.getState().doc;
-  const want = stradaAAnswer(eng, { doc: start, params: { rounds: 150, tries: 400 } }).doc;
+  const want = stradaAAnswer(eng, { doc: start, params: PROGRAM_SEARCH }).doc;
   check(ran && JSON.stringify(now.objects) === JSON.stringify(want.objects) && now.objects.some((o) => (o as { visitOf?: string }).visitOf), `a.1 the menu gives strada A's design (${now.objects.map((o) => o.id).join(" ")}; worker asked with ${JSON.stringify(posted[0])})`);
   check(useStore.getState().past.length === past + 1, "a.2 one Undo step");
   useStore.getState().undo();
