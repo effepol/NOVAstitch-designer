@@ -9,13 +9,15 @@
 // - ct.7 a group of «Dividi e dirigi» with another colour between its pieces: no piece and no underlay lost, each piece in
 //   the block it was drawn in;
 // - ct.8 a passage hidden under a block of the same thread sewn later: covered, as under another colour;
+// - ct.9 a lettering with another colour between two letters, or between two pieces of one letter: each piece in its
+//   block, no piece lost, the font's travel run taken off as in one block;
 // - ct.5 an object hidden between two of the same colour does not split their block.
 
 import { check, done } from "../core/testkit";
 import type { DesignObject, PlanData, StitchDocument } from "../../types";
 import { emptyDoc } from "../../store";
 import { defaultStitch } from "../../lib/geometry";
-import "../font-creator/fontkit";
+import { run as line, satin } from "../font-creator/fontkit";
 import { optimizerEngine } from "./optimizerEngine";
 import { planWith, stradaAAnswer } from "./stradaAEngine";
 import { buriedByColour } from "./planMeasure";
@@ -85,5 +87,17 @@ const EYE = doc([rect("fondo", "k", 0, 0, 30, 30), rect("bianco", "w", 8, 8, 14,
 {
   const d = doc([col("a", "k", 0, 13, 5, 4), col("c", "k", 30, 13, 5, 4), rect("bianco", "w", 60, 0, 8, 8), rect("sopra", "k", 4, 5, 27, 20)]), a = stradaAAnswer(eng, { doc: d, params: { rounds: 20, tries: 50 } });
   check(blocks(a.doc) === "k w k" && a.report.after.sight < 0.5 && a.report.after.pieces === 0 && a.report.after.trims < a.report.before.trims, `ct.8 two columns, white, a black fill over the way between them: hidden, trims ${a.report.before.trims} → ${a.report.after.trims}, in sight ${a.report.after.sight.toFixed(2)} (${own(a.doc).join(" ")})`);
+}
+{
+  // the «H» and the «T» of input-letters.test.ts
+  const lettered = (objs: DesignObject[], letter: number, glyph: string) => objs.map((o) => ({ ...o, thread: "k", text: { letter, glyph, group: "g" } }) as unknown as DesignObject);
+  const L = [...lettered([satin("hl", 0, 0, 0, 10, 1.6), satin("hr", 6, 0, 6, 10, 1.6), satin("hb", 0, 5, 6, 5, 1.6)], 1, "H"),
+    ...lettered([satin("ta", 12, 0, 12, 10, 1.6), line("tt", [[12.7, 10], [15, 9.8], [18, 9.4]]), satin("tb", 18, 10, 12, 10, 1.6)], 2, "T")];
+  for (const [what, cut] of [["two letters", 3], ["two pieces of the T", 5]] as const) {
+    const d = doc([...L.slice(0, cut), rect("blu", "b", 40, 0, 6, 6), ...L.slice(cut)]), a = stradaAAnswer(eng, { doc: d, params: { rounds: 20, tries: 50 } });
+    const ids = a.doc.objects.map((o) => (o as { visitOf?: string }).visitOf ?? o.id), blu = ids.indexOf("blu");
+    const side = L.filter((o) => o.stitch.type === "satin").every((o) => ids.includes(o.id) && ids.every((id, i) => id !== o.id || (i < blu) === (L.indexOf(o) < cut)));
+    check(blu >= 0 && side && blocks(a.doc) === "k b k" && !a.report.verdict.reds.length, `ct.9 a lettering, blue between ${what}: each piece in its block (${ids.join(" ")}; ${a.report.verdict.keep}, reds ${a.report.verdict.reds.join()})`);
+  }
 }
 done("coloreCheTorna");
