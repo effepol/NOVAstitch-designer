@@ -7,7 +7,7 @@
 // ta.2 destra cut 6, end b: where the line leaves the curl, not on the other curl
 // ta.3 a cut from outside to outside, slanted: its ends where it meets the outline
 // ta.4 a line inside the shape, not reaching the outline: the nearest points, as before
-// ta.5 an end dragged: where the line from the other end to the pointer meets the outline
+// ta.5 an end dragged: it slides along the outline to the nearest point, as before (contract m.10, lines.test)
 // ta.6 a T: a cut drawn from outside across a cut ends at that cut's crossing… only when nearest its end (the line
 //      past the cut to the outline: the outline)
 
@@ -95,7 +95,7 @@ start(rect);
 drag([4, -1], [6, 11]);
 drag([4 + 22 / 12, 10], [7, 11]);
 c = cuts()[0];
-check(!!c && near(c[0], [4 + 2 / 12, 0], 1e-9) && near(c[1], [4 + 2 / 12 + (7 - 4 - 2 / 12) * (10 / 11), 10], 1e-9), "ta.5 an end dragged out: where the line from the other end to the pointer meets the outline");
+check(!!c && near(c[0], [4 + 2 / 12, 0], 1e-9) && near(c[1], snapToOutline(rect, [7, 11]), 1e-9), "ta.5 an end dragged out: the nearest point, as before (contract m.10); the other end where it was");
 // a T: from outside the bottom edge to just past a vertical cut at x = 10
 start(rect);
 drag([10, -1], [10, 11]);
