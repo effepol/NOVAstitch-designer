@@ -238,7 +238,7 @@ const W = { trim: 1e5, jump: 1e3, sight: 100, sparse: 50, over: 1e7 };
 /** Rev 2093: under this length (mm) a piece over a column already sewn stays straight stitch (within OVER). */
 const SPARSE_MIN = 1;
 const TURNS = 40, TURN_PARTS = 24, PART_WAYS = 3, LAST_TURNS = 6, WHOLE_START = 0.5; // rev 2443: the changed walks judged at most for each walk, the parts it may have, the ways kept for a part, the rounds changed again at the end; how near its S the engine must begin a whole column (mm)
-const JOIN_TRIES = 40, JOIN_EACH = 6; // B73: the pairings made again at most for each pricing, for each trim of the joins
+const JOIN_CHANGES = 24; // board B75: the joins' trims changed at most for each pricing
 const REPAIR_BASE = 400; // walks judged at most per round by the repair (a number, never a time: rev 1995)
 /**
  * Under a fill sewn after it, a passage counts as covered only at least this far inside the fill's outline (mm).
@@ -2073,45 +2073,66 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       return { odd, M, cost: M.reduce((t, [a, b]) => t + (b >= n ? 0 : walksFrom(odd[a]).dist[odd[b]]), 0) };
     };
     let got = paired(used);
-    // B73: the joins take the shortest trim between two groups of pieces, without knowing what the pairing then costs: a
-    // trim to a piece already met by the others (11-griglia-tatami, B to the fill 5,3 mm, before F to G 9,5) leaves
-    // it odd, and the moves in sight beside it are walked twice. So each join's trim is changed for another across the
-    // same two groups, the pairing made again, and the change kept when the whole costs less: at most JOIN_TRIES pairings
-    // for each pricing (a number, never a time)
+    // board B73, B75: the joins take the shortest trim between two groups of pieces, without knowing what the pairing then
+    // costs: a trim to a piece the others already meet (11-griglia-tatami, B to the fill 5,3 mm, before F to G 9,5) leaves
+    // it odd, and the moves in sight beside it are walked twice. So a join's trim is changed for another across the same
+    // two groups while the whole costs less. What each change costs is read from the pairing made: the pairs of the
+    // nodes that change are undone, and those left alone paired again at the least cost (never less than the true cost);
+    // the best is taken and the pairing made again, at most JOIN_CHANGES times for each pricing (a number, never a time)
     if (!p.parts && !p.whole && !wayOf.size) {
       const trims = conns.filter((q) => q.kind === "trim");
-      let tried = 0, total = used.reduce((t, e) => t + (e.kind === "satin" ? 0 : (e as Conn).cost), 0) + got.cost;
-      again: while (tried < JOIN_TRIES) {
-        const odd = new Set(got.odd), opts: { at: number; q: Conn; est: number }[] = [];
+      const OPEN = -1, opens = (sFix === null ? 1 : 0) + (eFix === null ? 1 : 0);
+      for (let k = 0; k < JOIN_CHANGES; k++) {
+        const { odd, M } = got, n = odd.length, mate = new Map<number, number>();
+        for (const [a, b] of M) { if (a >= n) continue; const x = odd[a], y = b >= n ? OPEN : odd[b]; mate.set(x, y); if (y !== OPEN) mate.set(y, x); }
+        // what the pair of each node costs: a change can gain no more than the pairs it undoes
+        const pay = new Float64Array(N);
+        for (const [x, y] of mate) if (y !== OPEN) pay[x] = walksFrom(x).dist[y];
+        const far = (x: number, y: number) => (mate.has(x) ? walksFrom(x).dist[y] : mate.has(y) ? walksFrom(y).dist[x] : Infinity);
+        const least = (l: number[], free: number): number => {
+          if (!l.length) return 0;
+          const [x, ...rest] = l;
+          let m = free ? least(rest, free - 1) : Infinity;
+          for (let i = 0; i < rest.length; i++) { const d = far(x, rest[i]); if (d < m) m = Math.min(m, d + least([...rest.slice(0, i), ...rest.slice(i + 1)], free)); }
+          return m;
+        };
+        let best: { at: number; q: Conn; gain: number } | null = null;
         for (let at = segs.length; at < used.length; at++) {
-          const t = used[at] as Conn;
-          if (t.kind !== "trim") continue;
+          const o = used[at] as Conn;
+          if (o.kind !== "trim") continue;
           const h = nodes.map((_, i) => i), r = (x: number): number => (h[x] === x ? x : (h[x] = r(h[x])));
           used.forEach((e, i) => { if (i !== at) h[r(e.u)] = r(e.v); });
-          const A = r(t.u), B = r(t.v);
+          const A = r(o.u), B = r(o.v);
           if (A === B) continue;
-          // the ends the change makes even count for it, those it makes odd against it
-          const isOdd = (x: number) => odd.has(x) !== (x === t.u || x === t.v);
-          const near = trims.filter((q) => q !== t && ((r(q.u) === A && r(q.v) === B) || (r(q.u) === B && r(q.v) === A)));
-          for (const q of near) opts.push({ at, q, est: q.cost - t.cost + W.sight * ((isOdd(q.u) ? 0 : 1) + (isOdd(q.v) ? 0 : 1) - (isOdd(t.u) ? 0 : 1) - (isOdd(t.v) ? 0 : 1)) });
+          const side = nodes.map((_, i) => r(i));
+          for (const q of trims) {
+            if (o.cost - q.cost + pay[o.u] + pay[o.v] + pay[q.u] + pay[q.v] <= (best?.gain ?? 0.05) + 1e-9) continue;
+            const x = side[q.u], y = side[q.v];
+            if (q.u === o.u && q.v === o.v || !((x === A && y === B) || (x === B && y === A))) continue;
+            // the nodes whose number of ways turns from odd to even or back
+            const turned = new Set<number>();
+            for (const z of [o.u, o.v, q.u, q.v]) if (!turned.delete(z)) turned.add(z);
+            const undone = new Set<number>(), left: number[] = [];
+            let was = 0, free = mate.size ? 0 : opens;
+            for (const z of turned) if (mate.has(z) && !undone.has(z)) {
+              const m = mate.get(z)!;
+              undone.add(z);
+              if (m === OPEN) free++;
+              else { undone.add(m); was += pay[z]; }
+            }
+            for (const z of undone) if (!turned.has(z)) left.push(z);
+            for (const z of turned) if (!mate.has(z)) left.push(z);
+            const gain = o.cost + was - q.cost - least(left, free);
+            if (gain > (best?.gain ?? 0.05) + 1e-9) best = { at, q, gain };
+          }
         }
-        opts.sort((x, y) => x.est - y.est || x.at - y.at || x.q.id - y.q.id);
-        const seen = new Map<number, number>();
-        for (const o of opts) {
-          // (no more than JOIN_EACH for the same trim)
-          if ((seen.get(o.at) ?? 0) >= JOIN_EACH) continue;
-          seen.set(o.at, (seen.get(o.at) ?? 0) + 1);
-          if (tried++ >= JOIN_TRIES) break again;
-          const next = used.map((e, i) => (i === o.at ? o.q : e)), m = paired(next);
-          const all = next.reduce((t, e) => t + (e.kind === "satin" ? 0 : (e as Conn).cost), 0) + m.cost;
-          if (all >= total - 0.05) continue;
-          used.splice(0, used.length, ...next);
-          (got = m), (total = all), (timing.joinChanged = (timing.joinChanged ?? 0) + 1);
-          continue again;
-        }
-        break;
+        if (!best) break;
+        used[best.at] = best.q;
+        const tJ = Date.now();
+        got = paired(used);
+        timing.joinPair = (timing.joinPair ?? 0) + Date.now() - tJ;
+        timing.joinChanged = (timing.joinChanged ?? 0) + 1;
       }
-      timing.joinTried = (timing.joinTried ?? 0) + tried;
     }
     const { odd, M } = got, n = odd.length;
     const ends: number[] = [];
