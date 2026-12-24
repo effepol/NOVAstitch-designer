@@ -2843,8 +2843,11 @@ function designOnce(
   banned: Set<string> | null,
 ): { doc: StitchDocument; threads: DesignA["threads"]; engineCalls: number; used: { id: string; line: Vec2[] }[]; outside: DesignA["outside"] } {
   const { links, underlays, partUnderlays } = linksOf(doc);
-  const threads: string[] = [];
-  for (const o of doc.objects) if (o.visible !== false && !threads.includes(o.thread)) threads.push(o.thread);
+  // board B82 (rev 1881, 1935: the order of the colours stays as the user drew it): one route for each block of colour, the
+  // visible objects of one thread in a row; a colour that comes back is another block, sewn in its place (before, all of
+  // a thread went into its first block: a black pupil on the white of an eye was sewn under the white)
+  const blocks: string[] = [], blockOf = new Map<string, number>();
+  for (const o of doc.objects) if (o.visible !== false) { if (blocks[blocks.length - 1] !== o.thread) blocks.push(o.thread); blockOf.set(o.id, blocks.length - 1); }
   let engineCalls = 0;
   const docJson = opts.centreOf ? JSON.stringify(doc) : "";
   const outside: DesignA["outside"] = { satinCentre: { n: 0, ms: 0 }, stretches: { n: 0, ms: 0 }, plan: { n: 0, ms: 0 }, measure: { n: 0, ms: 0 } };
@@ -2886,7 +2889,7 @@ function designOnce(
       }
     : undefined;
   // per thread: the objects that stay, and the route's candidates (made into visits and passages when asked)
-  const parts: { fixed: DesignObject[]; r: StradaAResult | null; satins: DesignObject[]; fills: DesignObject[]; lines: DesignObject[]; th: string; made: Map<number, DesignObject[]>; pick: number }[] = [];
+  const parts: { fixed: DesignObject[]; r: StradaAResult | null; satins: DesignObject[]; fills: DesignObject[]; lines: DesignObject[]; th: string; block: number; made: Map<number, DesignObject[]>; pick: number }[] = [];
   /** The covers an object lays down for the threads before it (rev 1923): columns and fills; running and triple nothing. */
   const coverOf = (o: DesignObject): { rings: Vec2[][]; fill: boolean; centre?: Vec2[]; rails?: [Vec2[], Vec2[]]; id?: string; line?: Vec2[] } | null => {
     // rev 2090 (rule rev 2059 in the route): a running or triple line (plain: no ripple, stem, motif or zig-zag)
@@ -2914,13 +2917,13 @@ function designOnce(
   };
   const send = opts.send ?? (() => {});
   send("read", 1);
-  for (const [ti, th] of threads.entries()) {
+  for (const [ti, th] of blocks.entries()) {
     const out: DesignObject[] = [];
     // rev 2187-2188 (m's contract): a part standing apart (the dot of an «i») is sewn right after its own contour
     // underlay, part by part: the group's pieces of the main part first, then each part apart after its underlay, in the
     // group's order of the underlays. The underlay is a fixed object, so the route is broken there (rev 2061): no way
     // back and forth between the parts
-    const mine = byParts(doc, doc.objects.filter((o) => o.thread === th && o.visible !== false), partUnderlays);
+    const mine = byParts(doc, doc.objects.filter((o) => blockOf.get(o.id) === ti), partUnderlays);
     // rev 2058: a satin the route cuts into visits; locked ones and those over 3D foam stay as drawn, and one without
     // two rails (one line: no centre) stayed as it is, among the fixed ones (before, the first two were cut into visits
     // and the third left the design); contract rev 2164–2165: a satin of one line enters, its centre the line, its rails
@@ -2992,8 +2995,8 @@ function designOnce(
       }
       if (same) pieceSame.add(o.id);
     }
-    const later = doc.objects.filter((o) => o.visible !== false && threads.indexOf(o.thread) > ti).flatMap((o) => { const c = coverOf(o); return c ? [c] : []; });
-    const earlier = doc.objects.filter((o) => o.visible !== false && threads.indexOf(o.thread) < ti && !links.has(o.id));
+    const later = doc.objects.filter((o) => (blockOf.get(o.id) ?? -1) > ti).flatMap((o) => { const c = coverOf(o); return c ? [c] : []; });
+    const earlier = doc.objects.filter((o) => (blockOf.get(o.id) ?? ti) < ti && !links.has(o.id));
     // rev 2066 B: a fill of another colour sewn before: in sight, not «over the sewing»
     const earlierCov = earlier.flatMap((o) => { const c = coverOf(o); return c && !c.line ? [{ rings: c.rings, fill: c.fill, sight: c.fill }] : []; });
     append(out, mine.filter((o) => underlays.has(o.id)));
@@ -3031,11 +3034,11 @@ function designOnce(
     }
     for (const m of lettered.length ? lettersMaps(lettered) ?? [] : []) for (const j of m.joints) joints.push({ a: j.a, b: j.b, at: j.at });
     const sewThrough = opts.sewThrough ?? TRIM_BASE;
-    const thread = { index: ti + 1, of: threads.length };
+    const thread = { index: ti + 1, of: blocks.length };
     // a new thread is sent at once, as a new phase (0's window names it)
-    send("order", ti / threads.length, thread, true);
+    send("order", ti / blocks.length, thread, true);
     segs.forEach((sg, k) => {
-      const roundsDone = (f: number) => send("order", (ti + (k + f) / segs.length) / threads.length, thread);
+      const roundsDone = (f: number) => send("order", (ti + (k + f) / segs.length) / blocks.length, thread);
       const sSat = satins.filter((o) => sg.route.includes(o)), sFill = fills.filter((o) => sg.route.includes(o)), sLine = lines.filter((o) => sg.route.includes(o));
       // what the thread's later segments lay down is sewn after this one, as the later threads
       const after = segs.slice(k + 1).flatMap((x) => [...x.fixed, ...x.route]).flatMap((o) => { const c = coverOf(o); return c ? [c] : []; });
@@ -3060,7 +3063,7 @@ function designOnce(
       // rev 2062: what is sewn before this segment: the threads before and this thread's segments before
       const before = [...earlierCov, ...[...segs.slice(0, k).flatMap((x) => [...x.fixed, ...x.route]), ...sg.fixed].flatMap((o) => { const c = coverOf(o); return c && !c.line ? [{ rings: c.rings, fill: c.fill }] : []; })];
       const r = sSat.length || sFill.length || sLine.length ? stradaA(sSat, { ...opts, alongLines: ALONG, alongOtherLines: ALONG_OTHER, joints, start: st, end: k === segs.length - 1 ? opts.end : undefined, centres, fills: sFill, lines: sLine.map(asLine), pieceSame, drawn, roundsDone, later: [...after, ...later], before, ...(cover ? { cover } : {}), runLength: passageLength(doc.objects), ...(visitStarts ? { visitStarts, sparseEnds } : {}), candidates: opts.planOf ? (opts.candidates ?? CANDIDATES_BASE) : 1 }) : null;
-      parts.push({ fixed: sg.fixed, r, satins: sSat, fills: sFill, lines: sLine, th, made: new Map(), pick: 0 });
+      parts.push({ fixed: sg.fixed, r, satins: sSat, fills: sFill, lines: sLine, th, block: ti, made: new Map(), pick: 0 });
     });
   }
   // rev 2058: the hidden objects (no thread's part: they are not sewn) back in their place, each after what the object
@@ -3130,7 +3133,7 @@ function designOnce(
     for (const q of parts) {
       if (!q.r || q.r.candidates.length < 2) continue;
       let bestS: number[] | null = null, bestI = 0;
-      const thread = { index: threads.indexOf(q.th) + 1, of: threads.length };
+      const thread = { index: q.block + 1, of: blocks.length };
       send("check", (0.9 * checked) / toCheck, thread, true);
       // rev 2221 (passes): a candidate with a column visited more often than allowed only when every one has
       const minExtra = Math.min(...q.r.candidates.map((c) => c.tot.extra ?? 0));

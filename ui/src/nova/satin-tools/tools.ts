@@ -156,7 +156,7 @@ function twoRailsPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
 let tool: "split" | "directions" = "split";
 /** The lines drawn, in order: green cuts and red directions, their ends on the shape's outline. */
 let lines: { line: Line; kind: "cut" | "direction" }[] = [];
-let pending: { line: Line; kind: "cut" | "direction" } | null = null;
+let pending: { line: Line; kind: "cut" | "direction"; raw?: Vec2 } | null = null;
 /** An end of a drawn line being dragged (it slides along the outline). */
 let dragging: { index: number; end: 0 | 1 } | null = null;
 /** The lines as they were when an end was picked up (a direction dragged out of the shape goes back). */
@@ -336,6 +336,34 @@ function snapEnd(o: DesignObject, p: Vec2, self: number): Vec2 {
   return best;
 }
 
+/**
+ * B44 (rev 2468): where a cut drawn from `a` to `b` (the pointer's points) ends: where the drawn line meets the outline
+ * or another cut, the first meeting for `a` and the last for `b`. Not the outline's nearest point: between two curls
+ * that touch, the nearest point of a line's end can be on the other curl's edge (05-tribale-destra, cut 6). An end the
+ * line does not take to the outline (it ends before) keeps the nearest point, as before.
+ */
+function cutEnds(o: DesignObject, a: Vec2, b: Vec2, self: number): Line {
+  const e: Vec2 = [b[0] - a[0], b[1] - a[1]];
+  const ts: number[] = [];
+  const meet = (p: Vec2, q: Vec2) => {
+    const f: Vec2 = [q[0] - p[0], q[1] - p[1]];
+    const den = e[0] * f[1] - e[1] * f[0];
+    if (Math.abs(den) < 1e-15) return;
+    const w: Vec2 = [p[0] - a[0], p[1] - a[1]];
+    const t = (w[0] * f[1] - w[1] * f[0]) / den;
+    const u = (w[0] * e[1] - w[1] * e[0]) / den;
+    if (u >= -1e-12 && u <= 1 + 1e-12 && t >= -1e-9 && t <= 1 + 1e-9) ts.push(Math.max(0, Math.min(1, t)));
+  };
+  for (const g of regionsOf(o)) for (const ring of [g.outer, ...g.holes]) ring.forEach((v, i) => meet(v.p, ring[(i + 1) % ring.length].p));
+  lines.forEach((l, i) => i !== self && l.kind === "cut" && meet(l.line[0], l.line[1]));
+  const at = (t: number): Vec2 => [a[0] + e[0] * t, a[1] + e[1] * t];
+  ts.sort((x, y) => x - y);
+  if (ts.length >= 2) return [at(ts[0]), at(ts[ts.length - 1])];
+  // one meeting: it is the end's nearer to it; the other end is inside, the nearest point
+  if (ts.length === 1) return ts[0] < 0.5 ? [at(ts[0]), snapEnd(o, b, self)] : [snapToOutline(o, a), at(ts[0])];
+  return [snapToOutline(o, a), snapEnd(o, b, self)];
+}
+
 /** Where point q lies along segment c (0..1), when it lies on it (a T's end on its base); else null. */
 function alongCut(q: Vec2, c: Line): number | null {
   const e: Vec2 = [c[1][0] - c[0][0], c[1][1] - c[0][1]];
@@ -393,7 +421,8 @@ function splitPointer(e: ToolPointerEvent): void {
     return;
   }
   // a click on a grey T offered for an uncovered link takes it: an ordinary cut
-  if (cutting && g && e.kind === "down") {
+  // NOVAstitch (module m, B51, B55): with the cut button only; the right button draws directions and never takes a cut
+  if (cutting && g && e.kind === "down" && e.button !== 2) {
     const grab = 8 / e.scale;
     const near = groupOffers(useStore.getState().doc, g).proposals.find((c) => alongCut(e.p, c) !== null || nearSegment(e.p, c, grab));
     if (near) {
@@ -404,7 +433,7 @@ function splitPointer(e: ToolPointerEvent): void {
     }
   }
   // a click on the cut offered for a piece that is no column takes it
-  if (cutting && e.kind === "down" && o) {
+  if (cutting && e.kind === "down" && o && e.button !== 2) {
     const grab = 8 / e.scale;
     const offer = (blockedPlan()?.blocked ?? []).map((x) => x.cut).find((c): c is Line => !!c && nearSegment(e.p, c, grab));
     if (offer) {
@@ -417,9 +446,13 @@ function splitPointer(e: ToolPointerEvent): void {
   if (e.kind === "down") {
     if (!o) return toast("m.split.selectShape", "error");
     // pressing on an end of a line already drawn picks it up (and selects the line)
+    // NOVAstitch (module m, 0's finding on build .4; B51): an end is taken only by the button that draws that kind of
+    // line: a direction begun near a cut's end moved the cut (8 px is 0.8 mm at the whole view)
     const grab = 8 / e.scale;
+    const drawsKind = !cutting || e.button === 2 ? "direction" : "cut";
     for (let i = lines.length - 1; i >= 0 && !dragging; i--)
-      if (touchable(i)) for (const end of [0, 1] as const) if (Math.hypot(lines[i].line[end][0] - e.p[0], lines[i].line[end][1] - e.p[1]) <= grab) dragging = { index: i, end };
+      if (touchable(i) && lines[i].kind === drawsKind)
+        for (const end of [0, 1] as const) if (Math.hypot(lines[i].line[end][0] - e.p[0], lines[i].line[end][1] - e.p[1]) <= grab) dragging = { index: i, end };
     if (dragging) {
       selected = dragging.index;
       return;
@@ -436,7 +469,7 @@ function splitPointer(e: ToolPointerEvent): void {
       return;
     }
     const p = kind === "cut" ? snapToOutline(o, e.p) : snapEnd(o, e.p, -1);
-    pending = { line: [p, p], kind };
+    pending = { line: [p, p], kind, raw: e.p };
     pendingFar = kind === "direction" && tooFar(e.p, p);
     return;
   }
@@ -486,11 +519,13 @@ function splitPointer(e: ToolPointerEvent): void {
     return;
   }
   if (!pending) return;
-  pending.line = [pending.line[0], snapEnd(o, e.p, -1)];
+  pending.line = pending.kind === "cut" && pending.raw ? cutEnds(o, pending.raw, e.p, -1) : [pending.line[0], snapEnd(o, e.p, -1)];
   if (e.kind !== "up") return;
   const [a, b] = pending.line;
   // a click without a drag adds no line: on a line it selects it, elsewhere it leaves the selection
-  const drawn = Math.hypot(b[0] - a[0], b[1] - a[1]) * e.scale >= 4;
+  // NOVAstitch (module m, 0's finding on build .4): for a cut, how far the pointer moved; its ends snapped to the
+  // outline are apart even for a click (a click on a cut inside the shape made a cut from the outline to it)
+  const drawn = (pending.raw && pending.kind === "cut" ? Math.hypot(e.p[0] - pending.raw[0], e.p[1] - pending.raw[1]) : Math.hypot(b[0] - a[0], b[1] - a[1])) * e.scale >= 4;
   // NOVAstitch (rev 2208 d): a direction with an end more than 2 mm from every edge is not made
   const far = drawn && pending.kind === "direction" && (pendingFar || tooFar(e.p, b));
   if (far) toast("core.directions.far", "error");
@@ -498,7 +533,7 @@ function splitPointer(e: ToolPointerEvent): void {
   const outside = drawn && !far && pending.kind === "direction" && !directionInside(o, pending.line);
   if (outside) toast("m.directions.outside", "error");
   const added = drawn && !outside && !far;
-  if (added) lines.push(pending);
+  if (added) lines.push({ line: pending.line, kind: pending.kind });
   selected = added ? null : pressed;
   pending = null;
   pressed = null;

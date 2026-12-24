@@ -208,7 +208,7 @@ The stitch count and sewing time of the open design as it is now, from the engin
 
 Dove: programma aperto, assistente acceso.
 
-The warnings of the open design, as the program's Warnings list shows them: level (error, warning, info), the object, what and why, where on the hoop (mm), and whether the panel has a one-click fix (fixes are the user's: tell them). Waits for the engine as stitch_count. Changes nothing.
+The warnings of the open design, as the program's Warnings list shows them: level (error, warning, info), the object, what and why, where on the hoop (mm), and whether the panel has a one-click fix (fixes are the user's: tell them). Waits for the engine as stitch_count. Changes nothing. Each warning has check (which check gave it). check 0.short: a sewn object smaller than the machine's minimum stitch; the machine sews it in one hole, often with a trim, a jump and a lock of its own. Tell the user and propose to join it to the piece beside it or to delete it (ask first); in a lettering it comes from the font: propose to fix the letter in the Font Creator, you cannot change a font.
 
 | Parametro | Tipo | Obbligatorio | Limiti e valori | Descrizione |
 |---|---|---|---|---|
@@ -291,7 +291,7 @@ Optimise or de-optimise the sewing order of the whole design (Optimise design / 
 
 Dove: programma aperto, assistente acceso.
 
-Import an SVG file into the open design, as File ▸ Import does. The user chooses the file in the program's window (SVG only): you give no path and never look for files. Only after the user said yes in the chat (user_confirmed: true). Shapes not already digitized come in as paths without stitches (stitch «none», shown but not stitched), each with suggested: the stitch the import would give (stitch type and style card); an SVG made with Ink/Stitch or NOVAstitch keeps its stitches. The import is centred on the hoop; one Undo step. Answers imported (false: the window was closed without a file, do not try again by yourself), the new objects (id, name, stitch, suggested, box, inside_hoop), inside_hoop and a message. Then read the design, propose the stitches to the user and set them with set_stitch only after their yes; off the hoop: propose to centre or reduce the design.
+Import an SVG file into the open design, as File ▸ Import does. The user chooses the file in the program's window (SVG only): you give no path and never look for files. Only after the user said yes in the chat (user_confirmed: true). Shapes not already digitized come in as paths without stitches (stitch «none», shown but not stitched), each with suggested: the stitch the import would give (stitch type and style card); an SVG made with Ink/Stitch or NOVAstitch keeps its stitches. The import is centred on the hoop; one Undo step. Answers imported (false: the window was closed without a file, do not try again by yourself), the new objects (id, name, stitch, suggested, box, inside_hoop), inside_hoop and a message. Then read the design, propose the stitches to the user and set them with set_stitch only after their yes; off the hoop: propose to centre or reduce the design. Only SVG drawings. Presets (hoops, varieties, thread charts, in .nsd files) are not imported here and you cannot install them: tell the user to open the file in the program (File ▸ Open, a double click or dropping it on the window); the program shows «Installa preset» and the user chooses there.
 
 | Parametro | Tipo | Obbligatorio | Limiti e valori | Descrizione |
 |---|---|---|---|---|
@@ -364,15 +364,19 @@ Change the nodes of one object, as the node tool does: one action per call, one 
 
 Dove: programma aperto, assistente acceso.
 
-The stitch varieties you can give, for tatami and for satin: «normale» (no variety), the program's and the user's own varieties (user: true), and for tatami Filum's carvings (carve:…). Each with its id and name. Changes nothing.
+The stitch varieties you can give, for tatami and for satin, as the program's varieties window lists them: «normale» (no variety), the program's varieties, for tatami Filum's carvings (carve:…), and the user's own (user: true; one made in the Variety Creator has an id «preset:…»). Each with its id, name and family (null: in no family, only among all). Also the families (id and name). To find a variety by family and name: family (an id of families) and search (words of its name, in Italian or English; accents and capitals do not count); kind for one kind only. Changes nothing.
 
-Nessun parametro.
+| Parametro | Tipo | Obbligatorio | Limiti e valori | Descrizione |
+|---|---|---|---|---|
+| `kind` | string | no | uno di: `tatami`, `satin` | Only the varieties of this kind. |
+| `family` | string | no | uno di: `plain`, `weave`, `lines`, `geometric`, `animal`, `stone`, `plant`, `elements`, `metal`, `edge`, `figure` | Only the varieties of this family. |
+| `search` | string | no | — | Words of the name, in Italian or English; accents and capitals do not count. |
 
 ## `set_variety` — Varietà
 
 Dove: programma aperto, assistente acceso.
 
-Give objects a stitch variety, as the «Varietà» fields of the Stitch panel: variety (an id from list_varieties; «normale» takes it away; a carving takes the variety and «Casuale» away), random («Casuale» on or off) and, for satin, bisatin. All the objects must be tatami, or all satin (read_design: variety.kind); a stitch that takes no variety is refused. One Undo step; nothing to change: no step, changed false.
+Give objects a stitch variety, as the «Varietà» fields of the Stitch panel: variety (an id from list_varieties; a «preset:…» variety is given alone, with no random and no bisatin; «normale» takes it away; a carving takes the variety and «Casuale» away), random («Casuale» on or off) and, for satin, bisatin. All the objects must be tatami, or all satin (read_design: variety.kind); a stitch that takes no variety is refused. One Undo step; nothing to change: no step, changed false.
 
 | Parametro | Tipo | Obbligatorio | Limiti e valori | Descrizione |
 |---|---|---|---|---|
