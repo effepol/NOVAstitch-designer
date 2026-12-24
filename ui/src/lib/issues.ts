@@ -35,7 +35,18 @@ interface PlanStats {
   longest: Float32Array;
   /** Middle of each object's longest stitch (x, y). */
   longestAt: Float32Array;
+  // NOVAstitch (module q, data, Architect): for the satins split by a variety (B50)
+  /** Each object's longest stitch of the cover: without the underlay and the travels. */
+  cover: Float32Array;
 }
+// NOVAstitch (module q, data, Architect): a stitch of the cover this long can snag (mm), as «Satin too wide» has it for the width
+const SATIN_LONG = 9;
+/** The satin's stitches are split by a variety, or by «Casuale»; `lengths`: with lengths of its own, so the longest stitch set for the satin counts for nothing. */
+const varietyOf = (st: object): { any: boolean; lengths: boolean } => {
+  const has = (k: string) => (st as Record<string, unknown>)[k] !== undefined;
+  const lengths = has("splitLengthPattern") || has("splitLengthRange");
+  return { any: lengths || has("splitOffsetPattern") || has("splitOffsetRange"), lengths };
+};
 const planStats = new WeakMap<PlanData, { key: string; stats: PlanStats }>();
 
 /** The plan's per-object statistics: once per plan (a move only changes the document). */
@@ -46,7 +57,7 @@ function statsOf(plan: PlanData, n: number, hw: number, hh: number, oval: boolea
   const { coords, flags, objects } = plan;
   let size = n;
   for (let i = 0; i < objects.length; i++) if (objects[i] !== 0xffffffff && objects[i] >= size) size = objects[i] + 1;
-  const st: PlanStats = { stitches: new Uint32Array(size), reach: new Float32Array(oval ? size : 0), longest: new Float32Array(size), longestAt: new Float32Array(size * 2) };
+  const st: PlanStats = { stitches: new Uint32Array(size), reach: new Float32Array(oval ? size : 0), longest: new Float32Array(size), longestAt: new Float32Array(size * 2), cover: new Float32Array(size) };
   let pen = false;
   let px = 0;
   let py = 0;
@@ -75,6 +86,7 @@ function statsOf(plan: PlanData, n: number, hw: number, hh: number, oval: boolea
           st.longestAt[2 * o] = (x + px) / 2;
           st.longestAt[2 * o + 1] = (y + py) / 2;
         }
+        if (objects[i - 1] === o && !((f | flags[i - 1]) & (FLAG.UNDERLAY | FLAG.TRAVEL)) && l > st.cover[o]) st.cover[o] = l;
       }
     }
     pen = true;
@@ -190,13 +202,18 @@ export function computeIssues(doc: StitchDocument, plan: PlanData | null): Issue
     }
     if (st.type === "satin") {
       const w = o.paths.length === 1 ? st.width : undefined;
-      if (w !== undefined && w > 9 && st.maxStitchLength === 0) {
+      // NOVAstitch (module q, data, Architect): with a variety the stitches say it, not the width (B50, rev 2500);
+      // until they are known there is no message, as for the long stitches
+      const variety = varietyOf(st);
+      const long = w !== undefined && variety.any ? (ps && index < ps.cover.length ? ps.cover[index] : 0) : w;
+      if (w !== undefined && long !== undefined && w > SATIN_LONG && long > SATIN_LONG && (st.maxStitchLength === 0 || variety.lengths)) {
         add({
           level: "warning",
           title: t("filum.messaggi.satin_too_wide"),
-          detail: t("filum.messaggi.v1_mm_stitches_can_snag", { v1: w.toFixed(1) }),
+          detail: t("filum.messaggi.v1_mm_stitches_can_snag", { v1: long.toFixed(1) }),
           at: c,
-          fix: { label: t("filum.messaggi.split_at_7_mm"), apply: (x) => (x.stitch.type === "satin" ? { ...x, stitch: { ...x.stitch, maxStitchLength: 7 } } : x) },
+          // NOVAstitch (module q, data, Architect): not where it would change no stitch and only take the message away (B50)
+          ...(variety.lengths ? {} : { fix: { label: t("filum.messaggi.split_at_7_mm"), apply: (x: DesignObject) => (x.stitch.type === "satin" ? { ...x, stitch: { ...x.stitch, maxStitchLength: 7 } } : x) } }),
         });
       }
       if (w !== undefined && w < 0.8) {
