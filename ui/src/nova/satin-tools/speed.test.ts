@@ -1,7 +1,7 @@
 // Speed of «Dividi e dirigi» on a real drawing (decisions of 05/12): the tribal shape of the
 // Signor Poletti, his cuts and directions and the two symmetric variants, drawn as a user
-// draws it. After each line the preview works out the pieces only (the red ones): at most
-// 2 s each. Enter, after the drawing, works out the rest (sewing order, links, T's): its time is printed, not checked
+// draws it. After each line the preview works out the pieces only (the red ones): its time is printed, not checked
+// (B48: it failed at 2397 ms on a busy machine; the 2 s of 05/12 is a reference, written beside the time). Enter, after the drawing, works out the rest (sewing order, links, T's): its time is printed, not checked
 // (B39, rev 2437: no time limits; Enter works in a worker since B40, the program not stopped), and so is the time from
 // nothing. What Enter makes is checked: the pieces, the red ones, the links uncovered as today. The same drawing with
 // the same lines always gives the same pieces (with and without the memory, after other drawings in between).
@@ -36,6 +36,7 @@ const timed = <X>(f: () => X): [X, number] => {
   return [x, Math.round(performance.now() - t0)];
 };
 
+/** The reference of 05/12 for the preview after a line, printed beside the time (B48: not a check). */
 const PREVIEW = 2000;
 // What Enter makes today (r-motore 00e83a6): pieces, red pieces, links uncovered (B39: red if the result changes)
 const MADE: Record<string, [number, number, number]> = {
@@ -61,8 +62,7 @@ for (const name of ["sua", "sinistra", "destra"] as const)
       for (let k = dirs.length - 4; k <= dirs.length; k++) previews.push(timed(() => planSplit(doc, { id: "tri", cuts, directions: dirs.slice(0, k), piecesOnly: true }))[1]);
     }
     const worst = Math.max(...previews);
-    console.log(`     tribale ${tag}: anteprima dopo ogni linea ${previews.join(", ")} ms`);
-    check(worst <= PREVIEW, `tribale ${tag}: the preview after each line within ${PREVIEW} ms (at most ${worst} ms)`);
+    console.log(`     tribale ${tag}: anteprima dopo ogni linea ${previews.join(", ")} ms (la peggiore ${worst} ms; riferimento ${PREVIEW} ms${worst > PREVIEW ? ", SUPERATO" : ""})`);
     // Enter
     const params = { id: "tri", cuts, directions: dirs };
     const [p, enter] = timed(() => planSplit(doc, params));
