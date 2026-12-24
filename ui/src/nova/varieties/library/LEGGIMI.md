@@ -9,7 +9,7 @@ Un file JSON per varietà: `id`, `name` (`it`, `en`), `type` (`tatami` o `satin`
 
 Numeri con al massimo 6 decimali. Un file non valido è saltato.
 
-Incluse: Lungo-corto (tatami e satin; valori provvisori), Piatto, Multicolonna, Rotante, Zig-zag, Mattoni (01/12, solo tatami). I nomi sono nostri.
+In questa cartella: Incluse: Lungo-corto (tatami e satin; valori provvisori), Piatto, Multicolonna, Rotante, Zig-zag, Mattoni (01/12, solo tatami). I nomi sono nostri.
 
 ## Carving
 
