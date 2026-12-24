@@ -2345,8 +2345,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   };
   /**
    * Rev 2443 (Signor Poletti: the way of each piece is chosen with the order, by the trim's true length): the walk is
-   * divided at its trims; one part after the other is moved elsewhere or turned, and a stretch of parts turned
-   * together, with the trims measured in the new way. So the trims themselves change, not only the order in which the
+   * divided at its trims; one part is moved elsewhere, or a stretch of them turned back, and for every order the way of
+   * each part is chosen with the others', the trims measured in the new way. So the trims themselves change, not only the order in which the
    * same ones are walked. A change is judged as any walk, and kept only if nothing is worse and the trims are fewer or
    * shorter; at most TURNS judged for each walk (a number, never a time). A fixed start or end stays.
    */
@@ -2357,35 +2357,59 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     const itemOf = (e: Edge, from: number, to: number): Item => ({ e, from, to, line: e.u === from ? e.pl : [...e.pl].reverse(), kind: e.kind, key: e.kind === "satin" ? undefined : (e as Conn).key, w: e.w, sid: e.kind === "satin" ? e.sid : undefined, col: e.kind === "satin" ? e.col : undefined, cov: e.kind === "satin" ? undefined : (e as Conn).cov });
     const flip = (l: Item[]): Item[] => l.map((e) => ({ ...e, from: e.to, to: e.from, line: [...e.line].reverse() })).reverse();
     const trims = (r: Item[]) => r.filter((e) => e.kind === "trim").length;
+    // what a walk lays without sewing: its trims (in their own way), its moves and its hidden passes
+    const idle = (r: Item[], cut: number) => r.reduce((t, e) => t + (e.kind === "trim" || (e.kind === "satin" && !e.hidden) ? 0 : e.w), cut);
+    // a part begins and ends where something is sewn: a way before it or after it, next to a trim, is not needed (a
+    // column walked hidden to its other end only to be sewn back: the thread enters there at once)
+    const bare = (l: Item[]): Item[] => { let a = 0, z = l.length; const sews = (e: Item) => e.kind === "satin" && !e.hidden; while (a < z && !sews(l[a])) a++; while (z > a && !sews(l[z - 1])) z--; return l.slice(a, z); };
     let best = best0, judged = 0;
     search: for (;;) {
       const parts: Item[][] = [[]];
       for (const e of best.route) if (e.kind === "trim") parts.push([]); else parts[parts.length - 1].push(e);
       if (parts.length < 2 || parts.length > TURN_PARTS || parts.some((x) => !x.length)) break;
-      const n = parts.length, lo = sFix === null ? 0 : 1, hi = eFix === null ? n : n - 1;
-      const orders: { p: number; r: boolean }[][] = [], same = parts.map((_, i) => ({ p: i, r: false }));
-      // a stretch of parts (one too) turned together
-      for (let i = lo; i < hi; i++) for (let j = i; j < hi; j++) orders.push([...same.slice(0, i), ...same.slice(i, j + 1).reverse().map((x) => ({ p: x.p, r: true })), ...same.slice(j + 1)]);
-      // a part moved, as it is or turned
-      for (let i = lo; i < hi; i++) for (let j = lo; j < hi; j++) if (j !== i) for (const r of [false, true]) { const rest = same.filter((_, k) => k !== i); orders.push([...rest.slice(0, j), { p: i, r }, ...rest.slice(j)]); }
-      const tried: { route: Item[]; trims: number; cut: number }[] = [], tr0 = trims(best.route);
-      for (const o of orders) {
-        const route: Item[] = [];
-        let ok = true;
-        for (const x of o) {
-          const part = x.r ? flip(parts[x.p]) : parts[x.p].map((e) => ({ ...e })), at = route[route.length - 1];
-          if (at && at.to !== part[0].from) {
-            const c = link.get(at.to < part[0].from ? `${at.to}-${part[0].from}` : `${part[0].from}-${at.to}`);
-            if (!c) { ok = false; break; }
-            route.push(itemOf(c, at.to, part[0].from));
-          }
-          route.push(...part);
+      // (a fixed start or end keeps its way)
+      for (let i = sFix === null ? 0 : 1; i < parts.length - (eFix === null ? 0 : 1); i++) parts[i] = bare(parts[i]);
+      for (let i = parts.length - 1; i >= 0; i--) if (!parts[i].length) parts.splice(i, 1);
+      const n = parts.length, lo = sFix === null ? 0 : 1, hi = eFix === null ? n : n - 1, ids = parts.map((_, i) => i);
+      const both = parts.map((x) => [x, flip(x)] as const);
+      // from one part to the next, each in its way: nothing where they meet, a move, or a trim of its true length (a
+      // trim fewer before any length)
+      const pair = new Map<number, { cost: number; c: Conn | null } | null>();
+      const step = (i: number, r: number, j: number, s: number) => {
+        const k = ((i * 2 + r) * n + j) * 2 + s;
+        let g = pair.get(k);
+        if (g === undefined) {
+          const A = both[i][r], B = both[j][s], u = A[A.length - 1].to, v = B[0].from, c = u === v ? null : link.get(u < v ? `${u}-${v}` : `${v}-${u}`);
+          g = u === v ? { cost: 0, c: null } : !c ? null : c.kind === "trim" ? { cost: W.trim + cutsOf([...A, itemOf(c, u, v), ...B].map((e) => (e.kind === "trim" ? { ...e } : e))), c } : { cost: c.cost, c };
+          pair.set(k, g);
         }
-        if (!ok) continue;
-        const cut = cutsOf(route), tr = trims(route);
-        if (tr < tr0 || (tr === tr0 && cut < best.cut - 0.05)) tried.push({ route, trims: tr, cut });
+        return g;
+      };
+      /** The way of each part of an order, the sum of the steps least (exact: each part has two ways). */
+      const ways = (o: number[]): { o: { p: number; r: number }[]; cost: number } | null => {
+        let at = [0, 1].map((r) => ({ cost: r && o[0] < lo ? Infinity : 0, way: [r] }));
+        for (let k = 1; k < o.length; k++) at = [0, 1].map((s) => {
+          let m = { cost: Infinity, way: [] as number[] };
+          if (!(s && (o[k] < lo || o[k] >= hi))) for (const r of [0, 1]) { const g = at[r].cost < Infinity ? step(o[k - 1], r, o[k], s) : null; if (g && at[r].cost + g.cost < m.cost - 1e-9) m = { cost: at[r].cost + g.cost, way: [...at[r].way, s] }; }
+          return m;
+        });
+        const m = at[1].cost < at[0].cost - 1e-9 ? at[1] : at[0];
+        return m.cost < Infinity ? { o: o.map((q, k) => ({ p: q, r: m.way[k] })), cost: m.cost } : null;
+      };
+      // the orders: as it is, a stretch turned back, a part moved
+      const orders: number[][] = [ids];
+      for (let i = lo; i < hi; i++) for (let j = i + 1; j < hi; j++) orders.push([...ids.slice(0, i), ...ids.slice(i, j + 1).reverse(), ...ids.slice(j + 1)]);
+      for (let i = lo; i < hi; i++) for (let j = lo; j < hi; j++) if (j !== i && j !== i - 1) { const rest = ids.filter((k) => k !== i); orders.push([...rest.slice(0, j), i, ...rest.slice(j)]); }
+      const tr0 = trims(best.route), idle0 = idle(best.route, best.cut), tried: { route: Item[]; trims: number; idle: number }[] = [];
+      for (const w of orders.flatMap((o) => { const x = ways(o); return x ? [x] : []; }).sort((x, y) => x.cost - y.cost).slice(0, TURNS)) {
+        const route = w.o.flatMap((x, k) => {
+          const part = both[x.p][x.r].map((e) => ({ ...e })), c = k ? step(w.o[k - 1].p, w.o[k - 1].r, x.p, x.r)!.c : null, was = k ? both[w.o[k - 1].p][w.o[k - 1].r] : null;
+          return c ? [itemOf(c, was![was!.length - 1].to, part[0].from), ...part] : part;
+        });
+        const x = idle(route, cutsOf(route)), tr = trims(route);
+        if (tr < tr0 || (tr === tr0 && x < idle0 - 0.05)) tried.push({ route, trims: tr, idle: x });
       }
-      tried.sort((a, b) => a.trims - b.trims || a.cut - b.cut);
+      tried.sort((a, b) => a.trims - b.trims || a.idle - b.idle);
       for (const { route } of tried) {
         if (judged >= TURNS) break search;
         judged++;
@@ -2393,7 +2417,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         const j = judge(route), start = route[0].from;
         if (!j || j.order || extraVisits(route)) continue;
         const cut = cutsOf(route), tr = trims(route), fewer = tr < tr0;
-        if (j.long.size > best.long.size || (j.long.size === best.long.size && !fewer && (tr > tr0 || j.vis > best.vis + 0.01 || (j.vis > best.vis - 0.01 && (j.under.size > best.under.size || cut > best.cut - 0.05))))) continue;
+        if (j.long.size > best.long.size || (j.long.size === best.long.size && !fewer && (tr > tr0 || j.vis > best.vis + 0.01 || (j.vis > best.vis - 0.01 && (j.under.size > best.under.size || idle(route, cut) > idle0 - 0.05))))) continue;
         best = { route, ...j, start, extra: 0, cut };
         timing.turned = (timing.turned ?? 0) + 1;
         continue search;
