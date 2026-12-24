@@ -20,10 +20,11 @@ import { stradaAAnswer, type StradaAEngine } from "./stradaAEngine";
 import { canDeoptimize, deoptimizeDesign, designOptimized } from "./deoptimize";
 import { fromRecipe, passesOf } from "./ricetta";
 import "../satin-tools/texts";
+import { PROGRAM_SEARCH } from "./params";
 
 initSync({ module: readFileSync(path.join(process.cwd(), "src", "wasm", "pkg", "filum_wasm_bg.wasm")) });
 const eng = new StitchEngine() as unknown as StradaAEngine;
-const P = { rounds: 150, tries: 400 };
+const P = PROGRAM_SEARCH;
 
 type Lines = { cuts: Line[]; directions: Line[] };
 const T = tribal as unknown as { paths: DesignObject["paths"]; sua: Lines };

@@ -23,6 +23,7 @@ import { rails } from "./postman";
 import { sparseAsSewn } from "./stradaA";
 import copia from "./rado-13-copia.json";
 import piece from "./rado-13-pezzo.json";
+import { PROGRAM_SEARCH } from "./params";
 
 void satin; // fontkit loads the engine (as rado.test)
 const eng = new StitchEngine() as unknown as StradaAEngine;
@@ -78,7 +79,7 @@ const bad = cases.flatMap(([w, a, b]) => {
 check(!bad.length, `rz13.4 the judge's model against the engine on ${cases.length} columns${bad.length ? `: ${bad.join("; ")}` : ""}`);
 
 // the whole piece
-const P = { rounds: 150, tries: 400 };
+const P = PROGRAM_SEARCH;
 const doc = piece as unknown as StitchDocument;
 const trimsOf = (objs: DesignObject[]) => { let n = 0; for (const f of planWith(eng, { ...doc, objects: objs }).flags) if (f & FLAG.TRIM) n++; return n; };
 const on = optimizeDesignAWith(eng, doc, P).doc.objects, off = optimizeDesignAWith(eng, doc, { ...P, sparse: false }).doc.objects;

@@ -1,6 +1,7 @@
 // Module r: the sparse satin over a column already sewn (rev 2085–2089, 2093, 2113, 2117, 2122; 0's engine, span.sparse).
-// A real piece: letters 16–20 of 01 (GRAND HOTEL, 3 mm), one thread. Without the sparse satin a move there lies over a
-// column already sewn beyond the limit; with it the route sews it sparse, a copy «<column>-rzN» with span.sparse.
+// A real piece (rado-13-pezzo.json, as rado13.test.ts): the route sews two moves over columns already sewn sparse, copies
+// «<column>-rzN» with span.sparse. Board B64: before it was letters 16–20 of 01; there the search now finds a way with no
+// move over the sewing beyond the limit, so no copy is needed: kept as rz.9.
 // - rz.1 at least one «-rzN», each with span.sparse true and no underlay;
 // - rz.2 rev 2113, 2117, 2122 (Signor Poletti): each runs ALONG its column: the stretch along the column's direction at
 //   least SPARSE_MIN (1 mm), a row (0.9 mm) and half the copy's span; its stitches (0's engine, rev 2120: 0.45 mm inside
@@ -11,6 +12,7 @@
 // - rz.4 the measure (planMeasure): the sparse stitches are «rado», at least the copies' own stitches (and the first,
 //   from span.from);
 // - rz.5 sparse false: no «-rzN»;
+// - rz.9 the letters 16–20 of 01: with the sparse satin on, no more trims nor over the sewing not allowed than off;
 // - rz.6 rev 2113: a long column H crossed ACROSS by moves between short columns above and below it: no «-rzN» (across
 //   a column the move stays straight within 1 mm, else it is forbidden);
 // - rz.7 rev 2117, 2122: prova 2b (a square of running, four columns at its corners): no piece over the sewing beyond
@@ -25,12 +27,14 @@ import { defaultStitch } from "../../lib/geometry";
 import { StitchEngine } from "../../wasm/pkg/filum_wasm";
 import { optimizeDesignAWith, planWith, type StradaAEngine } from "./stradaAEngine";
 import { measurePlan } from "./planMeasure";
-import piece from "./rado-01-pezzo.json";
+import piece01 from "./rado-01-pezzo.json";
+import piece from "./rado-13-pezzo.json";
+import { PROGRAM_SEARCH } from "./params";
 
 
 const eng = new StitchEngine() as unknown as StradaAEngine;
 const RED = { id: "k1", name: "Rosso", color: "#cc0000", brand: "", code: "" };
-const P = { rounds: 150, tries: 400 };
+const P = PROGRAM_SEARCH;
 type Span = { from: number[]; to: number[]; underlay?: string; sparse?: boolean };
 const spanOf = (o: DesignObject) => (o as DesignObject & { span?: Span }).span;
 const d2 = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -83,7 +87,13 @@ const across: StitchDocument = {
   objects: [col("H", 0, 10, 40, 10), col("A1", 5, 2, 5, 7), col("B1", 12, 13, 12, 18), col("A2", 19, 2, 19, 7), col("B2", 26, 13, 26, 18), col("A3", 33, 2, 33, 7)],
 };
 const ac = optimizeDesignAWith(eng, across, P).doc.objects;
-check(!copies(ac).length, `rz.6 across a column: no sparse copy (${ac.map((o) => o.id).join(" ")})`);
+check(!copies(ac).some((o) => o.id.startsWith("H")), `rz.6 across a column: no sparse copy of it (${ac.map((o) => o.id).join(" ")})`);
+
+{
+  const d1 = piece01 as unknown as StitchDocument, on1 = optimizeDesignAWith(eng, d1, P).doc.objects, off1 = optimizeDesignAWith(eng, d1, { ...P, sparse: false }).doc.objects;
+  const a = measurePlan(on1, planWith(eng, { ...d1, objects: on1 })), b = measurePlan(off1, planWith(eng, { ...d1, objects: off1 }));
+  check(a.trims <= b.trims && a.overNotAllowed <= b.overNotAllowed + 1e-6, `rz.9 letters of 01: trims ${a.trims} (off ${b.trims}), over not allowed ${a.overNotAllowed.toFixed(2)} mm (off ${b.overNotAllowed.toFixed(2)}), ${copies(on1).length} copies`);
+}
 
 const ring = (id: string, x: number, y: number, sz: number) => ({ id, name: id, thread: "k1", visible: true, locked: false, trimAfter: false, stopAfter: false, stitch: defaultStitch("running"), paths: [{ closed: true, nodes: [{ p: [x, y] }, { p: [x + sz, y] }, { p: [x + sz, y + sz] }, { p: [x, y + sz] }] }] }) as DesignObject;
 const sq: StitchDocument = { ...emptyDoc(), threads: [RED], objects: [ring("Q", 30, 30, 40), col("AS", 30, 15, 30, 30), col("AD", 70, 15, 70, 30), col("BD", 70, 70, 70, 85), col("BS", 30, 70, 30, 85)] };

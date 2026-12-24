@@ -51,20 +51,22 @@ export function Choice<T extends string>({ label, value, options, onPick }: { la
   );
 }
 
-function Steps({ s, step, has }: { s: Session; step: Step; has: boolean }) {
+const stepName = (x: Step, making?: string): string => (x === "make" && making) || t(`q.c.step.${x}`);
+
+function Steps({ s, step, has, making }: { s: Session; step: Step; has: boolean; making?: string }) {
   return (
     <div className="seg" role="tablist" aria-label={t("q.c.steps")} style={{ display: "flex" }}>
       {STEPS.map((x) => (
         <button key={x} type="button" role="tab" aria-selected={step === x} className={step === x ? "on" : ""} style={{ flex: 1, opacity: x !== "open" && !has ? 0.45 : 1 }} disabled={x !== "open" && !has} data-step={x} onClick={() => s.go(x)}>
-          {t(`q.c.step.${x}`)}
+          {stepName(x, making)}
         </button>
       ))}
     </div>
   );
 }
 
-/** The panel of a creator: `steps` are its own parts of the steps. */
-export function CreatorShell({ session: s, untitled, steps }: { session: Session; untitled: string; steps: Record<Step, ReactNode> }) {
+/** The panel of a creator: `steps` are its own parts of the steps; `making`: another name for the second. */
+export function CreatorShell({ session: s, untitled, steps, making }: { session: Session; untitled: string; steps: Record<Step, ReactNode>; making?: string }) {
   useLanguage();
   const st = s.use();
   useEffect(() => {
@@ -86,7 +88,7 @@ export function CreatorShell({ session: s, untitled, steps }: { session: Session
   };
   return (
     <div className="props" style={BOX} data-nova="q" data-step={step} onKeyDown={keys}>
-      <Steps s={s} step={step} has={!!st.draft} />
+      <Steps s={s} step={step} has={!!st.draft} making={making} />
       {st.draft && (
         <div style={{ ...BAR, flexWrap: "nowrap", marginTop: 8 }}>
           <b style={{ flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
@@ -124,11 +126,11 @@ export function CreatorShell({ session: s, untitled, steps }: { session: Session
       {st.draft && step !== "open" && (
         <div style={{ ...BAR, marginTop: 14, justifyContent: "space-between" }}>
           <button type="button" className="btn sm" onClick={() => s.go(prev)}>
-            ← {t(`q.c.step.${prev}`)}
+            ← {stepName(prev, making)}
           </button>
           {next && (
             <button type="button" className="btn sm primary" onClick={() => s.go(next)}>
-              {t(`q.c.step.${next}`)} →
+              {stepName(next, making)} →
             </button>
           )}
         </div>
@@ -137,14 +139,25 @@ export function CreatorShell({ session: s, untitled, steps }: { session: Session
   );
 }
 
+/** Another kind of file a creator can open, made into a preset. */
+export interface OtherFile {
+  extension: string;
+  read: (name: string, bytes: Uint8Array) => Promise<Preset>;
+}
+
 /** «Apri un file…»: the presets of a .nsd from anywhere; of several, a choice. */
-function OpenFile({ s }: { s: Session }) {
+function OpenFile({ s, other }: { s: Session; other?: OtherFile }) {
   const input = useRef<HTMLInputElement>(null);
   const [found, setFound] = useState<Preset[]>([]);
   const pick = async (f: File) => {
     setFound([]);
     try {
-      const read = readPresets(f.name, new Uint8Array(await f.arrayBuffer()), checkOptions());
+      const bytes = new Uint8Array(await f.arrayBuffer());
+      if (other && f.name.toLowerCase().endsWith(other.extension)) {
+        const p = await other.read(f.name, bytes);
+        return s.leave(() => s.start(p));
+      }
+      const read = readPresets(f.name, bytes, checkOptions());
       const ps = s.takeable(read.entries);
       if (!ps.length) s.say("error", t("q.c.file.none", { name: f.name }));
       else if (ps.length === 1) s.leave(() => s.take(ps[0]));
@@ -161,7 +174,7 @@ function OpenFile({ s }: { s: Session }) {
       <input
         ref={input}
         type="file"
-        accept=".nsd"
+        accept={other ? `.nsd,${other.extension}` : ".nsd"}
         hidden
         data-q-file
         onChange={(e) => {
@@ -180,7 +193,7 @@ function OpenFile({ s }: { s: Session }) {
   );
 }
 
-export function PresetButtons({ presets, onPick, onDelete, picture }: { presets: Preset[]; onPick: (p: Preset) => void; onDelete?: (p: Preset) => void; picture?: (p: Preset) => ReactNode }) {
+export function PresetButtons({ presets, onPick, onDelete, picture, detail }: { presets: Preset[]; onPick: (p: Preset) => void; onDelete?: (p: Preset) => void; picture?: (p: Preset) => ReactNode; detail?: (p: Preset) => string }) {
   const lang = getLanguage();
   return (
     <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
@@ -188,7 +201,8 @@ export function PresetButtons({ presets, onPick, onDelete, picture }: { presets:
         <li key={p.id} style={{ display: "flex", gap: 4, margin: "2px 0" }}>
           <button type="button" className="btn sm ghost" style={{ flex: 1, justifyContent: "flex-start", height: "auto", minHeight: 28, padding: 4, gap: 8 }} onClick={() => onPick(p)}>
             {picture?.(p)}
-            <span style={{ textAlign: "left", whiteSpace: "normal", minWidth: 0 }}>{nameIn(p, lang)}</span>
+            <span style={{ textAlign: "left", whiteSpace: "normal", minWidth: 0, flex: detail ? 1 : undefined }}>{nameIn(p, lang)}</span>
+            {detail && <span style={{ color: "var(--muted)" }}>{detail(p)}</span>}
           </button>
           {onDelete && (
             <button type="button" className="btn sm ghost" title={t("q.c.delete", { name: nameIn(p, lang) })} aria-label={t("q.c.delete", { name: nameIn(p, lang) })} onClick={() => onDelete(p)}>
@@ -202,21 +216,21 @@ export function PresetButtons({ presets, onPick, onDelete, picture }: { presets:
 }
 
 /** The step «Apri»: `children` are the creator's own ways to begin, then the person's presets, a file, the folder. */
-export function OpenStep({ session: s, children, picture }: { session: Session; children: ReactNode; picture?: (p: Preset) => ReactNode }) {
+export function OpenStep({ session: s, children, picture, detail, title, none, other }: { session: Session; children: ReactNode; picture?: (p: Preset) => ReactNode; detail?: (p: Preset) => string; title?: string; none?: string; other?: OtherFile }) {
   const st = s.use();
   return (
     <>
       {children}
       <p style={{ margin: "12px 0 4px" }}>
-        <b>{t("q.c.mine")}</b>
+        <b>{title ?? t("q.c.mine")}</b>
       </p>
       {st.mine.length ? (
-        <PresetButtons presets={st.mine} picture={picture} onPick={(p) => s.leave(() => s.start(p, true))} onDelete={(p) => confirm(t("q.c.delete.ask", { name: nameIn(p, getLanguage()) })) && void s.remove(p.id)} />
+        <PresetButtons presets={st.mine} picture={picture} detail={detail} onPick={(p) => s.leave(() => s.start(p, true))} onDelete={(p) => confirm(t("q.c.delete.ask", { name: nameIn(p, getLanguage()) })) && void s.remove(p.id)} />
       ) : (
-        <p className="hint" style={NOTE}>{t("q.c.mine.none")}</p>
+        <p className="hint" style={NOTE}>{none ?? t("q.c.mine.none")}</p>
       )}
       <div style={{ ...BAR, marginTop: 8 }}>
-        <OpenFile s={s} />
+        <OpenFile s={s} other={other} />
         {isDesktop() && (
           <button type="button" className="btn sm ghost" onClick={() => void revealPresetFolder().catch((e) => s.say("error", (e as Error).message ?? String(e)))}>
             {t("q.c.folder")}
@@ -262,8 +276,33 @@ export function Text({ value, onChange, autoFocus }: { value: string; onChange: 
   return <input className="input" value={v} autoFocus={autoFocus} onChange={(e) => setV(e.target.value)} onBlur={done} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />;
 }
 
-/** `extra`: the creator's own warnings, already in words. */
-export function SaveStep({ session: s, rename, extra = [], textOf = findingText }: { session: Session; rename?: (p: Preset, name: string) => Preset; extra?: string[]; textOf?: (f: Finding) => string }) {
+/** Something to say of the preset, with where to go for it and what puts it right. */
+export interface Issue {
+  level: "error" | "warning";
+  text: string;
+  go?: () => void;
+  fix?: { label: string; run: () => void };
+}
+
+interface SaveProps {
+  session: Session;
+  rename?: (p: Preset, name: string) => Preset;
+  /** The creator's own warnings, already in words. */
+  extra?: string[];
+  textOf?: (f: Finding) => string;
+  /** The creator's own findings; `covers` says which of the common ones they take the place of. */
+  issues?: Issue[];
+  covers?: (f: Finding) => boolean;
+  /** Under the name; and no name in the other language, where the name is not a text of the program. */
+  nameHint?: string;
+  oneName?: boolean;
+  /** Author and licence came with a copy: shown, not changed. */
+  lockedCredits?: string;
+  /** More buttons beside «Salva». */
+  actions?: ReactNode;
+}
+
+export function SaveStep({ session: s, rename, extra = [], textOf = findingText, issues = [], covers = () => false, nameHint, oneName, lockedCredits, actions }: SaveProps) {
   const st = s.use();
   const p = st.draft!;
   const lang = getLanguage();
@@ -282,22 +321,26 @@ export function SaveStep({ session: s, rename, extra = [], textOf = findingText 
   const lic = p.license;
   const pick = !lic ? "" : lic.spdx && LICENCES.includes(lic.spdx) && !lic.text ? lic.spdx : "other";
   const setLicence = (v: string) => put("license", v === "" ? undefined : v === "other" ? ({ text: t("q.c.licence.mine") } satisfies Licence) : ({ spdx: v } satisfies Licence));
-  const found = s.findings();
-  const errors = found.filter((f) => f.level === "error").map(textOf);
-  const warnings = [...found.filter((f) => f.level === "warning").map(textOf), ...extra];
+  const found = s.findings().filter((f) => !covers(f));
+  const said = (level: Issue["level"]): Issue[] => [...found.filter((f) => f.level === level).map((f) => ({ level, text: textOf(f) })), ...issues.filter((x) => x.level === level), ...(level === "warning" ? extra.map((text) => ({ level, text })) : [])];
+  const errors = said("error");
+  const warnings = said("warning");
   return (
     <>
-      <Field label={t("q.c.name")}>
+      <Field label={t("q.c.name")} hint={nameHint}>
         <Text value={p.name} autoFocus={!p.name} onChange={setName} />
       </Field>
-      <Field label={t(`q.c.name.${other}`)}>
-        <Text value={p.names?.[other] ?? ""} onChange={setOther} />
-      </Field>
+      {!oneName && (
+        <Field label={t(`q.c.name.${other}`)}>
+          <Text value={p.names?.[other] ?? ""} onChange={setOther} />
+        </Field>
+      )}
       <details open={!!(p.author || p.license || p.description)} style={{ margin: "8px 0" }}>
         <summary>{t("q.c.credits")}</summary>
         <Field label={t("q.c.description")}>
           <Text value={p.description ?? ""} onChange={(v) => put("description", v)} />
         </Field>
+        {lockedCredits !== undefined ? <p className="hint" style={{ ...NOTE, whiteSpace: "pre-line" }} data-q-credits>{lockedCredits}</p> : <>
         <Field label={t("q.c.author")}>
           <Text value={p.author ?? ""} onChange={(v) => put("author", v)} />
         </Field>
@@ -317,18 +360,20 @@ export function SaveStep({ session: s, rename, extra = [], textOf = findingText 
             <Text value={lic?.text ?? lic?.spdx ?? ""} onChange={(v) => put("license", v ? { ...(lic?.url ? { url: lic.url } : {}), text: v } : undefined)} />
           </Field>
         )}
+        </>}
       </details>
       <p>
         <b>{t("q.c.check")}</b>
       </p>
-      {errors.map((x, i) => (
-        <p key={`e${i}`} className="hint warn" style={NOTE} data-q-finding="error">
-          ✕ {x}
-        </p>
-      ))}
-      {warnings.map((x, i) => (
-        <p key={`w${i}`} className="hint" style={NOTE} data-q-finding="warning">
-          ⚠ {x}
+      {[...errors, ...warnings].map((x, i) => (
+        <p key={i} className={`hint${x.level === "error" ? " warn" : ""}`} style={{ ...NOTE, display: "flex", gap: 6, alignItems: "baseline" }} data-q-finding={x.level}>
+          <span>{x.level === "error" ? "✕" : "⚠"}</span>
+          {x.go ? <button type="button" style={{ font: "inherit", color: "inherit", background: "none", border: 0, padding: 0, textAlign: "left", textDecoration: "underline", cursor: "pointer" }} onClick={x.go}>{x.text}</button> : <span>{x.text}</span>}
+          {x.fix && (
+            <button type="button" className="btn sm" style={{ flex: "none" }} onClick={x.fix.run}>
+              {x.fix.label}
+            </button>
+          )}
         </p>
       ))}
       {!errors.length && !warnings.length && <p className="hint" style={NOTE}>✓ {t("q.c.check.ok")}</p>}
@@ -341,6 +386,7 @@ export function SaveStep({ session: s, rename, extra = [], textOf = findingText 
             {t("q.c.saveCopy")}
           </button>
         )}
+        {actions}
       </div>
     </>
   );

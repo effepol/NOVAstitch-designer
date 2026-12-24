@@ -114,7 +114,8 @@ const json = (d: StitchDocument) => JSON.stringify(d.objects);
   const kinds = (d: StitchDocument) => optimizeDesignA(d, { rounds: 3, tries: 4 }).threads.flatMap((t) => t.moves.map((m) => `${m.kind} ${m.w.toFixed(1)}`)).join(", ");
   const none = kinds(d0), three = kinds(withSew(3)), five = kinds(withSew(5));
   check(/trim 4\.0/.test(three) && none === three, `r.1999.1 with 3 mm (and none): a trim of 4 mm (${three}; none: ${none})`);
-  check(!/trim/.test(five) && /4\.0/.test(five), `r.1999.1 with 5 mm: straight stitch of 4 mm, no trim (${five})`);
+  // rev 2457: the way may start a row before the head (4.9 mm from node to node), the thread in sight is the same
+  check(!/trim/.test(five) && /sight [45]\.\d/.test(five), `r.1999.1 with 5 mm: straight stitch over the 4 mm, no trim (${five})`);
 }
 
 done("r design values (rev 1987)");
