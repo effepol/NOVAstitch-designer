@@ -2023,6 +2023,16 @@ pub struct Hoop {
     pub height: f64,
     #[serde(default, skip_serializing_if = "is_rect")]
     pub shape: HoopShape,
+    /// NOVAstitch (module 0, contract SPEC §15): radius of the four rounded corners of the sewable area (mm),
+    /// only with shape "rect"; with "oval" it is ignored. At most half the shorter side: a reader uses that
+    /// when it finds more. 0: square corners, not written.
+    #[serde(default, skip_serializing_if = "no_radius")]
+    #[cfg_attr(feature = "schema", schemars(range(min = 0.0)))]
+    pub corner_radius: f64,
+}
+
+fn no_radius(r: &f64) -> bool {
+    *r == 0.0
 }
 
 fn is_rect(s: &HoopShape) -> bool {
@@ -2031,7 +2041,7 @@ fn is_rect(s: &HoopShape) -> bool {
 
 impl Default for Hoop {
     fn default() -> Self {
-        Hoop { name: "100 × 100 mm".into(), width: 100.0, height: 100.0, shape: HoopShape::Rect }
+        Hoop { name: "100 × 100 mm".into(), width: 100.0, height: 100.0, shape: HoopShape::Rect, corner_radius: 0.0 }
     }
 }
 
