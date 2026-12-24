@@ -254,6 +254,7 @@ function targetObject(): DesignObject | null {
 const target = () => targetObject()?.id ?? null;
 
 const resetSplit = () => {
+  shortNotice = null;
   lines = [];
   pending = null;
   dragging = null;
@@ -396,6 +397,8 @@ function removeLine(i: number): void {
 }
 
 function splitPointer(e: ToolPointerEvent): void {
+  // the notice of a line too short stays until the next press (B58)
+  if (e.kind === "down") shortNotice = null;
   // B40: a shape being split keeps its lines as they were at Enter: no line is drawn on it until the work ends
   if (!editing && splitBusy(target())) return;
   const o = targetObject();
@@ -532,7 +535,8 @@ function splitPointer(e: ToolPointerEvent): void {
   // NOVAstitch (module m, B58, rev 2499): dragged, but its two ends went to (nearly) the same point: too short, the
   // notice in the status line; a click without a drag says nothing
   const long = Math.hypot(b[0] - a[0], b[1] - a[1]) * e.scale >= 4;
-  if (moved && !long) toast(pending.kind === "cut" ? "m.split.tooShort.cut" : "m.split.tooShort.direction");
+  // (in the line at the bottom, at the start of the hint, until the next press: a pop-up covered that line)
+  if (moved && !long) shortNotice = pending.kind === "cut" ? "m.split.tooShort.cut" : "m.split.tooShort.direction";
   // a direction is made when its ends are apart, as before (a short one at a small zoom is a short drag of the pointer);
   // a cut when the pointer moved (0's finding on build .4) and its ends are apart
   const drawn = long && (pending.kind === "direction" || moved);
@@ -767,6 +771,10 @@ function objectAt(p: Vec2, tol: number): DesignObject | null {
   for (let i = objs.length - 1; i >= 0; i--) if (objs[i].visible && !objs[i].locked && hitsObject(objs[i], p, tol)) return objs[i];
   return null;
 }
+
+/** NOVAstitch (module m, B58 point 2): the notice of a line too short, shown in the hint until the next press. */
+let shortNotice: "m.split.tooShort.cut" | "m.split.tooShort.direction" | null = null;
+const withNotice = (hint: string): string => (shortNotice ? `${t(shortNotice)} · ${hint}` : hint);
 
 function guidesPointer(e: ToolPointerEvent): void {
   const s = useStore.getState();
@@ -1020,9 +1028,9 @@ export function registerSatinTools(): () => void {
       // the canvas label of the moment: a group, a shape (no direction lines in Assisted), or nothing selected
       hint: () => {
         if (splitBusy(target())) return t("m.split.working");
-        if (currentGroup()) return t("m.hint.split.group");
+        if (currentGroup()) return withNotice(t("m.hint.split.group"));
         if (!targetObject()) return t("m.hint.split.select");
-        return t(currentMode() === "assisted" ? "m.hint.split.assisted" : "m.hint.split.shape");
+        return withNotice(t(currentMode() === "assisted" ? "m.hint.split.assisted" : "m.hint.split.shape"));
       },
     }),
     registerDrawingTool({
@@ -1052,7 +1060,7 @@ export function registerSatinTools(): () => void {
         tool = "split";
       },
       lastPoint: () => (guideDrag?.kind === "draw" ? guideDrag.a : dragging ? (lines[dragging.index]?.line[1 - dragging.end] ?? null) : (pending?.line[0] ?? null)),
-      hint: () => t(currentGroup() ? "m.hint.directions.group" : plainSatin() ? "m.hint.directions.satin" : "m.hint.directions.select"),
+      hint: () => (currentGroup() ? withNotice(t("m.hint.directions.group")) : t(plainSatin() ? "m.hint.directions.satin" : "m.hint.directions.select")),
     }),
   ];
   return () => offs.forEach((off) => off());
