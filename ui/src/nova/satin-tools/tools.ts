@@ -364,18 +364,6 @@ function cutEnds(o: DesignObject, a: Vec2, b: Vec2, self: number): Line {
   return [snapToOutline(o, a), snapEnd(o, b, self)];
 }
 
-/** B44: a cut's end dragged to `p`, its other end `fixed`: where the line from `fixed` to `p` last meets the outline or
- *  a cut (not `fixed` itself); a line that meets neither, the nearest point (as before). */
-function draggedCutEnd(o: DesignObject, fixed: Vec2, p: Vec2, self: number): Vec2 {
-  const e: Vec2 = [p[0] - fixed[0], p[1] - fixed[1]];
-  const l = Math.hypot(e[0], e[1]);
-  if (l < 1e-9) return snapEnd(o, p, self);
-  // from just past the fixed end, so that end's own meeting does not count
-  const from: Vec2 = [fixed[0] + (e[0] / l) * 1e-6, fixed[1] + (e[1] / l) * 1e-6];
-  const [, end] = cutEnds(o, from, p, self);
-  return end;
-}
-
 /** Where point q lies along segment c (0..1), when it lies on it (a T's end on its base); else null. */
 function alongCut(q: Vec2, c: Line): number | null {
   const e: Vec2 = [c[1][0] - c[0][0], c[1][1] - c[0][1]];
@@ -486,7 +474,7 @@ function splitPointer(e: ToolPointerEvent): void {
     const l = lines[dragging.index];
     if (!dragFrom) dragFrom = lines.map((x) => ({ ...x }));
     const line: Line = [l.line[0], l.line[1]];
-    line[dragging.end] = l.kind === "cut" ? draggedCutEnd(o, line[1 - dragging.end], e.p, dragging.index) : snapEnd(o, e.p, dragging.index);
+    line[dragging.end] = snapEnd(o, e.p, dragging.index);
     // the T's and the directions ending on this cut slide along with it (decisions of 01/12 and 05/12)
     if (l.kind === "cut")
       lines.forEach((x, i) => {
