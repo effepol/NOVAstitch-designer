@@ -116,9 +116,12 @@ const cases: { name: string; satins: DesignObject[]; fills?: DesignObject[]; joi
 // Rev 2465 (board B67, module r): «cucitura dritta fino a» counts to a fill's border, not to the entry FILL_SE inside: in
 // fillhub the column's node 2.87 mm from the fill has its move too, a second candidate (in sight 3.96 → 3.89 mm; the plan
 // delivered by Ottimizza stays the one from the column's end) (was fillhub d4652be4:2554); the others stay
+// Board B75, B88 (module r): the best rounds walked again with their joins' trims changed, after the search: in knot the first
+// two candidates are the same as before (2 trims, nothing in sight, empty 37.41; 37.30) and two more come after them,
+// 2 trims with some thread in sight (was knot 3fca2324:23092 for both); the others stay
 const BEFORE: Record<string, string | { off: string; on: string }> = {
   L: "4747e7a3:2349",
-  knot: "3fca2324:23092",
+  knot: { off: "08827527:44232", on: "d60a1073:44443" },
   ring: "bab51113:11221",
   fillhub: "816692fd:5288",
   barbell: "21ed60f8:9708",
