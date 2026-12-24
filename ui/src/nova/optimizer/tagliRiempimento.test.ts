@@ -12,8 +12,8 @@ import type { DesignObject, StitchDocument } from "../../types";
 import { emptyDoc } from "../../store";
 import { defaultStitch } from "../../lib/geometry";
 import "../font-creator/fontkit";
-import { StitchEngine } from "../../wasm/pkg/filum_wasm";
-import { stradaAAnswer, type StradaAEngine } from "./stradaAEngine";
+import { optimizerEngine } from "./optimizerEngine";
+import { stradaAAnswer } from "./stradaAEngine";
 import { priceMove } from "./stradaA";
 
 const none = new Set<string>(), OVER = 1, cost = (m: Parameters<typeof priceMove>[0], late: ReadonlySet<string> = none) => priceMove(m, late, OVER).cost;
@@ -22,7 +22,7 @@ check(cost({ ...cut, inner: 64 }) === cost(cut), `tr.1 a trim to a fill costs it
 check(cost({ ...under, inner: 30 }) === cost(under) + 30 && cost({ ...sight, inner: 30 }) === cost(sight) + 30, "tr.1 a move that goes on under the fill still pays the way inside");
 check(cost(cut, new Set(["o:a"])) - cost(cut) > 1e4, "tr.1 a trim against the order rule still costs a trim more");
 
-const eng = new StitchEngine() as unknown as StradaAEngine, Y0 = 20, Y1 = 80;
+const eng = optimizerEngine(), Y0 = 20, Y1 = 80;
 const obj = (id: string, type: "satin" | "fill", x: number, w: number): DesignObject =>
   ({ id, name: id, thread: "k", visible: true, locked: false, trimAfter: false, stopAfter: false, stitch: defaultStitch(type),
      paths: type === "fill"

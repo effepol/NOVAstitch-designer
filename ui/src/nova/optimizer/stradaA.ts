@@ -2124,7 +2124,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     const endsWhole = new Map<number, Vec2>();
     const wholeOf = (k0: number, k1: number, from: Vec2 | null, to: Vec2 | null, own: { first: Vec2; last: Vec2 }): { first: Vec2; last: Vec2 } => {
       const e = route[k0], s = e.e as Seg;
-      if (!VS || !p.objectEnds || s.line || (route[k0 - 1] && route[k0 - 1].kind !== "trim") || (route[k1 + 1] && route[k1 + 1].kind !== "trim")) return own;
+      // (m's «fratello minore» reads the columns as visits: there it stays one)
+      if (!VS || !p.objectEnds || p.parts || p.whole || p.reduced || s.line || (route[k0 - 1] && route[k0 - 1].kind !== "trim") || (route[k1 + 1] && route[k1 + 1].kind !== "trim")) return own;
       const l = [e.line[0], ...route[k1].line], w = route.slice(k0, k1 + 1).reduce((t, x) => t + x.w, 0);
       if (d2(l[0], l[l.length - 1]) < 0.01 || Math.abs(w - colLen.get(e.col!)!) > 0.01 || route.some((x, t) => (t < k0 || t > k1) && plain(x) && x.col === e.col)) return own;
       const v = visitOf(e.col!, l, { first: true }), got = v && p.objectEnds(e.col!, v.turned);
@@ -2420,7 +2421,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     return { ...best, ...judge(best.route)! };
   };
   /**
-   * Rev 2443 (Signor Poletti: the way of each piece is chosen with the order, by the trim's true length): the walk is
+   * Rev 2443 (human decision-maker: the way of each piece is chosen with the order, by the trim's true length): the walk is
    * divided at its trims; one part is moved elsewhere, or a stretch of them turned back, and for every order the way of
    * each part is chosen with the others', the trims measured in the new way. So the trims themselves change, not only the order in which the
    * same ones are walked. A change is judged as any walk, and kept only if nothing is worse and the trims are fewer or
