@@ -1147,7 +1147,7 @@ dependencies = [
 
 [[package]]
 name = "filum-cli"
-version = "0.7.0-ottimizza.2"
+version = "0.7.1-prova-strumenti.5"
 dependencies = [
  "filum-core",
  "nova-ponte",
@@ -2574,7 +2574,7 @@ dependencies = [
 
 [[package]]
 name = "novastitch-designer"
-version = "0.7.0-ottimizza.2"
+version = "0.7.1-prova-strumenti.5"
 dependencies = [
  "keyring",
  "nova-chat",
