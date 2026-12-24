@@ -237,7 +237,7 @@ const FILO = 0.2; // mm: a sewn column covers its outline and the thread's thick
 const W = { trim: 1e5, jump: 1e3, sight: 100, sparse: 50, over: 1e7 };
 /** Rev 2093: under this length (mm) a piece over a column already sewn stays straight stitch (within OVER). */
 const SPARSE_MIN = 1;
-const TURNS = 40, TURN_PARTS = 24, PART_WAYS = 3, LAST_TURNS = 6; // rev 2443: the changed walks judged at most for each walk, the parts it may have, the ways kept for a part, the rounds changed again at the end
+const TURNS = 40, TURN_PARTS = 24, PART_WAYS = 3, LAST_TURNS = 6, WHOLE_START = 0.5; // rev 2443: the changed walks judged at most for each walk, the parts it may have, the ways kept for a part, the rounds changed again at the end; how near its S the engine must begin a whole column (mm)
 const REPAIR_BASE = 400; // walks judged at most per round by the repair (a number, never a time: rev 1995)
 /**
  * Under a fill sewn after it, a passage counts as covered only at least this far inside the fill's outline (mm).
@@ -288,6 +288,8 @@ type Edge = Seg | Conn;
 interface SparseRun { first: Item; to: Vec2 }
 interface Item {
   e: Edge; from: number; to: number; line: Vec2[];
+  /** Rev 2443: on the first piece of a column sewn whole between two trims: the rail point it begins at (set by cutsOf). */
+  whole?: Vec2;
   kind: string; hidden?: boolean; exit?: Vec2; key?: string; vis?: number; w: number; sid?: number; col?: string; cov?: number[][] | null;
   /** Rev 2093: the pieces of this move sewn sparse over a column already sewn, in the move's order: the column and the
    *  two points on the line the judge read (the exit and entry rails in place of its ends), set by the judge. */
@@ -2105,6 +2107,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
    * Rev 2443: the trims of a walk measured in its own way: from where the engine ends the piece before to where it
    * starts the one after. Written on the trims (`w`); the sum.
    */
+  const colLen = new Map<string, number>();
+  for (const s of segs) if (!s.fill && !s.line) colLen.set(s.col, (colLen.get(s.col) ?? 0) + s.w);
   const cutsOf = (route: Item[]): number => {
     if (!VS && !p.objectEnds) return route.reduce((t, e) => t + (e.kind === "trim" ? e.w : 0), 0);
     let sum = 0;
@@ -2114,12 +2118,38 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     const visitTo = (t: number) => { let k = t; while (plain(route[k - 1]) && !(route[k].e as Seg).line && route[k - 1].col === route[t].col && route[k - 1].to === route[k].from) k--; return k; };
     const firstOf = new Map<number, boolean>();
     route.forEach((e, t) => { if (plain(e)) { firstOf.set(t, !sewn.has(e.col!)); sewn.add(e.col!); } });
+    for (const e of route) if (e.whole) e.whole = undefined;
+    // a column sewn whole, alone between two trims (or the route's ends): it may begin on either rail of its end, the
+    // engine's own ends then (`p.objectEnds`), written as the column itself with that rail point as its S
+    const endsWhole = new Map<number, Vec2>();
+    const wholeOf = (k0: number, k1: number, from: Vec2 | null, to: Vec2 | null, own: { first: Vec2; last: Vec2 }): { first: Vec2; last: Vec2 } => {
+      const e = route[k0], s = e.e as Seg;
+      if (!VS || !p.objectEnds || s.line || (route[k0 - 1] && route[k0 - 1].kind !== "trim") || (route[k1 + 1] && route[k1 + 1].kind !== "trim")) return own;
+      const l = [e.line[0], ...route[k1].line], w = route.slice(k0, k1 + 1).reduce((t, x) => t + x.w, 0);
+      if (d2(l[0], l[l.length - 1]) < 0.01 || Math.abs(w - colLen.get(e.col!)!) > 0.01 || route.some((x, t) => (t < k0 || t > k1) && plain(x) && x.col === e.col)) return own;
+      const v = visitOf(e.col!, l, { first: true }), got = v && p.objectEnds(e.col!, v.turned);
+      if (!v || !got || d2(got.first, v.turned) > WHOLE_START) return own;
+      const cost = (x: { first: Vec2; last: Vec2 }) => (from ? d2(from, x.first) : 0) + (to ? d2(x.last, to) : 0);
+      if (cost(got) >= cost(own) - 0.05) return own;
+      e.whole = v.turned;
+      return got;
+    };
+    const next = (t: number): Vec2 | null => (route[t] ? route[t].line[route[t].line.length - 1] : null);
     route.forEach((e, t) => {
       if (e.kind !== "trim") return;
       let a = e.line[0], z = e.line[e.line.length - 1];
       const q = route[t - 1], n = route[t + 1];
-      if (plain(q)) { const k = visitTo(t - 1); a = pieceEnds(q.e as Seg, [route[k].line[0], ...q.line], firstOf.get(k)!).last; }
-      if (plain(n)) { const k = visitFrom(t + 1), after = route[k + 1]; z = pieceEnds(n.e as Seg, [n.line[0], ...route[k].line], firstOf.get(t + 1)!, a, after && after.kind !== "satin" && after.kind !== "trim" ? after.line[0] : null).first; }
+      if (plain(q)) {
+        const k = visitTo(t - 1), l = [route[k].line[0], ...q.line];
+        a = endsWhole.get(k) ?? (k ? pieceEnds(q.e as Seg, l, firstOf.get(k)!).last : wholeOf(k, t - 1, null, z, pieceEnds(q.e as Seg, l, firstOf.get(k)!)).last);
+      }
+      if (plain(n)) {
+        const k = visitFrom(t + 1), after = route[k + 1];
+        const own = pieceEnds(n.e as Seg, [n.line[0], ...route[k].line], firstOf.get(t + 1)!, a, after && after.kind !== "satin" && after.kind !== "trim" ? after.line[0] : null);
+        const got = wholeOf(t + 1, k, a, next(k + 1), own);
+        z = got.first;
+        endsWhole.set(t + 1, got.last);
+      }
       e.w = d2(a, z);
       sum += e.w;
     });
@@ -2450,7 +2480,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         let g = pair.get(k);
         if (g === undefined) {
           const A = both[i][r], B = both[j][s], u = A[A.length - 1].to, v = B[0].from, c = u === v ? null : link.get(u < v ? `${u}-${v}` : `${v}-${u}`);
-          g = u === v ? { cost: 0, c: null } : !c ? null : c.kind === "trim" ? { cost: W.trim + cutsOf([...A, itemOf(c, u, v), ...B].map((e) => (e.kind === "trim" ? { ...e } : e))), c } : { cost: c.cost, c };
+          g = u === v ? { cost: 0, c: null } : !c ? null : c.kind === "trim" ? { cost: W.trim + cutsOf([...A, itemOf(c, u, v), ...B].map((e) => ({ ...e }))), c } : { cost: c.cost, c };
           pair.set(k, g);
         }
         return g;
@@ -2730,6 +2760,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       return {
         kind: (e.kind === "satin" ? "satin" : e.kind === "covered" ? "covered" : e.kind === "trim" ? "trim" : "sight") as RouteItem["kind"],
         hidden: !!e.hidden, line: lineOf(i), w: leave.has(i) ? plen(lineOf(i)) : e.w, exit: e.exit,
+        ...(e.whole ? { whole: e.whole } : {}),
         // rev 2219: whole pieces name their column (m reads the order by it)
         ...(p.whole && e.e.kind === "satin" ? { id: e.col } : {}),
       };

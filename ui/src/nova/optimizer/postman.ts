@@ -340,6 +340,8 @@ export interface RouteItem {
   exit?: Vec2;
   /** Rev 2193–2194 (case 20): a way along a line of the same thread, sewn by the engine in that line's holes (Object.along). */
   along?: { line: string; from: Vec2; to: Vec2 };
+  /** Rev 2443: the first piece of a column sewn whole between two trims: the rail point it begins at. */
+  whole?: Vec2;
   /** Rev 2166–2168: a 3D piece («line») that ends at the head it was entered from: the sparse satin back over it to
    *  the other head follows it (a copy «-rzN», span.sparse). */
   back?: boolean;
@@ -363,6 +365,8 @@ export interface Visit {
   items: number[];
   /** Where the visit ends: on the rail facing the passage after it (the passage starts there). */
   exit?: Vec2;
+  /** Rev 2443: the column sewn whole, by itself between two trims, from this rail point. */
+  whole?: Vec2;
 }
 
 /**
@@ -473,6 +477,7 @@ export function translate(doc: StitchDocument, R: Route, centres: Centres = cent
     loop: boolean;
     us: [number, number][];
     items: number[];
+    whole?: Vec2;
   } | null = null;
   const close = () => {
     if (!open) return;
@@ -517,6 +522,7 @@ export function translate(doc: StitchDocument, R: Route, centres: Centres = cent
         from: inside(cuts[j - 1] - w, j - 1, 0),
         to: inside(cuts[j] - w, j, cuts.length - 1),
         items: j === 1 ? items : [],
+        ...(open0.whole && cuts.length === 2 ? { whole: open0.whole } : {}),
       });
     }
     pos = centreAt(c, to);
@@ -590,7 +596,7 @@ export function translate(doc: StitchDocument, R: Route, centres: Centres = cent
         open.items.push(i);
       } else {
         close();
-        open = { k: f.k, c: f.c, loop, us: [[u0, u1]], items: [i] };
+        open = { k: f.k, c: f.c, loop, us: [[u0, u1]], items: [i], ...(it.whole ? { whole: it.whole } : {}) };
       }
       return;
     }
@@ -1043,7 +1049,10 @@ function objectsOf<T extends DesignObject>(
       // rev 2047 (Signor Poletti, 0's measure of assemble.rs:471): the user's trim, stop and forced tie only on the column's
       // LAST visit (the engine applies them there alone, and reading them on the others misplaces their ends)
       const last = lastOf.get(s.k) === s;
-      out.push({
+      // rev 2443: a column sewn whole between two trims, by itself, with its S on the rail the thread is nearest to (a visit
+      // begins on the rail its way gives, unless the thread arrives next to it)
+      if (s.whole && last && t.steps.every((x) => x === s || x.type !== "visit" || x.k !== s.k)) out.push({ ...o, start: s.whole, end: undefined, link: "join" });
+      else out.push({
         ...visit(o, s, centres(o)!),
         id: `${o.id}-v${++nv}`,
         link: "join",
