@@ -13,7 +13,7 @@
   "q.w.unstar": "Take “{name}” out of the favourites",
   "q.w.carving": "{name} (carving)",
   "q.w.none": "No variety has this name or family.",
-  "q.w.none.here": "Nothing found in “{name}”. To search everywhere, choose “All”.",
+  "q.w.none.here": "Nothing found in “{name}”. To search everywhere, choose “All of them”.",
   "q.w.none.starred": "No favourites yet: the star on a picture adds it here.",
   "q.w.warn.stiff": "Stiffens light fabrics: a third more stitches.",
   "q.w.warn.dense": "Not for delicate fabrics: very dense, too many stitches.",
