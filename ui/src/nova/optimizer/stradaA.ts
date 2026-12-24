@@ -275,14 +275,18 @@ interface Conn {
   spare?: boolean;
 }
 type Edge = Seg | Conn;
+/** Board B64: a sparse stretch over more than one move, sewn by the engine as one copy: its first move and its end. */
+interface SparseRun { first: Item; to: Vec2 }
 interface Item {
   e: Edge; from: number; to: number; line: Vec2[];
   kind: string; hidden?: boolean; exit?: Vec2; key?: string; vis?: number; w: number; sid?: number; col?: string; cov?: number[][] | null;
   /** Rev 2093: the pieces of this move sewn sparse over a column already sewn, in the move's order: the column and the
    *  two points on the line the judge read (the exit and entry rails in place of its ends), set by the judge. */
-  sparse?: { col: string; a: Vec2; b: Vec2 }[];
+  sparse?: { col: string; a: Vec2; b: Vec2; run?: SparseRun }[];
   /** Rev 2122: the thread its sparse satin lays, as the engine sews it (sparseAsSewn), set by the judge. */
   sparseLen?: number;
+  /** Board B64: the move goes straight to where the next visit starts, not by its node (set by the judge). */
+  straightIn?: Vec2;
 }
 /** An outline that covers: a column (its rails), or a fill (`rings`, even-odd; `poly` its first ring). */
 interface Sat { id: string; x: Vec2[]; y: Vec2[]; poly: Vec2[]; bb: [number, number, number, number]; segs: number[]; rings?: Vec2[][]; tri?: (q: Vec2) => boolean }
@@ -363,7 +367,7 @@ function colDir(c: Sat, q: Vec2): Vec2 | null {
     for (let k = 1; k < r.length; k++) {
       const a = r[k - 1], b = r[k], dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy;
       if (l2 < 1e-18) continue;
-      const u = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / l2)), d = Math.hypot(a[0] + dx * u - q[0], a[1] + dy * u - q[1]);
+      const u = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / l2)), ex = a[0] + dx * u - q[0], ey = a[1] + dy * u - q[1], d = ex * ex + ey * ey;
       if (d < bd) { bd = d; const l = Math.sqrt(l2); best = [dx / l, dy / l]; }
     }
   return best;
@@ -1608,7 +1612,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
    * judged in full, as before.
    */
   const judge = (route: Item[], bound?: { long: number; under: number; order?: number; vis?: number }): { vis: number; long: Set<string>; under: Set<string>; lostEntry: Set<string>; sparse: Set<string>; order: number; orderKeys: Set<string> } | null => {
-    for (const e of route) if (e.kind !== "satin") { delete e.exit; delete e.sparse; delete e.sparseLen; e.vis = 0; }
+    for (const e of route) if (e.kind !== "satin") { delete e.exit; delete e.sparse; delete e.sparseLen; delete e.straightIn; e.vis = 0; }
     let visSum = 0;
     // rev 2122: where the visit before a move ends (its line's end, the centre: the engine's last point), when the move
     // leaves from the rail (exit)
@@ -1728,9 +1732,13 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
           if (from && d2(from, ra) > 1e-9) { straight += d2(from, ra); keys.add(e0.key!); }
           flush();
           e0.sparseLen = (e0.sparseLen ?? 0) + sw.len;
+          // board B64: over more than one move the judge reads one copy, from the first to the last; pack writes it as one
+          // (before, one per move: a move with 0.005 mm of it had a copy of its own)
+          const run: SparseRun | undefined = buf[j - 1].e !== e0 ? { first: e0, to: rz } : undefined;
           for (let q = i; q < j; q++) {
             const x = buf[q], e = x.e!, a = pointAt(x.l, x.s0), b = pointAt(x.l, x.s0 + x.len), list = (e.sparse ??= []), last = list[list.length - 1];
-            if (last && last.col === col && d2(last.b, a) < 1e-9) last.b = b; else list.push({ col, a, b });
+            if (last && last.col === col && d2(last.b, a) < 1e-9) last.b = b; else list.push({ col, a, b, ...(run ? { run } : {}) });
+            if (e !== e0) e.sparseLen ??= 0;
             sparse.add(e.key!);
           }
           const eZ = buf[j - 1].e!;
@@ -1781,16 +1789,21 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
           // (rev 2016, 3) the engine's entry rail cannot be chosen: the worse of the two (the farther from the move) counts
           // rev 2326 point c (with 0): a visit of a column already sewn begins where the engine begins it (visitStarts:
           // as it is, or turned toward the thread when it arrives near the turned start); the other start for lostEntry
-          const st = nx2.line[0], pv = l[l.length - 2], en = [proj(st, s.x), proj(st, s.y)];
+          const st = nx2.line[0], pv = l[l.length - 2];
           // rev 2457: the first visit too (its underlay, or its cover without one, starts on a rail: before, taken as on the
           // centre, rev 2071, and the way from there to the rail over the sewing was not counted)
           const vs = VS ? visitOf(nx2.col!, nx2.line, { first: !sewnCol.has(nx2.col!), toward: spurTo.get(nx2) }) : null;
           const nx3 = route[t + 2], out = nx3 && nx3.kind !== "satin" ? nx3.line[0] : null;
+          // the two rails only without the engine's starts
+          const en = vs ? null! : [proj(st, s.x), proj(st, s.y)];
           const r = vs ? visitEntered(vs, l[l.length - 1], out) : d2(en[0], pv) > d2(en[1], pv) ? en[0] : en[1];
           const rn = vs ? (r === vs.asIs ? vs.turned : vs.asIs) : r === en[0] ? en[1] : en[0];
           visitEntry = r;
-          // board B64: a hidden pass is sewn to its end, then one stitch to the visit's start; a move goes straight there
-          const into = (r2: Vec2): Vec2[] => (e.kind === "satin" ? [...l, r2] : [...l.slice(0, -1), r2]);
+          // board B64: a way is sewn to its node, then one stitch to the visit's start; of one stretch right after a visit
+          // it goes straight there (postman `line`: the passage starts at its next node, here its only one: nothing to sew)
+          const straightIn = !!exit && l.length === 2;
+          if (straightIn && e.kind !== "satin") e.straightIn = r;
+          const into = (r2: Vec2): Vec2[] => (straightIn ? [l[0], r2] : [...l, r2]);
           const runsTo = (r2: Vec2) => {
             const ck = `${edgeDir(e)}|${exit ? exit.join() : ""}|${r2.join()}`;
             let rr = entryRuns.get(ck);
@@ -2447,7 +2460,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       if (e.kind === "sparse" && e.sparse?.length) {
         // rev 2093: the move cut where it runs sparse over a column: straight in sight up to the column, sparse over it
         // (from where the judge read it entering to where it leaves), straight on
-        const L = e.line, cum = [0];
+        const L = e.straightIn ? [e.line[0], e.straightIn] : e.line, cum = [0];
         for (let k = 1; k < L.length; k++) cum.push(cum[k - 1] + d2(L[k - 1], L[k]));
         const sOf = (q: Vec2) => { let bd = Infinity, bs = 0; for (let k = 1; k < L.length; k++) { const a = L[k - 1], c = L[k], dx = c[0] - a[0], dy = c[1] - a[1], L2 = dx * dx + dy * dy, u = L2 ? Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L2)) : 0, dd = d2(q, [a[0] + u * dx, a[1] + u * dy]); if (dd < bd) (bd = dd), (bs = cum[k - 1] + u * Math.sqrt(L2)); } return bs; };
         const sub = (s0: number, s1: number): Vec2[] => [pointAt(L, s0), ...L.filter((_, k) => cum[k] > s0 + 1e-9 && cum[k] < s1 - 1e-9), pointAt(L, s1)];
@@ -2456,10 +2469,13 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         for (const x of e.sparse) {
           const s0 = Math.max(at, sOf(x.a)), s1 = Math.max(s0, sOf(x.b));
           if (s0 - at > 1e-6) out.push({ kind: "sight", hidden: false, line: sub(at, s0), w: s0 - at, ...(out.length ? {} : { exit: e.exit }) });
-          out.push({ kind: "sparse", id: x.col, line: [x.a, x.b], w: d2(x.a, x.b) });
+          // one copy over more moves, where all of them are sewn sparse
+          const one = x.run && b.route.every((y) => y.kind === "sparse" || !y.sparse?.some((z) => z.run === x.run)) ? x.run : undefined, z = one ? one.to : x.b;
+          if (!one || one.first === e) out.push({ kind: "sparse", id: x.col, line: [x.a, z], w: d2(x.a, z) });
           at = s1;
         }
-        if (cum[cum.length - 1] - at > 1e-6) out.push({ kind: "sight", hidden: false, line: sub(at, cum[cum.length - 1]), w: cum[cum.length - 1] - at });
+        // straight on to the visit's start: the engine's own stitch, no passage
+        if (!e.straightIn && cum[cum.length - 1] - at > 1e-6) out.push({ kind: "sight", hidden: false, line: sub(at, cum[cum.length - 1]), w: cum[cum.length - 1] - at });
         return out;
       }
       if (cut.has(i)) return [{ kind: "trim", line: [e.line[0], e.line[e.line.length - 1]], w: e.w }];
