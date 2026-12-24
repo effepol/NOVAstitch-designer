@@ -153,6 +153,8 @@ try {
   await tile("vette").hover();
   check(/Non su tessuti delicati.*25 mm/.test(await win.locator("[data-q-foot]").innerText()) && (await tile("vette").locator("[data-q-warned]").isVisible()) && (await height()) === tall, "l'avviso si legge passando sopra, e la finestra non si muove");
   await shot("2c-avviso");
+  await win.locator("[data-q-catalogue]").click();
+  check(await until(async () => /Il catalogo delle varietà non si apre/.test(await page.locator("body").innerText()), 3000), "«Catalogo (PDF)»: qui, senza il file, lo dice");
   await search.fill("multicolonna");
   check((await shown()) === 0, "Multicolonna non è più offerta");
   await search.fill("");
