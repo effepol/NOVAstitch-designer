@@ -11,11 +11,11 @@ import { CommandError } from "../../core/commands";
 import { t } from "../../core/i18n";
 import { saveAsNew, tauriSaveNewDeps, type SaveNewDeps } from "../../core/saveNew";
 import { pendingNotice, warnPendingWork } from "../../core/pendingWork";
+import "../texts";
 
 // NOVAstitch (module m, B40, rev 2462; for module p's review): a work not finished (e.g. «Dividi e dirigi») is not in
 // the file: the notice goes in the tool's result too, or the assistant does not know
 const withNotice = (r: Record<string, unknown>, n = pendingNotice()) => (n ? { ...r, notice: n } : r);
-import "../texts";
 
 const refuse = (code: string, key: string, vars: Record<string, string | number> = {}, field?: string): never => {
   throw new CommandError(code, t(key, vars), field);
@@ -52,9 +52,9 @@ export const desktopExportDeps: ExportDeps = {
 export async function exportDesign(a: Record<string, unknown>, deps: ExportDeps = desktopExportDeps): Promise<Record<string, unknown>> {
   const format = String(a.format);
   const notice = pendingNotice();
-  warnPendingWork();
   const s = useStore.getState();
   if (!s.doc.objects.length) refuse("empty", "p.tool.export_empty");
+  warnPendingWork();
   const design = s.doc.name || "design";
   if (!(await deps.confirm(design, format))) refuse("not_confirmed", "p.tool.export_not_confirmed");
   let bytes: Uint8Array;
