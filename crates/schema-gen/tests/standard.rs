@@ -9,12 +9,13 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// effepol/nsd-format e5e0c30, on main: one commit for both schemas (contract rev 2362). It adds the thread charts, preset
-/// type threadChart (SPEC §15, contract rev 2394, PR #35), to nsd.schema.json only. No longer the twin branch without
+/// effepol/nsd-format 26681e6, on main: one commit for both schemas (contract rev 2362). It adds the family of a variety
+/// preset (SPEC §15, contract rev 2451, PR #36), to nsd.schema.json only, as before it the thread charts, preset type
+/// threadChart (rev 2394, PR #35). No longer the twin branch without
 /// the presets (designer/salti-senza-preset, ae8c131): nsd.schema.json now has the licence and the presets of a file
 /// (SPEC §14–15, rev 2346–2349, PR #30) and the ruler guides nova.guides (SPEC §8, rev 2359, PR #31); core.schema.json
 /// is the same as before.
-pub const NSD_FORMAT_COMMIT: &str = "e5e0c30c168fa3bcefb1ccdc30f67ce8f9363a45";
+pub const NSD_FORMAT_COMMIT: &str = "26681e6079ea12d54b10a4f42c8ed59cc85fda57";
 const NSD_FORMAT_URL: &str = "https://github.com/effepol/nsd-format.git";
 
 fn root() -> PathBuf {

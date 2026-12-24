@@ -33,7 +33,7 @@
 // a pure command cannot call it, so its rule (the ends of a section split at
 // half its length) is followed here.
 
-import type { DesignObject, Fabric, SatinParams, SplitGroup, StitchDocument, StitchParams, SubPath, Vec2 } from "../../types";
+import type { DesignObject, Fabric, FillParams, SatinParams, SplitGroup, StitchDocument, StitchParams, SubPath, Vec2 } from "../../types";
 import type { NovaMode } from "../../types";
 import { defaultStitch, flatten, uid } from "../../lib/geometry";
 import { applyPlan } from "../../lib/convertActions";
@@ -140,6 +140,14 @@ export interface SplitPlan {
   /** Where the group's sewing starts and ends (the user's points, else the program's). */
   ends?: { start: Vec2; end: Vec2 };
 }
+
+// NOVAstitch (module m, B40): in the worker of Enter the fabric's calibration comes with the message (the worker has
+// no storage to read it from); null: read it as the app does (newObjectDefaults' own).
+let calibrated: { satin?: Partial<SatinParams>; fill?: Partial<FillParams> } | null = null;
+export function setSplitCalibration(c: typeof calibrated): void {
+  calibrated = c;
+}
+const objectDefaults = (doc: StitchDocument) => (calibrated ? newObjectDefaults(doc, calibrated) : newObjectDefaults(doc));
 
 /** Overlap between neighbouring parts: the preset's (flat / cap), else 0.2 mm. */
 export function overlapFor(doc: StitchDocument): number {
@@ -1194,6 +1202,7 @@ function pairRails(a: Vec2[], b: Vec2[], directions: Line[], middle: Vec2[] | nu
   if (directions.length || middle) return workPairs(a, b, directions, middle);
   const key = JSON.stringify([a, b]);
   const known = plainPairs.get(key);
+  noted?.pairs.add(key);
   if (known) return { pairs: known.pairs.map((p): [number, number] => [p[0], p[1]]), forced: [] };
   const made = workPairs(a, b, directions, middle);
   plainPairs.set(key, made);
@@ -1744,6 +1753,43 @@ export function clearSplitMemory(): void {
   memory.clear();
   plainPairs.clear();
 }
+
+/** NOVAstitch (module m, B40): the parts a plan in the worker used or worked out, to give back with its answer. */
+export interface SplitMemory {
+  parts: [string, Core | null][];
+  pairs: [string, { pairs: [number, number][]; forced: [number, number][] }][];
+}
+let noted: { parts: Set<string>; pairs: Set<string> } | null = null;
+/** Starts noting the parts used; the function returned stops and gives them (in the order of the memory). */
+export function noteSplitMemory(): () => SplitMemory {
+  const mine = { parts: new Set<string>(), pairs: new Set<string>() };
+  noted = mine;
+  return () => {
+    if (noted === mine) noted = null;
+    return {
+      parts: [...memory].filter(([k]) => mine.parts.has(k)),
+      pairs: [...plainPairs].filter(([k]) => mine.pairs.has(k)),
+    };
+  };
+}
+/**
+ * The parts a plan in the worker used, in this thread's memory: what comes after on the main thread (the edit passes,
+ * the preview of the group) finds them, as after a plan made here (the memory changes no result, only the time).
+ */
+export function addSplitMemory(m: SplitMemory): void {
+  for (const [k, c] of m.parts) {
+    // a part's outline is an Outline: a copy from another thread has its fields, not its methods
+    if (c && !(c.o instanceof Outline)) Object.setPrototypeOf(c.o, Outline.prototype);
+    memory.delete(k);
+    memory.set(k, c);
+    if (memory.size > MEMORY) memory.delete(memory.keys().next().value!);
+  }
+  for (const [k, v] of m.pairs) {
+    plainPairs.delete(k);
+    plainPairs.set(k, v);
+    if (plainPairs.size > 50) plainPairs.delete(plainPairs.keys().next().value!);
+  }
+}
 function reaching(g: Region, cutLines: Line[]): Line[] {
   let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
   for (const { p } of g.outer) (x0 = Math.min(x0, p[0])), (y0 = Math.min(y0, p[1])), (x1 = Math.max(x1, p[0])), (y1 = Math.max(y1, p[1]));
@@ -1753,6 +1799,7 @@ function reaching(g: Region, cutLines: Line[]): Line[] {
 function columnCore(g: Region, cutLines: Line[], directions: Line[]): Core | null {
   const cuts = reaching(g, cutLines);
   const key = JSON.stringify([pts(g.outer), g.holes.map(pts), cuts, directions]);
+  noted?.parts.add(key);
   if (memory.has(key)) {
     const c = memory.get(key)!;
     // the newest at the back: the oldest are forgotten first
@@ -2275,7 +2322,11 @@ function lapped(parts: Region[], laps: Line[]): { region: Region; lines: Line[] 
   });
 }
 
+/** NOVAstitch (module m, B40): how many plans this thread has made (the tests count the main thread's after Enter). */
+let plansMade = 0;
+export const splitPlansMade = (): number => plansMade;
 export function planSplit(doc: StitchDocument, raw: SplitParams): SplitPlan | null {
+  plansMade++;
   if (raw.asFill) {
     const { asFill: _a, ...rest } = raw;
     void _a;
@@ -2466,7 +2517,7 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
   };
   const autoDir: number[] = [];
   const blocked: { outline: Vec2[]; cut: Line | null }[] = [];
-  const base = { ...defaultStitch("satin"), ...newObjectDefaults(doc).satin, ...params.stitch, type: "satin", reverse: false, multi: false, guides: undefined, reverseRails: "none" } as StitchParams & SatinParams;
+  const base = { ...defaultStitch("satin"), ...objectDefaults(doc).satin, ...params.stitch, type: "satin", reverse: false, multi: false, guides: undefined, reverseRails: "none" } as StitchParams & SatinParams;
   const group = parts.length > 1 ? uid("g") : undefined;
   const hand = (params.handUnderlay ?? []).filter((k) => UNDERLAY_PARAMS.includes(k));
   const made: DesignObject[] = [];
@@ -2656,7 +2707,7 @@ export function asFillDoc(doc: StitchDocument, id: string): StitchDocument | nul
     return { ...sp, closed: true, nodes: [{ ...n[0], ...(last.i ? { i: last.i } : {}) }, ...n.slice(1, -1)] };
   });
   if (!paths.some((sp) => sp.closed && sp.nodes.length >= 3)) return null;
-  const stitch = { ...defaultStitch("fill"), ...newObjectDefaults(doc).fill, type: "fill" } as StitchParams;
+  const stitch = { ...defaultStitch("fill"), ...objectDefaults(doc).fill, type: "fill" } as StitchParams;
   const filled: DesignObject = { ...o, paths, stitch };
   return { ...doc, objects: doc.objects.map((x) => (x === o ? filled : x)) };
 }

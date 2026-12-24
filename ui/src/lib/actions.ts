@@ -15,6 +15,7 @@ import { pendingThreadList, THREAD_LIST_EXT } from "./threadList";
 import { freshCopies } from "./copies";
 import { checkDoc } from "./docCheck";
 import { emit } from "../nova/core/events";
+import { warnPendingWork } from "../nova/core/pendingWork"; // NOVAstitch (module m, B40, rev 2462): Save and Export say what is not in the file yet
 import { projectFormat, takeOtherFiles, type ProjectRead } from "../nova/core/project";
 import { modulesReady } from "../nova/core/modules";
 import { withHoop } from "../nova/core/hoopChoice";
@@ -276,6 +277,7 @@ export async function openDroppedFiles(files: Iterable<File>) {
 }
 
 export async function saveDocument(saveAs = false): Promise<boolean> {
+  warnPendingWork(); // NOVAstitch (module m, B40, rev 2462): before the file window, both branches
   const s = useStore.getState();
   const doc = s.doc;
   let path: string | null;
@@ -311,6 +313,7 @@ export async function saveDocument(saveAs = false): Promise<boolean> {
 
 /** Export; `fileName` (without extension) defaults to the document name. */
 export async function exportDesign(format: string, opts: ExportOptions = {}, fileName?: string) {
+  warnPendingWork(); // NOVAstitch (module m, B40, rev 2462)
   const s = useStore.getState();
   try {
     const bytes = await engine.export(s.doc, format, opts);

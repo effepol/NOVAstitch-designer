@@ -19,15 +19,16 @@ import { setConfirmWholeOpener, type WholeAction } from "../core/confirmWhole";
 import { setLanguage } from "../core/i18n";
 import { installFilumCommands } from "../core/filumCommands";
 import { registerSequenceCommands } from "../sequence/commands";
-import { initSync, StitchEngine } from "../../wasm/pkg/filum_wasm";
-import { stradaAAnswer, type StradaAEngine } from "../optimizer/stradaAEngine";
+import { initSync } from "../../wasm/pkg/filum_wasm";
+import { optimizerEngine } from "../optimizer/optimizerEngine";
+import { stradaAAnswer } from "../optimizer/stradaAEngine";
 import { install as installOptimizer } from "../optimizer/install";
 import { designOptimized } from "../optimizer/deoptimize";
 import { handleRequest, type Gate, type WindowReply } from "./bridge";
 import { installTools } from "./install";
 
 initSync({ module: readFileSync(path.join(process.cwd(), "src", "wasm", "pkg", "filum_wasm_bg.wasm")) });
-const eng = new StitchEngine() as unknown as StradaAEngine;
+const eng = optimizerEngine();
 class StandIn {
   onmessage: ((e: { data: unknown }) => void) | null = null;
   onerror: ((e: { message: string }) => void) | null = null;

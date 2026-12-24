@@ -108,13 +108,21 @@ const cases: { name: string; satins: DesignObject[]; fills?: DesignObject[]; joi
 // Rev 2368 (Signor Poletti, module r): the joint stitch between two visits of the same column, over the satin already
 // sewn, allowed up to VISIT_JOIN_OVER_SEWN (3 mm): comb changes, a better best with the same trim and no piece over not
 // allowed (empty 22.93 → 22.45 mm off, 22.45 → 20.58 mm on; were comb 37e7b94c:87699 off, 8e344b95:43867 on); the others stay
+// Rev 2457 and board B64 (module r: the mm in sight, the judge follows the thread as it is sewn, a move over the sewing
+// changed in the same round): knot, fillhub and comb change. Best walks, before → now: knot the same 2 trims and nothing in
+// sight (empty 37.15 → 37.41 mm); fillhub in sight 4.60 → 3.96 mm; comb the same trim, over allowed 2.61 → 0 off, 0 → 0 on,
+// its covered way longer (17.88 → 35.03 off, 17.19 → 35.03 on) (were knot 5bf156e7:11501, fillhub 25677d54:2522, comb
+// 8194fd10:28948 off, 0a6dd104:28856 on)
+// Rev 2465 (board B67, module r): «cucitura dritta fino a» counts to a fill's border, not to the entry FILL_SE inside: in
+// fillhub the column's node 2.87 mm from the fill has its move too, a second candidate (in sight 3.96 → 3.89 mm; the plan
+// delivered by Ottimizza stays the one from the column's end) (was fillhub d4652be4:2554); the others stay
 const BEFORE: Record<string, string | { off: string; on: string }> = {
   L: "4747e7a3:2349",
-  knot: "5bf156e7:11501",
+  knot: "3fca2324:23092",
   ring: "bab51113:11221",
-  fillhub: "25677d54:2522",
+  fillhub: "816692fd:5288",
   barbell: "21ed60f8:9708",
-  comb: { off: "8194fd10:28948", on: "0a6dd104:28856" },
+  comb: "5ff5940f:8125",
 };
 
 const print = (globalThis as unknown as { process?: { env: Record<string, string | undefined> } }).process?.env.STRADA_A_FP;

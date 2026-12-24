@@ -13,15 +13,16 @@ import type { DesignObject, PathNode, SplitGroup, SubPath, Vec2 } from "../../ty
 import { flattenSubPath, constrainAngle } from "../../lib/bezier";
 import { guideAcross, guideHit, guidesOf, isSatin, setGuides, type Guide } from "../../lib/satinGuides";
 import { unitIds } from "../../canvas/transform";
-import { groupOffers, groupPlan, splitGroupOf, splitGroupState } from "./group";
-import { registerDrawingTool, type LayerInfo, type ToolKey, type ToolPointerEvent } from "../core/registry";
+import { groupOffers, groupPlan, seedGroupOffers, splitGroupOf, splitGroupState } from "./group";
+import { redrawCanvas, registerDrawingTool, type LayerInfo, type ToolKey, type ToolPointerEvent } from "../core/registry";
 import { runCommand } from "../core/commands";
 import { currentMode } from "../core/mode";
 import { t } from "../core/i18n";
 import { draftStep, emptyDraft, previewOf, type TwoRailDraft } from "./twoRails";
 import { clipToEdges, edgeCrossings, guideOnEdges, lineInside, satinEdges, snapToEdges } from "./edges";
-import { lineStatus, placeEnd, planSplit, regionsOf, snapToOutline, splitWarnings, type Line, type SplitPlan } from "./split";
+import { lineStatus, placeEnd, planSplit, regionsOf, snapToOutline, type Line, type SplitPlan } from "./split";
 import { generatedLines } from "./corners";
+import { busySplits, splitBusy, startSplit } from "./splitRun";
 import "./texts";
 
 /**
@@ -367,6 +368,8 @@ function removeLine(i: number): void {
 }
 
 function splitPointer(e: ToolPointerEvent): void {
+  // B40: a shape being split keeps its lines as they were at Enter: no line is drawn on it until the work ends
+  if (!editing && splitBusy(target())) return;
   const o = targetObject();
   const g = editing ? currentGroup() : null;
   const cutting = tool === "split";
@@ -535,6 +538,11 @@ function splitKey(key: ToolKey): boolean {
     resetSplit();
     return true;
   }
+  // B40: Enter on a shape still being split starts nothing
+  if (key === "Enter" && tool === "split" && splitBusy(target())) {
+    toast("m.split.stillWorking");
+    return true;
+  }
   // Enter with nothing drawn changes nothing (a stray key does not convert the shape)
   if (!lines.length || tool !== "split") return false;
   const id = target();
@@ -543,19 +551,29 @@ function splitKey(key: ToolKey): boolean {
     return true;
   }
   const params = { id, cuts: of("cut"), directions: currentMode() === "assisted" ? [] : of("direction") };
-  const plan = planSplit(useStore.getState().doc, params);
-  // a piece that is no column: Enter does nothing, the piece is red with the cut that would do
-  if (plan?.blocked.length) {
-    toast("m.split.blocked", "error");
-    return true;
-  }
+  // B39–B40: the plan in the worker, the program not stopped; the shape as it is, its lines frozen, until the answer.
+  // A piece that is no column, a shape changed meanwhile, a worker that fails: the lines come back, to try again.
+  const drawn = lines;
   resetSplit();
-  if (!plan) {
-    toast("m.split.nothing", "error");
-    return true;
-  }
-  runAndSelect("m.split.apply", params);
-  for (const w of splitWarnings(plan, currentMode())) toast(w);
+  startSplit(params, currentMode(), {
+    back: () => {
+      if (!lines.length && target() === id) lines = drawn;
+    },
+    select: (ids) => useStore.getState().select(ids),
+    // the group's preview (its start and end, the T's offered, no red piece) from the plan that made it: the same
+    // as worked out again (invio-libero.test il.8), without working it out again here, the program stopped
+    fresh: (doc, g, info) => {
+      seedGroupOffers(g, { proposals: info.proposals, uncovered: info.uncovered });
+      if (info.ends && !(g.start && g.end)) {
+        const objs = doc.objects.filter((o) => g.pieceIds.includes(o.id) || g.linkIds.includes(o.id));
+        const first = objs[0]?.paths[0]?.nodes[0]?.p ?? [0, 0];
+        endsCache = { doc, g, ends: { start: g.start ?? info.ends.start ?? first, end: g.end ?? info.ends.end ?? first } };
+      }
+      planned = { key: JSON.stringify([g.id, { cuts: g.cuts, directions: g.rungs }]), doc, plan: { ...info, doc } as SplitPlan };
+    },
+  });
+  // the frozen lines and «sto dividendo…» drawn at once (nothing in the store changed)
+  redrawCanvas();
   return true;
 }
 
@@ -571,6 +589,18 @@ function drawEnds(ctx: CanvasRenderingContext2D, ends: Vec2[], isSelected: boole
 
 function splitPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
   const px = 1 / info.scale;
+  // B40: the shapes being split: their lines as at Enter, and «sto dividendo…» beside them
+  for (const { shape, params } of busySplits()) {
+    for (const c of params.cuts) strokeLine(ctx, c[0], c[1], COLORS.cut, 2.5 * px);
+    for (const d of params.directions) strokeLine(ctx, d[0], d[1], COLORS.direction, 2.5 * px);
+    ctx.setLineDash([]);
+    const at = shape.paths[0]?.nodes.reduce<Vec2>((m, n) => [Math.min(m[0], n.p[0]), Math.min(m[1], n.p[1])], [Infinity, Infinity]);
+    if (at && Number.isFinite(at[0]) && ctx.fillText) {
+      ctx.fillStyle = COLORS.cut;
+      ctx.font = `${13 * px}px sans-serif`;
+      ctx.fillText(t("m.split.working"), at[0], at[1] - 6 * px);
+    }
+  }
   const o = targetObject();
   const all = [...lines, ...(pending ? [pending] : [])];
   // a cut that does not cross the shape, or a rung outside a piece, is grey: it counts for nothing
@@ -924,6 +954,7 @@ export function registerSatinTools(): () => void {
       after: "guides",
       // the canvas label of the moment: a group, a shape (no direction lines in Assisted), or nothing selected
       hint: () => {
+        if (splitBusy(target())) return t("m.split.working");
         if (currentGroup()) return t("m.hint.split.group");
         if (!targetObject()) return t("m.hint.split.select");
         return t(currentMode() === "assisted" ? "m.hint.split.assisted" : "m.hint.split.shape");

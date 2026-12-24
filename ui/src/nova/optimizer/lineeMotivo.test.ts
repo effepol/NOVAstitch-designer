@@ -12,10 +12,10 @@ import { FLAG } from "../../types";
 import { emptyDoc } from "../../store";
 import { defaultStitch } from "../../lib/geometry";
 import "../font-creator/fontkit";
-import { StitchEngine } from "../../wasm/pkg/filum_wasm";
-import { planWith, stradaAAnswer, type StradaAEngine } from "./stradaAEngine";
+import { optimizerEngine } from "./optimizerEngine";
+import { planWith, stradaAAnswer } from "./stradaAEngine";
 
-const eng = new StitchEngine() as unknown as StradaAEngine;
+const eng = optimizerEngine();
 const line = (id: string, x: number, extra: object): DesignObject =>
   ({ id, name: id, thread: "k", visible: true, locked: false, trimAfter: false, stopAfter: false, stitch: { ...defaultStitch("running"), ...extra },
      paths: [{ closed: false, nodes: [{ p: [x, 35] }, { p: [x, 65] }] }] }) as unknown as DesignObject;

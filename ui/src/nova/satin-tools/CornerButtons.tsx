@@ -4,6 +4,7 @@
 // here opens; the dot in «Direzioni» is gone); «Rendi modificabile» makes every corner's lines ordinary ones.
 // Marked data-nova="m".
 
+import { useMemo } from "react";
 import { runCommand } from "../core/commands";
 import { t, useLanguage } from "../core/i18n";
 import { useStore } from "../../store";
@@ -38,9 +39,11 @@ export function cornerChoice(doc: StitchDocument, id: string): { which: string; 
 }
 
 export function CornerButtons({ id }: { id: string }) {
-  useLanguage();
+  const lang = useLanguage();
   const doc = useStore((s) => s.doc);
-  const { which, now, canFree, count } = cornerChoice(doc, id);
+  // B40: worked out once per design (the panel is drawn again at every message, selection, language: after a split
+  // its corners were worked out again each time, the program stopped up to seconds)
+  const { which, now, canFree, count } = useMemo(() => cornerChoice(doc, id), [doc, id, lang]);
   return (
     <>
       {count > 0 && (

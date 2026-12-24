@@ -14,6 +14,7 @@ import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { FLAG } from "../../types";
 import { satin } from "../font-creator/fontkit";
 import { StitchEngine, visitStarts } from "../../wasm/pkg/filum_wasm";
+import { optimizerEngine } from "./optimizerEngine";
 import { optimizeDesignAWith, planWith, visitStartsWith, type StradaAEngine } from "./stradaAEngine";
 import { visitEntered, type VisitStarts } from "./stradaA";
 import piece from "./rado-13-pezzo.json";
@@ -33,7 +34,7 @@ const d2 = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0] - b[0
 }
 
 const eng0 = new StitchEngine() as unknown as StradaAEngine;
-const eng = Object.assign(new StitchEngine() as unknown as StradaAEngine, { visitStarts });
+const eng = optimizerEngine();
 const doc = piece as unknown as StitchDocument;
 const P = { rounds: 3, tries: 4 };
 
@@ -93,7 +94,8 @@ const P = { rounds: 3, tries: 4 };
     const v = JSON.parse(visitStarts(dj, o.id, ex, en)) as VisitStarts | null;
     if (!v?.end) return;
     n++;
-    const j = mine.findIndex((i) => d2(at(i), v.end!) < 0.05);
+    // the last time the visit is there: its end stitch may go over it and back
+    const j = mine.findLastIndex((i) => d2(at(i), v.end!) < 0.05);
     const rest = j < 0 ? null : mine.slice(j + 1).map(at);
     if (!rest || rest.some((q) => onLine(q, v.end!, ex) > 0.05)) why.push(`${o.id}: end (${v.end.map((x) => x.toFixed(2))})${j < 0 ? " not sewn" : ", stitches after it off the way out"}`);
   });
