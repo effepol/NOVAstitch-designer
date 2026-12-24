@@ -106,9 +106,10 @@ impl StitchEngine {
     }
 
     /// NOVAstitch (module 0, B61 cause 7, with r): the object `id` as the plan sews it for the thread arriving at
-    /// `entry` ([x, y], optional; the same point as `objectTravel`): JSON `{ first, last, gaps: [{ from, to, cut,
+    /// `entry` ([x, y], optional; the same point as `objectTravel`): JSON `{ first, last, lastTied, gaps: [{ from, to, cut,
     /// fixed }] }` (points `[x, y]`), its ends and its ways between runs that are cut or longer than the sew-through
-    /// length. `cut`: cut with nothing sewn after the object; `fixed`: cut whatever covers it. `null`: no such
+    /// length. `lastTied`: where the needle is after the end lock (`last` with no lock), the start of the way after a
+    /// cut. `cut`: cut with nothing sewn after the object; `fixed`: cut whatever covers it. `null`: no such
     /// object, hidden, or nothing sewn.
     #[wasm_bindgen(js_name = objectTrims)]
     pub fn object_trims(&mut self, doc_json: &str, id: &str, entry: Option<Box<[f64]>>) -> Result<String, JsValue> {
@@ -117,7 +118,7 @@ impl StitchEngine {
         let xy = |q: filum_core::geom::Point| [q.x, q.y];
         let out = self.engine.object_trims(&doc, id, entry).map(|t| {
             let gaps: Vec<_> = t.gaps.iter().map(|g| serde_json::json!({ "from": xy(g.from), "to": xy(g.to), "cut": g.cut, "fixed": g.fixed })).collect();
-            serde_json::json!({ "first": xy(t.first), "last": xy(t.last), "gaps": gaps })
+            serde_json::json!({ "first": xy(t.first), "last": xy(t.last), "lastTied": xy(t.last_tied), "gaps": gaps })
         });
         serde_json::to_string(&out).map_err(err)
     }

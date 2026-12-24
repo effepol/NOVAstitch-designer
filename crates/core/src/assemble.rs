@@ -152,7 +152,7 @@ impl Engine {
             }
             let (from_here, to_here) = (run[0].0, run[run.len() - 1].0);
             match out.as_mut() {
-                None => out = Some(ObjectTrims { first: from_here, last: to_here, gaps: Vec::new() }),
+                None => out = Some(ObjectTrims { first: from_here, last: to_here, last_tied: to_here, gaps: Vec::new() }),
                 Some(t) => {
                     let gap = t.last.dist(from_here);
                     let cut = phase || landed.peek().is_some_and(|q| q.dist(from_here) < 1e-6);
@@ -167,6 +167,10 @@ impl Engine {
                 }
             }
             phase = false;
+        }
+        // the plan of the object alone ends with its end lock, then the trim (`trim_at_end`)
+        if let (Some(t), Some(s)) = (out.as_mut(), plan.stitches.iter().rev().find(|s| s.flags & flags::COMMANDS == 0)) {
+            t.last_tied = pt(s.x, s.y);
         }
         out
     }
@@ -470,6 +474,9 @@ fn travel_lines(runs: &[Run], entry: Option<Point>) -> Vec<Vec<Point>> {
 pub struct ObjectTrims {
     pub first: Point,
     pub last: Point,
+    /// Where the needle is after the end lock, when the thread is cut there (a shape lock ends away from `last`);
+    /// `last` with no lock.
+    pub last_tied: Point,
     pub gaps: Vec<ObjectGap>,
 }
 
@@ -699,6 +706,14 @@ fn fallback_thread(i: usize) -> Thread {
     Thread { id: format!("auto{i}"), name: "Black".into(), color: "#1c1c1c".into(), brand: String::new(), code: String::new(), weight: None }
 }
 
+/// NOVAstitch (module 0, B60): the stitches of a satin's end its lock looks at, at most.
+const COLUMN_STITCHES: usize = 200;
+
+/// A stitch of a satin's cover: no command, lock, underlay or travel.
+fn on_cover(f: u8) -> bool {
+    f & (flags::COMMANDS | flags::TIE | flags::UNDERLAY | flags::TRAVEL) == 0
+}
+
 /// Machine-level stitch list under construction.
 struct Builder<'a> {
     m: &'a MachineSettings,
@@ -712,6 +727,9 @@ struct Builder<'a> {
     /// and those of the object sewn before (its tie-off is its own).
     lock: LockOverride,
     prev_lock: LockOverride,
+    /// NOVAstitch (module 0, B60): the object being sewn, and the one sewn before, is a satin.
+    satin: bool,
+    prev_satin: bool,
     /// The object the last stitches belong to (its tie-off is its own).
     last_obj: u32,
     /// The current object's minimum stitch and jump (mm), and the jump
@@ -750,6 +768,16 @@ impl Builder<'_> {
         self.m.lock_length.min(crate::locks::MAX_BACK_FORTH)
     }
 
+    /// NOVAstitch (module 0, B60, contract rev 2446, 2450): the lock of a satin: a shape along the column
+    /// (`locks::in_column`), back and forth along `path` when it would be too small; the other styles as anywhere.
+    fn shape_in_column(&self, style: crate::model::LockStyle, at: Point, cover: &[Point], path: &[Point], scale: f64, length: f64, end: bool) -> Vec<Point> {
+        match crate::locks::in_column(style, at, cover, scale, end) {
+            Some(crate::locks::ColumnLock::Shape(p)) => p,
+            Some(crate::locks::ColumnLock::BackForth) => crate::locks::lock_points(crate::model::LockStyle::BackForth, path, scale, length, end),
+            None => crate::locks::lock_points(style, path, scale, length, end),
+        }
+    }
+
     /// The end lock at `at`, along the stitches sewn before it.
     fn tie_off(&mut self, at: Point, o: u32) {
         if !matches!(self.prev_ties, Ties::Both | Ties::End) {
@@ -780,7 +808,15 @@ impl Builder<'_> {
         let behind = if behind.first().is_some_and(|p| p.dist(at) < 1e-6) { behind } else { std::iter::once(at).chain(behind).collect() };
         let l = self.prev_lock;
         let (style, scale, length) = (l.end.unwrap_or(self.m.lock_end), l.end_scale.unwrap_or(self.m.lock_scale), l.end_length.unwrap_or(self.general_lock_length()));
-        for p in crate::locks::lock_points(style, &behind, scale, length, true) {
+        // NOVAstitch (module 0, B60, contract rev 2446, 2450): on a satin a shape lock lies along the column
+        let points = if self.prev_satin {
+            let mut cover: Vec<Point> = self.out.iter().rev().take_while(|s| s.object == o || !s.is_stitch()).filter(|s| on_cover(s.flags)).take(COLUMN_STITCHES).map(|s| s.pos()).collect();
+            cover.reverse();
+            self.shape_in_column(style, at, &cover, &behind, scale, length, true)
+        } else {
+            crate::locks::lock_points(style, &behind, scale, length, true)
+        };
+        for p in points {
             self.out.push(Stitch::new(p, flags::TIE, o));
             // a shape lock (arrow, star…) ends away from the lock point:
             // the trim that follows is where the needle is
@@ -796,7 +832,13 @@ impl Builder<'_> {
         let ahead: Vec<Point> = run.iter().take(20).map(|x| x.0).collect();
         let l = self.lock;
         let (style, scale, length) = (l.start.unwrap_or(self.m.lock_start), l.start_scale.unwrap_or(self.m.lock_scale), l.start_length.unwrap_or(self.general_lock_length()));
-        for p in crate::locks::lock_points(style, &ahead, scale, length, false) {
+        let points = if self.satin {
+            let cover: Vec<Point> = run.iter().filter(|x| on_cover(x.1)).map(|x| x.0).collect();
+            self.shape_in_column(style, run[0].0, &cover, &ahead, scale, length, false)
+        } else {
+            crate::locks::lock_points(style, &ahead, scale, length, false)
+        };
+        for p in points {
             if self.out.last().is_some_and(|s| s.pos().dist(p) < 1e-6) {
                 continue;
             }
@@ -1005,6 +1047,7 @@ impl Builder<'_> {
         self.last_min_jump_set = self.min_jump_set;
         self.prev_ties = self.ties;
         self.prev_lock = self.lock;
+        self.prev_satin = self.satin;
     }
 }
 
@@ -1064,6 +1107,8 @@ fn assemble_basted(doc: &Document, items: &[(usize, Vec<Run>)], prefix: &[Run], 
         prev_ties: Ties::Both,
         lock: LockOverride::default(),
         prev_lock: LockOverride::default(),
+        satin: false,
+        prev_satin: false,
         last_obj: u32::MAX,
         min_stitch: doc.machine.min_stitch,
         min_jump: doc.machine.trim_distance,
@@ -1140,6 +1185,7 @@ fn assemble_basted(doc: &Document, items: &[(usize, Vec<Run>)], prefix: &[Run], 
         }
         b.ties = object_ties(obj);
         b.lock = obj.lock.unwrap_or_default();
+        b.satin = matches!(obj.stitch, StitchParams::Satin(_));
         b.min_stitch = obj.min_stitch.unwrap_or(doc.machine.min_stitch).max(0.0);
         b.min_jump = obj.min_jump.unwrap_or(doc.machine.trim_distance).max(0.0);
         b.min_jump_set = obj.min_jump.is_some();
@@ -1547,6 +1593,38 @@ mod trim_tests {
     }
 
     #[test]
+    fn object_trims_say_where_the_needle_is_after_the_end_lock() {
+        // NOVAstitch (module 0, contract rev 2443, with r): after a cut the next way begins where the end lock ended,
+        // not at the object's last point: a shape lock ends away from it
+        let place = |s: &Stitch| pt(s.x, s.y);
+        let mut away = 0;
+        for style in ["halfStitch", "backForth", "arrow", "star", "zigzag"] {
+            for ties in ["both", "start", "none"] {
+                for satin in [false, true] {
+                    let mut x = line("x", "t", &[(0.0, 0.0), (20.0, 0.0)]);
+                    if satin {
+                        x.stitch = serde_json::from_value(serde_json::json!({ "type": "satin", "width": 3.0, "spacing": 0.4 })).unwrap();
+                    }
+                    x.lock = serde_json::from_value(serde_json::json!({ "start": style, "end": style })).unwrap();
+                    x.ties = serde_json::from_value(serde_json::json!(ties)).unwrap();
+                    let mut d = Document::default();
+                    d.threads = vec![thread("t", "#000000")];
+                    d.objects = vec![line("a", "t", &[(-6.0, 0.0), (-1.0, 0.0)]), x, line("z", "t", &[(20.0, 40.0), (30.0, 40.0)])];
+                    let p = Engine::new().plan(&d);
+                    let t = Engine::new().object_trims(&d, "x", Some(pt(-1.0, 0.0))).unwrap();
+                    let end = p.stitches.iter().rev().find(|s| s.object == 1 && s.flags & flags::COMMANDS == 0).unwrap();
+                    assert!(t.last_tied.dist(place(end)) < 1e-6, "{style}, {ties}, satin {satin}: {t:?}, the plan ends at {:?}", place(end));
+                    if ties != "both" {
+                        assert_eq!(t.last_tied, t.last, "{style}, {ties}: no end lock");
+                    }
+                    away += usize::from(t.last_tied.dist(t.last) > 0.3);
+                }
+            }
+        }
+        assert!(away > 0, "a shape lock ends away from the last point");
+    }
+
+    #[test]
     fn object_trims_of_the_bench_line_and_of_a_layered_3d() {
         // NOVAstitch (module 0, B61 cause 7, with r): the line in two paths of the bench design f10 from nine
         // arrivals (three without a cut inside, six with one), and a layered 3D from either head: the ends and the
@@ -1579,6 +1657,32 @@ mod trim_tests {
         }
         assert_eq!(seen[..9].iter().filter(|c| c.0 == 0).count(), 3, "{seen:?}");
         assert!(seen[9].1.dist(seen[10].1) > 20.0, "the 3D begins at the head the thread comes to: {seen:?}");
+    }
+
+    #[test]
+    fn a_shape_lock_of_a_satin_stays_in_its_column() {
+        // NOVAstitch (module 0, B60, contract rev 2446, 2450): a column 2 mm wide along x, from 0 to 20, with underlay
+        // and without, and one with no room for a shape, where the lock goes back and forth
+        let satin = |wide: f64, long: f64, underlay: bool, style: &str| {
+            let mut o = line("s", "t", &[(0.0, 0.0), (long, 0.0)]);
+            o.stitch = serde_json::from_value(serde_json::json!({ "type": "satin", "width": wide, "spacing": 0.4, "centerWalk": underlay, "contourUnderlay": underlay })).unwrap();
+            o.lock = serde_json::from_value(serde_json::json!({ "start": style, "end": style })).unwrap();
+            plan(vec![o])
+        };
+        let ties = |p: &StitchPlan| -> Vec<(f64, f64)> { p.stitches.iter().filter(|s| s.is(flags::TIE)).map(|s| (s.x, s.y)).collect() };
+        for style in ["arrow", "bowtie", "cross", "star", "simple", "triangle", "zigzag"] {
+            for underlay in [false, true] {
+                let t = ties(&satin(2.0, 20.0, underlay, style));
+                assert!(t.len() >= 6, "{style}: {t:?}");
+                for (x, y) in &t {
+                    assert!(y.abs() <= 1.06 && (-0.06..=20.06).contains(x), "{style}, underlay {underlay}: {x}, {y} out of the column");
+                }
+            }
+            // (the bowtie's stitches are long for its size: it still fits there)
+            if style != "bowtie" {
+                assert_eq!(ties(&satin(0.3, 0.4, false, style)), ties(&satin(0.3, 0.4, false, "backForth")), "{style}: too small there");
+            }
+        }
     }
 
     #[test]
