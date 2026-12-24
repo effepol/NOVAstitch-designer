@@ -1,0 +1,46 @@
+// NOVAstitch (module m, B40, rev 2462; for module 0's review, as 0 asked): work that will change the design when it
+// ends, done off the main thread meanwhile (today «Dividi e dirigi»'s Enter). Save, Export and closing do not wait for
+// it: the design in the store is still the one before the work, so the file goes out with it at once; the person is
+// told at the start of Save or Export, and asked at closing. When the work ends after a save, its Undo step makes the
+// design unsaved again (store.commit).
+
+import { useStore } from "../../store";
+import { t } from "./i18n";
+
+const notices = new Set<() => string>();
+
+/** A work begins: `notice` says what a file written now will not have, in the current language. Returns the function
+ *  that ends it, to be called always (applied, thrown away, failed). */
+export function beginWork(notice: () => string): () => void {
+  const n = () => notice();
+  notices.add(n);
+  return () => void notices.delete(n);
+}
+
+/** What to tell now (one line per work), null when nothing is at work. */
+export function pendingNotice(): string | null {
+  return notices.size ? [...notices].map((n) => n()).join("\n") : null;
+}
+
+/** At the start of Save and Export: the notice as a message (nothing when nothing is at work). */
+export function warnPendingWork(): void {
+  const n = pendingNotice();
+  if (n) useStore.getState().toast(n, "error");
+}
+
+/** At closing: the question to ask first (null: nothing at work, close as before). */
+export function closeQuestion(): string | null {
+  const n = pendingNotice();
+  return n && `${n}\n${t("core.work.closeAnyway")}`;
+}
+
+/** The desktop window closing: false keeps it open (asked only with a work going on, autosave or not). */
+export function mayClose(ask: (question: string) => boolean): boolean {
+  const q = closeQuestion();
+  return !q || ask(q);
+}
+
+/** The browser leaving the page: it asks first only with a work going on. */
+export function holdUnload(e: { preventDefault(): void }): void {
+  if (notices.size) e.preventDefault();
+}

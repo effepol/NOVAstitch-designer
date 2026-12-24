@@ -123,5 +123,11 @@
   "m.riga.mm": "mm",
   "m.pref.optimize": "Ottimizza",
   "m.importSvg.filter": "Disegno SVG",
-  "m.importSvg.cancelled": "Importazione SVG annullata"
+  "m.importSvg.cancelled": "Importazione SVG annullata",
+  "m.split.working": "Sto dividendo…",
+  "m.split.stillWorking": "Sto ancora dividendo questa forma: aspetta che finisca.",
+  "m.split.changed": "La forma è cambiata mentre la dividevo: non ho applicato niente. Se la forma c'è ancora, le sue linee sono lì: premi Invio per riprovare.",
+  "m.split.failed": "«Dividi e dirigi» non è riuscito: {reason}. La forma è com'era.",
+  "m.split.notInFile": "«Dividi e dirigi» non ha ancora finito su «{name}»: nel file la forma è intera, non divisa.",
+  "m.split.workerStopped": "il calcolo si è fermato"
 }
