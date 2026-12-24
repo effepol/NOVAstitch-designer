@@ -3,7 +3,7 @@
 
 import { registerCommand, type Command } from "../core/commands";
 import { applySplit, type SplitParams } from "./split";
-import { applySplitPatch, type PlannedSplit } from "./splitRun";
+import { applySplitPatch, type PlannedEdit, type PlannedSplit } from "./splitRun";
 import { editGroup, remadeOldGroups, setGroupEnds, setGroupOverlap, unlinkGroup } from "./group";
 import { useStore } from "../../store";
 import { t } from "../core/i18n";
@@ -29,7 +29,8 @@ export const SATIN_TOOL_COMMANDS = [
   { id: "m.satin.fromClicks", label: { it: "Satin a due binari", en: "Two-rail satin" }, apply: satinFromClicks },
   // B40: Enter's plan made in the worker comes as a patch, on the design as it is now (null: no longer fits, nothing)
   { id: "m.split.apply", label: { it: "Dividi e dirigi", en: "Split and direct" }, apply: (doc: StitchDocument, p: SplitParams & Partial<PlannedSplit>) => (p.planned ? (applySplitPatch(doc, p.planned.before, p.planned.patch) ?? doc) : applySplit(doc, p)) },
-  { id: "m.split.edit", label: { it: "Modifica le linee di «Dividi e dirigi»", en: "Change the lines of «Split and direct»" }, apply: telling(editGroup) },
+  // B64: the plan made in the worker comes as a patch, as Enter's
+  { id: "m.split.edit", label: { it: "Modifica le linee di «Dividi e dirigi»", en: "Change the lines of «Split and direct»" }, apply: telling((doc: StitchDocument, p: PlannedEdit) => (p.planned ? (applySplitPatch(doc, p.planned.before, p.planned.patch) ?? doc) : editGroup(doc, p))) },
   { id: "m.split.setEnds", label: { it: "Inizio e fine di «Dividi e dirigi»", en: "Start and end of «Split and direct»" }, apply: telling(setGroupEnds) },
   { id: "m.split.setOverlap", label: { it: "Sormonto di «Dividi e dirigi»", en: "Overlap of «Split and direct»" }, apply: telling(setGroupOverlap) },
   { id: "m.split.unlink", label: { it: "Scollega", en: "Unlink" }, apply: unlinkGroup },
