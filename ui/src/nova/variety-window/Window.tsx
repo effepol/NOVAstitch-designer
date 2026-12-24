@@ -13,6 +13,7 @@ import { t } from "../core/i18n";
 import { withShownThreadNames } from "../core/engineThreads";
 import { isDesktop, openUserFolder, reloadVarieties } from "../varieties/load";
 import type { VarietyKind } from "../varieties/varieties";
+import { openCatalogue } from "./catalogue";
 import { familiesIn, onShelf, search, tried, type Item, type Shelf } from "./items";
 import { keptNow, onKept, toggleStar } from "./kept";
 import { Picture } from "./Picture";
@@ -220,6 +221,9 @@ export function VarietyWindow({ kind, items, targets, objectId, beside, onPick, 
         <span className="hint" data-q-foot style={{ flex: 1, height: "3em", lineHeight: 1.3, display: "flex", alignItems: "center" }}>
           {over?.warning ? `⚠ ${over.name}: ${over.warning}` : t(vector ? "q.w.hint.vector" : "q.w.hint")}
         </span>
+        <button type="button" className="btn sm ghost" data-q-catalogue title={t("q.w.catalogue.title")} onClick={() => void openCatalogue()}>
+          {t("q.w.catalogue")}
+        </button>
         {isDesktop() && (
           <>
             <button type="button" className="btn sm ghost" data-nova-anchor="n.folder.open" title={t("n.folder.open.title")} onClick={() => void openUserFolder().catch((e) => console.error("nova: varieties folder", e))}>

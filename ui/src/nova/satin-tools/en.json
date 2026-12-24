@@ -25,7 +25,7 @@
   "m.hint.twoRails.next": "Two-rail satin · point of rail {rail} · left click straight, right curved · Esc cancels",
   "m.hint.twoRails.ready": "Two-rail satin · point of rail {rail} · Enter makes the satin · Esc cancels",
   "m.hint.split.select": "Split and direct · select a filled shape",
-  "m.hint.split.shape": "Split and direct · drag with the left button for a cut, with the right one for a direction · Enter applies",
+  "m.hint.split.shape": "Split and direct · the left button: a cut or a cut's end; the right one: a direction or a direction's end · Enter applies",
   "m.hint.split.assisted": "Split and direct · drag to cut · Enter applies",
   "m.hint.split.group": "Split and direct · drag the lines, the start (circle) and the end (square) · a click on a line selects it, Del deletes it · Backspace takes the last one away",
   "m.split.uncovered": "With this start and end a link stays uncovered (sewn over a satin already made). If there is one, the grey T cut solves it: click it to add it; otherwise move the start or the end.",
