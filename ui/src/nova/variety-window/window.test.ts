@@ -215,6 +215,7 @@ async function run() {
   check(asked.length === 9, "and the next one is tried");
 
   setLanguage("en");
+  check([it, en].every((c) => c["q.w.none.here"].includes(`“${c["q.w.all"]}”`)), "nothing found: the text names the button as it is written (B49)");
   // the favourites follow the person's varieties (B46)
   const file = (name: string, offsets: number[]) => JSON.stringify({ id: "sabbia", name: { it: name, en: name }, type: "tatami", values: { offsetPattern: offsets } });
   const mineDir: Record<string, string> = { "a.json": file("Mia sabbia", [0, 0.3]), "b.json": file("Altra sabbia", [0, 0.4]) };
