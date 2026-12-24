@@ -21,6 +21,8 @@ import { installSatinTools } from "./install";
 import { planSplit, snapToOutline, type Line } from "./split";
 import { splitLines } from "./tools";
 import tribal from "./tribal.json";
+import itTexts from "./it.json";
+import enTexts from "./en.json";
 
 setLanguage("it");
 const off = installSatinTools();
@@ -158,6 +160,9 @@ for (const w of ["sua", "sinistra", "destra"]) {
   check(!!p9 && p9.blocked.length === 0, `ta.9 ${w} at 10.4 px/mm: 0 pieces blocked (${p9?.blocked.length})`);
   console.log(`     ta.9 ${w}: directions made ${dirs.length} of ${T[w].directions.length}, ${p9?.doc.objects.filter((o) => o.stitch.type === "satin").length ?? 0} pieces`);
 }
+
+// the hint says it (0, on B51): each button moves the ends of its own lines; the left one from a direction's end draws a cut
+check(itTexts["m.hint.split.shape"].includes("fine di una direzione") && enTexts["m.hint.split.shape"].includes("direction's end"), "ta.7 the hint of «Dividi e dirigi»: the right button also moves a direction's end (it, en)");
 
 off();
 done("Dividi e dirigi: i tagli dove la linea incontra il contorno (B44)");
