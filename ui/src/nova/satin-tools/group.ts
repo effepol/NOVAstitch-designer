@@ -175,10 +175,13 @@ export function remadeOldGroups(before: StitchDocument, after: StitchDocument): 
  * again here takes the rails rule. Called inside module b's reorder and after
  * a change of the design (module 0), in the same undo step.
  */
-export function refreshAutoEnds(doc: StitchDocument): StitchDocument {
+export function refreshAutoEnds(doc: StitchDocument, leave?: string | null): StitchDocument {
   let out = doc;
   for (const g0 of groupsOf(doc)) {
     if (g0.start && g0.end) continue;
+    // B40: the group Enter just made, on the design as it was at Enter: its plan chose its start and end (the same
+    // plan again gives the same sequence: checked on the bench's 18 groups, invio-libero.test il.8)
+    if (g0.id === leave) continue;
     const g = recordOf(out, g0.id);
     if (!g || splitGroupState(out, g).state !== "ok") continue;
     const plan = groupPlan(out, g);
@@ -378,6 +381,10 @@ function movedGroup(g: SplitGroup, m: Affine): SplitGroup {
 }
 
 const offered = new WeakMap<SplitGroup, { proposals: Line[]; uncovered: number }>();
+/** B40: the T's the plan that just made `g` offered (the same as worked out again: invio-libero.test il.8). */
+export function seedGroupOffers(g: SplitGroup, v: { proposals: Line[]; uncovered: number }): void {
+  offered.set(g, v);
+}
 /**
  * Where, with the group's start and end, a link stays uncovered: how many
  * stretches (the warning) and the T cuts offered in grey to solve them (01/12).

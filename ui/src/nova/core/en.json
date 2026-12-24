@@ -211,5 +211,6 @@
   "core.object.kind": "Object",
   "core.export.whiteBackground": "A white background",
   "core.short.title": "Piece shorter than the minimum stitch",
-  "core.short.detail": "“{name}” is {mm} mm long, less than the machine’s minimum stitch ({min} mm): the machine sews it in one hole, often with a trim, a jump and a lock of its own. Join it to the piece next to it or remove it; in a lettering it may come from the font: fix it in the Font Creator."
+  "core.short.detail": "“{name}” is {mm} mm long, less than the machine’s minimum stitch ({min} mm): the machine sews it in one hole, often with a trim, a jump and a lock of its own. Join it to the piece next to it or remove it; in a lettering it may come from the font: fix it in the Font Creator.",
+  "core.work.closeAnyway": "Close anyway? The file keeps what is there now."
 }

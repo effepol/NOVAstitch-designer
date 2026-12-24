@@ -123,5 +123,11 @@
   "m.riga.mm": "mm",
   "m.pref.optimize": "Optimise",
   "m.importSvg.filter": "SVG artwork",
-  "m.importSvg.cancelled": "SVG import cancelled"
+  "m.importSvg.cancelled": "SVG import cancelled",
+  "m.split.working": "Splitting…",
+  "m.split.stillWorking": "Still splitting this shape: wait for it to finish.",
+  "m.split.changed": "The shape changed while I was splitting it: nothing applied. If the shape is still there, its lines are too: press Enter to try again.",
+  "m.split.failed": "«Split and direct» failed: {reason}. The shape is as it was.",
+  "m.split.notInFile": "«Split and direct» has not finished on «{name}» yet: in the file the shape is whole, not split.",
+  "m.split.workerStopped": "the work stopped"
 }

@@ -200,6 +200,9 @@ const legacy = Object.fromEntries(readdirSync(libDir).filter((f) => f.endsWith("
   check(fill("p").maxStitchLength === 3 && !("offsetPattern" in fill("p")), "Normale toglie lo spostamento e lascia la lunghezza");
   check(parseVariety(JSON.stringify({ id: "x", name: { it: "X", en: "X" }, type: "satin", values: { maxStitchLength: 3, splitOffsetPattern: [0] } })) === null, "maxStitchLength solo nel tatami");
   check(parseVariety(JSON.stringify({ id: "x", name: { it: "X", en: "X" }, type: "tatami", values: { maxStitchLength: 3 } })) === null, "una lunghezza sola senza spostamenti non è una varietà");
+  const mine = (more: object) => parseVariety(JSON.stringify({ id: "x", name: { it: "X", en: "X" }, type: "tatami", values: { offsetPattern: [0, 0.5] }, ...more }));
+  check(mine({ family: "stone" })?.family === "stone" && mine({ family: "com.example.boh" })?.family === "com.example.boh", "la famiglia di un file dell'utente resta, anche se non è fra quelle conosciute");
+  check([undefined, "", 3, ["stone"], null].every((family) => { const v = mine({ family }); return !!v && !("family" in v); }), "una famiglia che non è un testo: nessuna famiglia, la varietà resta");
 
   // the user's folder: made if missing, with its note, then shown (desktop only)
   const made: string[] = [];

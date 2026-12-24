@@ -1,0 +1,248 @@
+// Module m, B39–B40 (rev 2461–2462): «Dividi e dirigi»'s Enter without the program stopped. The plan is worked out
+// once, in a worker (split.worker.ts), on the design as it is at Enter; meanwhile the shape stays as it is and the
+// rest of the design is usable. The answer goes on the design as it is then, in one Undo step (m.split.apply), only if
+// what the plan replaces (the shape, and anything else it changed) is still as it was at Enter; otherwise it is thrown
+// away with a message. A second Enter on another shape goes in line; on the same shape it is refused.
+// Save, Export and closing know the work (core/pendingWork): the file goes out at once with the shape whole.
+
+import type { DesignObject, NovaMode, SplitGroup, StitchDocument } from "../../types";
+import { useStore } from "../../store";
+import { t } from "../core/i18n";
+import { runCommand } from "../core/commands";
+import { beginWork } from "../core/pendingWork";
+import { objectName } from "../../lib/objectName";
+import { keepAbsent } from "../../lib/docCheck";
+import { addSplitMemory, splitWarnings, type SplitParams, type SplitPlan } from "./split";
+
+import { answerOf, splitContext, type SplitAnswer, type SplitJob, type SplitPatch } from "./splitJob";
+import "./texts";
+
+/** How a job reaches the plan: the worker in the app; at once, on the main thread, where there is none (Node). */
+export type SplitTransport = (job: SplitJob) => SplitAnswer | Promise<SplitAnswer>;
+
+/** No worker: today's plan, on the main thread, given back at once (the tests of the tool, the bridge's Node). */
+const inline: SplitTransport = (job) => answerOf(job);
+
+/** The app's: one worker, kept, the jobs in the order they come, the answers by number. */
+export function workerTransport(): SplitTransport {
+  let w: Worker | null = null;
+  let next = 0;
+  const waiting = new Map<number, { ok: (a: SplitAnswer) => void; no: (e: Error) => void }>();
+  const worker = () => {
+    if (w) return w;
+    w = new Worker(new URL("./split.worker.ts", import.meta.url), { type: "module" });
+    w.onmessage = (e: MessageEvent<{ n: number; ok: true; answer: SplitAnswer } | { n: number; ok: false; error: string }>) => {
+      const m = e.data, p = waiting.get(m.n);
+      waiting.delete(m.n);
+      if (p) (m.ok ? p.ok(m.answer) : p.no(new Error(m.error)));
+    };
+    // the worker stopped (out of memory, a file that does not load): every job waiting fails, the next starts a new one
+    w.onerror = (e) => {
+      e.preventDefault?.();
+      for (const p of waiting.values()) p.no(new Error(e.message || t("m.split.workerStopped")));
+      waiting.clear();
+      w?.terminate();
+      w = null;
+    };
+    return w;
+  };
+  return (job) =>
+    new Promise((ok, no) => {
+      const n = ++next;
+      waiting.set(n, { ok, no });
+      worker().postMessage({ n, job });
+    });
+}
+
+let transport: SplitTransport = inline;
+/** The transport in use (install.ts sets the worker's in the app; tests their own); returns the function that puts back the one before. */
+export function setSplitTransport(tr: SplitTransport): () => void {
+  const prev = transport;
+  transport = tr;
+  return () => {
+    transport = prev;
+  };
+}
+
+/** The shapes being split: their object and the design at Enter. */
+const running = new Map<string, { shape: DesignObject; before: StitchDocument; params: SplitParams }>();
+/** Whether the shape is being split. */
+export const splitBusy = (id: string | null | undefined): boolean => !!id && running.has(id);
+/** The shapes being split, as they were at Enter, with their lines (the tool draws them frozen). */
+export const busySplits = (): { shape: DesignObject; params: SplitParams }[] => [...running.values()];
+
+/** A field the plan sets may have changed meanwhile only to the value the plan gives it (e.g. a split before this one
+ *  set nova.schemaVersion). */
+const sameValue = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * `ids` (the design's order) with the plan's work put in: the ones replaced out, the plan's new ones where the first
+ * replaced one was (at the end when none is replaced).
+ */
+function placed<X>(ids: string[], replaced: Set<string>, added: X[], keep: (id: string) => X): X[] {
+  const out: X[] = [];
+  let put = false;
+  for (const id of ids) {
+    if (!replaced.has(id)) out.push(keep(id));
+    else if (!put) {
+      out.push(...added);
+      put = true;
+    }
+  }
+  if (!put) out.push(...added);
+  return out;
+}
+
+/**
+ * The plan's patch on `cur`, the design now (`before`: the design at Enter). Null when what the plan replaces is no
+ * longer as it was (the shape changed, deleted, undone), or when the design changed so that the plan's order cannot be
+ * kept. With `cur` the design at Enter: the plan's design, byte for byte, with the design's own objects.
+ */
+export function applySplitPatch(cur: StitchDocument, before: StitchDocument, patch: SplitPatch): StitchDocument | null {
+  const was = new Map(before.objects.map((o) => [o.id, o]));
+  const now = new Map(cur.objects.map((o) => [o.id, o]));
+  const kept = new Set(patch.objects.filter((x): x is string => typeof x === "string"));
+  const given = patch.objects.filter((x): x is DesignObject => typeof x !== "string");
+  // replaced: what the plan took away or changed, as it was at Enter
+  const replaced = new Set(before.objects.filter((o) => !kept.has(o.id)).map((o) => o.id));
+  for (const id of replaced) if (now.get(id) !== was.get(id)) return null;
+  for (const o of given) if (!was.has(o.id) && now.has(o.id)) return null;
+  for (const id of kept) if (!now.has(id) && !was.has(id)) return null;
+  let objects: DesignObject[];
+  if (cur.objects === before.objects) objects = patch.objects.map((x) => (typeof x === "string" ? now.get(x)! : x));
+  else {
+    // the plan's order must be the design's with its work put in, so that it can be put the same way on the design now
+    const planIds = patch.objects.map((x) => (typeof x === "string" ? x : x.id));
+    const expected = placed(before.objects.map((o) => o.id), replaced, given.map((o) => o.id), (id) => id);
+    if (expected.join("\u0000") !== planIds.join("\u0000")) return null;
+    objects = placed(cur.objects.map((o) => o.id), replaced, given, (id) => now.get(id)!);
+  }
+  const out = { ...cur, objects } as StitchDocument & Record<string, unknown>;
+  const b = before as unknown as Record<string, unknown>, c = cur as unknown as Record<string, unknown>;
+  for (const [k, v] of Object.entries(patch.fields)) {
+    if (c[k] !== b[k] && !sameValue(c[k], v)) return null;
+    out[k] = v;
+  }
+  if (Object.keys(patch.nova).length || patch.groups) {
+    const bn = (before.nova ?? {}) as Record<string, unknown>, cn = (cur.nova ?? {}) as Record<string, unknown>;
+    const nova = { ...cn };
+    for (const [k, v] of Object.entries(patch.nova)) {
+      if (cn[k] !== bn[k] && !sameValue(cn[k], v)) return null;
+      nova[k] = v;
+    }
+    if (patch.groups) {
+      const wasG = new Map((before.nova?.splitGroups ?? []).map((g) => [g.id, g]));
+      const nowG = new Map((cur.nova?.splitGroups ?? []).map((g) => [g.id, g]));
+      const keptG = new Set(patch.groups.filter((x): x is string => typeof x === "string"));
+      const givenG = patch.groups.filter((x): x is SplitGroup => typeof x !== "string");
+      const replacedG = new Set([...wasG.keys()].filter((id) => !keptG.has(id)));
+      for (const id of replacedG) if (nowG.get(id) !== wasG.get(id)) return null;
+      for (const g of givenG) if (!wasG.has(g.id) && nowG.has(g.id)) return null;
+      const curG = cur.nova?.splitGroups ?? [];
+      let groups: SplitGroup[];
+      if (cur.nova?.splitGroups === before.nova?.splitGroups) groups = patch.groups.map((x) => (typeof x === "string" ? nowG.get(x)! : x));
+      else {
+        const planIds = patch.groups.map((x) => (typeof x === "string" ? x : x.id));
+        const expected = placed([...wasG.keys()], replacedG, givenG.map((g) => g.id), (id) => id);
+        if (expected.join("\u0000") !== planIds.join("\u0000")) return null;
+        groups = placed(curG.map((g) => g.id), replacedG, givenG, (id) => nowG.get(id)!);
+      }
+      nova.splitGroups = groups;
+    }
+    out.nova = nova as unknown as StitchDocument["nova"];
+  }
+  // what the objects changed by the plan remember of the file (a structured copy loses it, B14)
+  return keepAbsent(before, out);
+}
+
+/** The group Enter is putting in the design while its step commits, when planned on the design as it is then. */
+let madeNow: string | null = null;
+export const justMadeGroup = (): string | null => madeNow;
+
+/** What the tool does around a split: its lines back, the new objects selected, its preview given the plan's. */
+export interface SplitHooks {
+  back: () => void;
+  select: (ids: string[]) => void;
+  /** The design unchanged since Enter: the group made, with the plan (start, end, T's offered), for the preview. */
+  fresh?: (doc: StitchDocument, g: SplitGroup, info: Omit<SplitPlan, "doc">) => void;
+}
+
+/** The params of m.split.apply when the plan is already made (in the worker): the patch and the design at Enter. */
+export interface PlannedSplit {
+  planned: { before: StitchDocument; patch: SplitPatch };
+}
+
+/**
+ * Enter: the plan of `params` in the worker. `back` gives the tool its lines again when nothing is applied; `select`
+ * selects what the split made. False: the shape is already being split (nothing started, a message).
+ */
+export function startSplit(params: SplitParams, mode: NovaMode, hooks: SplitHooks): boolean {
+  const { back, select } = hooks;
+  const toast = (key: string, vars?: Record<string, string>, kind: "info" | "error" = "error") => useStore.getState().toast(t(key, vars), kind);
+  if (running.has(params.id)) {
+    toast("m.split.stillWorking", undefined, "info");
+    return false;
+  }
+  const before = useStore.getState().doc;
+  const shape = before.objects.find((o) => o.id === params.id);
+  if (!shape) return false;
+  running.set(params.id, { shape, before, params });
+  const end = beginWork(() => t("m.split.notInFile", { name: objectName(shape, before.objects) }));
+  const finish = (a: SplitAnswer | Error) => {
+    running.delete(params.id);
+    end();
+    // B40: the parts the worker worked out, in this thread's memory first: the edit passes and the preview that follow
+    // the split find them, as after today's Enter (otherwise they would work them out again here, the program stopped)
+    if (!(a instanceof Error) && a.memory && transport !== inline) addSplitMemory(a.memory);
+    const s = useStore.getState(), now = s.doc.objects.find((o) => o.id === params.id);
+    if (a instanceof Error) {
+      toast("m.split.failed", { reason: a.message });
+      if (now === shape) back();
+      return;
+    }
+    if (now !== shape) {
+      toast("m.split.changed");
+      if (now) back();
+      return;
+    }
+    if (a.kind === "nothing") return toast("m.split.nothing");
+    if (a.kind === "blocked") {
+      toast("m.split.blocked");
+      back();
+      return;
+    }
+    const prev = s.doc;
+    const ids = new Set(prev.objects.map((o) => o.id));
+    const wasSelected = s.selection.length === 1 && s.selection[0] === params.id;
+    // the design as at Enter: what follows (the edit pass, the preview) takes the plan's start, end and T's
+    const fresh = prev === before && !!a.info.record;
+    madeNow = fresh ? a.info.record! : null;
+    try {
+      runCommand<SplitParams & PlannedSplit>("m.split.apply", { ...params, planned: { before, patch: a.patch } });
+    } finally {
+      madeNow = null;
+    }
+    const after = useStore.getState();
+    if (after.doc === prev) {
+      toast("m.split.changed");
+      back();
+      return;
+    }
+    // what it made is selected, as today, if the person has not selected something else meanwhile
+    const added = after.doc.objects.filter((o) => !ids.has(o.id)).map((o) => o.id);
+    const g = fresh ? after.doc.nova?.splitGroups?.find((x) => x.id === a.info.record) : undefined;
+    if (g) hooks.fresh?.(after.doc, g, a.info);
+    if (added.length && (wasSelected || !after.selection.length)) select(added);
+    for (const w of splitWarnings({ ...a.info, doc: after.doc } as SplitPlan, mode)) toast(w, undefined, "info");
+  };
+  let out: SplitAnswer | Promise<SplitAnswer>;
+  try {
+    out = transport({ doc: before, params, ctx: splitContext(before) });
+  } catch (e) {
+    finish(e instanceof Error ? e : new Error(String(e)));
+    return true;
+  }
+  if (out instanceof Promise) out.then(finish, (e) => finish(e instanceof Error ? e : new Error(String(e))));
+  else finish(out);
+  return true;
+}
