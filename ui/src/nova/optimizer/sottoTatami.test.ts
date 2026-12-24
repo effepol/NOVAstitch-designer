@@ -71,7 +71,11 @@ for (const fills of [1, 2]) for (const gap of [0.4, 1, 2, 2.9]) {
   // the passages from C1 to C2 (those that leave a column's x range)
   const across = r.pass.filter((p) => p.some((q) => q[0] > 14 && q[0] < 14 + 3 + 32)).flat();
   const w = len(across), x = across.length ? Math.abs(across[across.length - 1][0] - across[0][0]) : 0;
-  check(x > 30 && w <= x * 1.1 + 0.5, `st.3 across the two fills straight, not by a corner (${w.toFixed(1)} mm for ${x.toFixed(1)})`);
+  // rev 2457: the whole of the passages counts, the ways under the columns too: across aslant is right when it saves more
+  // there (before 61.0 mm in all, straight across 35.0; now 41.2 across, 49 in all, the same in sight)
+  const all = r.pass.reduce((t, p) => t + len(p), 0);
+  const corner = across.some((q) => [15, 31, 32, 48].some((cx) => Math.abs(q[0] - cx) < 1.5) && Math.min(Math.abs(q[1] - Y0), Math.abs(q[1] - Y1)) < 1.5);
+  check(x > 30 && !corner && all <= x + 30, `st.3 across the two fills not by a corner, the passages in all at most the straight way and a column (${w.toFixed(1)} mm for ${x.toFixed(1)}, in all ${all.toFixed(1)})`);
 }
 
 done("sottoTatami");

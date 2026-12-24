@@ -16,10 +16,11 @@ import "../font-creator/fontkit";
 import { StitchEngine } from "../../wasm/pkg/filum_wasm";
 import { optimizeDesignAWith, planWith, type StradaAEngine } from "./stradaAEngine";
 import { linePoints } from "./stradaA";
+import { PROGRAM_SEARCH } from "./params";
 
 const eng = new StitchEngine() as unknown as StradaAEngine;
 const K = { id: "k", name: "Nero", color: "#000000", brand: "", code: "" };
-const P = { rounds: 150, tries: 400 };
+const P = PROGRAM_SEARCH;
 type N = { p: number[]; i?: number[]; o?: number[] };
 const obj = (id: string, stitch: DesignObject["stitch"], closed: boolean, nodes: N[]): DesignObject =>
   ({ id, name: id, thread: "k", visible: true, locked: false, trimAfter: false, stopAfter: false, stitch, paths: [{ closed, nodes }] }) as DesignObject;

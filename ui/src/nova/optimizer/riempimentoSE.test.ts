@@ -15,10 +15,11 @@ import "../font-creator/fontkit";
 import { StitchEngine } from "../../wasm/pkg/filum_wasm";
 import { planWith, stradaAAnswer, type StradaAEngine } from "./stradaAEngine";
 import { deoptimizeDesign } from "./deoptimize";
+import { PROGRAM_SEARCH } from "./params";
 
 const eng = new StitchEngine() as unknown as StradaAEngine;
 const K = { id: "k", name: "Nero", color: "#000000", brand: "", code: "" };
-const P = { rounds: 150, tries: 400 };
+const P = PROGRAM_SEARCH;
 type SE = DesignObject & { start?: Vec2; end?: Vec2 };
 const fill = (id: string, pts: number[][], extra: object = {}): SE =>
   ({ id, name: id, thread: "k", visible: true, locked: false, trimAfter: false, stopAfter: false, stitch: defaultStitch("fill"),
@@ -51,17 +52,19 @@ const out = ans.doc;
     `se.2 «De-ottimizza»: the user's S and E back, the design as it was (S ${x?.start?.join(";")}, E ${x?.end?.join(";")})`);
 }
 
-// se.3
+// se.3 (rev 2457: the straight way to the next fill, within «Cucitura dritta fino a», is the engine's own stitch, no passage)
 {
   const f = out.objects.find((o) => o.id === "F") as SE | undefined;
-  const k = out.objects.findIndex((o) => o.id === "F"), rp = out.objects[k + 1];
+  const k = out.objects.findIndex((o) => o.id === "F"), nx = out.objects[k + 1] as SE | undefined;
   const E = f?.end, on = E ? toOutline(E, F1) : Infinity;
   const p = planWith(eng, out);
   let last = -1;
   for (let i = 0; i < p.flags.length; i++) if (p.objects[i] === k && !(p.flags[i] & FLAG.COMMANDS)) last = i;
   const back = last >= 0 && !!(p.flags[last] & FLAG.TRAVEL);
-  check(!!E && on < 1e-6 && !!rp && /-rp\d+$/.test(rp.id) && same(rp.paths[0].nodes[0].p as Vec2, E) && !back,
-    `se.3 the fill left by a move ends on its outline (${on.toExponential(1)} mm), the move starts there, no stitch back inside (E ${E?.map((v) => v.toFixed(3)).join(";")}; last stitch of the fill ${back ? "travel back" : "on the row"})`);
+  const at = (i: number): Vec2 => [p.coords[2 * i], p.coords[2 * i + 1]];
+  const one = !!nx?.start && last >= 0 && p.objects[last + 1] === k + 1 && !(p.flags[last + 1] & FLAG.COMMANDS) && Math.hypot(at(last + 1)[0] - nx.start[0], at(last + 1)[1] - nx.start[1]) < 0.01;
+  check(!!E && on < 1e-6 && nx?.id === "X" && one && !back,
+    `se.3 the fill left by a move ends on its outline (${on.toExponential(1)} mm), one stitch from there to the S of the next, no stitch back inside (E ${E?.map((v) => v.toFixed(3)).join(";")}; last stitch of the fill ${back ? "travel back" : "on the row"})`);
 }
 
 done("riempimentoSE");
