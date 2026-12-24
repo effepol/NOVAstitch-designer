@@ -692,7 +692,7 @@ const NEXT_TOL = 0.2;
  * Sewing objects: all but passages -rpN and the running stitch that moves of a lettering or a group (not its underlay).
  * - An object with points before and none after, itself or a visit of it (`visitOf`), is missing whole (visits 0).
  * - A satin column: every needle point of its top stitches before (no commands, underlay, travel or ties: rev
- *   1963/1965, b's metro c73c91c) must have, within `radius`, a needle point after of the column on its visits: their
+ *   1963/1965, b's metro c73c91c) on the column (board B89: on it, or its thread across it; not the engine's way to the next object) must have, within `radius`, a needle point after of the column on its visits: their
  *   top stitches but the ties, and the needle point just before and just after each visit (the whole visit, underlay
  *   and travel in: b's correction of 10/12, rev 1948) when it is no command or tie and lies on the column (inside its
  *   drawn outline or within 0.2 mm); or, rev 2045 (Signor Poletti), within `radius` of the visit's thread: a stretch
@@ -740,6 +740,7 @@ export function unsewn(
     }
     return c;
   };
+  const mid = (a: Vec2, b: Vec2): Vec2 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
   const onCol = (q: Vec2, pl: Vec2[]) => inside(q, pl) || pl.some((a, i) => segD(q, a, pl[(i + 1) % pl.length]) <= NEXT_TOL);
   const nB = all(before), nA = all(after), tB = tops(before), tA = tops(after);
   const span = new Map<number, [number, number]>();
@@ -770,7 +771,11 @@ export function unsewn(
       for (const i of [first - 1, last + 1])
         if (i >= 0 && i < n && !(after.plan.flags[i] & (CMD | FLAG.TIE)) && onCol(at(after, i), pl)) found.push(at(after, i));
     }
-    const own = (tB.get(k) ?? []).filter((i) => !tie(before, i)).map((i) => at(before, i));
+    // board B89: the engine's way to the next object, written as the column's own top stitches, is no point of it. A point
+    // counts on the column (as after), or when the thread to the point before it or after it goes across: with the pull
+    // compensation every point of a column lies off its drawn outline, by more than 0.2 mm
+    const mine = tB.get(k) ?? [], across = (x: number) => x > 0 && x < mine.length && mine[x] === mine[x - 1] + 1 && inside(mid(at(before, mine[x - 1]), at(before, mine[x])), pl!);
+    const own = mine.filter((i, x) => !tie(before, i) && (!pl || onCol(at(before, i), pl) || across(x) || across(x + 1))).map((i) => at(before, i));
     const lost = own.filter((q) => !found.some((p) => d(p, q) <= radius + 1e-9) && !thread.some(([a, b]) => segD(q, a, b) <= radius + 1e-9));
     if (lost.length) out.push({ id: o.id, name: o.name, visits: ks.length, points: own.length, lost, missing: lost.length >= MIN_MISSING });
   });
