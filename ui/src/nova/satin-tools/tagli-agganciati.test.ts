@@ -103,5 +103,24 @@ drag([3, 5], [10.3, 5]);
 c = cuts()[1];
 check(!!c && near(c[1], [10, 5], 1e-9), "ta.6 a T drawn just past a cut: it ends on the cut");
 
+// --- ta.7 (0, build .4): a direction drawn with the right button from near a cut's end does not take that end
+// (at the whole view, 10 px/mm, the grab of 8 px is 0.8 mm: the tribal's directions moved its cuts, pieces went red)
+scale = 10;
+start(rect);
+drag([10, -1], [10, 11]);
+const cutBefore = cuts()[0];
+drag([10.3, 0.4], [15, 5], 2);
+check(JSON.stringify(cuts()[0]) === JSON.stringify(cutBefore) && splitLines().filter((l) => l.kind === "direction").length === 1, "ta.7 a direction from near a cut's end: the cut stays, the direction is made");
+// with the cut chosen first (a click on it), the right button takes its end, as before
+toolPointer("m.split", ev("down", [10, 5]));
+toolPointer("m.split", ev("up", [10, 5]));
+drag([10, 10], [12, 10], 2);
+check(!near(cuts()[0][1], cutBefore[1]), "ta.7 …the cut chosen: the right button moves its end, as before");
+// the left button takes a cut's end as before
+start(rect);
+drag([10, -1], [10, 11]);
+drag([10.3, 0.4], [12, 0]);
+check(cuts().length === 1 && !near(cuts()[0][0], [10, 0]), "ta.7 the left button near a cut's end takes it, as before");
+
 off();
 done("Dividi e dirigi: i tagli dove la linea incontra il contorno (B44)");
