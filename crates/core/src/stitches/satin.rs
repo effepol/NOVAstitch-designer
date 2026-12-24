@@ -1461,8 +1461,9 @@ fn place(geo: &SatinGeometry, c: &[(Point, Along)], p: Point, last: bool) -> Opt
         let l2 = ab.dot(ab);
         let t = if l2 < 1e-18 { 0.0 } else { ((p - a).dot(ab) / l2).clamp(0.0, 1.0) };
         let d = (a + ab * t).dist(p);
-        let there = if at == 0 { a0.s < AT_END } else { a0.s > total - AT_END };
-        (there || (d <= AT_END && passes_apart(c, p, at, i0))).then_some(d)
+        let (there, far) = if at == 0 { (a0.s < AT_END, a0.s > total - AT_END) } else { (a0.s > total - AT_END, a0.s < AT_END) };
+        // board B96: right on this head's line while the centre is nearest at the other head (a short, slanted column)
+        (there || (far && d <= SAME_HOLE) || (d <= AT_END && passes_apart(c, p, at, i0))).then_some(d)
     };
     let first_line = geo.sections.first().and_then(|(a, b)| Some((*a.first()?, *b.first()?)));
     let last_line = geo.sections.last().and_then(|(a, b)| Some((*a.last()?, *b.last()?)));
@@ -1475,7 +1476,8 @@ fn place(geo: &SatinGeometry, c: &[(Point, Along)], p: Point, last: bool) -> Opt
     };
     if let Some(at) = on {
         // already on that head: its place as `nearest` found it
-        return Some(if passes_apart(c, p, at, i0) { (at, c[at].1) } else { (i0, a0) });
+        let far = if at == 0 { a0.s > total - AT_END } else { a0.s < AT_END };
+        return Some(if far || passes_apart(c, p, at, i0) { (at, c[at].1) } else { (i0, a0) });
     }
     let limit = c[i0].0.dist(p) + SAME;
     let other = |k: &usize| c[*k].0.dist(p) <= limit && passes_apart(c, p, *k, i0);
@@ -2790,6 +2792,17 @@ pub(crate) fn exact_at_heads(runs: &mut [Run], paths: &[SubPath], p: &SatinParam
     }
 }
 
+/// NOVAstitch (module 0, board B96): the head the user's S or E is on, by its distance from the heads' lines
+/// (rail to rail), not from their middles: on a column shorter than it is wide a corner of one head may be
+/// nearer the middle of the other. `Some(true)`: the last head. `None`: on neither (farther than `AT_END`),
+/// or as far from both.
+pub(crate) fn head_at(geo: &SatinGeometry, q: Point) -> Option<bool> {
+    let (f, l) = (geo.sections.first()?, geo.sections.last()?);
+    let da = crate::geom::seg_dist(q, *f.0.first()?, *f.1.first()?);
+    let db = crate::geom::seg_dist(q, *l.0.last()?, *l.1.last()?);
+    (da.min(db) <= AT_END && (da - db).abs() > 1e-6).then_some(db < da)
+}
+
 /// NOVAstitch (module 0, contract rev 2261, item 2): is `q` at a head of the column (its start,
 /// or its end with `at_end`) and nearer one rail's end than the middle of that head? A point in
 /// the middle, away from that head or on a closed column (its two heads in one place): no.
@@ -2801,7 +2814,8 @@ fn on_rail_at_head(geo: &SatinGeometry, q: Point, at_end: bool) -> bool {
     let (Some((a0, a1)), Some((b0, b1))) = (head(at_end), head(!at_end)) else { return false };
     let (mid, other) = (a0.lerp(a1, 0.5), b0.lerp(b1, 0.5));
     let width = a0.dist(a1);
-    if mid.dist(other) < 1e-6 || q.dist(mid) > width.max(0.5) || q.dist(mid) >= q.dist(other) {
+    let other_head = head_at(geo, q).map_or(q.dist(mid) >= q.dist(other), |last| last != at_end);
+    if mid.dist(other) < 1e-6 || q.dist(mid) > width.max(0.5) || other_head {
         return false;
     }
     q.dist(a0).min(q.dist(a1)) < q.dist(mid)
@@ -2877,7 +2891,15 @@ fn ends_at(run: &Run, e: Point) -> bool {
 /// rail at its head (`column_on_rails`), in the plain way (S/E at a head, not in the middle).
 /// `None`: as before.
 pub fn satin_on_rails(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::FabricProfile, s: Option<Point>, e: Option<Point>) -> Option<Vec<Run>> {
-    column_on_rails(paths, p, false, s, false, e, |q| satin_geometry(paths, q).map(|g| column(&g, q, fabric))).map(|run| vec![run])
+    let mut run = column_on_rails(paths, p, false, s, false, e, |q| satin_geometry(paths, q).map(|g| column(&g, q, fabric)))?;
+    // board B96: E on the last head is the last stitch, on a rail or not (as `exact_at_heads`)
+    if let Some(e) = e.filter(|&e| satin_geometry(paths, p).is_some_and(|g| head_at(&g, e) == Some(true))) {
+        if run.last().is_some_and(|q| q.0.dist(e) > SAME_HOLE) {
+            end_on_last_row(&mut run, e, p);
+            push(&mut run, e, 0);
+        }
+    }
+    Some(vec![run])
 }
 
 /// NOVAstitch (module 0, contract rev 2326, #471): how far inside the column, from the head, the way

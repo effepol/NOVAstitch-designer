@@ -662,9 +662,11 @@ fn generate_plain(obj: &Object, fabric: &FabricProfile, near: Option<Point>) -> 
                         Some((a, b))
                     })();
                     if let Some((a, b)) = ends {
+                        // NOVAstitch (module 0, board B96): the user's S or E on a head: that head
+                        let on = |set: Option<[f64; 2]>| set.and_then(|q| satin::head_at(&geo, Point::from_arr(q)));
                         let flip = match (start, end) {
-                            (Some(s), _) => s.dist(b) < s.dist(a),
-                            (None, Some(e)) => e.dist(a) < e.dist(b),
+                            (Some(s), _) => on(obj.start).unwrap_or(s.dist(b) < s.dist(a)),
+                            (None, Some(e)) => on(obj.end).map_or(e.dist(a) < e.dist(b), |last| !last),
                             _ => false,
                         };
                         if flip {
@@ -925,6 +927,31 @@ mod tests {
             }
         }
         assert!(bad.is_empty(), "{}", bad.join("\n"));
+    }
+
+    // NOVAstitch (module 0, board B96): a satin shorter than it is wide, S and E on the corners of its two heads:
+    // it ends at E. The head was chosen by the distance from the heads' middles, and a corner of one head may
+    // be nearer the middle of the other (up to 6 mm away from E). The rails as drawn: the automatic direction
+    // may take such a column's long sides for its heads
+    #[test]
+    fn a_satin_shorter_than_wide_ends_at_e_on_a_corner() {
+        let f = Fabric::Cotton.profile();
+        let widths = [0.3, 0.6, 1.0, 2.0, 4.0, 6.0];
+        let mut bad: Vec<String> = Vec::new();
+        for l in [1.0, 1.5, 2.0, 2.5, 3.0, 5.0] {
+            for (w0, w1) in widths.iter().flat_map(|&a| widths.iter().map(move |&b| (a, b))) {
+                let (r1, r2) = ([pt(0.0, 0.0), pt(l, 0.0)], [pt(0.0, w0), pt(l, w1)]);
+                for (s, e) in [(r1[0], r1[1]), (r1[0], r2[1]), (r2[0], r1[1]), (r2[0], r2[1])] {
+                    let st = StitchParams::Satin(SatinParams { reverse_rails: crate::model::RailReverse::None, ..SatinParams::default() });
+                    let paths = vec![SubPath::polyline(&r1, false), SubPath::polyline(&r2, false)];
+                    let (_, _, _, q) = sewn(&generate(&obj(paths, st, Some([s.x, s.y]), Some([e.x, e.y])), &f));
+                    if q.dist(e) > 0.06 {
+                        bad.push(format!("{l} long, {w0}–{w1} wide, {s:?} → {e:?}: {:.1} mm from E", q.dist(e)));
+                    }
+                }
+            }
+        }
+        assert!(bad.is_empty(), "{} of 864\n{}", bad.len(), bad[..bad.len().min(5)].join("\n"));
     }
 
     // NOVAstitch (module 0, contract rev 2299): a motif stays on the side of the line it was drawn on,
