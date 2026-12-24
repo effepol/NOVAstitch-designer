@@ -13,11 +13,11 @@ import { FLAG } from "../../types";
 import { emptyDoc } from "../../store";
 import { defaultStitch } from "../../lib/geometry";
 import "../font-creator/fontkit";
-import { StitchEngine } from "../../wasm/pkg/filum_wasm";
-import { planWith, stradaAAnswer, type StradaAEngine } from "./stradaAEngine";
+import { optimizerEngine } from "./optimizerEngine";
+import { planWith, stradaAAnswer } from "./stradaAEngine";
 import { measurePlan } from "./planMeasure";
 
-const eng = new StitchEngine() as unknown as StradaAEngine;
+const eng = optimizerEngine();
 const T = (id: string, color: string) => ({ id, name: id, color, brand: "", code: "" });
 const Y0 = 20, Y1 = 50, SEW = 3;
 const obj = (id: string, thread: string, type: "satin" | "fill", x: number, w: number): DesignObject =>

@@ -9,10 +9,10 @@ import type { DesignObject, StitchDocument } from "../../types";
 import { emptyDoc } from "../../store";
 import { defaultStitch } from "../../lib/geometry";
 import "../font-creator/fontkit";
-import { StitchEngine, visitStarts } from "../../wasm/pkg/filum_wasm";
+import { optimizerEngine } from "./optimizerEngine";
 import { FLAG } from "../../types";
 import { priceMove } from "./stradaA";
-import { planWith, stradaAAnswer, type StradaAEngine } from "./stradaAEngine";
+import { planWith, stradaAAnswer } from "./stradaAEngine";
 import { PROGRAM_SEARCH } from "./params";
 
 // the price: a way of 6.87 mm with 0.94 mm in the open
@@ -24,7 +24,7 @@ check(near(priceMove({ ...mv, vis: undefined }, new Set(), 1).cost, SIGHT * 6.87
 check(near(priceMove(mv, new Set(), 1, new Map([["a>b", 1.53]])).cost, SIGHT * 1.53 + 6.87), "vm: what the judge found on the real line wins over the estimate");
 
 // the engine as the program gives it to Ottimizza (stradaA.worker.ts)
-const eng = Object.assign(new StitchEngine() as unknown as StradaAEngine, { visitStarts });
+const eng = optimizerEngine();
 const col = (id: string, width: number, nodes: DesignObject["paths"][0]["nodes"]): DesignObject =>
   ({ id, name: id, thread: "k", visible: true, locked: false, trimAfter: false, stopAfter: false,
      stitch: { ...defaultStitch("satin"), width, pullComp: 0, pullCompPct: 0, underlayAuto: false, centerWalk: false, contourUnderlay: false, zigzagUnderlay: false },

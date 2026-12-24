@@ -17,13 +17,12 @@ import { fillRect, planOf } from "../font-creator/fontkit";
 import { defaultStitch } from "../../lib/geometry";
 import { optimizeDesignA } from "./stradaA";
 import { measurePlan } from "./planMeasure";
-import { type EngineCentre } from "./postman";
-import { StitchEngine } from "../../wasm/pkg/filum_wasm";
+import { optimizerEngine } from "./optimizerEngine";
+import { engineCalls } from "./stradaAEngine";
 
 const RED = { id: "k1", name: "Rosso", color: "#cc0000", brand: "", code: "" };
 const BLUE = { id: "k2", name: "Blu", color: "#0000cc", brand: "", code: "" };
-const eng = new StitchEngine() as unknown as { satinCentre: (d: string, id: string) => unknown };
-const centreOf = (dj: string, id: string) => { const c = eng.satinCentre(dj, id); return c == null ? null : ((typeof c === "string" ? JSON.parse(c) : c) as EngineCentre); };
+const eng = optimizerEngine();
 const line = (id: string, pts: Vec2[], thread: string): DesignObject => ({ id, name: id, thread, visible: true, locked: false, stitch: defaultStitch("running"), paths: [{ closed: false, nodes: pts.map((p) => ({ p })) }] }) as DesignObject;
 const L: Vec2[] = [[23.83, 11.76], [54.59, 12.28], [54.27, 6.3], [21.39, 5.09], [18.11, 9.16]];
 // a fill as a rectangle with corners rounded 2 mm (as the rebuilt file)
@@ -42,7 +41,7 @@ const trims = (d: StitchDocument) => Array.from(planOf(d).flags).filter((f) => f
 
 {
   const doc = case20("k1");
-  const out = optimizeDesignA(doc, { rounds: 150, tries: 400, centreOf, planOf });
+  const out = optimizeDesignA(doc, { rounds: 150, tries: 400, ...engineCalls(eng), planOf });
   const th = out.threads[0];
   check(th.timing.alongLines > 0 && trims(doc) === 3 && trims(out.doc) === 1, `dl.1 ways along the line (${th.timing.alongLines}), trims ${trims(doc)} → ${trims(out.doc)}`);
   const ids = out.doc.objects.map((o) => o.id);
@@ -60,7 +59,7 @@ const trims = (d: StitchDocument) => Array.from(planOf(d).flags).filter((f) => f
 
 {
   const doc = case20("k2");
-  const out = optimizeDesignA(doc, { rounds: 150, tries: 400, centreOf, planOf });
+  const out = optimizeDesignA(doc, { rounds: 150, tries: 400, ...engineCalls(eng), planOf });
   const red = out.doc.objects.filter((o) => o.thread === "k1");
   const kA = red.findIndex((o) => o.id === "A"), kB = red.findIndex((o) => o.id === "B");
   const between = red.slice(Math.min(kA, kB), Math.max(kA, kB));
