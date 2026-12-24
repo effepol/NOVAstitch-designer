@@ -520,6 +520,8 @@ export interface Hoop {
   height: number;
   /** Rectangle (default) or an ellipse in the width × height box (round when equal). */
   shape?: HoopShape;
+  /** NOVAstitch (module 0): radius of a rectangle's rounded corners, mm (missing: square). */
+  cornerRadius?: number;
 }
 
 /** Lock stitch shapes (Ink/Stitch). */
