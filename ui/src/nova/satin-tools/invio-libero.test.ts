@@ -472,6 +472,14 @@ void (async () => {
   check(doc() === fresh && works() === 0 && pendingNotice() === null, "il.5 New meanwhile: nothing applied to the new design, the work over");
   offFmt();
 
+  // a shape with no name: the message says it as the list does (type and number), never its internal id
+  start([{ ...rect("A", 0), name: "" }]);
+  s().select(["A"]);
+  cutAt(10);
+  toolKey("m.split", "Enter");
+  check(pendingNotice() === "«Dividi e dirigi» non ha ancora finito su «Riempimento 1»: nel file la forma è intera, non divisa.", "il.5 a shape with no name: «Riempimento 1» in the message, not its id");
+  await answer();
+
   // --- il.6 the worker fails ----------------------------------------------------------------------------------------
   start([rect("A", 0)]);
   s().select(["A"]);
