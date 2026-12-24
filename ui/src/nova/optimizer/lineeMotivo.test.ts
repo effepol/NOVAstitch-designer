@@ -51,6 +51,20 @@ for (const [name, extra] of KINDS) {
   const off = ["L1", "L2", "L3"].map((id) => { const u = needle({ ...d, objects: d.objects.filter((o) => o.id === id) }, id), v = needle(a.doc, id); return [...u].filter((q) => !v.has(q)).length + [...v].filter((q) => !u.has(q)).length; });
   check(off.every((n) => n <= 2), `lm.4 ${name}: the same needle points as each line alone (different: ${off.join(", ")})`);
 }
+// the six orders the three lines may be drawn in: from each line to the one beside it, never past one already sewn (two
+// moves one after the other, 6 mm of straight stitch where a trim is due: b's bench of the 24/12)
+for (const [name, extra] of KINDS) {
+  const L = [line("L1", 47, extra), line("L2", 50, extra), line("L3", 53, extra)], got: string[] = [];
+  let ok = true;
+  for (const o of [[0, 1, 2], [2, 1, 0], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1]]) {
+    const d = { ...design(extra), objects: o.map((k) => L[k]) } as StitchDocument, a = run(d), D = a.report.verdict.keep === "before" ? d : a.doc;
+    const long = Math.max(0, ...D.objects.filter((q) => /-rp\d+$/.test(q.id)).map((q) => q.paths[0].nodes.slice(1).reduce((s, n, i) => s + Math.hypot((n.p as Vec2)[0] - (q.paths[0].nodes[i].p as Vec2)[0], (n.p as Vec2)[1] - (q.paths[0].nodes[i].p as Vec2)[1]), 0)));
+    const lines = D.objects.filter((q) => !/-rp\d+$/.test(q.id)).map((q) => q.id.slice(0, 2)).join(" ");
+    if (long > 3.01 || !["L1 L2 L3", "L3 L2 L1"].includes(lines) || Math.min(a.report.before.trims, a.report.after.trims) !== 1) ok = false;
+    got.push(`${o.map((k) => k + 1).join("")}: ${lines}, ${long.toFixed(1)} mm`);
+  }
+  check(ok, `lm.6 ${name}: in the six orders each line after the one beside it, no passage over 3 mm, 1 trim (${got.join("; ")})`);
+}
 for (const [name, extra] of [["ripple", { ripple: { lines: 10, minScale: 0, spacing: 2, rotation: 0, reverse: false } }], ["zigzag line", { zigzag: { width: 2, spacing: 0.4, pullComp: 0, angle: 0 } }]] as [string, object][]) {
   const d = design(extra), a = run(d);
   check(JSON.stringify(a.doc.objects.map((o) => o.id)) === JSON.stringify(d.objects.map((o) => o.id)), `lm.3 a ${name} stays out`);
