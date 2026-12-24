@@ -1738,7 +1738,15 @@ pub fn satin_same_head(paths: &[SubPath], p: &SatinParams, fabric: &crate::model
     if !same_head {
         return None;
     }
-    satin_linked(paths, p, fabric, Some(s), Some(e), None)
+    let mut runs = satin_linked(paths, p, fabric, Some(s), Some(e), None)?;
+    // board B99: the user's E is the last stitch, also when the rows are split (`end_on_last_row` looks at the last
+    // stitch alone, a piece of the row: up to 8 mm short of E)
+    if p.max_stitch_length > 0.0 {
+        if let Some(run) = runs.last_mut().filter(|r| r.last().is_some_and(|q| q.0.dist(e) > SAME_HOLE)) {
+            push_split(run, e, p);
+        }
+    }
+    Some(runs)
 }
 
 /// S, straight stitches to X, the underlay (back to X), the cover to E (`satin_with_ends`).
@@ -2777,6 +2785,20 @@ fn push_split(run: &mut Run, e: Point, p: &SatinParams) {
         }
     }
     push(run, e, 0);
+}
+
+/// NOVAstitch (module 0, board B99): the stitch that closes a satin at the user's E goes over the cover, up to its width:
+/// split as the rows are (`push_split`). For the ways with S or E in the middle, on a slanted head and for a bisatin,
+/// which end with one stitch to E.
+pub(crate) fn split_closing(mut runs: Vec<Run>, p: &SatinParams, end: Option<Point>) -> Vec<Run> {
+    if let (Some(e), Some(run)) = (end, runs.iter_mut().rev().find(|r| !r.is_empty())) {
+        let n = run.len();
+        if p.max_stitch_length > 0.0 && n > 1 && run[n - 1].1 == 0 && run[n - 1].0.dist(e) <= SAME_HOLE && run[n - 2].0.dist(run[n - 1].0) > p.max_stitch_length + 1e-9 {
+            run.pop();
+            push_split(run, e, p);
+        }
+    }
+    runs
 }
 
 pub(crate) fn exact_at_heads(runs: &mut [Run], paths: &[SubPath], p: &SatinParams, start: Option<Point>, end: Option<Point>) {
