@@ -572,8 +572,11 @@ export function priceMove(b: { key: string; w: number; cov: unknown; trim?: bool
   if (b.spare) return { kind: "trim", cost: W.sight / 2 + b.w + (b.inner ?? 0) };
   // rev 2186: a move into a fill after a piece that lies on it (the order rule broken in a round before) costs a trim:
   // the next walks reach the fill another way
-  const inner = (b.inner ?? 0) + (LATE.has(`o:${b.key}`) ? W.trim : 0);
-  if (b.trim) return { kind: "trim", cost: W.trim + b.w + inner };
+  const order = LATE.has(`o:${b.key}`) ? W.trim : 0;
+  // board B49, rev 2453: next to a trim nothing is sewn from the fill's border to its middle: a trim costs its own length only
+  // (before, `inner` too, twice between two fills: the trim over a fill still to sew cost less than the one beside it)
+  if (b.trim) return { kind: "trim", cost: W.trim + b.w + order };
+  const inner = (b.inner ?? 0) + order;
   if (b.w < 1e-6) return { kind: "same", cost: inner };
   // rev 2197 (defect 2): W.over only for a move the judge found over the sewing beyond OVER («l:», long); a move late
   // only because its cover was sewn before it («under») is in sight, not over (before: W.over for both)
