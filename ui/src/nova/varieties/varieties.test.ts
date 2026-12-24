@@ -33,6 +33,8 @@ import {
   bisatinPatch,
   kindOf,
   loadVarieties,
+  movedIds,
+  placeVarieties,
   parseVariety,
   randomPatch,
   varietyById,
@@ -81,12 +83,29 @@ const legacy = Object.fromEntries(readdirSync(libDir).filter((f) => f.endsWith("
   const ls = varietyById("lungo-corto-satin");
   check(!!lc && lc.name.it === "Lungo-corto" && lc.name.en === "Long-short" && lc.type === "tatami", "n.13 Lungo-corto tatami incluso, con nome IT/EN");
   check(!!ls && ls.type === "satin" && ls.name.it === "Lungo-corto", "n.13 Lungo-corto satin incluso");
-  check(!threw && varietyList().length === SHIPPED.length, `n.13 i file non validi della cartella utente sono saltati senza errore (${varietyList().map((v) => v.id).join(", ")})`);
+  check(!threw && varietyList().length === baseVarieties().length && SHIPPED.every((id) => varietyById(id)), `n.13 i file non validi della cartella utente sono saltati senza errore (${varietyList().length} voci)`);
   user["mia.json"] = JSON.stringify({ id: "mia", name: { it: "La mia", en: "Mine" }, type: "tatami", values: { lengthPattern: [3, 3, 1.5] } });
   await reloadVarieties();
-  check(varietyById("mia")?.user === true && varietyList("tatami").length === 7, "n.13 un file aggiunto nella cartella diventa una voce");
+  check(varietyById("mia")?.user === true && varietyList("tatami").length === baseVarieties().filter((v) => v.type === "tatami").length + 1, "n.13 un file aggiunto nella cartella diventa una voce");
   check(parseVariety(JSON.stringify({ id: "normale", name: { it: "N", en: "N" }, type: "tatami", values: { lengthPattern: [3] } })) === null, "n.13 «normale» è riservato");
-  check(loadVarieties([], { "a.json": legacy["lungo-corto-tatami.json"], "b.json": legacy["lungo-corto-tatami.json"] }).length === 1 && loadVarieties(baseVarieties(), legacy).length === SHIPPED.length, "n.13 un id ripetuto è saltato, anche quello di una varietà del programma");
+  check(loadVarieties([], { "a.json": legacy["lungo-corto-tatami.json"], "b.json": legacy["lungo-corto-tatami.json"] }).length === 1 && loadVarieties(baseVarieties(), legacy).length === baseVarieties().length, "n.13 la stessa varietà due volte è una sola, anche se è una del programma");
+  const old = (id: string, name: string, offsets: number[]) => JSON.stringify({ id, name: { it: name, en: name }, type: "tatami", values: { offsetPattern: offsets } });
+  const kept = loadVarieties(baseVarieties(), { "a.json": old("sabbia", "Sabbia di prima", [0, 0.3]), "b.json": old("sabbia", "Altra", [0, 0.4]), "c.json": old("sabbia", "Altra", [0, 0.4]) }).filter((v) => v.user);
+  check(kept.map((v) => `${v.id} ${v.name.it}`).join() === "mia-sabbia Sabbia di prima,mia-sabbia-2 Altra", "n.13 un file della persona con l'id di una del programma resta fra le sue (rev 2490)");
+  // the ids of the person's files stay (B46)
+  const three = { "a.json": old("sabbia", "Sabbia di prima", [0, 0.3]), "b.json": old("sabbia", "Altra", [0, 0.4]), "c.json": old("tua", "Tua", [0, 0.2]) };
+  const first = placeVarieties(baseVarieties(), three);
+  const { "a.json": _a, ...two } = three;
+  const mineOf = (user: Record<string, string>, given = first.ids) => placeVarieties(baseVarieties(), user, given).list.filter((v) => v.user).map((v) => `${v.id} ${v.name.it}`).join();
+  check(mineOf(two) === "mia-sabbia-2 Altra,tua Tua", "n.13 tolto un file, l'altro tiene il suo id");
+  check(mineOf({ ...two, "0.json": old("sabbia", "Nuova", [0, 0.6]) }) === "mia-sabbia Nuova,mia-sabbia-2 Altra,tua Tua" && mineOf(three) === "mia-sabbia Sabbia di prima,mia-sabbia-2 Altra,tua Tua", "n.13 un file nuovo prende un id libero, uno che torna riprende il suo");
+  check(mineOf({ ...three, "0.json": old("tua", "Un'altra tua", [0, 0.6]) }) === "mia-tua Un'altra tua,mia-sabbia Sabbia di prima,mia-sabbia-2 Altra,tua Tua", "n.13 un file nuovo non prende l'id di uno che c'era, anche se viene prima");
+  check(mineOf({ "a.json": old("lino-mio", "Altro id", [0, 0.3]) }) === "lino-mio Altro id", "n.13 cambiato l'id nel file, vale quello nuovo");
+  check(placeVarieties([], { "a.json": three["b.json"], "b.json": three["b.json"] }).ids["b.json"] === "sabbia", "n.13 di due file uguali anche il secondo ha l'id: tolto il primo, resta");
+  const shipped = baseVarieties();
+  const moved = (given: Record<string, string> | null, user: Record<string, string> = three) => JSON.stringify(movedIds(shipped, user, given, placeVarieties(shipped, user, given ?? {}).ids));
+  check(moved(null) === '{"sabbia":"mia-sabbia"}' && moved({ "a.json": "sabbia" }) === '{"sabbia":"mia-sabbia"}', "n.13 la sua, che aveva l'id ora del programma, si sposta");
+  check(moved({}) === "{}" && moved(first.ids) === "{}" && moved(null, { ...two, "b.json": old("mattoni", "Miei", [0, 0.4]) }) === "{}", "n.13 non un file nuovo, non due volte, non una che anche prima era del programma");
   // the provisional values, as decided
   check(JSON.stringify(lc?.values) === JSON.stringify({ lengthPattern: LONG_SHORT_LENGTHS, offsetPattern: LONG_SHORT_OFFSETS }), "valori provvisori del Lungo-corto (tatami) uguali alle costanti");
   check(JSON.stringify(ls?.values) === JSON.stringify({ splitLengthPattern: LONG_SHORT_LENGTHS, splitOffsetPattern: LONG_SHORT_OFFSETS }), "valori provvisori del Lungo-corto (satin) uguali alle costanti");

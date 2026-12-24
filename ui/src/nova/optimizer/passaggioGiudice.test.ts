@@ -11,12 +11,12 @@ import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { emptyDoc } from "../../store";
 import { defaultStitch } from "../../lib/geometry";
 import "../font-creator/fontkit";
-import { StitchEngine } from "../../wasm/pkg/filum_wasm";
-import { stradaAAnswer, type StradaAEngine } from "./stradaAEngine";
+import { optimizerEngine } from "./optimizerEngine";
+import { stradaAAnswer } from "./stradaAEngine";
 import { passageLength, passageStitch } from "./postman";
 import { PROGRAM_SEARCH } from "./params";
 
-const eng = new StitchEngine() as unknown as StradaAEngine;
+const eng = optimizerEngine();
 const K = { id: "k", name: "Nero", color: "#000000", brand: "", code: "" };
 const obj = (id: string, stitch: DesignObject["stitch"], pts: number[][], closed: boolean): DesignObject =>
   ({ id, name: id, thread: "k", visible: true, locked: false, trimAfter: false, stopAfter: false, stitch,

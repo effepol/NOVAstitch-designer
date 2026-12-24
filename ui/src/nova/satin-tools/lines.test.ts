@@ -88,13 +88,19 @@ let lines = splitLines();
 check(lines.length === 1 && lines[0].kind === "cut" && lines[0].line.every((p) => toOutline(p) < 1e-9), "m.10: a cut drawn from outside to outside has both ends on the outline");
 // dragging an end of a drawn line out of the shape: it slides along the outline
 const end0 = lines[0].line[1];
+const other0 = lines[0].line[0];
+// NOVAstitch (module m, B57): an end moves only when its line is chosen first: a click on it
+toolPointer("m.split", ev("down", [(end0[0] + other0[0]) / 2, (end0[1] + other0[1]) / 2]));
+toolPointer("m.split", ev("up", [(end0[0] + other0[0]) / 2, (end0[1] + other0[1]) / 2]));
 toolPointer("m.split", ev("down", end0));
 toolPointer("m.split", ev("move", [30, 2]));
 toolPointer("m.split", ev("up", [30, 2]));
 lines = splitLines();
 check(lines.length === 1, "m.10: dragging an end moves it (no new line)");
 check(toOutline(lines[0].line[1]) < 1e-9 && near(lines[0].line[1], snapToOutline(A, [30, 2])), "m.10: the dragged end stays on the outline, at the nearest point");
-check(near(lines[0].line[0], snapToOutline(A, [-2, 7])), "m.10: the other end has not moved");
+// NOVAstitch (module m, B44, rev 2468): a drawn cut's ends are where the line meets the outline, no longer the nearest
+// points of where the pointer went down and up (tagli-agganciati.test): the other end is where it was before the drag
+check(near(lines[0].line[0], other0), "m.10: the other end has not moved");
 
 // --- m.11 ---------------------------------------------------------------------
 // a cut across the gap between the legs (outside the shape in the middle): grey

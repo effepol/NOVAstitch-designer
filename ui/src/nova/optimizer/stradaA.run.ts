@@ -9,9 +9,8 @@ import { planOf } from "../font-creator/fontkit";
 import { readProject } from "../format/read";
 import { overLines } from "./lettersOnEngine";
 import { benchNumbers, emptyNumbers, measurePlan, unsewn } from "./planMeasure";
-import { StitchEngine, visitStarts } from "../../wasm/pkg/filum_wasm";
-import { visitStartsWith, type StradaAEngine } from "./stradaAEngine";
-import type { EngineCentre } from "./postman";
+import { optimizerEngine } from "./optimizerEngine";
+import { engineCalls } from "./stradaAEngine";
 import { optimizeDesignA } from "./stradaA";
 import { machineOf, overMaxOf } from "./doc";
 import { fromRecipe, withGroupRecords } from "./ricetta";
@@ -23,16 +22,11 @@ import { PROGRAM_SEARCH } from "./params";
 const [NSD, OUT, ROUNDS, TRIES] = (globalThis as unknown as { process: { argv: string[] } }).process.argv.slice(2);
 const name = NSD.replace(/^.*\//, "").replace(/\.nsd$/, "");
 const doc = readProject(NSD, readFileSync(NSD)).doc;
-const eng = new StitchEngine() as unknown as { satinCentre?: (doc: string, id: string) => unknown };
-const centreOf = typeof eng.satinCentre === "function"
-  ? (docJson: string, id: string) => { const r = eng.satinCentre!(docJson, id); return r == null ? null : ((typeof r === "string" ? JSON.parse(r) : r) as EngineCentre); }
-  : undefined;
 // rev 2251 (strada R): a group made by the «fratello minore» goes in as its columns, from the recipe (as in the app's
 // worker, stradaAAnswer); before = the design as it is, the check of the sewing on those columns
 const src = fromRecipe(doc);
-// rev 2326 point c (as the app's worker, stradaA.worker.ts): the judge asks the engine where a visit begins and ends
-const visitStartsOf = visitStartsWith(Object.assign(new StitchEngine() as unknown as StradaAEngine, { visitStarts }));
-const res0 = optimizeDesignA(src, { centreOf, planOf, visitStartsOf, rounds: ROUNDS ? +ROUNDS : PROGRAM_SEARCH.rounds, tries: TRIES ? +TRIES : PROGRAM_SEARCH.tries });
+// the engine and its calls as the app's worker (stradaA.worker.ts)
+const res0 = optimizeDesignA(src, { ...engineCalls(optimizerEngine()), planOf, rounds: ROUNDS ? +ROUNDS : PROGRAM_SEARCH.rounds, tries: TRIES ? +TRIES : PROGRAM_SEARCH.tries });
 const res = { ...res0, doc: withGroupRecords(res0.doc) };
 const dump = (d: StitchDocument) => {
   const t = Date.now();

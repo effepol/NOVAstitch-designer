@@ -4,8 +4,8 @@
 
 import type { PlanData, StitchDocument, Vec2 } from "../../types";
 import type { EngineCentre } from "./postman";
-import { optimizeDesignA, PROGRESS_SPAN, type DesignA, type StradaAParams, type VisitStarts } from "./stradaA";
-import { buried, measurePlan, unsewn } from "./planMeasure";
+import { optimizeDesignA, PROGRESS_SPAN, type DesignA, type ObjectTrims, type StradaAParams, type VisitStarts } from "./stradaA";
+import { buried, buriedByColour, measurePlan, unsewn } from "./planMeasure";
 import { netSide, neverWorse } from "./maiPeggio";
 import { machineOf, overMaxOf } from "./doc";
 import { withRecordA } from "./deoptimize";
@@ -18,6 +18,8 @@ export interface StradaAEngine {
   satinCentre?(docJson: string, id: string): unknown;
   /** Rev 2326 point c (module 0): where a visit begins and ends, as it is and turned. */
   visitStarts?(docJson: string, id: string, exit?: number[], entry?: number[]): unknown;
+  /** Rev 2443 (module 0): an object's ends and the trims inside it, for the thread arriving at `entry`. */
+  objectTrims?(docJson: string, id: string, entry?: number[]): string;
 }
 
 /** The engine's visitStarts as the judge reads it (points [x, y]); absent from an older engine: undefined. */
@@ -37,16 +39,23 @@ export function planWith(eng: StradaAEngine, doc: StitchDocument): PlanData {
   return { coords: r.coords, flags: r.flags, objects: r.objects, threads: meta.threads, stats: meta.stats, basting: meta.basting ?? null, links: meta.links ?? [] };
 }
 
+/** The engine's calls as optimizeDesignA takes them, all of them (board B67): the columns' centres, where a visit begins
+ *  and ends, the plan. */
+export const engineCalls = (eng: StradaAEngine) => ({
+  centreOf: typeof eng.satinCentre === "function"
+    ? (docJson: string, id: string) => {
+        const r = eng.satinCentre!(docJson, id);
+        return r == null ? null : ((typeof r === "string" ? JSON.parse(r) : r) as EngineCentre);
+      }
+    : undefined,
+  visitStartsOf: visitStartsWith(eng),
+  objectTrimsOf: typeof eng.objectTrims === "function" ? (docJson: string, id: string, entry?: Vec2) => JSON.parse(eng.objectTrims!(docJson, id, entry)) as ObjectTrims | null : undefined,
+  planOf: (d: StitchDocument): PlanData => planWith(eng, d),
+});
+
 /** «Ottimizza disegno» on strada A with the engine: rows of the engine and up to 12 candidates checked on the real plan. */
 export function optimizeDesignAWith(eng: StradaAEngine, doc: StitchDocument, p: StradaAParams = {}): DesignA {
-  const centreOf =
-    typeof eng.satinCentre === "function"
-      ? (docJson: string, id: string) => {
-          const r = eng.satinCentre!(docJson, id);
-          return r == null ? null : ((typeof r === "string" ? JSON.parse(r) : r) as EngineCentre);
-        }
-      : undefined;
-  return optimizeDesignA(doc, { ...p, centreOf, visitStartsOf: visitStartsWith(eng), planOf: (d) => planWith(eng, d) });
+  return optimizeDesignA(doc, { ...p, ...engineCalls(eng) });
 }
 
 /** What r's worker answers to { doc, params }: strada A's design and the report, with before and after on the engine's
@@ -68,7 +77,9 @@ export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; p
   const lost = unsewn({ objects: src.objects, plan: ps }, { objects: a.doc.objects, plan: pa });
   // Contract rev 2186: a column buried under a fill of its thread drawn before it and sewn after it is a red too.
   const under = buried(src.objects, { objects: a.doc.objects, plan: pa });
-  const reds = [...lost.filter((x) => x.missing).map((x) => x.name), ...under.filter((x) => x.red).map((x) => `${x.name} (sepolta)`)];
+  // board B82: and an object sewn under another colour that was drawn under it
+  const other = buriedByColour(src.objects, { objects: a.doc.objects, plan: pa });
+  const reds = [...lost.filter((x) => x.missing).map((x) => x.name), ...[...under, ...other].filter((x) => x.red).map((x) => `${x.name} (sepolta)`)];
   const verdict = neverWorse(before, after, reds);
   const netMs = Date.now() - t0;
   // rev 2209 (with module 0): the last progress of strada A, always, at the end of «check» (0 signals «apply»)

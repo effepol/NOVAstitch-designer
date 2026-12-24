@@ -22,11 +22,13 @@ import { install as installCreator } from "../variety-creator/install";
 import { APPLY_COMMAND } from "../variety-creator/apply";
 import { carvingEntries, entriesFor, SET_COMMAND } from "../varieties/entries";
 import { installVarieties } from "../varieties/install";
-import { baseVarieties, setVarietyList } from "../varieties/varieties";
+import { reloadVarieties, setSources } from "../varieties/load";
+import { baseVarieties, setVarietyList, varietyById } from "../varieties/varieties";
 import { VarietyChoice } from "./Choice";
 import { baseFamily, FAMILIES, familyOf } from "./families";
-import { choose, familiesIn, inUse, itemsFor, onShelf, search, tried } from "./items";
-import { keptNow, QUICK, quick, readKept, toggleStar, used } from "./kept";
+import { choose, familiesIn, inUse, itemsFor, offered, onShelf, search, tried } from "./items";
+import { WARNINGS, warningOf } from "./warnings";
+import { filesNow, keptNow, QUICK, quick, readKept, toggleStar, used } from "./kept";
 import { pictureKey } from "./pictures";
 import { createPreview } from "./preview";
 import it from "./it.json";
@@ -57,19 +59,20 @@ async function run() {
   await followMine();
   const folder = await presetFolder();
   await folder.installAll([
-    { preset: variety(1, "Squame", { type: "fill", offsetPattern: [0, 0.25, 0.5] }, { names: { en: "Scales" }, family: "animal" }) },
+    { preset: variety(1, "Vèntaglio", { type: "fill", offsetPattern: [0, 0.25, 0.5] }, { names: { en: "Fans" }, family: "animal" }) },
     { preset: variety(2, "Senza famiglia", { type: "fill", offsetPattern: [0, 0.1] }, { family: "com.example.boh" }) },
-    { preset: variety(3, "Treccia", { type: "satin", splitOffsetPattern: [0, 0.4] }, { family: "weave" }) },
+    { preset: variety(3, "Intreccio", { type: "satin", splitOffsetPattern: [0, 0.4] }, { family: "weave" }) },
   ]);
   check(myPresets("variety").length === 3, "three presets of the person's");
 
   // ---- what is offered
   const items = (o: DesignObject) => itemsFor(o, "it");
+  const mine = (o: DesignObject) => items(o).filter((i) => i.mine);
   const tat = object("t", fill());
   const sat = object("s", defaultStitch("satin"));
   const expected = [...entriesFor("tatami", "it"), ...carvingEntries()].map((e) => e.id);
   check(items(tat).slice(0, expected.length).map((i) => i.key).join() === expected.join() && items(tat).length === expected.length + 2, "a fill: all the old list had, then the person's presets");
-  check(items(sat).length === entriesFor("satin", "it").length + 1 && items(sat).some((i) => i.name === "Treccia") && !items(sat).some((i) => i.name === "Squame"), "a column: only those of the satin");
+  check(items(sat).length === entriesFor("satin", "it").length + 1 && items(sat).some((i) => i.name === "Intreccio") && !items(sat).some((i) => i.name === "Vèntaglio"), "a column: only those of the satin");
   check(itemsFor(object("r", { ...defaultStitch("satin"), foam: true }), "it").length === 0, "none on foam");
   check(new Set(items(tat).map((i) => i.name)).size === items(tat).length, "no two with the same name: a carving says it is one");
 
@@ -107,12 +110,25 @@ async function run() {
   check(listVarieties.every((v) => familyOf(v.preset.family)) && baseFamily("mattoni") === "geometric" && baseFamily("carve:waves") === "lines" && baseFamily("normale") === "plain" && baseFamily("vecchia") === null, "read from the program's own presets, in their field");
   check(JSON.stringify(FAMILIES) === JSON.stringify([...(JSON.parse(readFileSync("../schema/nsd.schema.json", "utf8")).$defs.Preset.properties.family.description as string).split("Known values:")[1].split(". ")[0].matchAll(/"(\w+)"/g)].map((m) => m[1])), "the families are those of the standard, in its order");
   check(familyOf("com.example.boh") === null && familyOf(3) === null, "a family not known is none");
-  check(names(onShelf(items(tat), "animal", [])) === "Squame" && onShelf(items(tat), "all", []).some((i) => i.name === "Senza famiglia") && names(onShelf(items(tat), "mine", [])) === "Età,Senza famiglia,Squame", "a shelf: its own; without a family only among all");
-  check(names(onShelf(items(tat), "stone", [])) === "Età", "an old .json file of the person too, by the family it says");
-  check(!familiesIn(items(tat)).includes("metal") && familiesIn(items(sat)).join() === "plain,weave", "a family with nothing in it is not shown");
-  check(names(search(items(tat), " SQUÀM ")) === "Squame" && names(search(items(tat), "scales")) === "Squame" && names(search(items(tat), "eta")) === "Età" && search(items(tat), "").length === items(tat).length && search(items(tat), "squame zebra").length === 0, "the search: capitals, accents, the other language");
+  check(names(onShelf(mine(tat), "animal", [])) === "Vèntaglio" && onShelf(items(tat), "animal", []).length === 8 && onShelf(items(tat), "all", []).some((i) => i.name === "Senza famiglia") && names(onShelf(items(tat), "mine", [])) === "Età,Senza famiglia,Vèntaglio", "a shelf: its own; without a family only among all");
+  check(names(onShelf(mine(tat), "stone", [])) === "Età", "an old .json file of the person too, by the family it says");
+  check(familiesIn(mine(tat)).join() === "animal,stone" && familiesIn(mine(sat)).join() === "weave" && familiesIn(items(tat)).join() === FAMILIES.join(), "a family with nothing in it is not shown");
+  check(names(search(items(tat), " VENTÀGL ")) === "Vèntaglio" && names(search(items(tat), "fans")) === "Vèntaglio" && names(search(mine(tat), "eta")) === "Età" && search(items(tat), "").length === items(tat).length && search(items(tat), "ventaglio zebra").length === 0, "the search: capitals, accents, the other language");
+  check(names(search(mine(tat), "animali")) === "Vèntaglio" && names(search(mine(tat), "SKINS")) === "Vèntaglio" && names(search(items(tat), "pelli venta")) === "Vèntaglio" && search(items(tat), "animali").length === 8, "and the family's name, in both languages, with the name");
+  check(search(onShelf(items(tat), "stone", []), "ventaglio").length === 0, "in a family it looks only there");
   const p = variety(9, "A", { type: "fill", offsetPattern: [0, 0.5] });
   check(contentKey(p) === contentKey({ ...p, family: "plain" } as Preset) && checkPreset({ ...p, family: "plain" }).length === 0 && (await folder.list("variety")).some((x) => x.family === "animal"), "the family does not change which variety it is, no warning, and it is kept in the file");
+
+  // ---- warnings, and the one no longer offered
+  const ends = new Set(listVarieties.map((v) => v.end));
+  check(Object.keys(WARNINGS).length === 35 && Object.keys(WARNINGS).every((k) => ends.has(k)) && [it, en].every((c) => Object.values(WARNINGS).flat().every((w) => `q.w.warn.${w}` in c)), "35 warnings, each of a variety there is, in both languages");
+  check(items(tat).find((i) => i.key === "vette")?.warning === `${it["q.w.warn.short"]} ${it["q.w.warn.large"]}` && !items(tat).find((i) => i.key === "sabbia")?.warning && mine(tat).every((i) => !i.warning) && warningOf("toString") === null, "said for those that have one, two when there are two; never for the person's");
+  const tweed = object("w", fill(items(tat).find((i) => i.key === "tweed")!.data));
+  check(html(tweed).includes("data-q-warning") && !html(tat).includes("data-q-warning"), "and in the object's properties, while it has it");
+  const gone = (xs: { key: string }[]) => xs.some((i) => i.key === "multicolonna");
+  const old = object("m", fill({ maxStitchLength: 2, offsetPattern: [0, 0] }));
+  check(!gone(offered(items(tat), [])) && offered(items(tat), []).length === items(tat).length - 1 && gone(offered(items(tat), ["multicolonna"])), "Multicolonna is no longer offered, unless it is a favourite");
+  check(inUse(old, items(old))?.name === "Multicolonna" && gone(offered(items(old), [])) && html(old).includes(">Multicolonna<"), "a design that has it: its name, and its place in the window");
 
   // ---- favourites and last used
   check([null, "{", "[]", '{"starred":3,"last":{"tatami":[1,"a"]}}'].every((x) => Array.isArray(readKept(x).starred) && Array.isArray(readKept(x).last.satin)) && readKept('{"last":{"tatami":[1,"a"]}}').last.tatami.join() === "a", "damaged notes: read for what they are worth");
@@ -199,6 +215,23 @@ async function run() {
   check(asked.length === 9, "and the next one is tried");
 
   setLanguage("en");
+  check([it, en].every((c) => c["q.w.none.here"].includes(`“${c["q.w.all"]}”`)), "nothing found: the text names the button as it is written (B49)");
+  // the favourites follow the person's varieties (B46)
+  const file = (name: string, offsets: number[]) => JSON.stringify({ id: "sabbia", name: { it: name, en: name }, type: "tatami", values: { offsetPattern: offsets } });
+  const mineDir: Record<string, string> = { "a.json": file("Mia sabbia", [0, 0.3]), "b.json": file("Altra sabbia", [0, 0.4]) };
+  setSources({ list: async () => Object.keys(mineDir).map((name) => ({ name, isDirectory: false })), read: async (f) => mineDir[f.replace("varieta/", "")] });
+  for (const k of [...keptNow().starred]) toggleStar(k);
+  toggleStar("sabbia");
+  used("tatami", "sabbia");
+  await reloadVarieties();
+  check(filesNow()?.["b.json"] === "mia-sabbia-2" && keptNow().starred.join() === "mia-sabbia" && keptNow().last.tatami[0] === "mia-sabbia", "the star on the person's Sabbia goes with it, and the last used");
+  toggleStar("sabbia");
+  toggleStar("mia-sabbia-2");
+  delete mineDir["a.json"];
+  await reloadVarieties();
+  check(keptNow().starred.join() === "mia-sabbia,sabbia,mia-sabbia-2" && varietyById("mia-sabbia-2")?.name.it === "Altra sabbia" && !varietyById("mia-sabbia"), "only once: a star on the program's stays there; without the other file, the id is the same");
+  check(readKept(JSON.stringify(keptNow())).files?.["b.json"] === "mia-sabbia-2" && [3, [], { a: 1 }].every((files) => !Object.keys(readKept(JSON.stringify({ files })).files ?? {}).length), "the ids are kept between one start and the next, damaged ones are not read");
+  setSources(null);
   done("varieties window");
 }
 void run();

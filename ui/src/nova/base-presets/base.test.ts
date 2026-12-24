@@ -3,13 +3,14 @@
 // same hoops as the tables they replaced.
 
 import { check, done } from "../core/testkit";
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import Ajv2020 from "ajv/dist/2020";
 import { HOOP_GROUPS, HOOPS } from "../../lib/hoops";
 import { MACHINES } from "../../lib/machines";
 import { CAP_FRAMES, CAP_HOOPS } from "../hoops/capHoops";
 import { presetHoops } from "../hoops/hoops";
+import { contentKey } from "../preset-files/identity";
 import { readPresets } from "../preset-files/read";
 import { entriesFor } from "../varieties/Panel";
 import { baseCarvings, baseVarieties, setVarietyList } from "../varieties/varieties";
@@ -18,7 +19,7 @@ import vIt from "../varieties/it.json";
 import "../varieties/texts";
 import { setLanguage } from "../core/i18n";
 import type { Preset } from "../preset-files/types";
-import { BASE, BASE_ID, baseHoop, listVarieties } from "./base";
+import { BASE, BASE_ID, baseHoop, listVarieties, RETIRED } from "./base";
 
 const dir = path.resolve(process.cwd(), "src/nova/base-presets");
 const schemaDir = path.resolve(process.cwd(), "../schema");
@@ -52,7 +53,11 @@ async function run() {
   check(CAP_FRAMES.join() === "pr-cap,pr-widecap", `the cap frames: ${CAP_FRAMES.join()}`);
   check(CAP_HOOPS.join() === "Cap 130 × 60 mm,Brother PR Cap frame 13 × 6 cm,Brother PR Wide cap frame 36 × 6 cm (10-needle)", `the cap hoops: ${CAP_HOOPS.join()}`);
   const varieties = BASE.filter((p) => p.type === "variety");
-  check(varieties.length === 12 && varieties.filter((p) => p.data.carve !== undefined).length === 5, "7 varieties and 5 carvings");
+  check(varieties.length === 112 && varieties.filter((p) => p.data.carve !== undefined).length === 5 && varieties.filter((p) => p.data.type === "satin").length === 37, "107 varieties, 37 of them for the satin, and 5 carvings");
+  const seen = (what: (p: Preset) => string) => new Set(varieties.map(what)).size;
+  check(seen((p) => contentKey(p)) === 112 && seen((p) => `${p.data.type} ${p.name}`) === 112 && seen((p) => `${p.data.type} ${p.names?.en}`) === 112, "no two that sew the same, none with another's name in its list");
+  check(json(path.join(dir, "varieta.nsd")).license.spdx === "GPL-3.0-or-later", "the varieties have the program's licence, said once for the file");
+  check(varieties.every((p) => p.license?.spdx === "GPL-3.0-or-later") && [...RETIRED].every((id) => varieties.some((p) => p.id === `${BASE_ID}variety.${id}`)), "in the program each has it, so its copies too; those retired are still there");
   check(varieties.every((p) => p.data.carveSize === undefined), "a carving's size is not in the preset: the object keeps its own");
   // names: the program's from the catalogue, varieties and carvings alike; the person's from their file (rev 2365)
   const text = (c: Record<string, string>, p: Preset) => (p.data.carve === undefined ? c[`n.variety.${p.id.slice(`${BASE_ID}variety.`.length)}`] : c[`n.carve.${p.data.carve}`]);
@@ -63,9 +68,9 @@ async function run() {
   }
   setVarietyList([...baseVarieties().map((v) => ({ ...v, name: { it: "x", en: "x" } })), { id: "mia", name: { it: "La mia", en: "Mine" }, type: "satin", values: {}, user: true }]);
   setLanguage("en");
-  check(entriesFor("satin", "en").map((e) => e.name).join() === `${vEn["n.normal"]},Long-short,Mine`, "in the list: the program's name from the catalogue, the person's from their file");
+  check(entriesFor("satin", "en").map((e) => e.name).join() === [vEn["n.normal"], ...baseVarieties().filter((v) => v.type === "satin").map((v) => (vEn as Record<string, string>)[`n.variety.${v.id}`]), "Mine"].join(), "in the list: the program's name from the catalogue, the person's from their file");
   setLanguage("it");
-  check(entriesFor("satin", "it").map((e) => e.name).join() === `${vIt["n.normal"]},Lungo-corto,La mia`, "the same in Italian");
+  check(entriesFor("satin", "it").map((e) => e.name).join() === [vIt["n.normal"], ...baseVarieties().filter((v) => v.type === "satin").map((v) => (vIt as Record<string, string>)[`n.variety.${v.id}`]), "La mia"].join(), "the same in Italian");
   setVarietyList([]);
 
   // a stitch this program does not know: skipped and said, never a tatami
@@ -76,14 +81,16 @@ async function run() {
   console.warn = (m: string) => void said.push(m);
   const [vs, cs] = [baseVarieties([...strange, ...listVarieties]), baseCarvings([...strange, ...listVarieties])];
   const once = said.splice(0).length;
-  const clean = baseVarieties().length === 7 && baseCarvings().length === 5 && !said.length;
+  const clean = baseVarieties().length === 107 && baseCarvings().length === 5 && !said.length;
   console.warn = warn;
-  check(vs.length === 7 && cs.length === 5 && !vs.some((v) => strange.some((s) => s.end === v.id)), "a preset of another stitch is skipped, the rest is there");
+  check(vs.length === 107 && cs.length === 5 && !vs.some((v) => strange.some((s) => s.end === v.id)), "a preset of another stitch is skipped, the rest is there");
   check(once === 2 * strange.length && clean, `each is said (${once} warnings), and nothing for the program's own`);
 
-  // the engine's tests still read the JSON files: until they move, the two say the same
+  // the engine's tests still read the JSON files of the first seven: until they move, the two say the same
   const lib = path.resolve(process.cwd(), "src/nova/varieties/library");
-  for (const v of baseVarieties()) check(JSON.stringify(json(path.join(lib, `${v.id}.json`))) === JSON.stringify(v), `library/${v.id}.json, read by the engine's tests, says the same`);
+  const inLib = baseVarieties().filter((v) => existsSync(path.join(lib, `${v.id}.json`)));
+  check(inLib.length === 7 && readdirSync(lib).filter((f) => f.endsWith(".json")).length === 7, "seven files there, all of the program's");
+  for (const v of inLib) check(JSON.stringify(json(path.join(lib, `${v.id}.json`))) === JSON.stringify(v), `library/${v.id}.json, read by the engine's tests, says the same`);
   let error = "";
   try {
     baseHoop("nope");

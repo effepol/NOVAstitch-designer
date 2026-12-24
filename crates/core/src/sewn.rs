@@ -29,7 +29,7 @@ pub struct Sewn {
 
 const CELL: f64 = 2.0;
 
-fn is_passage(id: &str) -> bool {
+pub(crate) fn is_passage(id: &str) -> bool {
     id.rsplit_once("-rp").is_some_and(|(_, n)| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
 }
 
@@ -101,12 +101,51 @@ pub const JOIN_STITCH: f64 = 2.5;
 /// Read by the optimizer's judge too, through `Engine::join_points`: the only place it is written.
 pub const ONE_STITCH: f64 = 5.0;
 
-/// The needle points between the ends of a way from `a` to `b`, sewn straight; `on_shape`: whether a point is on the design's shape.
-pub fn between(a: Point, b: Point, mut on_shape: impl FnMut(Point) -> bool) -> Vec<Point> {
+/// The needle points between the ends of a way from `a` to `b`, sewn straight in stitches of `step` mm at most (`JOIN_STITCH`
+/// between two objects, the passage's own length inside a passage); `on_shape`: whether a point is on the design's shape.
+pub fn between(a: Point, b: Point, step: f64, mut on_shape: impl FnMut(Point) -> bool) -> Vec<Point> {
     let len = a.dist(b);
-    let n = (len / JOIN_STITCH).ceil().max(1.0) as usize;
+    let n = (len / step.max(0.1)).ceil().max(1.0) as usize;
     let points: Vec<Point> = (1..n).map(|k| a + (b - a) * (k as f64 / n as f64)).collect();
     if len <= ONE_STITCH && points.iter().any(|q| !on_shape(*q)) { Vec::new() } else { points }
+}
+
+/// The run of a passage the optimizer wrote (`-rpN`), with one stitch on each straight stretch between two of its nodes
+/// where `between` says so (contract rev 2469, with r). The nodes stay. `None`: nothing to change, or not a plain running
+/// stitch on its own path (one in the holes of a line keeps them; bean, repeats and patterns as they are).
+pub fn passage(o: &Object, run: &Run, mut on_shape: impl FnMut(Point) -> bool) -> Option<Run> {
+    let StitchParams::Running(p) = &o.stitch else { return None };
+    let plain = p.repeats <= 1 && p.bean_repeats == 0 && p.bean_pattern.is_empty() && p.length_pattern.is_empty() && p.random_length == 0.0;
+    let line = p.ripple.is_none() && p.stem.is_none() && p.motif.is_none() && p.zigzag.is_none() && p.cutwork_needle == 0;
+    if !is_passage(&o.id) || o.along.is_some() || !plain || !line || o.paths.len() != 1 || run.len() < 3 {
+        return None;
+    }
+    let path = &o.paths[0];
+    let mut nodes: Vec<Point> = path.nodes.iter().map(|n| n.point()).collect();
+    if path.closed {
+        nodes.push(nodes[0]);
+    }
+    let same = |a: Point, b: Point| a.dist(b) < 1e-3;
+    let node = |q: Point| nodes.iter().any(|n| same(*n, q));
+    let mut out: Run = Vec::with_capacity(run.len());
+    let mut k = 0;
+    while k < run.len() {
+        out.push(run[k]);
+        // the next needle point on a node, with the points of one straight stretch before it
+        let a = run[k].0;
+        let next = (k + 1..run.len()).find(|&j| node(run[j].0));
+        if let Some(j) = next.filter(|&j| j > k + 1 && node(a)) {
+            let b = run[j].0;
+            let stretch = nodes.windows(2).any(|w| (same(w[0], a) && same(w[1], b)) || (same(w[0], b) && same(w[1], a)));
+            let straight = run[k + 1..j].iter().all(|q| q.1 == 0 && seg_dist(q.0, a, b) < 1e-3);
+            if stretch && straight && between(a, b, p.length, &mut on_shape).is_empty() {
+                k = j;
+                continue;
+            }
+        }
+        k += 1;
+    }
+    (out.len() < run.len()).then_some(out)
 }
 
 #[cfg(test)]
@@ -116,7 +155,7 @@ mod tests {
 
     #[test]
     fn a_way_is_one_stitch_only_where_a_needle_point_falls_on_bare_fabric() {
-        let way = |len: f64, bare: bool| between(pt(0.0, 0.0), pt(len, 0.0), |_| !bare).len();
+        let way = |len: f64, bare: bool| between(pt(0.0, 0.0), pt(len, 0.0), JOIN_STITCH, |_| !bare).len();
         // (up to 2.5 mm one stitch, as before; then two; over 5 mm as before even on bare fabric)
         assert_eq!([2.0, 2.6, 4.0, 5.0, 5.1, 8.0].map(|l| way(l, true)), [0, 0, 0, 0, 2, 3]);
         assert_eq!([2.0, 2.6, 4.0, 5.0, 5.1, 8.0].map(|l| way(l, false)), [0, 1, 1, 1, 2, 3]);

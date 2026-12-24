@@ -18,14 +18,14 @@ import type { StitchDocument } from "../../types";
 import { emptyDoc, useStore } from "../../store";
 import { satin } from "../font-creator/fontkit";
 import { replaceAction } from "../core/actionReplacement";
-import { StitchEngine } from "../../wasm/pkg/filum_wasm";
-import { stradaAAnswer, type StradaAEngine } from "./stradaAEngine";
+import { optimizerEngine } from "./optimizerEngine";
+import { stradaAAnswer } from "./stradaAEngine";
 import { install } from "./install";
 import { neverWorse } from "./maiPeggio";
 import { setTechReportOpener, type NovaTechReport } from "../core/techReport";
 import { PROGRAM_SEARCH } from "./params";
 
-const eng = new StitchEngine() as unknown as StradaAEngine;
+const eng = optimizerEngine();
 let fail = false;
 // alters the worker's answer (a.6, a.7)
 let tamper: ((a: ReturnType<typeof stradaAAnswer>) => ReturnType<typeof stradaAAnswer>) | null = null;

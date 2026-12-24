@@ -101,6 +101,59 @@ fn loop_from(pts: &[Point], s: Point, e: Option<Point>) -> Vec<Point> {
 
 /// NOVAstitch («b parte 4»): how near an end of a line S or E counts as on that end, mm.
 const LINE_AT_END: f64 = 1.0;
+
+/// NOVAstitch (module 0, board B91): how far along an open line S or E is, for a line that may pass again
+/// over itself. Within `LINE_AT_END` of an end it is that end, whatever else passes there (of both ends:
+/// the nearer; the same distance: the first for S, the last for E). Elsewhere the nearest place; the same
+/// distance: the first passage for S, the last for E (`last`).
+fn line_place(pts: &[Point], cum: &[f64], p: Point, last: bool) -> f64 {
+    const SAME: f64 = 1e-6;
+    let (Some(a), Some(b), Some(&total)) = (pts.first(), pts.last(), cum.last()) else { return 0.0 };
+    let (da, db) = (p.dist(*a), p.dist(*b));
+    if da.min(db) <= LINE_AT_END {
+        let to_b = if (da - db).abs() <= SAME { last } else { db < da };
+        return if to_b { total } else { 0.0 };
+    }
+    if !last {
+        return crate::geom::project(pts, cum, p).0;
+    }
+    let mut best = (0.0, f64::INFINITY);
+    for i in 1..pts.len() {
+        let (s, d) = crate::geom::project(&pts[i - 1..=i], &cum[i - 1..=i], p);
+        if d <= best.1 + SAME {
+            best = (s, d.min(best.1));
+        }
+    }
+    best.0
+}
+
+/// NOVAstitch (module 0, board B91): how far along the line each of its holes is, in their order: from the
+/// hole before on, the first place of the line where the hole is. A hole looked for on the whole line would
+/// be found on another passage.
+fn places_of_holes(pts: &[Point], cum: &[f64], holes: &[Point]) -> Vec<f64> {
+    const ON: f64 = 1e-6;
+    let mut out = Vec::with_capacity(holes.len());
+    // the side of the line, and how far along the line, of the hole before
+    let (mut side, mut from) = (1usize, 0.0f64);
+    for h in holes {
+        let mut best = (side, from, f64::INFINITY);
+        for i in side..pts.len() {
+            let (s, d) = crate::geom::project(&pts[i - 1..=i], &cum[i - 1..=i], *h);
+            if s < from - ON {
+                continue;
+            }
+            if d < best.2 {
+                best = (i, s.max(from), d);
+            }
+            if d <= ON {
+                break;
+            }
+        }
+        (side, from) = (best.0, best.1);
+        out.push(from);
+    }
+    out
+}
 /// NOVAstitch («b parte 4»): the length of the straight stitches under a zig-zag line, mm.
 const LINE_UNDER: f64 = 2.5;
 
@@ -112,7 +165,7 @@ const LINE_UNDER: f64 = 2.5;
 /// (`holes`); `sew` makes the stitches of a stretch from its holes. `None`: S is not in
 /// the middle (the line is sewn as before).
 fn line_with_ends(pts: &[Point], s: Point, e: Option<Point>, holes: &dyn Fn(&[Point]) -> Vec<Point>, sew: &dyn Fn(&[Point], &[Point]) -> Vec<Point>) -> Option<Run> {
-    use crate::geom::{cumulative_lengths, project, substring};
+    use crate::geom::{cumulative_lengths, substring};
     use crate::plan::flags;
     let mut pts: Vec<Point> = pts.to_vec();
     pts.dedup_by(|b, a| a.dist(*b) < 1e-9);
@@ -124,11 +177,11 @@ fn line_with_ends(pts: &[Point], s: Point, e: Option<Point>, holes: &dyn Fn(&[Po
     if total < 2.0 * LINE_AT_END {
         return None;
     }
-    let sa = project(&pts, &cum, s).0;
+    let sa = line_place(&pts, &cum, s, false);
     if sa <= LINE_AT_END || sa >= total - LINE_AT_END {
         return None;
     }
-    let ea = e.map(|e| project(&pts, &cum, e).0);
+    let ea = e.map(|e| line_place(&pts, &cum, e, true));
     let e_at_end = ea.is_some_and(|a| a <= LINE_AT_END || a >= total - LINE_AT_END);
     let x_is_start = match ea {
         None => sa <= total - sa,
@@ -193,7 +246,7 @@ fn line_with_ends(pts: &[Point], s: Point, e: Option<Point>, holes: &dyn Fn(&[Po
 /// line's single stitches), one plain pass, to E: hidden in the line just sewn. The first stitch at S,
 /// the last at E. `None`: S not on an end, or E on the other end (the line is sewn as before).
 fn line_out_and_back(pts: &[Point], s: Point, e: Point, plain: &dyn Fn(&[Point]) -> Vec<Point>, finish: &dyn Fn(&[Point]) -> Vec<Point>) -> Option<Run> {
-    use crate::geom::{cumulative_lengths, project};
+    use crate::geom::cumulative_lengths;
     use crate::plan::flags;
     let mut pts: Vec<Point> = pts.to_vec();
     pts.dedup_by(|b, a| a.dist(*b) < 1e-9);
@@ -205,7 +258,7 @@ fn line_out_and_back(pts: &[Point], s: Point, e: Point, plain: &dyn Fn(&[Point])
     if total < 2.0 * LINE_AT_END {
         return None;
     }
-    let sa = project(&pts, &cum, s).0;
+    let sa = line_place(&pts, &cum, s, false);
     if sa > LINE_AT_END && sa < total - LINE_AT_END {
         return None;
     }
@@ -214,7 +267,8 @@ fn line_out_and_back(pts: &[Point], s: Point, e: Point, plain: &dyn Fn(&[Point])
         pts.reverse();
     }
     let cum = cumulative_lengths(&pts);
-    let ea = project(&pts, &cum, e).0;
+    // (the last passage in the way it is sewn: the shortest way back)
+    let ea = line_place(&pts, &cum, e, true);
     if ea >= total - LINE_AT_END {
         return None;
     }
@@ -231,7 +285,8 @@ fn line_out_and_back(pts: &[Point], s: Point, e: Point, plain: &dyn Fn(&[Point])
         put(&mut run, q, 0);
     }
     // 2. back in its holes to E, one plain pass
-    for q in holes.iter().rev().filter(|q| project(&pts, &cum, **q).0 > ea + 1e-6) {
+    let at = places_of_holes(&pts, &cum, &holes);
+    for (q, _) in holes.iter().zip(&at).rev().filter(|(_, at)| **at > ea + 1e-6) {
         put(&mut run, *q, flags::TRAVEL);
     }
     // 3. the last stitch at E
@@ -493,7 +548,7 @@ fn generate_plain(obj: &Object, fabric: &FabricProfile, near: Option<Point>) -> 
                     let us = obj.start.or_else(|| {
                         let ue = Point::from_arr(obj.end?);
                         let cum = crate::geom::cumulative_lengths(&pts);
-                        let (total, ea) = (*cum.last()?, crate::geom::project(&pts, &cum, ue).0);
+                        let (total, ea) = (*cum.last()?, line_place(&pts, &cum, ue, true));
                         if ea <= LINE_AT_END || ea >= total - LINE_AT_END {
                             return None;
                         }
@@ -748,6 +803,128 @@ mod tests {
         let st = StitchParams::Running(RunningParams::default());
         let (a, b) = first_last(&generate(&obj(line, st, Some([0.0, 0.0]), Some([20.0, 0.0])), &f));
         assert!(a.dist(pt(0.0, 0.0)) < 1e-9 && b.dist(pt(20.0, 0.0)) < 1e-9);
+    }
+
+    /// The length sewn and the longest stitch of a line's runs, with its first and last point.
+    fn sewn(runs: &[Run]) -> (f64, f64, Point, Point) {
+        let q: Vec<Point> = runs.iter().flatten().map(|x| x.0).collect();
+        let d: Vec<f64> = q.windows(2).map(|w| w[0].dist(w[1])).collect();
+        (d.iter().sum(), d.iter().cloned().fold(0.0, f64::max), q[0], *q.last().unwrap())
+    }
+
+    // NOVAstitch (module 0, board B91): a line that passes again over its own end, with S or E on that end.
+    // The end counts as the end, not as the earlier passage over it (87.8 and 90 mm sewn instead of 50, with
+    // a stitch of 10.3 mm; S alone 60; triple 190 instead of 150)
+    #[test]
+    fn a_line_over_its_own_end_with_s_or_e_there_is_sewn_once() {
+        let f = Fabric::Cotton.profile();
+        let a = [pt(100.0, 100.0), pt(90.0, 100.0), pt(90.0, 110.0), pt(100.0, 110.0), pt(100.0, 100.0), pt(90.0, 100.0)];
+        let b = [pt(100.0, 100.0), pt(80.0, 100.0), pt(80.0, 110.0), pt(90.0, 110.0), pt(90.0, 100.0)];
+        // a ring drawn as an open line: its two ends are one point
+        let ring = [pt(0.0, 0.0), pt(10.0, 0.0), pt(10.0, 10.0), pt(0.0, 10.0), pt(0.0, 0.0)];
+        let on = Some([90.0, 100.0]);
+        let o = Some([0.0, 0.0]);
+        // (line, S, E, repeats, bean repeats, length, first, last)
+        type Case<'a> = (&'a str, &'a [Point], Option<[f64; 2]>, Option<[f64; 2]>, u32, u32, f64, [f64; 2], [f64; 2]);
+        let cases: Vec<Case> = vec![
+            ("A, E", &a, None, on, 1, 0, 50.0, [100.0, 100.0], [90.0, 100.0]),
+            ("A, S and E", &a, Some([100.0, 100.0]), on, 1, 0, 50.0, [100.0, 100.0], [90.0, 100.0]),
+            ("B, E", &b, None, on, 1, 0, 50.0, [100.0, 100.0], [90.0, 100.0]),
+            ("B, S", &b, on, None, 1, 0, 50.0, [90.0, 100.0], [100.0, 100.0]),
+            ("B, S and E", &b, on, Some([100.0, 100.0]), 1, 0, 50.0, [90.0, 100.0], [100.0, 100.0]),
+            ("B triple, E", &b, None, on, 1, 2, 150.0, [100.0, 100.0], [90.0, 100.0]),
+            ("B three times, E", &b, None, on, 3, 0, 150.0, [100.0, 100.0], [90.0, 100.0]),
+            ("ring, S", &ring, o, None, 1, 0, 40.0, [0.0, 0.0], [0.0, 0.0]),
+            ("ring, E", &ring, None, o, 1, 0, 40.0, [0.0, 0.0], [0.0, 0.0]),
+            ("ring, S and E", &ring, o, o, 1, 0, 40.0, [0.0, 0.0], [0.0, 0.0]),
+        ];
+        let mut bad: Vec<String> = Vec::new();
+        for (name, line, s, e, repeats, bean_repeats, want, first, last) in cases {
+            let st = StitchParams::Running(RunningParams { repeats, bean_repeats, ..RunningParams::default() });
+            let (len, max, p, q) = sewn(&generate(&obj(vec![SubPath::polyline(line, false)], st, s, e), &f));
+            if (len - want).abs() > 0.1 || max > 2.6 || p.dist(Point::from_arr(first)) > 1e-6 || q.dist(Point::from_arr(last)) > 1e-6 {
+                bad.push(format!("{name}: {len:.1} mm instead of {want}, longest {max:.1}, {p:?} → {q:?}"));
+            }
+        }
+        assert!(bad.is_empty(), "{}", bad.join("\n"));
+        // a zigzag with S there: from S, nothing sewn under it first
+        let st = StitchParams::Running(RunningParams { zigzag: Some(ZigzagParams::default()), ..RunningParams::default() });
+        let runs = generate(&obj(vec![SubPath::polyline(&b, false)], st, on, None), &f);
+        assert!(runs.iter().flatten().all(|q| q.1 & crate::plan::flags::TRAVEL == 0), "zigzag: stitches under the line");
+    }
+
+    // NOVAstitch (module 0, board B91): wanted ways back stay, and their holes are taken in their order along
+    // the line, on the stretch sewn twice too (each hole was looked for again on the line: the wrong passage)
+    #[test]
+    fn the_way_back_over_a_stretch_sewn_twice_keeps_its_order() {
+        let f = Fabric::Cotton.profile();
+        let st = || StitchParams::Running(RunningParams::default());
+        let a = [pt(100.0, 100.0), pt(90.0, 100.0), pt(90.0, 110.0), pt(100.0, 110.0), pt(100.0, 100.0), pt(90.0, 100.0)];
+        let b = [pt(100.0, 100.0), pt(80.0, 100.0), pt(80.0, 110.0), pt(90.0, 110.0), pt(90.0, 100.0)];
+        let mut bad: Vec<String> = Vec::new();
+        for (name, line, s, e, want) in [
+            // S and E on one end: the whole line, out and back
+            ("B, S and E on the first end", &b[..], Some([100.0, 100.0]), [100.0, 100.0], 100.0),
+            // E on the corner after the stretch sewn twice, 20 mm along: 50 out, 30 back
+            ("A, E on a corner", &a[..], Some([100.0, 100.0]), [90.0, 110.0], 80.0),
+            // E in the middle of the stretch sewn twice, 5 and 45 mm along: the last passage, 5 mm back
+            ("A, E on the stretch sewn twice", &a[..], Some([100.0, 100.0]), [95.0, 100.0], 55.0),
+            ("A, E alone on it", &a[..], None, [95.0, 100.0], 55.0),
+        ] {
+            let (len, max, _, q) = sewn(&generate(&obj(vec![SubPath::polyline(line, false)], st(), s, Some(e)), &f));
+            if (len - want).abs() > 0.1 || max > 2.6 || q.dist(Point::from_arr(e)) > 1e-6 {
+                bad.push(format!("{name}: {len:.1} mm instead of {want}, longest {max:.1}, ends {q:?}"));
+            }
+        }
+        assert!(bad.is_empty(), "{}", bad.join("\n"));
+    }
+
+    // NOVAstitch (module 0, board B92): a satin column that ends on its own middle, with S or E on that head:
+    // the head counts as the head, not as the middle passing there (57 mm more, 25 stitches under the column)
+    #[test]
+    fn a_satin_over_its_own_head_with_s_or_e_there_is_sewn_from_head_to_head() {
+        let f = Fabric::Cotton.profile();
+        let arc = |cx: f64, cy: f64, r: f64, from: f64, n: usize| -> Vec<Point> {
+            (1..=n).map(|k| { let a = (from + k as f64 * 5.0).to_radians(); pt(cx + r * a.cos(), cy + r * a.sin()) }).collect()
+        };
+        // along the axis, round to the right, back above, round to the left, down on the middle of the start
+        let mut c: Vec<Point> = (0..=20).map(|k| pt(k as f64, 0.0)).collect();
+        c.extend(arc(20.0, 5.0, 5.0, -90.0, 36));
+        c.extend((1..=10).map(|k| pt(20.0 - k as f64, 10.0)));
+        c.extend(arc(10.0, 5.0, 5.0, 90.0, 35));
+        c.extend((0..=2).map(|k| pt(10.0 + k as f64 * 0.5, 0.0)));
+        let n = c.len();
+        let rail = |side: f64| -> Vec<Point> {
+            (0..n).map(|i| { let d = (c[(i + 1).min(n - 1)] - c[i.saturating_sub(1)]).unit(); pt(c[i].x - d.y * 1.5 * side, c[i].y + d.x * 1.5 * side) }).collect()
+        };
+        let paths = vec![SubPath::polyline(&rail(1.0), false), SubPath::polyline(&rail(-1.0), false)];
+        let (a, b) = (Some([0.0, 0.0]), Some([11.0, 0.0]));
+        let mut bad: Vec<String> = Vec::new();
+        for method in [SatinMethod::Satin, SatinMethod::EStitch] {
+            let st = StitchParams::Satin(SatinParams { method, ..SatinParams::default() });
+            let (plain, _, _, _) = sewn(&generate(&obj(paths.clone(), st.clone(), None, None), &f));
+            for (name, s, e) in [("E on the last head", None, b), ("S on the last head", b, None), ("S first, E last", a, b), ("S last, E first", b, a)] {
+                let runs = generate(&obj(paths.clone(), st.clone(), s, e), &f);
+                let under = runs.iter().flatten().filter(|q| q.1 & crate::plan::flags::TRAVEL != 0).count();
+                let (len, max, p, q) = sewn(&runs);
+                let at = |x: Option<[f64; 2]>, y: Point| x.is_none_or(|x| Point::from_arr(x).dist(y) < 1.6);
+                if under > 1 || (len - plain).abs() > 5.0 || max > 7.5 || !at(s, p) || !at(e, q) {
+                    bad.push(format!("{method:?} {name}: {len:.0} mm (without {plain:.0}), {under} under, longest {max:.1}, {p:?} → {q:?}"));
+                }
+            }
+        }
+        // a bisatin on one of the two heads: back to it, nothing under the column first
+        let st = StitchParams::Satin(SatinParams { bisatin: true, ..SatinParams::default() });
+        for (name, s, e) in [("E on the last head", None, b), ("S on the last head", b, None), ("S and E on the last head", b, b)] {
+            let runs = generate(&obj(paths.clone(), st.clone(), s, e), &f);
+            let under = runs.iter().flatten().filter(|q| q.1 & crate::plan::flags::TRAVEL != 0).count();
+            let (len, max, p, q) = sewn(&runs);
+            let near = |y: Point| y.dist(pt(11.0, 0.0)) < 1.6;
+            if under > 2 || max > 4.5 || !near(p) || !near(q) {
+                bad.push(format!("bisatin {name}: {len:.0} mm, {under} under, longest {max:.1}, {p:?} → {q:?}"));
+            }
+        }
+        assert!(bad.is_empty(), "{}", bad.join("\n"));
     }
 
     // NOVAstitch (module 0, contract rev 2299): a motif stays on the side of the line it was drawn on,

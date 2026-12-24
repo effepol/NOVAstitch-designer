@@ -10,7 +10,8 @@
 import { check, done } from "../core/testkit";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { initSync, StitchEngine } from "../../wasm/pkg/filum_wasm";
+import { initSync } from "../../wasm/pkg/filum_wasm";
+import { optimizerEngine } from "../optimizer/optimizerEngine";
 import { emptyDoc } from "../../store";
 import type { DesignObject, StitchDocument } from "../../types";
 import { readProject } from "../format/read";
@@ -24,7 +25,7 @@ import lettere from "./fratello-lettere.json";
 import "./texts";
 
 initSync({ module: readFileSync(path.join(process.cwd(), "src", "wasm", "pkg", "filum_wasm_bg.wasm")) });
-const engine = new StitchEngine();
+const engine = optimizerEngine();
 
 // --- the clocks and the engine's calls counted -----------------------------------------------------------------
 const realNow = Date.now;
@@ -42,7 +43,7 @@ const slow = <T>(f: () => T): T => {
 const counted = () => {
   let n = 0;
   const e: Record<string, unknown> = {};
-  for (const k of Object.getOwnPropertyNames(Object.getPrototypeOf(engine))) {
+  for (const k of [...Object.getOwnPropertyNames(Object.getPrototypeOf(engine)), "visitStarts"]) {
     const f = (engine as unknown as Record<string, unknown>)[k];
     if (typeof f === "function" && k !== "constructor") e[k] = (...a: unknown[]) => (n++, (f as (...x: unknown[]) => unknown).apply(engine, a));
   }

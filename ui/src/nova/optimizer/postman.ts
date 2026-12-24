@@ -340,6 +340,8 @@ export interface RouteItem {
   exit?: Vec2;
   /** Rev 2193–2194 (case 20): a way along a line of the same thread, sewn by the engine in that line's holes (Object.along). */
   along?: { line: string; from: Vec2; to: Vec2 };
+  /** Rev 2443: the first piece of a column sewn whole between two trims: the rail point it begins at. */
+  whole?: Vec2;
   /** Rev 2166–2168: a 3D piece («line») that ends at the head it was entered from: the sparse satin back over it to
    *  the other head follows it (a copy «-rzN», span.sparse). */
   back?: boolean;
@@ -363,6 +365,8 @@ export interface Visit {
   items: number[];
   /** Where the visit ends: on the rail facing the passage after it (the passage starts there). */
   exit?: Vec2;
+  /** Rev 2443: the column sewn whole, by itself between two trims, from this rail point. */
+  whole?: Vec2;
 }
 
 /**
@@ -473,6 +477,7 @@ export function translate(doc: StitchDocument, R: Route, centres: Centres = cent
     loop: boolean;
     us: [number, number][];
     items: number[];
+    whole?: Vec2;
   } | null = null;
   const close = () => {
     if (!open) return;
@@ -517,6 +522,7 @@ export function translate(doc: StitchDocument, R: Route, centres: Centres = cent
         from: inside(cuts[j - 1] - w, j - 1, 0),
         to: inside(cuts[j] - w, j, cuts.length - 1),
         items: j === 1 ? items : [],
+        ...(open0.whole && cuts.length === 2 ? { whole: open0.whole } : {}),
       });
     }
     pos = centreAt(c, to);
@@ -544,7 +550,7 @@ export function translate(doc: StitchDocument, R: Route, centres: Centres = cent
       const start = ring ? l[l.length - 1] : l[0];
       gapTo(start);
       steps.push({ type: "line", k, start, items: [i] });
-      const nd = doc.objects[k].paths[0].nodes;
+      const ps = doc.objects[k].paths, nd = [ps[0].nodes[0], ps[ps.length - 1].nodes[ps[ps.length - 1].nodes.length - 1]];
       pos = ring ? start : d(start, nd[0].p as Vec2) <= d(start, nd[nd.length - 1].p as Vec2) ? (nd[nd.length - 1].p as Vec2) : (nd[0].p as Vec2);
       return;
     }
@@ -590,7 +596,7 @@ export function translate(doc: StitchDocument, R: Route, centres: Centres = cent
         open.items.push(i);
       } else {
         close();
-        open = { k: f.k, c: f.c, loop, us: [[u0, u1]], items: [i] };
+        open = { k: f.k, c: f.c, loop, us: [[u0, u1]], items: [i], ...(it.whole ? { whole: it.whole } : {}) };
       }
       return;
     }
@@ -956,18 +962,31 @@ function objectsOf<T extends DesignObject>(
         prev = s;
         continue;
       }
+      const turned = (l: typeof o.paths[number]["nodes"]) => [...l].reverse().map((n) => ({ p: n.p, ...(n.o ? { i: n.o } : {}), ...(n.i ? { o: n.i } : {}) }));
+      if (o.paths.length > 1) {
+        // rev 2443: a line of several paths, whole: turned, its paths from the last to the first, each turned
+        const ends = (ps: typeof o.paths) => [ps[0].nodes[0].p, ps[ps.length - 1].nodes[ps[ps.length - 1].nodes.length - 1].p] as [Vec2, Vec2];
+        const [a, b] = ends(o.paths), paths = d(b, s.start) < d(a, s.start) ? [...o.paths].reverse().map((q) => ({ ...q, nodes: turned(q.nodes) })) : o.paths;
+        const [S0, E0] = ends(paths);
+        out.push({ ...o, paths, start: S0, end: E0, link: "join", ...(cut ? { ties: o.ties === "end" || o.ties === "both" ? "both" : "start" } : {}) });
+        cut = false;
+        userCutOpen = false;
+        if (userCut(s)) (endsThread(), (cut = true), (userCutOpen = true));
+        prev = s;
+        continue;
+      }
       const path = o.paths[0];
       let nodes = path.nodes;
       // PR 4: a manual line: its nodes, turned when it is sewn from its last; no S and E (the engine sews it node by node)
       const manual = (o.stitch.type as string) === "manual";
       if (manual) {
-        if (d(nodes[nodes.length - 1].p as Vec2, s.start) < d(nodes[0].p as Vec2, s.start)) nodes = [...nodes].reverse().map((n) => ({ p: n.p, ...(n.o ? { i: n.o } : {}), ...(n.i ? { o: n.i } : {}) }));
+        if (d(nodes[nodes.length - 1].p as Vec2, s.start) < d(nodes[0].p as Vec2, s.start)) nodes = turned(nodes);
       } else if (path.closed) {
         let at = 0;
         nodes.forEach((n, j) => { if (d(n.p as Vec2, s.start) < d(nodes[at].p as Vec2, s.start)) at = j; });
         nodes = [...nodes.slice(at), ...nodes.slice(0, at)];
       } else if (d(nodes[nodes.length - 1].p as Vec2, s.start) < d(nodes[0].p as Vec2, s.start)) {
-        nodes = [...nodes].reverse().map((n) => ({ p: n.p, ...(n.o ? { i: n.o } : {}), ...(n.i ? { o: n.i } : {}) }));
+        nodes = turned(nodes);
       }
       // rev 2078: the user's S and E of a line in the route give way to where the route sews it from and to: given to
       // the engine, which else starts a closed line where it is nearest to the needle (after a colour change or a trim)
@@ -1030,7 +1049,10 @@ function objectsOf<T extends DesignObject>(
       // rev 2047 (Signor Poletti, 0's measure of assemble.rs:471): the user's trim, stop and forced tie only on the column's
       // LAST visit (the engine applies them there alone, and reading them on the others misplaces their ends)
       const last = lastOf.get(s.k) === s;
-      out.push({
+      // rev 2443: a column sewn whole between two trims, by itself, with its S on the rail the thread is nearest to (a visit
+      // begins on the rail its way gives, unless the thread arrives next to it)
+      if (s.whole && last && t.steps.every((x) => x === s || x.type !== "visit" || x.k !== s.k)) out.push({ ...o, start: s.whole, end: undefined, link: "join" });
+      else out.push({
         ...visit(o, s, centres(o)!),
         id: `${o.id}-v${++nv}`,
         link: "join",
@@ -1090,11 +1112,29 @@ function objectsOf<T extends DesignObject>(
   // passage is sewn in stitches of its own length and a link «join» in stitches of 2.5 mm (assemble.rs JOIN_STITCH),
   // with a needle point in the middle of nothing (rettangoli: 2.53 mm in two of 1.26)
   const same = (p: Vec2 | undefined, q: Vec2) => !!p && d(p, q) < 1e-6;
+  /** The point of a fill's border nearest to q. */
+  const onBorder = (o: DesignObject, q: Vec2): Vec2 => {
+    let best = q, bd = Infinity;
+    for (const sp of o.paths) {
+      const l = flattenSubPath(sp, FLAT.fill);
+      for (let k = 0; k < l.length; k++) {
+        const u = l[k], v = l[(k + 1) % l.length], dx = v[0] - u[0], dy = v[1] - u[1], l2 = dx * dx + dy * dy, t = l2 ? Math.max(0, Math.min(1, ((q[0] - u[0]) * dx + (q[1] - u[1]) * dy) / l2)) : 0;
+        const x: Vec2 = [u[0] + dx * t, u[1] + dy * t], dd = d(q, x);
+        if (dd < bd) (bd = dd), (best = x);
+      }
+    }
+    return best;
+  };
   for (let i = out.length - 2; i >= 1; i--) {
     const a = out[i - 1], w = out[i], b = out[i + 1];
     if (!isPass(w) || w.along || w.ties !== "none" || a.stitch.type !== "fill" || b.stitch.type !== "fill") continue;
-    const n = w.paths[0].nodes.map((x) => x.p as Vec2);
-    if (n.length === 2 && d(n[0], n[1]) <= machineOf(doc).sewThrough + 1e-9 && same(a.end as Vec2 | undefined, n[0]) && same(b.start as Vec2 | undefined, n[1])) { out[i - 1] = { ...a, link: undefined }; out.splice(i, 1); }
+    const n = w.paths[0].nodes.map((x) => x.p as Vec2), most = machineOf(doc).sewThrough + 1e-6;
+    if (n.length !== 2 || !same(a.end as Vec2 | undefined, n[0]) || !same(b.start as Vec2 | undefined, n[1])) continue;
+    // rev 2465 (board B67): the entries lie a little inside: where that alone makes the stitch too long, S and then E on the borders
+    let [e, st] = n as [Vec2, Vec2];
+    if (d(e, st) > most) st = onBorder(b as DesignObject, e);
+    if (d(e, st) > most) e = onBorder(a as DesignObject, st);
+    if (d(e, st) <= most) { out[i - 1] = { ...a, end: e, link: undefined }; out[i + 1] = { ...b, start: st }; out.splice(i, 1); }
   }
   for (let i = out.length - 2; i >= 0; i--) {
     const a = out[i], b = out[i + 1];

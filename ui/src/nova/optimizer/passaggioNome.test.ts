@@ -9,14 +9,14 @@ import { check, done } from "../core/testkit";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { emptyDoc } from "../../store";
 import { fillRect, satin } from "../font-creator/fontkit";
-import { StitchEngine } from "../../wasm/pkg/filum_wasm";
-import { optimizeDesignAWith, type StradaAEngine } from "./stradaAEngine";
+import { optimizerEngine } from "./optimizerEngine";
+import { optimizeDesignAWith } from "./stradaAEngine";
 import { groupRoute, visitObjects, type GroupVisit } from "./gruppo";
 import { getLanguage, setLanguage } from "../core/i18n";
 import { optimizeDesignAInWorker } from "./stradaAClient";
 import { PROGRAM_SEARCH } from "./params";
 
-const eng = new StitchEngine() as unknown as StradaAEngine;
+const eng = optimizerEngine();
 const RED = { id: "k1", name: "Rosso", color: "#cc0000", brand: "", code: "" };
 const BLUE = { id: "b", name: "Blu", color: "#0033aa", brand: "", code: "" };
 
