@@ -15,6 +15,8 @@
 // me.4 while the group is remade: no line drawn or moved on it, no line deleted, no second job; the hint says so.
 // me.5 the group changed meanwhile (Annulla): nothing applied, a message, the group's lines back.
 // me.6 the worker fails: a clear message, the group and its lines as they were.
+// me.7 the brother's route that follows (fratelloWatch: the same record, only its objects' ids new): the preview
+//      makes no plan either (measured in the real window: 11 s after the change, the start, end and T's again).
 
 import { check, done } from "../core/testkit";
 import { readFileSync, readdirSync } from "node:fs";
@@ -30,6 +32,8 @@ import { applySplit, setSplitCalibration, splitPlansMade, type Line } from "./sp
 import { editGroup } from "./group";
 import { applySplitContext, answerOf, splitContext, type SplitAnswer, type SplitJob } from "./splitJob";
 import { applySplitPatch, setSplitTransport, splitBusy } from "./splitRun";
+import { brotherWatch } from "./fratelloWatch";
+import { withGroup } from "./fratello";
 import { splitLines } from "./tools";
 import tribal from "./tribal.json";
 import forme from "./fratello-forme.json";
@@ -229,6 +233,44 @@ void (async () => {
   check(toasts().some((x) => x.startsWith("La modifica delle linee non è riuscita") && x.includes("out of memory")), `me.6 …a clear message, with the reason (${toasts().join(" | ")})`);
   paint();
   check(sameLines(splitLines().filter((l) => l.kind === "cut").map((l) => l.line), g6.cuts), "me.6 …the group's lines are back");
+
+  // --- me.7 the brother's route after it ---------------------------------------------------------------------------
+  {
+    // a brother that gives the group's objects new ids (as every route does), the record otherwise the same
+    const waits: Promise<void>[] = [];
+    const renamed = (ids: string[]) => ids.map((x) => `${x}b`);
+    const stop = brotherWatch(
+      (d, id) => {
+        const g = d.nova!.splitGroups!.find((x) => x.id === id)!;
+        const objs = d.objects.filter((o) => o.group === id).map((o) => ({ ...o, id: `${o.id}b` }));
+        const rec = { ...g, pieceIds: renamed(g.pieceIds), linkIds: renamed(g.linkIds), ...(g.contourUnderlayIds ? { contourUnderlayIds: renamed(g.contourUnderlayIds) } : {}) };
+        return Promise.resolve(withGroup(d, rec, objs));
+      },
+      (p) => waits.push(p),
+    );
+    const settle = async () => {
+      await Promise.all(waits.splice(0));
+      await new Promise((r) => setTimeout(r, 0));
+    };
+    await made();
+    await settle();
+    // the brother's pieces: the group selected again by its first one
+    activateDrawingTool("select");
+    s().select([group()!.pieceIds[0]]);
+    activateDrawingTool("m.split");
+    paint();
+    check(group()!.pieceIds.every((x) => x.endsWith("b")) && waiting.length === 0, "me.7 (the brother's route after Enter)");
+    moveCut();
+    await answer();
+    await settle();
+    const g7 = group()!;
+    check(g7.pieceIds.every((x) => x.endsWith("b")) && sameLines(g7.cuts, splitLines().filter((l) => l.kind === "cut").map((l) => l.line)), "me.7 the brother's route came, after the change");
+    const n = splitPlansMade();
+    paint();
+    hint();
+    check(splitPlansMade() === n, `me.7 …the group's preview after it makes no plan (${splitPlansMade() - n})`);
+    stop();
+  }
 
   offTransport();
   off();
