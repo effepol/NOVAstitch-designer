@@ -24,8 +24,7 @@ const LAB = /^-?\d+(\.\d+)?(,-?\d+(\.\d+)?){2}$/;
 /**
  * The colours of an Ink/Stitch .gpl, read as the engine does (parse_gpl,
  * crates/core/src/threads.rs): the last word is the code when it has a digit.
- * After a measured colour the word before it is the code, "n/a" for none: the
- * engine takes the measure for the code.
+ * After a measured colour the word before it is the code, "n/a" for none.
  */
 export function gplColours(text) {
   const out = [];

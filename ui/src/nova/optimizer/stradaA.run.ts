@@ -18,6 +18,7 @@ import { fromRecipe, withGroupRecords } from "./ricetta";
 import { netSide, neverWorse } from "./maiPeggio";
 import { stradaAText, type StradaAReport } from "./stradaAClient";
 import { setLanguage } from "../core/i18n";
+import { PROGRAM_SEARCH } from "./params";
 
 const [NSD, OUT, ROUNDS, TRIES] = (globalThis as unknown as { process: { argv: string[] } }).process.argv.slice(2);
 const name = NSD.replace(/^.*\//, "").replace(/\.nsd$/, "");
@@ -31,7 +32,7 @@ const centreOf = typeof eng.satinCentre === "function"
 const src = fromRecipe(doc);
 // rev 2326 point c (as the app's worker, stradaA.worker.ts): the judge asks the engine where a visit begins and ends
 const visitStartsOf = visitStartsWith(Object.assign(new StitchEngine() as unknown as StradaAEngine, { visitStarts }));
-const res0 = optimizeDesignA(src, { centreOf, planOf, visitStartsOf, rounds: ROUNDS ? +ROUNDS : undefined, tries: TRIES ? +TRIES : undefined });
+const res0 = optimizeDesignA(src, { centreOf, planOf, visitStartsOf, rounds: ROUNDS ? +ROUNDS : PROGRAM_SEARCH.rounds, tries: TRIES ? +TRIES : PROGRAM_SEARCH.tries });
 const res = { ...res0, doc: withGroupRecords(res0.doc) };
 const dump = (d: StitchDocument) => {
   const t = Date.now();

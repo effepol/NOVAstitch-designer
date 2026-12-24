@@ -27,7 +27,7 @@
 import { check, done } from "../core/testkit";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
-import { initSync, StitchEngine } from "../../wasm/pkg/filum_wasm";
+import { initSync, StitchEngine, visitStarts } from "../../wasm/pkg/filum_wasm";
 import { emptyDoc, useStore } from "../../store";
 import { FLAG, type DesignObject, type SplitGroup, type StitchDocument } from "../../types";
 import { runCommand } from "../core/commands";
@@ -51,7 +51,8 @@ import forme from "./fratello-forme.json";
 import "./texts";
 
 initSync({ module: readFileSync(path.join(process.cwd(), "src", "wasm", "pkg", "filum_wasm_bg.wasm")) });
-const engine = new StitchEngine();
+// NOVAstitch (modulo r, PR #559): il motore come nel programma (fratello.worker.ts:13)
+const engine = Object.assign(new StitchEngine(), { visitStarts });
 const eng = engine as unknown as StradaAEngine;
 const off = registerSatinToolCommands();
 const s = () => useStore.getState();

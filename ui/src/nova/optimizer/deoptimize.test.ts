@@ -27,11 +27,12 @@ import { stradaAAnswer, optimizeDesignAWith, type StradaAEngine } from "./strada
 import { canDeoptimize, deoptimizeDesign, designOptimized, editedSince, recordA } from "./deoptimize";
 import { ALGORITHM_A, optimizationsOf } from "./doc";
 import { ownsLettering } from "./commands";
+import { PROGRAM_SEARCH } from "./params";
 
 const eng = new StitchEngine() as unknown as StradaAEngine;
 const RED = { id: "k1", name: "Rosso", color: "#cc0000", brand: "", code: "" };
 const doc: StitchDocument = { ...emptyDoc(), threads: [RED], objects: [satin("A", 0, 0, 10, 0, 2), satin("B", 10, 0, 10, 10, 2), satin("C", 0, 0, 0, 10, 2)].map((o) => ({ ...o, thread: "k1" })) };
-const P = { rounds: 150, tries: 400 };
+const P = PROGRAM_SEARCH;
 
 const out = stradaAAnswer(eng, { doc, params: P }).doc;
 const rec = recordA(out);

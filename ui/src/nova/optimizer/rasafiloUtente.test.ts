@@ -13,11 +13,12 @@ import { emptyDoc } from "../../store";
 import { satin } from "../font-creator/fontkit";
 import { StitchEngine } from "../../wasm/pkg/filum_wasm";
 import { optimizeDesignAWith, planWith, type StradaAEngine } from "./stradaAEngine";
+import { PROGRAM_SEARCH } from "./params";
 
 const eng = new StitchEngine() as unknown as StradaAEngine;
 const RED = { id: "k1", name: "Rosso", color: "#cc0000", brand: "", code: "" };
 const base = [satin("A", 0, 0, 10, 0, 2), satin("B", 10, 0, 10, 10, 2), satin("C", 0, 0, 0, 10, 2)].map((o) => ({ ...o, thread: "k1" }));
-const P = { rounds: 150, tries: 400 };
+const P = PROGRAM_SEARCH;
 const of = (o: DesignObject) => (o as { visitOf?: string }).visitOf ?? o.id;
 
 for (const [what, field] of [["rasafilo", "trimAfter"], ["stop", "stopAfter"]] as const) {
