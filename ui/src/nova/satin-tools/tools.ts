@@ -421,7 +421,8 @@ function splitPointer(e: ToolPointerEvent): void {
     return;
   }
   // a click on a grey T offered for an uncovered link takes it: an ordinary cut
-  if (cutting && g && e.kind === "down") {
+  // NOVAstitch (module m, B51, B55): with the cut button only; the right button draws directions and never takes a cut
+  if (cutting && g && e.kind === "down" && e.button !== 2) {
     const grab = 8 / e.scale;
     const near = groupOffers(useStore.getState().doc, g).proposals.find((c) => alongCut(e.p, c) !== null || nearSegment(e.p, c, grab));
     if (near) {
@@ -432,7 +433,7 @@ function splitPointer(e: ToolPointerEvent): void {
     }
   }
   // a click on the cut offered for a piece that is no column takes it
-  if (cutting && e.kind === "down" && o) {
+  if (cutting && e.kind === "down" && o && e.button !== 2) {
     const grab = 8 / e.scale;
     const offer = (blockedPlan()?.blocked ?? []).map((x) => x.cut).find((c): c is Line => !!c && nearSegment(e.p, c, grab));
     if (offer) {
