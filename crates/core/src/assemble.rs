@@ -3,6 +3,7 @@
 //! knockdown), then connect runs with lock stitches, trims, jumps, stops and
 //! colour changes.
 
+use crate::sewn::Sewn;
 use std::collections::hash_map::DefaultHasher;
 use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
@@ -112,6 +113,24 @@ impl Engine {
         };
         let runs: Vec<Run> = self.runs_for(obj, doc, near).into_iter().filter(|r| !r.is_empty()).collect();
         Some(travel_lines(&runs, entry))
+    }
+
+    /// NOVAstitch (module 0, contract rev 2469, with r): the needle points between the ends of each way sewn straight
+    /// from one object to the next (`ways`), as the plan sews them, for the optimizer's judge. The shape is that of the
+    /// visible objects of `doc`, each sewn on its own.
+    pub fn join_points(&mut self, doc: &Document, ways: &[(Point, Point)]) -> Vec<Vec<Point>> {
+        let mut sewn: Option<Sewn> = None;
+        let mut out = Vec::new();
+        for &(a, b) in ways {
+            out.push(crate::sewn::between(a, b, |q| {
+                sewn.get_or_insert_with(|| {
+                    let runs: Vec<(usize, Vec<Run>)> = (0..doc.objects.len()).filter(|&i| doc.objects[i].visible).map(|i| (i, self.runs_for(&doc.objects[i], doc, None))).collect();
+                    Sewn::new(runs.iter().map(|(i, r)| (&doc.objects[*i], r.as_slice())))
+                })
+                .holds(q)
+            }));
+        }
+        out
     }
 
     /// NOVAstitch (module 0, B11 cause 3c, with r; B28, B29): the cover of a visit of the column `col_id` from
@@ -550,8 +569,6 @@ fn basting_runs(doc: &Document, items: &[(usize, Vec<Run>)]) -> Vec<Run> {
 /// `COVERED_WITHIN` of.
 const VISIBLE_STRETCH: f64 = 1.0;
 const COVERED_WITHIN: f64 = 0.45;
-/// NOVAstitch link join: the connection is sewn in running stitches this long at most (mm).
-const JOIN_STITCH: f64 = 2.5;
 
 /// The stitches still to be sewn (every run of the design, in sewing
 /// order), indexed by grid cell on first use: does a connecting stitch end
@@ -650,6 +667,10 @@ struct Builder<'a> {
     /// The runs still to come, and the index among them of the run being sewn.
     ahead: Ahead<'a>,
     at: usize,
+    /// NOVAstitch (module 0, contract rev 2469): the design and its stitches, and its sewn shape once a join asks for it.
+    doc: &'a Document,
+    items: &'a [(usize, Vec<Run>)],
+    sewn: Option<Sewn>,
     /// NOVAstitch: the current object's link to the next, and that of the object sewn last.
     link: Option<ObjectLink>,
     last_link: Option<ObjectLink>,
@@ -781,11 +802,14 @@ impl Builder<'_> {
         self.needs_tie_in = true;
     }
 
-    /// NOVAstitch link join: running stitches of `JOIN_STITCH` at most from `p` to `start`.
+    /// NOVAstitch link join: running stitches of 2.5 mm at most from `p` to `start`; one stitch up to 5 mm where a
+    /// needle point between them would fall on bare fabric (contract rev 2469, `sewn::between`).
     fn join_stitches(&mut self, p: Point, start: Point) {
-        let n = (p.dist(start) / JOIN_STITCH).ceil().max(1.0) as usize;
-        for k in 1..n {
-            self.out.push(Stitch::new(p + (start - p) * (k as f64 / n as f64), 0, self.last_obj));
+        let (doc, items) = (self.doc, self.items);
+        let sewn = &mut self.sewn;
+        let shape = |q: Point| sewn.get_or_insert_with(|| Sewn::new(items.iter().map(|(i, runs)| (&doc.objects[*i], runs.as_slice())))).holds(q);
+        for q in crate::sewn::between(p, start, shape) {
+            self.out.push(Stitch::new(q, 0, self.last_obj));
         }
     }
 
@@ -1010,6 +1034,9 @@ fn assemble_basted(doc: &Document, items: &[(usize, Vec<Run>)], prefix: &[Run], 
         last_min_jump_set: false,
         ahead,
         at: 0,
+        doc,
+        items,
+        sewn: None,
         link: None,
         last_link: None,
         end_pos: None,
@@ -1468,6 +1495,40 @@ mod trim_tests {
         assert!(p.stitches[next + 1].is(flags::TIE), "tie-in after the colour change");
         // only the end trims
         assert_eq!(trims(&p), 1);
+    }
+
+    #[test]
+    fn a_join_over_bare_fabric_is_one_stitch_up_to_5_mm() {
+        // NOVAstitch (module 0, contract rev 2469): two fills with a gap between them, joined: no needle point in the
+        // gap up to 5 mm; over it as before, and as before too where a third object lies under the point
+        let square = |id: &str, x: f64| {
+            let mut o = line(id, "t", &[(x, 0.0), (x + 6.0, 0.0), (x + 6.0, 6.0), (x, 6.0)]);
+            o.paths[0].closed = true;
+            o.stitch = serde_json::from_value(serde_json::json!({ "type": "fill" })).unwrap();
+            o
+        };
+        let points = |gap: f64, under: bool| -> usize {
+            let mut a = square("a", 0.0);
+            (a.end, a.link) = (Some([6.0, 3.0]), Some(ObjectLink::Join));
+            let mut b = square("b", 6.0 + gap);
+            b.start = Some([6.0 + gap, 3.0]);
+            let mut d = Document::default();
+            d.threads = vec![thread("t", "#000000")];
+            d.objects = if under { vec![line("u", "t", &[(6.0 + gap / 2.0, -9.0), (6.0 + gap / 2.0, 9.0)]), a, b] } else { vec![a, b] };
+            let p = Engine::new().plan(&d);
+            let l = p.links.last().unwrap();
+            let (from, to) = (pt(l.start[0], l.start[1]), pt(l.end[0], l.end[1]));
+            assert!((from.dist(to) - gap).abs() < 0.9, "the way is the gap: {from:?} {to:?}");
+            let mid = |s: &&Stitch| s.is_stitch() && seg_dist(s.pos(), from, to) < 1e-6 && s.pos().dist(from) > 0.1 && s.pos().dist(to) > 0.1;
+            let n = p.stitches.iter().filter(mid).filter(|s| s.x > 6.3 && s.x < 5.7 + gap).count();
+            // the judge is told the same
+            let q = Engine::new().join_points(&d, &[(from, to)]);
+            assert_eq!(q[0].iter().filter(|s| s.x > 6.3 && s.x < 5.7 + gap).count(), n, "gap {gap}, under {under}");
+            n
+        };
+        assert_eq!([2.0, 3.0, 4.0].map(|g| points(g, false)), [0, 0, 0]);
+        assert_eq!([3.0, 4.0].map(|g| points(g, true)), [1, 1]);
+        assert!(points(7.0, false) >= 2);
     }
 
     #[test]

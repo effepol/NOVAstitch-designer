@@ -105,6 +105,17 @@ impl StitchEngine {
         serde_json::to_string(&out).map_err(err)
     }
 
+    /// NOVAstitch (module 0, contract rev 2469, with r): the needle points between the ends of ways sewn straight from
+    /// one object to the next: `ways` as x, y, x, y (from, to) one after the other; JSON, one list of points `[x, y]`
+    /// per way, `[]` when it is one stitch. One call for many ways: the design's sewn shape is worked out once a call.
+    #[wasm_bindgen(js_name = joinPoints)]
+    pub fn join_points(&mut self, doc_json: &str, ways: Box<[f64]>) -> Result<String, JsValue> {
+        let doc = self.doc(doc_json)?;
+        let ways: Vec<_> = ways.chunks_exact(4).map(|w| (filum_core::geom::pt(w[0], w[1]), filum_core::geom::pt(w[2], w[3]))).collect();
+        let out: Vec<Vec<[f64; 2]>> = self.engine.join_points(&doc, &ways).iter().map(|v| v.iter().map(|q| [q.x, q.y]).collect()).collect();
+        serde_json::to_string(&out).map_err(err)
+    }
+
     /// Apply a thread list (one entry per colour block) to the design's
     /// colours: JSON `{ document, report }`.
     #[wasm_bindgen(js_name = applyThreadList)]
