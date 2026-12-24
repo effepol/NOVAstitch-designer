@@ -21,12 +21,15 @@ import {
   randomPatch,
   varietyById,
   varietyInUse,
-  varietyList,
   varietyPatch,
   type Patch,
   type VarietyKind,
 } from "../../varieties/varieties";
 import "../../varieties/texts";
+import { inUse, itemsFor, offered, onShelf, search, type Item } from "../../variety-window/items";
+import { FAMILIES, familyOf, type Family } from "../../variety-window/families";
+import "../../variety-window/texts";
+import { defaultStitch } from "../../../lib/geometry";
 import "../texts";
 
 type Args = Record<string, unknown>;
@@ -40,23 +43,39 @@ const state = () => {
   return { can_undo: s.past.length > 0, can_redo: s.future.length > 0 };
 };
 
-/** What read_design says of an object's variety; null when its stitch takes none. */
-export function varietyOf(st: StitchParams): Record<string, unknown> | null {
+/** What read_design says of an object's variety; null when its stitch takes none. With the object: its family
+ *  (#542) and, for one of the user's own varieties made in the Variety Creator, its id («preset:…»). */
+export function varietyOf(st: StitchParams, o?: DesignObject): Record<string, unknown> | null {
   const kind = kindOf(st);
   if (!kind) return null;
   const s = st as unknown as Record<string, unknown>;
-  return { kind, variety: varietyInUse(st, kind), random: randomOn(st, kind), ...(kind === "satin" ? { bisatin: !!s.bisatin } : {}) };
+  const base = { kind, variety: varietyInUse(st, kind), random: randomOn(st, kind), ...(kind === "satin" ? { bisatin: !!s.bisatin } : {}) };
+  if (!o) return base;
+  const used = inUse(o, itemsFor(o, getLanguage()));
+  return { ...base, ...(used?.key.startsWith("preset:") ? { variety: used.key } : {}), family: used?.family ?? null };
 }
 
-/** The choices for each kind: «Normale», the library (program and user), tatami's carvings. */
-export function listVarieties(): Record<string, unknown> {
+/** An object of a kind, only to ask the window's list what that kind can take. */
+const sample = (kind: VarietyKind): DesignObject =>
+  ({ id: "p.sample", name: "", thread: "", visible: true, locked: false, paths: [], trimAfter: false, stopAfter: false, stitch: kind === "tatami" ? { ...defaultStitch("fill"), method: "tatami" } : defaultStitch("satin") }) as unknown as DesignObject;
+
+const listed = (items: readonly Item[]) => items.map((i) => ({ id: i.key, name: i.name, family: i.family, ...(i.mine ? { user: true } : {}) }));
+
+/** The choices for each kind, as module q's window lists them (#542): «Normale», the program's varieties, the carvings
+ *  (tatami), the user's own (old files and the Variety Creator's presets), each with its family; by family and by
+ *  name (the window's search: any word of a name in either language, accents and capitals aside). */
+export function listVarieties(a: Args = {}): Record<string, unknown> {
   const lang = getLanguage();
-  const of = (kind: VarietyKind) => [
-    { id: NORMAL_ID, name: t("n.normal") },
-    ...varietyList(kind).map((v) => ({ id: v.id, name: v.name[lang], ...(v.user ? { user: true } : {}) })),
-    ...(kind === "tatami" ? CARVINGS.map((c) => ({ id: carveId(c), name: t(`n.carve.${c}`) })) : []),
-  ];
-  return { tatami: of("tatami"), satin: of("satin") };
+  if (a.family !== undefined && !familyOf(a.family)) refuse("bad_argument", "p.tool.variety_family", { families: FAMILIES.join(", ") }, "family");
+  const pick = (kind: VarietyKind) => {
+    // NOVAstitch (module q, data, Architect): not those the window no longer offers
+    let items = offered(itemsFor(sample(kind), lang), []);
+    if (a.family !== undefined) items = onShelf(items, a.family as Family, []);
+    if (typeof a.search === "string" && a.search.trim()) items = search(items, a.search);
+    return listed(items);
+  };
+  const kinds: VarietyKind[] = a.kind === "tatami" || a.kind === "satin" ? [a.kind] : ["tatami", "satin"];
+  return { ...Object.fromEntries(kinds.map((k) => [k, pick(k)])), families: FAMILIES.map((f) => ({ id: f, name: t(`q.w.family.${f}`) })) };
 }
 
 function targets(a: Args): DesignObject[] {
@@ -83,6 +102,16 @@ export function setVariety(a: Args): Record<string, unknown> {
   const kind = kindOf(objs[0].stitch)!;
   if (objs.some((o) => kindOf(o.stitch) !== kind)) refuse("mixed_kinds", "p.tool.variety_mixed", {}, "ids");
 
+  // one of the user's own varieties from the Variety Creator: module q's command, as the window applies it
+  if (typeof a.variety === "string" && a.variety.startsWith("preset:")) {
+    if (a.random !== undefined || a.bisatin !== undefined) refuse("bad_argument", "p.tool.variety_preset_alone", {}, "variety");
+    const item = itemsFor(objs[0], getLanguage()).find((i) => i.key === a.variety);
+    if (!item) refuse("unknown_variety", "p.tool.variety_unknown", { id: a.variety }, "variety");
+    const before = useStore.getState().doc;
+    runCommand(item!.command, item!.params(objs.map((o) => o.id)));
+    const doc = useStore.getState().doc;
+    return { changed: doc !== before, objects: objs.map((o) => doc.objects.find((x) => x.id === o.id)!).map((now) => ({ id: now.id, name: now.name, ...varietyOf(now.stitch, now) })), ...state() };
+  }
   let patch: Patch = {};
   let carving = false;
   if (a.variety !== undefined) {
@@ -116,7 +145,7 @@ export function setVariety(a: Args): Record<string, unknown> {
     changed: doc !== before,
     objects: objs.map((o) => {
       const now = doc.objects.find((x) => x.id === o.id)!;
-      return { id: now.id, name: now.name, ...varietyOf(now.stitch) };
+      return { id: now.id, name: now.name, ...varietyOf(now.stitch, now) };
     }),
     ...state(),
   };
