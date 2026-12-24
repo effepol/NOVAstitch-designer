@@ -68,6 +68,7 @@ import { getCommand, runCommand } from "../nova/core/commands";
 import { SHORTCUTS_PDF_COMMAND } from "../nova/core/shortcuts";
 import { t as coreT } from "../nova/core/i18n";
 import { openManual, openWiki } from "../nova/core/manual";
+import { openCatalogue } from "../nova/variety-window/catalogue";
 import { saveKey } from "../nova/core/saveKey";
 import { deoptimizeFor } from "../nova/core/optimizeButton";
 import { inEnglish, t, tn } from "../nova/i18n/filum";
@@ -558,6 +559,8 @@ export function buildMenus(): Record<string, MenuItem[]> {
       ...(getCommand(SHORTCUTS_PDF_COMMAND) ? [{ label: coreT("core.help.shortcuts_pdf"), run: () => runCommand(SHORTCUTS_PDF_COMMAND, {}), nova: "core" }] : []),
       { label: coreT("core.help.manual"), run: () => void openManual(), nova: "core" },
       { label: coreT("core.help.wiki"), run: () => void openWiki(), nova: "core" },
+      // NOVAstitch (module q, data, Architect): the varieties' catalogue (rev 2490)
+      { label: coreT("core.help.varieties"), run: () => void openCatalogue(), nova: "core" },
       "-",
       { label: t("filum.menu.optional_downloads"), run: () => s.openSettings("downloads"), hint: t("filum.menu.fonts_and_thread_charts_filum") },
       { label: t("filum.menu.licences"), run: () => s.setDialog("licenses") },

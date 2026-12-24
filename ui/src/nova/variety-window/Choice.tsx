@@ -9,7 +9,7 @@ import { VARIETY_FIELDS } from "../preset-files/check";
 import { openVarietyCreator, startFromObject } from "../variety-creator/session";
 import { reloadVarieties } from "../varieties/load";
 import { kindOf, onVarietyList, randomOn, varietyVersion, type Patch } from "../varieties/varieties";
-import { choose, inUse, itemsFor, type Item } from "./items";
+import { choose, inUse, itemsFor, offered, type Item } from "./items";
 import { keptNow, onKept, quick, used } from "./kept";
 import { Picture } from "./Picture";
 import { VarietyWindow } from "./Window";
@@ -45,7 +45,8 @@ export function VarietyChoice({ o, targets }: { o: DesignObject; targets: string
     used(kind, i.key);
     choose(i, targets);
   };
-  const row = quick(items, kind, kept);
+  const some = offered(items, kept.starred);
+  const row = quick(some, kind, kept);
   const [w, h] = kind === "tatami" ? [104, 70] : [104, 32];
   return (
     <div data-nova="q" data-q-variety ref={box} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -61,6 +62,11 @@ export function VarietyChoice({ o, targets }: { o: DesignObject; targets: string
           </button>
         </div>
       </div>
+      {now?.warning && (
+        <p className="hint" data-q-warning style={{ margin: 0 }}>
+          ⚠ {now.warning}
+        </p>
+      )}
       {row.length > 0 && (
         <div role="group" aria-label={t("q.w.quick")} data-q-quick>
           <span className="hint">{t("q.w.quick")}</span>
@@ -94,7 +100,7 @@ export function VarietyChoice({ o, targets }: { o: DesignObject; targets: string
       >
         {t("q.v.create")}
       </button>
-      {open && <VarietyWindow kind={kind} items={items} targets={targets} objectId={o.id} beside={box.current?.closest(".side-panel") ?? box.current} onPick={pick} onClose={() => setOpen(false)} />}
+      {open && <VarietyWindow kind={kind} items={some} targets={targets} objectId={o.id} beside={box.current?.closest(".side-panel") ?? box.current} onPick={pick} onClose={() => setOpen(false)} />}
     </div>
   );
 }
