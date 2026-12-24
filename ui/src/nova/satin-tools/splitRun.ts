@@ -10,6 +10,7 @@ import { useStore } from "../../store";
 import { t } from "../core/i18n";
 import { runCommand } from "../core/commands";
 import { beginWork } from "../core/pendingWork";
+import { objectName } from "../../lib/objectName";
 import { keepAbsent } from "../../lib/docCheck";
 import { addSplitMemory, splitWarnings, type SplitParams, type SplitPlan } from "./split";
 
@@ -186,7 +187,7 @@ export function startSplit(params: SplitParams, mode: NovaMode, hooks: SplitHook
   const shape = before.objects.find((o) => o.id === params.id);
   if (!shape) return false;
   running.set(params.id, { shape, before, params });
-  const end = beginWork(() => t("m.split.notInFile", { name: shape.name || shape.id }));
+  const end = beginWork(() => t("m.split.notInFile", { name: objectName(shape, before.objects) }));
   const finish = (a: SplitAnswer | Error) => {
     running.delete(params.id);
     end();
