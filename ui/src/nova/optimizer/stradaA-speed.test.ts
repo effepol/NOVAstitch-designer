@@ -113,11 +113,14 @@ const cases: { name: string; satins: DesignObject[]; fills?: DesignObject[]; joi
 // sight (empty 37.15 → 37.41 mm); fillhub in sight 4.60 → 3.96 mm; comb the same trim, over allowed 2.61 → 0 off, 0 → 0 on,
 // its covered way longer (17.88 → 35.03 off, 17.19 → 35.03 on) (were knot 5bf156e7:11501, fillhub 25677d54:2522, comb
 // 8194fd10:28948 off, 0a6dd104:28856 on)
+// Rev 2465 (board B67, module r): «cucitura dritta fino a» counts to a fill's border, not to the entry FILL_SE inside: in
+// fillhub the column's node 2.87 mm from the fill has its move too, a second candidate (in sight 3.96 → 3.89 mm; the plan
+// delivered by Ottimizza stays the one from the column's end) (was fillhub d4652be4:2554); the others stay
 const BEFORE: Record<string, string | { off: string; on: string }> = {
   L: "4747e7a3:2349",
   knot: "3fca2324:23092",
   ring: "bab51113:11221",
-  fillhub: "d4652be4:2554",
+  fillhub: "816692fd:5288",
   barbell: "21ed60f8:9708",
   comb: "5ff5940f:8125",
 };
