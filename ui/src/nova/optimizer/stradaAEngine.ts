@@ -4,7 +4,7 @@
 
 import type { PlanData, StitchDocument, Vec2 } from "../../types";
 import type { EngineCentre } from "./postman";
-import { optimizeDesignA, PROGRESS_SPAN, type DesignA, type StradaAParams, type VisitStarts } from "./stradaA";
+import { optimizeDesignA, PROGRESS_SPAN, type DesignA, type ObjectTrims, type StradaAParams, type VisitStarts } from "./stradaA";
 import { buried, measurePlan, unsewn } from "./planMeasure";
 import { netSide, neverWorse } from "./maiPeggio";
 import { machineOf, overMaxOf } from "./doc";
@@ -18,6 +18,8 @@ export interface StradaAEngine {
   satinCentre?(docJson: string, id: string): unknown;
   /** Rev 2326 point c (module 0): where a visit begins and ends, as it is and turned. */
   visitStarts?(docJson: string, id: string, exit?: number[], entry?: number[]): unknown;
+  /** Rev 2443 (module 0): an object's ends and the trims inside it, for the thread arriving at `entry`. */
+  objectTrims?(docJson: string, id: string, entry?: number[]): string;
 }
 
 /** The engine's visitStarts as the judge reads it (points [x, y]); absent from an older engine: undefined. */
@@ -47,6 +49,7 @@ export const engineCalls = (eng: StradaAEngine) => ({
       }
     : undefined,
   visitStartsOf: visitStartsWith(eng),
+  objectTrimsOf: typeof eng.objectTrims === "function" ? (docJson: string, id: string, entry?: Vec2) => JSON.parse(eng.objectTrims!(docJson, id, entry)) as ObjectTrims | null : undefined,
   planOf: (d: StitchDocument): PlanData => planWith(eng, d),
 });
 
