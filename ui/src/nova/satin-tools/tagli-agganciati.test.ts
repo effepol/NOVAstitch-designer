@@ -8,6 +8,7 @@
 // ta.3 a cut from outside to outside, slanted: its ends where it meets the outline
 // ta.4 a line inside the shape, not reaching the outline: the nearest points, as before
 // ta.5 an end dragged: it slides along the outline to the nearest point, as before (contract m.10, lines.test)
+// ta.7, ta.8, ta.9 (0, build .4; B51): a line's end is taken only by the button that draws that kind of line
 // ta.6 a T: a cut drawn from outside across a cut ends at that cut's crossing… only when nearest its end (the line
 //      past the cut to the outline: the outline)
 
@@ -126,16 +127,37 @@ drag([10, -1], [10, 11]);
 const cutBefore = cuts()[0];
 drag([10.3, 0.4], [14, 10], 2);
 check(JSON.stringify(cuts()[0]) === JSON.stringify(cutBefore) && splitLines().filter((l) => l.kind === "direction").length === 1, "ta.7 a direction from near a cut's end: the cut stays, the direction is made");
-// with the cut chosen first (a click on it), the right button takes its end, as before
+// with the cut chosen first (a click on it), the right button still does not take its end (B51: never)
 toolPointer("m.split", ev("down", [10, 5]));
 toolPointer("m.split", ev("up", [10, 5]));
-drag([10, 10], [12, 10], 2);
-check(cuts().length === 1 && !near(cuts()[0][1], cutBefore[1]), "ta.7 …the cut chosen: the right button moves its end, as before");
+drag([10, 10.2], [13, 0], 2);
+check(cuts().length === 1 && JSON.stringify(cuts()[0]) === JSON.stringify(cutBefore), "ta.7 …the cut chosen: the right button does not take its end either (B51)");
 // the left button takes a cut's end as before
 start(rect);
 drag([10, -1], [10, 11]);
 drag([10.3, 0.4], [12, 0]);
 check(cuts().length === 1 && !near(cuts()[0][0], [10, 0]), "ta.7 the left button near a cut's end takes it, as before");
+// and the other way round (B51): the left button near a direction's end does not take it, it draws a cut
+start(rect);
+drag([4, 0.5], [8, 9.5], 2);
+const dirBefore = JSON.stringify(splitLines().filter((l) => l.kind === "direction").map((l) => l.line));
+drag([4.2, -0.3], [4.2, 11]);
+check(JSON.stringify(splitLines().filter((l) => l.kind === "direction").map((l) => l.line)) === dirBefore && cuts().length === 1, "ta.7 the left button near a direction's end: the direction stays, a cut is drawn (B51)");
+
+// --- ta.9 (B51): the three tribals, the cuts and the directions all drawn at the whole view (10.4 px/mm)
+for (const w of ["sua", "sinistra", "destra"]) {
+  scale = 10.4;
+  start(tri);
+  for (const c of T[w].cuts) drag(c[0], c[1]);
+  const cs9 = JSON.stringify(cuts());
+  for (const d of T[w].directions) drag(d[0], d[1], 2);
+  check(cuts().length === T[w].cuts.length, `ta.9 ${w} at 10.4 px/mm: every cut drawn (${cuts().length})`);
+  check(JSON.stringify(cuts()) === cs9, `ta.9 ${w} at 10.4 px/mm: the directions moved no cut`);
+  const dirs = splitLines().filter((l) => l.kind === "direction").map((l) => l.line);
+  const p9 = planSplit(s().doc, { id: "tri", cuts: cuts(), directions: dirs });
+  check(!!p9 && p9.blocked.length === 0, `ta.9 ${w} at 10.4 px/mm: 0 pieces blocked (${p9?.blocked.length})`);
+  console.log(`     ta.9 ${w}: directions made ${dirs.length} of ${T[w].directions.length}, ${p9?.doc.objects.filter((o) => o.stitch.type === "satin").length ?? 0} pieces`);
+}
 
 off();
 done("Dividi e dirigi: i tagli dove la linea incontra il contorno (B44)");
