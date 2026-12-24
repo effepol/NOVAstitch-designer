@@ -103,6 +103,21 @@ drag([3, 5], [10.3, 5]);
 c = cuts()[1];
 check(!!c && near(c[1], [10, 5], 1e-9), "ta.6 a T drawn just past a cut: it ends on the cut");
 
+// --- ta.8 (0, build .4): destra, the cuts and then the directions drawn at the whole view (10.4 px/mm): the
+// directions leave the cuts where they are and nothing is blocked
+{
+  scale = 100;
+  start(tri);
+  for (const c of T.destra.cuts) drag(c[0], c[1]);
+  const drawnCuts = JSON.stringify(cuts());
+  scale = 10.4;
+  for (const d of T.destra.directions) drag(d[0], d[1], 2);
+  check(JSON.stringify(cuts()) === drawnCuts, "ta.8 destra at 10.4 px/mm: the directions moved no cut");
+  const dirs = splitLines().filter((l) => l.kind === "direction").map((l) => l.line);
+  const p8 = planSplit(s().doc, { id: "tri", cuts: cuts(), directions: dirs });
+  check(!!p8 && p8.blocked.length === 0, `ta.8 destra at 10.4 px/mm, the drawn directions (${dirs.length}): 0 pieces blocked (${p8?.blocked.length})`);
+}
+
 // --- ta.7 (0, build .4): a direction drawn with the right button from near a cut's end does not take that end
 // (at the whole view, 10 px/mm, the grab of 8 px is 0.8 mm: the tribal's directions moved its cuts, pieces went red)
 scale = 10;
