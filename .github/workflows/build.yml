@@ -257,11 +257,14 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
           TAG: cli-${{ inputs.tag }}
+          # NOVAstitch (contract rev 2478): with «cli only» the line of «notes» goes on the command line's page too
+          NEWS: ${{ inputs.cli_only && inputs.notes || '' }}
         run: |
           version="${{ inputs.tag }}"
           version="${version#v}"
           title="NOVAstitch Designer — riga di comando $version"
           notes="Riga di comando per Linux x86_64 (novastitch convert <in> <out>; novastitch font crea vuole Node 20 o più recente). / Linux x86_64 command line (novastitch convert <in> <out>; novastitch font crea needs Node 20 or newer)."
+          if [ -n "$NEWS" ]; then notes="$notes"$'\n\n'"$NEWS"; fi
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$RUNNER_TEMP/cli/novastitch" --clobber
             gh release edit "$TAG" --draft=false --prerelease --title "$title"
