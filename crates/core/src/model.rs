@@ -2021,13 +2021,15 @@ pub struct Hoop {
     pub name: String,
     pub width: f64,
     pub height: f64,
+    // (schemars leaves out a default that is not written: the schema says it, SPEC §15 reads it there)
     #[serde(default, skip_serializing_if = "is_rect")]
+    #[cfg_attr(feature = "schema", schemars(extend("default" = "rect")))]
     pub shape: HoopShape,
     /// NOVAstitch (module 0, contract SPEC §15): radius of the four rounded corners of the sewable area (mm),
     /// only with shape "rect"; with "oval" it is ignored. At most half the shorter side: a reader uses that
     /// when it finds more. 0: square corners, not written.
     #[serde(default, skip_serializing_if = "no_radius")]
-    #[cfg_attr(feature = "schema", schemars(range(min = 0.0)))]
+    #[cfg_attr(feature = "schema", schemars(range(min = 0.0), extend("default" = 0.0)))]
     pub corner_radius: f64,
 }
 

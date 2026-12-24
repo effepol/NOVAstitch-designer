@@ -55,6 +55,17 @@ fn fill_params_by_hand() {
     assert_eq!(tags, ["none", "running", "satin", "fill", "applique", "layered3d", "manual"]);
 }
 
+/// The hoop's fields left out when they are the default say that default (SPEC §15: a preset's
+/// fingerprint leaves out what is as the schema's default).
+#[test]
+fn the_hoops_defaults_are_in_the_schema() {
+    let schema = nova_schema_gen::core_schema();
+    let hoop = &schema["$defs"]["Hoop"]["properties"];
+    let d = filum_core::model::Hoop::default();
+    assert_eq!(hoop["shape"]["default"], serde_json::to_value(d.shape).unwrap());
+    assert_eq!(hoop["cornerRadius"]["default"], serde_json::json!(d.corner_radius));
+}
+
 /// a.17: without the feature, crates/core builds as before: no normal build
 /// turns the `schema` feature on, so schemars (and its derives) stay out of
 /// the engine, the command line and the WebAssembly engine.
