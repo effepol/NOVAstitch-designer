@@ -161,6 +161,19 @@ for (const w of ["sua", "sinistra", "destra"]) {
   console.log(`     ta.9 ${w}: directions made ${dirs.length} of ${T[w].directions.length}, ${p9?.doc.objects.filter((o) => o.stitch.type === "satin").length ?? 0} pieces`);
 }
 
+// --- ta.10 (B51, B55): the right button never takes a cut, not even the one offered for a piece that is no column.
+// At 4.72 px/mm (the whole view of a 1366 × 768 window) the grab is 1.7 mm: destra's cut 3 takes cut 2's end and
+// cut 11 cut 10's (the left button takes a cut's end, contract m.10), a piece is no column, a cut is offered there,
+// and the right button drawing direction 20 near it took the offer: a cut made with the direction button
+{
+  scale = 4.72;
+  start(tri);
+  for (const c of T.destra.cuts) drag(c[0], c[1]);
+  const n = cuts().length;
+  for (const d of T.destra.directions) drag(d[0], d[1], 2);
+  check(cuts().length === n, `ta.10 destra at 4.72 px/mm: the right button made no cut (${n} → ${cuts().length})`);
+}
+
 // the hint says it (0, on B51): each button moves the ends of its own lines; the left one from a direction's end draws a cut
 check(itTexts["m.hint.split.shape"].includes("fine di una direzione") && enTexts["m.hint.split.shape"].includes("direction's end"), "ta.7 the hint of «Dividi e dirigi»: the right button also moves a direction's end (it, en)");
 
