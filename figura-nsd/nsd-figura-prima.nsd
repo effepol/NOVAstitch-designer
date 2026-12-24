@@ -1,0 +1,881 @@
+{
+  "version": 1,
+  "name": "nsd-figura",
+  "threads": [
+    {
+      "id": "t1",
+      "name": "Filo 1",
+      "color": "#1d3f8f",
+      "brand": "",
+      "code": ""
+    }
+  ],
+  "objects": [
+    {
+      "id": "S3",
+      "name": "S3",
+      "thread": "t1",
+      "visible": true,
+      "locked": false,
+      "trimAfter": false,
+      "stopAfter": false,
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false
+      },
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                31,
+                26.8
+              ]
+            },
+            {
+              "p": [
+                39,
+                26.8
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                31,
+                25.2
+              ]
+            },
+            {
+              "p": [
+                39,
+                25.2
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D1",
+      "name": "D1",
+      "thread": "t1",
+      "visible": true,
+      "locked": false,
+      "trimAfter": false,
+      "stopAfter": false,
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false
+      },
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                51.2,
+                20
+              ]
+            },
+            {
+              "p": [
+                51.2,
+                32
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                52.8,
+                20
+              ]
+            },
+            {
+              "p": [
+                52.8,
+                32
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "N2",
+      "name": "N2",
+      "thread": "t1",
+      "visible": true,
+      "locked": false,
+      "trimAfter": false,
+      "stopAfter": false,
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false
+      },
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                9.923014,
+                21.026251
+              ]
+            },
+            {
+              "p": [
+                16.723014,
+                31.826251
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                11.276986,
+                20.173749
+              ]
+            },
+            {
+              "p": [
+                18.076986,
+                30.973749
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S1",
+      "name": "S1",
+      "thread": "t1",
+      "visible": true,
+      "locked": false,
+      "trimAfter": false,
+      "stopAfter": false,
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false
+      },
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                31,
+                20.8
+              ]
+            },
+            {
+              "p": [
+                39,
+                20.8
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                31,
+                19.2
+              ]
+            },
+            {
+              "p": [
+                39,
+                19.2
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "barra",
+      "name": "barra",
+      "thread": "t1",
+      "visible": true,
+      "locked": false,
+      "trimAfter": false,
+      "stopAfter": false,
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                10,
+                41
+              ]
+            },
+            {
+              "p": [
+                59.6,
+                41
+              ]
+            },
+            {
+              "p": [
+                59.6,
+                43
+              ]
+            },
+            {
+              "p": [
+                10,
+                43
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D4",
+      "name": "D4",
+      "thread": "t1",
+      "visible": true,
+      "locked": false,
+      "trimAfter": false,
+      "stopAfter": false,
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false
+      },
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                58,
+                20.8
+              ]
+            },
+            {
+              "p": [
+                58,
+                31.2
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                59.6,
+                20.8
+              ]
+            },
+            {
+              "p": [
+                59.6,
+                31.2
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "N1",
+      "name": "N1",
+      "thread": "t1",
+      "visible": true,
+      "locked": false,
+      "trimAfter": false,
+      "stopAfter": false,
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false
+      },
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                10.8,
+                32
+              ]
+            },
+            {
+              "p": [
+                10.8,
+                20
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                9.2,
+                32
+              ]
+            },
+            {
+              "p": [
+                9.2,
+                20
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S5",
+      "name": "S5",
+      "thread": "t1",
+      "visible": true,
+      "locked": false,
+      "trimAfter": false,
+      "stopAfter": false,
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false
+      },
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                31,
+                32.8
+              ]
+            },
+            {
+              "p": [
+                39,
+                32.8
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                31,
+                31.2
+              ]
+            },
+            {
+              "p": [
+                39,
+                31.2
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D2",
+      "name": "D2",
+      "thread": "t1",
+      "visible": true,
+      "locked": false,
+      "trimAfter": false,
+      "stopAfter": false,
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false
+      },
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                52,
+                21.6
+              ]
+            },
+            {
+              "p": [
+                58,
+                21.6
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                52,
+                20
+              ]
+            },
+            {
+              "p": [
+                58,
+                20
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S2",
+      "name": "S2",
+      "thread": "t1",
+      "visible": true,
+      "locked": false,
+      "trimAfter": false,
+      "stopAfter": false,
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false
+      },
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                31,
+                20
+              ]
+            },
+            {
+              "p": [
+                31,
+                26
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                32.6,
+                20
+              ]
+            },
+            {
+              "p": [
+                32.6,
+                26
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "N3",
+      "name": "N3",
+      "thread": "t1",
+      "visible": true,
+      "locked": false,
+      "trimAfter": false,
+      "stopAfter": false,
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false
+      },
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                18.8,
+                32
+              ]
+            },
+            {
+              "p": [
+                18.8,
+                20
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                17.2,
+                32
+              ]
+            },
+            {
+              "p": [
+                17.2,
+                20
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D3",
+      "name": "D3",
+      "thread": "t1",
+      "visible": true,
+      "locked": false,
+      "trimAfter": false,
+      "stopAfter": false,
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false
+      },
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                52,
+                32
+              ]
+            },
+            {
+              "p": [
+                58,
+                32
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                52,
+                30.4
+              ]
+            },
+            {
+              "p": [
+                58,
+                30.4
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S4",
+      "name": "S4",
+      "thread": "t1",
+      "visible": true,
+      "locked": false,
+      "trimAfter": false,
+      "stopAfter": false,
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false
+      },
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                37.4,
+                26
+              ]
+            },
+            {
+              "p": [
+                37.4,
+                32
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                39,
+                26
+              ]
+            },
+            {
+              "p": [
+                39,
+                32
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "hoop": {
+    "name": "100 × 100 mm",
+    "width": 100,
+    "height": 100
+  },
+  "fabric": "cotton",
+  "machine": {
+    "trimDistance": 10,
+    "sewThrough": 3,
+    "ties": true,
+    "minStitch": 0.3,
+    "maxStitch": 12.1,
+    "spm": 700,
+    "trimSeconds": 10,
+    "colorChangeSeconds": 10
+  },
+  "nova": {
+    "schemaVersion": 1,
+    "hoopRef": null,
+    "hoopKind": "flat",
+    "fabricPreset": null,
+    "edit": {
+      "mirrorPivot": "selection",
+      "duplicateOffset": [
+        0,
+        0
+      ]
+    },
+    "patchGroups": [],
+    "mode": "studio",
+    "lesson": null,
+    "ext": {},
+    "app": {
+      "name": "NOVAstitch Designer",
+      "version": "0.7.1-prova-strumenti.5"
+    }
+  }
+}
