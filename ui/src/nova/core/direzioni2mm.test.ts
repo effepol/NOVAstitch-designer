@@ -97,8 +97,11 @@ s().set({ toasts: [] } as never);
 // --- an end dragged ------------------------------------------------------------------------
 const kept = directions()[0].line;
 // NOVAstitch (module m, B51): in «Dividi e dirigi» a direction's end is taken with the direction button (the right one)
+// NOVAstitch (module m, B57): an end moves only when its line is chosen first: a click on it, with the direction button
+drag("m.split", [5, 5], [5, 5], { button: 2 });
 drag("m.split", [5, 0], [5.5, 1.8], { button: 2 });
 check(near(directions()[0].line[0], [5.5, 0]) && toasts().length === 0, `d.5 an end dragged to 1.8 mm: onto the outline (${JSON.stringify(directions()[0].line)})`);
+drag("m.split", [5.25, 5], [5.25, 5], { button: 2 });
 drag("m.split", [5.5, 0], [6, 4], { button: 2 });
 check(near(directions()[0].line[0], [5.5, 0]) && near(directions()[0].line[1], kept[1]) && toasts().includes(BACK), "d.6 dragged to 4 mm from every edge: the end goes back, the notice");
 s().set({ toasts: [] } as never);

@@ -96,6 +96,9 @@ c = cuts()[0];
 check(!!c && near(c[0], [5, 0], 1e-9) && near(c[1], [5, 10], 1e-9), "ta.4 a line inside, not reaching the outline: the nearest points, as before");
 start(rect);
 drag([4, -1], [6, 11]);
+// NOVAstitch (module m, B57): an end moves only when its line is chosen first: a click on it
+toolPointer("m.split", ev("down", [5, 5]));
+toolPointer("m.split", ev("up", [5, 5]));
 drag([4 + 22 / 12, 10], [7, 11]);
 c = cuts()[0];
 check(!!c && near(c[0], [4 + 2 / 12, 0], 1e-9) && near(c[1], snapToOutline(rect, [7, 11]), 1e-9), "ta.5 an end dragged out: the nearest point, as before (contract m.10); the other end where it was");
@@ -137,8 +140,15 @@ check(cuts().length === 1 && JSON.stringify(cuts()[0]) === JSON.stringify(cutBef
 // the left button takes a cut's end as before
 start(rect);
 drag([10, -1], [10, 11]);
+// NOVAstitch (module m, B57): …only when the cut is chosen first (a click on it); not chosen, a new cut is drawn
+drag([10.3, 0.4], [12, 11]);
+check(cuts().length === 2 && near(cuts()[0][0], [10, 0]), "ta.7 the left button near a cut's end, the cut not chosen: a new cut (B57)");
+start(rect);
+drag([10, -1], [10, 11]);
+toolPointer("m.split", ev("down", [10, 5]));
+toolPointer("m.split", ev("up", [10, 5]));
 drag([10.3, 0.4], [12, 0]);
-check(cuts().length === 1 && !near(cuts()[0][0], [10, 0]), "ta.7 the left button near a cut's end takes it, as before");
+check(cuts().length === 1 && !near(cuts()[0][0], [10, 0]), "ta.7 the left button near a chosen cut's end takes it, as before");
 // and the other way round (B51): the left button near a direction's end does not take it, it draws a cut
 start(rect);
 drag([4, 0.5], [8, 9.5], 2);
@@ -175,7 +185,8 @@ for (const w of ["sua", "sinistra", "destra"]) {
 }
 
 // the hint says it (0, on B51): each button moves the ends of its own lines; the left one from a direction's end draws a cut
-check(itTexts["m.hint.split.shape"].includes("fine di una direzione") && enTexts["m.hint.split.shape"].includes("direction's end"), "ta.7 the hint of «Dividi e dirigi»: the right button also moves a direction's end (it, en)");
+// NOVAstitch (module m, B57): the hint now says how an end is moved (linea-nuova.test, ln.4); the two buttons stay in it
+check(itTexts["m.hint.split.shape"].includes("col sinistro un taglio") && itTexts["m.hint.split.shape"].includes("col destro una direzione") && enTexts["m.hint.split.shape"].includes("left button") && enTexts["m.hint.split.shape"].includes("right one"), "ta.7 the hint of «Dividi e dirigi»: what each button draws (it, en)");
 
 off();
 done("Dividi e dirigi: i tagli dove la linea incontra il contorno (B44)");
