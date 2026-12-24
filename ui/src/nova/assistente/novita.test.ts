@@ -136,7 +136,7 @@ async function main() {
   check(/0\.short/.test(desc("read_warnings")) && /Font Creator/.test(desc("read_warnings")) && /ask first/.test(desc("read_warnings")), "read_warnings' description: 0.short, ask first, the Font Creator");
   check(/family/.test(desc("list_varieties")) && /search/.test(desc("list_varieties")) && /preset:/.test(desc("list_varieties")), "list_varieties' description: family, search, the person's");
   check(/notice/.test(desc("save_as_new")) && /notice/.test(desc("export_design")) && /tell the user/.test(desc("export_design")), "save_as_new and export_design: notice, said to the user");
-  check(/left button draws a cut/.test(desc("split_and_direct")) && /right button draws a direction/.test(desc("split_and_direct")), "split_and_direct: the left and the right button by hand");
+  check(/left button draws a cut/.test(desc("split_and_direct")) && /right button draws a direction/.test(desc("split_and_direct")) && /first click its line to choose it/.test(desc("split_and_direct")), "split_and_direct: the left and the right button by hand, an end moved after choosing its line (#576)");
   check(/Catalogo delle varietà \(PDF\)/.test(desc("list_varieties")) && /warning/.test(desc("list_varieties")) && /retired/.test(desc("set_variety")), "list_varieties: the PDF catalogue and the warnings; set_variety: retired");
   check(/Installa preset/.test(desc("import_svg")) && /cannot install/.test(desc("import_svg")), "import_svg's description: presets are opened as a file by the user");
 
