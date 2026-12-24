@@ -25,7 +25,7 @@
   "m.hint.twoRails.next": "Satin a due binari · punto del binario {rail} · clic sinistro dritto, destro curvo · Esc annulla",
   "m.hint.twoRails.ready": "Satin a due binari · punto del binario {rail} · Invio crea il satin · Esc annulla",
   "m.hint.split.select": "Dividi e dirigi · seleziona una forma piena",
-  "m.hint.split.shape": "Dividi e dirigi · trascina col sinistro un taglio, col destro una direzione · Invio applica",
+  "m.hint.split.shape": "Dividi e dirigi · col sinistro un taglio o la fine di un taglio, col destro una direzione o la fine di una direzione · Invio applica",
   "m.hint.split.assisted": "Dividi e dirigi · trascina per tagliare · Invio applica",
   "m.hint.split.group": "Dividi e dirigi · trascina le linee, l'inizio (cerchio) e la fine (quadrato) · clic su una linea la seleziona, Canc la cancella · Backspace toglie l'ultima",
   "m.split.uncovered": "Con questo inizio e questa fine un collegamento resta scoperto (cucito sopra un satin già fatto). Se c'è, il taglio a T grigio lo risolve: cliccalo per aggiungerlo; altrimenti sposta l'inizio o la fine.",
