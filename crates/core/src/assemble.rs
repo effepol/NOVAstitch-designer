@@ -670,10 +670,9 @@ const VISIBLE_STRETCH: f64 = 1.0;
 const COVERED_WITHIN: f64 = 0.45;
 /// NOVAstitch (module 0, B38 part A, contract rev 2438/2441, human decision-maker): between two pieces of
 /// one letter not all in satin, a way nobody chose with more than this uncovered (mm) is not sewn: a
-/// jump up to `LETTER_JUMP`, longer a trim. As `UNCOVERED_MAX` of the lettering (rtl.ts).
+/// jump up to the machine's `sew_through` (3 mm unless the user wrote another), longer a trim. As
+/// `UNCOVERED_MAX` of the lettering (rtl.ts).
 const LETTER_UNCOVERED: f64 = 0.5;
-/// …up to this long (mm) it is a jump. Fixed, not the machine's `sew_through`; as `JUMP_MAX` of the lettering.
-const LETTER_JUMP: f64 = 3.0;
 
 /// The stitches still to be sewn (every run of the design, in sewing
 /// order), indexed by grid cell on first use: does a connecting stitch end
@@ -957,13 +956,13 @@ impl Builder<'_> {
 
     /// NOVAstitch (module 0, B38 part A, contract rev 2438/2441): between two pieces of one letter not all in
     /// satin, a way nobody chose with more than `LETTER_UNCOVERED` out of what is sewn later is not
-    /// sewn: locked, a jump up to `LETTER_JUMP`, longer a trim. None: the rule outside the letters
+    /// sewn: locked, a jump up to `sew_through`, longer a trim. None: the rule outside the letters
     /// (also after an object with its own minimum jump, which wins).
     fn letter_passage(&mut self, p: Point, start: Point, o: u32) -> Option<ConnectionKind> {
         if !self.same_letter || self.last_min_jump_set || !self.ahead.uncovered(p, start, self.at, LETTER_UNCOVERED, 0.05) {
             return None;
         }
-        if p.dist(start) <= LETTER_JUMP.min(self.last_min_jump) {
+        if p.dist(start) <= self.m.sew_through.min(self.last_min_jump) {
             self.jump_cut();
             Some(ConnectionKind::Jump)
         } else if self.jump_instead_of_trim(p, start, true) {
@@ -1844,7 +1843,7 @@ mod trim_tests {
         assert_eq!(two(1.2, 1), (ConnectionKind::Jump, false));
         assert_eq!(two(2.9, 1), (ConnectionKind::Jump, false));
         assert_eq!(two(3.5, 1), (ConnectionKind::Trim, false));
-        // 3 mm also when the machine sews longer ways
+        // up to the length the user wrote (contract rev 2533), and not beyond
         let long = |g: f64| {
             let d = Document {
                 threads: vec![thread("a", "#000000")],
@@ -1854,7 +1853,7 @@ mod trim_tests {
             };
             crate::Engine::new().plan(&d).links[0].kind
         };
-        assert_eq!((long(2.9), long(4.5)), (ConnectionKind::Jump, ConnectionKind::Trim));
+        assert_eq!((long(2.9), long(4.5), long(5.5)), (ConnectionKind::Jump, ConnectionKind::Jump, ConnectionKind::Trim));
         // locked by force between the two: the same
         let mut force = of(line("1", "a", &[(0.0, 0.0), (20.0, 0.0)]), 1);
         force.force_lock = true;
