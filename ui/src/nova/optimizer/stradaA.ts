@@ -20,6 +20,7 @@
 // 3. the late moves priced again as in sight, and solved again (rounds), the best by the criterion kept.
 // The route comes out in the study's format (Route), and postman.ts makes it visits and passages.
 
+import { edgesOf, unitOf } from "./vincoli";
 import { FLAG, type DesignObject, type PlanData, type StitchDocument, type Vec2 } from "../../types";
 import { measurePlan, VISIT_JOIN_OVER_SEWN, type PlanMeasure } from "./planMeasure";
 import { Graph, minWeightMatching } from "./blossom";
@@ -3129,6 +3130,7 @@ function designOnce(
   // a thread went into its first block: a black pupil on the white of an eye was sewn under the white)
   const blocks: string[] = [], blockOf = new Map<string, number>();
   for (const o of doc.objects) if (o.visible !== false) { if (blocks[blocks.length - 1] !== o.thread) blocks.push(o.thread); blockOf.set(o.id, blocks.length - 1); }
+  const rules = edgesOf(doc.objects.filter((o) => o.visible !== false));
   let engineCalls = 0;
   const docJson = opts.centreOf ? JSON.stringify(doc) : "";
   const outside: DesignA["outside"] = { satinCentre: { n: 0, ms: 0 }, stretches: { n: 0, ms: 0 }, plan: { n: 0, ms: 0 }, measure: { n: 0, ms: 0 } };
@@ -3323,10 +3325,13 @@ function designOnce(
     // after it (before, all the fixed ones went first in their thread). Segments: [fixed…, then a route of satins and
     // fills]; m's contour underlay stays first (m's contract)
     const segs: { fixed: DesignObject[]; route: DesignObject[] }[] = [{ fixed: out, route: [] }];
+    // the user's order rules (nova.order, rev 1904; board B81): the design comes in an order that keeps them (inOrder),
+    // and the route is broken before an object that must come after one already in it
+    const needs = (o: DesignObject, route: DesignObject[]) => rules.some((e) => e.b === unitOf(o) && route.some((x) => unitOf(x) === e.a));
     for (const o of mine) {
       if (underlays.has(o.id) || links.has(o.id) || travel.has(o.id)) continue;
       const cur = segs[segs.length - 1];
-      if (satinSet.has(o.id) || fillSet.has(o.id) || lineSet.has(o.id)) cur.route.push(o);
+      if (satinSet.has(o.id) || fillSet.has(o.id) || lineSet.has(o.id)) { if (rules.length && needs(o, cur.route)) segs.push({ fixed: [], route: [o] }); else cur.route.push(o); }
       else if (cur.route.length) segs.push({ fixed: [o], route: [] });
       else cur.fixed.push(o);
     }
