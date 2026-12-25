@@ -29,7 +29,7 @@ export const FONT_DIR = "FONT";
 export const FONT_FILES = ["font.json", "ltr.svg", "rtl.svg", "preview.png", "LICENSE"] as const;
 /** A file while it is written, and what a save cut off leaves behind. Never a name with a dot in front: on Linux and Mac
  *  the app's file system refuses those. */
-const tmpOf = (name: string) => `${name}.tmp`;
+export const tmpOf = (name: string) => `${name}.tmp`;
 const isLeftover = (name: string) => FONT_FILES.some((f) => name === tmpOf(f)) || isWorkLeftover(name);
 
 /** What the Font Creator needs of the disk (Tauri in the app; the tests give their own). Paths inside AppConfig, "/" separated. */

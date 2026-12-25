@@ -26,6 +26,8 @@ import { FONT_KEY } from "./workFile";
 const NSD_VERSION = 1;
 /** This program's data beside a letter (SPEC §9). */
 const LETTER_KEY = "app.novastitch.designer.letter";
+/** The licence file whole (LICENSE), in `nova.ext`: the OFL wants it with every copy of the font (B94). */
+const LICENSE_KEY = "app.novastitch.designer.licenseFile";
 type Data = Record<string, unknown>;
 const isObj = (v: unknown): v is Data => typeof v === "object" && v !== null && !Array.isArray(v);
 const text = (v: unknown) => String(v ?? "").trim();
@@ -96,8 +98,8 @@ function reverseOf(f: FontProject, name: string): Data {
 const NAMED = new Set("name description font_license keywords original_font original_font_url text_direction default_variant default_glyph letter_case reversible sortable auto_satin size min_scale max_scale leading horiz_adv_x_default horiz_adv_x_space horiz_adv_x kerning_pairs glyphs nova".split(" "));
 const keysOf = (pair: string): [string, string] => (pair.includes(" ") ? (pair.split(" ") as [string, string]) : [[...pair][0] ?? "", [...pair].slice(1).join("")]);
 
-/** The font as one file: its name and its bytes. `steps`: the letters' recipes. The font must be one that can be saved (saveProblem). */
-export async function fontFile(f: FontProject, id: string, rev: number, steps: Readonly<Record<string, RouteStep[]>>): Promise<{ name: string; bytes: Uint8Array }> {
+/** The font as one file: its name and its bytes. `steps`: the letters' recipes; `licence`: the text of its LICENSE. The font must be one that can be saved (saveProblem). */
+export async function fontFile(f: FontProject, id: string, rev: number, steps: Readonly<Record<string, RouteStep[]>>, licence = ""): Promise<{ name: string; bytes: Uint8Array }> {
   const { info } = f;
   const name = text(info.name);
   const drawn = doneChars(f, CHARS);
@@ -120,6 +122,7 @@ export async function fontFile(f: FontProject, id: string, rev: number, steps: R
     name: `Font: ${name}`,
     threads: [],
     objects: [],
+    ...(f.author?.trim() ? { author: f.author.trim() } : {}),
     license: { text: text(info.font_license) },
     font: {
       id,
@@ -145,7 +148,7 @@ export async function fontFile(f: FontProject, id: string, rev: number, steps: R
       ...(rtl.length ? { reverseGlyphs: rtl.map((ch) => reverseOf(f, ch)) } : {}),
       ...(Object.keys(other).length ? { ext: { "org.inkstitch": other } } : {}),
     },
-    nova: { schemaVersion: NOVA_SCHEMA, app: { ...APP } },
+    nova: { schemaVersion: NOVA_SCHEMA, app: { ...APP }, ...(licence ? { ext: { [LICENSE_KEY]: licence } } : {}) },
   };
   return { name: `${folderName(name)}.nsd`, bytes: bytesOf(doc) };
 }
@@ -232,6 +235,13 @@ export function readFontFile(bytes: Uint8Array): FontFile {
     }
   }
   return { doc, font: font as FontFile["font"] };
+}
+
+/** The text of the font's LICENSE, as it was when the file was written; "": the file has none. */
+export function licenceOf({ doc }: FontFile): string {
+  const ext = isObj(doc.nova) && isObj(doc.nova.ext) ? doc.nova.ext : {};
+  const own = ext[LICENSE_KEY];
+  return typeof own === "string" ? own : "";
 }
 
 /** What the font sews, as text: equal for two files that hold the same font (SPEC §16, «Identity»). */

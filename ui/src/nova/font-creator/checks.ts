@@ -36,7 +36,7 @@ const EPS = 0.005;
 export interface FontIssue {
   /** "<kind>:<char>[:<object id>]" */
   id: string;
-  kind: "small" | "narrow" | "wide" | "underlay" | "foam" | "lockTip" | "duplicate" | "empty" | "handStart" | "handEnd" | "cut";
+  kind: "small" | "narrow" | "wide" | "underlay" | "foam" | "lockTip" | "duplicate" | "empty" | "handStart" | "handEnd";
   ch: string | null;
   objId: string | null;
   /** Where it is, in the glyph's coordinates (mm, baseline at 0). */
@@ -288,23 +288,13 @@ export function glyphIssues(f: FontProject, ch: string, objects = glyphOf(f, ch)
   return out;
 }
 
-// NOVAstitch (module q, data, Architect): the warnings of the letters' recipes (B55, B61). Not in the lists yet: they
-// go there with the saves that write the recipes.
-/**
- * A letter with no recipe, and why: a start or an end by hand on a run between two pieces; `cut`: the columns that
- * would have to be cut (recipe/cut.ts, computed with the recipes).
- */
-export function recipeIssues(f: FontProject, ch: string, cut: readonly string[] = []): FontIssue[] {
-  const g = glyphOf(f, ch);
-  const out: FontIssue[] = handEnds(g).lost.map(({ side, object, at }) => {
+// NOVAstitch (module q, data, Architect, B55, B93)
+/** A start or an end set by hand on a run between two pieces: the letter's recipe can't keep it. */
+export function handIssues(f: FontProject, ch: string): FontIssue[] {
+  return handEnds(glyphOf(f, ch)).lost.map(({ side, object, at }) => {
     const kind = side === "start" ? "handStart" : "handEnd";
     return { id: `${kind}:${ch}:${object}`, kind, ch, objId: object, at, text: t(`k.check.${kind}`, { ch }) };
   });
-  for (const id of cut) {
-    const o = g.objects.find((x) => x.id === id);
-    if (o) out.push({ id: `cut:${ch}:${id}`, kind: "cut", ch, objId: id, at: columnWidth(o)?.at ?? null, text: cut.length > 1 ? t("k.check.cutMore", { ch, n: cut.length }) : t("k.check.cut", { ch }) });
-  }
-  return out;
 }
 
 /** «Controlla il font»: every warning of the font, the font's own first. */
@@ -313,7 +303,7 @@ export function fontIssues(f: FontProject): FontIssue[] {
   const cap = f.guides.capHeight;
   if (cap < SMALL_FONT) out.push({ id: "small", kind: "small", ch: null, objId: null, at: null, text: t("k.check.small", { h: guideText(cap) }) });
   const chars = [...CHARS.filter((c) => glyphOf(f, c).objects.length), ...Object.keys(f.glyphs).filter((c) => !CHARS.includes(c) && glyphOf(f, c).objects.length).sort()];
-  for (const ch of chars) out.push(...glyphIssues(f, ch));
+  for (const ch of chars) out.push(...glyphIssues(f, ch), ...handIssues(f, ch));
 
   // underlay: the most used one (the first glyph's on a tie) is the font's
   const usual = new Map<string, number>();
