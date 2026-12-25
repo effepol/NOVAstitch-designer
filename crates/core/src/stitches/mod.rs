@@ -64,19 +64,25 @@ fn loop_from(pts: &[Point], s: Point, e: Option<Point>) -> Vec<Point> {
         out.push(q);
     }
     let Some(e) = e else { return out };
-    // the point nearest E, along the loop just sewn
+    // the point nearest E, along the loop just sewn. NOVAstitch (module 0, board B92): where the path passes
+    // more than once at that distance, the passage with the shortest way
     let cum = crate::geom::cumulative_lengths(&out);
     let total = *cum.last().unwrap();
     let (ke, qe) = {
         let mut best = (0, out[0], f64::INFINITY);
+        let mut way = f64::INFINITY;
         for i in 0..out.len() - 1 {
             let (a, b) = (out[i], out[i + 1]);
             let ab = b - a;
             let l2 = ab.length_sq();
             let t = if l2 > 1e-18 { ((e - a).dot(ab) / l2).clamp(0.0, 1.0) } else { 0.0 };
             let p = a + ab * t;
-            if p.dist(e) < best.2 {
-                best = (i, p, p.dist(e));
+            let at = cum[i] + a.dist(p);
+            let w = at.min(total - at);
+            let d = p.dist(e);
+            if d < best.2 - 1e-6 || (d <= best.2 + 1e-6 && w < way - 1e-6) {
+                best = (i, p, d);
+                way = w;
             }
         }
         (best.0, best.1)
@@ -662,9 +668,11 @@ fn generate_plain(obj: &Object, fabric: &FabricProfile, near: Option<Point>) -> 
                         Some((a, b))
                     })();
                     if let Some((a, b)) = ends {
+                        // NOVAstitch (module 0, board B96): the user's S or E on a head: that head
+                        let on = |set: Option<[f64; 2]>| set.and_then(|q| satin::head_at(&geo, Point::from_arr(q)));
                         let flip = match (start, end) {
-                            (Some(s), _) => s.dist(b) < s.dist(a),
-                            (None, Some(e)) => e.dist(a) < e.dist(b),
+                            (Some(s), _) => on(obj.start).unwrap_or(s.dist(b) < s.dist(a)),
+                            (None, Some(e)) => on(obj.end).map_or(e.dist(a) < e.dist(b), |last| !last),
                             _ => false,
                         };
                         if flip {
@@ -879,6 +887,20 @@ mod tests {
         assert!(bad.is_empty(), "{}", bad.join("\n"));
     }
 
+    // NOVAstitch (module 0, board B92): a closed path that passes twice over a stretch, E there: over what is
+    // sewn to E by the shortest of the ways, whichever passage it is on (40 mm instead of 20)
+    #[test]
+    fn a_closed_path_over_itself_goes_the_shortest_way_to_e() {
+        let f = Fabric::Cotton.profile();
+        // a stem of 20 mm out and back, and a triangle at its end, S on the triangle, the stem 10 mm behind it
+        let c = [pt(0.0, 0.0), pt(20.0, 0.0), pt(20.0, 10.0), pt(50.0, 0.0), pt(20.0, 0.0)];
+        let st = StitchParams::Running(RunningParams::default());
+        let run = |e: Option<[f64; 2]>| sewn(&generate(&obj(vec![SubPath::polyline(&c, true)], st.clone(), Some([20.0, 10.0]), e), &f));
+        let (round, _, _, _) = run(None);
+        let (len, max, _, q) = run(Some([10.0, 0.0]));
+        assert!((len - round - 20.0).abs() < 0.1 && max < 2.6 && q.dist(pt(10.0, 0.0)) < 1e-6, "{:.1} mm after the round, longest {max:.1}, ends {q:?}", len - round);
+    }
+
     // NOVAstitch (module 0, board B92): a satin column that ends on its own middle, with S or E on that head:
     // the head counts as the head, not as the middle passing there (57 mm more, 25 stitches under the column)
     #[test]
@@ -925,6 +947,60 @@ mod tests {
             }
         }
         assert!(bad.is_empty(), "{}", bad.join("\n"));
+    }
+
+    // NOVAstitch (module 0, board B98): a satin whose rows are split (2, 3, 5 stitches a row), S and E on corners:
+    // E is the last stitch, not a point halfway on the last row, where its last stitch alone was looked at; and
+    // the way back to E along that row is split as the rows are
+    #[test]
+    fn a_split_satin_ends_at_e_on_a_corner() {
+        let f = Fabric::Cotton.profile();
+        let mut bad: Vec<String> = Vec::new();
+        for (wide, max) in [(8.0, 5.0), (12.0, 4.5), (15.0, 3.2)] {
+            for (l, slant) in [(6.0, 0.0), (20.0, 0.0), (20.3, -4.0)] {
+                let (r1, r2) = ([pt(0.0, 0.0), pt(l, 0.0)], [pt(0.0, wide), pt(l + slant, wide)]);
+                for s in [None, Some(r1[0]), Some(r2[0]), Some(pt(0.0, wide / 2.0))] {
+                    for e in [r1[1], r2[1]] {
+                        let st = StitchParams::Satin(SatinParams { max_stitch_length: max, ..SatinParams::default() });
+                        let paths = vec![SubPath::polyline(&r1, false), SubPath::polyline(&r2, false)];
+                        let runs = generate(&obj(paths, st, s.map(|s| [s.x, s.y]), Some([e.x, e.y])), &f);
+                        // the last stitches only: the one from the underlay to the first row is not split
+                        let mut last: Vec<_> = runs.into_iter().flatten().collect();
+                        last.drain(..last.len() - 8);
+                        let (_, longest, _, q) = sewn(&[last]);
+                        if q.dist(e) > 0.06 || longest > max + 0.5 {
+                            bad.push(format!("{wide} wide, at most {max}, {l} long, slant {slant}, {s:?} → {e:?}: {:.1} mm from E, longest {longest:.1}", q.dist(e)));
+                        }
+                    }
+                }
+            }
+        }
+        assert!(bad.is_empty(), "{} of 72\n{}", bad.len(), bad.join("\n"));
+    }
+
+    // NOVAstitch (module 0, board B96): a satin shorter than it is wide, S and E on the corners of its two heads:
+    // it ends at E. The head was chosen by the distance from the heads' middles, and a corner of one head may
+    // be nearer the middle of the other (up to 6 mm away from E). The rails as drawn: the automatic direction
+    // may take such a column's long sides for its heads
+    #[test]
+    fn a_satin_shorter_than_wide_ends_at_e_on_a_corner() {
+        let f = Fabric::Cotton.profile();
+        let widths = [0.3, 0.6, 1.0, 2.0, 4.0, 6.0];
+        let mut bad: Vec<String> = Vec::new();
+        for l in [1.0, 1.5, 2.0, 2.5, 3.0, 5.0] {
+            for (w0, w1) in widths.iter().flat_map(|&a| widths.iter().map(move |&b| (a, b))) {
+                let (r1, r2) = ([pt(0.0, 0.0), pt(l, 0.0)], [pt(0.0, w0), pt(l, w1)]);
+                for (s, e) in [(r1[0], r1[1]), (r1[0], r2[1]), (r2[0], r1[1]), (r2[0], r2[1])] {
+                    let st = StitchParams::Satin(SatinParams { reverse_rails: crate::model::RailReverse::None, ..SatinParams::default() });
+                    let paths = vec![SubPath::polyline(&r1, false), SubPath::polyline(&r2, false)];
+                    let (_, _, _, q) = sewn(&generate(&obj(paths, st, Some([s.x, s.y]), Some([e.x, e.y])), &f));
+                    if q.dist(e) > 0.06 {
+                        bad.push(format!("{l} long, {w0}–{w1} wide, {s:?} → {e:?}: {:.1} mm from E", q.dist(e)));
+                    }
+                }
+            }
+        }
+        assert!(bad.is_empty(), "{} of 864\n{}", bad.len(), bad[..bad.len().min(5)].join("\n"));
     }
 
     // NOVAstitch (module 0, contract rev 2299): a motif stays on the side of the line it was drawn on,
