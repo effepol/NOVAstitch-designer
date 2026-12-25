@@ -40,7 +40,7 @@ export type Kept = Record<string, { key: string; routes: [string, LetterRecipe |
 /** Computed by other rules: never used again. Up by one when recipes.ts, today.ts, cut.ts, or what they ask
  *  (wholePieces, groupMeasure, the engine) give other answers. In the program the build says it already (`build`); this
  *  is for where there is none. */
-const RULES = 2;
+const RULES = 3;
 /** What was kept, read from its file: anything that is not it is as nothing kept. */
 export function keptFrom(v: unknown): Kept {
   const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
