@@ -103,6 +103,17 @@ try {
     return String(s.session().font.info.name);
   }, given);
   await panel.waitFor();
+  // l'autore, scritto dalla persona nella tappa 1
+  await page.evaluate(async () => (await import("/src/nova/font-creator/session.ts")).goTappa("setup"));
+  const author = page.locator('[data-nova-anchor="k.author"]');
+  check((await author.inputValue()) === "", "«Autore» è vuoto finché non lo scrive la persona");
+  await author.fill("Bottega Ricami");
+  await shot("0-autore", panel);
+  await page.evaluate(async () => {
+    const s = await import("/src/nova/font-creator/session.ts");
+    s.goTappa("save");
+    await s.saveCurrent();
+  });
   await shot("1-salvare-e-condividere");
   await shot("1-pannello", panel);
 
@@ -187,11 +198,14 @@ try {
   await drop(0);
   await win.waitFor();
   await shot("5-installa", win);
+  check((await win.innerText()).includes("Autore: Bottega Ricami"), "la finestra dice l'autore");
   await win.locator('[data-k-nsd="both"]').click();
   await win.waitFor({ state: "detached" });
   await page.waitForTimeout(500);
   const after = await font();
   check(Object.keys(own).every((k) => after[k] === own[k]) && !!after[`FONT/${name} (2).nsd`], `installato accanto al font fatto qui, che non cambia (${Object.keys(after).join(", ")})`);
+  const licences = await page.evaluate((name) => [`FONT/${name}/LICENSE`, `FONT/${name} (2).LICENSE.txt`].map((k) => [...(window.__store.get(k) ?? [])].join()), name);
+  check(licences[0].length > 0 && licences[0] === licences[1], "la licenza accanto al font installato: identica byte per byte a quella del font");
   await drop(9);
   await win.waitFor();
   check((await win.locator("[data-k-nsd]").allTextContents()).join() === "Sostituisci,Tieni tutti e due,Annulla", "un'altra versione: i tre bottoni");

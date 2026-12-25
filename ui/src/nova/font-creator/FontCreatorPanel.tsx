@@ -164,6 +164,10 @@ function Info({ f }: { f: FontProject }) {
       <Field label={t("k.info.description")}>
         <textarea style={{ width: "100%" }} rows={2} value={str("description")} onChange={(e) => put({ description: e.target.value })} />
       </Field>
+      {/* NOVAstitch (module q, data, Architect, B94) */}
+      <Field label={t("k.info.author")} hint={t("k.info.authorHint")}>
+        <input style={{ width: "100%" }} value={f.author ?? ""} onChange={(e) => changeFont((x) => ({ ...x, author: e.target.value }))} data-nova-anchor="k.author" />
+      </Field>
       <Field label={t("k.info.license")} hint={f.notAuthor ? t("k.info.licenseNotAuthor") : t("k.info.licenseHint")}>
         <input style={{ width: "100%" }} list="k-licences" value={str("font_license")} required aria-invalid={!str("font_license").trim()} onChange={(e) => put({ font_license: e.target.value })} />
         <datalist id="k-licences">
