@@ -154,12 +154,14 @@ export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; p
     }
   }
   // rev 2597: letter by letter, in sewing order, the letter as its font's author made it, on the best design so far; with
-  // the passages of the route that led to it and without. The best whole design wins
+  // the passages of the route that led to it and without. The best whole design wins, with no trim more
   for (const one of lettersToTry(best.doc, data.authors)) {
     for (const alone of [false, true]) {
       const doc = withAuthorLetter(best.doc, one, alone), run = best.run;
       if (inOrder(doc.objects) !== doc.objects) continue;
       const plan = planWith(eng, doc), side = measured(doc, plan), sewn = { objects: doc.objects, plan };
+      // rev 2601: never one trim more for it (the net alone would give trims for less thread over the sewing)
+      if (side.trims > best.side.trims) continue;
       const reds = [
         ...unsewn({ objects: run.src.objects, plan: run.ps }, sewn, undefined, limits.drawn).filter((x) => x.missing),
         ...[...buried(run.src.objects, sewn), ...buriedByColour(run.src.objects, sewn)].filter((x) => x.red),
