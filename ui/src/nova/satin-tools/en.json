@@ -25,7 +25,7 @@
   "m.hint.twoRails.next": "Two-rail satin · point of rail {rail} · left click straight, right curved · Esc cancels",
   "m.hint.twoRails.ready": "Two-rail satin · point of rail {rail} · Enter makes the satin · Esc cancels",
   "m.hint.split.select": "Split and direct · select a filled shape",
-  "m.hint.split.shape": "Split and direct · the left button: a cut or a cut's end; the right one: a direction or a direction's end · Enter applies",
+  "m.hint.split.shape": "Split and direct · left: cut, right: direction · to move an end: click the line, then drag its dot · Enter applies",
   "m.hint.split.assisted": "Split and direct · drag to cut · Enter applies",
   "m.hint.split.group": "Split and direct · drag the lines, the start (circle) and the end (square) · a click on a line selects it, Del deletes it · Backspace takes the last one away",
   "m.split.uncovered": "With this start and end a link stays uncovered (sewn over a satin already made). If there is one, the grey T cut solves it: click it to add it; otherwise move the start or the end.",
@@ -49,8 +49,8 @@
   "m.tool.directions": "Directions: on a satin, click or drag across it for a guide (Shift: steps of 15°), drag its ends to turn it, Alt-click deletes it; on a «Split and direct» group its direction lines. A click on a line selects it, Del deletes it",
   "m.directions.forSatin": "Direction guides are for satin columns",
   "m.hint.directions.select": "Directions · select a satin or a «Split and direct» group",
-  "m.hint.directions.satin": "Directions · click or drag across for a guide · Shift: 15° · Alt-click deletes it · Del deletes the one selected",
-  "m.hint.directions.group": "Directions · drag a direction line (red); the cuts stay where they are · a click on a line selects it, Del deletes it · Backspace takes the last one away",
+  "m.hint.directions.satin": "Directions · click or drag for a guide · to move one: click it, then drag its dot or middle · Shift 15° · Alt-click deletes",
+  "m.hint.directions.group": "Directions · drag a direction · to move an end: click the line, then drag its dot · Del deletes it",
   "m.directions.outside": "Direction lines go from one edge of the shape to the other, their ends on the outline, without leaving it: this line was not made or moved.",
   "m.corners.free": "Make editable",
   "m.corners.free.title": "Make editable: the lines of the corner chosen (or of every corner) become ordinary lines, to move by hand; the stitches stay the same. The buttons for all corners no longer touch them",
@@ -129,5 +129,7 @@
   "m.split.changed": "The shape changed while I was splitting it: nothing applied. If the shape is still there, its lines are too: press Enter to try again.",
   "m.split.failed": "«Split and direct» failed: {reason}. The shape is as it was.",
   "m.split.notInFile": "«Split and direct» has not finished on «{name}» yet: in the file the shape is whole, not split.",
-  "m.split.workerStopped": "the work stopped"
+  "m.split.workerStopped": "the work stopped",
+  "m.split.tooShort.direction": "Direction too short: not made",
+  "m.split.tooShort.cut": "Cut too short: not made"
 }

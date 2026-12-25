@@ -197,6 +197,8 @@ const rungsBefore = groups()[0].rungs.length;
 drag("m.directions", [27, 0.1], [27, 9.9]); // the left button draws a direction
 check(groups()[0].rungs.length === rungsBefore + 1 && same(groups()[0].cuts, cutsBefore), "«Direzioni»: the left button draws a direction line, the cuts as they were");
 const moved = groups()[0].rungs.length;
+// NOVAstitch (module m, B58): an end moves only when its line is chosen first: a click on it
+click("m.directions", [27, 5]);
 drag("m.directions", [27, 0], [28, 0]); // its end
 check(groups()[0].rungs.some((r) => r.some((p) => Math.abs(p[0] - 28) < 1e-6)), "«Direzioni»: a direction's end is moved");
 check(key("m.directions", "Backspace") && groups()[0].rungs.length === moved - 1 && same(groups()[0].cuts, cutsBefore), "«Direzioni»: Backspace takes the last direction, never a cut");
@@ -229,6 +231,8 @@ drag("m.directions", [20, 27], [21, 33], { shift: true });
   check(sameGuide(g, clipToEdges(E, [20, 27], constrainAngle([20, 27], [21, 33], 15))) && Math.abs(deg / 15 - Math.round(deg / 15)) < 1e-9 && g.every(onEdge), `Shift: steps of 15°, the ends where the line meets the edges (${deg.toFixed(3)}°)`);
 }
 const g = guidesOf(sat())[0];
+// NOVAstitch (module m, B58): an end moves only when its line is chosen first: a click on it (on guide 0 only: scale 40)
+click("m.directions", [(g[0][0] + g[1][0]) / 2, (g[0][1] + g[1][1]) / 2], { scale: 40 });
 drag("m.directions", g[1], [g[1][0] + 2, g[1][1] + 1]);
 check(sameGuide(guidesOf(sat())[0], [g[0], [g[1][0] + 2, g[1][1]]]), "an end dragged turns the guide, and stays on the edge");
 const m0 = guidesOf(sat())[0];
@@ -277,6 +281,8 @@ check(key("m.directions", "Backspace") && guidesOf(sat()).length === 0, "Backspa
   activateDrawingTool("m.directions");
   click("m.directions", [3, 70]);
   check(sameGuide(l()[0], old), "an old guide beyond the edges stays as saved while another is made");
+  // NOVAstitch (module m, B58): an end moves only when its line is chosen first: a click on it
+  click("m.directions", [10, 70]);
   drag("m.directions", [10, 70], [11, 70]); // moved whole
   check(sameGuide(l()[0], [[11, 68], [11, 72]]) || sameGuide(l()[0], [[11, 72], [11, 68]]), `an old guide moved: on its own line, its ends onto the edges (${JSON.stringify(l()[0])})`);
 }

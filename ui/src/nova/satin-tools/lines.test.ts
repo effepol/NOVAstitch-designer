@@ -89,6 +89,9 @@ check(lines.length === 1 && lines[0].kind === "cut" && lines[0].line.every((p) =
 // dragging an end of a drawn line out of the shape: it slides along the outline
 const end0 = lines[0].line[1];
 const other0 = lines[0].line[0];
+// NOVAstitch (module m, B57): an end moves only when its line is chosen first: a click on it
+toolPointer("m.split", ev("down", [(end0[0] + other0[0]) / 2, (end0[1] + other0[1]) / 2]));
+toolPointer("m.split", ev("up", [(end0[0] + other0[0]) / 2, (end0[1] + other0[1]) / 2]));
 toolPointer("m.split", ev("down", end0));
 toolPointer("m.split", ev("move", [30, 2]));
 toolPointer("m.split", ev("up", [30, 2]));

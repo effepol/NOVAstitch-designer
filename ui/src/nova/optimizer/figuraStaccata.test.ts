@@ -1,9 +1,8 @@
 // Module r, #563 (the Architect's board B86, B87): four pieces standing apart, «N», «S», «D» and a bar under them. Four
 // trims are enough, whatever the order they are drawn in: before, the bar was sewn halfway along the «S» (the shortest
 // join) and the way there and back cost two.
-// «the other way round»: the route has its four trims, and the net «mai peggio» keeps the design as it was. A false red, to
-// be decided on the board: the engine ties D3 to D2 with three stitches off the column, written as D3's own, and the
-// net looks for them after. So there only the route is checked, not the verdict.
+// «the other way round»: the engine ties D3 to D2 with three stitches off the column, written as D3's own; the net
+// «mai peggio» looked for them after and kept the design as it was (a false red, board B89, B90: `unsewn`).
 import { check, done } from "../core/testkit";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { emptyDoc } from "../../store";
@@ -33,7 +32,7 @@ const ORDERS: Record<string, string> = {
 for (const [name, ids] of Object.entries(ORDERS)) {
   const doc = { ...emptyDoc(), threads: [{ id: "k", name: "Nero", color: "#000000", brand: "", code: "" }], objects: ids.split(" ").map((id) => P.find((o) => o.id === id)!) } as StitchDocument;
   const { report: r, doc: out } = stradaAAnswer(eng, { doc, params: { rounds: 150, tries: 400 } });
-  check(r.after.trims === 4 && r.after.sight < 0.1 && (r.verdict.keep === "after" || name === "the other way round"),
+  check(r.after.trims === 4 && r.after.sight < 0.1 && r.verdict.keep === "after",
     `fs ${name}: trims ${r.before.trims} → ${r.after.trims}, in sight ${r.after.sight.toFixed(2)}, cut ${(r.after.cutTravel ?? 0).toFixed(1)}; ${r.verdict.keep}, ${r.verdict.why ?? ""} ${r.verdict.by ?? ""}, reds ${r.verdict.reds.join()}; before: in sight ${r.before.sight.toFixed(2)}, cut ${(r.before.cutTravel ?? 0).toFixed(1)} (${out.objects.map((o) => (o as { visitOf?: string }).visitOf ?? o.id).filter((x, i, l) => !/-rp/.test(x) && x !== l[i - 1]).join(" ")})`);
 }
 done("figuraStaccata");
