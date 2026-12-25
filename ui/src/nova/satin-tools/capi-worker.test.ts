@@ -21,15 +21,12 @@ import { setLanguage } from "../core/i18n";
 import { readProject } from "../format/read";
 import { pendingNotice } from "../core/pendingWork";
 import { installSatinTools } from "./install";
-import { applySplit, setSplitCalibration, splitPlansMade, type Line } from "./split";
-import { groupPlan, setGroupEnds, setGroupOverlap } from "./group";
+import { applySplit, setSplitCalibration, type Line } from "./split";
+import { groupPlan, setGroupEnds, setGroupOverlap, type GroupChange } from "./group";
 import { overlapFor } from "./split";
 import { changeGroup } from "./tools";
 import { applySplitContext, answerOf, splitContext, type SplitAnswer, type SplitJob } from "./splitJob";
 import { applySplitPatch, setSplitTransport, splitBusy } from "./splitRun";
-import { brotherWatch } from "./fratelloWatch";
-import { withGroup } from "./fratello";
-import { splitLines } from "./tools";
 import tribal from "./tribal.json";
 import forme from "./fratello-forme.json";
 import lettere from "./fratello-lettere.json";
@@ -82,12 +79,12 @@ for (const b of bench) {
   const g = b.doc.nova!.splitGroups![0];
   const planned = groupPlan(b.doc, g, { offers: false })?.ends;
   const ends = { start: g.start ?? planned?.start ?? null, end: g.end ?? planned?.end ?? null };
-  const cases: { what: string; over: { start?: Vec2 | null; end?: Vec2 | null; overlap?: number }; today: StitchDocument }[] = [
-    { what: "start and end swapped", over: { start: ends.end, end: ends.start }, today: setGroupEnds(b.doc, { group: g.id, start: ends.end, end: ends.start }) },
-    { what: "overlap +0.1 mm", over: { overlap: (g.overlap ?? overlapFor(b.doc)) + 0.1 }, today: setGroupOverlap(b.doc, { group: g.id, overlap: (g.overlap ?? overlapFor(b.doc)) + 0.1 }) },
+  const cases: { what: string; change: GroupChange; today: StitchDocument }[] = [
+    { what: "start and end swapped", change: { start: ends.end, end: ends.start }, today: setGroupEnds(b.doc, { group: g.id, start: ends.end, end: ends.start }) },
+    { what: "overlap +0.1 mm", change: { overlap: (g.overlap ?? overlapFor(b.doc)) + 0.1 }, today: setGroupOverlap(b.doc, { group: g.id, overlap: (g.overlap ?? overlapFor(b.doc)) + 0.1 }) },
   ];
   for (const c of cases) {
-    const job: SplitJob = copied({ doc: b.doc, params: { id: g.source.id, cuts: g.cuts, directions: g.rungs, ...(g.laps ? { laps: g.laps } : {}) }, ctx: splitContext(b.doc), edit: { group: g.id, over: c.over } });
+    const job: SplitJob = copied({ doc: b.doc, params: { id: g.source.id, cuts: g.cuts, directions: g.rungs, ...(g.laps ? { laps: g.laps } : {}) }, ctx: splitContext(b.doc), edit: { group: g.id, change: c.change } });
     applySplitContext(job.ctx);
     const a: SplitAnswer = copied(answerOf(job));
     setSplitCalibration(null);
@@ -125,14 +122,9 @@ const drag = (a: Vec2, b: Vec2, button: 0 | 2 = 0) => {
   toolPointer("m.split", ev("move", b, button));
   toolPointer("m.split", ev("up", b, button));
 };
-const click = (p: Vec2, button: 0 | 2 = 0) => {
-  toolPointer("m.split", ev("down", p, button));
-  toolPointer("m.split", ev("up", p, button));
-};
 const toasts = () => s().toasts.map((x) => x.text);
 const rect = (id: string, x: number): DesignObject => ({ ...shapeOf(id, [ring([[x, 0], [x + 30, 0], [x + 30, 10], [x, 10]])]), name: id });
 const group = () => doc().nova?.splitGroups?.[0];
-const sameLines = (a: Line[], b: Line[]) => JSON.stringify(a) === JSON.stringify(b);
 const hint = () => drawingTool("m.split")!.hint!();
 /** The preview drawn once (a context that draws nothing). */
 function paint(): void {
@@ -158,11 +150,6 @@ async function made(): Promise<void> {
   activateDrawingTool("m.split");
   paint();
 }
-/** The second cut's lower end moved from x 20 to x 23 (the cut chosen with a click first, B57). */
-function moveCut(): void {
-  click([20, 5]);
-  drag([20, 10], [23, 10]);
-}
 
 
 void (async () => {
@@ -172,7 +159,7 @@ void (async () => {
   const before = doc();
   const steps = s().past.length;
   const e0 = groupPlan(before, g0, { offers: false })!.ends;
-  const st = g0.start ?? e0.start!;
+  const st = g0.start ?? e0!.start!;
   // the start onto the middle of the last piece
   drag(st, [25, 5]);
   check(doc() === before && waiting.length === 1 && splitBusy(g0.source.id), `ce.2 while the worker works the design is as it was, the group busy (${waiting.length})`);
