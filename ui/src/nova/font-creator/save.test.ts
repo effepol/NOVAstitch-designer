@@ -66,7 +66,7 @@ const glyphB = [satin("stem", 1.1, 0, 1.1, -15, 2.2), satin("top", 1.1, -14, 7, 
   const dir = `${FONT_DIR}/Prova Uno`;
   check(r.ok && r.dir === dir, `k.25 saved in FONT/<name> (${r.ok ? r.dir : r.message})`);
   const names = [...store.files.keys()].filter((p) => p.startsWith(dir + "/")).map((p) => p.slice(dir.length + 1)).sort();
-  check(names.join() === "LICENSE,font.json,ltr.svg,preview.png", `k.7 k.25 the folder holds font.json, ltr.svg, preview.png, LICENSE (${names.join(", ")})`);
+  check(names.join() === "LICENSE,font-work.nsd,font.json,ltr.svg,preview.png", `k.7 k.25 the folder holds font.json, ltr.svg, preview.png, LICENSE, and the work file (${names.join(", ")})`);
   check(folderName('A/B: "x"?') === "A_B_ _x__" && folderName("  ..  ") === "font", "the folder's name: without the characters a file system refuses");
 
   const jsonText = text(store.files.get(`${dir}/font.json`));
@@ -149,7 +149,8 @@ const glyphB = [satin("stem", 1.1, 0, 1.1, -15, 2.2), satin("top", 1.1, -14, 7, 
   const again = await readFont(store, dir, wasmEngine);
   check(again.glyphs.A.objects.length === 3 && again.glyphs.B.objects.length === 3 && again.glyphs.A.status === "done", "read back: the glyphs, their objects, their state");
   check(again.info.name === "Prova Uno" && again.info.custom_field === "di Ink/Stitch" && !("nova" in again.info), "read back: Ink/Stitch's fields (the nova block apart)");
-  check(again.glyphs.A.objects.every((o) => o.minJump === 3), "read back: the protections are on the objects");
+  // the protections are ltr.svg's (k.30): the work file (module q, PR 4) gives the letters as they were drawn
+  check(again.glyphs.A.objects.every((o) => o.minJump === undefined), "read back: the letters as drawn, without the protections of ltr.svg");
   const sa = planOf(designOf(again, setText(again, "AB"))).stats.stitches;
   check(sa === inCreator, `read back into the Font Creator: «AB» sews the same (${sa})`);
 

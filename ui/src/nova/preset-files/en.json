@@ -9,6 +9,7 @@
   "q.read.asDesign": "“{name}” holds presets ({types}), not a design. The file was not touched.",
   "q.read.asDesignEmpty": "“{name}” is a preset file, not a design. The file was not touched.",
   "q.read.design": "“{name}” is a design, not a preset file.",
+  "q.read.font": "“{name}” holds a font, not a design. The file was not touched.",
   "q.read.content": "“{name}” holds something this version does not know ({content}). The file was not touched.",
   "q.read.broken": "preset number {n} is damaged and cannot be used",
   "q.read.twice": "“{name}” has the same identifier as another preset: the first one counts",

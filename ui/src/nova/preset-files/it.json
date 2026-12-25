@@ -9,6 +9,7 @@
   "q.read.asDesign": "“{name}” contiene preset ({types}), non un disegno. Il file non è stato toccato.",
   "q.read.asDesignEmpty": "“{name}” è un file di preset, non un disegno. Il file non è stato toccato.",
   "q.read.design": "“{name}” è un disegno, non un file di preset.",
+  "q.read.font": "“{name}” contiene un font, non un disegno. Il file non è stato toccato.",
   "q.read.content": "“{name}” ha un contenuto che questa versione non conosce ({content}). Il file non è stato toccato.",
   "q.read.broken": "il preset numero {n} è danneggiato e non si può usare",
   "q.read.twice": "“{name}” ha lo stesso identificativo di un altro preset: vale il primo",
