@@ -141,9 +141,12 @@ check(splitLines().length === 0 && toasts().length === 0 && hint() === t("m.hint
 check(!!itTexts["m.split.tooShort.direction" as keyof typeof itTexts] && !!enTexts["m.split.tooShort.cut" as keyof typeof enTexts], "dr.3 the notices in both languages");
 
 // --- dr.4 the hints ----------------------------------------------------------------------------------------------------
-// (the line at the bottom is cut at both sides when longer than the canvas: 125 characters fit a 1366 px window)
-for (const k of ["m.hint.split.shape", "m.hint.directions.group", "m.hint.directions.satin"] as const)
-  check(itTexts[k].length <= 125 && enTexts[k].length <= 125, `dr.4 ${k} fits the line at the bottom of a 1366 px window (${itTexts[k].length}, ${enTexts[k].length} characters)`);
+// (the line at the bottom is cut at both sides when longer than the canvas. NOVAstitch (module m, B78): measured in the
+// real window, 1366 × 768 with the side panels open: the canvas 999 px, the line's font (600 12px Inter) at most 5.73 px
+// a character in module m's hints, the box 14 px wider than its text: 171 characters fit; 170 here)
+export const HINT_FITS = 170;
+for (const k of ["m.hint.split.shape", "m.hint.split.group", "m.hint.directions.group", "m.hint.directions.satin"] as const)
+  check(itTexts[k].length <= HINT_FITS && enTexts[k].length <= HINT_FITS, `dr.4 ${k} fits the line at the bottom of a 1366 px window (${itTexts[k].length}, ${enTexts[k].length} characters)`);
 for (const k of ["m.hint.directions.group", "m.hint.directions.satin"] as const)
   check(itTexts[k].includes("clic") && itTexts[k].includes("pallino") && enTexts[k].includes("click") && enTexts[k].includes("dot"), `dr.4 ${k}: how an end is moved (it, en)`);
 
