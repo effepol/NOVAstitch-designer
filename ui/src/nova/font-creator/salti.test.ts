@@ -3,12 +3,14 @@
 // sewn through up to «sewThrough» (3 mm); up to «trimDistance» (10 mm) sewn when covered, trimmed when it
 // would show; beyond it, trimmed. An object's own «Minimum jump» wins: trimmed beyond it, shown or not.
 // NOVAstitch (module 0, B38 part A, contract rev 2438/2441): between two pieces of one letter not all in satin,
-// with more than 0.5 mm of the way out of what is sewn later: a jump up to 3 mm, longer a trim.
+// with more than 0.5 mm of the way out of what is sewn later: a jump up to 3 mm, longer a trim. A letter all in
+// satin but for the font's own travel runs under its columns keeps its passages (contract rev 2552).
 // k.67 the lettering of the study GRAND / HOTEL / DE LA / MILAN in AGS Garamond, as the panel makes it
 //      (capitals 7.57 mm, line spacing 0.8), with the font's S/E and with «nearest»: every connection
 //      follows the rule; no jump without a trim beyond the sewing distance; the long connections from a
 //      letter to the next line trimmed (the lettering carries no forced lock of the font, k.69); two satins
-//      by hand, a forced lock on the first: 2 mm after it sewn, 30 mm trimmed once
+//      by hand, a forced lock on the first: 2 mm after it sewn, 30 mm trimmed once; a word in a font of
+//      lines: its ways in the open jumped
 
 import { check, done } from "../core/testkit";
 import { readFileSync } from "node:fs";
@@ -18,6 +20,7 @@ import { DEFAULT_TEXT, generateText, type TextSpec } from "../../lib/text";
 import { emptyDoc } from "../../store";
 import { install } from "./install";
 import { planOf, satin, wireAppEngine } from "./fontkit";
+import { travelRuns } from "./lettering";
 
 const g = globalThis as unknown as { fetch: (u: string) => Promise<Response> };
 const f0 = g.fetch;
@@ -65,14 +68,22 @@ function uncovered(plan: { coords: ArrayLike<number>; flags: ArrayLike<number> }
   const trimDistance = base.machine.trimDistance;
   check(sewThrough === 3 && trimDistance === 10, `k.67 a new design: sewn through up to 3 mm, trimmed beyond 10 mm (${sewThrough}, ${trimDistance})`);
 
-  for (const ends of ["font", "near"] as const) {
-    const spec = { ...DEFAULT_TEXT, group: "g", content: "GRAND\nHOTEL\nDE LA\nMILAN", font: "emb:ags_garamond_latin_grec", size: 7.57, lineSpacing: 0.8, letterSpacing: 0, align: "center", anchor: [0, 0], thread: "t1", borderThread: "t1", nova: { ends } } as unknown as TextSpec;
+  for (const [name, ends, more] of [["font", "font", {}], ["near", "near", {}], ["lines", "font", { content: "Hamburg", font: "emb:digory_doodles_bean", size: 20 }]] as const) {
+    const spec = { ...DEFAULT_TEXT, group: "g", content: "GRAND\nHOTEL\nDE LA\nMILAN", font: "emb:ags_garamond_latin_grec", size: 7.57, lineSpacing: 0.8, letterSpacing: 0, align: "center", anchor: [0, 0], thread: "t1", borderThread: "t1", nova: { ends }, ...more } as unknown as TextSpec;
     const objs = await generateText(spec);
     const plan = planOf(docOf(objs));
     const wrong: string[] = [];
     let checked = 0;
     let inLetter = 0;
-    const mixed = new Set(objs.filter((o) => o.stitch.type !== "satin" && !/-(ltr|rtl|rp)\d+$/.test(o.id)).map((o) => o.text?.letter));
+    let travelled = 0;
+    const mixed = new Set<number | undefined>();
+    for (const letter of new Set(objs.map((o) => o.text?.letter))) {
+      const own = objs.filter((o) => o.text?.letter === letter && !/-(ltr|rtl|rp)\d+$/.test(o.id));
+      const lines = own.filter((o) => o.stitch.type !== "satin").length;
+      const travel = travelRuns(own).length;
+      travelled += travel;
+      if (lines > travel) mixed.add(letter);
+    }
     for (const k of plan.links ?? []) {
       if (k.manual || k.kind === "colorChange" || k.from === k.to) continue;
       const d = dist(k.start, k.end);
@@ -92,11 +103,12 @@ function uncovered(plan: { coords: ArrayLike<number>; flags: ArrayLike<number> }
       checked++;
       if (k.kind !== want) wrong.push(`${objs[k.from].text?.glyph}→${objs[k.to].text?.glyph} ${d.toFixed(1)} mm ${k.kind}${k.visible ? " (shows)" : ""}, wanted ${want}`);
     }
-    check(checked > 0 && !wrong.length, `k.67 «${ends}»: ${checked} connections nobody chose, each sewn or trimmed by the rule${wrong.length ? ` — ${wrong.slice(0, 6).join("; ")}` : ""}`);
-    if (ends === "font") check(inLetter > 0, `k.67 «font»: ways in the open inside a letter, not sewn (${inLetter})`);
+    check(checked > 0 && !wrong.length, `k.67 «${name}»: ${checked} connections nobody chose, each sewn or trimmed by the rule${wrong.length ? ` — ${wrong.slice(0, 6).join("; ")}` : ""}`);
+    if (name === "font") check(travelled > 0 && mixed.size === 0, `k.67 «font»: the font's travel runs (${travelled}) leave its letters all in satin`);
+    if (name === "lines") check(mixed.size > 0 && inLetter > 0, `k.67 «lines»: ways in the open inside a letter, not sewn (${inLetter})`);
     const longJumps = (plan.links ?? []).filter((k) => !k.manual && k.kind === "jump" && dist(k.start, k.end) > sewThrough + TOL);
-    check(!longJumps.length, `k.67 «${ends}»: no jump without a trim beyond ${sewThrough} mm (${longJumps.map((k) => dist(k.start, k.end).toFixed(1)).join(", ")})`);
-    if (ends === "font") {
+    check(!longJumps.length, `k.67 «${name}»: no jump without a trim beyond ${sewThrough} mm (${longJumps.map((k) => dist(k.start, k.end).toFixed(1)).join(", ")})`);
+    if (name === "font") {
       // the lettering carries no forced lock of the font (k.69, rev 1988 point 6): the long connections from
       // a letter to the next line are trimmed by the rule alone
       const forced = (plan.links ?? []).filter((k) => objs[k.from]?.text?.letter !== objs[k.to]?.text?.letter && dist(k.start, k.end) > 10 + TOL);
