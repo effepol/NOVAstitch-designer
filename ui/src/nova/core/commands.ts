@@ -79,16 +79,16 @@ export function runCommand<P>(id: string, params: P): void {
   step(cmd, params, undefined);
 }
 
-/**
- * NOVAstitch (06/12): run a registered command whose work takes time. prepare runs first, on the design
- * as it is then; the step itself is one commit, as runCommand's, on the design as it is when prepare
- * ends (apply refuses with a CommandError if what it prepared no longer fits). Any command runs here.
- */
 /** NOVAstitch (module q, data, Architect, B71): what is being written, finished; an error when it can't be, so whoever asked knows. */
 export async function finishOrRefuse(): Promise<void> {
   if (!(await finishFirst())) throw new CommandError("not_ready", t("core.work.refused"));
 }
 
+/**
+ * NOVAstitch (06/12): run a registered command whose work takes time. prepare runs first, on the design
+ * as it is then; the step itself is one commit, as runCommand's, on the design as it is when prepare
+ * ends (apply refuses with a CommandError if what it prepared no longer fits). Any command runs here.
+ */
 export async function runCommandAsync<P, R = unknown>(id: string, params: P, opts?: { source?: CommandSource }): Promise<R | undefined> {
   const cmd = commands.get(id) as Command<P, R> | undefined;
   if (!cmd) throw new Error(`Unknown command "${id}"`);

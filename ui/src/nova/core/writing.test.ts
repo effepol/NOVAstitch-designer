@@ -63,6 +63,17 @@ const S = () => useStore.getState();
   void updateText(group, { content: "Marco" }, true);
   same("q.151 finished now, whole", [await finishWriting(), text(), Date.now() - t0 < WRITE_PAUSE], [{ ok: true }, "Marco", true]);
 
+  // two at once (a save while the assistant works): laid out once, both answered
+  laid = [];
+  const n0 = useStore.getState().doc;
+  void updateText(group, { content: "Marta" }, true);
+  const two = [finishWriting(), finishWriting()];
+  await wait(1);
+  two.push(finishWriting());
+  same("q.151 asked by three: one lettering, three answers", [await Promise.all(two), laid, S().doc !== n0], [[{ ok: true }, { ok: true }, { ok: true }], ["Marta"], true]);
+  void updateText(group, { content: "Marco" }, true);
+  await finishWriting();
+
   // --- q.152
   let go = () => {};
   hold = new Promise((r) => (go = r));
