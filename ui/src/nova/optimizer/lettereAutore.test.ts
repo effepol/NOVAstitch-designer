@@ -55,6 +55,7 @@ const ids = (d: StitchDocument) => d.objects.map((o) => o.id).join(" ");
   const ends = (o: DesignObject, by: AuthorLetters | undefined = font) => { const { start, end } = withoutFontEnds(docOf([o]), by).objects[0]; return JSON.stringify([start ?? null, end ?? null]); };
   check(ends(col()) === "[null,null]", "aut.6 the font's start and end: free");
   check(ends(col({ start: [0, 2] })) === "[[0,2],null]", "aut.6 the start the user moved stays, the font's end is free");
+  check(ends(col({ text: text(0, { manual: { 0: {} } }) })) === "[[0,0],[0,10]]", "aut.6 a letter with its ends set by hand keeps them, even where the font's are");
   check(ends(col({ locked: true })) === "[[0,0],[0,10]]", "aut.6 a locked object keeps them");
   check(ends(col({ stitch: { type: "running", length: 2.5 } })) === "[[0,0],[0,10]]", "aut.6 a line keeps them");
   check(ends(col({ text: undefined })) === "[[0,0],[0,10]]", "aut.6 not a letter: keeps them");
