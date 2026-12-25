@@ -17,7 +17,6 @@ import { isTauri } from "./lib/platform";
 import { installBridge } from "./nova/core/bridge";
 import { installWritingInput } from "./nova/core/writingInput";
 import { resumeWriting } from "./lib/textOps"; // NOVAstitch (module q, data, Architect, B69)
-import { modulesReady } from "./nova/core/modules";
 import { holdUnload, mayClose, finishFirst, unfinished } from "./nova/core/pendingWork"; // NOVAstitch (module m, B40, rev 2462)
 import { t } from "./nova/i18n/filum";
 import { t as coreT } from "./nova/core/i18n"; // NOVAstitch (module q, data, Architect, B71)
@@ -40,7 +39,7 @@ registerOptimizeRuns();
 const restored = useStore.getState().prefs.autosave ? loadAutosave() : null;
 useStore.setState({ doc: restored?.doc ?? newDesign(), saved: !restored?.dirty, past: [], future: [] });
 // NOVAstitch (module q, data, Architect, B69): the lettering the last session was editing
-if (restored) void modulesReady().then(resumeWriting);
+if (restored) void resumeWriting();
 // leaving: the last edits go into the autosave (it waits 600 ms after an edit)
 window.addEventListener("pagehide", () => void flushAutosave());
 window.addEventListener("beforeunload", (e) => {

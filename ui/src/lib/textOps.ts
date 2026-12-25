@@ -15,6 +15,7 @@ import { engine } from "../engine/client";
 import { safeSetItem } from "./storage";
 // NOVAstitch (module q, data, Architect, B69): while a lettering is edited only its shapes are shown
 import { blankDraft, currentDrafts, onDrafts, readWriting, writeWriting, draftOf, dropDraft, settleDraft, showDraft, stitchesReady, WRITE_LIMIT, WRITE_PAUSE } from "../nova/core/writing";
+import { modulesReady } from "../nova/core/modules";
 import { setFinisher } from "../nova/core/pendingWork";
 
 const LAST_KEY = "filum.textDefaults";
@@ -567,8 +568,9 @@ onDrafts(() => {
   if (currentDrafts().some((d) => !d.settled && d.shapes?.length !== 0)) saveWriting();
 });
 
-/** At the start: the edits the last session did not finish. */
+/** At the start: the edits the last session did not finish (once the modules, which lay the lettering out too, have started). */
 export async function resumeWriting(): Promise<void> {
+  await modulesReady();
   const left = readWriting().filter((d) => {
     const now = textSpec(d.group);
     return now && !textLocked(d.group) && specKey(now) !== specKey({ ...now, ...d.spec });
