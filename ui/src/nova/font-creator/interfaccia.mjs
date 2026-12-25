@@ -106,6 +106,12 @@ try {
   await shot("1-salvare-e-condividere");
   await shot("1-pannello", panel);
 
+  // un font già fatto ha un punto su quasi ogni lettera: li sceglie il programma
+  if (given) {
+    await page.locator('[data-nova-anchor="k.allEnds"] button', { hasText: "Automatici" }).click();
+    await page.evaluate(async () => (await import("/src/nova/font-creator/session.ts")).saveCurrent());
+    await shot("1-automatici", panel);
+  }
   const click = (a) => page.locator(`[data-nova-anchor="${a}"]`).click();
   await click("k.nsd");
   await stop.waitFor();
