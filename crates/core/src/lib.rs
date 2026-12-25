@@ -26,6 +26,8 @@ pub mod plan;
 pub mod prng;
 pub mod region;
 pub mod stitch_outline;
+// NOVAstitch (module 0): the sewn shape
+pub mod sewn;
 pub mod stitches;
 pub mod svg;
 pub mod threadlist;

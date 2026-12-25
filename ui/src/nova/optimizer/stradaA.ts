@@ -20,6 +20,7 @@
 // 3. the late moves priced again as in sight, and solved again (rounds), the best by the criterion kept.
 // The route comes out in the study's format (Route), and postman.ts makes it visits and passages.
 
+import { edgesOf, unitOf } from "./vincoli";
 import { FLAG, type DesignObject, type PlanData, type StitchDocument, type Vec2 } from "../../types";
 import { measurePlan, VISIT_JOIN_OVER_SEWN, type PlanMeasure } from "./planMeasure";
 import { Graph, minWeightMatching } from "./blossom";
@@ -29,7 +30,7 @@ import { lettersMaps } from "../font-creator/letterMap";
 import { groupGraph } from "../satin-tools/group";
 import { groupIds } from "../satin-tools/split";
 import { FLAT, fillRings, flattenSubPath } from "./outline";
-import { asStretches, centre, drawnRing, engineCentres, passageLength, rails, rowSnap, translate, type Centres, type EngineCentre, type Route, type RouteItem } from "./postman";
+import { drawnRails, asStretches, centre, drawnRing, engineCentres, passageLength, rails, rowSnap, translate, type Centres, type EngineCentre, type Route, type RouteItem, plainLine } from "./postman";
 import { append } from "./lists";
 import { repairWalk } from "./riordino";
 import { NET_KEYS, NET_TOL, netSide } from "./maiPeggio";
@@ -82,6 +83,15 @@ export interface StradaAParams {
    *  visit (not a column's first) ends where the engine starts the visit by satin_span_entered's rule; without it, the
    *  rail farther from the move, as before. */
   visitStarts?: (id: string, from: Vec2, to: Vec2, way?: VisitWay) => VisitStarts | null;
+  /** Rev 2443: the first and the last needle point of a piece sewn whole (a layered 3D one) entered at `from`, as the
+   *  engine sews it (wasm objectTrims). Absent: the ends of its line. */
+  objectEnds?: (id: string, from: Vec2) => { first: Vec2; last: Vec2 } | null;
+  /** Rev 2443: the mm the engine sews over a fill's own finished rows, from its last row to the point it leaves from `e`,
+   *  entered at `s` (undefined: where the engine likes). Absent: none. */
+  fillTail?: (id: string, s: Vec2 | undefined, e: Vec2) => number;
+  /** Board B64 (with 0): the first and last stitch points of the sparse copy of column `id` from `from` to `to`, as the
+   *  engine sews it (wasm visitStarts, one definition); absent: the judge's own model (sparseAsSewn). */
+  sparseEnds?: (id: string, from: Vec2, to: Vec2) => { first: Vec2; last: Vec2 } | null;
   /** Rev 2208–2209 (agreed with module 0): how far «Ottimizza disegno» has gone, for 0's «Ottimizzazione in corso»
    *  window: at every change of phase and at most every 100 ms inside one. Total 0–0.98 (0 signals «apply»). */
   onProgress?: (p: StradaAProgress) => void;
@@ -101,6 +111,8 @@ export interface StradaAParams {
    * sewn before a move that lies too long over it, moved later on the same edges. 0: no repair. Absent: REPAIR_BASE.
    */
   repair?: number;
+  /** Board B64: the walks judged, per round, to change a move over the sewing (0: none). */
+  exchange?: number;
   /** How many of the best walks (one per round, different) to give for the check on the real plan. */
   candidates?: number;
   /** Where the route must start (the end of m's contour underlay, sewn first): absent, where the walk is cheapest. */
@@ -220,11 +232,16 @@ const TRIM_BASE = 3;
 export const ROUNDS_BASE = 30, TRIES_BASE = 40, STALL_BASE = 20, CANDIDATES_BASE = 12;
 export const NODE_TOL = 0.01; // column ends this close are one node
 const TOL = 0.9; // a column's end this close to another's middle cuts it there
+const PASS = "s:"; // the name of a hidden pass among the moves too long over the sewing
 const JOINT = 0.35; // at a joint the visit sewn first reaches one row past it
 const FILO = 0.2; // mm: a sewn column covers its outline and the thread's thickness around it (metro «trifilo», rev 1927)
 const W = { trim: 1e5, jump: 1e3, sight: 100, sparse: 50, over: 1e7 };
 /** Rev 2093: under this length (mm) a piece over a column already sewn stays straight stitch (within OVER). */
 const SPARSE_MIN = 1;
+const TURNS = 40, TURN_PARTS = 24, PART_WAYS = 3, LAST_TURNS = 6, WHOLE_START = 0.5; // rev 2443: the changed walks judged at most for each walk, the parts it may have, the ways kept for a part, the rounds changed again at the end; how near its S the engine must begin a whole column (mm)
+const JOIN_CHANGES = 24; // board B75: the joins' trims changed at most for each pricing
+/** The rounds whose joins are tried again with other trims: the last that were the best (a number, never a time). */
+const SWAPPED = 3;
 const REPAIR_BASE = 400; // walks judged at most per round by the repair (a number, never a time: rev 1995)
 /**
  * Under a fill sewn after it, a passage counts as covered only at least this far inside the fill's outline (mm).
@@ -257,11 +274,16 @@ interface Seg {
   /** Rev 2166–2168: a layered 3D piece sewn whole from one head (`line` too); `back` the length of the sparse satin
    *  back over it to the other head, when the piece ends at the head it was entered from (0 when it ends at the other). */
   piece?: boolean; back?: number;
+  /** Rev 2440: a line with a motif or a stem: it covers nothing (rev 2059 is for the plain lines), so a pass
+   *  along it is not hidden: in sight up to TRIM, farther a trim. */
+  bare?: boolean;
+  /** Rev 2443: a running line of several paths (`line`, `piece`), its paths in their order or all turned. */
+  split?: boolean;
 }
 interface Conn {
   u: number; v: number; w: number; key: string; pl: Vec2[];
   kind: "trim" | "same" | "covered" | "sight" | "overNo" | "overOk" | "sparse";
-  cost: number; cov: number[][] | null; gap?: boolean; id: number;
+  cost: number; cov: number[][] | null; gap?: boolean; id: number; vis?: number;
   /** Rev 2193–2194 (case 20): a way along the thread's own line, sewn by the engine in the line's holes (Object.along):
    *  the line, where the way joins and leaves it, and its length off the line (in sight). */
   on?: { line: string; from: Vec2; to: Vec2; vis: number };
@@ -269,14 +291,20 @@ interface Conn {
   spare?: boolean;
 }
 type Edge = Seg | Conn;
+/** Board B64: a sparse stretch over more than one move, sewn by the engine as one copy: its first move and its end. */
+interface SparseRun { first: Item; to: Vec2 }
 interface Item {
   e: Edge; from: number; to: number; line: Vec2[];
-  kind: string; hidden?: boolean; exit?: Vec2; key?: string; w: number; sid?: number; col?: string; cov?: number[][] | null;
+  /** Rev 2443: on the first piece of a column sewn whole between two trims: the rail point it begins at (set by cutsOf). */
+  whole?: Vec2;
+  kind: string; hidden?: boolean; exit?: Vec2; key?: string; vis?: number; w: number; sid?: number; col?: string; cov?: number[][] | null;
   /** Rev 2093: the pieces of this move sewn sparse over a column already sewn, in the move's order: the column and the
    *  two points on the line the judge read (the exit and entry rails in place of its ends), set by the judge. */
-  sparse?: { col: string; a: Vec2; b: Vec2 }[];
+  sparse?: { col: string; a: Vec2; b: Vec2; run?: SparseRun }[];
   /** Rev 2122: the thread its sparse satin lays, as the engine sews it (sparseAsSewn), set by the judge. */
   sparseLen?: number;
+  /** Board B64: the move goes straight to where the next visit starts, not by its node (set by the judge). */
+  straightIn?: Vec2;
 }
 /** An outline that covers: a column (its rails), or a fill (`rings`, even-odd; `poly` its first ring). */
 interface Sat { id: string; x: Vec2[]; y: Vec2[]; poly: Vec2[]; bb: [number, number, number, number]; segs: number[]; rings?: Vec2[][]; tri?: (q: Vec2) => boolean }
@@ -357,7 +385,7 @@ function colDir(c: Sat, q: Vec2): Vec2 | null {
     for (let k = 1; k < r.length; k++) {
       const a = r[k - 1], b = r[k], dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy;
       if (l2 < 1e-18) continue;
-      const u = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / l2)), d = Math.hypot(a[0] + dx * u - q[0], a[1] + dy * u - q[1]);
+      const u = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / l2)), ex = a[0] + dx * u - q[0], ey = a[1] + dy * u - q[1], d = ex * ex + ey * ey;
       if (d < bd) { bd = d; const l = Math.sqrt(l2); best = [dx / l, dy / l]; }
     }
   return best;
@@ -392,6 +420,8 @@ function ringNear(q: Vec2, rings: Vec2[][]): { d: number; p: Vec2; n: Vec2 } {
     }
   return best;
 }
+/** From q to the border of a fill (0 inside): what «Cucitura dritta fino a» counts (rev 2440, 2465). */
+const toBorder = (q: Vec2, rings: Vec2[][]) => (insideRings(q, rings) ? 0 : ringNear(q, rings).d);
 /** Where a fill is entered from q (or left toward q): q itself if it lies FILL_SE inside, else FILL_SE inside its nearest side. */
 function entryOf(q: Vec2, rings: Vec2[][], depth = FILL_SE): Vec2 {
   const r = ringNear(q, rings);
@@ -553,13 +583,17 @@ export const candidateLess = (a: readonly number[], b: readonly number[]): boole
 
 /** A move's kind and price in a round, from the late moves the round before found (LATE: «key» late, «l:key» over the
  *  sewing beyond OVER, «r:key» sewn sparse, «o:key» against the order rule). */
-export function priceMove(b: { key: string; w: number; cov: unknown; trim?: boolean; spare?: boolean; inner?: number; on?: { vis: number } }, LATE: ReadonlySet<string>, OVER: number): { kind: Conn["kind"]; cost: number } {
+export function priceMove(b: { key: string; w: number; cov: unknown; trim?: boolean; spare?: boolean; inner?: number; on?: { vis: number }; vis?: number }, LATE: ReadonlySet<string>, OVER: number, SEEN?: ReadonlyMap<string, number>): { kind: Conn["kind"]; cost: number } {
   // rev 2224: a spare trim between two parts of the group, cheaper than thread in sight
   if (b.spare) return { kind: "trim", cost: W.sight / 2 + b.w + (b.inner ?? 0) };
   // rev 2186: a move into a fill after a piece that lies on it (the order rule broken in a round before) costs a trim:
   // the next walks reach the fill another way
-  const inner = (b.inner ?? 0) + (LATE.has(`o:${b.key}`) ? W.trim : 0);
-  if (b.trim) return { kind: "trim", cost: W.trim + b.w + inner };
+  const order = LATE.has(`o:${b.key}`) ? W.trim : 0;
+  // board B49, rev 2453: next to a trim nothing is sewn from the fill's border to its middle: a trim costs its own length only
+  // (before, `inner` too, twice between two fills: the trim over a fill still to sew cost less than the one beside it)
+  // rev 2443: a trim after a fill that must go back over its own rows to be left there: as thread over the sewing
+  if (b.trim) return { kind: "trim", cost: W.trim + b.w + order + (LATE.has(`l:${b.key}`) ? W.trim : 0) };
+  const inner = (b.inner ?? 0) + order;
   if (b.w < 1e-6) return { kind: "same", cost: inner };
   // rev 2197 (defect 2): W.over only for a move the judge found over the sewing beyond OVER («l:», long); a move late
   // only because its cover was sewn before it («under») is in sight, not over (before: W.over for both)
@@ -573,15 +607,22 @@ export function priceMove(b: { key: string; w: number; cov: unknown; trim?: bool
   // W.sight per mm as the criterion counts them (before: W.sight once for the whole way, every mm at 1, so two
   // diagonals that shorten the way under the line won over two short verticals)
   if (ok && b.on) { const vis = Math.min(b.on.vis, b.w); return { kind: "covered", cost: W.sight * vis + (b.w - vis) + inner }; }
-  return { kind: ok ? "covered" : "sight", cost: (ok ? b.w : W.sight + b.w) + inner };
+  // rev 2457 (board B58): only the mm nothing covers are in sight: what the judge found on the move's real line, else what no column lies on
+  const vis = over && !SEEN?.has(b.key) ? b.w : Math.min(b.w, SEEN?.get(b.key) ?? b.vis ?? b.w);
+  return { kind: ok ? "covered" : "sight", cost: (ok && !SEEN?.has(b.key) ? b.w : W.sight * vis + b.w) + inner };
 }
 
 /** Rev 2197 (defect 1): try k of the walks: an Euler walk (even k) from the other end E when the start is free, every
  *  other one of the shuffled ones (k = 2, 6, 10, …); the odd tries are the ordered walks. */
+/** Rev 2443 (with 0): an object as the engine sews it for the thread arriving at a point: its ends, and its ways between
+ *  runs that are cut (`fixed`: whatever covers them) or longer than the sew-through length. */
+export interface ObjectTrims { first: Vec2; last: Vec2; gaps: { from: Vec2; to: Vec2; cut: boolean; fixed: boolean }[] }
+
 /** Rev 2326 point c: a visit's ends as the engine sews it (wasm visitStarts of module 0). */
 export interface VisitStarts { asIs: Vec2; turned: Vec2; canTurn: boolean; lastAsIs: Vec2 | null; lastTurned: Vec2 | null; entryTurn: number; end?: Vec2 | null }
-/** Rev 2326 point c: where the thread goes after the visit and where it comes from (the engine's `end` needs them). */
-export interface VisitWay { exit?: Vec2; entry?: Vec2; first?: boolean }
+/** Rev 2326 point c: where the thread goes after the visit and where it comes from (the engine's `end` needs them).
+ *  `toward` (rev 2457): the visit ends at a joint moved one row that way (postman asStretches, the two visits of a spur). */
+export interface VisitWay { exit?: Vec2; entry?: Vec2; first?: boolean; toward?: Vec2 }
 
 /** Rev 2326 point c (satin_span_entered, with 0): where the engine begins the visit when the thread arrives at `entry`
  *  and goes on toward `exit` (null: not known, no condition on the end). */
@@ -605,16 +646,40 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   const CENTRE_ENDS = p.centreEnds ?? true;
   // rev 2326 point c: the engine's starts of a visit, asked once per visit (column, from, to)
   const VS = p.visitStarts;
+  // the sparse copies the walks ask for come back often: each asked to the engine once
+  const sparseCache = new Map<string, { first: Vec2; last: Vec2; len: number }>();
+  const sparseSewn = (c: Sat, a: Vec2, z: Vec2) => {
+    const key = `${c.id},${a[0].toFixed(4)},${a[1].toFixed(4)},${z[0].toFixed(4)},${z[1].toFixed(4)}`;
+    let out = sparseCache.get(key);
+    if (!out) {
+      const m = sparseAsSewn(c, a, z), e = p.sparseEnds?.(c.id, a, z);
+      sparseCache.set(key, (out = e ? { ...m, ...e } : m));
+    }
+    return out;
+  };
   const vsAsked = new Map<string, VisitStarts | null>();
   const r3 = (q?: Vec2) => (q ? `${q[0].toFixed(3)},${q[1].toFixed(3)}` : "");
   const visitOf = (id: string, line: readonly Vec2[], way?: VisitWay): VisitStarts | null => {
-    const a = line[0], b = line[line.length - 1], k = `${id}|${a.join()}|${b.join()}|${r3(way?.exit)}|${r3(way?.entry)}|${way?.first ? 1 : 0}`;
+    const a = line[0], b = line[line.length - 1], k = `${id}|${a.join()}|${b.join()}|${r3(way?.exit)}|${r3(way?.entry)}|${way?.first ? 1 : 0}|${r3(way?.toward)}`;
     if (!vsAsked.has(k)) vsAsked.set(k, VS!(id, a, b, way));
     return vsAsked.get(k)!;
+  };
+  /** Rev 2443: the first and last needle points of a piece sewn along `line` (its way), with nothing asked of its end
+   *  (the thread is cut there). */
+  const pieceEnds = (s: Pick<Seg, "col" | "line" | "piece" | "split">, line: readonly Vec2[], first: boolean, entry?: Vec2, exit?: Vec2 | null): { first: Vec2; last: Vec2 } => {
+    const a = line[0], z = line[line.length - 1];
+    if (s.split) return { first: a, last: z };
+    if (s.piece) return p.objectEnds?.(s.col, a) ?? { first: a, last: z };
+    const v = s.line || !VS ? null : visitOf(s.col, line, { first });
+    if (!v) return { first: a, last: z };
+    const start = entry ? visitEntered(v, entry, exit ?? null) : v.asIs;
+    return { first: start, last: (start === v.asIs ? v.lastAsIs : v.lastTurned) ?? v.lastAsIs ?? z };
   };
   const FILL_MARGIN = p.fillMargin ?? FILL_MARGIN_BASE;
   const TRIM = p.sewThrough ?? TRIM_BASE;
   const REPAIR = p.repair ?? REPAIR_BASE;
+  // board B64: the walks judged to change a move over the sewing, the ways tried for each and the new walks for each way
+  const EXCHANGE = p.exchange ?? 40, EXCHANGE_WAYS = 6, EXCHANGE_WALKS = 4;
   const RUN = p.runLength ?? passageLength([]);
   const timing: Record<string, number> = {};
   // --- 1. the map ---------------------------------------------------------------------------------
@@ -629,7 +694,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   }
   const fillObjs = (p.fills ?? []).map((o) => ({ o, rings: fillRings(o.paths) })).filter((f) => f.rings.length);
   // rev 2166–2168: a layered 3D piece (two rails) enters as an open line along its centre, from head to head
-  const lineObjs = (p.lines ?? []).filter((o) => isPiece3d(o) ? centre(o) !== null : o.paths.length === 1 && o.paths[0].nodes.length >= 2);
+  const lineObjs = (p.lines ?? []).filter((o) => isPiece3d(o) ? centre(o) !== null : isSplitLine(o) || (o.paths.length === 1 && o.paths[0].nodes.length >= 2));
   if (!edges.length && !fillObjs.length && !lineObjs.length) return null;
   // T junctions: a column's end on another column's middle splits that one there
   for (let pass = 0; pass < (p.whole ? 0 : 3); pass++) {
@@ -841,6 +906,13 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       segs.push({ sid: segs.length, u: nodeOf(pts[0]), v: nodeOf(pts[pts.length - 1]), w, pl: pts, col: o.id, kind: "satin", line: true, piece: true, back: p.pieceSame?.has(o.id) ? w : 0 });
       continue;
     }
+    if (isSplitLine(o)) {
+      // rev 2443: a line of several paths, whole: from the first end of the first path to the last end of the last, or the
+      // whole turned; between its paths the thread goes as the engine makes it, the same both ways
+      const pts = o.paths.flatMap((q) => linePoints(q as Parameters<typeof linePoints>[0]));
+      segs.push({ sid: segs.length, u: nodeOf(pts[0]), v: nodeOf(pts[pts.length - 1]), w: plen(pts), pl: pts, col: o.id, kind: "satin", line: true, piece: true, split: true });
+      continue;
+    }
     const pts = linePoints(o.paths[0] as Parameters<typeof linePoints>[0]);
     if (o.paths[0].closed) {
       const ring = d2(pts[0], pts[pts.length - 1]) < 1e-9 ? pts.slice(0, -1) : pts;
@@ -854,7 +926,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       ringHubs.push({ h, sid, id: o.id, ring, at: ring.length === nodeAt.length ? ring : ring.filter((q) => nodeAt.some((v) => d2(v, q) < 1e-9)) });
     } else {
       const u = nodeOf(pts[0]), v = nodeOf(pts[pts.length - 1]);
-      segs.push({ sid: segs.length, u, v, w: plen(pts), pl: pts, col: o.id, kind: "satin", line: true });
+      segs.push({ sid: segs.length, u, v, w: plen(pts), pl: pts, col: o.id, kind: "satin", line: true, ...(plainLine(o) ? {} : { bare: true }) });
     }
   }
   // what later colours lay down (rev 1923), as ways the route may take under them, nothing to sew: a later column's
@@ -877,17 +949,21 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       if (acc >= STEP - 1e-6 || q === c.length - 1) { laterNodes.push({ k: nodes.push({ p: c[q] }) - 1, l }); acc = 0; }
     }
   }
+  const bareLines = segs.some((g) => g.bare);
   const isHub = (i: number) => hubSet.has(i);
   const N = nodes.length;
   // satin outlines, for «is it covered?»
   const sat: Sat[] = [];
   for (const o of satins) {
-    const r = rails(o);
+    // board B64: the rails with their curves (rev 2323: what measures reads the drawn rails, not their nodes)
+    const r = drawnRails(o);
     if (!r) continue;
     const [x, y] = r;
     const poly = [...x, ...[...y].reverse()];
-    const bb = poly.reduce<[number, number, number, number]>((b, q) => [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[0]), Math.max(b[3], q[1])], [Infinity, Infinity, -Infinity, -Infinity]);
+    const bb = [...poly, ...(p.cover?.[o.id] ?? []).flat()].reduce<[number, number, number, number]>((b, q) => [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[0]), Math.max(b[3], q[1])], [Infinity, Infinity, -Infinity, -Infinity]);
     const tris = p.cover?.[o.id];
+    // the thread's thickness around it, as the metro's «trifilo»
+    if (tris?.length) (bb[0] -= FILO), (bb[1] -= FILO), (bb[2] += FILO), (bb[3] += FILO);
     sat.push({ id: o.id, x, y, poly, bb, segs: segs.filter((s) => s.col === o.id).map((s) => s.sid), ...(tris && tris.length ? { tri: trifiloTest(tris) } : {}) });
   }
   for (const f of hubs) {
@@ -951,25 +1027,39 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     return g;
   });
   const satIndex = new Map(sat.map((s, i) => [s.id, i]));
-  /** The piece of outline i whose centre line comes nearest q (ring by ring of cells, then all as before if none). */
-  const segNearIn = (q: Vec2, i: number) => {
-    const g = ptGrid[i], cx = Math.floor(q[0] / CELL), cy = Math.floor(q[1] / CELL);
-    let b = -1, bd = Infinity;
-    for (let r = 0; r < 12; r++) {
-      for (let x = cx - r; x <= cx + r; x++) for (let y = cy - r; y <= cy + r; y++) {
-        if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) !== r) continue;
-        for (const { k, c } of g.get(ck(x, y)) ?? []) { const dd = d2(c, q); if (dd < bd || (dd === bd && k < b)) (bd = dd), (b = k); }
-      }
-      if (b >= 0 && bd <= r * CELL) break;
+  /** Rev 2457 (board B58): the piece of column i q lies on: the piece of the row that passes there. A row joins the points
+   *  of the two rails at the same part of their lengths, and belongs to the piece whose centre line its middle lies on.
+   *  Before, the piece with the nearest vertex: on a column of few nodes a point over the part already sewn was given to
+   *  the part sewn later (nonottimizza: 5.14 mm over the sewing the judge did not see). */
+  const ROW = 0.2;
+  const rowsOf = new Map<number, { a: Vec2; b: Vec2; m: Vec2; r: number; k: number }[]>();
+  const rowPiece = (q: Vec2, i: number): number => (sat[i].segs.length < 2 ? sat[i].segs[0] ?? -1 : rowOf(q, i)?.k ?? -1);
+  const rowOf = (q: Vec2, i: number): { m: Vec2; k: number } | null => {
+    const s = sat[i];
+    let rows = rowsOf.get(i);
+    if (!rows) {
+      const lx = plen(s.x), ly = plen(s.y), n = Math.max(1, Math.ceil(Math.max(lx, ly) / ROW));
+      const onLine = (m: Vec2) => { let k = -1, bd = Infinity; for (const g of s.segs) { const d = d2(proj(m, segs[g].pl), m); if (d < bd) (bd = d), (k = g); } return k; };
+      rows = Array.from({ length: n + 1 }, (_, j) => {
+        const a = pointAt(s.x, (lx * j) / n), b = pointAt(s.y, (ly * j) / n), m: Vec2 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        return { a, b, m, r: d2(a, b) / 2, k: onLine(m) };
+      });
+      rowsOf.set(i, rows);
     }
-    return b >= 0 ? b : segNear(q, sat[i].segs);
+    let at: { m: Vec2; k: number } | null = null, bd = Infinity;
+    for (const w of rows) { if (d2(w.m, q) - w.r >= bd) continue; const d = segDist(q, w.a, w.b); if (d < bd) (bd = d), (at = w); }
+    return at;
   };
-  const segNear = (q: Vec2, ids: number[]) => { let b = -1, bd = Infinity; for (const k of ids) for (const c of segs[k].pl) { const dd = d2(c, q); if (dd < bd) (bd = dd), (b = k); } return b; };
   /** Pieces of outline i with a centre-line point within JOINT of q. */
   const jointNear = (q: Vec2, i: number) => {
     const g = ptGrid[i], cx = Math.floor(q[0] / CELL), cy = Math.floor(q[1] / CELL), out: number[] = [];
     for (let x = cx - 1; x <= cx + 1; x++) for (let y = cy - 1; y <= cy + 1; y++) for (const { k, c } of g.get(ck(x, y)) ?? []) if (d2(c, q) <= JOINT) out.push(k);
     return out;
+  };
+  /** The same across the whole width (board B64): the row q lies on, as far from the joint as its middle is. */
+  const jointAt = (q: Vec2, i: number) => {
+    const w = sat[i].segs.length < 2 ? null : rowOf(q, i);
+    return w ? [...new Set([...jointNear(q, i), ...jointNear(w.m, i)])] : jointNear(q, i);
   };
   /** For each sample along a→b, the column pieces that would cover it (null if one is not covered). */
   // rev 2222 (strada P): the parts of a move (covers' points) that go along the rung of a column they lie on, by piece
@@ -988,7 +1078,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       for (const i of satAt(q)) {
         const s = sat[i];
         if (!(q[0] >= s.bb[0] && q[0] <= s.bb[2] && q[1] >= s.bb[1] && q[1] <= s.bb[3] && (s.rings ? deepIn(q, s.rings, FILL_MARGIN) : s.tri ? s.tri(q) : inside(q, s.poly)))) continue;
-        const k = s.rings ? s.segs[0] : segNearIn(q, i);
+        const k = s.rings ? s.segs[0] : rowPiece(q, i);
         c.push(k);
         // rev 2222 (strada P): the move goes along this column's rung here
         if (p.along && !s.rings && alongHere(s, a, b, q)) (al ??= new Set()).add(k);
@@ -1013,7 +1103,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       if (!(q[0] >= s.bb[0] - 0.05 && q[0] <= s.bb[2] + 0.05 && q[1] >= s.bb[1] - 0.05 && q[1] <= s.bb[3] + 0.05)) continue;
       if (s.rings) { if (insideRings(q, s.rings) || s.rings.some((r) => nearEdge(q, r))) g.push({ i, k: s.segs[0], joint: [] }); continue; }
       if (!(s.tri ? s.tri(q) : inside(q, s.poly) || nearEdge(q, s.poly))) continue;
-      g.push({ i, k: segNearIn(q, i), joint: JOINT > 0 ? jointNear(q, i) : [] });
+      g.push({ i, k: rowPiece(q, i), joint: JOINT > 0 ? jointAt(q, i) : [] });
     }
     // study rev 2058–2059: in sight over the fill of another colour sewn before, off the thread's own outlines and not
     // under a later thread: i = -2 (nothing to be over: the judge adds these up as one piece within «Cucitura dritta»)
@@ -1067,7 +1157,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (const j of G.get(`${cx + dx},${cy + dy}`) ?? []) if (j > i) out.push(j);
     return out;
   };
-  const baseConns: { u: number; v: number; w: number; key: string; pl: Vec2[]; cov: number[][] | null; trim?: boolean; spare?: boolean; id?: number; inner?: number; seen?: boolean; on?: Conn["on"] }[] = [];
+  const baseConns: { u: number; v: number; w: number; key: string; pl: Vec2[]; cov: number[][] | null; trim?: boolean; spare?: boolean; id?: number; inner?: number; vis?: number; seen?: boolean; on?: Conn["on"] }[] = [];
   for (let i = 0; i < N; i++) if (!isHub(i)) for (const j of near(i)) {
     const a = nodes[i].p, b = nodes[j].p, dd = d2(a, b);
     if (dd > TRIM) continue;
@@ -1175,7 +1265,10 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   }
   // the fills: from every node up to TRIM from the outline (or inside it) a move to the hub, entering FILL_SE inside;
   // the way across under the fill is priced as from the entry to the hub's middle (`inner`, covered: the fill is sewn
-  // after it or there); farther, a trim. Between two fills up to TRIM apart, a move between their nearest points
+  // after it or there); farther, a trim, from the outline itself (rev 2440: no passage to hide, and the engine takes S
+  // and E there, rule 1922). Between two fills up to TRIM apart, a move between their nearest points.
+  // Board B67 (rev 2465): TRIM from border to border, as for the later fills (rev 2440): the thread in sight. Before, from
+  // the entries FILL_SE inside: two fills 2.4 mm apart were 3.0 and cost a trim
   for (const f of hubs) {
     for (let j = 0; j < N; j++) {
       if (isHub(j)) continue;
@@ -1184,8 +1277,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       let q = nodes[j].p;
       { let bd = Infinity; for (const x of (railsAt.get(j) ?? []).filter((y) => !y.col.startsWith("L:"))) for (const r of x.r) { const dd0 = d2(r, entryOf(r, f.rings)); if (dd0 < bd) (bd = dd0), (q = r); } }
       const b = entryOf(q, f.rings), dd = d2(q, b), inner = d2(b, nodes[f.h].p);
-      if (dd <= TRIM) { const qc = nodes[j].p, bc = entryOf(qc, f.rings); baseConns.push({ u: f.h, v: j, w: dd, key: `f${f.h}-${j}`, pl: [bc, qc], cov: d2(bc, qc) < 1e-6 ? null : covers(bc, qc), inner }); }
-      else if (nodes[j].junction) baseConns.push({ u: f.h, v: j, w: dd, key: `f${f.h}-${j}t`, pl: [b, nodes[j].p], cov: null, trim: true, inner });
+      if (toBorder(q, f.rings) <= TRIM) { const qc = nodes[j].p, bc = entryOf(qc, f.rings); baseConns.push({ u: f.h, v: j, w: dd, key: `f${f.h}-${j}`, pl: [bc, qc], cov: d2(bc, qc) < 1e-6 ? null : covers(bc, qc), inner }); }
+      else if (nodes[j].junction) baseConns.push({ u: f.h, v: j, w: dd, key: `f${f.h}-${j}t`, pl: [ringNear(q, f.rings).p, nodes[j].p], cov: null, trim: true, inner });
     }
   }
   for (let x = 0; x < hubs.length; x++) for (let y = x + 1; y < hubs.length; y++) {
@@ -1194,8 +1287,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     let bd = Infinity, pa: Vec2 = nodes[F.h].p, pb: Vec2 = nodes[H.h].p;
     for (const r of F.rings) for (const q of r) { const n = ringNear(q, H.rings); if (n.d < bd) (bd = n.d), (pa = q), (pb = n.p); }
     for (const r of H.rings) for (const q of r) { const n = ringNear(q, F.rings); if (n.d < bd) (bd = n.d), (pb = q), (pa = n.p); }
-    const a = entryOf(pb, F.rings), b = entryOf(pa, H.rings), dd = d2(a, b), inner = d2(a, nodes[F.h].p) + d2(b, nodes[H.h].p);
-    baseConns.push({ u: F.h, v: H.h, w: dd, key: `f${F.h}-f${H.h}${dd > TRIM ? "t" : ""}`, pl: [a, b], cov: dd > TRIM || dd < 1e-6 ? null : covers(a, b), trim: dd > TRIM, inner });
+    const a = entryOf(pb, F.rings), b = entryOf(pa, H.rings), dd = d2(a, b), inner = d2(a, nodes[F.h].p) + d2(b, nodes[H.h].p), far = bd > TRIM + 1e-9;
+    baseConns.push({ u: F.h, v: H.h, w: dd, key: `f${F.h}-f${H.h}${far ? "t" : ""}`, pl: far ? [pa, pb] : [a, b], cov: far || dd < 1e-6 ? null : covers(a, b), trim: far, inner });
   }
   // study rev 2058–2059: the rings. From every node up to TRIM from a ring's nearest vertex a move to its hub (that
   // vertex the hub's end of it), farther a trim from the column ends; between two rings a move for every pair of
@@ -1211,8 +1304,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     for (const f of hubs) {
       let bd = Infinity, pa: Vec2 = r.at[0];
       for (const v of r.at) { const n = ringNear(v, f.rings); if (n.d < bd) (bd = n.d), (pa = v); }
-      const b = entryOf(pa, f.rings), dd = d2(pa, b);
-      baseConns.push({ u: Math.min(r.h, f.h), v: Math.max(r.h, f.h), w: dd, key: `r${r.h}-f${f.h}${dd > TRIM ? "t" : ""}`, pl: r.h < f.h ? [pa, b] : [b, pa], cov: dd > TRIM || dd < 1e-6 ? null : covers(pa, b), trim: dd > TRIM, inner: d2(b, nodes[f.h].p) });
+      const b = entryOf(pa, f.rings), dd = d2(pa, b), far = toBorder(pa, f.rings) > TRIM + 1e-9;
+      baseConns.push({ u: Math.min(r.h, f.h), v: Math.max(r.h, f.h), w: dd, key: `r${r.h}-f${f.h}${far ? "t" : ""}`, pl: r.h < f.h ? [pa, b] : [b, pa], cov: far || dd < 1e-6 ? null : covers(pa, b), trim: far, inner: d2(b, nodes[f.h].p) });
     }
   }
   for (let x = 0; x < ringHubs.length; x++) for (let y = x + 1; y < ringHubs.length; y++) {
@@ -1226,20 +1319,61 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     if (!n) baseConns.push({ u: A.h, v: B.h, w: bd, key: `r${A.h}-r${B.h}t`, pl: [pa, pb], cov: null, trim: true });
   }
   // a later fill: from every node up to TRIM from it a move to its hub, FILL_MARGIN inside (the way across under it is
-  // hidden, priced as before); and from the thread's own fills. No trim to it: there is nothing to sew there
-  for (const f of laterHubs) {
+  // hidden, priced as before); from the thread's own fills; and (rev 2440) from another later fill. No trim to it: there
+  // is nothing to sew there.
+  // Rev 2440 (case v1 «attraversa»): TRIM is for the thread in sight, from border to border: from the column's rail (as
+  // rev 2046 for the thread's own fills) to the fill's outline, FILL_MARGIN not counted (it is under the fill)
+  const boxes = laterHubs.map((f) => boxed(f));
+  /** Between two boxes, at most (mm). */
+  const apartBy = (a: readonly number[], b: readonly number[]) => Math.hypot(Math.max(0, a[0] - b[2], b[0] - a[2]), Math.max(0, a[1] - b[3], b[1] - a[3]));
+  /** The longest stretch in sight of a move: on none of the thread's outlines, under nothing sewn later. */
+  const inTheOpen = (a: Vec2, b: Vec2) => {
+    const L = d2(a, b), m = Math.max(1, Math.ceil(L / 0.05));
+    let run = 0, worst = 0;
+    for (let k = 0; k < m; k++) {
+      const q: Vec2 = [a[0] + ((b[0] - a[0]) * (k + 0.5)) / m, a[1] + ((b[1] - a[1]) * (k + 0.5)) / m];
+      const on = geometry(q).some((x) => x.i !== -2) || later.some((l) => !l.line && q[0] >= l.bb[0] && q[0] <= l.bb[2] && q[1] >= l.bb[1] && q[1] <= l.bb[3] && insideRings(q, l.rings));
+      worst = Math.max(worst, (run = on ? 0 : run + L / m));
+    }
+    return worst;
+  };
+  const short = (a: Vec2, b: Vec2) => inTheOpen(a, b) <= TRIM + 0.05;
+  for (const [fi, f] of laterHubs.entries()) {
     const c = nodes[f.h].p;
+    /** From q to the fill's outline (0 inside). */
+    const gap = (q: Vec2) => (apartBy([q[0], q[1], q[0], q[1]], boxes[fi]) > TRIM ? Infinity : insideRings(q, f.rings) ? 0 : ringNear(q, f.rings).d);
     for (let j = 0; j < N; j++) {
       if (isHub(j)) continue;
-      const q = nodes[j].p, b = entryOf(q, f.rings, FILL_MARGIN), dd = d2(q, b);
-      if (dd <= TRIM) baseConns.push({ u: f.h, v: j, w: dd, key: `l${f.h}-${j}`, pl: [b, q], cov: dd < 1e-6 ? null : covers(b, q), inner: d2(b, c) });
+      const q = nodes[j].p;
+      if (Math.min(gap(q), ...(railsAt.get(j) ?? []).flatMap((x) => x.r.map(gap))) > TRIM) continue;
+      const b = entryOf(q, f.rings, FILL_MARGIN), dd = d2(q, b);
+      if (short(b, q)) baseConns.push({ u: f.h, v: j, w: dd, key: `l${f.h}-${j}`, pl: [b, q], cov: dd < 1e-6 ? null : covers(b, q), inner: d2(b, c) });
     }
     for (const F of hubs) {
       let bd = Infinity, pa: Vec2 = nodes[F.h].p, pb: Vec2 = c;
       for (const r of F.rings) for (const q of r) { const n = ringNear(q, f.rings); if (n.d < bd) (bd = n.d), (pa = q), (pb = n.p); }
       for (const r of f.rings) for (const q of r) { const n = ringNear(q, F.rings); if (n.d < bd) (bd = n.d), (pb = q), (pa = n.p); }
       const a = entryOf(pb, F.rings), b = entryOf(pa, f.rings, FILL_MARGIN), dd = d2(a, b);
-      if (dd <= TRIM) baseConns.push({ u: F.h, v: f.h, w: dd, key: `f${F.h}-l${f.h}`, pl: [a, b], cov: dd < 1e-6 ? null : covers(a, b), inner: d2(a, nodes[F.h].p) + d2(b, c) });
+      if (short(a, b)) baseConns.push({ u: F.h, v: f.h, w: dd, key: `f${F.h}-l${f.h}`, pl: [a, b], cov: dd < 1e-6 ? null : covers(a, b), inner: d2(a, nodes[F.h].p) + d2(b, c) });
+    }
+    // two later fills: where they come within TRIM of each other, the place with the shortest way between their middles
+    // (along two sides facing each other every point is as near: the first corner would be a detour)
+    for (let y = fi + 1; y < laterHubs.length; y++) {
+      const H = laterHubs[y], ch = nodes[H.h].p;
+      if (apartBy(boxes[fi], boxes[y]) > TRIM) continue;
+      let best: { a: Vec2; b: Vec2; w: number; inner: number } | null = null;
+      for (const [P, O, back] of [[f, H, false], [H, f, true]] as const) for (const r of P.rings) for (let i = 0; i < r.length; i++) {
+        const u = r[i], v = r[(i + 1) % r.length], m = Math.max(1, Math.ceil(d2(u, v) / STEP));
+        for (let k = 0; k < m; k++) {
+          const q: Vec2 = [u[0] + ((v[0] - u[0]) * k) / m, u[1] + ((v[1] - u[1]) * k) / m];
+          const over = insideRings(q, O.rings), n = ringNear(q, O.rings);
+          if (!over && n.d > TRIM) continue;
+          const e = entryOf(over ? q : n.p, P.rings, FILL_MARGIN), g = entryOf(q, O.rings, FILL_MARGIN), [a, b] = back ? [g, e] : [e, g];
+          const w = d2(a, b), inner = d2(a, c) + d2(b, ch);
+          if ((!best || w + inner < best.w + best.inner - 1e-9) && short(a, b)) best = { a, b, w, inner };
+        }
+      }
+      if (best) baseConns.push({ u: f.h, v: H.h, w: best.w, key: `l${f.h}-l${H.h}`, pl: [best.a, best.b], cov: best.w < 1e-6 ? null : covers(best.a, best.b), inner: best.inner });
     }
   }
   // rev 2090–2092 (Signor Poletti, prove 1b and 2b): along a running or triple line sewn after, a move may follow the
@@ -1317,7 +1451,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         // a way of its own along it only where a fill enters or leaves
         if (own && !A.from && !B.from) return;
         // rev 2169: a node within TRIM of a fill has its straight move to it (rev 1922): no way along a line between them
-        const near = (X: At, Y: At) => { if (!X.from || Y.from) return false; const f = hubs.find((h) => h.h === X.j)!, q = nodes[Y.j].p; return d2(q, entryOf(q, f.rings)) <= TRIM; };
+        const near = (X: At, Y: At) => { if (!X.from || Y.from) return false; const f = hubs.find((h) => h.h === X.j)!, q = nodes[Y.j].p; return toBorder(q, f.rings) <= TRIM; };
         if (near(A, B) || near(B, A)) return;
         const pl: Vec2[] = [A.from ?? nodes[A.j].p, A.e, ...piece(A.s, B.s), B.e, B.from ?? nodes[B.j].p].filter((q, i, a) => i === 0 || d2(q, a[i - 1]) > 1e-9);
         if (pl.length < 2) return;
@@ -1340,7 +1474,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       for (let x = 0; x < atH.length; x++) for (let y = x + 1; y < atH.length; y++) pair(atH[x], atH[y]);
     };
     later.forEach((l, li) => { if (l.line && l.line.length >= 2) along(l.line, l.bb, (u, v) => `a${li}-${u}-${v}`, null); });
-    if (ALONG) for (const sg of segs) if (sg.line && !sg.ring && sg.pl.length >= 2) along(sg.pl, bbOfPl(sg.pl), (u, v) => `o${sg.sid}-${u}-${v}`, { sid: sg.sid, ends: [sg.u, sg.v], id: sg.col });
+    if (ALONG) for (const sg of segs) if (sg.line && !sg.ring && !sg.split && !sg.bare && sg.pl.length >= 2) along(sg.pl, bbOfPl(sg.pl), (u, v) => `o${sg.sid}-${u}-${v}`, { sid: sg.sid, ends: [sg.u, sg.v], id: sg.col });
     timing.alongLines = added;
   }
   // the contacts: the move between the two columns' nodes, whatever its length (inside both columns)
@@ -1358,12 +1492,54 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     const a = nodes[i].p, b = nodes[j].p;
     baseConns.push({ u: i, v: j, w: d2(a, b), key, pl: [a, b], cov: covers(a, b) });
   }
+  // rev 2443: a trim measures from where the needle really leaves a piece to where it really enters the next, not from
+  // centre to centre: here the shorter of the two ways of sewing it; the walks then measure it in their own (`cutsOf`)
+  if (VS || p.objectEnds) {
+    const byNode = new Map<number, Seg[]>();
+    for (const s of segs) if (!s.fill && !s.ring) for (const n of new Set([s.u, s.v])) (byNode.get(n) ?? byNode.set(n, []).get(n)!).push(s);
+    const known = new Map<number, { out: Vec2[]; in: Vec2[] } | null>();
+    const endsAt = (n: number) => {
+      if (!known.has(n)) {
+        const got = (byNode.get(n) ?? []).flatMap((s) => [s.u === n ? s.pl : null, s.v === n ? [...s.pl].reverse() : null].flatMap((l) => (l ? [{ out: pieceEnds(s, [...l].reverse(), true).last, in: pieceEnds(s, l, true).first }] : [])));
+        known.set(n, got.length ? { out: got.map((x) => x.out), in: got.map((x) => x.in) } : null);
+      }
+      return known.get(n)!;
+    };
+    for (const c of baseConns) if (c.trim) {
+      const a = endsAt(c.u) ?? { out: [c.pl[0]], in: [c.pl[0]] }, z = c.pl[c.pl.length - 1], b = endsAt(c.v) ?? { out: [z], in: [z] };
+      let w = Infinity;
+      for (const [o, i] of [[a.out, b.in], [b.out, a.in]]) for (const x of o) for (const y of i) w = Math.min(w, d2(x, y));
+      c.w = w;
+    }
+  }
   // a number per move (after the pieces' sid), for the judge's caches (module s)
   baseConns.forEach((c, i) => (c.id = i));
   if (below.size) for (const c of baseConns) for (const [h, nd] of [[c.u, c.v], [c.v, c.u]]) if (hubOfSid.size && hubs.some((f) => f.h === h)) (hubMoves.get(`${h}:${nd}`) ?? hubMoves.set(`${h}:${nd}`, []).get(`${h}:${nd}`)!).push(c.key);
   timing.moves = Date.now() - t1;
 
-  const priced = (LATE: Set<string>): Conn[] => baseConns.map((b): Conn => ({ ...b, id: b.id!, ...priceMove(b, LATE, OVER) }));
+  // rev 2457 (board B58): the mm of a move no column (of ours, or sewn later) lies on, every 0.1 mm of its line
+  const openMm = (l: Vec2[]): number => {
+    let v = 0;
+    for (let i = 1; i < l.length; i++) {
+      const a = l[i - 1], b = l[i], L = d2(a, b), n = Math.max(1, Math.ceil(L / 0.1));
+      for (let k = 0; k < n; k++) { const u = (k + 0.5) / n, q: Vec2 = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]; if (!geometry(q).some((x) => x.i >= 0) && !(later.length && laterAt(q))) v += L / n; }
+    }
+    return v;
+  };
+  // the thread leaves a visit from the rail facing the move, not from its centre (as the judge's exit): the lines that
+  // leave so from either end; the least of them, the judge corrects it up
+  const leaving = (k: number, l: Vec2[]): Vec2[] | null => {
+    const r = (railsAt.get(k) ?? []).filter((x) => !x.col.startsWith("L:")).flatMap((x) => x.r), nx = l.find((q) => d2(q, l[0]) > 0.05);
+    return r.length && nx ? [r.reduce((m, q) => (d2(q, nx) < d2(m, nx) ? q : m)), ...l.slice(1)] : null;
+  };
+  for (const c of baseConns) if (!c.trim && !c.cov && c.w > 1e-6) {
+    const w = [leaving(c.u, c.pl), leaving(c.v, [...c.pl].reverse())].flatMap((l) => (l ? [openMm(l)] : []));
+    c.vis = Math.min(openMm(c.pl), ...w);
+  }
+  /** The mm in sight the judge found on a move's real line, when more than its price said (the next round's price). */
+  const SEEN = new Map<string, number>();
+  // rev 2443: a trim found longer in the way it was walked is priced so in the rounds after (SEEN, as the mm in sight)
+  const priced = (LATE: Set<string>): Conn[] => baseConns.map((b0): Conn => { const b = b0.trim && SEEN.has(b0.key) ? { ...b0, w: SEEN.get(b0.key)! } : b0; return { ...b, id: b.id!, ...priceMove(b, LATE, OVER, SEEN) }; });
 
   // --- judging a walk: which pass sews each piece; the late moves --------------------------------------
   // the columns under each stretch of a move, found once (the Architect, after rev 1928): a walk only asks whether
@@ -1376,14 +1552,24 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     const m = Math.max(1, Math.ceil(Ls / 0.05));
     out = [];
     // consecutive samples on the same columns (the same pieces) are one run: the walk asks each run once
-    let sig = "";
+    const at = (u: number) => geometry([sa[0] + (sb[0] - sa[0]) * u, sa[1] + (sb[1] - sa[1]) * u]);
+    const sigOf = (g: ReturnType<typeof geometry>) => g.map((x) => `${x.i}:${x.k}:${x.joint.join(",")}`).join("|");
+    let sig = "", from = 0;
     for (let j = 0; j < m; j++) {
-      const u = (j + 0.5) / m, g = geometry([sa[0] + (sb[0] - sa[0]) * u, sa[1] + (sb[1] - sa[1]) * u]);
-      const sg = g.map((x) => `${x.i}:${x.k}:${x.joint.join(",")}`).join("|");
-      if (out.length && sg === sig) out[out.length - 1].len += Ls / m;
-      else out.push({ g, len: Ls / m });
+      const u = (j + 0.5) / m, g = at(u), sg = sigOf(g);
+      if (!out.length) out.push({ g, len: 0 });
+      else if (sg !== sig) {
+        // board B64: where a run ends, halved down to under 0.01 mm (the metro's step): at the samples' own step a piece
+        // of 1.01 mm was read as 0.99
+        let a = (j - 0.5) / m, b = u;
+        for (let k = 0; k < 3; k++) { const c = (a + b) / 2; if (sigOf(at(c)) === sig) a = c; else b = c; }
+        const cut = (a + b) / 2;
+        out[out.length - 1].len = (cut - from) * Ls; from = cut;
+        out.push({ g, len: 0 });
+      }
       sig = sg;
     }
+    out[out.length - 1].len = (1 - from) * Ls;
     if (stretchCache.size < 500_000) stretchCache.set(key, out);
     return out;
   };
@@ -1474,9 +1660,10 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   // hidden, a ring's way from the vertex the route arrives at to the one it leaves from) are trims: the item index → true
   const longWays = (route: Item[]): Set<number> => {
     const out = new Set<number>();
-    if (SAME) return out;
+    if (SAME && !bareLines) return out;
     route.forEach((e, i) => {
-      if (e.kind === "satin" && e.hidden && e.e.kind === "satin" && e.e.line && !e.e.ring && !e.e.piece && e.w > TRIM + 1e-9) out.add(i);
+      if (e.kind === "satin" && e.hidden && e.e.kind === "satin" && e.e.line && !e.e.ring && !e.e.piece && (!SAME || e.e.bare) && e.w > TRIM + 1e-9) out.add(i);
+      else if (SAME) return;
       else if (e.e.kind === "satin" && e.e.ring) {
         const prev = route[i - 1], next = route[i + 1], r = ringOfSid.get(e.e.sid)!;
         const S = prev && prev.to === r.h ? prev.line[prev.line.length - 1] : next && next.from === r.h ? next.line[0] : r.ring[0];
@@ -1489,14 +1676,40 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     });
     return out;
   };
+  // PR 5 (contract rev 2164–2165 point 4; Architect 15/12): a fill left by a move (not a trim) ends where that move
+  // crosses its outline, not FILL_SE inside: the engine ends its last row on the border and goes on from there (before,
+  // a stitch back to E, 0.3 mm inside, and the move out again over it: t03 0.31 + 0.30 mm on the fill)
+  const crossOut = (L: readonly Vec2[], rings: Vec2[][]): { at: Vec2; k: number } | null => {
+    if (L.length < 2 || !insideRings(L[0], rings)) return null;
+    for (let k = 1; k < L.length; k++) {
+      const a = L[k - 1], c = L[k];
+      let best = Infinity;
+      for (const r of rings) for (let j = 0; j < r.length; j++) {
+        const p = r[j], q = r[(j + 1) % r.length];
+        const dx = c[0] - a[0], dy = c[1] - a[1], ex = q[0] - p[0], ey = q[1] - p[1], den = dx * ey - dy * ex;
+        if (Math.abs(den) < 1e-12) continue;
+        const t = ((p[0] - a[0]) * ey - (p[1] - a[1]) * ex) / den, u = ((p[0] - a[0]) * dy - (p[1] - a[1]) * dx) / den;
+        if (t > 1e-9 && t <= 1 && u >= 0 && u <= 1 && t < best) best = t;
+      }
+      if (best < Infinity) return { at: [a[0] + (c[0] - a[0]) * best, a[1] + (c[1] - a[1]) * best], k };
+    }
+    return null;
+  };
+  /** Where a fill of the route is entered and left (undefined: left to the engine), as `pack` writes it. */
+  const fillEnds = (route: readonly Item[], i: number): { s?: Vec2; e?: Vec2 } => {
+    const q = route[i - 1], n = route[i + 1], f = hubs.find((x) => x.sid === route[i].sid);
+    const x = n && f && n.kind !== "satin" && n.kind !== "trim" && n.from === f.h ? crossOut(n.line, f.rings) : null;
+    return { s: q?.line[q.line.length - 1], e: n && (x?.at ?? n.line[0]) };
+  };
   const STOP = {};
   /**
    * `bound` (module s): the best walk of the round so far. A walk that cannot be better than it (more moves over the
    * limit; or as many, and as many or more moves under) is not judged to the end: null. A walk that can be better is
    * judged in full, as before.
    */
-  const judge = (route: Item[], bound?: { long: number; under: number; order?: number }): { long: Set<string>; under: Set<string>; lostEntry: Set<string>; sparse: Set<string>; order: number; orderKeys: Set<string> } | null => {
-    for (const e of route) if (e.kind !== "satin") { delete e.exit; delete e.sparse; delete e.sparseLen; }
+  const judge = (route: Item[], bound?: { long: number; under: number; order?: number; vis?: number }): { vis: number; long: Set<string>; under: Set<string>; lostEntry: Set<string>; sparse: Set<string>; order: number; orderKeys: Set<string> } | null => {
+    for (const e of route) if (e.kind !== "satin") { delete e.exit; delete e.sparse; delete e.sparseLen; delete e.straightIn; e.vis = 0; }
+    let visSum = 0;
     // rev 2122: where the visit before a move ends (its line's end, the centre: the engine's last point), when the move
     // leaves from the rail (exit)
     const exitFrom = new Map<Item, Vec2>();
@@ -1522,7 +1735,27 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     let jfCol: string | null = null, exitPt: [Vec2, Vec2] | null = null;
     // rev 2326 point c: the visit just sewn (its exit is asked of the engine at the move after it) and where the thread
     // came into the next visit (the move's end)
-    let exitVisit: { col: string; line: Vec2[]; first: boolean; entry?: Vec2 } | null = null, visitEntry: Vec2 | undefined;
+    let exitVisit: { col: string; line: Vec2[]; first: boolean; entry?: Vec2; toward?: Vec2 } | null = null, visitEntry: Vec2 | undefined;
+    // rev 2457: a spur's two visits (the thread goes to the joint, hidden to the column's end, and sews back to the same
+    // joint) both end one row back toward where the first began, as asStretches writes them: the move after them leaves
+    // from there (before, from the joint: a row, 0.4 mm, over the sewing the judge did not count)
+    const spurTo = new Map<Item, Vec2>();
+    if (VS) {
+      const visits: { col: string; items: Item[]; hidden: boolean }[] = [];
+      let hidden = true, near = false;
+      for (const e of route) {
+        if (e.kind !== "satin") { hidden = false; near = false; continue; }
+        if (e.hidden) { near = false; continue; }
+        const l = visits[visits.length - 1];
+        if (near && l.col === e.col) l.items.push(e); else visits.push({ col: e.col!, items: [e], hidden });
+        hidden = true; near = true;
+      }
+      const end = (v: { items: Item[] }) => { const l = v.items[v.items.length - 1].line; return l[l.length - 1]; };
+      visits.forEach((b, i) => {
+        const a = visits[i - 1];
+        if (a && b.hidden && a.col === b.col && d2(end(a), end(b)) < 1e-6) for (const e of [...a.items, ...b.items]) spurTo.set(e, a.items[0].line[0]);
+      });
+    }
     // rev 2093: the piece run by run: its column (overCol: ≥ 0 ours, -1 another thread's, -3 something else sewn), its
     // length, the move it is on and where on the line the judge read (from s0 to s1 mm)
     let buf: { col: number; len: number; e: Item | null; l: Vec2[]; s0: number }[] = [];
@@ -1546,7 +1779,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     });
     const bo = bound?.order ?? 0;
     if (bound && order > bo) return null;
-    const beaten = () => !!bound && order === bo && (long.size > bound.long || (long.size === bound.long && under.size >= bound.under));
+    const beaten = () => !!bound && order === bo && (long.size > bound.long || (long.size === bound.long && (visSum > (bound.vis ?? Infinity) + 1e-6 || (under.size >= bound.under && visSum >= (bound.vis ?? 0) - 1e-6))));
     if (beaten()) return null;
     // the piece closed: the runs on one column of ours at least SPARSE_MIN long are sewn sparse over it (rev 2093); the
     // rest, between them, straight: every continuous straight piece within OVER, else every move in it late
@@ -1579,9 +1812,10 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       let straight = 0, keys = new Set<string>();
       // rev 2368 (metro: planMeasure, the same definition): a piece of one move alone, the joint stitch between two visits
       // of the same column, is allowed up to VISIT_JOIN_OVER_SEWN
-      let mixed = false;
+      // board B64: a piece all of hidden passes has no move to name it: named by its pieces of column («s:»), or it was never counted
+      let mixed = false, passes = new Set<string>();
       const limit = () => (!mixed && keys.size === 1 && joinMove.has([...keys][0]) ? Math.max(OVER, VISIT_JOIN_OVER_SEWN) : OVER);
-      const flush = () => { const over = straight > limit() + 1e-9; mixed = false; if (over) { for (const k of keys) long.add(k); if (beaten()) throw STOP; } straight = 0; keys = new Set(); };
+      const flush = () => { const over = straight > limit() + 1e-9; mixed = false; if (over) { for (const k of keys.size ? keys : passes) long.add(k); if (beaten()) throw STOP; } straight = 0; keys = new Set(); passes = new Set(); };
       for (let i = 0; i < buf.length; ) {
         let j = i, L = 0;
         while (j < buf.length && buf[j].col === buf[i].col) L += buf[j++].len;
@@ -1589,20 +1823,24 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
           // rev 2122 (strada B): the copy as the engine sews it; the way in (from where the visit before ends, when the
           // run starts on the move's exit rail) and the way out (from its last point to where the run leaves the
           // column) are straight, priced as any piece over the sewing
-          const c = sat[buf[i].col], col = c.id, ra = pointAt(buf[i].l, buf[i].s0), rz = pointAt(buf[j - 1].l, buf[j - 1].s0 + buf[j - 1].len), sw = sparseAsSewn(c, ra, rz);
+          const c = sat[buf[i].col], col = c.id, ra = pointAt(buf[i].l, buf[i].s0), rz = pointAt(buf[j - 1].l, buf[j - 1].s0 + buf[j - 1].len), sw = sparseSewn(c, ra, rz);
           const e0 = buf[i].e!, from = buf[i].s0 < 1e-9 ? exitFrom.get(e0) : undefined;
           if (from && d2(from, ra) > 1e-9) { straight += d2(from, ra); keys.add(e0.key!); }
           flush();
           e0.sparseLen = (e0.sparseLen ?? 0) + sw.len;
+          // board B64: over more than one move the judge reads one copy, from the first to the last; pack writes it as one
+          // (before, one per move: a move with 0.005 mm of it had a copy of its own)
+          const run: SparseRun | undefined = buf[j - 1].e !== e0 ? { first: e0, to: rz } : undefined;
           for (let q = i; q < j; q++) {
             const x = buf[q], e = x.e!, a = pointAt(x.l, x.s0), b = pointAt(x.l, x.s0 + x.len), list = (e.sparse ??= []), last = list[list.length - 1];
-            if (last && last.col === col && d2(last.b, a) < 1e-9) last.b = b; else list.push({ col, a, b });
+            if (last && last.col === col && d2(last.b, a) < 1e-9) last.b = b; else list.push({ col, a, b, ...(run ? { run } : {}) });
+            if (e !== e0) e.sparseLen ??= 0;
             sparse.add(e.key!);
           }
           const eZ = buf[j - 1].e!;
           if (d2(sw.last, rz) > 1e-9) { straight += d2(sw.last, rz); keys.add(eZ.key!); }
         } else if (p.along && buf[i].col >= 0 && alongRung(buf, i, j, L)) flush();
-        else for (let q = i; q < j; q++) { straight += buf[q].len; if (buf[q].e?.key) keys.add(buf[q].e!.key!); else mixed = true; }
+        else for (let q = i; q < j; q++) { straight += buf[q].len; if (buf[q].e?.key) keys.add(buf[q].e!.key!); else { mixed = true; if (buf[q].e) passes.add(`${PASS}${buf[q].e!.sid}`); } }
         i = j;
       }
       flush();
@@ -1626,12 +1864,12 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         lastVisitCol = null;
         return;
       }
-      if (e.kind === "satin" && !e.hidden) { close(); lastVisitCol = e.col!; jfCol = e.col!; exitVisit = { col: e.col!, line: e.line, first: !sewnCol.has(e.col!), entry: visitEntry }; visitEntry = undefined; sewnCol.add(e.col!); const si = satIndex.get(e.col!), s = si === undefined || sat[si].rings ? undefined : sat[si]; const end = e.line[e.line.length - 1]; visitEnd = end; if (s) { const ek = edgeDir(e); let v = exitCache[ek]; if (!v) { v = [proj(end, s.x), proj(end, s.y)]; exitCache[ek] = v; } exitPt = v; } else exitPt = null; return; }
+      if (e.kind === "satin" && !e.hidden) { close(); lastVisitCol = e.col!; jfCol = e.col!; exitVisit = { col: e.col!, line: e.line, first: !sewnCol.has(e.col!), entry: visitEntry, toward: spurTo.get(e) }; visitEntry = undefined; sewnCol.add(e.col!); const si = satIndex.get(e.col!), s = si === undefined || sat[si].rings ? undefined : sat[si]; const end = e.line[e.line.length - 1]; visitEnd = end; if (s) { const ek = edgeDir(e); let v = exitCache[ek]; if (!v) { v = [proj(end, s.x), proj(end, s.y)]; exitCache[ek] = v; } exitPt = v; } else exitPt = null; return; }
       let l = e.line, exit: Vec2 | null = null;
       if (exitPt) { const nx = l.find((q) => d2(q, l[0]) > 0.05) ?? l[l.length - 1];
         // rev 2326 point c (with 0): the move leaves from where the engine ends the visit for this exit (visitStarts
         // `end`: its last row toward the exit); without it, the rail nearer the exit, as before
-        const ve = VS && exitVisit ? visitOf(exitVisit.col, exitVisit.line, { exit: nx, entry: exitVisit.entry, first: exitVisit.first })?.end : null;
+        const ve = VS && exitVisit ? visitOf(exitVisit.col, exitVisit.line, { exit: nx, entry: exitVisit.entry, first: exitVisit.first, toward: exitVisit.toward })?.end : null;
         const r = ve ?? (d2(exitPt[0], nx) <= d2(exitPt[1], nx) ? exitPt[0] : exitPt[1]); l = [r, ...l.slice(1)]; if (l.length === 1) l.push(nx); e.exit = r; exit = r; if (visitEnd) exitFrom.set(e, visitEnd); }
       exitPt = null;
       exitVisit = null;
@@ -1641,23 +1879,32 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       // 0): the column's first visit (its underlay, «column») starts on span.from, on the centre: the move ends on the node
       let runs: { g: ReturnType<typeof geometry>; len: number }[] | null = null, lr = l;
       const nx2 = route[t + 1];
-      if (nx2 && nx2.kind === "satin" && !nx2.hidden && !(CENTRE_ENDS && !sewnCol.has(nx2.col!)) && l.length >= 2) {
+      if (nx2 && nx2.kind === "satin" && !nx2.hidden && (VS || !CENTRE_ENDS || sewnCol.has(nx2.col!)) && l.length >= 2) {
         const si = satIndex.get(nx2.col!), s = si === undefined || sat[si].rings ? undefined : sat[si];
         if (s) {
           // (rev 2016, 3) the engine's entry rail cannot be chosen: the worse of the two (the farther from the move) counts
           // rev 2326 point c (with 0): a visit of a column already sewn begins where the engine begins it (visitStarts:
           // as it is, or turned toward the thread when it arrives near the turned start); the other start for lostEntry
-          const st = nx2.line[0], pv = l[l.length - 2], en = [proj(st, s.x), proj(st, s.y)];
-          const vs = VS && sewnCol.has(nx2.col!) ? visitOf(nx2.col!, nx2.line) : null;
+          const st = nx2.line[0], pv = l[l.length - 2];
+          // rev 2457: the first visit too (its underlay, or its cover without one, starts on a rail: before, taken as on the
+          // centre, rev 2071, and the way from there to the rail over the sewing was not counted)
+          const vs = VS ? visitOf(nx2.col!, nx2.line, { first: !sewnCol.has(nx2.col!), toward: spurTo.get(nx2) }) : null;
           const nx3 = route[t + 2], out = nx3 && nx3.kind !== "satin" ? nx3.line[0] : null;
+          // the two rails only without the engine's starts
+          const en = vs ? null! : [proj(st, s.x), proj(st, s.y)];
           const r = vs ? visitEntered(vs, l[l.length - 1], out) : d2(en[0], pv) > d2(en[1], pv) ? en[0] : en[1];
           const rn = vs ? (r === vs.asIs ? vs.turned : vs.asIs) : r === en[0] ? en[1] : en[0];
           visitEntry = r;
+          // board B64: a way is sewn to its node, then one stitch to the visit's start; of one stretch right after a visit
+          // it goes straight there (postman `line`: the passage starts at its next node, here its only one: nothing to sew)
+          const straightIn = !!exit && l.length === 2;
+          if (straightIn && e.kind !== "satin") e.straightIn = r;
+          const into = (r2: Vec2): Vec2[] => (straightIn ? [l[0], r2] : [...l, r2]);
           const runsTo = (r2: Vec2) => {
             const ck = `${edgeDir(e)}|${exit ? exit.join() : ""}|${r2.join()}`;
             let rr = entryRuns.get(ck);
             if (!rr) {
-              const l2 = [...l.slice(0, -1), r2];
+              const l2 = into(r2);
               rr = [];
               for (let i = 1; i < l2.length; i++) {
                 const a = l2[i - 1], b = l2[i], L = d2(a, b), ns = Math.max(1, Math.ceil(L / RUN - 1e-9));
@@ -1671,7 +1918,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
             return rr;
           };
           runs = runsTo(r);
-          lr = [...l.slice(0, -1), r];
+          lr = into(r);
           if (e.key && joinFrom !== null && nx2.col === joinFrom) joinMove.add(e.key);
           // the passages the near rail would have allowed and the worse one does not (counted on the move alone)
           const overLen = (rr: { g: ReturnType<typeof geometry>; len: number }[]) => { let m = 0, cur = 0; for (const { g, len } of rr) { if (overKind(g, t, sewnAt, jfCol)) cur += len; else (m = Math.max(m, cur)), (cur = 0); } return Math.max(m, cur); };
@@ -1693,6 +1940,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         const c = overKind(g, t, sewnAt, jfCol) ? overCol(g, t, sewnAt) : null;
         if (c !== null) buf.push({ col: c, len, e, l: lr, s0 });
         else close();
+        if (c === null && e.kind !== "trim" && !g.some((x) => x.i >= 0) && !(later.length && laterAt(pointAt(lr, s0 + len / 2)))) { e.vis! += len; visSum += len; }
         s0 += len;
         if (g.length && g.every((x) => x.i === -2)) { fpiece += len; if (e.key) fkeys.add(e.key); }
         else fclose();
@@ -1700,8 +1948,15 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     });
     close();
     fclose();
+    // rev 2443: a fill left from where its last row does not end: the engine goes there over the finished rows
+    if (p.fillTail) route.forEach((e, t) => {
+      const n = route[t + 1];
+      if (e.kind !== "satin" || e.hidden || e.e.kind !== "satin" || !e.e.fill || e.e.ring || !n?.key || long.has(n.key)) return;
+      const { s, e: z } = fillEnds(route, t);
+      if (z && p.fillTail!(e.col!, s, z) > OVER + 1e-9) { long.add(n.key); if (beaten()) throw STOP; }
+    });
     } catch (x) { if (x === STOP) return null; throw x; }
-    return { long, under, lostEntry, sparse, order, orderKeys };
+    return { vis: visSum, long, under, lostEntry, sparse, order, orderKeys };
   };
 
   // --- one round: the postman's walk with the moves priced, the best Euler walk -----------------------
@@ -1709,15 +1964,19 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   const rnd = () => (rs = (rs * 1103515245 + 12345) % 2147483648) / 2147483648;
   // the walks' graph of a pricing (module s): the tree, the paths and the pairing depend only on which moves are priced
   // late, and the rounds often price the same ones again; kept, and only the Euler walks are drawn anew
-  const graphs = new Map<string, { used: Edge[]; S: number; E: number }>();
-  const solve = (LATE: Set<string>) => {
+  type Walked = { used: Edge[]; S: number; E: number };
+  const graphs = new Map<string, Walked>();
+  const solve = (LATE: Set<string>): { s: ReturnType<typeof walks>; swapped?: () => Walked | null } => {
     const tS = Date.now();
-    const lateKey = [...LATE].sort().join(" ");
+    const lateKey = [...LATE].sort().join(" ") + "|" + [...SEEN].map(([k, v]) => `${k}=${v.toFixed(2)}`).sort().join(" ");
     const known = graphs.get(lateKey);
-    const { used, S: S0, E: E0 } = known ?? solveGraph(LATE, tS);
-    if (!known) graphs.set(lateKey, { used, S: S0, E: E0 });
-    else timing.reused = (timing.reused ?? 0) + 1;
-    return walks(used, S0, E0);
+    if (known) {
+      timing.reused = (timing.reused ?? 0) + 1;
+      return { s: walks(known.used, known.S, known.E, LATE) };
+    }
+    const { swapped, ...g } = solveGraph(LATE, tS);
+    graphs.set(lateKey, g);
+    return { s: walks(g.used, g.S, g.E, LATE), swapped };
   };
   const solveGraph = (LATE: Set<string>, tS: number) => {
     const conns = priced(LATE);
@@ -1730,7 +1989,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     E.forEach((e, k) => {
       // rev 2095–2096: with alongLines off an open line of this thread is not walked hidden beyond TRIM: priced as a trim
       // rev 2166–2168: a 3D piece that ends where it began: its pass pays the sparse satin back over it (as a sparse move)
-      const c = e.kind === "satin" ? (e.piece ? e.w + (e.back ? W.sparse + e.back : 0) : !SAME && e.line && e.w > TRIM + 1e-9 ? W.trim + e.w : e.w) : (e as Conn).cost;
+      const c = e.kind === "satin" ? (e.piece ? e.w + (e.back ? W.sparse + e.back : 0) : (!SAME || e.bare) && e.line && e.w > TRIM + 1e-9 ? W.trim + e.w : e.bare ? W.sight + e.w : e.w) : (e as Conn).cost;
       let q = fill[e.u]++; to[q] = e.v; eid[q] = k; cst[q] = c;
       q = fill[e.v]++; to[q] = e.u; eid[q] = k; cst[q] = c;
     });
@@ -1801,44 +2060,136 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     }
     timing.join = (timing.join ?? 0) + Date.now() - tS;
     const tP = Date.now();
-    const deg = new Array(N).fill(0);
-    for (const e of used) deg[e.u]++, deg[e.v]++;
-    // a fixed start: an edge from outside into it (the walk comes in there), one open end left for the matching
-    if (sFix !== null) deg[sFix]++;
-    // rev 2219: a fixed end, the same: an edge out of it (the walk leaves there)
-    if (eFix !== null) deg[eFix]++;
-    const odd = deg.flatMap((x, i) => (x % 2 ? [i] : []));
-    const D: Float64Array[] = [];
-    const BY: Int32Array[] = [];
-    const isOdd = new Uint8Array(N);
-    for (const a of odd) isOdd[a] = 1;
-    // the distances land in the shared buffer, so each run keeps only its row at the odd nodes (all the matching reads)
-    for (const a of odd) { const r = dijkstra([a], isOdd, odd.length); const row = new Float64Array(odd.length); for (let j = 0; j < odd.length; j++) row[j] = r.dist[odd[j]]; D.push(row); BY.push(r.by); }
-    // exact pairing, two nodes left open (start and end), as the study's match.py
-    const n = odd.length, g = new Graph();
-    for (let i = 0; i < n; i++) {
-      for (let j = i + 1; j < n; j++) g.addEdge(i, j, D[i][j]);
-      if (sFix === null || eFix === null) g.addEdge(i, n, 0);
-      if (sFix === null && eFix === null) g.addEdge(i, n + 1, 0);
-    }
-    if (sFix === null && eFix === null) g.addEdge(n, n + 1, 1e9);
-    const tM = Date.now();
-    timing.paths = (timing.paths ?? 0) + tM - tP;
-    const M = minWeightMatching(g).map(([a, b]) => (a < b ? [a, b] : [b, a])).sort((x, y) => x[0] - y[0] || x[1] - y[1]);
-    const ends: number[] = [];
-    for (const [a, b] of M) { if (b >= n) ends.push(a); else append(used, back(BY[a], odd[b])); }
-    timing.match = (timing.match ?? 0) + Date.now() - tM;
-    let S = odd.length ? odd[ends[0]] : segs[0].u, Eend = odd.length ? odd[ends[1]] : segs[0].u;
-    if (sFix !== null && eFix !== null) (S = sFix), (Eend = eFix);
-    else if (sFix !== null) (S = sFix), (Eend = odd[ends[0]]);
-    else if (eFix !== null) (S = odd.length ? odd[ends[0]] : eFix), (Eend = eFix);
-    return { used, S, E: Eend };
+    // the cheapest walks from a node, kept: the pairings of one graph start from the same nodes again and again
+    const from = new Map<number, { dist: Float64Array; by: Int32Array }>();
+    const walksFrom = (a: number) => { let r = from.get(a); if (!r) { const x = dijkstra([a]); from.set(a, (r = { dist: x.dist.slice(), by: x.by })); } return r; };
+    /** The nodes of odd degree paired at the least cost, two left open (start and end), on the pieces and their joins. */
+    const paired = (base: readonly Edge[]) => {
+      const deg = new Array(N).fill(0);
+      for (const e of base) deg[e.u]++, deg[e.v]++;
+      // a fixed start: an edge from outside into it (the walk comes in there), one open end left for the matching
+      if (sFix !== null) deg[sFix]++;
+      // rev 2219: a fixed end, the same: an edge out of it (the walk leaves there)
+      if (eFix !== null) deg[eFix]++;
+      const odd = deg.flatMap((x, i) => (x % 2 ? [i] : []));
+      // exact pairing, two nodes left open (start and end), as the study's match.py
+      const n = odd.length, g = new Graph();
+      for (let i = 0; i < n; i++) {
+        const { dist } = walksFrom(odd[i]);
+        for (let j = i + 1; j < n; j++) g.addEdge(i, j, dist[odd[j]]);
+        if (sFix === null || eFix === null) g.addEdge(i, n, 0);
+        if (sFix === null && eFix === null) g.addEdge(i, n + 1, 0);
+      }
+      if (sFix === null && eFix === null) g.addEdge(n, n + 1, 1e9);
+      const M = minWeightMatching(g).map(([a, b]) => (a < b ? [a, b] : [b, a])).sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+      const pairs: [number, number][] = [], ends: number[] = [];
+      for (const [a, b] of M) { if (a >= n) continue; if (b >= n) ends.push(odd[a]); else pairs.push([odd[a], odd[b]]); }
+      return { pairs, ends };
+    };
+    const first = paired(used);
+    // board B73, B75: the joins take the shortest trim between two groups of pieces, without knowing what the pairing then
+    // costs: a trim to a piece the others already meet (11-griglia-tatami, B to the fill 5,3 mm, before F to G 9,5) leaves
+    // it odd, and the moves in sight beside it are walked twice. So a join's trim is changed for another across the same
+    // two groups while the whole costs less. What each change costs is read from the pairing made: the pairs of the
+    // nodes that change are undone, and those left alone paired again at the least cost (never less than the true cost);
+    // the best is taken, at most JOIN_CHANGES times for each pricing (a number, never a time)
+    const swapped = (joined: Edge[]): Walked | null => {
+      if (p.parts || p.whole || wayOf.size) return null;
+      const used = [...joined], got = first;
+      // the shortest first: once one can gain nothing whatever pairs it undoes, those after it neither
+      const trims = conns.filter((q) => bareLines || q.kind === "trim").sort((a, b) => a.cost - b.cost);
+      // (their numbers side by side: half a million trims on monocolore-10, read over and over)
+      const tU = Int32Array.from(trims, (q) => q.u), tV = Int32Array.from(trims, (q) => q.v), tC = Float64Array.from(trims, (q) => q.cost);
+      const OPEN = -1, opens = (sFix === null ? 1 : 0) + (eFix === null ? 1 : 0);
+      const mate = new Map<number, number>();
+      for (const [x, y] of got.pairs) { mate.set(x, y); mate.set(y, x); }
+      for (const x of got.ends) mate.set(x, OPEN);
+      // what the pair of each node costs: a change can gain no more than the pairs it undoes
+      const pay = new Float64Array(N);
+      for (const [x, y] of mate) if (y !== OPEN) pay[x] = walksFrom(x).dist[y];
+      const far = (x: number, y: number) => (mate.has(x) ? walksFrom(x).dist[y] : mate.has(y) ? walksFrom(y).dist[x] : Infinity);
+      type Pairs = { cost: number; pairs: [number, number][] };
+      const least = (l: number[], free: number): Pairs => {
+        if (!l.length) return { cost: 0, pairs: [] };
+        const [x, ...rest] = l;
+        let m: Pairs = { cost: Infinity, pairs: [] };
+        if (free) { const r = least(rest, free - 1); m = { cost: r.cost, pairs: [[x, OPEN], ...r.pairs] }; }
+        for (let i = 0; i < rest.length; i++) { const d = far(x, rest[i]); if (d < m.cost) { const r = least([...rest.slice(0, i), ...rest.slice(i + 1)], free); if (d + r.cost < m.cost) m = { cost: d + r.cost, pairs: [[x, rest[i]], ...r.pairs] }; } }
+        return m;
+      };
+      let changed = 0;
+      for (; changed < JOIN_CHANGES; changed++) {
+        const most = 2 * pay.reduce((a, b) => Math.max(a, b), 0);
+        let best: { at: number; q: Conn; gain: number; undone: Set<number>; pairs: [number, number][] } | null = null;
+        for (let at = segs.length; at < used.length; at++) {
+          const o = used[at] as Conn;
+          if (bareLines ? (used[at] as Edge).kind === "satin" : o.kind !== "trim") continue;
+          const h = nodes.map((_, i) => i), r = (x: number): number => (h[x] === x ? x : (h[x] = r(h[x])));
+          used.forEach((e, i) => { if (i !== at) h[r(e.u)] = r(e.v); });
+          const A = r(o.u), B = r(o.v);
+          if (A === B) continue;
+          const side = Int32Array.from(nodes, (_, i) => r(i)), ou = o.u, ov = o.v, own = o.cost + pay[ou] + pay[ov];
+          for (let k = 0; k < tC.length; k++) {
+            const bar = (best?.gain ?? 0.05) + 1e-9, qu = tU[k], qv = tV[k];
+            if (own - tC[k] + most <= bar) break;
+            if (own - tC[k] + pay[qu] + pay[qv] <= bar) continue;
+            const x = side[qu], y = side[qv];
+            if (qu === ou && qv === ov || !((x === A && y === B) || (x === B && y === A))) continue;
+            const q = trims[k];
+            // the nodes whose number of ways turns from odd to even or back
+            const turned = new Set<number>();
+            for (const z of [o.u, o.v, q.u, q.v]) if (!turned.delete(z)) turned.add(z);
+            const undone = new Set<number>(), left: number[] = [];
+            let was = 0, free = mate.size ? 0 : opens;
+            for (const z of turned) if (mate.has(z) && !undone.has(z)) {
+              const m = mate.get(z)!;
+              undone.add(z);
+              if (m === OPEN) free++;
+              else { undone.add(m); was += pay[z]; }
+            }
+            for (const z of undone) if (!turned.has(z)) left.push(z);
+            for (const z of turned) if (!mate.has(z)) left.push(z);
+            const l = least(left, free), gain = o.cost + was - q.cost - l.cost;
+            if (gain > (best?.gain ?? 0.05) + 1e-9) best = { at, q, gain, undone, pairs: l.pairs };
+          }
+        }
+        if (!best) break;
+        used[best.at] = best.q;
+        for (const z of best.undone) { mate.delete(z); pay[z] = 0; }
+        for (const [x, y] of best.pairs) { mate.set(x, y); if (y !== OPEN) { mate.set(y, x); pay[x] = pay[y] = walksFrom(x).dist[y]; } }
+      }
+      if (!changed) return null;
+      timing.joinChanged = (timing.joinChanged ?? 0) + changed;
+      // the pairing kept up above is the walk's: made again whole, it took as long as the first one (monocolore-10)
+      return finish(used, { ends: [...mate].filter(([, y]) => y === OPEN).map(([x]) => x), pairs: [...mate].filter(([x, y]) => x < y) });
+    };
+    const finish = (used: Edge[], { pairs, ends }: ReturnType<typeof paired>): Walked => {
+      for (const [x, y] of pairs) append(used, back(walksFrom(x).by, y));
+      const some = pairs.length + ends.length > 0;
+      let S = some ? ends[0] : segs[0].u, Eend = some ? ends[1] : segs[0].u;
+      if (sFix !== null && eFix !== null) (S = sFix), (Eend = eFix);
+      else if (sFix !== null) (S = sFix), (Eend = ends[0]);
+      else if (eFix !== null) (S = some ? ends[0] : eFix), (Eend = eFix);
+      return { used, S, E: Eend };
+    };
+    // rev 2440: in a thread with lines with a motif or a stem every join is tried, not the trims alone, and at once:
+    // three lines 3 mm apart, both joins at the same end of the middle one, and its end is passed twice, in sight
+    const joined = [...used], now = bareLines ? swapped(joined) : null;
+    const out = { ...(now ?? finish(used, first)), swapped: () => (bareLines ? null : swapped(joined)) }; // (already changed)
+    timing.match = (timing.match ?? 0) + Date.now() - tP;
+    return out;
   };
   /** The Euler walks on a pricing's graph, the best by its own judgement. */
   // rev 2221: the visits beyond `passes`, summed over the columns. A visit: sewn pieces of one column one after the
   // other in the route, each starting where the one before ended (the judge has marked the hidden passes)
   // rev 2222 (passes): a move out and straight back (u→v, v→u, no trim) sews nothing and only cuts a visit in two: out
   const dropSpurs = (route: Item[]) => {
+    // rev 2440: with lines that cover nothing (bare) a walk may end, or begin, with a move and nothing sewn beyond it:
+    // thread in sight for nothing, out (an end the caller fixed stays)
+    if (bareLines) {
+      if (!p.end) while (route.length && route[route.length - 1].kind !== "satin") route.pop();
+      if (!p.start) while (route.length && route[0].kind !== "satin") route.shift();
+    }
     if (p.passes === undefined) return;
     const out: Item[] = [];
     for (const e of route) {
@@ -1861,7 +2212,63 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     for (const v of n.values()) x += Math.max(0, v - p.passes);
     return x;
   };
-  const walks = (used: Edge[], S0: number, E0: number) => {
+  /**
+   * Rev 2443: the trims of a walk measured in its own way: from where the engine ends the piece before to where it
+   * starts the one after. Written on the trims (`w`); the sum.
+   */
+  const colLen = new Map<string, number>();
+  for (const s of segs) if (!s.fill && !s.line) colLen.set(s.col, (colLen.get(s.col) ?? 0) + s.w);
+  const cutsOf = (route: Item[]): number => {
+    if (!VS && !p.objectEnds) return route.reduce((t, e) => t + (e.kind === "trim" ? e.w : 0), 0);
+    let sum = 0;
+    const sewn = new Set<string>(), plain = (e?: Item) => !!e && e.kind === "satin" && !e.hidden && !(e.e as Seg).fill && !(e.e as Seg).ring;
+    // the visit an item is part of, as postman writes it: the pieces of one column one after the other
+    const visitFrom = (t: number) => { let k = t; while (plain(route[k + 1]) && !(route[k].e as Seg).line && route[k + 1].col === route[t].col && route[k + 1].from === route[k].to) k++; return k; };
+    const visitTo = (t: number) => { let k = t; while (plain(route[k - 1]) && !(route[k].e as Seg).line && route[k - 1].col === route[t].col && route[k - 1].to === route[k].from) k--; return k; };
+    const firstOf = new Map<number, boolean>();
+    route.forEach((e, t) => { if (plain(e)) { firstOf.set(t, !sewn.has(e.col!)); sewn.add(e.col!); } });
+    for (const e of route) if (e.whole) e.whole = undefined;
+    // a column sewn whole, alone between two trims (or the route's ends): it may begin on either rail of its end, the
+    // engine's own ends then (`p.objectEnds`), written as the column itself with that rail point as its S
+    const endsWhole = new Map<number, Vec2>();
+    const wholeOf = (k0: number, k1: number, from: Vec2 | null, to: Vec2 | null, own: { first: Vec2; last: Vec2 }): { first: Vec2; last: Vec2 } => {
+      const e = route[k0], s = e.e as Seg;
+      // (m's «fratello minore» reads the columns as visits: there it stays one)
+      if (!VS || !p.objectEnds || p.parts || p.whole || p.reduced || s.line || (route[k0 - 1] && route[k0 - 1].kind !== "trim") || (route[k1 + 1] && route[k1 + 1].kind !== "trim")) return own;
+      const l = [e.line[0], ...route[k1].line], w = route.slice(k0, k1 + 1).reduce((t, x) => t + x.w, 0);
+      if (d2(l[0], l[l.length - 1]) < 0.01 || Math.abs(w - colLen.get(e.col!)!) > 0.01 || route.some((x, t) => (t < k0 || t > k1) && plain(x) && x.col === e.col)) return own;
+      const v = visitOf(e.col!, l, { first: true }), got = v && p.objectEnds(e.col!, v.turned);
+      if (!v || !got || d2(got.first, v.turned) > WHOLE_START) return own;
+      const cost = (x: { first: Vec2; last: Vec2 }) => (from ? d2(from, x.first) : 0) + (to ? d2(x.last, to) : 0);
+      if (cost(got) >= cost(own) - 0.05) return own;
+      e.whole = v.turned;
+      return got;
+    };
+    const next = (t: number): Vec2 | null => (route[t] ? route[t].line[route[t].line.length - 1] : null);
+    route.forEach((e, t) => {
+      if (e.kind !== "trim") return;
+      let a = e.line[0], z = e.line[e.line.length - 1];
+      const q = route[t - 1], n = route[t + 1];
+      if (plain(q)) {
+        const k = visitTo(t - 1), l = [route[k].line[0], ...q.line];
+        a = endsWhole.get(k) ?? (k ? pieceEnds(q.e as Seg, l, firstOf.get(k)!).last : wholeOf(k, t - 1, null, z, pieceEnds(q.e as Seg, l, firstOf.get(k)!)).last);
+      }
+      if (plain(n)) {
+        const k = visitFrom(t + 1), after = route[k + 1];
+        const own = pieceEnds(n.e as Seg, [n.line[0], ...route[k].line], firstOf.get(t + 1)!, a, after && after.kind !== "satin" && after.kind !== "trim" ? after.line[0] : null);
+        const got = wholeOf(t + 1, k, a, next(k + 1), own);
+        z = got.first;
+        endsWhole.set(t + 1, got.last);
+      }
+      e.w = d2(a, z);
+      sum += e.w;
+    });
+    return sum;
+  };
+  type Walk = { cut: number; route: Item[]; vis: number; long: Set<string>; under: Set<string>; sparse: Set<string>; order: number; orderKeys: Set<string>; start: number; extra: number };
+  type Bound = { long: number; under: number; order: number; vis: number } | undefined;
+  /** The walks on one graph: euler (drawn) and ordered (built from its end with the order in mind), judged. */
+  const walker = (used: Edge[], Eend: number) => {
     // the adjacency of `used`, flat and built once per graph (the walks only mark edges as gone, they never change
     // the graph): node x's edges are adList[adOff[x] .. adOff[x+1]), in the very order the per-walk lists held them.
     // euler() shuffles a copy (adShuf) with the same draws as before; ordered() reads the base order directly.
@@ -1888,10 +2295,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     const cntBuf = new Int32Array(basePair.length);
     const vis = new Int32Array(N), st: number[] = [];
     let epoch = 0;
-    let S = S0, Eend = E0;
     // Euler walks
-    type Walk = { route: Item[]; long: Set<string>; under: Set<string>; sparse: Set<string>; order: number; orderKeys: Set<string>; start: number; extra: number };
-    type Bound = { long: number; under: number; order: number } | undefined;
     const euler = (start: number, shuffle: boolean, bound?: Bound): Walk | null => {
       let ad = adList;
       if (shuffle) {
@@ -1921,7 +2325,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       const tJ = Date.now();
       const j = judge(route, bound);
       timing.judge = (timing.judge ?? 0) + Date.now() - tJ;
-      return j && { route, ...j, start, extra: extraVisits(route) };
+      return j && { route, ...j, start, extra: extraVisits(route), cut: cutsOf(route) };
     };
     // a walk made with the order in mind (after rev 1928): built backwards from the end, so that the first time a piece
     // is met is its sewn pass; at each node, among the edges that keep the rest walkable (Fleury), the move that would
@@ -1990,15 +2394,256 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       const tJ = Date.now();
       const j = judge(route, bound);
       timing.judge = (timing.judge ?? 0) + Date.now() - tJ;
-      return j && { route, ...j, start: x, extra: extraVisits(route) };
+      return j && { route, ...j, start: x, extra: extraVisits(route), cut: cutsOf(route) };
     };
+    return { euler, ordered, itemOf };
+  };
+  /** Board B64: for each move the judge found over the sewing (in route order), the EXCHANGE_WAYS cheapest other ways
+   *  between its ends, or between it and an end of the route, which then moves (never a fixed one; no trim, none of the
+   *  moves found over), tried in the route's own order where the ends stay and then on EXCHANGE_WALKS new walks. The first better walk is kept and the search starts again from it. A fixed sequence and at
+   *  most EXCHANGE walks judged (a number, never a time); the rounds' own draws stay as they were. */
+  const exchange = (used0: Edge[], best0: Walk, late0: ReadonlySet<string>, itemOf: (e: Edge, from: number, to: number) => Item, worse: (a: Walk, b: Walk) => boolean): Walk => {
+    const drawn = rs;
+    let best = best0, used = used0, judged = 0;
+    // the bans of the rounds before do not hold here: the judge says whether a move lies over in this order
+    const free = new Set([...late0].filter((k) => !k.startsWith("l:") && !late0.has(`l:${k}`)));
+    const E: Edge[] = [...segs, ...priced(free)];
+    const adj: number[][] = Array.from({ length: N }, () => []);
+    E.forEach((e, i) => { if (e.kind === "trim" || (e.kind === "satin" && (e.piece || (e.line && !SAME)))) return; adj[e.u].push(i); if (e.v !== e.u) adj[e.v].push(i); });
+    const cost = (e: Edge) => (e.kind === "satin" ? e.w : (e as Conn).cost);
+    const way = (a: number, b: number, out: ReadonlySet<string>): Edge[] | null => {
+      const dist = new Float64Array(N).fill(Infinity), by = new Int32Array(N).fill(-1), h = new Heap();
+      dist[a] = 0; h.push(0, a);
+      while (h.size) {
+        h.pop();
+        const c = h.topCost, x = h.topNode;
+        if (x === b) break;
+        if (c > dist[x]) continue;
+        for (const i of adj[x]) { const e = E[i]; if (out.has(e.kind === "satin" ? `${PASS}${e.sid}` : (e as Conn).key)) continue; const y = e.u === x ? e.v : e.u, cc = c + cost(e); if (cc < dist[y] - 1e-12) { dist[y] = cc; by[y] = i; h.push(cc, y); } }
+      }
+      if (!(dist[b] < W.trim)) return null;
+      const w: Edge[] = [];
+      for (let y = b; y !== a;) { const e = E[by[y]]; w.push(e); y = e.u === y ? e.v : e.u; }
+      return w.reverse();
+    };
+    const joined = (g: Edge[]) => {
+      const c = nodes.map((_, i) => i), f = (x: number): number => (c[x] === x ? x : (c[x] = f(c[x])));
+      for (const e of g) c[f(e.u)] = f(e.v);
+      return g.every((e) => f(e.u) === f(g[0].u));
+    };
+    /** The graph without its idle loops: closed ways of moves and hidden passes only, where the rest holds together
+     *  without them (every node keeps its parity); null: the pieces are not joined. */
+    const lean = (g0: Edge[], ends: [number, number]): Edge[] | null => {
+      if (!joined(g0)) return null;
+      let g = g0;
+      const reaches = (h: Edge[]) => joined(h) && ends.every((x) => h.some((e) => e.u === x || e.v === x));
+      again: for (;;) {
+        const seen = new Set<number>(), near = new Map<number, { to: number; q: number }[]>();
+        for (let q = 0; q < g.length; q++) {
+          const e = g[q];
+          if (e.kind === "satin" && !seen.has(e.sid)) { seen.add(e.sid); continue; }
+          // the way from one end of the edge to the other over the idle edges before it: with it, a loop
+          const by = new Map<number, { from: number; q: number }>(), st = [e.u];
+          by.set(e.u, { from: -1, q: -1 });
+          while (st.length && !by.has(e.v)) { const x = st.shift()!; for (const n of near.get(x) ?? []) if (!by.has(n.to)) { by.set(n.to, { from: x, q: n.q }); st.push(n.to); } }
+          if (by.has(e.v)) {
+            const loop = new Set([q]);
+            for (let x = e.v; x !== e.u;) { const b = by.get(x)!; loop.add(b.q); x = b.from; }
+            const h = g.filter((_, k) => !loop.has(k));
+            if (reaches(h)) { g = h; continue again; }
+          }
+          (near.get(e.u) ?? near.set(e.u, []).get(e.u)!).push({ to: e.v, q });
+          (near.get(e.v) ?? near.set(e.v, []).get(e.v)!).push({ to: e.u, q });
+        }
+        return g;
+      }
+    };
+    const bound = (): Bound => ({ long: best.long.size, under: best.under.size, order: best.order, vis: best.vis });
+    search: for (;;) {
+      for (let t = 0; t < best.route.length; t++) {
+        const m = best.route[t];
+        // a hidden pass too: its piece of column stays, sewn once, and the way under it goes elsewhere
+        const name = m.key ?? (m.kind === "satin" && m.hidden ? `${PASS}${m.sid}` : null);
+        if (name === null || !best.long.has(name)) continue;
+        const at = used.indexOf(m.e);
+        // without the move: the nodes left odd, two of them joined again by another way, the other two the route's ends
+        const [S, F] = [best.start, best.route[best.route.length - 1].to];
+        const odd: number[] = [];
+        for (const x of [S, F, m.from, m.to]) { const q = odd.indexOf(x); if (q >= 0) odd.splice(q, 1); else odd.push(x); }
+        const ways: { w: Edge[]; from: number; cost: number; ends: [number, number] | null }[] = [];
+        const add = (a: number, b: number, ends: [number, number] | null) => {
+          const out = new Set(best.long);
+          for (let k = 0; k < 2; k++) {
+            const w = way(a, b, out);
+            if (!w) return;
+            ways.push({ w, from: a, cost: w.reduce((t, e) => t + cost(e), 0), ends });
+            // the next way: without the longest move of this one
+            let far: Conn | null = null;
+            for (const e of w) if (e.kind !== "satin" && (!far || e.w > far.w)) far = e as Conn;
+            if (!far) return;
+            out.add(far.key);
+          }
+        };
+        add(m.from, m.to, null);
+        if (at >= 0 && odd.length === 4) for (let a = 0; a < 4; a++) for (let b = a + 1; b < 4; b++) {
+          const ends = odd.filter((_, q) => q !== a && q !== b) as [number, number];
+          // a fixed start or end stays (the drawn walks leave from the first of the two)
+          if (ends[0] === S && ends[1] === F) continue;
+          if (sFix !== null && ends[0] !== sFix) { if (ends[1] === sFix) ends.reverse(); else continue; }
+          if (eFix !== null && ends[1] !== eFix) { if (ends[0] === eFix && sFix === null) ends.reverse(); else continue; }
+          add(odd[a], odd[b], ends);
+        }
+        ways.sort((a, b) => a.cost - b.cost);
+        for (const { w, from, ends } of ways.slice(0, EXCHANGE_WAYS)) {
+          const graph = at < 0 ? null : lean([...used.slice(0, at), ...used.slice(at + 1), ...w], ends ?? [S, F]);
+          let W2: ReturnType<typeof walker> | null = null;
+          for (let q = ends ? 1 : 0; q <= (graph ? EXCHANGE_WALKS : 0); q++) {
+            if (judged >= EXCHANGE) break search;
+            judged++;
+            let c: Walk | null;
+            if (q === 0) {
+              let x = from;
+              const items = w.map((e) => { const y = e.u === x ? e.v : e.u, it = itemOf(e, x, y); x = y; return it; });
+              const route = [...best.route.slice(0, t), ...items, ...best.route.slice(t + 1)].map((e) => ({ ...e }));
+              fillLast(route);
+              const j = judge(route, bound());
+              c = j && { route, ...j, start: S, extra: extraVisits(route), cut: cutsOf(route) };
+            } else {
+              const [s0, e0] = ends ?? [S, F];
+              W2 ??= walker(graph!, e0);
+              c = q % 2 ? W2.ordered(bound()) : W2.euler(s0, true, bound());
+            }
+            if (c && worse(best, c)) {
+              best = c; used = q === 0 ? used.flatMap((e, i) => (i === at ? w : [e])) : graph!;
+              timing.exchanged = (timing.exchanged ?? 0) + 1;
+              if (!best.long.size) break search;
+              continue search;
+            }
+          }
+        }
+      }
+      break;
+    }
+    rs = drawn;
+    timing.exchangeJudged = (timing.exchangeJudged ?? 0) + judged;
+    // the marks the judge leaves on the pieces are the kept walk's own
+    return { ...best, ...judge(best.route)! };
+  };
+  /**
+   * Rev 2443 (human decision-maker: the way of each piece is chosen with the order, by the trim's true length): the walk is
+   * divided at its trims; one part is moved elsewhere, or a stretch of them turned back, and for every order the way of
+   * each part is chosen with the others', the trims measured in the new way. So the trims themselves change, not only the order in which the
+   * same ones are walked. A change is judged as any walk, and kept only if nothing is worse and the trims are fewer or
+   * shorter; at most TURNS judged for each walk (a number, never a time). A fixed start or end stays.
+   */
+  const trimsIn = (r: readonly Item[]) => r.filter((e) => e.kind === "trim").length;
+  // what a walk lays without sewing: its trims (in their own way), its moves and its hidden passes
+  const idle = (r: readonly Item[], cut: number) => r.reduce((t, e) => t + (e.kind === "trim" || (e.kind === "satin" && !e.hidden) ? 0 : e.w), cut);
+  // a part begins and ends where something is sewn: a way before it or after it, next to a trim, is not needed (a
+  // column walked hidden to its other end only to be sewn back: the thread enters there at once)
+  const bare = (l: Item[]): Item[] => { let a = 0, z = l.length; const sews = (e: Item) => e.kind === "satin" && !e.hidden; while (a < z && !sews(l[a])) a++; while (z > a && !sews(l[z - 1])) z--; return l.slice(a, z); };
+  const partsOf = (r: readonly Item[]): Item[][] => { const out: Item[][] = [[]]; for (const e of r) if (e.kind === "trim") out.push([]); else out[out.length - 1].push(e); return out; };
+  // the ways seen so far, in every walk judged, of sewing the same pieces from a trim to the next: the PART_WAYS best of
+  // each set of pieces. The good way of one part comes in one walk, that of another in another: `turns` puts them together
+  const waysSeen = new Map<string, { part: Item[]; own: number; sig: string }[]>();
+  const ownOf = (part: readonly Item[], long: ReadonlySet<string>) => idle(part, 0) + part.reduce((t, e) => t + (e.kind !== "satin" ? W.sight * (e.vis ?? 0) + (long.has(e.key!) ? W.over : 0) : e.hidden && long.has(`${PASS}${e.sid}`) ? W.over : 0), 0);
+  const setOf = (part: readonly Item[]) => part.flatMap((e) => (e.kind === "satin" && !e.hidden ? [e.sid!] : [])).sort((a, b) => a - b).join();
+  const TURNING = (!!VS || !!p.objectEnds) && !p.parts;
+  const seeParts = (w: Walk) => {
+    if (!TURNING || w.order || w.extra) return;
+    const parts = partsOf(w.route);
+    if (parts.length < 2 || parts.length > TURN_PARTS) return;
+    for (const x of parts) {
+      const part = bare(x);
+      if (part.length < 2) continue;
+      const own = ownOf(part, w.long), k = setOf(part), known = waysSeen.get(k) ?? waysSeen.set(k, []).get(k)!;
+      if (known.length >= PART_WAYS && own >= known[known.length - 1].own - 0.05) continue;
+      const sig = part.map((e) => `${e.from}>${e.to}${e.kind === "satin" ? `s${e.sid}` : e.key}`).join(" ");
+      if (known.some((q) => q.sig === sig)) continue;
+      known.push({ part: part.map((e) => ({ ...e })), own, sig });
+      known.sort((a, b) => a.own - b.own);
+      if (known.length > PART_WAYS) known.length = PART_WAYS;
+    }
+  };
+  const turns = (best0: Walk, late0: ReadonlySet<string>): Walk => {
+    if (!TURNING || best0.order || best0.extra || !best0.route.some((e) => e.kind === "trim")) return best0;
+    const link = new Map<string, Conn>();
+    for (const c of priced(new Set(late0))) { const k = c.u < c.v ? `${c.u}-${c.v}` : `${c.v}-${c.u}`, was = link.get(k); if (!was || c.cost < was.cost) link.set(k, c); }
+    const itemOf = (e: Edge, from: number, to: number): Item => ({ e, from, to, line: e.u === from ? e.pl : [...e.pl].reverse(), kind: e.kind, key: e.kind === "satin" ? undefined : (e as Conn).key, w: e.w, sid: e.kind === "satin" ? e.sid : undefined, col: e.kind === "satin" ? e.col : undefined, cov: e.kind === "satin" ? undefined : (e as Conn).cov });
+    const flip = (l: Item[]): Item[] => l.map((e) => ({ ...e, from: e.to, to: e.from, line: [...e.line].reverse() })).reverse();
+    let best = best0, judged = 0;
+    search: for (;;) {
+      const parts = partsOf(best.route);
+      if (parts.length < 2 || parts.length > TURN_PARTS || parts.some((x) => !x.length)) break;
+      // (a fixed start or end keeps its way)
+      for (let i = sFix === null ? 0 : 1; i < parts.length - (eFix === null ? 0 : 1); i++) parts[i] = bare(parts[i]);
+      for (let i = parts.length - 1; i >= 0; i--) if (!parts[i].length) parts.splice(i, 1);
+      const n = parts.length, lo = sFix === null ? 0 : 1, hi = eFix === null ? n : n - 1, ids = parts.map((_, i) => i);
+      // each part's ways: as it is and turned, then the best seen in any walk for the same pieces, and those turned
+      const both = parts.map((x, i) => [x, flip(x), ...(i < lo || i >= hi ? [] : (waysSeen.get(setOf(x)) ?? []).flatMap((q) => [q.part, flip(q.part)]))]);
+      const own = both.map((x) => x.map((y) => ownOf(y, best.long))), most = Math.max(...both.map((x) => x.length));
+      // from one part to the next, each in its way: nothing where they meet, a move, or a trim of its true length (a
+      // trim fewer before any length)
+      const pair = new Map<number, { cost: number; c: Conn | null } | null>();
+      const step = (i: number, r: number, j: number, s: number) => {
+        const k = ((i * most + r) * n + j) * most + s;
+        let g = pair.get(k);
+        if (g === undefined) {
+          const A = both[i][r], B = both[j][s], u = A[A.length - 1].to, v = B[0].from, c = u === v ? null : link.get(u < v ? `${u}-${v}` : `${v}-${u}`);
+          g = u === v ? { cost: 0, c: null } : !c ? null : c.kind === "trim" ? { cost: W.trim + cutsOf([...A, itemOf(c, u, v), ...B].map((e) => ({ ...e }))), c } : { cost: c.cost, c };
+          pair.set(k, g);
+        }
+        return g;
+      };
+      /** The way of each part of an order, the sum of the parts and of the steps between them least (exact). */
+      const ways = (o: number[]): { o: { p: number; r: number }[]; cost: number } | null => {
+        let at = both[o[0]].map((_, r) => ({ cost: r && o[0] < lo ? Infinity : own[o[0]][r], way: [r] }));
+        for (let k = 1; k < o.length; k++) at = both[o[k]].map((_, s) => {
+          let m = { cost: Infinity, way: [] as number[] };
+          if (!(s && o[k] >= hi)) at.forEach((q, r) => { const g = q.cost < m.cost ? step(o[k - 1], r, o[k], s) : null; if (g && q.cost + g.cost + own[o[k]][s] < m.cost - 1e-9) m = { cost: q.cost + g.cost + own[o[k]][s], way: [...q.way, s] }; });
+          return m;
+        });
+        const m = at.reduce((x, y) => (y.cost < x.cost - 1e-9 ? y : x));
+        return m.cost < Infinity ? { o: o.map((q, k) => ({ p: q, r: m.way[k] })), cost: m.cost } : null;
+      };
+      // the orders: as it is, a stretch turned back, a part moved
+      const orders: number[][] = [ids];
+      for (let i = lo; i < hi; i++) for (let j = i + 1; j < hi; j++) orders.push([...ids.slice(0, i), ...ids.slice(i, j + 1).reverse(), ...ids.slice(j + 1)]);
+      for (let i = lo; i < hi; i++) for (let j = lo; j < hi; j++) if (j !== i && j !== i - 1) { const rest = ids.filter((k) => k !== i); orders.push([...rest.slice(0, j), i, ...rest.slice(j)]); }
+      const tr0 = trimsIn(best.route), idle0 = idle(best.route, best.cut), cost0 = ownOf(best.route, best.long) + W.trim * tr0 + best.cut;
+      const tried = orders.flatMap((o) => { const x = ways(o); return x && x.cost < cost0 - 0.05 ? [x] : []; }).sort((x, y) => x.cost - y.cost);
+      for (const w of tried) {
+        if (judged >= TURNS) break search;
+        judged++;
+        const route = w.o.flatMap((x, k) => {
+          const part = both[x.p][x.r].map((e) => ({ ...e })), c = k ? step(w.o[k - 1].p, w.o[k - 1].r, x.p, x.r)!.c : null, was = k ? both[w.o[k - 1].p][w.o[k - 1].r] : null;
+          return c ? [itemOf(c, was![was!.length - 1].to, part[0].from), ...part] : part;
+        });
+        fillLast(route);
+        const j = judge(route), start = route[0].from;
+        if (!j || j.order || extraVisits(route)) continue;
+        const cut = cutsOf(route), tr = trimsIn(route);
+        const d = [j.long.size - best.long.size, tr - tr0, Math.abs(j.vis - best.vis) > 0.01 ? j.vis - best.vis : 0, j.under.size - best.under.size, idle(route, cut) < idle0 - 0.05 ? -1 : 1].find((x) => x !== 0)!;
+        if (d > 0) continue;
+        best = { route, ...j, start, extra: 0, cut };
+        timing.turned = (timing.turned ?? 0) + 1;
+        continue search;
+      }
+      break;
+    }
+    timing.turnsJudged = (timing.turnsJudged ?? 0) + judged;
+    return best;
+  };
+  const walks = (used: Edge[], S0: number, E0: number, late0: ReadonlySet<string>) => {
+    let S = S0, Eend = E0;
+    const { euler, ordered, itemOf } = walker(used, Eend);
     let best: Walk | null = null, bestTry = 0;
     // rev 2186: the order rule before all
     // rev 2221: the visits beyond `passes` right after it (0 for every walk without the limit)
-    const worse = (a: Walk, b: Walk) => a.order > b.order || (a.order === b.order && (a.extra > b.extra || (a.extra === b.extra && (a.long.size > b.long.size || (a.long.size === b.long.size && a.under.size > b.under.size)))));
+    const worse = (a: Walk, b: Walk) => a.order > b.order || (a.order === b.order && (a.extra > b.extra || (a.extra === b.extra && (a.long.size > b.long.size || (a.long.size === b.long.size && (a.vis > b.vis + 0.01 || (a.vis > b.vis - 0.01 && (a.under.size > b.under.size || (a.under.size === b.under.size && a.cut > b.cut + 0.05)))))))));
     for (let k = 0; k < (p.tries ?? TRIES_BASE); k++) {
       // a walk that cannot beat the best so far is not judged to the end (module s): it would not be kept anyway
-      const bound: Bound = best ? { long: best.long.size, under: best.under.size, order: best.order } : undefined;
+      const bound: Bound = best ? { long: best.long.size, under: best.under.size, order: best.order, vis: best.vis } : undefined;
       // rev 2197 (defect 1): the Euler walks alternate their start between the two ends when the start is free (before,
       // `k % 2` inside the even tries was always 0: never from the other end)
       const fromE = eulerFromEnd(k, sFix === null && eFix === null) && Eend !== S;
@@ -2010,10 +2655,11 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         const rev: Item[] = r.route.map((e) => ({ ...e, from: e.to, to: e.from, line: [...e.line].reverse() })).reverse();
         const end: number = r.route.length ? r.route[r.route.length - 1].to : r.start;
         fillLast(rev);
-        const j = judge(rev, best ? { long: best.long.size, under: best.under.size, order: best.order } : undefined);
-        const jr: Walk | null = j && { route: rev, ...j, start: end, extra: extraVisits(rev) };
+        const j = judge(rev, best ? { long: best.long.size, under: best.under.size, order: best.order, vis: best.vis } : undefined);
+        const jr: Walk | null = j && { route: rev, ...j, start: end, extra: extraVisits(rev), cut: cutsOf(rev) };
         if (jr && worse(r, jr)) r = jr;
       }
+      if (r) seeParts(r);
       if (r && (!best || worse(best, r))) (best = r), (bestTry = k + 1);
       if (best && !best.order && !best.extra && !best.long.size && !best.under.size) break;
     }
@@ -2025,8 +2671,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       const out = repairWalk<Item, Walk>(best, REPAIR, (cand, b) => {
         const route = cand.map((e) => ({ ...e }));
         fillLast(route);
-        const j = judge(route, { long: b.long.size, under: b.under.size, order: b.order });
-        const w = j && { route, ...j, start, extra: extraVisits(route) };
+        const j = judge(route, { long: b.long.size, under: b.under.size, order: b.order, vis: b.vis });
+        const w = j && { route, ...j, start, extra: extraVisits(route), cut: cutsOf(route) };
         // rev 2221: a repair never adds visits beyond the limit
         return w && w.extra <= b.extra ? w : null;
       });
@@ -2034,7 +2680,24 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       // the marks the judge leaves on the pieces are the kept walk's own
       best = out.kept ? { ...out.walk, ...judge(out.walk.route)! } : best;
     }
+    // board B64: a move still too long over the sewing is changed in this same round: another way between its two ends
+    // (first in the same order, then a few orders on the changed graph); the judge decides, as in the repair
+    if (best && best.long.size && EXCHANGE > 0) {
+      const was = best;
+      best = exchange(used, best, late0, itemOf, worse);
+      if (best.start !== was.start || best.route[best.route.length - 1].to !== was.route[was.route.length - 1].to) (S = best.start), (Eend = best.route[best.route.length - 1].to);
+    }
+    // rev 2443: the parts of the walk between its trims, moved and turned by themselves
+    // (the rounds' prices are learnt from the walk before it, `fed`: the parts put together come out the same again and
+    // again, and the rounds would repeat)
+    const turned = turns(best!, late0), fed = roundOf(best!, S, Eend, bestTry);
+    return turned === best ? { ...fed, fed, walk: turned } : { ...roundOf(turned, turned.start, turned.route[turned.route.length - 1].to, bestTry), fed, walk: turned };
+  };
+  /** A walk with its moves named and its numbers in the criterion's order. */
+  const roundOf = (best: Walk, S: number, Eend: number, bestTry: number) => {
     if (best!.start === Eend) [S, Eend] = [Eend, S];
+    // rev 2440: the ends of a walk a useless move was taken from (dropSpurs) are its own
+    if (bareLines && best!.route.length) (S = best!.route[0].from), (Eend = best!.route[best!.route.length - 1].to);
     const route = best!.route, { long, under, sparse, order, orderKeys } = best!;
     // every move named by this walk's own judgement, whatever it was priced at
     for (const e of route) {
@@ -2052,8 +2715,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     const backLen = route.reduce((t, e) => t + (e.kind === "satin" && !e.hidden && e.e.kind === "satin" && e.e.back ? e.e.back : 0), 0);
     const tot = {
       // rev 2186: the order rule's count only when broken (the candidates taken never break it, and stay as before)
-      ...(order ? { order } : {}), ...(best!.extra ? { extra: best!.extra } : {}), late: late.length, trims: by("trim").filter((e) => !(e.e as Conn).spare).length + 1 + longWays(route).size, jumps: 0, overNo: by("overNo").length,
-      sightLen: sum(by("sight")) + by("sparse").reduce((t, e) => t + Math.max(0, e.w - sparseOf(e)), 0), sparseLen: by("sparse").reduce((t, e) => t + sparseLaid(e), 0) + backLen,
+      ...(order ? { order } : {}), ...(best!.extra ? { extra: best!.extra } : {}), late: late.length, trims: by("trim").filter((e) => !(e.e as Conn).spare).length + 1 + longWays(route).size, jumps: 0, overNo: by("overNo").length + [...long].filter((k) => k.startsWith(PASS)).length,
+      sightLen: route.reduce((t, e) => t + (e.kind === "satin" || e.kind === "trim" || e.kind === "same" || e.kind === "sparse" ? 0 : e.vis ?? 0), 0) + by("sparse").reduce((t, e) => t + Math.max(0, e.w - sparseOf(e)), 0), sparseLen: by("sparse").reduce((t, e) => t + sparseLaid(e), 0) + backLen,
       overOkLen: sum(by("overOk")), coveredLen: sum(by("covered")),
       hidden: sum(route.filter((e) => e.kind === "satin" && e.hidden)), sewn: sum(route.filter((e) => e.kind === "satin" && !e.hidden)),
     };
@@ -2067,7 +2730,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   // --- rounds: the late moves priced again as in sight, solved again; the best by the criterion kept ----
   const t2 = Date.now();
   const LATE = new Set<string>();
-  type Round = ReturnType<typeof solve>;
+  type Round = ReturnType<typeof walks>;
   let best: Round | null = null;
   // a piece over the sewing longer than OVER is not allowed, a trim is (rev 1928): first the moves over, then the trims
   // rev 2093: the length sewn sparse after the length in sight (its price is between covered and in sight)
@@ -2077,54 +2740,62 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   // sewing in one walk is not penalized in the walks after); a pricing seen before ends the rounds (they would repeat)
   // a pricing seen before is solved again all the same (the walks are drawn anew); the rounds end after STALL rounds
   // with no better walk
-  const all: Round[] = [];
+  const all: Round[] = [], tops: { swapped: () => Walked | null; late: Set<string> }[] = [];
   let rounds = 0, still = 0;
   // for s (velocità): per round, the try its walk came from and its criterion; where the best was found
   const roundsLog: { round: number; try: number; key: number[]; best: boolean }[] = [];
   const lastLate = new Map<string, number>(), MEM = p.memory ?? 1, STALL = p.stall ?? STALL_BASE;
   const overEver = new Set<string>();
   for (let r = 0; r < (p.rounds ?? ROUNDS_BASE); r++) {
-    const s = solve(LATE);
+    const { s, swapped } = solve(LATE);
     all.push(s);
     rounds++;
     const isBest = !best || better(s, best);
     roundsLog.push({ round: r + 1, try: s.bestTry, key: key(s).map((x) => Math.round(x * 100) / 100), best: isBest });
+    // (all the moves and ways of a pricing are kept with it: only for the last ones, or a big design runs out of memory)
+    if (isBest && tops.push({ swapped: swapped ?? solveGraph(LATE, Date.now()).swapped, late: new Set(LATE) }) > SWAPPED) tops.shift();
     if (isBest) (best = s), (still = 0), (timing.bestRound = r + 1), (timing.bestTry = s.bestTry), (timing.entryLost = (s as { lostEntry?: Set<string> }).lostEntry?.size ?? 0);
     else if (++still >= STALL) break;
     p.roundsDone?.(Math.max((r + 1) / (p.rounds ?? ROUNDS_BASE), still / STALL));
-    if (!s.late.length && !s.sparse.length && !s.orderKeys.length) break;
-    for (const k of s.late) lastLate.set(k, r);
-    for (const k of s.long) lastLate.set(`l:${k}`, r);
-    for (const k of s.sparse) lastLate.set(`r:${k}`, r);
-    for (const k of s.orderKeys) lastLate.set(`o:${k}`, r);
-    for (const e of s.route) if (e.kind === "overNo") overEver.add(`l:${e.key!}`);
+    const f = s.fed;
+    // the moves with more in sight on their real line than priced: priced so in the rounds after (the last found)
+    let more = false;
+    for (const e of f.route) if (e.key && e.kind !== "trim" && e.kind !== "satin" && e.kind !== "same") { const c = e.e as Conn, was = SEEN.get(e.key) ?? c.vis ?? (c.cov ? 0 : c.w); if ((e.vis ?? 0) > was + 0.05) { SEEN.set(e.key, e.vis!); more = true; } }
+    // rev 2443: a trim longer in its own way than priced: priced so in the rounds after
+    for (const e of f.route) if (e.key && e.kind === "trim" && e.w > (SEEN.get(e.key) ?? e.e.w) + 0.05) { SEEN.set(e.key, e.w); more = true; }
+    if (!f.late.length && !f.sparse.length && !f.orderKeys.length && !more) break;
+    for (const k of f.late) if (!k.startsWith(PASS)) lastLate.set(k, r);
+    for (const k of f.long) if (!k.startsWith(PASS)) lastLate.set(`l:${k}`, r);
+    for (const k of f.sparse) lastLate.set(`r:${k}`, r);
+    for (const k of f.orderKeys) lastLate.set(`o:${k}`, r);
+    for (const e of f.route) if (e.kind === "overNo") overEver.add(`l:${e.key!}`);
     LATE.clear();
     // rev 2186: the order rule's prices stay for every round after (a broken order is never wanted back)
     for (const [k, at] of lastLate) if (r - at < MEM || k.startsWith("o:")) LATE.add(k);
     for (const k of overEver) LATE.add(k);
   }
+  // board B75, B86, B88: the joins' trims changed on the last of the rounds that were the best, and walked. After the
+  // rounds, never in them: changed at every round they led the search elsewhere (monocolore-10: 15 trims → 16) and
+  // took as long again. So what the rounds found is never lost, and the better one is kept
+  for (const { swapped, late } of tops) {
+    const tW = Date.now(), g = swapped();
+    timing.swap = (timing.swap ?? 0) + Date.now() - tW;
+    if (!g) continue;
+    const w = walks(g.used, g.S, g.E, late);
+    all.push(w);
+    if (better(w, best!)) (best = w), (timing.swapBest = (timing.swapBest ?? 0) + 1);
+  }
+  // rev 2443: the best rounds once more, with the ways of every part seen in all of them
+  for (const r of [...all].sort((a, b) => (better(a, b) ? -1 : better(b, a) ? 1 : 0)).slice(0, LAST_TURNS)) {
+    const w = turns(r.walk, LATE);
+    if (w === r.walk) continue;
+    const s = { ...roundOf(w, w.start, w.route[w.route.length - 1].to, r.bestTry), fed: r.fed, walk: w };
+    all.push(s);
+    if (better(s, best!)) (best = s), (timing.lastTurned = (timing.lastTurned ?? 0) + 1);
+  }
   timing.rounds = rounds;
   timing.solve = Date.now() - t2;
   timing.total = Date.now() - t0;
-  // PR 5 (contract rev 2164–2165 point 4; Architect 15/12): a fill left by a move (not a trim) ends where that move
-  // crosses its outline, not FILL_SE inside: the engine ends its last row on the border and goes on from there (before,
-  // a stitch back to E, 0.3 mm inside, and the move out again over it: t03 0.31 + 0.30 mm on the fill)
-  const crossOut = (L: readonly Vec2[], rings: Vec2[][]): { at: Vec2; k: number } | null => {
-    if (L.length < 2 || !insideRings(L[0], rings)) return null;
-    for (let k = 1; k < L.length; k++) {
-      const a = L[k - 1], c = L[k];
-      let best = Infinity;
-      for (const r of rings) for (let j = 0; j < r.length; j++) {
-        const p = r[j], q = r[(j + 1) % r.length];
-        const dx = c[0] - a[0], dy = c[1] - a[1], ex = q[0] - p[0], ey = q[1] - p[1], den = dx * ey - dy * ex;
-        if (Math.abs(den) < 1e-12) continue;
-        const t = ((p[0] - a[0]) * ey - (p[1] - a[1]) * ex) / den, u = ((p[0] - a[0]) * dy - (p[1] - a[1]) * dx) / den;
-        if (t > 1e-9 && t <= 1 && u >= 0 && u <= 1 && t < best) best = t;
-      }
-      if (best < Infinity) return { at: [a[0] + (c[0] - a[0]) * best, a[1] + (c[1] - a[1]) * best], k };
-    }
-    return null;
-  };
   const pack = (b: Round): StradaACandidate => {
     const cut = longWays(b.route);
     // the moves that leave a fill: their start moved onto the fill's outline (the fill's E with it)
@@ -2162,7 +2833,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       if (e.kind === "sparse" && e.sparse?.length) {
         // rev 2093: the move cut where it runs sparse over a column: straight in sight up to the column, sparse over it
         // (from where the judge read it entering to where it leaves), straight on
-        const L = e.line, cum = [0];
+        const L = e.straightIn ? [e.line[0], e.straightIn] : e.line, cum = [0];
         for (let k = 1; k < L.length; k++) cum.push(cum[k - 1] + d2(L[k - 1], L[k]));
         const sOf = (q: Vec2) => { let bd = Infinity, bs = 0; for (let k = 1; k < L.length; k++) { const a = L[k - 1], c = L[k], dx = c[0] - a[0], dy = c[1] - a[1], L2 = dx * dx + dy * dy, u = L2 ? Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L2)) : 0, dd = d2(q, [a[0] + u * dx, a[1] + u * dy]); if (dd < bd) (bd = dd), (bs = cum[k - 1] + u * Math.sqrt(L2)); } return bs; };
         const sub = (s0: number, s1: number): Vec2[] => [pointAt(L, s0), ...L.filter((_, k) => cum[k] > s0 + 1e-9 && cum[k] < s1 - 1e-9), pointAt(L, s1)];
@@ -2171,10 +2842,13 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         for (const x of e.sparse) {
           const s0 = Math.max(at, sOf(x.a)), s1 = Math.max(s0, sOf(x.b));
           if (s0 - at > 1e-6) out.push({ kind: "sight", hidden: false, line: sub(at, s0), w: s0 - at, ...(out.length ? {} : { exit: e.exit }) });
-          out.push({ kind: "sparse", id: x.col, line: [x.a, x.b], w: d2(x.a, x.b) });
+          // one copy over more moves, where all of them are sewn sparse
+          const one = x.run && b.route.every((y) => y.kind === "sparse" || !y.sparse?.some((z) => z.run === x.run)) ? x.run : undefined, z = one ? one.to : x.b;
+          if (!one || one.first === e) out.push({ kind: "sparse", id: x.col, line: [x.a, z], w: d2(x.a, z) });
           at = s1;
         }
-        if (cum[cum.length - 1] - at > 1e-6) out.push({ kind: "sight", hidden: false, line: sub(at, cum[cum.length - 1]), w: cum[cum.length - 1] - at });
+        // straight on to the visit's start: the engine's own stitch, no passage
+        if (!e.straightIn && cum[cum.length - 1] - at > 1e-6) out.push({ kind: "sight", hidden: false, line: sub(at, cum[cum.length - 1]), w: cum[cum.length - 1] - at });
         return out;
       }
       if (cut.has(i)) return [{ kind: "trim", line: [e.line[0], e.line[e.line.length - 1]], w: e.w }];
@@ -2182,7 +2856,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       // in its holes (Object.along); a plain passage there leaves stitches off the line where it bends (c06)
       // rev 2166–2168: under a 3D piece sewn after, a plain passage (hidden under its layers), not in holes
       if (e.e.kind === "satin" && e.e.line && !e.e.piece && e.hidden && e.line.length >= 2 && plen(e.line) > 1e-6)
-        return [{ kind: "covered", hidden: false, line: e.line, w: e.w, along: { line: e.col!, from: e.line[0], to: e.line[e.line.length - 1] } }];
+        return e.e.bare ? [{ kind: "sight", hidden: false, line: e.line, w: e.w }] : [{ kind: "covered", hidden: false, line: e.line, w: e.w, along: { line: e.col!, from: e.line[0], to: e.line[e.line.length - 1] } }];
       const on = e.e.kind !== "satin" && e.kind === "covered" ? (e.e as Conn).on : undefined;
       if (on) {
         // rev 2193–2194 (case 20): a way along the thread's own line, the line sewn after it or before it (rev 2202): in sight to the line, in the
@@ -2200,16 +2874,18 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       }
       return [((): RouteItem => {
       if (e.e.kind === "satin" && e.e.fill) {
-        // the fill, sewn whole: entering where the move before ends, leaving where the move after starts; no S (E) of
-        // ours after (before) a trim or at the design's ends (PERCORSI-DI-CUCITURA §4): the engine's own there
+        // the fill, sewn whole: entering where the move before ends, leaving where the move after starts, a trim too (rev
+        // 2440: left to the engine there, the thread went from a far corner to another, 32 mm for two fills 3 mm apart);
+        // no S (E) of ours only at the route's ends: the engine's own there
         const prev = b.route[i - 1], next = b.route[i + 1];
         const S = prev ? prev.line[prev.line.length - 1] : next ? lineOf(i + 1)[0] : e.line[0];
         const E = next ? lineOf(i + 1)[0] : S;
-        return { kind: "fill", id: e.col, line: [S, E], free: [!prev || prev.kind === "trim", !next || next.kind === "trim"], w: 0 };
+        return { kind: "fill", id: e.col, line: [S, E], free: [!prev, !next], w: 0 };
       }
       return {
         kind: (e.kind === "satin" ? "satin" : e.kind === "covered" ? "covered" : e.kind === "trim" ? "trim" : "sight") as RouteItem["kind"],
         hidden: !!e.hidden, line: lineOf(i), w: leave.has(i) ? plen(lineOf(i)) : e.w, exit: e.exit,
+        ...(e.whole ? { whole: e.whole } : {}),
         // rev 2219: whole pieces name their column (m reads the order by it)
         ...(p.whole && e.e.kind === "satin" ? { id: e.col } : {}),
       };
@@ -2233,6 +2909,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
 }
 
 /** PR 4: a manual stitch of one path (its nodes the needle points, contract rev 2164–2165 point 4). */
+/** Rev 2443: a running line of several open paths: one object, sewn whole in its paths' order or in the reverse. */
+export const isSplitLine = (o: DesignObject): boolean => o.stitch.type === "running" && o.paths.length > 1 && o.paths.every((q) => !q.closed && q.nodes.length >= 2);
 export const isManualLine = (o: DesignObject): boolean => (o.stitch.type as string) === "manual" && o.paths.length === 1 && o.paths[0].nodes.length >= 2;
 /** A line as the engine sews it: a manual one open, through its nodes only (no handles); any other as it is. */
 /** Rev 2166–2168: a layered 3D piece the route sews whole (two rails, sewn from one head). */
@@ -2302,10 +2980,13 @@ export function optimizeDesignA(
     centreOf?: (docJson: string, id: string) => EngineCentre | null;
     /** Rev 2326 point c: the engine's starts of a visit (wasm visitStarts); absent: the judge's entry as before. */
     visitStartsOf?: (docJson: string, id: string, exit?: Vec2, entry?: Vec2) => VisitStarts | null;
+    /** Rev 2443: the ends of an object and the trims inside it (wasm objectTrims). */
+    objectTrimsOf?: (docJson: string, id: string, entry?: Vec2) => ObjectTrims | null;
     /** The engine's plan of a design: with it, the corner contacts are tried and kept only where covered. */
     planOf?: (doc: StitchDocument) => PlanData;
     /** Rev 2222 (m's «fratello minore»): the columns' real cover (StradaAParams.cover) from the engine's plan of the
-     *  design as given, planned once (needs planOf). Absent or false: the rails, as «Ottimizza disegno». */
+     *  design as given, planned once (needs planOf). Rev 2457: on unless false; «Ottimizza disegno» too, so the judge and the
+     *  metro read one cover (by the rails a column covered up to 0.3 mm more than its stitches do). */
     realCover?: boolean;
     /** Rev 2222 (m's «fratello minore»): a column's free end (touching no other column) on the centre at the engine's
      *  first (last) row, not at the centre line's end: the moves reach the column where the engine sews (at a pointed
@@ -2456,12 +3137,16 @@ function segDist(q: Vec2, a: Vec2, b: Vec2): number {
 /** One route of the whole design; `banned`: the corner contacts forbidden (null: no corner contact at all). */
 function designOnce(
   doc: StitchDocument,
-  opts: StradaAParams & { centreOf?: (docJson: string, id: string) => EngineCentre | null; visitStartsOf?: (docJson: string, id: string, exit?: Vec2, entry?: Vec2) => VisitStarts | null; planOf?: (doc: StitchDocument) => PlanData; send?: ProgressSend; realCover?: boolean; rowEnds?: boolean },
+  opts: StradaAParams & { centreOf?: (docJson: string, id: string) => EngineCentre | null; visitStartsOf?: (docJson: string, id: string, exit?: Vec2, entry?: Vec2) => VisitStarts | null; objectTrimsOf?: (docJson: string, id: string, entry?: Vec2) => ObjectTrims | null; planOf?: (doc: StitchDocument) => PlanData; send?: ProgressSend; realCover?: boolean; rowEnds?: boolean },
   banned: Set<string> | null,
 ): { doc: StitchDocument; threads: DesignA["threads"]; engineCalls: number; used: { id: string; line: Vec2[] }[]; outside: DesignA["outside"] } {
   const { links, underlays, partUnderlays } = linksOf(doc);
-  const threads: string[] = [];
-  for (const o of doc.objects) if (o.visible !== false && !threads.includes(o.thread)) threads.push(o.thread);
+  // board B82 (rev 1881, 1935: the order of the colours stays as the user drew it): one route for each block of colour, the
+  // visible objects of one thread in a row; a colour that comes back is another block, sewn in its place (before, all of
+  // a thread went into its first block: a black pupil on the white of an eye was sewn under the white)
+  const blocks: string[] = [], blockOf = new Map<string, number>();
+  for (const o of doc.objects) if (o.visible !== false) { if (blocks[blocks.length - 1] !== o.thread) blocks.push(o.thread); blockOf.set(o.id, blocks.length - 1); }
+  const rules = edgesOf(doc.objects.filter((o) => o.visible !== false));
   let engineCalls = 0;
   const docJson = opts.centreOf ? JSON.stringify(doc) : "";
   const outside: DesignA["outside"] = { satinCentre: { n: 0, ms: 0 }, stretches: { n: 0, ms: 0 }, plan: { n: 0, ms: 0 }, measure: { n: 0, ms: 0 } };
@@ -2474,8 +3159,8 @@ function designOnce(
   };
   const snap = opts.centreOf ? rowSnap(ask) : undefined;
   // rev 2222: the columns' real cover and real ends, from one plan of the design as given
-  const drawnPlan = (opts.realCover || opts.rowEnds) && opts.planOf ? timed("plan", () => opts.planOf!(doc)) : undefined;
-  const cover = opts.realCover && drawnPlan ? realCovers(doc.objects, drawnPlan) : undefined;
+  const drawnPlan = ((opts.realCover ?? true) || opts.rowEnds) && opts.planOf ? timed("plan", () => opts.planOf!(doc)) : undefined;
+  const cover = (opts.realCover ?? true) && drawnPlan ? realCovers(doc.objects, drawnPlan) : undefined;
   const centres0: Centres | undefined = opts.centreOf ? engineCentres(ask) : undefined;
   const centres: Centres | undefined = opts.rowEnds && drawnPlan ? rowEnded(centres0 ?? centre, topStitches(doc.objects, drawnPlan), doc.objects) : centres0;
   // rev 2326 point c (with 0): the engine's starts of a visit (wasm visitStarts), on the column alone with its span, its
@@ -2485,24 +3170,68 @@ function designOnce(
     ? (id: string, from: Vec2, to: Vec2, way?: VisitWay): VisitStarts | null => {
         const o = doc.objects.find((x) => x.id === id), c = o && (centres ?? centre)(o);
         if (!o || !c) return null;
-        const at = (q: Vec2) => (snap ? snap(id, q, d2(q, c[0]) < 1e-3 || d2(q, c[c.length - 1]) < 1e-3) : q);
+        const at = (q: Vec2, toward?: Vec2) => (snap ? snap(id, q, d2(q, c[0]) < 1e-3 || d2(q, c[c.length - 1]) < 1e-3, toward) : q);
         // a column's first visit sews the column's underlay first («column», asStretches); the others none
-        const v = { ...o, span: { from: at(from), to: at(to), underlay: way?.first ? ("column" as const) : ("none" as const) }, visitOf: id };
+        const v = { ...o, span: { from: at(from), to: at(to, way?.toward), underlay: way?.first ? ("column" as const) : ("none" as const) }, visitOf: id };
         engineCalls++;
         return vsOf(JSON.stringify({ ...doc, objects: [v] }), id, way?.exit, way?.entry);
       }
     : undefined;
+  // rev 2443: the ends of a piece sewn whole from one of its heads (postman gives it the head as its S)
+  const etOf = opts.objectTrimsOf, etAsked = new Map<string, { first: Vec2; last: Vec2 } | null>();
+  const objectEnds = etOf
+    ? (id: string, from: Vec2) => {
+        const o = doc.objects.find((x) => x.id === id), k = `${id}|${from.join()}`;
+        if (!o) return null;
+        if (!etAsked.has(k)) { engineCalls++; etAsked.set(k, etOf(JSON.stringify({ ...doc, objects: [{ ...o, start: from, end: undefined }] }), id, from)); }
+        return etAsked.get(k)!;
+      }
+    : undefined;
+  // rev 2443: the last way of a fill sewn alone, from its last row to its E: what the engine sews over the finished rows
+  // (without an S the engine begins nearest the needle: where the sewing before this route ends, `needle`)
+  let needle: Vec2 | undefined;
+  const ftAsked = new Map<string, number>(), r2 = (q: Vec2): Vec2 => [Math.round(q[0] * 100) / 100, Math.round(q[1] * 100) / 100];
+  const fillTail = opts.planOf && vsOf
+    ? (id: string, s: Vec2 | undefined, e: Vec2) => {
+        const k = `${id}|${s ? r2(s).join() : `~${needle ? r2(needle).join() : ""}`}|${r2(e).join()}`;
+        let v = ftAsked.get(k);
+        if (v === undefined) {
+          v = 0;
+          const o = doc.objects.find((x) => x.id === id);
+          if (o) {
+            engineCalls++;
+            const from = !s && needle ? [{ ...o, id: `${o.id}-near`, stitch: { type: "running", length: 2.5 } as DesignObject["stitch"], paths: [{ closed: false, nodes: [{ p: [needle[0] - 1, needle[1]] as Vec2 }, { p: needle }] }], start: undefined, end: undefined, trimAfter: true, stopAfter: false, ties: "none" as const, link: undefined }] : [];
+            const pl = timed("plan", () => opts.planOf!({ ...doc, objects: [...from, { ...o, start: s, end: e, ties: "none", trimAfter: false, stopAfter: false, link: undefined }] }));
+            const XY = pl.coords;
+            let i = pl.flags.length - 1;
+            while (i > 0 && pl.flags[i] & FLAG.COMMANDS) i--;
+            for (; i > 0 && pl.flags[i] & FLAG.TRAVEL; i--) v += Math.hypot(XY[2 * i] - XY[2 * i - 2], XY[2 * i + 1] - XY[2 * i - 1]);
+          }
+          ftAsked.set(k, v);
+        }
+        return v;
+      }
+    : undefined;
+  // the sparse copy as postman writes it: its span as the judge gives it
+  const sparseEnds = vsOf
+    ? (id: string, from: Vec2, to: Vec2) => {
+        const o = doc.objects.find((x) => x.id === id);
+        if (!o) return null;
+        engineCalls++;
+        const e = vsOf(JSON.stringify({ ...doc, objects: [{ ...o, span: { from, to, underlay: "none" as const, sparse: true } }] }), id);
+        return e?.lastAsIs ? { first: e.asIs, last: e.lastAsIs } : null;
+      }
+    : undefined;
   // per thread: the objects that stay, and the route's candidates (made into visits and passages when asked)
-  const parts: { fixed: DesignObject[]; r: StradaAResult | null; satins: DesignObject[]; fills: DesignObject[]; lines: DesignObject[]; th: string; made: Map<number, DesignObject[]>; pick: number }[] = [];
+  const parts: { fixed: DesignObject[]; r: StradaAResult | null; satins: DesignObject[]; fills: DesignObject[]; lines: DesignObject[]; th: string; block: number; made: Map<number, DesignObject[]>; pick: number }[] = [];
   /** The covers an object lays down for the threads before it (rev 1923): columns and fills; running and triple nothing. */
   const coverOf = (o: DesignObject): { rings: Vec2[][]; fill: boolean; centre?: Vec2[]; rails?: [Vec2[], Vec2[]]; id?: string; line?: Vec2[] } | null => {
     // rev 2090 (rule rev 2059 in the route): a running or triple line (plain: no ripple, stem, motif or zig-zag)
     // covers along its line when sewn after
     if (o.stitch.type === "running") {
-      const st = o.stitch as { ripple?: unknown; stem?: unknown; motif?: unknown; zigzag?: unknown };
       const q = o.paths[0], P = q ? linePoints(q as Parameters<typeof linePoints>[0]) : [];
       // contract rev 2164–2165: a curved line too, its points the engine's (linePoints)
-      if (st.ripple || st.stem || st.motif || st.zigzag || o.paths.length !== 1 || P.length < 2) return null;
+      if (!plainLine(o) || o.paths.length !== 1 || P.length < 2) return null;
       return { rings: [], fill: false, line: q.closed ? [...P, P[0]] : P, id: o.id };
     }
     // PR 4 (contract rev 2164–2165, point 4): a manual line, its nodes the needle points (the engine: no closing, no
@@ -2522,13 +3251,13 @@ function designOnce(
   };
   const send = opts.send ?? (() => {});
   send("read", 1);
-  for (const [ti, th] of threads.entries()) {
+  for (const [ti, th] of blocks.entries()) {
     const out: DesignObject[] = [];
     // rev 2187-2188 (m's contract): a part standing apart (the dot of an «i») is sewn right after its own contour
     // underlay, part by part: the group's pieces of the main part first, then each part apart after its underlay, in the
     // group's order of the underlays. The underlay is a fixed object, so the route is broken there (rev 2061): no way
     // back and forth between the parts
-    const mine = byParts(doc, doc.objects.filter((o) => o.thread === th && o.visible !== false), partUnderlays);
+    const mine = byParts(doc, doc.objects.filter((o) => blockOf.get(o.id) === ti), partUnderlays);
     // rev 2058: a satin the route cuts into visits; locked ones and those over 3D foam stay as drawn, and one without
     // two rails (one line: no centre) stayed as it is, among the fixed ones (before, the first two were cut into visits
     // and the third left the design); contract rev 2164–2165: a satin of one line enters, its centre the line, its rails
@@ -2558,9 +3287,9 @@ function designOnce(
     // rev 2090 (Signor Poletti, prova 1a): a point on another object's border (within FILO) is not inside it, and an
     // open line's points within LINE_END of its ends do not count (a triple starting on a column's end touches it, it
     // is not sewn over it)
-    const overOther = (o: DesignObject) => {
-      const P = linePoints(o.paths[0] as Parameters<typeof linePoints>[0]);
-      const closed = o.paths[0].closed, pts = closed ? [...P, P[0]] : P;
+    const overOther = (o: DesignObject) => o.paths.some((path) => {
+      const P = linePoints(path as Parameters<typeof linePoints>[0]);
+      const closed = path.closed, pts = closed ? [...P, P[0]] : P;
       const total = pts.reduce((s, q, i) => (i ? s + d2(pts[i - 1], q) : 0), 0);
       let at = 0;
       for (let i = 1; i < pts.length; i++) {
@@ -2574,12 +3303,14 @@ function designOnce(
         at += L;
       }
       return false;
-    };
-    const plainRun = (o: DesignObject) => { if (o.stitch.type !== "running") return false; const st = o.stitch as { ripple?: unknown; stem?: unknown; motif?: unknown; zigzag?: unknown }; return !st.ripple && !st.stem && !st.motif && !st.zigzag; };
+    });
+    // rev 2440 (B40 point 4): an open line with a motif or a stem enters too (the engine turns it with the motif on the
+    // same side, rev 2305); a ripple never (rev 2297), a zigzag not (turned, its points change), a closed one as drawn
+    const routeRun = (o: DesignObject) => o.stitch.type === "running" && (plainLine(o) || (!(o.stitch as { ripple?: unknown }).ripple && !(o.stitch as { zigzag?: unknown }).zigzag && !o.paths[0]?.closed));
     // PR 4 (contract rev 2164–2165, point 4): a manual line enters as the running lines, as the engine sews it: its nodes
     // the needle points, open (the engine does not close it), the handles not looked at; turned when sewn backward.
     // A plain running line curved or straight (contract rev 2164–2165, point 2: PR 2)
-    const lines = RUNS ? mine.filter((o) => (isManualLine(o) || (plainRun(o) && o.paths.length === 1 && o.paths[0].nodes.length >= 2)) && !o.locked && !o.group && !o.text && !links.has(o.id) && !underlays.has(o.id) && !overOther(asLine(o))) : [];
+    const lines = RUNS ? mine.filter((o) => (isManualLine(o) || (isSplitLine(o) ? plainLine(o) : routeRun(o) && o.paths.length === 1 && o.paths[0].nodes.length >= 2)) && !o.locked && !o.group && !o.text && !links.has(o.id) && !underlays.has(o.id) && !overOther(asLine(o))) : [];
     // rev 2166–2168 (module 0's PR B): a layered 3D piece enters the route whole, from one of its heads (not locked, no S or
     // E of the user's: the engine sews those as the user set them; not a link nor m's underlay). Whatever the option for
     // the running lines: it is no running line
@@ -2598,8 +3329,8 @@ function designOnce(
       }
       if (same) pieceSame.add(o.id);
     }
-    const later = doc.objects.filter((o) => o.visible !== false && threads.indexOf(o.thread) > ti).flatMap((o) => { const c = coverOf(o); return c ? [c] : []; });
-    const earlier = doc.objects.filter((o) => o.visible !== false && threads.indexOf(o.thread) < ti && !links.has(o.id));
+    const later = doc.objects.filter((o) => (blockOf.get(o.id) ?? -1) > ti).flatMap((o) => { const c = coverOf(o); return c ? [c] : []; });
+    const earlier = doc.objects.filter((o) => (blockOf.get(o.id) ?? ti) < ti && !links.has(o.id));
     // rev 2066 B: a fill of another colour sewn before: in sight, not «over the sewing»
     const earlierCov = earlier.flatMap((o) => { const c = coverOf(o); return c && !c.line ? [{ rings: c.rings, fill: c.fill, sight: c.fill }] : []; });
     append(out, mine.filter((o) => underlays.has(o.id)));
@@ -2611,10 +3342,13 @@ function designOnce(
     // after it (before, all the fixed ones went first in their thread). Segments: [fixed…, then a route of satins and
     // fills]; m's contour underlay stays first (m's contract)
     const segs: { fixed: DesignObject[]; route: DesignObject[] }[] = [{ fixed: out, route: [] }];
+    // the user's order rules (nova.order, rev 1904; board B81): the design comes in an order that keeps them (inOrder),
+    // and the route is broken before an object that must come after one already in it
+    const needs = (o: DesignObject, route: DesignObject[]) => rules.some((e) => e.b === unitOf(o) && route.some((x) => unitOf(x) === e.a));
     for (const o of mine) {
       if (underlays.has(o.id) || links.has(o.id) || travel.has(o.id)) continue;
       const cur = segs[segs.length - 1];
-      if (satinSet.has(o.id) || fillSet.has(o.id) || lineSet.has(o.id)) cur.route.push(o);
+      if (satinSet.has(o.id) || fillSet.has(o.id) || lineSet.has(o.id)) { if (rules.length && needs(o, cur.route)) segs.push({ fixed: [], route: [o] }); else cur.route.push(o); }
       else if (cur.route.length) segs.push({ fixed: [o], route: [] });
       else cur.fixed.push(o);
     }
@@ -2637,11 +3371,11 @@ function designOnce(
     }
     for (const m of lettered.length ? lettersMaps(lettered) ?? [] : []) for (const j of m.joints) joints.push({ a: j.a, b: j.b, at: j.at });
     const sewThrough = opts.sewThrough ?? TRIM_BASE;
-    const thread = { index: ti + 1, of: threads.length };
+    const thread = { index: ti + 1, of: blocks.length };
     // a new thread is sent at once, as a new phase (0's window names it)
-    send("order", ti / threads.length, thread, true);
+    send("order", ti / blocks.length, thread, true);
     segs.forEach((sg, k) => {
-      const roundsDone = (f: number) => send("order", (ti + (k + f) / segs.length) / threads.length, thread);
+      const roundsDone = (f: number) => send("order", (ti + (k + f) / segs.length) / blocks.length, thread);
       const sSat = satins.filter((o) => sg.route.includes(o)), sFill = fills.filter((o) => sg.route.includes(o)), sLine = lines.filter((o) => sg.route.includes(o));
       // what the thread's later segments lay down is sewn after this one, as the later threads
       const after = segs.slice(k + 1).flatMap((x) => [...x.fixed, ...x.route]).flatMap((o) => { const c = coverOf(o); return c ? [c] : []; });
@@ -2665,8 +3399,14 @@ function designOnce(
       if (!(k === 0 && opts.start) && endAt && sSat.some((o) => { const r = rails(o); return !!r && plDist([endAt], [...r[0], ...[...r[1]].reverse(), r[0][0]]) <= sewThrough; })) st = endAt;
       // rev 2062: what is sewn before this segment: the threads before and this thread's segments before
       const before = [...earlierCov, ...[...segs.slice(0, k).flatMap((x) => [...x.fixed, ...x.route]), ...sg.fixed].flatMap((o) => { const c = coverOf(o); return c && !c.line ? [{ rings: c.rings, fill: c.fill }] : []; })];
-      const r = sSat.length || sFill.length || sLine.length ? stradaA(sSat, { ...opts, alongLines: ALONG, alongOtherLines: ALONG_OTHER, joints, start: st, end: k === segs.length - 1 ? opts.end : undefined, centres, fills: sFill, lines: sLine.map(asLine), pieceSame, drawn, roundsDone, later: [...after, ...later], before, ...(cover ? { cover } : {}), runLength: passageLength(doc.objects), ...(visitStarts ? { visitStarts } : {}), candidates: opts.planOf ? (opts.candidates ?? CANDIDATES_BASE) : 1 }) : null;
-      parts.push({ fixed: sg.fixed, r, satins: sSat, fills: sFill, lines: sLine, th, made: new Map(), pick: 0 });
+      // rev 2443: where the needle is before this route (a fill at its start, left to the engine, begins nearest it)
+      needle = undefined;
+      if (fillTail && sFill.length && (parts.length || sg.fixed.length)) {
+        const so = [...parts.flatMap((q) => [...q.fixed, ...objectsOf(q, 0)]), ...sg.fixed];
+        if (so.length) needle = ends(timed("plan", () => opts.planOf!({ ...doc, objects: so }))).last.get(so.length - 1);
+      }
+      const r = sSat.length || sFill.length || sLine.length ? stradaA(sSat, { ...opts, alongLines: ALONG, alongOtherLines: ALONG_OTHER, joints, start: st, end: k === segs.length - 1 ? opts.end : undefined, centres, fills: sFill, lines: sLine.map(asLine), pieceSame, drawn, roundsDone, later: [...after, ...later], before, ...(cover ? { cover } : {}), runLength: passageLength(doc.objects), ...(visitStarts ? { visitStarts, sparseEnds } : {}), ...(objectEnds ? { objectEnds } : {}), ...(fillTail ? { fillTail } : {}), candidates: opts.planOf ? (opts.candidates ?? CANDIDATES_BASE) : 1 }) : null;
+      parts.push({ fixed: sg.fixed, r, satins: sSat, fills: sFill, lines: sLine, th, block: ti, made: new Map(), pick: 0 });
     });
   }
   // rev 2058: the hidden objects (no thread's part: they are not sewn) back in their place, each after what the object
@@ -2736,7 +3476,7 @@ function designOnce(
     for (const q of parts) {
       if (!q.r || q.r.candidates.length < 2) continue;
       let bestS: number[] | null = null, bestI = 0;
-      const thread = { index: threads.indexOf(q.th) + 1, of: threads.length };
+      const thread = { index: q.block + 1, of: blocks.length };
       send("check", (0.9 * checked) / toCheck, thread, true);
       // rev 2221 (passes): a candidate with a column visited more often than allowed only when every one has
       const minExtra = Math.min(...q.r.candidates.map((c) => c.tot.extra ?? 0));

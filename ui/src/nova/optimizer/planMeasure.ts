@@ -692,7 +692,7 @@ const NEXT_TOL = 0.2;
  * Sewing objects: all but passages -rpN and the running stitch that moves of a lettering or a group (not its underlay).
  * - An object with points before and none after, itself or a visit of it (`visitOf`), is missing whole (visits 0).
  * - A satin column: every needle point of its top stitches before (no commands, underlay, travel or ties: rev
- *   1963/1965, b's metro c73c91c) must have, within `radius`, a needle point after of the column on its visits: their
+ *   1963/1965, b's metro c73c91c) on the column (board B89: on it, or its thread across it; not the engine's way to the next object) must have, within `radius`, a needle point after of the column on its visits: their
  *   top stitches but the ties, and the needle point just before and just after each visit (the whole visit, underlay
  *   and travel in: b's correction of 10/12, rev 1948) when it is no command or tie and lies on the column (inside its
  *   drawn outline or within 0.2 mm); or, rev 2045 (Signor Poletti), within `radius` of the visit's thread: a stretch
@@ -740,6 +740,7 @@ export function unsewn(
     }
     return c;
   };
+  const mid = (a: Vec2, b: Vec2): Vec2 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
   const onCol = (q: Vec2, pl: Vec2[]) => inside(q, pl) || pl.some((a, i) => segD(q, a, pl[(i + 1) % pl.length]) <= NEXT_TOL);
   const nB = all(before), nA = all(after), tB = tops(before), tA = tops(after);
   const span = new Map<number, [number, number]>();
@@ -770,12 +771,21 @@ export function unsewn(
       for (const i of [first - 1, last + 1])
         if (i >= 0 && i < n && !(after.plan.flags[i] & (CMD | FLAG.TIE)) && onCol(at(after, i), pl)) found.push(at(after, i));
     }
-    const own = (tB.get(k) ?? []).filter((i) => !tie(before, i)).map((i) => at(before, i));
+    // board B89: the engine's way to the next object, written as the column's own top stitches, is no point of it. A point
+    // counts on the column (as after), or when the thread to the point before it or after it goes across: with the pull
+    // compensation every point of a column lies off its drawn outline, by more than 0.2 mm
+    const mine = tB.get(k) ?? [], across = (x: number) => x > 0 && x < mine.length && mine[x] === mine[x - 1] + 1 && inside(mid(at(before, mine[x - 1]), at(before, mine[x])), pl!);
+    const own = mine.filter((i, x) => !tie(before, i) && (!pl || onCol(at(before, i), pl) || across(x) || across(x + 1))).map((i) => at(before, i));
     const lost = own.filter((q) => !found.some((p) => d(p, q) <= radius + 1e-9) && !thread.some(([a, b]) => segD(q, a, b) <= radius + 1e-9));
     if (lost.length) out.push({ id: o.id, name: o.name, visits: ks.length, points: own.length, lost, missing: lost.length >= MIN_MISSING });
   });
   return out;
 }
+
+const inRing = (q: Vec2, r: Vec2[]) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if (r[i][1] > q[1] !== r[j][1] > q[1] && q[0] < ((r[j][0] - r[i][0]) * (q[1] - r[i][1])) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
+const edgeD = (q: Vec2, r: Vec2[]) => { let m = Infinity; for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length], dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L)) : 0; m = Math.min(m, Math.hypot(q[0] - a[0] - t * dx, q[1] - a[1] - t * dy)); } return m; };
+/** Inside closed paths, even-odd, farther than FILO from their edges: buried() and buriedByColour(). */
+const wellInside = (q: Vec2, rings: Vec2[][]) => rings.reduce((c, r) => c !== inRing(q, r), false) && !rings.some((r) => edgeD(q, r) <= FILO);
 
 /**
  * Contract rev 2186 (Signor Poletti): a column buried under a fill sewn after it, a red of the net «mai peggio» (the
@@ -796,8 +806,6 @@ export function buried(
   const P = after.plan, objs = after.objects;
   const first = new Map<number, number>();
   for (let i = 0; i < P.flags.length; i++) if (!(P.flags[i] & CMD) && !first.has(P.objects[i])) first.set(P.objects[i], i);
-  const inRing = (q: Vec2, r: Vec2[]) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if (r[i][1] > q[1] !== r[j][1] > q[1] && q[0] < ((r[j][0] - r[i][0]) * (q[1] - r[i][1])) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
-  const edgeD = (q: Vec2, r: Vec2[]) => { let m = Infinity; for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length], dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L)) : 0; m = Math.min(m, Math.hypot(q[0] - a[0] - t * dx, q[1] - a[1] - t * dy)); } return m; };
   const fills = objs.flatMap((o, k) => {
     if (o.stitch.type !== "fill" || !first.has(k) || order.get(o.id) === undefined) return [];
     const rings = fillRings(o.paths);
@@ -814,8 +822,50 @@ export function buried(
     const q: Vec2 = [P.coords[2 * i], P.coords[2 * i + 1]];
     for (const f of fills) {
       if (f.o.thread !== o.thread || f.at < i || order.get(f.o.id)! >= dc) continue;
-      if (!f.rings.reduce((c, r) => c !== inRing(q, r), false) || f.rings.some((r) => edgeD(q, r) <= FILO)) continue;
+      if (!wellInside(q, f.rings)) continue;
       const key = `${id}|${f.o.id}`, x = out.get(key) ?? out.set(key, { id, name: drawn[dc].name ?? id, fill: f.o.id, points: 0, red: false }).get(key)!;
+      x.points++;
+    }
+  }
+  for (const x of out.values()) x.red = x.points >= MIN_MISSING;
+  return [...out.values()];
+}
+
+/**
+ * Board B82: an object buried under another colour, a red of the net «mai peggio». On the engine's plan after: a needle point
+ * of an object (its visits in; no command, underlay, travel or tie; passages and sparse copies are not the object) inside
+ * what an object of another thread covers (a fill's closed paths, a satin's outline), farther than FILO from its edges,
+ * that object drawn before it in the design as it was (`drawn`) and sewn after that point. MIN_MISSING points are a red, as
+ * in buried(). `under`: the object that covers it.
+ */
+export function buriedByColour(
+  drawn: readonly DesignObject[],
+  after: { objects: readonly DesignObject[]; plan: PlanData },
+): { id: string; name: string; under: string; points: number; red: boolean }[] {
+  const order = new Map(drawn.map((o, i) => [o.id, i]));
+  const base = (o: DesignObject) => (o as { visitOf?: string }).visitOf ?? o.id;
+  const P = after.plan, objs = after.objects;
+  const first = new Map<number, number>();
+  for (let i = 0; i < P.flags.length; i++) if (!(P.flags[i] & CMD) && !first.has(P.objects[i])) first.set(P.objects[i], i);
+  const covers = objs.flatMap((o, k) => {
+    const at = first.get(k), was = order.get(base(o));
+    if (at === undefined || was === undefined || /-r[zp]\d+$/.test(o.id)) return [];
+    const ring = o.stitch.type === "satin" ? drawnRing(o) : null;
+    const rings = o.stitch.type === "fill" ? fillRings(o.paths) : ring ? [ring] : [];
+    if (!rings.length) return [];
+    const X = rings.flat().map((q) => q[0]), Y = rings.flat().map((q) => q[1]);
+    return [{ thread: o.thread, id: base(o), at, was, rings, bb: [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)] }];
+  });
+  const out = new Map<string, { id: string; name: string; under: string; points: number; red: boolean }>();
+  for (let i = 0; i < P.flags.length; i++) {
+    if (P.flags[i] & (CMD | FLAG.UNDERLAY | FLAG.TRAVEL | FLAG.TIE)) continue;
+    const o = objs[P.objects[i]], was = o && !/-r[zp]\d+$/.test(o.id) ? order.get(base(o)) : undefined;
+    if (was === undefined) continue;
+    const q: Vec2 = [P.coords[2 * i], P.coords[2 * i + 1]];
+    for (const c of covers) {
+      if (c.thread === o.thread || c.at < i || c.was >= was || q[0] < c.bb[0] || q[1] < c.bb[1] || q[0] > c.bb[2] || q[1] > c.bb[3]) continue;
+      if (!wellInside(q, c.rings)) continue;
+      const key = `${base(o)}|${c.id}`, x = out.get(key) ?? out.set(key, { id: base(o), name: drawn[was].name ?? base(o), under: c.id, points: 0, red: false }).get(key)!;
       x.points++;
     }
   }

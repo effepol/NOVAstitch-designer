@@ -105,6 +105,35 @@ impl StitchEngine {
         serde_json::to_string(&out).map_err(err)
     }
 
+    /// NOVAstitch (module 0, contract rev 2469, with r): the needle points between the ends of ways sewn straight from
+    /// one object to the next: `ways` as x, y, x, y (from, to) one after the other; JSON, one list of points `[x, y]`
+    /// per way, `[]` when it is one stitch. One call for many ways: the design's sewn shape is worked out once a call.
+    /// `step`: the longest stitch (mm), left out for a join's; the passage's own length inside a passage of the optimizer.
+    #[wasm_bindgen(js_name = joinPoints)]
+    pub fn join_points(&mut self, doc_json: &str, ways: Box<[f64]>, step: Option<f64>) -> Result<String, JsValue> {
+        let doc = self.doc(doc_json)?;
+        let ways: Vec<_> = ways.chunks_exact(4).map(|w| (filum_core::geom::pt(w[0], w[1]), filum_core::geom::pt(w[2], w[3]))).collect();
+        let out: Vec<Vec<[f64; 2]>> = self.engine.join_points(&doc, &ways, step).iter().map(|v| v.iter().map(|q| [q.x, q.y]).collect()).collect();
+        serde_json::to_string(&out).map_err(err)
+    }
+
+    /// NOVAstitch (module 0, B61 cause 7, with r): the object `id` as the plan sews it for the thread arriving at
+    /// `entry` ([x, y], optional; the same point as `objectTravel`): JSON `{ first, last, gaps: [{ from, to, cut,
+    /// fixed }] }` (points `[x, y]`), its ends and its ways between runs that are cut or longer than the sew-through
+    /// length. `cut`: cut with nothing sewn after the object; `fixed`: cut whatever covers it. `null`: no such
+    /// object, hidden, or nothing sewn.
+    #[wasm_bindgen(js_name = objectTrims)]
+    pub fn object_trims(&mut self, doc_json: &str, id: &str, entry: Option<Box<[f64]>>) -> Result<String, JsValue> {
+        let doc = self.doc(doc_json)?;
+        let entry = entry.as_ref().filter(|v| v.len() == 2).map(|v| filum_core::geom::pt(v[0], v[1]));
+        let xy = |q: filum_core::geom::Point| [q.x, q.y];
+        let out = self.engine.object_trims(&doc, id, entry).map(|t| {
+            let gaps: Vec<_> = t.gaps.iter().map(|g| serde_json::json!({ "from": xy(g.from), "to": xy(g.to), "cut": g.cut, "fixed": g.fixed })).collect();
+            serde_json::json!({ "first": xy(t.first), "last": xy(t.last), "gaps": gaps })
+        });
+        serde_json::to_string(&out).map_err(err)
+    }
+
     /// Apply a thread list (one entry per colour block) to the design's
     /// colours: JSON `{ document, report }`.
     #[wasm_bindgen(js_name = applyThreadList)]

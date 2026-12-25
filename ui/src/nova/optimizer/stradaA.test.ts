@@ -10,8 +10,8 @@ import { optimizeDesignA, stradaA } from "./stradaA";
 import { optimizeDesign } from "./commands";
 import { asStretches, centre, rails, rowSnap, translate, type EngineCentre } from "./postman";
 import { unsewn } from "./planMeasure";
-import { optimizeDesignAWith, planWith, type StradaAEngine } from "./stradaAEngine";
-import { StitchEngine } from "../../wasm/pkg/filum_wasm";
+import { engineCalls, optimizeDesignAWith, planWith } from "./stradaAEngine";
+import { optimizerEngine } from "./optimizerEngine";
 import type { DesignObject } from "../../types";
 
 const RED = { id: "k1", name: "Rosso", color: "#cc0000", brand: "", code: "" };
@@ -76,7 +76,7 @@ const trimsOf = (d: StitchDocument) => Array.from(planOf(d).flags).filter((f) =>
   const cov = (t.cover.get(0) ?? []).reduce((s, [a, b]) => s + (b - a), 0);
   const ends = (asStretches(doc, t) as { span?: { from: [number, number]; to: [number, number] } }[]).filter((o) => o.span).map((o) => Math.hypot(o.span!.to[0] - o.span!.from[0], o.span!.to[1] - o.span!.from[1]));
   check(cov > 1 - 1e-3 && ends.every((x) => x > 0.1), `ring from its seam: the visits cover the whole ring, each from one place to another (${cov.toFixed(4)} of 1; visits' ends ${ends.map((x) => x.toFixed(2)).join(", ")} mm apart)`);
-  const eng = new StitchEngine() as unknown as { satinCentre: (d: string, id: string) => unknown };
+  const eng = optimizerEngine();
   const json = JSON.stringify(doc);
   const snap = rowSnap((id) => { const c = eng.satinCentre(json, id); return c == null ? null : ((typeof c === "string" ? JSON.parse(c) : c) as EngineCentre); });
   const after = { ...doc, objects: asStretches(doc, t, snap) as DesignObject[] };
@@ -96,11 +96,10 @@ const trimsOf = (d: StitchDocument) => Array.from(planOf(d).flags).filter((f) =>
 // objects as the bench script (optimizeDesignA with satinCentre and planOf); in Node with the same wasm
 {
   const doc = design([satin("A", 0, 0, 10, 0, 2), satin("B", 10, 0, 10, 10, 2), satin("C", 0, 20, 10, 20, 2), satin("D", 14, 3, 14, 13, 2)]);
-  const eng = new StitchEngine() as unknown as StradaAEngine & { satinCentre: (d: string, id: string) => unknown };
+  const eng = optimizerEngine();
   const p0 = planOf(doc), p1 = planWith(eng, doc);
   check(JSON.stringify([...p0.coords]) === JSON.stringify([...p1.coords]) && JSON.stringify([...p0.flags]) === JSON.stringify([...p1.flags]), "worker: the engine's plan as the app reads it");
-  const centreOf = (dj: string, id: string) => { const c = eng.satinCentre(dj, id); return c == null ? null : ((typeof c === "string" ? JSON.parse(c) : c) as EngineCentre); };
-  const bench = optimizeDesignA(doc, { rounds: 3, tries: 4, centreOf, planOf });
+  const bench = optimizeDesignA(doc, { rounds: 3, tries: 4, ...engineCalls(eng), planOf });
   const prog = optimizeDesignAWith(eng, doc, { rounds: 3, tries: 4 });
   check(JSON.stringify(prog.doc.objects) === JSON.stringify(bench.doc.objects), `worker: the same objects as the bench (${prog.doc.objects.map((o) => o.id).join(" ")})`);
   check(prog.outside.satinCentre.n === 4 && prog.threads.every((t) => t.timing.candidates >= 1), `worker: the engine's rows and the candidates (satinCentre ${prog.outside.satinCentre.n}, candidates ${prog.threads.map((t) => t.timing.candidates).join(", ")}, planned ${prog.outside.plan.n})`);
@@ -117,8 +116,14 @@ const trimsOf = (d: StitchDocument) => Array.from(planOf(d).flags).filter((f) =>
   const k1 = out.doc.objects.findIndex((o) => o.id === "F1"), k2 = out.doc.objects.findIndex((o) => o.id === "F2");
   const between = out.doc.objects.slice(Math.min(k1, k2), Math.max(k1, k2) + 1);
   check(Math.abs(k1 - k2) <= 2 && between.slice(0, -1).every((o) => !o.trimAfter), `1922: no trim between the two fills (${between.map((o) => o.id).join(" ")})`);
-  const inner = fills.filter((o) => o.start || o.end);
-  check(inner.length >= 1 && inner.every((o) => [o.start, o.end].filter(Boolean).every((q) => q![0] > 0.29 && q![0] < 20.71 && q![1] > 0.29 && q![1] < 9.71)), `1922: S and E inside the outline (${inner.map((o) => `${o.id} ${JSON.stringify(o.start)} ${JSON.stringify(o.end)}`).join("; ")})`);
+  // the passage's ends (the first fill's E, the second's S): inside the outline as before; rev 2440: the first fill's S,
+  // next to the trim from the column, on the outline itself (the engine takes it, rule 1922)
+  const [fa, fb] = (k1 < k2 ? ["F1", "F2"] : ["F2", "F1"]).map((id) => fills.find((o) => o.id === id)!);
+  const inside = (q?: readonly number[] | null) => !!q && q[0] > 0.29 && q[0] < 20.71 && q[1] > 0.29 && q[1] < 9.71;
+  const at = (o: DesignObject) => `${o.id} [${o.start}] [${o.end}]`;
+  check(inside(fa.end) && inside(fb.start), `1922: S and E inside the outline where the passage goes (${at(fa)}; ${at(fb)})`);
+  const x0 = fa.id === "F1" ? 0 : 11, s = fa.start;
+  check(!!s && Math.abs(Math.min(s[0] - x0, x0 + 10 - s[0], s[1], 10 - s[1])) < 1e-6, `2440: S on the outline next to the trim (${at(fa)})`);
   check(trimsOf(out.doc) < before, `1922: fewer trims than as drawn (${before} → ${trimsOf(out.doc)})`);
 }
 
@@ -149,13 +154,12 @@ const trimsOf = (d: StitchDocument) => Array.from(planOf(d).flags).filter((f) =>
     ["ring Ø30", circ(15, 48), circ(12, 48)],
     ["circle Ø10", circ(5, 32), circ(3, 32)],
   ];
-  const eng = new StitchEngine() as unknown as { satinCentre: (d: string, id: string) => unknown };
-  const centreOf = (dj: string, id: string) => { const c = eng.satinCentre(dj, id); return c == null ? null : ((typeof c === "string" ? JSON.parse(c) : c) as EngineCentre); };
+  const eng = optimizerEngine();
   for (const [name, A, B] of shapes)
     for (const how of ["closed", "repeated"] as const) {
       const path = (P: V[]) => ({ closed: how === "closed", nodes: (how === "closed" ? P : [...P, P[0]]).map((p) => ({ p })) });
       const doc = design([{ ...satin("R", 0, 0, 1, 0, 3), paths: [path(A), path(B)] } as DesignObject]);
-      const out = optimizeDesignA(doc, { rounds: 3, tries: 4, centreOf, planOf });
+      const out = optimizeDesignA(doc, { rounds: 3, tries: 4, ...engineCalls(eng), planOf });
       const visits = out.doc.objects.filter((o) => (o as { visitOf?: string }).visitOf === "R").length;
       const miss = unsewn({ objects: doc.objects, plan: planOf(doc) }, { objects: out.doc.objects, plan: planOf(out.doc) }).filter((m) => m.missing);
       check(visits > 0 && miss.length === 0, `1977: ${name}, ${how}: sewn whole (visits ${visits}${miss.map((m) => `; red ${m.lost.length}/${m.points}`).join("")})`);

@@ -2,19 +2,23 @@
 // rows, the rows to drag, or a carving; the sample sewn by the engine beside
 // them. Step «Prova»: on the objects selected in the design, one Undo step.
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Plus, X } from "lucide-react";
 import { Num, Toggle } from "../../components/ui";
 import { engine } from "../../engine/client";
 import { useStore } from "../../store";
 import { runCommand } from "../core/commands";
 import { t } from "../core/i18n";
-import { BAR, Choice, CreatorShell, NOTE, NUM, OpenStep, PresetButtons, SaveStep } from "../preset-creator/Shell";
+import { BAR, Choice, CreatorShell, Field, NOTE, NUM, OpenStep, PresetButtons, SaveStep } from "../preset-creator/Shell";
+import { RETIRED, BASE_ID } from "../base-presets/base";
 import { basePresets } from "../preset-creator/store";
 import { VARIETY_LIMITS } from "../preset-files/check";
 import type { Data, Preset } from "../preset-files/types";
 import { planSvg } from "../varieties/thumbs";
 import { CARVINGS } from "../varieties/varieties";
+import { FAMILIES, familyOf } from "../variety-window/families";
+import { search, wordsOfPreset } from "../variety-window/items";
+import "../variety-window/texts";
 import { APPLY_COMMAND, takes, type ApplyParams } from "./apply";
 import { Grid } from "./Grid";
 import { Thumb } from "./Thumb";
@@ -40,8 +44,46 @@ function Head({ children }: { children: ReactNode }) {
 
 // ---- 0 Apri
 
+/** The program's varieties to copy, by family and by name; `presets` are only drawn when the list is open. */
+export function BaseList({ presets, onPick }: { presets: readonly Preset[]; onPick: (p: Preset) => void }) {
+  const [text, setText] = useState("");
+  const [family, setFamily] = useState("");
+  const all = useMemo(() => presets.map((p) => ({ p, words: wordsOfPreset(p), kind: carveOf(p.data) ? "carve" : kindOfData(p.data) })), [presets]);
+  const found = search(all.filter(({ p }) => !family || p.family === family), text);
+  return (
+    <>
+      <div style={{ ...BAR, marginTop: 6 }}>
+        <input className="input" type="search" style={{ flex: "1 1 140px", minWidth: 0 }} value={text} placeholder={t("q.w.search")} aria-label={t("q.w.search")} data-q-base-search onChange={(e) => setText(e.target.value)} />
+        <select className="select" style={{ flex: "1 1 120px", minWidth: 0 }} value={family} aria-label={t("q.w.families")} data-q-base-family onChange={(e) => setFamily(e.target.value)}>
+          <option value="">{t("q.w.all")}</option>
+          {FAMILIES.filter((f) => presets.some((p) => p.family === f)).map((f) => (
+            <option key={f} value={f}>
+              {t(`q.w.family.${f}`)}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div data-q-base-list style={{ maxHeight: 420, overflowY: "auto", marginTop: 4 }}>
+        {(["fill", "carve", "satin"] as const).map((k) => {
+          const some = found.filter((x) => x.kind === k).map((x) => x.p);
+          return (
+            some.length > 0 && (
+              <div key={k}>
+                <p className="hint" style={NOTE}>{t(`q.v.base.${k}`)}</p>
+                <PresetButtons presets={some} picture={(p) => <Thumb p={p} />} onPick={onPick} />
+              </div>
+            )
+          );
+        })}
+        {found.length === 0 && <p className="hint">{family ? t("q.w.none.here", { name: t(`q.w.family.${family}`) }) : t("q.w.none")}</p>}
+      </div>
+    </>
+  );
+}
+
 function Open() {
-  const base = basePresets("variety");
+  const [open, setOpen] = useState(false);
+  const base = useMemo(() => basePresets("variety").filter((p) => !RETIRED.has(p.id.slice(`${BASE_ID}variety.`.length))), []);
   return (
     <OpenStep session={session} picture={(p) => <Thumb p={p} />}>
       <div style={BAR}>
@@ -55,14 +97,9 @@ function Open() {
           {t("q.v.selection")}
         </button>
       </div>
-      <details style={{ marginTop: 10 }}>
+      <details style={{ marginTop: 10 }} onToggle={(e) => setOpen(e.currentTarget.open)}>
         <summary>{t("q.v.base")}</summary>
-        {(["fill", "carve", "satin"] as const).map((k) => (
-          <div key={k}>
-            <p className="hint" style={NOTE}>{t(`q.v.base.${k}`)}</p>
-            <PresetButtons presets={base.filter((p) => (carveOf(p.data) ? "carve" : kindOfData(p.data)) === k)} picture={(p) => <Thumb p={p} />} onPick={startCopy} />
-          </div>
-        ))}
+        {open && <BaseList presets={base} onPick={startCopy} />}
       </details>
     </OpenStep>
   );
@@ -317,6 +354,34 @@ function Try({ p }: { p: Preset }) {
   );
 }
 
+// ---- 3 Salva
+
+/** Where the window to choose finds it. One this program does not know stays as it is in the file. */
+function FamilyField({ p }: { p: Preset }) {
+  const own = typeof p.family === "string" ? p.family : "";
+  const pick = (v: string) => session.change(({ family: _old, ...x }) => (v ? { ...x, family: v } : x) as Preset);
+  return (
+    <Field label={t("q.v.family")} hint={t("q.v.family.hint")}>
+      <select className="select" value={own} onChange={(e) => pick(e.target.value)} data-q-family>
+        <option value="">{t("q.v.family.none")}</option>
+        {FAMILIES.map((f) => (
+          <option key={f} value={f}>
+            {t(`q.w.family.${f}`)}
+          </option>
+        ))}
+        {own && !familyOf(own) && <option value={own}>{t("q.v.family.other", { name: own })}</option>}
+      </select>
+    </Field>
+  );
+}
+
+/** A copy of one of the program's keeps its licence: shown, not changed. */
+export function creditsOf(p: Preset): string | undefined {
+  const from = basePresets("variety").find((b) => b.id === p.origin);
+  if (!from?.license?.spdx || p.license?.spdx !== from.license.spdx) return undefined;
+  return [`${t("q.c.licence")}: ${p.license.spdx}`, t("q.v.credits.locked")].join("\n");
+}
+
 export function VarietyCreatorPanel() {
   const { draft } = session.use();
   return (
@@ -327,7 +392,7 @@ export function VarietyCreatorPanel() {
         open: <Open />,
         make: draft && <Make key={draft.id} d={draft.data} />,
         try: draft && <Try p={draft} />,
-        save: draft && <SaveStep session={session} textOf={varietyFinding} extra={warningsOf(draft.data).map(warningText)} />,
+        save: draft && <SaveStep session={session} lockedCredits={creditsOf(draft)} fields={<FamilyField p={draft} />} textOf={varietyFinding} extra={warningsOf(draft.data).map(warningText)} />,
       }}
     />
   );

@@ -36,6 +36,7 @@
   "q.field.id": "Identifier",
   "q.field.rev": "Revision",
   "q.field.name": "Name",
+  "q.field.family": "Family",
   "q.field.names": "Name in other languages",
   "q.field.description": "Description",
   "q.field.author": "Author",

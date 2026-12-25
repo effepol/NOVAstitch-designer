@@ -20,13 +20,12 @@ import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { emptyDoc } from "../../store";
 import { satin } from "../font-creator/fontkit";
 import { defaultRunning, defaultStitch } from "../../lib/geometry";
-import { StitchEngine } from "../../wasm/pkg/filum_wasm";
-import type { StradaAEngine } from "./stradaAEngine";
+import { optimizerEngine } from "./optimizerEngine";
 import { stradaA } from "./stradaA";
 import { groupObjects, wholePieces, zeroOk } from "./pezziInteri";
 
 void defaultStitch;
-const eng = new StitchEngine() as unknown as StradaAEngine;
+const eng = optimizerEngine();
 const d2 = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const docOf = (objects: ReturnType<typeof satin>[]): StitchDocument => ({ ...emptyDoc(), objects: objects.map((o) => ({ ...o, thread: emptyDoc().threads[0]?.id ?? o.thread })) });
 

@@ -8,11 +8,11 @@
 import { check, done } from "../core/testkit";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { booleanShapes, initSync, StitchEngine } from "../../wasm/pkg/filum_wasm";
+import { booleanShapes, initSync } from "../../wasm/pkg/filum_wasm";
+import { optimizerEngine } from "../optimizer/optimizerEngine";
 import { emptyDoc, useStore } from "../../store";
 import type { DesignObject, StitchDocument, SubPath, Vec2 } from "../../types";
 import { engine } from "../../engine/client";
-import type { StradaAEngine } from "../optimizer/stradaAEngine";
 import { setLanguage } from "../core/i18n";
 import "./texts";
 import { shapeOp } from "./forme";
@@ -27,7 +27,7 @@ setLanguage("it");
 initSync({ module: readFileSync(path.join(process.cwd(), "src", "wasm", "pkg", "filum_wasm_bg.wasm")) });
 (engine as unknown as { booleanShapes: typeof engine.booleanShapes }).booleanShapes = async (doc: StitchDocument, ids: string[], op: string) =>
   JSON.parse(booleanShapes(JSON.stringify(doc), JSON.stringify(ids), op)) as SubPath[];
-const eng = new StitchEngine() as unknown as StradaAEngine;
+const eng = optimizerEngine();
 
 const st = () => useStore.getState();
 const ring = (pts: Vec2[]): SubPath => ({ closed: true, nodes: pts.map((p) => ({ p })) });

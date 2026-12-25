@@ -7,6 +7,7 @@
   "q.v.new.satin": "New for satin",
   "q.v.selection": "From the selected object",
   "q.v.selection.none": "Select a tatami or a satin that has a variety.",
+  "q.v.credits.locked": "It comes from the NOVAstitch variety you copied and cannot be changed.",
   "q.v.base": "Copy of a NOVAstitch variety",
   "q.v.base.fill": "Tatami",
   "q.v.base.carve": "Carving",
@@ -61,6 +62,10 @@
   "q.v.warn.long": "Long stitches: {mm} mm",
   "q.v.warn.groove": "Needle points one under the other for {rows} rows: a groove may form",
   "q.v.warn.grooveAll": "Needle points one under the other in every row: a groove forms",
+  "q.v.family": "Family",
+  "q.v.family.hint": "Where the «Choose…» window lists it",
+  "q.v.family.none": "None",
+  "q.v.family.other": "{name} (from another program)",
   "q.v.create": "Create variety",
   "q.v.create.title": "Opens the Variety Creator with this object's variety"
 }

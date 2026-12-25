@@ -13,13 +13,14 @@ import path from "node:path";
 import type { DesignObject, StitchDocument } from "../../types";
 import { emptyDoc, useStore } from "../../store";
 import { satin } from "../font-creator/fontkit";
-import { StitchEngine } from "../../wasm/pkg/filum_wasm";
-import { stradaAAnswer, type StradaAEngine } from "../optimizer/stradaAEngine";
+import { optimizerEngine } from "../optimizer/optimizerEngine";
+import { stradaAAnswer } from "../optimizer/stradaAEngine";
 import { CommandError, runCommand } from "./commands";
 import { registerSequenceCommands } from "../sequence/commands";
 import { lockedMoved } from "./lockedObjects";
 import { setLanguage, t } from "./i18n";
 import it from "./it.json";
+import { PROGRAM_SEARCH } from "../optimizer/params";
 
 setLanguage("it");
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -35,8 +36,8 @@ const list = (l: DesignObject[]) => l.map((o) => o.id).join(" ");
   const lockedSE = (o: DesignObject, dx: number): DesignObject => ({ ...o, locked: true, start: [dx + 10, 10], end: [dx + 10, 5] });
   const objects = [...three("k1", 0, "A"), ...three("k2", 20, "B")].map((o) => (o.id === "A2" ? lockedSE(o, 0) : o.id === "B2" ? lockedSE(o, 20) : o));
   const doc: StitchDocument = { ...emptyDoc(), threads: [RED, BLUE], objects };
-  const eng = new StitchEngine() as unknown as StradaAEngine;
-  const out = (stradaAAnswer(eng, { doc, params: { rounds: 150, tries: 400 } }) as unknown as { doc: StitchDocument }).doc.objects;
+  const eng = optimizerEngine();
+  const out = (stradaAAnswer(eng, { doc, params: PROGRAM_SEARCH }) as unknown as { doc: StitchDocument }).doc.objects;
   for (const id of ["A2", "B2"]) {
     const was = doc.objects.find((o) => o.id === id)!;
     const now = out.filter((o) => of(o) === id);

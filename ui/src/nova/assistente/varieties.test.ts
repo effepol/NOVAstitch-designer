@@ -48,7 +48,8 @@ async function main() {
   const first = json();
 
   // the list
-  const list = result(await call("list_varieties"))!;
+  // with no filter only the families (B10): each kind asked on its own
+  const list = { tatami: result(await call("list_varieties", { kind: "tatami" }))!.tatami, satin: result(await call("list_varieties", { kind: "satin" }))!.satin };
   check(list.tatami[0].id === "normale" && list.tatami.some((v: any) => v.id === "lungo-corto-tatami") && list.tatami.some((v: any) => v.id === "carve:diamonds"), "list_varieties: tatami has «Normale», the library and the carvings");
   check(list.satin.some((v: any) => v.id === "lungo-corto-satin") && !list.satin.some((v: any) => String(v.id).startsWith("carve:")) && !list.satin.some((v: any) => v.id === "lungo-corto-tatami"), "  satin its own, no carvings");
   check(S().past.length === 0, "  no Undo step");
