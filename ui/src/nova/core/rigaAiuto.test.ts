@@ -46,21 +46,16 @@ for (const win of [900, 1366, 1920]) {
     const L = hintLayout(W, H, h, measure, null);
     if (L.lines.length > 1) wrapped++;
     const inside = L.box.x >= 0 && L.box.x + L.box.w <= W + 1e-9 && L.lines.every((l) => l.x >= L.box.x && l.x + measure(l.text) <= L.box.x + L.box.w + 1e-9);
-    const back = L.lines.map((l) => l.text).join(" · ") === h || L.lines.map((l) => l.text).join(" ") === h || rejoin(L.lines.map((l) => l.text)) === h;
+    // put together with what was between them (« · » between items, « » inside an item too long alone)
+    const back = L.lines.map((l, i) => (i ? l.joint : "") + l.text).join("") === h && L.lines.every((l, i) => !i || l.joint === " · " || l.joint === " ");
     if (!inside || !back) bad.push(h);
   }
   check(!bad.length, `ra.2 ${win} px window (canvas ${W} px): every line of every hint inside the canvas, nothing cut (${hints.length} hints, ${wrapped} on more lines) ${bad.slice(0, 2).join(" | ")}`);
 }
-/** Lines back into the hint: an item's words on two lines, or items. */
-function rejoin(lines: string[]): string {
-  let s = lines[0] ?? "";
-  for (const l of lines.slice(1)) s += (l.startsWith("· ") || s.endsWith(" ·") ? " " : " · ") + l;
-  return s;
-}
 // a line breaks between items: no line begins or ends with the separator
 const long = "Dividi e dirigi · un capo: clic sulla linea, poi trascina il pallino · trascina inizio (○) e fine (□) · Canc cancella · Backspace toglie l'ultima";
 const at900 = hintLayout(900 - 367, H, long, measure, null);
-check(at900.lines.length >= 2 && at900.lines.every((l) => !/^·|·$/.test(l.text.trim())) && at900.lines.map((l) => l.text).join(" · ") === long, `ra.2 Dividi e dirigi at 900 px: ${at900.lines.length} lines, broken between items (${JSON.stringify(at900.lines.map((l) => l.text))})`);
+check(at900.lines.length >= 2 && at900.lines.every((l, i) => !/^·|·$/.test(l.text.trim()) && (!i || l.joint === " · ")) && at900.lines.map((l) => l.text).join(" · ") === long, `ra.2 Dividi e dirigi at 900 px: ${at900.lines.length} lines, broken between items (${JSON.stringify(at900.lines.map((l) => l.text))})`);
 
 // ra.3 the place
 const below = hintLayout(533, H, long, measure, null);
