@@ -62,15 +62,12 @@ check(seen >= 4, `av.1 satins and groups with corners on the bench (${seen})`);
 
 // --- av.2 the texts ---------------------------------------------------------------------------------------------------
 const T = { it: itTexts as Record<string, string>, en: enTexts as Record<string, string> };
-const click = { it: /\bclic\b/, en: /\bclick\b/ };
-const dot = { it: /pallino|capo|mezzo/, en: /dot|end|middle/ };
+// the click comes before the end is dragged: «clic sulla linea, poi trascina il pallino» (as dr.4)
+const order = { it: /clic sull[ae] (linea|guida)[^·;.]*poi trascin/, en: /click the (line|guide)[^·;.]*then drag/ };
 for (const k of ["m.hint.split.group", "m.tool.split", "m.tool.directions"]) {
   for (const lang of ["it", "en"] as const) {
     const s = T[lang][k];
-    const c = s.search(click[lang]);
-    // the click comes before the end is dragged: «clic sulla linea, poi trascina il pallino»
-    const after = c >= 0 ? s.slice(c) : "";
-    check(c >= 0 && dot[lang].test(after), `av.2 ${k} (${lang}): a click on the line before its end is dragged («${s}»)`);
+    check(order[lang].test(s), `av.2 ${k} (${lang}): a click on the line before its end is dragged («${s}»)`);
   }
 }
 check(T.it["m.hint.split.group"].length <= 125 && T.en["m.hint.split.group"].length <= 125, `av.2 m.hint.split.group fits the line at the bottom (${T.it["m.hint.split.group"].length}, ${T.en["m.hint.split.group"].length})`);
