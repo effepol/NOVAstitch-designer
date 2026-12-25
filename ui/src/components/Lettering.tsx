@@ -1,5 +1,4 @@
-import { useSyncExternalStore } from "react";
-import { currentDrafts, onDrafts } from "../nova/core/writing";
+import { currentDrafts, useDrafts } from "../nova/core/writing";
 import { docWithShapes } from "../nova/core/writingView";
 import { t } from "../nova/i18n/filum";
 import { ALargeSmall, AlignCenter, AlignJustify, AlignLeft, AlignRight, Check, Download, Search, Type, Unlink } from "lucide-react";
@@ -51,7 +50,7 @@ const descShown = (d?: string) => {
 
 export function useTextSpec(group: string | null): TextSpec | null {
   // NOVAstitch (module q, data, Architect, B69): as it is being edited, before it is in the design
-  const drafts = useSyncExternalStore(onDrafts, currentDrafts);
+  const drafts = useDrafts();
   const own = useStore((s) => (group ? s.doc.objects.find((o) => o.text?.group === group)?.text ?? null : null));
   return drafts.find((d) => d.group === group && !d.settled)?.spec ?? own;
 }

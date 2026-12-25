@@ -1,5 +1,4 @@
-import { useSyncExternalStore } from "react";
-import { currentDrafts, onDrafts } from "../nova/core/writing";
+import { useDrafts } from "../nova/core/writing";
 import { Ellipsis, Focus, Video } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Hoop, Spool, StitchOut } from "../icons/stitch";
@@ -36,7 +35,7 @@ export function BottomBar() {
 
   const stats = plan?.stats;
   // NOVAstitch (module q, data, Architect, B69): a lettering being edited: the counts are of the design before it
-  const writing = useSyncExternalStore(onDrafts, currentDrafts).length > 0;
+  const writing = useDrafts().length > 0;
   // threads in sew order (first use), with how many colour blocks each has
   const usage = threadUsage(doc, plan);
   const seq = colorSequence(doc, plan);

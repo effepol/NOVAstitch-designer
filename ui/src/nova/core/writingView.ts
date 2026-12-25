@@ -8,14 +8,14 @@ import type { Draft } from "./writing";
 
 const planCache = new WeakMap<PlanData, { key: string; out: PlanData }>();
 const EMPTY: ReadonlySet<string> = new Set();
-const groupsOf = (drafts: readonly Draft[]): ReadonlySet<string> => (drafts.length ? new Set(drafts.map((d) => d.group)) : EMPTY);
+export const writingGroups = (drafts: readonly Draft[]): ReadonlySet<string> => (drafts.length ? new Set(drafts.map((d) => d.group)) : EMPTY);
 
 /** The plan without the stitches of the letterings being edited: the same records, some left out of the drawing. The
  *  same plan while the same letterings are edited, so a key draws no stitch again.
  *  `objects`: the ones the plan was made of (they may not be the design's any more). */
 export function planWithoutDrafts(plan: PlanData | null, objects: readonly DesignObject[] | undefined, drafts: readonly Draft[]): PlanData | null {
   if (!plan || !drafts.length || !objects) return plan;
-  const groups = groupsOf(drafts);
+  const groups = writingGroups(drafts);
   const key = [...groups].join();
   const hit = planCache.get(plan);
   if (hit?.key === key) return hit.out;
@@ -64,7 +64,7 @@ export function selectionWithShapes(doc: StitchDocument, shown: StitchDocument, 
 /** The letters of the letterings being edited, full, in the thread's colour, no stitches. `live`: a drag going on. */
 export function drawShapes(ctx: CanvasRenderingContext2D, shown: StitchDocument, drafts: readonly Draft[], scale: number, live: { ids: string[]; m: Mat } | null): void {
   if (!drafts.length) return;
-  const groups = groupsOf(drafts);
+  const groups = writingGroups(drafts);
   const colors = new Map(shown.threads.map((t) => [t.id, t.color]));
   const moved = new Set(live?.ids);
   for (const o of shown.objects) {

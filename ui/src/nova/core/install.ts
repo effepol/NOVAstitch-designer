@@ -11,13 +11,12 @@ import { docWithShapes, drawShapes } from "./writingView";
 import { useStore } from "../../store";
 
 export function install(): void {
-  // Module q (B69): the shapes of a lettering being edited, over the stitches; the vector view draws them itself
+  // Module q (B69): the shapes of a lettering being edited, over the stitches
   registerCanvasLayer({
     id: "0.writing",
     module: "0",
     order: -100,
     draw: (ctx, info) => {
-      if (info.mode === "vector") return;
       const s = useStore.getState();
       drawShapes(ctx, docWithShapes(s.doc, currentDrafts()), currentDrafts(), info.scale, s.live);
     },

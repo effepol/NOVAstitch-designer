@@ -1,6 +1,6 @@
 // NOVAstitch (module q, data, Architect, B69): the shapes of a lettering being edited
 import { currentDrafts } from "../nova/core/writing";
-import { docWithShapes, planWithoutDrafts, selectionWithShapes } from "../nova/core/writingView";
+import { docWithShapes, writingGroups, planWithoutDrafts, selectionWithShapes } from "../nova/core/writingView";
 import { finishFirst, unfinished } from "../nova/core/pendingWork";
 import { clickSelection } from "../nova/core/clickSelect";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -566,6 +566,7 @@ export function Canvas() {
         view,
         mode: s.viewMode,
         selection: shownSelection,
+        writing: writingGroups(drafts),
         theme: themeRef.current,
         overlay: {
           ...overlayRef.current,

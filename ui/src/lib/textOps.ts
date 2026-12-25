@@ -1,5 +1,6 @@
 // Store-level operations for parametric lettering.
 
+import { withRunning } from "../nova/core/running"; // NOVAstitch (module q, data, Architect, B69)
 import { t } from "../nova/i18n/filum";
 import { activeThreadOf, planObjects, useStore } from "../store";
 import type { DesignObject, StitchDocument, Vec2 } from "../types";
@@ -397,8 +398,11 @@ async function layoutEdit(group: string, edit: Edit, again: boolean, jumped: () 
     const out = { ...d, objects: [...rest.slice(0, at), ...next, ...rest.slice(at)] };
     return also ? also(out) : out;
   };
-  if (live) s.liveUpdate(apply);
-  else s.commit(apply);
+  const put = () => (live ? s.liveUpdate(apply) : s.commit(apply));
+  // NOVAstitch (module q, B69): another text or font: a new letter with the id of an old one is not that letter edited by
+  // hand (nova.edited, core/edited.ts): the same design however fast it was written
+  if (spec.content !== cur.content || spec.font !== cur.font) withRunning({ id: "0.text.write", system: true }, put);
+  else put();
   if (wasSelected) useStore.getState().select(next.map((o) => o.id));
   remember(spec);
   return true;

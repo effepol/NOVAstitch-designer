@@ -100,8 +100,11 @@ export function readWriting(): { group: string; spec: TextSpec }[] {
   }
 }
 
+/** The letterings being edited, for a component. */
+export const useDrafts = (): readonly Draft[] => useSyncExternalStore(onDrafts, currentDrafts, currentDrafts);
+
 /** The stitches are being counted: by the engine, or because a lettering is being edited (statistics and colours show it). */
 export function useCounting(): boolean {
-  const drafts = useSyncExternalStore(onDrafts, currentDrafts);
+  const drafts = useDrafts();
   return useStore((s) => s.planning) || drafts.length > 0;
 }

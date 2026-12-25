@@ -5,14 +5,19 @@
 //   q.153 the shapes stay until the plan of the design with the lettering is there, not one of before
 //   q.154 a font that does not load: the design stays, whoever waits knows which lettering
 //   q.155 moved meanwhile: the move stays, and the edit too
+//   q.156 fast or slow, the same design · q.157 Undo, Redo and a command in the middle · q.158 the autosave
+//   q.159 what the canvas draws: no stitch of it, its shapes, the others as they are
 // Uso: npm run test:match -- core/writing.test
 
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { check, done } from "./testkit";
-import { planObjects, useStore } from "../../store";
-import { createTextAt, finishWriting, textSpec, updateText } from "../../lib/textOps";
-import { currentDrafts, draftOf, WRITE_PAUSE } from "./writing";
+import { flushAutosave, planObjects, useStore } from "../../store";
+import { createTextAt, dropWriting, finishWriting, resumeWriting, textSpec, updateText } from "../../lib/textOps";
+import { currentDrafts, draftOf, WRITE_PAUSE, WRITING_KEY } from "./writing";
+import { docWithShapes, planWithoutDrafts } from "./writingView";
+import { runCommandAsync } from "./commands";
+import { installTextCommands } from "./textCommands";
 import { registerTextPass } from "./textPasses";
 import { wireAppEngine } from "../font-creator/fontkit";
 import type { PlanData } from "../../types";
@@ -31,6 +36,7 @@ const S = () => useStore.getState();
   let hold: Promise<void> | null = null;
   let laid: string[] = [];
   await wireAppEngine();
+  installTextCommands();
   registerTextPass({ id: "q.test", module: "q", pass: async (spec, objs) => { laid.push(spec.content); if (hold) await hold; return objs; } });
   const group = await createTextAt([10, 40], "A", { font: "emb:amitaclo", size: 12 });
   const text = () => textSpec(group)?.content;
@@ -91,12 +97,68 @@ const S = () => useStore.getState();
   S().commit((d) => ({ ...d, objects: d.objects.map((o) => (o.text ? { ...o, paths: o.paths.map((sp) => ({ ...sp, nodes: sp.nodes.map((n) => ({ ...n, p: [n.p[0] + dx, n.p[1]] as [number, number] })) })), text: { ...o.text, anchor: [at[0] + dx, at[1]] as [number, number] } } : o)) }));
   same("q.155 moved while writing: both stay", [await finishWriting(), text(), textSpec(group)!.anchor[0]], [{ ok: true }, "Lucia", at[0] + dx]);
 
+  // --- q.156
+  const plainOf = () => JSON.stringify(S().doc.objects.map((o) => ({ ...o, id: 0, text: { ...o.text, group: 0 } })));
+  const made = async (keys: string[], ms: number) => {
+    S().commit((d) => ({ ...d, objects: [] }));
+    const g2 = await createTextAt([10, 40], "A", { font: "emb:amitaclo", size: 12 });
+    for (const content of keys) {
+      void updateText(g2, { content }, true);
+      if (ms) await wait(ms);
+    }
+    await finishWriting();
+    return plainOf();
+  };
+  const fast = await made(["C", "Ci", "Cia", "Ciao"], 0);
+  same("q.156 written fast, or slowly with a pause at each key: the same design", [(await made(["C", "Ci", "Cia", "Ciao"], WRITE_PAUSE + 80)) === fast, (await made(["Ciao"], 0)) === fast], [true, true]);
+
+  // --- q.157
+  const g3 = S().doc.objects[0].text!.group;
+  const step = S().doc;
+  S().checkpoint();
+  void updateText(g3, { content: "Ciao a te" }, true);
+  S().undo();
+  await wait(300);
+  same("q.157 Undo in the middle: finished, then undone", S().doc.objects === step.objects, true);
+  S().redo();
+  same("q.157 …Redo brings it back", textSpec(g3)?.content, "Ciao a te");
+  void updateText(g3, { content: "Ciao a voi" }, true);
+  const before2 = S().doc;
+  await runCommandAsync("0.text.add", { content: "x", at: [0, 0] } as never).catch(() => {});
+  same("q.157 a command: it finds the lettering finished", [before2 === S().doc, textSpec(g3)?.content], [false, "Ciao a voi"]);
+
+  // --- q.158
+  void updateText(g3, { content: "Doma" }, true);
+  flushAutosave();
+  const kept = localStorage.getItem(WRITING_KEY) ?? "";
+  const nsd = JSON.stringify(S().doc);
+  same("q.158 in the autosave, not in the design", [kept.includes("Doma"), nsd.includes("Doma")], [true, false]);
+  dropWriting();
+  same("q.158 given up: the design as it was, nothing kept", [textSpec(g3)?.content, localStorage.getItem(WRITING_KEY)], ["Ciao a voi", null]);
+  localStorage.setItem(WRITING_KEY, kept);
+  await resumeWriting();
+  same("q.158 at the next start it is finished", textSpec(g3)?.content, "Doma");
+  localStorage.setItem(WRITING_KEY, "{broken");
+  await resumeWriting();
+  same("q.158 a damaged one changes nothing", textSpec(g3)?.content, "Doma");
+
+  // --- q.159
+  const objs = S().doc.objects;
+  const n = objs.length;
+  const other = { ...objs[0], id: "other", text: undefined };
+  const p1 = { flags: new Uint8Array(4), objects: Uint32Array.from([0, 1, n, 0xffffffff]), coords: new Float32Array(8) } as unknown as PlanData;
+  const d1 = [{ group: g3, spec: textSpec(g3)!, shapes: [objs[0]], settled: false }];
+  const doc1 = { ...S().doc, objects: [...objs, other] };
+  same("q.159 the plan without its stitches, the others there", [...planWithoutDrafts(p1, doc1.objects, d1)!.hide!], [1, 1, 0, 0]);
+  same("q.159 …the same one at the next key; none written: the plan itself", [planWithoutDrafts(p1, doc1.objects, [...d1]) === planWithoutDrafts(p1, doc1.objects, d1), planWithoutDrafts(p1, doc1.objects, []) === p1], [true, true]);
+  same("q.159 its shapes in its place, the others stay", docWithShapes(doc1, d1).objects.map((o) => o.id), [`shape:${g3}:0`, "other"]);
+
   // --- q.154
   const before = S().doc;
-  const bad = updateText(group, { font: "emb:none", content: "Giulia" });
+  const bad = updateText(g3, { font: "emb:none", content: "Giulia" });
   same("q.154 it can't be made: which one, and the design as it was", [await finishWriting(), await bad, S().doc === before, currentDrafts().some((d) => !d.settled)], [{ ok: false, failed: "Giulia" }, false, true, false]);
   hold = new Promise(() => {});
-  void updateText(group, { content: "Sofia" });
+  void updateText(g3, { content: "Sofia" });
   same("q.154 no answer in time", await finishWriting(300), { ok: false, failed: "Sofia" });
   done("writing: only the shapes");
 })();
