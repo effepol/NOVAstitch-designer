@@ -37,7 +37,8 @@ check(far.y > 560, "a cursor at the bottom but to the side does not move it");
 const canvas = readFileSync(path.join(process.cwd(), "src", "canvas", "Canvas.tsx"), "utf8");
 check(/tooltip: hintVisible\(Date\.now\(\), !!dragRef\.current\) \? iRef\.current\.tooltip : null/.test(canvas) && /onToolPicked\(/.test(canvas), "the canvas shows the label by that rule and redraws when the 10 s are over");
 const interactive = readFileSync(path.join(process.cwd(), "src", "canvas", "interactive.ts"), "utf8");
-check(/hintPosition\(/.test(interactive) && !/const sx = px \+ 14/.test(interactive), "the label is drawn at that place, no longer next to the cursor");
+// NOVAstitch (module m, B83): through hintLayout, which places it with hintPosition (rigaAiuto.test)
+check(/hintLayout\(/.test(interactive) && !/const sx = px \+ 14/.test(interactive), "the label is drawn at that place, no longer next to the cursor");
 const store = readFileSync(path.join(process.cwd(), "src", "store.ts"), "utf8");
 check(/setTool: \(tool\) => \{\s*markToolPicked\(\);/.test(store), "store.setTool marks every choice of a tool");
 
