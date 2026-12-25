@@ -22,7 +22,8 @@ import { accentOf, applyToAll, composeAccent, groupsChanged, makeRtl, trimPieces
 import { cellHoop, fromCell, toCell } from "./cell";
 import { designOf } from "./glyphs";
 import { emptyGlyph, glyphOf, newFont, type FontProject, type GlyphStatus, LETTER_SIDES, type LetterSide } from "./model";
-import { freeAfter } from "./recipe/hand";
+import { asSewn, type AsSewn } from "./recipe/asSewn";
+import { freeAfter, handEnds, piecesOf } from "./recipe/hand";
 import { isTappa, type Tappa } from "./steps";
 import type { Prefs } from "../core/prefs";
 import { assignUnassigned, importEmbroideryFiles, importOutlineFont, importSvgFiles, notTheAuthor, readOutlineFont, type ImportResult, type OutlineFont } from "./outlines";
@@ -34,6 +35,22 @@ import { recipesInWorker, type RecipeRunner } from "./recipe/client";
 import { keptFrom, type FontRecipes, type Kept } from "./recipe/fontRecipes";
 import { recipeInput } from "./recipe/input";
 import { copyFontFolder, FONT_DIR, fontFolders, fontZip, openFontFolder, openFont, pickFontFolder, saveFont, saveProblem, tauriFontStore, type FontStore, type PickedFolder } from "./folder";
+
+/** An exported font: how many letters have their way, and the ones to look at. */
+export interface Exported {
+  font: FontProject;
+  letters: number;
+  /** Sewn cleanly only with a column cut. */
+  cut: string[];
+  /** They sew cleanly as they are. */
+  fine: string[];
+  /** Of parts that stand apart: a cut between them. */
+  apart: string[];
+  /** No clean way found, and there would be something to gain. */
+  none: string[];
+  /** With a start or an end by hand that can't be kept. */
+  lost: string[];
+}
 
 export interface Session {
   font: FontProject;
@@ -63,6 +80,8 @@ export interface Session {
   /** The test line's text under the canvas in step 3 (k-12). */
   prova: string;
   /** «Apri font da un'altra cartella…»: FONT has a folder by that name; the folder waits for a new one. */
+  /** What the last export made (module q, B71): shown while the font is still the one exported. */
+  exported?: Exported | null;
   copying?: { picked: PickedFolder; name: string; suggested: string } | null;
 }
 
@@ -449,11 +468,14 @@ export const setRecipeRunner = (fn: RecipeRunner) => {
   runRecipes = fn;
 };
 
+/** The last computed, for a font never saved, that has no folder: each letter has its key, so another font's is not taken. */
+let lastKept: Kept = {};
+
 /** null: stopped by the person; nothing was written. */
 async function recipesOf(f: FontProject): Promise<FontRecipes | null> {
   const store = storeOf();
   const { dir } = state;
-  let kept: Kept = {};
+  let kept: Kept = lastKept;
   try {
     const bytes = dir && (await store?.read(`${dir}/${RECIPES_FILE}`));
     if (bytes) kept = keptFrom(JSON.parse(new TextDecoder().decode(bytes)));
@@ -462,12 +484,19 @@ async function recipesOf(f: FontProject): Promise<FontRecipes | null> {
   }
   const window = openProgress(t("k.export.title"), t("k.export.text"));
   const abort = new AbortController();
+  const keep = async (now: Kept) => {
+    lastKept = now;
+    if (dir && store) await store.write(`${dir}/${RECIPES_FILE}`, new TextEncoder().encode(JSON.stringify(now))).catch(() => {});
+  };
+  const ready: Kept = {};
   void window?.stopped.then(() => abort.abort());
   try {
-    const { kept: now, ...recipes } = await runRecipes(recipeInput(f), kept, abort.signal, (total) => window?.report?.({ phase: "order", done: total, total }));
-    if (dir && store) await store.write(`${dir}/${RECIPES_FILE}`, new TextEncoder().encode(JSON.stringify(now))).catch(() => {});
+    const { kept: now, ...recipes } = await runRecipes(recipeInput(f), kept, abort.signal, (total) => window?.report?.({ phase: "order", done: total, total }), (name, entry) => void (ready[name] = entry));
+    await keep(now);
     return recipes;
   } catch (e) {
+    // stopped, or failed: the letters computed so far are not computed again (B85)
+    if (Object.keys(ready).length) await keep({ ...kept, ...ready });
     if (abort.signal.aborted) return null;
     throw e;
   } finally {
@@ -475,21 +504,52 @@ async function recipesOf(f: FontProject): Promise<FontRecipes | null> {
   }
 }
 
-/** «Esporta come zip». */
+/** What to say of the letters: one piece alone has nothing to choose, and is not counted as one without a way. */
+export async function exportedOf(font: FontProject, { steps, others, cuts }: FontRecipes, plan: FontEngine["plan"]): Promise<Exported> {
+  const has = (o: object, ch: string) => Object.hasOwn(o, ch);
+  const done = Object.keys(font.glyphs).filter((ch) => font.glyphs[ch].objects.length);
+  const single = (ch: string) => piecesOf(font.glyphs[ch].objects).length < 2;
+  const cut = done.filter((ch) => !has(steps, ch) && has(cuts, ch));
+  const how = new Map<string, AsSewn>();
+  for (const ch of done) if (!has(steps, ch) && !single(ch) && !cut.includes(ch)) how.set(ch, await asSewn(font.glyphs[ch].objects, plan, has(others, ch) ? others[ch] : undefined));
+  const those = (x: AsSewn) => done.filter((ch) => how.get(ch) === x);
+  return {
+    font,
+    letters: done.filter((ch) => has(steps, ch) || single(ch)).length,
+    cut,
+    fine: those("fine"),
+    apart: those("apart"),
+    none: those("look"),
+    lost: done.filter((ch) => handEnds(font.glyphs[ch]).lost.length),
+  };
+}
+
+/** The same, after the file is written: if it can't be told, the file is there all the same. */
+export const outcome = async (font: FontProject, recipes: FontRecipes): Promise<Exported | null> => {
+  try {
+    return await exportedOf(font, recipes, (await appEngine()).plan);
+  } catch {
+    return null;
+  }
+};
+
+/** «Esporta zip per Inkscape». */
 export async function exportZip(): Promise<void> {
   writeBack();
   const { font } = state;
   const problem = saveProblem(font);
   if (problem) return message("error", problem);
-  set({ busy: true, message: null });
+  set({ busy: true, message: null, exported: null });
   try {
     const recipes = await recipesOf(font);
     if (!recipes) return message("ok", t("k.export.stopped"));
     const r = await fontZip(font, await appEngine(), null, undefined, recipes.steps);
     if (!r.ok) return message("error", r.message);
     const path = await saveFile(r.name, r.bytes, [{ name: "Zip", extensions: ["zip"] }]);
-    if (path) message("ok", t("k.zipSaved", { path }));
-    else set({ busy: false });
+    if (path) {
+      set({ exported: await outcome(font, recipes) });
+      message("ok", t("k.zipSaved", { path }));
+    } else set({ busy: false });
   } catch (e) {
     message("error", t("k.saveFailed", { why: String((e as Error)?.message ?? e) }));
   }
@@ -505,16 +565,18 @@ export async function exportNsd(): Promise<void> {
   const problem = saveProblem(font);
   if (problem) return message("error", problem);
   if (!Object.values(font.glyphs).some((g) => g.objects.length)) return message("error", t("k.export.noLetters"));
-  set({ busy: true, message: null });
+  set({ busy: true, message: null, exported: null });
   try {
     const who = !state.dirty && state.dir ? await fontIdentity(store, state.dir) : null;
     if (!who) return message("error", t("k.export.saveFirst"));
     const recipes = await recipesOf(font);
     if (!recipes) return message("ok", t("k.export.stopped"));
-    const file = await fontFile(font, who.id, who.rev, recipes.steps);
+    const file = await fontFile(font, who.id, who.rev, { ...recipes.others, ...recipes.steps });
     const path = await saveFile(file.name, file.bytes, [{ name: "NSD", extensions: ["nsd"] }]);
-    if (path) message("ok", t("k.export.nsd", { path }));
-    else set({ busy: false });
+    if (path) {
+      set({ exported: await outcome(font, recipes) });
+      message("ok", t("k.export.nsd", { path }));
+    } else set({ busy: false });
   } catch (e) {
     message("error", t("k.saveFailed", { why: String((e as Error)?.message ?? e) }));
   }
@@ -584,7 +646,7 @@ export async function copyAs(name: string | null): Promise<void> {
 }
 
 async function copyAndOpen(store: FontStore, picked: PickedFolder, name: string): Promise<void> {
-  set({ busy: true, message: null });
+  set({ busy: true, message: null, exported: null });
   try {
     const r = await copyFontFolder(store, picked, name);
     if (!r.ok && r.reason === "noFontJson") return message("error", t("k.other.noFontJson", { folder: picked.name }));

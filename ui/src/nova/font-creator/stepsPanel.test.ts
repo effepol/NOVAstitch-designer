@@ -97,9 +97,10 @@ function memPrefs(): PrefsStore & { files: Map<string, string> } {
     ["k.folder", "Apri la cartella FONT"],
     ["k.exit", "Esci"],
     ["k.save", "Salva font"],
-    ["k.zip", "Esporta come zip"],
+    ["k.nsd", "Esporta font .nsd"],
+    ["k.zip", "Esporta zip per Inkscape"],
     ["k.check.run", "Controlla il font"],
-    ["k.rtl.create", "Crea la versione destra→sinistra"],
+    ["k.rtl.create", "Crea la versione da destra a sinistra"],
     ["k.load", "Carica contorni…"],
     ["k.guides.reset", "Ripristina una guida"],
     ["k.sheet.export", "Foglio di prova"],
@@ -112,7 +113,7 @@ function memPrefs(): PrefsStore & { files: Map<string, string> } {
   check(cellI.includes('data-nova-anchor="k.cell"') && !Object.entries(seen).some(([x, h]) => x !== "letters" && h.includes('data-nova-anchor="k.cell"')), "the open letter's box (status, tools, «Torna al disegno») is in step 3");
   const missing = commands.filter(([k]) => !has(all, k, k === "k.accent.compose" ? { base: "a" } : undefined)).map(([, what]) => what);
   check(!missing.length, `every command of the panel is reached from a step (missing: ${missing.join(", ") || "none"})`);
-  const anchors = ["k.load", "k.spacing", "k.try", "k.sheet", "k.check", "k.save", "k.rtl", "k.apply", "k.exit", "k.new", "k.tappe"];
+  const anchors = ["k.load", "k.spacing", "k.try", "k.sheet", "k.check", "k.save", "k.nsd", "k.zip", "k.rtl", "k.apply", "k.exit", "k.new", "k.tappe"];
   const noAnchor = anchors.filter((a) => !all.includes(`data-nova-anchor="${a}"`));
   check(!noAnchor.length, `…and every part of it (${noAnchor.join(", ") || "all there"})`);
   check(has(seen.setup, "k.tab.info") && has(seen.setup, "k.tab.guides") && seen.setup.includes(esc(t("k.info.name"))), "step 1 «Imposta»: the font's information and its guides");
@@ -120,7 +121,7 @@ function memPrefs(): PrefsStore & { files: Map<string, string> } {
   // (the characters are in the cassa above the canvas since k-12: banco.test.ts)
   check(seen.letters.includes('data-nova-anchor="k.cassa.pick"') && !seen.setup.includes('data-nova-anchor="k.cassa.pick"'), "step 3 «Lettere»: a letter to pick in the cassa, only there");
   check(seen.spacing.includes('data-nova-anchor="k.spacing"') && seen.spacing.includes('data-nova-anchor="k.try"') && seen.spacing.includes('data-nova-anchor="k.sheet"'), "step 4 «Spazio e prova»: spacing, trying, the test sheet");
-  check(["k.check", "k.save", "k.rtl"].every((a) => seen.save.includes(`data-nova-anchor="${a}"`)) && has(seen.save, "k.zip"), "step 5 «Controlla e salva»: check, save, zip, right-to-left, the FONT folder");
+  check(["k.check", "k.save", "k.nsd", "k.zip", "k.rtl"].every((a) => seen.save.includes(`data-nova-anchor="${a}"`)) && has(seen.save, "k.zip"), "step 5 «Controlla e salva»: check, save, .nsd, zip, right-to-left, the FONT folder");
 
   // --- the guide in text is gone
   check(!all.includes("Guida passo passo") && !all.includes('data-nova-anchor="k.steps"'), "the textual «Guida passo passo» is gone: the steps are the guide");

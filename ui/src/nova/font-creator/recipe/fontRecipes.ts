@@ -1,5 +1,6 @@
 // Module q (B55, PR 5): the recipes of a whole font, for the saves to share. A letter gets: the recipe without defects;
-// else, written as a recipe, the way the font sews it today (today.ts); else nothing, and it keeps the font's runs.
+// else, written as a recipe, the way the font sews it today or a better one (today.ts); else nothing, and it keeps the
+// font's runs.
 // Pure and always the same for the same font: what is kept from the time before (Kept) only spares the computing.
 // It runs in a worker (recipe.worker.ts), where there is no window: nothing here may import the store or the texts of the
 // panels. What reads the font being made is in input.ts.
@@ -7,7 +8,7 @@
 import type { StradaAEngine } from "../../optimizer/stradaAEngine";
 import { cutsThatHelp } from "./cut";
 import { jcs } from "./fingerprint";
-import { letterRecipes, type LetterRecipe } from "./recipes";
+import { joinedSides, letterRecipes, type LetterRecipe } from "./recipes";
 import { todaysRecipe } from "./today";
 import type { FontLetter, RouteStep } from "./types";
 
@@ -23,19 +24,23 @@ export interface RecipeInput {
 }
 
 export interface FontRecipes {
-  /** The letters' steps, by name. */
+  /** The letters' steps, by name: sewn without defects. */
   steps: Record<string, RouteStep[]>;
+  /** The other letters: as the font sews them today or with less thread in sight, never clean (today.ts). For the lettering
+   *  only: against the font's own drawing, that Ink/Stitch sews, they may have more. */
+  others: Record<string, RouteStep[]>;
   /** The letters that would sew without defects only with these pieces cut (cut.ts). */
   cuts: Record<string, string[]>;
 }
 
-/** What is kept for the next time, by letter: the key it was computed for and what was found. */
-export type Kept = Record<string, { key: string; routes: [string, LetterRecipe | null][]; today?: RouteStep[] | null; cuts?: string[] }>;
+/** What is kept for the next time, by letter: the key it was computed for and what was found. `sides`: the ends the program
+ *  could choose for `today`: they change with the letters beside, that the key does not hold. */
+export type Kept = Record<string, { key: string; routes: [string, LetterRecipe | null][]; today?: RouteStep[] | null; sides?: string; cuts?: string[] }>;
 
 /** Computed by other rules: never used again. Up by one when recipes.ts, today.ts, cut.ts, or what they ask
  *  (wholePieces, groupMeasure, the engine) give other answers. In the program the build says it already (`build`); this
  *  is for where there is none. */
-const RULES = 1;
+const RULES = 2;
 /** What was kept, read from its file: anything that is not it is as nothing kept. */
 export function keptFrom(v: unknown): Kept {
   const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
@@ -54,10 +59,12 @@ const optionsOf = ({ kerning, minScale, maxScale }: RecipeInput) => ({ kerning: 
 const sizesOf = ({ minScale, maxScale }: RecipeInput) => [...new Set([1, minScale, maxScale])];
 
 /** For a letter without a recipe: the font's own way, and the pieces that would have to be cut. */
-function without(l: FontLetter, input: RecipeInput, eng: StradaAEngine, was?: Kept[string]): Pick<Kept[string], "today" | "cuts"> {
-  // no runs to lose: the letter is already clean, sewn by the lettering's own way
-  const bare = !l.drawn || l.drawn.length === l.objects.length;
-  return { today: bare ? null : was?.today !== undefined ? was.today : todaysRecipe(l, eng, sizesOf(input)), cuts: was?.cuts ?? cutsThatHelp(l, eng) };
+function without(l: FontLetter, input: RecipeInput, eng: StradaAEngine, was?: Kept[string]): Pick<Kept[string], "today" | "sides" | "cuts"> {
+  // the sides on a join stay where the letters meet
+  const join = joinedSides(input.letters, optionsOf(input).kerning).get(l.name);
+  const free = { start: !l.start && !join?.start, end: !l.end && !join?.end };
+  const sides = `${free.start ? "start" : ""} ${free.end ? "end" : ""}`;
+  return { today: was?.today !== undefined && was.sides === sides ? was.today : todaysRecipe(l, eng, sizesOf(input), free), sides, cuts: was?.cuts ?? cutsThatHelp(l, eng) };
 }
 
 /** The letters with nothing kept, the longest to compute first. */
@@ -106,7 +113,7 @@ export async function fontRecipes(input: RecipeInput, eng: StradaAEngine, before
     // the first round computes nearly all: the ones after it look at few new routes
     onProgress: ({ round, done, of }) => onProgress(round ? 0.8 + 0.1 * (1 - 0.5 ** (round - 1 + done / of)) : (0.8 * done) / of),
   });
-  const out: FontRecipes & { kept: Kept } = { steps: {}, cuts: {}, kept: {} };
+  const out: FontRecipes & { kept: Kept } = { steps: {}, others: {}, cuts: {}, kept: {} };
   letters.forEach((l, i) => {
     const key = keys.get(l.name)!;
     const was = Object.hasOwn(before, l.name) && before[l.name].key === key ? before[l.name] : undefined;
@@ -115,7 +122,7 @@ export async function fontRecipes(input: RecipeInput, eng: StradaAEngine, before
     if (recipe) out.steps[l.name] = recipe.steps;
     else if (l.objects.length) {
       const { today, cuts } = Object.assign(kept, without(l, input, eng, was));
-      if (today) out.steps[l.name] = today;
+      if (today) out.others[l.name] = today;
       if (cuts?.length) out.cuts[l.name] = cuts;
     }
     out.kept[l.name] = kept;

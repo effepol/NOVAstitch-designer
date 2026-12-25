@@ -7,9 +7,9 @@ import { lettersToPrepare, type fontRecipes, type Kept, type Part, type RecipeIn
 import type { Answer, Ask } from "./recipe.worker";
 
 type Result = Awaited<ReturnType<typeof fontRecipes>>;
-export type RecipeRunner = (input: RecipeInput, kept: Kept, signal: AbortSignal, onProgress: (total: number) => void) => Promise<Result>;
+export type RecipeRunner = (input: RecipeInput, kept: Kept, signal: AbortSignal, onProgress: (total: number) => void, onLetter?: (name: string, entry: Kept[string]) => void) => Promise<Result>;
 
-/** One core is left to the window; more than this many engines take memory for little. */
+/** (`onLetter`: a letter all computed, to keep if the rest is stopped.) One core is left to the window; more than this many engines take memory for little. */
 const MOST = 6;
 /** How much of the bar the letters computed ahead take. */
 const AHEAD = 0.9;
@@ -22,7 +22,7 @@ type Port = Pick<Worker, "postMessage" | "terminate"> & { onmessage: ((e: Messag
 
 /** `open`: a new worker; `cores`: the computer's. */
 export function recipeRunner(open: () => Port, cores: () => number): RecipeRunner {
-  return async (input, kept, signal, onProgress) => {
+  return async (input, kept, signal, onProgress, onLetter) => {
     const workers: Port[] = [];
     let fail: (e: unknown) => void = () => {};
     const failed = new Promise<never>((_, reject) => (fail = reject));
@@ -75,6 +75,7 @@ export function recipeRunner(open: () => Port, cores: () => number): RecipeRunne
                 const { entry, found } = got.prepared;
                 if (part === "rest") {
                   all[name] = entry;
+                  onLetter?.(name, entry);
                   step(SHARE.rest);
                 } else if (part === "first") {
                   step(SHARE.first);

@@ -2,8 +2,8 @@
 // word, at every change: never a trim or a jump more than without them; thread in sight never more, unless a trim is
 // saved, and then 3 mm more at most; no new piece over the sewing. Where a word breaks a rule, the recipe goes from the
 // letter that breaks it, else from the whole word.
-// Never a trim more than the font as it is sewn today either (B76): such a word is sewn as today, when the font's file
-// says how (todayWord.ts).
+// Never a trim more than the font as it is sewn today either, nor, with as many, more thread in sight (B76, B85): such a
+// word is sewn as today, when the font's file says how (todayWord.ts).
 //
 // Nothing is put in the design before it is measured: this runs inside the layout, which the design waits for. The answer
 // depends on the design only: each word is measured by itself, where it stands, and an answer kept from before is the one
@@ -167,14 +167,20 @@ export async function keepGood(doc: StitchDocument, plain: DesignObject[][], rec
   }
 }
 
-/** The words sewn with fewer trims as the font does today (`today`) than as chosen (`now`): true for their letters. */
+/** Is `today` better than `now`? Fewer trims; with as many, less thread in sight, no jump more and no more thread over the
+ *  sewing (B76, B85). */
+export const better = (today: Pick<Measure, "trims" | "jumps" | "sight" | "piecesLen" | "fillPiecesLen">, now: typeof today): boolean =>
+  today.trims < now.trims ||
+  (today.trims === now.trims && today.jumps <= now.jumps && today.piecesLen <= now.piecesLen + SAME && today.fillPiecesLen <= now.fillPiecesLen + SAME && today.sight < now.sight - SAME);
+
+/** The words better sewn as the font does today (`today`) than as chosen (`now`): true for their letters. */
 async function betterToday(doc: StitchDocument, now: DesignObject[][], today: DesignObject[][], word: number[], plan: Planner): Promise<boolean[]> {
   const out = word.map(() => false);
   await Promise.all(
     [...new Set(word)].map(async (w) => {
       const letters = word.flatMap((x, i) => (x === w ? [i] : []));
       const [a, b] = await Promise.all([measure(doc, letters.map((i) => now[i]), plan), measure(doc, letters.map((i) => today[i]), plan)]);
-      if (a.trims > b.trims) for (const i of letters) out[i] = true;
+      if (better(b, a)) for (const i of letters) out[i] = true;
     }),
   );
   return out;
