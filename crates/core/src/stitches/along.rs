@@ -100,6 +100,14 @@ pub fn along_holes(link: &Along, line_runs: &[Run]) -> Option<Run> {
     let h = &runs[ra];
     let n = h.len();
     let closed = n > 2 && h[0].dist(h[n - 1]) <= SAME;
+    // NOVAstitch (module 0, board B92): a line that passes there more than once has the same hole at several
+    // places: the two with the shortest way between them (a ring goes the way `backward` says)
+    let (ia, ib) = if closed {
+        (ia, ib)
+    } else {
+        let same = |k: usize| (0..n).filter(move |&j| h[j].dist(h[k]) <= SAME);
+        same(ia).flat_map(|a| same(ib).map(move |b| (a, b))).min_by_key(|&(a, b)| a.abs_diff(b)).unwrap_or((ia, ib))
+    };
     let idx: Vec<usize> = if closed {
         // a ring: its first and last hole are one; round the ring, the way `backward` says
         let m = n - 1;
@@ -152,6 +160,22 @@ mod tests {
     }
     fn has(holes: &[Point], q: Point) -> bool {
         holes.iter().any(|h| h.dist(q) < 1e-6)
+    }
+
+    // NOVAstitch (module 0, board B92): a line that passes twice over a stretch: the passage goes between the
+    // two nearest of the passages (it took the first hole at each place: 30 mm instead of 10)
+    #[test]
+    fn a_passage_along_a_line_sewn_twice_somewhere_takes_the_short_way() {
+        let l = [pt(100.0, 100.0), pt(90.0, 100.0), pt(90.0, 110.0), pt(100.0, 110.0), pt(100.0, 100.0), pt(90.0, 100.0)];
+        let line = obj("l", &l, false, running());
+        for (from, to) in [(pt(100.0, 110.0), pt(100.0, 100.0)), (pt(100.0, 100.0), pt(100.0, 110.0))] {
+            let mut p = obj("p", &[from, to], false, running());
+            p.along = link("l", from, to, false);
+            let plan = Engine::new().plan(&doc(vec![line.clone(), p]));
+            let h = needle(&plan, 1);
+            let len: f64 = h.windows(2).map(|w| w[0].dist(w[1])).sum();
+            assert!((len - 10.0).abs() < 0.6, "{from:?} → {to:?}: {len:.1} mm");
+        }
     }
 
     #[test]
