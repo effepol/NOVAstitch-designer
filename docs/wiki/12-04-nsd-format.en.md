@@ -29,7 +29,7 @@ The specification, schema and examples are at [github.com/effepol/nsd-format](ht
 |---|---|
 | `objects` | The design's objects, **in sewing order**: the first is sewn first |
 | `threads` | The threads |
-| `hoop` | The hoop: name, width, height, shape |
+| `hoop` | The hoop: name, width, height, shape. A rectangular hoop can have rounded corners, and that is saved in the file too |
 | `fabric` | The kind of fabric |
 | `machine` | The machine values the engine uses: stitch limits, trim distance, locks, speed, cutter |
 | `options` | Engine options for the whole design |

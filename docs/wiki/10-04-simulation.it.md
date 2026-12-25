@@ -44,7 +44,7 @@ Da sinistra:
 | **Video** | «Registra un video dell'anteprima» |
 | **×** | Chiude l'anteprima |
 
-Il tempo usa la velocità della macchina e i tempi del rasafilo e del cambio del filo della macchina del disegno (scheda **Disegno**, sezione **Macchina**).
+Il tempo usa la velocità della macchina e i tempi del rasafilo e del cambio del filo della macchina del disegno (scheda **Disegno**, sezione **Stima dei tempi**).
 
 ## La linea del tempo
 
@@ -112,4 +112,4 @@ Se il sistema non sa registrare video, il programma dice «La registrazione vide
 - **«Ho cliccato sulla tela e l'anteprima si è chiusa».** In pausa, un clic sulla tela la chiude. Riaprila con **Anima**: riparte dall'inizio.
 - **«L'anteprima va troppo veloce».** Scegli una velocità più bassa, per esempio 100/s.
 - **«L'ago esce dallo schermo».** Accendi **Segui l'ago**.
-- **«Il tempo è diverso da quello della mia macchina».** Il tempo dipende dalla velocità e dai tempi di rasafilo e cambio del filo della macchina del disegno: controllali nella scheda **Disegno**, sezione **Macchina**.
+- **«Il tempo è diverso da quello della mia macchina».** Il tempo dipende dalla velocità e dai tempi di rasafilo e cambio del filo della macchina del disegno: controllali nella scheda **Disegno**, sezione **Stima dei tempi**.

@@ -90,8 +90,37 @@ Incollare con `Ctrl+V` un'immagine copiata da un altro programma la aggiunge com
 | **Centra nel telaio** | — | Mette la selezione al centro del telaio. Senza selezione, centra tutto il disegno |
 | **Ruota** | — | **90° in senso orario**, **90° in senso antiorario**, **180°** |
 | **Specchia in orizzontale**, **Specchia in verticale** | — | Specchia la selezione attorno al suo centro |
+| **Ripeti: corona, caleidoscopio, specchia e unisci…** | — | Fa copie della selezione attorno a un centro ([sotto](#ripetere-attorno-a-un-centro)) |
 | **Raggruppa** | `Ctrl+G` | Unisce due o più oggetti in un gruppo, che si seleziona e si sposta insieme. I gruppi possono stare dentro altri gruppi |
 | **Separa** | `Ctrl+Maiusc+G` | Apre un livello di gruppo |
+
+## Ripetere attorno a un centro
+
+![La finestra Corona · Caleidoscopio · Specchia e unisci, in modalità Corona](images/03-01-ripeti.it.png)
+
+**Oggetto ▸ Ripeti: corona, caleidoscopio, specchia e unisci…** fa copie della selezione attorno a un centro. La voce si usa solo con qualcosa selezionato. Si apre la finestra **Corona · Caleidoscopio · Specchia e unisci**. La tela dietro resta visibile e puoi ancora ingrandirla con la rotella.
+
+In alto scegli come ripetere:
+
+- **Corona**: le copie ruotano attorno al centro, a distanze uguali. Serve per anelli, fiori, bordure.
+- **Caleidoscopio**: le copie ruotate, più le loro immagini speculari, come in un fiocco di neve. Le copie in tutto sono il doppio delle **Copie**.
+- **Specchio ↔**: una copia specchiata attorno a una linea verticale che passa per il centro.
+- **Specchio ↕**: una copia specchiata attorno a una linea orizzontale che passa per il centro.
+- **Specchio 4×**: le due copie specchiate, più una girata di 180°.
+
+I campi:
+
+- **Copie** (solo **Corona** e **Caleidoscopio**): quante ripetizioni attorno al centro, da 2 a 36. All'inizio è 6. L'originale conta come una.
+- **Centro**: **Sotto la selezione** (**Accanto alla selezione** per gli specchi) o **Centro del telaio**.
+- **Raggio** (solo **Corona** e **Caleidoscopio**, con **Sotto la selezione**): la distanza in mm fra il centro della selezione e il centro della corona. All'inizio è 25 mm.
+
+Con **Accanto alla selezione** il centro degli specchi è sotto la selezione, a un quinto del **Raggio** dal suo bordo basso: 5 mm, con il raggio di partenza. La linea verticale passa per il centro della selezione.
+
+A destra un piccolo disegno mostra dove vanno le copie e il centro. In basso il programma scrive quante copie ci sono in tutto, l'originale compreso.
+
+Premi **Crea**. Il programma scrive «Creati … oggetti» e seleziona l'originale e le copie. Ogni copia è un oggetto nuovo, con i suoi gruppi. Gli angoli dei riempimenti seguono ogni copia. Una scritta specchiata diventa un insieme di forme: non è più una scritta. Tutto si annulla con un solo `Ctrl+Z`.
+
+**Annulla** o `Esc` chiude la finestra senza fare niente. Senza niente selezionato, la finestra dice «Prima seleziona gli oggetti da ripetere.» e **Crea** non si può premere.
 
 ## Sposta la vista
 

@@ -131,6 +131,63 @@ Se lavori sempre con la stessa macchina e lo stesso telaio, fai partire così og
 
 La scelta vale per i disegni nuovi. Ogni disegno tiene la sua macchina e il suo telaio, che si cambiano nella scheda **Disegno** (sezioni **Telaio** e **Macchina**).
 
+## La scheda Disegno
+
+Nel pannello delle proprietà, la scheda **Disegno** ha le impostazioni di tutto il disegno. Le sezioni sono, in quest'ordine:
+
+| Sezione | Dove è spiegata |
+|---|---|
+| **Telaio** | [sopra](#il-telaio) |
+| **Tessuto e filo** | [sopra](#il-tessuto) e [Il titolo del filo](#il-titolo-del-filo) |
+| **Elaborazione dei punti** | **Imbastitura** e **Knockdown**, in [6.4](06-04-knockdown.it.md#tutto-il-disegno) |
+| **Macchina** | [11.1](11-01-export.it.md#la-macchina) |
+| **Cucitura** | [8.6](08-06-optimise-settings.it.md) e [8.2](08-02-start-end.it.md) |
+| **Stima dei tempi** | qui sotto |
+| **Ottimizzatore del percorso** | [8.6](08-06-optimise-settings.it.md) |
+| **Aspetto del tessuto** | qui sotto |
+| **Informazioni sul disegno** | qui sotto |
+
+Tutte le sezioni si salvano con il disegno, tranne **Aspetto del tessuto**.
+
+### Stima dei tempi
+
+![La scheda Disegno con Stima dei tempi e Informazioni sul disegno aperte](images/01-03-scheda.it.png)
+
+Servono a calcolare il tempo di cucitura che il programma scrive in basso ([10.4](10-04-simulation.it.md)).
+
+| Campo | Unità | Cosa fa |
+|---|---|---|
+| **Velocità** | ppm (punti al minuto), almeno 100 | Quanti punti al minuto cuce la macchina |
+| **Tempo del rasafilo** | s | Quanto dura ogni taglio del filo |
+| **Cambio colore** | s | Quanto dura ogni cambio di colore |
+
+I valori cambiano quando scegli una macchina nella sezione **Macchina**. La **Velocità** diventa quella dichiarata della macchina: 800 ppm se non è nota. Con una macchina a più aghi il rasafilo dura 3 s e il cambio colore 4 s. Con una macchina a un ago il rasafilo dura 6 s e il cambio colore 40 s, perché il filo lo cambi tu. Con la scelta **Ink/Stitch** i valori sono 700 ppm, 10 s e 10 s.
+
+Sotto i campi il programma scrive: «La velocità massima dichiarata: i disegni fitti con punti corti vanno più piano. Una macchina a un ago aspetta che tu cambi il filo a ogni cambio colore.»
+
+### Aspetto del tessuto
+
+Cambia solo come vedi il tessuto sulla tela: non va nel file e non si esporta. Resta su questo computer, per tutti i disegni. All'inizio la sezione è chiusa.
+
+| Campo | Cosa fa |
+|---|---|
+| **Colore del tessuto** | Otto colori da un clic: **Naturale**, **Bianco**, **Grigio chiaro**, **Antracite**, **Nero**, **Blu navy**, **Bordeaux**, **Verde bosco**. L'ultimo quadratino apre un colore qualsiasi. All'inizio è **Naturale** |
+| **Trama** | La trama nella vista realistica. **Automatico — …** usa quella del tessuto del disegno. Le altre sono **Tela**, **Tela fine**, **Organza**, **Twill**, **Jersey**, **Piqué**, **Pile**, **Feltro**, **Spugna**, **Pelle** e **Nessuna (tinta unita)** |
+| **Trama visibile** | Acceso (all'inizio): la trama è abbastanza grossa da vederla da lontano. Spento: la trama ha la misura vera del filo, e si vede solo da vicino |
+| **In ogni vista** | Acceso (all'inizio): il colore del tessuto si vede anche nelle viste vettori e punti |
+
+### Informazioni sul disegno
+
+I numeri di tutto il disegno. All'inizio la sezione è chiusa. Mentre il programma conta, scrive «Conteggio…».
+
+- **Oggetti** e **Dimensioni** (larghezza × altezza in mm).
+- **Colori**, **Cambi colore**, **Salti**, **Rasafili**, **Fermate** e **Punti**.
+- **Punti piccoli (tolti)**: i punti più corti del **Punto min.** della sezione **Cucitura**, che il programma non cuce.
+- **Lunghezza minima del punto** e **Lunghezza massima del punto**.
+- **Filtra i punti più piccoli di**: il **Punto min.** della sezione **Cucitura**.
+
+Con fino a 40 oggetti, **Ogni oggetto (…)** mostra gli stessi numeri per ogni oggetto. **Copia la tabella** copia le informazioni di ogni oggetto come tabella, da incollare in un foglio di calcolo.
+
 ## Esempio: un logo su un cappellino
 
 1. `Ctrl+N` per un disegno nuovo.

@@ -90,8 +90,37 @@ Pasting with `Ctrl+V` a picture copied from another program adds it as a picture
 | **Centre in hoop** | — | Puts the selection in the centre of the hoop. With nothing selected, it centres the whole design |
 | **Rotate** | — | **90° clockwise**, **90° counter-clockwise**, **180°** |
 | **Mirror horizontally**, **Mirror vertically** | — | Mirrors the selection around its centre |
+| **Repeat: wreath, kaleidoscope, mirror-merge…** | — | Makes copies of the selection around a centre ([below](#repeating-around-a-centre)) |
 | **Group** | `Ctrl+G` | Joins two or more objects in a group, which is selected and moved together. Groups can sit inside other groups |
 | **Ungroup** | `Ctrl+Shift+G` | Opens one level of group |
+
+## Repeating around a centre
+
+![The Wreath · Kaleidoscope · Mirror-merge window, in Wreath mode](images/03-01-ripeti.en.png)
+
+**Object ▸ Repeat: wreath, kaleidoscope, mirror-merge…** makes copies of the selection around a centre. The item works only with something selected. The **Wreath · Kaleidoscope · Mirror-merge** window opens. The canvas behind stays visible, and you can still zoom it with the wheel.
+
+At the top, choose how to repeat:
+
+- **Wreath**: the copies rotate around the centre, evenly spaced. Use it for rings, flowers, borders.
+- **Kaleidoscope**: the rotated copies plus their mirror images, as in a snowflake. There are twice as many copies in all as **Copies**.
+- **Mirror ↔**: one copy mirrored across a vertical line through the centre.
+- **Mirror ↕**: one copy mirrored across a horizontal line through the centre.
+- **Mirror 4×**: the two mirrored copies, plus one turned by 180°.
+
+The fields:
+
+- **Copies** (**Wreath** and **Kaleidoscope** only): how many repeats around the centre, from 2 to 36. It starts at 6. The original counts as one.
+- **Centre**: **Below selection** (**Next to selection** for the mirrors) or **Hoop centre**.
+- **Radius** (**Wreath** and **Kaleidoscope** only, with **Below selection**): the distance in mm from the selection's centre to the wreath centre. It starts at 25 mm.
+
+With **Next to selection**, the mirrors' centre is below the selection, a fifth of the **Radius** from its bottom edge: 5 mm with the starting radius. The vertical line passes through the selection's centre.
+
+On the right, a small drawing shows where the copies and the centre go. At the bottom the program writes how many copies there are in all, the original included.
+
+Press **Create**. The program writes «Created … objects» and selects the original and the copies. Each copy is a new object, with its own groups. Fill angles follow every copy. Mirrored lettering becomes a set of shapes: it is no longer lettering. A single `Ctrl+Z` undoes it all.
+
+**Cancel** or `Esc` closes the window and does nothing. With nothing selected, the window says «Select the objects to repeat first.» and **Create** cannot be pressed.
 
 ## Pan
 

@@ -1297,6 +1297,43 @@ const SHOTS = {
     },
     clip: (p) => clipOf(p, [".side-panel.inspector", "[data-q-window]"], 0),
   },
+  // 3.1 Oggetto ▸ Ripeti (B22): la finestra in modalità Corona, sopra un piccolo tatami
+  "03-01-ripeti": {
+    async do(p, lang) {
+      await emptyDesign(p);
+      await tatamiRect(p, lang, 40, 20, 12, 8);
+      await wait(p, 400);
+      await run(p, `s.setDialog("repeat")`);
+      await wait(p, 600);
+    },
+    clip: (p) => clipOf(p, [".dialog"], 12),
+  },
+  // 1.3 La scheda Disegno (B22): Stima dei tempi e Informazioni sul disegno
+  "01-03-scheda": {
+    async do(p, lang) {
+      await run(p, `s.select([]); useStore.setState({ inspectorTab: "design" })`);
+      await wait(p, 400);
+      for (const title of [L(lang, "Stima dei tempi", "Time estimates"), L(lang, "Informazioni sul disegno", "Design info")]) {
+        const sec = p.locator(`.side-panel.inspector .section[data-section="${title}"]`);
+        if (!(await sec.evaluate((e) => e.classList.contains("open")))) await sec.locator(".section-title").first().click();
+        await wait(p, 300);
+      }
+      await p.evaluate((t) => document.querySelector(`.side-panel.inspector .section[data-section="${t}"]`)?.scrollIntoView({ block: "start" }), L(lang, "Stima dei tempi", "Time estimates"));
+      await wait(p, 400);
+    },
+    clip: (p) => clipOf(p, [".side-panel.inspector"], 0),
+  },
+  // 1.2 Le lezioni (B22): il pannello Lezioni al passo 1 della lezione del programma
+  "01-02-lezioni": {
+    async do(p) {
+      await emptyDesign(p);
+      await p.evaluate(async () => (await import("/src/nova/core/openPanels.ts")).openPanel("g.lessons"));
+      await wait(p, 500);
+      await p.locator('[data-nova-anchor="g.start"]').first().click();
+      await wait(p, 1200);
+    },
+    clip: leftAndCanvas,
+  },
   // 1.5 Frame Creator (B3, #502): i quattro passi
   "01-05-apri": {
     async do(p, lang) {

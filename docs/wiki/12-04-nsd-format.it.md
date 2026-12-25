@@ -29,7 +29,7 @@ Specifica, schema ed esempi sono su [github.com/effepol/nsd-format](https://gith
 |---|---|
 | `objects` | Gli oggetti del disegno, **nell'ordine di cucitura**: il primo è il primo cucito |
 | `threads` | I fili |
-| `hoop` | Il telaio: nome, larghezza, altezza, forma |
+| `hoop` | Il telaio: nome, larghezza, altezza, forma. Un telaio rettangolare può avere gli angoli arrotondati, e anche questo si salva nel file |
 | `fabric` | Il tipo di tessuto |
 | `machine` | I valori della macchina che il motore usa: limiti dei punti, distanza del rasafilo, fermature, velocità, tagliafilo |
 | `options` | Le opzioni del motore per tutto il disegno |

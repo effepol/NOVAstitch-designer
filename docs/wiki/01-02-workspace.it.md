@@ -30,7 +30,7 @@ I menu raccolgono tutti i comandi, ognuno al suo posto secondo ciò su cui agisc
 - **Fili**: colori dei fili, tavolozze, elenco fili.
 - **Visualizza**: modi di vista, griglia, aggancio e guide ([2.5](02-05-guides.it.md)), zoom, pannelli, tema.
 - **Strumenti**: gli strumenti di disegno, con il loro tasto.
-- **Aiuto**: cerca comandi, scorciatoie da tastiera (anche in PDF), il manuale (PDF), la Wiki di NOVAstitch, il catalogo delle varietà (PDF, [4.7](04-07-varieties.it.md#le-100-varietà-per-famiglia)), download facoltativi, licenze, informazioni sul programma, le lezioni.
+- **Aiuto**: cerca comandi, scorciatoie da tastiera (anche in PDF), il manuale (PDF), la Wiki di NOVAstitch, il catalogo delle varietà (PDF, [4.7](04-07-varieties.it.md#le-100-varietà-per-famiglia)), download facoltativi, licenze, informazioni sul programma, le lezioni ([più sotto](#manuale-wiki-e-lezioni)).
 
 Accanto ai menu ci sono tre pulsanti: **Salva** (`Ctrl+S`), **Annulla** (`Ctrl+Z`) e **Ripeti** (`Ctrl+Maiusc+Z` oppure `Ctrl+Y`). In fondo a destra, la lente apre **Cerca comandi** (vedi più sotto).
 
@@ -146,7 +146,7 @@ Mentre il programma calcola i punti, sulla tela compare la scritta «calcolo dei
 Ha due schede. Quando selezioni un oggetto si apre da sola la scheda **Selezione**; quando togli la selezione torna **Disegno**.
 
 - **Selezione**: le impostazioni degli oggetti selezionati (tipo di punto, colore, misure…).
-- **Disegno**: le impostazioni di tutto il disegno, salvate con il disegno: Telaio, Tessuto e filo, Elaborazione dei punti, Macchina, Cucitura, Stima dei tempi, Aspetto del tessuto, Informazioni sul disegno.
+- **Disegno**: le impostazioni di tutto il disegno: Telaio, Tessuto e filo, Elaborazione dei punti, Macchina, Cucitura, Stima dei tempi, Ottimizzatore del percorso, Aspetto del tessuto, Informazioni sul disegno ([1.3](01-03-new-design.it.md#la-scheda-disegno)).
 
 Per trovare un'impostazione:
 
@@ -205,6 +205,35 @@ Dal menu **Visualizza ▸ Pannelli**:
 Il pannello delle proprietà si nasconde anche con il pulsante in alto a destra del pannello.
 
 **Visualizza ▸ Tema** sceglie il tema **Chiaro** o **Scuro**.
+
+## Manuale, wiki e lezioni
+
+![Il pannello Lezioni al passo 1, con il satin evidenziato sulla tela](images/01-02-lezioni.it.png)
+
+Dal menu **Aiuto**:
+
+- **Manuale (PDF)** apre il manuale nel lettore PDF del computer, nella lingua del programma. È lo stesso testo di questa wiki, installato con il programma: si apre anche senza internet. Se il file non c'è, per esempio nel programma aperto nel browser, al suo posto si apre la wiki.
+- **Wiki di NOVAstitch** apre questa wiki nel browser, nella lingua del programma.
+- **Scorciatoie da tastiera (PDF)** salva l'elenco dei tasti in un PDF da stampare ([12.1](12-01-shortcuts.it.md)).
+
+### Le lezioni
+
+Le **lezioni** ti guidano passo per passo su un disegno di prova. Le trovi nella scheda **Lezioni** del pannello di sinistra: la apri da **Visualizza ▸ Lezioni**, e la chiudi con la sua ×.
+
+La scheda mostra le lezioni divise per argomento, per esempio **Disegno vettoriale**. Per ora il programma ne ha una: «Esempio: la larghezza del satin». Accanto a una lezione vedi «fatta» o «in corso».
+
+1. Premi **Inizia**. Il disegno della lezione si apre come un disegno nuovo. Se quello aperto non è salvato, il programma chiede prima «Scartare le modifiche non salvate?».
+2. La scheda mostra «Passo 1 di 3» e cosa fare. L'oggetto o il pulsante di cui parla il passo è evidenziato.
+3. Fai quello che chiede. Quando è fatto, il passo successivo compare da solo. Se quello che fai non va bene, sotto compare un aiuto.
+4. Un passo da leggere finisce con **Avanti**.
+5. Alla fine la scheda dice «Lezione completata.». **Ricomincia** la rifà, **Torna all'elenco** torna alle lezioni.
+
+- **Ripristina** riporta il disegno a com'era all'inizio del passo, o all'inizio della lezione. Si annulla con `Ctrl+Z`.
+- **Esci** lascia la lezione. Il disegno resta com'è.
+- Se salvi il disegno a metà lezione, quando lo riapri la lezione riprende dal passo a cui eri.
+- Nel programma installato sul computer, il punto a cui sei arrivato in ogni lezione resta salvato anche quando chiudi il programma.
+
+Una lezione tua va nella cartella «lessons» dei dati del programma. Poi premi **Ricarica**. Se una lezione ha un errore, la scheda scrive «Lezioni rifiutate: …» e spiega perché.
 
 ## Errori tipici
 

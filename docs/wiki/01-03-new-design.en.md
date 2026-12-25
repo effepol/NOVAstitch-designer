@@ -131,6 +131,63 @@ If you always work with the same machine and the same hoop, make every new desig
 
 The choice applies to new designs. Each design keeps its own machine and hoop, which are changed in the **Design** tab (**Hoop** and **Machine** sections).
 
+## The Design tab
+
+In the properties panel, the **Design** tab has the settings of the whole design. The sections are, in this order:
+
+| Section | Where it is explained |
+|---|---|
+| **Hoop** | [above](#the-hoop) |
+| **Fabric & thread** | [above](#the-fabric) and [The thread weight](#the-thread-weight) |
+| **Stitch processing** | **Basting** and **Knockdown**, in [6.4](06-04-knockdown.en.md#whole-design) |
+| **Machine** | [11.1](11-01-export.en.md#the-machine) |
+| **Stitch-out** | [8.6](08-06-optimise-settings.en.md) and [8.2](08-02-start-end.en.md) |
+| **Time estimates** | below |
+| **Path optimiser** | [8.6](08-06-optimise-settings.en.md) |
+| **Fabric look** | below |
+| **Design info** | below |
+
+All the sections are saved with the design, except **Fabric look**.
+
+### Time estimates
+
+![The Design tab with Time estimates and Design info open](images/01-03-scheda.en.png)
+
+They are used to work out the sewing time the program writes at the bottom ([10.4](10-04-simulation.en.md)).
+
+| Field | Unit | What it does |
+|---|---|---|
+| **Speed** | spm (stitches per minute), at least 100 | How many stitches a minute the machine sews |
+| **Trim time** | s | How long each thread trim takes |
+| **Colour change** | s | How long each colour change takes |
+
+The values change when you choose a machine in the **Machine** section. **Speed** becomes the machine's rated speed: 800 spm if it is not known. On a multi-needle machine a trim takes 3 s and a colour change 4 s. On a one-needle machine a trim takes 6 s and a colour change 40 s, because you change the thread yourself. With the **Ink/Stitch** choice the values are 700 spm, 10 s and 10 s.
+
+Under the fields the program writes: «The rated top speed: dense designs with short stitches run slower. A one-needle machine waits for you to rethread at every colour change.»
+
+### Fabric look
+
+It only changes how you see the fabric on the canvas: it does not go in the file and is not exported. It stays on this computer, for every design. The section starts closed.
+
+| Field | What it does |
+|---|---|
+| **Fabric colour** | Eight one-click colours: **Natural**, **White**, **Light grey**, **Charcoal**, **Black**, **Navy**, **Burgundy**, **Forest**. The last square opens any colour. It starts at **Natural** |
+| **Texture** | The weave in the realistic view. **Auto — …** uses the weave of the design's fabric. The others are **Plain weave**, **Fine weave**, **Canvas**, **Organza**, **Twill**, **Jersey**, **Piqué**, **Fleece**, **Felt**, **Terry**, **Leather** and **None (plain colour)** |
+| **Visible weave** | On (at the start): the weave is coarse enough to see when zoomed out. Off: the weave has the true thread size, and shows only close up |
+| **In every view** | On (at the start): the fabric colour shows in the vector and stitch views too |
+
+### Design info
+
+The numbers of the whole design. The section starts closed. While the program counts, it writes «Counting…».
+
+- **Objects** and **Dimensions** (width × height in mm).
+- **Colours**, **Colour changes**, **Jumps**, **Trims**, **Stops** and **Stitches**.
+- **Small stitches (removed)**: the stitches shorter than the **Min. stitch** of the **Stitch-out** section, which the program does not sew.
+- **Min stitch length** and **Max stitch length**.
+- **Filter stitches smaller than**: the **Min. stitch** of the **Stitch-out** section.
+
+With up to 40 objects, **Each object (…)** shows the same numbers for every object. **Copy table** copies every object's info as a table, to paste into a spreadsheet.
+
 ## Example: a logo on a cap
 
 1. `Ctrl+N` for a new design.

@@ -30,7 +30,7 @@ The menus hold all the commands, each in its place according to what it acts on:
 - **Threads**: thread colours, palettes, thread list.
 - **View**: view modes, grid, snapping and guides ([2.5](02-05-guides.en.md)), zoom, panels, theme.
 - **Tools**: the drawing tools, with their keys.
-- **Help**: command palette, keyboard shortcuts (also as a PDF), the manual (PDF), the NOVAstitch Wiki, the variety catalogue (PDF, [4.7](04-07-varieties.en.md#the-100-varieties-by-family)), optional downloads, licences, about the program, lessons.
+- **Help**: command palette, keyboard shortcuts (also as a PDF), the manual (PDF), the NOVAstitch Wiki, the variety catalogue (PDF, [4.7](04-07-varieties.en.md#the-100-varieties-by-family)), optional downloads, licences, about the program, lessons ([below](#manual-wiki-and-lessons)).
 
 Next to the menus there are three buttons: **Save** (`Ctrl+S`), **Undo** (`Ctrl+Z`) and **Redo** (`Ctrl+Shift+Z` or `Ctrl+Y`). At the far right, the magnifier opens the **Command palette** (see below).
 
@@ -146,7 +146,7 @@ While the program computes the stitches, the canvas shows «generating stitches�
 It has two tabs. When you select an object the **Selection** tab opens by itself; when you clear the selection it goes back to **Design**.
 
 - **Selection**: the settings of the selected objects (stitch type, colour, sizes…).
-- **Design**: the settings of the whole design, saved with the design: Hoop, Fabric & thread, Stitch processing, Machine, Stitch-out, Time estimates, Fabric look, Design info.
+- **Design**: the settings of the whole design: Hoop, Fabric & thread, Stitch processing, Machine, Stitch-out, Time estimates, Path optimiser, Fabric look, Design info ([1.3](01-03-new-design.en.md#the-design-tab)).
 
 To find a setting:
 
@@ -205,6 +205,35 @@ From the **View ▸ Panels** menu:
 The properties panel also hides with the button at the top right of the panel.
 
 **View ▸ Theme** chooses the **Light** or **Dark** theme.
+
+## Manual, wiki and lessons
+
+![The Lessons panel at step 1, with the satin highlighted on the canvas](images/01-02-lezioni.en.png)
+
+From the **Help** menu:
+
+- **Manual (PDF)** opens the manual in the computer's PDF reader, in the program's language. It is the same text as this wiki, installed with the program: it opens without internet too. If the file is not there, for example in the program opened in the browser, the wiki opens instead.
+- **NOVAstitch Wiki** opens this wiki in the browser, in the program's language.
+- **Keyboard shortcuts (PDF)** saves the list of keys in a PDF to print ([12.1](12-01-shortcuts.en.md)).
+
+### Lessons
+
+**Lessons** guide you step by step on a practice design. You find them in the **Lessons** tab of the left panel: open it from **View ▸ Lessons**, and close it with its ×.
+
+The tab shows the lessons grouped by subject, for example **Vector drawing**. For now the program has one: «Example: the width of a satin». Beside a lesson you see «done» or «in progress».
+
+1. Press **Start**. The lesson's design opens as a new design. If the open one is not saved, the program first asks «Discard unsaved changes?».
+2. The tab shows «Step 1 of 3» and what to do. The object or button the step talks about is highlighted.
+3. Do what it asks. When it is done, the next step appears by itself. If what you do is not right, a hint appears below.
+4. A step to read ends with **Next**.
+5. At the end the tab says «Lesson completed.». **Start again** does it again, **Back to the list** goes back to the lessons.
+
+- **Reset** puts the design back as it was at the start of the step, or at the start of the lesson. `Ctrl+Z` undoes it.
+- **Leave** leaves the lesson. The design stays as it is.
+- If you save the design half-way through a lesson, the lesson goes on from your step when you open it again.
+- In the program installed on the computer, how far you got in each lesson stays saved when you close the program too.
+
+A lesson of your own goes in the «lessons» folder of the program's data. Then press **Reload**. If a lesson has an error, the tab writes «Lessons refused: …» and says why.
 
 ## Common mistakes
 

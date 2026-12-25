@@ -44,7 +44,7 @@ From the left:
 | **Video** | «Record a stitch-out video» |
 | **×** | Closes the player |
 
-The time uses the machine speed and the trim and thread-change times of the design's machine (**Design** tab, **Machine** section).
+The time uses the machine speed and the trim and thread-change times of the design's machine (**Design** tab, **Time estimates** section).
 
 ## The timeline
 
@@ -112,4 +112,4 @@ If the system cannot record video, the program says «Video recording is not sup
 - **«I clicked on the canvas and the player closed».** When paused, a click on the canvas closes it. Open it again with **Animate**: it starts from the beginning.
 - **«The player is too fast».** Choose a lower speed, for example 100/s.
 - **«The needle goes off the screen».** Turn on **Follow the needle**.
-- **«The time differs from my machine's».** The time depends on the speed and on the trim and thread-change times of the design's machine: check them in the **Design** tab, **Machine** section.
+- **«The time differs from my machine's».** The time depends on the speed and on the trim and thread-change times of the design's machine: check them in the **Design** tab, **Time estimates** section.
