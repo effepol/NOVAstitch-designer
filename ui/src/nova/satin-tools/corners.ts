@@ -292,26 +292,33 @@ export const cornerTypesMade = () => cornersMade;
 /** Forget the corners kept (for the tests). */
 export function clearCornerMemory(): void {
   cornerMemory.clear();
+  lastByHolder = new WeakMap();
 }
+let lastByHolder = new WeakMap<DesignObject, { group: boolean; cuts: Line[]; rungs: Line[]; laps: Line[]; stitch: unknown; made: CornerType[] }>();
 
 /** The satin's (or group's) sharp corners with their types, in the order of the source's nodes (kept: do not change them). */
 export function cornerTypes(doc: StitchDocument, id: string): CornerType[] {
   const holder = fieldHolder(doc, id);
   if (!holder) return [];
   const now = currentLines(doc, id);
-  const key = JSON.stringify([!!splitGroupOf(doc, id), holder.paths, holder.stitch, now]);
+  const group = !!splitGroupOf(doc, id);
+  // the same objects as the last time: no key to make
+  const last = lastByHolder.get(holder);
+  if (last && last.group === group && last.laps.length === now.laps.length && last.laps.every((l, i) => l === now.laps[i]) && (group ? last.cuts === now.cuts && last.rungs === now.rungs : last.stitch === holder.stitch)) return last.made;
+  const key = JSON.stringify([group, holder.paths, holder.stitch, now]);
+  const remember = (made: CornerType[]) => (lastByHolder.set(holder, { group, cuts: now.cuts, rungs: now.rungs, laps: now.laps, stitch: holder.stitch, made }), made);
   const kept = cornerMemory.get(key);
   if (kept) {
     // the most recent last
     cornerMemory.delete(key);
     cornerMemory.set(key, kept);
-    return kept;
+    return remember(kept);
   }
   const made = workCornerTypes(doc, id, holder, now);
   cornersMade++;
   cornerMemory.set(key, made);
   if (cornerMemory.size > 16) cornerMemory.delete(cornerMemory.keys().next().value!);
-  return made;
+  return remember(made);
 }
 
 function workCornerTypes(doc: StitchDocument, id: string, holder: DesignObject, now: { cuts: Line[]; rungs: Line[]; laps: Line[] }): CornerType[] {
