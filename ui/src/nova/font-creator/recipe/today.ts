@@ -4,7 +4,7 @@
 // something), or would not be as good as today at every size, null: the letter keeps the font's runs as pieces.
 
 import type { DesignObject, StitchDocument, Vec2 } from "../../../types";
-import { emptyDoc } from "../../../store";
+import { emptyDoc } from "./emptyDoc";
 import { mapGeometry } from "../../../lib/textLayout";
 import { groupMeasure, type GroupMeasure } from "../../optimizer/gruppo";
 import { ZERO_TOL } from "../../optimizer/pezziInteri";

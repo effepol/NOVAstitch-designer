@@ -1,17 +1,12 @@
 // Module q (B55, PR 5): the recipes of a whole font, for the saves to share. A letter gets: the recipe without defects;
 // else, written as a recipe, the way the font sews it today (today.ts); else nothing, and it keeps the font's runs.
 // Pure and always the same for the same font: what is kept from the time before (Kept) only spares the computing.
+// It runs in a worker (recipe.worker.ts), where there is no window: nothing here may import the store or the texts of the
+// panels. What reads the font being made is in input.ts.
 
-import type { FontProject } from "../model";
-import { CHARS } from "../charset";
-import { scaleLimits } from "../checks";
-import { doneChars, placedGlyph, PX } from "../glyphs";
 import type { StradaAEngine } from "../../optimizer/stradaAEngine";
-import { BUILD_INFO } from "../../core/techReport";
-import { APP } from "../../format/nova";
 import { cutsThatHelp } from "./cut";
 import { jcs } from "./fingerprint";
-import { handEnds, piecesOf } from "./hand";
 import { letterRecipes, type LetterRecipe } from "./recipes";
 import { todaysRecipe } from "./today";
 import type { FontLetter, RouteStep } from "./types";
@@ -47,24 +42,6 @@ export function keptFrom(v: unknown): Kept {
   if (!isObj(v)) return {};
   const good = (x: unknown) => isObj(x) && typeof x.key === "string" && Array.isArray(x.routes) && x.routes.every((r) => Array.isArray(r) && typeof r[0] === "string" && (r[1] === null || (isObj(r[1]) && Array.isArray(r[1].steps))));
   return Object.fromEntries(Object.entries(v).filter(([, x]) => good(x))) as Kept;
-}
-
-/** The sizes a lettering is mostly sewn at; beyond them the font may go, the recipe is not judged there. */
-const SIZES = { min: 0.7, max: 1.4 };
-
-export function recipeInput(f: FontProject): RecipeInput {
-  const { min_scale, max_scale } = scaleLimits(f);
-  return {
-    letters: doneChars(f, CHARS).map((name) => {
-      const { objects: drawn, advance } = placedGlyph(f, name)!;
-      const { start, end } = handEnds(f.glyphs[name]);
-      return { name, advance, drawn, objects: piecesOf(drawn), ...(start ? { start } : {}), ...(end ? { end } : {}) };
-    }),
-    kerning: Object.fromEntries(Object.entries((f.info.kerning_pairs ?? {}) as Record<string, number>).map(([k, v]) => [k, v * PX])),
-    minScale: Math.max(SIZES.min, min_scale),
-    maxScale: Math.min(SIZES.max, max_scale),
-    build: `${APP.version} ${BUILD_INFO.version} ${BUILD_INFO.commit}`,
-  };
 }
 
 async function keyOf(l: FontLetter, input: RecipeInput): Promise<string> {

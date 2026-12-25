@@ -31,7 +31,8 @@ import { openProgress } from "../core/progress";
 import { fontFile } from "./nsdFont";
 import { fontIdentity } from "./workFile";
 import { recipesInWorker, type RecipeRunner } from "./recipe/client";
-import { keptFrom, recipeInput, type FontRecipes, type Kept } from "./recipe/fontRecipes";
+import { keptFrom, type FontRecipes, type Kept } from "./recipe/fontRecipes";
+import { recipeInput } from "./recipe/input";
 import { copyFontFolder, FONT_DIR, fontFolders, fontZip, openFontFolder, openFont, pickFontFolder, saveFont, saveProblem, tauriFontStore, type FontStore, type PickedFolder } from "./folder";
 
 /** An exported font: how many letters have their way, and the ones to look at. */

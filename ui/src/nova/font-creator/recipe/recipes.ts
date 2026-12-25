@@ -18,7 +18,7 @@
 // Always the same answer: the limits are counts, never time; ties go to the first.
 
 import type { DesignObject, StitchDocument, Vec2 } from "../../../types";
-import { emptyDoc } from "../../../store";
+import { emptyDoc } from "./emptyDoc";
 import { mapGeometry } from "../../../lib/textLayout";
 import { satinRails } from "../../../lib/multicolorSatin";
 import { groupMeasure, zeroAlong } from "../../optimizer/gruppo";
