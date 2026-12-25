@@ -9,19 +9,24 @@
 // la.7 the plans a lettering asks of the program's engine at once are all answered, and the canvas's too.
 // la.8 a font with recipes, a lettering of many words: every letter keeps its recipe with the program's own engine (it lost
 //      them all from four words on: the plans asked at once took each other's place).
+// la.9 authorsLetters: from a lettering sewn as before, also moved, the letters as laid out, piece by piece, with the
+//      design's ids and settings; a letter with a piece reshaped is left out.
+// la.10 a design saved with the letters of before: its lettering changed (size) is made as a new one, none of the old
+//      starts, ends and links taken for the person's; what the person had set stays.
 // la.6 the same letter elsewhere: the same choice, not measured again; no letter of the six words worse than before.
 
 import { check, done } from "../core/testkit";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
-import { defaultStitch } from "../../lib/geometry";
+import { defaultStitch, transformObject } from "../../lib/geometry";
 import { DEFAULT_TEXT, generateText, type TextSpec } from "../../lib/text";
-import { emptyDoc } from "../../store";
+import { emptyDoc, useStore } from "../../store";
+import { finishWriting, updateText } from "../../lib/textOps";
 import { comesBack } from "../core/lineEnds";
 import { drawnLines } from "../optimizer/doc";
 import { measurePlan } from "../optimizer/planMeasure";
-import { authorsPass } from "./authorLetters";
+import { authorsLetters, authorsPass } from "./authorLetters";
 import { planOf, satin, wireAppEngine } from "./fontkit";
 import { install } from "./install";
 import { warmBases } from "./letteringBase";
@@ -158,6 +163,49 @@ const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSp
     const n = measuredCount();
     await warmBases(saved);
     check(json(saved) === file && measuredCount() === n, `la.5 a design saved with the letters of before, opened: the same objects, nothing measured (${measuredCount() - n})`);
+  }
+
+  // --- la.9
+  {
+    let whole = 0, letters = 0, wrong = 0;
+    for (const [font, word] of [...words, ["amitaclo", "Rosa"], ["ags_garamond_latin_grec", "Anna"]] as [string, string][]) {
+      const spec = specOf(font, word);
+      const r = await laid(spec);
+      for (const d of [0, 13.5]) {
+        const before = letteringPass(spec, r).objs.map((o) => (d ? transformObject(o, [1, 0, 0, 1, d, -d]) : o));
+        const got = await authorsLetters(docOf(before), "g");
+        for (const l of lettersOf(r)!) {
+          letters++;
+          const mine = got?.get(l.letter);
+          if (!mine) continue;
+          whole++;
+          const near = (a?: Vec2, b?: Vec2) => (!a && !b) || (!!a && !!b && dist([a[0] + d, a[1] - d], b) < 0.01);
+          if (mine.length !== l.objs.length || !l.objs.every((o, i) => near(o.start, mine[i].start) && near(o.end, mine[i].end) && o.link === mine[i].link && o.trimAfter === mine[i].trimAfter && near(o.paths[0].nodes[0].p, mine[i].paths[0].nodes[0].p) && mine[i].text?.letter === l.letter)) wrong++;
+        }
+      }
+    }
+    check(whole === letters && !wrong, `la.9 the author's letters from the design: ${whole} of ${letters}, ${wrong} not as laid out`);
+    const sewnHotel = letteringPass(hotel, raw).objs;
+    const bent = sewnHotel.map((o, i) => (i ? o : { ...o, paths: o.paths.map((sp) => ({ ...sp, nodes: sp.nodes.map((n, k) => (k ? n : { ...n, p: [n.p[0] + 1, n.p[1]] as Vec2 })) })) })) as DesignObject[];
+    const got = await authorsLetters(docOf(bent), "g");
+    check(!!got && !got.has(1) && got.has(2), "la.9 a piece reshaped: that letter left out, the other told");
+  }
+
+  // --- la.10
+  for (const [font, word] of [["allegria20", "Hotel"], ["learning_curve", "Città"]] as const) {
+    const spec = specOf(font, word, undefined, 20);
+    const old = letteringPass(spec, await laid(spec)).objs;
+    const way = (objs: DesignObject[]) => json(objs.map((o) => [o.text?.letter, o.paths[0].nodes[0].p, o.start ?? null, o.end ?? null, o.link ?? null, o.trimAfter]));
+    check(way(old) !== way(await generateText(spec)), `la.10 «${word}»: the saved letters are not today's`);
+    useStore.setState({ doc: docOf(old) });
+    void updateText("g", { size: 22 });
+    await finishWriting();
+    const now = useStore.getState().doc.objects;
+    check(now[0].text?.size === 22 && way(now) === way(await generateText({ ...spec, size: 22 })), `la.10 «${word}» saved as before, then made bigger: as one written now`);
+    useStore.setState({ doc: docOf(old.map((o) => ({ ...o, minJump: 7 }))) });
+    void updateText("g", { size: 21 });
+    await finishWriting();
+    check(useStore.getState().doc.objects.every((o) => o.minJump === 7), `la.10 «${word}»: what the person had set on it stays`);
   }
 
   // --- la.6
