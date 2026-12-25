@@ -18,6 +18,7 @@ import { glyphOf, newFont, novaBlock, readNovaBlock, type FontProject, type Glyp
 import { previewPng } from "./preview";
 import { protectGlyph } from "./protect";
 import { readVariantSvg, variantSvg, type VariantGlyph } from "./svgFont";
+import { readWork, writeWork } from "./workFile";
 
 /** The folder of the fonts in the app's config folder. */
 export const FONT_DIR = "FONT";
@@ -34,6 +35,8 @@ export interface FontStore {
   /** null: no such folder. */
   list(dir: string): Promise<{ name: string; isDirectory: boolean }[] | null>;
   remove(file: string): Promise<void>;
+  /** A file takes another's place. */
+  rename(from: string, to: string): Promise<void>;
   /** Show it in the system's file manager. */
   reveal(path: string): Promise<void>;
 }
@@ -121,11 +124,8 @@ export function licenseText(f: FontProject): string {
   return lines.join("\n") + "\n";
 }
 
-/**
- * The files of the font, as saved and as zipped. `rtl`: the glyphs of the
- * right-to-left version (rtl.svg), when the font has one.
- */
-export async function fontFiles(f: FontProject, engine: FontEngine, rtl0: VariantGlyph[] | null = null): Promise<ZipEntry[]> {
+/** The files a lettering is made of: the font's data and its glyphs. */
+export async function sewnFiles(f: FontProject, engine: FontEngine, rtl0: VariantGlyph[] | null = null): Promise<ZipEntry[]> {
   const rtl = rtl0 ?? (f.rtl ? rtlGlyphs(f) : null);
   const glyphs = ltrGlyphs(f);
   const files: ZipEntry[] = [
@@ -133,6 +133,15 @@ export async function fontFiles(f: FontProject, engine: FontEngine, rtl0: Varian
     { name: "ltr.svg", bytes: enc.encode(await variantSvg(f, glyphs, engine)) },
   ];
   if (rtl && rtl.length) files.push({ name: "rtl.svg", bytes: enc.encode(await variantSvg(f, rtl, engine)) });
+  return files;
+}
+
+/**
+ * The files of the font, as saved and as zipped. `rtl`: the glyphs of the
+ * right-to-left version (rtl.svg), when the font has one.
+ */
+export async function fontFiles(f: FontProject, engine: FontEngine, rtl0: VariantGlyph[] | null = null): Promise<ZipEntry[]> {
+  const files = await sewnFiles(f, engine, rtl0);
   files.push({ name: "preview.png", bytes: await previewPng(f, engine) });
   files.push({ name: "LICENSE", bytes: enc.encode(licenseText(f)) });
   return files;
@@ -147,7 +156,14 @@ export async function saveFont(f: FontProject, store: FontStore, engine: FontEng
   const files = await fontFiles(f, engine, rtl);
   const dir = `${FONT_DIR}/${folderName(String(f.info.name))}`;
   await store.mkdir(dir);
-  for (const file of files) await store.write(`${dir}/${file.name}`, file.bytes);
+  // NOVAstitch (module q, data, Architect): the letters as drawn, first (workFile.ts): never in the zip
+  await writeWork(f, store, dir, files);
+  // each in two steps, so that none is ever left half written: after a save cut off, every file is the old or the new
+  for (const file of files) {
+    const tmp = `${dir}/.${file.name}.tmp`;
+    await store.write(tmp, file.bytes);
+    await store.rename(tmp, `${dir}/${file.name}`);
+  }
   // a file of an older save the font no longer has (rtl.svg)
   const have = new Set(files.map((x) => x.name));
   for (const name of FONT_FILES) if (!have.has(name) && (await store.read(`${dir}/${name}`)) !== null) await store.remove(`${dir}/${name}`);
@@ -178,12 +194,28 @@ export async function openFontFolder(store: FontStore): Promise<void> {
   await store.reveal(FONT_DIR);
 }
 
+/** NOVAstitch (module q, data, Architect): a font folder read back: its work file, when it is good, else the Ink/Stitch
+ *  files. `notice`: why a work file that is there was not used. */
+export async function openFont(store: FontStore, dir: string, engine: FontEngine): Promise<{ font: FontProject; notice: string | null }> {
+  const work = await readWork(store, dir);
+  if (work.font) return { font: work.font, notice: null };
+  try {
+    const font = await readInkFolder(store, dir, engine);
+    return { font, notice: work.state === "none" ? null : t(`k.work.${work.state}`) };
+  } catch (e) {
+    if (!work.earlier) throw e;
+    return { font: work.earlier(), notice: t("k.work.unreadable") };
+  }
+}
+
+export const readFont = async (store: FontStore, dir: string, engine: FontEngine): Promise<FontProject> => (await openFont(store, dir, engine)).font;
+
 /**
  * A font folder read back into the Font Creator: font.json (Ink/Stitch's
  * fields kept as they are, the nova block), the glyphs of ltr.svg. A font
  * not made here (no nova block) opens too: its glyphs in progress.
  */
-export async function readFont(store: FontStore, dir: string, engine: FontEngine): Promise<FontProject> {
+async function readInkFolder(store: FontStore, dir: string, engine: FontEngine): Promise<FontProject> {
   const json = await store.read(`${dir}/font.json`);
   if (!json) throw new Error(t("k.read.noFontJson"));
   const meta = JSON.parse(dec.decode(json)) as Record<string, unknown>;
@@ -311,6 +343,10 @@ export function tauriFontStore(): FontStore | null {
     async remove(file) {
       const { remove, BaseDirectory } = await fs();
       await remove(file, { baseDir: BaseDirectory.AppConfig });
+    },
+    async rename(from, to) {
+      const { rename, BaseDirectory } = await fs();
+      await rename(from, to, { oldPathBaseDir: BaseDirectory.AppConfig, newPathBaseDir: BaseDirectory.AppConfig });
     },
     async reveal(path) {
       const { appConfigDir, join } = await import("@tauri-apps/api/path");

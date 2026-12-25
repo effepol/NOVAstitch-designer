@@ -36,7 +36,8 @@ export interface RecipeOptions {
   /** The font's smallest and largest size (1 = 100 %). */
   minScale?: number;
   maxScale?: number;
-  /** The letters are joined (a script): the start and the end stay where the letter has them today, on the join. */
+  /** The letters are joined (a script): the start and the end stay where the letter has them today, on the join. Not
+   *  said: seen on the letters, side by side (joinedSides): in a script the capitals often join only what follows. */
   joined?: boolean;
   /** Routes computed for one letter, at most; three times as many while none is without defects. */
   tries?: number;
@@ -59,6 +60,14 @@ const HERE = 0.05;
 const IN_SIGHT = 10;
 /** A millimetre hidden under the letter against one between two letters, that shows or is cut. */
 const HIDDEN = 0.25;
+/** The machine sews on to the next letter up to here, in sight (mm); beyond it cuts. */
+const SEWN_ON = 3;
+/** What a cut between two letters weighs, in mm of thread between them. */
+const CUT = 20;
+/** Two letters meet when one starts this near the end of the other (mm), and a side is on the join when it meets at
+ *  least this part of its neighbours. */
+const MEET = 1;
+const MOSTLY = 0.5;
 
 const dist = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const r6 = (v: number) => Math.round(v * 1e6) / 1e6 + 0;
@@ -104,7 +113,7 @@ class Letter {
     private eng: StradaAEngine,
     private sizes: number[],
     private tries: number,
-    joined: boolean,
+    joined: { start: boolean; end: boolean },
   ) {
     // as in a lettering: the measure tells a run that joins two pieces from an embroidered line by this mark (without
     // it a run left in sight counts as embroidery, and any route looks clean)
@@ -115,7 +124,7 @@ class Letter {
     const first = endsOf(this.asDrawn[0])!;
     const last = endsOf(this.asDrawn[this.asDrawn.length - 1])!;
     const at = (p?: FontPoint) => (p ? pointOf(this.objects.filter((o) => o.id === p.object), { piece: 0, t: p.t }) : null);
-    this.hand = { start: at(letter.start) ?? (joined ? first[0] : null), end: at(letter.end) ?? (joined ? last[1] : null) };
+    this.hand = { start: at(letter.start) ?? (joined.start ? first[0] : null), end: at(letter.end) ?? (joined.end ? last[1] : null) };
     const net = this.sizes.map((s) => {
       const objects = this.asDrawn.map((o) => mapGeometry(o, ([x, y]) => [x * s, y * s], null));
       const m = groupMeasure(this.docOf(objects), objects, this.eng);
@@ -246,20 +255,50 @@ class Letter {
   }
 }
 
+interface Beside<T> { n: T; w: number; dx: number }
+/** Every letter's neighbours before and after it, with how often they are and how far they stand (mm, at 100 %). */
+function neighbours<T extends { name: string; advance: number }>(l: T, all: readonly T[], kern: (a: string, b: string) => number): { before: Beside<T>[]; after: Beside<T>[] } {
+  return {
+    before: all.map((n) => ({ n, w: pairWeight(n.name, l.name), dx: kern(n.name, l.name) - n.advance })),
+    after: all.map((n) => ({ n, w: pairWeight(l.name, n.name), dx: l.advance - kern(l.name, n.name) })),
+  };
+}
+
+/** The sides of each letter that are on a join: there the font ends one letter where it starts the next. */
+export function joinedSides(letters: readonly FontLetter[], kern: (left: string, right: string) => number = () => 0): Map<string, { start: boolean; end: boolean }> {
+  const all = letters.flatMap((l) => {
+    const drawn = (l.drawn ?? l.objects).filter((o) => o.visible !== false && endsOf(o));
+    return drawn.length ? [{ name: l.name, advance: l.advance, start: endsOf(drawn[0])![0], end: endsOf(drawn[drawn.length - 1])![1] }] : [];
+  });
+  type Side = (typeof all)[number];
+  const meets = (list: Beside<Side>[], mine: Vec2, other: "start" | "end") => {
+    const total = list.reduce((s, x) => s + x.w, 0);
+    return total > 0 && list.reduce((s, x) => s + (dist(mine, [x.n[other][0] + x.dx, x.n[other][1]]) <= MEET ? x.w : 0), 0) >= total * MOSTLY;
+  };
+  return new Map(
+    all.map((l) => {
+      const { before, after } = neighbours(l, all, kern);
+      return [l.name, { start: meets(before, l.start, "end"), end: meets(after, l.end, "start") }];
+    }),
+  );
+}
+
 /** The recipes of a font's letters, by name; a letter without one is not in the answer. */
 export function letterRecipes(letters: readonly FontLetter[], eng: StradaAEngine, p: RecipeOptions = {}): Map<string, LetterRecipe> {
   const sizes = [...new Set([1, p.minScale ?? 1, p.maxScale ?? 1])];
-  const all = letters.filter((l) => l.objects.some((o) => endsOf(o))).map((l) => (recipeFits(l.objects) ? new Letter(l, eng, sizes, p.tries ?? TRIES, !!p.joined) : null));
-  const work = all.filter((l): l is Letter => !!l);
   const kern = p.kerning ?? (() => 0);
+  const joins = p.joined === undefined ? joinedSides(letters, kern) : null;
+  const sidesOf = (l: FontLetter) => joins?.get(l.name) ?? { start: !!p.joined, end: !!p.joined };
+  const all = letters.filter((l) => l.objects.some((o) => endsOf(o))).map((l) => (recipeFits(l.objects) ? new Letter(l, eng, sizes, p.tries ?? TRIES, sidesOf(l)) : null));
+  const work = all.filter((l): l is Letter => !!l);
   // every neighbour with its weight and how far it stands, once
-  const beside = work.map((l) => ({
-    before: work.map((n) => ({ n, w: pairWeight(n.letter.name, l.letter.name), dx: kern(n.letter.name, l.letter.name) - n.letter.advance })),
-    after: work.map((n) => ({ n, w: pairWeight(l.letter.name, n.letter.name), dx: l.letter.advance - kern(l.letter.name, n.letter.name) })),
-  }));
-  const mean = (list: (typeof beside)[number]["before"], at: (n: Letter) => Vec2) => {
+  const names = work.map((l, at) => ({ name: l.letter.name, advance: l.letter.advance, at }));
+  const beside = names.map((l) => neighbours(l, names, kern));
+  // the thread between two letters, and the cut it costs where the machine does not sew on, at the sizes of the font
+  const way = (d: number) => d + (CUT * sizes.filter((s) => d * s > SEWN_ON).length) / sizes.length;
+  const mean = (list: Beside<(typeof names)[number]>[], at: (n: Letter) => Vec2) => {
     const total = list.reduce((s, x) => s + x.w, 0);
-    return (q: Vec2) => list.reduce((s, x) => { const [ex, ey] = at(x.n); return s + x.w * dist(q, [ex + x.dx, ey]); }, 0) / total;
+    return (q: Vec2) => list.reduce((s, x) => { const [ex, ey] = at(work[x.n.at]); return s + x.w * way(dist(q, [ex + x.dx, ey])); }, 0) / total;
   };
   for (let round = 0; round < (p.rounds ?? ROUNDS); round++) {
     let changed = false;

@@ -48,7 +48,7 @@ const spec = (content: string, font: string, size: number): TextSpec => ({ group
   await saveCurrent();
   const dir = "FONT/Lettering Uno";
   const names = [...store.files.keys()].filter((p) => p.startsWith(dir + "/")).map((p) => p.slice(dir.length + 1)).sort();
-  check(session().dir === dir && names.join() === "LICENSE,font.json,ltr.svg,preview.png", `k.25 FONT/<name> with font.json, ltr.svg, preview.png, LICENSE (${names})`);
+  check(session().dir === dir && names.join() === "LICENSE,font-work.nsd,font.json,ltr.svg,preview.png", `k.25 FONT/<name> with font.json, ltr.svg, preview.png, LICENSE (${names})`);
   check(heard >= 1, "k.25 the lettering's font window is told the list changed");
   check(/Lettering/.test(session().message?.text ?? ""), `the user is told the font is in the Lettering (${session().message?.text})`);
   check(tappeDone(session().font, true).save, "the last step: saved");

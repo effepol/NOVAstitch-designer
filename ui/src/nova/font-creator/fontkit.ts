@@ -49,6 +49,10 @@ export function memStore(): FontStore & { files: Map<string, Uint8Array>; dirs: 
     async remove(file: string) {
       files.delete(file);
     },
+    async rename(from: string, to: string) {
+      files.set(to, files.get(from)!);
+      files.delete(from);
+    },
     async reveal(p: string) {
       s.revealed.push(p);
     },
