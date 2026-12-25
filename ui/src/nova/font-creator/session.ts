@@ -28,6 +28,8 @@ import type { Prefs } from "../core/prefs";
 import { assignUnassigned, importEmbroideryFiles, importOutlineFont, importSvgFiles, notTheAuthor, readOutlineFont, type ImportResult, type OutlineFont } from "./outlines";
 import { fontSaved } from "./source";
 import { openProgress } from "../core/progress";
+import { fontFile } from "./nsdFont";
+import { fontIdentity } from "./workFile";
 import { recipesInWorker, type RecipeRunner } from "./recipe/client";
 import { keptFrom, type FontRecipes, type Kept } from "./recipe/fontRecipes";
 import { recipeInput } from "./recipe/input";
@@ -487,6 +489,31 @@ export async function exportZip(): Promise<void> {
     if (!r.ok) return message("error", r.message);
     const path = await saveFile(r.name, r.bytes, [{ name: "Zip", extensions: ["zip"] }]);
     if (path) message("ok", t("k.zipSaved", { path }));
+    else set({ busy: false });
+  } catch (e) {
+    message("error", t("k.saveFailed", { why: String((e as Error)?.message ?? e) }));
+  }
+}
+
+/** «Esporta font .nsd» (module q, B71): the font as one file, with the recipes. Saved first: the file has the id and the
+ *  revision of the font in FONT, so whoever has it knows a new version of it. */
+export async function exportNsd(): Promise<void> {
+  writeBack();
+  const store = storeOf();
+  if (!store) return message("error", t("k.desktopOnly"));
+  const { font } = state;
+  const problem = saveProblem(font);
+  if (problem) return message("error", problem);
+  if (!Object.values(font.glyphs).some((g) => g.objects.length)) return message("error", t("k.export.noLetters"));
+  set({ busy: true, message: null });
+  try {
+    const who = !state.dirty && state.dir ? await fontIdentity(store, state.dir) : null;
+    if (!who) return message("error", t("k.export.saveFirst"));
+    const recipes = await recipesOf(font);
+    if (!recipes) return message("ok", t("k.export.stopped"));
+    const file = await fontFile(font, who.id, who.rev, recipes.steps);
+    const path = await saveFile(file.name, file.bytes, [{ name: "NSD", extensions: ["nsd"] }]);
+    if (path) message("ok", t("k.export.nsd", { path }));
     else set({ busy: false });
   } catch (e) {
     message("error", t("k.saveFailed", { why: String((e as Error)?.message ?? e) }));
