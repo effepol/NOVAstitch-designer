@@ -13,7 +13,7 @@ import type { DesignObject, PathNode, SplitGroup, StitchDocument, SubPath, Vec2 
 import { flattenSubPath, constrainAngle } from "../../lib/bezier";
 import { guideAcross, guideHit, guidesOf, isSatin, setGuides, type Guide } from "../../lib/satinGuides";
 import { unitIds } from "../../canvas/transform";
-import { groupOffers, groupPlan, onGroupPreviewCarried, seedGroupOffers, splitGroupOf, splitGroupState } from "./group";
+import { groupOffers, groupPlan, onGroupPreviewCarried, seedGroupOffers, splitGroupOf, splitGroupState, type GroupChange } from "./group";
 import { redrawCanvas, registerDrawingTool, type LayerInfo, type ToolKey, type ToolPointerEvent } from "../core/registry";
 import { runCommand } from "../core/commands";
 import { currentMode } from "../core/mode";
@@ -321,6 +321,23 @@ function commitGroup(): void {
 }
 
 /**
+ * NOVAstitch (module m, B83): a made group's start and end, or its overlap, changed: the group made again in the worker,
+ * as a change of its lines (B64); the group as it was until the answer, one Undo step. The panel's overlap changed again
+ * meanwhile: the last value, once the work is over.
+ */
+export function changeGroup(group: string, change: GroupChange): void {
+  const g = useStore.getState().doc.nova?.splitGroups?.find((x) => x.id === group);
+  if (!g) return;
+  if (splitGroupState(useStore.getState().doc, g).state !== "ok") {
+    runCommand("m.split.unlink", { group });
+    toast("m.split.unlinked");
+    return;
+  }
+  startSplit({ id: g.source.id, cuts: g.cuts, directions: g.rungs, ...(g.laps ? { laps: g.laps } : {}) }, currentMode(), { back: () => {}, select: (ids) => useStore.getState().select(ids), fresh: seedPreview, after: warnUncovered }, { group, change });
+  redrawCanvas();
+}
+
+/**
  * The group's preview (its start and end, the T's offered, no red piece) from the plan that made it: the same as worked
  * out again (invio-libero.test il.8), without working it out again here, the program stopped.
  */
@@ -455,9 +472,10 @@ function splitPointer(e: ToolPointerEvent): void {
     movingEnd = { ...movingEnd, at };
     if (e.kind === "up" && g) {
       const ends = groupEnds(g);
-      runAndSelect("m.split.setEnds", { group: g.id, start: movingEnd.which === "start" ? at : (g.start ?? ends.start), end: movingEnd.which === "end" ? at : (g.end ?? ends.end) });
-      warnUncovered();
+      // B83: in the worker (changeGroup), the group as it was until the answer
+      const change = { start: movingEnd.which === "start" ? at : (g.start ?? ends.start), end: movingEnd.which === "end" ? at : (g.end ?? ends.end) };
       movingEnd = null;
+      changeGroup(g.id, change);
     }
     return;
   }
@@ -1065,7 +1083,7 @@ export function registerSatinTools(): () => void {
       after: "guides",
       // the canvas label of the moment: a group, a shape (no direction lines in Assisted), or nothing selected
       hint: () => {
-        if (splitBusy(target())) return t(editing ? "m.split.edit.working" : "m.split.working");
+        if (splitBusy(target())) return t(editing || currentGroup() ? "m.split.edit.working" : "m.split.working"); // B83: a start, end or overlap too
         if (currentGroup()) return withNotice(t("m.hint.split.group"));
         if (!targetObject()) return t("m.hint.split.select");
         return withNotice(t(currentMode() === "assisted" ? "m.hint.split.assisted" : "m.hint.split.shape"));

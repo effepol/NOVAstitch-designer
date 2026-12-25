@@ -135,6 +135,11 @@
   "m.split.edit.changed": "The group changed while I was remaking it: nothing applied. Its lines are back as they were.",
   "m.split.edit.failed": "Changing the lines failed: {reason}. The group and its lines are as they were.",
   "m.split.edit.notInFile": "The new lines of «{name}» are not applied yet: in the file the group is as it was.",
+  "m.split.change.working": "Remaking the group…",
+  "m.split.change.stillWorking": "Still making this group again: wait for it to finish.",
+  "m.split.change.changed": "The group changed while I was making it again: nothing applied.",
+  "m.split.change.failed": "The change of the group failed: {reason}. The group is as it was.",
+  "m.split.change.notInFile": "The change of «{name}» is not applied yet: in the file the group is as it was.",
   "m.split.tooShort.direction": "Direction too short: not made",
   "m.split.tooShort.cut": "Cut too short: not made"
 }
