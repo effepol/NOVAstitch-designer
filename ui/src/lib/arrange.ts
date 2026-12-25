@@ -169,6 +169,22 @@ export interface RepeatOptions {
   center: Vec2;
 }
 
+/**
+ * The centre of a repeat (the dialog's «Centro»): the hoop's, or the selection's. Beside the selection: a wreath or a
+ * kaleidoscope turns round a point below it by the radius; a mirror's lines pass beside it, a fifth of the radius
+ * away. NOVAstitch (module m, B68): the vertical line of ↔ (and of 4×) went through the selection's middle, the copy
+ * on the original; now to its right, as the horizontal one of ↕ is below it.
+ */
+export function repeatCenter(p: { mode: RepeatMode; around: "hoop" | "radius"; box: { x: number; y: number; w: number; h: number } | null; hoop: { width: number; height: number }; radius: number }): Vec2 {
+  const { mode, box, radius } = p;
+  if (p.around === "hoop" || !box) return [p.hoop.width / 2, p.hoop.height / 2];
+  const cx = box.x + box.w / 2, cy = box.y + box.h / 2;
+  if (!mode.startsWith("mirror")) return [cx, cy + radius];
+  const off = radius / 5;
+  const across = mode === "mirrorH" || mode === "mirrorHV", down = mode === "mirrorV" || mode === "mirrorHV";
+  return [cx + (across ? box.w / 2 + off : 0), cy + (down ? box.h / 2 + off : 0)];
+}
+
 /** The transforms (besides the identity) a repeat creates. */
 export function repeatTransforms(opt: RepeatOptions): { m: Mat; rot: number; axis: number }[] {
   const c = opt.center;
