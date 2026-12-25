@@ -51,12 +51,17 @@ export function recipeRunner(open: () => Port, cores: () => number): RecipeRunne
       if (names.length) {
         const queue: { name: string; part: Part; known: Routes }[] = names.map((name) => ({ name, part: "first", known: [] }));
         // of each letter with its routes shared out: what the parts found, and how many are still out
-        const shared = new Map<string, { routes: Routes; left: number }>();
+        const shared = new Map<string, { routes: Routes; left: number; found: boolean; all: boolean }>();
         let done = 0;
         const step = (letter: number) => onProgress((AHEAD * (done += letter)) / names.length);
         await new Promise<void>((ready) => {
           const idle = [...lanes];
           let out = 0;
+          // the slow ones go before the letters not looked at yet
+          const share = (name: string, routes: Routes, all: boolean) => {
+            shared.set(name, { routes: [...routes], left: PARTS, found: false, all });
+            queue.unshift(...Array.from({ length: PARTS }, (_, at) => ({ name, part: { at, of: PARTS, all }, known: routes })));
+          };
           const pump = () => {
             while (idle.length && queue.length) {
               const w = idle.pop()!;
@@ -74,15 +79,20 @@ export function recipeRunner(open: () => Port, cores: () => number): RecipeRunne
                     step(SHARE.routes);
                     queue.push({ name, part: "rest", known: entry.routes });
                   } else {
-                    // the slow ones go before the letters not looked at yet
-                    shared.set(name, { routes: entry.routes, left: PARTS });
-                    queue.unshift(...Array.from({ length: PARTS }, (_, at) => ({ name, part: { at, of: PARTS }, known: entry.routes })));
+                    share(name, entry.routes, false);
                   }
                 } else {
                   const s = shared.get(name)!;
                   s.routes.push(...entry.routes);
-                  step(SHARE.routes / PARTS);
-                  if (!--s.left) queue.unshift({ name, part: "rest", known: s.routes });
+                  s.found ||= found;
+                  if (!--s.left) {
+                    // none yet: the many more that a letter tries then
+                    if (!s.found && !s.all) share(name, s.routes, true);
+                    else {
+                      step(SHARE.routes);
+                      queue.unshift({ name, part: "rest", known: s.routes });
+                    }
+                  }
                 }
                 out--;
                 idle.push(w);

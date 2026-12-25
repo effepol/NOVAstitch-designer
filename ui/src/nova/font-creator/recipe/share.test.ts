@@ -147,7 +147,7 @@ const font = (more: Record<string, DesignObject[]> = {}): FontProject => {
     const seen = () => { const w = make(); return { ...w, set onmessage(f: typeof w.onmessage) { w.onmessage = f; }, get onmessage() { return w.onmessage; }, postMessage: (a: unknown) => { const ask = a as Ask; if ("prepare" in ask && ask.prepare === "i") parts.push(typeof ask.part === "string" ? ask.part : "some"); w.postMessage(a); } }; };
     const got = await recipeRunner(seen, () => cores)(dotted, {}, new AbortController().signal, () => {});
     same(`q.125 ${cores} cores: shared out, the same answer`, [got.steps, got.cuts, got.kept.i.today, new Map(got.kept.i.routes).size], [alone.steps, alone.cuts, alone.kept.i.today, alone.kept.i.routes.length]);
-    same(`q.125 ${cores} cores: its parts, the rest last`, [parts[0], parts.filter((x) => x === "some").length, parts[parts.length - 1]], ["first", cores > 2 ? 6 : 0, "rest"]);
+    same(`q.125 ${cores} cores: its parts, the rest last`, [parts[0], parts.filter((x) => x === "some").length, parts[parts.length - 1]], ["first", cores > 2 ? 12 : 0, "rest"]);
   }
   calls2 = [];
   same("q.125 nothing changed: no letter ahead", [(await recipeRunner(worker(() => 0), () => 4)(input, kept, new AbortController().signal, () => {})).steps, calls2], [first.steps, []]);

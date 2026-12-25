@@ -47,8 +47,9 @@ export interface RecipeOptions {
   known?: (letter: string) => RouteMemory | undefined;
   /** This letter alone, its neighbours as drawn: its routes computed ahead, beside other letters' (client.ts). */
   only?: string;
-  /** With `only`: of the routes it would try finding none, just these, one every `of` from `at`. */
-  share?: { at: number; of: number };
+  /** With `only`: of the routes it would try, one every `of` from `at`; `all`: also the ones tried only while none is
+   *  without defects. */
+  share?: { at: number; of: number; all?: boolean };
   /** How far it has gone: letter `done` of `of`, in a round (the first is by far the longest). */
   onProgress?: (p: { round: number; done: number; of: number }) => void;
 }
@@ -263,10 +264,10 @@ class Letter {
       .sort((a, b) => a.cost - b.cost || a.i - b.i || a.j - b.j);
   }
 
-  /** Some of the routes that are looked for when none is without defects. */
-  ahead(before: (p: Vec2) => number, after: (p: Vec2) => number, { at, of }: { at: number; of: number }): void {
+  /** Some of the routes to look for, whatever the others give. */
+  ahead(before: (p: Vec2) => number, after: (p: Vec2) => number, { at, of, all }: { at: number; of: number; all?: boolean }): void {
     this.pairs(before, after)
-      .slice(0, this.tries * 3)
+      .slice(0, all ? this.tries * 3 : this.tries)
       .forEach((p, i) => {
         if (i % of === at) this.route(p.s, p.e);
       });

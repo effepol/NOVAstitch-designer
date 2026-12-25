@@ -77,7 +77,7 @@ export async function lettersToPrepare(input: RecipeInput, before: Kept): Promis
 }
 
 /** A part of a letter's work: a first look; some of the routes to try when that found none; all that is left. */
-export type Part = "first" | "rest" | { at: number; of: number };
+export type Part = "first" | "rest" | { at: number; of: number; all?: boolean };
 export type Routes = Kept[string]["routes"];
 /** Routes looked for in the first look, when none is found, are three times these (recipes.ts). */
 const FIRST = 1;
@@ -95,7 +95,7 @@ export async function prepareLetter(input: RecipeInput, name: string, eng: Strad
     only: name,
     known: (n) => (n === name ? routes : undefined),
     ...(part === "first" ? { tries: FIRST } : part === "rest" ? {} : { share: part }),
-  }).has(name);
+  }).has(name) || [...routes.values()].some((r) => r);
   return { entry: { key: await keyOf(l, input), routes: [...routes], ...(part !== "rest" || found ? {} : without(l, input, eng)) }, found };
 }
 
