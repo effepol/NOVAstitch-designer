@@ -481,12 +481,16 @@ async function recipesOf(f: FontProject): Promise<FontRecipes | null> {
   }
   const window = openProgress(t("k.export.title"), t("k.export.text"));
   const abort = new AbortController();
+  const keep = async (now: Kept) => void (dir && store && (await store.write(`${dir}/${RECIPES_FILE}`, new TextEncoder().encode(JSON.stringify(now))).catch(() => {})));
+  const ready: Kept = {};
   void window?.stopped.then(() => abort.abort());
   try {
-    const { kept: now, ...recipes } = await runRecipes(recipeInput(f), kept, abort.signal, (total) => window?.report?.({ phase: "order", done: total, total }));
-    if (dir && store) await store.write(`${dir}/${RECIPES_FILE}`, new TextEncoder().encode(JSON.stringify(now))).catch(() => {});
+    const { kept: now, ...recipes } = await runRecipes(recipeInput(f), kept, abort.signal, (total) => window?.report?.({ phase: "order", done: total, total }), (name, entry) => void (ready[name] = entry));
+    await keep(now);
     return recipes;
   } catch (e) {
+    // stopped, or failed: the letters computed so far are not computed again (B85)
+    if (Object.keys(ready).length) await keep({ ...kept, ...ready });
     if (abort.signal.aborted) return null;
     throw e;
   } finally {
@@ -495,13 +499,13 @@ async function recipesOf(f: FontProject): Promise<FontRecipes | null> {
 }
 
 /** What to say of the letters: one piece alone has nothing to choose, and is not counted as one without a way. */
-export async function exportedOf(font: FontProject, { steps, cuts }: FontRecipes, plan: FontEngine["plan"]): Promise<Exported> {
+export async function exportedOf(font: FontProject, { steps, others, cuts }: FontRecipes, plan: FontEngine["plan"]): Promise<Exported> {
   const has = (o: object, ch: string) => Object.hasOwn(o, ch);
   const done = Object.keys(font.glyphs).filter((ch) => font.glyphs[ch].objects.length);
   const single = (ch: string) => piecesOf(font.glyphs[ch].objects).length < 2;
   const cut = done.filter((ch) => !has(steps, ch) && has(cuts, ch));
   const how = new Map<string, AsSewn>();
-  for (const ch of done) if (!has(steps, ch) && !single(ch) && !cut.includes(ch)) how.set(ch, await asSewn(font.glyphs[ch].objects, plan));
+  for (const ch of done) if (!has(steps, ch) && !single(ch) && !cut.includes(ch)) how.set(ch, await asSewn(font.glyphs[ch].objects, plan, has(others, ch) ? others[ch] : undefined));
   const those = (x: AsSewn) => done.filter((ch) => how.get(ch) === x);
   return {
     font,
@@ -552,7 +556,7 @@ export async function exportNsd(): Promise<void> {
     if (!who) return message("error", t("k.export.saveFirst"));
     const recipes = await recipesOf(font);
     if (!recipes) return message("ok", t("k.export.stopped"));
-    const file = await fontFile(font, who.id, who.rev, recipes.steps);
+    const file = await fontFile(font, who.id, who.rev, { ...recipes.others, ...recipes.steps });
     const path = await saveFile(file.name, file.bytes, [{ name: "NSD", extensions: ["nsd"] }]);
     if (path) {
       set({ exported: await exportedOf(font, recipes, (await appEngine()).plan) });

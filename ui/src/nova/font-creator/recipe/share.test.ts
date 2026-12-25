@@ -7,6 +7,7 @@
 //   q.123 Stop: nothing written, and it is said; a font without a licence: said before computing
 //   q.125 computed by one worker or by more, ending in any order: the same recipes, and the bar never goes back; Stop, or a
 //         worker that fails, ends them all
+//   q.127 stopped half way: the letters computed are kept, and the answer is the same as at one go
 //   q.124 the lettering does not change with the export
 
 import { check, done } from "../../core/testkit";
@@ -176,6 +177,16 @@ const font = (more: Record<string, DesignObject[]> = {}): FontProject => {
   }
   same("q.125 a worker that fails", [await why(recipeRunner(worker(() => 0, "I"), () => 4)(input, {}, new AbortController().signal, () => {})), open], ["Error: broken", 0]);
 
+  // --- q.127: stopped half way, the letters computed are kept, and the next time gives what computing at one go gives
+  const part: Kept = {};
+  const half = new AbortController();
+  const slow = worker((n) => (n === "I" || n === "L" ? 0 : 400));
+  await why(recipeRunner(slow, () => 4)(input, {}, half.signal, () => {}, (name, entry) => { part[name] = entry; if (Object.keys(part).length === 2) half.abort(); }));
+  same("q.127 the letters computed before Stop", [Object.keys(part).sort().join(""), open], ["IL", 0]);
+  calls2 = [];
+  const on = await recipeRunner(worker(() => 0), () => 4)(input, keptFrom(JSON.parse(JSON.stringify(part))), new AbortController().signal, () => {});
+  same("q.127 only the others are computed, with the same recipes", [[...calls2].sort().join(""), on.steps, on.others, on.cuts], ["ET", first.steps, first.others, first.cuts]);
+
   // --- q.123, q.124
   const store = memStore();
   setFontStore(() => store);
@@ -195,6 +206,14 @@ const font = (more: Record<string, DesignObject[]> = {}): FontProject => {
   check(session().message?.text.includes("interrotta") === true && !session().busy, `q.123 Stop: said (${session().message?.text})`);
   same("q.123 …and nothing written", [...store.files.keys()].sort(), [...before.keys()].sort());
   check(text.includes("percorso di ogni lettera"), "q.123 the window says what it does");
+  // stopped after a letter: only that is written, and the next export has it
+  setRecipeRunner((_i, _k, signal, _p, onLetter) => new Promise((_, no) => { signal.addEventListener("abort", () => no(new DOMException("stopped", "AbortError"))); onLetter?.("L", part.L); setTimeout(stop, 5); }));
+  await exportZip();
+  let had: Kept = {};
+  same("q.127 Stop after a letter: kept beside the font, no export written", [Object.keys(JSON.parse(dec.decode(store.files.get("FONT/Esporta/font-recipes.json")))), store.files.size], [["L"], before.size + 1]);
+  setRecipeRunner(async (_i, k) => { had = k; throw new Error("no"); });
+  await exportZip();
+  same("q.127 …and given back the next time", had, { L: part.L });
   setRecipeRunner(async (input, k, _signal, progress) => fontRecipes(input, real, k, progress));
   await exportZip();
   const totals = seen.map((s) => s.total);

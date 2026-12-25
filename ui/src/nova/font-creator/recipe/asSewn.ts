@@ -9,6 +9,8 @@ import { measurePlan } from "../../optimizer/planMeasure";
 import { sewLetter } from "../lettering";
 import { glyphEnds } from "../rtl";
 import { emptyDoc } from "./emptyDoc";
+import { sewnByRecipe } from "./share";
+import type { RouteStep } from "./types";
 
 /** Thread in sight a letter that sews cleanly may leave, mm: where two columns meet (0.15 to 0.33 in NOVA Base's M V v). */
 const CLEAN_SIGHT = 0.5;
@@ -16,13 +18,13 @@ const CLEAN_SIGHT = 0.5;
 /** `fine`: no cut, no jump, no thread over the sewing; `apart`: parts that do not touch; `look`: the rest. */
 export type AsSewn = "fine" | "apart" | "look";
 
-/** How the lettering sews the letter without a recipe, on the engine's plan. */
-export async function asSewn(objects: readonly DesignObject[], plan: (doc: StitchDocument) => Promise<PlanData>): Promise<AsSewn> {
+/** How the lettering sews the letter, on the engine's plan: by `steps`, not without defects (FontRecipes.others), or by its own way. */
+export async function asSewn(objects: readonly DesignObject[], plan: (doc: StitchDocument) => Promise<PlanData>, steps?: readonly RouteStep[]): Promise<AsSewn> {
   const seen = objects.filter((o) => o.visible !== false);
   if (new Set(groupParts(seen).values()).size > 1) return "apart";
   const ends = glyphEnds(seen);
   if (!ends) return "look";
-  const sewn = sewLetter(seen, ends.start, ends.end).map((o) => ({ ...o, text: { group: "letter", letter: 0, glyph: "" } }) as unknown as DesignObject);
+  const sewn = ((steps && sewnByRecipe(seen, steps)) ?? sewLetter(seen, ends.start, ends.end)).map((o) => ({ ...o, text: { group: "letter", letter: 0, glyph: "" } }) as unknown as DesignObject);
   const threads = [...new Set(sewn.map((o) => o.thread))].map((id) => ({ id, name: "", color: "#000000", brand: "", code: "" }));
   const doc: StitchDocument = { ...emptyDoc(), threads, objects: sewn };
   const n = netSide(measurePlan(sewn, await plan(doc), { overMax: overMaxOf(doc), sewThrough: machineOf(doc).sewThrough }));

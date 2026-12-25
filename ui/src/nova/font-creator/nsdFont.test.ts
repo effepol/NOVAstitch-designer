@@ -35,7 +35,7 @@ import { beside, forgetFontFiles, installedFonts, installFont, registerFontFiles
 import { NsdInstallWindow, registerFontTaker, setAskFont } from "./NsdInstall";
 import { fontRecipes } from "./recipe/fontRecipes";
 import { recipeInput } from "./recipe/input";
-import { forgetMeasures, measuredPass } from "./recipe/measured";
+import { better, forgetMeasures, measuredPass } from "./recipe/measured";
 import { withoutRecipe } from "./recipe/without";
 import { exportNsd, session, setFontStore, setRecipeRunner, startFont } from "./session";
 import { registerUserFonts } from "./source";
@@ -82,10 +82,11 @@ const ofLetter = (objs: DesignObject[], n: number) => objs.filter((o) => o.text?
   await wireAppEngine();
   const f = font();
   const recipes = await fontRecipes(recipeInput(f), optimizerEngine());
-  same("q.130 recipes for the letters of more pieces", Object.keys(recipes.steps).sort().join(""), "HIL");
+  same("q.130 recipes for the letters of more pieces", [Object.keys(recipes.steps), Object.keys(recipes.others)].map((x) => x.sort().join("")), ["IL", "H"]);
 
   // --- q.130
-  const file = await fontFile(f, ID, 4, recipes.steps);
+  const all = { ...recipes.others, ...recipes.steps };
+  const file = await fontFile(f, ID, 4, all);
   const text = dec.decode(file.bytes);
   const doc = JSON.parse(text);
   const schemaOf = (n: string) => JSON.parse(readFileSync(path.resolve(process.cwd(), "..", "schema", n), "utf8"));
@@ -100,7 +101,7 @@ const ofLetter = (objs: DesignObject[], n: number) => objs.filter((o) => o.text?
   same("q.130 the start by hand", [g("H").start, g("H").objects[0].start], [{ object: "l", t: 0 }, undefined]);
   check(!text.includes("reference") && !text.includes("M 3 0 H 11") && !text.includes("fontCreator") && !text.includes("forceLock"), "q.130 no outlines, no work, no forced lock");
   same("q.130 kerning in mm, of letters the font has; Ink/Stitch's other fields", [doc.font.kerning.length, Math.round(doc.font.kerning[0].value * 1000), doc.font.ext["org.inkstitch"]], [1, 794, { campo_loro: "resta" }]);
-  same("q.130 the same bytes again", dec.decode((await fontFile(font(), ID, 4, recipes.steps)).bytes) === text, true);
+  same("q.130 the same bytes again", dec.decode((await fontFile(font(), ID, 4, all)).bytes) === text, true);
   const bare = JSON.parse(dec.decode((await fontFile(f, ID, 4, {})).bytes));
   same("q.130 a letter without a recipe keeps its runs", [bare.font.glyphs.find((x: { name: string }) => x.name === "H").objects.length, valid(bare)], [5, true]);
 
@@ -162,6 +163,8 @@ const ofLetter = (objs: DesignObject[], n: number) => objs.filter((o) => o.text?
   }
   same("q.133 as many cuts as today: the recipe stays", (await lay(read, "L", {}, async () => plan([[0, 0, 0, 0], [1, 0, 0, 0]]))).filter((o) => o.nova?.letterPiece).length, 2);
   same("q.133 a start moved by hand in the lettering: not as today", ofLetter(await lay(read, "LI", { nova: { manual: { "1": { char: "L", start: { piece: 1, t: 1 } } } } }, cutsRecipes), 1).filter((o) => /-ltr9\d\d$/.test(o.id)).length, 0);
+  const m = (trims: number, jumps: number, sight: number) => ({ trims, jumps, sight });
+  same("q.133 as today for a trim less, or for less thread in sight with as many trims and no jump more", [better(m(1, 0, 9), m(2, 0, 0)), better(m(1, 0, 1), m(1, 0, 1.5)), better(m(1, 0, 1), m(1, 0, 1)), better(m(1, 1, 1), m(1, 0, 1.5)), better(m(2, 0, 0), m(1, 0, 3))], [true, true, false, false, false]);
   check(withoutTravel(L).length === 2, "q.133 the run is the font's own");
 
   // --- q.134

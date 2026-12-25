@@ -46,7 +46,7 @@ f.glyphs.D.objects = [{ ...run("r", [[1, -7], [1.5, -7]]), start: [1, -7] } as D
 const steps = [{ object: "a", start: [1, 0], end: [1, -15] }] as never;
 // a plan with thread over the letter, or without
 const planOf = (doc: StitchDocument, eng = optimizerEngine()) => Promise.resolve(planWith(eng, doc));
-const x = await exportedOf(f, { steps: { A: steps, S: steps, D: steps }, cuts: { B: ["a"] } }, planOf);
+const x = await exportedOf(f, { steps: { A: steps, S: steps, D: steps }, others: {}, cuts: { B: ["a"] } }, planOf);
 same("q.140 with their way (one piece alone too), to cut, without, with a point that can't be kept", [x.letters, x.cut, x.none, x.fine, x.apart, x.lost], [4, ["B"], ["C"], ["N"], ["colon"], ["D"]]);
 startFont(f, "FONT/Prova");
 goTappa("save");
