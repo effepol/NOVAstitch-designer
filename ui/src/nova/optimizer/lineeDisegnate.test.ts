@@ -1,0 +1,64 @@
+// Module r, rev 2544 and 2549: a running line drawn in a group (or added by hand to a lettering) is sewing, as one drawn
+// outside a group. Before, the route left it where it was, breaking the columns' way there, and the measure counted it as
+// thread in sight: with three columns and two lines, loose the travel cut went down, grouped «no improvement».
+// - ld.1 grouped as loose: the same order, the same numbers; the line's millimetres are not in sight;
+// - ld.2 a line over a column of its group stays sewn after it (and one under a column before it);
+// - ld.3 a group inside a group as loose;
+// - ld.4 a lettering with a line added by hand: the line is drawn, the links and the font's travel run still passages;
+// - ld.5 the links and the contour underlay of m's groups, and the passages, are no drawn lines.
+
+import { check, done } from "../core/testkit";
+import type { DesignObject, StitchDocument } from "../../types";
+import { emptyDoc } from "../../store";
+import { run, satin } from "../font-creator/fontkit";
+import { letteringDoc } from "../font-creator/letteringFixture";
+import { drawnLines, linksOf } from "./doc";
+import { netSide } from "./maiPeggio";
+import { optimizerEngine } from "./optimizerEngine";
+import { measurePlan } from "./planMeasure";
+import { planWith, stradaAAnswer } from "./stradaAEngine";
+
+const eng = optimizerEngine();
+const docOf = (objects: DesignObject[], more: Partial<StitchDocument> = {}): StitchDocument =>
+  ({ ...emptyDoc(), threads: [{ id: "t", name: "", color: "#000000", brand: "", code: "" }], objects: objects.map((o) => ({ ...o, thread: "t" })), ...more }) as StitchDocument;
+const col = (id: string, x: number, y = 0) => satin(id, x, y, x + 20, y, 3);
+const order = (r: ReturnType<typeof stradaAAnswer>) => r.doc.objects.map((o) => o.id).join(" ");
+const five = () => [col("A", 0), run("L1", [[0, 40], [25, 40]]), col("B", 30), run("L2", [[30, 40], [55, 40]]), col("C", 60)];
+const loose = stradaAAnswer(eng, { doc: docOf(five()) });
+const same = (doc: StitchDocument, name: string) => {
+  const r = stradaAAnswer(eng, { doc });
+  check(
+    loose.report.verdict.keep === "after" && order(r) === order(loose) && JSON.stringify([r.report.before, r.report.after]) === JSON.stringify([loose.report.before, loose.report.after]),
+    `${name}: ${order(r)}, travel cut ${r.report.before.cutTravel?.toFixed(1)} -> ${r.report.after.cutTravel?.toFixed(1)}, in sight ${r.report.before.sight} -> ${r.report.after.sight} (loose ${order(loose)}, ${loose.report.after.cutTravel?.toFixed(1)})`,
+  );
+};
+same(docOf(five().map((o) => ({ ...o, group: "g" }))), "ld.1 grouped");
+same(docOf(five().map((o, i) => ({ ...o, group: i < 3 ? "in" : "out" })), { groupParents: { in: "out" } }), "ld.3 a group inside a group");
+
+{
+  // over: drawn after A, across it; under: drawn before C, across it
+  const objs = [col("A", 0), run("over", [[10, -8], [10, 8]]), col("B", 30), run("under", [[70, -8], [70, 8]]), col("C", 60)];
+  for (const group of [undefined, "g"]) {
+    const ids = stradaAAnswer(eng, { doc: docOf(objs.map((o) => ({ ...o, group }))) }).doc.objects.map((o) => o.visitOf ?? o.id);
+    check(ids.lastIndexOf("A") < ids.indexOf("over") && ids.lastIndexOf("under") < ids.indexOf("C"), `ld.2 ${group ? "grouped" : "loose"}: what lies over stays over (${ids.join(" ")})`);
+  }
+}
+
+{
+  const objs = letteringDoc("ciao", "w").doc.objects, box = Math.max(...objs.flatMap((o) => o.paths.flatMap((q) => q.nodes.map((n) => n.p[0]))));
+  const doc = docOf([...objs, { ...run("hand", [[0, 30], [box, 30]]), group: "w" }]), drawn = drawnLines(doc);
+  const runs = objs.filter((o) => o.stitch.type === "running").length;
+  const sight = (d: StitchDocument, l = {}) => netSide(measurePlan(d.objects, planWith(eng, d), l)).sight ?? 0;
+  const r = stradaAAnswer(eng, { doc });
+  check([...drawn].join() === "hand" && runs > 0 && Math.abs(sight(doc, { drawn }) - sight(docOf(objs))) < 1e-6 && sight(doc) > sight(doc, { drawn }) + box - 1 && r.doc.objects.filter((o) => o.id === "hand").length === 1,
+    `ld.4 a lettering with a line by hand: drawn ${[...drawn].join()}, ${runs} links still passages, in sight ${sight(doc, { drawn }).toFixed(2)} (the line ${box.toFixed(1)} mm)`);
+  const T = [satin("ta", 12, 0, 12, 10, 1.6), run("tt", [[12.7, 10], [15, 9.8], [18, 9.4]]), run("own", [[12, 20], [18, 20]]), satin("tb", 18, 10, 12, 10, 1.6)].map((o) => ({ ...o, text: { letter: 3, glyph: "T", group: "w" } }) as unknown as DesignObject);
+  check([...drawnLines(docOf(T))].join() === "own", `ld.4 a letter: its own line drawn, the font's travel run not (${[...drawnLines(docOf(T))].join()})`);
+}
+
+{
+  const objs = [col("A", 0), run("k1", [[20, 0], [30, 0]]), col("B", 30), run("mine", [[0, 40], [25, 40]]), run("B-rp1", [[50, 0], [60, 0]]), { ...run("u", [[0, 1], [50, 1]]), name: "Contour underlay" }].map((o) => ({ ...o, group: "g" }));
+  const doc = docOf(objs, { nova: { splitGroups: [{ id: "g", source: col("A", 0), pieceIds: ["A", "B"], linkIds: ["k1"] }] } as unknown as StitchDocument["nova"] });
+  check([...drawnLines(doc)].join() === "mine" && linksOf(doc).links.has("k1"), `ld.5 a group of the tool: drawn ${[...drawnLines(doc)].join()}`);
+}
+done("lineeDisegnate");

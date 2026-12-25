@@ -29,7 +29,7 @@ import type {
   Vec2,
 } from "../../types";
 import { defaultStitch } from "../../lib/geometry";
-import { isLetterLink } from "../font-creator/lettering";
+import { isLetterLink, travelRuns } from "../font-creator/lettering";
 import { groupGraph } from "../satin-tools/group";
 import { dist, distToRings, insideRings, pathLength } from "./cover";
 import { FILL_END_INSET } from "./internals";
@@ -144,6 +144,28 @@ export function linksOf(doc: StitchDocument): {
     if (under) underlays.add(under);
   }
   return { links, underlays, partUnderlays };
+}
+
+const drawnOf = new WeakMap<StitchDocument, ReadonlySet<string>>();
+/**
+ * Ids of the running lines drawn in a group or a lettering (rev 2544, 2549): sewing, as any line drawn outside one. All
+ * but the connections: the passages (-rpN), the letters' links, the groups' own links and contour underlays (linksOf)
+ * and the font's travel runs (k's travelRuns, run by run: a run lying wholly inside its letter's satins).
+ */
+export function drawnLines(doc: StitchDocument): ReadonlySet<string> {
+  const had = drawnOf.get(doc);
+  if (had) return had;
+  const out = new Set<string>();
+  const runs = doc.objects.filter((o) => o.stitch.type === "running" && (o.group || o.text) && !isPassage(o) && !(o.text && isLetterLink(o)) && !/underlay|sottopunto/i.test(o.name ?? ""));
+  if (runs.length) {
+    const { links, underlays, partUnderlays } = linksOf(doc);
+    const satins = new Map<string, DesignObject[]>(), letter = (o: DesignObject) => `${o.text?.group}/${o.text?.letter}`;
+    for (const o of doc.objects) if (o.text && o.stitch.type === "satin") satins.set(letter(o), [...(satins.get(letter(o)) ?? []), o]);
+    for (const o of runs)
+      if (!links.has(o.id) && !underlays.has(o.id) && !partUnderlays.has(o.id) && !(o.text && travelRuns([...(satins.get(letter(o)) ?? []), o]).length)) out.add(o.id);
+  }
+  drawnOf.set(doc, out);
+  return out;
 }
 
 // --- pieces --------------------------------------------------------------------------------------------

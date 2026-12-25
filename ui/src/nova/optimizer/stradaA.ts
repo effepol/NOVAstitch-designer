@@ -24,7 +24,7 @@ import { edgesOf, unitOf } from "./vincoli";
 import { FLAG, type DesignObject, type PlanData, type StitchDocument, type Vec2 } from "../../types";
 import { measurePlan, VISIT_JOIN_OVER_SEWN, type PlanMeasure } from "./planMeasure";
 import { Graph, minWeightMatching } from "./blossom";
-import { linksOf, machineOf, overMaxOf, paramsOf } from "./doc";
+import { drawnLines, linksOf, machineOf, overMaxOf, paramsOf } from "./doc";
 import { routeFill } from "./tipiRiempimento";
 import { lettersMaps } from "../font-creator/letterMap";
 import { groupGraph } from "../satin-tools/group";
@@ -3017,7 +3017,7 @@ export function optimizeDesignA(
   // (fillMargin, strada A's prudence); a design without them: 1 and 1, as before. Given here, they win (tests, the bench)
   // rev 1999: «Cucitura dritta fino a» of the design (machine.sewThrough; none: 3 mm, the machine's default)
   opts = { ...opts, over: opts.over ?? overMaxOf(doc), fillMargin: opts.fillMargin ?? paramsOf(doc).fillMargin, sewThrough: opts.sewThrough ?? machineOf(doc).sewThrough };
-  const limits = { overMax: opts.over, sewThrough: opts.sewThrough };
+  const limits = { overMax: opts.over, sewThrough: opts.sewThrough, drawn: drawnLines(doc) };
   // m's corner contacts (08/12, Signor Poletti): a way through only where the measure on the real plan gives the
   // passage covered. Without the engine's plan, never; with it, the route is made, planned and measured, the corners
   // in sight forbidden and the route made again (a few times at most)
@@ -3292,7 +3292,7 @@ function designOnce(
     const fills = mine.filter((o) => o.stitch.type === "fill" && routeFill(o) && !o.locked && !underlays.has(o.id) && !links.has(o.id) && fillRings(o.paths).length > 0);
     const fillSet = new Set(fills.map((o) => o.id));
     // study rev 2058–2059: the running and triple lines the route sews (option «Ottimizza anche punto dritto e triplo»,
-    // on by default): the user's own (not k's or m's: no group, no text), one path (contract rev 2164–2165: with handles too, its points the engine's: linePoints), not
+    // on by default): the user's own, in a group too (rev 2544; not k's or m's: drawnLines; a letter's own lines as drawn), one path (contract rev 2164–2165: with handles too, its points the engine's: linePoints), not
     // locked (rev 2078: a line with the user's S and E too, the route sets where it starts). Rev 1981: a line over another object of its thread (a sample of it inside a
     // column or a fill) stays where it is, sewn after that object
     const RUNS = opts.runs ?? doc.nova?.optimizer?.optimizeRuns ?? true;
@@ -3328,7 +3328,7 @@ function designOnce(
     // PR 4 (contract rev 2164–2165, point 4): a manual line enters as the running lines, as the engine sews it: its nodes
     // the needle points, open (the engine does not close it), the handles not looked at; turned when sewn backward.
     // A plain running line curved or straight (contract rev 2164–2165, point 2: PR 2)
-    const lines = RUNS ? mine.filter((o) => (isManualLine(o) || (isSplitLine(o) ? plainLine(o) : routeRun(o) && o.paths.length === 1 && o.paths[0].nodes.length >= 2)) && !o.locked && !o.group && !o.text && !links.has(o.id) && !underlays.has(o.id) && !overOther(asLine(o))) : [];
+    const lines = RUNS ? mine.filter((o) => (isManualLine(o) || (isSplitLine(o) ? plainLine(o) : routeRun(o) && o.paths.length === 1 && o.paths[0].nodes.length >= 2)) && !o.locked && (!o.group || drawnLines(doc).has(o.id)) && !o.text && !links.has(o.id) && !underlays.has(o.id) && !overOther(asLine(o))) : [];
     // rev 2166–2168 (module 0's PR B): a layered 3D piece enters the route whole, from one of its heads (not locked, no S or
     // E of the user's: the engine sews those as the user set them; not a link nor m's underlay). Whatever the option for
     // the running lines: it is no running line
@@ -3485,7 +3485,7 @@ function designOnce(
     // rev 2222 (strada P): the over along the satin under it taken out (nelVerso.ts), the rest as over allowed
     const score = (d: StitchDocument) => {
       planned++;
-      const pl = timed("plan", () => opts.planOf!(d)), m = timed("measure", () => measurePlan(d.objects, pl, { overMax: OV, sewThrough: opts.sewThrough, bySeg: !!opts.along }));
+      const pl = timed("plan", () => opts.planOf!(d)), m = timed("measure", () => measurePlan(d.objects, pl, { overMax: OV, sewThrough: opts.sewThrough, bySeg: !!opts.along, drawn: drawnLines(doc) }));
       if (!opts.along && !opts.parts) return candidateScore(m);
       const n = netSide(m), o = opts.along ? overAlong(d.objects, pl, m, n, opts.along) : { overAlong: 0, other: n.overOk };
       // rev 2224: the spare trims (between parts of the group) not counted

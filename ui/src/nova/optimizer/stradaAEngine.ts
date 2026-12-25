@@ -8,7 +8,7 @@ import { optimizeDesignA, PROGRESS_SPAN, type DesignA, type ObjectTrims, type St
 import { buried, buriedByColour, measurePlan, unsewn } from "./planMeasure";
 import { netSide, neverWorse, type NetVerdict } from "./maiPeggio";
 import { contradiction, inOrder } from "./vincoli";
-import { machineOf, overMaxOf } from "./doc";
+import { drawnLines, machineOf, overMaxOf } from "./doc";
 import { withRecordA } from "./deoptimize";
 import { techReportOf } from "./techReportOf";
 import { fromRecipe, withGroupRecords } from "./ricetta";
@@ -79,9 +79,9 @@ export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; p
   const pb = planWith(eng, data.doc), pa = planWith(eng, a.doc);
   const ps = src === data.doc ? pb : planWith(eng, src);
   // the net judges with the design's own limit (thresholds.overMax), the one the route was made with (rev 1987, 1989)
-  const limits = { overMax: data.params?.over ?? overMaxOf(data.doc), sewThrough: data.params?.sewThrough ?? machineOf(data.doc).sewThrough };
+  const limits = { overMax: data.params?.over ?? overMaxOf(data.doc), sewThrough: data.params?.sewThrough ?? machineOf(data.doc).sewThrough, drawn: drawnLines(data.doc) };
   const before = netSide(measurePlan(data.doc.objects, pb, limits)), routed = netSide(measurePlan(a.doc.objects, pa, limits));
-  const lost = unsewn({ objects: src.objects, plan: ps }, { objects: a.doc.objects, plan: pa });
+  const lost = unsewn({ objects: src.objects, plan: ps }, { objects: a.doc.objects, plan: pa }, undefined, limits.drawn);
   // Contract rev 2186: a column buried under a fill of its thread drawn before it and sewn after it is a red too.
   const under = buried(src.objects, { objects: a.doc.objects, plan: pa });
   // board B82: and an object sewn under another colour that was drawn under it

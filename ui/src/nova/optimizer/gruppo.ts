@@ -17,7 +17,7 @@ import { FLAG, type DesignObject, type StitchDocument, type Vec2 } from "../../t
 import { optimizeDesignA, routeTrims, CANDIDATES_BASE, ROUNDS_BASE, TRIES_BASE } from "./stradaA";
 import { measurePlan } from "./planMeasure";
 import { netSide, neverWorse, type NetSide } from "./maiPeggio";
-import { machineOf, overMaxOf } from "./doc";
+import { drawnLines, machineOf, overMaxOf } from "./doc";
 import { passageStitch, rails } from "./postman";
 import { engineCalls, planWith, type StradaAEngine } from "./stradaAEngine";
 import { ZERO_TOL } from "./pezziInteri";
@@ -176,7 +176,7 @@ export function groupMeasure(doc: StitchDocument, objects: DesignObject[], eng: 
 
 function measured(doc: StitchDocument, objs: DesignObject[], eng: StradaAEngine, p: Pick<GroupRouteParams, "overMax" | "along">) {
   const rule = p.along === undefined ? ALONG : p.along;
-  const limits = { overMax: p.overMax ?? overMaxOf(doc), sewThrough: machineOf(doc).sewThrough, bySeg: true };
+  const limits = { overMax: p.overMax ?? overMaxOf(doc), sewThrough: machineOf(doc).sewThrough, bySeg: true, drawn: drawnLines(doc) };
   const plan = planWith(eng, { ...doc, objects: objs }), m = measurePlan(objs, plan, limits), n = netSide(m);
   const measure: GroupMeasure = { ...n, ...(rule ? overAlong(objs, plan, m, n, rule) : { overAlong: 0, overAlongPieces: 0, other: n.piecesLen + n.overOk + (n.pieces ? 1 : 0), across: [] }) };
   return { plan, m, measure };
