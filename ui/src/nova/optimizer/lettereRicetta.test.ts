@@ -4,6 +4,7 @@
 // - lr.2 without a recipe nothing says so, and the net compares with the design drawn, as before;
 // - lr.3 no object it writes keeps nova.letterPiece (visits, passages, a letter that could not be told);
 // - lr.4 «De-ottimizza» gives back the lettering with its recipe;
+// - lr.6 the group's route («fratello minore») on a recipe's pieces: its passages are no pieces, its columns still are;
 // - lr.5 the route no better than the letters without the recipe: those stay, and the message says it.
 
 import { check, done } from "../core/testkit";
@@ -17,6 +18,7 @@ import { forgetMeasures, measuredPass } from "../font-creator/recipe/measured";
 import { withoutRecipe } from "../font-creator/recipe/without";
 import type { RouteStep } from "../font-creator/recipe/types";
 import { deoptimizeDesign } from "./deoptimize";
+import { groupRoute } from "./gruppo";
 import { optimizerEngine } from "./optimizerEngine";
 import { planWith, stradaAAnswer } from "./stradaAEngine";
 import { stradaAText, type StradaAReport } from "./stradaAClient";
@@ -83,6 +85,11 @@ const text = (x: unknown) => JSON.stringify(x, round);
     const d = await lay(true, "I"), a = go(d);
     check(written(d) > 0 && !a.report.verdict.by && text(a.doc.objects) === text(withoutRecipe(d).objects), `lr.5 one post: the letter without its recipe stays (${text(a.report.verdict)})`);
     check(stradaAText(a.report).includes("recipe"), `lr.5 the message says it: ${stradaAText(a.report)}`);
+  }
+  {
+    const d = await lay(true, "H"), ids = d.objects.filter((o) => o.stitch.type === "satin").map((o) => o.id);
+    const r = groupRoute(d, ids, eng), made = (r?.objects ?? []).filter((o) => /-rp\d+$/.test(o.id));
+    check(made.length > 0 && made.every((o) => !o.nova?.letterPiece) && r!.objects.some((o) => o.nova?.letterPiece), `lr.6 ${made.length} passages, ${made.filter((o) => o.nova?.letterPiece).length} with the recipe's mark`);
   }
   done("lettereRicetta");
 })();

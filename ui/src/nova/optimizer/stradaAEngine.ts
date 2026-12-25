@@ -8,7 +8,7 @@ import { optimizeDesignA, PROGRESS_SPAN, type DesignA, type ObjectTrims, type St
 import { buried, buriedByColour, measurePlan, unsewn } from "./planMeasure";
 import { netSide, neverWorse, type NetVerdict } from "./maiPeggio";
 import { contradiction, inOrder } from "./vincoli";
-import { machineOf, overMaxOf } from "./doc";
+import { machineOf, noLetterPiece, overMaxOf } from "./doc";
 import { withRecordA } from "./deoptimize";
 import { techReportOf } from "./techReportOf";
 import { fromRecipe, withGroupRecords } from "./ricetta";
@@ -63,14 +63,7 @@ export function optimizeDesignAWith(eng: StradaAEngine, doc: StitchDocument, p: 
 /** The objects without what a font's recipe wrote on them (nova.letterPiece): sewn again by the route, it no longer holds
  *  (a letter that could not be told goes in with it; the route's visits and passages are copies of its pieces). */
 export const withoutLetterPieces = (doc: StitchDocument): StitchDocument =>
-  doc.objects.some((o) => o.nova?.letterPiece)
-    ? { ...doc, objects: doc.objects.map((o) => {
-        if (!o.nova?.letterPiece) return o;
-        const { nova, ...rest } = o, { letterPiece: _, ...kept } = nova;
-        void _;
-        return Object.keys(kept).length ? { ...rest, nova: kept } : rest;
-      }) }
-    : doc;
+  doc.objects.some((o) => o.nova?.letterPiece) ? { ...doc, objects: doc.objects.map(noLetterPiece) } : doc;
 
 /** What r's worker answers to { doc, params }: strada A's design and the report, with before and after on the engine's
  *  plan measured with b's metro, and the verdict of «mai peggio di oggi» (rev 1970, maiPeggio.ts): `keep` says which
