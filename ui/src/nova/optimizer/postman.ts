@@ -17,7 +17,7 @@
 //   engine can plan it today and module b's measure can compare the model with a real plan.
 
 import type { DesignObject, StitchDocument, SubPath, Vec2 } from "../../types";
-import { defaultStitch } from "../../lib/geometry";
+import { defaultStitch, railsBesideAShortRung } from "../../lib/geometry";
 import { FLAT, flattenSubPath } from "./outline";
 import { append, maxOf, minOf } from "./lists";
 // r's texts as `text` (here `t` is a local name in places, which would hide the import)
@@ -93,6 +93,8 @@ function railPick(P: Vec2[][]): Vec2[][] {
   const c = P.map(
     (a, i) => P.filter((b, k) => k !== i && crosses(a, b)).length,
   );
+  const beside = railsBesideAShortRung(P, c); // as the engine (module 0, B136)
+  if (beside) return beside.map((i) => P[i]);
   const L = P.map(plen);
   const ok = P.map((_, i) => i).filter(
     (i) => L[i] > (0.1 * 25.4) / 96 && (n === 3 ? c[i] === 1 : c[i] > 2),
@@ -863,6 +865,9 @@ export function emulate(
   });
 }
 
+/** A running or triple line sewn on its own path: no ripple, stem, motif or zig-zag. */
+export const plainLine = (o: DesignObject): boolean => { const st = o.stitch as { ripple?: unknown; stem?: unknown; motif?: unknown; zigzag?: unknown }; return !st.ripple && !st.stem && !st.motif && !st.zigzag; };
+
 /** Plain straight stitch: one pass, one length, nothing sewn back, aside or cut (rev 2081: the passages take its length). */
 export function isPlainRunning(o: DesignObject): boolean {
   if (o.stitch.type !== "running") return false;
@@ -979,18 +984,22 @@ function objectsOf<T extends DesignObject>(
       let nodes = path.nodes;
       // PR 4: a manual line: its nodes, turned when it is sewn from its last; no S and E (the engine sews it node by node)
       const manual = (o.stitch.type as string) === "manual";
+      const back0 = d(nodes[nodes.length - 1].p as Vec2, s.start) < d(nodes[0].p as Vec2, s.start);
       if (manual) {
-        if (d(nodes[nodes.length - 1].p as Vec2, s.start) < d(nodes[0].p as Vec2, s.start)) nodes = turned(nodes);
+        if (back0) nodes = turned(nodes);
       } else if (path.closed) {
         let at = 0;
         nodes.forEach((n, j) => { if (d(n.p as Vec2, s.start) < d(nodes[at].p as Vec2, s.start)) at = j; });
         nodes = [...nodes.slice(at), ...nodes.slice(0, at)];
-      } else if (d(nodes[nodes.length - 1].p as Vec2, s.start) < d(nodes[0].p as Vec2, s.start)) {
+      } else if (back0 && plainLine(o)) {
         nodes = turned(nodes);
       }
       // rev 2078: the user's S and E of a line in the route give way to where the route sews it from and to: given to
       // the engine, which else starts a closed line where it is nearest to the needle (after a colour change or a trim)
-      const S0 = nodes[0].p as Vec2, E0 = (path.closed ? nodes[0].p : nodes[nodes.length - 1].p) as Vec2;
+      // rev 2440: a line with a motif or a stem keeps its nodes: turned here its motif would go to the other
+      // side; the engine turns it from its S, the motif where it is (rev 2305)
+      const F0 = nodes[0].p as Vec2, L0 = nodes[nodes.length - 1].p as Vec2, back = back0 && !path.closed && !plainLine(o);
+      const S0 = back ? L0 : F0, E0 = path.closed || back ? F0 : L0;
       out.push(manual ? { ...o, paths: [{ ...path, nodes }, ...o.paths.slice(1)], link: "join" } : { ...o, paths: [{ ...path, nodes }, ...o.paths.slice(1)], start: S0, end: E0, link: "join" });
       if (cut) {
         const k = out.length - 1;

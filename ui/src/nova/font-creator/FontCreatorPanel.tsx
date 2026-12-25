@@ -17,7 +17,8 @@ import { CHARS } from "./charset";
 import { cellFrame } from "./cell";
 import { BASE_GUIDES, FIXED_GUIDES, GUIDE_IDS, guideLabel, guideText as guideTextOf, guideValue, resetGuide, setCapHeight, setGuide, type GuideId } from "./guides";
 import { PX, r3 } from "./glyphs";
-import { glyphOf, newFont, type FontProject, type GlyphStatus } from "./model";
+import { glyphOf, LETTER_SIDES, newFont, type FontProject, type GlyphEntry, type GlyphStatus } from "./model";
+import { pointSet } from "./recipe/hand";
 import { kerningRows } from "../../lib/letteringTools";
 import { SPACING_SAMPLE, TRY_SAMPLE, pairDistance, pairsOf, setLines, setPairDistance, shapesOf } from "./spacing";
 import { inkBounds } from "./glyphs";
@@ -29,9 +30,10 @@ import { openHelp } from "./help";
 import { presetHoops } from "../hoops/hoops";
 import { fontIssues, scaleLimits, type FontIssue } from "./checks";
 import { assignOutline, goToIssue, loadFontChars, loadOutlines, OUTLINE_EXTENSIONS, type PendingFont } from "./session";
-import { changeFont, closeCell, copyAs, enterFontCreator, exportZip, goTappa, session, openCell, openFolder, openFromFolder, openSaved, refreshCell, saveCurrent, savedFonts, setStatus, startFont, useSession } from "./session";
+import { changeFont, closeCell, copyAs, enterFontCreator, exportNsd, exportZip, goTappa, session, openCell, openFolder, openFromFolder, openSaved, refreshCell, saveCurrent, savedFonts, setFreeEnds, setStatus, startFont, useSession } from "./session";
 
 const BOX: CSSProperties = { padding: 12, boxSizing: "border-box" };
+const FRAME: CSSProperties = { margin: "8px 0", padding: 8, border: "1px solid var(--border)", borderRadius: "var(--r-sm, 4px)" };
 const BAR: CSSProperties = { display: "flex", gap: 4, flexWrap: "wrap", alignItems: "center" };
 
 /** «Carica contorni»: the files, «non sono l'autore», a TTF's characters to tick, the groups to assign. */
@@ -608,6 +610,7 @@ function OpenCell({ f, ch, variant }: { f: FontProject; ch: string; variant: "lt
           </button>
         ))}
       </div>
+      {variant === "ltr" && g.objects.length > 0 && <Ends g={g} ch={ch} />}
       <CellTools f={f} ch={ch} variant={variant} />
       <div style={{ ...BAR, marginTop: 6 }}>
         <button className="btn sm" onClick={() => closeCell()}>
@@ -618,30 +621,141 @@ function OpenCell({ f, ch, variant }: { f: FontProject; ch: string; variant: "lt
   );
 }
 
+/** Who chooses where the letter starts and ends: the point set on it, or the program (B55, B65). */
+function Ends({ g, ch }: { g: GlyphEntry; ch: string }) {
+  return (
+    <div data-nova-anchor="k.ends">
+      {LETTER_SIDES.map((side) => {
+        const set = pointSet(g.objects, side) !== null;
+        const mine = set && !g.free?.includes(side);
+        return (
+          <div key={side} style={{ marginTop: 6 }}>
+            <p>
+              <b>{t(`k.ends.${side}`)}</b>
+            </p>
+            <div className="seg" role="group" aria-label={t(`k.ends.${side}`)}>
+              <button className={mine ? "on" : ""} disabled={!set} title={set ? undefined : t("k.ends.noPoint")} onClick={() => setFreeEnds([side], false, [ch])}>
+                {t(`k.ends.${side}.mine`)}
+              </button>
+              <button className={mine ? "" : "on"} onClick={() => set && setFreeEnds([side], true, [ch])}>
+                {t(`k.ends.${side}.auto`)}
+              </button>
+            </div>
+          </div>
+        );
+      })}
+      <p className="hint">{t("k.ends.what")}</p>
+    </div>
+  );
+}
+
 /** Step 5 «Controlla e salva». */
 function SaveStep({ f, busy, checked, setChecked }: { f: FontProject; busy: boolean; checked: FontIssue[] | null; setChecked: (x: FontIssue[] | null) => void }) {
   return (
     <div>
+      <Outcome f={f} />
       <div style={BAR}>
         <button className="btn sm" onClick={() => setChecked(fontIssues(f))} data-nova-anchor="k.check">
           {t("k.check.run")}
         </button>
       </div>
       {checked && <Checks issues={checked} onClose={() => setChecked(null)} />}
-      <div style={{ ...BAR, marginTop: 8 }}>
+      <Part title={t("k.part.work")} what={t("k.part.work.what")}>
         <button className="btn sm primary" disabled={busy} onClick={() => void saveCurrent()} data-nova-anchor="k.save">
           {t("k.save")}
-        </button>
-        <button className="btn sm" disabled={busy} onClick={() => void exportZip()}>
-          {t("k.zip")}
-        </button>
-        <button className="btn sm ghost" title={t("k.rtl.hint")} onClick={() => (!f.rtl || confirm(t("k.rtl.again"))) && createRtl()} data-nova-anchor="k.rtl">
-          {t("k.rtl.create")}
         </button>
         <button className="btn sm ghost" onClick={() => void openFolder()}>
           {t("k.folder")}
         </button>
+      </Part>
+      <AllEnds f={f} />
+      <Part title={t("k.part.nsd")} what={t(handPoints(f).some(Boolean) ? "k.part.nsd.what" : "k.part.nsd.whatAuto")}>
+        <button className="btn sm" disabled={busy} onClick={() => void exportNsd()} data-nova-anchor="k.nsd">
+          {t("k.nsd")}
+        </button>
+      </Part>
+      <Part title={t("k.part.zip")} what={t("k.part.zip.what")}>
+        <button className="btn sm" disabled={busy} onClick={() => void exportZip()} data-nova-anchor="k.zip">
+          {t("k.zip")}
+        </button>
+      </Part>
+      <div style={{ ...BAR, marginTop: 8 }}>
+        <button className="btn sm ghost" title={t("k.rtl.hint")} onClick={() => (!f.rtl || confirm(t("k.rtl.again"))) && createRtl()} data-nova-anchor="k.rtl">
+          {t("k.rtl.create")}
+        </button>
       </div>
+    </div>
+  );
+}
+
+/** The points set on the letters: which of them stay. */
+const handPoints = (f: FontProject) => Object.values(f.glyphs).flatMap((g) => LETTER_SIDES.filter((side) => pointSet(g.objects, side)).map((side) => !g.free?.includes(side)));
+
+/** Who chooses the starts and ends of all the letters, before sharing: a font already made has a point on nearly each. */
+function AllEnds({ f }: { f: FontProject }) {
+  const set = handPoints(f);
+  if (!set.length) return null;
+  const mine = set.filter(Boolean).length;
+  return (
+    <div style={FRAME} data-nova-anchor="k.allEnds">
+      <p>
+        <b>{t("k.allEnds")}</b>
+      </p>
+      <div className="seg" role="group" aria-label={t("k.allEnds")}>
+        <button className={mine === set.length ? "on" : ""} onClick={() => setFreeEnds(LETTER_SIDES, false)}>
+          {t("k.allEnds.mine")}
+        </button>
+        <button className={mine ? "" : "on"} onClick={() => setFreeEnds(LETTER_SIDES, true)}>
+          {t("k.allEnds.auto")}
+        </button>
+      </div>
+      <p className="hint">{mine ? t("k.allEnds.some", { n: mine }) : t("k.allEnds.none")}</p>
+    </div>
+  );
+}
+
+/** A framed part of the last step: its title, its buttons, what it is for. */
+function Part({ title, what, children }: { title: string; what?: string; children: ReactNode }) {
+  return (
+    <div style={FRAME}>
+      <p>
+        <b>{title}</b>
+      </p>
+      <div style={BAR}>{children}</div>
+      {what && <p className="hint">{what}</p>}
+    </div>
+  );
+}
+
+/** What the last export made: the letters with their way, and the ones to look at (a click opens the letter). */
+function Outcome({ f }: { f: FontProject }) {
+  const { exported: x } = useSession();
+  if (!x || x.font !== f) return null;
+  const look = (["cut", "lost", "none"] as const).filter((k) => x[k].length);
+  return (
+    <div style={FRAME} role="status" data-nova-anchor="k.exported">
+      <p>
+        <b>{t("k.exported.title")}</b>
+      </p>
+      <p>{t("k.exported.letters", { n: x.letters })}</p>
+      {(x.fine.length > 0 || x.apart.length > 0) && (
+        <p className="hint" style={{ whiteSpace: "pre-line" }}>
+          {[x.fine.length && t("k.exported.fine", { chars: x.fine.join(" ") }), x.apart.length && t("k.exported.apart", { chars: x.apart.join(" ") })].filter(Boolean).join("\n")}
+        </p>
+      )}
+      {look.map((k) => (
+        <div key={k}>
+          <p className="hint">{t(`k.exported.${k}`)}</p>
+          <div style={BAR}>
+            {x[k].map((ch) => (
+              <button key={ch} className="btn sm" onClick={() => (goTappa("letters"), openCell(ch))}>
+                {ch}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+      {(x.cut.length > 0 || x.none.length > 0) && <p className="hint">{t("k.exported.normal")}</p>}
     </div>
   );
 }

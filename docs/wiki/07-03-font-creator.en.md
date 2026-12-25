@@ -15,7 +15,7 @@ The work is split into five steps, plus a starting one:
 | **2 Outlines** | Optional: load the outlines of the letters to trace |
 | **3 Letters** | Punch the letters, one cell at a time |
 | **4 Spacing and test** | Optional: the space between letters, a sample text, the test sheet to sew |
-| **5 Check and save** | The font's checks, saving, the zip, the right-to-left version |
+| **5 Check and save** | The font's checks, saving, the files to share, the right-to-left version |
 
 The font is saved in the program installed on the computer: the version that runs in the browser has no fonts folder.
 
@@ -161,6 +161,7 @@ In the box of the open letter:
 - **Apply to all**: the settings of the open letter (density, compensation, underlay, minimum stitch length: you tick which) go to the other letters, per stitch type. It is above all for the underlay: if one letter has an underlay different from the others, the sewn text is not even. What you retouched by hand on a letter stays as it is, and the program says which letters it left.
 - **Compose accent**, in the accented letters: it copies the base letter (for «è», the «e») and adds the sign as an object of its own, a short slanted satin column, which you move by hand where it belongs. The base letter must be done first.
 - **Trim between pieces**: the program puts no trims in letters. If a letter is made of separate pieces (the «i» with its dot), it says so and offers a trim after each piece but the last.
+- **Start of the letter** and **End of the letter**: a point set on the letter counts as **Set by me** and stays. With **Automatic** the program picks the point nearest to the letters beside, without leaving thread in sight. It counts for the files to share.
 - **Version**, if the font has the right-to-left version (step 5): it switches between the two versions of the same letter.
 
 **Close the letter**, at the bottom of the box, closes it: what you did stays in the font and the canvas is empty again. Your design stays aside until **Exit**.
@@ -218,7 +219,20 @@ The files are those of Ink/Stitch's fonts, so the font can be used there too: `f
 
 The saved font is in the **Fonts** window of lettering at once. If you save it again, the next lettering uses the new version.
 
-**Export as zip** puts the same files in an archive, to give the font to someone else.
+### Sharing
+
+The saved font is your work: it is for you, to go on. To give it to someone else there are two files.
+
+- **Export .nsd font**: one file, for people who use NOVAstitch Designer. Each letter carries its path, already computed: lettering sews that one, with your starts and ends. **Optimize** computes everything again, the starts and ends set by hand too. Save the font first: the file is made from the saved font.
+- **Export zip for Inkscape**: the font's folder for Ink/Stitch, with the paths already inside the letters. There is no way back from here to the clean letters.
+
+In a font already made nearly every letter has a start point and an end point, and the program respects them. **Start and end of the letters**, in the same step, is for the whole font: if you did not choose those points, set **Automatic**, so the program has more ways to hide the thread. Your points are not lost: **Set by me** puts them back.
+
+The first time the program computes the path of every letter, and it can take from a few minutes to more than half an hour, depending on how many letters the font has: a window shows how much is left. **Stop** stops everything and writes no file, but the letters already computed are kept: next time it goes on from there. After that only the changed letters are computed.
+
+At the end the panel says how many letters have their path and which ones are worth a look: a click opens the letter. The file is complete anyway, and those letters sew the normal way.
+
+To install a `.nsd` font open it, or drop it on the window: the program shows what it holds and asks before installing it. If there is a font with the same name already you can choose **Replace**, **Keep both** or **Cancel**. The lettering already in your designs does not change by itself. The fonts you made in the **FONT** folder are never touched.
 
 ### The right-to-left version
 

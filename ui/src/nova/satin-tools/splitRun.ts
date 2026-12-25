@@ -64,12 +64,12 @@ export function setSplitTransport(tr: SplitTransport): () => void {
   };
 }
 
-/** The shapes being split: their object and the design at Enter. */
-const running = new Map<string, { shape: DesignObject; before: StitchDocument; params: SplitParams }>();
+/** The shapes being split: their object and the design at Enter (B64: a group being made again, by its shape's id). */
+const running = new Map<string, { shape: DesignObject; before: StitchDocument; params: SplitParams; edit: boolean }>();
 /** Whether the shape is being split. */
 export const splitBusy = (id: string | null | undefined): boolean => !!id && running.has(id);
 /** The shapes being split, as they were at Enter, with their lines (the tool draws them frozen). */
-export const busySplits = (): { shape: DesignObject; params: SplitParams }[] => [...running.values()];
+export const busySplits = (): { shape: DesignObject; params: SplitParams; edit: boolean }[] => [...running.values()];
 
 /** A field the plan sets may have changed meanwhile only to the value the plan gives it (e.g. a split before this one
  *  set nova.schemaVersion). */
@@ -165,6 +165,17 @@ export interface SplitHooks {
   select: (ids: string[]) => void;
   /** The design unchanged since Enter: the group made, with the plan (start, end, T's offered), for the preview. */
   fresh?: (doc: StitchDocument, g: SplitGroup, info: Omit<SplitPlan, "doc">) => void;
+  /** B64: a group made again, after its step (the tool's warning of the links uncovered). */
+  after?: () => void;
+}
+
+/** B64: m.split.edit's params, with the plan made in the worker. */
+export interface PlannedEdit {
+  group: string;
+  cuts: SplitParams["cuts"];
+  rungs: SplitParams["directions"];
+  laps?: SplitParams["laps"];
+  planned?: PlannedSplit["planned"];
 }
 
 /** The params of m.split.apply when the plan is already made (in the worker): the patch and the design at Enter. */
@@ -175,34 +186,44 @@ export interface PlannedSplit {
 /**
  * Enter: the plan of `params` in the worker. `back` gives the tool its lines again when nothing is applied; `select`
  * selects what the split made. False: the shape is already being split (nothing started, a message).
+ * B64: with `edit`, a made group's new lines (m.split.edit): `params.id` is its shape's, the plan its making again.
  */
-export function startSplit(params: SplitParams, mode: NovaMode, hooks: SplitHooks): boolean {
+export function startSplit(params: SplitParams, mode: NovaMode, hooks: SplitHooks, edit?: { group: string }): boolean {
   const { back, select } = hooks;
   const toast = (key: string, vars?: Record<string, string>, kind: "info" | "error" = "error") => useStore.getState().toast(t(key, vars), kind);
+  /** The message's key: the group's own where it is a change of its lines. */
+  const say = (key: string) => (edit ? key.replace("m.split.", "m.split.edit.") : key);
   if (running.has(params.id)) {
-    toast("m.split.stillWorking", undefined, "info");
+    toast(say("m.split.stillWorking"), undefined, "info");
     return false;
   }
   const before = useStore.getState().doc;
-  const shape = before.objects.find((o) => o.id === params.id);
+  const recordIn = (d: StitchDocument) => (edit ? d.nova?.splitGroups?.find((g) => g.id === edit.group) : undefined);
+  const record = recordIn(before);
+  if (edit && !record) return false;
+  const shape = record ? record.source : before.objects.find((o) => o.id === params.id);
   if (!shape) return false;
-  running.set(params.id, { shape, before, params });
-  const end = beginWork(() => t("m.split.notInFile", { name: objectName(shape, before.objects) }));
+  /** What the plan replaces: the shape, or the group's record (a change of the group gives another). */
+  const what = (d: StitchDocument): unknown => (edit ? recordIn(d) : d.objects.find((o) => o.id === params.id));
+  const was = what(before);
+  running.set(params.id, { shape, before, params, edit: !!edit });
+  const end = beginWork(() => t(say("m.split.notInFile"), { name: objectName(shape, before.objects) }));
   const finish = (a: SplitAnswer | Error) => {
     running.delete(params.id);
     end();
     // B40: the parts the worker worked out, in this thread's memory first: the edit passes and the preview that follow
     // the split find them, as after today's Enter (otherwise they would work them out again here, the program stopped)
     if (!(a instanceof Error) && a.memory && transport !== inline) addSplitMemory(a.memory);
-    const s = useStore.getState(), now = s.doc.objects.find((o) => o.id === params.id);
+    const s = useStore.getState(), now = what(s.doc);
     if (a instanceof Error) {
-      toast("m.split.failed", { reason: a.message });
-      if (now === shape) back();
+      toast(say("m.split.failed"), { reason: a.message });
+      if (now === was || edit) back();
       return;
     }
-    if (now !== shape) {
-      toast("m.split.changed");
-      if (now) back();
+    // a group's plan with nothing to make: the group was changed by hand meanwhile
+    if (now !== was || (edit && a.kind === "nothing")) {
+      toast(say("m.split.changed"));
+      if (now || edit) back();
       return;
     }
     if (a.kind === "nothing") return toast("m.split.nothing");
@@ -213,12 +234,14 @@ export function startSplit(params: SplitParams, mode: NovaMode, hooks: SplitHook
     }
     const prev = s.doc;
     const ids = new Set(prev.objects.map((o) => o.id));
-    const wasSelected = s.selection.length === 1 && s.selection[0] === params.id;
+    const mine = new Set(record ? [...record.pieceIds, ...record.linkIds, ...(record.contourUnderlayIds ?? [])] : []);
+    const wasSelected = edit ? s.selection.length > 0 && s.selection.every((id) => mine.has(id)) : s.selection.length === 1 && s.selection[0] === params.id;
     // the design as at Enter: what follows (the edit pass, the preview) takes the plan's start, end and T's
     const fresh = prev === before && !!a.info.record;
     madeNow = fresh ? a.info.record! : null;
     try {
-      runCommand<SplitParams & PlannedSplit>("m.split.apply", { ...params, planned: { before, patch: a.patch } });
+      if (edit) runCommand<PlannedEdit>("m.split.edit", { group: edit.group, cuts: params.cuts, rungs: params.directions, ...(params.laps ? { laps: params.laps } : {}), planned: { before, patch: a.patch } });
+      else runCommand<SplitParams & PlannedSplit>("m.split.apply", { ...params, planned: { before, patch: a.patch } });
     } finally {
       madeNow = null;
     }
@@ -233,11 +256,13 @@ export function startSplit(params: SplitParams, mode: NovaMode, hooks: SplitHook
     const g = fresh ? after.doc.nova?.splitGroups?.find((x) => x.id === a.info.record) : undefined;
     if (g) hooks.fresh?.(after.doc, g, a.info);
     if (added.length && (wasSelected || !after.selection.length)) select(added);
-    for (const w of splitWarnings({ ...a.info, doc: after.doc } as SplitPlan, mode)) toast(w, undefined, "info");
+    // a change of a group's lines warns as before (the links uncovered), not as Enter
+    if (edit) hooks.after?.();
+    else for (const w of splitWarnings({ ...a.info, doc: after.doc } as SplitPlan, mode)) toast(w, undefined, "info");
   };
   let out: SplitAnswer | Promise<SplitAnswer>;
   try {
-    out = transport({ doc: before, params, ctx: splitContext(before) });
+    out = transport({ doc: before, params, ctx: splitContext(before), ...(edit ? { edit } : {}) });
   } catch (e) {
     finish(e instanceof Error ? e : new Error(String(e)));
     return true;
