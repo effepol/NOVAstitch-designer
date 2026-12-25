@@ -2,6 +2,7 @@
 // A command is a pure function of the document; it runs only through
 // runCommand, which calls store.commit once: one command = one undo step.
 
+import { finishFirst, unfinished } from "./pendingWork";
 import { useStore } from "../../store";
 import type { StitchDocument } from "../../types";
 import { emit } from "./events";
@@ -85,6 +86,8 @@ export function runCommand<P>(id: string, params: P): void {
 export async function runCommandAsync<P, R = unknown>(id: string, params: P, opts?: { source?: CommandSource }): Promise<R | undefined> {
   const cmd = commands.get(id) as Command<P, R> | undefined;
   if (!cmd) throw new Error(`Unknown command "${id}"`);
+  // NOVAstitch (module q, data, Architect, B69): a lettering being edited is finished first
+  if (unfinished() && !(await finishFirst())) return undefined;
   // NOVAstitch (rev 2038): the caller's source reaches prepare; none = the menu (prepare gets no ctx)
   const ctx: CommandContext | undefined = opts?.source ? { source: opts.source } : undefined;
   const prepared = cmd.prepare ? await (ctx ? cmd.prepare(useStore.getState().doc, params, ctx) : cmd.prepare(useStore.getState().doc, params)) : undefined;

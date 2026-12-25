@@ -4,10 +4,13 @@
 // (lib/textOps.ts) and goes into the design; the shapes stay until the engine has its stitches.
 // Whoever needs the design as written (undo, save, export, Ottimizza, closing) calls finishWriting() first.
 
+import { useSyncExternalStore } from "react";
+import { useStore } from "../../store";
 import type { DesignObject } from "../../types";
 import type { TextSpec } from "../../lib/text";
 import { loadFont } from "../../lib/fonts";
 import { layoutText } from "../../lib/textLayout";
+import { safeSetItem } from "../../lib/storage";
 
 /** No edit for this long: the stitches are computed (ms; decision, B69). */
 export const WRITE_PAUSE = 400;
@@ -73,4 +76,32 @@ export function stitchesReady(): void {
   let any = false;
   for (const [g, d] of drafts) if (d.settled) any = drafts.delete(g) || any;
   if (any) changed();
+}
+
+/** The text field is empty: the lettering is not shown. */
+export function blankDraft(group: string, spec: TextSpec): void {
+  drafts.set(group, { group, spec, shapes: [], settled: false });
+  changed();
+}
+
+/** The autosave's part: the edits not in the design yet. */
+export const WRITING_KEY = "filum.autosave.writing";
+export function writeWriting(): void {
+  const left = shown.filter((d) => !d.settled && d.shapes?.length !== 0).map(({ group, spec }) => ({ group, spec: { ...spec, role: undefined, colorIndex: undefined, letter: undefined } }));
+  if (left.length) safeSetItem(WRITING_KEY, JSON.stringify(left));
+  else localStorage.removeItem(WRITING_KEY);
+}
+export function readWriting(): { group: string; spec: TextSpec }[] {
+  try {
+    const list: unknown = JSON.parse(localStorage.getItem(WRITING_KEY) ?? "[]");
+    return Array.isArray(list) ? list.filter((d) => typeof d?.group === "string" && typeof d.spec?.content === "string" && typeof d.spec.font === "string" && Number.isFinite(d.spec.size)) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** The stitches are being counted: by the engine, or because a lettering is being edited (statistics and colours show it). */
+export function useCounting(): boolean {
+  const drafts = useSyncExternalStore(onDrafts, currentDrafts);
+  return useStore((s) => s.planning) || drafts.length > 0;
 }

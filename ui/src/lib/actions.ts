@@ -15,7 +15,8 @@ import { pendingThreadList, THREAD_LIST_EXT } from "./threadList";
 import { freshCopies } from "./copies";
 import { checkDoc } from "./docCheck";
 import { emit } from "../nova/core/events";
-import { warnPendingWork } from "../nova/core/pendingWork"; // NOVAstitch (module m, B40, rev 2462): Save and Export say what is not in the file yet
+import { finishFirst, unfinished, warnPendingWork } from "../nova/core/pendingWork";
+import { dropWriting } from "./textOps"; // NOVAstitch (module m, B40, rev 2462): Save and Export say what is not in the file yet
 import { projectFormat, takeOtherFiles, type ProjectRead } from "../nova/core/project";
 import { modulesReady } from "../nova/core/modules";
 import { withHoop } from "../nova/core/hoopChoice";
@@ -60,7 +61,17 @@ export function confirmDiscard(): boolean {
   return s.saved || !s.doc.objects.length || confirm(t("filum.messaggi.discard_unsaved_changes"));
 }
 
+/** NOVAstitch (module q, B69): a lettering being edited is finished; if it can't be, it is dropped, and the design counts
+ *  as not saved: the question comes. */
+export async function beforeDiscard(): Promise<void> {
+  if (!unfinished() || (await finishFirst())) return;
+  dropWriting();
+  useStore.getState().set({ saved: false });
+}
+
 export function newDocument() {
+  // NOVAstitch (module q, data, Architect, B69): finished first, so the question on unsaved changes counts it
+  if (unfinished()) return void beforeDiscard().then(newDocument);
   if (!confirmDiscard()) return;
   loadDoc(newDesign(), null);
 }
@@ -199,6 +210,7 @@ export const openBytes = (name: string, path: string | null, bytes: Uint8Array) 
  */
 async function openAll(files: OpenedFile[], mode: "open" | "import" | "launch") {
   await modulesReady();
+  await beforeDiscard();
   const [f, ...rest] = await takeOtherFiles(files);
   if (!f) return;
   // a restored design with unsaved changes is asked about at launch too
@@ -277,6 +289,7 @@ export async function openDroppedFiles(files: Iterable<File>) {
 }
 
 export async function saveDocument(saveAs = false): Promise<boolean> {
+  if (unfinished() && !(await finishFirst())) return false; // NOVAstitch (module q, data, Architect, B69): the lettering being edited first
   warnPendingWork(); // NOVAstitch (module m, B40, rev 2462): before the file window, both branches
   const s = useStore.getState();
   const doc = s.doc;
@@ -313,6 +326,7 @@ export async function saveDocument(saveAs = false): Promise<boolean> {
 
 /** Export; `fileName` (without extension) defaults to the document name. */
 export async function exportDesign(format: string, opts: ExportOptions = {}, fileName?: string) {
+  if (unfinished() && !(await finishFirst())) return; // NOVAstitch (module q, data, Architect, B69): the lettering being edited first
   warnPendingWork(); // NOVAstitch (module m, B40, rev 2462)
   const s = useStore.getState();
   try {
@@ -326,6 +340,7 @@ export async function exportDesign(format: string, opts: ExportOptions = {}, fil
 }
 
 export async function optimizeOrder() {
+  if (unfinished() && !(await finishFirst())) return; // NOVAstitch (module q, data, Architect, B69): the lettering being edited first
   const s = useStore.getState();
   if (!s.doc.objects.length) return;
   // NOVAstitch (contract rev 1888): a module's replacement (module r's optimizer) runs instead (nova/core/actionReplacement)

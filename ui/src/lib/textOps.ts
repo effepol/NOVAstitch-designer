@@ -13,7 +13,8 @@ import type { ZipEntry } from "./zip";
 import { engine } from "../engine/client";
 import { safeSetItem } from "./storage";
 // NOVAstitch (module q, data, Architect, B69): while a lettering is edited only its shapes are shown
-import { draftOf, dropDraft, settleDraft, showDraft, stitchesReady, WRITE_LIMIT, WRITE_PAUSE } from "../nova/core/writing";
+import { blankDraft, currentDrafts, onDrafts, readWriting, writeWriting, draftOf, dropDraft, settleDraft, showDraft, stitchesReady, WRITE_LIMIT, WRITE_PAUSE } from "../nova/core/writing";
+import { setFinisher } from "../nova/core/pendingWork";
 
 const LAST_KEY = "filum.textDefaults";
 
@@ -43,6 +44,9 @@ export function selectedTextGroup(): string | null {
 export function textSpec(group: string): TextSpec | null {
   return useStore.getState().doc.objects.find((o) => o.text?.group === group)?.text ?? null;
 }
+
+/** NOVAstitch (module q, B69): a lettering as it is being edited: what the panels and the handles show. */
+export const shownSpec = (group: string): TextSpec | null => draftOf(group)?.spec ?? textSpec(group);
 
 export function selectGroup(group: string) {
   const s = useStore.getState();
@@ -84,15 +88,36 @@ export async function createTextAt(p: Vec2, content = t("filum.pannelli.text"), 
     borderThread: thread,
     ...patch,
   };
+  // NOVAstitch (module q, B69): its shapes at once, and whoever needs the design waits for it
+  const { group } = spec;
+  void showDraft(group, spec);
+  busy.add(group);
+  const made = makeText(spec, content);
+  running.set(group, made.then(() => true, () => false));
+  try {
+    await made;
+    settleDraft(group);
+  } catch (e) {
+    dropDraft(group);
+    throw e;
+  } finally {
+    running.delete(group);
+    busy.delete(group);
+  }
+  return group;
+}
+
+async function makeText(spec: TextSpec, content: string): Promise<void> {
+  const started = epoch;
   let objs = await generateText(await withPalette(spec));
   if (!objs.length && spec.font !== DEFAULT_FONT) {
     // the remembered font has no glyphs for this text (e.g. a Hebrew-only font)
     useStore.getState().toast(t("filum.messaggi.v1_has_no_letters_for", { v1: fontLabel(spec.font), content, v3: fontLabel(DEFAULT_FONT) }));
     objs = await generateText(await withPalette({ ...spec, font: DEFAULT_FONT, palette: undefined }));
   }
+  if (started !== epoch) return;
   useStore.getState().addObjects(objs);
   useStore.getState().select(objs.map((o) => o.id));
-  return spec.group;
 }
 
 /** Is a lettering locked (any of its letters)? Locked letterings are not regenerated. */
@@ -165,6 +190,10 @@ const waiting = new Map<string, Edit>();
 const busy = new Set<string>();
 /** NOVAstitch (module q, B69): the pause of each lettering being edited. */
 const pauses = new Map<string, ReturnType<typeof setTimeout>>();
+/** One more each time the edits are given up: what is still being generated then is thrown away. */
+let epoch = 0;
+/** What is being generated, by lettering. */
+const running = new Map<string, Promise<boolean>>();
 
 /**
  * Regenerate a lettering with a changed spec. `live` updates without adding
@@ -242,8 +271,6 @@ export async function finishWriting(limit = WRITE_LIMIT): Promise<{ ok: true } |
   }
   return { ok: true };
 }
-/** What is being generated, by lettering. */
-const running = new Map<string, Promise<boolean>>();
 
 async function drain(group: string) {
   busy.add(group);
@@ -262,7 +289,10 @@ async function drain(group: string) {
         useStore.getState().toast(t("filum.messaggi.lettering_message", { message: (err as Error).message }), "error");
       }
       if (ok) settleDraft(group);
-      else if (!waiting.has(group)) dropDraft(group);
+      else if (!waiting.has(group)) {
+        dropDraft(group);
+        saveWriting();
+      }
       for (const f of e.done) f(ok);
     }
   } finally {
@@ -303,6 +333,7 @@ async function applyEdit(group: string, edit: Edit): Promise<boolean | "later"> 
 
 async function layoutEdit(group: string, edit: Edit, again: boolean, jumped: () => boolean): Promise<boolean | "rebase" | "later"> {
   const { patch, live, also } = edit;
+  const started = epoch;
   const before = members(useStore.getState().doc.objects, group);
   if (!before.length) {
     // gone while an earlier round generated
@@ -338,6 +369,7 @@ async function layoutEdit(group: string, edit: Edit, again: boolean, jumped: () 
     }
     return "rebase";
   }
+  if (started !== epoch) return false;
   // NOVAstitch (module q, B69): written on meanwhile: this one never enters the design, the next has it all
   const w = waiting.get(group);
   if (w) {
@@ -476,9 +508,63 @@ export async function batchLettering(
   return { files, failed };
 }
 
-// NOVAstitch (module q, B69): the shapes leave when the engine has given the plan of the design with the lettering in it
+/** NOVAstitch (module q, B69): the text field is empty: nothing is shown, and nothing is generated for it. */
+export function emptyWriting(group: string): void {
+  clearTimeout(pauses.get(group));
+  pauses.delete(group);
+  const spec = shownSpec(group);
+  if (spec) blankDraft(group, spec);
+}
+
+/** NOVAstitch (module q, B69): the lettering is left (another selection, Esc, a click elsewhere): it is finished now. */
+export function endWriting(group: string): void {
+  if (waiting.has(group)) start(group);
+  else if (!busy.has(group) && draftOf(group)?.settled === false) dropDraft(group);
+}
+
+setFinisher({ unfinished: () => waiting.size > 0 || busy.size > 0, finish: () => finishWriting() });
+
+// NOVAstitch (module q, B69): the shapes leave when the engine has given the plan of the design with the lettering in it;
+// a lettering no longer selected is finished at once
 useStore.subscribe((s, prev) => {
+  if (s.selection !== prev.selection && waiting.size)
+    for (const g of [...waiting.keys()]) if (pauses.has(g) && s.editingText !== g && !s.doc.objects.some((o) => o.text?.group === g && s.selection.includes(o.id))) start(g);
   if (s.plan === prev.plan && s.planError === prev.planError && s.planning === prev.planning) return;
   // not the plan of a design before this one, that ended late
   if (!s.planning && (s.planError || (s.plan && planObjects.get(s.plan) === s.doc.objects))) stitchesReady();
 });
+
+// NOVAstitch (module q, B71): the edit in progress goes in the autosave, beside the design (never in a file): the window
+// closed in the middle finds it at the next start. Written at every edit; taken away once the design has it (store.ts).
+const saveWriting = () => {
+  if (useStore.getState().prefs.autosave) writeWriting();
+};
+onDrafts(() => {
+  if (currentDrafts().some((d) => !d.settled && d.shapes?.length !== 0)) saveWriting();
+});
+
+/** At the start: the edits the last session did not finish. */
+export async function resumeWriting(): Promise<void> {
+  const left = readWriting().filter((d) => {
+    const now = textSpec(d.group);
+    return now && !textLocked(d.group) && specKey(now) !== specKey({ ...now, ...d.spec });
+  });
+  if (!left.length) return;
+  useStore.getState().checkpoint();
+  await Promise.all(left.map((d) => queueEdit(d.group, d.spec, true, undefined, true)));
+}
+
+/** NOVAstitch (module q, B71): the edits that could not be finished are given up: the design stays as it is. */
+export function dropWriting(): void {
+  for (const [g, e] of [...waiting]) {
+    clearTimeout(pauses.get(g));
+    pauses.delete(g);
+    waiting.delete(g);
+    for (const f of e.done) f(false);
+  }
+  epoch++;
+  busy.clear();
+  running.clear();
+  for (const d of currentDrafts()) dropDraft(d.group);
+  saveWriting();
+}

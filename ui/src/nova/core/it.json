@@ -213,5 +213,6 @@
   "core.export.whiteBackground": "Uno sfondo bianco",
   "core.short.title": "Pezzo più corto del punto minimo",
   "core.short.detail": "«{name}» è lungo {mm} mm, meno del punto minimo della macchina ({min} mm): la macchina lo cuce in un solo buco, e spesso con un rasafilo, un salto e una fermatura tutti per lui. Unisci il pezzo a quello vicino o toglilo; in una scritta può venire dal font: correggilo nel Font Creator.",
+  "core.work.notReady": "La scritta «{text}» non è pronta, e quello che hai chiesto non è stato fatto. Riprova fra poco; se succede ancora, cambia font o annulla l'ultima modifica della scritta.",
   "core.work.closeAnyway": "Chiudere comunque? Nel file resta quello che c'è adesso."
 }

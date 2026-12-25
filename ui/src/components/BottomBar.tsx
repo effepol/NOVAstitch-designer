@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from "react";
+import { currentDrafts, onDrafts } from "../nova/core/writing";
 import { Ellipsis, Focus, Video } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Hoop, Spool, StitchOut } from "../icons/stitch";
@@ -33,6 +35,8 @@ export function BottomBar() {
   usePlayback();
 
   const stats = plan?.stats;
+  // NOVAstitch (module q, data, Architect, B69): a lettering being edited: the counts are of the design before it
+  const writing = useSyncExternalStore(onDrafts, currentDrafts).length > 0;
   // threads in sew order (first use), with how many colour blocks each has
   const usage = threadUsage(doc, plan);
   const seq = colorSequence(doc, plan);
@@ -96,7 +100,7 @@ export function BottomBar() {
           return (
             <button
               key={th.id}
-              title={`${i + 1}. ${threadTitle(th)}${u && u.stitches ? `${t("filum.barre.thread_stats", { stitches: u.stitches.toLocaleString(), metres: u.metres.toFixed(1) })}${n > 1 ? t("filum.barre.sewn_in_n_blocks", { n }) : ""}` : ""}${t("filum.barre.thread_click")}${colorFocus ? t("filum.barre.and_show_only_this_colour") : ""}${t("filum.barre.thread_double_click")}`}
+              title={`${i + 1}. ${threadTitle(th)}${writing ? t("filum.barre.computing") : u && u.stitches ? `${t("filum.barre.thread_stats", { stitches: u.stitches.toLocaleString(), metres: u.metres.toFixed(1) })}${n > 1 ? t("filum.barre.sewn_in_n_blocks", { n }) : ""}` : ""}${t("filum.barre.thread_click")}${colorFocus ? t("filum.barre.and_show_only_this_colour") : ""}${t("filum.barre.thread_double_click")}`}
               className={`${shownActive === th.id ? "active" : ""} ${colorFocus && activeThread !== th.id ? "dim" : ""}`}
               style={{ background: th.color }}
               // NOVAstitch (02/12, i3.6): with a selection, recolour it (one undo); always: the active colour
@@ -143,8 +147,8 @@ export function BottomBar() {
       {registered.filter((b) => shown(b.id)).map((b) => registeredButton(b))}
       <div className="vsep" />
       <span className="stat">
-        {(stats?.stitches ?? 0).toLocaleString()}{t("filum.barre.stitches")}
-        {stats && <span className="bb-more">{t("filum.barre.v1_v2_mm_v3", { v1: stats.width.toFixed(0), v2: stats.height.toFixed(0), v3: fmtTime(stats.seconds) })}</span>}
+        {writing ? t("filum.barre.generating_stitches") : <>{(stats?.stitches ?? 0).toLocaleString()}{t("filum.barre.stitches")}</>}
+        {stats && !writing && <span className="bb-more">{t("filum.barre.v1_v2_mm_v3", { v1: stats.width.toFixed(0), v2: stats.height.toFixed(0), v3: fmtTime(stats.seconds) })}</span>}
       </span>
       <div className="spacer" />
       <button

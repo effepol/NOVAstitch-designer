@@ -10,6 +10,7 @@
 //   6. the tool runs; a CommandError (nova/core/commands.ts) is refused with its code, field and reason.
 // A refusal changed nothing. One request at a time (the desktop side sends them so).
 
+import { finishFirst } from "../core/pendingWork";
 import { t } from "../core/i18n";
 import { checkArgs, withDefaults } from "./args";
 import { toolEntry } from "./catalogue";
@@ -85,6 +86,8 @@ export async function handleRequest(req: WindowRequest, gate: Gate): Promise<Win
   if (gate.dragging()) return refuse("dragging", t("p.refuse.dragging"));
   source = gate.inProgram ? "assistant" : "bridge";
   try {
+    // NOVAstitch (module q, data, Architect, B69): before each tool the lettering being edited is finished
+    await finishFirst();
     const result = await fn(withDefaults(entry.inputSchema, args));
     return { ok: true, result: result === undefined ? null : result };
   } catch (e) {

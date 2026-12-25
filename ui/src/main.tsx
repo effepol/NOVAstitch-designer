@@ -8,14 +8,16 @@ import { registerCoreItems } from "./nova/core/menu";
 import { registerOptimizeRuns } from "./nova/core/optimizeRuns";
 import { flushAutosave, loadAutosave, useStore } from "./store";
 import { engine } from "./engine/client";
-import { newDesign, openDroppedFiles, openLaunchFiles } from "./lib/actions";
+import { beforeDiscard, newDesign, openDroppedFiles, openLaunchFiles } from "./lib/actions";
 import { setFabricDefaults } from "./lib/geometry";
 import { calibratedDefaults } from "./lib/calibration";
 import { composedFabricDefaults } from "./nova/core/objectDefaults";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { isTauri } from "./lib/platform";
 import { installBridge } from "./nova/core/bridge";
-import { holdUnload, mayClose } from "./nova/core/pendingWork"; // NOVAstitch (module m, B40, rev 2462)
+import { resumeWriting } from "./lib/textOps"; // NOVAstitch (module q, data, Architect, B69)
+import { modulesReady } from "./nova/core/modules";
+import { holdUnload, mayClose, unfinished } from "./nova/core/pendingWork"; // NOVAstitch (module m, B40, rev 2462)
 import { t } from "./nova/i18n/filum";
 
 // NOVAstitch: Filum's changes of document, selection, view and plan go on the event bus
@@ -35,6 +37,8 @@ registerOptimizeRuns();
 // NOVAstitch (module 0, contract rev 2051): no sample design: the first launch opens the empty design of «New»
 const restored = useStore.getState().prefs.autosave ? loadAutosave() : null;
 useStore.setState({ doc: restored?.doc ?? newDesign(), saved: !restored?.dirty, past: [], future: [] });
+// NOVAstitch (module q, data, Architect, B69): the lettering the last session was editing
+if (restored) void modulesReady().then(resumeWriting);
 // leaving: the last edits go into the autosave (it waits 600 ms after an edit)
 window.addEventListener("pagehide", () => void flushAutosave());
 window.addEventListener("beforeunload", (e) => {
@@ -47,6 +51,11 @@ window.addEventListener("beforeunload", (e) => {
 if (isTauri)
   void import("@tauri-apps/api/window").then(({ getCurrentWindow }) =>
     getCurrentWindow().onCloseRequested((e) => {
+      // NOVAstitch (module q, data, Architect, B69): the lettering being edited first, then the window closes
+      if (unfinished()) {
+        e.preventDefault();
+        return void beforeDiscard().then(() => getCurrentWindow().close());
+      }
       // NOVAstitch (module m, B40, rev 2462): a work not finished: asked first, with what the file will not have
       if (!mayClose(confirm)) return e.preventDefault();
       // what the autosave couldn't keep (it's off, or the design didn't fit) is asked about
