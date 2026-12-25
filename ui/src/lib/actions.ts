@@ -15,8 +15,8 @@ import { pendingThreadList, THREAD_LIST_EXT } from "./threadList";
 import { freshCopies } from "./copies";
 import { checkDoc } from "./docCheck";
 import { emit } from "../nova/core/events";
-import { finishFirst, unfinished, warnPendingWork } from "../nova/core/pendingWork";
-import { dropWriting } from "./textOps"; // NOVAstitch (module m, B40, rev 2462): Save and Export say what is not in the file yet
+import { finishFirst, unfinished, warnPendingWork } from "../nova/core/pendingWork"; // NOVAstitch (module m, B40, rev 2462): Save and Export say what is not in the file yet
+import { dropWriting } from "./textOps"; // NOVAstitch (module q, data, Architect, B69)
 import { projectFormat, takeOtherFiles, type ProjectRead } from "../nova/core/project";
 import { modulesReady } from "../nova/core/modules";
 import { withHoop } from "../nova/core/hoopChoice";

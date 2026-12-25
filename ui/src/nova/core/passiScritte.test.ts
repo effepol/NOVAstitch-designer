@@ -352,9 +352,15 @@ const shape = (objs: DesignObject[]) =>
       path.relative(path.join(process.cwd(), "src"), f).replace(/\\/g, "/"),
     )
     .sort();
+  // the shapes shown while a lettering is being edited (module q, B69: only the shape of the letters, no stitches): laid
+  // out without the passes, and never in the design
   check(
-    callers.join() === "lib/text.ts,lib/textLayout.ts",
-    `p.2 layoutText is called only by layoutLettering (${callers.join(", ")})`,
+    callers.join() === "lib/text.ts,lib/textLayout.ts,nova/core/writing.ts",
+    `p.2 layoutText is called only by layoutLettering, and for the shapes shown while writing (${callers.join(", ")})`,
+  );
+  check(
+    !/\b(commit|liveUpdate|setDoc|checkpoint)\(|\bset(State)?\(\{/.test(src("nova/core/writing.ts")),
+    "p.2 the shapes shown while writing never enter the design",
   );
   check(
     /layoutLettering\(\s*\n\s*\{ group: "preview"/.test(
