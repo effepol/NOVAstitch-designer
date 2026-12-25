@@ -29,13 +29,18 @@ export function applyRecipe(
     if (s.span !== undefined || s.via?.length === 1) return null;
     seen.add(o.id);
     if (s.via?.length) {
+      const via = s.via.map(place);
       const run = {
         id: `${o.id}-ltr1`,
         name: o.name,
         thread: o.thread,
         visible: true,
         locked: false,
-        paths: [{ closed: false, nodes: s.via.map((p) => ({ p: place(p) })) }],
+        paths: [{ closed: false, nodes: via.map((p) => ({ p })) }],
+        // from its first point: an open line without a start is sewn from the end nearest the letter before, and the
+        // needle then comes back across the letter, in sight
+        start: via[0],
+        end: via[via.length - 1],
         stitch,
         trimAfter: false,
         stopAfter: false,

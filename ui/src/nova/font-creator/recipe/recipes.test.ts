@@ -12,8 +12,9 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { loadFont, type EmbroideryFont } from "../../../lib/fonts";
 import { emptyDoc } from "../../../store";
-import type { DesignObject, StitchDocument, Vec2 } from "../../../types";
+import { FLAG, type DesignObject, type StitchDocument, type Vec2 } from "../../../types";
 import { optimizerEngine } from "../../optimizer/optimizerEngine";
+import { planWith } from "../../optimizer/stradaAEngine";
 import { groupMeasure, zeroAlong } from "../../optimizer/gruppo";
 import { fillRect, satin, wireAppEngine } from "../fontkit";
 import { isLetterLink, pointOf } from "../lettering";
@@ -149,6 +150,14 @@ const docOf = (objects: DesignObject[]): StitchDocument => ({ ...emptyDoc(), thr
   same("q.74 an unknown link", applyRecipe(dot, [{ object: "a", start: [0, 0], end: [0, -10] }, { object: "b", start: [0, -22], end: [0, -26], link: "fly" as "jump" }]), null);
   const placed = applyRecipe(T.objects.map((o) => ({ ...o, id: `x-${o.id}` })), free, (id) => `x-${id}`, ([x, y]) => [x + 10, y])!;
   same("q.74 the points placed", placed.find((o) => o.id === `x-${free[0].object}`)!.start, [free[0].start[0] + 10, free[0].start[1]]);
+
+  // a letter that starts with a hidden run, right after a piece near the run's far end: sewn the same way
+  const [entry, bar] = [satin("bar", 0, 0, 10, 0, 3), satin("stop", 12, 1, 12, -1, 1)];
+  const led = applyRecipe([entry], [{ object: "bar", via: [[0, 0], [10, 0]], start: [10, 0], end: [0, 0] }])!;
+  const after = inText([{ ...bar, trimAfter: true }, ...led]);
+  const plan = planWith(eng, docOf(after));
+  const firstOf = [...plan.objects].findIndex((o, i) => after[o]?.id === led[0].id && !(plan.flags[i] & FLAG.COMMANDS));
+  same("q.74 a run at the start of a letter goes its own way", near([plan.coords[2 * firstOf], plan.coords[2 * firstOf + 1]], [0, 0], 0.3), true);
 
   // q.75
   const runs = applyRecipe(T.objects, free)!.filter((o) => !T.objects.some((x) => x.id === o.id));
