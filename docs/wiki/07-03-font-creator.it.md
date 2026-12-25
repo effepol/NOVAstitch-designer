@@ -226,7 +226,9 @@ Il font salvato è il tuo lavoro: serve a te per continuare. Per darlo a qualcun
 - **Esporta font .nsd**: un file solo, per chi usa NOVAstitch Designer. Ogni lettera porta il suo percorso già calcolato: chi scrive cuce quello, con i tuoi inizi e le tue fini. **Ottimizza** ricalcola tutto da capo, anche gli inizi e le fini messi a mano. Prima salva il font: il file si prepara dal font salvato.
 - **Esporta zip per Inkscape**: la cartella del font per Ink/Stitch, con i percorsi già dentro le lettere. Da qui non si torna alle lettere pulite.
 
-La prima volta il programma calcola il percorso di ogni lettera, e può volerci qualche minuto: una finestra mostra quanto manca. **Stop** ferma tutto e non scrive nessun file. Dalla seconda volta si ricalcolano solo le lettere cambiate.
+In un font già fatto quasi ogni lettera ha un punto di inizio e uno di fine, e il programma li rispetta. **Inizio e fine delle lettere**, nella stessa tappa, vale per tutto il font: se quei punti non li hai scelti tu, metti **Automatici**, così il programma ha più strade per nascondere il filo. I tuoi punti non si perdono: **Messi da me** li rimette.
+
+La prima volta il programma calcola il percorso di ogni lettera, e può volerci qualche minuto: una finestra mostra quanto manca. **Interrompi** ferma tutto e non scrive nessun file. Dalla seconda volta si ricalcolano solo le lettere cambiate.
 
 Alla fine il pannello dice quante lettere hanno il loro percorso e quali vale la pena guardare: un clic apre la lettera. Il file è completo lo stesso, e quelle lettere si cuciono nel modo normale.
 

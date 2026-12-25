@@ -45,7 +45,7 @@
   "k.exported.letters": "Letters with their path: {n}.",
   "k.exported.cut": "They would sew more cleanly with a column cut in two:",
   "k.exported.lost": "The start or the end set by hand is on a run and is not kept:",
-  "k.exported.none": "Without a clean path:",
+  "k.exported.none": "Without a clean path (those in separate pieces, such as the «i», always have a trim):",
   "k.exported.normal": "The file is complete: these letters sew the normal way.",
   "k.allEnds": "Start and end of the letters",
   "k.allEnds.mine": "Set by me",

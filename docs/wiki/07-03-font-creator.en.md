@@ -226,6 +226,8 @@ The saved font is your work: it is for you, to go on. To give it to someone else
 - **Export .nsd font**: one file, for people who use NOVAstitch Designer. Each letter carries its path, already computed: lettering sews that one, with your starts and ends. **Optimize** computes everything again, the starts and ends set by hand too. Save the font first: the file is made from the saved font.
 - **Export zip for Inkscape**: the font's folder for Ink/Stitch, with the paths already inside the letters. There is no way back from here to the clean letters.
 
+In a font already made nearly every letter has a start point and an end point, and the program respects them. **Start and end of the letters**, in the same step, is for the whole font: if you did not choose those points, set **Automatic**, so the program has more ways to hide the thread. Your points are not lost: **Set by me** puts them back.
+
 The first time the program computes the path of every letter, and it may take some minutes: a window shows how much is left. **Stop** stops everything and writes no file. From the second time only the changed letters are computed.
 
 At the end the panel says how many letters have their path and which ones are worth a look: a click opens the letter. The file is complete anyway, and those letters sew the normal way.
