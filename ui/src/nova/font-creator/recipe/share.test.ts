@@ -1,0 +1,135 @@
+// Module q (B55, B71, PR 5): the font for Ink/Stitch, each letter sewn by its recipe.
+//   q.120 the letters exported are the ones the recipe gives: read back from the zip, the engine sews no more trims and no
+//         more thread in sight or over the sewing than from the letters as drawn; a letter changes only its order and runs
+//   q.121 no outlines in the zip; the work file and the folder's files are not touched by the export
+//   q.122 the second time only what changed is computed, and the answer is the one of computing everything again: nothing
+//         changed, a letter changed, its neighbours with it, a kerning changed, something kept that is damaged
+//   q.123 Stop: nothing written, and it is said; a font without a licence: said before computing
+//   q.124 the lettering does not change with the export
+
+import { check, done } from "../../core/testkit";
+import { setLanguage } from "../../core/i18n";
+import { setProgressOpener, type ProgressStep } from "../../core/progress";
+import { readZip } from "../../../lib/zip";
+import { emptyDoc } from "../../../store";
+import type { DesignObject, StitchDocument } from "../../../types";
+import { groupMeasure } from "../../optimizer/gruppo";
+import { optimizerEngine } from "../../optimizer/optimizerEngine";
+import type { StradaAEngine } from "../../optimizer/stradaAEngine";
+import { fontZip, readFont, saveFont } from "../folder";
+import { memStore, run, satin, wasmEngine, wireAppEngine } from "../fontkit";
+import { emptyGlyph, newFont, type FontProject } from "../model";
+import { exportZip, session, setFontStore, setRecipeRunner, startFont } from "../session";
+import { loadUserFont } from "../source";
+import { fontRecipes, recipeInput, type Kept } from "./fontRecipes";
+
+const same = (what: string, got: unknown, want: unknown) => {
+  const [a, b] = [JSON.stringify(got), JSON.stringify(want)];
+  check(a === b, a === b ? what : `${what}: ${a?.slice(0, 300)} instead of ${b?.slice(0, 300)}`);
+};
+const dec = new TextDecoder();
+
+// letters of columns that touch, drawn in an order that leaves thread in sight
+const L = [satin("foot", 1, -1, 9, -1, 2), satin("stem", 1, -15, 1, 0, 2)];
+const T = [satin("bar", 0, -14, 10, -14, 2), satin("post", 5, 0, 5, -15, 2)];
+const I = [satin("one", 1, 0, 1, -15, 2)];
+const E = [satin("up", 1, 0, 1, -15, 2), satin("low", 1, -1, 8, -1, 2), run("under", [[8, -1], [1, -1]]), satin("top", 1, -14, 8, -14, 2)];
+const font = (more: Record<string, DesignObject[]> = {}): FontProject => {
+  const f = newFont();
+  f.info = { ...f.info, name: "Esporta", font_license: "OFL" };
+  for (const [ch, objects] of Object.entries({ L, T, I, E, ...more })) f.glyphs[ch] = { ...emptyGlyph(), status: "done", objects, reference: ["M 0 0 H 9 V -9 Z"] };
+  return f;
+};
+
+(async () => {
+  setLanguage("it");
+  await wireAppEngine();
+  const real = optimizerEngine();
+  let calls = 0;
+  const eng = new Proxy(real, { get: (o, k) => { const v = (o as unknown as Record<string | symbol, unknown>)[k]; return typeof v === "function" ? (...a: unknown[]) => { if (k === "plan") calls++; return (v as (...x: unknown[]) => unknown).apply(o, a); } : v; } }) as StradaAEngine;
+  const net = (objects: DesignObject[]) => {
+    const o = objects.map((x) => ({ ...x, text: { group: "g", letter: 0, glyph: "x" } }) as unknown as DesignObject);
+    return groupMeasure({ ...emptyDoc(), threads: [{ id: o[0].thread, name: "", color: "#000000", brand: "", code: "" }], objects: o } as StitchDocument, o, real);
+  };
+
+  // --- q.120
+  const f = font();
+  const first = await fontRecipes(recipeInput(f), eng);
+  same("q.120 recipes found", Object.keys(first.steps).sort().join(""), "EILT");
+  const zip = await fontZip(f, wasmEngine, null, undefined, first.steps);
+  if (!zip.ok) return check(false, zip.message);
+  const files = new Map((await readZip(zip.bytes)).map((x: { name: string; bytes: Uint8Array }) => [x.name.split("/")[1], x.bytes]));
+  const there = memStore();
+  for (const [n, b] of files) await there.write(`FONT/Esporta/${n}`, b);
+  const back = await readFont(there, "FONT/Esporta", wasmEngine);
+  const plain = memStore();
+  await saveFont(f, plain, wasmEngine);
+  plain.files.delete("FONT/Esporta/font-work.nsd");
+  const asDrawn = await readFont(plain, "FONT/Esporta", wasmEngine);
+  let better = 0;
+  for (const ch of "LTIE") {
+    const [now, was] = [net(back.glyphs[ch].objects), net(asDrawn.glyphs[ch].objects)];
+    same(`q.120 ${ch}: not worse than drawn`, [now.trims <= was.trims, now.jumps <= was.jumps, now.sight <= was.sight + 0.06, now.piecesLen <= was.piecesLen + 0.06], [true, true, true, true]);
+    if (now.sight + now.piecesLen < was.sight + was.piecesLen - 0.5) better++;
+    const columns = (o: DesignObject[]) => o.filter((x) => x.stitch.type === "satin").length;
+    same(`q.120 ${ch}: every column, once`, columns(back.glyphs[ch].objects), columns(f.glyphs[ch].objects));
+  }
+  check(better >= 1, `q.120 less thread in sight than drawn in ${better} letters`);
+
+  // --- q.121
+  const meta = JSON.parse(dec.decode(files.get("font.json")!));
+  check(!JSON.stringify(meta).includes("M 0 0 H 9") && Object.keys(meta.nova.glyphs).length === 4 && ![...files.keys()].some((n) => n.endsWith(".nsd") || n.includes("recipes")), `q.121 no outlines, no working file in the zip (${[...files.keys()]})`);
+
+  // --- q.122
+  const again = async (what: string, g: FontProject, kept: Kept, fewer: boolean) => {
+    calls = 0;
+    const fresh = await fontRecipes(recipeInput(g), eng);
+    const all = calls;
+    calls = 0;
+    const quick = await fontRecipes(recipeInput(g), eng, kept);
+    same(`q.122 ${what}: as computing everything again`, [quick.steps, quick.cuts], [fresh.steps, fresh.cuts]);
+    check(fewer ? calls < all : calls === all, `q.122 ${what}: ${calls} plans instead of ${all}`);
+  };
+  const kept = JSON.parse(JSON.stringify(first.kept)) as Kept;
+  await again("nothing changed", f, kept, true);
+  await again("a letter changed", font({ L: [satin("foot", 1, -1, 7, -1, 2), satin("stem", 1, -15, 1, 0, 2)] }), kept, true);
+  await again("a letter more", font({ H: [satin("a", 1, 0, 1, -15, 2), satin("b", 8, 0, 8, -15, 2), satin("c", 1, -7, 8, -7, 1.5)] }), kept, true);
+  const kerned = font();
+  kerned.info = { ...kerned.info, kerning_pairs: { "L T": 12, "T L": 9 } };
+  await again("a kerning changed", kerned, kept, true);
+  await again("kept with another key", f, Object.fromEntries(Object.entries(kept).map(([k, v]) => [k, { ...v, key: "x" }])), false);
+
+  // --- q.123, q.124
+  const store = memStore();
+  setFontStore(() => store);
+  await saveFont(f, store, wasmEngine);
+  startFont(await readFont(store, "FONT/Esporta", wasmEngine), "FONT/Esporta");
+  const before = new Map(store.files);
+  const sews = JSON.stringify(await loadUserFont(store, "Esporta"));
+  let stop = () => {};
+  const seen: ProgressStep[] = [];
+  let text = "";
+  setProgressOpener((_title, body) => {
+    text = body ?? "";
+    return { close: () => {}, stopped: new Promise<void>((r) => (stop = r)), report: (s) => void seen.push(s) };
+  });
+  setRecipeRunner((_i, _k, signal) => new Promise((_, no) => { signal.addEventListener("abort", () => no(new DOMException("stopped", "AbortError"))); setTimeout(stop, 5); }));
+  await exportZip();
+  check(session().message?.text.includes("interrotta") === true && !session().busy, `q.123 Stop: said (${session().message?.text})`);
+  same("q.123 …and nothing written", [...store.files.keys()].sort(), [...before.keys()].sort());
+  check(text.includes("percorso di ogni lettera"), "q.123 the window says what it does");
+  setRecipeRunner(async (input, k, _signal, progress) => fontRecipes(input, real, k, progress));
+  await exportZip();
+  const totals = seen.map((s) => s.total);
+  check(totals.length > 4 && totals.every((t, i) => t >= 0 && t <= 1 && (!i || t >= totals[i - 1])) && totals[totals.length - 1] > 0.99, `q.123 the bar goes on to the end, never back (${totals.map((t) => t.toFixed(2))})`);
+  same("q.124 the export only keeps what it computed", [...store.files.keys()].filter((k) => !before.has(k)), ["FONT/Esporta/font-recipes.json"]);
+  same("q.124 …the font's files as they were", [...before].every(([k, v]) => dec.decode(store.files.get(k)) === dec.decode(v)), true);
+  same("q.124 the lettering is the same", JSON.stringify(await loadUserFont(store, "Esporta")) === sews, true);
+  let ran = false;
+  setRecipeRunner(async () => { ran = true; throw new Error("no"); });
+  startFont({ ...f, info: { ...f.info, font_license: "" } });
+  await exportZip();
+  check(!ran && session().message?.kind === "error", "q.123 no licence: said before computing");
+
+  done("the font for Ink/Stitch (PR 5)");
+})();

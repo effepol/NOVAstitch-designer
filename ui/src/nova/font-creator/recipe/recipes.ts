@@ -43,7 +43,14 @@ export interface RecipeOptions {
   tries?: number;
   /** Rounds over the letters, at most. */
   rounds?: number;
+  /** Routes computed before for a letter that has not changed (cache.ts): only spares the computing, never the answer. */
+  known?: (letter: string) => RouteMemory | undefined;
+  /** How far it has gone: letter `done` of `of`, in a round (the first is by far the longest). */
+  onProgress?: (p: { round: number; done: number; of: number }) => void;
 }
+
+/** What is kept of a letter: the route found from one point to another; null: none without defects. */
+export type RouteMemory = Map<string, LetterRecipe | null>;
 
 export interface LetterRecipe {
   steps: RouteStep[];
@@ -114,6 +121,7 @@ class Letter {
     private sizes: number[],
     private tries: number,
     joined: { start: boolean; end: boolean },
+    private memory?: RouteMemory,
   ) {
     // as in a lettering: the measure tells a run that joins two pieces from an embroidered line by this mark (without
     // it a run left in sight counts as embroidery, and any route looks clean)
@@ -211,6 +219,15 @@ class Letter {
     const known = this.tried.get(key);
     if (known !== undefined) return known;
     if (this.tried.size >= (this.found ? this.tries : this.tries * 3)) return null;
+    const before = this.memory?.get(key);
+    const found = before === undefined ? this.search(S, E) : before;
+    this.memory?.set(key, found);
+    this.tried.set(key, found);
+    if (found) this.found = true;
+    return found;
+  }
+
+  private search(S: Vec2, E: Vec2): LetterRecipe | null {
     let found: LetterRecipe | null = null;
     for (const from of ["whole", "drawn", "today"] as const) {
       if (from === "drawn" && (dist(S, this.drawn.start) > HERE || dist(E, this.drawn.end) > HERE)) continue;
@@ -220,8 +237,6 @@ class Letter {
       if (steps && along !== null && (!found || along < found.along - ZERO_TOL)) found = { steps, from, along };
       if (found && found.along <= ZERO_TOL) break;
     }
-    this.tried.set(key, found);
-    if (found) this.found = true;
     return found;
   }
 
@@ -289,7 +304,7 @@ export function letterRecipes(letters: readonly FontLetter[], eng: StradaAEngine
   const kern = p.kerning ?? (() => 0);
   const joins = p.joined === undefined ? joinedSides(letters, kern) : null;
   const sidesOf = (l: FontLetter) => joins?.get(l.name) ?? { start: !!p.joined, end: !!p.joined };
-  const all = letters.filter((l) => l.objects.some((o) => endsOf(o))).map((l) => (recipeFits(l.objects) ? new Letter(l, eng, sizes, p.tries ?? TRIES, sidesOf(l)) : null));
+  const all = letters.filter((l) => l.objects.some((o) => endsOf(o))).map((l) => (recipeFits(l.objects) ? new Letter(l, eng, sizes, p.tries ?? TRIES, sidesOf(l), p.known?.(l.name)) : null));
   const work = all.filter((l): l is Letter => !!l);
   // every neighbour with its weight and how far it stands, once
   const names = work.map((l, at) => ({ name: l.letter.name, advance: l.letter.advance, at }));
@@ -304,6 +319,7 @@ export function letterRecipes(letters: readonly FontLetter[], eng: StradaAEngine
     let changed = false;
     work.forEach((l, i) => {
       if (l.choose(mean(beside[i].before, (n) => n.end), mean(beside[i].after, (n) => n.start))) changed = true;
+      p.onProgress?.({ round, done: i + 1, of: work.length });
     });
     if (!changed) break;
   }

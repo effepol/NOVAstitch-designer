@@ -19,6 +19,8 @@ import { previewPng } from "./preview";
 import { protectGlyph } from "./protect";
 import { readVariantSvg, variantSvg, type VariantGlyph } from "./svgFont";
 import { readWork, writeWork } from "./workFile";
+import { sharedGlyphs } from "./recipe/share";
+import type { RouteStep } from "./recipe/types";
 
 /** The folder of the fonts in the app's config folder. */
 export const FONT_DIR = "FONT";
@@ -124,10 +126,13 @@ export function licenseText(f: FontProject): string {
   return lines.join("\n") + "\n";
 }
 
+/** The font without the outlines it was drawn over: what is shared. */
+export const withoutOutlines = (f: FontProject): FontProject => ({ ...f, unassigned: [], glyphs: Object.fromEntries(Object.entries(f.glyphs).map(([ch, g]) => [ch, { ...g, reference: [] }])) });
+
 /** The files a lettering is made of: the font's data and its glyphs. */
-export async function sewnFiles(f: FontProject, engine: FontEngine, rtl0: VariantGlyph[] | null = null): Promise<ZipEntry[]> {
+export async function sewnFiles(f: FontProject, engine: FontEngine, rtl0: VariantGlyph[] | null = null, ltr?: VariantGlyph[]): Promise<ZipEntry[]> {
   const rtl = rtl0 ?? (f.rtl ? rtlGlyphs(f) : null);
-  const glyphs = ltrGlyphs(f);
+  const glyphs = ltr ?? ltrGlyphs(f);
   const files: ZipEntry[] = [
     { name: "font.json", bytes: enc.encode(fontJsonText(fontJson(f, glyphs))) },
     { name: "ltr.svg", bytes: enc.encode(await variantSvg(f, glyphs, engine)) },
@@ -140,8 +145,8 @@ export async function sewnFiles(f: FontProject, engine: FontEngine, rtl0: Varian
  * The files of the font, as saved and as zipped. `rtl`: the glyphs of the
  * right-to-left version (rtl.svg), when the font has one.
  */
-export async function fontFiles(f: FontProject, engine: FontEngine, rtl0: VariantGlyph[] | null = null): Promise<ZipEntry[]> {
-  const files = await sewnFiles(f, engine, rtl0);
+export async function fontFiles(f: FontProject, engine: FontEngine, rtl0: VariantGlyph[] | null = null, ltr?: VariantGlyph[]): Promise<ZipEntry[]> {
+  const files = await sewnFiles(f, engine, rtl0, ltr);
   files.push({ name: "preview.png", bytes: await previewPng(f, engine) });
   files.push({ name: "LICENSE", bytes: enc.encode(licenseText(f)) });
   return files;
@@ -171,11 +176,13 @@ export async function saveFont(f: FontProject, store: FontStore, engine: FontEng
 }
 
 /** The zip to share the font: the same files, in a folder named after it (k.27). */
-export async function fontZip(f: FontProject, engine: FontEngine, rtl: VariantGlyph[] | null = null, when?: Date): Promise<{ ok: true; name: string; bytes: Uint8Array } | { ok: false; message: string }> {
+// NOVAstitch (module q, data, Architect): `steps`: each letter sewn by its recipe (recipe/share.ts), and without the
+// outlines, that are the digitizer's working data
+export async function fontZip(f: FontProject, engine: FontEngine, rtl: VariantGlyph[] | null = null, when?: Date, steps?: Readonly<Record<string, RouteStep[]>>): Promise<{ ok: true; name: string; bytes: Uint8Array } | { ok: false; message: string }> {
   const problem = saveProblem(f);
   if (problem) return { ok: false, message: problem };
   const dir = folderName(String(f.info.name));
-  const files = await fontFiles(f, engine, rtl);
+  const files = await fontFiles(steps ? withoutOutlines(f) : f, engine, rtl, steps && sharedGlyphs(f, steps));
   return { ok: true, name: `${dir}.zip`, bytes: makeZip(files.map((x) => ({ name: `${dir}/${x.name}`, bytes: x.bytes })), when) };
 }
 

@@ -1,0 +1,101 @@
+// Module q (B55, PR 5): the recipes of a whole font, for the saves to share. A letter gets: the recipe without defects;
+// else, written as a recipe, the way the font sews it today (today.ts); else nothing, and it keeps the font's runs.
+// Pure and always the same for the same font: what is kept from the time before (Kept) only spares the computing.
+
+import type { FontProject } from "../model";
+import { CHARS } from "../charset";
+import { scaleLimits } from "../checks";
+import { doneChars, placedGlyph, PX } from "../glyphs";
+import type { StradaAEngine } from "../../optimizer/stradaAEngine";
+import { APP } from "../../format/nova";
+import { cutsThatHelp } from "./cut";
+import { jcs } from "./fingerprint";
+import { handEnds, piecesOf } from "./hand";
+import { letterRecipes, type LetterRecipe } from "./recipes";
+import { todaysRecipe } from "./today";
+import type { FontLetter, RouteStep } from "./types";
+
+/** The font as the recipes need it. */
+export interface RecipeInput {
+  letters: FontLetter[];
+  /** "A V" → mm, above zero: closer. */
+  kerning: Record<string, number>;
+  minScale: number;
+  maxScale: number;
+}
+
+export interface FontRecipes {
+  /** The letters' steps, by name. */
+  steps: Record<string, RouteStep[]>;
+  /** The letters that would sew without defects only with these pieces cut (cut.ts). */
+  cuts: Record<string, string[]>;
+}
+
+/** What is kept for the next time, by letter: the key it was computed for and what was found. */
+export type Kept = Record<string, { key: string; routes: [string, LetterRecipe | null][]; today?: RouteStep[] | null; cuts?: string[] }>;
+
+/** Computed by other rules: never used again. Up by one when recipes.ts, today.ts or cut.ts give other answers. */
+const RULES = 1;
+/** The sizes a lettering is mostly sewn at; beyond them the font may go, the recipe is not judged there. */
+const SIZES = { min: 0.7, max: 1.4 };
+
+export function recipeInput(f: FontProject): RecipeInput {
+  const { min_scale, max_scale } = scaleLimits(f);
+  return {
+    letters: doneChars(f, CHARS).map((name) => {
+      const { objects: drawn, advance } = placedGlyph(f, name)!;
+      const { start, end } = handEnds(f.glyphs[name]);
+      return { name, advance, drawn, objects: piecesOf(drawn), ...(start ? { start } : {}), ...(end ? { end } : {}) };
+    }),
+    kerning: Object.fromEntries(Object.entries((f.info.kerning_pairs ?? {}) as Record<string, number>).map(([k, v]) => [k, v * PX])),
+    minScale: Math.max(SIZES.min, min_scale),
+    maxScale: Math.min(SIZES.max, max_scale),
+  };
+}
+
+async function keyOf(l: FontLetter, input: RecipeInput): Promise<string> {
+  const text = jcs(JSON.parse(JSON.stringify([RULES, APP.version, input.minScale, input.maxScale, l.objects, l.drawn, l.start, l.end])));
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
+  return [...hash].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** The recipes and what to keep for the next time. `onProgress`: 0 to 1. */
+export async function fontRecipes(input: RecipeInput, eng: StradaAEngine, before: Kept = {}, onProgress: (total: number) => void = () => {}): Promise<FontRecipes & { kept: Kept }> {
+  const { letters, kerning, minScale, maxScale } = input;
+  const memory = new Map<string, Map<string, LetterRecipe | null>>();
+  const keys = new Map<string, string>();
+  for (const l of letters) {
+    const key = await keyOf(l, input);
+    keys.set(l.name, key);
+    memory.set(l.name, new Map(Object.hasOwn(before, l.name) && before[l.name].key === key ? before[l.name].routes : []));
+  }
+  const found = letterRecipes(letters, eng, {
+    kerning: (a, b) => kerning[`${a} ${b}`] ?? kerning[a + b] ?? 0,
+    minScale,
+    maxScale,
+    known: (name) => memory.get(name),
+    // the first round computes nearly all: the ones after it look at few new routes
+    onProgress: ({ round, done, of }) => onProgress(round ? 0.8 + 0.1 * (1 - 0.5 ** (round - 1 + done / of)) : (0.8 * done) / of),
+  });
+  const out: FontRecipes & { kept: Kept } = { steps: {}, cuts: {}, kept: {} };
+  const sizes = [...new Set([1, minScale, maxScale])];
+  letters.forEach((l, i) => {
+    const key = keys.get(l.name)!;
+    const was = Object.hasOwn(before, l.name) && before[l.name].key === key ? before[l.name] : undefined;
+    const kept: Kept[string] = { key, routes: [...memory.get(l.name)!] };
+    const recipe = found.get(l.name);
+    if (recipe) out.steps[l.name] = recipe.steps;
+    else if (l.objects.length) {
+      // no runs to lose: the letter is already clean, sewn by the lettering's own way
+      const bare = !l.drawn || l.drawn.length === l.objects.length;
+      const today = bare ? null : was?.today !== undefined ? was.today : todaysRecipe(l, eng, sizes);
+      const cuts = was?.cuts ?? cutsThatHelp(l, eng);
+      Object.assign(kept, { today, cuts });
+      if (today) out.steps[l.name] = today;
+      if (cuts.length) out.cuts[l.name] = cuts;
+    }
+    out.kept[l.name] = kept;
+    onProgress(0.9 + (0.1 * (i + 1)) / letters.length);
+  });
+  return out;
+}
