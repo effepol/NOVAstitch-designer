@@ -302,7 +302,7 @@ export function recipeIssues(f: FontProject, ch: string, cut: readonly string[] 
   });
   for (const id of cut) {
     const o = g.objects.find((x) => x.id === id);
-    if (o) out.push({ id: `cut:${ch}:${id}`, kind: "cut", ch, objId: id, at: columnWidth(o)?.at ?? null, text: t("k.check.cut", { ch }) });
+    if (o) out.push({ id: `cut:${ch}:${id}`, kind: "cut", ch, objId: id, at: columnWidth(o)?.at ?? null, text: cut.length > 1 ? t("k.check.cutMore", { ch, n: cut.length }) : t("k.check.cut", { ch }) });
   }
   return out;
 }

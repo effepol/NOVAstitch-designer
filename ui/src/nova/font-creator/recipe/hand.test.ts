@@ -94,6 +94,8 @@ const font = (objects: DesignObject[], more: object = {}): FontProject => {
   same("q.84 a dot standing apart", cutsThatHelp(letter([satin("a", 0, 0, 0, -10, 3), satin("b", 0, -22, 0, -26, 3)]), eng), []);
   same("q.84 a fill", cutsThatHelp(letter([fillRect("f", 0, -10, 5, 10, 0), up]), eng), []);
   same("q.84 in the list, on its column", recipeIssues(font(T), "L", ["bar"]).map((i) => [i.kind, i.objId, !!i.at]), [["cut", "bar", true]]);
+  const two = recipeIssues(font(T), "L", ["bar", "stem"]).map((i) => i.text);
+  check(two.length === 2 && two.every((x) => x.includes("2") && !/k\.check/.test(x)), `q.84 two columns: how many, on each (${two[0]})`);
 
   done("hand");
 })();

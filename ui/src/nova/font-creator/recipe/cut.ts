@@ -9,7 +9,10 @@ import type { StradaAEngine } from "../../optimizer/stradaAEngine";
 import { recipeFits } from "./recipes";
 import type { FontLetter } from "./types";
 
-/** The pieces to cut, by id; empty: cutting changes nothing, or the letter is fine as it is. */
+/**
+ * Pieces that, cut in two, let the letter sew without defects, by id (called for a letter with no recipe). They are the
+ * ones of the route found: not always the fewest. Empty: cutting changes nothing, or the letter is fine as it is.
+ */
 export function cutsThatHelp(letter: FontLetter, eng: StradaAEngine): string[] {
   if (letter.objects.length < 2 || !recipeFits(letter.objects)) return [];
   const inText = (o: DesignObject) => ({ ...o, text: { group: "recipe", letter: 0, glyph: letter.name } }) as unknown as DesignObject;
@@ -24,6 +27,7 @@ export function cutsThatHelp(letter: FontLetter, eng: StradaAEngine): string[] {
   const r = groupRoute(doc, pieces.map((o) => o.id), eng);
   if (!r || !zeroAlong(r.measure)) return [];
   const visits = new Map<string, number>();
-  for (const o of r.objects) if (o.visitOf) visits.set(o.visitOf, (visits.get(o.visitOf) ?? 0) + 1);
+  // a visit is a stretch of its column; a run may carry the visitOf of the one it was made from
+  for (const o of r.objects) if (o.visitOf && o.span) visits.set(o.visitOf, (visits.get(o.visitOf) ?? 0) + 1);
   return pieces.map((o) => o.id).filter((id) => (visits.get(id) ?? 0) > 1);
 }
