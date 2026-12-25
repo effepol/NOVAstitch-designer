@@ -758,8 +758,8 @@ fn letter_link(id: &str) -> bool {
 }
 
 /// NOVAstitch (module 0, contract rev 2438/2441): the letters not all in satin. The links the program added do not
-/// count, nor do the font's own travel runs (contract rev 2552): lines sewn wholly on the letter's satins, as
-/// `travelRuns` of the lettering says it. A letter all in satin keeps its passages as they are.
+/// count, nor do the font's own travel runs (contract rev 2552): lines with at least half of their length on the
+/// letter's satins, as `drawnLines` of the optimizer says it. A letter all in satin keeps its passages as they are.
 fn mixed_letters<'a>(doc: &'a Document, items: &[(usize, Vec<Run>)]) -> std::collections::HashSet<(&'a str, u32)> {
     let satin = |o: &Object| matches!(o.stitch, StitchParams::Satin(_));
     let of = |i: usize| letter_of(&doc.objects[i]);
@@ -779,8 +779,21 @@ fn mixed_letters<'a>(doc: &'a Document, items: &[(usize, Vec<Run>)]) -> std::col
             continue;
         }
         let satins = Sewn::new(items.iter().filter(|(i, _)| of(*i) == Some(letter) && satin(&doc.objects[*i])).map(|(i, runs)| (&doc.objects[*i], runs.as_slice())));
-        let on_satin = |q: &(Point, u8)| q.1 & flags::COMMANDS != 0 || satins.holds(q.0);
-        if !own.iter().all(|k| items[*k].1.iter().flatten().all(on_satin)) {
+        let travel = |runs: &[Run]| {
+            let (mut on, mut all) = (0.0, 0.0);
+            for w in runs.iter().flat_map(|r| r.windows(2)) {
+                let ((a, _), (b, _)) = (w[0], w[1]);
+                let n = (a.dist(b) / 0.5).ceil();
+                for k in 0..n as usize {
+                    all += a.dist(b) / n;
+                    if satins.holds(a + (b - a) * ((k as f64 + 0.5) / n)) {
+                        on += a.dist(b) / n;
+                    }
+                }
+            }
+            on >= all / 2.0
+        };
+        if !own.iter().all(|k| travel(&items[*k].1)) {
             mixed.insert(letter);
         }
     }
@@ -1902,8 +1915,8 @@ mod trim_tests {
         };
         assert_eq!(sewn(satin("1", &[(0.0, 0.0), (20.0, 0.0)]), satin("2", &[(21.5, 0.0), (40.0, 0.0)])).0, ConnectionKind::Sew);
         assert_eq!(sewn(satin("1", &[(0.0, 0.0), (20.0, 0.0)]), of(line("g-1a-ltr2", "a", &[(21.5, 0.0), (40.0, 0.0)]), 1)).0, ConnectionKind::Sew);
-        // …and with the font's own travel run under a column (contract rev 2552); a line that leaves the satins is the
-        // letter's own
+        // …and with the font's own travel run under a column (contract rev 2552); a line mostly out of the satins
+        // is the letter's own
         let column = |id: &str, x: f64| {
             let mut o = of(line(id, "a", &[(x, 0.0), (x + 20.0, 0.0)]), 1);
             o.paths.extend(line("r", "a", &[(x, 4.0), (x + 20.0, 4.0)]).paths);
@@ -1915,6 +1928,7 @@ mod trim_tests {
             p.links.last().unwrap().kind
         };
         assert_eq!(with(&[(18.0, 2.0), (2.0, 2.0)]), ConnectionKind::Sew);
+        assert_eq!(with(&[(2.0, 7.0), (2.0, 0.5)]), ConnectionKind::Sew, "a travel run that comes out a little");
         assert_eq!(with(&[(2.0, 12.0), (2.0, 2.0)]), ConnectionKind::Jump);
         // the letter is read from the editor's design, and never written back
         let read: Object = serde_json::from_str(r#"{"id":"x","thread":"a","paths":[],"text":{"content":"a","group":"g","letter":3}}"#).unwrap();
