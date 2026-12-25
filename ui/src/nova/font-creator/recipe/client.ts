@@ -46,6 +46,8 @@ export function recipeRunner(open: () => Port, cores: () => number): RecipeRunne
     let from = 0;
     const work = async (): Promise<Result> => {
       const names = await lettersToPrepare(input, kept);
+      // Stop pressed while the letters were looked at: no worker is opened after it
+      if (signal.aborted) throw new DOMException("stopped", "AbortError");
       const all: Kept = { ...kept };
       const count = Math.max(1, Math.min(MOST, cores() - 1));
       const lanes = Array.from({ length: count }, start);
