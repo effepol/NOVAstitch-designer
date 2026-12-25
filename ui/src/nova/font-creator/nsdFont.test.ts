@@ -47,8 +47,8 @@ const dec = new TextDecoder();
 const enc = new TextEncoder();
 const ID = "0d0f7a52-6c1e-4b0e-9a53-3f1f5a0c7e11";
 
-// L: a stem, the run under the foot, the foot. D: a dot apart, with a run of the font's. I: one column
-const L: DesignObject[] = [satin("stem", 4, -15, 4, 0, 2), run("under", [[4, -0.5], [9, -0.5]]), satin("foot", 10, -0.8, 4, -0.8, 1.6)];
+// sewn in one go by the font, with its runs. L: a stem, the run under the foot, the foot. H: a post, the bar, the other post
+const L: DesignObject[] = [satin("stem", 4, -15, 4, 0, 2), run("under", [[4, -0.5], [9, -0.5]]), satin("foot", 9, -0.8, 4, -0.8, 1.6)];
 const H: DesignObject[] = [satin("l", 1, 0, 1, -15, 2), run("up", [[1, -15], [1, -7.5]]), satin("b", 1, -7.5, 9, -7.5, 1.6), run("on", [[9, -7.5], [9, 0]]), satin("r", 9, 0, 9, -15, 2)];
 const entry = (objects: DesignObject[], more: Partial<GlyphEntry> = {}): GlyphEntry => ({ ...emptyGlyph(), status: "doing", objects, ...more });
 function font(name = "Prova"): FontProject {
@@ -114,7 +114,8 @@ const ofLetter = (objs: DesignObject[], n: number) => objs.filter((o) => o.text?
     const [a, b] = [await lay(folder, "LIH HL", more), await lay(read, "LIH HL", more)];
     const [x, y] = [columns(a), columns(b)];
     const off = x.length === y.length ? Math.max(...x.map((s, i) => Math.max(...s.split(",").map((v, k) => Math.abs(+v - +y[i].split(",")[k]))))) : NaN;
-    check(off < 0.002, `q.131 the same columns, in the same places${what} (${off.toFixed(5)} mm)`);
+    // a folder's letters are written in px with three decimals or fewer
+    check(off < 0.005, `q.131 the same columns, in the same places${what} (${off.toFixed(5)} mm)`);
   }
   check(ofLetter(await lay(read, "L"), 1).every((o) => o.stitch.type !== "satin" || o.nova?.letterPiece), "q.131 sewn by the recipe");
 
@@ -174,7 +175,7 @@ const ofLetter = (objs: DesignObject[], n: number) => objs.filter((o) => o.text?
   same("q.134 another version, kept both", await put(other, v5, "both"), ["version", "Prova (2)"]);
   let there = await installedFonts(other);
   check(there.length === 2 && there[0].font.font.id !== there[1].font.font.id && there.some((x) => x.font.font.id === ID && x.font.font.rev === 4), "q.134 …each with its id, the first not touched");
-  same("q.134 the version in the place of the old", [await put(other, v5, "replace"), (await installedFonts(other)).map((x) => [x.font.font.name, x.font.font.rev]).sort()], [["version", "Prova"], [["Prova", 5], ["Prova (2)", 5]]]);
+  same("q.134 the version in the place of the old", [await put(other, v5, "replace"), (await installedFonts(other)).map((x) => `${x.font.font.name} ${x.font.font.rev}`).sort()], [["version", "Prova"], ["Prova (2) 5", "Prova 5"]]);
   const foreign = change((d) => { d.font.id = "org.example.prova"; d.font.name = "PROVA"; d.font.unknown = { kept: 1 }; });
   same("q.134 another font with that name, in its place", await put(other, foreign, "replace"), ["name", "PROVA"]);
   there = await installedFonts(other);

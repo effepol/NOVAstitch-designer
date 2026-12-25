@@ -500,16 +500,17 @@ export async function exportNsd(): Promise<void> {
   writeBack();
   const store = storeOf();
   if (!store) return message("error", t("k.desktopOnly"));
-  const problem = saveProblem(state.font);
+  const { font } = state;
+  const problem = saveProblem(font);
   if (problem) return message("error", problem);
-  if (!Object.values(state.font.glyphs).some((g) => g.objects.length)) return message("error", t("k.export.noLetters"));
+  if (!Object.values(font.glyphs).some((g) => g.objects.length)) return message("error", t("k.export.noLetters"));
   set({ busy: true, message: null });
   try {
     const who = !state.dirty && state.dir ? await fontIdentity(store, state.dir) : null;
     if (!who) return message("error", t("k.export.saveFirst"));
-    const recipes = await recipesOf(state.font);
+    const recipes = await recipesOf(font);
     if (!recipes) return message("ok", t("k.export.stopped"));
-    const file = await fontFile(state.font, who.id, who.rev, recipes.steps);
+    const file = await fontFile(font, who.id, who.rev, recipes.steps);
     const path = await saveFile(file.name, file.bytes, [{ name: "NSD", extensions: ["nsd"] }]);
     if (path) message("ok", t("k.export.nsd", { path }));
     else set({ busy: false });
