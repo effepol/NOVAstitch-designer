@@ -8,7 +8,7 @@
 //      brother's route: new ids, the record copied) or another object changed gives them again without working them
 //      out, the same as worked out anew; a line changed works them out again.
 // av.2 the texts found by w (B67): «Dividi e dirigi» and «Direzioni» say a line is clicked before its end is dragged
-//      (it, en); the group's hint fits the line at the bottom (125 characters).
+//      (it, en); the group's hint still says what Backspace does (B78).
 
 import { check, done } from "../core/testkit";
 import { readFileSync, readdirSync } from "node:fs";
@@ -70,6 +70,7 @@ for (const k of ["m.hint.split.group", "m.tool.split", "m.tool.directions"]) {
     check(order[lang].test(s), `av.2 ${k} (${lang}): a click on the line before its end is dragged («${s}»)`);
   }
 }
-check(T.it["m.hint.split.group"].length <= 125 && T.en["m.hint.split.group"].length <= 125, `av.2 m.hint.split.group fits the line at the bottom (${T.it["m.hint.split.group"].length}, ${T.en["m.hint.split.group"].length})`);
+// (its length checked with the others in dr.4, B78)
+check(/Backspace/.test(T.it["m.hint.split.group"]) && /Backspace/.test(T.en["m.hint.split.group"]), "av.2 m.hint.split.group still says Backspace takes the last one away (B78)");
 
 done("Angoli: i bottoni e l'anteprima non rifanno gli angoli; i testi del clic (B65, B67)");
