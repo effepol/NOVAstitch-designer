@@ -48,7 +48,7 @@ const enc = new TextEncoder();
 const ID = "0d0f7a52-6c1e-4b0e-9a53-3f1f5a0c7e11";
 
 // sewn in one go by the font, with its runs. L: a stem, the run under the foot, the foot. H: a post, the bar, the other post
-const L: DesignObject[] = [satin("stem", 4, -15, 4, 0, 2), run("under", [[4, -0.5], [9, -0.5]]), satin("foot", 9, -0.8, 4, -0.8, 1.6)];
+const L: DesignObject[] = [satin("stem", 4, -15, 4, 0, 2), run("under", [[4, -0.3], [9, -0.3]]), satin("foot", 9, -0.8, 4, -0.8, 1.6)];
 const H: DesignObject[] = [satin("l", 1, 0, 1, -15, 2), run("up", [[1, -15], [1, -7.5]]), satin("b", 1, -7.5, 9, -7.5, 1.6), run("on", [[9, -7.5], [9, 0]]), satin("r", 9, 0, 9, -15, 2)];
 const entry = (objects: DesignObject[], more: Partial<GlyphEntry> = {}): GlyphEntry => ({ ...emptyGlyph(), status: "doing", objects, ...more });
 function font(name = "Prova"): FontProject {
