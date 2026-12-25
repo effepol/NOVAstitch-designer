@@ -669,7 +669,7 @@ function SaveStep({ f, busy, checked, setChecked }: { f: FontProject; busy: bool
         </button>
       </Part>
       <AllEnds f={f} />
-      <Part title={t("k.part.nsd")} what={t("k.part.nsd.what")}>
+      <Part title={t("k.part.nsd")} what={t(handPoints(f).some(Boolean) ? "k.part.nsd.what" : "k.part.nsd.whatAuto")}>
         <button className="btn sm" disabled={busy} onClick={() => void exportNsd()} data-nova-anchor="k.nsd">
           {t("k.nsd")}
         </button>
@@ -688,9 +688,12 @@ function SaveStep({ f, busy, checked, setChecked }: { f: FontProject; busy: bool
   );
 }
 
+/** The points set on the letters: which of them stay. */
+const handPoints = (f: FontProject) => Object.values(f.glyphs).flatMap((g) => LETTER_SIDES.filter((side) => pointSet(g.objects, side)).map((side) => !g.free?.includes(side)));
+
 /** Who chooses the starts and ends of all the letters, before sharing: a font already made has a point on nearly each. */
 function AllEnds({ f }: { f: FontProject }) {
-  const set = Object.values(f.glyphs).flatMap((g) => LETTER_SIDES.filter((side) => pointSet(g.objects, side)).map((side) => !g.free?.includes(side)));
+  const set = handPoints(f);
   if (!set.length) return null;
   const mine = set.filter(Boolean).length;
   return (
@@ -735,6 +738,11 @@ function Outcome({ f }: { f: FontProject }) {
         <b>{t("k.exported.title")}</b>
       </p>
       <p>{t("k.exported.letters", { n: x.letters })}</p>
+      {(x.fine.length > 0 || x.apart.length > 0) && (
+        <p className="hint" style={{ whiteSpace: "pre-line" }}>
+          {[x.fine.length && t("k.exported.fine", { chars: x.fine.join(" ") }), x.apart.length && t("k.exported.apart", { chars: x.apart.join(" ") })].filter(Boolean).join("\n")}
+        </p>
+      )}
       {look.map((k) => (
         <div key={k}>
           <p className="hint">{t(`k.exported.${k}`)}</p>

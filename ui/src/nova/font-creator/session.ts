@@ -22,6 +22,7 @@ import { accentOf, applyToAll, composeAccent, groupsChanged, makeRtl, trimPieces
 import { cellHoop, fromCell, toCell } from "./cell";
 import { designOf } from "./glyphs";
 import { emptyGlyph, glyphOf, newFont, type FontProject, type GlyphStatus, LETTER_SIDES, type LetterSide } from "./model";
+import { asSewn, type AsSewn } from "./recipe/asSewn";
 import { freeAfter, handEnds, piecesOf } from "./recipe/hand";
 import { isTappa, type Tappa } from "./steps";
 import type { Prefs } from "../core/prefs";
@@ -41,7 +42,11 @@ export interface Exported {
   letters: number;
   /** Sewn cleanly only with a column cut. */
   cut: string[];
-  /** No clean way found. */
+  /** They sew cleanly as they are. */
+  fine: string[];
+  /** Of parts that stand apart: a cut between them. */
+  apart: string[];
+  /** No clean way found, and there would be something to gain. */
   none: string[];
   /** With a start or an end by hand that can't be kept. */
   lost: string[];
@@ -490,16 +495,21 @@ async function recipesOf(f: FontProject): Promise<FontRecipes | null> {
 }
 
 /** What to say of the letters: one piece alone has nothing to choose, and is not counted as one without a way. */
-export function exportedOf(font: FontProject, { steps, cuts }: FontRecipes): Exported {
+export async function exportedOf(font: FontProject, { steps, cuts }: FontRecipes, plan: FontEngine["plan"]): Promise<Exported> {
   const has = (o: object, ch: string) => Object.hasOwn(o, ch);
   const done = Object.keys(font.glyphs).filter((ch) => font.glyphs[ch].objects.length);
   const single = (ch: string) => piecesOf(font.glyphs[ch].objects).length < 2;
   const cut = done.filter((ch) => !has(steps, ch) && has(cuts, ch));
+  const how = new Map<string, AsSewn>();
+  for (const ch of done) if (!has(steps, ch) && !single(ch) && !cut.includes(ch)) how.set(ch, await asSewn(font.glyphs[ch].objects, plan));
+  const those = (x: AsSewn) => done.filter((ch) => how.get(ch) === x);
   return {
     font,
     letters: done.filter((ch) => has(steps, ch) || single(ch)).length,
     cut,
-    none: done.filter((ch) => !has(steps, ch) && !single(ch) && !cut.includes(ch)),
+    fine: those("fine"),
+    apart: those("apart"),
+    none: those("look"),
     lost: done.filter((ch) => handEnds(font.glyphs[ch]).lost.length),
   };
 }
@@ -518,7 +528,7 @@ export async function exportZip(): Promise<void> {
     if (!r.ok) return message("error", r.message);
     const path = await saveFile(r.name, r.bytes, [{ name: "Zip", extensions: ["zip"] }]);
     if (path) {
-      set({ exported: exportedOf(font, recipes) });
+      set({ exported: await exportedOf(font, recipes, (await appEngine()).plan) });
       message("ok", t("k.zipSaved", { path }));
     } else set({ busy: false });
   } catch (e) {
@@ -545,7 +555,7 @@ export async function exportNsd(): Promise<void> {
     const file = await fontFile(font, who.id, who.rev, recipes.steps);
     const path = await saveFile(file.name, file.bytes, [{ name: "NSD", extensions: ["nsd"] }]);
     if (path) {
-      set({ exported: exportedOf(font, recipes) });
+      set({ exported: await exportedOf(font, recipes, (await appEngine()).plan) });
       message("ok", t("k.export.nsd", { path }));
     } else set({ busy: false });
   } catch (e) {
