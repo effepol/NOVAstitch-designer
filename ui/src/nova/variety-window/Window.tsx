@@ -13,6 +13,7 @@ import { t } from "../core/i18n";
 import { withShownThreadNames } from "../core/engineThreads";
 import { isDesktop, openUserFolder, reloadVarieties } from "../varieties/load";
 import type { VarietyKind } from "../varieties/varieties";
+import { openCatalogue } from "./catalogue";
 import { familiesIn, onShelf, search, tried, type Item, type Shelf } from "./items";
 import { keptNow, onKept, toggleStar } from "./kept";
 import { Picture } from "./Picture";
@@ -48,14 +49,17 @@ function Tile({ i, kind, starred, first, onOver, onOut, onPick }: { i: Item; kin
         data-nova-anchor="n.item"
         aria-pressed={i.on}
         tabIndex={first ? 0 : -1}
-        title={i.key === "normale" ? t("n.normal.title") : i.name}
+        title={i.key === "normale" ? t("n.normal.title") : i.warning ? `${i.name}\n⚠ ${i.warning}` : i.name}
         onClick={onPick}
         onFocus={(e) => e.currentTarget.matches(":focus-visible") && onOver()}
         onBlur={onOut}
         style={{ display: "block", width: "100%", padding: 4, border: 0, background: "none", color: "var(--text)", font: "inherit", textAlign: "left", cursor: "pointer", borderRadius: "var(--r-md)" }}
       >
         <Picture kind={kind} data={i.data} width="100%" height={kind === "tatami" ? 96 : 42} />
-        <span style={{ display: "block", padding: "4px 2px 0", overflowWrap: "anywhere" }}>{i.name}</span>
+        <span style={{ display: "block", padding: "4px 2px 0", overflowWrap: "anywhere" }}>
+          {i.name}
+          {i.warning && <span data-q-warned role="img" aria-label={i.warning}> ⚠</span>}
+        </span>
       </button>
       <button
         type="button"
@@ -80,6 +84,7 @@ export function VarietyWindow({ kind, items, targets, objectId, beside, onPick, 
   const vector = useStore((s) => s.viewMode === "vector");
   const [text, setText] = useState("");
   const [shelf, setShelf] = useState<Shelf>("all");
+  const [over, setOver] = useState<Item | null>(null);
   const [preview] = useState(() => createPreview(io));
   const grid = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -171,11 +176,7 @@ export function VarietyWindow({ kind, items, targets, objectId, beside, onPick, 
           value={text}
           placeholder={t("q.w.search")}
           aria-label={t("q.w.search")}
-          onChange={(e) => {
-            setText(e.target.value);
-            // it looks everywhere
-            if (e.target.value) setShelf("all");
-          }}
+          onChange={(e) => setText(e.target.value)}
         />
         <button type="button" className="icon-btn dialog-close" onClick={onClose} title={t("filum.pannelli.close_esc")} aria-label={t("filum.pannelli.close")}>
           <X size={16} />
@@ -197,22 +198,32 @@ export function VarietyWindow({ kind, items, targets, objectId, beside, onPick, 
               kind={kind}
               starred={starred.includes(i.key)}
               first={n === 0}
-              onOver={() => !vector && later(() => preview.show(tried(i, targets)))}
-              onOut={() => later(preview.back)}
+              onOver={() => {
+                setOver(i);
+                if (!vector) later(() => preview.show(tried(i, targets)));
+              }}
+              onOut={() => {
+                setOver(null);
+                later(preview.back);
+              }}
               onPick={() => pick(i)}
             />
           ))}
           {shown.length === 0 && (
             <p className="hint" style={{ gridColumn: "1 / -1" }}>
-              {t(shelf === "starred" && !text ? "q.w.none.starred" : "q.w.none")}
+              {shelf === "starred" && !text ? t("q.w.none.starred") : shelf === "all" ? t("q.w.none") : t("q.w.none.here", { name: shelves.find((s) => s.id === shelf)?.name ?? "" })}
             </p>
           )}
         </div>
       </div>
       <div className="dialog-foot" style={{ alignItems: "center" }}>
-        <span className="hint" style={{ flex: 1 }}>
-          {t(vector ? "q.w.hint.vector" : "q.w.hint")}
+        {/* two lines always, so the window does not move when a warning comes */}
+        <span className="hint" data-q-foot style={{ flex: 1, height: "3em", lineHeight: 1.3, display: "flex", alignItems: "center" }}>
+          {over?.warning ? `⚠ ${over.name}: ${over.warning}` : t(vector ? "q.w.hint.vector" : "q.w.hint")}
         </span>
+        <button type="button" className="btn sm ghost" data-q-catalogue title={t("q.w.catalogue.title")} onClick={() => void openCatalogue()}>
+          {t("q.w.catalogue")}
+        </button>
         {isDesktop() && (
           <>
             <button type="button" className="btn sm ghost" data-nova-anchor="n.folder.open" title={t("n.folder.open.title")} onClick={() => void openUserFolder().catch((e) => console.error("nova: varieties folder", e))}>

@@ -18,14 +18,14 @@ pub struct Node {
     /// NOVAstitch (module 0, contract rev 2180–2183): the style of the corner at this node, when
     /// it differs from the satin's (or the group's) `cornerStyle`; "free": the corner's lines are
     /// the user's own. The node is the one nearest to the corner's inner vertex: on the satin, or
-    /// on the source of a «Dividi e dirigi» group (splitGroups[].source). Missing: the satin's (or
+    /// on the source of a «Split and direct» group (splitGroups[].source). Missing: the satin's (or
     /// group's) style. The engine does not read it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub corner: Option<NodeCorner>,
 }
 
-/// NOVAstitch (module 0, contract rev 2180–2183): the style of a satin's corners («Angoli del
-/// satin»): "normal" no cut, one direction line from the inner vertex to the outer one;
+/// NOVAstitch (module 0, contract rev 2180–2183): the style of a satin's corners
+/// («Corners»): "normal" no cut, one direction line from the inner vertex to the outer one;
 /// "mitred" one cut from the outer vertex to the inner one; "capped" one cut across the
 /// corner through the inner vertex; "overlap" no cut, each arm goes on to the outer tip.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -1393,10 +1393,10 @@ fn filum_cover_width() -> f64 {
 
 /// NOVAstitch appliqué defaults (module j). The tack-down line sits this far
 /// inside the edge (Punch: its outer side at least 2 mm from the edge; a
-/// straight stitch, Signor Poletti 24/11).
+/// straight stitch, decided 24/11).
 pub const APPLIQUE_TACKDOWN_INSET: f64 = 2.0;
 /// The cover, centred on the edge, reaches 2.25 mm inside: over the tack-down
-/// with 0.25 mm to spare (Signor Poletti, 24/11).
+/// with 0.25 mm to spare (decided 24/11).
 pub const APPLIQUE_COVER_WIDTH: f64 = 4.5;
 /// Placement line inside the edge (Punch: 1–1.5 mm).
 pub const APPLIQUE_PLACEMENT_INSET: f64 = 1.25;
@@ -1481,7 +1481,7 @@ pub struct Layered3dParams {
     /// The column and its final layer: the satin's own fields.
     #[serde(flatten)]
     pub satin: SatinParams,
-    /// Inner layers: 2 to 4 (Signor Poletti, 24/11; 5 or more is refused).
+    /// Inner layers: 2 to 4 (decided 24/11; 5 or more is refused).
     #[serde(deserialize_with = "layered3d_layers")]
     #[cfg_attr(feature = "schema", schemars(range(min = 2, max = 4)))]
     pub layers: u32,
@@ -1490,18 +1490,18 @@ pub struct Layered3dParams {
     /// How much narrower each inner layer is than the next (mm, both sides together).
     pub shrink_per_layer: f64,
     /// Thread id of the inner layers (none: the object's thread).
-    // NOVAstitch (module 0, contract rev 2166–2167, Signor Poletti): no longer used. Still read and
+    // NOVAstitch (module 0, contract rev 2166–2167): no longer used. Still read and
     // written back, so older files keep it; the whole piece is sewn in the object's thread. (A `//`
     // comment: the doc comment above goes into the standard's schema, which is not changed here.)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub base_thread: Option<String>,
 }
 
-/// Inner layers of a layered 3D: 2 by default, 4 at most (Signor Poletti, 24/11).
+/// Inner layers of a layered 3D: 2 by default, 4 at most (decided 24/11).
 pub const LAYERED3D_MIN_LAYERS: u32 = 2;
 pub const LAYERED3D_MAX_LAYERS: u32 = 4;
 /// Each inner layer this much narrower than the next, both sides together:
-/// 0.3 mm a side, the staggering of test j.6. PROVISIONAL (Signor Poletti,
+/// 0.3 mm a side, the staggering of test j.6. PROVISIONAL (decided
 /// 24/11), to tune at the first stitch-out (Punch gives no value).
 pub const LAYERED3D_SHRINK: f64 = 0.6;
 /// No needle point of a layer this close to one of the layer before (mm; PROVISIONAL, j.6).
@@ -1610,8 +1610,9 @@ pub struct Object {
     /// object's colour when a lettering is sewn colour by colour.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub color_sort_index: Option<u32>,
-    /// How the needle goes on to the next object, set by hand (NOVAstitch,
-    /// contract «b, parte 2»); absent: as Filum decides (the trim distance).
+    /// NOVAstitch: how the needle goes on to the next object, set by hand;
+    /// absent: chosen by the rules of the connections nobody chose
+    /// (`sewThrough`, `trimDistance`, `jumpUpTo`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub link: Option<ObjectLink>,
     /// NOVAstitch (module 0, contract rev 1908–1911): a satin sewn in several visits, each one
@@ -1623,7 +1624,7 @@ pub struct Object {
     /// `span`), so that the visits of one column are known as one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub visit_of: Option<String>,
-    /// NOVAstitch (module 0, contract rev 2185–2186, Signor Poletti): a passage that runs under a
+    /// NOVAstitch (module 0, contract rev 2185–2186): a passage that runs under a
     /// line of straight stitch, from A to B along it (a running object). Its needle points are the
     /// line's own holes, taken from the line as it is sewn. Absent: a running stitch on the
     /// object's own path, as before.
@@ -1680,7 +1681,7 @@ pub struct Span {
     pub to: [f64; 2],
     #[serde(default)]
     pub underlay: SpanUnderlay,
-    /// NOVAstitch (module 0, contract rev 2085/2093, Signor Poletti): a passage over the column,
+    /// NOVAstitch (module 0, contract rev 2085/2093): a passage over the column,
     /// already sewn, from `from` to `to`: instead of straight stitch, a sparse zigzag across it,
     /// rail to rail, as wide as the column and in the direction of its stitches (its rows), 0.9 mm
     /// between the points of one rail, whatever the column's spacing and the fabric. No underlay
@@ -2034,8 +2035,20 @@ pub struct Hoop {
     pub name: String,
     pub width: f64,
     pub height: f64,
+    // (schemars leaves out a default that is not written: the schema says it, SPEC §15 reads it there)
     #[serde(default, skip_serializing_if = "is_rect")]
+    #[cfg_attr(feature = "schema", schemars(extend("default" = "rect")))]
     pub shape: HoopShape,
+    /// NOVAstitch (module 0, contract SPEC §15): radius of the four rounded corners of the sewable area (mm),
+    /// only with shape "rect"; with "oval" it is ignored. At most half the shorter side: a reader uses that
+    /// when it finds more. 0: square corners, not written.
+    #[serde(default, skip_serializing_if = "no_radius")]
+    #[cfg_attr(feature = "schema", schemars(range(min = 0.0), extend("default" = 0.0)))]
+    pub corner_radius: f64,
+}
+
+fn no_radius(r: &f64) -> bool {
+    *r == 0.0
 }
 
 fn is_rect(s: &HoopShape) -> bool {
@@ -2044,7 +2057,7 @@ fn is_rect(s: &HoopShape) -> bool {
 
 impl Default for Hoop {
     fn default() -> Self {
-        Hoop { name: "100 × 100 mm".into(), width: 100.0, height: 100.0, shape: HoopShape::Rect }
+        Hoop { name: "100 × 100 mm".into(), width: 100.0, height: 100.0, shape: HoopShape::Rect, corner_radius: 0.0 }
     }
 }
 
@@ -2094,10 +2107,12 @@ pub struct MachineSettings {
     /// that would be trimmed, is a jump without a trim up to this long (mm). 0: off (the plan
     /// as before), not written in a design. Its value comes from module r's calculation.
     #[serde(skip_serializing_if = "is_off")]
+    #[cfg_attr(feature = "schema", schemars(extend("default" = 0.0)))]
     pub jump_up_to: f64,
     /// NOVAstitch (contract rev 1907): such a jump up to this long (mm) has no lock stitches;
     /// longer, it is locked before and after. 0: every one locked. Not written when 0.
     #[serde(skip_serializing_if = "is_off")]
+    #[cfg_attr(feature = "schema", schemars(extend("default" = 0.0)))]
     pub jump_lock_over: f64,
     /// Add tie-in/tie-off lock stitches.
     pub ties: bool,

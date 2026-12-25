@@ -7,7 +7,9 @@
 import { check, done } from "../core/testkit";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { initSync, StitchEngine } from "../../wasm/pkg/filum_wasm";
+import { initSync } from "../../wasm/pkg/filum_wasm";
+import { optimizerEngine } from "./optimizerEngine";
+import { engineCalls } from "./stradaAEngine";
 import { emptyDoc } from "../../store";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { planSplit } from "../satin-tools/split";
@@ -17,11 +19,9 @@ import { planOf } from "../font-creator/fontkit";
 import { optimizeDesignA } from "./stradaA";
 import { measurePlan } from "./planMeasure";
 import { netSide } from "./maiPeggio";
-import { type EngineCentre } from "./postman";
 
 initSync({ module: readFileSync(path.join(process.cwd(), "src", "wasm", "pkg", "filum_wasm_bg.wasm")) });
-const eng = new StitchEngine() as unknown as { satinCentre: (d: string, id: string) => unknown };
-const centreOf = (dj: string, id: string) => { const c = eng.satinCentre(dj, id); return c == null ? null : ((typeof c === "string" ? JSON.parse(c) : c) as EngineCentre); };
+const eng = optimizerEngine();
 const I = (lettere as unknown as Record<string, { fabric: string; stitch: unknown }>).i;
 const R = (x0: number, y0: number, x1: number, y1: number): Vec2[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const shapes: Record<string, Vec2[][]> = {
@@ -48,7 +48,7 @@ for (const [k, rings] of Object.entries(shapes)) {
   const us = g.contourUnderlayIds ?? [];
   const parts = rings.length - 1;
   check(us.length === parts + 1 && (gg.partUnderlays ?? []).length === parts, `${k}: m's group has ${parts + 1} contour underlays, ${parts} for the parts apart`);
-  const out = optimizeDesignA(doc, { rounds: 3, tries: 4, centreOf, planOf }).doc;
+  const out = optimizeDesignA(doc, { rounds: 3, tries: 4, ...engineCalls(eng), planOf }).doc;
   const objs = out.objects, of = (o: DesignObject) => (o as { visitOf?: string }).visitOf ?? o.id;
   check(us.every((id) => objs.some((o) => o.id === id)), `${k}: no contour underlay lost`);
   // each part, its underlay just before its pieces (passages between them allowed), and its pieces all after it,

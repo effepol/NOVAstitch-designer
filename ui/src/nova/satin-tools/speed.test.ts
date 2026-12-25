@@ -1,9 +1,10 @@
 // Speed of «Dividi e dirigi» on a real drawing (decisions of 05/12): the tribal shape of the
 // Signor Poletti, his cuts and directions and the two symmetric variants, drawn as a user
-// draws it. After each line the preview works out the pieces only (the red ones): at most
-// 2 s each. Enter, after the drawing, works out the rest (sewing order, links, T's): at most
-// 6 s (8 s for the all-left copy without directions). The time from nothing is printed. The same drawing with the same lines always gives the
-// same pieces (with and without the memory, after other drawings in between).
+// draws it. After each line the preview works out the pieces only (the red ones): its time is printed, not checked
+// (B48: it failed at 2397 ms on a busy machine; the 2 s of 05/12 is a reference, written beside the time). Enter, after the drawing, works out the rest (sewing order, links, T's): its time is printed, not checked
+// (B39, rev 2437: no time limits; Enter works in a worker since B40, the program not stopped), and so is the time from
+// nothing. What Enter makes is checked: the pieces, the red ones, the links uncovered as today. The same drawing with
+// the same lines always gives the same pieces (with and without the memory, after other drawings in between).
 
 import { check, done } from "../core/testkit";
 import { emptyDoc } from "../../store";
@@ -35,11 +36,17 @@ const timed = <X>(f: () => X): [X, number] => {
   return [x, Math.round(performance.now() - t0)];
 };
 
+/** The reference of 05/12 for the preview after a line, printed beside the time (B48: not a check). */
 const PREVIEW = 2000;
-const ENTER = 6000;
-// the symmetric copy made for the test, all left and with no directions (not a real drawing): 8 s
-// (decision of the Signor Poletti, 05/12: its time changes with the machine, 5.4–6.8 s on 4 cores)
-const ENTER_SLOW: Record<string, number> = { "sinistra senza direzioni": 8000 };
+// What Enter makes today (r-motore 00e83a6): pieces, red pieces, links uncovered (B39: red if the result changes)
+const MADE: Record<string, [number, number, number]> = {
+  sua: [18, 0, 4],
+  "sua senza direzioni": [18, 0, 4],
+  sinistra: [19, 0, 4],
+  "sinistra senza direzioni": [19, 0, 4],
+  destra: [16, 0, 4],
+  "destra senza direzioni": [16, 0, 4],
+};
 for (const name of ["sua", "sinistra", "destra"] as const)
   for (const withDirs of [true, false]) {
     const tag = `${name}${withDirs ? "" : " senza direzioni"}`;
@@ -55,8 +62,7 @@ for (const name of ["sua", "sinistra", "destra"] as const)
       for (let k = dirs.length - 4; k <= dirs.length; k++) previews.push(timed(() => planSplit(doc, { id: "tri", cuts, directions: dirs.slice(0, k), piecesOnly: true }))[1]);
     }
     const worst = Math.max(...previews);
-    console.log(`     tribale ${tag}: anteprima dopo ogni linea ${previews.join(", ")} ms`);
-    check(worst <= PREVIEW, `tribale ${tag}: the preview after each line within ${PREVIEW} ms (at most ${worst} ms)`);
+    console.log(`     tribale ${tag}: anteprima dopo ogni linea ${previews.join(", ")} ms (la peggiore ${worst} ms; riferimento ${PREVIEW} ms${worst > PREVIEW ? ", SUPERATO" : ""})`);
     // Enter
     const params = { id: "tri", cuts, directions: dirs };
     const [p, enter] = timed(() => planSplit(doc, params));
@@ -64,8 +70,8 @@ for (const name of ["sua", "sinistra", "destra"] as const)
     clearSplitMemory();
     const [fresh, zero] = timed(() => planSplit(doc, params));
     console.log(`     tribale ${tag}: Invio ${enter} ms, da zero ${zero} ms; ${p?.parts} pezzi, ${p?.blocked.length} rossi, ${p?.uncovered} collegamenti scoperti`);
-    const limit = ENTER_SLOW[tag] ?? ENTER;
-    check(!!p && enter <= limit, `tribale ${tag}: Enter within ${limit} ms (${enter} ms)`);
+    const made = p && [p.parts, p.blocked.length, p.uncovered];
+    check(JSON.stringify(made) === JSON.stringify(MADE[tag]), `tribale ${tag}: Enter makes ${MADE[tag].join("/")} pieces/red/uncovered, as today (${made?.join("/")})`);
     check(shapeOf(fresh) === shapeOf(p), `tribale ${tag}: the same pieces with and without the memory`);
     if (name === "sua") {
       // after other drawings were worked out in between, and twice in a row

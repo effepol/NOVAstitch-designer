@@ -11,11 +11,12 @@ import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { emptyDoc } from "../../store";
 import { defaultStitch } from "../../lib/geometry";
 import "../font-creator/fontkit";
-import { StitchEngine } from "../../wasm/pkg/filum_wasm";
-import { stradaAAnswer, type StradaAEngine } from "./stradaAEngine";
+import { optimizerEngine } from "./optimizerEngine";
+import { stradaAAnswer } from "./stradaAEngine";
 import { passageLength, passageStitch } from "./postman";
+import { PROGRAM_SEARCH } from "./params";
 
-const eng = new StitchEngine() as unknown as StradaAEngine;
+const eng = optimizerEngine();
 const K = { id: "k", name: "Nero", color: "#000000", brand: "", code: "" };
 const obj = (id: string, stitch: DesignObject["stitch"], pts: number[][], closed: boolean): DesignObject =>
   ({ id, name: id, thread: "k", visible: true, locked: false, trimAfter: false, stopAfter: false, stitch,
@@ -38,10 +39,11 @@ const run = (extra: object) => ({ ...(defaultStitch("running") as object), ...ex
 // pg.2
 {
   const F1 = obj("F", defaultStitch("fill") as DesignObject["stitch"], [[16.7, 21.5], [30.7, 21.5], [30.7, 37.4], [16.7, 37.4]], true);
-  const X = obj("X", defaultStitch("fill") as DesignObject["stitch"], [[33, 24], [40, 24], [40, 31], [33, 31]], true);
+  // a column, not a fill: between two fills this near there is no passage (rev 2457)
+  const X = obj("X", defaultStitch("satin") as DesignObject["stitch"], [[34, 24], [34, 31]], false);
   const L = obj("L", run({ length: 1.8 }), [[16, 45], [40, 45]], false);
   const d0: StitchDocument = { ...emptyDoc(), threads: [K], objects: [F1, X, L] };
-  const out = (stradaAAnswer(eng, { doc: d0, params: { rounds: 150, tries: 400 } }) as unknown as { doc: StitchDocument }).doc;
+  const out = (stradaAAnswer(eng, { doc: d0, params: PROGRAM_SEARCH }) as unknown as { doc: StitchDocument }).doc;
   const rp = out.objects.filter((o) => /-rp\d+$/.test(o.id));
   const len = passageLength(d0.objects);
   check(len === 1.8 && rp.length > 0 && rp.every((o) => o.stitch.type === "running" && o.stitch.length === len),

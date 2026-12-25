@@ -6,9 +6,10 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { copyOf } from "../preset-files/identity";
 import { check, done } from "../core/testkit";
 import { runCommand } from "../core/commands";
-import { setLanguage } from "../core/i18n";
+import { getLanguage, setLanguage, t } from "../core/i18n";
 import { defaultStitch, rectPath } from "../../lib/geometry";
 import { emptyDoc, useStore } from "../../store";
 import type { DesignObject, StitchDocument, StitchParams } from "../../types";
@@ -17,13 +18,14 @@ import { nsdText } from "../format/serialize";
 import { checkPreset, usable } from "../preset-files/check";
 import type { PresetStore } from "../preset-files/folder";
 import { canonical } from "../preset-files/identity";
-import type { Data, Preset } from "../preset-files/types";
+import { nameIn, type Data, type Preset } from "../preset-files/types";
 import { followMine, myPresets } from "../preset-creator/mine";
 import { basePresets, checkOptions, presetFolder, setPresetStore } from "../preset-creator/store";
 import { setPresetSource } from "../preset-files/copies";
 import { docBytes, presetDoc } from "../preset-files/write";
 import { installVarieties } from "../varieties/install";
 import { VarietyFields } from "../varieties/Panel";
+import { FAMILIES } from "../variety-window/families";
 import { itemsFor } from "../variety-window/items";
 import { isMyVariety } from "./mine";
 import cIt from "../preset-creator/it.json";
@@ -38,7 +40,7 @@ import {
 } from "./model";
 import { reloadVarieties, setSources } from "../varieties/load";
 import "../varieties/texts";
-import { VarietyCreatorPanel } from "./Panel";
+import { BaseList, creditsOf, VarietyCreatorPanel } from "./Panel";
 import { sampleOf } from "./sample";
 import { startCopy, startFromObject, startFromSelection, startNew, varietySession as s } from "./session";
 import it from "./it.json";
@@ -144,7 +146,13 @@ await reloadVarieties();
 // ---- the base varieties
 {
   const base = basePresets("variety");
-  check(base.length === 12 && new Set(base.map((p) => p.id)).size === 12, `the 7 varieties and the 5 carvings (${base.length})`);
+  check(base.length === 112 && new Set(base.map((p) => p.id)).size === 112, `the 107 varieties and the 5 carvings (${base.length})`);
+  const list = renderToStaticMarkup(createElement(BaseList, { presets: base, onPick: () => {} }));
+  check(base.every((p) => list.includes(`>${nameIn(p, getLanguage())}<`)) && list.includes("data-q-base-search") && FAMILIES.every((f) => list.includes(`value="${f}"`)), "to copy: all of them, with the search and the families");
+  const copy = copyOf(base[20], "Mia");
+  check(copy.license?.spdx === "GPL-3.0-or-later" && creditsOf(copy)!.includes("GPL-3.0-or-later") && creditsOf({ ...copy, origin: undefined }) === undefined, "a copy keeps the licence, not to be changed; the person's own is free");
+  const few = renderToStaticMarkup(createElement(BaseList, { presets: base.filter((p) => p.family === "stone"), onPick: () => {} }));
+  check(few.includes('value="stone"') && !few.includes('value="metal"'), "only the families with something in them");
   for (const p of base) {
     check(usable(checkPreset(p, checkOptions())), `base: ${p.name}`);
     const o = object("o", { ...defaultStitch(p.data.type as "fill"), ...{} });
@@ -227,6 +235,19 @@ async function work() {
   s.changeData((d) => withLengths(d, [4, 2]));
   await s.save();
   check(s.get().saved!.rev === rev + 1 && files.size === 1 && s.get().mine.length === 1, "saved again: the same preset, its revision one more");
+  // the family: another program's stays as it is when the rest is saved
+  const kept = s.get().draft!;
+  s.change((p) => ({ ...p, family: "com.example.boh" }));
+  s.go("save");
+  check(/<option[^>]*value="com\.example\.boh"[^>]*>[^<]*com\.example\.boh/.test(html()) && html().includes(t("q.w.family.stone")), "a family not known is shown as it is, beside the eleven");
+  s.change((p) => ({ ...p, description: "x" }));
+  await s.save();
+  const inFile = () => JSON.parse(new TextDecoder().decode([...files.values()][0])).presets[0];
+  check(inFile().family === "com.example.boh" && inFile().data.family === undefined && inFile().rev === rev + 2, "and it stays in the file, beside the name");
+  check(copyOf(s.get().draft!, "Altra").family === "com.example.boh" && copyOf(basePresets("variety").find((p) => p.id.endsWith(".mattoni")) ?? s.get().draft!, "M").family !== undefined, "a copy keeps it");
+  s.change(() => ({ ...kept, rev: s.get().draft!.rev }));
+  await s.save();
+  check(!("family" in inFile()), "«None»: no field in the file");
   s.go("open");
   check(s.get().draft === null && html().includes("Onda larga"), "saved: «Apri» without a question, and it is in the list");
 

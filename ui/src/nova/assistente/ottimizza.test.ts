@@ -25,14 +25,14 @@ import { setLanguage } from "../core/i18n";
 import { setAnywayOpener } from "../core/anyway";
 import { neverWorse } from "../optimizer/maiPeggio";
 import { installFilumCommands } from "../core/filumCommands";
-import { StitchEngine } from "../../wasm/pkg/filum_wasm";
-import { stradaAAnswer, type StradaAEngine } from "../optimizer/stradaAEngine";
+import { optimizerEngine } from "../optimizer/optimizerEngine";
+import { stradaAAnswer } from "../optimizer/stradaAEngine";
 import { install as installOptimizer } from "../optimizer/install";
 import { designOptimized } from "../optimizer/deoptimize";
 import { handleRequest, type Gate, type WindowReply } from "./bridge";
 import { installTools } from "./install";
 
-const eng = new StitchEngine() as unknown as StradaAEngine;
+const eng = optimizerEngine();
 let asked = 0;
 let delay = 0;
 let tamper: ((a: ReturnType<typeof stradaAAnswer>) => ReturnType<typeof stradaAAnswer>) | null = null;
