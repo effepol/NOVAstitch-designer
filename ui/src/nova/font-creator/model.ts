@@ -60,6 +60,9 @@ export interface FontProject {
   novaExtra: Record<string, unknown>;
   /** The source's copyright lines (its TTF, its OFL.txt), for LICENSE: kept there, not in font.json. */
   copyright?: string[];
+  // NOVAstitch (module q, data, Architect, B94)
+  /** Who made the embroidery, as the person wrote it; never filled in by the program. */
+  author?: string;
 }
 
 /** The thread of a new font. */
@@ -105,7 +108,9 @@ export function cells(f: FontProject): Cell[] {
 
 export const FONT_NOVA_SCHEMA = 1;
 
-const KNOWN = new Set(["schemaVersion", "capHeight", "guides", "glyphs", "unassigned", "notAuthor", "rtl"]);
+/** The author in the nova block: this program's own field, so under its key (SPEC §9). */
+const AUTHOR_KEY = "app.novastitch.designer.author";
+const KNOWN = new Set(["schemaVersion", "capHeight", "guides", "glyphs", "unassigned", "notAuthor", "rtl", AUTHOR_KEY]);
 
 /** Characters in a stable order: the grid's, then any other by code point (test k.35). */
 const ordered = (keys: string[]) => {
@@ -141,6 +146,7 @@ export function novaBlock(f: FontProject): Record<string, unknown> {
     unassigned: f.unassigned.map((u) => ({ id: u.id, label: u.label, reference: [...u.reference] })),
     notAuthor: f.notAuthor,
     rtl: f.rtl,
+    ...(f.author?.trim() ? { [AUTHOR_KEY]: f.author.trim() } : {}),
   };
 }
 
@@ -186,6 +192,7 @@ export function readNovaBlock(raw: unknown, base: FontProject = newFont()): Font
     unassigned,
     notAuthor: raw.notAuthor === true,
     rtl: raw.rtl === true,
+    ...(typeof raw[AUTHOR_KEY] === "string" && raw[AUTHOR_KEY].trim() ? { author: raw[AUTHOR_KEY] } : {}),
     novaExtra,
   };
 }

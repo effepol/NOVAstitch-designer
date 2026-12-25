@@ -1,6 +1,6 @@
 // Module q (B55, PR 3): the start and the end of a letter set by hand. A point set on the letter's first or last object
 // is the digitizer's, and the recipe keeps it, unless the letter says the program may choose (GlyphEntry.free). On a run
-// that joins two pieces it can't be kept: the clean letter has no runs. That is said (recipeIssues), never passed over.
+// that joins two pieces it can't be kept: the clean letter has no runs. That is said (handIssues), never passed over.
 
 import type { DesignObject, Vec2 } from "../../../types";
 import { refOf, withoutTravel } from "../lettering";

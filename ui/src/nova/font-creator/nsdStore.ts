@@ -9,8 +9,8 @@ import "./texts";
 import { forgetFont } from "../../lib/fonts";
 import { writeAtomic } from "../format/atomic";
 import { newId } from "../preset-files/identity";
-import { FONT_DIR, folderName, type FontStore } from "./folder";
-import { bytesOf, letteringFont, readFontFile, sameFontKey, type FontFile } from "./nsdFont";
+import { FONT_DIR, folderName, tmpOf, type FontStore } from "./folder";
+import { bytesOf, letteringFont, licenceOf, readFontFile, sameFontKey, type FontFile } from "./nsdFont";
 import { userFonts } from "./source";
 import { fileOps } from "./workFile";
 
@@ -100,6 +100,19 @@ export async function beside(store: FontStore, font: FontFile): Promise<Beside> 
 /** What the person chose: as it is, in the place of the one there, or beside it under another name. */
 export type How = "add" | "replace" | "both";
 
+/** The font's LICENSE beside its file, named after it: the fonts installed share one folder. A font put in the place of
+ *  another takes that one's away with it, as long as it is still the one written here. */
+async function putLicence(store: FontStore, file: string, licence: string, before: string | null): Promise<void> {
+  const at = `${FONT_DIR}/${file.replace(/\.nsd$/i, "")}.LICENSE.txt`;
+  if (licence) {
+    // in two steps, as the font's folder is saved: never left half written
+    await store.write(tmpOf(at), new TextEncoder().encode(licence));
+    return store.rename(tmpOf(at), at);
+  }
+  const there = before && (await store.read(at));
+  if (there && new TextDecoder("utf-8", { ignoreBOM: true }).decode(there) === before) await store.remove(at);
+}
+
 /** Puts the font in FONT; returns its name there. */
 export async function installFont(store: FontStore, font: FontFile, b: Beside, how: How, bytes: Uint8Array): Promise<string> {
   const found = "found" in b ? b.found : null;
@@ -128,6 +141,7 @@ export async function installFont(store: FontStore, font: FontFile, b: Beside, h
   let file = old?.file ?? `${base}.nsd`;
   if (!old) for (let n = 2; files.has(file.toLowerCase()); n++) file = `${base}-${n}.nsd`;
   await store.mkdir(FONT_DIR);
+  await putLicence(store, file, licenceOf(put), old && licenceOf(old.font));
   await writeAtomic(fileOps(store), `${FONT_DIR}/${file}`, put === font ? bytes : bytesOf({ ...put.doc, name: `Font: ${put.font.name}`, font: put.font }));
   read.delete(file);
   forgetFont(put.font.id);
