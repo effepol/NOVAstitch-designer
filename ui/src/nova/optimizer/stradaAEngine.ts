@@ -9,6 +9,7 @@ import { buried, buriedByColour, measurePlan, unsewn } from "./planMeasure";
 import { netSide, neverWorse, type NetSide, type NetVerdict } from "./maiPeggio";
 import { contradiction, inOrder } from "./vincoli";
 import { drawnLines, machineOf, noLetterPiece, overMaxOf } from "./doc";
+import { lettersToTry, withAuthorLetter, type AuthorLetters } from "./lettereAutore";
 import { withRecordA } from "./deoptimize";
 import { techReportOf } from "./techReportOf";
 import { fromRecipe, withGroupRecords } from "./ricetta";
@@ -75,7 +76,7 @@ const heldAs = (doc: StitchDocument, held: ReadonlySet<string>): StitchDocument 
 /** What r's worker answers to { doc, params }: strada A's design and the report, with before and after on the engine's
  *  plan measured with b's metro, and the verdict of «mai peggio di oggi» (rev 1970, maiPeggio.ts): `keep` says which
  *  design stays; `doc` is strada A's design with its record. The same in the worker and in Node. */
-export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; params?: StradaAParams }) {
+export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; params?: StradaAParams; authors?: AuthorLetters }) {
   const t0 = Date.now();
   const pb = planWith(eng, data.doc);
   // the net judges with the design's own limit (thresholds.overMax), the one the route was made with (rev 1987, 1989)
@@ -150,6 +151,20 @@ export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; p
       if (!better(one.routed, one.reds)) continue;
       best = routeOf(one);
       held.add(g);
+    }
+  }
+  // rev 2597: letter by letter, in sewing order, the letter as its font's author made it, on the best design so far; with
+  // the passages of the route that led to it and without. The best whole design wins
+  for (const one of lettersToTry(best.doc, data.authors)) {
+    for (const alone of [false, true]) {
+      const doc = withAuthorLetter(best.doc, one, alone), run = best.run;
+      if (inOrder(doc.objects) !== doc.objects) continue;
+      const plan = planWith(eng, doc), side = measured(doc, plan), sewn = { objects: doc.objects, plan };
+      const reds = [
+        ...unsewn({ objects: run.src.objects, plan: run.ps }, sewn, undefined, limits.drawn).filter((x) => x.missing),
+        ...[...buried(run.src.objects, sewn), ...buriedByColour(run.src.objects, sewn)].filter((x) => x.red),
+      ].map((x) => x.name);
+      if (better(side, reds)) best = { kind: "route", doc, plan, side, run };
     }
   }
   const stays = best.kind === "from" && !moved;
