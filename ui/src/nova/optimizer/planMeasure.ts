@@ -136,22 +136,6 @@ function within(q: Vec2, a: Vec2, b: Vec2, r: number): boolean {
   const ex = q[0] - a[0] - t * dx, ey = q[1] - a[1] - t * dy, e = ex * ex + ey * ey;
   return e < r * r * (1 - 1e-9) || (e <= r * r * (1 + 1e-9) && Math.hypot(ex, ey) <= r);
 }
-const nearPoly = (q: Vec2, poly: Vec2[]) =>
-  poly.some((a, i) => within(q, a, poly[(i + 1) % poly.length], TOL));
-function inPoly0(q: Vec2, poly: Vec2[]): boolean {
-  let c = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const [xi, yi] = poly[i];
-    const [xj, yj] = poly[j];
-    if (
-      yi > q[1] !== yj > q[1] &&
-      q[0] < ((xj - xi) * (q[1] - yi)) / (yj - yi) + xi
-    )
-      c = !c;
-  }
-  return c;
-}
-
 /** The shapes that cover: a satin (its two longest rails) and a fill (its rings, even-odd). */
 interface Shape {
   k: number;
@@ -316,15 +300,33 @@ function shapesOf(objects: readonly DesignObject[], plan: PlanData, joinPt: Uint
           if (p[1] > by1) by1 = p[1];
         }
       bx0 -= TOL + BOX_MARGIN; by0 -= TOL + BOX_MARGIN; bx1 += TOL + BOX_MARGIN; by1 += TOL + BOX_MARGIN;
+      // the sides (a, and the node before it b) by the rows of G mm they meet
+      const sides = new Map<number, [Vec2, Vec2][]>();
+      for (const ring of rings)
+        for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+          const a = ring[i], b = ring[j];
+          const y1 = Math.floor((Math.max(a[1], b[1]) + TOL + BOX_MARGIN) / G);
+          for (let y = Math.floor((Math.min(a[1], b[1]) - TOL - BOX_MARGIN) / G); y <= y1; y++) {
+            const l = sides.get(y);
+            if (l) l.push([a, b]); else sides.set(y, [[a, b]]);
+          }
+        }
       shapes.push({
         k,
         th: o.thread,
         col: false,
         box: [bx0, by0, bx1, by1],
-        test: (q) =>
-          q[0] >= bx0 && q[0] <= bx1 && q[1] >= by0 && q[1] <= by1 &&
-          (rings.reduce((c, ring) => c !== inPoly0(q, ring), false) ||
-            rings.some((ring) => nearPoly(q, ring))),
+        test: (q) => {
+          if (!(q[0] >= bx0 && q[0] <= bx1 && q[1] >= by0 && q[1] <= by1)) return false;
+          // speed (module 0, B155): only the sides that q's row of G mm meets, TOL and 0.01 mm wider, can cross its
+          // height or pass within TOL of it: the same answer as asking them all
+          const row = sides.get(Math.floor(q[1] / G));
+          if (!row) return false;
+          let c = false;
+          for (const [a, b] of row)
+            if (a[1] > q[1] !== b[1] > q[1] && q[0] < ((b[0] - a[0]) * (q[1] - a[1])) / (b[1] - a[1]) + a[0]) c = !c;
+          return c || row.some(([a, b]) => within(q, b, a, TOL));
+        },
       });
     }
   });
