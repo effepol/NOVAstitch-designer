@@ -45,14 +45,16 @@ export interface TakenFile {
 }
 /** NOVAstitch (module q, data, Architect): files with a project's extension that are not designs (a .nsd of presets): whoever registers takes them and gives back the others. */
 export type FileTaker = <F extends TakenFile>(files: readonly F[]) => Promise<F[]>;
-let taker: FileTaker | null = null;
+const takers = new Set<FileTaker>();
 export function registerFileTaker(fn: FileTaker): () => void {
-  taker = fn;
-  return () => {
-    if (taker === fn) taker = null;
-  };
+  takers.add(fn);
+  return () => void takers.delete(fn);
 }
 /** The files left to open as designs; all of them when nobody has registered. */
-export const takeOtherFiles: FileTaker = async (files) => (taker ? taker(files) : [...files]);
+export const takeOtherFiles: FileTaker = async (files) => {
+  let left = [...files];
+  for (const take of takers) if (left.length) left = await take(left);
+  return left;
+};
 
 export const projectFormat = (): ProjectFormat | null => current;

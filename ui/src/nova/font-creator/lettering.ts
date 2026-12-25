@@ -38,6 +38,8 @@ export type LetterLink = "trim" | "jump" | "join";
 /** A place on a letter: a column (or object) of the glyph, by its place among the sewn ones, and how far along it (0–1). */
 export interface PieceRef {
   piece: number;
+  // NOVAstitch (module q, data, Architect): its id in a font file (.nsd): it wins over `piece` when the font has it
+  object?: string;
   t: number;
 }
 /** A letter's start and/or end moved by hand (only the one moved; the other follows the font or the rule). */
@@ -62,6 +64,8 @@ export interface PlacedLetter {
   // NOVAstitch (module q, data, Architect): from a font file (.nsd)
   /** Where the font starts and ends the letter, set by hand there; absent: its first object's start, its last's end. */
   font?: { start?: Vec2; end?: Vec2 };
+  /** The objects' ids in the font, one for one with `objs`. */
+  ids?: (string | undefined)[];
 }
 
 const sub = (a: Vec2, b: Vec2): Vec2 => [a[0] - b[0], a[1] - b[1]];
@@ -161,8 +165,10 @@ const manualOf = (nova: LetteringNova, letters: PlacedLetter[], i: number): Manu
 /** A start or end moved by hand on letters[i] (the user let go of the marker at p): only that one is kept. */
 export function setManual(nova: LetteringNova, letters: PlacedLetter[], i: number, which: "start" | "end", p: Vec2): LetteringNova {
   const l = letters[i];
-  const ref = refOf(l.objs, p);
-  if (!ref) return nova;
+  const at = refOf(l.objs, p);
+  if (!at) return nova;
+  const object = l.ids?.[l.objs.indexOf(sewnOf(l.objs)[at.piece])];
+  const ref: PieceRef = object ? { piece: at.piece, object, t: at.t } : at;
   const was = manualOf(nova, letters, i) ?? { char: l.char };
   return { ...nova, manual: { ...nova.manual, [l.letter]: { ...was, char: l.char, [which]: ref } } };
 }
@@ -249,13 +255,19 @@ export function ruleEnds(letters: PlacedLetter[], i: number, rule: EndsRule = "f
   return { start, end: next ? far(next, start) : base.end };
 }
 
+/** A place set by hand on a letter: on the piece the font calls so, else on the one with that number. */
+function handPoint(l: PlacedLetter, ref: PieceRef): Vec2 | null {
+  const k = ref.object ? (l.ids?.indexOf(ref.object) ?? -1) : -1;
+  return (k >= 0 && pointOf([l.objs[k]], { piece: 0, t: ref.t })) || pointOf(l.objs, ref);
+}
+
 /** Letter i's start and end: by the rule, or where the user moved them (that letter still the same character). */
 export function letterEnds(letters: PlacedLetter[], i: number, nova: LetteringNova = {}): { start: Vec2; end: Vec2 } | null {
   const e = ruleEnds(letters, i, nova.ends ?? "font");
   if (!e) return null;
   const m = manualOf(nova, letters, i);
   if (!m) return e;
-  return { start: (m.start && pointOf(letters[i].objs, m.start)) || e.start, end: (m.end && pointOf(letters[i].objs, m.end)) || e.end };
+  return { start: (m.start && handPoint(letters[i], m.start)) || e.start, end: (m.end && handPoint(letters[i], m.end)) || e.end };
 }
 
 // --- sewing a letter ---------------------------------------------------------------------
@@ -473,7 +485,11 @@ export const ownedElsewhere = (spec: TextSpec, doc: StitchDocument | undefined) 
 export function letteringPass(spec: TextSpec, objs: DesignObject[], before?: DesignObject[], doc?: StitchDocument, places?: ReadonlyMap<number, LetterPlace>, recipes?: readonly (DesignObject[] | null)[]): { objs: DesignObject[]; spec: TextSpec } {
   const letters = lettersOf(objs);
   if (!letters) return { objs, spec };
-  if (places) for (const l of letters) Object.assign(l, fontEnds(l, places.get(l.letter)));
+  if (places)
+    for (const l of letters) {
+      const at = places.get(l.letter);
+      Object.assign(l, fontEnds(l, at), at?.glyph.fromFile ? { ids: l.objs.map((o) => at.ids.get(o.id)) } : {});
+    }
   keepBase(spec.group, letters);
   const given = (spec.nova ?? {}) as LetteringNova;
   let nova = given;

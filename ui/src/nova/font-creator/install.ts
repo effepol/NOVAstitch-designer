@@ -16,6 +16,8 @@ import { Cassa, RigaProva } from "./Banco";
 import { isTauri } from "../../lib/platform";
 import { browserPrefsStore, openPrefs, prefs } from "../core/prefs";
 import { registerUserFonts } from "./source";
+import { registerFontFiles } from "./nsdStore";
+import { registerFontTaker } from "./NsdInstall";
 import { registerCommand } from "../core/commands";
 import { on } from "../core/events";
 import { useStore } from "../../store";
@@ -44,6 +46,9 @@ export function install(): () => void {
     followDesign(),
     // the fonts saved in FONT, in the lettering (k.25)
     registerUserFonts(fontStore),
+    // NOVAstitch (module q, data, Architect): the font files (.nsd), in the lettering and when one is opened
+    registerFontFiles(fontStore),
+    registerFontTaker(fontStore),
     // NOVAstitch (module q, data, Architect): with a font that has recipes, every word is measured (recipe/measured.ts)
     // the lettering «a rami»: each letter sewn as a group, right after the layout (module 0's text pass, 06/12)
     registerTextPass({ id: "k.rami", module: "k", pass: (spec, objects, ctx) => measuredPass(spec, objects, ctx) }),

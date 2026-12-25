@@ -90,6 +90,8 @@ export interface TextSpec {
 /** NOVAstitch: a point on a letter — a piece of it (its number) and how far along it, 0–1 (.nsd LetterPoint). */
 export interface LetterPoint {
   piece: number;
+  // NOVAstitch (module q, data, Architect): with a font file, the piece's id in the font; it wins over `piece` when the font has it
+  object?: string;
   t: number;
 }
 
