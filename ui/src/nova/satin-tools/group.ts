@@ -144,10 +144,19 @@ export function editGroup(doc: StitchDocument, p: { group: string; cuts: Line[];
   return g ? remake(doc, g, { cuts: p.cuts, rungs: p.rungs, ...(p.laps ? { laps: p.laps } : {}) }) : doc;
 }
 
+/** NOVAstitch (module m, B83): a change of a group's start and end, or of its overlap (m.split.setEnds, m.split.setOverlap). */
+export type GroupChange = { start: Vec2 | null; end: Vec2 | null } | { overlap: number };
+
+/** What the group is made again with for `c` (null: nothing to make: an overlap that is no number). */
+export function changeOver(c: GroupChange): Over | null {
+  if ("overlap" in c) return Number.isFinite(c.overlap) ? { overlap: tidyNumber(Math.max(0, c.overlap)) } : null;
+  return { start: c.start, end: c.end };
+}
+
 /** m.split.setEnds: start and end moved; cuts and rungs stay, so only order, ways and links change. */
 export function setGroupEnds(doc: StitchDocument, p: { group: string; start: Vec2 | null; end: Vec2 | null }): StitchDocument {
   const g = recordOf(doc, p.group);
-  return g ? remake(doc, g, { start: p.start, end: p.end }) : doc;
+  return g ? remake(doc, g, changeOver({ start: p.start, end: p.end })!) : doc;
 }
 
 /**
@@ -157,8 +166,9 @@ export function setGroupEnds(doc: StitchDocument, p: { group: string; start: Vec
  */
 export function setGroupOverlap(doc: StitchDocument, p: { group: string; overlap: number }): StitchDocument {
   const g = recordOf(doc, p.group);
-  if (!g || !Number.isFinite(p.overlap)) return doc;
-  return remake(doc, g, { overlap: tidyNumber(Math.max(0, p.overlap)) });
+  const over = changeOver({ overlap: p.overlap });
+  if (!g || !over) return doc;
+  return remake(doc, g, over);
 }
 
 /** Whether `after` made again, with the rails rule, a group `before` kept from an older version (the one-time notice). */
