@@ -5,6 +5,7 @@
 // - ld.2 a line over a column of its group stays sewn after it (and one under a column before it);
 // - ld.3 a group inside a group as loose;
 // - ld.4 a lettering with a line added by hand: the line is drawn, the links and the font's travel run still passages;
+// - ld.6 (rev 2551) a letter made of lines: they enter the route, the letters' lines sewn on from the nearest end;
 // - ld.5 the links and the contour underlay of m's groups, and the passages, are no drawn lines.
 
 import { check, done } from "../core/testkit";
@@ -60,5 +61,11 @@ same(docOf(five().map((o, i) => ({ ...o, group: i < 3 ? "in" : "out" })), { grou
   const objs = [col("A", 0), run("k1", [[20, 0], [30, 0]]), col("B", 30), run("mine", [[0, 40], [25, 40]]), run("B-rp1", [[50, 0], [60, 0]]), { ...run("u", [[0, 1], [50, 1]]), name: "Contour underlay" }].map((o) => ({ ...o, group: "g" }));
   const doc = docOf(objs, { nova: { splitGroups: [{ id: "g", source: col("A", 0), pieceIds: ["A", "B"], linkIds: ["k1"] }] } as unknown as StitchDocument["nova"] });
   check([...drawnLines(doc)].join() === "mine" && linksOf(doc).links.has("k1"), `ld.5 a group of the tool: drawn ${[...drawnLines(doc)].join()}`);
+}
+{
+  // two lines a letter, the second far from the first and near the next letter's: as the font draws them, a trim each
+  const lines = [0, 1].flatMap((n) => [run(`a${n}`, [[n * 30, 0], [n * 30, 20]]), run(`b${n}`, [[n * 30 + 1, 40], [n * 30 + 1, 21]])].map((o) => ({ ...o, text: { letter: n + 1, glyph: "x", group: "w" } }) as unknown as DesignObject));
+  const r = stradaAAnswer(eng, { doc: docOf(lines) }), { before, after } = r.report, ids = r.doc.objects.map((o) => o.visitOf ?? o.id);
+  check(r.report.verdict.keep === "after" && after.trims < before.trims && after.sight < 3 && lines.every((o) => ids.filter((id) => id === o.id).length === 1), `ld.6 a lettering of lines: trims ${before.trims} -> ${after.trims}, in sight ${before.sight.toFixed(2)} -> ${after.sight.toFixed(2)} (${ids.join(" ")})`);
 }
 done("lineeDisegnate");
