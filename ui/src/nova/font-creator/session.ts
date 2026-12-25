@@ -468,11 +468,14 @@ export const setRecipeRunner = (fn: RecipeRunner) => {
   runRecipes = fn;
 };
 
+/** The last computed, for a font never saved, that has no folder: each letter has its key, so another font's is not taken. */
+let lastKept: Kept = {};
+
 /** null: stopped by the person; nothing was written. */
 async function recipesOf(f: FontProject): Promise<FontRecipes | null> {
   const store = storeOf();
   const { dir } = state;
-  let kept: Kept = {};
+  let kept: Kept = lastKept;
   try {
     const bytes = dir && (await store?.read(`${dir}/${RECIPES_FILE}`));
     if (bytes) kept = keptFrom(JSON.parse(new TextDecoder().decode(bytes)));
@@ -481,7 +484,10 @@ async function recipesOf(f: FontProject): Promise<FontRecipes | null> {
   }
   const window = openProgress(t("k.export.title"), t("k.export.text"));
   const abort = new AbortController();
-  const keep = async (now: Kept) => void (dir && store && (await store.write(`${dir}/${RECIPES_FILE}`, new TextEncoder().encode(JSON.stringify(now))).catch(() => {})));
+  const keep = async (now: Kept) => {
+    lastKept = now;
+    if (dir && store) await store.write(`${dir}/${RECIPES_FILE}`, new TextEncoder().encode(JSON.stringify(now))).catch(() => {});
+  };
   const ready: Kept = {};
   void window?.stopped.then(() => abort.abort());
   try {
@@ -518,6 +524,15 @@ export async function exportedOf(font: FontProject, { steps, others, cuts }: Fon
   };
 }
 
+/** The same, after the file is written: if it can't be told, the file is there all the same. */
+export const outcome = async (font: FontProject, recipes: FontRecipes): Promise<Exported | null> => {
+  try {
+    return await exportedOf(font, recipes, (await appEngine()).plan);
+  } catch {
+    return null;
+  }
+};
+
 /** «Esporta zip per Inkscape». */
 export async function exportZip(): Promise<void> {
   writeBack();
@@ -532,7 +547,7 @@ export async function exportZip(): Promise<void> {
     if (!r.ok) return message("error", r.message);
     const path = await saveFile(r.name, r.bytes, [{ name: "Zip", extensions: ["zip"] }]);
     if (path) {
-      set({ exported: await exportedOf(font, recipes, (await appEngine()).plan) });
+      set({ exported: await outcome(font, recipes) });
       message("ok", t("k.zipSaved", { path }));
     } else set({ busy: false });
   } catch (e) {
@@ -559,7 +574,7 @@ export async function exportNsd(): Promise<void> {
     const file = await fontFile(font, who.id, who.rev, { ...recipes.others, ...recipes.steps });
     const path = await saveFile(file.name, file.bytes, [{ name: "NSD", extensions: ["nsd"] }]);
     if (path) {
-      set({ exported: await exportedOf(font, recipes, (await appEngine()).plan) });
+      set({ exported: await outcome(font, recipes) });
       message("ok", t("k.export.nsd", { path }));
     } else set({ busy: false });
   } catch (e) {

@@ -33,8 +33,9 @@ export interface FontRecipes {
   cuts: Record<string, string[]>;
 }
 
-/** What is kept for the next time, by letter: the key it was computed for and what was found. */
-export type Kept = Record<string, { key: string; routes: [string, LetterRecipe | null][]; today?: RouteStep[] | null; cuts?: string[] }>;
+/** What is kept for the next time, by letter: the key it was computed for and what was found. `sides`: the ends the program
+ *  could choose for `today`: they change with the letters beside, that the key does not hold. */
+export type Kept = Record<string, { key: string; routes: [string, LetterRecipe | null][]; today?: RouteStep[] | null; sides?: string; cuts?: string[] }>;
 
 /** Computed by other rules: never used again. Up by one when recipes.ts, today.ts, cut.ts, or what they ask
  *  (wholePieces, groupMeasure, the engine) give other answers. In the program the build says it already (`build`); this
@@ -58,13 +59,12 @@ const optionsOf = ({ kerning, minScale, maxScale }: RecipeInput) => ({ kerning: 
 const sizesOf = ({ minScale, maxScale }: RecipeInput) => [...new Set([1, minScale, maxScale])];
 
 /** For a letter without a recipe: the font's own way, and the pieces that would have to be cut. */
-function without(l: FontLetter, input: RecipeInput, eng: StradaAEngine, was?: Kept[string]): Pick<Kept[string], "today" | "cuts"> {
-  const today = () => {
-    // the sides on a join stay where the letters meet
-    const join = joinedSides(input.letters, optionsOf(input).kerning).get(l.name);
-    return todaysRecipe(l, eng, sizesOf(input), { start: !l.start && !join?.start, end: !l.end && !join?.end });
-  };
-  return { today: was?.today !== undefined ? was.today : today(), cuts: was?.cuts ?? cutsThatHelp(l, eng) };
+function without(l: FontLetter, input: RecipeInput, eng: StradaAEngine, was?: Kept[string]): Pick<Kept[string], "today" | "sides" | "cuts"> {
+  // the sides on a join stay where the letters meet
+  const join = joinedSides(input.letters, optionsOf(input).kerning).get(l.name);
+  const free = { start: !l.start && !join?.start, end: !l.end && !join?.end };
+  const sides = `${free.start ? "start" : ""} ${free.end ? "end" : ""}`;
+  return { today: was?.today !== undefined && was.sides === sides ? was.today : todaysRecipe(l, eng, sizesOf(input), free), sides, cuts: was?.cuts ?? cutsThatHelp(l, eng) };
 }
 
 /** The letters with nothing kept, the longest to compute first. */
