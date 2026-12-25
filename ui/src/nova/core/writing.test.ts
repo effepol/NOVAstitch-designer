@@ -1,0 +1,102 @@
+// Module q (B68, B69), while a lettering is edited only the shapes of its letters are shown.
+//   q.150 many keys: the design does not change, then once, with the last one; one Undo step
+//   q.151 finishWriting: at once, with the last key; nothing to finish: nothing changes
+//   q.152 written on while the lettering is generated: that result never enters the design
+//   q.153 the shapes stay until the plan of the design with the lettering is there, not one of before
+//   q.154 a font that does not load: the design stays, whoever waits knows which lettering
+//   q.155 moved meanwhile: the move stays, and the edit too
+// Uso: npm run test:match -- core/writing.test
+
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { check, done } from "./testkit";
+import { planObjects, useStore } from "../../store";
+import { createTextAt, finishWriting, textSpec, updateText } from "../../lib/textOps";
+import { currentDrafts, draftOf, WRITE_PAUSE } from "./writing";
+import { registerTextPass } from "./textPasses";
+import { wireAppEngine } from "../font-creator/fontkit";
+import type { PlanData } from "../../types";
+
+const g = globalThis as unknown as { fetch: (u: string) => Promise<Response> };
+const f0 = g.fetch;
+g.fetch = async (u: string) => (String(u).startsWith("/") ? new Response(readFileSync(path.join(process.cwd(), "public", u))) : f0(u));
+const same = (what: string, got: unknown, want: unknown) => {
+  const [a, b] = [JSON.stringify(got), JSON.stringify(want)];
+  check(a === b, a === b ? what : `${what}: ${a?.slice(0, 300)} instead of ${b?.slice(0, 300)}`);
+};
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const S = () => useStore.getState();
+
+(async () => {
+  let hold: Promise<void> | null = null;
+  let laid: string[] = [];
+  await wireAppEngine();
+  registerTextPass({ id: "q.test", module: "q", pass: async (spec, objs) => { laid.push(spec.content); if (hold) await hold; return objs; } });
+  const group = await createTextAt([10, 40], "A", { font: "emb:amitaclo", size: 12 });
+  const text = () => textSpec(group)?.content;
+  laid = [];
+
+  // --- q.150
+  const past = S().past.length;
+  let docs = new Set([S().doc]);
+  const off = useStore.subscribe((s) => void docs.add(s.doc));
+  S().checkpoint();
+  const typed = ["An", "Ann", "Anna", "Anna ", "Anna M"].map((content) => updateText(group, { content }, true));
+  docs = new Set([S().doc]);
+  await wait(WRITE_PAUSE / 2);
+  same("q.150 while writing: the design as before, the shapes with the last key", [text(), docs.size, draftOf(group)?.spec.content, (draftOf(group)?.shapes?.length ?? 0) > 4, laid], ["A", 1, "Anna M", true, []]);
+  same("q.150 every edit is answered", await Promise.all(typed), [true, true, true, true, true]);
+  same("q.150 …the design changes once, laid out once", [text(), docs.size, laid.filter((x) => x === "Anna M").length, laid.some((x) => x.startsWith("Ann") && x !== "Anna M")], ["Anna M", 2, 1, false]);
+  same("q.150 …in one Undo step", S().past.length, past + 1);
+  off();
+
+  // --- q.151
+  const still = S().doc;
+  same("q.151 nothing to finish", [await finishWriting(), S().doc === still], [{ ok: true }, true]);
+  const t0 = Date.now();
+  void updateText(group, { content: "Marco" }, true);
+  same("q.151 finished now, whole", [await finishWriting(), text(), Date.now() - t0 < WRITE_PAUSE], [{ ok: true }, "Marco", true]);
+
+  // --- q.152
+  let go = () => {};
+  hold = new Promise((r) => (go = r));
+  docs = new Set([S().doc]);
+  const off2 = useStore.subscribe((s) => void docs.add(s.doc));
+  const first = updateText(group, { content: "Luc" }, true);
+  await wait(WRITE_PAUSE + 60);
+  const second = updateText(group, { content: "Luca", size: 14 }, true);
+  hold = null;
+  go();
+  await wait(60);
+  same("q.152 the one of before is thrown away", [text(), docs.size], ["Marco", 1]);
+  const both = finishWriting();
+  same("q.152 the last one enters, and both are answered", [await both, await first, await second, text(), textSpec(group)?.size, docs.size], [{ ok: true }, true, true, "Luca", 14, 2]);
+  off2();
+
+  // --- q.153
+  same("q.153 in the design: the shapes are still there", [currentDrafts().length, draftOf(group)?.settled], [1, true]);
+  const plan = {} as PlanData;
+  planObjects.set(plan, []);
+  useStore.setState({ plan, planning: false, planError: null });
+  same("q.153 the plan of a design before: they stay", currentDrafts().length, 1);
+  const mine = {} as PlanData;
+  planObjects.set(mine, S().doc.objects);
+  useStore.setState({ plan: mine });
+  same("q.153 its own: they leave", currentDrafts().length, 0);
+
+  // --- q.155
+  const dx = 7;
+  const at = textSpec(group)!.anchor;
+  void updateText(group, { content: "Lucia" }, true);
+  S().commit((d) => ({ ...d, objects: d.objects.map((o) => (o.text ? { ...o, paths: o.paths.map((sp) => ({ ...sp, nodes: sp.nodes.map((n) => ({ ...n, p: [n.p[0] + dx, n.p[1]] as [number, number] })) })), text: { ...o.text, anchor: [at[0] + dx, at[1]] as [number, number] } } : o)) }));
+  same("q.155 moved while writing: both stay", [await finishWriting(), text(), textSpec(group)!.anchor[0]], [{ ok: true }, "Lucia", at[0] + dx]);
+
+  // --- q.154
+  const before = S().doc;
+  const bad = updateText(group, { font: "emb:none", content: "Giulia" });
+  same("q.154 it can't be made: which one, and the design as it was", [await finishWriting(), await bad, S().doc === before, currentDrafts().some((d) => !d.settled)], [{ ok: false, failed: "Giulia" }, false, true, false]);
+  hold = new Promise(() => {});
+  void updateText(group, { content: "Sofia" });
+  same("q.154 no answer in time", await finishWriting(300), { ok: false, failed: "Sofia" });
+  done("writing: only the shapes");
+})();

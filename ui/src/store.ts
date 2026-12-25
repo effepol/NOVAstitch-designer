@@ -564,6 +564,8 @@ export const useStore = create<State>((set, get) => ({
 
 /** The plan of each document the editor planned (side views reuse it instead of planning again). */
 export const planOf = new WeakMap<StitchDocument, PlanData>();
+/** NOVAstitch (module q, B69): the objects a plan was made of. */
+export const planObjects = new WeakMap<PlanData, StitchDocument["objects"]>();
 
 // Re-plan whenever the document changes (latest wins inside the client): on
 // the next frame, so a burst of changes in one frame plans once, without a
@@ -592,6 +594,7 @@ useStore.subscribe((s) => {
         // NOVAstitch (04/12): the engine's own threads (knockdown, appliqué) named in the current language
         const plan = withShownThreadNames(engined);
         planOf.set(doc, plan);
+        planObjects.set(plan, doc.objects);
         useStore.setState({ plan, planning: false, planError: null });
       })
       .catch((e: Error) => {
