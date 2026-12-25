@@ -47,6 +47,9 @@ export interface PlanMeasure {
   runs: number;
   /** The longest straight stitch in sight in one go (mm): consecutive stitches in sight, end to end. */
   longestSight: number;
+  /** Rev 2568: the pieces of straight stitch in sight, each in a row (tried every PIECE_STEP), and the plan's stitch at the
+   *  end of the longest stretch each lies on: what «Sew straight up to» is for, wherever they are. */
+  bare: { length: number; at: number }[];
   /** The stretches, for the pictures. */
   segments: { a: Vec2; b: Vec2; sight: boolean; over: boolean }[];
   /**
@@ -462,6 +465,7 @@ export function measurePlan(
     stitches: plan.stats.stitches,
     runs: 0,
     longestSight: 0,
+    bare: [],
     segments: [],
     pieces: [],
     overMax: OVER_MAX,
@@ -508,6 +512,8 @@ export function measurePlan(
     }
     cur = null;
   };
+  let bcur: { length: number; at: number; most: number; seg: number; on: number } | null = null;
+  const closeBare = () => { if (bcur) out.bare.push({ length: bcur.length, at: bcur.at }); bcur = null; };
   let chain = 0;
   let lastI: number | null = null;
   let pend: { trim?: boolean; jump?: boolean; other?: boolean; cc?: boolean } | null = null;
@@ -597,7 +603,7 @@ export function measurePlan(
       onL.push(on);
       // the continuous pieces over what is already sewn, tried every PIECE_STEP mm along the stretch
       const segNo = out.segments.length - 1;
-      if (lastSegEnd !== lastI) { closePiece(); closeFill(); }
+      if (lastSegEnd !== lastI) { closePiece(); closeFill(); closeBare(); }
       const N = Math.max(1, Math.ceil(L / PIECE_STEP));
       for (let m = 0; m < N; m++) {
         const t = (m + 0.5) / N;
@@ -606,6 +612,13 @@ export function measurePlan(
         const overHere = seen && overAt(q, t);
         const q0f: Vec2 = [a[0] + ((p[0] - a[0]) * m) / N, a[1] + ((p[1] - a[1]) * m) / N];
         const q1f: Vec2 = [a[0] + ((p[0] - a[0]) * (m + 1)) / N, a[1] + ((p[1] - a[1]) * (m + 1)) / N];
+        if (seen && !ownLine?.test(q)) {
+          if (!bcur) bcur = { length: 0, at: i, most: 0, seg: segNo, on: 0 };
+          bcur.length += L / N;
+          bcur.on = bcur.seg === segNo ? bcur.on + L / N : L / N;
+          bcur.seg = segNo;
+          if (bcur.on > bcur.most) (bcur.most = bcur.on), (bcur.at = i);
+        } else closeBare();
         if (seen && !overHere && fills.some((s) => s.test(q))) {
           if (!fcur) fcur = { length: 0, parts: [], seg: -1 };
           fcur.length += L / N;
@@ -634,6 +647,7 @@ export function measurePlan(
     lastI = i;
   }
   if (open) out.runs++;
+  closeBare();
   closePiece();
   closeFill();
   if (limits.bySeg) out.overOn = onL;

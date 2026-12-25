@@ -20,6 +20,7 @@
 // 3. the late moves priced again as in sight, and solved again (rounds), the best by the criterion kept.
 // The route comes out in the study's format (Route), and postman.ts makes it visits and passages.
 
+import { longBare, withoutLongBare } from "./scoperto";
 import { edgesOf, unitOf } from "./vincoli";
 import { FLAG, type DesignObject, type PlanData, type StitchDocument, type Vec2 } from "../../types";
 import { measurePlan, VISIT_JOIN_OVER_SEWN, type PlanMeasure } from "./planMeasure";
@@ -244,6 +245,8 @@ const W = { trim: 1e5, jump: 1e3, sight: 100, sparse: 50, over: 1e7 };
 const SPARSE_MIN = 1;
 const TURNS = 40, TURN_PARTS = 24, PART_WAYS = 3, LAST_TURNS = 6, WHOLE_START = 0.5; // rev 2443: the changed walks judged at most for each walk, the parts it may have, the ways kept for a part, the rounds changed again at the end; how near its S the engine must begin a whole column (mm)
 const JOIN_CHANGES = 24; // board B75: the joins' trims changed at most for each pricing
+/** Rev 2568: how many times a design is planned again after its ways in sight too long are cut (a number, never a time). */
+const BARE_ROUNDS = 3;
 /** The rounds whose joins are tried again with other trims: the last that were the best (a number, never a time). */
 const SWAPPED = 3;
 const REPAIR_BASE = 400; // walks judged at most per round by the repair (a number, never a time: rev 1995)
@@ -3506,9 +3509,18 @@ function designOnce(
     // sparse, over the sewing allowed (before: no lengths of the pieces, no jumps, no sparse, and all over the sewing).
     // All equal: the candidate first by the route's model stays (rev 2119)
     // rev 2222 (strada P): the over along the satin under it taken out (nelVerso.ts), the rest as over allowed
+    // rev 2568: a way in sight longer than «Sew straight up to» in a row goes back to the engine, which cuts it; then
+    // planned again (a cut may leave another one beside it: a fixed number of times)
+    const seenBy = (d: StitchDocument) => { planned++; const pl = timed("plan", () => opts.planOf!(d)); return { pl, m: timed("measure", () => measurePlan(d.objects, pl, { overMax: OV, sewThrough: opts.sewThrough, bySeg: !!opts.along, drawn: drawnLines(doc) })) }; };
     const score = (d: StitchDocument) => {
-      planned++;
-      const pl = timed("plan", () => opts.planOf!(d)), m = timed("measure", () => measurePlan(d.objects, pl, { overMax: OV, sewThrough: opts.sewThrough, bySeg: !!opts.along, drawn: drawnLines(doc) }));
+      let { pl, m } = seenBy(d);
+      for (let n = 0; n < BARE_ROUNDS; n++) {
+        const cut = opts.along ? null : longBare(d.objects, pl, m, SEW);
+        if (!cut) break;
+        for (const q of parts) { const own = objectsOf(q, q.pick), now = withoutLongBare(own, cut); if (q.r && now !== own) q.made.set(q.pick, now); }
+        d = docOf();
+        ({ pl, m } = seenBy(d));
+      }
       if (!opts.along && !opts.parts) return candidateScore(m);
       const n = netSide(m), o = opts.along ? overAlong(d.objects, pl, m, n, opts.along) : { overAlong: 0, other: n.overOk };
       // rev 2224: the spare trims (between parts of the group) not counted
@@ -3539,6 +3551,8 @@ function designOnce(
       }
       q.pick = bestI;
     }
+    // the parts with one candidate only, and what the choices together left
+    score(docOf());
     // rev 2515: with the net's numbers the fills keep the end they had where the new one is worse
     const list = parts.flatMap((q) => [...q.fixed, ...objectsOf(q, q.pick)]);
     if (steered && steered(list, routed) !== list) {
