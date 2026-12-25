@@ -1,0 +1,60 @@
+// Module q (B55, PR 2): in a lettering, the letters whose font has a recipe are sewn by it. Not when the lettering chose
+// the start or the end of the letter, or the rule «near»/«far»; nor when its objects are no longer the font's, one for one
+// (colours sorted, auto-satin). A font without recipes is laid out as before.
+//
+// Whether a recipe is good in its word is measured (measured.ts): here only which letters have one.
+
+import type { LetterPlace } from "../../../lib/textLayout";
+import type { DesignObject, LetterPiece } from "../../../types";
+import { pointOf, refOf, type LetteringNova, type PlacedLetter } from "../lettering";
+import { applyRecipe } from "./apply";
+
+/** The start and the end the font sets by hand, on the letter as laid out. */
+export function fontEnds(l: PlacedLetter, at: LetterPlace | undefined): Pick<PlacedLetter, "font"> {
+  const { start, end } = at?.glyph ?? {};
+  if (!at || (!start && !end)) return {};
+  const on = (p: typeof start) => {
+    const o = p && l.objs.find((x) => at.ids.get(x.id) === p.object);
+    return (o && pointOf([o], { piece: 0, t: p.t })) ?? undefined;
+  };
+  return { font: { start: on(start), end: on(end) } };
+}
+
+/** What the recipe changes on each piece, to sew the letter without it (NSD standard, objects[].nova.letterPiece). */
+function letterPieces(l: PlacedLetter, at: LetterPlace): Map<string, LetterPiece> {
+  const last = l.objs.length - 1;
+  return new Map(
+    l.objs.map((o, piece) => {
+      const here = at.ids.get(o.id);
+      // a point of the font's own, or one set on its first or last object
+      const placeOf = (side: "start" | "end", k: number) => {
+        const p = at.glyph[side];
+        if (p) return p.object === here ? p.t : undefined;
+        return piece === k && o[side] ? refOf([o], o[side])?.t : undefined;
+      };
+      const start = placeOf("start", 0);
+      const end = placeOf("end", last);
+      return [o.id, { piece, ...(start !== undefined ? { start } : {}), ...(end !== undefined ? { end } : {}), ...(o.link ? { link: o.link } : {}), ...(o.trimAfter ? { trimAfter: true } : {}) }];
+    }),
+  );
+}
+
+/** A letter by its recipe; null: it has none that counts here. */
+function sewn(l: PlacedLetter, nova: LetteringNova, at: LetterPlace | undefined): DesignObject[] | null {
+  const route = at?.glyph.route;
+  if (!at || !route || !at.asFont) return null;
+  const m = nova.manual?.[l.letter];
+  if (m && m.char === l.char && (m.start || m.end)) return null;
+  const here = new Map([...at.ids].map(([id, font]) => [font, id]));
+  const out = applyRecipe(l.objs, route, (id) => here.get(id) ?? "", at.place);
+  if (!out) return null;
+  const pieces = letterPieces(l, at);
+  return out.map((o) => (pieces.has(o.id) ? { ...o, nova: { ...o.nova, letterPiece: pieces.get(o.id) } } : o));
+}
+
+/** The letters sewn by their recipe, null where it does not count; null for all when no letter has one that does. */
+export function recipesOf(letters: PlacedLetter[], nova: LetteringNova, places: ReadonlyMap<number, LetterPlace>): (DesignObject[] | null)[] | null {
+  if ((nova.ends ?? "font") !== "font") return null;
+  const out = letters.map((l) => sewn(l, nova, places.get(l.letter)));
+  return out.some(Boolean) ? out : null;
+}

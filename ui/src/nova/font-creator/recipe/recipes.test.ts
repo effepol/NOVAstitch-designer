@@ -147,6 +147,7 @@ const docOf = (objects: DesignObject[]): StitchDocument => ({ ...emptyDoc(), thr
   same("q.74 the dot joined: thread on the fabric", sewnDot()[2], true);
   same("q.74 the dot after a trim", sewnDot("trim"), [2, 0, false]);
   same("q.74 the dot after a jump: said to the engine", [dotted("jump")[0].link, sewnDot("jump")[1]], ["jump", 1]);
+  same("q.74 an unknown link on the first piece", applyRecipe(dot, [{ object: "a", start: [0, 0], end: [0, -10], link: "fly" as "jump" }, { object: "b", start: [0, -22], end: [0, -26] }]), null);
   same("q.74 an unknown link", applyRecipe(dot, [{ object: "a", start: [0, 0], end: [0, -10] }, { object: "b", start: [0, -22], end: [0, -26], link: "fly" as "jump" }]), null);
   const placed = applyRecipe(T.objects.map((o) => ({ ...o, id: `x-${o.id}` })), free, (id) => `x-${id}`, ([x, y]) => [x + 10, y])!;
   same("q.74 the points placed", placed.find((o) => o.id === `x-${free[0].object}`)!.start, [free[0].start[0] + 10, free[0].start[1]]);
