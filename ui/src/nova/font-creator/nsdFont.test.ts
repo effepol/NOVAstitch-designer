@@ -163,8 +163,9 @@ const ofLetter = (objs: DesignObject[], n: number) => objs.filter((o) => o.text?
   }
   same("q.133 as many cuts as today: the recipe stays", (await lay(read, "L", {}, async () => plan([[0, 0, 0, 0], [1, 0, 0, 0]]))).filter((o) => o.nova?.letterPiece).length, 2);
   same("q.133 a start moved by hand in the lettering: not as today", ofLetter(await lay(read, "LI", { nova: { manual: { "1": { char: "L", start: { piece: 1, t: 1 } } } } }, cutsRecipes), 1).filter((o) => /-ltr9\d\d$/.test(o.id)).length, 0);
-  const m = (trims: number, jumps: number, sight: number) => ({ trims, jumps, sight });
+  const m = (trims: number, jumps: number, sight: number, piecesLen = 0, fillPiecesLen = 0) => ({ trims, jumps, sight, piecesLen, fillPiecesLen });
   same("q.133 as today for a trim less, or for less thread in sight with as many trims and no jump more", [better(m(1, 0, 9), m(2, 0, 0)), better(m(1, 0, 1), m(1, 0, 1.5)), better(m(1, 0, 1), m(1, 0, 1)), better(m(1, 1, 1), m(1, 0, 1.5)), better(m(2, 0, 0), m(1, 0, 3))], [true, true, false, false, false]);
+  same("q.133 …but not with a piece more over the sewing, or over another colour's fill", [better(m(1, 0, 1, 2), m(1, 0, 4)), better(m(1, 0, 1, 0, 2), m(1, 0, 4)), better(m(1, 0, 1, 2), m(1, 0, 4, 2)), better(m(1, 0, 9, 2), m(2, 0, 0))], [false, false, true, true]);
   check(withoutTravel(L).length === 2, "q.133 the run is the font's own");
 
   // --- q.134

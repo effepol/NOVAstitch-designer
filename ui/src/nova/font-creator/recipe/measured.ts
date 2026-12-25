@@ -167,9 +167,11 @@ export async function keepGood(doc: StitchDocument, plain: DesignObject[][], rec
   }
 }
 
-/** Is `today` better than `now`? Fewer trims; with as many, less thread in sight and no jump more (B76, B85). */
-export const better = (today: Pick<Measure, "trims" | "jumps" | "sight">, now: typeof today): boolean =>
-  today.trims < now.trims || (today.trims === now.trims && today.jumps <= now.jumps && today.sight < now.sight - SAME);
+/** Is `today` better than `now`? Fewer trims; with as many, less thread in sight, no jump more and no more thread over the
+ *  sewing (B76, B85). */
+export const better = (today: Pick<Measure, "trims" | "jumps" | "sight" | "piecesLen" | "fillPiecesLen">, now: typeof today): boolean =>
+  today.trims < now.trims ||
+  (today.trims === now.trims && today.jumps <= now.jumps && today.piecesLen <= now.piecesLen + SAME && today.fillPiecesLen <= now.fillPiecesLen + SAME && today.sight < now.sight - SAME);
 
 /** The words better sewn as the font does today (`today`) than as chosen (`now`): true for their letters. */
 async function betterToday(doc: StitchDocument, now: DesignObject[][], today: DesignObject[][], word: number[], plan: Planner): Promise<boolean[]> {
