@@ -4,6 +4,7 @@
 // own kind of stitch, never on a locked object.
 
 import { VARIETY_FIELDS } from "../preset-files/check";
+import { isSet } from "../varieties/absent";
 import { canonical } from "../preset-files/identity";
 import type { Data } from "../preset-files/types";
 import type { DesignObject, NovaObject, StitchDocument, StitchParams } from "../../types";
@@ -29,7 +30,7 @@ export function withVariety(o: DesignObject, data: Data, ref?: ApplyParams["ref"
   for (const [k, v] of Object.entries(data)) if (k !== "type") st[k] = Array.isArray(v) ? [...v] : v;
   // «no carving» written or absent is the same
   if (old.carve === "none" && st.carve === undefined) st.carve = "none";
-  const changed = [...new Set([...Object.keys(old), ...Object.keys(st)])].filter((k) => canonical(old[k] ?? null) !== canonical(st[k] ?? null));
+  const changed = [...new Set([...Object.keys(old), ...Object.keys(st)])].filter((k) => (isSet(old[k]) || isSet(st[k])) && canonical(old[k] ?? null) !== canonical(st[k] ?? null));
   const { varietyPreset: was, ...nova } = (o.nova ?? {}) as NovaObject & { varietyPreset?: unknown };
   if (!changed.length && canonical(was ?? null) === canonical(ref ?? null)) return o;
   const had = nova.edited ?? [];

@@ -10,6 +10,7 @@
 
 import { listVarieties } from "../base-presets/base";
 import { canonical } from "../preset-files/identity";
+import { isSet } from "./absent";
 import type { DesignObject, StitchDocument, StitchParams } from "../../types";
 
 export type VarietyKind = "tatami" | "satin";
@@ -285,7 +286,8 @@ export function patchObject(o: DesignObject, patch: Patch): DesignObject {
   const changed: string[] = [];
   for (const k of keys) {
     const v = patch[k];
-    if (same(st[k], v)) continue;
+    // NOVAstitch (module q, data, Architect): a field written null is already away (B53)
+    if (same(st[k], v) || (v === undefined && !isSet(st[k]))) continue;
     if (v === undefined) delete st[k];
     else st[k] = v;
     changed.push(k);
@@ -326,13 +328,15 @@ export function varietyInUse(st: StitchParams, kind: VarietyKind, all: Variety[]
   if (carving) return carveId(carving);
   // NOVAstitch (module q, data, Architect): what is sewn is chance, not an entry of the list
   if (randomOn(st, kind)) return null;
-  if (s[lk] === undefined && s[ok] === undefined) return NORMAL_ID;
-  const hit = all.find((v) => v.type === kind && same(v.values[lk], s[lk]) && same(v.values[ok], s[ok]) && (!(LENGTH_KEY in v.values) || same(v.values[LENGTH_KEY], s[LENGTH_KEY])));
+  // NOVAstitch (module q, data, Architect): written null, or as an empty list, is not there (B53)
+  const [lengths, offsets] = [lk, ok].map((k) => (isSet(s[k]) ? s[k] : undefined));
+  if (lengths === undefined && offsets === undefined) return NORMAL_ID;
+  const hit = all.find((v) => v.type === kind && same(v.values[lk], lengths) && same(v.values[ok], offsets) && (!(LENGTH_KEY in v.values) || same(v.values[LENGTH_KEY], s[LENGTH_KEY])));
   return hit ? hit.id : null;
 }
 
 /** «Casuale» is on: both ranges set, or either. */
-export const randomOn = (st: StitchParams, kind: VarietyKind): boolean => RANGE_KEYS[kind].some((k) => (st as unknown as Record<string, unknown>)[k] !== undefined);
+export const randomOn = (st: StitchParams, kind: VarietyKind): boolean => RANGE_KEYS[kind].some((k) => isSet((st as unknown as Record<string, unknown>)[k]));
 
 /** A new seed, different from the old one (1..9973, as Filum's «new seed»). */
 export const nextSeed = (old: number | undefined): number => ((old ?? 1) % 9973) + 1;

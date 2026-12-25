@@ -13,6 +13,7 @@ import { choose, inUse, itemsFor, offered, type Item } from "./items";
 import { keptNow, onKept, quick, used } from "./kept";
 import { Picture } from "./Picture";
 import { VarietyWindow } from "./Window";
+import { isSet } from "../varieties/absent";
 import "../varieties/texts";
 import "../variety-creator/texts";
 import "./texts";
@@ -22,7 +23,7 @@ function ownData(o: DesignObject): Patch {
   const st = o.stitch as unknown as Patch;
   const fill = o.stitch.type === "fill";
   const keys = [...Object.values(VARIETY_FIELDS[fill ? "fill" : "satin"]), ...(fill ? ["maxStitchLength", "seed"] : ["randomSeed"])];
-  return Object.fromEntries(keys.filter((k) => st[k] !== undefined).map((k) => [k, st[k]]));
+  return Object.fromEntries(keys.filter((k) => isSet(st[k])).map((k) => [k, st[k]]));
 }
 
 export function VarietyChoice({ o, targets }: { o: DesignObject; targets: string[] }) {
