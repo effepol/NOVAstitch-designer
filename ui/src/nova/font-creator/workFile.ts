@@ -26,7 +26,7 @@ const NSD_VERSION = 1;
 /** The files of the folder the lettering is made of: the work file is good as long as they are the ones it was saved with. */
 export const SEWN_FILES = ["font.json", "ltr.svg", "rtl.svg"] as const;
 /** This program's data in the font and in its letters (SPEC §9: a namespaced key). */
-const FONT_KEY = "app.novastitch.designer.fontCreator";
+export const FONT_KEY = "app.novastitch.designer.fontCreator";
 const LETTER_KEY = "app.novastitch.designer.letter";
 
 type Data = Record<string, unknown>;

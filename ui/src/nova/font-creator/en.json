@@ -294,6 +294,7 @@
   "k.nsd.done": "Font “{name}” installed: you will find it in the lettering.",
   "k.nsd.missing": "The font of this lettering is not installed (code {id}): open its .nsd file to install it. The lettering sews as it is.",
   "k.nsd.newer": "“{file}” is a font made with a newer version of the program: update the program to use it.",
+  "k.nsd.work": "«{file}» is a font's work file, not the font to share: open it from the Font Creator, with «Open font».",
   "k.nsd.damaged": "The font “{file}” is damaged and cannot be installed ({what}).",
   "k.work.changed": "This font’s files were changed outside the program: those are open. Your earlier work is not lost: at the next save it stays in the folder, in the file font-work.old.nsd.",
   "k.work.unreadable": "This font’s files were changed outside the program and cannot be read: your earlier work is open.",
