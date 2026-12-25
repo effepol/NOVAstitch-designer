@@ -45,7 +45,7 @@ export function install(): () => void {
     // the fonts saved in FONT, in the lettering (k.25)
     registerUserFonts(fontStore),
     // the lettering «a rami»: each letter sewn as a group, right after the layout (module 0's text pass, 06/12)
-    registerTextPass({ id: "k.rami", module: "k", pass: (spec, objects, ctx) => letteringPass(spec, objects, ctx.before as DesignObject[] | undefined, (ctx as { doc?: StitchDocument }).doc).objs }),
+    registerTextPass({ id: "k.rami", module: "k", pass: (spec, objects, ctx) => letteringPass(spec, objects, ctx.before as DesignObject[] | undefined, (ctx as { doc?: StitchDocument }).doc, ctx.letters).objs }),
     // its section in a lettering's properties, after Stitches (module 0's slot)
     registerSlot({ id: "k.rami", module: "k", slot: "lettering", Component: LetteringSection }),
     // the commands of module b's row menu and markers (06/12, agreed with b)
