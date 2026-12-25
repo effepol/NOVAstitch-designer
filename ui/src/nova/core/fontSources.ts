@@ -70,6 +70,15 @@ export function sourceOf(key: string): { source: FontSource; key: string } | nul
   return bare ? { source: bare, key } : null;
 }
 
+// NOVAstitch (module q, data, Architect): for font files (.nsd), whose id is a key as it is
+/** A key that would name a font of Filum's or of a source with a prefix, not a font file. */
+export const isTakenKey = (key: string): boolean => {
+  const i = key.indexOf(":");
+  const prefix = key.slice(0, Math.max(0, i));
+  const s = sources.get(prefix);
+  return FILUM_PREFIXES.includes(prefix) || (!!s && !s.bare);
+};
+
 /** Is this an embroidery font (Filum's bundled, downloaded or installed ones, or a source's)? */
 export const isEmbroideryKey = (key: string): boolean => key.startsWith("emb:") || key.startsWith("inkfont:") || sourceOf(key) !== null;
 

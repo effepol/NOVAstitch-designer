@@ -323,6 +323,7 @@
   "k.nsd.done": "Font «{name}» installato: lo trovi nelle scritte.",
   "k.nsd.missing": "Il font di questa scritta non è installato (codice {id}): apri il suo file .nsd per installarlo. La scritta si cuce com'è.",
   "k.nsd.newer": "«{file}» è un font fatto con una versione più nuova del programma: aggiorna il programma per usarlo.",
+  "k.nsd.work": "«{file}» è il file di lavoro di un font, non il font da condividere: aprilo dal Font Creator, con «Apri font».",
   "k.nsd.damaged": "Il font «{file}» è rovinato e non si può installare ({what}).",
   "k.work.changed": "I file di questo font sono stati cambiati fuori dal programma: sono aperti quelli. Il lavoro di prima non si perde: al prossimo salvataggio resta nella cartella, nel file font-work.old.nsd.",
   "k.work.unreadable": "I file di questo font sono stati cambiati fuori dal programma e non si leggono: è aperto il tuo lavoro di prima.",

@@ -225,6 +225,16 @@ const ofLetter = (objs: DesignObject[], n: number) => objs.filter((o) => o.text?
   await takeOtherFiles([{ name: "f.nsd", bytes: change((d) => (d.font.id = "a.b", d.font.name = "Nuovo")) }]);
   check(other.files.has("FONT/Nuovo.nsd") && said[2]?.includes("«Nuovo» installato"), `q.135 installed: ${said[2]}`);
   check(!isFontFile(design) && !isFontFile({ name: "x.nsd", bytes: enc.encode(JSON.stringify({ ...emptyDoc(), nova: { x: { content: "font" } } })) }), "q.135 a design is not a font");
+  const until = asked.length;
+  setAskFont(async (_f, b) => (asked.push(b.kind), "add"));
+  const had = other.files.size;
+  said.length = 0;
+  await takeOtherFiles([{ name: "font-work.nsd", bytes: mine.files.get("FONT/Prova/font-work.nsd")! }]);
+  check(said[0]?.includes("file di lavoro") && said[0].includes("Font Creator"), `q.135 a font's work file is not a font to install: ${said[0]}`);
+  for (const id of ["emb:amitaclo", "user:Prova", "inkfont:x"]) await takeOtherFiles([{ name: "f.nsd", bytes: change((d) => (d.font.id = id)) }]);
+  check(said.length === 4 && said.slice(1).every((x) => x.includes("rovinato") && x.includes("(id)")), `q.135 an id that names another font: ${said[1]}`);
+  same("q.135 …never offered, nothing written", [asked.length - until, other.files.size], [0, had]);
+  check(readFontFile(change((d) => (d.font.id = "org.example:prova"))).font.id === "org.example:prova", "q.135 an id of another program, with «:», is fine");
   off();
   setAskFont(null);
 

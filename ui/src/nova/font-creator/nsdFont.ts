@@ -9,6 +9,7 @@ import { defaultStitch } from "../../lib/geometry";
 import type { EmbroideryFont, EmbroideryGlyph } from "../../lib/fonts";
 import { APP, NOVA_SCHEMA } from "../format/nova";
 import { tidyStringify } from "../format/numbers";
+import { isTakenKey } from "../core/fontSources";
 import { canonical } from "../preset-files/identity";
 import { CHARS } from "./charset";
 import { scaleLimits } from "./checks";
@@ -20,6 +21,7 @@ import { protectGlyph } from "./protect";
 import { letterFingerprint } from "./recipe/fingerprint";
 import { handEnds, piecesOf } from "./recipe/hand";
 import type { FontPoint, RouteStep } from "./recipe/types";
+import { FONT_KEY } from "./workFile";
 
 const NSD_VERSION = 1;
 /** This program's data beside a letter (SPEC §9). */
@@ -160,10 +162,10 @@ export interface FontFile {
   font: Data & { id: string; rev: number; name: string; capHeight: number; glyphs: Data[] };
 }
 
-/** Why a file can't be used: a newer version's, or not right (`what`: where). */
+/** Why a file can't be used: a newer version's, not right (`what`: where), or a font's work, not the font to share. */
 export class FontFileError extends Error {
   constructor(
-    readonly why: "newer" | "damaged",
+    readonly why: "newer" | "damaged" | "work",
     readonly what = "",
   ) {
     super(`${why}${what ? `: ${what}` : ""}`);
@@ -213,7 +215,9 @@ export function readFontFile(bytes: Uint8Array): FontFile {
   if (above(doc.version, NSD_VERSION) || (isObj(doc.nova) && above(doc.nova.schemaVersion, NOVA_SCHEMA))) throw new FontFileError("newer");
   const { font } = doc;
   if (!isObj(font)) throw new FontFileError("damaged", "font");
-  if (!text(font.id)) throw new FontFileError("damaged", "id");
+  const own = font[FONT_KEY];
+  if (isObj(own) && own.work !== undefined) throw new FontFileError("work");
+  if (!text(font.id) || isTakenKey(String(font.id))) throw new FontFileError("damaged", "id");
   if (!Number.isInteger(font.rev)) throw new FontFileError("damaged", "rev");
   if (!text(font.name)) throw new FontFileError("damaged", "name");
   if (!num(font.capHeight) || font.capHeight <= 0) throw new FontFileError("damaged", "capHeight");
