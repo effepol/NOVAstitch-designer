@@ -20,7 +20,7 @@
 import { defaultFill, defaultRunning, defaultSatin, fillMethodDefaults, flatten, transformFlow, uid, type Mat as Affine } from "./geometry";
 import { autoSatin } from "./autoSatin";
 import { t } from "../nova/i18n/filum";
-import type { EmbroideryFont, LoadedFont, OutlineFont } from "./fonts";
+import type { EmbroideryFont, EmbroideryGlyph, LoadedFont, OutlineFont } from "./fonts";
 import type { TextSpec } from "./text";
 import type { DesignObject, FillParams, PathNode, StitchParams, SubPath, Vec2 } from "../types";
 
@@ -197,6 +197,9 @@ export interface Unit {
   line: number;
 }
 
+/** NOVAstitch: `a`, then `b`. */
+const compose = (a: Mat, b: Mat): Mat => (p) => b(a(p));
+
 interface Piece {
   /** The object as laid out: geometry, stitch and (embroidery fonts) the
    *  glyph object's own settings — Ink/Stitch commands and params (ties,
@@ -208,6 +211,21 @@ interface Piece {
   thread: string;
   colorIndex?: number;
   unit?: Unit;
+  /** NOVAstitch: the glyph it comes from, its object there, and the map from the glyph's plane to `obj`'s. */
+  from?: { glyph: EmbroideryGlyph; id: string; map: Mat };
+}
+
+/** NOVAstitch: where a letter of an embroidery font went, for the lettering passes (nova/core/textPasses.ts). */
+export interface LetterPlace {
+  /** The letter in the font, as loaded: its objects, in the font's order and in the glyph's plane (mm, 100 %). */
+  glyph: EmbroideryGlyph;
+  /** Laid-out object id → the id of the glyph's object it comes from. */
+  ids: ReadonlyMap<string, string>;
+  /** A point of the glyph's plane → its place in the design (size, line, alignment, arc or path, rotation). */
+  place: (p: Vec2) => Vec2;
+  /** The letter's objects are the glyph's, one for one, together and in the font's order: false when the font's
+   *  auto-satin or the colour sort changed, joined or parted them. */
+  asFont: boolean;
 }
 
 /** One laid-out line: its pieces, advance width, ink width (the letters'
@@ -446,6 +464,7 @@ async function layoutEmbroidery(spec: TextSpec, font: EmbroideryFont): Promise<{
             name,
             thread: spec.palette?.[ci] ?? spec.thread,
             colorIndex: ci,
+            from: { glyph: g, id: o.id, map: at },
           });
         });
         x += (font.adv[name] ?? font.advDefault ?? g.width + g.minX) - g.minX;
@@ -454,7 +473,11 @@ async function layoutEmbroidery(spec: TextSpec, font: EmbroideryFont): Promise<{
     }
     lines.push({ items: line, width: x * scale, ink: inkR > inkL ? (inkR - inkL) * scale : 0, y: y * scale });
   }
-  if (isBlock(spec.align)) justify(lines, spec.align === "blockLetters", (it, dx) => (it.obj = mapGeometry(it.obj, ([px, py]) => [px + dx, py], null)));
+  if (isBlock(spec.align)) justify(lines, spec.align === "blockLetters", (it, dx) => {
+      it.obj = mapGeometry(it.obj, ([px, py]) => [px + dx, py], null);
+      // NOVAstitch: the letter's map follows
+      if (it.from) it.from = { ...it.from, map: compose(it.from.map, ([px, py]) => [px + dx, py]) };
+    });
   // stitch order: right-to-left variants and every second back-and-forth line run backwards
   lines.forEach((l, li) => {
     if (reverseLine(variant, bf, li)) l.items = reverseLetters(l.items);
@@ -1007,11 +1030,37 @@ export function sizeForFont(size: number, from: LoadedFont | null | undefined, t
 }
 
 /** Lay out a lettering with its (loaded) font. */
-export async function layoutText(spec: TextSpec, font: LoadedFont): Promise<DesignObject[]> {
+/** NOVAstitch: `places` filled from the pieces as placed (`traced`) and the objects in their final order (`final`). */
+function letterPlaces(places: Map<number, LetterPlace>, traced: { id: string; piece: Piece; map: Mat }[], final: DesignObject[], asLaid: boolean) {
+  const at = new Map(final.map((o, i) => [o.id, i]));
+  const letters = new Map<number, typeof traced>();
+  for (const x of traced) {
+    const n = x.piece.unit?.letter;
+    if (n === undefined || !x.piece.from) continue;
+    if (!letters.has(n)) letters.set(n, []);
+    letters.get(n)!.push(x);
+  }
+  for (const [n, xs] of letters) {
+    const { glyph, map } = xs[0].piece.from!;
+    const first = at.get(xs[0].id);
+    places.set(n, {
+      glyph,
+      ids: new Map(xs.map((x) => [x.id, x.piece.from!.id])),
+      place: compose(map, xs[0].map),
+      asFont: asLaid && first !== undefined && xs.length === glyph.objects.length && xs.every((x, i) => x.piece.from!.id === glyph.objects[i].id && at.get(x.id) === first + i),
+    });
+  }
+}
+
+/** NOVAstitch: `places`, when given, is filled with where each letter went, by its number (text.letter). */
+export async function layoutText(spec: TextSpec, font: LoadedFont, places?: Map<number, LetterPlace>): Promise<DesignObject[]> {
   let lines: Line<Piece>[];
   let fontFill: FillParams["method"] | undefined;
   const label = spec.content.split("\n")[0].slice(0, 18) || t("filum.pannelli.text");
   const emb = font.kind === "embroidery" ? font : null;
+  // NOVAstitch: false once the font's auto-satin has routed the letters
+  let asLaid = true;
+  const traced: { id: string; piece: Piece; map: Mat }[] = [];
   const pathPts = spec.path && spec.path.length >= 2 ? (spec.pathFlip ? [...spec.path].reverse() : spec.path) : null;
   // on a path: every letter placed whole
   let placed: Map<number, { f: Mat; deg: number }> | null = null;
@@ -1021,7 +1070,9 @@ export async function layoutText(spec: TextSpec, font: LoadedFont): Promise<Desi
     fontFill = l.fontFill;
     // the font's auto-satin, over the whole text (Ink/Stitch: before trims and colour sort)
     if (font.autoSatin) {
-      const routed = routeLetters(lines.flatMap((ln) => ln.items));
+      const items = lines.flatMap((ln) => ln.items);
+      const routed = routeLetters(items);
+      asLaid = routed === items;
       lines.forEach((ln, li) => (ln.items = routed.filter((p) => p.unit?.line === li)));
     }
     if (pathPts) placed = placeAlong(pathPts, lines.map((ln) => ({ boxes: letterBoxes(ln.items, (p) => [...p.obj.paths, ...markerPaths(p.obj)]), y: ln.y })), spec.pathAlign);
@@ -1123,10 +1174,16 @@ export async function layoutText(spec: TextSpec, font: LoadedFont): Promise<Desi
         // outline letters are placed already
         const t = emb && piece.unit ? placed.get(piece.unit.letter) : undefined;
         out.push(objectOf(piece, t?.f ?? identity, t ? t.deg : null));
-      } else out.push(objectOf(piece, f, emb ? undefined : spec.rotation));
+        if (places) traced.push({ id: out[out.length - 1].id, piece, map: t?.f ?? identity });
+      } else {
+        out.push(objectOf(piece, f, emb ? undefined : spec.rotation));
+        if (places) traced.push({ id: out[out.length - 1].id, piece, map: f });
+      }
     }
   });
-  if (emb && sorting) return colorSort(out, units, spec.colorSort as "all" | "line" | "word", emb.combineAtSortIndices);
+  const final = emb && sorting ? colorSort(out, units, spec.colorSort as "all" | "line" | "word", emb.combineAtSortIndices) : out;
+  if (emb && places) letterPlaces(places, traced, final, asLaid);
+  if (emb && sorting) return final;
   if (font.kind === "outline") {
     // one object per role for the whole lettering (lines merged)
     const byRole = new Map<string, DesignObject>();

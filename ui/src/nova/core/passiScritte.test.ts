@@ -333,7 +333,7 @@ const shape = (objs: DesignObject[]) =>
     "p.2 generateText = layout, then the passes",
   );
   check(
-    /return runTextPasses\(spec, await layoutText\(spec, font\), before \? \{ before \} : \{\}\);/.test(
+    /const objects = await layoutText\(spec, font, letters\);\s*return runTextPasses\(spec, objects, \{/.test(
       text,
     ),
     "p.2 layoutLettering runs the passes on the layout",
