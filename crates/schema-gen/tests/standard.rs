@@ -9,15 +9,16 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// effepol/nsd-format e71928c, on main: one commit for both schemas (contract rev 2362). A hoop's cornerRadius in the
-/// core, and the default of every optional field (board B103, B105, PR #41). Before it (c63a36e) descriptions only, with
+/// effepol/nsd-format 73f0c78, on main: one commit for both schemas (contract rev 2362). The font files (SPEC §16,
+/// contract rev 2522, PR #42), in nsd.schema.json only. Before it (e71928c) a hoop's cornerRadius in the
+/// core, and the default of every optional field (board B103, B105, PR #41). Before that (c63a36e) descriptions only, with
 /// the English names of the program (board B84, B86, PR #40). Before that (26681e6) it added the family of a variety
 /// preset (SPEC §15, contract rev 2451, PR #36), to nsd.schema.json only, as before it the thread charts, preset type
 /// threadChart (rev 2394, PR #35). No longer the twin branch without
 /// the presets (designer/salti-senza-preset, ae8c131): nsd.schema.json now has the licence and the presets of a file
 /// (SPEC §14–15, rev 2346–2349, PR #30) and the ruler guides nova.guides (SPEC §8, rev 2359, PR #31); core.schema.json
 /// is the same as before.
-pub const NSD_FORMAT_COMMIT: &str = "e71928c6b1e891273a6b0c1741701f5bba2f4096";
+pub const NSD_FORMAT_COMMIT: &str = "73f0c7809075264dd1f4843b16e533ec01ff71bb";
 const NSD_FORMAT_URL: &str = "https://github.com/effepol/nsd-format.git";
 
 fn root() -> PathBuf {
