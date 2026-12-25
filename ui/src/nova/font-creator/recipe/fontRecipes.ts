@@ -59,9 +59,35 @@ async function keyOf(l: FontLetter, input: RecipeInput): Promise<string> {
   return [...hash].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+const optionsOf = ({ kerning, minScale, maxScale }: RecipeInput) => ({ kerning: (a: string, b: string) => kerning[`${a} ${b}`] ?? kerning[a + b] ?? 0, minScale, maxScale });
+const sizesOf = ({ minScale, maxScale }: RecipeInput) => [...new Set([1, minScale, maxScale])];
+
+/** For a letter without a recipe: the font's own way, and the pieces that would have to be cut. */
+function without(l: FontLetter, input: RecipeInput, eng: StradaAEngine, was?: Kept[string]): Pick<Kept[string], "today" | "cuts"> {
+  // no runs to lose: the letter is already clean, sewn by the lettering's own way
+  const bare = !l.drawn || l.drawn.length === l.objects.length;
+  return { today: bare ? null : was?.today !== undefined ? was.today : todaysRecipe(l, eng, sizesOf(input)), cuts: was?.cuts ?? cutsThatHelp(l, eng) };
+}
+
+/** The letters with nothing kept, the longest to compute first. */
+export async function lettersToPrepare(input: RecipeInput, before: Kept): Promise<string[]> {
+  const out: { name: string; n: number }[] = [];
+  for (const l of input.letters) if (l.objects.length && (!Object.hasOwn(before, l.name) || before[l.name].key !== (await keyOf(l, input)))) out.push({ name: l.name, n: l.objects.length });
+  return out.sort((a, b) => b.n - a.n).map((x) => x.name);
+}
+
+/** A letter's routes computed ahead, as something kept from the time before: letters can be computed side by side, and
+ *  fontRecipes then gives the same recipes, with little left to compute. */
+export async function prepareLetter(input: RecipeInput, name: string, eng: StradaAEngine): Promise<Kept> {
+  const l = input.letters.find((x) => x.name === name)!;
+  const routes = new Map<string, LetterRecipe | null>();
+  const found = letterRecipes(input.letters, eng, { ...optionsOf(input), only: name, known: (n) => (n === name ? routes : undefined) });
+  return { [name]: { key: await keyOf(l, input), routes: [...routes], ...(found.has(name) ? {} : without(l, input, eng)) } };
+}
+
 /** The recipes and what to keep for the next time. `onProgress`: 0 to 1. */
 export async function fontRecipes(input: RecipeInput, eng: StradaAEngine, before: Kept = {}, onProgress: (total: number) => void = () => {}): Promise<FontRecipes & { kept: Kept }> {
-  const { letters, kerning, minScale, maxScale } = input;
+  const { letters } = input;
   const memory = new Map<string, Map<string, LetterRecipe | null>>();
   const keys = new Map<string, string>();
   for (const l of letters) {
@@ -70,15 +96,12 @@ export async function fontRecipes(input: RecipeInput, eng: StradaAEngine, before
     memory.set(l.name, new Map(Object.hasOwn(before, l.name) && before[l.name].key === key ? before[l.name].routes : []));
   }
   const found = letterRecipes(letters, eng, {
-    kerning: (a, b) => kerning[`${a} ${b}`] ?? kerning[a + b] ?? 0,
-    minScale,
-    maxScale,
+    ...optionsOf(input),
     known: (name) => memory.get(name),
     // the first round computes nearly all: the ones after it look at few new routes
     onProgress: ({ round, done, of }) => onProgress(round ? 0.8 + 0.1 * (1 - 0.5 ** (round - 1 + done / of)) : (0.8 * done) / of),
   });
   const out: FontRecipes & { kept: Kept } = { steps: {}, cuts: {}, kept: {} };
-  const sizes = [...new Set([1, minScale, maxScale])];
   letters.forEach((l, i) => {
     const key = keys.get(l.name)!;
     const was = Object.hasOwn(before, l.name) && before[l.name].key === key ? before[l.name] : undefined;
@@ -86,13 +109,9 @@ export async function fontRecipes(input: RecipeInput, eng: StradaAEngine, before
     const recipe = found.get(l.name);
     if (recipe) out.steps[l.name] = recipe.steps;
     else if (l.objects.length) {
-      // no runs to lose: the letter is already clean, sewn by the lettering's own way
-      const bare = !l.drawn || l.drawn.length === l.objects.length;
-      const today = bare ? null : was?.today !== undefined ? was.today : todaysRecipe(l, eng, sizes);
-      const cuts = was?.cuts ?? cutsThatHelp(l, eng);
-      Object.assign(kept, { today, cuts });
+      const { today, cuts } = Object.assign(kept, without(l, input, eng, was));
       if (today) out.steps[l.name] = today;
-      if (cuts.length) out.cuts[l.name] = cuts;
+      if (cuts?.length) out.cuts[l.name] = cuts;
     }
     out.kept[l.name] = kept;
     onProgress(0.9 + (0.1 * (i + 1)) / letters.length);

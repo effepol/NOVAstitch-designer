@@ -5,6 +5,8 @@
 //   q.122 the second time only what changed is computed, and the answer is the one of computing everything again: nothing
 //         changed, a letter changed, its neighbours with it, a kerning changed, something kept that is damaged
 //   q.123 Stop: nothing written, and it is said; a font without a licence: said before computing
+//   q.125 computed by one worker or by more, ending in any order: the same recipes, and the bar never goes back; Stop, or a
+//         worker that fails, ends them all
 //   q.124 the lettering does not change with the export
 
 import { check, done } from "../../core/testkit";
@@ -21,7 +23,9 @@ import { memStore, run, satin, wasmEngine, wireAppEngine } from "../fontkit";
 import { emptyGlyph, newFont, type FontProject } from "../model";
 import { exportZip, session, setFontStore, setRecipeRunner, startFont } from "../session";
 import { loadUserFont } from "../source";
-import { fontRecipes, recipeInput, type Kept } from "./fontRecipes";
+import { recipeRunner } from "./client";
+import { fontRecipes, prepareLetter, recipeInput, type Kept } from "./fontRecipes";
+import type { Answer, Ask } from "./recipe.worker";
 
 const same = (what: string, got: unknown, want: unknown) => {
   const [a, b] = [JSON.stringify(got), JSON.stringify(want)];
@@ -98,6 +102,48 @@ const font = (more: Record<string, DesignObject[]> = {}): FontProject => {
   kerned.info = { ...kerned.info, kerning_pairs: { "L T": 12, "T L": 9 } };
   await again("a kerning changed", kerned, kept, true);
   await again("kept with another key", f, Object.fromEntries(Object.entries(kept).map(([k, v]) => [k, { ...v, key: "x" }])), false);
+
+  // --- q.125
+  let open = 0;
+  let calls2: string[] = [];
+  const worker = (late: (name: string) => number, bad = "") => () => {
+    open++;
+    let ended = false;
+    const w = {
+      onmessage: null as ((e: MessageEvent<Answer>) => void) | null,
+      onerror: null as ((e: ErrorEvent) => void) | null,
+      terminate: () => { if (!ended) open--; ended = true; },
+      postMessage: (raw: unknown) => {
+        const a = structuredClone(raw) as Ask;
+        const say = (data: Answer) => !ended && w.onmessage?.({ data: structuredClone(data) } as MessageEvent<Answer>);
+        if ("prepare" in a) {
+          calls2.push(a.prepare);
+          setTimeout(async () => say(a.prepare === bad ? { error: "broken" } : { prepared: await prepareLetter(a.input, a.prepare, real) }), late(a.prepare));
+        } else {
+          calls = 0;
+          void fontRecipes(a.input, eng, a.kept, (progress) => say({ progress })).then((result) => say({ result }));
+        }
+      },
+    };
+    return w;
+  };
+  const input = recipeInput(f);
+  const order = "LTIE";
+  for (const [cores, late] of [[1, () => 0], [3, (n: string) => order.indexOf(n) * 15], [16, (n: string) => 45 - order.indexOf(n) * 15]] as [number, (n: string) => number][]) {
+    calls2 = [];
+    const bar: number[] = [];
+    const got = await recipeRunner(worker(late), () => cores)(input, {}, new AbortController().signal, (x) => void bar.push(x));
+    same(`q.125 ${cores} cores: the same recipes`, [got.steps, got.cuts], [first.steps, first.cuts]);
+    same(`q.125 ${cores} cores: each letter once, the bar never back, all closed`, [[...calls2].sort().join(""), bar.every((x, i) => !i || x >= bar[i - 1]), bar[bar.length - 1] > 0.99, open], ["EILT", true, true, 0]);
+    check(calls < 42, `q.125 ${cores} cores: part of the work is done ahead (${calls} plans left of 42)`);
+  }
+  calls2 = [];
+  same("q.125 nothing changed: no letter ahead", [(await recipeRunner(worker(() => 0), () => 4)(input, kept, new AbortController().signal, () => {})).steps, calls2], [first.steps, []]);
+  const why = async (p: Promise<unknown>) => p.then(() => "done", (e: Error) => `${e.name}: ${e.message}`);
+  const halt = new AbortController();
+  setTimeout(() => halt.abort(), 10);
+  same("q.125 Stop ends them all", [await why(recipeRunner(worker(() => 200), () => 4)(input, {}, halt.signal, () => {})), open], ["AbortError: stopped", 0]);
+  same("q.125 a worker that fails", [await why(recipeRunner(worker(() => 0, "I"), () => 4)(input, {}, new AbortController().signal, () => {})), open], ["Error: broken", 0]);
 
   // --- q.123, q.124
   const store = memStore();

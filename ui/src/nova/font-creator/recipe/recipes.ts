@@ -45,6 +45,8 @@ export interface RecipeOptions {
   rounds?: number;
   /** Routes computed before for a letter that has not changed (cache.ts): only spares the computing, never the answer. */
   known?: (letter: string) => RouteMemory | undefined;
+  /** This letter alone, its neighbours as drawn: its routes computed ahead, beside other letters' (client.ts). */
+  only?: string;
   /** How far it has gone: letter `done` of `of`, in a round (the first is by far the longest). */
   onProgress?: (p: { round: number; done: number; of: number }) => void;
 }
@@ -107,7 +109,9 @@ class Letter {
   readonly ends: Vec2[] = [];
   readonly hand: { start: Vec2 | null; end: Vec2 | null };
   /** Where the font starts and ends it as drawn; `start` and `end` are these until a recipe is found. */
-  readonly drawn: { start: Vec2; end: Vec2; at: { sight: number; over: number }[] };
+  readonly drawn: { start: Vec2; end: Vec2 };
+  /** What it leaves in sight and over the sewing as drawn, at each size; measured only when a route is looked for. */
+  private asDrawnNet: { sight: number; over: number }[] | null = null;
   start: Vec2;
   end: Vec2;
   recipe: LetterRecipe | null = null;
@@ -133,16 +137,19 @@ class Letter {
     const last = endsOf(this.asDrawn[this.asDrawn.length - 1])!;
     const at = (p?: FontPoint) => (p ? pointOf(this.objects.filter((o) => o.id === p.object), { piece: 0, t: p.t }) : null);
     this.hand = { start: at(letter.start) ?? (joined.start ? first[0] : null), end: at(letter.end) ?? (joined.end ? last[1] : null) };
-    const net = this.sizes.map((s) => {
-      const objects = this.asDrawn.map((o) => mapGeometry(o, ([x, y]) => [x * s, y * s], null));
-      const m = groupMeasure(this.docOf(objects), objects, this.eng);
-      return { sight: m.sight, over: m.piecesLen };
-    });
-    this.drawn = { start: first[0], end: last[1], at: net };
+    this.drawn = { start: first[0], end: last[1] };
     this.start = this.hand.start ?? first[0];
     this.end = this.hand.end ?? last[1];
     for (const o of this.objects) for (const p of endsOf(o)!) if (!this.ends.some((q) => dist(p, q) < HERE)) this.ends.push(p);
     for (const p of [first[0], last[1]]) if (!this.ends.some((q) => dist(p, q) < HERE)) this.ends.push(p);
+  }
+
+  private drawnNet() {
+    return (this.asDrawnNet ??= this.sizes.map((s) => {
+      const objects = this.asDrawn.map((o) => mapGeometry(o, ([x, y]) => [x * s, y * s], null));
+      const m = groupMeasure(this.docOf(objects), objects, this.eng);
+      return { sight: m.sight, over: m.piecesLen };
+    }));
   }
 
   private docOf(objects: DesignObject[]): StitchDocument {
@@ -152,13 +159,14 @@ class Letter {
   /** Sewn at every size without defects and never worse than drawn: the thread left along a satin, the most of them (mm at 100 %); null: a defect. */
   private clean(steps: RouteStep[]): number | null {
     let along = 0;
+    const net = this.drawnNet();
     for (const [i, s] of this.sizes.entries()) {
       const place = ([x, y]: Vec2): Vec2 => [x * s, y * s];
       const objects = s === 1 ? this.objects : this.objects.map((o) => mapGeometry(o, place, null));
       const sewn = applyRecipe(objects, steps, undefined, place);
       if (!sewn) return null;
       const m = groupMeasure(this.docOf(objects), sewn, this.eng);
-      if (!zeroAlong(m) || m.sight > this.drawn.at[i].sight + ZERO_TOL || m.piecesLen > this.drawn.at[i].over + ZERO_TOL) return null;
+      if (!zeroAlong(m) || m.sight > net[i].sight + ZERO_TOL || m.piecesLen > net[i].over + ZERO_TOL) return null;
       along = Math.max(along, m.overAlong / s);
     }
     return along;
@@ -315,9 +323,10 @@ export function letterRecipes(letters: readonly FontLetter[], eng: StradaAEngine
     const total = list.reduce((s, x) => s + x.w, 0);
     return (q: Vec2) => list.reduce((s, x) => { const [ex, ey] = at(work[x.n.at]); return s + x.w * way(dist(q, [ex + x.dx, ey])); }, 0) / total;
   };
-  for (let round = 0; round < (p.rounds ?? ROUNDS); round++) {
+  for (let round = 0; round < (p.only !== undefined ? 1 : (p.rounds ?? ROUNDS)); round++) {
     let changed = false;
     work.forEach((l, i) => {
+      if (p.only !== undefined && l.letter.name !== p.only) return;
       if (l.choose(mean(beside[i].before, (n) => n.end), mean(beside[i].after, (n) => n.start))) changed = true;
       p.onProgress?.({ round, done: i + 1, of: work.length });
     });
