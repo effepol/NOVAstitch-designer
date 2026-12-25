@@ -25,7 +25,8 @@
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import type { TextNova, TextSpec } from "../../lib/text";
 import { flattenSubPath } from "../../lib/bezier";
-import { satinRails, satinRailsOnce } from "../../lib/multicolorSatin";
+import { satinRails } from "../../lib/multicolorSatin";
+import { satinRailsOnce } from "../core/railsOnce";
 import { autoEnds } from "../satin-tools/split";
 import type { LetterPlace } from "../../lib/textLayout";
 import { fontEnds } from "./recipe/letters";

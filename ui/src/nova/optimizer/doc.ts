@@ -29,7 +29,7 @@ import type {
   Vec2,
 } from "../../types";
 import { defaultStitch } from "../../lib/geometry";
-import { satinRailsOnce } from "../../lib/multicolorSatin";
+import { satinRailsOnce } from "../core/railsOnce";
 import { isLetterLink, travelRuns } from "../font-creator/lettering";
 import { groupGraph } from "../satin-tools/group";
 import { dist, distToRings, insideRings, pathLength } from "./cover";

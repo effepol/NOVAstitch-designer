@@ -27,15 +27,6 @@ function resample(pts: Vec2[], n: number): Vec2[] {
   return out;
 }
 
-const railsKept = new WeakMap<DesignObject, ReturnType<typeof satinRails>>();
-/** NOVAstitch (module 0, B152): satinRails, worked out once for each object (an object of a design is never changed in
- *  place). For who only reads them: the same list is given to all. */
-export function satinRailsOnce(o: DesignObject): ReturnType<typeof satinRails> {
-  let r = railsKept.get(o);
-  if (r === undefined) railsKept.set(o, (r = satinRails(o)));
-  return r;
-}
-
 /** The satin's two rails, matched point by point. */
 export function satinRails(o: DesignObject): [Vec2[], Vec2[]] | null {
   if (o.stitch.type !== "satin") return null;
