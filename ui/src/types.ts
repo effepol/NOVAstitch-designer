@@ -755,6 +755,21 @@ export interface LessonState {
 export interface NovaObject {
   /** Parameters changed by hand in Studio (e.g. "stitch.underlay", "ties"): a new preset leaves them alone. */
   edited?: string[];
+  /** On a piece of a letter sewn by the recipe of its font (NSD standard, SPEC §16). */
+  letterPiece?: LetterPiece;
+}
+
+/** What the recipe changed on a piece of a letter, to sew the letter without it, also without the font: no places,
+ *  only positions along the piece, so it holds when the lettering is moved, turned, sized or a piece retouched. */
+export interface LetterPiece {
+  /** The piece's place in the letter, in the font's order, from 0. */
+  piece: number;
+  /** The font starts (ends) the letter on this piece: how far along it, 0–1, as a LetterPoint's t. */
+  start?: number;
+  end?: number;
+  /** The font's link and trim after this piece. */
+  link?: DesignObject["link"];
+  trimAfter?: boolean;
 }
 
 /** A reference picture on the canvas, for tracing. */
