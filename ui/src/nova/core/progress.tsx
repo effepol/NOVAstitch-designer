@@ -43,7 +43,9 @@ export function remainingMs(elapsed: number, total: number): number | null {
 let lastMs: number | null = null;
 /** How long the last progress window stayed open, in ms (null: none yet): the notice at the end says it. */
 export const lastProgressMs = (): number | null => lastMs;
-export type ProgressOpener = (title: string) => ProgressHandle;
+// NOVAstitch (module q, data, Architect): `text`: another long action says what it does; its reports have no phases to
+// tick, only the bar and the times (the Font Creator's recipes)
+export type ProgressOpener = (title: string, text?: string) => ProgressHandle;
 
 let opener: ProgressOpener | null = null;
 /** Tests: a window of their own (null: the real one again). */
@@ -58,8 +60,8 @@ let idle: (() => void)[] = [];
 export const afterProgress = (): Promise<void> => (open ? new Promise((r) => idle.push(r)) : Promise.resolve());
 
 /** The window, or null where there is none to show (no document, as in the tests). */
-export function openProgress(title: string): ProgressHandle | null {
-  const h = opener ? opener(title) : typeof document === "undefined" ? null : openProgressWindow(title);
+export function openProgress(title: string, text?: string): ProgressHandle | null {
+  const h = opener ? opener(title, text) : typeof document === "undefined" ? null : openProgressWindow(title, text);
   if (!h) return h;
   open++;
   let done = false;
@@ -100,7 +102,7 @@ export function blocked(type: string, where: "dialog" | "beside" | "outside", ke
   return !(type.startsWith("pointer") || type.startsWith("mouse") || type === "click" || type === "wheel" || type === "contextmenu");
 }
 
-export function ProgressWindow({ title, started, onStop, step }: { title: string; started: number; onStop: () => void; step?: ProgressStep | null }) {
+export function ProgressWindow({ title, text, started, onStop, step }: { title: string; text?: string; started: number; onStop: () => void; step?: ProgressStep | null }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 250);
@@ -117,10 +119,10 @@ export function ProgressWindow({ title, started, onStop, step }: { title: string
         </button>
       }
     >
-      <p style={{ margin: 0, maxWidth: 380, lineHeight: 1.45 }}>{t("core.progress.text")}</p>
+      <p style={{ margin: 0, maxWidth: 380, lineHeight: 1.45 }}>{text ?? t("core.progress.text")}</p>
       {step && (
         <>
-          <ul data-nova-anchor="core.progress.phases" style={{ listStyle: "none", padding: 0, margin: "10px 0 0", lineHeight: 1.6 }}>
+          {!text && <ul data-nova-anchor="core.progress.phases" style={{ listStyle: "none", padding: 0, margin: "10px 0 0", lineHeight: 1.6 }}>
             {PHASES.map((p, i) => {
               const state = phaseStates(step)[i];
               return (
@@ -131,7 +133,7 @@ export function ProgressWindow({ title, started, onStop, step }: { title: string
                 </li>
               );
             })}
-          </ul>
+          </ul>}
           <progress data-nova-anchor="core.progress.bar" max={1} value={Math.max(0, Math.min(1, step.total))} style={{ width: "100%", margin: "8px 0 0" }} />
         </>
       )}
@@ -152,7 +154,7 @@ export function ProgressWindow({ title, started, onStop, step }: { title: string
 
 const INPUT_EVENTS = ["keydown", "keyup", "keypress", "paste", "cut", "copy", "drop", "dragover", "wheel", "contextmenu", "pointerdown", "mousedown"] as const;
 
-function openProgressWindow(title: string): ProgressHandle {
+function openProgressWindow(title: string, text?: string): ProgressHandle {
   const host = document.createElement("div");
   host.dataset.nova = "core";
   document.body.appendChild(host);
@@ -179,7 +181,7 @@ function openProgressWindow(title: string): ProgressHandle {
     host.remove();
   };
   const started = Date.now();
-  const show = (step: ProgressStep | null) => root.render(<ProgressWindow title={title} started={started} onStop={() => stop()} step={step} />);
+  const show = (step: ProgressStep | null) => root.render(<ProgressWindow title={title} text={text} started={started} onStop={() => stop()} step={step} />);
   show(null);
   return { close, stopped, report: (step) => !closed && show(step) };
 }
