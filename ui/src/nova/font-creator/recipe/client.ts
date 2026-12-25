@@ -1,6 +1,7 @@
-// Module q (B55, PR 5): the recipes of a font in their workers: the letters computed ahead side by side, and the
-// routes of a letter too when the first ones have defects, that may take minutes each; then the whole font in one of them, that finds nearly everything ready. How many workers, and which ends first, changes the time and
-// never the recipes. Stop ends them at once. The tests give their own.
+// Module q (B55, PR 5): the recipes of a font in their workers: the letters computed ahead side by side, and the routes
+// of a letter too when the first ones have defects, that may take minutes each; then the whole font in one of them, that
+// finds nearly everything ready. How many workers, and which ends first, changes the time and never the recipes. Stop
+// ends them at once. The tests give their own.
 
 import { lettersToPrepare, type fontRecipes, type Kept, type Part, type RecipeInput, type Routes } from "./fontRecipes";
 import type { Answer, Ask } from "./recipe.worker";
