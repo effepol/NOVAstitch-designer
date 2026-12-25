@@ -228,7 +228,7 @@ Il font salvato è il tuo lavoro: serve a te per continuare. Per darlo a qualcun
 
 In un font già fatto quasi ogni lettera ha un punto di inizio e uno di fine, e il programma li rispetta. **Inizio e fine delle lettere**, nella stessa tappa, vale per tutto il font: se quei punti non li hai scelti tu, metti **Automatici**, così il programma ha più strade per nascondere il filo. I tuoi punti non si perdono: **Messi da me** li rimette.
 
-La prima volta il programma calcola il percorso di ogni lettera, e può volerci qualche minuto: una finestra mostra quanto manca. **Interrompi** ferma tutto e non scrive nessun file. Dalla seconda volta si ricalcolano solo le lettere cambiate.
+La prima volta il programma calcola il percorso di ogni lettera, e può durare da qualche minuto a più di mezz'ora, secondo quante lettere ha il font: una finestra mostra quanto manca. **Interrompi** ferma tutto e non scrive nessun file, ma le lettere già calcolate restano: la prossima volta si riparte da lì. Poi si ricalcolano solo le lettere cambiate.
 
 Alla fine il pannello dice quante lettere hanno il loro percorso e quali vale la pena guardare: un clic apre la lettera. Il file è completo lo stesso, e quelle lettere si cuciono nel modo normale.
 

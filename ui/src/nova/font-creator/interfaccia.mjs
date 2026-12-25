@@ -119,13 +119,43 @@ try {
   await shot("2-barra");
   if (await stop.count()) await stop.click().catch(() => {});
   await page.waitForFunction(async () => !(await import("/src/nova/font-creator/session.ts")).session().busy);
-  if (given) check(!(await files()).length, "Stop: nessun file scritto");
+  // le lettere già calcolate, scritte accanto al font
+  const kept = () => page.evaluate(() => {
+    const [, bytes] = [...window.__store].find(([k]) => k.endsWith("/font-recipes.json")) ?? [];
+    return bytes ? JSON.parse(new TextDecoder().decode(bytes)) : {};
+  });
+  const before = await kept();
+  if (given) {
+    check(!(await files()).length, "Stop: nessun file scritto");
+    check(Object.keys(before).length > 0, `Stop: le lettere già calcolate restano (${Object.keys(before).length})`);
+    await shot("2-interrotto", panel);
+  }
 
   await click("k.nsd");
   await page.locator('[data-nova-anchor="k.exported"]').waitFor({ timeout: 1800000 });
   check(!(await bar.count()), "la finestra con la barra si chiude da sola");
+  const all = await kept();
+  // le strade già trovate restano; l'ultimo passaggio può aggiungerne
+  const same = (n) => {
+    const now = new Map(all[n]?.routes);
+    return all[n]?.key === before[n].key && before[n].routes.every(([k, r]) => now.has(k) && JSON.stringify(now.get(k)) === JSON.stringify(r));
+  };
+  const lost = Object.keys(before).filter((n) => !same(n));
+  check(!lost.length, `riprese com'erano, poi le altre (${Object.keys(all).length} in tutto) ${lost.join(" ")}`);
   check((await files()).some((n) => n.endsWith(".nsd")), `esportato: ${(await files()).join(", ")}`);
   await shot("3-esportato", panel);
+  // tutto di fila, senza niente di conservato: lo stesso file, a parte il numero della versione
+  const nsd = () => page.evaluate(() => new TextDecoder().decode(Object.entries(window.__files).find(([n]) => n.endsWith(".nsd"))[1]).replace(/"rev": ?\d+/, ""));
+  const resumed = await nsd();
+  await page.evaluate(() => {
+    for (const k of [...window.__store.keys()]) if (k.endsWith("/font-recipes.json")) window.__store.delete(k);
+    window.__files = {};
+  });
+  const t1 = Date.now();
+  await click("k.nsd");
+  await page.waitForFunction(() => Object.keys(window.__files ?? {}).some((n) => n.endsWith(".nsd")), null, { timeout: 1800000 });
+  const whole = await nsd();
+  check(resumed === whole, `interrotto e ripreso: lo stesso file che tutto di fila (${whole.length} caratteri, ${Math.round((Date.now() - t1) / 1000)} s)`);
   const t0 = Date.now();
   await click("k.zip");
   await page.waitForFunction(() => Object.keys(window.__files ?? {}).some((n) => n.endsWith(".zip")), null, { timeout: 1800000 });

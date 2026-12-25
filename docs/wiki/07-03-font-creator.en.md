@@ -228,7 +228,7 @@ The saved font is your work: it is for you, to go on. To give it to someone else
 
 In a font already made nearly every letter has a start point and an end point, and the program respects them. **Start and end of the letters**, in the same step, is for the whole font: if you did not choose those points, set **Automatic**, so the program has more ways to hide the thread. Your points are not lost: **Set by me** puts them back.
 
-The first time the program computes the path of every letter, and it may take some minutes: a window shows how much is left. **Stop** stops everything and writes no file. From the second time only the changed letters are computed.
+The first time the program computes the path of every letter, and it can take from a few minutes to more than half an hour, depending on how many letters the font has: a window shows how much is left. **Stop** stops everything and writes no file, but the letters already computed are kept: next time it goes on from there. After that only the changed letters are computed.
 
 At the end the panel says how many letters have their path and which ones are worth a look: a click opens the letter. The file is complete anyway, and those letters sew the normal way.
 
