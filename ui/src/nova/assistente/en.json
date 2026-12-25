@@ -7,6 +7,7 @@
   "p.refuse.switch_off": "The assistant is off: switch it on in Preferences ▸ Assisted.",
   "p.refuse.consent": "The user did not allow the connection. This holds until the program starts again, or until the assistant is switched off and on again.",
   "p.refuse.dragging": "The user is dragging an object: try again when they are done.",
+  "p.refuse.not_ready": "The lettering the user is editing can't be finished: ask the user to change it or to undo the edit, then try again.",
   "p.refuse.unknown_tool": "The tool «{tool}» is not in this version of the program.",
   "p.refuse.failed": "The action failed: {message}",
   "p.arg.unknown": "The parameter «{field}» does not exist for this tool.",

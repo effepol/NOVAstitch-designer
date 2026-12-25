@@ -15,8 +15,11 @@ import { composedFabricDefaults } from "./nova/core/objectDefaults";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { isTauri } from "./lib/platform";
 import { installBridge } from "./nova/core/bridge";
-import { holdUnload, mayClose } from "./nova/core/pendingWork"; // NOVAstitch (module m, B40, rev 2462)
+import { installWritingInput } from "./nova/core/writingInput";
+import { resumeWriting } from "./lib/textOps"; // NOVAstitch (module q, data, Architect, B69)
+import { holdUnload, mayClose, finishFirst, unfinished } from "./nova/core/pendingWork"; // NOVAstitch (module m, B40, rev 2462)
 import { t } from "./nova/i18n/filum";
+import { t as coreT } from "./nova/core/i18n"; // NOVAstitch (module q, data, Architect, B71)
 
 // NOVAstitch: Filum's changes of document, selection, view and plan go on the event bus
 installBridge();
@@ -35,6 +38,8 @@ registerOptimizeRuns();
 // NOVAstitch (module 0, contract rev 2051): no sample design: the first launch opens the empty design of «New»
 const restored = useStore.getState().prefs.autosave ? loadAutosave() : null;
 useStore.setState({ doc: restored?.doc ?? newDesign(), saved: !restored?.dirty, past: [], future: [] });
+// NOVAstitch (module q, data, Architect, B69): the lettering the last session was editing
+if (restored) void resumeWriting();
 // leaving: the last edits go into the autosave (it waits 600 ms after an edit)
 window.addEventListener("pagehide", () => void flushAutosave());
 window.addEventListener("beforeunload", (e) => {
@@ -42,11 +47,26 @@ window.addEventListener("beforeunload", (e) => {
   // NOVAstitch (module m, B40, rev 2462): a work not finished (its result not in the design yet): the browser asks first
   holdUnload(e);
 });
+// NOVAstitch (module q, data, Architect, B69): a click or a shortcut finds the lettering being edited finished
+installWritingInput();
 // Desktop: closing the window. With autosave on the design comes back at the
 // next start; without it, unsaved changes are asked about first.
+let closeUnfinished = false;
 if (isTauri)
   void import("@tauri-apps/api/window").then(({ getCurrentWindow }) =>
     getCurrentWindow().onCloseRequested((e) => {
+      // NOVAstitch (module q, data, Architect, B69): the lettering being edited first, then the window closes
+      if (unfinished() && !closeUnfinished) {
+        e.preventDefault();
+        return void finishFirst().then((ok) => {
+          // it can't be: asked first; closed all the same, the autosave keeps the edit for the next start
+          if (!ok && !confirm(coreT("core.work.closeWriting"))) return;
+          closeUnfinished = !ok;
+          return getCurrentWindow().close();
+        });
+      }
+      // the yes is for this closing only: stopped further on, the next one finishes the lettering first again
+      closeUnfinished = false;
       // NOVAstitch (module m, B40, rev 2462): a work not finished: asked first, with what the file will not have
       if (!mayClose(confirm)) return e.preventDefault();
       // what the autosave couldn't keep (it's off, or the design didn't fit) is asked about

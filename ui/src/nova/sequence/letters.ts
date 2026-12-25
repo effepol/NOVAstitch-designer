@@ -6,6 +6,7 @@
 // no S and E of their own. Without module k (its commands not registered) all stays as before.
 // Commands and functions agreed with module k on 06/12.
 
+import { draftOf } from "../core/writing";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { useStore } from "../../store";
 import { members } from "../../lib/text";
@@ -116,7 +117,9 @@ export const movingLettering = (): string | null => moving?.group ?? null;
 const current = () => {
   const s = useStore.getState();
   const doc = stillDoc();
-  return { doc, group: selectedLettering(doc, s.selection) };
+  const group = selectedLettering(doc, s.selection);
+  // NOVAstitch (module q, data, Architect, B69): no pins on a lettering being edited
+  return { doc, group: draftOf(group) ? null : group };
 };
 
 function pinAt(p: Vec2, scale: number): { group: string; pin: LetterPin } | null {
