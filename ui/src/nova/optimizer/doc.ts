@@ -152,7 +152,16 @@ const fontTravel = (o: DesignObject, satins: DesignObject[]): boolean => satins.
 const TRAVEL_INSIDE = 0.5; // of the run's length
 const SATIN_EDGE = 0.3; // mm: k's INSIDE (lettering.ts)
 function mostlyInside(run: DesignObject, satins: readonly DesignObject[]): boolean {
-  const rings = satins.flatMap((o) => { const r = satinRailsOnce(o); return r ? [[[...r[0], ...[...r[1]].reverse()]]] : []; });
+  // speed (module 0, B155): a point outside a column's box, SATIN_EDGE and 0.01 mm wider, is neither in it nor near it: same answer
+  const m = SATIN_EDGE + 0.01;
+  const rings = satins.flatMap((o) => {
+    const r = satinRailsOnce(o);
+    if (!r) return [];
+    const ring = [...r[0], ...[...r[1]].reverse()];
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const [x, y] of ring) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+    return [{ r: [ring], has: (p: Vec2) => p[0] >= x0 - m && p[0] <= x1 + m && p[1] >= y0 - m && p[1] <= y1 + m }];
+  });
   let all = 0, inside = 0;
   for (const sp of run.paths) {
     const line = flattenSubPath(sp, 0.1);
@@ -161,7 +170,7 @@ function mostlyInside(run: DesignObject, satins: readonly DesignObject[]): boole
       all += L;
       for (let k = 0; k < n; k++) {
         const u = (k + 0.5) / n, p: Vec2 = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
-        if (rings.some((r) => insideRings(r, p) || distToRings(r, p) <= SATIN_EDGE)) inside += L / n;
+        if (rings.some(({ r, has }) => has(p) && (insideRings(r, p) || distToRings(r, p) <= SATIN_EDGE))) inside += L / n;
       }
     }
   }

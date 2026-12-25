@@ -13,6 +13,7 @@
 //      design's ids and settings; a letter with a piece reshaped is left out.
 // la.10 a design saved with the letters of before: its lettering changed (size) is made as a new one, none of the old
 //      starts, ends and links taken for the person's; what the person had set stays.
+// la.11 a letter of more than one colour is sewn as before, and never measured (B155).
 // la.6 the same letter elsewhere: the same choice, not measured again; no letter of the six words worse than before.
 
 import { check, done } from "../core/testkit";
@@ -206,6 +207,25 @@ const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSp
     void updateText("g", { size: 21 });
     await finishWriting();
     check(useStore.getState().doc.objects.every((o) => o.minJump === 7), `la.10 «${word}»: what the person had set on it stays`);
+  }
+
+  // --- la.11
+  {
+    const spec = specOf("allegria20", "HH");
+    const r = await laid(spec);
+    const second = r.map((o) => (o.text?.letter === 2 ? o : { ...o, text: { ...o.text!, colorIndex: 0 } }));
+    const at = second.findIndex((o) => o.text?.letter === 2), objs = second.map((o, i) => (i >= at ? { ...o, text: { ...o.text!, colorIndex: i === at ? 1 : 0 } } : o)) as DesignObject[];
+    let plans = 0;
+    forgetMeasures();
+    const got = await authorsPass(spec, objs, {}, async (d) => { plans++; return planOf(d); });
+    const today = letteringPass(spec, objs).objs;
+    const of = (l: DesignObject[], n: number) => json(l.filter((o) => o.text?.letter === n));
+    check(plans > 0 && of(got, 1) !== of(today, 1), "la.11 a letter of one colour: the author's");
+    check(of(got, 2) === of(today, 2), "la.11 the same letter with two colours of its font: as before");
+    plans = 0;
+    const all = objs.filter((o) => o.text?.letter === 2);
+    const alone = await authorsPass({ ...spec, content: "H" }, all, {}, async (d) => { plans++; return planOf(d); });
+    check(!plans && json(alone) === json(letteringPass({ ...spec, content: "H" }, all).objs), "la.11 …and nothing is measured for it");
   }
 
   // --- la.6
