@@ -87,6 +87,8 @@ export function readTheme(el: HTMLElement): Theme {
 }
 
 export interface RenderInput {
+  /** NOVAstitch (module q, data, Architect, B69): the letterings being edited: selected, they show only the box and its handles. */
+  writing?: ReadonlySet<string>;
   doc: StitchDocument;
   plan: PlanData | null;
   view: View;
@@ -641,7 +643,7 @@ function paintBackground(ctx: CanvasRenderingContext2D, r: RenderInput, area: Mm
     // gradients and colour blends: the whole group once, as its colour mix
     const painted = new Set<string>();
     for (const o of doc.objects) {
-      if (!o.visible) continue;
+      if (!o.visible || (o.text && r.writing?.has(o.text.group))) continue; // NOVAstitch (module q, data, Architect, B69): its shapes are drawn by a layer
       const b = objectBoundsCached(o);
       if (b && !hits(area, b.x, b.y, b.x + b.w, b.y + b.h)) continue;
       const group = colourGroup(o);
@@ -766,6 +768,7 @@ export class Renderer {
       !!r.glStitches,
       r.noStitches,
       stitched ? r.plan : r.doc,
+      r.writing?.size ? [...r.writing].join() : "",
       r.doc.hoop.width,
       r.doc.hoop.height,
       r.doc.hoop.shape,
@@ -1012,14 +1015,15 @@ export class Renderer {
     const sel = doc.objects.filter((o) => r.selection.includes(o.id));
     const ictx = { ctx, scale, dpr, ox, oy, select: theme.select, dark: theme.dark };
     const interactive = r.interactive ?? {};
+    const outlined = r.writing?.size ? sel.filter((o) => !(o.text && r.writing!.has(o.text.group))) : sel;
     paintUnderlays(ictx, {
       plan,
       mode,
       density: r.showDensity ? (r.density ?? null) : null,
       densityMode: r.densityMode ?? "coverage",
       live: r.live ?? null,
-      selected: sel,
-      selectedIndex: sel.map((o) => doc.objects.indexOf(o)),
+      selected: outlined,
+      selectedIndex: outlined.map((o) => doc.objects.indexOf(o)),
       colors: new Map(doc.threads.map((t) => [t.id, t.color])),
       overlay: interactive,
     });
@@ -1029,7 +1033,7 @@ export class Renderer {
     if (sel.length) {
       ctx.save();
       ctx.strokeStyle = theme.select;
-      for (const o of sel) {
+      for (const o of outlined) {
         const p =
           mode === "vector" && o.stitch.type === "satin" && o.paths.length === 1
             ? objectPath(o)

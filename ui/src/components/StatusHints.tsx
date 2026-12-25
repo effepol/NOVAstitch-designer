@@ -2,6 +2,7 @@
 // active tool does now, and — while Shift,
 // Ctrl or Alt is held — what that modifier changes.
 
+import { useCounting } from "../nova/core/writing";
 import { useEffect, useState } from "react";
 import { useStore } from "../store";
 import { t, tn } from "../nova/i18n/filum";
@@ -249,6 +250,7 @@ function Keys({ keys }: { keys: string[] }) {
 
 export function StatusHints() {
   const s = useStore();
+  const counting = useCounting(); // NOVAstitch (module q, data, Architect, B69)
   const [held, setHeld] = useState<string | null>(null);
   useEffect(() => {
     const read = (e: KeyboardEvent) => setHeld(e.shiftKey ? "Shift" : e.ctrlKey ? "Ctrl" : e.altKey ? "Alt" : e.metaKey ? "⌘" : null);
@@ -303,7 +305,7 @@ export function StatusHints() {
       <span className="sh-info">
         {n ? t("filum.barre.n_selected", { n }) : ""}
         {tn("filum.barre.n_objects", s.doc.objects.length)}
-        {s.planning ? t("filum.barre.computing") : ""}
+        {counting ? t("filum.barre.computing") : ""}
       </span>
     </div>
   );

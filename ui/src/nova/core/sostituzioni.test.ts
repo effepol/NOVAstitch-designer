@@ -32,7 +32,7 @@ void (async () => {
   reset();
   check((await replaceAction("optimizeOrder")) === false && ids() === "a,b,c", "s.1 nothing registered: the hook answers false, nothing changes");
   const actions = src("lib", "actions.ts");
-  check(/export async function optimizeOrder\(\) \{\s*const s = useStore\.getState\(\);\s*if \(!s\.doc\.objects\.length\) return;\s*\/\/ NOVAstitch[^\n]*\n\s*if \(await replaceAction\("optimizeOrder"\)\) return;\s*const r = await engine\.optimize\(s\.doc\);/.test(actions), "s.1 actions.ts: Filum's optimizeOrder asks the hook first, then runs as before");
+  check(/export async function optimizeOrder\(\) \{\s*if \(unfinished\(\) && !\(await finishFirst\(\)\)\) return; \/\/ NOVAstitch[^\n]*\n\s*const s = useStore\.getState\(\);\s*if \(!s\.doc\.objects\.length\) return;\s*\/\/ NOVAstitch[^\n]*\n\s*if \(await replaceAction\("optimizeOrder"\)\) return;\s*const r = await engine\.optimize\(s\.doc\);/.test(actions), "s.1 actions.ts: Filum's optimizeOrder finishes the lettering being edited (module q, B69), asks the hook first, then runs as before");
 
   // s.2
   reset();

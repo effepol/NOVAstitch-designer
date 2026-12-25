@@ -1,3 +1,4 @@
+import { useCounting } from "./nova/core/writing";
 import { copyProperties, groupSelection, pasteProperties, ungroupSelection } from "./lib/arrange";
 import { zoomBy } from "./components/menuModel";
 import { hideSelection, lockSelection, orderSelection, showAll, unlockAll } from "./lib/arrange";
@@ -250,7 +251,7 @@ function EmptyHint() {
 }
 
 function PlanningIndicator() {
-  const planning = useStore((s) => s.planning);
+  const planning = useCounting(); // NOVAstitch (module q, data, Architect, B69): a lettering being edited counts
   const err = useStore((s) => s.planError);
   if (err) return <div className="planning" style={{ color: "var(--accent)" }}>{t("filum.barre.engine_err", { err })}</div>;
   if (!planning) return null;

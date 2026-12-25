@@ -1,3 +1,7 @@
+// NOVAstitch (module q, data, Architect, B69): the shapes of a lettering being edited
+import { currentDrafts } from "../nova/core/writing";
+import { docWithShapes, writingGroups, planWithoutDrafts, selectionWithShapes } from "../nova/core/writingView";
+import { finishFirst, mustWait, unfinished } from "../nova/core/pendingWork";
 import { clickSelection } from "../nova/core/clickSelect";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Menu } from "../components/MenuBar";
@@ -21,7 +25,7 @@ import {
   defaultStitch,
   type Box,
 } from "../lib/geometry";
-import { activeThreadOf, liveCheckpoint, useStore } from "../store";
+import { activeThreadOf, liveCheckpoint, useStore, planObjects } from "../store";
 import type { DesignObject, NodeRef, PathNode, ReferenceImage, StitchDocument, StitchParams, SubPath, Vec2 } from "../types";
 import { bendSegment, handlesCollinear, isRailSatin, joinNodes, moveNodes, nodeKey, nodesInBox, railMap } from "../lib/nodeOps";
 import { syncAll } from "../lib/nodeActions";
@@ -35,7 +39,7 @@ import { handlePoints, readTheme, Renderer, rotateHandle, RULER, type Overlay, t
 import { StitchGL } from "./gl";
 import { threadWidth } from "../lib/materials";
 import { computeHandles, computeTextHandles, dragHandle, handleHit, reverseObject, type Handle } from "./handles";
-import { createTextAt, selectedTextGroup, textSpec, updateText } from "../lib/textOps";
+import { createTextAt, selectedTextGroup, shownSpec, updateText } from "../lib/textOps";
 import { members, type TextSpec } from "../lib/text";
 import type { InteractiveOverlay } from "./interactive";
 import { buildSatin, satinOutlineOf } from "../lib/satinDraw";
@@ -418,7 +422,11 @@ export function Canvas() {
       if (glRef.current === undefined && glCanvasRef.current) glRef.current = StitchGL.create(glCanvasRef.current);
       // the GPU dropped the context: the 2D drawing takes over until it is back
       const gl = glRef.current && !glRef.current.isLost() ? glRef.current : null;
-      const shownPlan = displayPlan(s.plan && s.finished && s.viewMode !== "vector" ? finishedPlan(s.plan) : s.plan, s.stitchColors, s.colorFocus ? activeThreadOf(s) : null, s.fabricColor);
+      // NOVAstitch (module q, data, Architect, B69): a lettering being edited shows the shapes of its letters, not its stitches
+      const drafts = currentDrafts();
+      const shownDoc = docWithShapes(s.doc, drafts);
+      const shownSelection = selectionWithShapes(s.doc, shownDoc, s.selection);
+      const shownPlan = planWithoutDrafts(displayPlan(s.plan && s.finished && s.viewMode !== "vector" ? finishedPlan(s.plan) : s.plan, s.stitchColors, s.colorFocus ? activeThreadOf(s) : null, s.fabricColor), s.plan ? planObjects.get(s.plan) : undefined, drafts);
       // NOVAstitch: module d's needle path on: Filum draws no stitch line, WebGL or 2D
       const noStitches = s.viewMode === "stitch" && !!s.plan && !!activeStitchLine();
       const useGL = !!gl && s.viewMode !== "vector" && !!s.plan && !noStitches;
@@ -427,10 +435,10 @@ export function Canvas() {
       const selIndex =
         s.selection.length === 1 && s.tool === "select" && s.anim.index == null ? s.doc.objects.findIndex((o) => o.id === s.selection[0]) : -1;
       const tg = s.tool === "select" && s.anim.index == null && !s.editingText ? selectedTextGroup() : null;
-      const tspec = tg ? textSpec(tg) : null;
+      const tspec = tg ? shownSpec(tg) : null;
       handlesRef.current =
         tg && tspec
-          ? computeTextHandles(members(s.doc.objects, tg), tspec.rotation, s.view.scale)
+          ? computeTextHandles(members(shownDoc.objects, tg), tspec.rotation, s.view.scale)
           : selIndex >= 0
             ? computeHandles(s.doc.objects[selIndex], selIndex, s.plan, s.view.scale)
             : [];
@@ -492,7 +500,7 @@ export function Canvas() {
       // transform pivot of the selection
       let pivot: Vec2 | null = null;
       if (s.tool === "select" && s.selection.length && s.anim.index == null && !s.editingText) {
-        const sb = unionBoxes(s.doc.objects.filter((o) => s.selection.includes(o.id)).map(objectBoundsCached));
+        const sb = unionBoxes(shownDoc.objects.filter((o) => shownSelection.includes(o.id)).map(objectBoundsCached));
         if (sb) pivot = pivotOf(sb);
       }
       // gradient annotator
@@ -553,11 +561,12 @@ export function Canvas() {
         live: s.live,
         glStitches: useGL,
         noStitches,
-        doc: s.doc,
+        doc: shownDoc,
         plan: shownPlan,
         view,
         mode: s.viewMode,
-        selection: s.selection,
+        selection: shownSelection,
+        writing: writingGroups(drafts),
         theme: themeRef.current,
         overlay: {
           ...overlayRef.current,
@@ -1365,6 +1374,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
     };
   });
 
+  const heldPressRef = useRef<{ e: React.PointerEvent; up: React.PointerEvent | null } | null>(null);
   const onPointerDown = (e: React.PointerEvent) => {
     const s = useStore.getState();
     const c = canvasRef.current!;
@@ -1409,6 +1419,20 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
       s.set({ refEdit: null });
       return;
     }
+    // NOVAstitch (module q, data, Architect, B69): a press while a lettering is being edited finishes it, then it is that press
+    if (mustWait()) {
+      const press: { e: React.PointerEvent; up: React.PointerEvent | null } = { e, up: null };
+      heldPressRef.current = press;
+      void finishFirst().then(() => {
+        if (heldPressRef.current !== press) return;
+        heldPressRef.current = null;
+        // what could not be finished: the press is not done on it
+        if (unfinished()) return;
+        onPointerDown(press.e);
+        if (press.up) onPointerUp(press.up);
+      });
+      return;
+    }
     switch (s.tool) {
       case "guides": {
         const gtol = Math.max(tol, 8 / s.view.scale);
@@ -1451,7 +1475,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
         // parameter handles (reverse order: pins are drawn on top)
         const hh = [...handlesRef.current].reverse().find((h) => handleHit(h, p, s.view.scale));
         if (hh?.group) {
-          const spec = textSpec(hh.group);
+          const spec = shownSpec(hh.group);
           if (!spec) return;
           if (e.detail === 2) {
             updateText(hh.group, hh.kind === "text-arc" ? { arc: 0 } : { letterSpacing: 0 });
@@ -2409,6 +2433,10 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
 
   const onPointerUp = (e: React.PointerEvent) => {
     const s = useStore.getState();
+    if (heldPressRef.current) {
+      heldPressRef.current.up = e;
+      return;
+    }
     // NOVAstitch (module m, rev 2336): a guide let go
     if (guideDragging()) {
       const r = canvasRef.current!.getBoundingClientRect();

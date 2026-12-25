@@ -11,7 +11,7 @@ import { PICTURE_DEFAULTS, planPng, type PictureBackground } from "./planImage";
 import { saveFile } from "./platform";
 import { zip } from "./zip";
 import { emit } from "../nova/core/events";
-import { warnPendingWork } from "../nova/core/pendingWork"; // NOVAstitch (module m, B40, rev 2462): Export says what is not in the file yet
+import { finishFirst, unfinished, warnPendingWork } from "../nova/core/pendingWork"; // NOVAstitch (module m, B40, rev 2462): Export says what is not in the file yet
 
 /** Picture targets and Ink/Stitch's thread list (not engine formats). */
 export const PNG_TARGETS = ["png_realistic", "png_simple"] as const;
@@ -71,6 +71,7 @@ export async function targetBytes(doc: StitchDocument, th: string, opts: ExportO
  *  NOVAstitch: a machine file once written sends file.exported {path, format} (module l's work sheet beside it);
  *  `machine` comes from the export dialog, `save` is replaced only in tests. */
 export async function exportTarget(th: string, opts: ExportOptions, pics: PictureSettings, name: string, machine = false, save: typeof saveFile = saveFile) {
+  if (unfinished() && !(await finishFirst())) return; // NOVAstitch (module q, data, Architect, B69): the lettering being edited first
   warnPendingWork(); // NOVAstitch (module m, B40, rev 2462)
   const s = useStore.getState();
   const file = targetFileName(th, name, false);
@@ -87,6 +88,7 @@ export async function exportTarget(th: string, opts: ExportOptions, pics: Pictur
 
 /** Ink/Stitch ZIP export: every chosen target in one archive. */
 export async function exportZip(targets: string[], opts: ExportOptions, pics: PictureSettings, name: string) {
+  if (unfinished() && !(await finishFirst())) return; // NOVAstitch (module q, data, Architect, B69): the lettering being edited first
   warnPendingWork(); // NOVAstitch (module m, B40, rev 2462)
   const s = useStore.getState();
   if (!targets.length) return s.toast(t("filum.messaggi.no_file_formats_selected"), "error");

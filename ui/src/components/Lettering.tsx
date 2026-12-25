@@ -1,3 +1,5 @@
+import { currentDrafts, useDrafts } from "../nova/core/writing";
+import { docWithShapes } from "../nova/core/writingView";
 import { t } from "../nova/i18n/filum";
 import { ALargeSmall, AlignCenter, AlignJustify, AlignLeft, AlignRight, Check, Download, Search, Type, Unlink } from "lucide-react";
 import { LetterSpacing, TextArc } from "../icons/stitch";
@@ -23,7 +25,7 @@ import { objectBoundsCached, unionBoxes } from "../lib/geometry";
 import { openFile, openFolder } from "../lib/platform";
 import { MACHINE_EXT } from "../lib/actions";
 import { members, sizeForFont, startSize, type TextSpec, type TextStyle } from "../lib/text";
-import { lockedToast, selectedTextGroup, textLocked, updateText } from "../lib/textOps";
+import { lockedToast, selectedTextGroup, textLocked, updateText, textSpec, emptyWriting, endWriting } from "../lib/textOps";
 import { onDownloadsChange } from "../lib/downloadStore";
 import { onFontListChange } from "../nova/core/fontSources";
 // NOVAstitch: a module's section in the lettering's properties (nova/core/slots.ts)
@@ -47,7 +49,10 @@ const descShown = (d?: string) => {
 };
 
 export function useTextSpec(group: string | null): TextSpec | null {
-  return useStore((s) => (group ? s.doc.objects.find((o) => o.text?.group === group)?.text ?? null : null));
+  // NOVAstitch (module q, data, Architect, B69): as it is being edited, before it is in the design
+  const drafts = useDrafts();
+  const own = useStore((s) => (group ? s.doc.objects.find((o) => o.text?.group === group)?.text ?? null : null));
+  return drafts.find((d) => d.group === group && !d.settled)?.spec ?? own;
 }
 
 /** Reactive "is the selection one lettering?" */
@@ -268,10 +273,12 @@ export function TextProperties({ group }: { group: string }) {
           onChange={(e) => {
             setDraft(e.target.value);
             if (e.target.value.trim()) live({ content: e.target.value });
+            else if (!textLocked(group)) emptyWriting(group); // NOVAstitch (module q, B69): nothing written, nothing shown
           }}
           onBlur={() => {
             typing.current = false;
-            setDraft(spec.content);
+            endWriting(group); // NOVAstitch (module q, B69)
+            setDraft(textSpec(group) && !draft.trim() ? textSpec(group)!.content : spec.content);
           }}
         />
         <Row label={t("filum.pannelli.font")}>
@@ -512,7 +519,7 @@ export function TextEditorOverlay() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [group]);
   if (!group || !spec) return null;
-  const box = unionBoxes(members(doc.objects, group).map(objectBoundsCached)) ?? { x: spec.anchor[0], y: spec.anchor[1], w: 0, h: 0 };
+  const box = unionBoxes(members(docWithShapes(doc, currentDrafts()).objects, group).map(objectBoundsCached)) ?? { x: spec.anchor[0], y: spec.anchor[1], w: 0, h: 0 };
   const left = view.ox + (box.x + box.w / 2) * view.scale;
   const top = view.oy + (box.y + box.h) * view.scale + 12;
   const close = () => {
@@ -522,6 +529,7 @@ export function TextEditorOverlay() {
       s.commit((d) => ({ ...d, objects: d.objects.filter((o) => o.text?.group !== group) }));
     }
     s.set({ editingText: null });
+    endWriting(group); // NOVAstitch (module q, B69): finished at once
   };
   return (
     <div className="text-editor" style={{ left, top }} onPointerDown={(e) => e.stopPropagation()}>
@@ -532,7 +540,7 @@ export function TextEditorOverlay() {
         placeholder={t("filum.pannelli.type_2")}
         onChange={(e) => {
           setValue(e.target.value);
-          if (!e.target.value.trim()) return;
+          if (!e.target.value.trim()) return emptyWriting(group); // NOVAstitch (module q, B69): nothing written, nothing shown
           if (!started.current) {
             useStore.getState().checkpoint();
             started.current = true;

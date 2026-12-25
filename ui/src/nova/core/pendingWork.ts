@@ -7,6 +7,34 @@
 import { useStore } from "../../store";
 import { t } from "./i18n";
 
+// Module q (B68, B71; for module 0's review): a second kind of work, to be finished first: a lettering being edited
+// (lib/textOps.ts finishWriting). Whoever needs the design as written asks finishFirst() before reading it; when
+// nothing is being edited unfinished() is false and nothing is waited for, as before.
+interface Finisher {
+  unfinished(): boolean;
+  finish(): Promise<{ ok: true } | { ok: false; failed: string }>;
+  /** It was waited for in vain, and nothing has been edited since. */
+  stuck(): boolean;
+  /** Gives it up: the design stays without the edit. */
+  giveUp(): void;
+}
+let finisher: Finisher | null = null;
+export const setFinisher = (f: Finisher): void => void (finisher = f);
+export const unfinished = (): boolean => !!finisher?.unfinished();
+/** It can't be finished, and the person was told: only what needs the design as written (Save, Export) still stops. */
+export const stuck = (): boolean => unfinished() && !!finisher?.stuck();
+export const giveUp = (): void => finisher?.giveUp();
+/** A click, a key, a press on the canvas wait for it (not for one that can't be finished: the program would be blocked). */
+export const mustWait = (): boolean => unfinished() && !stuck();
+/** Finishes it now; false: it could not be (the person is told which lettering, and what to do). */
+export async function finishFirst(): Promise<boolean> {
+  if (!unfinished()) return true;
+  const r = await finisher!.finish();
+  if (r.ok) return true;
+  useStore.getState().toast(t("core.work.notReady", { text: r.failed.replace(/\s+/g, " ").slice(0, 40) }), "error");
+  return false;
+}
+
 const notices = new Set<() => string>();
 
 /** A work begins: `notice` says what a file written now will not have, in the current language. Returns the function
