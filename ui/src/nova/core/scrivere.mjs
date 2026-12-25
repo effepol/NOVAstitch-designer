@@ -37,7 +37,7 @@ page.on("dialog", (d) => d.accept());
 // the longest wait, shorter here: 6 s instead of 30
 await page.route("**/src/nova/core/writing.ts*", async (route) => {
   const r = await route.fetch();
-  await route.fulfill({ response: r, body: (await r.text()).replace("WRITE_LIMIT = 3e4", "WRITE_LIMIT = 6e3").replace("WRITE_LIMIT = 30000", "WRITE_LIMIT = 6000") });
+  await route.fulfill({ response: r, body: (await r.text()).replace("WRITE_LIMIT = 3e4", "WRITE_LIMIT = 6e3").replace("WRITE_LIMIT = 30000", "WRITE_LIMIT = 6000").replace("export const WRITE_PAUSE = 400", "export let WRITE_PAUSE = 400;\nwindow.__pause = (ms) => void (WRITE_PAUSE = ms)") });
 });
 const field = page.locator(".text-editor textarea");
 const state = () => page.evaluate(() => window.__look());
@@ -147,6 +147,8 @@ try {
         await settled();
         await page.evaluate((m) => window.__store.getState().setViewMode(m), mode);
         await page.waitForTimeout(400);
+        // a pause as long as the photo needs, on a slow computer too
+        await page.evaluate(() => window.__pause(60000));
         await page.keyboard.press("Control+A");
         await page.keyboard.type("Benvenuti");
         await page.waitForTimeout(150);
@@ -154,6 +156,10 @@ try {
         const x = await state();
         check(x.open === 1 && x.text === from, `${mode}: la foto è di mentre si scrive`);
         if (from === "A") await page.screenshot({ path: path.join(OUT, `mentre-${mode}.png`) });
+        await page.evaluate(async () => {
+          window.__pause(400);
+          await (await import("/src/lib/textOps.ts")).finishWriting();
+        });
         await settled();
         if (from === "A") {
           await page.waitForTimeout(300);

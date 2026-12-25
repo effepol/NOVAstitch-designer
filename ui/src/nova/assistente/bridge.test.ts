@@ -5,6 +5,7 @@
 import { check, done } from "../core/testkit";
 import { CommandError } from "../core/commands";
 import { setLanguage } from "../core/i18n";
+import { setFinisher } from "../core/pendingWork";
 import { consentState, handleRequest, registerTool, resetConsent, type Gate, type WindowReply } from "./bridge";
 import { setSwitch, switchOn, type SwitchSide } from "./switch";
 
@@ -106,6 +107,38 @@ const off9 = registerTool("program_status", () => {
 r = await handleRequest({ id: 13, tool: "program_status", args: {} }, gate);
 check(refused(r, "failed") && !r.ok && r.reason.includes("boom"), "9 another error: refused «failed» with its message");
 off9();
+
+// 11 a lettering being edited (module q, B69): finished before a tool reads the design; one that can't be: «not_ready»
+let work: "open" | "hung" | "done" = "open";
+let waits = 0;
+let ends = true;
+setFinisher({
+  unfinished: () => work !== "done",
+  stuck: () => work === "hung",
+  giveUp: () => (work = "done"),
+  finish: async () => {
+    waits++;
+    work = ends ? "done" : "hung";
+    return ends ? { ok: true } : { ok: false, failed: "Sofia" };
+  },
+});
+let seen = "";
+const off11 = registerTool("read_design", () => (seen = work));
+const off11s = registerTool("program_status", () => "status");
+r = await handleRequest({ id: 14, tool: "read_design", args: {} }, gate);
+check(r.ok && seen === "done" && waits === 1, "11 a lettering being edited: finished first, then the tool runs");
+work = "open";
+ends = false;
+seen = "";
+r = await handleRequest({ id: 15, tool: "read_design", args: {} }, gate);
+check(refused(r, "not_ready") && !r.ok && /chiedi all'utente/.test(r.reason) && seen === "" && waits === 2, "11 it can't be finished: refused «not_ready», the user is to be asked, nothing run");
+r = await handleRequest({ id: 16, tool: "read_design", args: {} }, gate);
+check(refused(r, "not_ready") && waits === 2, "11 asked again: refused at once, the person is not told again");
+r = await handleRequest({ id: 17, tool: "program_status", args: {} }, gate);
+check(r.ok && waits === 2, "11 program_status answers all the same");
+work = "done";
+off11();
+off11s();
 
 // 10 only the catalogue's program tools can be registered
 let threw = false;
