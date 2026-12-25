@@ -335,7 +335,7 @@ mod tests {
             lock: None,
             color_sort_index: None,
             link: None,
-            span: None, along: None,
+            span: None, along: None, text: None,
             visit_of: None,
         }
     }
