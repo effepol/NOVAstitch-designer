@@ -14,6 +14,10 @@ export interface RouteStep {
   start: Vec2;
   end: Vec2;
   via?: Vec2[];
+  /** Before the piece, when it does not touch the one before (the dot of an i). This program writes none yet. */
+  link?: "jump" | "trim";
+  /** Reserved by the standard: a recipe that has it is not applied. */
+  span?: unknown;
 }
 
 export interface FontLetter {

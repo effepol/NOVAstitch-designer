@@ -138,6 +138,15 @@ const docOf = (objects: DesignObject[]): StitchDocument => ({ ...emptyDoc(), thr
   same("q.74 a piece not there", applyRecipe(T.objects, [...free.slice(1), { ...free[0], object: "none" }]), null);
   same("q.74 a piece left out", applyRecipe(T.objects, free.slice(1)), null);
   same("q.74 a piece twice", applyRecipe(T.objects, [...free, free[0]]), null);
+  same("q.74 a span", applyRecipe(T.objects, [{ ...free[0], span: { from: 0, to: 0.5 } }, ...free.slice(1)]), null);
+  same("q.74 a line of one point", applyRecipe(T.objects, [free[0], { ...free[1], via: [[0, 0]] }, ...free.slice(2)]), null);
+  // the jump and the trim of another program's recipe: the dot of an i
+  const dotted = (link?: "jump" | "trim") => applyRecipe(dot, [{ object: "a", start: [0, 0], end: [0, -10] }, { object: "b", start: [0, -22], end: [0, -26], ...(link ? { link } : {}) }])!;
+  const sewnDot = (link?: "jump" | "trim") => { const o = dotted(link), m = groupMeasure(docOf(o), inText(o), eng); return [m.trims, m.jumps, m.sight > 1]; };
+  same("q.74 the dot joined: thread on the fabric", sewnDot()[2], true);
+  same("q.74 the dot after a trim", sewnDot("trim"), [2, 0, false]);
+  same("q.74 the dot after a jump: said to the engine", [dotted("jump")[0].link, sewnDot("jump")[1]], ["jump", 1]);
+  same("q.74 an unknown link", applyRecipe(dot, [{ object: "a", start: [0, 0], end: [0, -10] }, { object: "b", start: [0, -22], end: [0, -26], link: "fly" as "jump" }]), null);
   const placed = applyRecipe(T.objects.map((o) => ({ ...o, id: `x-${o.id}` })), free, (id) => `x-${id}`, ([x, y]) => [x + 10, y])!;
   same("q.74 the points placed", placed.find((o) => o.id === `x-${free[0].object}`)!.start, [free[0].start[0] + 10, free[0].start[1]]);
 

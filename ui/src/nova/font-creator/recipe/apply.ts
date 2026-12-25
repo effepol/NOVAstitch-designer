@@ -10,7 +10,8 @@ import type { RouteStep } from "./types";
 /**
  * The pieces in the recipe's order, with its links. `idOf`: the id a piece has here (in a lettering, not the
  * font's); `place`: where a point of the letter falls (scale, arc, path). Null when a step names a piece that is
- * not here, or a piece has no step: the recipe is ignored as a whole.
+ * not here, a piece has no step, or a step asks what is not done here (span, a line of one point): the recipe is
+ * ignored as a whole, never in part (SPEC §16).
  */
 export function applyRecipe(
   objects: readonly DesignObject[],
@@ -25,8 +26,9 @@ export function applyRecipe(
   for (const s of steps) {
     const o = pieces.get(idOf(s.object));
     if (!o || seen.has(o.id)) return null;
+    if (s.span !== undefined || s.via?.length === 1) return null;
     seen.add(o.id);
-    if (s.via && s.via.length > 1) {
+    if (s.via?.length) {
       const run = {
         id: `${o.id}-ltr1`,
         name: o.name,
@@ -43,6 +45,14 @@ export function applyRecipe(
       } as DesignObject;
       out.push(run);
     }
+    // the jump or the trim comes after what is sewn before the piece; before the letter it is not the recipe's
+    const last = out[out.length - 1];
+    if (s.link === "jump" && last) out[out.length - 1] = { ...last, link: "jump" };
+    else if (s.link === "trim" && last) {
+      const { link: _l, ...rest } = last;
+      void _l;
+      out[out.length - 1] = { ...rest, trimAfter: true } as DesignObject;
+    } else if (s.link !== undefined && last) return null;
     out.push({ ...o, start: place(s.start), end: place(s.end), trimAfter: false, link: "join" });
   }
   if (!out.length || seen.size !== pieces.size) return null;
