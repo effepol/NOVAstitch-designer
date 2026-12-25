@@ -6,8 +6,11 @@
 // q.103 the folder's files changed outside: those are read, it is said, and the work of before is kept
 // q.104 a save cut off half way, at any file: the font opens as it was before or as it is now, whole
 // q.105 a damaged work file: the folder's files, it is said, and the file is kept
+//       of a newer version (of the program or of the standard): the same, and said; not a byte of it is lost
 // q.106 the lettering reads it: what it sews is the same as from ltr.svg, and does not depend on ltr.svg
 // q.107 a font without it opens as before; its folder copied elsewhere takes it along
+// q.109 no file is ever written with a dot in front (the app may not, on Linux and Mac); what a save cut off leaves goes
+//       at the next save, and is not copied with the font
 // q.108 opened as a design: refused, saying that it holds a font
 
 import { check, done } from "../core/testkit";
@@ -164,6 +167,24 @@ function font(): FontProject {
   await saveFont(o5.font, s5, wasmEngine);
   check(s5.files.has(`${DIR}/font-work.old.nsd`) && (await openFont(s5, DIR, wasmEngine)).notice === null, "q.105 …and it is kept at the next save");
 
+  for (const [what, change] of [
+    ["the standard", (d: Record<string, unknown>) => (d.version = 9)],
+    ["the program", (d: Record<string, unknown>) => ((d.nova as Record<string, unknown>).schemaVersion = 999)],
+    ["the program, with letters written another way", (d: Record<string, unknown>) => { (d.nova as Record<string, unknown>).schemaVersion = 999; (d.font as Record<string, unknown>).glyphs = {}; }],
+  ] as const) {
+    const s = memStore();
+    await saveFont(f, s, wasmEngine);
+    const d = json(s);
+    change(d);
+    d.font.newField = "stays";
+    const newer = JSON.stringify(d);
+    s.files.set(WORK, new TextEncoder().encode(newer));
+    const o = await openFont(s, DIR, wasmEngine);
+    check(!!o.notice?.includes("più nuova") && o.font.glyphs.L.objects.length > 0, `q.105 a newer version of ${what}: the folder's letters, and it is said`);
+    await saveFont(o.font, s, wasmEngine);
+    check(dec.decode(s.files.get(`${DIR}/font-work.old.nsd`)) === newer && (await openFont(s, DIR, wasmEngine)).notice === null, `q.105 …kept as it was at the next save (${what})`);
+  }
+
   // --- q.106
   const s6 = memStore();
   await saveFont(f, s6, wasmEngine);
@@ -190,6 +211,22 @@ function font(): FontProject {
   const empty = memStore();
   await saveFont({ ...f, glyphs: { Q: f.glyphs.Q } }, empty, wasmEngine);
   check(!empty.files.has(WORK) && (await openFont(empty, DIR, wasmEngine)).font.glyphs.Q.reference.length === 1, "q.107 no letter drawn yet: no work file, the outlines are in font.json");
+
+  // --- q.109
+  const names = new Set<string>();
+  const s9 = memStore();
+  const spy: FontStore = { ...s9, write: async (p, b) => { names.add(p.split("/").pop()!); await s9.write(p, b); } };
+  await saveFont(f, spy, wasmEngine);
+  check(names.size === 6 && [...names].every((n) => !n.startsWith(".") && n.endsWith("tmp")), `q.109 every file is written beside, with no dot in front (${[...names]})`);
+  const waste = ["font.json.tmp", "rtl.svg.tmp", `${WORK_FILE}.abc.nsd-tmp`];
+  for (const n of waste) s9.files.set(`${DIR}/${n}`, new Uint8Array([1]));
+  s9.files.set(`${DIR}/mine.tmp`, new Uint8Array([1]));
+  s9.files.set(`${DIR}/.DS_Store`, new Uint8Array([1]));
+  const copied = memStore();
+  const res = await copyFontFolder(copied, { name: "Lavoro", files: [...s9.files].map(([k, v]) => ({ path: k.slice(DIR.length + 1), bytes: async () => v })) });
+  check(res.ok && copied.files.has(`${DIR}/${WORK_FILE}`) && copied.files.has(`${DIR}/mine.tmp`) && [...waste, ".DS_Store"].every((n) => !copied.files.has(`${DIR}/${n}`)), "q.109 the font is copied without what a save cut off left, nor hidden files");
+  await saveFont({ ...f, rtl: false, glyphs: { L: f.glyphs.L } }, s9, wasmEngine);
+  check(waste.every((n) => !s9.files.has(`${DIR}/${n}`)) && s9.files.has(`${DIR}/mine.tmp`), "q.109 the next save takes it away, and nothing of others");
 
   // --- q.108
   const err = (() => { try { readProject(WORK_FILE, store.files.get(WORK)!); return ""; } catch (e) { return (e as Error).message; } })();

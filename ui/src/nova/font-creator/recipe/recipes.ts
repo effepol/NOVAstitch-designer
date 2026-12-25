@@ -60,7 +60,8 @@ const HERE = 0.05;
 const IN_SIGHT = 10;
 /** A millimetre hidden under the letter against one between two letters, that shows or is cut. */
 const HIDDEN = 0.25;
-/** The machine sews on to the next letter up to here, in sight (mm); beyond it cuts. */
+/** The machine sews on to the next letter up to here, in sight (mm); beyond it cuts. It is the starting value of the
+ *  machine's «sew straight up to» (sewThrough): a font's recipes do not depend on the settings of the machine at hand. */
 const SEWN_ON = 3;
 /** What a cut between two letters weighs, in mm of thread between them. */
 const CUT = 20;

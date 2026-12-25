@@ -18,13 +18,17 @@ import { glyphOf, newFont, novaBlock, readNovaBlock, type FontProject, type Glyp
 import { previewPng } from "./preview";
 import { protectGlyph } from "./protect";
 import { readVariantSvg, variantSvg, type VariantGlyph } from "./svgFont";
-import { readWork, writeWork } from "./workFile";
+import { isWorkLeftover, readWork, writeWork } from "./workFile";
 
 /** The folder of the fonts in the app's config folder. */
 export const FONT_DIR = "FONT";
 
 /** The files of a font folder, in the order they are written. */
 export const FONT_FILES = ["font.json", "ltr.svg", "rtl.svg", "preview.png", "LICENSE"] as const;
+/** A file while it is written, and what a save cut off leaves behind. Never a name with a dot in front: on Linux and Mac
+ *  the app's file system refuses those. */
+const tmpOf = (name: string) => `${name}.tmp`;
+const isLeftover = (name: string) => FONT_FILES.some((f) => name === tmpOf(f)) || isWorkLeftover(name);
 
 /** What the Font Creator needs of the disk (Tauri in the app; the tests give their own). Paths inside AppConfig, "/" separated. */
 export interface FontStore {
@@ -160,13 +164,15 @@ export async function saveFont(f: FontProject, store: FontStore, engine: FontEng
   await writeWork(f, store, dir, files);
   // each in two steps, so that none is ever left half written: after a save cut off, every file is the old or the new
   for (const file of files) {
-    const tmp = `${dir}/.${file.name}.tmp`;
+    const tmp = `${dir}/${tmpOf(file.name)}`;
     await store.write(tmp, file.bytes);
     await store.rename(tmp, `${dir}/${file.name}`);
   }
   // a file of an older save the font no longer has (rtl.svg)
   const have = new Set(files.map((x) => x.name));
   for (const name of FONT_FILES) if (!have.has(name) && (await store.read(`${dir}/${name}`)) !== null) await store.remove(`${dir}/${name}`);
+  // what an earlier save, cut off, left behind
+  for (const e of (await store.list(dir)) ?? []) if (!e.isDirectory && isLeftover(e.name)) await store.remove(`${dir}/${e.name}`);
   return { ok: true, dir, files: files.map((x) => x.name) };
 }
 
@@ -280,6 +286,8 @@ export async function freeFolderName(store: FontStore, name: string): Promise<st
  * A font folder from anywhere copied into FONT under `name` (the folder's own name if not given), all
  * its files as they are; the original is only read. Not a font (no font.json at its top): nothing
  * copied. A folder by that name in FONT is never overwritten: a free name is offered instead.
+ * NOVAstitch (module q, data, Architect): the work file comes along as it is, with its id: it is the same font, brought
+ * here from elsewhere. Two copies changed apart keep the same id: who opens a font file (.nsd) has to compare more than it.
  */
 export async function copyFontFolder(store: FontStore, picked: PickedFolder, name = picked.name): Promise<CopyResult> {
   if (!picked.files.some((f) => f.path === "font.json")) return { ok: false, reason: "noFontJson" };
@@ -290,7 +298,8 @@ export async function copyFontFolder(store: FontStore, picked: PickedFolder, nam
   await store.mkdir(dir);
   for (const f of picked.files) {
     const parts = f.path.split("/");
-    if (parts.some((x) => x === ".." || x === "")) continue;
+    // the system's hidden files, that the app may not write, and what a save cut off left
+    if (parts.some((x) => x === "" || x.startsWith(".")) || isLeftover(f.path)) continue;
     if (parts.length > 1) await store.mkdir(`${dir}/${parts.slice(0, -1).join("/")}`);
     await store.write(`${dir}/${f.path}`, await f.bytes());
   }

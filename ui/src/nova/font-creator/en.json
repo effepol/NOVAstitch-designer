@@ -270,6 +270,7 @@
   "k.rami.resetTip": "Every letter goes back to the start and end of the chosen rule.",
   "k.work.changed": "This font’s files were changed outside the program: those are open. Your earlier work is not lost: at the next save it stays in the folder, in the file font-work.old.nsd.",
   "k.work.unreadable": "This font’s files were changed outside the program and cannot be read: your earlier work is open.",
+  "k.work.newer": "This font’s work file (font-work.nsd) comes from a newer version of the program: the letters saved beside it are open. The file is not lost at the next save: it stays in the folder as font-work.old.nsd.",
   "k.work.damaged": "This font’s work file (font-work.nsd) cannot be read: the letters saved beside it are open. At the next save the file stays in the folder under another name.",
   "k.other.open": "Open font from another folder…",
   "k.other.hint": "Choose a font's folder, wherever it is: the program copies it into FONT and opens the copy. The original folder does not change.",

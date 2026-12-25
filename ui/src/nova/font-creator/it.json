@@ -270,6 +270,7 @@
   "k.rami.resetTip": "Tutte le lettere tornano all'inizio e alla fine della regola scelta.",
   "k.work.changed": "I file di questo font sono stati cambiati fuori dal programma: sono aperti quelli. Il lavoro di prima non si perde: al prossimo salvataggio resta nella cartella, nel file font-work.old.nsd.",
   "k.work.unreadable": "I file di questo font sono stati cambiati fuori dal programma e non si leggono: è aperto il tuo lavoro di prima.",
+  "k.work.newer": "Il file di lavoro di questo font (font-work.nsd) è di una versione più nuova del programma: sono aperte le lettere salvate accanto. Al prossimo salvataggio il file non si perde: resta nella cartella con il nome font-work.old.nsd.",
   "k.work.damaged": "Il file di lavoro di questo font (font-work.nsd) non si legge: sono aperte le lettere salvate accanto. Al prossimo salvataggio il file resta nella cartella con un altro nome.",
   "k.other.open": "Apri font da un'altra cartella…",
   "k.other.hint": "Scegli la cartella di un font, ovunque sia: il programma la copia in FONT e apre la copia. La cartella originale non cambia.",

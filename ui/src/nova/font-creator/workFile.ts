@@ -21,6 +21,8 @@ import { glyphOf, newFont, novaBlock, readNovaBlock, type FontProject } from "./
 import { handEnds } from "./recipe/hand";
 
 export const WORK_FILE = "font-work.nsd";
+/** The version of the standard this program writes. */
+const NSD_VERSION = 1;
 /** The files of the folder the lettering is made of: the work file is good as long as they are the ones it was saved with. */
 export const SEWN_FILES = ["font.json", "ltr.svg", "rtl.svg"] as const;
 /** This program's data in the font and in its letters (SPEC §9: a namespaced key). */
@@ -73,7 +75,7 @@ function workDoc(f: FontProject, id: string, rev: number, saved: Data): Data {
   const drawn = doneChars(f, CHARS);
   const rtl = Object.keys(f.glyphs).filter((ch) => glyphOf(f, ch).rtlObjects.length);
   return {
-    version: 1,
+    version: NSD_VERSION,
     content: "font",
     name: `Font: ${name}`,
     threads: [],
@@ -100,10 +102,23 @@ function workDoc(f: FontProject, id: string, rev: number, saved: Data): Data {
 
 const bytesOf = (doc: Data) => new TextEncoder().encode(`${tidyStringify(doc, 1)}\n`);
 
+const jsonOf = (bytes: Uint8Array): unknown => JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+
+/** Written by a newer version of the program, or of the standard: it may hold what this one would lose. */
+function isNewer(bytes: Uint8Array): boolean {
+  try {
+    const doc = jsonOf(bytes);
+    const above = (v: unknown, mine: number) => typeof v === "number" && v > mine;
+    return isObj(doc) && (above(doc.version, NSD_VERSION) || (isObj(doc.nova) && above(doc.nova.schemaVersion, NOVA_SCHEMA)));
+  } catch {
+    return false;
+  }
+}
+
 /** The work file as text, parsed and with the parts reading needs; null: damaged, or not a font. */
 function parse(bytes: Uint8Array): { doc: Data; font: Data; own: Data } | null {
   try {
-    const doc: unknown = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+    const doc = jsonOf(bytes);
     if (!isObj(doc) || doc.content !== "font" || !isObj(doc.font)) return null;
     const own = doc.font[FONT_KEY];
     if (!isObj(own) || !isObj(own.work) || !Array.isArray(doc.font.glyphs) || !doc.font.glyphs.every((g) => isObj(g) && typeof g.name === "string" && Array.isArray(g.objects))) return null;
@@ -113,13 +128,15 @@ function parse(bytes: Uint8Array): { doc: Data; font: Data; own: Data } | null {
   }
 }
 
-/** What the folder holds: no work file, a good one, one older than the folder's files, one that can't be read. */
-export type WorkState = "none" | "good" | "changed" | "damaged";
+/** What the folder holds: no work file, a good one, one older than the folder's files, one of a newer version of the
+ *  program (never written over), one that can't be read. */
+export type WorkState = "none" | "good" | "changed" | "newer" | "damaged";
 
 async function look(store: FontStore, dir: string): Promise<{ state: WorkState; bytes?: Uint8Array; file?: NonNullable<ReturnType<typeof parse>> }> {
   const bytes = await store.read(`${dir}/${WORK_FILE}`);
   if (!bytes) return { state: "none" };
   const file = parse(bytes);
+  if (isNewer(bytes)) return { state: "newer", bytes, ...(file ? { file } : {}) };
   if (!file) return { state: "damaged", bytes };
   const saved = isObj(file.own.saved) ? file.own.saved : {};
   for (const name of SEWN_FILES) {
@@ -145,21 +162,27 @@ function projectOf({ font, own }: NonNullable<ReturnType<typeof parse>>): FontPr
  *  they can't be read, `earlier`: the work as it was before they changed. */
 export async function readWork(store: FontStore, dir: string): Promise<{ state: WorkState; font: FontProject | null; earlier?: () => FontProject }> {
   const { state, file } = await look(store, dir);
-  return { state, font: state === "good" ? projectOf(file!) : null, ...(state === "changed" ? { earlier: () => projectOf(file!) } : {}) };
+  return { state, font: state === "good" ? projectOf(file!) : null, ...(file && state !== "good" ? { earlier: () => projectOf(file!) } : {}) };
 }
 
+// writeAtomic's temporary files start with a dot, that the app's file system refuses on Linux and Mac: here they have none
+const TMP = ".nsd-tmp";
+/** A temporary file of the work file, left by a save cut off. */
+export const isWorkLeftover = (name: string) => name.startsWith(`${WORK_FILE}.`) && name.endsWith(TMP);
+const plain = (p: string) => (p.endsWith(TMP) ? p.replace(/(^|\/)\.([^/]+)$/, "$1$2") : p);
+
 const fileOps = (store: FontStore): FileOps => ({
-  write: (p, b) => store.write(p, b),
-  read: async (p) => (await store.read(p)) ?? new Uint8Array(),
-  rename: (a, b) => store.rename(a, b),
-  remove: (p) => store.remove(p),
-  list: async (d) => ((await store.list(d.replace(/\/$/, ""))) ?? []).map((e) => e.name),
+  write: (p, b) => store.write(plain(p), b),
+  read: async (p) => (await store.read(plain(p))) ?? new Uint8Array(),
+  rename: (a, b) => store.rename(plain(a), plain(b)),
+  remove: (p) => store.remove(plain(p)),
+  list: async (d) => ((await store.list(d.replace(/\/$/, ""))) ?? []).map((e) => (isWorkLeftover(e.name) ? `.${e.name}` : e.name)),
 });
 
 /**
  * The work file of a font about to be saved in `dir`, with the bytes of the files that go with it. The font keeps its
- * id; its revision grows when something changed. A work file that is not the folder's any more, or can't be read, is
- * kept under another name: it may hold the only clean letters. No letter drawn yet: no work file (a font of the
+ * id; its revision grows when something changed. A work file that is not the folder's any more, is of a newer
+ * version, or can't be read, is kept under another name: it may hold the only clean letters. No letter drawn yet: no work file (a font of the
  * standard has at least one).
  */
 export async function writeWork(f: FontProject, store: FontStore, dir: string, files: readonly { name: string; bytes: Uint8Array }[]): Promise<void> {
