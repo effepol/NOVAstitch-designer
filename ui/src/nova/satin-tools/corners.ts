@@ -281,12 +281,41 @@ function linesStyle(ring: Vec2[], c: Corner, now: { cuts: Line[]; rungs: Line[];
   return null;
 }
 
-/** The satin's (or group's) sharp corners with their types, in the order of the source's nodes. */
+// NOVAstitch (module m, B65): the corners and their types depend only on the holder (the satin, or the group's source)
+// and on the lines; not on the pieces, nor on the other objects. The buttons and the preview asked for them at every
+// change of the design (2.45 s and 0.8 s after a line of a tribal changed, the same corners each time): kept by what
+// they depend on, so a design where only the pieces changed (the brother's route) gives them again at once.
+const cornerMemory = new Map<string, CornerType[]>();
+let cornersMade = 0;
+/** How many times the corners were worked out (for the tests). */
+export const cornerTypesMade = () => cornersMade;
+/** Forget the corners kept (for the tests). */
+export function clearCornerMemory(): void {
+  cornerMemory.clear();
+}
+
+/** The satin's (or group's) sharp corners with their types, in the order of the source's nodes (kept: do not change them). */
 export function cornerTypes(doc: StitchDocument, id: string): CornerType[] {
   const holder = fieldHolder(doc, id);
   if (!holder) return [];
-  const rings = cornerRings(doc, id);
   const now = currentLines(doc, id);
+  const key = JSON.stringify([!!splitGroupOf(doc, id), holder.paths, holder.stitch, now]);
+  const kept = cornerMemory.get(key);
+  if (kept) {
+    // the most recent last
+    cornerMemory.delete(key);
+    cornerMemory.set(key, kept);
+    return kept;
+  }
+  const made = workCornerTypes(doc, id, holder, now);
+  cornersMade++;
+  cornerMemory.set(key, made);
+  if (cornerMemory.size > 16) cornerMemory.delete(cornerMemory.keys().next().value!);
+  return made;
+}
+
+function workCornerTypes(doc: StitchDocument, id: string, holder: DesignObject, now: { cuts: Line[]; rungs: Line[]; laps: Line[] }): CornerType[] {
+  const rings = cornerRings(doc, id);
   const all = [...now.cuts, ...now.rungs, ...now.laps];
   const base = isSatin(holder) ? (holder.stitch as SatinParams).cornerStyle : undefined;
   const bare = !all.length && !splitGroupOf(doc, id);
