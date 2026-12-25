@@ -74,8 +74,8 @@ export function hintLayout(width: number, height: number, text: string, measure:
   const n = rows.length;
   // one line: where it always was; more: the last there, the others above it
   const at = hintPosition(width, height - (n - 1) * HINT_LINE, w, null);
-  const boxTop = at.y - 15;
-  const onIt = !!cursor && cursor[1] > boxTop - 40 && Math.abs(cursor[0] - width / 2) < w / 2 + 40;
+  // the cursor on it: as hintPosition, from the first line's baseline (one line: the same place as before; 0's review)
+  const onIt = !!cursor && cursor[1] > at.y - 40 && Math.abs(cursor[0] - width / 2) < w / 2 + 40;
   const first = onIt ? 34 : at.y;
   const left = Math.max(8, (width - w) / 2);
   const lines = rows.map((r, i) => ({ text: r.text, joint: r.joint, x: n === 1 ? left : Math.max(8, (width - widths[i]) / 2), y: first + i * HINT_LINE }));
