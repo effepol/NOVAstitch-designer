@@ -757,10 +757,34 @@ fn letter_link(id: &str) -> bool {
     name.len() < id.len() && ["-ltr", "-rtl", "-rp"].iter().any(|e| name.ends_with(e))
 }
 
-/// NOVAstitch (module 0, contract rev 2438/2441): the letters not all in satin (the font's own pieces: the
-/// links the program added do not count). A letter all in satin keeps its passages as they are.
-fn mixed_letters(doc: &Document) -> std::collections::HashSet<(&str, u32)> {
-    doc.objects.iter().filter(|o| !matches!(o.stitch, StitchParams::Satin(_)) && !letter_link(&o.id)).filter_map(letter_of).collect()
+/// NOVAstitch (module 0, contract rev 2438/2441): the letters not all in satin. The links the program added do not
+/// count, nor do the font's own travel runs (contract rev 2552): lines sewn wholly on the letter's satins, as
+/// `travelRuns` of the lettering says it. A letter all in satin keeps its passages as they are.
+fn mixed_letters<'a>(doc: &'a Document, items: &[(usize, Vec<Run>)]) -> std::collections::HashSet<(&'a str, u32)> {
+    let satin = |o: &Object| matches!(o.stitch, StitchParams::Satin(_));
+    let of = |i: usize| letter_of(&doc.objects[i]);
+    let mut lines: std::collections::HashMap<(&str, u32), Vec<usize>> = Default::default();
+    let mut mixed = std::collections::HashSet::new();
+    for (k, (i, _)) in items.iter().enumerate() {
+        let o = &doc.objects[*i];
+        let Some(letter) = letter_of(o).filter(|_| !satin(o) && !letter_link(&o.id)) else { continue };
+        if matches!(o.stitch, StitchParams::Running(_)) {
+            lines.entry(letter).or_default().push(k);
+        } else {
+            mixed.insert(letter);
+        }
+    }
+    for (letter, own) in lines {
+        if mixed.contains(&letter) {
+            continue;
+        }
+        let satins = Sewn::new(items.iter().filter(|(i, _)| of(*i) == Some(letter) && satin(&doc.objects[*i])).map(|(i, runs)| (&doc.objects[*i], runs.as_slice())));
+        let on_satin = |q: &(Point, u8)| q.1 & flags::COMMANDS != 0 || satins.holds(q.0);
+        if !own.iter().all(|k| items[*k].1.iter().flatten().all(on_satin)) {
+            mixed.insert(letter);
+        }
+    }
+    mixed
 }
 
 fn letter_of(o: &Object) -> Option<(&str, u32)> {
@@ -1202,7 +1226,7 @@ fn assemble_basted(doc: &Document, items: &[(usize, Vec<Run>)], prefix: &[Run], 
         links: Vec::new(),
         same_letter: false,
     };
-    let mixed = mixed_letters(doc);
+    let mixed = mixed_letters(doc, items);
     let mut last_letter = None;
     let mut at = 0usize;
     let mut threads: Vec<Thread> = Vec::new();
@@ -1878,6 +1902,20 @@ mod trim_tests {
         };
         assert_eq!(sewn(satin("1", &[(0.0, 0.0), (20.0, 0.0)]), satin("2", &[(21.5, 0.0), (40.0, 0.0)])).0, ConnectionKind::Sew);
         assert_eq!(sewn(satin("1", &[(0.0, 0.0), (20.0, 0.0)]), of(line("g-1a-ltr2", "a", &[(21.5, 0.0), (40.0, 0.0)]), 1)).0, ConnectionKind::Sew);
+        // …and with the font's own travel run under a column (contract rev 2552); a line that leaves the satins is the
+        // letter's own
+        let column = |id: &str, x: f64| {
+            let mut o = of(line(id, "a", &[(x, 0.0), (x + 20.0, 0.0)]), 1);
+            o.paths.extend(line("r", "a", &[(x, 4.0), (x + 20.0, 4.0)]).paths);
+            o.stitch = StitchParams::Satin(Default::default());
+            o
+        };
+        let with = |run: &[(f64, f64)]| {
+            let p = plan(vec![of(line("1", "a", run), 1), column("2", 0.0), column("3", 21.5)]);
+            p.links.last().unwrap().kind
+        };
+        assert_eq!(with(&[(18.0, 2.0), (2.0, 2.0)]), ConnectionKind::Sew);
+        assert_eq!(with(&[(2.0, 12.0), (2.0, 2.0)]), ConnectionKind::Jump);
         // the letter is read from the editor's design, and never written back
         let read: Object = serde_json::from_str(r#"{"id":"x","thread":"a","paths":[],"text":{"content":"a","group":"g","letter":3}}"#).unwrap();
         assert_eq!(read.text, Some(TextLetter { group: "g".into(), letter: Some(3) }));
