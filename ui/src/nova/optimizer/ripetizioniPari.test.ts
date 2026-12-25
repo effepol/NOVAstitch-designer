@@ -5,7 +5,7 @@ import { check, done } from "../core/testkit";
 import { emptyDoc } from "../../store";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { planOf } from "../font-creator/fontkit";
-import { endsWhereItBegins } from "./doc";
+import { comesBack } from "../core/lineEnds";
 import { optimizerEngine } from "./optimizerEngine";
 import { stradaAAnswer } from "./stradaAEngine";
 
@@ -25,7 +25,7 @@ const three = (r: number) => docOf([line("a", r, [[0, 0], [20, 0]]), line("b", 1
   for (const r of [1, 2, 3, 4]) {
     const doc = docOf([line("a", r, [[0, 0], [20, 0]])]), [s, e] = endsOf(doc, "a");
     const same = Math.hypot(s[0] - e[0], s[1] - e[1]) < 0.01;
-    check(endsWhereItBegins(doc.objects[0]) === same, `${r} passes: the rule ${endsWhereItBegins(doc.objects[0])}, the engine ${same}`);
+    check(comesBack(doc.objects[0]) === same, `${r} passes: the rule ${comesBack(doc.objects[0])}, the engine ${same}`);
   }
 }
 // rp.2 a manual line, a closed line, a triple line sewn once: not
@@ -34,7 +34,7 @@ const three = (r: number) => docOf([line("a", r, [[0, 0], [20, 0]]), line("b", 1
   const c = line("c", 2, [[0, 0], [20, 0], [10, 10]]);
   c.paths[0].closed = true;
   const t = { ...line("t", 1, [[0, 0], [20, 0]]), stitch: { type: "running", length: 2.5, repeats: 1, beanRepeats: 2 } } as unknown as DesignObject;
-  for (const o of [m, c, t]) check(!endsWhereItBegins(o), `${o.id} does not`);
+  for (const o of [m, c, t]) check(!comesBack(o), `${o.id} does not`);
 }
 const eng = optimizerEngine();
 // rp.3 three lines, the first sewn 1, 2, 3 or 4 times: the same thread in sight on the engine's plan
