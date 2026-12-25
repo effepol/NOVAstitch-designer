@@ -9,11 +9,11 @@
 import { check, done } from "../core/testkit";
 import type { EmbroideryFont, EmbroideryGlyph } from "../../lib/fonts";
 import type { TextSpec } from "../../lib/text";
-import type { DesignObject, StitchDocument } from "../../types";
+import type { DesignObject, PlanData, StitchDocument } from "../../types";
 import { emptyDoc } from "../../store";
 import { layoutText, type LetterPlace } from "../../lib/textLayout";
 import { satin } from "../font-creator/fontkit";
-import { letteringPass } from "../font-creator/lettering";
+import { forgetMeasures, measuredPass } from "../font-creator/recipe/measured";
 import { withoutRecipe } from "../font-creator/recipe/without";
 import type { RouteStep } from "../font-creator/recipe/types";
 import { deoptimizeDesign } from "./deoptimize";
@@ -42,12 +42,16 @@ const font = (recipe: boolean): EmbroideryFont => {
     glyph: async (name: string) => (g[name] ? { name, colors: g[name].objects!.map(() => 0), minX: 0, ...g[name] } : null),
   } as unknown as EmbroideryFont;
 };
+const nothing = { coords: new Float32Array(), flags: new Uint8Array(), objects: new Uint32Array(), threads: [], stats: {}, basting: null, links: [] } as unknown as PlanData;
 async function lay(recipe: boolean, content: string): Promise<StitchDocument> {
   const spec = { group: "g", content, font: "emb:r", size: 10, letterSpacing: 0, lineSpacing: 1, align: "left", arc: 0, rotation: 0, anchor: [3, 7], style: "fill", borderWidth: 1, fillAngle: 45, thread: "t1", borderThread: "t1" } as unknown as TextSpec;
   const places = new Map<number, LetterPlace>(), laid = await layoutText(spec, font(recipe), places);
   const ids = new Map(laid.map((o, i) => [o.id, `x${i}`]));
   const renamed = new Map([...places].map(([n, at]) => [n, { ...at, ids: new Map([...at.ids].map(([id, g]) => [ids.get(id)!, g])) }]));
-  const objects = letteringPass(spec, laid.map((o) => ({ ...o, id: ids.get(o.id)! })), undefined, undefined, renamed).objs;
+  // the recipes are kept whatever the engine measures (module q's own tests try the choice)
+  forgetMeasures();
+  const objects = await measuredPass(spec, laid.map((o) => ({ ...o, id: ids.get(o.id)! })), { letters: renamed }, async () => nothing);
+  forgetMeasures();
   return { ...emptyDoc(), threads: [{ id: "t1", name: "Nero", color: "#000000", brand: "", code: "" }], objects } as StitchDocument;
 }
 const eng = optimizerEngine();
