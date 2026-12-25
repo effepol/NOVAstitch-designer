@@ -33,7 +33,11 @@ interface Measure {
   trims: number;
   jumps: number;
   sight: number;
-  over: number;
+  /** Pieces over the sewing, too long to be allowed: how many, their length (mm); the same over another colour's fill. */
+  pieces: number;
+  piecesLen: number;
+  fillPieces: number;
+  fillPiecesLen: number;
   /** From each letter to the next. */
   joints: Joint[];
 }
@@ -92,7 +96,7 @@ async function measure(doc: StitchDocument, letters: DesignObject[][], plan: Pla
       last = i;
       cut = false;
     }
-    return { trims: n.trims, jumps: n.jumps, sight: n.sight, over: n.piecesLen + (n.fillPiecesLen ?? 0), joints };
+    return { trims: n.trims, jumps: n.jumps, sight: n.sight, pieces: n.pieces, piecesLen: n.piecesLen, fillPieces: n.fillPieces ?? 0, fillPiecesLen: n.fillPiecesLen ?? 0, joints };
   })();
   known.set(key, answer);
   // a failure is not an answer
@@ -101,8 +105,14 @@ async function measure(doc: StitchDocument, letters: DesignObject[][], plan: Pla
 }
 
 /** The rules (B64, B67): `now` with recipes, `was` without. */
-export const allowed = (now: Pick<Measure, "trims" | "jumps" | "sight" | "over">, was: Pick<Measure, "trims" | "jumps" | "sight" | "over">): boolean =>
-  now.trims <= was.trims && now.jumps <= was.jumps && now.over <= was.over + SAME && now.sight <= was.sight + (now.trims < was.trims ? MORE_THREAD : 0) + SAME;
+export const allowed = (now: Omit<Measure, "joints">, was: Omit<Measure, "joints">): boolean =>
+  now.trims <= was.trims &&
+  now.jumps <= was.jumps &&
+  now.pieces <= was.pieces &&
+  now.piecesLen <= was.piecesLen + SAME &&
+  now.fillPieces <= was.fillPieces &&
+  now.fillPiecesLen <= was.fillPiecesLen + SAME &&
+  now.sight <= was.sight + (now.trims < was.trims ? MORE_THREAD : 0) + SAME;
 
 /**
  * Which recipes stay (`use`, changed in place): `plain` and `recipe` are the letters sewn without and with, `word` each
