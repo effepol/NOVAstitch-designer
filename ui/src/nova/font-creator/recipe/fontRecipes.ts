@@ -7,6 +7,7 @@ import { CHARS } from "../charset";
 import { scaleLimits } from "../checks";
 import { doneChars, placedGlyph, PX } from "../glyphs";
 import type { StradaAEngine } from "../../optimizer/stradaAEngine";
+import { BUILD_INFO } from "../../core/techReport";
 import { APP } from "../../format/nova";
 import { cutsThatHelp } from "./cut";
 import { jcs } from "./fingerprint";
@@ -22,6 +23,8 @@ export interface RecipeInput {
   kerning: Record<string, number>;
   minScale: number;
   maxScale: number;
+  /** The program that computes them: another build may have another engine, and nothing kept from it is used. */
+  build: string;
 }
 
 export interface FontRecipes {
@@ -34,8 +37,18 @@ export interface FontRecipes {
 /** What is kept for the next time, by letter: the key it was computed for and what was found. */
 export type Kept = Record<string, { key: string; routes: [string, LetterRecipe | null][]; today?: RouteStep[] | null; cuts?: string[] }>;
 
-/** Computed by other rules: never used again. Up by one when recipes.ts, today.ts or cut.ts give other answers. */
+/** Computed by other rules: never used again. Up by one when recipes.ts, today.ts, cut.ts, or what they ask
+ *  (wholePieces, groupMeasure, the engine) give other answers. In the program the build says it already (`build`); this
+ *  is for where there is none. */
 const RULES = 1;
+/** What was kept, read from its file: anything that is not it is as nothing kept. */
+export function keptFrom(v: unknown): Kept {
+  const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
+  if (!isObj(v)) return {};
+  const good = (x: unknown) => isObj(x) && typeof x.key === "string" && Array.isArray(x.routes) && x.routes.every((r) => Array.isArray(r) && typeof r[0] === "string" && (r[1] === null || (isObj(r[1]) && Array.isArray(r[1].steps))));
+  return Object.fromEntries(Object.entries(v).filter(([, x]) => good(x))) as Kept;
+}
+
 /** The sizes a lettering is mostly sewn at; beyond them the font may go, the recipe is not judged there. */
 const SIZES = { min: 0.7, max: 1.4 };
 
@@ -50,11 +63,12 @@ export function recipeInput(f: FontProject): RecipeInput {
     kerning: Object.fromEntries(Object.entries((f.info.kerning_pairs ?? {}) as Record<string, number>).map(([k, v]) => [k, v * PX])),
     minScale: Math.max(SIZES.min, min_scale),
     maxScale: Math.min(SIZES.max, max_scale),
+    build: `${APP.version} ${BUILD_INFO.version} ${BUILD_INFO.commit}`,
   };
 }
 
 async function keyOf(l: FontLetter, input: RecipeInput): Promise<string> {
-  const text = jcs(JSON.parse(JSON.stringify([RULES, APP.version, input.minScale, input.maxScale, l.objects, l.drawn, l.start, l.end])));
+  const text = jcs(JSON.parse(JSON.stringify([RULES, input.build, input.minScale, input.maxScale, l.objects, l.drawn, l.start, l.end])));
   const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
   return [...hash].map((b) => b.toString(16).padStart(2, "0")).join("");
 }

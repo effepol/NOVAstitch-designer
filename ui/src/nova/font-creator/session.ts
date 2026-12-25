@@ -31,7 +31,7 @@ import { openProgress } from "../core/progress";
 import { fontFile } from "./nsdFont";
 import { fontIdentity } from "./workFile";
 import { recipesInWorker, type RecipeRunner } from "./recipe/client";
-import { recipeInput, type FontRecipes, type Kept } from "./recipe/fontRecipes";
+import { keptFrom, recipeInput, type FontRecipes, type Kept } from "./recipe/fontRecipes";
 import { copyFontFolder, FONT_DIR, fontFolders, fontZip, openFontFolder, openFont, pickFontFolder, saveFont, saveProblem, tauriFontStore, type FontStore, type PickedFolder } from "./folder";
 
 export interface Session {
@@ -455,7 +455,7 @@ async function recipesOf(f: FontProject): Promise<FontRecipes | null> {
   let kept: Kept = {};
   try {
     const bytes = dir && (await store?.read(`${dir}/${RECIPES_FILE}`));
-    if (bytes) kept = JSON.parse(new TextDecoder().decode(bytes)) as Kept;
+    if (bytes) kept = keptFrom(JSON.parse(new TextDecoder().decode(bytes)));
   } catch {
     // computed again
   }
@@ -477,13 +477,14 @@ async function recipesOf(f: FontProject): Promise<FontRecipes | null> {
 /** «Esporta come zip». */
 export async function exportZip(): Promise<void> {
   writeBack();
-  const problem = saveProblem(state.font);
+  const { font } = state;
+  const problem = saveProblem(font);
   if (problem) return message("error", problem);
   set({ busy: true, message: null });
   try {
-    const recipes = await recipesOf(state.font);
+    const recipes = await recipesOf(font);
     if (!recipes) return message("ok", t("k.export.stopped"));
-    const r = await fontZip(state.font, await appEngine(), null, undefined, recipes.steps);
+    const r = await fontZip(font, await appEngine(), null, undefined, recipes.steps);
     if (!r.ok) return message("error", r.message);
     const path = await saveFile(r.name, r.bytes, [{ name: "Zip", extensions: ["zip"] }]);
     if (path) message("ok", t("k.zipSaved", { path }));

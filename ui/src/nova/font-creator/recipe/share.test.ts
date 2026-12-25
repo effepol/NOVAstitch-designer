@@ -24,7 +24,7 @@ import { emptyGlyph, newFont, type FontProject } from "../model";
 import { exportZip, session, setFontStore, setRecipeRunner, startFont } from "../session";
 import { loadUserFont } from "../source";
 import { recipeRunner } from "./client";
-import { fontRecipes, prepareLetter, recipeInput, type Kept } from "./fontRecipes";
+import { fontRecipes, keptFrom, lettersToPrepare, prepareLetter, recipeInput, type Kept } from "./fontRecipes";
 import type { Answer, Ask } from "./recipe.worker";
 
 const same = (what: string, got: unknown, want: unknown) => {
@@ -103,6 +103,13 @@ const font = (more: Record<string, DesignObject[]> = {}): FontProject => {
   await again("a kerning changed", kerned, kept, true);
   await again("kept with another key", f, Object.fromEntries(Object.entries(kept).map(([k, v]) => [k, { ...v, key: "x" }])), false);
 
+  const input0 = recipeInput(f);
+  const plans = async (input: typeof input0) => { calls = 0; await fontRecipes(input, eng, kept); return calls; };
+  const [sameBuild, otherBuild] = [await plans(input0), await plans({ ...input0, build: `${input0.build}x` })];
+  check(sameBuild < otherBuild && (await lettersToPrepare({ ...input0, build: "x" }, kept)).length === 4 && (await lettersToPrepare(input0, kept)).length === 0, `q.122 another build: everything again (${sameBuild} plans, ${otherBuild})`);
+  same("q.122 what was kept is not it: as nothing", [null, 3, [], { L: null }, { L: { key: "x" } }, { L: { key: "x", routes: [["a"]] } }].map(keptFrom), [{}, {}, {}, {}, {}, {}]);
+  same("q.122 …and what is, is", keptFrom(kept), kept);
+
   // --- q.125
   let open = 0;
   let calls2: string[] = [];
@@ -155,6 +162,17 @@ const font = (more: Record<string, DesignObject[]> = {}): FontProject => {
   const halt = new AbortController();
   setTimeout(() => halt.abort(), 10);
   same("q.125 Stop ends them all", [await why(recipeRunner(worker(() => 200), () => 4)(input, {}, halt.signal, () => {})), open], ["AbortError: stopped", 0]);
+  // pressed while the kept letters are looked at (another key for each: that takes time), before any worker is open
+  const older = Object.fromEntries(Object.entries(kept).map(([k, v]) => [k, { ...v, key: "x" }]));
+  for (const when of ["before", "just after"]) {
+    const early = new AbortController();
+    if (when === "before") early.abort();
+    const going = why(recipeRunner(worker(() => 0), () => 4)(input, older, early.signal, () => {}));
+    early.abort();
+    const got = await going;
+    await new Promise((r) => setTimeout(r, 100));
+    same(`q.125 Stop ${when} the start: none is left open`, [got, open], ["AbortError: stopped", 0]);
+  }
   same("q.125 a worker that fails", [await why(recipeRunner(worker(() => 0, "I"), () => 4)(input, {}, new AbortController().signal, () => {})), open], ["Error: broken", 0]);
 
   // --- q.123, q.124
