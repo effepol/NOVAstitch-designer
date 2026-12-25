@@ -15,7 +15,7 @@ Il lavoro è diviso in cinque tappe, più una di partenza:
 | **2 Contorni** | Facoltativa: si caricano i contorni delle lettere da ricalcare |
 | **3 Lettere** | Si digitalizzano le lettere, una casella alla volta |
 | **4 Spazio e prova** | Facoltativa: lo spazio tra le lettere, un testo di prova, il foglio di prova da cucire |
-| **5 Controlla e salva** | I controlli del font, il salvataggio, lo zip, la versione destra→sinistra |
+| **5 Controlla e salva** | I controlli del font, il salvataggio, i file da condividere, la versione da destra a sinistra |
 
 Il font si salva nel programma installato sul computer: nella versione che gira nel browser non c'è la cartella dei font.
 
@@ -161,6 +161,7 @@ Nel riquadro della lettera aperta:
 - **Applica a tutte**: le impostazioni della lettera aperta (densità, compensazione, sottopunto, lunghezza minima del punto: spunti quali) passano alle altre lettere, per tipo di punto. Serve soprattutto per il sottopunto: se una lettera ha un sottopunto diverso dalle altre, il testo cucito non è uniforme. Quello che hai ritoccato a mano su una lettera resta com'è, e il programma dice quali lettere ha lasciato.
 - **Componi accento**, nelle lettere accentate: copia la lettera base (per la «è», la «e») e aggiunge il segno come oggetto a parte, una corta colonna satin inclinata, che sposti a mano dove serve. La lettera base va fatta prima.
 - **Rasafilo tra i pezzi**: il programma non mette rasafili nelle lettere. Se una lettera è fatta di pezzi staccati (la «i» con il suo punto), lo dice e propone un rasafilo dopo ogni pezzo tranne l'ultimo.
+- **Inizio della lettera** e **Fine della lettera**: un punto messo sulla lettera vale come **Messo da me** e resta. Con **Automatico** il programma sceglie il punto più vicino alle lettere accanto, senza lasciare filo in vista. Conta per i file da condividere.
 - **Versione**, se il font ha la versione destra→sinistra (tappa 5): passa da una versione all'altra della stessa lettera.
 
 **Chiudi la lettera**, in fondo al riquadro, la chiude: quello che hai fatto resta nel font e la tela torna vuota. Il tuo disegno resta da parte fino a **Esci**.
@@ -218,11 +219,22 @@ I file sono quelli dei font di Ink/Stitch, così il font si può usare anche lì
 
 Il font salvato è subito nella finestra **Font** delle scritte. Se lo salvi di nuovo, la scritta successiva usa la versione nuova.
 
-**Esporta come zip** mette gli stessi file in un archivio, per dare il font a qualcun altro.
+### Condividere
+
+Il font salvato è il tuo lavoro: serve a te per continuare. Per darlo a qualcun altro ci sono due file.
+
+- **Esporta font .nsd**: un file solo, per chi usa NOVAstitch Designer. Ogni lettera porta il suo percorso già calcolato: chi scrive cuce quello, con i tuoi inizi e le tue fini. **Ottimizza** ricalcola tutto da capo, anche gli inizi e le fini messi a mano. Prima salva il font: il file si prepara dal font salvato.
+- **Esporta zip per Inkscape**: la cartella del font per Ink/Stitch, con i percorsi già dentro le lettere. Da qui non si torna alle lettere pulite.
+
+La prima volta il programma calcola il percorso di ogni lettera, e può volerci qualche minuto: una finestra mostra quanto manca. **Stop** ferma tutto e non scrive nessun file. Dalla seconda volta si ricalcolano solo le lettere cambiate.
+
+Alla fine il pannello dice quante lettere hanno il loro percorso e quali vale la pena guardare: un clic apre la lettera. Il file è completo lo stesso, e quelle lettere si cuciono nel modo normale.
+
+Per installare un font `.nsd` aprilo, o trascinalo sulla finestra: il programma mostra che cosa contiene e chiede prima di installarlo. Se c'è già un font con lo stesso nome puoi scegliere **Sostituisci**, **Tieni tutti e due** o **Annulla**. Le scritte già nei disegni non cambiano da sole. I font che hai fatto tu nella cartella **FONT** non vengono mai toccati.
 
 ### La versione destra→sinistra
 
-Per le scritte da destra a sinistra, ogni lettera deve partire dal lato da cui arriva il filo, cioè da destra. **Crea la versione destra→sinistra** la fa per tutte le lettere:
+Per le scritte da destra a sinistra, ogni lettera deve partire dal lato da cui arriva il filo, cioè da destra. **Crea la versione da destra a sinistra** la fa per tutte le lettere:
 
 - **la partenza e l'arrivo si specchiano** rispetto alla linea verticale al centro della casella, tra i due margini, e restano alla stessa altezza. Se in quel punto la lettera non c'è, il programma la cerca sulla stessa verticale nella fascia opposta: la lettera è divisa in tre fasce, il quarto più alto, il quarto più basso e il centro, e si passa dall'alto al basso, dal basso all'alto, o dal centro alla più vicina delle due. Se neanche lì c'è la lettera, prende il punto della lettera più vicino nella sua fascia;
 - **la lettera è cucita dalla nuova partenza al nuovo arrivo senza salti né rasafili**: una lettera di colonne satin è cucita come un gruppo di **Dividi e dirigi** ([5.3](05-03-split-direct.it.md#lordine-di-cucitura)), raggiungendo ogni ramo con un punto dritto nascosto lungo il suo centro e coprendolo con il satin che torna indietro. In una lettera fatta d'altro, l'oggetto con la partenza va per primo, quello con l'arrivo per ultimo, e gli altri si cuciono al contrario.

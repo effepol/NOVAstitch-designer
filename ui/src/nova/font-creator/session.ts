@@ -22,7 +22,7 @@ import { accentOf, applyToAll, composeAccent, groupsChanged, makeRtl, trimPieces
 import { cellHoop, fromCell, toCell } from "./cell";
 import { designOf } from "./glyphs";
 import { emptyGlyph, glyphOf, newFont, type FontProject, type GlyphStatus, LETTER_SIDES, type LetterSide } from "./model";
-import { freeAfter } from "./recipe/hand";
+import { freeAfter, handEnds, piecesOf } from "./recipe/hand";
 import { isTappa, type Tappa } from "./steps";
 import type { Prefs } from "../core/prefs";
 import { assignUnassigned, importEmbroideryFiles, importOutlineFont, importSvgFiles, notTheAuthor, readOutlineFont, type ImportResult, type OutlineFont } from "./outlines";
@@ -33,6 +33,18 @@ import { fontIdentity } from "./workFile";
 import { recipesInWorker, type RecipeRunner } from "./recipe/client";
 import { keptFrom, recipeInput, type FontRecipes, type Kept } from "./recipe/fontRecipes";
 import { copyFontFolder, FONT_DIR, fontFolders, fontZip, openFontFolder, openFont, pickFontFolder, saveFont, saveProblem, tauriFontStore, type FontStore, type PickedFolder } from "./folder";
+
+/** An exported font: how many letters have their way, and the ones to look at. */
+export interface Exported {
+  font: FontProject;
+  letters: number;
+  /** Sewn cleanly only with a column cut. */
+  cut: string[];
+  /** No clean way found. */
+  none: string[];
+  /** With a start or an end by hand that can't be kept. */
+  lost: string[];
+}
 
 export interface Session {
   font: FontProject;
@@ -62,6 +74,8 @@ export interface Session {
   /** The test line's text under the canvas in step 3 (k-12). */
   prova: string;
   /** «Apri font da un'altra cartella…»: FONT has a folder by that name; the folder waits for a new one. */
+  /** What the last export made (module q, B71): shown while the font is still the one exported. */
+  exported?: Exported | null;
   copying?: { picked: PickedFolder; name: string; suggested: string } | null;
 }
 
@@ -474,21 +488,38 @@ async function recipesOf(f: FontProject): Promise<FontRecipes | null> {
   }
 }
 
-/** «Esporta come zip». */
+/** What to say of the letters: one piece alone has nothing to choose, and is not counted as one without a way. */
+export function exportedOf(font: FontProject, { steps, cuts }: FontRecipes): Exported {
+  const has = (o: object, ch: string) => Object.hasOwn(o, ch);
+  const done = Object.keys(font.glyphs).filter((ch) => font.glyphs[ch].objects.length);
+  const single = (ch: string) => piecesOf(font.glyphs[ch].objects).length < 2;
+  const cut = done.filter((ch) => !has(steps, ch) && has(cuts, ch));
+  return {
+    font,
+    letters: done.filter((ch) => has(steps, ch) || single(ch)).length,
+    cut,
+    none: done.filter((ch) => !has(steps, ch) && !single(ch) && !cut.includes(ch)),
+    lost: done.filter((ch) => handEnds(font.glyphs[ch]).lost.length),
+  };
+}
+
+/** «Esporta zip per Inkscape». */
 export async function exportZip(): Promise<void> {
   writeBack();
   const { font } = state;
   const problem = saveProblem(font);
   if (problem) return message("error", problem);
-  set({ busy: true, message: null });
+  set({ busy: true, message: null, exported: null });
   try {
     const recipes = await recipesOf(font);
     if (!recipes) return message("ok", t("k.export.stopped"));
     const r = await fontZip(font, await appEngine(), null, undefined, recipes.steps);
     if (!r.ok) return message("error", r.message);
     const path = await saveFile(r.name, r.bytes, [{ name: "Zip", extensions: ["zip"] }]);
-    if (path) message("ok", t("k.zipSaved", { path }));
-    else set({ busy: false });
+    if (path) {
+      set({ exported: exportedOf(font, recipes) });
+      message("ok", t("k.zipSaved", { path }));
+    } else set({ busy: false });
   } catch (e) {
     message("error", t("k.saveFailed", { why: String((e as Error)?.message ?? e) }));
   }
@@ -504,7 +535,7 @@ export async function exportNsd(): Promise<void> {
   const problem = saveProblem(font);
   if (problem) return message("error", problem);
   if (!Object.values(font.glyphs).some((g) => g.objects.length)) return message("error", t("k.export.noLetters"));
-  set({ busy: true, message: null });
+  set({ busy: true, message: null, exported: null });
   try {
     const who = !state.dirty && state.dir ? await fontIdentity(store, state.dir) : null;
     if (!who) return message("error", t("k.export.saveFirst"));
@@ -512,8 +543,10 @@ export async function exportNsd(): Promise<void> {
     if (!recipes) return message("ok", t("k.export.stopped"));
     const file = await fontFile(font, who.id, who.rev, recipes.steps);
     const path = await saveFile(file.name, file.bytes, [{ name: "NSD", extensions: ["nsd"] }]);
-    if (path) message("ok", t("k.export.nsd", { path }));
-    else set({ busy: false });
+    if (path) {
+      set({ exported: exportedOf(font, recipes) });
+      message("ok", t("k.export.nsd", { path }));
+    } else set({ busy: false });
   } catch (e) {
     message("error", t("k.saveFailed", { why: String((e as Error)?.message ?? e) }));
   }
@@ -583,7 +616,7 @@ export async function copyAs(name: string | null): Promise<void> {
 }
 
 async function copyAndOpen(store: FontStore, picked: PickedFolder, name: string): Promise<void> {
-  set({ busy: true, message: null });
+  set({ busy: true, message: null, exported: null });
   try {
     const r = await copyFontFolder(store, picked, name);
     if (!r.ok && r.reason === "noFontJson") return message("error", t("k.other.noFontJson", { folder: picked.name }));

@@ -9,7 +9,7 @@
 // k.16 every letter and digit but no € and @: saved, nothing blocking
 // k.25 (writing) FONT/<name> with font.json, ltr.svg, preview.png, LICENSE
 // k.26 «Apri la cartella FONT» opens the folder
-// k.27 «Esporta come zip»: the same files
+// k.27 «Esporta zip per Inkscape»: the same files
 // k.30 a forced lock on the last object of every glyph; minimum jump and stitch, satin maximum stitch on every object
 // k.35 the same font read twice: the same result
 
