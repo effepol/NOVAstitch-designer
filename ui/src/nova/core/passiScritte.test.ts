@@ -354,9 +354,11 @@ const shape = (objs: DesignObject[]) =>
     .sort();
   // the shapes shown while a lettering is being edited (module q, B69: only the shape of the letters, no stitches): laid
   // out without the passes, and never in the design
+  // the author's letters (module 0, B152, authorLetters.ts authorsLetters): the letters as the font has them, before any
+  // pass, are the very thing asked for; they are given to the path optimizer, which weighs them
   check(
-    callers.join() === "lib/text.ts,lib/textLayout.ts,nova/core/writing.ts",
-    `p.2 layoutText is called only by layoutLettering, and for the shapes shown while writing (${callers.join(", ")})`,
+    callers.join() === "lib/text.ts,lib/textLayout.ts,nova/core/writing.ts,nova/font-creator/authorLetters.ts",
+    `p.2 layoutText is called only by layoutLettering, for the shapes shown while writing, and for the author's letters (${callers.join(", ")})`,
   );
   check(
     !/\b(commit|liveUpdate|setDoc|checkpoint)\(|\bset(State)?\(\{/.test(src("nova/core/writing.ts")),
