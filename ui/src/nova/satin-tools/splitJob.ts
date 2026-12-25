@@ -10,6 +10,7 @@ import { presetList, setPresetList } from "../presets/registry";
 import { defaultFill, defaultRunning, defaultSatin, setFabricDefaults } from "../../lib/geometry";
 import { calibratedDefaults } from "../../lib/calibration";
 import { getLanguage, setLanguage, type Language } from "../core/i18n";
+import { groupPlan, splitGroupState } from "./group";
 import { noteSplitMemory, planSplit, setSplitCalibration, type SplitMemory, type SplitParams, type SplitPlan } from "./split";
 
 export interface SplitContext {
@@ -26,6 +27,8 @@ export interface SplitJob {
   doc: StitchDocument;
   params: SplitParams;
   ctx: SplitContext;
+  /** NOVAstitch (module m, B64): a made group's lines changed (m.split.edit): the group made again with `params`' lines. */
+  edit?: { group: string };
 }
 
 /**
@@ -87,10 +90,17 @@ export function applySplitContext(ctx: SplitContext): void {
   setSplitCalibration(ctx.calibrated);
 }
 
-/** The plan of Enter, as today's (planSplit on the design at Enter). */
+/** m.split.edit's plan, as editGroup makes it (null: the group gone, or changed by hand: the main thread unlinks it). */
+function editPlan(doc: StitchDocument, id: string, p: SplitParams): SplitPlan | null {
+  const g = doc.nova?.splitGroups?.find((x) => x.id === id);
+  if (!g || splitGroupState(doc, g).state !== "ok") return null;
+  return groupPlan(doc, g, { cuts: p.cuts, rungs: p.directions, ...(p.laps ? { laps: p.laps } : {}) });
+}
+
+/** The plan of Enter, as today's (planSplit on the design at Enter); of a group's new lines, as m.split.edit's. */
 export function answerOf(job: SplitJob): SplitAnswer {
   const stop = noteSplitMemory();
-  const plan = planSplit(job.doc, job.params);
+  const plan = job.edit ? editPlan(job.doc, job.edit.group, job.params) : planSplit(job.doc, job.params);
   const memory = stop();
   if (!plan) return { kind: "nothing" };
   // a piece that is no column: the lines come back and the preview works out the red pieces again, from the memory
