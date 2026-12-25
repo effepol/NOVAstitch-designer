@@ -48,7 +48,8 @@ export interface PlanMeasure {
   /** The longest straight stitch in sight in one go (mm): consecutive stitches in sight, end to end. */
   longestSight: number;
   /** Rev 2568: the pieces of straight stitch in sight, each in a row (tried every PIECE_STEP), and the plan's stitch at the
-   *  end of the longest stretch each lies on: what «Sew straight up to» is for, wherever they are. */
+   *  end of the longest stretch each lies on: what «Sew straight up to» is for, wherever they are, but over a drawn line of the same thread
+   *  (rev 2588). */
   bare: { length: number; at: number }[];
   /** The stretches, for the pictures. */
   segments: { a: Vec2; b: Vec2; sight: boolean; over: boolean }[];
@@ -456,6 +457,27 @@ export function measurePlan(
   const isUnder = (i: number) => !!(plan.flags[i] & FLAG.UNDERLAY) || underlayObject(objects[plan.objects[i]]);
   // (joinEnd is the next object's first stitch: the stretch into it is the passage, the one after it is sewing)
   const isEmpty = (i: number) => (!!(plan.flags[i] & FLAG.TRAVEL) || travelObject(objects[plan.objects[i]]) || !!joinPt[i]) && !isUnder(i) && !inner[i];
+  // rev 2588 (human decision-maker): a stitch that runs wholly over a drawn line of the same thread is not an uncovered
+  // stretch for `bare` (the line goes over twice); over it as anywhere here, within FILO of its thread. The lines: running
+  // and manual stitch that is sewing, stitch by stitch as the engine sews them
+  const lineBits: { a: Vec2; b: Vec2; th: string }[] = [];
+  for (let i = 1; i < n; i++) {
+    const o = objects[plan.objects[i]];
+    if (!o || (o.stitch.type !== "running" && o.stitch.type !== "manual") || plan.objects[i - 1] !== plan.objects[i]) continue;
+    if ((plan.flags[i] | plan.flags[i - 1]) & CMD || isTravel(i) || joinPt[i - 1] || isUnder(i)) continue;
+    lineBits.push({ a: [X(i - 1), Y(i - 1)], b: [X(i), Y(i)], th: o.thread });
+  }
+  const onDrawnLine = (a: Vec2, b: Vec2, L: number, th: string | undefined): boolean => {
+    const x0 = Math.min(a[0], b[0]) - FILO, x1 = Math.max(a[0], b[0]) + FILO, y0 = Math.min(a[1], b[1]) - FILO, y1 = Math.max(a[1], b[1]) + FILO;
+    const near = lineBits.filter((s) => s.th === th && Math.max(s.a[0], s.b[0]) >= x0 && Math.min(s.a[0], s.b[0]) <= x1 && Math.max(s.a[1], s.b[1]) >= y0 && Math.min(s.a[1], s.b[1]) <= y1);
+    if (!near.length || L <= 2 * FILO) return false; // a stitch no longer than the thread is wide says nothing of where it goes
+    const N = Math.max(1, Math.ceil(L / FILO));
+    for (let k = 0; k <= N; k++) {
+      const q: Vec2 = [a[0] + ((b[0] - a[0]) * k) / N, a[1] + ((b[1] - a[1]) * k) / N];
+      if (!near.some((s) => segD(q, s.a, s.b) <= FILO)) return false;
+    }
+    return true;
+  };
   const out: PlanMeasure = {
     trims: 0,
     jumps: [],
@@ -605,6 +627,7 @@ export function measurePlan(
       const segNo = out.segments.length - 1;
       if (lastSegEnd !== lastI) { closePiece(); closeFill(); closeBare(); }
       const N = Math.max(1, Math.ceil(L / PIECE_STEP));
+      const again = onDrawnLine(a, p, L, thOf(i));
       for (let m = 0; m < N; m++) {
         const t = (m + 0.5) / N;
         const q: Vec2 = [a[0] + (p[0] - a[0]) * t, a[1] + (p[1] - a[1]) * t];
@@ -612,7 +635,7 @@ export function measurePlan(
         const overHere = seen && overAt(q, t);
         const q0f: Vec2 = [a[0] + ((p[0] - a[0]) * m) / N, a[1] + ((p[1] - a[1]) * m) / N];
         const q1f: Vec2 = [a[0] + ((p[0] - a[0]) * (m + 1)) / N, a[1] + ((p[1] - a[1]) * (m + 1)) / N];
-        if (seen && !ownLine?.test(q)) {
+        if (seen && !again && !ownLine?.test(q)) {
           if (!bcur) bcur = { length: 0, at: i, most: 0, seg: segNo, on: 0 };
           bcur.length += L / N;
           bcur.on = bcur.seg === segNo ? bcur.on + L / N : L / N;
