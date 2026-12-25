@@ -668,6 +668,11 @@ fn basting_runs(doc: &Document, items: &[(usize, Vec<Run>)]) -> Vec<Run> {
 /// `COVERED_WITHIN` of.
 const VISIBLE_STRETCH: f64 = 1.0;
 const COVERED_WITHIN: f64 = 0.45;
+/// NOVAstitch (module 0, B38 part A, contract rev 2438/2441, human decision-maker): between two pieces of
+/// one letter not all in satin, a way nobody chose with more than this uncovered (mm) is not sewn: a
+/// jump up to the machine's `sew_through` (3 mm unless the user wrote another), longer a trim. As
+/// `UNCOVERED_MAX` of the lettering (rtl.ts).
+const LETTER_UNCOVERED: f64 = 0.5;
 
 /// The stitches still to be sewn (every run of the design, in sewing
 /// order), indexed by grid cell on first use: does a connecting stitch end
@@ -703,6 +708,12 @@ impl Ahead<'_> {
     /// stretch of it longer than `VISIBLE_STRETCH` that no stitch of run
     /// `next` or later lies on?
     fn visible(&mut self, a: Point, b: Point, next: usize) -> bool {
+        self.uncovered(a, b, next, VISIBLE_STRETCH, 0.2)
+    }
+
+    /// Is a stretch of `a → b` longer than `limit` out of every stitch of run `next` or later?
+    /// Looked at every `step` mm.
+    fn uncovered(&mut self, a: Point, b: Point, next: usize, limit: f64, step: f64) -> bool {
         let grid = self.grid();
         let near = |p: Point| {
             let (kx, ky) = ((p.x / Self::CELL).floor() as i64, (p.y / Self::CELL).floor() as i64);
@@ -711,7 +722,7 @@ impl Ahead<'_> {
             })
         };
         let len = a.dist(b);
-        let n = (len / 0.2).ceil().max(1.0) as usize;
+        let n = (len / step).ceil().max(1.0) as usize;
         let step = len / n as f64;
         let mut open = 0.0;
         for k in 0..=n {
@@ -719,7 +730,7 @@ impl Ahead<'_> {
                 open = 0.0;
             } else {
                 open += step;
-                if open > VISIBLE_STRETCH {
+                if open > limit {
                     return true;
                 }
             }
@@ -737,6 +748,60 @@ fn seg_dist(p: Point, a: Point, b: Point) -> f64 {
 
 fn fallback_thread(i: usize) -> Thread {
     Thread { id: format!("auto{i}"), name: "Black".into(), color: "#1c1c1c".into(), brand: String::new(), code: String::new(), weight: None }
+}
+
+/// NOVAstitch (module 0, contract rev 2438/2441): is this object a link the program added inside a letter
+/// (the ids «…-ltrN», «…-rtlN», «…-rpN»; `isLetterLink` of the lettering)?
+fn letter_link(id: &str) -> bool {
+    let name = id.trim_end_matches(|c: char| c.is_ascii_digit());
+    name.len() < id.len() && ["-ltr", "-rtl", "-rp"].iter().any(|e| name.ends_with(e))
+}
+
+/// NOVAstitch (module 0, contract rev 2438/2441): the letters not all in satin. The links the program added do not
+/// count, nor do the font's own travel runs (contract rev 2552): lines with at least half of their length on the
+/// letter's satins, as `drawnLines` of the optimizer says it. A letter all in satin keeps its passages as they are.
+fn mixed_letters<'a>(doc: &'a Document, items: &[(usize, Vec<Run>)]) -> std::collections::HashSet<(&'a str, u32)> {
+    let satin = |o: &Object| matches!(o.stitch, StitchParams::Satin(_));
+    let of = |i: usize| letter_of(&doc.objects[i]);
+    let mut lines: std::collections::HashMap<(&str, u32), Vec<usize>> = Default::default();
+    let mut mixed = std::collections::HashSet::new();
+    for (k, (i, _)) in items.iter().enumerate() {
+        let o = &doc.objects[*i];
+        let Some(letter) = letter_of(o).filter(|_| !satin(o) && !letter_link(&o.id)) else { continue };
+        if matches!(o.stitch, StitchParams::Running(_)) {
+            lines.entry(letter).or_default().push(k);
+        } else {
+            mixed.insert(letter);
+        }
+    }
+    for (letter, own) in lines {
+        if mixed.contains(&letter) {
+            continue;
+        }
+        let satins = Sewn::new(items.iter().filter(|(i, _)| of(*i) == Some(letter) && satin(&doc.objects[*i])).map(|(i, runs)| (&doc.objects[*i], runs.as_slice())));
+        let travel = |runs: &[Run]| {
+            let (mut on, mut all) = (0.0, 0.0);
+            for w in runs.iter().flat_map(|r| r.windows(2)) {
+                let ((a, _), (b, _)) = (w[0], w[1]);
+                let n = (a.dist(b) / 0.5).ceil();
+                for k in 0..n as usize {
+                    all += a.dist(b) / n;
+                    if satins.holds(a + (b - a) * ((k as f64 + 0.5) / n)) {
+                        on += a.dist(b) / n;
+                    }
+                }
+            }
+            on >= all / 2.0
+        };
+        if !own.iter().all(|k| travel(&items[*k].1)) {
+            mixed.insert(letter);
+        }
+    }
+    mixed
+}
+
+fn letter_of(o: &Object) -> Option<(&str, u32)> {
+    o.text.as_ref().and_then(|t| t.letter.map(|n| (t.group.as_str(), n)))
 }
 
 /// Machine-level stitch list under construction.
@@ -788,6 +853,9 @@ struct Builder<'a> {
     no_tie_in: bool,
     /// The connections between consecutive objects, for the plan.
     links: Vec<Connection>,
+    /// NOVAstitch (contract rev 2438/2441): the object being sewn is a piece of the same letter, not all in
+    /// satin, as the object sewn last.
+    same_letter: bool,
 }
 
 impl Builder<'_> {
@@ -923,6 +991,25 @@ impl Builder<'_> {
         gap > self.last_min_jump || (shows && self.ahead.visible(p, start, self.at))
     }
 
+    /// NOVAstitch (module 0, B38 part A, contract rev 2438/2441): between two pieces of one letter not all in
+    /// satin, a way nobody chose with more than `LETTER_UNCOVERED` out of what is sewn later is not
+    /// sewn: locked, a jump up to `sew_through`, longer a trim. None: the rule outside the letters
+    /// (also after an object with its own minimum jump, which wins).
+    fn letter_passage(&mut self, p: Point, start: Point, o: u32) -> Option<ConnectionKind> {
+        if !self.same_letter || self.last_min_jump_set || !self.ahead.uncovered(p, start, self.at, LETTER_UNCOVERED, 0.05) {
+            return None;
+        }
+        if p.dist(start) <= self.m.sew_through.min(self.last_min_jump) {
+            self.jump_cut();
+            Some(ConnectionKind::Jump)
+        } else if self.jump_instead_of_trim(p, start, true) {
+            Some(ConnectionKind::Jump)
+        } else {
+            self.cut(o, false, false);
+            Some(ConnectionKind::Trim)
+        }
+    }
+
     /// A connection nobody chose, sewn: NOVAstitch (contract rev 1891, choice A of the
     /// Signor Poletti) — longer than the sew-through length it is sewn in running stitches
     /// of 2.5 mm, as a link join, not as one long stitch under what covers it.
@@ -971,7 +1058,11 @@ impl Builder<'_> {
                     }
                 }
                 let forced = std::mem::replace(&mut self.forced, false) && between;
-                let (kind, manual) = match (decided, if between { self.last_link } else { None }) {
+                let chosen = if between { self.last_link } else { None };
+                let letter = if between && chosen.is_none() && (!decided || forced) { self.letter_passage(p, start, o) } else { None };
+                let (kind, manual) = match (decided, chosen) {
+                    // NOVAstitch (contract rev 2438/2441): in the open inside a letter: done
+                    _ if letter.is_some() => (letter.unwrap_or(ConnectionKind::Jump), false),
                     // NOVAstitch (contract rev 1891): after a forced lock (locked already) a join
                     // still sews through, and a way nobody chose follows their rule: sewn through
                     // when short and covered, else trimmed (no second lock: it is locked)
@@ -1062,6 +1153,8 @@ impl Builder<'_> {
         self.end_pos = Some(last);
         self.last_obj = o;
         self.last_link = self.link;
+        // only the way into the object, not from one of its runs to the next
+        self.same_letter = false;
         self.last_min_jump = self.min_jump;
         self.last_min_jump_set = self.min_jump_set;
         self.prev_ties = self.ties;
@@ -1144,7 +1237,10 @@ fn assemble_basted(doc: &Document, items: &[(usize, Vec<Run>)], prefix: &[Run], 
         applique_change: false,
         no_tie_in: false,
         links: Vec::new(),
+        same_letter: false,
     };
+    let mixed = mixed_letters(doc, items);
+    let mut last_letter = None;
     let mut at = 0usize;
     let mut threads: Vec<Thread> = Vec::new();
     // NOVAstitch (module j): the threads the program adds (the appliqué's «Appliqué»)
@@ -1217,6 +1313,11 @@ fn assemble_basted(doc: &Document, items: &[(usize, Vec<Run>)], prefix: &[Run], 
             Some(ObjectLink::Join) if obj.span.as_ref().is_some_and(|s| s.sparse) => None,
             l => l,
         };
+        let letter = letter_of(obj).filter(|l| mixed.contains(l));
+        b.same_letter = letter.is_some() && letter == last_letter;
+        if !runs.is_empty() {
+            last_letter = letter;
+        }
         for run in runs {
             b.at = at;
             at += 1;
@@ -1304,7 +1405,7 @@ mod tests {
             lock: None,
             color_sort_index: None,
             link: None,
-            span: None, along: None,
+            span: None, along: None, text: None,
             visit_of: None,
         }
     }
@@ -1567,7 +1668,7 @@ mod trim_tests {
             lock: None,
             color_sort_index: None,
             link: None,
-            span: None, along: None,
+            span: None, along: None, text: None,
             visit_of: None,
         }
     }
@@ -1761,6 +1862,80 @@ mod trim_tests {
         let set = plan(vec![first, line("2", "a", &[(26.0, 0.0), (40.0, 0.0)])]);
         assert_eq!(trims(&set), 1);
     }
+
+    #[test]
+    fn inside_a_letter_a_way_in_the_open_is_not_sewn() {
+        // NOVAstitch (module 0, B38 part A, contract rev 2438/2441)
+        let of = |mut o: Object, letter: u32| {
+            o.text = Some(TextLetter { group: "g".into(), letter: Some(letter) });
+            o
+        };
+        let sewn = |a: Object, b: Object| {
+            let p = plan(vec![a, b]);
+            (p.links[0].kind, p.links[0].manual)
+        };
+        let two = |g: f64, l: u32| sewn(of(line("1", "a", &[(0.0, 0.0), (20.0, 0.0)]), 1), of(line("2", "a", &[(20.0 + g, 0.0), (40.0, 0.0)]), l));
+        // the 0.45 mm nearest the next line are under it: 0.8 mm is 0.35 in the open
+        assert_eq!(two(0.8, 1), (ConnectionKind::Sew, false));
+        assert_eq!(two(1.2, 1), (ConnectionKind::Jump, false));
+        assert_eq!(two(2.9, 1), (ConnectionKind::Jump, false));
+        assert_eq!(two(3.5, 1), (ConnectionKind::Trim, false));
+        // up to the length the user wrote (contract rev 2533), and not beyond
+        let long = |g: f64| {
+            let d = Document {
+                threads: vec![thread("a", "#000000")],
+                objects: vec![of(line("1", "a", &[(0.0, 0.0), (20.0, 0.0)]), 1), of(line("2", "a", &[(20.0 + g, 0.0), (40.0, 0.0)]), 1)],
+                machine: MachineSettings { sew_through: 5.0, ..Default::default() },
+                ..Default::default()
+            };
+            crate::Engine::new().plan(&d).links[0].kind
+        };
+        assert_eq!((long(2.9), long(4.5), long(5.5)), (ConnectionKind::Jump, ConnectionKind::Jump, ConnectionKind::Trim));
+        // locked by force between the two: the same
+        let mut force = of(line("1", "a", &[(0.0, 0.0), (20.0, 0.0)]), 1);
+        force.force_lock = true;
+        assert_eq!(sewn(force, of(line("2", "a", &[(22.0, 0.0), (40.0, 0.0)]), 1)), (ConnectionKind::Jump, false));
+        // between two letters, or out of a lettering, as before
+        assert_eq!(two(2.9, 2), (ConnectionKind::Sew, false));
+        assert_eq!(sewn(line("1", "a", &[(0.0, 0.0), (20.0, 0.0)]), line("2", "a", &[(22.9, 0.0), (40.0, 0.0)])), (ConnectionKind::Sew, false));
+        // under what is sewn next: sewn
+        assert_eq!(sewn(of(line("1", "a", &[(0.0, 0.0), (20.0, 0.0)]), 1), of(line("2", "a", &[(22.5, 0.0), (15.0, 0.0), (15.0, 10.0)]), 1)), (ConnectionKind::Sew, false));
+        // a join chosen by hand, and an object's own minimum jump, win
+        let mut join = of(line("1", "a", &[(0.0, 0.0), (20.0, 0.0)]), 1);
+        join.link = Some(ObjectLink::Join);
+        assert_eq!(sewn(join, of(line("2", "a", &[(22.0, 0.0), (40.0, 0.0)]), 1)), (ConnectionKind::Sew, true));
+        let mut own = of(line("1", "a", &[(0.0, 0.0), (20.0, 0.0)]), 1);
+        own.min_jump = Some(8.0);
+        assert_eq!(sewn(own, of(line("2", "a", &[(22.0, 0.0), (40.0, 0.0)]), 1)), (ConnectionKind::Sew, false));
+        // a letter all in satin keeps its passages, also with a link of the program's in it
+        let satin = |id: &str, pts: &[(f64, f64)]| {
+            let mut o = of(line(id, "a", pts), 1);
+            o.stitch = StitchParams::Satin(Default::default());
+            o
+        };
+        assert_eq!(sewn(satin("1", &[(0.0, 0.0), (20.0, 0.0)]), satin("2", &[(21.5, 0.0), (40.0, 0.0)])).0, ConnectionKind::Sew);
+        assert_eq!(sewn(satin("1", &[(0.0, 0.0), (20.0, 0.0)]), of(line("g-1a-ltr2", "a", &[(21.5, 0.0), (40.0, 0.0)]), 1)).0, ConnectionKind::Sew);
+        // …and with the font's own travel run under a column (contract rev 2552); a line mostly out of the satins
+        // is the letter's own
+        let column = |id: &str, x: f64| {
+            let mut o = of(line(id, "a", &[(x, 0.0), (x + 20.0, 0.0)]), 1);
+            o.paths.extend(line("r", "a", &[(x, 4.0), (x + 20.0, 4.0)]).paths);
+            o.stitch = StitchParams::Satin(Default::default());
+            o
+        };
+        let with = |run: &[(f64, f64)]| {
+            let p = plan(vec![of(line("1", "a", run), 1), column("2", 0.0), column("3", 21.5)]);
+            p.links.last().unwrap().kind
+        };
+        assert_eq!(with(&[(18.0, 2.0), (2.0, 2.0)]), ConnectionKind::Sew);
+        assert_eq!(with(&[(2.0, 7.0), (2.0, 0.5)]), ConnectionKind::Sew, "a travel run that comes out a little");
+        assert_eq!(with(&[(2.0, 12.0), (2.0, 2.0)]), ConnectionKind::Jump);
+        // the letter is read from the editor's design, and never written back
+        let read: Object = serde_json::from_str(r#"{"id":"x","thread":"a","paths":[],"text":{"content":"a","group":"g","letter":3}}"#).unwrap();
+        assert_eq!(read.text, Some(TextLetter { group: "g".into(), letter: Some(3) }));
+        assert!(!serde_json::to_string(&read).unwrap().contains("\"text\""));
+    }
+
     /// Every command record (trim, stop, colour change, end) sits where the needle is.
     fn commands_at_the_needle(p: &StitchPlan) {
         let mut cur: Option<Point> = None;

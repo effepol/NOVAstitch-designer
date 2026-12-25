@@ -69,6 +69,11 @@ Between two stitch runs (within an object or from one object to the next):
   by default) is **sewn through**;
 - a gap between the two, from one object to the next, is sewn through when
   what is sewn later covers it, and cut when it would show;
+- **inside a letter** (NOVAstitch): between two pieces of one letter of a
+  lettering, not all in satin, a way nobody chose with more than 0.5 mm out of
+  what is sewn later is not sewn: up to the sew-through length it is a locked jump, longer it is
+  cut. The letters all in satin, and the ways between two letters, follow the
+  rules above;
 - **jumps without trim** (NOVAstitch, machine settings `jumpUpTo`, off by
   default): a connection from one object to the next that would be cut is a
   jump without a trim up to `jumpUpTo`, also over the trim distance; up to
@@ -165,6 +170,7 @@ next row).
 | Trim as 3 jumps | fixed (`TRIM_AT = 3`) | `crates/formats/src/dst.rs` |
 | Trim distance | 10 mm | machine settings `trimDistance`, object `minJump`; for new designs, the user's base values |
 | Sew-through length | 3 mm | machine settings `sewThrough`; for new designs, the user's base values |
+| Inside a letter, uncovered up to | 0.5 mm; jump up to the sew-through length | `crates/core/src/assemble.rs` `LETTER_UNCOVERED` |
 | Jumps without trim | off (0) | machine settings `jumpUpTo`, `jumpLockOver` |
 | Link join stitch | 2.5 mm | `crates/core/src/sewn.rs` `JOIN_STITCH` |
 | One stitch over bare fabric | up to 5 mm | `crates/core/src/sewn.rs` `ONE_STITCH` |
@@ -190,3 +196,4 @@ pull request, in the same change that makes it (Architect, 25/11).
 | 09/12/2026 | A fill with E is sewn by sections, as Ink/Stitch's path, its last row ending beside E (before: all rows from S, then a travel to E over them, up to 31 mm on a 30×20 rectangle); a fill without E is unchanged | #345 |
 | 11/12/2026 | Jumps without trim between objects, off by default (`jumpUpTo`, `jumpLockOver`, new; nothing changes while they are 0) | #335 |
 | 25/12/2026 | A straight way of up to 5 mm between two objects, or between two nodes of a passage written by Optimize, is one stitch where a needle point between its ends would fall on bare fabric (before: stitches of 2.5 mm, or of the passage's length); trims are unchanged. Designs already saved change too when they are opened | contract rev 2469, 2522 |
+| 25/12/2026 | Inside a letter not all in satin, a way nobody chose with more than 0.5 mm uncovered is a locked jump up to the sew-through length and a trim beyond (before: sewn up to 3 mm, and beyond with up to 1 mm uncovered). Designs already saved change too when they are opened, where the link is not written in the file | #549 |
