@@ -902,12 +902,13 @@ function objectsOf<T extends DesignObject>(
   // with the engine's rule (c) the visit ends on its last row, up to ~0.2 mm short of the column's end: a passage
   // starting at the rail point there would add a stitch along the edge of the column just sewn (b's metro: over it);
   // so the passage starts at its next node and the engine goes there from the row
-  // A line of two nodes longer than one stitch keeps a point on itself, where its first stitch ends (rev 2539): with its
+  // A line of two nodes under what is sewn after it, longer than one stitch, keeps a point on itself, where its first
+  // stitch ends (rev 2539; one in sight stays a straight way, a single stitch where the engine makes it so): with its
   // last node alone the engine went there straight from the row, on the column's edge, and the line meant to run hidden
   // down the middle of a border was in sight beside it (bicolore-03: 9 mm)
   const STEP = passageLength(doc.objects);
-  const onLine = ([a, b]: Vec2[]): Vec2 => {
-    const n = Math.ceil(d(a, b) / STEP - 1e-9);
+  const onLine = ({ line: [a, b], why }: Passage): Vec2 => {
+    const n = why === "hidden" || why === "covered" ? Math.ceil(d(a, b) / STEP - 1e-9) : 1;
     return n > 1 ? [a[0] + (b[0] - a[0]) / n, a[1] + (b[1] - a[1]) / n] : b;
   };
   const line = (s: Passage): Vec2[] =>
@@ -918,7 +919,7 @@ function objectsOf<T extends DesignObject>(
     d(s.line[0], prev.exit) < 1e-9
       ? s.line.length > 2
         ? s.line.slice(1)
-        : [onLine(s.line), s.line[1]]
+        : [onLine(s), s.line[1]]
       : s.line;
   let cut = false;
   // rev 2026–2038 (Signor Poletti): a column or fill with the user's «rasafilo dopo» or «stop dopo» ends the thread after
