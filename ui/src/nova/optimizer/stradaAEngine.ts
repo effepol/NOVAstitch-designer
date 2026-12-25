@@ -20,6 +20,8 @@ export interface StradaAEngine {
   satinCentre?(docJson: string, id: string): unknown;
   /** Rev 2326 point c (module 0): where a visit begins and ends, as it is and turned. */
   visitStarts?(docJson: string, id: string, exit?: number[], entry?: number[]): unknown;
+  /** Rev 2469 (module 0): the needle points between the ends of straight ways, as the plan sews them. */
+  joinPoints?(docJson: string, ways: Float64Array): string;
   /** Rev 2443 (module 0): an object's ends and the trims inside it, for the thread arriving at `entry`. */
   objectTrims?(docJson: string, id: string, entry?: number[]): string;
 }
@@ -51,6 +53,7 @@ export const engineCalls = (eng: StradaAEngine) => ({
       }
     : undefined,
   visitStartsOf: visitStartsWith(eng),
+  joinPointsOf: typeof eng.joinPoints === "function" ? (docJson: string, ways: number[]) => JSON.parse(eng.joinPoints!(docJson, new Float64Array(ways))) as Vec2[][] : undefined,
   objectTrimsOf: typeof eng.objectTrims === "function" ? (docJson: string, id: string, entry?: Vec2) => JSON.parse(eng.objectTrims!(docJson, id, entry)) as ObjectTrims | null : undefined,
   planOf: (d: StitchDocument): PlanData => planWith(eng, d),
 });

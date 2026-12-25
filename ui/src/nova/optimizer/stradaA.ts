@@ -84,6 +84,9 @@ export interface StradaAParams {
    *  visit (not a column's first) ends where the engine starts the visit by satin_span_entered's rule; without it, the
    *  rail farther from the move, as before. */
   visitStarts?: (id: string, from: Vec2, to: Vec2, way?: VisitWay) => VisitStarts | null;
+  /** How far from `a` the needle points of the straight way from `a` to `b`, between two visits, are, as the engine sews it
+   *  (wasm joinPoints, one definition: sewn.rs `between`). Absent: none, one stitch, as before. */
+  needles?: (a: Vec2, b: Vec2) => number[];
   /** Rev 2443: the first and the last needle point of a piece sewn whole (a layered 3D one) entered at `from`, as the
    *  engine sews it (wasm objectTrims). Absent: the ends of its line. */
   objectEnds?: (id: string, from: Vec2) => { first: Vec2; last: Vec2 } | null;
@@ -1716,7 +1719,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     const exitFrom = new Map<Item, Vec2>();
     // rev 2368: the moves that join two visits of the same column (no passage between: the engine sews one stitch, or
     // trims beyond its trim distance), and the column of the visit just sewn while the move after it is read
-    const joinMove = new Set<string>();
+    const joinMove = new Map<string, [Vec2, Vec2] | null>();
     let lastVisitCol: string | null = null;
     let visitEnd: Vec2 | null = null;
     const left = new Map<number, number>();
@@ -1815,8 +1818,14 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       // of the same column, is allowed up to VISIT_JOIN_OVER_SEWN
       // board B64: a piece all of hidden passes has no move to name it: named by its pieces of column («s:»), or it was never counted
       let mixed = false, passes = new Set<string>();
-      const limit = () => (!mixed && keys.size === 1 && joinMove.has([...keys][0]) ? Math.max(OVER, VISIT_JOIN_OVER_SEWN) : OVER);
-      const flush = () => { const over = straight > limit() + 1e-9; mixed = false; if (over) { for (const k of keys.size ? keys : passes) long.add(k); if (beaten()) throw STOP; } straight = 0; keys = new Set(); passes = new Set(); };
+      // (in one stitch, as the engine sews it: over the sewing it breaks a join longer than its join stitch, and a piece
+      // with a needle point inside is allowed up to OVER; asked only where it decides)
+      let from0 = 0, end = 0;
+      const limit = () => {
+        const way = !mixed && keys.size === 1 ? joinMove.get([...keys][0]) : undefined;
+        return way === undefined || straight <= OVER + 1e-9 || (way && p.needles?.(...way).some((q) => q > from0 + 1e-9 && q < end - 1e-9)) ? OVER : Math.max(OVER, VISIT_JOIN_OVER_SEWN);
+      };
+      const flush = () => { const over = straight > limit() + 1e-9; mixed = false; if (over) { for (const k of keys.size ? keys : passes) long.add(k); if (beaten()) throw STOP; } straight = end = 0; keys = new Set(); passes = new Set(); };
       for (let i = 0; i < buf.length; ) {
         let j = i, L = 0;
         while (j < buf.length && buf[j].col === buf[i].col) L += buf[j++].len;
@@ -1841,7 +1850,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
           const eZ = buf[j - 1].e!;
           if (d2(sw.last, rz) > 1e-9) { straight += d2(sw.last, rz); keys.add(eZ.key!); }
         } else if (p.along && buf[i].col >= 0 && alongRung(buf, i, j, L)) flush();
-        else for (let q = i; q < j; q++) { straight += buf[q].len; if (buf[q].e?.key) keys.add(buf[q].e!.key!); else { mixed = true; if (buf[q].e) passes.add(`${PASS}${buf[q].e!.sid}`); } }
+        else for (let q = i; q < j; q++) { if (!straight) from0 = buf[q].s0; straight += buf[q].len; end = buf[q].s0 + buf[q].len; if (buf[q].e?.key) keys.add(buf[q].e!.key!); else { mixed = true; if (buf[q].e) passes.add(`${PASS}${buf[q].e!.sid}`); } }
         i = j;
       }
       flush();
@@ -1920,7 +1929,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
           };
           runs = runsTo(r);
           lr = into(r);
-          if (e.key && joinFrom !== null && nx2.col === joinFrom) joinMove.add(e.key);
+          if (e.key && joinFrom !== null && nx2.col === joinFrom) joinMove.set(e.key, straightIn ? [l[0], r] : null);
           // the passages the near rail would have allowed and the worse one does not (counted on the move alone)
           const overLen = (rr: { g: ReturnType<typeof geometry>; len: number }[]) => { let m = 0, cur = 0; for (const { g, len } of rr) { if (overKind(g, t, sewnAt, jfCol)) cur += len; else (m = Math.max(m, cur)), (cur = 0); } return Math.max(m, cur); };
           if (e.key && overLen(runs) > OVER + 1e-9 && overLen(runsTo(rn)) <= OVER + 1e-9) lostEntry.add(e.key);
@@ -2997,6 +3006,8 @@ export function optimizeDesignA(
     centreOf?: (docJson: string, id: string) => EngineCentre | null;
     /** Rev 2326 point c: the engine's starts of a visit (wasm visitStarts); absent: the judge's entry as before. */
     visitStartsOf?: (docJson: string, id: string, exit?: Vec2, entry?: Vec2) => VisitStarts | null;
+    /** The needle points between the ends of straight ways, x, y, x, y (from, to) each (wasm joinPoints). */
+    joinPointsOf?: (docJson: string, ways: number[]) => Vec2[][];
     /** Rev 2443: the ends of an object and the trims inside it (wasm objectTrims). */
     objectTrimsOf?: (docJson: string, id: string, entry?: Vec2) => ObjectTrims | null;
     /** The engine's plan of a design: with it, the corner contacts are tried and kept only where covered. */
@@ -3154,7 +3165,7 @@ function segDist(q: Vec2, a: Vec2, b: Vec2): number {
 /** One route of the whole design; `banned`: the corner contacts forbidden (null: no corner contact at all). */
 function designOnce(
   doc: StitchDocument,
-  opts: StradaAParams & { centreOf?: (docJson: string, id: string) => EngineCentre | null; visitStartsOf?: (docJson: string, id: string, exit?: Vec2, entry?: Vec2) => VisitStarts | null; objectTrimsOf?: (docJson: string, id: string, entry?: Vec2) => ObjectTrims | null; planOf?: (doc: StitchDocument) => PlanData; send?: ProgressSend; realCover?: boolean; rowEnds?: boolean },
+  opts: StradaAParams & { centreOf?: (docJson: string, id: string) => EngineCentre | null; visitStartsOf?: (docJson: string, id: string, exit?: Vec2, entry?: Vec2) => VisitStarts | null; joinPointsOf?: (docJson: string, ways: number[]) => Vec2[][]; objectTrimsOf?: (docJson: string, id: string, entry?: Vec2) => ObjectTrims | null; planOf?: (doc: StitchDocument) => PlanData; send?: ProgressSend; realCover?: boolean; rowEnds?: boolean },
   banned: Set<string> | null,
 ): { doc: StitchDocument; threads: DesignA["threads"]; engineCalls: number; used: { id: string; line: Vec2[] }[]; outside: DesignA["outside"] } {
   const { links, underlays, partUnderlays } = linksOf(doc);
@@ -3192,6 +3203,15 @@ function designOnce(
         const v = { ...o, span: { from: at(from), to: at(to, way?.toward), underlay: way?.first ? ("column" as const) : ("none" as const) }, visitOf: id };
         engineCalls++;
         return vsOf(JSON.stringify({ ...doc, objects: [v] }), id, way?.exit, way?.entry);
+      }
+    : undefined;
+  // the needle points of a straight way between two visits, asked once a way
+  const jpOf = opts.joinPointsOf, jpAsked = new Map<string, number[]>();
+  const needles = jpOf
+    ? (a: Vec2, b: Vec2) => {
+        const k = `${a.join()}|${b.join()}`;
+        if (!jpAsked.has(k)) { engineCalls++; jpAsked.set(k, jpOf(docJson || JSON.stringify(doc), [...a, ...b])[0].map((q) => d2(a, q))); }
+        return jpAsked.get(k)!;
       }
     : undefined;
   // rev 2443: the ends of a piece sewn whole from one of its heads (postman gives it the head as its S)
@@ -3240,7 +3260,7 @@ function designOnce(
       }
     : undefined;
   // per thread: the objects that stay, and the route's candidates (made into visits and passages when asked)
-  const parts: { fixed: DesignObject[]; r: StradaAResult | null; satins: DesignObject[]; fills: DesignObject[]; lines: DesignObject[]; th: string; block: number; made: Map<number, DesignObject[]>; pick: number }[] = [];
+  const parts: { fixed: DesignObject[]; r: StradaAResult | null; satins: DesignObject[]; fills: DesignObject[]; lines: DesignObject[]; th: string; block: number; made: Map<number, DesignObject[]>; pick: number; exact?: () => StradaAResult | null }[] = [];
   /** The covers an object lays down for the threads before it (rev 1923): columns and fills; running and triple nothing. */
   const coverOf = (o: DesignObject): { rings: Vec2[][]; fill: boolean; centre?: Vec2[]; rails?: [Vec2[], Vec2[]]; id?: string; line?: Vec2[] } | null => {
     // rev 2090 (rule rev 2059 in the route): a running or triple line (plain: no ripple, stem, motif or zig-zag)
@@ -3423,8 +3443,11 @@ function designOnce(
         const so = [...parts.flatMap((q) => [...q.fixed, ...objectsOf(q, 0)]), ...sg.fixed];
         if (so.length) needle = ends(timed("plan", () => opts.planOf!({ ...doc, objects: so }))).last.get(so.length - 1);
       }
-      const r = sSat.length || sFill.length || sLine.length ? stradaA(sSat, { ...opts, alongLines: ALONG, alongOtherLines: ALONG_OTHER, joints, start: st, end: k === segs.length - 1 ? opts.end : undefined, centres, fills: sFill, lines: sLine.map(asLine), pieceSame, drawn, roundsDone, later: [...after, ...later], before, ...(cover ? { cover } : {}), runLength: passageLength(doc.objects), ...(visitStarts ? { visitStarts, sparseEnds } : {}), ...(objectEnds ? { objectEnds } : {}), ...(fillTail ? { fillTail } : {}), candidates: opts.planOf ? (opts.candidates ?? CANDIDATES_BASE) : 1 }) : null;
-      parts.push({ fixed: sg.fixed, r, satins: sSat, fills: sFill, lines: sLine, th, block: ti, made: new Map(), pick: 0 });
+      const route = (more: Partial<StradaAParams>) => stradaA(sSat, { ...opts, alongLines: ALONG, alongOtherLines: ALONG_OTHER, joints, start: st, end: k === segs.length - 1 ? opts.end : undefined, centres, fills: sFill, lines: sLine.map(asLine), pieceSame, drawn, roundsDone, later: [...after, ...later], before, ...(cover ? { cover } : {}), runLength: passageLength(doc.objects), ...(visitStarts ? { visitStarts, sparseEnds } : {}), ...(objectEnds ? { objectEnds } : {}), ...(fillTail ? { fillTail } : {}), candidates: opts.planOf ? (opts.candidates ?? CANDIDATES_BASE) : 1, ...more });
+      const r = sSat.length || sFill.length || sLine.length ? route({}) : null, from = needle;
+      // the same search with the joints as the engine sews them (needles): only where the real plan shows it is needed
+      const exact = r && needles ? () => ((needle = from), route({ needles, roundsDone: undefined })) : undefined;
+      parts.push({ fixed: sg.fixed, r, satins: sSat, fills: sFill, lines: sLine, th, block: ti, made: new Map(), pick: 0, ...(exact ? { exact } : {}) });
     });
   }
   // rev 2058: the hidden objects (no thread's part: they are not sewn) back in their place, each after what the object
@@ -3494,17 +3517,26 @@ function designOnce(
     };
     const less = candidateLess;
     // up to 0.9 of «check»: the rest is the net's plans before and after (stradaAAnswer), which ends it
-    const toCheck = parts.reduce((n, q) => n + (q.r && q.r.candidates.length > 1 ? q.r.candidates.length : 0), 0);
+    let toCheck = parts.reduce((n, q) => n + (q.r && q.r.candidates.length > 1 ? q.r.candidates.length : 0), 0);
     let checked = 0;
     send("check", 0);
     for (const q of parts) {
       if (!q.r || q.r.candidates.length < 2) continue;
-      let bestS: number[] | null = null, bestI = 0;
+      let bestS = null as number[] | null, bestI = 0;
       const thread = { index: q.block + 1, of: blocks.length };
       send("check", (0.9 * checked) / toCheck, thread, true);
       // rev 2221 (passes): a candidate with a column visited more often than allowed only when every one has
       const minExtra = Math.min(...q.r.candidates.map((c) => c.tot.extra ?? 0));
-      for (let i = 0; i < q.r.candidates.length; i++) { if ((q.r.candidates[i].tot.extra ?? 0) > minExtra) { send("check", (0.9 * ++checked) / toCheck, thread); continue; } q.pick = i; const sc = score(docOf()); if (!bestS || less(sc, bestS)) (bestS = sc), (bestI = i); send("check", (0.9 * ++checked) / toCheck, thread); }
+      const check = (from: number) => { for (let i = from; i < q.r!.candidates.length; i++) { if ((q.r!.candidates[i].tot.extra ?? 0) > minExtra) { send("check", (0.9 * ++checked) / toCheck, thread); continue; } q.pick = i; const sc = score(docOf()); if (!bestS || less(sc, bestS)) (bestS = sc), (bestI = i); send("check", (0.9 * ++checked) / toCheck, thread); } };
+      check(0);
+      // the best still has a piece over the sewing not allowed: the way is searched again, once, with the joints as the
+      // engine sews them, and those candidates are checked too; the best of all stays
+      if (q.exact && bestS![NET_KEYS.findIndex((k) => k.key === "piecesLen")] > NET_TOL) {
+        const n = q.r.candidates.length, more = q.exact()?.candidates ?? [];
+        q.r = { ...q.r, candidates: [...q.r.candidates, ...more] };
+        toCheck += more.length;
+        check(n);
+      }
       q.pick = bestI;
     }
     // rev 2515: with the net's numbers the fills keep the end they had where the new one is worse
