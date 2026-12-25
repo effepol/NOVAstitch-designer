@@ -35,3 +35,49 @@ export function hintPosition(width: number, height: number, textWidth: number, c
   const onIt = !!cursor && cursor[1] > bottom - 40 && Math.abs(cursor[0] - width / 2) < textWidth / 2 + 40;
   return { x, y: onIt ? 34 : bottom };
 }
+
+// NOVAstitch (module m for module 0, B80, B83): in a narrow window (down to 900 px) the label was longer than the
+// canvas and went out on the right. Now it goes on to more lines, between its items («·»); an item too long for a
+// line alone goes on between its words. Never cut in the middle.
+
+/** From one line's baseline to the next (CSS px). */
+export const HINT_LINE = 17;
+const SEP = " · ";
+
+export interface HintLine {
+  text: string;
+  /** What was between it and the line before in the hint (« · » or « »); "" for the first. */
+  joint: string;
+  /** Its left edge and its baseline (CSS px of the canvas). */
+  x: number;
+  y: number;
+}
+
+/** The label's lines and box in a canvas `width` × `height` (CSS px), `measure` giving a text's width. */
+export function hintLayout(width: number, height: number, text: string, measure: (s: string) => number, cursor: [number, number] | null): { lines: HintLine[]; box: { x: number; y: number; w: number; h: number } } {
+  const max = Math.max(40, width - 30);
+  // the pieces, each with what comes before it: the items, an item too long alone in its words
+  const pieces: { text: string; joint: string }[] = [];
+  text.split(SEP).forEach((item, i) => {
+    const joint = i ? SEP : "";
+    if (measure(item) <= max) return void pieces.push({ text: item, joint });
+    item.split(" ").forEach((w, k) => pieces.push({ text: w, joint: k ? " " : joint }));
+  });
+  const rows: { text: string; joint: string }[] = [];
+  for (const p of pieces) {
+    const cur = rows[rows.length - 1];
+    if (cur && measure(cur.text + p.joint + p.text) <= max) cur.text += p.joint + p.text;
+    else rows.push({ text: p.text, joint: rows.length ? p.joint : "" });
+  }
+  const widths = rows.map((r) => measure(r.text));
+  const w = Math.max(0, ...widths);
+  const n = rows.length;
+  // one line: where it always was; more: the last there, the others above it
+  const at = hintPosition(width, height - (n - 1) * HINT_LINE, w, null);
+  const boxTop = at.y - 15;
+  const onIt = !!cursor && cursor[1] > boxTop - 40 && Math.abs(cursor[0] - width / 2) < w / 2 + 40;
+  const first = onIt ? 34 : at.y;
+  const left = Math.max(8, (width - w) / 2);
+  const lines = rows.map((r, i) => ({ text: r.text, joint: r.joint, x: n === 1 ? left : Math.max(8, (width - widths[i]) / 2), y: first + i * HINT_LINE }));
+  return { lines, box: { x: left - 7, y: first - 15, w: w + 14, h: 22 + (n - 1) * HINT_LINE } };
+}

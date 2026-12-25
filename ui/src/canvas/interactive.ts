@@ -11,7 +11,7 @@ import { cubicAt, type Cubic } from "../lib/bezier";
 import { rowDir, type Handle } from "./handles";
 import type { PenHover } from "./penTool";
 import { railMap } from "../lib/nodeOps";
-import { hintPosition } from "../nova/core/canvasHint";
+import { hintLayout } from "../nova/core/canvasHint";
 
 export interface InteractiveOverlay {
   handles?: Handle[];
@@ -573,18 +573,16 @@ export function paintInteractive(c: Ctx, o: { selected: DesignObject[]; overlay:
     ctx.save();
     ctx.setTransform(c.dpr, 0, 0, c.dpr, 0, 0);
     ctx.font = "600 12px Inter, system-ui, sans-serif";
-    const tw = ctx.measureText(text).width;
     const vw = ctx.canvas.width / c.dpr;
     const vh = ctx.canvas.height / c.dpr;
-    const at = hintPosition(vw, vh, tw, [c.ox + p[0] * scale, c.oy + p[1] * scale]);
-    const sx = at.x;
-    const sy = at.y;
+    // NOVAstitch (module m for module 0, B83): on more lines when longer than the canvas (nova/core/canvasHint.ts)
+    const at = hintLayout(vw, vh, text, (s) => ctx.measureText(s).width, [c.ox + p[0] * scale, c.oy + p[1] * scale]);
     ctx.fillStyle = c.dark ? "rgba(20,20,20,.92)" : "rgba(30,30,30,.88)";
     ctx.beginPath();
-    ctx.roundRect(sx - 7, sy - 15, tw + 14, 22, 6);
+    ctx.roundRect(at.box.x, at.box.y, at.box.w, at.box.h, 6);
     ctx.fill();
     ctx.fillStyle = "#fff";
-    ctx.fillText(text, sx, sy);
+    for (const l of at.lines) ctx.fillText(l.text, l.x, l.y);
     ctx.restore();
   }
   void objectOutline;
