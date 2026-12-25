@@ -8,7 +8,8 @@
 //   q.95 the same design gives the same lettering, whatever the times; none before it is measured
 
 import { check, done } from "../../core/testkit";
-import { transformObject, type Mat } from "../../../lib/geometry";
+import { freshCopies } from "../../../lib/copies";
+import { defaultStitch, transformObject, type Mat } from "../../../lib/geometry";
 import type { EmbroideryFont, EmbroideryGlyph } from "../../../lib/fonts";
 import { emptyDoc, useStore } from "../../../store";
 import { StitchEngine } from "../../../wasm/pkg/filum_wasm";
@@ -151,6 +152,22 @@ const near = (what: string, d: number | string) => check(typeof d === "number" &
   same("q.93 the last piece with the font's end: the others are sewn, the end is the program's", [left.some((o) => o.nova?.letterPiece), left.map((o) => o.id).includes("x1")], [false, true]);
   const twice = one.flatMap((o) => (o.id === "x0" ? [o, { ...o, id: "copy" }] : [o]));
   same("q.93 a piece divided: that letter as it is", order(withoutRecipe(docOf(twice)).objects), order(twice));
+  // an object of the letter with nothing written, that is no run: nothing goes
+  const mine = (o: DesignObject): DesignObject => ({ ...o, nova: undefined });
+  const byHandRun = { ...one.find((o) => o.id === "x2-ltr1")!, id: "mine", link: undefined, ties: undefined } as DesignObject;
+  for (const [what, objs] of [
+    ["a column", one.map((o) => (o.id === "x1" ? mine(o) : o))],
+    ["a fill", one.flatMap((o) => (o.id === "x2" ? [{ ...mine(o), id: "fill", stitch: defaultStitch("fill") }, o] : [o]))],
+    ["a running stitch drawn there", one.flatMap((o) => (o.id === "x2" ? [byHandRun, o] : [o]))],
+  ] as [string, DesignObject[]][]) {
+    const got = withoutRecipe(docOf(objs)).objects;
+    same(`q.93 ${what} without the mark: that letter as it is`, order(got), order(objs));
+    same(`q.93 …and the next one without its recipe (${what})`, hasRecipe(got, 2), false);
+  }
+  // a copied lettering: new ids, the same sewing
+  const copied = freshCopies(docOf(one), one).objects;
+  const bare = (objs: DesignObject[]) => objs.map((o) => ({ ...o, id: "", text: { ...o.text!, group: "" } }));
+  near("q.93 a copied lettering", apart(bare(withoutRecipe(docOf(copied)).objects), bare(plain)));
   same("q.93 a letter with nothing written is not touched", withoutRecipe(docOf([...plain.map((o) => ({ ...o, text: { ...o.text!, group: "z" } })), ...one])).objects.slice(0, plain.length).map((o) => o.id), plain.map((o) => o.id));
 
   // q.94: the engine measures every word. A post alone, whose recipe turns it round: the way to and from it changes

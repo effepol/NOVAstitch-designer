@@ -5,12 +5,18 @@
 // it from the recipe's.
 
 import type { DesignObject, LetterPiece, StitchDocument } from "../../../types";
-import { letterEnds, linked, pointOf, sewLetter, type LetteringNova, type PlacedLetter } from "../lettering";
+import { isLetterLink, letterEnds, linked, pointOf, sewLetter, type LetteringNova, type PlacedLetter } from "../lettering";
 
 const pieceOf = (o: DesignObject): LetterPiece | undefined => o.nova?.letterPiece;
 
+/** A run between the pieces: by its id, or, in a copied lettering (new ids), as recipe/apply.ts makes it. */
+const isRun = (o: DesignObject): boolean =>
+  !pieceOf(o) && (isLetterLink(o) || (o.stitch.type === "running" && o.link === "join" && o.ties === "none" && o.paths.length === 1 && !o.paths[0].closed));
+
 /** The letter's pieces in the font's order, as the font has them; null: it can't be told, the letter stays as it is. */
 function clean(objs: DesignObject[]): PlacedLetter | null {
+  // something that is neither a piece nor a run was put there by the user: nothing may go
+  if (objs.some((o) => !pieceOf(o) && !isRun(o))) return null;
   const pieces = objs.filter(pieceOf).sort((a, b) => pieceOf(a)!.piece - pieceOf(b)!.piece);
   if (!pieces.length || pieces.some((o, i) => pieceOf(o)!.piece !== i)) return null;
   const font: NonNullable<PlacedLetter["font"]> = {};
