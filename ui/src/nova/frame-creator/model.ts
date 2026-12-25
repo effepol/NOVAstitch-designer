@@ -10,8 +10,8 @@ import { baseOf } from "../base-presets/base";
 import { knownData } from "../preset-files/check";
 import type { Data, Preset } from "../preset-files/types";
 
-/** The design's hoop with the standard's fields that the engine does not have yet (SPEC §15, HoopExtra). */
-export type FullHoop = Hoop & { cornerRadius?: number; outer?: { width: number; height: number } };
+/** The design's hoop with the standard's field that the engine does not have yet (SPEC §15, HoopExtra). */
+export type FullHoop = Hoop & { outer?: { width: number; height: number } };
 
 /** Sizes the panel lets one write (mm); 10 is module a's smallest hoop. */
 export const SIZE = { min: 10, max: 2000, step: 5 } as const;
