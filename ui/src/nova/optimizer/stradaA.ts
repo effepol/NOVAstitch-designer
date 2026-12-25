@@ -2219,6 +2219,17 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
    */
   const colLen = new Map<string, number>();
   for (const s of segs) if (!s.fill && !s.line) colLen.set(s.col, (colLen.get(s.col) ?? 0) + s.w);
+  /** The two corners of the head of a column a walk comes in at (`at`, on its centre line). */
+  const cornersKept = new Map<string, Vec2[][]>();
+  const headCorners = (id: string, at: Vec2): Vec2[] => {
+    let heads = cornersKept.get(id);
+    if (!heads) {
+      const o = satins.find((x) => x.id === id), r = o ? drawnRails(o) : null;
+      cornersKept.set(id, (heads = r ? [r.map((l) => l[0]), r.map((l) => l[l.length - 1])] : []));
+    }
+    const far = (h: Vec2[]) => h.reduce((m, q) => m + d2(q, at), 0);
+    return heads.length ? (far(heads[0]) <= far(heads[1]) ? heads[0] : heads[1]) : [];
+  };
   const cutsOf = (route: Item[]): number => {
     if (!VS && !p.objectEnds) return route.reduce((t, e) => t + (e.kind === "trim" ? e.w : 0), 0);
     let sum = 0;
@@ -2238,12 +2249,17 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       if (!VS || !p.objectEnds || p.parts || p.whole || p.reduced || s.line || (route[k0 - 1] && route[k0 - 1].kind !== "trim") || (route[k1 + 1] && route[k1 + 1].kind !== "trim")) return own;
       const l = [e.line[0], ...route[k1].line], w = route.slice(k0, k1 + 1).reduce((t, x) => t + x.w, 0);
       if (d2(l[0], l[l.length - 1]) < 0.01 || Math.abs(w - colLen.get(e.col!)!) > 0.01 || route.some((x, t) => (t < k0 || t > k1) && plain(x) && x.col === e.col)) return own;
-      const v = visitOf(e.col!, l, { first: true }), got = v && p.objectEnds(e.col!, v.turned);
-      if (!v || !got || d2(got.first, v.turned) > WHOLE_START) return own;
+      const v = visitOf(e.col!, l, { first: true });
+      if (!v) return own;
       const cost = (x: { first: Vec2; last: Vec2 }) => (from ? d2(from, x.first) : 0) + (to ? d2(x.last, to) : 0);
-      if (cost(got) >= cost(own) - 0.05) return own;
-      e.whole = v.turned;
-      return got;
+      // rev 2506: also from the two corners of that head: with an underlay the engine begins by itself in the middle of it
+      let best = own, S: Vec2 | undefined;
+      for (const q of [v.turned, ...headCorners(e.col!, l[0])]) {
+        const got = p.objectEnds(e.col!, q);
+        if (got && d2(got.first, q) <= WHOLE_START && cost(got) < cost(best) - 0.05) (best = got), (S = q);
+      }
+      if (S) e.whole = S;
+      return best;
     };
     const next = (t: number): Vec2 | null => (route[t] ? route[t].line[route[t].line.length - 1] : null);
     route.forEach((e, t) => {
