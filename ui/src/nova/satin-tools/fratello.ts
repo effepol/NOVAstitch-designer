@@ -18,7 +18,7 @@ import { ZERO_TOL } from "../optimizer/pezziInteri";
 import { measurePlan } from "../optimizer/planMeasure";
 import { netSide, type NetSide } from "../optimizer/maiPeggio";
 import { planWith, type StradaAEngine } from "../optimizer/stradaAEngine";
-import { machineOf, overMaxOf } from "../optimizer/doc";
+import { drawnLines, machineOf, overMaxOf } from "../optimizer/doc";
 import "./texts";
 
 let on = true;
@@ -89,7 +89,7 @@ function endsAt(doc: StitchDocument, objects: DesignObject[], e: Vec2, eng: Stra
 
 /** The group alone on the engine's real plan, as «Ottimizza disegno» judges it. */
 export function groupMeasure(doc: StitchDocument, objects: DesignObject[], eng: StradaAEngine): NetSide {
-  const limits = { overMax: overMaxOf(doc), sewThrough: machineOf(doc).sewThrough };
+  const limits = { overMax: overMaxOf(doc), sewThrough: machineOf(doc).sewThrough, drawn: drawnLines(doc) };
   return netSide(measurePlan(objects, planWith(eng, { ...doc, objects }), limits));
 }
 

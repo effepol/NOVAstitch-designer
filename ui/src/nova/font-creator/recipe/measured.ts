@@ -13,7 +13,7 @@ import type { TextPassContext } from "../../core/textPasses";
 import type { TextSpec } from "../../../lib/text";
 import { useStore } from "../../../store";
 import { FLAG, type DesignObject, type PlanData, type StitchDocument } from "../../../types";
-import { machineOf, overMaxOf } from "../../optimizer/doc";
+import { drawnLines, machineOf, overMaxOf } from "../../optimizer/doc";
 import { netSide } from "../../optimizer/maiPeggio";
 import { measurePlan } from "../../optimizer/planMeasure";
 import { appEngine } from "../engine";
@@ -84,7 +84,7 @@ async function measure(doc: StitchDocument, letters: DesignObject[][], plan: Pla
   const answer = (async () => {
     asked++;
     const p = await plan(word);
-    const n = netSide(measurePlan(objects, p, limits));
+    const n = netSide(measurePlan(objects, p, { ...limits, drawn: drawnLines(word) }));
     const joints: Joint[] = letters.slice(1).map(() => ({ cut: false, way: 0 }));
     let last = -1;
     let cut = false;

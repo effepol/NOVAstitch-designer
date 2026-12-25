@@ -2,7 +2,7 @@
 // that stand apart, between which the thread has to be cut. Only the others are worth a look.
 
 import type { DesignObject, PlanData, StitchDocument } from "../../../types";
-import { machineOf, overMaxOf } from "../../optimizer/doc";
+import { drawnLines, machineOf, overMaxOf } from "../../optimizer/doc";
 import { groupParts } from "../../optimizer/gruppo";
 import { netSide } from "../../optimizer/maiPeggio";
 import { measurePlan } from "../../optimizer/planMeasure";
@@ -27,6 +27,6 @@ export async function asSewn(objects: readonly DesignObject[], plan: (doc: Stitc
   const sewn = ((steps && sewnByRecipe(seen, steps)) ?? sewLetter(seen, ends.start, ends.end)).map((o) => ({ ...o, text: { group: "letter", letter: 0, glyph: "" } }) as unknown as DesignObject);
   const threads = [...new Set(sewn.map((o) => o.thread))].map((id) => ({ id, name: "", color: "#000000", brand: "", code: "" }));
   const doc: StitchDocument = { ...emptyDoc(), threads, objects: sewn };
-  const n = netSide(measurePlan(sewn, await plan(doc), { overMax: overMaxOf(doc), sewThrough: machineOf(doc).sewThrough }));
+  const n = netSide(measurePlan(sewn, await plan(doc), { overMax: overMaxOf(doc), sewThrough: machineOf(doc).sewThrough, drawn: drawnLines(doc) }));
   return n.trims <= 1 && !n.jumps && !n.pieces && !n.piecesLen && (n.sight ?? 0) <= CLEAN_SIGHT ? "fine" : "look";
 }
