@@ -10,7 +10,7 @@ import type { RouteStep } from "./types";
 /**
  * The pieces in the recipe's order, with its links. `idOf`: the id a piece has here (in a lettering, not the
  * font's); `place`: where a point of the letter falls (scale, arc, path). Null when a step names a piece that is
- * not here, a piece has no step, or a step asks what is not done here (span, a line of one point): the recipe is
+ * not here, a piece has no step, or a step asks what is not done here (span, another link, a line of one point): the recipe is
  * ignored as a whole, never in part (SPEC §16).
  */
 export function applyRecipe(
@@ -26,7 +26,7 @@ export function applyRecipe(
   for (const s of steps) {
     const o = pieces.get(idOf(s.object));
     if (!o || seen.has(o.id)) return null;
-    if (s.span !== undefined || s.via?.length === 1) return null;
+    if (s.span !== undefined || s.via?.length === 1 || (s.link !== undefined && s.link !== "jump" && s.link !== "trim")) return null;
     seen.add(o.id);
     if (s.via?.length) {
       const via = s.via.map(place);
@@ -57,7 +57,7 @@ export function applyRecipe(
       const { link: _l, ...rest } = last;
       void _l;
       out[out.length - 1] = { ...rest, trimAfter: true } as DesignObject;
-    } else if (s.link !== undefined && last) return null;
+    }
     out.push({ ...o, start: place(s.start), end: place(s.end), trimAfter: false, link: "join" });
   }
   if (!out.length || seen.size !== pieces.size) return null;
