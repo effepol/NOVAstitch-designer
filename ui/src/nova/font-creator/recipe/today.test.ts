@@ -2,6 +2,7 @@
 //   q.110 the way the font sews a letter today, written as its recipe: each piece once, by the engine as good as today at
 //         every size; the letter it was made from is not touched
 //   q.111 what a recipe can't say (a run cut in two by a jump, a piece missing): null, the letter keeps its runs
+//   q.114 without runs too, when less thread is in sight; the corners of a column, on the program's sides only
 //   q.112 a dot that stands apart: a jump before it
 //   q.113 letters that join (a script): the sides on a join are seen, a capital that joins nothing before it is not one;
 //         a recipe starts and ends there. Letters that stand apart: no side
@@ -73,8 +74,34 @@ const same = (what: string, got: unknown, want: unknown) => {
   // q.112
   const dot = satin("dot", 0, -14, 0, -16, 2);
   const i: FontLetter = { name: "i", advance: 4, objects: [stem, dot], drawn: [stem, dot] };
-  const dotted = todaysRecipe(i, eng, [1]);
+  const dotted = stepsOf(sewLetter([stem, dot], [0, -10], [0, -16]), [stem, dot]);
+  same("q.112 nothing to gain, no runs: it stays as it is", todaysRecipe(i, eng, [1]), null);
   same("q.112 the dot after a jump or a trim", dotted?.map((s) => s.link ?? null).filter((l) => l !== null).length, 1);
+
+  // q.114 (B85): letters without runs of their own, that the lettering sews with thread in sight: never worse than that at
+  // any size, and with less in sight; the program's sides may take a corner of the column, the others stay
+  const Z = [{ ...satin("top", 1, -14, 11, -14, 1.6), start: [1, -14] } as DesignObject, satin("slope", 10.5, -14, 1.4, -1, 1.6), { ...satin("low", 1, -1, 11, -1, 1.6), end: [11, -1] } as DesignObject];
+  // a letter of the program's fonts that hides its thread only from a corner
+  const allegria = (await loadFont("emb:allegria55")) as EmbroideryFont;
+  const X = (await allegria.glyph("X", allegria.variant))!.objects.map((o, n) => ({ ...o, id: `o${n}`, thread: "t1" }));
+  let corner = 0;
+  for (const [c, drawn] of [["Z", Z], ["X", X]] as const) {
+    const l: FontLetter = { name: c, advance: 12, drawn, objects: withoutTravel(drawn) };
+    const e = glyphEnds(drawn)!;
+    const by = (free: { start?: boolean; end?: boolean }) => todaysRecipe(l, eng, [1, 0.7, 1.4], free);
+    const sight = (steps: ReturnType<typeof by>, k = 1) => net(steps ? applyRecipe(l.objects, steps)! : sewLetter(drawn, e.start, e.end), k);
+    const [held, free] = [by({}), by({ start: true, end: true })];
+    for (const k of [1, 0.7, 1.4]) {
+      const [t, h, f] = [sight(null, k), sight(held, k), sight(free, k)];
+      check([h, f].every((n) => n.trims <= t.trims && n.jumps <= t.jumps && n.piecesLen <= t.piecesLen + 0.06), `q.114 ${c} at ${k}: no trim, jump or thread over the sewing more than today (in sight ${t.sight.toFixed(2)} mm, ${h.sight.toFixed(2)}, free ${f.sight.toFixed(2)})`);
+    }
+    check(!!free && sight(free).sight < sight(null).sight - 0.06, `q.114 ${c}: less thread in sight`);
+    if (c === "X") check(!!free && sight(free).sight < sight(held).sight - 1, "q.114 X: only from a corner");
+    if (held) same(`q.114 ${c}: a side that is not the program's stays`, [held[0].start, held[held.length - 1].end], [e.start, e.end]);
+    const off = (p: readonly number[], q: readonly number[]) => Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.5;
+    if (free && (off(free[0].start, e.start) || off(free[free.length - 1].end, e.end))) corner++;
+  }
+  check(corner > 0, "q.114 a corner is taken where it hides the thread");
 
   // q.113: a script: each small letter starts and ends on the base line, 6 mm apart; the capital starts at its top
   const small = (name: string): FontLetter => {

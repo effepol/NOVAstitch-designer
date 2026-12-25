@@ -5,6 +5,7 @@
 
 import type { DesignObject, StitchDocument, Vec2 } from "../../../types";
 import { emptyDoc } from "./emptyDoc";
+import { satinRails } from "../../../lib/multicolorSatin";
 import { mapGeometry } from "../../../lib/textLayout";
 import { groupMeasure, type GroupMeasure } from "../../optimizer/gruppo";
 import { ZERO_TOL } from "../../optimizer/pezziInteri";
@@ -52,13 +53,30 @@ export function stepsOf(sewn: readonly DesignObject[], pieces: readonly DesignOb
   return steps.length === pieces.length ? steps : null;
 }
 
-/** As good as today: nothing more of what a sewn word is judged by. Not looked at: the travel with the thread cut
+/** As good as today, but for the thread in sight: nothing more of what a sewn word is judged by. Not looked at: the travel with the thread cut
  *  (cutTravel), that leaves no thread and follows from the trims, never more here. */
 const asGood = (n: GroupMeasure, t: GroupMeasure) =>
-  n.trims <= t.trims && n.jumps <= t.jumps && n.sight <= t.sight + ZERO_TOL && n.piecesLen <= t.piecesLen + ZERO_TOL && (n.fillPiecesLen ?? 0) <= (t.fillPiecesLen ?? 0) + ZERO_TOL && (n.sparse ?? 0) <= (t.sparse ?? 0) + ZERO_TOL;
+  n.trims <= t.trims && n.jumps <= t.jumps && n.piecesLen <= t.piecesLen + ZERO_TOL && (n.fillPiecesLen ?? 0) <= (t.fillPiecesLen ?? 0) + ZERO_TOL && (n.sparse ?? 0) <= (t.sparse ?? 0) + ZERO_TOL;
 
-/** The recipe that sews the letter as the font does today; null: it can't be written, the letter keeps its runs. */
-export function todaysRecipe(letter: FontLetter, eng: StradaAEngine, sizes: readonly number[]): RouteStep[] | null {
+/** The point, and the two corners of the end of its column it stands at: from the middle the needle sews half a row
+ *  more, in sight, to reach the corner where the rows start (B85). */
+function corners(o: DesignObject | undefined, p: Vec2): Vec2[] {
+  const rails = o && satinRails(o);
+  if (!rails) return [p];
+  const n = Math.min(rails[0].length, rails[1].length) - 1;
+  const caps = [0, n].map((k): [Vec2, Vec2] => [tidy(rails[0][k]), tidy(rails[1][k])]);
+  const far = ([a, b]: [Vec2, Vec2]) => dist(p, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
+  return [p, ...(far(caps[0]) <= far(caps[1]) ? caps[0] : caps[1])];
+}
+
+/**
+ * The recipe that sews the letter as the font does today, or with less thread in sight over all the sizes, and nothing else
+ * worse at any. At one size it may leave a little more in sight: the lettering sews such a word as today (measured.ts).
+ * `free`: the sides the program may choose; there it also tries the corners of the column. Null: it can't be written (the
+ * letter keeps its runs), or the font has no runs and nothing is gained.
+ */
+export function todaysRecipe(letter: FontLetter, eng: StradaAEngine, sizes: readonly number[], free: { start?: boolean; end?: boolean } = {}): RouteStep[] | null {
+  // the runs the lettering adds too: without this mark the measure takes them for embroidery, and today looks clean
   const inText = (o: DesignObject) => ({ ...o, text: { group: "recipe", letter: 0, glyph: letter.name } }) as unknown as DesignObject;
   const drawn = (letter.drawn ?? letter.objects).map(inText);
   const clean = letter.objects.map((o) => {
@@ -68,7 +86,7 @@ export function todaysRecipe(letter: FontLetter, eng: StradaAEngine, sizes: read
   });
   const ends = glyphEnds(drawn);
   if (!ends) return null;
-  const today = sewLetter(drawn, ends.start, ends.end);
+  const sewn = drawn.filter((o) => o.visible !== false && endsOf(o));
   const threads = [...new Set(drawn.map((o) => o.thread))].map((id) => ({ id, name: "", color: "#000000", brand: "", code: "" }));
   const docOf = (objects: DesignObject[]): StitchDocument => ({ ...emptyDoc(), threads, objects });
   const tries = sizes.map((s) => {
@@ -76,17 +94,45 @@ export function todaysRecipe(letter: FontLetter, eng: StradaAEngine, sizes: read
     const at = (objs: readonly DesignObject[]) => (s === 1 ? [...objs] : objs.map((o) => mapGeometry(o, place, null)));
     const scaled = at(drawn);
     const base = glyphEnds(scaled)!;
-    const now = groupMeasure(docOf(scaled), sewLetter(scaled, base.start, base.end), eng);
-    return { place, objects: at(clean), now };
+    const sewnToday = sewLetter(scaled, base.start, base.end).map(inText);
+    return { place, objects: at(clean), now: groupMeasure(docOf(sewnToday), sewnToday, eng) };
   });
-  for (const onRuns of [false, true]) {
-    const steps = stepsOf(today, clean, onRuns);
-    if (!steps) return null;
-    const good = tries.every(({ place, objects, now }) => {
-      const sewn = applyRecipe(objects, steps, undefined, place);
-      return !!sewn && asGood(groupMeasure(docOf(objects), sewn, eng), now);
-    });
-    if (good) return steps;
-  }
-  return null;
+  const measured = (steps: RouteStep[], { place, objects }: (typeof tries)[number]) => {
+    const out = applyRecipe(objects, steps, undefined, place);
+    return out && groupMeasure(docOf(out), out, eng);
+  };
+  // no runs to lose: only for less thread in sight
+  const bare = clean.length === sewn.length;
+  let best: { steps: RouteStep[]; sight: number } | null = null;
+  const all = (m: readonly GroupMeasure[]) => m.reduce((s, x) => s + x.sight, 0);
+  const today = all(tries.map((t) => t.now));
+  const least = () => best?.sight ?? (bare ? today : today + 2 * ZERO_TOL);
+  const from = free.start ? corners(sewn[0], ends.start) : [ends.start];
+  const to = free.end ? corners(sewn[sewn.length - 1], ends.end) : [ends.end];
+  for (const S of from)
+    for (const E of to) {
+      const way = sewLetter(drawn, S, E);
+      for (const onRuns of [false, true]) {
+        const steps = stepsOf(way, clean, onRuns);
+        if (!steps) break;
+        // from the point itself, and to it, when it is on the piece sewn there
+        const there = steps.map((x) => ({ ...x }));
+        const last = there[there.length - 1];
+        if (there[0].object === sewn[0].id) {
+          there[0].start = tidy(S);
+          delete there[0].via;
+        }
+        if (last.object === sewn[sewn.length - 1].id) last.end = tidy(E);
+        for (const x of [steps, there]) {
+          const got: GroupMeasure[] = [];
+          for (const t of tries) {
+            const m = measured(x, t);
+            if (!m || !asGood(m, t.now)) break;
+            got.push(m);
+          }
+          if (got.length === tries.length && all(got) < least() - ZERO_TOL) best = { steps: x, sight: all(got) };
+        }
+      }
+    }
+  return (best as { steps: RouteStep[] } | null)?.steps ?? null;
 }

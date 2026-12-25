@@ -7,6 +7,9 @@
 //   q.123 Stop: nothing written, and it is said; a font without a licence: said before computing
 //   q.125 computed by one worker or by more, ending in any order: the same recipes, and the bar never goes back; Stop, or a
 //         worker that fails, ends them all
+//   q.127 stopped half way: the letters computed are kept, and the answer is the same as at one go
+//   q.128 the letters beside change: what was kept gives the same as from nothing
+//   q.129 the outcome can't be told: no error, the file is written already
 //   q.124 the lettering does not change with the export
 
 import { check, done } from "../../core/testkit";
@@ -21,7 +24,7 @@ import type { StradaAEngine } from "../../optimizer/stradaAEngine";
 import { fontZip, readFont, saveFont } from "../folder";
 import { memStore, run, satin, wasmEngine, wireAppEngine } from "../fontkit";
 import { emptyGlyph, newFont, type FontProject } from "../model";
-import { exportZip, session, setFontStore, setRecipeRunner, startFont } from "../session";
+import { exportZip, outcome, session, setFontStore, setRecipeRunner, startFont } from "../session";
 import { loadUserFont } from "../source";
 import { recipeRunner } from "./client";
 import { fontRecipes, keptFrom, lettersToPrepare, prepareLetter, type Kept } from "./fontRecipes";
@@ -176,6 +179,29 @@ const font = (more: Record<string, DesignObject[]> = {}): FontProject => {
   }
   same("q.125 a worker that fails", [await why(recipeRunner(worker(() => 0, "I"), () => 4)(input, {}, new AbortController().signal, () => {})), open], ["Error: broken", 0]);
 
+  // --- q.128: only the letters beside a letter change: what was kept gives what computing from nothing gives
+  const Z = [{ ...satin("top", 1, -14, 11, -14, 1.6), start: [1, -14] } as DesignObject, satin("slope", 10.5, -14, 1.4, -1, 1.6), { ...satin("low", 1, -1, 11, -1, 1.6), end: [11, -1] } as DesignObject];
+  const beside = (gap: number): typeof input0 => {
+    const letter = (name: string, objects: DesignObject[], advance: number) => ({ name, advance: advance + gap, objects, drawn: objects });
+    return { ...input0, kerning: {}, letters: [letter("Z", Z, 12), ...[..."aeiornt"].map((n) => letter(n, [run("r", [[-1, -1], [9, -14]])], 8))] };
+  };
+  const [apart, joined] = [await fontRecipes(beside(30), real), await fontRecipes(beside(0), real)];
+  check(JSON.stringify(apart.others.Z) !== JSON.stringify(joined.others.Z) && apart.kept.Z.key === joined.kept.Z.key, "q.128 the letters beside change the way of a letter that is the same");
+  for (const [what, was, now] of [["put together", apart, joined], ["taken apart", joined, apart]] as const) {
+    const again = await fontRecipes(beside(now === joined ? 0 : 30), real, keptFrom(JSON.parse(JSON.stringify(was.kept))));
+    same(`q.128 ${what}: as from nothing`, [again.steps, again.others, again.cuts], [now.steps, now.others, now.cuts]);
+  }
+
+  // --- q.127: stopped half way, the letters computed are kept, and the next time gives what computing at one go gives
+  const part: Kept = {};
+  const half = new AbortController();
+  const slow = worker((n) => (n === "I" || n === "L" ? 0 : 400));
+  await why(recipeRunner(slow, () => 4)(input, {}, half.signal, () => {}, (name, entry) => { part[name] = entry; if (Object.keys(part).length === 2) half.abort(); }));
+  same("q.127 the letters computed before Stop", [Object.keys(part).sort().join(""), open], ["IL", 0]);
+  calls2 = [];
+  const on = await recipeRunner(worker(() => 0), () => 4)(input, keptFrom(JSON.parse(JSON.stringify(part))), new AbortController().signal, () => {});
+  same("q.127 only the others are computed, with the same recipes", [[...calls2].sort().join(""), on.steps, on.others, on.cuts], ["ET", first.steps, first.others, first.cuts]);
+
   // --- q.123, q.124
   const store = memStore();
   setFontStore(() => store);
@@ -195,6 +221,14 @@ const font = (more: Record<string, DesignObject[]> = {}): FontProject => {
   check(session().message?.text.includes("interrotta") === true && !session().busy, `q.123 Stop: said (${session().message?.text})`);
   same("q.123 …and nothing written", [...store.files.keys()].sort(), [...before.keys()].sort());
   check(text.includes("percorso di ogni lettera"), "q.123 the window says what it does");
+  // stopped after a letter: only that is written, and the next export has it
+  setRecipeRunner((_i, _k, signal, _p, onLetter) => new Promise((_, no) => { signal.addEventListener("abort", () => no(new DOMException("stopped", "AbortError"))); onLetter?.("L", part.L); setTimeout(stop, 5); }));
+  await exportZip();
+  let had: Kept = {};
+  same("q.127 Stop after a letter: kept beside the font, no export written", [Object.keys(JSON.parse(dec.decode(store.files.get("FONT/Esporta/font-recipes.json")))), store.files.size], [["L"], before.size + 1]);
+  setRecipeRunner(async (_i, k) => { had = k; throw new Error("no"); });
+  await exportZip();
+  same("q.127 …and given back the next time", had, { L: part.L });
   setRecipeRunner(async (input, k, _signal, progress) => fontRecipes(input, real, k, progress));
   await exportZip();
   const totals = seen.map((s) => s.total);
@@ -202,6 +236,16 @@ const font = (more: Record<string, DesignObject[]> = {}): FontProject => {
   same("q.124 the export only keeps what it computed", [...store.files.keys()].filter((k) => !before.has(k)), ["FONT/Esporta/font-recipes.json"]);
   same("q.124 …the font's files as they were", [...before].every(([k, v]) => dec.decode(store.files.get(k)) === dec.decode(v)), true);
   same("q.124 the lettering is the same", JSON.stringify(await loadUserFont(store, "Esporta")) === sews, true);
+  // never saved: no folder to keep them in, and Stop says they are kept
+  startFont(f);
+  setRecipeRunner((_i, _k, signal, _p, onLetter) => new Promise((_, no) => { signal.addEventListener("abort", () => no(new DOMException("stopped", "AbortError"))); onLetter?.("T", part.I); setTimeout(stop, 5); }));
+  await exportZip();
+  had = {};
+  setRecipeRunner(async (_i, k) => { had = k; throw new Error("no"); });
+  await exportZip();
+  same("q.127 a font never saved: kept too", had.T, part.I);
+  // what the panel says comes after the file is written: if it can't be told, no error may say the file is not there
+  same("q.129 the outcome can't be told: nothing, not an error", [await outcome(f, { steps: {}, others: {}, cuts: null as never }), (await outcome(f, first))?.letters], [null, 4]);
   let ran = false;
   setRecipeRunner(async () => { ran = true; throw new Error("no"); });
   startFont({ ...f, info: { ...f.info, font_license: "" } });
