@@ -3,7 +3,8 @@
 // saved, and then 3 mm more at most; no new piece over the sewing. Where a word breaks a rule, the recipe goes from the
 // letter that breaks it, else from the whole word.
 // Never a trim more than the font as it is sewn today either (B76): such a word is sewn as today, when the font's file
-// says how (todayWord.ts).
+// says how (todayWord.ts). Trims only: with as many as today it keeps the recipe, even with more thread in sight than
+// today: the thread is held by the rule above, that compares with the clean letters.
 //
 // Nothing is put in the design before it is measured: this runs inside the layout, which the design waits for. The answer
 // depends on the design only: each word is measured by itself, where it stands, and an answer kept from before is the one
