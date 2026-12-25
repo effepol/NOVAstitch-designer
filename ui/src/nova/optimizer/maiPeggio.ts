@@ -89,6 +89,8 @@ export interface NetVerdict {
   why?: "red" | "worse" | "same";
   /** The measure that decided (when one did). */
   by?: keyof NetSide;
+  /** The design as drawn broke the user's order rules (nova.order): after keeps them, better or not (board B81). */
+  order?: true;
   /** The columns or objects red in after (names). */
   reds: string[];
 }
