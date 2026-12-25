@@ -11,7 +11,7 @@ const read = (f: string) => readFileSync(path.join(root, f), "utf8");
 const doc = read("docs/dst-export.md");
 const dst = read("crates/formats/src/dst.rs");
 const model = read("crates/core/src/model.rs");
-const assemble = read("crates/core/src/assemble.rs");
+const sewn = read("crates/core/src/sewn.rs");
 const fill = read("crates/core/src/stitches/fill.rs");
 const machine = model.slice(model.indexOf("impl Default for MachineSettings"), model.indexOf("impl Default for MachineSettings") + 800);
 const num = (src: string, re: RegExp) => Number(src.match(re)?.[1]);
@@ -24,7 +24,8 @@ check(num(machine, /trim_distance: ([\d.]+),/) === 10 && doc.includes("10 mm by\
 check(num(machine, /sew_through: ([\d.]+),/) === 3 && doc.includes("`sewThrough`, 3 mm\n  by default") && doc.includes("| Sew-through length | 3 mm |"), "sewn through up to 3 mm");
 check(doc.includes("sewn through when\n  what is sewn later covers it, and cut when it would show"), "between the two: sewn when covered, cut when it would show");
 check(/jump_up_to: 0\.0,/.test(machine) && /jump_lock_over: 0\.0,/.test(machine) && doc.includes("| Jumps without trim | off (0) |") && doc.includes("`jumpLockOver` it has no locks"), "jumps without trim: off by default, short ones without locks");
-check(num(assemble, /const JOIN_STITCH: f64 = ([\d.]+);/) === 2.5 && doc.includes("running\n  stitches of 2.5 mm"), "link join: 2.5 mm running stitches");
+check(num(sewn, /const JOIN_STITCH: f64 = ([\d.]+);/) === 2.5 && doc.includes("running\n  stitches of 2.5 mm") && doc.includes("| Link join stitch | 2.5 mm |"), "link join: 2.5 mm running stitches");
+check(num(sewn, /const ONE_STITCH: f64 = ([\d.]+);/) === 5 && doc.includes("**one stitch up to 5 mm**") && doc.includes("| One stitch over bare fabric | up to 5 mm |"), "one stitch up to 5 mm over bare fabric (contract rev 2469)");
 check(/ties: true,/.test(machine) && /lock_start: LockStyle::HalfStitch,/.test(machine) && /lock_end: LockStyle::HalfStitch,/.test(machine) && num(machine, /lock_scale: ([\d.]+),/) === 100 && num(machine, /lock_length: ([\d.]+),/) === 0.7 && doc.includes("*half stitch* at the start and at the end") && doc.includes("100 % size") && doc.includes("0.7 mm long"), "lock stitches on: half stitch, 100 %, 0.7 mm");
 check(num(machine, /min_stitch: ([\d.]+),/) === 0.3 && doc.includes("0.3 mm by\ndefault") , "minimum stitch 0.3 mm");
 check(num(machine, /max_stitch: ([\d.]+),/) === 12.1 && doc.includes("*maximum stitch* (12.1 mm by default)"), "maximum stitch 12.1 mm");
