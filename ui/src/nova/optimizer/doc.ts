@@ -115,6 +115,11 @@ export function machineOf(doc: StitchDocument): Required<Machine> {
   });
 }
 
+/** Rev 2597 (human decision-maker): an open running line sewn an even number of times ends where it begins: the engine goes
+ *  over it and comes back (stitches/running.rs repeat_path). A manual line is sewn once, node by node. */
+export const endsWhereItBegins = (o: DesignObject): boolean =>
+  o.stitch.type === "running" && o.paths.length === 1 && !o.paths[0].closed && (o.stitch.repeats ?? 1) > 1 && (o.stitch.repeats ?? 1) % 2 === 0;
+
 // --- links the optimizer makes again -------------------------------------------------------------------
 
 /** A passage the optimizer added. */
