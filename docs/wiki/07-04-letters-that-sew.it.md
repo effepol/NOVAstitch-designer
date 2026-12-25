@@ -26,13 +26,13 @@ Dentro una lettera il filo di passaggio non deve mai vedersi. Si vede solo fra p
 
 Per una lettera con dei rami («E», «F», «k», «T») usa un gruppo **Dividi e dirigi** ([5.3](05-03-split-direct.it.md)). Il gruppo si cuce già a vicolo cieco: ogni ramo si raggiunge sotto, lungo il centro, e si copre tornando ([5.3](05-03-split-direct.it.md#lordine-di-cucitura)). La strada che va dall'inizio alla fine della lettera si cuce per ultima, e copre i passaggi.
 
-Se metti tu l'**Inizio della lettera** e la **Fine della lettera**, mettili su una colonna, non su un passaggio fra due pezzi: **Controlla il font** te lo dice ([7.3](07-03-font-creator.it.md#i-controlli)).
+Se metti tu l'**Inizio della lettera** e la **Fine della lettera**, mettili su una colonna, non su un passaggio fra due pezzi.
 
 ## Dove spezzare una colonna
 
 Spezza una colonna solo dove serve al percorso, e il meno possibile.
 
-Se una lettera a colonne intere non viene pulita, **Controlla il font** te lo dice e ti indica quale colonna tagliare in due. Puoi tagliarla tu, o lasciarla com'è.
+Se una lettera a colonne intere non viene pulita, taglia in due la colonna dove serve al percorso.
 
 Dove una colonna è spezzata, i due pezzi si sovrappongono di **1 coppia di punti**, senza fermatura. In un gruppo **Dividi e dirigi** la sovrapposizione è il **Sormonto (mm)** del gruppo. Se invece fai due colonne separate, spegni la fermatura fra le due nella **Sequenza** ([8.2](08-02-start-end.it.md#le-fermature)).
 

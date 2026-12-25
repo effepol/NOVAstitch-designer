@@ -26,13 +26,13 @@ Inside a letter the travel thread must never show. It shows only between separat
 
 For a letter with branches («E», «F», «k», «T») use a **Split and direct** group ([5.3](05-03-split-direct.en.md)). The group is already sewn as dead ends: each branch is reached underneath, along its centre, and covered on the way back ([5.3](05-03-split-direct.en.md#the-sewing-order)). The way from the start to the end of the letter is sewn last, and covers the travel.
 
-If you set the **Start of the letter** and the **End of the letter** yourself, put them on a column, not on a passage between two pieces: **Check the font** tells you ([7.3](07-03-font-creator.en.md#the-checks)).
+If you set the **Start of the letter** and the **End of the letter** yourself, put them on a column, not on a passage between two pieces.
 
 ## Where to split a column
 
 Split a column only where the route needs it, and as few times as you can.
 
-If a letter with whole columns does not sew cleanly, **Check the font** tells you, and shows which column to cut in two. You can cut it yourself, or leave it as it is.
+If a letter with whole columns does not sew cleanly, cut the column in two where the route needs it.
 
 Where a column is split, the two pieces overlap by **1 pair of stitches**, with no lock. In a **Split and direct** group the overlap is the group's **Overlap (mm)**. If you make two separate columns instead, turn off the lock between the two in the **Sequence** ([8.2](08-02-start-end.en.md#lock-stitches)).
 
