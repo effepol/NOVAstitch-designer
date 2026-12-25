@@ -65,6 +65,8 @@ if (isTauri)
           return getCurrentWindow().close();
         });
       }
+      // the yes is for this closing only: stopped further on, the next one finishes the lettering first again
+      closeUnfinished = false;
       // NOVAstitch (module m, B40, rev 2462): a work not finished: asked first, with what the file will not have
       if (!mayClose(confirm)) return e.preventDefault();
       // what the autosave couldn't keep (it's off, or the design didn't fit) is asked about
