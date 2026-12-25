@@ -27,7 +27,11 @@ import { isTappa, type Tappa } from "./steps";
 import type { Prefs } from "../core/prefs";
 import { assignUnassigned, importEmbroideryFiles, importOutlineFont, importSvgFiles, notTheAuthor, readOutlineFont, type ImportResult, type OutlineFont } from "./outlines";
 import { fontSaved } from "./source";
-import { copyFontFolder, FONT_DIR, fontFolders, fontZip, openFontFolder, openFont, pickFontFolder, saveFont, tauriFontStore, type FontStore, type PickedFolder } from "./folder";
+import { openProgress } from "../core/progress";
+import { recipesInWorker, type RecipeRunner } from "./recipe/client";
+import { keptFrom, type FontRecipes, type Kept } from "./recipe/fontRecipes";
+import { recipeInput } from "./recipe/input";
+import { copyFontFolder, FONT_DIR, fontFolders, fontZip, openFontFolder, openFont, pickFontFolder, saveFont, saveProblem, tauriFontStore, type FontStore, type PickedFolder } from "./folder";
 
 export interface Session {
   font: FontProject;
@@ -433,12 +437,53 @@ export async function saveCurrent(): Promise<void> {
   }
 }
 
+// NOVAstitch (module q, data, Architect, B71): the recipes of the letters, for the saves to share. The first time it may
+// take minutes: the window of «Ottimizza», with its bar and Stop. What was computed is kept beside the font: the next
+// time only the changed letters (and the ones beside them) are computed.
+const RECIPES_FILE = "font-recipes.json";
+let runRecipes: RecipeRunner = recipesInWorker;
+/** The tests compute them without a worker. */
+export const setRecipeRunner = (fn: RecipeRunner) => {
+  runRecipes = fn;
+};
+
+/** null: stopped by the person; nothing was written. */
+async function recipesOf(f: FontProject): Promise<FontRecipes | null> {
+  const store = storeOf();
+  const { dir } = state;
+  let kept: Kept = {};
+  try {
+    const bytes = dir && (await store?.read(`${dir}/${RECIPES_FILE}`));
+    if (bytes) kept = keptFrom(JSON.parse(new TextDecoder().decode(bytes)));
+  } catch {
+    // computed again
+  }
+  const window = openProgress(t("k.export.title"), t("k.export.text"));
+  const abort = new AbortController();
+  void window?.stopped.then(() => abort.abort());
+  try {
+    const { kept: now, ...recipes } = await runRecipes(recipeInput(f), kept, abort.signal, (total) => window?.report?.({ phase: "order", done: total, total }));
+    if (dir && store) await store.write(`${dir}/${RECIPES_FILE}`, new TextEncoder().encode(JSON.stringify(now))).catch(() => {});
+    return recipes;
+  } catch (e) {
+    if (abort.signal.aborted) return null;
+    throw e;
+  } finally {
+    window?.close();
+  }
+}
+
 /** «Esporta come zip». */
 export async function exportZip(): Promise<void> {
   writeBack();
-  set({ busy: true });
+  const { font } = state;
+  const problem = saveProblem(font);
+  if (problem) return message("error", problem);
+  set({ busy: true, message: null });
   try {
-    const r = await fontZip(state.font, await appEngine());
+    const recipes = await recipesOf(font);
+    if (!recipes) return message("ok", t("k.export.stopped"));
+    const r = await fontZip(font, await appEngine(), null, undefined, recipes.steps);
     if (!r.ok) return message("error", r.message);
     const path = await saveFile(r.name, r.bytes, [{ name: "Zip", extensions: ["zip"] }]);
     if (path) message("ok", t("k.zipSaved", { path }));

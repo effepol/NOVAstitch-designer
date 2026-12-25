@@ -18,7 +18,7 @@
 // Always the same answer: the limits are counts, never time; ties go to the first.
 
 import type { DesignObject, StitchDocument, Vec2 } from "../../../types";
-import { emptyDoc } from "../../../store";
+import { emptyDoc } from "./emptyDoc";
 import { mapGeometry } from "../../../lib/textLayout";
 import { satinRails } from "../../../lib/multicolorSatin";
 import { groupMeasure, zeroAlong } from "../../optimizer/gruppo";
@@ -43,7 +43,19 @@ export interface RecipeOptions {
   tries?: number;
   /** Rounds over the letters, at most. */
   rounds?: number;
+  /** Routes computed before for a letter that has not changed (cache.ts): only spares the computing, never the answer. */
+  known?: (letter: string) => RouteMemory | undefined;
+  /** This letter alone, its neighbours as drawn: its routes computed ahead, beside other letters' (client.ts). */
+  only?: string;
+  /** With `only`: of the routes it would try, one every `of` from `at`; `all`: also the ones tried only while none is
+   *  without defects. */
+  share?: { at: number; of: number; all?: boolean };
+  /** How far it has gone: letter `done` of `of`, in a round (the first is by far the longest). */
+  onProgress?: (p: { round: number; done: number; of: number }) => void;
 }
+
+/** What is kept of a letter: the route found from one point to another; null: none without defects. */
+export type RouteMemory = Map<string, LetterRecipe | null>;
 
 export interface LetterRecipe {
   steps: RouteStep[];
@@ -101,7 +113,9 @@ class Letter {
   readonly ends: Vec2[] = [];
   readonly hand: { start: Vec2 | null; end: Vec2 | null };
   /** Where the font starts and ends it as drawn; `start` and `end` are these until a recipe is found. */
-  readonly drawn: { start: Vec2; end: Vec2; at: { sight: number; over: number }[] };
+  readonly drawn: { start: Vec2; end: Vec2 };
+  /** What it leaves in sight and over the sewing as drawn, at each size; measured only when a route is looked for. */
+  private asDrawnNet: { sight: number; over: number }[] | null = null;
   start: Vec2;
   end: Vec2;
   recipe: LetterRecipe | null = null;
@@ -115,6 +129,7 @@ class Letter {
     private sizes: number[],
     private tries: number,
     joined: { start: boolean; end: boolean },
+    private memory?: RouteMemory,
   ) {
     // as in a lettering: the measure tells a run that joins two pieces from an embroidered line by this mark (without
     // it a run left in sight counts as embroidery, and any route looks clean)
@@ -126,16 +141,19 @@ class Letter {
     const last = endsOf(this.asDrawn[this.asDrawn.length - 1])!;
     const at = (p?: FontPoint) => (p ? pointOf(this.objects.filter((o) => o.id === p.object), { piece: 0, t: p.t }) : null);
     this.hand = { start: at(letter.start) ?? (joined.start ? first[0] : null), end: at(letter.end) ?? (joined.end ? last[1] : null) };
-    const net = this.sizes.map((s) => {
-      const objects = this.asDrawn.map((o) => mapGeometry(o, ([x, y]) => [x * s, y * s], null));
-      const m = groupMeasure(this.docOf(objects), objects, this.eng);
-      return { sight: m.sight, over: m.piecesLen };
-    });
-    this.drawn = { start: first[0], end: last[1], at: net };
+    this.drawn = { start: first[0], end: last[1] };
     this.start = this.hand.start ?? first[0];
     this.end = this.hand.end ?? last[1];
     for (const o of this.objects) for (const p of endsOf(o)!) if (!this.ends.some((q) => dist(p, q) < HERE)) this.ends.push(p);
     for (const p of [first[0], last[1]]) if (!this.ends.some((q) => dist(p, q) < HERE)) this.ends.push(p);
+  }
+
+  private drawnNet() {
+    return (this.asDrawnNet ??= this.sizes.map((s) => {
+      const objects = this.asDrawn.map((o) => mapGeometry(o, ([x, y]) => [x * s, y * s], null));
+      const m = groupMeasure(this.docOf(objects), objects, this.eng);
+      return { sight: m.sight, over: m.piecesLen };
+    }));
   }
 
   private docOf(objects: DesignObject[]): StitchDocument {
@@ -145,13 +163,14 @@ class Letter {
   /** Sewn at every size without defects and never worse than drawn: the thread left along a satin, the most of them (mm at 100 %); null: a defect. */
   private clean(steps: RouteStep[]): number | null {
     let along = 0;
+    const net = this.drawnNet();
     for (const [i, s] of this.sizes.entries()) {
       const place = ([x, y]: Vec2): Vec2 => [x * s, y * s];
       const objects = s === 1 ? this.objects : this.objects.map((o) => mapGeometry(o, place, null));
       const sewn = applyRecipe(objects, steps, undefined, place);
       if (!sewn) return null;
       const m = groupMeasure(this.docOf(objects), sewn, this.eng);
-      if (!zeroAlong(m) || m.sight > this.drawn.at[i].sight + ZERO_TOL || m.piecesLen > this.drawn.at[i].over + ZERO_TOL) return null;
+      if (!zeroAlong(m) || m.sight > net[i].sight + ZERO_TOL || m.piecesLen > net[i].over + ZERO_TOL) return null;
       along = Math.max(along, m.overAlong / s);
     }
     return along;
@@ -212,6 +231,15 @@ class Letter {
     const known = this.tried.get(key);
     if (known !== undefined) return known;
     if (this.tried.size >= (this.found ? this.tries : this.tries * 3)) return null;
+    const before = this.memory?.get(key);
+    const found = before === undefined ? this.search(S, E) : before;
+    this.memory?.set(key, found);
+    this.tried.set(key, found);
+    if (found) this.found = true;
+    return found;
+  }
+
+  private search(S: Vec2, E: Vec2): LetterRecipe | null {
     let found: LetterRecipe | null = null;
     for (const from of ["whole", "drawn", "today"] as const) {
       if (from === "drawn" && (dist(S, this.drawn.start) > HERE || dist(E, this.drawn.end) > HERE)) continue;
@@ -221,21 +249,33 @@ class Letter {
       if (steps && along !== null && (!found || along < found.along - ZERO_TOL)) found = { steps, from, along };
       if (found && found.along <= ZERO_TOL) break;
     }
-    this.tried.set(key, found);
-    if (found) this.found = true;
     return found;
   }
 
-  /** The best start and end for these neighbours; true when they changed. */
-  choose(before: (p: Vec2) => number, after: (p: Vec2) => number): boolean {
+  /** Its starts and ends, the best for these neighbours first. */
+  private pairs(before: (p: Vec2) => number, after: (p: Vec2) => number) {
     const S = this.hand.start ? [this.hand.start] : this.ends;
     const E = this.hand.end ? [this.hand.end] : this.ends;
     const from = S.map(before);
     const to = E.map(after);
-    const pairs = S.flatMap((s, i) => E.map((e, j) => ({ i, j, s, e, cost: from[i] + to[j] })))
+    return S.flatMap((s, i) => E.map((e, j) => ({ i, j, s, e, cost: from[i] + to[j] })))
       // back where it started: only for a letter with nowhere else to end
       .filter((p) => S.length * E.length === 1 || dist(p.s, p.e) >= HERE)
       .sort((a, b) => a.cost - b.cost || a.i - b.i || a.j - b.j);
+  }
+
+  /** Some of the routes to look for, whatever the others give. */
+  ahead(before: (p: Vec2) => number, after: (p: Vec2) => number, { at, of, all }: { at: number; of: number; all?: boolean }): void {
+    this.pairs(before, after)
+      .slice(0, all ? this.tries * 3 : this.tries)
+      .forEach((p, i) => {
+        if (i % of === at) this.route(p.s, p.e);
+      });
+  }
+
+  /** The best start and end for these neighbours; true when they changed. */
+  choose(before: (p: Vec2) => number, after: (p: Vec2) => number): boolean {
+    const pairs = this.pairs(before, after);
     // the way to the neighbours is known at once, the way hidden under the letter only with its route: no pair whose
     // first alone is longer than the best whole can win
     let best: { r: LetterRecipe; cost: number } | null = null;
@@ -290,7 +330,7 @@ export function letterRecipes(letters: readonly FontLetter[], eng: StradaAEngine
   const kern = p.kerning ?? (() => 0);
   const joins = p.joined === undefined ? joinedSides(letters, kern) : null;
   const sidesOf = (l: FontLetter) => joins?.get(l.name) ?? { start: !!p.joined, end: !!p.joined };
-  const all = letters.filter((l) => l.objects.some((o) => endsOf(o))).map((l) => (recipeFits(l.objects) ? new Letter(l, eng, sizes, p.tries ?? TRIES, sidesOf(l)) : null));
+  const all = letters.filter((l) => l.objects.some((o) => endsOf(o))).map((l) => (recipeFits(l.objects) ? new Letter(l, eng, sizes, p.tries ?? TRIES, sidesOf(l), p.known?.(l.name)) : null));
   const work = all.filter((l): l is Letter => !!l);
   // every neighbour with its weight and how far it stands, once
   const names = work.map((l, at) => ({ name: l.letter.name, advance: l.letter.advance, at }));
@@ -301,10 +341,14 @@ export function letterRecipes(letters: readonly FontLetter[], eng: StradaAEngine
     const total = list.reduce((s, x) => s + x.w, 0);
     return (q: Vec2) => list.reduce((s, x) => { const [ex, ey] = at(work[x.n.at]); return s + x.w * way(dist(q, [ex + x.dx, ey])); }, 0) / total;
   };
-  for (let round = 0; round < (p.rounds ?? ROUNDS); round++) {
+  for (let round = 0; round < (p.only !== undefined ? 1 : (p.rounds ?? ROUNDS)); round++) {
     let changed = false;
     work.forEach((l, i) => {
-      if (l.choose(mean(beside[i].before, (n) => n.end), mean(beside[i].after, (n) => n.start))) changed = true;
+      if (p.only !== undefined && l.letter.name !== p.only) return;
+      const [before, after] = [mean(beside[i].before, (n) => n.end), mean(beside[i].after, (n) => n.start)];
+      if (p.share) l.ahead(before, after, p.share);
+      else if (l.choose(before, after)) changed = true;
+      p.onProgress?.({ round, done: i + 1, of: work.length });
     });
     if (!changed) break;
   }
