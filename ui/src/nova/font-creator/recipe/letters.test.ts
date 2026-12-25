@@ -12,7 +12,7 @@ import { freshCopies } from "../../../lib/copies";
 import { defaultStitch, transformObject, type Mat } from "../../../lib/geometry";
 import type { EmbroideryFont, EmbroideryGlyph } from "../../../lib/fonts";
 import { emptyDoc, useStore } from "../../../store";
-import { StitchEngine } from "../../../wasm/pkg/filum_wasm";
+import { optimizerEngine } from "../../optimizer/optimizerEngine";
 import { netSide } from "../../optimizer/maiPeggio";
 import { measurePlan } from "../../optimizer/planMeasure";
 import { planWith, type StradaAEngine } from "../../optimizer/stradaAEngine";
@@ -171,7 +171,7 @@ const near = (what: string, d: number | string) => check(typeof d === "number" &
   same("q.93 a letter with nothing written is not touched", withoutRecipe(docOf([...plain.map((o) => ({ ...o, text: { ...o.text!, group: "z" } })), ...one])).objects.slice(0, plain.length).map((o) => o.id), plain.map((o) => o.id));
 
   // q.94: the engine measures every word. A post alone, whose recipe turns it round: the way to and from it changes
-  const engine = new StitchEngine() as unknown as StradaAEngine;
+  const engine: StradaAEngine = optimizerEngine();
   const real = async (doc: StitchDocument) => planWith(engine, doc);
   const post = (id: string, up: boolean): Partial<EmbroideryGlyph> => ({ objects: [satin(id, 0.8, 0, 0.8, -2, 1.6)], route: [{ object: id, start: [0.8, up ? 0 : -2], end: [0.8, up ? -2 : 0] }], width: 1.6 });
   const four: Letters = {
