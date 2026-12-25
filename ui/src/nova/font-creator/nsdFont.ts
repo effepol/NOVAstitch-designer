@@ -148,7 +148,8 @@ export async function fontFile(f: FontProject, id: string, rev: number, steps: R
   return { name: `${folderName(name)}.nsd`, bytes: bytesOf(doc) };
 }
 
-export const bytesOf = (doc: unknown) => new TextEncoder().encode(`${tidyStringify(doc, 1)}\n`);
+/** On one line: a font has so many points that the indents would be two thirds of the file. */
+export const bytesOf = (doc: unknown) => new TextEncoder().encode(`${tidyStringify(doc)}\n`);
 
 // ---------------------------------------------------------------------------
 // Reading
