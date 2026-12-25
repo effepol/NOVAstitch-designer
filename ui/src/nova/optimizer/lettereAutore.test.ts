@@ -11,7 +11,7 @@ import { layoutText } from "../../lib/textLayout";
 import { wireAppEngine } from "../font-creator/fontkit";
 import { letteringPass } from "../font-creator/lettering";
 import { authorLettersOf } from "./lettereAutoreFont";
-import { lettersToTry, withAuthorLetter, type AuthorLetters } from "./lettereAutore";
+import { lettersToTry, withAuthorLetter, withoutFontEnds, type AuthorLetters } from "./lettereAutore";
 import { optimizerEngine } from "./optimizerEngine";
 import { stradaAAnswer } from "./stradaAEngine";
 
@@ -47,6 +47,20 @@ const ids = (d: StitchDocument) => d.objects.map((o) => o.id).join(" ");
   none([{ ...A, thread: "t2" }, B], "two threads");
   check(lettersToTry(docOf([A, B]), undefined).length === 0, "aut.2 no letters given: none");
 }
+// aut.6 rev 2613: the starts and ends the font gives a letter's columns are free for the route; the user's stay, and a
+// locked object's, a line's, an object's that is no letter
+{
+  const col = (more: object = {}): DesignObject => ({ ...line("s", 0, [[0, 0], [0, 10]]), stitch: { type: "satin" }, start: [0, 0], end: [0, 10], ...more }) as unknown as DesignObject;
+  const font: AuthorLetters = new Map([["g", new Map([[0, [col()]]])]]);
+  const ends = (o: DesignObject, by: AuthorLetters | undefined = font) => { const { start, end } = withoutFontEnds(docOf([o]), by).objects[0]; return JSON.stringify([start ?? null, end ?? null]); };
+  check(ends(col()) === "[null,null]", "aut.6 the font's start and end: free");
+  check(ends(col({ start: [0, 2] })) === "[[0,2],null]", "aut.6 the start the user moved stays, the font's end is free");
+  check(ends(col({ locked: true })) === "[[0,0],[0,10]]", "aut.6 a locked object keeps them");
+  check(ends(col({ stitch: { type: "running", length: 2.5 } })) === "[[0,0],[0,10]]", "aut.6 a line keeps them");
+  check(ends(col({ text: undefined })) === "[[0,0],[0,10]]", "aut.6 not a letter: keeps them");
+  const d = docOf([col()]);
+  check(withoutFontEnds(d, undefined) === d, "aut.6 no letters given: the same design");
+}
 (async () => {
   await wireAppEngine();
   // a word of a font with no recipes, as a design saved before module 0's author letters has it
@@ -70,6 +84,22 @@ const ids = (d: StitchDocument) => d.objects.map((o) => o.id).join(" ");
   {
     const bad: AuthorLetters = new Map([["g", new Map([...read.get("g")!].map(([n, o]) => [n, [...o].reverse().map((x) => ({ ...x, link: undefined, trimAfter: true }))]))]]);
     check(JSON.stringify(stradaAAnswer(eng, { doc: d, authors: bad }).doc.objects) === JSON.stringify(plain.doc.objects), "aut.4 the letters worse: the design as without them");
+  }
+  // aut.7 like three «r» in a row, each from the tip of its arm to the foot of its stem, as the font says: held to that, the
+  // route shows more thread between them
+  {
+    const satin = (id: string, letter: number, [a, b]: Vec2[], more: object): DesignObject => {
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]), n: Vec2 = [(b[1] - a[1]) / l, (a[0] - b[0]) / l];
+      return { ...line(id, letter, []), link: undefined, stitch: { type: "satin", spacing: 0.4, centerWalk: true, centerWalkRepeats: 2, underlayStitchLength: 2.5 }, ...more,
+        paths: [-1, 1].map((k) => ({ closed: false, nodes: [a, b].map((p) => ({ p: [p[0] + k * n[0], p[1] + k * n[1]] })) })) } as unknown as DesignObject;
+    };
+    const r = (i: number): DesignObject[] => {
+      const x = 9 * i;
+      return [satin(`arm${i}`, i, [[x + 6, -11], [x, -8]], { start: [x + 6, -11] }), satin(`stem${i}`, i, [[x, -12], [x, 0]], { end: [x, 0] })];
+    };
+    const all = [0, 1, 2].map(r), word = docOf(all.flat()), font: AuthorLetters = new Map([["g", new Map(all.map((o, i) => [i, o]))]]);
+    const [held, free] = [undefined, font].map((x) => stradaAAnswer(eng, { doc: word, authors: x }).report.after);
+    check(free.trims <= held.trims && free.sight < held.sight - 1, `aut.7 the font's ends free: ${held.trims} trims and ${held.sight} mm in sight → ${free.trims} and ${free.sight}`);
   }
   done("lettereAutore");
 })().catch((e) => {

@@ -3,7 +3,7 @@
 // on the main thread, where the fonts are (lettereAutoreFont.ts); this file goes into the worker: no store here. The choice is made with the engine at hand
 // (stradaAEngine.ts): letter by letter, on the best design so far, kept when the whole design is better.
 
-import type { DesignObject, StitchDocument } from "../../types";
+import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { isPassage } from "./doc";
 
 /** The author's letters of a design: by group, then by number (text.letter). */
@@ -36,4 +36,28 @@ export function withAuthorLetter(doc: StitchDocument, { group, letter, objs }: {
   const before = doc.objects.slice(0, at);
   if (alone) while (before.length && isPassage(before[before.length - 1])) before.pop();
   return { ...doc, objects: [...before, ...objs, ...doc.objects.slice(at).filter((o) => !mine(o))] };
+}
+
+const same = (a?: Vec2, b?: Vec2) => !!a && !!b && Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.01; // mm
+
+/**
+ * Rev 2613: the design as the route reads it, the satin columns of the letterings without the starts and ends their font
+ * gives them. They say how the letter is sewn by itself, not what the user asked: held, the route could not go through the
+ * letter, and «Ottimizza disegno» would depend on how the letter was sewn before. A start or end the user set (another
+ * point than the font's), a locked object, a line's: kept. No letters given: the same doc.
+ */
+export function withoutFontEnds(doc: StitchDocument, authors: AuthorLetters | undefined): StitchDocument {
+  const given = new Map([...(authors?.values() ?? [])].flatMap((g) => [...g.values()].flat()).map((o) => [o.id, o]));
+  let any = false;
+  const objects = doc.objects.map((o) => {
+    const by = o.text && !o.locked && o.stitch.type === "satin" ? given.get(o.id) : undefined;
+    const s = same(o.start, by?.start), e = same(o.end, by?.end);
+    if (!s && !e) return o;
+    any = true;
+    const out = { ...o };
+    if (s) delete out.start;
+    if (e) delete out.end;
+    return out;
+  });
+  return any ? { ...doc, objects } : doc;
 }

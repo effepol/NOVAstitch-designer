@@ -9,7 +9,7 @@ import { buried, buriedByColour, measurePlan, unsewn } from "./planMeasure";
 import { netSide, neverWorse, type NetSide, type NetVerdict } from "./maiPeggio";
 import { contradiction, inOrder } from "./vincoli";
 import { drawnLines, machineOf, noLetterPiece, overMaxOf } from "./doc";
-import { lettersToTry, withAuthorLetter, type AuthorLetters } from "./lettereAutore";
+import { lettersToTry, withAuthorLetter, withoutFontEnds, type AuthorLetters } from "./lettereAutore";
 import { withRecordA } from "./deoptimize";
 import { techReportOf } from "./techReportOf";
 import { fromRecipe, withGroupRecords } from "./ricetta";
@@ -99,7 +99,7 @@ export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; p
     if (no) throw new Error(no.message);
     const kept = inOrder(drawn.objects), moved = kept !== drawn.objects;
     const src = moved ? { ...drawn, objects: kept } : drawn;
-    const t = Date.now(), a0 = optimizeDesignAWith(eng, src, params);
+    const t = Date.now(), a0 = optimizeDesignAWith(eng, withoutFontEnds(src, data.authors), params);
     routeMs += Date.now() - t;
     // a held lettering comes out as it was, its recipe's marks too
     const was = held.size ? new Map(data.doc.objects.filter((o) => held.has(o.text?.group ?? "")).map((o) => [o.id, o])) : null;
