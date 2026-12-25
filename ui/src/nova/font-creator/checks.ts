@@ -24,6 +24,7 @@ import { CHARS, GROUPS } from "./charset";
 import { guideText, guideValue } from "./guides";
 import { glyphOf, type FontProject } from "./model";
 import { r3 } from "./glyphs";
+import { handEnds } from "./recipe/hand";
 
 export const SATIN_MIN = 1.0;
 export const SATIN_MAX = 7.0;
@@ -35,7 +36,7 @@ const EPS = 0.005;
 export interface FontIssue {
   /** "<kind>:<char>[:<object id>]" */
   id: string;
-  kind: "small" | "narrow" | "wide" | "underlay" | "foam" | "lockTip" | "duplicate" | "empty";
+  kind: "small" | "narrow" | "wide" | "underlay" | "foam" | "lockTip" | "duplicate" | "empty" | "handStart" | "handEnd" | "cut";
   ch: string | null;
   objId: string | null;
   /** Where it is, in the glyph's coordinates (mm, baseline at 0). */
@@ -284,6 +285,25 @@ export function glyphIssues(f: FontProject, ch: string, objects = glyphOf(f, ch)
   const e = last ? endWidth(last) : null;
   if (last && e && e.w < guideValue(f.guides, "stemMin") - EPS)
     out.push({ id: `lockTip:${ch}:${last.id}`, kind: "lockTip", ch, objId: last.id, at: e.at, text: t("k.check.lockTip", { ch }) });
+  return out;
+}
+
+// NOVAstitch (module q, data, Architect): the warnings of the letters' recipes (B55, B61). Not in the lists yet: they
+// go there with the saves that write the recipes.
+/**
+ * A letter with no recipe, and why: a start or an end by hand on a run between two pieces; `cut`: the columns that
+ * would have to be cut (recipe/cut.ts, computed with the recipes).
+ */
+export function recipeIssues(f: FontProject, ch: string, cut: readonly string[] = []): FontIssue[] {
+  const g = glyphOf(f, ch);
+  const out: FontIssue[] = handEnds(g).lost.map(({ side, object, at }) => {
+    const kind = side === "start" ? "handStart" : "handEnd";
+    return { id: `${kind}:${ch}:${object}`, kind, ch, objId: object, at, text: t(`k.check.${kind}`, { ch }) };
+  });
+  for (const id of cut) {
+    const o = g.objects.find((x) => x.id === id);
+    if (o) out.push({ id: `cut:${ch}:${id}`, kind: "cut", ch, objId: id, at: columnWidth(o)?.at ?? null, text: cut.length > 1 ? t("k.check.cutMore", { ch, n: cut.length }) : t("k.check.cut", { ch }) });
+  }
   return out;
 }
 
