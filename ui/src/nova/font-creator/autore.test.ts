@@ -8,7 +8,7 @@
 // la.5 a design opened: its objects as saved, and its letterings laid out for their letters alone measure nothing.
 // la.7 the plans a lettering asks of the program's engine at once are all answered, and the canvas's too.
 // la.8 a font with recipes, a lettering of many words: every letter keeps its recipe with the program's own engine (it lost
-//      them all from four words on: the plans asked at once took each other's place).
+//      them all from three words on: the plans asked at once took each other's place).
 // la.9 authorsLetters: from a lettering sewn as before, also moved, the letters as laid out, piece by piece, with the
 //      design's ids and settings; a letter with a piece reshaped is left out.
 // la.10 a design saved with the letters of before: its lettering changed (size) is made as a new one, none of the old
@@ -88,7 +88,7 @@ const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSp
     const route = [{ object: "l", start: [0.8, 0], end: [0.8, -10] }, { object: "b", start: [0.8, -5], end: [6.8, -5], via: [[0.8, -10], [0.8, -5]] }, { object: "r", start: [6.8, -10], end: [6.8, 0], via: [[6.8, -5], [6.8, -10]] }];
     const names = new Set(["H"]);
     const f = { kind: "embroidery", key: "emb:q", name: "Q", size: 10, minScale: 0.5, maxScale: 2, leading: 18, space: 4, advDefault: 9, adv: {}, kerning: {}, letterCase: "", defaultGlyph: "", direction: "ltr", colors: ["#000000"], names, variant: "ltr", variants: ["ltr"], reversible: true, autoSatin: false, namesOf: () => names, glyph: async (n: string) => (n === "H" ? { name: n, objects: H(), colors: [0, 0, 0], width: 7.6, minX: 0, route } : null) } as unknown as Parameters<typeof layoutText>[1];
-    for (const content of ["HH", "HH HH", "HH HH HH HH"]) {
+    for (const content of ["HH", "HH HH", "HH HH HH", "HH HH HH HH"]) {
       const s = { group: "g", content, font: "emb:q", size: 10, letterSpacing: 0, lineSpacing: 1, align: "left", arc: 0, rotation: 0, anchor: [3, 7], style: "fill", borderWidth: 1, fillAngle: 45, thread: "t1", borderThread: "t1" } as unknown as TextSpec;
       const n: number[] = [];
       for (const p of [async (d: StitchDocument) => planOf(d), undefined]) { const letters = new Map<number, LetterPlace>(); const laid = await layoutText(s, f, letters); forgetMeasures(); const o = await measuredPass(s, laid, { letters }, p); n.push(new Set(o.filter((x) => x.nova?.letterPiece).map((x) => x.text!.letter)).size); }
