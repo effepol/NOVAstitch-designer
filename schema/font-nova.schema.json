@@ -81,6 +81,12 @@
           "type": "array",
           "items": { "type": "string", "minLength": 1 },
           "uniqueItems": true
+        },
+        "free": {
+          "description": "The start or the end the program may choose, though a point is set on the piece. Missing: a point set stays.",
+          "type": "array",
+          "items": { "enum": ["start", "end"] },
+          "uniqueItems": true
         }
       }
     }
