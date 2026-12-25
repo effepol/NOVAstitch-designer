@@ -130,6 +130,11 @@
   "m.split.failed": "«Dividi e dirigi» non è riuscito: {reason}. La forma è com'era.",
   "m.split.notInFile": "«Dividi e dirigi» non ha ancora finito su «{name}»: nel file la forma è intera, non divisa.",
   "m.split.workerStopped": "il calcolo si è fermato",
+  "m.split.edit.working": "Rifaccio il gruppo…",
+  "m.split.edit.stillWorking": "Sto ancora rifacendo questo gruppo: aspetta che finisca.",
+  "m.split.edit.changed": "Il gruppo è cambiato mentre lo rifacevo: non ho applicato niente. Le sue linee sono tornate com'erano.",
+  "m.split.edit.failed": "La modifica delle linee non è riuscita: {reason}. Il gruppo e le sue linee sono com'erano.",
+  "m.split.edit.notInFile": "Le linee nuove di «{name}» non sono ancora applicate: nel file il gruppo è com'era.",
   "m.split.tooShort.direction": "Direzione troppo corta: non è fatta",
   "m.split.tooShort.cut": "Taglio troppo corto: non è fatto"
 }

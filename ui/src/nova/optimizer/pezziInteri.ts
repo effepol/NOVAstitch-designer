@@ -18,6 +18,8 @@ import { measurePlan } from "./planMeasure";
 import { netSide, neverWorse, type NetSide } from "./maiPeggio";
 import { machineOf, overMaxOf } from "./doc";
 import { planWith, type StradaAEngine } from "./stradaAEngine";
+import { groupMeasure, judged, zeroAlong, type GroupMeasure } from "./gruppo";
+import type { AlongRule } from "./nelVerso";
 
 export interface WholePiecesParams {
   /** Where the route must begin (the nearest end of a piece). */
@@ -37,6 +39,9 @@ export interface WholePiecesParams {
   /** Objects sewn before the pieces (m: the contour underlay), in front of every candidate on the real plan: they cover
    *  and change what lies over the sewing. Not in the answer. */
   fixed?: DesignObject[];
+  /** A link over a column already sewn is allowed where it runs along it, as groupRoute does (ALONG, nelVerso.ts); in
+   *  the measure as `overAlong`. Tried only when no route has nothing over the sewing. Absent: never over the sewing. */
+  along?: AlongRule;
 }
 
 export interface WholePiecesResult {
@@ -78,7 +83,9 @@ export function groupObjects(doc: StitchDocument, order: WholePiecesResult["orde
   const byId = new Map(doc.objects.map((o) => [o.id, o]));
   const out: DesignObject[] = [];
   const long = (l?: Vec2[]) => !!l && l.length >= 2 && l.some((q, i) => i > 0 && d2(l[i - 1], q) > 1e-9);
-  const run = (k: number, l: Vec2[]): DesignObject => ({ ...byId.get(order[Math.min(k, order.length - 1)].id)!, id: `link-${k}`, name: `link ${k}`, stitch: { type: "running", ...defaultRunning() } as DesignObject["stitch"], paths: [{ closed: false, nodes: l.map((p) => ({ p })) }], start: undefined, end: undefined, span: undefined, visitOf: undefined, trimAfter: false, stopAfter: false, ties: "none", lock: undefined, link: "join" });
+  // the id as a passage's (-rpN): the metro reads it as thread, not as embroidery, whatever the pieces are (a link left
+  // bare between pieces with no `text` nor `group` counted as nothing in sight)
+  const run = (k: number, l: Vec2[]): DesignObject => ({ ...byId.get(order[Math.min(k, order.length - 1)].id)!, id: `link-${k}-rp${k}`, name: `link ${k}`, stitch: { type: "running", ...defaultRunning() } as DesignObject["stitch"], paths: [{ closed: false, nodes: l.map((p) => ({ p })) }], start: undefined, end: undefined, span: undefined, visitOf: undefined, trimAfter: false, stopAfter: false, ties: "none", lock: undefined, link: "join" });
   order.forEach(({ id, reverse }, k) => {
     if (long(links[k])) out.push(run(k, links[k]));
     const o = byId.get(id)!, [a, b] = endsOf(o);
@@ -94,30 +101,35 @@ export function groupObjects(doc: StitchDocument, order: WholePiecesResult["orde
 export function wholePieces(doc: StitchDocument, ids: readonly string[], eng: StradaAEngine, p: WholePiecesParams = {}): WholePiecesResult | null {
   const group = ids.map((id) => doc.objects.find((o) => o.id === id)).filter((o): o is DesignObject => !!o);
   if (!group.length || group.length !== ids.length || group.some((o) => !isColumn(o) && !isOpenLine(o))) return null;
+  // a route with nothing over the sewing first: `along` only where there is none
+  if (p.along) { const strict = wholePieces(doc, ids, eng, { ...p, along: undefined }); if (strict) return strict; }
   const columns = group.filter(isColumn), lines = group.filter((o) => !isColumn(o));
   const r = stradaA(columns, {
     whole: true, start: p.start, end: p.end, lines: lines.map(asLine),
     rounds: p.rounds ?? ROUNDS_BASE, tries: p.tries ?? TRIES_BASE, candidates: p.candidates ?? CANDIDATES_BASE,
-    over: overMaxOf(doc), sewThrough: machineOf(doc).sewThrough,
+    over: overMaxOf(doc), sewThrough: machineOf(doc).sewThrough, ...(p.along ? { along: p.along } : {}),
   });
   if (!r) return null;
   const limits = { overMax: overMaxOf(doc), sewThrough: machineOf(doc).sewThrough };
-  const measureOf = (objs: DesignObject[]) => netSide(measurePlan(objs, planWith(eng, { ...doc, objects: objs }), limits));
+  const measureOf = (objs: DesignObject[]): NetSide => p.along ? groupMeasure(doc, objs, eng, { along: p.along }) : netSide(measurePlan(objs, planWith(eng, { ...doc, objects: objs }), limits));
   // the group as drawn, measured only when a candidate keeps to the rule of zero (the metro is slow on a group whose
   // pieces the engine joins with long stretches in sight: 2.9 s on a tribal of 19 pieces)
   let before: NetSide | null = null;
   const fixed = p.fixed ?? [];
   const beforeOf = () => (before ??= measureOf(p.before ?? [...fixed, ...doc.objects.filter((o) => ids.includes(o.id))]));
+  // the measures are groupMeasure's with `along`: its own rule of zero and its own numbers for the net
+  const kept = (n: NetSide) => (p.along ? zeroAlong(n as GroupMeasure) : zeroOk(n));
+  const net = (n: NetSide) => (p.along ? judged(n as GroupMeasure) : n);
   let best: WholePiecesResult | null = null;
   for (const c of r.candidates) {
     // the model's own word first: a move it found in sight or over the sewing beyond the limit, or a trim, can never
     // keep to the rule of zero (and the metro is slow on long stretches in sight): no real plan for it
-    if (c.moves.some((m) => m.kind === "sight" || m.kind === "overNo" || m.kind === "trim")) continue;
+    if (c.moves.some((m) => m.kind === "sight" || (m.kind === "overNo" && !p.along) || m.kind === "trim")) continue;
     const read = readRoute(c.route.route, group, p.start);
     if (!read) continue;
     const measure = measureOf([...fixed, ...groupObjects(doc, read.order, read.links)]);
     // the rule of zero, hard; then never worse than the group as drawn (equal is fine: the order is m's to take)
-    if (!zeroOk(measure) || neverWorse(beforeOf(), measure).why === "worse") continue;
+    if (!kept(measure) || neverWorse(net(beforeOf()), net(measure)).why === "worse") continue;
     if (!best || neverWorse(best.measure, measure).keep === "after") best = { ...read, measure, before: beforeOf() };
   }
   return best;

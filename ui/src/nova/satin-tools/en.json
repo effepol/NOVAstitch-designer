@@ -130,6 +130,11 @@
   "m.split.failed": "«Split and direct» failed: {reason}. The shape is as it was.",
   "m.split.notInFile": "«Split and direct» has not finished on «{name}» yet: in the file the shape is whole, not split.",
   "m.split.workerStopped": "the work stopped",
+  "m.split.edit.working": "Remaking the group…",
+  "m.split.edit.stillWorking": "Still remaking this group: wait for it to finish.",
+  "m.split.edit.changed": "The group changed while I was remaking it: nothing applied. Its lines are back as they were.",
+  "m.split.edit.failed": "Changing the lines failed: {reason}. The group and its lines are as they were.",
+  "m.split.edit.notInFile": "The new lines of «{name}» are not applied yet: in the file the group is as it was.",
   "m.split.tooShort.direction": "Direction too short: not made",
   "m.split.tooShort.cut": "Cut too short: not made"
 }
