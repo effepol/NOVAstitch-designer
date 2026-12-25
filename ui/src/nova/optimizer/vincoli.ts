@@ -76,6 +76,9 @@ export interface Contradiction {
   /** The two objects (ids) whose rules cannot both hold. */
   a: string;
   b: string;
+  /** Their names. */
+  nameA: string;
+  nameB: string;
   /** The warning, in Italian, with the two names. */
   message: string;
 }
@@ -119,8 +122,27 @@ export function contradiction(objects: Obj[]): Contradiction | null {
   return {
     a,
     b,
+    nameA: name(a),
+    nameB: name(b),
     message: `Ordine impossibile: «${name(a)}» deve essere cucito prima di «${name(b)}», ma un altro vincolo lo vuole dopo. Il disegno non è stato ottimizzato.`,
   };
+}
+
+/** The objects in an order that keeps every rule, changed as little as they need (`repair`); the same list when none is
+ *  broken. Hidden objects are not sewn: they count for no rule and stay after the object they were after. */
+export function inOrder<T extends Obj & { visible?: boolean }>(objects: T[]): T[] {
+  const sewn = objects.filter((o) => o.visible !== false);
+  if (!broken(sewn).length) return objects;
+  const order = repair(sewn, [...new Set(sewn.map(unitOf))]);
+  if (!order) return objects;
+  const at = new Map<string, T[]>(order.map((u) => [u, []]));
+  const head: T[] = [];
+  let last = head;
+  for (const o of objects) {
+    if (o.visible !== false) last = at.get(unitOf(o))!;
+    last.push(o);
+  }
+  return [...head, ...order.flatMap((u) => at.get(u)!)];
 }
 
 /** The rules a sewing order breaks: «a before b» with some of b's stitches before the end of a. */
