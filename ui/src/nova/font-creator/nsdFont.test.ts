@@ -189,7 +189,7 @@ const ofLetter = (objs: DesignObject[], n: number) => objs.filter((o) => o.text?
   check([...before].every(([k, v]) => mine.files.get(k) === v) && mine.files.size === before.size + 1 && [...mine.files.keys()].every((k) => !k.includes("tmp")), "q.134 …its folder is not touched");
   same("q.134 opened again: it is the same, though its name here is another", (await beside(mine, readFontFile(file.bytes))).kind, "same");
   same("q.134 its next version, in its place: still not two fonts with one name", [await put(mine, v5, "replace"), (await installedFonts(mine)).map((x) => `${x.file} ${x.font.font.name} ${x.font.font.rev}`)], [["version", "Prova (2)"], ["Prova (2).nsd Prova (2) 5"]]);
-  mine.files.set("FONT/rotto.nsd, enc.encode('{"content": "font"'));
+  mine.files.set("FONT/rotto.nsd", enc.encode('{"content": "font"'));
   forgetFontFiles();
   same("q.134 a damaged file in FONT is not offered, the others are", (await installedFonts(mine)).map((x) => x.file), ["Prova (2).nsd"]);
 
