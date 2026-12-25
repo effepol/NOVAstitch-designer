@@ -12,6 +12,9 @@ import { defaultGuides, GUIDE_IDS, FIXED_GUIDES, type GuideId, type GuideState }
 export type GlyphStatus = "todo" | "doing" | "done";
 export const GLYPH_STATUSES: readonly GlyphStatus[] = ["todo", "doing", "done"];
 
+export type LetterSide = "start" | "end";
+export const LETTER_SIDES: readonly LetterSide[] = ["start", "end"];
+
 export interface GlyphEntry {
   status: GlyphStatus;
   /** The glyph's digitizing: what ltr.svg holds (mm, baseline at y = 0, y down). */
@@ -22,6 +25,11 @@ export interface GlyphEntry {
   margins: { left: number; right: number } | null;
   /** Parameters retouched by hand on this glyph: «Applica a tutte» leaves them. */
   edited: string[];
+  /**
+   * The letter's start or end the program may choose, though a point is set on its piece. Without it a point set is
+   * the digitizer's and stays: in a font already saved, one put by hand and one computed look the same.
+   */
+  free?: LetterSide[];
   /** The right-to-left version (rtl.svg), when the font has one; empty: none. */
   rtlObjects: DesignObject[];
 }
@@ -113,12 +121,13 @@ export function novaBlock(f: FontProject): Record<string, unknown> {
   const glyphs: Record<string, unknown> = {};
   for (const ch of ordered(Object.keys(f.glyphs))) {
     const g = f.glyphs[ch];
-    if (g.status === "todo" && !g.reference.length && !g.margins && !g.edited.length) continue;
+    if (g.status === "todo" && !g.reference.length && !g.margins && !g.edited.length && !g.free?.length) continue;
     glyphs[ch] = {
       status: g.status,
       ...(g.reference.length ? { reference: [...g.reference] } : {}),
       ...(g.margins ? { margins: { left: g.margins.left, right: g.margins.right } } : {}),
       ...(g.edited.length ? { edited: [...g.edited].sort() } : {}),
+      ...(g.free?.length ? { free: LETTER_SIDES.filter((x) => g.free!.includes(x)) } : {}),
     };
   }
   const manual: Record<string, number> = {};
@@ -160,6 +169,8 @@ export function readNovaBlock(raw: unknown, base: FontProject = newFont()): Font
       if (GLYPH_STATUSES.includes(v.status as GlyphStatus)) g.status = v.status as GlyphStatus;
       g.reference = strings(v.reference);
       g.edited = strings(v.edited);
+      const free = LETTER_SIDES.filter((x) => strings(v.free).includes(x));
+      if (free.length) g.free = free;
       const m = isObj(v.margins) ? v.margins : null;
       g.margins = m && num(m.left) !== null && num(m.right) !== null ? { left: num(m.left)!, right: num(m.right)! } : null;
       glyphs[ch] = g;
