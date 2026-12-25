@@ -204,6 +204,30 @@ function polylinesMeet(a: Vec2[], b: Vec2[]): boolean {
 }
 
 /**
+ * NOVAstitch (module 0, B136), as the engine's rails_beside_a_short_rung (stitches/satin.rs): of three paths, two
+ * meet each other and the third meets none: rails do not meet, so the third is a rail, and the rung is the one of
+ * the two that ends nearest to it. Any other case: null.
+ */
+export function railsBesideAShortRung(flat: Vec2[][], counts: number[]): [number, number] | null {
+  const lone = counts.indexOf(0);
+  if (flat.length !== 3 || lone < 0 || counts[0] + counts[1] + counts[2] !== 2) return null;
+  const toLone = (p: Vec2) =>
+    Math.min(
+      ...flat[lone].slice(1).map((b, k) => {
+        const a = flat[lone][k];
+        const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+        const l2 = dx * dx + dy * dy;
+        const t = l2 < 1e-18 ? 0 : Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2));
+        return dist(p, [a[0] + t * dx, a[1] + t * dy]);
+      }),
+    );
+  const gap = (i: number) => Math.min(toLone(flat[i][0]), toLone(flat[i][flat[i].length - 1]));
+  const [a, b] = [0, 1, 2].filter((i) => i !== lone);
+  const rail = gap(a) < gap(b) ? b : a;
+  return [Math.min(lone, rail), Math.max(lone, rail)];
+}
+
+/**
  * Which two sub-paths of a satin are its rails (indices into `paths`, in
  * path order), as the engine picks them (stitches/satin.rs rail_indices,
  * Ink/Stitch SatinColumn.rail_indices): a rung crosses exactly two other
@@ -219,6 +243,9 @@ export function satinRailIndices(paths: SubPath[]): [number, number] | null {
   const len = flat.map((f) => f.slice(1).reduce((l, p, k) => l + dist(p, f[k]), 0));
   const n = flat.length;
   const counts = flat.map((f, i) => flat.filter((g, j) => j !== i && polylinesMeet(f, g)).length);
+  // NOVAstitch (module 0, B136): a rung may stop a rounding short of a rail
+  const beside = railsBesideAShortRung(flat, counts);
+  if (beside) return [idx[beside[0]], idx[beside[1]]];
   const minLen = (0.1 * 25.4) / 96;
   const possible = counts.map((_, i) => i).filter((i) => len[i] > minLen && (n === 3 ? counts[i] === 1 : counts[i] > 2));
   if (possible.length === 2) return [idx[possible[0]], idx[possible[1]]];
