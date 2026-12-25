@@ -47,6 +47,8 @@ export interface RecipeOptions {
   known?: (letter: string) => RouteMemory | undefined;
   /** This letter alone, its neighbours as drawn: its routes computed ahead, beside other letters' (client.ts). */
   only?: string;
+  /** With `only`: of the routes it would try finding none, just these, one every `of` from `at`. */
+  share?: { at: number; of: number };
   /** How far it has gone: letter `done` of `of`, in a round (the first is by far the longest). */
   onProgress?: (p: { round: number; done: number; of: number }) => void;
 }
@@ -249,16 +251,30 @@ class Letter {
     return found;
   }
 
-  /** The best start and end for these neighbours; true when they changed. */
-  choose(before: (p: Vec2) => number, after: (p: Vec2) => number): boolean {
+  /** Its starts and ends, the best for these neighbours first. */
+  private pairs(before: (p: Vec2) => number, after: (p: Vec2) => number) {
     const S = this.hand.start ? [this.hand.start] : this.ends;
     const E = this.hand.end ? [this.hand.end] : this.ends;
     const from = S.map(before);
     const to = E.map(after);
-    const pairs = S.flatMap((s, i) => E.map((e, j) => ({ i, j, s, e, cost: from[i] + to[j] })))
+    return S.flatMap((s, i) => E.map((e, j) => ({ i, j, s, e, cost: from[i] + to[j] })))
       // back where it started: only for a letter with nowhere else to end
       .filter((p) => S.length * E.length === 1 || dist(p.s, p.e) >= HERE)
       .sort((a, b) => a.cost - b.cost || a.i - b.i || a.j - b.j);
+  }
+
+  /** Some of the routes that are looked for when none is without defects. */
+  ahead(before: (p: Vec2) => number, after: (p: Vec2) => number, { at, of }: { at: number; of: number }): void {
+    this.pairs(before, after)
+      .slice(0, this.tries * 3)
+      .forEach((p, i) => {
+        if (i % of === at) this.route(p.s, p.e);
+      });
+  }
+
+  /** The best start and end for these neighbours; true when they changed. */
+  choose(before: (p: Vec2) => number, after: (p: Vec2) => number): boolean {
+    const pairs = this.pairs(before, after);
     // the way to the neighbours is known at once, the way hidden under the letter only with its route: no pair whose
     // first alone is longer than the best whole can win
     let best: { r: LetterRecipe; cost: number } | null = null;
@@ -328,7 +344,9 @@ export function letterRecipes(letters: readonly FontLetter[], eng: StradaAEngine
     let changed = false;
     work.forEach((l, i) => {
       if (p.only !== undefined && l.letter.name !== p.only) return;
-      if (l.choose(mean(beside[i].before, (n) => n.end), mean(beside[i].after, (n) => n.start))) changed = true;
+      const [before, after] = [mean(beside[i].before, (n) => n.end), mean(beside[i].after, (n) => n.start)];
+      if (p.share) l.ahead(before, after, p.share);
+      else if (l.choose(before, after)) changed = true;
       p.onProgress?.({ round, done: i + 1, of: work.length });
     });
     if (!changed) break;

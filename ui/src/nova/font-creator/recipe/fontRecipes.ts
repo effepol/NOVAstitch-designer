@@ -76,13 +76,27 @@ export async function lettersToPrepare(input: RecipeInput, before: Kept): Promis
   return out.sort((a, b) => b.n - a.n).map((x) => x.name);
 }
 
-/** A letter's routes computed ahead, as something kept from the time before: letters can be computed side by side, and
- *  fontRecipes then gives the same recipes, with little left to compute. */
-export async function prepareLetter(input: RecipeInput, name: string, eng: StradaAEngine): Promise<Kept> {
+/** A part of a letter's work: a first look; some of the routes to try when that found none; all that is left. */
+export type Part = "first" | "rest" | { at: number; of: number };
+export type Routes = Kept[string]["routes"];
+/** Routes looked for in the first look, when none is found, are three times these (recipes.ts). */
+const FIRST = 1;
+
+/**
+ * A letter's routes computed ahead, as something kept from the time before: letters, and the routes of a slow letter, can
+ * be computed side by side, and fontRecipes then gives the same recipes with little left to compute. `known`: the routes
+ * other parts found. `found`: there is a recipe already.
+ */
+export async function prepareLetter(input: RecipeInput, name: string, eng: StradaAEngine, part: Part = "rest", known: Routes = []): Promise<{ entry: Kept[string]; found: boolean }> {
   const l = input.letters.find((x) => x.name === name)!;
-  const routes = new Map<string, LetterRecipe | null>();
-  const found = letterRecipes(input.letters, eng, { ...optionsOf(input), only: name, known: (n) => (n === name ? routes : undefined) });
-  return { [name]: { key: await keyOf(l, input), routes: [...routes], ...(found.has(name) ? {} : without(l, input, eng)) } };
+  const routes = new Map(known);
+  const found = letterRecipes(input.letters, eng, {
+    ...optionsOf(input),
+    only: name,
+    known: (n) => (n === name ? routes : undefined),
+    ...(part === "first" ? { tries: FIRST } : part === "rest" ? {} : { share: part }),
+  }).has(name);
+  return { entry: { key: await keyOf(l, input), routes: [...routes], ...(part !== "rest" || found ? {} : without(l, input, eng)) }, found };
 }
 
 /** The recipes and what to keep for the next time. `onProgress`: 0 to 1. */

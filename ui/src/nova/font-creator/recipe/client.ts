@@ -1,8 +1,8 @@
-// Module q (B55, PR 5): the recipes of a font in their workers: the letters computed ahead side by side, then the whole
-// font in one of them, that finds nearly everything ready. How many workers, and which ends first, changes the time and
+// Module q (B55, PR 5): the recipes of a font in their workers: the letters computed ahead side by side, and the
+// routes of a letter too when the first ones have defects, that may take minutes each; then the whole font in one of them, that finds nearly everything ready. How many workers, and which ends first, changes the time and
 // never the recipes. Stop ends them at once. The tests give their own.
 
-import { lettersToPrepare, type fontRecipes, type Kept, type RecipeInput } from "./fontRecipes";
+import { lettersToPrepare, type fontRecipes, type Kept, type Part, type RecipeInput, type Routes } from "./fontRecipes";
 import type { Answer, Ask } from "./recipe.worker";
 
 type Result = Awaited<ReturnType<typeof fontRecipes>>;
@@ -12,6 +12,10 @@ export type RecipeRunner = (input: RecipeInput, kept: Kept, signal: AbortSignal,
 const MOST = 6;
 /** How much of the bar the letters computed ahead take. */
 const AHEAD = 0.9;
+/** The routes of a letter that finds none at once are shared out in this many parts. */
+const PARTS = 6;
+/** How much of a letter each part of its work counts in the bar. */
+const SHARE = { first: 0.2, routes: 0.6, rest: 0.2 };
 
 type Port = Pick<Worker, "postMessage" | "terminate"> & { onmessage: ((e: MessageEvent<Answer>) => void) | null; onerror: ((e: ErrorEvent) => void) | null };
 
@@ -30,7 +34,7 @@ export function recipeRunner(open: () => Port, cores: () => number): RecipeRunne
       return w;
     };
     const ask = (w: Port, a: Ask) =>
-      new Promise<Extract<Answer, { prepared: Kept } | { result: Result }>>((resolve) => {
+      new Promise<Exclude<Answer, { progress: number } | { error: string }>>((resolve) => {
         w.onmessage = ({ data }) => {
           if ("progress" in data) onProgress(from + (1 - from) * data.progress);
           else if ("error" in data) fail(new Error(data.error));
@@ -42,18 +46,55 @@ export function recipeRunner(open: () => Port, cores: () => number): RecipeRunne
     const work = async (): Promise<Result> => {
       const names = await lettersToPrepare(input, kept);
       const all: Kept = { ...kept };
-      let next = 0;
-      let done = 0;
-      const lane = async () => {
-        const w = start();
-        while (next < names.length) {
-          const got = await ask(w, { input, prepare: names[next++] });
-          if ("prepared" in got) Object.assign(all, got.prepared);
-          onProgress((AHEAD * ++done) / names.length);
-        }
-        return w;
-      };
-      const [first, ...others] = await Promise.all(Array.from({ length: Math.max(1, Math.min(MOST, cores() - 1, names.length)) }, lane));
+      const count = Math.max(1, Math.min(MOST, cores() - 1));
+      const lanes = Array.from({ length: count }, start);
+      if (names.length) {
+        const queue: { name: string; part: Part; known: Routes }[] = names.map((name) => ({ name, part: "first", known: [] }));
+        // of each letter with its routes shared out: what the parts found, and how many are still out
+        const shared = new Map<string, { routes: Routes; left: number }>();
+        let done = 0;
+        const step = (letter: number) => onProgress((AHEAD * (done += letter)) / names.length);
+        await new Promise<void>((ready) => {
+          const idle = [...lanes];
+          let out = 0;
+          const pump = () => {
+            while (idle.length && queue.length) {
+              const w = idle.pop()!;
+              const { name, part, known } = queue.shift()!;
+              out++;
+              void ask(w, { input, prepare: name, part, known }).then((got) => {
+                if (!("prepared" in got)) return fail(new Error("a worker of the recipes gave no letter"));
+                const { entry, found } = got.prepared;
+                if (part === "rest") {
+                  all[name] = entry;
+                  step(SHARE.rest);
+                } else if (part === "first") {
+                  step(SHARE.first);
+                  if (found || count === 1) {
+                    step(SHARE.routes);
+                    queue.push({ name, part: "rest", known: entry.routes });
+                  } else {
+                    // the slow ones go before the letters not looked at yet
+                    shared.set(name, { routes: entry.routes, left: PARTS });
+                    queue.unshift(...Array.from({ length: PARTS }, (_, at) => ({ name, part: { at, of: PARTS }, known: entry.routes })));
+                  }
+                } else {
+                  const s = shared.get(name)!;
+                  s.routes.push(...entry.routes);
+                  step(SHARE.routes / PARTS);
+                  if (!--s.left) queue.unshift({ name, part: "rest", known: s.routes });
+                }
+                out--;
+                idle.push(w);
+                if (queue.length) pump();
+                else if (!out) ready();
+              });
+            }
+          };
+          pump();
+        });
+      }
+      const [first, ...others] = lanes;
       for (const w of others) w.terminate();
       if (names.length) from = AHEAD;
       const got = await ask(first, { input, kept: all });

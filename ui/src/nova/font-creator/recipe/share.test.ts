@@ -117,8 +117,8 @@ const font = (more: Record<string, DesignObject[]> = {}): FontProject => {
         const a = structuredClone(raw) as Ask;
         const say = (data: Answer) => !ended && w.onmessage?.({ data: structuredClone(data) } as MessageEvent<Answer>);
         if ("prepare" in a) {
-          calls2.push(a.prepare);
-          setTimeout(async () => say(a.prepare === bad ? { error: "broken" } : { prepared: await prepareLetter(a.input, a.prepare, real) }), late(a.prepare));
+          if (a.part === "rest") calls2.push(a.prepare);
+          setTimeout(async () => say(a.prepare === bad ? { error: "broken" } : { prepared: await prepareLetter(a.input, a.prepare, real, a.part, a.known) }), late(a.prepare));
         } else {
           calls = 0;
           void fontRecipes(a.input, eng, a.kept, (progress) => say({ progress })).then((result) => say({ result }));
@@ -136,6 +136,18 @@ const font = (more: Record<string, DesignObject[]> = {}): FontProject => {
     same(`q.125 ${cores} cores: the same recipes`, [got.steps, got.cuts], [first.steps, first.cuts]);
     same(`q.125 ${cores} cores: each letter once, the bar never back, all closed`, [[...calls2].sort().join(""), bar.every((x, i) => !i || x >= bar[i - 1]), bar[bar.length - 1] > 0.99, open], ["EILT", true, true, 0]);
     check(calls < 42, `q.125 ${cores} cores: part of the work is done ahead (${calls} plans left of 42)`);
+  }
+  // a letter with a part standing apart has no recipe: its routes are shared out, and come to the same
+  const dotted = recipeInput(font({ i: [satin("body", 1, 0, 1, -8, 2), satin("arm", 1, -1, 6, -1, 2), satin("dot", 1, -14, 1, -16, 2)] }));
+  const alone = await fontRecipes(dotted, real);
+  check(!alone.kept.i.routes.some(([, r]) => r) && alone.kept.i.routes.length > 6, "q.125 a letter with no route without defects");
+  for (const cores of [2, 4, 9]) {
+    const parts: string[] = [];
+    const make = worker((n) => (n === "i" ? 0 : 20));
+    const seen = () => { const w = make(); return { ...w, set onmessage(f: typeof w.onmessage) { w.onmessage = f; }, get onmessage() { return w.onmessage; }, postMessage: (a: unknown) => { const ask = a as Ask; if ("prepare" in ask && ask.prepare === "i") parts.push(typeof ask.part === "string" ? ask.part : "some"); w.postMessage(a); } }; };
+    const got = await recipeRunner(seen, () => cores)(dotted, {}, new AbortController().signal, () => {});
+    same(`q.125 ${cores} cores: shared out, the same answer`, [got.steps, got.cuts, got.kept.i.today, new Map(got.kept.i.routes).size], [alone.steps, alone.cuts, alone.kept.i.today, alone.kept.i.routes.length]);
+    same(`q.125 ${cores} cores: its parts, the rest last`, [parts[0], parts.filter((x) => x === "some").length, parts[parts.length - 1]], ["first", cores > 2 ? 6 : 0, "rest"]);
   }
   calls2 = [];
   same("q.125 nothing changed: no letter ahead", [(await recipeRunner(worker(() => 0), () => 4)(input, kept, new AbortController().signal, () => {})).steps, calls2], [first.steps, []]);
