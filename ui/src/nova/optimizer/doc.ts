@@ -29,7 +29,7 @@ import type {
   Vec2,
 } from "../../types";
 import { defaultStitch } from "../../lib/geometry";
-import { satinRails } from "../../lib/multicolorSatin";
+import { satinRailsOnce } from "../../lib/multicolorSatin";
 import { isLetterLink, travelRuns } from "../font-creator/lettering";
 import { groupGraph } from "../satin-tools/group";
 import { dist, distToRings, insideRings, pathLength } from "./cover";
@@ -152,7 +152,7 @@ const fontTravel = (o: DesignObject, satins: DesignObject[]): boolean => satins.
 const TRAVEL_INSIDE = 0.5; // of the run's length
 const SATIN_EDGE = 0.3; // mm: k's INSIDE (lettering.ts)
 function mostlyInside(run: DesignObject, satins: readonly DesignObject[]): boolean {
-  const rings = satins.flatMap((o) => { const r = satinRails(o); return r ? [[[...r[0], ...[...r[1]].reverse()]]] : []; });
+  const rings = satins.flatMap((o) => { const r = satinRailsOnce(o); return r ? [[[...r[0], ...[...r[1]].reverse()]]] : []; });
   let all = 0, inside = 0;
   for (const sp of run.paths) {
     const line = flattenSubPath(sp, 0.1);

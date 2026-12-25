@@ -23,6 +23,7 @@ import { defaultStitch, objectBoundsCached, type Box } from "../../lib/geometry"
 import { flattenSubPath } from "../../lib/bezier";
 import { satinRails } from "../../lib/multicolorSatin";
 import { sequence, type Piece } from "../satin-tools/sequence";
+import { comesBack, homeEnd } from "../core/lineEnds";
 import type { DesignObject, StitchParams, Vec2 } from "../../types";
 
 const sub = (a: Vec2, b: Vec2): Vec2 => [a[0] - b[0], a[1] - b[1]];
@@ -109,11 +110,23 @@ export function endsOf(o: DesignObject): [Vec2, Vec2] | null {
   return [o.start ?? a, o.end ?? b];
 }
 
+/** Where an object begins and ends sewing. */
+export type EndsOf = typeof endsOf;
+
+/** NOVAstitch (module 0, B152, rev 2597): endsOf, and for a line sewn there and back (comesBack) the end where it begins
+ *  and ends, whatever its end says: as the engine sews it. */
+export const realEndsOf: EndsOf = (o) => {
+  const drawn = comesBack(o) && endsOf({ ...o, start: undefined, end: undefined } as DesignObject);
+  if (!drawn) return endsOf(o);
+  const home = homeEnd(o, drawn[0], drawn[1]);
+  return [home, home];
+};
+
 /** The glyph's start and end as it is sewn left to right: its first object's start, its last's end. */
-export function glyphEnds(objs: DesignObject[]): { start: Vec2; end: Vec2 } | null {
-  const sewn = objs.filter((o) => o.visible !== false && endsOf(o));
+export function glyphEnds(objs: DesignObject[], ends: EndsOf = endsOf): { start: Vec2; end: Vec2 } | null {
+  const sewn = objs.filter((o) => o.visible !== false && ends(o));
   if (!sewn.length) return null;
-  return { start: endsOf(sewn[0])![0], end: endsOf(sewn[sewn.length - 1])![1] };
+  return { start: ends(sewn[0])![0], end: ends(sewn[sewn.length - 1])![1] };
 }
 
 type Band = "top" | "middle" | "bottom";
@@ -310,7 +323,7 @@ function sewnSatins(objs: DesignObject[], S: Vec2, E: Vec2, tag: string): Design
 }
 
 /** Any other glyph: the object holding S first, the one holding E last, the rest reversed. */
-function reordered(objs: DesignObject[], S: Vec2, E: Vec2): DesignObject[] {
+function reordered(objs: DesignObject[], S: Vec2, E: Vec2, ends: EndsOf): DesignObject[] {
   const letter = new Letter(objs, objectBoundsCached(objs[0])!);
   const all = objs.map((_, i) => i);
   const i0 = letter.objectAt(S);
@@ -318,7 +331,7 @@ function reordered(objs: DesignObject[], S: Vec2, E: Vec2): DesignObject[] {
   const i1 = rest0.length ? letter.objectAt(E, rest0) : i0;
   // each sewn the other way: from its end to its start
   const swap = (o: DesignObject): DesignObject => {
-    const e = endsOf(o);
+    const e = ends(o);
     const { start: _s, end: _e, link: _l, ...rest } = o;
     void _s, void _e, void _l;
     return { ...rest, ...(e ? { start: e[1], end: e[0] } : {}) } as DesignObject;
@@ -333,12 +346,12 @@ function reordered(objs: DesignObject[], S: Vec2, E: Vec2): DesignObject[] {
  * of module m, any other glyph reordered (the right-to-left version, and the lettering «a rami»).
  * tag: the links' ids, after the column they lie under.
  */
-export function sewGlyph(objs: DesignObject[], S: Vec2, E: Vec2, tag = "rtl"): DesignObject[] {
+export function sewGlyph(objs: DesignObject[], S: Vec2, E: Vec2, tag = "rtl", ends: EndsOf = endsOf): DesignObject[] {
   const sewn = objs.filter((o) => o.visible !== false);
   const hidden = objs.filter((o) => o.visible === false);
   if (!sewn.length) return objs.map((o) => ({ ...o }));
   const allSatin = sewn.every((o) => satinRails(o));
-  return [...(allSatin ? sewnSatins(sewn, S, E, tag) : reordered(sewn, S, E)), ...hidden];
+  return [...(allSatin ? sewnSatins(sewn, S, E, tag) : reordered(sewn, S, E, ends)), ...hidden];
 }
 
 /** A glyph's right-to-left version: start and end mirrored, sewn from the one to the other. */

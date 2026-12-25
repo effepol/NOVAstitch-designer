@@ -25,11 +25,11 @@
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import type { TextNova, TextSpec } from "../../lib/text";
 import { flattenSubPath } from "../../lib/bezier";
-import { satinRails } from "../../lib/multicolorSatin";
+import { satinRails, satinRailsOnce } from "../../lib/multicolorSatin";
 import { autoEnds } from "../satin-tools/split";
 import type { LetterPlace } from "../../lib/textLayout";
 import { fontEnds } from "./recipe/letters";
-import { endsOf, glyphEnds, sewGlyph } from "./rtl";
+import { endsOf, glyphEnds, sewGlyph, type EndsOf } from "./rtl";
 
 /** The rule for a letter's start and end. */
 export type EndsRule = "font" | "near" | "far";
@@ -227,9 +227,9 @@ function neighbours(letters: PlacedLetter[], i: number): { prev: DesignObject[] 
 }
 
 /** Letter i's start and end by the lettering's rule (no choice by hand yet). */
-export function ruleEnds(letters: PlacedLetter[], i: number, rule: EndsRule = "font"): { start: Vec2; end: Vec2 } | null {
+export function ruleEnds(letters: PlacedLetter[], i: number, rule: EndsRule = "font", endsBy: EndsOf = endsOf): { start: Vec2; end: Vec2 } | null {
   const objs = letters[i].objs;
-  const ends = glyphEnds(objs);
+  const ends = glyphEnds(objs, endsBy);
   const base = ends && { start: letters[i].font?.start ?? ends.start, end: letters[i].font?.end ?? ends.end };
   if (!base || rule === "font") return base;
   const { prev, next } = neighbours(letters, i);
@@ -262,8 +262,8 @@ function handPoint(l: PlacedLetter, ref: PieceRef): Vec2 | null {
 }
 
 /** Letter i's start and end: by the rule, or where the user moved them (that letter still the same character). */
-export function letterEnds(letters: PlacedLetter[], i: number, nova: LetteringNova = {}): { start: Vec2; end: Vec2 } | null {
-  const e = ruleEnds(letters, i, nova.ends ?? "font");
+export function letterEnds(letters: PlacedLetter[], i: number, nova: LetteringNova = {}, endsBy: EndsOf = endsOf): { start: Vec2; end: Vec2 } | null {
+  const e = ruleEnds(letters, i, nova.ends ?? "font", endsBy);
   if (!e) return null;
   const m = manualOf(nova, letters, i);
   if (!m) return e;
@@ -273,12 +273,12 @@ export function letterEnds(letters: PlacedLetter[], i: number, nova: LetteringNo
 // --- sewing a letter ---------------------------------------------------------------------
 
 /** The letter is sewn in one go in the font's order: no jump, each object starting where the one before ended. */
-export function continuous(objs: DesignObject[]): boolean {
+export function continuous(objs: DesignObject[], endsBy: EndsOf = endsOf): boolean {
   const s = sewnOf(objs);
   for (let k = 0; k + 1 < s.length; k++) {
     if (s[k].link === "jump" || s[k].trimAfter) return false;
-    const a = endsOf(s[k]);
-    const b = endsOf(s[k + 1]);
+    const a = endsBy(s[k]);
+    const b = endsBy(s[k + 1]);
     if (!a || !b || gap(s[k], a[1], s[k + 1], b[0]) > CONTINUOUS) return false;
   }
   return true;
@@ -318,7 +318,7 @@ let sewings = 0;
 export const sewCount = () => sewings;
 
 const shift = (v: Vec2 | undefined, d: Vec2): Vec2 | undefined => (v ? [v[0] + d[0], v[1] + d[1]] : undefined);
-function moved(o: DesignObject, d: Vec2): DesignObject {
+export function moved(o: DesignObject, d: Vec2): DesignObject {
   const r = { ...o, paths: o.paths.map((sp) => ({ ...sp, nodes: sp.nodes.map((x) => ({ ...x, p: shift(x.p, d)!, ...(x.i ? { i: shift(x.i, d) } : {}), ...(x.o ? { o: shift(x.o, d) } : {}) })) })) } as DesignObject;
   if (o.start) r.start = shift(o.start, d);
   if (o.end) r.end = shift(o.end, d);
@@ -370,7 +370,7 @@ export function withoutTravel(objs: DesignObject[]): DesignObject[] {
 export function travelRuns(objs: DesignObject[]): { id: string; in: string[] }[] {
   const sewn = sewnOf(objs);
   const satins = sewn
-    .map((o) => ({ id: o.id, r: satinRails(o) }))
+    .map((o) => ({ id: o.id, r: satinRailsOnce(o) }))
     .filter((x): x is { id: string; r: [Vec2[], Vec2[]] } => !!x.r)
     .map((x) => {
       const pts = [...x.r[0], ...x.r[1]];
@@ -380,7 +380,7 @@ export function travelRuns(objs: DesignObject[]): { id: string; in: string[] }[]
   if (!satins.length) return [];
   const out: { id: string; in: string[] }[] = [];
   for (const o of sewn) {
-    if (satinRails(o)) continue;
+    if (satinRailsOnce(o)) continue;
     const pts = lineOf(o);
     const where = pts.map((p) => satins.filter((x) => x.has(p)).map((x) => x.id));
     if (!pts.length || where.some((w) => !w.length)) return [];
@@ -389,16 +389,16 @@ export function travelRuns(objs: DesignObject[]): { id: string; in: string[] }[]
   return out;
 }
 
-export function sewLetter(objs: DesignObject[], S: Vec2, E: Vec2): DesignObject[] {
-  const base = glyphEnds(objs);
+export function sewLetter(objs: DesignObject[], S: Vec2, E: Vec2, endsBy: EndsOf = endsOf): DesignObject[] {
+  const base = glyphEnds(objs, endsBy);
   if (!base) return objs.map((o) => ({ ...o }));
-  if (same(S, base.start, 1e-4) && same(E, base.end, 1e-4) && continuous(objs)) return objs.map((o) => ({ ...o }));
+  if (same(S, base.start, 1e-4) && same(E, base.end, 1e-4) && continuous(objs, endsBy)) return objs.map((o) => ({ ...o }));
   const origin = sewnOf(objs)[0].paths.find((sp) => sp.nodes.length)!.nodes[0].p;
-  const key = keyOf(objs, S, E, origin);
+  const key = (endsBy === endsOf ? "" : "real ") + keyOf(objs, S, E, origin);
   let plan = sewnCache.get(key);
   if (!plan) {
     sewings++;
-    const out = sewGlyph(withoutTravel(objs), S, E, "ltr");
+    const out = sewGlyph(withoutTravel(objs), S, E, "ltr", endsBy);
     // each object kept with the glyph object it comes from (its id and name follow that one's)
     plan = out.map((o) => {
       const from = objs.findIndex((x) => o.id === x.id || o.id.startsWith(`${x.id}-`));
@@ -426,12 +426,12 @@ export function linked(objs: DesignObject[], link: LetterLink | undefined): Desi
 }
 
 /** The whole lettering sewn letter by letter, by its choices: each letter's objects in their order. */
-export function sewLettering(letters: PlacedLetter[], nova: LetteringNova = {}, recipes?: readonly (DesignObject[] | null)[]): DesignObject[][] {
+export function sewLettering(letters: PlacedLetter[], nova: LetteringNova = {}, recipes?: readonly (DesignObject[] | null)[], endsBy: EndsOf = endsOf): DesignObject[][] {
   const lastSewn = letters.map((l) => sewnOf(l.objs).length > 0).lastIndexOf(true);
   return letters.map((l, i) => {
-    const e = letterEnds(letters, i, nova);
+    const e = letterEnds(letters, i, nova, endsBy);
     // NOVAstitch (module q, data, Architect): a letter with a recipe in its font (.nsd) is sewn by it
-    const objs = recipes?.[i] ?? (e ? sewLetter(l.objs, e.start, e.end) : l.objs.map((o) => ({ ...o })));
+    const objs = recipes?.[i] ?? (e ? sewLetter(l.objs, e.start, e.end, endsBy) : l.objs.map((o) => ({ ...o })));
     return i < lastSewn ? linked(objs, nova.link) : objs;
   });
 }
@@ -482,7 +482,7 @@ export function registerLetteringOwner(owns: Owns): () => void {
 }
 export const ownedElsewhere = (spec: TextSpec, doc: StitchDocument | undefined) => [...owners].some((owns) => owns(spec, doc));
 
-export function letteringPass(spec: TextSpec, objs: DesignObject[], before?: DesignObject[], doc?: StitchDocument, places?: ReadonlyMap<number, LetterPlace>, recipes?: readonly (DesignObject[] | null)[]): { objs: DesignObject[]; spec: TextSpec } {
+export function letteringPass(spec: TextSpec, objs: DesignObject[], before?: DesignObject[], doc?: StitchDocument, places?: ReadonlyMap<number, LetterPlace>, recipes?: readonly (DesignObject[] | null)[], endsBy: EndsOf = endsOf): { objs: DesignObject[]; spec: TextSpec } {
   const letters = lettersOf(objs);
   if (!letters) return { objs, spec };
   if (places)
@@ -503,7 +503,7 @@ export function letteringPass(spec: TextSpec, objs: DesignObject[], before?: Des
   }
   const next: TextSpec = nova === given ? spec : { ...spec, nova: nova as TextNova };
   // r orders this lettering: the letters as laid out, the choices by hand carried in the spec for r
-  const sewn = ownedElsewhere(spec, doc) ? letters.map((l) => l.objs.map((o) => ({ ...o }))) : sewLettering(letters, nova, recipes);
+  const sewn = ownedElsewhere(spec, doc) ? letters.map((l) => l.objs.map((o) => ({ ...o }))) : sewLettering(letters, nova, recipes, endsBy);
   const out = sewn.flatMap((group, i) => {
     const text = letters[i].objs[0].text!;
     // the links added inside a letter belong to it (its spec, its number and glyph); every object gets

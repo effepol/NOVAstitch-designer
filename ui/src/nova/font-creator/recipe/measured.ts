@@ -27,16 +27,20 @@ const MORE_THREAD = 3;
 /** Less than this is the same thread (mm): the plan's points are single precision. */
 const SAME = 0.01;
 
-type Planner = (doc: StitchDocument) => Promise<PlanData>;
+export type Planner = (doc: StitchDocument) => Promise<PlanData>;
 
 interface Joint {
   cut: boolean;
   way: number;
 }
-interface Measure {
+export interface Measure {
   trims: number;
   jumps: number;
   sight: number;
+  // NOVAstitch (module 0, B152)
+  /** The longest stretch in sight, and all the thread over the sewing, allowed or not (mm). */
+  longest: number;
+  over: number;
   /** Pieces over the sewing, too long to be allowed: how many, their length (mm); the same over another colour's fill. */
   pieces: number;
   piecesLen: number;
@@ -72,7 +76,7 @@ async function fingerprint(text: string): Promise<string> {
   return [...hash].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-async function measure(doc: StitchDocument, letters: DesignObject[][], plan: Planner): Promise<Measure> {
+export async function measure(doc: StitchDocument, letters: DesignObject[][], plan: Planner): Promise<Measure> {
   const objects = alone(letters);
   // only what the engine and the measure read: renaming the design changes nothing
   const word: StitchDocument = { version: doc.version, name: "", threads: doc.threads, hoop: doc.hoop, fabric: doc.fabric, machine: doc.machine, options: doc.options, objects };
@@ -84,7 +88,8 @@ async function measure(doc: StitchDocument, letters: DesignObject[][], plan: Pla
   const answer = (async () => {
     asked++;
     const p = await plan(word);
-    const n = netSide(measurePlan(objects, p, { ...limits, drawn: drawnLines(word) }));
+    const m = measurePlan(objects, p, { ...limits, drawn: drawnLines(word) });
+    const n = netSide(m);
     const joints: Joint[] = letters.slice(1).map(() => ({ cut: false, way: 0 }));
     let last = -1;
     let cut = false;
@@ -100,7 +105,7 @@ async function measure(doc: StitchDocument, letters: DesignObject[][], plan: Pla
       last = i;
       cut = false;
     }
-    return { trims: n.trims, jumps: n.jumps, sight: n.sight, pieces: n.pieces, piecesLen: n.piecesLen, fillPieces: n.fillPieces ?? 0, fillPiecesLen: n.fillPiecesLen ?? 0, joints };
+    return { trims: n.trims, jumps: n.jumps, sight: n.sight, longest: m.longestSight, over: n.piecesLen + n.overOk + (n.fillPiecesLen ?? 0), pieces: n.pieces, piecesLen: n.piecesLen, fillPieces: n.fillPieces ?? 0, fillPiecesLen: n.fillPiecesLen ?? 0, joints };
   })();
   known.set(key, answer);
   // a failure is not an answer
@@ -109,7 +114,7 @@ async function measure(doc: StitchDocument, letters: DesignObject[][], plan: Pla
 }
 
 /** The rules (B64, B67): `now` with recipes, `was` without. */
-export const allowed = (now: Omit<Measure, "joints">, was: Omit<Measure, "joints">): boolean =>
+export const allowed = (now: Omit<Measure, "joints" | "longest" | "over">, was: Omit<Measure, "joints" | "longest" | "over">): boolean =>
   now.trims <= was.trims &&
   now.jumps <= was.jumps &&
   now.pieces <= was.pieces &&
