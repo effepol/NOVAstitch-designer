@@ -13,16 +13,23 @@
 //   from a node of its own the walk could not reach, and the stem was lost); with a third column under the stem,
 //   wholePieces keeps to the rule of zero;
 // - pi.8 (m, rev 2219) `fixed` sewn first in every measure, not in the answer; `before` the judge's reference as given;
+// - pi.9 a link counts as thread whatever the pieces are (no `text`, no `group`); `along`: over a column, along it;
 // - pi.6 `whole` absent: stradaA as before (a column cut into nodes every mm: more than one piece of it in the route).
 
 import { check, done } from "../core/testkit";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { emptyDoc } from "../../store";
-import { satin } from "../font-creator/fontkit";
+import { satin, wireAppEngine } from "../font-creator/fontkit";
 import { defaultRunning, defaultStitch } from "../../lib/geometry";
 import { optimizerEngine } from "./optimizerEngine";
 import { stradaA } from "./stradaA";
 import { groupObjects, wholePieces, zeroOk } from "./pezziInteri";
+import { ALONG } from "./nelVerso";
+import { zeroAlong, type GroupMeasure } from "./gruppo";
+import { readFileSync } from "node:fs";
+import { loadFont, type EmbroideryFont } from "../../lib/fonts";
+import { install } from "../font-creator/install";
+import { glyphEnds } from "../font-creator/rtl";
 
 void defaultStitch;
 const eng = optimizerEngine();
@@ -112,4 +119,23 @@ for (const [name, end, rev] of [["to the bar's right end", [10, 10] as Vec2, fal
   check(!!b && !!d && bad(b.before) > bad(d.before) && zeroOk(b.measure), `pi.8 before: the reference as given (${bad(b?.before).toFixed(2)} against ${bad(d?.before).toFixed(2)} as drawn), the answer at zero`);
 }
 
-done("pezziInteri");
+// pi.9 `along`: the «n» of a font of the program, its ends as the font has them: only a way along a column already sewn;
+// allowed when asked, told in the measure; a group with a clean way keeps it
+void (async () => {
+  const net = globalThis.fetch, pub = `${process.cwd()}/public`;
+  globalThis.fetch = (async (u: string) => (String(u).startsWith("/embroidery-fonts/") ? new Response(readFileSync(pub + u)) : net(u))) as typeof fetch;
+  install();
+  await wireAppEngine();
+  const font = (await loadFont("emb:amitaclo")) as EmbroideryFont;
+  const glyph = await font.glyph("n", font.variant);
+  const thread = emptyDoc().threads[0]?.id ?? "t1";
+  const n = glyph!.objects.filter((o) => o.stitch.type !== "running").map((o, i) => ({ ...o, id: `n${i}`, thread, visible: true, trimAfter: false, stopAfter: false, link: undefined, minJump: undefined, forceLock: undefined })) as DesignObject[];
+  const ids = n.map((o) => o.id), p = glyphEnds(n)!, d = docOf(n as ReturnType<typeof satin>[]);
+  const no = wholePieces(d, ids, eng, p), yes = wholePieces(d, ids, eng, { ...p, along: ALONG });
+  const over = (yes?.measure as { overAlong?: number } | undefined)?.overAlong ?? 0;
+  check(no === null, `pi.9 the «n» without along: null (${no ? "a route" : "null"})`);
+  check(!!yes && yes.order.length === n.length && over > 0.5 && zeroAlong(yes.measure as GroupMeasure), `pi.9 with along: every piece once, ${over.toFixed(1)} mm along a column in the measure, the rest at zero`);
+  const a = wholePieces(T, ["stem", "bar"], eng), b = wholePieces(T, ["stem", "bar"], eng, { along: ALONG });
+  check(!!a && JSON.stringify(a) === JSON.stringify(b), "pi.9 the «T», clean without it: the same answer");
+  done("pezziInteri");
+})();
