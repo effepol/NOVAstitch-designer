@@ -8,14 +8,17 @@
 //   the line's first node is farther from the needle than its last one);
 // - ip.3 the case does what it says: without the S the engine does sew that passage backwards;
 // - ip.4 a passage shorter than machine.minStitch has no S, one just as long or longer has it;
-// - ip.5 the passage after one of no length that went (rev 2278) keeps its S, however short.
+// - ip.5 the passage after one of no length that went (rev 2278) keeps its S, however short;
+// - ip.6 (rev 2539) a hidden passage of two nodes between two visits of one column, longer than one stitch, keeps to its
+//   line from its first stitch on (before, straight from the column's edge to its last node); one of a stitch or less, one
+//   in sight or toward another column is its last node, as before.
 
 import { check, done } from "../core/testkit";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { emptyDoc } from "../../store";
 import { defaultStitch } from "../../lib/geometry";
 import { planOf } from "../font-creator/fontkit";
-import { asStretches, type Translation } from "./postman";
+import { asStretches, passageLength, type Translation } from "./postman";
 
 const K = { id: "k", name: "Nero", color: "#000000", brand: "", code: "" };
 const column = (id: string, x: number, y: number): DesignObject =>
@@ -59,6 +62,20 @@ const long: Vec2[] = [exit, [26, 1.5], [22, 5]];
 const short = second(MIN - 0.01, long), enough = second(MIN + 0.01, long);
 check(short.n === 2 && !short.o.start && enough.n === 2 && !!enough.o.start && near(enough.o.start, enough.o.paths[0].nodes[0].p) < 1e-9,
   `ip.4 no S under ${MIN} mm (${MIN - 0.01}: ${short.o.start ?? "none"}; ${MIN + 0.01}: ${enough.o.start?.join(";")})`);
-const kept = second(MIN / 2, [exit, [22, 5]]);
+const kept = second(MIN / 2, [exit, [22, 2.5]]); // under one stitch: of no length once written
 check(kept.n === 1 && !!kept.o.start && near(kept.o.start, kept.o.paths[0].nodes[0].p) < 1e-9, `ip.5 S kept after a passage of no length that went (${kept.n} passage, S ${kept.o.start?.join(";")})`);
+const STEP = passageLength(d0.objects);
+// a column 20 mm long: sewn from its middle to its end, then under it back to its start, then the rest over that way
+const alone: StitchDocument = { ...d0, objects: [column("A", 0, 0), column("B", 0, 8)] };
+const spur = (l: number, why = "hidden", k = 0) => {
+  const from = l / 20, end: Vec2 = [l, 1.5];
+  const steps = [{ type: "visit", k: 0, id: "A", from: 1, to: from, items: [0], exit: end }, { type: "passage", line: [end, [0, 1.5]], why, items: [1] }, { type: "visit", k, id: k ? "B" : "A", from: 0, to: k ? 1 : from, items: [2] }];
+  const objs = asStretches(alone, { steps } as unknown as Translation) as DesignObject[], i = objs.findIndex((o) => /-rp\d+$/.test(o.id));
+  const pl = planOf({ ...alone, objects: objs }), ns = objs[i].paths[0].nodes;
+  const off = Array.from(pl.objects).flatMap((o, n) => (o === i && !(pl.flags[n] & 31) && pl.coords[2 * n] > 0.1 ? [Math.abs(pl.coords[2 * n + 1] - 1.5)] : []));
+  return { off: Math.max(0, ...off), n: off.length, len: near(ns[0].p, ns[1].p) };
+};
+const far = spur(14), one = spur(STEP), seen = spur(14, "sight"), other = spur(14, "hidden", 1);
+check(far.n >= 4 && far.off < 0.05 && far.len > 10 && one.len === 0 && seen.len === 0 && other.len === 0,
+  `ip.6 on its line under its own column (${far.n} points, farthest ${far.off.toFixed(2)} mm, ${far.len.toFixed(1)} mm; of one stitch ${one.len}, in sight ${seen.len}, toward another column ${other.len})`);
 done("inizioPassaggi");
