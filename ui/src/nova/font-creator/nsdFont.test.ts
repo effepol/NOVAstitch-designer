@@ -33,7 +33,8 @@ import { emptyGlyph, newFont, type FontProject, type GlyphEntry } from "./model"
 import { fontFile, isFontFile, letteringFont, readFontFile } from "./nsdFont";
 import { beside, forgetFontFiles, installedFonts, installFont, registerFontFiles, type Beside, type How } from "./nsdStore";
 import { NsdInstallWindow, registerFontTaker, setAskFont } from "./NsdInstall";
-import { fontRecipes, recipeInput } from "./recipe/fontRecipes";
+import { fontRecipes } from "./recipe/fontRecipes";
+import { recipeInput } from "./recipe/input";
 import { forgetMeasures, measuredPass } from "./recipe/measured";
 import { withoutRecipe } from "./recipe/without";
 import { exportNsd, session, setFontStore, setRecipeRunner, startFont } from "./session";
@@ -186,7 +187,9 @@ const ofLetter = (objs: DesignObject[], n: number) => objs.filter((o) => o.text?
   forgetFontFiles();
   same("q.134 one's own font of that name", await put(mine, file.bytes, "both"), ["own", "Prova (2)"]);
   check([...before].every(([k, v]) => mine.files.get(k) === v) && mine.files.size === before.size + 1 && [...mine.files.keys()].every((k) => !k.includes("tmp")), "q.134 …its folder is not touched");
-  mine.files.set("FONT/rotto.nsd", enc.encode('{"content": "font"'));
+  same("q.134 opened again: it is the same, though its name here is another", (await beside(mine, readFontFile(file.bytes))).kind, "same");
+  same("q.134 its next version, in its place: still not two fonts with one name", [await put(mine, v5, "replace"), (await installedFonts(mine)).map((x) => `${x.file} ${x.font.font.name} ${x.font.font.rev}`)], [["version", "Prova (2)"], ["Prova (2).nsd Prova (2) 5"]]);
+  mine.files.set("FONT/rotto.nsd, enc.encode('{"content": "font"'));
   forgetFontFiles();
   same("q.134 a damaged file in FONT is not offered, the others are", (await installedFonts(mine)).map((x) => x.file), ["Prova (2).nsd"]);
 
