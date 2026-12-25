@@ -6,6 +6,7 @@
 // - ld.3 a group inside a group as loose;
 // - ld.4 a lettering with a line added by hand: the line is drawn, the links and the font's travel run still passages;
 // - ld.6 (rev 2551) a letter made of lines: they enter the route, the letters' lines sewn on from the nearest end;
+// - ld.7 a font's travel run that leaves its column a little (AGS Garamond's J) is a passage, a line mostly out drawn;
 // - ld.5 the links and the contour underlay of m's groups, and the passages, are no drawn lines.
 
 import { check, done } from "../core/testkit";
@@ -54,6 +55,9 @@ same(docOf(five().map((o, i) => ({ ...o, group: i < 3 ? "in" : "out" })), { grou
   check([...drawn].join() === "hand" && runs > 0 && Math.abs(sight(doc, { drawn }) - sight(docOf(objs))) < 1e-6 && sight(doc) > sight(doc, { drawn }) + box - 1 && r.doc.objects.filter((o) => o.id === "hand").length === 1,
     `ld.4 a lettering with a line by hand: drawn ${[...drawn].join()}, ${runs} links still passages, in sight ${sight(doc, { drawn }).toFixed(2)} (the line ${box.toFixed(1)} mm)`);
   const T = [satin("ta", 12, 0, 12, 10, 1.6), run("tt", [[12.7, 10], [15, 9.8], [18, 9.4]]), run("own", [[12, 20], [18, 20]]), satin("tb", 18, 10, 12, 10, 1.6)].map((o) => ({ ...o, text: { letter: 3, glyph: "T", group: "w" } }) as unknown as DesignObject);
+  // a travel run that leaves the column for less than half of its length, and a line that only starts in it
+  const out = T.concat([run("tout", [[12, 0.5], [12, 6], [15, 6]]), run("tail", [[12, 4], [12, 6], [20, 6]])].map((o) => ({ ...o, text: T[0].text }) as unknown as DesignObject));
+  check([...drawnLines(docOf(out))].join() === "own,tail", `ld.7 a font's travel run that leaves the column a little is still a passage, a line mostly out of it drawn (${[...drawnLines(docOf(out))].join()})`);
   check([...drawnLines(docOf(T))].join() === "own", `ld.4 a letter: its own line drawn, the font's travel run not (${[...drawnLines(docOf(T))].join()})`);
 }
 
