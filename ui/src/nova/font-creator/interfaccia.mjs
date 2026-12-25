@@ -39,8 +39,11 @@ await page.route("**/src/lib/platform.ts*", async (route) => {
   await route.fulfill({ response: r, body: (await r.text()).replace("export async function saveFile(", "export async function saveFile(name, bytes) { (window.__files ??= {})[name] = bytes; return name; }\nasync function _saveFile(") });
 });
 const shot = async (name, where = page) => {
+  // il pannello intero, senza scorrere
+  if (where === panel) await page.setViewportSize({ width: 1366, height: 1700 });
   await page.waitForTimeout(400);
   await where.screenshot({ path: path.join(OUT, `${name}.png`) });
+  if (where === panel) await page.setViewportSize({ width: 1366, height: 860 });
 };
 const panel = page.locator('[data-nova-anchor="k.panel"]');
 const stop = page.locator('[data-nova-anchor="core.progress.stop"]');

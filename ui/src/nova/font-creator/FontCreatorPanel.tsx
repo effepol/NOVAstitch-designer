@@ -653,6 +653,7 @@ function Ends({ g, ch }: { g: GlyphEntry; ch: string }) {
 function SaveStep({ f, busy, checked, setChecked }: { f: FontProject; busy: boolean; checked: FontIssue[] | null; setChecked: (x: FontIssue[] | null) => void }) {
   return (
     <div>
+      <Outcome f={f} />
       <div style={BAR}>
         <button className="btn sm" onClick={() => setChecked(fontIssues(f))} data-nova-anchor="k.check">
           {t("k.check.run")}
@@ -677,7 +678,6 @@ function SaveStep({ f, busy, checked, setChecked }: { f: FontProject; busy: bool
           {t("k.zip")}
         </button>
       </Part>
-      <Outcome f={f} />
       <div style={{ ...BAR, marginTop: 8 }}>
         <button className="btn sm ghost" title={t("k.rtl.hint")} onClick={() => (!f.rtl || confirm(t("k.rtl.again"))) && createRtl()} data-nova-anchor="k.rtl">
           {t("k.rtl.create")}
