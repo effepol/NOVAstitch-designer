@@ -214,5 +214,6 @@
   "core.short.title": "Piece shorter than the minimum stitch",
   "core.short.detail": "“{name}” is {mm} mm long, less than the machine’s minimum stitch ({min} mm): the machine sews it in one hole, often with a trim, a jump and a lock of its own. Join it to the piece next to it or remove it; in a lettering it may come from the font: fix it in the Font Creator.",
   "core.work.notReady": "The lettering “{text}” isn't ready, and what you asked for wasn't done. Try again in a moment; if it happens again, change the font or undo the last change of the lettering.",
+  "core.work.refused": "The lettering being edited isn't ready: try again in a moment.",
   "core.work.closeAnyway": "Close anyway? The file keeps what is there now."
 }
