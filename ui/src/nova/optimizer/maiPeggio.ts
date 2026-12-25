@@ -91,6 +91,8 @@ export interface NetVerdict {
   by?: keyof NetSide;
   /** The design as drawn broke the user's order rules (nova.order): after keeps them, better or not (board B81). */
   order?: true;
+  /** Letters sewn by their font's recipe come out sewn without it (rev 2523): better so for the whole design (rev 2556). */
+  letters?: true;
   /** The columns or objects red in after (names). */
   reds: string[];
 }

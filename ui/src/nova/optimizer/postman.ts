@@ -17,13 +17,13 @@
 //   engine can plan it today and module b's measure can compare the model with a real plan.
 
 import type { DesignObject, StitchDocument, SubPath, Vec2 } from "../../types";
-import { defaultStitch } from "../../lib/geometry";
+import { defaultStitch, railsBesideAShortRung } from "../../lib/geometry";
 import { FLAT, flattenSubPath } from "./outline";
 import { append, maxOf, minOf } from "./lists";
 // r's texts as `text` (here `t` is a local name in places, which would hide the import)
 import { t as text } from "./texts";
 import { derivedName } from "../../lib/objectName"; // NOVAstitch (module m, B14): a name made from an object with no name stays none (rev 2385)
-import { machineOf } from "./doc";
+import { machineOf, noLetterPiece } from "./doc";
 
 const d = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const plen = (pl: Vec2[]) =>
@@ -93,6 +93,8 @@ function railPick(P: Vec2[][]): Vec2[][] {
   const c = P.map(
     (a, i) => P.filter((b, k) => k !== i && crosses(a, b)).length,
   );
+  const beside = railsBesideAShortRung(P, c); // as the engine (module 0, B136)
+  if (beside) return beside.map((i) => P[i]);
   const L = P.map(plen);
   const ok = P.map((_, i) => i).filter(
     (i) => L[i] > (0.1 * 25.4) / 96 && (n === 3 ? c[i] === 1 : c[i] > 2),
@@ -810,10 +812,16 @@ export function asStretches(
   );
   // a visit shorter than the space between two rows holds no row once its ends are between rows (from = to):
   // the rows around it are its neighbours'; it is left out (with the engine's rows only)
+  // Never all the visits of a column (rev 2551: a bent column of a letter's «s», both ends read on one row, was not sewn
+  // at all): with none left, its first one sews the column whole, as drawn
+  const empty = (o: (typeof out)[number]) => !!o.span && d(o.span.from, o.span.to) <= 1e-9;
+  const sewn = new Set(out.flatMap((o) => (o.visitOf && !empty(o) ? [o.visitOf] : [])));
   const kept = snap
-    ? out.filter((o) => {
-        const sp = (o as { span?: { from: Vec2; to: Vec2 } }).span;
-        return !sp || d(sp.from, sp.to) > 1e-9;
+    ? out.flatMap((o) => {
+        if (!empty(o)) return [o];
+        if (!o.visitOf || sewn.has(o.visitOf)) return [];
+        sewn.add(o.visitOf);
+        return [{ ...o, span: undefined }];
       })
     : out;
   // rev 2070 (Signor Poletti rev 2068, with 0): the column's underlay once, the whole column's, sewn by its first visit
@@ -1091,7 +1099,7 @@ function objectsOf<T extends DesignObject>(
       const like = lastText ?? (first ? doc.objects[first.k] : doc.objects.find((o) => o.stitch.type === "satin")!);
       const nodes = line(s);
       out.push({
-        ...like,
+        ...noLetterPiece(like),
         id: `${like.id}-rp${++np}`,
         name: derivedName(like.name, `${like.name} · ${text("r.passage")}`),
         // a passage is a running object (contract rev 1888). Rev 2078/2081 (Signor Poletti): always plain straight stitch,
