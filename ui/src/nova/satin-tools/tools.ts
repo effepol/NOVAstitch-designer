@@ -9,11 +9,11 @@ import { Columns2 } from "lucide-react";
 import { StitchAngle } from "../../icons/stitch";
 import { SplitIcon } from "./icons";
 import { activeThreadOf, useStore } from "../../store";
-import type { DesignObject, PathNode, SplitGroup, SubPath, Vec2 } from "../../types";
+import type { DesignObject, PathNode, SplitGroup, StitchDocument, SubPath, Vec2 } from "../../types";
 import { flattenSubPath, constrainAngle } from "../../lib/bezier";
 import { guideAcross, guideHit, guidesOf, isSatin, setGuides, type Guide } from "../../lib/satinGuides";
 import { unitIds } from "../../canvas/transform";
-import { groupOffers, groupPlan, seedGroupOffers, splitGroupOf, splitGroupState } from "./group";
+import { groupOffers, groupPlan, onGroupPreviewCarried, seedGroupOffers, splitGroupOf, splitGroupState } from "./group";
 import { redrawCanvas, registerDrawingTool, type LayerInfo, type ToolKey, type ToolPointerEvent } from "../core/registry";
 import { runCommand } from "../core/commands";
 import { currentMode } from "../core/mode";
@@ -278,6 +278,12 @@ function groupEnds(g: SplitGroup): { start: Vec2; end: Vec2 } {
   return ends;
 }
 
+// B64: the brother's route in the group's place: the same plan, the preview's start, end and red pieces carried
+onGroupPreviewCarried((fromDoc, from, toDoc, to) => {
+  if (endsCache && endsCache.doc === fromDoc && endsCache.g === from) endsCache = { doc: toDoc, g: to, ends: endsCache.ends };
+  if (planned && planned.doc === fromDoc) planned = { ...planned, doc: toDoc };
+});
+
 /** A change of the group's lines: its satins made again (one undo step). */
 function commitGroup(): void {
   const g = currentGroup();
@@ -293,8 +299,39 @@ function commitGroup(): void {
     toast("m.split.blocked", "error");
     return;
   }
-  runAndSelect("m.split.edit", { group: g.id, cuts: of("cut"), rungs: of("direction") });
-  warnUncovered();
+  // B64: the group made again in the worker, as Enter's split (B40); the new lines drawn, the group as it was until the
+  // answer. The group changed meanwhile, a worker that fails: the group's own lines come back.
+  const id = g.id;
+  startSplit(
+    { id: g.source.id, cuts: of("cut"), directions: of("direction") },
+    currentMode(),
+    {
+      back: () => {
+        if (editing !== id) return;
+        editing = null;
+        syncGroup();
+      },
+      select: (ids) => useStore.getState().select(ids),
+      fresh: seedPreview,
+      after: warnUncovered,
+    },
+    { group: id },
+  );
+  redrawCanvas();
+}
+
+/**
+ * The group's preview (its start and end, the T's offered, no red piece) from the plan that made it: the same as worked
+ * out again (invio-libero.test il.8), without working it out again here, the program stopped.
+ */
+function seedPreview(doc: StitchDocument, g: SplitGroup, info: Omit<SplitPlan, "doc">): void {
+  seedGroupOffers(g, { proposals: info.proposals, uncovered: info.uncovered });
+  if (info.ends && !(g.start && g.end)) {
+    const objs = doc.objects.filter((o) => g.pieceIds.includes(o.id) || g.linkIds.includes(o.id));
+    const first = objs[0]?.paths[0]?.nodes[0]?.p ?? [0, 0];
+    endsCache = { doc, g, ends: { start: g.start ?? info.ends.start ?? first, end: g.end ?? info.ends.end ?? first } };
+  }
+  planned = { key: JSON.stringify([g.id, { cuts: g.cuts, directions: g.rungs }]), doc, plan: { ...info, doc } as SplitPlan };
 }
 
 /** The plan of the lines drawn (cached: the preview asks at every frame). */
@@ -399,8 +436,9 @@ function removeLine(i: number): void {
 function splitPointer(e: ToolPointerEvent): void {
   // the notice of a line too short stays until the next press (B58)
   if (e.kind === "down") shortNotice = null;
-  // B40: a shape being split keeps its lines as they were at Enter: no line is drawn on it until the work ends
-  if (!editing && splitBusy(target())) return;
+  // B40: a shape being split keeps its lines as they were at Enter: no line is drawn on it until the work ends;
+  // B64: nor on a group being made again
+  if (splitBusy(target())) return;
   const o = targetObject();
   const g = editing ? currentGroup() : null;
   const cutting = tool === "split";
@@ -558,6 +596,11 @@ function splitPointer(e: ToolPointerEvent): void {
 
 function splitKey(key: ToolKey): boolean {
   syncGroup();
+  // B64: a group being made again: no line taken away until the work ends
+  if (editing && (key === "Delete" || key === "Backspace") && splitBusy(target())) {
+    toast("m.split.edit.stillWorking");
+    return true;
+  }
   // Canc/Del: the line selected; with none, the key is not used (module 0 then gives it as Backspace)
   if (key === "Delete") {
     if (selected === null || !lines[selected] || !touchable(selected)) return false;
@@ -609,17 +652,7 @@ function splitKey(key: ToolKey): boolean {
       if (!lines.length && target() === id) lines = drawn;
     },
     select: (ids) => useStore.getState().select(ids),
-    // the group's preview (its start and end, the T's offered, no red piece) from the plan that made it: the same
-    // as worked out again (invio-libero.test il.8), without working it out again here, the program stopped
-    fresh: (doc, g, info) => {
-      seedGroupOffers(g, { proposals: info.proposals, uncovered: info.uncovered });
-      if (info.ends && !(g.start && g.end)) {
-        const objs = doc.objects.filter((o) => g.pieceIds.includes(o.id) || g.linkIds.includes(o.id));
-        const first = objs[0]?.paths[0]?.nodes[0]?.p ?? [0, 0];
-        endsCache = { doc, g, ends: { start: g.start ?? info.ends.start ?? first, end: g.end ?? info.ends.end ?? first } };
-      }
-      planned = { key: JSON.stringify([g.id, { cuts: g.cuts, directions: g.rungs }]), doc, plan: { ...info, doc } as SplitPlan };
-    },
+    fresh: seedPreview,
   });
   // the frozen lines and «sto dividendo…» drawn at once (nothing in the store changed)
   redrawCanvas();
@@ -639,7 +672,7 @@ function drawEnds(ctx: CanvasRenderingContext2D, ends: Vec2[], isSelected: boole
 function splitPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
   const px = 1 / info.scale;
   // B40: the shapes being split: their lines as at Enter, and «sto dividendo…» beside them
-  for (const { shape, params } of busySplits()) {
+  for (const { shape, params, edit } of busySplits()) {
     for (const c of params.cuts) strokeLine(ctx, c[0], c[1], COLORS.cut, 2.5 * px);
     for (const d of params.directions) strokeLine(ctx, d[0], d[1], COLORS.direction, 2.5 * px);
     ctx.setLineDash([]);
@@ -647,7 +680,7 @@ function splitPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
     if (at && Number.isFinite(at[0]) && ctx.fillText) {
       ctx.fillStyle = COLORS.cut;
       ctx.font = `${13 * px}px sans-serif`;
-      ctx.fillText(t("m.split.working"), at[0], at[1] - 6 * px);
+      ctx.fillText(t(edit ? "m.split.edit.working" : "m.split.working"), at[0], at[1] - 6 * px);
     }
   }
   const o = targetObject();
@@ -684,7 +717,8 @@ function splitPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
   ctx.setLineDash([]);
   // a group's start (green circle) and end (purple square), to drag; the T's offered, grey and dashed
   const g = editing ? currentGroup() : null;
-  if (g && cutting) {
+  // B64: a group being made again: its start, end and T's are the old lines', not shown until the answer
+  if (g && cutting && !splitBusy(g.source.id)) {
     for (const c of groupOffers(useStore.getState().doc, g).proposals) strokeLine(ctx, c[0], c[1], COLORS.invalid, 2.5 * px, [5 * px, 3 * px]);
     ctx.setLineDash([]);
     const ends = groupEnds(g);
@@ -1031,7 +1065,7 @@ export function registerSatinTools(): () => void {
       after: "guides",
       // the canvas label of the moment: a group, a shape (no direction lines in Assisted), or nothing selected
       hint: () => {
-        if (splitBusy(target())) return t("m.split.working");
+        if (splitBusy(target())) return t(editing ? "m.split.edit.working" : "m.split.working");
         if (currentGroup()) return withNotice(t("m.hint.split.group"));
         if (!targetObject()) return t("m.hint.split.select");
         return withNotice(t(currentMode() === "assisted" ? "m.hint.split.assisted" : "m.hint.split.shape"));
