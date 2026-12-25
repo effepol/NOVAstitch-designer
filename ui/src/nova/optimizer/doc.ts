@@ -712,3 +712,12 @@ export function groupScope(
 }
 
 export { PRESET };
+
+/** An object without what a font's recipe wrote on it (nova.letterPiece, SPEC §8): a passage copied from a letter's piece
+ *  is no piece, and a letter the route sews again no longer has its recipe. */
+export function noLetterPiece(o: DesignObject): DesignObject {
+  if (!o.nova?.letterPiece) return o;
+  const { nova, ...rest } = o, { letterPiece: _, ...kept } = nova;
+  void _;
+  return Object.keys(kept).length ? { ...rest, nova: kept } : rest;
+}
