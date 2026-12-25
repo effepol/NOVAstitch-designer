@@ -35,6 +35,7 @@ import { append } from "./lists";
 import { repairWalk } from "./riordino";
 import { NET_KEYS, NET_TOL, netSide } from "./maiPeggio";
 import { ends } from "./engineLoop";
+import { towardKept } from "./uscitaFerma";
 import { overAlong } from "./nelVerso";
 
 export interface StradaAParams {
@@ -3287,7 +3288,8 @@ function designOnce(
     // sets where it is entered and left; «De-ottimizza» brings them back, the design before is in the record)
     // rev 2371 (B5): only tatami and its varieties (tipiRiempimento.ts, routeFill); every other fill stays as drawn,
     // like a locked one
-    const fills = mine.filter((o) => o.stitch.type === "fill" && routeFill(o) && !o.locked && !underlays.has(o.id) && !links.has(o.id) && o.paths.some((q) => q.closed && q.nodes.length >= 3));
+    // rev 2515: with an outline as the engine reads it (fillRings): an open path is closed by the engine, and enters too
+    const fills = mine.filter((o) => o.stitch.type === "fill" && routeFill(o) && !o.locked && !underlays.has(o.id) && !links.has(o.id) && fillRings(o.paths).length > 0);
     const fillSet = new Set(fills.map((o) => o.id));
     // study rev 2058–2059: the running and triple lines the route sews (option «Ottimizza anche punto dritto e triplo»,
     // on by default): the user's own (not k's or m's: no group, no text), one path (contract rev 2164–2165: with handles too, its points the engine's: linePoints), not
@@ -3456,7 +3458,13 @@ function designOnce(
           return at && first && d2(at, first) > SEW ? { ...o, link: "jump" } : o;
         })
       : objects;
-  const docOf = () => ({ ...doc, objects: jumpsIntoParts(withHidden(parts.flatMap((q) => [...q.fixed, ...objectsOf(q, q.pick)]))) });
+  // rev 2515: a route's last fill leaves toward the object kept as drawn after it (uscitaFerma.ts); `steer` false: as before
+  const steered = opts.planOf ? towardKept(doc, (d) => timed("plan", () => opts.planOf!(d))) : null, routed = new Set(parts.flatMap((q) => [...q.fills, ...q.satins, ...q.lines].map((o) => o.id)));
+  let steer = true;
+  const docOf = () => {
+    const list = parts.flatMap((q) => [...q.fixed, ...objectsOf(q, q.pick)]);
+    return { ...doc, objects: jumpsIntoParts(withHidden(steer && steered ? steered(list, routed) : list)) };
+  };
   // the check on the real plan (after rev 1928, the go of Signor Poletti: «verificata sul piano vero»): each thread's
   // candidates planned by the engine and measured with b's metro, the rest of the design as chosen so far; the best by
   // pieces over the sewing beyond thresholds.overMax (the design's, rev 1989), then trims, then in sight, then over
@@ -3498,6 +3506,13 @@ function designOnce(
       const minExtra = Math.min(...q.r.candidates.map((c) => c.tot.extra ?? 0));
       for (let i = 0; i < q.r.candidates.length; i++) { if ((q.r.candidates[i].tot.extra ?? 0) > minExtra) { send("check", (0.9 * ++checked) / toCheck, thread); continue; } q.pick = i; const sc = score(docOf()); if (!bestS || less(sc, bestS)) (bestS = sc), (bestI = i); send("check", (0.9 * ++checked) / toCheck, thread); }
       q.pick = bestI;
+    }
+    // rev 2515: with the net's numbers the fills keep the end they had where the new one is worse
+    const list = parts.flatMap((q) => [...q.fixed, ...objectsOf(q, q.pick)]);
+    if (steered && steered(list, routed) !== list) {
+      const toward = score(docOf());
+      steer = false;
+      if (!less(score(docOf()), toward)) steer = true;
     }
   }
   const used: { id: string; line: Vec2[] }[] = [];
