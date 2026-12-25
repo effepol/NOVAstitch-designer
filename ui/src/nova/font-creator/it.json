@@ -45,7 +45,7 @@
   "k.exported.letters": "Lettere con il loro percorso: {n}.",
   "k.exported.cut": "Verrebbero più pulite tagliando in due una colonna:",
   "k.exported.lost": "L'inizio o la fine messi a mano stanno su un passaggio e non restano:",
-  "k.exported.none": "Resta del filo in vista o un salto, e un percorso pulito non c'è:",
+  "k.exported.none": "Resta del filo in vista o un salto: ridisegnando la lettera si può migliorare:",
   "k.exported.fine": "Vanno già bene così, senza un percorso apposta: {chars}",
   "k.exported.apart": "A pezzi staccati, fra i quali il filo si taglia: {chars}",
   "k.part.nsd.whatAuto": "Un file solo. Ogni lettera porta il suo percorso, già calcolato, con gli inizi e le fini scelti dal programma: chi scrive cuce quello. Chi preme Ottimizza ricalcola tutto da capo.",
