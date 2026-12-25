@@ -12,6 +12,7 @@ import { machineOf, overMaxOf } from "./doc";
 import { withRecordA } from "./deoptimize";
 import { techReportOf } from "./techReportOf";
 import { fromRecipe, withGroupRecords } from "./ricetta";
+import { withoutRecipe } from "../font-creator/recipe/without";
 
 /** The engine's calls strada A needs (wasm StitchEngine). */
 export interface StradaAEngine {
@@ -59,13 +60,28 @@ export function optimizeDesignAWith(eng: StradaAEngine, doc: StitchDocument, p: 
   return optimizeDesignA(doc, { ...p, ...engineCalls(eng) });
 }
 
+/** The objects without what a font's recipe wrote on them (nova.letterPiece): sewn again by the route, it no longer holds
+ *  (a letter that could not be told goes in with it; the route's visits and passages are copies of its pieces). */
+export const withoutLetterPieces = (doc: StitchDocument): StitchDocument =>
+  doc.objects.some((o) => o.nova?.letterPiece)
+    ? { ...doc, objects: doc.objects.map((o) => {
+        if (!o.nova?.letterPiece) return o;
+        const { nova, ...rest } = o, { letterPiece: _, ...kept } = nova;
+        void _;
+        return Object.keys(kept).length ? { ...rest, nova: kept } : rest;
+      }) }
+    : doc;
+
 /** What r's worker answers to { doc, params }: strada A's design and the report, with before and after on the engine's
  *  plan measured with b's metro, and the verdict of «mai peggio di oggi» (rev 1970, maiPeggio.ts): `keep` says which
  *  design stays; `doc` is strada A's design with its record. The same in the worker and in Node. */
 export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; params?: StradaAParams }) {
   // rev 2251 (strada R): the groups made by the «fratello minore» go in as their columns, made again from the recipe;
   // the net still compares with the design as it is, the check of the sewing with those columns (per group, not by id)
-  const drawn = fromRecipe(data.doc);
+  // Rev 2523 (board B104, with module q): letters sewn by their font's recipe go in as the font alone sews them, and the
+  // net compares with those: the result is the same with and without a recipe. No recipe: the same doc, nothing changes
+  const letters = withoutRecipe(data.doc), clean = letters !== data.doc;
+  const drawn = fromRecipe(letters);
   // the user's order rules (nova.order, rev 1904; board B81): two against each other, strada A does not start; an order
   // drawn against a rule is put right first
   const no = contradiction(drawn.objects.filter((o) => o.visible !== false));
@@ -74,7 +90,7 @@ export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; p
   const src = moved ? { ...drawn, objects: kept } : drawn;
   const a0 = optimizeDesignAWith(eng, src, data.params ?? {});
   // every group's record names its objects in the result (pieceIds, linkIds): found by m's tools, kept on saving
-  const a = { ...a0, doc: withGroupRecords(a0.doc) };
+  const a = { ...a0, doc: withoutLetterPieces(withGroupRecords(a0.doc)) };
   const t0 = Date.now();
   const pb = planWith(eng, data.doc), pa = planWith(eng, a.doc);
   const ps = src === data.doc ? pb : planWith(eng, src);
@@ -89,16 +105,18 @@ export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; p
   const reds = [...lost.filter((x) => x.missing).map((x) => x.name), ...[...under, ...other].filter((x) => x.red).map((x) => `${x.name} (sepolta)`)];
   // the design as drawn breaks a rule: the net compares with the same design in the order the rules ask, and that one is
   // applied when the route is no better (never the order drawn)
-  const fair = moved ? netSide(measurePlan(src.objects, ps, limits)) : before;
+  // The same for the letters without their recipe
+  const pl = !clean || moved ? ps : planWith(eng, letters);
+  const fair = moved ? netSide(measurePlan(src.objects, ps, limits)) : clean ? netSide(measurePlan(letters.objects, pl, limits)) : before;
   const net = neverWorse(fair, routed, reds);
-  const route = !moved || net.keep === "after";
-  const verdict: NetVerdict = moved ? { keep: "after", order: true, ...(net.by && route ? { by: net.by } : {}), reds: [] } : net;
-  const after = route ? routed : fair, out = route ? a.doc : withGroupRecords(src);
+  const route = !(moved || clean) || net.keep === "after";
+  const verdict: NetVerdict = moved || clean ? { keep: "after", ...(moved ? { order: true as const } : {}), ...(clean ? { letters: true as const } : {}), ...(net.by && route ? { by: net.by } : {}), reds: [] } : net;
+  const after = route ? routed : fair, out = route ? a.doc : withGroupRecords(moved ? src : letters);
   const netMs = Date.now() - t0;
   // rev 2209 (with module 0): the last progress of strada A, always, at the end of «check» (0 signals «apply»)
   data.params?.onProgress?.({ phase: "check", done: 1, total: PROGRESS_SPAN.check[1] });
   // the technical report (rev 2018–2019): only what is measured above, in every case
-  const tech = techReportOf({ doc: data.doc, params: data.params ?? {}, a: route ? a : { ...a, doc: out }, planBefore: pb, planAfter: route ? pa : ps, before, after, verdict, unsewn: lost, overMax: limits.overMax, netMs });
+  const tech = techReportOf({ doc: data.doc, params: data.params ?? {}, a: route ? a : { ...a, doc: out }, planBefore: pb, planAfter: route ? pa : pl, before, after, verdict, unsewn: lost, overMax: limits.overMax, netMs });
   return {
     ok: true as const,
     // with strada A's record and the design before (rev 2031), for «De-ottimizza»; the objects as strada A made them

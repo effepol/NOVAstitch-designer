@@ -87,6 +87,7 @@ export function stradaAText(r: StradaAReport): string {
   const first = list ? list[0].toUpperCase() + list.slice(1) : "";
   const v = r.verdict;
   if (v.order) return t("r.net.order", { changes: list || t("r.net.none") });
+  if (v.letters && !v.by) return t("r.net.letters", { changes: list || t("r.net.none") });
   if (v.keep === "after") return t("r.net.applied", { changes: first });
   if (v.why === "red") return t("r.net.kept.red", { names: v.reds.join(", "), changes: list || t("r.net.none") });
   if (v.why === "worse") return t("r.net.kept.worse", { what: t(`r.net.name.${v.by}`, { n, m }), changes: list });
