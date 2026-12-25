@@ -73,6 +73,11 @@ pub fn rail_indices(paths: &[Vec<Point>]) -> (usize, usize) {
     let lens: Vec<f64> = paths.iter().map(|p| polyline_length(p)).collect();
     // 0.1 px in Ink/Stitch
     let min_len = 0.1 * 25.4 / 96.0;
+    if n == 3 {
+        if let Some(rails) = rails_beside_a_short_rung(paths, &counts) {
+            return rails;
+        }
+    }
     let possible: Vec<usize> = (0..n).filter(|&i| lens[i] > min_len && if n == 3 { counts[i] == 1 } else { counts[i] > 2 }).collect();
     if possible.len() == 2 {
         return (possible[0], possible[1]);
@@ -80,6 +85,23 @@ pub fn rail_indices(paths: &[Vec<Point>]) -> (usize, usize) {
     let mut idx: Vec<usize> = (0..n).collect();
     idx.sort_by(|a, b| lens[*b].partial_cmp(&lens[*a]).unwrap_or(std::cmp::Ordering::Equal));
     (idx[0].min(idx[1]), idx[0].max(idx[1]))
+}
+
+/// NOVAstitch (module 0, B136): a rung drawn from one rail's end to the other's may stop a rounding short of one
+/// of them (a font's "J": 0.0007 mm). Counted as crossings, that rung and the rail it meets became the rails, and the
+/// column was sewn from its foot. Rails do not meet each other: when two of the three paths meet and the third meets
+/// none, the third is a rail, and the rung is the one of the two that ends nearest to it.
+fn rails_beside_a_short_rung(paths: &[Vec<Point>], counts: &[usize]) -> Option<(usize, usize)> {
+    let lone = (0..3).find(|&i| counts[i] == 0)?;
+    if counts.iter().sum::<usize>() != 2 {
+        return None;
+    }
+    let cum = cumulative_lengths(&paths[lone]);
+    let gap = |i: usize| [paths[i].first(), paths[i].last()].into_iter().flatten().map(|&p| project(&paths[lone], &cum, p).1).fold(f64::MAX, f64::min);
+    let (a, b) = ((lone + 1) % 3, (lone + 2) % 3);
+    let (a, b) = (a.min(b), a.max(b));
+    let rail = if gap(a) < gap(b) { b } else { a };
+    Some((lone.min(rail), lone.max(rail)))
 }
 
 /// Build satin geometry (rails split into sections) from object sub-paths.
@@ -958,6 +980,23 @@ mod tests {
         let hash = vec![line((0.0, 0.0), (20.0, 0.0)), line((0.0, 4.0), (20.0, 4.0)), line((5.0, -1.0), (5.0, 5.0)), line((15.0, -1.0), (15.0, 5.0))];
         let flat: Vec<Vec<Point>> = hash.iter().map(|s| s.flatten(0.2)).collect();
         assert_eq!(rail_indices(&flat), (0, 1));
+    }
+
+    #[test]
+    fn a_rung_a_rounding_short_of_a_rail_stays_a_rung() {
+        // NOVAstitch (module 0, B136): a font's "J": the rung joins the rails' feet, 0.0007 mm short of the first
+        let path = |p: &[(f64, f64)]| SubPath { closed: false, nodes: p.iter().map(|q| crate::model::Node::corner(q.0, q.1)).collect() };
+        let paths = vec![path(&[(5.0, 0.0), (0.0, 17.0)]), path(&[(9.1, 0.0), (3.5, 17.1)]), path(&[(3.5, 17.1), (0.0007, 17.0001)])];
+        let flat: Vec<Vec<Point>> = paths.iter().map(|s| s.flatten(0.2)).collect();
+        assert_eq!(rail_indices(&flat), (0, 1));
+        let geo = satin_geometry(&paths, &SatinParams { width: 3.0, pull_comp: 0.0, ..Default::default() }).unwrap();
+        for (a, b) in plot_points_on_rails(&geo, 0.4, 0.0, 0.0) {
+            assert!(a.dist(b) < 4.5, "stitch {a:?} → {b:?} leaves the 4 mm column");
+        }
+        // the same in any order of the paths
+        for (o, rails) in [([2, 0, 1], (1, 2)), ([0, 2, 1], (0, 2)), ([1, 0, 2], (0, 1))] {
+            assert_eq!(rail_indices(&o.map(|i| flat[i].clone())), rails, "order {o:?}");
+        }
     }
 
     #[test]
