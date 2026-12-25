@@ -15,6 +15,7 @@ import { composedFabricDefaults } from "./nova/core/objectDefaults";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { isTauri } from "./lib/platform";
 import { installBridge } from "./nova/core/bridge";
+import { installWritingInput } from "./nova/core/writingInput";
 import { resumeWriting } from "./lib/textOps"; // NOVAstitch (module q, data, Architect, B69)
 import { modulesReady } from "./nova/core/modules";
 import { holdUnload, mayClose, finishFirst, unfinished } from "./nova/core/pendingWork"; // NOVAstitch (module m, B40, rev 2462)
@@ -47,6 +48,8 @@ window.addEventListener("beforeunload", (e) => {
   // NOVAstitch (module m, B40, rev 2462): a work not finished (its result not in the design yet): the browser asks first
   holdUnload(e);
 });
+// NOVAstitch (module q, data, Architect, B69): a click or a shortcut finds the lettering being edited finished
+installWritingInput();
 // Desktop: closing the window. With autosave on the design comes back at the
 // next start; without it, unsaved changes are asked about first.
 let closeUnfinished = false;

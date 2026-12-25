@@ -557,9 +557,15 @@ export function copySelection(cut = false): string | null {
   return CLIP_TAG + JSON.stringify(objectClip);
 }
 
+/** NOVAstitch (module q, data, Architect, B69): the clipboard's text while a copy waits for a lettering to be finished: Paste
+ *  in this window takes what was copied, any other window nothing. */
+let later: string | null = null;
+export const clipLater = (): string => (later = `${CLIP_TAG}${uid("later")}`);
+
 /** Read clipboard text written by copySelection (another window, another design). */
 export function clipFromText(text: string | undefined | null): boolean {
   if (!text?.startsWith(CLIP_TAG)) return false;
+  if (text === later) return hasClipboard();
   try {
     const c = JSON.parse(text.slice(CLIP_TAG.length));
     if (!Array.isArray(c.objects)) return false;

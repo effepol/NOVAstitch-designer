@@ -241,6 +241,62 @@ try {
     check(plain.dx > 1 && Math.abs(mid.dx - plain.dx) < 0.3 && mid.word === 0.5, `trascinata a metà: prima finita, poi spostata come senza modifica (${JSON.stringify([plain, mid])})`);
     await page.evaluate(() => (window.__bad = []));
 
+    // asked right after an edit, the design not having it yet: done on the lettering finished (review of module 0)
+    const texts = () => page.evaluate(() => [...new Map(window.__store.getState().doc.objects.map((o) => [o.text?.group ?? "", o.text?.content ?? null])).values()]);
+    const edit = (content) => page.evaluate(async (content) => {
+      const ops = await import("/src/lib/textOps.ts");
+      document.activeElement?.blur();
+      const s = window.__store.getState();
+      s.set({ doc: { ...s.doc, objects: s.doc.objects.filter((o) => o.text?.group === window.__group) } });
+      ops.selectGroup(window.__group);
+      s.checkpoint();
+      void ops.updateText(window.__group, { content }, true);
+    }, content);
+    const after = async (n) => {
+      await page.waitForFunction((n) => new Set(window.__store.getState().doc.objects.map((o) => o.text?.group)).size === n && !window.__look().open, n, { timeout: 8000 }).catch(() => {});
+      return JSON.stringify(await texts());
+    };
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await edit("Uno");
+    await page.keyboard.press("Control+d");
+    const dup = await after(2);
+    check(dup === '["Uno","Uno"]', `Duplica subito dopo: ${dup}`);
+    await edit("Due");
+    await page.keyboard.press("Control+c");
+    await page.keyboard.press("Control+v");
+    const cp = await after(2);
+    check(cp === '["Due","Due"]', `Copia e Incolla subito dopo: ${cp}`);
+    // the system refuses to write after the wait: Paste in this window works all the same
+    await page.evaluate(() => (navigator.clipboard.writeText = () => Promise.reject(new Error("no"))));
+    await edit("Tre");
+    await page.keyboard.press("Control+c");
+    await page.keyboard.press("Control+v");
+    const cr = await after(2);
+    check(cr === '["Tre","Tre"]', `Copia e Incolla, appunti rifiutati: ${cr}`);
+    await edit("Quattro");
+    await page.keyboard.press("Control+x");
+    await page.waitForFunction(() => !window.__store.getState().doc.objects.length, undefined, { timeout: 8000 }).catch(() => {});
+    const gone = (await texts()).length;
+    await page.keyboard.press("Control+v");
+    const ct = await after(1);
+    check(gone === 0 && ct === '["Quattro"]', `Taglia e Incolla: ${gone}, ${ct}`);
+    await page.evaluate(() => (window.__group = window.__store.getState().doc.objects[0].text.group));
+    await edit("Cinque");
+    const five = await page.evaluate(() => window.__store.getState().doc.objects.length);
+    await page.getByRole("button", { name: "Converti in forme" }).click();
+    await page.waitForFunction(() => window.__store.getState().doc.objects.every((o) => !o.text), undefined, { timeout: 8000 }).catch(() => {});
+    const conv = await page.evaluate(() => { const s = window.__store.getState(); return { n: s.doc.objects.length, text: s.doc.objects.some((o) => o.text) }; });
+    await page.evaluate(async () => {
+      const ops = await import("/src/lib/textOps.ts");
+      const s = window.__store.getState();
+      s.set({ doc: { ...s.doc, objects: [] } });
+      window.__group = await ops.createTextAt([50, 50], "Cinque", { size: 12, align: "center" });
+    });
+    const plainN = await page.evaluate(() => window.__store.getState().doc.objects.length);
+    check(!conv.text && conv.n === plainN && conv.n !== five, `Converti in forme subito dopo: ${conv.n} pezzi, come «Cinque» (${plainN})`);
+    await settled();
+    await page.evaluate(() => (window.__bad = []));
+
     // size with a slider kept moving: shapes only
     const p0 = (await state()).plans;
     await page.evaluate(async () => {

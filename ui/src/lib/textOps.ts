@@ -274,6 +274,8 @@ export async function finishWriting(limit = WRITE_LIMIT): Promise<{ ok: true } |
 }
 
 async function drain(group: string) {
+  // given up meanwhile (dropWriting): what comes after is not this one's
+  const started = epoch;
   busy.add(group);
   try {
     // an edit made meanwhile has its own pause
@@ -284,6 +286,10 @@ async function drain(group: string) {
       running.set(group, new Promise((resolve) => mine.done.push(resolve)));
       try {
         const r = await applyEdit(group, e);
+        if (started !== epoch) {
+          for (const f of e.done) f(false);
+          return;
+        }
         if (r === "later") continue;
         ok = r;
       } catch (err) {
@@ -297,8 +303,10 @@ async function drain(group: string) {
       for (const f of e.done) f(ok);
     }
   } finally {
-    running.delete(group);
-    busy.delete(group);
+    if (started === epoch) {
+      running.delete(group);
+      busy.delete(group);
+    }
   }
 }
 
