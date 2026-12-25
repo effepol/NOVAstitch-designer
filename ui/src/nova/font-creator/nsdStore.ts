@@ -91,7 +91,7 @@ export async function beside(store: FontStore, font: FontFile): Promise<Beside> 
   while (taken.has(plain(`${name} (${n})`))) n++;
   const other = `${name} (${n})`;
   const sameId = there.find((x) => x.font.font.id === id);
-  if (sameId) return { other, found: sameId, kind: sameFontKey(sameId.font) === sameFontKey(font) && sameId.font.font.name === name ? "same" : "version" };
+  if (sameId) return { other, found: sameId, kind: sameFontKey(sameId.font) === sameFontKey(font) ? "same" : "version" };
   const sameName = there.find((x) => plain(x.font.font.name) === plain(name));
   if (sameName) return { other, found: sameName, kind: "name" };
   return own.some((x) => plain(x) === plain(name)) ? { other, kind: "own" } : { other, kind: "new" };
@@ -110,7 +110,16 @@ export async function installFont(store: FontStore, font: FontFile, b: Beside, h
     const { names: _n, ...rest } = font.font;
     void _n;
     put = { ...font, font: { ...rest, name: b.other, id: found?.font.font.id === font.font.id ? newId() : font.font.id } as FontFile["font"] };
-  } else if (old && old.font.font.id !== font.font.id) {
+  } else if (old && old.font.font.id === font.font.id) {
+    // kept before under another name, because this one was taken: still so, not two fonts with one name
+    const { name } = old.font.font;
+    const others = [...(await installedFonts(store)).filter((x) => x !== old).map((x) => x.font.font.name), ...(await userFonts(store)).flatMap((x) => [x.name, x.key])];
+    if (others.some((x) => plain(x) === plain(font.font.name))) {
+      const { names: _n, ...rest } = font.font;
+      void _n;
+      put = { ...font, font: { ...rest, name } as FontFile["font"] };
+    }
+  } else if (old) {
     // the letterings made with the one it replaces find it by that one's id
     put = { ...font, font: { ...font.font, id: old.font.font.id } };
   }
