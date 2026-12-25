@@ -218,7 +218,7 @@ Dal menu **Aiuto**:
 
 ### Le lezioni
 
-Le **lezioni** ti guidano passo per passo su un disegno di prova. Le trovi nella scheda **Lezioni** del pannello di sinistra: la apri da **Visualizza ▸ Lezioni**, e la chiudi con la sua ×.
+Le **lezioni** ti guidano passo per passo su un disegno di prova. Le trovi nella scheda **Lezioni** del pannello di sinistra: la apri da **Aiuto ▸ Lezioni** o da **Visualizza ▸ Lezioni**, e la chiudi con la sua ×.
 
 La scheda mostra le lezioni divise per argomento, per esempio **Disegno vettoriale**. Per ora il programma ne ha una: «Esempio: la larghezza del satin». Accanto a una lezione vedi «fatta» o «in corso».
 

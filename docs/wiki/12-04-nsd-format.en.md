@@ -60,6 +60,10 @@ In the program:
 - **In the design.** A saved design carries a copy of the presets of yours that it uses, in the version it uses, so that another computer has them too. The stitches do not depend on the copies: the values are written in the design, and opening it adds nothing to your presets.
 - **Opened from the File menu.** If you open a preset file with **File ▸ Open…** or drop it on the window, the program does not open it as a design: it asks which presets to install, in the **Install presets** window ([1.4](01-04-files.en.md#a-preset-file)). The open design does not change.
 
+### Font files
+
+A `.nsd` file can also hold a **font** for lettering: the `content` field is `"font"`, and the font is in the `font` field, with `threads` and `objects` empty. The font has an identifier that never changes (`id`), a revision that grows at every change (`rev`), the name, the height of the capitals and the letters, with their paths already computed. It does not hold the outlines the letters were drawn over. The Font Creator exports it ([7.3](07-03-font-creator.en.md#sharing)); when you open it, the program installs it in the **FONT** folder. Lettering in a design names the font by its identifier.
+
 ## Editable by other programs
 
 The specification asks this: a program that reads an `.nsd` and finds a field it does not know does not stop: it keeps it as it is and writes it back unchanged when it saves. A program that adds data of its own puts it under a name that starts with a reversed domain of its own (for example `com.example.sequins`), so it does not get in the way of others.

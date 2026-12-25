@@ -114,7 +114,7 @@ The fields:
 - **Centre**: **Below selection** (**Next to selection** for the mirrors) or **Hoop centre**.
 - **Radius** (**Wreath** and **Kaleidoscope** only, with **Below selection**): the distance in mm from the selection's centre to the wreath centre. It starts at 25 mm.
 
-With **Next to selection**, the mirrors' centre is below the selection, a fifth of the **Radius** from its bottom edge: 5 mm with the starting radius. The vertical line passes through the selection's centre.
+With **Next to selection**, the mirror line passes beside the selection, a fifth of the **Radius** from its edge: 5 mm with the starting radius. For **Mirror ↔** it is to the right of the selection, for **Mirror ↕** below it; **Mirror 4×** uses both. So the copy does not land on the original.
 
 On the right, a small drawing shows where the copies and the centre go. At the bottom the program writes how many copies there are in all, the original included.
 

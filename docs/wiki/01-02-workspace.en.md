@@ -218,7 +218,7 @@ From the **Help** menu:
 
 ### Lessons
 
-**Lessons** guide you step by step on a practice design. You find them in the **Lessons** tab of the left panel: open it from **View ▸ Lessons**, and close it with its ×.
+**Lessons** guide you step by step on a practice design. You find them in the **Lessons** tab of the left panel: open it from **Help ▸ Lessons** or **View ▸ Lessons**, and close it with its ×.
 
 The tab shows the lessons grouped by subject, for example **Vector drawing**. For now the program has one: «Example: the width of a satin». Beside a lesson you see «done» or «in progress».
 

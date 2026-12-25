@@ -172,7 +172,7 @@ Cambia solo come vedi il tessuto sulla tela: non va nel file e non si esporta. R
 | Campo | Cosa fa |
 |---|---|
 | **Colore del tessuto** | Otto colori da un clic: **Naturale**, **Bianco**, **Grigio chiaro**, **Antracite**, **Nero**, **Blu navy**, **Bordeaux**, **Verde bosco**. L'ultimo quadratino apre un colore qualsiasi. All'inizio è **Naturale** |
-| **Trama** | La trama nella vista realistica. **Automatico — …** usa quella del tessuto del disegno. Le altre sono **Tela**, **Tela fine**, **Organza**, **Twill**, **Jersey**, **Piqué**, **Pile**, **Feltro**, **Spugna**, **Pelle** e **Nessuna (tinta unita)** |
+| **Trama** | La trama nella vista realistica. **Automatico — …** usa quella del tessuto del disegno. Le altre sono **Cotone**, **Tela fine**, **Tela**, **Organza**, **Twill**, **Jersey**, **Piqué**, **Pile**, **Feltro**, **Spugna**, **Pelle** e **Nessuna (tinta unita)** |
 | **Trama visibile** | Acceso (all'inizio): la trama è abbastanza grossa da vederla da lontano. Spento: la trama ha la misura vera del filo, e si vede solo da vicino |
 | **In ogni vista** | Acceso (all'inizio): il colore del tessuto si vede anche nelle viste vettori e punti |
 

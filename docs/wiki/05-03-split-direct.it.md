@@ -7,7 +7,7 @@ Serve per le lettere, i loghi e le forme che vanno cucite a colonne satin e non 
 ## Aprire lo strumento
 
 - Tasto `K`;
-- il pulsante nella barra degli strumenti, dopo **Satin a due binari**. Il suo suggerimento dice: «Dividi e dirigi: trascina col tasto sinistro le linee di taglio (verdi), col destro le linee di direzione (rosse); un clic su una linea la seleziona, Canc la cancella; Invio applica, Esc annulla (K)»;
+- il pulsante nella barra degli strumenti, dopo **Satin a due binari**. Il suo suggerimento dice: «Dividi e dirigi: trascina col tasto sinistro le linee di taglio (verdi), col destro le linee di direzione (rosse); per spostare una fine: clic sulla linea, poi trascina il pallino; Canc la cancella; Invio applica, Esc annulla (K)»;
 - su un gruppo già fatto: doppio clic su un suo pezzo, oppure **Modifica linee** nel pannello **Dividi e dirigi** (vedi sotto).
 
 ## Passo per passo
@@ -27,7 +27,7 @@ Se trascini ma le due estremità finiscono quasi nello stesso punto, la linea no
 
 Un semplice clic su una linea, senza trascinare, la **seleziona**: sotto la linea compare una riga bianca e le sue estremità diventano bianche e più grandi. Il clic non mette nessuna linea nuova.
 
-- `Canc` cancella la linea selezionata. Se la forma è già un gruppo (vedi [Modificare il gruppo](#modificare-il-gruppo)), il gruppo si rifà subito e un solo `Ctrl+Z` rimette la linea.
+- `Canc` cancella la linea selezionata. Se la forma è già un gruppo (vedi [Modificare il gruppo](#modificare-il-gruppo)), il gruppo si rifà e un solo `Ctrl+Z` rimette la linea.
 - `Backspace` toglie l'ultima linea tracciata, come prima, anche se non è selezionata.
 - `Esc`, su un gruppo, toglie la selezione dalla linea.
 
@@ -111,9 +111,9 @@ Il gruppo e il suo percorso migliore sono **un solo passo** di `Ctrl+Z`.
 
 ## Modificare il gruppo
 
-Il gruppo resta modificabile. Selezionalo e premi `K` (oppure doppio clic su un pezzo, oppure **Modifica linee**): le sue linee tornano sulla tela, con l'**inizio** (cerchio verde) e la **fine** (quadrato viola). La scritta in basso dice: «Dividi e dirigi · trascina le linee, l'inizio (cerchio) e la fine (quadrato) · clic su una linea la seleziona, Canc la cancella · Backspace toglie l'ultima». Anche qui, per spostare l'estremità di una linea, prima la clicchi. L'inizio e la fine si trascinano subito.
+Il gruppo resta modificabile. Selezionalo e premi `K` (oppure doppio clic su un pezzo, oppure **Modifica linee**): le sue linee tornano sulla tela, con l'**inizio** (cerchio verde) e la **fine** (quadrato viola). La scritta in basso dice: «Dividi e dirigi · un capo: clic sulla linea, poi trascina il pallino · trascina inizio (○) e fine (□) · Canc cancella · Backspace toglie l'ultima». Anche qui, per spostare l'estremità di una linea, prima la clicchi. L'inizio e la fine si trascinano subito.
 
-- Sposta, aggiungi o togli una linea: il gruppo si rifà subito, senza `Invio`. Ogni modifica è un passo di `Ctrl+Z`. Per togliere una linea qualsiasi, cliccala e premi `Canc`; `Backspace` toglie l'ultima.
+- Sposta, aggiungi o togli una linea: il gruppo si rifà da solo, senza `Invio`. Le linee nuove restano disegnate e accanto al gruppo compare «Rifaccio il gruppo…»: il gruppo resta com'era finché il calcolo finisce. Intanto `Canc` e `Backspace` non tolgono linee: il programma dice «Sto ancora rifacendo questo gruppo: aspetta che finisca.». Ogni modifica è un passo di `Ctrl+Z`. Per togliere una linea qualsiasi, cliccala e premi `Canc`; `Backspace` toglie l'ultima.
 - Trascina l'inizio o la fine in un altro punto della forma: cambiano l'ordine dei pezzi, il verso e i collegamenti. Se non li sposti tu, li sceglie il programma: l'inizio vicino all'oggetto cucito prima, la fine vicino a quello cucito dopo; e li aggiorna quando quegli oggetti cambiano.
 - Se un collegamento resta scoperto anche così, il programma avvisa: «Con questo inizio e questa fine un collegamento resta scoperto (cucito sopra un satin già fatto). Se c'è, il taglio a T grigio lo risolve: cliccalo per aggiungerlo; altrimenti sposta l'inizio o la fine.»
 
@@ -176,6 +176,7 @@ Apri **Visualizza ▸ Dividi e dirigi**: il pannello si aggiunge alle schede del
 - **«Premo Invio e non succede niente».** C'è un pezzo rosso: clicca il taglio grigio tratteggiato, o aggiungi un taglio tuo.
 - **«Sto ancora dividendo questa forma: aspetta che finisca.»** Hai premuto `Invio` mentre il programma la stava ancora dividendo.
 - **«La forma è cambiata mentre la dividevo: non ho applicato niente.»** Hai modificato la forma durante il calcolo. Le linee tornano: premi di nuovo `Invio`.
+- **«Il gruppo è cambiato mentre lo rifacevo: non ho applicato niente.»** Hai cambiato il gruppo mentre il programma lo rifaceva. Le sue linee tornano com'erano.
 - **«Dividi e dirigi» non è riuscito.** Il messaggio dice perché; la forma resta com'era e le linee tornano.
 - **«Dividi e dirigi» non ha ancora finito su «…»: nel file la forma è intera, non divisa.** Hai salvato o esportato durante il calcolo: aspetta che finisca e salva di nuovo. Nel programma installato sul computer, se lo chiudi in quel momento, chiede: «Chiudere comunque? Nel file resta quello che c'è adesso.»
 - **«Trascino un'estremità e nasce una linea nuova».** La linea non è selezionata, o hai usato l'altro tasto: clicca la linea, poi trascina il pallino col suo tasto (sinistro per un taglio, destro per una direzione).

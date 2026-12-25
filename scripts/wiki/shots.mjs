@@ -614,6 +614,42 @@ const SHOTS = {
     },
     clip: (p) => fontPanelClip(p),
   },
+  // 7.3 Condividere (B24): la tappa 5 con i tre riquadri «Il tuo lavoro» e i due «Da condividere»
+  "07-03-condividi": {
+    async do(p) {
+      await openFontCreator(p);
+      await demoFont(p, "save");
+      await p.evaluate(() => document.querySelector('[data-nova-anchor="k.zip"]')?.scrollIntoView({ block: "end" }));
+      await wait(p, 500);
+    },
+    clip: (p) => fontPanelClip(p),
+  },
+  // 7.4 (B24): una «L» fatta di una colonna sola che gira nell'angolo, con lo stile «Normale» dello strumento Angoli
+  "07-04-l": {
+    async do(p) {
+      await openFontCreator(p);
+      await p.evaluate(async () => {
+        const { defaultStitch } = await import("/src/lib/geometry.ts");
+        const { newFont } = await import("/src/nova/font-creator/model.ts");
+        const S = await import("/src/nova/font-creator/session.ts");
+        const rail = (pts) => ({ closed: false, nodes: pts.map((q) => ({ p: q })) });
+        const l = { id: "l", name: "l", thread: "k1", visible: true, locked: false, trimAfter: false, stopAfter: false, stitch: defaultStitch("satin"),
+          paths: [rail([[0, -15], [0, 0], [8, 0]]), rail([[2.2, -15], [2.2, -1.4], [8, -1.4]])] };
+        const f = newFont();
+        f.info = { ...f.info, name: "Bastoni" };
+        f.glyphs.L = { ...(f.glyphs.L ?? {}), reference: [], margins: null, rtlObjects: [], edited: [], status: "done", objects: [l] };
+        S.startFont(f);
+        S.goTappa("letters");
+        S.openCell("L");
+      });
+      await wait(p, 700);
+      await p.evaluate(async () => (await import("/src/nova/satin-tools/cornerTool.ts")).applyStyle("l", "normal", null));
+      await wait(p, 700);
+      await run(p, `s.setViewMode("stitch")`);
+      await wait(p, 900);
+    },
+    clip: (p) => clipOf(p, [".canvas-wrap"], 0),
+  },
   "readme-01-branching": {
     dir: "readme",
     langs: ["it"],

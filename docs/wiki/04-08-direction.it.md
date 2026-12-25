@@ -7,7 +7,7 @@ In una colonna satin i punti vanno dritti da un bordo all'altro. Con lo strument
 ## Aprire lo strumento
 
 - Tasto `D`;
-- il pulsante nella barra degli strumenti, dopo **Dividi e dirigi**. Il suo suggerimento dice: «Direzioni: sul satin, clic o trascinamento di traverso per una guida (Maiusc: passi di 15°), trascina i capi per girarla, Alt-clic la cancella; su un gruppo «Dividi e dirigi» le sue linee di direzione. Un clic su una linea la seleziona, Canc la cancella (D)»;
+- il pulsante nella barra degli strumenti, dopo **Dividi e dirigi**. Il suo suggerimento dice: «Direzioni: sul satin, clic o trascinamento di traverso per una guida (Maiusc: passi di 15°); per girarla: clic sulla guida, poi trascina i capi; Alt-clic la cancella; su un gruppo «Dividi e dirigi» le sue linee di direzione. Canc cancella la linea scelta (D)»;
 - la stessa voce nel menu **Strumenti**;
 - dal pannello **Proprietà** di un satin, riga **Direzione**, pulsante **Modifica**.
 

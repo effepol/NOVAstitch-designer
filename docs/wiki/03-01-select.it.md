@@ -114,7 +114,7 @@ I campi:
 - **Centro**: **Sotto la selezione** (**Accanto alla selezione** per gli specchi) o **Centro del telaio**.
 - **Raggio** (solo **Corona** e **Caleidoscopio**, con **Sotto la selezione**): la distanza in mm fra il centro della selezione e il centro della corona. All'inizio è 25 mm.
 
-Con **Accanto alla selezione** il centro degli specchi è sotto la selezione, a un quinto del **Raggio** dal suo bordo basso: 5 mm, con il raggio di partenza. La linea verticale passa per il centro della selezione.
+Con **Accanto alla selezione** la linea dello specchio passa accanto alla selezione, a un quinto del **Raggio** dal suo bordo: 5 mm, con il raggio di partenza. Per **Specchio ↔** è a destra della selezione, per **Specchio ↕** sotto; **Specchio 4×** le usa tutte e due. Così la copia non cade sopra l'originale.
 
 A destra un piccolo disegno mostra dove vanno le copie e il centro. In basso il programma scrive quante copie ci sono in tutto, l'originale compreso.
 

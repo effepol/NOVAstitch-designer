@@ -43,6 +43,10 @@ Un file `.nsd` può contenere preset invece di un disegno: telai, varietà, tabe
 2. Il programma dice se un preset ce l'hai già («Ce l'hai già, identico»), se ne hai un'altra versione (**Aggiorna** o **Tieni la mia**) o se hai già un preset diverso con lo stesso nome (**Aggiungi con un altro nome** o **Sostituisci il mio**).
 3. Premi **Installa**. I preset vanno tra i tuoi preset.
 
+### Un file di font
+
+Un file `.nsd` può contenere anche un font per le scritte, esportato dal Creatore di font. Se lo apri con **File ▸ Apri…**, con un doppio clic o trascinandolo sulla finestra, si apre la finestra **Font da installare** ([7.3](07-03-font-creator.it.md#installare-un-font-nsd)). Il disegno aperto non cambia.
+
 ### Un file fatto con una versione più recente
 
 Se il `.nsd` è stato scritto da una versione più recente di NOVAstitch Designer, il programma lo apre **in sola lettura** e lo dice con un avviso. **Salva** chiede un nome nuovo (propone «nome (copia)») e non scrive mai sopra il file originale.

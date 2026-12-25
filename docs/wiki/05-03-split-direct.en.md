@@ -7,7 +7,7 @@ It is for letters, logos and shapes that are to be sewn as satin columns rather 
 ## Opening the tool
 
 - The `K` key;
-- the button in the toolbar, after **Two-rail satin**. Its tooltip says: «Split and direct: drag with the left button for cut lines (green), with the right one for direction lines (red); a click on a line selects it, Del deletes it; Enter applies, Esc cancels (K)»;
+- the button in the toolbar, after **Two-rail satin**. Its tooltip says: «Split and direct: drag with the left button for cut lines (green), with the right one for direction lines (red); to move an end: click the line, then drag its dot; Del deletes it; Enter applies, Esc cancels (K)»;
 - on a group already made: double-click one of its pieces, or **Edit lines** in the **Split and direct** panel (see below).
 
 ## Step by step
@@ -27,7 +27,7 @@ If you drag but the two ends finish at nearly the same point, the line is not ma
 
 A plain click on a line, without dragging, **selects** it: a white line appears under it and its ends turn white and larger. The click places no new line.
 
-- `Del` deletes the selected line. If the shape is already a group (see [Editing the group](#editing-the-group)), the group is made again at once and a single `Ctrl+Z` brings the line back.
+- `Del` deletes the selected line. If the shape is already a group (see [Editing the group](#editing-the-group)), the group is made again and a single `Ctrl+Z` brings the line back.
 - `Backspace` removes the last line drawn, as before, even if it is not selected.
 - `Esc`, on a group, takes the selection off the line.
 
@@ -111,9 +111,9 @@ The group and its best route are **one** `Ctrl+Z` step.
 
 ## Editing the group
 
-The group stays editable. Select it and press `K` (or double-click a piece, or **Edit lines**): its lines come back on the canvas, with the **start** (green circle) and the **end** (purple square). The text at the bottom says: «Split and direct · drag the lines, the start (circle) and the end (square) · a click on a line selects it, Del deletes it · Backspace takes the last one away». Here too, to move a line's end, you click the line first. The start and the end are dragged at once.
+The group stays editable. Select it and press `K` (or double-click a piece, or **Edit lines**): its lines come back on the canvas, with the **start** (green circle) and the **end** (purple square). The text at the bottom says: «Split and direct · an end: click the line, then drag its dot · drag the start (○) and end (□) · Del deletes · Backspace takes the last one away». Here too, to move a line's end, you click the line first. The start and the end are dragged at once.
 
-- Move, add or remove a line: the group is made again at once, without `Enter`. Every change is one step of `Ctrl+Z`. To remove any line, click it and press `Del`; `Backspace` removes the last one.
+- Move, add or remove a line: the group is made again by itself, without `Enter`. The new lines stay drawn and «Remaking the group…» appears beside the group: the group stays as it was until the work ends. Meanwhile `Del` and `Backspace` remove no line: the program says «Still remaking this group: wait for it to finish.». Every change is one step of `Ctrl+Z`. To remove any line, click it and press `Del`; `Backspace` removes the last one.
 - Drag the start or the end to another point of the shape: the order of the pieces, their direction and the links change. If you do not move them, the program chooses them: the start near the object sewn before, the end near the one sewn after; and it updates them when those objects change.
 - If a link still stays uncovered, the program warns: «With this start and end a link stays uncovered (sewn over a satin already made). If there is one, the grey T cut solves it: click it to add it; otherwise move the start or the end.»
 
@@ -176,6 +176,7 @@ Open **View ▸ Split and direct**: the panel is added to the tabs of the left p
 - **«I press Enter and nothing happens».** There is a red piece: click the grey dashed cut, or add a cut of your own.
 - **«Still splitting this shape: wait for it to finish.»** You pressed `Enter` while the program was still splitting it.
 - **«The shape changed while I was splitting it: nothing applied.»** You changed the shape during the work. The lines come back: press `Enter` again.
+- **«The group changed while I was remaking it: nothing applied.»** You changed the group while the program was remaking it. Its lines are back as they were.
 - **«Split and direct» failed.** The message says why; the shape stays as it was and the lines come back.
 - **«Split and direct» has not finished on «…» yet: in the file the shape is whole, not split.** You saved or exported during the work: wait for it to finish and save again. In the program installed on the computer, if you close it at that moment, it asks: «Close anyway? The file keeps what is there now.»
 - **«I drag an end and a new line appears».** The line is not selected, or you used the other button: click the line, then drag its dot with its button (left for a cut, right for a direction).

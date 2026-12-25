@@ -60,6 +60,10 @@ Nel programma:
 - **Nel disegno.** Un disegno salvato porta con sé una copia dei tuoi preset che usa, nella versione che usa: così anche un altro computer li ha. I punti non dipendono dalle copie: i valori sono scritti nel disegno, e aprirlo non aggiunge niente ai tuoi preset.
 - **Aperto dal menu File.** Se apri un file di preset con **File ▸ Apri…** o lo trascini sulla finestra, il programma non lo apre come disegno: chiede quali preset installare, nella finestra **Installa preset** ([1.4](01-04-files.it.md#un-file-di-preset)). Il disegno aperto non cambia.
 
+### File di font
+
+Un file `.nsd` può contenere anche un **font** per le scritte: il campo `content` vale `"font"`, e il font è nel campo `font`, con `threads` e `objects` vuoti. Il font ha un identificativo che non cambia mai (`id`), una revisione che cresce a ogni modifica (`rev`), il nome, l'altezza delle maiuscole e le lettere, con i percorsi già calcolati. Non contiene i contorni da cui le lettere sono state disegnate. Il Creatore di font lo esporta ([7.3](07-03-font-creator.it.md#condividere)); aprendolo, il programma lo installa nella cartella **FONT**. Una scritta in un disegno nomina il font con il suo identificativo.
+
 ## Modificabile da altri programmi
 
 La specifica chiede questo: un programma che legge un `.nsd` e trova un campo che non conosce non si ferma: lo tiene così com'è e lo riscrive uguale quando salva. Un programma che aggiunge dati suoi li mette sotto un nome che comincia con un suo dominio rovesciato (per esempio `com.example.paillettes`): così non disturba gli altri.

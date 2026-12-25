@@ -7,7 +7,7 @@ In a satin column the stitches run straight from one edge to the other. With the
 ## Opening the tool
 
 - The `D` key;
-- the button in the toolbar, after **Split and direct**. Its tooltip says: «Directions: on a satin, click or drag across it for a guide (Shift: steps of 15°), drag its ends to turn it, Alt-click deletes it; on a «Split and direct» group its direction lines. A click on a line selects it, Del deletes it (D)»;
+- the button in the toolbar, after **Split and direct**. Its tooltip says: «Directions: on a satin, click or drag across it for a guide (Shift: steps of 15°); to turn it: click the guide, then drag its ends; Alt-click deletes it; on a «Split and direct» group its direction lines. Del deletes the chosen line (D)»;
 - the same item in the **Tools** menu;
 - from the **Properties** panel of a satin, **Direction** row, **Edit** button.
 
