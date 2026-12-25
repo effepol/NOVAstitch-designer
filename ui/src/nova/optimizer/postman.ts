@@ -902,13 +902,15 @@ function objectsOf<T extends DesignObject>(
   // with the engine's rule (c) the visit ends on its last row, up to ~0.2 mm short of the column's end: a passage
   // starting at the rail point there would add a stitch along the edge of the column just sewn (b's metro: over it);
   // so the passage starts at its next node and the engine goes there from the row
-  // A line of two nodes under what is sewn after it, longer than one stitch, keeps a point on itself, where its first
-  // stitch ends (rev 2539; one in sight stays a straight way, a single stitch where the engine makes it so): with its
-  // last node alone the engine went there straight from the row, on the column's edge, and the line meant to run hidden
-  // down the middle of a border was in sight beside it (bicolore-03: 9 mm)
+  // Between two visits of one column the line runs down the middle of that column, about to be sewn over it (a ring's
+  // way back to where its last visit starts). When it has two nodes and is longer than one stitch it keeps a point on
+  // itself, where its first stitch ends (rev 2539): with its last node alone the engine went there straight from the
+  // row, along the column's edge and in sight beside it (bicolore-03: 9 mm). Toward another column it does not: a short
+  // way there would go back over the column just sewn (the tribals of the bench, 1.7 mm more)
   const STEP = passageLength(doc.objects);
-  const onLine = ({ line: [a, b], why }: Passage): Vec2 => {
-    const n = why === "hidden" || why === "covered" ? Math.ceil(d(a, b) / STEP - 1e-9) : 1;
+  const onLine = (s: Passage): Vec2 => {
+    const [a, b] = s.line, from = prev, to = t.steps[t.steps.indexOf(s) + 1];
+    const n = s.why === "hidden" && from?.type === "visit" && to?.type === "visit" && to.k === from.k ? Math.ceil(d(a, b) / STEP - 1e-9) : 1;
     return n > 1 ? [a[0] + (b[0] - a[0]) / n, a[1] + (b[1] - a[1]) / n] : b;
   };
   const line = (s: Passage): Vec2[] =>
