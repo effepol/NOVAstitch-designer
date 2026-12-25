@@ -18,6 +18,8 @@
   "r.net.kept.worse": "Optimise design: left as it is, because {what} would get worse. Optimised: {changes}.",
   "r.net.kept.red": "Optimise design: left as it is, because the optimised design would leave part of {names} unsewn. Optimised: {changes}.",
   "r.net.kept.same": "Optimise design: left as it is, the optimised design improves nothing.",
+  "r.order.impossible": "Impossible order: “{a}” must be sewn before “{b}”, but another rule wants it after. The design has not been optimised.",
+  "r.net.order": "Optimise design: the order of the pieces changed to keep your order rules. {changes}.",
   "r.net.none": "nothing else changes",
   "r.net.pieces": "pieces over the sewing beyond {n} mm from {before} to {after}",
   "r.net.piecesLen": "over the sewing beyond {n} mm from {before} to {after} mm",
