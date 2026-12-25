@@ -59,6 +59,13 @@ const ids = (d: StitchDocument) => d.objects.map((o) => o.id).join(" ");
     check(read.get("g")?.size === 4, `aut.3 the four letters read from the font (${read.get("g")?.size})`);
     check(now.trims <= was.trims && now.sight < was.sight - 1, `aut.3 «Anna» with the author's letters: ${was.sight} → ${now.sight} mm in sight, ${was.trims} → ${now.trims} trims`);
   }
+  // aut.5 a letter its font gives two colours, all in one thread: not among the letters
+  {
+    const first = d.objects.find((o, i) => o.text!.letter === d.objects[i + 1]?.text!.letter)!, n = first.text!.letter!; // a letter of more than one piece
+    const two = { ...d, objects: d.objects.map((o) => (o === first ? { ...o, text: { ...o.text!, colorIndex: (o.text!.colorIndex ?? 0) + 1 } } : o)) };
+    const got = (await authorLettersOf(two)).get("g");
+    check(!!got && !got.has(n) && got.size === 3, `aut.5 the letter of two colours left out, the other three told (${got?.size})`);
+  }
   // aut.4 letters that sew worse (each turned inside out): the design as without them, to the last number
   {
     const bad: AuthorLetters = new Map([["g", new Map([...read.get("g")!].map(([n, o]) => [n, [...o].reverse().map((x) => ({ ...x, link: undefined, trimAfter: true }))]))]]);
