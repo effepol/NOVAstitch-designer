@@ -18,6 +18,8 @@
   "r.net.kept.worse": "Ottimizza disegno: lasciato com'è, perché peggiorerebbe {what}. Con l'ottimizzato: {changes}.",
   "r.net.kept.red": "Ottimizza disegno: lasciato com'è, perché l'ottimizzato lascerebbe scucita una parte di {names}. Con l'ottimizzato: {changes}.",
   "r.net.kept.same": "Ottimizza disegno: lasciato com'è, l'ottimizzato non migliora nessuna voce.",
+  "r.order.impossible": "Ordine impossibile: «{a}» deve essere cucito prima di «{b}», ma un altro vincolo lo vuole dopo. Il disegno non è stato ottimizzato.",
+  "r.net.order": "Ottimizza disegno: ordine dei pezzi cambiato per rispettare i vincoli. {changes}.",
   "r.net.none": "nessun'altra voce cambia",
   "r.net.pieces": "pezzi sopra il cucito oltre {n} mm da {before} a {after}",
   "r.net.piecesLen": "sopra il cucito oltre {n} mm da {before} a {after} mm",

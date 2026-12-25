@@ -148,9 +148,13 @@ fn build_grating_ramp(rr: &[Ring], spacing: f64, end_spacing: f64, density_gradi
     let mut y = (b.min_y / spacing).floor() * spacing + spacing * 0.5;
     let h = b.height().max(1e-9);
     let mut guard = 0usize;
+    // NOVAstitch (module 0, board B96): the rows are counted. They lie halfway between two multiples of the row distance:
+    // rounded, a floating point error chose the number, and the stagger repeated or skipped a step now and then (and
+    // always across 0); with a density ramp the number was the distance from 0
+    let mut row_num = (b.min_y / spacing).floor() as i64;
     while y < b.max_y && guard < 200_000 {
         guard += 1;
-        let row_num = (y / spacing).round() as i64;
+        row_num += 1;
         let pct = PULL_PCT.with(|c| c.get());
         let spans: Vec<(f64, f64)> = scanline(rr, y).into_iter().map(|(a, c)| (a - pull - pct * (c - a), c + pull + pct * (c - a))).collect();
         let mut cur: Vec<(f64, f64, usize)> = Vec::with_capacity(spans.len());
@@ -863,10 +867,13 @@ fn tatami_path(rr: &[Ring], grating: &Grating, spacing: f64, max_len: f64, stagg
     let skip_last = SKIP_LAST.with(|c| c.get());
     let mut runs: Vec<Run> = Vec::new();
     let mut run: Run = Vec::new();
+    // NOVAstitch (module 0, board B96): the last row sewn and its number: a gap's extra rows go on counting from it
+    let mut last_row: Option<(f64, i64)> = None;
     for step in &path.steps {
         match *step {
             PathStep::Segment { seg: Some(i), from, to } => {
                 let (y, x0, x1, rn) = rows[i];
+                last_row = Some((y, rn));
                 // NOVAstitch (rule 1922, rev 1952): a row split beside the object's E is sewn in its pieces
                 let (a, b) = (from.x.min(to.x).max(x0), from.x.max(to.x).min(x1));
                 stitch_row(&mut run, y, a, b, rn, max_len, staggers, from.x <= to.x, f);
@@ -875,7 +882,10 @@ fn tatami_path(rr: &[Ring], grating: &Grating, spacing: f64, max_len: f64, stagg
             // gap filling: an extra row, or the step to it
             PathStep::Segment { seg: None, from, to } => {
                 if (from.y - to.y).abs() < 1e-9 && (from.x - to.x).abs() > 1e-9 {
-                    let rn = (from.y / spacing.max(0.05)).round() as i64;
+                    // (as many rows on as it is away, one at least: the path may sew every other row)
+                    let on = |d: f64| (d / spacing.max(0.05)).abs().round().max(1.0) as i64 * if d > 0.0 { 1 } else { -1 };
+                    let rn = last_row.map_or(0, |(y, rn)| rn + on(from.y - y));
+                    last_row = Some((from.y, rn));
                     stitch_row(&mut run, from.y, from.x.min(to.x), from.x.max(to.x), rn, max_len, staggers, from.x < to.x, f);
                 } else {
                     push(&mut run, from, f);
@@ -1724,11 +1734,15 @@ fn straight_blend(rings: &[Ring], p: &FillParams, spacing: f64, density: f64, st
     let b = rings_bounds(rings);
     let field = crate::model::FlowField { origin: [b.min_x, b.min_y], cell: b.width().max(b.height()).max(1.0), cols: 1, rows: 1, angles: vec![(-a) as f32] };
     let (max_len, staggers) = (p.max_stitch_length, p.staggers);
+    // NOVAstitch (module 0, board B96): the lines begin at the shape's edge, a whole number of row distances apart: they
+    // are numbered from there (from 0 they could lie halfway between two multiples, and the stagger skip a step)
+    let y0 = rings.iter().flatten().map(|q| q.rotate(a).y).fold(f64::INFINITY, f64::min);
+    let first = (y0 / spacing).floor();
     let sew = move |pts: &[Point]| -> Vec<Point> {
         let (s0, s1) = (pts[0].rotate(a), pts[pts.len() - 1].rotate(a));
         let y = (s0.y + s1.y) * 0.5;
         let mut row: Run = Vec::new();
-        stitch_row(&mut row, y, s0.x.min(s1.x), s0.x.max(s1.x), (y / spacing).round() as i64, max_len, staggers, s1.x >= s0.x, 0);
+        stitch_row(&mut row, y, s0.x.min(s1.x), s0.x.max(s1.x), (first + ((y - y0) / spacing).round()) as i64, max_len, staggers, s1.x >= s0.x, 0);
         row.into_iter().map(|(q, _)| q.rotate(-a)).collect()
     };
     streamlines_sewn(rings, &field, p, spacing, density, start, Some(&sew))
@@ -3269,5 +3283,123 @@ mod user_start_tests {
         }
         // the profile's own margin is 1 mm, as before
         assert_eq!(Fabric::Pique.profile().cover_margin, crate::model::COVER_MARGIN_BASE);
+    }
+}
+
+/// NOVAstitch (module 0, board B96): the rows of a tatami are counted, one more each, whatever the row distance.
+#[cfg(test)]
+mod row_number_tests {
+    use super::*;
+
+    /// The needle points inside a row of a 24 mm wide shape, as a phase of the stitch length, row by row (its
+    /// number from the first, the rows too short to tell left out).
+    fn phases(runs: &[Run], angle: f64, len: f64) -> Vec<(usize, f64)> {
+        let mut rows: Vec<(f64, Vec<f64>)> = Vec::new();
+        for q in runs.iter().flatten().filter(|q| q.1 & (flags::TRAVEL | flags::UNDERLAY) == 0) {
+            let q = q.0.rotate(angle.to_radians());
+            match rows.iter_mut().find(|(y, _)| (y - q.y).abs() < 1e-4) {
+                Some((_, xs)) => xs.push(q.x),
+                None => rows.push((q.y, vec![q.x])),
+            }
+        }
+        rows.sort_by(|a, b| a.0.total_cmp(&b.0));
+        rows.into_iter()
+            .enumerate()
+            .filter_map(|(i, (_, mut xs))| {
+                xs.sort_by(f64::total_cmp);
+                xs.dedup_by(|a, b| (*a - *b).abs() < 1e-6);
+                // the grid is where most points are (the others: the row's ends, the steps between rows)
+                let near = |a: f64, b: f64| (a / len - b / len + 0.5).rem_euclid(1.0) - 0.5;
+                let most = xs.iter().max_by_key(|a| xs.iter().filter(|b| near(**a, **b).abs() < 0.005).count())?;
+                (xs.len() >= 6).then(|| (i, (most / len).rem_euclid(1.0)))
+            })
+            .collect()
+    }
+
+    /// How many rows do not go on one step of `n` from the row before.
+    fn breaks(ph: &[(usize, f64)], n: f64) -> usize {
+        ph.windows(2)
+            .filter(|w| {
+                let d = (w[1].1 - w[0].1 - (w[1].0 - w[0].0) as f64 / n).rem_euclid(1.0);
+                d.min(1.0 - d) > 0.02
+            })
+            .count()
+    }
+
+    fn square(at: f64) -> Vec<SubPath> {
+        vec![SubPath::polyline(&[pt(at, at), pt(at + 24.0, at), pt(at + 24.0, at + 24.0), pt(at, at + 24.0)], true)]
+    }
+
+    #[test]
+    fn every_row_goes_one_step_on() {
+        let mut bad = Vec::new();
+        let mut n = 0;
+        for at in [100.0, -12.0, 3.7] {
+            for spacing in [0.25, 0.3, 0.35, 0.38, 0.4, 0.45] {
+                for angle in [0.0, 30.0, 45.0, 90.0] {
+                    for (what, more) in [("staggers", None), ("offsets", Some(vec![0.0, 0.25, 0.5, 0.75]))] {
+                        let mut p = FillParams { underlay: false, angle, row_spacing: spacing, max_stitch_length: 3.0, staggers: 4, ..Default::default() };
+                        if let Some(o) = more {
+                            p.offset_pattern = o;
+                        }
+                        let ph = phases(&fill(&square(at), &p, 0.0, 1.0, false, 1.0, None, None), angle, 3.0);
+                        assert!(ph.len() > 30, "{} rows", ph.len());
+                        n += 1;
+                        let b = breaks(&ph, 4.0);
+                        if b > 0 {
+                            bad.push(format!("{what}, at {at}, {spacing} mm, {angle}°: {b} of {} rows", ph.len()));
+                        }
+                    }
+                }
+            }
+        }
+        assert!(bad.is_empty(), "{} of {n}\n{}", bad.len(), bad[..bad.len().min(12)].join("\n"));
+    }
+
+    /// With a density that changes along the fill the rows are counted too (the number was the distance from 0).
+    #[test]
+    fn every_row_of_a_density_ramp_goes_one_step_on() {
+        for end in [0.8, 1.6] {
+            let p = FillParams { underlay: false, angle: 0.0, row_spacing: 0.4, end_row_spacing: end, max_stitch_length: 3.0, staggers: 4, ..Default::default() };
+            let ph = phases(&fill(&square(100.0), &p, 0.0, 1.0, false, 1.0, None, None), 0.0, 3.0);
+            assert!(ph.len() > 15 && breaks(&ph, 4.0) == 0, "to {end} mm: {} breaks of {}", breaks(&ph, 4.0), ph.len());
+        }
+    }
+
+    /// The rows two colours of a blended gradient share.
+    #[test]
+    fn every_row_of_a_blend_goes_one_step_on() {
+        use crate::model::{GradientMix, GradientParams, GradientStop};
+        let mut bad = Vec::new();
+        // (100.2 and 99.8: at 0.4 mm the lines, that begin at the shape's edge, lie halfway between two multiples)
+        for (at, angle) in [(100.0, 0.0), (100.2, 0.0), (99.8, 0.0), (3.7, 0.0), (-12.0, 0.0), (100.2, 30.0), (-12.0, 45.0)] {
+            for spacing in [0.3, 0.35, 0.4, 0.45] {
+                let stop = |pos: f64| GradientStop { pos, ..Default::default() };
+                let g = GradientParams { mix: GradientMix::Blend, from: [at, at - 100.0], to: [at, at - 90.0], stops: vec![stop(0.0), stop(1.0)], layer: 1, ..Default::default() };
+                let p = FillParams { underlay: false, angle, row_spacing: spacing, max_stitch_length: 3.0, staggers: 4, gradient: Some(g), ..Default::default() };
+                let ph = phases(&fill(&square(at), &p, 0.0, 1.0, false, 1.0, None, None), angle, 3.0);
+                let b = breaks(&ph, 4.0);
+                if ph.len() < 30 || b > 0 {
+                    bad.push(format!("at {at}, {spacing} mm: {angle}°: {b} of {} rows", ph.len()));
+                }
+            }
+        }
+        assert!(bad.is_empty(), "{}", bad.join("\n"));
+    }
+
+    /// The extra rows sewn into a gap go on counting from the last row of the section.
+    #[test]
+    fn gap_rows_go_one_step_on() {
+        let u = vec![SubPath::polyline(&[pt(100.0, 100.0), pt(160.0, 100.0), pt(160.0, 124.0), pt(135.0, 124.0), pt(135.0, 110.0), pt(125.0, 110.0), pt(125.0, 124.0), pt(100.0, 124.0)], true)];
+        for route in [crate::model::TatamiRoute::default(), crate::model::TatamiRoute::InkStitch] {
+            for spacing in [0.35, 0.4] {
+                let p = FillParams { underlay: false, angle: 0.0, row_spacing: spacing, max_stitch_length: 3.0, staggers: 4, gap_fill_rows: 4, tatami_route: route, ..Default::default() };
+                // the rows alone, without the points of the way between two sections
+                let on_row = |y: f64| ((y / spacing).rem_euclid(1.0) - 0.5).abs() < 1e-3;
+                let runs: Vec<Run> = fill(&u, &p, 0.0, 1.0, false, 1.0, None, None).into_iter().map(|r| r.into_iter().filter(|q| on_row(q.0.y)).collect()).collect();
+                let ph = phases(&runs, 0.0, 3.0);
+                assert!(ph.len() > 40 && breaks(&ph, 4.0) == 0, "{route:?}, {spacing} mm: {} breaks of {}", breaks(&ph, 4.0), ph.len());
+            }
+        }
     }
 }

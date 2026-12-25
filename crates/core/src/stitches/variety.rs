@@ -275,9 +275,11 @@ mod tests {
         // NOVAstitch (module 0, contract rev 2050): the test files have «Remove hidden stitching» on, now read
         // and ignored: every fill is sewn whole, so the fingerprints were taken again
         // (before: 12550 stitches, 17125093263148416306 and 10481459970429607690)
-        assert_eq!(fingerprint("Stemma.filum"), (16849, 11429416334760522257));
-        assert_eq!(fingerprint("Stemma.nsd"), (16849, 3669271835438036783));
-        assert_eq!(fingerprint("completo.nsd"), (16849, 3669271835438036783));
+        // and again for board B96: the tatami's rows are counted, none repeats or skips a step of the stagger
+        // (before: 16849 stitches, 11429416334760522257 and 3669271835438036783)
+        assert_eq!(fingerprint("Stemma.filum"), (16852, 6072665854464664526));
+        assert_eq!(fingerprint("Stemma.nsd"), (16852, 11124410600752202704));
+        assert_eq!(fingerprint("completo.nsd"), (16852, 11124410600752202704));
     }
 
     // ---- tatami (n.2–n.6) ----
