@@ -4,7 +4,7 @@
 // The layout itself (Ink/Stitch's rules) is in textLayout.ts.
 
 import { loadFont, type LoadedFont } from "./fonts";
-import { clampToFont, layoutText } from "./textLayout";
+import { clampToFont, layoutText, type LetterPlace } from "./textLayout";
 // NOVAstitch: the modules' lettering passes (module k: the lettering «a rami»)
 import { runTextPasses } from "../nova/core/textPasses";
 export { clampToFont, fontSizeRange, sizeForFont } from "./textLayout";
@@ -135,7 +135,9 @@ export async function generateText(spec: TextSpec, before?: readonly DesignObjec
 
 /** NOVAstitch: a lettering laid out with a font already loaded, through the modules' passes. */
 export async function layoutLettering(spec: TextSpec, font: LoadedFont, before?: readonly DesignObject[]): Promise<DesignObject[]> {
-  return runTextPasses(spec, await layoutText(spec, font), before ? { before } : {});
+  const letters = new Map<number, LetterPlace>();
+  const objects = await layoutText(spec, font, letters);
+  return runTextPasses(spec, objects, { ...(before ? { before } : {}), ...(letters.size ? { letters } : {}) });
 }
 
 export const groupOf = (o: DesignObject) => o.text?.group;

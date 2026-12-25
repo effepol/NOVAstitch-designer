@@ -22,12 +22,16 @@
 import type { DesignObject, StitchDocument } from "../../types";
 import { useStore } from "../../store";
 import type { TextSpec } from "../../lib/text";
+import type { LetterPlace } from "../../lib/textLayout";
 
 export interface TextPassContext {
   /** The lettering's objects before this edit, when an edit regenerates a lettering of the design. */
   before?: readonly DesignObject[];
   /** NOVAstitch: the design, read only (a frozen copy); only with `before`. */
   doc?: Readonly<StitchDocument>;
+  /** NOVAstitch: where each letter of an embroidery font went, by its number (text.letter): the letter in the font,
+   *  the ids its objects have there and the map to its place. Read only; absent for outline fonts. */
+  letters?: ReadonlyMap<number, LetterPlace>;
 }
 
 export interface TextPassEntry {
