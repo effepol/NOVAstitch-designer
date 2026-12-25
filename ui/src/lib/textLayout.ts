@@ -226,6 +226,8 @@ export interface LetterPlace {
   /** The letter's objects are the glyph's, one for one, together and in the font's order: false when the font's
    *  auto-satin or the colour sort changed, joined or parted them. */
   asFont: boolean;
+  /** NOVAstitch (module q, data, Architect): its word, counted through the whole text. */
+  word: number;
 }
 
 /** One laid-out line: its pieces, advance width, ink width (the letters'
@@ -1047,6 +1049,7 @@ function letterPlaces(places: Map<number, LetterPlace>, traced: { id: string; pi
       glyph,
       ids: new Map(xs.map((x) => [x.id, x.piece.from!.id])),
       place: compose(map, xs[0].map),
+      word: xs[0].piece.unit!.word,
       asFont: asLaid && first !== undefined && xs.length === glyph.objects.length && xs.every((x, i) => x.piece.from!.id === glyph.objects[i].id && at.get(x.id) === first + i),
     });
   }
