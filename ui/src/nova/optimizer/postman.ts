@@ -810,10 +810,16 @@ export function asStretches(
   );
   // a visit shorter than the space between two rows holds no row once its ends are between rows (from = to):
   // the rows around it are its neighbours'; it is left out (with the engine's rows only)
+  // Never all the visits of a column (rev 2551: a bent column of a letter's «s», both ends read on one row, was not sewn
+  // at all): with none left, its first one sews the column whole, as drawn
+  const empty = (o: (typeof out)[number]) => !!o.span && d(o.span.from, o.span.to) <= 1e-9;
+  const sewn = new Set(out.flatMap((o) => (o.visitOf && !empty(o) ? [o.visitOf] : [])));
   const kept = snap
-    ? out.filter((o) => {
-        const sp = (o as { span?: { from: Vec2; to: Vec2 } }).span;
-        return !sp || d(sp.from, sp.to) > 1e-9;
+    ? out.flatMap((o) => {
+        if (!empty(o)) return [o];
+        if (!o.visitOf || sewn.has(o.visitOf)) return [];
+        sewn.add(o.visitOf);
+        return [{ ...o, span: undefined }];
       })
     : out;
   // rev 2070 (Signor Poletti rev 2068, with 0): the column's underlay once, the whole column's, sewn by its first visit
