@@ -668,6 +668,7 @@ function SaveStep({ f, busy, checked, setChecked }: { f: FontProject; busy: bool
           {t("k.folder")}
         </button>
       </Part>
+      <AllEnds f={f} />
       <Part title={t("k.part.nsd")} what={t("k.part.nsd.what")}>
         <button className="btn sm" disabled={busy} onClick={() => void exportNsd()} data-nova-anchor="k.nsd">
           {t("k.nsd")}
@@ -683,6 +684,29 @@ function SaveStep({ f, busy, checked, setChecked }: { f: FontProject; busy: bool
           {t("k.rtl.create")}
         </button>
       </div>
+    </div>
+  );
+}
+
+/** Who chooses the starts and ends of all the letters, before sharing: a font already made has a point on nearly each. */
+function AllEnds({ f }: { f: FontProject }) {
+  const set = Object.values(f.glyphs).flatMap((g) => LETTER_SIDES.filter((side) => pointSet(g.objects, side)).map((side) => !g.free?.includes(side)));
+  if (!set.length) return null;
+  const mine = set.filter(Boolean).length;
+  return (
+    <div style={FRAME} data-nova-anchor="k.allEnds">
+      <p>
+        <b>{t("k.allEnds")}</b>
+      </p>
+      <div className="seg" role="group" aria-label={t("k.allEnds")}>
+        <button className={mine === set.length ? "on" : ""} onClick={() => setFreeEnds(LETTER_SIDES, false)}>
+          {t("k.allEnds.mine")}
+        </button>
+        <button className={mine ? "" : "on"} onClick={() => setFreeEnds(LETTER_SIDES, true)}>
+          {t("k.allEnds.auto")}
+        </button>
+      </div>
+      <p className="hint">{mine ? t("k.allEnds.some", { n: mine }) : t("k.allEnds.none")}</p>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 // Module q (B71, PR 7): the last step and the open letter.
 //   q.140 the letters' way after an export: how many, the ones to look at; a changed font: no longer shown
+//   q.142 the same for the whole font, before sharing it
 //   q.141 who chooses the start and the end of a letter: a point set is mine, until «Automatico»; without a point, the program
 
 import { check, done } from "../core/testkit";
@@ -9,6 +10,7 @@ import { setLanguage } from "../core/i18n";
 import type { DesignObject } from "../../types";
 import { FontCreatorPanel } from "./FontCreatorPanel";
 import { run, satin } from "./fontkit";
+import { handEnds } from "./recipe/hand";
 import { emptyGlyph, newFont, type FontProject, type GlyphEntry } from "./model";
 import { exportedOf, goTappa, openCell, session, setFreeEnds, startFont } from "./session";
 
@@ -56,5 +58,15 @@ same("q.141 «Automatico»: the program chooses", whose().slice(0, 2), ["Messo d
 check(!!session().font.glyphs.S.objects[0].start, "q.141 …and the point is still there to go back to");
 setFreeEnds(["start"], false, ["S"]);
 same("q.141 back to mine", whose().slice(0, 2), ["Messo da me ●", "Automatico"]);
+/** The whole font's: which one is on, and the letters whose points stay. */
+const all = () => [/<button class="on"[^>]*>(Messi da me|Automatici)</.exec(html().split('data-nova-anchor="k.allEnds"')[1] ?? "")?.[1], Object.entries(session().font.glyphs).filter(([, g]) => handEnds(g).start || handEnds(g).lost.length).map(([c]) => c).join("")];
+goTappa("save");
+same("q.142 the whole font: the points on the letters stay, and it is said", [all(), html().includes("Punti che restano dove sono: 2.")], [["Messi da me", "DS"], true]);
+setFreeEnds(["start", "end"], true);
+same("q.142 «Automatici»: none stays", all(), ["Automatici", ""]);
+setFreeEnds(["start", "end"], false, ["S"]);
+same("q.142 one letter back to mine: neither is on", all(), [undefined, "S"]);
+setFreeEnds(["start", "end"], false);
+same("q.142 all back", all(), ["Messi da me", "DS"]);
 same("q.140 a changed font: its outcome is gone", (goTappa("save"), html().includes('data-nova-anchor="k.exported"')), false);
 done("the font's window (PR 7)");
