@@ -1,17 +1,19 @@
 # NOVAstitch Designer — Manual
 
-NOVAstitch Designer is free software (GPL-3 licence) for **digitizing embroidery from vector artwork**, for Windows and Linux. You draw shapes and lines, choose how to stitch them, and the program computes the stitches and exports them in the machine's format.
+NOVAstitch Designer is free software (GPL-3 licence) for **punching embroidery from vector artwork**, for Windows and Linux. You draw shapes and lines, choose how to stitch them, and the program computes the stitches and exports them in the machine's format.
 
-The program helps the digitizer: it is the digitizer who decides the shapes, the stitch types, the directions and the sewing order. NOVAstitch Designer provides the tools, the right starting values for the fabric, and the checks on what would sew badly.
+The program helps the digitiser: it is the digitiser who decides the shapes, the stitch types, the directions and the sewing order. NOVAstitch Designer provides the tools, the right starting values for the fabric, and the checks on what would sew badly.
 
-This manual describes version 0.6, in Studio mode.
+This manual describes version 1.0, in Studio mode.
 
-## New in 0.6
+## New in 1.0
 
-- **Font Creator**: you make an embroidery font letter by letter, with the same tools you digitize with, in the Ink/Stitch font format ([7.3](07-03-font-creator.en.md)).
-- **Carving in Varieties**: the tatami's embossed patterns (diamonds, waves, chevrons, bricks, circles) are chosen in the **Variety** row, each with its preview and its size in mm. Variety and carving are one choice ([4.7](04-07-varieties.en.md#carving)).
-- **Split and direct renewed**: green cuts and red directions; a click selects a line and `Del` deletes it; direction lines stop on cuts and follow them; with the wider rule many pieces no longer turn red ([5.3](05-03-split-direct.en.md)).
-- **Directions** (`D`) takes the place of **Stitch direction**: a satin's guides and the direction lines of a «Split and direct» group, without touching the cuts ([4.8](04-08-direction.en.md)).
+- **Optimise design**: works out the needle path of the whole design again as an expert digitiser would: fewer trims, no thread in sight, never worse than before ([8.5](08-05-optimise-design.en.md), [8.6](08-06-optimise-settings.en.md), [8.7](08-07-after-optimise.en.md)).
+- **The best route in «Split and direct» groups**: as soon as the group is made, the program looks for a better route inside it by itself ([5.3](05-03-split-direct.en.md#the-best-route)).
+- **Corners one by one**: each sharp corner of a satin can have its own style ([5.4](05-04-corners.en.md#the-corners-tool-one-corner-at-a-time)).
+- **Lock**: a locked object is not moved, not changed and not reordered by **Optimise design** ([8.4](08-04-organize.en.md#locking)).
+- **Direction lines snap to the edge** within 2 mm ([4.8](04-08-direction.en.md), [5.3](05-03-split-direct.en.md)).
+- **Assisted**: Claude works on the open design, from Claude for desktop, Claude Code or the chat in the program ([13.1](13-01-assisted.en.md)).
 
 ## How to read this manual
 
@@ -28,6 +30,7 @@ This manual describes version 0.6, in Studio mode.
 - [1.2 The workspace](01-02-workspace.en.md)
 - [1.3 New design, hoop and fabric](01-03-new-design.en.md)
 - [1.4 Opening, saving, importing](01-04-files.en.md)
+- [1.5 Frame Creator: your own hoops](01-05-frame-creator.en.md)
 
 **2. View and drawing aids**
 
@@ -35,6 +38,7 @@ This manual describes version 0.6, in Studio mode.
 - [2.2 Grids, target and cursor cross](02-02-grids.en.md)
 - [2.3 Viewing the embroidery](02-03-viewing.en.md)
 - [2.4 Ruler](02-04-ruler.en.md)
+- [2.5 Rulers and guides](02-05-guides.en.md)
 
 **3. Drawing shapes**
 
@@ -45,7 +49,6 @@ This manual describes version 0.6, in Studio mode.
 - [3.5 Shape builder and Combine shapes](03-05-builder.en.md)
 - [3.6 Effects, outlines and offsets](03-06-path.en.md)
 - [3.7 Shapes from the library](03-07-library.en.md)
-- [3.8 Digitize a picture](03-08-digitize.en.md)
 - [3.9 Rebuild shapes from stitches](03-09-rebuild.en.md)
 
 **4. Stitch types**
@@ -60,6 +63,7 @@ This manual describes version 0.6, in Studio mode.
 - [4.8 Stitch direction](04-08-direction.en.md)
 - [4.9 Gradients and density](04-09-gradients.en.md)
 - [4.10 Cross stitch and tartan](04-10-cross-tartan.en.md)
+- [4.11 Variety Creator: your own varieties](04-11-variety-creator.en.md)
 
 **5. Satin tools**
 
@@ -73,7 +77,7 @@ This manual describes version 0.6, in Studio mode.
 - [6.1 Appliqué](06-01-applique.en.md)
 - [6.2 3D foam](06-02-foam.en.md)
 - [6.3 Layered 3D](06-03-layered.en.md)
-- [6.4 Knockdown, cutwork and basting](06-04-knockdown.en.md)
+- [6.4 Knockdown and basting](06-04-knockdown.en.md)
 
 **7. Lettering**
 
@@ -85,8 +89,11 @@ This manual describes version 0.6, in Studio mode.
 
 - [8.1 The Sequence panel](08-01-sequence.en.md)
 - [8.2 Start, end and connections](08-02-start-end.en.md)
-- [8.3 Order and routes](08-03-order.en.md)
+- [8.3 Sewing order](08-03-order.en.md)
 - [8.4 Organising objects](08-04-organize.en.md)
+- [8.5 How Optimise design thinks](08-05-optimise-design.en.md)
+- [8.6 The settings of Optimise design](08-06-optimise-settings.en.md)
+- [8.7 After Optimise: Sequence, De-optimise, fabric](08-07-after-optimise.en.md)
 
 **9. Threads and colours**
 
@@ -112,7 +119,13 @@ This manual describes version 0.6, in Studio mode.
 - [12.1 Keyboard shortcuts](12-01-shortcuts.en.md)
 - [12.2 Preferences](12-02-preferences.en.md)
 - [12.3 Frequently asked questions](12-03-faq.en.md)
+- [12.4 The .nsd format](12-04-nsd-format.en.md)
+- [12.5 Glossary](12-05-glossary.en.md)
+
+**13. Assisted**
+
+- [13.1 Assisted: working with Claude](13-01-assisted.en.md)
 
 ## The program and this manual
 
-NOVAstitch Designer is based on Filum 0.2.1, a free digitizing program, and is developed by a digitizer. The code is on GitHub: [effepol/novastitch-designer](https://github.com/effepol/novastitch-designer). The manual is written in the project's `docs/wiki` folder, in Italian and English; the PDF version is generated from the same texts.
+NOVAstitch Designer is based on Filum 0.2.1, a free punching program, and is developed by a digitiser. The code is on GitHub: [effepol/novastitch-designer](https://github.com/effepol/novastitch-designer). The manual is written in the project's `docs/wiki` folder, in Italian and English; the PDF version is generated from the same texts.

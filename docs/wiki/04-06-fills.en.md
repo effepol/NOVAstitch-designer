@@ -56,10 +56,11 @@ To use a line you drew as the guide: select the fill and the line, then **Path �
 - **Zig-zag**: sews the path in zig-zag, with length and width.
 - **Clip to shape**.
 - **Variation ▸ Shuffle**: another random path.
+- **Repeats** and **bean**: how many times the path is sewn, and how many times each stitch goes back and forth.
 
 ### Flow
 
-The **Flow** card is active only for fills made by the auto-digitizer with the Flow fill ([3.8](03-08-digitize.en.md)), which carry the picture's direction field.
+The **Flow** card is active only for flow fills made by the auto-digitiser of earlier versions, which carry the picture's direction field. Version 1.0 has no auto-digitiser.
 
 ## Example: a sunburst circle with the centre moved
 
@@ -70,7 +71,7 @@ The **Flow** card is active only for fills made by the auto-digitizer with the F
 
 ## Common mistakes
 
-- **«The Flow card is greyed out».** It applies only to the digitizer's flow fills.
+- **«The Flow card is greyed out».** It applies only to the auto-digitiser's flow fills.
 - **«I can't find the Angle».** Maze, Stipple, Guided and Circular have none: the direction comes from the pattern, the guide or the centre.
 - **«The guided fill does not follow my line».** The line must be made a guide: select fill and line, then **Path ▸ Use line as fill guide**.
 - **«Changing card changed the density».** Each fill starts from its own values: set **Spacing** again.

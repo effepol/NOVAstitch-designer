@@ -6,7 +6,7 @@ Questa pagina spiega come dare un colore agli oggetti, come scegliere i fili dal
 
 ## Dove sono i fili
 
-- **La barra in basso**: un quadratino per ogni filo, nell'ordine di cucitura. Un clic sceglie il colore attivo e, se ci sono oggetti selezionati, dà loro quel colore. È spiegata in [1.2](01-02-workspace.it.md#9-la-barra-in-basso).
+- **La barra in basso**: un quadratino per ogni filo, nell'ordine di cucitura. Un clic sceglie il colore attivo e, se ci sono oggetti selezionati, dà loro quel colore. È spiegata in [1.2](01-02-workspace.it.md#10-la-barra-in-basso).
 - **Il pannello Selezione**, sezione **Filo**: il filo degli oggetti selezionati.
 - **La finestra Colori dei fili**: tutti i fili del disegno, con le cartelle colori e gli strumenti per cambiarli.
 
@@ -47,6 +47,8 @@ In alto nella cartella c'è il pulsante con il nome della cartella. Un clic apre
 - in cima **I miei fili** ([9.2](09-02-match-threads.it.md)) e le cartelle **Recenti**, poi le **Installate**, poi le altre, divise per marca;
 - una sigla accanto a ogni cartella dice da dove viene: «IS Ink/Stitch · EN Embroidery Nerds · MD cartella Madeira»;
 - **Installa tavolozza (.gpl)…** aggiunge una cartella da un file `.gpl`; resta disponibile anche per i disegni successivi. Il cestino accanto a una cartella installata la toglie;
+- le tabelle che fai tu con il **Filati Creator** stanno anch'esse fra le **Installate**. Il cestino accanto a una di queste chiede prima: «Eliminare “…”? I disegni che lo usano non cambiano.»;
+- **Crea o modifica una tabella…** apre il **Filati Creator**. Non c'è quando la cartella si apre dentro una finestra;
 - se ci sono altre cartelle da scaricare, una riga in fondo lo dice («… cartelle colori in più da Embroidery Nerds: scaricale nelle Preferenze…») e apre le **Preferenze**, scheda **Download**. La stessa scheda si apre con **Aiuto ▸ Download facoltativi…**.
 
 Sotto il nome della cartella:
@@ -56,6 +58,15 @@ Sotto il nome della cartella:
 - la griglia di tutti i colori. Passando sopra un colore, sotto compaiono nome, marca, codice e codice esadecimale.
 
 La differenza tra due colori si misura in **ΔE** (CIEDE2000). Il programma la descrive così: sotto 1 «identico», sotto 3 «molto vicino», sotto 6 «vicino», sotto 12 «simile», oltre «diverso».
+
+## Il Filati Creator
+
+Con il **Filati Creator** fai una tabella di filati tua. Si apre da **Strumenti ▸ Filati Creator**, o con **Crea o modifica una tabella…** in fondo all'elenco delle cartelle. Ha i quattro passi degli altri creator ([4.11](04-11-variety-creator.it.md)): **Apri**, **Colori**, **Prova** e **Salva**.
+
+1. **Apri**: premi **Nuova tabella**, o parti da una che c'è: **Copia di una tabella…**, **Dai miei fili…** o **Dai fili del disegno**. **Apri un file…** apre anche un file `.gpl`.
+2. **Colori**: il nome della tabella è la marca che avranno i fili presi da lì. Aggiungi, duplica, togli e ordina i colori. Con **Incolla da un foglio…** copi da un foglio di calcolo le colonne codice, nome e colore.
+3. **Prova**: vedi i fili del disegno aperto e il colore più vicino della tabella. **Usa per il filo scelto** cambia quel filo nel disegno, con un passo di Annulla.
+4. **Salva**: la tabella va fra le **Installate** della cartella. **Esporta .gpl…** la salva per altri programmi, solo nel programma installato sul computer.
 
 ## La finestra Colori dei fili
 
@@ -70,7 +81,7 @@ Mentre la finestra è aperta, il disegno dietro si aggiorna subito. **Fatto** o 
 
 ### Le parti della finestra
 
-- **In alto**: quanti fili, quanti blocchi di colore, quanti cambi colore e quanti metri di filo superiore. I pulsanti **Ottimizza l'ordine di cucitura** ([8.3](08-03-order.it.md#ottimizzare-lordine)) e **Ordina per ordine di cucitura** («Elenca i fili nell'ordine in cui vengono cuciti»).
+- **In alto**: quanti fili, quanti blocchi di colore, quanti cambi colore e quanti metri di filo superiore. Il pulsante **Ordina per ordine di cucitura** («Elenca i fili nell'ordine in cui vengono cuciti»).
 - **La striscia della sequenza**: un blocco per ogni cambio colore, largo quanto i suoi punti, con il numero del blocco. Un clic su un blocco sceglie il suo filo.
 - **La riga Adatta i fili a**: è spiegata in [9.2](09-02-match-threads.it.md).
 - **A sinistra**, l'elenco dei fili del disegno.

@@ -13,31 +13,33 @@ It is for letters, logos and shapes that are to be sewn as satin columns rather 
 ## Step by step
 
 1. With **Select** choose the filled shape to split.
-2. Press `K`. At the bottom of the canvas the program writes: «Split and direct · drag with the left button for a cut, with the right one for a direction · Enter applies».
+2. Press `K`. At the bottom of the canvas the program writes: «Split and direct · left: cut, right: direction · to move an end: click the line, then drag its dot · Enter applies».
 3. **Drag with the left button** across the shape: a cut line is made, green. Its ends attach to the shape's outline; an end can also stop on another cut, as a T.
 4. **Drag with the right button** inside a piece: a direction line is made, red. The stitches of that piece take its angle. Its ends too attach to the outline, or to a cut when they touch one (see below).
-5. To move a line, drag one of its ends (the yellow dots): it slides along the outline, or along the cut it stops on.
-6. Press `Enter`: the shape is replaced by the satin columns.
+5. To move an end of a line, first click the line: you select it. Then drag its dot with the line's button: the left one for a cut, the right one for a direction line. The end slides along the outline, or along the cut it stops on. Dragging always makes a new line, even from the end of a line that is not selected.
+6. Press `Enter`. «Splitting…» appears beside the shape and the lines stay still; meanwhile you can work on the rest of the design. When the work ends, the shape is replaced by the satin columns.
 
 A grey line does not count: it is a cut that does not cross the shape, or a direction outside a piece.
 
+If you drag but the two ends finish at nearly the same point, the line is not made. At the bottom of the canvas «Cut too short: not made» or «Direction too short: not made» appears, until your next click.
+
 ### Selecting and deleting a line
 
-A plain click on a line, without dragging, **selects** it: its ends turn white and larger. The click places no new line.
+A plain click on a line, without dragging, **selects** it: a white line appears under it and its ends turn white and larger. The click places no new line.
 
 - `Del` deletes the selected line. If the shape is already a group (see [Editing the group](#editing-the-group)), the group is made again at once and a single `Ctrl+Z` brings the line back.
 - `Backspace` removes the last line drawn, as before, even if it is not selected.
 - `Esc`, on a group, takes the selection off the line.
 
-Dragging from a line, instead, draws a new one from there: that is how a T cut is made from another cut.
+Dragging from a line, instead, draws a new one from there: that is how a T cut is made from another cut. Only the selected line's end moves, dragged with its button.
 
 ### Direction lines on cuts
 
-When you drag an end of a direction line near a cut, the end stops on the cut, as on a stretch of outline. When you then move that cut, the direction lines ending on it follow it and stay attached, like the T cuts. So a piece is not left with a direction that strays into the next piece.
+When you move an end of a direction line near a cut, the end stops on the cut, as on a stretch of outline. When you then move that cut, the direction lines ending on it follow it and stay attached, like the T cuts. So a piece is not left with a direction that strays into the next piece.
 
 ### Direction lines stay inside the shape
 
-A direction line goes from one edge of the shape to the other: its ends lie on the outline, or on a cut, and the line does not leave the shape. If you draw a direction line that leaves the shape, the program does not make it; if you drag an end so that the line leaves it, the line goes back where it was. Either way it says: «Direction lines go from one edge of the shape to the other, their ends on the outline, without leaving it: this line was not made or moved.»
+A direction line goes from one edge of the shape to the other: its ends lie on the outline, or on a cut. When you draw a direction line or drag one of its ends, an end that falls within **2 mm** of the nearest edge (the outline, a hole's edge or a cut) goes onto the edge by itself. Farther away, the line is not made: «Point more than 2 mm from the edge: the direction line is not made»; if you were dragging an end, it goes back: «Point more than 2 mm from the edge: the end goes back».
 
 In files made with earlier versions a direction line may leave the shape: it stays as it is, and the group is sewn as before, until you move it.
 
@@ -47,7 +49,7 @@ In files made with earlier versions a direction line may leave the shape: it sta
 |---|---|
 | Cut line | Drag with the left button |
 | Direction line | Drag with the right button |
-| Move a line | Drag one of its ends |
+| Move an end | Click the line, then drag its dot: a cut with the left button, a direction line with the right |
 | Select a line | Click the line |
 | Delete the selected line | `Del` |
 | Remove the last line | `Backspace` |
@@ -92,9 +94,24 @@ Where a link would still pass over a satin already sewn, the program parts the c
 
 The group's sewing starts exactly on the start and ends exactly on the end you placed. If the end is halfway along a piece, the program cuts the piece there, with a cut you do not see among the group's lines, and sews it with the same rule as the branches: the satin up to the cut, a hidden running stitch along the middle of the part that is left, then the satin of that part, which comes back, covers it and ends on the end.
 
+### The best route
+
+The branch order is the starting point. Each time the group is made or made again (with `Enter`, by moving a line, the start or the end, by changing the **Overlap** or the corners), the program shows the group at once with the branch order. Then, without stopping your work, it looks inside the group for a better route, with the same rules as **Optimise design** ([8.5](08-05-optimise-design.en.md)):
+
+- a column may be sewn in two stretches at most, coming in and going out in the middle too;
+- the thread is never left in sight; over the sewing it runs only along the satin underneath, or across it in short stretches, up to 2.5 mm;
+- never more trims or more jumps than the branch order;
+- the route starts at the start and ends at the end you set.
+
+The new route takes the place of the branch order **only if it is worse in nothing and better in at least one item**: thread in sight, thread over the sewing, trims, jumps. Otherwise the branch order stays. The shapes, the cuts, the lines, the corner styles and the outlines do not change: only the order, the direction of the pieces and the links change.
+
+Usually the best route arrives within 1 second; on a large group, with more than 10 columns (a tribal), within 8 seconds. If it takes longer, the branch order stays. If you change the group again meanwhile, the program starts again from the new group.
+
+The group and its best route are **one** `Ctrl+Z` step.
+
 ## Editing the group
 
-The group stays editable. Select it and press `K` (or double-click a piece, or **Edit lines**): its lines come back on the canvas, with the **start** (green circle) and the **end** (purple square). The text at the bottom says: «Split and direct · drag the lines, the start (circle) and the end (square) · a click on a line selects it, Del deletes it · Backspace takes the last one away».
+The group stays editable. Select it and press `K` (or double-click a piece, or **Edit lines**): its lines come back on the canvas, with the **start** (green circle) and the **end** (purple square). The text at the bottom says: «Split and direct · drag the lines, the start (circle) and the end (square) · a click on a line selects it, Del deletes it · Backspace takes the last one away». Here too, to move a line's end, you click the line first. The start and the end are dragged at once.
 
 - Move, add or remove a line: the group is made again at once, without `Enter`. Every change is one step of `Ctrl+Z`. To remove any line, click it and press `Del`; `Backspace` removes the last one.
 - Drag the start or the end to another point of the shape: the order of the pieces, their direction and the links change. If you do not move them, the program chooses them: the start near the object sewn before, the end near the one sewn after; and it updates them when those objects change.
@@ -111,10 +128,10 @@ If you change the settings of a single piece by hand, at the next change of the 
 Next to **Split and direct** there is the **Directions** tool (`D`). On a «Split and direct» group it works on the direction lines only: the cuts stay visible but cannot be moved, selected or deleted, and have no dots at their ends. It is for correcting the stitch angle without the risk of moving a cut.
 
 - Drag, with the left or the right button, inside a piece: a direction line is made.
-- Drag an end of a direction line to move it; it stops on the outline or on a cut, as in **Split and direct**.
+- To move an end of a direction line, first click the line, then drag its dot; it stops on the outline or on a cut, as in **Split and direct**. Dragging from a line that is not selected makes a new one.
 - Click a direction line to select it, `Del` to delete it, `Backspace` to remove the last direction line.
 
-The text at the bottom says: «Directions · drag a direction line (red); the cuts stay where they are · a click on a line selects it, Del deletes it · Backspace takes the last one away». The group is made again at every change, as with **Split and direct**.
+The text at the bottom says: «Directions · drag a direction · to move an end: click the line, then drag its dot · Del deletes it». The group is made again at every change, as with **Split and direct**.
 
 On a plain satin **Directions** places the column's direction guides ([4.8](04-08-direction.en.md)). On a fill, or on a filled shape not split yet, it does nothing: it only says «Direction guides are for satin columns».
 
@@ -125,7 +142,7 @@ On a plain satin **Directions** places the column's direction guides ([4.8](04-0
 | Green | Cut line |
 | Red | Direction line |
 | Yellow | End of a line, to drag |
-| White, larger | Ends of the selected line |
+| White line under it, ends white and larger | Selected line |
 | Grey | A line that does not count: a cut not crossing the shape, a direction outside a piece |
 | Grey dashed | A cut offered by the program: click it to add it |
 | Piece coloured red | A piece that is not a column and is not sewn |
@@ -157,6 +174,11 @@ Open **View ▸ Split and direct**: the panel is added to the tabs of the left p
 - **«I click and the program tells me to select a shape».** «Select a filled shape to split first.» The tool works on a selected filled shape, not on a satin.
 - **«The line is grey».** It does not count: the cut must cross the shape, the direction must lie inside a piece.
 - **«I press Enter and nothing happens».** There is a red piece: click the grey dashed cut, or add a cut of your own.
+- **«Still splitting this shape: wait for it to finish.»** You pressed `Enter` while the program was still splitting it.
+- **«The shape changed while I was splitting it: nothing applied.»** You changed the shape during the work. The lines come back: press `Enter` again.
+- **«Split and direct» failed.** The message says why; the shape stays as it was and the lines come back.
+- **«Split and direct» has not finished on «…» yet: in the file the shape is whole, not split.** You saved or exported during the work: wait for it to finish and save again. In the program installed on the computer, if you close it at that moment, it asks: «Close anyway? The file keeps what is there now.»
+- **«I drag an end and a new line appears».** The line is not selected, or you used the other button: click the line, then drag its dot with its button (left for a cut, right for a direction).
 - **«The stitches of a piece run crooked».** The piece has no direction line: draw one with the right button.
 - **«With Directions I can't move a cut».** That is intended: **Directions** leaves the cuts where they are. For the cuts use **Split and direct** (`K`).
 - **«I deleted the wrong line».** On a group, `Ctrl+Z` brings it back.

@@ -11,13 +11,13 @@ Le forme base stanno nel pannello **Toppe**, nel pannello di sinistra.
 
 ## Inserire una forma
 
-1. Nella sezione **Forme base** scegli la **Forma**.
+1. Nella sezione **Forme base** scegli la **Forma**. Tranne che per il **Rettangolo**, l'**Altezza** cambia da sola: tiene le proporzioni della forma, partendo dalla **Larghezza** scritta.
 2. Scrivi **Larghezza** e **Altezza** in mm.
 3. Per il rettangolo, scegli il **Raggio degli angoli**.
 4. Scegli il **Bordo a satin**: la larghezza della colonna satin attorno alla forma. Con bordo 0 la forma si inserisce senza bordo.
 5. Premi **Inserisci nel telaio**.
 
-Lo stesso comando è nel menu **Oggetto ▸ Inserisci forma dalla libreria…**: inserisce subito la forma con le misure scritte nel pannello, senza chiedere altro.
+Anche il menu **Oggetto ▸ Inserisci forma dalla libreria…** apre il pannello **Toppe**, dove scegli la forma e le misure.
 
 | Opzione | Valori | All'inizio |
 |---|---|---|
@@ -38,7 +38,7 @@ Le misure valgono finché il programma resta aperto; alla riapertura tornano que
 
 Tutto si annulla con un solo `Ctrl+Z`. Colori e impostazioni di punto si cambiano poi come per ogni oggetto.
 
-La forma viene adattata alla larghezza e all'altezza scritte: un **Cerchio** di 80 × 50 mm diventa un ovale. Per un cerchio vero scrivi la stessa misura in **Larghezza** e **Altezza**.
+La forma viene adattata alla larghezza e all'altezza scritte: se dopo aver scelto la forma cambi l'**Altezza**, un **Cerchio** di 80 × 50 mm diventa un ovale. Per un cerchio vero scrivi la stessa misura in **Larghezza** e **Altezza**.
 
 La licenza delle forme (CC0, libere da ogni vincolo) è scritta in fondo alla sezione.
 
@@ -54,5 +54,4 @@ La licenza delle forme (CC0, libere da ogni vincolo) è scritta in fondo alla se
 
 - **«Ho scelto Cerchio ed è venuto un ovale».** Larghezza e altezza sono diverse: scrivi la stessa misura.
 - **«Non trovo la libreria».** Il pannello **Toppe** si apre da **Visualizza ▸ Toppe**.
-- **«Il comando del menu ha inserito una forma che non volevo».** **Oggetto ▸ Inserisci forma dalla libreria…** usa le misure scritte nel pannello **Toppe**: controllale prima, oppure annulla con `Ctrl+Z`.
 - **«Non voglio il bordo».** Scrivi `0` in **Bordo a satin**.

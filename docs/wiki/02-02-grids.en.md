@@ -2,7 +2,7 @@
 
 These are aids for drawing straight and to the right size: the **grid** gives measures on the canvas, the **target** shows the hoop's centre, the **cursor cross** tells you when the point you are placing is aligned with the previous one, **snapping** makes objects and points meet. None of these aids changes the design or is stitched.
 
-The buttons are in the design bar, at the top: **Grid 10 mm**, **Target**, **Cross: off**.
+The buttons are in the design bar, at the top: small buttons with an icon, whose name (**Grid 10 mm**, **Target**, **Cross: off**) appears when you hover over them. When an aid is on, its button has another colour ([1.2](01-02-workspace.en.md#2-the-design-bar)).
 
 ![The canvas with the 5 mm grid, the target and the cursor cross](images/02-02-aiuti.en.png)
 
@@ -11,11 +11,11 @@ The buttons are in the design bar, at the top: **Grid 10 mm**, **Target**, **Cro
 The grid is a net of thin lines, every so many millimetres, through the hoop's centre. Together with the grid the canvas shows the hoop's two centre lines.
 
 - **Showing or hiding it:** **View ▸ Show ▸ Grid**. It starts on; the program remembers the choice.
-- **Changing the step:** click the **Grid 10 mm** button in the design bar. Each click goes to the next step: 1, 2, 5, 10 mm, then 1 again. The program remembers the step chosen.
+- **Changing the step:** click the grid button in the design bar: beside its icon is the step in use (for example 10). Each click goes to the next step: 1, 2, 5, 10 mm, then 1 again. The program remembers the step chosen.
 
 If the zoom is so low that the lines would be closer than 4 screen pixels, the canvas shows a 10 mm grid (5 mm if the zoom is high): the grid never becomes a grey smudge.
 
-The **View ▸ Show ▸ Grid spacing** menu also has **Automatic (5 / 10 mm)** and **2.5 mm**: that choice lasts until the program is closed.
+The **View ▸ Show ▸ Grid spacing** menu also has **Automatic (5 / 10 mm)** and **2.5 mm**. The program remembers the step chosen from the menu too.
 
 In the realistic view the grid is not shown.
 
@@ -39,7 +39,7 @@ The cursor cross is two lines, one horizontal and one vertical, that follow the 
 
 Aligned means equal to the tenth of a millimetre, the precision of a DST file. This way you make perfectly straight strokes without searching.
 
-When not aligned the cross is grey; with the **Select** tool it is red.
+When not aligned the cross is grey; with the **Select** tool it is red. When the pointer snaps to a guide, a node, the grid, an object or the hoop, the cross is pink.
 
 **The three modes**
 
@@ -55,14 +55,7 @@ While the cross is on, the normal pointer disappears over the canvas: the point 
 
 ## Snapping
 
-The **View ▸ Snapping** menu has two aids, on at the start:
-
-| Item | What it does | To skip snapping once |
-|---|---|---|
-| **Smart guides** | While you move or resize an object, its edges and centre snap to the edges and centres of the other visible objects and of the hoop | Hold `Ctrl` while dragging |
-| **Snap to points** | With the pen and the node tool, new and moved points snap to existing points | Hold `Ctrl` |
-
-The same switches are in **Edit ▸ Preferences…**, **Editing** page, **Snapping** section.
+The **View ▸ Snap to** menu (and the five small buttons after the magnet, in the design bar) has five switches: **Guides**, **Nodes**, **Grid**, **Object edges and centres** and **Hoop (edges and centre)**. With **Grid** on, the points you place snap to its lines, but only while the grid is shown. All the snapping, with the guides dragged out of the rulers, is explained in [2.5](02-05-guides.en.md#snap-to). To skip snapping once, hold `Ctrl` while dragging or clicking.
 
 ## Example: a straight rectangle in the hoop's centre
 
@@ -76,7 +69,6 @@ The same switches are in **Edit ▸ Preferences…**, **Editing** page, **Snappi
 ## Common mistakes
 
 - **«The grid has gone».** You are in the realistic view (`3`), or the grid is off in **View ▸ Show ▸ Grid**.
-- **«I chose 2.5 mm from the menu and the next day it was back to 10 mm».** The step chosen from the menu lasts while the program stays open; the one from the button in the design bar stays.
 - **«The target shows no circles».** The zoom is too low: zoom in.
-- **«The object jumps while I move it».** It snaps to another object or to the hoop: hold `Ctrl` while dragging, or turn **Smart guides** off.
+- **«The object jumps while I move it».** It snaps to another object or to the hoop: hold `Ctrl` while dragging, or turn off **View ▸ Snap to ▸ Object edges and centres** ([2.5](02-05-guides.en.md#snap-to)).
 - **«The cross never turns green».** It turns green only while you draw a path, compared with the last point placed.

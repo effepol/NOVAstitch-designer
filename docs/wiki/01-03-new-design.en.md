@@ -22,7 +22,8 @@ The design's hoop is the dashed rectangle (or oval) on the canvas. The design mu
 
 1. Open the **Hoop** list in the design bar (at the top, next to the fabric). The same list is in the properties panel, **Design** tab, **Hoop** section, under **Preset**.
 2. Choose the hoop. The list has:
-   - **My hoops**: the ones you made (see below);
+   - **My hoops**: the ones you made with **New hoop** (see below);
+   - **My hoops (presets)**: the ones you made with the **Frame Creator** ([1.5](01-05-frame-creator.en.md));
    - **Generic**: common sizes, from 100 × 100 mm to 360 × 200 mm, plus a cap frame (Cap 130 × 60 mm) and a small one (Mini 70 × 70 mm);
    - the machines' hoops, grouped by brand.
 
@@ -35,9 +36,9 @@ Changing the hoop is undone with `Ctrl+Z` like any other change.
 In the **Hoop** section of the **Design** tab:
 
 - **W** and **H**: width and height in millimetres;
-- **Shape**: **Rectangle** or **Round** (an oval; it is a circle when width and height are equal).
+- **Shape**: **Rectangle** or **Oval**. When width and height are equal, the **Oval** button is called **Round**: the hoop is a circle.
 
-These sizes are for this design only. If you often use a hoop that is not in the list, make it one of your hoops.
+These sizes are for this design only. If you often use a hoop that is not in the list, make it one of your hoops: with **New hoop** below, or with the **Frame Creator** ([1.5](01-05-frame-creator.en.md)), which adds rounded corners, outer size, maker and code.
 
 ### My hoops
 
@@ -87,9 +88,11 @@ Each fabric has its own starting values, taken from the technical literature of 
 
 Changing the fabric is a single step to undo with `Ctrl+Z`.
 
-### The standard settings
+### The box under the fabric
 
-Under the fabric, the **Standard settings** box reminds you what you need to embroider on that fabric:
+Under the fabric there is a box. Its first line says what the fabric does to the stitches, for example «Wider spacing (denim / heavy twill)». For **Cotton** and **Polyester** it says **Standard settings**.
+
+Then the box reminds you what you need to embroider on that fabric:
 
 - **Backing** (the stabiliser);
 - **Topping** (the film over the fabric, for example on towel);
@@ -100,7 +103,7 @@ Stabiliser, topping and needle also go onto the work sheet for the embroiderer.
 
 ### Calibrating the fabric
 
-The button next to the fabric list (**Calibrate this fabric**) is for calibrating the fabric: you sew a swatch, measure it, and new objects start from your pull compensation. It is explained in chapter 10.
+In the **Fabric & thread** section, the button next to the **Fabric** list (**Calibrate this fabric**) is for calibrating the fabric: you sew a swatch, measure it, and new objects start from your pull compensation. It is explained in chapter 10.
 
 ## The thread weight
 
@@ -133,7 +136,7 @@ The choice applies to new designs. Each design keeps its own machine and hoop, w
 1. `Ctrl+N` for a new design.
 2. In the fabric list choose **Cap / Structured**.
 3. If your cap frame is not in the list: **New hoop**, name «Cap 130×60», width 130, height 60, shape **Rectangle**, kind **Cap frame**, **Save**.
-4. Read the **Standard settings** box: it tells you the backing, topping and needle to prepare.
+4. Read the box under the fabric: it tells you the backing, topping and needle to prepare.
 5. Start drawing: the objects are born with the cap's values.
 
 ## Common mistakes
@@ -141,4 +144,4 @@ The choice applies to new designs. Each design keeps its own machine and hoop, w
 - **Changing the fabric at the end of the work.** Values changed by hand stay, all the others change: check the design again. Better to choose the fabric before drawing.
 - **Choosing a small hoop and drawing past its edge.** The parts outside are reported in **Issues** as «Outside the hoop».
 - **Entering the hoop's sizes the wrong way round.** Width and height are as the hoop sits on the machine.
-- **Looking for a hoop you just made in a different group.** Your hoops are at the top of the list, in the **My hoops** group.
+- **Looking for a hoop you just made in a different group.** Your hoops are at the top of the list, in the **My hoops** and **My hoops (presets)** groups.

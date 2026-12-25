@@ -13,31 +13,33 @@ Serve per le lettere, i loghi e le forme che vanno cucite a colonne satin e non 
 ## Passo per passo
 
 1. Con **Seleziona** scegli la forma piena da dividere.
-2. Premi `K`. In basso sulla tela il programma scrive: «Dividi e dirigi · trascina col sinistro un taglio, col destro una direzione · Invio applica».
+2. Premi `K`. In basso sulla tela il programma scrive: «Dividi e dirigi · sinistro: taglio, destro: direzione · spostare una fine: clic sulla linea, poi il pallino · Invio applica».
 3. **Trascina col tasto sinistro** attraverso la forma: nasce una linea di taglio, verde. Le sue estremità si attaccano al contorno della forma; un'estremità può anche fermarsi su un altro taglio, a T.
 4. **Trascina col tasto destro** dentro un pezzo: nasce una linea di direzione, rossa. I punti di quel pezzo prendono il suo angolo. Anche le sue estremità si attaccano al contorno, o a un taglio quando lo tocchi (vedi sotto).
-5. Per spostare una linea, trascina una sua estremità (i pallini gialli): scorre lungo il contorno, o lungo il taglio su cui si ferma.
-6. Premi `Invio`: la forma è sostituita dalle colonne satin.
+5. Per spostare un'estremità di una linea, prima clicca la linea: la selezioni. Poi trascina il suo pallino col tasto della linea: il sinistro per un taglio, il destro per una linea di direzione. L'estremità scorre lungo il contorno, o lungo il taglio su cui si ferma. Trascinare fa sempre una linea nuova, anche partendo dall'estremità di una linea che non è selezionata.
+6. Premi `Invio`. Accanto alla forma compare «Sto dividendo…» e le linee restano ferme; intanto puoi lavorare sul resto del disegno. Quando il calcolo finisce, la forma è sostituita dalle colonne satin.
 
 Una linea grigia non conta: è un taglio che non attraversa la forma, o una direzione fuori da un pezzo.
 
+Se trascini ma le due estremità finiscono quasi nello stesso punto, la linea non si fa. In basso sulla tela compare «Taglio troppo corto: non è fatto» o «Direzione troppo corta: non è fatta», fino al clic successivo.
+
 ### Selezionare e cancellare una linea
 
-Un semplice clic su una linea, senza trascinare, la **seleziona**: le sue estremità diventano bianche e più grandi. Il clic non mette nessuna linea nuova.
+Un semplice clic su una linea, senza trascinare, la **seleziona**: sotto la linea compare una riga bianca e le sue estremità diventano bianche e più grandi. Il clic non mette nessuna linea nuova.
 
 - `Canc` cancella la linea selezionata. Se la forma è già un gruppo (vedi [Modificare il gruppo](#modificare-il-gruppo)), il gruppo si rifà subito e un solo `Ctrl+Z` rimette la linea.
 - `Backspace` toglie l'ultima linea tracciata, come prima, anche se non è selezionata.
 - `Esc`, su un gruppo, toglie la selezione dalla linea.
 
-Trascinare partendo da una linea, invece, ne traccia una nuova da lì: così si fa un taglio a T da un altro taglio.
+Trascinare partendo da una linea, invece, ne traccia una nuova da lì: così si fa un taglio a T da un altro taglio. Si sposta solo l'estremità della linea selezionata, trascinata col suo tasto.
 
 ### Le linee di direzione sui tagli
 
-Quando trascini un'estremità di una linea di direzione vicino a un taglio, l'estremità si ferma sul taglio, come su un pezzo di contorno. Quando poi sposti quel taglio, le linee di direzione che finiscono su di lui lo seguono e restano attaccate, come i tagli a T. Così un pezzo non resta con una direzione che sconfina nel pezzo accanto.
+Quando sposti un'estremità di una linea di direzione vicino a un taglio, l'estremità si ferma sul taglio, come su un pezzo di contorno. Quando poi sposti quel taglio, le linee di direzione che finiscono su di lui lo seguono e restano attaccate, come i tagli a T. Così un pezzo non resta con una direzione che sconfina nel pezzo accanto.
 
 ### Le linee di direzione restano dentro la sagoma
 
-Una linea di direzione va da un bordo all'altro della sagoma: i suoi vertici stanno sul contorno, o su un taglio, e la linea non ne esce. Se tracci una linea di direzione che esce dalla sagoma, il programma non la crea; se trascini un'estremità in modo che la linea esca, la linea torna dov'era. In tutti e due i casi dice: «Le linee di direzione vanno da un bordo all'altro della sagoma, con i vertici sul contorno, senza uscirne: questa linea non è stata creata o spostata.»
+Una linea di direzione va da un bordo all'altro della sagoma: i suoi vertici stanno sul contorno, o su un taglio. Quando tracci una linea di direzione o ne trascini un'estremità, un'estremità che cade entro **2 mm** dal bordo più vicino (il contorno, il bordo di un buco o un taglio) va sul bordo da sola. Più lontano, la linea non si crea: «Punto a più di 2 mm dal bordo: la linea di direzione non è fatta»; se stavi trascinando un'estremità, torna dov'era: «Punto a più di 2 mm dal bordo: il capo torna dov'era».
 
 Nei file fatti con le versioni precedenti una linea di direzione può uscire dalla sagoma: resta com'è, e il gruppo si cuce come prima, finché non la sposti.
 
@@ -47,7 +49,7 @@ Nei file fatti con le versioni precedenti una linea di direzione può uscire dal
 |---|---|
 | Linea di taglio | Trascina col tasto sinistro |
 | Linea di direzione | Trascina col tasto destro |
-| Spostare una linea | Trascina una sua estremità |
+| Spostare un'estremità | Clic sulla linea, poi trascina il suo pallino: col tasto sinistro un taglio, col destro una linea di direzione |
 | Selezionare una linea | Clic sulla linea |
 | Cancellare la linea selezionata | `Canc` |
 | Togliere l'ultima linea | `Backspace` |
@@ -92,9 +94,24 @@ Dove un collegamento passerebbe comunque sopra un satin già cucito, il programm
 
 La cucitura del gruppo comincia esattamente sull'inizio e finisce esattamente sulla fine che hai messo. Se la fine è a metà di un pezzo, il programma taglia il pezzo lì, con un taglio che non vedi tra le linee del gruppo, e lo cuce con la stessa regola dei rami: il satin fino al taglio, un punto dritto nascosto lungo il centro della parte che resta, poi il satin di quella parte, che risale, lo copre e finisce sulla fine.
 
+### Il percorso migliore
+
+L'ordine a rami è il punto di partenza. Ogni volta che il gruppo si fa o si rifà (con `Invio`, spostando una linea, l'inizio o la fine, cambiando il **Sormonto** o gli angoli), il programma mostra subito il gruppo con l'ordine a rami. Poi, senza fermare il lavoro, cerca dentro il gruppo un percorso migliore, con le stesse regole di **Ottimizza disegno** ([8.5](08-05-optimise-design.it.md)):
+
+- una colonna si può cucire in due tratti al massimo, entrando e uscendo anche a metà;
+- il filo non resta mai in vista; sopra il cucito passa solo lungo il satin che sta sotto, oppure di traverso per brevi tratti, fino a 2,5 mm;
+- mai più rasafili né più salti dell'ordine a rami;
+- il percorso comincia sull'inizio e finisce sulla fine che hai messo.
+
+Il percorso nuovo prende il posto di quello a rami **solo se non è peggio in niente ed è meglio in almeno una voce**: filo in vista, filo sopra il cucito, rasafili, salti. Altrimenti resta l'ordine a rami. Le forme, i tagli, le linee, gli stili degli angoli e i contorni non cambiano: cambiano solo l'ordine, il verso dei pezzi e i collegamenti.
+
+Di solito il percorso migliore arriva entro 1 secondo; su un gruppo grande, con più di 10 colonne (un tribale), entro 8 secondi. Se ci mette di più, resta l'ordine a rami. Se nel frattempo cambi di nuovo il gruppo, il programma ricomincia dal gruppo nuovo.
+
+Il gruppo e il suo percorso migliore sono **un solo passo** di `Ctrl+Z`.
+
 ## Modificare il gruppo
 
-Il gruppo resta modificabile. Selezionalo e premi `K` (oppure doppio clic su un pezzo, oppure **Modifica linee**): le sue linee tornano sulla tela, con l'**inizio** (cerchio verde) e la **fine** (quadrato viola). La scritta in basso dice: «Dividi e dirigi · trascina le linee, l'inizio (cerchio) e la fine (quadrato) · clic su una linea la seleziona, Canc la cancella · Backspace toglie l'ultima».
+Il gruppo resta modificabile. Selezionalo e premi `K` (oppure doppio clic su un pezzo, oppure **Modifica linee**): le sue linee tornano sulla tela, con l'**inizio** (cerchio verde) e la **fine** (quadrato viola). La scritta in basso dice: «Dividi e dirigi · trascina le linee, l'inizio (cerchio) e la fine (quadrato) · clic su una linea la seleziona, Canc la cancella · Backspace toglie l'ultima». Anche qui, per spostare l'estremità di una linea, prima la clicchi. L'inizio e la fine si trascinano subito.
 
 - Sposta, aggiungi o togli una linea: il gruppo si rifà subito, senza `Invio`. Ogni modifica è un passo di `Ctrl+Z`. Per togliere una linea qualsiasi, cliccala e premi `Canc`; `Backspace` toglie l'ultima.
 - Trascina l'inizio o la fine in un altro punto della forma: cambiano l'ordine dei pezzi, il verso e i collegamenti. Se non li sposti tu, li sceglie il programma: l'inizio vicino all'oggetto cucito prima, la fine vicino a quello cucito dopo; e li aggiorna quando quegli oggetti cambiano.
@@ -111,10 +128,10 @@ Se cambi a mano le impostazioni di un solo pezzo, alla prossima modifica delle l
 Accanto a **Dividi e dirigi** c'è lo strumento **Direzioni** (`D`). Su un gruppo «Dividi e dirigi» lavora solo sulle linee di direzione: i tagli restano visibili ma non si possono spostare, selezionare né cancellare, e non hanno i pallini alle estremità. Serve per correggere l'angolo dei punti senza rischiare di spostare un taglio.
 
 - Trascina, col tasto sinistro o col destro, dentro un pezzo: nasce una linea di direzione.
-- Trascina un'estremità di una linea di direzione per spostarla; si ferma sul contorno o su un taglio, come in **Dividi e dirigi**.
+- Per spostare un'estremità di una linea di direzione, prima clicca la linea, poi trascina il suo pallino; si ferma sul contorno o su un taglio, come in **Dividi e dirigi**. Trascinare da una linea non selezionata ne fa una nuova.
 - Clic su una linea di direzione per selezionarla, `Canc` per cancellarla, `Backspace` per togliere l'ultima linea di direzione.
 
-La scritta in basso dice: «Direzioni · trascina una linea di direzione (rossa); i tagli restano fermi · clic su una linea la seleziona, Canc la cancella · Backspace toglie l'ultima». Il gruppo si rifà a ogni modifica, come con **Dividi e dirigi**.
+La scritta in basso dice: «Direzioni · trascina una direzione · per spostare una fine: clic sulla linea, poi trascina il pallino · Canc la cancella». Il gruppo si rifà a ogni modifica, come con **Dividi e dirigi**.
 
 Su un satin semplice **Direzioni** mette le guide di direzione della colonna ([4.8](04-08-direction.it.md)). Su un riempimento, o su una forma piena non ancora divisa, non fa niente: dice solo «Le guide di direzione sono per le colonne satin».
 
@@ -125,7 +142,7 @@ Su un satin semplice **Direzioni** mette le guide di direzione della colonna ([4
 | Verde | Linea di taglio |
 | Rosso | Linea di direzione |
 | Giallo | Estremità di una linea, da trascinare |
-| Bianco, più grande | Estremità della linea selezionata |
+| Riga bianca sotto la linea, estremità bianche e più grandi | Linea selezionata |
 | Grigio | Linea che non conta: taglio che non attraversa la forma, direzione fuori da un pezzo |
 | Grigio tratteggiato | Taglio proposto dal programma: cliccalo per aggiungerlo |
 | Pezzo colorato di rosso | Pezzo che non è una colonna e non viene cucito |
@@ -157,6 +174,11 @@ Apri **Visualizza ▸ Dividi e dirigi**: il pannello si aggiunge alle schede del
 - **«Clicco e il programma dice di selezionare una forma».** «Seleziona prima una forma piena da dividere.» Lo strumento lavora su una forma piena selezionata, non su un satin.
 - **«La linea è grigia».** Non conta: il taglio deve attraversare la forma, la direzione deve stare dentro un pezzo.
 - **«Premo Invio e non succede niente».** C'è un pezzo rosso: clicca il taglio grigio tratteggiato, o aggiungi un taglio tuo.
+- **«Sto ancora dividendo questa forma: aspetta che finisca.»** Hai premuto `Invio` mentre il programma la stava ancora dividendo.
+- **«La forma è cambiata mentre la dividevo: non ho applicato niente.»** Hai modificato la forma durante il calcolo. Le linee tornano: premi di nuovo `Invio`.
+- **«Dividi e dirigi» non è riuscito.** Il messaggio dice perché; la forma resta com'era e le linee tornano.
+- **«Dividi e dirigi» non ha ancora finito su «…»: nel file la forma è intera, non divisa.** Hai salvato o esportato durante il calcolo: aspetta che finisca e salva di nuovo. Nel programma installato sul computer, se lo chiudi in quel momento, chiede: «Chiudere comunque? Nel file resta quello che c'è adesso.»
+- **«Trascino un'estremità e nasce una linea nuova».** La linea non è selezionata, o hai usato l'altro tasto: clicca la linea, poi trascina il pallino col suo tasto (sinistro per un taglio, destro per una direzione).
 - **«I punti di un pezzo vanno storti».** Il pezzo non ha una linea di direzione: tracciane una col tasto destro.
 - **«Con Direzioni non riesco a spostare un taglio».** È voluto: **Direzioni** lascia fermi i tagli. Per i tagli usa **Dividi e dirigi** (`K`).
 - **«Ho cancellato la linea sbagliata».** Su un gruppo, `Ctrl+Z` la rimette.

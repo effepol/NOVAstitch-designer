@@ -18,7 +18,7 @@ Choose **Select**: the `V` key, the first button of the toolbar, or **Tools ▸ 
 
 Hidden and locked objects are not picked by the box or by **Select all**.
 
-With one object selected, the context bar and the properties panel show its stitch settings. With several, the context bar shows «N objects selected» and the buttons to align and distribute.
+With one object selected, the context bar and the properties panel show its stitch settings. With several, the context bar shows «N objects selected». The buttons to align and distribute are in the fixed row ([1.2](01-02-workspace.en.md#3-the-fixed-row)).
 
 ## Moving
 
@@ -77,7 +77,7 @@ The program remembers the reference point and the padlock.
 | **Edit ▸ Paste** | `Ctrl+V` | Pastes the objects, offset by 5 mm (another 5 mm with each further paste) |
 | **Edit ▸ Paste in place** | — | Pastes the objects exactly where they were |
 | **Edit ▸ Duplicate** | `Ctrl+D` | A copy moved 5 mm right and down |
-| **Edit ▸ Clone (linked copy)** | `Alt+D` | A copy in place that follows the original: change one and the other changes too. **Unlink clone** makes it independent |
+| **Edit ▸ Clone (linked copy)** | `Alt+D` | A copy in place that follows the original: change the original and the clone changes too. **Unlink clone** makes it independent |
 | **Edit ▸ Delete** | `Del` or `Backspace` | Deletes the selection |
 
 Pasting with `Ctrl+V` a picture copied from another program adds it as a picture to trace ([1.4](01-04-files.en.md#pictures-to-trace)).
@@ -86,7 +86,7 @@ Pasting with `Ctrl+V` a picture copied from another program adds it as a picture
 
 | Item | Key | What it does |
 |---|---|---|
-| **Align** | — | With two or more objects: **Left**, **Centre horizontally**, **Right**, **Top**, **Centre vertically**, **Bottom**. With one object (or one group) it aligns to the hoop. **Distribute horizontally** and **vertically** put equal gaps between three or more objects |
+| **Align** | — | With two or more objects: **Left**, **Centre horizontally**, **Right**, **Top**, **Centre vertically**, **Bottom**. With one object (or one group) the items become **Left in hoop**, **Right in hoop**, **Top in hoop**, **Bottom in hoop** and align to the hoop. **Distribute horizontally** and **vertically** put equal gaps between three or more objects |
 | **Centre in hoop** | — | Puts the selection in the centre of the hoop. With nothing selected, it centres the whole design |
 | **Rotate** | — | **90° clockwise**, **90° counter-clockwise**, **180°** |
 | **Mirror horizontally**, **Mirror vertically** | — | Mirrors the selection around its centre |

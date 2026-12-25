@@ -6,7 +6,7 @@ The program checks the design while you work: the list updates by itself. On top
 
 ## Opening the panel
 
-- The **Issues** tab of the left panel, right after the **Sequence** ([1.2](01-02-workspace.en.md#5-the-left-panel)). The number beside the name says how many errors and warnings there are;
+- The **Issues** tab of the left panel, right after the **Sequence** ([1.2](01-02-workspace.en.md#6-the-left-panel)). The number beside the name says how many errors and warnings there are;
 - **Stitch ▸ Troubleshoot…**;
 - **View ▸ Panels ▸ Issues**.
 
@@ -48,13 +48,14 @@ A click on a marker on the canvas also selects the object. The markers show only
 | **Outside the oval hoop** (error) | With an oval hoop, part of the object lies outside the ellipse the machine can reach | **Move to the centre**: brings the centre of the object to the centre of the hoop | Bring the object closer to the centre or shrink it |
 | **Produces no stitches** (warning) | The object has a stitch type but gives no stitches | — | The shape is too small or does not suit that stitch type: enlarge it or change the stitch type |
 | **Lettering too small for the thread** (warning) | The letters are lower than the minimum for the thread weight (with No. 40 thread, 5 mm). One row per lettering | — | Use finer thread or larger text ([9.3](09-03-thread-weight.en.md)) |
-| **Satin too wide** (warning) | A single-line satin is wider than 9 mm and **Split above** is 0 | **Split at 7 mm**: sets **Split above** to 7 mm ([4.4](04-04-satin.en.md#splitting-long-stitches)) | Narrow the column or use a fill |
+| **Satin too wide** (warning) | A single-line satin is wider than 9 mm and **Split above** is 0. With a variety, with **Random** or with **Bisatin**, the longest stitch sewn counts too: it must be over 9 mm. If the variety has lengths of its own, the warning appears even with **Split above** on, and there is no **Split at 7 mm** button | **Split at 7 mm**: sets **Split above** to 7 mm ([4.4](04-04-satin.en.md#splitting-long-stitches)) | Narrow the column or use a fill |
 | **Satin too narrow** (warning) | A single-line satin is narrower than 0.8 mm | **Use triple run**: turns it into a 1.8 mm triple running stitch | Widen the column |
 | **Rows run along the gradient** (warning) | In a colour gradient the rows run the way the gradient goes: each colour sews short pieces, with many trims | **Turn rows across**: turns every colour of the gradient ([4.9](04-09-gradients.en.md)) | Change the **Angle** of the fills |
 | **Very small fill** (note) | A fill is smaller than 2.5 mm even on its longer side | — | Use satin or running stitch |
 | **Very dense fill** (warning) | A **Tatami**, **Contour** or **Spiral** fill has its **Row spacing** under 0.2 mm | **Set 0.25 mm (Ink/Stitch)** | Raise the **Row spacing** ([4.5](04-05-tatami.en.md)) |
 | **Very short running stitches** (warning) | A running stitch has its **Length** under 1 mm | **Set 1.5 mm** | Raise the **Length** ([4.2](04-02-running.en.md)) |
-| **Long stitches** (warning) | An object that is not a satin has a stitch longer than 8 mm. The marker is on the stitch | — | Shorten the stitches or split the shape |
+| **Piece shorter than the minimum stitch** (warning) | A sewn object is shorter than the machine's **Min. stitch** ([8.2](08-02-start-end.en.md)): the machine sews it in one hole, often with a trim, a jump and a lock of its own | — | Join the piece to the one next to it or remove it. In a lettering it may come from the font: fix it in the Font Creator |
+| **Long stitches** (warning) | An object that is neither a satin nor a manual stitch has a stitch longer than 8 mm. The marker is on the stitch | — | Shorten the stitches or split the shape |
 | **Very large design** (note) | The design has more than 100,000 stitches | — | Check the density and the sewing time |
 
 ### Lines sewn twice
@@ -63,11 +64,10 @@ The program compares the lines: running stitches, manual stitches and single-lin
 
 | Issue | When it appears | Button |
 |---|---|---|
-| **Line on top of another line** (warning) | Almost the whole line lies on another: «It lies on “…”: the thread is sewn twice there (… mm).» | **Delete it**: removes the line |
-| **Lines on top of each other** (warning) | A stretch of the line lies on another | **Cut out the doubled part** |
-| **Line runs over itself** (note) | The line goes back over a stretch of itself. Fine if the path is meant | **Cut out the doubled part** |
+| **Line on top of another line** (note) | Almost the whole line lies on another: «It lies on “…”: the thread is sewn twice there (… mm).» | **Delete it**: removes the line |
+| **Lines on top of each other** (note) | A stretch of the line lies on another | **Cut out the doubled part** |
 
-Lines made with the automatic routes ([8.3](08-03-order.en.md#automatic-routes)) go back over themselves on purpose: for them the note does not appear.
+They are notes because a line on top of another is often meant.
 
 ### Shapes
 
@@ -100,6 +100,9 @@ On stretchy fabrics (**Knit / Jersey**, **Piqué / Polo**, **Fleece**, **Towel /
 
 ## The other checks
 
+These checks appear only in some cases.
+
+- **Outside the hoop's corners** (error): with a hoop with rounded corners, part of the object is sewn outside the corners ([1.5](01-05-frame-creator.en.md#rounded-corners-in-the-design)).
 - **Manual stitch too long for DST**: a manual stitch longer than 12.1 mm ([4.3](04-03-manual.en.md)).
 - **3D goes last**: other objects are sewn after a satin over foam ([6.2](06-02-foam.en.md)).
 - **Layered 3D under 6 mm**: the column of a layered 3D is too narrow ([6.3](06-03-layered.en.md)).

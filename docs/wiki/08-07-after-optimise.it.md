@@ -1,0 +1,64 @@
+# 8.7 Dopo Ottimizza: Sequenza, De-ottimizza, tessuto
+
+Un disegno ottimizzato si cuce così com'è. Questa pagina spiega cosa cambia nel programma dopo **Ottimizza disegno** ([8.5](08-05-optimise-design.it.md)) e come si torna indietro.
+
+## La Sequenza dopo Ottimizza
+
+**Ottimizza disegno** può cucire una colonna in più tratti e aggiungere passaggi e satin radi. Il pannello **Sequenza** ([8.1](08-01-sequence.it.md)) non mostra questi pezzi uno per uno:
+
+- c'è **una riga per ogni oggetto** del disegno, con il suo nome, al posto del suo primo tratto cucito;
+- se l'oggetto è cucito in più tratti, la riga ha un piccolo segno: al passaggio del mouse dice «Diviso da Ottimizza in 3 tratti»;
+- un clic sulla riga seleziona **tutti i pezzi** dell'oggetto: i tratti, i passaggi e i satin radi.
+
+Il disegno non cambia: cambia solo quello che mostra la Sequenza.
+
+![Un disegno ottimizzato: De-ottimizza, la Sequenza, il messaggio](images/08-07-dopo.it.png)
+
+1. **De-ottimizza** nella barra del disegno, in un altro colore.
+2. Nella **Sequenza**, una riga per oggetto.
+3. Il messaggio prima → dopo, voce per voce; sotto, «Ottimizzato in m:ss».
+
+## L'ordine di Ottimizza non si cambia a mano
+
+L'ordine che ha scelto **Ottimizza disegno** resta com'è. Se trascini una riga, o provi a cambiarne il collegamento, o usi **Oggetto ▸ Ordine di cucitura** o **Raggruppa** su questi oggetti, il programma non lo fa e apre una finestra: «Disegno ottimizzato: per cambiare l'ordine, De-ottimizza prima», con i pulsanti **De-ottimizza** e **Chiudi**.
+
+Un oggetto aggiunto dopo l'ottimizzazione si può spostare, ma non fra due oggetti di cui Ottimizza ha scelto l'ordine.
+
+![La finestra: per cambiare l'ordine, De-ottimizza prima](images/08-07-ordine-bloccato.it.png)
+
+## De-ottimizza
+
+Su un disegno ottimizzato il pulsante **Ottimizza** della barra del disegno diventa **De-ottimizza**, di un altro colore: «Il disegno è ottimizzato: torna al disegno di prima dell'ottimizzazione».
+
+1. Clicca **De-ottimizza**.
+2. Il programma chiede conferma: «Il disegno torna com'era prima dell'ottimizzazione. Si può tornare indietro con Annulla.» Se hai cambiato il disegno dopo l'ottimizzazione, lo dice: «Si torna al disegno di prima dell'ottimizzazione: le modifiche fatte dopo si perdono (Annulla le riporta).»
+3. Clicca **De-ottimizza** per confermare, oppure **Annulla**.
+
+Alla fine il programma scrive «De-ottimizza: è tornato il disegno di prima.» Tutto è un solo passo di `Ctrl+Z`, che riporta anche le modifiche fatte dopo.
+
+Un disegno ottimizzato con una versione vecchia del programma può non avere il disegno di prima. Allora **De-ottimizza** ricompone le colonne e toglie i passaggi: «De-ottimizza: colonne ricomposte e passaggi tolti; l'ordine e le fermature di prima non c'erano più.»
+
+## Tessuto cambiato
+
+Il programma ricorda nel file il tessuto con cui il disegno è stato ottimizzato.
+
+Se il tessuto cambia dopo l'ottimizzazione, compare l'avviso **Tessuto cambiato**: «Il tessuto è cambiato dopo l'ottimizzazione: conviene ottimizzare di nuovo.» L'avviso compare quando cambi il tessuto e quando apri un file ottimizzato il cui tessuto non è più quello.
+
+- **Ottimizza di nuovo**: fa **De-ottimizza**, poi **Ottimizza disegno**, ognuno con la sua conferma.
+- **Chiudi** (anche `Esc`): chiude l'avviso. Il ricamo non cambia.
+
+Un file ottimizzato con una versione che non ricordava il tessuto non dà l'avviso.
+
+![L'avviso Tessuto cambiato](images/08-07-tessuto.it.png)
+
+## Esempio: cambiare un disegno ottimizzato
+
+1. Clicca **De-ottimizza** nella barra del disegno e conferma.
+2. Fai le modifiche: sposta, aggiungi, cambia i punti.
+3. Clicca **Ottimizza** e conferma: il programma ottimizza di nuovo tutto il disegno.
+
+## Errori tipici
+
+- **«Non riesco a spostare una riga nella Sequenza».** Il disegno è ottimizzato: prima **De-ottimizza**.
+- **«Ho de-ottimizzato e ho perso le modifiche».** `Ctrl+Z` le riporta.
+- **«È comparso Tessuto cambiato appena ho aperto il file».** Il file è stato ottimizzato per un altro tessuto: **Ottimizza di nuovo**, oppure **Chiudi** se va bene così.

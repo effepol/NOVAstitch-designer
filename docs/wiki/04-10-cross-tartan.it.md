@@ -29,18 +29,7 @@ Seleziona una forma chiusa e, nel pannello **Proprietà**, **Opzioni del punto**
 | **Senza sovrapposizioni** | Una cella coperta da più forme va a quella davanti | acceso |
 | **Griglia sulle celle** | Mostra la griglia della tela alla dimensione della cella | acceso |
 
-Premi **Crea punto croce**. Il pulsante **Da un'immagine…** apre invece il digitalizzatore (vedi sotto).
-
-## Punto croce da un'immagine
-
-**File ▸ Punto croce da un'immagine…** trasforma un'immagine in punto croce su una griglia. Si apre la finestra del digitalizzatore ([3.8](03-08-digitize.it.md)) con **Stile ▸ Risultato** già su **Punto croce** e otto colori. Le schede diventano **Stile**, **Colori**, **Croci** e **IA**.
-
-Nella scheda **Croci**:
-
-- **Celle**: **Cella** (all'inizio 2,5 mm) con **Celle quadrate**, **Copertura** (50 %); sotto, quante colonne e file di celle, quante croci e in quanti colori;
-- **Punti**: i cinque tipi di croce e **Griglia sulle celle**.
-
-Scegli **Aggiungi al disegno (al centro)** o **Sostituisci il disegno attuale** e premi il pulsante in basso. Le croci entrano agganciate alla griglia; il programma dice quante croci e in quanti colori.
+Premi **Crea punto croce**.
 
 ## Il tartan
 

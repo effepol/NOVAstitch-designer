@@ -1,6 +1,6 @@
 # 9.2 Adattare il disegno ai propri fili
 
-Un disegno importato o digitalizzato da un'immagine ha i suoi colori, che spesso non sono i rocchetti che hai in laboratorio. Il programma può dare a ogni filo del disegno il rocchetto più vicino **tra quelli che possiedi** (**I miei fili**) o tra quelli di una cartella colori.
+Un disegno importato ha i suoi colori, che spesso non sono i rocchetti che hai in laboratorio. Il programma può dare a ogni filo del disegno il rocchetto più vicino **tra quelli che possiedi** (**I miei fili**) o tra quelli di una cartella colori.
 
 Il colore originale di ogni filo resta ricordato: puoi adattare di nuovo, con un'altra scelta, oppure tornare ai colori di partenza quando vuoi.
 
@@ -142,7 +142,7 @@ Per salvare l'elenco fili del disegno c'è **Fili ▸ Elenco fili ▸ Esporta (T
 
 1. Apri **Fili ▸ Colori dei fili…** e clicca la scheda **I miei fili**.
 2. Clicca **Aggiungi dalle cartelle colori**, scegli **Madeira Rayon** e clicca i colori che hai in laboratorio.
-3. Apri un disegno con i suoi colori, per esempio un logo digitalizzato da un'immagine ([3.8](03-08-digitize.it.md)).
+3. Apri un disegno con i suoi colori, per esempio un file di ricamo importato ([1.4](01-04-files.it.md)).
 4. Torna in **Colori dei fili**. In **Adatta i fili a** scegli **Tutti i miei fili**, poi clicca **Adatta tutti**.
 5. Leggi il resoconto. Un colore è in **Nessun rocchetto vicino**: clicca quel filo e guarda la striscia dei cinque rocchetti migliori; scegli quello che ti piace di più.
 6. Il colore del marchio deve restare quello: clicca il suo lucchetto.

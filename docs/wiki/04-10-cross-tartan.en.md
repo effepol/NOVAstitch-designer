@@ -29,18 +29,7 @@ Select a closed shape and, in the **Properties** panel, **Stitch options**, clic
 | **No overlaps** | A cell covered by several shapes goes to the one in front | on |
 | **Grid on the cells** | Shows the canvas grid at the cell size | on |
 
-Press **Make cross stitch**. The **From a picture…** button opens the digitizer instead (see below).
-
-## Cross stitch from a picture
-
-**File ▸ Cross stitch from a picture…** turns a picture into cross stitch on a grid. The digitizer window opens ([3.8](03-08-digitize.en.md)) with **Style ▸ Output** already on **Cross stitch** and eight colours. The tabs become **Style**, **Colours**, **Crosses** and **AI**.
-
-In the **Crosses** tab:
-
-- **Cells**: **Cell** (2.5 mm at the start) with **Square cells**, **Coverage** (50 %); below, how many columns and rows of cells, how many crosses and in how many colours;
-- **Stitches**: the five kinds of cross and **Grid on the cells**.
-
-Choose **Add to design (centred)** or **Replace current design** and press the button at the bottom. The crosses come in snapped to the grid; the program says how many crosses and in how many colours.
+Press **Make cross stitch**.
 
 ## Tartan
 

@@ -2,7 +2,7 @@
 
 Sono aiuti per disegnare dritto e alla misura giusta: la **griglia** dà le misure sulla tela, il **bersaglio** mostra il centro del telaio, la **croce del cursore** dice quando il punto che stai mettendo è allineato al precedente, l'**aggancio** fa combaciare oggetti e punti. Nessuno di questi aiuti cambia il disegno né si cuce.
 
-I pulsanti sono nella barra del disegno, in alto: **Griglia 10 mm**, **Bersaglio**, **Croce: no**.
+I pulsanti sono nella barra del disegno, in alto: sono pulsantini con un'icona, e il nome (**Griglia 10 mm**, **Bersaglio**, **Croce: no**) compare passando con il mouse. Quando un aiuto è acceso, il suo pulsante ha un altro colore ([1.2](01-02-workspace.it.md#2-la-barra-del-disegno)).
 
 ![La tela con la griglia da 5 mm, il bersaglio e la croce del cursore](images/02-02-aiuti.it.png)
 
@@ -11,11 +11,11 @@ I pulsanti sono nella barra del disegno, in alto: **Griglia 10 mm**, **Bersaglio
 La griglia è una rete di linee sottili, ogni tanti millimetri, che passa per il centro del telaio. Insieme alla griglia la tela mostra le due linee del centro del telaio.
 
 - **Mostrarla o nasconderla:** **Visualizza ▸ Mostra ▸ Griglia**. All'inizio è accesa; il programma ricorda la scelta.
-- **Cambiare il passo:** clicca il pulsante **Griglia 10 mm** nella barra del disegno. Ogni clic passa al passo successivo: 1, 2, 5, 10 mm, poi di nuovo 1. Il programma ricorda il passo scelto.
+- **Cambiare il passo:** clicca il pulsante della griglia nella barra del disegno: accanto all'icona c'è il passo in uso (per esempio 10). Ogni clic passa al passo successivo: 1, 2, 5, 10 mm, poi di nuovo 1. Il programma ricorda il passo scelto.
 
 Se lo zoom è così basso che le linee sarebbero più vicine di 4 punti dello schermo, la tela mostra una griglia da 10 mm (da 5 mm se lo zoom è alto): la griglia non diventa mai una macchia grigia.
 
-Nel menu **Visualizza ▸ Mostra ▸ Passo della griglia** ci sono anche **Automatico (5 / 10 mm)** e **2.5 mm**: questa scelta vale fino alla chiusura del programma.
+Nel menu **Visualizza ▸ Mostra ▸ Passo della griglia** ci sono anche **Automatico (5 / 10 mm)** e **2.5 mm**. Anche il passo scelto dal menu il programma lo ricorda.
 
 Nella vista realistica la griglia non si vede.
 
@@ -39,7 +39,7 @@ La croce del cursore sono due linee, una orizzontale e una verticale, che seguon
 
 Allineato vuol dire uguale al decimo di millimetro, la precisione di un file DST. Così fai tratti perfettamente dritti senza cercare.
 
-Fuori dall'allineamento la croce è grigia; con lo strumento **Seleziona** è rossa.
+Fuori dall'allineamento la croce è grigia; con lo strumento **Seleziona** è rossa. Quando il puntatore si aggancia a una guida, a un nodo, alla griglia, a un oggetto o al telaio, la croce è rosa.
 
 **Le tre modalità**
 
@@ -55,14 +55,7 @@ Quando la croce è accesa, sopra la tela il puntatore normale sparisce: il punto
 
 ## L'aggancio
 
-Nel menu **Visualizza ▸ Aggancio** ci sono due aiuti, accesi all'inizio:
-
-| Voce | Cosa fa | Per non agganciare una volta |
-|---|---|---|
-| **Guide intelligenti** | Mentre sposti o ridimensioni un oggetto, i suoi bordi e il suo centro si agganciano ai bordi e ai centri degli altri oggetti visibili e del telaio | Tieni premuto `Ctrl` mentre trascini |
-| **Aggancia ai punti** | Con la penna e con lo strumento nodi, i punti nuovi e quelli spostati si agganciano ai punti esistenti | Tieni premuto `Ctrl` |
-
-Gli stessi interruttori sono in **Modifica ▸ Preferenze…**, pagina **Modifica**, sezione **Aggancio**.
+Il menu **Visualizza ▸ Aggancia a** (e i cinque pulsantini dopo la calamita, nella barra del disegno) ha cinque interruttori: **Guide**, **Nodi**, **Griglia**, **Bordi e centri degli oggetti** e **Telaio (bordi e centro)**. Con **Griglia** acceso, i punti che metti si agganciano alle sue linee, ma solo mentre la griglia si vede. Tutto l'aggancio, con le guide tirate fuori dai righelli, è spiegato in [2.5](02-05-guides.it.md#aggancia-a). Per non agganciare una volta, tieni premuto `Ctrl` mentre trascini o clicchi.
 
 ## Esempio: un rettangolo dritto al centro del telaio
 
@@ -76,7 +69,6 @@ Gli stessi interruttori sono in **Modifica ▸ Preferenze…**, pagina **Modific
 ## Errori tipici
 
 - **«La griglia è sparita».** Sei nella vista realistica (`3`), oppure la griglia è spenta in **Visualizza ▸ Mostra ▸ Griglia**.
-- **«Ho scelto 2.5 mm dal menu e il giorno dopo è tornata a 10 mm».** Il passo scelto dal menu vale finché il programma resta aperto; quello del pulsante nella barra del disegno resta.
 - **«Il bersaglio non mostra i cerchi».** Lo zoom è troppo basso: ingrandisci.
-- **«L'oggetto salta mentre lo sposto».** Si aggancia a un altro oggetto o al telaio: tieni premuto `Ctrl` mentre trascini, o spegni **Guide intelligenti**.
+- **«L'oggetto salta mentre lo sposto».** Si aggancia a un altro oggetto o al telaio: tieni premuto `Ctrl` mentre trascini, o spegni **Visualizza ▸ Aggancia a ▸ Bordi e centri degli oggetti** ([2.5](02-05-guides.it.md#aggancia-a)).
 - **«La croce non diventa mai verde».** Diventa verde solo mentre disegni un tracciato, rispetto all'ultimo punto messo.

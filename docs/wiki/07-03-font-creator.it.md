@@ -21,7 +21,7 @@ Il font si salva nel programma installato sul computer: nella versione che gira 
 
 ### Entrare e uscire
 
-Si entra con **Strumenti ▸ Creatore di font…**, oppure con l'icona del **Creatore di font** in fondo alla barra degli strumenti, nell'angolo sopra la barra in basso ([1.2](01-02-workspace.it.md#4-la-barra-degli-strumenti)); l'icona resta evidenziata finché sei nel Creatore di font. Il programma passa in un modo di lavoro a parte, fatto per disegnare lettere:
+Si entra con **Strumenti ▸ Creatore di font…**, oppure con l'icona del **Creatore di font** in fondo alla barra degli strumenti, nell'angolo sopra la barra in basso ([1.2](01-02-workspace.it.md#5-la-barra-degli-strumenti)); l'icona resta evidenziata finché sei nel Creatore di font. Il programma passa in un modo di lavoro a parte, fatto per disegnare lettere:
 
 - il disegno su cui stavi lavorando è messo da parte, intatto, con la sua storia di `Ctrl+Z` e il suo file. La tela resta vuota finché non apri una lettera;
 - a sinistra si apre il pannello del Creatore di font;

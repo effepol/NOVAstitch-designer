@@ -49,10 +49,6 @@ This section is closed at the start; it opens by itself if one of its options is
 
 Choosing the **Motif** card sets the stitch length to 1.5 mm.
 
-### Cutwork
-
-The **Cutwork** section, below the options, splits the line by direction for cutwork needles (the blades that cut the fabric): each blade cuts in its own range of angles. It is not needed for normal embroidery.
-
 ## Example: a bold outline around a fill
 
 1. Draw an outline around the fill with the **Pen** ([3.2](03-02-pen.en.md)).

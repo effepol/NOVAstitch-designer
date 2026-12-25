@@ -4,7 +4,7 @@
 
 ## What it is
 
-The **Font Creator** is for making an embroidery font of your own: letters digitized by hand, one by one, with the usual tools. When you save it, the font appears at once in the **Fonts** window of the **Lettering** tool, among the **Embroidery fonts** ([7.2](07-02-text-tools.en.md#the-fonts-window)), and is used like the others, without restarting the program.
+The **Font Creator** is for making an embroidery font of your own: letters punched by hand, one by one, with the usual tools. When you save it, the font appears at once in the **Fonts** window of the **Lettering** tool, among the **Embroidery fonts** ([7.2](07-02-text-tools.en.md#the-fonts-window)), and is used like the others, without restarting the program.
 
 The work is split into five steps, plus a starting one:
 
@@ -13,7 +13,7 @@ The work is split into five steps, plus a starting one:
 | **0 Opening** | Start a new font or go on with one already saved |
 | **1 Set up** | Name, licence, font height and guides |
 | **2 Outlines** | Optional: load the outlines of the letters to trace |
-| **3 Letters** | Digitize the letters, one cell at a time |
+| **3 Letters** | Punch the letters, one cell at a time |
 | **4 Spacing and test** | Optional: the space between letters, a sample text, the test sheet to sew |
 | **5 Check and save** | The font's checks, saving, the zip, the right-to-left version |
 
@@ -21,7 +21,7 @@ The font is saved in the program installed on the computer: the version that run
 
 ### Entering and leaving
 
-You enter with **Tools ▸ Font Creator…**, or with the **Font Creator** icon at the foot of the toolbar, in the corner above the bottom bar ([1.2](01-02-workspace.en.md#4-the-toolbar)); the icon stays highlighted while you are in the Font Creator. The program switches to a separate way of working, made for drawing letters:
+You enter with **Tools ▸ Font Creator…**, or with the **Font Creator** icon at the foot of the toolbar, in the corner above the bottom bar ([1.2](01-02-workspace.en.md#5-the-toolbar)); the icon stays highlighted while you are in the Font Creator. The program switches to a separate way of working, made for drawing letters:
 
 - the design you were working on is put aside, untouched, with its `Ctrl+Z` history and its file. The canvas stays empty until you open a letter;
 - the Font Creator panel opens on the left;
@@ -92,7 +92,7 @@ Below the options the program says how far the font can be shrunk or enlarged in
 
 ### The guides
 
-**Cap height** is the height you digitize at, not the one the font will be sewn at: in lettering you enlarge or shrink it, within the limits the program has worked out. At first it is 15 mm.
+**Cap height** is the height you punch at, not the one the font will be sewn at: in lettering you enlarge or shrink it, within the limits the program has worked out. At first it is 15 mm.
 
 The other guides (x-height, ascenders and descenders, the tail of the Q, how far round letters overshoot above and below, the thickness of stems and thin strokes, the margin at the sides of the letters) start from measures taken on a classic typeface and follow the cap height in proportion. A guide you move by hand keeps its value and has the ✎ mark; **Reset** makes it follow the height again. Two guides never change: **Narrowest stem** (1.0 mm) and **Widest satin** (7.0 mm), because they are limits of the thread, not of the drawing.
 
@@ -104,7 +104,7 @@ A font lower than 5 mm reads badly once embroidered: the check in step 5 says so
 
 ## Step 2: Outlines
 
-An optional step: load the outlines of the letters of a font to trace. **The outlines are only a reference**: they show dashed in the letter's cell, but they are not sewn and not exported. The program does not turn them into stitches: you digitize the letters in step 3.
+An optional step: load the outlines of the letters of a font to trace. **The outlines are only a reference**: they show dashed in the letter's cell, but they are not sewn and not exported. The program does not turn them into stitches: you punch the letters in step 3.
 
 **Load outlines…** takes:
 
@@ -122,7 +122,7 @@ If the outlines are not yours, turn on **I am not the author of these outlines**
 
 ## Step 3: Letters
 
-This is where you digitize. In this step the canvas has the character **case** above it and the **test line** below it: they sit outside the canvas, which gets shorter by their height, and in the other steps they are not there. Until you open a letter, the panel only says to pick one in the case.
+This is where you punch. In this step the canvas has the character **case** above it and the **test line** below it: they sit outside the canvas, which gets shorter by their height, and in the other steps they are not there. Until you open a letter, the panel only says to pick one in the case.
 
 ![Step 3: the case, an open letter, the test line](images/07-03-banco.en.png)
 
@@ -136,13 +136,13 @@ Each cell shows the letter small, and its colour says how far the letter is: whi
 
 ### The test line
 
-Below the canvas, the test line sets a text with the font's letters, as the **Lettering** tool will set it, with each letter's space and the pairs adjusted in step 4, and it is drawn again as you digitize. At first the text is «AVATAR HOHO noon»; in the field on the left write the one you want.
+Below the canvas, the test line sets a text with the font's letters, as the **Lettering** tool will set it, with each letter's space and the pairs adjusted in step 4, and it is drawn again as you punch. At first the text is «AVATAR HOHO noon»; in the field on the left write the one you want.
 
-Done letters are black, those in progress grey. A letter not digitized yet is dashed: its outline loaded in step 2, if there is one, otherwise a rectangle that keeps its place. The line shows the shape of the objects, not the stitches: the text with the real stitches and the sheet to sew are in step 4.
+Done letters are black, those in progress grey. A letter not punched yet is dashed: its outline loaded in step 2, if there is one, otherwise a rectangle that keeps its place. The line shows the shape of the objects, not the stitches: the text with the real stitches and the sheet to sew are in step 4.
 
 ### The open letter
 
-A click on a cell of the case opens the letter on the canvas; the case and the test line stay. The cell works as the hoop, with the guides, the loaded outline (dashed) and two red lines at the sides: they are the letter's margins (see step 4). None of these is part of the embroidery. Digitize with all the program's tools:
+A click on a cell of the case opens the letter on the canvas; the case and the test line stay. The cell works as the hoop, with the guides, the loaded outline (dashed) and two red lines at the sides: they are the letter's margins (see step 4). None of these is part of the embroidery. Punch with all the program's tools:
 
 - **satin columns** for stems and strokes ([5.1](05-01-satin-column.en.md), [5.2](05-02-two-rails.en.md));
 - **serifs separate from the stem** and sewn in another direction, so that they show;
@@ -183,7 +183,7 @@ Some pairs of letters look better closer than usual (AV, To, Ta…). In the **Sa
 
 ### Trying it
 
-**Try it** sets a free text as the **Lettering** tool will set it, with the letters digitized so far, and shows it with its shapes: satin columns, fills, lines.
+**Try it** sets a free text as the **Lettering** tool will set it, with the letters punched so far, and shows it with its shapes: satin columns, fills, lines.
 
 ### The test sheet
 
@@ -237,7 +237,7 @@ Then retouch by hand the letters that need it: in the open letter, **Version** s
 
 - **«I save and nothing happens».** The name or the licence is missing: the message in the panel says which. Both are written in step 1.
 - **«The font does not appear in lettering».** The font has not been saved, or you are using the browser version, which has no fonts folder.
-- **«The outline is not sewn».** That is right: the outline is only a reference. Digitize the letter over it.
+- **«The outline is not sewn».** That is right: the outline is only a reference. Punch the letter over it.
 - **«My design has disappeared».** It is put aside as long as you are in the Font Creator: **Exit**, on the right of the red bar, brings it back on the canvas.
 - **«Ctrl+S does not save my design».** In the Font Creator `Ctrl+S` saves the font. After **Exit** it saves the design again.
 - **«The font does not get as large as I want in lettering».** A satin column would go over 7 mm, or under 1 mm when shrinking: the limit comes from the font's widest and narrowest columns.

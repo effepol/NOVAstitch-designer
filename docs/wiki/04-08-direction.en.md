@@ -7,21 +7,21 @@ In a satin column the stitches run straight from one edge to the other. With the
 ## Opening the tool
 
 - The `D` key;
-- the button in the toolbar, after **Manual**. Its tooltip says: «Directions: on a satin, click or drag across it for a guide (Shift: steps of 15°), drag its ends to turn it, Alt-click deletes it; on a «Split and direct» group its direction lines. A click on a line selects it, Del deletes it (D)»;
+- the button in the toolbar, after **Split and direct**. Its tooltip says: «Directions: on a satin, click or drag across it for a guide (Shift: steps of 15°), drag its ends to turn it, Alt-click deletes it; on a «Split and direct» group its direction lines. A click on a line selects it, Del deletes it (D)»;
 - the same item in the **Tools** menu;
 - from the **Properties** panel of a satin, **Direction** row, **Edit** button.
 
 ## Step by step
 
-1. With **Select** choose the satin column and press `D`. At the bottom of the canvas the program writes: «Directions · click or drag across for a guide · Shift: 15° · Alt-click deletes it · Del deletes the one selected».
-2. Drag across the column: a guide is made, each end on the edge of the column nearest where you started and finished. With `Shift` the guide keeps the drag's angle, in 15° steps, and its ends go where that line meets the edges. A plain click places a guide straight across the column at that point, from edge to edge. The guide just placed stays selected: if it is not right, `Del` deletes it.
-3. Drag an end of a guide (the yellow dots) to turn it round the other end: the end slides along the edges. With `Shift` the guide turns in 15° steps and the end goes where it meets an edge.
-4. Drag the body of a guide to move it along the column: its ends stay on the edges.
+1. With **Select** choose the satin column and press `D`. At the bottom of the canvas the program writes: «Directions · click or drag for a guide · to move one: click it, then drag its dot or middle · Shift 15° · Alt-click deletes».
+2. Drag across the column: a guide is made, each end on the edge of the column nearest where you started and finished. With `Shift` the guide keeps the drag's angle, in 15° steps, and its ends go where that line meets the edges. A plain click places a guide straight across the column at that point, from edge to edge. The guide just placed is not selected: if it is not right, `Backspace` takes it away.
+3. To change a guide, first click it: you select it. Drag one of its ends (the dots) to turn it round the other end: the end slides along the edges. With `Shift` the guide turns in 15° steps and the end goes where it meets an edge.
+4. Drag the middle of the selected guide to move it along the column: its ends stay on the edges. Dragging from a guide that is not selected makes a new guide.
 5. Press `2` for the stitch view and see how the stitches turn.
 
 The guides are red and their ends yellow, like the direction lines of **Split and direct**.
 
-A guide has its ends on the column's edges only and does not leave the column. If a guide drawn or moved does not go from edge to edge, the program does not make it, or puts it back where it was, and says: «Direction lines go from one edge of the shape to the other, their ends on the outline, without leaving it: this line was not made or moved.»
+A guide has its ends on the column's edges. When you draw a guide or drag one of its ends, an end within **2 mm** of the edge goes onto the edge by itself. Farther away, the guide is not made: «Point more than 2 mm from the edge: the direction line is not made»; if you were dragging an end, it goes back: «Point more than 2 mm from the edge: the end goes back». A click across the column places a guide, as before.
 
 In files made with earlier versions the guides may stick out a little beyond the edges: they stay as they are until you touch the guide. When you turn or move one of those guides, both its ends go onto the edges.
 
@@ -35,7 +35,7 @@ If no satin is chosen and you click a fill or any other object that is not a sat
 
 | Action | How |
 |---|---|
-| Select a guide | Click the guide: its ends turn white and larger |
+| Select a guide | Click the guide: a white line appears under it and its ends turn white and larger |
 | Delete the selected guide | `Del` |
 | Delete a guide without selecting it | `Alt`+click on the guide |
 | Remove the last guide | `Backspace` |
@@ -47,7 +47,7 @@ If no satin is chosen and you click a fill or any other object that is not a sat
 In the **Properties** panel of a satin, the **Direction** row says how many guides the satin has, or **Across** if it has none. It holds:
 
 - **Edit** («Edit the guides on the canvas (D)»): picks the **Directions** tool; while the tool is on the button is not shown;
-- the corner buttons (**Normal**, **Mitred**, **Capped**, **Overlap**), which place guides and cuts in all the sharp corners of the satin ([5.4](05-04-corners.en.md));
+- the corner buttons (**Normal**, **Mitred**, **Capped**, **Overlap**), which place guides and cuts in all the sharp corners of the satin, then **Make editable** and **One by one**, which opens the **Corners** tool (`L`) to change one corner at a time ([5.4](05-04-corners.en.md));
 - the bin, when there are guides: «Remove all guides: stitches straight across the column again».
 
 ## The direction of fills
@@ -69,5 +69,6 @@ In the **Properties** panel of a satin, the **Direction** row says how many guid
 - **«The guide is not made, or jumps back».** A guide goes from one edge of the column to the other, without leaving it: draw it across the column.
 - **«The tool does nothing on the fill».** The guides are for satins only: for a fill use the **Angle**.
 - **«I clicked and a guide appeared».** A click on the column places a straight guide at that point: to remove it press `Backspace`, or click it and press `Del`.
+- **«I drag a guide and another one appears».** The guide is not selected: click it, then drag it.
 - **«The stitches turn where I didn't want».** Between two guides the angle changes gradually: add a guide where the direction must stay put.
-- **«I can't find Stitch direction any more».** It is now called **Directions**: same `D` key; in the toolbar it comes after **Manual**.
+- **«I can't find Stitch direction any more».** It is now called **Directions**: same `D` key; in the toolbar it comes after **Split and direct**.

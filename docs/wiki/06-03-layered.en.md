@@ -29,11 +29,10 @@ The edges are staggered: each inner layer is narrower than the next by **Shrink 
 | **Inner layers** | How many inner layers, plus the final one | 2 | 2 to 4 |
 | **Core zig-zag** | Spacing of the core's zig-zag underlay: wider = higher | 3 mm | 0.5 to 8 mm |
 | **Shrink per layer** | How much narrower each inner layer is than the next, both sides together. It does not go under 0.6 mm, to stagger the edges by 0.3 mm | 0.6 mm | 0.6 to 3 mm |
-| **Inner layers' thread** | The thread the inner layers are sewn with | The object's own | the design's threads |
 
-## The inner layers' thread
+## The thread
 
-At the start all the layers are sewn with the object's thread. In **Inner layers' thread** you can choose another thread of the design: the thread you put in the machine for the inner layers. Then the inner layers are sewn with that thread, a colour change follows, and the final layer is sewn with the object's thread. The program suggests it for a metallic thread: «polyester under, the metallic only on top».
+All the layers, inner and final, are sewn in the object's thread: there is no colour change inside the piece.
 
 In the **Work sheet** (**File ▸ Print / PDF…**, `Ctrl+P`) a design with layered 3D has the **LAYERED 3D** box.
 
@@ -41,14 +40,13 @@ In the **Work sheet** (**File ▸ Print / PDF…**, `Ctrl+P`) a design with laye
 
 Under 6 mm the layers have no room to rise and the relief does not show. For a narrower column the **Issues** panel says «Layered 3D under 6 mm»: widen it or use a normal satin.
 
-## Example: a raised column with metallic thread
+## Example: a raised column
 
-1. Draw a line with the **Pen** ([3.2](03-02-pen.en.md)) and give it the metallic thread.
+1. Draw a line with the **Pen** ([3.2](03-02-pen.en.md)).
 2. In the **Properties** panel, click the **Layered 3D** card.
 3. **Width** `8` mm.
 4. **Inner layers** `3`.
-5. In **Inner layers' thread** choose a polyester thread of the design.
-6. Press `2` for the stitch view: first the inner layers, then the colour change, then the final layer.
+5. Press `2` for the stitch view: first the inner layers, then the final layer, all in the same thread.
 
 ## Common mistakes
 
@@ -56,5 +54,3 @@ Under 6 mm the layers have no room to rise and the relief does not show. For a n
 - **«I can't see the Width option».** The column has two rails: the width is the distance between the rails.
 - **«I can't set 5 layers».** There are 4 inner layers at most (and 2 at least).
 - **«Shrink per layer does not go under 0.6».** Under 0.6 mm the edges of the layers would no longer be staggered by 0.3 mm.
-- **«I can't find the thread I want in Inner layers' thread».** The list has the design's threads except the object's: add the thread to the design first.
-- **«There is no colour change between the layers».** **Inner layers' thread** is **The object's own**.

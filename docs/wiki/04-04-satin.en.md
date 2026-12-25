@@ -48,7 +48,7 @@ Two-rail columns also have:
 In wide columns long stitches snag. With **Split above** above 0, longer stitches are split and these appear:
 
 - **Split pattern**: where they are split: **Even** (the points line up), **Simple**, **Stagger 3**, **Stagger 4** (staggered from stitch to stitch), **Random**;
-- **Split jitter**: moves every split point by up to this share of a split stitch (with **Random**: varies the length of the split stitches).
+- **Split jitter**, only with **Even**, **Simple** and **Random**: moves every split point by up to this share of a split stitch (with **Random**: varies the length of the split stitches).
 
 **Variety** and **Bisatin**, just above the underlay, are explained in [4.7](04-07-varieties.en.md).
 

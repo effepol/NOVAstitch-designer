@@ -14,7 +14,7 @@ A group holds several objects together: one click on the canvas selects them all
 4. To rename it, double-click the name in the header (or press `F2` on the header), type and press `Enter`. `Esc` cancels. With an empty name the group goes back to its automatic name.
 5. To fold or unfold it, click the arrow beside the name.
 
-**Group changes the sewing order**: the objects of the group go one after the other, at the place of the last one sewn among them. Check the **Sequence** after grouping.
+**Group changes the sewing order**: the objects of the group go one after the other, at the place of the last one sewn among them. That is why **Group** is not done when it would move a locked object or, on an optimised design, an object whose order Optimise chose: as for **Stitch order** ([8.3](08-03-order.en.md#changing-the-order-by-hand)). Check the **Sequence** after grouping.
 
 For one object inside a group: `Alt`+click on the canvas.
 
@@ -42,6 +42,15 @@ Hidden objects are not selected with the selection box or with **Select all** ([
 ## Locking
 
 A locked object shows and is sewn, but **cannot be selected on the canvas**: «Locked objects can't be selected on the canvas». It is for not moving a background or a finished object by mistake.
+
+A locked object:
+
+- is selected only from the **Sequence**, where its row shows the lock;
+- is not moved, not changed, and **Delete** does not remove it: if it is selected together with others, only the others change;
+- is not dragged in the **Sequence**: the other objects move around it;
+- is not reordered by **Optimise design**, which does not change its start and end either ([8.5](08-05-optimise-design.en.md)).
+
+The lock of a locked object says: «Locked: it is not moved, not changed and Optimise does not reorder it. Click to unlock».
 
 - In the **Sequence**: click the row's lock.
 - **Object ▸ Lock** (`Ctrl+2`): locks the selection.

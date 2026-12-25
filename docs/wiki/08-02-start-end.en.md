@@ -30,6 +30,39 @@ The pin always stays on the object:
 - **lines**: on the line, at its nearest point;
 - **motif** and **3D foam**, which are sewn starting from one end: **S** goes to the nearest end and **E** to the other end.
 
+
+### S and E exact on columns and lines
+
+On a plain **satin column** (without **Bisatin**, not over 3D foam, not **Blanket**, not made of several columns) a marker you place is an exact point. If **S** or **E** is within 1 mm of an end of the column:
+
+- the object's first stitch is at **S**: from there the thread runs straight, under the column, to where the sewing begins;
+- its last stitch is at **E**: the column reaches it along its last row.
+
+Farther from an end, the marker only gives the way the column is sewn.
+
+With **Bisatin** on, the same holds when **S** is on an end, or when there is **E** alone on an end: the first stitch is at **S**, the last at **E**, even with **E** partway along the column. The bisatin comes back to the end it begins from: **E**'s end, if **E** is on one, otherwise **S**'s. If **S** is on the other end, the thread runs from **S** to that end under the centre of the column, hidden. The half sewn first is the one on **S**'s rail.
+
+On an open **line** made of a single stretch, with **Run**, **Triple** or **Heavy** (with an odd number of **Repeats**: 1, 3, 5…), if **S** is within 1 mm of an end and **E** is on the same end or partway along the line, the line goes out and back:
+
+- the first stitch is at **S**: from there the whole line is sewn to the other end, with its repeats and its triple stitches;
+- then it comes back in the holes just made, in a single plain pass, to **E**, where the last stitch is.
+
+The way back stays hidden in the line already sewn. With **E** on the other end, the line is sewn once, from one end to the other.
+
+With **E** alone, it decides the way:
+
+- **E** on an end: a line or a satin column ends at **E** and starts from the other end, even if the object before ended elsewhere;
+- **E** partway along a line or a satin column (bisatin too): the object starts from the end nearest the thread arriving from the object before, is sewn whole, and its last stitch is at **E**. The line goes to the other end and comes back in its holes to **E**;
+- a fill ends at **E** and starts from the point handiest for the thread arriving from the object before.
+
+If the line or the column passes over itself again, a marker within 1 mm of an end counts for that end, even where another stretch passes nearer. Elsewhere, if two passages are at the same distance, **S** goes on the first and **E** on the last.
+
+On the other stitch types S and E say where the object begins and ends, but the first and last stitch do not always fall exactly there.
+
+This also holds for S and E written into the file by **Optimise** ([8.5](08-05-optimise-design.en.md)): the program treats them the same way.
+
+![S and E exact on a satin column: first stitch at S, last at E](images/08-02-esatti.en.png)
+
 When you move, copy or rotate an object, S and E move with it. When a command splits the object into several pieces, S and E go to the piece that holds them, or to the nearest piece within 2 mm; further away they are lost.
 
 ### The direction of lines
@@ -65,8 +98,10 @@ Lock stitches are made only where they are on (see [Lock stitches](#lock-stitche
 
 With **Automatic** the program looks at the gap between the end of the object and the start of the next:
 
-- if it is longer than the object's **Min. jump**, it cuts the thread. **Min. jump** starts equal to **Trim jumps over**, in the **Design** panel, **Stitch-out** section: 3 mm;
-- if it is shorter, it sews on through. But if the stretch is longer than 2 mm and would stay uncovered, because nothing sewn later goes over it, it cuts all the same. This check is not made if you changed the object's **Min. jump** by hand.
+- if it is longer than the object's **Min. jump**, it cuts the thread. **Min. jump** starts equal to **Trim jumps over**, in the **Design** panel, **Stitch-out** section: 10 mm;
+- if it is shorter, it sews on through. But if the stretch is longer than **Sew through up to** (3 mm, in the same section) and would stay uncovered, because nothing sewn later goes over it, it cuts all the same. This check is not made if you changed the object's **Min. jump** by hand.
+
+If in the **Stitch-out** section you set **Jumps without trim up to** above 0, a connection between two objects that would be trimmed becomes a jump without a cut, up to that length.
 
 ### The connection lines
 
@@ -108,7 +143,7 @@ In the **Properties** panel, the **Commands** section ([4.1](04-01-properties.en
 | **Locks** | Where to make lock stitches | Both | Both, Start, End, None |
 | **Force lock** | Makes the lock stitches even when the next object follows without a trim | off | |
 | **Min. stitch** | Drops stitches shorter than this | The one in the **Design** panel, **Stitch-out** section | 0 to 20 mm |
-| **Min. jump** | Gaps after the object up to this long are sewn through, with no lock stitches and no trim | **Trim jumps over** (3 mm) | 0 to 20 mm |
+| **Min. jump** | Gaps after the object up to this long are sewn through, with no lock stitches and no trim | **Trim jumps over** (10 mm) | 0 to 20 mm |
 
 Until **Min. stitch** and **Min. jump** are changed, the value is faint. Afterwards, the **Default** button goes back to the design's value.
 
@@ -125,8 +160,8 @@ With several objects selected, **Trim after** and **Stop after** apply to the la
 
 ## Example: two circles without a cut
 
-1. Draw two filled circles of the same colour, about 10 mm apart ([3.3](03-03-shapes.en.md)).
-2. Click **Start and end** and **Connections** in the design bar. Between the circles there is a faint red line: the program cuts, because the gap is longer than 3 mm.
+1. Draw two filled circles of the same colour, about 20 mm apart ([3.3](03-03-shapes.en.md)).
+2. Click **Start and end** and **Connections** in the design bar. Between the circles there is a faint red line: the program cuts, because the gap is longer than 10 mm.
 3. Select the first circle and drag **E** onto the edge, on the side of the second circle.
 4. Select the second circle and drag **S** onto the edge, on the side of the first.
 5. Take **Select** and click the line between the two circles: choose **Jump**. The line turns blue and solid.

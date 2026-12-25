@@ -16,7 +16,7 @@ The **Export** window does it all in one place: you choose the machine and the f
 3. In **Format** leave **One file** and click the format, for example **.PES**.
 4. In **File** type the file name, without extension.
 5. Read the right-hand column: the figures of the embroidery, the checks and the **Colour sequence on the machine**.
-6. At the bottom the program gives its verdict: «Ready for the machine», or how many notes or problems there are.
+6. At the bottom left the program gives its verdict: «Ready for the machine», or how many notes or problems there are.
 7. Click **Export name.pes** and choose where to save. The program says «Exported name.pes».
 
 ## Keys
@@ -57,9 +57,9 @@ At the top, two buttons: **One file** («Save one file») and **Several · ZIP**
 
 If you hover over a format the chosen machine does not read, the program says so: «… — not read by … machines».
 
-After the machine formats come two buttons for projects:
+After the machine formats comes one button for projects:
 
-- **.SVG** — «Ink/Stitch, editable»: an SVG with Ink/Stitch parameters, to open in Inkscape with Ink/Stitch. **File ▸ Export Ink/Stitch SVG** makes the same file;
+- **.SVG** — «Ink/Stitch, editable»: an SVG with Ink/Stitch parameters, to open in Inkscape with Ink/Stitch. **File ▸ Export Ink/Stitch SVG** makes the same file.
 
 The thread lists and the stitch data (TXT, COL, EDR, INF, CSV) are explained in [11.3](11-03-print-threadlist.en.md); the PNG pictures further down this page.
 
@@ -96,6 +96,7 @@ With **Repeats** the distance starts from the size of the embroidery plus 5 mm, 
 - «Fits the …», «Fits only turned by 90°», «Outside the …», «Larger than the machine's field»;
 - jumps the machine won't cut, to snip by hand;
 - «Outside the design hoop», when part of the design is outside the hoop in the editor;
+- «Outside the hoop's corners», when the hoop has rounded corners and part is sewn in them ([1.5](01-05-frame-creator.en.md#rounded-corners-in-the-design)): a note, the file is exported all the same;
 - the machine's limits on stitches and colour changes;
 - with SEW, more than 12 colours: «… colours — SEW holds at most 12».
 

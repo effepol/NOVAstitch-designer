@@ -17,7 +17,7 @@ The satin settings (density, underlay, compensation…) are explained in [4.4](0
 3. Before placing the next point you can change the width with the mouse wheel or with the `[` and `]` keys. The canvas shows the column as it will be.
 4. To change the width of a point already placed, put the pointer over the point and turn the wheel: «Point width … mm».
 5. To finish:
-   - **close the column**: click the first point (at least three points are needed);
+   - **close the column**: click the first point (at least three points are needed, or two if one is a curve point);
    - **leave it open**: press `Enter` or `Esc`, or click the last point.
 
 After finishing, the tool stays active for the next column.

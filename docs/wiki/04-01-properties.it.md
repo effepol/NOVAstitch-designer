@@ -11,8 +11,7 @@ In cima ci sono il colore del filo, il nome dell'oggetto e due pulsanti: l'occhi
 | **Trasforma** | Posizione, misure, rotazione, inclinazione ([3.1](03-01-select.it.md)); sotto, quanti **Nodi** ha l'oggetto |
 | **Filo** | Il filo dell'oggetto: si cambia scegliendone un altro dall'elenco. **Titolo**: lo spessore del filo |
 | **Opzioni del punto** | Il tipo di punto e tutte le sue impostazioni (vedi sotto) |
-| **Cucitura nascosta** | Se il programma toglie i punti coperti da altri oggetti: **Nasconde** Autom., Sempre o Mai. Solo per riempimenti, satin, applicazioni e punto dritto |
-| **Comandi** | **Punto di partenza** e **Punto di arrivo**, **Rasafilo dopo**, **Stop dopo**, le **Fermature** (Entrambi, Inizio, End, Nessuno), **Forza la fermatura**, **Punto min.** e **Salto min.** (con **Predefinito** valgono quelli della macchina) |
+| **Comandi** | **Punto di partenza** e **Punto di arrivo**, **Rasafilo dopo**, **Stop dopo**, le **Fermature** (Entrambi, Inizio, Fine, Nessuno), **Forza la fermatura**, **Punto min.** e **Salto min.** (con **Predefinito** valgono quelli della macchina) |
 | **Informazioni sull'elemento** | Chiusa all'inizio: tipo, misure, punti, salti, tagli, fermate, punto più lungo e più corto |
 
 Se l'oggetto è un clone collegato, al posto di **Opzioni del punto** c'è la sezione **Clone**: le impostazioni si cambiano sull'originale.
@@ -27,10 +26,10 @@ La sezione comincia con le **schede dei tipi di punto**, poi un'anteprima dei pu
 
 Clicca una scheda. Le schede dipendono dalla forma:
 
-- **forma chiusa**: il gruppo **Riempimento** (Tatami, Carving, Sfumatura, Croce, Tartan, Curvo, Contorno, Spirale, Raggiera, Labirinto, Stipple, Meander, Guidato, Circolare, Sfumatura, Applicazione) e il gruppo **Contorno**, per cucire solo il bordo;
+- **forma chiusa**: il gruppo **Riempimento** (Tatami, Carving, Sfumatura, Croce, Tartan, Curvo, Flusso, Contorno, Spirale, Raggiera, Labirinto, Stipple, Meander, Guidato, Circolare, Sfumatura, Applicazione) e il gruppo **Contorno**, per cucire solo il bordo;
 - **linea aperta**: il gruppo **Linea** (Punto dritto, Triplo, Marcato, Elastico, Motivo, Ripple, Satin, Zig-zag, Punto S, Festone, e le schede del rilievo 3D).
 
-Le linee aperte non possono diventare riempimenti. Passando a un altro tipo di punto, le impostazioni partono dai valori iniziali di quel tipo; tra **Punto dritto**, **Triplo** e **Marcato** le altre impostazioni restano. **Nessun punto (guida)**, in fondo, fa dell'oggetto una guida che non si cuce.
+Le linee aperte non possono diventare riempimenti. Passando a un tipo di base diverso (per esempio da un riempimento a un satin), le impostazioni partono dai valori iniziali di quel tipo. Tra schede dello stesso tipo di base (per esempio tra due riempimenti, o tra **Punto dritto**, **Triplo** e **Marcato**) le altre impostazioni restano. **Nessun punto (guida)**, in fondo, fa dell'oggetto una guida che non si cuce. È anche il tipo dei tracciati che arrivano da un SVG: per farne ricamo clicca una scheda ([1.4](01-04-files.it.md#grafica-vettoriale-svg)).
 
 La scheda **Carving** fa un tatami con un carving, il motivo in rilievo dei punti d'ago. Il carving si cambia, o si toglie, nella riga **Varietà**: tra le impostazioni del tatami non c'è un campo **Carving** a parte ([4.7](04-07-varieties.it.md#carving)).
 
@@ -45,8 +44,8 @@ Il pulsante **Ink/Stitch** riporta le impostazioni principali del tipo di punto 
 Con più oggetti selezionati il pannello dice quanti sono e mostra:
 
 - **Trasforma**, per tutti insieme;
-- **Filo**: se gli oggetti hanno colori diversi il pannello lo dice («{n} colori — scegline uno per darlo a tutti»); il filo scelto va a tutti;
 - una sezione **Opzioni del punto** per ogni tipo di punto presente. Si vedono i valori del primo oggetto; il pannello dice in cosa sono diversi. Ogni modifica va a tutti gli oggetti di quel tipo;
+- **Filo**: se gli oggetti hanno colori diversi il pannello lo dice («{n} colori — scegline uno per darlo a tutti»); il filo scelto va a tutti;
 - **Comandi**: **Rasafilo dopo** e **Stop dopo** valgono per l'ultimo oggetto nell'ordine di cucitura.
 
 Cloni collegati, oggetti bloccati, sfumature e tartan restano fuori e si modificano uno alla volta: il pannello dice quanti ne ha lasciati fuori.

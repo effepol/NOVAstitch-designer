@@ -11,13 +11,13 @@ The base shapes are in the **Patch** panel, in the left panel.
 
 ## Inserting a shape
 
-1. In the **Base shapes** section choose the **Shape**.
+1. In the **Base shapes** section choose the **Shape**. Except for the **Rectangle**, the **Height** changes by itself: it keeps the shape's proportions, starting from the **Width** typed.
 2. Type **Width** and **Height** in mm.
 3. For the rectangle, choose the **Corner radius**.
 4. Choose the **Satin border**: the width of the satin column around the shape. With border 0 the shape is inserted without a border.
 5. Press **Insert in the hoop**.
 
-The same command is in the **Object ▸ Insert shape from the library…** menu: it inserts the shape at once with the sizes typed in the panel, without asking anything else.
+The **Object ▸ Insert shape from the library…** menu also opens the **Patch** panel, where you choose the shape and the sizes.
 
 | Option | Values | At the start |
 |---|---|---|
@@ -38,7 +38,7 @@ The sizes last while the program stays open; when it opens again they are back t
 
 Everything is undone with a single `Ctrl+Z`. Colours and stitch settings are then changed as for any object.
 
-The shape is fitted to the width and height typed: an 80 × 50 mm **Circle** becomes an oval. For a true circle type the same value in **Width** and **Height**.
+The shape is fitted to the width and height typed: if you change the **Height** after choosing the shape, an 80 × 50 mm **Circle** becomes an oval. For a true circle type the same value in **Width** and **Height**.
 
 The shapes' licence (CC0, free of any restriction) is written at the bottom of the section.
 
@@ -54,5 +54,4 @@ The shapes' licence (CC0, free of any restriction) is written at the bottom of t
 
 - **«I chose Circle and got an oval».** Width and height differ: type the same value.
 - **«I can't find the library».** The **Patch** panel opens from **View ▸ Patch**.
-- **«The menu command inserted a shape I did not want».** **Object ▸ Insert shape from the library…** uses the sizes typed in the **Patch** panel: check them first, or undo with `Ctrl+Z`.
 - **«I don't want the border».** Type `0` in **Satin border**.

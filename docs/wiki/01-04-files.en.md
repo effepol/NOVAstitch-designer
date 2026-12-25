@@ -22,7 +22,7 @@ In the design bar, next to the name, **Saved** or **Edited** say whether there a
 ## Opening
 
 1. Choose **File ▸ Open…** (`Ctrl+O`).
-2. Choose the file. The list shows every file the program can read; the filters separate NOVAstitch projects, Ink/Stitch SVG and embroidery files.
+2. Choose the file. The **All supported** filter shows every file the program can open from here. The other filters separate NOVAstitch projects, **Filum project**, **Ink/Stitch SVG** and **Embroidery files**.
 
 What happens depends on the kind of file:
 
@@ -30,10 +30,18 @@ What happens depends on the kind of file:
 |---|---|
 | `.nsd` project | Replaces the open design (if there are unsaved changes, it asks first) |
 | Embroidery file (DST, PES, JEF, EXP, VP3…) or SVG | If the canvas is empty it becomes the design; if there is already a design, it is **added** to the open design, as with Import |
-| Picture (PNG, JPG, WEBP, BMP, GIF) | Opens the **Digitize a picture** window (chapter 3) |
-| Thread list (TXT, COL, EDR, INF) | Opens the window to apply those colours to the design's threads (chapter 9) |
+| Picture (PNG, JPG, WEBP, BMP, GIF) | Becomes a reference picture, to trace over ([see below](#pictures-to-trace)) |
+| Thread list (TXT, COL, EDR, INF) | You cannot choose it in **File ▸ Open…**: drag it onto the program's window. The window opens to apply those colours to the design's threads (chapter 9) |
 
 A file also opens with a double-click (see [1.1](01-01-installation.en.md#the-files-the-program-opens)). Dragging a file onto the program's window instead **imports** it: it adds it to the open design, even when it is a `.nsd`.
+
+### A preset file
+
+A `.nsd` file can hold presets instead of a design: frames, varieties, thread charts ([12.4](12-04-nsd-format.en.md#preset-files)). If you open it with **File ▸ Open…** or drop it on the window (in the program installed on the computer, also with a double click on the file), the program does not open it as a design: the **Install presets** window opens. «The open design does not change.»
+
+1. Each preset has a tick box, its name, what it is, its author and its licence. **All** and **None** tick or clear every box.
+2. The program says whether you have a preset already («You have it already, the same»), whether you have another version of it (**Update** or **Keep mine**), or whether you already have a different preset with the same name (**Add under another name** or **Replace mine**).
+3. Press **Install**. The presets go among your presets.
 
 ### A file made by a newer version
 
@@ -54,7 +62,33 @@ The imported objects are placed in the centre of the hoop and stay selected, so 
 
 ### Vector artwork (SVG)
 
-The shapes and lines of the SVG file become objects of the design, with the file's colours. A filled shape made of several separate parts becomes one object per part, each with its own holes: this way each part can be directed and ordered on its own. SVGs prepared with Ink/Stitch also bring their stitch settings.
+
+The shapes and lines of the SVG file come in as **vector paths**: objects with the file's shape, colour and name, but **with no stitches**. They are not sewn until you choose the stitch: you decide how each shape is embroidered.
+
+- On the canvas a path is a thin line in its colour; inside closed shapes there is a light veil of the same colour. An open line is never filled.
+- Each colour of the file becomes a thread of the design.
+- A filled shape made of several separate parts becomes one object per part, each with its own holes: this way each part can be directed and ordered on its own. The fill and the outline of one element become two objects.
+- The file's texts become the letters' paths, not editable lettering.
+
+Only the elements that already carry Ink/Stitch or NOVAstitch stitch settings in the file stay embroidery, with their settings; all the others come in as paths.
+
+#### From path to embroidery
+
+1. Import the SVG: the shapes come in as paths, selected.
+
+   ![Step 1: an imported SVG, the paths as lines with the veil](images/01-04-svg-tracciati.en.png)
+
+2. Select a path. In the **Properties** panel, among the **Stitch options**, **No stitches (guide)** is chosen ([4.1](04-01-properties.en.md#changing-the-stitch-type)).
+
+   ![Step 2: the path selected, with No stitches (guide)](images/01-04-svg-proprieta.en.png)
+
+   1. **No stitches (guide)**, chosen: the path is not sewn.
+
+3. Click the card of the stitch you want, for example **Tatami** for a closed shape or **Run** for a line. You can also use the stitch type buttons in the context bar, with several paths selected together. The path becomes embroidery.
+
+   ![Step 3: the shape turned into a tatami](images/01-04-svg-ricamo.en.png)
+
+4. Do the same with the other paths. Those you leave with no stitches stay on the canvas as guides and are not sewn.
 
 ### Embroidery files (DST, PES…)
 
@@ -78,7 +112,9 @@ In one of these ways:
 
 - the **Add a picture to trace** button in the **Images** section of the left panel;
 - **File ▸ Add reference picture…**, or the same item in the right-click menu on empty canvas;
-- dragging the picture onto the canvas and dropping it on the **Reference picture** zone (the other zone, **Auto-digitize**, opens the picture's digitizing instead);
+- dragging the picture onto the canvas and dropping it on the **Reference picture** zone;
+- the **Add a reference image** button in the toolbar;
+- **File ▸ Open…** or **File ▸ Import artwork or embroidery…** choosing a picture;
 - pasting it with `Ctrl+V` (a picture copied from another program).
 
 Formats: PNG, JPG, WEBP, BMP, GIF.
@@ -100,7 +136,6 @@ While adjusting, the picture has a blue frame with handles, and above the canvas
 | **W**, **H** | Width and height in millimetres (they keep the proportions) |
 | Fit the hoop | Puts the picture in the centre of the hoop, nine tenths the size of the hoop and straight |
 | Straighten | Puts the rotation back to 0° |
-| Auto-digitize this picture | Opens the digitizing of this picture (chapter 3) |
 | Lock | The picture stays put and can no longer be picked with the mouse |
 | Remove | Removes the picture (`Del`) |
 | **Done** | Ends the adjusting (`Enter`) |

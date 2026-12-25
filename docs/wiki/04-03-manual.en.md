@@ -5,14 +5,13 @@ In **Manual stitch** objects every node is a needle penetration: the program doe
 ## Where they come from
 
 - **A machine file** (DST, PES…) opened with **File ▸ Open…** or **File ▸ Import artwork or embroidery…** ([1.4](01-04-files.en.md)): every colour becomes a manual stitch object. The file's locks stay as they are.
-- **The Zig-zag photo** of the digitizer ([3.8](03-08-digitize.en.md)): the photo becomes a single manual stitch object.
 - **The Manual tool**, to draw stitches by hand (see below).
 
-The stitch type cards do not turn another object into manual stitches: in the **Properties** panel, instead of the cards, it reads «Manual stitches (imported)».
+The stitch type cards do not turn another object into manual stitches: in the **Properties** panel, instead of the cards, it reads «Manual stitches (imported)». The context bar has no stitch type buttons either: a manual stitch object stays a manual stitch object.
 
 ## The Manual tool
 
-It is in the toolbar, after **Split and direct**; the key is `N`.
+It is in the toolbar, after **Corners**; the key is `N`.
 
 1. Press `N`.
 2. Click where the needle should go in, one point after another.
@@ -32,7 +31,7 @@ In the **Properties** panel, **Stitch options**:
 | **Split longer** | Splits stitches longer than this into equal parts; 0 = keeps them as they are | 0 | 0 to 12 mm |
 | **Bean pattern** | For each stitch, how many times it is repeated back and forth, in turn: for example `1` (triple) or `0 1` | empty | numbers 0 to 5 |
 
-The program adds no locks to manual stitch objects, unless **Force lock** is on in the **Commands** section ([4.1](04-01-properties.en.md)). They have no start and end pins and no **Hidden stitching** section.
+The program adds no locks to manual stitch objects, unless **Force lock** is on in the **Commands** section ([4.1](04-01-properties.en.md)). They have no start and end pins.
 
 ## Editing the stitches
 

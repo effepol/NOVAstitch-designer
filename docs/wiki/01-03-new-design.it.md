@@ -22,7 +22,8 @@ Il telaio del disegno è il rettangolo (o l'ovale) tratteggiato sulla tela. Il d
 
 1. Apri l'elenco **Telaio** nella barra del disegno (in alto, accanto al tessuto). Lo stesso elenco è nel pannello delle proprietà, scheda **Disegno**, sezione **Telaio**, alla voce **Preimpostazione**.
 2. Scegli il telaio. L'elenco ha:
-   - **I miei telai**: quelli che hai creato tu (vedi più sotto);
+   - **I miei telai**: quelli che hai creato con **Nuovo telaio** (vedi più sotto);
+   - **I miei telai (preset)**: quelli che hai creato con il **Frame Creator** ([1.5](01-05-frame-creator.it.md));
    - **Generic**: misure comuni, da 100 × 100 mm a 360 × 200 mm, più un telaio per cappellino (Cap 130 × 60 mm) e uno piccolo (Mini 70 × 70 mm);
    - i telai delle macchine, divisi per marca.
 
@@ -35,9 +36,9 @@ Il cambio di telaio si annulla con `Ctrl+Z` come ogni altra modifica.
 Nella sezione **Telaio** della scheda **Disegno**:
 
 - **W** e **H**: larghezza e altezza in millimetri;
-- **Forma**: **Rettangolo** oppure **Tondo** (un ovale; è un cerchio quando larghezza e altezza sono uguali).
+- **Forma**: **Rettangolo** oppure **Ovale**. Quando larghezza e altezza sono uguali, il pulsante **Ovale** si chiama **Tondo**: il telaio è un cerchio.
 
-Le misure valgono solo per questo disegno. Se usi spesso un telaio che non è in elenco, crealo tra i tuoi telai.
+Le misure valgono solo per questo disegno. Se usi spesso un telaio che non è in elenco, crealo tra i tuoi telai: con **Nuovo telaio** qui sotto, oppure con il **Frame Creator** ([1.5](01-05-frame-creator.it.md)), che aggiunge angoli stondati, misura esterna, marca e codice.
 
 ### I miei telai
 
@@ -87,9 +88,11 @@ Ogni tessuto ha i suoi valori di partenza, presi dai testi tecnici del ricamo: d
 
 Il cambio di tessuto è un solo passo da annullare con `Ctrl+Z`.
 
-### Le impostazioni standard
+### Il riquadro sotto il tessuto
 
-Sotto il tessuto, il riquadro **Impostazioni standard** ricorda cosa serve per ricamare su quel tessuto:
+Sotto il tessuto c'è un riquadro. La prima riga dice cosa fa il tessuto ai punti, per esempio «Spaziatura più larga (denim / twill pesante)». Per **Cotone** e **Poliestere** dice **Impostazioni standard**.
+
+Poi il riquadro ricorda cosa serve per ricamare su quel tessuto:
 
 - **Stabilizzatore**;
 - **Topping** (il velo sopra il tessuto, per esempio sulla spugna);
@@ -100,7 +103,7 @@ Stabilizzatore, topping e ago finiscono anche nella scheda di lavoro per chi ric
 
 ### Tarare il tessuto
 
-Il pulsante accanto all'elenco del tessuto (**Tara questo tessuto**) serve a tarare il tessuto: cuci un campione, lo misuri, e gli oggetti nuovi partono dalla tua compensazione della trazione. È spiegato nel capitolo 10.
+Nella sezione **Tessuto e filo**, il pulsante accanto all'elenco **Tessuto** (**Tara questo tessuto**) serve a tarare il tessuto: cuci un campione, lo misuri, e gli oggetti nuovi partono dalla tua compensazione della trazione. È spiegato nel capitolo 10.
 
 ## Il titolo del filo
 
@@ -133,7 +136,7 @@ La scelta vale per i disegni nuovi. Ogni disegno tiene la sua macchina e il suo 
 1. `Ctrl+N` per un disegno nuovo.
 2. Nell'elenco del tessuto scegli **Cappellino / Rigido**.
 3. Se il tuo telaio per cappellini non è in elenco: **Nuovo telaio**, nome «Cappellino 130×60», larghezza 130, altezza 60, forma **Rettangolare**, tipo **Per cappelli**, **Salva**.
-4. Leggi il riquadro **Impostazioni standard**: ti dice stabilizzatore, topping e ago da preparare.
+4. Leggi il riquadro sotto il tessuto: ti dice stabilizzatore, topping e ago da preparare.
 5. Comincia a disegnare: gli oggetti nascono con i valori del cappellino.
 
 ## Errori tipici
@@ -141,4 +144,4 @@ La scelta vale per i disegni nuovi. Ogni disegno tiene la sua macchina e il suo 
 - **Cambiare tessuto alla fine del lavoro.** I valori cambiati a mano restano, gli altri cambiano tutti: controlla di nuovo il disegno. Meglio scegliere il tessuto prima di disegnare.
 - **Scegliere un telaio piccolo e disegnare oltre il bordo.** Le parti fuori sono segnalate in **Problemi** come «Fuori dal telaio».
 - **Scrivere le misure del telaio al contrario.** Larghezza e altezza sono come il telaio sta montato sulla macchina.
-- **Cercare un telaio appena creato in un elenco diverso.** I tuoi telai sono in cima all'elenco, nel gruppo **I miei telai**.
+- **Cercare un telaio appena creato in un elenco diverso.** I tuoi telai sono in cima all'elenco, nei gruppi **I miei telai** e **I miei telai (preset)**.

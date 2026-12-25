@@ -1,6 +1,6 @@
 # 9.2 Fitting the design to your own threads
 
-A design that was imported or digitized from a picture has its own colours, which often are not the spools you have in the workshop. The program can give each thread of the design the nearest spool **among those you own** (**My threads**) or among those of a thread chart.
+An imported design has its own colours, which often are not the spools you have in the workshop. The program can give each thread of the design the nearest spool **among those you own** (**My threads**) or among those of a thread chart.
 
 The original colour of each thread is remembered: you can fit again, with another choice, or go back to the starting colours whenever you want.
 
@@ -142,7 +142,7 @@ To save the design's thread list there is **Threads ▸ Thread list ▸ Export (
 
 1. Open **Threads ▸ Thread colours…** and click the **My threads** tab.
 2. Click **Add from charts**, choose **Madeira Rayon** and click the colours you have in the workshop.
-3. Open a design with its own colours, for example a logo digitized from a picture ([3.8](03-08-digitize.en.md)).
+3. Open a design with its own colours, for example an imported embroidery file ([1.4](01-04-files.en.md)).
 4. Go back to **Thread colours**. In **Fit threads to** choose **All my threads**, then click **Fit all**.
 5. Read the report. One colour is under **No close spool**: click that thread and look at the strip of the five best spools; choose the one you like best.
 6. The brand colour must stay as it is: click its padlock.

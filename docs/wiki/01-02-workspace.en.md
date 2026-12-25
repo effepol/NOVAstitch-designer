@@ -8,14 +8,15 @@ This page introduces the parts of the window and says what each one is for. The 
 |---|---|---|
 | 1 | Menu bar | All the program's commands, grouped by subject |
 | 2 | Design bar | Design name, fabric, hoop, view aids, Optimise, Export |
-| 3 | Context bar | The options of the tool in use or of the selected object |
-| 4 | Toolbar | The tools for drawing and editing |
-| 5 | Left panel | The sewing sequence, the issues, the pictures to trace |
-| 6 | Canvas | The design in the hoop |
-| 7 | View modes | Vector, stitch, realistic, finished piece |
-| 8 | Properties panel | The settings of the selection and of the design |
-| 9 | Bottom bar | Threads, stitch colours, zoom, stitch count, stitch-out preview |
-| 10 | Status bar | What the mouse and keys do right now |
+| 3 | Fixed row | Align, distribute, mirror, move by a measurement, shape operations: always in the same place |
+| 4 | Context bar | The options of the tool in use or of the selected object |
+| 5 | Toolbar | The tools for drawing and editing |
+| 6 | Left panel | The sewing sequence, the issues, the pictures to trace |
+| 7 | Canvas | The design in the hoop |
+| 8 | View modes | Vector, stitch, realistic, finished piece |
+| 9 | Properties panel | The settings of the selection and of the design |
+| 10 | Bottom bar | Threads, stitch colours, zoom, stitch count, stitch-out preview |
+| 11 | Status bar | What the mouse and keys do right now |
 
 ## 1. The menu bar
 
@@ -24,12 +25,12 @@ The menus hold all the commands, each in its place according to what it acts on:
 - **File**: new design, opening, importing, saving, exporting, printing.
 - **Edit**: undo, copy and paste, selecting, preferences, language.
 - **Object**: align, stitch order, rotate, mirror, group, hide, lock, combine shapes.
-- **Path**: effects, outlines, nodes, conversions, routing.
+- **Path**: effects, outlines, nodes, conversions.
 - **Stitch**: appliqué, knockdown, gradients, test swatches, optimising.
 - **Threads**: thread colours, palettes, thread list.
-- **View**: view modes, grid, zoom, panels, theme.
+- **View**: view modes, grid, snapping and guides ([2.5](02-05-guides.en.md)), zoom, panels, theme.
 - **Tools**: the drawing tools, with their keys.
-- **Help**: command palette, keyboard shortcuts, optional downloads, licences, about the program.
+- **Help**: command palette, keyboard shortcuts (also as a PDF), the manual (PDF), the NOVAstitch Wiki, the variety catalogue (PDF, [4.7](04-07-varieties.en.md#the-100-varieties-by-family)), optional downloads, licences, about the program, lessons.
 
 Next to the menus there are three buttons: **Save** (`Ctrl+S`), **Undo** (`Ctrl+Z`) and **Redo** (`Ctrl+Shift+Z` or `Ctrl+Y`). At the far right, the magnifier opens the **Command palette** (see below).
 
@@ -41,22 +42,38 @@ From left to right:
 - **Saved / Edited**: says whether there are changes not yet saved to a file.
 - **Fabric**: the fabric you embroider on. It sets density and underlay (see [1.3](01-03-new-design.en.md)).
 - **Hoop**: the design's hoop (see [1.3](01-03-new-design.en.md)).
-- **Grid, Target, Cross**: the view aids on the canvas.
-- **Start and end, Connections**: show on the canvas where each object begins and ends and how one object leads to the next.
-- **Needle path**: shows the needle's path in the stitch view.
-- **Optimise**: reorders the sewing for fewer colour changes and fewer jumps, without changing what lies on top of what.
+- **The view aids**: small buttons with an icon. The name appears when you hover over one; when an aid is on, its button has another colour. In order:
+  - **Grid**: the grid, with its step written beside the icon (for example 10); each click moves to the next step ([2.2](02-02-grids.en.md));
+  - **Target**: axes through the hoop's centre and circles ([2.2](02-02-grids.en.md));
+  - **Start and end** and **Connections**: show on the canvas where each object begins and ends and how one object leads to the next ([8.2](08-02-start-end.en.md));
+  - **Needle path**: shows the needle's path in the stitch view ([2.3](02-03-viewing.en.md));
+  - **Cross**: the cursor cross; each click moves to the next mode, and the name says which is in use (**Cross: off**, **Cross: canvas**, **Cross: window**).
+- **Snap to**: after a magnet, five small buttons turn the snaps on and off: **Guides**, **Nodes**, **Grid**, **Object edges and centres**, **Hoop (edges and centre)**. They are the same switches as **View ▸ Snap to** ([2.5](02-05-guides.en.md#snap-to)).
+- **Optimise**: works out the needle path of the whole design again ([8.5](08-05-optimise-design.en.md)). On an optimised design it becomes **De-optimise** ([8.7](08-07-after-optimise.en.md)).
 - **Export**: opens the export window for the machine (`Ctrl+E`).
 
-## 3. The context bar
+## 3. The fixed row
+
+Below the design bar there is a row that never changes: the buttons are always in the same place, even when they cannot be used (then they are grey). From left to right:
+
+- **Align**: six buttons for left edges, horizontal centre, right edges, top edges, vertical centre, bottom edges. With several objects selected they align to the selection; with one object, to the hoop. The button's tooltip says which.
+- **Distribute** horizontally and vertically, with equal gaps: with at least three objects selected.
+- **Mirror** horizontally and vertically, and **Centre in hoop**.
+- **Move**: two fields, **X** and **Y**, in millimetres, and a button that moves the selection by that much (Y down, as the rulers). Locked objects stay where they are; it is one **Undo** step. The two values stay while the program is open, so you move the next selection by the same amount.
+- **The shape operations**: **Unite**, **Subtract**, **Intersect**, **Exclude** and **Swap**, as symbols only; the name shows when you hover. When an operation cannot be done the button is grey and its tooltip says why. Only while the pointer is on one of these buttons does the canvas show which shape commands (A) and which undergoes (B) ([3.5](03-05-builder.en.md#object--combine-shapes)).
+
+![The fixed row, below the design bar](images/01-02-riga-fissa.en.png)
+
+## 4. The context bar
 
 It changes with what you are doing:
 
 - with a drawing tool active it shows the tool's options (for example the satin column's width);
 - with an object selected it shows the main settings of its stitch (stitch type, angle, row spacing, underlay…);
-- with several objects selected it shows how many there are and the commands to arrange them;
+- with several objects selected it shows how many there are (the commands to arrange them are in the fixed row, above);
 - with nothing selected it reminds you: «Select an object to edit its stitch settings».
 
-## 4. The toolbar
+## 5. The toolbar
 
 Hovering over a button shows its name and its key. The tools are:
 
@@ -73,32 +90,34 @@ Hovering over a button shows its name and its key. The tools are:
 | Satin column | `S` | Draw a satin column |
 | Two-rail satin | `W` | Draw a satin by clicking its two edges |
 | Split and direct | `K` | Split a filled shape into satin columns, each with its own direction |
-| Manual | `N` | Place the stitches one by one |
 | Directions | `D` | Guide the stitch angle of a satin, or the direction lines of a «Split and direct» group |
+| Corners | `L` | The style of each sharp corner of a satin, one by one ([5.4](05-04-corners.en.md)) |
+| Manual | `N` | Place the stitches one by one |
 | Rectangle | `R` | Draw rectangles |
 | Ellipse | `E` | Draw ellipses and circles |
 | Lettering | `T` | Write text to embroider |
 | Gradient | `G` | Colour gradients, density gradients and colour blends |
 | Shape builder | `B` | Merge or delete the overlapping regions of several shapes |
+| Point out | `I` | Mark a point or an area for Assisted. It is only in the program installed on the computer, not in the browser ([13.1](13-01-assisted.en.md#point-out-telling-the-model-there)) |
 
-After the tools there are three buttons: **Import artwork or embroidery file**, **Digitize a picture** and **Thread colours**.
+After the tools there are three buttons: **Import artwork or embroidery file**, **Add a reference image** ([1.4](01-04-files.en.md#pictures-to-trace)) and **Thread colours**.
 
-At the foot of the bar, in the corner just above the bottom bar, is the **Font Creator** icon: it opens the Font Creator, and stays highlighted while you work in it ([7.3](07-03-font-creator.en.md)).
+At the foot of the bar, in the corner just above the bottom bar, is the **Font Creator** icon: it opens the Font Creator, and stays highlighted while you work in it ([7.3](07-03-font-creator.en.md)). Above it, in the program installed on the computer, is the **Chat** button: it opens and closes the Assisted chat, and stays highlighted while it is open ([13.1](13-01-assisted.en.md#the-chat-in-the-program)).
 
 Press `Esc` to go back to the Select tool.
 
-## 5. The left panel
+## 6. The left panel
 
-It has two tabs:
+It has two tabs, shown as icons (the name shows when you hover):
 
 - **Sequence**: the list of objects in the order the machine sews them. For each object: its place in the order, a preview, its name, its stitch count, and the buttons to hide it, lock it and set its ties, trim and stop. Drag a row to change the sewing order.
-- **Issues**: the list of what would sew badly. While the tab is open, the issue markers show on the canvas.
+- **Issues** (the warning triangle, with the number of issues): the list of what would sew badly. While the tab is open, the issue markers show on the canvas.
 
 Below the list there is the **Images** section, with the pictures to trace (see [1.4](01-04-files.en.md#pictures-to-trace)).
 
-## 6. The canvas
+## 7. The canvas
 
-The canvas shows the hoop (the dashed rectangle or oval) with the design inside. Along the edges are the rulers in centimetres; the two grey lines crossing pass through the centre of the hoop.
+The canvas shows the hoop (the dashed rectangle or oval) with the design inside. Along the edges are the rulers in centimetres; when the grid is on, the two grey lines crossing pass through the centre of the hoop.
 
 To move around the canvas:
 
@@ -109,7 +128,7 @@ To move around the canvas:
 | See the whole hoop | `0` |
 | See the whole design | `Shift+0` |
 
-## 7. The view modes
+## 8. The view modes
 
 At the top right of the canvas, four buttons change the way you see the design:
 
@@ -122,12 +141,12 @@ At the top right of the canvas, four buttons change the way you see the design:
 
 While the program computes the stitches, the canvas shows «generating stitches…».
 
-## 8. The properties panel
+## 9. The properties panel
 
 It has two tabs. When you select an object the **Selection** tab opens by itself; when you clear the selection it goes back to **Design**.
 
 - **Selection**: the settings of the selected objects (stitch type, colour, sizes…).
-- **Design**: the settings of the whole design, saved with the design: Hoop, Fabric & thread, Hidden stitching, Stitch processing, Machine, Stitch-out, Time estimates, Fabric look, Design info.
+- **Design**: the settings of the whole design, saved with the design: Hoop, Fabric & thread, Stitch processing, Machine, Stitch-out, Time estimates, Fabric look, Design info.
 
 To find a setting:
 
@@ -135,7 +154,7 @@ To find a setting:
 - the column to the left of the sections has one button per section: a click takes you to the section;
 - a click on a section's title opens or closes it; `Ctrl`+click opens only that one and closes the others.
 
-## 9. The bottom bar
+## 10. The bottom bar
 
 From left to right:
 
@@ -149,7 +168,7 @@ From left to right:
 - **Animate**: the stitch-out preview stitch by stitch, with the timeline of the colour blocks.
 - **Video**: records a video of the preview.
 
-## 10. The status bar
+## 11. The status bar
 
 The last line at the bottom reminds you what the mouse and the keys do with the tool in use. On the right it says how many objects the design has. When you try a new tool, look here.
 
@@ -170,7 +189,7 @@ Under each command you can read which menu it is in: this way you also learn whe
 A right-click on the canvas opens a menu with the most used commands:
 
 - **on an object**: cut, copy, paste, duplicate, delete; stitch order, align, rotate, mirror; group, ungroup, hide, lock; select same, stitch properties; convert;
-- **on empty space**: paste, paste in place; select all; show all, unlock all; fit hoop, fit design; add reference picture, digitize a picture.
+- **on empty space**: paste, paste in place; select all; show all, unlock all; fit hoop, fit design; add reference picture.
 
 ![The right-click menu on empty canvas](images/01-02-menu-tela.en.png)
 
