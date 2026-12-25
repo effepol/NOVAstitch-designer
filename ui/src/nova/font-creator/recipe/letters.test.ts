@@ -4,18 +4,23 @@
 //        turned, with starts and ends by hand in the font, with a lettering's link
 //   q.92 no recipe when the lettering chose the letter's start or end, or near/far; with colours sorted; font without: as before
 //   q.93 a letter that can't be told stays as it is, and only that one; a last piece deleted stays deleted
-//   q.94 no trim more between two letters
+//   q.94 the rules, and 256 words measured by the engine: none breaks them
+//   q.95 the same design gives the same lettering, whatever the times; none before it is measured
 
 import { check, done } from "../../core/testkit";
 import { transformObject, type Mat } from "../../../lib/geometry";
 import type { EmbroideryFont, EmbroideryGlyph } from "../../../lib/fonts";
-import { emptyDoc } from "../../../store";
+import { emptyDoc, useStore } from "../../../store";
+import { StitchEngine } from "../../../wasm/pkg/filum_wasm";
+import { netSide } from "../../optimizer/maiPeggio";
+import { measurePlan } from "../../optimizer/planMeasure";
+import { planWith, type StradaAEngine } from "../../optimizer/stradaAEngine";
 import { layoutText, type LetterPlace } from "../../../lib/textLayout";
 import type { TextSpec } from "../../../lib/text";
-import type { DesignObject, StitchDocument, Vec2 } from "../../../types";
+import type { DesignObject, PlanData, StitchDocument, Vec2 } from "../../../types";
 import { satin } from "../fontkit";
-import { letteringPass } from "../lettering";
 import { endsOf } from "../rtl";
+import { allowed, forgetMeasures, measuredCount, measuredPass } from "./measured";
 import type { RouteStep } from "./types";
 import { withoutRecipe } from "./without";
 
@@ -44,14 +49,19 @@ const font = (letters: Letters, extra: Partial<EmbroideryFont> = {}): Embroidery
 const without = (l: Letters): Letters => Object.fromEntries(Object.entries(l).map(([k, g]) => [k, { ...g, route: undefined }]));
 const spec = (p: object = {}): TextSpec =>
   ({ group: "g", content: "HH", font: "emb:q", size: 10, letterSpacing: 0, lineSpacing: 1, align: "left", arc: 0, rotation: 0, anchor: [3, 7], style: "fill", borderWidth: 1, fillAngle: 45, thread: "t1", borderThread: "t1", ...p }) as TextSpec;
+/** An engine that finds nothing wrong: every recipe stays (q.90–q.93 look at the recipes, not at the measure). */
+const allGood = async (): Promise<PlanData> => ({ coords: new Float32Array(), flags: new Uint8Array(), objects: new Uint32Array(), threads: [], stats: { stitches: 0 }, basting: null, links: [] }) as unknown as PlanData;
 /** The lettering as the program makes it, its ids by place: a new layout gives new ones. */
-async function lay(f: EmbroideryFont, p: object = {}): Promise<DesignObject[]> {
+async function lay(f: EmbroideryFont, p: object = {}, engine: (doc: StitchDocument) => Promise<PlanData> = allGood): Promise<DesignObject[]> {
   const places = new Map<number, LetterPlace>();
   const s = spec(p);
   const laid = await layoutText(s, f, places);
   const ids = new Map(laid.map((o, i) => [o.id, `x${i}`]));
   const renamed = new Map([...places].map(([n, at]) => [n, { ...at, ids: new Map([...at.ids].map(([id, g]) => [ids.get(id)!, g])) }]));
-  return letteringPass(s, laid.map((o) => ({ ...o, id: ids.get(o.id)! })), undefined, undefined, renamed).objs;
+  if (engine === allGood) forgetMeasures();
+  const out = await measuredPass(s, laid.map((o) => ({ ...o, id: ids.get(o.id)! })), { letters: renamed }, engine);
+  if (engine === allGood) forgetMeasures();
+  return out;
 }
 const docOf = (objects: DesignObject[]): StitchDocument => ({ ...emptyDoc(), objects });
 const order = (objs: DesignObject[], letter = 1) => objs.filter((o) => o.text?.letter === letter).map((o) => o.id);
@@ -78,14 +88,6 @@ function apart(a: DesignObject[], b: DesignObject[]): number | string {
   return d;
 }
 const near = (what: string, d: number | string) => check(typeof d === "number" && d < 1e-6, `${what} (${typeof d === "number" ? d.toExponential(1) : d})`);
-
-/** The way from each letter to the next. */
-const joints = (objs: DesignObject[]) =>
-  objs.slice(1).flatMap((o, i) => {
-    if (o.text?.letter === objs[i].text?.letter) return [];
-    const [p, q] = [endsOf(objs[i])![1], endsOf(o)![0]];
-    return [Math.hypot(p[0] - q[0], p[1] - q[1])];
-  });
 
 (async () => {
   const L: Letters = { H: { route: routeH }, h: {} };
@@ -145,32 +147,88 @@ const joints = (objs: DesignObject[]) =>
   same("q.93 a piece divided: that letter as it is", order(withoutRecipe(docOf(twice)).objects), order(twice));
   same("q.93 a letter with nothing written is not touched", withoutRecipe(docOf([...plain.map((o) => ({ ...o, text: { ...o.text!, group: "z" } })), ...one])).objects.slice(0, plain.length).map((o) => o.id), plain.map((o) => o.id));
 
-  // q.94: a post alone, whose recipe turns it round: the way to and from it changes
-  const post = (id: string, up: boolean, x = 0.8): Partial<EmbroideryGlyph> => ({ objects: [satin(id, x, 0, x, -2, 1.6)], route: [{ object: id, start: [x, up ? 0 : -2], end: [x, up ? -2 : 0] }], width: 1.6 });
-  // the first ends at the top, the second starts at the bottom: 2.5 mm across; turned round, it starts at the top
-  const adv = { adv: { a: 2.5, b: 2.5, c: 2.5 } };
-  const flat: Letters = { a: { objects: [satin("a", 0.8, 0, 0.8, -2, 1.6)] }, b: post("b", false), c: post("c", true) };
-  same("q.94 a shorter way: sewn by the recipe", hasRecipe(await lay(font(flat, adv), { content: "ab" }), 2), true);
-  // the plain letter starts where the one before ends, the recipe at the other end
-  const turned: Letters = { a: { objects: [satin("a", 0.8, -2, 0.8, 0, 1.6)] }, b: post("b", false), c: { objects: [satin("c", 0.8, 0, 0.8, -2, 1.6)] } };
-  const close = { adv: { a: 1.2, b: 1.2 } };
-  same("q.94 still sewn on", hasRecipe(await lay(font(turned, close), { content: "ab" }), 2), true);
-  same("q.94 at a big size it would be a trim: as without it", hasRecipe(await lay(font(turned, close), { content: "ab", size: 20 }), 2), false);
-  same("q.94 …unless the lettering chose how letters are joined", hasRecipe(await lay(font(turned, close), { content: "ab", size: 20, nova: { link: "trim" } }), 2), true);
-  // every word of four of these letters: where the font alone sews on, the recipes do too
-  const four: Letters = { a: turned.a, b: post("b", false), c: turned.c, d: { objects: [satin("d", 0.8, -2, 0.8, 0, 1.6)], route: [{ object: "d", start: [0.8, 0], end: [0.8, -2] }] } };
+  // q.94: the engine measures every word. A post alone, whose recipe turns it round: the way to and from it changes
+  const engine = new StitchEngine() as unknown as StradaAEngine;
+  const real = async (doc: StitchDocument) => planWith(engine, doc);
+  const post = (id: string, up: boolean): Partial<EmbroideryGlyph> => ({ objects: [satin(id, 0.8, 0, 0.8, -2, 1.6)], route: [{ object: id, start: [0.8, up ? 0 : -2], end: [0.8, up ? -2 : 0] }], width: 1.6 });
+  const four: Letters = {
+    a: { objects: [satin("a", 0.8, -2, 0.8, 0, 1.6)] },
+    b: post("b", false),
+    c: { objects: [satin("c", 0.8, 0, 0.8, -2, 1.6)] },
+    d: { objects: [satin("d", 0.8, -2, 0.8, 0, 1.6)], route: [{ object: "d", start: [0.8, 0], end: [0.8, -2] }] },
+  };
   const wide = { adv: { a: 1.2, b: 1.2, c: 1.2, d: 1.2 } };
+  const m = (trims: number, jumps: number, sight: number, over: number) => ({ trims, jumps, sight, over });
+  const was = m(3, 1, 10, 2);
+  for (const [what, now, yes] of [
+    ["the same", was, true], ["a trim more, all else better", m(4, 0, 0, 0), false], ["a jump more", m(2, 2, 10, 2), false], ["over the sewing more", m(2, 1, 10, 2.1), false],
+    ["0.1 mm more in sight and no trim less", m(3, 1, 10.1, 2), false], ["3 mm more for a trim less", m(2, 1, 13, 2), true], ["3.1 mm more for a trim less", m(2, 1, 13.1, 2), false], ["3.1 mm more for two trims less", m(1, 1, 13.1, 2), false],
+  ] as const) same(`q.94 ${what}`, allowed(now, was), yes);
+  // the words judged here on their own plan, not by the pass's numbers
+  const judge = (objs: DesignObject[]) => {
+    const p = planWith(engine, { ...useStore.getState().doc, objects: objs });
+    const n = netSide(measurePlan(objs, p, { overMax: 1, sewThrough: 3 }));
+    return m(n.trims, n.jumps, n.sight, n.piecesLen);
+  };
   const words = [..."abcd"].flatMap((x) => [..."abcd"].flatMap((y) => [..."abcd"].flatMap((z) => [..."abcd"].map((w) => x + y + z + w))));
   const worse: string[] = [];
+  const all: string[] = [];
   let used = 0;
   for (const content of words) {
-    const [r, p] = [await lay(font(four, wide), { content, size: 20 }), await lay(font(without(four), wide), { content, size: 20 })];
-    const was = joints(p);
-    if (joints(r).some((d, k) => was[k] <= 3 && d > Math.max(3, was[k] + 1e-6))) worse.push(content);
+    const p = { content, size: 20 };
+    const plainWord = judge(await lay(font(without(four), wide), p));
+    const r = await lay(font(four, wide), p, real);
+    if (!allowed(judge(r), plainWord)) worse.push(content);
+    if (!allowed(judge(await lay(font(four, wide), p)), plainWord)) all.push(content);
     if (r.some((o) => o.nova?.letterPiece)) used++;
   }
-  same("q.94 256 words: no trim more", worse, []);
-  check(used > 100, `q.94 …with recipes in use (${used})`);
+  same("q.94 256 words: none breaks the rules", worse, []);
+  check(all.length > 50, `q.94 …where every recipe always would, in ${all.length}`);
+  check(used > 50, `q.94 …with recipes in use in ${used}`);
+
+  // words of one letter, near: only the way between them can go wrong
+  const nearWords = { ...wide, space: 0.1 };
+  const pairs = [..."abcd"].flatMap((x) => [..."abcd"].map((y) => `${x} ${y}`));
+  const bad: string[] = [];
+  const badAll: string[] = [];
+  for (const content of pairs) {
+    const p = { content, size: 20 };
+    const plainWord = judge(await lay(font(without(four), nearWords), p));
+    if (!allowed(judge(await lay(font(four, nearWords), p, real)), plainWord)) bad.push(content);
+    if (!allowed(judge(await lay(font(four, nearWords), p)), plainWord)) badAll.push(content);
+  }
+  same("q.94 from a word to the next: no rule broken", bad, []);
+  check(badAll.length > 2, `q.94 …where every recipe would, in ${badAll.length} of ${pairs.length}`);
+
+  // q.95: the answer depends on the design only, and nothing comes back before it
+  const text = { content: "abcd dbca\nbbdd", size: 20 };
+  const f4 = font(four, wide);
+  forgetMeasures();
+  const n0 = measuredCount();
+  const first = await lay(f4, text, real);
+  const n1 = measuredCount();
+  same("q.95 measured", n1 > n0, true);
+  const again = await lay(f4, text, real);
+  same("q.95 again: known, the same lettering", [measuredCount() - n1, apart(again, first)], [0, 0]);
+  forgetMeasures();
+  const late = async (doc: StitchDocument) => (await new Promise((r) => setTimeout(r, (doc.objects.length * 7) % 5)), real(doc));
+  same("q.95 a slow engine that answers in another order: the same lettering", apart(await lay(f4, text, late), first), 0);
+  forgetMeasures();
+  let free = () => {};
+  const gate = new Promise<void>((r) => (free = r));
+  let back = false;
+  const waits = lay(f4, text, async (doc) => (await gate, real(doc))).then((o) => ((back = true), o));
+  await new Promise((r) => setTimeout(r, 30));
+  same("q.95 no lettering before the engine answers", back, false);
+  free();
+  same("q.95 …then the measured one", apart(await waits, first), 0);
+  forgetMeasures();
+  const broken = await lay(f4, text, async () => Promise.reject(new Error("no engine")));
+  same("q.95 the engine fails: sewn without recipes", apart(broken, await lay(font(without(four), wide), text)), 0);
+  same("q.95 …and asked again next time", apart(await lay(f4, text, real), first), 0);
+  const n2 = measuredCount();
+  await lay(font(without(four), wide), text, real);
+  same("q.95 a font without recipes: nothing measured", measuredCount(), n2);
 
   done("letters");
 })();
