@@ -13,6 +13,7 @@
 //      design's ids and settings; a letter with a piece reshaped is left out.
 // la.10 a design saved with the letters of before: its lettering changed (size) is made as a new one, none of the old
 //      starts, ends and links taken for the person's; what the person had set stays.
+// la.12 the author's letters say how to be undone (nova.letterPiece): the path optimizer finds the ones of before (B156).
 // la.6 the same letter elsewhere: the same choice, not measured again; no letter of the six words worse than before.
 
 import { check, done } from "../core/testkit";
@@ -31,6 +32,7 @@ import { planOf, satin, wireAppEngine } from "./fontkit";
 import { install } from "./install";
 import { warmBases } from "./letteringBase";
 import { letteringPass, lettersOf } from "./lettering";
+import { withoutRecipe } from "./recipe/without";
 import { forgetMeasures, measuredCount, measuredPass } from "./recipe/measured";
 import { layoutText, type LetterPlace } from "../../lib/textLayout";
 import { registerTextPass } from "../core/textPasses";
@@ -206,6 +208,18 @@ const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSp
     void updateText("g", { size: 21 });
     await finishWriting();
     check(useStore.getState().doc.objects.every((o) => o.minJump === 7), `la.10 «${word}»: what the person had set on it stays`);
+  }
+
+  // --- la.12
+  for (const [font, word] of [["inkstitch_masego", "TEF"], ["amitaclo", "Rosa"]] as const) {
+    const spec = specOf(font, word), letters = new Map<number, LetterPlace>();
+    const r = await layoutText(spec, await loadFont(spec.font), letters);
+    const got = await authorsPass(spec, r, { letters });
+    const today = letteringPass(spec, r, undefined, undefined, letters).objs;
+    const shape = (l: DesignObject[]) => json(l.map((o) => [o.text?.letter, o.stitch.type, o.paths[0].nodes[0].p, o.paths[0].nodes.length, o.start ?? null, o.end ?? null, o.link ?? null, o.trimAfter]));
+    const taken = new Set(got.filter((o) => o.nova?.letterPiece).map((o) => o.text?.letter));
+    check(taken.size > 0 && shape(got) !== shape(today), `la.12 «${word}»: ${taken.size} letters as their author made them, and written so`);
+    check(shape(withoutRecipe(docOf(got)).objects) === shape(today), `la.12 «${word}»: the path optimizer has the letters as sewn before among its own`);
   }
 
   // --- la.6
