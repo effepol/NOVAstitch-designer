@@ -626,12 +626,12 @@ fn generate_plain(obj: &Object, fabric: &FabricProfile, near: Option<Point>) -> 
             }
             // NOVAstitch («b parte 3»): a start the user set in the middle of the column is kept
             if let Some(runs) = satin::satin_with_ends(&obj.paths, p, fabric, obj.start.map(Point::from_arr), obj.end.map(Point::from_arr)) {
-                return runs;
+                return satin::split_closing(runs, p, obj.end.map(Point::from_arr));
             }
             // NOVAstitch (module 0, contract rev 2331, 2261; B20 group 3): a bisatin with S on a head, or E alone on one
             // (group 4: or E alone in the middle, from the head nearest the thread)
             if let Some(runs) = satin::bisatin_from_head(&obj.paths, p, fabric, obj.start.map(Point::from_arr), obj.end.map(Point::from_arr), near) {
-                return runs;
+                return satin::split_closing(runs, p, obj.end.map(Point::from_arr));
             }
             // NOVAstitch (module 0, contract rev 2327, 2331 point 2; B20 group 4): a satin with E alone in the middle:
             // from the head nearest the thread (the engine's hint), as S on that head and E in the middle
@@ -644,13 +644,13 @@ fn generate_plain(obj: &Object, fabric: &FabricProfile, near: Option<Point>) -> 
                                 r.remove(0);
                             }
                         }
-                        return runs;
+                        return satin::split_closing(runs, p, obj.end.map(Point::from_arr));
                     }
                 }
             }
             // NOVAstitch (module 0, contract «uscita a metà colonna», 15/12): S on a head and E in the middle: out on E
             if let Some(runs) = satin::satin_from_head_to_e(&obj.paths, p, fabric, obj.start.map(Point::from_arr), obj.end.map(Point::from_arr)) {
-                return runs;
+                return satin::split_closing(runs, p, obj.end.map(Point::from_arr));
             }
             // NOVAstitch (module 0, contract rev 2319): S and E on the same head: under the column to the other head, the satin back, out at E
             if let Some(runs) = satin::satin_same_head(&obj.paths, p, fabric, obj.start.map(Point::from_arr), obj.end.map(Point::from_arr)) {
@@ -1008,6 +1008,38 @@ mod tests {
             }
         }
         assert!(bad.is_empty(), "{} of 72\n{}", bad.len(), bad.join("\n"));
+    }
+
+    // NOVAstitch (module 0, board B99): a satin whose rows are split, E on a corner of a slanted head or anywhere in the
+    // column: the stitch that closes at E lies on the cover and is split as the rows are (it was one, 12.1 mm on 12)
+    #[test]
+    fn a_split_satin_closes_at_e_with_no_stitch_longer_than_its_rows() {
+        let f = Fabric::Cotton.profile();
+        let (mut n, mut bad) = (0, Vec::<String>::new());
+        for (wide, max) in [(8.0, 5.0), (12.0, 4.0), (15.0, 3.2)] {
+            for (l, slant) in [(20.0, 0.0), (20.0, 3.0), (20.3, -4.0), (30.0, 6.0), (30.0, -6.0)] {
+                for bisatin in [false, true] {
+                    let (r1, r2) = ([pt(0.0, 0.0), pt(l, 0.0)], [pt(0.0, wide), pt(l + slant, wide)]);
+                    for s in [r1[0], r2[0], pt(0.0, wide / 2.0), r1[1], r2[1]] {
+                        for e in [r1[1], r2[1], r1[0], r2[0], r1[1].lerp(r2[1], 0.25), pt(l / 2.0, 0.0), pt(l / 2.0, wide), pt(l / 2.0, wide / 2.0)] {
+                            if s.dist(e) < 1e-9 {
+                                continue;
+                            }
+                            let st = StitchParams::Satin(SatinParams { max_stitch_length: max, bisatin, ..SatinParams::default() });
+                            let paths = vec![SubPath::polyline(&r1, false), SubPath::polyline(&r2, false)];
+                            let mut last: Vec<_> = generate(&obj(paths, st, Some([s.x, s.y]), Some([e.x, e.y])), &f).into_iter().flatten().collect();
+                            last.drain(..last.len() - 8);
+                            let (_, longest, _, q) = sewn(&[last]);
+                            n += 1;
+                            if q.dist(e) > 0.06 || longest > max + 0.5 {
+                                bad.push(format!("{wide} wide, at most {max}, {l} long, slant {slant}, bisatin {bisatin}, {s:?} → {e:?}: {:.1} mm from E, longest {longest:.1}", q.dist(e)));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assert!(bad.is_empty(), "{} of {n}\n{}", bad.len(), bad.join("\n"));
     }
 
     // NOVAstitch (module 0, board B96): a satin shorter than it is wide, S and E on the corners of its two heads:
