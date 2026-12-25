@@ -129,8 +129,15 @@ function segD(q: Vec2, a: Vec2, b: Vec2): number {
     : 0;
   return Math.hypot(q[0] - a[0] - t * dx, q[1] - a[1] - t * dy);
 }
+/** segD(q, a, b) <= r, the same answer without the root (rev 2545): only within a hair of r is the distance itself asked. */
+function within(q: Vec2, a: Vec2, b: Vec2, r: number): boolean {
+  const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy;
+  const t = L ? Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L)) : 0;
+  const ex = q[0] - a[0] - t * dx, ey = q[1] - a[1] - t * dy, e = ex * ex + ey * ey;
+  return e < r * r * (1 - 1e-9) || (e <= r * r * (1 + 1e-9) && Math.hypot(ex, ey) <= r);
+}
 const nearPoly = (q: Vec2, poly: Vec2[]) =>
-  poly.some((a, i) => segD(q, a, poly[(i + 1) % poly.length]) <= TOL);
+  poly.some((a, i) => within(q, a, poly[(i + 1) % poly.length], TOL));
 function inPoly0(q: Vec2, poly: Vec2[]): boolean {
   let c = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
@@ -155,6 +162,8 @@ interface Shape {
   /** Study rev 2059: a running (or triple) line: it covers a stretch along it (within LINE_TOL) only when sewn after it;
    *  sewn before, it is nothing to be over. */
   line?: boolean;
+  /** x0, y0, x1, y1: outside it `test` answers no (rev 2031). */
+  box: [number, number, number, number];
   test: (q: Vec2) => boolean;
 }
 
@@ -230,17 +239,17 @@ function shapesOf(objects: readonly DesignObject[], plan: PlanData, joinPt: Uint
             if (l) l.push(tr); else grid.set(key, [tr]);
           }
       }
-      const hits = (q: Vec2) => (tr: (typeof tris)[number]) => {
+      const hits = (q: Vec2, tr: (typeof tris)[number]): boolean => {
         const { t, box } = tr;
         return (
           q[0] >= box[0] &&
           q[0] <= box[2] &&
           q[1] >= box[1] &&
           q[1] <= box[3] &&
-          (inTri(q, ...t) ||
-            segD(q, t[0], t[1]) <= FILO ||
-            segD(q, t[1], t[2]) <= FILO ||
-            segD(q, t[2], t[0]) <= FILO)
+          (inTri(q, t[0], t[1], t[2]) ||
+            within(q, t[0], t[1], FILO) ||
+            within(q, t[1], t[2], FILO) ||
+            within(q, t[2], t[0], FILO))
         );
       };
       // rev 2031 (with b): the box of all its triangles' boxes (FILO in them), 0.01 mm wider; a point outside it can
@@ -253,14 +262,20 @@ function shapesOf(objects: readonly DesignObject[], plan: PlanData, joinPt: Uint
         if (box[3] > by1) by1 = box[3];
       }
       bx0 -= BOX_MARGIN; by0 -= BOX_MARGIN; bx1 += BOX_MARGIN; by1 += BOX_MARGIN;
+      let lately: (typeof tris)[number] | null = null;
       shapes.push({
         k,
         th: o.thread,
         col: true,
+        box: [bx0, by0, bx1, by1],
         test: (q) => {
           if (!(q[0] >= bx0 && q[0] <= bx1 && q[1] >= by0 && q[1] <= by1)) return false;
-          const h = hits(q);
-          return (grid.get(cell(Math.floor(q[0] / G), Math.floor(q[1] / G)))?.some(h) ?? false) || wide.some(h);
+          // rev 2545: the triangle that held the last point first, it often holds the next one
+          if (lately && hits(q, lately)) return true;
+          const l = grid.get(cell(Math.floor(q[0] / G), Math.floor(q[1] / G)));
+          if (l) for (const tr of l) if (hits(q, tr)) return (lately = tr), true;
+          for (const tr of wide) if (hits(q, tr)) return (lately = tr), true;
+          return false;
         },
       });
       return;
@@ -279,9 +294,10 @@ function shapesOf(objects: readonly DesignObject[], plan: PlanData, joinPt: Uint
         th: o.thread,
         col: false,
         line: true,
+        box: [bx0, by0, bx1, by1],
         test: (q) => {
           if (!(q[0] >= bx0 && q[0] <= bx1 && q[1] >= by0 && q[1] <= by1)) return false;
-          for (let j = 1; j < st.length; j++) if (segD(q, st[j - 1], st[j]) <= LINE_TOL) return true;
+          for (let j = 1; j < st.length; j++) if (within(q, st[j - 1], st[j], LINE_TOL)) return true;
           return false;
         },
       });
@@ -304,6 +320,7 @@ function shapesOf(objects: readonly DesignObject[], plan: PlanData, joinPt: Uint
         k,
         th: o.thread,
         col: false,
+        box: [bx0, by0, bx1, by1],
         test: (q) =>
           q[0] >= bx0 && q[0] <= bx1 && q[1] >= by0 && q[1] <= by1 &&
           (rings.reduce((c, ring) => c !== inPoly0(q, ring), false) ||
@@ -389,9 +406,10 @@ export function measurePlan(
     }
     return best;
   };
-  // the length of the piece of the stretch a→b, around t, that lies in the shape (inside or on its edge)
-  const piece = (s: Shape, a: Vec2, b: Vec2, t: number, L: number) => {
-    if (L <= 0) return 0;
+  // whether the piece of the stretch a→b, around t, that lies in the shape (inside or on its edge) is under BIT long;
+  // rev 2545: it stops as soon as the piece is that long (before, it measured the piece whole)
+  const underBit = (s: Shape, a: Vec2, b: Vec2, t: number, L: number): boolean => {
+    if (L <= 0) return true;
     const at = (u: number): Vec2 => [
       a[0] + (b[0] - a[0]) * u,
       a[1] + (b[1] - a[1]) * u,
@@ -399,9 +417,10 @@ export function measurePlan(
     const du = STEP / L;
     let u0 = t;
     let u1 = t;
-    while (u0 - du >= 0 && s.test(at(u0 - du))) u0 -= du;
-    while (u1 + du <= 1 && s.test(at(u1 + du))) u1 += du;
-    return (u1 - u0) * L + STEP;
+    const short = () => (u1 - u0) * L + STEP < BIT;
+    while (short() && u0 - du >= 0 && s.test(at(u0 - du))) u0 -= du;
+    while (short() && u1 + du <= 1 && s.test(at(u1 + du))) u1 += du;
+    return short();
   };
   // rev 2093: the stitch into the first point of a «-rzN» starts where its sparse stretch starts (span.from); rev 2140
   // (as agreed with b): within one row, 0.9 mm, since the engine puts that first point on the rail of «from»
@@ -540,22 +559,31 @@ export function measurePlan(
       let vis = 0;
       let on = 0;
       const al = objects[plan.objects[i]]?.along, alongK = al ? kOf.get(al.line) : undefined;
+      // rev 2545: only the shapes whose box meets the stretch's can hold a point of it (a hair wider: a point's rounding),
+      // apart by what they say of it: sewn after (covered), sewn before and to be over, another colour's fill before
+      const x0 = Math.min(a[0], p[0]) - 1e-6, x1 = Math.max(a[0], p[0]) + 1e-6, y0 = Math.min(a[1], p[1]) - 1e-6, y1 = Math.max(a[1], p[1]) + 1e-6;
+      const after: Shape[] = [], under: Shape[] = [], fills: Shape[] = [];
+      let ownLine: Shape | undefined;
+      for (const s of shapes) {
+        if (!(s.box[0] <= x1 && s.box[2] >= x0 && s.box[1] <= y1 && s.box[3] >= y0)) continue;
+        if (s.line && s.k === alongK) ownLine = s;
+        const l = last.get(s.k);
+        if (l === undefined) continue;
+        if (l > i) after.push(s);
+        else if (l < i && overShape(s, i)) under.push(s);
+        else if (l < i && fillShape(s, i)) fills.push(s);
+      }
+      // the column just finished last: it asks for the length of its piece too
+      const af = justFinished(i), afUnder = !!af && under.includes(af);
+      const others = afUnder ? under.filter((s) => s !== af) : under;
+      const overAt = (q: Vec2, t: number) => others.some((s) => s.test(q)) || (afUnder && af!.test(q) && !underBit(af!, a, p, t, L));
       for (let t = 0.1; t < 1; t += 0.2) {
         const q: Vec2 = [a[0] + (p[0] - a[0]) * t, a[1] + (p[1] - a[1]) * t];
-        const hit = shapes.filter((s) => s.test(q));
-        if (hit.some((s) => (last.get(s.k) ?? -1) > i)) continue;
+        if (after.some((s) => s.test(q))) continue;
         // rev 2202: in the holes of its own line (Object.along), whenever the line is sewn
-        if (alongK !== undefined && hit.some((s) => s.line && s.k === alongK)) continue;
+        if (ownLine?.test(q)) continue;
         vis += L / 5;
-        const af = justFinished(i);
-        if (
-          hit.some(
-            (s) =>
-              (last.get(s.k) ?? Infinity) < i && overShape(s, i) &&
-              !(s === af && piece(s, a, p, t, L) < BIT),
-          )
-        )
-          on += L / 5;
+        if (overAt(q, t)) on += L / 5;
       }
       out.sight += vis;
       // rev 1939: only the stretches with both ends in the underlay
@@ -569,18 +597,14 @@ export function measurePlan(
       const segNo = out.segments.length - 1;
       if (lastSegEnd !== lastI) { closePiece(); closeFill(); }
       const N = Math.max(1, Math.ceil(L / PIECE_STEP));
-      const af = justFinished(i);
       for (let m = 0; m < N; m++) {
         const t = (m + 0.5) / N;
         const q: Vec2 = [a[0] + (p[0] - a[0]) * t, a[1] + (p[1] - a[1]) * t];
-        const hit = shapes.filter((s) => s.test(q));
-        const seen = !hit.some((s) => (last.get(s.k) ?? -1) > i);
-        const overHere =
-          seen &&
-          hit.some((s) => (last.get(s.k) ?? Infinity) < i && overShape(s, i) && !(s === af && piece(s, a, p, t, L) < BIT));
+        const seen = !after.some((s) => s.test(q));
+        const overHere = seen && overAt(q, t);
         const q0f: Vec2 = [a[0] + ((p[0] - a[0]) * m) / N, a[1] + ((p[1] - a[1]) * m) / N];
         const q1f: Vec2 = [a[0] + ((p[0] - a[0]) * (m + 1)) / N, a[1] + ((p[1] - a[1]) * (m + 1)) / N];
-        if (seen && !overHere && hit.some((s) => (last.get(s.k) ?? Infinity) < i && fillShape(s, i))) {
+        if (seen && !overHere && fills.some((s) => s.test(q))) {
           if (!fcur) fcur = { length: 0, parts: [], seg: -1 };
           fcur.length += L / N;
           if (fcur.seg === segNo) fcur.parts[fcur.parts.length - 1][1] = q1f;
