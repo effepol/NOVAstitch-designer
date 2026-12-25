@@ -158,6 +158,13 @@ function projectOf({ font, own }: NonNullable<ReturnType<typeof parse>>): FontPr
   return { ...f, glyphs, threads: Array.isArray(font.threads) && font.threads.length ? (font.threads as Thread[]) : base.threads, ...(copyright.length ? { copyright } : {}) };
 }
 
+/** The id and the revision of the font saved in `dir`; null: it has no good work file. */
+export async function fontIdentity(store: FontStore, dir: string): Promise<{ id: string; rev: number } | null> {
+  const { state, file } = await look(store, dir);
+  const font = file?.font;
+  return state === "good" && typeof font?.id === "string" && Number.isInteger(font.rev) ? { id: font.id, rev: font.rev as number } : null;
+}
+
 /** The font as it was drawn, from its work file; `font` null: read the folder's files (`state` says why), and only if
  *  they can't be read, `earlier`: the work as it was before they changed. */
 export async function readWork(store: FontStore, dir: string): Promise<{ state: WorkState; font: FontProject | null; earlier?: () => FontProject }> {
@@ -171,12 +178,12 @@ const TMP = ".nsd-tmp";
 export const isWorkLeftover = (name: string) => name.startsWith(`${WORK_FILE}.`) && name.endsWith(TMP);
 const plain = (p: string) => (p.endsWith(TMP) ? p.replace(/(^|\/)\.([^/]+)$/, "$1$2") : p);
 
-const fileOps = (store: FontStore): FileOps => ({
+export const fileOps = (store: FontStore): FileOps => ({
   write: (p, b) => store.write(plain(p), b),
   read: async (p) => (await store.read(plain(p))) ?? new Uint8Array(),
   rename: (a, b) => store.rename(plain(a), plain(b)),
   remove: (p) => store.remove(plain(p)),
-  list: async (d) => ((await store.list(d.replace(/\/$/, ""))) ?? []).map((e) => (isWorkLeftover(e.name) ? `.${e.name}` : e.name)),
+  list: async (d) => ((await store.list(d.replace(/\/$/, ""))) ?? []).map((e) => (e.name.endsWith(TMP) ? `.${e.name}` : e.name)),
 });
 
 /**

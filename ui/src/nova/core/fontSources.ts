@@ -5,6 +5,8 @@
 // Ink/Stitch fonts (lib/fonts.ts). A source tells when its list changed (the open window reloads it),
 // and a font saved again leaves the cache (forgetFont in lib/fonts.ts). No source: nothing changes.
 
+import type { EmbroideryFont } from "../../lib/fonts";
+
 /** One font a source offers (shown as an installed embroidery font). */
 export interface SourceFont {
   /** The font's key in the source (the document keeps "<source id>:<key>"). */
@@ -31,6 +33,11 @@ export interface FontSource {
   list(): SourceFont[] | Promise<SourceFont[]>;
   /** The font `key` (without the prefix), packed as packInkFolder (lib/fonts.ts) makes it. */
   load(key: string): Promise<PackedInkFont>;
+  // NOVAstitch (module q, data, Architect): for font files (.nsd, SPEC §16)
+  /** The font ready for the lettering; then `load` is not asked. */
+  open?(key: string): Promise<EmbroideryFont>;
+  /** Its fonts' keys have no prefix: a design names a font file by the font's id. One source only. */
+  bare?: true;
 }
 
 const FILUM_PREFIXES = ["emb", "inkfont", "file", "ttf", "local"];
@@ -56,8 +63,11 @@ export const fontSources = (): FontSource[] => [...sources.values()];
 /** The source a font key belongs to, and the key inside it; null for Filum's own fonts. */
 export function sourceOf(key: string): { source: FontSource; key: string } | null {
   const i = key.indexOf(":");
-  const s = i > 0 ? sources.get(key.slice(0, i)) : undefined;
-  return s ? { source: s, key: key.slice(i + 1) } : null;
+  const prefix = i > 0 ? key.slice(0, i) : "";
+  const s = sources.get(prefix);
+  if (s && !s.bare) return { source: s, key: key.slice(i + 1) };
+  const bare = key && !FILUM_PREFIXES.includes(prefix) ? [...sources.values()].find((x) => x.bare) : undefined;
+  return bare ? { source: bare, key } : null;
 }
 
 /** Is this an embroidery font (Filum's bundled, downloaded or installed ones, or a source's)? */

@@ -47,9 +47,13 @@ function sewn(l: PlacedLetter, nova: LetteringNova, at: LetterPlace | undefined)
   if (m && m.char === l.char && (m.start || m.end)) return null;
   const here = new Map([...at.ids].map(([id, font]) => [font, id]));
   const out = applyRecipe(l.objs, route, (id) => here.get(id) ?? "", at.place);
-  if (!out) return null;
+  return out && marked(out, l, at);
+}
+
+/** `objs` with, on each piece of the letter, how it is without what was changed on it. */
+export function marked(objs: DesignObject[], l: PlacedLetter, at: LetterPlace): DesignObject[] {
   const pieces = letterPieces(l, at);
-  return out.map((o) => (pieces.has(o.id) ? { ...o, nova: { ...o.nova, letterPiece: pieces.get(o.id) } } : o));
+  return objs.map((o) => (pieces.has(o.id) ? { ...o, nova: { ...o.nova, letterPiece: pieces.get(o.id) } } : o));
 }
 
 /** The letters sewn by their recipe, null where it does not count; null for all when no letter has one that does. */

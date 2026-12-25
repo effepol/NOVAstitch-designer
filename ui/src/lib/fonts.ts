@@ -218,7 +218,7 @@ async function sourceFonts(): Promise<FontEntry[]> {
   for (const src of fontSources()) {
     try {
       for (const f of await src.list()) {
-        const key = `${src.id}:${f.key}`;
+        const key = src.bare ? f.key : `${src.id}:${f.key}`;
         fontNames.set(key, f.name);
         out.push({ key, name: f.name, kind: "embroidery", source: "imported", description: f.description, preview: f.preview, size: f.size, minScale: f.minScale, maxScale: f.maxScale, glyphs: f.glyphs, direction: f.direction });
       }
@@ -484,6 +484,10 @@ export interface EmbroideryGlyph {
   /** Where the letter starts and ends, set by hand. */
   start?: FontPoint;
   end?: FontPoint;
+  /** The letter as the font sews it without the recipe, its runs too: `objects` in its order, by id. */
+  today?: DesignObject[];
+  /** From a font file: its objects' ids are the font's, for the points set by hand (LetterPoint.object). */
+  fromFile?: true;
 }
 
 export interface EmbroideryFont {
@@ -598,6 +602,12 @@ async function loadEmbroidery(key: string): Promise<EmbroideryFont> {
   let imported = key.startsWith("inkfont:") ? (await inkPacks()).find(([id]) => id === key.slice(8))?.[1] : null;
   // NOVAstitch (03/12): a registered source's font, packed as an installed one
   const src = sourceOf(key);
+  // NOVAstitch (module q, data, Architect): a source that has its fonts ready (font files)
+  if (src?.source.open) {
+    const font = await src.source.open(src.key);
+    fontNames.set(key, font.name);
+    return font;
+  }
   if (src) imported = (await src.source.load(src.key)) as InkPack;
   if (key.startsWith("inkfont:") && !imported) throw new Error(t("filum.messaggi.font_x_not_installed", { font: key.slice(8) }));
   if (key.startsWith("emb:")) {
