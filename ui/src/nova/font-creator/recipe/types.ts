@@ -23,6 +23,8 @@ export interface FontLetter {
   advance: number;
   /** The clean letter: its pieces, without the runs that join them (mm, baseline at y = 0, y down). */
   objects: DesignObject[];
+  /** The letter as the font sews it today, its runs too: the recipe is never worse than this. Absent: `objects`. */
+  drawn?: DesignObject[];
   /** Start and end set by hand. */
   start?: FontPoint;
   end?: FontPoint;

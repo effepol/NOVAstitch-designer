@@ -7,7 +7,9 @@
 //    and largest size;
 // 2. among those, the thread that is not embroidery is the least: the runs hidden under the letter, and the way from
 //    the letter before and to the one after, on average. The neighbours are the font's own letters, with their
-//    advances and kerning, weighed by one table for every font (pairs.ts).
+//    advances and kerning, weighed by one table for every font (pairs.ts);
+// 3. never worse than the letter as the font draws it (rev 2523): no more thread in sight, nor over the sewing. (That no
+//    word is cut more often than today depends on its letters: the lettering sees to it, where it knows them.)
 // A start or an end set by hand stays; the program chooses the other. Every letter's neighbours depend on their own
 // starts and ends: rounds over the letters, in their order, until none changes.
 //
@@ -20,7 +22,7 @@ import { emptyDoc } from "../../../store";
 import { mapGeometry } from "../../../lib/textLayout";
 import { satinRails } from "../../../lib/multicolorSatin";
 import { groupMeasure, zeroAlong } from "../../optimizer/gruppo";
-import { wholePieces, ZERO_TOL } from "../../optimizer/pezziInteri";
+import { groupObjects, wholePieces, ZERO_TOL } from "../../optimizer/pezziInteri";
 import type { StradaAEngine } from "../../optimizer/stradaAEngine";
 import { pointOf } from "../lettering";
 import { endsOf, sewGlyph } from "../rtl";
@@ -44,8 +46,8 @@ export interface RecipeOptions {
 
 export interface LetterRecipe {
   steps: RouteStep[];
-  /** Whose route it is: module r's whole pieces, or the lettering's of today. */
-  from: "whole" | "today";
+  /** Whose route it is: module r's whole pieces, the font's own, or the lettering's «a rami». */
+  from: "whole" | "drawn" | "today";
   /** Thread in sight along the satin under it, mm: allowed, and avoided where the way round is short. */
   along: number;
 }
@@ -62,6 +64,8 @@ const dist = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const r6 = (v: number) => Math.round(v * 1e6) / 1e6 + 0;
 const tidy = (p: Vec2): Vec2 => [r6(p[0]), r6(p[1])];
 
+const startOf = ({ steps }: LetterRecipe): Vec2 => steps[0].via?.[0] ?? steps[0].start;
+const endOf = ({ steps }: LetterRecipe): Vec2 => steps[steps.length - 1].end;
 /** The running stitch between the pieces, mm. */
 const hiddenWay = (steps: readonly RouteStep[]) => steps.reduce((s, { via }) => s + (via ? via.slice(1).reduce((l, q, i) => l + dist(via[i], q), 0) : 0), 0);
 
@@ -86,10 +90,12 @@ class Letter {
   /** Where it can start or end: the ends of its pieces, each once. */
   readonly ends: Vec2[] = [];
   readonly hand: { start: Vec2 | null; end: Vec2 | null };
-  /** Today's start and end, kept until a recipe is found. */
+  /** Where the font starts and ends it as drawn; `start` and `end` are these until a recipe is found. */
+  readonly drawn: { start: Vec2; end: Vec2; at: { sight: number; over: number }[] };
   start: Vec2;
   end: Vec2;
   recipe: LetterRecipe | null = null;
+  private readonly asDrawn: DesignObject[];
   private found = false;
   private tried = new Map<string, LetterRecipe | null>();
 
@@ -100,31 +106,42 @@ class Letter {
     private tries: number,
     joined: boolean,
   ) {
-    this.objects = letter.objects.map(bare);
+    // as in a lettering: the measure tells a run that joins two pieces from an embroidered line by this mark (without
+    // it a run left in sight counts as embroidery, and any route looks clean)
+    const inText = (o: DesignObject) => ({ ...o, text: { group: "recipe", letter: 0, glyph: letter.name } }) as unknown as DesignObject;
+    this.objects = letter.objects.map((o) => inText(bare(o)));
+    this.asDrawn = (letter.drawn ?? letter.objects).map(inText);
     this.doc = this.docOf(this.objects);
-    const first = endsOf(letter.objects[0])!;
-    const last = endsOf(letter.objects[letter.objects.length - 1])!;
+    const first = endsOf(this.asDrawn[0])!;
+    const last = endsOf(this.asDrawn[this.asDrawn.length - 1])!;
     const at = (p?: FontPoint) => (p ? pointOf(this.objects.filter((o) => o.id === p.object), { piece: 0, t: p.t }) : null);
     this.hand = { start: at(letter.start) ?? (joined ? first[0] : null), end: at(letter.end) ?? (joined ? last[1] : null) };
+    const net = this.sizes.map((s) => {
+      const objects = this.asDrawn.map((o) => mapGeometry(o, ([x, y]) => [x * s, y * s], null));
+      const m = groupMeasure(this.docOf(objects), objects, this.eng);
+      return { sight: m.sight, over: m.piecesLen };
+    });
+    this.drawn = { start: first[0], end: last[1], at: net };
     this.start = this.hand.start ?? first[0];
     this.end = this.hand.end ?? last[1];
     for (const o of this.objects) for (const p of endsOf(o)!) if (!this.ends.some((q) => dist(p, q) < HERE)) this.ends.push(p);
+    for (const p of [first[0], last[1]]) if (!this.ends.some((q) => dist(p, q) < HERE)) this.ends.push(p);
   }
 
   private docOf(objects: DesignObject[]): StitchDocument {
     return { ...emptyDoc(), threads: [{ id: this.letter.objects[0].thread, name: "", color: "#000000", brand: "", code: "" }], objects };
   }
 
-  /** Sewn at every size without defects: the thread left along a satin, the most of them (mm at 100 %); null: a defect. */
+  /** Sewn at every size without defects and never worse than drawn: the thread left along a satin, the most of them (mm at 100 %); null: a defect. */
   private clean(steps: RouteStep[]): number | null {
     let along = 0;
-    for (const s of this.sizes) {
+    for (const [i, s] of this.sizes.entries()) {
       const place = ([x, y]: Vec2): Vec2 => [x * s, y * s];
       const objects = s === 1 ? this.objects : this.objects.map((o) => mapGeometry(o, place, null));
       const sewn = applyRecipe(objects, steps, undefined, place);
       if (!sewn) return null;
       const m = groupMeasure(this.docOf(objects), sewn, this.eng);
-      if (!zeroAlong(m)) return null;
+      if (!zeroAlong(m) || m.sight > this.drawn.at[i].sight + ZERO_TOL || m.piecesLen > this.drawn.at[i].over + ZERO_TOL) return null;
       along = Math.max(along, m.overAlong / s);
     }
     return along;
@@ -149,17 +166,20 @@ class Letter {
   private whole(S: Vec2, E: Vec2): RouteStep[] | null {
     const w = wholePieces(this.doc, this.objects.map((o) => o.id), this.eng, { start: S, end: E });
     if (!w) return null;
-    return w.order.map(({ id, reverse }, k) => {
-      const [a, b] = endsOf(this.objects.find((o) => o.id === id)!)!;
+    // the ends as module r sets them: which end is the first, in a column sewn backwards, is its own reading
+    const sewn = new Map(groupObjects(this.doc, w.order, w.links).map((o) => [o.id, o]));
+    return w.order.map(({ id }, k) => {
+      const { start, end } = sewn.get(id)!;
       const via = w.links[k];
-      return { object: id, start: tidy(reverse ? b : a), end: tidy(reverse ? a : b), ...(via?.length > 1 ? { via: via.map(tidy) } : {}) };
+      return { object: id, start: tidy(start!), end: tidy(end!), ...(via?.length > 1 ? { via: via.map(tidy) } : {}) };
     });
   }
 
-  private today(S: Vec2, E: Vec2): RouteStep[] | null {
+  /** A letter with its runs as steps; null when a piece is cut, or sewn twice. */
+  private read(sewn: readonly DesignObject[]): RouteStep[] | null {
     const steps: RouteStep[] = [];
     let via: Vec2[] = [];
-    for (const o of sewGlyph(this.objects, S, E, "ltr")) {
+    for (const o of sewn) {
       const own = this.objects.some((x) => x.id === o.id);
       const ends = endsOf(o);
       if (!ends || (o as { visitOf?: string }).visitOf || o.span) return null;
@@ -177,14 +197,15 @@ class Letter {
   }
 
   /** The route from S to E without defects; null: none, or no tries left. */
-  private route(i: number, j: number, S: Vec2, E: Vec2): LetterRecipe | null {
-    const key = `${i}-${j}`;
+  private route(S: Vec2, E: Vec2): LetterRecipe | null {
+    const key = `${S} ${E}`;
     const known = this.tried.get(key);
     if (known !== undefined) return known;
     if (this.tried.size >= (this.found ? this.tries : this.tries * 3)) return null;
     let found: LetterRecipe | null = null;
-    for (const from of ["whole", "today"] as const) {
-      const raw = from === "whole" ? this.whole(S, E) : this.today(S, E);
+    for (const from of ["whole", "drawn", "today"] as const) {
+      if (from === "drawn" && (dist(S, this.drawn.start) > HERE || dist(E, this.drawn.end) > HERE)) continue;
+      const raw = from === "whole" ? this.whole(S, E) : this.read(from === "drawn" ? this.asDrawn : sewGlyph(this.objects, S, E, "ltr"));
       const steps = raw && this.byHand(raw);
       const along = steps && this.clean(steps);
       if (steps && along !== null && (!found || along < found.along - ZERO_TOL)) found = { steps, from, along };
@@ -210,14 +231,13 @@ class Letter {
     let best: { r: LetterRecipe; cost: number } | null = null;
     for (const p of pairs) {
       if (best && p.cost >= best.cost - 1e-9) break;
-      const r = this.route(p.i, p.j, p.s, p.e);
+      const r = this.route(p.s, p.e);
       const cost = r ? p.cost + hiddenWay(r.steps) * HIDDEN + r.along * IN_SIGHT : 0;
       if (r && (!best || cost < best.cost - 1e-9)) best = { r, cost };
     }
     if (!best) return false;
-    const { steps } = best.r;
-    const start = steps[0].via?.[0] ?? steps[0].start;
-    const end = steps[steps.length - 1].end;
+    const start = startOf(best.r);
+    const end = endOf(best.r);
     const changed = !this.recipe || dist(start, this.start) > 1e-6 || dist(end, this.end) > 1e-6;
     this.recipe = best.r;
     this.start = start;
