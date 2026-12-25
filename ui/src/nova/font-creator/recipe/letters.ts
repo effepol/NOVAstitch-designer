@@ -27,13 +27,13 @@ function letterPieces(l: PlacedLetter, at: LetterPlace): Map<string, LetterPiece
     l.objs.map((o, piece) => {
       const here = at.ids.get(o.id);
       // a point of the font's own, or one set on its first or last object
-      const t = (side: "start" | "end", k: number) => {
+      const placeOf = (side: "start" | "end", k: number) => {
         const p = at.glyph[side];
         if (p) return p.object === here ? p.t : undefined;
         return piece === k && o[side] ? refOf([o], o[side])?.t : undefined;
       };
-      const start = t("start", 0);
-      const end = t("end", last);
+      const start = placeOf("start", 0);
+      const end = placeOf("end", last);
       return [o.id, { piece, ...(start !== undefined ? { start } : {}), ...(end !== undefined ? { end } : {}), ...(o.link ? { link: o.link } : {}), ...(o.trimAfter ? { trimAfter: true } : {}) }];
     }),
   );
