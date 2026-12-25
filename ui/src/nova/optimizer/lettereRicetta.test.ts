@@ -8,23 +8,28 @@
 // - lr.6 the group's route («fratello minore») on a recipe's pieces: its passages are no pieces, its columns still are;
 // - lr.5 nothing better than the lettering with its recipe: it stays, recipe and all;
 // - lr.7 it stays too when the route is better than the clean letters but worse than it, alone and among other objects,
-//   which are optimized all the same; two letterings: one choice each. Never worse than the design drawn.
+//   which are optimized all the same; two letterings: one choice each. Never worse than the design drawn;
+// - lr.8 the route starts from the lettering in front of the user too (rev 2565, board B122): AGS Garamond's «aco», with a
+//   recipe of its own, leaves less thread in sight that way than from the clean letters.
 
 import { check, done } from "../core/testkit";
-import type { EmbroideryFont, EmbroideryGlyph } from "../../lib/fonts";
+import { readFileSync } from "node:fs";
+import { loadFont, type EmbroideryFont, type EmbroideryGlyph } from "../../lib/fonts";
 import type { TextSpec } from "../../lib/text";
 import { FLAG, type DesignObject, type PlanData, type StitchDocument } from "../../types";
 import { emptyDoc } from "../../store";
 import { layoutText, type LetterPlace } from "../../lib/textLayout";
-import { satin } from "../font-creator/fontkit";
+import { satin, wireAppEngine } from "../font-creator/fontkit";
 import { forgetMeasures, measuredPass } from "../font-creator/recipe/measured";
 import { withoutRecipe } from "../font-creator/recipe/without";
 import type { RouteStep } from "../font-creator/recipe/types";
 import { deoptimizeDesign } from "./deoptimize";
 import { groupRoute } from "./gruppo";
-import { neverWorse } from "./maiPeggio";
 import { optimizerEngine } from "./optimizerEngine";
-import { planWith, stradaAAnswer } from "./stradaAEngine";
+import { machineOf, overMaxOf } from "./doc";
+import { netSide, neverWorse } from "./maiPeggio";
+import { measurePlan } from "./planMeasure";
+import { optimizeDesignAWith, planWith, stradaAAnswer, withoutLetterPieces } from "./stradaAEngine";
 import { stradaAText, type StradaAReport } from "./stradaAClient";
 
 // an H: two posts and a bar; the recipe sews left post, bar, right post
@@ -49,9 +54,9 @@ const font = (recipe: boolean): EmbroideryFont => {
   } as unknown as EmbroideryFont;
 };
 const nothing = { coords: new Float32Array(), flags: new Uint8Array(), objects: new Uint32Array(), threads: [], stats: {}, basting: null, links: [] } as unknown as PlanData;
-async function lay(recipe: boolean, content: string): Promise<StitchDocument> {
-  const spec = { group: "g", content, font: "emb:r", size: 10, letterSpacing: 0, lineSpacing: 1, align: "left", arc: 0, rotation: 0, anchor: [3, 7], style: "fill", borderWidth: 1, fillAngle: 45, thread: "t1", borderThread: "t1" } as unknown as TextSpec;
-  const places = new Map<number, LetterPlace>(), laid = await layoutText(spec, font(recipe), places);
+async function lay(recipe: boolean, content: string, own: EmbroideryFont = font(recipe), size = 10): Promise<StitchDocument> {
+  const spec = { group: "g", content, font: own.key, size, letterSpacing: 0, lineSpacing: 1, align: "left", arc: 0, rotation: 0, anchor: [3, 7], style: "fill", borderWidth: 1, fillAngle: 45, thread: "t1", borderThread: "t1" } as unknown as TextSpec;
+  const places = new Map<number, LetterPlace>(), laid = await layoutText(spec, own, places);
   const ids = new Map(laid.map((o, i) => [o.id, `x${i}`]));
   const renamed = new Map([...places].map(([n, at]) => [n, { ...at, ids: new Map([...at.ids].map(([id, g]) => [ids.get(id)!, g])) }]));
   // the recipes are kept whatever the engine measures (module q's own tests try the choice)
@@ -60,6 +65,23 @@ async function lay(recipe: boolean, content: string): Promise<StitchDocument> {
   forgetMeasures();
   return { ...emptyDoc(), threads: [{ id: "t1", name: "Nero", color: "#000000", brand: "", code: "" }], objects } as StitchDocument;
 }
+// recipes for three letters of AGS Garamond: the pieces by their place among the letter's objects
+const GARAMOND: Record<string, (Omit<RouteStep, "object"> & { object: number })[]> = {
+  a: [{object: 1, start: [9.132, -5.691], end: [10.871, -10.289], via: [[1.316, -1.049], [3.308, -0.902], [5.578, -2.204], [8.77, -5.195], [9.132, -5.691], [9.527, -6.734], [9.527, -6.734]]}, {object: 3, start: [13.42, -12.429], end: [12.633, -2.0], via: [[11.305, -11.436], [11.305, -11.436], [12.197, -9.864], [12.708, -11.055], [13.222, -12.132], [13.36, -12.458], [13.36, -12.458]]}, {object: 5, start: [14.311, -3.95], end: [12.634, -2.0], via: [[12.748, -3.008], [12.748, -3.008], [13.096, -2.405], [13.41, -2.712], [13.864, -3.242], [14.2, -3.758], [14.311, -3.95], [14.311, -3.95]]}],
+  c: [{object: 1, start: [10.186, -10.319], end: [5.82, -1.236], via: [[2.348, -2.079], [5.82, -1.236], [3.31, -1.27], [2.263, -2.55], [1.917, -4.205], [2.175, -5.93], [2.741, -7.588], [3.526, -9.156], [4.589, -10.543], [6.042, -11.48], [7.577, -11.461], [10.186, -10.319]]}, {object: 3, start: [5.82, -1.236], end: [8.599, -3.836]}],
+  o: [{object: 1, start: [6.525, -0.817], end: [6.526, -0.817], via: [[2.196, -0.831], [6.172, -0.61], [5.944, -1.296], [5.944, -1.296]]}],
+};
+/** The font with those recipes: its letters clean of their own runs. */
+const withRecipes = (f: EmbroideryFont): EmbroideryFont => ({
+  ...f,
+  glyph: async (name, ...rest) => {
+    const g = await f.glyph(name, ...rest), steps = GARAMOND[name];
+    if (!g?.objects || !steps) return g;
+    const pieces = steps.map((s) => s.object).sort((a, b) => a - b);
+    const objects = pieces.map((i) => { const { start: _s, end: _e, link: _l, minJump: _j, forceLock: _f, ...o } = g.objects![i]; return { ...o, trimAfter: false }; });
+    return { ...g, objects, colors: pieces.map((i) => g.colors[i]), route: steps.map((s) => ({ ...s, object: g.objects![s.object].id })) } as EmbroideryGlyph;
+  },
+});
 const eng = optimizerEngine();
 const go = (doc: StitchDocument) => stradaAAnswer(eng, { doc, params: { rounds: 60, tries: 100 } }) as unknown as { doc: StitchDocument; report: StradaAReport };
 const written = (d: StitchDocument) => d.objects.filter((o) => o.nova?.letterPiece).length;
@@ -120,6 +142,17 @@ const text = (x: unknown) => JSON.stringify(x, round);
       `lr.7 among other objects: it stays as drawn, the others are optimized (${text(among.report.verdict)}; ${among.doc.objects.map((o) => o.id).join(" ")})`);
     check(two.report.verdict.keep === "after" && nw(two) === "after" && text(of(two, "bad")) === text(bad) && of(two, "good").some((o) => o.visitOf) && !of(two, "good").some((o) => o.nova?.letterPiece),
       `lr.7 two letterings, one choice each (${text(two.report.verdict)})`);
+  }
+  {
+    const g = globalThis as unknown as { fetch: (url: string) => Promise<Response> };
+    g.fetch = async (url) => new Response(readFileSync(`public${url}`));
+    await wireAppEngine();
+    const f = (await loadFont("emb:ags_garamond_latin_grec")) as EmbroideryFont, d = await lay(true, "aco", withRecipes(f), f.size * 0.7);
+    const side = (x: StitchDocument) => netSide(measurePlan(x.objects, planWith(eng, x), { overMax: overMaxOf(d), sewThrough: machineOf(d).sewThrough }));
+    const from = (x: StitchDocument) => side(withoutLetterPieces(optimizeDesignAWith(eng, x).doc));
+    const clean = from(withoutRecipe(d)), drawn = from(d), a = stradaAAnswer(eng, { doc: d }) as unknown as { doc: StitchDocument; report: StradaAReport }, got = side(a.doc);
+    check(written(d) > 0 && neverWorse(clean, drawn).keep === "after", `lr.8 the route from the lettering drawn is better here (${text(drawn)}; from the clean letters ${text(clean)})`);
+    check(neverWorse(got, drawn).keep === "before" && a.report.verdict.keep === "after", `lr.8 and it is the one given, or a better one (${text(got)})`);
   }
   done("lettereRicetta");
 })();

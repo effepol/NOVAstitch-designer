@@ -80,13 +80,14 @@ export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; p
   const measured = (d: StitchDocument, plan: PlanData) => netSide(measurePlan(d.objects, plan, limits));
   const before = measured(data.doc, pb);
   let routeMs = 0;
-  /** The route on the design, with these letterings held as they are, and the design it started from. */
-  const solve = (held: ReadonlySet<string>, params: StradaAParams) => {
+  /** The route on the design, with these letterings held as they are, and the design it started from. `written`: from the
+   *  letterings as their recipe wrote them, not from the font's letters. */
+  const solve = (held: ReadonlySet<string>, params: StradaAParams, written = false) => {
     // rev 2251 (strada R): the groups made by the «fratello minore» go in as their columns, made again from the recipe;
     // the net still compares with the design as it is, the check of the sewing with those columns (per group, not by id)
     // Rev 2523 (board B104, with module q): letters sewn by their font's recipe go in as the font alone sews them.
     // No recipe: the same doc, nothing changes
-    const given = heldAs(data.doc, held), letters = withoutRecipe(given), clean = letters !== given;
+    const given = heldAs(data.doc, held), letters = written ? given : withoutRecipe(given), clean = letters !== given;
     const drawn = fromRecipe(letters);
     // the user's order rules (nova.order, rev 1904; board B81): two against each other, strada A does not start; an order
     // drawn against a rule is put right first
@@ -132,12 +133,17 @@ export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; p
   }
   if (better(all.routed, all.reds)) best = routeOf(all);
   if (clean) {
+    const quiet = { ...data.params, onProgress: undefined };
+    // rev 2565 (board B122): and the route from the lettering in front of the user, all its pieces free
+    const drawn = solve(new Set(), quiet, true);
+    const written = better(drawn.routed, drawn.reds);
+    if (written) best = routeOf(drawn);
     const held = new Set<string>();
     for (const g of new Set(data.doc.objects.flatMap((o) => (o.nova?.letterPiece && o.text?.group ? [o.text.group] : [])))) {
       const more = new Set([...held, g]);
       // nothing left to the route: the design as drawn, already there
       if (data.doc.objects.every((o) => o.visible === false || more.has(o.text?.group ?? ""))) continue;
-      const one = solve(more, { ...data.params, onProgress: undefined });
+      const one = solve(more, quiet, written);
       if (!better(one.routed, one.reds)) continue;
       best = routeOf(one);
       held.add(g);
