@@ -33,6 +33,8 @@ export function memStore(): FontStore & { files: Map<string, Uint8Array>; dirs: 
       for (let i = 1; i <= parts.length; i++) dirs.add(parts.slice(0, i).join("/"));
     },
     async write(file: string, data: Uint8Array) {
+      // as the app's file system on Linux and Mac
+      if (file.split("/").some((x) => x.startsWith("."))) throw new Error(`forbidden path: ${file}`);
       s.writes++;
       files.set(file, data.slice());
     },

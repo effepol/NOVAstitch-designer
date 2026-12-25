@@ -5,7 +5,7 @@
 //   q.112 a dot that stands apart: a jump before it
 //   q.113 letters that join (a script): the sides on a join are seen, a capital that joins nothing before it is not one;
 //         a recipe starts and ends there. Letters that stand apart: no side
-//   q.114 among routes without defects, the one from which the machine goes on without cutting
+//   q.114 a cut between two letters weighs more than some thread: the ends with one cut less, though longer in all
 
 import { check, done } from "../../core/testkit";
 import { readFileSync } from "node:fs";
@@ -13,7 +13,7 @@ import path from "node:path";
 import { loadFont, type EmbroideryFont } from "../../../lib/fonts";
 import { mapGeometry } from "../../../lib/textLayout";
 import { emptyDoc } from "../../../store";
-import type { DesignObject, StitchDocument, Vec2 } from "../../../types";
+import type { DesignObject, StitchDocument } from "../../../types";
 import { groupMeasure } from "../../optimizer/gruppo";
 import { optimizerEngine } from "../../optimizer/optimizerEngine";
 import { run, satin, wireAppEngine } from "../fontkit";
@@ -31,7 +31,6 @@ const same = (what: string, got: unknown, want: unknown) => {
   const [a, b] = [JSON.stringify(got), JSON.stringify(want)];
   check(a === b, a === b ? what : `${what}: ${a?.slice(0, 300)} instead of ${b?.slice(0, 300)}`);
 };
-const dist = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 (async () => {
   await wireAppEngine();
@@ -69,6 +68,7 @@ const dist = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   same("q.111 a run cut from the next by a jump", stepsOf([stem, link("r", [[0, -1], [1, -1]], { link: "jump" }), link("q", [[1, -1], [2, -1]]), foot], [stem, foot]), null);
   same("q.111 a piece missing", stepsOf([stem], [stem, foot]), null);
   same("q.111 a piece sewn twice", stepsOf([stem, foot, { ...stem, visitOf: "stem" } as DesignObject], [stem, foot]), null);
+  same("q.111 a piece that is another's second visit, a part of a piece", [stepsOf([stem, { ...foot, visitOf: "stem" } as DesignObject], [stem, foot]), stepsOf([stem, { ...foot, span: { from: 0, to: 0.5 } } as unknown as DesignObject], [stem, foot])], [null, null]);
 
   // q.112
   const dot = satin("dot", 0, -14, 0, -16, 2);
@@ -87,18 +87,26 @@ const dist = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   same("q.113 the sides on a join", [J.get("a"), J.get("M")], [{ start: true, end: true }, { start: false, end: true }]);
   const apart = script.map((l) => ({ ...l, advance: 9 }));
   same("q.113 letters that stand apart", [...joinedSides(apart).values()].some((s) => s.start || s.end), false);
-  // free to choose, it would start at the top; told that it is joined, it stays where the font has it
-  const one = (joined?: boolean) => letterRecipes(script.map((l) => ({ ...l, objects: l.objects.filter((o) => o.stitch.type === "satin"), drawn: l.drawn!.filter((o) => o.stitch.type === "satin") })), eng, { tries: 6, ...(joined === undefined ? {} : { joined }) }).get("a")?.steps;
-  const ends = one(true);
-  if (ends) same("q.113 its recipe starts and ends on the join", [dist(ends[0].via?.[0] ?? ends[0].start, [1, 0]) < 0.6, dist(ends[ends.length - 1].end, [5, 0]) < 0.6], [true, true]);
-  else check(false, "q.113 a recipe for a joined letter");
+  // a digit that meets itself and not the other one: seen on the letters, as when told; told that they stand apart, its
+  // recipe ends where the other digit starts
+  const [bar, post, other] = [satin("bar", 0, 0, 8, 0, 2), satin("post", 1, -4, 1, 0, 2), satin("other", 7, 0, 10, 0, 2)];
+  const digits: FontLetter[] = [{ name: "1", advance: 1, objects: [bar, post], drawn: [bar, post] }, { name: "2", advance: 10, objects: [other], drawn: [other] }];
+  const ends = (letters: FontLetter[], joined?: boolean) => {
+    const steps = letterRecipes(letters, eng, { tries: 6, ...(joined === undefined ? {} : { joined }) }).get("1")?.steps;
+    return steps ? [steps[0].via?.[0] ?? steps[0].start, steps[steps.length - 1].end].map((p) => p.map(Math.round)) : null;
+  };
+  const onJoin = [[0, 0], [1, 0]];
+  same("q.113 its recipe starts and ends on the join", [ends(digits, true), ends(digits), ends(digits, false)], [onJoin, onJoin, [[1, 0], [8, 0]]]);
 
-  // q.114: two posts joined at the top and at the foot, the next letter starting at its foot 2 mm away: ending at the foot
-  // the machine goes on, ending at the top it cuts
-  const post = (name: string): FontLetter => ({ name, advance: 4, objects: [satin("p", 1, -14, 1, 0, 2)] });
-  const posts = letterRecipes([post("n"), post("o")], eng, { tries: 6 });
-  const way = [...posts.values()].map((r) => [r.steps[0].start[1], r.steps[0].end[1]]);
-  same("q.114 one up, one down: no cut between them", way.length === 2 && dist([1, way[0][1]], [5, way[1][0]]) <= 5 && dist([1, way[1][1]], [5, way[0][0]]) <= 5, true);
+  // q.114: sewn upwards, both ways to the other digit are short, 4 and 7.5 mm, and both are cut; downwards one is 2.5 mm, sewn
+  // on, and the other 10.8: longer in all, one cut less (the digit beside itself is far away, and says nothing)
+  const up = satin("up", 0, 0, 0, -10, 2);
+  const slope = satin("slope", -100, -2.5, 6, 0, 2);
+  const cuts: FontLetter[] = [
+    { name: "1", advance: 100, objects: [up] },
+    { name: "2", advance: 10, objects: [slope], start: { object: "slope", t: 0 }, end: { object: "slope", t: 1 } },
+  ];
+  same("q.114 longer, with one cut less", ends(cuts, false), [[0, -10], [0, 0]]);
 
   done("the font's own way as a recipe, and the letters of a script");
 })();

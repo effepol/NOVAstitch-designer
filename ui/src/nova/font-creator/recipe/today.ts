@@ -52,9 +52,10 @@ export function stepsOf(sewn: readonly DesignObject[], pieces: readonly DesignOb
   return steps.length === pieces.length ? steps : null;
 }
 
-/** As good as today: nothing more of what a sewn word is judged by. */
+/** As good as today: nothing more of what a sewn word is judged by. Not looked at: the travel with the thread cut
+ *  (cutTravel), that leaves no thread and follows from the trims, never more here. */
 const asGood = (n: GroupMeasure, t: GroupMeasure) =>
-  n.trims <= t.trims && n.jumps <= t.jumps && n.sight <= t.sight + ZERO_TOL && n.piecesLen <= t.piecesLen + ZERO_TOL && (n.fillPiecesLen ?? 0) <= (t.fillPiecesLen ?? 0) + ZERO_TOL;
+  n.trims <= t.trims && n.jumps <= t.jumps && n.sight <= t.sight + ZERO_TOL && n.piecesLen <= t.piecesLen + ZERO_TOL && (n.fillPiecesLen ?? 0) <= (t.fillPiecesLen ?? 0) + ZERO_TOL && (n.sparse ?? 0) <= (t.sparse ?? 0) + ZERO_TOL;
 
 /** The recipe that sews the letter as the font does today; null: it can't be written, the letter keeps its runs. */
 export function todaysRecipe(letter: FontLetter, eng: StradaAEngine, sizes: readonly number[]): RouteStep[] | null {
