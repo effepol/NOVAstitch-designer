@@ -6,6 +6,7 @@
 //   q.154 a font that does not load: the design stays, whoever waits knows which lettering
 //   q.155 moved meanwhile: the move stays, and the edit too
 //   q.156 fast or slow, the same design · q.157 Undo, Redo and a command in the middle · q.158 the autosave
+//   q.160 one that never ends blocks nothing: a new edit, Undo
 //   q.159 what the canvas draws: no stitch of it, its shapes, the others as they are
 // Uso: npm run test:match -- core/writing.test
 
@@ -18,6 +19,7 @@ import { currentDrafts, draftOf, WRITE_PAUSE, WRITING_KEY } from "./writing";
 import { docWithShapes, planWithoutDrafts } from "./writingView";
 import { finishOrRefuse, runCommandAsync } from "./commands";
 import { installTextCommands } from "./textCommands";
+import { finishFirst, mustWait, stuck, unfinished } from "./pendingWork";
 import { registerTextPass } from "./textPasses";
 import { wireAppEngine } from "../font-creator/fontkit";
 import type { PlanData } from "../../types";
@@ -171,6 +173,22 @@ const S = () => useStore.getState();
   hold = new Promise(() => {});
   void updateText(g3, { content: "Sofia" });
   same("q.154 no answer in time", await finishWriting(300), { ok: false, failed: "Sofia" });
+  // it never ends, and the person was told: nothing is blocked by it
+  same("q.160 told once: only what needs the design as written still stops, at once", [stuck(), mustWait(), unfinished(), await finishFirst()], [true, false, true, false]);
+  // another edit takes on what was written, and ends
+  hold = null;
+  void updateText(g3, { size: 15 });
+  same("q.160 …a new edit is waited for again, with the text in it", [mustWait(), await finishWriting(), textSpec(g3)?.content, textSpec(g3)?.size], [true, { ok: true }, "Sofia", 15]);
+  hold = new Promise(() => {});
+  const was = S().doc;
+  const steps = S().past.length;
+  S().checkpoint();
+  void updateText(g3, { content: "Elena" }, true);
+  await finishWriting(100);
+  S().undo();
+  same("q.160 …Undo takes it away, with its step", [unfinished(), textSpec(g3)?.content, S().doc.objects === was.objects, S().past.length, currentDrafts().filter((d) => !d.settled).length], [false, "Sofia", true, steps, 0]);
+  void updateText(g3, { content: "Elena" }, true);
+  await finishWriting(100);
   const refused = finishOrRefuse().then(() => "done", (e: { code?: string }) => e.code);
   dropWriting();
   same("q.154 a command says it", await refused, "not_ready");

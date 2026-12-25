@@ -34,7 +34,7 @@ import type {
   Tool,
   ViewMode,
 } from "./types";
-import { finishFirst, unfinished } from "./nova/core/pendingWork"; // NOVAstitch (module q, data, Architect, B69)
+import { finishFirst, giveUp, stuck, unfinished } from "./nova/core/pendingWork"; // NOVAstitch (module q, data, Architect, B69)
 import { writeWriting, WRITING_KEY } from "./nova/core/writing";
 import { derivedName } from "./lib/objectName"; // NOVAstitch (module m, B14): a name made from an object with no name stays none (rev 2385)
 
@@ -444,7 +444,12 @@ export const useStore = create<State>((set, get) => ({
   },
   undo: () => {
     // NOVAstitch (module q, data, Architect, B69): a lettering being edited is finished first, then undone: Redo brings it back
-    if (unfinished()) return void finishFirst().then((ok) => ok && get().undo());
+    if (stuck()) {
+      // it can't be finished: Undo takes the edit away, with the step it had opened
+      giveUp();
+      const last = get().past.at(-1);
+      if (last?.objects !== get().doc.objects) return;
+    } else if (unfinished()) return void finishFirst().then((ok) => (ok || stuck()) && get().undo());
     const s = get();
     const prev = s.past[s.past.length - 1];
     if (!prev) return;

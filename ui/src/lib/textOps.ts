@@ -193,6 +193,8 @@ const busy = new Set<string>();
 const pauses = new Map<string, ReturnType<typeof setTimeout>>();
 /** One more each time the edits are given up: what is still being generated then is thrown away. */
 let epoch = 0;
+/** Waited for in vain (finishWriting); false again with a new edit, or when it ends after all. */
+let hung = false;
 /** What is being generated, by lettering. */
 const running = new Map<string, Promise<boolean>>();
 
@@ -217,6 +219,12 @@ function queueEdit(group: string, patch: Partial<TextSpec>, live: boolean, also?
     lockedToast();
     return Promise.resolve(false);
   }
+  // NOVAstitch (module q, B71): the one being generated never ends: given up, this edit takes on what it had
+  if (hung && busy.has(group)) {
+    patch = { ...draftOf(group)?.spec, ...(patch.font && !patch.palette ? { palette: undefined } : {}), ...patch };
+    dropWriting();
+  }
+  hung = false;
   return new Promise((resolve) => {
     const w = waiting.get(group);
     if (w) {
@@ -253,6 +261,8 @@ function start(group: string) {
  * text); the edit then stays, waiting.
  */
 export async function finishWriting(limit = WRITE_LIMIT): Promise<{ ok: true } | { ok: false; failed: string }> {
+  // told already: not waited for once more
+  if (hung) limit = 0;
   for (const end = Date.now() + limit; waiting.size || busy.size; ) {
     const groups = [...new Set([...waiting.keys(), ...busy])];
     const text = draftOf(groups[0])?.spec.content ?? textSpec(groups[0])?.content ?? "";
@@ -268,6 +278,7 @@ export async function finishWriting(limit = WRITE_LIMIT): Promise<{ ok: true } |
     const late = new Promise<null>((resolve) => (timer = setTimeout(() => resolve(null), Math.max(0, end - Date.now()))));
     const got = await Promise.race([all, late]);
     clearTimeout(timer);
+    if (!got) hung = true;
     if (!got || got.includes(false)) return { ok: false, failed: text };
   }
   return { ok: true };
@@ -304,6 +315,7 @@ async function drain(group: string) {
     }
   } finally {
     if (started === epoch) {
+      hung = false;
       running.delete(group);
       busy.delete(group);
     }
@@ -534,7 +546,7 @@ export function endWriting(group: string): void {
   else if (!busy.has(group) && draftOf(group)?.settled === false) dropDraft(group);
 }
 
-setFinisher({ unfinished: () => waiting.size > 0 || busy.size > 0, finish: () => finishWriting() });
+setFinisher({ unfinished: () => waiting.size > 0 || busy.size > 0, finish: () => finishWriting(), stuck: () => hung, giveUp: () => dropWriting() });
 
 // NOVAstitch (module q, B69): the shapes leave when the engine has given the plan of the design with the lettering in it;
 // a lettering no longer selected is finished at once
@@ -575,6 +587,7 @@ export function dropWriting(): void {
     for (const f of e.done) f(false);
   }
   epoch++;
+  hung = false;
   busy.clear();
   running.clear();
   for (const d of currentDrafts()) dropDraft(d.group);

@@ -34,6 +34,11 @@ page.setDefaultTimeout(30000);
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("dialog", (d) => d.accept());
+// the longest wait, shorter here: 6 s instead of 30
+await page.route("**/src/nova/core/writing.ts*", async (route) => {
+  const r = await route.fetch();
+  await route.fulfill({ response: r, body: (await r.text()).replace("WRITE_LIMIT = 3e4", "WRITE_LIMIT = 6e3").replace("WRITE_LIMIT = 30000", "WRITE_LIMIT = 6000") });
+});
 const field = page.locator(".text-editor textarea");
 const state = () => page.evaluate(() => window.__look());
 const settled = () => page.waitForFunction(() => { const x = window.__look(); return !x.drafts && !x.planning && x.own; });
@@ -316,6 +321,45 @@ try {
 
     const bad = [...bad1, ...(await page.evaluate(() => ((window.__watch = false), window.__bad)))];
     check(!bad.length, `nessun fotogramma con i punti vecchi di una scritta nuova (${bad.length}: ${JSON.stringify(bad.slice(0, 2))})`);
+
+    // one that can't be finished: told once, then New, the font and Undo are the way out (review of module 0)
+    await page.evaluate(async () => {
+      const ops = await import("/src/lib/textOps.ts");
+      const { registerTextPass } = await import("/src/nova/core/textPasses.ts");
+      window.__free = registerTextPass({ id: "q.hung", module: "q", pass: (spec, objects) => (spec.content.startsWith("Mai") ? new Promise(() => {}) : objects) });
+      document.activeElement?.blur();
+      window.__was = window.__store.getState().doc.objects.length;
+      ops.selectGroup(window.__group);
+      window.__store.getState().checkpoint();
+      void ops.updateText(window.__group, { content: "Mai" }, true);
+    });
+    const newDesign = async () => {
+      await page.locator(".menu-btn", { hasText: "File" }).click();
+      await page.locator('.menu-item', { hasText: "Nuovo disegno" }).click({ timeout: 3000 });
+    };
+    // held, told, and not done
+    await page.keyboard.press("Control+d");
+    await page.waitForFunction(() => document.body.innerText.includes("non è pronta"), undefined, { timeout: 8000 });
+    await page.keyboard.press("Control+z");
+    const un = await state();
+    check(un.drafts === 0 && un.text !== "Mai", `non si finisce: avviso, poi Annulla toglie la modifica (${un.text})`);
+    await page.evaluate(async () => {
+      const ops = await import("/src/lib/textOps.ts");
+      ops.selectGroup(window.__group);
+      window.__store.getState().checkpoint();
+      void ops.updateText(window.__group, { content: "Mai" }, true);
+      await ops.finishWriting();
+    });
+    await newDesign();
+    await page.waitForFunction(() => !window.__store.getState().doc.objects.length, undefined, { timeout: 4000 }).catch(() => {});
+    const nw = await state();
+    check(nw.objects === 0 && nw.drafts === 0, `non si finisce: «Nuovo» parte lo stesso (${nw.objects} oggetti)`);
+    await page.evaluate(async () => {
+      window.__free();
+      const ops = await import("/src/lib/textOps.ts");
+      window.__group = await ops.createTextAt([50, 50], "Ciao", { size: 12 });
+    });
+    await settled();
 
     // closed in the middle: the edit is in the autosave, and finished at the next start
     await page.evaluate(async () => {
