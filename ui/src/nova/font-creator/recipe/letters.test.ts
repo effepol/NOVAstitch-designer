@@ -120,6 +120,12 @@ const near = (what: string, d: number | string) => check(typeof d === "number" &
     const to = (objs: DesignObject[]) => objs.map((o) => transformObject(o, m));
     near(`q.91 ${what} in the design`, apart(withoutRecipe(docOf(to(one))).objects, to(plain)));
   }
+  // a letter hidden after the layout
+  for (const letter of [1, 2]) {
+    const hide = (objs: DesignObject[]) => objs.map((o) => (o.text?.letter === letter ? { ...o, visible: false } : o));
+    const p = { nova: { link: "trim" } };
+    near(`q.91 letter ${letter} hidden`, apart(withoutRecipe(docOf(hide(await lay(font(L), p)))).objects, hide(await lay(font(without(L)), p))));
+  }
   const saved = JSON.parse(JSON.stringify(one)) as DesignObject[];
   near("q.91 saved and opened again", apart(withoutRecipe(docOf(saved)).objects, plain));
 
@@ -158,17 +164,17 @@ const near = (what: string, d: number | string) => check(typeof d === "number" &
     d: { objects: [satin("d", 0.8, -2, 0.8, 0, 1.6)], route: [{ object: "d", start: [0.8, 0], end: [0.8, -2] }] },
   };
   const wide = { adv: { a: 1.2, b: 1.2, c: 1.2, d: 1.2 } };
-  const m = (trims: number, jumps: number, sight: number, over: number) => ({ trims, jumps, sight, over });
+  const m = (trims: number, jumps: number, sight: number, piecesLen: number, pieces = 1, fillPieces = 0, fillPiecesLen = 0) => ({ trims, jumps, sight, pieces, piecesLen, fillPieces, fillPiecesLen });
   const was = m(3, 1, 10, 2);
   for (const [what, now, yes] of [
-    ["the same", was, true], ["a trim more, all else better", m(4, 0, 0, 0), false], ["a jump more", m(2, 2, 10, 2), false], ["over the sewing more", m(2, 1, 10, 2.1), false],
+    ["the same", was, true], ["a trim more, all else better", m(4, 0, 0, 0), false], ["a jump more", m(2, 2, 10, 2), false], ["over the sewing more", m(2, 1, 10, 2.1), false], ["two pieces over the sewing for one, shorter in all", m(2, 1, 10, 1.9, 2), false], ["shorter over the sewing, a piece over another colour", m(2, 1, 10, 0, 0, 1, 1.5), false],
     ["0.1 mm more in sight and no trim less", m(3, 1, 10.1, 2), false], ["3 mm more for a trim less", m(2, 1, 13, 2), true], ["3.1 mm more for a trim less", m(2, 1, 13.1, 2), false], ["3.1 mm more for two trims less", m(1, 1, 13.1, 2), false],
   ] as const) same(`q.94 ${what}`, allowed(now, was), yes);
   // the words judged here on their own plan, not by the pass's numbers
   const judge = (objs: DesignObject[]) => {
     const p = planWith(engine, { ...useStore.getState().doc, objects: objs });
     const n = netSide(measurePlan(objs, p, { overMax: 1, sewThrough: 3 }));
-    return m(n.trims, n.jumps, n.sight, n.piecesLen);
+    return m(n.trims, n.jumps, n.sight, n.piecesLen, n.pieces, n.fillPieces, n.fillPiecesLen);
   };
   const words = [..."abcd"].flatMap((x) => [..."abcd"].flatMap((y) => [..."abcd"].flatMap((z) => [..."abcd"].map((w) => x + y + z + w))));
   const worse: string[] = [];
