@@ -135,8 +135,6 @@
   "m.split.edit.changed": "Il gruppo è cambiato mentre lo rifacevo: non ho applicato niente. Le sue linee sono tornate com'erano.",
   "m.split.edit.failed": "La modifica delle linee non è riuscita: {reason}. Il gruppo e le sue linee sono com'erano.",
   "m.split.edit.notInFile": "Le linee nuove di «{name}» non sono ancora applicate: nel file il gruppo è com'era.",
-  "m.split.change.working": "Rifaccio il gruppo…",
-  "m.split.change.stillWorking": "Sto ancora rifacendo questo gruppo: aspetta che finisca.",
   "m.split.change.changed": "Il gruppo è cambiato mentre lo rifacevo: non ho applicato niente.",
   "m.split.change.failed": "Il cambio del gruppo non è riuscito: {reason}. Il gruppo è com'era.",
   "m.split.change.notInFile": "Il cambio di «{name}» non è ancora applicato: nel file il gruppo è com'era.",

@@ -69,9 +69,9 @@ export function setSplitTransport(tr: SplitTransport): () => void {
 const running = new Map<string, { shape: DesignObject; before: StitchDocument; params: SplitParams; edit: boolean }>();
 /** Whether the shape is being split. */
 export const splitBusy = (id: string | null | undefined): boolean => !!id && running.has(id);
-/** The shapes being split, as they were at Enter, with their lines (the tool draws them frozen). */
 /** B83: a group's change asked while it is being made again: started when the work is over (the last one asked). */
 const waitingChange = new Map<string, () => void>();
+/** The shapes being split, as they were at Enter, with their lines (the tool draws them frozen). */
 export const busySplits = (): { shape: DesignObject; params: SplitParams; edit: boolean }[] => [...running.values()];
 
 /** A field the plan sets may have changed meanwhile only to the value the plan gives it (e.g. a split before this one
