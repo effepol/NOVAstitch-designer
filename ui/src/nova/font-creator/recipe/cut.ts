@@ -3,7 +3,7 @@
 // may also mean a dot that stands apart, or a fill. Not said when the font already sews the letter without defects.
 
 import type { DesignObject, StitchDocument } from "../../../types";
-import { emptyDoc } from "../../../store";
+import { emptyDoc } from "./emptyDoc";
 import { groupMeasure, groupRoute, zeroAlong } from "../../optimizer/gruppo";
 import type { StradaAEngine } from "../../optimizer/stradaAEngine";
 import { recipeFits } from "./recipes";

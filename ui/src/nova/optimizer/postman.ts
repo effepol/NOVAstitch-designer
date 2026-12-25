@@ -17,7 +17,7 @@
 //   engine can plan it today and module b's measure can compare the model with a real plan.
 
 import type { DesignObject, StitchDocument, SubPath, Vec2 } from "../../types";
-import { defaultStitch } from "../../lib/geometry";
+import { defaultStitch, railsBesideAShortRung } from "../../lib/geometry";
 import { FLAT, flattenSubPath } from "./outline";
 import { append, maxOf, minOf } from "./lists";
 // r's texts as `text` (here `t` is a local name in places, which would hide the import)
@@ -93,6 +93,8 @@ function railPick(P: Vec2[][]): Vec2[][] {
   const c = P.map(
     (a, i) => P.filter((b, k) => k !== i && crosses(a, b)).length,
   );
+  const beside = railsBesideAShortRung(P, c); // as the engine (module 0, B136)
+  if (beside) return beside.map((i) => P[i]);
   const L = P.map(plen);
   const ok = P.map((_, i) => i).filter(
     (i) => L[i] > (0.1 * 25.4) / 96 && (n === 3 ? c[i] === 1 : c[i] > 2),

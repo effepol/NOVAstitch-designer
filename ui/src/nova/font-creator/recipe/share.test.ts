@@ -24,7 +24,8 @@ import { emptyGlyph, newFont, type FontProject } from "../model";
 import { exportZip, session, setFontStore, setRecipeRunner, startFont } from "../session";
 import { loadUserFont } from "../source";
 import { recipeRunner } from "./client";
-import { fontRecipes, keptFrom, lettersToPrepare, prepareLetter, recipeInput, type Kept } from "./fontRecipes";
+import { fontRecipes, keptFrom, lettersToPrepare, prepareLetter, type Kept } from "./fontRecipes";
+import { recipeInput } from "./input";
 import type { Answer, Ask } from "./recipe.worker";
 
 const same = (what: string, got: unknown, want: unknown) => {
