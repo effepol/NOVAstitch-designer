@@ -3,19 +3,15 @@
 // that joins two pieces it can't be kept: the clean letter has no runs. That is said (recipeIssues), never passed over.
 
 import type { DesignObject, Vec2 } from "../../../types";
-import { refOf } from "../lettering";
+import { refOf, withoutTravel } from "../lettering";
 import { LETTER_SIDES, type GlyphEntry, type LetterSide } from "../model";
 import { endsOf } from "../rtl";
 import type { FontPoint } from "./types";
 
 const sewnOf = (objects: readonly DesignObject[]) => objects.filter((o) => o.visible !== false && endsOf(o));
 
-/** The letter's pieces, without the runs that join them; a letter of runs only is all pieces. */
-export function piecesOf(objects: readonly DesignObject[]): DesignObject[] {
-  const sewn = sewnOf(objects);
-  const pieces = sewn.filter((o) => o.stitch.type !== "running");
-  return pieces.length ? pieces : sewn;
-}
+/** The letter's pieces, without the font's runs under its columns; a line of the letter's own is a piece. */
+export const piecesOf = (objects: readonly DesignObject[]): DesignObject[] => withoutTravel(sewnOf(objects));
 
 /** The point set on the letter at that side, by hand or not; null: none. */
 export function pointSet(objects: readonly DesignObject[], side: LetterSide): { object: DesignObject; at: Vec2 } | null {
@@ -46,11 +42,26 @@ export function handEnds(g: Pick<GlyphEntry, "objects" | "free">): HandEnds {
   return out;
 }
 
-/** The sides still the program's to choose after the letter changed: a point moved there since is the digitizer's. */
+const numbers = (o: DesignObject) => o.paths.flatMap((sp) => sp.nodes.flatMap((n) => [...n.p, ...(n.i ?? []), ...(n.o ?? [])]));
+const close = (a: readonly number[], b: readonly number[]) => a.length === b.length && a.every((x, i) => Math.abs(x - b[i]) < 1e-6);
+/** How far along its piece a point may slip when the piece is reshaped (a part of its length). */
+const SLIP = 0.05;
+
+/**
+ * The sides still the program's to choose after the letter changed. A point moved on its piece is the digitizer's; one
+ * that went along with its piece (moved, scaled, turned, reshaped) or that was there already is not.
+ */
 export function freeAfter(g: Pick<GlyphEntry, "objects" | "free">, objects: readonly DesignObject[]): LetterSide[] | undefined {
   const same = (side: LetterSide) => {
     const [a, b] = [pointSet(g.objects, side), pointSet(objects, side)];
-    return !b || (!!a && Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1]) < 1e-6);
+    if (!b || (a && close(a.at, b.at))) return true;
+    const old = g.objects.find((o) => o.id === b.object.id);
+    const was = old?.[side];
+    if (!old || !was) return false;
+    if (close(was, b.at)) return true;
+    if (close(numbers(old), numbers(b.object))) return false;
+    const [from, to] = [refOf([old], was), refOf([b.object], b.at)];
+    return !!from && !!to && Math.abs(from.t - to.t) < SLIP;
   };
   const free = g.free?.filter(same);
   return free?.length ? free : undefined;

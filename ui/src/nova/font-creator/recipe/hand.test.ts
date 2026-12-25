@@ -2,12 +2,14 @@
 //   q.80 a point set on the first or last piece is by hand; no point: none; the program's to choose when the letter says so
 //   q.81 on a run between two pieces: not kept, and said, with the object; a letter of runs only keeps it
 //   q.82 the choice is saved and read; a font without it is written as before, byte for byte
-//   q.83 in an open cell: a point moved by hand is the digitizer's again; any other change leaves the choice
+//   q.83 in an open cell: a point moved by hand is the digitizer's again; any other change (the letter moved, scaled,
+//        turned) leaves the choice
 //   q.84 the column to cut: said for a letter that needs it, not for a clean one, nor for a dot standing apart
 
 import { emit } from "../../core/events";
 import { check, done } from "../../core/testkit";
 import { useStore } from "../../../store";
+import { transformObject, type Mat } from "../../../lib/geometry";
 import type { DesignObject, Vec2 } from "../../../types";
 import { optimizerEngine } from "../../optimizer/optimizerEngine";
 import { recipeIssues } from "../checks";
@@ -52,6 +54,9 @@ const font = (objects: DesignObject[], more: object = {}): FontProject => {
   check(/«L»/.test(said[0]?.text ?? "") && !/k\.check/.test(said[0]?.text ?? "k.check"), `q.81 in words: ${said[0]?.text}`);
   same("q.81 the end too", recipeIssues(font([up, foot, at(link, "end", [0, 0])]), "L").map((i) => i.kind), ["handEnd"]);
   same("q.81 the program's to choose: nothing to say", recipeIssues(font(onRun, { free: ["start"] }), "L"), []);
+  // a line of the letter's own, outside its columns (a serif in running stitch)
+  const serif = at(run("serif", [[-4, -10], [-1.5, -10]]), "start", [-4, -10]);
+  same("q.81 a line of the letter is a piece", [handEnds({ objects: [serif, up, foot] }), recipeIssues(font([serif, up, foot]), "L")], [{ lost: [], start: { object: "serif", t: 0 } }, []]);
   same("q.81 a letter of runs only", handEnds({ objects: [at(link, "start", [0, -10])] }).start?.object, "link");
 
   // q.82
@@ -74,7 +79,16 @@ const font = (objects: DesignObject[], more: object = {}): FontProject => {
   };
   edit("foot", (o) => ({ ...o, name: "Foot" }));
   same("q.83 another change leaves the choice", session().font.glyphs.L.free, ["start", "end"]);
-  edit("up", (o) => ({ ...o, start: [o.start![0], o.start![1] - 3] }));
+  const all = (what: string, m: Mat) => {
+    useStore.getState().commit((d) => ({ ...d, objects: d.objects.map((o) => transformObject(o, m)) }));
+    emit("doc.changed", { commandId: null });
+    same(`q.83 the letter ${what}: the choice stays`, session().font.glyphs.L.free, ["start", "end"]);
+  };
+  all("moved", [1, 0, 0, 1, 1, 0]);
+  all("scaled", [1.1, 0, 0, 1.1, 0, 0]);
+  all("turned", [Math.cos(0.3), Math.sin(0.3), -Math.sin(0.3), Math.cos(0.3), 0, 0]);
+  all("made wider", [1.3, 0, 0, 1, 0, 0]);
+  edit("up", (o) => ({ ...o, start: [o.start![0], o.start![1] - 0.2] }));
   same("q.83 the start moved by hand is the digitizer's", session().font.glyphs.L.free, ["end"]);
   closeCell();
   setFreeEnds(["end"], false, ["L"]);
