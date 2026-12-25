@@ -575,8 +575,15 @@ export function paintInteractive(c: Ctx, o: { selected: DesignObject[]; overlay:
     ctx.font = "600 12px Inter, system-ui, sans-serif";
     const vw = ctx.canvas.width / c.dpr;
     const vh = ctx.canvas.height / c.dpr;
-    // NOVAstitch (module m for module 0, B83): on more lines when longer than the canvas (nova/core/canvasHint.ts)
-    const at = hintLayout(vw, vh, text, (s) => ctx.measureText(s).width, [c.ox + p[0] * scale, c.oy + p[1] * scale]);
+    // NOVAstitch (module m for module 0, B83): on more lines when longer than the canvas (nova/core/canvasHint.ts), in
+    // the part of the canvas the window shows, right of the vertical ruler (22 px: render.ts RULER, not imported, render.ts
+    // imports this file); below about 1310 px the window cuts the canvas on the right
+    const r = typeof window !== "undefined" && ctx.canvas.getBoundingClientRect ? ctx.canvas.getBoundingClientRect() : null;
+    const from = (r && r.width ? Math.max(0, -r.left) : 0) + 22;
+    const shown = Math.max(40, (r && r.width ? Math.min(vw, window.innerWidth - r.left) : vw) - from);
+    const at = hintLayout(shown, vh, text, (s) => ctx.measureText(s).width, [c.ox + p[0] * scale - from, c.oy + p[1] * scale]);
+    at.box.x += from;
+    for (const l of at.lines) l.x += from;
     ctx.fillStyle = c.dark ? "rgba(20,20,20,.92)" : "rgba(30,30,30,.88)";
     ctx.beginPath();
     ctx.roundRect(at.box.x, at.box.y, at.box.w, at.box.h, 6);
