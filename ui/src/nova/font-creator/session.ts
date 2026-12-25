@@ -21,7 +21,8 @@ import { glyphIssues, type FontIssue } from "./checks";
 import { accentOf, applyToAll, composeAccent, groupsChanged, makeRtl, trimPieces, type ApplyGroup } from "./tools";
 import { cellHoop, fromCell, toCell } from "./cell";
 import { designOf } from "./glyphs";
-import { emptyGlyph, glyphOf, newFont, type FontProject, type GlyphStatus } from "./model";
+import { emptyGlyph, glyphOf, newFont, type FontProject, type GlyphStatus, LETTER_SIDES, type LetterSide } from "./model";
+import { freeAfter } from "./recipe/hand";
 import { isTappa, type Tappa } from "./steps";
 import type { Prefs } from "../core/prefs";
 import { assignUnassigned, importEmbroideryFiles, importOutlineFont, importSvgFiles, notTheAuthor, readOutlineFont, type ImportResult, type OutlineFont } from "./outlines";
@@ -236,7 +237,29 @@ function writeBack(): void {
   const status: GlyphStatus = objects.length ? (g.status === "todo" ? "doing" : g.status) : g.status === "done" ? "done" : "todo";
   // a setting changed by hand on this glyph: «Applica a tutte» leaves it (k.32)
   const edited = [...new Set([...g.edited, ...groupsChanged(g.objects, objects)])];
-  set({ font: { ...f, threads, glyphs: { ...f.glyphs, [ch]: { ...emptyGlyph(), ...g, objects, status, edited } } }, dirty: true });
+  // NOVAstitch (module q, data, Architect): a start or an end moved by hand is the digitizer's again (B55)
+  const free = freeAfter(g, objects);
+  const { free: _f, ...kept } = g;
+  void _f;
+  set({ font: { ...f, threads, glyphs: { ...f.glyphs, [ch]: { ...emptyGlyph(), ...kept, objects, status, edited, ...(free ? { free } : {}) } } }, dirty: true });
+}
+
+// NOVAstitch (module q, data, Architect): who chooses a letter's start and end (B55). `chars`: the letters, or all.
+/** The program may choose the start or the end of these letters (`free`), or the points set on them stay. */
+export function setFreeEnds(sides: readonly LetterSide[], free: boolean, chars?: readonly string[]): void {
+  writeBack();
+  changeFont((f) => {
+    const glyphs = { ...f.glyphs };
+    for (const ch of chars ?? Object.keys(glyphs)) {
+      const g = glyphs[ch];
+      if (!g?.objects.length) continue;
+      const next = LETTER_SIDES.filter((x) => (sides.includes(x) ? free : g.free?.includes(x)));
+      const { free: _f, ...kept } = g;
+      void _f;
+      glyphs[ch] = next.length ? { ...kept, free: next } : kept;
+    }
+    return { ...f, glyphs };
+  });
 }
 
 /** Put a glyph in the canvas (its cell as the hoop). */
