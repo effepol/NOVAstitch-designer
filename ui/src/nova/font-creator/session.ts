@@ -27,7 +27,7 @@ import { isTappa, type Tappa } from "./steps";
 import type { Prefs } from "../core/prefs";
 import { assignUnassigned, importEmbroideryFiles, importOutlineFont, importSvgFiles, notTheAuthor, readOutlineFont, type ImportResult, type OutlineFont } from "./outlines";
 import { fontSaved } from "./source";
-import { copyFontFolder, FONT_DIR, fontFolders, fontZip, openFontFolder, pickFontFolder, readFont, saveFont, tauriFontStore, type FontStore, type PickedFolder } from "./folder";
+import { copyFontFolder, FONT_DIR, fontFolders, fontZip, openFontFolder, openFont, pickFontFolder, saveFont, tauriFontStore, type FontStore, type PickedFolder } from "./folder";
 
 export interface Session {
   font: FontProject;
@@ -470,8 +470,9 @@ export async function openSaved(name: string): Promise<void> {
   set({ busy: true });
   try {
     const dir = `FONT/${name}`;
-    startFont(await readFont(store, dir, await appEngine()), dir);
-    set({ busy: false });
+    const { font, notice } = await openFont(store, dir, await appEngine());
+    startFont(font, dir);
+    set({ busy: false, ...(notice ? { message: { kind: "error", text: notice } } : {}) });
   } catch (e) {
     message("error", String((e as Error)?.message ?? e));
   }
@@ -516,8 +517,10 @@ async function copyAndOpen(store: FontStore, picked: PickedFolder, name: string)
     const r = await copyFontFolder(store, picked, name);
     if (!r.ok && r.reason === "noFontJson") return message("error", t("k.other.noFontJson", { folder: picked.name }));
     if (!r.ok) return set({ busy: false, copying: { picked, name: r.name, suggested: r.suggested } });
-    startFont(await readFont(store, r.dir, await appEngine()), r.dir);
-    set({ busy: false, message: { kind: "ok", text: t("k.other.copied", { name: r.name }) } });
+    const { font, notice } = await openFont(store, r.dir, await appEngine());
+    startFont(font, r.dir);
+    const copied = t("k.other.copied", { name: r.name });
+    set({ busy: false, message: notice ? { kind: "error", text: `${copied}\n${notice}` } : { kind: "ok", text: copied } });
     void savedFonts();
   } catch (e) {
     message("error", String((e as Error)?.message ?? e));
