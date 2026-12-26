@@ -97,7 +97,7 @@ const far = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
     ["an end left short with no pairs", changed(1, { to: [11, -10] })],
     ["the whole column twice", [a, a, b, c]],
     ["one stretch and one step whole", [{ ...a, span: undefined }, b, c]],
-    ["one stretch alone", [{ ...a, span: { from: [12, -10] as Vec2, to: [0, -10] as Vec2 } }, c]],
+    ["one stretch alone that leaves no end short", [{ ...a, span: { from: [12, -10] as Vec2, to: [0, -10] as Vec2 } }, c]],
     ["a stretch of nothing", changed(0, { to: half })],
     ["half a pair", changed(1, { fromPairs: 0.5 })],
     ["fewer than no pairs", changed(1, { fromPairs: -1 })],
@@ -108,6 +108,9 @@ const far = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
     ["an underlay of its own", changed(1, { underlay: "own" })],
   ] as [string, RouteStep[]][]) same(`q.197 ${what}`, fits(steps), false);
   same("q.197 an end left short with its pairs", fits(changed(1, { to: [11, -10], toPairs: 2 })), true);
+  // the bar not divided, and short where the needle leaves it
+  const alone = (span: Partial<RouteSpan>): RouteStep[] => [{ object: "bar", start: [0, -10], end: [11, -10], span: { from: [0, -10], to: [11, -10], ...span } }, c];
+  same("q.197 one stretch alone, an end left short: with its pairs, without", [fits(alone({ toPairs: 2 })), fits(alone({}))], [true, false]);
   for (const [what, st] of [["over foam", { foam: {} }], ["two colours", { bisatin: true }], ["a running stitch", { type: "running" }]] as const) {
     const objects = T().map((o) => (o.id === "bar" ? ({ ...o, stitch: { ...o.stitch, ...st } } as unknown as DesignObject) : o));
     same(`q.197 a column that can't be divided: ${what}`, [fits(routeT(), objects), applyRecipe(objects, routeT())], [false, null]);
@@ -128,6 +131,8 @@ const far = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   const short = changed(1, { to: [11, -10], toPairs: 2 });
   same("q.198 at 70 %, 100 %, 140 %, 200 %", [0.7, 1, 1.4, 2].map((s) => pairsIn(short, s)[1]), [[1, 2], [1, 2], [1, 3], [1, 4]]);
 
+  same("q.198 one stretch alone: one object, with the underlay", applyRecipe(T(), alone({ toPairs: 2 }), undefined, ([x, y]) => [x * 1.4, y * 1.4])!.slice(0, 1).map((o) => [o.id, o.visitOf, o.span!.underlay, o.span!.toPairs]), [["bar-v1", "bar", "column", 3]]);
+
   // q.199
   const plain = await lay();
   const one = await lay(routeT());
@@ -142,6 +147,8 @@ const far = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
     const to = (objs: DesignObject[]) => objs.map((o) => transformObject(o, m));
     check(alike(back(to(one)), to(plain)), `q.199 ${what} in the design`);
   }
+  const lone = await lay(alone({ toPairs: 2 }));
+  check(lone.some((o) => o.visitOf) && alike(back(lone), plain), "q.199 a column only left short");
   check(alike(back(JSON.parse(JSON.stringify(one))), plain), "q.199 saved and opened again");
   const bare = (objs: DesignObject[]) => objs.map((o) => ({ ...o, id: "", text: { ...o.text!, group: "" } }));
   check(alike(bare(back(freshCopies(docOf(one), one).objects)), bare(plain)), "q.199 a copied lettering");
@@ -149,7 +156,9 @@ const far = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   const denser = every((o) => ({ ...o, stitch: { ...o.stitch, spacing: 0.6 } }) as DesignObject);
   check(alike(back(denser(one)), denser(plain)), "q.199 a setting changed on all its columns stays");
   for (const [what, objs] of [
-    ["one stretch deleted", one.filter((o) => o.id !== "x0-v2")],
+    ["the second stretch deleted", one.filter((o) => o.id !== "x0-v2")],
+    ["the first stretch deleted: the other, with its pair, looks like a column left short", one.filter((o) => o.id !== "x0-v1")],
+    ["one stretch twice", one.flatMap((o) => (o.id === "x0-v2" ? [o, { ...o, id: "again" }] : [o]))],
     ["one stretch with another density", one.map((o) => (o.id === "x0-v2" ? ({ ...o, stitch: { ...o.stitch, spacing: 0.6 } } as DesignObject) : o))],
     ["one stretch moved", one.map((o) => (o.id === "x0-v2" ? transformObject(o, [1, 0, 0, 1, 2, 0]) : o))],
     ["one stretch hidden", one.map((o) => (o.id === "x0-v2" ? { ...o, visible: false } : o))],

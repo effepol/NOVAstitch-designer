@@ -33,11 +33,12 @@ export function canDivide(o: DesignObject): boolean {
   return !(st.multi && o.paths.length > 1) && !st.foam && !st.bisatin && rails(o) !== null;
 }
 
-/** Each object's steps, in sewing order; null: an object sewn twice, or some of its steps without a stretch. */
+/** Each object's steps, in sewing order; null: an object sewn twice, or some of its steps without a stretch. One step alone
+ *  may have one: a column left short at an end, and not divided. */
 export function stepsByObject(steps: readonly RouteStep[]): Map<string, RouteStep[]> | null {
   const out = new Map<string, RouteStep[]>();
   for (const s of steps) out.set(s.object, [...(out.get(s.object) ?? []), s]);
-  for (const own of out.values()) if (own.length > 1 ? !own.every((s) => isSpan(s.span)) : own[0].span !== undefined) return null;
+  for (const own of out.values()) if ((own.length > 1 || own[0].span !== undefined) && !own.every((s) => isSpan(s.span))) return null;
   return out;
 }
 
@@ -122,6 +123,8 @@ function covers(o: DesignObject, own: readonly RouteSpan[], tol = POINT_TOL): bo
   const [first, last] = [parts[0], parts[parts.length - 1]];
   if (first.lo > tol && !first.s[`${first.ends[0]}Pairs`]) return false;
   if (last.hi < total - tol && !last.s[`${last.ends[1]}Pairs`]) return false;
+  // one stretch alone that leaves no end short is the piece whole: the standard writes it without a stretch
+  if (parts.length === 1 && first.lo <= tol && last.hi >= total - tol) return false;
   return parts.every((x, i) => {
     if (!i) return true;
     const [was, now] = [parts[i - 1], x];
@@ -136,7 +139,7 @@ export function spansFit(objects: readonly DesignObject[], steps: readonly Route
   const by = stepsByObject(steps);
   if (!by) return false;
   return [...by].every(([id, own]) => {
-    if (own.length < 2) return true;
+    if (own[0].span === undefined) return true;
     const o = objects.find((x) => x.id === id);
     return !!o && covers(o, own.map((s) => s.span as RouteSpan));
   });
@@ -158,10 +161,11 @@ const equal = (a: unknown, b: unknown): boolean => {
   return [...new Set([...Object.keys(x), ...Object.keys(y)])].every((k) => equal(x[k], y[k]));
 };
 
-/** The column whole again from its stretches in a design; null: one is missing, or was changed on its own. */
-export function wholeColumn(stretches: readonly DesignObject[]): DesignObject | null {
+/** The column whole again from its stretches in a design; null: one is missing (they were `count`), or was changed on its
+ *  own. The number is needed: a stretch left alone looks like a column left short, its pairs at the joint like an end's. */
+export function wholeColumn(stretches: readonly DesignObject[], count: number): DesignObject | null {
   const [first] = stretches;
-  if (stretches.length < 2 || !first.visitOf || !stretches.every((o) => o.span && !o.span.sparse && o.visitOf === first.visitOf)) return null;
+  if (stretches.length !== count || !first?.visitOf || !stretches.every((o) => o.span && !o.span.sparse && o.visitOf === first.visitOf)) return null;
   const column = columnOf(first);
   if (!stretches.every((o) => equal(columnOf(o), column)) || !covers(first, stretches.map((o) => o.span!), PLACED_TOL)) return null;
   return { ...column, id: first.visitOf, trimAfter: false } as DesignObject;
