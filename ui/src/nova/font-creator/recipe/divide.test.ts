@@ -8,6 +8,7 @@
 //   u.85 an end left on top stops at the edge of the column it lies on, and goes in by two pairs
 //   u.86 the tries: too few, no route and «not complete»; the same answer twice; the columns not touched
 //   u.87 no route: a letter in two pieces, a place off the letter, a column that is not one
+//   u.90 a short piece drawn on top of a wide column is never hidden by it
 //   u.88 a column that closes on itself: `at` tells which of the two times a point is meant
 //   u.89 on the engine: one trim, no thread in sight, no hole along a column that was cut
 
@@ -106,8 +107,16 @@ function tiles(cols: DivideColumn[], r: DividedRoute): boolean {
   // u.85: the arm ends inside a stem already sewn
   const arm = [col("stem", [0, 0], [0, -20], 4), col("arm", [-1, -10], [10, -10], 3)];
   const r = divideLetter(arm, [0, 0], [10, -10]).route!, k = r.steps.findIndex((s) => s.object === "arm"), j = r.joints.filter((x) => x.pairs === 2);
-  if (r.on) same("u.85 it stops at the edge, two pairs further in", [j.map((x) => [r.steps[x.step].object, x.end]), Math.abs(r.steps[k].span!.from[0] - 2) < 0.05], [[["arm", "from"]], true]);
-  else same("u.85 nothing on top: nothing shortened", j, []);
+  same("u.85 the stem in two, then the arm on top", [r.steps.map((x) => x.object), r.on], [["stem", "stem", "arm"], 1]);
+  same("u.85 it stops at the edge, two pairs further in", [j.map((x) => [r.steps[x.step].object, x.end]), Math.abs(r.steps[k].span!.from[0] - 2) < 0.05], [[["arm", "from"]], true]);
+
+  // u.90: a short piece drawn on top of a wide column, all of it inside: never sewn before what would hide it
+  const base = col("base", [0, 0], [0, -20], 8);
+  for (const l of [0.8, 1, 1.2, 1.3, 2.4]) {
+    const on = col("on", [0, -10 + l / 2], [0, -10 - l / 2], 2), x = divideLetter([base, on], [0, 0], [0, -20]).route, y = divideLetter([base, on], [0, 0], [0, -10]).route;
+    same(`u.90 ${l} mm: from end to end the short piece would be hidden, so none`, x, null);
+    check(!y || y.steps[y.steps.length - 1].object === "on", `u.90 ${l} mm: ending in the middle, it comes last`);
+  }
 
   // u.88: a ring that goes 0.8 mm past its beginning, begun and left on the side away from its ends
   const turn = (r: number) => Array.from({ length: 81 }, (_, i): Vec2 => [r * Math.sin((i / 80) * (2 * Math.PI + 0.1)), r * Math.cos((i / 80) * (2 * Math.PI + 0.1))]);

@@ -45,7 +45,8 @@ export interface DivideStep extends RouteStep {
 }
 
 /** Pairs of stitches the step goes on past the end of its stretch: one under the stretch sewn later, two on top of another
- *  column. Counted in pairs, not in mm, and the same number at every size. */
+ *  column. For size 1. Whoever sews the letter larger keeps the one, and takes two times the size, rounded up, never fewer
+ *  than two: the run that comes in grows with the letter, and would show. */
 export interface DivideJoint {
   step: number;
   end: "from" | "to";
@@ -540,7 +541,8 @@ function drawnOrder(cols: Column[]): Lies[] {
         const q = c.along(end ? c.length - l - 0.02 : l + 0.02);
         if (!inside(o.whole, q[0], q[1])) break;
       }
-      if (l <= ENTRY + 0.1) r.push(rows(end ? c.strip(c.uAt(c.length - l - 0.6), c.last) : c.strip(0, c.uAt(l + 0.6)), 0.05));
+      // an entry comes out again, by as much as it goes in at least: a short piece that lies on the other one is no entry
+      if (l <= ENTRY + 0.1 && c.length - l >= l) r.push(rows(end ? c.strip(c.uAt(c.length - l - 0.6), c.last) : c.strip(0, c.uAt(l + 0.6)), 0.05));
     }
     return r;
   };
