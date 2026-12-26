@@ -94,6 +94,10 @@ same(docOf(five().map((o, i) => ({ ...o, group: i < 3 ? "in" : "out" })), { grou
   const recipe = docOf(letter.map((o, piece) => ({ ...o, nova: { letterPiece: { piece } } }) as unknown as DesignObject)), alone = stradaAAnswer(counting, { doc: recipe });
   check(filledLetterings(recipe).has("w") && alone.report.verdict.keep === "before" && asked === 0, `ld.11 a lettering with a filled letter, alone: stays, nothing looked for (${asked} questions to the engine)`);
   check(!filledLetterings(docOf(letteringDoc("ciao", "w").doc.objects)).size, "ld.11 a lettering without fillings is not held");
+  // a small filling in a tall letter: too little for isFilled, the route takes it for travel runs, and here the net starts
+  const small = [run("patch", Array.from({ length: 12 }, (_, i): [number, number] => [(i >> 1) % 2 ? 8 : 0, 20 + (i >> 1) * 1.5])), satin("tall", 0, 0, 0, 80, 2), satin("other", 8, 0, 8, 80, 2)].map(lettered), tall = docOf([...small, col("p", 0, 100), col("r", 40, 100), col("q", 20, 100)]);
+  const netted = stradaAAnswer(eng, { doc: tall }), left = netted.report.verdict.keep === "before" ? tall : netted.doc;
+  check(!filledLetterings(tall).size && thread(left) >= thread(tall) - 3 && trims(left) < trims(tall), `ld.8 a small filling, not told by isFilled: kept by the net, ${thread(tall).toFixed(0)} mm and ${thread(left).toFixed(0)}, trims ${trims(tall)} -> ${trims(left)}`);
   const travel = lettered(run("travel", [[0, 2], [0, 15]]));
   const shut = docOf([...[travel, ...letter.slice(1)].map((o) => ({ ...o, locked: true })), col("p", 0, 40), col("r", 40, 40), col("q", 20, 40)]);
   check(stradaAAnswer(eng, { doc: shut }).doc.objects.some((o) => o.id === "travel"), "ld.9 a locked lettering keeps its font's travel runs");
