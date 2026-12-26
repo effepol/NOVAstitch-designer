@@ -102,6 +102,19 @@ const ids = (d: StitchDocument) => d.objects.map((o) => o.id).join(" ");
     const [held, free] = [undefined, font].map((x) => stradaAAnswer(eng, { doc: word, authors: x }).report.after);
     check(free.trims <= held.trims && free.sight < held.sight - 1, `aut.7 the font's ends free: ${held.trims} trims and ${held.sight} mm in sight → ${free.trims} and ${free.sight}`);
   }
+  // aut.8 an author's run that saves a trim but lies in sight for longer than «sew straight up to» (3 mm): not taken, the
+  // trim stays; one within it is
+  {
+    const two = (gap: number) => {
+      const a = line("p", 0, [[0, 0], [0, 10]], { link: undefined, trimAfter: true }), b = line("q", 0, [[gap, 10], [gap, 0]], { link: undefined });
+      const run = { ...line("run", 0, [[0, 10], [gap, 10]]), link: "join" } as DesignObject;
+      const own: AuthorLetters = new Map([["g", new Map([[0, [{ ...a, trimAfter: false }, run, { ...b, link: "join" } as DesignObject]]])]]);
+      return [undefined, own].map((x) => stradaAAnswer(eng, { doc: docOf([a, b]), authors: x }).report.after);
+    };
+    const [far, farOwn] = two(7), [near, nearOwn] = two(2.5);
+    check(farOwn.trims === far.trims && farOwn.sight <= far.sight + 0.01, `aut.8 7 mm apart, the author's run in sight: not taken (${far.trims} trims and ${far.sight} mm → ${farOwn.trims} and ${farOwn.sight})`);
+    check(nearOwn.trims < near.trims, `aut.8 2.5 mm apart: taken (${near.trims} trims → ${nearOwn.trims}, ${nearOwn.sight} mm in sight)`);
+  }
   done("lettereAutore");
 })().catch((e) => {
   console.error(e);

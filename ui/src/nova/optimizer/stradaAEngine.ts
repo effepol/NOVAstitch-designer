@@ -81,7 +81,8 @@ export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; p
   const pb = planWith(eng, data.doc);
   // the net judges with the design's own limit (thresholds.overMax), the one the route was made with (rev 1987, 1989)
   const limits = { overMax: data.params?.over ?? overMaxOf(data.doc), sewThrough: data.params?.sewThrough ?? machineOf(data.doc).sewThrough, drawn: drawnLines(data.doc) };
-  const measured = (d: StitchDocument, plan: PlanData) => netSide(measurePlan(d.objects, plan, limits));
+  const measuredWhole = (d: StitchDocument, plan: PlanData) => measurePlan(d.objects, plan, limits);
+  const measured = (d: StitchDocument, plan: PlanData) => netSide(measuredWhole(d, plan));
   const before = measured(data.doc, pb);
   let routeMs = 0;
   /** The route on the design, with these letterings held as they are, and the design it started from. `written`: from the
@@ -155,18 +156,22 @@ export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; p
   }
   // rev 2597: letter by letter, in sewing order, the letter as its font's author made it, on the best design so far; with
   // the passages of the route that led to it and without. The best whole design wins, with no trim more
+  let longest: number | undefined; // the best design's longest stretch in sight, asked only when there is a letter to try
   for (const one of lettersToTry(best.doc, data.authors)) {
     for (const alone of [false, true]) {
       const doc = withAuthorLetter(best.doc, one, alone), run = best.run;
       if (inOrder(doc.objects) !== doc.objects) continue;
-      const plan = planWith(eng, doc), side = measured(doc, plan), sewn = { objects: doc.objects, plan };
+      const plan = planWith(eng, doc), whole = measuredWhole(doc, plan), side = netSide(whole), sewn = { objects: doc.objects, plan };
       // rev 2601: never one trim more for it (the net alone would give trims for less thread over the sewing)
       if (side.trims > best.side.trims) continue;
+      // rev 2568: nor, for a trim less, a stretch in sight over the design's «sew straight up to» longer than there was
+      longest ??= measuredWhole(best.doc, best.plan).longestSight;
+      if (whole.longestSight > Math.max(limits.sewThrough, longest) + 0.01) continue;
       const reds = [
         ...unsewn({ objects: run.src.objects, plan: run.ps }, sewn, undefined, limits.drawn).filter((x) => x.missing),
         ...[...buried(run.src.objects, sewn), ...buriedByColour(run.src.objects, sewn)].filter((x) => x.red),
       ].map((x) => x.name);
-      if (better(side, reds)) best = { kind: "route", doc, plan, side, run };
+      if (better(side, reds)) (best = { kind: "route", doc, plan, side, run }), (longest = whole.longestSight);
     }
   }
   const stays = best.kind === "from" && !moved;
