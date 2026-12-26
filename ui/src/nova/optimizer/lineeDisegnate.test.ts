@@ -8,6 +8,7 @@
 // - ld.6 (rev 2551) a letter made of lines: they enter the route, the letters' lines sewn on from the nearest end;
 // - ld.7 a font's travel run that leaves its column a little (AGS Garamond's J) is a passage, a line mostly out drawn;
 // - ld.12 the rows of a held filled lettering cover, but no way goes along them;
+// - ld.13 a held filled lettering keeps its own length for a trim;
 // - ld.5 the links and the contour underlay of m's groups, and the passages, are no drawn lines.
 
 import { check, done } from "../core/testkit";
@@ -94,6 +95,13 @@ same(docOf(five().map((o, i) => ({ ...o, group: i < 3 ? "in" : "out" })), { grou
   const counting = new Proxy(eng, { get: (e, k) => { const f = Reflect.get(e, k); return k === "plan" || typeof f !== "function" ? f : (...a: unknown[]) => (asked++, f.apply(e, a)); } });
   const recipe = docOf(letter.map((o, piece) => ({ ...o, nova: { letterPiece: { piece } } }) as unknown as DesignObject)), alone = stradaAAnswer(counting, { doc: recipe });
   check(filledLetterings(recipe).has("w") && alone.report.verdict.keep === "before" && asked === 0, `ld.11 a lettering with a filled letter, alone: stays, nothing looked for (${asked} questions to the engine)`);
+  // its own «Trim over» (module 0) is not laid to rest either, alone and next to other pieces
+  const own = (o: DesignObject[], trimOver: number) => o.map((x) => ({ ...x, text: { ...x.text, nova: { ...x.text!.nova, trimOver } } }) as unknown as DesignObject);
+  const mine = own(letter, 1), other = own(letteringDoc("ciao", "v").doc.objects, 2).map((o) => ({ ...o, paths: o.paths.map((q) => ({ ...q, nodes: q.nodes.map((n) => ({ ...n, p: [n.p[0], n.p[1] + 60] })) })) }) as unknown as DesignObject);
+  const novas = (d: StitchDocument, g: string) => [...new Set(d.objects.filter((o) => o.text?.group === g).map((o) => JSON.stringify([o.text!.nova?.trimOver, !!o.text!.nova?.trimOverRests])))].join();
+  const single = docOf(mine), one = stradaAAnswer(eng, { doc: single }), two = stradaAAnswer(eng, { doc: docOf([...mine, ...other]) });
+  check(one.report.verdict.keep === "before" && novas(one.doc, "w") === "[1,false]", `ld.13 a held filled lettering with its own length for a trim, alone: nothing better (${one.report.verdict.keep}, ${novas(one.doc, "w")})`);
+  check(novas(two.doc, "w") === "[1,false]" && novas(two.doc, "v") === "[2,true]", `ld.13 next to another with its own: the filled one keeps it, the other lays it to rest (${novas(two.doc, "w")} ${novas(two.doc, "v")})`);
   check(!filledLetterings(docOf(letteringDoc("ciao", "w").doc.objects)).size, "ld.11 a lettering without fillings is not held");
   // a small filling in a tall letter: too little for isFilled, the route takes it for travel runs, and here the net starts
   const small = [run("patch", Array.from({ length: 12 }, (_, i): [number, number] => [(i >> 1) % 2 ? 8 : 0, 20 + (i >> 1) * 1.5])), satin("tall", 0, 0, 0, 80, 2), satin("other", 8, 0, 8, 80, 2)].map(lettered), tall = docOf([...small, col("p", 0, 100), col("r", 40, 100), col("q", 20, 100)]);

@@ -81,7 +81,8 @@ export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; p
   // Rev 2553 (module 0): the letterings' own length for a trim does not count here, the locked ones aside: everything is
   // worked out with the design's rules, and the design given back says so (core/trimOver.ts). So it changes even when no
   // route is better: the numbers before are those of the design as it was
-  const doc = atRest(data.doc);
+  // (a lettering with a filled letter stays as it is, its own length too)
+  const doc = atRest(data.doc, filledLetterings(data.doc));
   if (doc === data.doc) return answer(eng, data);
   const a = answer(eng, { ...data, doc }), was = answerSide(eng, data);
   const kept = a.report.verdict.keep !== "after";

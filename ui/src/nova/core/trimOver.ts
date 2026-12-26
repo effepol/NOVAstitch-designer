@@ -1,7 +1,8 @@
 // NOVAstitch (module 0, rev 2553): «Trim over» of a lettering (text.nova.trimOver, mm). Within the lettering a way over
 // nothing longer than this is trimmed, a shorter one is not; unset: the design's «Sew straight up to» (machine.sewThrough).
 // The rule itself is the engine's (assemble.rs): no trim and no minimum jump is written on the pieces. «Optimise design»
-// works with the design's rules and lays the value to rest (trimOverRests) in the letterings it may touch: it stays
+// works with the design's rules and lays the value to rest (trimOverRests) in the letterings it may touch (not the
+// locked ones, nor those it leaves as they are for a filled letter): it stays
 // written, and holds again as soon as the lettering is edited.
 
 import { PROTECTIONS } from "../font-creator/protect";
@@ -47,9 +48,11 @@ export function withOwnTrim(objects: DesignObject[], spec: TextSpec): DesignObje
   });
 }
 
-/** The design with the letterings' own lengths at rest, the locked letterings aside; the same design when none has one. */
-export function atRest(doc: StitchDocument): StitchDocument {
-  const locked = new Set(doc.objects.flatMap((o) => (o.locked && o.text ? [o.text.group] : [])));
+/** The design with the letterings' own lengths at rest, the locked letterings aside, and those of `aside` (groups that
+ *  «Optimise design» leaves as they are); the same design when none has one. */
+export function atRest(doc: StitchDocument, aside: ReadonlySet<string> = new Set()): StitchDocument {
+  const locked = new Set<string | undefined>(aside);
+  for (const g of doc.objects.flatMap((o) => (o.locked && o.text ? [o.text.group] : []))) locked.add(g);
   const own = (o: DesignObject) => o.text?.nova?.trimOver !== undefined && !o.text.nova.trimOverRests && !locked.has(o.text.group);
   if (!doc.objects.some(own)) return doc;
   return { ...doc, objects: doc.objects.map((o) => (own(o) ? { ...o, text: { ...o.text!, nova: { ...o.text!.nova, trimOverRests: true } } } : o)) };
