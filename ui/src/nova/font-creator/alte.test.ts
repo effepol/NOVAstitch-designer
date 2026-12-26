@@ -95,12 +95,25 @@ void (async () => {
   for (const size of [12, 24]) same(`q.173 the letters as the font has them, at ${size} mm`, strip(await lay(f, "Lorena", { size })), strip(await lay(f, "Lorena", { size }, false)));
   const moved = await lay(f, "ae", { nova: { manual: { "2": { char: "e", start: { piece: 1, t: 0.5 } } } } });
   check(JSON.stringify(strip(moved)) !== JSON.stringify(strip(await lay(f, "ae"))), "q.173 a start moved by the person is kept to");
+  // set apart: as far as the design sews straight (3 mm) and no further
+  const plainPass = (content: string, more: object, doc?: StitchDocument) => {
+    const places = new Map<number, LetterPlace>(), spec = specOf(content, more);
+    return layoutText(spec, f, places).then((objs) => letteringPass(spec, objs, undefined, doc, places).objs);
+  };
+  for (const [letterSpacing, want] of [[0, "join"], [2.5, "join"], [3.5, "-"], [8, "-"]] as const) same(`q.173 letters set ${letterSpacing} mm apart`, lastOf(await lay(f, "ae", { letterSpacing })), [want, "-"]);
+  const reach = (sewThrough: number) => ({ ...emptyDoc(), machine: { ...emptyDoc().machine, sewThrough } }) as unknown as StitchDocument;
+  same("q.173 …by the design's own value", [lastOf(await plainPass("ae", { letterSpacing: 5 }, reach(6)))[0], lastOf(await plainPass("ae", { letterSpacing: 2.5 }, reach(2)))[0]], ["join", "-"]);
+  same("q.173 …the person's choice stays, however far", lastOf(await lay(f, "ae", { letterSpacing: 8, nova: { link: "join" } as LetteringNova })), ["join", "-"]);
+  same("q.173 …an end moved by the person, far from the next letter", lastOf(await lay(f, "ae", { nova: { manual: { "1": { char: "a", end: { piece: 0, t: 0 } } } } }))[0], "-");
+  // a font that sets a letter's start by hand: kept to, not lost
+  const set = letteringFont(readFontFile(enc.encode(JSON.stringify({ version: 1, content: "font", name: "x", threads: [], objects: [], font: { id: "org.example.set", rev: 1, name: "Set", capHeight: 12, direction: "ltr", link: "join", threads: [{ id: "filo", name: "", color: "#000000" }], glyphs: ["a", "e"].map((name) => ({ name, advance: W, objects: piecesOf(name), ...(name === "e" ? { start: { object: "b", t: 0.5 } } : {}) })) }, nova: { schemaVersion: 1, app: { name: "x", version: "1" } } }))), "nsd:joined");
+  check(JSON.stringify(strip(await lay(set, "ae"))) !== JSON.stringify(strip(await lay(set, "ae", {}, false))), "q.173 a start the font sets by hand is kept to");
   const trimFont = fontOf(NAMES, { link: "trim" });
   same("q.173 a font that trims between letters", lastOf(await lay(trimFont, "a1e a")), ["trim", "trim", "-", "-"]);
 
   // --- q.174
   for (const word of ["Lorena", "ovo", "nono", "vera"]) for (const size of [12, 24]) same(`q.174 «${word}» at ${size} mm: the last trim only, nothing in sight`, sewn(await lay(f, word, { size })), { trims: 1, sight: 0 });
-  check(sewn(await lay(fontOf(NAMES.filter((n) => !n.includes("alto")), { link: "join", ext: { [HIGH_KEY]: ext } }), "Lorena")).sight > 1, "q.174 without the high letters there is thread in sight: the test sees it");
+  check(sewn(await lay(fontOf(NAMES.filter((n) => !n.includes("alto")), { link: "join", ext: { [HIGH_KEY]: ext } }), "Lorena")).trims > 1, "q.174 without the high letters the word is cut: they are what joins it");
 
   // --- q.175
   const p = newFont();
