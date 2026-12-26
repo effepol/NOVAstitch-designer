@@ -139,7 +139,7 @@ const docOf = (objects: DesignObject[]): StitchDocument => ({ ...emptyDoc(), thr
   same("q.74 a piece not there", applyRecipe(T.objects, [...free.slice(1), { ...free[0], object: "none" }]), null);
   same("q.74 a piece left out", applyRecipe(T.objects, free.slice(1)), null);
   same("q.74 a piece twice", applyRecipe(T.objects, [...free, free[0]]), null);
-  same("q.74 a span", applyRecipe(T.objects, [{ ...free[0], span: { from: 0, to: 0.5 } }, ...free.slice(1)]), null);
+  same("q.74 one stretch alone", applyRecipe(T.objects, [{ ...free[0], span: { from: free[0].start, to: free[0].end } }, ...free.slice(1)]), null);
   same("q.74 a line of one point", applyRecipe(T.objects, [free[0], { ...free[1], via: [[0, 0]] }, ...free.slice(2)]), null);
   // the jump and the trim of another program's recipe: the dot of an i
   const dotted = (link?: "jump" | "trim") => applyRecipe(dot, [{ object: "a", start: [0, 0], end: [0, -10] }, { object: "b", start: [0, -22], end: [0, -26], ...(link ? { link } : {}) }])!;

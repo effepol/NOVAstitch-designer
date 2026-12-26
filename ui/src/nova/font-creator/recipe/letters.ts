@@ -53,7 +53,11 @@ function sewn(l: PlacedLetter, nova: LetteringNova, at: LetterPlace | undefined)
 /** `objs` with, on each piece of the letter, how it is without what was changed on it. */
 export function marked(objs: DesignObject[], l: PlacedLetter, at: LetterPlace): DesignObject[] {
   const pieces = letterPieces(l, at);
-  return objs.map((o) => (pieces.has(o.id) ? { ...o, nova: { ...o.nova, letterPiece: pieces.get(o.id) } } : o));
+  // the stretches of a divided column are one piece: the same is written on each
+  return objs.map((o) => {
+    const piece = pieces.get(o.span && o.visitOf ? o.visitOf : o.id);
+    return piece ? { ...o, nova: { ...o.nova, letterPiece: piece } } : o;
+  });
 }
 
 /** The letters sewn by their recipe, null where it does not count; null for all when no letter has one that does. */
