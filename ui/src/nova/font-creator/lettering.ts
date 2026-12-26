@@ -29,6 +29,8 @@ import { satinRails } from "../../lib/multicolorSatin";
 import { satinRailsOnce } from "../core/railsOnce";
 import { autoEnds } from "../satin-tools/split";
 import type { LetterPlace } from "../../lib/textLayout";
+import { thresholdsOf } from "../optimizer/graph";
+import { marked } from "./recipe/letters";
 import { fontEnds } from "./recipe/letters";
 import { endsOf, glyphEnds, sewGlyph, type EndsOf } from "./rtl";
 
@@ -67,6 +69,10 @@ export interface PlacedLetter {
   font?: { start?: Vec2; end?: Vec2 };
   /** The objects' ids in the font, one for one with `objs`. */
   ids?: (string | undefined)[];
+  // NOVAstitch (module q, data, Architect, B99)
+  /** The font's link from letter to letter, and whether it goes to the letter that follows (LetterPlace). */
+  link?: LetterLink;
+  follows?: boolean;
 }
 
 const sub = (a: Vec2, b: Vec2): Vec2 => [a[0] - b[0], a[1] - b[1]];
@@ -426,6 +432,27 @@ export function linked(objs: DesignObject[], link: LetterLink | undefined): Desi
   return [...objs.slice(0, k), last, ...objs.slice(k + 1)];
 }
 
+// NOVAstitch (module q, data, Architect, B99)
+/** The font's own link after a letter: inside a word, where the letter does not say it itself. «join» only as far as the design
+ *  sews straight (sewThrough): with the letters set apart, or an end moved, it would sew over nothing, and the program decides. */
+export function fontLinked(objs: DesignObject[], { link, follows }: Pick<PlacedLetter, "link" | "follows">, next: DesignObject[] | undefined, doc: StitchDocument | undefined): DesignObject[] {
+  if (link === "join") {
+    const [a, b] = [glyphEnds(objs)?.end, next && glyphEnds(next)?.start];
+    if (!a || !b || Math.hypot(b[0] - a[0], b[1] - a[1]) > thresholdsOf({ sewThrough: doc?.machine?.sewThrough }).sewThrough) return objs;
+  }
+  const last = objs.filter((o) => o.visible !== false).at(-1);
+  return link && follows && last && !last.trimAfter && !last.link ? linked(objs, link) : objs;
+}
+
+/** A letter of a joined script (font.link «join») is drawn to be sewn as it is, from where the one before ends to where the
+ *  next begins: any other way leaves its line. Null: sewn by the lettering's rules, or by the start or end
+ *  set by the person or by the font (glyph.start, glyph.end). */
+const asDrawn = (letters: PlacedLetter[], i: number, nova: LetteringNova, at: LetterPlace | undefined): DesignObject[] | null =>
+  letters[i].link === "join" && !letters[i].font && (nova.ends ?? "font") === "font" && !manualOf(nova, letters, i)
+    ? // every piece has its start and its end: marked as by a recipe, for «Ottimizza» to have them free too (recipe/without.ts)
+      at ? marked(letters[i].objs, letters[i], at) : letters[i].objs.map((o) => ({ ...o }))
+    : null;
+
 /** The whole lettering sewn letter by letter, by its choices: each letter's objects in their order. */
 export function sewLettering(letters: PlacedLetter[], nova: LetteringNova = {}, recipes?: readonly (DesignObject[] | null)[], endsBy: EndsOf = endsOf): DesignObject[][] {
   const lastSewn = letters.map((l) => sewnOf(l.objs).length > 0).lastIndexOf(true);
@@ -489,7 +516,7 @@ export function letteringPass(spec: TextSpec, objs: DesignObject[], before?: Des
   if (places)
     for (const l of letters) {
       const at = places.get(l.letter);
-      Object.assign(l, fontEnds(l, at), at?.glyph.fromFile ? { ids: l.objs.map((o) => at.ids.get(o.id)) } : {});
+      Object.assign(l, fontEnds(l, at), at?.glyph.fromFile ? { ids: l.objs.map((o) => at.ids.get(o.id)) } : {}, at?.link ? { link: at.link, follows: at.follows } : {});
     }
   keepBase(spec.group, letters);
   const given = (spec.nova ?? {}) as LetteringNova;
@@ -503,6 +530,10 @@ export function letteringPass(spec: TextSpec, objs: DesignObject[], before?: Des
     }
   }
   const next: TextSpec = nova === given ? spec : { ...spec, nova: nova as TextNova };
+  const ways = recipes;
+  if (letters.some((l) => l.link)) recipes = letters.map((l, i) => ways?.[i] ?? asDrawn(letters, i, nova, places?.get(l.letter)));
+  const byFont = !nova.link && !ownedElsewhere(spec, doc);
+
   // r orders this lettering: the letters as laid out, the choices by hand carried in the spec for r
   const sewn = ownedElsewhere(spec, doc) ? letters.map((l) => l.objs.map((o) => ({ ...o }))) : sewLettering(letters, nova, recipes, endsBy);
   const out = sewn.flatMap((group, i) => {
@@ -510,7 +541,7 @@ export function letteringPass(spec: TextSpec, objs: DesignObject[], before?: Des
     // the links added inside a letter belong to it (its spec, its number and glyph); every object gets
     // the one nova of the spec (letters from the cache carry an earlier, equal copy): module 0's
     // settleTexts compares it by identity, and a lettering whose members differ becomes plain shapes
-    return group.map((o) => {
+    return (byFont ? fontLinked(group, letters[i], sewn[i + 1], doc) : group).map((o) => {
       const own = { ...(o.text ?? text) };
       if (next.nova) own.nova = next.nova;
       else delete own.nova;

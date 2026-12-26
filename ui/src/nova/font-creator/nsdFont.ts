@@ -6,7 +6,7 @@
 
 import type { DesignObject, Thread, Vec2 } from "../../types";
 import { defaultStitch } from "../../lib/geometry";
-import type { EmbroideryFont, EmbroideryGlyph } from "../../lib/fonts";
+import { HIGH_KEY, highLetters, type EmbroideryFont, type EmbroideryGlyph } from "../../lib/fonts";
 import { APP, NOVA_SCHEMA } from "../format/nova";
 import { tidyStringify } from "../format/numbers";
 import { isTakenKey } from "../core/fontSources";
@@ -114,7 +114,9 @@ export async function fontFile(f: FontProject, id: string, rev: number, steps: R
   const keywords = (info.keywords ?? []).map(text).filter(Boolean);
   const copyright = (f.copyright ?? []).filter((l) => l.trim());
   const original = { ...(text(info.original_font) ? { name: text(info.original_font) } : {}), ...(text(info.original_font_url) ? { url: text(info.original_font_url) } : {}) };
-  const other = Object.fromEntries(Object.entries(info).filter(([k]) => !NAMED.has(k)));
+  const other = Object.fromEntries(Object.entries(info).filter(([k]) => !NAMED.has(k) && k !== HIGH_KEY));
+  // the letters for after a high end, as the font's folder says them (B99)
+  const ext = { ...(isObj(info[HIGH_KEY]) ? { [HIGH_KEY]: info[HIGH_KEY] } : {}), ...(Object.keys(other).length ? { "org.inkstitch": other } : {}) };
   const g = f.guides;
   const doc = {
     version: NSD_VERSION,
@@ -146,7 +148,7 @@ export async function fontFile(f: FontProject, id: string, rev: number, steps: R
       ...(kerning.length ? { kerning } : {}),
       glyphs,
       ...(rtl.length ? { reverseGlyphs: rtl.map((ch) => reverseOf(f, ch)) } : {}),
-      ...(Object.keys(other).length ? { ext: { "org.inkstitch": other } } : {}),
+      ...(Object.keys(ext).length ? { ext } : {}),
     },
     nova: { schemaVersion: NOVA_SCHEMA, app: { ...APP }, ...(licence ? { ext: { [LICENSE_KEY]: licence } } : {}) },
   };
@@ -348,6 +350,8 @@ export function letteringFont({ font }: FontFile, key: string): EmbroideryFont {
     sortable: false,
     // the letters say their own order
     autoSatin: false,
+    ...(font.link === "trim" || font.link === "jump" || font.link === "join" ? { link: font.link } : {}),
+    high: highLetters(isObj(font.ext) ? font.ext[HIGH_KEY] : undefined),
     namesOf: (v) => names.get(listOf(v))!,
     glyph: (name, variant) => {
       const v = listOf(variant);

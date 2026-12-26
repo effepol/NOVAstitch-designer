@@ -18,7 +18,7 @@ import { netSide } from "../../optimizer/maiPeggio";
 import { measurePlan } from "../../optimizer/planMeasure";
 import { appEngine } from "../engine";
 import type { LetterPlace } from "../../../lib/textLayout";
-import { letteringPass, lettersOf, ownedElsewhere, type LetteringNova, type PlacedLetter } from "../lettering";
+import { fontLinked, letteringPass, lettersOf, ownedElsewhere, type LetteringNova, type PlacedLetter } from "../lettering";
 import { fontEnds, marked, recipesOf } from "./letters";
 import { todaysLetter } from "./todayWord";
 
@@ -193,11 +193,15 @@ async function betterToday(doc: StitchDocument, now: DesignObject[][], today: De
 
 /** The letters as the font sews them today, by the lettering's rules; null where the file does not say it. */
 function asToday(spec: TextSpec, letters: PlacedLetter[], places: ReadonlyMap<number, LetterPlace>, before: DesignObject[] | undefined, design: StitchDocument | undefined): (DesignObject[] | null)[] {
-  const manual = (spec.nova as LetteringNova | undefined)?.manual;
+  const nova = spec.nova as LetteringNova | undefined;
+  const manual = nova?.manual;
   const today = letters.map((l) => (manual?.[l.letter] ? null : todaysLetter(l, places.get(l.letter))));
   if (!today.some(Boolean)) return today;
   const sewn = lettersOf(letteringPass(spec, letters.flatMap((l, i) => today[i] ?? l.objs), before, design).objs)!;
-  return letters.map((l, i) => today[i] && marked(sewn[i].objs, l, places.get(l.letter)!));
+  return letters.map((l, i) => {
+    const at = places.get(l.letter)!;
+    return today[i] && marked(nova?.link ? sewn[i].objs : fontLinked(sewn[i].objs, at, sewn[i + 1]?.objs, design), l, at);
+  });
 }
 
 /** The lettering as the program makes it: `letteringPass`, and with a font that has recipes, those the measure allows. */
