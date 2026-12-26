@@ -15,7 +15,7 @@ const ofLetter = (group: string, letter: number) => (o: DesignObject) => o.text?
 const byHand = (text: NonNullable<DesignObject["text"]>): boolean => !!(text.nova as { manual?: Record<number, unknown> } | undefined)?.manual?.[text.letter!];
 
 /** The letters that may be tried in a design, in its sewing order: not one with a locked or hidden object, with its start
- *  or end set by hand, or in more than one thread (the letter would go out of its thread's place). */
+ *  or end set by hand, with a stop of the machine in it, or in more than one thread (the letter would go out of its thread's place). */
 export function lettersToTry(doc: StitchDocument, authors: AuthorLetters | undefined): { group: string; letter: number; objs: DesignObject[] }[] {
   const out: { group: string; letter: number; objs: DesignObject[] }[] = [];
   const seen = new Set<string>();
@@ -25,6 +25,9 @@ export function lettersToTry(doc: StitchDocument, authors: AuthorLetters | undef
     const objs = authors?.get(text.group)?.get(text.letter);
     if (!objs?.length || byHand(text)) continue;
     const now = doc.objects.filter(ofLetter(text.group, text.letter));
+    // (a stop among its pieces, the last too: the letter goes in whole, in one place, without it)
+    const first = doc.objects.indexOf(now[0]), last = doc.objects.indexOf(now[now.length - 1]);
+    if (doc.objects.slice(first, last + 1).some((o) => o.stopAfter)) continue;
     if (now.some((o) => o.locked || o.visible === false) || new Set([...now, ...objs].map((o) => o.thread)).size > 1) continue;
     out.push({ group: text.group, letter: text.letter, objs });
   }

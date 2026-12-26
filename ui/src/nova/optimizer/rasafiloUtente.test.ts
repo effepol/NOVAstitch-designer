@@ -6,6 +6,8 @@
 // - u.5 rev 2047: a column visited more than once (the spine of an «E») keeps the user's trim, stop and forced tie on
 //   its LAST visit only; its other visits have none (the engine applies them at the last one alone).
 
+// - u.6 a stop is a boundary: what is drawn before it is sewn before it, the rest after it.
+
 import { check, done } from "../core/testkit";
 import type { DesignObject, StitchDocument } from "../../types";
 import { FLAG } from "../../types";
@@ -49,6 +51,18 @@ check(!optimizeDesignAWith(eng, plain, P).doc.objects.some((o) => o.ties === "en
     const bad = visits.filter((o, i) => visits.slice(i + 1).some((x) => of(x) === of(o)) && (o.trimAfter || o.stopAfter || o.forceLock));
     const lastOk = visits.filter((o, i) => !visits.slice(i + 1).some((x) => of(x) === of(o))).every((o) => Object.entries(flags).every(([k, v]) => (o as unknown as Record<string, unknown>)[k] === v));
     check(many.length > 0 && !bad.length && lastOk, `u.5 ${what}: only the last visit carries it (${visits.map((o) => `${o.id}${o.trimAfter ? "T" : ""}${o.stopAfter ? "S" : ""}${o.forceLock ? "F" : ""}`).join(" ")})`);
+  }
+}
+
+{
+  // the four bars of an «E» and a column beside it: whatever piece the stop is on, the route keeps to its side
+  const E = [satin("S", 0, 0, 0, 20, 2), satin("T1", 0, 0, 8, 0, 2), satin("T2", 0, 10, 8, 10, 2), satin("T3", 0, 20, 8, 20, 2), satin("F", 8, 20, 8, 0, 2)].map((o) => ({ ...o, thread: "k1" }));
+  for (const at of ["S", "T1", "T2", "T3"]) {
+    const doc: StitchDocument = { ...emptyDoc(), threads: [RED], objects: E.map((o) => (o.id === at ? { ...o, stopAfter: true } : o)) };
+    const out = optimizeDesignAWith(eng, doc, P).doc.objects, k = out.findIndex((o) => o.stopAfter), i = E.findIndex((o) => o.id === at);
+    const sewn = (l: DesignObject[]) => [...new Set(l.filter((o) => o.stitch.type === "satin").map(of))].sort().join(" ");
+    const want = (l: { id: string }[]) => l.map((o) => o.id).sort().join(" ");
+    check(out.filter((o) => o.stopAfter).length === 1 && sewn(out.slice(0, k + 1)) === want(E.slice(0, i + 1)) && sewn(out.slice(k + 1)) === want(E.slice(i + 1)), `u.6 a stop on ${at}: ${sewn(out.slice(0, k + 1))} | ${sewn(out.slice(k + 1))}`);
   }
 }
 

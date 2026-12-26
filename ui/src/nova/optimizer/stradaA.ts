@@ -3273,7 +3273,11 @@ function designOnce(
       }
     : undefined;
   // per thread: the objects that stay, and the route's candidates (made into visits and passages when asked)
-  const parts: { fixed: DesignObject[]; r: StradaAResult | null; satins: DesignObject[]; fills: DesignObject[]; lines: DesignObject[]; th: string; block: number; made: Map<number, DesignObject[]>; pick: number; exact?: () => StradaAResult | null }[] = [];
+  const parts: { fixed: DesignObject[]; r: StradaAResult | null; satins: DesignObject[]; fills: DesignObject[]; lines: DesignObject[]; th: string; block: number; made: Map<number, DesignObject[]>; pick: number; stop?: boolean; afterStop?: boolean; exact?: () => StradaAResult | null }[] = [];
+  // a segment that ends at a stop: the stop goes to the last piece sewn before it, whichever that is
+  const unstopped: StitchDocument = doc.objects.some((o) => o.stopAfter) ? { ...doc, objects: doc.objects.map((o) => (o.stopAfter ? { ...o, stopAfter: false } : o)) } : doc;
+  const started = (l: DesignObject[]): DesignObject[] => l.map((o, i) => (i ? o : { ...o, ties: o.ties === "end" || o.ties === "both" ? "both" : "start" }));
+  const stopped = (l: DesignObject[]): DesignObject[] => l.map((o, i) => (i === l.length - 1 ? { ...o, stopAfter: true, link: undefined, ties: o.ties === "start" || o.ties === "both" ? "both" : "end" } : o));
   // the lines of a held lettering with a filled letter: covers only. As ways, every pair of nodes near a row was a way of
   // its own along metres of to and fro (400 nodes on a line of 12 m: Optimize did not end)
   const held = doc.objects.filter((o) => o.locked && o.text?.group !== undefined), rows = held.length ? filledLetterings({ ...doc, objects: held }) : new Set<string>();
@@ -3300,7 +3304,7 @@ function designOnce(
   const objectsOf = (q: (typeof parts)[number], i: number): DesignObject[] => {
     if (!q.r) return q.lines.length ? doc.objects.filter((o) => q.fills.includes(o) || q.satins.includes(o) || q.lines.includes(o)) : [...q.fills, ...q.satins];
     let m = q.made.get(i);
-    if (!m) { const r = q.r; m = timed("stretches", () => asStretches(doc, translate(doc, r.candidates[i].route, centres), snap, centres) as DesignObject[]); q.made.set(i, m); }
+    if (!m) { const r = q.r; m = timed("stretches", () => asStretches(q.stop ? unstopped : doc, translate(q.stop ? unstopped : doc, r.candidates[i].route, centres), snap, centres) as DesignObject[]); if (q.afterStop) m = started(m); if (q.stop) m = stopped(m); q.made.set(i, m); }
     return m;
   };
   const send = opts.send ?? (() => {});
@@ -3401,14 +3405,18 @@ function designOnce(
     // order and the route is broken there: the route of the objects before it, the fixed object, the route of those
     // after it (before, all the fixed ones went first in their thread). Segments: [fixed…, then a route of satins and
     // fills]; m's contour underlay stays first (m's contract)
-    const segs: { fixed: DesignObject[]; route: DesignObject[] }[] = [{ fixed: out, route: [] }];
+    const segs: { fixed: DesignObject[]; route: DesignObject[]; stop?: boolean }[] = [{ fixed: out, route: [] }];
     // the user's order rules (nova.order, rev 1904; board B81): the design comes in an order that keeps them (inOrder),
     // and the route is broken before an object that must come after one already in it
     const needs = (o: DesignObject, route: DesignObject[]) => rules.some((e) => e.b === unitOf(o) && route.some((x) => unitOf(x) === e.a));
     for (const o of mine) {
-      if (underlays.has(o.id) || links.has(o.id) || travel.has(o.id)) continue;
       const cur = segs[segs.length - 1];
-      if (satinSet.has(o.id) || fillSet.has(o.id) || lineSet.has(o.id)) { if (rules.length && needs(o, cur.route)) segs.push({ fixed: [], route: [o] }); else cur.route.push(o); }
+      if (underlays.has(o.id) || links.has(o.id) || travel.has(o.id)) { if (o.stopAfter && cur.route.length) cur.stop = true; continue; }
+      if (satinSet.has(o.id) || fillSet.has(o.id) || lineSet.has(o.id)) { 
+        // the machine stops where the user said: what is drawn before a stop is sewn before it, the rest after it
+        if (cur.stop || (rules.length && needs(o, cur.route))) segs.push({ fixed: [], route: [o] }); else cur.route.push(o);
+        if (o.stopAfter) segs[segs.length - 1].stop = true;
+      }
       else if (cur.route.length) segs.push({ fixed: [o], route: [] });
       else cur.fixed.push(o);
     }
@@ -3469,7 +3477,7 @@ function designOnce(
       const r = sSat.length || sFill.length || sLine.length ? route({}) : null, from = needle;
       // the same search with the joints as the engine sews them (needles): only where the real plan shows it is needed
       const exact = r && needles ? () => ((needle = from), route({ needles, roundsDone: undefined })) : undefined;
-      parts.push({ fixed: sg.fixed, r, satins: sSat, fills: sFill, lines: sLine, th, block: ti, made: new Map(), pick: 0, ...(exact ? { exact } : {}) });
+      parts.push({ fixed: sg.fixed, r, satins: sSat, fills: sFill, lines: sLine, th, block: ti, made: new Map(), pick: 0, ...(sg.stop ? { stop: true } : {}), ...(k && segs[k - 1].stop && !sg.fixed.length ? { afterStop: true } : {}), ...(exact ? { exact } : {}) });
     });
   }
   // rev 2058: the hidden objects (no thread's part: they are not sewn) back in their place, each after what the object
