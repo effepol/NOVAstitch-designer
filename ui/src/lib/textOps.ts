@@ -1,6 +1,7 @@
 // Store-level operations for parametric lettering.
 
 import { lettersAsBefore } from "../nova/core/textPasses";
+import { awake } from "../nova/core/trimOver"; // NOVAstitch
 import { withRunning } from "../nova/core/running"; // NOVAstitch (module q, data, Architect, B69)
 import { t } from "../nova/i18n/filum";
 import { activeThreadOf, planObjects, useStore } from "../store";
@@ -389,7 +390,8 @@ async function layoutEdit(group: string, edit: Edit, again: boolean, jumped: () 
   }
   // the spec as it is now (earlier edits applied)
   const cur = before[0].text!;
-  let spec: TextSpec = { ...cur, ...patch, role: undefined, colorIndex: undefined };
+  // NOVAstitch: once edited, the lettering's own length for a trim holds again (core/trimOver.ts)
+  let spec: TextSpec = awake({ ...cur, ...patch, role: undefined, colorIndex: undefined });
   // another font has other colours
   if (patch.font && patch.font !== cur.font && !patch.palette) spec.palette = undefined;
   let objs: DesignObject[];

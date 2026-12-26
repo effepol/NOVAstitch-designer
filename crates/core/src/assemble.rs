@@ -763,6 +763,9 @@ struct Builder<'a> {
     /// object (they win over the visible-connection trim).
     min_jump_set: bool,
     last_min_jump_set: bool,
+    /// NOVAstitch (contract rev 2553): the current object's lettering, and that of the object sewn last.
+    lettering: Option<&'a crate::model::Lettering>,
+    last_lettering: Option<&'a crate::model::Lettering>,
     /// The runs still to come, and the index among them of the run being sewn.
     ahead: Ahead<'a>,
     at: usize,
@@ -912,6 +915,15 @@ impl Builder<'_> {
         }
     }
 
+    /// The length for a trim of the lettering both ends of the way belong to.
+    fn trim_over(&self, o: u32) -> Option<f64> {
+        let (a, b) = (self.last_lettering?, self.lettering?);
+        if o == u32::MAX || a.group != b.group {
+            return None;
+        }
+        b.trim_over
+    }
+
     /// The rule of a connection nobody chose: is the way from `p` to `start` trimmed? Up to
     /// the sew-through length it is sewn; longer, up to the trim distance, it is sewn only
     /// when what is sewn later covers it. NOVAstitch (contract rev 1891): within an object
@@ -919,6 +931,11 @@ impl Builder<'_> {
     /// longer trim distance does not leave a visible stitch inside an object.
     fn auto_trims(&mut self, p: Point, start: Point, o: u32) -> bool {
         let gap = p.dist(start);
+        // NOVAstitch (contract rev 2553): within a lettering that has its own length, a way up to it is not trimmed, a
+        // longer one over nothing is; the object's own minimum jump wins
+        if let (Some(over), false) = (self.trim_over(o), self.last_min_jump_set) {
+            return gap > over && (gap > self.last_min_jump || self.ahead.visible(p, start, self.at));
+        }
         let shows = gap > self.m.sew_through && o != u32::MAX && !self.last_min_jump_set;
         gap > self.last_min_jump || (shows && self.ahead.visible(p, start, self.at))
     }
@@ -1064,6 +1081,7 @@ impl Builder<'_> {
         self.last_link = self.link;
         self.last_min_jump = self.min_jump;
         self.last_min_jump_set = self.min_jump_set;
+        self.last_lettering = self.lettering;
         self.prev_ties = self.ties;
         self.prev_lock = self.lock;
     }
@@ -1131,6 +1149,8 @@ fn assemble_basted(doc: &Document, items: &[(usize, Vec<Run>)], prefix: &[Run], 
         last_min_jump: doc.machine.trim_distance,
         min_jump_set: false,
         last_min_jump_set: false,
+        lettering: None,
+        last_lettering: None,
         ahead,
         at: 0,
         doc,
@@ -1210,6 +1230,7 @@ fn assemble_basted(doc: &Document, items: &[(usize, Vec<Run>)], prefix: &[Run], 
         b.min_stitch = obj.min_stitch.unwrap_or(doc.machine.min_stitch).max(0.0);
         b.min_jump = obj.min_jump.unwrap_or(doc.machine.trim_distance).max(0.0);
         b.min_jump_set = obj.min_jump.is_some();
+        b.lettering = obj.lettering.as_ref();
         // NOVAstitch (module 0, contract rev 2117): out of a sparse copy (`span.sparse`) a join is
         // no join: the connection follows the rules nobody chose (sewn up to «Sew through up to»,
         // then sewn if covered, else a trim or a jump); a jump chosen by hand stays
@@ -1302,7 +1323,7 @@ mod tests {
             start: None,
             end: None,
             lock: None,
-            color_sort_index: None,
+            color_sort_index: None, lettering: None,
             link: None,
             span: None, along: None,
             visit_of: None,
@@ -1565,7 +1586,7 @@ mod trim_tests {
             start: None,
             end: None,
             lock: None,
-            color_sort_index: None,
+            color_sort_index: None, lettering: None,
             link: None,
             span: None, along: None,
             visit_of: None,
@@ -1761,6 +1782,38 @@ mod trim_tests {
         let set = plan(vec![first, line("2", "a", &[(26.0, 0.0), (40.0, 0.0)])]);
         assert_eq!(trims(&set), 1);
     }
+
+    #[test]
+    fn a_letterings_own_length_for_a_trim() {
+        // NOVAstitch (contract rev 2553)
+        let text = |mut o: Object, group: &str, over: Option<f64>| {
+            o.lettering = Some(crate::model::Lettering { group: group.into(), trim_over: over });
+            o
+        };
+        let gap = |g: f64, over: Option<f64>, other: &str| {
+            let (a, b) = (line("1", "a", &[(0.0, 0.0), (20.0, 0.0)]), line("2", "a", &[(20.0 + g, 0.0), (60.0, 0.0)]));
+            trims(&plan(vec![text(a, "g", over), text(b, other, over)]))
+        };
+        assert_eq!([gap(2.5, None, "g"), gap(6.0, None, "g")], [1, 2], "none: the design's 3 mm");
+        assert_eq!([gap(0.8, Some(1.0), "g"), gap(2.5, Some(1.0), "g")], [1, 2], "1 mm: 2.5 mm over nothing is trimmed");
+        assert_eq!([gap(6.0, Some(8.0), "g"), gap(9.0, Some(8.0), "g")], [1, 2], "8 mm: 6 mm is not");
+        assert_eq!(gap(14.0, Some(15.0), "g"), 1, "more than the trim distance (10 mm) too");
+        assert_eq!(gap(6.0, Some(8.0), "h"), 2, "from a lettering to another: the design's");
+        // covered: as without it
+        let back = |over| trims(&plan(vec![text(line("1", "a", &[(0.0, 0.0), (20.0, 0.0)]), "g", over), text(line("2", "a", &[(26.0, 0.0), (15.0, 0.0), (15.0, 10.0)]), "g", over)]));
+        assert_eq!([back(None), back(Some(1.0))], [1, 1], "covered: sewn, whatever the length");
+        // the object's own minimum jump wins
+        let mut first = text(line("1", "a", &[(0.0, 0.0), (20.0, 0.0)]), "g", Some(1.0));
+        first.min_jump = Some(8.0);
+        assert_eq!(trims(&plan(vec![first, text(line("2", "a", &[(26.0, 0.0), (40.0, 0.0)]), "g", Some(1.0))])), 1);
+        // as read from a design; resting; and never written
+        let read = |nova: &str| serde_json::from_str::<Object>(&format!(r#"{{"id":"1","thread":"a","paths":[],"text":{{"group":"g","content":"x","nova":{nova}}}}}"#)).unwrap();
+        assert_eq!(read(r#"{"trimOver":5}"#).lettering.as_ref().unwrap().trim_over, Some(5.0));
+        assert_eq!(read(r#"{"trimOver":5,"trimOverRests":true}"#).lettering.as_ref().unwrap().trim_over, None);
+        assert_eq!(read(r#"{"trimOver":"5"}"#).lettering.as_ref().unwrap().trim_over, None);
+        assert!(!serde_json::to_string(&read(r#"{"trimOver":5}"#)).unwrap().contains("trimOver"));
+    }
+
     /// Every command record (trim, stop, colour change, end) sits where the needle is.
     fn commands_at_the_needle(p: &StitchPlan) {
         let mut cur: Option<Point> = None;

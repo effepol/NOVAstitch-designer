@@ -29,7 +29,7 @@ fn obj(id: &str, paths: Vec<SubPath>, stitch: StitchParams) -> Object {
         min_jump: None,
         clone: None,
         lock: None,
-        color_sort_index: None,
+        color_sort_index: None, lettering: None,
         patterns: vec![],
         start: None,
         end: None,

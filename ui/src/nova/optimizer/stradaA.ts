@@ -24,6 +24,7 @@ import { edgesOf, unitOf } from "./vincoli";
 import { FLAG, type DesignObject, type PlanData, type StitchDocument, type Vec2 } from "../../types";
 import { measurePlan, VISIT_JOIN_OVER_SEWN, type PlanMeasure } from "./planMeasure";
 import { Graph, minWeightMatching } from "./blossom";
+import { comesBack, homeEnd } from "../core/lineEnds";
 import { drawnLines, linksOf, machineOf, overMaxOf, paramsOf } from "./doc";
 import { routeFill } from "./tipiRiempimento";
 import { lettersMaps } from "../font-creator/letterMap";
@@ -918,16 +919,19 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       continue;
     }
     const pts = linePoints(o.paths[0] as Parameters<typeof linePoints>[0]);
-    if (o.paths[0].closed) {
-      const ring = d2(pts[0], pts[pts.length - 1]) < 1e-9 ? pts.slice(0, -1) : pts;
+    // rev 2597: an open line sewn an even number of times ends where it begins: a ring too, out along the line and back,
+    // reached at either of its two ends
+    const loop = comesBack(o);
+    if (o.paths[0].closed || loop) {
+      const ring = loop ? [...pts, ...pts.slice(1, -1).reverse()] : d2(pts[0], pts[pts.length - 1]) < 1e-9 ? pts.slice(0, -1) : pts;
       if (ring.length < 2) continue;
       const c = middle(ring);
       const h = nodes.push({ p: c }) - 1;
       hubSet.add(h);
       const sid = segs.length;
       segs.push({ sid, u: h, v: h, w: plen([...ring, ring[0]]), pl: [c, c], col: o.id, kind: "satin", fill: true, ring: true });
-      const nodeAt = o.paths[0].nodes.map((n) => n.p as Vec2);
-      ringHubs.push({ h, sid, id: o.id, ring, at: ring.length === nodeAt.length ? ring : ring.filter((q) => nodeAt.some((v) => d2(v, q) < 1e-9)) });
+      const nodeAt = loop ? [pts[0], pts[pts.length - 1]] : o.paths[0].nodes.map((n) => n.p as Vec2);
+      ringHubs.push({ h, sid, id: o.id, ring, at: loop ? nodeAt : ring.length === nodeAt.length ? ring : ring.filter((q) => nodeAt.some((v) => d2(v, q) < 1e-9)) });
     } else {
       const u = nodeOf(pts[0]), v = nodeOf(pts[pts.length - 1]);
       segs.push({ sid: segs.length, u, v, w: plen(pts), pl: pts, col: o.id, kind: "satin", line: true, ...(plainLine(o) ? {} : { bare: true }) });
@@ -2964,6 +2968,8 @@ export interface DesignA {
 
 /** Where an object's sewing ends, as drawn: its E, a visit's span end, else its last path's last node. */
 function endOf(o: DesignObject): Vec2 | undefined {
+  const line = o.paths.find((q) => q.nodes.length >= 2)?.nodes;
+  if (line && comesBack(o)) return homeEnd(o, line[0].p as Vec2, line[line.length - 1].p as Vec2);
   const x = o as DesignObject & { end?: Vec2; span?: { to?: Vec2 } };
   if (x.end) return x.end;
   if (x.span?.to) return x.span.to;
@@ -3345,10 +3351,13 @@ function designOnce(
     // rev 2440 (B40 point 4): an open line with a motif or a stem enters too (the engine turns it with the motif on the
     // same side, rev 2305); a ripple never (rev 2297), a zigzag not (turned, its points change), a closed one as drawn
     const routeRun = (o: DesignObject) => o.stitch.type === "running" && (plainLine(o) || (!(o.stitch as { ripple?: unknown }).ripple && !(o.stitch as { zigzag?: unknown }).zigzag && !o.paths[0]?.closed));
+    // rev 2597: sewn an even number of times, a line of several paths goes there and back on each of them (it ends in its
+    // last one's first node), and one with a motif or a stem covers nothing of a way under it: neither is a ring; as drawn
+    const unknownEnd = (o: DesignObject) => o.stitch.type === "running" && (o.stitch.repeats ?? 1) > 1 && (o.stitch.repeats ?? 1) % 2 === 0 && (o.paths.length > 1 || !plainLine(o));
     // PR 4 (contract rev 2164–2165, point 4): a manual line enters as the running lines, as the engine sews it: its nodes
     // the needle points, open (the engine does not close it), the handles not looked at; turned when sewn backward.
     // A plain running line curved or straight (contract rev 2164–2165, point 2: PR 2)
-    const lines = RUNS ? mine.filter((o) => (isManualLine(o) || (isSplitLine(o) ? plainLine(o) : routeRun(o) && o.paths.length === 1 && o.paths[0].nodes.length >= 2)) && !o.locked && (!(o.group || o.text) || drawnLines(doc).has(o.id)) && !links.has(o.id) && !underlays.has(o.id) && !overOther(asLine(o))) : [];
+    const lines = RUNS ? mine.filter((o) => (isManualLine(o) || (isSplitLine(o) ? plainLine(o) : routeRun(o) && o.paths.length === 1 && o.paths[0].nodes.length >= 2)) && !unknownEnd(o) && !o.locked && (!(o.group || o.text) || drawnLines(doc).has(o.id)) && !links.has(o.id) && !underlays.has(o.id) && !overOther(asLine(o))) : [];
     // rev 2166–2168 (module 0's PR B): a layered 3D piece enters the route whole, from one of its heads (not locked, no S or
     // E of the user's: the engine sews those as the user set them; not a link nor m's underlay). Whatever the option for
     // the running lines: it is no running line
