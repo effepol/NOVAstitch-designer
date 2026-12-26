@@ -143,16 +143,18 @@ export async function generateText(spec: TextSpec, before?: readonly DesignObjec
   return layoutLettering(spec, await loadFont(spec.font), before);
 }
 
-/** NOVAstitch: a lettering laid out with a font already loaded, through the modules' passes. */
+/** NOVAstitch: a lettering laid out with a font already loaded, through the modules' passes. Its letters are the same
+ *  whatever its own length for a trim, written on them afterwards (core/trimOver.ts). */
 export async function layoutLettering(spec: TextSpec, font: LoadedFont, before?: readonly DesignObject[]): Promise<DesignObject[]> {
+  const plain = layoutSpec(spec);
+  if (lettersAsBefore.has(spec)) lettersAsBefore.add(plain);
+  return withOwnTrim(await layoutLetters(plain, font, before), spec);
+}
+
+async function layoutLetters(spec: TextSpec, font: LoadedFont, before?: readonly DesignObject[]): Promise<DesignObject[]> {
   const letters = new Map<number, LetterPlace>();
-  // NOVAstitch: the letters are the same whatever the lettering's own length for a trim (core/trimOver.ts)
-  const asked = spec;
-  spec = layoutSpec(asked);
-  if (lettersAsBefore.has(asked)) lettersAsBefore.add(spec);
   const objects = await layoutText(spec, font, letters);
-  const made = await runTextPasses(spec, objects, { ...(before ? { before } : {}), ...(letters.size ? { letters } : {}) });
-  return withOwnTrim(made, asked);
+  return runTextPasses(spec, objects, { ...(before ? { before } : {}), ...(letters.size ? { letters } : {}) });
 }
 
 export const groupOf = (o: DesignObject) => o.text?.group;
