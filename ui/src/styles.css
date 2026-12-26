@@ -469,6 +469,15 @@ input[type="range"]:focus-visible {
     padding: 0 var(--sp-2);
   }
 }
+/* the context bar: the names give way (the object's, the font's), the buttons stay whole */
+.contextbar:not(.nova-fixed-bar) > .seg,
+.contextbar:not(.nova-fixed-bar) > .btn {
+  flex: none;
+}
+.contextbar:not(.nova-fixed-bar) > .font-btn {
+  flex: 0 1 auto;
+  min-width: 90px;
+}
 /* the fixed row: the position fields give way, the buttons stay whole */
 .nova-fixed-bar > .seg:not(:has(.nova-move-field)),
 .nova-fixed-bar > .btn,

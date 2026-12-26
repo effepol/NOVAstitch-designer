@@ -34,6 +34,7 @@ try {
     await page.goto(server.resolvedUrls.local[0]);
     await page.waitForSelector(".menu-btn", { timeout: 60000 });
     await page.waitForTimeout(1500);
+    await page.addStyleTag({ content: ".wide-letters * { letter-spacing: 0.4px !important; }" });
     await page.evaluate(async () => {
       const { createTextAt } = await import("/src/lib/textOps.ts");
       const { useStore } = await import("/src/store.ts");
@@ -50,8 +51,10 @@ try {
         s.setTool(tool);
         s.set({ editingText: null, selection: n < 0 ? ids : ids.slice(0, n) });
       }, [tool, n]);
-      for (const width of WIDTHS) {
+      // the least width again with wider letters: each system has its own font (CI's cut a button that fitted here)
+      for (const [width, wide] of [...WIDTHS.map((w) => [w, false]), [WIDTHS[0], true]]) {
         await page.setViewportSize({ width, height: 860 });
+        await page.evaluate((on) => document.documentElement.classList.toggle("wide-letters", on), wide);
         await page.waitForTimeout(150);
         const m = await page.evaluate(() => {
           const box = (e) => e.getBoundingClientRect(), W = window.innerWidth, out = [];
@@ -70,7 +73,7 @@ try {
               inside(e, Math.min(box(bar).right, e.closest(".seg") ? box(e.closest(".seg")).right : W), `${bar.className.split(" ").pop()}: ${e.getAttribute("aria-label") || e.title || e.textContent}`);
           return { out, canvas: Math.round(box(document.querySelector(".canvas-wrap")).width) };
         });
-        check(m.out.length === 0 && m.canvas >= 250, `${locale} ${width} px, ${name}: all inside, canvas ${m.canvas} px${m.out.length ? ` (${m.out.slice(0, 6).join("; ")})` : ""}`);
+        check(m.out.length === 0 && m.canvas >= 250, `${locale} ${width} px${wide ? ", wider letters" : ""}, ${name}: all inside, canvas ${m.canvas} px${m.out.length ? ` (${m.out.slice(0, 6).join("; ")})` : ""}`);
       }
     }
     check(errors.length === 0, `${locale}: no error in the page ${errors.slice(0, 2).join(" | ")}`);
