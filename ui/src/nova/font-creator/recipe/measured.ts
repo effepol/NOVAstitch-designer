@@ -21,6 +21,7 @@ import type { LetterPlace } from "../../../lib/textLayout";
 import { fontLinked, letteringPass, lettersOf, ownedElsewhere, type LetteringNova, type PlacedLetter } from "../lettering";
 import { fontEnds, marked, recipesOf } from "./letters";
 import { todaysLetter } from "./todayWord";
+import { chooseRoutes } from "./wordRoutes";
 
 /** Thread in sight a word may gain where a trim is saved (mm; decision, rev 2526). */
 const MORE_THREAD = 3;
@@ -191,6 +192,32 @@ async function betterToday(doc: StitchDocument, now: DesignObject[][], today: De
   return out;
 }
 
+/** `now`, with the words the engine finds better in `other`: never a trim, a jump or a thread more, as for the recipes
+ *  (allowed); and never at the cost of the way from one word to the next. */
+export async function betterWords(doc: StitchDocument, now: DesignObject[][], other: DesignObject[][], word: number[], plan: Planner): Promise<DesignObject[][]> {
+  const words = [...new Set(word)].map((w) => word.flatMap((x, i) => (x === w ? [i] : [])));
+  const take = await Promise.all(
+    words.map(async (letters) => {
+      const [was, is] = await Promise.all([measure(doc, letters.map((i) => now[i]), plan), measure(doc, letters.map((i) => other[i]), plan)]);
+      return allowed(is, was) && better(is, was);
+    }),
+  );
+  // a word is only ever given back, so it ends
+  for (let again = true; again; ) {
+    again = false;
+    for (let k = 1; k < words.length; k++) {
+      if (!take[k - 1] && !take[k]) continue;
+      const [a, b] = [words[k - 1][words[k - 1].length - 1], words[k][0]];
+      const [was, is] = await Promise.all([measure(doc, [now[a], now[b]], plan), measure(doc, [take[k - 1] ? other[a] : now[a], take[k] ? other[b] : now[b]], plan)]);
+      if (allowed(is, was)) continue;
+      take[k - 1] = take[k] = false;
+      again = true;
+    }
+  }
+  const mine = new Map(words.flatMap((letters, k) => letters.map((i) => [i, take[k]] as const)));
+  return now.map((objs, i) => (mine.get(i) ? other[i] : objs));
+}
+
 /** The letters as the font sews them today, by the lettering's rules; null where the file does not say it. */
 function asToday(spec: TextSpec, letters: PlacedLetter[], places: ReadonlyMap<number, LetterPlace>, before: DesignObject[] | undefined, design: StitchDocument | undefined): (DesignObject[] | null)[] {
   const nova = spec.nova as LetteringNova | undefined;
@@ -228,7 +255,13 @@ export async function measuredPass(spec: TextSpec, objects: DesignObject[], ctx:
     await keepGood(doc, a, b, word, use, plan);
     const now = use.map((u, i) => (u ? b[i] : a[i]));
     const back = await betterToday(doc, now, today, word, plan);
-    return now.flatMap((objs, i) => (back[i] ? today[i] : objs));
+    const best = now.map((objs, i) => (back[i] ? today[i] : objs));
+    // the other routes of the letters (B112): the ones that meet best, for the words the engine finds better with them
+    const routes = chooseRoutes(letters, places, best, recipes.map(Boolean), word, machineOf(doc).sewThrough);
+    const other = routes && recipesOf(letters, (plain.spec.nova ?? {}) as LetteringNova, places, routes);
+    if (!other) return best.flat();
+    const c = lettersOf(letteringPass(spec, objects, before, design, places, other).objs)!.map((l) => l.objs);
+    return (await betterWords(doc, best, c, word, plan)).flat();
   } catch (e) {
     // no measure, no recipes
     console.warn("nova: the lettering's words could not be measured; its letters are sewn without the font's recipes", e);

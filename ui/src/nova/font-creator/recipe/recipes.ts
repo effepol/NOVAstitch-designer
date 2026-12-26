@@ -71,12 +71,12 @@ const HERE = 0.05;
 /** A millimetre in sight along a satin counts as this many hidden. */
 const IN_SIGHT = 10;
 /** A millimetre hidden under the letter against one between two letters, that shows or is cut. */
-const HIDDEN = 0.25;
+export const HIDDEN = 0.25;
 /** The machine sews on to the next letter up to here, in sight (mm); beyond it cuts. It is the starting value of the
  *  machine's «sew straight up to» (sewThrough): a font's recipes do not depend on the settings of the machine at hand. */
-const SEWN_ON = 3;
+export const SEWN_ON = 3;
 /** What a cut between two letters weighs, in mm of thread between them. */
-const CUT = 20;
+export const CUT = 20;
 /** Two letters meet when one starts this near the end of the other (mm), and a side is on the join when it meets at
  *  least this part of its neighbours. */
 const MEET = 1;
@@ -86,10 +86,10 @@ const dist = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const r6 = (v: number) => Math.round(v * 1e6) / 1e6 + 0;
 const tidy = (p: Vec2): Vec2 => [r6(p[0]), r6(p[1])];
 
-const startOf = ({ steps }: LetterRecipe): Vec2 => steps[0].via?.[0] ?? steps[0].start;
-const endOf = ({ steps }: LetterRecipe): Vec2 => steps[steps.length - 1].end;
+export const startOf = ({ steps }: Pick<LetterRecipe, "steps">): Vec2 => steps[0].via?.[0] ?? steps[0].start;
+export const endOf = ({ steps }: Pick<LetterRecipe, "steps">): Vec2 => steps[steps.length - 1].end;
 /** The running stitch between the pieces, mm. */
-const hiddenWay = (steps: readonly RouteStep[]) => steps.reduce((s, { via }) => s + (via ? via.slice(1).reduce((l, q, i) => l + dist(via[i], q), 0) : 0), 0);
+export const hiddenWay = (steps: readonly RouteStep[]) => steps.reduce((s, { via }) => s + (via ? via.slice(1).reduce((l, q, i) => l + dist(via[i], q), 0) : 0), 0);
 
 /** A piece as it is drawn, with nothing that says how it was sewn before. */
 function bare(o: DesignObject): DesignObject {
@@ -296,9 +296,9 @@ export class Letter {
   }
 }
 
-interface Beside<T> { n: T; w: number; dx: number }
+export interface Beside<T> { n: T; w: number; dx: number }
 /** Every letter's neighbours before and after it, with how often they are and how far they stand (mm, at 100 %). */
-function neighbours<T extends { name: string; advance: number }>(l: T, all: readonly T[], kern: (a: string, b: string) => number): { before: Beside<T>[]; after: Beside<T>[] } {
+export function neighbours<T extends { name: string; advance: number }>(l: T, all: readonly T[], kern: (a: string, b: string) => number): { before: Beside<T>[]; after: Beside<T>[] } {
   return {
     before: all.map((n) => ({ n, w: pairWeight(n.name, l.name), dx: kern(n.name, l.name) - n.advance })),
     after: all.map((n) => ({ n, w: pairWeight(l.name, n.name), dx: l.advance - kern(l.name, n.name) })),

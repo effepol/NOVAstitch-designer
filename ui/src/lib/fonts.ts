@@ -481,6 +481,8 @@ export interface EmbroideryGlyph {
   // NOVAstitch (module q, data, Architect): what a font file (.nsd, SPEC §16) says of the letter; no other font has it
   /** The recipe: the pieces' order and ways. Only one checked when the font was read (its fingerprint). */
   route?: RouteStep[];
+  /** Other routes, from other starts to other ends: the lettering chooses among them and `route`, word by word. */
+  routes?: RouteStep[][];
   /** Where the letter starts and ends, set by hand. */
   start?: FontPoint;
   end?: FontPoint;

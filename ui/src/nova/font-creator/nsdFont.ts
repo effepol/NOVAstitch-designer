@@ -20,6 +20,7 @@ import { protectGlyph } from "./protect";
 import { spansFit } from "./recipe/divided";
 import { letterFingerprint } from "./recipe/fingerprint";
 import { handEnds, piecesOf } from "./recipe/hand";
+import { MOST_ROUTES } from "./recipe/moreRoutes";
 import type { FontPoint, RouteStep } from "./recipe/types";
 import { FONT_KEY } from "./workFile";
 
@@ -72,7 +73,7 @@ function cleanLetter(drawn: DesignObject[]): { objects: DesignObject[]; today: T
 /** The numbers as they will be in the file. */
 const asWritten = <T>(v: T): T => JSON.parse(tidyStringify(v)) as T;
 
-async function letterOf(f: FontProject, name: string, steps: RouteStep[] | undefined): Promise<Data> {
+async function letterOf(f: FontProject, name: string, steps: RouteStep[] | undefined, more: RouteStep[][] | undefined): Promise<Data> {
   const g = placedGlyph(f, name)!;
   const drawn = saved(g.objects);
   const { lost: _lost, ...hand } = handEnds({ ...glyphOf(f, name), objects: g.objects });
@@ -83,7 +84,8 @@ async function letterOf(f: FontProject, name: string, steps: RouteStep[] | undef
   return {
     ...letter,
     route: { for: await letterFingerprint(letter), by: { app: APP.name }, steps },
-    ...(today ? { ext: { [LETTER_KEY]: { today } } } : {}),
+    // ours: another program sews the recipe, the one route the standard has
+    ...(today || more?.length ? { ext: { [LETTER_KEY]: { ...(today ? { today } : {}), ...(more?.length ? { routes: more.map((r) => ({ steps: r })) } : {}) } } } : {}),
   };
 }
 
@@ -98,8 +100,8 @@ function reverseOf(f: FontProject, name: string): Data {
 const NAMED = new Set("name description font_license keywords original_font original_font_url text_direction default_variant default_glyph letter_case reversible sortable auto_satin size min_scale max_scale leading horiz_adv_x_default horiz_adv_x_space horiz_adv_x kerning_pairs glyphs nova".split(" "));
 const keysOf = (pair: string): [string, string] => (pair.includes(" ") ? (pair.split(" ") as [string, string]) : [[...pair][0] ?? "", [...pair].slice(1).join("")]);
 
-/** The font as one file: its name and its bytes. `steps`: the letters' recipes; `licence`: the text of its LICENSE. The font must be one that can be saved (saveProblem). */
-export async function fontFile(f: FontProject, id: string, rev: number, steps: Readonly<Record<string, RouteStep[]>>, licence = ""): Promise<{ name: string; bytes: Uint8Array }> {
+/** The font as one file: its name and its bytes. `steps`: the letters' recipes; `licence`: the text of its LICENSE; `more`: the letters' other routes. The font must be one that can be saved (saveProblem). */
+export async function fontFile(f: FontProject, id: string, rev: number, steps: Readonly<Record<string, RouteStep[]>>, licence = "", more: Readonly<Record<string, RouteStep[][]>> = {}): Promise<{ name: string; bytes: Uint8Array }> {
   const { info } = f;
   const name = text(info.name);
   const drawn = doneChars(f, CHARS);
@@ -107,7 +109,7 @@ export async function fontFile(f: FontProject, id: string, rev: number, steps: R
   const rtl = drawn.filter((ch) => glyphOf(f, ch).rtlObjects.length);
   const { min_scale, max_scale } = scaleLimits(f);
   const glyphs: Data[] = [];
-  for (const ch of drawn) glyphs.push(await letterOf(f, ch, Object.hasOwn(steps, ch) ? steps[ch] : undefined));
+  for (const ch of drawn) glyphs.push(await letterOf(f, ch, Object.hasOwn(steps, ch) ? steps[ch] : undefined, Object.hasOwn(more, ch) ? more[ch] : undefined));
   const kerning = Object.entries((info.kerning_pairs ?? {}) as Record<string, number>)
     .map(([k, v]) => ({ left: keysOf(k)[0], right: keysOf(k)[1], value: Number(v) * PX }))
     .filter((k) => k.value && has.has(k.left) && has.has(k.right));
@@ -264,11 +266,22 @@ const pointAt = (v: unknown): FontPoint | undefined => (isObj(v) && typeof v.obj
 /** The letter's recipe, when it is the one of the letter as written; what of it can't be sewn is seen when it is used. */
 async function routeOf(g: Data): Promise<RouteStep[] | undefined> {
   const r = g.route;
-  if (!isObj(r) || !Array.isArray(r.steps) || !r.steps.length) return undefined;
-  const right = r.steps.every((s) => isObj(s) && typeof s.object === "string" && point(s.start) && point(s.end) && (s.via === undefined || (Array.isArray(s.via) && s.via.every(point))));
-  if (!right || r.for !== (await letterFingerprint(g as unknown as Parameters<typeof letterFingerprint>[0]))) return undefined;
-  const steps = r.steps as unknown as RouteStep[];
-  return spansFit((g.objects as unknown[]).flatMap((o) => objectOf(o) ?? []), steps) ? steps : undefined;
+  if (!isObj(r) || !stepsRight(r.steps, g)) return undefined;
+  return r.for === (await letterFingerprint(g as unknown as Parameters<typeof letterFingerprint>[0])) ? r.steps : undefined;
+}
+
+/** Steps that can be read, their stretches right for the letter. */
+function stepsRight(steps: unknown, g: Data): steps is RouteStep[] {
+  if (!Array.isArray(steps) || !steps.length) return false;
+  if (!steps.every((s) => isObj(s) && typeof s.object === "string" && point(s.start) && point(s.end) && (s.via === undefined || (Array.isArray(s.via) && s.via.every(point))))) return false;
+  return spansFit((g.objects as unknown[]).flatMap((o) => objectOf(o) ?? []), steps as RouteStep[]);
+}
+
+/** The letter's other routes, good with its recipe; one that can't be read is left out. */
+function routesOf(g: Data): RouteStep[][] {
+  const own = isObj(g.ext) ? g.ext[LETTER_KEY] : undefined;
+  const list = isObj(own) && Array.isArray(own.routes) ? own.routes : [];
+  return list.slice(0, MOST_ROUTES - 1).flatMap((r) => (isObj(r) && stepsRight(r.steps, g) ? [r.steps] : []));
 }
 
 /** The letter as the font sews it today; undefined: it is not said, or does not go with its pieces. */
@@ -317,7 +330,9 @@ export function letteringFont({ font }: FontFile, key: string): EmbroideryFont {
     // the lettering wants the letter's left edge at 0
     const back = (objs: DesignObject[]) => moved(objs, -b.x, 0);
     const p = ([x, y]: Vec2): Vec2 => [x - b.x, y];
+    const placed = (steps: RouteStep[]) => steps.map((s) => ({ ...s, start: p(s.start), end: p(s.end), ...(s.via ? { via: s.via.map(p) } : {}), ...(s.span ? { span: { ...s.span, from: p(s.span.from), to: p(s.span.to) } } : {}) }));
     const route = await routeOf(g);
+    const routes = route ? routesOf(g) : [];
     const today = route && todayOf(g, objects);
     return {
       name,
@@ -326,7 +341,8 @@ export function letteringFont({ font }: FontFile, key: string): EmbroideryFont {
       width: b.w,
       minX: b.x,
       fromFile: true,
-      ...(route ? { route: route.map((s) => ({ ...s, start: p(s.start), end: p(s.end), ...(s.via ? { via: s.via.map(p) } : {}), ...(s.span ? { span: { ...s.span, from: p(s.span.from), to: p(s.span.to) } } : {}) })) } : {}),
+      ...(route ? { route: placed(route) } : {}),
+      ...(routes.length ? { routes: routes.map(placed) } : {}),
       ...(today ? { today: back(today) } : {}),
       ...(pointAt(g.start) ? { start: pointAt(g.start) } : {}),
       ...(pointAt(g.end) ? { end: pointAt(g.end) } : {}),

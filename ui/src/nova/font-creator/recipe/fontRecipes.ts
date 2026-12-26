@@ -7,8 +7,9 @@
 
 import type { StradaAEngine } from "../../optimizer/stradaAEngine";
 import { cutsThatHelp } from "./cut";
-import { dividedRecipe } from "./divideRecipe";
+import { dividedRecipe, otherRoutes } from "./divideRecipe";
 import { jcs } from "./fingerprint";
+import { moreRoutes } from "./moreRoutes";
 import { joinedSides, letterRecipes, type LetterRecipe } from "./recipes";
 import { todaysRecipe } from "./today";
 import type { FontLetter, RouteStep } from "./types";
@@ -33,13 +34,15 @@ export interface FontRecipes {
   /** Of the letters not in `steps`, the ones sewn without defects with a column in stretches (divideRecipe.ts, B112). Not for
    *  Ink/Stitch, that has no stretches: there the letter is as in `others`, or as drawn. */
   divided: Record<string, RouteStep[]>;
+  /** Other routes of the letters, for the lettering to choose from (moreRoutes.ts). Not for Ink/Stitch. */
+  more: Record<string, RouteStep[][]>;
   /** The letters that would sew without defects only with these pieces cut (cut.ts). */
   cuts: Record<string, string[]>;
 }
 
 /** What is kept for the next time, by letter: the key it was computed for and what was found. `sides`: the ends the program
  *  could choose for `today`: they change with the letters beside, that the key does not hold. */
-export type Kept = Record<string, { key: string; routes: [string, LetterRecipe | null][]; today?: RouteStep[] | null; sides?: string; divided?: RouteStep[] | null; cuts?: string[] }>;
+export type Kept = Record<string, { key: string; routes: [string, LetterRecipe | null][]; today?: RouteStep[] | null; sides?: string; divided?: RouteStep[] | null; more?: RouteStep[][]; moreSides?: string; cuts?: string[] }>;
 
 /** Computed by other rules: never used again. Up by one when recipes.ts, today.ts, cut.ts, divideRecipe.ts, or what they ask
  *  (wholePieces, groupMeasure, the engine) give other answers. In the program the build says it already (`build`); this
@@ -77,6 +80,17 @@ function without(l: FontLetter, input: RecipeInput, eng: StradaAEngine, was?: Ke
   };
 }
 
+const sidesOf = (l: FontLetter, input: RecipeInput) => {
+  const join = joinedSides(input.letters, optionsOf(input).kerning).get(l.name) ?? { start: false, end: false };
+  return { join, key: `${join.start ? "start" : ""} ${join.end ? "end" : ""}` };
+};
+
+/** The other routes of any letter; `was`: what was kept, good while the same sides are on a join. */
+function extra(l: FontLetter, input: RecipeInput, eng: StradaAEngine, was?: Kept[string]): Pick<Kept[string], "more" | "moreSides"> {
+  const { join, key } = sidesOf(l, input);
+  return { more: was?.more && was.moreSides === key ? was.more : otherRoutes(l, eng, sizesOf(input), join), moreSides: key };
+}
+
 /** The letters with nothing kept, the longest to compute first. */
 export async function lettersToPrepare(input: RecipeInput, before: Kept): Promise<string[]> {
   const out: { name: string; n: number }[] = [];
@@ -104,7 +118,7 @@ export async function prepareLetter(input: RecipeInput, name: string, eng: Strad
     known: (n) => (n === name ? routes : undefined),
     ...(part === "first" ? { tries: FIRST } : part === "rest" ? {} : { share: part }),
   }).has(name) || [...routes.values()].some((r) => r);
-  return { entry: { key: await keyOf(l, input), routes: [...routes], ...(part !== "rest" || found ? {} : without(l, input, eng)) }, found };
+  return { entry: { key: await keyOf(l, input), routes: [...routes], ...(part !== "rest" ? {} : { ...extra(l, input, eng), ...(found ? {} : without(l, input, eng)) }) }, found };
 }
 
 /** The recipes and what to keep for the next time. `onProgress`: 0 to 1. */
@@ -123,7 +137,7 @@ export async function fontRecipes(input: RecipeInput, eng: StradaAEngine, before
     // the first round computes nearly all: the ones after it look at few new routes
     onProgress: ({ round, done, of }) => onProgress(round ? 0.8 + 0.1 * (1 - 0.5 ** (round - 1 + done / of)) : (0.8 * done) / of),
   });
-  const out: FontRecipes & { kept: Kept } = { steps: {}, others: {}, divided: {}, cuts: {}, kept: {} };
+  const out: FontRecipes & { kept: Kept } = { steps: {}, others: {}, divided: {}, more: {}, cuts: {}, kept: {} };
   letters.forEach((l, i) => {
     const key = keys.get(l.name)!;
     const was = Object.hasOwn(before, l.name) && before[l.name].key === key ? before[l.name] : undefined;
@@ -136,8 +150,11 @@ export async function fontRecipes(input: RecipeInput, eng: StradaAEngine, before
       if (divided) out.divided[l.name] = divided;
       if (cuts?.length) out.cuts[l.name] = cuts;
     }
+    if (l.objects.length) Object.assign(kept, extra(l, input, eng, was));
     out.kept[l.name] = kept;
     onProgress(0.9 + (0.1 * (i + 1)) / letters.length);
   });
+  const first = (name: string) => out.steps[name] ?? out.divided[name] ?? out.others[name];
+  out.more = moreRoutes(letters, first, (name) => out.kept[name]?.more ?? [], optionsOf(input).kerning, sizesOf(input));
   return out;
 }
