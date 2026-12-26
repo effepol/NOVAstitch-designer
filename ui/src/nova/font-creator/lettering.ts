@@ -22,6 +22,7 @@
 //
 // Pure functions; the edit pass and the panels call them.
 
+import { placesMapped } from "../../lib/geometry";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import type { TextNova, TextSpec } from "../../lib/text";
 import { flattenSubPath } from "../../lib/bezier";
@@ -331,7 +332,7 @@ export function moved(o: DesignObject, d: Vec2): DesignObject {
   const r = { ...o, paths: o.paths.map((sp) => ({ ...sp, nodes: sp.nodes.map((x) => ({ ...x, p: shift(x.p, d)!, ...(x.i ? { i: shift(x.i, d) } : {}), ...(x.o ? { o: shift(x.o, d) } : {}) })) })) } as DesignObject;
   if (o.start) r.start = shift(o.start, d);
   if (o.end) r.end = shift(o.end, d);
-  return r;
+  return placesMapped(r, o, (p) => shift(p, d)!);
 }
 const r4 = (v: number) => Math.round(v * 1e4) / 1e4;
 function keyOf(objs: DesignObject[], S: Vec2, E: Vec2, origin: Vec2): string {
