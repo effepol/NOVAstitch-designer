@@ -11,6 +11,7 @@ import { contradiction, inOrder } from "./vincoli";
 import { drawnLines, machineOf, noLetterPiece, overMaxOf } from "./doc";
 import { lettersToTry, withAuthorLetter, withoutFontEnds, type AuthorLetters } from "./lettereAutore";
 import { withRecordA } from "./deoptimize";
+import { atRest } from "../core/trimOver";
 import { techReportOf } from "./techReportOf";
 import { fromRecipe, withGroupRecords } from "./ricetta";
 import { withoutRecipe } from "../font-creator/recipe/without";
@@ -76,7 +77,25 @@ const heldAs = (doc: StitchDocument, held: ReadonlySet<string>): StitchDocument 
 /** What r's worker answers to { doc, params }: strada A's design and the report, with before and after on the engine's
  *  plan measured with b's metro, and the verdict of «mai peggio di oggi» (rev 1970, maiPeggio.ts): `keep` says which
  *  design stays; `doc` is strada A's design with its record. The same in the worker and in Node. */
-export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; params?: StradaAParams; authors?: AuthorLetters }) {
+export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; params?: StradaAParams; authors?: AuthorLetters }): ReturnType<typeof answer> {
+  // Rev 2553 (module 0): the letterings' own length for a trim does not count here, the locked ones aside: everything is
+  // worked out with the design's rules, and the design given back says so (core/trimOver.ts). So it changes even when no
+  // route is better: the numbers before are those of the design as it was
+  const doc = atRest(data.doc);
+  if (doc === data.doc) return answer(eng, data);
+  const a = answer(eng, { ...data, doc }), was = answerSide(eng, data);
+  const kept = a.report.verdict.keep !== "after";
+  const out = kept ? doc : a.doc, after = kept ? a.report.before : a.report.after;
+  return { ...a, doc: withRecordA(data.doc, out), report: { ...a.report, before: was, after, verdict: kept ? { keep: "after", reds: [] } : a.report.verdict } };
+}
+
+/** The design as it is, on the engine's plan with b's metro. */
+function answerSide(eng: StradaAEngine, data: { doc: StitchDocument; params?: StradaAParams }): NetSide {
+  const limits = { overMax: data.params?.over ?? overMaxOf(data.doc), sewThrough: data.params?.sewThrough ?? machineOf(data.doc).sewThrough, drawn: drawnLines(data.doc) };
+  return netSide(measurePlan(data.doc.objects, planWith(eng, data.doc), limits));
+}
+
+function answer(eng: StradaAEngine, data: { doc: StitchDocument; params?: StradaAParams; authors?: AuthorLetters }) {
   const t0 = Date.now();
   const pb = planWith(eng, data.doc);
   // the net judges with the design's own limit (thresholds.overMax), the one the route was made with (rev 1987, 1989)

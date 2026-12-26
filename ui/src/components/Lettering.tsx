@@ -31,6 +31,7 @@ import { onFontListChange } from "../nova/core/fontSources";
 // NOVAstitch: a module's section in the lettering's properties (nova/core/slots.ts)
 import { NovaSlot } from "../nova/core/Slot";
 import { LetterGapRow } from "../nova/core/LetterGapRow"; // NOVAstitch
+import { TrimOverRow } from "../nova/core/TrimOverRow"; // NOVAstitch
 import { useStore } from "../store";
 import type { FillParams } from "../types";
 import { Dialog, Num, Row, Section, Slider, Toggle } from "./ui";
@@ -314,6 +315,7 @@ export function TextProperties({ group }: { group: string }) {
             </div>
           </Row>
         )}
+        <TrimOverRow group={group} spec={spec} />
       </Section>
       {spec.path && (
         <Section title={t("filum.pannelli.on_a_path")}>
