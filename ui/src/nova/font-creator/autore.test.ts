@@ -3,7 +3,8 @@
 //      start or end set, with each, with both; three times, once, a closed line: not.
 // la.2 the six words of B150, through the program's own way (generateText): trims, jumps, thread in sight. In «Jofft» and
 //      «Città» some letters stay as they were: the author's would jump, or cut, once more.
-// la.3 a letter the author's way sews worse (Alchemy «0»: three trims more) stays as it was.
+// la.3 a letter the author's way sews worse (Art Nouveau «A»: two trims more) stays as it was.
+//      NOVAstitch (module q, data, Architect, B110): it was Alchemy «0», whose filling is now sewn as its author made it.
 // la.4 not touched: a start by hand, the rules «near» and «far», a lettering with a locked object; without the engine, as before.
 // la.5 a design opened: its objects as saved, and its letterings laid out for their letters alone measure nothing.
 // la.7 the plans a lettering asks of the program's engine at once are all answered, and the canvas's too.
@@ -131,12 +132,12 @@ const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSp
 
   // --- la.3
   {
-    const spec = specOf("alchemy", "0");
+    const spec = specOf("art_nouveau", "A");
     const raw = await laid(spec);
     const was = letteringPass(spec, raw).objs;
     const author = letteringPass(spec, raw, undefined, undefined, undefined, [lettersOf(raw)![0].objs]).objs;
     const [a, b] = [measured(author), measured(was)];
-    check(a.trims > b.trims, `la.3 Alchemy «0» as its author made it: more trims (${a.trims}, was ${b.trims})`);
+    check(a.trims > b.trims, `la.3 Art Nouveau «A» as its author made it: more trims (${a.trims}, was ${b.trims})`);
     check(json(await authorsPass(spec, raw, {}, plan)) === json(was), "la.3 …so it stays as it was");
   }
 
