@@ -147,4 +147,8 @@ for (const [name, objs] of cases) {
 check(bad === 0, `B151 the same joints as before on ${cases.length} letters (${all} joints, ${crosses} crossings)`);
 check(crosses > 500, "B151 the letters compared do cross");
 
+// as «$», «>», «<» and «^» of barstitch_mandala: one line of hundreds of thousands of points
+const long = letterMap(letter([run("many", Array.from({ length: 300000 }, (_, i): Vec2 => [i * 1e-4, i % 2 ? 0.1 : 0])), satin("a", 0, -2, 0, 2, 1)]));
+check(long.pieces.length > 0, `B151 a line of 300,000 points has its map (${long.pieces.length} pieces)`);
+
 done("a letter's joints found faster are the same (B151)");

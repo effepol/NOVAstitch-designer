@@ -148,7 +148,11 @@ function jointsOf(pieces: GraphPiece[], tol: number): Joint[] {
   const boxes = new Map<string, [number, number, number, number]>();
   for (const p of pieces) {
     const pts = [...(regionOf(p) ?? []), ...(p.middle ?? [])];
-    if (pts.length) boxes.set(p.id, [Math.min(...pts.map((q) => q[0])), Math.min(...pts.map((q) => q[1])), Math.max(...pts.map((q) => q[0])), Math.max(...pts.map((q) => q[1]))]);
+    if (!pts.length) continue;
+    // a plain loop: a line of a font can have hundreds of thousands of points, too many for one call's arguments
+    const box: [number, number, number, number] = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const [x, y] of pts) (box[0] = Math.min(box[0], x)), (box[1] = Math.min(box[1], y)), (box[2] = Math.max(box[2], x)), (box[3] = Math.max(box[3], y));
+    boxes.set(p.id, box);
   }
   // a piece's ends: each end of a line (middle) landing on another piece
   for (const a of pieces) {
