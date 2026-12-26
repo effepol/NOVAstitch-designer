@@ -119,7 +119,7 @@ const ids = (d: StitchDocument) => d.objects.map((o) => o.id).join(" ");
   // sews one trim less with no stretch over 3 mm: tried on the route that lost too, not only on the design that won
   {
     const font = await loadFont("emb:ags_garamond_latin_grec");
-    const spec = { ...DEFAULT_TEXT, group: "g", content: "co", font: "emb:ags_garamond_latin_grec", size: font.size * 1.4, anchor: [0, 0], thread: "t1" } as unknown as TextSpec;
+    const spec = { ...DEFAULT_TEXT, group: "g", content: "co", font: "emb:ags_garamond_latin_grec", size: 30.799999999999997, anchor: [0, 0], thread: "t1" } as unknown as TextSpec;
     const d = docOf(letteringPass(spec, await layoutText(spec, font)).objs);
     const { before, after, verdict } = stradaAAnswer(eng, { doc: d, authors: await authorLettersOf(d) }).report;
     check(verdict.keep === "after" && after.trims < before.trims, `aut.9 «co»: ${before.trims} trims → ${after.trims}, ${after.sight} mm in sight (${verdict.keep})`);
