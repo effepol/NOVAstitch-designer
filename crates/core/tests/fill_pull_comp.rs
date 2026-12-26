@@ -133,3 +133,23 @@ fn compensated_rows_do_not_send_travel_out_of_the_shape() {
         }
     }
 }
+
+/// Beside E the step from a lengthened row to the next goes straight, not in to the drawn outline and out again.
+#[test]
+fn a_step_to_the_next_row_does_not_go_in_and_out() {
+    let s: Vec<Point> = [(0., 0.), (14., 0.), (14., 16.), (0., 16.)].iter().map(|p| pt(p.0, p.1)).collect();
+    let p = FillParams { method: FillMethod::Tatami, pull_comp_pct: 0.1, row_spacing: 0.25, ..Default::default() };
+    for k in 1..60 {
+        for (dy, fromleft) in [(0.05, true), (0.18, true), (0.05, false), (0.18, false)] {
+            let (start, e) = (pt(0.0, 0.25 * k as f64 + 0.8), pt(14.0, 0.25 * k as f64 + dy));
+            // travel beyond the drawn outline on E's side: in to E from the last row, and once from the corner (1.4 mm each)
+            let out: f64 = fill_on_ends(&[path(&s)], &p, &Fabric::Cotton.profile(), fromleft.then_some(start), Some(e), fromleft)
+                .iter()
+                .flat_map(|r| r.windows(2))
+                .filter(|w| w[1].1 & flags::TRAVEL != 0 && w[0].0.x.max(w[1].0.x) > 14.02)
+                .map(|w| w[0].0.dist(w[1].0))
+                .sum();
+            assert!(out <= 2.9, "E at {e:?}, S {fromleft}: {out:.2} mm of travel beyond the outline");
+        }
+    }
+}

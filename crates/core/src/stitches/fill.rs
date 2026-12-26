@@ -966,8 +966,9 @@ fn tatami_path(rr: &[Ring], grating: &Grating, spacing: f64, max_len: f64, stagg
                     push(&mut run, to, f);
                 }
             }
-            // (to the next row's lengthened end straight from this one's: the row does it)
-            PathStep::Travel { adjacent: true, from, to, .. } if share && from.dist(to) <= 1.0 && matches!(path.steps.get(n + 1), Some(PathStep::Segment { seg: Some(_), .. })) => {}
+            // (to the next row's lengthened end straight from this one's, the row does it: also beside E, where the two are not
+            // neighbours in the path, and the thread went in to the drawn outline and out again)
+            PathStep::Travel { from, to, .. } if share && !run.is_empty() && from.dist(to) <= 1.0 && matches!(path.steps.get(n + 1), Some(PathStep::Segment { seg: Some(_), .. })) => {}
             PathStep::Travel { from, .. } => {
                 if let Some(&(prev, _)) = run.last().filter(|q| share && q.0.dist(from) > 1e-6) {
                     for q in running_stitch(&[prev, from], travel_len.min(max_len), 0.1).into_iter().skip(1) {
