@@ -176,7 +176,8 @@ function useBarOverflow(order: string[], content: string) {
   useLayoutEffect(() => {
     const bar = barRef.current;
     if (!measuring || !bar) return;
-    const gap = parseFloat(getComputedStyle(bar).columnGap) || 0;
+    // a narrow bar has its buttons closer by a negative margin (styles.css)
+    const gap = (parseFloat(getComputedStyle(bar).columnGap) || 0) + (bar.firstElementChild ? parseFloat(getComputedStyle(bar.firstElementChild).marginRight) || 0 : 0);
     const widths = new Map<string, number>();
     for (const el of bar.querySelectorAll<HTMLElement>("[data-bar-key]")) widths.set(el.dataset.barKey!, el.getBoundingClientRect().width + gap);
     const extra = [...widths.values()].reduce((a, b) => a + b, 0);
