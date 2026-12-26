@@ -6,7 +6,8 @@
 import { loadFont, type LoadedFont } from "./fonts";
 import { clampToFont, layoutText, type LetterPlace } from "./textLayout";
 // NOVAstitch: the modules' lettering passes (module k: the lettering «a rami»)
-import { runTextPasses } from "../nova/core/textPasses";
+import { lettersAsBefore, runTextPasses } from "../nova/core/textPasses";
+import { layoutSpec, withOwnTrim } from "../nova/core/trimOver"; // NOVAstitch
 export { clampToFont, fontSizeRange, sizeForFont } from "./textLayout";
 import type { DesignObject, FillParams, Vec2 } from "../types";
 
@@ -110,6 +111,11 @@ export interface TextNova {
   split?: boolean;
   /** The same distance between every two letters of a word, thread to thread, mm; unset: the font's (core/letterGap.ts). */
   letterGap?: number;
+  /** Within the lettering a way over nothing longer than this (mm) is trimmed, a shorter one is not; unset: the design's
+   *  machine.sewThrough. Read by the engine (core/trimOver.ts). */
+  trimOver?: number;
+  /** `trimOver` does not hold now: the lettering is as «Optimise design» made it, with the design's rules. */
+  trimOverRests?: boolean;
 }
 
 export const DEFAULT_TEXT: Omit<TextSpec, "group" | "anchor" | "thread" | "borderThread" | "font"> = {
@@ -140,8 +146,13 @@ export async function generateText(spec: TextSpec, before?: readonly DesignObjec
 /** NOVAstitch: a lettering laid out with a font already loaded, through the modules' passes. */
 export async function layoutLettering(spec: TextSpec, font: LoadedFont, before?: readonly DesignObject[]): Promise<DesignObject[]> {
   const letters = new Map<number, LetterPlace>();
+  // NOVAstitch: the letters are the same whatever the lettering's own length for a trim (core/trimOver.ts)
+  const asked = spec;
+  spec = layoutSpec(asked);
+  if (lettersAsBefore.has(asked)) lettersAsBefore.add(spec);
   const objects = await layoutText(spec, font, letters);
-  return runTextPasses(spec, objects, { ...(before ? { before } : {}), ...(letters.size ? { letters } : {}) });
+  const made = await runTextPasses(spec, objects, { ...(before ? { before } : {}), ...(letters.size ? { letters } : {}) });
+  return withOwnTrim(made, asked);
 }
 
 export const groupOf = (o: DesignObject) => o.text?.group;

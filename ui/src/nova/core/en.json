@@ -221,5 +221,11 @@
   "core.lettergap.title_tip": "By the font, or the same between every two letters of a word: the shortest way from thread to thread. It starts from the average of the font. The letter spacing is added to it. Spaces and signs stay as they are.",
   "core.lettergap.font": "By the font",
   "core.lettergap.equal": "Equal",
-  "core.lettergap.straight": "Only for a lettering on a straight line, without an arc or a path."
+  "core.lettergap.straight": "Only for a lettering on a straight line, without an arc or a path.",
+  "core.trimover.title": "Trim over",
+  "core.trimover.title_tip": "Within this lettering, a way over bare fabric longer than this is trimmed; up to this it is sewn. Covered ways are sewn anyway. “Optimise design” uses the design's rules, not this value.",
+  "core.trimover.auto": "Automatic",
+  "core.trimover.auto_tip": "As the design: “Sew straight up to”, in the Machine settings.",
+  "core.trimover.own": "Chosen",
+  "core.trimover.rests": "Not in use now: Optimise used the design's rules. It holds again when you edit the lettering: then it is best to optimise again."
 }

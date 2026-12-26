@@ -1630,6 +1630,31 @@ pub struct Object {
     /// object's own path, as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub along: Option<Along>,
+
+    /// NOVAstitch (module 0, contract rev 2553): the lettering the object belongs to (`text`): its group and its own
+    /// length for a trim. Read only, never written; any other shape of `text`: none.
+    #[serde(default, rename = "text", skip_serializing, deserialize_with = "lettering_of")]
+    #[cfg_attr(feature = "schema", schemars(skip))]
+    pub lettering: Option<Lettering>,
+}
+
+/// NOVAstitch (module 0, contract rev 2553): «Trim over» of a lettering: within it, a way over nothing longer than this
+/// (mm) is trimmed and a shorter one is not, in place of the design's `sew_through` and trim distance.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Lettering {
+    pub group: String,
+    /// `text.nova.trimOver`; none too when it rests (`text.nova.trimOverRests`: the lettering is as the path optimizer
+    /// made it, with the design's lengths).
+    pub trim_over: Option<f64>,
+}
+
+fn lettering_of<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Lettering>, D::Error> {
+    let v = serde_json::Value::deserialize(d)?;
+    let Some(group) = v.get("group").and_then(|g| g.as_str()) else { return Ok(None) };
+    let nova = v.get("nova");
+    let rests = nova.and_then(|n| n.get("trimOverRests")).and_then(|r| r.as_bool()).unwrap_or(false);
+    let over = nova.and_then(|n| n.get("trimOver")).and_then(|x| x.as_f64()).filter(|x| *x >= 0.0 && !rests);
+    Ok(Some(Lettering { group: group.into(), trim_over: over }))
 }
 
 /// NOVAstitch (module 0, contract rev 2185–2186): where a passage runs under a line. `from` (A)
