@@ -195,7 +195,7 @@ function asToday(spec: TextSpec, letters: PlacedLetter[], places: ReadonlyMap<nu
   const sewn = lettersOf(letteringPass(spec, letters.flatMap((l, i) => today[i] ?? l.objs), before, design).objs)!;
   return letters.map((l, i) => {
     const at = places.get(l.letter)!;
-    return today[i] && marked(nova?.link ? sewn[i].objs : fontLinked(sewn[i].objs, at), l, at);
+    return today[i] && marked(nova?.link ? sewn[i].objs : fontLinked(sewn[i].objs, at, sewn[i + 1]?.objs, design), l, at);
   });
 }
 
