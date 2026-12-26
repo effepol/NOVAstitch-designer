@@ -12,13 +12,14 @@
 import { lettersAsBefore, type TextPassContext } from "../core/textPasses";
 import { loadFont } from "../../lib/fonts";
 import type { TextSpec } from "../../lib/text";
-import { layoutText } from "../../lib/textLayout";
+import { layoutText, type LetterPlace } from "../../lib/textLayout";
 import { useStore } from "../../store";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { appEngine } from "./engine";
-import { isLetterLink, letteringPass, lettersOf, moved, ownedElsewhere, travelRuns, type LetteringNova } from "./lettering";
+import { isLetterLink, letteringPass, lettersOf, moved, ownedElsewhere, travelRuns, type LetteringNova, type PlacedLetter } from "./lettering";
 import { comesBack } from "../core/lineEnds";
 import { realEndsOf } from "./rtl";
+import { marked } from "./recipe/letters";
 import { measure, measuredPass, type Measure, type Planner } from "./recipe/measured";
 
 /** Less than this is the same thread (mm). */
@@ -77,7 +78,7 @@ export async function authorsPass(spec: TextSpec, objects: DesignObject[], ctx: 
         const at = l.objs.flatMap((o) => o.paths.flatMap((sp) => sp.nodes))[0]?.p ?? [0, 0];
         const alone = (objs: DesignObject[]) => measure(doc, [atOrigin(objs, at)], plan);
         const was = await alone(today[i]);
-        for (const way of ways) if (!same(way[i], today[i]) && noWorse(await alone(way[i]), was)) return way[i];
+        for (const way of ways) if (!same(way[i], today[i]) && noWorse(await alone(way[i]), was)) return told(way[i], l, ctx.letters?.get(l.letter));
         return today[i];
       }),
     );
@@ -96,6 +97,15 @@ export async function authorsPass(spec: TextSpec, objects: DesignObject[], ctx: 
     console.warn("nova: the lettering's letters could not be measured; they are sewn without the font's own way", e);
     return plain.objs;
   }
+}
+
+/** The letter with, on each piece, how it is without what the pass did to it, as for a recipe (nova.letterPiece): the path
+ *  optimizer has the letter as sewn before among its candidates again (B156: starting from the author's alone, its route
+ *  came out worse). A letter whose pieces are no longer the font's, one for one (a column cut in two), says nothing. */
+function told(objs: DesignObject[], l: PlacedLetter, at: LetterPlace | undefined): DesignObject[] {
+  if (!at?.asFont) return objs;
+  const ids = new Set(l.objs.map((o) => o.id));
+  return objs.filter((o) => ids.has(o.id)).length === ids.size && objs.every((o) => ids.has(o.id) || isLetterLink(o)) ? marked(objs, l, at) : objs;
 }
 
 /** How far apart two nodes may be and still be the same one (mm). */
