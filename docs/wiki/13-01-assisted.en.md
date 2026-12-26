@@ -2,7 +2,7 @@
 
 With **Assisted**, Claude works on the design open in the program: it reads the design, creates and changes objects, optimises, exports. You decide, the model carries out. Every action of the model is one **Undo** step: `Ctrl+Z` removes it.
 
-In version 1.0 Assisted uses only **Claude**, by Anthropic. Other models (Ollama, OpenAI, Google) are planned for version 1.5.
+Assisted uses only **Claude**, by Anthropic.
 
 ## Two ways to use it
 

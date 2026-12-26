@@ -2,7 +2,7 @@
 
 Con l'**Assistito**, Claude lavora sul disegno aperto nel programma: legge il disegno, crea e cambia oggetti, ottimizza, esporta. Tu decidi, il modello esegue. Ogni azione del modello è un passo di **Annulla**: `Ctrl+Z` la toglie.
 
-Nella versione 1.0 l'Assistito usa solo **Claude**, di Anthropic. Altri modelli (Ollama, OpenAI, Google) sono previsti per la versione 1.5.
+L'Assistito usa solo **Claude**, di Anthropic.
 
 ## Due modi di usarlo
 
