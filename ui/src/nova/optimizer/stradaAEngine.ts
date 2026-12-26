@@ -143,15 +143,17 @@ export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; p
   const quiet = { ...data.params, onProgress: undefined };
   // the letterings the route would empty of their filling stay as they are, and the rest of the design is sewn better
   const full = new Set(lostLines(data.doc.objects, all.a.doc.objects).flatMap((o) => (o.text?.group ? [o.text.group] : [])));
-  if (full.size && data.doc.objects.some((o) => o.visible !== false && !full.has(o.text?.group ?? ""))) {
+  // (with nothing else in the design there is nothing left to the route)
+  const others = !full.size || data.doc.objects.some((o) => o.visible !== false && !full.has(o.text?.group ?? ""));
+  if (full.size && others) {
     const rest = solve(full, quiet);
     if (better(rest.routed, rest.reds)) best = routeOf(rest);
   }
   if (clean) {
     // rev 2565 (board B122): and the route from the lettering in front of the user, all its pieces free
-    const drawn = solve(full, quiet, true);
-    const written = better(drawn.routed, drawn.reds);
-    if (written) best = routeOf(drawn);
+    const drawn = others ? solve(full, quiet, true) : undefined;
+    const written = !!drawn && better(drawn.routed, drawn.reds);
+    if (drawn && written) best = routeOf(drawn);
     const held = new Set(full);
     for (const g of new Set(data.doc.objects.flatMap((o) => (o.nova?.letterPiece && o.text?.group ? [o.text.group] : [])))) {
       if (held.has(g)) continue;
