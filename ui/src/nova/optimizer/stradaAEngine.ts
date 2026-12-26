@@ -8,7 +8,7 @@ import { optimizeDesignA, PROGRESS_SPAN, type DesignA, type ObjectTrims, type St
 import { buried, buriedByColour, measurePlan, unsewn } from "./planMeasure";
 import { netSide, neverWorse, type NetSide, type NetVerdict } from "./maiPeggio";
 import { contradiction, inOrder } from "./vincoli";
-import { drawnLines, lostLines, machineOf, noLetterPiece, overMaxOf } from "./doc";
+import { drawnLines, filledLetterings, lostLines, machineOf, noLetterPiece, overMaxOf } from "./doc";
 import { lettersToTry, withAuthorLetter, withoutFontEnds, type AuthorLetters } from "./lettereAutore";
 import { withRecordA } from "./deoptimize";
 import { techReportOf } from "./techReportOf";
@@ -119,7 +119,10 @@ export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; p
     const reds = [...lost.filter((x) => x.missing).map((x) => x.name), ...gone(a.doc), ...[...under, ...other].filter((x) => x.red).map((x) => `${x.name} (sepolta)`)];
     return { letters, clean, moved, src, ps, a, pa, routed: measured(a.doc, pa), lost, reds };
   };
-  const all = solve(new Set(), data.params ?? {});
+  // module 0's proposal (#623): a lettering with a filled letter is held from the start, not looked for: its filling is
+  // thousands of lines, a search of minutes for next to nothing. The rest of the design goes on as always
+  const filled = filledLetterings(data.doc);
+  const all = solve(filled, data.params ?? {});
   const { clean, moved } = all;
   // where the net starts from: the design as drawn; when that breaks an order rule, the same design in the order the rules
   // ask, applied when the route is no better (never the order drawn)
@@ -142,10 +145,10 @@ export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; p
   if (better(all.routed, all.reds)) best = routeOf(all);
   const quiet = { ...data.params, onProgress: undefined };
   // the letterings the route would empty of their filling stay as they are, and the rest of the design is sewn better
-  const full = new Set(lostLines(data.doc.objects, all.a.doc.objects).flatMap((o) => (o.text?.group ? [o.text.group] : [])));
+  const full = new Set([...filled, ...lostLines(data.doc.objects, all.a.doc.objects).flatMap((o) => (o.text?.group ? [o.text.group] : []))]);
   // (with nothing else in the design there is nothing left to the route)
   const others = !full.size || data.doc.objects.some((o) => o.visible !== false && !full.has(o.text?.group ?? ""));
-  if (full.size && others) {
+  if (full.size > filled.size && others) {
     const rest = solve(full, quiet);
     if (better(rest.routed, rest.reds)) best = routeOf(rest);
   }
@@ -172,6 +175,7 @@ export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; p
     let top = start;
     let longest: number | undefined; // its longest stretch in sight, asked only when there is a letter to try
     for (const one of lettersToTry(start.doc, data.authors)) {
+      if (filled.has(one.group)) continue;
       for (const alone of [false, true]) {
         const doc = withAuthorLetter(top.doc, one, alone), run = top.run;
         if (inOrder(doc.objects) !== doc.objects) continue;

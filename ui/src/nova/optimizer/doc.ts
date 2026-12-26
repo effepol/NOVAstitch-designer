@@ -30,7 +30,7 @@ import type {
 } from "../../types";
 import { defaultStitch } from "../../lib/geometry";
 import { satinRailsOnce } from "../core/railsOnce";
-import { isLetterLink, travelRuns } from "../font-creator/lettering";
+import { isFilled, isLetterLink, travelRuns } from "../font-creator/lettering";
 import { groupGraph } from "../satin-tools/group";
 import { dist, distToRings, insideRings, pathLength } from "./cover";
 import { FILL_END_INSET } from "./internals";
@@ -204,6 +204,17 @@ export function drawnLines(doc: StitchDocument): ReadonlySet<string> {
   }
   drawnOf.set(doc, out);
   return out;
+}
+
+/** The letterings with a filled letter (module q's isFilled), by group. */
+export function filledLetterings(doc: StitchDocument): Set<string> {
+  const letters = new Map<string, DesignObject[]>();
+  for (const o of doc.objects) {
+    if (o.text?.letter === undefined || !o.text.group || o.visible === false || isPassage(o) || isLetterLink(o)) continue;
+    const k = JSON.stringify([o.text.group, o.text.letter]);
+    (letters.get(k) ?? letters.set(k, []).get(k)!).push(o);
+  }
+  return new Set([...letters.values()].filter(isFilled).map((l) => l[0].text!.group!));
 }
 
 /** A line out of the satins for more than this (mm) counts as lost: shorter, it is a travel run's end. */

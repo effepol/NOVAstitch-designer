@@ -14,7 +14,7 @@ import type { DesignObject, StitchDocument } from "../../types";
 import { emptyDoc } from "../../store";
 import { run, satin } from "../font-creator/fontkit";
 import { letteringDoc } from "../font-creator/letteringFixture";
-import { drawnLines, lostLines, linksOf } from "./doc";
+import { drawnLines, filledLetterings, lostLines, linksOf } from "./doc";
 import { netSide } from "./maiPeggio";
 import { optimizerEngine } from "./optimizerEngine";
 import { measurePlan } from "./planMeasure";
@@ -88,14 +88,12 @@ same(docOf(five().map((o, i) => ({ ...o, group: i < 3 ? "in" : "out" })), { grou
   const mixed = docOf([...letter, col("p", 0, 40), col("r", 40, 40), col("q", 20, 40)]), m = stradaAAnswer(eng, { doc: mixed }), md = m.report.verdict.keep === "before" ? mixed : m.doc;
   const trims = (d: StitchDocument) => netSide(measurePlan(d.objects, planWith(eng, d), {})).trims;
   check(thread(md) >= thread(doc) - 3 && trims(md) < trims(mixed), `ld.8 a lettering with a filling and other pieces: ${thread(md).toFixed(0)} mm of filling, trims ${trims(mixed)} -> ${trims(md)} (${m.report.verdict.keep} ${m.report.verdict.reds.join("; ")})`);
-  // written by its font's recipe, and alone: once the lettering is held nothing is left to the route, which is not asked
-  let shutPlans = 0;
-  const counting = new Proxy(eng, { get: (e, k) => (k !== "plan" ? Reflect.get(e, k) : (json: string) => {
-    if ((JSON.parse(json) as StitchDocument).objects.every((o) => o.locked)) shutPlans++;
-    return e.plan(json);
-  }) });
+  // written by its font's recipe, and alone: held from the start, no column of it is asked to the engine for a route
+  let asked = 0;
+  const counting = new Proxy(eng, { get: (e, k) => { const f = Reflect.get(e, k); return k === "plan" || typeof f !== "function" ? f : (...a: unknown[]) => (asked++, f.apply(e, a)); } });
   const recipe = docOf(letter.map((o, piece) => ({ ...o, nova: { letterPiece: { piece } } }) as unknown as DesignObject)), alone = stradaAAnswer(counting, { doc: recipe });
-  check(alone.report.verdict.keep === "before" && shutPlans === 0, `ld.8 a lettering with a filling, alone: never planned with all of it held (${shutPlans})`);
+  check(filledLetterings(recipe).has("w") && alone.report.verdict.keep === "before" && asked === 0, `ld.11 a lettering with a filled letter, alone: stays, nothing looked for (${asked} questions to the engine)`);
+  check(!filledLetterings(docOf(letteringDoc("ciao", "w").doc.objects)).size, "ld.11 a lettering without fillings is not held");
   const travel = lettered(run("travel", [[0, 2], [0, 15]]));
   const shut = docOf([...[travel, ...letter.slice(1)].map((o) => ({ ...o, locked: true })), col("p", 0, 40), col("r", 40, 40), col("q", 20, 40)]);
   check(stradaAAnswer(eng, { doc: shut }).doc.objects.some((o) => o.id === "travel"), "ld.9 a locked lettering keeps its font's travel runs");

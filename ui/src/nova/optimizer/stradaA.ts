@@ -3389,7 +3389,9 @@ function designOnce(
     append(out, mine.filter((o) => underlays.has(o.id)));
     // the font's travel runs (k's map) go: the route makes its own passages (-rpN); a locked lettering keeps its own
     const lettered = mine.filter((o) => o.text?.letter !== undefined), locked = new Set(lettered.filter((o) => o.locked || shut.has(o.id)).map((o) => o.id));
-    const travel = new Set((lettered.length ? lettersMaps(lettered) ?? [] : []).flatMap((m) => m.travel.map((t) => t.id)).filter((id) => !locked.has(id)));
+    // (not of a letter that is locked whole: no piece of it is in the route, and a filling's map takes seconds)
+    const free = lettered.filter((o) => !shut.has(o.id)), maps = free.length ? lettersMaps(free) ?? [] : [];
+    const travel = new Set(maps.flatMap((m) => m.travel.map((t) => t.id)).filter((id) => !locked.has(id)));
     // rev 2061 (Signor Poletti; the intent of rev 1867, 1981): the fixed objects stay in their place in the thread's
     // order and the route is broken there: the route of the objects before it, the fixed object, the route of those
     // after it (before, all the fixed ones went first in their thread). Segments: [fixed…, then a route of satins and
@@ -3422,7 +3424,7 @@ function designOnce(
       const u = gg.underlay?.path;
       if (u && u.length && mine.some((o) => underlays.has(o.id))) start = u[u.length - 1];
     }
-    for (const m of lettered.length ? lettersMaps(lettered) ?? [] : []) for (const j of m.joints) joints.push({ a: j.a, b: j.b, at: j.at });
+    for (const m of maps) for (const j of m.joints) joints.push({ a: j.a, b: j.b, at: j.at });
     const sewThrough = opts.sewThrough ?? TRIM_BASE;
     const thread = { index: ti + 1, of: blocks.length };
     // a new thread is sent at once, as a new phase (0's window names it)
