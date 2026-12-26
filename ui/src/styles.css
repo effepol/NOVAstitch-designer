@@ -242,6 +242,8 @@ input[type="range"]:focus-visible {
   display: grid;
   /* NOVAstitch (module m, rev 2338): + the fixed row (align, shape operations) above the context bar */
   grid-template-rows: 32px 38px 32px 32px minmax(0, 1fr) auto;
+  /* NOVAstitch (module 0): never wider than the window: a bar longer than it pushed the right panel out of sight */
+  grid-template-columns: minmax(0, 1fr);
   height: 100%;
   background: var(--bg);
 }
@@ -423,6 +425,55 @@ input[type="range"]:focus-visible {
   gap: var(--sp-2-5);
   padding: 0 var(--sp-2-5);
   border-bottom: 1px solid var(--border);
+}
+/* NOVAstitch (module 0): the title bar fits from 900 px (the window's least width). The two lists give way first (a list is
+   as wide as its longest hoop), then the name; the buttons never do. Narrow, «Saved» is its icon and the gaps are smaller. */
+.titlebar {
+  min-width: 0;
+}
+.titlebar > * {
+  flex: none;
+}
+.titlebar > .docname {
+  flex: 0 1 180px;
+}
+.titlebar > .sel-icon {
+  flex: 0 1 auto;
+  min-width: 74px;
+}
+.titlebar > .sel-icon > svg {
+  flex: none;
+}
+.titlebar > .sel-icon > .select {
+  min-width: 0;
+  max-width: 240px;
+  text-overflow: ellipsis;
+}
+.titlebar > .spacer {
+  flex: 1 1 0;
+  min-width: 0;
+}
+@media (max-width: 1240px) {
+  .titlebar {
+    gap: var(--sp-1);
+  }
+  .titlebar .saved {
+    font-size: 0;
+  }
+}
+@media (max-width: 1040px) {
+  /* «Optimise» is its icon, the name in the tooltip: the lists need the room to be read */
+  .titlebar > .btn.ghost:not(.sm) {
+    font-size: 0;
+    gap: 0;
+    padding: 0 var(--sp-2);
+  }
+}
+/* the fixed row: the position fields give way, the buttons stay whole */
+.nova-fixed-bar > .seg:not(:has(.nova-move-field)),
+.nova-fixed-bar > .btn,
+.nova-fixed-bar > .vsep {
+  flex: none;
 }
 .brand {
   display: flex;
@@ -890,6 +941,21 @@ input[type="range"]:focus-visible {
 @container (max-width: 560px) {
   .bottombar .stitch-colors {
     display: none;
+  }
+}
+/* NOVAstitch (module 0): a window of 900 px with both panels open leaves the bar 290 px */
+@container (max-width: 320px) {
+  .bottombar > .vsep,
+  .bottombar > .spacer,
+  .bottombar > .stat {
+    display: none;
+  }
+  .bottombar > * {
+    margin-right: -5px;
+  }
+  /* the colours scroll: they give way before the buttons */
+  .bottombar > .swatches {
+    min-width: 28px;
   }
 }
 /* bottom bar colour strip: the padding leaves room for the selection ring
