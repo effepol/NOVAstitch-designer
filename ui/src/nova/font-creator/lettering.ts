@@ -29,6 +29,7 @@ import { satinRails } from "../../lib/multicolorSatin";
 import { autoEnds } from "../satin-tools/split";
 import type { LetterPlace } from "../../lib/textLayout";
 import { thresholdsOf } from "../optimizer/graph";
+import { marked } from "./recipe/letters";
 import { fontEnds } from "./recipe/letters";
 import { endsOf, glyphEnds, sewGlyph } from "./rtl";
 
@@ -448,8 +449,12 @@ export function fontLinked(objs: DesignObject[], { link, follows }: Pick<PlacedL
  *  next begins: any other way leaves its line. So is one in several colours or with a stop: another order
  *  mixes them, and loses the stop. Null: sewn by the lettering's rules, or by the start or end
  *  set by the person or, in a joined script, by the font (glyph.start, glyph.end). */
-const asDrawn = (letters: PlacedLetter[], i: number, nova: LetteringNova): DesignObject[] | null =>
-  ((letters[i].link === "join" && !letters[i].font) || letters[i].inOrder) && (nova.ends ?? "font") === "font" && !manualOf(nova, letters, i) ? letters[i].objs.map((o) => ({ ...o })) : null;
+const asDrawn = (letters: PlacedLetter[], i: number, nova: LetteringNova, at: LetterPlace | undefined): DesignObject[] | null =>
+  ((letters[i].link === "join" && !letters[i].font) || letters[i].inOrder) && (nova.ends ?? "font") === "font" && !manualOf(nova, letters, i)
+    ? // every piece has its start and its end: marked as by a recipe, for «Ottimizza» to have them free too (recipe/without.ts);
+      // not where the order is the letter's own
+      at && !letters[i].inOrder ? marked(letters[i].objs, letters[i], at) : letters[i].objs.map((o) => ({ ...o }))
+    : null;
 
 /** The whole lettering sewn letter by letter, by its choices: each letter's objects in their order. */
 export function sewLettering(letters: PlacedLetter[], nova: LetteringNova = {}, recipes?: readonly (DesignObject[] | null)[]): DesignObject[][] {
@@ -529,7 +534,7 @@ export function letteringPass(spec: TextSpec, objs: DesignObject[], before?: Des
   }
   const next: TextSpec = nova === given ? spec : { ...spec, nova: nova as TextNova };
   const ways = recipes;
-  if (letters.some((l) => l.link || l.inOrder)) recipes = letters.map((_, i) => ways?.[i] ?? asDrawn(letters, i, nova));
+  if (letters.some((l) => l.link || l.inOrder)) recipes = letters.map((l, i) => ways?.[i] ?? asDrawn(letters, i, nova, places?.get(l.letter)));
   const byFont = !nova.link && !ownedElsewhere(spec, doc);
 
   // r orders this lettering: the letters as laid out, the choices by hand carried in the spec for r

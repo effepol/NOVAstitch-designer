@@ -62,6 +62,7 @@ void (async () => {
   // --- q.177
   for (const size of [20, 25]) same(`q.177 as the font has it, at ${size} mm`, plain(await lay(drawing, { size })), plain(await lay(drawing, { size }, false)));
   same("q.177 the colours, one letter after the other", (await lay(drawing)).map((o) => o.thread).filter((t, i, l) => t !== l[i - 1]).join(" "), "f0 f1 f2 f3 f4 f0 f1 f2 f3 f4");
+  same("q.177 …and no mark that would let «Ottimizza» mix them", (await lay(drawing)).filter((o) => o.nova?.letterPiece).length, 0);
   const one = drawing.map((o) => ({ ...o, thread: "f0" }));
   check(JSON.stringify(plain(await lay(one))) !== JSON.stringify(plain(await lay(one, {}, false))), "q.177 in one colour it is sewn by the lettering's rules, as before");
   const stop = one.map((o, i) => (i === 3 ? { ...o, stopAfter: true } : o));
