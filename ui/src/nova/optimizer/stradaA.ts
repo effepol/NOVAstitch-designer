@@ -3184,6 +3184,11 @@ function designOnce(
   banned: Set<string> | null,
 ): { doc: StitchDocument; threads: DesignA["threads"]; engineCalls: number; used: { id: string; line: Vec2[] }[]; outside: DesignA["outside"] } {
   const { links, underlays, partUnderlays } = linksOf(doc);
+  // board B151: a locked letter is sewn as it was written, the connections the program put in it too (theirs are not made
+  // again: the letter's columns are not in the route)
+  const letterOf = (o: DesignObject) => `${o.text?.group}|${o.text?.letter}`;
+  const loose = new Set(doc.objects.filter((o) => o.text?.letter !== undefined && !links.has(o.id) && !o.locked).map(letterOf));
+  for (const o of doc.objects) if (o.text?.letter !== undefined && !loose.has(letterOf(o))) links.delete(o.id);
   // board B82 (rev 1881, 1935: the order of the colours stays as the user drew it): one route for each block of colour, the
   // visible objects of one thread in a row; a colour that comes back is another block, sewn in its place (before, all of
   // a thread went into its first block: a black pupil on the white of an eye was sewn under the white)
