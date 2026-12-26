@@ -85,7 +85,7 @@ export function TitleBar() {
   return (
     <div className="titlebar">
       <input className="docname" value={doc.name} onChange={(e) => useStore.getState().liveUpdate((d) => ({ ...d, name: e.target.value }))} spellCheck={false} aria-label={t("filum.barre.design_name")} />
-      <span className={`saved ${saved ? "" : "dirty"}`}>
+      <span className={`saved ${saved ? "" : "dirty"}`} title={saved ? t("filum.barre.saved") : t("filum.barre.edited") /* NOVAstitch (module 0): in a narrow window only the icon shows */}>
         {saved ? <CircleCheck size={13} /> : <Circle size={11} />}
         {saved ? t("filum.barre.saved") : t("filum.barre.edited")}
       </span>
