@@ -5,8 +5,8 @@
 // width a satin along its outline; the two move together (one group).
 
 import type { DesignObject, PathNode, StitchDocument, SubPath, Thread, Vec2 } from "../../types";
-import { applyMat, boundsOfPoints, defaultFill, defaultSatin, ellipsePath, flatten, rectPath, transformPaths, uid, type Mat } from "../../lib/geometry";
-import { mergeThreads, remapThreads } from "../../lib/copies";
+import { applyMat, boundsOfPoints, defaultFill, defaultSatin, ellipsePath, flatten, placesMapped, rectPath, transformPaths, uid, type Mat } from "../../lib/geometry";
+import { mergeThreads, remapThreads, visitsOfCopy } from "../../lib/copies";
 import { getLanguage, t } from "../core/i18n";
 import "./texts";
 
@@ -197,6 +197,22 @@ export function itemAspect(id: string): number | null {
   return box && box.w > 0 && box.h > 0 ? box.w / box.h : null;
 }
 
+/** The objects of an .nsd item placed by `m`, with new ids. */
+export function placedObjects(objects: readonly DesignObject[], m: Mat, group: string): DesignObject[] {
+  const ids = new Map(objects.map((o) => [o.id, uid()]));
+  const columns = new Map<string, string>();
+  return objects.map((o) => {
+    const { clone: _c, ...plain } = o;
+    void _c;
+    // NOVAstitch («b parte 3»): the start and end placed with the piece
+    const out: DesignObject = { ...plain, id: ids.get(o.id)!, group, paths: transformPaths(o.paths, m), start: o.start && applyMat(m, o.start), end: o.end && applyMat(m, o.end) };
+    // NOVAstitch (module q, data, Architect, B112): and the stretch of a column's visit, which is of the copy's column
+    placesMapped(out, o, (p) => applyMat(m, p));
+    visitsOfCopy(out, ids, (column) => columns.get(column) ?? columns.set(column, uid()).get(column)!);
+    return out;
+  });
+}
+
 /** f.library.insert: the item in the middle of the hoop; the same document when the request cannot be done. */
 export function insertItem(doc: StitchDocument, p: InsertParams): StitchDocument {
   const item = items.find((i) => i.id === p?.itemId);
@@ -214,12 +230,7 @@ export function insertItem(doc: StitchDocument, p: InsertParams): StitchDocument
     const [sx, sy] = [w / box.w, h / box.h];
     const m: Mat = [sx, 0, 0, sy, cx - w / 2 - box.x * sx, cy - h / 2 - box.y * sy];
     const { add, map } = mergeThreads(doc.threads, src.threads ?? []);
-    const objects = src.objects.map((o) => {
-      const { clone: _c, ...plain } = o;
-      void _c;
-      // NOVAstitch («b parte 3»): the start and end placed with the piece
-      return remapThreads({ ...plain, id: uid(), group, paths: transformPaths(o.paths, m), start: o.start && applyMat(m, o.start), end: o.end && applyMat(m, o.end) }, (id) => map.get(id) ?? id);
-    });
+    const objects = placedObjects(src.objects, m, group).map((o) => remapThreads(o, (id) => map.get(id) ?? id));
     return { ...doc, threads: [...doc.threads, ...add], objects: [...doc.objects, ...objects], groupNames: { ...doc.groupNames, [group]: name } };
   }
 

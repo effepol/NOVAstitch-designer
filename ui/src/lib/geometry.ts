@@ -422,6 +422,15 @@ export function transformObject(o: DesignObject, m: Mat, rotationDeg = 0): Desig
   // the start / end points move with the shape (and a regenerated lettering keeps them in place)
   if (o.start) out.start = applyMat(m, o.start);
   if (o.end) out.end = applyMat(m, o.end);
+  return placesMapped(out, o, (p) => applyMat(m, p));
+}
+
+/** NOVAstitch (module q, data, Architect, B112): `out`, made from `o` by moving its points with `f`, with the places of the
+ *  path optimizer moved too: the stretch of the column a visit sews (span) and the one of the line a passage runs under
+ *  (along). Left behind, a design moved after «Ottimizza» lost the stitches of its divided columns. */
+export function placesMapped(out: DesignObject, o: DesignObject, f: (p: Vec2) => Vec2): DesignObject {
+  if (o.span) out.span = { ...o.span, from: f(o.span.from), to: f(o.span.to) };
+  if (o.along) out.along = { ...o.along, from: f(o.along.from), to: f(o.along.to) };
   return out;
 }
 

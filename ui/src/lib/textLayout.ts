@@ -17,7 +17,7 @@
 // by colour sort index. Along a path every letter is placed whole and turned
 // (TextAlongPath).
 
-import { defaultFill, defaultRunning, defaultSatin, fillMethodDefaults, flatten, transformFlow, uid, type Mat as Affine } from "./geometry";
+import { defaultFill, defaultRunning, defaultSatin, fillMethodDefaults, flatten, placesMapped, transformFlow, uid, type Mat as Affine } from "./geometry";
 import { autoSatin } from "./autoSatin";
 import { t } from "../nova/i18n/filum";
 import type { EmbroideryFont, EmbroideryGlyph, LoadedFont, OutlineFont } from "./fonts";
@@ -187,7 +187,7 @@ export function mapGeometry(o: DesignObject, f: Mat, turn?: number | null): Desi
   if (o.patterns?.length) out.patterns = o.patterns.map((p) => ({ ...p, paths: mapNodes(p.paths, f) }));
   if (o.start) out.start = pt(o.start);
   if (o.end) out.end = pt(o.end);
-  return out;
+  return placesMapped(out, o, pt); // NOVAstitch (module q, data, Architect, B112): a visit's stretch goes with its column
 }
 
 /** Which letter, word and line (all counted through the whole text) a piece belongs to. */

@@ -398,7 +398,8 @@ export function cloneSelection() {
   const s = useStore.getState();
   const sel = s.doc.objects.filter((o) => s.selection.includes(o.id));
   if (!sel.length) return;
-  const clones = sel.map((o) => makeClone(o));
+  const columns = new Map<string, string>(); // NOVAstitch (module q, data, Architect, B112): the visits of one column stay one column
+  const clones = sel.map((o) => makeClone(o, 5, columns));
   s.addObjects(clones);
   s.select(clones.map((c) => c.id));
   s.toast(tn("filum.messaggi.n_clones_follow", clones.length));
