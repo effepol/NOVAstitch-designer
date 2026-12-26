@@ -145,7 +145,8 @@ class Letter {
   objectAt(q: Vec2, among: number[] = this.objs.map((_, i) => i)): number {
     const at = among.filter((i) => holds(this.inks[i], q));
     const pool = at.length ? at : among;
-    const d = (i: number) => Math.min(...inkPoints(this.inks[i]).map((p) => len(sub(p, q))));
+    // not Math.min(...): the ink of a large letter has more points than a call takes (B98)
+    const d = (i: number) => inkPoints(this.inks[i]).reduce((m, p) => Math.min(m, len(sub(p, q))), Infinity);
     return pool.reduce((p, i) => (d(i) < d(p) ? i : p), pool[0]);
   }
   /** The letter along the vertical at x in a band: the middle of the stretch nearest y. */

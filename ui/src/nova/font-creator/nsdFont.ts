@@ -5,7 +5,6 @@
 // sews it today: a word that the recipes would cut more often than today is sewn so (recipe/measured.ts). No outlines.
 
 import type { DesignObject, Thread, Vec2 } from "../../types";
-import { defaultStitch } from "../../lib/geometry";
 import { HIGH_KEY, highLetters, type EmbroideryFont, type EmbroideryGlyph } from "../../lib/fonts";
 import { APP, NOVA_SCHEMA } from "../format/nova";
 import { tidyStringify } from "../format/numbers";
@@ -195,16 +194,22 @@ export function isFontFile({ name, bytes }: { name: string; bytes: Uint8Array })
 
 const num = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const point = (v: unknown): v is Vec2 => Array.isArray(v) && v.length === 2 && v.every(num);
-const TYPES = ["satin", "fill", "running"];
+/** What a file does not say of a stitch, as the standard says it (schema/core.schema.json): not the values new shapes start
+ *  with, which are others and follow the design's fabric (B98). The fields the letters' code reads; the engine knows the rest. */
+export const FILE_STITCH = {
+  running: { length: 2.5, tolerance: 0.2, repeats: 1, beanRepeats: 0 },
+  satin: { method: "satin", width: 3, swapRails: false, reverse: false, spacing: 0.4, pullComp: 0, pullCompPct: 0, maxStitchLength: 0, shortStitchInset: 0.15, centerWalk: true, contourUnderlay: false, contourInset: 0.4, zigzagUnderlay: false, zigzagUnderlaySpacing: 3, zigzagUnderlayInset: 0.6, underlayAuto: false, underlayStitchLength: 2.5 },
+  fill: { method: "tatami", angle: 0, center: [0.5, 0.5], rowSpacing: 0.25, endRowSpacing: 0, maxStitchLength: 3, staggers: 4, pullComp: 0, underlay: true, underlayAngle: 90, underlaySpacing: 0.75, underlayInset: 0.3, underlayStitchLength: 3, underlayAuto: false, travelLength: 2.5 },
+} as const;
 
 /** An object as the program needs it, what is missing at its default; null: it is not one. */
 function objectOf(v: unknown): DesignObject | null {
   if (!isObj(v) || !text(v.id) || !isObj(v.stitch) || !Array.isArray(v.paths) || !v.paths.length) return null;
   const type = String(v.stitch.type);
-  if (!TYPES.includes(type)) return null;
+  if (!Object.hasOwn(FILE_STITCH, type)) return null;
   const right = v.paths.every((p) => isObj(p) && Array.isArray(p.nodes) && p.nodes.every((n) => isObj(n) && point(n.p) && (n.i === undefined || point(n.i)) && (n.o === undefined || point(n.o))));
   if (!right || (v.start !== undefined && !point(v.start)) || (v.end !== undefined && !point(v.end))) return null;
-  return { name: "", visible: true, locked: false, trimAfter: false, stopAfter: false, ...v, stitch: { ...defaultStitch(type as "satin"), ...v.stitch } } as unknown as DesignObject;
+  return { name: "", visible: true, locked: false, trimAfter: false, stopAfter: false, ...v, stitch: { ...structuredClone(FILE_STITCH[type as keyof typeof FILE_STITCH]), ...v.stitch } } as unknown as DesignObject;
 }
 
 /** The file's font, checked: every letter with its objects. Throws a FontFileError. */
