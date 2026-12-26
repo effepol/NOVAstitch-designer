@@ -351,6 +351,14 @@ export function matchMembers(old: DesignObject[], base: DesignObject[]): number[
   });
 }
 
+/** NOVAstitch (module 0, B152): how many settings of the letters (`old`) the layout (`base`) does not give; a letter it does
+ *  not have counts as one, and so does one it has more. */
+export function apartFrom(old: DesignObject[], base: DesignObject[]): number {
+  const match = matchMembers(old, base);
+  const fontsOwn = fontProtections(old);
+  return Math.max(0, base.length - old.length) + old.reduce((n, o, i) => n + (match[i] < 0 ? 1 : ALL.filter((k) => !fontsOwn(o, k) && setOnLetter(o, base[match[i]], k)).length), 0);
+}
+
 /**
  * The regenerated letters (`fresh`, from the new spec) with what was set on
  * the old letters (`old`, in stitch order). `base` is the old spec laid out

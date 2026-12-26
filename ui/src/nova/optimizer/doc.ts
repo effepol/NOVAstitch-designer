@@ -29,8 +29,8 @@ import type {
   Vec2,
 } from "../../types";
 import { defaultStitch } from "../../lib/geometry";
-import { satinRails } from "../../lib/multicolorSatin";
-import { isLetterLink, travelRuns } from "../font-creator/lettering";
+import { satinRailsOnce } from "../core/railsOnce";
+import { isFilled, isLetterLink, travelRuns } from "../font-creator/lettering";
 import { groupGraph } from "../satin-tools/group";
 import { dist, distToRings, insideRings, pathLength } from "./cover";
 import { FILL_END_INSET } from "./internals";
@@ -152,7 +152,22 @@ const fontTravel = (o: DesignObject, satins: DesignObject[]): boolean => satins.
 const TRAVEL_INSIDE = 0.5; // of the run's length
 const SATIN_EDGE = 0.3; // mm: k's INSIDE (lettering.ts)
 function mostlyInside(run: DesignObject, satins: readonly DesignObject[]): boolean {
-  const rings = satins.flatMap((o) => { const r = satinRails(o); return r ? [[[...r[0], ...[...r[1]].reverse()]]] : []; });
+  const { all, inside } = insideOf(run, satins);
+  return all > 0 && inside >= all * TRAVEL_INSIDE;
+}
+
+/** A line's length (mm), and how much of it lies in the satins. */
+function insideOf(run: DesignObject, satins: readonly DesignObject[]): { all: number; inside: number } {
+  // speed (module 0, B155): a point outside a column's box, SATIN_EDGE and 0.01 mm wider, is neither in it nor near it: same answer
+  const m = SATIN_EDGE + 0.01;
+  const rings = satins.flatMap((o) => {
+    const r = satinRailsOnce(o);
+    if (!r) return [];
+    const ring = [...r[0], ...[...r[1]].reverse()];
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const [x, y] of ring) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+    return [{ r: [ring], has: (p: Vec2) => p[0] >= x0 - m && p[0] <= x1 + m && p[1] >= y0 - m && p[1] <= y1 + m }];
+  });
   let all = 0, inside = 0;
   for (const sp of run.paths) {
     const line = flattenSubPath(sp, 0.1);
@@ -161,11 +176,11 @@ function mostlyInside(run: DesignObject, satins: readonly DesignObject[]): boole
       all += L;
       for (let k = 0; k < n; k++) {
         const u = (k + 0.5) / n, p: Vec2 = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
-        if (rings.some((r) => insideRings(r, p) || distToRings(r, p) <= SATIN_EDGE)) inside += L / n;
+        if (rings.some(({ r, has }) => has(p) && (insideRings(r, p) || distToRings(r, p) <= SATIN_EDGE))) inside += L / n;
       }
     }
   }
-  return all > 0 && inside >= all * TRAVEL_INSIDE;
+  return { all, inside };
 }
 
 /**
@@ -189,6 +204,49 @@ export function drawnLines(doc: StitchDocument): ReadonlySet<string> {
   }
   drawnOf.set(doc, out);
   return out;
+}
+
+/** The letterings with a filled letter (module q's isFilled), or with a line the machine stops after, by group. Such a line
+ *  is sewn for the stop (an appliqué's placement and tack-down lines): the border covers it, and it was read as the
+ *  font's travel run, taken away with its stop. */
+export function filledLetterings(doc: StitchDocument): Set<string> {
+  const letters = new Map<string, DesignObject[]>();
+  for (const o of doc.objects) {
+    if (o.text?.letter === undefined || !o.text.group || o.visible === false || isPassage(o) || isLetterLink(o)) continue;
+    const k = JSON.stringify([o.text.group, o.text.letter]);
+    (letters.get(k) ?? letters.set(k, []).get(k)!).push(o);
+  }
+  return new Set([...letters.values()].filter((l) => l.some((o) => o.stitch.type === "running" && o.stopAfter) || isFilled(l)).map((l) => l[0].text!.group!));
+}
+
+/** A line out of the satins for more than this (mm) counts as lost: shorter, it is a travel run's end. */
+const LOST_LINE = 3;
+/** The lines gone from a letter are its filling when they are this many times as long as the space they span: a travel run
+ *  goes from one place to another (1 to 1.5 in the fonts with travel runs in sight), a filling goes to and fro (2.2 and up). */
+const LOST_FILL = 2;
+
+/**
+ * The letters whose filling, embroidered in `before`, is gone in `after` (told by the objects' ids, and the route's copies of
+ * them): one object of the filling for each, for its name and its lettering. The route takes a font's travel runs away (letterMap's `travel`), told by the nodes alone; a filling's
+ * lines have them under the border, and went with them. Here the thread is asked, not that map: the net must not repeat
+ * the question the route got wrong. Lines: most of their length out of the letter's satins, and together, letter by letter,
+ * LOST_FILL times the diagonal of the box they lie in (a filling can be one line to and fro or a line for every row).
+ */
+export function lostLines(before: readonly DesignObject[], after: readonly DesignObject[]): DesignObject[] {
+  const letter = (o: DesignObject) => `${o.text?.group}/${o.text?.letter}`, there = new Set(after.map((o) => o.id));
+  const gone = before.filter((o) => o.text?.letter !== undefined && o.visible !== false && o.stitch.type !== "satin" && !isPassage(o) && !isLetterLink(o) && !there.has(o.id) && !after.some((x) => x.id.startsWith(`${o.id}-`)));
+  const lost: DesignObject[] = [], lines = new Map<string, { first: DesignObject; mm: number; box: [number, number, number, number] }>();
+  for (const o of gone) {
+    if (o.stitch.type !== "running") { lost.push(o); continue; }
+    const { all, inside } = insideOf(o, before.filter((x) => x.stitch.type === "satin" && letter(x) === letter(o)));
+    if (all - inside <= LOST_LINE || inside >= all * TRAVEL_INSIDE) continue;
+    const l = lines.get(letter(o)) ?? { first: o, mm: 0, box: [Infinity, Infinity, -Infinity, -Infinity] };
+    l.mm += all;
+    for (const { p } of o.paths.flatMap((sp) => sp.nodes)) l.box = [Math.min(l.box[0], p[0]), Math.min(l.box[1], p[1]), Math.max(l.box[2], p[0]), Math.max(l.box[3], p[1])];
+    lines.set(letter(o), l);
+  }
+  for (const { first, mm, box } of lines.values()) if (mm >= LOST_FILL * Math.hypot(box[2] - box[0], box[3] - box[1])) lost.push(first);
+  return [...new Map(lost.map((o) => [letter(o), o])).values()];
 }
 
 // --- pieces --------------------------------------------------------------------------------------------

@@ -490,6 +490,22 @@ export interface EmbroideryGlyph {
   fromFile?: true;
 }
 
+// NOVAstitch (module q, data, Architect, B99)
+/** The letters that end high, and the end of the names of the letters drawn to follow them («r.alto»). */
+export interface HighLetters {
+  after: ReadonlySet<string>;
+  suffix: string;
+}
+/** Where a font says it: font.ext of a font file, or the same key in font.json. */
+export const HIGH_KEY = "app.novastitch.designer.font";
+/** As a font says it; undefined: it says nothing, or nothing that can be used. */
+export function highLetters(v: unknown): HighLetters | undefined {
+  const { highExit, highSuffix } = (v && typeof v === "object" ? v : {}) as { highExit?: unknown; highSuffix?: unknown };
+  if (!Array.isArray(highExit) || typeof highSuffix !== "string" || highSuffix.length < 2 || !highSuffix.startsWith(".")) return undefined;
+  const after = new Set(highExit.filter((c): c is string => typeof c === "string" && !!c).map((c) => c.normalize("NFC")));
+  return after.size ? { after, suffix: highSuffix } : undefined;
+}
+
 export interface EmbroideryFont {
   kind: "embroidery";
   key: string;
@@ -524,6 +540,11 @@ export interface EmbroideryFont {
   autoSatin?: boolean;
   /** Ink/Stitch "scale_cross_stitch_pattern": the crosses scale with the lettering. */
   scaleCrossStitch?: boolean;
+  // NOVAstitch (module q, data, Architect, B99)
+  /** Joined scripts: after a letter of `after` (it ends high) the letter named with `suffix` is used, where there is one. */
+  high?: HighLetters;
+  /** From one letter to the next of a word, where the letter itself says nothing (SPEC §6.7); absent: the program decides. */
+  link?: "trim" | "jump" | "join";
   /** Glyph names of a variant (the default variant's when it is missing). */
   namesOf(variant?: string): Set<string>;
   /** A glyph of the default variant, or of `variant` (falling back to the default, like Ink/Stitch). */
@@ -732,6 +753,7 @@ async function loadEmbroidery(key: string): Promise<EmbroideryFont> {
     // Ink/Stitch's default: on (fonts packed before the flag was kept: on too)
     autoSatin: meta.auto_satin !== false,
     scaleCrossStitch: meta.scale_cross_stitch_pattern === true,
+    high: highLetters((meta as unknown as Record<string, unknown>)[HIGH_KEY]),
     namesOf: (v) => nameSets.get(variantOf(v)) ?? new Set(),
     glyph,
   };

@@ -53,6 +53,18 @@ export function mergeThreads(have: Thread[], incoming: Thread[]): { add: Thread[
 }
 
 /**
+ * NOVAstitch (module q, data, Architect, B112): in `c`, a copy, the ids the path optimizer wrote: the visits of a copied
+ * column are visits of the copy's, all of the same one (`columnOf`: its new id); a passage under a line runs under the
+ * line's copy (`ids`: the copied objects), or, copied without it, on its own path.
+ */
+export function visitsOfCopy(c: DesignObject, ids: ReadonlyMap<string, string>, columnOf: (column: string) => string): void {
+  if (c.visitOf) c.visitOf = ids.get(c.visitOf) ?? columnOf(c.visitOf);
+  const line = c.along && ids.get(c.along.line);
+  if (line) c.along = { ...c.along!, line };
+  else delete c.along;
+}
+
+/**
  * Copies of `objs` (taken from `doc`) with new ids for the objects and for
  * the groups they belong to. `inPlace` (duplicate, Alt-drag, repeat): a
  * group copied only in part keeps the copies (they stay beside the
@@ -82,6 +94,7 @@ export function freshCopies(
   const objects = objs.map((o) => {
     const c: DesignObject = { ...structuredClone(o), id: ids.get(o.id)! };
     if (c.clone && ids.has(c.clone.of)) c.clone = { ...c.clone, of: ids.get(c.clone.of)! };
+    visitsOfCopy(c, ids, (column) => re(column, "o"));
     if (c.group) c.group = reGroup(c.group);
     if (c.text) c.text = { ...c.text, group: re(c.text.group, "txt") };
     if (c.stitch.type === "fill") {

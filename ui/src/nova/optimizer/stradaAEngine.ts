@@ -8,8 +8,10 @@ import { optimizeDesignA, PROGRESS_SPAN, type DesignA, type ObjectTrims, type St
 import { buried, buriedByColour, measurePlan, unsewn } from "./planMeasure";
 import { netSide, neverWorse, type NetSide, type NetVerdict } from "./maiPeggio";
 import { contradiction, inOrder } from "./vincoli";
-import { drawnLines, machineOf, noLetterPiece, overMaxOf } from "./doc";
+import { drawnLines, filledLetterings, lostLines, machineOf, noLetterPiece, overMaxOf } from "./doc";
+import { lettersToTry, withAuthorLetter, withoutFontEnds, type AuthorLetters } from "./lettereAutore";
 import { withRecordA } from "./deoptimize";
+import { atRest } from "../core/trimOver";
 import { techReportOf } from "./techReportOf";
 import { fromRecipe, withGroupRecords } from "./ricetta";
 import { withoutRecipe } from "../font-creator/recipe/without";
@@ -75,14 +77,37 @@ const heldAs = (doc: StitchDocument, held: ReadonlySet<string>): StitchDocument 
 /** What r's worker answers to { doc, params }: strada A's design and the report, with before and after on the engine's
  *  plan measured with b's metro, and the verdict of «mai peggio di oggi» (rev 1970, maiPeggio.ts): `keep` says which
  *  design stays; `doc` is strada A's design with its record. The same in the worker and in Node. */
-export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; params?: StradaAParams }) {
+export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; params?: StradaAParams; authors?: AuthorLetters }): ReturnType<typeof answer> {
+  // Rev 2553 (module 0): the letterings' own length for a trim does not count here, the locked ones aside: everything is
+  // worked out with the design's rules, and the design given back says so (core/trimOver.ts). So it changes even when no
+  // route is better: the numbers before are those of the design as it was
+  // (a lettering with a filled letter stays as it is, its own length too)
+  const doc = atRest(data.doc, filledLetterings(data.doc));
+  if (doc === data.doc) return answer(eng, data);
+  const a = answer(eng, { ...data, doc }), was = answerSide(eng, data);
+  const kept = a.report.verdict.keep !== "after";
+  const out = kept ? doc : a.doc, after = kept ? a.report.before : a.report.after;
+  return { ...a, doc: withRecordA(data.doc, out), report: { ...a.report, before: was, after, verdict: kept ? { keep: "after", reds: [] } : a.report.verdict } };
+}
+
+/** The design as it is, on the engine's plan with b's metro. */
+function answerSide(eng: StradaAEngine, data: { doc: StitchDocument; params?: StradaAParams }): NetSide {
+  const limits = { overMax: data.params?.over ?? overMaxOf(data.doc), sewThrough: data.params?.sewThrough ?? machineOf(data.doc).sewThrough, drawn: drawnLines(data.doc) };
+  return netSide(measurePlan(data.doc.objects, planWith(eng, data.doc), limits));
+}
+
+function answer(eng: StradaAEngine, data: { doc: StitchDocument; params?: StradaAParams; authors?: AuthorLetters }) {
   const t0 = Date.now();
   const pb = planWith(eng, data.doc);
   // the net judges with the design's own limit (thresholds.overMax), the one the route was made with (rev 1987, 1989)
   const limits = { overMax: data.params?.over ?? overMaxOf(data.doc), sewThrough: data.params?.sewThrough ?? machineOf(data.doc).sewThrough, drawn: drawnLines(data.doc) };
-  const measured = (d: StitchDocument, plan: PlanData) => netSide(measurePlan(d.objects, plan, limits));
+  const measuredWhole = (d: StitchDocument, plan: PlanData) => measurePlan(d.objects, plan, limits);
+  const measured = (d: StitchDocument, plan: PlanData) => netSide(measuredWhole(d, plan));
   const before = measured(data.doc, pb);
   let routeMs = 0;
+  /** A letter's filling taken for its font's travel runs, against the design in front of the user: the letters made again
+   *  from their font may have lost it before the route starts. Asked of every candidate. */
+  const gone = (d: StitchDocument): string[] => lostLines(data.doc.objects, d.objects).map((o) => o.name ?? o.id);
   /** The route on the design, with these letterings held as they are, and the design it started from. `written`: from the
    *  letterings as their recipe wrote them, not from the font's letters. */
   const solve = (held: ReadonlySet<string>, params: StradaAParams, written = false) => {
@@ -98,7 +123,7 @@ export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; p
     if (no) throw new Error(no.message);
     const kept = inOrder(drawn.objects), moved = kept !== drawn.objects;
     const src = moved ? { ...drawn, objects: kept } : drawn;
-    const t = Date.now(), a0 = optimizeDesignAWith(eng, src, params);
+    const t = Date.now(), a0 = optimizeDesignAWith(eng, withoutFontEnds(src, data.authors), params);
     routeMs += Date.now() - t;
     // a held lettering comes out as it was, its recipe's marks too
     const was = held.size ? new Map(data.doc.objects.filter((o) => held.has(o.text?.group ?? "")).map((o) => [o.id, o])) : null;
@@ -111,10 +136,13 @@ export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; p
     const under = buried(src.objects, { objects: a.doc.objects, plan: pa });
     // board B82: and an object sewn under another colour that was drawn under it
     const other = buriedByColour(src.objects, { objects: a.doc.objects, plan: pa });
-    const reds = [...lost.filter((x) => x.missing).map((x) => x.name), ...[...under, ...other].filter((x) => x.red).map((x) => `${x.name} (sepolta)`)];
+    const reds = [...lost.filter((x) => x.missing).map((x) => x.name), ...gone(a.doc), ...[...under, ...other].filter((x) => x.red).map((x) => `${x.name} (sepolta)`)];
     return { letters, clean, moved, src, ps, a, pa, routed: measured(a.doc, pa), lost, reds };
   };
-  const all = solve(new Set(), data.params ?? {});
+  // module 0's proposal (#623): a lettering with a filled letter is held from the start, not looked for: its filling is
+  // thousands of lines, a search of minutes for next to nothing. The rest of the design goes on as always
+  const filled = filledLetterings(data.doc);
+  const all = solve(filled, data.params ?? {});
   const { clean, moved } = all;
   // where the net starts from: the design as drawn; when that breaks an order rule, the same design in the order the rules
   // ask, applied when the route is no better (never the order drawn)
@@ -132,17 +160,26 @@ export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; p
     // Rev 2556 (board B119): the lettering in front of the user is always among the candidates, with the one made again
     // from the font's letters: the best whole design wins, one choice a lettering. So the design never gets worse
     const doc = moved ? all.src : all.letters, plan = moved ? all.ps : planWith(eng, doc), side = measured(doc, plan);
-    if (better(side)) best = { kind: "letters", doc, plan, side, run: all };
+    if (better(side, gone(doc))) best = { kind: "letters", doc, plan, side, run: all };
   }
   if (better(all.routed, all.reds)) best = routeOf(all);
+  const quiet = { ...data.params, onProgress: undefined };
+  // the letterings the route would empty of their filling stay as they are, and the rest of the design is sewn better
+  const full = new Set([...filled, ...lostLines(data.doc.objects, all.a.doc.objects).flatMap((o) => (o.text?.group ? [o.text.group] : []))]);
+  // (with nothing else in the design there is nothing left to the route)
+  const others = !full.size || data.doc.objects.some((o) => o.visible !== false && !full.has(o.text?.group ?? ""));
+  if (full.size > filled.size && others) {
+    const rest = solve(full, quiet);
+    if (better(rest.routed, rest.reds)) best = routeOf(rest);
+  }
   if (clean) {
-    const quiet = { ...data.params, onProgress: undefined };
     // rev 2565 (board B122): and the route from the lettering in front of the user, all its pieces free
-    const drawn = solve(new Set(), quiet, true);
-    const written = better(drawn.routed, drawn.reds);
-    if (written) best = routeOf(drawn);
-    const held = new Set<string>();
+    const drawn = others ? solve(full, quiet, true) : undefined;
+    const written = !!drawn && better(drawn.routed, drawn.reds);
+    if (drawn && written) best = routeOf(drawn);
+    const held = new Set(full);
     for (const g of new Set(data.doc.objects.flatMap((o) => (o.nova?.letterPiece && o.text?.group ? [o.text.group] : [])))) {
+      if (held.has(g)) continue;
       const more = new Set([...held, g]);
       // nothing left to the route: the design as drawn, already there
       if (data.doc.objects.every((o) => o.visible === false || more.has(o.text?.group ?? ""))) continue;
@@ -152,6 +189,36 @@ export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; p
       held.add(g);
     }
   }
+  // rev 2597: letter by letter, in sewing order, the letter as its font's author made it, on the best design so far; with
+  // the passages of the route that led to it and without. The best whole design wins, with no trim more
+  const withAuthors = (start: Best): Best => {
+    let top = start;
+    let longest: number | undefined; // its longest stretch in sight, asked only when there is a letter to try
+    for (const one of lettersToTry(start.doc, data.authors)) {
+      if (filled.has(one.group)) continue;
+      for (const alone of [false, true]) {
+        const doc = withAuthorLetter(top.doc, one, alone), run = top.run;
+        if (inOrder(doc.objects) !== doc.objects) continue;
+        const plan = planWith(eng, doc), whole = measuredWhole(doc, plan), side = netSide(whole), sewn = { objects: doc.objects, plan };
+        // rev 2601: never one trim more for it (the net alone would give trims for less thread over the sewing)
+        if (side.trims > top.side.trims) continue;
+        // rev 2568: nor, for a trim less, a stretch in sight over the design's «sew straight up to» longer than there was
+        longest ??= measuredWhole(top.doc, top.plan).longestSight;
+        if (whole.longestSight > Math.max(limits.sewThrough, longest) + 0.01) continue;
+        const reds = [
+          ...unsewn({ objects: run.src.objects, plan: run.ps }, sewn, undefined, limits.drawn).filter((x) => x.missing),
+          ...[...buried(run.src.objects, sewn), ...buriedByColour(run.src.objects, sewn)].filter((x) => x.red),
+        ].map((x) => x.name).concat(gone(doc));
+        if (neverWorse(top.side, side, reds).keep === "after") (top = { kind: "route", doc, plan, side, run }), (longest = whole.longestSight);
+      }
+    }
+    return top;
+  };
+  // the route that lost to the lettering as it is, too: one letter can be all that made it lose
+  const beaten = best.kind === "route" ? undefined : routeOf(all);
+  best = withAuthors(best);
+  const again = beaten && withAuthors(beaten);
+  if (again && again !== beaten && better(again.side)) best = again;
   const stays = best.kind === "from" && !moved;
   const letters = clean && (best.kind === "letters" || (best.kind === "route" && best.run.clean)) ? { letters: true as const } : {};
   const by = best.kind === "route" ? neverWorse(fair, best.side).by : undefined;
