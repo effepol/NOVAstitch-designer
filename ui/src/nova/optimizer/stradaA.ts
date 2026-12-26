@@ -3176,10 +3176,11 @@ function designOnce(
 ): { doc: StitchDocument; threads: DesignA["threads"]; engineCalls: number; used: { id: string; line: Vec2[] }[]; outside: DesignA["outside"] } {
   const { links, underlays, partUnderlays } = linksOf(doc);
   // board B151: a locked letter is sewn as it was written, the connections the program put in it too (theirs are not made
-  // again: the letter's columns are not in the route)
+  // again: the letter's columns are not in the route), locked with it or not
   const letterOf = (o: DesignObject) => `${o.text?.group}|${o.text?.letter}`;
   const loose = new Set(doc.objects.filter((o) => o.text?.letter !== undefined && !links.has(o.id) && !o.locked).map(letterOf));
-  for (const o of doc.objects) if (o.text?.letter !== undefined && !loose.has(letterOf(o))) links.delete(o.id);
+  const shut = new Set(doc.objects.filter((o) => o.text?.letter !== undefined && !loose.has(letterOf(o))).map((o) => o.id));
+  for (const id of shut) links.delete(id);
   // board B82 (rev 1881, 1935: the order of the colours stays as the user drew it): one route for each block of colour, the
   // visible objects of one thread in a row; a colour that comes back is another block, sewn in its place (before, all of
   // a thread went into its first block: a black pupil on the white of an eye was sewn under the white)
@@ -3362,7 +3363,7 @@ function designOnce(
     // PR 4 (contract rev 2164–2165, point 4): a manual line enters as the running lines, as the engine sews it: its nodes
     // the needle points, open (the engine does not close it), the handles not looked at; turned when sewn backward.
     // A plain running line curved or straight (contract rev 2164–2165, point 2: PR 2)
-    const lines = RUNS ? mine.filter((o) => (isManualLine(o) || (isSplitLine(o) ? plainLine(o) : routeRun(o) && o.paths.length === 1 && o.paths[0].nodes.length >= 2)) && !unknownEnd(o) && !o.locked && (!(o.group || o.text) || drawnLines(doc).has(o.id)) && !links.has(o.id) && !underlays.has(o.id) && !overOther(asLine(o))) : [];
+    const lines = RUNS ? mine.filter((o) => (isManualLine(o) || (isSplitLine(o) ? plainLine(o) : routeRun(o) && o.paths.length === 1 && o.paths[0].nodes.length >= 2)) && !unknownEnd(o) && !o.locked && !shut.has(o.id) && (!(o.group || o.text) || drawnLines(doc).has(o.id)) && !links.has(o.id) && !underlays.has(o.id) && !overOther(asLine(o))) : [];
     // rev 2166–2168 (module 0's PR B): a layered 3D piece enters the route whole, from one of its heads (not locked, no S or
     // E of the user's: the engine sews those as the user set them; not a link nor m's underlay). Whatever the option for
     // the running lines: it is no running line
@@ -3387,7 +3388,7 @@ function designOnce(
     const earlierCov = earlier.flatMap((o) => { const c = coverOf(o); return c && !c.line ? [{ rings: c.rings, fill: c.fill, sight: c.fill }] : []; });
     append(out, mine.filter((o) => underlays.has(o.id)));
     // the font's travel runs (k's map) go: the route makes its own passages (-rpN); a locked lettering keeps its own
-    const lettered = mine.filter((o) => o.text?.letter !== undefined), locked = new Set(lettered.filter((o) => o.locked).map((o) => o.id));
+    const lettered = mine.filter((o) => o.text?.letter !== undefined), locked = new Set(lettered.filter((o) => o.locked || shut.has(o.id)).map((o) => o.id));
     const travel = new Set((lettered.length ? lettersMaps(lettered) ?? [] : []).flatMap((m) => m.travel.map((t) => t.id)).filter((id) => !locked.has(id)));
     // rev 2061 (Signor Poletti; the intent of rev 1867, 1981): the fixed objects stay in their place in the thread's
     // order and the route is broken there: the route of the objects before it, the fixed object, the route of those

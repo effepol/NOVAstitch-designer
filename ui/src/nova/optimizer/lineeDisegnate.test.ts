@@ -106,14 +106,14 @@ same(docOf(five().map((o, i) => ({ ...o, group: i < 3 ? "in" : "out" })), { grou
   // One of its objects is a font's travel run: it stays too
   const word = letteringDoc("ciao", "w").doc.objects.map((o) => ({ ...o, locked: true }));
   word.splice(2, 0, { ...run("w-1t", [[0, 2], [0, 9]]), text: word[0].text, locked: true } as (typeof word)[number]);
-  const ids = new Set(word.map((o) => o.id));
+  const ids = new Set(word.map((o) => o.id)), spare = [col("p", 0, 40), col("r", 40, 40), col("q", 20, 40)];
   const stitches = (d: StitchDocument) => {
     const p = planWith(eng, d), out: string[] = [];
     for (let i = 0; i < p.objects.length; i++) if (!(p.flags[i] & 31) && ids.has(d.objects[p.objects[i]]?.id)) out.push(`${d.objects[p.objects[i]].id} ${p.coords[2 * i]} ${p.coords[2 * i + 1]}`);
     return out;
   };
-  for (const [name, more] of [["alone", []], ["next to other pieces", [col("p", 0, 40), col("r", 40, 40), col("q", 20, 40)]]] as const) {
-    const doc = docOf([...word, ...more]), r = stradaAAnswer(eng, { doc }), was = stitches(doc), now = stitches(r.report.verdict.keep === "before" ? doc : r.doc);
+  for (const [name, more] of [["alone", []], ["next to other pieces", spare], ["with its connections not locked", spare]] as const) {
+    const doc = docOf([...(name.startsWith("with") ? word.map((o) => (/-ltr\d+$/.test(o.id) ? { ...o, locked: false } : o)) : word), ...more]), r = stradaAAnswer(eng, { doc }), was = stitches(doc), now = stitches(r.report.verdict.keep === "before" ? doc : r.doc);
     check(was.length > 100 && was.join() === now.join() && (!more.length || r.report.verdict.keep === "after"), `ld.10 a locked lettering ${name}: the same stitches, ${was.length} and ${now.length} (${r.report.verdict.keep})`);
   }
 }
