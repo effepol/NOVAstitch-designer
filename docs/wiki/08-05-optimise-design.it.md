@@ -28,7 +28,7 @@ Il programma chiede conferma, con un avviso: «Il calcolo può durare a lungo, a
 
 ## Cosa resta com'è e cosa cambia
 
-- Le forme, i punti, i colori e i tipi di punto non cambiano.
+- Le forme, i punti, i colori e i tipi di punto non cambiano. Fanno eccezione le lettere delle scritte cucite come le ha fatte l'autore del font ([Le scritte](#le-scritte)).
 - Un oggetto **bloccato** con il lucchetto resta al suo posto nell'ordine, con la sua partenza e il suo arrivo.
 - I **riempimenti** tatami, con le loro varianti, anche quelli con partenza e arrivo messi a mano: il programma sceglie dove cominciano e dove finiscono, sul bordo. Quando il filo lascia il riempimento con un passaggio, senza rasafilo, il riempimento finisce proprio sul bordo; negli altri casi partenza e arrivo stanno 0,3 mm all'interno. Partenza e arrivo messi a mano non restano: **De-ottimizza** li riporta.
 - Gli altri riempimenti (gli altri metodi, i livelli di una sfumatura o di un tartan, quelli con la densità che cambia) restano come sono, come un oggetto bloccato: il loro posto nell'ordine, la loro partenza, il loro arrivo e i loro punti.
@@ -57,6 +57,15 @@ A volte il filo deve tornare indietro **lungo una colonna già cucita dello stes
 - Sotto 1 mm il passaggio resta punto dritto.
 - Sopra una colonna di un **altro colore** non si usa: lì resta il rasafilo.
 - Il satin rado è ammesso: non è «sopra il cucito non ammesso».
+
+## Le scritte
+
+- **Le lettere come le ha fatte l'autore del font.** Lettera per lettera, nell'ordine di cucitura, Ottimizza prova anche la lettera cucita come nel font: il suo ordine, il suo verso e le sue ripetizioni. La tiene solo se il disegno intero viene meglio, mai con un rasafilo in più, e mai con un tratto in vista più lungo di **Cucitura dritta fino a** oltre quello che c'era già.
+- Non prova una lettera con un oggetto bloccato o nascosto, una lettera con la S o la E spostata a mano, né una lettera in più di un filo. Una lettera che il font fa in più colori resta com'è. Se il font della scritta non c'è più, le sue lettere non si provano: Ottimizza va avanti senza.
+- **Partenze e arrivi delle colonne.** La partenza e l'arrivo che il font dà alle colonne satin di una lettera non legano il percorso. Quelli messi a mano, e quelli di un oggetto bloccato, restano.
+- **Rasafilo oltre.** Ottimizza usa le regole del disegno, non il **Rasafilo oltre** scelto per una scritta ([7.1](07-01-text.it.md#nel-pannello-proprietà)). Il valore resta scritto nella scritta, ma non vale finché non modifichi la scritta; le scritte con un oggetto bloccato non cambiano.
+
+Una linea di punto dritto cucita un numero pari di volte finisce dove comincia: il percorso la lascia da quel punto, mai dall'altro capo.
 
 ## Sopra il cucito: ammesso e non ammesso
 

@@ -677,6 +677,41 @@ const SHOTS = {
     },
     clip: (p) => clipOf(p, [".canvas-wrap"], 0),
   },
+  // 7.1 una scritta su una riga dritta con «Distanza fra le lettere» Uguale e «Rasafilo oltre» Scelto (#616, #617)
+  "07-01-distanza": {
+    async do(p) {
+      await emptyDesign(p);
+      await press(p, "t");
+      await clickAt(p, 30, 50);
+      await wait(p, 500);
+      await p.keyboard.press("Control+a");
+      await p.keyboard.type("Hotel Miramonti");
+      await p.keyboard.press("Escape");
+      await wait(p, 1500);
+      await waitPlan(p);
+      await run(p, `s.setTool("select"); s.select(s.doc.objects.filter((o) => o.text).map((o) => o.id))`);
+      await wait(p, 800);
+      await p.locator('[data-nova="letterGap"] button').nth(1).click();
+      await wait(p, 1200);
+      await p.locator('[data-nova="trimOver"] button').nth(1).click();
+      await wait(p, 1200);
+      await waitPlan(p);
+      await look(p, "stitch", true);
+      await p.locator('[data-nova="trimOver"]').scrollIntoViewIfNeeded();
+      await wait(p, 400);
+    },
+    clip: async (p) => {
+      const r = await p.evaluate(() => {
+        const rows = [...document.querySelectorAll(".side-panel.inspector .row")];
+        const a = document.querySelector('[data-nova="letterGap"]')?.closest(".row");
+        const b = document.querySelector('[data-nova="trimOver"]')?.closest(".row");
+        const i = rows.indexOf(a), j = rows.indexOf(b);
+        const sel = rows.slice(Math.max(0, i - 2), j + 1).map((e) => e.getBoundingClientRect());
+        return { x: Math.min(...sel.map((q) => q.left)), y: Math.min(...sel.map((q) => q.top)), x2: Math.max(...sel.map((q) => q.right)), y2: Math.max(...sel.map((q) => q.bottom)) };
+      });
+      return { x: r.x - 8, y: r.y - 6, width: r.x2 - r.x + 16, height: r.y2 - r.y + 14 };
+    },
+  },
   "readme-01-branching": {
     dir: "readme",
     langs: ["it"],

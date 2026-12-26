@@ -28,7 +28,7 @@ The program asks you to confirm, with a note: «The calculation can take a long 
 
 ## What stays as it is and what changes
 
-- Shapes, stitches, colours and stitch types do not change.
+- Shapes, stitches, colours and stitch types do not change. The exception is the letters of a lettering sewn as the font's author made them ([Letterings](#letterings)).
 - An object **locked** with the padlock keeps its place in the order, with its start and its end.
 - Tatami **fills**, with their varieties, including those whose start and end were set by hand: the program chooses where they start and end, on the outline. When the thread leaves the fill with a passage, without a trim, the fill ends right on the outline; otherwise start and end lie 0.3 mm inside. Starts and ends set by hand are not kept: **De-optimise** brings them back.
 - The other fills (the other methods, the layers of a gradient or a tartan, those whose density changes) stay as they are, like a locked object: their place in the order, their start, their end and their stitches.
@@ -57,6 +57,15 @@ Sometimes the thread has to go back **along a column already sewn in the same th
 - Under 1 mm the passage stays straight stitch.
 - It is not used over a column of **another colour**: there the trim stays.
 - Sparse satin is allowed: it is not «over the sewing not allowed».
+
+## Letterings
+
+- **Letters as the font's author made them.** Letter by letter, in sewing order, Optimise also tries the letter sewn as in the font: its order, its direction and its repeats. It keeps it only if the whole design comes out better, never with one trim more, and never with a stretch in sight longer than **Sew through up to** beyond what was there already.
+- It does not try a letter with a locked or hidden object, a letter with the S or the E moved by hand, or a letter in more than one thread. A letter the font makes in more than one colour stays as it is. If the lettering's font is no longer there, its letters are not tried: Optimise goes on without them.
+- **Starts and ends of columns.** The start and end the font gives the satin columns of a letter do not bind the route. Those set by hand, and those of a locked object, stay.
+- **Trim over.** Optimise uses the design's rules, not the **Trim over** chosen for a lettering ([7.1](07-01-text.en.md#in-the-properties-panel)). The value stays written in the lettering, but does not hold until you edit the lettering; letterings with a locked object do not change.
+
+A running line sewn an even number of times ends where it begins: the route leaves it from that point, never from the other end.
 
 ## Over the sewing: allowed and not allowed
 
