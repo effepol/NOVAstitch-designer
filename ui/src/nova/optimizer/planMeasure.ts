@@ -174,7 +174,7 @@ function inTri(q: Vec2, a: Vec2, b: Vec2, c: Vec2): boolean {
   return (s1 >= 0 && s2 >= 0 && s3 >= 0) || (s1 <= 0 && s2 <= 0 && s3 <= 0);
 }
 
-function shapesOf(objects: readonly DesignObject[], plan: PlanData, joinPt: Uint8Array): Shape[] {
+function shapesOf(objects: readonly DesignObject[], plan: PlanData, joinPt: Uint8Array, travelObject: (o: DesignObject | undefined) => boolean): Shape[] {
   const shapes: Shape[] = [];
   // a satin, whole or a visit of it (object with span), covers what it really sews: the triangles between three
   // consecutive top stitches of the plan with that object, and FILO around them («trifilo», Signor Poletti rev 1927:
@@ -336,17 +336,19 @@ const passage = (o: DesignObject | undefined) => !!o && /-rp\d+$/.test(o.id);
 /** Rev 2093: a sparse passage over a column already sewn: the object with id «-rzN». */
 const sparseObject = (o: DesignObject | undefined) => !!o && /-rz\d+$/.test(o.id);
 
-/** Stitch that moves the thread: a passage of the optimizer, or running stitch of a lettering or a group. */
-const travelObject = (o: DesignObject | undefined) =>
-  !!o && (passage(o) || (o.stitch.type === "running" && !!(o.group || o.text)));
+/** Stitch that moves the thread: a passage of the optimizer, or running stitch of a lettering or a group that is not a
+ *  line drawn there (`drawn`, rev 2544: doc.ts drawnLines; none given: every one moves the thread). */
+const movesThread = (drawn?: ReadonlySet<string>) => (o: DesignObject | undefined): boolean =>
+  !!o && (passage(o) || (o.stitch.type === "running" && !!(o.group || o.text) && !drawn?.has(o.id)));
 
 /** The measure of `plan`, the engine's plan of a design whose objects are `objects`. */
 export function measurePlan(
   objects: readonly DesignObject[],
   plan: PlanData,
   /** The design's values (rev 1987, 1989): a piece over the sewing allowed up to `overMax` mm (thresholds.overMax; absent: 1). */
-  limits: { overMax?: number; sewThrough?: number; bySeg?: boolean; visitJoin?: number } = {},
+  limits: { overMax?: number; sewThrough?: number; bySeg?: boolean; visitJoin?: number; drawn?: ReadonlySet<string> } = {},
 ): PlanMeasure {
+  const travelObject = movesThread(limits.drawn);
   const OVER_MAX = limits.overMax ?? OVER_PIECE;
   const JOIN_MAX = Math.max(OVER_MAX, limits.visitJoin ?? VISIT_JOIN_OVER_SEWN);
   const FILL_MAX = limits.sewThrough ?? SEW_THROUGH;
@@ -380,7 +382,7 @@ export function measurePlan(
       }
     }
   }
-  const shapes = shapesOf(objects, plan, joinPt);
+  const shapes = shapesOf(objects, plan, joinPt, travelObject);
   const kOf = new Map(objects.map((o, k) => [o.id, k]));
   const thOf = (i: number) => objects[plan.objects[i]]?.thread;
   // rev 2066 B: a shape over which a stretch from stitch i is «over the sewing» once finished: a column, or a fill of
@@ -728,9 +730,10 @@ export function unsewn(
   before: { objects: readonly DesignObject[]; plan: PlanData },
   after: { objects: readonly DesignObject[]; plan: PlanData },
   radius = FOUND_RADIUS,
+  drawn?: ReadonlySet<string>,
 ): { id: string; name: string; visits: number; points: number; lost: Vec2[]; missing: boolean }[] {
-  const moves = (o: DesignObject) =>
-    passage(o) || (o.stitch.type === "running" && !!(o.group || o.text) && !/underlay|sottopunto/i.test(o.name ?? ""));
+  const travelObject = movesThread(drawn);
+  const moves = (o: DesignObject) => passage(o) || (travelObject(o) && !/underlay|sottopunto/i.test(o.name ?? ""));
   const isCol = (o: DesignObject) => (o.stitch.type as string) === "satin" || (o.stitch.type as string) === "layered3d";
   const all = (x: { plan: PlanData }) => {
     const m = new Map<number, number>();

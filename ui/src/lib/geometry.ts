@@ -188,9 +188,25 @@ export function flatten(sp: SubPath, steps = 12): Vec2[] {
 function polylinesMeet(a: Vec2[], b: Vec2[]): boolean {
   const cross = (o: Vec2, p: Vec2, q: Vec2) => (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0]);
   const eps = 1e-9;
-  for (let i = 1; i < a.length; i++)
+  // NOVAstitch (module 0, B152): segments whose boxes stand apart neither cross nor touch: left out before the sums (a
+  // letter of 40 pieces took a minute); the margin is wide of the tolerance below, so the answer is the same
+  const FAR = 1e-6;
+  const apart = (p: Vec2, q: Vec2, lo: Vec2, hi: Vec2) => (p[0] < lo[0] && q[0] < lo[0]) || (p[0] > hi[0] && q[0] > hi[0]) || (p[1] < lo[1] && q[1] < lo[1]) || (p[1] > hi[1] && q[1] > hi[1]);
+  const lo: Vec2 = [Infinity, Infinity], hi: Vec2 = [-Infinity, -Infinity];
+  for (const [x, y] of b) {
+    lo[0] = Math.min(lo[0], x - FAR);
+    lo[1] = Math.min(lo[1], y - FAR);
+    hi[0] = Math.max(hi[0], x + FAR);
+    hi[1] = Math.max(hi[1], y + FAR);
+  }
+  for (let i = 1; i < a.length; i++) {
+    const [p1, p2] = [a[i - 1], a[i]];
+    if (apart(p1, p2, lo, hi)) continue;
+    const from: Vec2 = [Math.min(p1[0], p2[0]) - FAR, Math.min(p1[1], p2[1]) - FAR];
+    const to: Vec2 = [Math.max(p1[0], p2[0]) + FAR, Math.max(p1[1], p2[1]) + FAR];
     for (let j = 1; j < b.length; j++) {
-      const [p1, p2, q1, q2] = [a[i - 1], a[i], b[j - 1], b[j]];
+      const [q1, q2] = [b[j - 1], b[j]];
+      if (apart(q1, q2, from, to)) continue;
       const d1 = cross(q1, q2, p1);
       const d2 = cross(q1, q2, p2);
       const d3 = cross(p1, p2, q1);
@@ -200,6 +216,7 @@ function polylinesMeet(a: Vec2[], b: Vec2[]): boolean {
       const on = (o: Vec2, p: Vec2, q: Vec2, d: number) => Math.abs(d) <= eps * Math.max(1, Math.hypot(p[0] - o[0], p[1] - o[1])) && Math.min(o[0], p[0]) - eps <= q[0] && q[0] <= Math.max(o[0], p[0]) + eps && Math.min(o[1], p[1]) - eps <= q[1] && q[1] <= Math.max(o[1], p[1]) + eps;
       if (on(q1, q2, p1, d1) || on(q1, q2, p2, d2) || on(p1, p2, q1, d3) || on(p1, p2, q2, d4)) return true;
     }
+  }
   return false;
 }
 

@@ -23,7 +23,7 @@ import { append, maxOf, minOf } from "./lists";
 // r's texts as `text` (here `t` is a local name in places, which would hide the import)
 import { t as text } from "./texts";
 import { derivedName } from "../../lib/objectName"; // NOVAstitch (module m, B14): a name made from an object with no name stays none (rev 2385)
-import { machineOf } from "./doc";
+import { machineOf, noLetterPiece } from "./doc";
 
 const d = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const plen = (pl: Vec2[]) =>
@@ -812,10 +812,16 @@ export function asStretches(
   );
   // a visit shorter than the space between two rows holds no row once its ends are between rows (from = to):
   // the rows around it are its neighbours'; it is left out (with the engine's rows only)
+  // Never all the visits of a column (rev 2551: a bent column of a letter's «s», both ends read on one row, was not sewn
+  // at all): with none left, its first one sews the column whole, as drawn
+  const empty = (o: (typeof out)[number]) => !!o.span && d(o.span.from, o.span.to) <= 1e-9;
+  const sewn = new Set(out.flatMap((o) => (o.visitOf && !empty(o) ? [o.visitOf] : [])));
   const kept = snap
-    ? out.filter((o) => {
-        const sp = (o as { span?: { from: Vec2; to: Vec2 } }).span;
-        return !sp || d(sp.from, sp.to) > 1e-9;
+    ? out.flatMap((o) => {
+        if (!empty(o)) return [o];
+        if (!o.visitOf || sewn.has(o.visitOf)) return [];
+        sewn.add(o.visitOf);
+        return [{ ...o, span: undefined }];
       })
     : out;
   // rev 2070 (Signor Poletti rev 2068, with 0): the column's underlay once, the whole column's, sewn by its first visit
@@ -904,6 +910,17 @@ function objectsOf<T extends DesignObject>(
   // with the engine's rule (c) the visit ends on its last row, up to ~0.2 mm short of the column's end: a passage
   // starting at the rail point there would add a stitch along the edge of the column just sewn (b's metro: over it);
   // so the passage starts at its next node and the engine goes there from the row
+  // Between two visits of one column the line runs down the middle of that column, about to be sewn over it (a ring's
+  // way back to where its last visit starts). When it has two nodes and is longer than one stitch it keeps a point on
+  // itself, where its first stitch ends (rev 2539): with its last node alone the engine went there straight from the
+  // row, along the column's edge and in sight beside it (bicolore-03: 9 mm). Toward another column it does not: a short
+  // way there would go back over the column just sewn (the tribals of the bench, 1.7 mm more)
+  const STEP = passageLength(doc.objects);
+  const onLine = (s: Passage): Vec2 => {
+    const [a, b] = s.line, from = prev, to = t.steps[t.steps.indexOf(s) + 1];
+    const n = s.why === "hidden" && from?.type === "visit" && to?.type === "visit" && to.k === from.k ? Math.ceil(d(a, b) / STEP - 1e-9) : 1;
+    return n > 1 ? [a[0] + (b[0] - a[0]) / n, a[1] + (b[1] - a[1]) / n] : b;
+  };
   const line = (s: Passage): Vec2[] =>
     fromRow &&
     prev?.type === "visit" &&
@@ -912,7 +929,7 @@ function objectsOf<T extends DesignObject>(
     d(s.line[0], prev.exit) < 1e-9
       ? s.line.length > 2
         ? s.line.slice(1)
-        : [s.line[1], s.line[1]]
+        : [onLine(s), s.line[1]]
       : s.line;
   let cut = false;
   // rev 2026–2038 (Signor Poletti): a column or fill with the user's «rasafilo dopo» or «stop dopo» ends the thread after
@@ -1082,7 +1099,7 @@ function objectsOf<T extends DesignObject>(
       const like = lastText ?? (first ? doc.objects[first.k] : doc.objects.find((o) => o.stitch.type === "satin")!);
       const nodes = line(s);
       out.push({
-        ...like,
+        ...noLetterPiece(like),
         id: `${like.id}-rp${++np}`,
         name: derivedName(like.name, `${like.name} · ${text("r.passage")}`),
         // a passage is a running object (contract rev 1888). Rev 2078/2081 (Signor Poletti): always plain straight stitch,

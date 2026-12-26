@@ -7,6 +7,7 @@
   "p.refuse.switch_off": "L'assistente è spento: accendilo nelle Preferenze ▸ Assistito.",
   "p.refuse.consent": "L'utente non ha consentito il collegamento. Vale fino al prossimo avvio del programma, o finché non spegne e riaccende l'assistente.",
   "p.refuse.dragging": "L'utente sta trascinando un oggetto: riprova quando ha finito.",
+  "p.refuse.not_ready": "La scritta che l'utente sta modificando non si può finire: chiedi all'utente di cambiarla o di annullare la modifica, poi riprova.",
   "p.refuse.unknown_tool": "Lo strumento «{tool}» non c'è in questa versione del programma.",
   "p.refuse.failed": "L'azione non è riuscita: {message}",
   "p.arg.unknown": "Il parametro «{field}» non esiste per questo strumento.",

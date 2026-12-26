@@ -29,7 +29,8 @@ import type {
   Vec2,
 } from "../../types";
 import { defaultStitch } from "../../lib/geometry";
-import { isLetterLink } from "../font-creator/lettering";
+import { satinRailsOnce } from "../core/railsOnce";
+import { isLetterLink, travelRuns } from "../font-creator/lettering";
 import { groupGraph } from "../satin-tools/group";
 import { dist, distToRings, insideRings, pathLength } from "./cover";
 import { FILL_END_INSET } from "./internals";
@@ -144,6 +145,50 @@ export function linksOf(doc: StitchDocument): {
     if (under) underlays.add(under);
   }
   return { links, underlays, partUnderlays };
+}
+
+const drawnOf = new WeakMap<StitchDocument, ReadonlySet<string>>();
+const fontTravel = (o: DesignObject, satins: DesignObject[]): boolean => satins.length > 0 && (travelRuns([...satins, o]).length > 0 || mostlyInside(o, satins));
+const TRAVEL_INSIDE = 0.5; // of the run's length
+const SATIN_EDGE = 0.3; // mm: k's INSIDE (lettering.ts)
+function mostlyInside(run: DesignObject, satins: readonly DesignObject[]): boolean {
+  const rings = satins.flatMap((o) => { const r = satinRailsOnce(o); return r ? [[[...r[0], ...[...r[1]].reverse()]]] : []; });
+  let all = 0, inside = 0;
+  for (const sp of run.paths) {
+    const line = flattenSubPath(sp, 0.1);
+    for (let i = 1; i < line.length; i++) {
+      const [a, b] = [line[i - 1], line[i]], L = dist(a, b), n = Math.max(1, Math.ceil(L / 0.25));
+      all += L;
+      for (let k = 0; k < n; k++) {
+        const u = (k + 0.5) / n, p: Vec2 = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
+        if (rings.some((r) => insideRings(r, p) || distToRings(r, p) <= SATIN_EDGE)) inside += L / n;
+      }
+    }
+  }
+  return all > 0 && inside >= all * TRAVEL_INSIDE;
+}
+
+/**
+ * Ids of the running lines drawn in a group or a lettering (rev 2544, 2549): sewing, as any line drawn outside one. All
+ * but the connections: the passages (-rpN), the letters' links, the groups' own links and contour underlays (linksOf)
+ * and the font's travel runs: k's travelRuns, run by run (a run lying wholly inside its letter's satins), and the runs that
+ * leave the satins for less than half of their length (AGS Garamond's J: 7.5 mm of 23.8). A letter's embroidered line lies
+ * mostly out of its satins. In doubt a run is a passage, as before: the measure never hides thread in sight.
+ */
+export function drawnLines(doc: StitchDocument): ReadonlySet<string> {
+  const had = drawnOf.get(doc);
+  if (had) return had;
+  const out = new Set<string>();
+  const runs = doc.objects.filter((o) => o.stitch.type === "running" && (o.group || o.text) && !isPassage(o) && !(o.text && isLetterLink(o)) && !/underlay|sottopunto/i.test(o.name ?? ""));
+  if (runs.length) {
+    const { links, underlays, partUnderlays } = linksOf(doc);
+    const satins = new Map<string, DesignObject[]>(), letter = (o: DesignObject) => `${o.text?.group}/${o.text?.letter}`;
+    for (const o of doc.objects) if (o.text && o.stitch.type === "satin") satins.set(letter(o), [...(satins.get(letter(o)) ?? []), o]);
+    for (const o of runs)
+      if (!links.has(o.id) && !underlays.has(o.id) && !partUnderlays.has(o.id) && !(o.text && fontTravel(o, satins.get(letter(o)) ?? []))) out.add(o.id);
+  }
+  drawnOf.set(doc, out);
+  return out;
 }
 
 // --- pieces --------------------------------------------------------------------------------------------
@@ -667,3 +712,12 @@ export function groupScope(
 }
 
 export { PRESET };
+
+/** An object without what a font's recipe wrote on it (nova.letterPiece, SPEC §8): a passage copied from a letter's piece
+ *  is no piece, and a letter the route sews again no longer has its recipe. */
+export function noLetterPiece(o: DesignObject): DesignObject {
+  if (!o.nova?.letterPiece) return o;
+  const { nova, ...rest } = o, { letterPiece: _, ...kept } = nova;
+  void _;
+  return Object.keys(kept).length ? { ...rest, nova: kept } : rest;
+}

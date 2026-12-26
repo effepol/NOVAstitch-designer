@@ -22,7 +22,7 @@ import { registerCommand } from "../core/commands";
 import { on } from "../core/events";
 import { useStore } from "../../store";
 import { setLetterEnds, splitLettering, type SetEndsParams } from "./lettering";
-import { measuredPass } from "./recipe/measured";
+import { authorsPass } from "./authorLetters";
 import { registerTextPass } from "../core/textPasses";
 import { registerSlot } from "../core/slots";
 import { LetteringSection } from "./LetteringSection";
@@ -51,7 +51,7 @@ export function install(): () => void {
     registerFontTaker(fontStore),
     // NOVAstitch (module q, data, Architect): with a font that has recipes, every word is measured (recipe/measured.ts)
     // the lettering «a rami»: each letter sewn as a group, right after the layout (module 0's text pass, 06/12)
-    registerTextPass({ id: "k.rami", module: "k", pass: (spec, objects, ctx) => measuredPass(spec, objects, ctx) }),
+    registerTextPass({ id: "k.rami", module: "k", pass: (spec, objects, ctx) => authorsPass(spec, objects, ctx) }),
     // its section in a lettering's properties, after Stitches (module 0's slot)
     registerSlot({ id: "k.rami", module: "k", slot: "lettering", Component: LetteringSection }),
     // the commands of module b's row menu and markers (06/12, agreed with b)

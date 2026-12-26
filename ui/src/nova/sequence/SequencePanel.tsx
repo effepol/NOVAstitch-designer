@@ -4,6 +4,7 @@
 // count from the plan. Every change goes through a command (one undo step);
 // dragging a row reorders on the drop, with b.reorder.
 
+import { useDrafts } from "../core/writing";
 import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent } from "react";
 import { ChevronDown, ChevronRight, ChevronUp, Eye, EyeOff, GripVertical, ImagePlus, Lock, MapPin, MapPinOff, Split, Trash2, TriangleAlert, Type, Unlock } from "lucide-react";
 import { addReference, moveReference, removeReference, updateReference } from "../../lib/references";
@@ -113,6 +114,8 @@ export function SequenceView({
   /** The interface language (the rows are drawn again when it changes). */
   lang?: unknown;
 }) {
+  // NOVAstitch (module q, data, Architect, B69): a lettering being edited: its stitches are being counted
+  const writing = useDrafts();
   const rows = useMemo(() => joinOptimized(doc, panelRows(doc, new Set(folded ?? [])), rowOf), [doc, folded]);
   const idsOf = (key: string) => {
     const r = rows.find((x) => x.key === key);
@@ -209,7 +212,7 @@ export function SequenceView({
             depth={e.depth}
             color={colors.get(e.row.first.thread) ?? "transparent"}
             sel={e.row.ids.every((id) => selected.has(id))}
-            stitches={rowStitches(e.row, counts)}
+            stitches={writing.some((d) => d.group === e.row.first.text?.group) ? undefined : rowStitches(e.row, counts)}
             assisted={assisted}
             drop={drag?.over === e.key ? drag.at : null}
             dragging={drag?.key === e.key}

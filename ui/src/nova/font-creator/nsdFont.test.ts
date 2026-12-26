@@ -10,6 +10,8 @@
 //   q.135 the window's words and buttons; presets and designs dropped with it go their way
 //   q.136 a start set by hand is kept on the font's piece by its id, and by its number where the font has not that id
 //   q.137 «Esporta font .nsd»: saved first, Stop, and the file as fontFile makes it
+//   q.161 the licence whole goes with the file, and is written beside the installed font, byte for byte (B94)
+//   q.162 the author: as written by the person, never filled in; shown by the window
 
 import { check, done } from "../core/testkit";
 import { readFileSync } from "node:fs";
@@ -27,17 +29,17 @@ import { takeOtherFiles } from "../core/project";
 import { optimizerEngine } from "../optimizer/optimizerEngine";
 import { docBytes, presetDoc } from "../preset-files/write";
 import { memStore, run, satin, wasmEngine, wireAppEngine } from "./fontkit";
-import { saveFont } from "./folder";
+import { fontZip, saveFont } from "./folder";
 import { baseLetters, lettersOf, setManual, withoutTravel, type LetteringNova } from "./lettering";
-import { emptyGlyph, newFont, type FontProject, type GlyphEntry } from "./model";
-import { fontFile, isFontFile, letteringFont, readFontFile } from "./nsdFont";
+import { emptyGlyph, newFont, novaBlock, readNovaBlock, type FontProject, type GlyphEntry } from "./model";
+import { fontFile, isFontFile, letteringFont, licenceOf, readFontFile } from "./nsdFont";
 import { beside, forgetFontFiles, installedFonts, installFont, registerFontFiles, type Beside, type How } from "./nsdStore";
 import { NsdInstallWindow, registerFontTaker, setAskFont } from "./NsdInstall";
 import { fontRecipes } from "./recipe/fontRecipes";
 import { recipeInput } from "./recipe/input";
 import { better, forgetMeasures, measuredPass } from "./recipe/measured";
 import { withoutRecipe } from "./recipe/without";
-import { exportNsd, session, setFontStore, setRecipeRunner, startFont } from "./session";
+import { exportNsd, savedLicence, session, setFontStore, setRecipeRunner, startFont } from "./session";
 import { registerUserFonts } from "./source";
 
 const same = (what: string, got: unknown, want: unknown) => {
@@ -268,6 +270,60 @@ const ofLetter = (objs: DesignObject[], n: number) => objs.filter((o) => o.text?
   setRecipeRunner(async (_i, _k, signal) => { throw new DOMException("x", signal.aborted ? "AbortError" : "Error"); });
   await exportNsd();
   check(session().message?.kind === "error" && !session().busy, "q.137 a failure is said");
+
+  // --- q.161
+  const LIC = "FONT/Prova.LICENSE.txt";
+  const from = memStore();
+  const ofl: FontProject = { ...font(), copyright: ["Copyright 2019 The Sorgente Project Authors (https://example.org/è)"] };
+  await saveFont(ofl, from, wasmEngine);
+  const folderLicence = from.files.get("FONT/Prova/LICENSE")!;
+  const hex = (b?: Uint8Array) => b && [...b].join();
+  const carried = await fontFile(ofl, ID, 4, all, await savedLicence(from, "FONT/Prova", ofl));
+  const said161 = JSON.parse(dec.decode(carried.bytes));
+  check(valid(said161) as boolean && licenceOf(readFontFile(carried.bytes)).includes("SIL OPEN FONT LICENSE Version 1.1") && said161.font.copyright.length === 1, `q.161 in the file, valid by the standard: the copyright and the licence whole ${JSON.stringify(valid.errors ?? "")}`);
+  same("q.161 the letters are the same as without it", [said161.font.glyphs, said161.font.threads], [doc.font.glyphs, doc.font.threads]);
+  const empty = memStore();
+  forgetFontFiles();
+  same("q.161 installed in an empty folder", [await put(empty, carried.bytes, "add"), [...empty.files.keys()].sort()], [["new", "Prova"], [LIC, "FONT/Prova.nsd"].sort()]);
+  check(hex(empty.files.get(LIC)) === hex(folderLicence) && folderLicence.length > 4000, `q.161 …LICENSE byte for byte (${folderLicence.length})`);
+  same("q.161 …and it is no font of the list", (await installedFonts(empty)).map((x) => x.file), ["Prova.nsd"]);
+  const odd = "\uFEFFLicenza mia\r\nàè\u2028 \"x\"\n\n";
+  await from.write("FONT/Prova/LICENSE", enc.encode(odd));
+  same("q.161 one written by hand in the folder goes as it is", licenceOf(readFontFile((await fontFile(ofl, ID, 4, all, await savedLicence(from, "FONT/Prova", ofl))).bytes)), odd);
+  await from.write("FONT/Prova/LICENSE", new Uint8Array([0xff, 0xfe, 0x41]));
+  check((await savedLicence(from, "FONT/Prova", ofl)) === dec.decode(folderLicence), "q.161 one that is no text: the font's own");
+  await put(empty, change((d) => { d.font.rev = 5; d.font.glyphs[0].advance += 1; d.nova.ext = { "app.novastitch.designer.licenseFile": "altra\n" }; }), "both");
+  same("q.161 kept both: each with its own", [hex(empty.files.get(LIC)) === hex(folderLicence), dec.decode(empty.files.get("FONT/Prova (2).LICENSE.txt"))], [true, "altra\n"]);
+  await put(empty, change((d) => { d.font.rev = 6; d.font.glyphs[0].advance += 2; }), "replace");
+  same("q.161 replaced by one without: the old licence goes with the old font", [empty.files.has(LIC), empty.files.has("FONT/Prova (2).LICENSE.txt")], [false, true]);
+  await put(empty, carried.bytes, "replace");
+  await empty.write(LIC, enc.encode("cambiata a mano"));
+  await put(empty, change((d) => { d.font.rev = 7; d.font.glyphs[0].advance += 3; }), "replace");
+  same("q.161 …not one changed by hand since", dec.decode(empty.files.get(LIC)), "cambiata a mano");
+  same("q.161 a file without a licence text: as before, nothing beside it", [licenceOf(readFontFile(file.bytes)), "ext" in doc.nova, "author" in doc], ["", false, false]);
+  const none = { ...font(), info: { ...font().info, font_license: "" } } as FontProject;
+  ran = 0;
+  setRecipeRunner(async (input) => (ran++, fontRecipes(input, optimizerEngine())));
+  startFont(none, "FONT/Prova");
+  await exportNsd();
+  check(ran === 0 && session().message?.kind === "error", `q.161 a font without a licence is not exported, as before: ${session().message?.text}`);
+
+  // --- q.162
+  const by: FontProject = { ...font(), author: "  Bottega Ricami " };
+  const signed = await fontFile(by, ID, 4, all);
+  const signedDoc = JSON.parse(dec.decode(signed.bytes));
+  same("q.162 in the file, where the standard has it", [signedDoc.author, valid(signedDoc)], ["Bottega Ricami", true]);
+  check(html({ kind: "new", other: "" }, readFontFile(signed.bytes)).includes("Autore: Bottega Ricami") && !shown[0].includes("Autore"), "q.162 the window says it; without one it says nothing");
+  same("q.162 saved with the font and read back", [readNovaBlock(novaBlock(by)).author, novaBlock(readNovaBlock(novaBlock(by)))], ["Bottega Ricami", novaBlock(by)]);
+  check(!("author" in font()) && !JSON.stringify(novaBlock({ ...font(), author: "  " })).includes("author"), "q.162 never filled in: a font without one is saved as before");
+  const z = await fontZip(by, wasmEngine);
+  check(z.ok, "q.162 the zip is made as before");
+  const again = memStore();
+  const revOf = () => JSON.parse(dec.decode(again.files.get("FONT/Prova/font-work.nsd"))).font.rev;
+  await saveFont(font(), again, wasmEngine);
+  const r1 = revOf();
+  await saveFont(by, again, wasmEngine);
+  same("q.162 the author changed: a new revision", revOf() - r1, 1);
 
   for (const x of offs) x();
   done("a font in one file (PR 6)");

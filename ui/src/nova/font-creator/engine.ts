@@ -13,6 +13,16 @@ export interface FontEngine {
   export(doc: StitchDocument, format: string): Promise<Uint8Array>;
 }
 
+// NOVAstitch (module 0, B152): engine.plan is the canvas's own: a newer request takes the place of the one waiting, which
+// is then never answered («superseded»). The lettering asks for many plans at once and needs them all: here one after the
+// other, in a lane of their own, so none is lost and none takes the canvas's place.
+let last: Promise<unknown> = Promise.resolve();
+function inTurn<T>(ask: () => Promise<T>): Promise<T> {
+  const mine = last.then(ask, ask);
+  last = mine.catch(() => {});
+  return mine;
+}
+
 /** The app's engine (loaded only when asked: the tests have no worker). */
 export async function appEngine(): Promise<FontEngine> {
   const { engine } = await import("../../engine/client");
@@ -20,7 +30,7 @@ export async function appEngine(): Promise<FontEngine> {
     exportSvg: (doc) => engine.exportSvg(doc),
     importSvg: (text) => engine.importSvg(text),
     importEmbroidery: (bytes, name) => engine.importEmbroidery(bytes, name),
-    plan: (doc) => engine.plan(doc),
+    plan: (doc) => inTurn(() => engine.planLatest("k.fonts", doc)),
     export: (doc, format) => engine.export(doc, format),
   };
 }

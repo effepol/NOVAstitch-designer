@@ -34,6 +34,8 @@ import type {
   Tool,
   ViewMode,
 } from "./types";
+import { finishFirst, giveUp, stuck, unfinished } from "./nova/core/pendingWork"; // NOVAstitch (module q, data, Architect, B69)
+import { writeWriting, WRITING_KEY } from "./nova/core/writing";
 import { derivedName } from "./lib/objectName"; // NOVAstitch (module m, B14): a name made from an object with no name stays none (rev 2385)
 
 export type StitchPatch = { type?: StitchParams["type"] } & Record<string, unknown>;
@@ -441,6 +443,13 @@ export const useStore = create<State>((set, get) => ({
     set({ past: [...s.past.slice(-99), s.doc], future: [], doc, saved: false, live: null, ...(selection !== s.selection ? { selection } : {}) });
   },
   undo: () => {
+    // NOVAstitch (module q, data, Architect, B69): a lettering being edited is finished first, then undone: Redo brings it back
+    if (stuck()) {
+      // it can't be finished: Undo takes the edit away, with the step it had opened
+      giveUp();
+      const last = get().past.at(-1);
+      if (last?.objects !== get().doc.objects) return;
+    } else if (unfinished()) return void finishFirst().then((ok) => (ok || stuck()) && get().undo());
     const s = get();
     const prev = s.past[s.past.length - 1];
     if (!prev) return;
@@ -458,6 +467,7 @@ export const useStore = create<State>((set, get) => ({
     });
   },
   redo: () => {
+    if (unfinished()) return void finishFirst().then((ok) => ok && get().redo());
     const s = get();
     const next = s.future[0];
     if (!next) return;
@@ -564,6 +574,8 @@ export const useStore = create<State>((set, get) => ({
 
 /** The plan of each document the editor planned (side views reuse it instead of planning again). */
 export const planOf = new WeakMap<StitchDocument, PlanData>();
+/** NOVAstitch (module q, B69): the objects a plan was made of. */
+export const planObjects = new WeakMap<PlanData, StitchDocument["objects"]>();
 
 // Re-plan whenever the document changes (latest wins inside the client): on
 // the next frame, so a burst of changes in one frame plans once, without a
@@ -592,6 +604,7 @@ useStore.subscribe((s) => {
         // NOVAstitch (04/12): the engine's own threads (knockdown, appliqué) named in the current language
         const plan = withShownThreadNames(engined);
         planOf.set(doc, plan);
+        planObjects.set(plan, doc.objects);
         useStore.setState({ plan, planning: false, planError: null });
       })
       .catch((e: Error) => {
@@ -649,6 +662,7 @@ export function flushAutosave(): boolean {
   const s = useStore.getState();
   if (!s.prefs.autosave || autosaveDiscarded) return false;
   safeSetItem(DIRTY_KEY, s.saved ? "0" : "1");
+  writeWriting(); // NOVAstitch (module q, data, Architect, B69): the edit in progress beside it
   if (safeSetItem(DOC_KEY, JSON.stringify(s.doc))) return true;
   // quota: keep the design, drop the reference pictures from the autosave
   if (safeSetItem(DOC_KEY, JSON.stringify({ ...s.doc, references: undefined }))) return !s.doc.references?.length;
@@ -669,6 +683,7 @@ export function discardAutosave() {
   saveTimer = null;
   localStorage.removeItem(DOC_KEY);
   localStorage.removeItem(DIRTY_KEY);
+  localStorage.removeItem(WRITING_KEY);
 }
 
 /** The autosaved design (checked), and whether it had unsaved changes. */
