@@ -1,0 +1,201 @@
+// Module u (board U31, U34): a letter sewn in one go by dividing its columns (divide.ts). Letters made up here, and some
+// of a bundled font on the real engine.
+//   u.80 a column alone: whole, no cut, no span; the other way round too
+//   u.81 a bar and a stem: the stretches touch at the very same point, cover each column once, come in sewing order
+//   u.82 who lies on top in the drawing stays on top; the runs join the pieces; no route rather than a wrong one
+//   u.83 a middle piece under both its neighbours: the second choice, and the route says so
+//   u.84 a serif is sewn in two halves, one after the other, and that is no cut more than whole
+//   u.85 an end left on top stops at the edge of the column it lies on, and goes in by two pairs
+//   u.86 the tries: too few, no route and «not complete»; the same answer twice; the columns not touched
+//   u.87 no route: a letter in two pieces, a place off the letter, a column that is not one
+//   u.88 a column that closes on itself: `at` tells which of the two times a point is meant
+//   u.89 on the engine: one trim, no thread in sight, no hole along a column that was cut
+
+import { check, done } from "../../core/testkit";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { loadFont, type EmbroideryFont } from "../../../lib/fonts";
+import { emptyDoc } from "../../../store";
+import type { DesignObject, StitchDocument, Vec2 } from "../../../types";
+import { groupMeasure } from "../../optimizer/gruppo";
+import { optimizerEngine } from "../../optimizer/optimizerEngine";
+import { rails } from "../../optimizer/postman";
+import { planWith } from "../../optimizer/stradaAEngine";
+import { satin, wireAppEngine } from "../fontkit";
+import { divideLetter, type DivideColumn, type DividedRoute } from "./divide";
+
+const g = globalThis as unknown as { fetch: (u: string) => Promise<Response> };
+const f0 = g.fetch;
+g.fetch = async (u: string) => (u.startsWith("/embroidery-fonts/") ? new Response(readFileSync(path.join(process.cwd(), "public", u))) : f0(u));
+
+const same = (what: string, got: unknown, want: unknown) => {
+  const [a, b] = [JSON.stringify(got), JSON.stringify(want)];
+  check(a === b, a === b ? what : `${what}: ${a?.slice(0, 400)} instead of ${b?.slice(0, 400)}`);
+};
+const dist = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const at = (a: Vec2, b: Vec2, t: number): Vec2 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+
+/** A straight column `w` wide, its points 0.5 mm apart; `cap`: how its ends lie, the way across by default. */
+function col(id: string, a: Vec2, b: Vec2, w: number, cap?: Vec2): DivideColumn {
+  const l = dist(a, b), n = Math.ceil(l / 0.5), x: Vec2 = cap ?? [-(b[1] - a[1]) / l, (b[0] - a[0]) / l];
+  const side = (s: number) => Array.from({ length: n + 1 }, (_, i): Vec2 => at([a[0] + (x[0] * w * s) / 2, a[1] + (x[1] * w * s) / 2], [b[0] + (x[0] * w * s) / 2, b[1] + (x[1] * w * s) / 2], i / n));
+  return { id, left: side(1), right: side(-1) };
+}
+const mids = (c: DivideColumn) => c.left.map((p, i) => at(p, c.right[i], 0.5));
+const ends = (c: DivideColumn): [Vec2, Vec2] => [mids(c)[0], mids(c)[c.left.length - 1]];
+
+/** How far along a straight column a point is, 0–1. */
+const place = (c: DivideColumn, q: Vec2) => {
+  const [a, b] = ends(c);
+  return ((q[0] - a[0]) * (b[0] - a[0]) + (q[1] - a[1]) * (b[1] - a[1])) / dist(a, b) ** 2;
+};
+/** The stretches of each straight column, whole ones too: they start at one end and stop at the other, with no hole. */
+function tiles(cols: DivideColumn[], r: DividedRoute): boolean {
+  return cols.every((c) => {
+    const st = r.steps.map((s, i) => ({ s, i })).filter(({ s }) => s.object === c.id);
+    const spans = st.map(({ s, i }) => {
+      const p = s.span ? [s.span.from, s.span.to] : dist(s.start, ends(c)[0]) < dist(s.end, ends(c)[0]) ? ends(c) : [...ends(c)].reverse();
+      const t = p.map((q) => place(c, q)), top = (e: string) => r.joints.some((j) => j.step === i && j.end === e && j.pairs === 2);
+      // an end left on top stops short of the column's own: counted as there
+      return ([[t[0], top("from")], [t[1], top("to")]] as [number, boolean][]).map(([v, short]) => (short ? Math.round(v) : v)).sort((x, y) => x - y);
+    });
+    spans.sort((x, y) => x[0] - y[0]);
+    // the very same number where two stretches touch
+    return Math.abs(spans[0][0]) < 1e-9 && Math.abs(spans[spans.length - 1][1] - 1) < 1e-9 && spans.every((x, i) => !i || x[0] === spans[i - 1][1]);
+  });
+}
+
+(async () => {
+  // u.80
+  const one = [col("a", [0, 0], [0, -20], 3)];
+  const up = divideLetter(one, [0, 0], [0, -20]), down = divideLetter(one, [0, -20], [0, 0]);
+  same("u.80 up: one step, whole", [up.route?.steps.map((s) => [s.object, s.start, s.end, s.via, s.span]), up.route?.cuts, up.complete], [[["a", [0, 0], [0, -20], undefined, undefined]], 0, true]);
+  same("u.80 down: the other way", down.route?.steps.map((s) => [s.start, s.end]), [[[0, -20], [0, 0]]]);
+  const same2 = divideLetter(one, [0, 0], [0, 0]).route!;
+  same("u.80 back to where it began: a run under it, then the column", [same2.steps.length, same2.steps[0].via?.length ? "run" : "", same2.steps[0].end], [1, "run", [0, 0]]);
+
+  // u.81: the bar drawn first, the stem over it in the middle
+  const tee = [col("bar", [-8, -20], [8, -20], 3), col("stem", [0, 0], [0, -21], 3)];
+  const t = divideLetter(tee, [0, 0], [0, 0]).route!;
+  same("u.81 from the foot and back: every piece once", tiles(tee, t), true);
+  same("u.81 the bar before the stem that lies on it", [t.steps.map((s) => s.object), t.turned], [["bar", "bar", "stem"], []]);
+  same("u.81 one cut, the bar's, at the same point", [t.cuts, JSON.stringify(t.steps[0].span?.to) === JSON.stringify(t.steps[1].span?.to)], [1, true]);
+  same("u.81 the half sewn first goes a pair further", t.joints.filter((j) => j.pairs === 1), [{ step: 0, end: "to", pairs: 1 }]);
+  const across = divideLetter(tee, [-8, -20], [8, -20]);
+  same("u.81 from one arm to the other: the bar would end over the stem, so none, and that is certain", [across.route, across.complete], [null, true]);
+
+  // u.82: a cross, one arm over the other; each run starts where the needle is and ends where the next piece begins
+  const plus = [col("low", [-8, 0], [8, 0], 3), col("high", [0, 8], [0, -8], 3)];
+  const cross = divideLetter(plus, [0, 8], [0, -8]).route!;
+  same("u.82 the lower one, in two, then the upper one", [cross.steps.map((s) => s.object), tiles(plus, cross), cross.on, cross.turned], [["low", "low", "high"], true, 0, []]);
+  check(cross.steps.every((s, i) => dist(s.via ? s.via[0] : s.start, i ? cross.steps[i - 1].end : [0, 8]) < 1e-9 && (!s.via || dist(s.via[s.via.length - 1], s.start) < 1e-9)), "u.82 the runs join the pieces");
+  same("u.82 from side to side the upper one would be hidden: none", divideLetter(plus, [-8, 0], [8, 0]).route, null);
+
+  // u.83: the middle bar drawn first, both stems over its ends: from one stem to the other no needle passes under
+  const aitch = [col("mid", [-5.4, 0], [5.4, 0], 3), col("l", [-6, 10], [-6, -10], 4), col("r", [6, 10], [6, -10], 4)];
+  const h = divideLetter(aitch, [-6, 10], [6, 10]);
+  same("u.83 there is a route, every piece once", !!h.route && tiles(aitch, h.route), true);
+  same("u.83 the second choice says which, and on which step", [h.route?.turned.map((x) => x[0]), h.route?.steps.filter((s) => s.second).map((s) => s.object)], [["mid"], ["mid"]]);
+
+  // u.84: a stem ending edge to edge on the side of its serif
+  const foot = [col("serif", [-3.5, 0.6], [3.5, 0.6], 1.2), col("stem", [0, 0], [0, -18], 3)];
+  const f = divideLetter(foot, [0, -18], [0, -18]).route!;
+  same("u.84 two halves, one after the other, then the stem", [f.steps.map((s) => s.object), tiles(foot, f)], [["serif", "serif", "stem"], true]);
+  same("u.84 they meet in the middle", dist(f.steps[0].span!.to, [0, 0.6]) < 0.01, true);
+
+  // u.85: the arm ends inside a stem already sewn
+  const arm = [col("stem", [0, 0], [0, -20], 4), col("arm", [-1, -10], [10, -10], 3)];
+  const r = divideLetter(arm, [0, 0], [10, -10]).route!, k = r.steps.findIndex((s) => s.object === "arm"), j = r.joints.filter((x) => x.pairs === 2);
+  if (r.on) same("u.85 it stops at the edge, two pairs further in", [j.map((x) => [r.steps[x.step].object, x.end]), Math.abs(r.steps[k].span!.from[0] - 2) < 0.05], [[["arm", "from"]], true]);
+  else same("u.85 nothing on top: nothing shortened", j, []);
+
+  // u.88: a ring that goes 0.8 mm past its beginning, begun and left on the side away from its ends
+  const turn = (r: number) => Array.from({ length: 81 }, (_, i): Vec2 => [r * Math.sin((i / 80) * (2 * Math.PI + 0.1)), r * Math.cos((i / 80) * (2 * Math.PI + 0.1))]);
+  const ring: DivideColumn = { id: "ring", left: turn(9.5), right: turn(6.5) }, o = divideLetter([ring], [0, -8], [0, -8]).route!;
+  const got = o.steps.filter((s) => s.at).map((s) => s.at!), low = got.map((x) => [...x].sort((p, q) => p - q)).sort((p, q) => p[0] - q[0]);
+  same("u.88 a ring: `at` tells its two ends apart, and its stretches touch", [low.length > 1, low[0]?.[0], low[low.length - 1]?.[1], low.every((x, i) => !i || x[0] === low[i - 1][1])], [true, 0, 1, true]);
+  const on = (v: number) => at(turn(8)[Math.min(79, Math.floor(v * 80))], turn(8)[Math.min(79, Math.floor(v * 80)) + 1], v * 80 - Math.min(79, Math.floor(v * 80)));
+  check(o.steps.every((s) => !s.at || (dist(on(s.at[0]), s.span!.from) < 0.01 && dist(on(s.at[1]), s.span!.to) < 0.01)), "u.88 `at` and the points say the same place");
+
+  // u.86
+  const before = JSON.stringify(aitch), few = divideLetter(aitch, [-6, 10], [6, 10], { tries: 3, refine: 3 });
+  same("u.86 three tries: no route, and not complete", [few.route, few.complete], [null, false]);
+  same("u.86 the same answer twice", JSON.stringify(divideLetter(aitch, [-6, 10], [6, 10])), JSON.stringify(h));
+  same("u.86 the columns not touched", JSON.stringify(aitch), before);
+
+  // u.87
+  same("u.87 two pieces apart: none, and that is certain", divideLetter([one[0], col("b", [20, 0], [20, -20], 3)], [0, 0], [20, 0]).route, null);
+  same("u.87 a place off the letter", divideLetter(one, [9, 9], [0, 0]).route, null);
+  same("u.87 no column, a side with a point more", [divideLetter([], [0, 0], [0, 0]).route, divideLetter([{ id: "x", left: [[0, 0], [0, 5]], right: [[1, 0]] }], [0, 0], [0, 5]).route], [null, null]);
+
+  // u.89
+  await wireAppEngine();
+  const eng = optimizerEngine(), font = (await loadFont("emb:ags_garamond_latin_grec")) as EmbroideryFont;
+  const even = (p: Vec2[], n: number): Vec2[] => {
+    const l = [0];
+    for (let i = 1; i < p.length; i++) l.push(l[i - 1] + dist(p[i - 1], p[i]));
+    return Array.from({ length: n + 1 }, (_, m) => {
+      const x = (l[l.length - 1] * m) / n;
+      let i = 1;
+      while (i < p.length - 1 && l[i] < x) i++;
+      return at(p[i - 1], p[i], (x - l[i - 1]) / (l[i] - l[i - 1] || 1));
+    });
+  };
+  let cut = 0;
+  for (const c of "HLn") {
+    const x = (await font.glyph(c, font.variant))!;
+    const cols = x.objects.filter((o) => o.stitch.type === "satin").map((o, i): DivideColumn => {
+      const [a, b] = rails(o)!;
+      return { id: `${c}${i}`, left: even(a, 60), right: even(b, 60) };
+    });
+    const caps = cols.flatMap(ends).sort((p, q) => p[0] - q[0]);
+    const res = divideLetter(cols, caps[0], caps[caps.length - 1]), route = res.route;
+    check(!!route, `u.89 ${c}: a route`);
+    if (!route) continue;
+    cut += route.cuts;
+    const objects: DesignObject[] = [], own = new Map<string, number[]>();
+    route.steps.forEach((s, i) => {
+      const like = satin("x", 0, 0, 0, 5, 2), q = cols.find((y) => y.id === s.object)!, m = mids(q);
+      if (s.via) objects.push({ ...like, id: `run${i}`, start: s.via[0], end: s.via[s.via.length - 1], trimAfter: false, paths: [{ closed: false, nodes: s.via.map((p) => ({ p })) }], stitch: { type: "running", length: 2.5, tolerance: 0.2 } as DesignObject["stitch"] });
+      // the points between the two ends of the stretch, each end moved on by its pairs
+      const far = m.map((_, h) => m.slice(1, h + 1).reduce((v, p, z) => v + dist(m[z], p), 0)), whole = far[far.length - 1];
+      const mm = (p: Vec2) => far[m.reduce((b, y, h) => (dist(y, p) < dist(m[b], p) ? h : b), 0)];
+      let [a, b] = s.span ? [mm(s.span.from), mm(s.span.to)] : dist(s.start, m[0]) + dist(s.end, m[60]) <= dist(s.start, m[60]) + dist(s.end, m[0]) ? [0, whole] : [whole, 0];
+      const way = Math.sign(b - a), more = (e: string) => 0.4 * (route.joints.find((y) => y.step === i && y.end === e)?.pairs ?? 0);
+      a -= way * more("from");
+      b += way * more("to");
+      const lo = Math.max(0, Math.min(a, b)), hi = Math.min(whole, Math.max(a, b)), pick = (side: Vec2[]) => side.filter((_, h) => far[h] >= lo - 0.05 && far[h] <= hi + 0.05).map((p) => ({ p }));
+      own.set(s.object, [...(own.get(s.object) ?? []), objects.length]);
+      objects.push({ ...like, id: `col${i}`, start: s.start, end: s.end, trimAfter: false, paths: [{ closed: false, nodes: pick(q.left) }, { closed: false, nodes: pick(q.right) }], stitch: { ...like.stitch, spacing: 0.4, reverseRails: "none" } as DesignObject["stitch"] });
+    });
+    const inText = objects.map((o) => ({ ...o, thread: "k1", text: { group: "g", letter: 0, glyph: c } }) as unknown as DesignObject);
+    const doc = { ...emptyDoc(), threads: [{ id: "k1", name: "", color: "#000000", brand: "", code: "" }], objects: inText } as StitchDocument;
+    const n = groupMeasure(doc, inText, eng), plan = planWith(eng, doc);
+    same(`u.89 ${c}: one trim, no jump`, [n.trims, n.jumps], [1, 0]);
+    check(n.sight < 0.3, `u.89 ${c}: no thread in sight (${n.sight.toFixed(2)} mm)`);
+    // along each column cut, the stitches of all its pieces: no gap longer than three rows
+    for (const [id, parts] of own) {
+      if (parts.length < 2) continue;
+      const m = mids(cols.find((y) => y.id === id)!), far = [0], hits: number[] = [];
+      for (let i = 1; i < m.length; i++) far.push(far[i - 1] + dist(m[i - 1], m[i]));
+      for (let i = 0; i < plan.objects.length; i++) {
+        if (!parts.includes(plan.objects[i])) continue;
+        const p: Vec2 = [plan.coords[2 * i], plan.coords[2 * i + 1]];
+        let b = Infinity, l = 0;
+        for (let z = 1; z < m.length; z++) {
+          const u = Math.max(0, Math.min(1, ((p[0] - m[z - 1][0]) * (m[z][0] - m[z - 1][0]) + (p[1] - m[z - 1][1]) * (m[z][1] - m[z - 1][1])) / dist(m[z - 1], m[z]) ** 2)), d = dist(p, at(m[z - 1], m[z], u));
+          if (d < b) (b = d), (l = far[z - 1] + u * (far[z] - far[z - 1]));
+        }
+        hits.push(l);
+      }
+      hits.sort((x, y) => x - y);
+      const gap = Math.max(...hits.map((x, i) => (i ? x - hits[i - 1] : 0)));
+      check(gap < 1.2, `u.89 ${c} ${id}: no hole along the column (${gap.toFixed(2)} mm)`);
+    }
+  }
+  check(cut > 0, "u.89 some column was cut");
+  done("divide");
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
