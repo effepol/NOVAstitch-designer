@@ -23,6 +23,7 @@ import { append, maxOf, minOf } from "./lists";
 // r's texts as `text` (here `t` is a local name in places, which would hide the import)
 import { t as text } from "./texts";
 import { derivedName } from "../../lib/objectName"; // NOVAstitch (module m, B14): a name made from an object with no name stays none (rev 2385)
+import { comesBack } from "../core/lineEnds";
 import { machineOf, noLetterPiece } from "./doc";
 
 const d = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -546,8 +547,9 @@ export function translate(doc: StitchDocument, R: Route, centres: Centres = cent
         pos = l[l.length - 1];
         return;
       }
-      // PR 4: a manual line is never a ring (the engine does not close it)
-      const ring = !!doc.objects[k].paths[0]?.closed && (doc.objects[k].stitch.type as string) !== "manual";
+      // PR 4: a manual line is never a ring (the engine does not close it); rev 2597: an open line that ends where it
+      // begins is one, opened at either end
+      const ring = (!!doc.objects[k].paths[0]?.closed && (doc.objects[k].stitch.type as string) !== "manual") || comesBack(doc.objects[k]);
       if (ring && plen(l) > 0.01) pushPassage(l, "hidden", i);
       const start = ring ? l[l.length - 1] : l[0];
       gapTo(start);
@@ -1016,7 +1018,7 @@ function objectsOf<T extends DesignObject>(
       // rev 2440: a line with a motif or a stem keeps its nodes: turned here its motif would go to the other
       // side; the engine turns it from its S, the motif where it is (rev 2305)
       const F0 = nodes[0].p as Vec2, L0 = nodes[nodes.length - 1].p as Vec2, back = back0 && !path.closed && !plainLine(o);
-      const S0 = back ? L0 : F0, E0 = path.closed || back ? F0 : L0;
+      const S0 = back ? L0 : F0, E0 = path.closed || back || comesBack(o) ? F0 : L0;
       out.push(manual ? { ...o, paths: [{ ...path, nodes }, ...o.paths.slice(1)], link: "join" } : { ...o, paths: [{ ...path, nodes }, ...o.paths.slice(1)], start: S0, end: E0, link: "join" });
       if (cut) {
         const k = out.length - 1;
