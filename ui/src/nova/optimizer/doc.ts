@@ -152,6 +152,12 @@ const fontTravel = (o: DesignObject, satins: DesignObject[]): boolean => satins.
 const TRAVEL_INSIDE = 0.5; // of the run's length
 const SATIN_EDGE = 0.3; // mm: k's INSIDE (lettering.ts)
 function mostlyInside(run: DesignObject, satins: readonly DesignObject[]): boolean {
+  const { all, inside } = insideOf(run, satins);
+  return all > 0 && inside >= all * TRAVEL_INSIDE;
+}
+
+/** A line's length (mm), and how much of it lies in the satins. */
+function insideOf(run: DesignObject, satins: readonly DesignObject[]): { all: number; inside: number } {
   const rings = satins.flatMap((o) => { const r = satinRailsOnce(o); return r ? [[[...r[0], ...[...r[1]].reverse()]]] : []; });
   let all = 0, inside = 0;
   for (const sp of run.paths) {
@@ -165,7 +171,7 @@ function mostlyInside(run: DesignObject, satins: readonly DesignObject[]): boole
       }
     }
   }
-  return all > 0 && inside >= all * TRAVEL_INSIDE;
+  return { all, inside };
 }
 
 /**
@@ -189,6 +195,30 @@ export function drawnLines(doc: StitchDocument): ReadonlySet<string> {
   }
   drawnOf.set(doc, out);
   return out;
+}
+
+/** Lost embroidery beyond this (mm of thread out of the satins) turns the route down: shorter, it is a travel run's end. */
+const LOST_LINE = 3;
+
+/**
+ * The names of the letters' lines and fills embroidered in `before` and gone in `after` (their ids, and the route's copies
+ * of them): most of their length out of the letter's satins, more than LOST_LINE mm. The route takes a font's travel runs
+ * away (letterMap's `travel`), told by the nodes alone; a filling's lines have them under the border, and went with them.
+ * It asks the thread, not that map: the net must not repeat the question the route got wrong.
+ */
+export function lostLines(before: readonly DesignObject[], after: readonly DesignObject[]): string[] {
+  const letter = (o: DesignObject) => `${o.text?.group}/${o.text?.letter}`, there = new Set(after.map((o) => o.id));
+  const gone = before.filter((o) => o.text?.letter !== undefined && o.visible !== false && o.stitch.type !== "satin" && !isPassage(o) && !isLetterLink(o) && !there.has(o.id));
+  if (!gone.length) return [];
+  const kept = after.map((o) => o.id);
+  return gone
+    .filter((o) => {
+      if (kept.some((id) => id.startsWith(`${o.id}-`))) return false;
+      if (o.stitch.type !== "running") return true;
+      const { all, inside } = insideOf(o, before.filter((x) => x.stitch.type === "satin" && letter(x) === letter(o)));
+      return all - inside > LOST_LINE && inside < all * TRAVEL_INSIDE;
+    })
+    .map((o) => o.name ?? o.id);
 }
 
 // --- pieces --------------------------------------------------------------------------------------------

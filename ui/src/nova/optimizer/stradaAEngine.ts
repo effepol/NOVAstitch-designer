@@ -8,7 +8,7 @@ import { optimizeDesignA, PROGRESS_SPAN, type DesignA, type ObjectTrims, type St
 import { buried, buriedByColour, measurePlan, unsewn } from "./planMeasure";
 import { netSide, neverWorse, type NetSide, type NetVerdict } from "./maiPeggio";
 import { contradiction, inOrder } from "./vincoli";
-import { drawnLines, machineOf, noLetterPiece, overMaxOf } from "./doc";
+import { drawnLines, lostLines, machineOf, noLetterPiece, overMaxOf } from "./doc";
 import { withRecordA } from "./deoptimize";
 import { techReportOf } from "./techReportOf";
 import { fromRecipe, withGroupRecords } from "./ricetta";
@@ -111,7 +111,8 @@ export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; p
     const under = buried(src.objects, { objects: a.doc.objects, plan: pa });
     // board B82: and an object sewn under another colour that was drawn under it
     const other = buriedByColour(src.objects, { objects: a.doc.objects, plan: pa });
-    const reds = [...lost.filter((x) => x.missing).map((x) => x.name), ...[...under, ...other].filter((x) => x.red).map((x) => `${x.name} (sepolta)`)];
+    // and a letter's filling the route took for its font's travel runs
+    const reds = [...lost.filter((x) => x.missing).map((x) => x.name), ...lostLines(src.objects, a.doc.objects), ...[...under, ...other].filter((x) => x.red).map((x) => `${x.name} (sepolta)`)];
     return { letters, clean, moved, src, ps, a, pa, routed: measured(a.doc, pa), lost, reds };
   };
   const all = solve(new Set(), data.params ?? {});

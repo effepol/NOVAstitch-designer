@@ -14,7 +14,7 @@ import type { DesignObject, StitchDocument } from "../../types";
 import { emptyDoc } from "../../store";
 import { run, satin } from "../font-creator/fontkit";
 import { letteringDoc } from "../font-creator/letteringFixture";
-import { drawnLines, linksOf } from "./doc";
+import { drawnLines, lostLines, linksOf } from "./doc";
 import { netSide } from "./maiPeggio";
 import { optimizerEngine } from "./optimizerEngine";
 import { measurePlan } from "./planMeasure";
@@ -71,5 +71,17 @@ same(docOf(five().map((o, i) => ({ ...o, group: i < 3 ? "in" : "out" })), { grou
   const lines = [0, 1].flatMap((n) => [run(`a${n}`, [[n * 30, 0], [n * 30, 20]]), run(`b${n}`, [[n * 30 + 1, 40], [n * 30 + 1, 21]])].map((o) => ({ ...o, text: { letter: n + 1, glyph: "x", group: "w" } }) as unknown as DesignObject));
   const r = stradaAAnswer(eng, { doc: docOf(lines) }), { before, after } = r.report, ids = r.doc.objects.map((o) => o.visitOf ?? o.id);
   check(r.report.verdict.keep === "after" && after.trims < before.trims && after.sight < 3 && lines.every((o) => ids.filter((id) => id === o.id).length === 1), `ld.6 a lettering of lines: trims ${before.trims} -> ${after.trims}, in sight ${before.sight.toFixed(2)} -> ${after.sight.toFixed(2)} (${ids.join(" ")})`);
+}
+{
+  // a letter with a filling: its lines have every node under the border's columns, and most of the thread between them
+  const zig = Array.from({ length: 41 }, (_, i): [number, number] => [(i >> 1) % 2 ? 20 : 0, 1 + (i * 18) / 40 - (i % 2 ? 0.45 : 0)]);
+  const lettered = (o: DesignObject) => ({ ...o, text: { letter: 1, glyph: "I", group: "w" } }) as unknown as DesignObject;
+  const letter = [run("fill", zig), satin("left", 0, 0, 0, 20, 2), satin("right", 20, 0, 20, 20, 2)].map(lettered), doc = docOf(letter);
+  const thread = (d: StitchDocument) => d.objects.filter((o) => o.stitch.type === "running").reduce((m, o) => m + o.paths.reduce((t, q) => t + q.nodes.reduce((u, n, i) => (i ? u + Math.hypot(n.p[0] - q.nodes[i - 1].p[0], n.p[1] - q.nodes[i - 1].p[1]) : u), 0), 0), 0);
+  const r = stradaAAnswer(eng, { doc }), kept = r.report.verdict.keep === "before" ? doc : r.doc;
+  check(thread(kept) >= thread(doc) - 3, `ld.8 a letter's filling is never taken away: ${thread(doc).toFixed(0)} mm drawn, ${thread(kept).toFixed(0)} after (${r.report.verdict.keep})`);
+  check(lostLines(letter, letter.slice(1)).join() === "fill" && !lostLines(letter, letter).length && !lostLines(letter, [{ ...letter[0], id: "fill-v1" }, ...letter.slice(1)]).length, `ld.8 the net tells a filling that went from one that is there`);
+  const travel = lettered(run("travel", [[0, 2], [0, 15]]));
+  check(!lostLines([travel, ...letter], letter).length, "ld.8 a font's travel run may go");
 }
 done("lineeDisegnate");
