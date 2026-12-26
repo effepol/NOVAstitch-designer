@@ -4,7 +4,9 @@
 // - lf.2 lines closed between the borders, the same: held, whatever the letter's size and however it is turned;
 // - lf.3 lines without borders all around: held only when there are many;
 // - lf.4 not fillings: satins alone, a travel run in sight, a letter drawn with lines beside a satin, a line sewn many times
-//   in the same place.
+//   in the same place;
+// - lf.5 rev 2706: an empty letter with a small figure filled inside goes to the route; the same letter with a filling too,
+//   of lines or an area, is held.
 
 import { check, done } from "../core/testkit";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
@@ -55,5 +57,12 @@ for (const [name, letter] of [
   ["a line sewn many times in the same place", [over, satin("left", 0, 0, 0, 40, 3), satin("right", 40, 0, 40, 40, 3), beside()]],
   ["an area without satins", filled.filter((o) => o.stitch.type !== "satin")],
 ] as [string, DesignObject[]][]) check(!hasFilling(letter), `lf.4 ${name}: not a filling`);
+
+// a figure of 12 x 12 mm, filled, in the middle of the frame
+const figure = lettered({ ...turned(filled[0], 0, 0.3), id: "figure", paths: filled[0].paths.map((sp) => ({ ...sp, nodes: sp.nodes.map((n) => ({ ...n, p: [n.p[0] * 0.3 + 14, n.p[1] * 0.3 + 14] as Vec2 })) })) } as DesignObject);
+const empty = [figure, ...frame(), beside()].map(lettered);
+for (const size of [0.5, 1, 5]) for (const by of [0, 0.4, 1.1]) check(!hasFilling(empty.map((o) => turned(o, by, size))), `lf.5 empty, a figure inside, ${size} times as large, turned by ${by}: not a filling`);
+check(!filledLetterings(docOf(empty)).has("w"), "lf.5 empty, a figure inside: the lettering goes to the route");
+check(hasFilling([figure, ...lined]) && hasFilling([figure, ...filled]), "lf.5 a figure and a filling, of lines or an area: held");
 
 done("lettereFerme");

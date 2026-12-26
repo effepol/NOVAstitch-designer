@@ -1,10 +1,12 @@
-// Module r, rev 2681 and 2688: the letters with a filling stay as they are drawn. Module q's isFilled says so of a letter
+// Module r, rev 2681, 2688 and 2706: the letters with a filling stay as they are drawn. Module q's isFilled says so of a letter
 // whose pieces all lie in its satins; with one line out of them (a small line beside the letter, a filling that reaches the
 // outside) it says no, and the route took hundreds of the letter's pieces apart. Here the letter is asked again, for the
 // route alone: how a letter is written stays module q's.
 //
 // A letter is held when one of the three holds, for the pieces the machine sews:
-// 1. it has an area filled and satins;
+// 1. it has satins and an area filled as large as the letter: its diagonal more than AREA of the letter's. A small figure
+//    filled inside an empty letter is not a filling. Measured, at 10, 15, 20 and 25 cm: from 0.63 up the filled letters,
+//    up to 0.42 the empty ones with a figure;
 // 2. the lines in sight closed between its borders (a satin on all four sides), a line sewn twice in the same place
 //    counted once, are more than CLOSED times the letter's diagonal: where a filling lies. Measured: the fonts filled with
 //    lines from 3.3 up, at every size; the others up to 1.4;
@@ -16,6 +18,8 @@ import { flattenSubPath } from "../../lib/bezier";
 import { satinRailsOnce } from "../core/railsOnce";
 import { distToRings, insideRings } from "./cover";
 
+/** An area filled whose diagonal is beyond this part of the letter's: a filling. */
+const AREA = 0.5;
 /** Lines closed between the borders beyond this many diagonals of the letter: a filling. */
 const CLOSED = 2;
 /** Lines in sight beyond this many diagonals of the letter: a filling. */
@@ -31,13 +35,18 @@ const EDGE = 0.3;
 type Box = [number, number, number, number];
 const around = (b: Box, c: readonly number[]): Box => [Math.min(b[0], c[0]), Math.min(b[1], c[1]), Math.max(b[2], c[2]), Math.max(b[3], c[3])];
 const NOWHERE: Box = [Infinity, Infinity, -Infinity, -Infinity];
+const diagonalOf = (b: Box) => (b[2] >= b[0] ? Math.hypot(b[2] - b[0], b[3] - b[1]) : 0);
+const boxOf = (o: DesignObject) => o.paths.flatMap((p) => flattenSubPath(p, FLAT_LINE)).reduce<Box>((b, [x, y]) => around(b, [x, y, x, y]), NOWHERE);
 const length = (line: Vec2[]) => line.slice(1).reduce((sum, q, i) => sum + Math.hypot(q[0] - line[i][0], q[1] - line[i][1]), 0);
 
 /** Whether a letter's objects make a filling by one of the three rules above. */
 export function hasFilling(letter: readonly DesignObject[]): boolean {
   const sewn = letter.filter((o) => o.visible !== false);
   const has = (type: DesignObject["stitch"]["type"]) => sewn.some((o) => o.stitch.type === type);
-  if (has("fill") && has("satin")) return true;
+  if (has("fill") && has("satin")) {
+    const letterBox = sewn.map(boxOf).reduce<Box>(around, NOWHERE);
+    if (sewn.some((o) => o.stitch.type === "fill" && diagonalOf(boxOf(o)) > AREA * diagonalOf(letterBox))) return true;
+  }
   if (!has("running")) return false;
   const borders = sewn.flatMap((o) => {
     const rails = satinRailsOnce(o);
