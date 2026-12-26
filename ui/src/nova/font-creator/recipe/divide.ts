@@ -45,8 +45,7 @@ export interface DivideStep extends RouteStep {
 }
 
 /** Pairs of stitches the step goes on past the end of its stretch: one under the stretch sewn later, two on top of another
- *  column. Counted in pairs, not in mm: at a smaller size they are as many, or nothing would hold. At a larger one the two
- *  grow with it (three at 1.4), because the run that comes in grows too and would show. */
+ *  column. Counted in pairs, not in mm, and the same number at every size. */
 export interface DivideJoint {
   step: number;
   end: "from" | "to";
