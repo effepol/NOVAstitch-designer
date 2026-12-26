@@ -30,6 +30,7 @@ import { routeFill } from "./tipiRiempimento";
 import { lettersMaps } from "../font-creator/letterMap";
 import { groupGraph } from "../satin-tools/group";
 import { groupIds } from "../satin-tools/split";
+import { insideRings, ringNear } from "./bordoVicino";
 import { FLAT, fillRings, flattenSubPath } from "./outline";
 import { drawnRails, asStretches, centre, drawnRing, engineCentres, passageLength, rails, rowSnap, translate, type Centres, type EngineCentre, type Route, type RouteItem, plainLine } from "./postman";
 import { append } from "./lists";
@@ -403,29 +404,10 @@ function rungAt(c: Sat, q: Vec2): Vec2 | null {
   const a = near(c.x), b = near(c.y), l = d2(a, b);
   return l < 1e-6 ? null : [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
 }
-const insideRings = (q: Vec2, rings: Vec2[][]) => rings.reduce((c, r) => c !== inside(q, r), false);
 /** Rev 2090: an open line's points this near its ends (mm, along it) are not «over another object» (prova 1a). */
 const LINE_END = 0.5;
 /** Rule rev 2059 (Signor Poletti): «on the line» of a running or triple stitch, the machine's resolution (mm), as the metro. */
 const LINE_COVER = 0.1;
-/** Distance from q to the nearest side of the rings, the nearest point there and the side's inward normal. */
-function ringNear(q: Vec2, rings: Vec2[][]): { d: number; p: Vec2; n: Vec2 } {
-  let best = { d: Infinity, p: q, n: [0, 0] as Vec2 };
-  for (const r of rings)
-    for (let i = 0; i < r.length; i++) {
-      const a = r[i], b = r[(i + 1) % r.length], dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy;
-      if (!l) continue;
-      const u = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / l));
-      const p: Vec2 = [a[0] + u * dx, a[1] + u * dy], dd = d2(q, p);
-      if (dd < best.d) {
-        const L = Math.sqrt(l), n: Vec2 = [-dy / L, dx / L];
-        // the normal pointing inside, tried at the side's middle (at a corner the point is on the next side too)
-        const t: Vec2 = [(a[0] + b[0]) / 2 + n[0] * 0.01, (a[1] + b[1]) / 2 + n[1] * 0.01];
-        best = { d: dd, p, n: insideRings(t, rings) ? n : [-n[0], -n[1]] };
-      }
-    }
-  return best;
-}
 /** From q to the border of a fill (0 inside): what «Cucitura dritta fino a» counts (rev 2440, 2465). */
 const toBorder = (q: Vec2, rings: Vec2[][]) => (insideRings(q, rings) ? 0 : ringNear(q, rings).d);
 /** Where a fill is entered from q (or left toward q): q itself if it lies FILL_SE inside, else FILL_SE inside its nearest side. */
