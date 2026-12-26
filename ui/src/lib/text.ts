@@ -108,6 +108,8 @@ export interface TextNova {
   manual?: Record<string, ManualEnds>;
   /** The letters were split into their own objects (once true, it stays true). */
   split?: boolean;
+  /** The same distance between every two letters of a word, thread to thread, mm; unset: the font's (core/letterGap.ts). */
+  letterGap?: number;
 }
 
 export const DEFAULT_TEXT: Omit<TextSpec, "group" | "anchor" | "thread" | "borderThread" | "font"> = {

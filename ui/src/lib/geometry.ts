@@ -413,6 +413,8 @@ export function transformObject(o: DesignObject, m: Mat, rotationDeg = 0): Desig
       size: +(t.size * scale).toFixed(3),
       letterSpacing: t.letterSpacing * spaced,
       ...(t.wordSpacing ? { wordSpacing: t.wordSpacing * spaced } : {}),
+      // NOVAstitch: the distance between the letters is in mm on the design
+      ...(t.nova?.letterGap !== undefined && Math.abs(scale - 1) > 1e-6 ? { nova: { ...t.nova, letterGap: +(t.nova.letterGap * scale).toFixed(3) } } : {}),
       borderWidth: +(t.borderWidth * scale).toFixed(3),
       rotation: +(t.rotation + rotationDeg).toFixed(3),
       // text on a path: the path moves with the letters
