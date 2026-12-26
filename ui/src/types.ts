@@ -772,7 +772,7 @@ export interface LetterPiece {
   link?: DesignObject["link"];
   trimAfter?: boolean;
   /** How many objects sew the piece, when it is a column in stretches. Absent: 1. */
-  parts?: number;
+  stretches?: number;
 }
 
 /** A reference picture on the canvas, for tracing. */

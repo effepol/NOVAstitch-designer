@@ -55,12 +55,12 @@ export function marked(objs: DesignObject[], l: PlacedLetter, at: LetterPlace): 
   const pieces = letterPieces(l, at);
   // the stretches of a divided column are one piece: the same is written on each, with how many they are
   const idOf = (o: DesignObject) => (o.span && o.visitOf ? o.visitOf : o.id);
-  const parts = new Map<string, number>();
-  for (const o of objs) parts.set(idOf(o), (parts.get(idOf(o)) ?? 0) + 1);
+  const stretches = new Map<string, number>();
+  for (const o of objs) stretches.set(idOf(o), (stretches.get(idOf(o)) ?? 0) + 1);
   return objs.map((o) => {
     const piece = pieces.get(idOf(o));
-    const n = parts.get(idOf(o))!;
-    return piece ? { ...o, nova: { ...o.nova, letterPiece: { ...piece, ...(n > 1 ? { parts: n } : {}) } } } : o;
+    const n = stretches.get(idOf(o))!;
+    return piece ? { ...o, nova: { ...o.nova, letterPiece: { ...piece, ...(n > 1 ? { stretches: n } : {}) } } } : o;
   });
 }
 

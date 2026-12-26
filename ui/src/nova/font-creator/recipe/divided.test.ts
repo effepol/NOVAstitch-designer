@@ -168,6 +168,14 @@ const far = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
     same(`q.199 …and the next one without its recipe (${what})`, got.some((o) => o.text?.letter === 2 && o.nova?.letterPiece), false);
   }
 
+  // the bar in three: the middle one gone, the two left have their ends at the bar's
+  const m3 = await lay([a, { ...b, end: [9, -10], span: { from: half, to: [9, -10], fromPairs: 1, toPairs: 1 } }, { ...b, via: undefined, start: [9, -10], span: { from: [9, -10], to: [12, -10] } }, c]);
+  check(m3.filter((o) => o.visitOf === "x0").every((o) => o.nova!.letterPiece!.stretches === 3) && alike(back(m3), plain), "q.199 a column in three");
+  for (const [what, id] of [["first", "x0-v1"], ["middle", "x0-v2"], ["last", "x0-v3"]]) {
+    const objs = m3.filter((o) => o.id !== id);
+    same(`q.199 of three, the ${what} deleted: that letter as it is`, first(back(objs)), first(objs));
+  }
+
   // q.200
   const eng = optimizerEngine();
   /** The points on the bar's two sides: not those of the tie-ins and tie-offs, that are inside it. */

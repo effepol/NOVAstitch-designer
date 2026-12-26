@@ -23,7 +23,7 @@ function clean(objs: DesignObject[]): PlacedLetter | null {
   for (const o of objs) if (pieceOf(o)) by.set(pieceOf(o)!.piece, [...(by.get(pieceOf(o)!.piece) ?? []), o]);
   const pieces: DesignObject[] = [];
   for (const [, own] of [...by].sort(([a], [b]) => a - b)) {
-    const o = own.length > 1 || own[0].span ? wholeColumn(own, pieceOf(own[0])!.parts ?? 1) : own[0];
+    const o = own.length > 1 || own[0].span ? wholeColumn(own, pieceOf(own[0])!.stretches ?? 1) : own[0];
     if (!o) return null;
     pieces.push(o);
   }
