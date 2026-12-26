@@ -70,7 +70,7 @@ Seen from outside, the sewn letter must have the shape of the outline: at most *
 
 ## Joined script
 
-In a script where the letters join, follow the pen:
+The program sews the letters of a joined script as they are drawn ([7.1](07-01-text.en.md#joined-scripts)). In a script where the letters join, follow the pen:
 
 - the stroke is one stroke as far as possible, in the order you would write it;
 - where two strokes cross, the one that comes first in the writing lies underneath;

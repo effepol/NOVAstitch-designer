@@ -70,7 +70,7 @@ Vista da fuori, la lettera cucita deve avere la forma del contorno: al massimo *
 
 ## Le lettere corsive attaccate
 
-In un corsivo dove le lettere sono attaccate, segui la penna:
+Il programma cuce le lettere di un corsivo unito come sono disegnate ([7.1](07-01-text.it.md#i-corsivi-uniti)). In un corsivo dove le lettere sono attaccate, segui la penna:
 
 - il tratto è unico il più possibile, nell'ordine in cui lo scriveresti;
 - dove due tratti si incrociano, sta sotto quello che viene prima nella scrittura;
