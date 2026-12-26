@@ -1007,7 +1007,16 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   // what later threads lay down: covers, always sewn after this thread
   // rev 2090 (rule rev 2059 in the route): a running or triple line sewn after covers within LINE_COVER of its line
   const later = (p.later ?? []).map((l) => { const b = (l.line ?? l.rings.flat()).reduce<[number, number, number, number]>((b, q) => [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[0]), Math.max(b[3], q[1])], [Infinity, Infinity, -Infinity, -Infinity]); const m = l.line ? LINE_COVER : 0; return { ...l, bb: [b[0] - m, b[1] - m, b[2] + m, b[3] + m] as [number, number, number, number] }; });
-  const onLine = (q: Vec2, P: Vec2[]) => { for (let i = 1; i < P.length; i++) if (segDist(q, P[i - 1], P[i]) <= LINE_COVER) return true; return false; };
+  // a segment whose box is farther than this covers nothing: not measured (a filling's rows are thousands)
+  const FAR = LINE_COVER + 1e-6;
+  const onLine = (q: Vec2, P: Vec2[]) => {
+    for (let i = 1; i < P.length; i++) {
+      const a = P[i - 1], b = P[i];
+      if ((a[0] < q[0] - FAR && b[0] < q[0] - FAR) || (a[0] > q[0] + FAR && b[0] > q[0] + FAR) || (a[1] < q[1] - FAR && b[1] < q[1] - FAR) || (a[1] > q[1] + FAR && b[1] > q[1] + FAR)) continue;
+      if (segDist(q, a, b) <= LINE_COVER) return true;
+    }
+    return false;
+  };
   const laterAt = (q: Vec2) => later.some((l) => q[0] >= l.bb[0] && q[0] <= l.bb[2] && q[1] >= l.bb[1] && q[1] <= l.bb[3] && (l.line ? onLine(q, l.line) : l.fill ? deepIn(q, l.rings, FILL_MARGIN) : insideRings(q, l.rings)));
   // rev 2062: the sewing before (on it or within 0.05 mm of its outline, as the thread's own outlines); rev 2066 B: the
   // fills of other colours apart (in sight)

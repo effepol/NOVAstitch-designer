@@ -133,6 +133,9 @@ function crossing(a: Vec2, b: Vec2, c: Vec2, d: Vec2): { p: Vec2; t: number; u: 
   return t > 0 && t < 1 && u > 0 && u < 1 ? { p: [a[0] + r[0] * t, a[1] + r[1] * t], t, u } : null;
 }
 
+// NOVAstitch (module r, board B151): a filling's grid crosses itself thousands of times; the same joints, found without
+// looking again at all of them for each crossing, nor at segments that are apart (letterMapTempi.test.ts)
+const FAR = 1e-6; // mm: boxes nearer than this are not told apart
 function jointsOf(pieces: GraphPiece[], tol: number): Joint[] {
   const out: Joint[] = [];
   const seen = new Set<string>();
@@ -179,18 +182,27 @@ function jointsOf(pieces: GraphPiece[], tol: number): Joint[] {
       if (!a.middle || !b.middle || a.middle.length < 2 || b.middle.length < 2) continue;
       const [ba, bb] = [boxes.get(a.id)!, boxes.get(b.id)!];
       if (ba[0] > bb[2] || bb[0] > ba[2] || ba[1] > bb[3] || bb[1] > ba[3]) continue;
+      // the joints of this pair, looked at for every crossing: not those of the whole letter (a filling's grid has thousands)
+      const pair = out.filter((j) => (j.a === a.id && j.b === b.id) || (j.a === b.id && j.b === a.id));
+      const nearEnd = (s: number, p: GraphPiece) => s <= tol || s >= (p.length ?? 0) - tol;
+      const lbs = b.middle.map((q, y) => (y ? len(sub(q, b.middle![y - 1])) : 0));
       let sa = 0;
       for (let x = 1; x < a.middle.length; x++) {
+        const [p, q] = [a.middle[x - 1], a.middle[x]], x0 = Math.min(p[0], q[0]) - FAR, x1 = Math.max(p[0], q[0]) + FAR, y0 = Math.min(p[1], q[1]) - FAR, y1 = Math.max(p[1], q[1]) + FAR;
         const la = len(sub(a.middle[x], a.middle[x - 1]));
         let sb = 0;
         for (let y = 1; y < b.middle.length; y++) {
-          const lb = len(sub(b.middle[y], b.middle[y - 1]));
-          const c = crossing(a.middle[x - 1], a.middle[x], b.middle[y - 1], b.middle[y]);
+          const lb = lbs[y], [c0, c1] = [b.middle[y - 1], b.middle[y]];
+          // segments whose boxes are apart do not cross
+          const apart = (c0[0] < x0 && c1[0] < x0) || (c0[0] > x1 && c1[0] > x1) || (c0[1] < y0 && c1[1] < y0) || (c0[1] > y1 && c1[1] > y1);
+          const c = apart ? null : crossing(p, q, c0, c1);
           if (c) {
             const atA = sa + la * c.t, atB = sb + lb * c.u;
-            const nearEnd = (s: number, p: GraphPiece) => s <= tol || s >= (p.length ?? 0) - tol;
-            if (!nearEnd(atA, a) && !nearEnd(atB, b) && !out.some((j) => [j.a, j.b].sort().join() === [a.id, b.id].sort().join() && len(sub(j.at, c.p)) <= 1))
+            if (!nearEnd(atA, a) && !nearEnd(atB, b) && !pair.some((j) => len(sub(j.at, c.p)) <= 1)) {
+              const had = out.length;
               add({ a: a.id, b: b.id, at: c.p, atA, atB, kind: "cross" });
+              if (out.length > had) pair.push(out[had]);
+            }
           }
           sb += lb;
         }
