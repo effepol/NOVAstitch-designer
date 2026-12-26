@@ -85,6 +85,9 @@ export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; p
   const measured = (d: StitchDocument, plan: PlanData) => netSide(measuredWhole(d, plan));
   const before = measured(data.doc, pb);
   let routeMs = 0;
+  /** A letter's filling taken for its font's travel runs, against the design in front of the user: the letters made again
+   *  from their font may have lost it before the route starts. Asked of every candidate. */
+  const gone = (d: StitchDocument): string[] => lostLines(data.doc.objects, d.objects);
   /** The route on the design, with these letterings held as they are, and the design it started from. `written`: from the
    *  letterings as their recipe wrote them, not from the font's letters. */
   const solve = (held: ReadonlySet<string>, params: StradaAParams, written = false) => {
@@ -113,8 +116,7 @@ export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; p
     const under = buried(src.objects, { objects: a.doc.objects, plan: pa });
     // board B82: and an object sewn under another colour that was drawn under it
     const other = buriedByColour(src.objects, { objects: a.doc.objects, plan: pa });
-    // and a letter's filling the route took for its font's travel runs
-    const reds = [...lost.filter((x) => x.missing).map((x) => x.name), ...lostLines(src.objects, a.doc.objects), ...[...under, ...other].filter((x) => x.red).map((x) => `${x.name} (sepolta)`)];
+    const reds = [...lost.filter((x) => x.missing).map((x) => x.name), ...gone(a.doc), ...[...under, ...other].filter((x) => x.red).map((x) => `${x.name} (sepolta)`)];
     return { letters, clean, moved, src, ps, a, pa, routed: measured(a.doc, pa), lost, reds };
   };
   const all = solve(new Set(), data.params ?? {});
@@ -135,7 +137,7 @@ export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; p
     // Rev 2556 (board B119): the lettering in front of the user is always among the candidates, with the one made again
     // from the font's letters: the best whole design wins, one choice a lettering. So the design never gets worse
     const doc = moved ? all.src : all.letters, plan = moved ? all.ps : planWith(eng, doc), side = measured(doc, plan);
-    if (better(side)) best = { kind: "letters", doc, plan, side, run: all };
+    if (better(side, gone(doc))) best = { kind: "letters", doc, plan, side, run: all };
   }
   if (better(all.routed, all.reds)) best = routeOf(all);
   if (clean) {
@@ -173,7 +175,7 @@ export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; p
         const reds = [
           ...unsewn({ objects: run.src.objects, plan: run.ps }, sewn, undefined, limits.drawn).filter((x) => x.missing),
           ...[...buried(run.src.objects, sewn), ...buriedByColour(run.src.objects, sewn)].filter((x) => x.red),
-        ].map((x) => x.name);
+        ].map((x) => x.name).concat(gone(doc));
         if (neverWorse(top.side, side, reds).keep === "after") (top = { kind: "route", doc, plan, side, run }), (longest = whole.longestSight);
       }
     }
