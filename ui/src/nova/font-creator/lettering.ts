@@ -374,9 +374,21 @@ export function withoutTravel(objs: DesignObject[]): DesignObject[] {
   return objs.filter((o) => !ids.has(o.id));
 }
 
+// NOVAstitch (module q, data, Architect, B109, B110)
+/** A letter with this much line out of its satins, in times its own diagonal, is filled with lines, not joined by them.
+ *  Measured on every letter with travel runs: the bundled fonts sewn right up to 0.87, those filled with lines from 2.9. */
+const FILLED = 1.5;
+/** How finely a line is looked at along its way (mm). */
+const STEP = 0.5;
+
 /** The font's own travel runs of a letter, each with the satins it lies in (their ids); none when a
- *  running piece of the letter leaves the satins (then it is the letter's own line, not a travel run). */
-export function travelRuns(objs: DesignObject[]): { id: string; in: string[] }[] {
+ *  running piece of the letter leaves the satins (then it is the letter's own line, not a travel run),
+ *  nor when the letter has a filling: an area, or lines with their ends under the borders and the rest in sight. */
+export const travelRuns = (objs: DesignObject[]): { id: string; in: string[] }[] => linesInSatins(objs).travel;
+
+/** The lines with their ends in the letter's satins: its travel runs, or, all of them, its filling. */
+function linesInSatins(objs: DesignObject[]): { travel: { id: string; in: string[] }[]; filled: boolean } {
+  const none = { travel: [], filled: false };
   const sewn = sewnOf(objs);
   const satins = sewn
     .map((o) => ({ id: o.id, r: satinRailsOnce(o) }))
@@ -384,24 +396,45 @@ export function travelRuns(objs: DesignObject[]): { id: string; in: string[] }[]
     .map((x) => {
       const pts = [...x.r[0], ...x.r[1]];
       const box = [Math.min(...pts.map((q) => q[0])) - INSIDE, Math.min(...pts.map((q) => q[1])) - INSIDE, Math.max(...pts.map((q) => q[0])) + INSIDE, Math.max(...pts.map((q) => q[1])) + INSIDE];
-      return { ...x, has: (p: Vec2) => p[0] >= box[0] && p[0] <= box[2] && p[1] >= box[1] && p[1] <= box[3] && insideSatin(p, x.r) };
+      return { ...x, box, has: (p: Vec2) => p[0] >= box[0] && p[0] <= box[2] && p[1] >= box[1] && p[1] <= box[3] && insideSatin(p, x.r) };
     });
-  if (!satins.length) return [];
+  if (!satins.length) return none;
   const out: { id: string; in: string[] }[] = [];
+  const lines: Vec2[][] = [];
+  let area = false;
   for (const o of sewn) {
     if (satinRailsOnce(o)) continue;
     const pts = lineOf(o);
     const where = pts.map((p) => satins.filter((x) => x.has(p)).map((x) => x.id));
-    if (!pts.length || where.some((w) => !w.length)) return [];
+    if (!pts.length || where.some((w) => !w.length)) return none;
+    area ||= o.stitch.type === "fill";
     out.push({ id: o.id, in: satins.map((x) => x.id).filter((id) => where.some((w) => w.includes(id))) });
+    lines.push(pts);
   }
-  return out;
+  const side = (from: number, to: number) => Math.max(...satins.map((x) => x.box[to])) - Math.min(...satins.map((x) => x.box[from]));
+  const most = FILLED * Math.hypot(side(0, 2), side(1, 3));
+  const steps = lines.flatMap((pts) => pts.slice(1).map((q, i) => ({ a: pts[i], q, l: len(sub(q, pts[i])) })));
+  // looked at only where the lines, all of them, are long enough
+  let inSight = 0;
+  if (!area && steps.reduce((sum, { l }) => sum + l, 0) > most)
+    for (const { a, q, l } of steps) {
+      const n = Math.ceil(l / STEP);
+      for (let k = 0; k < n && inSight <= most; k++) if (!satins.some((x) => x.has(along([a, q], (k + 0.5) / n)))) inSight += l / n;
+    }
+  return area || inSight > most ? { travel: [], filled: true } : { travel: out, filled: false };
 }
 
 export function sewLetter(objs: DesignObject[], S: Vec2, E: Vec2, endsBy: EndsOf = endsOf): DesignObject[] {
   const base = glyphEnds(objs, endsBy);
   if (!base) return objs.map((o) => ({ ...o }));
   if (same(S, base.start, 1e-4) && same(E, base.end, 1e-4) && continuous(objs, endsBy)) return objs.map((o) => ({ ...o }));
+  // NOVAstitch (module q, data, Architect, B109, B110): a letter with a filling keeps the order it is drawn in: any other puts
+  // the filling over its borders, or its links in sight; the start and the end are its first piece's and its last's
+  if (linesInSatins(objs).filled) {
+    const [first, last] = [sewnOf(objs)[0], sewnOf(objs).at(-1)];
+    const [s, e] = [!same(S, base.start, 1e-4), !same(E, base.end, 1e-4)];
+    return objs.map((o) => ({ ...o, ...(s && o === first ? { start: S } : {}), ...(e && o === last ? { end: E } : {}) }));
+  }
   const origin = sewnOf(objs)[0].paths.find((sp) => sp.nodes.length)!.nodes[0].p;
   const key = (endsBy === endsOf ? "" : "real ") + keyOf(objs, S, E, origin);
   let plan = sewnCache.get(key);
