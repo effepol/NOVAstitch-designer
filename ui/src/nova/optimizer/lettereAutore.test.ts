@@ -115,6 +115,15 @@ const ids = (d: StitchDocument) => d.objects.map((o) => o.id).join(" ");
     check(farOwn.trims === far.trims && farOwn.sight <= far.sight + 0.01, `aut.8 7 mm apart, the author's run in sight: not taken (${far.trims} trims and ${far.sight} mm → ${farOwn.trims} and ${farOwn.sight})`);
     check(nearOwn.trims < near.trims, `aut.8 2.5 mm apart: taken (${near.trims} trims → ${nearOwn.trims}, ${nearOwn.sight} mm in sight)`);
   }
+  // aut.9 «co», Garamond at 1.4: the route alone loses to the lettering as it is; with a letter as its author made it, it
+  // sews one trim less with no stretch over 3 mm: tried on the route that lost too, not only on the design that won
+  {
+    const font = await loadFont("emb:ags_garamond_latin_grec");
+    const spec = { ...DEFAULT_TEXT, group: "g", content: "co", font: "emb:ags_garamond_latin_grec", size: font.size * 1.4, anchor: [0, 0], thread: "t1" } as unknown as TextSpec;
+    const d = docOf(letteringPass(spec, await layoutText(spec, font)).objs);
+    const { before, after, verdict } = stradaAAnswer(eng, { doc: d, authors: await authorLettersOf(d) }).report;
+    check(verdict.keep === "after" && after.trims < before.trims, `aut.9 «co»: ${before.trims} trims → ${after.trims}, ${after.sight} mm in sight (${verdict.keep})`);
+  }
   done("lettereAutore");
 })().catch((e) => {
   console.error(e);

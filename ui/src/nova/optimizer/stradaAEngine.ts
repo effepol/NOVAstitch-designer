@@ -156,24 +156,33 @@ export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; p
   }
   // rev 2597: letter by letter, in sewing order, the letter as its font's author made it, on the best design so far; with
   // the passages of the route that led to it and without. The best whole design wins, with no trim more
-  let longest: number | undefined; // the best design's longest stretch in sight, asked only when there is a letter to try
-  for (const one of lettersToTry(best.doc, data.authors)) {
-    for (const alone of [false, true]) {
-      const doc = withAuthorLetter(best.doc, one, alone), run = best.run;
-      if (inOrder(doc.objects) !== doc.objects) continue;
-      const plan = planWith(eng, doc), whole = measuredWhole(doc, plan), side = netSide(whole), sewn = { objects: doc.objects, plan };
-      // rev 2601: never one trim more for it (the net alone would give trims for less thread over the sewing)
-      if (side.trims > best.side.trims) continue;
-      // rev 2568: nor, for a trim less, a stretch in sight over the design's «sew straight up to» longer than there was
-      longest ??= measuredWhole(best.doc, best.plan).longestSight;
-      if (whole.longestSight > Math.max(limits.sewThrough, longest) + 0.01) continue;
-      const reds = [
-        ...unsewn({ objects: run.src.objects, plan: run.ps }, sewn, undefined, limits.drawn).filter((x) => x.missing),
-        ...[...buried(run.src.objects, sewn), ...buriedByColour(run.src.objects, sewn)].filter((x) => x.red),
-      ].map((x) => x.name);
-      if (better(side, reds)) (best = { kind: "route", doc, plan, side, run }), (longest = whole.longestSight);
+  const withAuthors = (start: Best): Best => {
+    let top = start;
+    let longest: number | undefined; // its longest stretch in sight, asked only when there is a letter to try
+    for (const one of lettersToTry(start.doc, data.authors)) {
+      for (const alone of [false, true]) {
+        const doc = withAuthorLetter(top.doc, one, alone), run = top.run;
+        if (inOrder(doc.objects) !== doc.objects) continue;
+        const plan = planWith(eng, doc), whole = measuredWhole(doc, plan), side = netSide(whole), sewn = { objects: doc.objects, plan };
+        // rev 2601: never one trim more for it (the net alone would give trims for less thread over the sewing)
+        if (side.trims > top.side.trims) continue;
+        // rev 2568: nor, for a trim less, a stretch in sight over the design's «sew straight up to» longer than there was
+        longest ??= measuredWhole(top.doc, top.plan).longestSight;
+        if (whole.longestSight > Math.max(limits.sewThrough, longest) + 0.01) continue;
+        const reds = [
+          ...unsewn({ objects: run.src.objects, plan: run.ps }, sewn, undefined, limits.drawn).filter((x) => x.missing),
+          ...[...buried(run.src.objects, sewn), ...buriedByColour(run.src.objects, sewn)].filter((x) => x.red),
+        ].map((x) => x.name);
+        if (neverWorse(top.side, side, reds).keep === "after") (top = { kind: "route", doc, plan, side, run }), (longest = whole.longestSight);
+      }
     }
-  }
+    return top;
+  };
+  // the route that lost to the lettering as it is, too: one letter can be all that made it lose
+  const beaten = best.kind === "route" ? undefined : routeOf(all);
+  best = withAuthors(best);
+  const again = beaten && withAuthors(beaten);
+  if (again && again !== beaten && better(again.side)) best = again;
   const stays = best.kind === "from" && !moved;
   const letters = clean && (best.kind === "letters" || (best.kind === "route" && best.run.clean)) ? { letters: true as const } : {};
   const by = best.kind === "route" ? neverWorse(fair, best.side).by : undefined;
