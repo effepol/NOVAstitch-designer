@@ -9,6 +9,7 @@
 //   u.86 the tries: too few, no route and «not complete»; the same answer twice; the columns not touched
 //   u.87 no route: a letter in two pieces, a place off the letter, a column that is not one
 //   u.90 a short piece drawn on top of a wide column is never hidden by it
+//   u.91 a letter prepared once: any pair of ends, in any order, the answer of `divideLetter`, tries and all
 //   u.88 a column that closes on itself: `at` tells which of the two times a point is meant
 //   u.89 on the engine: one trim, no thread in sight, no hole along a column that was cut
 
@@ -23,7 +24,7 @@ import { optimizerEngine } from "../../optimizer/optimizerEngine";
 import { rails } from "../../optimizer/postman";
 import { planWith } from "../../optimizer/stradaAEngine";
 import { satin, wireAppEngine } from "../fontkit";
-import { divideLetter, type DivideColumn, type DividedRoute } from "./divide";
+import { divideLetter, prepareLetter, type DivideColumn, type DividedRoute } from "./divide";
 
 const g = globalThis as unknown as { fetch: (u: string) => Promise<Response> };
 const f0 = g.fetch;
@@ -117,6 +118,19 @@ function tiles(cols: DivideColumn[], r: DividedRoute): boolean {
     same(`u.90 ${l} mm: from end to end the short piece would be hidden, so none`, x, null);
     check(!y || y.steps[y.steps.length - 1].object === "on", `u.90 ${l} mm: ending in the middle, it comes last`);
   }
+
+  // u.91: a letter prepared once
+  const A = [col("left", [0, 0], [6, 20], 3), col("right", [6, 20], [12, 0], 3), col("bar", [2, 7], [10, 7], 2)];
+  const spots: Vec2[] = [[0, 0], [12, 0], [6, 20], [2, 7], [10, 7], [6, 7], [3, 10], [9, 10], [30, 30]], pairs = spots.flatMap((p) => spots.map((q) => [p, q] as const));
+  for (const limits of [undefined, { tries: 12, refine: 5 }]) {
+    const ask = prepareLetter(A, limits), alone = pairs.map(([p, q]) => JSON.stringify(divideLetter(A, p, q, limits))), name = limits ? "few tries" : "all tries";
+    same(`u.91 every pair, ${name}`, pairs.filter(([p, q], i) => JSON.stringify(ask(p, q)) !== alone[i]), []);
+    // what is given out is not what is kept
+    for (const [p, q] of pairs) for (const x of ask(p, q).route?.steps ?? []) for (const v of [x.start, x.end, ...(x.via ?? [])]) v[0] = 99;
+    same(`u.91 backwards, after somebody has changed the answers, ${name}`, [...pairs.keys()].reverse().filter((i) => JSON.stringify(ask(...pairs[i])) !== alone[i]), []);
+    check(limits ? alone.some((x) => x.includes('"complete":false')) : alone.filter((x) => !x.includes('"route":null')).length > 20, `u.91 ${name}: the pairs say something`);
+  }
+  same("u.91 a column that is not one", prepareLetter([{ id: "a", left: [], right: [] }])([0, 0], [0, 1]), { route: null, complete: true, tried: 0 });
 
   // u.88: a ring that goes 0.8 mm past its beginning, begun and left on the side away from its ends
   const turn = (r: number) => Array.from({ length: 81 }, (_, i): Vec2 => [r * Math.sin((i / 80) * (2 * Math.PI + 0.1)), r * Math.cos((i / 80) * (2 * Math.PI + 0.1))]);

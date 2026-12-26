@@ -626,14 +626,94 @@ interface Ask {
   ordered: boolean;
 }
 
-/** The graph of a letter, once for all the searches on the same columns. */
+/** The columns, some shortened, and all that follows from them alone. */
+interface Shape {
+  cols: Column[];
+  con: Contact[];
+  /** For each column: where to cut it, and which of those places are the middle of a serif. */
+  meets: number[][];
+  mids: number[][];
+  order: Lies[];
+}
+
+function shape(cols: Column[]): Shape {
+  const con = contacts(cols), mids = cols.map(() => [] as number[]), meets = cols.map(() => [] as number[]);
+  for (let i = 0; i < cols.length; i++)
+    for (let j = i + 1; j < cols.length; j++) {
+      const a = cols[i], b = cols[j];
+      if (([0, 1] as const).some((e) => touches(con, a, e, b) || touches(con, b, e, a))) continue;
+      const x = meet([a.rows, b.rows]);
+      if (area(x) < 0.01) continue;
+      meets[i].push(...meeting(a, b, x));
+      meets[j].push(...meeting(b, a, x));
+    }
+  // a stem comes down on the middle of its serif: there the serif may be two halves
+  for (const { o, u, side } of con)
+    if (side && END < o.mm(u) && o.mm(u) < o.length - END) {
+      const i = cols.indexOf(o);
+      meets[i].unshift(u);
+      mids[i].push(u);
+    }
+  return { cols, con, meets, mids, order: drawnOrder(cols) };
+}
+
+/** What was worked out already, by name. Only to save time: past `most` the oldest goes, and is worked out again if asked for. */
+class Kept<T> {
+  private readonly m = new Map<string, T>();
+  constructor(private readonly most: number) {}
+  get(id: string, make: () => T): T {
+    let v = this.m.get(id);
+    if (v === undefined) v = make();
+    else this.m.delete(id);
+    this.m.set(id, v);
+    if (this.m.size > this.most) this.m.delete(this.m.keys().next().value!);
+    return v;
+  }
+}
+
+/** A step of a route as the search leaves it: from which state, which piece, and the inner point the run before it goes to. */
+interface Back {
+  done: number;
+  at: number;
+  piece: number[];
+  back: boolean;
+  to: number;
+}
+
+/** A way between two points: what may cover it, and with what left to sew it was covered. */
+interface Way {
+  line: Vec2[];
+  l: number;
+  near: number;
+  bridges: number[];
+  seen: Map<number, boolean>;
+}
+
+/** A search from one start, that stops at each finished route and can go on: the end matters only to who asks. */
+interface Walk {
+  start: Vec2;
+  /** The first choice: `first` of the letter counts. */
+  ordered: boolean;
+  twin: Map<number, number>;
+  tries: number;
+  weight: number;
+  quick: boolean;
+  h: Queue;
+  best: Map<number | string, [number, number, number]>;
+  back: Map<number | string, Back>;
+  tried: number;
+  /** The routes finished so far, in the order found. */
+  done: { at: number; tried: number; on: number; mm: number; steps: Back[]; found?: Found }[];
+  over: "" | "all" | "tries";
+}
+
+/** The graph of a letter, once for all the searches on the same columns, cut at the same places. */
 class Letter {
   private readonly st: { c: Column; ci: number; a: number; b: number; s: Strip }[] = [];
   private readonly of: number[][] = [];
   /** The points, their neighbours in a written order, and what may cover the way between. */
   private readonly pt: Vec2[] = [];
-  private readonly links: [number, number][][] = [];
-  private readonly ways: { line: Vec2[]; l: number; near: number; bridges: number[]; seen: Map<number, boolean> }[] = [];
+  private readonly links: [number, Way][][] = [];
   private readonly inner: number[][] = [];
   private readonly out: number[][] = [];
   private readonly need: number[][] = [];
@@ -648,7 +728,11 @@ class Letter {
   private readonly capUnder: number[][] = [];
   private readonly first: number[];
   private readonly joined: number[];
-  private readonly twin = new Map<number, number>();
+  /** The dead ends, and where they leave from. */
+  private readonly foot = new Map<number, Vec2>();
+  private readonly runMemo = new Map<number | string, Float64Array>();
+  private readonly startWays = new Map<string, [number, Way][]>();
+  private readonly walks = new Kept<Walk>(16);
   private readonly half: boolean[][];
   private readonly colSet: number[];
   private readonly colHalf: boolean[];
@@ -656,27 +740,10 @@ class Letter {
   private readonly aliveMemo = new Map<string, boolean>();
   readonly tooMany: boolean;
 
-  constructor(cols: Column[], private readonly ask: Ask, order: Lies[]) {
-    const con = contacts(cols), mids = cols.map(() => [] as number[]), meets = cols.map(() => [] as number[]);
-    for (let i = 0; i < cols.length; i++)
-      for (let j = i + 1; j < cols.length; j++) {
-        const a = cols[i], b = cols[j];
-        if (([0, 1] as const).some((e) => touches(con, a, e, b) || touches(con, b, e, a))) continue;
-        const x = meet([a.rows, b.rows]);
-        if (area(x) < 0.01) continue;
-        meets[i].push(...meeting(a, b, x));
-        meets[j].push(...meeting(b, a, x));
-      }
-    // a stem comes down on the middle of its serif: there the serif may be two halves
-    for (const { o, u, side } of con)
-      if (side && END < o.mm(u) && o.mm(u) < o.length - END) {
-        const i = cols.indexOf(o);
-        meets[i].unshift(u);
-        mids[i].push(u);
-      }
+  constructor({ cols, con, meets, mids, order }: Shape, forced: Map<string, Vec2[]>) {
     cols.forEach((c, ci) => {
       let us = [0, c.last];
-      for (const u of (ask.forced.get(c.id) ?? []).map((q) => c.near(q))) if (us.every((v) => Math.abs(c.mm(u) - c.mm(v)) > SAME)) us.push(u);
+      for (const u of (forced.get(c.id) ?? []).map((q) => c.near(q))) if (us.every((v) => Math.abs(c.mm(u) - c.mm(v)) > SAME)) us.push(u);
       for (const u of meets[ci]) if (END < c.mm(u) && c.mm(u) < c.length - END && us.every((v) => Math.abs(c.mm(u) - c.mm(v)) >= END)) us.push(u);
       us = us.sort((a, b) => a - b).filter((u) => u === 0 || u === c.last || (SAME < c.mm(u) && c.mm(u) < c.length - SAME));
       this.of.push([]);
@@ -704,8 +771,7 @@ class Letter {
 
     // the points: the ends of the stretches, a little inside; the ways out, on the true end and along its line; some between
     const add = (q: Vec2) => this.pt.push(q) - 1;
-    this.trueAt.set(add(ask.start), ask.start);
-    this.trueAt.set(add(ask.end), ask.end);
+    add([NaN, NaN]); // 0 is the start, whichever it is: no way goes through it
     const way: { i: number; j: number; line: Vec2[] }[] = [], inners = new Set<number>(), m1 = MARGIN + 0.05;
     st.forEach((x, k) => {
       const { c } = x, l0 = c.mm(x.a), l1 = c.mm(x.b), t = [m1, m1], row: number[] = [];
@@ -735,18 +801,15 @@ class Letter {
     for (const k of this.inner) k.forEach((i) => inners.add(i));
     this.inners = [...inners].sort((a, b) => a - b);
     const already = new Set(way.map(({ i, j }) => Math.min(i, j) * 1e5 + Math.max(i, j)));
-    for (let i = 0; i < this.pt.length; i++)
+    for (let i = 1; i < this.pt.length; i++)
       for (let j = i + 1; j < this.pt.length; j++)
         if (dist(this.pt[i], this.pt[j]) <= 1.2 && !already.has(i * 1e5 + j)) way.push({ i, j, line: [this.pt[i], this.pt[j]] });
     this.links = this.pt.map(() => []);
-    way.forEach(({ i, j, line }, h) => {
-      let l = 0;
-      for (let k = 1; k < line.length; k++) l += dist(line[k - 1], line[k]);
-      const br = this.bridges.flatMap((b, k) => (lineDist(b.s, line, MARGIN + 1e-6) <= MARGIN ? [k] : []));
-      this.ways.push({ line, l, near: set((x) => lineDist(x.s, line, MARGIN + 1e-6) <= MARGIN), bridges: br, seen: new Map() });
-      this.links[i].push([j, h]);
-      this.links[j].push([i, h]);
-    });
+    for (const { i, j, line } of way) {
+      const w = this.way(line);
+      this.links[i].push([j, w]);
+      this.links[j].push([i, w]);
+    }
     // at a joint the piece sewn later goes over the one before by a pair: from there the needle passes under its neighbour
     for (const ks of this.of)
       for (let i = 1; i < ks.length; i++) {
@@ -761,33 +824,42 @@ class Letter {
         return set((y, j) => j !== k && y.c !== x.c && !touches(con, x.c, e as 0 | 1, y.c) && within(y.s, q, 0.03));
       }));
     });
-    if (ask.ordered)
-      for (const { under, over, where } of order)
-        for (const j of this.of[over])
-          for (const i of this.of[under]) if (area(meet([rows(st[i].s), rows(st[j].s), where])) > 0.02) this.first[j] = or(this.first[j], 2 ** i);
+    for (const { under, over, where } of order)
+      for (const j of this.of[over])
+        for (const i of this.of[under]) if (area(meet([rows(st[i].s), rows(st[j].s), where])) > 0.02) this.first[j] = or(this.first[j], 2 ** i);
     this.joined = st.map((x, k) => set((y, j) => j !== k && stripDist(x.s, y.s, 0.5 + 1e-6) <= 0.5));
-    this.findTwins();
+    st.forEach((_, k) => {
+      for (const e of [0, 1]) {
+        const tip = this.pt[this.out[k][1 - e]], root = this.pt[this.out[k][e]];
+        if (st.some((y, j) => j !== k && within(y.s, tip, 0.5))) continue;
+        if (st.every((y, j) => !has(this.joined[k], j) || within(y.s, root, 0.6))) return void this.foot.set(k, root);
+      }
+    });
+  }
+
+  private way(line: Vec2[]): Way {
+    let l = 0;
+    for (let k = 1; k < line.length; k++) l += dist(line[k - 1], line[k]);
+    return {
+      line,
+      l,
+      near: this.st.reduce((m, x, k) => m + (lineDist(x.s, line, MARGIN + 1e-6) <= MARGIN ? 2 ** k : 0), 0),
+      bridges: this.bridges.flatMap((b, k) => (lineDist(b.s, line, MARGIN + 1e-6) <= MARGIN ? [k] : [])),
+      seen: new Map(),
+    };
   }
 
   /** Two dead ends that leave from the same place (the halves of a serif) are sewn one after the other, the first one first:
    *  where one ends the other begins, and nothing passes under either. Not where the letter starts or ends. */
-  private findTwins() {
-    const { st, ask } = this, foot = new Map<number, Vec2>();
-    st.forEach((x, k) => {
-      for (const e of [0, 1]) {
-        const tip = this.pt[this.out[k][1 - e]], root = this.pt[this.out[k][e]];
-        if (st.some((y, j) => j !== k && within(y.s, tip, 0.5)) || [ask.start, ask.end].some((q) => within(x.s, q, SAME))) continue;
-        if (st.every((y, j) => !has(this.joined[k], j) || within(y.s, root, 0.6))) return void foot.set(k, root);
-      }
-    });
-    const ks = [...foot.keys()];
+  private twins(start: Vec2, end: Vec2): Map<number, number> {
+    const twin = new Map<number, number>(), ks = [...this.foot.keys()].filter((k) => ![start, end].some((q) => within(this.st[k].s, q, SAME)));
     for (let i = 0; i < ks.length; i++)
       for (let j = i + 1; j < ks.length; j++)
-        if (!this.twin.has(ks[i]) && !this.twin.has(ks[j]) && dist(foot.get(ks[i])!, foot.get(ks[j])!) <= 0.6) this.twin.set(ks[i], ks[j]).set(ks[j], ks[i]);
+        if (!twin.has(ks[i]) && !twin.has(ks[j]) && dist(this.foot.get(ks[i])!, this.foot.get(ks[j])!) <= 0.6) twin.set(ks[i], ks[j]).set(ks[j], ks[i]);
+    return twin;
   }
 
-  private wayOpen(h: number, free: number): boolean {
-    const w = this.ways[h];
+  private wayOpen(w: Way, free: number): boolean {
     if (!and(w.near, free)) return false;
     let key = w.near;
     for (const b of w.bridges) key = or(key, or(this.bridges[b].a, this.bridges[b].b));
@@ -823,7 +895,7 @@ class Letter {
   }
 
   /** The runs from a point under what is still to be sewn: how far to each other point, and which way. */
-  private runs(done: number, s: number, free: number) {
+  private runs(start: Vec2, done: number, s: number, free: number) {
     const { pt } = this, D = new Float64Array(pt.length).fill(Infinity), from = new Map<number, [number, Vec2[]]>(), h = new Queue();
     D[s] = 0;
     const go = (j: number, l: number, by: Vec2[]) => {
@@ -832,15 +904,19 @@ class Letter {
       h.push([l, j]);
     };
     h.push([0, s]);
+    let first = this.links[s];
     const n = this.beside.get(s);
     if (n && !has(done, n[0])) go(n[1], dist(pt[s], pt[n[1]]), [pt[s], pt[n[1]]]);
-    if (!s)
+    if (!s) {
+      const id = start.join(" ");
+      first = this.startWays.get(id) ?? pt.flatMap((q, j) => (j && dist(start, q) <= 1.2 ? [[j, this.way([start, q])] as [number, Way]] : []));
+      this.startWays.set(id, first);
       // the letter starts on the edge of an end: it may begin with a run under that column, which then covers it
       this.inner.forEach((_, k) => {
         for (const e of [0, 1]) {
-          if (has(done, k) || dist(pt[this.out[k][e]], this.ask.start) >= SAME) continue;
+          if (has(done, k) || dist(pt[this.out[k][e]], start) >= SAME) continue;
           for (const j of this.inners) {
-            const a = this.ask.start, l = dist(a, pt[j]);
+            const a = start, l = dist(a, pt[j]);
             if (l > 2 || l < 1e-9) continue;
             const w = l * (1 - total(deepOn(this.st[k].s, a, pt[j], 0.1))), x = l + BARE * w; // too near the edge
             // no hiding on a point: then the letter begins inside, no farther than 2 mm
@@ -848,7 +924,7 @@ class Letter {
           }
         }
       });
-    else {
+    } else {
       // columns side by side: from the line of the end just sewn into the neighbour still to be sewn, where it shows least
       const line = this.capLine.get(s) ?? [];
       for (const r of [s, ...line])
@@ -861,11 +937,12 @@ class Letter {
     while (h.size) {
       const [d, i] = h.pop();
       if (d > D[i]) continue;
-      for (const [j, w] of this.links[i]) {
-        const { l, line } = this.ways[w];
+      const p = i ? pt[i] : start;
+      for (const [j, w] of i === s ? first : this.links[i]) {
+        const { l, line } = w;
         if (d + l >= D[j] || !this.wayOpen(w, free)) continue;
         D[j] = d + l;
-        from.set(j, [i, this.pt[i] === line[0] || dist(this.pt[i], line[0]) < 1e-9 ? line : [...line].reverse()]);
+        from.set(j, [i, p === line[0] || dist(p, line[0]) < 1e-9 ? line : [...line].reverse()]);
         h.push([d + l, j]);
       }
     }
@@ -904,73 +981,122 @@ class Letter {
     return ok;
   }
 
-  private allowed(done: number, piece: number[]): boolean {
-    for (const [k, l] of this.twin) if (has(done, l) && !has(done, k)) return piece.includes(k);
+  private allowed(twin: Map<number, number>, done: number, piece: number[]): boolean {
+    for (const [k, l] of twin) if (has(done, l) && !has(done, k)) return piece.includes(k);
     return piece.every((k) => {
-      const l = this.twin.get(k);
+      const l = twin.get(k);
       return l === undefined || k < l || has(done, l) || piece.includes(l);
     });
+  }
+
+  /** How far it is under what is still to be sewn to the inner points of each stretch: `k`, its first one, its last one. */
+  private reach(start: Vec2, done: number, at: number, free: number): Float64Array {
+    const id = this.name(done, at), old = at ? this.runMemo.get(id) : undefined;
+    if (old) return old;
+    const { D } = this.runs(start, done, at, free), v = new Float64Array(2 * this.st.length);
+    this.inner.forEach((e, k) => ((v[2 * k] = D[e[0]]), (v[2 * k + 1] = D[e[1]])));
+    if (at) this.runMemo.set(id, v); // from the start it depends on where that is
+    return v;
+  }
+
+  private name(m: number, at: number): number | string {
+    return this.wide ? `${m} ${at}` : m * 1024 + at;
+  }
+
+  private get wide() {
+    return 2 ** this.st.length * 1024 > Number.MAX_SAFE_INTEGER || this.pt.length > 1024;
+  }
+
+  /** Whether the needle, at `at`, is in the same place as `q`. */
+  private here(start: Vec2, at: number, q: Vec2): boolean {
+    const p = at ? this.trueAt.get(at) : start;
+    return !!p && dist(p, q) < SAME;
+  }
+
+  // every column not finished needs one piece more, at least
+  private left(m: number): number {
+    return this.colSet.reduce((s, b, i) => s + (less(b, m) ? (and(b, m) && this.colHalf[i] ? 0.5 : 1) : 0), 0);
   }
 
   /**
    * `weight`: how much what is left counts. 1: the fewest cuts there can be. More: a route in fewer tries, perhaps with a
    * cut more. `quick`: with equal cuts and ends on top, whoever is nearest the end goes first (the runs are not the shortest).
+   * The same answer, tries and all, whatever was asked before: a search that is taken up again goes on where it stopped.
    */
-  search(tries: number, weight: number, quick: boolean): { found: Found | null; tried: number; out: boolean } {
-    const { st, of, trueAt, ask } = this, all = 2 ** st.length - 1, h = new Queue();
-    // every column not finished needs one piece more, at least
-    const left = (m: number) => this.colSet.reduce((s, b, i) => s + (less(b, m) ? (and(b, m) && this.colHalf[i] ? 0.5 : 1) : 0), 0);
-    const here = (i: number, q: Vec2) => trueAt.has(i) && dist(trueAt.get(i)!, q) < SAME;
-    const key = (m: number, at: number) => m * 1024 + at, wide = all * 1024 + 1023 > Number.MAX_SAFE_INTEGER || this.pt.length > 1024;
-    const name = (m: number, at: number) => (wide ? `${m} ${at}` : key(m, at));
-    const best = new Map<number | string, [number, number, number]>([[name(0, 0), [0, 0, 0]]]);
-    const back = new Map<number | string, { done: number; at: number; piece: number[]; way: boolean; run: Vec2[] }>();
-    const round = (x: number) => Math.round(x * 1000) / 1000;
-    let tried = 0;
-    h.push([weight * left(0), 0, 0, 0, 0, 0]);
+  search({ start, end, ordered }: Ask, tries: number, weight: number, quick: boolean): { found: Found | null; tried: number; out: boolean } {
+    const twin = this.twins(start, end);
+    const w = this.walks.get([...start, ordered, tries, weight, quick, ...twin.keys()].join(" "), () => {
+      const h = new Queue();
+      h.push([weight * this.left(0), 0, 0, 0, 0, 0]);
+      return { start, ordered, twin, tries, weight, quick, h, best: new Map([[this.name(0, 0), [0, 0, 0]]]), back: new Map(), tried: 0, done: [], over: "" };
+    });
+    for (let i = 0; ; i++) {
+      if (i === w.done.length && !this.next(w)) return { found: null, tried: w.tried, out: w.over === "tries" };
+      const d = w.done[i];
+      if (this.here(start, d.at, end)) return { found: (d.found ??= this.read(w, d)), tried: d.tried, out: false };
+    }
+  }
+
+  /** Goes on to the next finished route. False: there is no other, or the tries are over. */
+  private next(w: Walk): boolean {
+    const { st, of } = this, { h, best, back, weight, twin, start } = w, all = 2 ** st.length - 1, round = (x: number) => Math.round(x * 1000) / 1000;
+    if (w.over) return false;
     while (h.size) {
-      const top = h.pop(), done = top[4], at = top[5], c0 = round(top[0] - weight * left(done)), c1 = top[1], c2 = top[3], b = best.get(name(done, at))!;
+      const top = h.pop(), done = top[4], at = top[5], c0 = round(top[0] - weight * this.left(done)), c1 = top[1], c2 = top[3], b = best.get(this.name(done, at))!;
       if (c0 - 1e-6 > b[0]) continue;
-      if (++tried > tries) return { found: null, tried, out: true };
+      if (++w.tried > w.tries) return this.close(w, "tries");
       if (done === all) {
-        if (!here(at, ask.end)) continue;
-        return { found: this.read(back, name, done, at, c1, c2), tried, out: false };
+        const steps: Back[] = [];
+        for (let m = done, i = at; m || i; ) {
+          const s = back.get(this.name(m, i))!;
+          steps.unshift(s);
+          (m = s.done), (i = s.at);
+        }
+        w.done.push({ at, tried: w.tried, on: c1, mm: c2, steps });
+        return true;
       }
-      const free = less(all, done), { D, from } = this.runs(done, at, free);
+      const free = less(all, done), D = this.reach(start, done, at, free);
       for (const ks of of)
         for (let x = 0; x < ks.length; x++)
           for (let y = x; y < ks.length; y++) {
             const piece = ks.slice(x, y + 1), k0 = ks[x], k1 = ks[y];
-            if (piece.some((k) => has(done, k) || less(this.first[k], done))) break;
-            if (!this.allowed(done, piece)) continue;
+            if (piece.some((k) => has(done, k) || (w.ordered && less(this.first[k], done)))) break;
+            if (!this.allowed(twin, done, piece)) continue;
             const now = piece.reduce((m, k) => m + 2 ** k, done), long = st[k0].c.mm(st[k1].b) - st[k0].c.mm(st[k0].a);
             const on = (and(this.capUnder[k0][0], done) ? 1 : 0) + (and(this.capUnder[k1][1], done) ? 1 : 0);
             const cost = c0 + 1 - (this.half[k0][0] ? 0.5 : 0) - (this.half[k1][1] ? 0.5 : 0);
             for (const [k, e, to] of [[k0, 0, this.out[k1][1]], [k1, 1, this.out[k0][0]]]) {
-              const via = !here(at, this.pt[this.out[k][e]]), i = this.inner[k][e];
-              if (via && !(this.need[k][e] < long && D[i] < Infinity)) continue;
-              const nc: [number, number, number] = [cost, c1 + on, c2 + (via ? D[i] : 0)], id = name(now, to), old = best.get(id) ?? [99, 0, 0];
+              const via = !this.here(start, at, this.pt[this.out[k][e]]), l = D[2 * k + e];
+              if (via && !(this.need[k][e] < long && l < Infinity)) continue;
+              const nc: [number, number, number] = [cost, c1 + on, c2 + (via ? l : 0)], id = this.name(now, to), old = best.get(id) ?? [99, 0, 0];
               if (!(nc[0] !== old[0] ? nc[0] < old[0] : nc[1] !== old[1] ? nc[1] < old[1] : nc[2] < old[2]) || !this.alive(now, to, all)) continue;
               best.set(id, nc);
-              back.set(id, { done, at, piece, way: e === 1, run: via ? this.path(from, at, i) : [] });
-              h.push([round(nc[0] + weight * left(now)), nc[1], quick ? -count(now) : 0, nc[2], now, to]);
+              back.set(id, { done, at, piece, back: e === 1, to: via ? this.inner[k][e] : 0 });
+              h.push([round(nc[0] + weight * this.left(now)), nc[1], w.quick ? -count(now) : 0, nc[2], now, to]);
             }
           }
     }
-    return { found: null, tried, out: false };
+    return this.close(w, "all");
   }
 
-  private read(back: Map<number | string, { done: number; at: number; piece: number[]; way: boolean; run: Vec2[] }>, name: (m: number, at: number) => number | string, done: number, at: number, on: number, mm: number): Found {
-    const pieces: Piece[] = [];
-    while (done || at) {
-      const s = back.get(name(done, at))!, a = this.st[s.piece[0]], b = this.st[s.piece[s.piece.length - 1]], line = this.capLine.get(s.at);
+  private close(w: Walk, over: "all" | "tries"): false {
+    w.over = over;
+    w.h = new Queue();
+    w.best.clear();
+    w.back.clear();
+    return false;
+  }
+
+  private read({ start }: Walk, d: { on: number; mm: number; steps: Back[] }): Found {
+    const all = 2 ** this.st.length - 1;
+    const pieces = d.steps.map((s): Piece => {
+      const a = this.st[s.piece[0]], b = this.st[s.piece[s.piece.length - 1]], line = this.capLine.get(s.at);
+      let run = s.to ? this.path(this.runs(start, s.done, s.at, less(all, s.done)).from, s.at, s.to) : [];
       // the column before ends right there, on its own last row: no stitch over what is sewn
-      const run = s.run.length > 2 && line?.some((i) => dist(s.run[1], this.pt[i]) < 1e-6) ? s.run.slice(1) : s.run;
-      pieces.unshift({ c: a.ci, a: a.a, b: b.b, back: s.way, run: run.length > 1 ? run : [] });
-      done = s.done;
-      at = s.at;
-    }
-    return { pieces, on, run: mm };
+      if (run.length > 2 && line?.some((i) => dist(run[1], this.pt[i]) < 1e-6)) run = run.slice(1);
+      return { c: a.ci, a: a.a, b: b.b, back: s.back, run: run.length > 1 ? run : [] };
+    });
+    return { pieces, on: d.on, run: d.mm };
   }
 }
 
@@ -993,8 +1119,8 @@ function onTop(cols: Column[], f: Found): { c: number; end: 0 | 1; under: number
 type Cut = [number, number]; // mm taken off the two ends of a column: two pairs are left on the other one
 
 /** What the drawing has under, sewn on top where it shows: mm² of each pair of columns. */
-function turnedOver(cols: Column[], f: Found): boolean {
-  for (const { under, over, where } of drawnOrder(cols)) {
+function turnedOver({ cols, order }: Shape, f: Found): boolean {
+  for (const { under, over, where } of order) {
     let a = 0;
     f.pieces.forEach((p, i) => {
       if (p.c !== under) return;
@@ -1007,30 +1133,44 @@ function turnedOver(cols: Column[], f: Found): boolean {
   return false;
 }
 
+interface Good {
+  shape: Shape;
+  cut: Cut[];
+  found: Found;
+}
+
+/** What the questions on one letter share: its columns as shortened, and their graphs. */
+interface Prepared {
+  shapes: Kept<Shape>;
+  letters: Kept<Letter>;
+}
+
 /** The route, its ends on top shortened. */
-function solve(drawn: Column[], ask: Ask, lim: DivideLimits) {
-  let cols = drawn, cut: Cut[] = drawn.map(() => [0, 0]), good: { cols: Column[]; cut: Cut[]; found: Found } | null = null, tried = 0, complete = true;
+function solve(drawn: Column[], ask: Ask, lim: DivideLimits, kept: Prepared) {
+  let cut: Cut[] = drawn.map(() => [0, 0]), good: Good | null = null, tried = 0, complete = true;
+  const places = [...ask.forced].map(([id, q]) => `${id} ${q.join(" ")}`).join("|");
   for (let turn = 0; turn < 4; turn++) {
-    const l = new Letter(cols, ask, ask.ordered ? drawnOrder(cols) : []);
+    const id = cut.join(" "), sh = kept.shapes.get(id, () => shape(cut.some((v) => v[0] || v[1]) ? drawn.map((c, i) => shorter(c, cut[i])) : drawn)), { cols } = sh;
+    const l = kept.letters.get(`${id}|${places}`, () => new Letter(sh, ask.forced));
     if (l.tooMany) return { good, tried, complete: false };
-    let r = l.search(lim.tries, 1, true);
+    let r = l.search(ask, lim.tries, 1, true);
     tried += r.tried;
     // found, or every way tried: there is none
     for (const w of [2, 4]) {
       if (r.found || !r.out) break;
       complete = false;
-      r = l.search(lim.tries, w, true);
+      r = l.search(ask, lim.tries, w, true);
       tried += r.tried;
     }
     if (!r.found) return { good, tried, complete: complete && !r.out };
     if (complete) {
       // the shortest runs, while the tries last; if they do not, the route found stays
-      const s = l.search(lim.refine, 1, false);
+      const s = l.search(ask, lim.refine, 1, false);
       tried += s.tried;
       if (s.found) r = s;
     }
     const found = r.found!;
-    good = { cols, cut, found };
+    good = { shape: sh, cut, found };
     const next: Cut[] = drawn.map(() => [0, 0]);
     for (const x of onTop(cols, found)) {
       const c = drawn[x.c], o = drawn[x.under].whole;
@@ -1043,7 +1183,6 @@ function solve(drawn: Column[], ask: Ask, lim: DivideLimits) {
     }
     if (next.every((v, i) => v[0] === cut[i][0] && v[1] === cut[i][1])) break;
     cut = next;
-    cols = drawn.map((c, i) => shorter(c, cut[i]));
   }
   return { good, tried, complete };
 }
@@ -1072,23 +1211,35 @@ function place(cols: Column[], q: Vec2, forced: Map<string, Vec2[]>): Vec2 | nul
  * of its column, it is that end.
  */
 export function divideLetter(columns: DivideColumn[], start: Vec2, end: Vec2, limits: DivideLimits = DIVIDE_LIMITS): DivideResult {
-  const none: DivideResult = { route: null, complete: true, tried: 0 };
+  return prepareLetter(columns, limits)(start, end);
+}
+
+/**
+ * The same for many starts and ends of one letter: what they have in common is worked out once. Each answer is the one
+ * `divideLetter` gives, whatever was asked before. It keeps what it has worked out as long as it is kept itself.
+ */
+export function prepareLetter(columns: DivideColumn[], limits: DivideLimits = DIVIDE_LIMITS): (start: Vec2, end: Vec2) => DivideResult {
+  const none = (): DivideResult => ({ route: null, complete: true, tried: 0 });
   if (!columns.length || columns.some((c) => c.left.length !== c.right.length || c.left.length < 2)) return none;
   const cols = columns.map((c) => new Column(c.id, c.left, c.right));
   if (cols.some((c) => !(c.length > 0))) return none;
-  const forced = new Map<string, Vec2[]>(), s = place(cols, start, forced), e = place(cols, end, forced);
-  if (!s || !e) return none;
-  const first = solve(cols, { start: s, end: e, forced, ordered: true }, limits);
-  if (first.good) return { route: write(cols, first.good, false), complete: first.complete, tried: first.tried };
-  // the piece in the middle lies under both its neighbours: no needle goes through. It may lie on one side only at its entry
-  const second = solve(cols, { start: s, end: e, forced, ordered: false }, limits), tried = first.tried + second.tried;
-  const complete = first.complete && second.complete;
-  if (!second.good || turnedOver(second.good.cols, second.good.found)) return { route: null, complete, tried };
-  return { route: write(cols, second.good, true), complete, tried };
+  const kept: Prepared = { shapes: new Kept(32), letters: new Kept(32) };
+  return (start, end) => {
+    const forced = new Map<string, Vec2[]>(), s = place(cols, start, forced), e = place(cols, end, forced);
+    if (!s || !e) return none();
+    const first = solve(cols, { start: s, end: e, forced, ordered: true }, limits, kept);
+    if (first.good) return { route: write(cols, first.good, false), complete: first.complete, tried: first.tried };
+    // the piece in the middle lies under both its neighbours: no needle goes through. It may lie on one side only at its entry
+    const second = solve(cols, { start: s, end: e, forced, ordered: false }, limits, kept), tried = first.tried + second.tried;
+    const complete = first.complete && second.complete;
+    if (!second.good || turnedOver(second.good.shape, second.good.found)) return { route: null, complete, tried };
+    return { route: write(cols, second.good, true), complete, tried };
+  };
 }
 
-function write(drawn: Column[], { cols, cut, found }: { cols: Column[]; cut: Cut[]; found: Found }, second: boolean): DividedRoute {
-  const P = found.pieces, steps: DivideStep[] = [], joints: DivideJoint[] = [];
+function write(drawn: Column[], { shape: { cols }, cut, found }: Good, second: boolean): DividedRoute {
+  // the runs are copied: the next answer may hold the same ones
+  const P = found.pieces.map((p) => ({ ...p, run: p.run.map((q): Vec2 => [q[0], q[1]]) })), steps: DivideStep[] = [], joints: DivideJoint[] = [];
   const parts = cols.map((_, i) => P.filter((p) => p.c === i).length);
   // an end left on top: the stretch stops where the column comes out of the other one, and goes in by its pairs
   const taken = (p: Piece, u: number) => (u === 0 ? cut[p.c][0] : u === cols[p.c].last ? cut[p.c][1] : 0);
