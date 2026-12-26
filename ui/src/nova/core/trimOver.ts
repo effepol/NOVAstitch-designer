@@ -30,14 +30,19 @@ export function awake<S extends TextSpec>(spec: S): S {
 export const layoutSpec = (spec: TextSpec): TextSpec => (spec.nova?.trimOver === undefined ? awake(spec) : { ...spec, nova: withTrimOver(spec.nova, undefined) });
 
 /** The letters laid out, with the lettering's own length. The minimum jump every piece of a font comes with
- *  (protect.ts) is the font's, not the person's: it would hide the length chosen. */
+ *  (protect.ts) is the font's, not the person's: it would hide the length chosen. So is the join a joined script goes to
+ *  its next letter with (font.link), unless the person chose it for the lettering: without it the engine sews that way too,
+ *  up to the length. */
 export function withOwnTrim(objects: DesignObject[], spec: TextSpec): DesignObject[] {
   const trimOver = spec.nova?.trimOver;
   if (trimOver === undefined) return objects;
+  const seen = objects.filter((o) => o.visible !== false);
+  const next = new Map(seen.map((o, i) => [o, seen[i + 1]]));
   return objects.map((o) => {
     if (!o.text) return o;
     const out = { ...o, text: { ...o.text, nova: { ...o.text.nova, trimOver } } };
     if (out.minJump === PROTECTIONS.minJump) delete out.minJump;
+    if (out.link === "join" && spec.nova?.link !== "join" && next.get(o)?.text?.letter !== o.text.letter) delete out.link;
     return out;
   });
 }

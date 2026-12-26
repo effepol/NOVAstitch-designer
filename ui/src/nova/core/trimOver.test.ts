@@ -2,6 +2,7 @@
 //   ro.1 the letters are the same whatever the length; no trim and no minimum jump is written on them
 //   ro.2 on the plan: within the lettering no thread over nothing longer than the length, no trim of a shorter one
 //   ro.3 the length of the design (3 mm) chosen, in a font whose pieces have no minimum jump: the same stitches as «Automatico»
+//        the join a font writes between two letters does not hide the length; the person's does, and so do those inside a letter
 //   ro.4 «Ottimizza disegno» does not look at it: the same design as without it, and read again by the engine with the
 //        length still written it sews the same; the design changes even when no route is better
 //   ro.5 edited afterwards it holds again; a locked lettering keeps it through «Ottimizza»; «De-ottimizza» brings it back
@@ -12,11 +13,11 @@ import { finishWriting, textSpec, updateText } from "../../lib/textOps";
 import { loadFont } from "../../lib/fonts";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { emptyDoc, useStore } from "../../store";
-import { planOf, wireAppEngine } from "../font-creator/fontkit";
+import { planOf, run, wireAppEngine } from "../font-creator/fontkit";
 import { optimizerEngine } from "../optimizer/optimizerEngine";
 import { stradaAAnswer } from "../optimizer/stradaAEngine";
 import { deoptimizeDesign } from "../optimizer/deoptimize";
-import { atRest, withTrimOver } from "./trimOver";
+import { atRest, withOwnTrim, withTrimOver } from "./trimOver";
 
 declare const process: { cwd(): string };
 const pub = existsSync("public") ? "public" : `${process.cwd()}/ui/public`;
@@ -56,6 +57,16 @@ void (async () => {
     check(trims.every((n, i) => !i || n <= trims[i - 1]) && trims[0] > trims[3], `ro.2 «${word}»: trims at 1, 3, 8, 50 mm: ${trims.join(" ")}`);
     const free = auto.map((o) => { const { minJump: _m, ...rest } = o; void _m; return rest as DesignObject; });
     check(sewn(docOf(free)) === sewn(docOf(await generateText(await specOf(`emb:${id}`, word, 3)))), `ro.3 «${word}»: 3 mm chosen is the design's rule`);
+  }
+
+  {
+    const line = (id: string, x: number, letter: number, link?: "join") => ({ ...run(id, [[x, 0], [x + 5, 0]]), thread: "t", text: { group: "g", content: "ab", letter }, ...(link ? { link } : {}) }) as unknown as DesignObject;
+    const two = [line("a1", 0, 1, "join"), line("a2", 5, 1, "join"), line("b", 12, 2)];
+    const cut = (trimOver: number, more: object = {}) => {
+      const o = withOwnTrim(two, { nova: { trimOver, ...more } } as unknown as TextSpec);
+      return [plan(docOf(o)).stats.trims, o.map((x) => x.link ?? "-").join(" ")].join(" ");
+    };
+    check(cut(1) === "2 join - -" && cut(3) === "1 join - -" && cut(1, { link: "join" }) === "1 join join -", `ro.3 two letters 2 mm apart, joined by the font: ${cut(1)} | ${cut(3)} | chosen ${cut(1, { link: "join" })}`);
   }
 
   // --- ro.4, ro.5
