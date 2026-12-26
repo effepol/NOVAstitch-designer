@@ -43,6 +43,10 @@ function atOrigin(objs: DesignObject[], [x, y]: Vec2): DesignObject[] {
   return objs.map((o) => JSON.parse(JSON.stringify(moved(o, [-x, -y]), (_k, v) => (typeof v === "number" ? r4(v) : v))) as DesignObject);
 }
 
+/** A letter its font gives more than one colour (rev 2602 and B155): sewn as before, never compared. By the font's colours,
+ *  not the threads chosen: the same lettering whatever its palette. */
+export const manyColours = (objs: readonly DesignObject[]): boolean => new Set(objs.map((o) => o.text?.colorIndex ?? o.thread)).size > 1;
+
 /** The lettering as the program makes it: a font with recipes by them (measuredPass), any other as said above. */
 export async function authorsPass(spec: TextSpec, objects: DesignObject[], ctx: TextPassContext, planner?: Planner): Promise<DesignObject[]> {
   if ([...(ctx.letters?.values() ?? [])].some((p) => p.glyph.route)) return measuredPass(spec, objects, ctx, planner);
@@ -55,7 +59,7 @@ export async function authorsPass(spec: TextSpec, objects: DesignObject[], ctx: 
   const today = lettersOf(plain.objs)!.map((l) => l.objs);
   const free = letters.map((l) => {
     const at = ctx.letters?.get(l.letter)?.glyph;
-    return !nova.manual?.[l.letter] && !at?.start && !at?.end;
+    return !nova.manual?.[l.letter] && !at?.start && !at?.end && !manyColours(l.objs);
   });
   const sewn = (recipes?: (DesignObject[] | null)[]) => lettersOf(letteringPass(spec, objects, before, design, ctx.letters, recipes, realEndsOf).objs)!.map((l) => l.objs);
   const author = sewn(letters.map((l, i) => (free[i] ? l.objs : null)));
