@@ -106,7 +106,7 @@ export function recipeFits(objects: readonly DesignObject[]): boolean {
   );
 }
 
-class Letter {
+export class Letter {
   readonly objects: DesignObject[];
   readonly doc: StitchDocument;
   /** Where it can start or end: the ends of its pieces, each once. */
@@ -161,7 +161,7 @@ class Letter {
   }
 
   /** Sewn at every size without defects and never worse than drawn: the thread left along a satin, the most of them (mm at 100 %); null: a defect. */
-  private clean(steps: RouteStep[]): number | null {
+  clean(steps: RouteStep[]): number | null {
     let along = 0;
     const net = this.drawnNet();
     for (const [i, s] of this.sizes.entries()) {
