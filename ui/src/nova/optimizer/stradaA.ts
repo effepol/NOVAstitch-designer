@@ -3381,9 +3381,9 @@ function designOnce(
     // rev 2066 B: a fill of another colour sewn before: in sight, not «over the sewing»
     const earlierCov = earlier.flatMap((o) => { const c = coverOf(o); return c && !c.line ? [{ rings: c.rings, fill: c.fill, sight: c.fill }] : []; });
     append(out, mine.filter((o) => underlays.has(o.id)));
-    // the font's travel runs (k's map) go: the route makes its own passages (-rpN)
-    const lettered = mine.filter((o) => o.text?.letter !== undefined);
-    const travel = new Set((lettered.length ? lettersMaps(lettered) ?? [] : []).flatMap((m) => m.travel.map((t) => t.id)));
+    // the font's travel runs (k's map) go: the route makes its own passages (-rpN); a locked lettering keeps its own
+    const lettered = mine.filter((o) => o.text?.letter !== undefined), locked = new Set(lettered.filter((o) => o.locked).map((o) => o.id));
+    const travel = new Set((lettered.length ? lettersMaps(lettered) ?? [] : []).flatMap((m) => m.travel.map((t) => t.id)).filter((id) => !locked.has(id)));
     // rev 2061 (Signor Poletti; the intent of rev 1867, 1981): the fixed objects stay in their place in the thread's
     // order and the route is broken there: the route of the objects before it, the fixed object, the route of those
     // after it (before, all the fixed ones went first in their thread). Segments: [fixed…, then a route of satins and

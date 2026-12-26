@@ -87,7 +87,7 @@ export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; p
   let routeMs = 0;
   /** A letter's filling taken for its font's travel runs, against the design in front of the user: the letters made again
    *  from their font may have lost it before the route starts. Asked of every candidate. */
-  const gone = (d: StitchDocument): string[] => lostLines(data.doc.objects, d.objects);
+  const gone = (d: StitchDocument): string[] => lostLines(data.doc.objects, d.objects).map((o) => o.name ?? o.id);
   /** The route on the design, with these letterings held as they are, and the design it started from. `written`: from the
    *  letterings as their recipe wrote them, not from the font's letters. */
   const solve = (held: ReadonlySet<string>, params: StradaAParams, written = false) => {
@@ -140,14 +140,21 @@ export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; p
     if (better(side, gone(doc))) best = { kind: "letters", doc, plan, side, run: all };
   }
   if (better(all.routed, all.reds)) best = routeOf(all);
+  const quiet = { ...data.params, onProgress: undefined };
+  // the letterings the route would empty of their filling stay as they are, and the rest of the design is sewn better
+  const full = new Set(lostLines(data.doc.objects, all.a.doc.objects).flatMap((o) => (o.text?.group ? [o.text.group] : [])));
+  if (full.size && data.doc.objects.some((o) => o.visible !== false && !full.has(o.text?.group ?? ""))) {
+    const rest = solve(full, quiet);
+    if (better(rest.routed, rest.reds)) best = routeOf(rest);
+  }
   if (clean) {
-    const quiet = { ...data.params, onProgress: undefined };
     // rev 2565 (board B122): and the route from the lettering in front of the user, all its pieces free
-    const drawn = solve(new Set(), quiet, true);
+    const drawn = solve(full, quiet, true);
     const written = better(drawn.routed, drawn.reds);
     if (written) best = routeOf(drawn);
-    const held = new Set<string>();
+    const held = new Set(full);
     for (const g of new Set(data.doc.objects.flatMap((o) => (o.nova?.letterPiece && o.text?.group ? [o.text.group] : [])))) {
+      if (held.has(g)) continue;
       const more = new Set([...held, g]);
       // nothing left to the route: the design as drawn, already there
       if (data.doc.objects.every((o) => o.visible === false || more.has(o.text?.group ?? ""))) continue;

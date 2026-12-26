@@ -213,28 +213,27 @@ const LOST_LINE = 3;
 const LOST_FILL = 2;
 
 /**
- * The names of the letters' filling lines and fills embroidered in `before` and gone in `after` (their ids, and the route's
- * copies of them). The route takes a font's travel runs away (letterMap's `travel`), told by the nodes alone; a filling's
+ * The letters whose filling, embroidered in `before`, is gone in `after` (told by the objects' ids, and the route's copies of
+ * them): one object of the filling for each, for its name and its lettering. The route takes a font's travel runs away (letterMap's `travel`), told by the nodes alone; a filling's
  * lines have them under the border, and went with them. Here the thread is asked, not that map: the net must not repeat
  * the question the route got wrong. Lines: most of their length out of the letter's satins, and together, letter by letter,
  * LOST_FILL times the diagonal of the box they lie in (a filling can be one line to and fro or a line for every row).
  */
-export function lostLines(before: readonly DesignObject[], after: readonly DesignObject[]): string[] {
+export function lostLines(before: readonly DesignObject[], after: readonly DesignObject[]): DesignObject[] {
   const letter = (o: DesignObject) => `${o.text?.group}/${o.text?.letter}`, there = new Set(after.map((o) => o.id));
   const gone = before.filter((o) => o.text?.letter !== undefined && o.visible !== false && o.stitch.type !== "satin" && !isPassage(o) && !isLetterLink(o) && !there.has(o.id) && !after.some((x) => x.id.startsWith(`${o.id}-`)));
-  const lost: DesignObject[] = [], lines = new Map<string, { objs: DesignObject[]; mm: number; box: [number, number, number, number] }>();
+  const lost: DesignObject[] = [], lines = new Map<string, { first: DesignObject; mm: number; box: [number, number, number, number] }>();
   for (const o of gone) {
     if (o.stitch.type !== "running") { lost.push(o); continue; }
     const { all, inside } = insideOf(o, before.filter((x) => x.stitch.type === "satin" && letter(x) === letter(o)));
     if (all - inside <= LOST_LINE || inside >= all * TRAVEL_INSIDE) continue;
-    const l = lines.get(letter(o)) ?? { objs: [], mm: 0, box: [Infinity, Infinity, -Infinity, -Infinity] };
-    l.objs.push(o);
+    const l = lines.get(letter(o)) ?? { first: o, mm: 0, box: [Infinity, Infinity, -Infinity, -Infinity] };
     l.mm += all;
     for (const { p } of o.paths.flatMap((sp) => sp.nodes)) l.box = [Math.min(l.box[0], p[0]), Math.min(l.box[1], p[1]), Math.max(l.box[2], p[0]), Math.max(l.box[3], p[1])];
     lines.set(letter(o), l);
   }
-  for (const { objs, mm, box } of lines.values()) if (mm >= LOST_FILL * Math.hypot(box[2] - box[0], box[3] - box[1])) lost.push(...objs);
-  return lost.map((o) => o.name ?? o.id);
+  for (const { first, mm, box } of lines.values()) if (mm >= LOST_FILL * Math.hypot(box[2] - box[0], box[3] - box[1])) lost.push(first);
+  return [...new Map(lost.map((o) => [letter(o), o])).values()];
 }
 
 // --- pieces --------------------------------------------------------------------------------------------

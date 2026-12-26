@@ -80,11 +80,17 @@ same(docOf(five().map((o, i) => ({ ...o, group: i < 3 ? "in" : "out" })), { grou
   const thread = (d: StitchDocument) => d.objects.filter((o) => o.stitch.type === "running").reduce((m, o) => m + o.paths.reduce((t, q) => t + q.nodes.reduce((u, n, i) => (i ? u + Math.hypot(n.p[0] - q.nodes[i - 1].p[0], n.p[1] - q.nodes[i - 1].p[1]) : u), 0), 0), 0);
   const r = stradaAAnswer(eng, { doc }), kept = r.report.verdict.keep === "before" ? doc : r.doc;
   check(thread(kept) >= thread(doc) - 3, `ld.8 a letter's filling is never taken away: ${thread(doc).toFixed(0)} mm drawn, ${thread(kept).toFixed(0)} after (${r.report.verdict.keep})`);
-  check(lostLines(letter, letter.slice(1)).join() === "fill" && !lostLines(letter, letter).length && !lostLines(letter, [{ ...letter[0], id: "fill-v1" }, ...letter.slice(1)]).length, `ld.8 the net tells a filling that went from one that is there`);
+  check(lostLines(letter, letter.slice(1)).map((o) => o.id).join() === "fill" && !lostLines(letter, letter).length && !lostLines(letter, [{ ...letter[0], id: "fill-v1" }, ...letter.slice(1)]).length, `ld.8 the net tells a filling that went from one that is there`);
   const rows = Array.from({ length: 12 }, (_, i) => lettered(run(`row${i}`, [[0, 1 + i * 1.5], [20, 1 + i * 1.5]])));
-  check(lostLines([...rows, ...letter.slice(1)], letter.slice(1)).length === 12, "ld.8 a filling drawn as a line for every row is a filling");
+  check(lostLines([...rows, ...letter.slice(1)], letter.slice(1)).length === 1, "ld.8 a filling drawn as a line for every row is a filling, told once for its letter");
   check(!lostLines([lettered(run("across", [[0, 2], [20, 10], [0, 17]])), ...letter.slice(1)], letter.slice(1)).length, "ld.8 a travel run in sight, from one column to another, may go");
+  // next to other pieces: the lettering stays as it is, the others are sewn better all the same
+  const mixed = docOf([...letter, col("p", 0, 40), col("r", 40, 40), col("q", 20, 40)]), m = stradaAAnswer(eng, { doc: mixed }), md = m.report.verdict.keep === "before" ? mixed : m.doc;
+  const trims = (d: StitchDocument) => netSide(measurePlan(d.objects, planWith(eng, d), {})).trims;
+  check(thread(md) >= thread(doc) - 3 && trims(md) < trims(mixed), `ld.8 a lettering with a filling and other pieces: ${thread(md).toFixed(0)} mm of filling, trims ${trims(mixed)} -> ${trims(md)} (${m.report.verdict.keep} ${m.report.verdict.reds.join("; ")})`);
   const travel = lettered(run("travel", [[0, 2], [0, 15]]));
+  const shut = docOf([...[travel, ...letter.slice(1)].map((o) => ({ ...o, locked: true })), col("p", 0, 40), col("r", 40, 40), col("q", 20, 40)]);
+  check(stradaAAnswer(eng, { doc: shut }).doc.objects.some((o) => o.id === "travel"), "ld.9 a locked lettering keeps its font's travel runs");
   check(!lostLines([travel, ...letter], letter).length, "ld.8 a font's travel run may go");
 }
 done("lineeDisegnate");
