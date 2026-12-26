@@ -14,7 +14,7 @@
 // le impostazioni predefinite, tema chiaro, la lingua dal browser (it-IT, en-US).
 // Quando l'interfaccia cambia si rifanno tutte con lo stesso comando.
 
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
@@ -615,6 +615,33 @@ const SHOTS = {
     clip: (p) => fontPanelClip(p),
   },
   // 7.3 Condividere (B24): la tappa 5 con i tre riquadri «Il tuo lavoro» e i due «Da condividere»
+  // 7.3, «Installare un font .nsd» (B27): la finestra «Font da installare» con un font esportato vero.
+  // Il file non è nel repository (quasi 800 KB): il percorso di «NOVA Base.nsd» si dà con FONT_NSD.
+  // Senza il file la voce si ferma e lo dice.
+  "07-03-installa": {
+    async do(p) {
+      const path = process.env.FONT_NSD || "";
+      if (!path || !existsSync(path)) throw new Error(`manca il font .nsd per la schermata: indica il file con FONT_NSD=… (${path || "non dato"})`);
+      const b64 = readFileSync(path).toString("base64");
+      await p.evaluate(async (b64) => {
+        const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+        const { readFontFile } = await import("/src/nova/font-creator/nsdFont.ts");
+        const { NsdInstallWindow } = await import("/src/nova/font-creator/NsdInstall.tsx");
+        // React come lo carica il programma (lo stesso modulo, con la sua versione)
+        const dep = (re) => performance.getEntriesByType("resource").map((e) => e.name).find((n) => re.test(n));
+        const R = await import(dep(/\/\.vite\/deps\/react\.js/));
+        const D = await import(dep(/\/\.vite\/deps\/react-dom_client\.js/));
+        const createElement = R.createElement ?? R.default.createElement;
+        const createRoot = D.createRoot ?? D.default.createRoot;
+        const host = document.createElement("div");
+        document.body.appendChild(host);
+        // un font che sul computer non c'è ancora: la finestra come la vede chi lo apre la prima volta
+        createRoot(host).render(createElement(NsdInstallWindow, { file: readFontFile(bytes), b: { kind: "new", other: "" }, onDone: () => {} }));
+      }, b64);
+      await wait(p, 800);
+    },
+    clip: (p) => clipOf(p, [".dialog"], 0),
+  },
   "07-03-condividi": {
     async do(p) {
       await openFontCreator(p);

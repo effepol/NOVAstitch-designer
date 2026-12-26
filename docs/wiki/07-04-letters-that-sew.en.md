@@ -26,7 +26,7 @@ Inside a letter the travel thread must never show. It shows only between separat
 
 For a letter with branches («E», «F», «k», «T») use a **Split and direct** group ([5.3](05-03-split-direct.en.md)). The group is already sewn as dead ends: each branch is reached underneath, along its centre, and covered on the way back ([5.3](05-03-split-direct.en.md#the-sewing-order)). The way from the start to the end of the letter is sewn last, and covers the travel.
 
-If you set the **Start of the letter** and the **End of the letter** yourself, put them on a column, not on a passage between two pieces.
+If you set the **Start of the letter** and the **End of the letter** yourself, put them on a column, not on a passage between two pieces. **Check the font** tells you ([7.3](07-03-font-creator.en.md#the-checks)).
 
 ## Where to split a column
 

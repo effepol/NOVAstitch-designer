@@ -210,6 +210,7 @@ Il **Foglio di prova** mette in fila tutte le lettere già fatte, da cucire su u
 | Sottopunto diverso dalle altre lettere | Il testo cucito non è uniforme; **Applica a tutte** lo uguaglia |
 | Un oggetto con la schiuma | Il font non si potrà usare in Ink/Stitch |
 | La fermatura finale sulla punta di una colonna | Sulla punta la fermatura non tiene: finisci la lettera in un punto più largo |
+| L'inizio o la fine messi a mano su un passaggio tra due pezzi | Il programma non può tenere quel punto. L'avviso dice: «l'inizio messo a mano è su un passaggio tra due pezzi, non su una colonna: non si può tenere. Mettilo su una colonna, o lascia scegliere al programma.» Lo stesso per la fine |
 | Una lettera uguale a un'altra | Forse è finita nella casella sbagliata |
 | Caselle vuote | Mancano delle lettere obbligatorie (i segni no) |
 
@@ -262,6 +263,8 @@ Dopo l'esportazione compare il riquadro **Font esportato**:
 Sotto, il riquadro dice: «Il file è completo: queste lettere si cuciono nel modo normale.»
 
 #### Installare un font .nsd
+
+![La finestra Font da installare con un font nuovo: nome, lettere, autore e licenza, Installa e Annulla](images/07-03-installa.it.png)
 
 Per installare un font `.nsd` aprilo con **File ▸ Apri…**, con un doppio clic sul file, o trascinalo sulla finestra. Si apre la finestra **Font da installare**: il nome, quante lettere ha, l'altezza delle maiuscole, l'autore e la licenza. Niente si installa senza un clic.
 

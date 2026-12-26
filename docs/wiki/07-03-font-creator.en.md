@@ -210,6 +210,7 @@ The **Test sheet** lines up all the letters done so far, to sew on a test fabric
 | Underlay different from the other letters | The sewn text is not even; **Apply to all** makes it the same |
 | An object with foam | The font cannot be used in Ink/Stitch |
 | The closing lock on the tip of a column | On the tip the lock does not hold: end the letter in a wider place |
+| A start or an end set by hand on a run between two pieces | The program cannot keep that point. The warning says: «the start set by hand is on a run between two pieces, not on a column: it can't be kept. Put it on a column, or let the program choose.» The same for the end |
 | A letter equal to another | Perhaps it ended up in the wrong cell |
 | Empty cells | Some required letters are missing (the signs are not) |
 
@@ -262,6 +263,8 @@ After the export the **Font exported** box appears:
 Below, the box says: «The file is complete: these letters sew the normal way.»
 
 #### Installing a .nsd font
+
+![The Font to install window with a new font: name, letters, author and licence, Install and Cancel](images/07-03-installa.en.png)
 
 To install a `.nsd` font, open it with **File ▸ Open…**, double-click the file, or drop it on the window. The **Font to install** window opens: the name, how many letters it has, the height of the capitals, the author and the licence. Nothing is installed without a click.
 
