@@ -9,7 +9,6 @@ Per cambiarne una basta scrivere la scelta nella colonna «Decisione»: la PR su
 | badge (Mountain badge, Badge ring) | toppa (Toppa con montagne, Bordo della toppa) | stemma, distintivo, scudetto | filum.esempio.nome, filum.esempio.oggetto.bordo | toppa |
 | Slate Blue (colore del filo) | Blu ardesia | Grigio ardesia | filum.esempio.filo.slate | Blu ardesia |
 | satin, satin column | satin, colonna satin | punto raso, colonna a raso | filum.menu.satin_column, filum.finestre.converti.* | satin, colonna satin |
-| running stitch | punto filza | punto dritto, punto passato | filum.menu.auto_route_running_stitch, filum.finestre.converti.* | punto dritto |
 | fill | riempimento | campitura | filum.menu.select_a_fill_and_a, filum.finestre.converti.* | riempimento |
 | underlay | sottopunto | imbottitura, base | filum.menu.underlay | sottopunto |
 | jump, jump stitches | salto, punti di salto | punto di trasferimento | filum.menu.jump_stitches, filum.menu.jumps_to_running_stitch | salto, saltapunti |
