@@ -66,6 +66,10 @@ export interface PlacedLetter {
   font?: { start?: Vec2; end?: Vec2 };
   /** The objects' ids in the font, one for one with `objs`. */
   ids?: (string | undefined)[];
+  // NOVAstitch (module q, data, Architect, B99)
+  /** The font's link from letter to letter, and whether it goes to the letter that follows (LetterPlace). */
+  link?: LetterLink;
+  follows?: boolean;
 }
 
 const sub = (a: Vec2, b: Vec2): Vec2 => [a[0] - b[0], a[1] - b[1]];
@@ -425,6 +429,18 @@ export function linked(objs: DesignObject[], link: LetterLink | undefined): Desi
   return [...objs.slice(0, k), last, ...objs.slice(k + 1)];
 }
 
+// NOVAstitch (module q, data, Architect, B99)
+/** The font's own link after a letter: inside a word, where the letter does not say it itself. */
+export function fontLinked(objs: DesignObject[], { link, follows }: Pick<PlacedLetter, "link" | "follows">): DesignObject[] {
+  const last = objs.filter((o) => o.visible !== false).at(-1);
+  return link && follows && last && !last.trimAfter && !last.link ? linked(objs, link) : objs;
+}
+
+/** A letter of a joined script (font.link «join») is drawn to be sewn as it is, from where the one before ends to where the
+ *  next begins: any other way leaves its line. Null: sewn by the lettering's rules, or by the person's start or end. */
+const asDrawn = (letters: PlacedLetter[], i: number, nova: LetteringNova): DesignObject[] | null =>
+  letters[i].link === "join" && (nova.ends ?? "font") === "font" && !manualOf(nova, letters, i) ? letters[i].objs.map((o) => ({ ...o })) : null;
+
 /** The whole lettering sewn letter by letter, by its choices: each letter's objects in their order. */
 export function sewLettering(letters: PlacedLetter[], nova: LetteringNova = {}, recipes?: readonly (DesignObject[] | null)[]): DesignObject[][] {
   const lastSewn = letters.map((l) => sewnOf(l.objs).length > 0).lastIndexOf(true);
@@ -488,7 +504,7 @@ export function letteringPass(spec: TextSpec, objs: DesignObject[], before?: Des
   if (places)
     for (const l of letters) {
       const at = places.get(l.letter);
-      Object.assign(l, fontEnds(l, at), at?.glyph.fromFile ? { ids: l.objs.map((o) => at.ids.get(o.id)) } : {});
+      Object.assign(l, fontEnds(l, at), at?.glyph.fromFile ? { ids: l.objs.map((o) => at.ids.get(o.id)) } : {}, at?.link ? { link: at.link, follows: at.follows } : {});
     }
   keepBase(spec.group, letters);
   const given = (spec.nova ?? {}) as LetteringNova;
@@ -502,6 +518,10 @@ export function letteringPass(spec: TextSpec, objs: DesignObject[], before?: Des
     }
   }
   const next: TextSpec = nova === given ? spec : { ...spec, nova: nova as TextNova };
+  const ways = recipes;
+  if (letters.some((l) => l.link)) recipes = letters.map((_, i) => ways?.[i] ?? asDrawn(letters, i, nova));
+  const byFont = !nova.link && !ownedElsewhere(spec, doc);
+
   // r orders this lettering: the letters as laid out, the choices by hand carried in the spec for r
   const sewn = ownedElsewhere(spec, doc) ? letters.map((l) => l.objs.map((o) => ({ ...o }))) : sewLettering(letters, nova, recipes);
   const out = sewn.flatMap((group, i) => {
@@ -509,7 +529,7 @@ export function letteringPass(spec: TextSpec, objs: DesignObject[], before?: Des
     // the links added inside a letter belong to it (its spec, its number and glyph); every object gets
     // the one nova of the spec (letters from the cache carry an earlier, equal copy): module 0's
     // settleTexts compares it by identity, and a lettering whose members differ becomes plain shapes
-    return group.map((o) => {
+    return (byFont ? fontLinked(group, letters[i]) : group).map((o) => {
       const own = { ...(o.text ?? text) };
       if (next.nova) own.nova = next.nova;
       else delete own.nova;

@@ -1,0 +1,122 @@
+// NOVAstitch (module q, data, Architect, B99, rev 2618): joined scripts.
+//   q.171 after a letter that ends high, the letter drawn for it («r.alto»); every other place as before
+//   q.172 a font that says nothing of it: the same letters as before, whatever its names
+//   q.173 font.link: inside a word, between letters; the letters as the font has them; the person's choices win
+//   q.174 the lettering of the whole program: no thread in sight, no trim inside the word
+//   q.175 the font's folder keeps what it says, and the exported file carries it
+
+import { check, done } from "../core/testkit";
+import { DEFAULT_TEXT, type TextSpec } from "../../lib/text";
+import { layoutText, type LetterPlace } from "../../lib/textLayout";
+import { HIGH_KEY, highLetters, type EmbroideryFont } from "../../lib/fonts";
+import { fontSampleText } from "../../lib/letteringTools";
+import { emptyDoc } from "../../store";
+import type { DesignObject, StitchDocument, Vec2 } from "../../types";
+import { machineOf, overMaxOf } from "../optimizer/doc";
+import { measurePlan } from "../optimizer/planMeasure";
+import { memStore, planOf, satin, wasmEngine } from "./fontkit";
+import { openFont, saveFont } from "./folder";
+import { letteringPass, type LetteringNova } from "./lettering";
+import { emptyGlyph, newFont, type FontProject } from "./model";
+import { fontFile, letteringFont, readFontFile } from "./nsdFont";
+
+const same = (msg: string, a: unknown, b: unknown) => check(JSON.stringify(a) === JSON.stringify(b), `${msg}${JSON.stringify(a) === JSON.stringify(b) ? "" : `: ${JSON.stringify(a)} not ${JSON.stringify(b)}`}`);
+const enc = new TextEncoder();
+
+// a made-up joined script: every letter goes from its left, low (or high, «.alto»), to its right, low or (o, v) high
+const W = 8;
+const high = ["o", "v", "ò"];
+const column = (id: string, a: Vec2, b: Vec2) => {
+  const { id: _i, ...o } = satin(id, a[0], a[1], b[0], b[1], 1.4);
+  void _i;
+  return { ...o, id, thread: "filo", start: a, end: b };
+};
+const piecesOf = (name: string) => {
+  const [base, alto] = name.split(".");
+  const [from, to]: [Vec2, Vec2] = [[0, alto ? -6 : -2], [W, high.includes(base) ? -6 : -2]];
+  if (!/\p{L}/u.test(base)) return [{ ...column("a", [2, 0], [2, -9]), trimAfter: true }];
+  // up, down on itself and out: sewn in any other order the letter leaves a line
+  return [column("a", from, [4, -9]), column("b", [4, -9], [4, -1]), column("c", [4, -1], to)];
+};
+const NAMES = [..."aelnorvòàLR1.-'", "a.alto", "e.alto", "n.alto", "o.alto", "r.alto", "v.alto", "ò.alto", "à.alto"];
+const ext = { highExit: high, highSuffix: ".alto" };
+const fontOf = (names: string[], more: object = {}, of = piecesOf) =>
+  letteringFont(readFontFile(enc.encode(JSON.stringify({
+    version: 1, content: "font", name: "x", threads: [], objects: [],
+    font: { id: "org.example.joined", rev: 1, name: "Joined", capHeight: 12, minScale: 0.5, maxScale: 2, space: 5, direction: "ltr", threads: [{ id: "filo", name: "", color: "#000000" }], ...more, glyphs: names.map((name) => ({ name, advance: W, objects: of(name) })) },
+    nova: { schemaVersion: 1, app: { name: "x", version: "1" } },
+  }))), "nsd:joined");
+const specOf = (content: string, more: object = {}) => ({ ...DEFAULT_TEXT, group: "g", content, font: "nsd:joined", size: 12, anchor: [60, 60] as Vec2, thread: "filo", borderThread: "filo", ...more }) as unknown as TextSpec;
+const lay = async (f: EmbroideryFont, content: string, more: object = {}, passes = true) => {
+  const places = new Map<number, LetterPlace>();
+  const spec = specOf(content, more);
+  const objs = await layoutText(spec, f, places);
+  return passes ? letteringPass(spec, objs, undefined, undefined, places).objs : objs;
+};
+const namesIn = (objs: DesignObject[]) => [...new Map(objs.map((o) => [o.text!.letter!, o.text!.glyph!])).entries()].sort((a, b) => a[0] - b[0]).map(([, n]) => n).join(" ");
+const shape = (objs: DesignObject[]) => objs.map(({ id: _i, name: _n, text, ...o }) => (void _i, void _n, [text!.letter, text!.glyph, o]));
+const sewn = (objects: DesignObject[]) => {
+  const d = { ...emptyDoc(), threads: [{ id: "filo", name: "", color: "#000000" }], objects } as unknown as StitchDocument;
+  const m = measurePlan(objects, planOf(d), { overMax: overMaxOf(d), sewThrough: machineOf(d).sewThrough });
+  return { trims: m.trims, sight: Math.round(m.sight * 100) / 100 };
+};
+
+void (async () => {
+  const f = fontOf(NAMES, { link: "join", ext: { [HIGH_KEY]: ext } });
+
+  // --- q.171
+  for (const [word, want] of [
+    ["Lorena", "L o r.alto e n a"], ["ovo", "o v.alto o.alto"], ["vovo", "v o.alto v.alto o.alto"], ["nvrò", "n v r.alto ò"], ["òà", "ò à.alto"],
+    ["o1", "o 1"], ["o'a", "o ' a"], ["o-o", "o - o"], ["no a", "n o a"], ["noL", "n o L"], ["o?r", "o r"], ["o\nr", "o r"],
+  ]) same(`q.171 «${word.replace("\n", "/")}»`, namesIn(await lay(f, word)), want);
+  same("q.171 the end of a name is not something to write", namesIn(await lay(f, "r.alo")), "r . a l o");
+  same("q.171 back and forth: chosen as it is read, on both lines", namesIn((await lay(f, "or\nor", { backAndForth: true }))), "o r.alto o r.alto");
+  const more = fontOf([...NAMES, "re", "n.fina", "n.isol", "n.medi", "n.init"], { ext: { [HIGH_KEY]: ext } });
+  same("q.171 a ligature that has no high letter stays one", namesIn(await lay(more, "ore")), "o re");
+  same("q.171 …with one, it is that", namesIn(await lay(fontOf([...NAMES, "re", "re.alto"], { ext: { [HIGH_KEY]: ext } }), "ore")), "o re.alto");
+  same("q.171 a letter shaped by its place stays so", namesIn(await lay(more, "on")), "o n.fina");
+  same("q.171 a font in capitals: the letters as they are sewn", namesIn(await lay(fontOf(["O", "R", "R.alto"], { letterCase: "upper", ext: { [HIGH_KEY]: { highExit: ["O"], highSuffix: ".alto" } } }), "or")), "O R.alto");
+  check(!(await fontSampleText(f, 12, 200)).includes("alto"), "q.171 the font's sample does not write the names");
+
+  // --- q.172
+  const plain = fontOf(NAMES, {});
+  same("q.172 nothing said: the plain letters", namesIn(await lay(plain, "Lorena")), "L o r e n a");
+  for (const bad of [undefined, null, 3, {}, { highExit: "o", highSuffix: ".alto" }, { highExit: [], highSuffix: ".alto" }, { highExit: ["o"], highSuffix: "" }, { highExit: ["o"], highSuffix: "alto" }, { highExit: [4], highSuffix: ".alto" }])
+    check(highLetters(bad) === undefined, `q.172 not usable: ${JSON.stringify(bad)}`);
+  same("q.172 the program's own fonts say nothing", [plain.high, plain.link], [undefined, undefined]);
+
+  // --- q.173
+  const lastOf = (objs: DesignObject[]) => [...new Map(objs.map((o) => [o.text!.letter!, o])).values()].map((o) => (o.trimAfter ? "trim" : (o.link ?? "-")));
+  same("q.173 joined inside the word, not at its end, nor to a digit or a sign", [lastOf(await lay(f, "ae ne")), lastOf(await lay(f, "a1a")), lastOf(await lay(f, "a-a"))], [["join", "-", "join", "-"], ["-", "trim", "-"], ["-", "trim", "-"]]);
+  same("q.173 the lettering's own choice wins", lastOf(await lay(f, "aen", { nova: { link: "trim" } as LetteringNova })), ["trim", "trim", "-"]);
+  same("q.173 a trim asked after every letter wins", lastOf(await lay(f, "ae", { trims: "letter" })).slice(0, 1), ["trim"]);
+  same("q.173 no link in the font: nothing added", lastOf(await lay(plain, "aen")), ["-", "-", "-"]);
+  const strip = (objs: DesignObject[]) => shape(objs.map(({ link: _l, ...o }) => (void _l, o as DesignObject)));
+  for (const size of [12, 24]) same(`q.173 the letters as the font has them, at ${size} mm`, strip(await lay(f, "Lorena", { size })), strip(await lay(f, "Lorena", { size }, false)));
+  const moved = await lay(f, "ae", { nova: { manual: { "2": { char: "e", start: { piece: 1, t: 0.5 } } } } });
+  check(JSON.stringify(strip(moved)) !== JSON.stringify(strip(await lay(f, "ae"))), "q.173 a start moved by the person is kept to");
+  const trimFont = fontOf(NAMES, { link: "trim" });
+  same("q.173 a font that trims between letters", lastOf(await lay(trimFont, "a1e a")), ["trim", "trim", "-", "-"]);
+
+  // --- q.174
+  for (const word of ["Lorena", "ovo", "nono", "vera"]) for (const size of [12, 24]) same(`q.174 «${word}» at ${size} mm: the last trim only, nothing in sight`, sewn(await lay(f, word, { size })), { trims: 1, sight: 0 });
+  check(sewn(await lay(fontOf(NAMES.filter((n) => !n.includes("alto")), { link: "join", ext: { [HIGH_KEY]: ext } }), "Lorena")).sight > 1, "q.174 without the high letters there is thread in sight: the test sees it");
+
+  // --- q.175
+  const p = newFont();
+  const threads = [{ ...p.threads[0], id: "filo" }];
+  const glyphs = Object.fromEntries(["o", "r", "r.alto"].map((n) => [n, { ...emptyGlyph(), status: "done" as const, objects: piecesOf(n) as unknown as DesignObject[] }]));
+  const project = { ...p, threads, glyphs, info: { ...p.info, name: "Unito", font_license: "OFL", [HIGH_KEY]: ext, other_field: 7 } } as FontProject;
+  const store = memStore();
+  await saveFont(project, store, wasmEngine);
+  const opened = (await openFont(store, "FONT/Unito", wasmEngine)).font;
+  same("q.175 opened again: it is there, with its letters", [opened.info[HIGH_KEY], Object.keys(opened.glyphs).filter((n) => opened.glyphs[n].objects.length).sort()], [ext, ["o", "r", "r.alto"]]);
+  await saveFont(opened, store, wasmEngine);
+  same("q.175 …and in the font.json saved again", JSON.parse(new TextDecoder().decode(store.files.get("FONT/Unito/font.json")))[HIGH_KEY], ext);
+  const file = await fontFile(opened, "a.b", 1, {});
+  const doc = JSON.parse(new TextDecoder().decode(file.bytes));
+  same("q.175 exported in its own place, the rest where it was", [doc.font.ext[HIGH_KEY], doc.font.ext["org.inkstitch"]?.other_field, HIGH_KEY in (doc.font.ext["org.inkstitch"] ?? {})], [ext, 7, false]);
+  same("q.175 …and the lettering uses it", namesIn(await lay(letteringFont(readFontFile(file.bytes), "nsd:joined"), "or")), "o r.alto");
+
+  done("joined scripts (B99)");
+})();
