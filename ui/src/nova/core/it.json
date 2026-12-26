@@ -216,5 +216,16 @@
   "core.work.notReady": "La scritta «{text}» non è pronta, e quello che hai chiesto non è stato fatto. Riprova fra poco; se succede ancora, cambia font o annulla l'ultima modifica della scritta.",
   "core.work.refused": "La scritta che si sta modificando non è pronta: riprova fra poco.",
   "core.work.closeWriting": "La scritta che stai modificando non è pronta. Chiudere comunque? L'ultima modifica può andare persa.",
-  "core.work.closeAnyway": "Chiudere comunque? Nel file resta quello che c'è adesso."
+  "core.work.closeAnyway": "Chiudere comunque? Nel file resta quello che c'è adesso.",
+  "core.lettergap.title": "Distanza fra le lettere",
+  "core.lettergap.title_tip": "Del font, o uguale fra tutte le lettere di una parola: il tratto più corto da filo a filo. Parte dalla media del font. La spaziatura delle lettere si somma. Spazi e segni restano come sono.",
+  "core.lettergap.font": "Del font",
+  "core.lettergap.equal": "Uguale",
+  "core.lettergap.straight": "Solo per una scritta su una riga dritta, senza arco né tracciato.",
+  "core.trimover.title": "Rasafilo oltre",
+  "core.trimover.title_tip": "Dentro questa scritta, un passaggio sul vuoto più lungo di così si taglia; fino a qui si cuce. I passaggi coperti si cuciono comunque. «Ottimizza disegno» usa le regole del disegno, non questo valore.",
+  "core.trimover.auto": "Automatico",
+  "core.trimover.auto_tip": "Come il disegno: «Cucitura dritta fino a», nelle impostazioni Macchina.",
+  "core.trimover.own": "Scelto",
+  "core.trimover.rests": "Ora non vale: Ottimizza ha usato le regole del disegno. Torna a valere se modifichi la scritta: poi conviene ottimizzare di nuovo."
 }
