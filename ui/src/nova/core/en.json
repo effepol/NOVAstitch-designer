@@ -216,5 +216,10 @@
   "core.work.notReady": "The lettering “{text}” isn't ready, and what you asked for wasn't done. Try again in a moment; if it happens again, change the font or undo the last change of the lettering.",
   "core.work.refused": "The lettering being edited isn't ready: try again in a moment.",
   "core.work.closeWriting": "The lettering you are editing isn't ready. Close anyway? The last change may be lost.",
-  "core.work.closeAnyway": "Close anyway? The file keeps what is there now."
+  "core.work.closeAnyway": "Close anyway? The file keeps what is there now.",
+  "core.lettergap.title": "Distance between letters",
+  "core.lettergap.title_tip": "By the font, or the same between every two letters of a word: the shortest way from thread to thread. It starts from the average of the font. The letter spacing is added to it. Spaces and signs stay as they are.",
+  "core.lettergap.font": "By the font",
+  "core.lettergap.equal": "Equal",
+  "core.lettergap.straight": "Only for a lettering on a straight line, without an arc or a path."
 }

@@ -17,6 +17,7 @@
 // by colour sort index. Along a path every letter is placed whole and turned
 // (TextAlongPath).
 
+import { evenLetters, gapsOf, letterGapOf, meanGap, outlineOf, outlineOfPaths, signName, type GapLetter, type Outline } from "../nova/core/letterGap"; // NOVAstitch
 import { defaultFill, defaultRunning, defaultSatin, fillMethodDefaults, flatten, transformFlow, uid, type Mat as Affine } from "./geometry";
 import { autoSatin } from "./autoSatin";
 import { t } from "../nova/i18n/filum";
@@ -421,8 +422,18 @@ function wordGlyphs(font: EmbroideryFont, names: Set<string>, text: string): (st
 export const textVariant = (spec: Pick<TextSpec, "variant">, font: EmbroideryFont) =>
   spec.variant && font.variants.includes(spec.variant) ? spec.variant : font.variant;
 
+/** NOVAstitch: what a glyph sews, at its place in the font and at this scale; kept, as a lettering is laid out at every key. */
+const glyphOutlines = new WeakMap<EmbroideryGlyph, { scale: number; outline: Outline[] }>();
+function glyphOutline(g: EmbroideryGlyph, scale: number): Outline[] {
+  const known = glyphOutlines.get(g);
+  if (known?.scale === scale) return known.outline;
+  const outline = g.objects.flatMap((o) => outlineOf(mapGeometry(o, ([x, y]) => [x * scale, y * scale], null)));
+  glyphOutlines.set(g, { scale, outline });
+  return outline;
+}
+
 /** Straight layout of embroidery-font glyph objects, mm, first baseline at y = 0. */
-async function layoutEmbroidery(spec: TextSpec, font: EmbroideryFont): Promise<{ lines: Line<Piece>[]; fontFill?: FillParams["method"] }> {
+async function layoutEmbroidery(spec: TextSpec, font: EmbroideryFont, gaps?: number[]): Promise<{ lines: Line<Piece>[]; fontFill?: FillParams["method"] }> {
   const scale = spec.size / font.size;
   const rtl = font.direction === "rtl";
   const rows = spec.content.split("\n").map((l) => l.trim());
@@ -446,6 +457,9 @@ async function layoutEmbroidery(spec: TextSpec, font: EmbroideryFont): Promise<{
     let inkL = Infinity;
     let inkR = -Infinity;
     const line: Piece[] = [];
+    // NOVAstitch: the letters as they stand, for the distance between them (nova/core/letterGap.ts)
+    const gapLetters: GapLetter[] = [];
+    const rights: number[] = [];
     // right-to-left fonts: glyphs are placed left to right in visual order
     const words = (rtl ? cps(rows[li]).reverse().join("") : rows[li]).split(" ");
     for (let wi = 0; wi < words.length; wi++) {
@@ -467,6 +481,10 @@ async function layoutEmbroidery(spec: TextSpec, font: EmbroideryFont): Promise<{
         }
         const dx = x;
         letterNo++;
+        if (letterGapOf(spec) !== undefined || gaps) {
+          gapLetters.push({ letter: letterNo, follows: last !== null, sign: signName(name), outline: glyphOutline(g, scale), at: [dx * scale, y * scale] });
+          rights.push(g.objects.length ? dx + g.width : -Infinity);
+        }
         if (g.objects.length) {
           inkL = Math.min(inkL, dx);
           inkR = Math.max(inkR, dx + g.width);
@@ -489,6 +507,18 @@ async function layoutEmbroidery(spec: TextSpec, font: EmbroideryFont): Promise<{
         x += (font.adv[name] ?? font.advDefault ?? g.width + g.minX) - g.minX;
         last = name;
       }
+    }
+    if (gaps) gaps.push(...gapsOf(gapLetters, ls * scale));
+    const asked = letterGapOf(spec);
+    if (asked !== undefined && gapLetters.length) {
+      const moves = evenLetters(gapLetters, asked, ls * scale);
+      for (const it of line) {
+        const dx = moves.get(it.unit!.letter) ?? 0;
+        it.obj = mapGeometry(it.obj, ([px, py]) => [px + dx, py], null);
+        if (it.from) it.from = { ...it.from, map: compose(it.from.map, ([px, py]) => [px + dx, py]) };
+      }
+      inkR = Math.max(...gapLetters.map((l, i) => rights[i] + (moves.get(l.letter) ?? 0) / scale));
+      x += ([...moves.values()].at(-1) ?? 0) / scale;
     }
     lines.push({ items: line, width: x * scale, ink: inkR > inkL ? (inkR - inkL) * scale : 0, y: y * scale });
   }
@@ -754,7 +784,7 @@ export function placeGlyphs(f: opentype.Font, line: string, size: number, opts: 
 }
 
 /** Straight layout of outline-font glyph contours (per glyph), mm, first baseline at y = 0. */
-function layoutOutline(spec: TextSpec, font: OutlineFont): Line<{ paths: SubPath[]; unit: Unit }>[] {
+function layoutOutline(spec: TextSpec, font: OutlineFont, gaps?: number[]): Line<{ paths: SubPath[]; unit: Unit }>[] {
   const f = font.font;
   const os2 = f.tables.os2 as { sCapHeight?: number } | undefined;
   const cap = os2?.sCapHeight || f.unitsPerEm * 0.7;
@@ -772,6 +802,10 @@ function layoutOutline(spec: TextSpec, font: OutlineFont): Line<{ paths: SubPath
     let words = 0;
     let inWord = false;
     let inkR = 0;
+    // NOVAstitch: as in layoutEmbroidery
+    const gapLetters: GapLetter[] = [];
+    const rights: number[] = [];
+    const asked = letterGapOf(spec);
     for (const { glyph: g, x } of placed.glyphs) {
       const space = g.unicode === 32 || (g.unicodes ?? []).includes(32);
       if (space) {
@@ -781,6 +815,7 @@ function layoutOutline(spec: TextSpec, font: OutlineFont): Line<{ paths: SubPath
       }
       // a character the font lacks (.notdef): not stitched — no box — but it keeps its place
       if (g.index === 0) continue;
+      const follows = inWord;
       if (!inWord) wordNo++;
       inWord = true;
       letterNo++;
@@ -790,9 +825,22 @@ function layoutOutline(spec: TextSpec, font: OutlineFont): Line<{ paths: SubPath
       const bb = path.getBoundingBox();
       inkR = Math.max(inkR, bb.x2 + words * ws);
       items.push({ paths: subs, unit: { letter: letterNo, word: wordNo, line: li } });
+      if (asked !== undefined || gaps) {
+        const c = g.unicode ?? g.unicodes?.[0];
+        gapLetters.push({ letter: letterNo, follows, sign: c !== undefined && signName(String.fromCodePoint(c)), outline: outlineOfPaths(subs), at: [0, 0] });
+        rights.push(bb.x2 + words * ws);
+      }
     }
-    const gaps = Math.max(0, line.trim().split(/ +/).length - 1);
-    out.push({ items, width: placed.width + gaps * ws, ink: inkR, y: li * lineH });
+    if (gaps) gaps.push(...gapsOf(gapLetters, spec.letterSpacing));
+    let wider = 0;
+    if (asked !== undefined && gapLetters.length) {
+      const moves = evenLetters(gapLetters, asked, spec.letterSpacing);
+      for (const it of items) it.paths = shiftX(it.paths, moves.get(it.unit.letter) ?? 0);
+      inkR = Math.max(...gapLetters.map((l, i) => rights[i] + (moves.get(l.letter) ?? 0)));
+      wider = [...moves.values()].at(-1) ?? 0;
+    }
+    const spaces = Math.max(0, line.trim().split(/ +/).length - 1);
+    out.push({ items, width: placed.width + spaces * ws + wider, ink: inkR, y: li * lineH });
   });
   return out;
 }
@@ -1046,6 +1094,15 @@ export function clampToFont(size: number, font: LoadedFont | null | undefined): 
 export function sizeForFont(size: number, from: LoadedFont | null | undefined, to: LoadedFont): number {
   const scaled = from?.kind === "embroidery" && from.size > 0 && to.kind === "embroidery" ? (size / from.size) * to.size : size;
   return clampToFont(scaled, to);
+}
+
+/** NOVAstitch: the distance the font gives between the letters of a lettering, on average (mm; nova/core/letterGap.ts). */
+export async function fontLetterGap(spec: TextSpec, font: LoadedFont): Promise<number | null> {
+  const plain: TextSpec = { ...spec, arc: 0, path: undefined, nova: undefined };
+  const gaps: number[] = [];
+  if (font.kind === "embroidery") await layoutEmbroidery(plain, font, gaps);
+  else layoutOutline(plain, font, gaps);
+  return meanGap(gaps);
 }
 
 /** Lay out a lettering with its (loaded) font. */
