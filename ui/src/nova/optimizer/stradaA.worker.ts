@@ -4,6 +4,7 @@
 import init from "../../wasm/pkg/filum_wasm.js";
 import { optimizerEngine } from "./optimizerEngine";
 import type { StitchDocument } from "../../types";
+import type { AuthorLetters } from "./lettereAutore";
 import type { StradaAParams } from "./stradaA";
 import { stradaAAnswer, type StradaAEngine } from "./stradaAEngine";
 import { setLanguage, type Language } from "../core/i18n";
@@ -14,14 +15,14 @@ const ready = init().then(() => {
   eng = optimizerEngine();
 });
 
-self.onmessage = async (e: MessageEvent<{ doc: StitchDocument; params: StradaAParams; lang?: Language }>) => {
+self.onmessage = async (e: MessageEvent<{ doc: StitchDocument; params: StradaAParams; authors?: AuthorLetters; lang?: Language }>) => {
   try {
     await ready;
     // the passages' names in the user's language (its own i18n starts in English)
     if (e.data.lang) setLanguage(e.data.lang);
     // rev 2209: the progress as messages of their own, { progress }, without «ok»; the answer stays as it was
     const params: StradaAParams = { ...e.data.params, onProgress: (progress) => self.postMessage({ progress }) };
-    self.postMessage(stradaAAnswer(eng!, { doc: e.data.doc, params }));
+    self.postMessage(stradaAAnswer(eng!, { doc: e.data.doc, params, authors: e.data.authors }));
   } catch (err) {
     self.postMessage({ ok: false, error: err instanceof Error ? err.message : String(err) });
   }
