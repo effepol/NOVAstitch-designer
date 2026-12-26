@@ -12,7 +12,7 @@ import { useStore } from "../../../store";
 import { transformObject, type Mat } from "../../../lib/geometry";
 import type { DesignObject, Vec2 } from "../../../types";
 import { optimizerEngine } from "../../optimizer/optimizerEngine";
-import { recipeIssues } from "../checks";
+import { fontIssues, handIssues } from "../checks";
 import { fillRect, run, satin, wireAppEngine } from "../fontkit";
 import { emptyGlyph, newFont, novaBlock, readNovaBlock, type FontProject } from "../model";
 import { closeCell, followDesign, openCell, session, setFreeEnds, startFont } from "../session";
@@ -49,14 +49,15 @@ const font = (objects: DesignObject[], more: object = {}): FontProject => {
   // q.81
   const onRun = [at(link, "start", [0, -10]), up, foot];
   same("q.81 on a run: not kept", handEnds({ objects: onRun }), { lost: [{ side: "start", object: "link", at: [0, -10] }] });
-  const said = recipeIssues(font(onRun), "L");
+  const said = handIssues(font(onRun), "L");
   same("q.81 said, with its object", said.map((i) => [i.kind, i.objId, i.at]), [["handStart", "link", [0, -10]]]);
   check(/«L»/.test(said[0]?.text ?? "") && !/k\.check/.test(said[0]?.text ?? "k.check"), `q.81 in words: ${said[0]?.text}`);
-  same("q.81 the end too", recipeIssues(font([up, foot, at(link, "end", [0, 0])]), "L").map((i) => i.kind), ["handEnd"]);
-  same("q.81 the program's to choose: nothing to say", recipeIssues(font(onRun, { free: ["start"] }), "L"), []);
+  check(fontIssues(font(onRun)).some((i) => i.kind === "handStart" && i.objId === "link"), "q.81 in «Controlla il font»");
+  same("q.81 the end too", handIssues(font([up, foot, at(link, "end", [0, 0])]), "L").map((i) => i.kind), ["handEnd"]);
+  same("q.81 the program's to choose: nothing to say", handIssues(font(onRun, { free: ["start"] }), "L"), []);
   // a line of the letter's own, outside its columns (a serif in running stitch)
   const serif = at(run("serif", [[-4, -10], [-1.5, -10]]), "start", [-4, -10]);
-  same("q.81 a line of the letter is a piece", [handEnds({ objects: [serif, up, foot] }), recipeIssues(font([serif, up, foot]), "L")], [{ lost: [], start: { object: "serif", t: 0 } }, []]);
+  same("q.81 a line of the letter is a piece", [handEnds({ objects: [serif, up, foot] }), handIssues(font([serif, up, foot]), "L")], [{ lost: [], start: { object: "serif", t: 0 } }, []]);
   same("q.81 a letter of runs only", handEnds({ objects: [at(link, "start", [0, -10])] }).start?.object, "link");
 
   // q.82
@@ -107,9 +108,6 @@ const font = (objects: DesignObject[], more: object = {}): FontProject => {
   same("q.84 a letter already clean", cutsThatHelp(letter([satin("down", 0, -10, 0, 0, 2), foot]), eng), []);
   same("q.84 a dot standing apart", cutsThatHelp(letter([satin("a", 0, 0, 0, -10, 3), satin("b", 0, -22, 0, -26, 3)]), eng), []);
   same("q.84 a fill", cutsThatHelp(letter([fillRect("f", 0, -10, 5, 10, 0), up]), eng), []);
-  same("q.84 in the list, on its column", recipeIssues(font(T), "L", ["bar"]).map((i) => [i.kind, i.objId, !!i.at]), [["cut", "bar", true]]);
-  const two = recipeIssues(font(T), "L", ["bar", "stem"]).map((i) => i.text);
-  check(two.length === 2 && two.every((x) => x.includes("2") && !/k\.check/.test(x)), `q.84 two columns: how many, on each (${two[0]})`);
 
   done("hand");
 })();

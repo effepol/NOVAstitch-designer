@@ -15,6 +15,7 @@ import { keepAbsent } from "../../lib/docCheck";
 import { addSplitMemory, splitWarnings, type SplitParams, type SplitPlan } from "./split";
 
 import { answerOf, splitContext, type SplitAnswer, type SplitJob, type SplitPatch } from "./splitJob";
+import type { GroupChange } from "./group";
 import "./texts";
 
 /** How a job reaches the plan: the worker in the app; at once, on the main thread, where there is none (Node). */
@@ -68,6 +69,8 @@ export function setSplitTransport(tr: SplitTransport): () => void {
 const running = new Map<string, { shape: DesignObject; before: StitchDocument; params: SplitParams; edit: boolean }>();
 /** Whether the shape is being split. */
 export const splitBusy = (id: string | null | undefined): boolean => !!id && running.has(id);
+/** B83: a group's change asked while it is being made again: started when the work is over (the last one asked). */
+const waitingChange = new Map<string, () => void>();
 /** The shapes being split, as they were at Enter, with their lines (the tool draws them frozen). */
 export const busySplits = (): { shape: DesignObject; params: SplitParams; edit: boolean }[] => [...running.values()];
 
@@ -187,13 +190,19 @@ export interface PlannedSplit {
  * Enter: the plan of `params` in the worker. `back` gives the tool its lines again when nothing is applied; `select`
  * selects what the split made. False: the shape is already being split (nothing started, a message).
  * B64: with `edit`, a made group's new lines (m.split.edit): `params.id` is its shape's, the plan its making again.
+ * B83: with `edit.change`, its start and end or its overlap (m.split.setEnds, m.split.setOverlap), its lines its own. A
+ * change asked while the group is being made again waits, the last one only, and starts when the work is over.
  */
-export function startSplit(params: SplitParams, mode: NovaMode, hooks: SplitHooks, edit?: { group: string }): boolean {
+export function startSplit(params: SplitParams, mode: NovaMode, hooks: SplitHooks, edit?: { group: string; change?: GroupChange }): boolean {
   const { back, select } = hooks;
   const toast = (key: string, vars?: Record<string, string>, kind: "info" | "error" = "error") => useStore.getState().toast(t(key, vars), kind);
-  /** The message's key: the group's own where it is a change of its lines. */
-  const say = (key: string) => (edit ? key.replace("m.split.", "m.split.edit.") : key);
+  /** The message's key: the group's own where it is a change of its lines (B83: or of its start, end, overlap). */
+  const say = (key: string) => (edit ? key.replace("m.split.", edit.change ? "m.split.change." : "m.split.edit.") : key);
   if (running.has(params.id)) {
+    if (edit?.change) {
+      waitingChange.set(params.id, () => void startSplit(params, mode, hooks, edit));
+      return true;
+    }
     toast(say("m.split.stillWorking"), undefined, "info");
     return false;
   }
@@ -209,6 +218,16 @@ export function startSplit(params: SplitParams, mode: NovaMode, hooks: SplitHook
   running.set(params.id, { shape, before, params, edit: !!edit });
   const end = beginWork(() => t(say("m.split.notInFile"), { name: objectName(shape, before.objects) }));
   const finish = (a: SplitAnswer | Error) => {
+    try {
+      done(a);
+    } finally {
+      // B83: the change asked meanwhile (the last one), on the group as it is now
+      const next = waitingChange.get(params.id);
+      waitingChange.delete(params.id);
+      next?.();
+    }
+  };
+  const done = (a: SplitAnswer | Error) => {
     running.delete(params.id);
     end();
     // B40: the parts the worker worked out, in this thread's memory first: the edit passes and the preview that follow
@@ -240,7 +259,8 @@ export function startSplit(params: SplitParams, mode: NovaMode, hooks: SplitHook
     const fresh = prev === before && !!a.info.record;
     madeNow = fresh ? a.info.record! : null;
     try {
-      if (edit) runCommand<PlannedEdit>("m.split.edit", { group: edit.group, cuts: params.cuts, rungs: params.directions, ...(params.laps ? { laps: params.laps } : {}), planned: { before, patch: a.patch } });
+      if (edit?.change) runCommand("overlap" in edit.change ? "m.split.setOverlap" : "m.split.setEnds", { group: edit.group, ...edit.change, planned: { before, patch: a.patch } });
+      else if (edit) runCommand<PlannedEdit>("m.split.edit", { group: edit.group, cuts: params.cuts, rungs: params.directions, ...(params.laps ? { laps: params.laps } : {}), planned: { before, patch: a.patch } });
       else runCommand<SplitParams & PlannedSplit>("m.split.apply", { ...params, planned: { before, patch: a.patch } });
     } finally {
       madeNow = null;

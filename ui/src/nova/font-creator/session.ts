@@ -34,7 +34,7 @@ import { fontIdentity } from "./workFile";
 import { recipesInWorker, type RecipeRunner } from "./recipe/client";
 import { keptFrom, type FontRecipes, type Kept } from "./recipe/fontRecipes";
 import { recipeInput } from "./recipe/input";
-import { copyFontFolder, FONT_DIR, fontFolders, fontZip, openFontFolder, openFont, pickFontFolder, saveFont, saveProblem, tauriFontStore, type FontStore, type PickedFolder } from "./folder";
+import { copyFontFolder, FONT_DIR, fontFolders, fontZip, licenseText, openFontFolder, openFont, pickFontFolder, saveFont, saveProblem, tauriFontStore, type FontStore, type PickedFolder } from "./folder";
 
 /** An exported font: how many letters have their way, and the ones to look at. */
 export interface Exported {
@@ -555,6 +555,17 @@ export async function exportZip(): Promise<void> {
   }
 }
 
+/** The LICENSE of the font just saved, as it is in its folder. */
+export async function savedLicence(store: FontStore, dir: string, font: FontProject): Promise<string> {
+  const bytes = await store.read(`${dir}/LICENSE`);
+  try {
+    if (bytes?.length) return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+  } catch {
+    // not a text that a file can carry: written again from the font
+  }
+  return licenseText(font);
+}
+
 /** «Esporta font .nsd» (module q, B71): the font as one file, with the recipes. Saved first: the file has the id and the
  *  revision of the font in FONT, so whoever has it knows a new version of it. */
 export async function exportNsd(): Promise<void> {
@@ -571,7 +582,7 @@ export async function exportNsd(): Promise<void> {
     if (!who) return message("error", t("k.export.saveFirst"));
     const recipes = await recipesOf(font);
     if (!recipes) return message("ok", t("k.export.stopped"));
-    const file = await fontFile(font, who.id, who.rev, { ...recipes.others, ...recipes.steps });
+    const file = await fontFile(font, who.id, who.rev, { ...recipes.others, ...recipes.steps }, await savedLicence(store, state.dir!, font));
     const path = await saveFile(file.name, file.bytes, [{ name: "NSD", extensions: ["nsd"] }]);
     if (path) {
       set({ exported: await outcome(font, recipes) });
