@@ -81,6 +81,9 @@ same(docOf(five().map((o, i) => ({ ...o, group: i < 3 ? "in" : "out" })), { grou
   const r = stradaAAnswer(eng, { doc }), kept = r.report.verdict.keep === "before" ? doc : r.doc;
   check(thread(kept) >= thread(doc) - 3, `ld.8 a letter's filling is never taken away: ${thread(doc).toFixed(0)} mm drawn, ${thread(kept).toFixed(0)} after (${r.report.verdict.keep})`);
   check(lostLines(letter, letter.slice(1)).join() === "fill" && !lostLines(letter, letter).length && !lostLines(letter, [{ ...letter[0], id: "fill-v1" }, ...letter.slice(1)]).length, `ld.8 the net tells a filling that went from one that is there`);
+  const rows = Array.from({ length: 12 }, (_, i) => lettered(run(`row${i}`, [[0, 1 + i * 1.5], [20, 1 + i * 1.5]])));
+  check(lostLines([...rows, ...letter.slice(1)], letter.slice(1)).length === 12, "ld.8 a filling drawn as a line for every row is a filling");
+  check(!lostLines([lettered(run("across", [[0, 2], [20, 10], [0, 17]])), ...letter.slice(1)], letter.slice(1)).length, "ld.8 a travel run in sight, from one column to another, may go");
   const travel = lettered(run("travel", [[0, 2], [0, 15]]));
   check(!lostLines([travel, ...letter], letter).length, "ld.8 a font's travel run may go");
 }

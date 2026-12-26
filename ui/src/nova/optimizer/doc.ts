@@ -206,28 +206,35 @@ export function drawnLines(doc: StitchDocument): ReadonlySet<string> {
   return out;
 }
 
-/** Lost embroidery beyond this (mm of thread out of the satins) turns the route down: shorter, it is a travel run's end. */
+/** A line out of the satins for more than this (mm) counts as lost: shorter, it is a travel run's end. */
 const LOST_LINE = 3;
+/** The lines gone from a letter are its filling when they are this many times as long as the space they span: a travel run
+ *  goes from one place to another (1 to 1.5 in the fonts with travel runs in sight), a filling goes to and fro (2.2 and up). */
+const LOST_FILL = 2;
 
 /**
- * The names of the letters' lines and fills embroidered in `before` and gone in `after` (their ids, and the route's copies
- * of them): most of their length out of the letter's satins, more than LOST_LINE mm. The route takes a font's travel runs
- * away (letterMap's `travel`), told by the nodes alone; a filling's lines have them under the border, and went with them.
- * It asks the thread, not that map: the net must not repeat the question the route got wrong.
+ * The names of the letters' filling lines and fills embroidered in `before` and gone in `after` (their ids, and the route's
+ * copies of them). The route takes a font's travel runs away (letterMap's `travel`), told by the nodes alone; a filling's
+ * lines have them under the border, and went with them. Here the thread is asked, not that map: the net must not repeat
+ * the question the route got wrong. Lines: most of their length out of the letter's satins, and together, letter by letter,
+ * LOST_FILL times the diagonal of the box they lie in (a filling can be one line to and fro or a line for every row).
  */
 export function lostLines(before: readonly DesignObject[], after: readonly DesignObject[]): string[] {
   const letter = (o: DesignObject) => `${o.text?.group}/${o.text?.letter}`, there = new Set(after.map((o) => o.id));
-  const gone = before.filter((o) => o.text?.letter !== undefined && o.visible !== false && o.stitch.type !== "satin" && !isPassage(o) && !isLetterLink(o) && !there.has(o.id));
-  if (!gone.length) return [];
-  const kept = after.map((o) => o.id);
-  return gone
-    .filter((o) => {
-      if (kept.some((id) => id.startsWith(`${o.id}-`))) return false;
-      if (o.stitch.type !== "running") return true;
-      const { all, inside } = insideOf(o, before.filter((x) => x.stitch.type === "satin" && letter(x) === letter(o)));
-      return all - inside > LOST_LINE && inside < all * TRAVEL_INSIDE;
-    })
-    .map((o) => o.name ?? o.id);
+  const gone = before.filter((o) => o.text?.letter !== undefined && o.visible !== false && o.stitch.type !== "satin" && !isPassage(o) && !isLetterLink(o) && !there.has(o.id) && !after.some((x) => x.id.startsWith(`${o.id}-`)));
+  const lost: DesignObject[] = [], lines = new Map<string, { objs: DesignObject[]; mm: number; box: [number, number, number, number] }>();
+  for (const o of gone) {
+    if (o.stitch.type !== "running") { lost.push(o); continue; }
+    const { all, inside } = insideOf(o, before.filter((x) => x.stitch.type === "satin" && letter(x) === letter(o)));
+    if (all - inside <= LOST_LINE || inside >= all * TRAVEL_INSIDE) continue;
+    const l = lines.get(letter(o)) ?? { objs: [], mm: 0, box: [Infinity, Infinity, -Infinity, -Infinity] };
+    l.objs.push(o);
+    l.mm += all;
+    for (const { p } of o.paths.flatMap((sp) => sp.nodes)) l.box = [Math.min(l.box[0], p[0]), Math.min(l.box[1], p[1]), Math.max(l.box[2], p[0]), Math.max(l.box[3], p[1])];
+    lines.set(letter(o), l);
+  }
+  for (const { objs, mm, box } of lines.values()) if (mm >= LOST_FILL * Math.hypot(box[2] - box[0], box[3] - box[1])) lost.push(...objs);
+  return lost.map((o) => o.name ?? o.id);
 }
 
 // --- pieces --------------------------------------------------------------------------------------------
