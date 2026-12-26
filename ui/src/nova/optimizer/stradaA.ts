@@ -30,7 +30,7 @@ import { routeFill } from "./tipiRiempimento";
 import { lettersMaps } from "../font-creator/letterMap";
 import { groupGraph } from "../satin-tools/group";
 import { groupIds } from "../satin-tools/split";
-import { insideRings, ringNear } from "./bordoVicino";
+import { boxAround, cellsOf, insideRings, nearRing, ringNear, type Box } from "./bordoVicino";
 import { FLAT, fillRings, flattenSubPath } from "./outline";
 import { drawnRails, asStretches, centre, drawnRing, engineCentres, passageLength, rails, rowSnap, translate, type Centres, type EngineCentre, type Route, type RouteItem, plainLine } from "./postman";
 import { append } from "./lists";
@@ -435,14 +435,7 @@ const inside = (q: Vec2, poly: Vec2[]) => {
   }
   return c;
 };
-function nearEdge(q: Vec2, poly: Vec2[]): boolean {
-  for (let i = 0; i < poly.length; i++) {
-    const p0 = poly[i], p1 = poly[(i + 1) % poly.length], dx = p1[0] - p0[0], dy = p1[1] - p0[1], l = dx * dx + dy * dy;
-    const u = l ? Math.max(0, Math.min(1, ((q[0] - p0[0]) * dx + (q[1] - p0[1]) * dy) / l)) : 0;
-    if (Math.hypot(q[0] - p0[0] - u * dx, q[1] - p0[1] - u * dy) <= FILO) return true;
-  }
-  return false;
-}
+const nearEdge = (q: Vec2, poly: Vec2[]) => nearRing(q, poly, FILO);
 function proj(q: Vec2, pl: Vec2[]): Vec2 {
   let best = pl[0], bd = Infinity;
   for (let i = 1; i < pl.length; i++) {
@@ -991,7 +984,11 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   // rev 2090 (rule rev 2059 in the route): a running or triple line sewn after covers within LINE_COVER of its line
   const later = (p.later ?? []).map((l) => { const b = (l.line ?? l.rings.flat()).reduce<[number, number, number, number]>((b, q) => [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[0]), Math.max(b[3], q[1])], [Infinity, Infinity, -Infinity, -Infinity]); const m = l.line ? LINE_COVER : 0; return { ...l, bb: [b[0] - m, b[1] - m, b[2] + m, b[3] + m] as [number, number, number, number] }; });
   const onLine = (q: Vec2, P: Vec2[]) => { for (let i = 1; i < P.length; i++) if (segDist(q, P[i - 1], P[i]) <= LINE_COVER) return true; return false; };
-  const laterAt = (q: Vec2) => later.some((l) => q[0] >= l.bb[0] && q[0] <= l.bb[2] && q[1] >= l.bb[1] && q[1] <= l.bb[3] && (l.line ? onLine(q, l.line) : l.fill ? deepIn(q, l.rings, FILL_MARGIN) : insideRings(q, l.rings)));
+  // speed (board B175): what is asked of a point is asked only of what comes near its square mm; the answer is the same
+  type Later = (typeof later)[number];
+  const laterHas = (q: Vec2, l: Later) => q[0] >= l.bb[0] && q[0] <= l.bb[2] && q[1] >= l.bb[1] && q[1] <= l.bb[3] && (l.line ? onLine(q, l.line) : l.fill ? deepIn(q, l.rings, FILL_MARGIN) : insideRings(q, l.rings));
+  const laterNear = cellsOf(later.flatMap((l): { l: Later; side: [Vec2, Vec2] | null; bb: Box }[] => (l.line ? l.line.slice(1).map((b, k) => ({ l, side: [l.line![k], b] as [Vec2, Vec2] | null, bb: boxAround([l.line![k], b], LINE_COVER) })) : [{ l, side: null as [Vec2, Vec2] | null, bb: l.bb }])));
+  const laterAt = (q: Vec2) => laterNear(q, ({ l, side }) => (side ? q[0] >= l.bb[0] && q[0] <= l.bb[2] && q[1] >= l.bb[1] && q[1] <= l.bb[3] && segDist(q, side[0], side[1]) <= LINE_COVER : laterHas(q, l)));
   // rev 2062: the sewing before (on it or within 0.05 mm of its outline, as the thread's own outlines); rev 2066 B: the
   // fills of other colours apart (in sight)
   const boxed = (l: { rings: Vec2[][] }) => l.rings.flat().reduce<[number, number, number, number]>((b, q) => [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[0]), Math.max(b[3], q[1])], [Infinity, Infinity, -Infinity, -Infinity]);
@@ -1081,6 +1078,10 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     }
     return out;
   };
+  /** Whether q lies in an outline of this thread, or within 0.05 mm of it. */
+  const liesOn = (q: Vec2, s: (typeof sat)[number]): boolean =>
+    q[0] >= s.bb[0] - 0.05 && q[0] <= s.bb[2] + 0.05 && q[1] >= s.bb[1] - 0.05 && q[1] <= s.bb[3] + 0.05 &&
+    (s.rings ? insideRings(q, s.rings) || s.rings.some((r) => nearEdge(q, r)) : s.tri ? s.tri(q) : inside(q, s.poly) || nearEdge(q, s.poly));
   // what a point lies on does not change from walk to walk: the outlines it is in (or on, within 0.05 mm), the piece
   // nearest it and the pieces within JOINT, kept per point (the judge samples the same moves in every walk)
   const geoCache = new Map<string, { i: number; k: number; joint: number[] }[]>();
@@ -1091,9 +1092,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     g = [];
     for (const i of satAt(q)) {
       const s = sat[i];
-      if (!(q[0] >= s.bb[0] - 0.05 && q[0] <= s.bb[2] + 0.05 && q[1] >= s.bb[1] - 0.05 && q[1] <= s.bb[3] + 0.05)) continue;
-      if (s.rings) { if (insideRings(q, s.rings) || s.rings.some((r) => nearEdge(q, r))) g.push({ i, k: s.segs[0], joint: [] }); continue; }
-      if (!(s.tri ? s.tri(q) : inside(q, s.poly) || nearEdge(q, s.poly))) continue;
+      if (!liesOn(q, s)) continue;
+      if (s.rings) { g.push({ i, k: s.segs[0], joint: [] }); continue; }
       g.push({ i, k: rowPiece(q, i), joint: JOINT > 0 ? jointAt(q, i) : [] });
     }
     // study rev 2058–2059: in sight over the fill of another colour sewn before, off the thread's own outlines and not
@@ -1513,7 +1513,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     let v = 0;
     for (let i = 1; i < l.length; i++) {
       const a = l[i - 1], b = l[i], L = d2(a, b), n = Math.max(1, Math.ceil(L / 0.1));
-      for (let k = 0; k < n; k++) { const u = (k + 0.5) / n, q: Vec2 = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]; if (!geometry(q).some((x) => x.i >= 0) && !(later.length && laterAt(q))) v += L / n; }
+      for (let k = 0; k < n; k++) { const u = (k + 0.5) / n, q: Vec2 = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]; if (!satAt(q).some((x) => liesOn(q, sat[x])) && !(later.length && laterAt(q))) v += L / n; }
     }
     return v;
   };

@@ -3,7 +3,7 @@
 // outline, on its corners, as near to two sides, level with its points; and in much less time.
 import { check, done } from "../core/testkit";
 import type { Vec2 } from "../../types";
-import { insideRings, ringNear } from "./bordoVicino";
+import { boxAround, cellsOf, insideRings, nearRing, ringNear } from "./bordoVicino";
 
 // every side in order, as it was
 const inside = (q: Vec2, poly: Vec2[]) => {
@@ -32,6 +32,15 @@ function nearAll(q: Vec2, rings: Vec2[][]): { d: number; p: Vec2; n: Vec2 } {
   return best;
 }
 
+function nearRingAll(q: Vec2, poly: Vec2[], m: number): boolean {
+  for (let i = 0; i < poly.length; i++) {
+    const p0 = poly[i], p1 = poly[(i + 1) % poly.length], dx = p1[0] - p0[0], dy = p1[1] - p0[1], l = dx * dx + dy * dy;
+    const u = l ? Math.max(0, Math.min(1, ((q[0] - p0[0]) * dx + (q[1] - p0[1]) * dy) / l)) : 0;
+    if (Math.hypot(q[0] - p0[0] - u * dx, q[1] - p0[1] - u * dy) <= m) return true;
+  }
+  return false;
+}
+
 let seed = 7;
 const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
 const round = (n: number, r: number, wave: number, c: Vec2 = [0, 0], turn = 0): Vec2[] => Array.from({ length: n }, (_, k): Vec2 => { const a = (2 * Math.PI * k) / n + turn, q = r + wave * Math.sin(9 * a); return [c[0] + q * Math.cos(a), c[1] + q * Math.sin(a)]; });
@@ -54,7 +63,7 @@ for (const [name, rings] of shapes) {
   let wrong = 0;
   for (const q of pts) {
     const a = nearAll(q, rings), b = ringNear(q, rings);
-    if (!same(a.d, b.d) || !same(a.p[0], b.p[0]) || !same(a.p[1], b.p[1]) || !same(a.n[0], b.n[0]) || !same(a.n[1], b.n[1]) || insideAll(q, rings) !== insideRings(q, rings)) wrong++;
+    if (!same(a.d, b.d) || !same(a.p[0], b.p[0]) || !same(a.p[1], b.p[1]) || !same(a.n[0], b.n[0]) || !same(a.n[1], b.n[1]) || insideAll(q, rings) !== insideRings(q, rings) || rings.some((r) => [0, 0.05, 1].some((m) => nearRingAll(q, r, m) !== nearRing(q, r, m)))) wrong++;
   }
   check(wrong === 0, `bv.1 ${name}: ${pts.length} points, ${wrong} answers different`);
 }
@@ -64,6 +73,16 @@ for (const [name, rings] of shapes) {
   const time = (f: (q: Vec2, r: Vec2[][]) => unknown) => { const t = performance.now(); for (const q of pts) f(q, rings); return performance.now() - t; };
   const all = Math.min(time(nearAll), time(nearAll)), groups = Math.min(time(ringNear), time(ringNear));
   check(groups * 4 < all, `bv.2 1,200 sides, 200 points: ${all.toFixed(0)} ms every side, ${groups.toFixed(1)} ms by groups`);
+}
+
+// things by the squares they meet: the ones that say yes are the same as asking them all, small and wide, on the squares' own lines
+{
+  const things = Array.from({ length: 200 }, (_, k) => { const a: Vec2 = [Math.round(80 * rnd() - 40) / 2, Math.round(80 * rnd() - 40) / 2], r = k % 20 ? 3 : 60; return { bb: boxAround([a, [a[0] + r * rnd(), a[1] - r * rnd()]], k % 3 ? 0.1 : 0) }; });
+  const has = (q: Vec2, t: (typeof things)[number]) => q[0] >= t.bb[0] && q[0] <= t.bb[2] && q[1] >= t.bb[1] && q[1] <= t.bb[3];
+  const near = cellsOf(things), pts: Vec2[] = [...Array.from({ length: 4000 }, (): Vec2 => [100 * rnd() - 50, 100 * rnd() - 50]), ...things.flatMap((t): Vec2[] => [[t.bb[0], t.bb[1]], [t.bb[2], t.bb[3]], [t.bb[0], t.bb[3]]])];
+  const wrong = pts.filter((q) => things.some((t) => has(q, t)) !== near(q, (t) => has(q, t))).length;
+  const alone = pts.filter((q, i) => { const t = things[i % things.length]; return has(q, t) !== near(q, (x) => x === t && has(q, x)); }).length;
+  check(wrong === 0 && alone === 0, `bv.3 200 things by squares, ${pts.length} points: ${wrong} and ${alone} answers different`);
 }
 
 done("bordoVicino");
