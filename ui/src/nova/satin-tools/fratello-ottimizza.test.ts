@@ -1,10 +1,10 @@
 // Module m (0's report, 26/12): «Ottimizza disegno» and «De-ottimizza» now write the groups' records anew
 // (withGroupRecords: pieceIds and linkIds), so the «fratello minore» took them for a group made again by m and made it
-// again after «mai peggio di oggi» had judged the design. A change that changes nova.optimizations is the optimizer's:
-// the brother starts nothing on it. A change of the group made after it starts the brother as before.
+// again after «mai peggio di oggi» had judged the design. On a change these two commands commit the brother starts
+// nothing. A group made again by m starts it as before.
 //   fo.1 «Ottimizza disegno» on a design with a group: its records change, the brother is not called;
 //   fo.2 «De-ottimizza»: the brother is not called;
-//   fo.3 the group's lines changed after it (m.split.edit): the brother is called, once.
+//   fo.3 the group made again by m (its overlap, m.split.setOverlap): the brother is called, once.
 
 import { check, done } from "../core/testkit";
 import { readFileSync } from "node:fs";
@@ -76,14 +76,24 @@ void (async () => {
   check(!designOptimized(st().doc) && st().doc !== after, "fo.2 the design de-optimized");
   check(calls.length === 0, `fo.2 «De-ottimizza»: the brother not called (${calls.length})`);
 
-  // --- fo.3 a change of the group after it --------------------------------------------------------------------------
-  calls.length = 0;
-  const g = st().doc.nova!.splitGroups![0];
-  runCommand("m.split.edit", { group: g.id, cuts: g.cuts, rungs: g.rungs.slice(0, -1) });
-  await tick();
-  check(calls.length === 1 && calls[0] === g.id, `fo.3 the group's lines changed after it: the brother called once (${calls.length})`);
-
+  // --- fo.3 the group made again by m ----------------------------------------------------------------------------
+  // a watch of its own, on the design opened again (the one above has tried the groups it saw)
   stop();
+  st().setDoc((lettere as unknown as Record<string, StitchDocument>)["08-lettera-b"]);
+  st().set({ past: [], future: [] } as never);
+  await tick();
+  calls.length = 0;
+  const stop3 = brotherWatch(async (_d, g) => {
+    calls.push(g);
+    return null;
+  });
+  const g = st().doc.nova!.splitGroups![0];
+  runCommand("m.split.setOverlap", { group: g.id, overlap: (g.overlap ?? 0.3) + 0.2 });
+  check(st().doc.nova!.splitGroups![0]?.pieceIds.join() !== g.pieceIds.join(), "fo.3 the group made again, its pieces new");
+  await tick();
+  check(calls.length === 1 && calls[0] === g.id, `fo.3 the group made again by m: the brother called once (${calls.length})`);
+
+  stop3();
   off();
   done("Il fratello minore non rifà i gruppi dopo Ottimizza e De-ottimizza (segnalazione di 0, 26/12)");
 })();
