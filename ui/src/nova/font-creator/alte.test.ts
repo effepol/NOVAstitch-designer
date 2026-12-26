@@ -3,6 +3,7 @@
 //   q.172 a font that says nothing of it: the same letters as before, whatever its names
 //   q.173 font.link: inside a word, between letters; the letters as the font has them; the person's choices win
 //   q.174 the lettering of the whole program: no thread in sight, no trim inside the word
+//   q.180 «Ottimizza» has the letters of a joined font free too, not only with every piece's start and end as drawn
 //   q.175 the font's folder keeps what it says, and the exported file carries it
 
 import { check, done } from "../core/testkit";
@@ -18,6 +19,7 @@ import { memStore, planOf, satin, wasmEngine } from "./fontkit";
 import { openFont, saveFont } from "./folder";
 import { letteringPass, type LetteringNova } from "./lettering";
 import { emptyGlyph, newFont, type FontProject } from "./model";
+import { withoutRecipe } from "./recipe/without";
 import { fontFile, letteringFont, readFontFile } from "./nsdFont";
 
 const same = (msg: string, a: unknown, b: unknown) => check(JSON.stringify(a) === JSON.stringify(b), `${msg}${JSON.stringify(a) === JSON.stringify(b) ? "" : `: ${JSON.stringify(a)} not ${JSON.stringify(b)}`}`);
@@ -91,7 +93,8 @@ void (async () => {
   same("q.173 the lettering's own choice wins", lastOf(await lay(f, "aen", { nova: { link: "trim" } as LetteringNova })), ["trim", "trim", "-"]);
   same("q.173 a trim asked after every letter wins", lastOf(await lay(f, "ae", { trims: "letter" })).slice(0, 1), ["trim"]);
   same("q.173 no link in the font: nothing added", lastOf(await lay(plain, "aen")), ["-", "-", "-"]);
-  const strip = (objs: DesignObject[]) => shape(objs.map(({ link: _l, ...o }) => (void _l, o as DesignObject)));
+  // without the font's link and the mark for «Ottimizza» (q.180)
+  const strip = (objs: DesignObject[]) => shape(objs.map(({ link: _l, nova: _n, ...o }) => (void _l, void _n, o as DesignObject)));
   for (const size of [12, 24]) same(`q.173 the letters as the font has them, at ${size} mm`, strip(await lay(f, "Lorena", { size })), strip(await lay(f, "Lorena", { size }, false)));
   const moved = await lay(f, "ae", { nova: { manual: { "2": { char: "e", start: { piece: 1, t: 0.5 } } } } });
   check(JSON.stringify(strip(moved)) !== JSON.stringify(strip(await lay(f, "ae"))), "q.173 a start moved by the person is kept to");
@@ -114,6 +117,13 @@ void (async () => {
   // --- q.174
   for (const word of ["Lorena", "ovo", "nono", "vera"]) for (const size of [12, 24]) same(`q.174 «${word}» at ${size} mm: the last trim only, nothing in sight`, sewn(await lay(f, word, { size })), { trims: 1, sight: 0 });
   check(sewn(await lay(fontOf(NAMES.filter((n) => !n.includes("alto")), { link: "join", ext: { [HIGH_KEY]: ext } }), "Lorena")).trims > 1, "q.174 without the high letters the word is cut: they are what joins it");
+
+  // --- q.180: with a start and an end on every piece the route can't change their order, and trims more
+  const drawn = { ...emptyDoc(), objects: await lay(f, "ovra") } as unknown as StitchDocument;
+  const freed = withoutRecipe(drawn).objects.filter((o) => !/-ltr\d+$/.test(o.id));
+  check(drawn.objects.every((o) => o.start && o.end), "q.180 as drawn: every piece has its start and its end");
+  same("q.180 …for «Ottimizza» none has", freed.filter((o) => o.start || o.end).length, 0);
+  same("q.180 …the same pieces, in the same order", freed.map((o) => [o.id, o.paths]), drawn.objects.map((o) => [o.id, o.paths]));
 
   // --- q.175
   const p = newFont();
