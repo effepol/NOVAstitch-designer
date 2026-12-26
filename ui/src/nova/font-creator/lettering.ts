@@ -386,6 +386,10 @@ const STEP = 0.5;
  *  nor when the letter has a filling: an area, or lines with their ends under the borders and the rest in sight. */
 export const travelRuns = (objs: DesignObject[]): { id: string; in: string[] }[] => linesInSatins(objs).travel;
 
+/** Whether a letter (its objects, all of them) has a filling between its satin borders, an area or lines, as travelRuns
+ *  says; false when one of its other pieces leaves the satins: that letter never had travel runs. */
+export const isFilled = (objs: DesignObject[]): boolean => linesInSatins(objs).filled;
+
 /** The lines with their ends in the letter's satins: its travel runs, or, all of them, its filling. */
 function linesInSatins(objs: DesignObject[]): { travel: { id: string; in: string[] }[]; filled: boolean } {
   const none = { travel: [], filled: false };
@@ -430,7 +434,7 @@ export function sewLetter(objs: DesignObject[], S: Vec2, E: Vec2, endsBy: EndsOf
   if (same(S, base.start, 1e-4) && same(E, base.end, 1e-4) && continuous(objs, endsBy)) return objs.map((o) => ({ ...o }));
   // NOVAstitch (module q, data, Architect, B109, B110): a letter with a filling keeps the order it is drawn in: any other puts
   // the filling over its borders, or its links in sight; the start and the end are its first piece's and its last's
-  if (linesInSatins(objs).filled) {
+  if (isFilled(objs)) {
     const [first, last] = [sewnOf(objs)[0], sewnOf(objs).at(-1)];
     const [s, e] = [!same(S, base.start, 1e-4), !same(E, base.end, 1e-4)];
     return objs.map((o) => ({ ...o, ...(s && o === first ? { start: S } : {}), ...(e && o === last ? { end: E } : {}) }));
