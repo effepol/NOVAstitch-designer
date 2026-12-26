@@ -657,6 +657,9 @@ function shape(cols: Column[]): Shape {
   return { cols, con, meets, mids, order: drawnOrder(cols) };
 }
 
+/** How many states a graph remembers at most; then it begins again. Only time and memory hang on it, never the answer. */
+const MEMO = 8192;
+
 /** What was worked out already, by name. Only to save time: past `most` the oldest goes, and is worked out again if asked for. */
 class Kept<T> {
   private readonly m = new Map<string, T>();
@@ -977,6 +980,7 @@ class Letter {
       seen += w;
       next = less(next, 2 ** k) + w;
     }
+    if (this.aliveMemo.size >= MEMO) this.aliveMemo.clear();
     this.aliveMemo.set(id, (ok = seen === free));
     return ok;
   }
@@ -995,6 +999,7 @@ class Letter {
     if (old) return old;
     const { D } = this.runs(start, done, at, free), v = new Float64Array(2 * this.st.length);
     this.inner.forEach((e, k) => ((v[2 * k] = D[e[0]]), (v[2 * k + 1] = D[e[1]])));
+    if (this.runMemo.size >= MEMO) this.runMemo.clear();
     if (at) this.runMemo.set(id, v); // from the start it depends on where that is
     return v;
   }
@@ -1179,8 +1184,13 @@ function solve(drawn: Column[], ask: Ask, lim: DivideLimits, kept: Prepared) {
         const q = c.along(x.end ? c.length - d : d);
         if (!inside(o, q[0], q[1]) || edgeDist(o, q, 1e-6) < 1e-6) break;
       }
-      if (d - ON_TOP > 0.05) next[x.c][x.end] = Math.round((d - ON_TOP) * 100) / 100;
+      // an end that never comes out of the other column stays as it is
+      if (d < c.length && d - ON_TOP > 0.05) next[x.c][x.end] = Math.round((d - ON_TOP) * 100) / 100;
     }
+    // the two ends would meet: nothing is left between them, so neither is shortened
+    next.forEach((v, i) => {
+      if (v[0] && v[1] && drawn[i].length - v[0] - v[1] - 2 * ON_TOP < SAME) next[i] = [0, 0];
+    });
     if (next.every((v, i) => v[0] === cut[i][0] && v[1] === cut[i][1])) break;
     cut = next;
   }

@@ -9,6 +9,7 @@
 //   u.86 the tries: too few, no route and «not complete»; the same answer twice; the columns not touched
 //   u.87 no route: a letter in two pieces, a place off the letter, a column that is not one
 //   u.90 a short piece drawn on top of a wide column is never hidden by it
+//   u.92 a piece inside another one is never shortened past itself
 //   u.91 a letter prepared once: any pair of ends, in any order, the answer of `divideLetter`, tries and all
 //   u.88 a column that closes on itself: `at` tells which of the two times a point is meant
 //   u.89 on the engine: one trim, no thread in sight, no hole along a column that was cut
@@ -131,6 +132,28 @@ function tiles(cols: DivideColumn[], r: DividedRoute): boolean {
     check(limits ? alone.some((x) => x.includes('"complete":false')) : alone.filter((x) => !x.includes('"route":null')).length > 20, `u.91 ${name}: the pairs say something`);
   }
   same("u.91 a column that is not one", prepareLetter([{ id: "a", left: [], right: [] }])([0, 0], [0, 1]), { route: null, complete: true, tried: 0 });
+
+  // u.92: a piece that lies inside another, shortened at both ends: never past itself
+  const wide = col("base", [0, 0], [0, -20], 8), bad: string[] = [];
+  let asked = 0;
+  for (const l of [0.8, 1.7, 3, 4, 5, 6, 8, 12, 19])
+    for (const across of [false, true]) {
+      const h = l / 2, on = across ? col("on", [-h, -10], [h, -10], 2) : col("on", [0, -10 + h], [0, -10 - h], 2), two = [wide, on];
+      const spots: Vec2[] = two.flatMap((c) => { const m = mids(c); return [m[0], m[Math.floor(m.length / 2)], m[m.length - 1]]; }), ask = prepareLetter(two);
+      for (const p of spots)
+        for (const q of spots) {
+          const r = ask(p, q).route;
+          if (!r) continue;
+          asked++;
+          for (const c of two) {
+            const s = r.steps.filter((x) => x.object === c.id), v = s.map((x) => [...(x.at ?? [0, 1])].sort((a, b) => a - b)).sort((a, b) => a[0] - b[0]);
+            const start = v[0][0], end = v[v.length - 1][1], short = r.joints.some((x) => x.pairs === 2 && r.steps[x.step].object === c.id);
+            if (start < 0 || end > 1 || v.some((x, i) => x[1] <= x[0] || (i && Math.abs(x[0] - v[i - 1][1]) > 1e-9)) || (!short && (start || end !== 1))) bad.push(`${c.id} ${l} ${across} ${p} ${q} ${JSON.stringify(v)}`);
+          }
+        }
+    }
+  check(asked > 100, `u.92 routes looked at: ${asked}`);
+  same("u.92 the stretches stay on the column, touch, and do not lie on each other", bad.slice(0, 5), []);
 
   // u.88: a ring that goes 0.8 mm past its beginning, begun and left on the side away from its ends
   const turn = (r: number) => Array.from({ length: 81 }, (_, i): Vec2 => [r * Math.sin((i / 80) * (2 * Math.PI + 0.1)), r * Math.cos((i / 80) * (2 * Math.PI + 0.1))]);
