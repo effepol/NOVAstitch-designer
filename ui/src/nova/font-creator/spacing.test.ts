@@ -1,6 +1,7 @@
 // Module k (Font Creator), part k-6: spacing.
 // k.14 kerning AV = −2 mm, saved and opened again: the same value; the text «AV» applies it
 // k.28 the cell's margins → horiz_adv_x; the slider on the pair AV → hkern, applied by the text «AV»
+// q.181 a folder changed elsewhere: the width written in font.json wins over the margins (module q, B104, rev 2615)
 
 import { check, done } from "../core/testkit";
 import { memStore, satin, wasmEngine } from "./fontkit";
@@ -47,6 +48,28 @@ const AV = (f: FontProject) => {
   check(pairDistance(back, "A", "V") === -2, `k.14 saved and opened again: AV still −2 mm (${pairDistance(back, "A", "V")})`);
   check(Math.abs(AV(back) - (g0 - 2)) < 0.01, "k.14 …and «AV» still applies it");
   check(pairDistance(setPairDistance(back, "A", "V", 0), "A", "V") === 0 && !("A V" in (setPairDistance(back, "A", "V", 0).info.kerning_pairs as object)), "the normal distance takes the pair away");
+
+  // --- q.181
+  const from = async (wide: number, work: boolean) => {
+    const s = memStore();
+    await saveFont(f, s, wasmEngine);
+    const at = "FONT/Spazi/font.json", j = JSON.parse(new TextDecoder().decode(s.files.get(at)!));
+    j.horiz_adv_x.A += wide / PX;
+    s.files.set(at, new TextEncoder().encode(JSON.stringify(j)));
+    if (!work) for (const k of [...s.files.keys()]) if (k.endsWith("font-work.nsd")) s.files.delete(k);
+    const read = await readFont(s, "FONT/Spazi", wasmEngine);
+    await saveFont(read, s, wasmEngine);
+    const again = JSON.parse(new TextDecoder().decode(s.files.get(at)!));
+    return { want: j.horiz_adv_x, got: again.horiz_adv_x, A: read.glyphs.A.margins!, V: read.glyphs.V.margins! };
+  };
+  for (const work of [false, true]) {
+    const r = await from(-0.6, work);
+    check(["A", "V"].every((c) => Math.abs(r.want[c] - r.got[c]) < 0.01), `q.181 the file's widths kept after saving again${work ? ", the work file older than it" : ""} (${JSON.stringify(r.want)} → ${JSON.stringify(r.got)})`);
+    check(Math.abs(r.A.left - 1) < 0.01 && Math.abs(r.A.right - 0.4) < 0.01, `q.181 …the drawing where it was, the margins follow (${JSON.stringify(r.A)})`);
+    check(r.V.left === 1 && r.V.right === 1, `q.181 …a letter that agrees keeps its margins (${JSON.stringify(r.V)})`);
+  }
+  const same = await from(0, false);
+  check(same.A.left === 1 && same.A.right === 1, "q.181 nothing changed: the margins as written");
 
   // «Prova»: lines, shapes
   const two = setLines(back, "AV\nVA");

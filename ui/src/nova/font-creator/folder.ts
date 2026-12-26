@@ -247,12 +247,15 @@ async function readInkFolder(store: FontStore, dir: string, engine: FontEngine):
   for (const [ch, objects] of Object.entries(variant.glyphs)) {
     if (!objects.length) continue;
     const g: GlyphEntry = { ...glyphOf(f, ch), objects };
-    if (!g.margins && typeof adv[ch] === "number") {
-      // margins from the file (a font made elsewhere), when they aren't the font's side margin
+    // NOVAstitch (module q, data, Architect, B104, rev 2615): the letter's width in the file wins over the margins written
+    // beside it: where they don't agree, the margins are the file's own, from its drawing and its width
+    if (typeof adv[ch] === "number") {
       const b = inkBounds(objects)!;
       const m = { left: b.x, right: adv[ch] * PX - b.x - b.w };
-      const def = marginsOf(f, ch);
-      if (Math.abs(m.left - def.left) > 0.01 || Math.abs(m.right - def.right) > 0.01) g.margins = { left: r3(m.left), right: r3(m.right) };
+      const now = marginsOf({ ...f, glyphs: { ...f.glyphs, [ch]: g } }, ch);
+      const far = (x: number, y: number) => Math.abs(x - y) > 0.01;
+      // no margins written (a font made elsewhere): only when they aren't the font's side margin
+      if (g.margins ? far(now.left + b.w + now.right, adv[ch] * PX) : far(m.left, now.left) || far(m.right, now.right)) g.margins = { left: r3(m.left), right: r3(m.right) };
     }
     if (!nova || !f.glyphs[ch]) g.status = f.glyphs[ch]?.status ?? "doing";
     glyphs[ch] = g;
