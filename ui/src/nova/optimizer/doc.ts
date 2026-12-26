@@ -206,7 +206,9 @@ export function drawnLines(doc: StitchDocument): ReadonlySet<string> {
   return out;
 }
 
-/** The letterings with a filled letter (module q's isFilled), by group. */
+/** The letterings with a filled letter (module q's isFilled), or with a line the machine stops after, by group. Such a line
+ *  is sewn for the stop (an appliqué's placement and tack-down lines): the border covers it, and it was read as the
+ *  font's travel run, taken away with its stop. */
 export function filledLetterings(doc: StitchDocument): Set<string> {
   const letters = new Map<string, DesignObject[]>();
   for (const o of doc.objects) {
@@ -214,7 +216,7 @@ export function filledLetterings(doc: StitchDocument): Set<string> {
     const k = JSON.stringify([o.text.group, o.text.letter]);
     (letters.get(k) ?? letters.set(k, []).get(k)!).push(o);
   }
-  return new Set([...letters.values()].filter(isFilled).map((l) => l[0].text!.group!));
+  return new Set([...letters.values()].filter((l) => l.some((o) => o.stitch.type === "running" && o.stopAfter) || isFilled(l)).map((l) => l[0].text!.group!));
 }
 
 /** A line out of the satins for more than this (mm) counts as lost: shorter, it is a travel run's end. */

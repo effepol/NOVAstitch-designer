@@ -9,6 +9,7 @@
 // - ld.7 a font's travel run that leaves its column a little (AGS Garamond's J) is a passage, a line mostly out drawn;
 // - ld.12 the rows of a held filled lettering cover, but no way goes along them;
 // - ld.13 a held filled lettering keeps its own length for a trim;
+// - ld.14 a lettering with a line the machine stops after (an appliqué) stays as it is;
 // - ld.5 the links and the contour underlay of m's groups, and the passages, are no drawn lines.
 
 import { check, done } from "../core/testkit";
@@ -102,6 +103,13 @@ same(docOf(five().map((o, i) => ({ ...o, group: i < 3 ? "in" : "out" })), { grou
   const single = docOf(mine), one = stradaAAnswer(eng, { doc: single }), two = stradaAAnswer(eng, { doc: docOf([...mine, ...other]) });
   check(one.report.verdict.keep === "before" && novas(one.doc, "w") === "[1,false]", `ld.13 a held filled lettering with its own length for a trim, alone: nothing better (${one.report.verdict.keep}, ${novas(one.doc, "w")})`);
   check(novas(two.doc, "w") === "[1,false]" && novas(two.doc, "v") === "[2,true]", `ld.13 next to another with its own: the filled one keeps it, the other lays it to rest (${novas(two.doc, "w")} ${novas(two.doc, "v")})`);
+  // an appliqué letter: the placement and tack-down lines under its border, a stop after each
+  const patch = [run("place", [[0, 0], [0, 20]]), run("tack", [[0.2, 0], [0.2, 20]])].map((o) => ({ ...o, stopAfter: true })).concat([satin("b", 0, 0, 0, 20, 3)] as never[]).map(lettered);
+  for (const more of [[], [col("p", 0, 40), col("r", 40, 40), col("q", 20, 40)]]) {
+    const d = docOf([...patch, ...more]), a = stradaAAnswer(eng, { doc: d }), out = a.report.verdict.keep === "before" ? d : a.doc;
+    const got = out.objects.filter((o) => o.text).map((o) => `${o.id}${o.stopAfter ? "!" : ""}`).join(" ");
+    check(got === "place! tack! b" && planWith(eng, out).stats.stops === 2, `ld.14 a letter with lines the machine stops after, ${more.length ? "next to other pieces" : "alone"}: as drawn (${got}, ${planWith(eng, out).stats.stops} stops)`);
+  }
   check(!filledLetterings(docOf(letteringDoc("ciao", "w").doc.objects)).size, "ld.11 a lettering without fillings is not held");
   // a small filling in a tall letter: too little for isFilled, the route takes it for travel runs, and here the net starts
   const small = [run("patch", Array.from({ length: 12 }, (_, i): [number, number] => [(i >> 1) % 2 ? 8 : 0, 20 + (i >> 1) * 1.5])), satin("tall", 0, 0, 0, 80, 2), satin("other", 8, 0, 8, 80, 2)].map(lettered), tall = docOf([...small, col("p", 0, 100), col("r", 40, 100), col("q", 20, 100)]);
