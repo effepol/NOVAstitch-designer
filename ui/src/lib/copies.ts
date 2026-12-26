@@ -82,6 +82,11 @@ export function freshCopies(
   const objects = objs.map((o) => {
     const c: DesignObject = { ...structuredClone(o), id: ids.get(o.id)! };
     if (c.clone && ids.has(c.clone.of)) c.clone = { ...c.clone, of: ids.get(c.clone.of)! };
+    // NOVAstitch (module q, data, Architect, B112): the visits of a copied column are visits of the copy, all of the same
+    // one; a passage under a line runs under the line's copy, or, copied without it, on its own path
+    if (c.visitOf) c.visitOf = ids.get(c.visitOf) ?? re(c.visitOf, "o");
+    if (c.along && ids.has(c.along.line)) c.along = { ...c.along, line: ids.get(c.along.line)! };
+    else delete c.along;
     if (c.group) c.group = reGroup(c.group);
     if (c.text) c.text = { ...c.text, group: re(c.text.group, "txt") };
     if (c.stitch.type === "fill") {
