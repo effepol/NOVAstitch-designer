@@ -7,6 +7,7 @@
 // - ld.4 a lettering with a line added by hand: the line is drawn, the links and the font's travel run still passages;
 // - ld.6 (rev 2551) a letter made of lines: they enter the route, the letters' lines sewn on from the nearest end;
 // - ld.7 a font's travel run that leaves its column a little (AGS Garamond's J) is a passage, a line mostly out drawn;
+// - ld.12 the rows of a held filled lettering cover, but no way goes along them;
 // - ld.5 the links and the contour underlay of m's groups, and the passages, are no drawn lines.
 
 import { check, done } from "../core/testkit";
@@ -18,7 +19,7 @@ import { drawnLines, filledLetterings, lostLines, linksOf } from "./doc";
 import { netSide } from "./maiPeggio";
 import { optimizerEngine } from "./optimizerEngine";
 import { measurePlan } from "./planMeasure";
-import { planWith, stradaAAnswer } from "./stradaAEngine";
+import { optimizeDesignAWith, planWith, stradaAAnswer } from "./stradaAEngine";
 
 const eng = optimizerEngine();
 const docOf = (objects: DesignObject[], more: Partial<StitchDocument> = {}): StitchDocument =>
@@ -98,6 +99,12 @@ same(docOf(five().map((o, i) => ({ ...o, group: i < 3 ? "in" : "out" })), { grou
   const small = [run("patch", Array.from({ length: 12 }, (_, i): [number, number] => [(i >> 1) % 2 ? 8 : 0, 20 + (i >> 1) * 1.5])), satin("tall", 0, 0, 0, 80, 2), satin("other", 8, 0, 8, 80, 2)].map(lettered), tall = docOf([...small, col("p", 0, 100), col("r", 40, 100), col("q", 20, 100)]);
   const netted = stradaAAnswer(eng, { doc: tall }), left = netted.report.verdict.keep === "before" ? tall : netted.doc;
   check(!filledLetterings(tall).size && thread(left) >= thread(tall) - 3 && trims(left) < trims(tall), `ld.8 a small filling, not told by isFilled: kept by the net, ${thread(tall).toFixed(0)} mm and ${thread(left).toFixed(0)}, trims ${trims(tall)} -> ${trims(left)}`);
+  // sewn before it, two columns that end near its rows: a held filled lettering covers, but its rows are no ways (as many
+  // as the pairs of places near a row, each metres long: a real design did not end). The same rows as drawn lines are
+  const before = [satin("m", -20, 5, 0, 5, 2), satin("n", 20, 12, 40, 12, 2)], held = letter.map((o) => ({ ...o, locked: true }));
+  const ways = (o: DesignObject[]) => optimizeDesignAWith(eng, docOf([...before, ...o]), {}).threads.reduce((n, t) => n + (t.timing.alongLines ?? 0), 0);
+  const drawnWays = ways(held.map(({ text: _, ...o }) => o as DesignObject));
+  check(drawnWays > 0 && ways(held) === 0, `ld.12 no ways along the rows of a held filled lettering (${ways(held)}; as drawn lines ${drawnWays})`);
   const travel = lettered(run("travel", [[0, 2], [0, 15]]));
   const shut = docOf([...[travel, ...letter.slice(1)].map((o) => ({ ...o, locked: true })), col("p", 0, 40), col("r", 40, 40), col("q", 20, 40)]);
   check(stradaAAnswer(eng, { doc: shut }).doc.objects.some((o) => o.id === "travel"), "ld.9 a locked lettering keeps its font's travel runs");

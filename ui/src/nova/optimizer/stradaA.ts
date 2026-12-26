@@ -25,7 +25,7 @@ import { FLAG, type DesignObject, type PlanData, type StitchDocument, type Vec2 
 import { measurePlan, VISIT_JOIN_OVER_SEWN, type PlanMeasure } from "./planMeasure";
 import { Graph, minWeightMatching } from "./blossom";
 import { comesBack, homeEnd } from "../core/lineEnds";
-import { drawnLines, linksOf, machineOf, overMaxOf, paramsOf } from "./doc";
+import { drawnLines, filledLetterings, linksOf, machineOf, overMaxOf, paramsOf } from "./doc";
 import { routeFill } from "./tipiRiempimento";
 import { lettersMaps } from "../font-creator/letterMap";
 import { groupGraph } from "../satin-tools/group";
@@ -193,8 +193,9 @@ export interface StradaAParams {
   /**
    * What the threads sewn after this one lay down (rev 1904, 1905, 1923): a passage under them is covered, whatever
    * their colour; running and triple running cover nothing. `fill`: rings of a fill (the margin kept), else a column.
+   * `still`: a line that covers, but no way goes along it (a held filled lettering's: rows to and fro, metres long).
    */
-  later?: { rings: Vec2[][]; fill: boolean; centre?: Vec2[]; rails?: [Vec2[], Vec2[]]; id?: string; line?: Vec2[] }[];
+  later?: { rings: Vec2[][]; fill: boolean; centre?: Vec2[]; rails?: [Vec2[], Vec2[]]; id?: string; line?: Vec2[]; still?: boolean }[];
   /** Rev 2062, 2066: what is sewn before this route (the threads before, this thread's segments before). A move over
    *  it, not covered later, is over the sewing, judged with the same limit (OVER) as over the thread's own columns;
    *  `sight` (rev 2066 B: the fill of another colour): in sight instead, up to sewThrough in one go, farther a trim. */
@@ -1481,7 +1482,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       for (const H of atH) for (const A of at) pair(A, H);
       for (let x = 0; x < atH.length; x++) for (let y = x + 1; y < atH.length; y++) pair(atH[x], atH[y]);
     };
-    later.forEach((l, li) => { if (l.line && l.line.length >= 2) along(l.line, l.bb, (u, v) => `a${li}-${u}-${v}`, null); });
+    later.forEach((l, li) => { if (l.line && !l.still && l.line.length >= 2) along(l.line, l.bb, (u, v) => `a${li}-${u}-${v}`, null); });
     if (ALONG) for (const sg of segs) if (sg.line && !sg.ring && !sg.split && !sg.bare && sg.pl.length >= 2) along(sg.pl, bbOfPl(sg.pl), (u, v) => `o${sg.sid}-${u}-${v}`, { sid: sg.sid, ends: [sg.u, sg.v], id: sg.col });
     timing.alongLines = added;
   }
@@ -3273,19 +3274,23 @@ function designOnce(
     : undefined;
   // per thread: the objects that stay, and the route's candidates (made into visits and passages when asked)
   const parts: { fixed: DesignObject[]; r: StradaAResult | null; satins: DesignObject[]; fills: DesignObject[]; lines: DesignObject[]; th: string; block: number; made: Map<number, DesignObject[]>; pick: number; exact?: () => StradaAResult | null }[] = [];
+  // the lines of a held lettering with a filled letter: covers only. As ways, every pair of nodes near a row was a way of
+  // its own along metres of to and fro (400 nodes on a line of 12 m: Optimize did not end)
+  const held = doc.objects.filter((o) => o.locked && o.text?.group !== undefined), rows = held.length ? filledLetterings({ ...doc, objects: held }) : new Set<string>();
+  const stillOf = (o: DesignObject) => (o.locked && rows.has(o.text?.group ?? "") ? { still: true } : {});
   /** The covers an object lays down for the threads before it (rev 1923): columns and fills; running and triple nothing. */
-  const coverOf = (o: DesignObject): { rings: Vec2[][]; fill: boolean; centre?: Vec2[]; rails?: [Vec2[], Vec2[]]; id?: string; line?: Vec2[] } | null => {
+  const coverOf = (o: DesignObject): NonNullable<StradaAParams["later"]>[number] | null => {
     // rev 2090 (rule rev 2059 in the route): a running or triple line (plain: no ripple, stem, motif or zig-zag)
     // covers along its line when sewn after
     if (o.stitch.type === "running") {
       const q = o.paths[0], P = q ? linePoints(q as Parameters<typeof linePoints>[0]) : [];
       // contract rev 2164–2165: a curved line too, its points the engine's (linePoints)
       if (!plainLine(o) || o.paths.length !== 1 || P.length < 2) return null;
-      return { rings: [], fill: false, line: q.closed ? [...P, P[0]] : P, id: o.id };
+      return { rings: [], fill: false, line: q.closed ? [...P, P[0]] : P, id: o.id, ...stillOf(o) };
     }
     // PR 4 (contract rev 2164–2165, point 4): a manual line, its nodes the needle points (the engine: no closing, no
     // handles), covers along them as a running line
-    if (isManualLine(o)) return { rings: [], fill: false, line: asLine(o).paths[0].nodes.map((n) => n.p as Vec2), id: o.id };
+    if (isManualLine(o)) return { rings: [], fill: false, line: asLine(o).paths[0].nodes.map((n) => n.p as Vec2), id: o.id, ...stillOf(o) };
     if (o.stitch.type === "fill") { const rings = fillRings(o.paths); return rings.length ? { rings, fill: true } : null; }
     if (o.stitch.type === "satin") { const r = rails(o), ring = drawnRing(o); return r && ring ? { rings: [ring], fill: false, centre: centre(o) ?? undefined, rails: r, id: o.id } : null; }
     return null;
