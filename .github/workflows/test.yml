@@ -136,6 +136,11 @@ jobs:
         if: steps.scope.outputs.wiki_only != 'true'
         run: node ui/src/nova/core/agganci3b.mjs
 
+      # Module 0 (contract rev 2630): from 900 px up the panels and every button of the bars are inside the window
+      - name: Narrow window
+        if: steps.scope.outputs.wiki_only != 'true'
+        run: node ui/src/nova/core/stretta.mjs
+
       - name: Interface tour photos
         if: always() && steps.scope.outputs.wiki_only != 'true'
         uses: actions/upload-artifact@v4
