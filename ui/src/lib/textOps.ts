@@ -1,5 +1,6 @@
 // Store-level operations for parametric lettering.
 
+import { lettersAsBefore } from "../nova/core/textPasses";
 import { withRunning } from "../nova/core/running"; // NOVAstitch (module q, data, Architect, B69)
 import { t } from "../nova/i18n/filum";
 import { activeThreadOf, planObjects, useStore } from "../store";
@@ -9,7 +10,7 @@ import { uid } from "./geometry";
 import { flattenSubPath } from "./bezier";
 import { DEFAULT_TEXT, generateText, members, type TextSpec } from "./text";
 import { batchFileName, fontSampleText } from "./letteringTools";
-import { carryOver, historyJump } from "./textSettle";
+import { carryOver, historyJump, apartFrom } from "./textSettle";
 import type { ZipEntry } from "./zip";
 import { engine } from "../engine/client";
 import { safeSetItem } from "./storage";
@@ -177,6 +178,26 @@ async function layoutOf(group: string, spec: TextSpec): Promise<DesignObject[] |
     return objs;
   } catch {
     return null;
+  }
+}
+
+/**
+ * NOVAstitch (module 0, B152): what the layout gave the letters of the design. A lettering saved before the author's way was
+ * looked for has its letters sewn as they were then: compared with today's, their starts and ends would pass for the
+ * person's own. The layout nearest to what is there is the one it was made with.
+ */
+async function madeWith(old: DesignObject[], base: DesignObject[] | null, spec: TextSpec): Promise<DesignObject[] | null> {
+  const off = base ? apartFrom(old, base) : 0;
+  if (!base || !off || old[0].text?.letter === undefined) return base;
+  const { letter: _l, glyph: _g, ...rest } = spec;
+  void _l, void _g;
+  const as = { ...rest, role: undefined, colorIndex: undefined } as TextSpec;
+  lettersAsBefore.add(as);
+  try {
+    const before = await generateText(as);
+    return apartFrom(old, before) < off ? before : base;
+  } catch {
+    return base;
   }
 }
 
@@ -377,6 +398,7 @@ async function layoutEdit(group: string, edit: Edit, again: boolean, jumped: () 
     spec = await withPalette(spec);
     // NOVAstitch: the lettering as it was goes to the modules' passes (textPasses.ts)
     [objs, base] = await Promise.all([generateText(spec, before), layoutOf(group, cur)]);
+    base = await madeWith(before, base, cur);
   } catch (e) {
     useStore.getState().toast(t("filum.messaggi.lettering_message", { message: (e as Error).message }), "error");
     return false;
