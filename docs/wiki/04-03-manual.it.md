@@ -5,14 +5,13 @@ Negli oggetti a **Punti manuali** ogni nodo è una penetrazione dell'ago: il pro
 ## Da dove vengono
 
 - **Un file macchina** (DST, PES…) aperto con **File ▸ Apri…** o **File ▸ Importa grafica o ricamo…** ([1.4](01-04-files.it.md)): ogni colore diventa un oggetto a punti manuali. Le fermature del file restano come sono.
-- **La Foto a zig-zag** del digitalizzatore ([3.8](03-08-digitize.it.md)): la foto diventa un solo oggetto a punti manuali.
 - **Lo strumento Manuale**, per disegnare i punti a mano (vedi sotto).
 
-Le schede dei tipi di punto non trasformano un altro oggetto in punti manuali: nel pannello **Proprietà**, al posto delle schede, si legge «Punti manuali (importati)».
+Le schede dei tipi di punto non trasformano un altro oggetto in punti manuali: nel pannello **Proprietà**, al posto delle schede, si legge «Punti manuali (importati)». Nemmeno la barra contestuale ha i pulsanti del tipo di punto: un oggetto a punti manuali resta a punti manuali.
 
 ## Lo strumento Manuale
 
-È nella barra degli strumenti, dopo **Dividi e dirigi**; il tasto è `N`.
+È nella barra degli strumenti, dopo **Angoli**; il tasto è `N`.
 
 1. Premi `N`.
 2. Clicca dove l'ago deve entrare, un punto dopo l'altro.
@@ -32,7 +31,7 @@ Nel pannello **Proprietà**, **Opzioni del punto**:
 | **Dividi se più lunghi** | Divide in parti uguali i punti più lunghi di questa misura; 0 = li tiene come sono | 0 | da 0 a 12 mm |
 | **Motivo del punto triplo** | Per ogni punto, quante volte è ripetuto avanti e indietro, a turno: per esempio `1` (triplo) o `0 1` | vuoto | numeri da 0 a 5 |
 
-Il programma non aggiunge fermature agli oggetti a punti manuali, a meno che nella sezione **Comandi** sia acceso **Forza la fermatura** ([4.1](04-01-properties.it.md)). Non hanno i segnalini di inizio e fine né la sezione **Cucitura nascosta**.
+Il programma non aggiunge fermature agli oggetti a punti manuali, a meno che nella sezione **Comandi** sia acceso **Forza la fermatura** ([4.1](04-01-properties.it.md)). Non hanno i segnalini di inizio e fine.
 
 ## Modificare i punti
 

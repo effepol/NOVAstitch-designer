@@ -6,7 +6,7 @@ This page explains how to give objects a colour, how to choose threads from the 
 
 ## Where the threads are
 
-- **The bottom bar**: one swatch per thread, in sewing order. A click chooses the active colour and, if objects are selected, gives them that colour. It is explained in [1.2](01-02-workspace.en.md#9-the-bottom-bar).
+- **The bottom bar**: one swatch per thread, in sewing order. A click chooses the active colour and, if objects are selected, gives them that colour. It is explained in [1.2](01-02-workspace.en.md#10-the-bottom-bar).
 - **The Selection panel**, **Thread** section: the thread of the selected objects.
 - **The Thread colours window**: all the design's threads, with the thread charts and the tools to change them.
 
@@ -47,6 +47,8 @@ At the top of the chart there is the button with the chart's name. A click opens
 - at the top **My threads** ([9.2](09-02-match-threads.en.md)) and the **Recent** charts, then the **Installed** ones, then the others, grouped by brand;
 - a tag beside each chart says where it comes from: «IS Ink/Stitch · EN Embroidery Nerds · MD Madeira card»;
 - **Install palette (.gpl)…** adds a chart from a `.gpl` file; it stays available for later designs too. The bin beside an installed chart removes it;
+- the charts you make yourself with the **Thread Creator** are among the **Installed** ones too. The bin beside one of these asks first: «Delete “…”? The designs that use it do not change.»;
+- **Create or edit a chart…** opens the **Thread Creator**. It is not there when the chart opens inside a window;
 - if there are more charts to download, a line at the bottom says so («… more charts from Embroidery Nerds: download in Preferences…») and opens **Preferences**, **Downloads** tab. The same tab opens with **Help ▸ Optional downloads…**.
 
 Below the chart's name:
@@ -56,6 +58,15 @@ Below the chart's name:
 - the grid of all the colours. Hovering a colour shows name, brand, code and hex code underneath.
 
 The difference between two colours is measured in **ΔE** (CIEDE2000). The program describes it like this: below 1 «identical», below 3 «very close», below 6 «close», below 12 «similar», above «different».
+
+## The Thread Creator
+
+With the **Thread Creator** you make a thread chart of your own. It opens from **Tools ▸ Thread Creator**, or with **Create or edit a chart…** at the foot of the chart list. It has the four steps of the other creators ([4.11](04-11-variety-creator.en.md)): **Open**, **Colours**, **Try** and **Save**.
+
+1. **Open**: press **New chart**, or start from one that exists: **Copy of a chart…**, **From my threads…** or **From the design's threads**. **Open a file…** also opens a `.gpl` file.
+2. **Colours**: the chart's name is the brand of the threads taken from it. Add, duplicate, remove and sort the colours. With **Paste from a spreadsheet…** you copy the code, name and colour columns from a spreadsheet.
+3. **Try**: you see the threads of the open design and the nearest colour of the chart. **Use for the chosen thread** changes that thread in the design, with one Undo step.
+4. **Save**: the chart goes among the **Installed** ones of the chart list. **Export .gpl…** saves it for other programs, only in the program installed on the computer.
 
 ## The Thread colours window
 
@@ -70,7 +81,7 @@ While the window is open, the design behind it updates at once. **Done** or `Esc
 
 ### The parts of the window
 
-- **At the top**: how many threads, how many colour blocks, how many colour changes and how many metres of top thread. The **Optimise stitch order** ([8.3](08-03-order.en.md#optimising-the-order)) and **Sort by sew order** («List threads in the order they are sewn») buttons.
+- **At the top**: how many threads, how many colour blocks, how many colour changes and how many metres of top thread. The **Sort by sew order** button («List threads in the order they are sewn»).
 - **The sequence strip**: one block per colour change, as wide as its stitches, with the block's number. A click on a block chooses its thread.
 - **The Fit threads to row**: it is explained in [9.2](09-02-match-threads.en.md).
 - **On the left**, the list of the design's threads.

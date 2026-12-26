@@ -21,7 +21,7 @@ Il font si salva nel programma installato sul computer: nella versione che gira 
 
 ### Entrare e uscire
 
-Si entra con **Strumenti ▸ Creatore di font…**, oppure con l'icona del **Creatore di font** in fondo alla barra degli strumenti, nell'angolo sopra la barra in basso ([1.2](01-02-workspace.it.md#4-la-barra-degli-strumenti)); l'icona resta evidenziata finché sei nel Creatore di font. Il programma passa in un modo di lavoro a parte, fatto per disegnare lettere:
+Si entra con **Strumenti ▸ Creatore di font…**, oppure con l'icona del **Creatore di font** in fondo alla barra degli strumenti, nell'angolo sopra la barra in basso ([1.2](01-02-workspace.it.md#5-la-barra-degli-strumenti)); l'icona resta evidenziata finché sei nel Creatore di font. Il programma passa in un modo di lavoro a parte, fatto per disegnare lettere:
 
 - il disegno su cui stavi lavorando è messo da parte, intatto, con la sua storia di `Ctrl+Z` e il suo file. La tela resta vuota finché non apri una lettera;
 - a sinistra si apre il pannello del Creatore di font;
@@ -154,6 +154,8 @@ Mentre la lettera è aperta, il pannello **Problemi** ([10.1](10-01-issues.it.md
 
 **L'effetto 3D (schiuma).** Una lettera con la schiuma ([6.2](06-02-foam.it.md)) si cuce bene in NOVAstitch, ma il font non si potrà più usare in Ink/Stitch, che la schiuma non la legge.
 
+Come disegnare le lettere perché si cuciano pulite: [7.4](07-04-letters-that-sew.it.md).
+
 ### Gli strumenti della lettera aperta
 
 Nel riquadro della lettera aperta:
@@ -161,7 +163,7 @@ Nel riquadro della lettera aperta:
 - **Applica a tutte**: le impostazioni della lettera aperta (densità, compensazione, sottopunto, lunghezza minima del punto: spunti quali) passano alle altre lettere, per tipo di punto. Serve soprattutto per il sottopunto: se una lettera ha un sottopunto diverso dalle altre, il testo cucito non è uniforme. Quello che hai ritoccato a mano su una lettera resta com'è, e il programma dice quali lettere ha lasciato.
 - **Componi accento**, nelle lettere accentate: copia la lettera base (per la «è», la «e») e aggiunge il segno come oggetto a parte, una corta colonna satin inclinata, che sposti a mano dove serve. La lettera base va fatta prima.
 - **Rasafilo tra i pezzi**: il programma non mette rasafili nelle lettere. Se una lettera è fatta di pezzi staccati (la «i» con il suo punto), lo dice e propone un rasafilo dopo ogni pezzo tranne l'ultimo.
-- **Inizio della lettera** e **Fine della lettera**: un punto messo sulla lettera vale come **Messo da me** e resta. Con **Automatico** il programma sceglie il punto più vicino alle lettere accanto, senza lasciare filo in vista. Conta per i file da condividere.
+- **Inizio della lettera** e **Fine della lettera**: un punto messo sulla lettera vale come **Messo da me** e resta. Con **Automatico** il programma sceglie il punto più vicino alle lettere accanto, senza lasciare filo in vista. Conta per i file da condividere. **Messo da me** si sceglie solo quando sulla lettera c'è il punto: lo metti dal pannello **Sequenza**.
 - **Versione**, se il font ha la versione destra→sinistra (tappa 5): passa da una versione all'altra della stessa lettera.
 
 **Chiudi la lettera**, in fondo al riquadro, la chiude: quello che hai fatto resta nel font e la tela torna vuota. Il tuo disegno resta da parte fino a **Esci**.
@@ -208,6 +210,7 @@ Il **Foglio di prova** mette in fila tutte le lettere già fatte, da cucire su u
 | Sottopunto diverso dalle altre lettere | Il testo cucito non è uniforme; **Applica a tutte** lo uguaglia |
 | Un oggetto con la schiuma | Il font non si potrà usare in Ink/Stitch |
 | La fermatura finale sulla punta di una colonna | Sulla punta la fermatura non tiene: finisci la lettera in un punto più largo |
+| L'inizio o la fine messi a mano su un passaggio tra due pezzi | Il programma non può tenere quel punto. L'avviso dice: «l'inizio messo a mano è su un passaggio tra due pezzi, non su una colonna: non si può tenere. Mettilo su una colonna, o lascia scegliere al programma.» Lo stesso per la fine |
 | Una lettera uguale a un'altra | Forse è finita nella casella sbagliata |
 | Caselle vuote | Mancano delle lettere obbligatorie (i segni no) |
 
@@ -217,22 +220,64 @@ Il **Foglio di prova** mette in fila tutte le lettere già fatte, da cucire su u
 
 I file sono quelli dei font di Ink/Stitch, così il font si può usare anche lì: `font.json` (le misure e le impostazioni), `ltr.svg` (le lettere), `rtl.svg` (la versione destra→sinistra, se c'è), `preview.png` (l'anteprima, con il nome del font cucito) e `LICENSE` (la licenza). Salvando, il programma mette su ogni oggetto delle lettere le protezioni dei font di Ink/Stitch: un salto di almeno 3 mm, un punto di almeno 0,5 mm, punti satin lunghi al massimo 7 mm (un limite più corto scelto da te resta), e una fermatura alla fine di ogni lettera, anche quando la lettera dopo segue senza taglio.
 
+Ogni salvataggio scrive accanto anche `font-work.nsd`: le lettere come le hai disegnate, con i contorni. È il tuo lavoro, e il Creatore di font riapre il font da lì. Se i file di Ink/Stitch sono stati cambiati fuori dal programma, il Creatore di font apre quelli e lo dice. Il lavoro di prima non si perde: al salvataggio successivo resta nella cartella, nel file `font-work.old.nsd`.
+
 Il font salvato è subito nella finestra **Font** delle scritte. Se lo salvi di nuovo, la scritta successiva usa la versione nuova.
 
 ### Condividere
 
-Il font salvato è il tuo lavoro: serve a te per continuare. Per darlo a qualcun altro ci sono due file.
+![La tappa 5 con i riquadri «Il tuo lavoro», «Da condividere: NOVAstitch» e «Da condividere: Ink/Stitch»](images/07-03-condividi.it.png)
 
-- **Esporta font .nsd**: un file solo, per chi usa NOVAstitch Designer. Ogni lettera porta il suo percorso già calcolato: chi scrive cuce quello, con i tuoi inizi e le tue fini. **Ottimizza** ricalcola tutto da capo, anche gli inizi e le fini messi a mano. Prima salva il font: il file si prepara dal font salvato.
-- **Esporta zip per Inkscape**: la cartella del font per Ink/Stitch, con i percorsi già dentro le lettere. Da qui non si torna alle lettere pulite.
+In fondo alla tappa ci sono tre riquadri:
 
-In un font già fatto quasi ogni lettera ha un punto di inizio e uno di fine, e il programma li rispetta. **Inizio e fine delle lettere**, nella stessa tappa, vale per tutto il font: se quei punti non li hai scelti tu, metti **Automatici**, così il programma ha più strade per nascondere il filo. I tuoi punti non si perdono: **Messi da me** li rimette.
+- **Il tuo lavoro**: le lettere come le hai disegnate, con i contorni. Serve a te per continuare. **Apri la cartella FONT** mostra dove sono.
+- **Da condividere: NOVAstitch**, con **Esporta font .nsd**: un file solo, per chi usa NOVAstitch Designer. Ogni lettera porta il suo percorso, già calcolato: chi scrive cuce quello, con i tuoi inizi e le tue fini. Chi preme **Ottimizza** ricalcola tutto da capo, anche gli inizi e le fini messi a mano. Prima salva il font: il file si prepara dal font salvato. C'è solo nel programma installato sul computer.
+- **Da condividere: Ink/Stitch**, con **Esporta zip per Inkscape**: la cartella del font per Ink/Stitch, con i percorsi già dentro le lettere e senza i contorni. Da qui non si torna alle lettere pulite: tieni il tuo lavoro.
 
-La prima volta il programma calcola il percorso di ogni lettera, e può durare da qualche minuto a più di mezz'ora, secondo quante lettere ha il font: una finestra mostra quanto manca. **Interrompi** ferma tutto e non scrive nessun file, ma le lettere già calcolate restano: la prossima volta si riparte da lì. Poi si ricalcolano solo le lettere cambiate.
+#### Inizio e fine delle lettere
 
-Alla fine il pannello dice quante lettere hanno il loro percorso e quali vale la pena guardare: un clic apre la lettera. Il file è completo lo stesso, e quelle lettere si cuciono nel modo normale.
+In un font già fatto quasi ogni lettera ha un punto di inizio e uno di fine, e il programma li rispetta. Quando le lettere hanno questi punti, fra i riquadri compare **Inizio e fine delle lettere**, per tutto il font:
 
-Per installare un font `.nsd` aprilo, o trascinalo sulla finestra: il programma mostra che cosa contiene e chiede prima di installarlo. Se c'è già un font con lo stesso nome puoi scegliere **Sostituisci**, **Tieni tutti e due** o **Annulla**. Le scritte già nei disegni non cambiano da sole. I font che hai fatto tu nella cartella **FONT** non vengono mai toccati.
+- **Messi da me**: i punti restano dove sono;
+- **Automatici**: il programma sceglie i punti più vicini alle lettere accanto, senza lasciare filo in vista.
+
+Se quei punti non li hai scelti tu, metti **Automatici**: il programma ha più strade per nascondere il filo. I tuoi punti non si perdono: **Messi da me** li rimette. Puoi scegliere anche lettera per lettera, alla tappa 3 ([Gli strumenti della lettera aperta](#gli-strumenti-della-lettera-aperta)).
+
+#### Il calcolo dei percorsi
+
+Ogni esportazione calcola il percorso di ogni lettera. Si apre la finestra «Esportazione del font in corso…», che mostra a che punto è. La prima volta può durare da qualche minuto a più di mezz'ora, secondo quante lettere ha il font. Poi si ricalcolano solo le lettere cambiate.
+
+**Interrompi** ferma tutto. Il programma dice: «Esportazione interrotta: non è stato scritto nessun file. Le lettere già calcolate restano: la prossima volta si riparte da lì.»
+
+#### Il riquadro alla fine
+
+Dopo l'esportazione compare il riquadro **Font esportato**:
+
+- «Lettere con il loro percorso: …»;
+- «Vanno già bene così, senza un percorso apposta: …» e «A pezzi staccati, fra i quali il filo si taglia: …»: queste lettere non hanno bisogno di niente;
+- poi, se ci sono, le lettere che vale la pena guardare, ognuna con un pulsante che la apre alla tappa 3:
+  - «Verrebbero più pulite tagliando in due una colonna:»;
+  - «L'inizio o la fine messi a mano stanno su un passaggio e non restano:»;
+  - «Resta del filo in vista o un salto: ridisegnando la lettera si può migliorare:».
+
+Sotto, il riquadro dice: «Il file è completo: queste lettere si cuciono nel modo normale.»
+
+#### Installare un font .nsd
+
+![La finestra Font da installare con un font nuovo: nome, lettere, autore e licenza, Installa e Annulla](images/07-03-installa.it.png)
+
+Per installare un font `.nsd` aprilo con **File ▸ Apri…**, con un doppio clic sul file, o trascinalo sulla finestra. Si apre la finestra **Font da installare**: il nome, quante lettere ha, l'altezza delle maiuscole, l'autore e la licenza. Niente si installa senza un clic.
+
+| Il programma trova | Cosa puoi fare |
+|---|---|
+| Un font nuovo | **Installa** o **Annulla** |
+| Lo stesso font, uguale | Niente: «Questo font c'è già, uguale: non c'è niente da installare.» **Chiudi** |
+| Lo stesso font in un'altra versione, o un altro font con lo stesso nome | **Sostituisci**, **Tieni tutti e due** o **Annulla**. Se li tieni tutti e due, quello nuovo prende un altro nome |
+| Un font con lo stesso nome nella tua cartella **FONT** | **Installa**: il tuo non viene toccato, quello nuovo si installa accanto con un altro nome |
+
+Il font installato è subito nelle scritte. Le scritte già nei disegni non cambiano da sole. L'installazione c'è solo nel programma installato sul computer.
+
+Se un disegno ha una scritta con un font che non hai, il programma dice: «Il font di questa scritta non è installato (codice …): apri il suo file .nsd per installarlo. La scritta si cuce com'è.» Il file `font-work.nsd` di un font non si installa: si apre dal Creatore di font, con **Apri font…**.
 
 ### La versione destra→sinistra
 

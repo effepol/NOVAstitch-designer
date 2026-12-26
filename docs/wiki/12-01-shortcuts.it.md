@@ -9,7 +9,7 @@ Questa pagina raccoglie i tasti del programma, divisi per argomento. I tasti deg
 - **Modifica ▸ Preferenze…**, scheda **Tastiera**: il pulsante **Tutte le scorciatoie da tastiera…** apre la stessa finestra ([12.2](12-02-preferences.it.md#tastiera)).
 - Nei menu, accanto a ogni comando c'è il suo tasto. Nei menu `Maiusc` è scritto con il simbolo ⇧.
 
-I tasti non agiscono sul disegno quando stai scrivendo in un campo (un numero, un nome): clicca sulla tela e riprova. Quando è aperta una finestra, i tasti non toccano il disegno che sta dietro: funzionano solo `Ctrl+S` e `Ctrl+Maiusc+S`, e nella finestra **Colori dei fili** anche `Ctrl+Z` e `Ctrl+Y`.
+I tasti non agiscono sul disegno quando stai scrivendo in un campo (un numero, un nome): clicca sulla tela e riprova. Quando è aperta una finestra, i tasti non toccano il disegno che sta dietro: funzionano solo `Ctrl+S` e `Ctrl+Maiusc+S`, e nelle finestre **Colori dei fili** e **Cerca comandi** anche `Ctrl+Z` e `Ctrl+Y`.
 
 ## Ovunque
 
@@ -51,13 +51,15 @@ I tasti non agiscono sul disegno quando stai scrivendo in un campo (un numero, u
 | `T` | **Scritte** |
 | `G` | **Sfumatura** |
 | `D` | **Direzioni** ([4.8](04-08-direction.it.md), [5.3](05-03-split-direct.it.md#solo-le-linee-di-direzione-lo-strumento-direzioni)) |
+| `L` | **Angoli**: lo stile di ogni angolo del satin, uno per uno ([5.4](05-04-corners.it.md#lo-strumento-angoli-un-angolo-alla-volta)) |
 | `B` | **Generatore di forme** |
 | `W` | **Satin a due binari** ([5.2](05-02-two-rails.it.md)) |
 | `K` | **Dividi e dirigi** ([5.3](05-03-split-direct.it.md)) |
 | `N` | **Manuale** ([4.3](04-03-manual.it.md)) |
+| `I` | **Indica**: segna un punto o una zona per l'Assistito. C'è solo nel programma installato sul computer ([13.1](13-01-assisted.it.md#indica-dire-lì-al-modello)) |
 | `Esc` | Torna a **Seleziona**; se **Seleziona** è già attivo, toglie la selezione |
 
-Nel menu **Strumenti**, **Direzioni**, **Satin a due binari**, **Dividi e dirigi** e **Manuale** vengono dopo **Sfumatura**.
+Nel menu **Strumenti**, dopo la seconda linea, l'ordine è **Sfumatura**, **Satin a due binari**, **Dividi e dirigi**, **Direzioni**, **Angoli**, **Manuale**, **Generatore di forme**. Nel programma installato sul computer, dopo una linea, c'è **Indica**. In fondo, dopo una linea, **Creatore di font…**, **Frame Creator** ([1.5](01-05-frame-creator.it.md)), **Filati Creator** e **Varietà Creator** ([4.11](04-11-variety-creator.it.md)).
 
 ## Modifica
 
@@ -86,7 +88,7 @@ Nel menu **Strumenti**, **Direzioni**, **Satin a due binari**, **Dividi e dirigi
 | `Maiusc` + rotella | Sposta la vista in orizzontale |
 | `Spazio` + trascina, oppure tasto centrale o destro del mouse | Sposta la vista |
 | `0` | **Adatta al telaio** |
-| `Maiusc+0` | **Adatta al disegno**. Sulla tastiera italiana `Maiusc+0` scrive «=» e ingrandisce: usa il menu **Visualizza** |
+| `Maiusc+0` | **Adatta al disegno**. Funziona anche sulla tastiera italiana |
 | `Maiusc+D` | **Mappa della densità** ([4.9](04-09-gradients.it.md#la-mappa-della-densità)) |
 | `Ctrl+\` | Nasconde o mostra i pannelli |
 
@@ -148,7 +150,7 @@ Tutto è spiegato in [3.1](03-01-select.it.md).
 | Clic · trascina | Punto d'angolo · punto morbido con le maniglie |
 | `Alt` mentre trascini | Spezza le maniglie |
 | `Spazio` mentre trascini | Sposta il punto |
-| `Maiusc`+clic | Angoli a passi di 15° |
+| `Maiusc`+clic | Angoli a passi di 45° (con la Colonna satin, di 15°) |
 | `Ctrl` | Non si aggancia ai punti esistenti |
 | `Invio` o `Esc` | Finisce il tracciato; lo strumento resta attivo |
 | `Backspace` | Toglie l'ultimo punto |

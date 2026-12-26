@@ -30,6 +30,39 @@ Il segnalino resta sempre sull'oggetto:
 - **linee**: sulla linea, nel punto più vicino;
 - **motivo** e **schiuma 3D**, che si cuciono partendo da un capo: **S** va al capo più vicino e **E** all'altro capo.
 
+
+### S ed E esatti sulle colonne e sulle linee
+
+Su una **colonna satin** semplice (senza **Bisatin**, non su schiuma 3D, non **Festone**, non fatta di più colonne) un segnalino messo da te è un punto preciso. Se **S** o **E** è a meno di 1 mm da un capo della colonna:
+
+- il primo punto dell'oggetto è in **S**: da lì il filo va dritto, sotto la colonna, a dove comincia la cucitura;
+- l'ultimo punto è in **E**: la colonna ci arriva lungo la sua ultima fila.
+
+Più lontano da un capo, il segnalino dice solo il verso in cui si cuce la colonna.
+
+Con **Bisatin** acceso vale lo stesso quando **S** è su un capo, o quando c'è la sola **E** su un capo: il primo punto è in **S**, l'ultimo in **E**, anche con **E** a metà colonna. Il Bisatin torna al capo da cui comincia: quello di **E**, se **E** è su un capo, altrimenti quello di **S**. Se **S** è sull'altro capo, il filo va da **S** a quel capo sotto il centro della colonna, nascosto. La prima metà cucita è quella sul binario di **S**.
+
+Su una **linea** aperta, fatta di un solo tratto, con **Punto dritto**, **Triplo** o **Marcato** (con **Ripetizioni** dispari: 1, 3, 5…), se **S** è a meno di 1 mm da un capo ed **E** è sullo stesso capo o a metà linea, la linea va e torna:
+
+- il primo punto è in **S**: da lì la linea si cuce tutta, fino all'altro capo, con le sue ripetizioni e i suoi punti tripli;
+- poi torna indietro nei fori appena fatti, con una sola passata semplice, fino a **E**, dove c'è l'ultimo punto.
+
+Il ritorno resta nascosto nella linea già cucita. Con **E** sull'altro capo, la linea si cuce una volta sola, da un capo all'altro.
+
+Con la sola **E**, decide lei il verso:
+
+- **E** su un capo: una linea o una colonna satin finisce in **E** e parte dall'altro capo, anche se l'oggetto prima è finito altrove;
+- **E** a metà di una linea o di una colonna satin (anche Bisatin): l'oggetto parte dal capo più vicino al filo che arriva dall'oggetto prima, si cuce tutto e l'ultimo punto è in **E**. La linea va fino all'altro capo e torna nei suoi fori fino a **E**;
+- un riempimento finisce in **E** e parte dal punto più comodo per il filo che arriva dall'oggetto prima.
+
+Se la linea o la colonna ripassa sopra sé stessa, un segnalino a meno di 1 mm da un capo vale per quel capo, anche dove un altro tratto passa più vicino. Altrove, se due passaggi sono alla stessa distanza, **S** va sul primo ed **E** sull'ultimo.
+
+Sugli altri tipi di punto S ed E dicono da dove l'oggetto comincia e dove finisce, ma non sempre il primo e l'ultimo punto cadono proprio lì.
+
+Vale anche per S ed E scritti nel file da **Ottimizza** ([8.5](08-05-optimise-design.it.md)): il programma li tratta allo stesso modo.
+
+![S ed E esatti su una colonna satin: primo punto in S, ultimo in E](images/08-02-esatti.it.png)
+
 Quando sposti, copi o ruoti un oggetto, S ed E si spostano con lui. Quando un comando divide l'oggetto in più pezzi, S ed E vanno al pezzo che li contiene, o al pezzo più vicino entro 2 mm; più lontano si perdono.
 
 ### Il verso delle linee
@@ -65,8 +98,10 @@ Le fermature si fanno solo dove sono accese (vedi [Le fermature](#le-fermature))
 
 Con **Automatico** il programma guarda lo spazio tra la fine dell'oggetto e l'inizio del successivo:
 
-- se è più lungo di **Salto min.** dell'oggetto, taglia il filo. **Salto min.** è all'inizio uguale a **Rasafilo sui salti oltre**, nel pannello **Disegno**, sezione **Cucitura**: 3 mm;
-- se è più corto, cuce di seguito. Ma se il tratto è più lungo di 2 mm e resterebbe scoperto, perché niente cucito dopo ci passa sopra, taglia lo stesso. Questo controllo non si fa se hai cambiato a mano il **Salto min.** dell'oggetto.
+- se è più lungo di **Salto min.** dell'oggetto, taglia il filo. **Salto min.** è all'inizio uguale a **Rasafilo sui salti oltre**, nel pannello **Disegno**, sezione **Cucitura**: 10 mm;
+- se è più corto, cuce di seguito. Ma se il tratto è più lungo di **Cucitura dritta fino a** (3 mm, nella stessa sezione) e resterebbe scoperto, perché niente cucito dopo ci passa sopra, taglia lo stesso. Questo controllo non si fa se hai cambiato a mano il **Salto min.** dell'oggetto.
+
+Se nella sezione **Cucitura** metti **Salti senza rasafilo fino a** sopra 0, un collegamento tra due oggetti che verrebbe tagliato diventa un salto senza taglio, fino a quella misura.
 
 ### La linea dei collegamenti
 
@@ -85,7 +120,7 @@ Se scegli **Cucitura** e il tratto cucito resta scoperto, nella **Sequenza** com
 Le **fermature** sono pochi punti piccoli all'inizio e alla fine di un oggetto, che fermano il filo.
 
 - Nella **Sequenza**: le due icone della fermatura d'inizio e di fine. Verde accesa, rossa spenta; il clic cambia.
-- Nel pannello **Proprietà**, sezione **Comandi**: **Fermature**, con **Entrambi**, **Inizio**, **End**, **Nessuno**.
+- Nel pannello **Proprietà**, sezione **Comandi**: **Fermature**, con **Entrambi**, **Inizio**, **Fine**, **Nessuno**.
 
 Una fermatura riaccesa dalla **Sequenza** prende la forma scelta per tutto il disegno: pannello **Disegno**, sezione **Cucitura**, **Fermatura iniziale** e **Fermatura finale**. Se lì è spento **Fermatura iniziale / finale**, il programma non fa nessuna fermatura.
 
@@ -105,10 +140,10 @@ Nel pannello **Proprietà**, la sezione **Comandi** ([4.1](04-01-properties.it.m
 | **Punto di arrivo** | Dove l'oggetto finisce: le coordinate di **E**. **Ripristina** come sopra | «Automatico» | |
 | **Rasafilo dopo** | Taglia il filo dopo l'oggetto | spento | |
 | **Stop dopo** | Ferma la macchina dopo l'oggetto | spento | |
-| **Fermature** | Dove fare le fermature | Entrambi | Entrambi, Inizio, End, Nessuno |
+| **Fermature** | Dove fare le fermature | Entrambi | Entrambi, Inizio, Fine, Nessuno |
 | **Forza la fermatura** | Fa le fermature anche quando l'oggetto dopo segue senza rasafilo | spento | |
 | **Punto min.** | Toglie i punti più corti di questa misura | Quello del pannello **Disegno**, sezione **Cucitura** | da 0 a 20 mm |
-| **Salto min.** | Gli spazi dopo l'oggetto fino a questa misura si cuciono di seguito, senza fermature né rasafilo | **Rasafilo sui salti oltre** (3 mm) | da 0 a 20 mm |
+| **Salto min.** | Gli spazi dopo l'oggetto fino a questa misura si cuciono di seguito, senza fermature né rasafilo | **Rasafilo sui salti oltre** (10 mm) | da 0 a 20 mm |
 
 Finché **Punto min.** e **Salto min.** non sono cambiati, il valore è tenue. Dopo, il pulsante **Predefinito** torna al valore del disegno.
 
@@ -125,8 +160,8 @@ Con più oggetti selezionati, **Rasafilo dopo** e **Stop dopo** valgono per l'ul
 
 ## Esempio: due cerchi senza taglio
 
-1. Disegna due cerchi pieni dello stesso colore, a circa 10 mm l'uno dall'altro ([3.3](03-03-shapes.it.md)).
-2. Clicca **Partenza e arrivo** e **Collegamenti** nella barra del disegno. Tra i cerchi c'è una linea rossa tenue: il programma taglia, perché lo spazio è più lungo di 3 mm.
+1. Disegna due cerchi pieni dello stesso colore, a circa 20 mm l'uno dall'altro ([3.3](03-03-shapes.it.md)).
+2. Clicca **Partenza e arrivo** e **Collegamenti** nella barra del disegno. Tra i cerchi c'è una linea rossa tenue: il programma taglia, perché lo spazio è più lungo di 10 mm.
 3. Seleziona il primo cerchio e trascina **E** sul bordo, dalla parte del secondo cerchio.
 4. Seleziona il secondo cerchio e trascina **S** sul bordo, dalla parte del primo.
 5. Prendi **Seleziona** e clicca la linea tra i due cerchi: scegli **Salto**. La linea diventa blu e piena.

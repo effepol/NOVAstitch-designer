@@ -56,10 +56,11 @@ Per usare come guida una linea disegnata da te: seleziona il riempimento e la li
 - **Zig-zag**: cuce il percorso a zig-zag, con lunghezza e larghezza.
 - **Ritaglia sulla forma**.
 - **Variazione ▸ Mescola**: un altro percorso casuale.
+- **Ripetizioni** e **triplo**: quante volte si cuce il percorso, e quante volte ogni punto va avanti e indietro.
 
 ### Flusso
 
-La scheda **Flusso** è attiva solo per i riempimenti fatti dal digitalizzatore automatico con il riempimento a flusso ([3.8](03-08-digitize.it.md)), che portano il campo di direzione dell'immagine.
+La scheda **Flusso** è attiva solo per i riempimenti a flusso fatti dal digitalizzatore automatico delle versioni precedenti, che portano il campo di direzione dell'immagine. Nella 1.0 il digitalizzatore automatico non c'è.
 
 ## Esempio: un cerchio a raggiera con il centro spostato
 

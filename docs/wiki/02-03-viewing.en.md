@@ -29,7 +29,7 @@ In the **View ▸ Show** menu:
 | **Grid spacing** | — | The grid step (chapter [2.2](02-02-grids.en.md)) |
 | **Density map** | off | Shows in colour how dense the embroidery is in each area (`Shift+D`). It is explained in chapter 10 |
 
-The program remembers these choices.
+The program remembers these choices, except the **Density map**: it is always off when you open the program.
 
 ## The stitch colours
 

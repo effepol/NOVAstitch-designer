@@ -14,7 +14,7 @@ Un gruppo tiene insieme più oggetti: un clic sulla tela li seleziona tutti, e s
 4. Per rinominarlo, fai doppio clic sul nome nell'intestazione (o premi `F2` sull'intestazione), scrivi e premi `Invio`. `Esc` annulla. Con il nome vuoto il gruppo torna al nome automatico.
 5. Per chiuderlo o aprirlo, clicca la freccia accanto al nome.
 
-**Raggruppa cambia l'ordine di cucitura**: gli oggetti del gruppo vanno uno dopo l'altro, al posto dell'ultimo cucito tra loro. Controlla la **Sequenza** dopo aver raggruppato.
+**Raggruppa cambia l'ordine di cucitura**: gli oggetti del gruppo vanno uno dopo l'altro, al posto dell'ultimo cucito tra loro. Per questo **Raggruppa** non si fa quando sposterebbe un oggetto bloccato, o, su un disegno ottimizzato, un oggetto di cui Ottimizza ha scelto l'ordine: come per **Ordine di cucitura** ([8.3](08-03-order.it.md#cambiare-lordine-a-mano)). Controlla la **Sequenza** dopo aver raggruppato.
 
 Per un solo oggetto dentro un gruppo: `Alt`+clic sulla tela.
 
@@ -42,6 +42,15 @@ Gli oggetti nascosti non si selezionano con il riquadro né con **Seleziona tutt
 ## Bloccare
 
 Un oggetto bloccato si vede e si cuce, ma **non si seleziona sulla tela**: «Gli oggetti bloccati non si possono selezionare sulla tela». Serve per non spostare per sbaglio un fondo o un oggetto già finito.
+
+Un oggetto bloccato:
+
+- si seleziona solo dalla **Sequenza**, dove la sua riga mostra il lucchetto;
+- non si sposta, non si modifica e **Elimina** non lo toglie: se è nella selezione insieme ad altri, cambiano solo gli altri;
+- nella **Sequenza** non si trascina: gli altri oggetti si spostano intorno a lui;
+- **Ottimizza disegno** non lo riordina e non ne cambia partenza e arrivo ([8.5](08-05-optimise-design.it.md)).
+
+Sul lucchetto di un oggetto bloccato si legge: «Bloccato: non si sposta, non si modifica e Ottimizza non lo riordina. Clic per sbloccare».
 
 - Nella **Sequenza**: clic sul lucchetto della riga.
 - **Oggetto ▸ Blocca** (`Ctrl+2`): blocca la selezione.

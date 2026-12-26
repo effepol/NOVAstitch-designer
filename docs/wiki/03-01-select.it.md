@@ -18,7 +18,7 @@ Scegli **Seleziona**: tasto `V`, il primo pulsante della barra degli strumenti, 
 
 Gli oggetti nascosti e quelli bloccati non si selezionano con il riquadro né con **Seleziona tutto**.
 
-Con un oggetto selezionato, la barra contestuale e il pannello delle proprietà mostrano le sue impostazioni di punto. Con più oggetti, la barra contestuale mostra «N oggetti selezionati» e i pulsanti per allineare e distribuire.
+Con un oggetto selezionato, la barra contestuale e il pannello delle proprietà mostrano le sue impostazioni di punto. Con più oggetti, la barra contestuale mostra «N oggetti selezionati». I pulsanti per allineare e distribuire sono nella riga fissa ([1.2](01-02-workspace.it.md#3-la-riga-fissa)).
 
 ## Spostare
 
@@ -77,7 +77,7 @@ Il programma ricorda il punto di riferimento e il lucchetto.
 | **Modifica ▸ Incolla** | `Ctrl+V` | Incolla gli oggetti, spostati di 5 mm (di altri 5 mm a ogni incolla successivo) |
 | **Modifica ▸ Incolla sul posto** | — | Incolla gli oggetti esattamente dov'erano |
 | **Modifica ▸ Duplica** | `Ctrl+D` | Una copia spostata di 5 mm a destra e in basso |
-| **Modifica ▸ Clona (copia collegata)** | `Alt+D` | Una copia sul posto che segue l'originale: cambi uno, cambia anche l'altro. **Scollega il clone** la rende indipendente |
+| **Modifica ▸ Clona (copia collegata)** | `Alt+D` | Una copia sul posto che segue l'originale: se cambi l'originale, cambia anche il clone. **Scollega il clone** la rende indipendente |
 | **Modifica ▸ Elimina** | `Canc` o `Backspace` | Elimina la selezione |
 
 Incollare con `Ctrl+V` un'immagine copiata da un altro programma la aggiunge come immagine da ricalcare ([1.4](01-04-files.it.md#le-immagini-da-ricalcare)).
@@ -86,12 +86,41 @@ Incollare con `Ctrl+V` un'immagine copiata da un altro programma la aggiunge com
 
 | Voce | Tasto | Cosa fa |
 |---|---|---|
-| **Allinea** | — | Con due o più oggetti: **A sinistra**, **Al centro in orizzontale**, **A destra**, **In alto**, **Al centro in verticale**, **In basso**. Con un solo oggetto (o un solo gruppo) li allinea al telaio. **Distribuisci in orizzontale** e **in verticale** mettono spazi uguali tra tre o più oggetti |
+| **Allinea** | — | Con due o più oggetti: **A sinistra**, **Al centro in orizzontale**, **A destra**, **In alto**, **Al centro in verticale**, **In basso**. Con un solo oggetto (o un solo gruppo) le voci diventano **A sinistra nel telaio**, **A destra nel telaio**, **In alto nel telaio**, **In basso nel telaio** e allineano al telaio. **Distribuisci in orizzontale** e **in verticale** mettono spazi uguali tra tre o più oggetti |
 | **Centra nel telaio** | — | Mette la selezione al centro del telaio. Senza selezione, centra tutto il disegno |
 | **Ruota** | — | **90° in senso orario**, **90° in senso antiorario**, **180°** |
 | **Specchia in orizzontale**, **Specchia in verticale** | — | Specchia la selezione attorno al suo centro |
+| **Ripeti: corona, caleidoscopio, specchia e unisci…** | — | Fa copie della selezione attorno a un centro ([sotto](#ripetere-attorno-a-un-centro)) |
 | **Raggruppa** | `Ctrl+G` | Unisce due o più oggetti in un gruppo, che si seleziona e si sposta insieme. I gruppi possono stare dentro altri gruppi |
 | **Separa** | `Ctrl+Maiusc+G` | Apre un livello di gruppo |
+
+## Ripetere attorno a un centro
+
+![La finestra Corona · Caleidoscopio · Specchia e unisci, in modalità Corona](images/03-01-ripeti.it.png)
+
+**Oggetto ▸ Ripeti: corona, caleidoscopio, specchia e unisci…** fa copie della selezione attorno a un centro. La voce si usa solo con qualcosa selezionato. Si apre la finestra **Corona · Caleidoscopio · Specchia e unisci**. La tela dietro resta visibile e puoi ancora ingrandirla con la rotella.
+
+In alto scegli come ripetere:
+
+- **Corona**: le copie ruotano attorno al centro, a distanze uguali. Serve per anelli, fiori, bordure.
+- **Caleidoscopio**: le copie ruotate, più le loro immagini speculari, come in un fiocco di neve. Le copie in tutto sono il doppio delle **Copie**.
+- **Specchio ↔**: una copia specchiata attorno a una linea verticale che passa per il centro.
+- **Specchio ↕**: una copia specchiata attorno a una linea orizzontale che passa per il centro.
+- **Specchio 4×**: le due copie specchiate, più una girata di 180°.
+
+I campi:
+
+- **Copie** (solo **Corona** e **Caleidoscopio**): quante ripetizioni attorno al centro, da 2 a 36. All'inizio è 6. L'originale conta come una.
+- **Centro**: **Sotto la selezione** (**Accanto alla selezione** per gli specchi) o **Centro del telaio**.
+- **Raggio** (solo **Corona** e **Caleidoscopio**, con **Sotto la selezione**): la distanza in mm fra il centro della selezione e il centro della corona. All'inizio è 25 mm.
+
+Con **Accanto alla selezione** la linea dello specchio passa accanto alla selezione, a un quinto del **Raggio** dal suo bordo: 5 mm, con il raggio di partenza. Per **Specchio ↔** è a destra della selezione, per **Specchio ↕** sotto; **Specchio 4×** le usa tutte e due. Così la copia non cade sopra l'originale.
+
+A destra un piccolo disegno mostra dove vanno le copie e il centro. In basso il programma scrive quante copie ci sono in tutto, l'originale compreso.
+
+Premi **Crea**. Il programma scrive «Creati … oggetti» e seleziona l'originale e le copie. Ogni copia è un oggetto nuovo, con i suoi gruppi. Gli angoli dei riempimenti seguono ogni copia. Una scritta specchiata diventa un insieme di forme: non è più una scritta. Tutto si annulla con un solo `Ctrl+Z`.
+
+**Annulla** o `Esc` chiude la finestra senza fare niente. Senza niente selezionato, la finestra dice «Prima seleziona gli oggetti da ripetere.» e **Crea** non si può premere.
 
 ## Sposta la vista
 

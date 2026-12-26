@@ -11,7 +11,6 @@ At the top there are the thread colour, the object's name and two buttons: the e
 | **Transform** | Position, size, rotation, skew ([3.1](03-01-select.en.md)); below, how many **Nodes** the object has |
 | **Thread** | The object's thread: change it by picking another from the list. **Weight**: the thickness of the thread |
 | **Stitch options** | The stitch type and all its settings (see below) |
-| **Hidden stitching** | Whether the program removes the stitches covered by other objects: **Hides** Auto, Always or Never. Only for fills, satins, appliqués and running stitch |
 | **Commands** | **Start point** and **End point**, **Trim after**, **Stop after**, the **Locks** (Both, Start, End, None), **Force lock**, **Min. stitch** and **Min. jump** (with **Default** the machine's values apply) |
 | **Element info** | Closed at the start: type, size, stitches, jumps, trims, stops, longest and shortest stitch |
 
@@ -27,10 +26,10 @@ The section starts with the **stitch type cards**, then a preview of the stitche
 
 Click a card. The cards depend on the shape:
 
-- **closed shape**: the **Fill** group (Tatami, Carved, Shading, Cross, Tartan, Curved, Contour, Spiral, Sunburst, Maze, Stipple, Meander, Guided, Circular, Gradient, Appliqué) and the **Outline** group, to stitch only the edge;
+- **closed shape**: the **Fill** group (Tatami, Carved, Shading, Cross, Tartan, Curved, Flow, Contour, Spiral, Sunburst, Maze, Stipple, Meander, Guided, Circular, Gradient, Appliqué) and the **Outline** group, to stitch only the edge;
 - **open line**: the **Line** group (Run, Triple, Heavy, Stem, Motif, Ripple, Satin, Zig-zag, S-stitch, Blanket, and the 3D cards).
 
-Open lines cannot become fills. Moving to another stitch type, the settings start from that type's starting values; between **Run**, **Triple** and **Heavy** the other settings stay. **No stitches (guide)**, at the bottom, makes the object a guide that is not stitched.
+Open lines cannot become fills. Moving to a different base type (for example from a fill to a satin), the settings start from that type's starting values. Between cards of the same base type (for example between two fills, or between **Run**, **Triple** and **Heavy**) the other settings stay. **No stitches (guide)**, at the bottom, makes the object a guide that is not stitched. It is also the type of the paths that come in from an SVG: to make them embroidery, click a card ([1.4](01-04-files.en.md#vector-artwork-svg)).
 
 The **Carved** card makes a tatami with a carving, the embossed pattern of the needle points. The carving is changed, or removed, in the **Variety** row: the tatami's settings have no separate **Carving** field ([4.7](04-07-varieties.en.md#carving)).
 
@@ -45,8 +44,8 @@ The **Ink/Stitch** button brings the main settings of the stitch type back to In
 With several objects selected the panel says how many there are and shows:
 
 - **Transform**, for all of them together;
-- **Thread**: if the objects have different colours the panel says so («{n} colours — pick one to give it to all»); the chosen thread goes to all of them;
 - a **Stitch options** section for each stitch type present. It shows the values of the first object; the panel says where they differ. Every change goes to all objects of that type;
+- **Thread**: if the objects have different colours the panel says so («{n} colours — pick one to give it to all»); the chosen thread goes to all of them;
 - **Commands**: **Trim after** and **Stop after** apply to the last object in sewing order.
 
 Linked clones, locked objects, gradients and tartans are left out and are edited one at a time: the panel says how many it left out.

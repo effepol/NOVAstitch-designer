@@ -17,7 +17,7 @@ Le impostazioni del satin (densità, sottopunto, compensazione…) sono spiegate
 3. Prima di mettere il punto successivo puoi cambiare la larghezza con la rotella del mouse o con i tasti `[` e `]`. Sulla tela si vede la colonna come verrà.
 4. Per cambiare la larghezza di un punto già messo, porta il puntatore sopra il punto e gira la rotella: «Larghezza del punto … mm».
 5. Per finire:
-   - **chiudere la colonna**: clicca il primo punto (servono almeno tre punti);
+   - **chiudere la colonna**: clicca il primo punto (servono almeno tre punti, oppure due se uno è un punto di curva);
    - **lasciarla aperta**: premi `Invio` o `Esc`, oppure clicca l'ultimo punto.
 
 Dopo aver finito, lo strumento resta attivo per la colonna successiva.

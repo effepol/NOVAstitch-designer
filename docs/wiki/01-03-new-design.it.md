@@ -22,7 +22,8 @@ Il telaio del disegno è il rettangolo (o l'ovale) tratteggiato sulla tela. Il d
 
 1. Apri l'elenco **Telaio** nella barra del disegno (in alto, accanto al tessuto). Lo stesso elenco è nel pannello delle proprietà, scheda **Disegno**, sezione **Telaio**, alla voce **Preimpostazione**.
 2. Scegli il telaio. L'elenco ha:
-   - **I miei telai**: quelli che hai creato tu (vedi più sotto);
+   - **I miei telai**: quelli che hai creato con **Nuovo telaio** (vedi più sotto);
+   - **I miei telai (preset)**: quelli che hai creato con il **Frame Creator** ([1.5](01-05-frame-creator.it.md));
    - **Generic**: misure comuni, da 100 × 100 mm a 360 × 200 mm, più un telaio per cappellino (Cap 130 × 60 mm) e uno piccolo (Mini 70 × 70 mm);
    - i telai delle macchine, divisi per marca.
 
@@ -35,9 +36,9 @@ Il cambio di telaio si annulla con `Ctrl+Z` come ogni altra modifica.
 Nella sezione **Telaio** della scheda **Disegno**:
 
 - **W** e **H**: larghezza e altezza in millimetri;
-- **Forma**: **Rettangolo** oppure **Tondo** (un ovale; è un cerchio quando larghezza e altezza sono uguali).
+- **Forma**: **Rettangolo** oppure **Ovale**. Quando larghezza e altezza sono uguali, il pulsante **Ovale** si chiama **Tondo**: il telaio è un cerchio.
 
-Le misure valgono solo per questo disegno. Se usi spesso un telaio che non è in elenco, crealo tra i tuoi telai.
+Le misure valgono solo per questo disegno. Se usi spesso un telaio che non è in elenco, crealo tra i tuoi telai: con **Nuovo telaio** qui sotto, oppure con il **Frame Creator** ([1.5](01-05-frame-creator.it.md)), che aggiunge angoli stondati, misura esterna, marca e codice.
 
 ### I miei telai
 
@@ -87,9 +88,11 @@ Ogni tessuto ha i suoi valori di partenza, presi dai testi tecnici del ricamo: d
 
 Il cambio di tessuto è un solo passo da annullare con `Ctrl+Z`.
 
-### Le impostazioni standard
+### Il riquadro sotto il tessuto
 
-Sotto il tessuto, il riquadro **Impostazioni standard** ricorda cosa serve per ricamare su quel tessuto:
+Sotto il tessuto c'è un riquadro. La prima riga dice cosa fa il tessuto ai punti, per esempio «Spaziatura più larga (denim / twill pesante)». Per **Cotone** e **Poliestere** dice **Impostazioni standard**.
+
+Poi il riquadro ricorda cosa serve per ricamare su quel tessuto:
 
 - **Stabilizzatore**;
 - **Topping** (il velo sopra il tessuto, per esempio sulla spugna);
@@ -100,7 +103,7 @@ Stabilizzatore, topping e ago finiscono anche nella scheda di lavoro per chi ric
 
 ### Tarare il tessuto
 
-Il pulsante accanto all'elenco del tessuto (**Tara questo tessuto**) serve a tarare il tessuto: cuci un campione, lo misuri, e gli oggetti nuovi partono dalla tua compensazione della trazione. È spiegato nel capitolo 10.
+Nella sezione **Tessuto e filo**, il pulsante accanto all'elenco **Tessuto** (**Tara questo tessuto**) serve a tarare il tessuto: cuci un campione, lo misuri, e gli oggetti nuovi partono dalla tua compensazione della trazione. È spiegato nel capitolo 10.
 
 ## Il titolo del filo
 
@@ -128,12 +131,69 @@ Se lavori sempre con la stessa macchina e lo stesso telaio, fai partire così og
 
 La scelta vale per i disegni nuovi. Ogni disegno tiene la sua macchina e il suo telaio, che si cambiano nella scheda **Disegno** (sezioni **Telaio** e **Macchina**).
 
+## La scheda Disegno
+
+Nel pannello delle proprietà, la scheda **Disegno** ha le impostazioni di tutto il disegno. Le sezioni sono, in quest'ordine:
+
+| Sezione | Dove è spiegata |
+|---|---|
+| **Telaio** | [sopra](#il-telaio) |
+| **Tessuto e filo** | [sopra](#il-tessuto) e [Il titolo del filo](#il-titolo-del-filo) |
+| **Elaborazione dei punti** | **Imbastitura** e **Knockdown**, in [6.4](06-04-knockdown.it.md#tutto-il-disegno) |
+| **Macchina** | [11.1](11-01-export.it.md#la-macchina) |
+| **Cucitura** | [8.6](08-06-optimise-settings.it.md) e [8.2](08-02-start-end.it.md) |
+| **Stima dei tempi** | qui sotto |
+| **Ottimizzatore del percorso** | [8.6](08-06-optimise-settings.it.md) |
+| **Aspetto del tessuto** | qui sotto |
+| **Informazioni sul disegno** | qui sotto |
+
+Tutte le sezioni si salvano con il disegno, tranne **Aspetto del tessuto**.
+
+### Stima dei tempi
+
+![La scheda Disegno con Stima dei tempi e Informazioni sul disegno aperte](images/01-03-scheda.it.png)
+
+Servono a calcolare il tempo di cucitura che il programma scrive in basso ([10.4](10-04-simulation.it.md)).
+
+| Campo | Unità | Cosa fa |
+|---|---|---|
+| **Velocità** | ppm (punti al minuto), almeno 100 | Quanti punti al minuto cuce la macchina |
+| **Tempo del rasafilo** | s | Quanto dura ogni taglio del filo |
+| **Cambio colore** | s | Quanto dura ogni cambio di colore |
+
+I valori cambiano quando scegli una macchina nella sezione **Macchina**. La **Velocità** diventa quella dichiarata della macchina: 800 ppm se non è nota. Con una macchina a più aghi il rasafilo dura 3 s e il cambio colore 4 s. Con una macchina a un ago il rasafilo dura 6 s e il cambio colore 40 s, perché il filo lo cambi tu. Con la scelta **Ink/Stitch** i valori sono 700 ppm, 10 s e 10 s.
+
+Sotto i campi il programma scrive: «La velocità massima dichiarata: i disegni fitti con punti corti vanno più piano. Una macchina a un ago aspetta che tu cambi il filo a ogni cambio colore.»
+
+### Aspetto del tessuto
+
+Cambia solo come vedi il tessuto sulla tela: non va nel file e non si esporta. Resta su questo computer, per tutti i disegni. All'inizio la sezione è chiusa.
+
+| Campo | Cosa fa |
+|---|---|
+| **Colore del tessuto** | Otto colori da un clic: **Naturale**, **Bianco**, **Grigio chiaro**, **Antracite**, **Nero**, **Blu navy**, **Bordeaux**, **Verde bosco**. L'ultimo quadratino apre un colore qualsiasi. All'inizio è **Naturale** |
+| **Trama** | La trama nella vista realistica. **Automatico — …** usa quella del tessuto del disegno. Le altre sono **Cotone**, **Tela fine**, **Tela**, **Organza**, **Twill**, **Jersey**, **Piqué**, **Pile**, **Feltro**, **Spugna**, **Pelle** e **Nessuna (tinta unita)** |
+| **Trama visibile** | Acceso (all'inizio): la trama è abbastanza grossa da vederla da lontano. Spento: la trama ha la misura vera del filo, e si vede solo da vicino |
+| **In ogni vista** | Acceso (all'inizio): il colore del tessuto si vede anche nelle viste vettori e punti |
+
+### Informazioni sul disegno
+
+I numeri di tutto il disegno. All'inizio la sezione è chiusa. Mentre il programma conta, scrive «Conteggio…».
+
+- **Oggetti** e **Dimensioni** (larghezza × altezza in mm).
+- **Colori**, **Cambi colore**, **Salti**, **Rasafili**, **Fermate** e **Punti**.
+- **Punti piccoli (tolti)**: i punti più corti del **Punto min.** della sezione **Cucitura**, che il programma non cuce.
+- **Lunghezza minima del punto** e **Lunghezza massima del punto**.
+- **Filtra i punti più piccoli di**: il **Punto min.** della sezione **Cucitura**.
+
+Con fino a 40 oggetti, **Ogni oggetto (…)** mostra gli stessi numeri per ogni oggetto. **Copia la tabella** copia le informazioni di ogni oggetto come tabella, da incollare in un foglio di calcolo.
+
 ## Esempio: un logo su un cappellino
 
 1. `Ctrl+N` per un disegno nuovo.
 2. Nell'elenco del tessuto scegli **Cappellino / Rigido**.
 3. Se il tuo telaio per cappellini non è in elenco: **Nuovo telaio**, nome «Cappellino 130×60», larghezza 130, altezza 60, forma **Rettangolare**, tipo **Per cappelli**, **Salva**.
-4. Leggi il riquadro **Impostazioni standard**: ti dice stabilizzatore, topping e ago da preparare.
+4. Leggi il riquadro sotto il tessuto: ti dice stabilizzatore, topping e ago da preparare.
 5. Comincia a disegnare: gli oggetti nascono con i valori del cappellino.
 
 ## Errori tipici
@@ -141,4 +201,4 @@ La scelta vale per i disegni nuovi. Ogni disegno tiene la sua macchina e il suo 
 - **Cambiare tessuto alla fine del lavoro.** I valori cambiati a mano restano, gli altri cambiano tutti: controlla di nuovo il disegno. Meglio scegliere il tessuto prima di disegnare.
 - **Scegliere un telaio piccolo e disegnare oltre il bordo.** Le parti fuori sono segnalate in **Problemi** come «Fuori dal telaio».
 - **Scrivere le misure del telaio al contrario.** Larghezza e altezza sono come il telaio sta montato sulla macchina.
-- **Cercare un telaio appena creato in un elenco diverso.** I tuoi telai sono in cima all'elenco, nel gruppo **I miei telai**.
+- **Cercare un telaio appena creato in un elenco diverso.** I tuoi telai sono in cima all'elenco, nei gruppi **I miei telai** e **I miei telai (preset)**.

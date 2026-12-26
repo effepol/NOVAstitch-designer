@@ -22,7 +22,7 @@ Nella barra del disegno, accanto al nome, **Salvato** o **Modificato** dicono se
 ## Aprire
 
 1. Scegli **File ▸ Apri…** (`Ctrl+O`).
-2. Scegli il file. L'elenco mostra tutti i file che il programma sa leggere; i filtri separano progetti NOVAstitch, SVG di Ink/Stitch e file di ricamo.
+2. Scegli il file. Il filtro **Tutti i formati supportati** mostra tutti i file che il programma sa aprire da qui. Gli altri filtri separano i progetti NOVAstitch, **Progetto Filum**, **SVG Ink/Stitch** e **File di ricamo**.
 
 Cosa succede dipende dal tipo di file:
 
@@ -30,10 +30,22 @@ Cosa succede dipende dal tipo di file:
 |---|---|
 | Progetto `.nsd` | Sostituisce il disegno aperto (se ci sono modifiche non salvate, chiede prima) |
 | File di ricamo (DST, PES, JEF, EXP, VP3…) o SVG | Se la tela è vuota diventa il disegno; se c'è già un disegno, viene **aggiunto** al disegno aperto, come con Importa |
-| Immagine (PNG, JPG, WEBP, BMP, GIF) | Apre la finestra **Digitalizza un'immagine** (capitolo 3) |
-| Elenco fili (TXT, COL, EDR, INF) | Apre la finestra per applicare quei colori ai fili del disegno (capitolo 9) |
+| Immagine (PNG, JPG, WEBP, BMP, GIF) | Diventa un'immagine di riferimento, da ricalcare ([vedi sotto](#le-immagini-da-ricalcare)) |
+| Elenco fili (TXT, COL, EDR, INF) | Non si sceglie in **File ▸ Apri…**: trascinalo sulla finestra del programma. Si apre la finestra per applicare quei colori ai fili del disegno (capitolo 9) |
 
 Un file si apre anche con un doppio clic (vedi [1.1](01-01-installation.it.md#i-file-che-il-programma-apre)). Trascinare un file sulla finestra del programma invece lo **importa**: lo aggiunge al disegno aperto, anche quando è un `.nsd`.
+
+### Un file di preset
+
+Un file `.nsd` può contenere preset invece di un disegno: telai, varietà, tabelle di filati ([12.4](12-04-nsd-format.it.md#file-di-preset)). Se lo apri con **File ▸ Apri…** o lo trascini sulla finestra (nel programma installato sul computer anche con un doppio clic sul file), il programma non lo apre come disegno: si apre la finestra **Installa preset**. «Il disegno aperto non cambia.»
+
+1. Ogni preset ha una casella, il nome, che cosa è, l'autore e la licenza. **Tutti** e **Nessuno** spuntano o tolgono tutte le caselle.
+2. Il programma dice se un preset ce l'hai già («Ce l'hai già, identico»), se ne hai un'altra versione (**Aggiorna** o **Tieni la mia**) o se hai già un preset diverso con lo stesso nome (**Aggiungi con un altro nome** o **Sostituisci il mio**).
+3. Premi **Installa**. I preset vanno tra i tuoi preset.
+
+### Un file di font
+
+Un file `.nsd` può contenere anche un font per le scritte, esportato dal Creatore di font. Se lo apri con **File ▸ Apri…**, con un doppio clic o trascinandolo sulla finestra, si apre la finestra **Font da installare** ([7.3](07-03-font-creator.it.md#installare-un-font-nsd)). Il disegno aperto non cambia.
 
 ### Un file fatto con una versione più recente
 
@@ -54,7 +66,33 @@ Gli oggetti importati vengono messi al centro del telaio e restano selezionati, 
 
 ### Grafica vettoriale (SVG)
 
-Le forme e le linee del file SVG diventano oggetti del disegno, con i colori del file. Una forma piena fatta di più parti staccate diventa un oggetto per ogni parte, ognuna con i suoi buchi: così ogni parte si può dirigere e ordinare da sola. Gli SVG preparati con Ink/Stitch portano anche le loro impostazioni di punto.
+
+Le forme e le linee del file SVG arrivano come **tracciati vettoriali**: oggetti con la forma, il colore e il nome del file, ma **senza punto**. Non si cuciono finché non scegli tu il punto: sei tu che decidi come ricamare ogni forma.
+
+- Sulla tela un tracciato è una linea sottile del suo colore; dentro le forme chiuse c'è un velo leggero dello stesso colore. Una linea aperta non è mai riempita.
+- Ogni colore del file diventa un filo del disegno.
+- Una forma piena fatta di più parti staccate diventa un oggetto per ogni parte, ognuna con i suoi buchi: così ogni parte si può dirigere e ordinare da sola. Riempimento e contorno dello stesso elemento diventano due oggetti.
+- I testi del file diventano tracciati delle lettere, non scritte modificabili.
+
+Solo gli elementi che nel file hanno già le impostazioni di punto di Ink/Stitch o di NOVAstitch restano ricamo, con le loro impostazioni; tutti gli altri arrivano come tracciati.
+
+#### Dal tracciato al ricamo
+
+1. Importa l'SVG: le forme arrivano come tracciati, selezionate.
+
+   ![Passo 1: un SVG importato, i tracciati come linee con il velo](images/01-04-svg-tracciati.it.png)
+
+2. Seleziona un tracciato. Nel pannello **Proprietà**, tra le **Opzioni del punto**, è scelto **Nessun punto (guida)** ([4.1](04-01-properties.it.md#cambiare-il-tipo-di-punto)).
+
+   ![Passo 2: il tracciato selezionato, con Nessun punto (guida)](images/01-04-svg-proprieta.it.png)
+
+   1. **Nessun punto (guida)**, scelto: il tracciato non si cuce.
+
+3. Clicca la scheda del punto che vuoi, per esempio **Tatami** per una forma chiusa o **Punto dritto** per una linea. Puoi anche usare i pulsanti del tipo di punto nella barra contestuale, con più tracciati selezionati insieme. Il tracciato diventa ricamo.
+
+   ![Passo 3: la forma diventata un tatami](images/01-04-svg-ricamo.it.png)
+
+4. Fai lo stesso con gli altri tracciati. Quelli che lasci senza punto restano sulla tela come guide e non si cuciono.
 
 ### File di ricamo (DST, PES…)
 
@@ -78,7 +116,9 @@ In uno di questi modi:
 
 - il pulsante **Aggiungi un'immagine da ricalcare** nella sezione **Immagini** del pannello di sinistra;
 - **File ▸ Aggiungi immagine di riferimento…**, o la stessa voce nel menu del tasto destro sul vuoto della tela;
-- trascinare l'immagine sulla tela e lasciarla sulla zona **Immagine di riferimento** (l'altra zona, **Digitalizzazione automatica**, apre invece la digitalizzazione dell'immagine);
+- trascinare l'immagine sulla tela e lasciarla sulla zona **Immagine di riferimento**;
+- il pulsante **Aggiungi un'immagine di riferimento** nella barra degli strumenti;
+- **File ▸ Apri…** o **File ▸ Importa grafica o ricamo…** scegliendo un'immagine;
 - incollarla con `Ctrl+V` (un'immagine copiata da un altro programma).
 
 Formati: PNG, JPG, WEBP, BMP, GIF.
@@ -100,7 +140,6 @@ Durante la regolazione l'immagine ha un riquadro blu con le maniglie, e sopra la
 | **W**, **H** | Larghezza e altezza in millimetri (mantengono le proporzioni) |
 | Adatta al telaio | Porta l'immagine al centro del telaio, grande nove decimi del telaio e diritta |
 | Raddrizza | Riporta la rotazione a 0° |
-| Digitalizza automaticamente questa immagine | Apre la digitalizzazione di questa immagine (capitolo 3) |
 | Blocca | L'immagine resta ferma e non si prende più con il mouse |
 | Togli | Toglie l'immagine (`Canc`) |
 | **Fatto** | Fine della regolazione (`Invio`) |

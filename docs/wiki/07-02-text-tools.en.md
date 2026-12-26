@@ -118,7 +118,6 @@ The **Convert to shapes** button, at the bottom of the **Properties** panel: «T
 ## Lettering from other files
 
 - When you open or import an SVG ([1.4](01-04-files.en.md#vector-artwork-svg)), its texts become editable letterings, in the last font used, with the height and colour from the file.
-- The **Digitize** window finds the lettering in a picture and adds it as real lettering ([3.8](03-08-digitize.en.md#ai)).
 
 ## Example: three names on an arc
 

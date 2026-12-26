@@ -48,7 +48,7 @@ Per le colonne a **due binari** ci sono anche:
 Nelle colonne larghe i punti lunghi si impigliano. Con **Dividi sopra** più di 0, i punti più lunghi vengono divisi e compaiono:
 
 - **Motivo di divisione**: dove si dividono: **Uniforme** (i punti si allineano), **Semplice**, **Sfalsato 3**, **Sfalsato 4** (sfalsati da un punto all'altro), **Casuale**;
-- **Variazione della divisione**: sposta ogni punto di divisione fino a questa parte di un punto diviso (con **Casuale**: varia la lunghezza dei punti divisi).
+- **Variazione della divisione**, solo con **Uniforme**, **Semplice** e **Casuale**: sposta ogni punto di divisione fino a questa parte di un punto diviso (con **Casuale**: varia la lunghezza dei punti divisi).
 
 La **Varietà** e il **Bisatin**, subito sopra il sottopunto, sono spiegati in [4.7](04-07-varieties.it.md).
 

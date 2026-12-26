@@ -32,7 +32,7 @@ Con la scritta selezionata, nel pannello **Proprietà** compare la sezione **Su 
 
 | Opzione | Cosa fa | All'inizio | Valori |
 |---|---|---|---|
-| **Posizione** | «Dove sta il testo lungo il tracciato» | **Centro** | **Inizio**, **Centro**, **End**, **Allunga** |
+| **Posizione** | «Dove sta il testo lungo il tracciato» | **Centro** | **Inizio**, **Centro**, **Fine**, **Allunga** |
 | **Lato** | «Lettere sopra il tracciato, o sotto (il tracciato letto al contrario)» | **Sopra** | **Sopra**, **Sotto** |
 
 **Fuori dal tracciato** toglie la scritta dalla linea: «Torna al testo dritto sull'ancora». La linea non torna.
@@ -118,7 +118,6 @@ Il pulsante **Converti in forme**, in fondo al pannello **Proprietà**: «Trasfo
 ## Scritte da altri file
 
 - Quando apri o importi un SVG ([1.4](01-04-files.it.md#grafica-vettoriale-svg)), i suoi testi diventano scritte modificabili, nell'ultimo font usato, con l'altezza e il colore del file.
-- La finestra **Digitalizza** trova le scritte in un'immagine e le aggiunge come scritte vere ([3.8](03-08-digitize.it.md#ia)).
 
 ## Esempio: tre nomi su un arco
 

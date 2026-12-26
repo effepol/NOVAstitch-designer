@@ -1,6 +1,6 @@
-# 6.4 Knockdown, cutwork e imbastitura
+# 6.4 Knockdown e imbastitura
 
-Tre lavori che accompagnano il ricamo: il **knockdown**, una rete che appiattisce i tessuti a pelo prima del ricamo; il **cutwork**, che divide le linee di taglio per gli aghi da cutwork; l'**imbastitura**, punti lunghi che tengono insieme tessuto e stabilizzatore.
+Due lavori che accompagnano il ricamo: il **knockdown**, una rete che appiattisce i tessuti a pelo prima del ricamo, e l'**imbastitura**, punti lunghi che tengono insieme tessuto e stabilizzatore.
 
 ## Il knockdown
 
@@ -42,7 +42,7 @@ Crea «un riempimento modificabile sotto la selezione, cucito prima — riordina
 | **Estensione** | Quanto il knockdown va oltre la selezione (negativo: dentro) | 1 mm | da −50 a 50 mm |
 | **Mantieni i fori** | Lascia il pelo in piedi dentro i fori del disegno | acceso | |
 | **Angoli** | Stile degli angoli del contorno allargato: **Arrotondato**, **Ad angolo**, **Smussato** | Arrotondato | |
-| **Limite dell'angolo** | Con gli angoli **Ad angolo**: gli angoli vivi che sporgono più di tante volte l'estensione vengono tagliati | 5 | da 0,1 a 50 |
+| **Limite dell'angolo** | Con gli **Angoli** o gli **Angoli della forma** **Ad angolo**: gli angoli vivi che sporgono più di tante volte l'estensione vengono tagliati | 5 | da 0,1 a 50 |
 | **Forma** | **Disegno**: segue il disegno. **Rettangolo** o **Cerchio**: una forma attorno, con il disegno ritagliato (un effetto in rilievo) | Disegno | |
 | **Margine della forma** | Margine tra il contorno del disegno e il rettangolo / cerchio | 1 mm | da 0 a 50 mm |
 | **Angoli della forma** | Gli angoli del rettangolo | Arrotondato | |
@@ -50,28 +50,9 @@ Crea «un riempimento modificabile sotto la selezione, cucito prima — riordina
 | **Lunghezza del punto** | Punti lunghi stesi sopra gli anelli; le file distano √3⁄2 della loro lunghezza, con un sottopunto a ±60° (Ink/Stitch) | 3 mm | da 0,5 a 10 mm |
 | **Colore** | Come sopra | il colore del tessuto | |
 
-**Margine della forma**, **Angoli della forma** e **Ritaglia il disegno** compaiono solo con **Rettangolo** o **Cerchio**. Il programma ricorda queste impostazioni.
+**Margine della forma** e **Ritaglia il disegno** compaiono solo con **Rettangolo** o **Cerchio**; **Angoli della forma** solo con **Rettangolo**. Il programma ricorda queste impostazioni.
 
 Premi **Crea il knockdown**. Il nuovo oggetto si chiama «Knockdown» («Knockdown (rettangolo)», «Knockdown (cerchio)»), si cuce prima del primo oggetto selezionato e resta selezionato. Usa un filo del disegno che ha lo stesso colore; se non c'è, ne aggiunge uno, «Knockdown».
-
-## Il cutwork
-
-Gli aghi da cutwork sono lame: ognuna taglia solo nel suo intervallo di direzioni. Il programma divide una linea di taglio per direzione, in un pezzo per ago.
-
-La linea deve essere in punto dritto. Ci sono due modi:
-
-- **Tracciato ▸ Segmentazione per il cutwork** divide le linee selezionate;
-- nelle opzioni del punto dritto, la sezione **Cutwork** ([4.2](04-02-running.it.md#cutwork)) ha le impostazioni degli aghi e il pulsante **Dividi per gli aghi da cutwork**.
-
-| Opzione | Cosa fa | All'inizio |
-|---|---|---|
-| **Ago 1** … **Ago 4** | Il colore dell'ago e gli angoli che taglia la sua lama (0–180°; lo stesso inizio e fine esclude l'ago) | Ago 1: 112–157°, Ago 2: 158–23°, Ago 3: 22–68°, Ago 4: 67–113° |
-| **Per ago** | Cuci insieme tutti i pezzi di un ago (meno cambi d'ago) | acceso |
-| **Tieni l'originale** | Tieni la linea (nascosta) per dividerla di nuovo | spento |
-
-Gli intervalli che si sovrappongono danno pezzi che si sovrappongono. Le impostazioni valgono per tutte le linee e il programma le ricorda.
-
-Ogni pezzo diventa una linea in punto dritto, con punti di 1 mm e senza punti di fermatura, nel colore del suo ago: il programma usa un filo del disegno con quel colore o ne aggiunge uno, «Ago da cutwork 1» e così via. Il programma dice quanti pezzi ha fatto («Cutwork: 6 pezzi, un colore per ago»). Su un pezzo, la sezione **Cutwork** dice quale ago lo taglia («Tagliato dall'ago 2.»).
 
 ## L'imbastitura
 
@@ -106,6 +87,4 @@ L'imbastitura è in punto dritto e si cuce prima di tutto, anche prima del knock
 - **«La finestra del knockdown non ha il pulsante Crea».** È scelto **Tutto il disegno**: lì il knockdown è automatico e si chiude con **Fatto**.
 - **«Si vede la rete del knockdown».** Il **Colore** non è quello del tessuto: premi **Tessuto**.
 - **«Le lettere sono piene di rete».** Accendi **Mantieni i fori**.
-- **«Segmentazione per il cutwork è grigio».** Nella selezione non c'è una linea in punto dritto.
-- **«Dopo la divisione la linea originale è sparita».** Accendi **Tieni l'originale** prima di dividere: la linea resta, nascosta.
 - **«Non vedo l'imbastitura nella vista».** È accesa la vista **Pezzo finito** (`4`).

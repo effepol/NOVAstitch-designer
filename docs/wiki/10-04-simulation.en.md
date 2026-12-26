@@ -6,11 +6,11 @@ It is for checking the sewing order before exporting, for finding a precise poin
 
 ## Opening the player
 
-- The **Animate** button in the bottom bar («Animate the stitch-out, with a timeline of the colour blocks», [1.2](01-02-workspace.en.md#9-the-bottom-bar)).
+- The **Animate** button in the bottom bar («Animate the stitch-out, with a timeline of the colour blocks», [1.2](01-02-workspace.en.md#10-the-bottom-bar)).
 
 The button is off if the design has no stitches. While the player is open the button is highlighted: another click closes it.
 
-**Animate** opens the player and starts sewing straight away: from the point where you left off, or from the start if the stitch-out had finished. If the canvas was in the **Vector** view, it switches to the **Realistic** view ([2.3](02-03-viewing.en.md#the-view-modes)).
+**Animate** opens the player and starts sewing straight away from the start of the design. If the canvas was in the **Vector** view, it switches to the **Realistic** view ([2.3](02-03-viewing.en.md#the-view-modes)).
 
 ## Step by step
 
@@ -44,7 +44,7 @@ From the left:
 | **Video** | «Record a stitch-out video» |
 | **×** | Closes the player |
 
-The time uses the machine speed and the trim and thread-change times of the design's machine (**Design** tab, **Machine** section).
+The time uses the machine speed and the trim and thread-change times of the design's machine (**Design** tab, **Time estimates** section).
 
 ## The timeline
 
@@ -84,7 +84,7 @@ While the player is open:
 | Close the player | `Esc` |
 | Timeline zoom | `Ctrl`+wheel on the timeline |
 
-The arrows, `Home` and `End` stop the stitch-out. With the player open the arrows do not move the selected objects.
+`←`, `→`, `Home` and `End` stop the stitch-out. With the player open `←` and `→` do not move the selected objects; `↑` and `↓` move them as usual.
 
 ## Recording a video
 
@@ -103,13 +103,13 @@ If the system cannot record video, the program says «Video recording is not sup
 3. Look at the left column: each row is a colour block. If the same thread appears in two rows, that colour is sewn in two goes.
 4. Click the row of the second block: the needle goes to the start of the block, and on the canvas you see what is already sewn.
 5. Press `→` a few times to move one stitch at a time.
-6. Press `Esc` to close. To change the order use the **Sequence** ([8.1](08-01-sequence.en.md)) or **Optimise stitch order** ([8.3](08-03-order.en.md#optimising-the-order)).
+6. Press `Esc` to close. To change the order use the **Sequence** ([8.1](08-01-sequence.en.md)) or **Optimise** ([8.3](08-03-order.en.md#optimising-the-order)).
 
 ## Common mistakes
 
 - **«The Animate button is greyed out».** The design has no stitches.
-- **«I press the arrows and the object does not move».** With the player open the arrows move the needle. Close the player with `Esc`.
+- **«I press the arrows and the object does not move».** With the player open `←` and `→` move the needle. Close the player with `Esc`.
 - **«I clicked on the canvas and the player closed».** When paused, a click on the canvas closes it. Open it again with **Animate**: it starts from the beginning.
 - **«The player is too fast».** Choose a lower speed, for example 100/s.
 - **«The needle goes off the screen».** Turn on **Follow the needle**.
-- **«The time differs from my machine's».** The time depends on the speed and on the trim and thread-change times of the design's machine: check them in the **Design** tab, **Machine** section.
+- **«The time differs from my machine's».** The time depends on the speed and on the trim and thread-change times of the design's machine: check them in the **Design** tab, **Time estimates** section.

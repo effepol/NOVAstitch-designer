@@ -8,7 +8,7 @@ The **Preferences** window gathers the program's settings that apply to every de
 - `Ctrl+,`;
 - **Help ▸ Optional downloads…** opens the window straight on the **Downloads** tab.
 
-The first time the window opens on the **Appearance** tab; then, while the program stays open, it reopens on the last tab you chose. The tabs are on the left: **Appearance**, **Editing**, **Export**, **Threads**, **Digitizer**, **Downloads**, **Files & data**, **Keyboard**.
+The first time the window opens on the **Appearance** tab; then, while the program stays open, it reopens on the last tab you chose. The tabs are on the left: **Appearance**, **Editing**, **Export**, **Optimise**, **Threads**, **Downloads**, **Files & data**, **Keyboard**, **Assisted**.
 
 Your choices apply at once, with no button to confirm, and the program remembers them at the next starts.
 
@@ -23,13 +23,13 @@ Your choices apply at once, with no button to confirm, and the program remembers
 
 | Option | What it does | At the start |
 |---|---|---|
-| **Snapping ▸ Smart guides** | Snaps to other objects and the hoop while moving and scaling. With `Ctrl` held while dragging there is no snapping ([2.2](02-02-grids.en.md#snapping)) | On |
+| **Snapping ▸ Smart guides** | Snaps to other objects and the hoop while moving and scaling. With `Ctrl` held while dragging there is no snapping ([2.5](02-05-guides.en.md#snap-to)) | On |
 | **Snapping ▸ Snap to points** | With the **Pen** and **Edit nodes**, new and moved points snap to existing points; hold `Ctrl` to ignore them | On |
 | **Arrow keys ▸ Objects** | How far the arrows move the selected objects; the second field is the step with `Shift` | 0.5 mm; with `Shift` 5 mm |
 | **Arrow keys ▸ Points** | How far the arrows move the points selected with **Edit nodes**; the second field is the step with `Shift` | 0.1 mm; with `Shift` 1 mm |
 | **Drawing tools ▸ Reset every tool's settings** | Each tool remembers its settings from the context bar: the button brings them all back to the starting values | — |
 
-The same two snapping switches are also in **View ▸ Snapping**.
+The same two snapping switches are also in **View ▸ Snap to** and in the design bar, after the magnet, named **Object edges and centres** (Smart guides) and **Nodes** (Snap to points), together with guides, grid and hoop ([2.5](02-05-guides.en.md#snap-to)).
 
 ## Export
 
@@ -49,6 +49,13 @@ The **Machine for new designs** section chooses the machine and hoop every new d
 
 Below, a line says which models the chosen machine stands for. Each design keeps its own machine and hoop: the choice here applies only to new designs.
 
+## Optimise
+
+The **Optimise** tab, just after **Export**, has two sections:
+
+- **Base values for new designs**: the values **Optimise design** starts with in every new design. Each design keeps its own, which you change in the **Design** tab, **Machine** section: here you only choose what a new design starts with ([8.6](08-06-optimise-settings.en.md#base-value-and-design-value)). **Restore the NOVAstitch values** puts back the program's own; open and saved designs do not change.
+- **Optimise design**: the **Sound at the end of optimisation** switch, the sound of the logo when **Optimise design** has made the design better. No sound when it finds no improvement.
+
 ## Threads
 
 | Option | What it does | At the start |
@@ -57,11 +64,6 @@ Below, a line says which models the chosen machine stands for. Each design keeps
 | **My threads ▸ Spools** | How many spools you have in the **My threads** collection. The **Thread colours…** button opens the threads window ([9.2](09-02-match-threads.en.md#my-threads)) | — |
 
 If you changed the matching options by hand in the **Thread colours** window, the list shows **Custom**.
-
-## Digitizer
-
-- **Settings**: the digitizer ([3.8](03-08-digitize.en.md)) remembers its settings between pictures. **Reset digitizer settings** clears them; after the click the button turns grey and says «Back to the defaults».
-- **On-device AI**: the list of the models the digitizer uses, bundled with the program and run on the computer («nothing is uploaded»): MobileSAM, DexiNed, Informative Drawings, Tesseract. There are no options.
 
 ## Downloads
 
@@ -83,9 +85,13 @@ At the bottom, **Included with NOVAstitch Designer** lists what is already in th
 
 | Option | What it does | At the start |
 |---|---|---|
-| **Shortcuts ▸ Shortcut hints** | The status bar at the bottom shows the keys and clicks of the current tool ([1.2](01-02-workspace.en.md#10-the-status-bar)). It is the same as **View ▸ Shortcut hints** | On |
+| **Shortcuts ▸ Shortcut hints** | The status bar at the bottom shows the keys and clicks of the current tool ([1.2](01-02-workspace.en.md#11-the-status-bar)). It is the same as **View ▸ Shortcut hints** | On |
 
 Below there are two buttons: **All keyboard shortcuts…** opens the list of keys ([12.1](12-01-shortcuts.en.md)), **Command palette…** opens the command search ([1.2](01-02-workspace.en.md#command-palette)). The keys cannot be changed.
+
+## Assisted
+
+The **Assisted** tab switches the assistant on (**Allow connection**, off at first), shows the **ASSISTENTE** folder, copies the configuration for Claude for desktop and the line for Claude Code, and chooses the model of the chat in the program, with the API key. All in [13.1](13-01-assisted.en.md).
 
 ## Where the other settings are
 

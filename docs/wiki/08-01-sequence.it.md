@@ -8,7 +8,7 @@ Serve per vedere e cambiare l'ordine di cucitura, e per regolare fermature e col
 
 La **Sequenza** è la prima scheda del pannello di sinistra, con l'icona di un elenco numerato ([1.2](01-02-workspace.it.md)). È sempre lì: non si chiude.
 
-Se il pannello di sinistra è nascosto, rimettilo con **Visualizza ▸ Pannelli ▸ Pannello sequenza e problemi**, oppure con `Ctrl+\`.
+Se il pannello di sinistra è nascosto, rimettilo con **Visualizza ▸ Pannelli ▸ Pannello sequenza e problemi**, oppure con `Ctrl+\`, che nasconde e rimostra tutti e due i pannelli insieme.
 
 Senza oggetti il pannello dice: «Nessun oggetto: la sequenza di cucitura appare qui.» In fondo c'è sempre la sezione **Immagini**, con le immagini da ricalcare ([1.4](01-04-files.it.md#la-sezione-immagini)).
 
@@ -22,7 +22,7 @@ Sulla prima riga, da sinistra:
 |---|---|
 | **Maniglia** (i puntini) | «Trascina per cambiare l'ordine di cucitura» |
 | **Occhio** | Nasconde o mostra l'oggetto: «Nascondi … (Alt+clic: mostra solo questo)». Gli oggetti nascosti non si cuciono ([8.4](08-04-organize.it.md)) |
-| **Lucchetto** | Blocca o sblocca l'oggetto: «Blocca …», «Sblocca …» ([8.4](08-04-organize.it.md)) |
+| **Lucchetto** | Blocca o sblocca l'oggetto: «Blocca …», «Sblocca …». Su un oggetto bloccato: «Bloccato: non si sposta, non si modifica e Ottimizza non lo riordina. Clic per sbloccare» ([8.4](08-04-organize.it.md#bloccare)) |
 | **Numero** | Il posto dell'oggetto nell'ordine di cucitura, da 1 |
 | **Anteprima** | La forma dell'oggetto, nel colore del suo filo |
 | **Nome** | Il nome dell'oggetto. Un triangolo davanti al nome avvisa: «La cucitura verso l'oggetto successivo resta scoperta» ([8.2](08-02-start-end.it.md)) |
@@ -59,6 +59,11 @@ Trascinando la riga di un gruppo si sposta tutto il gruppo. Per gli altri modi d
 - Un **clic** su una riga seleziona l'oggetto, come un clic sulla tela.
 - `Ctrl`+clic o `Maiusc`+clic aggiunge la riga alla selezione, o la toglie se è già selezionata.
 - Quando selezioni un oggetto sulla tela, la sua riga si illumina e il pannello scorre fino a lei.
+- Un oggetto **bloccato** si seleziona solo da qui; la sua riga non si trascina.
+
+## Dopo Ottimizza
+
+Su un disegno ottimizzato ([8.5](08-05-optimise-design.it.md)) c'è una riga per ogni oggetto, anche se Ottimizza lo cuce in più tratti: il segno sulla riga dice «Diviso da Ottimizza in 3 tratti», e un clic seleziona tutti i pezzi. L'ordine di Ottimizza non si trascina: il programma apre «Disegno ottimizzato: per cambiare l'ordine, De-ottimizza prima», con **De-ottimizza** e **Chiudi**. Tutto in [8.7](08-07-after-optimise.it.md).
 
 ## I gruppi
 
@@ -99,3 +104,4 @@ Una scritta è una riga sola. Con un carattere da ricamo la si può spezzare in 
 - **«I numeri saltano».** C'è una scritta: una riga sola, ma un posto per ogni suo oggetto.
 - **«Clicco le fermature e non cambia niente».** Le fermature si fanno solo se sono accese per tutto il disegno: pannello **Disegno**, sezione **Cucitura**, **Fermatura iniziale / finale**.
 - **«Una riga ha il nome sbiadito».** L'oggetto è nascosto: clicca il suo occhio.
+- **«Non riesco a trascinare una riga».** Il disegno è ottimizzato, oppure l'oggetto è bloccato: **De-ottimizza** ([8.7](08-07-after-optimise.it.md)) o sbloccalo.

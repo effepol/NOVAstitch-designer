@@ -6,11 +6,11 @@ Serve per controllare l'ordine di cucitura prima di esportare, per trovare un pu
 
 ## Aprire l'anteprima
 
-- Il pulsante **Anima** nella barra in basso («Anima la cucitura, con una linea del tempo dei blocchi di colore», [1.2](01-02-workspace.it.md#9-la-barra-in-basso)).
+- Il pulsante **Anima** nella barra in basso («Anima la cucitura, con una linea del tempo dei blocchi di colore», [1.2](01-02-workspace.it.md#10-la-barra-in-basso)).
 
 Il pulsante è spento se il disegno non ha punti. Mentre l'anteprima è aperta il pulsante è evidenziato: un altro clic la chiude.
 
-**Anima** apre l'anteprima e comincia subito a cucire: dal punto dove eri rimasto, o dall'inizio se la cucitura era finita. Se la tela era nella vista **Vettori**, passa alla vista **Realistico** ([2.3](02-03-viewing.it.md#i-modi-di-visualizzazione)).
+**Anima** apre l'anteprima e comincia subito a cucire dall'inizio del disegno. Se la tela era nella vista **Vettori**, passa alla vista **Realistico** ([2.3](02-03-viewing.it.md#i-modi-di-visualizzazione)).
 
 ## Passo per passo
 
@@ -44,7 +44,7 @@ Da sinistra:
 | **Video** | «Registra un video dell'anteprima» |
 | **×** | Chiude l'anteprima |
 
-Il tempo usa la velocità della macchina e i tempi del rasafilo e del cambio del filo della macchina del disegno (scheda **Disegno**, sezione **Macchina**).
+Il tempo usa la velocità della macchina e i tempi del rasafilo e del cambio del filo della macchina del disegno (scheda **Disegno**, sezione **Stima dei tempi**).
 
 ## La linea del tempo
 
@@ -84,7 +84,7 @@ Mentre l'anteprima è aperta:
 | Chiudere l'anteprima | `Esc` |
 | Zoom della linea del tempo | `Ctrl`+rotella sulla linea del tempo |
 
-Le frecce, `Inizio` e `Fine` fermano la cucitura. Con l'anteprima aperta le frecce non spostano gli oggetti selezionati.
+`←`, `→`, `Inizio` e `Fine` fermano la cucitura. Con l'anteprima aperta `←` e `→` non spostano gli oggetti selezionati; `↑` e `↓` li spostano come sempre.
 
 ## Registrare un video
 
@@ -103,13 +103,13 @@ Se il sistema non sa registrare video, il programma dice «La registrazione vide
 3. Guarda la colonna di sinistra: ogni riga è un blocco di colore. Se lo stesso filo compare in due righe, quel colore si cuce in due volte.
 4. Clicca la riga del secondo blocco: l'ago va all'inizio del blocco, e sulla tela vedi cosa è già cucito.
 5. Premi `→` qualche volta per avanzare di un punto alla volta.
-6. Premi `Esc` per chiudere. Per cambiare l'ordine usa la **Sequenza** ([8.1](08-01-sequence.it.md)) o **Ottimizza l'ordine di cucitura** ([8.3](08-03-order.it.md#ottimizzare-lordine)).
+6. Premi `Esc` per chiudere. Per cambiare l'ordine usa la **Sequenza** ([8.1](08-01-sequence.it.md)) o **Ottimizza** ([8.3](08-03-order.it.md#ottimizzare-lordine)).
 
 ## Errori tipici
 
 - **«Il pulsante Anima è grigio».** Il disegno non ha punti.
-- **«Premo le frecce e l'oggetto non si sposta».** Con l'anteprima aperta le frecce muovono l'ago. Chiudi l'anteprima con `Esc`.
+- **«Premo le frecce e l'oggetto non si sposta».** Con l'anteprima aperta `←` e `→` muovono l'ago. Chiudi l'anteprima con `Esc`.
 - **«Ho cliccato sulla tela e l'anteprima si è chiusa».** In pausa, un clic sulla tela la chiude. Riaprila con **Anima**: riparte dall'inizio.
 - **«L'anteprima va troppo veloce».** Scegli una velocità più bassa, per esempio 100/s.
 - **«L'ago esce dallo schermo».** Accendi **Segui l'ago**.
-- **«Il tempo è diverso da quello della mia macchina».** Il tempo dipende dalla velocità e dai tempi di rasafilo e cambio del filo della macchina del disegno: controllali nella scheda **Disegno**, sezione **Macchina**.
+- **«Il tempo è diverso da quello della mia macchina».** Il tempo dipende dalla velocità e dai tempi di rasafilo e cambio del filo della macchina del disegno: controllali nella scheda **Disegno**, sezione **Stima dei tempi**.

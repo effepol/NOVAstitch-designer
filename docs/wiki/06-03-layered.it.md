@@ -29,11 +29,10 @@ I bordi sono sfalsati: ogni strato interno è più stretto del successivo di **R
 | **Strati interni** | Quanti strati interni, più quello finale | 2 | da 2 a 4 |
 | **Zig-zag dell'anima** | La distanza dello zig-zag di sottopunto dell'anima: più larga = più alto | 3 mm | da 0,5 a 8 mm |
 | **Restringimento per strato** | Quanto ogni strato interno è più stretto del successivo, sui due lati. Non va sotto 0,6 mm, per sfalsare i bordi di 0,3 mm | 0,6 mm | da 0,6 a 3 mm |
-| **Filo degli strati interni** | Il filo con cui si cuciono gli strati interni | Lo stesso dell'oggetto | i fili del disegno |
 
-## Il filo degli strati interni
+## Il filo
 
-All'inizio tutti gli strati si cuciono con il filo dell'oggetto. In **Filo degli strati interni** puoi scegliere un altro filo del disegno: è il filo che metti in macchina per gli strati interni. Allora gli strati interni si cuciono con quel filo, poi c'è un cambio di colore, e lo strato finale si cuce con il filo dell'oggetto. Il programma lo suggerisce per un filo metallico: «poliestere sotto, il metallico solo sopra».
+Tutti gli strati, interni e finale, si cuciono con il filo dell'oggetto: dentro il pezzo non ci sono cambi di colore.
 
 Nella **Scheda di lavoro** (**File ▸ Stampa / PDF…**, `Ctrl+P`) un disegno con il 3D a strati ha il riquadro **3D A STRATI**.
 
@@ -41,14 +40,13 @@ Nella **Scheda di lavoro** (**File ▸ Stampa / PDF…**, `Ctrl+P`) un disegno c
 
 Sotto i 6 mm gli strati non hanno spazio per salire e il rilievo non si vede. Per una colonna più stretta il pannello **Problemi** dice «3D a strati sotto i 6 mm»: allargala o usa un satin normale.
 
-## Esempio: una colonna in rilievo con il filo metallico
+## Esempio: una colonna in rilievo
 
-1. Disegna una linea con la **Penna** ([3.2](03-02-pen.it.md)) e dalle come filo quello metallico.
+1. Disegna una linea con la **Penna** ([3.2](03-02-pen.it.md)).
 2. Nel pannello **Proprietà**, clicca la scheda **3D a strati**.
 3. **Larghezza** `8` mm.
 4. **Strati interni** `3`.
-5. In **Filo degli strati interni** scegli un filo di poliestere del disegno.
-6. Premi `2` per la vista punti: prima gli strati interni, poi il cambio di colore, poi lo strato finale.
+5. Premi `2` per la vista punti: prima gli strati interni, poi lo strato finale, tutti nello stesso filo.
 
 ## Errori tipici
 
@@ -56,5 +54,3 @@ Sotto i 6 mm gli strati non hanno spazio per salire e il rilievo non si vede. Pe
 - **«Non vedo l'opzione Larghezza».** La colonna è a due binari: la larghezza è la distanza tra i binari.
 - **«Non riesco a mettere 5 strati».** Gli strati interni sono al massimo 4 (e almeno 2).
 - **«Il Restringimento per strato non scende sotto 0,6».** Sotto 0,6 mm i bordi degli strati non sarebbero più sfalsati di 0,3 mm.
-- **«Nel Filo degli strati interni non trovo il filo che voglio».** L'elenco ha i fili del disegno tranne quello dell'oggetto: aggiungi prima il filo al disegno.
-- **«Tra gli strati non c'è il cambio di colore».** **Filo degli strati interni** è **Lo stesso dell'oggetto**.

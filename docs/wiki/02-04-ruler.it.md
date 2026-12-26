@@ -38,14 +38,14 @@ Le direzioni in mezzo hanno gli angoli in mezzo: per esempio 45° verso destra e
 | Ingrandire per misurare più preciso | Rotella del mouse |
 | Tornare a selezionare | `V`, oppure `Esc` |
 
-Il Righello non ha opzioni. Con la croce del cursore accesa ([2.2](02-02-grids.it.md)) è più facile partire e arrivare nel punto giusto; con la griglia accesa puoi controllare la misura anche a occhio.
+Il Righello non ha opzioni. Con la croce del cursore accesa ([2.2](02-02-grids.it.md)) è più facile partire e arrivare nel punto giusto; con la griglia accesa puoi controllare la misura anche a occhio. Per segnare una misura sulla tela e allinearci punti e oggetti usa le guide dei righelli ([2.5](02-05-guides.it.md)).
 
 ## Esempio: quanto è alta una lettera
 
 1. Ingrandisci sulla lettera con la rotella, o con **4×** nella barra in basso.
 2. Premi `M`.
 3. Trascina dal piede della lettera alla cima, in verticale: l'etichetta dice per esempio `6.0 mm  90°`.
-4. Se l'altezza è sotto il **Testo più piccolo** indicato per il tessuto (scheda **Disegno**, riquadro **Impostazioni standard**, vedi [1.3](01-03-new-design.it.md)), la scritta rischia di non leggersi: ingrandiscila.
+4. Se l'altezza è sotto il **Testo più piccolo** indicato per il tessuto (scheda **Disegno**, riquadro sotto il tessuto, vedi [1.3](01-03-new-design.it.md#il-riquadro-sotto-il-tessuto)), la scritta rischia di non leggersi: ingrandiscila.
 5. Premi `V` per tornare a selezionare.
 
 ## Errori tipici

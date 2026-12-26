@@ -4,14 +4,16 @@ NOVAstitch Designer è un programma libero (licenza GPL-3) per **digitalizzare r
 
 Il programma aiuta chi digitalizza: è il digitalizzatore che decide le forme, i tipi di punto, le direzioni e l'ordine di cucitura. NOVAstitch Designer mette a disposizione gli strumenti, i valori di partenza giusti per il tessuto e i controlli su ciò che si cucirebbe male.
 
-Questo manuale descrive la versione 0.6, in modalità Studio.
+Questo manuale descrive la versione 1.0, in modalità Studio.
 
-## Novità della 0.6
+## Novità della 1.0
 
-- **Creatore di font**: crei un font da ricamo lettera per lettera, con gli stessi strumenti con cui digitalizzi, nel formato dei font di Ink/Stitch ([7.3](07-03-font-creator.it.md)).
-- **Carving nelle Varietà**: i motivi in rilievo del tatami (rombi, onde, spina di pesce, mattoni, cerchi) si scelgono nella riga **Varietà**, ognuno con la sua anteprima e la misura in mm. Varietà e carving sono una scelta sola ([4.7](04-07-varieties.it.md#carving)).
-- **Dividi e dirigi rinnovato**: tagli verdi e direzioni rosse; un clic seleziona una linea e `Canc` la cancella; le linee di direzione si fermano sui tagli e li seguono; con la regola allargata molti pezzi non diventano più rossi ([5.3](05-03-split-direct.it.md)).
-- **Direzioni** (`D`) prende il posto di **Direzione dei punti**: le guide di un satin e le linee di direzione di un gruppo «Dividi e dirigi», senza toccare i tagli ([4.8](04-08-direction.it.md)).
+- **Ottimizza disegno**: rifà il percorso dell'ago di tutto il disegno come un punciatore esperto: meno rasafili, nessun filo in vista, mai peggio di prima ([8.5](08-05-optimise-design.it.md), [8.6](08-06-optimise-settings.it.md), [8.7](08-07-after-optimise.it.md)).
+- **Il percorso migliore nei gruppi «Dividi e dirigi»**: appena fatto il gruppo, il programma cerca da solo un percorso migliore al suo interno ([5.3](05-03-split-direct.it.md#il-percorso-migliore)).
+- **Angoli uno per uno**: ogni angolo vivo di un satin può avere il suo stile ([5.4](05-04-corners.it.md#lo-strumento-angoli-un-angolo-alla-volta)).
+- **Lucchetto**: un oggetto bloccato non si sposta, non si modifica e **Ottimizza disegno** non lo riordina ([8.4](08-04-organize.it.md#bloccare)).
+- **Linee di direzione agganciate al bordo** entro 2 mm ([4.8](04-08-direction.it.md), [5.3](05-03-split-direct.it.md)).
+- **Assistito**: Claude lavora sul disegno aperto, da Claude for desktop, da Claude Code o dalla chat nel programma ([13.1](13-01-assisted.it.md)).
 
 ## Come leggere il manuale
 
@@ -28,6 +30,7 @@ Questo manuale descrive la versione 0.6, in modalità Studio.
 - [1.2 L'area di lavoro](01-02-workspace.it.md)
 - [1.3 Nuovo disegno, telaio e tessuto](01-03-new-design.it.md)
 - [1.4 Aprire, salvare, importare](01-04-files.it.md)
+- [1.5 Frame Creator: i tuoi telai](01-05-frame-creator.it.md)
 
 **2. Vista e aiuti al disegno**
 
@@ -35,6 +38,7 @@ Questo manuale descrive la versione 0.6, in modalità Studio.
 - [2.2 Griglie, bersaglio e croce del cursore](02-02-grids.it.md)
 - [2.3 Come vedere il ricamo](02-03-viewing.it.md)
 - [2.4 Righello](02-04-ruler.it.md)
+- [2.5 Righelli e guide](02-05-guides.it.md)
 
 **3. Disegnare le forme**
 
@@ -45,7 +49,6 @@ Questo manuale descrive la versione 0.6, in modalità Studio.
 - [3.5 Generatore di forme e Combina forme](03-05-builder.it.md)
 - [3.6 Effetti, contorni e offset](03-06-path.it.md)
 - [3.7 Forme dalla libreria](03-07-library.it.md)
-- [3.8 Digitalizza un'immagine](03-08-digitize.it.md)
 - [3.9 Ricostruisci le forme dai punti](03-09-rebuild.it.md)
 
 **4. Tipi di punto**
@@ -60,6 +63,7 @@ Questo manuale descrive la versione 0.6, in modalità Studio.
 - [4.8 Direzione dei punti](04-08-direction.it.md)
 - [4.9 Sfumature e densità](04-09-gradients.it.md)
 - [4.10 Punto croce e tartan](04-10-cross-tartan.it.md)
+- [4.11 Varietà Creator: le tue varietà](04-11-variety-creator.it.md)
 
 **5. Strumenti satin**
 
@@ -73,20 +77,24 @@ Questo manuale descrive la versione 0.6, in modalità Studio.
 - [6.1 Applicazione](06-01-applique.it.md)
 - [6.2 Schiuma 3D](06-02-foam.it.md)
 - [6.3 3D a strati](06-03-layered.it.md)
-- [6.4 Knockdown, cutwork e imbastitura](06-04-knockdown.it.md)
+- [6.4 Knockdown e imbastitura](06-04-knockdown.it.md)
 
 **7. Scritte**
 
 - [7.1 Lo strumento Scritte](07-01-text.it.md)
 - [7.2 Strumenti per le scritte](07-02-text-tools.it.md)
 - [7.3 Il Creatore di font](07-03-font-creator.it.md)
+- [7.4 Lettere che si cuciono bene](07-04-letters-that-sew.it.md)
 
 **8. Ordine di cucitura**
 
 - [8.1 Il pannello Sequenza](08-01-sequence.it.md)
 - [8.2 Partenza, arrivo e collegamenti](08-02-start-end.it.md)
-- [8.3 Ordine e percorsi](08-03-order.it.md)
+- [8.3 Ordine di cucitura](08-03-order.it.md)
 - [8.4 Organizzare gli oggetti](08-04-organize.it.md)
+- [8.5 Come ragiona Ottimizza disegno](08-05-optimise-design.it.md)
+- [8.6 I parametri di Ottimizza disegno](08-06-optimise-settings.it.md)
+- [8.7 Dopo Ottimizza: Sequenza, De-ottimizza, tessuto](08-07-after-optimise.it.md)
 
 **9. Fili e colori**
 
@@ -112,6 +120,12 @@ Questo manuale descrive la versione 0.6, in modalità Studio.
 - [12.1 Scorciatoie da tastiera](12-01-shortcuts.it.md)
 - [12.2 Preferenze](12-02-preferences.it.md)
 - [12.3 Domande frequenti](12-03-faq.it.md)
+- [12.4 Il formato .nsd](12-04-nsd-format.it.md)
+- [12.5 Glossario](12-05-glossary.it.md)
+
+**13. Assistito**
+
+- [13.1 Assistito: lavorare con Claude](13-01-assisted.it.md)
 
 ## Il programma e questo manuale
 

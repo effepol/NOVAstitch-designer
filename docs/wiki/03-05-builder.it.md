@@ -46,7 +46,7 @@ La barra mostra «Generatore di forme · N forme» e:
 
 ## Oggetto ▸ Combina forme
 
-Seleziona due o più forme: **la prima che clicchi comanda (A)**, le altre subiscono (B). Se le selezioni con un riquadro, comanda quella più in alto nella **Sequenza**. Sulla tela A ha il contorno blu pieno con la scritta «A comanda», le B il contorno arancio tratteggiato con «B subisce». Gli stessi comandi sono nella barra della selezione, con **Scambia**: la prima B comanda e A subisce, senza rifare i clic.
+Seleziona due o più forme: **la prima che clicchi comanda (A)**, le altre subiscono (B). Se le selezioni con un riquadro, comanda quella più in alto nella **Sequenza**. Gli stessi comandi sono nella riga fissa in alto ([1.2](01-02-workspace.it.md#3-la-riga-fissa)), con **Scambia**: la prima B comanda e A subisce, senza rifare i clic. Quando porti il puntatore su uno di questi pulsanti, sulla tela A ha il contorno blu pieno con la scritta «A comanda», le B il contorno arancio tratteggiato con «B subisce».
 
 | Voce | Risultato |
 |---|---|
@@ -82,4 +82,4 @@ Lo stesso con il Generatore: premi `B`, clicca un cerchio, `Maiusc`+clic sugli a
 - **«Il Generatore non mostra le zone».** Le forme selezionate non sono riempimenti chiusi, o non si sovrappongono, o ne hai selezionata una sola: aggiungi le altre con `Maiusc`+clic.
 - **«Il risultato ha il colore sbagliato».** Il risultato tiene l'aspetto della forma che subisce (B): forse comandava l'altra. Annulla, premi **Scambia** e rifai. Nel Generatore, lo stile viene dalla prima zona toccata: ricomincia il trascinamento dalla zona del colore giusto.
 - **«Il risultato è vuoto».** Con **Interseca**, A non tocca nessuna B; con **Sottrai**, A copre tutte le B.
-- **«Non funziona su una sfumatura o su un clone».** Sfumature, tartan e fusioni di colore tengono una sola forma per tutti i loro colori; i cloni collegati seguono il loro originale. Togli prima la sfumatura, o scollega il clone (**Modifica ▸ Scollega il clone**).
+- **«Il Generatore di forme o Dividi in regioni non funziona su una sfumatura o su un clone».** Sfumature, tartan e fusioni di colore tengono una sola forma per tutti i loro colori; i cloni collegati seguono il loro originale. Togli prima la sfumatura, o scollega il clone (**Modifica ▸ Scollega il clone**).

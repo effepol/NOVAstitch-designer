@@ -57,9 +57,9 @@ In alto due pulsanti: **Un file** («Salva un solo file») e **Più file · ZIP*
 
 Se passi il puntatore su un formato che la macchina scelta non legge, il programma lo dice: «… — non letto dalle macchine …».
 
-Dopo i formati per la macchina ci sono due pulsanti per i progetti:
+Dopo i formati per la macchina c'è un pulsante per i progetti:
 
-- **.SVG** — «Ink/Stitch, modificabile»: un SVG con i parametri di Ink/Stitch, da aprire in Inkscape con Ink/Stitch. Lo stesso file si fa con **File ▸ Esporta SVG Ink/Stitch**;
+- **.SVG** — «Ink/Stitch, modificabile»: un SVG con i parametri di Ink/Stitch, da aprire in Inkscape con Ink/Stitch. Lo stesso file si fa con **File ▸ Esporta SVG Ink/Stitch**.
 
 Gli elenchi dei fili e i dati dei punti (TXT, COL, EDR, INF, CSV) sono spiegati in [11.3](11-03-print-threadlist.it.md); le immagini PNG più avanti in questa pagina.
 
@@ -96,6 +96,7 @@ Con le **Ripetizioni** la distanza parte dalla misura del ricamo più 5 mm, e il
 - «Sta nel …», «Ci sta solo ruotato di 90°», «Fuori dal …», «Più grande del campo della macchina»;
 - i salti che la macchina non taglia, da tagliare a mano;
 - «Fuori dal telaio del disegno», quando nell'editor una parte esce dal telaio;
+- «Fuori dagli angoli del telaio», quando il telaio ha gli angoli stondati e una parte è cucita negli angoli ([1.5](01-05-frame-creator.it.md#gli-angoli-stondati-nel-disegno)): una nota, il file si esporta lo stesso;
 - i limiti dei punti e dei cambi colore della macchina;
 - con il SEW, più di 12 colori: «… colori — il SEW ne contiene al massimo 12».
 
@@ -126,7 +127,7 @@ Con un'immagine scelta, a destra c'è l'anteprima con la misura in pixel, e a si
 
 | Opzione | Cosa fa | All'inizio | Valori |
 |---|---|---|---|
-| **Resolution** (con le due immagini: **Realistic** e **Simple**) | Pixel per pollice: 300 stampa nitido alla dimensione reale; 150 per schermi ed e-mail | 300 dpi | 150, 300, 600, oppure da 100 a 2000 |
+| **Risoluzione** (con le due immagini: **Realistica** e **Semplice**) | Pixel per pollice: 300 stampa nitido alla dimensione reale; 150 per schermi ed e-mail | 300 dpi | 150, 300, 600, oppure da 100 a 2000 |
 | **Spessore delle linee** | Solo per l'immagine semplice: lo spessore delle linee dei punti | 0,3 mm | da 0,01 a 5 mm |
 | Sfondo | **Trasparente**, **Bianco** o **Tessuto** (il colore del tessuto della vista realistica) | Trasparente | |
 

@@ -8,7 +8,7 @@ La finestra **Preferenze** raccoglie le impostazioni del programma che valgono p
 - `Ctrl+,`;
 - **Aiuto ▸ Download facoltativi…** apre la finestra direttamente alla scheda **Download**.
 
-La prima volta la finestra si apre sulla scheda **Aspetto**; poi, finché il programma resta aperto, riapre l'ultima scheda che hai scelto. Le schede sono a sinistra: **Aspetto**, **Modifica**, **Esportazione**, **Fili**, **Digitalizzatore**, **Download**, **File e dati**, **Tastiera**.
+La prima volta la finestra si apre sulla scheda **Aspetto**; poi, finché il programma resta aperto, riapre l'ultima scheda che hai scelto. Le schede sono a sinistra: **Aspetto**, **Modifica**, **Esportazione**, **Ottimizza**, **Fili**, **Download**, **File e dati**, **Tastiera**, **Assistito**.
 
 Le scelte valgono subito, senza un pulsante di conferma, e il programma le ricorda agli avvii successivi.
 
@@ -23,13 +23,13 @@ Le scelte valgono subito, senza un pulsante di conferma, e il programma le ricor
 
 | Opzione | Cosa fa | All'inizio |
 |---|---|---|
-| **Aggancio ▸ Guide intelligenti** | Aggancia agli altri oggetti e al telaio mentre sposti e scali. Con `Ctrl` premuto mentre trascini l'aggancio non c'è ([2.2](02-02-grids.it.md#laggancio)) | Acceso |
+| **Aggancio ▸ Guide intelligenti** | Aggancia agli altri oggetti e al telaio mentre sposti e scali. Con `Ctrl` premuto mentre trascini l'aggancio non c'è ([2.5](02-05-guides.it.md#aggancia-a)) | Acceso |
 | **Aggancio ▸ Aggancia ai punti** | Con la **Penna** e **Modifica nodi**, i punti nuovi e spostati si agganciano ai punti esistenti; tieni premuto `Ctrl` per ignorarli | Acceso |
 | **Tasti freccia ▸ Oggetti** | Di quanto le frecce spostano gli oggetti selezionati; il secondo campo è il passo con `Maiusc` | 0,5 mm; con `Maiusc` 5 mm |
 | **Tasti freccia ▸ Punti** | Di quanto le frecce spostano i punti selezionati con **Modifica nodi**; il secondo campo è il passo con `Maiusc` | 0,1 mm; con `Maiusc` 1 mm |
 | **Strumenti di disegno ▸ Ripristina le impostazioni di tutti gli strumenti** | Ogni strumento ricorda le sue impostazioni della barra contestuale: il pulsante le riporta tutte ai valori iniziali | — |
 
-Gli stessi due interruttori dell'aggancio sono anche in **Visualizza ▸ Aggancio**.
+Gli stessi due interruttori dell'aggancio sono anche in **Visualizza ▸ Aggancia a** e nella barra del disegno, dopo la calamita, con il nome **Bordi e centri degli oggetti** (Guide intelligenti) e **Nodi** (Aggancia ai punti), insieme a guide, griglia e telaio ([2.5](02-05-guides.it.md#aggancia-a)).
 
 Tra i due campi dei tasti freccia la finestra scrive «Shift» invece di «Maiusc».
 
@@ -51,6 +51,13 @@ La sezione **Macchina per i nuovi disegni** sceglie la macchina e il telaio con 
 
 Sotto, una riga dice a quali modelli corrisponde la macchina scelta. Ogni disegno tiene la sua macchina e il suo telaio: la scelta qui vale solo per i disegni nuovi.
 
+## Ottimizza
+
+La scheda **Ottimizza**, subito dopo **Esportazione**, ha due sezioni:
+
+- **Valori di base per i disegni nuovi**: i valori con cui parte **Ottimizza disegno** in ogni disegno nuovo. Ogni disegno tiene i suoi, che si cambiano nella scheda **Disegno**, sezione **Macchina**: qui si sceglie solo con quali parte un disegno nuovo ([8.6](08-06-optimise-settings.it.md#valore-di-base-e-valore-del-disegno)). **Ripristina i valori di NOVAstitch** rimette quelli del programma; i disegni aperti e salvati non cambiano.
+- **Ottimizza disegno**: l'interruttore **Suono a fine ottimizzazione**, il suono del logo quando **Ottimizza disegno** ha migliorato il disegno. Se non trova miglioramenti, nessun suono.
+
 ## Fili
 
 | Opzione | Cosa fa | All'inizio |
@@ -59,11 +66,6 @@ Sotto, una riga dice a quali modelli corrisponde la macchina scelta. Ogni disegn
 | **I miei fili ▸ Rocchetti** | Quanti rocchetti hai nella raccolta **I miei fili**. Il pulsante **Colori dei fili…** apre la finestra dei fili ([9.2](09-02-match-threads.it.md#i-miei-fili)) | — |
 
 Se hai cambiato a mano le opzioni di abbinamento nella finestra **Colori dei fili**, l'elenco mostra **Personalizzato**.
-
-## Digitalizzatore
-
-- **Impostazioni**: il digitalizzatore ([3.8](03-08-digitize.it.md)) ricorda le sue impostazioni da un'immagine all'altra. **Ripristina le impostazioni del digitalizzatore** le cancella; dopo il clic il pulsante diventa grigio e dice «Torna ai valori predefiniti».
-- **IA sul dispositivo**: l'elenco dei modelli che il digitalizzatore usa, inclusi nel programma e in esecuzione sul computer («non viene caricato niente»): MobileSAM, DexiNed, Informative Drawings, Tesseract. Non ci sono opzioni.
 
 ## Download
 
@@ -85,9 +87,13 @@ In fondo, **Incluso in NOVAstitch Designer** elenca ciò che è già nel program
 
 | Opzione | Cosa fa | All'inizio |
 |---|---|---|
-| **Scorciatoie ▸ Suggerimenti delle scorciatoie** | La barra di stato in basso mostra i tasti e i clic dello strumento attivo ([1.2](01-02-workspace.it.md#10-la-barra-di-stato)). È lo stesso di **Visualizza ▸ Suggerimenti delle scorciatoie** | Acceso |
+| **Scorciatoie ▸ Suggerimenti delle scorciatoie** | La barra di stato in basso mostra i tasti e i clic dello strumento attivo ([1.2](01-02-workspace.it.md#11-la-barra-di-stato)). È lo stesso di **Visualizza ▸ Suggerimenti delle scorciatoie** | Acceso |
 
 Sotto ci sono due pulsanti: **Tutte le scorciatoie da tastiera…** apre l'elenco dei tasti ([12.1](12-01-shortcuts.it.md)), **Cerca comandi…** apre la ricerca dei comandi ([1.2](01-02-workspace.it.md#cerca-comandi)). I tasti non si possono cambiare.
+
+## Assistito
+
+La scheda **Assistito** accende l'assistente (**Consenti il collegamento**, spento all'inizio), mostra la cartella **ASSISTENTE**, copia la configurazione per Claude for desktop e la riga per Claude Code, e sceglie il modello della chat nel programma, con la chiave API. Tutto in [13.1](13-01-assisted.it.md).
 
 ## Dove sono le altre impostazioni
 

@@ -10,11 +10,11 @@
 //   node scripts/wiki/shots.mjs                      # tutte le schermate
 //   node scripts/wiki/shots.mjs 01-02-area           # solo quelle il cui nome comincia così
 //
-// Ogni schermata parte da un profilo nuovo del browser: il disegno d'esempio,
+// Ogni schermata parte da un profilo nuovo del browser: la tela vuota (rev 2051; dove serve, demoDesign),
 // le impostazioni predefinite, tema chiaro, la lingua dal browser (it-IT, en-US).
 // Quando l'interfaccia cambia si rifanno tutte con lo stesso comando.
 
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
@@ -248,6 +248,222 @@ async function splitK(p) {
   ]);
 }
 
+// ---------------------------------------------------------------- la 1.0 (build 0.7.0-ottimizza.3): niente disegno d'esempio
+
+/** Un disegno di prova al posto di quello d'esempio (tolto con la rev 2051): un riquadro e un tondo
+ *  a riempimento, una colonna satin; i nomi nella lingua della schermata. */
+async function demoDesign(p, lang) {
+  await p.evaluate(async (lang) => {
+    const { shape } = await import("/src/nova/satin-tools/fixtures.ts");
+    const { defaultStitch } = await import("/src/lib/geometry.ts");
+    const m = await import("/src/store.ts");
+    m.useStore.getState().setDoc(m.emptyDoc());
+    const S = () => m.useStore.getState();
+    const blu = S().ensureThread("#1f4fa0", lang === "it" ? "Blu" : "Blue");
+    const rosso = S().ensureThread("#c8102e", lang === "it" ? "Rosso" : "Red");
+    const giallo = S().ensureThread("#e0a100", lang === "it" ? "Giallo" : "Yellow");
+    const tondo = Array.from({ length: 36 }, (_, i) => [70 + 14 * Math.cos((i * Math.PI) / 18), 66 + 14 * Math.sin((i * Math.PI) / 18)]);
+    const sat = { ...shape("s", [[[0, 0], [1, 0], [1, 1]]]), stitch: defaultStitch("satin"),
+      paths: [{ closed: false, nodes: [{ p: [16, 56] }, { p: [44, 84] }] }, { closed: false, nodes: [{ p: [22, 52] }, { p: [50, 80] }] }] };
+    S().addObjects([
+      { ...shape("r", [[[18, 16], [82, 16], [82, 44], [18, 44]]]), name: lang === "it" ? "Riquadro" : "Panel", thread: blu },
+      { ...shape("t", [tondo]), name: lang === "it" ? "Tondo" : "Circle", thread: rosso },
+      { ...sat, id: "s", name: lang === "it" ? "Colonna" : "Column", thread: giallo },
+    ]);
+  }, lang);
+  await wait(p, 600);
+  await waitPlan(p);
+}
+
+/** La scritta GRAND / HOTEL (font da ricamo predefinito), vista punti, a tutta tela. */
+async function grandHotel(p) {
+  await emptyDesign(p);
+  await press(p, "t");
+  await clickAt(p, 30, 50);
+  await wait(p, 500);
+  await p.keyboard.press("Control+a");
+  await p.keyboard.type("GRAND");
+  await p.keyboard.press("Enter");
+  await p.keyboard.type("HOTEL");
+  await p.keyboard.press("Escape");
+  await wait(p, 1500);
+  await waitPlan(p);
+  await look(p, "stitch");
+}
+
+/** Preferenze ▸ Assistito: la scheda c'è solo nell'app desktop (assistente/install.ts, isTauri); qui la si monta
+ *  con un lato finto come nei test del modulo p (settings.test.ts): interruttore spento, cartella non ancora fatta,
+ *  nessuna chiave salvata. Niente chat (rev 2056). */
+async function assistedTab(p) {
+  await p.evaluate(async () => {
+    const { installSettings } = await import("/src/nova/assistente/install.ts");
+    installSettings({
+      switchSide: { save: async () => {}, open: async () => {}, close: async () => {} },
+      folder: { ensureDir: async () => {}, exists: async () => false, write: async () => {} },
+      cliPath: async () => null,
+      copy: async () => {},
+      chat: { load: async () => undefined, save: async () => {}, keyHas: async () => false, keySet: async () => {}, keyForget: async () => {},
+        models: async () => { throw { code: "no_key" }; }, tryIt: async () => { throw { code: "no_key" }; } },
+    });
+  });
+  await run(p, `s.openSettings("p.assistito")`);
+  await wait(p, 800);
+}
+const optimiseButton = (p) => p.locator("button", { hasText: /^\s*(Ottimizza|Optimise)\s*$/ }).last();
+const dialogClip = (p) => clipOf(p, [".dialog"], 12);
+/** Ottimizza dalla barra: conferma, e aspetta la fine del calcolo. */
+async function optimise(p) {
+  await optimiseButton(p).click();
+  await wait(p, 500);
+  await p.locator(".dialog .btn.primary").first().click();
+  for (let i = 0; i < 240; i++) {
+    await wait(p, 250);
+    if (!(await p.locator('[data-nova-anchor="core.progress.stop"]').count())) break;
+  }
+  await wait(p, 300);
+}
+
+// ---------------------------------------------------------------- rev 2356: guide, angoli, riga fissa
+
+const canvasRect = (p) => p.evaluate(() => { const r = document.querySelector(".canvas-wrap canvas:last-of-type").getBoundingClientRect(); return { left: r.left, top: r.top }; });
+/** Il telaio a tutta tela. */
+const zoomHoop = async (p) => { await p.evaluate(async () => (await import("/src/lib/actions.ts")).fit("hoop")); await wait(p, 400); };
+/** Guide nel disegno, come le lascia il trascinamento (nova.guides): [asse, mm]. */
+const guides = (p, list) => p.evaluate(async (list) => {
+  const { addGuide } = await import("/src/nova/satin-tools/guide.ts");
+  const m = await import("/src/store.ts");
+  for (const [axis, at] of list) m.useStore.getState().commit((d) => addGuide(d, { axis, at }));
+}, list);
+/** Un cerchio a riempimento di raggio r con il centro in (x, y). */
+const circleAt = (p, lang, x, y, r, color) => p.evaluate(async ([lang, x, y, r, color]) => {
+  const { shape } = await import("/src/nova/satin-tools/fixtures.ts");
+  const m = await import("/src/store.ts");
+  const th = m.useStore.getState().ensureThread(color, lang === "it" ? "Colore" : "Colour");
+  const ring = Array.from({ length: 48 }, (_, i) => [x + r * Math.cos((i * Math.PI) / 24), y + r * Math.sin((i * Math.PI) / 24)]);
+  m.useStore.getState().addObjects([{ ...shape("c" + x, [ring]), name: lang === "it" ? "Cerchio" : "Circle", thread: th }]);
+}, [lang, x, y, r, color]);
+/** La W in satin delle prove degli angoli: tre angoli vivi. */
+const W_ANGOLI = [[10, 25], [28, 75], [46, 25], [64, 75], [82, 25]];
+/** Una colonna satin di una linea sola per i punti `pts`, larga `w` mm, selezionata, a tutta tela. */
+async function satinW(p, lang, pts, w) {
+  await p.evaluate(async ([lang, pts, w]) => {
+    const { shape } = await import("/src/nova/satin-tools/fixtures.ts");
+    const { defaultStitch } = await import("/src/lib/geometry.ts");
+    const m = await import("/src/store.ts");
+    m.useStore.getState().setDoc(m.emptyDoc());
+    const th = m.useStore.getState().ensureThread("#1f4fa0", lang === "it" ? "Blu" : "Blue");
+    m.useStore.getState().addObjects([{ ...shape("w", [[[0, 0], [1, 0], [1, 1]]]), id: "w", name: "W", thread: th, stitch: { ...defaultStitch("satin"), width: w }, paths: [{ closed: false, nodes: pts.map((q) => ({ p: q })) }] }]);
+  }, [lang, pts, w]);
+  await wait(p, 400);
+  await waitPlan(p);
+  await p.evaluate(async () => {
+    (await import("/src/lib/actions.ts")).fit("hoop");
+  });
+  await run(p, `s.setTool("select"); s.select([s.doc.objects[0].id])`);
+  await wait(p, 400);
+}
+/** Clic sul segnalino `i` dello strumento Angoli (cornerMarks, mm). */
+async function clickMark(p, i, button = "left") {
+  const at = await p.evaluate(async (i) => {
+    const { cornerMarks } = await import("/src/nova/satin-tools/cornerTool.ts");
+    const m = await import("/src/store.ts");
+    const s = m.useStore.getState();
+    return cornerMarks(s.doc, s.selection)[i].at;
+  }, i);
+  await clickAt(p, at[0], at[1], { button });
+  await waitPlan(p);
+}
+
+/** Un SVG semplice disegnato in un programma di grafica (niente parametri di ricamo): sole, foglia, stelo. */
+const FLOWER_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="80mm" height="80mm" viewBox="0 0 80 80">
+  <circle id="sole" cx="58" cy="20" r="10" fill="#f2b400"/>
+  <path id="foglia" d="M14 66 C 14 46, 26 32, 40 29 C 46 28, 50 29, 52 30 C 48 52, 34 66, 14 66 Z" fill="#3c8d2f"/>
+  <path id="stelo" d="M14 72 C 24 58, 34 46, 46 36" fill="none" stroke="#24561c" stroke-width="0.8"/>
+</svg>`;
+/** Il file trascinato sulla tela, come File ▸ Importa: le forme arrivano come tracciati, selezionate. */
+async function svgFlower(p) {
+  await emptyDesign(p);
+  await p.evaluate(async (svg) => {
+    const a = await import("/src/lib/actions.ts");
+    await a.openDroppedFile(new File([svg], "fiore.svg", { type: "image/svg+xml" }));
+  }, FLOWER_SVG);
+  await wait(p, 800);
+  await p.addStyleTag({ content: ".toasts { display: none !important; }" }); // «Caricato fiore.svg» copre la tela
+}
+
+// ---------------------------------------------------------------- B3: Varietà Creator e Frame Creator (module q)
+
+/** Un testo nelle due lingue, per i pulsanti dei creatori. */
+const L = (lang, it, en) => (lang === "it" ? it : en);
+/** Strumenti ▸ Varietà Creator / Frame Creator: il pannello a sinistra, accanto al disegno. */
+async function openCreator(p, name) {
+  const tools = p.locator(".menubar button, .menubar [role=menuitem]", { hasText: /^(Strumenti|Tools)$/ }).first();
+  await tools.click();
+  await wait(p, 300);
+  await p.locator("[role=menu] [role=menuitem]", { hasText: name }).first().click();
+  await wait(p, 600);
+}
+const creator = (p) => p.locator('.props[data-nova="q"]');
+/** Un pulsante del pannello dal suo testo esatto. */
+const qButton = (p, text) => creator(p).locator("button", { hasText: new RegExp(`^${text.replace(/[()]/g, "\\$&")}$`) }).first();
+/** Un numero del pannello: il campo, un valore, Invio. */
+async function qNum(input, v) {
+  await input.click();
+  await input.fill(String(v));
+  await input.press("Enter");
+  await wait(p_wait, 300);
+}
+let p_wait = null;
+/** Il campo numerico dentro l'etichetta che contiene `label`. */
+const qField = (p, label) => creator(p).locator("label", { hasText: label }).locator("input").first();
+/** Un passo dei quattro (open, make, try, save). */
+const qStep = async (p, step) => {
+  await creator(p).locator(`[data-step="${step}"]`).first().click();
+  await wait(p, 500);
+};
+/** Il pannello a sinistra. */
+const leftClip = (p) => clipOf(p, [".side-panel:not(.inspector)"], 0);
+/** Il pannello a sinistra e la tela. */
+const leftAndCanvas = () => ({ x: 0, y: 134, width: 1600, height: 886 });
+/** Un rettangolo a riempimento tatami (x, y, w, h in mm), selezionato. */
+const tatamiRect = (p, lang, x, y, w, h, color = "#1f4fa0") => p.evaluate(async ([lang, x, y, w, h, color]) => {
+  const { shape } = await import("/src/nova/satin-tools/fixtures.ts");
+  const m = await import("/src/store.ts");
+  const th = m.useStore.getState().ensureThread(color, lang === "it" ? "Blu" : "Blue");
+  const o = { ...shape("r" + x + y, [[[x, y], [x + w, y], [x + w, y + h], [x, y + h]]]), name: lang === "it" ? "Rettangolo" : "Rectangle", thread: th };
+  m.useStore.getState().addObjects([o]);
+  m.useStore.getState().select([o.id]);
+}, [lang, x, y, w, h, color]);
+/** La varietà degli esempi: lunghezze 4 e 2 mm, righe spostate 0 e 50 %. */
+async function newVariety(p, lang) {
+  p_wait = p;
+  await openCreator(p, /Varietà Creator|Variety Creator/);
+  await qButton(p, L(lang, "Nuova per tatami", "New for tatami")).click();
+  await wait(p, 500);
+  await creator(p).locator('button[aria-label="' + L(lang, "Aggiungi una lunghezza", "Add a length") + '"]').click();
+  await wait(p, 300);
+  await qNum(creator(p).locator('[data-q-length="1"] input'), 2);
+  await wait(p, 800);
+}
+/** Il telaio degli esempi: 80 × 80 mm, angoli stondati di 15 mm. */
+async function newFrame(p, lang) {
+  p_wait = p;
+  await openCreator(p, /Frame Creator/);
+  await qButton(p, L(lang, "Nuovo telaio", "New hoop")).click();
+  await wait(p, 500);
+  await qNum(qField(p, L(lang, "Larghezza", "Width")), 80);
+  await qNum(qField(p, L(lang, "Altezza", "Height")), 80);
+  await qNum(qField(p, L(lang, "Raggio degli angoli", "Corner radius")), 15);
+}
+/** Il nome nel passo «Salva». */
+async function qName(p, name) {
+  const input = qField(p, /^(Nome|Name)$/);
+  await input.click();
+  await input.fill(name);
+  await input.press("Enter");
+  await wait(p, 300);
+}
+
 // ---------------------------------------------------------------- le schermate
 // Ogni voce: do(p, lang) prepara la schermata; clip(p) il ritaglio (niente: la finestra intera);
 // save(p, path) al posto della schermata, per la scheda di lavoro (PDF reso in PNG da pdftoppm).
@@ -398,6 +614,104 @@ const SHOTS = {
     },
     clip: (p) => fontPanelClip(p),
   },
+  // 7.3 Condividere (B24): la tappa 5 con i tre riquadri «Il tuo lavoro» e i due «Da condividere»
+  // 7.3, «Installare un font .nsd» (B27): la finestra «Font da installare» con un font esportato vero.
+  // Il file non è nel repository (quasi 800 KB): il percorso di «NOVA Base.nsd» si dà con FONT_NSD.
+  // Senza il file la voce si ferma e lo dice.
+  "07-03-installa": {
+    async do(p) {
+      const path = process.env.FONT_NSD || "";
+      if (!path || !existsSync(path)) throw new Error(`manca il font .nsd per la schermata: indica il file con FONT_NSD=… (${path || "non dato"})`);
+      const b64 = readFileSync(path).toString("base64");
+      await p.evaluate(async (b64) => {
+        const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+        const { readFontFile } = await import("/src/nova/font-creator/nsdFont.ts");
+        const { NsdInstallWindow } = await import("/src/nova/font-creator/NsdInstall.tsx");
+        // React come lo carica il programma (lo stesso modulo, con la sua versione)
+        const dep = (re) => performance.getEntriesByType("resource").map((e) => e.name).find((n) => re.test(n));
+        const R = await import(dep(/\/\.vite\/deps\/react\.js/));
+        const D = await import(dep(/\/\.vite\/deps\/react-dom_client\.js/));
+        const createElement = R.createElement ?? R.default.createElement;
+        const createRoot = D.createRoot ?? D.default.createRoot;
+        const host = document.createElement("div");
+        document.body.appendChild(host);
+        // un font che sul computer non c'è ancora: la finestra come la vede chi lo apre la prima volta
+        createRoot(host).render(createElement(NsdInstallWindow, { file: readFontFile(bytes), b: { kind: "new", other: "" }, onDone: () => {} }));
+      }, b64);
+      await wait(p, 800);
+    },
+    clip: (p) => clipOf(p, [".dialog"], 0),
+  },
+  "07-03-condividi": {
+    async do(p) {
+      await openFontCreator(p);
+      await demoFont(p, "save");
+      await p.evaluate(() => document.querySelector('[data-nova-anchor="k.zip"]')?.scrollIntoView({ block: "end" }));
+      await wait(p, 500);
+    },
+    clip: (p) => fontPanelClip(p),
+  },
+  // 7.4 (B24): una «L» fatta di una colonna sola che gira nell'angolo, con lo stile «Normale» dello strumento Angoli
+  "07-04-l": {
+    async do(p) {
+      await openFontCreator(p);
+      await p.evaluate(async () => {
+        const { defaultStitch } = await import("/src/lib/geometry.ts");
+        const { newFont } = await import("/src/nova/font-creator/model.ts");
+        const S = await import("/src/nova/font-creator/session.ts");
+        const rail = (pts) => ({ closed: false, nodes: pts.map((q) => ({ p: q })) });
+        const l = { id: "l", name: "l", thread: "k1", visible: true, locked: false, trimAfter: false, stopAfter: false, stitch: defaultStitch("satin"),
+          paths: [rail([[0, -15], [0, 0], [8, 0]]), rail([[2.2, -15], [2.2, -1.4], [8, -1.4]])] };
+        const f = newFont();
+        f.info = { ...f.info, name: "Bastoni" };
+        f.glyphs.L = { ...(f.glyphs.L ?? {}), reference: [], margins: null, rtlObjects: [], edited: [], status: "done", objects: [l] };
+        S.startFont(f);
+        S.goTappa("letters");
+        S.openCell("L");
+      });
+      await wait(p, 700);
+      await p.evaluate(async () => (await import("/src/nova/satin-tools/cornerTool.ts")).applyStyle("l", "normal", null));
+      await wait(p, 700);
+      await run(p, `s.setViewMode("stitch")`);
+      await wait(p, 900);
+    },
+    clip: (p) => clipOf(p, [".canvas-wrap"], 0),
+  },
+  // 7.1 una scritta su una riga dritta con «Distanza fra le lettere» Uguale e «Rasafilo oltre» Scelto (#616, #617)
+  "07-01-distanza": {
+    async do(p) {
+      await emptyDesign(p);
+      await press(p, "t");
+      await clickAt(p, 30, 50);
+      await wait(p, 500);
+      await p.keyboard.press("Control+a");
+      await p.keyboard.type("Hotel Miramonti");
+      await p.keyboard.press("Escape");
+      await wait(p, 1500);
+      await waitPlan(p);
+      await run(p, `s.setTool("select"); s.select(s.doc.objects.filter((o) => o.text).map((o) => o.id))`);
+      await wait(p, 800);
+      await p.locator('[data-nova="letterGap"] button').nth(1).click();
+      await wait(p, 1200);
+      await p.locator('[data-nova="trimOver"] button').nth(1).click();
+      await wait(p, 1200);
+      await waitPlan(p);
+      await look(p, "stitch", true);
+      await p.locator('[data-nova="trimOver"]').scrollIntoViewIfNeeded();
+      await wait(p, 400);
+    },
+    clip: async (p) => {
+      const r = await p.evaluate(() => {
+        const rows = [...document.querySelectorAll(".side-panel.inspector .row")];
+        const a = document.querySelector('[data-nova="letterGap"]')?.closest(".row");
+        const b = document.querySelector('[data-nova="trimOver"]')?.closest(".row");
+        const i = rows.indexOf(a), j = rows.indexOf(b);
+        const sel = rows.slice(Math.max(0, i - 2), j + 1).map((e) => e.getBoundingClientRect());
+        return { x: Math.min(...sel.map((q) => q.left)), y: Math.min(...sel.map((q) => q.top)), x2: Math.max(...sel.map((q) => q.right)), y2: Math.max(...sel.map((q) => q.bottom)) };
+      });
+      return { x: r.x - 8, y: r.y - 6, width: r.x2 - r.x + 16, height: r.y2 - r.y + 14 };
+    },
+  },
   "readme-01-branching": {
     dir: "readme",
     langs: ["it"],
@@ -522,10 +836,11 @@ const SHOTS = {
   // 8 Sfumatura: il cielo del disegno d'esempio in una sfumatura di colore, vista realistica
   "readme-08-sfumatura": {
     dir: "readme",
-    async do(p) {
+    async do(p, lang) {
+      await demoDesign(p, lang);
       await run(p, `s.setTool("select"); s.select([s.doc.objects[0].id])`);
       await press(p, "g");
-      await dragAt(p, [50, 14], [50, 70]);
+      await dragAt(p, [50, 18], [50, 42]);
       await waitPlan(p);
       await look(p, "realistic");
     },
@@ -555,26 +870,12 @@ const SHOTS = {
     },
     clip: canvasClip,
   },
-  // 10 Digitalizza un'immagine: la finestra con l'icona del programma
-  "readme-10-digitalizza": {
-    dir: "readme",
-    async do(p) {
-      await p.evaluate(async () => {
-        const bytes = new Uint8Array(await (await fetch("/icon.png")).arrayBuffer());
-        const { pending } = await import("/src/lib/actions.ts");
-        pending.image = { name: "logo.png", bytes };
-        const { useStore } = await import("/src/store.ts");
-        useStore.getState().setDialog("digitize");
-      });
-      await wait(p, 6000);
-    },
-    clip: (p) => clipOf(p, [".dialog"]),
-  },
   // 11 Partenze e arrivi: il disegno d'esempio con un oggetto selezionato, S/E sulla tela e la Sequenza
   "readme-11-sequenza": {
     dir: "readme",
-    async do(p) {
-      await run(p, `s.setTool("select"); s.select([s.doc.objects[3].id])`);
+    async do(p, lang) {
+      await demoDesign(p, lang);
+      await run(p, `s.setTool("select"); s.select([s.doc.objects[1].id])`);
       await wait(p, 600);
     },
   },
@@ -651,14 +952,15 @@ const SHOTS = {
         // Coordinate fisse dove la finestra 1920 × 1080 è vuota, in italiano e in inglese.
         [1, [960, 22]],
         [2, [1062, 51]],
-        [3, [700, 86]],
-        [4, [26, 880]],
-        [5, [168, 820]],
-        [6, ".canvas-wrap", "in"],
-        [7, ".viewmodes", "l"],
-        [8, ".side-panel.inspector", "tr", -25, 6],
-        [9, [1370, 1038]],
-        [10, [1760, 1054]],
+        [3, [1300, 86]],
+        [4, [700, 118]],
+        [5, [26, 880]],
+        [6, [168, 820]],
+        [7, ".canvas-wrap", "in"],
+        [8, ".viewmodes", "l"],
+        [9, ".side-panel.inspector", "tr", -25, 6],
+        [10, [1370, 1038]],
+        [11, [1760, 1054]],
       ]);
     },
   },
@@ -705,6 +1007,8 @@ const SHOTS = {
   },
   "01-03-macchina-nuovi": {
     async do(p) {
+      // la scheda Assistito c'è nel programma per computer: come in 13-01-preferenze (B7)
+      await assistedTab(p);
       await run(p, `s.openSettings("export")`);
       await wait(p, 500);
     },
@@ -784,28 +1088,449 @@ const SHOTS = {
     },
     clip: (p) => clipOf(p, [".canvas-wrap"], 0),
   },
-  // 3.8 La finestra Digitalizza automaticamente un'immagine con l'icona del programma
-  "03-08-digitalizza": {
-    async do(p) {
-      await p.evaluate(async () => {
-        const bytes = new Uint8Array(await (await fetch("/icon.png")).arrayBuffer());
-        const { pending } = await import("/src/lib/actions.ts");
-        pending.image = { name: "logo.png", bytes };
-        const { useStore } = await import("/src/store.ts");
-        useStore.getState().setDialog("digitize");
-      });
-      // l'anteprima si calcola dopo un attimo
-      await wait(p, 6000);
-    },
-    clip: (p) => clipOf(p, [".dialog"]),
-  },
   // 4.1 Il pannello Proprietà di un riempimento del disegno d'esempio
   "04-01-proprieta": {
-    async do(p) {
-      await run(p, `const o = s.doc.objects[3]; s.setTool("select"); s.select([o.id])`);
+    async do(p, lang) {
+      await demoDesign(p, lang);
+      await run(p, `const o = s.doc.objects[0]; s.setTool("select"); s.select([o.id])`);
       await wait(p, 600);
     },
     clip: (p) => clipOf(p, [".side-panel.inspector"], 0),
+  },
+  // ------------------------------------------------ 1.0: Ottimizza (8.5–8.7), angoli (5.4), Assistito (13.1), README
+  // 8.5 la conferma prima del calcolo
+  "08-05-conferma": {
+    async do(p) {
+      await grandHotel(p);
+      await optimiseButton(p).click();
+      await wait(p, 500);
+    },
+    clip: dialogClip,
+  },
+  // 8.5 la finestra «Ottimizzazione in corso…» con le fasi
+  "08-05-avanzamento": {
+    async do(p) {
+      await grandHotel(p);
+      await optimiseButton(p).click();
+      await wait(p, 500);
+      await p.locator(".dialog .btn.primary").first().click();
+      await p.locator('[data-nova-anchor="core.progress.phases"] li:nth-child(2)').waitFor();
+      await wait(p, 700);
+      await p.evaluate(() => { document.querySelectorAll(".dialog progress").forEach((e) => e.setAttribute("data-wiki", "")); });
+    },
+    clip: dialogClip,
+  },
+  // 8.5 / 8.7 dopo Ottimizza: il messaggio prima → dopo, «De-ottimizza» nella barra, una riga per oggetto nella Sequenza
+  "08-07-dopo": {
+    async do(p) {
+      await grandHotel(p);
+      await optimise(p);
+      await badges(p, [
+        [1, '[data-nova-anchor="core.deoptimize.button"]', "l"],
+        [2, ".side-panel:not(.inspector)", "in", 40, 20],
+        [3, ".toasts", "l"],
+      ]);
+    },
+  },
+  // 8.7 l'ordine scelto da Ottimizza non si cambia a mano
+  "08-07-ordine-bloccato": {
+    async do(p) {
+      await grandHotel(p);
+      await optimise(p);
+      await p.evaluate(async () => { void (await import("/src/nova/core/orderLocked.tsx")).tellOrderLocked(); });
+      await wait(p, 500);
+    },
+    clip: dialogClip,
+  },
+  // 8.7 Tessuto cambiato: il tessuto cambia dopo l'ottimizzazione
+  "08-07-tessuto": {
+    async do(p) {
+      await grandHotel(p);
+      await optimise(p);
+      await run(p, `useStore.setState({ toasts: [] })`);
+      await p.locator(".titlebar select").first().selectOption({ index: 3 });
+      await wait(p, 800);
+    },
+    clip: dialogClip,
+  },
+  // 8.6 Disegno ▸ Ottimizzatore del percorso, aperta
+  "08-06-ottimizzatore": {
+    async do(p, lang) {
+      await demoDesign(p, lang);
+      await run(p, `s.select([]); useStore.setState({ inspectorTab: "design" })`);
+      await wait(p, 300);
+      await p.locator(".side-panel.inspector", { hasText: /OTTIMIZZATORE DEL PERCORSO|PATH OPTIMISER/i }).getByText(/^(Ottimizzatore del percorso|Path optimiser)$/i).first().click();
+      await wait(p, 400);
+      await p.locator(".side-panel.inspector").getByText(/^(Ottimizzatore del percorso|Path optimiser)$/i).first().scrollIntoViewIfNeeded();
+      await wait(p, 300);
+    },
+    clip: (p) => clipOf(p, [".side-panel.inspector"], 0),
+  },
+  // 5.4 un angolo alla volta: Direzioni (D) su una colonna a zig-zag, il punto dell'angolo scelto, stile mitrale
+  // 5.4 Lo strumento «Angoli» (tasto L, rev 2267/2270): i passi
+  "05-04-strumento": {
+    async do(p, lang) {
+      await satinW(p, lang, W_ANGOLI, 6);
+      await press(p, "l");
+      await wait(p, 400);
+    },
+    clip: canvasClip,
+  },
+  "05-04-clic": {
+    async do(p, lang) {
+      await satinW(p, lang, W_ANGOLI, 6);
+      await press(p, "l");
+      await clickMark(p, 0);
+      await wait(p, 600);
+    },
+    clip: canvasClip,
+  },
+  "05-04-saltato": {
+    async do(p, lang) {
+      // una W stretta, satin largo 10 mm: sul primo angolo Mitrale non è possibile (prova del 22/12)
+      await satinW(p, lang, [[10, 20], [22, 80], [34, 20], [46, 80]], 10);
+      await press(p, "l");
+      await clickMark(p, 0);
+      await wait(p, 600);
+    },
+    clip: canvasClip,
+  },
+  "05-04-modificabile": {
+    async do(p, lang) {
+      await satinW(p, lang, W_ANGOLI, 6);
+      await press(p, "l");
+      await clickMark(p, 1, "right");
+      await wait(p, 600);
+    },
+    clip: canvasClip,
+  },
+  // 2.5 Righelli e guide (rev 2333, 2336): i passi
+  "02-05-trascina": {
+    async do(p) {
+      await emptyDesign(p);
+      await zoomHoop(p);
+      const r = await canvasRect(p);
+      // 0,5 mm sotto il centro del telaio: la guida si aggancia al centro, con la croce rosa
+      const [, cy] = await px(p, 0, 50.5);
+      const [cx] = await px(p, 50, 0);
+      await p.mouse.move(cx - 120, r.top + 11);
+      await p.mouse.down();
+      await p.mouse.move(cx - 120, cy, { steps: 20 });
+      await wait(p, 300);
+      await badges(p, [[1, [cx - 120, r.top + 52]], [2, [cx - 220, cy - 34]]]);
+      // il tasto resta premuto: la guida è ancora in mano, con la croce rosa sul centro del telaio
+    },
+    clip: canvasClip,
+  },
+  "02-05-guide": {
+    async do(p, lang) {
+      await emptyDesign(p);
+      await guides(p, [["y", 50], ["x", 50]]);
+      await circleAt(p, lang, 50, 50, 14, "#c8102e");
+      await zoomHoop(p);
+      await run(p, `s.select([s.doc.objects[0].id])`);
+    },
+    clip: canvasClip,
+  },
+  "02-05-menu": {
+    async do(p) {
+      await openMenu(p, 6);
+      await p.locator("[role=menu] [role=menuitem]", { hasText: /^(Aggancia a|Snap to)/ }).first().hover();
+      await wait(p, 500);
+    },
+    clip: (p) => clipOf(p, ["[role=menu]"], 10),
+  },
+  "02-05-aggancio": {
+    async do(p) {
+      await emptyDesign(p);
+      await guides(p, [["y", 50], ["x", 30], ["x", 70]]);
+      await zoomHoop(p);
+      await press(p, "p");
+      await clickAt(p, 15, 80);
+      const [x, y] = await px(p, 30.8, 50.7);
+      await p.mouse.move(x - 40, y + 40);
+      await p.mouse.move(x, y, { steps: 8 });
+      await wait(p, 400);
+    },
+    clip: canvasClip,
+  },
+  "02-05-esempio": {
+    async do(p, lang) {
+      await emptyDesign(p);
+      await guides(p, [["y", 50], ["x", 20], ["x", 50], ["x", 80]]);
+      for (const x of [20, 50, 80]) await circleAt(p, lang, x, 50, 10, "#1f4fa0");
+      await zoomHoop(p);
+    },
+    clip: canvasClip,
+  },
+  // 1.2 La riga fissa (rev 2338): due oggetti selezionati, il puntatore su «Sottrai»
+  "01-02-riga-fissa": {
+    async do(p, lang) {
+      await demoDesign(p, lang);
+      await run(p, `s.select([s.doc.objects[0].id, s.doc.objects[1].id])`);
+      await wait(p, 300);
+    },
+    clip: (p) => clipOf(p, [".nova-fixed-bar > *"], 6),
+  },
+  // 8.2 S ed E esatti: un satin con S ed E messi a mano a metà dei binari, vista punti
+  // S ed E sui capi della colonna: esatti entro 1 mm (#513, r-motore 647fdcf5)
+  "08-02-esatti": {
+    async do(p, lang) {
+      await satinW(p, lang, [[20, 30], [80, 70]], 8);
+      await p.evaluate(async () => {
+        const m = await import("/src/store.ts");
+        m.useStore.getState().commit((d) => ({ ...d, objects: d.objects.map((o) => ({ ...o, start: [20, 30], end: [80, 70] })) }));
+      });
+      await waitPlan(p);
+      await run(p, `s.setViewMode("stitch")`);
+      await p.evaluate(async () => (await import("/src/lib/actions.ts")).fit("design"));
+      await run(p, `s.setTool("select"); s.select([s.doc.objects[0].id])`);
+      await wait(p, 600);
+    },
+    clip: canvasClip,
+  },
+  // 1.4 Import SVG come tracciati (rev 2342, 2347, 2350; #490 e #503 in claude/r-motore 476215c)
+  "01-04-svg-tracciati": {
+    async do(p, lang) {
+      await svgFlower(p, lang);
+    },
+    clip: canvasClip,
+  },
+  "01-04-svg-proprieta": {
+    async do(p, lang) {
+      await svgFlower(p, lang);
+      await run(p, `s.select([s.doc.objects.find((o) => o.name === "${"foglia"}").id])`);
+      await wait(p, 300);
+      // «Nessun punto (guida)», scelto, è sotto le schede del punto: il pannello scorre fino a lui
+      await p.evaluate(() => document.querySelector("button.link.on")?.scrollIntoView({ block: "center" }));
+      await badges(p, [[1, "button.link.on", "r", 60]]);
+      await wait(p, 300);
+    },
+    clip: () => ({ x: 292, y: 134, width: 1628, height: 886 }),
+  },
+  "01-04-svg-ricamo": {
+    async do(p, lang) {
+      await svgFlower(p, lang);
+      await run(p, `s.select([s.doc.objects.find((o) => o.name === "${"foglia"}").id])`);
+      await wait(p, 300);
+      await p.locator(".style-card", { hasText: /^Tatami$/ }).first().click();
+      await waitPlan(p);
+      await wait(p, 600);
+    },
+    clip: () => ({ x: 292, y: 134, width: 1628, height: 886 }),
+  },
+  // 4.11 Varietà Creator (B3, #502): i quattro passi
+  "04-11-apri": {
+    async do(p, lang) {
+      await openCreator(p, /Varietà Creator|Variety Creator/);
+      await creator(p).locator("summary", { hasText: L(lang, "Copia di una varietà NOVAstitch", "Copy of a NOVAstitch variety") }).click();
+      await wait(p, 400);
+    },
+    clip: leftClip,
+  },
+  "04-11-disegna": {
+    async do(p, lang) {
+      await newVariety(p, lang);
+      await badges(p, [[1, '[data-q-length="1"]', "r", 20], [2, "[data-q-shift]", "r", 40, -55], [3, "[data-q-sample]", "c"]]);
+    },
+    clip: leftClip,
+  },
+  "04-11-carving": {
+    async do(p, lang) {
+      await openCreator(p, /Varietà Creator|Variety Creator/);
+      await qButton(p, L(lang, "Nuova per tatami", "New for tatami")).click();
+      await wait(p, 400);
+      await qButton(p, "Carving").click();
+      await wait(p, 1200);
+    },
+    clip: leftClip,
+  },
+  "04-11-prova": {
+    async do(p, lang) {
+      await emptyDesign(p);
+      await tatamiRect(p, lang, 25, 30, 50, 40);
+      await zoomHoop(p);
+      await newVariety(p, lang);
+      await qStep(p, "try");
+      await creator(p).locator("[data-q-apply]").click();
+      await waitPlan(p);
+      await run(p, `s.setViewMode("stitch")`);
+      await p.evaluate(async () => {
+        (await import("/src/lib/actions.ts")).fit("design");
+        (await import("/src/components/menuModel.ts")).zoomBy(1.6);
+      });
+      await wait(p, 1200);
+    },
+    clip: leftAndCanvas,
+  },
+  "04-11-salva": {
+    async do(p, lang) {
+      await newVariety(p, lang);
+      // una lunghezza di 0,8 mm: il controllo avvisa dei punti corti, si salva lo stesso
+      await qNum(creator(p).locator('[data-q-length="1"] input'), 0.8);
+      await qStep(p, "save");
+      await qName(p, L(lang, "Mattoni corti", "Short bricks"));
+      await wait(p, 400);
+    },
+    clip: leftClip,
+  },
+  "04-11-mie": {
+    async do(p, lang) {
+      await emptyDesign(p);
+      await tatamiRect(p, lang, 25, 30, 50, 40);
+      await newVariety(p, lang);
+      await qStep(p, "save");
+      await qName(p, L(lang, "Mattoni lunghi", "Long bricks"));
+      await creator(p).locator("[data-q-save]").click();
+      await wait(p, 800);
+      await run(p, `s.select([s.doc.objects[0].id])`);
+      await wait(p, 600);
+      // la riga Varietà nuova (finestra «Scegli…», 12a4159e): la finestra aperta su «Mie», accanto al pannello
+      await p.evaluate(() => document.querySelector("[data-q-variety]")?.scrollIntoView({ block: "center" }));
+      await p.locator('[data-nova-anchor="n.list"]').click();
+      await wait(p, 600);
+      await p.locator('[data-q-shelf="mine"]').click();
+      await wait(p, 800);
+      await badges(p, [[1, '[data-nova-anchor="n.list"]', "r", 60], [2, "[data-q-create]", "r", 60]]);
+    },
+    clip: (p) => clipOf(p, [".side-panel.inspector", "[data-q-window]"], 0),
+  },
+  // 3.1 Oggetto ▸ Ripeti (B22): la finestra in modalità Corona, sopra un piccolo tatami
+  "03-01-ripeti": {
+    async do(p, lang) {
+      await emptyDesign(p);
+      await tatamiRect(p, lang, 40, 20, 12, 8);
+      await wait(p, 400);
+      await run(p, `s.setDialog("repeat")`);
+      await wait(p, 600);
+    },
+    clip: (p) => clipOf(p, [".dialog"], 12),
+  },
+  // 1.3 La scheda Disegno (B22): Stima dei tempi e Informazioni sul disegno
+  "01-03-scheda": {
+    async do(p, lang) {
+      await run(p, `s.select([]); useStore.setState({ inspectorTab: "design" })`);
+      await wait(p, 400);
+      for (const title of [L(lang, "Stima dei tempi", "Time estimates"), L(lang, "Informazioni sul disegno", "Design info")]) {
+        const sec = p.locator(`.side-panel.inspector .section[data-section="${title}"]`);
+        if (!(await sec.evaluate((e) => e.classList.contains("open")))) await sec.locator(".section-title").first().click();
+        await wait(p, 300);
+      }
+      await p.evaluate((t) => document.querySelector(`.side-panel.inspector .section[data-section="${t}"]`)?.scrollIntoView({ block: "start" }), L(lang, "Stima dei tempi", "Time estimates"));
+      await wait(p, 400);
+    },
+    clip: (p) => clipOf(p, [".side-panel.inspector"], 0),
+  },
+  // 1.2 Le lezioni (B22): il pannello Lezioni al passo 1 della lezione del programma
+  "01-02-lezioni": {
+    async do(p) {
+      await emptyDesign(p);
+      await p.evaluate(async () => (await import("/src/nova/core/openPanels.ts")).openPanel("g.lessons"));
+      await wait(p, 500);
+      await p.locator('[data-nova-anchor="g.start"]').first().click();
+      await wait(p, 1200);
+    },
+    clip: leftAndCanvas,
+  },
+  // 1.5 Frame Creator (B3, #502): i quattro passi
+  "01-05-apri": {
+    async do(p, lang) {
+      await openCreator(p, /Frame Creator/);
+      await creator(p).locator("summary", { hasText: L(lang, "Copia di un telaio NOVAstitch", "Copy of a NOVAstitch hoop") }).click();
+      await creator(p).locator('input[type="search"]').fill("Bernina");
+      await wait(p, 500);
+    },
+    clip: leftClip,
+  },
+  "01-05-disegna": {
+    async do(p, lang) {
+      await newFrame(p, lang);
+      await creator(p).locator("label", { hasText: L(lang, "Indica la misura esterna", "Give the outer size") }).locator("button, [role=switch], input").first().click();
+      await wait(p, 500);
+    },
+    clip: leftClip,
+  },
+  "01-05-prova": {
+    async do(p, lang) {
+      await emptyDesign(p);
+      // il telaio di prova (80 × 80) parte dall'angolo in alto a sinistra del disegno: il cerchio blu esce a destra
+      await circleAt(p, lang, 72, 50, 14, "#1f4fa0");
+      await circleAt(p, lang, 25, 25, 8, "#c8102e");
+      await waitPlan(p);
+      await zoomHoop(p);
+      await newFrame(p, lang);
+      await qStep(p, "try");
+      await wait(p, 1200);
+    },
+    clip: leftAndCanvas,
+  },
+  "01-05-salva": {
+    async do(p, lang) {
+      await newFrame(p, lang);
+      await qStep(p, "save");
+      await qName(p, L(lang, "Quadrato 80 stondato", "Rounded square 80"));
+    },
+    clip: leftClip,
+  },
+  "01-05-angoli": {
+    async do(p, lang) {
+      await emptyDesign(p);
+      await circleAt(p, lang, 50, 50, 15, "#1f4fa0");
+      await tatamiRect(p, lang, 3, 3, 12, 12, "#c8102e"); // nell'angolo stondato (raggio 15 mm)
+      await waitPlan(p);
+      await newFrame(p, lang);
+      await qStep(p, "try");
+      await creator(p).locator("[data-q-use]").click();
+      await waitPlan(p);
+      await zoomHoop(p);
+      await run(p, `s.select([])`);
+      await p.locator(".side-panel button", { has: p.locator("svg.lucide-triangle-alert") }).first().click();
+      await wait(p, 800);
+    },
+    clip: leftAndCanvas,
+  },
+  // 1.5 Esporta avvisa degli angoli stondati (#508, r-motore 3ab5e293; bacheca B9)
+  "01-05-esporta": {
+    async do(p, lang) {
+      await emptyDesign(p);
+      await circleAt(p, lang, 50, 50, 15, "#1f4fa0");
+      await tatamiRect(p, lang, 3, 3, 12, 12, "#c8102e"); // nell'angolo stondato (raggio 15 mm)
+      await waitPlan(p);
+      await newFrame(p, lang);
+      await qStep(p, "try");
+      await creator(p).locator("[data-q-use]").click();
+      await waitPlan(p);
+      await run(p, `s.select([]); s.setDialog("export")`);
+      await wait(p, 1500);
+    },
+    // solo la colonna di destra in alto: i numeri e i controlli, con l'avviso degli angoli
+    clip: async (p) => {
+      const d = await clipOf(p, [".dialog"], 0);
+      return { x: d.x + 336, y: d.y + 55, width: d.width - 336, height: 245 };
+    },
+  },
+  // 13.1 Preferenze ▸ Assistito (niente chat: rev 2056)
+  "13-01-preferenze": {
+    async do(p) {
+      await assistedTab(p);
+    },
+    clip: dialogClip,
+  },
+  // README 18: Ottimizza disegno, la scritta dopo, con il messaggio prima → dopo
+  "readme-18-ottimizza": {
+    dir: "readme",
+    async do(p) {
+      await grandHotel(p);
+      await optimise(p);
+    },
+  },
+  // README 19: Assistito, la scheda delle Preferenze
+  "readme-19-assistito": {
+    dir: "readme",
+    async do(p) {
+      await assistedTab(p);
+    },
+    clip: dialogClip,
   },
 };
 

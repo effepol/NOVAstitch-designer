@@ -1,6 +1,6 @@
-# 6.4 Knockdown, cutwork and basting
+# 6.4 Knockdown and basting
 
-Three jobs that go with the embroidery: the **knockdown**, a net that flattens pile fabrics before the embroidery; **cutwork**, which splits cut lines for the cutwork needles; **basting**, long stitches that hold fabric and stabiliser together.
+Two jobs that go with the embroidery: the **knockdown**, a net that flattens pile fabrics before the embroidery, and **basting**, long stitches that hold fabric and stabiliser together.
 
 ## The knockdown
 
@@ -42,7 +42,7 @@ It creates «an editable fill under the selection, sewn before it — reorder, r
 | **Reach** | How far the knockdown reaches beyond the selection (negative: inside) | 1 mm | −50 to 50 mm |
 | **Keep holes** | Leave the pile standing inside the design's holes | on | |
 | **Corners** | Corner style of the grown outline: **Round**, **Mitre**, **Bevel** | Round | |
-| **Mitre limit** | With **Mitre** corners: sharp mitred corners reaching further than this many times the reach are cut off | 5 | 0.1 to 50 |
+| **Mitre limit** | With **Corners** or **Shape corners** set to **Mitre**: sharp mitred corners reaching further than this many times the reach are cut off | 5 | 0.1 to 50 |
 | **Shape** | **Design**: follows the design. **Rectangle** or **Circle**: a shape around it, with the design cut out (an embossed look) | Design | |
 | **Shape margin** | Margin between the design's outline and the rectangle / circle | 1 mm | 0 to 50 mm |
 | **Shape corners** | The corners of the rectangle | Round | |
@@ -50,28 +50,9 @@ It creates «an editable fill under the selection, sewn before it — reorder, r
 | **Stitch length** | Long stitches lie over the loops; the rows are √3⁄2 of it apart, with a ±60° underlay (Ink/Stitch) | 3 mm | 0.5 to 10 mm |
 | **Colour** | As above | the fabric's colour | |
 
-**Shape margin**, **Shape corners** and **Cut out design** appear only with **Rectangle** or **Circle**. The program remembers these settings.
+**Shape margin** and **Cut out design** appear only with **Rectangle** or **Circle**; **Shape corners** only with **Rectangle**. The program remembers these settings.
 
 Press **Create knockdown**. The new object is called «Knockdown» («Knockdown (rectangle)», «Knockdown (circle)»), is sewn before the first selected object and stays selected. It uses a thread of the design with the same colour; if there is none, it adds one, «Knockdown».
-
-## Cutwork
-
-Cutwork needles are blades: each cuts only in its own range of directions. The program splits a cut line by direction, into one piece per needle.
-
-The line must be a running stitch. There are two ways:
-
-- **Path ▸ Cutwork segmentation** splits the selected lines;
-- in the running-stitch options, the **Cutwork** section ([4.2](04-02-running.en.md#cutwork)) has the needle settings and the **Split for cutwork needles** button.
-
-| Option | What it does | At the start |
-|---|---|---|
-| **Needle 1** … **Needle 4** | The needle's colour and the angles its knife cuts (0–180°; the same start and end leaves the needle out) | Needle 1: 112–157°, Needle 2: 158–23°, Needle 3: 22–68°, Needle 4: 67–113° |
-| **By needle** | Sew all pieces of one needle together (fewer needle changes) | on |
-| **Keep original** | Keep the line (hidden) to split it again | off |
-
-Overlapping ranges give overlapping pieces. The settings apply to all lines and the program remembers them.
-
-Each piece becomes a running-stitch line, with 1 mm stitches and no lock stitches, in its needle's colour: the program uses a thread of the design with that colour or adds one, «Cutwork needle 1» and so on. The program says how many pieces it made («Cutwork: 6 pieces, one colour per needle»). On a piece, the **Cutwork** section says which needle cuts it («Cut by needle 2.»).
 
 ## Basting
 
@@ -106,6 +87,4 @@ The basting is a running stitch and is sewn before everything, even before the k
 - **«The knockdown window has no Create button».** **Whole design** is chosen: there the knockdown is automatic and you close it with **Done**.
 - **«The knockdown net shows».** The **Colour** is not the fabric's: press **Fabric**.
 - **«The letters are full of net».** Turn on **Keep holes**.
-- **«Cutwork segmentation is grey».** There is no running-stitch line in the selection.
-- **«After splitting the original line is gone».** Turn on **Keep original** before splitting: the line stays, hidden.
 - **«I can't see the basting in the view».** The **Finished piece** view is on (`4`).

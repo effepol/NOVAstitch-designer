@@ -38,14 +38,14 @@ Directions in between have the angles in between: for example 45° to the right 
 | Zoom in to measure more precisely | Mouse wheel |
 | Go back to selecting | `V`, or `Esc` |
 
-The Ruler has no options. With the cursor cross on ([2.2](02-02-grids.en.md)) it is easier to start and end on the right point; with the grid on you can also check the measure by eye.
+The Ruler has no options. With the cursor cross on ([2.2](02-02-grids.en.md)) it is easier to start and end on the right point; with the grid on you can also check the measure by eye. To mark a measurement on the canvas and line points and objects up on it, use the rulers' guides ([2.5](02-05-guides.en.md)).
 
 ## Example: how tall is a letter
 
 1. Zoom in on the letter with the wheel, or with **4×** in the bottom bar.
 2. Press `M`.
 3. Drag from the foot of the letter to its top, vertically: the label says for example `6.0 mm  90°`.
-4. If the height is below the **Smallest text** given for the fabric (**Design** tab, **Standard settings** box, see [1.3](01-03-new-design.en.md)), the lettering may not read well: make it bigger.
+4. If the height is below the **Smallest text** given for the fabric (**Design** tab, box under the fabric, see [1.3](01-03-new-design.en.md#the-box-under-the-fabric)), the lettering may not read well: make it bigger.
 5. Press `V` to go back to selecting.
 
 ## Common mistakes

@@ -29,7 +29,7 @@ Nel menu **Visualizza ▸ Mostra**:
 | **Passo della griglia** | — | Il passo della griglia (capitolo [2.2](02-02-grids.it.md)) |
 | **Mappa della densità** | spenta | Mostra a colori quanto è fitto il ricamo in ogni zona (`Maiusc+D`). È spiegata nel capitolo 10 |
 
-Il programma ricorda queste scelte.
+Il programma ricorda queste scelte, tranne la **Mappa della densità**: quando apri il programma è sempre spenta.
 
 ## I colori dei punti
 
