@@ -15,6 +15,7 @@ import { CHARS } from "./charset";
 import type { FontEngine } from "./engine";
 import { doneChars, inkBounds, marginsOf, mmToPx, moved, placedGlyph, PX, r3 } from "./glyphs";
 import { glyphOf, newFont, novaBlock, readNovaBlock, type FontProject, type GlyphEntry } from "./model";
+import { letterEnd, notOptimized } from "./noOptimize";
 import { previewPng } from "./preview";
 import { protectGlyph } from "./protect";
 import { readVariantSvg, variantSvg, type VariantGlyph } from "./svgFont";
@@ -135,8 +136,12 @@ export const withoutOutlines = (f: FontProject): FontProject => ({ ...f, unassig
 
 /** The files a lettering is made of: the font's data and its glyphs. */
 export async function sewnFiles(f: FontProject, engine: FontEngine, rtl0: VariantGlyph[] | null = null, ltr?: VariantGlyph[]): Promise<ZipEntry[]> {
-  const rtl = rtl0 ?? (f.rtl ? rtlGlyphs(f) : null);
-  const glyphs = ltr ?? ltrGlyphs(f);
+  // NOVAstitch (module q, data, Architect, B132)
+  const cut = notOptimized(f);
+  const ended = (gs: VariantGlyph[]) => gs.map((g) => ({ ...g, objects: letterEnd(g.objects, cut) }));
+  const rtl0Or = rtl0 ?? (f.rtl ? rtlGlyphs(f) : null);
+  const rtl = rtl0Or && ended(rtl0Or);
+  const glyphs = ended(ltr ?? ltrGlyphs(f));
   const files: ZipEntry[] = [
     { name: "font.json", bytes: enc.encode(fontJsonText(fontJson(f, glyphs))) },
     { name: "ltr.svg", bytes: enc.encode(await variantSvg(f, glyphs, engine)) },

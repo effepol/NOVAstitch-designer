@@ -37,19 +37,20 @@ check(/lostKeys\(origine, en, read\("eccezioni-i3\.json"\)\.tolte\)/.test(catalo
 check(lostKeys(origine, en, tolte).length === 0, "with the list: no Filum key lost from the catalogue");
 const today = withoutRemoved(ref, tolte, origine); // la schermata come è oggi, senza le scritte tolte
 const diff = (want: Record<string, string[]>, id: string) => (want[id] ?? []).filter((s) => !(today[id] ?? []).includes(s));
-check(tolte.every((t) => t.schermate.every((id) => diff(withoutRemoved(ref, tolte, origine), id).length === 0)), "with the list: i.3 asks for none of the removed texts on their screens");
+check(tolte.every((t) => t.schermate.every((id) => diff(today, id).length === 0)), "with the list: i.3 asks for none of the removed texts on their screens");
 
 // una chiave tolta senza essere nell'elenco: tutti e due i controlli falliscono ancora
 for (const t of tolte) {
   const others = tolte.filter((x) => x !== t);
   // (una chiave ancora_usata è nel catalogo: non è «persa», conta solo per le sue schermate)
   if (!t.ancora_usata) check(lostKeys(origine, en, others).includes(t.chiave), `without ${t.chiave} in the list the catalogue check fails (lost key)`);
-  for (const id of t.schermate) check(diff(withoutRemoved(ref, others, origine), id).length > 0, `without ${t.chiave} in the list i.3 fails on ${id} (its text missing)`);
+  const unlisted = t.schermate.length ? withoutRemoved(ref, others, origine) : ref;
+  for (const id of t.schermate) check(diff(unlisted, id).length > 0, `without ${t.chiave} in the list i.3 fails on ${id} (its text missing)`);
 }
 // e una chiave dell'elenco vale solo sulle sue schermate: altrove la stessa scritta resta richiesta
 const corners = tolte.find((t) => t.chiave === "filum.pannelli.corners");
 const elsewhere = Object.keys(ref).filter((id) => !corners?.schermate.includes(id) && ref[id].includes("Corners"));
-check(!!corners && elsewhere.length > 0 && elsewhere.every((id) => withoutRemoved(ref, tolte, origine)[id].includes("Corners")), `a removed key frees only its own screens («Corners» still required on ${elsewhere.join(", ")})`);
+check(!!corners && elsewhere.length > 0 && elsewhere.every((id) => today[id].includes("Corners")), `a removed key frees only its own screens («Corners» still required on ${elsewhere.join(", ")})`);
 
 // --- testi composti (Architetto, 02/12): una chiave tolta con segnaposti vale per ogni scritta fatta
 // con quel modello, su ogni schermata; una composta da una chiave non tolta resta richiesta

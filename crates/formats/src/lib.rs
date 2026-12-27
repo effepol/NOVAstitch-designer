@@ -32,7 +32,7 @@ mod u01;
 mod vp3;
 mod xxx;
 
-pub use color::{delta_e76, nearest_index, red_mean_distance, srgb_to_lab};
+pub use color::{delta_e2000, delta_e76, nearest_index, red_mean_distance, srgb_to_lab};
 
 /// Stitch command bits used in [`Stitch::flags`].
 pub mod cmd {

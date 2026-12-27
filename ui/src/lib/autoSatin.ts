@@ -7,7 +7,7 @@
 // Consecutive pieces of one satin are merged again, so the result is a few
 // satins cut where the route turns, with running-stitch underpaths between.
 //
-// Shared: plain functions on objects, so lettering and the digitizer can
+// Shared: plain functions on objects, so lettering and other tools can
 // route their satins too.
 
 import type { DesignObject, PathNode, SubPath, Vec2 } from "../types";
