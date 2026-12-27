@@ -111,6 +111,11 @@ const font = (more: Record<string, DesignObject[]> = {}): FontProject => {
   const plans = async (input: typeof input0) => { calls = 0; await fontRecipes(input, eng, kept); return calls; };
   const [sameBuild, otherBuild] = [await plans(input0), await plans({ ...input0, build: `${input0.build}x` })];
   check(sameBuild < otherBuild && (await lettersToPrepare({ ...input0, build: "x" }, kept)).length === 4 && (await lettersToPrepare(input0, kept)).length === 0, `q.122 another build: everything again (${sameBuild} plans, ${otherBuild})`);
+  // a sum leaves digits in the font being worked on (13.070000000000002) that the file does not write (13.07)
+  const more = (by: number) => ({ ...input0, letters: input0.letters.map((l) => (l.name === "L" ? { ...l, objects: JSON.parse(JSON.stringify(l.objects), (_, v) => (typeof v === "number" ? v + by : v)) } : l)) });
+  const [summed, moved] = [more(2e-14), more(0.001)];
+  check(JSON.stringify(summed) !== JSON.stringify(input0), "q.122 the last digits do differ");
+  same("q.122 a font opened again: only a letter that changed is computed", [await lettersToPrepare(summed, kept), await lettersToPrepare(moved, kept)], [[], ["L"]]);
   same("q.122 what was kept is not it: as nothing", [null, 3, [], { L: null }, { L: { key: "x" } }, { L: { key: "x", routes: [["a"]] } }].map(keptFrom), [{}, {}, {}, {}, {}, {}]);
   same("q.122 …and what is, is", keptFrom(kept), kept);
 
