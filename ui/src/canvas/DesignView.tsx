@@ -1,4 +1,4 @@
-// A design shown outside the editor (digitizer, lettering tools, dialogs),
+// A design shown outside the editor (lettering tools, dialogs),
 // drawn by the editor's own renderers: the 2D Renderer for the vector view
 // and the background, StitchGL for the stitch and realistic views — the same
 // shading, thread widths and fabric as the canvas. Wheel zooms around the

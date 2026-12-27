@@ -1,9 +1,9 @@
 // Preferences: every setting of the app in one place, by section — look,
 // canvas and editing, the machine of this design, export defaults, threads,
-// the digitizer, optional downloads and files.
+// optional downloads and files.
 
-import { Brush, Cpu, Download, Sparkles, FileDown, FolderCog, Keyboard, MousePointer2 } from "lucide-react";
-import { Digitize, Spool } from "../icons/stitch";
+import { Brush, Download, Sparkles, FileDown, FolderCog, Keyboard, MousePointer2 } from "lucide-react";
+import { Spool } from "../icons/stitch";
 import { createElement, useState, type ReactNode } from "react";
 import { machineById } from "../lib/machines";
 import { MachineOptions } from "./MachineOptions";
@@ -22,21 +22,19 @@ import { OptimizeSoundRow } from "../nova/core/optimizeSound";
 import { t as coreT } from "../nova/core/i18n";
 import "../nova/satin-tools/texts"; // NOVAstitch (module m, rev 2338): the «Ottimizza» tab's name (module m's text)
 
-type Tab = "appearance" | "canvas" | "export" | "optimize" | "threads" | "digitizer" | "downloads" | "files" | "keys";
-const ALL_TABS: { id: Tab; label: string; icon: ReactNode }[] = [
+type Tab = "appearance" | "canvas" | "export" | "optimize" | "threads" | "downloads" | "files" | "keys";
+const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
   { id: "appearance", get label() { return t("filum.finestre.appearance"); }, icon: <Brush size={15} /> },
   { id: "canvas", get label() { return t("filum.finestre.editing"); }, icon: <MousePointer2 size={15} /> },
   { id: "export", get label() { return t("filum.finestre.export"); }, icon: <FileDown size={15} /> },
   // NOVAstitch (module m, rev 2333/2338): «Ottimizza disegno»'s base values and sound get a tab of their own
   { id: "optimize", get label() { return coreT("m.pref.optimize"); }, icon: <Sparkles size={15} /> },
   { id: "threads", get label() { return t("filum.finestre.threads"); }, icon: <Spool size={15} /> },
-  { id: "digitizer", get label() { return t("filum.finestre.digitizer"); }, icon: <Digitize size={15} /> },
   { id: "downloads", get label() { return t("filum.finestre.downloads"); }, icon: <Download size={15} /> },
   { id: "files", get label() { return t("filum.finestre.files_data"); }, icon: <FolderCog size={15} /> },
   { id: "keys", get label() { return t("filum.finestre.keyboard"); }, icon: <Keyboard size={15} /> },
 ];
-// NOVAstitch (module 0, contract rev 2153/2208): the auto-digitizer is out of the program, so is its tab (its code stays)
-const TABS = ALL_TABS.filter((x) => x.id !== "digitizer");
+// NOVAstitch (module 0, contract rev 2153/2208): the auto-digitizer is out of the program, so is its tab
 
 function Seg<T extends string | number>({ value, options, onChange }: { value: T; options: [T, string, string?][]; onChange: (v: T) => void }) {
   return (
@@ -103,7 +101,6 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
           {tab === "export" && <ExportPrefs />}
           {tab === "optimize" && <OptimizePrefs />}
           {tab === "threads" && <ThreadPrefs />}
-          {tab === "digitizer" && <DigitizerPrefs />}
           {tab === "downloads" && <DownloadsPanel />}
           {tab === "files" && <FilePrefs />}
           {tab === "keys" && <KeyPrefs />}
@@ -317,43 +314,6 @@ function ThreadPrefs() {
             </button>
           </span>
         </Row>
-      </Section>
-    </>
-  );
-}
-
-function DigitizerPrefs() {
-  const [done, setDone] = useState(false);
-  return (
-    <>
-      <Section title={t("filum.finestre.settings")} hint={t("filum.finestre.the_digitizer_remembers_its_settings")}>
-        <button
-          className="btn sm"
-          disabled={done}
-          onClick={() => {
-            localStorage.removeItem("filum.digitize.v2");
-            localStorage.removeItem("filum.digitize.pane");
-            setDone(true);
-          }}
-        >
-          {done ? t("filum.finestre.back_to_the_defaults") : t("filum.finestre.reset_digitizer_settings")}
-        </button>
-      </Section>
-      <Section title={t("filum.finestre.on_device_ai")} hint={t("filum.finestre.bundled_with_filum_and_run")}>
-        <ul className="st-list">
-          <li>
-            <Cpu size={13} />{t("filum.finestre.mobilesam_select_objects_in_a")}
-          </li>
-          <li>
-            <Cpu size={13} />{t("filum.finestre.dexined_learned_edges_for_line")}
-          </li>
-          <li>
-            <Cpu size={13} />{t("filum.finestre.informative_drawings_a_learned_line")}
-          </li>
-          <li>
-            <Cpu size={13} />{t("filum.finestre.tesseract_text_that_becomes_lettering")}
-          </li>
-        </ul>
       </Section>
     </>
   );

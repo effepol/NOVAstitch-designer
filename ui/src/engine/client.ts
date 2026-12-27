@@ -1,9 +1,6 @@
 import { t } from "../nova/i18n/filum";
 import type {
   DensityField,
-  DigitizeOptions,
-  DigitizePreview,
-  DigitizeResult,
   ElementInfo,
   ExportOptions,
   FormatInfo,
@@ -215,12 +212,6 @@ class EngineClient {
   }
   importEmbroidery(bytes: Uint8Array, filename: string) {
     return this.call<StitchDocument>("importEmbroidery", [bytes, filename]);
-  }
-  digitize(bytes: Uint8Array, opts: Partial<DigitizeOptions>) {
-    return this.call<DigitizeResult>("digitize", [bytes, JSON.stringify(opts)]);
-  }
-  digitizePreview(bytes: Uint8Array, opts: Partial<DigitizeOptions>) {
-    return this.call<DigitizePreview>("digitizePreview", [bytes, JSON.stringify(opts)]);
   }
   /** One-off plan that does not take part in the editor's latest-wins queue. */
   planDetached(doc: StitchDocument) {

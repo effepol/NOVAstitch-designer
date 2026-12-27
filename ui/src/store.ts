@@ -53,7 +53,6 @@ export type DialogName =
   | "palette"
   | "knockdown"
   | "export"
-  | "digitize"
   | "fonts"
   | "threads"
   | "production"
