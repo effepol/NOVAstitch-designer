@@ -3,6 +3,7 @@
 // -vN, passages -rpN; withGroupRecords), «De-ottimizza» put the objects back and left that record, so its ids were no
 // longer in the design and the group read as broken.
 //   gd.1 after «De-ottimizza» every id of every group's record is in the design, the same pieces and links as before;
+//   gd.3 the same when «De-ottimizza» puts the columns back together (the entry without «before»): the group's state «ok»;
 //   gd.2 the group's state is «ok», and a change of its overlap makes it again (still a group, its pieces new);
 
 import { check, done } from "../core/testkit";
@@ -17,7 +18,7 @@ import { runCommand, runCommandAsync } from "../core/commands";
 import { setConfirmWholeOpener } from "../core/confirmWhole";
 import { stradaAAnswer } from "../optimizer/stradaAEngine";
 import { install } from "../optimizer/install";
-import { designOptimized } from "../optimizer/deoptimize";
+import { deoptimizeDesign, designOptimized } from "../optimizer/deoptimize";
 import { registerSatinToolCommands } from "./commands";
 import { splitGroupState } from "./group";
 import lettere from "./fratello-lettere.json";
@@ -79,6 +80,18 @@ void (async () => {
   const after = st().doc;
   const still = after.nova?.splitGroups?.find((x) => x.id === g0.id);
   check(!!still && still.pieceIds.length > 0 && after.objects.filter((o) => o.group === g0.id).length > 0, "gd.2 the overlap changed: still a group, its pieces in it");
+
+  // --- gd.3 ------------------------------------------------------------------------------------------------------
+  st().setDoc((lettere as unknown as Record<string, StitchDocument>)["08-lettera-b"]);
+  st().set({ past: [], future: [] } as never);
+  await tick();
+  await runCommandAsync("r.optimize.design", {}, { source: "assistant" });
+  await tick();
+  const o3 = st().doc;
+  const noBefore = { ...o3, nova: { ...o3.nova!, optimizations: (o3.nova as unknown as { optimizations: { algorithm: string; before?: unknown }[] }).optimizations.map((x) => (x.algorithm === "r/A" ? { ...x, before: undefined } : x)) } } as StitchDocument;
+  const cols = deoptimizeDesign(noBefore);
+  const g3 = cols.nova?.splitGroups?.find((x) => x.id === g0.id);
+  check(cols !== noBefore && missing(cols).length === 0 && !!g3 && splitGroupState(cols, g3).state === "ok", `gd.3 the columns put back together: every id in the design, the group's state ${g3 ? splitGroupState(cols, g3).state : "gone"}`);
 
   off();
   done("Il gruppo resta gruppo dopo De-ottimizza e il cambio del sormonto (lista 0.7, voce 9)");
