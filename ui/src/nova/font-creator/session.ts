@@ -7,7 +7,7 @@
 import { useSyncExternalStore, type ReactNode } from "react";
 import "./texts";
 import { t } from "../core/i18n";
-import { showCanvasStrip, showModeBar, takeSaveKey } from "../core/registry";
+import { redrawCanvas, showCanvasStrip, showModeBar, takeSaveKey } from "../core/registry";
 import { closePanel, openPanel } from "../core/openPanels";
 import { on } from "../core/events";
 import { useStore } from "../../store";
@@ -32,7 +32,8 @@ import { openProgress } from "../core/progress";
 import { fontFile } from "./nsdFont";
 import { fontIdentity } from "./workFile";
 import { recipesInWorker, type RecipeRunner } from "./recipe/client";
-import { keptFrom, type FontRecipes, type Kept } from "./recipe/fontRecipes";
+import { dividedKept, keptFrom, type FontRecipes, type Kept } from "./recipe/fontRecipes";
+import { dividedLetters, stillDivided, type Divided } from "./recipe/marks";
 import { recipeInput } from "./recipe/input";
 import { copyFontFolder, FONT_DIR, fontFolders, fontZip, licenseText, openFontFolder, openFont, pickFontFolder, saveFont, saveProblem, tauriFontStore, type FontStore, type PickedFolder } from "./folder";
 
@@ -50,6 +51,8 @@ export interface Exported {
   none: string[];
   /** With a start or an end by hand that can't be kept. */
   lost: string[];
+  /** With a column sewn in more than one stretch (B123): in a .nsd file only. */
+  divided: string[];
 }
 
 export interface Session {
@@ -82,6 +85,8 @@ export interface Session {
   /** «Apri font da un'altra cartella…»: FONT has a folder by that name; the folder waits for a new one. */
   /** What the last export made (module q, B71): shown while the font is still the one exported. */
   exported?: Exported | null;
+  /** The letters with a column divided at the last export to .nsd, to show it on them (B123). */
+  divided?: Record<string, Divided>;
   copying?: { picked: PickedFolder; name: string; suggested: string } | null;
 }
 
@@ -201,7 +206,7 @@ export function changeFont(fn: (f: FontProject) => FontProject): void {
 export function startFont(f: FontProject = newFont(), dir: string | null = null): void {
   if (state.editing) closeCell();
   // a font opened again: the step where one was with it (the program's settings); else «Imposta»
-  set({ font: f, dir, dirty: false, message: null, started: true, tappa: (dir && remembered[dir]) || "setup" });
+  set({ font: f, dir, dirty: false, message: null, divided: {}, started: true, tappa: (dir && remembered[dir]) || "setup" });
 }
 
 // --- the steps (k-10) --------------------------------------------------------------
@@ -471,14 +476,40 @@ export const setRecipeRunner = (fn: RecipeRunner) => {
 /** The last computed, for a font never saved, that has no folder: each letter has its key, so another font's is not taken. */
 let lastKept: Kept = {};
 
+/** What was kept beside the font. */
+async function readKept(store: FontStore, dir: string): Promise<Kept | null> {
+  const bytes = await store.read(`${dir}/${RECIPES_FILE}`);
+  return bytes ? keptFrom(JSON.parse(new TextDecoder().decode(bytes))) : null;
+}
+
+/** A font opened again: its letters divided at the last export, as far as they are still the same (B123). */
+async function showDivided(store: FontStore, dir: string, font: FontProject): Promise<void> {
+  try {
+    const kept = await readKept(store, dir);
+    const divided = kept ? dividedLetters(font, await dividedKept(recipeInput(font), kept)) : {};
+    if (state.dir === dir && Object.keys(divided).length && !Object.keys(state.divided ?? {}).length) {
+      set({ divided });
+      redrawCanvas();
+    }
+  } catch {
+    // only to look at: the export computes it again
+  }
+}
+
+/** The open letter's division; null: whole, changed since, or the right-to-left one. */
+export function openDivided(): Divided | null {
+  const { editing: ch, variant, divided, font } = state;
+  const d = ch && variant === "ltr" ? divided?.[ch] : undefined;
+  return ch && stillDivided(d, glyphOf(font, ch).objects) ? d : null;
+}
+
 /** null: stopped by the person; nothing was written. */
 async function recipesOf(f: FontProject): Promise<FontRecipes | null> {
   const store = storeOf();
   const { dir } = state;
   let kept: Kept = lastKept;
   try {
-    const bytes = dir && (await store?.read(`${dir}/${RECIPES_FILE}`));
-    if (bytes) kept = keptFrom(JSON.parse(new TextDecoder().decode(bytes)));
+    kept = (dir && store && (await readKept(store, dir))) || kept;
   } catch {
     // computed again
   }
@@ -524,6 +555,7 @@ export async function exportedOf(font: FontProject, { steps, others, cuts }: Fon
     apart: those("apart"),
     none: those("look"),
     lost: done.filter((ch) => handEnds(font.glyphs[ch]).lost.length),
+    divided: [],
   };
 }
 
@@ -588,7 +620,10 @@ export async function exportNsd(): Promise<void> {
     const file = await fontFile(font, who.id, who.rev, { ...recipes.others, ...recipes.steps, ...recipes.divided }, await savedLicence(store, state.dir!, font), recipes.more);
     const path = await saveFile(file.name, file.bytes, [{ name: "NSD", extensions: ["nsd"] }]);
     if (path) {
-      set({ exported: await outcome(font, inStretches(recipes)) });
+      const divided = dividedLetters(font, recipes.divided);
+      const exported = await outcome(font, inStretches(recipes));
+      set({ divided, exported: exported && { ...exported, divided: Object.keys(divided) } });
+      redrawCanvas();
       message("ok", t("k.export.nsd", { path }));
     } else set({ busy: false });
   } catch (e) {
@@ -620,6 +655,7 @@ export async function openSaved(name: string): Promise<void> {
     const dir = `FONT/${name}`;
     const { font, notice } = await openFont(store, dir, await appEngine());
     startFont(font, dir);
+    void showDivided(store, dir, font);
     set({ busy: false, ...(notice ? { message: { kind: "error", text: notice } } : {}) });
   } catch (e) {
     message("error", String((e as Error)?.message ?? e));

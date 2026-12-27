@@ -62,8 +62,15 @@ export function pairsAt(s: RouteSpan, others: readonly RouteSpan[], size: number
   return { ...at("from"), ...at("to") };
 }
 
+/** A point of the middle line: how far along it is, and the two sides there. */
+interface MiddlePoint {
+  p: Vec2;
+  mm: number;
+  sides: [Vec2, Vec2];
+}
+
 /** The column's middle line, as the engine reads it: its two sides at the same part of their length. */
-function middle(o: DesignObject): { p: Vec2; mm: number }[] | null {
+export function middle(o: DesignObject): MiddlePoint[] | null {
   const r = rails(o);
   if (!r) return null;
   const long = r.map((l) => l.reduce<number[]>((a, q, i) => [...a, i ? a[i - 1] + dist(l[i - 1], q) : 0], []));
@@ -80,17 +87,17 @@ function middle(o: DesignObject): { p: Vec2; mm: number }[] | null {
   };
   if (r.some((l) => l.length < 2)) return null;
   const [a, b] = r.map((l, i) => walk(l, long[i]));
-  const out: { p: Vec2; mm: number }[] = [];
+  const out: MiddlePoint[] = [];
   for (let k = 0; k <= n; k++) {
     const [x, y] = [a(k / n), b(k / n)];
     const p: Vec2 = [(x[0] + y[0]) / 2, (x[1] + y[1]) / 2];
-    out.push({ p, mm: k ? out[k - 1].mm + dist(out[k - 1].p, p) : 0 });
+    out.push({ p, mm: k ? out[k - 1].mm + dist(out[k - 1].p, p) : 0, sides: [x, y] });
   }
   return out[n].mm > NOTHING ? out : null;
 }
 
 /** Where along the middle line the point is, mm; `at` (0–1): the one of its places near there; null: none is. */
-function along(line: { p: Vec2; mm: number }[], p: Vec2, at: number | undefined, tol: number): number | null {
+export function along(line: { p: Vec2; mm: number }[], p: Vec2, at: number | undefined, tol: number): number | null {
   const total = line[line.length - 1].mm;
   let best = Infinity;
   let mm: number | null = null;

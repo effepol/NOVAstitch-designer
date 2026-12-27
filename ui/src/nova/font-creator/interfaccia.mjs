@@ -93,7 +93,8 @@ try {
       const letter = (objects) => ({ ...emptyGlyph(), status: "done", objects });
       f.glyphs = {
         E: letter([satin("a", 1, 0, 1, -15, 2), satin("b", 1, -14, 8, -14, 1.6), satin("c", 1, -7.5, 7, -7.5, 1.6), satin("d", 1, -1, 8, -1, 1.6)]),
-        H: letter([satin("a", 1, 0, 1, -15, 2), satin("b", 1, -7.5, 9, -7.5, 1.6), satin("c", 9, 0, 9, -15, 2)]),
+        // a colonne intere resta del filo in vista: il programma ne divide una
+        H: letter([satin("a", 2.17, 0, 2.17, -15, 2.1), satin("b", 3.21, -8, 10.78, -8, 1.76), satin("c", 11.82, -15, 11.82, 0, 2.1)].map((o) => ({ ...o, stitch: { ...o.stitch, pullComp: 0.4, contourUnderlay: true, centerWalk: false } }))),
         L: letter([{ ...satin("a", 1, -15, 1, 0, 2), start: [1, -15] }, satin("b", 1, -0.8, 7, -0.8, 1.6)]),
       };
       s.startFont(f, null);
@@ -155,6 +156,17 @@ try {
   check(!lost.length, `riprese com'erano, poi le altre (${Object.keys(all).length} in tutto) ${lost.join(" ")}`);
   check((await files()).some((n) => n.endsWith(".nsd")), `esportato: ${(await files()).join(", ")}`);
   await shot("3-esportato", panel);
+  // le colonne divise (B123): quante lettere, e nella lettera aperta il segno; niente da scegliere
+  const count = page.locator('[data-nova-anchor="k.exported.divided"]');
+  if (await count.count()) {
+    check(/Lettere cucite in più volte: \d+/.test(await count.innerText()), `il conto: ${(await count.innerText()).replace(/\s+/g, " ")}`);
+    await count.locator("button").first().click();
+    const note = page.locator('[data-nova-anchor="k.stretches"]');
+    await note.waitFor();
+    check((await note.innerText()).includes("si cuc") && !(await note.locator("button, input").count()), "la lettera aperta lo dice, e non c'è niente da scegliere");
+    await shot("3-colonna-divisa");
+    await page.evaluate(async () => (await import("/src/nova/font-creator/session.ts")).goTappa("save"));
+  } else check(!!given, "la «H» di prova ha una colonna divisa");
   // tutto di fila, senza niente di conservato: lo stesso file, a parte il numero della versione
   const nsd = () => page.evaluate(() => new TextDecoder().decode(Object.entries(window.__files).find(([n]) => n.endsWith(".nsd"))[1]).replace(/"rev": ?\d+/, ""));
   const resumed = await nsd();

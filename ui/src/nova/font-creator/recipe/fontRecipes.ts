@@ -57,7 +57,9 @@ export function keptFrom(v: unknown): Kept {
 }
 
 async function keyOf(l: FontLetter, input: RecipeInput): Promise<string> {
-  const text = jcs(JSON.parse(JSON.stringify([RULES, input.build, input.minScale, input.maxScale, l.objects, l.drawn, l.start, l.end])));
+  // a font opened again has its numbers as the file writes them, without the last digits of a sum: the same letter
+  const tidy = (_: string, v: unknown) => (typeof v === "number" ? Math.round(v * 1e6) / 1e6 + 0 : v);
+  const text = jcs(JSON.parse(JSON.stringify([RULES, input.build, input.minScale, input.maxScale, l.objects, l.drawn, l.start, l.end], tidy)));
   const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
   return [...hash].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
@@ -89,6 +91,16 @@ const sidesOf = (l: FontLetter, input: RecipeInput) => {
 function extra(l: FontLetter, input: RecipeInput, eng: StradaAEngine, was?: Kept[string]): Pick<Kept[string], "more" | "moreSides"> {
   const { join, key } = sidesOf(l, input);
   return { more: was?.more && was.moreSides === key ? was.more : otherRoutes(l, eng, sizesOf(input), join), moreSides: key };
+}
+
+/** The letters kept with their columns divided, that are still as they were then. */
+export async function dividedKept(input: RecipeInput, kept: Kept): Promise<Record<string, RouteStep[]>> {
+  const out: Record<string, RouteStep[]> = {};
+  for (const l of input.letters) {
+    const was = Object.hasOwn(kept, l.name) ? kept[l.name] : undefined;
+    if (Array.isArray(was?.divided) && was.key === (await keyOf(l, input))) out[l.name] = was.divided;
+  }
+  return out;
 }
 
 /** The letters with nothing kept, the longest to compute first. */

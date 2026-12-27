@@ -12,7 +12,8 @@ import { cellFrame, cellLines } from "./cell";
 import { guideLabel } from "./guides";
 import { inkBounds, marginsOf, r3 } from "./glyphs";
 import { glyphOf } from "./model";
-import { changeFont, session } from "./session";
+import { changeFont, openDivided, session } from "./session";
+import { marksOf, type Divided, type Marks } from "./recipe/marks";
 
 const css = (name: string, fallback: string) => (globalThis.document ? getComputedStyle(document.documentElement).getPropertyValue(name).trim() : "") || fallback;
 
@@ -25,6 +26,42 @@ function marginLines(): { left: number; right: number; top: number; bottom: numb
   const m = marginsOf(s.font, s.editing);
   const c = cellFrame(s.font);
   return { left: b.x - m.left, right: b.x + b.w + m.right, top: 0, bottom: c.h };
+}
+
+// NOVAstitch (module q, B123): where a column is divided, and the order of the pieces: only to look at
+const marks = new WeakMap<Divided, Marks>();
+const MARK = "#0b57d0";
+function drawMarks(ctx: CanvasRenderingContext2D, d: Divided, px: number): void {
+  let m = marks.get(d);
+  if (!m) marks.set(d, (m = marksOf(d)));
+  ctx.save();
+  ctx.lineCap = "round";
+  for (const [a, b] of m.joints)
+    for (const [colour, width, dash] of [["#fff", 5, []], [MARK, 2.5, [6 * px, 5 * px]]] as [string, number, number[]][]) {
+      ctx.strokeStyle = colour;
+      ctx.lineWidth = width * px;
+      ctx.setLineDash(dash);
+      ctx.beginPath();
+      ctx.moveTo(a[0], a[1]);
+      ctx.lineTo(b[0], b[1]);
+      ctx.stroke();
+    }
+  ctx.setLineDash([]);
+  ctx.font = `bold ${12 * px}px sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.lineWidth = 1.8 * px;
+  m.numbers.forEach(([x, y], i) => {
+    ctx.beginPath();
+    ctx.arc(x, y, 10 * px, 0, 2 * Math.PI);
+    ctx.fillStyle = "#fff";
+    ctx.fill();
+    ctx.strokeStyle = MARK;
+    ctx.stroke();
+    ctx.fillStyle = MARK;
+    ctx.fillText(String(i + 1), x, y + 0.5 * px);
+  });
+  ctx.restore();
 }
 
 export function drawCell(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
@@ -77,6 +114,13 @@ export function drawCell(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
       ctx.stroke();
     }
     ctx.setLineDash([]);
+  }
+  const divided = openDivided();
+  if (divided) {
+    ctx.save();
+    ctx.translate(c.ox, c.oy);
+    drawMarks(ctx, divided, px);
+    ctx.restore();
   }
   // the cell's label: its character, top right (not part of the glyph)
   ctx.fillStyle = info.dark ? "rgba(255,255,255,0.25)" : "rgba(0,0,0,0.22)";

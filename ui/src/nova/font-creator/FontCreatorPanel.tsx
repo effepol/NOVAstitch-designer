@@ -19,6 +19,7 @@ import { BASE_GUIDES, FIXED_GUIDES, GUIDE_IDS, guideLabel, guideText as guideTex
 import { PX, r3 } from "./glyphs";
 import { glyphOf, LETTER_SIDES, newFont, type FontProject, type GlyphEntry, type GlyphStatus } from "./model";
 import { pointSet } from "./recipe/hand";
+import { stretchesOf } from "./recipe/marks";
 import { kerningRows } from "../../lib/letteringTools";
 import { SPACING_SAMPLE, TRY_SAMPLE, pairDistance, pairsOf, setLines, setPairDistance, shapesOf } from "./spacing";
 import { inkBounds } from "./glyphs";
@@ -30,7 +31,7 @@ import { openHelp } from "./help";
 import { presetHoops } from "../hoops/hoops";
 import { fontIssues, scaleLimits, type FontIssue } from "./checks";
 import { assignOutline, goToIssue, loadFontChars, loadOutlines, OUTLINE_EXTENSIONS, type PendingFont } from "./session";
-import { changeFont, closeCell, copyAs, enterFontCreator, exportNsd, exportZip, goTappa, session, openCell, openFolder, openFromFolder, openSaved, refreshCell, saveCurrent, savedFonts, setFreeEnds, setStatus, startFont, useSession } from "./session";
+import { changeFont, closeCell, copyAs, enterFontCreator, exportNsd, exportZip, goTappa, session, openCell, openDivided, openFolder, openFromFolder, openSaved, refreshCell, saveCurrent, savedFonts, setFreeEnds, setStatus, startFont, useSession } from "./session";
 
 const BOX: CSSProperties = { padding: 12, boxSizing: "border-box" };
 const FRAME: CSSProperties = { margin: "8px 0", padding: 8, border: "1px solid var(--border)", borderRadius: "var(--r-sm, 4px)" };
@@ -614,6 +615,7 @@ function OpenCell({ f, ch, variant }: { f: FontProject; ch: string; variant: "lt
           </button>
         ))}
       </div>
+      <Stretches />
       {variant === "ltr" && g.objects.length > 0 && <Ends g={g} ch={ch} />}
       <CellTools f={f} ch={ch} variant={variant} />
       <div style={{ ...BAR, marginTop: 6 }}>
@@ -622,6 +624,19 @@ function OpenCell({ f, ch, variant }: { f: FontProject; ch: string; variant: "lt
         </button>
       </div>
     </div>
+  );
+}
+
+/** The open letter's columns sewn in more than one stretch, only to know it: the program decides (B123). */
+function Stretches() {
+  const d = openDivided();
+  if (!d) return null;
+  const { columns, times } = stretchesOf(d.steps);
+  const what = columns > 1 ? t("k.stretches.many") : times > 2 ? t("k.stretches.times", { n: times }) : t("k.stretches.two");
+  return (
+    <p className="hint" role="note" data-nova-anchor="k.stretches">
+      {`${what} ${t("k.stretches.marks")}`}
+    </p>
   );
 }
 
@@ -759,6 +774,18 @@ function Outcome({ f }: { f: FontProject }) {
           </div>
         </div>
       ))}
+      {x.divided.length > 0 && (
+        <div data-nova-anchor="k.exported.divided">
+          <p className="hint">{t("k.exported.divided", { n: x.divided.length })}</p>
+          <div style={BAR}>
+            {x.divided.map((ch) => (
+              <button key={ch} className="btn sm" onClick={() => (goTappa("letters"), openCell(ch))}>
+                {ch}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {(x.cut.length > 0 || x.none.length > 0) && <p className="hint">{t("k.exported.normal")}</p>}
     </div>
   );
