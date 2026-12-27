@@ -56,5 +56,7 @@
   "b.opt.free.name": "Libero",
   "b.opt.locked.name": "Bloccato",
   "b.opt.noOptimize.name": "Non ottimizzare",
-  "b.opt.label": "{state}: {name}"
+  "b.opt.free.label": "Libero: {name}",
+  "b.opt.locked.label": "Bloccato: {name}",
+  "b.opt.noOptimize.label": "Non ottimizzare: {name}"
 }
