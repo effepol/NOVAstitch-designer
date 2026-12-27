@@ -27,7 +27,7 @@ import { measurePlan, VISIT_JOIN_OVER_SEWN, type PlanMeasure } from "./planMeasu
 import { Graph, minWeightMatching } from "./blossom";
 import { comesBack, homeEnd } from "../core/lineEnds";
 import { drawnLines, filledLetterings, linksOf, machineOf, overMaxOf, paramsOf } from "./doc";
-import { routeFill } from "./tipiRiempimento";
+import { routeFill, stitchKept } from "./tipiRiempimento";
 import { lettersMaps } from "../font-creator/letterMap";
 import { groupGraph } from "../satin-tools/group";
 import { groupIds } from "../satin-tools/split";
@@ -3322,7 +3322,8 @@ function designOnce(
     // and the third left the design); contract rev 2164–2165: a satin of one line enters, its centre the line, its rails
     // the engine's (postman lineRails). Rev 2060: bisatin and multi-column ones too, like foam: the engine cannot cut
     // them (satin_span: sewn whole), two visits sewed them twice (the «E»'s spine, 208 → 408 points)
-    const uncut = (o: DesignObject) => { const s = o.stitch as { foam?: unknown; bisatin?: boolean; multi?: boolean }; return !!s.foam || !!s.bisatin || !!s.multi; };
+    // the satins Ottimizza leaves as they are (foam, bisatin, multi-column): the one list, stitchKept (module m, B103)
+    const uncut = (o: DesignObject) => stitchKept(o) !== null;
     const satins = mine.filter((o) => o.stitch.type === "satin" && !links.has(o.id) && !heldByOptimize(o) && !uncut(o) && centre(o) !== null);
     const satinSet = new Set(satins.map((o) => o.id));
     // the fills the route sews (rev 1922): not locked, no S or E of the user's, with an outline
@@ -3366,7 +3367,7 @@ function designOnce(
     });
     // rev 2440 (B40 point 4): an open line with a motif or a stem enters too (the engine turns it with the motif on the
     // same side, rev 2305); a ripple never (rev 2297), a zigzag not (turned, its points change), a closed one as drawn
-    const routeRun = (o: DesignObject) => o.stitch.type === "running" && (plainLine(o) || (!(o.stitch as { ripple?: unknown }).ripple && !(o.stitch as { zigzag?: unknown }).zigzag && !o.paths[0]?.closed));
+    const routeRun = (o: DesignObject) => o.stitch.type === "running" && (plainLine(o) || (stitchKept(o) === null && !o.paths[0]?.closed)); // ripple, zigzag: stitchKept (module m, B103)
     // rev 2597: sewn an even number of times, a line of several paths goes there and back on each of them (it ends in its
     // last one's first node), and one with a motif or a stem covers nothing of a way under it: neither is a ring; as drawn
     const unknownEnd = (o: DesignObject) => o.stitch.type === "running" && (o.stitch.repeats ?? 1) > 1 && (o.stitch.repeats ?? 1) % 2 === 0 && (o.paths.length > 1 || !plainLine(o));
