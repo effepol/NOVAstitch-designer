@@ -9,6 +9,7 @@ import { clampToFont, layoutText, type LetterPlace } from "./textLayout";
 // NOVAstitch: the modules' lettering passes (module k: the lettering «a rami»)
 import { lettersAsBefore, lettersNotJoined, runTextPasses } from "../nova/core/textPasses";
 import { layoutSpec, withOwnTrim } from "../nova/core/trimOver"; // NOVAstitch
+import { asSaved } from "../nova/optimizer/comeSalvato"; // NOVAstitch
 export { clampToFont, fontSizeRange, sizeForFont } from "./textLayout";
 import type { DesignObject, FillParams, Vec2 } from "../types";
 
@@ -151,8 +152,9 @@ export async function layoutLettering(spec: TextSpec, font: LoadedFont, before?:
   if (lettersAsBefore.has(spec)) lettersAsBefore.add(plain);
   if (lettersNotJoined.has(spec)) lettersNotJoined.add(plain); // NOVAstitch (module q, data, Architect, B124)
   const letters = await layoutLetters(plain, font, before);
-  // NOVAstitch (module q, data, Architect, rev 2782, 2795)
-  return withOwnTrim(font.kind === "embroidery" && font.sameColours ? sameColours(letters) : letters, spec);
+  // NOVAstitch (module q, data, Architect, rev 2782, 2795; rev 2808: with the decimals its file keeps, that it is sewn the
+  // same when it is opened again)
+  return asSaved(withOwnTrim(font.kind === "embroidery" && font.sameColours ? sameColours(letters) : letters, spec));
 }
 
 async function layoutLetters(spec: TextSpec, font: LoadedFont, before?: readonly DesignObject[]): Promise<DesignObject[]> {
