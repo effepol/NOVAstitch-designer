@@ -1,6 +1,6 @@
 // Module q (B112, rev 2773): a letter's columns as the calculation wants them (divide.ts, module u), and its route as the
 // steps of a recipe. The routes in a font's file are known by these very columns (joins.ts, joinsKey): what changes a point
-// here makes every one of them unknown, and JOINS_VERSION goes up by one (test q.243).
+// here makes every one of them unknown, and JOINS_VERSION goes up by one (test q.249).
 
 import type { DesignObject, Vec2 } from "../../../types";
 import type { DivideColumn, DividedRoute } from "./divide";
