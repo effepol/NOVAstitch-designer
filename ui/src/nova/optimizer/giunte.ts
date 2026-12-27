@@ -245,8 +245,30 @@ function leftIn(word: readonly JoinLetter[], routes: readonly (DividedRoute | nu
 
 /** A run nearer than this to the edge of the column that covers it is taken as seen (mm of the font). */
 const EDGE = 0.2;
+/** So far inside the dot's edge a run comes in, so that the rows cover it (mm of the font). */
+const INSIDE = 0.21;
 /** The longest way to a dot of a route, as it will be sewn (mm of the font). */
 const hopIn = (r: DividedRoute) => Math.max(0, ...r.steps.map((s) => s.hop?.mm ?? 0));
+
+/** Along a column, never nearer than INSIDE to its edge: the middle, and beside it a point near either side. */
+function wellInside({ left, right }: DivideColumn): { m: Vec2; sides: Vec2[] }[] {
+  const at = [0];
+  for (let i = 1; i < left.length; i++) at.push(at[i - 1] + (dist(left[i - 1], left[i]) + dist(right[i - 1], right[i])) / 2);
+  const all = at[at.length - 1];
+  const from = Math.min(INSIDE, all / 2);
+  const n = Math.max(1, Math.ceil((all - 2 * from) / 0.5));
+  return Array.from({ length: n + 1 }, (_, k) => {
+    const x = from + ((all - 2 * from) * k) / n;
+    let i = 1;
+    while (i < at.length - 1 && at[i] < x) i++;
+    const t = (x - at[i - 1]) / (at[i] - at[i - 1] || 1);
+    const on = (r: readonly Vec2[]): Vec2 => [r[i - 1][0] + (r[i][0] - r[i - 1][0]) * t, r[i - 1][1] + (r[i][1] - r[i - 1][1]) * t];
+    const [l, q] = [on(left), on(right)];
+    const across = (u: number): Vec2 => [l[0] + (q[0] - l[0]) * u, l[1] + (q[1] - l[1]) * u];
+    const u = Math.min(0.5, INSIDE / (dist(l, q) || 1));
+    return { m: across(0.5), sides: [across(u), across(1 - u)] };
+  });
+}
 
 /**
  * The ways of a letter that begins (`first`) or ends a word in its dot or accent (rev 2800): the body whole, by its own
@@ -267,14 +289,14 @@ function atTheSign(l: JoinLetter, first: boolean, size: number): Way[] {
   const pairs = [...l.body!.table].flatMap(([k, r]) => (r ? [{ r, pair: k.split(",").map(Number) as [number, number] }] : []));
   const dots = first
     ? [0, last].flatMap((h) => [mid[h], left[h], right[h]].map((p) => ({ dot: [p], head: h })))
-    : mid.flatMap((m, i) => [0, last].flatMap((h) => [left[i], right[i], m].map((p) => ({ dot: [p, m, mid[h]], head: h }))));
+    : [...mid.map((m, i) => ({ m, sides: [left[i], right[i]] })), ...wellInside(sign[0])].flatMap(({ m, sides: at }) => [0, last].flatMap((h) => [...at, m].map((p) => ({ dot: [p, m, mid[h]], head: h }))));
   /** From the places of the body nearest to the dot, or back to them: the point there, and the run in the dot from its edge to
    *  one end. A run along the edge of what covers it shows: it must be well inside. */
   const near = [...new Set(pairs.map((x) => x.pair[at]))].map((z) => ({ z, d: Math.min(...mid.map((m) => dist(points[z], m))) })).sort((a, b) => a.d - b.d).slice(0, SIDE);
   const cross = new Map<number, { mm: number; there: Vec2; dot: Vec2[]; head: number }>();
   for (const { z } of near) {
     const there = first ? sides[z].ins.map((x) => x.p) : sides[z].outs;
-    const some = there.flatMap((t) => dots.map((d) => ({ there: t, ...d, d: dist(t, d.dot[0]) }))).sort((a, b) => a.d - b.d).slice(0, 12);
+    const some = there.flatMap((t) => dots.map((d) => ({ there: t, ...d, d: dist(t, d.dot[0]) }))).sort((a, b) => a.d - b.d).slice(0, 40);
     let least = Infinity;
     for (const c of some) {
       const mm = inSight([c.there, ...c.dot], cover, EDGE);

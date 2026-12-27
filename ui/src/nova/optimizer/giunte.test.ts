@@ -191,6 +191,11 @@ check(signOf(wideApart[0]) === "dot,I" && signOf(wideApart[2]) === "I,dot", `gi.
 check(signOf(wideApart[1]) === "dot,dot,I", "gi.14 inside the word: from the body");
 const [lastI, lastDot] = wideApart[2]!.steps;
 check(dist(lastI.end, lastDot.via![0]) < 1e-6 && lastDot.hop!.mm * 1.8 <= 3, `gi.14 one way, without a trim: ${(lastDot.hop!.mm * 1.8).toFixed(2)} mm`);
+// a slanting accent: the run comes in by its corner, and not along the end of it, where no row covers the thread
+const slant = column("dot", [-0.6, -11.8], [-3.4, -13.9]);
+const toSlant = joinRoutes([letterI(1.8, 0), letterI(1.8, 12, slant)], { sewn: 20 })[1]!.steps[1];
+const alongEdge = inSight(toSlant.via!.slice(1), [slant], 0.15);
+check(signOf({ steps: [toSlant] } as never) === "dot" && alongEdge < 0.3, `gi.14 the run in an accent keeps off its edge: ${alongEdge.toFixed(2)} mm along it`);
 
 // gi.15: a table that no longer fits a letter must be seen in the log (nothing else tells it), once, and not cry for fonts without
 const lines: string[] = [];
