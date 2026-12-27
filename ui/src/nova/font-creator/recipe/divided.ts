@@ -119,19 +119,18 @@ function covers(o: DesignObject, own: readonly RouteSpan[], tol = POINT_TOL, nea
   });
 }
 
-/** Two places of a column nearer than this (mm) can't be told by a point: in a file read, and in one written, on the safe side. */
+/** Two places of a column nearer than this (mm) can't be told by a point. */
 const UNCLEAR = 0.1;
-export const UNCLEAR_WRITTEN = 0.5;
 
 /** Are the stretches of the recipe right on the letter as it is in the font? True for a recipe that divides nothing. */
-export function spansFit(objects: readonly DesignObject[], steps: readonly RouteStep[], near = UNCLEAR): boolean {
+export function spansFit(objects: readonly DesignObject[], steps: readonly RouteStep[]): boolean {
   if (!steps.some((s) => s.span !== undefined)) return true;
   const by = stepsByObject(steps);
   if (!by) return false;
   return [...by].every(([id, own]) => {
     if (own[0].span === undefined) return true;
     const o = objects.find((x) => x.id === id);
-    return !!o && covers(o, own.map((s) => s.span as RouteSpan), POINT_TOL, near);
+    return !!o && covers(o, own.map((s) => s.span as RouteSpan), POINT_TOL, UNCLEAR);
   });
 }
 

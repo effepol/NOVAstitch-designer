@@ -250,7 +250,7 @@ const font = (more: Record<string, DesignObject[]> = {}): FontProject => {
   await exportZip();
   same("q.127 a font never saved: kept too", had.T, part.I);
   // what the panel says comes after the file is written: if it can't be told, no error may say the file is not there
-  same("q.129 the outcome can't be told: nothing, not an error", [await outcome(f, { steps: {}, others: {}, divided: {}, cuts: null as never }), (await outcome(f, first))?.letters], [null, 4]);
+  same("q.129 the outcome can't be told: nothing, not an error", [await outcome(f, { steps: {}, others: {}, cuts: null as never }), (await outcome(f, first))?.letters], [null, 4]);
   let ran = false;
   setRecipeRunner(async () => { ran = true; throw new Error("no"); });
   startFont({ ...f, info: { ...f.info, font_license: "" } });
