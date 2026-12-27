@@ -185,8 +185,8 @@ function railsRead(o: DesignObject, curved: boolean): [Vec2[], Vec2[]] | null {
     }),
   );
   if (r.length < 2) return null;
-  const [a, b] = r, how = (o.stitch as { reverseRails?: string }).reverseRails ?? "automatic";
-  return [a, (how === "automatic" ? railsAgainst(a, b) : how === "first" || how === "second") ? [...b].reverse() : b];
+  const [a, b] = r;
+  return [a, railsAgainst(a, b, (o.stitch as { reverseRails?: string }).reverseRails) ? [...b].reverse() : b];
 }
 
 const K = 24;
