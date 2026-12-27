@@ -4,6 +4,7 @@
 //      pieces: after Ottimizza the same stitches (as ld.10 for a locked one); the numbers not rounded (asSaved, #648).
 // ns.3 the same for pieces that are no lettering (Ottimizza leaves letterings aside already): three «Non ottimizzare»
 //      columns with such numbers among free ones keep their numbers and their stitches.
+// ns.4 a stop on a «Non ottimizzare» piece is no «loose stop» for Ottimizza's notice (looseStop): it holds it already.
 // ns.2 its own length for a trim («Rasafilo oltre», text.nova.trimOver) is not laid to rest (atRest): its trims kept.
 
 import { check, done } from "../core/testkit";
@@ -14,6 +15,7 @@ import { letteringDoc } from "../font-creator/letteringFixture";
 import { optimizerEngine } from "../optimizer/optimizerEngine";
 import { planWith, stradaAAnswer } from "../optimizer/stradaAEngine";
 import { atRest } from "../core/trimOver";
+import { looseStop } from "../optimizer/fermataLibera";
 
 const eng = optimizerEngine();
 const docOf = (objects: DesignObject[]): StitchDocument => ({ ...emptyDoc(), threads: [{ id: "k1", name: "Rosso", color: "#cc0000", brand: "", code: "" }], objects: objects.map((o) => ({ ...o, thread: "k1" })) });
@@ -54,4 +56,8 @@ const rests = (d: StitchDocument) => d.objects.filter((o) => o.text).some((o) =>
 check(!rests(atRest(own)), "ns.2 «Rasafilo oltre» of a «Non ottimizzare» lettering not laid to rest");
 const locked = docOf(letteringDoc("ciao", "v").doc.objects.map((o) => ({ ...o, locked: true, text: { ...o.text!, nova: { ...o.text!.nova, trimOver: 2 } } }) as DesignObject));
 check(!rests(atRest(locked)), "ns.2 as a locked one (as before)");
+// ns.4
+const stopped = (o: DesignObject): DesignObject => ({ ...o, stopAfter: true }) as DesignObject;
+check(looseStop(docOf([stopped(col("s", 0))])) !== null, "ns.4 a stop on a free piece: the notice, as before");
+check(looseStop(docOf([stopped(held(col("s", 0)))])) === null, "ns.4 a stop on a «Non ottimizzare» piece: no notice");
 done("Non ottimizzare: scritta intatta dopo Ottimizza (revisione di 0, #656)");
