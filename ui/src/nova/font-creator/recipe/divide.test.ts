@@ -12,6 +12,7 @@
 //   u.92 a piece inside another one is never shortened past itself
 //   u.91 a letter prepared once: any pair of ends, in any order, the answer of `divideLetter`, tries and all
 //   u.93 an arm that ends edge to edge on a stem over 5 mm wide, its stitches straight or slanted: there is a route, in the drawing's order
+//   u.94 a slanted column that leans on another at its end is not shortened where nothing else covers it
 //   u.88 a column that closes on itself: `at` tells which of the two times a point is meant
 //   u.89 on the engine: one trim, no thread in sight, no hole along a column that was cut
 
@@ -164,6 +165,14 @@ function tiles(cols: DivideColumn[], r: DividedRoute): boolean {
     same(`u.93 ${name}, beginning on the arm`, first.route?.steps[0].object, "arm");
     same(`u.93 ${name}: nothing turned over`, [last.route?.turned, first.route?.turned], [[], []]);
   }
+
+  // u.94: the slanted one leaves the stem sideways, stitch by stitch, long before its centre line does
+  const lean = [col("stem", [0, 0], [0, -30], 5), col("slant", [0.5, -29], [8, 0], 5, [1, 0])];
+  const l94 = [ends(lean[0])[1], ends(lean[0])[0]].flatMap((s) => ends(lean[1]).map((e) => divideLetter(lean, s, e).route)).filter((r) => !!r);
+  check(l94.length > 0, `u.94 routes looked at: ${l94.length}`);
+  const off94 = l94.flatMap((r) => r!.joints.filter((j) => j.pairs === 2 && r!.steps[j.step].object === "slant").map((j) => r!.steps[j.step].at![j.end === "from" ? 0 : 1] * dist(...ends(lean[1])) - 0.8));
+  // l mm along, the stitch reaches 0.5 + 0.25 l + 2.5 mm from the middle of the stem, which is 2.5 mm from its edge
+  check(off94.every((l) => l <= 0 || 0.5 * l + 0.125 * l * l < 0.55), `u.94 next to nothing bare: taken off ${off94.map((l) => l.toFixed(2)).join(", ")} mm`);
 
   // u.88: a ring that goes 0.8 mm past its beginning, begun and left on the side away from its ends
   const turn = (r: number) => Array.from({ length: 81 }, (_, i): Vec2 => [r * Math.sin((i / 80) * (2 * Math.PI + 0.1)), r * Math.cos((i / 80) * (2 * Math.PI + 0.1))]);
