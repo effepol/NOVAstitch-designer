@@ -708,7 +708,7 @@ mod tests {
         ring.dedup();
         // thin it to a one-pixel ring
         let m = skel_of(&[&ring], w, h);
-        let thin = crate::digitize::zhang_suen(&m, w, h);
+        let thin = crate::vision::zhang_suen(&m, w, h);
         let s = strokes(&thin, w, h, &|_| 1.0, &opts());
         assert_eq!(s.len(), 1);
         assert!(s[0].closed);
@@ -729,8 +729,8 @@ mod tests {
                 }
             }
         }
-        let dt = crate::digitize::edt_sq(&m, w, h);
-        let sk = crate::digitize::zhang_suen(&m, w, h);
+        let dt = crate::vision::edt_sq(&m, w, h);
+        let sk = crate::vision::zhang_suen(&m, w, h);
         let s = strokes(&sk, w, h, &|i| dt[i].sqrt(), &StrokeOpts { min_len: 8.0, gap: 4.0, continue_deg: 35.0 });
         assert!(s.iter().any(|st| st.closed), "the ring runs through both junctions");
         assert_eq!(s.len(), 2);
