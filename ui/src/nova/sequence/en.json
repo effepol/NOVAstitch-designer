@@ -59,5 +59,6 @@
   "b.opt.free.label": "Free: {name}",
   "b.opt.locked.label": "Locked: {name}",
   "b.opt.noOptimize.label": "Don't optimise: {name}",
+  "b.opt.mixed.label": "Some free: {name}",
   "b.opt.fixed": "Optimise does not work this stitch type: it stays as it is.\nClick: Locked · right click: choose"
 }

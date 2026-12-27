@@ -10,6 +10,8 @@
 // no.4 a «Non ottimizzare» object is not locked: it is picked, moved and changed as a free one.
 // no.5 a lettering made with a font marked `noOptimize` is born «Non ottimizzare» on all its objects; with a font not
 //      marked, Libero.
+// no.7 locking and unlocking a lettering (Libero ↔ Bloccato) is no choice about «Non ottimizzare»: a font marked
+//      noOptimize still decides; a mixed group's lock is read out as mixed (b's review of #656).
 // no.6 changing the font: the state follows the new font, unless the user chose it by hand (then it stays as chosen).
 
 import { check, done } from "../core/testkit";
@@ -23,6 +25,11 @@ import { letteringFont, readFontFile } from "../font-creator/nsdFont";
 import { DEFAULT_TEXT, layoutLettering, type TextSpec } from "../../lib/text";
 import { setOptimize } from "./commands";
 import { nextOptimize, optimizeState } from "../core/noOptimize";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { setLanguage, t } from "../core/i18n";
+import "./texts";
+setLanguage("it");
 
 const RED = { id: "k1", name: "Rosso", color: "#cc0000", brand: "", code: "" };
 const base = (): DesignObject[] => [satin("A", 0, 0, 10, 0, 2), satin("B", 10, 0, 10, 10, 2), satin("C", 0, 0, 0, 10, 2)].map((o) => ({ ...o, thread: "k1" }));
@@ -89,5 +96,13 @@ void (async () => {
   const chosen2 = setOptimize(docOf(bornPlain), { ids: bornPlain.map((o) => o.id), state: "noOptimize" }).objects;
   const kept2 = await layoutLettering(spec("nsd:normale"), plain, chosen2);
   check(kept2.every((o) => o.nova?.noOptimize === true), "no.6 chosen by hand («Non ottimizzare» on a plain font): it stays so");
+  // no.7
+  const lockedPlain = setOptimize(docOf(bornPlain), { ids: bornPlain.map((o) => o.id), state: "locked" }).objects;
+  const unlocked = setOptimize(docOf(lockedPlain), { ids: bornPlain.map((o) => o.id), state: "free" }).objects;
+  check(unlocked.every((o) => !o.nova?.edited?.includes("noOptimize")), "no.7 Libero → Bloccato → Libero on a lettering: no choice about «Non ottimizzare» marked");
+  const remade = await layoutLettering(spec("nsd:pieno"), marked, unlocked);
+  check(remade.every((o) => o.nova?.noOptimize === true), "no.7 …so made again with a font marked: «Non ottimizzare», as the font says");
+  const panel = readFileSync(path.join(process.cwd(), "src", "nova", "sequence", "SequencePanel.tsx"), "utf8");
+  check(panel.includes('aria-label={t(`b.opt.${opt === "mixed" ? "mixed" : shown}.label`, { name })}') && t("b.opt.mixed.label", { name: "Fondo" }) === "In parte liberi: Fondo", "no.7 a mixed group read out as mixed");
   done("Non ottimizzare (B96, B100)");
 })();

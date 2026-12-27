@@ -65,7 +65,11 @@ export function withOptimize(o: DesignObject, s: OptimizeState): DesignObject {
   void _l, void _v;
   // a stitch type Ottimizza leaves as it is: «Non ottimizzare» by itself, nothing written (B103); a choice made by hand
   // before stays as it was
-  const nova = s === "noOptimize" && stitchKept(o) !== null ? (o.nova ?? undefined) : novaWith(o, s === "noOptimize", !!o.text);
+  // on a lettering the choice is marked as made by hand only when it touches «Non ottimizzare» (to it or from it):
+  // Libero ↔ Bloccato leaves the mark as it was, so a font marked noOptimize still decides (b's review of #656)
+  const touches = s === "noOptimize" || o.nova?.noOptimize === true;
+  const hand = !!o.text && (touches || !!o.nova?.edited?.includes(NO_OPTIMIZE_EDITED));
+  const nova = s === "noOptimize" && stitchKept(o) !== null ? (o.nova ?? undefined) : novaWith(o, s === "noOptimize", hand);
   return { ...rest, ...("locked" in o || s === "locked" ? { locked: s === "locked" } : {}), ...(nova ? { nova } : {}) } as DesignObject;
 }
 

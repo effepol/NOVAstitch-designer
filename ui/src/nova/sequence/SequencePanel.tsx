@@ -534,7 +534,7 @@ function EyeLock({ ids, hidden, opt, kept, some, name, h }: { ids: string[]; hid
         className={`mini ${opt === "mixed" ? "mixed" : ""}`}
         data-nova-anchor="b.lock"
         title={t(`b.opt.${opt}`)}
-        aria-label={t(`b.opt.${shown}.label`, { name })}
+        aria-label={t(`b.opt.${opt === "mixed" ? "mixed" : shown}.label`, { name })}
         aria-pressed={opt === "locked"}
         onClick={(e) => (stop(e), runCommand("b.setOptimize", { ids, state: nextOptimize(opt, kept) }))}
         onContextMenu={(e) => (stop(e), e.preventDefault(), h.optMenu(ids, opt, kept, e.clientX, e.clientY))}

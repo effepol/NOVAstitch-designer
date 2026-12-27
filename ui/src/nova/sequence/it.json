@@ -59,5 +59,6 @@
   "b.opt.free.label": "Libero: {name}",
   "b.opt.locked.label": "Bloccato: {name}",
   "b.opt.noOptimize.label": "Non ottimizzare: {name}",
+  "b.opt.mixed.label": "In parte liberi: {name}",
   "b.opt.fixed": "Ottimizza non lavora questo tipo di punto: resta com'è.\nClic: Bloccato · tasto destro: scegli"
 }
