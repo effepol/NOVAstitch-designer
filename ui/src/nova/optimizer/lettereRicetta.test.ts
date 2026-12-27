@@ -12,7 +12,9 @@
 // - lr.8 the route starts from the lettering in front of the user too (rev 2565, board B122): AGS Garamond's «aco», with a
 //   recipe of its own, leaves less thread in sight that way than from the clean letters;
 // - lr.9 a column the recipe sews in two stretches enters the route whole, once (it was sewn whole twice); one of them
-//   changed: both stay as they are, locked.
+//   changed: both stay as they are, locked; the lettering whole, given back by «Ottimizza», is sewn once. The same for
+//   stretches with nothing of a recipe on them;
+// - lr.10 the guard (contaColonne.ts): a stretch sewn twice, or missing, is a red; the column sewn otherwise is not.
 
 import { check, done } from "../core/testkit";
 import { readFileSync } from "node:fs";
@@ -26,6 +28,7 @@ import { forgetMeasures, measuredPass } from "../font-creator/recipe/measured";
 import { withoutRecipe } from "../font-creator/recipe/without";
 import type { RouteStep } from "../font-creator/recipe/types";
 import { columnsWhole } from "./colonneDivise";
+import { countedOdd } from "./contaColonne";
 import { deoptimizeDesign } from "./deoptimize";
 import { groupRoute } from "./gruppo";
 import { optimizerEngine } from "./optimizerEngine";
@@ -168,10 +171,24 @@ const text = (x: unknown) => JSON.stringify(x, round);
     const d = await lay(true, "H", cut), halves = d.objects.filter((o) => o.span);
     const { doc: whole, still } = columnsWhole(d), columns = whole.objects.filter((o) => o.stitch.type === "satin");
     const sewn = (x: StitchDocument) => [...planWith(eng, x).flags].filter((f) => !(f & 31)).length;
-    const once = sewn({ ...d, objects: H().map((o) => ({ ...o, thread: "t1" })) }), route = sewn(optimizeDesignAWith(eng, whole, {}).doc), twice = sewn(optimizeDesignAWith(eng, d, {}).doc);
-    check(halves.length === 2 && columns.length === 3 && !still.size && columns.every((o) => !o.span) && route < once * 1.2 && twice > once * 1.2, `lr.9 a column in stretches enters the route whole (${halves.length} stretches, ${columns.length} columns; ${once} points, the route ${route}, from the stretches ${twice})`);
+    const once = sewn({ ...d, objects: H().map((o) => ({ ...o, thread: "t1" })) }), route = sewn(optimizeDesignAWith(eng, whole, {}).doc), fromHalves = sewn(optimizeDesignAWith(eng, d, {}).doc);
+    check(halves.length === 2 && columns.length === 3 && !still.size && columns.every((o) => !o.span) && Math.max(route, fromHalves) < once * 1.2, `lr.9 a column in stretches enters the route whole (${halves.length} stretches, ${columns.length} columns; ${once} points, the route ${route}, given the stretches ${fromHalves})`);
+    const given = stradaAAnswer(eng, { doc: d }) as unknown as { doc: StitchDocument };
+    check(sewn(given.doc) < once * 1.2, `lr.9 «Ottimizza» gives it back sewn once (${sewn(d)} points, then ${sewn(given.doc)})`);
+    const bare = columnsWhole({ ...d, objects: withoutLetterPieces(d).objects.map(({ text: _t, ...o }) => (void _t, o as DesignObject)) });
+    check(!bare.still.size && bare.doc.objects.filter((o) => o.stitch.type === "satin").length === 3 && bare.doc.objects.every((o) => !o.span), "lr.9 with nothing of the recipe on them, the same");
     const odd = columnsWhole({ ...d, objects: d.objects.map((o) => (o === halves[1] ? { ...o, stitch: { ...o.stitch, spacing: 0.7 } as typeof o.stitch } : o)) });
     check(odd.still.size === 2 && odd.doc.objects.length === d.objects.length && odd.doc.objects.filter((o) => o.locked).length === 2, `lr.9 one stretch changed: both locked, as they are (${odd.still.size})`);
   }
-    done("lettereRicetta");
+    {
+    const post = satin("p", 0.8, 0, 0.8, -30, 1.6), of = (...objects: DesignObject[]) => { const x = { ...emptyDoc(), objects } as StitchDocument; return { objects, plan: planWith(eng, x) }; };
+    const part = (id: string, from: number, to: number) => ({ ...post, id, visitOf: "p", span: { from: [0.8, from], to: [0.8, to], underlay: "none" } }) as DesignObject;
+    const whole = of(post), text = (x: ReturnType<typeof countedOdd>) => JSON.stringify(x);
+    const good = countedOdd(whole, of(part("p-v1", -12, 0), part("p-v2", -12, -30))), twice = countedOdd(whole, of(part("p-v1", 0, -20), part("p-v2", -12, -30))), all = countedOdd(whole, of(post, { ...post, id: "p2" })), half = countedOdd(whole, of(part("p-v1", 0, -20)));
+    check(!good.length && !countedOdd(whole, whole).length, `lr.10 in two stretches: nothing (${text(good)})`);
+    check(twice.length === 1 && twice[0].twice > 0 && !twice[0].missing, `lr.10 8 mm sewn twice (${text(twice)})`);
+    check(all.length === 1 && all[0].twice > twice[0].twice, `lr.10 the whole column twice (${text(all)})`);
+    check(half.length === 1 && half[0].missing > 0 && !half[0].twice, `lr.10 10 mm missing (${text(half)})`);
+  }
+  done("lettereRicetta");
 })();

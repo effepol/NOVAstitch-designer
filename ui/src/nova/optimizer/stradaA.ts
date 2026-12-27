@@ -20,6 +20,7 @@
 // 3. the late moves priced again as in sight, and solved again (rounds), the best by the criterion kept.
 // The route comes out in the study's format (Route), and postman.ts makes it visits and passages.
 
+import { columnsWhole } from "./colonneDivise";
 import { asSaved } from "./comeSalvato";
 import { edgesOf, unitOf } from "./vincoli";
 import { FLAG, type DesignObject, type PlanData, type StitchDocument, type Vec2 } from "../../types";
@@ -3030,6 +3031,12 @@ export function optimizeDesignA(
     rowEnds?: boolean;
   } = {},
 ): DesignA {
+  // rev 2809: a column in stretches is one column for every route that comes through here (colonneDivise.ts)
+  const { doc: whole, still } = columnsWhole(doc);
+  if (whole !== doc) {
+    const r = optimizeDesignA(whole, opts), was = new Map(doc.objects.filter((o) => still.has(o.id)).map((o) => [o.id, o]));
+    return { ...r, doc: { ...r.doc, objects: r.doc.objects.map((o) => was.get(o.id) ?? o) } };
+  }
   const t0 = Date.now();
   // the design's values (rev 1987, 1989): over the sewing allowed up to thresholds.overMax, the margin under fills
   // (fillMargin, strada A's prudence); a design without them: 1 and 1, as before. Given here, they win (tests, the bench)

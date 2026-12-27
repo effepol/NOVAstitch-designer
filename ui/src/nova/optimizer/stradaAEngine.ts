@@ -10,6 +10,7 @@ import { optimizeDesignA, PROGRESS_SPAN, type DesignA, type ObjectTrims, type St
 import { buried, buriedByColour, measurePlan, unsewn } from "./planMeasure";
 import { netSide, neverWorse, type NetSide, type NetVerdict } from "./maiPeggio";
 import { contradiction, inOrder } from "./vincoli";
+import { countedOdd } from "./contaColonne";
 import { drawnLines, filledLetterings, lostLines, machineOf, noLetterPiece, overMaxOf } from "./doc";
 import { lettersToTry, withAuthorLetter, withoutFontEnds, type AuthorLetters } from "./lettereAutore";
 import { withRecordA } from "./deoptimize";
@@ -108,8 +109,12 @@ function answer(eng: StradaAEngine, data: { doc: StitchDocument; params?: Strada
   const before = measured(data.doc, pb);
   let routeMs = 0;
   /** A letter's filling taken for its font's travel runs, against the design in front of the user: the letters made again
-   *  from their font may have lost it before the route starts. Asked of every candidate. */
-  const gone = (d: StitchDocument): string[] => lostLines(data.doc.objects, d.objects).map((o) => o.name ?? o.id);
+   *  from their font may have lost it before the route starts. And a column with a stretch sewn twice, or missing (rev
+   *  2809). Asked of every candidate. */
+  const gone = (d: StitchDocument, plan: PlanData): string[] => [
+    ...lostLines(data.doc.objects, d.objects).map((o) => o.name ?? o.id),
+    ...countedOdd({ objects: data.doc.objects, plan: pb }, { objects: d.objects, plan }).map((x) => x.name),
+  ];
   /** The route on the design, with these letterings held as they are, and the design it started from. `written`: from the
    *  letterings as their recipe wrote them, not from the font's letters. */
   const solve = (held: ReadonlySet<string>, params: StradaAParams, written = false) => {
@@ -139,7 +144,7 @@ function answer(eng: StradaAEngine, data: { doc: StitchDocument; params?: Strada
     const under = buried(src.objects, { objects: a.doc.objects, plan: pa });
     // board B82: and an object sewn under another colour that was drawn under it
     const other = buriedByColour(src.objects, { objects: a.doc.objects, plan: pa });
-    const reds = [...lost.filter((x) => x.missing).map((x) => x.name), ...gone(a.doc), ...[...under, ...other].filter((x) => x.red).map((x) => `${x.name} (sepolta)`)];
+    const reds = [...lost.filter((x) => x.missing).map((x) => x.name), ...gone(a.doc, pa), ...[...under, ...other].filter((x) => x.red).map((x) => `${x.name} (sepolta)`)];
     return { letters, clean, moved, src, ps, a, pa, routed: measured(a.doc, pa), lost, reds };
   };
   // module 0's proposal (#623): a lettering with a filled letter is held from the start, not looked for: its filling is
@@ -163,7 +168,7 @@ function answer(eng: StradaAEngine, data: { doc: StitchDocument; params?: Strada
     // Rev 2556 (board B119): the lettering in front of the user is always among the candidates, with the one made again
     // from the font's letters: the best whole design wins, one choice a lettering. So the design never gets worse
     const doc = moved ? all.src : all.letters, plan = moved ? all.ps : planWith(eng, doc), side = measured(doc, plan);
-    if (better(side, gone(doc))) best = { kind: "letters", doc, plan, side, run: all };
+    if (better(side, gone(doc, plan))) best = { kind: "letters", doc, plan, side, run: all };
   }
   if (better(all.routed, all.reds)) best = routeOf(all);
   const quiet = { ...data.params, onProgress: undefined };
@@ -211,7 +216,7 @@ function answer(eng: StradaAEngine, data: { doc: StitchDocument; params?: Strada
         const reds = [
           ...unsewn({ objects: run.src.objects, plan: run.ps }, sewn, undefined, limits.drawn).filter((x) => x.missing),
           ...[...buried(run.src.objects, sewn), ...buriedByColour(run.src.objects, sewn)].filter((x) => x.red),
-        ].map((x) => x.name).concat(gone(doc));
+        ].map((x) => x.name).concat(gone(doc, plan));
         if (neverWorse(top.side, side, reds).keep === "after") (top = { kind: "route", doc, plan, side, run }), (longest = whole.longestSight);
       }
     }
