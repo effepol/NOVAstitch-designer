@@ -2,8 +2,9 @@
 // (satinCentre) and the engine's plan of each candidate (planOf, measured with b's metro). Used by r's worker in the
 // program (stradaA.worker.ts) and by Node (tests, the bench script): the same function, the same result.
 
+import { heldByOptimize } from "../core/noOptimize";
 import { asSaved } from "./comeSalvato";
-import type { PlanData, StitchDocument, Vec2 } from "../../types";
+import type { DesignObject, PlanData, StitchDocument, Vec2 } from "../../types";
 import type { EngineCentre } from "./postman";
 import { optimizeDesignA, PROGRESS_SPAN, type DesignA, type ObjectTrims, type StradaAParams, type VisitStarts } from "./stradaA";
 import { buried, buriedByColour, measurePlan, unsewn } from "./planMeasure";
@@ -72,6 +73,10 @@ export const withoutLetterPieces = (doc: StitchDocument): StitchDocument =>
   doc.objects.some((o) => o.nova?.letterPiece) ? { ...doc, objects: doc.objects.map(noLetterPiece) } : doc;
 
 /** The letterings held as they are: locked for the route, without the font's mark (withoutRecipe leaves them alone). */
+/** A letter's piece the user holds (locked, «Non ottimizzare») goes in without its recipe's mark: the letter is not made again
+ *  from the font's, it stays as it is sewn. */
+const heldPiece = (o: DesignObject): boolean => heldByOptimize(o) && !!o.nova?.letterPiece;
+const withStays = (doc: StitchDocument): StitchDocument => (doc.objects.some(heldPiece) ? { ...doc, objects: doc.objects.map((o) => (heldPiece(o) ? noLetterPiece(o) : o)) } : doc);
 const heldAs = (doc: StitchDocument, held: ReadonlySet<string>): StitchDocument =>
   held.size ? { ...doc, objects: doc.objects.map((o) => (held.has(o.text?.group ?? "") ? { ...noLetterPiece(o), locked: true } : o)) } : doc;
 
@@ -116,7 +121,7 @@ function answer(eng: StradaAEngine, data: { doc: StitchDocument; params?: Strada
     // the net still compares with the design as it is, the check of the sewing with those columns (per group, not by id)
     // Rev 2523 (board B104, with module q): letters sewn by their font's recipe go in as the font alone sews them.
     // No recipe: the same doc, nothing changes
-    const given = heldAs(data.doc, held), letters = written ? given : withoutRecipe(given), clean = letters !== given;
+    const given = withStays(heldAs(data.doc, held)), letters = written ? given : withoutRecipe(given), clean = letters !== given;
     const drawn = fromRecipe(letters);
     // the user's order rules (nova.order, rev 1904; board B81): two against each other, strada A does not start; an order
     // drawn against a rule is put right first
@@ -127,7 +132,7 @@ function answer(eng: StradaAEngine, data: { doc: StitchDocument; params?: Strada
     const t = Date.now(), a0 = optimizeDesignAWith(eng, withoutFontEnds(src, data.authors), params);
     routeMs += Date.now() - t;
     // a held lettering comes out as it was, its recipe's marks too
-    const was = held.size ? new Map(data.doc.objects.filter((o) => held.has(o.text?.group ?? "")).map((o) => [o.id, o])) : null;
+    const was = held.size || data.doc.objects.some(heldPiece) ? new Map(data.doc.objects.filter((o) => held.has(o.text?.group ?? "") || heldPiece(o)).map((o) => [o.id, o])) : null;
     const back = (d: StitchDocument): StitchDocument => (was ? { ...d, objects: d.objects.map((o) => was.get(o.id) ?? o) } : d);
     // every group's record names its objects in the result (pieceIds, linkIds): found by m's tools, kept on saving
     const a = { ...a0, doc: back(withoutLetterPieces(withGroupRecords(a0.doc))) };
