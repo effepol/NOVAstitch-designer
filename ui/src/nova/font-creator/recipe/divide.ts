@@ -571,14 +571,14 @@ function meeting(c: Column, o: Column, x: Rows, margin: number): number[] {
   return out;
 }
 
-/** Who lies on whom in the drawing: `over` hides `under` there. Without the entries of the ends, nor what a third column hides of both. */
+/** Who lies on whom in the drawing: `over` hides `under` there. Without the entries of the ends (but for `all`), nor what a third column hides of both. */
 interface Lies {
   under: number;
   over: number;
   where: Rows;
 }
 
-function drawnOrder(cols: Column[]): Lies[] {
+function drawnOrder(cols: Column[], all = false): Lies[] {
   const out: Lies[] = [];
   const entries = (c: Column, o: Column): Rows[] => {
     const r: Rows[] = [];
@@ -598,7 +598,7 @@ function drawnOrder(cols: Column[]): Lies[] {
     for (let j = i + 1; j < cols.length; j++) {
       const two = [cols[i].rows, cols[j].rows];
       if (area(meet(two)) < SEEN) continue;
-      const where = meet(two, [...entries(cols[i], cols[j]), ...entries(cols[j], cols[i]), ...cols.slice(j + 1).map((c) => c.rows)]);
+      const where = meet(two, [...(all ? [] : [...entries(cols[i], cols[j]), ...entries(cols[j], cols[i])]), ...cols.slice(j + 1).map((c) => c.rows)]);
       if (area(where) >= SEEN) out.push({ under: i, over: j, where });
     }
   return out;
@@ -699,6 +699,9 @@ interface Found {
   run: number;
 }
 
+/** Whether a column that lies under another is cut where it comes out; `all`: one that only enters the other too. */
+type Out = false | true | "all";
+
 interface Ask {
   start: Vec2;
   end: Vec2;
@@ -707,7 +710,7 @@ interface Ask {
   /** A column on another in the drawing stays on it. */
   ordered: boolean;
   /** A column that lies under another is cut where it comes out: the rest may be sewn after the one on top. */
-  out: boolean;
+  out: Out;
   /** For wide columns and slanted stitches: the needle goes farther into the column beside it. */
   wide: boolean;
   /** How far inside what covers it a run keeps, mm. */
@@ -793,7 +796,7 @@ interface Shape {
   margin: number;
 }
 
-function shape(cols: Column[], wide: boolean, margin: number, out: boolean): Shape {
+function shape(cols: Column[], wide: boolean, margin: number, out: Out): Shape {
   const con = contacts(cols, wide), mids = cols.map(() => [] as number[]), outs = cols.map(() => [] as { u: number; q: Vec2 }[]), meets = cols.map(() => [] as number[]);
   for (let i = 0; i < cols.length; i++)
     for (let j = i + 1; j < cols.length; j++) {
@@ -811,7 +814,7 @@ function shape(cols: Column[], wide: boolean, margin: number, out: boolean): Sha
       meets[i].unshift(u);
       mids[i].push(u);
     }
-  const order = drawnOrder(cols);
+  const order = drawnOrder(cols, out === "all");
   if (out) for (const { under, over } of order)
     for (const x of outOf(cols[under], cols[over])) {
       outs[under].push(x);
@@ -1468,7 +1471,7 @@ function solve(drawn: Column[], ask: Ask, lim: DivideLimits, kept: Prepared) {
   let cut: Cut[] = drawn.map(() => [0, 0]), good: Good | null = null, tried = 0, complete = true;
   const places = [...ask.forced].map(([id, q]) => `${id} ${q.join(" ")}`).join("|");
   for (let turn = 0; turn < 4; turn++) {
-    const id = `${cut.join(" ")}${ask.wide ? " wide" : ""}${ask.out ? " out" : ""} ${ask.margin}`, sh = kept.shapes.get(id, () => shape(cut.some((v) => v[0] || v[1]) ? drawn.map((c, i) => shorter(c, cut[i])) : drawn, ask.wide, ask.margin, ask.out)), { cols } = sh;
+    const id = `${cut.join(" ")}${ask.wide ? " wide" : ""}${ask.out ? ` out ${ask.out}` : ""} ${ask.margin}`, sh = kept.shapes.get(id, () => shape(cut.some((v) => v[0] || v[1]) ? drawn.map((c, i) => shorter(c, cut[i])) : drawn, ask.wide, ask.margin, ask.out)), { cols } = sh;
     const l = kept.letters.get(`${id}|${places}`, () => new Letter(sh, ask.forced));
     if (l.tooMany) return { good, tried, complete: false };
     let r = l.search(ask, lim.tries, 1, true);
@@ -1558,11 +1561,19 @@ export function prepareLetter(columns: DivideColumn[], limits: DivideLimits = DI
     // and last, only in a letter with a narrow column, all of it with the runs nearer to the edge
     for (const margin of narrow ? [MARGIN, TIGHT] : [MARGIN])
       for (const wide of !limits.plain && (more ??= wider(cols)) ? [false, true] : [false])
-        for (const [ordered, out] of [[true, false], ...((under ??= drawnOrder(cols).length > 0) ? [[true, true]] : []), ...(limits.plain ? [] : [[false, false]])]) {
+        for (const [ordered, out] of [[true, false], ...((under ??= drawnOrder(cols, true).length > 0) ? [[true, "all"], [true, true]] : []), ...(limits.plain ? [] : [[false, false]])] as [boolean, Out][]) {
           const r = solve(cols, { start: s, end: e, forced, ordered, out, wide, margin }, limits, kept);
           tried += r.tried;
           complete &&= r.complete;
-          if (r.good && (ordered || !turnedOver(r.good.shape, r.good.found))) return { route: write(cols, r.good, !ordered), complete, tried };
+          if (!r.good || (!ordered && turnedOver(r.good.shape, r.good.found))) continue;
+          let good = r.good;
+          // an end left on top of a column that lies on it in the drawing: better cut where it comes out, if there is a route
+          if (ordered && out !== "all" && onTop(cols, good.found).some((x) => x.under > x.c)) {
+            const all = solve(cols, { start: s, end: e, forced, ordered, out: "all", wide, margin }, limits, kept);
+            tried += all.tried;
+            if (all.good && !onTop(cols, all.good.found).some((x) => x.under > x.c)) good = all.good;
+          }
+          return { route: write(cols, good, !ordered), complete, tried };
         }
     return { route: null, complete, tried };
   };
