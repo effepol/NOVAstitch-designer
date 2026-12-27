@@ -368,7 +368,7 @@ function glyphShape(word: string[], starting: number, ending: number, previousIs
  *  NOVAstitch (module q, data, Architect, B99): in a font with letters for after a high end (font.high), the letter after one that
  *  ends high is «x.alto» where the font has it; a ligature or a shaped letter keeps its place («ri» is «ri.alto» or «ri»).
  *  Rev 2635: the last of two or more letters in a row is «x.fine» (font.final) where the font has it: «Anna»,
- *  «Anna,», «Anna2»; only the last word of a line (`last`), its tail would run over the next one. */
+ *  «Anna,»; not before a digit («Anna2») and only in the last word of a line (`last`): its tail would run over what follows. */
 function wordGlyphs(font: EmbroideryFont, names: Set<string>, text: string, last = true): (string | null)[] {
   let word = text;
   if (font.letterCase === "upper") word = word.toUpperCase();
@@ -380,9 +380,9 @@ function wordGlyphs(font: EmbroideryFont, names: Set<string>, text: string, last
   const final = last ? font.final : undefined;
   let afterHigh = false;
   const letter = (c: string | undefined) => !!c && /\p{L}/u.test(c);
-  /** How many letters in a row, marks apart, end just before `end`; 0: another comes after, or it does not end with one. */
+  /** How many letters in a row, marks apart, end just before `end`; 0: another or a digit comes after, or it does not end with one. */
   const lettersTo = (end: number) => {
-    if (w.slice(end).some(letter)) return 0;
+    if (w.slice(end).some((c) => /[\p{L}\p{N}]/u.test(c))) return 0;
     let [k, letters] = [end - 1, 0];
     for (; k >= 0 && (letter(w[k]) || isMark(w[k])); k--) if (letter(w[k])) letters++;
     return letters;

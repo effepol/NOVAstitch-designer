@@ -84,7 +84,7 @@ void (async () => {
   // --- q.242
   const ending = fontOf([...NAMES, ",", "a.fine", "o.fine", "a.alto.fine"], { ext: { [HIGH_KEY]: { ...ext, finalSuffix: ".fine" } } });
   for (const [word, want] of [
-    ["na", "n a.fine"], ["na,", "n a.fine ,"], ["na1", "n a.fine 1"], ["oa", "o a.alto.fine"], ["ln", "l n"], ["a", "a"], ["na na", "n a n a.fine"], ["na 1", "n a 1"], ["na -", "n a.fine -"], ["na-ra", "n a - r a.fine"], ["no\nna", "n o.fine n a.fine"],
+    ["na", "n a.fine"], ["na,", "n a.fine ,"], ["na1", "n a 1"], ["oa", "o a.alto.fine"], ["ln", "l n"], ["a", "a"], ["na na", "n a n a.fine"], ["na 1", "n a 1"], ["na -", "n a.fine -"], ["na-ra", "n a - r a.fine"], ["no\nna", "n o.fine n a.fine"],
   ]) same(`q.242 «${word.replace("\n", "/")}»`, namesIn(await lay(ending, word)), want);
   same("q.242 a font without high letters has them too", namesIn(await lay(fontOf([...NAMES, "a.fine"], { ext: { [HIGH_KEY]: { finalSuffix: ".fine" } } }), "ona")), "o n a.fine");
   check(!(await fontSampleText(ending, 12, 200)).includes("fine"), "q.242 the font's sample does not write the names");
