@@ -377,7 +377,7 @@ pub fn generate_linked(obj: &Object, fabric: &FabricProfile, near: Option<Point>
         // begins on the rail the thread comes from (`satin_span_entered`), then ends as below
         if let (Some(sp), Some(en)) = (&obj.span, entry) {
             if !sp.sparse && obj.start.is_none() && obj.end.is_none() {
-                if let Some(mut run) = satin::satin_span_entered(&obj.paths, p, fabric, Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay, en, exit) {
+                if let Some(mut run) = satin::satin_span_entered(&obj.paths, p, fabric, Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay, en, exit, satin::Reach::of(sp)) {
                     if let Some(e) = exit {
                         satin::end_on_last_row(&mut run, e, p);
                     }
@@ -620,7 +620,7 @@ fn generate_plain(obj: &Object, fabric: &FabricProfile, near: Option<Point>) -> 
         StitchParams::Satin(p) => {
             // NOVAstitch (module 0, contract rev 1908–1911): one visit of a satin sewn in several
             if let Some(sp) = &obj.span {
-                if let Some(run) = satin::satin_span(&obj.paths, p, fabric, Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay, sp.sparse) {
+                if let Some(run) = satin::satin_span_reaching(&obj.paths, p, fabric, Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay, sp.sparse, satin::Reach::of(sp)) {
                     return vec![run];
                 }
             }

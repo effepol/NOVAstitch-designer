@@ -1,8 +1,9 @@
 // Module m: the «fratello minore» in the app (rev 2219–2220). A group made again by m (its record replaced: a new
 // group, lines, start and end, overlap, corners) is made at once with today's route; then the brother works on it off
 // the main thread and its answer takes the group's place in the same undo step, only if the group is still the one it
-// worked on and its undo step is still there. Opening a design, undo, and «Ottimizza disegno» (which leaves the records
-// as they are) start nothing.
+// worked on and its undo step is still there. Opening a design, undo, «Ottimizza disegno» and «De-ottimizza» start
+// nothing: these write the groups' records anew (withGroupRecords) after «mai peggio di oggi» has judged the design, so
+// the brother starts nothing on a change these commands commit (0's report, 26/12).
 
 import type { SplitGroup, StitchDocument } from "../../types";
 import { useStore } from "../../store";
@@ -10,6 +11,10 @@ import { getLanguage } from "../core/i18n";
 import { brotherOn, groupSignature, withGroup } from "./fratello";
 import { keepAbsent } from "../../lib/docCheck";
 import { carryGroupPreview } from "./group";
+import { runningCommand } from "../core/running";
+
+/** The optimizer's commands on the whole design: they write the groups' records anew after judging the design. */
+const OPTIMIZER = new Set(["r.optimize.design", "r.deoptimize.design"]);
 
 /** The brother on a group alone: the group with its route, or null (today's stays). */
 export type BrotherRunner = (doc: StitchDocument, group: string) => Promise<StitchDocument | null>;
@@ -57,6 +62,8 @@ export function brotherWatch(run: BrotherRunner = workerRunner(), settled?: (p: 
     if (s.doc === prev.doc || !brotherOn()) return;
     // only a change that is an undo step of its own (a command): not an undo, not a design opened
     if (s.past[s.past.length - 1] !== prev.doc) return;
+    // «Ottimizza disegno», «De-ottimizza»: the optimizer's own change, already judged (0's report, 26/12)
+    if (OPTIMIZER.has(runningCommand()?.id ?? "")) return;
     const base = prev.doc, groups = remade(prev.doc, s.doc);
     if (!groups.length) return;
     // a design opened passes here too and then empties the undo list (loadDoc): only a step still there counts

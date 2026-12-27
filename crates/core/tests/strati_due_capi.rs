@@ -140,7 +140,7 @@ fn s_in_the_middle_as_before() {
 fn sparse(o: &Object, from: [f64; 2], to: [f64; 2]) -> Object {
     let mut v = o.clone();
     v.id = format!("{}-rz1", o.id);
-    v.span = Some(Span { from, to, underlay: SpanUnderlay::None, sparse: true });
+    v.span = Some(Span { from, to, underlay: SpanUnderlay::None, sparse: true, from_pairs: 0, to_pairs: 0, from_at: None, to_at: None, covered: None });
     v
 }
 
@@ -165,7 +165,7 @@ fn a_stretch_that_is_not_sparse_is_not_read_the_piece_is_whole() {
     let o = piece(params(8.0, 3));
     for u in [SpanUnderlay::None, SpanUnderlay::Own, SpanUnderlay::Column] {
         let mut v = o.clone();
-        v.span = Some(Span { from: [10.0, 0.0], to: [30.0, 0.0], underlay: u, sparse: false });
+        v.span = Some(Span { from: [10.0, 0.0], to: [30.0, 0.0], underlay: u, sparse: false, from_pairs: 0, to_pairs: 0, from_at: None, to_at: None, covered: None });
         assert_eq!(sewn(&v), sewn(&o));
         let v = with_start(&v, (40.0, 0.0));
         assert_eq!(sewn(&v), sewn(&with_start(&o, (40.0, 0.0))));
