@@ -6,12 +6,16 @@
 //   gi.5 the memory asks once for the same letter
 //   gi.8 the heads of the columns first; a place along one only where a trim would be left
 //   gi.9 four routes asked for and none found: the letter stays as it is
+//   gi.10 a word from its last letter where that leaves fewer trims; else from the first
+//   gi.11 the thread in sight weighs more than what is under the columns (board B206); defends the order of the weights
+//   gi.12 routes worked out beforehand: only those are used, none is worked out, and the ends set by hand take the nearest
+//   gi.13 a dot is sewn from the body: it ends on the edge that faces it, in two halves when its column ends to one side
 //   gi.6 today's route without defects stays when no other is better
 
 import { check, done } from "../core/testkit";
 import type { Vec2 } from "../../types";
 import type { DivideColumn, DividedRoute } from "../font-creator/recipe/divide";
-import { joinMemory, joinRoutes, meetingOf, placesOf, type JoinLetter } from "./giunte";
+import { dotsFacing, inSight, joinMemory, joinRoutes, joinText, meetingOf, placesOf, type JoinLetter } from "./giunte";
 
 const dist = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const same = (what: string, got: unknown, want: unknown) => {
@@ -61,7 +65,8 @@ joinRoutes([h(), h({ place: at(18) }), h({ place: at(36) })], { sewn: 5, memory:
 check(once.letters.size === 1 && asked <= 24 && once.letters.get("H")!.routes.size === asked, `gi.5 one letter, asked ${asked} times and no more`);
 
 // gi.6: today's route without defects is one of the choices
-const today = joinRoutes([h({ now: { start: [0, 0], end: [14, 0], run: 0 } }), e({ now: { start: [0, 0], end: [11, -18.5], run: 0 } })], { sewn: 5 });
+// (it meets on the two edges that face each other: no other leaves less thread in sight)
+const today = joinRoutes([h({ now: { start: [0, 0], end: [15.5, 0], run: 0 } }), e({ now: { start: [-1.5, 0], end: [11, -18.5], run: 0 } })], { sewn: 5 });
 same("gi.6 the best is today's: nothing changes", today, [null, null]);
 const far = joinRoutes([h({ now: { start: [0, 0], end: [0, -20], run: 0 } }), e({ now: { start: [0, 0], end: [11, -18.5], run: 0 } })], { sewn: 5 });
 check(!!far[0] && ends(far[0])![1][0] > 12, "gi.6 it ends far from the next one: it changes");
@@ -100,5 +105,65 @@ letter.ask = () => (asks.push(1), { route: null }) as unknown as ReturnType<type
 const stays = joinRoutes([h(), e()], { sewn: 3, memory: none });
 check(stays[0] === null && asks.length === 4, `gi.9 it stays as it is after ${asks.length} routes`);
 check(!!stays[1], "gi.9 the one beside has its own");
+
+// gi.10: a letter that has a route only from its right to its left (as an «n» whose arch is drawn before the stem)
+const left = joinMemory();
+const pairH = () => [h(), h({ place: at(18) })];
+joinRoutes(pairH(), { sewn: 3, memory: left });
+const known = left.letters.get("H")!;
+const real = known.ask;
+known.routes.clear();
+known.ask = (s, e) => (e[0] < s[0] ? real(s, e) : { ...real(s, e), route: null });
+same("gi.10 no route from the first letter", joinRoutes(pairH(), { sewn: 3, memory: left }), [null, null]);
+const turned = joinText(pairH(), { sewn: 3, memory: left });
+same("gi.10 sewn from the last letter", turned.order, [1, 0]);
+check(turned.routes.some(Boolean), "gi.10 with its routes");
+const plain = joinText([h(), e(), h({ word: 1, place: at(60) })], { sewn: 5 });
+same("gi.10 no trim: from the first", plain.order, [0, 1, 2]);
+same("gi.10 and the same routes as before", plain.routes, joinRoutes([h(), e(), h({ word: 1, place: at(60) })], { sewn: 5 }));
+
+same("gi.10 the memory of a word written before changes nothing", joinText([h(), e()], { sewn: 3, memory: none }).routes[0], null);
+letter.ask = known.ask = real;
+for (const m of [none, left]) m.letters.get("H")!.routes.clear();
+same("gi.10 the refusals are not remembered", joinText(pairH(), { sewn: 3, memory: left }), joinText(pairH(), { sewn: 3 }));
+
+// gi.11 and gi.12: a stem with three routes by hand, beside a bar 3 mm away at half its height
+const whole = (from: Vec2, to: Vec2, run: number): DividedRoute => ({ steps: [{ object: "I", start: from, end: to }], joints: [], cuts: 0, on: 0, run, turned: [] });
+const spot = placesOf(bar);
+const place = (y: number) => spot.reduce((b, p, i) => (Math.abs(p[1] - y) < Math.abs(spot[b][1] - y) ? i : b), 0);
+const [foot, half2, top] = [place(0), place(-10), place(-20)];
+const table = new Map<string, DividedRoute | null>([
+  [`${foot},${top}`, whole(spot[foot], spot[top], 0)],
+  [`${foot},${half2}`, whole(spot[foot], spot[half2], 40)],
+  [`${top},${half2}`, whole(spot[top], spot[half2], 60)],
+  [`${top},${foot}`, null],
+]);
+const barRow = (hand?: JoinLetter["hand"]): JoinLetter[] => [
+  { key: "T", columns: bar, table, place: at(0), now: { start: [0, 0], end: [0, -20] }, word: 0, ...(hand && { hand }) },
+  { key: "-", columns: dash, place: at(3, -10), now: { start: [0, 0], end: [8, 0] }, word: 0 },
+];
+const kept = joinMemory();
+const tabled = joinRoutes(barRow(), { sewn: 20, memory: kept });
+check(tabled[0] === table.get(`${foot},${half2}`), "gi.11 40 mm under the columns for 8 mm less in sight, and the shorter of the two that do");
+check(kept.letters.get("T")!.routes.size === table.size, "gi.12 no route is worked out beside those given");
+check(joinRoutes(barRow({ start: [0, -19] }), { sewn: 20 })[0] === table.get(`${top},${half2}`), "gi.12 the start set by hand: the nearest that has a route");
+
+// gi.13: a stem and its dot, whose column runs across it: it ends to one side
+const stem = column("I", [0, 0], [0, -10]), across = column("dot", [-4, -13], [4, -13]);
+const visit = (end: Vec2): DividedRoute => ({
+  steps: [
+    { object: "dot", start: [-4, -13], end, via: [[0, 0], [0, -8], [-4, -13]], hop: { after: 1, mm: 9 } },
+    { object: "I", start: [0, 0], end: [0, -10], via: [end, [0, -8], [0, 0]], hop: { after: 0, mm: 9 } },
+  ],
+  joints: [], cuts: 0, on: 0, run: 0, turned: [],
+});
+const faced = dotsFacing(visit([4, -13]), [stem, across]);
+same("gi.13 two halves, then the body", faced.steps.map((x) => x.object), ["dot", "dot", "I"]);
+const [one, other2, after] = faced.steps;
+check(Math.abs(other2.end[0]) < 1.6 && other2.end[1] === -11.5 && after.via![0] === other2.end, "gi.13 it ends on the edge that faces the body, and the thread goes back from there");
+check(one.at![1] === other2.at![1] && one.at![0] + other2.at![0] === 1, "gi.13 the halves meet and cover it all");
+check(!!one.hop && one.hop.mm < 2 && Math.abs(one.hop.mm - inSight([one.via![one.hop.after], one.via![one.hop.after + 1]], [stem, across])) < 0.1 && !after.hop, `gi.13 what is in sight, once: ${one.hop?.mm.toFixed(2)} mm`);
+const upright = dotsFacing(visit([0, -12]), [stem, column("dot", [0, -15], [0, -12])]);
+check(upright.steps.length === 2 && upright.steps[0].end[1] === -12, "gi.13 it already ends towards the body: whole");
 
 done("giunte");
