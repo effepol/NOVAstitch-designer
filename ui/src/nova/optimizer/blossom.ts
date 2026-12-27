@@ -45,6 +45,7 @@
 // Changes from the original (module r, 07/12/2026): TypeScript; nodes are the numbers 0…n-1 of a
 // small graph that keeps NetworkX's insertion order; weights should be integers (the optimizer passes
 // micrometres), so that, as in NetworkX, every computation is exact and the optimum is verified.
+// 27/12/2026: the edges' keys are numbers (same steps, same answers).
 
 import { append, maxOf, minOf } from "./lists";
 
@@ -70,6 +71,11 @@ export class Graph {
 
   neighbors(v: number): number[] {
     return [...(this.adj.get(v)?.keys() ?? [])];
+  }
+
+  /** The neighbours with the weights, in the same order (to read only). */
+  around(v: number): ReadonlyMap<number, number> {
+    return this.adj.get(v) ?? new Map();
   }
 
   weight(u: number, v: number): number {
@@ -139,14 +145,15 @@ export function maxWeightMatching(G: Graph, maxCardinality = false): Map<number,
   const bestedge = new Map<BV, Edge | null>();
   const dualvar = new Map<number, number>(gnodes.map((v) => [v, maxweight]));
   const blossomdual = new Map<Blossom, number>();
-  const allowedge = new Set<string>();
+  // speed (board B176): an edge's key is a number (the nodes are whole numbers from 0), not a text built at every question
+  const span = 1 + maxOf(gnodes), allowedge = new Set<number>();
   const queue: number[] = [];
 
   const allow = (v: number, w: number) => {
-    allowedge.add(`${v},${w}`);
-    allowedge.add(`${w},${v}`);
+    allowedge.add(v * span + w);
+    allowedge.add(w * span + v);
   };
-  const allowed = (v: number, w: number) => allowedge.has(`${v},${w}`);
+  const allowed = (v: number, w: number) => allowedge.has(v * span + w);
   const lab = (b: BV): number | null => label.get(b) ?? null;
   const best = (b: BV): Edge | null => bestedge.get(b) ?? null;
 
@@ -462,17 +469,18 @@ export function maxWeightMatching(G: Graph, maxCardinality = false): Map<number,
     for (;;) {
       while (queue.length && !augmented) {
         const v = queue.pop()!;
-        for (const w of G.neighbors(v)) {
+        for (const [w, wt] of G.around(v)) {
           if (w === v) continue;
           const bv = inblossom.get(v)!;
           const bw = inblossom.get(w)!;
           if (bv === bw) continue;
           let kslack = 0;
-          if (!allowed(v, w)) {
-            kslack = slack(v, w);
-            if (kslack <= 0) allow(v, w);
+          let open = allowed(v, w);
+          if (!open) {
+            kslack = dualvar.get(v)! + dualvar.get(w)! - 2 * wt;
+            if (kslack <= 0) allow(v, w), (open = true);
           }
-          if (allowed(v, w)) {
+          if (open) {
             if (lab(bw) === null) assignLabel(w, 2, v);
             else if (lab(bw) === 1) {
               const base = scanBlossom(v, w);
