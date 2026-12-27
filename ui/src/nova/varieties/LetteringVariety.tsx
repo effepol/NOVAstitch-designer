@@ -21,7 +21,7 @@ export function LetteringVariety({ objects }: { objects: DesignObject[] }) {
               <span />
             </Row>
           )}
-          <VarietyFields o={pieces[0]} targets={pieces.map((o) => o.id)} up={none} live={none} begin={none} />
+          <VarietyFields o={pieces[0]} targets={pieces.map((o) => o.id)} lettering up={none} live={none} begin={none} />
         </div>
       ))}
     </fieldset>
