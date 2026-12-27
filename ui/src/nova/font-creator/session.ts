@@ -37,7 +37,7 @@ import { notOptimized } from "./noOptimize";
 import { recipeInput } from "./recipe/input";
 import { fontJoins, packJoins, type FontJoins, type JoinTable } from "./recipe/joins";
 import type { Shape } from "./recipe/prepare";
-import { shapesInWorkers, type ShapeRunner } from "./recipe/prepareRun";
+import { shapesInWorkers } from "./recipe/prepareRun";
 import { fontShapes, shapeWork, tablesFor } from "./recipe/shapes";
 import { copyFontFolder, FONT_DIR, fontFolders, fontZip, licenseText, openFontFolder, openFont, pickFontFolder, saveFont, saveProblem, tauriFontStore, type FontStore, type PickedFolder } from "./folder";
 
@@ -515,11 +515,6 @@ async function recipesOf(f: FontProject): Promise<FontRecipes | null> {
 // take minutes; stopped, what is ready stays beside the font, and the next time only the letters missing or changed are
 // worked out. The .nsd carries the ones there are for the letters as they are now.
 const JOINS_FILE = "font-joins.json";
-let runShapes: ShapeRunner = shapesInWorkers;
-/** The tests work them out without a worker. */
-export const setShapeRunner = (fn: ShapeRunner) => {
-  runShapes = fn;
-};
 let lastJoins: FontJoins = {};
 
 async function keptJoins(): Promise<FontJoins> {
@@ -559,7 +554,7 @@ export async function prepareLetters(): Promise<void> {
     const report = () => window?.report?.({ phase: "order", done, total: all ? done / all : 1, note: t("k.joins.count", { n: tablesFor(letters, joins).ready, of }) });
     report();
     try {
-      await runShapes(missing, abort.signal, (key, table) => {
+      await shapesInWorkers(missing, abort.signal, (key, table) => {
         joins[key] = table;
         done += work.get(key)!;
         report();
