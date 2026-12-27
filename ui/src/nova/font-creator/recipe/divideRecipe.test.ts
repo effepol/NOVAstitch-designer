@@ -2,6 +2,7 @@
 //   q.202 found for such a letter, on the engine without defects at every size, starting and ending where the font does
 //   q.203 none for a letter already sewn clean by whole pieces, for a fill, two threads, too many columns
 //   q.204 a zero: the places along the column are written, and only there
+//   q.204b a zero that closes a hair short: whatever its start and end, the places are written
 //   q.205 for a font: beside the other recipes, never in place of one; kept for the next time; in the .nsd file, not in
 //         Ink/Stitch's zip
 //   q.206 the start and the end set by hand stay
@@ -84,6 +85,21 @@ const font = (letters: Record<string, DesignObject[]>): FontProject => {
   const steps = r && stepsOfRoute(r, zero);
   check(!!steps, "q.204 a zero from its bottom to its bottom");
   if (steps) check(steps.every((s) => !s.span || (s.span.fromAt !== undefined && s.span.toAt !== undefined)), "q.204 the places are written where the column closes");
+
+  // q.204b: its two ends 0.0005 mm apart
+  const open = (r: number, gap: number) => ({ closed: false, nodes: Array.from({ length: 73 }, (_, i) => ({ p: [10 + r * Math.sin((i * (2 * Math.PI - gap)) / 72), -10 - r * Math.cos((i * (2 * Math.PI - gap)) / 72)] as Vec2 })) });
+  const nearly = [{ ...satin("o", 0, 0, 0, 5, 2), paths: [open(9, 0.0005 / 8), open(7, 0.0005 / 8)] } as DesignObject];
+  const routeOf = prepareLetter(columnsOf(nearly)!);
+  const around = Array.from({ length: 12 }, (_, i): Vec2 => [10 + 8 * Math.sin((i * Math.PI) / 6), -10 - 8 * Math.cos((i * Math.PI) / 6)]);
+  let [n, unsaid] = [0, 0];
+  for (const a of around) for (const b of around) {
+    const way = routeOf(a, b).route;
+    const st = way && stepsOfRoute(way, nearly);
+    if (!st || !st.some((x) => x.span)) continue;
+    n++;
+    if (st.some((x) => x.span && x.span.fromAt === undefined)) unsaid++;
+  }
+  check(n > 100 && !unsaid, `q.204b a zero that closes 0.0005 mm short: ${n} ways, ${unsaid} without their places`);
 
   // q.207: the T and a dot beside its foot
   const dot = satin("dot", 14, 0, 14, -2, 2);
