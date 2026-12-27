@@ -3,6 +3,7 @@
 //   q.203 none for a letter already sewn clean by whole pieces, for a fill, two threads, too many columns
 //   q.204 a zero: the places along the column are written, and only there
 //   q.204b a zero that closes a hair short: whatever its start and end, the places are written
+//   q.210 the net: a part of a column left without stitches is seen on the engine's plan
 //   q.205 for a font: beside the other recipes, never in place of one; kept for the next time; in the .nsd file, not in
 //         Ink/Stitch's zip
 //   q.206 the start and the end set by hand stay
@@ -24,7 +25,7 @@ import { prepareLetter } from "./divide";
 import { emptyDoc } from "./emptyDoc";
 import { fontRecipes } from "./fontRecipes";
 import { recipeInput } from "./input";
-import { letterRecipes } from "./recipes";
+import { Letter, letterRecipes } from "./recipes";
 import type { FontLetter, RouteStep } from "./types";
 
 const same = (what: string, got: unknown, want: unknown) => {
@@ -100,6 +101,12 @@ const font = (letters: Record<string, DesignObject[]>): FontProject => {
     if (st.some((x) => x.span && x.span.fromAt === undefined)) unsaid++;
   }
   check(n > 100 && !unsaid, `q.204b a zero that closes 0.0005 mm short: ${n} ways, ${unsaid} without their places`);
+
+  // q.210: a recipe that sews the bar's left half twice and never the right one shows no thread in sight: it is not clean
+  const bar = [satin("bar", 0, -14, 12, -14, 2)];
+  const half = new Letter(letter("-", bar), eng, SIZES, 0, { start: false, end: false });
+  const spans = (a: [number, number], b: [number, number]): RouteStep[] => [a, b].map(([x, y]) => ({ object: "bar", start: [x, -14], end: [y, -14], span: { from: [x, -14], to: [y, -14] } }));
+  same("q.210 one half twice and the other never: refused", half.clean(spans([0, 6], [6, 0])), null);
 
   // q.207: the T and a dot beside its foot
   const dot = satin("dot", 14, 0, 14, -2, 2);
