@@ -6,6 +6,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import Ajv2020 from "ajv/dist/2020";
 import { check, done } from "../core/testkit";
 import { loadFont, type EmbroideryFont } from "../../lib/fonts";
 import type { DesignObject } from "../../types";
@@ -48,6 +49,10 @@ void (async () => {
   check(!("noOptimize" in columns.font) && !("noOptimize" in read(columns)), "q.242 a font of columns: nothing in the file");
   const full = await made({ A: filled(), B: filled() });
   check(full.font.noOptimize === true && read(full).noOptimize === true, "q.241 a filled font: in the file, and read back");
+  const ajv = new Ajv2020({ strict: false, allErrors: true });
+  for (const n of ["core", "nsd"]) ajv.addSchema(JSON.parse(new TextDecoder().decode(readFileSync(path.join(process.cwd(), `../schema/${n}.schema.json`)))) as object);
+  const valid = ajv.getSchema("urn:nsd:schema:nsd")!;
+  check(valid(full) === true, `q.241 the file is right by the standard (${ajv.errorsText(valid.errors).slice(0, 200)})`);
   check((await made({ A: filled(), a: plain() })).font.noOptimize === true, "q.242 capitals filled, small letters not: the whole font");
   check((await made({ A: filled(), B: plain(), C: plain(), D: plain() })).font.noOptimize === undefined, "q.242 one letter in four: no");
   check([false, "true", 1, null].every((v) => !("noOptimize" in read({ ...columns, font: { ...columns.font, noOptimize: v } }))), "q.241 only `true` counts");
