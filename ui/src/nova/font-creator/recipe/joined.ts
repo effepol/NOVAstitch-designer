@@ -11,6 +11,7 @@ import type { LetterPlace } from "../../../lib/textLayout";
 import type { EmbroideryGlyph } from "../../../lib/fonts";
 import { FLAG, type DesignObject, type StitchDocument, type Vec2 } from "../../../types";
 import { machineOf } from "../../optimizer/doc";
+import { groupParts } from "../../optimizer/gruppo";
 import { gapOf, sidesOf, type Sides } from "../../optimizer/giunte";
 import { unsewn } from "../../optimizer/planMeasure";
 import { letteringPass, lettersOf, ownedElsewhere, pointOf, type LetteringNova, type PlacedLetter } from "../lettering";
@@ -22,6 +23,7 @@ import { placed, runJoin, type JoinAsk, type JoinRunner, type Place } from "./jo
 import { recipesOf } from "./letters";
 import { betterWords, measure, perfect, type Planner } from "./measured";
 import { hiddenWay } from "./recipes";
+import type { RouteStep } from "./types";
 
 /** The columns a letter may have here: in a word only a few of its routes are asked for. */
 const COLUMNS = 12;
@@ -34,9 +36,21 @@ interface Known {
   columns: DivideColumn[] | null;
   /** Its pieces: without the font's runs under the columns, that a new route takes the place of. */
   pieces: DesignObject[];
+  /** The parts that do not touch (the stem and the dot of an i), one after the other as drawn: ids of the pieces; null: it is
+   *  in one part, or its parts are sewn in turns. */
+  parts: string[][] | null;
 }
 const known = new WeakMap<EmbroideryGlyph, Known>();
 const names = new Map<string, string>();
+function partsIn(pieces: readonly DesignObject[]): string[][] | null {
+  const of = groupParts(pieces);
+  const parts: { n: number | undefined; ids: string[] }[] = [];
+  for (const { id } of pieces) {
+    if (parts.length && parts[parts.length - 1].n === of.get(id)) parts[parts.length - 1].ids.push(id);
+    else parts.push({ n: of.get(id), ids: [id] });
+  }
+  return parts.length > 1 && new Set(parts.map((p) => p.n)).size === parts.length ? parts.map((p) => p.ids) : null;
+}
 function columnsIn(glyph: EmbroideryGlyph): Known {
   let k = known.get(glyph);
   if (!k) {
@@ -44,7 +58,7 @@ function columnsIn(glyph: EmbroideryGlyph): Known {
     const columns = columnsOf(pieces, COLUMNS);
     const text = JSON.stringify(columns);
     if (!names.has(text)) names.set(text, `c${names.size}`);
-    known.set(glyph, (k = { key: names.get(text)!, columns, pieces }));
+    known.set(glyph, (k = { key: names.get(text)!, columns, pieces, parts: columns && partsIn(pieces) }));
   }
   return k;
 }
@@ -128,6 +142,16 @@ async function turnedEnds(doc: StitchDocument, letters: DesignObject[][], gates:
   return letters.map((objs, i) => (turn[i] && !far(now[i], gates[i]!) ? turned[i] : objs));
 }
 
+/** Where each part starts and ends today, in the design; null: one of them is not there. */
+function partEnds(parts: string[][], objs: readonly DesignObject[], ids: ReadonlyMap<string, string>): [Vec2, Vec2][] | null {
+  const out = parts.map((part): [Vec2, Vec2] | null => {
+    const mine = objs.filter((o) => part.includes(ids.get(o.visitOf ?? o.id) ?? ""));
+    const [a, b] = [mine[0] && endsOf(mine[0]), mine.length ? endsOf(mine[mine.length - 1]) : null];
+    return a && b && [a[0], b[1]];
+  });
+  return out.every((x): x is [Vec2, Vec2] => !!x) ? out : null;
+}
+
 /** `objs` (the lettering as sewn so far) with the words that meet better; `laid`: as the layout gave them. */
 export async function joinedPass(spec: TextSpec, laid: DesignObject[], objs: DesignObject[], ctx: TextPassContext, doc: StitchDocument, plan: Planner, run: JoinRunner = runJoin): Promise<DesignObject[]> {
   const places = ctx.letters;
@@ -177,9 +201,31 @@ export async function joinedPass(spec: TextSpec, laid: DesignObject[], objs: Des
     if (mine.some((i) => row[i].divide) && perfect(await measure(doc, mine.map((i) => now[i]), plan))) for (const i of mine) row[i].divide = false;
   }
   if (!row.some((l) => l.divide)) return objs;
-  const found = await run(row, columns, machineOf(doc).sewThrough - SPARE);
-  const { routes, gates } = sideToSide(found, row, columns);
-  const steps = routes.map((r, i) => (r && stepsOfRoute(r, columnsIn(places.get(letters[i].letter)!.glyph).pieces)) ?? undefined);
+  // the parts of a letter that do not touch meet like letters: each has its own route (module r, 23b567ac)
+  const asked = row.flatMap((l, i): (JoinAsk & { letter: number; ids: ReadonlySet<string> | null })[] => {
+    const at = places.get(letters[i].letter)!;
+    const { columns: all, parts } = columnsIn(at.glyph);
+    const ends = l.divide && parts ? partEnds(parts, now[i], at.ids) : null;
+    const own = (which: "start" | "end", part: string[]) => !l.hand?.[which] || part.includes(at.glyph[which]!.object);
+    if (!ends || !own("start", parts![0]) || !own("end", parts![parts!.length - 1])) return [{ ...l, letter: i, ids: null }];
+    return parts!.map((part, p) => {
+      const ids = new Set(part);
+      const [head, tail] = [p === 0, p === parts!.length - 1];
+      const key = `${l.key}/${p}`;
+      columns.set(key, all!.filter((c) => ids.has(c.id)));
+      const hand = { ...(head && l.hand?.start ? { start: l.hand.start } : {}), ...(tail && l.hand?.end ? { end: l.hand.end } : {}) };
+      return { key, divide: true, place: l.place, word: l.word, now: { start: back(l.place, ends[p][0]), end: back(l.place, ends[p][1]) }, ...(hand.start || hand.end ? { hand } : {}), letter: i, ids };
+    });
+  });
+  const found = await run(asked.map(({ letter: _l, ids: _i, ...a }) => (void _l, void _i, a)), columns, machineOf(doc).sewThrough - SPARE);
+  const met = sideToSide(found, asked, columns);
+  // a letter in parts: all of them, or none
+  const steps = letters.map((l, i) => {
+    const { pieces } = columnsIn(places.get(l.letter)!.glyph);
+    const own = asked.flatMap((a, k) => (a.letter === i ? [met.routes[k] && stepsOfRoute(met.routes[k]!, a.ids ? pieces.filter((o) => a.ids!.has(o.id)) : pieces)] : []));
+    return own.every((x): x is RouteStep[] => !!x) ? own.flat() : undefined;
+  });
+  const gates = letters.map((_, i) => met.gates[asked.findLastIndex((a) => a.letter === i)]);
   if (!steps.some(Boolean)) return objs;
   const clean = letters.map((l): PlacedLetter => {
     const at = places.get(l.letter)!;
