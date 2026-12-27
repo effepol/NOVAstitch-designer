@@ -185,13 +185,20 @@ function railsRead(o: DesignObject, curved: boolean): [Vec2[], Vec2[]] | null {
     }),
   );
   if (r.length < 2) return null;
-  let [a, b] = r;
-  if (
-    d(a[0], b[0]) + d(a[a.length - 1], b[b.length - 1]) >
-    d(a[0], b[b.length - 1]) + d(a[a.length - 1], b[0])
-  )
-    b = [...b].reverse();
-  return [a, b];
+  const [a, b] = r, how = (o.stitch as { reverseRails?: string }).reverseRails ?? "automatic";
+  return [a, (how === "automatic" ? against(a, b) : how === "first" || how === "second") ? [...b].reverse() : b];
+}
+
+/**
+ * The second rail runs against the first, as the engine decides it (satin.rs, rails_should_reverse): ten places along the
+ * two, not their ends alone. A column that comes back near where it began (the bowl of a «P») has ends as near crossed
+ * as not: read by them, its centre line went across its own hole, and the route took the hole for the column.
+ */
+function against(a: Vec2[], b: Vec2[]): boolean {
+  let same = 0, back = 0;
+  const A = resample(a, 11), B = resample(b, 11);
+  for (let i = 0; i < 10; i++) (same += d(A[i], B[i])), (back += d(A[i], B[10 - i]));
+  return same > back;
 }
 
 const K = 24;
