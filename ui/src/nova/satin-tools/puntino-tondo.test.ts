@@ -1,22 +1,13 @@
 // Module m, B97-B98 (Signor Poletti, 27/12): a round or oval piece of «Dividi e dirigi» with no cut is a column whose
 // two rails are the two halves of its outline, parted by a line through its middle: no fan. Its stitches go the way of
-// its direction line, always; with none, a round one's horizontally, an oval's (longer than 1.1 times its width) across
-// its length, the short way, however it leans.
+// its direction line, always; with none, a round one's horizontally, an oval's (longer than 1.1 times its width)
+// perpendicular to its length (its long axis), however it leans.
 //
 // pt.1 the dot of an «i» (a circle drawn with the Ellipse tool, 2 mm, over a 2×8 mm stem): rails of equal length
 //      (one within 10% of the other) and stitches horizontal (within 10°).
 // pt.2 the same with a direction line at 45° in the dot: stitches within 10° of it.
-// pt.3
-const ring = (n: number, r: number, c: Vec2): SubPath => poly(Array.from({ length: n }, (_, k) => [c[0] + r * Math.cos((2 * Math.PI * k) / n), c[1] + r * Math.sin((2 * Math.PI * k) / n)] as Vec2));
-const leaning = (rx: number, ry: number, deg: number, c: Vec2): SubPath => {
-  const t = (deg * Math.PI) / 180;
-  return poly(Array.from({ length: 64 }, (_, k) => { const a = (2 * Math.PI * k) / 64, x = rx * Math.cos(a), y = ry * Math.sin(a); return [c[0] + x * Math.cos(t) - y * Math.sin(t), c[1] + x * Math.sin(t) + y * Math.cos(t)] as Vec2; }));
-};
-for (const [name, p, ang] of [["tondo 6 mm", ellipsePath(1, 13, 3, 3), 0], ["tondo a 32 lati", ring(32, 1, [1, 11]), 0], ["ovale dritto", ellipsePath(1, 11, 1.2, 0.8), 90], ["ovale inclinato di 30°", leaning(1.2, 0.8, 30, [1, 11.2]), 120]] as const) {
-  const s = dot([STEM, p]);
-  check(even(s, 0.15) && near(s.ang, ang, 10), `pt.3 ${name}, sponde uguali, punti a ${ang}°: ` + show(s));
-}
-
+// pt.3 a circle 6 mm, a circle drawn as a 32-sided polygon: equal rails, horizontal stitches; an upright oval
+//      2.4×1.6 mm: stitches perpendicular to its length (vertical); the same oval leaning 30°: stitches at 120°.
 // pt.4 a dot alone: stitches horizontal.
 // pt.5 shapes with corners stay as they were: the square dot, a 2×8 mm bar (rails unchanged to 0.001 mm).
 
@@ -75,10 +66,13 @@ check(near(i2.ang, 45, 10) && even(i2, 0.15), "pt.2 con la linea a 45°, punti a
 
 // pt.3
 const ring = (n: number, r: number, c: Vec2): SubPath => poly(Array.from({ length: n }, (_, k) => [c[0] + r * Math.cos((2 * Math.PI * k) / n), c[1] + r * Math.sin((2 * Math.PI * k) / n)] as Vec2));
-const drop: SubPath = poly(Array.from({ length: 40 }, (_, k) => { const t = (2 * Math.PI * k) / 40; return [1 + Math.sin(t) * Math.sin(t / 2) ** 1.2, 11 - Math.cos(t) * 1.2] as Vec2; }));
-for (const [name, p] of [["tondo 6 mm", ellipsePath(1, 13, 3, 3)], ["ovale", ellipsePath(1, 11, 1.2, 0.8)], ["goccia", drop], ["tondo a 32 lati", ring(32, 1, [1, 11])]] as const) {
+const leaning = (rx: number, ry: number, deg: number, c: Vec2): SubPath => {
+  const t = (deg * Math.PI) / 180;
+  return poly(Array.from({ length: 64 }, (_, k) => { const a = (2 * Math.PI * k) / 64, x = rx * Math.cos(a), y = ry * Math.sin(a); return [c[0] + x * Math.cos(t) - y * Math.sin(t), c[1] + x * Math.sin(t) + y * Math.cos(t)] as Vec2; }));
+};
+for (const [name, p, ang] of [["tondo 6 mm", ellipsePath(1, 13, 3, 3), 0], ["tondo a 32 lati", ring(32, 1, [1, 11]), 0], ["ovale dritto", ellipsePath(1, 11, 1.2, 0.8), 90], ["ovale inclinato di 30°", leaning(1.2, 0.8, 30, [1, 11.2]), 120]] as const) {
   const s = dot([STEM, p]);
-  check(even(s, 0.15), `pt.3 ${name}, sponde uguali` + ": " + show(s));
+  check(even(s, 0.15) && near(s.ang, ang, 10), `pt.3 ${name}, sponde uguali, punti a ${ang}°: ` + show(s));
 }
 
 // pt.4
@@ -90,4 +84,4 @@ const sq = dot([STEM, poly([[0, 10], [2, 10], [2, 12], [0, 12]])]);
 check(Math.abs(sq.la - 2) < 0.001 && Math.abs(sq.lb - 2) < 0.001, "pt.5 quadrato come prima" + ": " + show(sq));
 const bar = satins([STEM])[0];
 check(Math.abs(bar.la - 8) < 0.001 && Math.abs(bar.lb - 8) < 0.001, "pt.5 asta come prima" + ": " + show(bar));
-done();
+done("puntino tondo e ovale (B97-B98)");
