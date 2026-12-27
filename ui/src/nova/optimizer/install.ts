@@ -25,6 +25,7 @@ import {
   type AfterEditParams,
   type OptimizeParams,
 } from "./commands";
+import { looseStop } from "./fermataLibera";
 import { t } from "./texts";
 import { optimizeDesignAInWorker, stradaAText, type StradaAReport } from "./stradaAClient";
 import type { StradaAProgress } from "./stradaA";
@@ -121,7 +122,7 @@ export function registerOptimizerCommands(): () => void {
         const no = againstRules(doc);
         if (no) return refuse(ctx, "order", no);
         if (ctx) {
-          const answer = await confirmWholeDesign("optimize", { from: ctx.source });
+          const answer = await confirmWholeDesign("optimize", { from: ctx.source, note: looseStop(doc) ?? undefined });
           if (answer !== "confirmed") throw new CommandError(answer, t(`r.confirm.${answer}`));
         }
         const { out } = await stradaA(optimizeDesignAInWorker(doc, PROGRAM_SEARCH));
@@ -262,6 +263,7 @@ export function install(): () => void {
       // NOVAstitch (module 0, rev 1971): Stop in the progress window aborts the signal, which ends the worker
       // already optimized: De-ottimizza first (rev 2034); 0 says it before its confirmation (canRun, rev 2043/2045)
       canRun: (doc: StitchDocument) => (designOptimized(doc) ? t("r.optimize.already") : againstRules(doc)),
+      noteOf: looseStop,
       // NOVAstitch (module 0, rev 2208 f / 2209): ctx.progress is 0's progress window (the phases, the bar, the time left)
       run: async (doc: StitchDocument, ctx?: { signal: AbortSignal; progress?: (p: StradaAProgress) => void }) => {
         // the design may have changed since canRun (no confirmation in between from elsewhere): the same refusal
