@@ -30,6 +30,7 @@ import { routeFill } from "./tipiRiempimento";
 import { lettersMaps } from "../font-creator/letterMap";
 import { groupGraph } from "../satin-tools/group";
 import { groupIds } from "../satin-tools/split";
+import { boxAround, cellsOf, insideRings, nearRing, ringNear, type Box } from "./bordoVicino";
 import { FLAT, fillRings, flattenSubPath } from "./outline";
 import { drawnRails, asStretches, centre, drawnRing, engineCentres, passageLength, rails, rowSnap, translate, type Centres, type EngineCentre, type Route, type RouteItem, plainLine } from "./postman";
 import { append } from "./lists";
@@ -403,29 +404,10 @@ function rungAt(c: Sat, q: Vec2): Vec2 | null {
   const a = near(c.x), b = near(c.y), l = d2(a, b);
   return l < 1e-6 ? null : [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
 }
-const insideRings = (q: Vec2, rings: Vec2[][]) => rings.reduce((c, r) => c !== inside(q, r), false);
 /** Rev 2090: an open line's points this near its ends (mm, along it) are not «over another object» (prova 1a). */
 const LINE_END = 0.5;
 /** Rule rev 2059 (Signor Poletti): «on the line» of a running or triple stitch, the machine's resolution (mm), as the metro. */
 const LINE_COVER = 0.1;
-/** Distance from q to the nearest side of the rings, the nearest point there and the side's inward normal. */
-function ringNear(q: Vec2, rings: Vec2[][]): { d: number; p: Vec2; n: Vec2 } {
-  let best = { d: Infinity, p: q, n: [0, 0] as Vec2 };
-  for (const r of rings)
-    for (let i = 0; i < r.length; i++) {
-      const a = r[i], b = r[(i + 1) % r.length], dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy;
-      if (!l) continue;
-      const u = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / l));
-      const p: Vec2 = [a[0] + u * dx, a[1] + u * dy], dd = d2(q, p);
-      if (dd < best.d) {
-        const L = Math.sqrt(l), n: Vec2 = [-dy / L, dx / L];
-        // the normal pointing inside, tried at the side's middle (at a corner the point is on the next side too)
-        const t: Vec2 = [(a[0] + b[0]) / 2 + n[0] * 0.01, (a[1] + b[1]) / 2 + n[1] * 0.01];
-        best = { d: dd, p, n: insideRings(t, rings) ? n : [-n[0], -n[1]] };
-      }
-    }
-  return best;
-}
 /** From q to the border of a fill (0 inside): what «Cucitura dritta fino a» counts (rev 2440, 2465). */
 const toBorder = (q: Vec2, rings: Vec2[][]) => (insideRings(q, rings) ? 0 : ringNear(q, rings).d);
 /** Where a fill is entered from q (or left toward q): q itself if it lies FILL_SE inside, else FILL_SE inside its nearest side. */
@@ -453,14 +435,7 @@ const inside = (q: Vec2, poly: Vec2[]) => {
   }
   return c;
 };
-function nearEdge(q: Vec2, poly: Vec2[]): boolean {
-  for (let i = 0; i < poly.length; i++) {
-    const p0 = poly[i], p1 = poly[(i + 1) % poly.length], dx = p1[0] - p0[0], dy = p1[1] - p0[1], l = dx * dx + dy * dy;
-    const u = l ? Math.max(0, Math.min(1, ((q[0] - p0[0]) * dx + (q[1] - p0[1]) * dy) / l)) : 0;
-    if (Math.hypot(q[0] - p0[0] - u * dx, q[1] - p0[1] - u * dy) <= FILO) return true;
-  }
-  return false;
-}
+const nearEdge = (q: Vec2, poly: Vec2[]) => nearRing(q, poly, FILO);
 function proj(q: Vec2, pl: Vec2[]): Vec2 {
   let best = pl[0], bd = Infinity;
   for (let i = 1; i < pl.length; i++) {
@@ -488,10 +463,19 @@ function around(P: Vec2[], q: Vec2, h: number): Vec2[] {
   };
   return [...walk(bi - 1, -1).reverse(), br, ...walk(bi, 1)];
 }
-/** The least distance between two polylines. Rev 2015. */
-function plDist(P: Vec2[], Q: Vec2[]): number {
-  let m = Infinity;
-  for (let i = 1; i < P.length; i++) for (let j = 1; j < Q.length; j++) m = Math.min(m, segSeg(P[i - 1], P[i], Q[j - 1], Q[j]));
+/** Speed (board B176): whether a distance is beyond `m` by its square `l`, more than any rounding: no root for it. */
+const beyond = (l: number, m: number) => l > (m + 1e-9) * (m + 1e-9);
+/** The least distance between two polylines, or `m` if nothing is nearer. Rev 2015. */
+function plDist(P: Vec2[], Q: Vec2[], m = Infinity): number {
+  for (let i = 1; i < P.length; i++) {
+    const a = P[i - 1], b = P[i], x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]);
+    for (let j = 1; j < Q.length; j++) {
+      // speed (board B176): two sides whose boxes are farther than the least so far cannot be nearer
+      const c = Q[j - 1], d = Q[j], x = Math.max(Math.min(c[0], d[0]) - x1, x0 - Math.max(c[0], d[0]), 0), y = Math.max(Math.min(c[1], d[1]) - y1, y0 - Math.max(c[1], d[1]), 0);
+      if (beyond(x * x + y * y, m)) continue;
+      m = Math.min(m, segSeg(a, b, c, d));
+    }
+  }
   if (P.length === 1) for (let j = 1; j < Q.length; j++) m = Math.min(m, segDist(P[0], Q[j - 1], Q[j]));
   return m;
 }
@@ -1009,7 +993,11 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   // rev 2090 (rule rev 2059 in the route): a running or triple line sewn after covers within LINE_COVER of its line
   const later = (p.later ?? []).map((l) => { const b = (l.line ?? l.rings.flat()).reduce<[number, number, number, number]>((b, q) => [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[0]), Math.max(b[3], q[1])], [Infinity, Infinity, -Infinity, -Infinity]); const m = l.line ? LINE_COVER : 0; return { ...l, bb: [b[0] - m, b[1] - m, b[2] + m, b[3] + m] as [number, number, number, number] }; });
   const onLine = (q: Vec2, P: Vec2[]) => { for (let i = 1; i < P.length; i++) if (segDist(q, P[i - 1], P[i]) <= LINE_COVER) return true; return false; };
-  const laterAt = (q: Vec2) => later.some((l) => q[0] >= l.bb[0] && q[0] <= l.bb[2] && q[1] >= l.bb[1] && q[1] <= l.bb[3] && (l.line ? onLine(q, l.line) : l.fill ? deepIn(q, l.rings, FILL_MARGIN) : insideRings(q, l.rings)));
+  // speed (board B175): what is asked of a point is asked only of what comes near its square mm; the answer is the same
+  type Later = (typeof later)[number];
+  const laterHas = (q: Vec2, l: Later) => q[0] >= l.bb[0] && q[0] <= l.bb[2] && q[1] >= l.bb[1] && q[1] <= l.bb[3] && (l.line ? onLine(q, l.line) : l.fill ? deepIn(q, l.rings, FILL_MARGIN) : insideRings(q, l.rings));
+  const laterNear = cellsOf(later.flatMap((l): { l: Later; side: [Vec2, Vec2] | null; bb: Box }[] => (l.line ? l.line.slice(1).map((b, k) => ({ l, side: [l.line![k], b] as [Vec2, Vec2] | null, bb: boxAround([l.line![k], b], LINE_COVER) })) : [{ l, side: null as [Vec2, Vec2] | null, bb: l.bb }])));
+  const laterAt = (q: Vec2) => laterNear(q, ({ l, side }) => (side ? q[0] >= l.bb[0] && q[0] <= l.bb[2] && q[1] >= l.bb[1] && q[1] <= l.bb[3] && segDist(q, side[0], side[1]) <= LINE_COVER : laterHas(q, l)));
   // rev 2062: the sewing before (on it or within 0.05 mm of its outline, as the thread's own outlines); rev 2066 B: the
   // fills of other colours apart (in sight)
   const boxed = (l: { rings: Vec2[][] }) => l.rings.flat().reduce<[number, number, number, number]>((b, q) => [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[0]), Math.max(b[3], q[1])], [Infinity, Infinity, -Infinity, -Infinity]);
@@ -1056,7 +1044,12 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       rowsOf.set(i, rows);
     }
     let at: { m: Vec2; k: number } | null = null, bd = Infinity;
-    for (const w of rows) { if (d2(w.m, q) - w.r >= bd) continue; const d = segDist(q, w.a, w.b); if (d < bd) (bd = d), (at = w); }
+    for (const w of rows) {
+      // speed (board B176): the squares first, a hair wider: no root for a row that is far anyway
+      const x = w.m[0] - q[0], y = w.m[1] - q[1];
+      if (beyond(x * x + y * y, bd + w.r) || d2(w.m, q) - w.r >= bd) continue;
+      const d = segDist(q, w.a, w.b); if (d < bd) (bd = d), (at = w);
+    }
     return at;
   };
   /** Pieces of outline i with a centre-line point within JOINT of q. */
@@ -1099,6 +1092,10 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     }
     return out;
   };
+  /** Whether q lies in an outline of this thread, or within 0.05 mm of it. */
+  const liesOn = (q: Vec2, s: (typeof sat)[number]): boolean =>
+    q[0] >= s.bb[0] - 0.05 && q[0] <= s.bb[2] + 0.05 && q[1] >= s.bb[1] - 0.05 && q[1] <= s.bb[3] + 0.05 &&
+    (s.rings ? insideRings(q, s.rings) || s.rings.some((r) => nearEdge(q, r)) : s.tri ? s.tri(q) : inside(q, s.poly) || nearEdge(q, s.poly));
   // what a point lies on does not change from walk to walk: the outlines it is in (or on, within 0.05 mm), the piece
   // nearest it and the pieces within JOINT, kept per point (the judge samples the same moves in every walk)
   const geoCache = new Map<string, { i: number; k: number; joint: number[] }[]>();
@@ -1109,9 +1106,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     g = [];
     for (const i of satAt(q)) {
       const s = sat[i];
-      if (!(q[0] >= s.bb[0] - 0.05 && q[0] <= s.bb[2] + 0.05 && q[1] >= s.bb[1] - 0.05 && q[1] <= s.bb[3] + 0.05)) continue;
-      if (s.rings) { if (insideRings(q, s.rings) || s.rings.some((r) => nearEdge(q, r))) g.push({ i, k: s.segs[0], joint: [] }); continue; }
-      if (!(s.tri ? s.tri(q) : inside(q, s.poly) || nearEdge(q, s.poly))) continue;
+      if (!liesOn(q, s)) continue;
+      if (s.rings) { g.push({ i, k: s.segs[0], joint: [] }); continue; }
       g.push({ i, k: rowPiece(q, i), joint: JOINT > 0 ? jointAt(q, i) : [] });
     }
     // study rev 2058–2059: in sight over the fill of another colour sewn before, off the thread's own outlines and not
@@ -1198,8 +1194,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       const La = a.col.startsWith("L:"), Lb = b.col.startsWith("L:");
       // rev 2046: two later columns, their stretches of rail; a later column and one of the thread's, the thread's rung
       // points against the later one's stretches; two of the thread's, the rung points
-      if (La && Lb) for (const P of a.st) for (const Q of b.st) m = Math.min(m, plDist(P, Q));
-      else if (La || Lb) { const o = La ? b : a, l = La ? a : b; for (const q of o.r) for (const P of l.st) m = Math.min(m, plDist([q, q], P)); }
+      if (La && Lb) for (const P of a.st) for (const Q of b.st) m = plDist(P, Q, m);
+      else if (La || Lb) { const o = La ? b : a, l = La ? a : b; for (const q of o.r) for (const P of l.st) m = plDist([q, q], P, m); }
       else for (const p of a.r) for (const q of b.r) m = Math.min(m, d2(p, q));
     }
     return m;
@@ -1531,7 +1527,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     let v = 0;
     for (let i = 1; i < l.length; i++) {
       const a = l[i - 1], b = l[i], L = d2(a, b), n = Math.max(1, Math.ceil(L / 0.1));
-      for (let k = 0; k < n; k++) { const u = (k + 0.5) / n, q: Vec2 = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]; if (!geometry(q).some((x) => x.i >= 0) && !(later.length && laterAt(q))) v += L / n; }
+      for (let k = 0; k < n; k++) { const u = (k + 0.5) / n, q: Vec2 = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]; if (!satAt(q).some((x) => liesOn(q, sat[x])) && !(later.length && laterAt(q))) v += L / n; }
     }
     return v;
   };
@@ -2307,7 +2303,9 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     for (const e of used) { adOff[e.u + 1]++; adOff[e.v + 1]++; }
     for (let i = 0; i < N; i++) adOff[i + 1] += adOff[i];
     const adList = new Int32Array(adOff[N]), adFill = adOff.slice(0, N);
-    used.forEach((e, i) => { adList[adFill[e.u]++] = i; adList[adFill[e.v]++] = i; });
+    // speed (board B176): beside each edge of a node's list, the node at its other end
+    const adTo = new Int32Array(adOff[N]);
+    used.forEach((e, i) => { adTo[adFill[e.u]] = e.v; adList[adFill[e.u]++] = i; adTo[adFill[e.v]] = e.u; adList[adFill[e.v]++] = i; });
     const adShuf = new Int32Array(adList.length);
     // per-walk marks, allocated once per graph and cleared per walk
     const goneBuf = new Uint8Array(used.length), seenBuf = new Uint8Array(segs.length), failedBuf = new Uint8Array(used.length);
@@ -2385,7 +2383,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       const reach = (from: number, target: number) => {
         epoch++;
         st.length = 0; st.push(from); vis[from] = epoch;
-        while (st.length) { const x = st.pop()!; if (x === target) return true; for (let q = adOff[x], q1 = adOff[x + 1]; q < q1; q++) { const i = adList[q]; if (!gone[i]) { const e = used[i], y = e.u === x ? e.v : e.u; if (vis[y] !== epoch) (vis[y] = epoch), st.push(y); } } }
+        while (st.length) { const x = st.pop()!; if (x === target) return true; for (let q = adOff[x], q1 = adOff[x + 1]; q < q1; q++) { const i = adList[q]; if (!gone[i]) { const y = adTo[q]; if (vis[y] !== epoch) (vis[y] = epoch), st.push(y); } } }
         return false;
       };
       const back: Item[] = [];
