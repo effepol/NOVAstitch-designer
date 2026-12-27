@@ -9,7 +9,7 @@ import { readJoins, type JoinTable } from "./joins";
 
 /** From the font's mm to the design's: x' = a·x + c·y + e, y' = b·x + d·y + f. */
 export type Place = [number, number, number, number, number, number];
-/** A letter's columns, and its routes when the font has them. */
+/** A letter's columns, and the routes its font has for them. */
 export interface JoinShape {
   columns: DivideColumn[];
   table?: JoinTable;
@@ -38,8 +38,11 @@ export function joiner(): (q: JoinRequest) => JoinedText {
   const memory = joinMemory();
   return ({ row, sewn, shapes }) => {
     for (const [k, { columns, table, body }] of shapes) {
-      const routes = body && readJoins(columns.filter((c) => body.ids.includes(c.id)), body.table);
-      known.set(k, { columns, table: table && readJoins(columns, table), ...(routes ? { body: { ids: body!.ids, table: routes } } : {}) });
+      const own = table && readJoins(columns, table);
+      const rest = body && readJoins(columns.filter((c) => body.ids.includes(c.id)), body.table);
+      // no route at all: the letter stays as it is, nothing is worked out here
+      const some = !!rest || [...(own?.values() ?? [])].some(Boolean);
+      known.set(k, { columns: some ? columns : null, table: own, ...(rest ? { body: { ids: body!.ids, table: rest } } : {}) });
     }
     const got = joinText(row.map(({ place, divide, ...l }): JoinLetter => ({ ...l, place: placed(place), columns: null, ...(divide ? known.get(l.key) : {}) })), { sewn, memory });
     if (memory.letters.size > KEPT) memory.letters.clear();

@@ -1,15 +1,28 @@
 // Module q (rev 2773): the routes a font has for its letters, worked out beforehand.
 //   q.240 a letter is known by its drawing, wherever it stands; one that changed is not
 //   q.241 a table is read as it was written; one that is not right is none
-//   q.242 with a table nothing is worked out; a font of another version has none
+//   q.242 only the routes the font has are sewn: without them nothing is worked out; a font of another version has none
+//   q.243 every letter of a font of the program is known by the very name it had when the routes were made: columnsOf,
+//          the sides and joinsKey have not changed a point (else every font would lose its routes, and nobody would see it)
 
 import { check, done } from "../../core/testkit";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { loadFont, type EmbroideryFont } from "../../../lib/fonts";
 import type { DesignObject } from "../../../types";
-import { satin } from "../fontkit";
+import { satin, wireAppEngine } from "../fontkit";
 import { placesOf } from "../../optimizer/giunte";
-import { columnsOf } from "./divideRecipe";
+import { columnsOf } from "./columns";
 import { joiner, type JoinAsk } from "./joinRun";
-import { fontJoins, joinsKey, JOINS_VERSION, readJoins, type JoinTable } from "./joins";
+import { piecesOf } from "./hand";
+import { fontJoins, joinsKey, JOINS_VERSION, packJoins, readJoins, tableOf, writeJoins, type FontJoins, type JoinTable } from "./joins";
+
+/** Fonts of the program: their letters all in satin columns, and all their names together (version 2). */
+const NAMES: [string, number, string][] = [
+  ["geneva_simple", 118, "9da3fcb449a9368c"],
+  ["ags_garamond_latin_grec", 247, "316185d22cc477cc"],
+];
 
 const same = (what: string, got: unknown, want: unknown) => {
   const [a, b] = [JSON.stringify(got), JSON.stringify(want)];
@@ -38,16 +51,38 @@ const route = {
   turned: [],
 };
 same("q.241 the pairs, the route and the one there is none for", [...readJoins(cols(L()), table)!], [["0,3", route], ["3,0", null]]);
+const written = readJoins(cols(L(5)), writeJoins(cols(L()), readJoins(cols(L()), table)!))!;
+same("q.241 written and read again, for the letter farther along", written.get("0,3"), JSON.parse(JSON.stringify(readJoins(cols(L(5)), table)!.get("0,3"))));
 same("q.241 a table that names what it has not", [readJoins(cols(L()), { ...table, r: [[7, 0, 0, 0]] }), readJoins(cols(L()), { ...table, q: [0, 1, 9] })], [undefined, undefined]);
 
 const ask = (x: number): JoinAsk => ({ key: "L", divide: true, place: [1, 0, 0, 1, x, 0], word: 0, now: { start: [1, -15], end: [7, -1] } });
 const routes = (t?: JoinTable) => joiner()({ id: 0, row: [ask(0), ask(8)], sewn: 2.75, shapes: [["L", { columns: cols(L()), ...(t ? { table: t } : {}) }]] }).routes;
-check(routes().some(Boolean), "q.242 without a table the routes are worked out");
+same("q.242 without a table nothing is worked out", routes(), [null, null]);
 const places = placesOf(cols(L())).map((_, i) => i);
-const only: JoinTable = { ...table, s: [table.s[0], table.s[1].slice(0, 7)], q: places.flatMap((i) => places.flatMap((j) => [i, j, i === 0 ? 1 : 0])) };
-const given = routes(only);
+const pairs = (to: (i: number) => number) => places.flatMap((i) => places.flatMap((j) => [i, j, to(i)]));
+same("q.242 nor with one that has none for any pair", routes({ v: [], s: [], r: [], q: pairs(() => 0) }), [null, null]);
+const given = routes({ ...table, s: [table.s[0], table.s[1].slice(0, 7)], q: pairs((i) => (i === 0 ? 1 : 0)) });
 check(given.some(Boolean) && given.every((x) => !x || x.run === 14), "q.242 with one, only the routes it has");
-const font = { version: JOINS_VERSION, letters: { [key]: table, broken: { v: 1 } } };
-same("q.242 a font's: what is wrong in one letter is left out", Object.keys(fontJoins(font)!), [key]);
-same("q.242 of another version, or none", [fontJoins({ ...font, version: JOINS_VERSION + 1 }), fontJoins(undefined), fontJoins({ version: JOINS_VERSION, letters: {} })], [undefined, undefined, undefined]);
-done("joins");
+
+void (async () => {
+  const kept = await packJoins({ [key]: table, broken: { v: 1 } } as unknown as FontJoins);
+  const read = (await fontJoins(JSON.parse(JSON.stringify(kept))))!;
+  same("q.242 a font's, as it was kept; a letter it has none for, and one that is wrong", [tableOf(read, cols(L(3))), tableOf(read, cols(L(0, 14)))], [table, undefined]);
+  same("q.242 of another version, unreadable, or none", [await fontJoins({ ...kept, version: JOINS_VERSION + 1 }), await fontJoins({ ...kept, letters: "AAAA" }), await fontJoins(undefined)], [undefined, undefined, undefined]);
+
+  await wireAppEngine();
+  const g = globalThis as unknown as { fetch: typeof fetch };
+  const real = g.fetch;
+  g.fetch = (async (u: string) => (String(u).startsWith("/embroidery-fonts/") ? new Response(readFileSync(path.join(process.cwd(), "public", u))) : real(u))) as typeof fetch;
+  for (const [name, count, want] of NAMES) {
+    const font = (await loadFont(`emb:${name}`)) as EmbroideryFont;
+    const keys: string[] = [];
+    for (const ch of [...font.names].sort()) {
+      const objects = piecesOf((await font.glyph(ch))?.objects ?? []);
+      const c = columnsOf(objects.map((o, i) => ({ ...o, id: `o${i}`, thread: "t" })), 12);
+      if (c) keys.push(`${ch} ${joinsKey(c)}`);
+    }
+    same(`q.243 ${name}: its letters are known`, [keys.length, createHash("sha256").update(keys.join("\n")).digest("hex").slice(0, 16)], [count, want]);
+  }
+  done("joins");
+})();

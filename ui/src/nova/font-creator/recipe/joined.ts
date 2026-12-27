@@ -1,8 +1,8 @@
 // Module q (B124, decision of the human decision-maker, rev 2748): in a lettering each letter meets the next one where it is
-// best, at any point of its columns, and the columns are divided anew for it, at every change of the lettering. Module r's
+// best, at any point of its columns, by the routes its font has for it (joins.ts), at every change of the lettering. Module r's
 // joinText proposes by the points, each word from its first letter or from its last (rev 2773); the engine measures every word,
-// and a word is changed only where it is better: never a trim, a jump or a thread more. A letter that isn't all satin columns,
-// or whose start or end was moved by hand, stays. The dot of an i is sewn from its body and back (rev 2777).
+// and a word is changed only where it is better: never a trim, a jump or a thread more. A letter without routes in
+// its font, or whose start or end was moved by hand, stays. The dot of an i is sewn from its body and back (rev 2777).
 //
 // The answer depends on the lettering and the design only: the same text gives the same stitches however it was written.
 
@@ -17,11 +17,11 @@ import { gapOf, sidesOf, type Sides } from "../../optimizer/giunte";
 import { MIN_MISSING, unsewn } from "../../optimizer/planMeasure";
 import { baseLetters, keepBase, letteringPass, lettersOf, ownedElsewhere, pointOf, type LetteringNova, type PlacedLetter } from "../lettering";
 import { endsOf } from "../rtl";
-import { columnsOf, stepsOfRoute } from "./divideRecipe";
+import { columnsOf, stepsOfRoute } from "./columns";
 import type { DivideColumn, DividedRoute } from "./divide";
 import { piecesOf } from "./hand";
 import { placed, runJoin, type JoinAsk, type JoinRunner, type JoinShape, type Place } from "./joinRun";
-import { joinsKey, type FontJoins } from "./joins";
+import { tableOf, type FontJoins } from "./joins";
 import { recipesOf } from "./letters";
 import { betterWords, measure, perfect, type Planner } from "./measured";
 import { hiddenWay } from "./recipes";
@@ -47,12 +47,15 @@ function shapeOf(glyph: EmbroideryGlyph): Known {
   let k = known.get(glyph);
   if (!k) {
     const pieces = piecesOf(glyph.objects);
-    const columns = columnsOf(pieces, COLUMNS);
-    const table = columns && glyph.joins ? glyph.joins[joinsKey(columns)] : undefined;
-    const text = JSON.stringify([columns, !!table]);
+    const { joins } = glyph;
+    const columns = joins ? columnsOf(pieces, COLUMNS) : null;
+    const table = columns && tableOf(joins!, columns);
+    const body = columns && bodyOf(pieces, columns, joins!);
+    const shape = columns && (table || body) ? { columns, ...(table ? { table } : {}), ...(body ? { body } : {}) } : null;
+    if (columns && !shape) console.warn(`nova: the font has no routes for «${glyph.name}» as it is drawn now: it is sewn as the font has it`);
+    const text = JSON.stringify(shape && [columns, !!table, body?.ids]);
     if (!names.has(text)) names.set(text, `c${names.size}`);
-    const body = table && bodyOf(pieces, columns!, glyph.joins!);
-    known.set(glyph, (k = { key: names.get(text)!, shape: columns && { columns, ...(table ? { table } : {}), ...(body ? { body } : {}) }, pieces }));
+    known.set(glyph, (k = { key: names.get(text)!, shape, pieces }));
   }
   return k;
 }
@@ -65,7 +68,7 @@ function bodyOf(pieces: DesignObject[], columns: DivideColumn[], joins: FontJoin
   for (const [i, sign] of columns.entries()) {
     if (of.filter((n) => n === of[i]).length > 1) continue;
     const rest = columns.filter((c) => c !== sign);
-    const table = joins[joinsKey(rest)];
+    const table = tableOf(joins, rest);
     if (table) return { ids: rest.map((c) => c.id), table };
   }
   return undefined;

@@ -504,9 +504,6 @@ async function recipesOf(f: FontProject): Promise<FontRecipes | null> {
   }
 }
 
-/** The recipes of a file that can hold columns in stretches (.nsd): the letters divided are sewn without defects too. */
-const inStretches = (r: FontRecipes): FontRecipes => ({ ...r, steps: { ...r.steps, ...r.divided } });
-
 /** What to say of the letters: one piece alone has nothing to choose, and is not counted as one without a way. */
 export async function exportedOf(font: FontProject, { steps, others, cuts }: FontRecipes, plan: FontEngine["plan"]): Promise<Exported> {
   const has = (o: object, ch: string) => Object.hasOwn(o, ch);
@@ -585,10 +582,10 @@ export async function exportNsd(): Promise<void> {
     if (!who) return message("error", t("k.export.saveFirst"));
     const recipes = await recipesOf(font);
     if (!recipes) return message("ok", t("k.export.stopped"));
-    const file = await fontFile(font, who.id, who.rev, { ...recipes.others, ...recipes.steps, ...recipes.divided }, await savedLicence(store, state.dir!, font));
+    const file = await fontFile(font, who.id, who.rev, { ...recipes.others, ...recipes.steps }, await savedLicence(store, state.dir!, font));
     const path = await saveFile(file.name, file.bytes, [{ name: "NSD", extensions: ["nsd"] }]);
     if (path) {
-      set({ exported: await outcome(font, inStretches(recipes)) });
+      set({ exported: await outcome(font, recipes) });
       message("ok", t("k.export.nsd", { path }));
     } else set({ busy: false });
   } catch (e) {

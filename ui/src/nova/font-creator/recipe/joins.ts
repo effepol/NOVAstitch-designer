@@ -1,6 +1,6 @@
 // Module q (rev 2773; the calculation and the form are module u's): the routes of a font's letters worked out beforehand and
 // kept in its file, from every place to come in to every place to go out. A letter is known by its drawing (joinsKey): one
-// that changed has no routes there, and they are worked out while one writes, as without them.
+// that changed has no routes there, and is sewn as its font says: nothing is worked out while one writes (B152).
 
 import type { Vec2 } from "../../../types";
 import type { DivideColumn, DividedRoute } from "./divide";
@@ -21,6 +21,11 @@ export interface JoinTable {
 }
 /** A font's, by joinsKey. */
 export type FontJoins = Readonly<Record<string, JoinTable>>;
+/** As the font's file has them: the version, and the letters' tables as JSON, gzip, base64. */
+export interface PackedJoins {
+  version: number;
+  letters: string;
+}
 
 const leftOf = (columns: readonly DivideColumn[]) => Math.min(...columns.flatMap((c) => [...c.left, ...c.right].map((p) => p[0])));
 
@@ -45,15 +50,33 @@ export function joinsKey(columns: readonly DivideColumn[]): string {
   return (a >>> 0).toString(36) + (b >>> 0).toString(36);
 }
 
+const through = async (bytes: Uint8Array, by: CompressionStream | DecompressionStream) => new Uint8Array(await new Response(new Blob([bytes as BlobPart]).stream().pipeThrough(by)).arrayBuffer());
+
+export async function packJoins(joins: FontJoins): Promise<PackedJoins> {
+  const bytes = await through(new TextEncoder().encode(JSON.stringify(joins)), new CompressionStream("gzip"));
+  let letters = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) letters += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return { version: JOINS_VERSION, letters: btoa(letters) };
+}
+
+/** As a font's file has them; undefined: it has none, of another version, or not readable. */
+export async function fontJoins(v: unknown): Promise<FontJoins | undefined> {
+  const { version, letters } = (v && typeof v === "object" ? v : {}) as Partial<PackedJoins>;
+  if (version !== JOINS_VERSION || typeof letters !== "string") return undefined;
+  try {
+    const joins: unknown = JSON.parse(new TextDecoder().decode(await through(Uint8Array.from(atob(letters), (c) => c.charCodeAt(0)), new DecompressionStream("gzip"))));
+    return joins && typeof joins === "object" && !Array.isArray(joins) ? (joins as FontJoins) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 const numbers = (v: unknown): v is number[] => Array.isArray(v) && v.every((x) => Number.isFinite(x));
 const lists = (v: unknown): v is number[][] => Array.isArray(v) && v.every(numbers);
-
-/** As a font's file has them; undefined: it has none, or of another version. What is wrong in one letter is left out. */
-export function fontJoins(v: unknown): FontJoins | undefined {
-  const { version, letters } = (v && typeof v === "object" ? v : {}) as { version?: unknown; letters?: unknown };
-  if (version !== JOINS_VERSION || !letters || typeof letters !== "object") return undefined;
-  const good = Object.entries(letters).filter(([, t]) => t && typeof t === "object" && lists((t as JoinTable).v) && lists((t as JoinTable).s) && lists((t as JoinTable).r) && numbers((t as JoinTable).q));
-  return good.length ? (Object.fromEntries(good) as FontJoins) : undefined;
+/** The table of these columns; undefined: the font has none for them, or it is not a right one. */
+export function tableOf(joins: FontJoins, columns: readonly DivideColumn[]): JoinTable | undefined {
+  const t = Object.hasOwn(joins, joinsKey(columns)) ? joins[joinsKey(columns)] : undefined;
+  return t && lists(t.v) && lists(t.s) && lists(t.r) && numbers(t.q) ? t : undefined;
 }
 
 /** The point at a place (0–1) along the middle of a column. */
@@ -68,6 +91,50 @@ function alongOf({ left, right }: DivideColumn): (at: number) => Vec2 {
     const t = Math.max(0, Math.min(1, (x - far[i - 1]) / (far[i] - far[i - 1] || 1)));
     return [mid[i - 1][0] + (mid[i][0] - mid[i - 1][0]) * t, mid[i - 1][1] + (mid[i][1] - mid[i - 1][1]) * t];
   };
+}
+
+/** The routes as a font's file keeps them. */
+export function writeJoins(columns: readonly DivideColumn[], routes: ReadonlyMap<string, DividedRoute | null>): JoinTable {
+  const x = leftOf(columns);
+  const along = columns.map(alongOf);
+  const pool = () => {
+    const [list, at] = [[] as number[][], new Map<string, number>()];
+    const put = (l: number[]) => {
+      const k = l.join();
+      if (!at.has(k)) at.set(k, list.push(l) - 1);
+      return at.get(k)!;
+    };
+    return { list, put };
+  };
+  const [v, s, r] = [pool(), pool(), pool()];
+  const line = (l: readonly Vec2[]) => {
+    let [px, py] = [0, 0];
+    return v.put(
+      l.flatMap((p) => {
+        const [a, b] = [Math.round((p[0] - x) * MM), Math.round(p[1] * MM)];
+        const step = [a - px, b - py];
+        [px, py] = [a, b];
+        return step;
+      }),
+    );
+  };
+  const q = [...routes].flatMap(([pair, route]) => {
+    const [i, j] = pair.split(",").map(Number);
+    if (!route) return [i, j, 0];
+    const steps = route.steps.map((t, n) => {
+      const c = columns.findIndex((z) => z.id === t.object);
+      const [from, to] = t.at ?? [0, 1];
+      const pairs = (end: "from" | "to") => route.joints.find((z) => z.step === n && z.end === end)?.pairs ?? 0;
+      // one of the two heads of the stretch, or a point of its own
+      const point = (p: Vec2) => {
+        const k = [from, to].findIndex((z) => Math.hypot(along[c](z)[0] - p[0], along[c](z)[1] - p[1]) < 0.004);
+        return k < 0 ? line([p]) : -1 - k;
+      };
+      return s.put([c, t.at ? Math.round(from * PLACE) : -1, Math.round(to * PLACE), pairs("from") * 4 + pairs("to"), point(t.start), point(t.end), t.via ? line(t.via) : -1, ...(t.hop ? [t.hop.after, Math.round(t.hop.mm * MM)] : [])]);
+    });
+    return [i, j, r.put([...steps, route.cuts, route.on, Math.round(route.run * MM)]) + 1];
+  });
+  return { v: v.list, s: s.list, r: r.list, q };
 }
 
 /** The routes by "from,to" (the places of placesOf); null: that pair has none. Undefined: the table is not a right one. */

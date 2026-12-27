@@ -300,7 +300,9 @@ function todayOf(g: Data, objects: DesignObject[]): DesignObject[] | undefined {
 
 /** The font as the lettering uses it. */
 export function letteringFont({ doc, font }: FontFile, key: string): EmbroideryFont {
-  const joins = fontJoins(isObj(doc.nova) && isObj(doc.nova.ext) ? doc.nova.ext[JOINS_KEY] : undefined);
+  /** Read with the first letter asked for: a font only listed or looked at does not need them. */
+  let joining: ReturnType<typeof fontJoins> | undefined;
+  const joinsOf = () => (joining ??= fontJoins(isObj(doc.nova) && isObj(doc.nova.ext) ? doc.nova.ext[JOINS_KEY] : undefined));
   const threads = (Array.isArray(font.threads) ? font.threads : []) as Thread[];
   const colors = threads.map((t) => String(t.color ?? "#000000").toLowerCase());
   if (!colors.length) colors.push("#000000");
@@ -323,6 +325,7 @@ export function letteringFont({ doc, font }: FontFile, key: string): EmbroideryF
     const p = ([x, y]: Vec2): Vec2 => [x - b.x, y];
     const route = await routeOf(g);
     const today = route && todayOf(g, objects);
+    const joins = await joinsOf();
     return {
       name,
       objects: back(objects),

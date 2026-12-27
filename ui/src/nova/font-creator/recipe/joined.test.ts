@@ -23,12 +23,15 @@ import { registerFontSource } from "../../core/fontSources";
 import { authorsPass } from "../authorLetters";
 import { satin, wireAppEngine } from "../fontkit";
 import { emptyGlyph, newFont } from "../model";
-import { fontFile, letteringFont, readFontFile } from "../nsdFont";
+import { fontFile, JOINS_KEY, letteringFont, readFontFile } from "../nsdFont";
+import { placesOf } from "../../optimizer/giunte";
 import { applyRecipe } from "./apply";
-import { columnsOf } from "./divideRecipe";
+import { columnsOf } from "./columns";
+import { DIVIDE_LIVE, prepareLetter, type DivideColumn } from "./divide";
 import { fontRecipes } from "./fontRecipes";
 import { recipeInput } from "./input";
 import { joiner, joinRunner, type JoinAnswer, type JoinAsk } from "./joinRun";
+import { joinsKey, packJoins, writeJoins, type JoinTable } from "./joins";
 import { betterWords, measure, type Planner } from "./measured";
 import { lettersBare } from "./joined";
 import type { RouteStep } from "./types";
@@ -42,6 +45,23 @@ const H = () => [satin("a", 1, 0, 1, -15, 2), satin("b", 1, -7, 8, -7, 1.5), sat
 /** An i, its dot from `y` up. */
 const I = (y: number) => [satin("stem", 1, 0, 1, -8, 2), satin("dot", 1, y - 2, 1, y, 2)];
 const L = () => [satin("stem", 1, -15, 1, 0, 2), satin("foot", 1, -1, 7, -1, 2)];
+
+/** The letter's columns, and its routes from the ends and the middle of every column to each other, as a font has them. */
+const tables = new Map<string, JoinTable>();
+function shapeOf(objects: DesignObject[]): { columns: DivideColumn[]; table: JoinTable } {
+  const columns = columnsOf(objects)!;
+  const key = joinsKey(columns);
+  if (!tables.has(key)) {
+    const [points, ask] = [placesOf(columns), prepareLetter(columns, DIVIDE_LIVE)];
+    let n = 0;
+    const some = columns.flatMap((c) => {
+      const [first, last] = [n, (n += placesOf([c]).length) - 1];
+      return [first, (first + last) >> 1, last];
+    });
+    tables.set(key, writeJoins(columns, new Map(some.flatMap((i) => some.map((j) => [`${i},${j}`, ask(points[i], points[j]).route] as const)))));
+  }
+  return { columns, table: tables.get(key)! };
+}
 
 (async () => {
   await wireAppEngine();
@@ -72,7 +92,7 @@ const L = () => [satin("stem", 1, -15, 1, 0, 2), satin("foot", 1, -1, 7, -1, 2)]
     stop = () => port.onerror?.({ message: "stopped" } as ErrorEvent);
     return port;
   };
-  const shapes = new Map([["H", { columns: columnsOf(H())! }], ["L", { columns: columnsOf(L())! }]]);
+  const shapes = new Map(Object.entries({ H: H(), L: L() }).map(([k, o]) => [k, shapeOf(o)]));
   const ask = (key: string, x: number): JoinAsk => ({ key, divide: true, place: [1, 0, 0, 1, x, 0], word: 0, now: { start: [1, 0], end: [8, -15] } });
   const row = [ask("H", 0), ask("H", 10.5), ask("L", 21)];
   const run = joinRunner(open);
@@ -91,9 +111,15 @@ const L = () => [satin("stem", 1, -15, 1, 0, 2), satin("foot", 1, -1, 7, -1, 2)]
   f.info = { ...f.info, name: "Prova", font_license: "OFL" };
   for (const [ch, objects] of Object.entries({ H: H(), L: L(), i: I(-9.5), j: I(-13) })) f.glyphs[ch] = { ...emptyGlyph(), status: "done", objects };
   const got = await fontRecipes(recipeInput(f), eng);
-  const file = (await fontFile(f, ID, 1, { ...got.others, ...got.steps, ...got.divided })).bytes;
+  const file = (await fontFile(f, ID, 1, { ...got.others, ...got.steps })).bytes;
   check(!/"routes"/.test(new TextDecoder().decode(file)), "the font has one route for each letter, no others");
-  const font: EmbroideryFont = letteringFont(readFontFile(file), ID);
+  // its routes, as the Font Creator will keep them (nova.ext)
+  const letters = Object.fromEntries(Object.values(f.glyphs).map(({ objects }) => shapeOf(objects)).map(({ columns, table }) => [joinsKey(columns), table]));
+  const withRoutes = JSON.parse(new TextDecoder().decode(file));
+  withRoutes.nova.ext = { ...withRoutes.nova.ext, [JOINS_KEY]: await packJoins(letters) };
+  const font: EmbroideryFont = letteringFont(readFontFile(new TextEncoder().encode(JSON.stringify(withRoutes))), ID);
+  const without = await letteringFont(readFontFile(file), ID).glyph("H");
+  check(!without!.joins && !!(await font.glyph("H"))!.joins, "the routes are read with the font's letters; a font without has none");
   registerFontSource({ id: "prova", module: "q", bare: true, list: () => [{ key: ID, name: ID }], load: () => Promise.reject(new Error("asked")), open: async () => font });
   const design = { ...emptyDoc(), threads: [{ id: H()[0].thread, name: "", color: "#000000", brand: "", code: "" }] } as StitchDocument;
   const lay = async (content: string, joined: boolean, p: object = {}): Promise<DesignObject[]> => {
