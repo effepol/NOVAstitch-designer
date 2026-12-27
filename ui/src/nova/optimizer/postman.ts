@@ -333,6 +333,8 @@ export interface RouteItem {
    *  "sparse" (rev 2093): a passage sewn sparse over the column `id`, already sewn, from line[0] to line[1]. */
   kind: "satin" | "sight" | "covered" | "trim" | "fill" | "line" | "sparse";
   id?: string;
+  /** A stretch of a column: which one, where two lie on the same line (a stem drawn in two, one end over the other). */
+  col?: string;
   free?: [boolean, boolean];
   hidden?: boolean;
   gap?: boolean;
@@ -468,7 +470,9 @@ export function translate(doc: StitchDocument, R: Route, centres: Centres = cent
   });
   const unplaced: number[] = [];
   // a sewn piece: its column and its two ends' places
-  const find = (line: Vec2[]) => {
+  const find = (line: Vec2[], col?: string) => {
+    const own = col === undefined ? undefined : cols.find((x) => doc.objects[x.k].id === col);
+    if (own && line.every((q) => place(own.c, q).dist < 0.01)) return own;
     let best: { k: number; c: Vec2[]; worst: number } | null = null;
     for (const { k, c } of cols) {
       let worst = 0;
@@ -607,7 +611,7 @@ export function translate(doc: StitchDocument, R: Route, centres: Centres = cent
       return;
     }
     if (it.kind === "satin" && !it.hidden) {
-      const f = find(l);
+      const f = find(l, it.col);
       if (!f) {
         unplaced.push(i);
         return;

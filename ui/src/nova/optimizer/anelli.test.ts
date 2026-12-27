@@ -10,6 +10,7 @@ import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { emptyDoc } from "../../store";
 import { satin } from "../font-creator/fontkit";
 import { optimizerEngine } from "./optimizerEngine";
+import { translate } from "./postman";
 import { planWith, stradaAAnswer } from "./stradaAEngine";
 
 const eng = optimizerEngine();
@@ -67,6 +68,15 @@ for (const [name, over] of [["an.1 over its start by 0.7 mm", 0.7], ["an.2 over 
   const { doc, r, halves } = run(-3);
   check(r.report.verdict?.keep === "after" && bare(r.doc).join() === bare(doc).join() && halves.every((o) => o.span!.fromAt === undefined && o.span!.toAt === undefined),
     `an.3 an open ring: ${JSON.stringify(r.report.verdict)}, bare as drawn (${bare(doc).join(" ")}), ${halves.length} visits`);
+}
+
+// - an.4 a stem drawn in two columns, the end of one 0.4 mm over the other: a stretch sewn there belongs to the column the
+//   route says. Taken for the other's, the end of its own was never sewn and the route was refused
+{
+  const doc = { ...word(-3), objects: [satin("O", 2.74, 0, 2.74, -8.13, 2), satin("U", 2.74, -15, 2.74, -7.73, 2)] } as unknown as StitchDocument;
+  const line: Vec2[] = [[2.74, -8.13], [2.74, -7.73]];
+  const of = (col: string) => translate(doc, { S: line[0], E: line[1], route: [{ kind: "satin", line, col }] }).steps.map((x) => (x.type === "visit" ? x.id : x.type)).join(" ");
+  check(of("U") === "U" && of("O") === "O", `an.4 a stretch where two columns lie: ${of("U")}, ${of("O")}`);
 }
 
 done("r anelli");

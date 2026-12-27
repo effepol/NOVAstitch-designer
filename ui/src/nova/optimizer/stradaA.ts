@@ -2919,6 +2919,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         ...(e.whole ? { whole: e.whole } : {}),
         // rev 2219: whole pieces name their column (m reads the order by it)
         ...(p.whole && e.e.kind === "satin" ? { id: e.col } : {}),
+        ...(e.e.kind === "satin" ? { col: e.col } : {}),
       };
       })()];
     });
