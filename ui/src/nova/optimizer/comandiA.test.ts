@@ -14,7 +14,9 @@
 //   keeps «Ottimizza»;
 // - c.9 one trim more (the answer altered), rev 2251: no «Applica lo stesso» window, the design as it is, not
 //   optimized, the bar says «Ottimizza»;
-// - c.10 Stop in the progress window: nothing applied, not optimized.
+// - c.10 Stop in the progress window: nothing applied, not optimized;
+// - c.11 (board B204) a stop on a piece that is not locked: the confirmation says so, from the menu and from the Assistant;
+//   not when each stop is on a locked piece, nor for «De-ottimizza».
 
 import { check, done } from "../core/testkit";
 import type { StitchDocument } from "../../types";
@@ -31,6 +33,7 @@ import { optimizerEngine } from "./optimizerEngine";
 import { stradaAAnswer } from "./stradaAEngine";
 import { install, lastOptimizeOutcome, optimizingNow } from "./install";
 import { designOptimized, recordA } from "./deoptimize";
+import { looseStop } from "./fermataLibera";
 
 const eng = optimizerEngine();
 let asked = 0;
@@ -184,6 +187,26 @@ void (async () => {
   await new Promise((r) => setTimeout(r, 40));
   check(s().doc === doc && !designOptimized(s().doc) && !deoptimizeFor(s().doc), `c.10 Stop: nothing applied, not optimized (${toasts.map((x) => x.text).join(" | ")})`);
   setProgressOpener(null);
+
+  // c.11
+  answer = "cancelled";
+  const noted = async (stop: object, ask: () => Promise<unknown>) => {
+    s().setDoc({ ...doc, objects: doc.objects.map((o) => (o.id === "B" ? { ...o, ...stop } : o)) });
+    reset();
+    await ask().catch(() => {});
+    return `${confirms.length} ${confirms[0]?.[1].note ?? "none"}`;
+  };
+  const menu = () => replaceAction("optimizeOrder"), assistant = () => runCommandAsync("r.optimize.design", {}, { source: "assistant" });
+  const [says, locked, none] = [{ stopAfter: true }, { stopAfter: true, locked: true }, {}];
+  const line = `1 ${looseStop({ ...doc, objects: doc.objects.map((o) => ({ ...o, stopAfter: true })) })}`;
+  const got = [await noted(says, menu), await noted(says, assistant), await noted(locked, menu), await noted(locked, assistant), await noted(none, menu)];
+  check(line.length > 20 && got.join("|") === [line, line, "1 none", "1 none", "1 none"].join("|"), `c.11 a stop on a free piece is said before «Optimise» (${got.join(" | ")})`);
+  answer = "confirmed";
+  s().setDoc({ ...doc, objects: doc.objects.map((o) => (o.id === "B" ? { ...o, stopAfter: true } : o)) });
+  await replaceAction("optimizeOrder");
+  reset();
+  await deoptimizeFor(s().doc)!.run();
+  check(confirms.length === 1 && confirms[0][0] === "deoptimize" && confirms[0][1].note === undefined, `c.11 not for «De-ottimizza» (${JSON.stringify(confirms)})`);
 
   done("comandiA");
 })();
