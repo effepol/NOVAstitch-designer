@@ -259,6 +259,7 @@ const deep = (s: Strip, q: Vec2, m: number) => inside(s, q[0], q[1]) && edgeDist
 const within = (s: Strip, q: Vec2, r: number) => inside(s, q[0], q[1]) || edgeDist(s, q, r + 1) <= r;
 
 function lineDist(s: Strip, line: Vec2[], cap: number): number {
+  if (apart(s.box, boxOf(line), cap)) return cap;
   if (line.some((q) => inside(s, q[0], q[1]))) return 0;
   for (let i = 1; i < line.length; i++) {
     const box = boxOf([line[i - 1], line[i]]);
@@ -574,10 +575,11 @@ function drawnOrder(cols: Column[]): Lies[] {
 // ---- sets of stretches, up to 53: a number, one bit each, read in two halves
 
 const HALF = 2 ** 27;
-const and = (a: number, b: number) => ((a % HALF) & b % HALF) + ((a / HALF) & (b / HALF)) * HALF;
+const ONE = 2 ** 31; // below it a set is read in one go
+const and = (a: number, b: number) => (a < ONE && b < ONE ? a & b : ((a % HALF) & b % HALF) + ((a / HALF) & (b / HALF)) * HALF);
 const or = (a: number, b: number) => a + b - and(a, b);
 const less = (a: number, b: number) => a - and(a, b);
-const has = (a: number, k: number) => Math.floor(a / 2 ** k) % 2 === 1;
+const has = (a: number, k: number) => (a < ONE ? k < 31 && ((a >> k) & 1) === 1 : Math.floor(a / 2 ** k) % 2 === 1);
 const count = (a: number) => {
   let n = 0;
   for (; a; a = Math.floor(a / 2)) n += a % 2;
@@ -611,6 +613,39 @@ class Queue {
       }
       h[i] = x;
     }
+    return top;
+  }
+}
+
+/** The nearest point first, the one written first of two as near. */
+class Near {
+  private d = new Float64Array(256);
+  private i = new Int32Array(256);
+  size = 0;
+  push(d: number, i: number) {
+    if (this.size === this.d.length) {
+      const [a, b] = [this.d, this.i];
+      (this.d = new Float64Array(2 * a.length)).set(a);
+      (this.i = new Int32Array(2 * b.length)).set(b);
+    }
+    const D = this.d, I = this.i;
+    let k = this.size++;
+    for (let p; k && ((p = (k - 1) >> 1), d < D[p] || (d === D[p] && i < I[p])); k = p) (D[k] = D[p]), (I[k] = I[p]);
+    (D[k] = d), (I[k] = i);
+  }
+  /** How far the first is; `pop` says which. */
+  get far() {
+    return this.d[0];
+  }
+  pop(): number {
+    const D = this.d, I = this.i, top = I[0], n = --this.size, d = D[n], i = I[n];
+    let k = 0;
+    for (let c; (c = 2 * k + 1) < n; k = c) {
+      if (c + 1 < n && (D[c + 1] < D[c] || (D[c + 1] === D[c] && I[c + 1] < I[c]))) c++;
+      if (!(D[c] < d || (D[c] === d && I[c] < i))) break;
+      (D[k] = D[c]), (I[k] = I[c]);
+    }
+    if (n) (D[k] = d), (I[k] = i);
     return top;
   }
 }
@@ -685,6 +720,8 @@ function wider(cols: Column[]): boolean {
 
 /** How many states a graph remembers at most; then it begins again. Only time and memory hang on it, never the answer. */
 const MEMO = 8192;
+/** The same, for how many sets of stretches it remembers which ways are open. */
+const OPEN = 1024;
 
 /** What was worked out already, by name. Only to save time: past `most` the oldest goes, and is worked out again if asked for. */
 class Kept<T> {
@@ -711,12 +748,23 @@ interface Back {
 
 /** A way between two points: what may cover it, and with what left to sew it was covered. */
 interface Way {
+  /** Its number in the letter; -1: a way from a start, on its own. */
+  id: number;
   line: Vec2[];
   l: number;
   near: number;
   bridges: number[];
   seen: Map<number, boolean>;
 }
+
+/** The ways from one point, side by side: read many times, so in plain arrays. */
+interface Links {
+  to: Int32Array;
+  l: Float64Array;
+  id: Int32Array;
+  way: Way[];
+}
+const linksOf = (v: [number, Way][]): Links => ({ to: Int32Array.from(v, (x) => x[0]), l: Float64Array.from(v, (x) => x[1].l), id: Int32Array.from(v, (x) => x[1].id), way: v.map((x) => x[1]) });
 
 /** A search from one start, that stops at each finished route and can go on: the end matters only to who asks. */
 interface Walk {
@@ -742,7 +790,7 @@ class Letter {
   private readonly of: number[][] = [];
   /** The points, their neighbours in a written order, and what may cover the way between. */
   private readonly pt: Vec2[] = [];
-  private readonly links: [number, Way][][] = [];
+  private links: Links[] = [];
   private readonly inner: number[][] = [];
   private readonly out: number[][] = [];
   private readonly need: number[][] = [];
@@ -760,13 +808,21 @@ class Letter {
   /** The dead ends, and where they leave from. */
   private readonly foot = new Map<number, Vec2>();
   private readonly runMemo = new Map<number | string, Float64Array>();
-  private readonly startWays = new Map<string, [number, Way][]>();
+  private readonly startWays = new Map<string, Links>();
   private readonly walks = new Kept<Walk>(16);
   private readonly half: boolean[][];
   private readonly colSet: number[];
   private readonly colHalf: boolean[];
   private readonly holdMemo = new Map<number, number>();
-  private readonly aliveMemo = new Map<string, boolean>();
+  private readonly aliveMemo = new Map<number | string, boolean>();
+  /** For what is still to be sewn: each way, 0 not asked yet, 1 open, 2 closed. */
+  private readonly openMemo = new Map<number, Uint8Array>();
+  /** From each point to those near it, as `nearby`: how far. */
+  private readonly nearFar = new Map<number, Float64Array>();
+  private readonly leftMemo = new Map<number, number>();
+  private ways = 0;
+  private far = new Float64Array(0);
+  private readonly near = new Near();
   readonly tooMany: boolean;
   private readonly cross: number;
 
@@ -835,12 +891,13 @@ class Letter {
     for (let i = 1; i < this.pt.length; i++)
       for (let j = i + 1; j < this.pt.length; j++)
         if (dist(this.pt[i], this.pt[j]) <= 1.2 && !already.has(i * 1e5 + j)) way.push({ i, j, line: [this.pt[i], this.pt[j]] });
-    this.links = this.pt.map(() => []);
+    const links: [number, Way][][] = this.pt.map(() => []);
     for (const { i, j, line } of way) {
-      const w = this.way(line);
-      this.links[i].push([j, w]);
-      this.links[j].push([i, w]);
+      const w = this.way(line, this.ways++);
+      links[i].push([j, w]);
+      links[j].push([i, w]);
     }
+    this.links = links.map(linksOf);
     // at a joint the piece sewn later goes over the one before by a pair: from there the needle passes under its neighbour
     for (const ks of this.of)
       for (let i = 1; i < ks.length; i++) {
@@ -868,10 +925,11 @@ class Letter {
     });
   }
 
-  private way(line: Vec2[]): Way {
+  private way(line: Vec2[], id = -1): Way {
     let l = 0;
     for (let k = 1; k < line.length; k++) l += dist(line[k - 1], line[k]);
     return {
+      id,
       line,
       l,
       near: this.st.reduce((m, x, k) => m + (lineDist(x.s, line, MARGIN + 1e-6) <= MARGIN ? 2 ** k : 0), 0),
@@ -921,26 +979,42 @@ class Letter {
 
   private nearby(r: number): number[] {
     let v = this.nearMemo.get(r);
-    if (!v) this.nearMemo.set(r, (v = this.inners.filter((j) => dist(this.pt[r], this.pt[j]) <= this.cross)));
+    if (!v) {
+      this.nearMemo.set(r, (v = this.inners.filter((j) => dist(this.pt[r], this.pt[j]) <= this.cross)));
+      this.nearFar.set(r, Float64Array.from(v, (j) => dist(this.pt[r], this.pt[j])));
+    }
     return v;
   }
 
-  /** The runs from a point under what is still to be sewn: how far to each other point, and which way. */
-  private runs(start: Vec2, done: number, s: number, free: number) {
-    const { pt } = this, D = new Float64Array(pt.length).fill(Infinity), from = new Map<number, [number, Vec2[]]>(), h = new Queue();
+  /** The runs from a point under what is still to be sewn: how far to each other point, and, if `trace`, which way.
+   *  It stops when every stretch still to be sewn is reached: farther points are not final. */
+  private runs(start: Vec2, done: number, s: number, free: number, trace: boolean) {
+    const { pt, near: h } = this, from = new Map<number, [number, Vec2[]]>();
+    if (this.far.length !== pt.length) this.far = new Float64Array(pt.length);
+    const D = this.far.fill(Infinity), goal = new Uint8Array(pt.length);
+    let goals = 0;
+    this.inner.forEach((e, k) => {
+      if (has(free, k)) for (const i of e) if (!goal[i]) (goal[i] = 1), goals++;
+    });
+    let open = this.openMemo.get(free);
+    if (!open) {
+      if (this.openMemo.size >= OPEN) this.openMemo.clear();
+      this.openMemo.set(free, (open = new Uint8Array(this.ways)));
+    }
     D[s] = 0;
-    const go = (j: number, l: number, by: Vec2[]) => {
+    const go = (j: number, l: number, by: () => Vec2[]) => {
       D[j] = l;
-      from.set(j, [s, by]);
-      h.push([l, j]);
+      if (trace) from.set(j, [s, by()]);
+      h.push(l, j);
     };
-    h.push([0, s]);
+    h.size = 0;
+    h.push(0, s);
     let first = this.links[s];
     const n = this.beside.get(s);
-    if (n && !has(done, n[0])) go(n[1], dist(pt[s], pt[n[1]]), [pt[s], pt[n[1]]]);
+    if (n && !has(done, n[0])) go(n[1], dist(pt[s], pt[n[1]]), () => [pt[s], pt[n[1]]]);
     if (!s) {
       const id = start.join(" ");
-      first = this.startWays.get(id) ?? pt.flatMap((q, j) => (j && dist(start, q) <= 1.2 ? [[j, this.way([start, q])] as [number, Way]] : []));
+      first = this.startWays.get(id) ?? linksOf(pt.flatMap((q, j) => (j && dist(start, q) <= 1.2 ? [[j, this.way([start, q])] as [number, Way]] : [])));
       this.startWays.set(id, first);
       // the letter starts on the edge of an end: it may begin with a run under that column, which then covers it
       this.inner.forEach((_, k) => {
@@ -951,30 +1025,40 @@ class Letter {
             if (l > 2 || l < 1e-9) continue;
             const w = l * (1 - total(deepOn(this.st[k].s, a, pt[j], 0.1))), x = l + BARE * w; // too near the edge
             // no hiding on a point: then the letter begins inside, no farther than 2 mm
-            if (x < D[j]) go(j, x, w <= 0.12 ? [a, pt[j]] : [pt[j]]);
+            if (x < D[j]) go(j, x, () => (w <= 0.12 ? [a, pt[j]] : [pt[j]]));
           }
         }
       });
     } else {
       // columns side by side: from the line of the end just sewn into the neighbour still to be sewn, where it shows least
       const line = this.capLine.get(s) ?? [];
-      for (const r of [s, ...line])
-        for (const j of this.nearby(r)) {
-          const l = dist(pt[r], pt[j]), w = l > 1e-9 ? this.gap(r, j, done) : 9, x = l + dist(pt[s], pt[r]) + BARE * w;
-          if (w <= 0.35 && x < D[j]) go(j, x, r !== s ? [pt[s], pt[r], pt[j]] : [pt[s], pt[j]]);
+      for (const r of [s, ...line]) {
+        const to = this.nearby(r), far = this.nearFar.get(r)!, off = dist(pt[s], pt[r]);
+        for (let i = 0; i < to.length; i++) {
+          const j = to[i], l = far[i];
+          if (l + off >= D[j]) continue; // bare or not, no nearer
+          const w = l > 1e-9 ? this.gap(r, j, done) : 9, x = l + off + BARE * w;
+          if (w <= 0.35 && x < D[j]) go(j, x, () => (r !== s ? [pt[s], pt[r], pt[j]] : [pt[s], pt[j]]));
         }
-      for (const j of line) go(j, dist(pt[s], pt[j]), [pt[s], pt[j]]);
+      }
+      for (const j of line) go(j, dist(pt[s], pt[j]), () => [pt[s], pt[j]]);
     }
     while (h.size) {
-      const [d, i] = h.pop();
+      const d = h.far, i = h.pop();
       if (d > D[i]) continue;
-      const p = i ? pt[i] : start;
-      for (const [j, w] of i === s ? first : this.links[i]) {
-        const { l, line } = w;
-        if (d + l >= D[j] || !this.wayOpen(w, free)) continue;
+      if (goal[i] && !--goals) break;
+      const { to, l: len, id: ids, way } = i === s ? first : this.links[i];
+      for (let k = 0; k < to.length; k++) {
+        const j = to[k], l = len[k], id = ids[k];
+        if (d + l >= D[j]) continue;
+        const o = id < 0 ? 0 : open[id] || (open[id] = this.wayOpen(way[k], free) ? 1 : 2);
+        if (o === 2 || (!o && !this.wayOpen(way[k], free))) continue;
         D[j] = d + l;
-        from.set(j, [i, p === line[0] || dist(p, line[0]) < 1e-9 ? line : [...line].reverse()]);
-        h.push([d + l, j]);
+        if (trace) {
+          const p = i ? pt[i] : start, { line } = way[k];
+          from.set(j, [i, p === line[0] || dist(p, line[0]) < 1e-9 ? line : [...line].reverse()]);
+        }
+        h.push(d + l, j);
       }
     }
     return { D, from };
@@ -992,7 +1076,7 @@ class Letter {
 
   /** What is left to sew has to be one group, next to the needle: else no route goes on from here. */
   private alive(done: number, at: number, all: number): boolean {
-    const id = `${done} ${at}`, free = less(all, done);
+    const id = this.name(done, at), free = less(all, done);
     let ok = this.aliveMemo.get(id);
     if (ok !== undefined) return ok;
     let hold = this.holdMemo.get(at);
@@ -1025,7 +1109,7 @@ class Letter {
   private reach(start: Vec2, done: number, at: number, free: number): Float64Array {
     const id = this.name(done, at), old = at ? this.runMemo.get(id) : undefined;
     if (old) return old;
-    const { D } = this.runs(start, done, at, free), v = new Float64Array(2 * this.st.length);
+    const { D } = this.runs(start, done, at, free, false), v = new Float64Array(2 * this.st.length);
     this.inner.forEach((e, k) => ((v[2 * k] = D[e[0]]), (v[2 * k + 1] = D[e[1]])));
     if (this.runMemo.size >= MEMO) this.runMemo.clear();
     if (at) this.runMemo.set(id, v); // from the start it depends on where that is
@@ -1036,8 +1120,9 @@ class Letter {
     return this.wide ? `${m} ${at}` : m * 1024 + at;
   }
 
+  private wideMemo: boolean | undefined;
   private get wide() {
-    return 2 ** this.st.length * 1024 > Number.MAX_SAFE_INTEGER || this.pt.length > 1024;
+    return (this.wideMemo ??= 2 ** this.st.length * 1024 > Number.MAX_SAFE_INTEGER || this.pt.length > 1024);
   }
 
   /** Whether the needle, at `at`, is in the same place as `q`. */
@@ -1048,6 +1133,12 @@ class Letter {
 
   // every column not finished needs one piece more, at least
   private left(m: number): number {
+    let v = this.leftMemo.get(m);
+    if (v === undefined) this.leftMemo.set(m, (v = this.leftOf(m)));
+    if (this.leftMemo.size > MEMO) this.leftMemo.clear();
+    return v;
+  }
+  private leftOf(m: number): number {
     return this.colSet.reduce((s, b, i) => s + (less(b, m) ? (and(b, m) && this.colHalf[i] ? 0.5 : 1) : 0), 0);
   }
 
@@ -1124,7 +1215,7 @@ class Letter {
     const all = 2 ** this.st.length - 1;
     const pieces = d.steps.map((s): Piece => {
       const a = this.st[s.piece[0]], b = this.st[s.piece[s.piece.length - 1]], line = this.capLine.get(s.at);
-      let run = s.to ? this.path(this.runs(start, s.done, s.at, less(all, s.done)).from, s.at, s.to) : [];
+      let run = s.to ? this.path(this.runs(start, s.done, s.at, less(all, s.done), true).from, s.at, s.to) : [];
       // the column before ends right there, on its own last row: no stitch over what is sewn
       if (run.length > 2 && line?.some((i) => dist(run[1], this.pt[i]) < 1e-6)) run = run.slice(1);
       return { c: a.ci, a: a.a, b: b.b, back: s.back, run: run.length > 1 ? run : [] };
