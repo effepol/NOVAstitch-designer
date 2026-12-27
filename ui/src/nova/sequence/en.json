@@ -50,14 +50,14 @@
   "b.letters.split": "Split into characters",
   "b.letters.row": "«{char}» · {text}",
   "b.opt.free": "Free: it moves, it can be changed, Optimise works on it.\nClick: Locked · right click: choose",
-  "b.opt.locked": "Locked: it does not move and cannot be changed, Optimise leaves it as it is.\nClick: Do not optimise · right click: choose",
-  "b.opt.noOptimize": "Do not optimise: it moves and can be changed, Optimise leaves it as it is.\nClick: Free · right click: choose",
+  "b.opt.locked": "Locked: it does not move and cannot be changed, Optimise leaves it as it is.\nClick: Don't optimise · right click: choose",
+  "b.opt.noOptimize": "Don't optimise: it moves and can be changed, Optimise leaves it as it is.\nClick: Free · right click: choose",
   "b.opt.mixed": "Some free, some not.\nClick: all Locked · right click: choose",
   "b.opt.free.name": "Free",
   "b.opt.locked.name": "Locked",
-  "b.opt.noOptimize.name": "Do not optimise",
+  "b.opt.noOptimize.name": "Don't optimise",
   "b.opt.free.label": "Free: {name}",
   "b.opt.locked.label": "Locked: {name}",
-  "b.opt.noOptimize.label": "Do not optimise: {name}",
+  "b.opt.noOptimize.label": "Don't optimise: {name}",
   "b.opt.fixed": "Optimise does not work this stitch type: it stays as it is.\nClick: Locked · right click: choose"
 }
