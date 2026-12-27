@@ -16,6 +16,7 @@ import { folderName } from "./folder";
 import { doneChars, inkBounds, marginsOf, moved, placedGlyph, PX } from "./glyphs";
 import { guideValue } from "./guides";
 import { glyphOf, type FontProject } from "./model";
+import { filledFont } from "./noOptimize";
 import { protectGlyph } from "./protect";
 import { letterFingerprint } from "./recipe/fingerprint";
 import { handEnds, piecesOf } from "./recipe/hand";
@@ -142,6 +143,7 @@ export async function fontFile(f: FontProject, id: string, rev: number, steps: R
       ...(info.letter_case === "upper" || info.letter_case === "lower" ? { letterCase: info.letter_case } : {}),
       ...(has.has(info.default_glyph) ? { defaultGlyph: info.default_glyph } : {}),
       reversible: info.reversible !== false,
+      ...(filledFont(drawn.map((ch) => glyphOf(f, ch).objects)) ? { noOptimize: true } : {}),
       guides: { xHeight: guideValue(g, "xHeight"), ascender: guideValue(g, "ascender"), descender: guideValue(g, "descender") },
       threads: f.threads,
       ...(kerning.length ? { kerning } : {}),
@@ -356,6 +358,7 @@ export function letteringFont({ font }: FontFile, key: string): EmbroideryFont {
     // the letters say their own order
     autoSatin: false,
     ...(font.link === "trim" || font.link === "jump" || font.link === "join" ? { link: font.link } : {}),
+    ...(font.noOptimize === true ? { noOptimize: true as const } : {}),
     high: highLetters(isObj(font.ext) ? font.ext[HIGH_KEY] : undefined),
     namesOf: (v) => names.get(listOf(v))!,
     glyph: (name, variant) => {
