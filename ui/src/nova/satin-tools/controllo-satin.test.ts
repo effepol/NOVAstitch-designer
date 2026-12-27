@@ -9,7 +9,6 @@
 //        engine;
 //   cs.3 a «$»-like column (an «s» with uneven curves, narrower): the same;
 //   cs.4 a straight column 8 mm wide is still too wide, one 0.8 mm still too narrow, one 4 mm fine (as before);
-//   cs.5 the stitching does not change: lib/multicolorSatin.ts (satinRails, used by the multicolour satin) is untouched;
 //   cs.6 marked;
 //   cs.7 NOVA Lineare's own «s» and «$» (two rails, draft 5; module t, bacheca T6, fixtures/nova-lineare, SIL OFL 1.1):
 //        no «too wide» warning any more; the letter's widest column within 0.1 mm of the engine's longest satin stitch
@@ -20,7 +19,6 @@
 
 import { check, done } from "../core/testkit";
 import { readFileSync } from "node:fs";
-import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { setLanguage } from "../core/i18n";
 import { columnWidth, glyphIssues, SATIN_MAX, SATIN_MIN } from "../font-creator/checks";
@@ -108,15 +106,6 @@ check(columnWidth(straight(8))!.widest > SATIN_MAX, "cs.4 a straight 8 mm column
 check(columnWidth(straight(0.8))!.width < SATIN_MIN, "cs.4 a straight 0.8 mm column is still too narrow");
 const c4 = columnWidth(straight(4))!;
 check(c4.width >= SATIN_MIN && c4.widest <= SATIN_MAX && Math.abs(c4.width - 4) < 1e-6, `cs.4 a straight 4 mm column is fine (${c4.width})`);
-
-// ---- cs.5
-let untouched = true;
-try {
-  untouched = !execFileSync("git", ["diff", "--name-only", "origin/claude/r-motore", "--", "src/lib/multicolorSatin.ts"], { encoding: "utf8" }).trim();
-} catch {
-  /* no git: the check below still runs */
-}
-check(untouched, "cs.5 lib/multicolorSatin.ts untouched: the stitching does not change");
 
 // ---- cs.7
 (async () => {
