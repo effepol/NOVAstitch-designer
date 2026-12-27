@@ -6,12 +6,13 @@
 //   gi.5 the memory asks once for the same letter
 //   gi.8 the heads of the columns first; a place along one only where a trim would be left
 //   gi.9 four routes asked for and none found: the letter stays as it is
+//   gi.10 a word from its last letter where that leaves fewer trims; else from the first
 //   gi.6 today's route without defects stays when no other is better
 
 import { check, done } from "../core/testkit";
 import type { Vec2 } from "../../types";
 import type { DivideColumn, DividedRoute } from "../font-creator/recipe/divide";
-import { joinMemory, joinRoutes, meetingOf, placesOf, type JoinLetter } from "./giunte";
+import { joinMemory, joinRoutes, joinText, meetingOf, placesOf, type JoinLetter } from "./giunte";
 
 const dist = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const same = (what: string, got: unknown, want: unknown) => {
@@ -100,5 +101,26 @@ letter.ask = () => (asks.push(1), { route: null }) as unknown as ReturnType<type
 const stays = joinRoutes([h(), e()], { sewn: 3, memory: none });
 check(stays[0] === null && asks.length === 4, `gi.9 it stays as it is after ${asks.length} routes`);
 check(!!stays[1], "gi.9 the one beside has its own");
+
+// gi.10: a letter that has a route only from its right to its left (as an «n» whose arch is drawn before the stem)
+const left = joinMemory();
+const pairH = () => [h(), h({ place: at(18) })];
+joinRoutes(pairH(), { sewn: 3, memory: left });
+const known = left.letters.get("H")!;
+const real = known.ask;
+known.routes.clear();
+known.ask = (s, e) => (e[0] < s[0] ? real(s, e) : { ...real(s, e), route: null });
+same("gi.10 no route from the first letter", joinRoutes(pairH(), { sewn: 3, memory: left }), [null, null]);
+const turned = joinText(pairH(), { sewn: 3, memory: left });
+same("gi.10 sewn from the last letter", turned.order, [1, 0]);
+check(turned.routes.some(Boolean), "gi.10 with its routes");
+const plain = joinText([h(), e(), h({ word: 1, place: at(60) })], { sewn: 5 });
+same("gi.10 no trim: from the first", plain.order, [0, 1, 2]);
+same("gi.10 and the same routes as before", plain.routes, joinRoutes([h(), e(), h({ word: 1, place: at(60) })], { sewn: 5 }));
+
+same("gi.10 the memory of a word written before changes nothing", joinText([h(), e()], { sewn: 3, memory: none }).routes[0], null);
+letter.ask = known.ask = real;
+for (const m of [none, left]) m.letters.get("H")!.routes.clear();
+same("gi.10 the refusals are not remembered", joinText(pairH(), { sewn: 3, memory: left }), joinText(pairH(), { sewn: 3 }));
 
 done("giunte");

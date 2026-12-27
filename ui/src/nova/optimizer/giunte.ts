@@ -170,7 +170,63 @@ export function joinRoutes(row: readonly JoinLetter[], { sewn, memory = joinMemo
   return out;
 }
 
-function joinWord(word: readonly JoinLetter[], sewn: number, memory: JoinMemory): (DividedRoute | null)[] {
+export interface JoinedText {
+  /** The letters' places in `row`, in the order they are sewn. */
+  order: number[];
+  /** For each letter of `row`, as `joinRoutes` gives it for that order. */
+  routes: (DividedRoute | null)[];
+}
+
+/**
+ * The same, each word sewn from its first letter or from its last, whichever leaves fewer trims; then less thread in
+ * sight; on a tie from the first. The second way is worked out only where the first leaves a trim.
+ */
+export function joinText(row: readonly JoinLetter[], { sewn, memory = joinMemory() }: JoinOptions): JoinedText {
+  const out: JoinedText = { order: [], routes: row.map(() => null) };
+  for (let first = 0, end = 0; first < row.length; first = end) {
+    while (end < row.length && row[end].word === row[first].word) end++;
+    const from = row.slice(first, end).map((_, i) => first + i);
+    const way = (order: number[], back = false) => {
+      const word = order.map((i) => row[i]);
+      const routes = joinWord(word, sewn, memory, back);
+      return { order, routes, ...leftIn(word, routes, sewn) };
+    };
+    let best = way(from);
+    if (best.trims) {
+      const back = way([...from].reverse(), true);
+      if (back.trims < best.trims || (back.trims === best.trims && back.sight < best.sight - 0.05)) best = back;
+    }
+    out.order.push(...best.order);
+    best.order.forEach((i, k) => (out.routes[i] = best.routes[k]));
+  }
+  return out;
+}
+
+/** The trims a word leaves: at its joints, and one for each letter that stays as it is with a route not without defects. */
+function leftIn(word: readonly JoinLetter[], routes: readonly (DividedRoute | null)[], sewn: number): { trims: number; sight: number } {
+  let trims = 0;
+  let sight = 0;
+  const out = (i: number) => {
+    const r = routes[i];
+    return r ? outsIn(word[i], sidesOf(word[i].columns!, [r.steps[r.steps.length - 1].end])[0]) : [word[i].place(word[i].now.end)];
+  };
+  const into = (i: number): Sides["ins"] => {
+    const r = routes[i];
+    const p = word[i].place(word[i].now.start);
+    return r ? insIn(word[i], sidesOf(word[i].columns!, [r.steps[0].via?.[0] ?? r.steps[0].start])[0]) : [{ p, side: p }];
+  };
+  word.forEach((l, i) => {
+    if (!routes[i] && l.columns && l.now.run === undefined) trims++;
+    if (!i) return;
+    const d = gapOf(out(i - 1), into(i)).sight;
+    if (d > sewn) trims++;
+    else sight += Math.max(0, d);
+  });
+  return { trims, sight };
+}
+
+/** `back`: the word is sewn from its last letter: its two outer ends can be on either side of today's. */
+function joinWord(word: readonly JoinLetter[], sewn: number, memory: JoinMemory, back = false): (DividedRoute | null)[] {
   const known = word.map((l) => {
     if (!l.columns?.length) return null;
     let m = memory.letters.get(l.key);
@@ -194,7 +250,7 @@ function joinWord(word: readonly JoinLetter[], sewn: number, memory: JoinMemory)
     const hand = word[i].hand?.[which];
     if (hand) return [nearest(points, hand)];
     const j = which === "start" ? i - 1 : i + 1;
-    if (j < 0 || j >= word.length) return [nearest(points, word[i].now[which])];
+    if (j < 0 || j >= word.length) return [...new Set((back ? [which, which === "start" ? "end" : "start"] as const : [which]).map((w) => nearest(points, word[i].now[w])))];
     const handThere = word[j].hand?.[which === "start" ? "end" : "start"];
     const other = handThere ? [word[j].place(handThere)] : which === "start" ? (spots[j]?.outs.flat() ?? asIs[j].to) : (spots[j]?.ins.flat() ?? asIs[j].from).map((x) => x.side);
     const mine = which === "start" ? spots[i]!.ins.map((x) => x.map((y) => y.side)) : spots[i]!.outs;
@@ -211,10 +267,9 @@ function joinWord(word: readonly JoinLetter[], sewn: number, memory: JoinMemory)
   };
   const ways = word.map((_, i) => waysOf(i, SIDE));
   const wide = word.map(() => false);
-  const refused = (i: number) => {
-    const { routes } = known[i]!;
-    return routes.size >= REFUSED && [...routes.values()].every((x) => !x);
-  };
+  // counted here and not in the memory: the answer is the same whatever was written before, and in either direction
+  const answers = word.map(() => ({ none: 0, some: false }));
+  const refused = (i: number) => !answers[i].some && answers[i].none >= REFUSED;
 
   // The least way through the row, asking only for the routes it needs: what is not known yet counts nothing, so when the
   // whole way is known no other can be shorter. Each turn learns one route at least.
@@ -246,6 +301,8 @@ function joinWord(word: readonly JoinLetter[], sewn: number, memory: JoinMemory)
         m.routes.set(name, r && !r.turned.length ? r : null);
       }
       w.route = m.routes.get(name)!;
+      if (w.route) answers[i].some = true;
+      else answers[i].none++;
       if (w.route) w.cost = w.route.run * size[i] * HIDDEN + (w.route.cuts + w.route.on) * JOINT;
       else {
         ways[i] = ways[i].filter((x) => x !== w);
