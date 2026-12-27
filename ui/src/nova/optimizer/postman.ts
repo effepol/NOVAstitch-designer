@@ -428,6 +428,36 @@ export interface Translation {
   cover: Map<number, [number, number][]>;
 }
 
+/**
+ * Where on a column's centre line `c` a sewn piece starts and ends, from 0 to 1. A ring sewn over its own start passes twice
+ * by the same point: of the places an end can be, the two as far apart along `c` as the piece is long.
+ */
+function alongPiece(c: Vec2[], l: Vec2[]): [number, number] {
+  const long = plen(l);
+  // each place: `u` as `place` gives it, `s` the mm along `c`
+  const places = (q: Vec2): { u: number; s: number }[] => {
+    const near = place(c, q), out = [{ u: near.u, s: alongMm(c, near.u) }];
+    let s = 0;
+    for (let i = 1; i < c.length; i++) {
+      const one = d(c[i - 1], c[i]), w = place([c[i - 1], c[i]], q), at = s + w.u * one;
+      if (w.dist < Math.max(near.dist, 0.01) && out.every((x) => Math.abs(x.s - at) > 0.05)) out.push({ u: (i - 1 + w.u) / (c.length - 1), s: at });
+      s += one;
+    }
+    return out;
+  };
+  const A = places(l[0]), B = places(l[l.length - 1]);
+  let best = [A[0], B[0]];
+  const off = ([a, b]: { s: number }[]) => Math.abs(Math.abs(b.s - a.s) - long);
+  for (const a of A) for (const b of B) if (off([a, b]) < off(best) - 0.01) best = [a, b];
+  return [best[0].u, best[1].u];
+}
+
+/** The mm along a centre line from its start to `u` (its points numbered from 0 to 1, as `place` and `centreAt`). */
+function alongMm(c: Vec2[], u: number): number {
+  const x = Math.max(0, Math.min(1, u)) * (c.length - 1), i = Math.min(c.length - 2, Math.floor(x));
+  return plen(c.slice(0, i + 1)) + (x - i) * d(c[i], c[i + 1]);
+}
+
 /** The route as visits and passages, in sewing order. */
 export function translate(doc: StitchDocument, R: Route, centres: Centres = centre): Translation {
   const cols: { k: number; c: Vec2[] }[] = [];
@@ -583,8 +613,7 @@ export function translate(doc: StitchDocument, R: Route, centres: Centres = cent
         return;
       }
       const loop = d(f.c[0], f.c[f.c.length - 1]) < 0.01;
-      let u0 = place(f.c, l[0]).u;
-      let u1 = place(f.c, l[l.length - 1]).u;
+      let [u0, u1] = loop ? [place(f.c, l[0]).u, place(f.c, l[l.length - 1]).u] : alongPiece(f.c, l);
       // on a closed column the seam is u = 0 = 1: a piece across it, or after it, is unrolled
       if (loop) {
         if (open && open.k === f.k) {
@@ -681,10 +710,13 @@ export function rowSnap(centreOf: (id: string) => EngineCentre | null) {
    * the seam's row (rev 1990); a visit going backward gets the end a hair inside its arc, 1e-4 of the ring (the engine's
    * «ends a hair inside a ring's seam say which way»), and the seam's row is the other visit's.
    */
-  return (id: string, q: Vec2, end: boolean, toward?: Vec2, seam: { inner: Vec2; isTo: boolean } | false = false): Vec2 => {
+  const snap = (id: string, q: Vec2, end: boolean, toward?: Vec2, seam: { inner: Vec2; isTo: boolean } | false = false, on?: Along): Vec2 => place(id, q, end, toward, seam, on).p;
+  /** The point, and where along the engine's centre it is (0 to 1; null: no centre, or no `on`: a ring, whose seam the points say). */
+  const place = (id: string, q: Vec2, end: boolean, toward?: Vec2, seam: { inner: Vec2; isTo: boolean } | false = false, on?: Along): { p: Vec2; k: number | null } => {
     if (!cache.has(id)) cache.set(id, centreOf(id));
     const c = cache.get(id);
-    if (!c || c.points.length < 2) return q;
+    if (!c || c.points.length < 2) return { p: q, k: null };
+    const near = on?.u !== undefined && passesTwice(c) ? (backwards(c, on.start) ? 1 - on.u : on.u) : null;
     // a point onto the centre, continuously: its s
     const proj = (q: Vec2) => {
       let best = { d: Infinity, s: 0 };
@@ -701,13 +733,14 @@ export function rowSnap(centreOf: (id: string) => EngineCentre | null) {
             )
           : 0;
         const dd = Math.hypot(q[0] - a[0] - u * dx, q[1] - a[1] - u * dy);
-        if (dd < best.d)
-          best = { d: dd, s: c.s[i - 1] + u * (c.s[i] - c.s[i - 1]) };
+        const s = c.s[i - 1] + u * (c.s[i] - c.s[i - 1]);
+        // of two passages by the same point, the one meant
+        if (dd < best.d && (near === null || Math.abs(s / c.total - near) < 0.25)) best = { d: dd, s };
       }
       return best.s;
     };
     let s = proj(q);
-    if (end) s = s < c.total / 2 ? 0 : c.total;
+    if (end) s = near !== null ? (near < 0.5 ? 0 : c.total) : s < c.total / 2 ? 0 : c.total;
     else if (c.ring && seam) {
       // a ring's seam end: on its own side of the seam, no row moved (08/12, the O of HOTEL: read as a middle end, each
       // half lost the row next to the seam). Rev 1990 (Signor Poletti, b's patch: the frame's corner): always 1e-4
@@ -743,10 +776,39 @@ export function rowSnap(centreOf: (id: string) => EngineCentre | null) {
             : 0;
         const a = c.points[i - 1];
         const b = c.points[i];
-        return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+        return { p: [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f], k: on ? s / c.total : null };
       }
-    return q;
+    return { p: q, k: null };
   };
+  /** `fromAt` and `toAt` of a visit, from 0 to 1 along the column as drawn, where its points alone do not say which passage
+   *  of the column they are on: a ring sewn over its own start (a bold «O»). Else nothing. */
+  const written = (id: string, start: Vec2, from: number | null, to: number | null): { fromAt?: number; toAt?: number } => {
+    const c = cache.get(id);
+    if (!c || from === null || to === null || !passesTwice(c)) return {};
+    const as = (k: number) => (backwards(c, start) ? 1 - k : k);
+    return { fromAt: as(from), toAt: as(to) };
+  };
+  return Object.assign(snap, { place, written });
+}
+
+/** Where along a column as drawn a point is meant to be: `u`, the part of its length from 0 to 1 (absent: the nearest),
+ *  and the point it starts at. */
+export interface Along { u?: number; start: Vec2 }
+
+const backwards = (c: EngineCentre, start: Vec2) => d(start, c.points[0]) > d(start, c.points[c.points.length - 1]);
+
+/** Whether an end of the column lies on another part of it (within TWICE mm, the engine's own measure of the same place). */
+const TWICE = 0.5;
+const passes = new WeakMap<EngineCentre, boolean>();
+function passesTwice(c: EngineCentre): boolean {
+  let is = passes.get(c);
+  if (is === undefined) {
+    const n = c.points.length - 1;
+    const far = 4 * TWICE;
+    const on = (e: Vec2, at: number) => c.points.some((p, i) => i > 0 && Math.min(Math.abs(c.s[i] - at), Math.abs(c.s[i - 1] - at)) > far && segDist(e, c.points[i - 1], p) < TWICE);
+    passes.set(c, (is = on(c.points[0], 0) || on(c.points[n], c.total)));
+  }
+  return is;
 }
 
 /** The visits as module 0 sews them (agreement with 0): the column's copy with `span` { from, to, underlay } and `visitOf`. */
@@ -796,13 +858,15 @@ export function asStretches(
         // ending on the seam the long way round was read by the engine as the short way, the same as the first)
         const other = isTo ? v.from : v.to;
         const seam = loop && (w < 1e-3 || w > 1 - 1e-3) ? { inner: centreAt(c, u + Math.sign(other - u) * Math.min(0.01, Math.abs(other - u) / 2)), isTo } : false;
-        return snap ? snap(o.id, q, !loop && (u < 1e-3 || u > 1 - 1e-3), toward, seam) : q;
+        return snap ? snap.place(o.id, q, !loop && (u < 1e-3 || u > 1 - 1e-3), toward, seam, loop ? undefined : { u: alongMm(c, u) / plen(c), start: c[0] }) : { p: q, k: null };
       };
+      const from = at(v.from, false), to = at(v.to, true);
       return {
         ...o,
         span: {
-          from: at(v.from, false),
-          to: at(v.to, true),
+          from: from.p,
+          to: to.p,
+          ...snap?.written(o.id, c[0], from.k, to.k),
           // set below (rev 2070): the column's underlay once, on its first visit
           underlay: "none" as "own" | "none" | "column",
         },
