@@ -11,11 +11,6 @@ node_modules/
 /ui/.vite/
 /node_modules
 
-# AI models and runtimes are downloaded at build time (npm run models)
-/ui/public/models
-/ui/public/ort
-/ui/public/ocr
-/ui/.model-cache
 __pycache__/
 
 # hand-digitized references for the digitizer suite (third-party files, fetched locally)

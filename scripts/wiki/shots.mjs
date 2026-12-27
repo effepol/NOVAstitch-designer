@@ -555,21 +555,6 @@ const SHOTS = {
     },
     clip: canvasClip,
   },
-  // 10 Digitalizza un'immagine: la finestra con l'icona del programma
-  "readme-10-digitalizza": {
-    dir: "readme",
-    async do(p) {
-      await p.evaluate(async () => {
-        const bytes = new Uint8Array(await (await fetch("/icon.png")).arrayBuffer());
-        const { pending } = await import("/src/lib/actions.ts");
-        pending.image = { name: "logo.png", bytes };
-        const { useStore } = await import("/src/store.ts");
-        useStore.getState().setDialog("digitize");
-      });
-      await wait(p, 6000);
-    },
-    clip: (p) => clipOf(p, [".dialog"]),
-  },
   // 11 Partenze e arrivi: il disegno d'esempio con un oggetto selezionato, S/E sulla tela e la Sequenza
   "readme-11-sequenza": {
     dir: "readme",
@@ -783,21 +768,6 @@ const SHOTS = {
       await wait(p, 300);
     },
     clip: (p) => clipOf(p, [".canvas-wrap"], 0),
-  },
-  // 3.8 La finestra Digitalizza automaticamente un'immagine con l'icona del programma
-  "03-08-digitalizza": {
-    async do(p) {
-      await p.evaluate(async () => {
-        const bytes = new Uint8Array(await (await fetch("/icon.png")).arrayBuffer());
-        const { pending } = await import("/src/lib/actions.ts");
-        pending.image = { name: "logo.png", bytes };
-        const { useStore } = await import("/src/store.ts");
-        useStore.getState().setDialog("digitize");
-      });
-      // l'anteprima si calcola dopo un attimo
-      await wait(p, 6000);
-    },
-    clip: (p) => clipOf(p, [".dialog"]),
   },
   // 4.1 Il pannello Proprietà di un riempimento del disegno d'esempio
   "04-01-proprieta": {

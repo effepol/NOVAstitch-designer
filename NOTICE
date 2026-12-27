@@ -58,15 +58,6 @@ the optimizer, from networkx/algorithms/matching.py
   Copyright (c) 2004-2026, NetworkX Developers. BSD-3-Clause.
   https://github.com/networkx/networkx
 
-Modelli inclusi nel digitalizzatore / Models bundled with the digitizer
-  MobileSAM: Chaoning Zhang et al. (MobileSAM); Meta AI (Segment
-    Anything); ONNX export by Acly. MIT AND Apache-2.0.
-  DexiNed: Xavier Soria Poma; OpenCV model zoo. MIT.
-  Informative Drawings: Caroline Chan, Frédo Durand, Phillip Isola; ONNX
-    export by Joseph Rocca. MIT.
-  Tesseract OCR e dati inglesi / and English data: Tesseract
-    contributors; tesseract.js contributors. Apache-2.0.
-
 Ricerca su cui si basa il digitalizzatore (solo algoritmi, nessun codice)
 / Research the digitizer builds on (algorithms only, no code)
   Hoshyari et al. (SIGGRAPH 2018); Kopf & Lischinski (SIGGRAPH 2011);
@@ -102,7 +93,7 @@ downloads (Preferences → Downloads)
   LLC): nessuna licenza dichiarata / no licence stated.
 
 Dipendenze / Dependencies
-  47 pacchetti npm e 546 crate Rust, ciascuno con autore, licenza e testo
-  della licenza / 47 npm packages and 546 Rust crates, each with its
+  17 pacchetti npm e 546 crate Rust, ciascuno con autore, licenza e testo
+  della licenza / 17 npm packages and 546 Rust crates, each with its
   author, licence and licence text: ui/public/licenses/third-party.json
   (nell'app / in the app: Help → Licences).

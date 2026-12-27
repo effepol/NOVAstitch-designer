@@ -158,53 +158,7 @@ async function fetchText(url) {
 }
 const gpl = addText(read(path.join(root, "LICENSE")));
 const pystitchLicense = await fetchText("https://raw.githubusercontent.com/inkstitch/pystitch/main/LICENSE");
-const mit = (who) => `MIT License
-
-Copyright (c) ${who}
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.`;
-const apache = await fetchText("https://www.apache.org/licenses/LICENSE-2.0.txt");
-const models = [
-  {
-    name: "MobileSAM (ONNX)",
-    version: "Acly/MobileSAM",
-    license: "MIT AND Apache-2.0",
-    author: "Chaoning Zhang et al. (MobileSAM); Meta AI (Segment Anything); ONNX export by Acly",
-    url: "https://github.com/ChaoningZhang/MobileSAM",
-    note: "Bundled segmentation model: click objects in the digitizer to keep, remove or separate them. Runs on the device (ONNX Runtime Web).",
-    files: [{ file: "LICENSE (MobileSAM ONNX, MIT)", text: addText(mit("2023 Chaoning Zhang")) }, ...(apache ? [{ file: "LICENSE (Segment Anything, Apache-2.0)", text: addText(apache) }] : [])],
-  },
-  {
-    name: "DexiNed (ONNX)",
-    version: "2024sep",
-    license: "MIT",
-    author: "Xavier Soria Poma; OpenCV model zoo",
-    url: "https://github.com/xavysp/DexiNed",
-    note: "Bundled edge detection model for line art in the digitizer.",
-    files: [{ file: "LICENSE", text: addText(mit("2019 Xavier Soria Poma")) }],
-  },
-  {
-    name: "Informative Drawings (ONNX)",
-    version: "rocca/informative-drawings-line-art-onnx",
-    license: "MIT",
-    author: "Caroline Chan, Frédo Durand, Phillip Isola (Learning to generate line drawings that convey geometry and semantics, CVPR 2022); ONNX export by Joseph Rocca",
-    url: "https://github.com/carolineec/informative-drawings",
-    note: "Bundled line-drawing model: turns photos and illustrations into line art for the digitizer. Runs on the device (ONNX Runtime Web).",
-    files: [{ file: "LICENSE", text: addText(mit("2022 Caroline Chan")) }],
-  },
-  {
-    name: "Tesseract OCR + English data",
-    version: "tesseract.js 5, tessdata 4.0.0_best_int",
-    license: "Apache-2.0",
-    author: "Tesseract contributors; tesseract.js contributors",
-    url: "https://github.com/tesseract-ocr/tesseract",
-    note: "Bundled text recognition: text in a picture becomes real embroidery lettering.",
-    files: apache ? [{ file: "LICENSE", text: addText(apache) }] : [],
-  },
+const research = [
   {
     name: "Research the digitizer builds on",
     version: "",
@@ -216,7 +170,7 @@ const models = [
   },
 ];
 const ported = [
-  ...models,
+  ...research,
   {
     name: "Ink/Stitch",
     version: "",

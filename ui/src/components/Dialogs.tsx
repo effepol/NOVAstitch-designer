@@ -14,7 +14,6 @@ import { useStore } from "../store";
 import { AboutDialog } from "../nova/core/about";
 export { AboutDialog };
 import { Dialog } from "./ui";
-import { DigitizeDialog } from "./DigitizeDialog";
 import { ThreadListDialog } from "./ThreadListDialog";
 import { RebuildShapesDialog } from "./RebuildShapes";
 import { PrintDialog } from "./PrintDialog";
@@ -196,8 +195,6 @@ export function Dialogs() {
       return <CommandPalette onClose={close} />;
     case "export":
       return <ExportDialog onClose={close} />;
-    case "digitize":
-      return <DigitizeDialog onClose={close} />;
     case "fonts":
       return <FontPickerDialog onClose={close} />;
     case "threads":
