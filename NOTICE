@@ -58,12 +58,10 @@ the optimizer, from networkx/algorithms/matching.py
   Copyright (c) 2004-2026, NetworkX Developers. BSD-3-Clause.
   https://github.com/networkx/networkx
 
-Ricerca su cui si basa il digitalizzatore (solo algoritmi, nessun codice)
-/ Research the digitizer builds on (algorithms only, no code)
-  Hoshyari et al. (SIGGRAPH 2018); Kopf & Lischinski (SIGGRAPH 2011);
-  Kang, Lee & Chui (NPAR 2007, TVCG 2009); Du et al. (SIGGRAPH 2023);
+Ricerca su cui si basa il motore (solo algoritmi, nessun codice)
+/ Research the engine builds on (algorithms only, no code)
   Liu et al. (CGF 2023); Jobard & Lefer (1997); Noris et al. (TOG 2013);
-  Favreau et al. (SIGGRAPH 2016); Steger (TPAMI 1998); VTracer (MIT).
+  Favreau et al. (SIGGRAPH 2016).
 
 Font dell'interfaccia / Interface fonts (ui/public/fonts, SIL Open Font
 License 1.1, testo accanto a ogni font / text next to each font)
@@ -93,7 +91,7 @@ downloads (Preferences → Downloads)
   LLC): nessuna licenza dichiarata / no licence stated.
 
 Dipendenze / Dependencies
-  17 pacchetti npm e 546 crate Rust, ciascuno con autore, licenza e testo
-  della licenza / 17 npm packages and 546 Rust crates, each with its
+  17 pacchetti npm e 535 crate Rust, ciascuno con autore, licenza e testo
+  della licenza / 17 npm packages and 535 Rust crates, each with its
   author, licence and licence text: ui/public/licenses/third-party.json
   (nell'app / in the app: Help → Licences).

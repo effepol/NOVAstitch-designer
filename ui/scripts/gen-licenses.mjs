@@ -160,12 +160,12 @@ const gpl = addText(read(path.join(root, "LICENSE")));
 const pystitchLicense = await fetchText("https://raw.githubusercontent.com/inkstitch/pystitch/main/LICENSE");
 const research = [
   {
-    name: "Research the digitizer builds on",
+    name: "Research the engine builds on",
     version: "",
     license: "algorithms (no code)",
     author: "",
-    url: "https://www.cs.ubc.ca/labs/imager/tr/2018/PerceptionDrivenVectorization/",
-    note: "Hoshyari et al., Perception-Driven Semi-Structured Boundary Vectorization (SIGGRAPH 2018); Kopf & Lischinski, Depixelizing Pixel Art (SIGGRAPH 2011); Kang, Lee & Chui, Coherent Line Drawing / Flow-Based Image Abstraction (NPAR 2007, TVCG 2009); Du et al., Image Vectorization via Linear Gradient Layer Decomposition (SIGGRAPH 2023); Liu et al., Directionality-Aware Design of Embroidery Patterns (CGF 2023); Jobard & Lefer, Evenly-Spaced Streamlines (1997); Noris et al., Topology-Driven Vectorization of Clean Line Drawings (TOG 2013) and Favreau et al., Fidelity vs. Simplicity (SIGGRAPH 2016) for the line strokes; Steger, An Unbiased Detector of Curvilinear Structures (TPAMI 1998) for sub-pixel line centres; VTracer (MIT) for the shared-boundary idea.",
+    url: "",
+    note: "Jobard & Lefer, Evenly-Spaced Streamlines (1997) and Liu et al., Directionality-Aware Design of Embroidery Patterns (CGF 2023) for the flow fill; Noris et al., Topology-Driven Vectorization of Clean Line Drawings (TOG 2013) and Favreau et al., Fidelity vs. Simplicity (SIGGRAPH 2016) for the centre lines of a shape.",
     files: [],
   },
 ];

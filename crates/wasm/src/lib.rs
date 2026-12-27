@@ -483,62 +483,6 @@ pub fn parse_palette(text: &str) -> String {
     serde_json::to_string(&threads::parse_gpl(text)).unwrap_or_default()
 }
 
-type Decoded = std::rc::Rc<(Vec<u8>, u32, u32)>;
-
-thread_local! {
-    // The digitize dialog re-runs with new options many times on the same
-    // image: keep the last decoded image instead of decoding every time.
-    static LAST_IMAGE: std::cell::RefCell<Option<(u64, Decoded)>> = const { std::cell::RefCell::new(None) };
-}
-
-fn decoded(bytes: &[u8]) -> Result<Decoded, JsValue> {
-    use std::hash::{Hash, Hasher};
-    let mut h = std::collections::hash_map::DefaultHasher::new();
-    bytes.hash(&mut h);
-    let key = h.finish();
-    if let Some(hit) = LAST_IMAGE.with(|c| c.borrow().as_ref().filter(|(k, _)| *k == key).map(|(_, d)| d.clone())) {
-        return Ok(hit);
-    }
-    let img: Decoded = std::rc::Rc::new(filum_core::digitize::decode_image(bytes).map_err(err)?);
-    LAST_IMAGE.with(|c| *c.borrow_mut() = Some((key, img.clone())));
-    Ok(img)
-}
-
-/// Auto-digitize a raster image (PNG/JPEG/WebP/...). `opts_json` = DigitizeOptions.
-#[wasm_bindgen]
-pub fn digitize(bytes: &[u8], opts_json: &str) -> Result<String, JsValue> {
-    let opts: filum_core::digitize::DigitizeOptions = serde_json::from_str(opts_json).map_err(err)?;
-    let img = decoded(bytes)?;
-    let r = filum_core::digitize::digitize_rgba(&img.0, img.1, img.2, &opts);
-    serde_json::to_string(&r).map_err(err)
-}
-
-/// Quantised colour preview: `{ width, height, rgba: Uint8ClampedArray, regionWidth, regionHeight, regions: Uint32Array, regionLabel / regionReason: Uint8Array, meta: string(JSON{colors,widthMm,heightMm,sourceWidth,sourceHeight}) }`.
-#[wasm_bindgen(js_name = digitizePreview)]
-pub fn digitize_preview(bytes: &[u8], opts_json: &str) -> Result<JsValue, JsValue> {
-    let opts: filum_core::digitize::DigitizeOptions = serde_json::from_str(opts_json).map_err(err)?;
-    let img = decoded(bytes)?;
-    let p = filum_core::digitize::digitize_preview_rgba(&img.0, img.1, img.2, &opts);
-    let meta = serde_json::json!({
-        "colors": p.colors,
-        "widthMm": p.width_mm,
-        "heightMm": p.height_mm,
-        "sourceWidth": img.1,
-        "sourceHeight": img.2,
-    });
-    let o = Object::new();
-    set(&o, "width", &JsValue::from(p.width));
-    set(&o, "height", &JsValue::from(p.height));
-    set(&o, "rgba", &js_sys::Uint8ClampedArray::from(&p.rgba[..]).into());
-    set(&o, "regionWidth", &JsValue::from(p.region_width));
-    set(&o, "regionHeight", &JsValue::from(p.region_height));
-    set(&o, "regions", &Uint32Array::from(&p.regions[..]).into());
-    set(&o, "regionLabel", &Uint8Array::from(&p.region_label[..]).into());
-    set(&o, "regionReason", &Uint8Array::from(&p.region_reason[..]).into());
-    set(&o, "meta", &JsValue::from_str(&meta.to_string()));
-    Ok(o.into())
-}
-
 #[wasm_bindgen]
 pub fn version() -> String {
     env!("CARGO_PKG_VERSION").to_string()
