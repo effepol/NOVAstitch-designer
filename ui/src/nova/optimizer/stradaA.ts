@@ -20,6 +20,7 @@
 // 3. the late moves priced again as in sight, and solved again (rounds), the best by the criterion kept.
 // The route comes out in the study's format (Route), and postman.ts makes it visits and passages.
 
+import { asSaved } from "./comeSalvato";
 import { edgesOf, unitOf } from "./vincoli";
 import { FLAG, type DesignObject, type PlanData, type StitchDocument, type Vec2 } from "../../types";
 import { measurePlan, VISIT_JOIN_OVER_SEWN, type PlanMeasure } from "./planMeasure";
@@ -2917,6 +2918,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         ...(e.whole ? { whole: e.whole } : {}),
         // rev 2219: whole pieces name their column (m reads the order by it)
         ...(p.whole && e.e.kind === "satin" ? { id: e.col } : {}),
+        ...(e.e.kind === "satin" ? { col: e.col } : {}),
       };
       })()];
     });
@@ -3209,9 +3211,13 @@ function designOnce(
     ? (id: string, from: Vec2, to: Vec2, way?: VisitWay): VisitStarts | null => {
         const o = doc.objects.find((x) => x.id === id), c = o && (centres ?? centre)(o);
         if (!o || !c) return null;
-        const at = (q: Vec2, toward?: Vec2) => (snap ? snap(id, q, d2(q, c[0]) < 1e-3 || d2(q, c[c.length - 1]) < 1e-3, toward) : q);
+        const at = (q: Vec2, toward?: Vec2) => {
+          const first = d2(q, c[0]) < 1e-3, last = d2(q, c[c.length - 1]) < 1e-3;
+          return snap ? snap.place(id, q, first || last, toward, false, first && last ? undefined : { u: first ? 0 : last ? 1 : undefined, start: c[0] }) : { p: q, k: null };
+        };
+        const a = at(from), b = at(to, way?.toward);
         // a column's first visit sews the column's underlay first («column», asStretches); the others none
-        const v = { ...o, span: { from: at(from), to: at(to, way?.toward), underlay: way?.first ? ("column" as const) : ("none" as const) }, visitOf: id };
+        const v = { ...o, span: { from: a.p, to: b.p, underlay: way?.first ? ("column" as const) : ("none" as const), ...snap?.written(o, c[0], a.k, b.k) }, visitOf: id };
         engineCalls++;
         return vsOf(JSON.stringify({ ...doc, objects: [v] }), id, way?.exit, way?.entry);
       }
@@ -3506,7 +3512,7 @@ function designOnce(
   let steer = true;
   const docOf = () => {
     const list = parts.flatMap((q) => [...q.fixed, ...objectsOf(q, q.pick)]);
-    return { ...doc, objects: jumpsIntoParts(withHidden(steer && steered ? steered(list, routed) : list)) };
+    return { ...doc, objects: asSaved(jumpsIntoParts(withHidden(steer && steered ? steered(list, routed) : list)), (o) => o.locked || shut.has(o.id)) };
   };
   // the check on the real plan (after rev 1928, the go of Signor Poletti: «verificata sul piano vero»): each thread's
   // candidates planned by the engine and measured with b's metro, the rest of the design as chosen so far; the best by
