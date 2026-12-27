@@ -19,13 +19,16 @@ export interface JoinLetter {
   now: { start: Vec2; end: Vec2; run?: number };
   /** Set by hand, in the font's mm: they stay. */
   hand?: { start?: Vec2; end?: Vec2 };
+  /** The routes worked out beforehand with the font, by the places of `placesOf(columns)`, "start,end"; null: that pair has
+   *  none. Then nothing is worked out here: of the pairs that have one, all are looked at. With the letter's first asking. */
+  table?: ReadonlyMap<string, DividedRoute | null>;
   /** Between two words nothing is chosen. */
   word: number;
 }
 
 /** What was worked out for the letters of a font. Whoever calls keeps it, as long as the font is the same. */
 export interface JoinMemory {
-  letters: Map<string, { ask: ReturnType<typeof prepareLetter>; points: Vec2[]; heads: number[]; sides: Sides[]; routes: Map<string, DividedRoute | null> }>;
+  letters: Map<string, { ask: ReturnType<typeof prepareLetter>; points: Vec2[]; heads: number[]; sides: Sides[]; routes: Map<string, DividedRoute | null>; table?: true }>;
 }
 
 export const joinMemory = (): JoinMemory => ({ letters: new Map() });
@@ -47,10 +50,15 @@ const APART = 1.5;
 const REFUSED = 4;
 /** A trim, in mm of thread in sight. As in the recipes. */
 const CUT = 20;
-/** A mm run under the columns, against one in sight. As in the recipes. */
-const HIDDEN = 0.25;
-/** A column cut in two, or an end left on top: more thread in one place. */
-const JOINT = 0.5;
+/** The trims first, then the thread in sight, and what is under the columns only between two ways alike (board B206): a mm run
+ *  there, and a column cut in two or an end left on top, against a mm in sight. */
+const HIDDEN = 0.02;
+const JOINT = 0.05;
+/** The way to a dot or an accent is gone and come back: twice in sight. */
+const HOP = 2;
+
+/** What a route costs in a letter `size` times the font's, in mm in sight. */
+const costOf = (r: DividedRoute, size: number) => (r.run * HIDDEN + HOP * r.steps.reduce((a, s) => a + (s.hop?.mm ?? 0), 0)) * size + (r.cuts + r.on) * JOINT;
 
 const dist = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
@@ -112,12 +120,12 @@ export function sidesOf(columns: readonly DivideColumn[], points: readonly Vec2[
 
 /** From the end of a letter to the start of the next one, in the design: the points to leave from and to come in at, and
  *  how much thread is left in sight between them: what lies inside the column that covers it does not count. */
-export function gapOf(outs: readonly Vec2[], ins: Sides["ins"]): { out: Vec2; in: Vec2; sight: number } {
-  let best = { out: outs[0], in: ins[0].p, sight: Infinity };
+export function gapOf(outs: readonly Vec2[], ins: Sides["ins"]): { out: Vec2; in: Vec2; side: Vec2; sight: number } {
+  let best = { out: outs[0], in: ins[0].p, side: ins[0].side, sight: Infinity };
   for (const out of outs)
     for (const { p, side } of ins) {
       const sight = dist(out, p) - dist(p, side);
-      if (sight < best.sight - 1e-9) best = { out, in: p, sight };
+      if (sight < best.sight - 1e-9) best = { out, in: p, side, sight };
     }
   return best;
 }
@@ -125,10 +133,12 @@ export function gapOf(outs: readonly Vec2[], ins: Sides["ins"]): { out: Vec2; in
 /**
  * Where two letters of a row meet, by the routes `joinRoutes` gave them, in the design's mm. Whoever writes the routes:
  * - the passage goes from `out` to `in`: `in` is put before the next letter's first point;
+ *   `side`, on the edge the passage crosses, before it: one stitch from `out` to `in` can be longer than what is in sight, and
+ *   the machine would trim there;
  * - a letter that ends with a whole column: `out` is that column's `end`. With a piece of one (`span`): the engine has no end
  *   for it, so where the piece ends on the other side its `swapRails` is turned: the same rows, begun from the other side.
  */
-export function meetingOf(a: JoinLetter, ra: DividedRoute, b: JoinLetter, rb: DividedRoute): { out: Vec2; in: Vec2; sight: number } {
+export function meetingOf(a: JoinLetter, ra: DividedRoute, b: JoinLetter, rb: DividedRoute): { out: Vec2; in: Vec2; side: Vec2; sight: number } {
   const first = rb.steps[0];
   return gapOf(outsIn(a, sidesOf(a.columns!, [ra.steps[ra.steps.length - 1].end])[0]), insIn(b, sidesOf(b.columns!, [first.via?.[0] ?? first.start])[0]));
 }
@@ -232,7 +242,9 @@ function joinWord(word: readonly JoinLetter[], sewn: number, memory: JoinMemory,
     let m = memory.letters.get(l.key);
     if (!m) {
       const points = placesOf(l.columns);
-      memory.letters.set(l.key, (m = { ask: prepareLetter(l.columns, DIVIDE_LIVE), points, heads: headsOf(l.columns), sides: sidesOf(l.columns, points), routes: new Map() }));
+      const some = [...(l.table ?? [])].some(([, x]) => x);
+      const ask = some ? () => ({ route: null, complete: true, tried: 0 }) : prepareLetter(l.columns, DIVIDE_LIVE);
+      memory.letters.set(l.key, (m = { ask, points, heads: headsOf(l.columns), sides: sidesOf(l.columns, points), routes: new Map(some ? l.table : []), ...(some && { table: true as const }) }));
     }
     return m;
   });
@@ -260,10 +272,23 @@ function joinWord(word: readonly JoinLetter[], sewn: number, memory: JoinMemory,
   const size = word.map((l) => dist(l.place([0, 0]), l.place([1, 0])));
   const waysOf = (i: number, most: number): Way[] => {
     if (!known[i]) return [asIs[i]];
+    const { run } = word[i].now;
+    const today = run === undefined ? [] : [{ ...asIs[i], cost: run * size[i] * HIDDEN }];
+    if (known[i]!.table) {
+      const { points, routes } = known[i]!;
+      let pairs = [...routes].flatMap(([k, route]) => (route ? [{ route, pair: k.split(",").map(Number) as [number, number] }] : []));
+      // set by hand: the places that have a route, the nearest to it
+      for (const [z, which] of [[0, "start"], [1, "end"]] as const) {
+        const hand = word[i].hand?.[which];
+        if (!hand) continue;
+        const best = pairs.reduce((b, x) => Math.min(b, dist(points[x.pair[z]], hand)), Infinity);
+        pairs = pairs.filter((x) => dist(points[x.pair[z]], hand) < best + 1e-6);
+      }
+      return [...today, ...pairs.map(({ route, pair }): Way => ({ from: spots[i]!.ins[pair[0]], to: spots[i]!.outs[pair[1]], cost: costOf(route, size[i]), route, pair }))];
+    }
     const [S, E] = [side(i, "start", most), side(i, "end", most)];
     const found = S.flatMap((s) => E.map((e): Way => ({ from: spots[i]!.ins[s], to: spots[i]!.outs[e], cost: null, route: null, pair: [s, e] })));
-    const { run } = word[i].now;
-    return run === undefined ? found : [{ ...asIs[i], cost: run * size[i] * HIDDEN }, ...found];
+    return [...today, ...found];
   };
   const ways = word.map((_, i) => waysOf(i, SIDE));
   const wide = word.map(() => false);
@@ -282,12 +307,15 @@ function joinWord(word: readonly JoinLetter[], sewn: number, memory: JoinMemory,
       way.forEach((k, i) => {
         if (!i || gapOf(ways[i - 1][way[i - 1]].to, ways[i][k].from).sight <= sewn) return;
         for (const [z, which] of [[i - 1, "end"], [i, "start"]] as const)
-          if (known[z] && !refused(z) && !along[z][which]) {
+          if (known[z] && !known[z]!.table && !refused(z) && !along[z][which]) {
             along[z][which] = true;
             more.add(z);
           }
       });
-      if (!more.size) return way.map((k, i) => ways[i][k].route);
+      if (!more.size) return way.map((k, i) => {
+          const { route } = ways[i][k];
+          return route?.steps.some((x) => x.hop) ? dotsFacing(route, word[i].columns!) : route;
+        });
       for (const z of more) ways[z] = waysOf(z, wide[z] ? MORE : SIDE);
       continue;
     }
@@ -303,7 +331,7 @@ function joinWord(word: readonly JoinLetter[], sewn: number, memory: JoinMemory,
       w.route = m.routes.get(name)!;
       if (w.route) answers[i].some = true;
       else answers[i].none++;
-      if (w.route) w.cost = w.route.run * size[i] * HIDDEN + (w.route.cuts + w.route.on) * JOINT;
+      if (w.route) w.cost = costOf(w.route, size[i]);
       else {
         ways[i] = ways[i].filter((x) => x !== w);
         if (refused(i)) {
@@ -322,28 +350,148 @@ function joinWord(word: readonly JoinLetter[], sewn: number, memory: JoinMemory,
 
 /** For each letter which of its ways, so that the row costs the least; on a tie the first. */
 function leastWay(ways: readonly Way[][], sewn: number): number[] {
-  const least: number[][] = [];
-  const from: number[][] = [];
+  // the ways that end in the same place cost the same from there on: of those only the best counts
+  const least: { cost: number; k: number }[][] = [];
   ways.forEach((mine, i) => {
-    const cells = mine.map((w) => {
-      let [cost, k] = [i ? Infinity : 0, 0];
-      if (i)
-        ways[i - 1].forEach((v, j) => {
-          const d = gapOf(v.to, w.from).sight;
-          const c = least[i - 1][j] + d + (d > sewn ? CUT : 0);
-          if (c < cost - 1e-9) [cost, k] = [c, j];
-        });
-      return [cost + (w.cost ?? 0), k];
+    const ends = new Map<Vec2[], { cost: number; j: number }>();
+    if (i) ways[i - 1].forEach((v, j) => {
+      const c = least[i - 1][j].cost, b = ends.get(v.to);
+      if (!b || c < b.cost - 1e-9) ends.set(v.to, { cost: c, j });
     });
-    least.push(cells.map(([c]) => c));
-    from.push(cells.map(([, k]) => k));
+    const starts = new Map<Sides["ins"], { cost: number; k: number }>();
+    least.push(mine.map((w) => {
+      let b = starts.get(w.from);
+      if (!b) {
+        b = { cost: i ? Infinity : 0, k: 0 };
+        for (const [to, { cost, j }] of ends) {
+          const d = gapOf(to, w.from).sight, c = cost + Math.max(0, d) + (d > sewn ? CUT : 0);
+          if (c < b.cost - 1e-9) b = { cost: c, k: j };
+        }
+        starts.set(w.from, b);
+      }
+      return { cost: b.cost + (w.cost ?? 0), k: b.k };
+    }));
   });
   const last = least[least.length - 1];
-  let k = last.reduce((b, c, j) => (c < last[b] - 1e-9 ? j : b), 0);
+  let k = last.reduce((b, c, j) => (c.cost < last[b].cost - 1e-9 ? j : b), 0);
   const out: number[] = [];
-  for (let i = ways.length - 1; i >= 0; i--) {
-    out[i] = k;
-    k = from[i][k];
-  }
+  for (let i = ways.length - 1; i >= 0; i--) { out[i] = k; k = least[i][k].k; }
   return out;
+}
+
+const ringOf = (c: DivideColumn): Vec2[] => [...c.left, ...[...c.right].reverse()];
+const within = ([x, y]: Vec2, ring: readonly Vec2[]) => {
+  let on = false;
+  ring.forEach(([ax, ay], i) => {
+    const [bx, by] = ring[(i + 1) % ring.length];
+    if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) on = !on;
+  });
+  return on;
+};
+
+/** How much of a run lies out of every column: what is seen of it (mm of the font). */
+export function inSight(line: readonly Vec2[], columns: readonly DivideColumn[]): number {
+  const rings = columns.map(ringOf);
+  let mm = 0;
+  for (let i = 1; i < line.length; i++) {
+    const [a, b] = [line[i - 1], line[i]];
+    const n = Math.max(1, Math.ceil(dist(a, b) / 0.05));
+    for (let k = 0; k < n; k++) {
+      const t = (k + 0.5) / n;
+      const p: Vec2 = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      if (!rings.some((r) => within(p, r))) mm += dist(a, b) / n;
+    }
+  }
+  return mm;
+}
+
+/** How much shorter (mm of the font) the way back from a dot must get for the dot to be sewn in two halves. */
+const DOT_GAIN = 0.3;
+/** Nearer than this to an end of its column (0-1) a dot is not cut: the half would be a few stitches. */
+const DOT_END = 0.15;
+
+/**
+ * Board B206: a dot, or an accent, is sewn from the letter's body. The thread leaves the body at the point nearest to it, under
+ * the column sewn after, and comes back there; the dot ends on the edge that faces the body, so the thread back does not lie on
+ * it. Where its column ends to one side, the two halves are sewn each from its end to the point that faces the body, the thread
+ * going to the ends underneath. `hop.mm` is then the longer of the two ways, there and back, in sight: past what the machine
+ * sews on without a trim, whoever sews it trims both.
+ */
+export function dotsFacing(route: DividedRoute, columns: readonly DivideColumn[]): DividedRoute {
+  const steps = [...route.steps];
+  const joints = route.joints.map((j) => ({ ...j }));
+  for (let k = 0; k < steps.length - 1; k++) {
+    const s = steps[k];
+    const { hop } = s;
+    if (!hop) continue;
+    // the step after says the way back: the dot's own says both
+    if (steps[k + 1].hop) {
+      const { hop: _back, ...rest } = steps[k + 1];
+      steps[k + 1] = rest;
+    }
+    const next = steps[k + 1];
+    if (!s.via || s.via.length < 2 || steps.filter((x) => x.object === s.object).length > 1) continue;
+    const c = columns.find((x) => x.id === s.object)!;
+    const body = columns.filter((x) => x !== c);
+    const back = next.via ?? [s.end, next.start];
+    const onBody = (p: Vec2) => !within(p, ringOf(c)) && body.some((x) => within(p, ringOf(x)));
+    const g = s.via.reduce((b, p, i) => (onBody(p) ? i : b), -1);
+    const r = back.findIndex(onBody);
+    if (g < 0 || r < 0) continue;
+    const rails = [c.left, c.right];
+    /** The point of the dot's edge nearest to `q`. */
+    const edge = (q: Vec2) => {
+      let b = { d: Infinity, i: 0, p: c.left[0] };
+      for (const rail of rails) rail.forEach((p, i) => dist(q, p) < b.d && (b = { d: dist(q, p), i, p }));
+      return b;
+    };
+    /** Where to leave the body: just inside a column's edge, reached from the run without coming out. */
+    const leave = (at: Vec2): Vec2 => {
+      let b = { d: edge(at).d, p: at };
+      for (const x of body)
+        x.left.forEach((l, i) => {
+          const w = dist(l, x.right[i]) || 1;
+          for (const t of [IN / w, 0.25, 0.5, 0.75, 1 - IN / w]) {
+            const q: Vec2 = [l[0] + (x.right[i][0] - l[0]) * t, l[1] + (x.right[i][1] - l[1]) * t];
+            const { d } = edge(q);
+            if (d < b.d - 0.05 && inSight([at, q], body) < 0.06) b = { d, p: q };
+          }
+        });
+      return b.p;
+    };
+    const [from, to] = [s.via[g], back[r]];
+    const [out, home] = [leave(from), leave(to)];
+    const goes = [...s.via.slice(0, g + 1), ...(out === from ? [] : [out])];
+    const comes = [...(home === to ? [] : [home]), ...back.slice(r)];
+    const seen = (a: Vec2, b: Vec2) => ({ after: goes.length - 1, mm: Math.max(inSight([out, a], columns), inSight([b, home], columns)) });
+
+    const mid = c.left.map((l, i): Vec2 => [(l[0] + c.right[i][0]) / 2, (l[1] + c.right[i][1]) / 2]);
+    const far = [0];
+    for (let i = 1; i < mid.length; i++) far.push(far[i - 1] + dist(mid[i - 1], mid[i]));
+    const last = mid.length - 1;
+    const [enter, face] = [edge(out), edge(home)];
+    const at = far[face.i] / far[last];
+    // where its column ends now: the point of that head nearest to the body
+    const head = dist(s.end, mid[0]) < dist(s.end, mid[last]) ? 0 : last;
+    const corner = [s.end, c.left[head], c.right[head]].reduce((a, p) => (dist(p, home) < dist(a, home) - 0.05 ? p : a));
+    if (at < DOT_END || at > 1 - DOT_END || dist(corner, home) - face.d < DOT_GAIN) {
+      steps[k] = { ...s, hop: seen(enter.p, corner), end: corner, via: [...goes, enter.p, mid[enter.i], s.via[s.via.length - 1]] };
+      steps[k + 1] = { ...next, via: [corner, ...comes] };
+      continue;
+    }
+    const m = mid[face.i];
+    const [a, b] = dist(out, mid[0]) > dist(out, mid[last]) ? [0, 1] : [1, 0];
+    const [A, B] = [mid[a ? last : 0], mid[b ? last : 0]];
+    steps.splice(
+      k,
+      2,
+      { ...s, hop: seen(face.p, face.p), start: A, end: m, span: { from: A, to: m }, at: [a, at], via: [...goes, face.p, m, A] },
+      { object: s.object, start: B, end: face.p, span: { from: B, to: m }, at: [b, at], via: [m, B] },
+      { ...next, via: [face.p, ...comes] },
+    );
+    for (const j of joints) if (j.step > k) j.step++;
+    joints.push({ step: k + 1, end: "to", pairs: 1 });
+    k++;
+  }
+  return { ...route, steps, joints };
 }
