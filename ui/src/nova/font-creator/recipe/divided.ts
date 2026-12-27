@@ -5,13 +5,12 @@
 import { dist } from "../../../lib/geometry";
 import type { DesignObject, SatinParams, Vec2 } from "../../../types";
 import { rails } from "../../optimizer/postman";
+import { pairedSides } from "./paired";
 import type { RouteSpan, RouteStep } from "./types";
 
 /** How far from the point the column's middle may pass (mm), and how far its place may be from the one written (0–1). */
 const POINT_TOL = 0.1;
 const PLACE_TOL = 0.05;
-/** The middle line is looked at every so many mm. */
-const EVERY = 0.1;
 /** A stretch no longer than this has nothing to sew (mm). */
 const NOTHING = 0.01;
 
@@ -62,31 +61,10 @@ export function pairsAt(s: RouteSpan, others: readonly RouteSpan[], size: number
   return { ...at("from"), ...at("to") };
 }
 
-/** The column's middle line, as the engine reads it: its two sides at the same part of their length. */
+/** The column's middle line, as the engine reads it (paired.ts). */
 function middle(o: DesignObject): { p: Vec2; mm: number }[] | null {
-  const r = rails(o);
-  if (!r) return null;
-  const long = r.map((l) => l.reduce<number[]>((a, q, i) => [...a, i ? a[i - 1] + dist(l[i - 1], q) : 0], []));
-  const total = Math.max(...long.map((l) => l[l.length - 1]));
-  const n = Math.min(4000, Math.max(1, Math.ceil(total / EVERY)));
-  const walk = (l: Vec2[], at: number[]) => {
-    let i = 1;
-    return (t: number): Vec2 => {
-      const x = at[at.length - 1] * t;
-      while (i < l.length - 1 && at[i] < x) i++;
-      const u = at[i] > at[i - 1] ? Math.min(1, (x - at[i - 1]) / (at[i] - at[i - 1])) : 0;
-      return [l[i - 1][0] + (l[i][0] - l[i - 1][0]) * u, l[i - 1][1] + (l[i][1] - l[i - 1][1]) * u];
-    };
-  };
-  if (r.some((l) => l.length < 2)) return null;
-  const [a, b] = r.map((l, i) => walk(l, long[i]));
-  const out: { p: Vec2; mm: number }[] = [];
-  for (let k = 0; k <= n; k++) {
-    const [x, y] = [a(k / n), b(k / n)];
-    const p: Vec2 = [(x[0] + y[0]) / 2, (x[1] + y[1]) / 2];
-    out.push({ p, mm: k ? out[k - 1].mm + dist(out[k - 1].p, p) : 0 });
-  }
-  return out[n].mm > NOTHING ? out : null;
+  const pairs = pairedSides(o);
+  return pairs && pairs[pairs.length - 1].mm > NOTHING ? pairs.map((x) => ({ p: x.mid, mm: x.mm })) : null;
 }
 
 /** Where along the middle line the point is, mm; `at` (0–1): the one of its places near there; null: none is. */
