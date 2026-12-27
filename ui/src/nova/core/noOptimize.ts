@@ -5,9 +5,16 @@
 // person can take it off, and what they chose stays when the lettering is made again with another font.
 import type { DesignObject } from "../../types";
 import type { LoadedFont } from "../../lib/fonts";
+import { stitchKept } from "../optimizer/tipiRiempimento";
 
 /** Libero, Bloccato, Non ottimizzare; «mixed»: objects of a row or a group in different states. */
 export type OptimizeState = "free" | "locked" | "noOptimize";
+/**
+ * What the lock shows: a state, «fixed» (B103: a stitch type Ottimizza leaves as it is, so «Non ottimizzare» by
+ * itself, nothing written; two states only, Bloccato and Non ottimizzare), or «mixed».
+ */
+export type ShownState = OptimizeState | "fixed" | "mixed";
+
 /** The three, in the order of the click and of the menu. */
 export const OPTIMIZE_STATES: readonly OptimizeState[] = ["free", "locked", "noOptimize"];
 
@@ -17,17 +24,29 @@ export const NO_OPTIMIZE_EDITED = "noOptimize";
 /** Whether Ottimizza leaves the object as it is: locked or «Non ottimizzare». */
 export const heldByOptimize = (o: DesignObject): boolean => !!o.locked || o.nova?.noOptimize === true;
 
-const stateOf = (o: DesignObject): OptimizeState => (o.locked ? "locked" : o.nova?.noOptimize === true ? "noOptimize" : "free");
+const stateOf = (o: DesignObject): OptimizeState | "fixed" =>
+  o.locked ? "locked" : stitchKept(o) !== null ? "fixed" : o.nova?.noOptimize === true ? "noOptimize" : "free";
 
-/** The state of a row or a group: its objects' when they all agree, else «mixed». */
-export function optimizeState(objects: readonly DesignObject[]): OptimizeState | "mixed" {
+/** Every object of a stitch type Ottimizza leaves as it is (B103): the lock has two states. */
+export const allKept = (objects: readonly DesignObject[]): boolean => objects.length > 0 && objects.every((o) => stitchKept(o) !== null);
+
+/**
+ * The state of a row or a group: its objects' when they all agree, else «mixed». Fixed by type and chosen «Non
+ * ottimizzare» together: «Non ottimizzare».
+ */
+export function optimizeState(objects: readonly DesignObject[]): ShownState {
   const s = new Set(objects.map(stateOf));
-  return s.size === 1 ? [...s][0] : "mixed";
+  if (s.size === 1) return [...s][0];
+  return [...s].every((x) => x === "fixed" || x === "noOptimize") ? "noOptimize" : "mixed";
 }
 
-/** The click on the lock: Libero → Bloccato → Non ottimizzare → Libero; a mixed group: Bloccato. */
-export function nextOptimize(s: OptimizeState | "mixed"): OptimizeState {
-  return s === "free" || s === "mixed" ? "locked" : s === "locked" ? "noOptimize" : "free";
+/**
+ * The click on the lock: Libero → Bloccato → Non ottimizzare → Libero; a mixed group: Bloccato. Of a stitch type
+ * Ottimizza leaves as it is (`kept`, B103): Non ottimizzare → Bloccato → Non ottimizzare.
+ */
+export function nextOptimize(s: ShownState, kept = false): OptimizeState {
+  if (s === "fixed") return "locked";
+  return s === "free" || s === "mixed" ? "locked" : s === "locked" ? "noOptimize" : kept ? "locked" : "free";
 }
 
 /** The object's `nova` with `noOptimize` set or taken away (never false); null for no nova left. */
@@ -44,7 +63,9 @@ function novaWith(o: DesignObject, on: boolean, edited: boolean): DesignObject["
 export function withOptimize(o: DesignObject, s: OptimizeState): DesignObject {
   const { locked: _l, nova: _v, ...rest } = o;
   void _l, void _v;
-  const nova = novaWith(o, s === "noOptimize", !!o.text);
+  // a stitch type Ottimizza leaves as it is: «Non ottimizzare» by itself, nothing written (B103); a choice made by hand
+  // before stays as it was
+  const nova = s === "noOptimize" && stitchKept(o) !== null ? (o.nova ?? undefined) : novaWith(o, s === "noOptimize", !!o.text);
   return { ...rest, ...("locked" in o || s === "locked" ? { locked: s === "locked" } : {}), ...(nova ? { nova } : {}) } as DesignObject;
 }
 

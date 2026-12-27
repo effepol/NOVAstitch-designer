@@ -55,7 +55,7 @@ const lockedSp = setOptimize(docOf([sp]), { ids: ["a"], state: "locked" }).objec
 check(optimizeState([lockedSp]) === "locked" && nextOptimize("locked", true) === "noOptimize", "nt.3 …Bloccato → Non ottimizzare");
 const backSp = setOptimize(docOf([lockedSp]), { ids: ["a"], state: "noOptimize" }).objects[0];
 check(optimizeState([backSp]) === "fixed" && !JSON.stringify(backSp).includes("noOptimize") && !backSp.locked, "nt.3 …di nuovo Non ottimizzare da solo, niente scritto");
-const menu = optimizeMenu(["a"], "fixed").map((m) => m.label);
+const menu = optimizeMenu(["a"], "fixed").map((m) => (m === "-" ? "-" : m.label));
 check(JSON.stringify(menu) === JSON.stringify(["Bloccato", "Non ottimizzare"]), `nt.3 il menu senza Libero: ${menu.join(", ")}`);
 check(optimizeMenu(["f"], "free").length === 3, "nt.3 un tatami: i tre stati nel menu");
 

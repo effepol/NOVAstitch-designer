@@ -29,7 +29,7 @@ import "./texts";
 // NOVAstitch (module 0, PR 4 g): after Ottimizza one row for each original object
 import { joinOptimized, optimizedIds, type OptimizedRow } from "../core/optimizedRows";
 import { tellOrderLocked } from "../core/orderLocked";
-import { nextOptimize, optimizeState, OPTIMIZE_STATES, type OptimizeState } from "../core/noOptimize"; // module m, B96
+import { allKept, nextOptimize, optimizeState, OPTIMIZE_STATES, type ShownState } from "../core/noOptimize"; // module m, B96
 import { CommandError } from "../core/commands";
 import { objectName } from "../../lib/objectName"; // NOVAstitch (module m, B11): an object with no name shows its type and number (lib/objectName.ts)
 
@@ -137,7 +137,7 @@ export function SequenceView({
     linkMenu: (r, x, y) => hRef.current!.linkMenu(r, x, y),
     rowMenu: (r, x, y) => hRef.current!.rowMenu(r, x, y),
     locked: (r) => hRef.current!.locked(r),
-    optMenu: (ids, now, x, y) => hRef.current!.optMenu(ids, now, x, y),
+    optMenu: (ids, now, kept, x, y) => hRef.current!.optMenu(ids, now, kept, x, y),
   }));
 
   const refs = doc.references ?? [];
@@ -191,7 +191,7 @@ export function SequenceView({
       if (items.length) setMenu({ x, y, items });
       return items.length > 0;
     },
-    optMenu: (ids: string[], now: OptimizeState | "mixed", x: number, y: number) => setMenu({ x, y, items: optimizeMenu(ids, now) }),
+    optMenu: (ids: string[], now: ShownState, kept: boolean, x: number, y: number) => setMenu({ x, y, items: optimizeMenu(ids, now, kept) }),
   };
   hRef.current = handlers;
 
@@ -205,7 +205,7 @@ export function SequenceView({
             colors={e.g.threads.map((id) => colors.get(id) ?? "transparent")}
             sel={e.g.ids.every((id) => selected.has(id))}
             drop={drag?.over === e.key ? drag.at : null}
-            opt={optimizeState(e.g.ids.map((id) => doc.objects[index.get(id) ?? -1]).filter((o): o is DesignObject => !!o))}
+            {...groupOpt(doc, index, e.g.ids)}
             h={handlers}
           />
         ) : (
@@ -245,12 +245,14 @@ interface Handlers {
   /** The row's own menu (right click); false: it has none. */
   rowMenu: (r: SequenceRow, x: number, y: number) => boolean;
   /** NOVAstitch (module m, B96): the lock's menu (right click on it): Libero, Bloccato, Non ottimizzare. */
-  optMenu: (ids: string[], now: OptimizeState | "mixed", x: number, y: number) => void;
+  optMenu: (ids: string[], now: ShownState, kept: boolean, x: number, y: number) => void;
 }
 
 /** NOVAstitch (module m, B96): the lock's three states to choose from, the one now checked. */
-export function optimizeMenu(ids: string[], now: OptimizeState | "mixed"): MenuItem[] {
-  return OPTIMIZE_STATES.map((state) => ({ label: t(`b.opt.${state}.name`), checked: state === now, nova: "b", run: () => runCommand("b.setOptimize", { ids, state }) }));
+export function optimizeMenu(ids: string[], now: ShownState, kept = now === "fixed"): MenuItem[] {
+  // a stitch type Ottimizza leaves as it is (B103): no Libero, it would promise what does not happen
+  const shown = now === "fixed" ? "noOptimize" : now;
+  return OPTIMIZE_STATES.filter((state) => !kept || state !== "free").map((state) => ({ label: t(`b.opt.${state}.name`), checked: state === shown, nova: "b", run: () => runCommand("b.setOptimize", { ids, state }) }));
 }
 
 const stop = (e: { stopPropagation(): void }) => e.stopPropagation();
@@ -268,11 +270,17 @@ export function rowClick(ids: string[], e?: ClickKeys): void {
   s.select(clickSelection(s.selection, ids, !!e && (e.ctrlKey || e.metaKey || e.shiftKey)));
 }
 
+/** A group's lock (module m, B96, B103): its state, and whether all its parts are of a stitch type Ottimizza leaves. */
+function groupOpt(doc: StitchDocument, index: ReadonlyMap<string, number>, ids: string[]): { opt: ShownState; kept: boolean } {
+  const of = ids.map((id) => doc.objects[index.get(id) ?? -1]).filter((o): o is DesignObject => !!o);
+  return { opt: optimizeState(of), kept: allKept(of) };
+}
+
 /** A row's eye and lock: all its objects hidden, all locked; the lock's state (module m, B96). */
-function eyeLockOf(doc: StitchDocument, index: ReadonlyMap<string, number>, r: SequenceRow): { hidden: boolean; locked: boolean; opt: OptimizeState | "mixed" } {
+function eyeLockOf(doc: StitchDocument, index: ReadonlyMap<string, number>, r: SequenceRow): { hidden: boolean; locked: boolean; opt: ShownState; kept: boolean } {
   const objs = r.ids.map((id) => doc.objects[index.get(id) ?? -1]).filter((o): o is DesignObject => !!o);
   const of = objs.length ? objs : [r.first];
-  return { hidden: r.ids.length > 0 && of.every((o) => !o.visible), locked: of.every((o) => o.locked), opt: optimizeState(of) };
+  return { hidden: r.ids.length > 0 && of.every((o) => !o.visible), locked: of.every((o) => o.locked), opt: optimizeState(of), kept: allKept(of) };
 }
 
 /** Two rows show the same (their objects are the same, unchanged, and so are their fields). */
@@ -318,6 +326,7 @@ function RowView({
   hidden,
   locked,
   opt,
+  kept,
   h,
 }: {
   r: SequenceRow;
@@ -335,7 +344,8 @@ function RowView({
   kind: LinkKind | undefined;
   hidden: boolean;
   locked: boolean;
-  opt: OptimizeState | "mixed";
+  opt: ShownState;
+  kept: boolean;
   lang?: unknown;
   h: Handlers;
 }) {
@@ -389,7 +399,7 @@ function RowView({
       <span title={t("b.drag")} data-nova-anchor="b.grip">
         <GripVertical size={12} className="grip" />
       </span>
-      <EyeLock ids={r.ids} hidden={hidden} opt={opt} name={name} h={h} />
+      <EyeLock ids={r.ids} hidden={hidden} opt={opt} kept={kept} name={name} h={h} />
       <span className="idx">{n}</span>
       <span data-nova-anchor="b.thumb" aria-hidden="true">
         <Thumb o={r.split?.source ?? r.first} color={color} />
@@ -500,8 +510,8 @@ function RowView({
 }
 
 /** The eye and the lock of a row or a group (as in Filum's Layers; alt-click on the eye: show only this). */
-function EyeLock({ ids, hidden, opt, some, name, h }: { ids: string[]; hidden: boolean; opt: OptimizeState | "mixed"; some?: { visible: boolean }; name: string; h: Handlers }) {
-  const shown = opt === "mixed" ? "locked" : opt;
+function EyeLock({ ids, hidden, opt, kept, some, name, h }: { ids: string[]; hidden: boolean; opt: ShownState; kept: boolean; some?: { visible: boolean }; name: string; h: Handlers }) {
+  const shown = opt === "mixed" ? "locked" : opt === "fixed" ? "noOptimize" : opt;
   return (
     <>
       <button
@@ -526,10 +536,10 @@ function EyeLock({ ids, hidden, opt, some, name, h }: { ids: string[]; hidden: b
         title={t(`b.opt.${opt}`)}
         aria-label={t(`b.opt.${shown}.label`, { name })}
         aria-pressed={opt === "locked"}
-        onClick={(e) => (stop(e), runCommand("b.setOptimize", { ids, state: nextOptimize(opt) }))}
-        onContextMenu={(e) => (stop(e), e.preventDefault(), h.optMenu(ids, opt, e.clientX, e.clientY))}
+        onClick={(e) => (stop(e), runCommand("b.setOptimize", { ids, state: nextOptimize(opt, kept) }))}
+        onContextMenu={(e) => (stop(e), e.preventDefault(), h.optMenu(ids, opt, kept, e.clientX, e.clientY))}
       >
-        {opt === "noOptimize" ? <NoOptimize size={13} /> : opt === "free" ? <Unlock size={13} /> : <Lock size={13} />}
+        {opt === "noOptimize" || opt === "fixed" ? <NoOptimize size={13} /> : opt === "free" ? <Unlock size={13} /> : <Lock size={13} />}
       </button>
     </>
   );
@@ -547,7 +557,7 @@ function automatic(r: SequenceRow, which: "start" | "end"): void {
 }
 
 /** A group's header: fold, name (double-click to rename), eye, lock; dragging it moves all of it. */
-function GroupRow({ g, colors, sel, drop, opt, h }: { g: GroupLayerRow; colors: string[]; sel: boolean; drop: "above" | "below" | null; opt: OptimizeState | "mixed"; h: Handlers }) {
+function GroupRow({ g, colors, sel, drop, opt, kept, h }: { g: GroupLayerRow; colors: string[]; sel: boolean; drop: "above" | "below" | null; opt: ShownState; kept: boolean; h: Handlers }) {
   const [renaming, setRenaming] = useState(false);
   const select = (e?: ClickKeys) => rowClick(g.ids, e);
   return (
@@ -618,7 +628,7 @@ function GroupRow({ g, colors, sel, drop, opt, h }: { g: GroupLayerRow; colors: 
           </>
         )}
       </span>
-      <EyeLock ids={g.ids} hidden={g.visible === "none"} opt={opt} some={{ visible: g.visible === "some" }} name={g.name} h={h} />
+      <EyeLock ids={g.ids} hidden={g.visible === "none"} opt={opt} kept={kept} some={{ visible: g.visible === "some" }} name={g.name} h={h} />
     </div>
   );
 }
