@@ -16,7 +16,8 @@
 //   optimized, the bar says «Ottimizza»;
 // - c.10 Stop in the progress window: nothing applied, not optimized;
 // - c.11 (board B204) a stop on a piece that is not locked: the confirmation says so, from the menu and from the Assistant;
-//   not when each stop is on a locked piece, nor for «De-ottimizza».
+//   not when each stop is on a locked piece or in an
+//   appliqué lettering, nor for «De-ottimizza».
 
 import { check, done } from "../core/testkit";
 import type { StitchDocument } from "../../types";
@@ -33,6 +34,7 @@ import { optimizerEngine } from "./optimizerEngine";
 import { stradaAAnswer } from "./stradaAEngine";
 import { install, lastOptimizeOutcome, optimizingNow } from "./install";
 import { designOptimized, recordA } from "./deoptimize";
+import type { DesignObject } from "../../types";
 import { looseStop } from "./fermataLibera";
 
 const eng = optimizerEngine();
@@ -201,6 +203,8 @@ void (async () => {
   const line = `1 ${looseStop({ ...doc, objects: doc.objects.map((o) => ({ ...o, stopAfter: true })) })}`;
   const got = [await noted(says, menu), await noted(says, assistant), await noted(locked, menu), await noted(locked, assistant), await noted(none, menu)];
   check(line.length > 20 && got.join("|") === [line, line, "1 none", "1 none", "1 none"].join("|"), `c.11 a stop on a free piece is said before «Optimise» (${got.join(" | ")})`);
+  const applique = doc.objects.map((o, i) => ({ ...o, stopAfter: true, text: { group: "g", letter: 0, glyph: "A" }, stitch: i ? o.stitch : { type: "running", length: 2.5 } }) as unknown as DesignObject);
+  check(looseStop({ ...doc, objects: applique }) === null, "c.11 not for the stops of an appliqué lettering, which «Optimise» holds");
   answer = "confirmed";
   s().setDoc({ ...doc, objects: doc.objects.map((o) => (o.id === "B" ? { ...o, stopAfter: true } : o)) });
   await replaceAction("optimizeOrder");
