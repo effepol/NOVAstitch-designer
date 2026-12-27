@@ -11,6 +11,7 @@ import type { LetterPlace } from "../../../lib/textLayout";
 import type { EmbroideryGlyph } from "../../../lib/fonts";
 import type { DesignObject, StitchDocument, Vec2 } from "../../../types";
 import { machineOf } from "../../optimizer/doc";
+import { unsewn } from "../../optimizer/planMeasure";
 import { letteringPass, lettersOf, ownedElsewhere, pointOf, type LetteringNova, type PlacedLetter } from "../lettering";
 import { endsOf } from "../rtl";
 import { columnsOf, stepsOfRoute } from "./divideRecipe";
@@ -54,6 +55,16 @@ function placeOf(at: LetterPlace): Place {
 function back([a, b, c, d, e, f]: Place, [x, y]: Vec2): Vec2 {
   const det = a * d - b * c;
   return [(d * (x - e) - c * (y - f)) / det, (a * (y - f) - b * (x - e)) / det];
+}
+
+/** The words where a divided column would keep a part without stitches, on the engine's plan, by the net of «Ottimizza»
+ *  (B127): trims and thread in sight do not show it. `whole`: the letters' pieces, undivided. */
+export async function wordsBare(doc: StitchDocument, whole: PlacedLetter[], sewn: PlacedLetter[], divided: boolean[], word: number[], plan: Planner): Promise<Set<number>> {
+  const mine = (all: PlacedLetter[]) => all.flatMap((l, i) => (divided[i] ? l.objs : []));
+  const [was, now] = [mine(whole), mine(sewn)];
+  const [a, b] = await Promise.all([was, now].map((objects) => plan({ ...doc, objects })));
+  const missing = new Set(unsewn({ objects: was, plan: a }, { objects: now, plan: b }).filter((o) => o.missing).map((o) => o.id));
+  return new Set(whole.flatMap((l, i) => (divided[i] && l.objs.some((o) => missing.has(o.id)) ? [word[i]] : [])));
 }
 
 /** `objs` (the lettering as sewn so far) with the words that meet better; `laid`: as the layout gave them. */
@@ -116,6 +127,7 @@ export async function joinedPass(spec: TextSpec, laid: DesignObject[], objs: Des
   const ways = recipesOf(clean, nova, places, steps)?.map((x, i) => (steps[i] ? x : null));
   if (!ways?.some(Boolean)) return objs;
   const sewn = lettersOf(letteringPass(spec, laid, before, ctx.doc as StitchDocument | undefined, places, ways).objs)!;
-  const other = now.map((objs, i) => (ways[i] ? sewn[i].objs : objs));
+  const bare = await wordsBare(doc, clean, sewn, ways.map(Boolean), row.map((l) => l.word), plan);
+  const other = now.map((objs, i) => (ways[i] && !bare.has(row[i].word) ? sewn[i].objs : objs));
   return (await betterWords(doc, now, other, row.map((l) => l.word), plan)).flat();
 }

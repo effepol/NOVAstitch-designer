@@ -17,13 +17,14 @@
 // cuts nothing. No route without defects: no recipe, and the letter is sewn as today.
 // Always the same answer: the limits are counts, never time; ties go to the first.
 
-import type { DesignObject, StitchDocument, Vec2 } from "../../../types";
+import type { DesignObject, PlanData, StitchDocument, Vec2 } from "../../../types";
 import { emptyDoc } from "./emptyDoc";
 import { mapGeometry } from "../../../lib/textLayout";
 import { satinRails } from "../../../lib/multicolorSatin";
 import { groupMeasure, zeroAlong } from "../../optimizer/gruppo";
 import { groupObjects, wholePieces, ZERO_TOL } from "../../optimizer/pezziInteri";
-import type { StradaAEngine } from "../../optimizer/stradaAEngine";
+import { unsewn } from "../../optimizer/planMeasure";
+import { planWith, type StradaAEngine } from "../../optimizer/stradaAEngine";
 import { pointOf } from "../lettering";
 import { endsOf, sewGlyph } from "../rtl";
 import { applyRecipe } from "./apply";
@@ -165,6 +166,17 @@ export class Letter {
     return { ...emptyDoc(), threads: [{ id: this.letter.objects[0].thread, name: "", color: "#000000", brand: "", code: "" }], objects };
   }
 
+  /** The plan of its pieces as drawn, at each size. */
+  private drawnPlan: PlanData[] = [];
+
+  /** B127: is a divided column sewn from end to end, on the engine's plan? Asked with the net of «Ottimizza» (unsewn): the
+   *  other measures count trims and thread in sight, and half a letter left bare has none of the two. */
+  private sewnToTheEnd(steps: RouteStep[], i: number, objects: DesignObject[], sewn: DesignObject[]): boolean {
+    if (!steps.some((s) => s.span)) return true;
+    const plan = (this.drawnPlan[i] ??= planWith(this.eng, this.docOf(objects)));
+    return !unsewn({ objects, plan }, { objects: sewn, plan: planWith(this.eng, this.docOf(sewn)) }).some((o) => o.missing);
+  }
+
   /** Sewn at every size without defects and never worse than drawn: the thread left along a satin, the most of them (mm at 100 %); null: a defect. `spare`: the trims between parts that do not touch. */
   clean(steps: RouteStep[], spare = 0): number | null {
     let along = 0;
@@ -176,6 +188,7 @@ export class Letter {
       if (!sewn) return null;
       const m = groupMeasure(this.docOf(objects), sewn, this.eng);
       if (!zeroAlong(m, spare) || (spare && m.trims > net[i].trims) || m.sight > net[i].sight + ZERO_TOL || m.piecesLen > net[i].over + ZERO_TOL) return null;
+      if (!this.sewnToTheEnd(steps, i, objects, sewn)) return null;
       along = Math.max(along, m.overAlong / s);
     }
     return along;

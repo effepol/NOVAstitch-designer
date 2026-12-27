@@ -5,6 +5,7 @@
 //   q.235 what stays: a start or an end moved by hand, the rule «near», a link chosen, a sheet with every letter
 //   q.236 «Ottimizza» starts from the same clean letters
 //   q.237 the engine has the last word: never at the cost of the way to the next word
+//   q.238 a part of a column never sewn is seen, on the engine's plan
 
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -22,11 +23,13 @@ import { authorsPass } from "../authorLetters";
 import { satin, wireAppEngine } from "../fontkit";
 import { emptyGlyph, newFont } from "../model";
 import { fontFile, letteringFont, readFontFile } from "../nsdFont";
+import { applyRecipe } from "./apply";
 import { columnsOf } from "./divideRecipe";
 import { fontRecipes } from "./fontRecipes";
 import { recipeInput } from "./input";
 import { joiner, joinRunner, type JoinAnswer, type JoinAsk } from "./joinRun";
 import { betterWords, measure, type Planner } from "./measured";
+import { wordsBare } from "./joined";
 import type { RouteStep } from "./types";
 import { withoutRecipe } from "./without";
 
@@ -147,6 +150,13 @@ const L = () => [satin("stem", 1, -15, 1, 0, 2), satin("foot", 1, -1, 7, -1, 2)]
   same("q.237 the better word is taken", await which(allUp, turned, [0, 0]), [false, true]);
   same("q.237 the worse one is not", await which(turned, allUp, [0, 0]), [false, false]);
   same("q.237 nor one that makes the way to the next word worse", await which(turned, allUp, [0, 1]), [false, false]);
+
+  // --- q.238: a divided bar, its left half twice and the right one never
+  const bar = [satin("bar", 0, -14, 12, -14, 2)];
+  const cut = (...parts: [number, number][]) => applyRecipe(bar, parts.map(([x, y]): RouteStep => ({ object: "bar", start: [x, -14], end: [y, -14], span: { from: [x, -14], to: [y, -14] } })), undefined, (p) => p)!;
+  const barely = async (...parts: [number, number][]) => [...(await wordsBare(design, [{ letter: 0, objs: bar }] as never, [{ letter: 0, objs: cut(...parts) }] as never, [true], [7], plan))];
+  same("q.238 a word with a part never sewn is left as it was", await barely([0, 6], [6, 0]), [7]);
+  same("q.238 …the two halves are the bar", await barely([0, 6], [6, 12]), []);
 
   done("joined");
 })();
