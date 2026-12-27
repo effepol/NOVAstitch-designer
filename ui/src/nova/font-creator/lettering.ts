@@ -486,10 +486,11 @@ export function fontLinked(objs: DesignObject[], { link, follows }: Pick<PlacedL
 
 /** A letter of a joined script (font.link «join») is drawn to be sewn as it is, from where the one before ends to where the
  *  next begins: any other way leaves its line. So is one in several colours or with a stop: another order
- *  mixes them, and loses the stop. Null: sewn by the lettering's rules, or by the start or end
+ *  mixes them, and loses the stop. And one of a font that cuts after every letter (font.link «trim», rev 2647): nothing is
+ *  gained from another way in or out, and its author's was lost. Null: sewn by the lettering's rules, or by the start or end
  *  set by the person or, in a joined script, by the font (glyph.start, glyph.end). */
 const asDrawn = (letters: PlacedLetter[], i: number, nova: LetteringNova, at: LetterPlace | undefined): DesignObject[] | null =>
-  ((letters[i].link === "join" && !letters[i].font) || letters[i].inOrder) && (nova.ends ?? "font") === "font" && !manualOf(nova, letters, i)
+  ((letters[i].link === "join" && !letters[i].font) || letters[i].link === "trim" || letters[i].inOrder) && (nova.ends ?? "font") === "font" && !manualOf(nova, letters, i)
     ? // every piece has its start and its end: marked as by a recipe, for «Ottimizza» to have them free too (recipe/without.ts);
       // not where the order is the letter's own
       at && !letters[i].inOrder ? marked(letters[i].objs, letters[i], at) : letters[i].objs.map((o) => ({ ...o }))
