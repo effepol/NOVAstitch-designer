@@ -121,7 +121,7 @@ export const allowed = (now: Omit<Measure, "joints" | "longest" | "over">, was: 
   now.piecesLen <= was.piecesLen + SAME &&
   now.fillPieces <= was.fillPieces &&
   now.fillPiecesLen <= was.fillPiecesLen + SAME &&
-  now.sight <= was.sight + (now.trims < was.trims ? MORE_THREAD : 0) + SAME;
+  now.sight <= was.sight + Math.max(0, was.trims - now.trims) * MORE_THREAD + SAME;
 
 /**
  * Which recipes stay (`use`, changed in place): `plain` and `recipe` are the letters sewn without and with, `word` each
