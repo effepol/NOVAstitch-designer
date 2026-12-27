@@ -10,6 +10,9 @@
 //   gi.11 the thread in sight weighs more than what is under the columns (board B206); defends the order of the weights
 //   gi.12 routes worked out beforehand: only those are used, none is worked out, and the ends set by hand take the nearest
 //   gi.13 a dot is sewn from the body: it ends on the edge that faces it, in two halves when its column ends to one side
+//   gi.14 a dot too far to come back from without a trim: at an end of the word the letter ends or begins in it (rev 2800);
+//         near enough, or inside the word, it is sewn from the body as ever
+//         (a dot drawn across ends to one side: a word does not begin in it when that is too far)
 //   gi.6 today's route without defects stays when no other is better
 
 import { check, done } from "../core/testkit";
@@ -165,5 +168,26 @@ check(one.at![1] === other2.at![1] && one.at![0] + other2.at![0] === 1, "gi.13 t
 check(!!one.hop && one.hop.mm < 2 && Math.abs(one.hop.mm - inSight([one.via![one.hop.after], one.via![one.hop.after + 1]], [stem, across])) < 0.1 && !after.hop, `gi.13 what is in sight, once: ${one.hop?.mm.toFixed(2)} mm`);
 const upright = dotsFacing(visit([0, -12]), [stem, column("dot", [0, -15], [0, -12])]);
 check(upright.steps.length === 2 && upright.steps[0].end[1] === -12, "gi.13 it already ends towards the body: whole");
+
+// gi.14: the stem of gi.13 with its dot 1.5 mm above, whose routes come back 2 mm in sight; sewn at 1 and at 1.8 times
+const far2: DividedRoute = { ...faced, steps: faced.steps.map((x) => (x.hop ? { ...x, hop: { ...x.hop, mm: 2 } } : x)) };
+const tall = column("dot", [0, -15], [0, -11.5]);
+const letterI = (size: number, x: number, dot = across): JoinLetter => {
+  const iCols = [stem, dot], spots = placesOf(iCols), own = placesOf([stem]);
+  const inAll = (p: Vec2) => spots.findIndex((q) => dist(p, q) < 1e-6);
+  return {
+  key: `i${size}${dot === tall}`, columns: iCols, place: ([a, b]) => [a * size + x, b * size], now: { start: [0, 0], end: [0, -10] }, word: 0,
+  table: new Map([[`${inAll(own[0])},${inAll(own[own.length - 1])}`, far2]]),
+  body: { ids: ["I"], table: new Map(own.flatMap((a, i) => own.flatMap((b, j) => (i === j ? [] : [[`${i},${j}`, whole(a, b, 0)] as const])))) },
+  };
+};
+const signOf = (r: DividedRoute | null) => r!.steps.map((x) => x.object).join();
+const close = joinRoutes([letterI(1, 0), letterI(1, 6)], { sewn: 20 });
+same("gi.14 near: from the body, back to it", close.map(signOf), ["dot,dot,I", "dot,dot,I"]);
+const wideApart = joinRoutes([letterI(1.8, 0, tall), letterI(1.8, 12), letterI(1.8, 24)], { sewn: 20 });
+check(signOf(wideApart[0]) === "dot,I" && signOf(wideApart[2]) === "I,dot", `gi.14 far: the word begins and ends in a dot: ${wideApart.map(signOf).join(" ")}`);
+check(signOf(wideApart[1]) === "dot,dot,I", "gi.14 inside the word: from the body");
+const [lastI, lastDot] = wideApart[2]!.steps;
+check(dist(lastI.end, lastDot.via![0]) < 1e-6 && lastDot.hop!.mm * 1.8 <= 3, `gi.14 one way, without a trim: ${(lastDot.hop!.mm * 1.8).toFixed(2)} mm`);
 
 done("giunte");

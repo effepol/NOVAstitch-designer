@@ -22,6 +22,8 @@ export interface JoinLetter {
   /** The routes worked out beforehand with the font, by the places of `placesOf(columns)`, "start,end"; null: that pair has
    *  none. Then nothing is worked out here: of the pairs that have one, all are looked at. With the letter's first asking. */
   table?: ReadonlyMap<string, DividedRoute | null>;
+  /** The letter without its one dot or accent: the columns that stay, and their routes by the places of `placesOf` of those. */
+  body?: { ids: readonly string[]; table: ReadonlyMap<string, DividedRoute | null> };
   /** Between two words nothing is chosen. */
   word: number;
 }
@@ -54,6 +56,8 @@ const CUT = 20;
  *  there, and a column cut in two or an end left on top, against a mm in sight. */
 const HIDDEN = 0.02;
 const JOINT = 0.05;
+/** Longer than this (mm in the design) the machine trims: a dot so far from its body is cut off, before and after. */
+const TRIMMED = 3;
 /** The way to a dot or an accent is gone and come back: twice in sight. */
 const HOP = 2;
 
@@ -227,12 +231,74 @@ function leftIn(word: readonly JoinLetter[], routes: readonly (DividedRoute | nu
   };
   word.forEach((l, i) => {
     if (!routes[i] && l.columns && l.now.run === undefined) trims++;
+    const size = dist(l.place([0, 0]), l.place([1, 0]));
+    for (const { hop } of routes[i]?.steps ?? [])
+      if (hop && hop.mm * size > TRIMMED) trims++;
+      else if (hop) sight += HOP * hop.mm * size;
     if (!i) return;
     const d = gapOf(out(i - 1), into(i)).sight;
     if (d > sewn) trims++;
     else sight += Math.max(0, d);
   });
   return { trims, sight };
+}
+
+/** A run nearer than this to the edge of the column that covers it is taken as seen (mm of the font). */
+const EDGE = 0.2;
+/** The longest way to a dot of a route, as it will be sewn (mm of the font). */
+const hopIn = (r: DividedRoute) => Math.max(0, ...r.steps.map((s) => s.hop?.mm ?? 0));
+
+/**
+ * The ways of a letter that begins (`first`) or ends a word in its dot or accent (rev 2800): the body whole, by its own
+ * routes, and the dot before or after it, so there is no way back. The run crosses where least of it is seen.
+ */
+function atTheSign(l: JoinLetter, first: boolean, size: number): Way[] {
+  const sign = l.columns!.filter((c) => !l.body!.ids.includes(c.id));
+  if (sign.length !== 1) return [];
+  const body = l.columns!.filter((c) => c !== sign[0]);
+  const { left, right, id } = sign[0];
+  const mid = left.map((p, i): Vec2 => [(p[0] + right[i][0]) / 2, (p[1] + right[i][1]) / 2]);
+  const last = mid.length - 1;
+  const points = placesOf(body);
+  const sides = sidesOf(body, points);
+  // only what is sewn after covers the run: the dot when it is last, the body when the dot is first
+  const cover = first ? body : sign;
+  const at = first ? 0 : 1;
+  const pairs = [...l.body!.table].flatMap(([k, r]) => (r ? [{ r, pair: k.split(",").map(Number) as [number, number] }] : []));
+  const dots = first
+    ? [0, last].flatMap((h) => [mid[h], left[h], right[h]].map((p) => ({ dot: [p], head: h })))
+    : mid.flatMap((m, i) => [0, last].flatMap((h) => [left[i], right[i], m].map((p) => ({ dot: [p, m, mid[h]], head: h }))));
+  /** From the places of the body nearest to the dot, or back to them: the point there, and the run in the dot from its edge to
+   *  one end. A run along the edge of what covers it shows: it must be well inside. */
+  const near = [...new Set(pairs.map((x) => x.pair[at]))].map((z) => ({ z, d: Math.min(...mid.map((m) => dist(points[z], m))) })).sort((a, b) => a.d - b.d).slice(0, SIDE);
+  const cross = new Map<number, { mm: number; there: Vec2; dot: Vec2[]; head: number }>();
+  for (const { z } of near) {
+    const there = first ? sides[z].ins.map((x) => x.p) : sides[z].outs;
+    const some = there.flatMap((t) => dots.map((d) => ({ there: t, ...d, d: dist(t, d.dot[0]) }))).sort((a, b) => a.d - b.d).slice(0, 12);
+    let least = Infinity;
+    for (const c of some) {
+      const mm = inSight([c.there, ...c.dot], cover, EDGE);
+      if (mm < least - 0.01) {
+        least = mm;
+        cross.set(z, { ...c, mm: inSight([c.there, ...c.dot], cover) });
+      }
+    }
+  }
+  return pairs.flatMap(({ r, pair }): Way[] => {
+    const c = cross.get(pair[at]);
+    if (!c) return [];
+    const { mm, there, dot, head } = c;
+    const hop = { after: 0, mm };
+    const [a, b] = [mid[last - head], mid[head]];
+    const n = r.steps.length - 1;
+    const route: DividedRoute = first
+      ? { ...r, steps: [{ object: id, start: a, end: dot[0] }, { ...r.steps[0], via: [dot[0], there, ...(r.steps[0].via ?? [r.steps[0].start])], hop }, ...r.steps.slice(1)], joints: r.joints.map((j) => ({ ...j, step: j.step + 1 })) }
+      : { ...r, steps: [...r.steps.slice(0, n), { ...r.steps[n], end: there }, { object: id, start: b, end: a, via: [there, ...dot], hop }] };
+    const from: Sides["ins"] = first ? [{ p: l.place(a), side: l.place(a) }] : insIn(l, sides[pair[0]]);
+    const to = first ? outsIn(l, sides[pair[1]]) : [l.place(a)];
+    // one way only: the dot is not come back from
+    return [{ from, to, cost: costOf(route, size) - (HOP - 1) * mm * size, route, pair: null }];
+  });
 }
 
 /** `back`: the word is sewn from its last letter: its two outer ends can be on either side of today's. */
@@ -242,7 +308,7 @@ function joinWord(word: readonly JoinLetter[], sewn: number, memory: JoinMemory,
     let m = memory.letters.get(l.key);
     if (!m) {
       const points = placesOf(l.columns);
-      const some = [...(l.table ?? [])].some(([, x]) => x);
+      const some = [...(l.table ?? [])].some(([, x]) => x) || !!l.body;
       const ask = some ? () => ({ route: null, complete: true, tried: 0 }) : prepareLetter(l.columns, DIVIDE_LIVE);
       memory.letters.set(l.key, (m = { ask, points, heads: headsOf(l.columns), sides: sidesOf(l.columns, points), routes: new Map(some ? l.table : []), ...(some && { table: true as const }) }));
     }
@@ -270,6 +336,12 @@ function joinWord(word: readonly JoinLetter[], sewn: number, memory: JoinMemory,
     return facing(some.map((z) => points[z]), some.map((z) => mine[z]), other, most).map((z) => some[z]);
   };
   const size = word.map((l) => dist(l.place([0, 0]), l.place([1, 0])));
+  /** Letters whose dot was looked at as an end of the word. */
+  const signed = new Set<number>();
+  const endsAtTheSign = (i: number): Way[] => [
+    ...(i === 0 && !word[i].hand?.start ? atTheSign(word[i], true, size[i]) : []),
+    ...(i === word.length - 1 && !word[i].hand?.end ? atTheSign(word[i], false, size[i]) : []),
+  ];
   const waysOf = (i: number, most: number): Way[] => {
     if (!known[i]) return [asIs[i]];
     const { run } = word[i].now;
@@ -283,6 +355,12 @@ function joinWord(word: readonly JoinLetter[], sewn: number, memory: JoinMemory,
         if (!hand) continue;
         const best = pairs.reduce((b, x) => Math.min(b, dist(points[x.pair[z]], hand)), Infinity);
         pairs = pairs.filter((x) => dist(points[x.pair[z]], hand) < best + 1e-6);
+      }
+      // no route with its dot: at an end of the word the letter begins or ends in it, elsewhere it stays as it is
+      if (!pairs.length) {
+        const ends = word[i].body ? endsAtTheSign(i) : [];
+        if (ends.length) signed.add(i);
+        return today.length || ends.length ? [...today, ...ends] : [asIs[i]];
       }
       return [...today, ...pairs.map(({ route, pair }): Way => ({ from: spots[i]!.ins[pair[0]], to: spots[i]!.outs[pair[1]], cost: costOf(route, size[i]), route, pair }))];
     }
@@ -312,10 +390,25 @@ function joinWord(word: readonly JoinLetter[], sewn: number, memory: JoinMemory,
             more.add(z);
           }
       });
-      if (!more.size) return way.map((k, i) => {
+      if (!more.size) {
+        const routes = way.map((k, i) => {
           const { route } = ways[i][k];
-          return route?.steps.some((x) => x.hop) ? dotsFacing(route, word[i].columns!) : route;
+          return route?.steps.some((x) => x.hop) && !signed.has(i) ? dotsFacing(route, word[i].columns!) : route;
         });
+        // a dot too far to come back from, at either end of the word: the word begins or ends in it
+        let again = false;
+        for (const i of new Set([0, word.length - 1])) {
+          const r = routes[i];
+          if (!r || signed.has(i) || !word[i].body || hopIn(r) * size[i] <= TRIMMED) continue;
+          signed.add(i);
+          const others = endsAtTheSign(i).filter((w) => hopIn(w.route!) * size[i] <= TRIMMED);
+          if (!others.length) continue;
+          ways[i] = others;
+          again = true;
+        }
+        if (!again) return routes;
+        continue;
+      }
       for (const z of more) ways[z] = waysOf(z, wide[z] ? MORE : SIDE);
       continue;
     }
@@ -389,17 +482,23 @@ const within = ([x, y]: Vec2, ring: readonly Vec2[]) => {
   return on;
 };
 
-/** How much of a run lies out of every column: what is seen of it (mm of the font). */
-export function inSight(line: readonly Vec2[], columns: readonly DivideColumn[]): number {
+const toLine = (p: Vec2, a: Vec2, b: Vec2) => {
+  const [x, y] = [b[0] - a[0], b[1] - a[1]];
+  const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / (x * x + y * y || 1)));
+  return Math.hypot(p[0] - a[0] - x * t, p[1] - a[1] - y * t);
+};
+
+/** How much of a run lies out of every column, or nearer than `edge` to its edge: what is seen of it (mm of the font). */
+export function inSight(line: readonly Vec2[], columns: readonly DivideColumn[], edge = 0): number {
   const rings = columns.map(ringOf);
   let mm = 0;
   for (let i = 1; i < line.length; i++) {
     const [a, b] = [line[i - 1], line[i]];
-    const n = Math.max(1, Math.ceil(dist(a, b) / 0.05));
+    const n = Math.max(1, Math.ceil(dist(a, b) / (edge ? 0.1 : 0.05)));
     for (let k = 0; k < n; k++) {
       const t = (k + 0.5) / n;
       const p: Vec2 = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-      if (!rings.some((r) => within(p, r))) mm += dist(a, b) / n;
+      if (!rings.some((r) => within(p, r) && (!edge || r.every((q, j) => toLine(p, q, r[(j + 1) % r.length]) >= edge)))) mm += dist(a, b) / n;
     }
   }
   return mm;
