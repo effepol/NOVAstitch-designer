@@ -545,6 +545,8 @@ export interface EmbroideryFont {
   high?: HighLetters;
   /** From one letter to the next of a word, where the letter itself says nothing (SPEC §6.7); absent: the program decides. */
   link?: "trim" | "jump" | "join";
+  /** NOVAstitch (module m, B100; SPEC §16 font.noOptimize): its letterings are born «Non ottimizzare». */
+  noOptimize?: boolean;
   /** Glyph names of a variant (the default variant's when it is missing). */
   namesOf(variant?: string): Set<string>;
   /** A glyph of the default variant, or of `variant` (falling back to the default, like Ink/Stitch). */

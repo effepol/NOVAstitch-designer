@@ -757,6 +757,8 @@ export interface NovaObject {
   edited?: string[];
   /** On a piece of a letter sewn by the recipe of its font (NSD standard, SPEC §16). */
   letterPiece?: LetterPiece;
+  /** «Non ottimizzare» (module m, B96; SPEC §8): Ottimizza leaves the object as it is; written only when true. */
+  noOptimize?: true;
 }
 
 /** What the recipe changed on a piece of a letter, to sew the letter without it, also without the font: no places,

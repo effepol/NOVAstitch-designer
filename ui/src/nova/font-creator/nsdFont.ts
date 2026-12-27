@@ -356,6 +356,7 @@ export function letteringFont({ font }: FontFile, key: string): EmbroideryFont {
     // the letters say their own order
     autoSatin: false,
     ...(font.link === "trim" || font.link === "jump" || font.link === "join" ? { link: font.link } : {}),
+    ...(font.noOptimize === true ? { noOptimize: true } : {}),
     high: highLetters(isObj(font.ext) ? font.ext[HIGH_KEY] : undefined),
     namesOf: (v) => names.get(listOf(v))!,
     glyph: (name, variant) => {

@@ -8,6 +8,7 @@ import { clampToFont, layoutText, type LetterPlace } from "./textLayout";
 // NOVAstitch: the modules' lettering passes (module k: the lettering «a rami»)
 import { lettersAsBefore, runTextPasses } from "../nova/core/textPasses";
 import { layoutSpec, withOwnTrim } from "../nova/core/trimOver"; // NOVAstitch
+import { letteringNoOptimize } from "../nova/core/noOptimize"; // NOVAstitch (module m, B100)
 export { clampToFont, fontSizeRange, sizeForFont } from "./textLayout";
 import type { DesignObject, FillParams, Vec2 } from "../types";
 
@@ -148,7 +149,8 @@ export async function generateText(spec: TextSpec, before?: readonly DesignObjec
 export async function layoutLettering(spec: TextSpec, font: LoadedFont, before?: readonly DesignObject[]): Promise<DesignObject[]> {
   const plain = layoutSpec(spec);
   if (lettersAsBefore.has(spec)) lettersAsBefore.add(plain);
-  return withOwnTrim(await layoutLetters(plain, font, before), spec);
+  // NOVAstitch (module m, B100): «Non ottimizzare» as the font says, or as the person chose
+  return letteringNoOptimize(withOwnTrim(await layoutLetters(plain, font, before), spec), font, before);
 }
 
 async function layoutLetters(spec: TextSpec, font: LoadedFont, before?: readonly DesignObject[]): Promise<DesignObject[]> {
