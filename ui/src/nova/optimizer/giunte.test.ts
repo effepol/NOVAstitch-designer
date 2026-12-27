@@ -1,0 +1,65 @@
+// Module r (B179): where each letter of a row meets the next one (giunte.ts).
+//   gi.1 an H and an E: they meet where they are nearest, the whole letters are sewn, the outer ends stay
+//   gi.2 the same answer with the memory, without it, and asked for again elsewhere; the least there is over all the pairs
+//   gi.3 what is set by hand stays; a letter that can't be divided stays as it is, and the others meet it where it ends
+//   gi.4 two words: nothing is chosen between them
+//   gi.5 the memory asks once for the same letter
+//   gi.6 today's route without defects stays when no other is better
+
+import { check, done } from "../core/testkit";
+import type { Vec2 } from "../../types";
+import type { DivideColumn, DividedRoute } from "../font-creator/recipe/divide";
+import { joinMemory, joinRoutes, placesOf, type JoinLetter } from "./giunte";
+
+const dist = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const same = (what: string, got: unknown, want: unknown) => {
+  const [a, b] = [JSON.stringify(got), JSON.stringify(want)];
+  check(a === b, a === b ? what : `${what}: ${a?.slice(0, 300)} instead of ${b?.slice(0, 300)}`);
+};
+function column(id: string, a: Vec2, b: Vec2, w = 3): DivideColumn {
+  const l = dist(a, b), n = Math.ceil(l / 0.5), x: Vec2 = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l];
+  const side = (k: number) => Array.from({ length: n + 1 }, (_, i): Vec2 => [a[0] + ((b[0] - a[0]) * i) / n + (x[0] * w * k) / 2, a[1] + ((b[1] - a[1]) * i) / n + (x[1] * w * k) / 2]);
+  return { id, left: side(1), right: side(-1) };
+}
+const H = [column("sx", [0, 0], [0, -20]), column("tr", [0.5, -10], [13.5, -10]), column("dx", [14, 0], [14, -20])];
+const E = [column("asta", [0, 0], [0, -20]), column("a", [0.5, -1.5], [11, -1.5]), column("b", [0.5, -10], [9, -10]), column("c", [0.5, -18.5], [11, -18.5])];
+const at = (x: number, y = 0) => ([a, b]: Vec2): Vec2 => [a + x, b + y];
+const h = (more: Partial<JoinLetter> = {}): JoinLetter => ({ key: "H", columns: H, place: at(0), now: { start: [0, 0], end: [14, 0] }, word: 0, ...more });
+const e = (more: Partial<JoinLetter> = {}): JoinLetter => ({ key: "E", columns: E, place: at(18), now: { start: [0, 0], end: [11, -18.5] }, word: 0, ...more });
+const ends = (r: DividedRoute | null): [Vec2, Vec2] | null => (r ? [r.steps[0].via?.[0] ?? r.steps[0].start, r.steps[r.steps.length - 1].end] : null);
+const gap = (r: (DividedRoute | null)[], place: (p: Vec2) => Vec2) => dist(ends(r[0])![1], place(ends(r[1])![0]));
+
+const he = joinRoutes([h(), e()], { sewn: 5 });
+same("gi.1 both have a route", he.map(Boolean), [true, true]);
+check(gap(he, at(18)) < 5.5, `gi.1 they meet near: ${gap(he, at(18)).toFixed(2)} mm`);
+same("gi.1 every column is sewn", he.map((r) => [...new Set(r!.steps.map((s) => s.object))].sort()), [["dx", "sx", "tr"], ["a", "asta", "b", "c"]]);
+check(dist(ends(he[0])![0], [0, 0]) < 2.1 && dist(ends(he[1])![1], [11, -18.5]) < 2.1, "gi.1 the outer ends stay");
+same("gi.1 none sewn the other way round than drawn", he.flatMap((r) => r!.turned), []);
+
+const memory = joinMemory();
+same("gi.2 with the memory", joinRoutes([h(), e()], { sewn: 5, memory }), he);
+same("gi.2 asked again, elsewhere", joinRoutes([h({ place: at(50, 7) }), e({ place: at(68, 7) })], { sewn: 5, memory }), he);
+check(placesOf(H).length > 60, "gi.2 the places are all along the columns");
+
+const set = joinRoutes([h({ hand: { end: [14, -20] } }), e()], { sewn: 5 });
+check(!!set[0] && dist(ends(set[0])![1], [14, -20]) < 2.1, "gi.3 the end set by hand stays");
+check(!!set[1] && ends(set[1])![0][1] < -14, "gi.3 the letter after starts near it");
+const dot = joinRoutes([h(), { key: ".", columns: null, place: at(18), now: { start: [0, -1], end: [0, -1] }, word: 0 }, e({ place: at(22) })], { sewn: 5 });
+same("gi.3 it stays as it is", dot[1], null);
+check(!!dot[0] && ends(dot[0])![1][1] > -6 && !!dot[2] && ends(dot[2])![0][1] > -6, "gi.3 the others meet it where it is");
+
+const two = joinRoutes([h(), e({ word: 1 })], { sewn: 5 });
+check(!!two[0] && dist(ends(two[0])![1], [14, 0]) < 2.1 && !!two[1] && dist(ends(two[1])![0], [0, 0]) < 2.1, "gi.4 each word by itself, from today's start to today's end");
+
+const once = joinMemory();
+joinRoutes([h(), h({ place: at(18) }), h({ place: at(36) })], { sewn: 5, memory: once });
+const asked = once.letters.get("H")!.routes.size;
+joinRoutes([h(), h({ place: at(18) }), h({ place: at(36) })], { sewn: 5, memory: once });
+check(once.letters.size === 1 && asked <= 24 && once.letters.get("H")!.routes.size === asked, `gi.5 one letter, asked ${asked} times and no more`);
+
+// gi.6: today's route without defects is one of the choices
+const today = joinRoutes([h({ now: { start: [0, 0], end: [14, 0], run: 0 } }), e({ now: { start: [0, 0], end: [11, -18.5], run: 0 } })], { sewn: 5 });
+same("gi.6 the best is today's: nothing changes", today, [null, null]);
+const far = joinRoutes([h({ now: { start: [0, 0], end: [0, -20], run: 0 } }), e({ now: { start: [0, 0], end: [11, -18.5], run: 0 } })], { sewn: 5 });
+check(!!far[0] && ends(far[0])![1][0] > 12, "gi.6 it ends far from the next one: it changes");
+done("giunte");
