@@ -24,10 +24,28 @@ const only = process.argv[2];
 // NOVAstitch (module 0, B223, rev 2830): several at a time, 4 at most (NOVA_PROVE=1: one after the other, as Filum's). Each
 // test's text comes out whole when it ends; one that fails does not stop the others, and the failed are named at the end.
 const many = Math.max(1, Number(process.env.NOVA_PROVE) || Math.min(4, availableParallelism()));
-// the longest first (minutes, the others seconds), not left alone at the end; one no longer here changes nothing
-const LONG = ["fratello", "invio-libero", "capi-worker", "divide", "ricetta", "forme-ottimizza", "tagli-agganciati", "modifica-libera", "linea-nuova"].map((n) => `${n}.test.ts`);
-const rank = (f) => (LONG.indexOf(path.basename(f)) + LONG.length + 1) % (LONG.length + 1);
-const queue = tests.filter((f) => !only || f.includes(only)).sort((a, b) => rank(a) - rank(b));
+// the longest first, with their seconds when alone (GitHub, 27/12), not left alone at the end; the others count 2 s each.
+// Only the order and the parts depend on it: a name no longer here changes nothing
+const LONG = { fratello: 380, "invio-libero": 117, "capi-worker": 112, divide: 108, ricetta: 108, "forme-ottimizza": 72, "tagli-agganciati": 64, "modifica-libera": 45, "linea-nuova": 41, rado: 29, "senza-tempo": 28 };
+const secs = (f) => LONG[path.basename(f, ".test.ts")] ?? 2;
+let queue = tests.filter((f) => !only || f.includes(only)).sort((a, b) => secs(b) - secs(a) || (a < b ? -1 : 1));
+// NOVA_PARTE=2/3: only the second of three parts, each file in exactly one (test.yml: one machine for each part)
+const part = /^(\d+)\/(\d+)$/.exec(process.env.NOVA_PARTE ?? "");
+if (process.env.NOVA_PARTE && !(part && part[1] >= 1 && +part[1] <= +part[2])) throw new Error(`NOVA_PARTE=${process.env.NOVA_PARTE}: not a part, such as 2/3`);
+if (part) {
+  const parts = Array.from({ length: +part[2] }, () => ({ s: 0, files: [] }));
+  for (const f of queue) {
+    const least = parts.reduce((x, y) => (y.s < x.s ? y : x));
+    least.s += secs(f);
+    least.files.push(f);
+  }
+  queue = parts[part[1] - 1].files;
+}
+if (process.env.NOVA_ELENCO === "1") {
+  // only the names, nothing run
+  console.log(queue.map((f) => path.relative(path.resolve(here, "../src"), f)).join("\n"));
+  process.exit(0);
+}
 // the bundles go in a folder removed at the end, whatever the outcome (temp-dir.mjs); each bundle removed after its test
 const dir = tempDir("filum-test-");
 const running = new Set();
