@@ -1,26 +1,19 @@
-// Module q (rev 2782): a lettering in a font file of more than one colour, or with stops: what the letters have in common
-// is sewn together, letter after letter, and the thread is changed once («88» stops twice, not four times). Each letter
-// keeps its own order. Letters that touch stay as they are: one sewn half under the other would not look the same.
+// Module q (rev 2782, 2795): a lettering in a font file of more than one colour: what the letters have in common is sewn
+// together, letter after letter, and the thread is changed once. Each letter keeps its own order. A lettering with an
+// applique (its cloth, or a stop for it) stays as it is, each letter with its own cloth, stops and edges; so do letters that
+// touch: one sewn half under the other would not look the same.
 
 import { objectBounds } from "../../lib/geometry";
 import type { DesignObject } from "../../types";
 
-/** One colour of a letter, up to its change or its stop. */
-interface Step {
-  key: string;
-  objs: DesignObject[];
-}
-
-function stepsOf(objs: DesignObject[]): Step[] {
-  const out: Step[] = [];
-  let open = false;
+/** One colour of a letter, up to its change. */
+function stepsOf(objs: DesignObject[]): DesignObject[][] {
+  const out: DesignObject[][] = [];
   for (const o of objs) {
     const last = out[out.length - 1];
-    if (open && last.objs[0].thread === o.thread) last.objs.push(o);
-    else out.push({ key: "", objs: [o] });
-    open = !o.stopAfter;
+    if (last?.[0].thread === o.thread) last.push(o);
+    else out.push([o]);
   }
-  for (const s of out) s.key = `${s.objs[0].thread}${s.objs[s.objs.length - 1].stopAfter ? "|stop" : ""}`;
   return out;
 }
 
@@ -44,6 +37,7 @@ const apart = (letters: DesignObject[][]): boolean => {
 };
 
 export function sameColours(objects: DesignObject[]): DesignObject[] {
+  if (objects.some((o) => o.stopAfter || o.stitch.type === "applique")) return objects;
   const letters = new Map<number, DesignObject[]>();
   for (const o of objects) {
     const n = o.text?.letter;
@@ -52,12 +46,12 @@ export function sameColours(objects: DesignObject[]): DesignObject[] {
   }
   const steps = [...letters.values()].map(stepsOf);
   if (steps.length < 2 || steps.every((s) => s.length < 2)) return objects;
-  const order = steps.map((s) => s.map((x) => x.key)).reduce(together);
+  const order = steps.map((s) => s.map(([o]) => o.thread)).reduce(together);
   if (order.length >= steps.reduce((n, s) => n + s.length, 0) || !apart([...letters.values()])) return objects;
   const at = steps.map(() => 0);
-  return order.flatMap((key) => {
-    const now = steps.flatMap((s, i) => (s[at[i]]?.key === key ? [s[at[i]++]] : []));
-    // to the next letter the thread is cut; it stops once, after the last
-    return now.flatMap(({ objs }, i) => (i === now.length - 1 ? objs : [...objs.slice(0, -1), { ...objs[objs.length - 1], stopAfter: false, trimAfter: true }]));
+  return order.flatMap((thread) => {
+    const now = steps.flatMap((s, i) => (s[at[i]]?.[0].thread === thread ? [s[at[i]++]] : []));
+    // to the next letter the thread is cut
+    return now.flatMap((objs, i) => (i === now.length - 1 ? objs : [...objs.slice(0, -1), { ...objs[objs.length - 1], trimAfter: true }]));
   });
 }

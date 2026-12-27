@@ -150,7 +150,7 @@ export async function layoutLettering(spec: TextSpec, font: LoadedFont, before?:
   const plain = layoutSpec(spec);
   if (lettersAsBefore.has(spec)) lettersAsBefore.add(plain);
   const letters = await layoutLetters(plain, font, before);
-  // NOVAstitch (module q, data, Architect, rev 2782)
+  // NOVAstitch (module q, data, Architect, rev 2782, 2795)
   return withOwnTrim(font.kind === "embroidery" && font.sameColours ? sameColours(letters) : letters, spec);
 }
 
