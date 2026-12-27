@@ -2,6 +2,7 @@
 // (satinCentre) and the engine's plan of each candidate (planOf, measured with b's metro). Used by r's worker in the
 // program (stradaA.worker.ts) and by Node (tests, the bench script): the same function, the same result.
 
+import { columnsWhole } from "./colonneDivise";
 import { asSaved } from "./comeSalvato";
 import type { PlanData, StitchDocument, Vec2 } from "../../types";
 import type { EngineCentre } from "./postman";
@@ -117,7 +118,8 @@ function answer(eng: StradaAEngine, data: { doc: StitchDocument; params?: Strada
     // Rev 2523 (board B104, with module q): letters sewn by their font's recipe go in as the font alone sews them.
     // No recipe: the same doc, nothing changes
     const given = heldAs(data.doc, held), letters = written ? given : withoutRecipe(given), clean = letters !== given;
-    const drawn = fromRecipe(letters);
+    const { doc: columns, still } = columnsWhole(letters);
+    const drawn = fromRecipe(columns);
     // the user's order rules (nova.order, rev 1904; board B81): two against each other, strada A does not start; an order
     // drawn against a rule is put right first
     const no = contradiction(drawn.objects.filter((o) => o.visible !== false));
@@ -127,7 +129,7 @@ function answer(eng: StradaAEngine, data: { doc: StitchDocument; params?: Strada
     const t = Date.now(), a0 = optimizeDesignAWith(eng, withoutFontEnds(src, data.authors), params);
     routeMs += Date.now() - t;
     // a held lettering comes out as it was, its recipe's marks too
-    const was = held.size ? new Map(data.doc.objects.filter((o) => held.has(o.text?.group ?? "")).map((o) => [o.id, o])) : null;
+    const was = held.size || still.size ? new Map(data.doc.objects.filter((o) => held.has(o.text?.group ?? "") || still.has(o.id)).map((o) => [o.id, o])) : null;
     const back = (d: StitchDocument): StitchDocument => (was ? { ...d, objects: d.objects.map((o) => was.get(o.id) ?? o) } : d);
     // every group's record names its objects in the result (pieceIds, linkIds): found by m's tools, kept on saving
     const a = { ...a0, doc: back(withoutLetterPieces(withGroupRecords(a0.doc))) };

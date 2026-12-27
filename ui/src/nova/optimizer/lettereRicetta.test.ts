@@ -10,7 +10,9 @@
 // - lr.7 it stays too when the route is better than the clean letters but worse than it, alone and among other objects,
 //   which are optimized all the same; two letterings: one choice each. Never worse than the design drawn;
 // - lr.8 the route starts from the lettering in front of the user too (rev 2565, board B122): AGS Garamond's «aco», with a
-//   recipe of its own, leaves less thread in sight that way than from the clean letters.
+//   recipe of its own, leaves less thread in sight that way than from the clean letters;
+// - lr.9 a column the recipe sews in two stretches enters the route whole, once (it was sewn whole twice); one of them
+//   changed: both stay as they are, locked.
 
 import { check, done } from "../core/testkit";
 import { readFileSync } from "node:fs";
@@ -23,6 +25,7 @@ import { satin, wireAppEngine } from "../font-creator/fontkit";
 import { forgetMeasures, measuredPass } from "../font-creator/recipe/measured";
 import { withoutRecipe } from "../font-creator/recipe/without";
 import type { RouteStep } from "../font-creator/recipe/types";
+import { columnsWhole } from "./colonneDivise";
 import { deoptimizeDesign } from "./deoptimize";
 import { groupRoute } from "./gruppo";
 import { optimizerEngine } from "./optimizerEngine";
@@ -38,6 +41,12 @@ const routeH: RouteStep[] = [
   { object: "l", start: [0.8, 0], end: [0.8, -10] },
   { object: "b", start: [0.8, -5], end: [6.8, -5], via: [[0.8, -10], [0.8, -5]] },
   { object: "r", start: [6.8, -10], end: [6.8, 0], via: [[6.8, -5], [6.8, -10]] },
+];
+// the same, its left post in two stretches, each sewn towards the bar
+const cutH: RouteStep[] = [
+  { object: "l", start: [0.8, -10], end: [0.8, -5], span: { from: [0.8, -10], to: [0.8, -5] } },
+  { object: "l", start: [0.8, 0], end: [0.8, -5], via: [[0.8, -5], [0.8, 0]], span: { from: [0.8, 0], to: [0.8, -5] } },
+  ...routeH.slice(1).map((s) => (s.object === "b" ? { ...s, via: undefined } : s)),
 ];
 // a post alone, turned round by its recipe
 const post: Partial<EmbroideryGlyph> = { objects: [satin("p", 0.8, 0, 0.8, -10, 1.6)], width: 1.6 };
@@ -154,5 +163,15 @@ const text = (x: unknown) => JSON.stringify(x, round);
     check(written(d) > 0 && neverWorse(clean, drawn).keep === "after", `lr.8 the route from the lettering drawn is better here (${text(drawn)}; from the clean letters ${text(clean)})`);
     check(neverWorse(got, drawn).keep === "before" && a.report.verdict.keep === "after", `lr.8 and it is the one given, or a better one (${text(got)})`);
   }
-  done("lettereRicetta");
+{
+    const cut = { ...font(true), key: "emb:cut", glyph: async (name: string) => (name === "H" ? { name, colors: [0, 0, 0], minX: 0, objects: H(), width: 7.6, route: cutH } : null) } as unknown as EmbroideryFont;
+    const d = await lay(true, "H", cut), halves = d.objects.filter((o) => o.span);
+    const { doc: whole, still } = columnsWhole(d), columns = whole.objects.filter((o) => o.stitch.type === "satin");
+    const sewn = (x: StitchDocument) => [...planWith(eng, x).flags].filter((f) => !(f & 31)).length;
+    const once = sewn({ ...d, objects: H().map((o) => ({ ...o, thread: "t1" })) }), route = sewn(optimizeDesignAWith(eng, whole, {}).doc), twice = sewn(optimizeDesignAWith(eng, d, {}).doc);
+    check(halves.length === 2 && columns.length === 3 && !still.size && columns.every((o) => !o.span) && route < once * 1.2 && twice > once * 1.2, `lr.9 a column in stretches enters the route whole (${halves.length} stretches, ${columns.length} columns; ${once} points, the route ${route}, from the stretches ${twice})`);
+    const odd = columnsWhole({ ...d, objects: d.objects.map((o) => (o === halves[1] ? { ...o, stitch: { ...o.stitch, spacing: 0.7 } as typeof o.stitch } : o)) });
+    check(odd.still.size === 2 && odd.doc.objects.length === d.objects.length && odd.doc.objects.filter((o) => o.locked).length === 2, `lr.9 one stretch changed: both locked, as they are (${odd.still.size})`);
+  }
+    done("lettereRicetta");
 })();
