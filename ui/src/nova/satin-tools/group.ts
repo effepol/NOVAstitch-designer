@@ -177,14 +177,6 @@ export function remadeOldGroups(before: StitchDocument, after: StitchDocument): 
   return groupsOf(before).some((g) => isOldGroup(g) && now.has(g.id) && !isOldGroup(now.get(g.id)!));
 }
 
-/**
- * The groups whose start or end the program chose, made again where their
- * neighbours in the sewing order changed (Signor Poletti, 02/12, point 10):
- * order, ways and links (the satins stay as they are cut). Groups with the
- * user's start and end are left alone; a group from an older version made
- * again here takes the rails rule. Called inside module b's reorder and after
- * a change of the design (module 0), in the same undo step.
- */
 /** A group «Ottimizza disegno» (strada A, «r/A») has sewn: a live entry of it names one of its objects. */
 const optimizedGroup = (doc: StitchDocument, g: SplitGroup): boolean => {
   const mine = groupIds(g);
@@ -193,6 +185,14 @@ const optimizedGroup = (doc: StitchDocument, g: SplitGroup): boolean => {
   return entries.some((x) => x.algorithm === "r/A" && mine.some((id) => x.objectIds.includes(id)));
 };
 
+/**
+ * The groups whose start or end the program chose, made again where their
+ * neighbours in the sewing order changed (Signor Poletti, 02/12, point 10):
+ * order, ways and links (the satins stay as they are cut). Groups with the
+ * user's start and end are left alone; a group from an older version made
+ * again here takes the rails rule. Called inside module b's reorder and after
+ * a change of the design (module 0), in the same undo step.
+ */
 export function refreshAutoEnds(doc: StitchDocument, leave?: string | null): StitchDocument {
   let out = doc;
   for (const g0 of groupsOf(doc)) {
