@@ -209,6 +209,10 @@ impl Engine {
             to: [to.x, to.y],
             underlay: if first { crate::model::SpanUnderlay::Column } else { crate::model::SpanUnderlay::None },
             sparse: false,
+            from_pairs: 0,
+            to_pairs: 0,
+            from_at: None,
+            to_at: None,
         });
         v.visit_of = Some(col_id.to_string());
         let ends = (entry.is_some() || exit.is_some()).then_some((entry, exit, None));
@@ -399,7 +403,7 @@ fn linked_ends(doc: &Document, i: usize, obj: &Object, before: Option<&Object>, 
                 (_, StitchParams::Satin(q)) if same_column_visit(obj, next) => next
                     .span
                     .as_ref()
-                    .and_then(|sp| crate::stitches::satin::visit_ends(&next.paths, q, &sewn_profile(doc, next), Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay))
+                    .and_then(|sp| crate::stitches::satin::visit_ends(&next.paths, q, &sewn_profile(doc, next), Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay, crate::stitches::satin::Reach::of(sp)))
                     // NOVAstitch (module 0, contract rev 2326 point c, Architect 22/12): also its first
                     // stitch turned, when it may turn (`satin_span_entered` turns it for this entry)
                     .map(|e| if e.can_turn && next.start.is_none() && next.end.is_none() { vec![e.as_is, e.turned] } else { vec![e.as_is] })
@@ -448,7 +452,7 @@ fn visit_last(doc: &Document, obj: &Object, entry: Option<Point>) -> Option<Poin
     if sp.sparse {
         return None;
     }
-    let e = crate::stitches::satin::visit_ends(&obj.paths, p, &sewn_profile(doc, obj), Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay)?;
+    let e = crate::stitches::satin::visit_ends(&obj.paths, p, &sewn_profile(doc, obj), Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay, crate::stitches::satin::Reach::of(sp))?;
     let width = e.as_is.dist(e.turned);
     let turns = e.can_turn && entry.is_some_and(|en| en.dist(e.turned) < en.dist(e.as_is) && en.dist(e.turned) < crate::stitches::satin::ENTRY_TURN * width);
     if turns { e.last_turned } else { e.last_as_is }
@@ -472,8 +476,8 @@ pub fn visit_end(doc: &Document, id: &str, entry: Option<Point>, exit: Option<Po
     }
     let profile = sewn_profile(doc, obj);
     let (from, to) = (Point::from_arr(sp.from), Point::from_arr(sp.to));
-    let entered = entry.filter(|_| obj.start.is_none() && obj.end.is_none()).and_then(|en| satin::satin_span_entered(&obj.paths, p, &profile, from, to, sp.underlay, en, exit));
-    let mut run = entered.or_else(|| satin::satin_span(&obj.paths, p, &profile, from, to, sp.underlay, false))?;
+    let entered = entry.filter(|_| obj.start.is_none() && obj.end.is_none()).and_then(|en| satin::satin_span_entered(&obj.paths, p, &profile, from, to, sp.underlay, en, exit, satin::Reach::of(sp)));
+    let mut run = entered.or_else(|| satin::satin_span_reaching(&obj.paths, p, &profile, from, to, sp.underlay, false, satin::Reach::of(sp)))?;
     if let Some(e) = exit {
         satin::end_on_last_row(&mut run, e, p);
     }
@@ -558,7 +562,7 @@ pub fn visit_ends(doc: &Document, id: &str) -> Option<crate::stitches::satin::Vi
     if sp.sparse {
         return None;
     }
-    let mut ends = crate::stitches::satin::visit_ends(&obj.paths, p, &sewn_profile(doc, obj), Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay)?;
+    let mut ends = crate::stitches::satin::visit_ends(&obj.paths, p, &sewn_profile(doc, obj), Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay, crate::stitches::satin::Reach::of(sp))?;
     ends.can_turn &= obj.start.is_none() && obj.end.is_none();
     Some(ends)
 }

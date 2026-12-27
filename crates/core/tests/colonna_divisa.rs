@@ -1,0 +1,150 @@
+//! NOVAstitch (module 0, contract rev 2646, board B196): a satin column sewn in stretches. A stretch sews some pairs
+//! beyond its points (`fromPairs`, `toPairs`), so that the joint does not open, and says which place of a closed column
+//! its points are (`fromAt`, `toAt`). Without the four fields nothing changes.
+
+use filum_core::geom::{pt, Point};
+use filum_core::*;
+
+fn line(pts: &[(f64, f64)]) -> SubPath {
+    SubPath::polyline(&pts.iter().map(|&(x, y)| pt(x, y)).collect::<Vec<_>>(), false)
+}
+
+fn satin(paths: Vec<SubPath>) -> Object {
+    let json = serde_json::json!({ "id": "c", "name": "c", "thread": "a", "paths": [] });
+    let mut o: Object = serde_json::from_value(json).unwrap();
+    o.paths = paths;
+    o.stitch = StitchParams::Satin(SatinParams { underlay_auto: false, center_walk: false, contour_underlay: false, zigzag_underlay: false, ..SatinParams::default() });
+    o
+}
+
+/// 50 mm long, 4 mm wide, along y = 0.
+fn column() -> Object {
+    satin(vec![line(&[(0.0, -2.0), (50.0, -2.0)]), line(&[(0.0, 2.0), (50.0, 2.0)])])
+}
+
+/// A closed column (an O), 3 mm wide, middle radius 7.5, from (7.5, 0) anticlockwise back to it.
+fn ring() -> Object {
+    let arc = |r: f64| (0..=120).map(|i| f64::from(i) / 120.0 * std::f64::consts::TAU).map(|a| (r * a.cos(), r * a.sin())).collect::<Vec<_>>();
+    satin(vec![line(&arc(9.0)), line(&arc(6.0))])
+}
+
+fn at_angle(deg: f64) -> [f64; 2] {
+    let a = deg.to_radians();
+    [7.5 * a.cos(), 7.5 * a.sin()]
+}
+
+fn part(o: &Object, from: [f64; 2], to: [f64; 2], extra: serde_json::Value) -> Object {
+    let mut v = o.clone();
+    let mut span = serde_json::json!({ "from": from, "to": to, "underlay": "none" });
+    span.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+    v.span = Some(serde_json::from_value(span).unwrap());
+    v.visit_of = Some("c".into());
+    v
+}
+
+fn sewn(o: &Object) -> Vec<Point> {
+    stitches::generate(o, &Fabric::Cotton.profile()).into_iter().flatten().map(|q| q.0).collect()
+}
+
+fn xs(pts: &[Point]) -> (f64, f64) {
+    pts.iter().fold((f64::MAX, f64::MIN), |(a, b), q| (a.min(q.x), b.max(q.x)))
+}
+
+/// One pair of stitches along the column (the distance between two points of one rail).
+fn pair(o: &Object) -> f64 {
+    let p = sewn(o);
+    let mut rail: Vec<f64> = p.iter().filter(|q| q.y < 0.0).map(|q| q.x).collect();
+    rail.sort_by(f64::total_cmp);
+    rail.dedup_by(|a, b| (*a - *b).abs() < 1e-6);
+    rail[11] - rail[10]
+}
+
+#[test]
+fn each_pair_reaches_one_row_further_on_the_side_it_is_written() {
+    let c = column();
+    let one = pair(&c);
+    let (lo, hi) = xs(&sewn(&part(&c, [20.0, 0.0], [30.0, 0.0], serde_json::json!({}))));
+    for n in 1..=4u32 {
+        let far = f64::from(n) * one;
+        let (a, b) = xs(&sewn(&part(&c, [20.0, 0.0], [30.0, 0.0], serde_json::json!({ "fromPairs": n }))));
+        assert!((lo - a - far).abs() < 1e-6 && (b - hi).abs() < 1e-6, "from, {n}: {a} {b} against {lo} {hi}");
+        let (a, b) = xs(&sewn(&part(&c, [20.0, 0.0], [30.0, 0.0], serde_json::json!({ "toPairs": n }))));
+        assert!((lo - a).abs() < 1e-6 && (b - hi - far).abs() < 1e-6, "to, {n}: {a} {b} against {lo} {hi}");
+        // sewn the other way, `from` is the far end
+        let (a, b) = xs(&sewn(&part(&c, [30.0, 0.0], [20.0, 0.0], serde_json::json!({ "fromPairs": n }))));
+        assert!((lo - a).abs() < 1e-6 && (b - hi - far).abs() < 1e-6, "back, {n}: {a} {b} against {lo} {hi}");
+    }
+}
+
+#[test]
+fn the_pairs_are_stitches_of_the_column_itself() {
+    let c = column();
+    let whole = sewn(&c);
+    for q in sewn(&part(&c, [20.0, 0.0], [30.0, 0.0], serde_json::json!({ "fromPairs": 2, "toPairs": 1 }))) {
+        assert!(whole.iter().any(|w| w.dist(q) < 1e-9), "{q:?} is not a stitch of the column");
+    }
+}
+
+#[test]
+fn however_many_the_pairs_a_stretch_stays_on_the_column() {
+    let c = column();
+    let all = xs(&sewn(&c));
+    assert_eq!(xs(&sewn(&part(&c, [20.0, 0.0], [30.0, 0.0], serde_json::json!({ "fromPairs": 4000, "toPairs": 4_000_000_000u32 })))), all);
+    let o = ring();
+    let n = sewn(&o).len();
+    // not over the place where the ring closes either
+    let r = sewn(&part(&o, at_angle(90.0), at_angle(180.0), serde_json::json!({ "fromPairs": 4000, "toPairs": 4000, "fromAt": 0.25, "toAt": 0.5 })));
+    assert!(r.len() <= n, "{} stitches, the whole ring has {n}", r.len());
+}
+
+#[test]
+fn a_stretch_of_a_closed_column_goes_the_way_its_places_say() {
+    let o = ring();
+    let half = |f: [f64; 2], t: [f64; 2], a: f64, b: f64| sewn(&part(&o, f, t, serde_json::json!({ "fromAt": a, "toAt": b })));
+    let (seam, left) = (at_angle(0.0), at_angle(180.0));
+    let upper = |r: &[Point]| r.iter().filter(|q| q.y > 1.0).count();
+    let lower = |r: &[Point]| r.iter().filter(|q| q.y < -1.0).count();
+    // the same two points, four ways: from the seam over the top or under, and back to it
+    for (r, up) in [(half(seam, left, 0.0, 0.5), true), (half(left, seam, 0.5, 0.0), true), (half(left, seam, 0.5, 1.0), false), (half(seam, left, 1.0, 0.5), false)] {
+        let (u, l) = (upper(&r), lower(&r));
+        assert!(if up { u > 40 && l == 0 } else { l > 40 && u == 0 }, "over the top {up}: {u} up, {l} down");
+    }
+}
+
+#[test]
+fn the_places_count_along_the_rails_also_on_a_column_sewn_turned() {
+    let mut o = ring();
+    let StitchParams::Satin(p) = &mut o.stitch else { unreachable!() };
+    p.reverse = true;
+    let r = sewn(&part(&o, at_angle(0.0), at_angle(180.0), serde_json::json!({ "fromAt": 0.0, "toAt": 0.5 })));
+    assert!(r.iter().all(|q| q.y > -1.0) && r.iter().filter(|q| q.y > 1.0).count() > 40);
+    // rails drawn opposite ways, the sides swapped: the first rail as drawn is the one that counts
+    let mut o = ring();
+    o.paths[1].nodes.reverse();
+    for swap in [false, true] {
+        let StitchParams::Satin(p) = &mut o.stitch else { unreachable!() };
+        p.swap_rails = swap;
+        let r = sewn(&part(&o, at_angle(0.0), at_angle(180.0), serde_json::json!({ "fromAt": 0.0, "toAt": 0.5 })));
+        assert!(r.iter().all(|q| q.y > -1.0) && r.iter().filter(|q| q.y > 1.0).count() > 40, "swapped {swap}");
+    }
+}
+
+#[test]
+fn places_that_do_not_fit_the_points_are_not_read() {
+    let c = column();
+    let plain = sewn(&part(&c, [20.0, 0.0], [30.0, 0.0], serde_json::json!({})));
+    assert_eq!(sewn(&part(&c, [20.0, 0.0], [30.0, 0.0], serde_json::json!({ "fromAt": 0.9, "toAt": 0.95 }))), plain);
+    // one alone says nothing
+    assert_eq!(sewn(&part(&c, [20.0, 0.0], [30.0, 0.0], serde_json::json!({ "fromAt": 0.4 }))), plain);
+    // and right ones change nothing on a column that passes there once
+    assert_eq!(sewn(&part(&c, [20.0, 0.0], [30.0, 0.0], serde_json::json!({ "fromAt": 0.4, "toAt": 0.6 }))), plain);
+}
+
+#[test]
+fn the_four_fields_are_written_only_when_they_say_something() {
+    let s: Span = serde_json::from_value(serde_json::json!({ "from": [1.0, 2.0], "to": [3.0, 4.0], "underlay": "none" })).unwrap();
+    assert_eq!(serde_json::to_value(s).unwrap(), serde_json::json!({ "from": [1.0, 2.0], "to": [3.0, 4.0], "underlay": "none" }));
+    let full = serde_json::json!({ "from": [1.0, 2.0], "to": [3.0, 4.0], "underlay": "none", "fromPairs": 1, "toPairs": 2, "fromAt": 0.0, "toAt": 1.0 });
+    let s: Span = serde_json::from_value(full.clone()).unwrap();
+    assert_eq!(serde_json::to_value(s).unwrap(), full);
+}
