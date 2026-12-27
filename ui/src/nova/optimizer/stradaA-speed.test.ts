@@ -23,7 +23,8 @@ const col = (id: string, a: Vec2, b: Vec2, width = 2): DesignObject => {
 /** A fingerprint of a value: FNV-1a over its JSON, numbers to 9 decimals. */
 const fp = (x: unknown) => {
   // rev 2093: a candidate's sparseLen (the sparse satin over columns) left out when 0, so the fingerprints stay
-  const s = JSON.stringify(x, (_k, v) => (_k === "sparseLen" && v === 0 ? undefined : typeof v === "number" ? Number(v.toFixed(9)) : v));
+  // `col` came later too: the name of a stretch's column (#640), no part of the candidate's way
+  const s = JSON.stringify(x, (_k, v) => (_k === "col" || (_k === "sparseLen" && v === 0) ? undefined : typeof v === "number" ? Number(v.toFixed(9)) : v));
   let h = 0x811c9dc5;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193) >>> 0;
   return h.toString(16).padStart(8, "0") + ":" + s.length;
