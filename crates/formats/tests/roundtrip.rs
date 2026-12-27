@@ -815,3 +815,54 @@ fn new_extensions_and_aliases() {
     assert_eq!(Format::Json.extension(), "json");
     assert_eq!(detect(b"#PHB0003", Some("x.dst")), Some(Format::Phb));
 }
+
+#[test]
+fn vp3_colour_starts_at_its_first_stitch() {
+    // NOVAstitch P9: the move to the next colour is the block start, not a long stitch.
+    // The second colour starts on the x axis (y = 0) to cover pyembroidery's reader.
+    let p = Pattern {
+        stitches: vec![
+            s(0.0, 0.0, 0),
+            s(2.0, 1.0, 0),
+            s(2.0, 1.0, cmd::TRIM),
+            s(2.0, 1.0, cmd::COLOR_CHANGE),
+            s(60.0, 0.0, 0),
+            s(62.0, 0.0, 0),
+            s(62.0, 0.0, cmd::TRIM),
+            s(62.0, 0.0, cmd::COLOR_CHANGE),
+            s(30.0, 40.0, 0),
+            s(31.0, 41.0, 0),
+            s(31.0, 41.0, cmd::END),
+        ],
+        threads: vec![Thread::from_rgb(RED), Thread::from_rgb(BLUE), Thread::from_rgb([0, 128, 0])],
+        name: String::new(),
+    };
+    let bytes = write(&p, Format::Vp3).unwrap();
+    // 0x80 is never a stitch delta (-127..=127): `80 01` is only the long-form move
+    assert!(!bytes.windows(2).any(|w| w == [0x80, 0x01]), "a long-form stitch is still written");
+    let back = read(&bytes, Format::Vp3).unwrap();
+    let mut pos: Option<(f64, f64)> = None;
+    let mut real = Vec::new();
+    for st in &back.stitches {
+        if st.flags & (cmd::JUMP | cmd::TRIM | cmd::COLOR_CHANGE) != 0 {
+            pos = None;
+            if st.flags & cmd::JUMP != 0 {
+                pos = Some((st.x, st.y));
+            }
+            continue;
+        }
+        if st.flags & cmd::END != 0 {
+            continue;
+        }
+        if let Some((x, y)) = pos {
+            let d = ((st.x - x).powi(2) + (st.y - y).powi(2)).sqrt();
+            assert!(d < 12.0, "a {d:.1} mm stitch at ({}, {})", st.x, st.y);
+        }
+        pos = Some((st.x, st.y));
+        real.push(((st.x * 10.0).round() as i32, (st.y * 10.0).round() as i32));
+    }
+    for want in [(600, 0), (620, 0), (300, 400), (310, 410)] {
+        assert!(real.contains(&want), "{want:?} missing in {real:?}");
+    }
+    assert_eq!(back.threads.len(), 3);
+}

@@ -125,8 +125,15 @@ fn write_colorblock(
     out.extend_from_slice(&[0x00, 0x05, 0x00]);
     let end_pos = out.len();
     out.u32le(0);
-    let (fx, fy, lx, ly) = match (recs.first(), recs.last()) {
-        (Some(f), Some(l)) if !first => (f.x, f.y, l.x, l.y),
+    // NOVAstitch (P9): a block after the first starts at its first real stitch, not where
+    // the previous colour ended, so the move there is not written as a long `80 01` stitch.
+    // A start with x or y exactly 0 is skipped by pyembroidery's reader (`abs_x != 0 and
+    // abs_y != 0`), which would shift the whole colour: there the start moves 0.1 mm off
+    // the axis, and the first stitch still lands on its own point.
+    let off = |v: i32| if v == 0 { 1 } else { v };
+    let start = recs.iter().find(|r| r.cmd == Cmd::Stitch).or(recs.first());
+    let (fx, fy, lx, ly) = match (start, recs.last()) {
+        (Some(f), Some(l)) if !first => (off(f.x), off(f.y), l.x, l.y),
         (Some(_), Some(l)) => (0, 0, l.x, l.y),
         _ => (0, 0, 0, 0),
     };
