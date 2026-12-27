@@ -10,6 +10,7 @@ import { useStore } from "../../store";
 import { Num, Row, Section, Toggle } from "../../components/ui";
 import { t as filumT } from "../i18n/filum";
 import { t } from "./i18n";
+import { NovaSlot } from "./Slot"; // NOVAstitch
 import { AdvisedNote } from "./machineBase";
 
 /** A field of nova.optimizer, or one of its thresholds as "thresholds.<name>" (rev 1989: thresholds.overMax). */
@@ -116,6 +117,8 @@ export function NovaMachineSettings() {
   return (
     <div data-nova="core" style={{ display: "contents" }}>
       <Section title={t("core.machine.optimizer")} defaultOpen={false}>
+        {/* NOVAstitch (module q, data, Architect, rev 2782) */}
+        <NovaSlot name="optimizer" props={{}} />
         <MachineSettingRows />
       </Section>
     </div>
