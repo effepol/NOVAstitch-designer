@@ -5,7 +5,7 @@
 // sews it today: a word that the recipes would cut more often than today is sewn so (recipe/measured.ts). No outlines.
 
 import type { DesignObject, Thread, Vec2 } from "../../types";
-import { HIGH_KEY, highLetters, type EmbroideryFont, type EmbroideryGlyph } from "../../lib/fonts";
+import { finalLetters, HIGH_KEY, highLetters, type EmbroideryFont, type EmbroideryGlyph } from "../../lib/fonts";
 import { APP, NOVA_SCHEMA } from "../format/nova";
 import { tidyStringify } from "../format/numbers";
 import { isTakenKey } from "../core/fontSources";
@@ -17,6 +17,7 @@ import { doneChars, inkBounds, marginsOf, moved, placedGlyph, PX } from "./glyph
 import { guideValue } from "./guides";
 import { glyphOf, type FontProject } from "./model";
 import { protectGlyph } from "./protect";
+import { spansFit } from "./recipe/divided";
 import { letterFingerprint } from "./recipe/fingerprint";
 import { handEnds, piecesOf } from "./recipe/hand";
 import type { FontPoint, RouteStep } from "./recipe/types";
@@ -266,7 +267,8 @@ async function routeOf(g: Data): Promise<RouteStep[] | undefined> {
   if (!isObj(r) || !Array.isArray(r.steps) || !r.steps.length) return undefined;
   const right = r.steps.every((s) => isObj(s) && typeof s.object === "string" && point(s.start) && point(s.end) && (s.via === undefined || (Array.isArray(s.via) && s.via.every(point))));
   if (!right || r.for !== (await letterFingerprint(g as unknown as Parameters<typeof letterFingerprint>[0]))) return undefined;
-  return r.steps as unknown as RouteStep[];
+  const steps = r.steps as unknown as RouteStep[];
+  return spansFit((g.objects as unknown[]).flatMap((o) => objectOf(o) ?? []), steps) ? steps : undefined;
 }
 
 /** The letter as the font sews it today; undefined: it is not said, or does not go with its pieces. */
@@ -324,7 +326,7 @@ export function letteringFont({ font }: FontFile, key: string): EmbroideryFont {
       width: b.w,
       minX: b.x,
       fromFile: true,
-      ...(route ? { route: route.map((s) => ({ ...s, start: p(s.start), end: p(s.end), ...(s.via ? { via: s.via.map(p) } : {}) })) } : {}),
+      ...(route ? { route: route.map((s) => ({ ...s, start: p(s.start), end: p(s.end), ...(s.via ? { via: s.via.map(p) } : {}), ...(s.span ? { span: { ...s.span, from: p(s.span.from), to: p(s.span.to) } } : {}) })) } : {}),
       ...(today ? { today: back(today) } : {}),
       ...(pointAt(g.start) ? { start: pointAt(g.start) } : {}),
       ...(pointAt(g.end) ? { end: pointAt(g.end) } : {}),
@@ -353,10 +355,12 @@ export function letteringFont({ font }: FontFile, key: string): EmbroideryFont {
     variants: [...lists.keys()],
     reversible: font.reversible !== false,
     sortable: false,
+    sameColours: true,
     // the letters say their own order
     autoSatin: false,
     ...(font.link === "trim" || font.link === "jump" || font.link === "join" ? { link: font.link } : {}),
     high: highLetters(isObj(font.ext) ? font.ext[HIGH_KEY] : undefined),
+    final: finalLetters(isObj(font.ext) ? font.ext[HIGH_KEY] : undefined),
     namesOf: (v) => names.get(listOf(v))!,
     glyph: (name, variant) => {
       const v = listOf(variant);

@@ -482,7 +482,8 @@ export interface DesignObject {
    *  visit from `from` on the centre; "none", none. Every visit ends on its last row. "own" only in designs saved before.
    *  NOVAstitch (module 0, contract rev 2085/2093): sparse, a passage over the column already sewn: a sparse zigzag
    *  across it, rail to rail, 0.9 mm between the points of one rail, all travel; no visitOf. Absent: false. */
-  span?: { from: [number, number]; to: [number, number]; underlay: "own" | "none" | "column"; sparse?: boolean };
+  // NOVAstitch (module q, data, Architect, B112): fromPairs, toPairs, the pairs of stitches sewn beyond `from` and `to`; fromAt, toAt, where along the column they are (0–1), when a point is two places of it.
+  span?: { from: [number, number]; to: [number, number]; underlay: "own" | "none" | "column"; sparse?: boolean; fromPairs?: number; toPairs?: number; fromAt?: number; toAt?: number };
   /** NOVAstitch (contract rev 1908–1911): the id of the satin this object is a visit of. */
   visitOf?: string;
   /** NOVAstitch (module 0, rev 2185–2186): a passage under a line of straight stitch, from A to B along it, in the line's own holes (the engine reads it later; absent: the object's own path). */
@@ -770,6 +771,8 @@ export interface LetterPiece {
   /** The font's link and trim after this piece. */
   link?: DesignObject["link"];
   trimAfter?: boolean;
+  /** How many objects sew the piece, when it is a column in stretches. Absent: 1. */
+  stretches?: number;
 }
 
 /** A reference picture on the canvas, for tracing. */

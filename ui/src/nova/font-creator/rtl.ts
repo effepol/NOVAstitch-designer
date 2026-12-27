@@ -94,6 +94,8 @@ function inkPoints(ink: Ink): Vec2[] {
 
 /** Where an object begins and ends sewing, by its settings (its start and end, or its way). */
 export function endsOf(o: DesignObject): [Vec2, Vec2] | null {
+  // a stretch of a divided column (B112): its own two ends, not the column's
+  if (o.span) return [o.start ?? o.span.from, o.end ?? o.span.to];
   const rails = satinRails(o);
   let a: Vec2;
   let b: Vec2;

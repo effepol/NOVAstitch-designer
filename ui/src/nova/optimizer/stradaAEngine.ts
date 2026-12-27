@@ -2,6 +2,7 @@
 // (satinCentre) and the engine's plan of each candidate (planOf, measured with b's metro). Used by r's worker in the
 // program (stradaA.worker.ts) and by Node (tests, the bench script): the same function, the same result.
 
+import { asSaved } from "./comeSalvato";
 import type { PlanData, StitchDocument, Vec2 } from "../../types";
 import type { EngineCentre } from "./postman";
 import { optimizeDesignA, PROGRESS_SPAN, type DesignA, type ObjectTrims, type StradaAParams, type VisitStarts } from "./stradaA";
@@ -197,7 +198,7 @@ function answer(eng: StradaAEngine, data: { doc: StitchDocument; params?: Strada
     for (const one of lettersToTry(start.doc, data.authors)) {
       if (filled.has(one.group)) continue;
       for (const alone of [false, true]) {
-        const doc = withAuthorLetter(top.doc, one, alone), run = top.run;
+        const doc = withAuthorLetter(top.doc, { ...one, objs: asSaved(one.objs) }, alone), run = top.run;
         if (inOrder(doc.objects) !== doc.objects) continue;
         const plan = planWith(eng, doc), whole = measuredWhole(doc, plan), side = netSide(whole), sewn = { objects: doc.objects, plan };
         // rev 2601: never one trim more for it (the net alone would give trims for less thread over the sewing)
