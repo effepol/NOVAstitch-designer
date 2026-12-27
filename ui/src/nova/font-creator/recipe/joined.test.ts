@@ -90,7 +90,7 @@ const L = () => [satin("stem", 1, -15, 1, 0, 2), satin("foot", 1, -1, 7, -1, 2)]
   // --- the font: H and L, that whole pieces sew from one end only
   const f = newFont();
   f.info = { ...f.info, name: "Prova", font_license: "OFL" };
-  for (const [ch, objects] of Object.entries({ H: H(), L: L() })) f.glyphs[ch] = { ...emptyGlyph(), status: "done", objects };
+  for (const [ch, objects] of Object.entries({ H: H(), L: L(), i: [satin("stem", 1, 0, 1, -8, 2), satin("dot", 1, -15, 1, -13, 2)] })) f.glyphs[ch] = { ...emptyGlyph(), status: "done", objects };
   const got = await fontRecipes(recipeInput(f), eng);
   const file = (await fontFile(f, ID, 1, { ...got.others, ...got.steps, ...got.divided })).bytes;
   check(!/"routes"/.test(new TextDecoder().decode(file)), "the font has one route for each letter, no others");
@@ -123,6 +123,13 @@ const L = () => [satin("stem", 1, -15, 1, 0, 2), satin("foot", 1, -1, 7, -1, 2)]
     same(`q.236 ${name}: the letters of the font's author, all of them`, [theirs.length, theirs], [word.replace(" ", "").length, await author(was)]);
   }
   check(changed > 0, `q.234 some are better (${changed} of 8)`);
+
+  // the parts of a letter that do not touch meet like letters: in from the letter before, out to the next one
+  const [dots, dotsWas] = [await lay("HiiH", true), await lay("HiiH", false)];
+  const [mi, ni] = [await measure(design, [dots], plan), await measure(design, [dotsWas], plan)];
+  check(mi.trims < ni.trims && mi.jumps <= ni.jumps, `q.234 «HiiH»: a letter in two parts meets the ones beside it (${ni.trims} → ${mi.trims} trims)`);
+  same("q.234 «HiiH»: every piece is there", [...new Set(dots.map((o) => o.nova?.letterPiece && `${o.text?.letter} ${o.nova.letterPiece.piece}`).filter(Boolean))].length, 10);
+  same("q.236 «HiiH»: the same clean letters", withoutRecipe({ ...design, objects: dots }).objects, withoutRecipe({ ...design, objects: dotsWas }).objects);
 
   // --- q.235
   const stays = async (what: string, content: string, p: object) => same(`q.235 ${what}`, await lay(content, true, p), await lay(content, false, p));
