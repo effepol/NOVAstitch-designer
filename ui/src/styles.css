@@ -2717,6 +2717,12 @@ kbd {
 .seg.seg-full button {
   flex: 1;
 }
+/* NOVAstitch (module q, B139): four words in a narrow panel */
+.seg.seg-tight button {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 var(--sp-0-5);
+}
 .seg.disabled {
   opacity: 0.45;
 }
