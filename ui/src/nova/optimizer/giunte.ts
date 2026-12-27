@@ -25,7 +25,7 @@ export interface JoinLetter {
 
 /** What was worked out for the letters of a font. Whoever calls keeps it, as long as the font is the same. */
 export interface JoinMemory {
-  letters: Map<string, { ask: ReturnType<typeof prepareLetter>; points: Vec2[]; routes: Map<string, DividedRoute | null> }>;
+  letters: Map<string, { ask: ReturnType<typeof prepareLetter>; points: Vec2[]; sides: Sides[]; routes: Map<string, DividedRoute | null> }>;
 }
 
 export const joinMemory = (): JoinMemory => ({ letters: new Map() });
@@ -71,9 +71,60 @@ export function placesOf(columns: readonly DivideColumn[]): Vec2[] {
 
 const nearest = (points: readonly Vec2[], p: Vec2) => points.reduce((b, q, i) => (dist(q, p) < dist(points[b], p) - 1e-9 ? i : b), 0);
 
+/** How far inside a column's side a run goes in (mm): there the column, sewn after it, covers it. */
+const IN = 0.35;
+
+/** Beside a place of a letter, across its column: where a run may come in, each point with the one of the side it passes (the
+ *  middle: itself), and where the needle may be when the column ends there: the middle or either side. */
+export interface Sides {
+  ins: { p: Vec2; side: Vec2 }[];
+  outs: Vec2[];
+}
+
+export function sidesOf(columns: readonly DivideColumn[], points: readonly Vec2[]): Sides[] {
+  return points.map((p) => {
+    let near = Infinity;
+    let l = p;
+    let q = p;
+    for (const { left, right } of columns)
+      left.forEach((a, i) => {
+        const d = Math.hypot((a[0] + right[i][0]) / 2 - p[0], (a[1] + right[i][1]) / 2 - p[1]);
+        if (d < near) [near, l, q] = [d, a, right[i]];
+      });
+    const t = Math.min(0.5, IN / (dist(l, q) || 1));
+    const across = (k: number): Vec2 => [l[0] + (q[0] - l[0]) * k, l[1] + (q[1] - l[1]) * k];
+    return { ins: [{ p, side: p }, { p: across(t), side: l }, { p: across(1 - t), side: q }], outs: [p, l, q] };
+  });
+}
+
+/** From the end of a letter to the start of the next one, in the design: the points to leave from and to come in at, and
+ *  how much thread is left in sight between them: what lies inside the column that covers it does not count. */
+export function gapOf(outs: readonly Vec2[], ins: Sides["ins"]): { out: Vec2; in: Vec2; sight: number } {
+  let best = { out: outs[0], in: ins[0].p, sight: Infinity };
+  for (const out of outs)
+    for (const { p, side } of ins) {
+      const sight = dist(out, p) - dist(p, side);
+      if (sight < best.sight - 1e-9) best = { out, in: p, sight };
+    }
+  return best;
+}
+
+/**
+ * Where two letters of a row meet, by the routes `joinRoutes` gave them, in the design's mm. Whoever writes the routes:
+ * - the passage goes from `out` to `in`: `in` is put before the next letter's first point;
+ * - a letter that ends with a whole column: `out` is that column's `end`. With a piece of one (`span`): the engine has no end
+ *   for it, so where the piece ends on the other side its `swapRails` is turned: the same rows, begun from the other side.
+ */
+export function meetingOf(a: JoinLetter, ra: DividedRoute, b: JoinLetter, rb: DividedRoute): { out: Vec2; in: Vec2; sight: number } {
+  const first = rb.steps[0];
+  return gapOf(outsIn(a, sidesOf(a.columns!, [ra.steps[ra.steps.length - 1].end])[0]), insIn(b, sidesOf(b.columns!, [first.via?.[0] ?? first.start])[0]));
+}
+const insIn = (l: JoinLetter, s: Sides): Sides["ins"] => s.ins.map(({ p, side }) => ({ p: l.place(p), side: l.place(side) }));
+const outsIn = (l: JoinLetter, s: Sides): Vec2[] => s.outs.map(l.place);
+
 /** Of `mine` (the design's mm, with `font` the same points in the font), the few nearest to `other`. */
-function facing(font: readonly Vec2[], mine: readonly Vec2[], other: readonly Vec2[], most: number): number[] {
-  const near = mine.map((p, i) => ({ i, d: other.reduce((m, q) => Math.min(m, dist(p, q)), Infinity) })).sort((a, b) => a.d - b.d || a.i - b.i);
+function facing(font: readonly Vec2[], mine: readonly (readonly Vec2[])[], other: readonly Vec2[], most: number): number[] {
+  const near = mine.map((p, i) => ({ i, d: Math.min(...p.map((a) => other.reduce((m, q) => Math.min(m, dist(a, q)), Infinity))) })).sort((a, b) => a.d - b.d || a.i - b.i);
   const out: number[] = [];
   for (const { i } of near) {
     if (out.length === most) break;
@@ -84,8 +135,8 @@ function facing(font: readonly Vec2[], mine: readonly Vec2[], other: readonly Ve
 
 /** The way a letter may be sewn: from one place to another. `cost` null: not asked yet, so nothing at best. */
 interface Way {
-  from: Vec2;
-  to: Vec2;
+  from: Sides["ins"];
+  to: Vec2[];
   cost: number | null;
   route: DividedRoute | null;
   pair: [number, number] | null;
@@ -110,15 +161,18 @@ function joinWord(word: readonly JoinLetter[], sewn: number, memory: JoinMemory)
   const known = word.map((l) => {
     if (!l.columns?.length) return null;
     let m = memory.letters.get(l.key);
-    if (!m) memory.letters.set(l.key, (m = { ask: prepareLetter(l.columns), points: placesOf(l.columns), routes: new Map() }));
+    if (!m) {
+      const points = placesOf(l.columns);
+      memory.letters.set(l.key, (m = { ask: prepareLetter(l.columns), points, sides: sidesOf(l.columns, points), routes: new Map() }));
+    }
     return m;
   });
   // Where it can start and end: what is set by hand, or the few places that face the letter beside it. The first start and
   // the last end of the word stay near today's: the words beside are sewn as before.
-  const asIs = word.map((l): Way => ({ from: l.place(l.now.start), to: l.place(l.now.end), cost: 0, route: null, pair: null }));
+  const asIs = word.map((l): Way => ({ from: [{ p: l.place(l.now.start), side: l.place(l.now.start) }], to: [l.place(l.now.end)], cost: 0, route: null, pair: null }));
   const spots = word.map((l, i) => {
     const m = known[i];
-    return m ? m.points.map(l.place) : null;
+    return m ? { ins: m.sides.map((s) => insIn(l, s)), outs: m.sides.map((s) => outsIn(l, s)) } : null;
   });
   const side = (i: number, which: "start" | "end", most: number): number[] => {
     const { points } = known[i]!;
@@ -127,14 +181,14 @@ function joinWord(word: readonly JoinLetter[], sewn: number, memory: JoinMemory)
     const j = which === "start" ? i - 1 : i + 1;
     if (j < 0 || j >= word.length) return [nearest(points, word[i].now[which])];
     const handThere = word[j].hand?.[which === "start" ? "end" : "start"];
-    const other = handThere ? [word[j].place(handThere)] : (spots[j] ?? [which === "start" ? asIs[j].to : asIs[j].from]);
-    return facing(points, spots[i]!, other, most);
+    const other = handThere ? [word[j].place(handThere)] : which === "start" ? (spots[j]?.outs.flat() ?? asIs[j].to) : (spots[j]?.ins.flat() ?? asIs[j].from).map((x) => x.side);
+    return facing(points, which === "start" ? spots[i]!.ins.map((x) => x.map((y) => y.side)) : spots[i]!.outs, other, most);
   };
   const size = word.map((l) => dist(l.place([0, 0]), l.place([1, 0])));
   const waysOf = (i: number, most: number): Way[] => {
     if (!known[i]) return [asIs[i]];
     const [S, E] = [side(i, "start", most), side(i, "end", most)];
-    const found = S.flatMap((s) => E.map((e): Way => ({ from: spots[i]![s], to: spots[i]![e], cost: null, route: null, pair: [s, e] })));
+    const found = S.flatMap((s) => E.map((e): Way => ({ from: spots[i]!.ins[s], to: spots[i]!.outs[e], cost: null, route: null, pair: [s, e] })));
     const { run } = word[i].now;
     return run === undefined ? found : [{ ...asIs[i], cost: run * size[i] * HIDDEN }, ...found];
   };
@@ -146,7 +200,19 @@ function joinWord(word: readonly JoinLetter[], sewn: number, memory: JoinMemory)
   for (;;) {
     const way = leastWay(ways, sewn);
     const ask = way.map((k, i) => [ways[i][k], i] as const).filter(([w]) => w.cost === null);
-    if (!ask.length) return way.map((k, i) => ways[i][k].route);
+    if (!ask.length) {
+      // a trim is left: more places on both sides of it, once
+      const more = new Set<number>();
+      way.forEach((k, i) => {
+        if (i && gapOf(ways[i - 1][way[i - 1]].to, ways[i][k].from).sight > sewn) for (const z of [i - 1, i]) if (known[z] && !wide[z]) more.add(z);
+      });
+      if (!more.size) return way.map((k, i) => ways[i][k].route);
+      for (const z of more) {
+        wide[z] = true;
+        ways[z] = waysOf(z, MORE);
+      }
+      continue;
+    }
     for (const [w, i] of ask) {
       const m = known[i]!;
       const [s, e] = w.pair!;
@@ -178,7 +244,7 @@ function leastWay(ways: readonly Way[][], sewn: number): number[] {
       let [cost, k] = [i ? Infinity : 0, 0];
       if (i)
         ways[i - 1].forEach((v, j) => {
-          const d = dist(v.to, w.from);
+          const d = gapOf(v.to, w.from).sight;
           const c = least[i - 1][j] + d + (d > sewn ? CUT : 0);
           if (c < cost - 1e-9) [cost, k] = [c, j];
         });

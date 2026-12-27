@@ -9,7 +9,7 @@
 import { check, done } from "../core/testkit";
 import type { Vec2 } from "../../types";
 import type { DivideColumn, DividedRoute } from "../font-creator/recipe/divide";
-import { joinMemory, joinRoutes, placesOf, type JoinLetter } from "./giunte";
+import { joinMemory, joinRoutes, meetingOf, placesOf, type JoinLetter } from "./giunte";
 
 const dist = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const same = (what: string, got: unknown, want: unknown) => {
@@ -62,4 +62,12 @@ const today = joinRoutes([h({ now: { start: [0, 0], end: [14, 0], run: 0 } }), e
 same("gi.6 the best is today's: nothing changes", today, [null, null]);
 const far = joinRoutes([h({ now: { start: [0, 0], end: [0, -20], run: 0 } }), e({ now: { start: [0, 0], end: [11, -18.5], run: 0 } })], { sewn: 5 });
 check(!!far[0] && ends(far[0])![1][0] > 12, "gi.6 it ends far from the next one: it changes");
+// gi.7 two wide columns, 1.5 mm apart (5.5 from middle to middle): they meet across the gap, side to side
+const wide: DivideColumn[] = [{ id: "I", left: [[0, 0], [0, -20]], right: [[4, 0], [4, -20]] }];
+const pair = [0, 5.5].map((x, i): JoinLetter => ({ key: "I", columns: wide, place: ([a, b]) => [a + x, b], now: { start: [2, 0], end: [2, i ? -20 : 0] }, word: 0 }));
+const met = joinRoutes(pair, { sewn: 3 });
+const meets = met[0] && met[1] ? meetingOf(pair[0], met[0], pair[1], met[1]) : null;
+check(!!meets && Math.abs(meets.sight - 1.5) < 0.3, `gi.7 in sight ${meets?.sight.toFixed(2)} mm, the gap`);
+check(!!meets && Math.abs(meets.out[0] - 4) < 0.01 && meets.in[0] > 5.5 && meets.in[0] < 6, "gi.7 out on the side of one, in just inside the other");
+
 done("giunte");
