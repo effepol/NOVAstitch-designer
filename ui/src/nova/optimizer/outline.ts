@@ -156,3 +156,38 @@ export function fillRings(paths: readonly SubPath[]): Vec2[][] {
 
 /** The fill rings of an object (empty if it is not a fill). */
 export const fillRingsOf = (o: DesignObject): Vec2[][] => (o.stitch.type === "fill" ? fillRings(o.paths) : []);
+
+/**
+ * The band a tatami's pull compensation adds to its drawn outline (fill.rs build_grating_ramp): every row lengthened at
+ * both ends by `pullComp` mm and by `pullCompPct` of its length (0..1), along the rows and no other way. The other
+ * methods, and the gradients, are not read as lengthened. Null: no band, the drawn outline is all.
+ * `has`: whether a point lies on a lengthened row, at its own height across the rows, `tol` past its ends allowed.
+ */
+export function fillBand(o: DesignObject, rings: readonly (readonly Vec2[])[], tol: number): { reach: number; has: (q: Vec2) => boolean } | null {
+  const s = o.stitch;
+  if (s.type !== "fill" || s.method !== "tatami" || s.gradient || s.ramp || !rings.length) return null;
+  const pull = Math.max(0, s.pullComp ?? 0), pct = Math.min(1, Math.max(0, s.pullCompPct ?? 0));
+  if (pull <= 0 && pct <= 0) return null;
+  const a = (s.angle * Math.PI) / 180, cos = Math.cos(a), sin = Math.sin(a);
+  const turned = rings.map((r) => r.map(([x, y]): Vec2 => [x * cos - y * sin, x * sin + y * cos]));
+  // the sides by the mm of height they meet
+  const sides = new Map<number, [Vec2, Vec2][]>();
+  let x0 = Infinity, x1 = -Infinity;
+  for (const ring of turned)
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const p = ring[i], q = ring[j];
+      x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]);
+      for (let y = Math.floor(Math.min(p[1], q[1])); y <= Math.floor(Math.max(p[1], q[1])); y++) { const l = sides.get(y); if (l) l.push([p, q]); else sides.set(y, [[p, q]]); }
+    }
+  return {
+    reach: pull + pct * (x1 - x0),
+    has: ([qx, qy]) => {
+      const x = qx * cos - qy * sin, y = qx * sin + qy * cos;
+      const xs: number[] = [];
+      for (const [p, q] of sides.get(Math.floor(y)) ?? []) if (p[1] > y !== q[1] > y) xs.push(((q[0] - p[0]) * (y - p[1])) / (q[1] - p[1]) + p[0]);
+      xs.sort((u, v) => u - v);
+      for (let i = 1; i < xs.length; i += 2) { const ext = pull + pct * (xs[i] - xs[i - 1]) + tol; if (x >= xs[i - 1] - ext && x <= xs[i] + ext) return true; }
+      return false;
+    },
+  };
+}

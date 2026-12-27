@@ -21,6 +21,8 @@ export interface SlotProps {
   thread: { thread: Thread };
   /** A tab of its own in Preferences, after Filum's tabs (needs `tab`). */
   settings: Record<string, never>;
+  /** NOVAstitch (module q, data, Architect, rev 2782): over the optimizer's rows in the Machine section of the Design tab. */
+  optimizer: Record<string, never>;
   /** In a lettering's properties, after Stitches: the lettering (its group), its spec (as the
    *  first object has it), its objects (stitch order) and whether its font is an embroidery font. */
   lettering: { group: string; spec: TextSpec; objects: DesignObject[]; embroidery: boolean };

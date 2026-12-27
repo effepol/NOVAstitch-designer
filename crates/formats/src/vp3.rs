@@ -47,7 +47,8 @@ fn patch_offset(out: &mut Vec<u8>, pos: usize) {
 const MAX_HEADER_UNITS: i32 = i32::MAX / 100;
 
 pub(crate) fn write(p: &Pattern, opts: &WriteOptions) -> Result<Vec<u8>, Error> {
-    let e = encode(p, SETTINGS, opts.long_stitch_as_jumps);
+    let mut e = encode(p, SETTINGS, opts.long_stitch_as_jumps);
+    e.stops_as_near_colors(); // VP3 has no stop: NOVAstitch P7
     let blocks = e.colorblocks_starting_with_change();
     check_count("VP3", blocks.len(), 0xFFFF, "colour blocks")?;
     let (min_x, min_y, max_x, max_y) = e.bounds();
@@ -124,8 +125,15 @@ fn write_colorblock(
     out.extend_from_slice(&[0x00, 0x05, 0x00]);
     let end_pos = out.len();
     out.u32le(0);
-    let (fx, fy, lx, ly) = match (recs.first(), recs.last()) {
-        (Some(f), Some(l)) if !first => (f.x, f.y, l.x, l.y),
+    // NOVAstitch (P9): a block after the first starts at its first real stitch, not where
+    // the previous colour ended, so the move there is not written as a long `80 01` stitch.
+    // A start with x or y exactly 0 is skipped by pyembroidery's reader (`abs_x != 0 and
+    // abs_y != 0`), which would shift the whole colour: there the start moves 0.1 mm off
+    // the axis, and the first stitch still lands on its own point.
+    let off = |v: i32| if v == 0 { 1 } else { v };
+    let start = recs.iter().find(|r| r.cmd == Cmd::Stitch).or(recs.first());
+    let (fx, fy, lx, ly) = match (start, recs.last()) {
+        (Some(f), Some(l)) if !first => (off(f.x), off(f.y), l.x, l.y),
         (Some(_), Some(l)) => (0, 0, l.x, l.y),
         _ => (0, 0, 0, 0),
     };
