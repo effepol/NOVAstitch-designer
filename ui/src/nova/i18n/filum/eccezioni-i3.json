@@ -5660,10 +5660,8 @@
     },
     {
       "chiave": "filum.finestre.on_device_ai_models_mobilesam",
-      "schermate": [
-        "finestra/settings/downloads"
-      ],
-      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore) (finestra/settings/downloads: la sua scritta è già libera, il modello di group_row_aria la comprende)",
       "contratto": "bacheca B202–B205"
     },
     {
