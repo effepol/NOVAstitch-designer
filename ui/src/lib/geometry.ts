@@ -274,7 +274,8 @@ export function satinRailIndices(paths: SubPath[]): [number, number] | null {
 /**
  * NOVAstitch (module r): whether a satin's second rail runs against the first, as the engine decides it (satin.rs,
  * rails_should_reverse): the one rule for whoever reads the two rails. Ten places along them, not their ends alone: a
- * column that comes back near where it began (the bowl of a «P») has ends as near crossed as not, and read by them  * middle goes across its own hole. `how`: the satin's own `reverseRails`, when it sets the direction itself.
+ * column that comes back near where it began (the bowl of a «P») has ends as near crossed as not, and read by them its
+ * middle goes across its own hole. `how`: the satin's own `reverseRails`, when it sets the direction itself.
  */
 export function railsAgainst(a: readonly Vec2[], b: readonly Vec2[], how: string = "automatic"): boolean {
   if (how !== "automatic") return how === "first" || how === "second";
