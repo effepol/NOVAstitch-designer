@@ -115,7 +115,7 @@ export class Letter {
   /** Where the font starts and ends it as drawn; `start` and `end` are these until a recipe is found. */
   readonly drawn: { start: Vec2; end: Vec2 };
   /** What it leaves in sight and over the sewing as drawn, at each size; measured only when a route is looked for. */
-  private asDrawnNet: { sight: number; over: number }[] | null = null;
+  private asDrawnNet: { sight: number; over: number; trims: number }[] | null = null;
   start: Vec2;
   end: Vec2;
   recipe: LetterRecipe | null = null;
@@ -152,16 +152,21 @@ export class Letter {
     return (this.asDrawnNet ??= this.sizes.map((s) => {
       const objects = this.asDrawn.map((o) => mapGeometry(o, ([x, y]) => [x * s, y * s], null));
       const m = groupMeasure(this.docOf(objects), objects, this.eng);
-      return { sight: m.sight, over: m.piecesLen };
+      return { sight: m.sight, over: m.piecesLen, trims: m.trims };
     }));
+  }
+
+  /** In `parts` that do not touch: as drawn it has more trims than one a part, or thread in sight or over the sewing. */
+  worthParts(parts: number): boolean {
+    return this.drawnNet().some((n) => n.trims > parts || n.sight > ZERO_TOL || n.over > ZERO_TOL);
   }
 
   private docOf(objects: DesignObject[]): StitchDocument {
     return { ...emptyDoc(), threads: [{ id: this.letter.objects[0].thread, name: "", color: "#000000", brand: "", code: "" }], objects };
   }
 
-  /** Sewn at every size without defects and never worse than drawn: the thread left along a satin, the most of them (mm at 100 %); null: a defect. */
-  clean(steps: RouteStep[]): number | null {
+  /** Sewn at every size without defects and never worse than drawn: the thread left along a satin, the most of them (mm at 100 %); null: a defect. `spare`: the trims between parts that do not touch. */
+  clean(steps: RouteStep[], spare = 0): number | null {
     let along = 0;
     const net = this.drawnNet();
     for (const [i, s] of this.sizes.entries()) {
@@ -170,7 +175,7 @@ export class Letter {
       const sewn = applyRecipe(objects, steps, undefined, place);
       if (!sewn) return null;
       const m = groupMeasure(this.docOf(objects), sewn, this.eng);
-      if (!zeroAlong(m) || m.sight > net[i].sight + ZERO_TOL || m.piecesLen > net[i].over + ZERO_TOL) return null;
+      if (!zeroAlong(m, spare) || (spare && m.trims > net[i].trims) || m.sight > net[i].sight + ZERO_TOL || m.piecesLen > net[i].over + ZERO_TOL) return null;
       along = Math.max(along, m.overAlong / s);
     }
     return along;

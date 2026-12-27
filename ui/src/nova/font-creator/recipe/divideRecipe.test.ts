@@ -5,6 +5,7 @@
 //   q.205 for a font: beside the other recipes, never in place of one; kept for the next time; in the .nsd file, not in
 //         Ink/Stitch's zip
 //   q.206 the start and the end set by hand stay
+//   q.207 parts that do not touch: each by itself, a trim between them and no other; the drawing stays where it is as good
 
 import { check, done } from "../../core/testkit";
 import type { DesignObject, StitchDocument, Vec2 } from "../../../types";
@@ -83,6 +84,21 @@ const font = (letters: Record<string, DesignObject[]>): FontProject => {
   const steps = r && stepsOfRoute(r, zero);
   check(!!steps, "q.204 a zero from its bottom to its bottom");
   if (steps) check(steps.every((s) => !s.span || (s.span.fromAt !== undefined && s.span.toAt !== undefined)), "q.204 the places are written where the column closes");
+
+  // q.207: the T and a dot beside its foot
+  const dot = satin("dot", 14, 0, 14, -2, 2);
+  const parts = dividedRecipe(letter("T.", [...T(), dot], { start: foot.start }), eng, SIZES);
+  check(!!parts, "q.207 a letter in two parts has one");
+  if (parts) {
+    same("q.207 one trim, before the dot", parts.steps.filter((x) => x.link).map((x) => [x.object, x.link, !!x.via]), [["dot", "trim", false]]);
+    check(dist((parts.steps[0].via ?? [parts.steps[0].start])[0], FOOT) < 0.3, "q.207 from where the hand says");
+    const sewn = inText(applyRecipe([...T(), dot], parts.steps, undefined, (p) => p)!);
+    const m = groupMeasure({ ...emptyDoc(), threads: [{ id: dot.thread, name: "", color: "#000000", brand: "", code: "" }], objects: sewn } as StitchDocument, sewn, eng);
+    check(m.trims === 2 && zeroAlong(m, 1), `q.207 sewn: a trim a part, nothing in sight (${m.trims}, ${m.sight})`);
+  }
+  const drawnWell = [{ ...satin("stem", 6, 0, 6, -15, 2), trimAfter: true } as DesignObject, dot];
+  same("q.207 drawn as well as that: the drawing stays", dividedRecipe(letter("|.", drawnWell), eng, SIZES), null);
+  same("q.207 the end set by hand in the part sewn first: none", dividedRecipe(letter("T.", [...T(), dot], foot), eng, SIZES), null);
 
   // q.205: the T, its foot set by hand as its start and its end, and an L whole pieces can sew
   const L = [satin("foot", 1, -1, 9, -1, 2), satin("stem", 1, -15, 1, 0, 2)];
