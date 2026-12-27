@@ -12,6 +12,8 @@
 // - lr.8 the route starts from the lettering in front of the user too (rev 2565, board B122): AGS Garamond's «aco», with a
 //   recipe of its own, leaves less thread in sight that way than from the clean letters.
 
+// - lr.12 a lettering the user holds (locked, «Non ottimizzare») is not made again from its font's letters.
+
 import { check, done } from "../core/testkit";
 import { readFileSync } from "node:fs";
 import { loadFont, type EmbroideryFont, type EmbroideryGlyph } from "../../lib/fonts";
@@ -153,6 +155,17 @@ const text = (x: unknown) => JSON.stringify(x, round);
     const clean = from(withoutRecipe(d)), drawn = from(d), a = stradaAAnswer(eng, { doc: d }) as unknown as { doc: StitchDocument; report: StradaAReport }, got = side(a.doc);
     check(written(d) > 0 && neverWorse(clean, drawn).keep === "after", `lr.8 the route from the lettering drawn is better here (${text(drawn)}; from the clean letters ${text(clean)})`);
     check(neverWorse(got, drawn).keep === "before" && a.report.verdict.keep === "after", `lr.8 and it is the one given, or a better one (${text(got)})`);
+  }
+  // lr.12: a lettering with its recipe, locked or «Non ottimizzare»: the same stitches, alone and next to another object
+  for (const how of [{ locked: true }, { nova: { noOptimize: true } }] as Partial<DesignObject>[]) {
+    const d = await lay(true, "HH"), hold = (o: DesignObject) => ({ ...o, ...how, nova: { ...o.nova, ...how.nova } }) as DesignObject;
+    const apart = H().map((o) => ({ ...o, id: `z${o.id}`, thread: "t1", paths: o.paths.map((p) => ({ ...p, nodes: p.nodes.map((n) => ({ ...n, p: [n.p[0], n.p[1] + 30] as [number, number] })) })) }));
+    for (const more of [[], apart]) {
+      const doc = { ...d, objects: [...d.objects.map(hold), ...more] }, r = stradaAAnswer(eng, { doc }) as unknown as { doc: StitchDocument; report: StradaAReport }, out = r.report.verdict.keep === "after" ? r.doc : doc;
+      const of = (x: StitchDocument) => { const p = planWith(eng, x), at: string[] = []; p.flags.forEach((f, i) => { if (!(f & 31) && x.objects[p.objects[i]]?.text) at.push(`${p.coords[2 * i]} ${p.coords[2 * i + 1]}`); }); return at; };
+      const [was, now] = [of(doc), of(out)];
+      check(was.length > 50 && was.join() === now.join() && written(out) === written(doc), `lr.12 ${text(how)}${more.length ? " next to another object" : ""}: ${was.length} points, then ${now.length}`);
+    }
   }
   done("lettereRicetta");
 })();
