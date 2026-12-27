@@ -377,8 +377,10 @@ const shape = (objs: DesignObject[]) =>
     ops.indexOf("export async function createLettering"),
   );
   check(
-    edit.indexOf("generateText(spec, before)") > 0 &&
-      edit.indexOf("generateText(spec, before)") <
+    // quickText (module q, B124): generateText with the letters as the font sews them, their passes included
+    edit.indexOf("quickText(spec, before)") > 0 &&
+      /function quickText\([^]*?return generateText\(quick, before\);/.test(ops) &&
+      edit.indexOf("quickText(spec, before)") <
         edit.indexOf("s.commit(apply)") &&
       (edit.match(/s\.commit\(/g) ?? []).length === 1,
     "p.3 an edit: generated (passes included) before its one commit",
