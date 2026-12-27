@@ -12,15 +12,16 @@ import type { LetterPlace } from "../../../lib/textLayout";
 import type { EmbroideryGlyph } from "../../../lib/fonts";
 import { FLAG, type DesignObject, type StitchDocument, type Vec2 } from "../../../types";
 import { machineOf } from "../../optimizer/doc";
+import { groupParts } from "../../optimizer/gruppo";
 import { gapOf, sidesOf, type Sides } from "../../optimizer/giunte";
 import { MIN_MISSING, unsewn } from "../../optimizer/planMeasure";
 import { baseLetters, keepBase, letteringPass, lettersOf, ownedElsewhere, pointOf, type LetteringNova, type PlacedLetter } from "../lettering";
 import { endsOf } from "../rtl";
 import { columnsOf, stepsOfRoute } from "./divideRecipe";
-import type { DividedRoute } from "./divide";
+import type { DivideColumn, DividedRoute } from "./divide";
 import { piecesOf } from "./hand";
 import { placed, runJoin, type JoinAsk, type JoinRunner, type JoinShape, type Place } from "./joinRun";
-import { joinsKey } from "./joins";
+import { joinsKey, type FontJoins } from "./joins";
 import { recipesOf } from "./letters";
 import { betterWords, measure, perfect, type Planner } from "./measured";
 import { hiddenWay } from "./recipes";
@@ -50,9 +51,24 @@ function shapeOf(glyph: EmbroideryGlyph): Known {
     const table = columns && glyph.joins ? glyph.joins[joinsKey(columns)] : undefined;
     const text = JSON.stringify([columns, !!table]);
     if (!names.has(text)) names.set(text, `c${names.size}`);
-    known.set(glyph, (k = { key: names.get(text)!, shape: columns && { columns, ...(table ? { table } : {}) }, pieces }));
+    const body = table && bodyOf(pieces, columns!, glyph.joins!);
+    known.set(glyph, (k = { key: names.get(text)!, shape: columns && { columns, ...(table ? { table } : {}), ...(body ? { body } : {}) }, pieces }));
   }
   return k;
+}
+
+/** The letter without its one dot or accent, with its own routes: a word may begin or end in the sign (rev 2800). */
+function bodyOf(pieces: DesignObject[], columns: DivideColumn[], joins: FontJoins): JoinShape["body"] {
+  const part = groupParts(pieces);
+  const of = columns.map((c) => part.get(c.id));
+  if (new Set(of).size !== 2) return undefined;
+  for (const [i, sign] of columns.entries()) {
+    if (of.filter((n) => n === of[i]).length > 1) continue;
+    const rest = columns.filter((c) => c !== sign);
+    const table = joins[joinsKey(rest)];
+    if (table) return { ids: rest.map((c) => c.id), table };
+  }
+  return undefined;
 }
 
 function placeOf(at: LetterPlace): Place {
@@ -178,22 +194,29 @@ function tied(line: Vec2[]): Vec2[] {
 /** The steps of a letter `size` times the font's, and how much thread goes to its dots and back (mm in the design): a dot too
  *  far for the machine to sew on has a trim before and after. */
 function withDots(route: DividedRoute, steps: RouteStep[], size: number, sewn: number): { steps: RouteStep[]; dots: number } {
-  const far = new Set<string>();
+  /** The steps the thread is cut before: to a sign (`in`), and back from it, or from one the word begins in. */
+  const cut = new Map<number, "in" | "back">();
   let dots = 0;
-  for (const { object, hop } of route.steps) {
-    if (!hop) continue;
-    if (hop.mm * size > sewn + DOT_SPARE) far.add(object);
-    else dots += 2 * hop.mm * size;
-  }
-  if (!far.size) return { steps, dots };
+  const last = route.steps.length - 1;
+  route.steps.forEach(({ object, hop }, i) => {
+    if (!hop) return;
+    // a word may begin in the sign, or end there: then there is one way only
+    const begins = i === 1 && !route.steps[0].hop;
+    const home = begins || i === last ? -1 : route.steps.findIndex((s, k) => k > i && s.object !== object);
+    if (hop.mm * size <= sewn + DOT_SPARE) dots += (home < 0 ? 1 : 2) * hop.mm * size;
+    else {
+      if (!cut.has(i)) cut.set(i, begins ? "back" : "in");
+      if (home > 0) cut.set(home, "back");
+    }
+  });
+  if (!cut.size) return { steps, dots };
   return {
     steps: steps.map((s, i) => {
-      const after = i > 0 && steps[i - 1].object !== s.object && far.has(steps[i - 1].object);
-      const { hop } = route.steps[i];
-      if (!after && !(hop && far.has(s.object))) return s;
+      const way = cut.get(i);
+      if (!way) return s;
       const { via = [], ...rest } = s;
-      // to the dot: the thread comes in under the letter's body, where the column sewn after covers it, and is cut there
-      const enters = after ? [] : tied(via.slice(0, hop!.after + 1));
+      // to the sign: the thread comes in under the letter's body, where the column sewn after covers it, and is cut there
+      const enters = way === "in" && i < last ? tied(via.slice(0, route.steps[i].hop!.after + 1)) : [];
       return { ...rest, ...(enters.length > 1 ? { via: enters } : {}), link: "trim" };
     }),
     dots,

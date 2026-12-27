@@ -13,9 +13,11 @@ export type Place = [number, number, number, number, number, number];
 export interface JoinShape {
   columns: DivideColumn[];
   table?: JoinTable;
+  /** Without its one dot or accent: the columns that stay, and their routes. */
+  body?: { ids: string[]; table: JoinTable };
 }
 /** A letter as it goes to the worker: `place` in numbers, its shape only the first time (`key`). */
-export type JoinAsk = Omit<JoinLetter, "place" | "columns" | "table"> & { place: Place; divide: boolean };
+export type JoinAsk = Omit<JoinLetter, "place" | "columns" | "table" | "body"> & { place: Place; divide: boolean };
 export interface JoinRequest {
   id: number;
   row: JoinAsk[];
@@ -32,10 +34,13 @@ export const placed = ([a, b, c, d, e, f]: Place) => ([x, y]: Vec2): Vec2 => [a 
 
 /** Whoever works out the joints: it keeps the columns and what it found. */
 export function joiner(): (q: JoinRequest) => JoinedText {
-  const known = new Map<string, Pick<JoinLetter, "columns" | "table">>();
+  const known = new Map<string, Pick<JoinLetter, "columns" | "table" | "body">>();
   const memory = joinMemory();
   return ({ row, sewn, shapes }) => {
-    for (const [k, { columns, table }] of shapes) known.set(k, { columns, table: table && readJoins(columns, table) });
+    for (const [k, { columns, table, body }] of shapes) {
+      const routes = body && readJoins(columns.filter((c) => body.ids.includes(c.id)), body.table);
+      known.set(k, { columns, table: table && readJoins(columns, table), ...(routes ? { body: { ids: body!.ids, table: routes } } : {}) });
+    }
     const got = joinText(row.map(({ place, divide, ...l }): JoinLetter => ({ ...l, place: placed(place), columns: null, ...(divide ? known.get(l.key) : {}) })), { sewn, memory });
     if (memory.letters.size > KEPT) memory.letters.clear();
     return got;
