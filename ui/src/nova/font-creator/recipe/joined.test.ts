@@ -27,7 +27,7 @@ import { fontFile, JOINS_KEY, letteringFont, readFontFile } from "../nsdFont";
 import { applyRecipe } from "./apply";
 import { fontRecipes } from "./fontRecipes";
 import { recipeInput } from "./input";
-import { joiner, joinRunner, type JoinAnswer, type JoinAsk } from "./joinRun";
+import { joiner, joinRunner, type JoinAnswer, type JoinAsk, type JoinRequest } from "./joinRun";
 import { joinsKey, packJoins } from "./joins";
 import { shapeOf } from "./joinsKit";
 import { betterWords, measure, type Planner } from "./measured";
@@ -86,6 +86,19 @@ const L = () => [satin("stem", 1, -15, 1, 0, 2), satin("foot", 1, -1, 7, -1, 2)]
   same("q.233 one that stops says it", await lost, "stopped");
   same("q.233 …and the next one is opened, with the columns", [await run(row, shapes, 3), sent.at(-1), opened], [want, 2, 2]);
   stop();
+
+  // a worker that never answers: it is closed, who waits goes on, and the next one is opened
+  let closed = 0;
+  const mute = joinRunner(() => ({ onmessage: null, onerror: null, postMessage: () => {}, terminate: () => void closed++ }), 50);
+  const both = [mute(row, shapes, 3), mute(row, shapes, 3)].map((p) => p.catch((e: Error) => e.message));
+  same("q.233 a worker that never answers is closed, and nobody waits any more", [await Promise.all(both), closed], [Array(2).fill("the worker of the joints gave no answer for 0.05 s"), 1]);
+  // more letters than are kept: the worker starts again with the ones it needs
+  const [here, asked] = [joiner(), [] as [number, boolean][]];
+  const few = joinRunner(() => {
+    const port = { onmessage: null as ((e: MessageEvent<JoinAnswer>) => void) | null, onerror: null, terminate: () => {}, postMessage: (m: JoinRequest) => (asked.push([m.shapes.length, !!m.fresh]), void port.onmessage?.({ data: { id: m.id, ...here(m) } } as MessageEvent<JoinAnswer>)) };
+    return port;
+  }, 50, 1);
+  same("q.233 the letters kept are let go in the worker and out of it together", [await few(row, shapes, 3), await few(row, shapes, 3), asked], [want, want, [[2, false], [2, true]]]);
 
   // --- the font: H and L, that whole pieces sew from one end only
   const f = newFont();

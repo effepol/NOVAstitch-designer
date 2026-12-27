@@ -4,6 +4,7 @@
 //   q.222 Undo and Redo find the better one in every step that has the lettering
 //   q.223 moved, or copied, meanwhile: that one too
 //   q.224 slow or fast, the same stitches
+//   q.225 a worker that never answers: Save goes on, with the lettering as the font sews it
 // Uso: npm run test:match -- core/meeting
 
 import { readFileSync } from "node:fs";
@@ -17,6 +18,7 @@ import { meeting } from "./meeting";
 import { lettersNotJoined, registerTextPass } from "./textPasses";
 import { wireAppEngine } from "../font-creator/fontkit";
 import { authorsPass } from "../font-creator/authorLetters";
+import { joinHere, joinRunner } from "../font-creator/recipe/joinRun";
 import { withJoins } from "../font-creator/recipe/joinsKit";
 import { loadFont, type EmbroideryFont } from "../../lib/fonts";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
@@ -98,6 +100,15 @@ const sewn = (objs: DesignObject[]) => JSON.stringify(objs.map(({ id: _i, visitO
     await finishFirst();
   }
   same("q.224 the same stitches", sewn(of(S().doc, slow)) === three, true);
+
+  // --- q.225
+  let closed = 0;
+  joinHere(joinRunner(() => ({ onmessage: null, onerror: null, postMessage: () => {}, terminate: () => void closed++ }), 200));
+  const mute = await createTextAt([10, 80], "oH", { font: FONT });
+  const asSewn = sewn(of(S().doc, mute));
+  same("q.225 a save would wait", [meeting(), unfinished()], [true, true]);
+  same("q.225 …and goes on, the lettering as it was, the worker closed", [await finishFirst(), sewn(of(S().doc, mute)) === asSewn, meeting(), closed], [true, true, false, 1]);
+  joinHere();
 
   done("meeting");
 })();
