@@ -27,6 +27,7 @@ import { MACHINE_EXT } from "../lib/actions";
 import { members, sizeForFont, startSize, type TextSpec, type TextStyle } from "../lib/text";
 import { lockedToast, selectedTextGroup, textLocked, updateText, textSpec, emptyWriting, endWriting } from "../lib/textOps";
 import { onDownloadsChange } from "../lib/downloadStore";
+import { LowercaseNote, LowercaseOf } from "../nova/font-creator/LowercaseNote"; // NOVAstitch (module q, data, Architect, B166)
 import { onFontListChange } from "../nova/core/fontSources";
 // NOVAstitch: a module's section in the lettering's properties (nova/core/slots.ts)
 import { NovaSlot } from "../nova/core/Slot";
@@ -286,6 +287,7 @@ export function TextProperties({ group }: { group: string }) {
             setDraft(textSpec(group) && !draft.trim() ? textSpec(group)!.content : spec.content);
           }}
         />
+        <LowercaseOf font={spec.font} />
         <Row label={t("filum.pannelli.font")}>
           <FontButton spec={spec} />
         </Row>
@@ -841,6 +843,7 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
               )}
             </div>
             <b>{f.name}</b>
+            <LowercaseNote note={f.lowercase} />
             {f.description && f.source !== "system" && <span className="font-desc">{descShown(f.description)}</span>}
             {f.kind === "embroidery" && !!f.size && (
               <span className="font-meta">
