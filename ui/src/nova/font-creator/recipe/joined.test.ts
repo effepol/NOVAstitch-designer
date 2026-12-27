@@ -19,7 +19,8 @@ import type { DesignObject, StitchDocument, Vec2 } from "../../../types";
 import { lettersNotJoined } from "../../core/textPasses";
 import { optimizerEngine } from "../../optimizer/optimizerEngine";
 import { planWith } from "../../optimizer/stradaAEngine";
-import { authorsPass } from "../authorLetters";
+import { registerFontSource } from "../../core/fontSources";
+import { authorsLetters, authorsPass } from "../authorLetters";
 import { satin, wireAppEngine } from "../fontkit";
 import { emptyGlyph, newFont } from "../model";
 import { fontFile, letteringFont, readFontFile } from "../nsdFont";
@@ -92,6 +93,7 @@ const L = () => [satin("stem", 1, -15, 1, 0, 2), satin("foot", 1, -1, 7, -1, 2)]
   const file = (await fontFile(f, ID, 1, { ...got.others, ...got.steps, ...got.divided })).bytes;
   check(!/"routes"/.test(new TextDecoder().decode(file)), "the font has one route for each letter, no others");
   const font: EmbroideryFont = letteringFont(readFontFile(file), ID);
+  registerFontSource({ id: "prova", module: "q", bare: true, list: () => [{ key: ID, name: ID }], load: () => Promise.reject(new Error("asked")), open: async () => font });
   const design = { ...emptyDoc(), threads: [{ id: H()[0].thread, name: "", color: "#000000", brand: "", code: "" }] } as StitchDocument;
   const lay = async (content: string, joined: boolean, p: object = {}): Promise<DesignObject[]> => {
     const spec = { group: "g", content, font: font.key, size: font.size, letterSpacing: -2, lineSpacing: 1, align: "left", arc: 0, rotation: 0, anchor: [0, 0], style: "fill", borderWidth: 1, fillAngle: 45, thread: design.threads[0].id, borderThread: design.threads[0].id, ...p } as TextSpec;
@@ -114,6 +116,9 @@ const L = () => [satin("stem", 1, -15, 1, 0, 2), satin("foot", 1, -1, 7, -1, 2)]
     same(`q.234 ${name}: always the same`, await lay(word, true, p), now);
     const bare = (o: DesignObject[]) => withoutRecipe({ ...design, objects: o }).objects;
     same(`q.236 ${name}: the same clean letters`, bare(now), bare(was));
+    const author = async (o: DesignObject[]) => [...((await authorsLetters({ ...design, objects: o }, o[0].text!.group)) ?? [])].map(([n, objs]) => [n, objs.map((x) => x.id)]);
+    const theirs = await author(now);
+    same(`q.236 ${name}: the letters of the font's author, all of them`, [theirs.length, theirs], [word.replace(" ", "").length, await author(was)]);
   }
   check(changed > 0, `q.234 some are better (${changed} of 8)`);
 

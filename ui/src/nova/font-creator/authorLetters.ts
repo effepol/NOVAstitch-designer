@@ -21,6 +21,7 @@ import { comesBack } from "../core/lineEnds";
 import { realEndsOf } from "./rtl";
 import { joinedPass } from "./recipe/joined";
 import { marked } from "./recipe/letters";
+import { withoutRecipe } from "./recipe/without";
 import { measure, measuredPass, type Measure, type Planner } from "./recipe/measured";
 
 /** Less than this is the same thread (mm). */
@@ -139,7 +140,9 @@ function samePaths(a: DesignObject, b: DesignObject): boolean {
  * the id it had; the font's travel runs that were left out come back, with new ids; the runs added in the letter are gone.
  * A letter that can't be told (a piece reshaped, deleted or added) is not in the answer; null: not an embroidery font's.
  */
-export async function authorsLetters(doc: StitchDocument, group: string): Promise<Map<number, DesignObject[]> | null> {
+export async function authorsLetters(design: StitchDocument, group: string): Promise<Map<number, DesignObject[]> | null> {
+  // NOVAstitch (module q, data, Architect, B137): a letter sewn in stretches of its columns is the font's letter whole
+  const doc = withoutRecipe(design);
   const now = lettersOf(doc.objects.filter((o) => o.text?.group === group));
   if (!now) return null;
   const { letter: _l, glyph: _g, role: _r, colorIndex: _c, ...spec } = now[0].objs[0].text!;
