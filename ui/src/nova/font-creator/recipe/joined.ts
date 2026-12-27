@@ -21,6 +21,11 @@ import { recipesOf } from "./letters";
 import { betterWords, type Planner } from "./measured";
 import { hiddenWay } from "./recipes";
 
+/** The columns a letter may have here: in a word only a few of its routes are asked for. */
+const COLUMNS = 12;
+/** A word longer than this is sewn as its font says: a sheet with every letter of a font. */
+const LONG = 40;
+
 /** A letter's columns, and a name for them that is the same wherever the letter comes back. */
 interface Known {
   key: string;
@@ -34,7 +39,7 @@ function columnsIn(glyph: EmbroideryGlyph): Known {
   let k = known.get(glyph);
   if (!k) {
     const pieces = piecesOf(glyph.objects);
-    const columns = columnsOf(pieces);
+    const columns = columnsOf(pieces, COLUMNS);
     const text = JSON.stringify(columns);
     if (!names.has(text)) names.set(text, `c${names.size}`);
     known.set(glyph, (k = { key: names.get(text)!, columns, pieces }));
@@ -86,6 +91,9 @@ export async function joinedPass(spec: TextSpec, laid: DesignObject[], objs: Des
       ...(start || end ? { hand: { ...(start ? { start } : {}), ...(end ? { end } : {}) } } : {}),
     });
   }
+  const long = new Map<number, number>();
+  for (const { word } of row) long.set(word, (long.get(word) ?? 0) + 1);
+  for (const l of row) if (long.get(l.word)! > LONG) l.divide = false;
   if (!row.some((l, i) => l.divide && (row[i + 1]?.word === l.word || row[i - 1]?.word === l.word))) return objs;
   const found = await run(row, columns, machineOf(doc).sewThrough);
   const steps = found.map((r, i) => (r && stepsOfRoute(r, columnsIn(places.get(letters[i].letter)!.glyph).pieces)) ?? undefined);

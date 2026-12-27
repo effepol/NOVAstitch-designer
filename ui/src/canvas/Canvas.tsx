@@ -1,7 +1,7 @@
 // NOVAstitch (module q, data, Architect, B69): the shapes of a lettering being edited
 import { currentDrafts } from "../nova/core/writing";
 import { docWithShapes, writingGroups, planWithoutDrafts, selectionWithShapes } from "../nova/core/writingView";
-import { finishFirst, mustWait, unfinished } from "../nova/core/pendingWork";
+import { finishFirst, mustWait, stuck } from "../nova/core/pendingWork";
 import { clickSelection } from "../nova/core/clickSelect";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Menu } from "../components/MenuBar";
@@ -1423,11 +1423,11 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
     if (mustWait()) {
       const press: { e: React.PointerEvent; up: React.PointerEvent | null } = { e, up: null };
       heldPressRef.current = press;
-      void finishFirst().then(() => {
+      void finishFirst(false).then(() => {
         if (heldPressRef.current !== press) return;
         heldPressRef.current = null;
         // what could not be finished: the press is not done on it
-        if (unfinished()) return;
+        if (mustWait() || stuck()) return;
         onPointerDown(press.e);
         if (press.up) onPointerUp(press.up);
       });

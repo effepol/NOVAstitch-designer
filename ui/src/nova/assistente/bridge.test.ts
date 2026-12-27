@@ -114,6 +114,7 @@ let waits = 0;
 let ends = true;
 setFinisher({
   unfinished: () => work !== "done",
+  writing: () => work !== "done",
   stuck: () => work === "hung",
   giveUp: () => (work = "done"),
   finish: async () => {

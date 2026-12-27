@@ -16,11 +16,8 @@ import type { FontLetter, RouteSpan, RouteStep } from "./types";
 /** Starts and ends asked for, and routes measured by the engine, at most. */
 const PAIRS = 24;
 const MEASURED = 6;
-/** The same, for the other routes of a letter. */
-const MORE_PAIRS = 36;
-const MORE_MEASURED = 14;
 /** The columns a letter may have: the search grows fast with them. */
-const COLUMNS = 12;
+const COLUMNS = 9;
 /** The points on each side of a column, for the calculation. */
 const POINTS = 60;
 
@@ -42,8 +39,8 @@ function even(line: Vec2[]): Vec2[] {
 }
 
 /** The letter's columns as the calculation wants them; null: it has something else, or too many. */
-export function columnsOf(objects: readonly DesignObject[]): DivideColumn[] | null {
-  if (!objects.length || objects.length > COLUMNS || !objects.every((o) => o.thread === objects[0].thread && canDivide(o))) return null;
+export function columnsOf(objects: readonly DesignObject[], most = COLUMNS): DivideColumn[] | null {
+  if (!objects.length || objects.length > most || !objects.every((o) => o.thread === objects[0].thread && canDivide(o))) return null;
   return objects.map((o) => {
     const [left, right] = rails(o)!.map(even);
     return { id: o.id, left, right };
@@ -98,30 +95,4 @@ export function dividedRecipe(letter: FontLetter, eng: StradaAEngine, sizes: num
   found.sort((a, b) => +a.second - +b.second || +(a.i > 0) - +(b.i > 0) || a.cuts - b.cuts || a.i - b.i);
   for (const { steps, cuts, second } of found.slice(0, MEASURED)) if (l.clean(steps) !== null) return { steps, cuts, second };
   return null;
-}
-
-/**
- * Other routes of the letter without defects, from other starts to other ends (step 4b): the lettering chooses among them,
- * word by word. From the left to the right first, as it is written. They depend on the letter alone: which of them are
- * worth keeping, with the letters beside it, is in moreRoutes.ts.
- */
-export function otherRoutes(letter: FontLetter, eng: StradaAEngine, sizes: number[], joined: { start: boolean; end: boolean } = { start: false, end: false }): RouteStep[][] {
-  const columns = columnsOf(letter.objects);
-  if (!columns) return [];
-  const l = new Letter(letter, eng, sizes, 0, joined);
-  const S = l.hand.start ? [l.hand.start] : l.ends;
-  const E = l.hand.end ? [l.hand.end] : l.ends;
-  if (S.length * E.length < 2) return [];
-  const route = prepareLetter(columns);
-  const found = S.flatMap((s) => E.map((e) => ({ s, e, far: s[0] - e[0] })))
-    .map((p, i) => ({ ...p, i }))
-    .sort((a, b) => a.far - b.far || a.i - b.i)
-    .slice(0, MORE_PAIRS)
-    .flatMap(({ s, e }) => {
-      const r = route(s, e).route;
-      // a column over one that covers it in the drawing: only for a letter with nothing else, never to join better
-      const steps = r && !r.turned.length ? stepsOfRoute(r, letter.objects) : null;
-      return steps ? [steps] : [];
-    });
-  return found.slice(0, MORE_MEASURED).filter((steps) => l.clean(steps) !== null);
 }

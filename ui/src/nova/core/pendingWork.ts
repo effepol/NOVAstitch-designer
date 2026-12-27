@@ -12,7 +12,10 @@ import { t } from "./i18n";
 // nothing is being edited unfinished() is false and nothing is waited for, as before.
 interface Finisher {
   unfinished(): boolean;
-  finish(): Promise<{ ok: true } | { ok: false; failed: string }>;
+  /** (B124) It is being written, and not only worked out where its letters meet (meeting.ts). */
+  writing(): boolean;
+  /** `whole`: where its letters meet too. */
+  finish(whole: boolean): Promise<{ ok: true } | { ok: false; failed: string }>;
   /** It was waited for in vain, and nothing has been edited since. */
   stuck(): boolean;
   /** Gives it up: the design stays without the edit. */
@@ -25,11 +28,12 @@ export const unfinished = (): boolean => !!finisher?.unfinished();
 export const stuck = (): boolean => unfinished() && !!finisher?.stuck();
 export const giveUp = (): void => finisher?.giveUp();
 /** A click, a key, a press on the canvas wait for it (not for one that can't be finished: the program would be blocked). */
-export const mustWait = (): boolean => unfinished() && !stuck();
-/** Finishes it now; false: it could not be (the person is told which lettering, and what to do). */
-export async function finishFirst(): Promise<boolean> {
+export const mustWait = (): boolean => !!finisher?.writing() && !stuck();
+/** Finishes it now; false: it could not be (the person is told which lettering, and what to do). `whole` false: only what is
+ *  being written, for a click or a key (B124). */
+export async function finishFirst(whole = true): Promise<boolean> {
   if (!unfinished()) return true;
-  const r = await finisher!.finish();
+  const r = await finisher!.finish(whole);
   if (r.ok) return true;
   useStore.getState().toast(t("core.work.notReady", { text: r.failed.replace(/\s+/g, " ").slice(0, 40) }), "error");
   return false;

@@ -249,6 +249,20 @@ function withLessonOf(doc: StitchDocument, now: StitchDocument): StitchDocument 
 let pendingCheckpoint: { doc: StitchDocument; future: StitchDocument[]; saved: boolean } | null = null;
 /** NOVAstitch (03/12): the document a live edit (a canvas drag) started from, while its undo step is open. */
 export const liveCheckpoint = (): StitchDocument | null => pendingCheckpoint?.doc ?? null;
+/** NOVAstitch (module q, data, Architect, B124): the same change in the design and in every step of Undo and Redo, with no step
+ *  of its own (nova/core/meeting.ts). `fn` gives back the same design where it has nothing to change. */
+export function inHistory(fn: (d: StitchDocument) => StitchDocument): void {
+  const done = new Map<StitchDocument, StitchDocument>();
+  const once = (d: StitchDocument) => {
+    if (!done.has(d)) done.set(d, fn(d));
+    return done.get(d)!;
+  };
+  const list = (l: StitchDocument[]) => (l.some((d) => once(d) !== d) ? l.map(once) : l);
+  const s = useStore.getState();
+  if (pendingCheckpoint) pendingCheckpoint = { ...pendingCheckpoint, doc: once(pendingCheckpoint.doc), future: list(pendingCheckpoint.future) };
+  const doc = once(s.doc);
+  useStore.setState({ past: list(s.past), future: list(s.future), ...(doc !== s.doc ? { doc, saved: false } : {}) });
+}
 /** View toggles remembered between sessions. */
 const VIEW_KEY = "filum.view";
 const VIEW_FIELDS = ["showGrid", "showJumps", "finished", "showUnderlay", "smartGuides", "stitchColors", "fabricColor", "fabricTexture", "fabricAll", "fabricWeave", "densityMode", "foldedGroups"] as const;

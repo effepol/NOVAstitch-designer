@@ -585,7 +585,7 @@ export async function exportNsd(): Promise<void> {
     if (!who) return message("error", t("k.export.saveFirst"));
     const recipes = await recipesOf(font);
     if (!recipes) return message("ok", t("k.export.stopped"));
-    const file = await fontFile(font, who.id, who.rev, { ...recipes.others, ...recipes.steps, ...recipes.divided }, await savedLicence(store, state.dir!, font), recipes.more);
+    const file = await fontFile(font, who.id, who.rev, { ...recipes.others, ...recipes.steps, ...recipes.divided }, await savedLicence(store, state.dir!, font));
     const path = await saveFile(file.name, file.bytes, [{ name: "NSD", extensions: ["nsd"] }]);
     if (path) {
       set({ exported: await outcome(font, inStretches(recipes)) });

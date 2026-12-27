@@ -21,7 +21,6 @@ import type { LetterPlace } from "../../../lib/textLayout";
 import { fontLinked, letteringPass, lettersOf, ownedElsewhere, type LetteringNova, type PlacedLetter } from "../lettering";
 import { fontEnds, marked, recipesOf } from "./letters";
 import { todaysLetter } from "./todayWord";
-import { chooseRoutes } from "./wordRoutes";
 
 /** Thread in sight a word may gain where a trim is saved (mm; decision, rev 2526). */
 const MORE_THREAD = 3;
@@ -255,13 +254,7 @@ export async function measuredPass(spec: TextSpec, objects: DesignObject[], ctx:
     await keepGood(doc, a, b, word, use, plan);
     const now = use.map((u, i) => (u ? b[i] : a[i]));
     const back = await betterToday(doc, now, today, word, plan);
-    const best = now.map((objs, i) => (back[i] ? today[i] : objs));
-    // the other routes of the letters (B112): the ones that meet best, for the words the engine finds better with them
-    const routes = chooseRoutes(letters, places, best, recipes.map(Boolean), word, machineOf(doc).sewThrough);
-    const other = routes && recipesOf(letters, (plain.spec.nova ?? {}) as LetteringNova, places, routes);
-    if (!other) return best.flat();
-    const c = lettersOf(letteringPass(spec, objects, before, design, places, other).objs)!.map((l) => l.objs);
-    return (await betterWords(doc, best, c, word, plan)).flat();
+    return now.flatMap((objs, i) => (back[i] ? today[i] : objs));
   } catch (e) {
     // no measure, no recipes
     console.warn("nova: the lettering's words could not be measured; its letters are sewn without the font's recipes", e);
