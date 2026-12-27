@@ -369,12 +369,13 @@ pub fn detect(bytes: &[u8], filename: Option<&str>) -> Option<Format> {
 /// PES file version.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum PesVersion {
-    /// Version 1 (what Ink/Stitch writes): colours are slots of Brother's
-    /// 64-colour thread table — read by every Brother machine.
-    #[default]
+    /// Version 1: colours are slots of Brother's 64-colour thread table only,
+    /// for very old machines (chosen by hand).
     V1,
     /// Version 6: additionally the design's exact thread list (code, RGB,
-    /// name, brand), shown by machines and software that read it.
+    /// name, brand), shown by machines and software that read it. The default
+    /// (NOVAstitch P10).
+    #[default]
     V6,
 }
 
