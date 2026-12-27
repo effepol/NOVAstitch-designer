@@ -10,7 +10,7 @@ import { groupParts } from "../../optimizer/gruppo";
 import { rails } from "../../optimizer/postman";
 import type { StradaAEngine } from "../../optimizer/stradaAEngine";
 import { prepareLetter, type DivideColumn, type DividedRoute } from "./divide";
-import { canDivide, spansFit } from "./divided";
+import { canDivide, spansFit, UNCLEAR_WRITTEN } from "./divided";
 import { Letter } from "./recipes";
 import type { FontLetter, RouteSpan, RouteStep } from "./types";
 
@@ -60,9 +60,9 @@ export function stepsOfRoute(route: DividedRoute, objects: readonly DesignObject
         : null;
       return { object: s.object, start: tidy(s.start), end: tidy(s.end), ...(s.via && s.via.length > 1 ? { via: s.via.map(tidy) } : {}), ...(span ? { span } : {}) };
     });
-  // the places along a column only where a point alone does not say which it is (an O, an 8)
+  // the places along a column only where a point alone does not say which it is (an O, even one that closes a hair short; an 8)
   const plain = places(new Set());
-  const unclear = new Set(objects.flatMap((o) => (spansFit([o], plain.filter((s) => s.object === o.id)) ? [] : [o.id])));
+  const unclear = new Set(objects.flatMap((o) => (spansFit([o], plain.filter((s) => s.object === o.id), UNCLEAR_WRITTEN) ? [] : [o.id])));
   const steps = unclear.size ? places(unclear) : plain;
   return spansFit(objects, steps) ? steps : null;
 }

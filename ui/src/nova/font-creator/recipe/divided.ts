@@ -106,8 +106,15 @@ function along(line: { p: Vec2; mm: number }[], p: Vec2, at: number | undefined,
   return mm;
 }
 
-/** One column: its stretches meet, and cover it once from end to end, but for an end left short that has its pairs. */
-function covers(o: DesignObject, own: readonly RouteSpan[], tol = POINT_TOL): boolean {
+/** Could the point be two places of the line? Another one passes within `near` mm as well: where a ring closes (its two ends a
+ *  hair apart), where an 8 crosses. Along the line itself a point is as far as the way to it. */
+function twoPlaces(line: { p: Vec2; mm: number }[], p: Vec2, at: number, near: number): boolean {
+  return line.some((x) => Math.abs(x.mm - at) > 3 * near && dist(x.p, p) <= near);
+}
+
+/** One column: its stretches meet, and cover it once from end to end, but for an end left short that has its pairs. `near`: a
+ *  point without its place that could be two is not right, or the engine could sew one half twice and leave the other. */
+function covers(o: DesignObject, own: readonly RouteSpan[], tol = POINT_TOL, near = 0): boolean {
   const line = canDivide(o) ? middle(o) : null;
   if (!line) return false;
   const total = line[line.length - 1].mm;
@@ -115,6 +122,7 @@ function covers(o: DesignObject, own: readonly RouteSpan[], tol = POINT_TOL): bo
   for (const s of own) {
     const [a, b] = [along(line, s.from, s.fromAt, tol), along(line, s.to, s.toAt, tol)];
     if (a === null || b === null || Math.abs(a - b) <= NOTHING) return false;
+    if (near && ((s.fromAt === undefined && twoPlaces(line, s.from, a, near)) || (s.toAt === undefined && twoPlaces(line, s.to, b, near)))) return false;
     // the places written say the way: if the points say another, it can't be told which is meant
     if (s.fromAt !== undefined && s.fromAt < s.toAt! !== a < b) return false;
     parts.push(a < b ? { lo: a, hi: b, s, ends: ["from", "to"] } : { lo: b, hi: a, s, ends: ["to", "from"] });
@@ -133,15 +141,19 @@ function covers(o: DesignObject, own: readonly RouteSpan[], tol = POINT_TOL): bo
   });
 }
 
+/** Two places of a column nearer than this (mm) can't be told by a point: in a file read, and in one written, on the safe side. */
+const UNCLEAR = 0.1;
+export const UNCLEAR_WRITTEN = 0.5;
+
 /** Are the stretches of the recipe right on the letter as it is in the font? True for a recipe that divides nothing. */
-export function spansFit(objects: readonly DesignObject[], steps: readonly RouteStep[]): boolean {
+export function spansFit(objects: readonly DesignObject[], steps: readonly RouteStep[], near = UNCLEAR): boolean {
   if (!steps.some((s) => s.span !== undefined)) return true;
   const by = stepsByObject(steps);
   if (!by) return false;
   return [...by].every(([id, own]) => {
     if (own[0].span === undefined) return true;
     const o = objects.find((x) => x.id === id);
-    return !!o && covers(o, own.map((s) => s.span as RouteSpan));
+    return !!o && covers(o, own.map((s) => s.span as RouteSpan), POINT_TOL, near);
   });
 }
 
