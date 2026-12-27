@@ -19,6 +19,7 @@
 // - Rev 2651: the design before comes back where the design is now (doveSta.ts).
 
 import type { DesignObject, StitchDocument } from "../../types";
+import { changedParams } from "../core/edited";
 import { whereTheyAre } from "./doveSta";
 import { ALGORITHM_A, isPassage, optimizationsOf, paramsOf, type Optimization } from "./doc";
 
@@ -97,8 +98,9 @@ export const designOptimized = (doc: StitchDocument): boolean => canDeoptimize(d
 
 /**
  * Changed since «Ottimizza disegno» (0's confirmation then says what is lost): objects taken out or moved in the
- * order, or an object with a manual edit (nova.edited, module 0) its origin in the design before did not have. A
- * change the edit record does not see (one that marks nothing) is not seen here either. Objects added since are not
+ * order, an object with a manual edit (nova.edited, module 0) its origin in the design before did not have, or one
+ * with stitch values other than its origin's (in Assistito nothing is marked). A way round or tie-offs changed there are not
+ * seen: the optimizer sets them itself. Objects added since are not
  * lost (rev 2264: De-ottimizza keeps them), wherever they are in the order.
  */
 export function editedSince(doc: StitchDocument): boolean {
@@ -107,11 +109,12 @@ export function editedSince(doc: StitchDocument): boolean {
   const added = new Set(addedSince(x, doc).map((o) => o.id));
   const ids = doc.objects.map((o) => o.id).filter((id) => !added.has(id));
   if (ids.length !== x.objectIds.length || ids.some((id, i) => id !== x.objectIds[i])) return true;
-  const was = new Map((x.before?.objects ?? []).map((o) => [o.id, new Set(o.nova?.edited ?? [])]));
+  const was = new Map((x.before?.objects ?? []).map((o) => [o.id, o]));
   return doc.objects.some((o) => {
     const origin = visitOf(o) ?? o.id.replace(/-rp\d+$/, "");
-    const before = was.get(origin) ?? new Set<string>();
-    return (o.nova?.edited ?? []).some((n) => !before.has(n));
+    const from = was.get(origin), before = new Set(from?.nova?.edited ?? []);
+    if ((o.nova?.edited ?? []).some((n) => !before.has(n))) return true;
+    return !!from && !madeByOptimizer(o.id) && changedParams(from, o).some((n) => n.startsWith("stitch.") && n !== "stitch.reverse");
   });
 }
 
