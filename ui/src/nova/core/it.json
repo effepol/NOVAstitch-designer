@@ -226,7 +226,7 @@
   "core.trimover.title": "Rasafilo oltre",
   "core.trimover.title_tip": "Dentro questa scritta, un passaggio sul vuoto più lungo di così si taglia; fino a qui si cuce. I passaggi coperti si cuciono comunque. «Ottimizza disegno» usa le regole del disegno, non questo valore.",
   "core.trimover.auto": "Automatico",
-  "core.trimover.auto_tip": "Come il disegno: «Cucitura dritta fino a», nelle impostazioni Macchina.",
+  "core.trimover.auto_tip": "Come il disegno: «Cucitura dritta fino a», nella scheda Disegno, sezione «Cucitura».",
   "core.trimover.own": "Scelto",
   "core.trimover.rests": "Ora non vale: Ottimizza ha usato le regole del disegno. Torna a valere se modifichi la scritta: poi conviene ottimizzare di nuovo."
 }

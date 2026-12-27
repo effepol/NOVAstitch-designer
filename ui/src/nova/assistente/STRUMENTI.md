@@ -233,7 +233,7 @@ A picture of the design as it is now, as it will be sewn (the engine's stitches,
 
 Dove: programma aperto, assistente acceso.
 
-Move objects in the sewing order (the order of objects in read_design, first sewn first). The objects ids, kept in their order, go so that the first lands at place (1 = sewn first; past the end: refused with the last place). One Undo step; already in place: no step, changed false. Answers the whole order. On an optimized design («Ottimizza disegno») a move that touches its pieces is refused (optimized): tell the user that changing the order needs De-optimize, and run it (optimize_order, unoptimize) only if the user says so.
+Move objects in the sewing order (the order of objects in read_design, first sewn first). The objects ids, kept in their order, go so that the first lands at place (1 = sewn first; past the end: refused with the last place). One Undo step; already in place: no step, changed false. Answers the whole order. On an optimised design (Optimise design) a move that touches its pieces is refused (optimized): tell the user that changing the order needs De-optimise, and run it (optimize_order, unoptimize) only if the user says so.
 
 | Parametro | Tipo | Obbligatorio | Limiti e valori | Descrizione |
 |---|---|---|---|---|
@@ -308,7 +308,7 @@ Dove: programma aperto, assistente acceso.
 | `id` | string | no | — | The closed shape to split (from read_design). Not with group. |
 | `group` | string | no | — | A group already made (read_design: split_groups). Not with id. |
 | `cuts` | array di [array, …] | no | da 0 a 50 elementi | Cut lines, each [[x1, y1], [x2, y2]] in mm, across the shape. |
-| `directions` | array di [array, …] | no | da 0 a 150 elementi | Direction lines, each [[x1, y1], [x2, y2]] in mm, inside the column it sets the angle of. Each one wholly inside one piece (rule of the Signor Poletti): one that goes out of its piece is refused, with its number; ask the user to correct it. |
+| `directions` | array di [array, …] | no | da 0 a 150 elementi | Direction lines, each [[x1, y1], [x2, y2]] in mm, inside the column it sets the angle of. Each one wholly inside one piece: one that goes out of its piece is refused, with its number; ask the user to correct it. |
 | `start` | array di number | no | 2 elementi | [x, y] in mm: where the group's sewing starts. |
 | `end` | array di number | no | 2 elementi | [x, y] in mm: where the group's sewing ends. |
 | `overlap` | number | no | min 0; max 3 | Overlap between neighbouring columns, mm. Left out: the fabric's. |

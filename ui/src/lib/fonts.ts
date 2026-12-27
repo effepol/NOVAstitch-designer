@@ -506,6 +506,11 @@ export function highLetters(v: unknown): HighLetters | undefined {
   const after = new Set(highExit.filter((c): c is string => typeof c === "string" && !!c).map((c) => c.normalize("NFC")));
   return after.size ? { after, suffix: highSuffix } : undefined;
 }
+/** The end of the names of the letters drawn to end a word («a.fine», after a high end «a.alto.fine»; module q, rev 2635), said beside. */
+export function finalLetters(v: unknown): string | undefined {
+  const s = v && typeof v === "object" ? (v as { finalSuffix?: unknown }).finalSuffix : undefined;
+  return typeof s === "string" && s.length > 1 && s.startsWith(".") ? s : undefined;
+}
 
 export interface EmbroideryFont {
   kind: "embroidery";
@@ -535,6 +540,8 @@ export interface EmbroideryFont {
   reversible: boolean;
   /** Ink/Stitch "sortable": the font's colours may be sorted (by each object's colour sort index). */
   sortable?: boolean;
+  /** A font file: what its letters have of the same colour is sewn together (nova/font-creator/sameColours.ts, rev 2782). */
+  sameColours?: true;
   /** Ink/Stitch "combine_at_sort_indices": when sorted, the objects of these indices become one each. */
   combineAtSortIndices?: number[];
   /** Ink/Stitch "auto_satin": the lettering's satins are routed (default true). */
@@ -544,6 +551,8 @@ export interface EmbroideryFont {
   // NOVAstitch (module q, data, Architect, B99)
   /** Joined scripts: after a letter of `after` (it ends high) the letter named with `suffix` is used, where there is one. */
   high?: HighLetters;
+  /** The last letter of a word is the letter named with this, where there is one (rev 2635). */
+  final?: string;
   /** From one letter to the next of a word, where the letter itself says nothing (SPEC §6.7); absent: the program decides. */
   link?: "trim" | "jump" | "join";
   // NOVAstitch (module q, data, Architect, B128)
@@ -760,6 +769,7 @@ async function loadEmbroidery(key: string): Promise<EmbroideryFont> {
     // NOVAstitch (module q, data, Architect, B128)
     ...(bundledNoOptimize(key) || (meta as { noOptimize?: unknown }).noOptimize === true ? { noOptimize: true as const } : {}),
     high: highLetters((meta as unknown as Record<string, unknown>)[HIGH_KEY]),
+    final: finalLetters((meta as unknown as Record<string, unknown>)[HIGH_KEY]),
     namesOf: (v) => nameSets.get(variantOf(v)) ?? new Set(),
     glyph,
   };

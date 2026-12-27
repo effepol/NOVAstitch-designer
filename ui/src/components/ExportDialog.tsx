@@ -4,6 +4,7 @@
 // (Ink/Stitch zip.py: formats, thread list, pictures, repeats).
 
 import { t, tData, tn } from "../nova/i18n/filum";
+import "../nova/assistente/texts";
 import { AlertTriangle, CheckCircle2, XCircle } from "lucide-react";
 import { exportTarget, exportZip, isPicture, PICTURE_SETTINGS, PNG_TARGETS, targetExtension, type PictureSettings } from "../lib/exportFiles";
 import { PicturePreview, PictureOptionsPanel, RepeatOptions, StopPositionChoice, ZipFileList } from "./ExportExtras";
@@ -244,6 +245,9 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
       title: tn("filum.esportazione.n_colours_look_different", far),
       detail: t("filum.esportazione.nearest_brother_far") + (pesVersion === 1 ? t("filum.esportazione.pes_v6_also_stores_the") : ""),
     });
+  // NOVAstitch (module p, P7): VP3 and SEW have no stop: the file turns each into a colour change
+  const stopsAsColours = machineFormat && (checkFmt === "vp3" || checkFmt === "sew") ? (fileStats?.stops ?? 0) : 0;
+  if (stopsAsColours) checks.push({ id: "p.stops", level: "ok", title: tn("p.export.stops_as_colours", stopsAsColours), detail: t("p.export.stops_as_colours.detail") });
   const blocks = stats?.stitches ? stats.colorChanges + 1 : 0;
   if (checkFmt === "sew" && blocks > SEW_MAX_COLOURS)
     checks.push({
