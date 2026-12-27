@@ -210,7 +210,7 @@
   "p.tool.nodes_radius_skipped": "{n} corners not rounded: segments too short or a straight line.",
   "p.tool.nodes_left_hoop": "“{name}” now goes off the hoop.",
   "p.tool.order_place_too_big": "There is no place {place}: for these objects the last place is {last}.",
-  "p.tool.order_optimized": "Optimized design: changing the order needs De-optimize, which the user must confirm. Ask the user whether to De-optimize: do not do it by yourself. Nothing was changed.",
+  "p.tool.order_optimized": "Optimised design: changing the order needs De-optimise, which the user must confirm. Ask the user whether to De-optimise: do not do it by yourself. Nothing was changed.",
   "p.tool.optimize_ask_user.optimize": "Optimise changes the order of the whole design: ask the user first whether to do it, and call again with user_confirmed: true only after their yes.",
   "p.tool.optimize_ask_user.unoptimize": "De-optimise changes the whole design: ask the user first whether to do it, and call again with user_confirmed: true only after their yes.",
   "p.tool.optimize_finished": "Is the design finished? Optimise is done on a finished design and changes the whole order; to change it afterwards, De-optimise is used. Ask the user.",
@@ -225,9 +225,9 @@
   "p.tool.import_done_digitized": "Imported {n} objects, already digitized with their stitches. One Undo step takes the import away.",
   "p.tool.import_off_hoop": "A part is off the hoop: tell the user and propose to centre or reduce the design; then choose with them.",
   "p.tool.optimize_same": "The design stays as it is: the program showed the user why.",
-  "p.tool.optimize_left.same": "The design stayed as it is: the optimized one improved nothing.",
-  "p.tool.optimize_left.worse": "The design stayed as it is: the optimized one would have made something worse (jumps, trims or visible thread).",
-  "p.tool.optimize_left.red": "The design stayed as it is: the optimized one had a serious problem.",
+  "p.tool.optimize_left.same": "The design stayed as it is: the optimised one improved nothing.",
+  "p.tool.optimize_left.worse": "The design stayed as it is: the optimised one would have made something worse (jumps, trims or visible thread).",
+  "p.tool.optimize_left.red": "The design stayed as it is: the optimised one had a serious problem.",
   "p.tool.optimize_undo": "One Undo step.",
   "p.refuse.ask_user": "If the value comes from the user, do not correct it yourself: ask them which one they want."
 }
