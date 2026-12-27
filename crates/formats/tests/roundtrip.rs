@@ -255,11 +255,24 @@ fn jef_rgb(c: [u8; 3]) -> [u8; 3] {
 
 #[test]
 fn roundtrip_pes() {
-    let back = check_roundtrip(Format::Pes, &WriteOptions::default());
+    // PES 1, chosen by hand: Brother table colours only
+    let back = check_roundtrip(Format::Pes, &WriteOptions { pes_version: PesVersion::V1, ..Default::default() });
     let rgbs: Vec<[u8; 3]> = back.threads.iter().map(|t| t.rgb).collect();
     assert_eq!(rgbs, vec![pec_rgb(RED), pec_rgb(GREEN), pec_rgb(BLUE)]);
     assert_eq!(back.threads[0].brand, "Brother");
     assert!(!back.threads[0].name.is_empty());
+}
+
+#[test]
+fn pes_default_is_v6_with_the_design_colours() {
+    // NOVAstitch P10: PES 6 is the default; same stitches and changes as PES 1, the design's colours
+    assert_eq!(WriteOptions::default().pes_version, PesVersion::V6);
+    let back = check_roundtrip(Format::Pes, &WriteOptions::default());
+    let rgbs: Vec<[u8; 3]> = back.threads.iter().map(|t| t.rgb).collect();
+    assert_eq!(rgbs, vec![RED, GREEN, BLUE]);
+    let v1 = check_roundtrip(Format::Pes, &WriteOptions { pes_version: PesVersion::V1, ..Default::default() });
+    let pen = |p: &Pattern| p.stitches.iter().map(|s| ((s.x * 10.0).round() as i32, (s.y * 10.0).round() as i32, s.flags)).collect::<Vec<_>>();
+    assert_eq!(pen(&back), pen(&v1));
 }
 
 #[test]
@@ -643,7 +656,7 @@ fn different_spools_never_share_a_brother_slot() {
 #[test]
 fn machine_colours_per_format() {
     let p = two_block_pattern(spool([184, 82, 28], "Rust", "1621", "Madeira"), spool([31, 42, 86], "Navy", "1967", "Madeira"));
-    let pes = machine_colors(&p, Format::Pes, &WriteOptions::default());
+    let pes = machine_colors(&p, Format::Pes, &WriteOptions { pes_version: PesVersion::V1, ..Default::default() });
     assert!(pes.iter().all(|c| c.shown.is_some() && !c.exact && c.slot.unwrap() < 62));
     let pes6 = machine_colors(&p, Format::Pes, &WriteOptions { pes_version: PesVersion::V6, ..Default::default() });
     assert!(pes6.iter().all(|c| c.exact));
