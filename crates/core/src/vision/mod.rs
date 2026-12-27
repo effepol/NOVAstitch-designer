@@ -1,12 +1,7 @@
-//! Computer-vision building blocks of the auto-digitizer: shared-boundary
-//! vectorisation, edge-preserving filters, coherent line drawing, direction
-//! fields, pixel-art upscaling and gradient detection. See each module for
-//! the papers they follow.
+//! What the centre lines of a shape are found with (convert.rs): the distance
+//! transform, thinning and the line network; and the difference of two colours.
+//! NOVAstitch: the digitizer of a picture, that these came with, is out.
 
-pub mod boundary;
-pub mod depixel;
-pub mod filters;
-pub mod gradients;
 pub mod strokes;
 
 /// CIEDE2000 colour difference of two Lab colours.
@@ -64,46 +59,113 @@ pub fn delta_e(a: [f64; 3], b: [f64; 3]) -> f64 {
     ((dlp / sl).powi(2) + (dcp / sc).powi(2) + (dhp_big / sh).powi(2) + rt * (dcp / sc) * (dhp_big / sh)).sqrt()
 }
 
-/// Decode standard base64 (padding optional, whitespace ignored).
-pub fn base64_decode(s: &str) -> Vec<u8> {
-    let val = |c: u8| -> Option<u32> {
-        Some(match c {
-            b'A'..=b'Z' => (c - b'A') as u32,
-            b'a'..=b'z' => (c - b'a') as u32 + 26,
-            b'0'..=b'9' => (c - b'0') as u32 + 52,
-            b'+' | b'-' => 62,
-            b'/' | b'_' => 63,
-            _ => return None,
-        })
-    };
-    let mut out = Vec::with_capacity(s.len() * 3 / 4);
-    let (mut acc, mut bits) = (0u32, 0u32);
-    for &c in s.as_bytes() {
-        let Some(v) = val(c) else { continue };
-        acc = (acc << 6) | v;
-        bits += 6;
-        if bits >= 8 {
-            bits -= 8;
-            out.push(((acc >> bits) & 0xFF) as u8);
-        }
+/// 1-D squared distance transform (Felzenszwalb & Huttenlocher).
+fn edt_1d(f: &[f64], d: &mut [f64], v: &mut [usize], z: &mut [f64]) {
+    let n = f.len();
+    if n == 0 {
+        return;
     }
-    out
+    let mut k = 0usize;
+    v[0] = 0;
+    z[0] = f64::NEG_INFINITY;
+    z[1] = f64::INFINITY;
+    for q in 1..n {
+        let qf = q as f64;
+        let mut s;
+        loop {
+            let pf = v[k] as f64;
+            s = ((f[q] + qf * qf) - (f[v[k]] + pf * pf)) / (2.0 * (qf - pf));
+            if s <= z[k] && k > 0 {
+                k -= 1;
+            } else {
+                break;
+            }
+        }
+        k += 1;
+        v[k] = q;
+        z[k] = s;
+        z[k + 1] = f64::INFINITY;
+    }
+    k = 0;
+    for q in 0..n {
+        let qf = q as f64;
+        while z[k + 1] < qf {
+            k += 1;
+        }
+        let dq = qf - v[k] as f64;
+        d[q] = dq * dq + f[v[k]];
+    }
 }
 
-/// Nearest-neighbour resample of a one-byte-per-pixel map to `w × h`.
-pub fn resample_u8(src: &[u8], sw: usize, sh: usize, w: usize, h: usize) -> Vec<u8> {
-    if sw == 0 || sh == 0 || src.len() < sw * sh {
-        return vec![0; w * h];
-    }
-    let mut out = vec![0u8; w * h];
-    for y in 0..h {
-        let sy = ((y as f64 + 0.5) * sh as f64 / h as f64) as usize;
-        for x in 0..w {
-            let sx = ((x as f64 + 0.5) * sw as f64 / w as f64) as usize;
-            out[y * w + x] = src[sy.min(sh - 1) * sw + sx.min(sw - 1)];
+/// Squared distance (pixels) from every cell to the nearest cell outside the mask.
+pub(crate) fn edt_sq(mask: &[bool], w: usize, h: usize) -> Vec<f64> {
+    let mut g: Vec<f64> = mask.iter().map(|&m| if m { 1e20 } else { 0.0 }).collect();
+    let n = w.max(h);
+    let (mut f, mut d, mut v, mut z) = (vec![0f64; n], vec![0f64; n], vec![0usize; n], vec![0f64; n + 1]);
+    for x in 0..w {
+        for y in 0..h {
+            f[y] = g[y * w + x];
+        }
+        edt_1d(&f[..h], &mut d[..h], &mut v, &mut z);
+        for y in 0..h {
+            g[y * w + x] = d[y];
         }
     }
-    out
+    for y in 0..h {
+        f[..w].copy_from_slice(&g[y * w..y * w + w]);
+        edt_1d(&f[..w], &mut d[..w], &mut v, &mut z);
+        g[y * w..y * w + w].copy_from_slice(&d[..w]);
+    }
+    g
+}
+
+/// Zhang–Suen thinning. The mask must have a false 1-cell border.
+pub(crate) fn zhang_suen(mask: &[bool], w: usize, h: usize) -> Vec<bool> {
+    let mut img = mask.to_vec();
+    let mut fg: Vec<usize> = (0..w * h)
+        .filter(|&i| img[i] && i % w > 0 && i % w + 1 < w && i / w > 0 && i / w + 1 < h)
+        .collect();
+    let mut del = Vec::new();
+    loop {
+        let mut changed = false;
+        for step in 0..2 {
+            del.clear();
+            for &i in &fg {
+                let p2 = img[i - w];
+                let p3 = img[i - w + 1];
+                let p4 = img[i + 1];
+                let p5 = img[i + w + 1];
+                let p6 = img[i + w];
+                let p7 = img[i + w - 1];
+                let p8 = img[i - 1];
+                let p9 = img[i - w - 1];
+                let nb = [p2, p3, p4, p5, p6, p7, p8, p9];
+                let b = nb.iter().filter(|v| **v).count();
+                if !(2..=6).contains(&b) {
+                    continue;
+                }
+                let a = (0..8).filter(|&k| !nb[k] && nb[(k + 1) % 8]).count();
+                if a != 1 {
+                    continue;
+                }
+                let keep = if step == 0 { (p2 && p4 && p6) || (p4 && p6 && p8) } else { (p2 && p4 && p8) || (p2 && p6 && p8) };
+                if !keep {
+                    del.push(i);
+                }
+            }
+            if !del.is_empty() {
+                changed = true;
+                for &i in &del {
+                    img[i] = false;
+                }
+                fg.retain(|&i| img[i]);
+            }
+        }
+        if !changed {
+            break;
+        }
+    }
+    img
 }
 
 #[cfg(test)]
@@ -117,11 +179,5 @@ mod tests {
         assert!((d - 2.0425).abs() < 1e-3, "{d}");
         let d = delta_e([50.0, -1.3802, -84.2814], [50.0, 0.0, -82.7485]);
         assert!((d - 1.0).abs() < 1e-3, "{d}");
-    }
-
-    #[test]
-    fn base64_round() {
-        assert_eq!(base64_decode("TWFu"), b"Man");
-        assert_eq!(base64_decode("TWE="), b"Ma");
     }
 }
