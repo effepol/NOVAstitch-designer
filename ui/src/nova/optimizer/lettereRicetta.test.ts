@@ -179,6 +179,10 @@ const text = (x: unknown) => JSON.stringify(x, round);
     check(!bare.still.size && bare.doc.objects.filter((o) => o.stitch.type === "satin").length === 3 && bare.doc.objects.every((o) => !o.span), "lr.9 with nothing of the recipe on them, the same");
     const odd = columnsWhole({ ...d, objects: d.objects.map((o) => (o === halves[1] ? { ...o, stitch: { ...o.stitch, spacing: 0.7 } as typeof o.stitch } : o)) });
     check(odd.still.size === 2 && odd.doc.objects.length === d.objects.length && odd.doc.objects.filter((o) => o.locked).length === 2, `lr.9 one stretch changed: both locked, as they are (${odd.still.size})`);
+    // a start by hand on a stretch: given back as it is, not locked, the rest of the word optimized
+    const two = await lay(true, "HH", cut), own = two.objects.filter((o) => o.span), byHand = { ...two, objects: two.objects.map((o) => (o === own[1] ? { ...o, start: [0.8, 0] as [number, number] } : o)) };
+    const back = (stradaAAnswer(eng, { doc: byHand }) as unknown as { doc: StitchDocument }).doc.objects;
+    check([own[0], own[1]].every((o) => { const x = back.find((y) => y.id === o.id); return !!x && x.locked === false && text(x.span) === text(o.span) && text(x.start) === text(o === own[1] ? [0.8, 0] : undefined); }), `lr.9 a start by hand on a stretch stays, and no lock is left (${back.filter((o) => o.locked).length} locked)`);
   }
     {
     const post = satin("p", 0.8, 0, 0.8, -30, 1.6), of = (...objects: DesignObject[]) => { const x = { ...emptyDoc(), objects } as StitchDocument; return { objects, plan: planWith(eng, x) }; };
