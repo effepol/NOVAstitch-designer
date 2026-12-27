@@ -20,6 +20,7 @@
 // 3. the late moves priced again as in sight, and solved again (rounds), the best by the criterion kept.
 // The route comes out in the study's format (Route), and postman.ts makes it visits and passages.
 
+import { asSaved } from "./comeSalvato";
 import { edgesOf, unitOf } from "./vincoli";
 import { FLAG, type DesignObject, type PlanData, type StitchDocument, type Vec2 } from "../../types";
 import { measurePlan, VISIT_JOIN_OVER_SEWN, type PlanMeasure } from "./planMeasure";
@@ -3506,7 +3507,7 @@ function designOnce(
   let steer = true;
   const docOf = () => {
     const list = parts.flatMap((q) => [...q.fixed, ...objectsOf(q, q.pick)]);
-    return { ...doc, objects: jumpsIntoParts(withHidden(steer && steered ? steered(list, routed) : list)) };
+    return { ...doc, objects: asSaved(jumpsIntoParts(withHidden(steer && steered ? steered(list, routed) : list))) };
   };
   // the check on the real plan (after rev 1928, the go of Signor Poletti: «verificata sul piano vero»): each thread's
   // candidates planned by the engine and measured with b's metro, the rest of the design as chosen so far; the best by
