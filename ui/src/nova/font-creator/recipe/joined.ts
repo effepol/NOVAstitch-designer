@@ -68,6 +68,10 @@ export async function wordsBare(doc: StitchDocument, whole: PlacedLetter[], sewn
   return new Set(whole.flatMap((l, i) => (divided[i] && l.objs.some((o) => missing.has(o.id)) ? [word[i]] : [])));
 }
 
+/** The needle may fall a little beyond the point asked for (pull compensation): a passage planned at the machine's own limit
+ *  could be trimmed (mm; measured, B137). */
+const SPARE = 0.25;
+
 /** Where a letter is left for the next one, in the design: the side of the column, and the one across it. */
 interface Gate {
   out: Vec2;
@@ -173,7 +177,7 @@ export async function joinedPass(spec: TextSpec, laid: DesignObject[], objs: Des
     if (mine.some((i) => row[i].divide) && perfect(await measure(doc, mine.map((i) => now[i]), plan))) for (const i of mine) row[i].divide = false;
   }
   if (!row.some((l) => l.divide)) return objs;
-  const found = await run(row, columns, machineOf(doc).sewThrough);
+  const found = await run(row, columns, machineOf(doc).sewThrough - SPARE);
   const { routes, gates } = sideToSide(found, row, columns);
   const steps = routes.map((r, i) => (r && stepsOfRoute(r, columnsIn(places.get(letters[i].letter)!.glyph).pieces)) ?? undefined);
   if (!steps.some(Boolean)) return objs;

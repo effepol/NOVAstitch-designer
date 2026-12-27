@@ -5,6 +5,7 @@
 //   q.235 what stays: a start or an end moved by hand, the rule «near», a link chosen, a sheet with every letter
 //   q.236 «Ottimizza» starts from the same clean letters
 //   q.237 the engine has the last word: never at the cost of the way to the next word
+//   q.239 a stretch turned to end at the other side: the column can still be told
 //   q.238 a part of a column never sewn is seen, on the engine's plan
 
 import { createRequire } from "node:module";
@@ -27,6 +28,7 @@ import { fontFile, letteringFont, readFontFile } from "../nsdFont";
 import { applyRecipe } from "./apply";
 import { columnsOf } from "./divideRecipe";
 import { fontRecipes } from "./fontRecipes";
+import { wholeColumn } from "./divided";
 import { recipeInput } from "./input";
 import { joiner, joinRunner, type JoinAnswer, type JoinAsk } from "./joinRun";
 import { betterWords, measure, type Planner } from "./measured";
@@ -162,6 +164,12 @@ const L = () => [satin("stem", 1, -15, 1, 0, 2), satin("foot", 1, -1, 7, -1, 2)]
   const barely = async (...parts: [number, number][]) => [...(await wordsBare(design, [{ letter: 0, objs: bar }] as never, [{ letter: 0, objs: cut(...parts) }] as never, [true], [7], plan))];
   same("q.238 a word with a part never sewn is left as it was", await barely([0, 6], [6, 0]), [7]);
   same("q.238 …the two halves are the bar", await barely([0, 6], [6, 12]), []);
+
+  // --- q.239: the last stretch sewn with its sides turned, to end at the side of the next letter
+  const turnedAt = (at: number, ...parts: [number, number][]) => cut(...parts).filter((o) => o.span).map((o, i) => (i === at ? { ...o, stitch: { ...o.stitch, swapRails: true } } : o) as DesignObject);
+  same("q.239 the column is whole again, as it was", wholeColumn(turnedAt(1, [0, 6], [6, 12]), 2), wholeColumn(turnedAt(-1, [0, 6], [6, 12]), 2));
+  const three: [number, number][] = [[0, 4], [4, 8], [8, 12]];
+  same("q.239 one in the middle turned: not that column", [!!wholeColumn(turnedAt(2, ...three), 3), wholeColumn(turnedAt(1, ...three), 3)], [true, null]);
 
   done("joined");
 })();

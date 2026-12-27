@@ -1,6 +1,6 @@
 // Module q (B64, B67, rev 2542): in a lettering, recipes only where they do no harm, by the engine's own measure of every
 // word, at every change: never a trim or a jump more than without them; thread in sight never more, unless a trim is
-// saved, and then 3 mm more at most; no new piece over the sewing. Where a word breaks a rule, the recipe goes from the
+// saved, and then 3 mm more for each at most (B135); no new piece over the sewing. Where a word breaks a rule, the recipe goes from the
 // letter that breaks it, else from the whole word.
 // Never a trim more than the font as it is sewn today either, nor, with as many, more thread in sight (B76, B85): such a
 // word is sewn as today, when the font's file says how (todayWord.ts).
@@ -22,7 +22,7 @@ import { fontLinked, letteringPass, lettersOf, ownedElsewhere, type LetteringNov
 import { fontEnds, marked, recipesOf } from "./letters";
 import { todaysLetter } from "./todayWord";
 
-/** Thread in sight a word may gain where a trim is saved (mm; decision, rev 2526). */
+/** Thread in sight a word may gain for each trim saved (mm; decision, rev 2526, B135). */
 const MORE_THREAD = 3;
 /** Less than this is the same thread (mm): the plan's points are single precision. */
 const SAME = 0.01;

@@ -160,5 +160,8 @@ export function wholeColumn(stretches: readonly DesignObject[], count: number): 
   // the last one may be sewn with its sides turned, to end on the other side (joined.ts, B134)
   const own = (o: DesignObject, i: number) => (i && i === count - 1 ? { ...columnOf(o), stitch: { ...o.stitch, swapRails: (first.stitch as { swapRails?: boolean }).swapRails } } : columnOf(o));
   if (!stretches.every((o, i) => equal(own(o, i), column)) || !covers(first, stretches.map((o) => o.span!), PLACED_TOL)) return null;
-  return { ...column, id: first.visitOf, trimAfter: false } as DesignObject;
+  // the fields in the order the column had them
+  const { visitOf, span: _s, link: _l, ...rest } = first;
+  void _s, void _l;
+  return { ...rest, id: visitOf, trimAfter: false } as DesignObject;
 }
