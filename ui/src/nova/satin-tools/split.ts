@@ -1035,6 +1035,51 @@ interface Column {
   ends: [Run | null, Run | null];
 }
 
+/** From this length over width a round piece is an oval (B98, the Architect's proposal). */
+const OVAL = 1.1;
+
+/**
+ * The way of the stitches of a round piece with no direction line (Signor Poletti, B98): a round one horizontally; an
+ * oval (longer than OVAL times its width) across its length, the short way, however it leans.
+ */
+function roundAcross(o: Outline): Vec2 {
+  const K = 360;
+  const ps = Array.from({ length: K }, (_, k) => o.at((o.L * k) / K));
+  const m = mul(ps.reduce((s, q) => add(s, q), [0, 0] as Vec2), 1 / K);
+  let [xx, xy, yy] = [0, 0, 0];
+  for (const p of ps) {
+    const [x, y] = sub(p, m);
+    (xx += x * x), (xy += x * y), (yy += y * y);
+  }
+  // the long axis: the main direction of the outline's points
+  const t = 0.5 * Math.atan2(2 * xy, xx - yy);
+  const long: Vec2 = [Math.cos(t), Math.sin(t)];
+  const short: Vec2 = [-long[1], long[0]];
+  const extent = (u: Vec2) => Math.max(...ps.map((p) => dot(p, u))) - Math.min(...ps.map((p) => dot(p, u)));
+  return extent(long) > OVAL * extent(short) ? short : [1, 0];
+}
+
+/**
+ * A round or oval piece (Signor Poletti, 27/12, B97-B98): the line through its middle across the stitches parts its
+ * outline in two halves, the rails, so the stitches go side to side in rows and never fan out. Its ends are the two
+ * points of the outline furthest along that line; null where they can't be had (a cut there).
+ */
+function roundRails(o: Outline, across: Vec2, banned: (d: number) => boolean): Rails | null {
+  const v: Vec2 = [-across[1], across[0]];
+  const K = 720;
+  let lo = { d: NaN, x: Infinity };
+  let hi = { d: NaN, x: -Infinity };
+  for (let k = 0; k < K; k++) {
+    const d = (o.L * k) / K;
+    if (banned(d)) continue;
+    const x = dot(o.at(d), v);
+    if (x < lo.x) lo = { d, x };
+    if (x > hi.x) hi = { d, x };
+  }
+  if (!Number.isFinite(lo.d) || !Number.isFinite(hi.d) || lo.d === hi.d) return null;
+  return railsBetween(o, [lo.d, lo.d], [hi.d, hi.d]);
+}
+
 /**
  * The rails rule (Signor Poletti, 02/12): a cut crossing the piece is an end of
  * its column; the two stretches of outline between the ends are rail 1 and
@@ -1043,7 +1088,7 @@ interface Column {
  * piece. None: the two ends that make the most slender column, never on a cut
  * along a flank. More than two: no column (null).
  */
-function columnRails(o: Outline, runs: Run[]): Column | null {
+function columnRails(o: Outline, runs: Run[], across: Vec2 | null = null): Column | null {
   const ends = runs.filter((r) => r.kind === "end");
   if (ends.length > 2) return null;
   if (ends.length === 2) return { rails: railsBetween(o, [ends[0].s, ends[0].e], [ends[1].s, ends[1].e]), ends: [ends[0], ends[1]] };
@@ -1119,7 +1164,12 @@ function columnRails(o: Outline, runs: Run[]): Column | null {
   // a piece about as wide as long (the dot of the «i», 16/12): the slenderest pair of points may give one rail a
   // short stretch of a side and the other the rest of the outline, and the satin leaves a corner bare. There, the two
   // facing flat sides that make the slenderest column are the ends
-  return { rails: lopsided(rails) ? (facingSides(o, banned) ?? rails) : rails, ends: [null, null] };
+  if (!lopsided(rails)) return { rails, ends: [null, null] };
+  const sides = facingSides(o, banned);
+  if (sides) return { rails: sides, ends: [null, null] };
+  // no such sides (a round piece, B97): the two halves across the stitches' way
+  const halves = roundRails(o, across ?? roundAcross(o), banned);
+  return halves ? { rails: halves, ends: [null, null] } : { rails, ends: [null, null] };
 }
 
 /** One rail less than half the other's length. */
@@ -1670,7 +1720,8 @@ function roughlyFacing(g: Region, [a, b]: Rails): boolean {
 
 /** The column of a part with these faces of its cuts, and how many of its rungs leave it (share); null where it is none. `wider`: a column only without a fan. */
 function columnTry(g: Region, o: Outline, runs: Run[], directions: Line[], wider: boolean): { core: Core; out: number } | null {
-  const col = columnRails(o, runs);
+  // a round piece's stitches go the way of its direction line (B97)
+  const col = columnRails(o, runs, directions.length ? unit(sub(directions[0][1], directions[0][0])) : null);
   if (!col) return null;
   const [a0, b0] = col.rails;
   if (a0.length < 2 || b0.length < 2) return null;
