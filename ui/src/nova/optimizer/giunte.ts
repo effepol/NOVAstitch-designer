@@ -5,7 +5,7 @@
 // without. It proposes by the points alone: the engine then says whether the row is better, and that is up to who calls.
 
 import type { Vec2 } from "../../types";
-import { prepareLetter, type DivideColumn, type DividedRoute } from "../font-creator/recipe/divide";
+import { DIVIDE_LIVE, prepareLetter, type DivideColumn, type DividedRoute } from "../font-creator/recipe/divide";
 
 export interface JoinLetter {
   /** The same for the same letter of the same font: only for the memory. */
@@ -25,7 +25,7 @@ export interface JoinLetter {
 
 /** What was worked out for the letters of a font. Whoever calls keeps it, as long as the font is the same. */
 export interface JoinMemory {
-  letters: Map<string, { ask: ReturnType<typeof prepareLetter>; points: Vec2[]; sides: Sides[]; routes: Map<string, DividedRoute | null> }>;
+  letters: Map<string, { ask: ReturnType<typeof prepareLetter>; points: Vec2[]; heads: number[]; sides: Sides[]; routes: Map<string, DividedRoute | null> }>;
 }
 
 export const joinMemory = (): JoinMemory => ({ letters: new Map() });
@@ -37,12 +37,14 @@ export interface JoinOptions {
 }
 
 /** Between two places on a column (mm of the font). */
-const STEP = 0.5;
+const STEP = 2;
 /** Places looked at on each side of a joint: the nearest to the other letter, this far apart at least (mm of the font). */
 const SIDE = 4;
 /** The same, for a letter that has no route from those. */
 const MORE = 8;
 const APART = 1.5;
+/** So many routes asked for a letter and none found: it stays as it is. */
+const REFUSED = 4;
 /** A trim, in mm of thread in sight. As in the recipes. */
 const CUT = 20;
 /** A mm run under the columns, against one in sight. As in the recipes. */
@@ -68,6 +70,17 @@ export function placesOf(columns: readonly DivideColumn[]): Vec2[] {
     });
   });
 }
+
+/** Which of `placesOf` are the two heads of a column: a route from there costs little, one from the middle of a column has
+ *  the whole letter prepared again. */
+const headsOf = (columns: readonly DivideColumn[]): number[] => {
+  let n = 0;
+  return columns.flatMap((c) => {
+    const first = n;
+    n += placesOf([c]).length;
+    return [first, n - 1];
+  });
+};
 
 const nearest = (points: readonly Vec2[], p: Vec2) => points.reduce((b, q, i) => (dist(q, p) < dist(points[b], p) - 1e-9 ? i : b), 0);
 
@@ -163,7 +176,7 @@ function joinWord(word: readonly JoinLetter[], sewn: number, memory: JoinMemory)
     let m = memory.letters.get(l.key);
     if (!m) {
       const points = placesOf(l.columns);
-      memory.letters.set(l.key, (m = { ask: prepareLetter(l.columns), points, sides: sidesOf(l.columns, points), routes: new Map() }));
+      memory.letters.set(l.key, (m = { ask: prepareLetter(l.columns, DIVIDE_LIVE), points, heads: headsOf(l.columns), sides: sidesOf(l.columns, points), routes: new Map() }));
     }
     return m;
   });
@@ -174,15 +187,19 @@ function joinWord(word: readonly JoinLetter[], sewn: number, memory: JoinMemory)
     const m = known[i];
     return m ? { ins: m.sides.map((s) => insIn(l, s)), outs: m.sides.map((s) => outsIn(l, s)) } : null;
   });
+  // The heads of the columns first; the places along them only at a joint where a trim is left, or if no route is found.
+  const along = word.map(() => ({ start: false, end: false }));
   const side = (i: number, which: "start" | "end", most: number): number[] => {
-    const { points } = known[i]!;
+    const { points, heads } = known[i]!;
     const hand = word[i].hand?.[which];
     if (hand) return [nearest(points, hand)];
     const j = which === "start" ? i - 1 : i + 1;
     if (j < 0 || j >= word.length) return [nearest(points, word[i].now[which])];
     const handThere = word[j].hand?.[which === "start" ? "end" : "start"];
     const other = handThere ? [word[j].place(handThere)] : which === "start" ? (spots[j]?.outs.flat() ?? asIs[j].to) : (spots[j]?.ins.flat() ?? asIs[j].from).map((x) => x.side);
-    return facing(points, which === "start" ? spots[i]!.ins.map((x) => x.map((y) => y.side)) : spots[i]!.outs, other, most);
+    const mine = which === "start" ? spots[i]!.ins.map((x) => x.map((y) => y.side)) : spots[i]!.outs;
+    const some = along[i][which] ? points.map((_, z) => z) : heads;
+    return facing(some.map((z) => points[z]), some.map((z) => mine[z]), other, most).map((z) => some[z]);
   };
   const size = word.map((l) => dist(l.place([0, 0]), l.place([1, 0])));
   const waysOf = (i: number, most: number): Way[] => {
@@ -194,6 +211,10 @@ function joinWord(word: readonly JoinLetter[], sewn: number, memory: JoinMemory)
   };
   const ways = word.map((_, i) => waysOf(i, SIDE));
   const wide = word.map(() => false);
+  const refused = (i: number) => {
+    const { routes } = known[i]!;
+    return routes.size >= REFUSED && [...routes.values()].every((x) => !x);
+  };
 
   // The least way through the row, asking only for the routes it needs: what is not known yet counts nothing, so when the
   // whole way is known no other can be shorter. Each turn learns one route at least.
@@ -201,16 +222,18 @@ function joinWord(word: readonly JoinLetter[], sewn: number, memory: JoinMemory)
     const way = leastWay(ways, sewn);
     const ask = way.map((k, i) => [ways[i][k], i] as const).filter(([w]) => w.cost === null);
     if (!ask.length) {
-      // a trim is left: more places on both sides of it, once
+      // a trim is left: the places along the columns too, on both sides of it, once
       const more = new Set<number>();
       way.forEach((k, i) => {
-        if (i && gapOf(ways[i - 1][way[i - 1]].to, ways[i][k].from).sight > sewn) for (const z of [i - 1, i]) if (known[z] && !wide[z]) more.add(z);
+        if (!i || gapOf(ways[i - 1][way[i - 1]].to, ways[i][k].from).sight <= sewn) return;
+        for (const [z, which] of [[i - 1, "end"], [i, "start"]] as const)
+          if (known[z] && !refused(z) && !along[z][which]) {
+            along[z][which] = true;
+            more.add(z);
+          }
       });
       if (!more.size) return way.map((k, i) => ways[i][k].route);
-      for (const z of more) {
-        wide[z] = true;
-        ways[z] = waysOf(z, MORE);
-      }
+      for (const z of more) ways[z] = waysOf(z, wide[z] ? MORE : SIDE);
       continue;
     }
     for (const [w, i] of ask) {
@@ -226,8 +249,13 @@ function joinWord(word: readonly JoinLetter[], sewn: number, memory: JoinMemory)
       if (w.route) w.cost = w.route.run * size[i] * HIDDEN + (w.route.cuts + w.route.on) * JOINT;
       else {
         ways[i] = ways[i].filter((x) => x !== w);
+        if (refused(i)) {
+          ways[i] = [asIs[i]];
+          continue;
+        }
         if (ways[i].some((x) => x.pair)) continue;
         // none: more places, once; what was asked for already is remembered
+        along[i] = { start: true, end: true };
         ways[i] = wide[i] ? [asIs[i]] : waysOf(i, MORE);
         wide[i] = true;
       }
