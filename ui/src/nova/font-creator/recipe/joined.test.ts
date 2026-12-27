@@ -123,6 +123,19 @@ const L = () => [satin("stem", 1, -15, 1, 0, 2), satin("foot", 1, -1, 7, -1, 2)]
   const second = (o: DesignObject[]) => o.filter((x) => x.text?.letter === 2);
   same("q.235 a letter with its start by hand", second(await lay("HLH", true, byHand)), second(await lay("HLH", false, byHand)));
 
+  // a font of joined letters meets the same; one that asks for a trim after each letter keeps them
+  font.link = "join";
+  const [joinedNow, joinedWas] = [await measure(design, [await lay("HH LH", true)], plan), await measure(design, [await lay("HH LH", false)], plan)];
+  check(joinedNow.trims < joinedWas.trims, `q.235 joined letters: they meet better all the same (${joinedWas.trims} → ${joinedNow.trims})`);
+  delete font.link;
+  const glyph = font.glyph.bind(font);
+  font.glyph = async (...a) => {
+    const g = await glyph(...a);
+    return g && { ...g, objects: g.objects.map((o, i) => (i === g.objects.length - 1 ? { ...o, trimAfter: true } : o)) };
+  };
+  await stays("a trim the font asks for after each letter", "HH LH", {});
+  font.glyph = glyph;
+
   // --- q.237
   const post = () => [satin("i", 1, 0, 1, -10, 2)];
   const [up, down]: RouteStep[][] = [[{ object: "i", start: [1, 0], end: [1, -10] }], [{ object: "i", start: [1, -10], end: [1, 0] }]];

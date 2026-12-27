@@ -18,7 +18,7 @@ import type { DivideColumn } from "./divide";
 import { piecesOf } from "./hand";
 import { runJoin, type JoinAsk, type JoinRunner, type Place } from "./joinRun";
 import { recipesOf } from "./letters";
-import { betterWords, type Planner } from "./measured";
+import { betterWords, measure, perfect, type Planner } from "./measured";
 import { hiddenWay } from "./recipes";
 
 /** The columns a letter may have here: in a word only a few of its routes are asked for. */
@@ -65,6 +65,8 @@ export async function joinedPass(spec: TextSpec, laid: DesignObject[], objs: Des
   if (!places || !letters || now?.length !== letters.length || (nova.ends ?? "font") !== "font" || nova.link || ownedElsewhere(spec, ctx.doc as StitchDocument | undefined) || before?.some((o) => o.locked)) return objs;
   const columns = new Map<string, DivideColumn[]>();
   const row: JoinAsk[] = [];
+  /** The font asks for a trim after the letter, whatever comes next. */
+  const cutAfter: boolean[] = [];
   for (const [i, l] of letters.entries()) {
     const at = places.get(l.letter);
     const seen = now[i].filter((o) => o.visible !== false);
@@ -74,7 +76,7 @@ export async function joinedPass(spec: TextSpec, laid: DesignObject[], objs: Des
     const c = columnsIn(at.glyph);
     const manual = nova.manual?.[l.letter];
     // the font asks for a trim or a jump after it: its end is the font's
-    const divide = !!c.columns && at.asFont && !(manual && manual.char === l.char) && at.link === undefined && Math.abs(place[0] * place[3] - place[1] * place[2]) > 1e-9;
+    const divide = !!c.columns && at.asFont && !(manual && manual.char === l.char) && (at.link === undefined || at.link === "join") && Math.abs(place[0] * place[3] - place[1] * place[2]) > 1e-9;
     if (divide) columns.set(c.key, c.columns!);
     const point = (p: EmbroideryGlyph["start"]) => {
       const o = p && at.glyph.objects.find((x) => x.id === p.object);
@@ -82,6 +84,7 @@ export async function joinedPass(spec: TextSpec, laid: DesignObject[], objs: Des
     };
     const [start, end] = [point(at.glyph.start), point(at.glyph.end)];
     const steps = at.glyph.route;
+    cutAfter.push(!!at.glyph.objects.at(-1)?.trimAfter);
     row.push({
       key: c.key,
       divide,
@@ -94,7 +97,14 @@ export async function joinedPass(spec: TextSpec, laid: DesignObject[], objs: Des
   const long = new Map<number, number>();
   for (const { word } of row) long.set(word, (long.get(word) ?? 0) + 1);
   for (const l of row) if (long.get(l.word)! > LONG) l.divide = false;
-  if (!row.some((l, i) => l.divide && (row[i + 1]?.word === l.word || row[i - 1]?.word === l.word))) return objs;
+  // nothing to choose: a trim on both sides of the letter, as the font asks; a word the engine already sews with none
+  const meets = (i: number) => row[i + 1]?.word === row[i]?.word && !cutAfter[i];
+  for (const [i, l] of row.entries()) if (!meets(i) && !meets(i - 1)) l.divide = false;
+  for (const w of long.keys()) {
+    const mine = row.flatMap((l, i) => (l.word === w ? [i] : []));
+    if (mine.some((i) => row[i].divide) && perfect(await measure(doc, mine.map((i) => now[i]), plan))) for (const i of mine) row[i].divide = false;
+  }
+  if (!row.some((l) => l.divide)) return objs;
   const found = await run(row, columns, machineOf(doc).sewThrough);
   const steps = found.map((r, i) => (r && stepsOfRoute(r, columnsIn(places.get(letters[i].letter)!.glyph).pieces)) ?? undefined);
   if (!steps.some(Boolean)) return objs;

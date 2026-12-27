@@ -178,6 +178,9 @@ export const better = (today: Pick<Measure, "trims" | "jumps" | "sight" | "piece
   today.trims < now.trims ||
   (today.trims === now.trims && today.jumps <= now.jumps && today.piecesLen <= now.piecesLen + SAME && today.fillPiecesLen <= now.fillPiecesLen + SAME && today.sight < now.sight - SAME);
 
+/** Nothing could be `better`: one trim, at its end, and no thread in sight. */
+export const perfect = (m: Pick<Measure, "trims" | "jumps" | "sight">): boolean => m.trims <= 1 && m.jumps === 0 && m.sight <= SAME;
+
 /** The words better sewn as the font does today (`today`) than as chosen (`now`): true for their letters. */
 async function betterToday(doc: StitchDocument, now: DesignObject[][], today: DesignObject[][], word: number[], plan: Planner): Promise<boolean[]> {
   const out = word.map(() => false);
