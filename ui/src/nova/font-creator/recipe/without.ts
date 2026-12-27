@@ -69,3 +69,27 @@ export function withoutRecipe(doc: StitchDocument): StitchDocument {
   });
   return { ...doc, objects };
 }
+
+/** The letterings as they are, but every divided column whole, where its first stretch was; `doc` itself when there is
+ *  none. «Ottimizza» divides a column itself: a stretch taken for a column would be sewn whole, once a stretch.
+ *  Null: a column can't be made whole (a stretch deleted or changed by hand), the design may not be taken in pieces. */
+export function wholeColumns(doc: StitchDocument): StitchDocument | null {
+  const columnOf = (o: DesignObject) => (pieceOf(o) && o.span && o.visitOf ? `${o.text?.group ?? ""}/${o.visitOf}` : null);
+  const by = new Map<string, DesignObject[]>();
+  for (const o of doc.objects) {
+    const k = columnOf(o);
+    if (k) by.set(k, [...(by.get(k) ?? []), o]);
+  }
+  if (!by.size) return doc;
+  const objects: DesignObject[] = [];
+  for (const o of doc.objects) {
+    const k = columnOf(o), own = k ? by.get(k)! : null;
+    if (!own) objects.push(o);
+    else if (own[0] === o) {
+      const whole = wholeColumn(own, pieceOf(o)!.stretches ?? 1);
+      if (!whole) return null;
+      objects.push(whole);
+    }
+  }
+  return { ...doc, objects };
+}

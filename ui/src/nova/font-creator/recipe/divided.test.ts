@@ -23,7 +23,7 @@ import { applyRecipe } from "./apply";
 import { spansFit } from "./divided";
 import { measuredPass } from "./measured";
 import type { RouteSpan, RouteStep } from "./types";
-import { withoutRecipe } from "./without";
+import { wholeColumns, withoutRecipe } from "./without";
 
 const same = (what: string, got: unknown, want: unknown) => {
   const [a, b] = [JSON.stringify(got), JSON.stringify(want)];
@@ -192,6 +192,17 @@ const far = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   same("q.200 every row of the bar is sewn", [whole.length > 40, missing], [true, []]);
   // the second stretch begins where the row before it ends
   check(cut.length <= new Set(whole).size + 1, `q.200 …and none twice (${cut.length} points, ${new Set(whole).size} places)`);
+
+  // q.257: «Ottimizza» starts from the lettering as sewn too: each column once, not once a stretch
+  const tt = docOf(await lay(routeT())), taken = wholeColumns(tt)!;
+  const satins = taken.objects.filter((o) => o.stitch.type === "satin");
+  check(tt.objects.filter((o) => o.stitch.type === "satin").length === 6, "q.257 «TT» as sewn: two stretches of the bar and the stem, twice");
+  check(satins.length === 4 && satins.every((o) => !o.span && !o.visitOf), `q.257 made whole: a bar and a stem a letter (${satins.length})`);
+  same("q.257 the runs stay", taken.objects.filter((o) => o.stitch.type !== "satin"), tt.objects.filter((o) => o.stitch.type !== "satin"));
+  const undivided = docOf(await lay());
+  check(wholeColumns(undivided) === undivided, "q.257 no divided column: the design itself");
+  const gone = tt.objects.findIndex((o) => o.span);
+  same("q.257 a stretch deleted: not to be taken in pieces", wholeColumns(docOf(tt.objects.filter((_, i) => i !== gone))), null);
 
   done("divided");
 })();
