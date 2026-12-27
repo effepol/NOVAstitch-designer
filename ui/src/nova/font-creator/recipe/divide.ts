@@ -29,9 +29,14 @@ export interface DivideLimits {
   tries: number;
   /** The same, for the second search that only shortens the runs. */
   refine: number;
+  /** No second choice (a piece sewn over one that covers it), and no looking farther into wide columns. */
+  plain?: true;
 }
 
 export const DIVIDE_LIMITS: DivideLimits = { tries: 4000, refine: 300 };
+/** While the user writes, or for a whole text: only routes in the drawing's order, looked for near the ends. A letter that
+ *  needs more has none here, and is sewn as the font has it. */
+export const DIVIDE_LIVE: DivideLimits = { tries: 1000, refine: 300, plain: true };
 
 /** `from` and `to`: on the centre line, in the sewing direction. The stretches of a column touch and cover it all, but for
  *  an end left on top of another column: it stops where it comes out of that one (and `joints` says how far it goes on). */
@@ -1273,8 +1278,28 @@ interface Good {
 
 /** What the questions on one letter share: its columns as shortened, and their graphs. */
 interface Prepared {
+  /** How much each end left on top is shortened by: it follows from the drawing alone. */
+  offs: Map<string, number>;
   shapes: Kept<Shape>;
   letters: Kept<Letter>;
+}
+
+/** How many mm come off an end left on top of another column. */
+function takenOff(drawn: Column[], x: { c: number; end: number; under: number }): number {
+  const c = drawn[x.c], o = drawn[x.under].whole;
+  let d = 0;
+  for (; d < c.length; d += 0.02) {
+    const q = c.along(x.end ? c.length - d : d);
+    if (!inside(o, q[0], q[1]) || edgeDist(o, q, 1e-6) < 1e-6) break;
+  }
+  // an end that never comes out of the other column stays as it is
+  let off = d < c.length ? Math.round((d - ON_TOP) * 100) / 100 : 0;
+  // where the two run nearly side by side the centre line stays on the other one longer than the stitches do:
+  // next to nothing is taken off that no other column covers
+  const others = drawn.filter((q) => q !== c).map((q) => q.rows);
+  const bare = () => area(meet([rows(x.end ? c.strip(c.uAt(c.length - off), c.last) : c.strip(0, c.uAt(off)))], others));
+  while (off > 0.05 && bare() > NAKED) off = Math.round((off - 0.1) * 100) / 100;
+  return off;
 }
 
 /** The route, its ends on top shortened. */
@@ -1305,19 +1330,9 @@ function solve(drawn: Column[], ask: Ask, lim: DivideLimits, kept: Prepared) {
     good = { shape: sh, cut, found };
     const next: Cut[] = drawn.map(() => [0, 0]);
     for (const x of onTop(cols, found)) {
-      const c = drawn[x.c], o = drawn[x.under].whole;
-      let d = 0;
-      for (; d < c.length; d += 0.02) {
-        const q = c.along(x.end ? c.length - d : d);
-        if (!inside(o, q[0], q[1]) || edgeDist(o, q, 1e-6) < 1e-6) break;
-      }
-      // an end that never comes out of the other column stays as it is
-      let off = d < c.length ? Math.round((d - ON_TOP) * 100) / 100 : 0;
-      // where the two run nearly side by side the centre line stays on the other one longer than the stitches do:
-      // next to nothing is taken off that no other column covers
-      const others = drawn.filter((q) => q !== c).map((q) => q.rows);
-      const bare = () => area(meet([rows(x.end ? c.strip(c.uAt(c.length - off), c.last) : c.strip(0, c.uAt(off)))], others));
-      while (off > 0.05 && bare() > NAKED) off = Math.round((off - 0.1) * 100) / 100;
+      const name = `${x.c} ${x.end} ${x.under}`;
+      let off = kept.offs.get(name);
+      if (off === undefined) kept.offs.set(name, (off = takenOff(drawn, x)));
       if (off > 0.05) next[x.c][x.end] = off;
     }
     // the two ends would meet: nothing is left between them, so neither is shortened
@@ -1366,7 +1381,7 @@ export function prepareLetter(columns: DivideColumn[], limits: DivideLimits = DI
   if (!columns.length || columns.some((c) => c.left.length !== c.right.length || c.left.length < 2)) return none;
   const cols = columns.map((c) => new Column(c.id, c.left, c.right));
   if (cols.some((c) => !(c.length > 0))) return none;
-  const kept: Prepared = { shapes: new Kept(32), letters: new Kept(32) };
+  const kept: Prepared = { offs: new Map(), shapes: new Kept(32), letters: new Kept(32) };
   let more: boolean | undefined;
   const narrow = columns.some((c) => c.left.some((p, i) => i > c.left.length / 8 && i < (c.left.length * 7) / 8 && dist(p, c.right[i]) < NARROW));
   return (start, end) => {
@@ -1377,8 +1392,8 @@ export function prepareLetter(columns: DivideColumn[], limits: DivideLimits = DI
     // goes through, and it may lie on one side only at its entry. Where neither gives a route, both again, looking farther
     // and last, only in a letter with a narrow column, all of it with the runs nearer to the edge
     for (const margin of narrow ? [MARGIN, TIGHT] : [MARGIN])
-      for (const wide of (more ??= wider(cols)) ? [false, true] : [false])
-        for (const ordered of [true, false]) {
+      for (const wide of !limits.plain && (more ??= wider(cols)) ? [false, true] : [false])
+        for (const ordered of limits.plain ? [true] : [true, false]) {
           const r = solve(cols, { start: s, end: e, forced, ordered, wide, margin }, limits, kept);
           tried += r.tried;
           complete &&= r.complete;

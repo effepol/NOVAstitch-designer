@@ -12,6 +12,7 @@
 //   u.92 a piece inside another one is never shortened past itself
 //   u.91 a letter prepared once: any pair of ends, in any order, the answer of `divideLetter`, tries and all
 //   u.93 an arm that ends edge to edge on a stem over 5 mm wide, its stitches straight or slanted: there is a route, in the drawing's order
+//   u.96 while the user writes: the same route where the drawing's order gives one, none where only the second choice does
 //   u.95 a stem too thin for a run 0.15 mm from its edges: the route goes 0.10 mm from them
 //   u.94 a slanted column that leans on another at its end is not shortened where nothing else covers it
 //   u.88 a column that closes on itself: `at` tells which of the two times a point is meant
@@ -28,7 +29,7 @@ import { optimizerEngine } from "../../optimizer/optimizerEngine";
 import { rails } from "../../optimizer/postman";
 import { planWith } from "../../optimizer/stradaAEngine";
 import { satin, wireAppEngine } from "../fontkit";
-import { divideLetter, prepareLetter, type DivideColumn, type DividedRoute } from "./divide";
+import { DIVIDE_LIVE, divideLetter, prepareLetter, type DivideColumn, type DividedRoute } from "./divide";
 
 const g = globalThis as unknown as { fetch: (u: string) => Promise<Response> };
 const f0 = g.fetch;
@@ -166,6 +167,11 @@ function tiles(cols: DivideColumn[], r: DividedRoute): boolean {
     same(`u.93 ${name}, beginning on the arm`, first.route?.steps[0].object, "arm");
     same(`u.93 ${name}: nothing turned over`, [last.route?.turned, first.route?.turned], [[], []]);
   }
+
+  // u.96: while the user writes: the drawing's order only
+  const live = (cols: DivideColumn[], p: Vec2, q: Vec2) => divideLetter(cols, p, q, DIVIDE_LIVE).route;
+  same("u.96 the same route where the drawing's order gives one", [live(plus, [0, 8], [0, -8]), live(arm, [0, 0], [10, -10])], [cross, r]);
+  same("u.96 none where only the second choice does", live(aitch, [-6, 10], [6, 10]), null);
 
   // u.95: the stem hangs from the middle of the bar, and has to be sewn on the way back up, over the run
   for (const [w, there] of [[0.34, true], [0.18, false]] as const) {
