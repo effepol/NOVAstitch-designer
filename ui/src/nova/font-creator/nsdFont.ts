@@ -18,6 +18,7 @@ import { guideValue } from "./guides";
 import { glyphOf, type FontProject } from "./model";
 import { letterEnd, notOptimized } from "./noOptimize";
 import { protectGlyph } from "./protect";
+import { spansFit } from "./recipe/divided";
 import { letterFingerprint } from "./recipe/fingerprint";
 import { handEnds, piecesOf } from "./recipe/hand";
 import type { FontPoint, RouteStep } from "./recipe/types";
@@ -270,7 +271,8 @@ async function routeOf(g: Data): Promise<RouteStep[] | undefined> {
   if (!isObj(r) || !Array.isArray(r.steps) || !r.steps.length) return undefined;
   const right = r.steps.every((s) => isObj(s) && typeof s.object === "string" && point(s.start) && point(s.end) && (s.via === undefined || (Array.isArray(s.via) && s.via.every(point))));
   if (!right || r.for !== (await letterFingerprint(g as unknown as Parameters<typeof letterFingerprint>[0]))) return undefined;
-  return r.steps as unknown as RouteStep[];
+  const steps = r.steps as unknown as RouteStep[];
+  return spansFit((g.objects as unknown[]).flatMap((o) => objectOf(o) ?? []), steps) ? steps : undefined;
 }
 
 /** The letter as the font sews it today; undefined: it is not said, or does not go with its pieces. */
@@ -328,7 +330,7 @@ export function letteringFont({ font }: FontFile, key: string): EmbroideryFont {
       width: b.w,
       minX: b.x,
       fromFile: true,
-      ...(route ? { route: route.map((s) => ({ ...s, start: p(s.start), end: p(s.end), ...(s.via ? { via: s.via.map(p) } : {}) })) } : {}),
+      ...(route ? { route: route.map((s) => ({ ...s, start: p(s.start), end: p(s.end), ...(s.via ? { via: s.via.map(p) } : {}), ...(s.span ? { span: { ...s.span, from: p(s.span.from), to: p(s.span.to) } } : {}) })) } : {}),
       ...(today ? { today: back(today) } : {}),
       ...(pointAt(g.start) ? { start: pointAt(g.start) } : {}),
       ...(pointAt(g.end) ? { end: pointAt(g.end) } : {}),
