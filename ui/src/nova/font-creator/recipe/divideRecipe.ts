@@ -7,10 +7,10 @@
 
 import type { DesignObject, Vec2 } from "../../../types";
 import { groupParts } from "../../optimizer/gruppo";
-import { rails } from "../../optimizer/postman";
 import type { StradaAEngine } from "../../optimizer/stradaAEngine";
 import { prepareLetter, type DivideColumn, type DividedRoute } from "./divide";
 import { canDivide, spansFit, UNCLEAR_WRITTEN } from "./divided";
+import { evenSides } from "./paired";
 import { Letter } from "./recipes";
 import type { FontLetter, RouteSpan, RouteStep } from "./types";
 
@@ -27,24 +27,11 @@ const dist = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const r6 = (v: number) => Math.round(v * 1e6) / 1e6 + 0;
 const tidy = (p: Vec2): Vec2 => [r6(p[0]), r6(p[1])];
 
-/** A line in `POINTS` equal parts. */
-function even(line: Vec2[]): Vec2[] {
-  const at = [0];
-  for (let i = 1; i < line.length; i++) at.push(at[i - 1] + dist(line[i - 1], line[i]));
-  let i = 1;
-  return Array.from({ length: POINTS + 1 }, (_, k): Vec2 => {
-    const x = (at[at.length - 1] * k) / POINTS;
-    while (i < line.length - 1 && at[i] < x) i++;
-    const t = Math.min(1, (x - at[i - 1]) / (at[i] - at[i - 1] || 1));
-    return [line[i - 1][0] + (line[i][0] - line[i - 1][0]) * t, line[i - 1][1] + (line[i][1] - line[i - 1][1]) * t];
-  });
-}
-
 /** The letter's columns as the calculation wants them; null: it has something else, or too many. */
 export function columnsOf(objects: readonly DesignObject[], most = COLUMNS): DivideColumn[] | null {
   if (!objects.length || objects.length > most || !objects.every((o) => o.thread === objects[0].thread && canDivide(o))) return null;
   return objects.map((o) => {
-    const [left, right] = rails(o)!.map(even);
+    const [left, right] = evenSides(o, POINTS)!;
     return { id: o.id, left, right };
   });
 }
