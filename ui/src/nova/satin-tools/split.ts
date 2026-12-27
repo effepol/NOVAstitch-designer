@@ -1035,6 +1035,27 @@ interface Column {
   ends: [Run | null, Run | null];
 }
 
+/**
+ * A round or oval outline (B97): convex, with no corner (no turn of more than 45° between two nodes of the outline as
+ * sampled every twentieth of its length).
+ */
+function roundish(o: Outline): boolean {
+  const K = 20;
+  const ps = Array.from({ length: K }, (_, k) => o.at((o.L * k) / K));
+  let sign = 0;
+  for (let k = 0; k < K; k++) {
+    const u = sub(ps[(k + 1) % K], ps[k]);
+    const v = sub(ps[(k + 2) % K], ps[(k + 1) % K]);
+    const c = cross(u, v);
+    if (Math.abs(c) > 1e-12) {
+      if (sign && Math.sign(c) !== sign) return false;
+      sign = Math.sign(c);
+    }
+    if (Math.acos(Math.max(-1, Math.min(1, dot(unit(u), unit(v))))) > Math.PI / 4) return false;
+  }
+  return true;
+}
+
 /** From this length over width a round piece is an oval (B98, the Architect's proposal). */
 const OVAL = 1.1;
 
@@ -1167,7 +1188,8 @@ function columnRails(o: Outline, runs: Run[], across: Vec2 | null = null): Colum
   if (!lopsided(rails)) return { rails, ends: [null, null] };
   const sides = facingSides(o, banned);
   if (sides) return { rails: sides, ends: [null, null] };
-  // no such sides (a round piece, B97): the two halves across the stitches' way
+  // no such sides: only a round or oval piece (B97), untouched by any cut, the two halves across the stitches' way
+  if (runs.length || !roundish(o)) return { rails, ends: [null, null] };
   const halves = roundRails(o, across ?? roundAcross(o), banned);
   return halves ? { rails: halves, ends: [null, null] } : { rails, ends: [null, null] };
 }
