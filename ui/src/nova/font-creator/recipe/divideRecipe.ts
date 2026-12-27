@@ -20,7 +20,7 @@ const MEASURED = 6;
 const MORE_PAIRS = 36;
 const MORE_MEASURED = 14;
 /** The columns a letter may have: the search grows fast with them. */
-const COLUMNS = 9;
+const COLUMNS = 12;
 /** The points on each side of a column, for the calculation. */
 const POINTS = 60;
 

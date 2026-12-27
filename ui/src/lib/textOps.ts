@@ -1,6 +1,6 @@
 // Store-level operations for parametric lettering.
 
-import { lettersAsBefore } from "../nova/core/textPasses";
+import { lettersAsBefore, lettersNotJoined } from "../nova/core/textPasses";
 import { awake } from "../nova/core/trimOver"; // NOVAstitch
 import { withRunning } from "../nova/core/running"; // NOVAstitch (module q, data, Architect, B69)
 import { t } from "../nova/i18n/filum";
@@ -192,14 +192,21 @@ async function madeWith(old: DesignObject[], base: DesignObject[] | null, spec: 
   if (!base || !off || old[0].text?.letter === undefined) return base;
   const { letter: _l, glyph: _g, ...rest } = spec;
   void _l, void _g;
-  const as = { ...rest, role: undefined, colorIndex: undefined } as TextSpec;
-  lettersAsBefore.add(as);
-  try {
-    const before = await generateText(as);
-    return apartFrom(old, before) < off ? before : base;
-  } catch {
-    return base;
+  // NOVAstitch (module q, data, Architect, B124): the same for one saved before its letters met at any point of their columns
+  let [near, least] = [base, off];
+  for (const made of [lettersNotJoined, lettersAsBefore]) {
+    const as = { ...rest, role: undefined, colorIndex: undefined } as TextSpec;
+    made.add(as);
+    try {
+      const before = await generateText(as);
+      const d = apartFrom(old, before);
+      if (d < least) [near, least] = [before, d];
+    } catch {
+      // the layout found so far
+    }
+    if (!least) break;
   }
+  return near;
 }
 
 interface Edit {
