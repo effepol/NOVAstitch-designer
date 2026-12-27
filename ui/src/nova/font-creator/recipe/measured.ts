@@ -113,15 +113,16 @@ export async function measure(doc: StitchDocument, letters: DesignObject[][], pl
   return answer;
 }
 
-/** The rules (B64, B67): `now` with recipes, `was` without. */
-export const allowed = (now: Omit<Measure, "joints" | "longest" | "over">, was: Omit<Measure, "joints" | "longest" | "over">): boolean =>
+/** The rules (B64, B67): `now` with recipes, `was` without. `dots`: the thread to the dots and the accents and back, that does
+ *  not count against a trim saved (rev 2798). */
+export const allowed = (now: Omit<Measure, "joints" | "longest" | "over">, was: Omit<Measure, "joints" | "longest" | "over">, dots = 0): boolean =>
   now.trims <= was.trims &&
   now.jumps <= was.jumps &&
   now.pieces <= was.pieces &&
   now.piecesLen <= was.piecesLen + SAME &&
   now.fillPieces <= was.fillPieces &&
   now.fillPiecesLen <= was.fillPiecesLen + SAME &&
-  now.sight <= was.sight + Math.max(0, was.trims - now.trims) * MORE_THREAD + SAME;
+  now.sight <= was.sight + (was.trims > now.trims ? (was.trims - now.trims) * MORE_THREAD + dots : 0) + SAME;
 
 /**
  * Which recipes stay (`use`, changed in place): `plain` and `recipe` are the letters sewn without and with, `word` each
@@ -195,13 +196,15 @@ async function betterToday(doc: StitchDocument, now: DesignObject[][], today: De
 }
 
 /** `now`, with the words the engine finds better in `other`: never a trim, a jump or a thread more, as for the recipes
- *  (allowed); and never at the cost of the way from one word to the next. */
-export async function betterWords(doc: StitchDocument, now: DesignObject[][], other: DesignObject[][], word: number[], plan: Planner): Promise<DesignObject[][]> {
+ *  (allowed); and never at the cost of the way from one word to the next. `order`: the letters of `other` as they are sewn;
+ *  `dots`: for each, the thread to its dot and back. The answer is in sewing order. */
+export async function betterWords(doc: StitchDocument, now: DesignObject[][], other: DesignObject[][], word: number[], plan: Planner, order: number[] = word.map((_, i) => i), dots: number[] = []): Promise<DesignObject[][]> {
   const words = [...new Set(word)].map((w) => word.flatMap((x, i) => (x === w ? [i] : [])));
+  const sewn = [...new Set(word)].map((w) => order.filter((i) => word[i] === w));
   const take = await Promise.all(
-    words.map(async (letters) => {
-      const [was, is] = await Promise.all([measure(doc, letters.map((i) => now[i]), plan), measure(doc, letters.map((i) => other[i]), plan)]);
-      return allowed(is, was) && better(is, was);
+    words.map(async (letters, k) => {
+      const [was, is] = await Promise.all([measure(doc, letters.map((i) => now[i]), plan), measure(doc, sewn[k].map((i) => other[i]), plan)]);
+      return allowed(is, was, letters.reduce((mm, i) => mm + (dots[i] ?? 0), 0)) && better(is, was);
     }),
   );
   // a word is only ever given back, so it ends
@@ -210,14 +213,13 @@ export async function betterWords(doc: StitchDocument, now: DesignObject[][], ot
     for (let k = 1; k < words.length; k++) {
       if (!take[k - 1] && !take[k]) continue;
       const [a, b] = [words[k - 1][words[k - 1].length - 1], words[k][0]];
-      const [was, is] = await Promise.all([measure(doc, [now[a], now[b]], plan), measure(doc, [take[k - 1] ? other[a] : now[a], take[k] ? other[b] : now[b]], plan)]);
+      const [was, is] = await Promise.all([measure(doc, [now[a], now[b]], plan), measure(doc, [take[k - 1] ? other[sewn[k - 1].at(-1)!] : now[a], take[k] ? other[sewn[k][0]] : now[b]], plan)]);
       if (allowed(is, was)) continue;
       take[k - 1] = take[k] = false;
       again = true;
     }
   }
-  const mine = new Map(words.flatMap((letters, k) => letters.map((i) => [i, take[k]] as const)));
-  return now.map((objs, i) => (mine.get(i) ? other[i] : objs));
+  return words.flatMap((letters, k) => (take[k] ? sewn[k].map((i) => other[i]) : letters.map((i) => now[i])));
 }
 
 /** The letters as the font sews them today, by the lettering's rules; null where the file does not say it. */

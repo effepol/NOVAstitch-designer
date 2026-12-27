@@ -7,7 +7,7 @@ const say = (a: JoinAnswer) => self.postMessage(a);
 
 self.onmessage = ({ data }: MessageEvent<JoinRequest>) => {
   try {
-    say({ id: data.id, routes: join(data) });
+    say({ id: data.id, ...join(data) });
   } catch (err) {
     say({ id: data.id, error: err instanceof Error ? err.message : String(err) });
   }

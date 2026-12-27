@@ -1,23 +1,29 @@
-// Module q (B124): where the letters of a lettering meet, worked out off the main thread (module r's joinRoutes, module u's
+// Module q (B124): where the letters of a lettering meet, worked out off the main thread (module r's joinText, module u's
 // division): the window goes on while one writes. A letter already worked out is kept, so with one letter more only its own
 // joints are new. The answer is the same with what is kept and without.
 
 import type { Vec2 } from "../../../types";
-import { joinMemory, joinRoutes, type JoinLetter } from "../../optimizer/giunte";
-import type { DivideColumn, DividedRoute } from "./divide";
+import { joinMemory, joinText, type JoinedText, type JoinLetter } from "../../optimizer/giunte";
+import type { DivideColumn } from "./divide";
+import { readJoins, type JoinTable } from "./joins";
 
 /** From the font's mm to the design's: x' = a·x + c·y + e, y' = b·x + d·y + f. */
 export type Place = [number, number, number, number, number, number];
-/** A letter as it goes to the worker: `place` in numbers, its columns only the first time (`key`). */
-export type JoinAsk = Omit<JoinLetter, "place" | "columns"> & { place: Place; divide: boolean };
+/** A letter's columns, and its routes when the font has them. */
+export interface JoinShape {
+  columns: DivideColumn[];
+  table?: JoinTable;
+}
+/** A letter as it goes to the worker: `place` in numbers, its shape only the first time (`key`). */
+export type JoinAsk = Omit<JoinLetter, "place" | "columns" | "table"> & { place: Place; divide: boolean };
 export interface JoinRequest {
   id: number;
   row: JoinAsk[];
   sewn: number;
-  /** The columns of the letters not sent yet. */
-  columns: [string, DivideColumn[]][];
+  /** The shapes of the letters not sent yet. */
+  shapes: [string, JoinShape][];
 }
-export type JoinAnswer = { id: number; routes: (DividedRoute | null)[] } | { id: number; error: string };
+export type JoinAnswer = ({ id: number } & JoinedText) | { id: number; error: string };
 
 /** Letters kept, at most: then it starts again. */
 const KEPT = 600;
@@ -25,26 +31,26 @@ const KEPT = 600;
 export const placed = ([a, b, c, d, e, f]: Place) => ([x, y]: Vec2): Vec2 => [a * x + c * y + e, b * x + d * y + f];
 
 /** Whoever works out the joints: it keeps the columns and what it found. */
-export function joiner(): (q: JoinRequest) => (DividedRoute | null)[] {
-  const columns = new Map<string, DivideColumn[]>();
+export function joiner(): (q: JoinRequest) => JoinedText {
+  const known = new Map<string, Pick<JoinLetter, "columns" | "table">>();
   const memory = joinMemory();
-  return ({ row, sewn, columns: more }) => {
-    for (const [k, c] of more) columns.set(k, c);
-    const got = joinRoutes(row.map(({ place, divide, ...l }): JoinLetter => ({ ...l, place: placed(place), columns: divide ? (columns.get(l.key) ?? null) : null })), { sewn, memory });
+  return ({ row, sewn, shapes }) => {
+    for (const [k, { columns, table }] of shapes) known.set(k, { columns, table: table && readJoins(columns, table) });
+    const got = joinText(row.map(({ place, divide, ...l }): JoinLetter => ({ ...l, place: placed(place), columns: null, ...(divide ? known.get(l.key) : {}) })), { sewn, memory });
     if (memory.letters.size > KEPT) memory.letters.clear();
     return got;
   };
 }
 
 type Port = Pick<Worker, "postMessage" | "terminate"> & { onmessage: ((e: MessageEvent<JoinAnswer>) => void) | null; onerror: ((e: ErrorEvent) => void) | null };
-export type JoinRunner = (row: JoinAsk[], columns: ReadonlyMap<string, DivideColumn[]>, sewn: number) => Promise<(DividedRoute | null)[]>;
+export type JoinRunner = (row: JoinAsk[], shapes: ReadonlyMap<string, JoinShape>, sewn: number) => Promise<JoinedText>;
 
 /** `open`: a new worker, the first time it is needed, and again after one that failed. */
 export function joinRunner(open: () => Port): JoinRunner {
   let w: Port | null = null;
   let sent = new Set<string>();
   let n = 0;
-  const waiting = new Map<number, { resolve: (r: (DividedRoute | null)[]) => void; reject: (e: Error) => void }>();
+  const waiting = new Map<number, { resolve: (r: JoinedText) => void; reject: (e: Error) => void }>();
   const failed = (message: string) => {
     w?.terminate();
     w = null;
@@ -52,7 +58,7 @@ export function joinRunner(open: () => Port): JoinRunner {
     for (const { reject } of waiting.values()) reject(new Error(message));
     waiting.clear();
   };
-  return (row, columns, sewn) => {
+  return (row, shapes, sewn) => {
     if (!w) {
       w = open();
       w.onerror = (e) => failed(e.message || "the worker of the joints stopped");
@@ -60,14 +66,14 @@ export function joinRunner(open: () => Port): JoinRunner {
         const ask = waiting.get(data.id);
         waiting.delete(data.id);
         if ("error" in data) ask?.reject(new Error(data.error));
-        else ask?.resolve(data.routes);
+        else ask?.resolve({ order: data.order, routes: data.routes });
       };
     }
     const more = [...new Set(row.filter((l) => l.divide).map((l) => l.key))].filter((k) => !sent.has(k));
     for (const k of more) sent.add(k);
     const id = ++n;
-    const answer = new Promise<(DividedRoute | null)[]>((resolve, reject) => waiting.set(id, { resolve, reject }));
-    w.postMessage({ id, row, sewn, columns: more.map((k) => [k, columns.get(k)!]) } satisfies JoinRequest);
+    const answer = new Promise<JoinedText>((resolve, reject) => waiting.set(id, { resolve, reject }));
+    w.postMessage({ id, row, sewn, shapes: more.map((k) => [k, shapes.get(k)!]) } satisfies JoinRequest);
     return answer;
   };
 }
@@ -78,5 +84,5 @@ export const runJoin: JoinRunner = (...a) => runner(...a);
 /** For the tests, where there are no workers: the same work, here. */
 export function joinHere(): void {
   const join = joiner();
-  runner = async (row, columns, sewn) => join({ id: 0, row, sewn, columns: [...columns] });
+  runner = async (row, shapes, sewn) => join({ id: 0, row, sewn, shapes: [...shapes] });
 }

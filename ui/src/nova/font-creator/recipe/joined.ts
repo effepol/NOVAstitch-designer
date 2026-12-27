@@ -1,7 +1,8 @@
 // Module q (B124, decision of the human decision-maker, rev 2748): in a lettering each letter meets the next one where it is
 // best, at any point of its columns, and the columns are divided anew for it, at every change of the lettering. Module r's
-// joinRoutes proposes by the points; the engine measures every word, and a word is changed only where it is better: never a
-// trim, a jump or a thread more. A letter that isn't all satin columns, or whose start or end was moved by hand, stays.
+// joinText proposes by the points, each word from its first letter or from its last (rev 2773); the engine measures every word,
+// and a word is changed only where it is better: never a trim, a jump or a thread more. A letter that isn't all satin columns,
+// or whose start or end was moved by hand, stays. The dot of an i is sewn from its body and back (rev 2777).
 //
 // The answer depends on the lettering and the design only: the same text gives the same stitches however it was written.
 
@@ -11,15 +12,15 @@ import type { LetterPlace } from "../../../lib/textLayout";
 import type { EmbroideryGlyph } from "../../../lib/fonts";
 import { FLAG, type DesignObject, type StitchDocument, type Vec2 } from "../../../types";
 import { machineOf } from "../../optimizer/doc";
-import { groupParts } from "../../optimizer/gruppo";
 import { gapOf, sidesOf, type Sides } from "../../optimizer/giunte";
-import { unsewn } from "../../optimizer/planMeasure";
-import { letteringPass, lettersOf, ownedElsewhere, pointOf, type LetteringNova, type PlacedLetter } from "../lettering";
+import { MIN_MISSING, unsewn } from "../../optimizer/planMeasure";
+import { baseLetters, keepBase, letteringPass, lettersOf, ownedElsewhere, pointOf, type LetteringNova, type PlacedLetter } from "../lettering";
 import { endsOf } from "../rtl";
 import { columnsOf, stepsOfRoute } from "./divideRecipe";
-import type { DivideColumn, DividedRoute } from "./divide";
+import type { DividedRoute } from "./divide";
 import { piecesOf } from "./hand";
-import { placed, runJoin, type JoinAsk, type JoinRunner, type Place } from "./joinRun";
+import { placed, runJoin, type JoinAsk, type JoinRunner, type JoinShape, type Place } from "./joinRun";
+import { joinsKey } from "./joins";
 import { recipesOf } from "./letters";
 import { betterWords, measure, perfect, type Planner } from "./measured";
 import { hiddenWay } from "./recipes";
@@ -29,36 +30,27 @@ import type { RouteStep } from "./types";
 const COLUMNS = 12;
 /** A word longer than this is sewn as its font says: a sheet with every letter of a font. */
 const LONG = 40;
+/** How many times a word is tried again without the letters that spoil it. */
+const ROUNDS = 3;
 
-/** A letter's columns, and a name for them that is the same wherever the letter comes back. */
+/** A letter's shape, and a name for it that is the same wherever the letter comes back. */
 interface Known {
   key: string;
-  columns: DivideColumn[] | null;
+  shape: JoinShape | null;
   /** Its pieces: without the font's runs under the columns, that a new route takes the place of. */
   pieces: DesignObject[];
-  /** The parts that do not touch (the stem and the dot of an i), one after the other as drawn: ids of the pieces; null: it is
-   *  in one part, or its parts are sewn in turns. */
-  parts: string[][] | null;
 }
 const known = new WeakMap<EmbroideryGlyph, Known>();
 const names = new Map<string, string>();
-function partsIn(pieces: readonly DesignObject[]): string[][] | null {
-  const of = groupParts(pieces);
-  const parts: { n: number | undefined; ids: string[] }[] = [];
-  for (const { id } of pieces) {
-    if (parts.length && parts[parts.length - 1].n === of.get(id)) parts[parts.length - 1].ids.push(id);
-    else parts.push({ n: of.get(id), ids: [id] });
-  }
-  return parts.length > 1 && new Set(parts.map((p) => p.n)).size === parts.length ? parts.map((p) => p.ids) : null;
-}
-function columnsIn(glyph: EmbroideryGlyph): Known {
+function shapeOf(glyph: EmbroideryGlyph): Known {
   let k = known.get(glyph);
   if (!k) {
     const pieces = piecesOf(glyph.objects);
     const columns = columnsOf(pieces, COLUMNS);
-    const text = JSON.stringify(columns);
+    const table = columns && glyph.joins ? glyph.joins[joinsKey(columns)] : undefined;
+    const text = JSON.stringify([columns, !!table]);
     if (!names.has(text)) names.set(text, `c${names.size}`);
-    known.set(glyph, (k = { key: names.get(text)!, columns, pieces, parts: columns && partsIn(pieces) }));
+    known.set(glyph, (k = { key: names.get(text)!, shape: columns && { columns, ...(table ? { table } : {}) }, pieces }));
   }
   return k;
 }
@@ -72,19 +64,45 @@ function back([a, b, c, d, e, f]: Place, [x, y]: Vec2): Vec2 {
   return [(d * (x - e) - c * (y - f)) / det, (a * (y - f) - b * (x - e)) / det];
 }
 
-/** The words where a divided column would keep a part without stitches, on the engine's plan, by the net of «Ottimizza»
+/** Half a thread (mm): nearer than this to a stitch, the cloth does not show. */
+const HALF_THREAD = 0.2;
+/** A point under the stitches of a column other than `id`: where two columns cross, the end of one may stay under the other. */
+function coveredBy([x, y]: Vec2, id: string, objs: readonly DesignObject[], { coords, flags, objects }: Awaited<ReturnType<Planner>>): boolean {
+  const cut = FLAG.JUMP | FLAG.TRIM | FLAG.COLOR_CHANGE | FLAG.STOP | FLAG.END | FLAG.UNDERLAY | FLAG.TRAVEL;
+  for (let i = 1; i < flags.length; i++) {
+    if (objects[i] !== objects[i - 1] || (flags[i] | flags[i - 1]) & cut) continue;
+    const o = objs[objects[i]];
+    if (o.stitch.type !== "satin" || (o.visitOf ?? o.id) === id) continue;
+    const [ax, ay] = [coords[2 * i - 2], coords[2 * i - 1]];
+    const [dx, dy] = [coords[2 * i] - ax, coords[2 * i + 1] - ay];
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+    if (Math.hypot(ax + dx * t - x, ay + dy * t - y) <= HALF_THREAD) return true;
+  }
+  return false;
+}
+
+/** The letters where a divided column would keep a part without stitches, on the engine's plan, by the net of «Ottimizza»
  *  (B127): trims and thread in sight do not show it. `whole`: the letters' pieces, undivided. */
-export async function wordsBare(doc: StitchDocument, whole: PlacedLetter[], sewn: PlacedLetter[], divided: boolean[], word: number[], plan: Planner): Promise<Set<number>> {
+export async function lettersBare(doc: StitchDocument, whole: PlacedLetter[], sewn: PlacedLetter[], divided: boolean[], plan: Planner): Promise<Set<number>> {
   const mine = (all: PlacedLetter[]) => all.flatMap((l, i) => (divided[i] ? l.objs : []));
   const [was, now] = [mine(whole), mine(sewn)];
   const [a, b] = await Promise.all([was, now].map((objects) => plan({ ...doc, objects })));
-  const missing = new Set(unsewn({ objects: was, plan: a }, { objects: now, plan: b }).filter((o) => o.missing).map((o) => o.id));
-  return new Set(whole.flatMap((l, i) => (divided[i] && l.objs.some((o) => missing.has(o.id)) ? [word[i]] : [])));
+  const missing = new Set<string>();
+  for (const o of unsewn({ objects: was, plan: a }, { objects: now, plan: b })) {
+    if (o.missing && (!o.visits || o.lost.filter((p) => !coveredBy(p, o.id, now, b)).length >= MIN_MISSING)) missing.add(o.id);
+  }
+  return new Set(whole.flatMap((l, i) => (divided[i] && l.objs.some((o) => missing.has(o.id)) ? [i] : [])));
 }
 
 /** The needle may fall a little beyond the point asked for (pull compensation): a passage planned at the machine's own limit
  *  could be trimmed (mm; measured, B137). */
 const SPARE = 0.25;
+/** One stitch longer than this from letter to letter goes by the edge it crosses: the needle adds to it, and the machine would trim (mm). */
+const ONE_STITCH = 2.6;
+/** The way to a dot is seen a little longer than it is sewn: up to so much past the machine's limit it is not cut (mm; module r). */
+const DOT_SPARE = 0.2;
+/** A thread that is cut is sewn at least so far, in the letter as its font has it (mm). */
+const TIED = 1.5;
 
 /** Where a letter is left for the next one, in the design: the side of the column, and the one across it. */
 interface Gate {
@@ -94,10 +112,10 @@ interface Gate {
 
 /** The routes with the letters meeting side to side (module r, B188): each comes in at the side that faces the letter before,
  *  under its first column, and leaves its last one at the side that faces the next. `gates`: where each is left. */
-function sideToSide(found: (DividedRoute | null)[], row: JoinAsk[], columns: ReadonlyMap<string, DivideColumn[]>): { routes: (DividedRoute | null)[]; gates: (Gate | null)[] } {
+function sideToSide(found: (DividedRoute | null)[], row: JoinAsk[], shapes: ReadonlyMap<string, JoinShape>): { routes: (DividedRoute | null)[]; gates: (Gate | null)[] } {
   const routes = found.map((r) => r && { ...r, steps: [...r.steps] });
   const gates: (Gate | null)[] = row.map(() => null);
-  const besides = (i: number, p: Vec2): Sides => sidesOf(columns.get(row[i].key)!, [p])[0];
+  const besides = (i: number, p: Vec2): Sides => sidesOf(shapes.get(row[i].key)!.columns, [p])[0];
   for (let i = 1; i < row.length; i++) {
     const [a, b] = [found[i - 1], found[i]];
     if (row[i - 1].word !== row[i].word || (!a && !b)) continue;
@@ -106,8 +124,13 @@ function sideToSide(found: (DividedRoute | null)[], row: JoinAsk[], columns: Rea
     const outs = end && !row[i - 1].hand?.end ? besides(i - 1, end).outs.map(pa) : [pa(end ?? row[i - 1].now.end)];
     const start = first && (first.via?.[0] ?? first.start);
     const ins = start && !row[i].hand?.start ? besides(i, start).ins.map(({ p, side }) => ({ p: pb(p), side: pb(side) })) : [pb(start ?? row[i].now.start)].map((p) => ({ p, side: p }));
-    const { out, in: into } = gapOf(outs, ins);
-    if (into !== ins[0].p) routes[i]!.steps[0] = { ...first!, via: [back(row[i].place, into), ...(first!.via ?? [first!.start])] };
+    const { out, in: into, side } = gapOf(outs, ins);
+    if (into !== ins[0].p) {
+      const edge = Math.hypot(into[0] - out[0], into[1] - out[1]) > ONE_STITCH ? [side] : [];
+      const more = [...edge, into].map((p) => back(row[i].place, p));
+      const { hop } = first!;
+      routes[i]!.steps[0] = { ...first!, via: [...more, ...(first!.via ?? [first!.start])], ...(hop ? { hop: { ...hop, after: hop.after + more.length } } : {}) };
+    }
     if (out === outs[0]) continue;
     const steps = routes[i - 1]!.steps;
     const last = steps[steps.length - 1];
@@ -142,14 +165,39 @@ async function turnedEnds(doc: StitchDocument, letters: DesignObject[][], gates:
   return letters.map((objs, i) => (turn[i] && !far(now[i], gates[i]!) ? turned[i] : objs));
 }
 
-/** Where each part starts and ends today, in the design; null: one of them is not there. */
-function partEnds(parts: string[][], objs: readonly DesignObject[], ids: ReadonlyMap<string, string>): [Vec2, Vec2][] | null {
-  const out = parts.map((part): [Vec2, Vec2] | null => {
-    const mine = objs.filter((o) => part.includes(ids.get(o.visitOf ?? o.id) ?? ""));
-    const [a, b] = [mine[0] && endsOf(mine[0]), mine.length ? endsOf(mine[mine.length - 1]) : null];
-    return a && b && [a[0], b[1]];
-  });
-  return out.every((x): x is [Vec2, Vec2] => !!x) ? out : null;
+/** The first stitches of a line, as many as hold the thread. */
+function tied(line: Vec2[]): Vec2[] {
+  let [n, mm] = [1, 0];
+  while (n < line.length && mm < TIED) {
+    mm += Math.hypot(line[n][0] - line[n - 1][0], line[n][1] - line[n - 1][1]);
+    n++;
+  }
+  return line.slice(0, n);
+}
+
+/** The steps of a letter `size` times the font's, and how much thread goes to its dots and back (mm in the design): a dot too
+ *  far for the machine to sew on has a trim before and after. */
+function withDots(route: DividedRoute, steps: RouteStep[], size: number, sewn: number): { steps: RouteStep[]; dots: number } {
+  const far = new Set<string>();
+  let dots = 0;
+  for (const { object, hop } of route.steps) {
+    if (!hop) continue;
+    if (hop.mm * size > sewn + DOT_SPARE) far.add(object);
+    else dots += 2 * hop.mm * size;
+  }
+  if (!far.size) return { steps, dots };
+  return {
+    steps: steps.map((s, i) => {
+      const after = i > 0 && steps[i - 1].object !== s.object && far.has(steps[i - 1].object);
+      const { hop } = route.steps[i];
+      if (!after && !(hop && far.has(s.object))) return s;
+      const { via = [], ...rest } = s;
+      // to the dot: the thread comes in under the letter's body, where the column sewn after covers it, and is cut there
+      const enters = after ? [] : tied(via.slice(0, hop!.after + 1));
+      return { ...rest, ...(enters.length > 1 ? { via: enters } : {}), link: "trim" };
+    }),
+    dots,
+  };
 }
 
 /** `objs` (the lettering as sewn so far) with the words that meet better; `laid`: as the layout gave them. */
@@ -159,7 +207,7 @@ export async function joinedPass(spec: TextSpec, laid: DesignObject[], objs: Des
   const nova = (objs[0]?.text?.nova ?? spec.nova ?? {}) as LetteringNova;
   const before = ctx.before as DesignObject[] | undefined;
   if (!places || !letters || now?.length !== letters.length || (nova.ends ?? "font") !== "font" || nova.link || ownedElsewhere(spec, ctx.doc as StitchDocument | undefined) || before?.some((o) => o.locked)) return objs;
-  const columns = new Map<string, DivideColumn[]>();
+  const shapes = new Map<string, JoinShape>();
   const row: JoinAsk[] = [];
   /** The font asks for a trim after the letter, whatever comes next. */
   const cutAfter: boolean[] = [];
@@ -169,11 +217,11 @@ export async function joinedPass(spec: TextSpec, laid: DesignObject[], objs: Des
     const [a, b] = [seen[0] && endsOf(seen[0]), seen.length ? endsOf(seen[seen.length - 1]) : null];
     if (!at || !a || !b) return objs;
     const place = placeOf(at);
-    const c = columnsIn(at.glyph);
+    const c = shapeOf(at.glyph);
     const manual = nova.manual?.[l.letter];
     // the font asks for a trim or a jump after it: its end is the font's
-    const divide = !!c.columns && at.asFont && !(manual && manual.char === l.char) && (at.link === undefined || at.link === "join") && Math.abs(place[0] * place[3] - place[1] * place[2]) > 1e-9;
-    if (divide) columns.set(c.key, c.columns!);
+    const divide = !!c.shape && at.asFont && !(manual && manual.char === l.char) && (at.link === undefined || at.link === "join") && Math.abs(place[0] * place[3] - place[1] * place[2]) > 1e-9;
+    if (divide) shapes.set(c.key, c.shape!);
     const point = (p: EmbroideryGlyph["start"]) => {
       const o = p && at.glyph.objects.find((x) => x.id === p.object);
       return (o && pointOf([o], { piece: 0, t: p.t })) ?? undefined;
@@ -201,43 +249,75 @@ export async function joinedPass(spec: TextSpec, laid: DesignObject[], objs: Des
     if (mine.some((i) => row[i].divide) && perfect(await measure(doc, mine.map((i) => now[i]), plan))) for (const i of mine) row[i].divide = false;
   }
   if (!row.some((l) => l.divide)) return objs;
-  // the parts of a letter that do not touch meet like letters: each has its own route (module r, 23b567ac)
-  const asked = row.flatMap((l, i): (JoinAsk & { letter: number; ids: ReadonlySet<string> | null })[] => {
-    const at = places.get(letters[i].letter)!;
-    const { columns: all, parts } = columnsIn(at.glyph);
-    const ends = l.divide && parts ? partEnds(parts, now[i], at.ids) : null;
-    const own = (which: "start" | "end", part: string[]) => !l.hand?.[which] || part.includes(at.glyph[which]!.object);
-    if (!ends || !own("start", parts![0]) || !own("end", parts![parts!.length - 1])) return [{ ...l, letter: i, ids: null }];
-    return parts!.map((part, p) => {
-      const ids = new Set(part);
-      const [head, tail] = [p === 0, p === parts!.length - 1];
-      const key = `${l.key}/${p}`;
-      columns.set(key, all!.filter((c) => ids.has(c.id)));
-      const hand = { ...(head && l.hand?.start ? { start: l.hand.start } : {}), ...(tail && l.hand?.end ? { end: l.hand.end } : {}) };
-      return { key, divide: true, place: l.place, word: l.word, now: { start: back(l.place, ends[p][0]), end: back(l.place, ends[p][1]) }, ...(hand.start || hand.end ? { hand } : {}), letter: i, ids };
-    });
+  const asked: Asked = { spec, letters, now, places, nova, ctx, objs, shapes };
+  // a word left as it was for one of its letters: that letter as the font sews it, and the others meet all the same
+  for (let again = 0; ; again++) {
+    const { objs: done, keep } = await joinedWords(asked, row, doc, plan, run);
+    if (!keep.size || again === ROUNDS) return done;
+    for (const i of keep) row[i].divide = false;
+  }
+}
+
+interface Asked {
+  spec: TextSpec;
+  /** As the layout gave them, and as they are sewn so far. */
+  letters: PlacedLetter[];
+  now: DesignObject[][];
+  places: ReadonlyMap<number, LetterPlace>;
+  nova: LetteringNova;
+  ctx: TextPassContext;
+  objs: DesignObject[];
+  shapes: ReadonlyMap<string, JoinShape>;
+}
+
+/** The words that meet better. `keep`: the letters for which a word was left as it was: a part without stitches, or thread over
+ *  the sewing longer than allowed. */
+async function joinedWords({ spec, letters, now, places, nova, ctx, objs, shapes }: Asked, row: JoinAsk[], doc: StitchDocument, plan: Planner, run: JoinRunner): Promise<{ objs: DesignObject[]; keep: Set<number> }> {
+  const same = { objs, keep: new Set<number>() };
+  if (!row.some((l) => l.divide)) return same;
+  const { sewThrough } = machineOf(doc);
+  const { order, routes } = await run(row, shapes, sewThrough - SPARE);
+  // from here on the letters as they are sewn: a word may start from its last
+  const sewing = <T>(list: readonly T[]): T[] => order.map((i) => list[i]);
+  const [mine, asks] = [sewing(letters), sewing(row)];
+  const met = sideToSide(sewing(routes), asks, shapes);
+  const found = mine.map((l, i) => {
+    const route = met.routes[i];
+    const steps = route && stepsOfRoute(route, shapeOf(places.get(l.letter)!.glyph).pieces);
+    const [a, b, c, d] = asks[i].place;
+    return steps ? withDots(route, steps, Math.sqrt(Math.abs(a * d - b * c)), sewThrough) : null;
   });
-  const found = await run(asked.map(({ letter: _l, ids: _i, ...a }) => (void _l, void _i, a)), columns, machineOf(doc).sewThrough - SPARE);
-  const met = sideToSide(found, asked, columns);
-  // a letter in parts: all of them, or none
-  const steps = letters.map((l, i) => {
-    const { pieces } = columnsIn(places.get(l.letter)!.glyph);
-    const own = asked.flatMap((a, k) => (a.letter === i ? [met.routes[k] && stepsOfRoute(met.routes[k]!, a.ids ? pieces.filter((o) => a.ids!.has(o.id)) : pieces)] : []));
-    return own.every((x): x is RouteStep[] => !!x) ? own.flat() : undefined;
-  });
-  const gates = letters.map((_, i) => met.gates[asked.findLastIndex((a) => a.letter === i)]);
-  if (!steps.some(Boolean)) return objs;
-  const clean = letters.map((l): PlacedLetter => {
+  if (!found.some(Boolean)) return same;
+  const clean = mine.map((l): PlacedLetter => {
     const at = places.get(l.letter)!;
-    const pieces = new Set(columnsIn(at.glyph).pieces.map((o) => o.id));
+    const pieces = new Set(shapeOf(at.glyph).pieces.map((o) => o.id));
     return { ...l, objs: l.objs.filter((o) => pieces.has(at.ids.get(o.id) ?? "")) };
   });
-  const ways = recipesOf(clean, nova, places, steps)?.map((x, i) => (steps[i] ? x : null));
-  if (!ways?.some(Boolean)) return objs;
-  const straight = lettersOf(letteringPass(spec, laid, before, ctx.doc as StitchDocument | undefined, places, ways).objs)!;
-  const ended = await turnedEnds(doc, straight.map((l) => l.objs), gates.map((g, i) => (ways[i] ? g : null)), plan);
+  const ways = recipesOf(clean, nova, places, found.map((x) => x?.steps))?.map((x, i) => (found[i] ? x : null));
+  if (!ways?.some(Boolean)) return same;
+  const base = baseLetters(spec.group, objs);
+  const straight = lettersOf(letteringPass(spec, mine.flatMap((l) => l.objs), ctx.before as DesignObject[] | undefined, ctx.doc as StitchDocument | undefined, places, ways).objs)!;
+  // the choices by hand read the letters in the order of the text
+  if (base) keepBase(spec.group, base);
+  const ended = await turnedEnds(doc, straight.map((l) => l.objs), met.gates.map((g, i) => (ways[i] ? g : null)), plan);
   const sewn = straight.map((l, i) => ({ ...l, objs: ended[i] }));
-  const bare = await wordsBare(doc, clean, sewn, ways.map(Boolean), row.map((l) => l.word), plan);
-  const other = now.map((objs, i) => (ways[i] && !bare.has(row[i].word) ? sewn[i].objs : objs));
-  return (await betterWords(doc, now, other, row.map((l) => l.word), plan)).flat();
+  const bare = await lettersBare(doc, clean, sewn, ways.map(Boolean), plan);
+  const keep = new Set([...bare].map((k) => order[k]));
+  const left = new Set([...keep].map((i) => row[i].word));
+  const [other, dots] = [[...now], row.map(() => 0)];
+  order.forEach((i, k) => {
+    if (!ways[k] || left.has(row[i].word)) return;
+    other[i] = sewn[k].objs;
+    dots[i] = found[k]!.dots;
+  });
+  const better = await betterWords(doc, now, other, row.map((l) => l.word), plan, order, dots);
+  const taken = new Set(better);
+  await Promise.all(
+    other.map(async (o, i) => {
+      if (o === now[i] || taken.has(o)) return;
+      const [was, is] = await Promise.all([measure(doc, [now[i]], plan), measure(doc, [o], plan)]);
+      if (is.pieces > was.pieces) keep.add(i);
+    }),
+  );
+  return { objs: better.flat(), keep };
 }
