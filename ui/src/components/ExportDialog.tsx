@@ -111,7 +111,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
   }, [plan]);
   const [formats, setFormats] = useState<FormatInfo[]>([]);
   const [fmt, setFmt] = useState(() => writtenFormat(localStorage.getItem("filum.format")));
-  const [pesVersion, setPesVersion] = useState<1 | 6>(() => (localStorage.getItem("filum.pesVersion") === "6" ? 6 : 1));
+  const [pesVersion, setPesVersion] = useState<1 | 6>(() => (localStorage.getItem("filum.pesVersion") === "1" ? 1 : 6)); // NOVAstitch P10: PES 6 by default, 1 only if chosen by hand
   // the design's machine and hoop (Design ▸ Machine): one value, changed here or there
   const machine = machineById(MACHINES.some((m) => m.id === doc.machine.profile) ? doc.machine.profile! : "doc");
   const sameHoop = (f: { width: number; height: number; shape?: string }) => doc.hoop.width === f.width && doc.hoop.height === f.height && (doc.hoop.shape ?? "rect") === (f.shape ?? "rect");

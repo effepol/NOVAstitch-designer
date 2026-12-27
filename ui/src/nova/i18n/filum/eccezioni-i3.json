@@ -14,7 +14,10 @@
     "filum.finestre.smart_guides_and_point_snapping": "rimanda a Visualizza ▸ Aggancia a (View ▸ Snap to) del modulo m: «Aggancio» di Filum non c'è più (guide dai righelli, #481); eccezione decisa dall'Architetto, rev 2338",
     "filum.digitalizza.select_fill_shapes_to_stitch": "non nomina più il digitalizzatore automatico, tolto dal programma (sì del decisore, bacheca B202–B205)",
     "filum.pannelli.flow_fill_rows_follow_the": "non nomina più il digitalizzatore automatico, tolto dal programma (sì del decisore, bacheca B202–B205)",
-    "filum.pannelli.only_for_flow_fills": "non nomina più il digitalizzatore automatico, tolto dal programma (sì del decisore, bacheca B202–B205)"
+    "filum.pannelli.only_for_flow_fills": "non nomina più il digitalizzatore automatico, tolto dal programma (sì del decisore, bacheca B202–B205)",
+    "filum.esportazione.what_ink_stitch_writes_colours": "PES 6 è la scelta di base, il PES 1 resta a mano: il testo vecchio («What Ink/Stitch writes», «Most compatible») era diventato falso. «For very old machines», in italiano e in inglese (decisore, rev 2794; Architetto, P12)",
+    "filum.esportazione.most_compatible_brother_thread_colours": "PES 6 è la scelta di base, il PES 1 resta a mano: il testo vecchio («What Ink/Stitch writes», «Most compatible») era diventato falso. «For very old machines», in italiano e in inglese (decisore, rev 2794; Architetto, P12)",
+    "filum.finestre.most_compatible_what_ink_stitch": "PES 6 è la scelta di base, il PES 1 resta a mano: il testo vecchio («What Ink/Stitch writes», «Most compatible») era diventato falso. «For very old machines», in italiano e in inglese (decisore, rev 2794; Architetto, P12)"
   },
   "_nota_schermate": "Eccezioni legate a una schermata (Architetto, 25/11): sulla schermata indicata la scritta «riferimento» di Filum 0.2.1 è ammessa come «oggi» (‹app› è il nome del programma). giro.mjs le legge.",
   "schermate": {
@@ -84,6 +87,110 @@
       {
         "tolta": ".FILUM",
         "nota": "il programma non scrive più i file .filum (li apre ancora): niente .FILUM fra i formati dell'esportazione e delle Preferenze (Signor Poletti, 04/12, correzioni della build 0.3.0-3, voce 3)"
+      },
+      {
+        "tolta": "# colours look different on the machine screen",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "tolta": "# note",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "tolta": "Brother #",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "tolta": "Brother # Dark Gray",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "tolta": "Brother # Light Blue",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "tolta": "Brother # Orange",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "tolta": "Brother # Peacock Blue",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "tolta": "Brother # Pewter",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "tolta": "Brother # Sky Blue",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "tolta": "Brother # White",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "tolta": "Brother # Wisteria Violet",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "tolta": "Dark Gray",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "tolta": "Light Blue",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "tolta": "‹filum.esportazione.most_compatible_brother_thread_colours›",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "tolta": "Orange",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "tolta": "Peacock Blue",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "tolta": "Pewter",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "tolta": "Sky Blue",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "tolta": "The file stores Brother thread-table colours; load your spool when the machine shows its Brother colour.",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "tolta": "White",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "tolta": "Wisteria Violet",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "tolta": "ΔE #",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "aggiunta": "Exact threads; older machines may not read v#.",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "aggiunta": "Ready for the machine",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "aggiunta": "The file stores the exact threads.",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "aggiunta": "exact",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
       }
     ],
     "finestra/settings/export": [
