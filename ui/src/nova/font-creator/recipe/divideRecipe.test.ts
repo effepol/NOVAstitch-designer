@@ -2,7 +2,7 @@
 //   q.202 found for such a letter, on the engine without defects at every size, starting and ending where the font does
 //   q.203 none for a letter already sewn clean by whole pieces, for a fill, two threads, too many columns
 //   q.204 a zero: the places along the column are written, and only there
-//   q.204b a zero that closes a hair short: whatever its start and end, the places are written
+//   q.204b a zero that closes a hair short: whatever its start and end, every half sewn once
 //   q.205 for a font: beside the other recipes, never in place of one; kept for the next time; in the .nsd file, not in
 //         Ink/Stitch's zip
 //   q.206 the start and the end set by hand stay
@@ -13,6 +13,7 @@ import type { DesignObject, StitchDocument, Vec2 } from "../../../types";
 import { mapGeometry } from "../../../lib/textLayout";
 import { groupMeasure, zeroAlong } from "../../optimizer/gruppo";
 import { optimizerEngine } from "../../optimizer/optimizerEngine";
+import { planWith } from "../../optimizer/stradaAEngine";
 import { fillRect, satin, wasmEngine, wireAppEngine } from "../fontkit";
 import { fontZip } from "../folder";
 import { emptyGlyph, newFont, type FontProject } from "../model";
@@ -91,15 +92,22 @@ const font = (letters: Record<string, DesignObject[]>): FontProject => {
   const nearly = [{ ...satin("o", 0, 0, 0, 5, 2), paths: [open(9, 0.0005 / 8), open(7, 0.0005 / 8)] } as DesignObject];
   const routeOf = prepareLetter(columnsOf(nearly)!);
   const around = Array.from({ length: 12 }, (_, i): Vec2 => [10 + 8 * Math.sin((i * Math.PI) / 6), -10 - 8 * Math.cos((i * Math.PI) / 6)]);
-  let [n, unsaid] = [0, 0];
+  let [n, unsaid, half] = [0, 0, 0];
   for (const a of around) for (const b of around) {
     const way = routeOf(a, b).route;
     const st = way && stepsOfRoute(way, nearly);
     if (!st || !st.some((x) => x.span)) continue;
     n++;
     if (st.some((x) => x.span && x.span.fromAt === undefined)) unsaid++;
+    const sewn = inText(applyRecipe(nearly, st, undefined, (p) => p)!);
+    const plan = planWith(eng, { ...emptyDoc(), threads: [{ id: nearly[0].thread, name: "", color: "#000000", brand: "", code: "" }], objects: sewn } as StitchDocument);
+    // a stitch in every twelfth of the ring, on its outer side
+    const c = plan.coords;
+    const there = new Set<number>();
+    for (let i = 0; i < plan.flags.length; i++) if (Math.hypot(c[2 * i] - 10, c[2 * i + 1] + 10) > 8.6) there.add(Math.floor(((Math.atan2(c[2 * i] - 10, -10 - c[2 * i + 1]) + 2 * Math.PI) % (2 * Math.PI)) / (Math.PI / 6)));
+    if (there.size < 12) half++;
   }
-  check(n > 100 && !unsaid, `q.204b a zero that closes 0.0005 mm short: ${n} ways, ${unsaid} without their places`);
+  check(n > 100 && !unsaid && !half, `q.204b a zero that closes 0.0005 mm short: ${n} ways, ${unsaid} without their places, ${half} with a part not sewn`);
 
   // q.207: the T and a dot beside its foot
   const dot = satin("dot", 14, 0, 14, -2, 2);
