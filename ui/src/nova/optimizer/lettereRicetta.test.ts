@@ -14,7 +14,9 @@
 // - lr.9 a column the recipe sews in two stretches enters the route whole, once (it was sewn whole twice); one of them
 //   changed: both stay as they are, locked; the lettering whole, given back by «Ottimizza», is sewn once. The same for
 //   stretches with nothing of a recipe on them;
-// - lr.10 the guard (contaColonne.ts): a stretch sewn twice, or missing, is a red; the column sewn otherwise is not.
+// - lr.10 the guard (contaColonne.ts): a stretch sewn twice, or missing, is a red; the column sewn otherwise is not;
+// - lr.11 «Ottimizza» on a lettering it has optimized already, with its font's letters at hand, never sews it twice (rev
+//   2809: AGS Garamond's «HOTEL» went from 2697 points to 3801).
 
 import { check, done } from "../core/testkit";
 import { readFileSync } from "node:fs";
@@ -193,6 +195,14 @@ const text = (x: unknown) => JSON.stringify(x, round);
     check(twice.length === 1 && twice[0].twice > 0 && !twice[0].missing, `lr.10 8 mm sewn twice (${text(twice)})`);
     check(all.length === 1 && all[0].twice > twice[0].twice, `lr.10 the whole column twice (${text(all)})`);
     check(half.length === 1 && half[0].missing > 0 && !half[0].twice, `lr.10 10 mm missing (${text(half)})`);
+  }
+  {
+    const f = (await loadFont("emb:ags_garamond_latin_grec")) as EmbroideryFont, d = await lay(false, "HOTEL", f, f.size), letters = new Map<number, DesignObject[]>();
+    for (const o of d.objects) letters.set(o.text!.letter!, [...(letters.get(o.text!.letter!) ?? []), o]);
+    const again = (x: StitchDocument) => { const r = stradaAAnswer(eng, { doc: x, authors: new Map([["g", letters]]) }) as unknown as { doc: StitchDocument; report: StradaAReport }; return r.report.verdict.keep === "after" ? r.doc : x; };
+    const sewn = (x: StitchDocument) => [...planWith(eng, x).flags].filter((q) => !(q & 31)).length;
+    const once = again(d), twice = again(once);
+    check(once.objects.some((o) => o.span) && sewn(twice) < sewn(once) * 1.05, `lr.11 optimized twice: ${sewn(d)} points, ${sewn(once)}, ${sewn(twice)}`);
   }
   done("lettereRicetta");
 })();
