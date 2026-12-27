@@ -3,7 +3,7 @@
 //   u.80 a column alone: whole, no cut, no span; the other way round too
 //   u.81 a bar and a stem: the stretches touch at the very same point, cover each column once, come in sewing order
 //   u.82 who lies on top in the drawing stays on top; the runs join the pieces; no route rather than a wrong one
-//   u.83 a middle piece under both its neighbours: the second choice, and the route says so
+//   u.83 a middle piece under both its neighbours, that stay on top; the second choice, and the route says so
 //   u.84 a serif is sewn in two halves, one after the other, and that is no cut more than whole
 //   u.85 an end left on top stops at the edge of the column it lies on, and goes in by two pairs
 //   u.86 the tries: too few, no route and «not complete»; the same answer twice; the columns not touched
@@ -12,6 +12,11 @@
 //   u.92 a piece inside another one is never shortened past itself
 //   u.91 a letter prepared once: any pair of ends, in any order, the answer of `divideLetter`, tries and all
 //   u.93 an arm that ends edge to edge on a stem over 5 mm wide, its stitches straight or slanted: there is a route, in the drawing's order
+//   u.96 while the user writes: the same route where the drawing's order gives one, none where only the second choice does
+//   u.97 what lies under another goes first only where it is covered: the letter may end in the rest
+//   u.98 a dot is sewn from the body and back, by the nearest points
+//   u.95 a stem too thin for a run 0.15 mm from its edges: the route goes 0.10 mm from them
+//   u.94 a slanted column that leans on another at its end is not shortened where nothing else covers it
 //   u.88 a column that closes on itself: `at` tells which of the two times a point is meant
 //   u.89 on the engine: one trim, no thread in sight, no hole along a column that was cut
 
@@ -26,7 +31,7 @@ import { optimizerEngine } from "../../optimizer/optimizerEngine";
 import { rails } from "../../optimizer/postman";
 import { planWith } from "../../optimizer/stradaAEngine";
 import { satin, wireAppEngine } from "../fontkit";
-import { divideLetter, prepareLetter, type DivideColumn, type DividedRoute } from "./divide";
+import { DIVIDE_LIVE, divideLetter, prepareLetter, type DivideColumn, type DividedRoute } from "./divide";
 
 const g = globalThis as unknown as { fetch: (u: string) => Promise<Response> };
 const f0 = g.fetch;
@@ -69,6 +74,18 @@ function tiles(cols: DivideColumn[], r: DividedRoute): boolean {
   });
 }
 
+/** The largest part (mm²) that a stretch of `under` hides of a stretch of `over` sewn before it: upright and level columns. */
+function hidden(cols: DivideColumn[], r: DividedRoute, under: string, over: string): number {
+  const box = (s: DividedRoute["steps"][number]) => {
+    const c = cols.find((x) => x.id === s.object)!, [a, b] = s.span ? [s.span.from, s.span.to] : ends(c), h = dist(c.left[0], c.right[0]) / 2, level = Math.abs(a[1] - b[1]) < 1e-6;
+    return [Math.min(a[0], b[0]) - (level ? 0 : h), Math.min(a[1], b[1]) - (level ? h : 0), Math.max(a[0], b[0]) + (level ? 0 : h), Math.max(a[1], b[1]) + (level ? h : 0)];
+  };
+  return Math.max(0, ...r.steps.flatMap((s, i) => (s.object !== under ? [] : r.steps.slice(0, i).filter((o) => o.object === over).map((o) => {
+    const [p, q] = [box(s), box(o)];
+    return Math.max(0, Math.min(p[2], q[2]) - Math.max(p[0], q[0])) * Math.max(0, Math.min(p[3], q[3]) - Math.max(p[1], q[1]));
+  }))));
+}
+
 (async () => {
   // u.80
   const one = [col("a", [0, 0], [0, -20], 3)];
@@ -86,20 +103,24 @@ function tiles(cols: DivideColumn[], r: DividedRoute): boolean {
   same("u.81 one cut, the bar's, at the same point", [t.cuts, JSON.stringify(t.steps[0].span?.to) === JSON.stringify(t.steps[1].span?.to)], [1, true]);
   same("u.81 the half sewn first goes a pair further", t.joints.filter((j) => j.pairs === 1), [{ step: 0, end: "to", pairs: 1 }]);
   const across = divideLetter(tee, [-8, -20], [8, -20]);
-  same("u.81 from one arm to the other: the bar would end over the stem, so none, and that is certain", [across.route, across.complete], [null, true]);
+  same("u.81 from one arm to the other: the bar ends beside the stem, not over it", [!!across.route && tiles(tee, across.route), across.route?.turned, hidden(tee, across.route!, "bar", "stem") < 0.1], [true, [], true]);
 
   // u.82: a cross, one arm over the other; each run starts where the needle is and ends where the next piece begins
   const plus = [col("low", [-8, 0], [8, 0], 3), col("high", [0, 8], [0, -8], 3)];
   const cross = divideLetter(plus, [0, 8], [0, -8]).route!;
   same("u.82 the lower one, in two, then the upper one", [cross.steps.map((s) => s.object), tiles(plus, cross), cross.on, cross.turned], [["low", "low", "high"], true, 0, []]);
   check(cross.steps.every((s, i) => dist(s.via ? s.via[0] : s.start, i ? cross.steps[i - 1].end : [0, 8]) < 1e-9 && (!s.via || dist(s.via[s.via.length - 1], s.start) < 1e-9)), "u.82 the runs join the pieces");
-  same("u.82 from side to side the upper one would be hidden: none", divideLetter(plus, [-8, 0], [8, 0]).route, null);
+  const side = divideLetter(plus, [-8, 0], [8, 0]).route!;
+  same("u.82 from side to side: the lower one goes on after the upper one, where it comes out", [!!side && tiles(plus, side), side?.steps.map((s) => s.object), side?.turned, hidden(plus, side, "low", "high") < 0.1], [true, ["low", "high", "high", "low"], [], true]);
 
-  // u.83: the middle bar drawn first, both stems over its ends: from one stem to the other no needle passes under
+  // u.83: the middle bar drawn first, both stems over its ends
   const aitch = [col("mid", [-5.4, 0], [5.4, 0], 3), col("l", [-6, 10], [-6, -10], 4), col("r", [6, 10], [6, -10], 4)];
   const h = divideLetter(aitch, [-6, 10], [6, 10]);
-  same("u.83 there is a route, every piece once", !!h.route && tiles(aitch, h.route), true);
-  same("u.83 the second choice says which, and on which step", [h.route?.turned.map((x) => x[0]), h.route?.steps.filter((s) => s.second).map((s) => s.object)], [["mid"], ["mid"]]);
+  same("u.83 from one stem to the other: every piece once, the stems on top", [!!h.route && tiles(aitch, h.route), h.route?.turned, ["l", "r"].every((x) => hidden(aitch, h.route!, "mid", x) < 0.1)], [true, [], true]);
+  // the stems so near that no piece of the bar is free between them: the second choice
+  const close = [col("mid", [-2.2, 0], [2.2, 0], 3), col("l", [-2.2, 10], [-2.2, -10], 4), col("r", [2.2, 10], [2.2, -10], 4)];
+  const near = divideLetter(close, [-2.2, 0], [-2.2, 10]).route;
+  same("u.83 the second choice says which, and on which step", [near?.turned.map((x) => x[0]), near?.steps.filter((s) => s.second).map((s) => s.object)], [["mid"], ["mid"]]);
 
   // u.84: a stem ending edge to edge on the side of its serif
   const foot = [col("serif", [-3.5, 0.6], [3.5, 0.6], 1.2), col("stem", [0, 0], [0, -18], 3)];
@@ -117,7 +138,7 @@ function tiles(cols: DivideColumn[], r: DividedRoute): boolean {
   const base = col("base", [0, 0], [0, -20], 8);
   for (const l of [0.8, 1, 1.2, 1.3, 2.4]) {
     const on = col("on", [0, -10 + l / 2], [0, -10 - l / 2], 2), x = divideLetter([base, on], [0, 0], [0, -20]).route, y = divideLetter([base, on], [0, 0], [0, -10]).route;
-    same(`u.90 ${l} mm: from end to end the short piece would be hidden, so none`, x, null);
+    same(`u.90 ${l} mm: from end to end the short piece stays in sight`, [!!x && hidden([base, on], x, "base", "on") < 0.25, x?.turned], [true, []]);
     check(!y || y.steps[y.steps.length - 1].object === "on", `u.90 ${l} mm: ending in the middle, it comes last`);
   }
 
@@ -164,6 +185,41 @@ function tiles(cols: DivideColumn[], r: DividedRoute): boolean {
     same(`u.93 ${name}, beginning on the arm`, first.route?.steps[0].object, "arm");
     same(`u.93 ${name}: nothing turned over`, [last.route?.turned, first.route?.turned], [[], []]);
   }
+
+  // u.96: while the user writes: the drawing's order only
+  const live = (cols: DivideColumn[], p: Vec2, q: Vec2) => divideLetter(cols, p, q, DIVIDE_LIVE).route;
+  same("u.96 the same route where the drawing's order gives one", [live(plus, [0, 8], [0, -8]), live(arm, [0, 0], [10, -10])], [cross, r]);
+  same("u.96 none where only the second choice does", live(close, [-2.2, 0], [-2.2, 10]), null);
+
+  // u.97: an arch that goes under its stem, from the foot of the stem to the foot of the arch and back
+  const arch = [col("arch", [0, -14], [12, -14], 3), col("stem", [0, 0], [0, -16], 4)];
+  for (const [p, q] of [[[0, 0], [12, -14]], [[12, -14], [0, 0]]] as [Vec2, Vec2][]) {
+    const x = live(arch, p, q);
+    same(`u.97 from ${p} to ${q}: every piece once, the stem on top`, [!!x && tiles(arch, x), x?.turned, hidden(arch, x!, "arch", "stem") < 0.1], [true, [], true]);
+  }
+
+  // u.98: a dot over a stem: from the body and back, never a start or an end
+  const eye = [col("stem", [0, 0], [0, -12], 3), col("dot", [0, -14.5], [0, -17.5], 3)];
+  for (const [p, q] of [[[0, 0], [0, 0]], [[0, 0], [0, -12]], [[0, -12], [0, 0]]] as [Vec2, Vec2][]) {
+    const x = live(eye, p, q)!, hops = x?.steps.filter((s) => s.hop) ?? [];
+    same(`u.98 from ${p} to ${q}: there and back, 2.5 mm each`, [!!x && tiles(eye, x), hops.length, hops.every((s) => Math.abs(s.hop!.mm - 2.5) < 0.2 && s.hop!.after < s.via!.length - 1)], [true, 2, true]);
+  }
+  same("u.98 no start and no end in the dot", [live(eye, [0, -17.5], [0, 0]), live(eye, [0, 0], [0, -17.5])], [null, null]);
+
+  // u.95: the stem hangs from the middle of the bar, and has to be sewn on the way back up, over the run
+  for (const [w, there] of [[0.34, true], [0.18, false]] as const) {
+    const thin = [col("bar", [-4, 0], [4, 0], 2), col("stem", [0, 1], [0, 8], w)], r95 = divideLetter(thin, ends(thin[0])[0], ends(thin[0])[1]).route;
+    same(`u.95 a stem ${w} mm wide: a route`, !!r95, there);
+    if (r95) same("u.95 every piece once", tiles(thin, r95), true);
+  }
+
+  // u.94: the slanted one leaves the stem sideways, stitch by stitch, long before its centre line does
+  const lean = [col("stem", [0, 0], [0, -30], 5), col("slant", [0.5, -29], [8, 0], 5, [1, 0])];
+  const l94 = [ends(lean[0])[1], ends(lean[0])[0]].flatMap((s) => ends(lean[1]).map((e) => divideLetter(lean, s, e).route)).filter((r) => !!r);
+  check(l94.length > 0, `u.94 routes looked at: ${l94.length}`);
+  const off94 = l94.flatMap((r) => r!.joints.filter((j) => j.pairs === 2 && r!.steps[j.step].object === "slant").map((j) => r!.steps[j.step].at![j.end === "from" ? 0 : 1] * dist(...ends(lean[1])) - 0.8));
+  // l mm along, the stitch reaches 0.5 + 0.25 l + 2.5 mm from the middle of the stem, which is 2.5 mm from its edge
+  check(off94.every((l) => l <= 0 || 0.5 * l + 0.125 * l * l < 0.55), `u.94 next to nothing bare: taken off ${off94.map((l) => l.toFixed(2)).join(", ")} mm`);
 
   // u.88: a ring that goes 0.8 mm past its beginning, begun and left on the side away from its ends
   const turn = (r: number) => Array.from({ length: 81 }, (_, i): Vec2 => [r * Math.sin((i / 80) * (2 * Math.PI + 0.1)), r * Math.cos((i / 80) * (2 * Math.PI + 0.1))]);
