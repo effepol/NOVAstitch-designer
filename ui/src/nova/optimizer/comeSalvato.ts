@@ -19,9 +19,10 @@ function tidy<T>(v: T): T {
   return (out ?? v) as T;
 }
 
-/** The objects as the file keeps them (each worked out once). */
-export const asSaved = (objects: readonly DesignObject[]): DesignObject[] =>
+/** The objects as the file keeps them (each worked out once); the `still` ones, which «Optimise» leaves as they were, untouched. */
+export const asSaved = (objects: readonly DesignObject[], still: (o: DesignObject) => boolean = () => false): DesignObject[] =>
   objects.map((o) => {
+    if (still(o)) return o;
     let s = known.get(o);
     if (!s) known.set(o, (s = tidy(o)));
     return s;
