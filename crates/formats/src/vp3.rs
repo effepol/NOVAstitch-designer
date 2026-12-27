@@ -47,7 +47,8 @@ fn patch_offset(out: &mut Vec<u8>, pos: usize) {
 const MAX_HEADER_UNITS: i32 = i32::MAX / 100;
 
 pub(crate) fn write(p: &Pattern, opts: &WriteOptions) -> Result<Vec<u8>, Error> {
-    let e = encode(p, SETTINGS, opts.long_stitch_as_jumps);
+    let mut e = encode(p, SETTINGS, opts.long_stitch_as_jumps);
+    e.stops_as_near_colors(); // VP3 has no stop: NOVAstitch P7
     let blocks = e.colorblocks_starting_with_change();
     check_count("VP3", blocks.len(), 0xFFFF, "colour blocks")?;
     let (min_x, min_y, max_x, max_y) = e.bounds();

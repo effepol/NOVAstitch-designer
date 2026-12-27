@@ -229,5 +229,8 @@
   "p.tool.optimize_left.worse": "The design stayed as it is: the optimized one would have made something worse (jumps, trims or visible thread).",
   "p.tool.optimize_left.red": "The design stayed as it is: the optimized one had a serious problem.",
   "p.tool.optimize_undo": "One Undo step.",
-  "p.refuse.ask_user": "If the value comes from the user, do not correct it yourself: ask them which one they want."
+  "p.refuse.ask_user": "If the value comes from the user, do not correct it yourself: ask them which one they want.",
+  "p.export.stops_as_colours.one": "{n} stop saved as a colour change",
+  "p.export.stops_as_colours.other": "{n} stops saved as colour changes",
+  "p.export.stops_as_colours.detail": "The format has no stops: the machine stops at the colour change. The two colours look the same but are not identical, so the machine does not merge them."
 }
