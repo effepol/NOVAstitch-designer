@@ -29,19 +29,14 @@ export interface DivideLimits {
   tries: number;
   /** The same, for the second search that only shortens the runs. */
   refine: number;
-  /** No looking farther into wide columns. */
-  near?: true;
-  /** No second choice (a piece sewn over one that covers it). It also finds a few routes in the drawing's order, that are
-   *  there only once an end is shortened: `turned` is empty in those. */
+  /** No second choice (a piece sewn over one that covers it), and no looking farther into wide columns. */
   plain?: true;
 }
 
 export const DIVIDE_LIMITS: DivideLimits = { tries: 4000, refine: 300 };
 /** While the user writes, or for a whole text: only routes in the drawing's order, looked for near the ends. A letter that
  *  needs more has none here, and is sewn as the font has it. */
-export const DIVIDE_LIVE: DivideLimits = { tries: 1000, refine: 300, near: true, plain: true };
-/** The same with the second choice: slower, for the few joints where `DIVIDE_LIVE` leaves a trim. */
-export const DIVIDE_JOINT: DivideLimits = { tries: 1000, refine: 300, near: true };
+export const DIVIDE_LIVE: DivideLimits = { tries: 1000, refine: 300, plain: true };
 
 /** `from` and `to`: on the centre line, in the sewing direction. The stretches of a column touch and cover it all, but for
  *  an end left on top of another column: it stops where it comes out of that one (and `joints` says how far it goes on). */
@@ -1397,7 +1392,7 @@ export function prepareLetter(columns: DivideColumn[], limits: DivideLimits = DI
     // goes through, and it may lie on one side only at its entry. Where neither gives a route, both again, looking farther
     // and last, only in a letter with a narrow column, all of it with the runs nearer to the edge
     for (const margin of narrow ? [MARGIN, TIGHT] : [MARGIN])
-      for (const wide of !limits.near && (more ??= wider(cols)) ? [false, true] : [false])
+      for (const wide of !limits.plain && (more ??= wider(cols)) ? [false, true] : [false])
         for (const ordered of limits.plain ? [true] : [true, false]) {
           const r = solve(cols, { start: s, end: e, forced, ordered, wide, margin }, limits, kept);
           tried += r.tried;
