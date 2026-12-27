@@ -215,7 +215,7 @@ fn object(id: String, thread: usize, paths: Vec<SubPath>, stitch: StitchParams) 
         start: None,
         end: None,
         lock: None,
-        color_sort_index: None,
+        color_sort_index: None, lettering: None,
         link: None,
         span: None, along: None,
         visit_of: None,

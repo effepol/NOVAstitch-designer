@@ -27,7 +27,7 @@ fn obj(id: &str, thread: &str, paths: Vec<SubPath>, stitch: StitchParams) -> Obj
         start: None,
         end: None,
         lock: None,
-        color_sort_index: None,
+        color_sort_index: None, lettering: None,
         link: None,
         span: None, along: None,
         visit_of: None,

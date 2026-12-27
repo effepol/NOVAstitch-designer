@@ -64,6 +64,8 @@ export async function fontSampleText(font: EmbroideryFont, size: number, maxWidt
   let width = 0;
   let last: string | null = null;
   for (const name of sampleGlyphNames(font.namesOf(variant))) {
+    // NOVAstitch (module q, data, Architect, B99): chosen by the layout, not written
+    if (font.high && name.endsWith(font.high.suffix)) continue;
     const g = await font.glyph(name, variant);
     if (!g || !g.objects.length) continue;
     if (last !== null) width += (g.minX - (font.kerning[`${last} ${name}`] ?? font.kerning[last + name] ?? 0)) * scale;

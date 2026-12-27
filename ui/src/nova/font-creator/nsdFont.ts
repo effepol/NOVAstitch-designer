@@ -5,8 +5,7 @@
 // sews it today: a word that the recipes would cut more often than today is sewn so (recipe/measured.ts). No outlines.
 
 import type { DesignObject, Thread, Vec2 } from "../../types";
-import { defaultStitch } from "../../lib/geometry";
-import type { EmbroideryFont, EmbroideryGlyph } from "../../lib/fonts";
+import { HIGH_KEY, highLetters, type EmbroideryFont, type EmbroideryGlyph } from "../../lib/fonts";
 import { APP, NOVA_SCHEMA } from "../format/nova";
 import { tidyStringify } from "../format/numbers";
 import { isTakenKey } from "../core/fontSources";
@@ -114,7 +113,9 @@ export async function fontFile(f: FontProject, id: string, rev: number, steps: R
   const keywords = (info.keywords ?? []).map(text).filter(Boolean);
   const copyright = (f.copyright ?? []).filter((l) => l.trim());
   const original = { ...(text(info.original_font) ? { name: text(info.original_font) } : {}), ...(text(info.original_font_url) ? { url: text(info.original_font_url) } : {}) };
-  const other = Object.fromEntries(Object.entries(info).filter(([k]) => !NAMED.has(k)));
+  const other = Object.fromEntries(Object.entries(info).filter(([k]) => !NAMED.has(k) && k !== HIGH_KEY));
+  // the letters for after a high end, as the font's folder says them (B99)
+  const ext = { ...(isObj(info[HIGH_KEY]) ? { [HIGH_KEY]: info[HIGH_KEY] } : {}), ...(Object.keys(other).length ? { "org.inkstitch": other } : {}) };
   const g = f.guides;
   const doc = {
     version: NSD_VERSION,
@@ -146,7 +147,7 @@ export async function fontFile(f: FontProject, id: string, rev: number, steps: R
       ...(kerning.length ? { kerning } : {}),
       glyphs,
       ...(rtl.length ? { reverseGlyphs: rtl.map((ch) => reverseOf(f, ch)) } : {}),
-      ...(Object.keys(other).length ? { ext: { "org.inkstitch": other } } : {}),
+      ...(Object.keys(ext).length ? { ext } : {}),
     },
     nova: { schemaVersion: NOVA_SCHEMA, app: { ...APP }, ...(licence ? { ext: { [LICENSE_KEY]: licence } } : {}) },
   };
@@ -193,16 +194,22 @@ export function isFontFile({ name, bytes }: { name: string; bytes: Uint8Array })
 
 const num = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const point = (v: unknown): v is Vec2 => Array.isArray(v) && v.length === 2 && v.every(num);
-const TYPES = ["satin", "fill", "running"];
+/** What a file does not say of a stitch, as the standard says it (schema/core.schema.json): not the values new shapes start
+ *  with, which are others and follow the design's fabric (B98). The fields the letters' code reads; the engine knows the rest. */
+export const FILE_STITCH = {
+  running: { length: 2.5, tolerance: 0.2, repeats: 1, beanRepeats: 0 },
+  satin: { method: "satin", width: 3, swapRails: false, reverse: false, spacing: 0.4, pullComp: 0, pullCompPct: 0, maxStitchLength: 0, shortStitchInset: 0.15, centerWalk: true, contourUnderlay: false, contourInset: 0.4, zigzagUnderlay: false, zigzagUnderlaySpacing: 3, zigzagUnderlayInset: 0.6, underlayAuto: false, underlayStitchLength: 2.5 },
+  fill: { method: "tatami", angle: 0, center: [0.5, 0.5], rowSpacing: 0.25, endRowSpacing: 0, maxStitchLength: 3, staggers: 4, pullComp: 0, underlay: true, underlayAngle: 90, underlaySpacing: 0.75, underlayInset: 0.3, underlayStitchLength: 3, underlayAuto: false, travelLength: 2.5 },
+} as const;
 
 /** An object as the program needs it, what is missing at its default; null: it is not one. */
 function objectOf(v: unknown): DesignObject | null {
   if (!isObj(v) || !text(v.id) || !isObj(v.stitch) || !Array.isArray(v.paths) || !v.paths.length) return null;
   const type = String(v.stitch.type);
-  if (!TYPES.includes(type)) return null;
+  if (!Object.hasOwn(FILE_STITCH, type)) return null;
   const right = v.paths.every((p) => isObj(p) && Array.isArray(p.nodes) && p.nodes.every((n) => isObj(n) && point(n.p) && (n.i === undefined || point(n.i)) && (n.o === undefined || point(n.o))));
   if (!right || (v.start !== undefined && !point(v.start)) || (v.end !== undefined && !point(v.end))) return null;
-  return { name: "", visible: true, locked: false, trimAfter: false, stopAfter: false, ...v, stitch: { ...defaultStitch(type as "satin"), ...v.stitch } } as unknown as DesignObject;
+  return { name: "", visible: true, locked: false, trimAfter: false, stopAfter: false, ...v, stitch: { ...structuredClone(FILE_STITCH[type as keyof typeof FILE_STITCH]), ...v.stitch } } as unknown as DesignObject;
 }
 
 /** The file's font, checked: every letter with its objects. Throws a FontFileError. */
@@ -348,6 +355,8 @@ export function letteringFont({ font }: FontFile, key: string): EmbroideryFont {
     sortable: false,
     // the letters say their own order
     autoSatin: false,
+    ...(font.link === "trim" || font.link === "jump" || font.link === "join" ? { link: font.link } : {}),
+    high: highLetters(isObj(font.ext) ? font.ext[HIGH_KEY] : undefined),
     namesOf: (v) => names.get(listOf(v))!,
     glyph: (name, variant) => {
       const v = listOf(variant);
