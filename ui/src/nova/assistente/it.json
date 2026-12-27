@@ -229,5 +229,8 @@
   "p.tool.optimize_left.worse": "Il disegno è rimasto com'è: l'ottimizzato avrebbe peggiorato qualche voce (salti, rasafili o filo in vista).",
   "p.tool.optimize_left.red": "Il disegno è rimasto com'è: l'ottimizzato aveva un problema grave.",
   "p.tool.optimize_undo": "Un passo di Annulla.",
-  "p.refuse.ask_user": "Se il valore viene dall'utente, non correggerlo da solo: chiedigli quale vuole."
+  "p.refuse.ask_user": "Se il valore viene dall'utente, non correggerlo da solo: chiedigli quale vuole.",
+  "p.export.stops_as_colours.one": "{n} fermata salvata come cambio colore",
+  "p.export.stops_as_colours.other": "{n} fermate salvate come cambio colore",
+  "p.export.stops_as_colours.detail": "Il formato non ha le fermate: la macchina si ferma al cambio colore. I due colori sembrano uguali ma non sono identici, così la macchina non li unisce."
 }

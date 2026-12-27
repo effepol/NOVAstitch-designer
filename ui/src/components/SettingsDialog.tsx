@@ -203,7 +203,7 @@ function CanvasPrefs() {
 
 function ExportPrefs() {
   const [fmt, setFmt] = useStored("filum.format", "pes");
-  const [pes, setPes] = useStored("filum.pesVersion", "1");
+  const [pes, setPes] = useStored("filum.pesVersion", "6"); // NOVAstitch P10
   const [mid, setMid] = useStored("filum.machine", "doc");
   const [frame, setFrame] = useStored("filum.frame", "");
   const machine = machineById(mid);

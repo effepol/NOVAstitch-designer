@@ -3249,11 +3249,22 @@ kbd {
   max-height: 56px;
   object-fit: contain;
 }
+/* NOVAstitch (module q, rev 2632): a font's picture, sewn */
+.font-preview .nova-font-picture {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
 [data-theme="dark"] .font-preview canvas {
   filter: invert(1) hue-rotate(180deg);
 }
 [data-theme="dark"] .font-preview img {
   filter: invert(0.9);
+}
+[data-theme="dark"] .nova-font-picture img {
+  filter: none;
 }
 .props .font-btn {
   max-width: 100%;

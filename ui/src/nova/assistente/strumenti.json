@@ -603,7 +603,7 @@
       "name": "set_order",
       "title": "Ordine di cucitura",
       "where": "program",
-      "description": "Move objects in the sewing order (the order of objects in read_design, first sewn first). The objects ids, kept in their order, go so that the first lands at place (1 = sewn first; past the end: refused with the last place). One Undo step; already in place: no step, changed false. Answers the whole order. On an optimized design («Ottimizza disegno») a move that touches its pieces is refused (optimized): tell the user that changing the order needs De-optimize, and run it (optimize_order, unoptimize) only if the user says so.",
+      "description": "Move objects in the sewing order (the order of objects in read_design, first sewn first). The objects ids, kept in their order, go so that the first lands at place (1 = sewn first; past the end: refused with the last place). One Undo step; already in place: no step, changed false. Answers the whole order. On an optimised design (Optimise design) a move that touches its pieces is refused (optimized): tell the user that changing the order needs De-optimise, and run it (optimize_order, unoptimize) only if the user says so.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -832,7 +832,7 @@
             },
             "minItems": 0,
             "maxItems": 150,
-            "description": "Direction lines, each [[x1, y1], [x2, y2]] in mm, inside the column it sets the angle of. Each one wholly inside one piece (rule of the Signor Poletti): one that goes out of its piece is refused, with its number; ask the user to correct it."
+            "description": "Direction lines, each [[x1, y1], [x2, y2]] in mm, inside the column it sets the angle of. Each one wholly inside one piece: one that goes out of its piece is refused, with its number; ask the user to correct it."
           },
           "start": {
             "type": "array",

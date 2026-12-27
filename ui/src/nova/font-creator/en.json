@@ -336,5 +336,8 @@
   "k.other.newName": "Name of the copy",
   "k.other.copy": "Copy and open",
   "k.other.copied": "Font copied into FONT/{name} and opened. The original folder did not change.",
-  "k.crea.cutAlready": "the cut offered from {from} to {to} is already in the specifications and is not enough: a different cut is needed, chosen by hand"
+  "k.crea.cutAlready": "the cut offered from {from} to {to} is already in the specifications and is not enough: a different cut is needed, chosen by hand",
+  "k.window.mine": "Mine ({n})",
+  "k.window.included": "Included",
+  "k.window.all": "All"
 }

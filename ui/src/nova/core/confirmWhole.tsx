@@ -21,6 +21,8 @@ export type WholeAnswer = "confirmed" | "cancelled" | "expired";
 export interface WholeOptions {
   /** «De-optimise» only: the design was changed after it was optimised (those changes are lost). */
   editedSince?: boolean;
+  /** NOVAstitch (module r, rev 2787): «Optimise» only: a line to read before going on, under the time. */
+  note?: string;
   /** Where the action comes from; the menu when left out. */
   from?: WholeFrom;
 }
@@ -38,13 +40,14 @@ export const setConfirmWholeOpener = (fn: ConfirmWholeOpener | null): void => {
 };
 
 /** The texts of the window: keys under core.confirm.* */
-export function wholeTexts(action: WholeAction, opts: WholeOptions = {}): { title: string; band: string; text: string; time?: string; ask: string; go: string; cancel: string; safe: boolean } {
+export function wholeTexts(action: WholeAction, opts: WholeOptions = {}): { title: string; band: string; text: string; time?: string; note?: string; ask: string; go: string; cancel: string; safe: boolean } {
   const lost = action === "deoptimize" && !!opts.editedSince;
   return {
     title: t(`core.confirm.${action}.title`),
     band: t(lost ? "core.confirm.band_lost" : "core.confirm.band"),
     text: t(lost ? "core.confirm.deoptimize.text_lost" : `core.confirm.${action}.text`),
     time: action === "optimize" ? t("core.confirm.optimize.time") : undefined,
+    note: action === "optimize" ? opts.note : undefined,
     ask: t("core.confirm.ask"),
     go: t(`core.confirm.${action}.go`),
     cancel: t("core.confirm.cancel"),
@@ -84,6 +87,7 @@ export function ConfirmWholeWindow({ action, opts = {}, onAnswer }: { action: Wh
         </div>
         <p style={{ margin: 0, lineHeight: 1.45 }}>{w.text}</p>
         {w.time && <p style={{ margin: "8px 0 0", lineHeight: 1.45 }}>{w.time}</p>}
+        {w.note && <p data-nova-confirm="note" style={{ margin: "8px 0 0", lineHeight: 1.45, fontWeight: 600 }}>{w.note}</p>}
         <p style={{ margin: "8px 0 0", lineHeight: 1.45 }}>{w.ask}</p>
       </div>
     </Dialog>
