@@ -19,7 +19,7 @@ import { SplitIcon } from "./icons";
 import { editLines, SplitPanel } from "./SplitPanel";
 import { followHandEdits, newFirstUnderlay, refreshAutoEnds, remadeOldGroups, splitGroupOf } from "./group";
 import { separateParts } from "./parts";
-import { brotherWatch } from "./fratelloWatch";
+import { brotherWatch, optimizerCommits } from "./fratelloWatch";
 import { justMadeGroup, setSplitTransport, workerTransport } from "./splitRun";
 import type { StitchDocument } from "../../types";
 import "./texts";
@@ -57,6 +57,8 @@ export function installSatinTools(): () => void {
       id: "m.refreshAutoEnds",
       module: "m",
       pass: (change) => {
+        // «Ottimizza disegno», «De-ottimizza»: the design judged (or the one before) is kept as it is, groups too (0, 27/12)
+        if (optimizerCommits()) return change.after;
         // a group changed by hand unlinks, moved as a whole it follows (04/12); then the program's starts and ends
         const hand = followHandEdits(change);
         if (hand.unlinked) queueMicrotask(() => useStore.getState().toast(t("m.split.unlinked")));

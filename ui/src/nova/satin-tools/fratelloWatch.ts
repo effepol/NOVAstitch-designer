@@ -16,6 +16,9 @@ import { runningCommand } from "../core/running";
 /** The optimizer's commands on the whole design: they write the groups' records anew after judging the design. */
 const OPTIMIZER = new Set(["r.optimize.design", "r.deoptimize.design"]);
 
+/** Whether the change being committed is one of these two commands' own: already judged, nothing is made again on it. */
+export const optimizerCommits = (): boolean => OPTIMIZER.has(runningCommand()?.id ?? "");
+
 /** The brother on a group alone: the group with its route, or null (today's stays). */
 export type BrotherRunner = (doc: StitchDocument, group: string) => Promise<StitchDocument | null>;
 
@@ -63,7 +66,7 @@ export function brotherWatch(run: BrotherRunner = workerRunner(), settled?: (p: 
     // only a change that is an undo step of its own (a command): not an undo, not a design opened
     if (s.past[s.past.length - 1] !== prev.doc) return;
     // «Ottimizza disegno», «De-ottimizza»: the optimizer's own change, already judged (0's report, 26/12)
-    if (OPTIMIZER.has(runningCommand()?.id ?? "")) return;
+    if (optimizerCommits()) return;
     const base = prev.doc, groups = remade(prev.doc, s.doc);
     if (!groups.length) return;
     // a design opened passes here too and then empties the undo list (loadDoc): only a step still there counts
