@@ -24,7 +24,7 @@ import { piecesOf } from "./hand";
 import { placed, runJoin, type JoinAsk, type JoinRunner, type JoinShape, type Place } from "./joinRun";
 import { tableOf, type FontJoins } from "./joins";
 import { recipesOf } from "./letters";
-import { betterWords, measure, perfect, type Planner } from "./measured";
+import { betterWords, measure, tooFar, perfect, type Planner } from "./measured";
 import { hiddenWay } from "./recipes";
 import type { RouteStep } from "./types";
 
@@ -33,7 +33,7 @@ const COLUMNS = 12;
 /** A word longer than this is sewn as its font says: a sheet with every letter of a font. */
 const LONG = 40;
 /** How many times a word is tried again without the letters that spoil it. */
-const ROUNDS = 3;
+const ROUNDS = 4;
 
 /** A letter's shape, and a name for it that is the same wherever the letter comes back. */
 interface Known {
@@ -63,11 +63,17 @@ function shapeOf(glyph: EmbroideryGlyph): Known {
 }
 
 /** The letter without its one dot or accent, with its own routes: a word may begin or end in the sign (rev 2800). */
-function bodyOf(pieces: DesignObject[], columns: DivideColumn[], joins: FontJoins): JoinShape["body"] {
+export function bodyOf(pieces: DesignObject[], columns: DivideColumn[], joins: FontJoins): JoinShape["body"] {
   const part = groupParts(pieces);
   const of = columns.map((c) => part.get(c.id));
   if (new Set(of).size !== 2) return undefined;
-  for (const [i, sign] of columns.entries()) {
+  // the smaller one is the sign: the accent alone may have its routes too, as a letter of the font
+  const wide = ({ left, right }: DivideColumn) => {
+    const [x, y] = [0, 1].map((k) => [...left, ...right].map((p) => p[k]));
+    return Math.hypot(Math.max(...x) - Math.min(...x), Math.max(...y) - Math.min(...y));
+  };
+  for (const sign of [...columns].sort((a, b) => wide(a) - wide(b))) {
+    const i = columns.indexOf(sign);
     if (of.filter((n) => n === of[i]).length > 1) continue;
     const rest = columns.filter((c) => c !== sign);
     const table = tableOf(joins, rest);
@@ -280,12 +286,17 @@ export async function joinedPass(spec: TextSpec, laid: DesignObject[], objs: Des
     if (mine.some((i) => row[i].divide) && perfect(await measure(doc, mine.map((i) => now[i]), plan))) for (const i of mine) row[i].divide = false;
   }
   if (!row.some((l) => l.divide)) return objs;
-  const asked: Asked = { spec, letters, now, places, nova, ctx, objs, shapes };
+  const asked: Asked = { spec, letters, now, places, nova, ctx, objs, shapes, later: new Set(), apart: new Set() };
   // a word left as it was for one of its letters: that letter as the font sews it, and the others meet all the same
   for (let again = 0; ; again++) {
-    const { objs: done, keep } = await joinedWords(asked, row, doc, plan, run);
+    const { objs: done, keep, over, far } = await joinedWords(asked, row, doc, plan, run);
     if (!keep.size || again === ROUNDS) return done;
-    for (const i of keep) row[i].divide = false;
+    for (const i of keep) {
+      // sewn another way first, when there is one
+      if (over.has(i) && !asked.later.has(i)) asked.later.add(i);
+      else if (far.has(i) && !asked.apart.has(i)) asked.apart.add(i);
+      else row[i].divide = false;
+    }
   }
 }
 
@@ -299,12 +310,16 @@ interface Asked {
   ctx: TextPassContext;
   objs: DesignObject[];
   shapes: ReadonlyMap<string, JoinShape>;
+  /** The letters whose cut columns have the row more on the piece sewn after (columns.ts, laterCovers). */
+  later: Set<number>;
+  /** The letters whose dot or accent has a trim before it, however near it is planned. */
+  apart: Set<number>;
 }
 
-/** The words that meet better. `keep`: the letters for which a word was left as it was: a part without stitches, or thread over
- *  the sewing longer than allowed. */
-async function joinedWords({ spec, letters, now, places, nova, ctx, objs, shapes }: Asked, row: JoinAsk[], doc: StitchDocument, plan: Planner, run: JoinRunner): Promise<{ objs: DesignObject[]; keep: Set<number> }> {
-  const same = { objs, keep: new Set<number>() };
+/** The words that meet better. `keep`: the letters for which a word was left as it was: a part without stitches, thread over
+ *  the sewing longer than allowed (`over`), or a passage longer than the machine sews through (`far`). */
+async function joinedWords({ spec, letters, now, places, nova, ctx, objs, shapes, later, apart }: Asked, row: JoinAsk[], doc: StitchDocument, plan: Planner, run: JoinRunner): Promise<{ objs: DesignObject[]; keep: Set<number>; over: Set<number>; far: Set<number> }> {
+  const same = { objs, keep: new Set<number>(), over: new Set<number>(), far: new Set<number>() };
   if (!row.some((l) => l.divide)) return same;
   const { sewThrough } = machineOf(doc);
   const { order, routes } = await run(row, shapes, sewThrough - SPARE);
@@ -314,9 +329,9 @@ async function joinedWords({ spec, letters, now, places, nova, ctx, objs, shapes
   const met = sideToSide(sewing(routes), asks, shapes);
   const found = mine.map((l, i) => {
     const route = met.routes[i];
-    const steps = route && stepsOfRoute(route, shapeOf(places.get(l.letter)!.glyph).pieces);
+    const steps = route && stepsOfRoute(route, shapeOf(places.get(l.letter)!.glyph).pieces, later.has(order[i]));
     const [a, b, c, d] = asks[i].place;
-    return steps ? withDots(route, steps, Math.sqrt(Math.abs(a * d - b * c)), sewThrough) : null;
+    return steps ? withDots(route, steps, Math.sqrt(Math.abs(a * d - b * c)), apart.has(order[i]) ? 0 : sewThrough) : null;
   });
   if (!found.some(Boolean)) return same;
   const clean = mine.map((l): PlacedLetter => {
@@ -341,14 +356,16 @@ async function joinedWords({ spec, letters, now, places, nova, ctx, objs, shapes
     other[i] = sewn[k].objs;
     dots[i] = found[k]!.dots;
   });
-  const better = await betterWords(doc, now, other, row.map((l) => l.word), plan, order, dots);
+  const better = await betterWords(doc, now, other, row.map((l) => l.word), plan, order, dots, sewThrough);
   const taken = new Set(better);
+  const { over, far } = same;
   await Promise.all(
     other.map(async (o, i) => {
       if (o === now[i] || taken.has(o)) return;
       const [was, is] = await Promise.all([measure(doc, [now[i]], plan), measure(doc, [o], plan)]);
-      if (is.pieces > was.pieces) keep.add(i);
+      if (is.pieces > was.pieces) over.add(i);
+      if (tooFar(is, was, sewThrough)) far.add(i);
     }),
   );
-  return { objs: better.flat(), keep };
+  return { objs: better.flat(), keep: new Set([...keep, ...over, ...far]), over, far };
 }

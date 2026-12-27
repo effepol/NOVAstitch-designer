@@ -113,6 +113,9 @@ export async function measure(doc: StitchDocument, letters: DesignObject[][], pl
   return answer;
 }
 
+/** A passage in sight longer than the machine sews through, and than any there was: never (board B135). */
+export const tooFar = (now: Pick<Measure, "longest">, was: Pick<Measure, "longest">, sewThrough: number): boolean => now.longest > Math.max(sewThrough, was.longest) + SAME;
+
 /** The rules (B64, B67): `now` with recipes, `was` without. `dots`: the thread to the dots and the accents and back, that does
  *  not count against a trim saved (rev 2798). */
 export const allowed = (now: Omit<Measure, "joints" | "longest" | "over">, was: Omit<Measure, "joints" | "longest" | "over">, dots = 0): boolean =>
@@ -198,13 +201,13 @@ async function betterToday(doc: StitchDocument, now: DesignObject[][], today: De
 /** `now`, with the words the engine finds better in `other`: never a trim, a jump or a thread more, as for the recipes
  *  (allowed); and never at the cost of the way from one word to the next. `order`: the letters of `other` as they are sewn;
  *  `dots`: for each, the thread to its dot and back. The answer is in sewing order. */
-export async function betterWords(doc: StitchDocument, now: DesignObject[][], other: DesignObject[][], word: number[], plan: Planner, order: number[] = word.map((_, i) => i), dots: number[] = []): Promise<DesignObject[][]> {
+export async function betterWords(doc: StitchDocument, now: DesignObject[][], other: DesignObject[][], word: number[], plan: Planner, order: number[] = word.map((_, i) => i), dots: number[] = [], sewThrough = Infinity): Promise<DesignObject[][]> {
   const words = [...new Set(word)].map((w) => word.flatMap((x, i) => (x === w ? [i] : [])));
   const sewn = [...new Set(word)].map((w) => order.filter((i) => word[i] === w));
   const take = await Promise.all(
     words.map(async (letters, k) => {
       const [was, is] = await Promise.all([measure(doc, letters.map((i) => now[i]), plan), measure(doc, sewn[k].map((i) => other[i]), plan)]);
-      return allowed(is, was, letters.reduce((mm, i) => mm + (dots[i] ?? 0), 0)) && better(is, was);
+      return !tooFar(is, was, sewThrough) && allowed(is, was, letters.reduce((mm, i) => mm + (dots[i] ?? 0), 0)) && better(is, was);
     }),
   );
   // a word is only ever given back, so it ends

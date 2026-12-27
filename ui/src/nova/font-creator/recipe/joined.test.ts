@@ -6,6 +6,8 @@
 //   q.237 the engine has the last word: never at the cost of the way to the next word
 //   q.236 the dot is sewn from its body and back; too far, a trim before and after
 //   q.238 a part of a column never sewn is seen, on the engine's plan
+//   q.250 of a letter in two parts the smaller is the sign · q.251 the row more of a cut, on the piece sewn after
+//   q.252 no passage in sight longer than the machine sews through
 
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -28,10 +30,11 @@ import { applyRecipe } from "./apply";
 import { fontRecipes } from "./fontRecipes";
 import { recipeInput } from "./input";
 import { joiner, joinRunner, type JoinAnswer, type JoinAsk, type JoinRequest } from "./joinRun";
-import { joinsKey, packJoins } from "./joins";
+import { joinsKey, packJoins, readJoins } from "./joins";
 import { shapeOf } from "./joinsKit";
-import { betterWords, measure, type Planner } from "./measured";
-import { lettersBare } from "./joined";
+import { stepsOfRoute } from "./columns";
+import { betterWords, measure, tooFar, type Planner } from "./measured";
+import { bodyOf, lettersBare } from "./joined";
 import type { RouteStep } from "./types";
 
 const same = (what: string, got: unknown, want: unknown) => {
@@ -99,6 +102,28 @@ const L = () => [satin("stem", 1, -15, 1, 0, 2), satin("foot", 1, -1, 7, -1, 2)]
     return port;
   }, 50, 1);
   same("q.233 the letters kept are let go in the worker and out of it together", [await few(row, shapes, 3), await few(row, shapes, 3), asked], [want, want, [[2, false], [2, true]]]);
+
+  // --- q.250: of a letter in two parts, one column each, the smaller is the sign, whichever is drawn first and even if it has
+  // routes of its own (an accent that is also a letter of the font)
+  for (const objects of [I(-9.5), I(-9.5).reverse()]) {
+    const columns = objects.map((o) => shapeOf([o]));
+    const joins = Object.fromEntries(columns.map((x) => [joinsKey(x.columns), x.table]));
+    same("q.250 the body is the stem, not the dot", bodyOf(objects, columns.flatMap((x) => x.columns), joins)?.ids, ["stem"]);
+  }
+  // --- q.251: where a column is cut in two, the row more can go to the piece sewn after, that covers the thread coming in
+  {
+    const { columns, table } = shapeOf(H());
+    const cut = [...readJoins(columns, table)!.values()].flatMap((r) => (r && r.joints.some((j) => j.pairs === 1) ? [r] : []));
+    const more = (r: (typeof cut)[number], later: boolean) => stepsOfRoute(r, H(), later)!.flatMap((x, i) => (["from", "to"] as const).flatMap((e) => (x.span?.[`${e}Pairs`] === 1 ? [{ i, at: x.span[e] }] : [])));
+    check(cut.length > 0, `q.251 routes with a column cut in two (${cut.length})`);
+    const all = cut.every((r) => {
+      const [first, after] = [more(r, false), more(r, true)];
+      return first.length === after.length && first.every(({ i, at }) => after.some((x) => x.i > i && Math.hypot(x.at[0] - at[0], x.at[1] - at[1]) < 0.05));
+    });
+    check(all, "q.251 as many rows more, at the same cuts, on the pieces sewn after");
+  }
+  // --- q.252: no passage in sight longer than the machine sews through, unless there was one
+  same("q.252 too far", [tooFar({ longest: 3.8 }, { longest: 0.7 }, 3), tooFar({ longest: 2.9 }, { longest: 0.7 }, 3), tooFar({ longest: 3.8 }, { longest: 3.8 }, 3)], [true, false, false]);
 
   // --- the font: H and L, that whole pieces sew from one end only
   const f = newFont();
