@@ -9,15 +9,16 @@ import type { TextPassContext } from "../../core/textPasses";
 import type { TextSpec } from "../../../lib/text";
 import type { LetterPlace } from "../../../lib/textLayout";
 import type { EmbroideryGlyph } from "../../../lib/fonts";
-import type { DesignObject, StitchDocument, Vec2 } from "../../../types";
+import { FLAG, type DesignObject, type StitchDocument, type Vec2 } from "../../../types";
 import { machineOf } from "../../optimizer/doc";
+import { gapOf, sidesOf, type Sides } from "../../optimizer/giunte";
 import { unsewn } from "../../optimizer/planMeasure";
 import { letteringPass, lettersOf, ownedElsewhere, pointOf, type LetteringNova, type PlacedLetter } from "../lettering";
 import { endsOf } from "../rtl";
 import { columnsOf, stepsOfRoute } from "./divideRecipe";
-import type { DivideColumn } from "./divide";
+import type { DivideColumn, DividedRoute } from "./divide";
 import { piecesOf } from "./hand";
-import { runJoin, type JoinAsk, type JoinRunner, type Place } from "./joinRun";
+import { placed, runJoin, type JoinAsk, type JoinRunner, type Place } from "./joinRun";
 import { recipesOf } from "./letters";
 import { betterWords, measure, perfect, type Planner } from "./measured";
 import { hiddenWay } from "./recipes";
@@ -65,6 +66,62 @@ export async function wordsBare(doc: StitchDocument, whole: PlacedLetter[], sewn
   const [a, b] = await Promise.all([was, now].map((objects) => plan({ ...doc, objects })));
   const missing = new Set(unsewn({ objects: was, plan: a }, { objects: now, plan: b }).filter((o) => o.missing).map((o) => o.id));
   return new Set(whole.flatMap((l, i) => (divided[i] && l.objs.some((o) => missing.has(o.id)) ? [word[i]] : [])));
+}
+
+/** Where a letter is left for the next one, in the design: the side of the column, and the one across it. */
+interface Gate {
+  out: Vec2;
+  across: Vec2;
+}
+
+/** The routes with the letters meeting side to side (module r, B188): each comes in at the side that faces the letter before,
+ *  under its first column, and leaves its last one at the side that faces the next. `gates`: where each is left. */
+function sideToSide(found: (DividedRoute | null)[], row: JoinAsk[], columns: ReadonlyMap<string, DivideColumn[]>): { routes: (DividedRoute | null)[]; gates: (Gate | null)[] } {
+  const routes = found.map((r) => r && { ...r, steps: [...r.steps] });
+  const gates: (Gate | null)[] = row.map(() => null);
+  const besides = (i: number, p: Vec2): Sides => sidesOf(columns.get(row[i].key)!, [p])[0];
+  for (let i = 1; i < row.length; i++) {
+    const [a, b] = [found[i - 1], found[i]];
+    if (row[i - 1].word !== row[i].word || (!a && !b)) continue;
+    const [pa, pb] = [placed(row[i - 1].place), placed(row[i].place)];
+    const [end, first] = [a?.steps[a.steps.length - 1].end, b?.steps[0]];
+    const outs = end && !row[i - 1].hand?.end ? besides(i - 1, end).outs.map(pa) : [pa(end ?? row[i - 1].now.end)];
+    const start = first && (first.via?.[0] ?? first.start);
+    const ins = start && !row[i].hand?.start ? besides(i, start).ins.map(({ p, side }) => ({ p: pb(p), side: pb(side) })) : [pb(start ?? row[i].now.start)].map((p) => ({ p, side: p }));
+    const { out, in: into } = gapOf(outs, ins);
+    if (into !== ins[0].p) routes[i]!.steps[0] = { ...first!, via: [back(row[i].place, into), ...(first!.via ?? [first!.start])] };
+    if (out === outs[0]) continue;
+    const steps = routes[i - 1]!.steps;
+    const last = steps[steps.length - 1];
+    if (!last.span) steps[steps.length - 1] = { ...last, end: back(row[i - 1].place, out) };
+    gates[i - 1] = { out, across: outs[out === outs[1] ? 2 : 1] };
+  }
+  return { routes, gates };
+}
+
+/** The last needle of each letter, on the engine's plan. */
+async function lastNeedles(doc: StitchDocument, letters: DesignObject[][], plan: Planner): Promise<Vec2[]> {
+  const of = letters.flatMap((objs, i) => objs.map(() => i));
+  const p = await plan({ ...doc, objects: letters.flat() });
+  const out: Vec2[] = [];
+  for (let i = 0; i < p.flags.length; i++) if (!(p.flags[i] & (FLAG.COMMANDS | FLAG.TIE)) && of[p.objects[i]] !== undefined) out[of[p.objects[i]]] = [p.coords[2 * i], p.coords[2 * i + 1]];
+  return out;
+}
+
+/** A letter that ends with a stretch of a column: the engine has no end for it. Where it ends across from its gate the stretch
+ *  has its sides turned: the same rows, begun from the other side. Only where the plan then ends there. */
+async function turnedEnds(doc: StitchDocument, letters: DesignObject[][], gates: (Gate | null)[], plan: Planner): Promise<DesignObject[][]> {
+  const far = (p: Vec2 | undefined, g: Gate) => !!p && Math.hypot(p[0] - g.out[0], p[1] - g.out[1]) > Math.hypot(p[0] - g.across[0], p[1] - g.across[1]);
+  // a stretch alone could not tell which sides were the column's own (wholeColumn)
+  const may = letters.map((objs, i) => !!gates[i] && !!objs.at(-1)?.span && objs.filter((o) => o.visitOf === objs.at(-1)!.visitOf).length > 1);
+  if (!may.some(Boolean)) return letters;
+  const was = await lastNeedles(doc, letters, plan);
+  const turn = may.map((x, i) => x && far(was[i], gates[i]!));
+  if (!turn.some(Boolean)) return letters;
+  const flip = (o: DesignObject) => ({ ...o, stitch: { ...o.stitch, swapRails: !(o.stitch as { swapRails?: boolean }).swapRails } }) as DesignObject;
+  const turned = letters.map((objs, i) => (turn[i] ? [...objs.slice(0, -1), flip(objs[objs.length - 1])] : objs));
+  const now = await lastNeedles(doc, turned, plan);
+  return letters.map((objs, i) => (turn[i] && !far(now[i], gates[i]!) ? turned[i] : objs));
 }
 
 /** `objs` (the lettering as sewn so far) with the words that meet better; `laid`: as the layout gave them. */
@@ -117,7 +174,8 @@ export async function joinedPass(spec: TextSpec, laid: DesignObject[], objs: Des
   }
   if (!row.some((l) => l.divide)) return objs;
   const found = await run(row, columns, machineOf(doc).sewThrough);
-  const steps = found.map((r, i) => (r && stepsOfRoute(r, columnsIn(places.get(letters[i].letter)!.glyph).pieces)) ?? undefined);
+  const { routes, gates } = sideToSide(found, row, columns);
+  const steps = routes.map((r, i) => (r && stepsOfRoute(r, columnsIn(places.get(letters[i].letter)!.glyph).pieces)) ?? undefined);
   if (!steps.some(Boolean)) return objs;
   const clean = letters.map((l): PlacedLetter => {
     const at = places.get(l.letter)!;
@@ -126,7 +184,9 @@ export async function joinedPass(spec: TextSpec, laid: DesignObject[], objs: Des
   });
   const ways = recipesOf(clean, nova, places, steps)?.map((x, i) => (steps[i] ? x : null));
   if (!ways?.some(Boolean)) return objs;
-  const sewn = lettersOf(letteringPass(spec, laid, before, ctx.doc as StitchDocument | undefined, places, ways).objs)!;
+  const straight = lettersOf(letteringPass(spec, laid, before, ctx.doc as StitchDocument | undefined, places, ways).objs)!;
+  const ended = await turnedEnds(doc, straight.map((l) => l.objs), gates.map((g, i) => (ways[i] ? g : null)), plan);
+  const sewn = straight.map((l, i) => ({ ...l, objs: ended[i] }));
   const bare = await wordsBare(doc, clean, sewn, ways.map(Boolean), row.map((l) => l.word), plan);
   const other = now.map((objs, i) => (ways[i] && !bare.has(row[i].word) ? sewn[i].objs : objs));
   return (await betterWords(doc, now, other, row.map((l) => l.word), plan)).flat();
