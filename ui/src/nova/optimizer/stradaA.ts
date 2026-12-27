@@ -3513,7 +3513,7 @@ function designOnce(
   let steer = true;
   const docOf = () => {
     const list = parts.flatMap((q) => [...q.fixed, ...objectsOf(q, q.pick)]);
-    return { ...doc, objects: asSaved(jumpsIntoParts(withHidden(steer && steered ? steered(list, routed) : list)), (o) => o.locked || shut.has(o.id)) };
+    return { ...doc, objects: asSaved(jumpsIntoParts(withHidden(steer && steered ? steered(list, routed) : list)), (o) => heldByOptimize(o) || shut.has(o.id)) };
   };
   // the check on the real plan (after rev 1928, the go of Signor Poletti: «verificata sul piano vero»): each thread's
   // candidates planned by the engine and measured with b's metro, the rest of the design as chosen so far; the best by
