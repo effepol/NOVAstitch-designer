@@ -14,6 +14,7 @@ import { FLAG, type DesignObject, type StitchDocument, type Vec2 } from "../../.
 import { machineOf } from "../../optimizer/doc";
 import { groupParts } from "../../optimizer/gruppo";
 import { gapOf, sidesOf, type Sides } from "../../optimizer/giunte";
+import { tellUnread } from "../../optimizer/tableLog";
 import { MIN_MISSING, unsewn } from "../../optimizer/planMeasure";
 import { baseLetters, keepBase, letteringPass, lettersOf, ownedElsewhere, pointOf, type LetteringNova, type PlacedLetter } from "../lettering";
 import { endsOf } from "../rtl";
@@ -38,6 +39,8 @@ const ROUNDS = 3;
 interface Known {
   key: string;
   shape: JoinShape | null;
+  /** The font has routes, none for its columns as they are now. */
+  unread: boolean;
   /** Its pieces: without the font's runs under the columns, that a new route takes the place of. */
   pieces: DesignObject[];
 }
@@ -52,10 +55,9 @@ function shapeOf(glyph: EmbroideryGlyph): Known {
     const table = columns && tableOf(joins!, columns);
     const body = columns && bodyOf(pieces, columns, joins!);
     const shape = columns && (table || body) ? { columns, ...(table ? { table } : {}), ...(body ? { body } : {}) } : null;
-    if (columns && !shape) console.warn(`nova: the font has no routes for «${glyph.name}» as it is drawn now: it is sewn as the font has it`);
     const text = JSON.stringify(shape && [columns, !!table, body?.ids]);
     if (!names.has(text)) names.set(text, `c${names.size}`);
-    known.set(glyph, (k = { key: names.get(text)!, shape, pieces }));
+    known.set(glyph, (k = { key: names.get(text)!, shape, unread: !!columns && !shape, pieces }));
   }
   return k;
 }
@@ -264,6 +266,9 @@ export async function joinedPass(spec: TextSpec, laid: DesignObject[], objs: Des
       ...(start || end ? { hand: { ...(start ? { start } : {}), ...(end ? { end } : {}) } } : {}),
     });
   }
+  const glyphs = letters.map((l) => places.get(l.letter)!.glyph);
+  const unread = glyphs.filter((g) => shapeOf(g).unread);
+  if (unread.length) tellUnread(spec.font, Object.keys(unread[0].joins!).length, unread.map((g) => g.name));
   const long = new Map<number, number>();
   for (const { word } of row) long.set(word, (long.get(word) ?? 0) + 1);
   for (const l of row) if (long.get(l.word)! > LONG) l.divide = false;
