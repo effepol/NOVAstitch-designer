@@ -8,7 +8,19 @@ export interface FontPoint {
   t: number;
 }
 
-/** A piece of the letter sewn whole: where from, where to, and the running line that brings the needle there. */
+/** The stretch of a divided column a step sews (SPEC §16): from one point of its middle line to another. */
+export interface RouteSpan {
+  from: Vec2;
+  to: Vec2;
+  /** Pairs of stitches sewn beyond `from` and beyond `to`: whole numbers from 0. Absent: 0. */
+  fromPairs?: number;
+  toPairs?: number;
+  /** How far along the column the two points are, 0–1: only where one point is two places of it (an O, an 8). Both or none. */
+  fromAt?: number;
+  toAt?: number;
+}
+
+/** A piece of the letter: where from, where to, and the running line that brings the needle there. */
 export interface RouteStep {
   object: string;
   start: Vec2;
@@ -16,8 +28,8 @@ export interface RouteStep {
   via?: Vec2[];
   /** Before the piece, when it does not touch the one before (the dot of an i). This program writes none yet. */
   link?: "jump" | "trim";
-  /** Reserved by the standard: a recipe that has it is not applied. */
-  span?: unknown;
+  /** The stretch of the column this step sews, when others sew the rest (divided.ts). Absent: the piece whole. */
+  span?: RouteSpan;
 }
 
 export interface FontLetter {

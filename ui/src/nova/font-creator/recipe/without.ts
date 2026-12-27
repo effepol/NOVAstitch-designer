@@ -5,6 +5,7 @@
 // it from the recipe's.
 
 import type { DesignObject, LetterPiece, StitchDocument } from "../../../types";
+import { wholeColumn } from "./divided";
 import { isLetterLink, letterEnds, linked, pointOf, sewLetter, type LetteringNova, type PlacedLetter } from "../lettering";
 
 const pieceOf = (o: DesignObject): LetterPiece | undefined => o.nova?.letterPiece;
@@ -17,7 +18,15 @@ const isRun = (o: DesignObject): boolean =>
 function clean(objs: DesignObject[]): PlacedLetter | null {
   // something that is neither a piece nor a run was put there by the user: nothing may go
   if (objs.some((o) => !pieceOf(o) && !isRun(o))) return null;
-  const pieces = objs.filter(pieceOf).sort((a, b) => pieceOf(a)!.piece - pieceOf(b)!.piece);
+  // the stretches of a divided column are one piece (B112)
+  const by = new Map<number, DesignObject[]>();
+  for (const o of objs) if (pieceOf(o)) by.set(pieceOf(o)!.piece, [...(by.get(pieceOf(o)!.piece) ?? []), o]);
+  const pieces: DesignObject[] = [];
+  for (const [, own] of [...by].sort(([a], [b]) => a - b)) {
+    const o = own.length > 1 || own[0].span ? wholeColumn(own, pieceOf(own[0])!.stretches ?? 1) : own[0];
+    if (!o) return null;
+    pieces.push(o);
+  }
   if (!pieces.length || pieces.some((o, i) => pieceOf(o)!.piece !== i)) return null;
   const font: NonNullable<PlacedLetter["font"]> = {};
   const back = pieces.map((o) => {
@@ -54,7 +63,7 @@ export function withoutRecipe(doc: StitchDocument): StitchDocument {
     const e = letterEnds([l], 0, nova);
     const sewn = e ? sewLetter(l.objs, e.start, e.end) : l.objs;
     // sewn as if in sight, then hidden as it was; a new run is hidden when the whole letter is
-    const seen = new Map(objs.filter(pieceOf).map((o) => [o.id, o.visible]));
+    const seen = new Map(objs.filter(pieceOf).map((o) => [o.span && o.visitOf ? o.visitOf : o.id, o.visible]));
     const none = [...seen.values()].every((v) => v === false);
     return (lastOf.get(text.group) === i ? sewn : linked(sewn, nova.link)).map((o) => ({ ...o, text: o.text ?? text, visible: seen.has(o.id) ? seen.get(o.id)! : !none }));
   });
