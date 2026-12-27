@@ -2918,6 +2918,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         ...(e.whole ? { whole: e.whole } : {}),
         // rev 2219: whole pieces name their column (m reads the order by it)
         ...(p.whole && e.e.kind === "satin" ? { id: e.col } : {}),
+        ...(e.e.kind === "satin" ? { col: e.col } : {}),
       };
       })()];
     });
@@ -3210,9 +3211,13 @@ function designOnce(
     ? (id: string, from: Vec2, to: Vec2, way?: VisitWay): VisitStarts | null => {
         const o = doc.objects.find((x) => x.id === id), c = o && (centres ?? centre)(o);
         if (!o || !c) return null;
-        const at = (q: Vec2, toward?: Vec2) => (snap ? snap(id, q, d2(q, c[0]) < 1e-3 || d2(q, c[c.length - 1]) < 1e-3, toward) : q);
+        const at = (q: Vec2, toward?: Vec2) => {
+          const first = d2(q, c[0]) < 1e-3, last = d2(q, c[c.length - 1]) < 1e-3;
+          return snap ? snap.place(id, q, first || last, toward, false, first && last ? undefined : { u: first ? 0 : last ? 1 : undefined, start: c[0] }) : { p: q, k: null };
+        };
+        const a = at(from), b = at(to, way?.toward);
         // a column's first visit sews the column's underlay first («column», asStretches); the others none
-        const v = { ...o, span: { from: at(from), to: at(to, way?.toward), underlay: way?.first ? ("column" as const) : ("none" as const) }, visitOf: id };
+        const v = { ...o, span: { from: a.p, to: b.p, underlay: way?.first ? ("column" as const) : ("none" as const), ...snap?.written(id, c[0], a.k, b.k) }, visitOf: id };
         engineCalls++;
         return vsOf(JSON.stringify({ ...doc, objects: [v] }), id, way?.exit, way?.entry);
       }
