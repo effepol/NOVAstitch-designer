@@ -21,7 +21,7 @@ use std::process::Command;
 /// the presets (designer/salti-senza-preset, ae8c131): nsd.schema.json now has the licence and the presets of a file
 /// (SPEC §14–15, rev 2346–2349, PR #30) and the ruler guides nova.guides (SPEC §8, rev 2359, PR #31); core.schema.json
 /// is the same as before.
-pub const NSD_FORMAT_COMMIT: &str = "25a5e4534a3c8fef3833918315502353928f564e";
+pub const NSD_FORMAT_COMMIT: &str = "04ae464bb1f113f19e33a0b2c822da4fcfca6f59";
 const NSD_FORMAT_URL: &str = "https://github.com/effepol/nsd-format.git";
 
 fn root() -> PathBuf {
