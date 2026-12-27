@@ -1175,8 +1175,8 @@ function objectsOf<T extends DesignObject>(
       if (userCut(s)) (endsThread(), (cut = true), (userCutOpen = true));
     } else {
       // before any visit: the route's own first object (its thread; a passage of the document's first satin could be
-      // another colour's), a column if there is one
-      const first = t.steps.find((x): x is Visit => x.type === "visit") ?? t.steps.find((x): x is FillStep => x.type === "fill");
+      // another colour's), a column if there is one, else a fill, else a line (a design may have nothing but lines)
+      const first = t.steps.find((x) => x.type === "visit") ?? t.steps.find((x) => x.type === "fill") ?? t.steps.find((x) => x.type === "line");
       const like = lastText ?? (first ? doc.objects[first.k] : doc.objects.find((o) => o.stitch.type === "satin")!);
       const nodes = line(s);
       out.push({
