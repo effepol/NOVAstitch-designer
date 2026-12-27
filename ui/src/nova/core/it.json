@@ -210,6 +210,7 @@
   "core.work.refused": "La scritta che si sta modificando non è pronta: riprova fra poco.",
   "core.work.closeWriting": "La scritta che stai modificando non è pronta. Chiudere comunque? L'ultima modifica può andare persa.",
   "core.work.closeAnyway": "Chiudere comunque? Nel file resta quello che c'è adesso.",
+  "core.fontnote.file": "Font da ricamo: ogni lettera ha già i suoi punti.",
   "core.lettergap.title": "Distanza fra le lettere",
   "core.lettergap.title_tip": "Del font, o uguale fra tutte le lettere di una parola: il tratto più corto da filo a filo. Parte dalla media del font. La spaziatura delle lettere si somma. Spazi e segni restano come sono.",
   "core.lettergap.font": "Del font",
