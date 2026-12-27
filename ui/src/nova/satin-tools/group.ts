@@ -185,10 +185,22 @@ export function remadeOldGroups(before: StitchDocument, after: StitchDocument): 
  * again here takes the rails rule. Called inside module b's reorder and after
  * a change of the design (module 0), in the same undo step.
  */
+/** A group «Ottimizza disegno» (strada A, «r/A») has sewn: a live entry of it names one of its objects. */
+const optimizedGroup = (doc: StitchDocument, g: SplitGroup): boolean => {
+  const mine = groupIds(g);
+  // read here, not through optimizer/doc.ts (which imports this file): the standard's nova.optimizations[]
+  const entries = (doc.nova as { optimizations?: { algorithm: string; objectIds: string[] }[] } | undefined)?.optimizations ?? [];
+  return entries.some((x) => x.algorithm === "r/A" && mine.some((id) => x.objectIds.includes(id)));
+};
+
 export function refreshAutoEnds(doc: StitchDocument, leave?: string | null): StitchDocument {
   let out = doc;
   for (const g0 of groupsOf(doc)) {
     if (g0.start && g0.end) continue;
+    // a group «Ottimizza disegno» sewed (a live entry of strada A names one of its objects): its pieces are no longer
+    // in its plan's order, and making it again would leave the entry with no live object, the optimization lost
+    // without a word; left as it is (r's cause, b's bench, 27/12)
+    if (optimizedGroup(doc, g0)) continue;
     // B40: the group Enter just made, on the design as it was at Enter: its plan chose its start and end (the same
     // plan again gives the same sequence: checked on the bench's 18 groups, invio-libero.test il.8)
     if (g0.id === leave) continue;
