@@ -10,6 +10,7 @@ import { DEFAULT_FONT, fontLabel, loadFont } from "./fonts";
 import { uid } from "./geometry";
 import { flattenSubPath } from "./bezier";
 import { DEFAULT_TEXT, generateText, members, type TextSpec } from "./text";
+import { keepVariety } from "../nova/varieties/lettering"; // NOVAstitch
 import { batchFileName, fontSampleText } from "./letteringTools";
 import { carryOver, historyJump, apartFrom } from "./textSettle";
 import type { ZipEntry } from "./zip";
@@ -545,7 +546,8 @@ export async function batchLettering(
     const { index, text } = texts[i];
     progress?.(i, texts.length);
     try {
-      const objs = await generateText({ ...spec, content: text, role: undefined, colorIndex: undefined });
+      // NOVAstitch (module q, data, Architect, rev 2791): with the lettering's variety
+      const objs = keepVariety(members(doc.objects, group), await generateText({ ...spec, content: text, role: undefined, colorIndex: undefined }));
       if (!objs.length) throw new Error("no letters");
       const one = { ...doc, name: text.split("\n")[0], objects: [...rest.slice(0, at), ...objs, ...rest.slice(at)] };
       for (const fmt of formats) files.push({ name: batchFileName(index, text, fmt), bytes: await engine.export(one, fmt) });

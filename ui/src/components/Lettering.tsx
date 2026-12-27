@@ -31,6 +31,7 @@ import { onFontListChange } from "../nova/core/fontSources";
 // NOVAstitch: a module's section in the lettering's properties (nova/core/slots.ts)
 import { NovaSlot } from "../nova/core/Slot";
 import { LetterGapRow } from "../nova/core/LetterGapRow"; // NOVAstitch
+import { LetteringVariety } from "../nova/varieties/LetteringVariety"; // NOVAstitch
 import { TrimOverRow } from "../nova/core/TrimOverRow"; // NOVAstitch
 import { useStore } from "../store";
 import type { FillParams } from "../types";
@@ -473,6 +474,8 @@ export function TextProperties({ group }: { group: string }) {
           <Row label={spec.style === "fillBorder" && outline ? t("filum.pannelli.fill_colour") : t("filum.pannelli.colour")}>{threadPick("thread")}</Row>
         )}
         {spec.style === "fillBorder" && outline && <Row label={t("filum.pannelli.edge_colour")}>{threadPick("borderThread")}</Row>}
+        {/* NOVAstitch (module q, data, Architect, rev 2791) */}
+        <LetteringVariety objects={groupObjects} />
       </Section>
       {/* NOVAstitch: modules' sections (module k: the lettering «a rami»), each in a box marked data-nova */}
       <NovaSlot name="lettering" props={{ group, spec, objects: groupObjects, embroidery: !outline }} />
