@@ -11,6 +11,6 @@ registerFontSource({ id: "folder", module: "k", list: () => [], load: () => Prom
 for (const [lang, own] of [["it", "Font da ricamo: ogni lettera ha già i suoi punti."], ["en", "Embroidery font: every letter comes with its own stitches."]] as const) {
   setLanguage(lang);
   for (const key of ["0d0f7a52-6c1e-4b0e-9a53-3f1f5a0c7e11", "folder:mine"]) check(fontNote(key) === own, `${lang}: ${key}: «${fontNote(key)}»`);
-  for (const key of ["emb:amitaclo", "inkfont:mine"]) check(fontNote(key).includes("Ink/Stitch"), `${lang}: ${key}: an Ink/Stitch font`);
+  for (const key of ["emb:amitaclo", "inkfont:mine"]) check(fontNote(key) === null, `${lang}: ${key}: an Ink/Stitch font`);
 }
 done("fontNote");

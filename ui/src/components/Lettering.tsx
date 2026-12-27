@@ -435,7 +435,7 @@ export function TextProperties({ group }: { group: string }) {
             </div>
           </Row>
           <p className={`hint ${outOfRange ? "warn" : ""}`}>
-            {fontNote(spec.font)}
+            {fontNote(spec.font) ?? t("filum.pannelli.pre_digitized_ink_stitch_embroidery")}
             {range &&
               (range[1] > range[0]
                 ? t("filum.pannelli.designed_for_range", { from: range[0].toFixed(0), to: range[1].toFixed(0) }) + (outOfRange ? t("filum.pannelli.outside_this_range_stitches_get") : ".")
