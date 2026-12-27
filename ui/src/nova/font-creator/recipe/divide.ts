@@ -81,6 +81,7 @@ const ON_TOP = 2 * PAIR; // mm: how far an end left on top goes in
 const BARE = 30; // the cost of a bare mm, in mm run
 const ENTRY = 1.2; // mm: three pairs. An end that goes in this little does not count as lying on or under
 const SEEN = 0.15; // mm²: less than this turned over is not seen
+const NAKED = 0.5; // mm²: an end that is shortened may leave this much without cover, no more
 const ROW = 0.02; // mm: the lines the areas are summed on
 const EDGE = 0.2; // mm: two columns nearer than this touch «edge to edge»
 const DEEP = 0.2; // mm: how far, on average, an end may go into the other column and still be «edge to edge»
@@ -1304,7 +1305,13 @@ function solve(drawn: Column[], ask: Ask, lim: DivideLimits, kept: Prepared) {
         if (!inside(o, q[0], q[1]) || edgeDist(o, q, 1e-6) < 1e-6) break;
       }
       // an end that never comes out of the other column stays as it is
-      if (d < c.length && d - ON_TOP > 0.05) next[x.c][x.end] = Math.round((d - ON_TOP) * 100) / 100;
+      let off = d < c.length ? Math.round((d - ON_TOP) * 100) / 100 : 0;
+      // where the two run nearly side by side the centre line stays on the other one longer than the stitches do:
+      // next to nothing is taken off that no other column covers
+      const others = drawn.filter((q) => q !== c).map((q) => q.rows);
+      const bare = () => area(meet([rows(x.end ? c.strip(c.uAt(c.length - off), c.last) : c.strip(0, c.uAt(off)))], others));
+      while (off > 0.05 && bare() > NAKED) off = Math.round((off - 0.1) * 100) / 100;
+      if (off > 0.05) next[x.c][x.end] = off;
     }
     // the two ends would meet: nothing is left between them, so neither is shortened
     next.forEach((v, i) => {
