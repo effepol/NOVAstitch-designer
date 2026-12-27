@@ -8,6 +8,7 @@
 import { check, done } from "../core/testkit";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { emptyDoc } from "../../store";
+import { tidyStringify } from "../format/numbers";
 import { satin } from "../font-creator/fontkit";
 import { optimizerEngine } from "./optimizerEngine";
 import { translate } from "./postman";
@@ -77,6 +78,21 @@ for (const [name, over] of [["an.1 over its start by 0.7 mm", 0.7], ["an.2 over 
   const line: Vec2[] = [[2.74, -8.13], [2.74, -7.73]];
   const of = (col: string) => translate(doc, { S: line[0], E: line[1], route: [{ kind: "satin", line, col }] }).steps.map((x) => (x.type === "visit" ? x.id : x.type)).join(" ");
   check(of("U") === "U" && of("O") === "O", `an.4 a stretch where two columns lie: ${of("U")}, ${of("O")}`);
+}
+
+// - an.5 (rev 2782) a closed ring, saved and opened again: sewn as it was judged. Its seam is both its start and its end: a
+//   millionth of a mm off, and one half of the «O» was sewn twice and the other never
+{
+  // one rail a millionth off at the seam: the middle of the two, the seam, has one decimal more than the file keeps
+  const seen = [1e-6, -1e-6, 3e-6, -3e-6].map((off) => {
+    const doc = word(0), edge = (o: DesignObject) => ({ ...o, paths: o.paths.map((q, r) => (r ? q : { ...q, nodes: q.nodes.map((n, k) => (k % (q.nodes.length - 1) ? n : { ...n, p: [n.p[0], off] as Vec2 })) })) });
+    const moved = JSON.parse(tidyStringify({ ...doc, objects: doc.objects.map((o) => (o.id === "O" ? edge(o) : o)) })) as StitchDocument;
+    const authors = new Map([["g", new Map(moved.objects.map((o) => [o.text!.letter as number, [o]]))]]);
+    const out = stradaAAnswer(eng, { doc: moved, authors, params: { rounds: 60, tries: 60 } }).doc;
+    const again = JSON.parse(tidyStringify(out)) as StitchDocument;
+    return { halves: out.objects.filter((o) => o.visitOf === "O" && !o.span?.sparse).length, a: planWith(eng, out).flags.length, b: planWith(eng, again).flags.length, bare: bare(again).length };
+  });
+  check(seen.every((x) => x.halves > 1 && x.a === x.b && !x.bare), `an.5 saved and opened again: ${JSON.stringify(seen)}`);
 }
 
 done("r anelli");
