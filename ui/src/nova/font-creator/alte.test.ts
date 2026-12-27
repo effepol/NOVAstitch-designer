@@ -1,6 +1,7 @@
 // NOVAstitch (module q, data, Architect, B99, rev 2618): joined scripts.
 //   q.171 after a letter that ends high, the letter drawn for it («r.alto»); every other place as before
 //   q.172 a font that says nothing of it: the same letters as before, whatever its names
+//   q.242 the letter drawn to end a word: only where the line has no other word after it, its tail would run over it (rev 2635)
 //   q.173 font.link: inside a word, between letters; the letters as the font has them; the person's choices win
 //   q.174 the lettering of the whole program: no thread in sight, no trim inside the word
 //   q.180 «Ottimizza» has the letters of a joined font free too, not only with every piece's start and end as drawn
@@ -79,6 +80,14 @@ void (async () => {
   same("q.171 a letter shaped by its place stays so", namesIn(await lay(more, "on")), "o n.fina");
   same("q.171 a font in capitals: the letters as they are sewn", namesIn(await lay(fontOf(["O", "R", "R.alto"], { letterCase: "upper", ext: { [HIGH_KEY]: { highExit: ["O"], highSuffix: ".alto" } } }), "or")), "O R.alto");
   check(!(await fontSampleText(f, 12, 200)).includes("alto"), "q.171 the font's sample does not write the names");
+
+  // --- q.242
+  const ending = fontOf([...NAMES, ",", "a.fine", "o.fine", "a.alto.fine"], { ext: { [HIGH_KEY]: { ...ext, finalSuffix: ".fine" } } });
+  for (const [word, want] of [
+    ["na", "n a.fine"], ["na,", "n a.fine ,"], ["na1", "n a 1"], ["oa", "o a.alto.fine"], ["ln", "l n"], ["a", "a"], ["na na", "n a n a.fine"], ["na 1", "n a 1"], ["na -", "n a.fine -"], ["na-ra", "n a - r a.fine"], ["no\nna", "n o.fine n a.fine"],
+  ]) same(`q.242 «${word.replace("\n", "/")}»`, namesIn(await lay(ending, word)), want);
+  same("q.242 a font without high letters has them too", namesIn(await lay(fontOf([...NAMES, "a.fine"], { ext: { [HIGH_KEY]: { finalSuffix: ".fine" } } }), "ona")), "o n a.fine");
+  check(!(await fontSampleText(ending, 12, 200)).includes("fine"), "q.242 the font's sample does not write the names");
 
   // --- q.172
   const plain = fontOf(NAMES, {});

@@ -336,5 +336,8 @@
   "k.other.newName": "Nome della copia",
   "k.other.copy": "Copia e apri",
   "k.other.copied": "Font copiato in FONT/{name} e aperto. La cartella originale non è cambiata.",
-  "k.crea.cutAlready": "il taglio proposto da {from} a {to} è già nelle specifiche e non basta: serve un taglio diverso, da scegliere a mano"
+  "k.crea.cutAlready": "il taglio proposto da {from} a {to} è già nelle specifiche e non basta: serve un taglio diverso, da scegliere a mano",
+  "k.window.mine": "I miei ({n})",
+  "k.window.included": "Inclusi",
+  "k.window.all": "Tutti"
 }

@@ -3,6 +3,7 @@
 // editable (content, font, size, spacing, arc, style) after it is placed.
 // The layout itself (Ink/Stitch's rules) is in textLayout.ts.
 
+import { sameColours } from "../nova/font-creator/sameColours"; // NOVAstitch
 import { loadFont, type LoadedFont } from "./fonts";
 import { clampToFont, layoutText, type LetterPlace } from "./textLayout";
 // NOVAstitch: the modules' lettering passes (module k: the lettering «a rami»)
@@ -149,8 +150,11 @@ export async function generateText(spec: TextSpec, before?: readonly DesignObjec
 export async function layoutLettering(spec: TextSpec, font: LoadedFont, before?: readonly DesignObject[]): Promise<DesignObject[]> {
   const plain = layoutSpec(spec);
   if (lettersAsBefore.has(spec)) lettersAsBefore.add(plain);
-  // NOVAstitch (module m, B100): «Non ottimizzare» as the font says, or as the person chose
-  return letteringNoOptimize(withOwnTrim(await layoutLetters(plain, font, before), spec), font, before);
+  const letters = await layoutLetters(plain, font, before);
+  // NOVAstitch (module q, data, Architect, rev 2782, 2795)
+  const coloured = withOwnTrim(font.kind === "embroidery" && font.sameColours ? sameColours(letters) : letters, spec);
+  // NOVAstitch (module m, B100): «Non ottimizzare» as the font says, or as the person chose (last, after q's)
+  return letteringNoOptimize(coloured, font, before);
 }
 
 async function layoutLetters(spec: TextSpec, font: LoadedFont, before?: readonly DesignObject[]): Promise<DesignObject[]> {
