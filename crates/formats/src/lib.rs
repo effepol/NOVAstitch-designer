@@ -419,11 +419,15 @@ pub fn machine_colors(p: &Pattern, f: Format, opts: &WriteOptions) -> Vec<Machin
         }
         Format::Vp3 | Format::Xxx => {
             let settings = if f == Format::Vp3 { vp3::SETTINGS } else { xxx::SETTINGS };
-            let e = encoder::encode(p, settings, opts.long_stitch_as_jumps);
+            let mut e = encoder::encode(p, settings, opts.long_stitch_as_jumps);
+            if f == Format::Vp3 {
+                e.stops_as_near_colors();
+            }
             (0..e.threads.len()).map(|i| MachineColor { thread: e.thread(i), shown: Some(e.thread(i)), slot: None, exact: true }).collect()
         }
         Format::Sew => {
-            let e = encoder::encode(p, sew::SETTINGS, opts.long_stitch_as_jumps);
+            let mut e = encoder::encode(p, sew::SETTINGS, opts.long_stitch_as_jumps);
+            e.stops_as_near_colors();
             sew::color_indices(&e)
                 .into_iter()
                 .enumerate()

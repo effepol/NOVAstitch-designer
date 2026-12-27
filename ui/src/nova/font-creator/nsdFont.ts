@@ -5,7 +5,7 @@
 // sews it today: a word that the recipes would cut more often than today is sewn so (recipe/measured.ts). No outlines.
 
 import type { DesignObject, Thread, Vec2 } from "../../types";
-import { HIGH_KEY, highLetters, type EmbroideryFont, type EmbroideryGlyph } from "../../lib/fonts";
+import { finalLetters, HIGH_KEY, highLetters, type EmbroideryFont, type EmbroideryGlyph } from "../../lib/fonts";
 import { APP, NOVA_SCHEMA } from "../format/nova";
 import { tidyStringify } from "../format/numbers";
 import { isTakenKey } from "../core/fontSources";
@@ -363,10 +363,12 @@ export function letteringFont({ doc, font }: FontFile, key: string): EmbroideryF
     variants: [...lists.keys()],
     reversible: font.reversible !== false,
     sortable: false,
+    sameColours: true,
     // the letters say their own order
     autoSatin: false,
     ...(font.link === "trim" || font.link === "jump" || font.link === "join" ? { link: font.link } : {}),
     high: highLetters(isObj(font.ext) ? font.ext[HIGH_KEY] : undefined),
+    final: finalLetters(isObj(font.ext) ? font.ext[HIGH_KEY] : undefined),
     namesOf: (v) => names.get(listOf(v))!,
     glyph: (name, variant) => {
       const v = listOf(variant);

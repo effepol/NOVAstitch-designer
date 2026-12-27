@@ -225,7 +225,7 @@
   "core.trimover.title": "Trim over",
   "core.trimover.title_tip": "Within this lettering, a way over bare fabric longer than this is trimmed; up to this it is sewn. Covered ways are sewn anyway. “Optimise design” uses the design's rules, not this value.",
   "core.trimover.auto": "Automatic",
-  "core.trimover.auto_tip": "As the design: “Sew straight up to”, in the Machine settings.",
+  "core.trimover.auto_tip": "As the design: “Sew through up to”, in the Design tab, “Stitch-out” section.",
   "core.trimover.own": "Chosen",
   "core.trimover.rests": "Not in use now: Optimise used the design's rules. It holds again when you edit the lettering: then it is best to optimise again."
 }

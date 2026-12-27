@@ -511,12 +511,18 @@ export function sewLettering(letters: PlacedLetter[], nova: LetteringNova = {}, 
 /** The letters of a lettering's objects (embroidery fonts: text.letter), in order; null: none. */
 export function lettersOf(objs: DesignObject[]): PlacedLetter[] | null {
   const out: PlacedLetter[] = [];
+  // a letter is one also where its colours are sewn with those of the others (sameColours.ts, rev 2782)
+  const known = new Map<number, PlacedLetter>();
   for (const o of objs) {
     const n = o.text?.letter;
     if (n === undefined) return null;
-    const last = out[out.length - 1];
-    if (last && last.letter === n) last.objs.push(o);
-    else out.push({ letter: n, char: o.text?.glyph ?? "", objs: [o] });
+    const mine = known.get(n);
+    if (mine) mine.objs.push(o);
+    else {
+      const l: PlacedLetter = { letter: n, char: o.text?.glyph ?? "", objs: [o] };
+      known.set(n, l);
+      out.push(l);
+    }
   }
   return out.length ? out : null;
 }

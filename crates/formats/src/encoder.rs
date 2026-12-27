@@ -105,6 +105,36 @@ impl Encoded {
         }
     }
 
+    /// NOVAstitch (P7): for formats with no stop command (VP3, SEW) every STOP becomes
+    /// a colour change to a thread that looks the same but is not identical (blue one
+    /// step apart), so the machine stops there and does not merge the two blocks.
+    /// The open design is untouched; returns how many stops were turned.
+    pub fn stops_as_near_colors(&mut self) -> usize {
+        let mut thread_index = 0usize;
+        let mut turned = 0usize;
+        for i in 0..self.recs.len() {
+            match self.recs[i].cmd {
+                Cmd::ColorChange => thread_index += 1,
+                Cmd::Stop => {
+                    if thread_index >= self.threads.len() {
+                        break;
+                    }
+                    let mut t = self.threads[thread_index].clone();
+                    let b = t.rgb[2];
+                    t.rgb[2] = if b < 255 { b + 1 } else { b - 1 };
+                    // a code would name the old colour: the near copy is a colour of its own
+                    t.code.clear();
+                    self.threads.insert(thread_index + 1, t);
+                    self.recs[i].cmd = Cmd::ColorChange;
+                    thread_index += 1;
+                    turned += 1;
+                }
+                _ => {}
+            }
+        }
+        turned
+    }
+
     /// Records split into colour blocks; each block after the first starts with the
     /// `ColorChange` record that opened it (pystitch Vp3Writer `get_as_colorblocks`).
     pub fn colorblocks_starting_with_change(&self) -> Vec<&[Rec]> {
