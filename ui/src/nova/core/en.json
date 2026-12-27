@@ -217,6 +217,7 @@
   "core.work.refused": "The lettering being edited isn't ready: try again in a moment.",
   "core.work.closeWriting": "The lettering you are editing isn't ready. Close anyway? The last change may be lost.",
   "core.work.closeAnyway": "Close anyway? The file keeps what is there now.",
+  "core.fontnote.file": "Embroidery font: every letter comes with its own stitches.",
   "core.lettergap.title": "Distance between letters",
   "core.lettergap.title_tip": "By the font, or the same between every two letters of a word: the shortest way from thread to thread. It starts from the average of the font. The letter spacing is added to it. Spaces and signs stay as they are.",
   "core.lettergap.font": "By the font",
