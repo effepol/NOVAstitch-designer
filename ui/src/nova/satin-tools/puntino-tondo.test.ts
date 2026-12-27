@@ -45,7 +45,9 @@ function satins(paths: SubPath[], directions: Line[] = []) {
       const [a, b] = o.paths.slice(0, 2).map((p) => p.nodes.map((n) => n.p));
       // the stitches at a quarter, half and three quarters of each rail
       const angs = [0.25, 0.5, 0.75].map((f) => { const p = at(a, f), q = at(b, f); return ((Math.atan2(q[1] - p[1], q[0] - p[0]) * 180) / Math.PI + 360) % 180; });
-      const ang = angs.reduce((s, x) => s + x, 0) / angs.length;
+      // the mean of directions (0° and 179.9° are the same way): of the doubled angles
+      const r = angs.map((x) => (x * Math.PI) / 90);
+      const ang = ((((Math.atan2(r.reduce((s, x) => s + Math.sin(x), 0), r.reduce((s, x) => s + Math.cos(x), 0)) * 90) / Math.PI) % 180) + 180) % 180;
       const ys = [...a, ...b].map((q) => q[1]);
       return { a, b, la: L(a), lb: L(b), ang, top: Math.min(...ys) };
     });
