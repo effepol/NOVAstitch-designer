@@ -1725,6 +1725,10 @@ pub struct Span {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "schema", schemars(range(min = 0.0, max = 1.0)))]
     pub to_at: Option<f64>,
+    /// NOVAstitch (module 0, contract rev 2646, board B196): never written: the engine's own, set by the plan. The part of
+    /// the column all its visits cover (0 to 1 along its rails), when an end is left short: the underlay stops there.
+    #[serde(skip)]
+    pub covered: Option<(f64, f64)>,
 }
 
 fn is_zero_u32(n: &u32) -> bool {

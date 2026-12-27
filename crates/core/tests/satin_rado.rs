@@ -29,7 +29,7 @@ fn column_w(w: f64, p: SatinParams) -> Object {
 fn sparse(o: &Object, from: [f64; 2], to: [f64; 2]) -> Object {
     let mut v = o.clone();
     v.id = format!("{}-rz1", o.id);
-    v.span = Some(Span { from, to, underlay: SpanUnderlay::None, sparse: true, from_pairs: 0, to_pairs: 0, from_at: None, to_at: None });
+    v.span = Some(Span { from, to, underlay: SpanUnderlay::None, sparse: true, from_pairs: 0, to_pairs: 0, from_at: None, to_at: None, covered: None });
     v
 }
 
@@ -208,7 +208,7 @@ fn a_narrow_column_straight_stitch_on_its_centre() {
 
 #[test]
 fn sparse_in_the_file_written_only_when_true_missing_is_false() {
-    let s = Span { from: [1.0, 2.0], to: [3.0, 4.0], underlay: SpanUnderlay::None, sparse: true, from_pairs: 0, to_pairs: 0, from_at: None, to_at: None };
+    let s = Span { from: [1.0, 2.0], to: [3.0, 4.0], underlay: SpanUnderlay::None, sparse: true, from_pairs: 0, to_pairs: 0, from_at: None, to_at: None, covered: None };
     let j = serde_json::to_value(s).unwrap();
     assert_eq!(j["sparse"], serde_json::json!(true));
     assert_eq!(serde_json::from_value::<Span>(j).unwrap(), s);

@@ -19,7 +19,7 @@ fn column() -> Object {
 fn visit(id: &str, from: Point, to: Point, under: SpanUnderlay) -> Object {
     let mut v = column();
     v.id = id.into();
-    v.span = Some(Span { from: [from.x, from.y], to: [to.x, to.y], underlay: under, sparse: false, from_pairs: 0, to_pairs: 0, from_at: None, to_at: None });
+    v.span = Some(Span { from: [from.x, from.y], to: [to.x, to.y], underlay: under, sparse: false, from_pairs: 0, to_pairs: 0, from_at: None, to_at: None, covered: None });
     v.visit_of = Some("c".into());
     v
 }

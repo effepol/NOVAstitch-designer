@@ -2194,11 +2194,13 @@ pub struct Reach {
     pub to_pairs: u32,
     /// `Span::from_at`, `Span::to_at`: both or neither.
     pub at: Option<(f64, f64)>,
+    /// `Span::covered`.
+    pub covered: Option<(f64, f64)>,
 }
 
 impl Reach {
     pub fn of(sp: &crate::model::Span) -> Reach {
-        Reach { from_pairs: sp.from_pairs, to_pairs: sp.to_pairs, at: sp.from_at.zip(sp.to_at) }
+        Reach { from_pairs: sp.from_pairs, to_pairs: sp.to_pairs, at: sp.from_at.zip(sp.to_at), covered: sp.covered }
     }
 }
 
@@ -2240,6 +2242,61 @@ fn runs_backwards(paths: &[SubPath], p: &SatinParams, c: &[(Point, Along)]) -> b
     }
 }
 
+/// The two places of a visit on the column, when it says them and the column passes by its points there.
+fn written_ends(c: &[(Point, Along)], turned: bool, from: Point, to: Point, at: Option<(f64, f64)>) -> Option<(Along, Along)> {
+    let (f, t) = at?;
+    let on = |k: f64| if turned { 1.0 - k } else { k };
+    Some((along_near(c, from, on(f))?, along_near(c, to, on(t))?))
+}
+
+/// NOVAstitch (module 0, contract rev 2646, board B196): the part of a column its visits cover, from 0 to 1 along its
+/// rails as drawn, when an end is left short (over another column, or under it, with its pairs). `None`: they reach both
+/// ends, or an end is not covered and has no pairs (a design as before): the underlay is the whole column's.
+pub fn covered_part(paths: &[SubPath], p: &SatinParams, visits: &[crate::model::Span]) -> Option<(f64, f64)> {
+    let geo = satin_geometry(paths, p)?;
+    let c = centre(&geo);
+    let total = c.last()?.1.s;
+    let turned = runs_backwards(paths, p, &c);
+    // the first and the last place covered, each with the pairs written there
+    let (mut lo, mut hi) = ((f64::MAX, 0), (f64::MIN, 0));
+    for sp in visits {
+        let (from, to) = (Point::from_arr(sp.from), Point::from_arr(sp.to));
+        let (a, b) = match written_ends(&c, turned, from, to, sp.from_at.zip(sp.to_at)) {
+            Some(ends) => ends,
+            None => (along_at(&c, from)?, along_at(&c, to)?),
+        };
+        for (s, pairs) in [(a.s, sp.from_pairs), (b.s, sp.to_pairs)] {
+            lo = if s < lo.0 { (s, pairs) } else { lo };
+            hi = if s > hi.0 { (s, pairs) } else { hi };
+        }
+    }
+    let lo = if lo.1 > 0 { lo.0 / total } else { 0.0 };
+    let hi = if hi.1 > 0 { hi.0 / total } else { 1.0 };
+    if !(lo < hi) || (lo <= 1e-3 && hi >= 1.0 - 1e-3) {
+        return None;
+    }
+    Some(if turned { (1.0 - hi, 1.0 - lo) } else { (lo, hi) })
+}
+
+/// The part of a column between two distances from its start, and the place `at` on it.
+fn part_between(geo: &SatinGeometry, c: &[(Point, Along)], lo: f64, hi: f64, at: Along) -> Option<(SatinGeometry, Along)> {
+    let total = c.last()?.1.s;
+    let on = |c: &[(Point, Along)], s: f64| -> Option<Along> {
+        let i = c.partition_point(|x| x.1.s < s);
+        if i == 0 || i == c.len() {
+            return Some(if i == 0 { c.first()?.1 } else { c.last()?.1 });
+        }
+        let (a, b) = (c[i - 1].1, c[i].1);
+        let k = (s - a.s) / (b.s - a.s).max(1e-12);
+        // across two sections: the start of the second
+        Some(Along { section: b.section, t: if a.section == b.section { a.t + (b.t - a.t) * k } else { b.t * k }, s })
+    };
+    let head = if hi >= total - 1e-6 { SatinGeometry { sections: geo.sections.clone() } } else { cut(geo, on(c, hi)?).0 };
+    let part = if lo <= 1e-6 { head } else { cut(&head, on(&centre(&head), lo)?).1 };
+    let along = on(&centre(&part), (at.s - lo).max(0.0))?;
+    Some((part, along))
+}
+
 /// NOVAstitch (module 0, contract rev 2646, board B196): `satin_span` with the pairs a visit sews beyond its points and
 /// the places they are on the column (`Reach`). The pairs are rows of the whole column, sewn again on top of the visit
 /// before (a joint) or into what the column's end meets; never beyond the ends of the column.
@@ -2257,11 +2314,8 @@ pub fn satin_span_reaching(paths: &[SubPath], p: &SatinParams, fabric: &crate::m
     let c = centre(&geo);
     let total = c.last()?.1.s;
     // rev 2646: the two places, when the visit says them and the column passes by its points there
-    let placed_ends = reach.at.and_then(|(f, t)| {
-        let turned = runs_backwards(paths, p, &c);
-        let at = |k: f64| if turned { 1.0 - k } else { k };
-        Some((along_near(&c, from, at(f))?, along_near(&c, to, at(t))?))
-    });
+    let turned = (reach.at.is_some() || reach.covered.is_some()) && runs_backwards(paths, p, &c);
+    let placed_ends = written_ends(&c, turned, from, to, reach.at);
     let (fa, mut ta) = match placed_ends {
         Some(ends) => ends,
         None => (along_at(&c, from)?, along_at(&c, to)?),
@@ -2288,10 +2342,18 @@ pub fn satin_span_reaching(paths: &[SubPath], p: &SatinParams, fabric: &crate::m
     // rev 2070/2071: "column", the whole column's underlay from `from`, on the centre, back to it
     if under == SpanUnderlay::Column {
         let fc = point_along(&c, fa);
-        let u = column_underlay(&geo, p, fabric, fa, forward);
+        // rev 2646: not under an end left short, where nothing would cover it
+        let part = reach.covered.and_then(|(a, b)| {
+            let (a, b) = if turned { (1.0 - b, 1.0 - a) } else { (a, b) };
+            part_between(&geo, &c, a * total, b * total, fa).map(|(g, at)| (g, at, a * total, b * total))
+        });
+        let (u, lo_end, hi_end) = match &part {
+            Some((g, at, a, b)) => (column_underlay(g, p, fabric, *at, forward), *a, *b),
+            None => (column_underlay(&geo, p, fabric, fa, forward), 0.0, total),
+        };
         // NOVAstitch (rev 2130/2131): from a head, the underlay starts on the rail there and ends where
         // it ends, with no stitch to the centre of the head and back
-        let from_head = fa.s <= END || fa.s >= total - END;
+        let from_head = fa.s <= lo_end + END || fa.s >= hi_end - END;
         if !u.is_empty() {
             if !from_head {
                 push(&mut run, fc, flags::UNDERLAY);

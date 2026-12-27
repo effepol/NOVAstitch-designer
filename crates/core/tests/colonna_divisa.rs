@@ -148,3 +148,52 @@ fn the_four_fields_are_written_only_when_they_say_something() {
     let s: Span = serde_json::from_value(full.clone()).unwrap();
     assert_eq!(serde_json::to_value(s).unwrap(), full);
 }
+
+/// The design's plan: the stitches of the underlay (x of each), and all of them.
+fn plan_of(objects: Vec<Object>) -> (Vec<f64>, Vec<(f64, f64)>) {
+    let mut d = Document::default();
+    d.threads = vec![Thread { id: "a".into(), name: "a".into(), color: "#000000".into(), brand: String::new(), code: String::new(), weight: None }];
+    d.objects = objects;
+    let plan = Engine::new().plan(&d);
+    let under = plan.stitches.iter().filter(|s| s.flags & flags::UNDERLAY != 0).map(|s| s.x).collect();
+    (under, plan.stitches.iter().map(|s| (s.x, s.y)).collect())
+}
+
+/// The first visit, with the column's underlay, and the second.
+fn two(a: serde_json::Value, b: serde_json::Value) -> Vec<Object> {
+    let mut c = column();
+    c.stitch = StitchParams::Satin(SatinParams::default());
+    [(a, "column"), (b, "none")]
+        .into_iter()
+        .enumerate()
+        .map(|(i, (mut s, u))| {
+            let mut v = c.clone();
+            s["underlay"] = u.into();
+            v.id = format!("v{i}");
+            v.span = Some(serde_json::from_value(s).unwrap());
+            v.visit_of = Some("c".into());
+            v
+        })
+        .collect()
+}
+
+#[test]
+fn the_underlay_stops_at_an_end_left_short() {
+    let reach = |x: &[f64]| x.iter().fold((f64::MAX, f64::MIN), |(a, b), &q| (a.min(q), b.max(q)));
+    let spans = |lo: f64, pairs: u32| two(serde_json::json!({ "from": [30.0, 0.0], "to": [lo, 0.0], "toPairs": pairs }), serde_json::json!({ "from": [30.0, 0.0], "to": [50.0, 0.0] }));
+    // to the end: the whole column's, as before
+    let (whole, _) = plan_of(spans(0.0, 0));
+    assert!(reach(&whole).0 < 1.0 && reach(&whole).1 > 49.0, "{:?}", reach(&whole));
+    // the column's start left short from x = 6 on, with its two pairs: nothing of the underlay beyond the point
+    let (short, all) = plan_of(spans(6.0, 2));
+    assert!(reach(&short).0 >= 6.0 - 1e-6 && reach(&short).0 < 7.5 && reach(&short).1 > 49.0, "{:?}", reach(&short));
+    assert!(all.iter().all(|q| q.0 > 4.5));
+    // short in the visit sewn second: the first one, that sews the underlay, stops there too
+    let (short, _) = plan_of(two(serde_json::json!({ "from": [30.0, 0.0], "to": [50.0, 0.0] }), serde_json::json!({ "from": [6.0, 0.0], "to": [30.0, 0.0], "fromPairs": 2 })));
+    assert!(reach(&short).0 >= 6.0 - 1e-6 && reach(&short).0 < 7.5, "{:?}", reach(&short));
+    // a pair at a joint is no end left short, and an end not covered without pairs is as before
+    let (joint, _) = plan_of(two(serde_json::json!({ "from": [0.0, 0.0], "to": [30.0, 0.0], "toPairs": 1 }), serde_json::json!({ "from": [30.0, 0.0], "to": [50.0, 0.0] })));
+    assert!(reach(&joint).0 < 1.0 && reach(&joint).1 > 49.0, "{:?}", reach(&joint));
+    let (bare, _) = plan_of(spans(6.0, 0));
+    assert!(reach(&bare).0 < 1.0, "{:?}", reach(&bare));
+}
