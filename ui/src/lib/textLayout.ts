@@ -366,8 +366,10 @@ function glyphShape(word: string[], starting: number, ending: number, previousIs
 
 /** Glyph names for a word (null = render as a space), like Ink/Stitch's _get_word_glyphs.
  *  NOVAstitch (module q, data, Architect, B99): in a font with letters for after a high end (font.high), the letter after one that
- *  ends high is «x.alto» where the font has it; a ligature or a shaped letter keeps its place («ri» is «ri.alto» or «ri»). */
-function wordGlyphs(font: EmbroideryFont, names: Set<string>, text: string): (string | null)[] {
+ *  ends high is «x.alto» where the font has it; a ligature or a shaped letter keeps its place («ri» is «ri.alto» or «ri»).
+ *  Rev 2635: the last of two or more letters in a row is «x.fine» (font.final) where the font has it: «Anna»,
+ *  «Anna,», «Anna2»; only the last word of a line (`last`), its tail would run over the next one. */
+function wordGlyphs(font: EmbroideryFont, names: Set<string>, text: string, last = true): (string | null)[] {
   let word = text;
   if (font.letterCase === "upper") word = word.toUpperCase();
   else if (font.letterCase === "lower") word = word.toLowerCase();
@@ -375,7 +377,16 @@ function wordGlyphs(font: EmbroideryFont, names: Set<string>, text: string): (st
   const out: (string | null)[] = [];
   let previousIsBinding = true;
   const { high } = font;
+  const final = last ? font.final : undefined;
   let afterHigh = false;
+  const letter = (c: string | undefined) => !!c && /\p{L}/u.test(c);
+  /** How many letters in a row, marks apart, end just before `end`; 0: another comes after, or it does not end with one. */
+  const lettersTo = (end: number) => {
+    if (w.slice(end).some(letter)) return 0;
+    let [k, letters] = [end - 1, 0];
+    for (; k >= 0 && (letter(w[k]) || isMark(w[k])); k--) if (letter(w[k])) letters++;
+    return letters;
+  };
   let i = 0;
   while (i < w.length) {
     const rest = w.slice(i).join("");
@@ -384,7 +395,7 @@ function wordGlyphs(font: EmbroideryFont, names: Set<string>, text: string): (st
     let binding = true;
     for (const g of glyphsStartWith(names, w[i])) {
       // «x.alto» is a drawing, not something that can be written
-      if (high && g.endsWith(high.suffix)) continue;
+      if ((high && g.endsWith(high.suffix)) || (font.final && g.endsWith(font.final))) continue;
       const parts = g.split(".");
       if (parts.length === 2 && SHAPES.has(parts[1])) {
         const base = cps(parts[0]);
@@ -411,6 +422,7 @@ function wordGlyphs(font: EmbroideryFont, names: Set<string>, text: string): (st
       while (k > 0 && isMark(w[k])) k--;
       afterHigh = !!found && high.after.has(w.slice(k, i + n).join("").normalize("NFC"));
     }
+    if (final && found && names.has(found + final) && lettersTo(i + n) > 1) found += final;
     if (!found && font.defaultGlyph === " ") out.push(null);
     else out.push(found ?? (names.has(font.defaultGlyph) ? font.defaultGlyph : null));
     i += n;
@@ -465,7 +477,9 @@ async function layoutEmbroidery(spec: TextSpec, font: EmbroideryFont, gaps?: num
     for (let wi = 0; wi < words.length; wi++) {
       if (wi > 0) x += font.space + ws;
       wordNo++;
-      const glyphs = rtl ? wordGlyphs(font, names, cps(words[wi]).reverse().join("")).reverse() : wordGlyphs(font, names, words[wi]);
+      // NOVAstitch (module q, rev 2635): nothing to read after it on this line but signs
+      const ends = !(rtl ? words.slice(0, wi) : words.slice(wi + 1)).some((x) => /[\p{L}\p{N}]/u.test(x));
+      const glyphs = rtl ? wordGlyphs(font, names, cps(words[wi]).reverse().join(""), ends).reverse() : wordGlyphs(font, names, words[wi], ends);
       let last: string | null = null;
       for (const name of glyphs) {
         const g = name === null ? null : await font.glyph(name, v);
