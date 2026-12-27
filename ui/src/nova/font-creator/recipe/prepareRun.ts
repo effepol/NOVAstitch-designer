@@ -10,7 +10,7 @@ type Port = Pick<Worker, "postMessage" | "terminate"> & { onmessage: ((e: Messag
 
 const MOST = 6;
 
-/** `open`: a new worker; `cores`: the computer's. */
+/** The shapes: the shortest first. `open`: a new worker; `cores`: the computer's. */
 export function shapeRunner(open: () => Port, cores: () => number): ShapeRunner {
   return async (shapes, signal, onShape) => {
     const workers: Port[] = [];
@@ -24,11 +24,13 @@ export function shapeRunner(open: () => Port, cores: () => number): ShapeRunner 
         let left = queue.length;
         if (!left) return ready();
         for (let i = Math.max(1, Math.min(MOST, cores() - 1, left)); i > 0; i--) {
+          // the first from the shortest, that soon some letters are ready; the others from the longest, not to end alone with them
+          const short = !workers.length;
           const w = open();
           workers.push(w);
           w.onerror = (e) => fail(new Error(e.message || "a worker of the letters stopped"));
           const next = () => {
-            const shape = queue.shift();
+            const shape = short ? queue.shift() : queue.pop();
             if (!shape) return;
             w.onmessage = ({ data }) => {
               if ("error" in data) return fail(new Error(data.error));

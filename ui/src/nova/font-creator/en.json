@@ -50,7 +50,7 @@
   "k.exported.apart": "In separate pieces, with the thread cut between them: {chars}",
   "k.joins": "Prepare the letters",
   "k.part.joins": "Letters ready for lettering",
-  "k.part.joins.what": "The program works out beforehand how each letter can meet the next. Lettering made with the .nsd file then has fewer trims. It can take a few minutes: you can stop, the letters already done are kept. Then export the font.",
+  "k.part.joins.what": "The program works out beforehand how each letter can meet the next. Lettering made with the .nsd file then has fewer trims. The first time it can take more than five minutes: you can stop, the letters already done are kept. Then export the font.",
   "k.joins.off": "This font is marked “Don't optimize”: its letters stay as they are, and there is nothing to prepare.",
   "k.joins.title": "Preparing the letters…",
   "k.joins.text": "The program works out how each letter can meet the next. If you stop, the letters already done are kept; next time only the ones missing or changed are worked out.",

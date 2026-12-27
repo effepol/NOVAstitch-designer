@@ -38,7 +38,7 @@ import { recipeInput } from "./recipe/input";
 import { fontJoins, packJoins, type FontJoins, type JoinTable } from "./recipe/joins";
 import type { Shape } from "./recipe/prepare";
 import { shapesInWorkers, type ShapeRunner } from "./recipe/prepareRun";
-import { fontShapes, tablesFor } from "./recipe/shapes";
+import { fontShapes, shapeWork, tablesFor } from "./recipe/shapes";
 import { copyFontFolder, FONT_DIR, fontFolders, fontZip, licenseText, openFontFolder, openFont, pickFontFolder, saveFont, saveProblem, tauriFontStore, type FontStore, type PickedFolder } from "./folder";
 
 /** An exported font: how many letters have their way, and the ones to look at. */
@@ -553,13 +553,15 @@ export async function prepareLetters(): Promise<void> {
     const joins: Record<string, JoinTable> = { ...first.joins };
     const { missing } = first;
     const of = letters.size;
+    const work = new Map(missing.map((x) => [x.key, shapeWork(x)]));
+    const all = [...work.values()].reduce((a, b) => a + b, 0);
     let done = 0;
-    const report = () => window?.report?.({ phase: "order", done, total: missing.length ? done / missing.length : 1, note: t("k.joins.count", { n: tablesFor(letters, joins).ready, of }) });
+    const report = () => window?.report?.({ phase: "order", done, total: all ? done / all : 1, note: t("k.joins.count", { n: tablesFor(letters, joins).ready, of }) });
     report();
     try {
       await runShapes(missing, abort.signal, (key, table) => {
         joins[key] = table;
-        done++;
+        done += work.get(key)!;
         report();
       });
     } catch (e) {

@@ -28,8 +28,8 @@ const font = (): FontProject => {
     ...f,
     info: { ...f.info, name: "Prova", font_license: "OFL" },
     glyphs: {
-      H: letter(satin("a", 1, 0, 1, -15, 2), satin("b", 1, -7, 8, -7, 1.5), satin("c", 8, 0, 8, -15, 2)),
-      L: letter(satin("stem", 1, -15, 1, 0, 2), satin("foot", 1, -1, 7, -1, 2)),
+      H: letter(satin("a", 1, 0, 1, -7, 1.5), satin("b", 1, -3.5, 5, -3.5, 1.2), satin("c", 5, 0, 5, -7, 1.5)),
+      L: letter(satin("stem", 1, -7, 1, 0, 1.5), satin("foot", 1, -0.8, 5, -0.8, 1.5)),
       i: letter(satin("body", 1, -9, 1, 0, 2), satin("dot", 0.4, -13, 1.6, -13, 1.6)),
     },
   };
@@ -72,6 +72,7 @@ const lettersOf = async (f: FontProject) => fontShapes(letteringFont(readFontFil
     opened = 0;
     await shapeRunner(open, () => cores)(missing, new AbortController().signal, (key, table) => void (got[key] = table));
     check(opened === Math.max(1, cores - 1) && missing.every((s) => JSON.stringify(got[s.key]) === JSON.stringify(here[s.key])), `q.253 …and gives the same routes, with ${opened}`);
+    if (opened === 1) same("q.253 the shortest first", Object.keys(got), missing.map((x) => x.key));
   }
   same("q.253 a failure is an error, not a letter without routes", await shapeRunner(open, () => 2)([{ ...missing[0], columns: null as never }], new AbortController().signal, () => {}).then(() => "ok", () => "failed"), "failed");
 
@@ -88,7 +89,7 @@ const lettersOf = async (f: FontProject) => fontShapes(letteringFont(readFontFil
         await new Promise((r) => setTimeout(r));
         if (signal.aborted) throw new DOMException("stopped", "AbortError");
       }
-      onShape(s.key, here[s.key] ?? prepareShape(s));
+      onShape(s.key, here[s.key] ?? here[missing[0].key]);
     }
   };
   const store = memStore();
@@ -98,17 +99,17 @@ const lettersOf = async (f: FontProject) => fontShapes(letteringFont(readFontFil
   startFont(font(), "FONT/Prova");
   setShapeRunner(ran(2));
   await prepareLetters();
-  same("q.254 stopped: what is ready is kept, and said", [Object.keys(await kept()).length, session().busy, session().message?.text], [2, false, "Interrotto. Lettere pronte: 2 su 3. La prossima volta si riparte da lì."]);
+  same("q.254 stopped: what is ready is kept, and said", [Object.keys(await kept()).length, session().busy, session().message?.text], [2, false, "Interrotto. Lettere pronte: 1 su 3. La prossima volta si riparte da lì."]);
   notes.length = 0;
   setShapeRunner(ran());
   await prepareLetters();
-  same("q.254 the next time only the others", [asked.map((a) => a.length), notes, Object.keys(await kept()).length], [[4, 2], ["Lettere pronte: 2 su 3", "Lettere pronte: 2 su 3", "Lettere pronte: 3 su 3"], 4]);
-  changeFont((f) => ({ ...f, glyphs: { ...f.glyphs, L: { ...f.glyphs.L, objects: [satin("stem", 1, -15, 1, 0, 2), satin("foot", 1, -1, 9, -1, 2)] } } }));
+  same("q.254 the next time only the others", [asked.map((a) => a.length), notes, Object.keys(await kept()).length], [[4, 2], ["Lettere pronte: 1 su 3", "Lettere pronte: 2 su 3", "Lettere pronte: 3 su 3"], 4]);
+  changeFont((f) => ({ ...f, glyphs: { ...f.glyphs, L: { ...f.glyphs.L, objects: [satin("stem", 1, -7, 1, 0, 1.5), satin("foot", 1, -0.8, 6, -0.8, 1.5)] } } }));
   await prepareLetters();
   same("q.254 a letter changed: it alone", asked.at(-1)!.length, 1);
   const before = store.files.get(FILE);
   setShapeRunner(async () => { throw new Error("no"); });
-  changeFont((f) => ({ ...f, glyphs: { ...f.glyphs, L: { ...f.glyphs.L, objects: [satin("stem", 1, -15, 1, 0, 2), satin("foot", 1, -1, 6, -1, 2)] } } }));
+  changeFont((f) => ({ ...f, glyphs: { ...f.glyphs, L: { ...f.glyphs.L, objects: [satin("stem", 1, -7, 1, 0, 1.5), satin("foot", 1, -0.8, 4, -0.8, 1.5)] } } }));
   await prepareLetters();
   check(session().message?.kind === "error" && !session().busy && store.files.get(FILE) === before, "q.254 a failure is said, and nothing kept is lost");
   changeFont((f) => ({ ...f, noOptimize: true }));

@@ -50,7 +50,7 @@
   "k.exported.apart": "A pezzi staccati, fra i quali il filo si taglia: {chars}",
   "k.joins": "Prepara le lettere",
   "k.part.joins": "Lettere pronte per le scritte",
-  "k.part.joins.what": "Il programma calcola prima come ogni lettera può incontrare la vicina. Le scritte fatte con il file .nsd hanno così meno rasafili. Può durare qualche minuto: puoi interrompere, le lettere già pronte restano. Poi esporta il font.",
+  "k.part.joins.what": "Il programma calcola prima come ogni lettera può incontrare la vicina. Le scritte fatte con il file .nsd hanno così meno rasafili. La prima volta può durare più di cinque minuti: puoi interrompere, le lettere già pronte restano. Poi esporta il font.",
   "k.joins.off": "Questo font è segnato «Non ottimizzare»: le sue lettere restano come sono e non c'è niente da preparare.",
   "k.joins.title": "Preparo le lettere…",
   "k.joins.text": "Il programma calcola come ogni lettera può incontrare la vicina. Se interrompi, le lettere già pronte restano; la volta dopo si calcolano solo quelle che mancano o che hai cambiato.",

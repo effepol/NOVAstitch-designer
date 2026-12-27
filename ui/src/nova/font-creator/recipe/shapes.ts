@@ -2,6 +2,7 @@
 
 import type { EmbroideryFont } from "../../../lib/fonts";
 import type { DesignObject, Vec2 } from "../../../types";
+import { placesOf } from "../../optimizer/giunte";
 import { groupParts } from "../../optimizer/gruppo";
 import { endsOf } from "../rtl";
 import { columnsOf } from "./columns";
@@ -61,6 +62,10 @@ export function tablesFor(letters: ReadonlyMap<string, Shape[]>, have: FontJoins
     }
     if (shapes.every((s) => Object.hasOwn(have, s.key))) ready++;
   }
-  // the longest to work out first
-  return { joins, ready, missing: [...missing.values()].sort((a, b) => b.columns.length - a.columns.length) };
+  // the shortest to work out first
+  const work = new Map([...missing.values()].map((x) => [x, shapeWork(x)]));
+  return { joins, ready, missing: [...work.keys()].sort((a, b) => work.get(a)! - work.get(b)!) };
 }
+
+/** How long a shape takes beside the others, about: every place to every other, on every column. */
+export const shapeWork = ({ columns }: Shape): number => columns.length * placesOf(columns).length ** 2;
