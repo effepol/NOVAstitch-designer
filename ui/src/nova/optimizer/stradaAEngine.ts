@@ -123,8 +123,8 @@ function answer(eng: StradaAEngine, data: { doc: StitchDocument; params?: Strada
     // Rev 2523 (board B104, with module q): letters sewn by their font's recipe go in as the font alone sews them.
     // No recipe: the same doc, nothing changes
     const given = heldAs(data.doc, held), letters = written ? given : withoutRecipe(given), clean = letters !== given;
-    const { doc: columns, still } = columnsWhole(letters);
-    const drawn = fromRecipe(columns);
+    // (a group's recipe first: its passes are not a letter's stretches)
+    const { doc: drawn, still } = columnsWhole(fromRecipe(letters));
     // the user's order rules (nova.order, rev 1904; board B81): two against each other, strada A does not start; an order
     // drawn against a rule is put right first
     const no = contradiction(drawn.objects.filter((o) => o.visible !== false));
