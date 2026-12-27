@@ -245,6 +245,8 @@ function leftIn(word: readonly JoinLetter[], routes: readonly (DividedRoute | nu
 
 /** A run nearer than this to the edge of the column that covers it is taken as seen (mm of the font). */
 const EDGE = 0.2;
+/** Two runs into a dot whose thread in sight differs by less are the same (mm of the font). */
+const EVEN = 0.05;
 /** So far inside the dot's edge a run comes in, so that the rows cover it (mm of the font). */
 const INSIDE = 0.21;
 /** The longest way to a dot of a route, as it will be sewn (mm of the font). */
@@ -297,14 +299,11 @@ function atTheSign(l: JoinLetter, first: boolean, size: number): Way[] {
   for (const { z } of near) {
     const there = first ? sides[z].ins.map((x) => x.p) : sides[z].outs;
     const some = there.flatMap((t) => dots.map((d) => ({ there: t, ...d, d: dist(t, d.dot[0]) }))).sort((a, b) => a.d - b.d).slice(0, 40);
-    let least = Infinity;
-    for (const c of some) {
-      const mm = inSight([c.there, ...c.dot], cover, EDGE);
-      if (mm < least - 0.01) {
-        least = mm;
-        cross.set(z, { ...c, mm: inSight([c.there, ...c.dot], cover) });
-      }
-    }
+    const seen = some.map((c) => ({ ...c, safe: inSight([c.there, ...c.dot], cover, EDGE), mm: inSight([c.there, ...c.dot], cover) }));
+    // of those as good as the best (EVEN), the one of which less is seen, the edge apart
+    const least = Math.min(...seen.map((c) => c.safe)) + EVEN;
+    const best = seen.filter((c) => c.safe <= least).sort((a, b) => a.mm - b.mm)[0];
+    if (best) cross.set(z, best);
   }
   return pairs.flatMap(({ r, pair }): Way[] => {
     const c = cross.get(pair[at]);
