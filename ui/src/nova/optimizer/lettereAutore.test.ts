@@ -61,6 +61,13 @@ const ids = (d: StitchDocument) => d.objects.map((o) => o.id).join(" ");
   check(ends(col({ text: undefined })) === "[[0,0],[0,10]]", "aut.6 not a letter: keeps them");
   const d = docOf([col()]);
   check(withoutFontEnds(d, undefined) === d, "aut.6 no letters given: the same design");
+  // aut.8 (rev 2648) a trim written in the font is where to begin; one the user asked for is an order
+  const cut = (more: object = {}) => col({ trimAfter: true, ...more });
+  const withCut: AuthorLetters = new Map([["g", new Map([[0, [cut()]]])]]);
+  const trim = (o: DesignObject, by: AuthorLetters = withCut) => !!withoutFontEnds(docOf([o]), by).objects[0].trimAfter;
+  check(!trim(cut()) && !trim(cut({ stitch: { type: "running", length: 2.5 } })), "aut.8 the font's trim: free, a line's too");
+  check(trim(cut(), font), "aut.8 a trim put by hand, where the font has none: stays");
+  check(trim(cut({ text: { ...text(0), trims: "word" } })) && trim(cut({ locked: true })), "aut.8 trims asked between the words, a locked object: stay");
 }
 (async () => {
   await wireAppEngine();
