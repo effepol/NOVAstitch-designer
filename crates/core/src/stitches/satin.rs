@@ -2182,6 +2182,126 @@ pub fn satin_linked(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::F
 /// `generate_linked`). `Own` (designs saved before) as it was.
 /// `None`: a column this cannot cut (several columns, foam, bisatin), sewn whole.
 pub fn satin_span(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::FabricProfile, from: Point, to: Point, under: crate::model::SpanUnderlay, sparse: bool) -> Option<Run> {
+    satin_span_reaching(paths, p, fabric, from, to, under, sparse, Reach::default())
+}
+
+/// NOVAstitch (module 0, contract rev 2646, board B196): what a visit has besides its two points: the pairs it sews
+/// beyond them, and which places of the column they are. The default, neither, is the visit as before.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Reach {
+    /// `Span::from_pairs`, `Span::to_pairs`.
+    pub from_pairs: u32,
+    pub to_pairs: u32,
+    /// `Span::from_at`, `Span::to_at`: both or neither.
+    pub at: Option<(f64, f64)>,
+    /// `Span::covered`.
+    pub covered: Option<(f64, f64)>,
+}
+
+impl Reach {
+    pub fn of(sp: &crate::model::Span) -> Reach {
+        Reach { from_pairs: sp.from_pairs, to_pairs: sp.to_pairs, at: sp.from_at.zip(sp.to_at), covered: sp.covered }
+    }
+}
+
+/// How far from the written place (a part of the column's length) and from the point (mm) the column may pass, for the
+/// place to choose between its passages (the standard's 0.05; 0.5 mm as for a letter sewn at any size).
+const AT_WITHIN: f64 = 0.05;
+const AT_NEAR: f64 = 0.5;
+
+/// NOVAstitch (module 0, contract rev 2646): the place of the column by the point `q` that lies near `at`, its position
+/// from 0 (the first pair of points of the rails) to 1. `None`: the column does not pass by `q` there.
+fn along_near(c: &[(Point, Along)], q: Point, at: f64) -> Option<Along> {
+    let total = c.last()?.1.s;
+    let lo = c.partition_point(|x| x.1.s < (at - AT_WITHIN) * total);
+    let hi = c.partition_point(|x| x.1.s <= (at + AT_WITHIN) * total);
+    let part = c.get(lo..hi)?;
+    let found = along_at(part, q)?;
+    (point_along(c, found).dist(q) <= AT_NEAR).then_some(found)
+}
+
+/// Is the column sewn from the end of its first rail, as drawn, to its start (turned by hand, or by the rail it
+/// follows)? Then a position written along the rails counts from the other end.
+fn runs_backwards(paths: &[SubPath], p: &SatinParams, c: &[(Point, Along)]) -> bool {
+    use crate::model::RailReverse as R;
+    // the direction of the first rail as it is drawn
+    let reverse_rails = match p.reverse_rails {
+        R::Both => R::None,
+        R::First => R::Second,
+        r => r,
+    };
+    let drawn = SatinParams { reverse: false, swap_rails: false, reverse_rails, ..p.clone() };
+    let Some(d) = satin_geometry(paths, &drawn).map(|g| centre(&g)) else { return false };
+    let quarter = |c: &[(Point, Along)], k: f64| {
+        let total = c.last().map_or(0.0, |x| x.1.s);
+        c.iter().find(|x| x.1.s >= total * k).map(|x| x.0)
+    };
+    match (quarter(c, 0.25), quarter(&d, 0.25), quarter(&d, 0.75)) {
+        (Some(q), Some(a), Some(b)) => q.dist(b) < q.dist(a),
+        _ => false,
+    }
+}
+
+/// The two places of a visit on the column, when it says them and the column passes by its points there.
+fn written_ends(c: &[(Point, Along)], turned: bool, from: Point, to: Point, at: Option<(f64, f64)>) -> Option<(Along, Along)> {
+    let (f, t) = at?;
+    let on = |k: f64| if turned { 1.0 - k } else { k };
+    Some((along_near(c, from, on(f))?, along_near(c, to, on(t))?))
+}
+
+/// NOVAstitch (module 0, contract rev 2646, board B196): the part of a column its visits cover, from 0 to 1 along its
+/// rails as drawn, when an end is left short (over another column, or under it, with its pairs). `None`: they reach both
+/// ends, or an end is not covered and has no pairs (a design as before): the underlay is the whole column's.
+pub fn covered_part(paths: &[SubPath], p: &SatinParams, visits: &[crate::model::Span]) -> Option<(f64, f64)> {
+    let geo = satin_geometry(paths, p)?;
+    let c = centre(&geo);
+    let total = c.last()?.1.s;
+    let turned = runs_backwards(paths, p, &c);
+    // the first and the last place covered, each with the pairs written there
+    let (mut lo, mut hi) = ((f64::MAX, 0), (f64::MIN, 0));
+    for sp in visits {
+        let (from, to) = (Point::from_arr(sp.from), Point::from_arr(sp.to));
+        let (a, b) = match written_ends(&c, turned, from, to, sp.from_at.zip(sp.to_at)) {
+            Some(ends) => ends,
+            None => (along_at(&c, from)?, along_at(&c, to)?),
+        };
+        for (s, pairs) in [(a.s, sp.from_pairs), (b.s, sp.to_pairs)] {
+            lo = if s < lo.0 { (s, pairs) } else { lo };
+            hi = if s > hi.0 { (s, pairs) } else { hi };
+        }
+    }
+    let lo = if lo.1 > 0 { lo.0 / total } else { 0.0 };
+    let hi = if hi.1 > 0 { hi.0 / total } else { 1.0 };
+    if !(lo < hi) || (lo <= 1e-3 && hi >= 1.0 - 1e-3) {
+        return None;
+    }
+    Some(if turned { (1.0 - hi, 1.0 - lo) } else { (lo, hi) })
+}
+
+/// The part of a column between two distances from its start, and the place `at` on it.
+fn part_between(geo: &SatinGeometry, c: &[(Point, Along)], lo: f64, hi: f64, at: Along) -> Option<(SatinGeometry, Along)> {
+    let total = c.last()?.1.s;
+    let on = |c: &[(Point, Along)], s: f64| -> Option<Along> {
+        let i = c.partition_point(|x| x.1.s < s);
+        if i == 0 || i == c.len() {
+            return Some(if i == 0 { c.first()?.1 } else { c.last()?.1 });
+        }
+        let (a, b) = (c[i - 1].1, c[i].1);
+        let k = (s - a.s) / (b.s - a.s).max(1e-12);
+        // across two sections: the start of the second
+        Some(Along { section: b.section, t: if a.section == b.section { a.t + (b.t - a.t) * k } else { b.t * k }, s })
+    };
+    let head = if hi >= total - 1e-6 { SatinGeometry { sections: geo.sections.clone() } } else { cut(geo, on(c, hi)?).0 };
+    let part = if lo <= 1e-6 { head } else { cut(&head, on(&centre(&head), lo)?).1 };
+    let along = on(&centre(&part), (at.s - lo).max(0.0))?;
+    Some((part, along))
+}
+
+/// NOVAstitch (module 0, contract rev 2646, board B196): `satin_span` with the pairs a visit sews beyond its points and
+/// the places they are on the column (`Reach`). The pairs are rows of the whole column, sewn again on top of the visit
+/// before (a joint) or into what the column's end meets; never beyond the ends of the column.
+#[allow(clippy::too_many_arguments)]
+pub fn satin_span_reaching(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::FabricProfile, from: Point, to: Point, under: crate::model::SpanUnderlay, sparse: bool, reach: Reach) -> Option<Run> {
     use crate::model::SpanUnderlay;
     if sparse {
         return Some(sparse_span(paths, p, fabric, from, to));
@@ -2193,14 +2313,19 @@ pub fn satin_span(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::Fab
     let geo = satin_geometry(paths, p)?;
     let c = centre(&geo);
     let total = c.last()?.1.s;
-    let fa = along_at(&c, from)?;
-    let mut ta = along_at(&c, to)?;
+    // rev 2646: the two places, when the visit says them and the column passes by its points there
+    let turned = (reach.at.is_some() || reach.covered.is_some()) && runs_backwards(paths, p, &c);
+    let placed_ends = written_ends(&c, turned, from, to, reach.at);
+    let (fa, mut ta) = match placed_ends {
+        Some(ends) => ends,
+        None => (along_at(&c, from)?, along_at(&c, to)?),
+    };
     const END: f64 = 0.01;
     // a ring (the O of a letter) in one visit, from a point back to it: the whole ring from there
     let ring = c[0].0.dist(c[c.len() - 1].0) < 0.1;
     // on a ring the seam is both its start and its end: a visit to the seam itself goes on to
     // the end (from it, it starts at the start: `along_at` gives that)
-    if ring && ta.s <= 1e-6 && fa.s > END {
+    if placed_ends.is_none() && ring && ta.s <= 1e-6 && fa.s > END {
         ta = c[c.len() - 1].1;
     }
     let forward = fa.s <= ta.s;
@@ -2217,10 +2342,18 @@ pub fn satin_span(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::Fab
     // rev 2070/2071: "column", the whole column's underlay from `from`, on the centre, back to it
     if under == SpanUnderlay::Column {
         let fc = point_along(&c, fa);
-        let u = column_underlay(&geo, p, fabric, fa, forward);
+        // rev 2646: not under an end left short, where nothing would cover it
+        let part = reach.covered.and_then(|(a, b)| {
+            let (a, b) = if turned { (1.0 - b, 1.0 - a) } else { (a, b) };
+            part_between(&geo, &c, a * total, b * total, fa).map(|(g, at)| (g, at, a * total, b * total))
+        });
+        let (u, lo_end, hi_end) = match &part {
+            Some((g, at, a, b)) => (column_underlay(g, p, fabric, *at, forward), *a, *b),
+            None => (column_underlay(&geo, p, fabric, fa, forward), 0.0, total),
+        };
         // NOVAstitch (rev 2130/2131): from a head, the underlay starts on the rail there and ends where
         // it ends, with no stitch to the centre of the head and back
-        let from_head = fa.s <= END || fa.s >= total - END;
+        let from_head = fa.s <= lo_end + END || fa.s >= hi_end - END;
         if !u.is_empty() {
             if !from_head {
                 push(&mut run, fc, flags::UNDERLAY);
@@ -2261,8 +2394,17 @@ pub fn satin_span(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::Fab
     let (pts, rows) = top_rows(&geo, p, extra_pull, density);
     let placed = placed_along(&c, &rows);
     let inside = |s: f64| (at_start || s >= lo.s) && (at_end || s < hi.s);
-    let first = placed.iter().position(|&s| inside(s));
-    let last = placed.iter().rposition(|&s| inside(s));
+    let mut first = placed.iter().position(|&s| inside(s));
+    let mut last = placed.iter().rposition(|&s| inside(s));
+    // rev 2646: the pairs beyond its points, towards the column's start (`before`) and its end (`after`)
+    let (before, after) = if forward { (reach.from_pairs, reach.to_pairs) } else { (reach.to_pairs, reach.from_pairs) };
+    if (before > 0 || after > 0) && !rows.is_empty() {
+        // a visit shorter than a row has none of its own: the pairs are laid from where it is
+        let f = first.unwrap_or_else(|| placed.partition_point(|&s| s < lo.s));
+        let end = last.map_or(f, |l| l + 1).saturating_add(after as usize).min(rows.len());
+        let f = f.saturating_sub(before as usize);
+        (first, last) = if end > f { (Some(f), Some(end - 1)) } else { (None, None) };
+    }
     if let (Some(f), Some(l)) = (first, last) {
         let begin = if f == 0 { 0 } else { rows[f - 1].0.saturating_sub(1) };
         let end = rows[l].0;
@@ -2290,13 +2432,14 @@ pub fn satin_span(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::Fab
 /// and a stretch of thread showed, +0,15 mm).
 /// `None`: as `satin_span` (an underlay first, `entry` in the middle or away, the end farther from
 /// `exit`, E-stitch, a sparse passage, a column it cannot cut).
-pub fn satin_span_entered(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::FabricProfile, from: Point, to: Point, under: crate::model::SpanUnderlay, entry: Point, exit: Option<Point>) -> Option<Run> {
+#[allow(clippy::too_many_arguments)]
+pub fn satin_span_entered(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::FabricProfile, from: Point, to: Point, under: crate::model::SpanUnderlay, entry: Point, exit: Option<Point>, reach: Reach) -> Option<Run> {
     if p.method == SatinMethod::EStitch {
         return None;
     }
-    let one = satin_span(paths, p, fabric, from, to, under, false)?;
+    let one = satin_span_reaching(paths, p, fabric, from, to, under, false, reach)?;
     let turned = SatinParams { swap_rails: !p.swap_rails, ..p.clone() };
-    let two = satin_span(paths, &turned, fabric, from, to, under, false)?;
+    let two = satin_span_reaching(paths, &turned, fabric, from, to, under, false, reach)?;
     let (&(f1, g1), &(f2, g2)) = (one.first()?, two.first()?);
     if g1 != 0 || g2 != 0 || entry.dist(f1).min(entry.dist(f2)) >= ENTRY_TURN * f1.dist(f2) {
         return None;
@@ -2339,11 +2482,11 @@ pub struct VisitEnds {
 
 /// NOVAstitch (module 0, contract rev 2326 point c): the ends of a visit from `from` to `to` (see
 /// `VisitEnds`); `None` where `satin_span` sews nothing.
-pub fn visit_ends(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::FabricProfile, from: Point, to: Point, under: crate::model::SpanUnderlay) -> Option<VisitEnds> {
+pub fn visit_ends(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::FabricProfile, from: Point, to: Point, under: crate::model::SpanUnderlay, reach: Reach) -> Option<VisitEnds> {
     let last = |r: &Run| r.iter().rev().find(|q| q.1 == 0).map(|q| q.0);
-    let one = satin_span(paths, p, fabric, from, to, under, false)?;
+    let one = satin_span_reaching(paths, p, fabric, from, to, under, false, reach)?;
     let &(f1, g1) = one.first()?;
-    let two = (p.method != SatinMethod::EStitch).then(|| satin_span(paths, &SatinParams { swap_rails: !p.swap_rails, ..p.clone() }, fabric, from, to, under, false)).flatten();
+    let two = (p.method != SatinMethod::EStitch).then(|| satin_span_reaching(paths, &SatinParams { swap_rails: !p.swap_rails, ..p.clone() }, fabric, from, to, under, false, reach)).flatten();
     let first_two = two.as_ref().and_then(|r| r.first().copied());
     Some(VisitEnds {
         as_is: f1,
@@ -3225,15 +3368,15 @@ mod rail_tests {
         assert_eq!(plain[0].1, 0, "no underlay: the cover first");
         // the entry on the other end of that row: the visit begins there, the same rows
         let other = pt(f.x, W - f.y);
-        let v = satin_span_entered(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, other, None).unwrap();
+        let v = satin_span_entered(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, other, None, Reach::default()).unwrap();
         assert!(near(v[0].0, other), "{:?} for {other:?}", v[0].0);
         assert_eq!(cover(&v).len(), cover(&plain).len());
         // on its own rail, in the middle or away: as before
-        assert!(satin_span_entered(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, f, None).is_none_or(|v| v == plain));
-        assert!(satin_span_entered(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, pt(f.x, W / 2.0), None).is_none());
+        assert!(satin_span_entered(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, f, None, Reach::default()).is_none_or(|v| v == plain));
+        assert!(satin_span_entered(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, pt(f.x, W / 2.0), None, Reach::default()).is_none());
         // the column's underlay first (rev 2130): the thread is where it ends, the entry does not count
         let under = SatinParams { center_walk: true, ..params() };
-        assert!(satin_span_entered(&rails(), &under, &fabric(), from, to, SpanUnderlay::Column, other, None).is_none());
+        assert!(satin_span_entered(&rails(), &under, &fabric(), from, to, SpanUnderlay::Column, other, None, Reach::default()).is_none());
     }
 
     #[test]
@@ -3243,13 +3386,13 @@ mod rail_tests {
         let plain = satin_span(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, false).unwrap();
         let f = plain[0].0;
         let other = pt(f.x, W - f.y);
-        let turned = satin_span_entered(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, other, None).unwrap();
+        let turned = satin_span_entered(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, other, None, Reach::default()).unwrap();
         let (l1, l2) = (*cover(&plain).last().unwrap(), *cover(&turned).last().unwrap());
         assert!(l1.dist(l2) > 0.5, "the two ends on the two rails: {l1:?} {l2:?}");
         // the exit by the unturned end (the seam with the next visit): as before
-        assert!(satin_span_entered(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, other, Some(l1)).is_none());
+        assert!(satin_span_entered(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, other, Some(l1), Reach::default()).is_none());
         // the exit by the turned end: turned
-        let v = satin_span_entered(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, other, Some(l2)).unwrap();
+        let v = satin_span_entered(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, other, Some(l2), Reach::default()).unwrap();
         assert!(near(v[0].0, other), "{:?}", v[0].0);
     }
 
