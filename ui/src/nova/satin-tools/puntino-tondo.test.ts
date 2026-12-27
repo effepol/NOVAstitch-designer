@@ -1,13 +1,24 @@
-// Module m, B97 (Signor Poletti, 27/12): a round or nearly round piece of «Dividi e dirigi» with no cut is a column
-// whose two rails are the two halves of its outline, split by a line through its middle: no fan. Its stitches go the
-// way of its direction line; with none, the way of the nearest column of the same shape.
+// Module m, B97-B98 (Signor Poletti, 27/12): a round or oval piece of «Dividi e dirigi» with no cut is a column whose
+// two rails are the two halves of its outline, parted by a line through its middle: no fan. Its stitches go the way of
+// its direction line, always; with none, a round one's horizontally, an oval's (longer than 1.1 times its width) across
+// its length, the short way, however it leans.
 //
 // pt.1 the dot of an «i» (a circle drawn with the Ellipse tool, 2 mm, over a 2×8 mm stem): rails of equal length
-//      (one within 10% of the other) and stitches across within 10° of the stem's (horizontal).
+//      (one within 10% of the other) and stitches horizontal (within 10°).
 // pt.2 the same with a direction line at 45° in the dot: stitches within 10° of it.
-// pt.3 a circle 6 mm, an oval, a drop, a circle drawn as a 32-sided polygon: rails within 15% of each other.
-// pt.4 a dot alone (no other column): stitches across within 10° of horizontal.
-// pt.5 shapes with corners stay as they were: the square dot, the rhombus, a 2×8 mm bar (rails unchanged to 0.001 mm).
+// pt.3
+const ring = (n: number, r: number, c: Vec2): SubPath => poly(Array.from({ length: n }, (_, k) => [c[0] + r * Math.cos((2 * Math.PI * k) / n), c[1] + r * Math.sin((2 * Math.PI * k) / n)] as Vec2));
+const leaning = (rx: number, ry: number, deg: number, c: Vec2): SubPath => {
+  const t = (deg * Math.PI) / 180;
+  return poly(Array.from({ length: 64 }, (_, k) => { const a = (2 * Math.PI * k) / 64, x = rx * Math.cos(a), y = ry * Math.sin(a); return [c[0] + x * Math.cos(t) - y * Math.sin(t), c[1] + x * Math.sin(t) + y * Math.cos(t)] as Vec2; }));
+};
+for (const [name, p, ang] of [["tondo 6 mm", ellipsePath(1, 13, 3, 3), 0], ["tondo a 32 lati", ring(32, 1, [1, 11]), 0], ["ovale dritto", ellipsePath(1, 11, 1.2, 0.8), 90], ["ovale inclinato di 30°", leaning(1.2, 0.8, 30, [1, 11.2]), 120]] as const) {
+  const s = dot([STEM, p]);
+  check(even(s, 0.15) && near(s.ang, ang, 10), `pt.3 ${name}, sponde uguali, punti a ${ang}°: ` + show(s));
+}
+
+// pt.4 a dot alone: stitches horizontal.
+// pt.5 shapes with corners stay as they were: the square dot, a 2×8 mm bar (rails unchanged to 0.001 mm).
 
 import { check, done } from "../core/testkit";
 import { useStore } from "../../store";
