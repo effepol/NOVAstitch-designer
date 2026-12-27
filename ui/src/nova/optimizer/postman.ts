@@ -17,7 +17,7 @@
 //   engine can plan it today and module b's measure can compare the model with a real plan.
 
 import type { DesignObject, StitchDocument, SubPath, Vec2 } from "../../types";
-import { defaultStitch, railsBesideAShortRung } from "../../lib/geometry";
+import { defaultStitch, railsAgainst, railsBesideAShortRung } from "../../lib/geometry";
 import { FLAT, flattenSubPath } from "./outline";
 import { append, maxOf, minOf } from "./lists";
 // r's texts as `text` (here `t` is a local name in places, which would hide the import)
@@ -186,19 +186,7 @@ function railsRead(o: DesignObject, curved: boolean): [Vec2[], Vec2[]] | null {
   );
   if (r.length < 2) return null;
   const [a, b] = r, how = (o.stitch as { reverseRails?: string }).reverseRails ?? "automatic";
-  return [a, (how === "automatic" ? against(a, b) : how === "first" || how === "second") ? [...b].reverse() : b];
-}
-
-/**
- * The second rail runs against the first, as the engine decides it (satin.rs, rails_should_reverse): ten places along the
- * two, not their ends alone. A column that comes back near where it began (the bowl of a «P») has ends as near crossed
- * as not: read by them, its centre line went across its own hole, and the route took the hole for the column.
- */
-function against(a: Vec2[], b: Vec2[]): boolean {
-  let same = 0, back = 0;
-  const A = resample(a, 11), B = resample(b, 11);
-  for (let i = 0; i < 10; i++) (same += d(A[i], B[i])), (back += d(A[i], B[10 - i]));
-  return same > back;
+  return [a, (how === "automatic" ? railsAgainst(a, b) : how === "first" || how === "second") ? [...b].reverse() : b];
 }
 
 const K = 24;
