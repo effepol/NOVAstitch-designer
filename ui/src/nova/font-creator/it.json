@@ -67,7 +67,7 @@
   "k.stretches.two": "Questa colonna si cuce in due volte, così la lettera non ha tagli.",
   "k.stretches.times": "Questa colonna si cuce in {n} volte, così la lettera non ha tagli.",
   "k.stretches.many": "Queste colonne si cuciono in più volte, così la lettera non ha tagli.",
-  "k.stretches.marks": "La linea tratteggiata segna dove si divide, i numeri dicono l'ordine dei pezzi. Vale per il file .nsd.",
+  "k.stretches.marks": "La linea tratteggiata segna dove si divide, i numeri dicono l'ordine dei pezzi. Vale per il file .nsd. Nella scritta il punto può spostarsi.",
   "k.folder": "Apri la cartella FONT",
   "k.confirmNew": "Il font ha modifiche non salvate. Lasciarle?",
   "k.close.ask": "Il font ha modifiche non salvate. Salvarle prima di chiudere?",

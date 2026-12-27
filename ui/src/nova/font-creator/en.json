@@ -67,7 +67,7 @@
   "k.stretches.two": "This column is sewn in two goes, so the letter has no trims.",
   "k.stretches.times": "This column is sewn in {n} goes, so the letter has no trims.",
   "k.stretches.many": "These columns are sewn in more than one go, so the letter has no trims.",
-  "k.stretches.marks": "The dashed line marks where it divides, the numbers give the order of the pieces. For the .nsd file.",
+  "k.stretches.marks": "The dashed line marks where it divides, the numbers give the order of the pieces. For the .nsd file. In a lettering the point may move.",
   "k.folder": "Open the FONT folder",
   "k.confirmNew": "The font has unsaved changes. Leave them?",
   "k.close.ask": "The font has unsaved changes. Save them before closing?",
