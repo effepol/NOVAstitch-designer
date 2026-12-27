@@ -1,4 +1,4 @@
-// Module m, B96 and B100 (Signor Poletti, 27/12): «Non ottimizzare», a third state of the Sequence's lock. The field is
+// Module m, B96 and B100 (the human decision-maker, rev 2779–2781): «Non ottimizzare», a third state of the Sequence's lock. The field is
 // the standard's (nsd-format #48): objects[].nova.noOptimize, written only when true; font.noOptimize on a font.
 //
 // no.1 b.setOptimize: Libero (no `locked`, no `noOptimize`), Bloccato (`locked: true`, as today), Non ottimizzare

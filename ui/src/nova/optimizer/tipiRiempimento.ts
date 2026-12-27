@@ -22,7 +22,7 @@ export function fillKept(o: DesignObject): string | null {
 
 /**
  * Why Ottimizza leaves an object of this stitch type as it is (null: it may work it), by the stitch type alone, never by
- * the shape (B103, Signor Poletti, 27/12: the Sequence shows «Non ottimizzare» by itself for these). Every fill but
+ * the shape (B103, the human decision-maker, rev 2779: the Sequence shows «Non ottimizzare» by itself for these). Every fill but
  * tatami and its varieties (fillKept); a satin over foam, bisatin or multi-column; an appliqué; a running line with
  * ripple or zigzag. The one list: the route's filters (stradaA.ts) leave out these and the interface reads it here.
  */

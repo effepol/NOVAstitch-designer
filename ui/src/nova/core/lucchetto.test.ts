@@ -100,7 +100,7 @@ unregister?.();
   check(panel.includes("if (locked || h.locked(r)) return void e.preventDefault();") && panel.includes('if (g.locked === "all") return void e.preventDefault();'), "l.4 the Sequence does not drag a locked row or group");
   // module m, B96: the lock has three states; its tip says what the state it is in does (b.opt.*, the approved screen)
   check(panel.includes("title={t(`b.opt.${opt}`)}"), "l.4 a locked row's lock says what the lock does");
-  check((it as Record<string, string>)["core.lock.title"] === "Bloccato: non si sposta, non si modifica e Ottimizza lo lascia com'è. Clic: passa a Non ottimizzare", "l.4 the text of the lock (rev 2208; B200, three states)");
+  check((it as Record<string, string>)["core.lock.title"] === "Bloccato: non si sposta e non si modifica. Per cambiarlo, sbloccalo nella Sequenza", "l.4 the text of the refusal (rev 2208; B200: the lock's tip is b.opt.locked now)");
 }
 
 done("lucchetto (PR 5)");

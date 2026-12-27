@@ -202,7 +202,7 @@
   "core.sequence.optimized": "Diviso da Ottimizza in {n} tratti",
   "core.sequence.locked": "Disegno ottimizzato: per cambiare l'ordine, De-ottimizza prima",
   "core.sequence.close": "Chiudi",
-  "core.lock.title": "Bloccato: non si sposta, non si modifica e Ottimizza lo lascia com'è. Clic: passa a Non ottimizzare",
+  "core.lock.title": "Bloccato: non si sposta e non si modifica. Per cambiarlo, sbloccalo nella Sequenza",
   "core.sound.section": "Ottimizza disegno",
   "core.sound.optimize": "Suono a fine ottimizzazione",
   "core.sound.note": "Il suono del logo quando «Ottimizza disegno» ha migliorato il disegno. Se non trova miglioramenti, nessun suono.",

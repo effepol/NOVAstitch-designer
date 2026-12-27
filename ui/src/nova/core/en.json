@@ -202,7 +202,7 @@
   "core.sequence.optimized": "Split by Optimise into {n} stretches",
   "core.sequence.locked": "Optimised design: to change the order, De-optimise first",
   "core.sequence.close": "Close",
-  "core.lock.title": "Locked: it is not moved, not changed and Optimise leaves it as it is. Click for Don't optimise",
+  "core.lock.title": "Locked: it is not moved and not changed. To change it, unlock it in the Sequence",
   "core.sound.section": "Optimise design",
   "core.sound.optimize": "Sound at the end of optimisation",
   "core.sound.note": "The sound of the logo when «Optimise design» has made the design better. No sound when it finds no improvement.",

@@ -1,4 +1,4 @@
-// Module m, B103 (Signor Poletti, 27/12): «Non ottimizzare» on its own for the stitch types Ottimizza leaves as they are.
+// Module m, B103 (the human decision-maker, rev 2779): «Non ottimizzare» on its own for the stitch types Ottimizza leaves as they are.
 //
 // nt.1 one definition, beside fillKept (optimizer/tipiRiempimento.ts): kept are every fill but tatami and its varieties
 //      (spiral, gradient layer…), a satin over foam, bisatin, multi-column, an appliqué, a running line with ripple or

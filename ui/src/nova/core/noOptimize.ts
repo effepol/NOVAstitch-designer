@@ -1,4 +1,4 @@
-// NOVAstitch (module m, B96 and B100, Signor Poletti, 27/12): «Non ottimizzare», the third state of the Sequence's lock.
+// NOVAstitch (module m, B96 and B100, the human decision-maker, rev 2779–2781): «Non ottimizzare», the third state of the Sequence's lock.
 // The standard's field (nsd-format #48, SPEC §8): objects[].nova.noOptimize, written only when true. A program that
 // looks for a better sewing order leaves the object as it is, stitch for stitch, as a locked one; unlike a locked one,
 // it is picked, moved and changed. A lettering made with a font marked font.noOptimize (SPEC §16) is born so; the
