@@ -29,7 +29,7 @@
 
 import { FLAG, type DesignObject, type PlanData, type Vec2 } from "../../types";
 import { append, maxOf, minOf } from "./lists";
-import { fillRings } from "./outline";
+import { fillBand, fillRings } from "./outline";
 import { drawnRing } from "./postman";
 
 export interface PlanMeasure {
@@ -299,7 +299,9 @@ function shapesOf(objects: readonly DesignObject[], plan: PlanData, joinPt: Uint
           if (p[0] > bx1) bx1 = p[0];
           if (p[1] > by1) by1 = p[1];
         }
-      bx0 -= TOL + BOX_MARGIN; by0 -= TOL + BOX_MARGIN; bx1 += TOL + BOX_MARGIN; by1 += TOL + BOX_MARGIN;
+      // rev 2709: the rows lengthened by the pull compensation cover up to their own ends
+      const band = fillBand(o, rings, TOL), wide = TOL + BOX_MARGIN + (band?.reach ?? 0);
+      bx0 -= wide; by0 -= wide; bx1 += wide; by1 += wide;
       // the sides (a, and the node before it b) by the rows of G mm they meet
       const sides = new Map<number, [Vec2, Vec2][]>();
       for (const ring of rings)
@@ -320,6 +322,7 @@ function shapesOf(objects: readonly DesignObject[], plan: PlanData, joinPt: Uint
           if (!(q[0] >= bx0 && q[0] <= bx1 && q[1] >= by0 && q[1] <= by1)) return false;
           // speed (module 0, B155): only the sides that q's row of G mm meets, TOL and 0.01 mm wider, can cross its
           // height or pass within TOL of it: the same answer as asking them all
+          if (band?.has(q)) return true;
           const row = sides.get(Math.floor(q[1] / G));
           if (!row) return false;
           let c = false;
