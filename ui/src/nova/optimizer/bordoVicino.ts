@@ -104,7 +104,8 @@ export function ringNear(q: Vec2, rings: Vec2[][]): { d: number; p: Vec2; n: Vec
 export type Box = [number, number, number, number];
 /** The box of some points, `m` mm wider. */
 export const boxAround = (pts: readonly Vec2[], m: number): Box => [Math.min(...pts.map((q) => q[0])) - m, Math.min(...pts.map((q) => q[1])) - m, Math.max(...pts.map((q) => q[0])) + m, Math.max(...pts.map((q) => q[1])) + m];
-/** Things with a box by the squares of 1 mm their boxes meet (a hair wider): whether one of those near q says yes. One
+/** Things with a box by the squares of 1 mm their boxes meet (a hair wider): whether one of those near q says yes (a thing
+ *  says yes only inside its box). One
  *  that meets more than WIDE squares is asked always. */
 export function cellsOf<T extends { bb: Readonly<Box> }>(things: readonly T[]): (q: Vec2, says: (x: T) => boolean) => boolean {
   const WIDE = 2500, HAIR = 1e-6, cells = new Map<number, T[]>(), wide: T[] = [], id = (x: number, y: number) => x * 100003 + y;
@@ -113,5 +114,5 @@ export function cellsOf<T extends { bb: Readonly<Box> }>(things: readonly T[]): 
     if (!((x1 - x0 + 1) * (y1 - y0 + 1) <= WIDE)) { wide.push(t); continue; }
     for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) { const k = id(x, y), c = cells.get(k); if (c) c.push(t); else cells.set(k, [t]); }
   }
-  return (q, says) => { const c = cells.get(id(Math.floor(q[0]), Math.floor(q[1]))); return (!!c && c.some(says)) || wide.some(says); };
+  return (q, says) => { const c = cells.get(id(Math.floor(q[0]), Math.floor(q[1]))); const near = (t: T) => q[0] >= t.bb[0] - HAIR && q[0] <= t.bb[2] + HAIR && q[1] >= t.bb[1] - HAIR && q[1] <= t.bb[3] + HAIR && says(t); return (!!c && c.some(near)) || wide.some(near); };
 }

@@ -463,10 +463,19 @@ function around(P: Vec2[], q: Vec2, h: number): Vec2[] {
   };
   return [...walk(bi - 1, -1).reverse(), br, ...walk(bi, 1)];
 }
-/** The least distance between two polylines. Rev 2015. */
-function plDist(P: Vec2[], Q: Vec2[]): number {
-  let m = Infinity;
-  for (let i = 1; i < P.length; i++) for (let j = 1; j < Q.length; j++) m = Math.min(m, segSeg(P[i - 1], P[i], Q[j - 1], Q[j]));
+/** Speed (board B176): whether a distance is beyond `m` by its square `l`, more than any rounding: no root for it. */
+const beyond = (l: number, m: number) => l > (m + 1e-9) * (m + 1e-9);
+/** The least distance between two polylines, or `m` if nothing is nearer. Rev 2015. */
+function plDist(P: Vec2[], Q: Vec2[], m = Infinity): number {
+  for (let i = 1; i < P.length; i++) {
+    const a = P[i - 1], b = P[i], x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]);
+    for (let j = 1; j < Q.length; j++) {
+      // speed (board B176): two sides whose boxes are farther than the least so far cannot be nearer
+      const c = Q[j - 1], d = Q[j], x = Math.max(Math.min(c[0], d[0]) - x1, x0 - Math.max(c[0], d[0]), 0), y = Math.max(Math.min(c[1], d[1]) - y1, y0 - Math.max(c[1], d[1]), 0);
+      if (beyond(x * x + y * y, m)) continue;
+      m = Math.min(m, segSeg(a, b, c, d));
+    }
+  }
   if (P.length === 1) for (let j = 1; j < Q.length; j++) m = Math.min(m, segDist(P[0], Q[j - 1], Q[j]));
   return m;
 }
@@ -1035,7 +1044,12 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       rowsOf.set(i, rows);
     }
     let at: { m: Vec2; k: number } | null = null, bd = Infinity;
-    for (const w of rows) { if (d2(w.m, q) - w.r >= bd) continue; const d = segDist(q, w.a, w.b); if (d < bd) (bd = d), (at = w); }
+    for (const w of rows) {
+      // speed (board B176): the squares first, a hair wider: no root for a row that is far anyway
+      const x = w.m[0] - q[0], y = w.m[1] - q[1];
+      if (beyond(x * x + y * y, bd + w.r) || d2(w.m, q) - w.r >= bd) continue;
+      const d = segDist(q, w.a, w.b); if (d < bd) (bd = d), (at = w);
+    }
     return at;
   };
   /** Pieces of outline i with a centre-line point within JOINT of q. */
@@ -1180,8 +1194,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       const La = a.col.startsWith("L:"), Lb = b.col.startsWith("L:");
       // rev 2046: two later columns, their stretches of rail; a later column and one of the thread's, the thread's rung
       // points against the later one's stretches; two of the thread's, the rung points
-      if (La && Lb) for (const P of a.st) for (const Q of b.st) m = Math.min(m, plDist(P, Q));
-      else if (La || Lb) { const o = La ? b : a, l = La ? a : b; for (const q of o.r) for (const P of l.st) m = Math.min(m, plDist([q, q], P)); }
+      if (La && Lb) for (const P of a.st) for (const Q of b.st) m = plDist(P, Q, m);
+      else if (La || Lb) { const o = La ? b : a, l = La ? a : b; for (const q of o.r) for (const P of l.st) m = plDist([q, q], P, m); }
       else for (const p of a.r) for (const q of b.r) m = Math.min(m, d2(p, q));
     }
     return m;
@@ -2289,7 +2303,9 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     for (const e of used) { adOff[e.u + 1]++; adOff[e.v + 1]++; }
     for (let i = 0; i < N; i++) adOff[i + 1] += adOff[i];
     const adList = new Int32Array(adOff[N]), adFill = adOff.slice(0, N);
-    used.forEach((e, i) => { adList[adFill[e.u]++] = i; adList[adFill[e.v]++] = i; });
+    // speed (board B176): beside each edge of a node's list, the node at its other end
+    const adTo = new Int32Array(adOff[N]);
+    used.forEach((e, i) => { adTo[adFill[e.u]] = e.v; adList[adFill[e.u]++] = i; adTo[adFill[e.v]] = e.u; adList[adFill[e.v]++] = i; });
     const adShuf = new Int32Array(adList.length);
     // per-walk marks, allocated once per graph and cleared per walk
     const goneBuf = new Uint8Array(used.length), seenBuf = new Uint8Array(segs.length), failedBuf = new Uint8Array(used.length);
@@ -2367,7 +2383,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       const reach = (from: number, target: number) => {
         epoch++;
         st.length = 0; st.push(from); vis[from] = epoch;
-        while (st.length) { const x = st.pop()!; if (x === target) return true; for (let q = adOff[x], q1 = adOff[x + 1]; q < q1; q++) { const i = adList[q]; if (!gone[i]) { const e = used[i], y = e.u === x ? e.v : e.u; if (vis[y] !== epoch) (vis[y] = epoch), st.push(y); } } }
+        while (st.length) { const x = st.pop()!; if (x === target) return true; for (let q = adOff[x], q1 = adOff[x + 1]; q < q1; q++) { const i = adList[q]; if (!gone[i]) { const y = adTo[q]; if (vis[y] !== epoch) (vis[y] = epoch), st.push(y); } } }
         return false;
       };
       const back: Item[] = [];
