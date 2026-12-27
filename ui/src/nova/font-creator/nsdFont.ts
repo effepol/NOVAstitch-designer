@@ -16,7 +16,7 @@ import { folderName } from "./folder";
 import { doneChars, inkBounds, marginsOf, moved, placedGlyph, PX } from "./glyphs";
 import { guideValue } from "./guides";
 import { glyphOf, type FontProject } from "./model";
-import { filledFont } from "./noOptimize";
+import { letterEnd, notOptimized } from "./noOptimize";
 import { protectGlyph } from "./protect";
 import { letterFingerprint } from "./recipe/fingerprint";
 import { handEnds, piecesOf } from "./recipe/hand";
@@ -99,7 +99,9 @@ const NAMED = new Set("name description font_license keywords original_font orig
 const keysOf = (pair: string): [string, string] => (pair.includes(" ") ? (pair.split(" ") as [string, string]) : [[...pair][0] ?? "", [...pair].slice(1).join("")]);
 
 /** The font as one file: its name and its bytes. `steps`: the letters' recipes; `licence`: the text of its LICENSE. The font must be one that can be saved (saveProblem). */
-export async function fontFile(f: FontProject, id: string, rev: number, steps: Readonly<Record<string, RouteStep[]>>, licence = ""): Promise<{ name: string; bytes: Uint8Array }> {
+export async function fontFile(font: FontProject, id: string, rev: number, steps: Readonly<Record<string, RouteStep[]>>, licence = ""): Promise<{ name: string; bytes: Uint8Array }> {
+  const cut = notOptimized(font);
+  const f: FontProject = { ...font, glyphs: Object.fromEntries(Object.entries(font.glyphs).map(([ch, g]) => [ch, { ...g, objects: letterEnd(g.objects, cut), rtlObjects: letterEnd(g.rtlObjects, cut) }])) };
   const { info } = f;
   const name = text(info.name);
   const drawn = doneChars(f, CHARS);
@@ -143,7 +145,7 @@ export async function fontFile(f: FontProject, id: string, rev: number, steps: R
       ...(info.letter_case === "upper" || info.letter_case === "lower" ? { letterCase: info.letter_case } : {}),
       ...(has.has(info.default_glyph) ? { defaultGlyph: info.default_glyph } : {}),
       reversible: info.reversible !== false,
-      ...(filledFont(drawn.map((ch) => glyphOf(f, ch).objects)) ? { noOptimize: true } : {}),
+      ...(notOptimized(f) ? { noOptimize: true } : {}),
       guides: { xHeight: guideValue(g, "xHeight"), ascender: guideValue(g, "ascender"), descender: guideValue(g, "descender") },
       threads: f.threads,
       ...(kerning.length ? { kerning } : {}),

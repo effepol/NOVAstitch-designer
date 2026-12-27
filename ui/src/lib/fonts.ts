@@ -758,7 +758,7 @@ async function loadEmbroidery(key: string): Promise<EmbroideryFont> {
     autoSatin: meta.auto_satin !== false,
     scaleCrossStitch: meta.scale_cross_stitch_pattern === true,
     // NOVAstitch (module q, data, Architect, B128)
-    ...(bundledNoOptimize(key) ? { noOptimize: true as const } : {}),
+    ...(bundledNoOptimize(key) || (meta as { noOptimize?: unknown }).noOptimize === true ? { noOptimize: true as const } : {}),
     high: highLetters((meta as unknown as Record<string, unknown>)[HIGH_KEY]),
     namesOf: (v) => nameSets.get(variantOf(v)) ?? new Set(),
     glyph,
