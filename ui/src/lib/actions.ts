@@ -380,19 +380,6 @@ export function centerInHoop() {
   s.commit((d) => ({ ...d, objects: d.objects.map((o) => (ids.includes(o.id) ? transformObject(o, m) : o)) }));
 }
 
-/** Hand-off slots for dialogs opened by other parts of the UI. */
-/** What the digitizer opens with: a picture, and the output (shapes or cross stitch). */
-export const pending: { image: { name: string; bytes: Uint8Array } | null; output: "shapes" | "cross" | null } = {
-  image: null,
-  output: null,
-};
-
-/** Open the digitizer, optionally set to an output (cross stitch from a picture). */
-export function openDigitizer(output?: "shapes" | "cross") {
-  pending.output = output ?? null;
-  useStore.getState().setDialog("digitize");
-}
-
 /** Linked clones of the selection (Alt+D): they follow their originals. */
 export function cloneSelection() {
   const s = useStore.getState();

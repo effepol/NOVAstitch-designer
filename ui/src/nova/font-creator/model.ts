@@ -63,6 +63,9 @@ export interface FontProject {
   // NOVAstitch (module q, data, Architect, B94)
   /** Who made the embroidery, as the person wrote it; never filled in by the program. */
   author?: string;
+  // NOVAstitch (module q, data, Architect, B132)
+  /** «Don't optimize», as the person set it; absent: on by itself when the font is a filled one (noOptimize.ts). */
+  noOptimize?: boolean;
 }
 
 /** The thread of a new font. */
@@ -110,7 +113,9 @@ export const FONT_NOVA_SCHEMA = 1;
 
 /** The author in the nova block: this program's own field, so under its key (SPEC §9). */
 const AUTHOR_KEY = "app.novastitch.designer.author";
-const KNOWN = new Set(["schemaVersion", "capHeight", "guides", "glyphs", "unassigned", "notAuthor", "rtl", AUTHOR_KEY]);
+/** «Don't optimize», under its key for the same reason (module q, B132). */
+const NO_OPTIMIZE_KEY = "app.novastitch.designer.noOptimize";
+const KNOWN = new Set(["schemaVersion", "capHeight", "guides", "glyphs", "unassigned", "notAuthor", "rtl", AUTHOR_KEY, NO_OPTIMIZE_KEY]);
 
 /** Characters in a stable order: the grid's, then any other by code point (test k.35). */
 const ordered = (keys: string[]) => {
@@ -147,6 +152,7 @@ export function novaBlock(f: FontProject): Record<string, unknown> {
     notAuthor: f.notAuthor,
     rtl: f.rtl,
     ...(f.author?.trim() ? { [AUTHOR_KEY]: f.author.trim() } : {}),
+    ...(f.noOptimize !== undefined ? { [NO_OPTIMIZE_KEY]: f.noOptimize } : {}),
   };
 }
 
@@ -193,6 +199,7 @@ export function readNovaBlock(raw: unknown, base: FontProject = newFont()): Font
     notAuthor: raw.notAuthor === true,
     rtl: raw.rtl === true,
     ...(typeof raw[AUTHOR_KEY] === "string" && raw[AUTHOR_KEY].trim() ? { author: raw[AUTHOR_KEY] } : {}),
+    ...(typeof raw[NO_OPTIMIZE_KEY] === "boolean" ? { noOptimize: raw[NO_OPTIMIZE_KEY] } : {}),
     novaExtra,
   };
 }

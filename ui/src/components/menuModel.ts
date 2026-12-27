@@ -604,7 +604,7 @@ export function contextMenu(onObject: boolean): MenuItem[] {
       "-",
       ...find("View", "Fit hoop", "Fit design"),
       "-",
-      ...find("File", "Add reference picture…", "Digitize a picture…"),
+      ...find("File", "Add reference picture…"),
     ];
   return [
     ...find("Edit", "Cut", "Copy", "Paste", "Duplicate", "Delete"),

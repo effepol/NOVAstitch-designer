@@ -14,7 +14,7 @@ const fn = (name: string) => {
   const i = src.indexOf(`function ${name}(`);
   return i < 0 ? "" : src.slice(i, src.indexOf("\nfunction ", i + 10) < 0 ? undefined : src.indexOf("\nfunction ", i + 10));
 };
-const tabs = src.slice(src.indexOf("const ALL_TABS"), src.indexOf("const TABS"));
+const tabs = src.slice(src.indexOf("const TABS"), src.indexOf("function Seg"));
 const ids = [...tabs.matchAll(/id: "(\w+)"/g)].map((m) => m[1]);
 check(ids.indexOf("optimize") === ids.indexOf("export") + 1, `so.1 the tab right after Esportazione (${ids.join(" ")})`);
 check(/id: "optimize"[^\n]*coreT\("m\.pref\.optimize"\)/.test(tabs) && /data-nova=\{t\.id === "optimize" \? "m" : undefined\}/.test(src), "so.1 module m's name, the button marked");

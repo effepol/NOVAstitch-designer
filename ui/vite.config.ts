@@ -15,8 +15,7 @@ const commit = (() => {
   }
 })();
 
-// Cross-origin isolation lets the on-device AI models use threads
-// (SharedArrayBuffer); the Tauri app sends the same headers.
+// Cross-origin isolation, as in Filum; the Tauri app sends the same headers.
 const isolation = { "Cross-Origin-Opener-Policy": "same-origin", "Cross-Origin-Embedder-Policy": "require-corp" };
 
 // Shared by the browser build and the Tauri shells (desktop + mobile).
