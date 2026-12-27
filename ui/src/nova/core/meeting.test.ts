@@ -17,6 +17,8 @@ import { meeting } from "./meeting";
 import { lettersNotJoined, registerTextPass } from "./textPasses";
 import { wireAppEngine } from "../font-creator/fontkit";
 import { authorsPass } from "../font-creator/authorLetters";
+import { withJoins } from "../font-creator/recipe/joinsKit";
+import { loadFont, type EmbroideryFont } from "../../lib/fonts";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 
 const g = globalThis as unknown as { fetch: (u: string) => Promise<Response> };
@@ -35,6 +37,10 @@ const sewn = (objs: DesignObject[]) => JSON.stringify(objs.map(({ id: _i, visitO
 (async () => {
   await wireAppEngine();
   registerTextPass({ id: "k.rami", module: "k", pass: (spec, objects, ctx) => authorsPass(spec, objects, ctx) });
+
+  // a font meets better only with its letters' routes (B152): the three used here get them
+  const font = (await loadFont(FONT)) as EmbroideryFont;
+  withJoins((await Promise.all([..."Hoe"].map((ch) => font.glyph(ch)))).map((x) => x!));
 
   // --- q.220
   const past = S().past.length;

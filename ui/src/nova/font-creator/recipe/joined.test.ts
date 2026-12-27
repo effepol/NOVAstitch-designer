@@ -24,14 +24,12 @@ import { authorsPass } from "../authorLetters";
 import { satin, wireAppEngine } from "../fontkit";
 import { emptyGlyph, newFont } from "../model";
 import { fontFile, JOINS_KEY, letteringFont, readFontFile } from "../nsdFont";
-import { placesOf } from "../../optimizer/giunte";
 import { applyRecipe } from "./apply";
-import { columnsOf } from "./columns";
-import { DIVIDE_LIVE, prepareLetter, type DivideColumn } from "./divide";
 import { fontRecipes } from "./fontRecipes";
 import { recipeInput } from "./input";
 import { joiner, joinRunner, type JoinAnswer, type JoinAsk } from "./joinRun";
-import { joinsKey, packJoins, writeJoins, type JoinTable } from "./joins";
+import { joinsKey, packJoins } from "./joins";
+import { shapeOf } from "./joinsKit";
 import { betterWords, measure, type Planner } from "./measured";
 import { lettersBare } from "./joined";
 import type { RouteStep } from "./types";
@@ -45,23 +43,6 @@ const H = () => [satin("a", 1, 0, 1, -15, 2), satin("b", 1, -7, 8, -7, 1.5), sat
 /** An i, its dot from `y` up. */
 const I = (y: number) => [satin("stem", 1, 0, 1, -8, 2), satin("dot", 1, y - 2, 1, y, 2)];
 const L = () => [satin("stem", 1, -15, 1, 0, 2), satin("foot", 1, -1, 7, -1, 2)];
-
-/** The letter's columns, and its routes from the ends and the middle of every column to each other, as a font has them. */
-const tables = new Map<string, JoinTable>();
-function shapeOf(objects: DesignObject[]): { columns: DivideColumn[]; table: JoinTable } {
-  const columns = columnsOf(objects)!;
-  const key = joinsKey(columns);
-  if (!tables.has(key)) {
-    const [points, ask] = [placesOf(columns), prepareLetter(columns, DIVIDE_LIVE)];
-    let n = 0;
-    const some = columns.flatMap((c) => {
-      const [first, last] = [n, (n += placesOf([c]).length) - 1];
-      return [first, (first + last) >> 1, last];
-    });
-    tables.set(key, writeJoins(columns, new Map(some.flatMap((i) => some.map((j) => [`${i},${j}`, ask(points[i], points[j]).route] as const)))));
-  }
-  return { columns, table: tables.get(key)! };
-}
 
 (async () => {
   await wireAppEngine();
