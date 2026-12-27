@@ -551,6 +551,20 @@ fn stop_roundtrips_where_the_format_can_express_it() {
             .count();
         assert_eq!(changes, 2, "{f:?}");
     }
+    // NOVAstitch P7: VP3 and SEW have no stop: it becomes a colour change to a
+    // colour that looks the same (blue one step apart), never silently lost.
+    for f in [Format::Vp3, Format::Sew] {
+        let back = read(&write(&p, f).unwrap(), f).unwrap();
+        let changes = back.stitches.iter().filter(|s| s.flags & cmd::COLOR_CHANGE != 0).count();
+        assert_eq!(changes, 2, "{f:?}");
+        let mc = machine_colors(&p, f, &WriteOptions::default());
+        assert_eq!(mc.len(), 3, "{f:?}");
+        if f == Format::Vp3 {
+            let (a, b) = (back.threads[0].rgb, back.threads[1].rgb);
+            assert!(a != b && a[0] == b[0] && a[1] == b[1] && (a[2] as i32 - b[2] as i32).abs() == 1, "{a:?} {b:?}");
+            assert_eq!(back.threads[2].rgb, BLUE);
+        }
+    }
 }
 
 #[test]
