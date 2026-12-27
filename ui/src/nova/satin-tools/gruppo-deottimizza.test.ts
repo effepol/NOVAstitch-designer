@@ -2,7 +2,7 @@
 // the group fall apart into its pieces: «Ottimizza» writes the group's record anew with its own objects' ids (visits
 // -vN, passages -rpN; withGroupRecords), «De-ottimizza» put the objects back and left that record, so its ids were no
 // longer in the design and the group read as broken.
-//   gd.1 after «De-ottimizza» every id of every group's record is in the design;
+//   gd.1 after «De-ottimizza» every id of every group's record is in the design, the same pieces and links as before;
 //   gd.2 the group's state is «ok», and a change of its overlap makes it again (still a group, its pieces new);
 
 import { check, done } from "../core/testkit";
@@ -67,6 +67,10 @@ void (async () => {
   // --- gd.1 ------------------------------------------------------------------------------------------------------
   const lost = missing(d);
   check(lost.length === 0, `gd.1 after «De-ottimizza» every id of the groups' records is in the design (missing: ${lost.slice(0, 6).join(" ")})`);
+
+  const back = d.nova!.splitGroups!.find((x) => x.id === g0.id);
+  const same = (a: string[] = [], b: string[] = []) => [...a].sort().join() === [...b].sort().join();
+  check(!!back && same(back.pieceIds, g0.pieceIds) && same(back.linkIds, g0.linkIds), "gd.1 the record as before «Ottimizza»: the same pieces and links");
 
   // --- gd.2 ------------------------------------------------------------------------------------------------------
   const g = d.nova!.splitGroups!.find((x) => x.id === g0.id)!;
