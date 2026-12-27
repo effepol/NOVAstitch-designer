@@ -3,7 +3,7 @@
 # TypeScript, the UI logic tests (Filum's and the nova modules'), wording, design and text checks,
 # then the interface tour in Chromium (module i).
 # NOVAstitch (module 0, B223, contract rev 2830): in jobs side by side (engine, interface, tour, desktop), and the interface
-# tests 4 at a time (ui/scripts/test-match.mjs); it was one job of 36-51 minutes. The last job, «test», is green only when
+# tests on three machines, 4 at a time (ui/scripts/test-match.mjs); it was one job of 36-51 minutes. The last job, «test», is green only when
 # all of them are.
 # A pull request that changes only the wiki (docs/wiki/, scripts/wiki/) runs only the wiki check
 # (03/12): the workflow always starts (main is protected and needs it) and decides what to skip itself,
@@ -92,22 +92,31 @@ jobs:
           node ui/src/nova/font-creator/headless/build.mjs --out target/font-crea
           NOVASTITCH_FONT_CREA="$PWD/target/font-crea" cargo test --locked -p filum-cli
 
-  # types, the interface tests, wording, design, texts; the tests on the real window are in «tour»
+  # the interface tests on three machines, each file on one of them (NOVA_PARTE, ui/scripts/test-match.mjs); types,
+  # wording, design and texts on the third. The tests on the real window are in «tour»
   interface:
     needs: scope
     if: needs.scope.outputs.wiki_only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
         with:
           # a test compares a file with the base branch
           fetch-depth: 0
       - uses: ./.github/actions/engine
-      - name: Interface tests (tsc, test:match, wording, design, texts)
-        run: npm run test:interface
+      - name: Types, wording, design, texts
+        if: matrix.part == 3
+        run: npm run test:pages
+      - name: Interface tests (test:match)
+        run: npm --prefix ui run test:match
         env:
           NOVA_SALTA_GIRO: "1"
+          NOVA_PARTE: ${{ matrix.part }}/3
 
   # Module 0 (human decision-maker, 05/12): the desktop part (src-tauri) compiles. npm test leaves it out (it needs
   # the system's WebKit); module p's assistant bridge lives there (src-tauri/src/nova_ponte.rs)

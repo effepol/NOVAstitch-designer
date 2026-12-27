@@ -17,8 +17,8 @@ const cli = engine.match(/wasm-bindgen-cli@([0-9.]+)/)?.[1];
 check(!!crate && crate === cli, `the workflow's wasm-bindgen-cli matches Cargo.lock (cli ${cli}, crate ${crate})`);
 check(/on:\s*\n\s*pull_request:/.test(workflow), "the checks run on every pull request");
 const scripts = (JSON.parse(readFileSync(path.join(root, "package.json"), "utf8")) as { scripts: Record<string, string> }).scripts;
-check(/run: npm run wasm/.test(engine) && /run: npm run test:engine\n/.test(job("engine")) && /run: npm run test:interface\n/.test(job("interface")) && /giro\.mjs/.test(job("tour")), "they build the engine to WebAssembly, then the parts of npm test, each in its job");
-check(scripts.test === "npm run test:engine && npm run test:interface && node ui/src/nova/i18n/filum/giro.mjs", "npm test is those same parts, one after the other");
+check(/run: npm run wasm/.test(engine) && /run: npm run test:engine\n/.test(job("engine")) && /run: npm run test:pages\n/.test(job("interface")) && /run: npm --prefix ui run test:match\n/.test(job("interface")) && /giro\.mjs/.test(job("tour")), "they build the engine to WebAssembly, then the parts of npm test, each in its job");
+check(scripts.test === "npm run test:engine && npm run test:pages && npm --prefix ui run test:match && node ui/src/nova/i18n/filum/giro.mjs", "npm test is those same parts, one after the other");
 
 // a pull request that changes only the wiki (03/12): only the wiki check; everything else as before
 const on = workflow.slice(workflow.indexOf("\non:"), workflow.indexOf("\nconcurrency:"));
@@ -27,6 +27,9 @@ check(/fetch-depth: 0/.test(workflow) && /BASE: \$\{\{ github\.event\.pull_reque
 check(/grep -qvE '\^\(docs\/wiki\/\|scripts\/wiki\/\)'/.test(workflow) && /"\$\{\{ github\.event_name \}\}" = "pull_request"/.test(workflow), "wiki only: a pull request whose every file is under docs/wiki/ or scripts/wiki/ (never a push on main)");
 const parts = ["engine", "interface", "desktop", "tour"];
 check(parts.every((n) => /\n    needs: scope\n    if: needs\.scope\.outputs\.wiki_only != 'true'\n/.test(job(n)) && /uses: \.\/\.github\/actions\/engine/.test(job(n))), `Rust, WebAssembly, the tests and the interface tour are skipped for the wiki only (${parts.join(", ")})`);
+// the interface tests in parts: every part of the split has its machine, or some files would never run
+const split = /part: \[([\d, ]+)\]/.exec(job("interface"))?.[1].split(", ") ?? [];
+check(split.length > 1 && split.every((n, i) => +n === i + 1) && job("interface").includes(`NOVA_PARTE: \${{ matrix.part }}/${split.length}\n`) && job("interface").includes(`if: matrix.part == ${split.length}\n`), `the interface tests in ${split.length} parts, all of them run`);
 // one name for the whole, green only when every part is (B223): a part left out of it would not stop a merge
 const all = job("test");
 check(all.includes(`needs: [scope, wiki, ${parts.join(", ")}]`) && /\n    if: always\(\)\n/.test(all) && /success\|skipped\) ;; \*\) exit 1/.test(all), "the job «test» waits for every part and is red when one is not green");
