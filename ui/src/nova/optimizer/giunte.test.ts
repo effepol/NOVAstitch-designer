@@ -4,6 +4,8 @@
 //   gi.3 what is set by hand stays; a letter that can't be divided stays as it is, and the others meet it where it ends
 //   gi.4 two words: nothing is chosen between them
 //   gi.5 the memory asks once for the same letter
+//   gi.8 the heads of the columns first; a place along one only where a trim would be left
+//   gi.9 four routes asked for and none found: the letter stays as it is
 //   gi.6 today's route without defects stays when no other is better
 
 import { check, done } from "../core/testkit";
@@ -39,7 +41,8 @@ same("gi.1 none sewn the other way round than drawn", he.flatMap((r) => r!.turne
 const memory = joinMemory();
 same("gi.2 with the memory", joinRoutes([h(), e()], { sewn: 5, memory }), he);
 same("gi.2 asked again, elsewhere", joinRoutes([h({ place: at(50, 7) }), e({ place: at(68, 7) })], { sewn: 5, memory }), he);
-check(placesOf(H).length > 60, "gi.2 the places are all along the columns");
+const places = placesOf(H);
+check(H.every((c) => places.filter((p) => c.left.some((l, i) => dist(p, [(l[0] + c.right[i][0]) / 2, (l[1] + c.right[i][1]) / 2]) < 0.3)).length >= dist(c.left[0], c.left[c.left.length - 1]) / 2), "gi.2 the places are all along the columns, 2 mm apart");
 
 const set = joinRoutes([h({ hand: { end: [14, -20] } }), e()], { sewn: 5 });
 check(!!set[0] && dist(ends(set[0])![1], [14, -20]) < 2.1, "gi.3 the end set by hand stays");
@@ -69,5 +72,33 @@ const met = joinRoutes(pair, { sewn: 3 });
 const meets = met[0] && met[1] ? meetingOf(pair[0], met[0], pair[1], met[1]) : null;
 check(!!meets && Math.abs(meets.sight - 1.5) < 0.3, `gi.7 in sight ${meets?.sight.toFixed(2)} mm, the gap`);
 check(!!meets && Math.abs(meets.out[0] - 4) < 0.01 && meets.in[0] > 5.5 && meets.in[0] < 6, "gi.7 out on the side of one, in just inside the other");
+
+const isHead = (cols: DivideColumn[], p: Vec2) => cols.some((c) => [0, c.left.length - 1].some((i) => dist(p, [(c.left[i][0] + c.right[i][0]) / 2, (c.left[i][1] + c.right[i][1]) / 2]) < 0.6));
+const bar = [column("I", [0, 0], [0, -20])];
+const dash = [column("-", [0, 0], [8, 0])];
+const beside = (y: number) => {
+  const m = joinMemory();
+  const row: JoinLetter[] = [
+    { key: "I", columns: bar, place: at(0), now: { start: [0, 0], end: [0, -20] }, word: 0 },
+    { key: "-", columns: dash, place: at(3, y), now: { start: [0, 0], end: [8, 0] }, word: 0 },
+  ];
+  const r = joinRoutes(row, { sewn: 3, memory: m });
+  const l = m.letters.get("I")!;
+  return { end: ends(r[0])![1], sight: meetingOf(row[0], r[0]!, row[1], r[1]!).sight, middle: [...l.routes.keys()].filter((k) => k.split(",").some((z) => !l.heads.includes(+z))).length };
+};
+const low = beside(0), half = beside(-10);
+check(isHead(bar, low.end) && low.middle === 0, `gi.8 a head is near enough: no place in the middle asked for (${low.middle})`);
+check(!isHead(bar, half.end) && half.sight <= 3 && half.middle > 0, `gi.8 the heads are far: it leaves from the middle, ${half.sight.toFixed(2)} mm in sight`);
+
+// gi.9: a letter with no route at all
+const none = joinMemory();
+joinRoutes([h(), e()], { sewn: 3, memory: none });
+const asks: number[] = [];
+const letter = none.letters.get("H")!;
+letter.routes.clear();
+letter.ask = () => (asks.push(1), { route: null }) as unknown as ReturnType<typeof letter.ask>;
+const stays = joinRoutes([h(), e()], { sewn: 3, memory: none });
+check(stays[0] === null && asks.length === 4, `gi.9 it stays as it is after ${asks.length} routes`);
+check(!!stays[1], "gi.9 the one beside has its own");
 
 done("giunte");
