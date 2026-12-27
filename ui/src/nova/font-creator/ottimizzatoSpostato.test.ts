@@ -3,14 +3,15 @@
 // opened again: the same stitches, each in its place; scaled: every row. Not optimised: nothing changes either.
 //   q.192 the commands of the window  ·  q.193 pasted, duplicated, imported  ·  q.194 saved and opened again
 //   q.195 a design saved broken by a version before: «De-ottimizza», then «Ottimizza» again, gives it back whole
+//   q.196 «De-ottimizza» after a move, a turn, a mirror, a scale: as the same done to the design not optimised (rev 2651)
 
 import { check, done } from "../core/testkit";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { centerInHoop, mergeImported, nudge } from "../../lib/actions";
-import { copySelection, mirrorSelection, pasteClipboard, rotateSelection } from "../../lib/arrange";
+import { copySelection, mirrorObjects, mirrorSelection, pasteClipboard, rotateSelection } from "../../lib/arrange";
 import { loadFont } from "../../lib/fonts";
-import { objectBounds, scaleAbout, transformObject, unionBoxes } from "../../lib/geometry";
+import { objectBounds, rotateAbout, scaleAbout, transformObject, translateMat, unionBoxes, type Mat } from "../../lib/geometry";
 import { DEFAULT_TEXT, type TextSpec } from "../../lib/text";
 import { layoutText } from "../../lib/textLayout";
 import { emptyDoc, useStore } from "../../store";
@@ -98,6 +99,21 @@ void (async () => {
     same("q.194 moved, saved and opened again", read, ([x, y]) => [x + 37, y - 21]);
   }
 
+  const mid = unionBoxes(opt.objects.map(objectBounds))!, [mx, my] = [mid.x + mid.w / 2, mid.y + mid.h / 2];
+  const each = (d: StitchDocument, m: Mat, deg = 0) => ({ ...d, objects: d.objects.map((o) => transformObject(o, m, deg)) });
+  // the design's box can change a little with its passages: the mirror's axis is the optimised one's, for both
+  const byAxis = (d: StitchDocument, x: number) => ({ ...d, objects: mirrorObjects(d, all(d), "h").objects.map((o) => transformObject(o, translateMat(x, 0))) });
+  const boxX = (d: StitchDocument) => { const b = unionBoxes(d.objects.map(objectBounds))!; return 2 * b.x + b.w; };
+  for (const [what, a, b] of [
+    ["moved", after(opt, () => nudge(37, -21)), each(plain, translateMat(37, -21))],
+    ["turned by 30°", after(opt, () => rotateSelection(30)), each(plain, rotateAbout(30, mx, my), 30)],
+    ["at 1.3", each(opt, scaleAbout(1.3, 1.3, mx, my)), each(plain, scaleAbout(1.3, 1.3, mx, my))],
+    ["mirrored", after(opt, () => mirrorSelection("h")), byAxis(plain, boxX(opt) - boxX(plain))],
+  ] as [string, StitchDocument, StitchDocument][]) {
+    const w = off(b, deoptimizeDesign(a), (p) => p);
+    check(w < 0.03, `q.196 ${what}, then «De-ottimizza»: as the design not optimised ${what} (${w.toFixed(3)} mm)`);
+  }
+
   // q.195: the versions before moved everything but the stretches
   const moved = after(opt, () => nudge(10, 10));
   const broken = readProject("a.nsd", nsdBytes({ ...moved, objects: moved.objects.map((o, i) => (o.span ? { ...o, span: opt.objects[i].span } : o)) })).doc;
@@ -105,8 +121,8 @@ void (async () => {
   const again = optimised(broken);
   console.log(`     «Ottimizza» alone on it: ${again ? sewn(again) : "no change"}`);
   const whole = deoptimizeDesign(broken);
-  check(off(plain, whole, (p) => p) < 0.02, `q.195 «De-ottimizza»: whole, where it was before the move (${sewn(whole)} stitches)`);
-  const redone = optimised(after(whole, () => nudge(10, 10)))!;
-  check(off(opt, redone, ([x, y]) => [x + 10, y + 10]) < 0.02, `q.195 moved and optimised again: as the first time (${sewn(redone)} stitches)`);
+  check(off(plain, whole, ([x, y]) => [x + 10, y + 10]) < 0.02, `q.195 «De-ottimizza»: whole, where the design is now (rev 2651) (${sewn(whole)} stitches)`);
+  const redone = optimised(whole)!;
+  check(off(opt, redone, ([x, y]) => [x + 10, y + 10]) < 0.02, `q.195 optimised again: as the first time (${sewn(redone)} stitches)`);
   done("an optimised lettering, moved, copied, imported, saved");
 })();
