@@ -60,6 +60,8 @@ export const ColorChange = icon("color-change", [["path",{"d":"M3 4h8"}],["path"
 export const GradientTool = icon("gradient-tool", [["rect",{"x":"3","y":"3","width":"18","height":"18","rx":"2"}],["path",{"d":"M9.5 14.5l5-5"}],["circle",{"cx":"8","cy":"16","r":"1.5"}],["circle",{"cx":"16","cy":"8","r":"1.5"}]]);
 /** sew order */
 export const SewOrder = icon("sew-order", [["circle",{"cx":"4.5","cy":"18","r":"1.5"}],["circle",{"cx":"12","cy":"18","r":"1.5"}],["circle",{"cx":"19.5","cy":"18","r":"1.5"}],["path",{"d":"M4.8 14C5.2 9.5 10.8 9.5 11.2 14"}],["path",{"d":"M12.8 14C13.2 9.5 18.8 9.5 19.2 14"}],["path",{"d":"M17 12.6l2.2 1.4 1.2-2.3"}]]);
+/** «Non ottimizzare» (module m, B96, icon B approved 27/12): the sewing order in a no-entry circle */
+export const NoOptimize = icon("no-optimize", [["circle",{"cx":"7.12","cy":"15.1","r":"0.98"}],["circle",{"cx":"12","cy":"15.1","r":"0.98"}],["circle",{"cx":"16.88","cy":"15.1","r":"0.98"}],["path",{"d":"M7.32 12.5C7.58 9.57 11.22 9.57 11.48 12.5"}],["path",{"d":"M12.52 12.5C12.78 9.57 16.42 9.57 16.68 12.5"}],["path",{"d":"M15.25 11.59l1.43 .91.78-1.49"}],["circle",{"cx":"12","cy":"12","r":"10"}],["path",{"d":"M4.9 4.9 19.1 19.1"}]]);
 /** row spacing */
 export const RowSpacing = icon("row-spacing", [["path",{"d":"M11 5h10"}],["path",{"d":"M11 12h10"}],["path",{"d":"M11 19h10"}],["path",{"d":"M5 5v14"}],["path",{"d":"M3 7l2-2 2 2"}],["path",{"d":"M3 17l2 2 2-2"}]]);
 /** stitch length */

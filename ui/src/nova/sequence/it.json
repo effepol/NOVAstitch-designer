@@ -48,5 +48,13 @@
   "b.images.down": "Più in basso (disegnata prima)",
   "b.images.remove": "Togli l'immagine {name}",
   "b.letters.split": "Spezza in caratteri",
-  "b.letters.row": "«{char}» · {text}"
+  "b.letters.row": "«{char}» · {text}",
+  "b.opt.free": "Libero: si muove, si modifica, Ottimizza lo lavora.\nClic: Bloccato · tasto destro: scegli",
+  "b.opt.locked": "Bloccato: non si muove né si modifica, Ottimizza lo lascia com'è.\nClic: Non ottimizzare · tasto destro: scegli",
+  "b.opt.noOptimize": "Non ottimizzare: si muove e si modifica, Ottimizza lo lascia com'è.\nClic: Libero · tasto destro: scegli",
+  "b.opt.mixed": "In parte liberi, in parte no.\nClic: tutti Bloccati · tasto destro: scegli",
+  "b.opt.free.name": "Libero",
+  "b.opt.locked.name": "Bloccato",
+  "b.opt.noOptimize.name": "Non ottimizzare",
+  "b.opt.label": "{state}: {name}"
 }

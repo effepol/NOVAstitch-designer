@@ -8,6 +8,8 @@ import type { LoadedFont } from "../../lib/fonts";
 
 /** Libero, Bloccato, Non ottimizzare; «mixed»: objects of a row or a group in different states. */
 export type OptimizeState = "free" | "locked" | "noOptimize";
+/** The three, in the order of the click and of the menu. */
+export const OPTIMIZE_STATES: readonly OptimizeState[] = ["free", "locked", "noOptimize"];
 
 /** The name in `nova.edited` of a state chosen by hand on a lettering's object (a new font leaves it alone). */
 export const NO_OPTIMIZE_EDITED = "noOptimize";
