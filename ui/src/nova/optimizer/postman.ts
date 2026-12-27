@@ -715,7 +715,7 @@ export function rowSnap(centreOf: (id: string) => EngineCentre | null) {
    * «ends a hair inside a ring's seam say which way»), and the seam's row is the other visit's.
    */
   const snap = (id: string, q: Vec2, end: boolean, toward?: Vec2, seam: { inner: Vec2; isTo: boolean } | false = false, on?: Along): Vec2 => place(id, q, end, toward, seam, on).p;
-  /** The point, and where along the engine's centre it is (0 to 1; null: no centre, or no `on`: a ring, whose seam the points say). */
+  /** The point, and where along the engine's centre it is (0 to 1; null: no centre, or no `on`). */
   const place = (id: string, q: Vec2, end: boolean, toward?: Vec2, seam: { inner: Vec2; isTo: boolean } | false = false, on?: Along): { p: Vec2; k: number | null } => {
     if (!cache.has(id)) cache.set(id, centreOf(id));
     const c = cache.get(id);
@@ -785,11 +785,15 @@ export function rowSnap(centreOf: (id: string) => EngineCentre | null) {
     return { p: q, k: null };
   };
   /** `fromAt` and `toAt` of a visit, from 0 to 1 along the column as drawn, where its points alone do not say which passage
-   *  of the column they are on: a ring sewn over its own start (a bold «O»). Else nothing. */
-  const written = (id: string, start: Vec2, from: number | null, to: number | null): { fromAt?: number; toAt?: number } => {
-    const c = cache.get(id);
-    if (!c || from === null || to === null || !passesTwice(c)) return {};
-    const as = (k: number) => (backwards(c, start) ? 1 - k : k);
+   *  of the column they are on: a ring sewn over its own start (a bold «O»), and a ring's visit from or to its seam, which
+   *  is both its start and its end (rev 2782: a millionth of a mm off, on saving, and the engine sewed the other half of
+   *  the «O» again, this one never). Else nothing. */
+  const written = (o: DesignObject, start: Vec2, from: number | null, to: number | null): { fromAt?: number; toAt?: number } => {
+    const c = cache.get(o.id);
+    if (!c || from === null || to === null) return {};
+    const twice = passesTwice(c), onSeam = (k: number) => Math.min(k, 1 - k) * c.total <= SEAM_HAIR + 1e-6;
+    if (!twice && !(c.ring && onSeam(from) !== onSeam(to))) return {};
+    const as = (k: number) => ((twice ? backwards(c, start) : ringTurned(c, centre(o))) ? 1 - k : k);
     return { fromAt: as(from), toAt: as(to) };
   };
   return Object.assign(snap, { place, written });
@@ -798,6 +802,13 @@ export function rowSnap(centreOf: (id: string) => EngineCentre | null) {
 /** Where along a column as drawn a point is meant to be: `u`, the part of its length from 0 to 1 (absent: the nearest),
  *  and the point it starts at. */
 export interface Along { u?: number; start: Vec2 }
+
+/** Whether the engine's centre of a ring runs the other way than the ring as drawn: its two ends are one point, a quarter of the way says it. */
+function ringTurned(c: EngineCentre, drawn: Vec2[] | null): boolean {
+  if (!drawn) return false;
+  const q = centreAt(drawn, 0.25), at = (k: number) => c.points[Math.max(0, c.s.findIndex((s) => s >= c.total * k))];
+  return d(q, at(0.75)) < d(q, at(0.25));
+}
 
 const backwards = (c: EngineCentre, start: Vec2) => d(start, c.points[0]) > d(start, c.points[c.points.length - 1]);
 
@@ -862,7 +873,7 @@ export function asStretches(
         // ending on the seam the long way round was read by the engine as the short way, the same as the first)
         const other = isTo ? v.from : v.to;
         const seam = loop && (w < 1e-3 || w > 1 - 1e-3) ? { inner: centreAt(c, u + Math.sign(other - u) * Math.min(0.01, Math.abs(other - u) / 2)), isTo } : false;
-        return snap ? snap.place(o.id, q, !loop && (u < 1e-3 || u > 1 - 1e-3), toward, seam, loop ? undefined : { u: alongMm(c, u) / plen(c), start: c[0] }) : { p: q, k: null };
+        return snap ? snap.place(o.id, q, !loop && (u < 1e-3 || u > 1 - 1e-3), toward, seam, loop ? { start: c[0] } : { u: alongMm(c, u) / plen(c), start: c[0] }) : { p: q, k: null };
       };
       const from = at(v.from, false), to = at(v.to, true);
       return {
@@ -870,7 +881,7 @@ export function asStretches(
         span: {
           from: from.p,
           to: to.p,
-          ...snap?.written(o.id, c[0], from.k, to.k),
+          ...snap?.written(o, c[0], from.k, to.k),
           // set below (rev 2070): the column's underlay once, on its first visit
           underlay: "none" as "own" | "none" | "column",
         },

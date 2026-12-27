@@ -3217,7 +3217,7 @@ function designOnce(
         };
         const a = at(from), b = at(to, way?.toward);
         // a column's first visit sews the column's underlay first («column», asStretches); the others none
-        const v = { ...o, span: { from: a.p, to: b.p, underlay: way?.first ? ("column" as const) : ("none" as const), ...snap?.written(id, c[0], a.k, b.k) }, visitOf: id };
+        const v = { ...o, span: { from: a.p, to: b.p, underlay: way?.first ? ("column" as const) : ("none" as const), ...snap?.written(o, c[0], a.k, b.k) }, visitOf: id };
         engineCalls++;
         return vsOf(JSON.stringify({ ...doc, objects: [v] }), id, way?.exit, way?.entry);
       }
