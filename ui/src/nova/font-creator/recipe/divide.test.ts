@@ -11,6 +11,7 @@
 //   u.90 a short piece drawn on top of a wide column is never hidden by it
 //   u.92 a piece inside another one is never shortened past itself
 //   u.91 a letter prepared once: any pair of ends, in any order, the answer of `divideLetter`, tries and all
+//   u.93 an arm that ends edge to edge on a stem over 5 mm wide, its stitches straight or slanted: there is a route, in the drawing's order
 //   u.88 a column that closes on itself: `at` tells which of the two times a point is meant
 //   u.89 on the engine: one trim, no thread in sight, no hole along a column that was cut
 
@@ -154,6 +155,15 @@ function tiles(cols: DivideColumn[], r: DividedRoute): boolean {
     }
   check(asked > 100, `u.92 routes looked at: ${asked}`);
   same("u.92 the stretches stay on the column, touch, and do not lie on each other", bad.slice(0, 5), []);
+
+  // u.93: an arm that ends edge to edge on the side of a wide stem; slanted, the stitch that reaches the arm is not the one level with it
+  for (const [name, w, slant] of [["5.6 mm wide", 5.6, 0], ["5 mm wide, slanted", 5, 0.5]] as const) {
+    const wide = [col("stem", [0, 10], [0, -10], w, [1, slant]), col("arm", [6, 0], [w / 2 + 0.05, 0], 2)];
+    const ask = prepareLetter(wide), last = ask([0, -10], [6, 0]), first = ask([6, 0], [0, 10]);
+    same(`u.93 ${name}, ending on the arm: every piece once`, !!last.route && tiles(wide, last.route), true);
+    same(`u.93 ${name}, beginning on the arm`, first.route?.steps[0].object, "arm");
+    same(`u.93 ${name}: nothing turned over`, [last.route?.turned, first.route?.turned], [[], []]);
+  }
 
   // u.88: a ring that goes 0.8 mm past its beginning, begun and left on the side away from its ends
   const turn = (r: number) => Array.from({ length: 81 }, (_, i): Vec2 => [r * Math.sin((i / 80) * (2 * Math.PI + 0.1)), r * Math.cos((i / 80) * (2 * Math.PI + 0.1))]);

@@ -89,6 +89,7 @@ const SERIF_LONG = 0.6; // a serif is at least this long, against the width of t
 const SERIF_TOUCH = 0.3; // the part of the stem's end that must touch
 const END_TO_END = 1; // mm: how far from the other's end two ends still meet «end to end»
 const SAME = 0.05; // mm: one point
+const CROSS = 2.5; // mm: how far from an end the needle goes into the column beside it
 
 // ---- points and segments
 
@@ -443,6 +444,19 @@ class Column {
     }
     return this.uAt(l);
   }
+  /** The place whose stitch passes nearest to a point. */
+  stitchAt(q: Vec2): number {
+    let best = Infinity, u = 0;
+    for (let l = 0; l <= this.length; l += 0.1) {
+      const v = this.uAt(l), d = pointSeg(q, this.at(this.left, v), this.at(this.right, v));
+      if (d < best - 1e-9) (best = d), (u = v);
+    }
+    return u;
+  }
+  /** Its longest stitch, mm. */
+  get width(): number {
+    return Math.max(...this.left.map((p, i) => dist(p, this.right[i])));
+  }
 }
 
 /** Shortened at its ends by some mm. */
@@ -465,8 +479,9 @@ interface Contact {
   bridge: Strip;
 }
 
-/** Where a column ends edge to edge against another, from the shapes alone. */
-function contacts(cols: Column[]): Contact[] {
+/** Where a column ends edge to edge against another, from the shapes alone. `wide`: the place is the stitch that comes
+ *  nearest to the end, not the centre line's nearest point: with slanted stitches the two are apart. */
+function contacts(cols: Column[], wide: boolean): Contact[] {
   const out: Contact[] = [];
   for (const c of cols)
     for (const end of [0, 1] as const) {
@@ -480,7 +495,7 @@ function contacts(cols: Column[]): Contact[] {
         const side = sin < SERIF_SIN && o.length > SERIF_LONG * w;
         if (!side && Math.min(l, o.length - l) > END_TO_END) continue;
         const g = EDGE + 0.05, nx = ((a[1] - b[1]) / w) * g, ny = ((b[0] - a[0]) / w) * g;
-        out.push({ c, end, o, u: v, side, bridge: strip([[a[0] + nx, a[1] + ny], [b[0] + nx, b[1] + ny]], [[a[0] - nx, a[1] - ny], [b[0] - nx, b[1] - ny]]) });
+        out.push({ c, end, o, u: wide && side ? o.stitchAt(q) : v, side, bridge: strip([[a[0] + nx, a[1] + ny], [b[0] + nx, b[1] + ny]], [[a[0] - nx, a[1] - ny], [b[0] - nx, b[1] - ny]]) });
       }
     }
   return out;
@@ -624,6 +639,8 @@ interface Ask {
   forced: Map<string, Vec2[]>;
   /** A column on another in the drawing stays on it. */
   ordered: boolean;
+  /** For wide columns and slanted stitches: the needle goes farther into the column beside it. */
+  wide: boolean;
 }
 
 /** The columns, some shortened, and all that follows from them alone. */
@@ -634,10 +651,12 @@ interface Shape {
   meets: number[][];
   mids: number[][];
   order: Lies[];
+  /** How far from an end the needle goes into the column beside it, mm. */
+  cross: number;
 }
 
-function shape(cols: Column[]): Shape {
-  const con = contacts(cols), mids = cols.map(() => [] as number[]), meets = cols.map(() => [] as number[]);
+function shape(cols: Column[], wide: boolean): Shape {
+  const con = contacts(cols, wide), mids = cols.map(() => [] as number[]), meets = cols.map(() => [] as number[]);
   for (let i = 0; i < cols.length; i++)
     for (let j = i + 1; j < cols.length; j++) {
       const a = cols[i], b = cols[j];
@@ -654,7 +673,14 @@ function shape(cols: Column[]): Shape {
       meets[i].unshift(u);
       mids[i].push(u);
     }
-  return { cols, con, meets, mids, order: drawnOrder(cols) };
+  return { cols, con, meets, mids, order: drawnOrder(cols), cross: wide ? Math.max(CROSS, ...cols.map((c) => c.width / 2 + 0.6)) : CROSS };
+}
+
+/** Whether looking farther changes anything: a wide column, or slanted stitches where one ends on another. */
+function wider(cols: Column[]): boolean {
+  if (cols.some((c) => c.width / 2 + 0.6 > CROSS)) return true;
+  const near = contacts(cols, false);
+  return contacts(cols, true).some(({ o, u }, i) => Math.abs(o.mm(u) - o.mm(near[i].u)) > PAIR);
 }
 
 /** How many states a graph remembers at most; then it begins again. Only time and memory hang on it, never the answer. */
@@ -742,8 +768,10 @@ class Letter {
   private readonly holdMemo = new Map<number, number>();
   private readonly aliveMemo = new Map<string, boolean>();
   readonly tooMany: boolean;
+  private readonly cross: number;
 
-  constructor({ cols, con, meets, mids, order }: Shape, forced: Map<string, Vec2[]>) {
+  constructor({ cols, con, meets, mids, order, cross }: Shape, forced: Map<string, Vec2[]>) {
+    this.cross = cross;
     cols.forEach((c, ci) => {
       let us = [0, c.last];
       for (const u of (forced.get(c.id) ?? []).map((q) => c.near(q))) if (us.every((v) => Math.abs(c.mm(u) - c.mm(v)) > SAME)) us.push(u);
@@ -893,7 +921,7 @@ class Letter {
 
   private nearby(r: number): number[] {
     let v = this.nearMemo.get(r);
-    if (!v) this.nearMemo.set(r, (v = this.inners.filter((j) => dist(this.pt[r], this.pt[j]) <= 2.5)));
+    if (!v) this.nearMemo.set(r, (v = this.inners.filter((j) => dist(this.pt[r], this.pt[j]) <= this.cross)));
     return v;
   }
 
@@ -1155,7 +1183,7 @@ function solve(drawn: Column[], ask: Ask, lim: DivideLimits, kept: Prepared) {
   let cut: Cut[] = drawn.map(() => [0, 0]), good: Good | null = null, tried = 0, complete = true;
   const places = [...ask.forced].map(([id, q]) => `${id} ${q.join(" ")}`).join("|");
   for (let turn = 0; turn < 4; turn++) {
-    const id = cut.join(" "), sh = kept.shapes.get(id, () => shape(cut.some((v) => v[0] || v[1]) ? drawn.map((c, i) => shorter(c, cut[i])) : drawn)), { cols } = sh;
+    const id = `${cut.join(" ")}${ask.wide ? " wide" : ""}`, sh = kept.shapes.get(id, () => shape(cut.some((v) => v[0] || v[1]) ? drawn.map((c, i) => shorter(c, cut[i])) : drawn, ask.wide)), { cols } = sh;
     const l = kept.letters.get(`${id}|${places}`, () => new Letter(sh, ask.forced));
     if (l.tooMany) return { good, tried, complete: false };
     let r = l.search(ask, lim.tries, 1, true);
@@ -1234,16 +1262,21 @@ export function prepareLetter(columns: DivideColumn[], limits: DivideLimits = DI
   const cols = columns.map((c) => new Column(c.id, c.left, c.right));
   if (cols.some((c) => !(c.length > 0))) return none;
   const kept: Prepared = { shapes: new Kept(32), letters: new Kept(32) };
+  let more: boolean | undefined;
   return (start, end) => {
     const forced = new Map<string, Vec2[]>(), s = place(cols, start, forced), e = place(cols, end, forced);
     if (!s || !e) return none();
-    const first = solve(cols, { start: s, end: e, forced, ordered: true }, limits, kept);
-    if (first.good) return { route: write(cols, first.good, false), complete: first.complete, tried: first.tried };
-    // the piece in the middle lies under both its neighbours: no needle goes through. It may lie on one side only at its entry
-    const second = solve(cols, { start: s, end: e, forced, ordered: false }, limits, kept), tried = first.tried + second.tried;
-    const complete = first.complete && second.complete;
-    if (!second.good || turnedOver(second.good.shape, second.good.found)) return { route: null, complete, tried };
-    return { route: write(cols, second.good, true), complete, tried };
+    let tried = 0, complete = true;
+    // the drawing's order first; then the second choice: the piece in the middle lies under both its neighbours, no needle
+    // goes through, and it may lie on one side only at its entry. Where neither gives a route, both again, looking farther
+    for (const wide of (more ??= wider(cols)) ? [false, true] : [false])
+      for (const ordered of [true, false]) {
+        const r = solve(cols, { start: s, end: e, forced, ordered, wide }, limits, kept);
+        tried += r.tried;
+        complete &&= r.complete;
+        if (r.good && (ordered || !turnedOver(r.good.shape, r.good.found))) return { route: write(cols, r.good, !ordered), complete, tried };
+      }
+    return { route: null, complete, tried };
   };
 }
 
