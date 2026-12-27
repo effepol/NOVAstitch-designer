@@ -353,6 +353,7 @@ export function letteringFont({ font }: FontFile, key: string): EmbroideryFont {
     variants: [...lists.keys()],
     reversible: font.reversible !== false,
     sortable: false,
+    sameColours: true,
     // the letters say their own order
     autoSatin: false,
     ...(font.link === "trim" || font.link === "jump" || font.link === "join" ? { link: font.link } : {}),

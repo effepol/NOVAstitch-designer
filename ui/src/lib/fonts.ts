@@ -543,6 +543,8 @@ export interface EmbroideryFont {
   // NOVAstitch (module q, data, Architect, B99)
   /** Joined scripts: after a letter of `after` (it ends high) the letter named with `suffix` is used, where there is one. */
   high?: HighLetters;
+  /** A font file: what its letters have of the same colour is sewn together (nova/font-creator/sameColours.ts, rev 2782). */
+  sameColours?: true;
   /** From one letter to the next of a word, where the letter itself says nothing (SPEC §6.7); absent: the program decides. */
   link?: "trim" | "jump" | "join";
   /** Glyph names of a variant (the default variant's when it is missing). */
