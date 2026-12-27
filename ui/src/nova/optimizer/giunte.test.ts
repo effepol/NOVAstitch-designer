@@ -13,12 +13,14 @@
 //   gi.14 a dot too far to come back from without a trim: at an end of the word the letter ends or begins in it (rev 2800);
 //         near enough, or inside the word, it is sewn from the body as ever
 //         (a dot drawn across ends to one side: a word does not begin in it when that is too far)
+//   gi.15 a font's table that does not fit a letter goes in the log
 //   gi.6 today's route without defects stays when no other is better
 
 import { check, done } from "../core/testkit";
 import type { Vec2 } from "../../types";
 import type { DivideColumn, DividedRoute } from "../font-creator/recipe/divide";
 import { dotsFacing, inSight, joinMemory, joinRoutes, joinText, meetingOf, placesOf, type JoinLetter } from "./giunte";
+import { tellUnread } from "./tableLog";
 
 const dist = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const same = (what: string, got: unknown, want: unknown) => {
@@ -189,5 +191,10 @@ check(signOf(wideApart[0]) === "dot,I" && signOf(wideApart[2]) === "I,dot", `gi.
 check(signOf(wideApart[1]) === "dot,dot,I", "gi.14 inside the word: from the body");
 const [lastI, lastDot] = wideApart[2]!.steps;
 check(dist(lastI.end, lastDot.via![0]) < 1e-6 && lastDot.hop!.mm * 1.8 <= 3, `gi.14 one way, without a trim: ${(lastDot.hop!.mm * 1.8).toFixed(2)} mm`);
+
+// gi.15: a table that no longer fits a letter must be seen in the log (nothing else tells it), once, and not cry for fonts without
+const lines: string[] = [];
+for (const [n, letters] of [[0, ["a"]], [9, []], [9, ["a", "b", "a"]], [9, ["b", "c"]]] as const) tellUnread("Test", n, letters, (x) => lines.push(x));
+same("gi.15 unread tables in the log, each letter once", lines.map((x) => x.split(": ").pop()), ["a b", "c"]);
 
 done("giunte");
