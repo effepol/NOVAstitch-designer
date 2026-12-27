@@ -29,7 +29,7 @@ import { optimizerEngine } from "../../optimizer/optimizerEngine";
 import { rails } from "../../optimizer/postman";
 import { planWith } from "../../optimizer/stradaAEngine";
 import { satin, wireAppEngine } from "../fontkit";
-import { DIVIDE_LIVE, divideLetter, prepareLetter, type DivideColumn, type DividedRoute } from "./divide";
+import { DIVIDE_JOINT, DIVIDE_LIVE, divideLetter, prepareLetter, type DivideColumn, type DividedRoute } from "./divide";
 
 const g = globalThis as unknown as { fetch: (u: string) => Promise<Response> };
 const f0 = g.fetch;
@@ -171,6 +171,8 @@ function tiles(cols: DivideColumn[], r: DividedRoute): boolean {
   // u.96: while the user writes: the drawing's order only
   const live = (cols: DivideColumn[], p: Vec2, q: Vec2) => divideLetter(cols, p, q, DIVIDE_LIVE).route;
   same("u.96 the same route where the drawing's order gives one", [live(plus, [0, 8], [0, -8]), live(arm, [0, 0], [10, -10])], [cross, r]);
+  const joint = (cols: DivideColumn[], p: Vec2, q: Vec2) => divideLetter(cols, p, q, DIVIDE_JOINT).route;
+  same("u.96 with the second choice, for a joint that leaves a trim", [joint(aitch, [-6, 10], [6, 10]), joint(plus, [0, 8], [0, -8])], [h.route, cross]);
   same("u.96 none where only the second choice does", live(aitch, [-6, 10], [6, 10]), null);
 
   // u.95: the stem hangs from the middle of the bar, and has to be sewn on the way back up, over the run
