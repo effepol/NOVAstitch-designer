@@ -1095,7 +1095,7 @@
         "finestra/digitize"
       ],
       "motivo": "alle impostazioni predefinite il dettaglio è «Normal» (800 px, come il preset Logo), non più «Custom»: l'opzione Custom compare solo quando le impostazioni sono cambiate a mano; la chiave resta usata (ancora_usata). Segnalazione del modulo w, correzioni della build 0.3.0-3",
-      "contratto": "Correzioni della build 0.3.0-3, Signor Poletti, 03/12; bacheca B202–B205"
+      "contratto": "Correzioni della build 0.3.0-3, decisore umano, 03/12; bacheca B202–B205"
     },
     {
       "chiave": "filum.esportazione.project_lossless",
