@@ -10,7 +10,13 @@
 // - lr.7 it stays too when the route is better than the clean letters but worse than it, alone and among other objects,
 //   which are optimized all the same; two letterings: one choice each. Never worse than the design drawn;
 // - lr.8 the route starts from the lettering in front of the user too (rev 2565, board B122): AGS Garamond's «aco», with a
-//   recipe of its own, leaves less thread in sight that way than from the clean letters.
+//   recipe of its own, leaves less thread in sight that way than from the clean letters;
+// - lr.9 a column the recipe sews in two stretches enters the route whole, once (it was sewn whole twice); one of them
+//   changed: both stay as they are, locked; the lettering whole, given back by «Ottimizza», is sewn once. The same for
+//   stretches with nothing of a recipe on them;
+// - lr.10 the guard (contaColonne.ts): a stretch sewn twice, or missing, is a red; the column sewn otherwise is not;
+// - lr.11 «Ottimizza» on a lettering it has optimized already, with its font's letters at hand, never sews it twice (rev
+//   2809: AGS Garamond's «HOTEL» went from 2697 points to 3801).
 
 // - lr.12 a lettering the user holds (locked, «Non ottimizzare») is not made again from its font's letters.
 
@@ -25,6 +31,8 @@ import { satin, wireAppEngine } from "../font-creator/fontkit";
 import { forgetMeasures, measuredPass } from "../font-creator/recipe/measured";
 import { withoutRecipe } from "../font-creator/recipe/without";
 import type { RouteStep } from "../font-creator/recipe/types";
+import { columnsWhole } from "./colonneDivise";
+import { countedOdd } from "./contaColonne";
 import { deoptimizeDesign } from "./deoptimize";
 import { groupRoute } from "./gruppo";
 import { optimizerEngine } from "./optimizerEngine";
@@ -40,6 +48,12 @@ const routeH: RouteStep[] = [
   { object: "l", start: [0.8, 0], end: [0.8, -10] },
   { object: "b", start: [0.8, -5], end: [6.8, -5], via: [[0.8, -10], [0.8, -5]] },
   { object: "r", start: [6.8, -10], end: [6.8, 0], via: [[6.8, -5], [6.8, -10]] },
+];
+// the same, its left post in two stretches, each sewn towards the bar
+const cutH: RouteStep[] = [
+  { object: "l", start: [0.8, -10], end: [0.8, -5], span: { from: [0.8, -10], to: [0.8, -5] } },
+  { object: "l", start: [0.8, 0], end: [0.8, -5], via: [[0.8, -5], [0.8, 0]], span: { from: [0.8, 0], to: [0.8, -5] } },
+  ...routeH.slice(1).map((s) => (s.object === "b" ? { ...s, via: undefined } : s)),
 ];
 // a post alone, turned round by its recipe
 const post: Partial<EmbroideryGlyph> = { objects: [satin("p", 0.8, 0, 0.8, -10, 1.6)], width: 1.6 };
@@ -156,15 +170,53 @@ const text = (x: unknown) => JSON.stringify(x, round);
     check(written(d) > 0 && neverWorse(clean, drawn).keep === "after", `lr.8 the route from the lettering drawn is better here (${text(drawn)}; from the clean letters ${text(clean)})`);
     check(neverWorse(got, drawn).keep === "before" && a.report.verdict.keep === "after", `lr.8 and it is the one given, or a better one (${text(got)})`);
   }
+  {
+    const cut = { ...font(true), key: "emb:cut", glyph: async (name: string) => (name === "H" ? { name, colors: [0, 0, 0], minX: 0, objects: H(), width: 7.6, route: cutH } : null) } as unknown as EmbroideryFont;
+    const d = await lay(true, "H", cut), halves = d.objects.filter((o) => o.span);
+    const { doc: whole, still } = columnsWhole(d), columns = whole.objects.filter((o) => o.stitch.type === "satin");
+    const sewn = (x: StitchDocument) => [...planWith(eng, x).flags].filter((f) => !(f & 31)).length;
+    const once = sewn({ ...d, objects: H().map((o) => ({ ...o, thread: "t1" })) }), route = sewn(optimizeDesignAWith(eng, whole, {}).doc), fromHalves = sewn(optimizeDesignAWith(eng, d, {}).doc);
+    check(halves.length === 2 && columns.length === 3 && !still.size && columns.every((o) => !o.span) && Math.max(route, fromHalves) < once * 1.2, `lr.9 a column in stretches enters the route whole (${halves.length} stretches, ${columns.length} columns; ${once} points, the route ${route}, given the stretches ${fromHalves})`);
+    const given = stradaAAnswer(eng, { doc: d }) as unknown as { doc: StitchDocument };
+    check(sewn(given.doc) < once * 1.2, `lr.9 «Ottimizza» gives it back sewn once (${sewn(d)} points, then ${sewn(given.doc)})`);
+    const bare = columnsWhole({ ...d, objects: withoutLetterPieces(d).objects.map(({ text: _t, ...o }) => (void _t, o as DesignObject)) });
+    check(!bare.still.size && bare.doc.objects.filter((o) => o.stitch.type === "satin").length === 3 && bare.doc.objects.every((o) => !o.span), "lr.9 with nothing of the recipe on them, the same");
+    const odd = columnsWhole({ ...d, objects: d.objects.map((o) => (o === halves[1] ? { ...o, stitch: { ...o.stitch, spacing: 0.7 } as typeof o.stitch } : o)) });
+    check(odd.still.size === 2 && odd.doc.objects.length === d.objects.length && odd.doc.objects.filter((o) => o.locked).length === 2, `lr.9 one stretch changed: both locked, as they are (${odd.still.size})`);
+    // a start by hand on a stretch: given back as it is, not locked, the rest of the word optimized
+    const two = await lay(true, "HH", cut), own = two.objects.filter((o) => o.span), byHand = { ...two, objects: two.objects.map((o) => (o === own[1] ? { ...o, start: [0.8, 0] as [number, number] } : o)) };
+    const back = (stradaAAnswer(eng, { doc: byHand }) as unknown as { doc: StitchDocument }).doc.objects;
+    check([own[0], own[1]].every((o) => { const x = back.find((y) => y.id === o.id); return !!x && x.locked === false && text(x.span) === text(o.span) && text(x.start) === text(o === own[1] ? [0.8, 0] : undefined); }), `lr.9 a start by hand on a stretch stays, and no lock is left (${back.filter((o) => o.locked).length} locked)`);
+  }
+    {
+    const post = satin("p", 0.8, 0, 0.8, -30, 1.6), of = (...objects: DesignObject[]) => { const x = { ...emptyDoc(), objects } as StitchDocument; return { objects, plan: planWith(eng, x) }; };
+    const part = (id: string, from: number, to: number) => ({ ...post, id, visitOf: "p", span: { from: [0.8, from], to: [0.8, to], underlay: "none" } }) as DesignObject;
+    const whole = of(post), text = (x: ReturnType<typeof countedOdd>) => JSON.stringify(x);
+    const good = countedOdd(whole, of(part("p-v1", -12, 0), part("p-v2", -12, -30))), twice = countedOdd(whole, of(part("p-v1", 0, -20), part("p-v2", -12, -30))), all = countedOdd(whole, of(post, { ...post, id: "p2" })), half = countedOdd(whole, of(part("p-v1", 0, -20)));
+    check(!good.length && !countedOdd(whole, whole).length, `lr.10 in two stretches: nothing (${text(good)})`);
+    check(twice.length === 1 && twice[0].twice > 0 && !twice[0].missing, `lr.10 8 mm sewn twice (${text(twice)})`);
+    check(all.length === 1 && all[0].twice > twice[0].twice, `lr.10 the whole column twice (${text(all)})`);
+    check(half.length === 1 && half[0].missing > 0 && !half[0].twice, `lr.10 10 mm missing (${text(half)})`);
+  }
+  {
+    const f = (await loadFont("emb:ags_garamond_latin_grec")) as EmbroideryFont, d = await lay(false, "HOTEL", f, f.size), letters = new Map<number, DesignObject[]>();
+    for (const o of d.objects) letters.set(o.text!.letter!, [...(letters.get(o.text!.letter!) ?? []), o]);
+    const again = (x: StitchDocument) => { const r = stradaAAnswer(eng, { doc: x, authors: new Map([["g", letters]]) }) as unknown as { doc: StitchDocument; report: StradaAReport }; return r.report.verdict.keep === "after" ? r.doc : x; };
+    const sewn = (x: StitchDocument) => [...planWith(eng, x).flags].filter((q) => !(q & 31)).length;
+    const once = again(d), twice = again(once);
+    check(once.objects.some((o) => o.span) && sewn(twice) < sewn(once) * 1.05, `lr.11 optimized twice: ${sewn(d)} points, ${sewn(once)}, ${sewn(twice)}`);
+  }
   // lr.12: a lettering with its recipe, locked or «Non ottimizzare»: the same stitches, alone and next to another object
-  for (const how of [{ locked: true }, { nova: { noOptimize: true } }] as Partial<DesignObject>[]) {
-    const d = await lay(true, "HH"), hold = (o: DesignObject) => ({ ...o, ...how, nova: { ...o.nova, ...how.nova } }) as DesignObject;
+  // (its columns sewn in stretches too: they are not put together)
+  const cutFont = { ...font(true), key: "emb:cut", glyph: async (name: string) => (name === "H" ? { name, colors: [0, 0, 0], minX: 0, objects: H(), width: 7.6, route: cutH } : null) } as unknown as EmbroideryFont;
+  for (const how of [{ locked: true }, { nova: { noOptimize: true } }] as Partial<DesignObject>[]) for (const d of [await lay(true, "HH"), await lay(true, "HH", cutFont)]) {
+    const hold = (o: DesignObject) => ({ ...o, ...how, nova: { ...o.nova, ...how.nova } }) as DesignObject;
     const apart = H().map((o) => ({ ...o, id: `z${o.id}`, thread: "t1", paths: o.paths.map((p) => ({ ...p, nodes: p.nodes.map((n) => ({ ...n, p: [n.p[0], n.p[1] + 30] as [number, number] })) })) }));
     for (const more of [[], apart]) {
       const doc = { ...d, objects: [...d.objects.map(hold), ...more] }, r = stradaAAnswer(eng, { doc }) as unknown as { doc: StitchDocument; report: StradaAReport }, out = r.report.verdict.keep === "after" ? r.doc : doc;
       const of = (x: StitchDocument) => { const p = planWith(eng, x), at: string[] = []; p.flags.forEach((f, i) => { if (!(f & 31) && x.objects[p.objects[i]]?.text) at.push(`${p.coords[2 * i]} ${p.coords[2 * i + 1]}`); }); return at; };
       const [was, now] = [of(doc), of(out)];
-      check(was.length > 50 && was.join() === now.join() && written(out) === written(doc), `lr.12 ${text(how)}${more.length ? " next to another object" : ""}: ${was.length} points, then ${now.length}`);
+      check(was.length > 50 && was.join() === now.join() && written(out) === written(doc), `lr.12 ${text(how)}${d.objects.some((o) => o.span) ? " in stretches" : ""}${more.length ? " next to another object" : ""}: ${was.length} points, then ${now.length}`);
     }
   }
   done("lettereRicetta");
