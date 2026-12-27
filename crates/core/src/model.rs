@@ -1701,6 +1701,38 @@ pub struct Span {
     /// narrower than 1 mm: straight stitch on its centre. Not a visit: no `visitOf`. Missing: false.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub sparse: bool,
+    /// NOVAstitch (module 0, contract rev 2646): pairs of stitches (there and back) the visit sews beyond
+    /// `from`: under the visit sewn after it, so that the joint does not open, or into the piece the
+    /// column's end meets. Missing: 0.
+    #[serde(default, skip_serializing_if = "is_zero_u32")]
+    #[cfg_attr(feature = "schema", schemars(extend("default" = 0)))]
+    pub from_pairs: u32,
+    /// NOVAstitch (module 0, contract rev 2646): pairs of stitches (there and back) the visit sews beyond
+    /// `to`: under the visit sewn after it, so that the joint does not open, or into the piece the
+    /// column's end meets. Missing: 0.
+    #[serde(default, skip_serializing_if = "is_zero_u32")]
+    #[cfg_attr(feature = "schema", schemars(extend("default" = 0)))]
+    pub to_pairs: u32,
+    /// NOVAstitch (module 0, contract rev 2646): on a column that closes or crosses itself, which of its
+    /// places `from` is: the position along the middle line, from 0 (its first pair of rail points) to 1.
+    /// With `toAt`, or neither. Missing: the place nearest the point.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "schema", schemars(range(min = 0.0, max = 1.0)))]
+    pub from_at: Option<f64>,
+    /// NOVAstitch (module 0, contract rev 2646): on a column that closes or crosses itself, which of its
+    /// places `to` is: the position along the middle line, from 0 (its first pair of rail points) to 1.
+    /// With `fromAt`, or neither. Missing: the place nearest the point.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "schema", schemars(range(min = 0.0, max = 1.0)))]
+    pub to_at: Option<f64>,
+    /// NOVAstitch (module 0, contract rev 2646, board B196): never written: the engine's own, set by the plan. The part of
+    /// the column all its visits cover (0 to 1 along its rails), when an end is left short: the underlay stops there.
+    #[serde(skip)]
+    pub covered: Option<(f64, f64)>,
+}
+
+fn is_zero_u32(n: &u32) -> bool {
+    *n == 0
 }
 
 /// The underlay of a visit. NOVAstitch (module 0, contract rev 2070/2071): the underlay of a
