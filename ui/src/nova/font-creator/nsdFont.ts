@@ -21,7 +21,7 @@ import { protectGlyph } from "./protect";
 import { spansFit } from "./recipe/divided";
 import { letterFingerprint } from "./recipe/fingerprint";
 import { handEnds, piecesOf } from "./recipe/hand";
-import { fontJoins } from "./recipe/joins";
+import { fontJoins, type PackedJoins } from "./recipe/joins";
 import type { FontPoint, RouteStep } from "./recipe/types";
 import { FONT_KEY } from "./workFile";
 
@@ -102,8 +102,9 @@ function reverseOf(f: FontProject, name: string): Data {
 const NAMED = new Set("name description font_license keywords original_font original_font_url text_direction default_variant default_glyph letter_case reversible sortable auto_satin size min_scale max_scale leading horiz_adv_x_default horiz_adv_x_space horiz_adv_x kerning_pairs glyphs nova".split(" "));
 const keysOf = (pair: string): [string, string] => (pair.includes(" ") ? (pair.split(" ") as [string, string]) : [[...pair][0] ?? "", [...pair].slice(1).join("")]);
 
-/** The font as one file: its name and its bytes. `steps`: the letters' recipes; `licence`: the text of its LICENSE. The font must be one that can be saved (saveProblem). */
-export async function fontFile(font: FontProject, id: string, rev: number, steps: Readonly<Record<string, RouteStep[]>>, licence = ""): Promise<{ name: string; bytes: Uint8Array }> {
+/** The font as one file: its name and its bytes. `steps`: the letters' recipes; `licence`: the text of its LICENSE; `joins`: the
+ *  letters' routes prepared (recipe/prepare.ts). The font must be one that can be saved (saveProblem). */
+export async function fontFile(font: FontProject, id: string, rev: number, steps: Readonly<Record<string, RouteStep[]>>, licence = "", joins?: PackedJoins): Promise<{ name: string; bytes: Uint8Array }> {
   const cut = notOptimized(font);
   const f: FontProject = { ...font, glyphs: Object.fromEntries(Object.entries(font.glyphs).map(([ch, g]) => [ch, { ...g, objects: letterEnd(g.objects, cut), rtlObjects: letterEnd(g.rtlObjects, cut) }])) };
   const { info } = f;
@@ -157,7 +158,7 @@ export async function fontFile(font: FontProject, id: string, rev: number, steps
       ...(rtl.length ? { reverseGlyphs: rtl.map((ch) => reverseOf(f, ch)) } : {}),
       ...(Object.keys(ext).length ? { ext } : {}),
     },
-    nova: { schemaVersion: NOVA_SCHEMA, app: { ...APP }, ...(licence ? { ext: { [LICENSE_KEY]: licence } } : {}) },
+    nova: { schemaVersion: NOVA_SCHEMA, app: { ...APP }, ...(licence || joins ? { ext: { ...(licence ? { [LICENSE_KEY]: licence } : {}), ...(joins ? { [JOINS_KEY]: joins } : {}) } } : {}) },
   };
   return { name: `${folderName(name)}.nsd`, bytes: bytesOf(doc) };
 }

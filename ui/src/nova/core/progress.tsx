@@ -19,6 +19,8 @@ export interface ProgressStep {
   done: number;
   total: number;
   thread?: { index: number; of: number };
+  // NOVAstitch (module q, data, Architect, B139): how far, in words («34 of 102 letters»), under the text
+  note?: string;
 }
 
 /** The open window: `close()` at the end; `stopped` settles when the user presses Stop; `report` shows how far the work has gone. */
@@ -122,6 +124,11 @@ export function ProgressWindow({ title, text, started, onStop, step }: { title: 
       <p style={{ margin: 0, maxWidth: 380, lineHeight: 1.45 }}>{text ?? t("core.progress.text")}</p>
       {step && (
         <>
+          {step.note && (
+            <p data-nova-anchor="core.progress.note" style={{ margin: "10px 0 0", fontVariantNumeric: "tabular-nums" }}>
+              {step.note}
+            </p>
+          )}
           {!text && <ul data-nova-anchor="core.progress.phases" style={{ listStyle: "none", padding: 0, margin: "10px 0 0", lineHeight: 1.6 }}>
             {PHASES.map((p, i) => {
               const state = phaseStates(step)[i];

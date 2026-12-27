@@ -31,7 +31,7 @@ import { openHelp } from "./help";
 import { presetHoops } from "../hoops/hoops";
 import { fontIssues, scaleLimits, type FontIssue } from "./checks";
 import { assignOutline, goToIssue, loadFontChars, loadOutlines, OUTLINE_EXTENSIONS, type PendingFont } from "./session";
-import { changeFont, closeCell, copyAs, enterFontCreator, exportNsd, exportZip, goTappa, session, openCell, openFolder, openFromFolder, openSaved, refreshCell, saveCurrent, savedFonts, setFreeEnds, setStatus, startFont, useSession } from "./session";
+import { changeFont, closeCell, copyAs, enterFontCreator, exportNsd, exportZip, goTappa, session, openCell, openFolder, openFromFolder, openSaved, prepareLetters, refreshCell, saveCurrent, savedFonts, setFreeEnds, setStatus, startFont, useSession } from "./session";
 
 const BOX: CSSProperties = { padding: 12, boxSizing: "border-box" };
 const FRAME: CSSProperties = { margin: "8px 0", padding: 8, border: "1px solid var(--border)", borderRadius: "var(--r-sm, 4px)" };
@@ -665,6 +665,7 @@ function Ends({ g, ch }: { g: GlyphEntry; ch: string }) {
 
 /** Step 5 «Controlla e salva». */
 function SaveStep({ f, busy, checked, setChecked }: { f: FontProject; busy: boolean; checked: FontIssue[] | null; setChecked: (x: FontIssue[] | null) => void }) {
+  const asIs = useMemo(() => notOptimized(f), [f.glyphs, f.noOptimize]);
   return (
     <div>
       <Outcome f={f} />
@@ -683,6 +684,11 @@ function SaveStep({ f, busy, checked, setChecked }: { f: FontProject; busy: bool
         </button>
       </Part>
       <AllEnds f={f} />
+      <Part title={t("k.part.joins")} what={t(asIs ? "k.joins.off" : "k.part.joins.what")}>
+        <button className="btn sm" disabled={busy || asIs} onClick={() => void prepareLetters()} data-nova-anchor="k.joins">
+          {t("k.joins")}
+        </button>
+      </Part>
       <Part title={t("k.part.nsd")} what={t(handPoints(f).some(Boolean) ? "k.part.nsd.what" : "k.part.nsd.whatAuto")}>
         <button className="btn sm" disabled={busy} onClick={() => void exportNsd()} data-nova-anchor="k.nsd">
           {t("k.nsd")}
@@ -752,6 +758,7 @@ function Outcome({ f }: { f: FontProject }) {
         <b>{t("k.exported.title")}</b>
       </p>
       <p>{t("k.exported.letters", { n: x.letters })}</p>
+      {x.prepared && <p>{t(x.prepared.ready < x.prepared.of ? "k.exported.preparedSome" : "k.exported.prepared", { n: x.prepared.ready, of: x.prepared.of })}</p>}
       {(x.fine.length > 0 || x.apart.length > 0) && (
         <p className="hint" style={{ whiteSpace: "pre-line" }}>
           {[x.fine.length && t("k.exported.fine", { chars: x.fine.join(" ") }), x.apart.length && t("k.exported.apart", { chars: x.apart.join(" ") })].filter(Boolean).join("\n")}

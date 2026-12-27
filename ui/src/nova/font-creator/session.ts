@@ -29,11 +29,16 @@ import type { Prefs } from "../core/prefs";
 import { assignUnassigned, importEmbroideryFiles, importOutlineFont, importSvgFiles, notTheAuthor, readOutlineFont, type ImportResult, type OutlineFont } from "./outlines";
 import { fontSaved } from "./source";
 import { openProgress } from "../core/progress";
-import { fontFile } from "./nsdFont";
+import { fontFile, letteringFont, readFontFile } from "./nsdFont";
 import { fontIdentity } from "./workFile";
 import { recipesInWorker, type RecipeRunner } from "./recipe/client";
 import { keptFrom, type FontRecipes, type Kept } from "./recipe/fontRecipes";
+import { notOptimized } from "./noOptimize";
 import { recipeInput } from "./recipe/input";
+import { fontJoins, packJoins, type FontJoins, type JoinTable } from "./recipe/joins";
+import type { Shape } from "./recipe/prepare";
+import { shapesInWorkers, type ShapeRunner } from "./recipe/prepareRun";
+import { fontShapes, tablesFor } from "./recipe/shapes";
 import { copyFontFolder, FONT_DIR, fontFolders, fontZip, licenseText, openFontFolder, openFont, pickFontFolder, saveFont, saveProblem, tauriFontStore, type FontStore, type PickedFolder } from "./folder";
 
 /** An exported font: how many letters have their way, and the ones to look at. */
@@ -50,6 +55,8 @@ export interface Exported {
   none: string[];
   /** With a start or an end by hand that can't be kept. */
   lost: string[];
+  /** Of the letters that can be prepared for the letterings, how many the file has (a .nsd only). */
+  prepared?: { ready: number; of: number };
 }
 
 export interface Session {
@@ -504,6 +511,74 @@ async function recipesOf(f: FontProject): Promise<FontRecipes | null> {
   }
 }
 
+// NOVAstitch (module q, data, Architect, B139, B153): the letters prepared for the letterings: from its button, for it may
+// take minutes; stopped, what is ready stays beside the font, and the next time only the letters missing or changed are
+// worked out. The .nsd carries the ones there are for the letters as they are now.
+const JOINS_FILE = "font-joins.json";
+let runShapes: ShapeRunner = shapesInWorkers;
+/** The tests work them out without a worker. */
+export const setShapeRunner = (fn: ShapeRunner) => {
+  runShapes = fn;
+};
+let lastJoins: FontJoins = {};
+
+async function keptJoins(): Promise<FontJoins> {
+  try {
+    const bytes = state.dir && (await storeOf()?.read(`${state.dir}/${JOINS_FILE}`));
+    if (bytes) return (await fontJoins(JSON.parse(new TextDecoder().decode(bytes)))) ?? {};
+  } catch {
+    // worked out again
+  }
+  return lastJoins;
+}
+
+/** The letters as the file gives them to the letterings: that is where their routes are looked for. */
+const lettersOf = async (bytes: Uint8Array): Promise<Map<string, Shape[]>> => fontShapes(letteringFont(readFontFile(bytes), ""));
+
+/** «Prepara le lettere». */
+export async function prepareLetters(): Promise<void> {
+  writeBack();
+  const { font, dir } = state;
+  const problem = saveProblem(font);
+  if (problem) return message("error", problem);
+  if (!Object.values(font.glyphs).some((g) => g.objects.length)) return message("error", t("k.export.noLetters"));
+  if (notOptimized(font)) return message("ok", t("k.joins.off"));
+  set({ busy: true, message: null });
+  const window = openProgress(t("k.joins.title"), t("k.joins.text"));
+  const abort = new AbortController();
+  void window?.stopped.then(() => abort.abort());
+  try {
+    const letters = await lettersOf((await fontFile(font, NO_ID, 1, {})).bytes);
+    const first = tablesFor(letters, await keptJoins());
+    const joins: Record<string, JoinTable> = { ...first.joins };
+    const { missing } = first;
+    const of = letters.size;
+    let done = 0;
+    const report = () => window?.report?.({ phase: "order", done, total: missing.length ? done / missing.length : 1, note: t("k.joins.count", { n: tablesFor(letters, joins).ready, of }) });
+    report();
+    try {
+      await runShapes(missing, abort.signal, (key, table) => {
+        joins[key] = table;
+        done++;
+        report();
+      });
+    } catch (e) {
+      if (!abort.signal.aborted) throw e;
+    } finally {
+      lastJoins = joins;
+      const store = storeOf();
+      if (done && dir && store) await store.write(`${dir}/${JOINS_FILE}`, new TextEncoder().encode(JSON.stringify(await packJoins(joins)))).catch(() => {});
+    }
+    message("ok", t(abort.signal.aborted ? "k.joins.stopped" : "k.joins.done", { n: tablesFor(letters, joins).ready, of }));
+  } catch (e) {
+    message("error", t("k.joins.failed", { why: String((e as Error)?.message ?? e) }));
+  } finally {
+    window?.close();
+  }
+}
+/** A font's name in a file that is not written. */
+const NO_ID = "00000000-0000-4000-8000-000000000000";
+
 /** What to say of the letters: one piece alone has nothing to choose, and is not counted as one without a way. */
 export async function exportedOf(font: FontProject, { steps, others, cuts }: FontRecipes, plan: FontEngine["plan"]): Promise<Exported> {
   const has = (o: object, ch: string) => Object.hasOwn(o, ch);
@@ -582,10 +657,16 @@ export async function exportNsd(): Promise<void> {
     if (!who) return message("error", t("k.export.saveFirst"));
     const recipes = await recipesOf(font);
     if (!recipes) return message("ok", t("k.export.stopped"));
-    const file = await fontFile(font, who.id, who.rev, { ...recipes.others, ...recipes.steps }, await savedLicence(store, state.dir!, font));
+    const licence = await savedLicence(store, state.dir!, font);
+    const steps = { ...recipes.others, ...recipes.steps };
+    let file = await fontFile(font, who.id, who.rev, steps, licence);
+    const letters = notOptimized(font) ? null : await lettersOf(file.bytes);
+    const { joins, ready } = tablesFor(letters ?? new Map(), letters ? await keptJoins() : {});
+    if (ready) file = await fontFile(font, who.id, who.rev, steps, licence, await packJoins(joins));
     const path = await saveFile(file.name, file.bytes, [{ name: "NSD", extensions: ["nsd"] }]);
     if (path) {
-      set({ exported: await outcome(font, recipes) });
+      const exported = await outcome(font, recipes);
+      set({ exported: exported && letters?.size ? { ...exported, prepared: { ready, of: letters.size } } : exported });
       message("ok", t("k.export.nsd", { path }));
     } else set({ busy: false });
   } catch (e) {
