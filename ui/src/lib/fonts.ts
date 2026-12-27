@@ -534,6 +534,8 @@ export interface EmbroideryFont {
   reversible: boolean;
   /** Ink/Stitch "sortable": the font's colours may be sorted (by each object's colour sort index). */
   sortable?: boolean;
+  /** A font file: what its letters have of the same colour is sewn together (nova/font-creator/sameColours.ts, rev 2782). */
+  sameColours?: true;
   /** Ink/Stitch "combine_at_sort_indices": when sorted, the objects of these indices become one each. */
   combineAtSortIndices?: number[];
   /** Ink/Stitch "auto_satin": the lettering's satins are routed (default true). */
@@ -543,8 +545,6 @@ export interface EmbroideryFont {
   // NOVAstitch (module q, data, Architect, B99)
   /** Joined scripts: after a letter of `after` (it ends high) the letter named with `suffix` is used, where there is one. */
   high?: HighLetters;
-  /** A font file: what its letters have of the same colour is sewn together (nova/font-creator/sameColours.ts, rev 2782). */
-  sameColours?: true;
   /** From one letter to the next of a word, where the letter itself says nothing (SPEC §6.7); absent: the program decides. */
   link?: "trim" | "jump" | "join";
   /** Glyph names of a variant (the default variant's when it is missing). */
