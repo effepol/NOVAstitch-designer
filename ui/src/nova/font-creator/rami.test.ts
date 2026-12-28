@@ -21,9 +21,11 @@
 //      nova shared by all members; unknown letter or no layout: the same document)
 
 import { check, done } from "../core/testkit";
-import type { DesignObject, Vec2 } from "../../types";
+import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { fillRect, satin } from "./fontkit";
 import { letteringDoc } from "./letteringFixture";
+import { fromBody, toSign } from "./recipe/fromBody";
+import { withoutRecipe } from "./recipe/without";
 import { glyphEnds } from "./rtl";
 import type { TextSpec } from "../../lib/text";
 import { baseLetters, isLetterLink, letterMarkers, setLetterEnds, snapToLetter, splitLettering, carryManual, continuous, letteringPass, lettersOf, letterEnds, pointOf, refOf, resetManual, ruleEnds, sewCount, sewLetter, sewLettering, setManual, type LetteringNova, type PlacedLetter } from "./lettering";
@@ -231,5 +233,23 @@ check(new Set(pn2.objs.map((o) => o.text?.nova)).size === 1, "k.58 …also the s
 const fx = letteringDoc();
 const fxSet = setLetterEnds(fx.doc, { group: fx.group, letter: 3, end: [27, 10] });
 check(letterMarkers(fx.doc.objects)?.length === 4 && fx.doc.objects.some(isLetterLink) && fxSet !== fx.doc, "k.58 the fixture for other modules (letteringDoc): «ciao», links inside its letters, setEnds works on it");
+
+// B173 (rev 2798, human decision-maker): the thread never goes to the dot of an i before its stem
+{
+  const i = [satin("stem", 0, 4, 0, 10, 1.6), satin("dot", 0, 0.4, 0, 2.6, 1.6)].map((o, k) => (k ? o : { ...o, trimAfter: true }));
+  const r = at([satin("r", 0, 10, 0, 3.4, 1.6)], -2.6, "r");
+  // as the thread takes it: into the dot from below, the side near the letter before
+  const dotFirst = [satin("dot", 0, 2.6, 0, 0.4, 1.6), i[0]];
+  check(toSign(r, dotFirst, 3.3) && !toSign(r, i, 3.3), "B173 from the letter before straight to the dot: seen");
+  const l: PlacedLetter = { letter: 1, char: "i", objs: i };
+  const sewn = fromBody(l, letterEnds([l], 0)!)!;
+  const dot = sewn.findIndex((o) => o.id === "dot");
+  check(dot > 0 && sewn[0].paths[0].nodes[0].p[1] >= 4 && !sewn[dot].trimAfter && !!sewn[dot].nova?.letterPiece, `B173 into the stem, then the dot (${sewn.map((o) => o.id).join(" ")})`);
+  // the lettering written again: its ids go to the objects in the same place (carryOver), or are new in a copy
+  const lettering = sewn.map((o) => ({ ...o, text: { group: "g", content: "i", letter: 1, glyph: "i" } }) as unknown as DesignObject);
+  const clean = (ids: string[]) => withoutRecipe({ objects: lettering.map((o, k) => ({ ...o, id: ids[k] })) } as unknown as StitchDocument).objects.map((o) => JSON.stringify(o.paths)).join();
+  const own = lettering.map((o) => o.id);
+  check(clean(own) === clean([...own].reverse()) && clean(own) === clean(own.map((_, k) => `n${k}`)), "B175 Ottimizza finds the letter as it was, whatever ids its objects have");
+}
 
 done("the lettering «a rami»: the letter's sewing (k.41–k.48, k.57, k.58)");

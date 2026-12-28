@@ -443,7 +443,8 @@ export function tiesFree(objs: readonly DesignObject[], own = false): DesignObje
   });
 }
 
-export function sewLetter(objs: DesignObject[], S: Vec2, E: Vec2, endsBy: EndsOf = endsOf): DesignObject[] {
+/** `bodyFirst` (rtl.ts): the letter's sign, the dot of an i or an accent, is reached from its body. */
+export function sewLetter(objs: DesignObject[], S: Vec2, E: Vec2, endsBy: EndsOf = endsOf, bodyFirst = false): DesignObject[] {
   const base = glyphEnds(objs, endsBy);
   if (!base) return objs.map((o) => ({ ...o }));
   if (same(S, base.start, 1e-4) && same(E, base.end, 1e-4) && continuous(objs, endsBy)) return objs.map((o) => ({ ...o }));
@@ -455,11 +456,11 @@ export function sewLetter(objs: DesignObject[], S: Vec2, E: Vec2, endsBy: EndsOf
     return objs.map((o) => ({ ...o, ...(s && o === first ? { start: S } : {}), ...(e && o === last ? { end: E } : {}) }));
   }
   const origin = sewnOf(objs)[0].paths.find((sp) => sp.nodes.length)!.nodes[0].p;
-  const key = (endsBy === endsOf ? "" : "real ") + keyOf(objs, S, E, origin);
+  const key = (endsBy === endsOf ? "" : "real ") + (bodyFirst ? "body " : "") + keyOf(objs, S, E, origin);
   let plan = sewnCache.get(key);
   if (!plan) {
     sewings++;
-    const out = tiesFree(sewGlyph(withoutTravel(objs), S, E, "ltr", endsBy), true);
+    const out = tiesFree(sewGlyph(withoutTravel(objs), S, E, "ltr", endsBy, bodyFirst), true);
     // each object kept with the glyph object it comes from (its id and name follow that one's)
     plan = out.map((o) => {
       const from = objs.findIndex((x) => o.id === x.id || o.id.startsWith(`${x.id}-`));
@@ -629,7 +630,7 @@ export function letteringPass(spec: TextSpec, objs: DesignObject[], before?: Des
 
 /** A link added inside a letter when it was sewn (it has no S/E of its own): k's -ltrN/-rtlN, and the
  *  runs module r's path optimizer adds (-rpN, agreed with r on 07/12). */
-export const isLetterLink = (o: DesignObject): boolean => /-(ltr|rtl|rp)\d+$/.test(o.id);
+export const isLetterLink = (o: DesignObject): boolean => o.stitch.type === "running" && /-(ltr|rtl|rp)\d+$/.test(o.id);
 
 const lineOfLetter = (objs: DesignObject[]) => sewnOf(objs).filter((o) => !isLetterLink(o));
 

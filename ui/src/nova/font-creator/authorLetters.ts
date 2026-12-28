@@ -9,6 +9,7 @@
 //   the rules «near» and «far», a lettering module r orders, one with a locked object.
 // - Only when a lettering is laid out (typed or changed): a design opened keeps the objects it was saved with.
 
+import { fromBodyPass } from "./recipe/fromBody";
 import { lettersAsBefore, lettersNotJoined, type TextPassContext } from "../core/textPasses";
 import { loadFont } from "../../lib/fonts";
 import type { TextSpec } from "../../lib/text";
@@ -55,7 +56,9 @@ export async function authorsPass(spec: TextSpec, objects: DesignObject[], ctx: 
   const objs = await lettersPass(spec, objects, ctx, planner);
   if (lettersAsBefore.has(spec) || lettersNotJoined.has(spec)) return objs;
   try {
-    return await joinedPass(spec, objects, objs, ctx, (ctx.doc as StitchDocument | undefined) ?? useStore.getState().doc, planner ?? (await appEngine()).plan);
+    const doc = (ctx.doc as StitchDocument | undefined) ?? useStore.getState().doc, plan = planner ?? (await appEngine()).plan;
+    const joined = await joinedPass(spec, objects, objs, ctx, doc, plan);
+    return ownedElsewhere(spec, doc) ? joined : await fromBodyPass(spec, objects, joined, ctx, doc, plan);
   } catch (e) {
     console.warn("nova: where the letters meet could not be worked out; they are sewn as they were", e);
     return objs;
