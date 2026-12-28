@@ -14,7 +14,7 @@ import { flattenSubPath, constrainAngle } from "../../lib/bezier";
 import { guideAcross, guideHit, guidesOf, isSatin, setGuides, type Guide } from "../../lib/satinGuides";
 import { unitIds } from "../../canvas/transform";
 import { groupOffers, groupPlan, onGroupPreviewCarried, seedGroupOffers, splitGroupOf, splitGroupState, type GroupChange } from "./group";
-import { redrawCanvas, registerDrawingTool, type LayerInfo, type ToolKey, type ToolPointerEvent } from "../core/registry";
+import { onCanvasRedraw, redrawCanvas, registerDrawingTool, type LayerInfo, type ToolKey, type ToolPointerEvent } from "../core/registry";
 import { runCommand } from "../core/commands";
 import { currentMode } from "../core/mode";
 import { t } from "../core/i18n";
@@ -689,13 +689,26 @@ function splitKey(key: ToolKey): boolean {
  * NOVAstitch (module m, B126, rev 2886): a cut the program offers (for a red piece, or a T for a link left uncovered):
  * yellow, thick, dashed, blinking slowly, a dark edge under it (not the yellow of the lines' ends), a «+» in its middle
  * to click; in «Dividi e dirigi» and in «Direzioni».
+ * B128.2 (rev 2906): the design is not painted again for the blink (on the 22-tribale it cost 130 ms a time): the
+ * canvas gets the dark edge; the yellow and the «+» go on a thin canvas of their own over it, the only one the blink
+ * paints again.
  */
 function drawOffer(ctx: CanvasRenderingContext2D, c: Line, px: number): void {
-  const blink = 0.55 + 0.45 * Math.cos((performance.now() / 1600) * Math.PI * 2);
   ctx.save();
   ctx.lineCap = "round";
   strokeLine(ctx, c[0], c[1], COLORS.offerEdge, 7 * px);
-  ctx.globalAlpha = blink;
+  ctx.restore();
+  const to = blink.ready(ctx) ? blink.next : null;
+  if (to) to.push(c);
+  // where there is no screen (the tests) or no room for the thin canvas, all on the canvas, not blinking
+  else paintOffer(ctx, c, px, 1);
+}
+
+/** The yellow of an offered cut, with its «+» (`alpha`: the blink). */
+function paintOffer(ctx: CanvasRenderingContext2D, c: Line, px: number, alpha: number): void {
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.globalAlpha = alpha;
   strokeLine(ctx, c[0], c[1], COLORS.offer, 4.5 * px, [9 * px, 6 * px]);
   ctx.globalAlpha = 1;
   ctx.setLineDash([]);
@@ -707,16 +720,84 @@ function drawOffer(ctx: CanvasRenderingContext2D, c: Line, px: number): void {
   strokeLine(ctx, [m[0] - 4.5 * px, m[1]], [m[0] + 4.5 * px, m[1]], COLORS.offer, 2.5 * px);
   strokeLine(ctx, [m[0], m[1] - 4.5 * px], [m[0], m[1] + 4.5 * px], COLORS.offer, 2.5 * px);
   ctx.restore();
-  // it blinks: the canvas paints again soon, while an offer is shown
-  if (!blinking) {
-    blinking = true;
-    setTimeout(() => {
-      blinking = false;
-      redrawCanvas();
-    }, 80);
-  }
 }
-let blinking = false;
+
+/** The thin canvas of the blink, over the design's canvas: what the last paint of the preview offered. */
+const blink = (() => {
+  let layer: HTMLCanvasElement | null = null;
+  let shown: { cuts: Line[]; matrix: DOMMatrix; px: number; at: number } | null = null;
+  let collecting: { cuts: Line[]; matrix: DOMMatrix; px: number } | null = null;
+  let asked = 0;
+  let timer: ReturnType<typeof setInterval> | null = null;
+  let listening = false;
+  const clear = () => {
+    shown = null;
+    layer?.getContext("2d")?.clearRect(0, 0, layer.width, layer.height);
+    if (timer) clearInterval(timer);
+    timer = null;
+  };
+  const tick = () => {
+    // the design painted again without the preview (another tool, the shape changed): nothing offered any more
+    if (!shown || !layer || asked > shown.at + 150) return clear();
+    const ctx = layer.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, layer.width, layer.height);
+    ctx.setTransform(shown.matrix);
+    const alpha = 0.55 + 0.45 * Math.cos((performance.now() / 1600) * Math.PI * 2);
+    for (const c of shown.cuts) paintOffer(ctx, c, shown.px, alpha);
+  };
+  /** The design's canvas, under the thin one, sized and placed as it is. */
+  const place = (under: HTMLCanvasElement): boolean => {
+    const parent = under.parentElement;
+    if (!parent || typeof document === "undefined") return false;
+    if (!layer || layer.parentElement !== parent) {
+      layer?.remove();
+      layer = document.createElement("canvas");
+      layer.dataset.novaBlink = "m";
+      layer.style.cssText = "position:absolute;pointer-events:none;";
+      parent.appendChild(layer);
+    }
+    if (layer.width !== under.width || layer.height !== under.height) [layer.width, layer.height] = [under.width, under.height];
+    const css = `left:${under.offsetLeft}px;top:${under.offsetTop}px;width:${under.clientWidth}px;height:${under.clientHeight}px;`;
+    if (layer.dataset.css !== css) {
+      layer.dataset.css = css;
+      layer.style.cssText = "position:absolute;pointer-events:none;" + css;
+    }
+    return true;
+  };
+  return {
+    get next() {
+      return collecting?.cuts ?? null;
+    },
+    /** A paint of the preview begins: the cuts it offers are gathered for the thin canvas. */
+    ready(ctx: CanvasRenderingContext2D): boolean {
+      const under = (ctx as { canvas?: HTMLCanvasElement }).canvas;
+      if (!under || typeof ctx.getTransform !== "function" || typeof HTMLCanvasElement === "undefined" || !(under instanceof HTMLCanvasElement)) return false;
+      if (!collecting) {
+        if (!place(under)) return false;
+        collecting = { cuts: [], matrix: ctx.getTransform(), px: 0 };
+      }
+      return true;
+    },
+    /** The paint ended: what it offered blinks (nothing: the thin canvas is cleared). */
+    done(px: number): void {
+      if (!listening) {
+        listening = true;
+        onCanvasRedraw(() => {
+          asked = performance.now();
+        });
+      }
+      const got = collecting;
+      collecting = null;
+      if (!got?.cuts.length) return clear();
+      shown = { cuts: got.cuts, matrix: got.matrix, px, at: performance.now() };
+      tick();
+      if (!timer) timer = setInterval(tick, 80);
+    },
+  };
+})();
+
 /** The click on an offered cut: on its «+», or along it (in px). */
 const OFFER_GRAB_PX = 10;
 
@@ -796,6 +877,7 @@ function splitPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
     if (touchable(i)) drawEnds(ctx, l.line, i === selected, px);
   });
   for (const c of offers) drawOffer(ctx, c, px);
+  blink.done(px);
 }
 
 // ---------------------------------------------------------------------------
