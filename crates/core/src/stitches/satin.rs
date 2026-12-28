@@ -1671,7 +1671,8 @@ fn cover_to_end(run: &mut Run, en: &Ends, p: &SatinParams, extra_pull: f64, dens
         }
     }
     if let Some(e) = en.end {
-        if run.last().is_some_and(|q| q.0.dist(e) > 0.05) {
+        // board B216: not a festone, whose last stitch is no row
+        if run.last().is_some_and(|q| q.0.dist(e) > 0.05) && (festone || !ends_on_needle(run, e, p)) {
             push(run, e, 0);
         }
     }
@@ -1778,11 +1779,22 @@ pub fn satin_same_head(paths: &[SubPath], p: &SatinParams, fabric: &crate::model
         return None;
     }
     let mut runs = satin_linked(paths, p, fabric, Some(s), Some(e), None)?;
-    // board B99: the user's E is the last stitch, also when the rows are split (`end_on_last_row` looks at the last
-    // stitch alone, a piece of the row: up to 8 mm short of E)
-    if p.max_stitch_length > 0.0 {
-        if let Some(run) = runs.last_mut().filter(|r| r.last().is_some_and(|q| q.0.dist(e) > SAME_HOLE)) {
-            push_split(run, e, p);
+    if let Some(run) = runs.last_mut().filter(|r| r.len() > 1) {
+        // board B216: the point `end_on_last_row` added, back along the last row, off again
+        let n = run.len();
+        let added = n > 2 && run[n - 3..].iter().all(|q| q.1 == 0) && crate::geom::seg_dist(run[n - 1].0, run[n - 3].0, run[n - 2].0) < 1e-6;
+        let q = if added { run.pop() } else { None };
+        if !ends_on_needle(run, e, p) {
+            run.extend(q);
+            // board B99: the user's E is the last stitch, also when the rows are split (`end_on_last_row` looks at the
+            // last stitch alone, a piece of the row: up to 8 mm short of E)
+            let gap = run.last().map_or(0.0, |q| q.0.dist(e));
+            if q.is_some() && gap <= E_ON_NEEDLE {
+                run.pop();
+                push_split(run, e, p);
+            } else if p.max_stitch_length > 0.0 && gap > SAME_HOLE {
+                push_split(run, e, p);
+            }
         }
     }
     Some(runs)
@@ -1866,7 +1878,8 @@ fn bisatin_with_ends(en: &Ends, p: &SatinParams, fabric: &crate::model::FabricPr
         }
     }
     if let Some(e) = en.end {
-        if run.last().is_some_and(|q| q.0.dist(e) > 0.05) {
+        // board B216, as a satin
+        if run.last().is_some_and(|q| q.0.dist(e) > 0.05) && !ends_on_needle(&mut run, e, p) {
             push(&mut run, e, 0);
         }
     }
@@ -1949,7 +1962,8 @@ pub fn bisatin_from_head(paths: &[SubPath], p: &SatinParams, fabric: &crate::mod
     if start.is_none() && run.first().is_some_and(|q| q.1 & flags::TRAVEL != 0) {
         run.remove(0);
     }
-    if let Some(e) = end {
+    // board B216, as a satin
+    if let Some(e) = end.filter(|&e| !ends_on_needle(&mut run, e, p)) {
         end_on_last_row(&mut run, e, p);
         match run.last_mut() {
             Some(q) if q.0.dist(e) <= SAME_HOLE => q.0 = e,
@@ -2947,6 +2961,48 @@ pub(crate) fn end_on_last_row(run: &mut Run, e: Point, p: &SatinParams) {
 /// `line_with_ends`): a stitch so short sews nothing.
 const SAME_HOLE: f64 = 0.05;
 
+/// NOVAstitch (module 0, board B216, contract rev 2812, human decision-maker): the user's E this near a needle of the
+/// last row, mm: the column ends on that needle, not with a stitch too short to sew. Farther away E is exact.
+const E_ON_NEEDLE: f64 = 0.3;
+
+/// NOVAstitch (module 0, board B216): the last row ends on a needle within `E_ON_NEEDLE` of the user's E (the nearer of
+/// its last two): the column ends there. False: none so near, E is to be sewn.
+fn ends_on_needle(run: &mut Run, e: Point, p: &SatinParams) -> bool {
+    let n = run.len();
+    if n < 2 || run[n - 1].1 != 0 || run[n - 2].1 != 0 {
+        return false;
+    }
+    let (a, b) = (run[n - 2].0, run[n - 1].0);
+    if b.dist(e) <= E_ON_NEEDLE && b.dist(e) <= a.dist(e) {
+        return true;
+    }
+    if a.dist(e) <= E_ON_NEEDLE {
+        push_split(run, a, p);
+        return true;
+    }
+    false
+}
+
+/// NOVAstitch (module 0, board B216): a satin's end at the user's E on a head: on the last row's needle near it
+/// (`ends_on_needle`), else at E along the last row (`end_on_last_row`).
+fn end_at_e(run: &mut Run, e: Point, p: &SatinParams) {
+    // E pushed already as the last stitch: off again, as `end_on_last_row` does
+    if run.len() > 2 && run.last().is_some_and(|q| q.0.dist(e) < 1e-9) && run[run.len() - 2].0.dist(e) <= E_ON_NEEDLE {
+        run.pop();
+    }
+    if ends_on_needle(run, e, p) {
+        return;
+    }
+    let n = run.len();
+    end_on_last_row(run, e, p);
+    // the point of the last row nearest E, added just now, a short stitch from it: E in its place
+    let near = if n < run.len() { E_ON_NEEDLE } else { SAME_HOLE };
+    match run.last_mut() {
+        Some(q) if q.0.dist(e) <= near => q.0 = e,
+        _ => push_split(run, e, p),
+    }
+}
+
 /// NOVAstitch (module 0, contract rev 2331 point 1): S is the run's first stitch, then straight to where the sewing
 /// begins, along the head, under the column. S nearer the first stitch than SAME_HOLE is in its hole (k.7).
 fn begin_at(run: &mut Run, s: Point) {
@@ -3002,13 +3058,7 @@ pub(crate) fn exact_at_heads(runs: &mut [Run], paths: &[SubPath], p: &SatinParam
     }
     if let Some(e) = end.filter(|&e| on_head(e)) {
         if let Some(run) = runs.iter_mut().rev().find(|r| !r.is_empty()) {
-            end_on_last_row(run, e, p);
-            // NOVAstitch (module 0, k.7): E nearer the last stitch than SAME_HOLE is in its hole (a column
-            // whose length is a rounding off whole rows ends its last row 0.0006 mm before the head)
-            match run.last_mut() {
-                Some(q) if q.0.dist(e) <= SAME_HOLE => q.0 = e,
-                _ => push_split(run, e, p),
-            }
+            end_at_e(run, e, p);
         }
     }
 }
@@ -3119,10 +3169,7 @@ pub fn satin_on_rails(paths: &[SubPath], p: &SatinParams, fabric: &crate::model:
     }
     // board B96: E on the last head is the last stitch, on a rail or not (as `exact_at_heads`)
     if let Some(e) = e.filter(|&e| satin_geometry(paths, p).is_some_and(|g| head_at(&g, e) == Some(true))) {
-        if run.last().is_some_and(|q| q.0.dist(e) > SAME_HOLE) {
-            end_on_last_row(&mut run, e, p);
-            push_split(&mut run, e, p);
-        }
+        end_at_e(&mut run, e, p);
     }
     Some(vec![run])
 }
