@@ -47,6 +47,9 @@ export interface PlanMeasure {
   runs: number;
   /** The longest straight stitch in sight in one go (mm): consecutive stitches in sight, end to end. */
   longestSight: number;
+  /** The stretches in sight over `fillMax` («Cucitura dritta fino a»), each measured as `longestSight`: its needle points and
+   *  the plan's points it goes from and to (boards B243, B244). */
+  longStretches: { length: number; points: Vec2[]; from: number; to: number }[];
   /** The stretches, for the pictures. */
   segments: { a: Vec2; b: Vec2; sight: boolean; over: boolean }[];
   /**
@@ -467,6 +470,7 @@ export function measurePlan(
     stitches: plan.stats.stitches,
     runs: 0,
     longestSight: 0,
+    longStretches: [],
     segments: [],
     pieces: [],
     overMax: OVER_MAX,
@@ -513,7 +517,14 @@ export function measurePlan(
     }
     cur = null;
   };
-  let chain = 0;
+  let chain = 0, way: PlanMeasure["longStretches"][number] | null = null;
+  /** A stretch over the limit by less than this is not (mm). */
+  const LONG_TOL = 0.01;
+  const closeWay = () => {
+    if (way && way.length > FILL_MAX + LONG_TOL) out.longStretches.push(way);
+    way = null;
+    chain = 0;
+  };
   let lastI: number | null = null;
   let pend: { trim?: boolean; jump?: boolean; other?: boolean; cc?: boolean } | null = null;
   let open = false;
@@ -551,6 +562,7 @@ export function measurePlan(
     if (lastI === null || pend?.trim || pend?.other) {
       if (open) out.runs++;
       open = true;
+      closeWay();
     } else if (!pend?.jump && sparseObject(objects[plan.objects[i]]) && (plan.objects[i] === plan.objects[lastI] || atSparseStart(i, lastI))) {
       // rev 2093: sewn sparse over the column. Its first stitch too when the thread is already at the start of the
       // sparse stretch (span.from): over a narrow column 0's engine crosses it in that one stitch (01 at 3 mm, -rz1:
@@ -559,7 +571,7 @@ export function measurePlan(
       closePiece();
       closeFill();
       lastSegEnd = null;
-      chain = 0;
+      closeWay();
     } else if (!pend?.jump && isTravel(i)) {
       const a: Vec2 = [X(lastI), Y(lastI)];
       const L = d2(a, p);
@@ -632,13 +644,19 @@ export function measurePlan(
         cur.seg = segNo;
       }
       lastSegEnd = i;
-      chain = vis > 1e-9 ? chain + vis : 0;
+      if (vis > 1e-9) {
+        chain += vis;
+        way ??= { length: 0, points: [a], from: lastI, to: i };
+        (way.length = chain), (way.to = i);
+        way.points.push(p);
+      } else closeWay();
       out.longestSight = Math.max(out.longestSight, chain);
-    } else chain = 0;
+    } else closeWay();
     pend = null;
     lastI = i;
   }
   if (open) out.runs++;
+  closeWay();
   closePiece();
   closeFill();
   if (limits.bySeg) out.overOn = onL;
