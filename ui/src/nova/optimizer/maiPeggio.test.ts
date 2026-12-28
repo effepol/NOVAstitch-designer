@@ -91,5 +91,8 @@ const side = (o: Partial<NetSide> = {}): NetSide => ({ pieces: 0, piecesLen: 0, 
   // rev 2588, 2090: a way exactly along a line of the same thread is not thread in sight, however long
   const way = sew(design(line("d", "manual", ...Array.from({ length: 9 }, (_, k): [number, number] => [10, 30 - 2.5 * k])), { ...line("d-rp1", "running", [12, 10], [12, 30]), along: { line: "e", from: [12, 10], to: [12, 30] } } as never, line("e", "manual", ...Array.from({ length: 9 }, (_, k): [number, number] => [12, 30 - 2.5 * k]))));
   check(!way.m.longStretches.length && way.m.longestSight < 2.1, `n.10 20 mm along a line of single stitches: not in sight (${way.m.longestSight.toFixed(2)} mm)`);
+  // the same when the line is already sewn: the thread goes back over it to the next piece
+  const back = sew(design(line("f", "running", [10, 10], [10, 30]), line("f-rp1", "running", [10, 30], [10, 10]), line("g", "running", [10.5, 10], [30, 10])));
+  check(!back.m.longStretches.length && back.m.longestSight < 1, `n.10 back along a line just sewn: that line sewn twice (${back.m.longestSight.toFixed(2)} mm)`);
 }
 done("r mai peggio");
