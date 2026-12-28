@@ -10,6 +10,7 @@
 //    border or outline.
 
 import { t } from "../nova/i18n/filum";
+import type { FontJoins } from "../nova/font-creator/recipe/joins"; // NOVAstitch (module q, data, Architect, rev 2773)
 import opentype from "opentype.js";
 import { buildFont, fontMetrics, variantId, VARIANTS, type PackedFont } from "./inkFontPack.mjs";
 import { engine } from "../engine/client";
@@ -489,6 +490,8 @@ export interface EmbroideryGlyph {
   today?: DesignObject[];
   /** From a font file: its objects' ids are the font's, for the points set by hand (LetterPoint.object). */
   fromFile?: true;
+  /** The font's routes worked out beforehand, all its letters' (recipe/joins.ts). */
+  joins?: FontJoins;
 }
 
 // NOVAstitch (module q, data, Architect, B99)

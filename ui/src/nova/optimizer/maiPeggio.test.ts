@@ -10,7 +10,8 @@
 //   absent on one side (numbers written before rev 2198): 0.
 
 import { check, done } from "../core/testkit";
-import { netChanges, neverWorse, type NetSide } from "./maiPeggio";
+import { netChanges, neverWorse, wholeSide, type NetSide } from "./maiPeggio";
+import type { PlanMeasure } from "./planMeasure";
 
 const side = (o: Partial<NetSide> = {}): NetSide => ({ pieces: 0, piecesLen: 0, trims: 3, jumps: 0, sight: 5, overOk: 1, ...o });
 
@@ -49,5 +50,15 @@ const side = (o: Partial<NetSide> = {}): NetSide => ({ pieces: 0, piecesLen: 0, 
   const ch = netChanges(side({ cutTravel: 178.31 }), side({ cutTravel: 104.29 }));
   check(a.keep === "after" && a.by === "cutTravel" && b.keep === "before" && b.why === "worse" && b.by === "cutTravel" && c.why === "same" && d.keep === "before" && d.by === "sight" && e.why === "same" && JSON.stringify(ch) === JSON.stringify([{ key: "cutTravel", before: 178.3, after: 104.3 }]),
     `n.7 the travel with the thread cut, last (${a.by} ${b.by} ${c.why} ${d.by} ${e.why} ${JSON.stringify(ch)})`);
+}
+{
+  const longer = { trims: 1, sight: 4, tooLong: 3.27 };
+  const a = neverWorse(side({ trims: 1 }), side(longer)), b = neverWorse(side({ trims: 2 }), side(longer));
+  const c = neverWorse(side({ trims: 1, tooLong: 3.1 }), side(longer)), d = neverWorse(side({ trims: 1, tooLong: 3.1 }), side({ trims: 1, sight: 4 }));
+  check(a.keep === "before" && a.by === "tooLong" && b.keep === "after" && c.keep === "after" && d.keep === "after", `n.8 a passage over the limit where there was none: only for a trim less (${a.by} ${b.by} ${c.by} ${d.by})`);
+}
+{
+  const of = (longestSight: number, fillMax?: number) => wholeSide({ pieces: [], jumps: [], longestSight, fillMax } as unknown as PlanMeasure).tooLong;
+  check(of(2.99, 3) === undefined && of(3.27, 3) === 3.27 && of(3.27, 4) === undefined && of(9) === undefined, `n.9 the limit is the design's own «Cucitura dritta fino a» (${of(2.99, 3)} ${of(3.27, 3)} ${of(3.27, 4)} ${of(9)})`);
 }
 done("r mai peggio");

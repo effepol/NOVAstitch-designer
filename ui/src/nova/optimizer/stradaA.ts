@@ -28,7 +28,7 @@ import { measurePlan, VISIT_JOIN_OVER_SEWN, type PlanMeasure } from "./planMeasu
 import { Graph, minWeightMatching } from "./blossom";
 import { comesBack, homeEnd } from "../core/lineEnds";
 import { drawnLines, filledLetterings, linksOf, machineOf, overMaxOf, paramsOf } from "./doc";
-import { routeFill } from "./tipiRiempimento";
+import { routeFill, stitchKept } from "./tipiRiempimento";
 import { lettersMaps } from "../font-creator/letterMap";
 import { groupGraph } from "../satin-tools/group";
 import { groupIds } from "../satin-tools/split";
@@ -41,6 +41,7 @@ import { NET_KEYS, NET_TOL, netSide } from "./maiPeggio";
 import { ends } from "./engineLoop";
 import { towardKept } from "./uscitaFerma";
 import { overAlong } from "./nelVerso";
+import { heldByOptimize } from "../core/noOptimize"; // module m, B96: locked or «Non ottimizzare»
 
 export interface StradaAParams {
   /** Contract rev 2191 (rev 2081): the length of the passages' stitches (mm), as postman writes them (passageLength of the
@@ -3186,7 +3187,7 @@ function designOnce(
   // board B151: a locked letter is sewn as it was written, the connections the program put in it too (theirs are not made
   // again: the letter's columns are not in the route), locked with it or not
   const letterOf = (o: DesignObject) => `${o.text?.group}|${o.text?.letter}`;
-  const loose = new Set(doc.objects.filter((o) => o.text?.letter !== undefined && !links.has(o.id) && !o.locked).map(letterOf));
+  const loose = new Set(doc.objects.filter((o) => o.text?.letter !== undefined && !links.has(o.id) && !heldByOptimize(o)).map(letterOf));
   const shut = new Set(doc.objects.filter((o) => o.text?.letter !== undefined && !loose.has(letterOf(o))).map((o) => o.id));
   for (const id of shut) links.delete(id);
   // board B82 (rev 1881, 1935: the order of the colours stays as the user drew it): one route for each block of colour, the
@@ -3287,8 +3288,8 @@ function designOnce(
   const parts: { fixed: DesignObject[]; r: StradaAResult | null; satins: DesignObject[]; fills: DesignObject[]; lines: DesignObject[]; th: string; block: number; made: Map<number, DesignObject[]>; pick: number; exact?: () => StradaAResult | null }[] = [];
   // the lines of a held lettering with a filled letter: covers only. As ways, every pair of nodes near a row was a way of
   // its own along metres of to and fro (400 nodes on a line of 12 m: Optimize did not end)
-  const held = doc.objects.filter((o) => o.locked && o.text?.group !== undefined), rows = held.length ? filledLetterings({ ...doc, objects: held }) : new Set<string>();
-  const stillOf = (o: DesignObject) => (o.locked && rows.has(o.text?.group ?? "") ? { still: true } : {});
+  const held = doc.objects.filter((o) => heldByOptimize(o) && o.text?.group !== undefined), rows = held.length ? filledLetterings({ ...doc, objects: held }) : new Set<string>();
+  const stillOf = (o: DesignObject) => (heldByOptimize(o) && rows.has(o.text?.group ?? "") ? { still: true } : {});
   /** The covers an object lays down for the threads before it (rev 1923): columns and fills; running and triple nothing. */
   const coverOf = (o: DesignObject): NonNullable<StradaAParams["later"]>[number] | null => {
     // rev 2090 (rule rev 2059 in the route): a running or triple line (plain: no ripple, stem, motif or zig-zag)
@@ -3328,8 +3329,9 @@ function designOnce(
     // and the third left the design); contract rev 2164–2165: a satin of one line enters, its centre the line, its rails
     // the engine's (postman lineRails). Rev 2060: bisatin and multi-column ones too, like foam: the engine cannot cut
     // them (satin_span: sewn whole), two visits sewed them twice (the «E»'s spine, 208 → 408 points)
-    const uncut = (o: DesignObject) => { const s = o.stitch as { foam?: unknown; bisatin?: boolean; multi?: boolean }; return !!s.foam || !!s.bisatin || !!s.multi; };
-    const satins = mine.filter((o) => o.stitch.type === "satin" && !links.has(o.id) && !o.locked && !uncut(o) && centre(o) !== null);
+    // the satins Ottimizza leaves as they are (foam, bisatin, multi-column): the one list, stitchKept (module m, B103)
+    const uncut = (o: DesignObject) => stitchKept(o) !== null;
+    const satins = mine.filter((o) => o.stitch.type === "satin" && !links.has(o.id) && !heldByOptimize(o) && !uncut(o) && centre(o) !== null);
     const satinSet = new Set(satins.map((o) => o.id));
     // the fills the route sews (rev 1922): not locked, no S or E of the user's, with an outline
     // PR 5 (contract rev 2164–2165 point 4): a fill with the user's S or E enters the route too, both ignored (the route
@@ -3337,7 +3339,7 @@ function designOnce(
     // rev 2371 (B5): only tatami and its varieties (tipiRiempimento.ts, routeFill); every other fill stays as drawn,
     // like a locked one
     // rev 2515: with an outline as the engine reads it (fillRings): an open path is closed by the engine, and enters too
-    const fills = mine.filter((o) => o.stitch.type === "fill" && routeFill(o) && !o.locked && !underlays.has(o.id) && !links.has(o.id) && fillRings(o.paths).length > 0);
+    const fills = mine.filter((o) => o.stitch.type === "fill" && routeFill(o) && !heldByOptimize(o) && !underlays.has(o.id) && !links.has(o.id) && fillRings(o.paths).length > 0);
     const fillSet = new Set(fills.map((o) => o.id));
     // study rev 2058–2059: the running and triple lines the route sews (option «Ottimizza anche punto dritto e triplo»,
     // on by default): the user's own, in a group or a lettering too (rev 2544, 2551; not k's or m's connections: drawnLines), one path (contract rev 2164–2165: with handles too, its points the engine's: linePoints), not
@@ -3372,18 +3374,18 @@ function designOnce(
     });
     // rev 2440 (B40 point 4): an open line with a motif or a stem enters too (the engine turns it with the motif on the
     // same side, rev 2305); a ripple never (rev 2297), a zigzag not (turned, its points change), a closed one as drawn
-    const routeRun = (o: DesignObject) => o.stitch.type === "running" && (plainLine(o) || (!(o.stitch as { ripple?: unknown }).ripple && !(o.stitch as { zigzag?: unknown }).zigzag && !o.paths[0]?.closed));
+    const routeRun = (o: DesignObject) => o.stitch.type === "running" && (plainLine(o) || (stitchKept(o) === null && !o.paths[0]?.closed)); // ripple, zigzag: stitchKept (module m, B103)
     // rev 2597: sewn an even number of times, a line of several paths goes there and back on each of them (it ends in its
     // last one's first node), and one with a motif or a stem covers nothing of a way under it: neither is a ring; as drawn
     const unknownEnd = (o: DesignObject) => o.stitch.type === "running" && (o.stitch.repeats ?? 1) > 1 && (o.stitch.repeats ?? 1) % 2 === 0 && (o.paths.length > 1 || !plainLine(o));
     // PR 4 (contract rev 2164–2165, point 4): a manual line enters as the running lines, as the engine sews it: its nodes
     // the needle points, open (the engine does not close it), the handles not looked at; turned when sewn backward.
     // A plain running line curved or straight (contract rev 2164–2165, point 2: PR 2)
-    const lines = RUNS ? mine.filter((o) => (isManualLine(o) || (isSplitLine(o) ? plainLine(o) : routeRun(o) && o.paths.length === 1 && o.paths[0].nodes.length >= 2)) && !unknownEnd(o) && !o.locked && !shut.has(o.id) && (!(o.group || o.text) || drawnLines(doc).has(o.id)) && !links.has(o.id) && !underlays.has(o.id) && !overOther(asLine(o))) : [];
+    const lines = RUNS ? mine.filter((o) => (isManualLine(o) || (isSplitLine(o) ? plainLine(o) : routeRun(o) && o.paths.length === 1 && o.paths[0].nodes.length >= 2)) && !unknownEnd(o) && !heldByOptimize(o) && !shut.has(o.id) && (!(o.group || o.text) || drawnLines(doc).has(o.id)) && !links.has(o.id) && !underlays.has(o.id) && !overOther(asLine(o))) : [];
     // rev 2166–2168 (module 0's PR B): a layered 3D piece enters the route whole, from one of its heads (not locked, no S or
     // E of the user's: the engine sews those as the user set them; not a link nor m's underlay). Whatever the option for
     // the running lines: it is no running line
-    const pieces = mine.filter((o) => isPiece3d(o) && !o.locked && !o.start && !o.end && !links.has(o.id) && !underlays.has(o.id) && centre(o) !== null);
+    const pieces = mine.filter((o) => isPiece3d(o) && !heldByOptimize(o) && !o.start && !o.end && !links.has(o.id) && !underlays.has(o.id) && centre(o) !== null);
     for (const o of pieces) lines.push(o);
     const lineSet = new Set(lines.map((o) => o.id));
     // which head each piece ends at, entered from its first head: the engine's plan of the piece alone (a layer too
@@ -3404,7 +3406,7 @@ function designOnce(
     const earlierCov = earlier.flatMap((o) => { const c = coverOf(o); return c && !c.line ? [{ rings: c.rings, fill: c.fill, sight: c.fill }] : []; });
     append(out, mine.filter((o) => underlays.has(o.id)));
     // the font's travel runs (k's map) go: the route makes its own passages (-rpN); a locked lettering keeps its own
-    const lettered = mine.filter((o) => o.text?.letter !== undefined), locked = new Set(lettered.filter((o) => o.locked || shut.has(o.id)).map((o) => o.id));
+    const lettered = mine.filter((o) => o.text?.letter !== undefined), locked = new Set(lettered.filter((o) => heldByOptimize(o) || shut.has(o.id)).map((o) => o.id));
     // (not of a letter that is locked whole: no piece of it is in the route, and a filling's map takes seconds)
     const free = lettered.filter((o) => !shut.has(o.id)), maps = free.length ? lettersMaps(free) ?? [] : [];
     const travel = new Set(maps.flatMap((m) => m.travel.map((t) => t.id)).filter((id) => !locked.has(id)));
@@ -3519,7 +3521,7 @@ function designOnce(
   let steer = true;
   const docOf = () => {
     const list = parts.flatMap((q) => [...q.fixed, ...objectsOf(q, q.pick)]);
-    return { ...doc, objects: asSaved(jumpsIntoParts(withHidden(steer && steered ? steered(list, routed) : list)), (o) => o.locked || shut.has(o.id)) };
+    return { ...doc, objects: asSaved(jumpsIntoParts(withHidden(steer && steered ? steered(list, routed) : list)), (o) => heldByOptimize(o) || shut.has(o.id)) };
   };
   // the check on the real plan (after rev 1928, the go of Signor Poletti: «verificata sul piano vero»): each thread's
   // candidates planned by the engine and measured with b's metro, the rest of the design as chosen so far; the best by
