@@ -88,6 +88,8 @@
   "k.cell.digitizeReference": "Il contorno tratteggiato è solo un riferimento: non si cuce e non si esporta. Digitalizzalo con colonne satin (le grazie staccate dal fusto, in un'altra direzione) e imposta partenza e arrivo.",
   "k.info.name": "Nome del font",
   "k.info.description": "Descrizione",
+  "k.info.lowercase": "Minuscole (facoltativo)",
+  "k.info.lowercaseHint": "Solo se i tasti minuscoli danno un'altra cosa. Esempio: Minuscole: la lettera con il punto.",
   "k.info.author": "Autore (facoltativo)",
   "k.info.authorHint": "Chi ha fatto il ricamo del font: una persona, un'azienda o un gruppo. Chi installa il file .nsd lo vede.",
   "k.info.license": "Licenza (obbligatoria)",
