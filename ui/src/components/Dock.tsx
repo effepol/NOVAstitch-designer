@@ -1146,13 +1146,19 @@ function MultiStitchOptions({ objects }: { objects: DesignObject[] }) {
   return (
     <>
       {[...groups].map(([type, objs]) => {
-        const differ = differingSettings(objs);
+        // NOVAstitch (module m, B122, rev 2874): counted as the user sees them (userCount); one group or one lettering
+        // alone: no sentence (its pieces are the program's); «reverse» is the program's word, never in this text
+        const units = userCount(useStore.getState().doc, objs.map((o) => o.id));
+        const allUnits = userCount(useStore.getState().doc, objects.map((o) => o.id));
+        const differ = differingSettings(objs).filter((k) => k !== "reverse");
         return (
-          <Section key={type} title={t("filum.pannelli.stitch_options_type", { type: TYPE_KEY[type] ? t(TYPE_KEY[type]) : type }) + (groups.size > 1 || objs.length !== objects.length ? ` (${objs.length})` : "")}>
-            <p className="hint" style={{ margin: "2px 0 6px" }}>
-              {objs.length > 1 ? t("filum.pannelli.changes_apply_to_all_length", { length: objs.length }) : t("filum.pannelli.changes_apply_to_this_one")}
-              {differ.length > 0 && (differ.length > 5 ? t("filum.pannelli.they_differ_in_more", { list: differ.slice(0, 5).map(settingLabel).join(", "), more: differ.length - 5 }) : t("filum.pannelli.they_differ_in", { list: differ.slice(0, 5).map(settingLabel).join(", ") }))}
-            </p>
+          <Section key={type} title={t("filum.pannelli.stitch_options_type", { type: TYPE_KEY[type] ? t(TYPE_KEY[type]) : type }) + (groups.size > 1 || units !== allUnits ? ` (${units})` : "")}>
+            {!(objs.length > 1 && units === 1) && (
+              <p className="hint" style={{ margin: "2px 0 6px" }}>
+                {units > 1 ? t("filum.pannelli.changes_apply_to_all_length", { length: units }) : t("filum.pannelli.changes_apply_to_this_one")}
+                {differ.length > 0 && (differ.length > 5 ? t("filum.pannelli.they_differ_in_more", { list: differ.slice(0, 5).map(settingLabel).join(", "), more: differ.length - 5 }) : t("filum.pannelli.they_differ_in", { list: differ.slice(0, 5).map(settingLabel).join(", ") }))}
+              </p>
+            )}
             <EditTargets.Provider value={objs.map((o) => o.id)}>
               <StitchOptions o={objs[0]} />
             </EditTargets.Provider>
