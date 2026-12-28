@@ -58,7 +58,7 @@ export function registerFontFiles(storeOf: () => FontStore | null): () => void {
     list: async () =>
       (await all()).map(({ font: { font } }): SourceFont => {
         const f = letteringFont({ doc: {}, font }, font.id);
-        return { key: font.id, name: font.name, ...(typeof font.description === "string" ? { description: font.description } : {}), size: f.size, minScale: f.minScale, maxScale: f.maxScale, glyphs: f.names.size, direction: f.direction };
+        return { key: font.id, name: font.name, ...(typeof font.description === "string" ? { description: font.description } : {}), ...(f.lowercase ? { lowercase: f.lowercase } : {}), size: f.size, minScale: f.minScale, maxScale: f.maxScale, glyphs: f.names.size, direction: f.direction };
       }),
     load: async (key) => {
       throw new Error(t("k.nsd.missing", { id: key }));
