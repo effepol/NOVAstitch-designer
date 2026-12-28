@@ -79,6 +79,14 @@ export function signsOf(objs: DesignObject[]): number[] {
   });
 }
 
+/** A point is on the straight way between two pieces within this (mm): the needle's rounding. */
+const ON_WAY = 0.1;
+const offLine = (q: Vec2, a: Vec2, b: Vec2): number => {
+  const [dx, dy] = [b[0] - a[0], b[1] - a[1]], l = dx * dx + dy * dy;
+  const t = l ? Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / l)) : 0;
+  return Math.hypot(q[0] - a[0] - t * dx, q[1] - a[1] - t * dy);
+};
+
 /** The stretches in sight over the limit inside one letter (core/trattoScoperto.ts says which), and the engine's ways between
  *  the pieces. `long`: those within a single piece too, where there is nothing to cut between. */
 async function within(objs: DesignObject[], doc: StitchDocument, plan: Planner, free: (letter: number) => boolean) {
@@ -90,11 +98,15 @@ async function within(objs: DesignObject[], doc: StitchDocument, plan: Planner, 
     const l = objs[from]?.text?.letter;
     return l !== undefined && l === objs[to]?.text?.letter && free(l) ? l : undefined;
   };
+  const ways = (p.links ?? []).filter((w) => between(w) && one(w.from, w.to) !== undefined);
+  // the thread sewn on to the next piece is written as the piece's it comes from: a stretch all on that way goes to the next
+  const onto = (from: number, points: Vec2[]): number | undefined =>
+    ways.find((w) => w.from === from && w.kind !== "trim" && points.every((q) => offLine(q, w.start, w.end) < ON_WAY))?.to;
   const far = stretchesOf(sewn, p).flatMap((s) => {
-    const [from, to] = [p.objects[s.from], p.objects[s.to]], letter = s.over ? one(from, to) : undefined;
+    const from = p.objects[s.from], at = p.objects[s.to], to = from === at ? (onto(from, s.points) ?? at) : at;
+    const letter = s.over ? one(from, to) : undefined;
     return letter === undefined ? [] : [{ letter, from, to, mm: s.length }];
   });
-  const ways = (p.links ?? []).filter((w) => between(w) && one(w.from, w.to) !== undefined);
   return { far: far.filter(between), ways, long: far };
 }
 
