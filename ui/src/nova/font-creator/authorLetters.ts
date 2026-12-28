@@ -19,7 +19,7 @@ import { appEngine } from "./engine";
 import { isLetterLink, letteringPass, lettersOf, moved, ownedElsewhere, travelRuns, type LetteringNova, type PlacedLetter } from "./lettering";
 import { comesBack } from "../core/lineEnds";
 import { machineOf } from "../optimizer/doc";
-import { cutToSigns } from "./dotCuts";
+import { lettersTooFar, withinReach } from "./dotCuts";
 import { realEndsOf } from "./rtl";
 import { joinedPass } from "./recipe/joined";
 import { marked } from "./recipe/letters";
@@ -65,13 +65,15 @@ export async function authorsPass(spec: TextSpec, objects: DesignObject[], ctx: 
     } catch (e) {
       console.warn("nova: where the letters meet could not be worked out; they are sewn as they were", e);
     }
-  // module 0 (B228, B232): the thread too long to a dot or an accent is cut; not in a letter with its ends by hand
+  // module 0 (B228, B232, B249): no thread in sight in a letter longer than the machine sews straight, and the dots and accents
+  // sewn up to there; not in a letter with its ends by hand, nor in more than one colour (sewn as its font has it)
   const nova = (spec.nova ?? {}) as LetteringNova;
   if ((nova.ends ?? "font") !== "font" || ctx.before?.some((o) => o.locked) || ownedElsewhere(spec, design)) return met;
   try {
-    return await cutToSigns(met, doc, planner ?? (await appEngine()).plan, machineOf(doc).sewThrough, (l) => !nova.manual?.[l]);
+    const colours = new Set((lettersOf(met) ?? []).filter((l) => manyColours(l.objs)).map((l) => l.letter));
+    return await withinReach(met, doc, planner ?? (await appEngine()).plan, machineOf(doc).sewThrough, (l) => !nova.manual?.[l] && !colours.has(l));
   } catch (e) {
-    console.warn("nova: the thread to the dots and accents could not be looked at; it stays", e);
+    console.warn("nova: the thread inside the letters could not be looked at; it stays", e);
     return met;
   }
 }
@@ -101,10 +103,18 @@ async function lettersPass(spec: TextSpec, objects: DesignObject[], ctx: TextPas
   const doc = design ?? useStore.getState().doc;
   try {
     const plan = planner ?? (await appEngine()).plan;
+    // module 0 (B228 point 4, B249): the font's way where the program's leaves a thread too long in sight and the font's does not
+    const reach = machineOf(doc).sewThrough;
+    const far = await lettersTooFar(today.flat(), doc, plan, reach);
+    const kept = new Set<number>();
     const chosen = await Promise.all(
       letters.map(async (l, i) => {
         if (!ask[i]) return today[i];
         const at = l.objs.flatMap((o) => o.paths.flatMap((sp) => sp.nodes))[0]?.p ?? [0, 0];
+        if (far.has(l.letter) && !same(author[i], today[i]) && !(await lettersTooFar(author[i], doc, plan, reach)).size) {
+          kept.add(i);
+          return told(author[i], l, ctx.letters?.get(l.letter));
+        }
         const alone = (objs: DesignObject[]) => measure(doc, [atOrigin(objs, at)], plan);
         const was = await alone(today[i]);
         for (const way of ways) if (!same(way[i], today[i]) && noWorse(await alone(way[i]), was)) return told(way[i], l, ctx.letters?.get(l.letter));
@@ -116,9 +126,9 @@ async function lettersPass(spec: TextSpec, objects: DesignObject[], ctx: TextPas
     await Promise.all(
       [...new Set(word)].map(async (w) => {
         const those = word.flatMap((x, i) => (x === w ? [i] : []));
-        if (!those.some((i) => chosen[i] !== today[i])) return;
-        const [now, was] = await Promise.all([chosen, today].map((x) => measure(doc, those.map((i) => x[i]), plan)));
-        if (!noWorse(now, was)) for (const i of those) out[i] = today[i];
+        if (!those.some((i) => chosen[i] !== today[i] && !kept.has(i))) return;
+        const [now, was] = await Promise.all([chosen, today.map((x, i) => (kept.has(i) ? chosen[i] : x))].map((x) => measure(doc, those.map((i) => x[i]), plan)));
+        if (!noWorse(now, was)) for (const i of those) if (!kept.has(i)) out[i] = today[i];
       }),
     );
     return out.flat();

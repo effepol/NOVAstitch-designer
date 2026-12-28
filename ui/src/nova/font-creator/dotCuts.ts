@@ -1,6 +1,6 @@
-// Module 0 (board B228 and B232, human decision-maker, rev 2859): in a lettering, the straight thread to a dot or an accent and back
-// from it, where it is longer than the machine sews straight (machine.sewThrough), is cut. A shorter one stays, and so does
-// every other letter. A font with its columns divided says it by itself (recipe/joined.ts, withDots); here the others.
+// Module 0 (boards B228, B232 and B249, human decision-maker, rev 2859, 2893 and 2896): in a lettering, the straight thread to a
+// dot or an accent and back from it is sewn up to what the machine sews straight (machine.sewThrough), and cut beyond it. No
+// letter keeps a longer thread in sight between two of its pieces.
 //
 // - The letters with a dot or an accent, and «?» and «!», by the glyph's name.
 // - A sign: a part of the letter that touches no other, small beside the biggest and above or below it.
@@ -78,26 +78,46 @@ export function signsOf(objs: DesignObject[]): number[] {
   });
 }
 
-/** The lettering with the thread cut to the signs too far for the machine to sew on, and back from them; none: `objs` itself. */
-export async function cutToSigns(objs: DesignObject[], doc: StitchDocument, plan: Planner, sewThrough: number, free: (letter: number) => boolean): Promise<DesignObject[]> {
+/** The thread between two pieces of one letter: the engine's own (plan.links), by the places of the pieces in `objs`. */
+async function within(objs: DesignObject[], doc: StitchDocument, plan: Planner, free: (letter: number) => boolean) {
+  const p = await plan({ version: doc.version, name: "", threads: doc.threads, hoop: doc.hoop, fabric: doc.fabric, machine: doc.machine, options: doc.options, objects: objs } as StitchDocument);
+  return (p.links ?? []).flatMap(({ from, to, kind, visible, start, end }) => {
+    const l = objs[from].text?.letter;
+    return l === undefined || l !== objs[to].text?.letter || !free(l) ? [] : [{ letter: l, from, to, kind, visible, mm: Math.hypot(end[0] - start[0], end[1] - start[1]) }];
+  });
+}
+type Way = Awaited<ReturnType<typeof within>>[number];
+const tooLong = (w: Way, sewThrough: number): boolean => w.visible && (w.kind === "sew" || w.kind === "jump") && w.mm > sewThrough + ROUNDING;
+
+/** The letters with a thread in sight between two of their pieces longer than the machine sews straight. */
+export async function lettersTooFar(objs: DesignObject[], doc: StitchDocument, plan: Planner, sewThrough: number): Promise<Set<number>> {
+  return new Set((await within(objs, doc, plan, () => true)).filter((w) => tooLong(w, sewThrough)).map((w) => w.letter));
+}
+
+/** Board B249 (human decision-maker, rev 2896): in a letter, the thread to a dot or an accent and back is sewn up to what the
+ *  machine sews straight, also where the font cuts it; and no thread in sight between two pieces is longer: there it is cut,
+ *  whoever left it (the font, the program's own way: rtl.ts joins the pieces at any distance). None: `objs` itself. */
+export async function withinReach(objs: DesignObject[], doc: StitchDocument, plan: Planner, sewThrough: number, free: (letter: number) => boolean): Promise<DesignObject[]> {
   const letters = new Map<number, number[]>();
   objs.forEach((o, i) => {
     const l = o.text?.letter;
-    if (l !== undefined && free(l) && hasSign(o.text!.glyph ?? "")) letters.set(l, [...(letters.get(l) ?? []), i]);
+    if (l !== undefined && free(l)) letters.set(l, [...(letters.get(l) ?? []), i]);
   });
+  if (!letters.size) return objs;
   const sign = new Map<number, number>();
   for (const [, at] of letters) {
-    if (at.length < 2) continue;
+    if (at.length < 2 || !hasSign(objs[at[0]].text!.glyph ?? "")) continue;
     const signs = signsOf(at.map((i) => objs[i]));
     if (signs.some(Boolean)) at.forEach((i, k) => sign.set(i, signs[k]));
   }
-  if (!sign.size) return objs;
-  const p = await plan({ version: doc.version, name: "", threads: doc.threads, hoop: doc.hoop, fabric: doc.fabric, machine: doc.machine, options: doc.options, objects: objs } as StitchDocument);
-  const cut = new Set<number>();
-  for (const l of p.links ?? []) {
-    const [a, b] = [sign.get(l.from), sign.get(l.to)];
-    if (a === undefined || b === undefined || a === b || objs[l.from].text!.letter !== objs[l.to].text!.letter) continue;
-    if (l.visible && (l.kind === "sew" || l.kind === "jump") && Math.hypot(l.end[0] - l.start[0], l.end[1] - l.start[1]) > sewThrough + ROUNDING) cut.add(l.from);
+  let out = objs;
+  // a piece sewn on or cut may end elsewhere (the engine turns it to what comes next): looked at again, only to cut
+  for (let round = 0; round < 4; round++) {
+    const ways = await within(out, doc, plan, (l) => letters.has(l));
+    const cut = new Set(ways.filter((w) => tooLong(w, sewThrough)).map((w) => w.from));
+    const sew = new Set(round ? [] : ways.filter((w) => w.kind === "trim" && sign.has(w.from) && sign.get(w.from) !== sign.get(w.to) && !out[w.from].stopAfter && w.mm <= sewThrough + ROUNDING).map((w) => w.from));
+    if (!cut.size && !sew.size) break;
+    out = out.map((o, i) => (cut.has(i) ? linked([o], "trim")[0] : sew.has(i) ? linked([o], "join")[0] : o));
   }
-  return cut.size ? objs.map((o, i) => (cut.has(i) ? linked([o], "trim")[0] : o)) : objs;
+  return out;
 }
