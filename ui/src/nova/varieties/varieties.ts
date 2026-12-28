@@ -270,7 +270,7 @@ export function randomPatch(kind: VarietyKind, on: boolean, lengths: [number, nu
 export const bisatinPatch = (on: boolean): Patch => ({ [BISATIN_KEY]: on ? true : undefined });
 
 /** The fields of module n a patch may touch on a stitch of this kind. */
-function allowed(kind: VarietyKind): Set<string> {
+export function allowed(kind: VarietyKind): Set<string> {
   return new Set([...PATTERN_KEYS[kind], ...RANGE_KEYS[kind], SEED_KEY[kind], ...(kind === "satin" ? [BISATIN_KEY] : [LENGTH_KEY, CARVE_KEY, CARVE_SIZE_KEY])]);
 }
 
