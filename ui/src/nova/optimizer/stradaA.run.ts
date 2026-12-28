@@ -12,7 +12,8 @@ import { benchNumbers, emptyNumbers, measurePlan, unsewn } from "./planMeasure";
 import { optimizerEngine } from "./optimizerEngine";
 import { engineCalls } from "./stradaAEngine";
 import { optimizeDesignA } from "./stradaA";
-import { drawnLines, machineOf, overMaxOf } from "./doc";
+import { drawnLines, overMaxOf } from "./doc";
+import { limitOf } from "../core/trattoScoperto";
 import { fromRecipe, withGroupRecords } from "./ricetta";
 import { netSide, neverWorse } from "./maiPeggio";
 import { stradaAText, type StradaAReport } from "./stradaAClient";
@@ -42,7 +43,7 @@ const dump = (d: StitchDocument) => {
 };
 const b = dump(doc), a = dump(res.doc);
 // the design's limit over the sewing (thresholds.overMax, rev 1989; none: 1), as «Ottimizza disegno» judges with it
-const limits = { overMax: overMaxOf(doc), sewThrough: machineOf(doc).sewThrough, drawn: drawnLines(doc) };
+const limits = { overMax: overMaxOf(doc), sewThrough: limitOf(doc), drawn: drawnLines(doc) };
 const m0 = measurePlan(doc.objects, b.p, limits), m1 = measurePlan(res.doc.objects, a.p, limits);
 console.log(`${name}: «Ottimizza disegno» strada A in ${res.ms} ms, chiamate al motore ${res.engineCalls} (satinCentre); piano del motore ${a.ms} ms`);
 console.log(`  contatti di spigolo: usati ${res.corners.used.length} (${res.corners.used.join("; ")}), vietati dal piano vero ${res.corners.banned.length} (${res.corners.banned.join("; ")}), controlli ${res.corners.checks}`);

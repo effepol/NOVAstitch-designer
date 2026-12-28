@@ -22,6 +22,7 @@
 //
 // Pure functions; the edit pass and the panels call them.
 
+import { limitOf, tooFar } from "../core/trattoScoperto";
 import { placesMapped } from "../../lib/geometry";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import type { TextNova, TextSpec } from "../../lib/text";
@@ -30,7 +31,6 @@ import { satinRails } from "../../lib/multicolorSatin";
 import { satinRailsOnce } from "../core/railsOnce";
 import { autoEnds } from "../satin-tools/split";
 import type { LetterPlace } from "../../lib/textLayout";
-import { thresholdsOf } from "../optimizer/graph";
 import { marked } from "./recipe/letters";
 import { fontEnds } from "./recipe/letters";
 import { endsOf, glyphEnds, sewGlyph, type EndsOf } from "./rtl";
@@ -478,7 +478,7 @@ export function linked(objs: DesignObject[], link: LetterLink | undefined): Desi
 export function fontLinked(objs: DesignObject[], { link, follows }: Pick<PlacedLetter, "link" | "follows">, next: DesignObject[] | undefined, doc: StitchDocument | undefined): DesignObject[] {
   if (link === "join") {
     const [a, b] = [glyphEnds(objs)?.end, next && glyphEnds(next)?.start];
-    if (!a || !b || Math.hypot(b[0] - a[0], b[1] - a[1]) > thresholdsOf({ sewThrough: doc?.machine?.sewThrough }).sewThrough) return objs;
+    if (!a || !b || tooFar(a, b, limitOf(doc))) return objs;
   }
   const last = objs.filter((o) => o.visible !== false).at(-1);
   return link && follows && last && !last.trimAfter && !last.link ? linked(objs, link) : objs;

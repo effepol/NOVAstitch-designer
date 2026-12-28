@@ -9,7 +9,9 @@
 //   more: before stays, by it; within 0.1 mm: parity), never before them (less of it with more in sight: before stays);
 //   absent on one side (numbers written before rev 2198): 0;
 // - n.8 rev 2893–2894: no new stretch in sight over the limit, whatever else gets better;
-// - n.9 and the program cuts it there, with the rest of the route kept.
+// - n.9 rev 2465, 2896: two passages in a row are one stretch, cut there, with the rest kept;
+// - n.11 board B245.4: a jump without a trim counts as the thread it leaves;
+// - n.10 rev 2588, 2090: a way along a line of the same thread is not thread in sight.
 
 import { check, done } from "../core/testkit";
 import { netChanges, neverWorse, wholeSide, type NetSide } from "./maiPeggio";
@@ -20,7 +22,8 @@ import { emptyDoc } from "../../store";
 import type { StitchDocument } from "../../types";
 import { optimizerEngine } from "./optimizerEngine";
 import { measurePlan, type PlanMeasure } from "./planMeasure";
-import { planWith, stradaAAnswer } from "./stradaAEngine";
+import { planWith } from "./stradaAEngine";
+import { cutStretches } from "./tratti";
 
 initSync({ module: readFileSync(path.join(process.cwd(), "src", "wasm", "pkg", "filum_wasm_bg.wasm")) });
 
@@ -65,7 +68,7 @@ const side = (o: Partial<NetSide> = {}): NetSide => ({ pieces: 0, piecesLen: 0, 
 {
   // the human decision-maker's rule (rev 2893–2894): over «Cucitura dritta fino a» the thread is cut, no exception; the
   // stretches are asked one by one: only the user's own stay, where they were drawn
-  const long = (length: number, x: number) => ({ length, points: [[x, 0], [x, length]] as [number, number][], from: 0, to: 1 });
+  const long = (length: number, x: number) => ({ length, points: [[x, 0], [x, length]] as [number, number][], from: 0, to: 1, over: true });
   const of = (...longStretches: ReturnType<typeof long>[]) => ({ ...wholeSide({ pieces: [], jumps: [], longStretches } as unknown as PlanMeasure, [long(8, 0)]), trims: 1, sight: 4 });
   const from = side({ trims: 9, sight: 40 });
   const never = [of(long(3.27, 20)), of(long(7, 20)), of(long(8, 0), long(4, 20))].map((a) => neverWorse(from, a)), kept = [of(), of(long(8, 0))].map((a) => neverWorse(from, a));
@@ -73,11 +76,23 @@ const side = (o: Partial<NetSide> = {}): NetSide => ({ pieces: 0, piecesLen: 0, 
     `n.8 a new stretch over the limit: never, not for eight trims less nor with a longer one drawn elsewhere (${never.map((v) => v.keep)} / ${kept.map((v) => v.keep)})`);
 }
 {
-  // … and the thread is cut there, the rest of the route kept: three lines of single stitches 3 mm apart, sewn before in
-  // one go with 33 mm in sight between the first and the second
-  const line = (x: number) => ({ id: `l${x}`, name: `${x}`, thread: "k", visible: true, locked: false, trimAfter: false, stopAfter: false, stitch: { type: "manual" }, paths: [{ closed: false, nodes: Array.from({ length: 13 }, (_, k) => ({ p: [x, 35 + 2.5 * k] })) }] });
-  const doc = { ...emptyDoc(), threads: [{ id: "k", name: "", color: "#000000", brand: "", code: "" }], objects: [47, 50, 53].map(line) } as unknown as StitchDocument;
-  const r = stradaAAnswer(optimizerEngine(), { doc }), m = measurePlan(r.doc.objects, planWith(optimizerEngine(), r.doc), { sewThrough: 3 });
-  check(r.report.verdict.keep === "after" && m.trims < r.report.before.trims && !m.longStretches.length && m.longestSight <= 3.01, `n.9 a route with a stretch over 3 mm: cut there (trims ${r.report.before.trims} → ${m.trims}, the longest in sight ${m.longestSight.toFixed(2)} mm)`);
+  // … and the thread is cut there: two lines 5 mm apart, joined by two passages in a row of 2.5 mm, with nothing sewn between
+  // them; a third line beside the second, 2 mm away, stays joined
+  const line = (id: string, type: string, ...p: [number, number][]) => ({ id, name: id, thread: "k", visible: true, locked: false, trimAfter: false, stopAfter: false, link: "join", stitch: { type, length: 2.5, tolerance: 0.2, repeats: 1 }, paths: [{ closed: false, nodes: p.map((q) => ({ p: q })) }] });
+  const design = (...objects: ReturnType<typeof line>[]) => ({ ...emptyDoc(), threads: [{ id: "k", name: "", color: "#000000", brand: "", code: "" }], objects }) as unknown as StitchDocument;
+  const eng = optimizerEngine(), sew = (doc: StitchDocument) => { const plan = planWith(eng, doc); return { doc, plan, m: measurePlan(doc.objects, plan, { sewThrough: 3 }) }; };
+  const was = sew(design(line("a", "running", [10, 10], [10, 30]), line("a-rp1", "running", [10, 30], [12.5, 30]), line("a-rp2", "running", [12.5, 30], [15, 30]), line("b", "running", [15, 30], [15, 10]), line("b-rp3", "running", [15, 10], [17, 10]), line("c", "running", [17, 10], [17, 30])));
+  const now = cutStretches(was, [], sew), kept = now.doc.objects.map((o) => o.id).join();
+  check(was.m.longStretches.length === 1 && was.m.longestSight > 4.9 && now.m.trims === was.m.trims + 1 && !now.m.longStretches.length && kept === "a,b,b-rp3,c",
+    `n.9 two passages in a row are one stretch: cut there, the others stay (${was.m.longestSight.toFixed(2)} → ${now.m.longestSight.toFixed(2)} mm, trims ${was.m.trims} → ${now.m.trims}, ${kept})`);
+  // board B245.4: a jump the program left without a trim is thread on the cloth too, one stretch with the passage before it
+  const hop = (last: string) => sew(design(line("a", "running", [10, 10], [10, 30]), { ...line("a-rp1", "running", [10, 30], [12, 30]), link: last } as never, line("b", "running", [14, 30], [14, 10]))).m;
+  check(hop("jump").longStretches.length === 1 && Math.abs(hop("jump").longestSight - 4) < 0.15 && hop("jump").trims === 1, `n.11 a passage and a jump without a trim, 2 mm each: one stretch of 4 (${hop("jump").longestSight.toFixed(2)} mm)`);
+  // rev 2588, 2090: a way exactly along a line of the same thread is not thread in sight, however long
+  const way = sew(design(line("d", "manual", ...Array.from({ length: 9 }, (_, k): [number, number] => [10, 30 - 2.5 * k])), { ...line("d-rp1", "running", [12, 10], [12, 30]), along: { line: "e", from: [12, 10], to: [12, 30] } } as never, line("e", "manual", ...Array.from({ length: 9 }, (_, k): [number, number] => [12, 30 - 2.5 * k]))));
+  check(!way.m.longStretches.length && way.m.longestSight < 2.1, `n.10 20 mm along a line of single stitches: not in sight (${way.m.longestSight.toFixed(2)} mm)`);
+  // the same when the line is already sewn: the thread goes back over it to the next piece
+  const back = sew(design(line("f", "running", [10, 10], [10, 30]), line("f-rp1", "running", [10, 30], [10, 10]), line("g", "running", [10.5, 10], [30, 10])));
+  check(!back.m.longStretches.length && back.m.longestSight < 1, `n.10 back along a line just sewn: that line sewn twice (${back.m.longestSight.toFixed(2)} mm)`);
 }
 done("r mai peggio");

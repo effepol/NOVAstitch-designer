@@ -15,6 +15,7 @@
 
 import type { PlanMeasure } from "./planMeasure";
 import { newStretches } from "./tratti";
+import { isOver } from "../core/trattoScoperto";
 
 /** The measures the net compares, on the engine's plan with b's metro. */
 export interface NetSide {
@@ -67,7 +68,7 @@ export function netSide(m: PlanMeasure): NetSide {
   const max = m.overMax ?? PIECE;
   const long = m.pieces.filter((p) => p.length > max + 1e-9);
   const fillMax = m.fillMax ?? Infinity;
-  const longFill = (m.fillPieces ?? []).filter((p) => p.length > fillMax + 1e-9);
+  const longFill = (m.fillPieces ?? []).filter((p) => isOver(p.length, fillMax));
   return {
     pieces: long.length,
     piecesLen: m.overNotAllowed,
@@ -114,7 +115,9 @@ const differs = (a: number, b: number, len: boolean) => (len ? Math.abs(a - b) >
 /** Before or after (see the head of this file). */
 export function neverWorse(before: NetSide, after: NetSide, reds: readonly string[] = []): NetVerdict {
   if (reds.length) return { keep: "before", why: "red", reds: [...reds] };
+  // first no stretch over the limit, then the trims (LEGGIMI, rev 2898)
   if (after.tooLong) return { keep: "before", why: "worse", by: "tooLong", reds: [] };
+  if (before.tooLong) return { keep: "after", by: "tooLong", reds: [] };
   for (const { key, len } of NET_KEYS) {
     const b = before[key] ?? 0, a = after[key] ?? 0;
     if (!differs(b, a, len)) continue;

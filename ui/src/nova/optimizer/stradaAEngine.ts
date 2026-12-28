@@ -10,10 +10,11 @@ import type { EngineCentre } from "./postman";
 import { optimizeDesignA, PROGRESS_SPAN, type DesignA, type ObjectTrims, type StradaAParams, type VisitStarts } from "./stradaA";
 import { buried, buriedByColour, measurePlan, unsewn } from "./planMeasure";
 import { netSide, neverWorse, wholeSide, type NetSide, type NetVerdict } from "./maiPeggio";
-import { cutStretches, type Sewn } from "./tratti";
+import { limitOf } from "../core/trattoScoperto";
+import { cutStretches, drawnByHand, type Sewn } from "./tratti";
 import { contradiction, inOrder } from "./vincoli";
 import { countedOdd } from "./contaColonne";
-import { drawnLines, filledLetterings, lostLines, machineOf, noLetterPiece, overMaxOf } from "./doc";
+import { drawnLines, filledLetterings, lostLines, noLetterPiece, overMaxOf } from "./doc";
 import { lettersToTry, withAuthorLetter, withAuthorLetters, withoutFontEnds, type AuthorLetters } from "./lettereAutore";
 import { withRecordA } from "./deoptimize";
 import { atRest } from "../core/trimOver";
@@ -101,7 +102,7 @@ export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; p
 
 /** The design as it is, on the engine's plan with b's metro. */
 function answerSide(eng: StradaAEngine, data: { doc: StitchDocument; params?: StradaAParams }): NetSide {
-  const limits = { overMax: data.params?.over ?? overMaxOf(data.doc), sewThrough: data.params?.sewThrough ?? machineOf(data.doc).sewThrough, drawn: drawnLines(data.doc) };
+  const limits = { overMax: data.params?.over ?? overMaxOf(data.doc), sewThrough: data.params?.sewThrough ?? limitOf(data.doc), drawn: drawnLines(data.doc) };
   return netSide(measurePlan(data.doc.objects, planWith(eng, data.doc), limits));
 }
 
@@ -109,10 +110,10 @@ function answer(eng: StradaAEngine, data: { doc: StitchDocument; params?: Strada
   const t0 = Date.now();
   const pb = planWith(eng, data.doc);
   // the net judges with the design's own limit (thresholds.overMax), the one the route was made with (rev 1987, 1989)
-  const limits = { overMax: data.params?.over ?? overMaxOf(data.doc), sewThrough: data.params?.sewThrough ?? machineOf(data.doc).sewThrough, drawn: drawnLines(data.doc) };
+  const limits = { overMax: data.params?.over ?? overMaxOf(data.doc), sewThrough: data.params?.sewThrough ?? limitOf(data.doc), drawn: drawnLines(data.doc) };
   const measuredWhole = (d: StitchDocument, plan: PlanData) => measurePlan(d.objects, plan, limits);
-  // the stretches over the limit are asked one by one: only those of the design in front of the user stay (board B244)
-  const mb = measuredWhole(data.doc, pb), drawnLong = mb.longStretches, before = wholeSide(mb, drawnLong);
+  // the stretches over the limit are asked one by one: only those the user drew stay (boards B244, B250)
+  const mb = measuredWhole(data.doc, pb), drawnLong = drawnByHand({ doc: data.doc, plan: pb, m: mb }), before = wholeSide(mb, drawnLong);
   const measured = (d: StitchDocument, plan: PlanData) => wholeSide(measuredWhole(d, plan), drawnLong);
   const sew = (doc: StitchDocument): Sewn => { const plan = planWith(eng, doc); return { doc, plan, m: measuredWhole(doc, plan) }; };
   let routeMs = 0;
@@ -164,10 +165,10 @@ function answer(eng: StradaAEngine, data: { doc: StitchDocument; params?: Strada
   const all = solve(filled, data.params ?? {});
   const { clean, moved } = all;
   // where the net starts from: the design as drawn; when that breaks an order rule, the same design in the order the rules
-  // ask, applied when the route is no better (never the order drawn)
+  // ask, applied when the route is no better (never the order drawn); and when it has a stretch over the limit, cut there
   let from = data.doc, planFrom = pb, fair = before;
-  if (moved) {
-    const inRule = cutStretches(sew(clean ? { ...data.doc, objects: inOrder(data.doc.objects) } : all.src), drawnLong, sew);
+  if (moved || before.tooLong) {
+    const inRule = cutStretches(!moved ? { doc: data.doc, plan: pb, m: mb } : sew(clean ? { ...data.doc, objects: inOrder(data.doc.objects) } : all.src), drawnLong, sew);
     (from = inRule.doc), (planFrom = inRule.plan), (fair = wholeSide(inRule.m, drawnLong));
   }
   type Best = { kind: "from" | "letters" | "route"; doc: StitchDocument; plan: PlanData; side: NetSide; run: typeof all };
@@ -219,7 +220,7 @@ function answer(eng: StradaAEngine, data: { doc: StitchDocument; params?: Strada
         if (inOrder(doc.objects) !== doc.objects) continue;
         const plan = planWith(eng, doc), side = measured(doc, plan), sewn = { objects: doc.objects, plan };
         // rev 2601: never one trim more for it (the net alone would give trims for less thread over the sewing)
-        if (side.trims > top.side.trims) continue;
+        if (side.trims > top.side.trims && !top.side.tooLong) continue;
         const reds = [
           ...unsewn({ objects: run.src.objects, plan: run.ps }, sewn, undefined, limits.drawn).filter((x) => x.missing),
           ...[...buried(run.src.objects, sewn), ...buriedByColour(run.src.objects, sewn)].filter((x) => x.red),
@@ -234,9 +235,9 @@ function answer(eng: StradaAEngine, data: { doc: StitchDocument; params?: Strada
   best = withAuthors(best);
   const again = beaten && withAuthors(beaten);
   if (again && again !== beaten && better(again.side)) best = again;
-  const stays = best.kind === "from" && !moved;
+  const stays = best.kind === "from" && from === data.doc;
   const letters = clean && (best.kind === "letters" || (best.kind === "route" && best.run.clean)) ? { letters: true as const } : {};
-  const by = best.kind === "route" ? neverWorse(fair, best.side).by : undefined;
+  const by = best.kind === "route" ? neverWorse(fair, best.side).by : before.tooLong && !best.side.tooLong ? ("tooLong" as const) : undefined;
   const verdict: NetVerdict = stays ? neverWorse(before, all.routed, all.reds) : { keep: "after", ...(moved ? { order: true as const } : {}), ...letters, ...(by ? { by } : {}), reds: [] };
   // as drawn stays: the route's design and numbers are given all the same, with the verdict
   const shown = stays ? routeOf(all) : best;
