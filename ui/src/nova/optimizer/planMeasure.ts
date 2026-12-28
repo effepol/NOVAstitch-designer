@@ -47,8 +47,9 @@ export interface PlanMeasure {
   runs: number;
   /** The longest straight stitch in sight in one go (mm): consecutive stitches in sight, end to end. */
   longestSight: number;
-  /** The stretches in sight over `fillMax` («Cucitura dritta fino a»), each measured as `longestSight`: its needle points and
-   *  the plan's points it goes from and to (boards B243, B244). */
+  /** The stretches in sight over `fillMax` («Cucitura dritta fino a»), stitches in sight in a row, end to end, without
+   *  what lies on a piece already sewn: the limit counts from border to border (rev 2465). Its needle points and the plan's
+   *  points it goes from and to (boards B243, B244). */
   longStretches: { length: number; points: Vec2[]; from: number; to: number }[];
   /** The stretches, for the pictures. */
   segments: { a: Vec2; b: Vec2; sight: boolean; over: boolean }[];
@@ -517,6 +518,12 @@ export function measurePlan(
     }
     cur = null;
   };
+  /** Whether the stitch to `i` goes from the last needle point of a line with a stem or a motif, beside the line, back to the
+   *  line's own end: it stays within the width just sewn, short of its border. */
+  const withinLine = (from: number, i: number): boolean => {
+    const o = objects[plan.objects[from]], q = o?.stitch.type === "running" && plan.objects[i] !== plan.objects[from] ? o.paths[0]?.nodes : undefined;
+    return !!q?.length && [q[0], q[q.length - 1]].some((n) => d2(n.p as Vec2, [X(i), Y(i)]) < 0.01);
+  };
   let chain = 0, way: PlanMeasure["longStretches"][number] | null = null;
   /** A stretch over the limit by less than this is not (mm). */
   const LONG_TOL = 0.01;
@@ -647,7 +654,7 @@ export function measurePlan(
       if (vis > 1e-9) {
         chain += vis;
         way ??= { length: 0, points: [a], from: lastI, to: i };
-        (way.length = chain), (way.to = i);
+        (way.length += withinLine(lastI, i) ? 0 : vis - on), (way.to = i);
         way.points.push(p);
       } else closeWay();
       out.longestSight = Math.max(out.longestSight, chain);
