@@ -17,7 +17,8 @@
 //      starts, ends and links taken for the person's; what the person had set stays.
 // la.11 a letter of more than one colour is sewn as before, and never measured (B155).
 // la.12 the author's letters say how to be undone (nova.letterPiece): the path optimizer finds the ones of before (B156).
-// la.14 the same on an «i» drawn here, sewn on or cut by its font: sewn up to 3 mm, cut beyond.
+// la.14 the same on an «i» drawn here, sewn on or cut by its font: sewn up to 3 mm, cut beyond. The dot is
+//      begun at its far end: the last of the thread to it lies under it, and the stretch in sight ends before the dot does.
 // la.13 the thread to a dot or an accent longer than the machine sews straight is cut, there and back (boards B232 and B249, a
 //      rule of the human decision-maker): learning_curve «ù», auberge_marif «i», 40 mm (it ends on the dot: one way); a shorter one stays (at 20 mm); with the machine
 //      set to sew farther, none is cut; no other letter changes.
@@ -306,7 +307,7 @@ const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSp
   // --- la.14
   {
     const i = (gap: number, dot: Partial<DesignObject>): DesignObject[] =>
-      [satin("stem", 0, 0, 0, -8, 1.6), satin("dot", 0, -8 - gap, 0, -9.5 - gap, 1.6)].map((o, k) => ({ ...o, text: { group: "g", letter: 1, glyph: "i", char: "i" }, ...(k ? {} : dot) }) as unknown as DesignObject);
+      [satin("stem", 0, 0, 0, -8, 1.6), { ...satin("dot", 0, -12 - gap, 0, -8 - gap, 1.6), start: [0, -12 - gap], end: [0, -8 - gap] }].map((o, k) => ({ ...o, text: { group: "g", letter: 1, glyph: "i", char: "i" }, ...(k ? {} : dot) }) as unknown as DesignObject);
     for (const [gap, link, cut] of [[5, { link: "join" }, 1], [5, { trimAfter: true }, 1], [2, { trimAfter: true }, 0], [2, { link: "join" }, 0]] as const) {
       const got = await withinReach(i(gap, link), docOf([]), plan, () => true);
       const cuts = got.slice(0, -1).filter((o) => o.trimAfter).length;
