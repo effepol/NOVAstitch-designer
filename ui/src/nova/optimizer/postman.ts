@@ -17,7 +17,7 @@
 //   engine can plan it today and module b's measure can compare the model with a real plan.
 
 import type { DesignObject, StitchDocument, SubPath, Vec2 } from "../../types";
-import { defaultStitch, railsBesideAShortRung } from "../../lib/geometry";
+import { defaultStitch, railsAgainst, railsBesideAShortRung } from "../../lib/geometry";
 import { FLAT, flattenSubPath } from "./outline";
 import { append, maxOf, minOf } from "./lists";
 // r's texts as `text` (here `t` is a local name in places, which would hide the import)
@@ -185,13 +185,8 @@ function railsRead(o: DesignObject, curved: boolean): [Vec2[], Vec2[]] | null {
     }),
   );
   if (r.length < 2) return null;
-  let [a, b] = r;
-  if (
-    d(a[0], b[0]) + d(a[a.length - 1], b[b.length - 1]) >
-    d(a[0], b[b.length - 1]) + d(a[a.length - 1], b[0])
-  )
-    b = [...b].reverse();
-  return [a, b];
+  const [a, b] = r, how = (o.stitch as { reverseRails?: string }).reverseRails ?? "automatic";
+  return [a, (how === "automatic" ? railsAgainst(a, b) : how === "first" || how === "second") ? [...b].reverse() : b];
 }
 
 const K = 24;

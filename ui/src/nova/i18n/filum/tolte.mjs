@@ -1,7 +1,7 @@
 // Modulo i — chiavi di Filum tolte per decisione dell'Architetto (02/12): l'elenco «tolte» di
 // eccezioni-i3.json. Una chiave dell'elenco può mancare dal catalogo (cataloghi.test.ts) e la sua
 // scritta non è richiesta sulle schermate indicate (giro.mjs, i.3). Una chiave tolta senza essere
-// nell'elenco fa ancora fallire tutti e due i controlli (tolte.test.ts). Una chiave con segnaposti
+// nell'elenco fa ancora fallire tutti e due i controlli. Una chiave con segnaposti
 // ({name}) vale per qualunque scritta fatta con quel modello, su ogni schermata (Architetto, 02/12).
 
 import { norm, pattern } from "./regola-i3.mjs";
