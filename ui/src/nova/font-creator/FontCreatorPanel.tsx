@@ -13,6 +13,7 @@ import "./texts";
 import { t, useLanguage } from "../core/i18n";
 import { useStore } from "../../store";
 import { Num, Toggle } from "../../components/ui";
+import { lowercaseIn, withLowercase } from "./LowercaseNote";
 import { CHARS } from "./charset";
 import { cellFrame } from "./cell";
 import { BASE_GUIDES, FIXED_GUIDES, GUIDE_IDS, guideLabel, guideText as guideTextOf, guideValue, resetGuide, setCapHeight, setGuide, type GuideId } from "./guides";
@@ -165,6 +166,10 @@ function Info({ f }: { f: FontProject }) {
       <Field label={t("k.info.name")}>{input("name", true)}</Field>
       <Field label={t("k.info.description")}>
         <textarea style={{ width: "100%" }} rows={2} value={str("description")} onChange={(e) => put({ description: e.target.value })} />
+      </Field>
+      {/* NOVAstitch (module q, data, Architect, B166) */}
+      <Field label={t("k.info.lowercase")} hint={t("k.info.lowercaseHint")}>
+        <input style={{ width: "100%" }} value={lowercaseIn(info)} onChange={(e) => changeFont((x) => ({ ...x, info: withLowercase(x.info, e.target.value) }))} data-nova-anchor="k.info.lowercase" />
       </Field>
       {/* NOVAstitch (module q, data, Architect, B94) */}
       <Field label={t("k.info.author")} hint={t("k.info.authorHint")}>
