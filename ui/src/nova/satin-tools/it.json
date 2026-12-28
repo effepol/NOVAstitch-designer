@@ -139,5 +139,10 @@
   "m.split.change.failed": "Il cambio del gruppo non è riuscito: {reason}. Il gruppo è com'era.",
   "m.split.change.notInFile": "Il cambio di «{name}» non è ancora applicato: nel file il gruppo è com'era.",
   "m.split.tooShort.direction": "Direzione troppo corta: non è fatta",
-  "m.split.tooShort.cut": "Taglio troppo corto: non è fatto"
+  "m.split.tooShort.cut": "Taglio troppo corto: non è fatto",
+  "m.set.secondRail": "Secondo binario",
+  "m.set.multi": "Una colonna per tracciato",
+  "m.set.expand": "Allarga la forma",
+  "m.set.ramp": "Rampa di densità",
+  "m.set.tatamiRoute": "Percorso del tatami"
 }

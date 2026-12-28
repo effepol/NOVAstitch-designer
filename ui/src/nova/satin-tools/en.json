@@ -139,5 +139,10 @@
   "m.split.change.failed": "The change of the group failed: {reason}. The group is as it was.",
   "m.split.change.notInFile": "The change of «{name}» is not applied yet: in the file the group is as it was.",
   "m.split.tooShort.direction": "Direction too short: not made",
-  "m.split.tooShort.cut": "Cut too short: not made"
+  "m.split.tooShort.cut": "Cut too short: not made",
+  "m.set.secondRail": "Second rail",
+  "m.set.multi": "One column per path",
+  "m.set.expand": "Grow the shape",
+  "m.set.ramp": "Density ramp",
+  "m.set.tatamiRoute": "Tatami route"
 }
