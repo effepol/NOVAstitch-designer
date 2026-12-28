@@ -6,6 +6,7 @@
 
 import type { DesignObject, Vec2 } from "../../../types";
 import { passageStitch } from "../../optimizer/postman";
+import { tiesFree } from "../lettering";
 import { canDivide, pairsAt, stepsByObject } from "./divided";
 import type { RouteStep } from "./types";
 
@@ -28,11 +29,7 @@ export function applyRecipe(
   idOf: (object: string) => string = (id) => id,
   place: (p: Vec2) => Vec2 = (p) => p,
 ): DesignObject[] | null {
-  // a font allows the ties only where its own order starts and ends the letter: in the recipe's order those places are
-  // elsewhere, and the thread could start or end with none (B177). Left to the program; a letter with none at all keeps none
-  const free = objects.some((o) => o.ties !== "none");
-  const own = (o: DesignObject): DesignObject => (free && o.ties ? { ...o, ties: "both" } : o);
-  const pieces = new Map(objects.map((o) => [o.id, own(o)]));
+  const pieces = new Map(tiesFree(objects).map((o) => [o.id, o]));
   const by = stepsByObject(steps);
   if (!by) return null;
   const size = steps.some((s) => s.span) ? sizeOf(place) : 1;

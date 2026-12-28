@@ -64,6 +64,14 @@ const lastEnd = (o: DesignObject) => o.end ?? (o.stitch.type === "satin" ? null 
 const S2: Vec2 = [0, 0];
 const E2: Vec2 = [6, 10];
 const h2 = sewLetter(H(), S2, E2);
+// B180, rev 2895: a letter may be tied where it starts and where it ends, whatever its font says: the H, sewn in another order than its
+// font's, and the L, sewn in its font's with «no ties» on all of it
+const tiesOf = (l: Pick<PlacedLetter, "objs" | "font">) => sewLettering([{ letter: 1, char: "", ...l }])[0].map((o) => o.ties ?? "both");
+const tied = {
+  H: tiesOf({ objs: H().map((o, i) => ({ ...o, ties: (["start", "none", "end"] as const)[i] })), font: { start: [0, 0], end: [6, 5] } }),
+  L: tiesOf({ objs: L.map((o) => ({ ...o, ties: "none" as const })) }),
+};
+for (const [ch, t] of Object.entries(tied)) check(["start", "both"].includes(t[0]) && ["end", "both"].includes(t.at(-1)!), `B180 a letter may be tied where it starts and where it ends, whatever its font says: ${ch} ${t}`);
 const sOf = glyphEnds(h2);
 check(near(sOf?.start, S2, 0.9) && near(sOf?.end, E2, 0.9), `k.42 S and E changed: the letter starts at S and ends at E (${sOf?.start} → ${sOf?.end}; ${firstEnd(h2[0])} ${lastEnd(h2[h2.length - 1])})`);
 
