@@ -49,8 +49,8 @@ export function fromBody(l: PlacedLetter, e: { start: Vec2; end: Vec2 }, limit: 
 }
 
 /** `objects` as laid out, `objs` as sewn: the letters that go to their sign first, from their body. One with a recipe, a joint or
- *  its author's way stays, and one with a start or an end chosen by the user. */
-export async function fromBodyPass(spec: TextSpec, objects: DesignObject[], objs: DesignObject[], ctx: TextPassContext, doc: StitchDocument, plan: Planner): Promise<DesignObject[]> {
+ *  its author's way stays, one with a start or an end chosen by the user, and one `asItIs`: of more colours (rev 2907). */
+export async function fromBodyPass(spec: TextSpec, objects: DesignObject[], objs: DesignObject[], ctx: TextPassContext, doc: StitchDocument, plan: Planner, asItIs: (l: PlacedLetter) => boolean): Promise<DesignObject[]> {
   const nova = (spec.nova ?? {}) as LetteringNova;
   const laid = lettersOf(objects), now = lettersOf(objs)?.map((l) => l.objs);
   if (!laid || !now || laid.length !== now.length || (nova.ends ?? "font") !== "font") return objs;
@@ -58,7 +58,7 @@ export async function fromBodyPass(spec: TextSpec, objects: DesignObject[], objs
   const word = laid.map((l) => ctx.letters?.get(l.letter)?.word ?? -1);
   let changed = false;
   for (let i = 1; i < laid.length; i++) {
-    if (nova.manual?.[laid[i].letter] || now[i].some((o) => o.nova?.letterPiece || o.locked) || !toSign(now[i - 1], now[i], limit)) continue;
+    if (asItIs(laid[i]) || nova.manual?.[laid[i].letter] || now[i].some((o) => o.nova?.letterPiece || o.locked) || !toSign(now[i - 1], now[i], limit)) continue;
     Object.assign(laid[i], fontEnds(laid[i], ctx.letters?.get(laid[i].letter)));
     const e = letterEnds(laid, i, nova), own = e && fromBody(laid[i], e, limit);
     if (!own) continue;

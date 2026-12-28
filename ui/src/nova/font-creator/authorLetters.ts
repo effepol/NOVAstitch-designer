@@ -19,6 +19,7 @@ import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { appEngine } from "./engine";
 import { isLetterLink, letteringPass, lettersOf, moved, ownedElsewhere, travelRuns, type LetteringNova, type PlacedLetter } from "./lettering";
 import { comesBack } from "../core/lineEnds";
+import { lettersTooFar, withinReach } from "./dotCuts";
 import { realEndsOf } from "./rtl";
 import { joinedPass } from "./recipe/joined";
 import { marked } from "./recipe/letters";
@@ -28,12 +29,12 @@ import { measure, measuredPass, type Measure, type Planner } from "./recipe/meas
 /** Less than this is the same thread (mm). */
 const SAME = 0.01;
 
-/** Nothing worse in `now` than in `was`. */
-export const noWorse = (now: Omit<Measure, "joints">, was: Omit<Measure, "joints">): boolean =>
-  now.trims <= was.trims &&
+/** Nothing worse in `now` than in `was`. First the thread in sight over the design's limit (human decision-maker, rev 2898): to
+ *  have less of it, a trim more is right; then the trims and the rest. */
+export const noWorse = (now: Omit<Measure, "joints" | "longest">, was: Omit<Measure, "joints" | "longest">): boolean =>
+  now.far <= was.far &&
+  (now.far < was.far || (now.trims <= was.trims && now.sight <= was.sight + SAME)) &&
   now.jumps <= was.jumps &&
-  now.sight <= was.sight + SAME &&
-  now.longest <= was.longest + SAME &&
   now.over <= was.over + SAME &&
   now.pieces <= was.pieces &&
   now.piecesLen <= was.piecesLen + SAME &&
@@ -54,14 +55,33 @@ export const manyColours = (objs: readonly DesignObject[]): boolean => new Set(o
  *  q, B124). What can't be worked out or measured leaves them as they are. */
 export async function authorsPass(spec: TextSpec, objects: DesignObject[], ctx: TextPassContext, planner?: Planner): Promise<DesignObject[]> {
   const objs = await lettersPass(spec, objects, ctx, planner);
-  if (lettersAsBefore.has(spec) || lettersNotJoined.has(spec)) return objs;
+  if (lettersAsBefore.has(spec)) return objs;
+  const design = ctx.doc as StitchDocument | undefined;
+  const doc = design ?? useStore.getState().doc;
+  let met = objs;
+  if (!lettersNotJoined.has(spec))
+    try {
+      met = await joinedPass(spec, objects, objs, ctx, doc, planner ?? (await appEngine()).plan);
+    } catch (e) {
+      console.warn("nova: where the letters meet could not be worked out; they are sewn as they were", e);
+    }
+  // module 0 (B249–B253): no thread in sight in a letter longer than the design sews straight, and the dots and accents sewn
+  // up to there. As they are: a letter of more colours, sewn as its font has it (human decision-maker, rev 2443, 2602, 2907),
+  // and a lettering the user locked or retouched
+  if (ctx.before?.some((o) => o.locked) || ownedElsewhere(spec, design)) return met;
+  // module q (B173–B192): the dots and accents from the letter's body, before the limit above has the last word
+  if (!lettersNotJoined.has(spec))
+    try {
+      met = await fromBodyPass(spec, objects, met, ctx, doc, planner ?? (await appEngine()).plan, (l) => manyColours(l.objs));
+    } catch (e) {
+      console.warn("nova: the way to the dots could not be worked out; they are sewn as they were", e);
+    }
   try {
-    const doc = (ctx.doc as StitchDocument | undefined) ?? useStore.getState().doc, plan = planner ?? (await appEngine()).plan;
-    const joined = await joinedPass(spec, objects, objs, ctx, doc, plan);
-    return ownedElsewhere(spec, doc) ? joined : await fromBodyPass(spec, objects, joined, ctx, doc, plan);
+    const colours = new Set((lettersOf(met) ?? []).filter((l) => manyColours(l.objs)).map((l) => l.letter));
+    return await withinReach(met, doc, planner ?? (await appEngine()).plan, (l) => !colours.has(l), !((spec.nova ?? {}) as LetteringNova).link);
   } catch (e) {
-    console.warn("nova: where the letters meet could not be worked out; they are sewn as they were", e);
-    return objs;
+    console.warn("nova: the thread inside the letters could not be looked at; it stays", e);
+    return met;
   }
 }
 
@@ -90,12 +110,23 @@ async function lettersPass(spec: TextSpec, objects: DesignObject[], ctx: TextPas
   const doc = design ?? useStore.getState().doc;
   try {
     const plan = planner ?? (await appEngine()).plan;
+    // module 0 (B228 point 4, B249): the font's way where the program's leaves a thread too long in sight and the font's does not
+    const far = await lettersTooFar(today.flat(), doc, plan);
+    const kept = new Set<number>();
     const chosen = await Promise.all(
       letters.map(async (l, i) => {
         if (!ask[i]) return today[i];
         const at = l.objs.flatMap((o) => o.paths.flatMap((sp) => sp.nodes))[0]?.p ?? [0, 0];
         const alone = (objs: DesignObject[]) => measure(doc, [atOrigin(objs, at)], plan);
         const was = await alone(today[i]);
+        if (far.has(l.letter) && !same(author[i], today[i]) && !(await lettersTooFar(author[i], doc, plan)).size) {
+          const now = await alone(author[i]);
+          // never for more thread over the sewing (rev 1978)
+          if (now.pieces <= was.pieces && now.piecesLen <= was.piecesLen + SAME) {
+            kept.add(i);
+            return told(author[i], l, ctx.letters?.get(l.letter));
+          }
+        }
         for (const way of ways) if (!same(way[i], today[i]) && noWorse(await alone(way[i]), was)) return told(way[i], l, ctx.letters?.get(l.letter));
         return today[i];
       }),
@@ -105,9 +136,9 @@ async function lettersPass(spec: TextSpec, objects: DesignObject[], ctx: TextPas
     await Promise.all(
       [...new Set(word)].map(async (w) => {
         const those = word.flatMap((x, i) => (x === w ? [i] : []));
-        if (!those.some((i) => chosen[i] !== today[i])) return;
-        const [now, was] = await Promise.all([chosen, today].map((x) => measure(doc, those.map((i) => x[i]), plan)));
-        if (!noWorse(now, was)) for (const i of those) out[i] = today[i];
+        if (!those.some((i) => chosen[i] !== today[i] && !kept.has(i))) return;
+        const [now, was] = await Promise.all([chosen, today.map((x, i) => (kept.has(i) ? chosen[i] : x))].map((x) => measure(doc, those.map((i) => x[i]), plan)));
+        if (!noWorse(now, was)) for (const i of those) if (!kept.has(i)) out[i] = today[i];
       }),
     );
     return out.flat();

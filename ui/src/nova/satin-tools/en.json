@@ -28,7 +28,7 @@
   "m.hint.split.shape": "Split and direct · left: cut, right: direction · to move an end: click the line, then drag its dot · Enter applies",
   "m.hint.split.assisted": "Split and direct · drag to cut · Enter applies",
   "m.hint.split.group": "Split and direct · an end: click the line, then drag its dot · drag the start (○) and end (□) · Del deletes · Backspace takes the last one away",
-  "m.split.uncovered": "With this start and end a link stays uncovered (sewn over a satin already made). If there is one, the grey T cut solves it: click it to add it; otherwise move the start or the end.",
+  "m.split.uncovered": "With this start and end a link is left uncovered (stitched over a satin already made). The dashed yellow T cut solves it: click its «+» to add it, or move the start or the end.",
   "m.split.counterLeft": "The contour underlay cannot reach a counter of the shape: that counter stays without underlay. Check the shape or the cut lines.",
   "m.corners.normal": "Normal",
   "m.corners.mitred": "Mitred",
@@ -42,7 +42,7 @@
   "m.split.contour": "contour underlay",
   "m.split.underlayFirst": "This group asks for all the underlays first: it is sewn piece by piece",
   "m.split.oldRules": "Group made with an earlier version: worked out again with the new rules.",
-  "m.split.blocked": "A piece is not a column (more than two ends, rails not facing each other, or a hole): it is red and is not sewn. The grey dashed cut solves it: click it to add it.",
+  "m.split.blocked": "A piece is not a column (more than two ends, rails that do not face each other, or a hole): it is red and is not stitched. The dashed yellow cut solves it: click its «+» to add it.",
   "m.split.panel.overlap": "Overlap (mm)",
   "m.split.panel.overlapHint": "How far one piece goes into the other where they touch: the whole value into the piece whose flank the cut runs along, half each way between two ends.",
   "m.split.panel.editLines": "Edit lines",
@@ -144,5 +144,7 @@
   "m.set.multi": "One column per path",
   "m.set.expand": "Grow the shape",
   "m.set.ramp": "Density ramp",
-  "m.set.tatamiRoute": "Tatami route"
+  "m.set.tatamiRoute": "Tatami route",
+  "m.split.blocked.noCut": "A piece is not a column and is red, and no cut is found that solves it. Check the direction lines on that piece and how many ends it has: a column has two. Then add a cut yourself.",
+  "m.split.uncovered.noCut": "With this start and end a link is left uncovered (stitched over a satin already made), and no T cut is found that solves it. Move the start or the end, or check the direction lines near the link."
 }
