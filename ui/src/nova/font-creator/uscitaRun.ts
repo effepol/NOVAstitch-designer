@@ -150,7 +150,8 @@ async function letterRows(f: FontProject, ch: string, objs: DesignObject[], mm: 
     const [v, at] = sticksOutAt(O, rr);
     if (v >= SPORGE) row(v >= OLTRE ? "defect" : "warning", "k.exitCheck.sticksOut", { v: n1(v) }, at);
   }
-  // not in the fonts under 7 mm of capital nor in those that must cut: there the narrow satin is sparse on purpose (V107)
+  // not under 7 mm of capital nor in the shirt fonts: there the narrow satin is sparse on purpose (V107). controllo.py knows
+  // those by name, from its list; here a font marked «Don't optimize» stands for them
   if (!empty.length && !cut && guideValue(f.guides, "capHeight") >= SMALL && O.every((o) => o.stitch.type === "satin" || o.stitch.type === "running"))
     for (const [i, k] of bare(O, rr)) row("defect", "k.exitCheck.bare", { n: i + 1, p: Math.round(k * 100) }, middle(O[i]));
   return out;
@@ -236,8 +237,8 @@ export async function exitCheck(f: FontProject, engine: FontEngine, step: (done:
     layoutLettering({ ...DEFAULT_TEXT, content, size: mm, align: "left", font: "nsd:uscita", group: "g", anchor: [0, 0], thread: "filo", borderThread: "filo" } as TextSpec, font);
   const cut = notOptimized(f);
   const has = new Set(done);
-  // the rows: not in the fonts that must cut, nor under 7 mm of capital, nor from 75 mm up (initials, used one at a time: V107)
-  const rowsToo = !cut && cap >= SMALL && cap * min_scale < LARGE;
+  // the rows: not under 7 mm of capital, nor from 75 mm up (initials, used one at a time: V107)
+  const rowsToo = cap >= SMALL && cap * min_scale < LARGE;
   const rows = rowsToo ? ROWS.map((w) => [...w].filter((c) => has.has(c) || c === " ").join("").trim()).filter((w) => [...w].length > 1) : [];
   const total = done.length * sizes.length + rows.length * sizes.length;
   const out: ExitRow[] = [];
