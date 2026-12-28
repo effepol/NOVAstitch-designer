@@ -431,10 +431,9 @@ function linesInSatins(objs: DesignObject[]): { travel: { id: string; in: string
 
 /** The letter's pieces, sewn in an order that is not the font's, with their ties left to the program (boards B179, B180): the
  *  font allows them only where its own order starts and ends the letter, and the thread could start or be cut elsewhere with
- *  none. `own`: only where this order starts, ends or cuts the thread; elsewhere, as at a jump, what the font says. A letter
- *  the font wants with no ties at all keeps none. */
+ *  none. Also where the font says «no ties» on the whole letter (human decision-maker, rev 2895). `own`: only where this order
+ *  starts, ends or cuts the thread; elsewhere, as at a jump, what the font says. */
 export function tiesFree(objs: readonly DesignObject[], own = false): DesignObject[] {
-  if (!objs.some((o) => o.ties !== "none")) return [...objs];
   return objs.map((o, k) => {
     if (!o.ties) return o;
     const start = !own || o.ties === "both" || o.ties === "start" || !k || !!objs[k - 1].trimAfter;
@@ -459,7 +458,7 @@ export function sewLetter(objs: DesignObject[], S: Vec2, E: Vec2, endsBy: EndsOf
   let plan = sewnCache.get(key);
   if (!plan) {
     sewings++;
-    const out = tiesFree(sewGlyph(withoutTravel(objs), S, E, "ltr", endsBy), true);
+    const out = sewGlyph(withoutTravel(objs), S, E, "ltr", endsBy);
     // each object kept with the glyph object it comes from (its id and name follow that one's)
     plan = out.map((o) => {
       const from = objs.findIndex((x) => o.id === x.id || o.id.startsWith(`${x.id}-`));
@@ -516,7 +515,7 @@ export function sewLettering(letters: PlacedLetter[], nova: LetteringNova = {}, 
     const e = letterEnds(letters, i, nova, endsBy);
     // NOVAstitch (module q, data, Architect): a letter with a recipe in its font (.nsd) is sewn by it
     const objs = recipes?.[i] ?? (e ? sewLetter(l.objs, e.start, e.end, endsBy) : l.objs.map((o) => ({ ...o })));
-    return i < lastSewn ? linked(objs, nova.link) : objs;
+    return tiesFree(i < lastSewn ? linked(objs, nova.link) : objs, true);
   });
 }
 
