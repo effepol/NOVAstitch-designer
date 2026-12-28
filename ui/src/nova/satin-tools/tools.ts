@@ -40,6 +40,9 @@ export const COLORS = {
   vertex: "#ffd600",
   selected: "#ffffff",
   invalid: "#a0a0a0",
+  // B126: an offered cut, and the dark edge under it
+  offer: "#ffe14d",
+  offerEdge: "#2b2200",
   start: "#2b9348",
   end: "#6a4c93",
   edge: "#ffffff",
@@ -296,7 +299,8 @@ function commitGroup(): void {
   }
   // a piece that is no column: the lines stay drawn, nothing is made until it is cut
   if (blockedPlan()?.blocked.length) {
-    toast("m.split.blocked", "error");
+    // B126: the cut offered is promised only where there is one
+    toast(blockedPlan()!.blocked.every((b) => b.cut) ? "m.split.blocked" : "m.split.blocked.noCut", "error");
     return;
   }
   // B64: the group made again in the worker, as Enter's split (B40); the new lines drawn, the group as it was until the
@@ -370,7 +374,9 @@ function blockedPlan(): SplitPlan | null {
 /** After the group is made again: a link left uncovered is said (a grey T may solve it). */
 function warnUncovered(): void {
   const g = currentGroup();
-  if (g && groupOffers(useStore.getState().doc, g).uncovered) toast("m.split.uncovered");
+  const off = g ? groupOffers(useStore.getState().doc, g) : null;
+  // B126: the T is promised only where there is one
+  if (off?.uncovered) toast(off.proposals.length ? "m.split.uncovered" : "m.split.uncovered.noCut");
 }
 
 /** Where a line's end goes, a cut's or a direction's: the nearest point of the outline, or of a cut (a T ends on its base; decision of 05/12 for directions). */
@@ -481,8 +487,9 @@ function splitPointer(e: ToolPointerEvent): void {
   }
   // a click on a grey T offered for an uncovered link takes it: an ordinary cut
   // NOVAstitch (module m, B51, B55): with the cut button only; the right button draws directions and never takes a cut
-  if (cutting && g && e.kind === "down" && e.button !== 2) {
-    const grab = 8 / e.scale;
+  // B126: with «Direzioni» too
+  if (g && e.kind === "down" && e.button !== 2) {
+    const grab = OFFER_GRAB_PX / e.scale;
     const near = groupOffers(useStore.getState().doc, g).proposals.find((c) => alongCut(e.p, c) !== null || nearSegment(e.p, c, grab));
     if (near) {
       lines.push({ line: [near[0], near[1]], kind: "cut" });
@@ -492,8 +499,8 @@ function splitPointer(e: ToolPointerEvent): void {
     }
   }
   // a click on the cut offered for a piece that is no column takes it
-  if (cutting && e.kind === "down" && o && e.button !== 2) {
-    const grab = 8 / e.scale;
+  if (e.kind === "down" && o && e.button !== 2) {
+    const grab = OFFER_GRAB_PX / e.scale;
     const offer = (blockedPlan()?.blocked ?? []).map((x) => x.cut).find((c): c is Line => !!c && nearSegment(e.p, c, grab));
     if (offer) {
       lines.push({ line: [offer[0], offer[1]], kind: "cut" });
@@ -678,6 +685,41 @@ function splitKey(key: ToolKey): boolean {
 }
 
 /** A line's ends: yellow, the selected line's white and larger. */
+/**
+ * NOVAstitch (module m, B126, rev 2886): a cut the program offers (for a red piece, or a T for a link left uncovered):
+ * yellow, thick, dashed, blinking slowly, a dark edge under it (not the yellow of the lines' ends), a «+» in its middle
+ * to click; in «Dividi e dirigi» and in «Direzioni».
+ */
+function drawOffer(ctx: CanvasRenderingContext2D, c: Line, px: number): void {
+  const blink = 0.55 + 0.45 * Math.cos((performance.now() / 1600) * Math.PI * 2);
+  ctx.save();
+  ctx.lineCap = "round";
+  strokeLine(ctx, c[0], c[1], COLORS.offerEdge, 7 * px);
+  ctx.globalAlpha = blink;
+  strokeLine(ctx, c[0], c[1], COLORS.offer, 4.5 * px, [9 * px, 6 * px]);
+  ctx.globalAlpha = 1;
+  ctx.setLineDash([]);
+  const m: Vec2 = [(c[0][0] + c[1][0]) / 2, (c[0][1] + c[1][1]) / 2];
+  ctx.fillStyle = COLORS.offerEdge;
+  ctx.beginPath();
+  ctx.arc(m[0], m[1], 8 * px, 0, Math.PI * 2);
+  ctx.fill();
+  strokeLine(ctx, [m[0] - 4.5 * px, m[1]], [m[0] + 4.5 * px, m[1]], COLORS.offer, 2.5 * px);
+  strokeLine(ctx, [m[0], m[1] - 4.5 * px], [m[0], m[1] + 4.5 * px], COLORS.offer, 2.5 * px);
+  ctx.restore();
+  // it blinks: the canvas paints again soon, while an offer is shown
+  if (!blinking) {
+    blinking = true;
+    setTimeout(() => {
+      blinking = false;
+      redrawCanvas();
+    }, 80);
+  }
+}
+let blinking = false;
+/** The click on an offered cut: on its «+», or along it (in px). */
+const OFFER_GRAB_PX = 10;
+
 function drawEnds(ctx: CanvasRenderingContext2D, ends: Vec2[], isSelected: boolean, px: number): void {
   ctx.fillStyle = isSelected ? COLORS.selected : COLORS.vertex;
   for (const p of ends) {
@@ -712,6 +754,8 @@ function splitPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
   };
   const cutting = tool === "split";
   // pieces that are no column: red, with the cut offered (grey, dashed; a click takes it)
+  // B126: the offered cuts are drawn last, over every line, with both tools
+  const offers: Line[] = [];
   if (!pending && !dragging)
     for (const b of blockedPlan()?.blocked ?? []) {
       ctx.save();
@@ -721,7 +765,7 @@ function splitPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
       [...b.outline, b.outline[0]].forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])));
       ctx.fill();
       ctx.restore();
-      if (b.cut && cutting) strokeLine(ctx, b.cut[0], b.cut[1], COLORS.invalid, 2.5 * px, [5 * px, 3 * px]);
+      if (b.cut) offers.push(b.cut);
     }
   ctx.setLineDash([]);
   // NOVAstitch (module m, B57): the chosen line is seen, a white line under it
@@ -736,9 +780,8 @@ function splitPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
   // a group's start (green circle) and end (purple square), to drag; the T's offered, grey and dashed
   const g = editing ? currentGroup() : null;
   // B64: a group being made again: its start, end and T's are the old lines', not shown until the answer
+  if (g && !splitBusy(g.source.id) && !pending && !dragging) offers.push(...groupOffers(useStore.getState().doc, g).proposals);
   if (g && cutting && !splitBusy(g.source.id)) {
-    for (const c of groupOffers(useStore.getState().doc, g).proposals) strokeLine(ctx, c[0], c[1], COLORS.invalid, 2.5 * px, [5 * px, 3 * px]);
-    ctx.setLineDash([]);
     const ends = groupEnds(g);
     const at = (w: "start" | "end") => (movingEnd?.which === w ? movingEnd.at : ends[w]);
     ctx.fillStyle = COLORS.start;
@@ -752,6 +795,7 @@ function splitPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
   lines.forEach((l, i) => {
     if (touchable(i)) drawEnds(ctx, l.line, i === selected, px);
   });
+  for (const c of offers) drawOffer(ctx, c, px);
 }
 
 // ---------------------------------------------------------------------------

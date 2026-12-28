@@ -247,7 +247,8 @@ export function startSplit(params: SplitParams, mode: NovaMode, hooks: SplitHook
     }
     if (a.kind === "nothing") return toast("m.split.nothing");
     if (a.kind === "blocked") {
-      toast("m.split.blocked");
+      // B126: the cut offered is promised only where there is one (the answer says whether every red piece has one)
+      toast(a.allCut === false ? "m.split.blocked.noCut" : "m.split.blocked");
       back();
       return;
     }
