@@ -12,6 +12,8 @@
 // - ip.6 (rev 2539) a hidden passage of two nodes between two visits of one column, longer than one stitch, keeps to its
 //   line from its first stitch on (before, straight from the column's edge to its last node); one of a stitch or less, one
 //   in sight or toward another column is its last node, as before.
+// - ip.7 a route that starts with a passage and sews only lines: the passage is of its line's thread, with no column in the
+//   design (a lettering of lines alone made «Ottimizza disegno» fail) and with a column of another thread.
 
 import { check, done } from "../core/testkit";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
@@ -78,4 +80,9 @@ const spur = (l: number, why = "hidden", k = 0) => {
 const far = spur(14), one = spur(STEP), seen = spur(14, "sight"), other = spur(14, "hidden", 1);
 check(far.n >= 4 && far.off < 0.05 && far.len > 10 && one.len === 0 && seen.len === 0 && other.len === 0,
   `ip.6 on its line under its own column (${far.n} points, farthest ${far.off.toFixed(2)} mm, ${far.len.toFixed(1)} mm; of one stitch ${one.len}, in sight ${seen.len}, toward another column ${other.len})`);
+const line: DesignObject = { ...column("L", 30, 0), thread: "z", stitch: defaultStitch("running"), paths: [{ closed: false, nodes: [{ p: [30, 0] }, { p: [40, 0] }] }] };
+const way = { steps: [{ type: "passage", line: [[20, 0], [30, 0]], why: "sight", items: [0] }, { type: "line", k: 0, start: [30, 0], items: [1] }] };
+const threadsOf = (more: DesignObject[]) => (asStretches({ ...d0, objects: [line, ...more] }, way as unknown as Translation) as DesignObject[]).map((o) => o.thread).join();
+const bare = threadsOf([]), beside = threadsOf([column("A", 0, 0)]);
+check(bare === "z,z" && beside === "z,z", `ip.7 a passage before the first line is of the line's thread (${bare}; ${beside})`);
 done("inizioPassaggi");
