@@ -26,7 +26,7 @@ import { edgesOf, unitOf } from "./vincoli";
 import { FLAG, type DesignObject, type PlanData, type StitchDocument, type Vec2 } from "../../types";
 import { measurePlan, VISIT_JOIN_OVER_SEWN, type PlanMeasure } from "./planMeasure";
 import { Graph, minWeightMatching } from "./blossom";
-import { comesBack, homeEnd } from "../core/lineEnds";
+import { comesBack } from "../core/lineEnds";
 import { drawnLines, filledLetterings, linksOf, overMaxOf, paramsOf } from "./doc";
 import { routeFill, stitchKept } from "./tipiRiempimento";
 import { lettersMaps } from "../font-creator/letterMap";
@@ -37,7 +37,7 @@ import { FLAT, fillRings, flattenSubPath } from "./outline";
 import { drawnRails, asStretches, centre, drawnRing, engineCentres, passageLength, rails, rowSnap, translate, type Centres, type EngineCentre, type Route, type RouteItem, plainLine } from "./postman";
 import { append } from "./lists";
 import { repairWalk } from "./riordino";
-import { NET_KEYS, NET_TOL, netSide } from "./maiPeggio";
+import { NET_KEYS, NET_TOL, netSide, type NetSide } from "./maiPeggio";
 import { ends } from "./engineLoop";
 import { towardKept } from "./uscitaFerma";
 import { overAlong } from "./nelVerso";
@@ -568,7 +568,9 @@ export function progressSender(on?: (p: StradaAProgress) => void, every = 100, n
 export type ProgressSend = ReturnType<typeof progressSender>;
 
 /** Rev 2197 (defect 4): a candidate's numbers on the real plan, the net's (maiPeggio NET_KEYS), in its order. */
-export const candidateScore = (m: PlanMeasure): number[] => { const n = netSide(m); return NET_KEYS.map(({ key }) => n[key] ?? 0); };
+export const candidateScore = (m: PlanMeasure): number[] => { const n = withCuts(m); return NET_KEYS.map(({ key }) => n[key] ?? 0); };
+/** The net's numbers, a stretch over «Cucitura dritta fino a» counted as the trim it becomes (tratti.ts, board B246). */
+const withCuts = (m: PlanMeasure): NetSide => { const n = netSide(m); return { ...n, trims: n.trims + (m.longStretches?.length ?? 0) }; };
 /** The net's rule for equals (rev 1970, 2119): lengths within NET_TOL are equal, counts as they are; the first that differs. */
 export const candidateLess = (a: readonly number[], b: readonly number[]): boolean => {
   for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > (NET_KEYS[i].len ? NET_TOL : 0) + 1e-9) return a[i] < b[i];
@@ -2996,17 +2998,6 @@ export interface DesignA {
   ms: number;
 }
 
-/** Where an object's sewing ends, as drawn: its E, a visit's span end, else its last path's last node. */
-function endOf(o: DesignObject): Vec2 | undefined {
-  const line = o.paths.find((q) => q.nodes.length >= 2)?.nodes;
-  if (line && comesBack(o)) return homeEnd(o, line[0].p as Vec2, line[line.length - 1].p as Vec2);
-  const x = o as DesignObject & { end?: Vec2; span?: { to?: Vec2 } };
-  if (x.end) return x.end;
-  if (x.span?.to) return x.span.to;
-  const n = o.paths[o.paths.length - 1]?.nodes;
-  return n && n.length ? (n[n.length - 1].p as Vec2) : undefined;
-}
-
 /**
  * Rev 2187-2188: the objects of a thread with each «Dividi e dirigi» group's parts standing apart moved after the rest
  * of the group, each as [its contour underlay, its pieces in the design's order]; everything else as it is.
@@ -3531,16 +3522,15 @@ function designOnce(
     }
     return out;
   };
-  // rev 2187-2188: a part standing apart farther than «Sew straight up to» is entered with a jump, as m's group enters
-  // it (a jump, no trim unless the machine cuts its jumps): the object sewn before its contour underlay jumps
-  const SEW = opts.sewThrough ?? TRIM_BASE;
-  const jumpsIntoParts = (objects: DesignObject[]): DesignObject[] =>
+  // rev 2187-2188: a part standing apart is entered at its contour underlay. The thread goes there straight; over «Sew
+  // straight up to», from border to border, tratti.ts cuts it (board B245.4: before, a jump without a trim, however long);
+  // where going there straight comes out worse on the engine's plan (over the sewing, rev 1978) it is cut (`cutInto`)
+  const cutInto = new Set<string>();
+  const intoParts = (objects: DesignObject[]): DesignObject[] =>
     partUnderlays.size
       ? objects.map((o, i) => {
           const u = objects[i + 1];
-          if (!u || !partUnderlays.has(u.id) || u.thread !== o.thread || o.link === "jump") return o;
-          const at = endOf(o), first = u.paths[0]?.nodes[0]?.p as Vec2 | undefined;
-          return at && first && isOver(d2(at, first), SEW) ? { ...o, link: "jump" } : o;
+          return !u || !partUnderlays.has(u.id) || u.thread !== o.thread || o.link || o.trimAfter || o.stopAfter ? o : cutInto.has(u.id) ? { ...o, trimAfter: true } : { ...o, link: "join" };
         })
       : objects;
   // rev 2515: a route's last fill leaves toward the object kept as drawn after it (uscitaFerma.ts); `steer` false: as before
@@ -3548,7 +3538,7 @@ function designOnce(
   let steer = true;
   const docOf = () => {
     const list = parts.flatMap((q) => [...q.fixed, ...objectsOf(q, q.pick)]);
-    return { ...doc, objects: asSaved(jumpsIntoParts(withHidden(steer && steered ? steered(list, routed) : list)), (o) => heldByOptimize(o) || shut.has(o.id)) };
+    return { ...doc, objects: asSaved(intoParts(withHidden(steer && steered ? steered(list, routed) : list)), (o) => heldByOptimize(o) || shut.has(o.id)) };
   };
   // the check on the real plan (after rev 1928, the go of Signor Poletti: «verificata sul piano vero»): each thread's
   // candidates planned by the engine and measured with b's metro, the rest of the design as chosen so far; the best by
@@ -3572,7 +3562,7 @@ function designOnce(
       planned++;
       const pl = timed("plan", () => opts.planOf!(d)), m = timed("measure", () => measurePlan(d.objects, pl, { overMax: OV, sewThrough: opts.sewThrough, bySeg: !!opts.along, drawn: drawnLines(doc) }));
       if (!opts.along && !opts.parts) return candidateScore(m);
-      const n = netSide(m), o = opts.along ? overAlong(d.objects, pl, m, n, opts.along) : { overAlong: 0, other: n.overOk };
+      const n = withCuts(m), o = opts.along ? overAlong(d.objects, pl, m, n, opts.along) : { overAlong: 0, other: n.overOk };
       // rev 2224: the spare trims (between parts of the group) not counted
       const spare = opts.parts ? routeTrims(d.objects).filter((t) => opts.parts!.has(t.from) && opts.parts!.has(t.to) && opts.parts!.get(t.from) !== opts.parts!.get(t.to)).length : 0;
       return NET_KEYS.map(({ key }) => (opts.along && (key === "pieces" || key === "piecesLen") ? 0 : key === "overOk" ? o.other : key === "sight" ? Math.max(0, n.sight - o.overAlong) : key === "trims" ? n.trims - spare : n[key] ?? 0));
@@ -3600,6 +3590,14 @@ function designOnce(
         check(n);
       }
       q.pick = bestI;
+    }
+    if (partUnderlays.size) {
+      let now = score(docOf());
+      for (const id of partUnderlays) {
+        cutInto.add(id);
+        const cut = score(docOf());
+        if (less(cut, now)) now = cut; else cutInto.delete(id);
+      }
     }
     // rev 2515: with the net's numbers the fills keep the end they had where the new one is worse
     const list = parts.flatMap((q) => [...q.fixed, ...objectsOf(q, q.pick)]);

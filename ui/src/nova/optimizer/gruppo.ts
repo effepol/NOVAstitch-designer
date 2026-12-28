@@ -18,7 +18,7 @@ import { optimizeDesignA, routeTrims, CANDIDATES_BASE, ROUNDS_BASE, TRIES_BASE }
 import { measurePlan } from "./planMeasure";
 import { netSide, neverWorse, type NetSide } from "./maiPeggio";
 import { drawnLines, noLetterPiece, overMaxOf } from "./doc";
-import { limitOf } from "../core/trattoScoperto";
+import { limitOf, tooFar } from "../core/trattoScoperto";
 import { passageStitch, rails } from "./postman";
 import { engineCalls, planWith, type StradaAEngine } from "./stradaAEngine";
 import { ZERO_TOL } from "./pezziInteri";
@@ -179,7 +179,7 @@ function measured(doc: StitchDocument, objs: DesignObject[], eng: StradaAEngine,
   const rule = p.along === undefined ? ALONG : p.along;
   const limits = { overMax: p.overMax ?? overMaxOf(doc), sewThrough: limitOf(doc), bySeg: true, drawn: drawnLines(doc) };
   const plan = planWith(eng, { ...doc, objects: objs }), m = measurePlan(objs, plan, limits), n = netSide(m);
-  const measure: GroupMeasure = { ...n, ...(rule ? overAlong(objs, plan, m, n, rule) : { overAlong: 0, overAlongPieces: 0, other: n.piecesLen + n.overOk + (n.pieces ? 1 : 0), across: [] }) };
+  const measure: GroupMeasure = { ...n, ...(m.longStretches.length ? { tooLong: Math.max(...m.longStretches.map((s) => s.length)) } : {}), ...(rule ? overAlong(objs, plan, m, n, rule) : { overAlong: 0, overAlongPieces: 0, other: n.piecesLen + n.overOk + (n.pieces ? 1 : 0), across: [] }) };
   return { plan, m, measure };
 }
 
@@ -239,7 +239,7 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
     let objects = withPartFixed(r.doc.objects.filter((o) => !fixedIds.has(o.id)), partFixed, part);
     // rev 2233 (Signor Poletti, the «i»): between parts that do not touch a jump with the ties, as today, not a trim
     // (rev 2231: no spare trim unless asked)
-    const jumped = p.spare ? { objects, n: 0 } : partJumps(objects, part);
+    const jumped = p.spare ? { objects, n: 0 } : partJumps(objects, part, limitOf(doc));
     objects = jumped.objects;
     let measure = measureOf([...fixed, ...objects]);
     // f.10 (m): an E the user set where the route's last visit does not end (the node nearest it, on the
@@ -259,6 +259,8 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
     // rev 2233: trims and jumps never more than today's
     const notWorse = () => {
       const b = beforeOf();
+      // no stretch over the limit first, then the trims (LEGGIMI, rev 2898)
+      if (b.tooLong && !measure.tooLong) return true;
       return measure.trims - spare.length <= b.trims && measure.jumps <= b.jumps && neverWorse(judged(b), { ...judged(measure), trims: measure.trims - spare.length }).why !== "worse";
     };
     const nj = jumped.n;
@@ -333,15 +335,18 @@ function endPassage(objects: DesignObject[], plan: ReturnType<typeof planWith>, 
 
 /**
  * Rev 2233: `objects` with each cut between parts that do not touch (the visit's link not «join», the columns before
- * and after in different parts of `part`) made a jump with the ties (`link: "jump"`, no trim), as today's route.
+ * and after in different parts of `part`) made a jump with the ties (`link: "jump"`, no trim), as today's route, up to `limit`.
  */
-function partJumps(objects: DesignObject[], part: Map<string, number>): { objects: DesignObject[]; n: number } {
+function partJumps(objects: DesignObject[], part: Map<string, number>, limit: number): { objects: DesignObject[]; n: number } {
   let n = 0, col: string | null = null;
   const out = objects.map((o, k) => {
     if (isVisit(o)) col = o.visitOf;
     if (k === objects.length - 1 || o.link === "join" || !col) return o;
     const next = objects.slice(k + 1).find(isVisit);
     if (!next || !part.has(col) || !part.has(next.visitOf) || part.get(col) === part.get(next.visitOf)) return o;
+    // over «Cucitura dritta fino a» the thread is cut there too (board B245.4)
+    const at = (isVisit(o) ? o.span.to : o.paths[0]?.nodes[o.paths[0].nodes.length - 1]?.p) as Vec2 | undefined, to = (objects[k + 1] === next ? next.span.from : objects[k + 1].paths[0]?.nodes[0]?.p) as Vec2 | undefined;
+    if (at && to && tooFar(at, to, limit)) return o;
     n++;
     return { ...o, link: "jump" as const, trimAfter: false, stopAfter: false };
   });
