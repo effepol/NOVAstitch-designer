@@ -185,7 +185,6 @@ function answer(eng: StradaAEngine, data: { doc: StitchDocument; params?: Strada
     if (better(side, gone(doc, plan))) best = { kind: "letters", doc, plan, side, run: all };
   }
   if (better(all.routed, all.reds)) best = routeOf(all);
-  // against the design in front of the user, not against the best so far: a trim more than the route's is what is asked
   const quiet = { ...data.params, onProgress: undefined };
   // the letterings the route would empty of their filling stay as they are, and the rest of the design is sewn better
   const full = new Set([...filled, ...lostLines(data.doc.objects, all.a.doc.objects).flatMap((o) => (o.text?.group ? [o.text.group] : []))]);
