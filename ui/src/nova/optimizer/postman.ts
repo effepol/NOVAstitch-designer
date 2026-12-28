@@ -1260,8 +1260,11 @@ function objectsOf<T extends DesignObject>(
     out[i] = { ...b, start: [bn[0].p[0], bn[0].p[1]] as Vec2, ...(tieStart ? { ties: tiedAtStart(b.ties) } : {}) };
   }
   if (out.length) {
+    // a way begins and ends the thread, whatever column comes first and last: both locked, as after r's own trims (a font
+    // says «no lock» for the columns that were neither first nor last in its own order)
     const last = out[out.length - 1];
-    out[out.length - 1] = { ...last, link: undefined };
+    out[out.length - 1] = { ...last, link: undefined, ...(last.ties ? { ties: tiedAtEnd(last.ties) } : {}) };
+    if (out[0].ties) out[0] = { ...out[0], ties: tiedAtStart(out[0].ties) };
   }
   return out;
 }

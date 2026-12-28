@@ -145,6 +145,10 @@ check(near(snap("r", seam, false, undefined, { inner: before, isTo: false }), [0
   const objects = asStretches(doc, t) as DesignObject[], plan = planWith(optimizerEngine(), { ...doc, objects });
   const F = [...plan.flags], first = F.filter((f) => !(f & 1)).slice(0, 6);
   check(A.ties === undefined && first.some((f) => f & FLAG.TIE), `B177 the first column, trimmed after, still begins with its lock (ties ${objects[0].ties})`);
+  // the font's own «no lock» on a column that was in the middle of its order and that the route sews first, or last
+  const none = { ...doc, objects: [{ ...A, trimAfter: false, ties: "none" as const }, { ...B, ties: "none" as const }] };
+  const G = [...planWith(optimizerEngine(), { ...none, objects: asStretches(none, t) as DesignObject[] }).flags].filter((f) => !(f & 1) && !(f & (2 | 8 | 16)));
+  check(G.slice(0, 6).some((f) => f & FLAG.TIE) && G.slice(-6).some((f) => f & FLAG.TIE), "B177 the way begins and ends with a lock, whatever the font says for its first and last column");
 }
 
 done("r ring seam ends (rev 1990, 2052)");
