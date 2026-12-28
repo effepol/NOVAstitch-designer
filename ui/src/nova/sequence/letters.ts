@@ -12,7 +12,7 @@ import { useStore } from "../../store";
 import { members } from "../../lib/text";
 import { getCommand, runCommand } from "../core/commands";
 import { registerCanvasLayer, redrawCanvas, type LayerDragEvent } from "../core/registry";
-import { nearestMark, pinGap } from "../../canvas/handles";
+import { boundsMid, nearestMark, pinGap, pinReach } from "../../canvas/handles";
 import { isLetterLink, letterMarkers, lettersOf, snapToLetter } from "../font-creator/lettering";
 import { stillDoc } from "./branch";
 import { drawMarks, type Mark } from "./overlay";
@@ -126,7 +126,10 @@ function pinAt(p: Vec2, scale: number, press = false): { group: string; pin: Let
   const { doc, group } = current();
   if (!group) return null;
   // NOVAstitch (module m, B125, rev 2885): the whole drop and 22 px around it, the nearest; overlapping, the second press the other
-  const pin = nearestMark(letterPins(doc, group), (x) => `${x.objId}:${x.kind}`, (x) => pinGap(x.p, p, scale), p, scale, press);
+  // B128.3 (rev 2906): narrower only where the letter is small on the screen, its middle left to it
+  const mids = new Map<string, Vec2 | null>();
+  const mid = (id: string) => (mids.has(id) ? mids.get(id)! : (mids.set(id, boundsMid(doc.objects.filter((o) => o.id === id))), mids.get(id)!));
+  const pin = nearestMark(letterPins(doc, group), (x) => `${x.objId}:${x.kind}`, (x) => pinGap(x.p, p, scale), p, scale, press, (x) => pinReach(x.p, mid(x.objId), scale));
   return pin ? { group, pin } : null;
 }
 

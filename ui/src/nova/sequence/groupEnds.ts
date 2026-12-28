@@ -9,7 +9,7 @@ import type { PlanData, StitchDocument, Vec2 } from "../../types";
 import { planOf, useStore } from "../../store";
 import { registerCanvasLayer, redrawCanvas, type LayerDragEvent } from "../core/registry";
 import { runCommand } from "../core/commands";
-import { nearestMark, pinGap } from "../../canvas/handles";
+import { boundsMid, nearestMark, pinGap, pinReach } from "../../canvas/handles";
 import { branchOf, stillDoc, type Branch } from "./branch";
 import { drawMarks, startEndMarksOf, type Mark } from "./overlay";
 import { snapPoint } from "./snap";
@@ -59,7 +59,10 @@ function pinAt(p: Vec2, scale: number, press = false): { b: Branch; m: Mark } | 
   const { doc, b, plan } = current();
   if (!b) return null;
   // NOVAstitch (module m, B125, rev 2885): the whole drop and 22 px around it, the nearest; overlapping, the second press the other
-  const m = nearestMark(groupPins(doc, plan, b), (x) => `${b.g.id}:${x.kind}`, (x) => pinGap(x.p, p, scale), p, scale, press);
+  // B128.3 (rev 2906): narrower only where the group is small on the screen, its middle left to it
+  const ids = new Set([...b.g.pieceIds, ...b.g.linkIds]);
+  const mid = boundsMid(doc.objects.filter((o) => ids.has(o.id)));
+  const m = nearestMark(groupPins(doc, plan, b), (x) => `${b.g.id}:${x.kind}`, (x) => pinGap(x.p, p, scale), p, scale, press, (x) => pinReach(x.p, mid, scale));
   return m ? { b, m } : null;
 }
 
