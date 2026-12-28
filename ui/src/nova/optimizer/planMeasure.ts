@@ -47,6 +47,10 @@ export interface PlanMeasure {
   runs: number;
   /** The longest straight stitch in sight in one go (mm): consecutive stitches in sight, end to end. */
   longestSight: number;
+  /** The longest stretch in sight with nothing over it in between (mm), and the plan's point it ends at or before. The one
+   *  above adds up stitches in a row, each in sight in some part of it. */
+  longestBare: number;
+  bareAt?: number;
   /** The stretches, for the pictures. */
   segments: { a: Vec2; b: Vec2; sight: boolean; over: boolean }[];
   /**
@@ -467,6 +471,7 @@ export function measurePlan(
     stitches: plan.stats.stitches,
     runs: 0,
     longestSight: 0,
+    longestBare: 0,
     segments: [],
     pieces: [],
     overMax: OVER_MAX,
@@ -514,6 +519,7 @@ export function measurePlan(
     cur = null;
   };
   let chain = 0;
+  let bare = 0;
   let lastI: number | null = null;
   let pend: { trim?: boolean; jump?: boolean; other?: boolean; cc?: boolean } | null = null;
   let open = false;
@@ -551,6 +557,7 @@ export function measurePlan(
     if (lastI === null || pend?.trim || pend?.other) {
       if (open) out.runs++;
       open = true;
+      bare = 0;
     } else if (!pend?.jump && sparseObject(objects[plan.objects[i]]) && (plan.objects[i] === plan.objects[lastI] || atSparseStart(i, lastI))) {
       // rev 2093: sewn sparse over the column. Its first stitch too when the thread is already at the start of the
       // sparse stretch (span.from): over a narrow column 0's engine crosses it in that one stitch (01 at 3 mm, -rz1:
@@ -559,7 +566,7 @@ export function measurePlan(
       closePiece();
       closeFill();
       lastSegEnd = null;
-      chain = 0;
+      chain = bare = 0;
     } else if (!pend?.jump && isTravel(i)) {
       const a: Vec2 = [X(lastI), Y(lastI)];
       const L = d2(a, p);
@@ -608,6 +615,8 @@ export function measurePlan(
         const t = (m + 0.5) / N;
         const q: Vec2 = [a[0] + (p[0] - a[0]) * t, a[1] + (p[1] - a[1]) * t];
         const seen = !after.some((s) => s.test(q));
+        bare = seen && !ownLine?.test(q) ? bare + L / N : 0;
+        if (bare > out.longestBare) (out.longestBare = bare), (out.bareAt = i);
         const overHere = seen && overAt(q, t);
         const q0f: Vec2 = [a[0] + ((p[0] - a[0]) * m) / N, a[1] + ((p[1] - a[1]) * m) / N];
         const q1f: Vec2 = [a[0] + ((p[0] - a[0]) * (m + 1)) / N, a[1] + ((p[1] - a[1]) * (m + 1)) / N];
@@ -634,7 +643,7 @@ export function measurePlan(
       lastSegEnd = i;
       chain = vis > 1e-9 ? chain + vis : 0;
       out.longestSight = Math.max(out.longestSight, chain);
-    } else chain = 0;
+    } else chain = bare = 0;
     pend = null;
     lastI = i;
   }

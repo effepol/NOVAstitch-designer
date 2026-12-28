@@ -14,6 +14,7 @@ import { contradiction, inOrder } from "./vincoli";
 import { countedOdd } from "./contaColonne";
 import { drawnLines, filledLetterings, lostLines, machineOf, noLetterPiece, overMaxOf } from "./doc";
 import { lettersToTry, withAuthorLetter, withAuthorLetters, withoutFontEnds, type AuthorLetters } from "./lettereAutore";
+import { cutLong, enteredNear, type EntryTools, type Sewn } from "./entrate";
 import { withRecordA } from "./deoptimize";
 import { atRest } from "../core/trimOver";
 import { techReportOf } from "./techReportOf";
@@ -178,6 +179,8 @@ function answer(eng: StradaAEngine, data: { doc: StitchDocument; params?: Strada
     if (better(side, gone(doc, plan))) best = { kind: "letters", doc, plan, side, run: all };
   }
   if (better(all.routed, all.reds)) best = routeOf(all);
+  // against the design in front of the user, not against the best so far: a trim more than the route's is what is asked
+  const better0 = (x: Sewn) => neverWorse(fair, wholeSide(x.m), gone(x.doc, x.plan)).keep === "after";
   const quiet = { ...data.params, onProgress: undefined };
   // the letterings the route would empty of their filling stay as they are, and the rest of the design is sewn better
   const full = new Set([...filled, ...lostLines(data.doc.objects, all.a.doc.objects).flatMap((o) => (o.text?.group ? [o.text.group] : []))]);
@@ -235,6 +238,13 @@ function answer(eng: StradaAEngine, data: { doc: StitchDocument; params?: Strada
   best = withAuthors(best);
   const again = beaten && withAuthors(beaten);
   if (again && again !== beaten && better(again.side)) best = again;
+  // board B216: the letters of the route entered from their near side, and what is in sight for longer than the limit cut
+  if (best.kind === "route" && best.doc.objects.some((o) => o.text)) {
+    const sew = (doc: StitchDocument): Sewn => { const plan = planWith(eng, doc); return { doc, plan, m: measuredWhole(doc, plan) }; };
+    const tools: EntryTools = { sew, sewThrough: limits.sewThrough, fine: (a, b) => { const [x, y] = [netSide(a.m), netSide(b.m)]; return x.pieces <= y.pieces && (x.fillPieces ?? 0) <= (y.fillPieces ?? 0) && x.trims <= y.trims && x.jumps <= y.jumps && !gone(a.doc, a.plan).length; } };
+    const was = sew(best.doc), near = enteredNear(was, tools), cut = cutLong(near, tools), last = better0(cut) ? cut : near;
+    if (last !== was) best = { ...best, doc: last.doc, plan: last.plan, side: wholeSide(last.m) };
+  }
   const stays = best.kind === "from" && !moved;
   const letters = clean && (best.kind === "letters" || (best.kind === "route" && best.run.clean)) ? { letters: true as const } : {};
   const by = best.kind === "route" ? neverWorse(fair, best.side).by : undefined;
