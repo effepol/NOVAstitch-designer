@@ -141,7 +141,9 @@ export async function withinReach(objs: DesignObject[], doc: StitchDocument, pla
       for (let b = a + 1; b <= end; b++) {
         if (isLetterLink(out[b])) continue;
         const [first, last] = [seen.ways.find((w) => w.from === a), seen.ways.find((w) => w.to === b)];
-        if (first && last && first.kind !== "trim" && last.kind !== "trim" && !tried.has(`${out[a].id} ${out[b].id}`)) {
+        // only where thread lies in sight between them: a way under the sewing, or two pieces that touch, shorten nothing
+        const open = b > a + 1 || !!first?.visible;
+        if (open && first && last && first.kind !== "trim" && last.kind !== "trim" && !tried.has(`${out[a].id} ${out[b].id}`)) {
           const mm = Math.hypot(last.end[0] - first.start[0], last.end[1] - first.start[1]);
           if (mm > far) (far = mm), cuts.set(letter, { a, b });
         }
