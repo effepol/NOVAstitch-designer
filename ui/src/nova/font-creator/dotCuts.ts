@@ -102,8 +102,14 @@ async function within(objs: DesignObject[], doc: StitchDocument, plan: Planner, 
   // the thread sewn on to the next piece is written as the piece's it comes from: a stretch all on that way goes to the next
   const onto = (from: number, points: Vec2[]): number | undefined =>
     ways.find((w) => w.from === from && w.kind !== "trim" && points.every((q) => offLine(q, w.start, w.end) < ON_WAY))?.to;
+  /** The next piece: a run between two is no piece, a stretch along it goes from one to the other. */
+  const after = (i: number): number => {
+    let k = i;
+    while (k < objs.length - 1 && isLetterLink(objs[k])) k++;
+    return k;
+  };
   const far = stretchesOf(sewn, p).flatMap((s) => {
-    const from = p.objects[s.from], at = p.objects[s.to], to = from === at ? (onto(from, s.points) ?? at) : at;
+    const from = p.objects[s.from], at = p.objects[s.to], to = from !== at ? at : isLetterLink(objs[from]) ? after(from) : (onto(from, s.points) ?? at);
     const letter = s.over ? one(from, to) : undefined;
     return letter === undefined ? [] : [{ letter, from, to, mm: s.length }];
   });
@@ -155,7 +161,9 @@ export async function withinReach(objs: DesignObject[], doc: StitchDocument, pla
         const [first, last] = [seen.ways.find((w) => w.from === a), seen.ways.find((w) => w.to === b)];
         // only where thread lies in sight between them: a way under the sewing, or two pieces that touch, shorten nothing
         const open = b > a + 1 || !!first?.visible;
-        if (open && first && last && first.kind !== "trim" && last.kind !== "trim" && !tried.has(`${out[a].id} ${out[b].id}`)) {
+        // already cut there, with a run left in sight on one side of the cut: the run goes
+        const whole = first?.kind !== "trim" && last?.kind !== "trim";
+        if (open && first && last && (whole || b > a + 1) && !tried.has(`${out[a].id} ${out[b].id}`)) {
           const mm = Math.hypot(last.end[0] - first.start[0], last.end[1] - first.start[1]);
           if (mm > far) (far = mm), cuts.set(letter, { a, b });
         }

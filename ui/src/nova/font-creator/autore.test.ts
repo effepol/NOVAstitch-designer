@@ -313,6 +313,13 @@ const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSp
       const cuts = got.slice(0, -1).filter((o) => o.trimAfter).length;
       check(cuts === cut && !(await lettersTooFar(got, docOf([]), plan)).size, `la.14 a dot ${gap} mm above its stem, ${json(link)} in the font: ${cut ? "cut" : "sewn on"} (${cuts})`);
     }
+    // a run left from the body to the dot, after a cut or without one: it goes, and the thread is cut once
+    for (const trimAfter of [true, false]) {
+      const [stem, dot] = i(5, trimAfter ? { trimAfter } : { link: "join" });
+      const run = { ...stem, id: "x-ltr1", trimAfter: false, link: "join", stitch: { ...stem.stitch, type: "running" }, start: undefined, end: undefined, paths: [{ closed: false, nodes: [{ p: [0, -8] }, { p: [0, -13] }] }] } as unknown as DesignObject;
+      const got = await withinReach([stem, run, dot], docOf([]), plan, () => true);
+      check(got.length === 2 && got[0].trimAfter === true && !(await lettersTooFar(got, docOf([]), plan)).size, `la.14 a run in sight to the dot, ${trimAfter ? "after a cut" : "sewn on"}: only the cut stays (${got.length} pieces)`);
+    }
   }
 
   done("the letters as their author made them (B152)");
