@@ -83,7 +83,7 @@ export function TitleBar() {
   const setDialog = useStore((s) => s.setDialog);
   const hoopVal = hoopValue(doc.hoop, doc.nova?.hoopRef);
   return (
-    <div className="titlebar">
+    <div className="titlebar docbar" /* NOVAstitch (module m, B117, rev 2860): docbar, the design's bar only (styles.css) — the menu bar is a titlebar too */>
       <input className="docname" value={doc.name} onChange={(e) => useStore.getState().liveUpdate((d) => ({ ...d, name: e.target.value }))} spellCheck={false} aria-label={t("filum.barre.design_name")} />
       <span className={`saved ${saved ? "" : "dirty"}`} title={saved ? t("filum.barre.saved") : t("filum.barre.edited") /* NOVAstitch (module 0): in a narrow window only the icon shows */}>
         {saved ? <CircleCheck size={13} /> : <Circle size={11} />}
