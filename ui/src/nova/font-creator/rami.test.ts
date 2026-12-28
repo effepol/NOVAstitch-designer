@@ -229,4 +229,14 @@ const fx = letteringDoc();
 const fxSet = setLetterEnds(fx.doc, { group: fx.group, letter: 3, end: [27, 10] });
 check(letterMarkers(fx.doc.objects)?.length === 4 && fx.doc.objects.some(isLetterLink) && fxSet !== fx.doc, "k.58 the fixture for other modules (letteringDoc): «ciao», links inside its letters, setEnds works on it");
 
+// B173 (rev 2798, human decision-maker): the thread never goes to the dot of an i before its stem
+{
+  const i = [satin("stem", 0, 4, 0, 10, 1.6), satin("dot", 0, 0.4, 0, 2.6, 1.6)].map((o, k) => (k ? o : { ...o, trimAfter: true }));
+  const r: PlacedLetter = { letter: 0, char: "l", objs: at([satin("r", 0, 10, 0, 3.4, 1.6)], -2.6, "r") };
+  const [, sewn] = sewLettering([r, { letter: 1, char: "i", objs: at(i, 0, "i") }]);
+  const dot = sewn.findIndex((o) => o.id.includes("dot") && o.stitch.type === "satin");
+  const first = sewn[0].paths[0].nodes[0].p;
+  check(dot > 0 && first[1] >= 4 && !sewn[dot].trimAfter, `B173 from the letter before into the stem, then the dot (${sewn.map((o) => o.id).join(" ")}; ${first})`);
+}
+
 done("the lettering «a rami»: the letter's sewing (k.41–k.48, k.57, k.58)");
