@@ -45,11 +45,12 @@ export interface PlanMeasure {
   stitches: number;
   /** Continuous stretches (between trims). */
   runs: number;
-  /** The longest straight stitch in sight in one go (mm): consecutive stitches in sight, end to end. */
+  /** The longest stretch in sight in one go (mm): thread on the cloth, end to end. What is sewn later over a point of it ends
+   *  it there, and so does the line it runs along (rev 2465, 2588, 2090); what lies on a piece already sewn is not counted:
+   *  from border to border. */
   longestSight: number;
-  /** The stretches in sight over `fillMax` («Cucitura dritta fino a»), stitches in sight in a row, end to end, without
-   *  what lies on a piece already sewn: the limit counts from border to border (rev 2465). Its needle points and the plan's
-   *  points it goes from and to (boards B243, B244). */
+  /** Those over `fillMax` («Cucitura dritta fino a»): the points they pass by and the plan's points they go from and to
+   *  (boards B243, B244). */
   longStretches: { length: number; points: Vec2[]; from: number; to: number }[];
   /** The stretches, for the pictures. */
   segments: { a: Vec2; b: Vec2; sight: boolean; over: boolean }[];
@@ -268,7 +269,7 @@ function shapesOf(objects: readonly DesignObject[], plan: PlanData, joinPt: Uint
       });
       return;
     }
-    if (type === "running" && !travelObject(o)) {
+    if ((type === "running" || type === "manual") && !travelObject(o)) {
       // study rev 2059 (Signor Poletti): a stretch that runs on the line of a running or triple stitch sewn after it,
       // within LINE_TOL (0.1 mm, the machine's resolution), is covered, as in the triple: the line is its top stitches
       // in the plan, one after the other
@@ -489,6 +490,7 @@ export function measurePlan(
     sparse: 0,
   };
   const PIECE_STEP = 0.01; // mm
+  const ALONG_STEP = 0.25; // mm: a line the thread runs along holds it here too, before or after; one it crosses does not
   let lastSegEnd: number | null = null;
   let cur: { length: number; parts: [Vec2, Vec2][]; partSegs: number[]; seg: number; segs: Set<number> } | null = null;
   // rev 2368: every stretch's stitches (the one before, its own), for the join between two visits of a column
@@ -524,13 +526,12 @@ export function measurePlan(
     const o = objects[plan.objects[from]], q = o?.stitch.type === "running" && plan.objects[i] !== plan.objects[from] ? o.paths[0]?.nodes : undefined;
     return !!q?.length && [q[0], q[q.length - 1]].some((n) => d2(n.p as Vec2, [X(i), Y(i)]) < 0.01);
   };
-  let chain = 0, way: PlanMeasure["longStretches"][number] | null = null;
+  let way: PlanMeasure["longStretches"][number] | null = null;
   /** A stretch over the limit by less than this is not (mm). */
   const LONG_TOL = 0.01;
   const closeWay = () => {
     if (way && way.length > FILL_MAX + LONG_TOL) out.longStretches.push(way);
     way = null;
-    chain = 0;
   };
   let lastI: number | null = null;
   let pend: { trim?: boolean; jump?: boolean; other?: boolean; cc?: boolean } | null = null;
@@ -622,7 +623,9 @@ export function measurePlan(
       // the continuous pieces over what is already sewn, tried every PIECE_STEP mm along the stretch
       const segNo = out.segments.length - 1;
       if (lastSegEnd !== lastI) { closePiece(); closeFill(); }
-      const N = Math.max(1, Math.ceil(L / PIECE_STEP));
+      const N = Math.max(1, Math.ceil(L / PIECE_STEP)), inLine = withinLine(lastI, i);
+      const [ux, uy] = L > 1e-9 ? [((p[0] - a[0]) / L) * ALONG_STEP, ((p[1] - a[1]) / L) * ALONG_STEP] : [0, 0];
+      const alongIt = (s: Shape, q: Vec2) => s.test([q[0] + ux, q[1] + uy]) || s.test([q[0] - ux, q[1] - uy]);
       for (let m = 0; m < N; m++) {
         const t = (m + 0.5) / N;
         const q: Vec2 = [a[0] + (p[0] - a[0]) * t, a[1] + (p[1] - a[1]) * t];
@@ -630,6 +633,16 @@ export function measurePlan(
         const overHere = seen && overAt(q, t);
         const q0f: Vec2 = [a[0] + ((p[0] - a[0]) * m) / N, a[1] + ((p[1] - a[1]) * m) / N];
         const q1f: Vec2 = [a[0] + ((p[0] - a[0]) * (m + 1)) / N, a[1] + ((p[1] - a[1]) * (m + 1)) / N];
+        // a line sewn later hides the thread that runs along it, not the one that crosses it or ends on it
+        const near = after.find((s) => s.test(q)), bare = !near || (!!near.line && !after.some((s) => s.test(q) && (!s.line || alongIt(s, q))));
+        if (bare && !ownLine?.test(q)) {
+          way ??= { length: 0, points: [q0f], from: lastI, to: i };
+          if (!overHere && !inLine) way.length += L / N;
+          if (way.to === i && way.points.length > 1) way.points[way.points.length - 1] = q1f;
+          else way.points.push(q1f);
+          way.to = i;
+          out.longestSight = Math.max(out.longestSight, way.length);
+        } else closeWay();
         if (seen && !overHere && fills.some((s) => s.test(q))) {
           if (!fcur) fcur = { length: 0, parts: [], seg: -1 };
           fcur.length += L / N;
@@ -651,13 +664,6 @@ export function measurePlan(
         cur.seg = segNo;
       }
       lastSegEnd = i;
-      if (vis > 1e-9) {
-        chain += vis;
-        way ??= { length: 0, points: [a], from: lastI, to: i };
-        (way.length += withinLine(lastI, i) ? 0 : vis - on), (way.to = i);
-        way.points.push(p);
-      } else closeWay();
-      out.longestSight = Math.max(out.longestSight, chain);
     } else closeWay();
     pend = null;
     lastI = i;
