@@ -1649,6 +1649,19 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         const k = `${r.h}:${c.u === r.h ? c.v : c.u}`, was = ringWays.get(k);
         if (!was || c.w < was.w) ringWays.set(k, { ...c, id: c.id!, kind: c.trim ? "trim" : c.cov ? "covered" : "sight", cost: c.w } as Conn);
       }
+  /** The way along a line from a point to another, a length at a time with the pieces that lie on it (asked in every walk). */
+  const alongKnown = new Map<string, { step: number; on: number[] }[]>();
+  const coversAlong = (r: (typeof ringHubs)[number], from: Vec2, to: Vec2) => {
+    const key = `${r.sid}|${from.join()}|${to.join()}`, known = alongKnown.get(key);
+    if (known) return known;
+    const way = arc(r, from, to), out: { step: number; on: number[] }[] = [];
+    for (let k = 1; k < way.length; k++) {
+      const len = d2(way[k - 1], way[k]), cov = len > 1e-9 ? covers(way[k - 1], way[k]) ?? [[]] : [];
+      for (const c of cov) out.push({ step: len / cov.length, on: c.filter((sid) => sid !== r.sid) });
+    }
+    alongKnown.set(key, out);
+    return out;
+  };
   const sewnBefore = (route: Item[], f: (typeof ringHubs)[number], loop: Item) => {
     const wait = new Set(waits.get(f.sid)), last = new Map<number, number>();
     const move = (e: Item | undefined) => !!e && e.kind !== "satin";
@@ -2033,12 +2046,9 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     if (waits.size) route.forEach((e, t) => {
       const n = route[t + 1], own = e.kind === "satin" ? ringOfSid.get(e.sid!) : ringOfHub.get(e.to), prev = e.kind === "satin" ? route[t - 1] : e;
       if (!own || !waits.has(own.sid) || !n || !prev || prev.kind === "satin" || n.kind === "satin" || (e.kind !== "satin" && n.from !== own.h)) return;
-      const way = arc(own, prev.line[prev.line.length - 1], n.line[0]);
       let run = 0, most = 0, bare = 0;
-      for (let k = 1; k < way.length; k++) {
-        const len = d2(way[k - 1], way[k]), cov = len > 1e-9 ? covers(way[k - 1], way[k]) ?? [[]] : [], step = cov.length ? len / cov.length : 0;
-        for (const c of cov) if (c.some((sid) => (sewnAt.get(sid) ?? -1) > t && sid !== own.sid)) run = 0; else (run += step), (bare += step), (most = Math.max(most, run));
-      }
+      for (const { step, on } of coversAlong(own, prev.line[prev.line.length - 1], n.line[0]))
+        if (on.some((sid) => (sewnAt.get(sid) ?? -1) > t)) run = 0; else (run += step), (bare += step), (most = Math.max(most, run));
       if (bare < 1e-9) return;
       visSum += bare; shownSum += bare; n.vis = (n.vis ?? 0) + bare; n.shown = (n.shown ?? 0) + bare;
       if (isOver(most, TRIM)) for (const k of [prev.key, n.key]) if (k) long.add(k);
