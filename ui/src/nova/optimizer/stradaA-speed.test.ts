@@ -120,13 +120,16 @@ const cases: { name: string; satins: DesignObject[]; fills?: DesignObject[]; joi
 // Board B75, B88 (module r): the best rounds walked again with their joins' trims changed, after the search: in knot the first
 // two candidates are the same as before (2 trims, nothing in sight, empty 37.41; 37.30) and two more come after them,
 // 2 trims with some thread in sight (was knot 3fca2324:23092 for both); the others stay
+// Board B226, B227 (module r): more routes checked at the end, chosen with the thread over sewn pieces counted. Every
+// candidate of before is still there, first and the same to the bit; one more comes after them in knot (4 → 5) and in comb
+// (1 → 2) (were knot 08827527:44232 off, d60a1073:44443 on, comb 5ff5940f:8125); the others stay
 const BEFORE: Record<string, string | { off: string; on: string }> = {
   L: "4747e7a3:2349",
-  knot: { off: "08827527:44232", on: "d60a1073:44443" },
+  knot: { off: "ebcd56b8:54803", on: "628cbe5b:55185" },
   ring: "bab51113:11221",
   fillhub: "816692fd:5288",
   barbell: "21ed60f8:9708",
-  comb: "5ff5940f:8125",
+  comb: "680925e1:15259",
 };
 
 const print = (globalThis as unknown as { process?: { env: Record<string, string | undefined> } }).process?.env.STRADA_A_FP;
