@@ -22,6 +22,7 @@ import { t, useLanguage } from "../core/i18n";
 import { LINK_CHOICES, linkChoice, withTie, tiesOf, type LinkChoice } from "./commands";
 import { focusRow } from "./events";
 import { stillOf } from "./branch";
+import { setEnds } from "./groupEnds"; // module m, B123.2
 import { canSplit, splitLettering } from "./letters";
 import { clickSelection, dropOnto, indexOf, panelRows, rowOf, rowStitches, stitchesPerObject, uncoveredJoins, type SequenceRow } from "./rows";
 import { LINK_COLOR, TIE_COLOR, linkKinds, type LinkKind } from "./overlay";
@@ -549,7 +550,8 @@ function EyeLock({ ids, hidden, opt, kept, some, name, h }: { ids: string[]; hid
 function automatic(r: SequenceRow, which: "start" | "end"): void {
   if (r.split) {
     const g = useStore.getState().doc.nova?.splitGroups?.find((x) => x.id === r.split!.group);
-    if (g) runCommand("m.split.setEnds", { group: g.id, start: which === "start" ? null : g.start, end: which === "end" ? null : g.end });
+    // NOVAstitch (module m, B123 point 2): as the pins, off the main thread in the app
+    if (g) setEnds({ group: g.id, start: which === "start" ? null : g.start, end: which === "end" ? null : g.end });
     return;
   }
   if (which === "start") runCommand("b.setStart", { id: r.first.id, point: null });

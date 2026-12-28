@@ -14,7 +14,7 @@ import { flattenSubPath, constrainAngle } from "../../lib/bezier";
 import { guideAcross, guideHit, guidesOf, isSatin, setGuides, type Guide } from "../../lib/satinGuides";
 import { unitIds } from "../../canvas/transform";
 import { groupOffers, groupPlan, onGroupPreviewCarried, seedGroupOffers, splitGroupOf, splitGroupState, type GroupChange } from "./group";
-import { onCanvasRedraw, redrawCanvas, registerDrawingTool, type LayerInfo, type ToolKey, type ToolPointerEvent } from "../core/registry";
+import { onCanvasRedraw, redrawCanvas, registerCanvasLayer, registerDrawingTool, type LayerInfo, type ToolKey, type ToolPointerEvent } from "../core/registry";
 import { runCommand } from "../core/commands";
 import { currentMode } from "../core/mode";
 import { t } from "../core/i18n";
@@ -329,7 +329,7 @@ function commitGroup(): void {
  * as a change of its lines (B64); the group as it was until the answer, one Undo step. The panel's overlap changed again
  * meanwhile: the last value, once the work is over.
  */
-export function changeGroup(group: string, change: GroupChange): void {
+export function changeGroup(group: string, change: GroupChange, selectGroup = false): void {
   const g = useStore.getState().doc.nova?.splitGroups?.find((x) => x.id === group);
   if (!g) return;
   if (splitGroupState(useStore.getState().doc, g).state !== "ok") {
@@ -337,8 +337,21 @@ export function changeGroup(group: string, change: GroupChange): void {
     toast("m.split.unlinked");
     return;
   }
-  startSplit({ id: g.source.id, cuts: g.cuts, directions: g.rungs, ...(g.laps ? { laps: g.laps } : {}) }, currentMode(), { back: () => {}, select: (ids) => useStore.getState().select(ids), fresh: seedPreview, after: warnUncovered }, { group, change });
+  startSplit({ id: g.source.id, cuts: g.cuts, directions: g.rungs, ...(g.laps ? { laps: g.laps } : {}) }, currentMode(), { back: () => {}, select: (ids) => useStore.getState().select(ids), fresh: seedPreview, after: selectGroup ? () => selectWhole(group) : warnUncovered }, { group, change });
   redrawCanvas();
+}
+
+/**
+ * B123.2: S and E moved on the design or in the sequence panel (module b), as before: the group made again stays
+ * selected whole (its pieces and links), if nothing else was selected meanwhile; no warning on its links (that is the
+ * tool's, and works the plan out again on the main thread: 2.3 s on the decision-maker's tribal).
+ */
+function selectWhole(group: string): void {
+  const s = useStore.getState();
+  const g = s.doc.nova?.splitGroups?.find((x) => x.id === group);
+  if (!g) return;
+  const ids = [...g.pieceIds, ...g.linkIds];
+  if (s.selection.every((id) => ids.includes(id))) s.select(ids);
 }
 
 /**
@@ -1151,8 +1164,27 @@ const resetGuides = () => {
 // ---------------------------------------------------------------------------
 
 /** Registers the three tools; returns the function that removes them. */
+/**
+ * NOVAstitch (module m, B123 point 2, rev 2879): a group being made again with the selection tool (its S or E moved):
+ * «Rifaccio il gruppo…» beside it, as the cut tool shows it; the group as it was meanwhile.
+ */
+function drawBusyGroups(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
+  const px = 1 / info.scale;
+  for (const { shape, edit } of busySplits()) {
+    if (!edit) continue;
+    const at = shape.paths[0]?.nodes.reduce<Vec2>((m, n) => [Math.min(m[0], n.p[0]), Math.min(m[1], n.p[1])], [Infinity, Infinity]);
+    if (!at || !Number.isFinite(at[0]) || !ctx.fillText) continue;
+    ctx.save();
+    ctx.fillStyle = COLORS.cut;
+    ctx.font = `${13 * px}px sans-serif`;
+    ctx.fillText(t("m.split.edit.working"), at[0], at[1] - 6 * px);
+    ctx.restore();
+  }
+}
+
 export function registerSatinTools(): () => void {
   const offs = [
+    registerCanvasLayer({ id: "m.split.busy", module: "m", z: "over", draw: drawBusyGroups, visible: () => useStore.getState().tool !== "m.split" && busySplits().length > 0 }),
     registerDrawingTool({
       id: "m.twoRails",
       module: "m",
