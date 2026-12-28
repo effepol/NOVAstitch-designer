@@ -373,7 +373,12 @@ async function joinedWords({ spec, letters, now, places, nova, ctx, objs, shapes
   const { over, far } = same;
   await Promise.all(
     other.map(async (o, i) => {
-      if (o === now[i] || taken.has(o)) return;
+      if (o === now[i]) return;
+      // taken, but over the limit as the word was: once more, cut there (rev 2898)
+      if (taken.has(o)) {
+        if (!apart.has(i) && (await measure(doc, [o], plan)).far) far.add(i);
+        return;
+      }
       const [was, is] = await Promise.all([measure(doc, [now[i]], plan), measure(doc, [o], plan)]);
       if (is.pieces > was.pieces) over.add(i);
       if (is.far) far.add(i);
