@@ -12,7 +12,7 @@ import { fontListChanged, fontSources, onFontListChange, registerFontSource, sou
 
 const src = (...p: string[]) => readFileSync(path.join(process.cwd(), "src", ...p), "utf8");
 // a real packed Ink/Stitch font (as packInkFolder makes it), from a bundled one
-const dir = path.join(process.cwd(), "public", "embroidery-fonts", "abecedaire");
+const dir = path.join(process.cwd(), "public", "embroidery-fonts", "auberge_marif");
 // (the project's node typings know only part of zlib)
 const gunzip = (zlib as unknown as { gunzipSync: (b: Uint8Array) => { toString(enc: string): string } }).gunzipSync;
 const gz = (f: string) => JSON.parse(gunzip(readFileSync(path.join(dir, f))).toString("utf8"));
