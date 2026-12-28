@@ -42,6 +42,15 @@ export function withAuthorLetter(doc: StitchDocument, { group, letter, objs }: {
   return { ...doc, objects: [...before, ...objs, ...doc.objects.slice(at).filter((o) => !mine(o))] };
 }
 
+/** Board B227 (with module q): the design with the letters their font's recipe sews (`drawn`) as the font's author made them,
+ *  with no link between them; `plain`: the design without the recipes, for the letters the font can't give and those that
+ *  may not be tried (lettersToTry). Null: no letter to give. */
+export function withAuthorLetters(drawn: StitchDocument, plain: StitchDocument, authors: AuthorLetters | undefined): StitchDocument | null {
+  const sewn = new Set(drawn.objects.flatMap((o) => (o.nova?.letterPiece && o.text ? [`${o.text.group}/${o.text.letter}`] : [])));
+  const given = lettersToTry(plain, authors).filter((l) => sewn.has(`${l.group}/${l.letter}`));
+  return given.length ? given.reduce((doc, l) => withAuthorLetter(doc, l, false), plain) : null;
+}
+
 const same = (a?: Vec2, b?: Vec2) => !!a && !!b && Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.01; // mm
 
 /** The trims asked in the lettering's own setting («Fra le lettere»): they stay. */

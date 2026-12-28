@@ -397,6 +397,9 @@ export function Canvas() {
   const pivotRef = useRef<{ key: string; p: Vec2 } | null>(null);
   if (import.meta.env.DEV) Object.assign(window, { __pen: penRef });
   const iRef = useRef<InteractiveOverlay>({});
+  // NOVAstitch (module m, B117 point 3, rev 2860): an S or E pin being dragged moves only on screen (this object); the
+  // document, and so the plan of the whole design, changes once, at the release
+  const pinDragRef = useRef<DesignObject | null>(null);
   const handlesRef = useRef<Handle[]>([]);
   const spaceRef = useRef(false);
   const rafRef = useRef(0);
@@ -440,7 +443,7 @@ export function Canvas() {
         tg && tspec
           ? computeTextHandles(members(shownDoc.objects, tg), tspec.rotation, s.view.scale)
           : selIndex >= 0
-            ? computeHandles(s.doc.objects[selIndex], selIndex, s.plan, s.view.scale)
+            ? computeHandles(pinDragRef.current?.id === s.doc.objects[selIndex].id ? pinDragRef.current : s.doc.objects[selIndex], selIndex, s.plan, s.view.scale)
             : [];
       const threadColor = s.doc.threads.find((t) => t.id === (activeThreadOf(s) ?? s.doc.threads[0]?.id))?.color ?? "#b3203a";
       const pd = (s.tool === "pen" || s.tool === "satin" || s.tool === "curve") && penRef.current?.nodes.length ? penRef.current : null;
@@ -2415,7 +2418,8 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
       case "handle": {
         const res = dragHandle(d.orig, d.h, p, s.view.scale, e.shiftKey);
         d.moved = true;
-        s.liveUpdate((doc) => ({ ...doc, objects: doc.objects.map((o) => (o.id === res.object.id ? res.object : o)) }));
+        if (d.h.kind === "start" || d.h.kind === "end") pinDragRef.current = res.object;
+        else s.liveUpdate((doc) => ({ ...doc, objects: doc.objects.map((o) => (o.id === res.object.id ? res.object : o)) }));
         iRef.current.tooltip = { p, text: res.label };
         draw();
         return;
@@ -2667,6 +2671,12 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
         return;
       case "texthandle":
       case "handle":
+        // NOVAstitch (module m, B117 point 3): the pin's place written once (one undo step: the checkpoint at the press)
+        if (pinDragRef.current) {
+          const moved = pinDragRef.current;
+          pinDragRef.current = null;
+          s.liveUpdate((doc) => ({ ...doc, objects: doc.objects.map((o) => (o.id === moved.id ? moved : o)) }));
+        }
         iRef.current.activeHandle = null;
         iRef.current.tooltip = null;
         draw();
