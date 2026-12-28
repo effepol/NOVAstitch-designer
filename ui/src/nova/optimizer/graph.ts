@@ -13,6 +13,7 @@ import type { Vec2 } from "../../types";
 import { dist, nearestOnSegment, pathLength, satinCover, fillCover, type Cover } from "./cover";
 import { JUNCTION_TOLERANCE } from "./internals";
 import type { OptimizerParams } from "./params";
+import { SEW_STRAIGHT } from "../core/trattoScoperto";
 
 export type PieceKind = "satin" | "run" | "fill";
 
@@ -48,7 +49,7 @@ export interface Machine {
   trimDistance?: number;
 }
 /** Their defaults (contract rev 1891): 3 mm and 10 mm. */
-export const MACHINE = Object.freeze({ sewThrough: 3, trimDistance: 10 });
+export const MACHINE = Object.freeze({ sewThrough: SEW_STRAIGHT, trimDistance: 10 });
 /** The thresholds, a missing one at its default. */
 export const thresholdsOf = (m: Machine = {}) => ({ sewThrough: m.sewThrough ?? MACHINE.sewThrough, trimDistance: m.trimDistance ?? MACHINE.trimDistance });
 
