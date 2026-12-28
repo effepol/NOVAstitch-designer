@@ -240,7 +240,12 @@ const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSp
     const shape = (l: DesignObject[]) => json(l.map((o) => [o.text?.letter, o.stitch.type, o.paths[0].nodes[0].p, o.paths[0].nodes.length, o.start ?? null, o.end ?? null, o.link ?? null, o.trimAfter]));
     const taken = new Set(got.filter((o) => o.nova?.letterPiece).map((o) => o.text?.letter));
     check(taken.size > 0 && shape(got) !== shape(today), `la.12 «${word}»: ${taken.size} letters as their author made them, and written so`);
-    check(shape(withoutRecipe(docOf(got)).objects) === shape(today), `la.12 «${word}»: the path optimizer has the letters as sewn before among its own`);
+    // NOVAstitch (module q, data, Architect, B137): a letter that meets the next one side to side has runs of its own in place of
+    // the font's; the font's come back with authorsLetters, that the optimizer is given too
+    const [clean, authors] = [withoutRecipe(docOf(got)).objects, await authorsLetters(docOf(got), "g")];
+    const of = (l: DesignObject[], n: number) => shape(l.filter((o) => o.text?.letter === n));
+    const missing = [...letters.keys()].filter((n) => of(clean, n) !== of(today, n) && shape(authors?.get(n) ?? []) !== of(today, n));
+    check(letters.size === word.length && !missing.length, `la.12 «${word}»: the path optimizer has the letters as sewn before among its own (${missing.join()})`);
   }
 
   // --- la.6

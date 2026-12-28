@@ -655,7 +655,8 @@ export function keepBase(group: string, letters: PlacedLetter[]): void {
 /** The lettering's letters as the layout made them, if they still are the ones in the document. */
 export function baseLetters(group: string, objs: DesignObject[]): PlacedLetter[] | null {
   const base = bases.get(group);
-  const now = lettersOf(objs);
+  // a word may be sewn from its last letter (recipe/joined.ts)
+  const now = lettersOf(objs)?.sort((a, b) => a.letter - b.letter);
   if (!base || !now || base.length !== now.length) return null;
   return base.every((l, i) => l.letter === now[i].letter && l.char === now[i].char) ? base : null;
 }
