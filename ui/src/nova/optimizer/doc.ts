@@ -151,7 +151,7 @@ export function linksOf(doc: StitchDocument): {
 }
 
 const drawnOf = new WeakMap<StitchDocument, ReadonlySet<string>>();
-const fontTravel = (o: DesignObject, satins: DesignObject[]): boolean => satins.length > 0 && (travelRuns([...satins, o]).length > 0 || mostlyInside(o, satins));
+const fontTravel = (o: DesignObject, satins: DesignObject[], filled: boolean): boolean => satins.length > 0 && ((!filled && travelRuns([...satins, o]).length > 0) || mostlyInside(o, satins));
 const TRAVEL_INSIDE = 0.5; // of the run's length
 const SATIN_EDGE = 0.3; // mm: k's INSIDE (lettering.ts)
 function mostlyInside(run: DesignObject, satins: readonly DesignObject[]): boolean {
@@ -191,7 +191,7 @@ function insideOf(run: DesignObject, satins: readonly DesignObject[]): { all: nu
  * but the connections: the passages (-rpN), the letters' links, the groups' own links and contour underlays (linksOf)
  * and the font's travel runs: k's travelRuns, run by run (a run lying wholly inside its letter's satins), and the runs that
  * leave the satins for less than half of their length (AGS Garamond's J: 7.5 mm of 23.8). A letter's embroidered line lies
- * mostly out of its satins. In doubt a run is a passage, as before: the measure never hides thread in sight.
+ * mostly out of its satins; in a letter with a filling that alone tells (its rows end under the border). In doubt a run is a passage, as before: the measure never hides thread in sight.
  */
 export function drawnLines(doc: StitchDocument): ReadonlySet<string> {
   const had = drawnOf.get(doc);
@@ -200,10 +200,14 @@ export function drawnLines(doc: StitchDocument): ReadonlySet<string> {
   const runs = doc.objects.filter((o) => o.stitch.type === "running" && (o.group || o.text) && !isPassage(o) && !(o.text && isLetterLink(o)) && !/underlay|sottopunto/i.test(o.name ?? ""));
   if (runs.length) {
     const { links, underlays, partUnderlays } = linksOf(doc);
-    const satins = new Map<string, DesignObject[]>(), letter = (o: DesignObject) => `${o.text?.group}/${o.text?.letter}`;
+    const satins = new Map<string, DesignObject[]>(), letters = new Map<string, DesignObject[]>(), letter = (o: DesignObject) => `${o.text?.group}/${o.text?.letter}`;
+    for (const o of doc.objects) if (o.text) letters.set(letter(o), [...(letters.get(letter(o)) ?? []), o]);
+    const fillings = new Map<string, boolean>();
+    // a letter with a grid or rows in it: they start and end under its border, as a travel run does
+    const filled = (o: DesignObject): boolean => { const k = letter(o), had = fillings.get(k); if (had !== undefined) return had; const is = hasFilling(letters.get(k) ?? []); fillings.set(k, is); return is; };
     for (const o of doc.objects) if (o.text && o.stitch.type === "satin") satins.set(letter(o), [...(satins.get(letter(o)) ?? []), o]);
     for (const o of runs)
-      if (!links.has(o.id) && !underlays.has(o.id) && !partUnderlays.has(o.id) && !(o.text && fontTravel(o, satins.get(letter(o)) ?? []))) out.add(o.id);
+      if (!links.has(o.id) && !underlays.has(o.id) && !partUnderlays.has(o.id) && !(o.text && fontTravel(o, satins.get(letter(o)) ?? [], filled(o)))) out.add(o.id);
   }
   drawnOf.set(doc, out);
   return out;
