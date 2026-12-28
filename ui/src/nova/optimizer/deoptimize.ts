@@ -20,7 +20,6 @@
 
 import type { DesignObject, StitchDocument } from "../../types";
 import { whereTheyAre } from "./doveSta";
-import { withGroupRecords } from "./ricetta";
 import { ALGORITHM_A, isPassage, optimizationsOf, paramsOf, type Optimization } from "./doc";
 
 type Visit = DesignObject & { visitOf?: string; span?: unknown };
@@ -146,8 +145,7 @@ export function deoptimizeDesign(doc: StitchDocument): StitchDocument {
   const ids = new Set(doc.objects.map((o) => o.id));
   const optimizations = optimizationsOf(doc).filter((y) => y !== x && (y.algorithm !== ALGORITHM_A || live(y, ids)));
   const nova = { ...doc.nova, optimizations } as StitchDocument["nova"];
-  // (a group's record names the pieces it has in the design before, not Ottimizza's)
-  if (can.kind === "whole") return withGroupRecords({ ...doc, objects: [...beforeKept(x!, doc), ...addedSince(x!, doc)], nova });
+  if (can.kind === "whole") return { ...doc, objects: [...beforeKept(x!, doc), ...addedSince(x!, doc)], nova };
   // the columns put back together: the first visit of each, as the column, where it is; the other visits and the
   // passages out; everything else as it is
   const seen = new Set<string>();
