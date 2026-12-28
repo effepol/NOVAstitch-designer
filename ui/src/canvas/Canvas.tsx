@@ -38,7 +38,7 @@ import { engine, type ShapeRegion } from "../engine/client";
 import { handlePoints, readTheme, Renderer, rotateHandle, RULER, type Overlay, type Theme } from "./render";
 import { StitchGL } from "./gl";
 import { threadWidth } from "../lib/materials";
-import { computeHandles, computeTextHandles, dragHandle, handleHit, reverseObject, type Handle } from "./handles";
+import { computeHandles, computeTextHandles, dragHandle, handleAt, reverseObject, type Handle } from "./handles";
 import { createTextAt, selectedTextGroup, shownSpec, updateText } from "../lib/textOps";
 import { members, type TextSpec } from "../lib/text";
 import type { InteractiveOverlay } from "./interactive";
@@ -1476,7 +1476,8 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
           return;
         }
         // parameter handles (reverse order: pins are drawn on top)
-        const hh = [...handlesRef.current].reverse().find((h) => handleHit(h, p, s.view.scale));
+        // NOVAstitch (module m, B125): the nearest pin, the whole drop and 22 px around it; overlapping, the second press the other
+        const hh = handleAt(handlesRef.current, p, s.view.scale, true);
         if (hh?.group) {
           const spec = shownSpec(hh.group);
           if (!spec) return;
@@ -1911,7 +1912,17 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
         return;
       }
       if (s.tool === "select") {
-        const hh = [...handlesRef.current].reverse().find((h) => handleHit(h, p, s.view.scale)) ?? null;
+        // NOVAstitch (module m, B125): over what a module's layer takes (a group's or a letter's S and E), the hand
+        if (!dragRef.current && layerHit(p, { scale: s.view.scale, ox: s.view.ox, oy: s.view.oy })) {
+          if (canvasRef.current) canvasRef.current.style.cursor = "grab";
+          if (iRef.current.hoverHandle) {
+            iRef.current.hoverHandle = null;
+            iRef.current.tooltip = null;
+            draw();
+          }
+          return;
+        }
+        const hh = handleAt(handlesRef.current, p, s.view.scale, false);
         const changed = hh?.kind !== iRef.current.hoverHandle?.kind || hh?.objId !== iRef.current.hoverHandle?.objId;
         iRef.current.hoverHandle = hh;
         iRef.current.tooltip = hh ? { p: hh.p, text: HANDLE_HINTS[hh.kind] } : null;
