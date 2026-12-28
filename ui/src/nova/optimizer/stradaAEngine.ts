@@ -85,7 +85,10 @@ const heldAs = (doc: StitchDocument, held: ReadonlySet<string>): StitchDocument 
 /** What r's worker answers to { doc, params }: strada A's design and the report, with before and after on the engine's
  *  plan measured with b's metro, and the verdict of «mai peggio di oggi» (rev 1970, maiPeggio.ts): `keep` says which
  *  design stays; `doc` is strada A's design with its record. The same in the worker and in Node. */
-export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; params?: StradaAParams; authors?: AuthorLetters }): ReturnType<typeof answer> {
+export function stradaAAnswer(eng: StradaAEngine, given: { doc: StitchDocument; params?: StradaAParams; authors?: AuthorLetters }): ReturnType<typeof answer> {
+  // Board B230 (rev 2863): the design as its file has it, what goes in too: just made and opened again it differs by a
+  // millionth of a mm, enough for the search to take another way at a tie
+  const data = { ...given, doc: { ...given.doc, objects: asSaved(given.doc.objects, heldByOptimize) } };
   // Rev 2553 (module 0): the letterings' own length for a trim does not count here, the locked ones aside: everything is
   // worked out with the design's rules, and the design given back says so (core/trimOver.ts). So it changes even when no
   // route is better: the numbers before are those of the design as it was
