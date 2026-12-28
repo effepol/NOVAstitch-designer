@@ -76,11 +76,14 @@ export function handPairs(f: FontProject): string[] {
   return Object.keys(pairs(f)).filter((k) => !auto.has(k));
 }
 
-/** Why the font is left as it is, or null. v (V104): fixed pitch, medallions, letters from 75 mm up, «Don't optimize». */
-export type CloseUpRefusal = "noLetters" | "noOptimize" | "large" | "fixedPitch";
-export function closeUpRefusal(f: FontProject): CloseUpRefusal | null {
+/** Why the font is left as it is, or null. v (V104): fixed pitch, medallions, letters from 75 mm up, «Don't optimize».
+ *  `id`: the font's id in its saved file, when it has one (a medallion's, V110: it does not change with the name). */
+export type CloseUpRefusal = "noLetters" | "medallion" | "noOptimize" | "large" | "fixedPitch";
+export const MEDALLION_ID = "app.novastitch.font.nova-medaglione-";
+export function closeUpRefusal(f: FontProject, id: string | null = null): CloseUpRefusal | null {
   const done = Object.keys(f.glyphs).filter((c) => glyphOf(f, c).objects.length > 0);
   if (!done.some((c) => c === "H" || c === "n")) return "noLetters";
+  if (id?.startsWith(MEDALLION_ID)) return "medallion";
   if (notOptimized(f)) return "noOptimize";
   if (guideValue(f.guides, "capHeight") * (Number(f.info.min_scale) || 1) >= LARGE) return "large";
   const adv = done.filter((c) => c !== " ").map((c) => placedGlyph(f, c)?.advance ?? 0);

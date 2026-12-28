@@ -190,6 +190,7 @@
   "k.closeUp.wide": "Left wide on purpose (closer, too little white would be left):",
   "k.closeUp.undo": "Undo",
   "k.closeUp.refused.noLetters": "To bring the letters closer the «H» or the «n» must be done.",
+  "k.closeUp.refused.medallion": "Medallion fonts stay as they are: each letter sits in its medallion.",
   "k.closeUp.refused.noOptimize": "This font is marked «Don't optimize»: the letters stay as they are.",
   "k.closeUp.refused.large": "A font from 75 mm up: there is a cut between letters anyway, no need to bring them closer.",
   "k.closeUp.refused.fixedPitch": "Every letter has the same width (a fixed-pitch font): they stay as they are.",

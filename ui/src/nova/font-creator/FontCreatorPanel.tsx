@@ -31,7 +31,8 @@ import { openHelp } from "./help";
 import { presetHoops } from "../hoops/hoops";
 import { fontIssues, scaleLimits, type FontIssue } from "./checks";
 import { assignOutline, goToIssue, loadFontChars, loadOutlines, OUTLINE_EXTENSIONS, type PendingFont } from "./session";
-import { changeFont, closeCell, copyAs, enterFontCreator, exportNsd, exportZip, goTappa, session, openCell, openFolder, openFromFolder, openSaved, refreshCell, saveCurrent, savedFonts, setFreeEnds, setStatus, startFont, useSession } from "./session";
+import { fontIdentity } from "./workFile";
+import { changeFont, fontStore, closeCell, copyAs, enterFontCreator, exportNsd, exportZip, goTappa, session, openCell, openFolder, openFromFolder, openSaved, refreshCell, saveCurrent, savedFonts, setFreeEnds, setStatus, startFont, useSession } from "./session";
 
 const BOX: CSSProperties = { padding: 12, boxSizing: "border-box" };
 const FRAME: CSSProperties = { margin: "8px 0", padding: 8, border: "1px solid var(--border)", borderRadius: "var(--r-sm, 4px)" };
@@ -343,7 +344,19 @@ function CloseUp({ f, onPair }: { f: FontProject; onPair: (p: [string, string]) 
   const [redo, setRedo] = useState(false);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ report: CloseUpReport; before: FontProject; after: FontProject } | null>(null);
-  const refusal = closeUpRefusal(f);
+  // a medallion is known by its id, in the saved file (v, V110)
+  const dir = useSession().dir;
+  const [id, setId] = useState<string | null>(null);
+  useEffect(() => {
+    const store = fontStore();
+    let alive = true;
+    if (store && dir) void fontIdentity(store, dir).then((w) => alive && setId(w?.id ?? null));
+    else setId(null);
+    return () => {
+      alive = false;
+    };
+  }, [dir]);
+  const refusal = closeUpRefusal(f, id);
   const hand = handPairs(f).length;
   const run = () => {
     setBusy(true);

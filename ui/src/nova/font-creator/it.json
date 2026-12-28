@@ -190,6 +190,7 @@
   "k.closeUp.wide": "Restano larghe, apposta (stringendole il bianco sarebbe troppo poco):",
   "k.closeUp.undo": "Annulla",
   "k.closeUp.refused.noLetters": "Per avvicinare le lettere serve la «H» o la «n» già fatta.",
+  "k.closeUp.refused.medallion": "I font medaglione restano come sono: ogni lettera sta nel suo medaglione.",
   "k.closeUp.refused.noOptimize": "Questo font è segnato «Non ottimizzare»: le lettere restano come sono.",
   "k.closeUp.refused.large": "Font da 75 mm in su: fra una lettera e l'altra c'è comunque il taglio, non serve avvicinarle.",
   "k.closeUp.refused.fixedPitch": "Tutte le lettere hanno la stessa larghezza (font a passo fisso): restano come sono.",
