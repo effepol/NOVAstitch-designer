@@ -9,6 +9,7 @@ import { clampToFont, layoutText, type LetterPlace } from "./textLayout";
 // NOVAstitch: the modules' lettering passes (module k: the lettering «a rami»)
 import { lettersAsBefore, lettersNotJoined, runTextPasses } from "../nova/core/textPasses";
 import { layoutSpec, withOwnTrim } from "../nova/core/trimOver"; // NOVAstitch
+import { asSaved } from "../nova/optimizer/comeSalvato"; // NOVAstitch
 import { letteringNoOptimize } from "../nova/core/noOptimize"; // NOVAstitch (module m, B100)
 export { clampToFont, fontSizeRange, sizeForFont } from "./textLayout";
 import type { DesignObject, FillParams, Vec2 } from "../types";
@@ -154,8 +155,10 @@ export async function layoutLettering(spec: TextSpec, font: LoadedFont, before?:
   const letters = await layoutLetters(plain, font, before);
   // NOVAstitch (module q, data, Architect, rev 2782, 2795)
   const coloured = withOwnTrim(font.kind === "embroidery" && font.sameColours ? sameColours(letters) : letters, spec);
-  // NOVAstitch (module m, B100): «Non ottimizzare» as the font says, or as the person chose (last, after q's)
-  return letteringNoOptimize(coloured, font, before);
+  // NOVAstitch (module m, B100): «Non ottimizzare» as the font says, or as the person chose (after q's)
+  // NOVAstitch (module q, data, Architect, rev 2808): last, with the decimals its file keeps, that it is sewn the same when
+  // it is opened again
+  return asSaved(letteringNoOptimize(coloured, font, before));
 }
 
 async function layoutLetters(spec: TextSpec, font: LoadedFont, before?: readonly DesignObject[]): Promise<DesignObject[]> {
