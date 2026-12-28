@@ -5,7 +5,8 @@
 //      «Città» some letters stay as they were: the author's would jump, or cut, once more.
 // la.3 a letter the author's way sews worse (Art Nouveau «A»: two trims more) stays as it was.
 //      NOVAstitch (module q, data, Architect, B110): it was Alchemy «0», whose filling is now sewn as its author made it.
-// la.4 not touched: a start by hand, the rules «near» and «far», a lettering with a locked object; without the engine, as before.
+// la.4 not touched but for la.13: a start by hand, the rules «near» and «far»; a lettering with a locked object, and without the
+//      engine: as before.
 // la.5 a design opened: its objects as saved, and its letterings laid out for their letters alone measure nothing.
 // la.7 the plans a lettering asks of the program's engine at once are all answered, and the canvas's too.
 // la.8 a font with recipes, a lettering of many words: every letter keeps its recipe with the program's own engine (it lost
@@ -33,7 +34,7 @@ import { comesBack } from "../core/lineEnds";
 import { drawnLines } from "../optimizer/doc";
 import { measurePlan } from "../optimizer/planMeasure";
 import { authorsLetters, authorsPass } from "./authorLetters";
-import { lettersTooFar } from "./dotCuts";
+import { lettersTooFar, withinReach } from "./dotCuts";
 import { planOf, satin, wireAppEngine } from "./fontkit";
 import { install } from "./install";
 import { warmBases } from "./letteringBase";
@@ -111,8 +112,7 @@ const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSp
     ["allegria20", "Hotel", 5, 0, 0.5],
     ["allegria20", "CASA 35", 6, 0, 0.5],
     ["inkstitch_masego", "TEF 57", 5, 0, 71],
-    // (2 more since board B249: the «o» had two jumps of 8 and 10 mm in sight, now cut)
-    ["inkstitch_masego", "Jofft", 6, 1, 33.7],
+    ["inkstitch_masego", "Jofft", 4, 2, 33.7],
     // (2 more since board B232: the thread to the accent of «à» and back is over 3 mm, and is cut)
     ["learning_curve", "Città", 3, 0, 18.5],
     ["learning_curve", "È là", 2, 0, 9.6],
@@ -148,6 +148,8 @@ const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSp
   }
 
   // --- la.4
+  /** The letters of a choice not made: only the rule on the thread in sight touches them (board B253: no letter is left out). */
+  const cutToo = (objs: DesignObject[]) => withinReach(objs, docOf([]), plan, () => true);
   const hotel = specOf("allegria20", "ot");
   const raw = await laid(hotel);
   const today = json(letteringPass(hotel, raw).objs);
@@ -155,7 +157,7 @@ const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSp
   for (const nova of [{ ends: "near" }, { ends: "far" }, { manual: { "1": { char: "o", start: { piece: 0, t: 0.5 } }, "2": { char: "t", end: { piece: 0, t: 0.5 } } } }]) {
     const spec = specOf("allegria20", "ot", nova);
     const r = await laid(spec);
-    check(json(await authorsPass(spec, r, {}, plan)) === json(letteringPass(spec, r).objs), `la.4 as before with ${json(nova).slice(0, 50)}`);
+    check(json(await authorsPass(spec, r, {}, plan)) === json(await cutToo(letteringPass(spec, r).objs)), `la.4 as before with ${json(nova).slice(0, 50)}, but for the thread too far (la.13)`);
   }
   const locked = raw.map((o, i) => ({ ...o, locked: i === 0 }));
   check(json(await authorsPass(hotel, raw, { before: locked }, plan)) === json(letteringPass(hotel, raw, locked).objs), "la.4 as before with a locked object");
@@ -241,14 +243,14 @@ const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSp
     let plans = 0;
     forgetMeasures();
     const got = await authorsPass(spec, objs, {}, async (d) => { plans++; return planOf(d); });
-    const today = letteringPass(spec, objs).objs;
+    const today = await cutToo(letteringPass(spec, objs).objs);
     const of = (l: DesignObject[], n: number) => json(l.filter((o) => o.text?.letter === n));
     check(plans > 0 && of(got, 1) !== of(today, 1), "la.11 a letter of one colour: the author's");
     check(of(got, 2) === of(today, 2), "la.11 the same letter with two colours of its font: as before");
     plans = 0;
     const all = objs.filter((o) => o.text?.letter === 2);
     const alone = await authorsPass({ ...spec, content: "H" }, all, {}, async (d) => { plans++; return planOf(d); });
-    check(!plans && json(alone) === json(letteringPass({ ...spec, content: "H" }, all).objs), "la.11 …and nothing is measured for it");
+    check(json(alone) === json(await cutToo(letteringPass({ ...spec, content: "H" }, all).objs)), "la.11 …and alone too");
   }
 
   // --- la.12

@@ -8,7 +8,6 @@
 
 import { insideRings } from "../optimizer/cover";
 import { stretchesOf } from "../optimizer/tratti";
-import { limitOf, tooFar } from "../core/trattoScoperto";
 import { outlineOf, type Outline } from "../core/letterGap";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { isLetterLink, linked } from "./lettering";
@@ -96,9 +95,6 @@ async function within(objs: DesignObject[], doc: StitchDocument, plan: Planner, 
     return letter === undefined ? [] : [{ letter, from, to, mm: s.length }];
   });
   const ways = (p.links ?? []).filter((w) => between(w) && one(w.from, w.to) !== undefined);
-  // a jump that is not trimmed leaves its thread on the cloth too: the stretches are of sewn thread only
-  for (const { from, to, kind, visible, start, end } of ways)
-    if (kind === "jump" && visible && tooFar(start, end, limitOf(doc))) far.push({ letter: one(from, to)!, from, to, mm: Math.hypot(end[0] - start[0], end[1] - start[1]) });
   return { far: far.filter(between), ways, long: far };
 }
 
@@ -124,8 +120,8 @@ export async function withinReach(objs: DesignObject[], doc: StitchDocument, pla
     if (signs.some(Boolean)) at.forEach((i, k) => sign.set(objs[i], signs[k]));
   }
   let out = objs, seen = await within(out, doc, plan, (l) => letters.has(l));
-  const limit = limitOf(doc);
-  const sew = new Set(seen.ways.filter((w) => w.kind === "trim" && sign.has(out[w.from]) && sign.get(out[w.from]) !== sign.get(out[w.to]) && !out[w.from].stopAfter && !tooFar(w.start, w.end, limit)).map((w) => w.from));
+  // sewn on first, all of them: where that lies on the cloth for more than the limit, it is cut again below
+  const sew = new Set(seen.ways.filter((w) => w.kind === "trim" && sign.has(out[w.from]) && sign.get(out[w.from]) !== sign.get(out[w.to]) && !out[w.from].stopAfter && out[w.from].thread === out[w.to].thread).map((w) => w.from));
   if (sew.size) {
     out = out.map((o, i) => (sew.has(i) ? linked([o], "join")[0] : o));
     seen = await within(out, doc, plan, (l) => letters.has(l));
