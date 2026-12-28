@@ -48,7 +48,7 @@ export interface SplitPatch {
 }
 
 /** What it gives back: nothing to split, a piece that is no column (nothing made), or the plan (its design as a patch). */
-export type SplitAnswer = ({ kind: "nothing" } | { kind: "blocked" } | { kind: "made"; patch: SplitPatch; info: Omit<SplitPlan, "doc"> }) & {
+export type SplitAnswer = ({ kind: "nothing" } | { kind: "blocked"; allCut?: boolean } | { kind: "made"; patch: SplitPatch; info: Omit<SplitPlan, "doc"> }) & {
   /** The parts the plan used, for the main thread's memory (what comes after Enter there finds them). */
   memory?: SplitMemory;
 };
@@ -110,7 +110,8 @@ export function answerOf(job: SplitJob): SplitAnswer {
   const memory = stop();
   if (!plan) return { kind: "nothing" };
   // a piece that is no column: the lines come back and the preview works out the red pieces again, from the memory
-  if (plan.blocked.length) return { kind: "blocked", memory };
+  // (B126: whether every red piece has a cut offered, for the message)
+  if (plan.blocked.length) return { kind: "blocked", allCut: plan.blocked.every((b) => !!b.cut), memory };
   const { doc, ...info } = plan;
   return { kind: "made", patch: patchOf(job.doc, doc), info, memory };
 }

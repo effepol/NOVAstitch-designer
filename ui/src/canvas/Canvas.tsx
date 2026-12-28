@@ -38,7 +38,7 @@ import { engine, type ShapeRegion } from "../engine/client";
 import { handlePoints, readTheme, Renderer, rotateHandle, RULER, type Overlay, type Theme } from "./render";
 import { StitchGL } from "./gl";
 import { threadWidth } from "../lib/materials";
-import { computeHandles, computeTextHandles, dragHandle, handleHit, reverseObject, type Handle } from "./handles";
+import { computeHandles, computeTextHandles, dragHandle, handleAt, reverseObject, type Handle } from "./handles";
 import { createTextAt, selectedTextGroup, shownSpec, updateText } from "../lib/textOps";
 import { members, type TextSpec } from "../lib/text";
 import type { InteractiveOverlay } from "./interactive";
@@ -1476,7 +1476,8 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
           return;
         }
         // parameter handles (reverse order: pins are drawn on top)
-        const hh = [...handlesRef.current].reverse().find((h) => handleHit(h, p, s.view.scale));
+        // NOVAstitch (module m, B125): the nearest pin, the whole drop and 22 px around it; overlapping, the second press the other
+        const hh = handleAt(handlesRef.current, p, s.view.scale, true);
         if (hh?.group) {
           const spec = shownSpec(hh.group);
           if (!spec) return;
@@ -1911,7 +1912,17 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
         return;
       }
       if (s.tool === "select") {
-        const hh = [...handlesRef.current].reverse().find((h) => handleHit(h, p, s.view.scale)) ?? null;
+        // NOVAstitch (module m, B125): over what a module's layer takes (a group's or a letter's S and E), the hand
+        if (!dragRef.current && layerHit(p, { scale: s.view.scale, ox: s.view.ox, oy: s.view.oy })) {
+          if (canvasRef.current) canvasRef.current.style.cursor = "grab";
+          if (iRef.current.hoverHandle) {
+            iRef.current.hoverHandle = null;
+            iRef.current.tooltip = null;
+            draw();
+          }
+          return;
+        }
+        const hh = handleAt(handlesRef.current, p, s.view.scale, false);
         const changed = hh?.kind !== iRef.current.hoverHandle?.kind || hh?.objId !== iRef.current.hoverHandle?.objId;
         iRef.current.hoverHandle = hh;
         iRef.current.tooltip = hh ? { p: hh.p, text: HANDLE_HINTS[hh.kind] } : null;
@@ -2482,6 +2493,14 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
     // the drag's transform is done: the plan follows the document again
     if (s.live) s.liveTransform(null);
     if (!d) return;
+    // NOVAstitch (module m, B117 point 3, rev 2860): an S or E pin's place written once, here, inside the undo step its
+    // press opened; nothing when it is let go where it was taken (within 2 screen pixels): an automatic S stays automatic
+    if (d.kind === "handle" && pinDragRef.current) {
+      const moved = pinDragRef.current;
+      pinDragRef.current = null;
+      const q = toMm(e);
+      if (Math.hypot(q[0] - d.h.p[0], q[1] - d.h.p[1]) > 2 / s.view.scale) s.liveUpdate((doc) => ({ ...doc, objects: doc.objects.map((o) => (o.id === moved.id ? moved : o)) }));
+    }
     // NOVAstitch (03/12): a drag that added, removed or moved objects goes through the modules' passes,
     // inside the undo step its press opened (nova/core/registry)
     const cp = liveCheckpoint();
@@ -2671,12 +2690,6 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
         return;
       case "texthandle":
       case "handle":
-        // NOVAstitch (module m, B117 point 3): the pin's place written once (one undo step: the checkpoint at the press)
-        if (pinDragRef.current) {
-          const moved = pinDragRef.current;
-          pinDragRef.current = null;
-          s.liveUpdate((doc) => ({ ...doc, objects: doc.objects.map((o) => (o.id === moved.id ? moved : o)) }));
-        }
         iRef.current.activeHandle = null;
         iRef.current.tooltip = null;
         draw();

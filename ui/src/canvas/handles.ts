@@ -24,6 +24,8 @@ export interface Handle {
   dir?: Vec2;
   /** The start/end pin is the engine's automatic choice (not set by the user). */
   auto?: boolean;
+  /** Start / end pins: the middle of their object (B128.3: the pin's reach leaves it to the object). */
+  mid?: Vec2;
   /** Lettering group (text handles). */
   group?: string;
   /** Guide line node and which part of it (anchor or Bézier handle). */
@@ -172,8 +174,9 @@ export function computeHandles(o: DesignObject, index: number, plan: PlanData | 
   if (st.type !== "none" && st.type !== "manual" && !inBranch(o.id)) {
     const s = o.start ?? ends?.[0];
     const e = o.end ?? ends?.[1];
-    if (s) out.push({ kind: "start", objId: o.id, p: s, auto: !o.start });
-    if (e) out.push({ kind: "end", objId: o.id, p: e, auto: !o.end });
+    const mid = boundsMid([o]) ?? undefined;
+    if (s) out.push({ kind: "start", objId: o.id, p: s, auto: !o.start, mid });
+    if (e) out.push({ kind: "end", objId: o.id, p: e, auto: !o.end, mid });
   }
   return out;
 }
@@ -295,13 +298,82 @@ export const PIN_HIT_PX = 14;
 /** NOVAstitch: the start / end pin's tip takes the mouse within this radius (px; 03/12, point 6). The other handles keep HANDLE_HIT_PX. */
 export const PIN_TIP_HIT_PX = 11;
 
-/** Does a pointer at `p` (mm) take the handle? Start / end pins: their head too, and a wider tip. */
+/** NOVAstitch (module m, B125, rev 2885): the whole drop takes the mouse, from its letter to its tip, and this much
+ *  around it (px; the human decision-maker asked for it the third time). Every S and E: objects, letterings, groups. */
+export const PIN_REACH_PX = 22;
+/** The drop drawn by interactive.ts pin(): its tip on the point, its top 2.4 × 8 px above, about 0.8 × 8 px wide each side. */
+const PIN_TOP_PX = 8 * 2.4;
+const PIN_HALF_PX = 8 * 0.8;
+
+/** How far (px) a pointer at `p` (mm) is from the drop of a pin whose tip is at `tip`: 0 on it. */
+export function pinGap(tip: Vec2, p: Vec2, scale: number): number {
+  const x = (p[0] - tip[0]) * scale, y = (p[1] - tip[1]) * scale;
+  // the drop as a capsule: from the tip's round up to the head's
+  const y0 = -PIN_HALF_PX, y1 = -(PIN_TOP_PX - PIN_HALF_PX);
+  const cy = Math.max(y1, Math.min(y0, y));
+  return Math.max(0, Math.hypot(x, y - cy) - PIN_HALF_PX);
+}
+
+/** B128.3: the middle of the object's room left to the object (px around it). */
+const MID_FREE_PX = 6;
+/**
+ * NOVAstitch (module m, B128.3, rev 2906): a pin's reach, 22 px everywhere, narrower only where the object is small on
+ * the screen: only as much as the object's middle (`mid`) stays the object's, MID_FREE_PX around it. Zoomed in, it is
+ * 22 again. The drop itself always takes the mouse.
+ */
+export function pinReach(tip: Vec2, mid: Vec2 | null | undefined, scale: number): number {
+  if (!mid) return PIN_REACH_PX;
+  return Math.max(0, Math.min(PIN_REACH_PX, pinGap(tip, mid, scale) - MID_FREE_PX));
+}
+/** The middle of the objects' bounds (mm); null: none. */
+export function boundsMid(objs: readonly DesignObject[]): Vec2 | null {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const o of objs) {
+    const b = objectBoundsCached(o);
+    if (!b) continue;
+    x0 = Math.min(x0, b.x);
+    y0 = Math.min(y0, b.y);
+    x1 = Math.max(x1, b.x + b.w);
+    y1 = Math.max(y1, b.y + b.h);
+  }
+  return x0 <= x1 ? [(x0 + x1) / 2, (y0 + y1) / 2] : null;
+}
+
+/** Does a pointer at `p` (mm) take the handle? Start / end pins: the whole drop and their reach around it. */
 export function handleHit(h: Handle, p: Vec2, scale: number): boolean {
-  const d = Math.hypot(h.p[0] - p[0], h.p[1] - p[1]);
   const pin = h.kind === "start" || h.kind === "end";
-  if (d < (pin ? PIN_TIP_HIT_PX : HANDLE_HIT_PX) / scale) return true;
-  if (!pin) return false;
-  return Math.hypot(h.p[0] - p[0], h.p[1] - PIN_HEAD_PX / scale - p[1]) < PIN_HIT_PX / scale;
+  if (pin) return pinGap(h.p, p, scale) <= pinReach(h.p, h.mid, scale);
+  return Math.hypot(h.p[0] - p[0], h.p[1] - p[1]) < HANDLE_HIT_PX / scale;
+}
+
+/** The last press that took one of several pins on the same place (B125: the second press takes the other). */
+let lastTaken: { key: string; p: Vec2; scale: number } | null = null;
+
+/**
+ * B125: of the marks within reach, the nearest to the pointer; marks that overlap there (within 3 px of each other), a
+ * second press in the same place (within 4 px) takes the other. `gap` gives each mark's distance (px); `press` false
+ * (the pointer only passing over) changes nothing.
+ */
+export function nearestMark<T>(marks: readonly T[], key: (m: T) => string, gap: (m: T) => number, p: Vec2, scale: number, press: boolean, reach: number | ((m: T) => number) = PIN_REACH_PX): T | null {
+  const within = (m: T) => (typeof reach === "number" ? reach : reach(m));
+  const near = marks.map((m) => ({ m, g: gap(m) })).filter((x) => x.g <= within(x.m)).sort((a, b) => a.g - b.g);
+  if (!near.length) return null;
+  let pick = near[0];
+  const tie = near.filter((x) => x.g - near[0].g <= 3);
+  const again = lastTaken && Math.hypot((p[0] - lastTaken.p[0]) * scale, (p[1] - lastTaken.p[1]) * scale) <= 4;
+  if (press && again && tie.length > 1) {
+    const at = tie.findIndex((x) => key(x.m) === lastTaken!.key);
+    if (at >= 0) pick = tie[(at + 1) % tie.length];
+  }
+  if (press) lastTaken = tie.length > 1 ? { key: key(pick.m), p, scale } : null;
+  return pick.m;
+}
+
+/** The handle a pointer at `p` takes: an ordinary handle first (it is small and precise), else the nearest pin. */
+export function handleAt(handles: readonly Handle[], p: Vec2, scale: number, press: boolean): Handle | null {
+  const plain = [...handles].reverse().find((h) => h.kind !== "start" && h.kind !== "end" && handleHit(h, p, scale));
+  if (plain) return plain;
+  return nearestMark(handles.filter((h) => h.kind === "start" || h.kind === "end"), (h) => `${h.objId}:${h.kind}`, (h) => pinGap(h.p, p, scale), p, scale, press, (h) => pinReach(h.p, h.mid, scale));
 }
 
 /** Handles of a selected lettering: arc (bend) above, letter spacing on the right. */
