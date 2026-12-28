@@ -564,6 +564,18 @@ export function measurePlan(
       if (isEmpty(i) || joinEnd[i]) { out.emptyWithThread += L; out.emptyPassages += L; }
       else if (isEmpty(lastI)) { out.emptyWithThread += L; out.emptyPassages += L; out.emptyLast += L; }
     }
+    // a jump without a trim that the program wrote between two pieces (`link`): thread left on the cloth, border to border
+    // like any stretch (board B245.4). One made by a person's «Salto minimo» is theirs
+    if (lastI !== null && pend?.jump && !pend.trim && !pend.other && objects[plan.objects[lastI]]?.link === "jump") {
+      closeWay();
+      const a: Vec2 = [X(lastI), Y(lastI)], L = d2(a, p), N = Math.max(1, Math.ceil(L / PIECE_STEP));
+      for (let m = 0; m < N; m++) {
+        const at = (t: number): Vec2 => [a[0] + (p[0] - a[0]) * t, a[1] + (p[1] - a[1]) * t], q = at((m + 0.5) / N), on = shapes.filter((s) => !s.line && s.test(q));
+        if (on.some((s) => (last.get(s.k) ?? -1) > i)) closeWay();
+        else ways.add(at(m / N), at((m + 1) / N), on.length ? 0 : L / N, lastI, i);
+      }
+      closeWay();
+    }
     if (lastI === null || pend?.trim || pend?.other) {
       if (open) out.runs++;
       open = true;
