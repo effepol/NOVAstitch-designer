@@ -21,7 +21,7 @@ export function installWritingInput(w: Window & typeof globalThis = window): () 
     e.preventDefault();
     e.stopImmediatePropagation();
     // it can't be finished: the person is told (finishFirst), and nothing is done on the old text
-    void finishFirst().then((ok) => ok && then());
+    void finishFirst(false).then((ok) => ok && then());
   };
   const replay = (target: EventTarget | null, e: Event) => {
     again.add(e);
