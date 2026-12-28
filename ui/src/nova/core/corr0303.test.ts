@@ -40,7 +40,6 @@ check(["avvio", "strumento/select", "pannello/disegno"].every((id) => added.incl
 
 // --- 3
 check(I["filum.barre.points"] === "Punti", "3 «Punti»");
-check(I["filum.digitalizza.hairlines"] !== I["filum.digitalizza.thin_lines"], `the two thin lines have distinct names (${I["filum.digitalizza.hairlines"]} / ${I["filum.digitalizza.thin_lines"]})`);
 check(!Object.values(I).some((v) => /guide dinamiche/i.test(v)) && /guide intelligenti/.test(I["filum.barre.no_smart_guides"]) && /guide intelligenti/.test(I["filum.finestre.ignore_smart_guides"]), "«guide intelligenti», no «guide dinamiche» left");
 check(["arch", "fish", "inflate"].every((k) => I[`filum.finestre.${k}`] !== E[`filum.finestre.${k}`]), "the Deform styles translated");
 

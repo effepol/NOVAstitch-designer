@@ -212,10 +212,3 @@ export function referenceAt(p: Vec2): ReferenceImage | null {
   for (let i = list.length - 1; i >= 0; i--) if (list[i].visible && !list[i].locked && refContains(list[i], p)) return list[i];
   return null;
 }
-
-/** The picture as file bytes (for the auto-digitizer). */
-export async function referenceBytes(r: ReferenceImage): Promise<{ name: string; bytes: Uint8Array }> {
-  const buf = await (await fetch(r.src)).arrayBuffer();
-  const ext = r.src.slice(5, r.src.indexOf(";")).split("/")[1] ?? "png";
-  return { name: `${r.name}.${ext === "jpeg" ? "jpg" : ext}`, bytes: new Uint8Array(buf) };
-}

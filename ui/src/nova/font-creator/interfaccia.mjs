@@ -109,6 +109,18 @@ try {
   check((await author.inputValue()) === "", "«Autore» è vuoto finché non lo scrive la persona");
   await author.fill("Bottega Ricami");
   await shot("0-autore", panel);
+  // «Non ottimizzare» (B132): spenta per un font di colonne; la persona la accende e la spegne
+  if (!given) {
+    const no = page.locator('[data-nova-anchor="k.noOptimize"] button');
+    const on = async () => (await no.getAttribute("aria-pressed")) === "true";
+    const says = () => page.evaluate(async () => (await import("/src/nova/font-creator/session.ts")).session().font.noOptimize);
+    check(!(await on()) && (await says()) === undefined, "«Non ottimizzare» è spenta da sola per un font di colonne");
+    await no.click();
+    check((await on()) && (await says()) === true, "accesa con un clic, e il font lo dice");
+    await shot("0-non-ottimizzare", panel);
+    await no.click();
+    check(!(await on()) && (await says()) === false, "spenta con un clic");
+  }
   await page.evaluate(async () => {
     const s = await import("/src/nova/font-creator/session.ts");
     s.goTappa("save");

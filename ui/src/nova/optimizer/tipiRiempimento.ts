@@ -20,5 +20,20 @@ export function fillKept(o: DesignObject): string | null {
   return null;
 }
 
+/**
+ * Why Ottimizza leaves an object of this stitch type as it is (null: it may work it), by the stitch type alone, never by
+ * the shape (B103, the human decision-maker, rev 2779: the Sequence shows «Non ottimizzare» by itself for these). Every fill but
+ * tatami and its varieties (fillKept); a satin over foam, bisatin or multi-column; an appliqué; a running line with
+ * ripple or zigzag. The one list: the route's filters (stradaA.ts) leave out these and the interface reads it here.
+ */
+export function stitchKept(o: DesignObject): string | null {
+  const s = o.stitch as { type: string; foam?: unknown; bisatin?: boolean; multi?: boolean; ripple?: unknown; zigzag?: unknown };
+  if (s.type === "fill") return fillKept(o);
+  if (s.type === "satin") return s.foam ? "satin over foam" : s.bisatin ? "bisatin" : s.multi ? "multi-column" : null;
+  if (s.type === "applique") return "appliqué";
+  if (s.type === "running") return s.ripple ? "ripple" : s.zigzag ? "zigzag" : null;
+  return null;
+}
+
 /** A fill the route may sew (rev 2371): tatami and its varieties. */
 export const routeFill = (o: DesignObject) => fillKept(o) === null;

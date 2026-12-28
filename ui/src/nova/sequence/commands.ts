@@ -16,6 +16,7 @@ import "../satin-tools/texts";
 // NOVAstitch (module 0, PR 4, 16/12): Ottimizza's order is kept until «De-ottimizza»
 import { reorderRefused } from "../core/optimizedRows";
 import { lockedMoved, refuseLocked } from "../core/lockedObjects";
+import { withOptimize, type OptimizeState } from "../core/noOptimize";
 import { refuseReorder } from "../core/orderLocked";
 
 export type Ties = "both" | "start" | "end" | "none";
@@ -191,6 +192,19 @@ export function showOnly(doc: StitchDocument, p: { ids: string[] }): StitchDocum
 
 /** Lock or unlock objects. */
 export const setLocked = (doc: StitchDocument, p: { ids: string[]; locked: boolean }) => patchAll(doc, p.ids, () => ({ locked: !!p.locked }));
+/** NOVAstitch (module m, B96): the lock's three states, Libero, Bloccato, «Non ottimizzare» (core/noOptimize.ts). */
+export function setOptimize(doc: StitchDocument, p: { ids: string[]; state: OptimizeState }): StitchDocument {
+  const set = new Set(p.ids);
+  let changed = false;
+  const objects = doc.objects.map((o) => {
+    if (!set.has(o.id)) return o;
+    const n = withOptimize(o, p.state);
+    if (JSON.stringify(n) === JSON.stringify(o)) return o;
+    changed = true;
+    return n;
+  });
+  return changed ? { ...doc, objects } : doc;
+}
 
 /** A group's name; empty, or the name the group would get anyway: its own name goes (as in Filum's Layers). */
 export function renameGroup(doc: StitchDocument, p: { group: string; name: string }): StitchDocument {
@@ -215,6 +229,7 @@ export const COMMANDS: Command<never>[] = [
   { id: "b.setVisible", label: { it: "Mostra o nascondi", en: "Show or hide" }, apply: setVisible },
   { id: "b.showOnly", label: { it: "Mostra solo questo", en: "Show only this" }, apply: showOnly },
   { id: "b.setLocked", label: { it: "Blocca o sblocca", en: "Lock or unlock" }, apply: setLocked },
+  { id: "b.setOptimize", label: { it: "Libero, bloccato o non ottimizzare", en: "Free, locked or do not optimise" }, apply: setOptimize },
   { id: "b.renameGroup", label: { it: "Rinomina il gruppo", en: "Rename the group" }, apply: renameGroup },
   { id: "b.setLink", label: { it: "Collegamento al successivo", en: "Connection to the next" }, apply: setLink },
   { id: "b.setStart", label: { it: "Partenza", en: "Start point" }, apply: setStart },

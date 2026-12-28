@@ -2,12 +2,10 @@
 //!
 //! ```text
 //! cargo run --release -p filum-core --features prof --example plan_bench -- \
-//!     [crates/core/tests/suite] [--only NAME] [--no-suite] [--no-synth] [--phases] [--dump DIR]
+//!     [--only NAME] [--phases] [--dump DIR]
 //! ```
 //!
-//! Every picture of the digitizer suite (with its sidecar json, as
-//! `digitize_suite` reads it) is digitized, and a few synthetic heavy designs
-//! are built (many fills, curved fills, gradient groups, satins, a pile of
+//! A few synthetic heavy designs are built (many fills, curved fills, gradient groups, satins, a pile of
 //! overlapping objects). Each design is planned
 //!
 //! * cold (a new engine),
@@ -25,7 +23,6 @@
 use std::path::PathBuf;
 use std::time::Instant;
 
-use filum_core::digitize::{decode_image, digitize_rgba, DigitizeOptions};
 use filum_core::geom::{pt, Point};
 use filum_core::model::*;
 use filum_core::{prof, Document, Engine};
@@ -33,21 +30,13 @@ use filum_core::{prof, Document, Engine};
 struct Case {
     name: String,
     doc: Document,
-    digitize_s: Option<f64>,
 }
 
 fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().collect();
-    let dir = PathBuf::from(args.iter().skip(1).find(|a| !a.starts_with("--")).map(String::as_str).unwrap_or("crates/core/tests/suite"));
     let only = args.iter().position(|a| a == "--only").and_then(|i| args.get(i + 1)).cloned();
     let phases = args.iter().any(|a| a == "--phases");
-    let mut cases: Vec<Case> = Vec::new();
-    if !args.iter().any(|a| a == "--no-suite") {
-        cases.extend(suite(&dir, only.as_deref())?);
-    }
-    if !args.iter().any(|a| a == "--no-synth") {
-        cases.extend(synthetic().into_iter().filter(|c| only.as_deref().is_none_or(|o| c.name.contains(o))));
-    }
+    let cases: Vec<Case> = synthetic().into_iter().filter(|c| only.as_deref().is_none_or(|o| c.name.contains(o))).collect();
 
     // --dump DIR: every design as a .filum file (to load in the editor and time it there)
     if let Some(dir) = args.iter().position(|a| a == "--dump").and_then(|i| args.get(i + 1)) {
@@ -58,7 +47,7 @@ fn main() -> Result<(), String> {
         }
         println!("{} designs written to {dir}", cases.len());
     }
-    println!("{:<22} {:>4} {:>7} | {:>8} | {:>8} | {:>8} {:>5} | {:>7} {:>16}", "design", "objs", "digit s", "cold", "warm", "edit", "regen", "stitches", "plan hash");
+    println!("{:<22} {:>4} | {:>8} | {:>8} | {:>8} {:>5} | {:>7} {:>16}", "design", "objs", "cold", "warm", "edit", "regen", "stitches", "plan hash");
     let mut totals: std::collections::BTreeMap<&'static str, (f64, u64)> = Default::default();
     for c in &cases {
         let d = &c.doc;
@@ -77,10 +66,9 @@ fn main() -> Result<(), String> {
 
         let stitches = plan.stitches.iter().filter(|s| s.is_stitch()).count();
         println!(
-            "{:<22} {:>4} {:>7} | {:>8.3} | {:>8.3} | {:>8.3} {:>5} | {:>7} {:016x}",
+            "{:<22} {:>4} | {:>8.3} | {:>8.3} | {:>8.3} {:>5} | {:>7} {:016x}",
             c.name,
             d.objects.len(),
-            c.digitize_s.map_or("-".to_string(), |s| format!("{s:.2}")),
             cold,
             warm,
             edit,
@@ -153,40 +141,6 @@ fn nudge(d: &Document) -> Document {
     d
 }
 
-fn suite(dir: &PathBuf, only: Option<&str>) -> Result<Vec<Case>, String> {
-    let mut images: Vec<PathBuf> = std::fs::read_dir(dir)
-        .map_err(|e| e.to_string())?
-        .filter_map(|e| e.ok().map(|e| e.path()))
-        .filter(|p| matches!(p.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase().as_str(), "png" | "jpg" | "jpeg" | "webp" | "gif" | "bmp"))
-        .filter(|p| only.is_none_or(|o| p.file_stem().and_then(|s| s.to_str()).unwrap_or("").contains(o)))
-        .collect();
-    images.sort();
-    let mut out = Vec::new();
-    for path in images {
-        let name = path.file_stem().and_then(|s| s.to_str()).unwrap_or("").to_string();
-        let bytes = std::fs::read(&path).map_err(|e| e.to_string())?;
-        let mut opts = DigitizeOptions::default();
-        let side = path.with_extension("json");
-        if side.exists() {
-            let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&side).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
-            let mut base = serde_json::to_value(&opts).unwrap();
-            if let (Some(b), Some(o)) = (base.as_object_mut(), v.as_object()) {
-                for (k, x) in o {
-                    if !k.starts_with('_') {
-                        b.insert(k.clone(), x.clone());
-                    }
-                }
-            }
-            opts = serde_json::from_value(base).map_err(|e| format!("{}: {e}", side.display()))?;
-        }
-        let (rgba, w, h) = decode_image(&bytes)?;
-        let (s, r) = time(|| digitize_rgba(&rgba, w, h, &opts));
-        let doc = Document { name: name.clone(), threads: r.threads, objects: r.objects, ..Document::default() };
-        out.push(Case { name, doc, digitize_s: Some(s) });
-    }
-    Ok(out)
-}
-
 // ---------------------------------------------------------------------------
 // synthetic designs
 
@@ -241,7 +195,7 @@ fn blob(c: Point, r: f64, n: usize, seed: f64) -> Vec<SubPath> {
 }
 
 fn doc(name: &str, objects: Vec<Object>, threads: usize) -> Case {
-    Case { name: name.into(), doc: Document { name: name.into(), threads: (0..threads).map(thread).collect(), objects, ..Document::default() }, digitize_s: None }
+    Case { name: name.into(), doc: Document { name: name.into(), threads: (0..threads).map(thread).collect(), objects, ..Document::default() } }
 }
 
 fn fill(method: FillMethod, angle: f64) -> FillParams {

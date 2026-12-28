@@ -6,8 +6,6 @@ edition.workspace = true
 license.workspace = true
 
 [features]
-default = ["digitize"]
-digitize = ["dep:image"]
 # scope timers (see src/prof.rs), for examples/plan_bench
 prof = []
 # NOVAstitch: the JSON Schema of the document model (schemars), for the public
@@ -21,6 +19,5 @@ kurbo.workspace = true
 roxmltree.workspace = true
 svgtypes.workspace = true
 filum-formats.workspace = true
-image = { workspace = true, optional = true }
 clipper2-rust = "1.2.0"
 schemars = { version = "1.2", optional = true }

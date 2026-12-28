@@ -10,7 +10,7 @@ import type { StitchDocument } from "../../types";
 import { blankObject, shapeToolObject } from "../core/filumObjects";
 import { setLanguage } from "../core/i18n";
 import type { SaveNewDeps } from "../core/saveNew";
-import { exportDesign, saveAsNewFile, type ExportDeps } from "./tools/files";
+import { exportDesign, pesVersionChoice, saveAsNewFile, type ExportDeps } from "./tools/files";
 import { TOOLS } from "./catalogue";
 import { checkArgs } from "./args";
 
@@ -88,6 +88,19 @@ async function main() {
   reset(null);
   const e6 = await codeOf(exportDesign({ format: "dst" }, failing));
   check(e6?.code === "export_failed" && !!e6.message?.includes("troppi punti"), "the engine fails: refused with its reason");
+
+  // PES: the user's PES version (P10): 6 unless 1 was chosen by hand
+  const mem = new Map<string, string>();
+  const ls = globalThis.localStorage;
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) } });
+  reset("/lavori/Logo.nsd");
+  where = "/lavori/Logo.pes";
+  r = await exportDesign({ format: "pes" }, ex);
+  check(r.pes_version === 6 && pesVersionChoice() === 6, "export_design: PES 6 unless chosen otherwise");
+  mem.set("filum.pesVersion", "1");
+  r = await exportDesign({ format: "pes" }, ex);
+  check(r.pes_version === 1 && pesVersionChoice() === 1, "  PES 1 when the user chose it by hand");
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: ls });
 
   // only machine formats
   const schema = TOOLS.find((x) => x.name === "export_design")!.inputSchema;

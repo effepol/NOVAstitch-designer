@@ -40,12 +40,21 @@ export interface ExportDeps {
   save(name: string, bytes: Uint8Array, format: string): Promise<string | null>;
 }
 
+/** The PES version the user chose (Export, Settings): 6 unless 1 was chosen by hand (P10). */
+export function pesVersionChoice(): 1 | 6 {
+  try {
+    return globalThis.localStorage?.getItem("filum.pesVersion") === "1" ? 1 : 6;
+  } catch {
+    return 6;
+  }
+}
+
 export const desktopExportDeps: ExportDeps = {
   async confirm(design, format) {
     const { ask } = await import("@tauri-apps/plugin-dialog");
     return ask(t("p.export.question", { design, format: format.toUpperCase() }), { title: t("p.export.title"), kind: "info", okLabel: t("p.export.yes"), cancelLabel: t("p.export.no") });
   },
-  render: (format) => engine.export(useStore.getState().doc, format, {}),
+  render: (format) => engine.export(useStore.getState().doc, format, { pesVersion: pesVersionChoice() }),
   save: (name, bytes, format) => saveFile(name, bytes, [{ name: format.toUpperCase(), extensions: [format] }]),
 };
 
@@ -66,5 +75,10 @@ export async function exportDesign(a: Record<string, unknown>, deps: ExportDeps 
   const path = await deps.save(`${design}.${format}`, bytes, format);
   if (!path) refuse("cancelled", "p.tool.export_cancelled");
   s.toast(t("p.export.done", { name: fileName(path!) }), "success");
-  return withNotice({ file: fileName(path!), format, bytes: bytes.length }, notice);
+  const out: Record<string, unknown> = { file: fileName(path!), format, bytes: bytes.length };
+  if (format === "pes") out.pes_version = pesVersionChoice();
+  // VP3 and SEW have no stop: the file turns each into a colour change (P7)
+  const stops = useStore.getState().plan?.stats?.stops ?? 0;
+  if ((format === "vp3" || format === "sew") && stops) out.stops_saved_as_colour_changes = stops;
+  return withNotice(out, notice);
 }
