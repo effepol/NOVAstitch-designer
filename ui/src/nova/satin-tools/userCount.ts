@@ -45,3 +45,19 @@ export function oneGroup(doc: StitchDocument, ids: readonly string[]): string | 
   const [k] = keys;
   return keys.size === 1 && k?.startsWith("g:") ? k.slice(2) : null;
 }
+
+/** B121 point 3 (rev 2869): the running stitches the program made, that the user does not touch: a «Dividi e dirigi»
+ *  group's links (and their visits), and Ottimizza's passages (a lettering's too). A running stitch the user
+ *  drew stays, in a group or not. */
+export function programRun(doc: StitchDocument): (o: DesignObject) => boolean {
+  const links = new Set<string>();
+  for (const g of doc.nova?.splitGroups ?? []) g.linkIds.forEach((id) => links.add(id));
+  return (o) => o.stitch.type === "running" && (madeByOptimizer(o.id) || links.has(o.id) || links.has(visitOf(o) ?? o.id));
+}
+
+/** The objects whose settings the panel shows: without the program's running stitches, unless there is nothing else. */
+export function shownInPanel(doc: StitchDocument, objects: DesignObject[]): DesignObject[] {
+  const made = programRun(doc);
+  const own = objects.filter((o) => !made(o));
+  return own.length ? own : objects;
+}

@@ -48,7 +48,7 @@ import { differingSettings, EditTargets, settingLabel, useEditTargets } from "./
 import { panelRange } from "../nova/core/stitchLimits";
 import { stitchFieldsFor, stitchTypeOf, useStitchTypes, type FieldsPlace, type StitchSectionProps } from "../nova/core/stitchTypes";
 import { objectName } from "../lib/objectName"; // NOVAstitch (module m, B11): an object with no name shows its type and number (lib/objectName.ts)
-import { userCount } from "../nova/satin-tools/userCount"; // NOVAstitch (module m, B117 point 2)
+import { shownInPanel, userCount } from "../nova/satin-tools/userCount"; // NOVAstitch (module m, B117 point 2)
 
 /** An object's small picture (its shape in its colour). NOVAstitch (02/12): exported for module b's Sequence panel. */
 export function Thumb({ o, color }: { o: DesignObject; color: string }) {
@@ -1051,7 +1051,10 @@ function StitchOptions({ o }: { o: DesignObject }) {
 function MultiProperties({ objects }: { objects: DesignObject[] }) {
   const threads = useStore((s) => s.doc.threads);
   const ids = objects.map((o) => o.id);
-  const types = [...new Set(objects.map((o) => o.stitch.type))];
+  // NOVAstitch (module m, B121 point 3, rev 2869): the links and passages the program made are not shown (not in the
+  // types, no options of their own); the transform and the thread still take all the objects
+  const own = shownInPanel(useStore.getState().doc, objects);
+  const types = [...new Set(own.map((o) => o.stitch.type))];
   return (
     <div className="props">
       <div className="props-head">
@@ -1101,7 +1104,7 @@ function MultiProperties({ objects }: { objects: DesignObject[] }) {
       <Section title={t("filum.pannelli.transform")}>
         <TransformPanel objects={objects} />
       </Section>
-      <MultiStitchOptions objects={objects} />
+      <MultiStitchOptions objects={own} />
       <Section title={t("filum.pannelli.thread_2")}>
         <ThreadPicker
           value={objects[0]?.thread}
