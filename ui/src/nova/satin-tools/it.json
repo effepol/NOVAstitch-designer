@@ -28,7 +28,7 @@
   "m.hint.split.shape": "Dividi e dirigi · sinistro: taglio, destro: direzione · spostare una fine: clic sulla linea, poi il pallino · Invio applica",
   "m.hint.split.assisted": "Dividi e dirigi · trascina per tagliare · Invio applica",
   "m.hint.split.group": "Dividi e dirigi · un capo: clic sulla linea, poi trascina il pallino · trascina inizio (○) e fine (□) · Canc cancella · Backspace toglie l'ultima",
-  "m.split.uncovered": "Con questo inizio e questa fine un collegamento resta scoperto (cucito sopra un satin già fatto). Se c'è, il taglio a T grigio lo risolve: cliccalo per aggiungerlo; altrimenti sposta l'inizio o la fine.",
+  "m.split.uncovered": "Con questo inizio e questa fine un collegamento resta scoperto (cucito sopra un satin già fatto). Il taglio a T giallo tratteggiato lo risolve: clicca il «+» per aggiungerlo, oppure sposta l'inizio o la fine.",
   "m.split.counterLeft": "Il sottopunto a contorno non arriva a un buco della sagoma: quel buco resta senza sottopunto. Controlla la sagoma o le linee di divisione.",
   "m.corners.normal": "Normale",
   "m.corners.mitred": "Mitrale",
@@ -42,7 +42,7 @@
   "m.split.contour": "sottopunto di contorno",
   "m.split.underlayFirst": "Questo gruppo chiede prima tutti i sottopunti: si cuce pezzo per pezzo",
   "m.split.oldRules": "Gruppo creato con una versione precedente: ricalcolato con le regole nuove.",
-  "m.split.blocked": "Un pezzo non è una colonna (più di due testate, binari che non si guardano, o un buco): è in rosso e non viene cucito. Il taglio grigio tratteggiato lo risolve: cliccalo per aggiungerlo.",
+  "m.split.blocked": "Un pezzo non è una colonna (più di due testate, binari che non si guardano, o un buco): è in rosso e non viene cucito. Il taglio giallo tratteggiato lo risolve: clicca il «+» per aggiungerlo.",
   "m.split.panel.overlap": "Sormonto (mm)",
   "m.split.panel.overlapHint": "Quanto un pezzo entra nell'altro dove si toccano: tutto il valore nel pezzo lungo il cui fianco corre il taglio, metà per parte tra due testate.",
   "m.split.panel.editLines": "Modifica linee",
@@ -144,5 +144,7 @@
   "m.set.multi": "Una colonna per tracciato",
   "m.set.expand": "Allarga la forma",
   "m.set.ramp": "Rampa di densità",
-  "m.set.tatamiRoute": "Percorso del tatami"
+  "m.set.tatamiRoute": "Percorso del tatami",
+  "m.split.blocked.noCut": "Un pezzo non è una colonna ed è in rosso, e non trovo un taglio che lo risolva. Controlla le linee di direzione su quel pezzo e quante testate ha: una colonna ne ha due. Poi aggiungi tu un taglio.",
+  "m.split.uncovered.noCut": "Con questo inizio e questa fine un collegamento resta scoperto (cucito sopra un satin già fatto), e non trovo un taglio a T che lo risolva. Sposta l'inizio o la fine, o controlla le linee di direzione vicino al collegamento."
 }
