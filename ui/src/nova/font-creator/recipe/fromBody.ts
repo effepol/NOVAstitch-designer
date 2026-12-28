@@ -1,15 +1,15 @@
 // Module q (board B173–B176; rev 2798, human decision-maker): dots and accents are sewn starting from the letter's body.
 // Sewn as a group of columns, a letter can begin in its sign when that is the nearest thing to the letter before: the thread
 // goes straight to the dot, slanting in sight, and only then to the stem. Here, once the lettering is sewn and every other
-// choice is made, such a letter goes into the body first, where the word measured with it is no worse.
+// choice is made, such a letter goes into the body first, but where that puts a piece of thread more over the sewing (rev 2902).
 
 import { objectBoundsCached } from "../../../lib/geometry";
 import type { TextSpec } from "../../../lib/text";
 import type { DesignObject, StitchDocument, Vec2 } from "../../../types";
 import type { TextPassContext } from "../../core/textPasses";
 import { satinRails } from "../../../lib/multicolorSatin";
-import { machineOf } from "../../optimizer/doc";
-import { letterEnds, lettersOf, refOf, sewLetter, withoutTravel, type LetteringNova, type PlacedLetter } from "../lettering";
+import { isOver, limitOf } from "../../core/trattoScoperto";
+import { letterEnds, lettersOf, refOf, sewLetter, tiesFree, withoutTravel, type LetteringNova, type PlacedLetter } from "../lettering";
 import { distToRails, endsOf } from "../rtl";
 import { fontEnds } from "./letters";
 import { measure, type Planner } from "./measured";
@@ -29,14 +29,14 @@ export function toSign(before: DesignObject[], letter: DesignObject[], reach: nu
     return r ? Math.min(m, distToRails(r, to)) : m;
   }, Math.hypot(to[0] - from[0], to[1] - from[1]));
   // the first column stands apart above all the others
-  return bare <= reach && boxes.slice(1).every((b) => b.y > boxes[0].y + boxes[0].h);
+  return !isOver(bare, reach) && boxes.slice(1).every((b) => b.y > boxes[0].y + boxes[0].h);
 }
 
 /** The letter sewn into its body before its sign, with, on each piece, how it is without (nova.letterPiece), as for a recipe:
  *  «Ottimizza» starts from the letter as it was. Null: a piece was parted, it can't be told. */
-export function fromBody(l: PlacedLetter, e: { start: Vec2; end: Vec2 }): DesignObject[] | null {
+export function fromBody(l: PlacedLetter, e: { start: Vec2; end: Vec2 }, limit: number): DesignObject[] | null {
   const pieces = withoutTravel(l.objs);
-  const out = sewLetter(l.objs, e.start, e.end, endsOf, true);
+  const out = tiesFree(sewLetter(l.objs, e.start, e.end, endsOf, limit), true);
   const start = refOf(pieces, e.start), end = refOf(pieces, e.end);
   if (!start || !end || pieces.some((o) => !out.some((x) => x.id === o.id))) return null;
   return out.map((o) => {
@@ -54,13 +54,13 @@ export async function fromBodyPass(spec: TextSpec, objects: DesignObject[], objs
   const nova = (spec.nova ?? {}) as LetteringNova;
   const laid = lettersOf(objects), now = lettersOf(objs)?.map((l) => l.objs);
   if (!laid || !now || laid.length !== now.length || (nova.ends ?? "font") !== "font") return objs;
-  const { sewThrough } = machineOf(doc);
+  const limit = limitOf(doc);
   const word = laid.map((l) => ctx.letters?.get(l.letter)?.word ?? -1);
   let changed = false;
   for (let i = 1; i < laid.length; i++) {
-    if (nova.manual?.[laid[i].letter] || now[i].some((o) => o.nova?.letterPiece || o.locked) || !toSign(now[i - 1], now[i], sewThrough + 0.3)) continue;
+    if (nova.manual?.[laid[i].letter] || now[i].some((o) => o.nova?.letterPiece || o.locked) || !toSign(now[i - 1], now[i], limit)) continue;
     Object.assign(laid[i], fontEnds(laid[i], ctx.letters?.get(laid[i].letter)));
-    const e = letterEnds(laid, i, nova), own = e && fromBody(laid[i], e);
+    const e = letterEnds(laid, i, nova), own = e && fromBody(laid[i], e, limit);
     if (!own) continue;
     // what the lettering put after the letter stays, and its text
     const { link, trimAfter } = now[i].at(-1)!;
@@ -72,9 +72,9 @@ export async function fromBodyPass(spec: TextSpec, objects: DesignObject[], objs
       return { ...end, trimAfter, ...(link ? { link } : {}), text } as DesignObject;
     });
     const those = word.flatMap((w, k) => (w === word[i] ? [k] : []));
-    // rev 2893: no stretch in sight longer than the machine sews straight, not even where the word had a longer one already
     const [was, is] = await Promise.all([now[i], other].map((x) => measure(doc, those.map((k) => (k === i ? x : now[k])), plan)));
-    if (is.trims > was.trims || is.jumps > was.jumps || is.pieces > was.pieces || is.fillPieces > was.fillPieces || is.longest > sewThrough + 1e-6) continue;
+    // from the body always (rev 2798), but for a stretch over the limit or a piece more over the sewing (rev 1978, 2902)
+    if (is.far > was.far || is.pieces > was.pieces || is.fillPieces > was.fillPieces) continue;
     now[i] = other;
     changed = true;
   }

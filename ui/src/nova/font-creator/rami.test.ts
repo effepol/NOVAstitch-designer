@@ -245,9 +245,9 @@ check(letterMarkers(fx.doc.objects)?.length === 4 && fx.doc.objects.some(isLette
   const r = at([satin("r", 0, 10, 0, 3.4, 1.6)], -2.6, "r");
   // as the thread takes it: into the dot from below, the side near the letter before
   const dotFirst = [satin("dot", 0, 2.6, 0, 0.4, 1.6), i[0]];
-  check(toSign(r, dotFirst, 3.3) && !toSign(r, i, 3.3), "B173 from the letter before straight to the dot: seen");
+  check(toSign(r, dotFirst, 3) && !toSign(r, i, 3), "B173 from the letter before straight to the dot: seen");
   const l: PlacedLetter = { letter: 1, char: "i", objs: i };
-  const sewn = fromBody(l, letterEnds([l], 0)!)!;
+  const sewn = fromBody(l, letterEnds([l], 0)!, 3)!;
   const dot = sewn.findIndex((o) => o.id === "dot");
   check(dot > 0 && sewn[0].paths[0].nodes[0].p[1] >= 4 && !sewn[dot].trimAfter && !!sewn[dot].nova?.letterPiece, `B173 into the stem, then the dot (${sewn.map((o) => o.id).join(" ")})`);
   // the lettering written again: its ids go to the objects in the same place (carryOver), or are new in a copy

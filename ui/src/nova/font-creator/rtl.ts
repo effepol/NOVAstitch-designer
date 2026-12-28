@@ -24,6 +24,7 @@ import { flattenSubPath } from "../../lib/bezier";
 import { satinRails } from "../../lib/multicolorSatin";
 import { sequence, type Piece } from "../satin-tools/sequence";
 import { comesBack, homeEnd } from "../core/lineEnds";
+import { isOver } from "../core/trattoScoperto";
 import type { DesignObject, StitchParams, Vec2 } from "../../types";
 
 const sub = (a: Vec2, b: Vec2): Vec2 => [a[0] - b[0], a[1] - b[1]];
@@ -254,8 +255,6 @@ export const distToRails = ([a, b]: [Vec2[], Vec2[]], q: Vec2) => a.slice(0, b.l
 
 /** How far into the body the thread goes in before it goes to the letter's sign (mm). */
 const FOOT = 0.8;
-/** The way from the body to a sign the machine sews with no trim (mm): what it sews through, less a little (joined.ts). */
-const NEAR = 2.75;
 
 /** The end of a column nearest S, reached from inside it: where the thread comes in before it goes to a sign. */
 function footAt(rails: [Vec2[], Vec2[]], S: Vec2): Vec2[] {
@@ -275,7 +274,7 @@ function footAt(rails: [Vec2[], Vec2[]], S: Vec2): Vec2[] {
 }
 
 /** A glyph of satin columns, sewn from S to E as a group of module m. */
-function sewnSatins(objs: DesignObject[], S: Vec2, E: Vec2, tag: string, bodyFirst: boolean): DesignObject[] {
+function sewnSatins(objs: DesignObject[], S: Vec2, E: Vec2, tag: string, bodyFirst: number | undefined): DesignObject[] {
   let satins = objs.map((o) => ({ o, rails: satinRails(o)! }));
   // E in the middle of a piece: the piece parted there, so E is at a testata (module m does the same)
   const atTestata = satins.some(({ rails }) => {
@@ -302,14 +301,14 @@ function sewnSatins(objs: DesignObject[], S: Vec2, E: Vec2, tag: string, bodyFir
   // NOVAstitch (module q, data, Architect, B173), `bodyFirst`: never to the sign (the dot of an i, an accent) before the body: when the
   // sequence goes there first, with nothing sewn, the thread comes in at the body, goes to the sign and comes back
   const early = steps.findIndex((x) => x.kind === "jump");
-  const to = !bodyFirst || early < 0 || steps.slice(0, early).some((x) => x.kind === "satin") ? undefined : steps.slice(early).find((x) => x.kind === "satin");
+  const to = bodyFirst === undefined || early < 0 || steps.slice(0, early).some((x) => x.kind === "satin") ? undefined : steps.slice(early).find((x) => x.kind === "satin");
   /** The jumps that are sewn: to the sign and back. */
   let near = 0;
   if (to?.kind === "satin") {
     const body = satins.filter((x) => x.o.id !== to.id).reduce((a, b) => (distToRails(b.rails, S) < distToRails(a.rails, S) ? b : a), satins.find((x) => x.o.id !== to.id)!);
     const foot = body ? footAt(body.rails, S) : [];
     const sign = byId.get(to.id)!.rails;
-    if (foot.length > 1 && distToRails(sign, foot[1]) <= NEAR) near = 2;
+    if (foot.length > 1 && !isOver(distToRails(sign, foot[1]), bodyFirst!)) near = 2;
     if (near) steps.splice(0, early, { kind: "run", path: foot });
   }
   // the runs and satins in order; each run named after the satin covering it (the next one; the last run, the one before)
@@ -391,7 +390,7 @@ function reordered(objs: DesignObject[], S: Vec2, E: Vec2, ends: EndsOf): Design
  * of module m, any other glyph reordered (the right-to-left version, and the lettering «a rami»).
  * tag: the links' ids, after the column they lie under.
  */
-export function sewGlyph(objs: DesignObject[], S: Vec2, E: Vec2, tag = "rtl", ends: EndsOf = endsOf, bodyFirst = false): DesignObject[] {
+export function sewGlyph(objs: DesignObject[], S: Vec2, E: Vec2, tag = "rtl", ends: EndsOf = endsOf, bodyFirst?: number): DesignObject[] {
   const sewn = objs.filter((o) => o.visible !== false);
   const hidden = objs.filter((o) => o.visible === false);
   if (!sewn.length) return objs.map((o) => ({ ...o }));

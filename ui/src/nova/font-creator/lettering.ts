@@ -442,8 +442,8 @@ export function tiesFree(objs: readonly DesignObject[], own = false): DesignObje
   });
 }
 
-/** `bodyFirst` (rtl.ts): the letter's sign, the dot of an i or an accent, is reached from its body. */
-export function sewLetter(objs: DesignObject[], S: Vec2, E: Vec2, endsBy: EndsOf = endsOf, bodyFirst = false): DesignObject[] {
+/** `bodyFirst` (rtl.ts): the letter's sign, the dot of an i or an accent, is reached from its body, up to so far (mm). */
+export function sewLetter(objs: DesignObject[], S: Vec2, E: Vec2, endsBy: EndsOf = endsOf, bodyFirst?: number): DesignObject[] {
   const base = glyphEnds(objs, endsBy);
   if (!base) return objs.map((o) => ({ ...o }));
   if (same(S, base.start, 1e-4) && same(E, base.end, 1e-4) && continuous(objs, endsBy)) return objs.map((o) => ({ ...o }));
@@ -455,7 +455,7 @@ export function sewLetter(objs: DesignObject[], S: Vec2, E: Vec2, endsBy: EndsOf
     return objs.map((o) => ({ ...o, ...(s && o === first ? { start: S } : {}), ...(e && o === last ? { end: E } : {}) }));
   }
   const origin = sewnOf(objs)[0].paths.find((sp) => sp.nodes.length)!.nodes[0].p;
-  const key = (endsBy === endsOf ? "" : "real ") + (bodyFirst ? "body " : "") + keyOf(objs, S, E, origin);
+  const key = (endsBy === endsOf ? "" : "real ") + (bodyFirst === undefined ? "" : `body ${bodyFirst} `) + keyOf(objs, S, E, origin);
   let plan = sewnCache.get(key);
   if (!plan) {
     sewings++;
