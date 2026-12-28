@@ -39,6 +39,7 @@
   "r.net.name.trims": "the trims",
   "r.net.name.jumps": "the jumps without a trim",
   "r.net.name.sight": "the thread in sight",
+  "r.net.name.tooLong": "the longest passage in sight, beyond {m} mm,",
   "r.net.name.sparse": "the sparse stitch over the columns",
   "r.net.name.overOk": "the allowed thread over the sewing",
   "r.net.name.cutTravel": "the travel with the thread cut",

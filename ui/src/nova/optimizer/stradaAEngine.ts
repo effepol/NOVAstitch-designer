@@ -9,7 +9,7 @@ import type { DesignObject, PlanData, StitchDocument, Vec2 } from "../../types";
 import type { EngineCentre } from "./postman";
 import { optimizeDesignA, PROGRESS_SPAN, type DesignA, type ObjectTrims, type StradaAParams, type VisitStarts } from "./stradaA";
 import { buried, buriedByColour, measurePlan, unsewn } from "./planMeasure";
-import { netSide, neverWorse, type NetSide, type NetVerdict } from "./maiPeggio";
+import { netSide, neverWorse, wholeSide, type NetSide, type NetVerdict } from "./maiPeggio";
 import { contradiction, inOrder } from "./vincoli";
 import { countedOdd } from "./contaColonne";
 import { drawnLines, filledLetterings, lostLines, machineOf, noLetterPiece, overMaxOf } from "./doc";
@@ -110,7 +110,7 @@ function answer(eng: StradaAEngine, data: { doc: StitchDocument; params?: Strada
   // the net judges with the design's own limit (thresholds.overMax), the one the route was made with (rev 1987, 1989)
   const limits = { overMax: data.params?.over ?? overMaxOf(data.doc), sewThrough: data.params?.sewThrough ?? machineOf(data.doc).sewThrough, drawn: drawnLines(data.doc) };
   const measuredWhole = (d: StitchDocument, plan: PlanData) => measurePlan(d.objects, plan, limits);
-  const measured = (d: StitchDocument, plan: PlanData) => netSide(measuredWhole(d, plan));
+  const measured = (d: StitchDocument, plan: PlanData) => wholeSide(measuredWhole(d, plan));
   const before = measured(data.doc, pb);
   let routeMs = 0;
   /** A letter's filling taken for its font's travel runs, against the design in front of the user: the letters made again
@@ -213,7 +213,7 @@ function answer(eng: StradaAEngine, data: { doc: StitchDocument; params?: Strada
       for (const alone of [false, true]) {
         const doc = withAuthorLetter(top.doc, { ...one, objs: asSaved(one.objs) }, alone), run = top.run;
         if (inOrder(doc.objects) !== doc.objects) continue;
-        const plan = planWith(eng, doc), whole = measuredWhole(doc, plan), side = netSide(whole), sewn = { objects: doc.objects, plan };
+        const plan = planWith(eng, doc), whole = measuredWhole(doc, plan), side = wholeSide(whole), sewn = { objects: doc.objects, plan };
         // rev 2601: never one trim more for it (the net alone would give trims for less thread over the sewing)
         if (side.trims > top.side.trims) continue;
         // rev 2568: nor, for a trim less, a stretch in sight over the design's «sew straight up to» longer than there was
