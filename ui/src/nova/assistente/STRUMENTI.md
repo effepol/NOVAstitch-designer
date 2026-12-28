@@ -417,7 +417,7 @@ Nessun parametro.
 
 Dove: programma aperto, assistente acceso.
 
-Export the open design for an embroidery machine. The program first asks the user in a window of its own whether to export; then the user chooses where to save in the Save dialog. If the user says no or cancels, nothing is written and the request is refused. Not an Undo step; the design does not change. Check stitch_count and read_warnings before. notice in the answer: a work still going on (e.g. «Dividi e dirigi» after Enter) is not in the exported file, which has the design as it was before it; tell the user, and propose to export again when it has ended.
+Export the open design for an embroidery machine. The program first asks the user in a window of its own whether to export; then the user chooses where to save in the Save dialog. If the user says no or cancels, nothing is written and the request is refused. Not an Undo step; the design does not change. Check stitch_count and read_warnings before. notice in the answer: a work still going on (e.g. «Dividi e dirigi» after Enter) is not in the exported file, which has the design as it was before it; tell the user, and propose to export again when it has ended. pes_version (PES only): 6 by default, with the design's exact threads; 1 only if the user chose it by hand in Export or Settings (for very old machines). stops_saved_as_colour_changes (VP3, SEW): these formats have no stop, so each stop was saved as a colour change to a colour that looks the same; the machine stops there. Tell the user how many.
 
 | Parametro | Tipo | Obbligatorio | Limiti e valori | Descrizione |
 |---|---|---|---|---|

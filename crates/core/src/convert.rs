@@ -397,9 +397,8 @@ impl Default for CentreLineOpts {
 /// network by [`crate::vision::strokes`]: short spurs are pruned, lines
 /// continue straight through junctions, and free ends are extended to the
 /// shape's tip.
-#[cfg(feature = "digitize")]
 pub fn centre_lines(rings: &[Ring], o: &CentreLineOpts) -> Vec<CentreLine> {
-    use crate::digitize::{edt_sq, zhang_suen};
+    use crate::vision::{edt_sq, zhang_suen};
     use crate::geom::scanline;
     use crate::vision::strokes::{strokes, StrokeOpts};
 
@@ -926,7 +925,6 @@ mod tests {
         assert_eq!(r.unused.len(), 1);
     }
 
-    #[cfg(feature = "digitize")]
     #[test]
     fn centre_line_of_a_bar() {
         let bar = vec![rect(0.0, 0.0, 40.0, 4.0)];
@@ -943,7 +941,6 @@ mod tests {
         assert!((mid - 4.0).abs() < 0.5, "width {mid}");
     }
 
-    #[cfg(feature = "digitize")]
     #[test]
     fn cut_lines_split_the_centre_line() {
         let bar = vec![rect(0.0, 0.0, 40.0, 4.0)];

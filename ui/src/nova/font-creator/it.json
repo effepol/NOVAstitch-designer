@@ -98,6 +98,8 @@
   "k.info.originalUrl": "Font originale (indirizzo web)",
   "k.info.keywords": "Parole chiave",
   "k.info.keywordsHint": "Separate da virgole: aiutano a trovare il font.",
+  "k.info.noOptimize": "Non ottimizzare",
+  "k.info.noOptimizeHint": "Le lettere si cuciono come le hai disegnate, tagli compresi",
   "k.info.advanced": "Avanzate",
   "k.adv.leading": "Interlinea",
   "k.adv.leadingHint": "La distanza tra una riga e la successiva in una scritta su più righe.",

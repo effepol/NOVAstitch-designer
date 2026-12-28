@@ -55,7 +55,7 @@ for (const theme of ["light", "dark"] as const) {
 // ---- r.4 every error or danger component has an icon and a text
 const app = read("ui/src/App.tsx");
 check(/t\.kind === "error"[^\n]*<[A-Z][A-Za-z]* size/.test(app), "r.4 an error toast shows an icon beside its text");
-for (const sel of [".hint.warn", ".dz-hint.warn", ".badge.warn", ".font-meta.warn", ".tm-report.warn", ".mine-report.warn", ".dz-stats .warn", ".btn.danger"])
+for (const sel of [".hint.warn", ".badge.warn", ".font-meta.warn", ".tm-report.warn", ".mine-report.warn", ".btn.danger"])
   check(new RegExp(`${sel.replace(/\./g, "\\.")}::before\\s*\\{[^}]*mask`).test(css) || new RegExp(`${sel.replace(/\./g, "\\.")}::before[^{]*\\{[^}]*mask`).test(css) || css.includes(`${sel}::before`), `r.4 ${sel} gets an icon before its text`);
 const inlineDanger = walk("ui/src").filter((f) => /\.tsx$/.test(f) && /style=\{\{\s*color:\s*"var\(--danger/.test(readFileSync(path.join(root, f), "utf8")));
 check(inlineDanger.length === 0, `r.4 no message is red by colour alone (inline --danger colours: ${inlineDanger.join(", ") || "none"})`);
