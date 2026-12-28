@@ -43,6 +43,8 @@ export interface ActionReplacementEntry {
   /** NOVAstitch (rev 2043): asked before the confirmation; a message (in the current language) when it cannot run on
    *  this design, null when it can. */
   canRun?(doc: StitchDocument): string | null;
+  /** NOVAstitch (module r, rev 2787): a line for the confirmation, on the design as it is when the window opens; null: none. */
+  noteOf?(doc: StitchDocument): string | null;
 }
 
 const entries = new Map<ReplaceableAction, ActionReplacementEntry>();
@@ -63,6 +65,8 @@ export function registerActionReplacement(e: ActionReplacementEntry): () => void
     if (entries.get(e.action) === e) entries.delete(e.action);
   };
 }
+
+const noted = (note: string | null | undefined) => (note ? { note } : {});
 
 /** The replacement of an action, if a module registered one. */
 export const actionReplacement = (action: ReplaceableAction): ActionReplacementEntry | undefined => entries.get(action);
@@ -85,7 +89,7 @@ export async function replaceAction(action: ReplaceableAction): Promise<boolean>
     running.add(action);
     let answer: string;
     try {
-      answer = await confirmWholeDesign(confirm, { from: "menu" });
+      answer = await confirmWholeDesign(confirm, { from: "menu", ...noted(e.noteOf?.(useStore.getState().doc)) });
     } finally {
       running.delete(action);
     }

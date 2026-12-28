@@ -50,6 +50,9 @@ export interface TextPassEntry {
 /** NOVAstitch (module 0, B152): specs to be laid out with the letters sewn as before the author's way was looked for
  *  (font-creator/authorLetters.ts), nothing measured: for who does not use the result, or compares with a design saved so. */
 export const lettersAsBefore = new WeakSet<object>();
+// NOVAstitch (module q, data, Architect, B124): the same, sewn as before the letters met at any point of their columns
+// (font-creator/recipe/joined.ts).
+export const lettersNotJoined = new WeakSet<object>();
 
 const entries = new Map<string, TextPassEntry & { seq: number }>();
 let seq = 0;

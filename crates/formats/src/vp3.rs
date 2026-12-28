@@ -47,7 +47,8 @@ fn patch_offset(out: &mut Vec<u8>, pos: usize) {
 const MAX_HEADER_UNITS: i32 = i32::MAX / 100;
 
 pub(crate) fn write(p: &Pattern, opts: &WriteOptions) -> Result<Vec<u8>, Error> {
-    let e = encode(p, SETTINGS, opts.long_stitch_as_jumps);
+    let mut e = encode(p, SETTINGS, opts.long_stitch_as_jumps);
+    e.stops_as_near_colors(); // VP3 has no stop: NOVAstitch P7
     let blocks = e.colorblocks_starting_with_change();
     check_count("VP3", blocks.len(), 0xFFFF, "colour blocks")?;
     let (min_x, min_y, max_x, max_y) = e.bounds();
@@ -124,20 +125,46 @@ fn write_colorblock(
     out.extend_from_slice(&[0x00, 0x05, 0x00]);
     let end_pos = out.len();
     out.u32le(0);
-    let (fx, fy, lx, ly) = match (recs.first(), recs.last()) {
-        (Some(f), Some(l)) if !first => (f.x, f.y, l.x, l.y),
+    // NOVAstitch (P9): a block after the first starts at its first real stitch, not where
+    // the previous colour ended, so the move there is not written as a long `80 01` stitch.
+    // pyembroidery's reader skips a start that reads x or y exactly 0 (`abs_x != 0 and
+    // abs_y != 0`), which would shift the whole colour: there the start moves 0.1 mm (at
+    // most 0.2) off the axis, and the first stitch still lands on its own point.
+    let start = recs.iter().find(|r| r.cmd == Cmd::Stitch).or(recs.first());
+    let (fx, fy, lx, ly) = match (start, recs.last()) {
+        (Some(f), Some(l)) if !first => (off_axis(f.x, cx), off_axis(f.y, cy), l.x, l.y),
         (Some(_), Some(l)) => (0, 0, l.x, l.y),
         _ => (0, 0, 0, 0),
     };
     out.i32be((fx as f64 - cx).trunc() as i32 * 100);
     out.i32be((-(fy as f64 - cy)).trunc() as i32 * 100);
+    // the reader puts the start where the truncated values say (with a centre of half a unit,
+    // 0.1 mm off `fx`): the stitches go on from there, so every one lands on its own point
+    let (rx, ry) = if first { (fx, fy) } else { (read_back(fx, cx), read_back(fy, cy)) };
     write_thread(out, thread);
-    out.i32be((lx - fx) * 100);
-    out.i32be(-(ly - fy) * 100);
-    write_stitches(out, recs, fx, fy)?;
+    out.i32be((lx - rx) * 100);
+    out.i32be(-(ly - ry) * 100);
+    write_stitches(out, recs, rx, ry)?;
     out.u8(0);
     patch_offset(out, end_pos);
     Ok(())
+}
+
+/// Where a block start written at `v` (units) reads back in pyembroidery: the value written
+/// is `v - centre` truncated, the centre written is truncated too, and the reader adds them.
+pub(crate) fn read_back(v: i32, centre: f64) -> i32 {
+    (v as f64 - centre).trunc() as i32 + centre.trunc() as i32
+}
+
+/// The block start nearest to `v` that does not read back as 0 (NOVAstitch, P23, Y40: the
+/// check is on the value with the centre taken away, not on `v`: with a centre of half a
+/// unit, `v` = 1 reads back as 0 too).
+pub(crate) fn off_axis(v: i32, centre: f64) -> i32 {
+    let mut v = v;
+    while read_back(v, centre) == 0 {
+        v += 1;
+    }
+    v
 }
 
 fn write_thread(out: &mut Vec<u8>, t: &Thread) {
@@ -306,4 +333,29 @@ fn read_colorblock(r: &mut Reader, raw: &mut RawPattern, cx: i32, cy: i32) -> Re
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{off_axis, read_back};
+
+    #[test]
+    fn block_start_never_reads_back_as_zero() {
+        // NOVAstitch P23 (Y40): a colour starting at the centre, or half a unit from it
+        for centre in [0.0, 0.5, -0.5, 1.5, -1.5, 10.0, 10.5, -10.5, 63.5] {
+            for v in -40..=40 {
+                let w = off_axis(v, centre);
+                assert_ne!(read_back(w, centre), 0, "start {v} with centre {centre} still reads 0");
+                assert!((0..=2).contains(&(w - v)), "start {v} moved by {}", w - v);
+                if read_back(v, centre) != 0 {
+                    assert_eq!(w, v, "start {v} moved though it reads {}", read_back(v, centre));
+                }
+            }
+        }
+        // the case of P9 still covered: 0 with a whole centre
+        assert_eq!(off_axis(0, 0.0), 1);
+        // the case of Y40: 1 with a centre of half a unit reads 0, before the fix kept
+        assert_eq!(read_back(1, 0.5), 0);
+        assert_ne!(read_back(off_axis(1, 0.5), 0.5), 0);
+    }
 }

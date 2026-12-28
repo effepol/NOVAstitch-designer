@@ -168,7 +168,7 @@ pub fn plan_to_document(plan: &StitchPlan, name: &str) -> Document {
 #[derive(Debug, Clone, serde::Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct ExportOptions {
-    /// PES version: 1 (default, as Ink/Stitch) or 6 (with the exact thread list).
+    /// PES version: 6 (default, with the exact thread list) or 1 (Brother table only, for very old machines).
     pub pes_version: u32,
     /// Repeats of the design side by side and below each other, and their
     /// distance (mm) — Ink/Stitch ZIP export "panelization" (`x-repeats`,
@@ -181,7 +181,7 @@ pub struct ExportOptions {
 
 impl Default for ExportOptions {
     fn default() -> Self {
-        ExportOptions { pes_version: 1, x_repeats: 1, y_repeats: 1, x_spacing: 100.0, y_spacing: 100.0 }
+        ExportOptions { pes_version: 6, x_repeats: 1, y_repeats: 1, x_spacing: 100.0, y_spacing: 100.0 }
     }
 }
 
@@ -206,7 +206,7 @@ pub fn export_plan(doc: &Document, engine: &mut Engine, opts: &ExportOptions) ->
 
 impl ExportOptions {
     fn write_options(&self) -> fmts::WriteOptions {
-        fmts::WriteOptions { pes_version: if self.pes_version == 6 { fmts::PesVersion::V6 } else { fmts::PesVersion::V1 }, ..Default::default() }
+        fmts::WriteOptions { pes_version: if self.pes_version == 1 { fmts::PesVersion::V1 } else { fmts::PesVersion::V6 }, ..Default::default() }
     }
 }
 

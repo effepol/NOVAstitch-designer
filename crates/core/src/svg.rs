@@ -1493,7 +1493,7 @@ impl<'a> Ctx<'a> {
                 }
             },
             "text" => self.text(node, tf, &st),
-            "image" => self.warnings.push("Embedded images are ignored — use Auto-digitize instead".into()),
+            "image" => self.warnings.push("Embedded images are ignored".into()),
             _ => {
                 match marker_of(node) {
                     Some("guide-line") | Some("anchor-line") | Some("pattern") => return,

@@ -48,6 +48,7 @@ import { differingSettings, EditTargets, settingLabel, useEditTargets } from "./
 import { panelRange } from "../nova/core/stitchLimits";
 import { stitchFieldsFor, stitchTypeOf, useStitchTypes, type FieldsPlace, type StitchSectionProps } from "../nova/core/stitchTypes";
 import { objectName } from "../lib/objectName"; // NOVAstitch (module m, B11): an object with no name shows its type and number (lib/objectName.ts)
+import { shownInPanel, userCount } from "../nova/satin-tools/userCount"; // NOVAstitch (module m, B117 point 2)
 
 /** An object's small picture (its shape in its colour). NOVAstitch (02/12): exported for module b's Sequence panel. */
 export function Thumb({ o, color }: { o: DesignObject; color: string }) {
@@ -1050,11 +1051,14 @@ function StitchOptions({ o }: { o: DesignObject }) {
 function MultiProperties({ objects }: { objects: DesignObject[] }) {
   const threads = useStore((s) => s.doc.threads);
   const ids = objects.map((o) => o.id);
-  const types = [...new Set(objects.map((o) => o.stitch.type))];
+  // NOVAstitch (module m, B121 point 3, rev 2869): the links and passages the program made are not shown (not in the
+  // types, no options of their own); the transform and the thread still take all the objects
+  const own = shownInPanel(useStore.getState().doc, objects);
+  const types = [...new Set(own.map((o) => o.stitch.type))];
   return (
     <div className="props">
       <div className="props-head">
-        <span className="grow">{t("filum.pannelli.objects_objects", { objects: objects.length })}</span>
+        <span className="grow">{((n) => (n === 1 ? tn("filum.barre.n_objects", 1) : t("filum.pannelli.objects_objects", { objects: n })))(userCount(useStore.getState().doc, ids)) /* NOVAstitch (module m, B117.2): one group is one */}</span>
         {/* NOVAstitch (module m, rev 2351): the types translated (w) */}
         <span className="stat">{types.map((type) => (TYPE_KEY[type] ? t(TYPE_KEY[type]) : type)).join(" · ")}</span>
       </div>
@@ -1100,7 +1104,7 @@ function MultiProperties({ objects }: { objects: DesignObject[] }) {
       <Section title={t("filum.pannelli.transform")}>
         <TransformPanel objects={objects} />
       </Section>
-      <MultiStitchOptions objects={objects} />
+      <MultiStitchOptions objects={own} />
       <Section title={t("filum.pannelli.thread_2")}>
         <ThreadPicker
           value={objects[0]?.thread}
@@ -1142,13 +1146,19 @@ function MultiStitchOptions({ objects }: { objects: DesignObject[] }) {
   return (
     <>
       {[...groups].map(([type, objs]) => {
-        const differ = differingSettings(objs);
+        // NOVAstitch (module m, B122, rev 2874): counted as the user sees them (userCount); one group or one lettering
+        // alone: no sentence (its pieces are the program's); «reverse» is the program's word, never in this text
+        const units = userCount(useStore.getState().doc, objs.map((o) => o.id));
+        const allUnits = userCount(useStore.getState().doc, objects.map((o) => o.id));
+        const differ = differingSettings(objs).filter((k) => k !== "reverse");
         return (
-          <Section key={type} title={t("filum.pannelli.stitch_options_type", { type: TYPE_KEY[type] ? t(TYPE_KEY[type]) : type }) + (groups.size > 1 || objs.length !== objects.length ? ` (${objs.length})` : "")}>
-            <p className="hint" style={{ margin: "2px 0 6px" }}>
-              {objs.length > 1 ? t("filum.pannelli.changes_apply_to_all_length", { length: objs.length }) : t("filum.pannelli.changes_apply_to_this_one")}
-              {differ.length > 0 && (differ.length > 5 ? t("filum.pannelli.they_differ_in_more", { list: differ.slice(0, 5).map(settingLabel).join(", "), more: differ.length - 5 }) : t("filum.pannelli.they_differ_in", { list: differ.slice(0, 5).map(settingLabel).join(", ") }))}
-            </p>
+          <Section key={type} title={t("filum.pannelli.stitch_options_type", { type: TYPE_KEY[type] ? t(TYPE_KEY[type]) : type }) + (groups.size > 1 || units !== allUnits ? ` (${units})` : "")}>
+            {!(objs.length > 1 && units === 1) && (
+              <p className="hint" style={{ margin: "2px 0 6px" }}>
+                {units > 1 ? t("filum.pannelli.changes_apply_to_all_length", { length: units }) : t("filum.pannelli.changes_apply_to_this_one")}
+                {differ.length > 0 && (differ.length > 5 ? t("filum.pannelli.they_differ_in_more", { list: differ.slice(0, 5).map(settingLabel).join(", "), more: differ.length - 5 }) : t("filum.pannelli.they_differ_in", { list: differ.slice(0, 5).map(settingLabel).join(", ") }))}
+              </p>
+            )}
             <EditTargets.Provider value={objs.map((o) => o.id)}>
               <StitchOptions o={objs[0]} />
             </EditTargets.Provider>

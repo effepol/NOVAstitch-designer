@@ -31,7 +31,7 @@ check(it["filum.pannelli.run"] === "Punto dritto" && it["filum.finestre.converti
 // NOVAstitch: the Route window's line went with the routing tools (rev 2303); the same words in the conversions' summary
 check(/linee a punto dritto/i.test(it["filum.finestre.conv_n_running_line.other"]), "«linee in filza» → «linee a punto dritto»");
 const o = origine as Record<string, { testo: string }>;
-check(["filum.pannelli.run", "filum.barre.run", "filum.digitalizza.running"].every((k) => (enF as Record<string, string>)[k] === o[k].testo), "English unchanged («Run», «Running»…)");
+check(["filum.pannelli.run", "filum.barre.run"].every((k) => (enF as Record<string, string>)[k] === o[k].testo), "English unchanged («Run»)");
 
 // --- c.2
 check(NEW_DESIGN_LOCK === "backForth", "c.2 the lock of new designs: back and forth");

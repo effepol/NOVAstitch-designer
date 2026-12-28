@@ -8,6 +8,7 @@
 import { PROTECTIONS } from "../font-creator/protect";
 import type { DesignObject, StitchDocument } from "../../types";
 import type { TextNova, TextSpec } from "../../lib/text";
+import { heldByOptimize } from "./noOptimize";
 
 /** The longest, mm. */
 export const TRIM_OVER_MAX = 50;
@@ -48,11 +49,11 @@ export function withOwnTrim(objects: DesignObject[], spec: TextSpec): DesignObje
   });
 }
 
-/** The design with the letterings' own lengths at rest, the locked letterings aside, and those of `aside` (groups that
+/** The design with the letterings' own lengths at rest, the locked and «Non ottimizzare» letterings aside (module m, B96), and those of `aside` (groups that
  *  «Optimise design» leaves as they are); the same design when none has one. */
 export function atRest(doc: StitchDocument, aside: ReadonlySet<string> = new Set()): StitchDocument {
   const locked = new Set<string | undefined>(aside);
-  for (const g of doc.objects.flatMap((o) => (o.locked && o.text ? [o.text.group] : []))) locked.add(g);
+  for (const g of doc.objects.flatMap((o) => (heldByOptimize(o) && o.text ? [o.text.group] : []))) locked.add(g);
   const own = (o: DesignObject) => o.text?.nova?.trimOver !== undefined && !o.text.nova.trimOverRests && !locked.has(o.text.group);
   if (!doc.objects.some(own)) return doc;
   return { ...doc, objects: doc.objects.map((o) => (own(o) ? { ...o, text: { ...o.text!, nova: { ...o.text!.nova, trimOverRests: true } } } : o)) };

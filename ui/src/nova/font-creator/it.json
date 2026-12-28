@@ -88,6 +88,8 @@
   "k.cell.digitizeReference": "Il contorno tratteggiato è solo un riferimento: non si cuce e non si esporta. Digitalizzalo con colonne satin (le grazie staccate dal fusto, in un'altra direzione) e imposta partenza e arrivo.",
   "k.info.name": "Nome del font",
   "k.info.description": "Descrizione",
+  "k.info.lowercase": "Minuscole (facoltativo)",
+  "k.info.lowercaseHint": "Solo se i tasti minuscoli danno un'altra cosa. Esempio: Minuscole: la lettera con il punto.",
   "k.info.author": "Autore (facoltativo)",
   "k.info.authorHint": "Chi ha fatto il ricamo del font: una persona, un'azienda o un gruppo. Chi installa il file .nsd lo vede.",
   "k.info.license": "Licenza (obbligatoria)",
@@ -98,6 +100,8 @@
   "k.info.originalUrl": "Font originale (indirizzo web)",
   "k.info.keywords": "Parole chiave",
   "k.info.keywordsHint": "Separate da virgole: aiutano a trovare il font.",
+  "k.info.noOptimize": "Non ottimizzare",
+  "k.info.noOptimizeHint": "Le lettere si cuciono come le hai disegnate, tagli compresi",
   "k.info.advanced": "Avanzate",
   "k.adv.leading": "Interlinea",
   "k.adv.leadingHint": "La distanza tra una riga e la successiva in una scritta su più righe.",
@@ -336,5 +340,8 @@
   "k.other.newName": "Nome della copia",
   "k.other.copy": "Copia e apri",
   "k.other.copied": "Font copiato in FONT/{name} e aperto. La cartella originale non è cambiata.",
-  "k.crea.cutAlready": "il taglio proposto da {from} a {to} è già nelle specifiche e non basta: serve un taglio diverso, da scegliere a mano"
+  "k.crea.cutAlready": "il taglio proposto da {from} a {to} è già nelle specifiche e non basta: serve un taglio diverso, da scegliere a mano",
+  "k.window.mine": "I miei ({n})",
+  "k.window.included": "Inclusi",
+  "k.window.all": "Tutti"
 }

@@ -1,7 +1,6 @@
 // Cross stitch for shapes (Ink/Stitch cross-stitch assistant): fill shapes
 // get cross stitch settings and can be snapped to the grid, and the canvas
-// grid goes on the cells. Pictures become cross stitch in the digitizer
-// (Cross stitch output), which shares the colour work of every other style.
+// grid goes on the cells.
 
 import { useState } from "react";
 import { crossParams, gridOver, pixelate, ringsToPaths } from "../lib/crossStitch";

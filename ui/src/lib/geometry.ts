@@ -271,6 +271,33 @@ export function satinRailIndices(paths: SubPath[]): [number, number] | null {
   return [Math.min(a, b), Math.max(a, b)];
 }
 
+/**
+ * NOVAstitch (module r): whether a satin's second rail runs against the first, as the engine decides it (satin.rs,
+ * rails_should_reverse): the one rule for whoever reads the two rails. Ten places along them, not their ends alone: a
+ * column that comes back near where it began (the bowl of a «P») has ends as near crossed as not, and read by them its
+ * middle goes across its own hole. `how`: the satin's own `reverseRails`, when it sets the direction itself.
+ */
+export function railsAgainst(a: readonly Vec2[], b: readonly Vec2[], how: string = "automatic"): boolean {
+  if (how !== "automatic") return how === "first" || how === "second";
+  const cum = (l: readonly Vec2[]) => l.reduce<number[]>((c, p, i) => (c.push(i ? c[i - 1] + dist(p, l[i - 1]) : 0), c), []);
+  const [ca, cb] = [cum(a), cum(b)];
+  const at = (l: readonly Vec2[], c: number[], t: number): Vec2 => {
+    const s = t * c[c.length - 1];
+    let i = 1;
+    while (i < l.length - 1 && c[i] < s) i++;
+    const u = c[i] > c[i - 1] ? (s - c[i - 1]) / (c[i] - c[i - 1]) : 0;
+    return [l[i - 1][0] + (l[i][0] - l[i - 1][0]) * u, l[i - 1][1] + (l[i][1] - l[i - 1][1]) * u];
+  };
+  if (a.length < 2 || b.length < 2) return false;
+  let same = 0, back = 0;
+  for (let k = 0; k < 10; k++) {
+    const p = at(a, ca, k / 10);
+    same += dist(p, at(b, cb, k / 10));
+    back += dist(p, at(b, cb, 1 - k / 10));
+  }
+  return same > back;
+}
+
 export interface Box {
   x: number;
   y: number;
@@ -589,9 +616,7 @@ export function satinOutline(o: DesignObject): Path2D | null {
   const rails = ri ? [o.paths[ri[0]], o.paths[ri[1]]] : [];
   const [r0, r1] = rails.map((r) => flatten(r, 24));
   if (!r0 || !r1) return null;
-  const same = dist(r0[0], r1[0]) + dist(r0[r0.length - 1], r1[r1.length - 1]);
-  const rev = dist(r0[0], r1[r1.length - 1]) + dist(r0[r0.length - 1], r1[0]);
-  const b = same <= rev ? r1.slice().reverse() : r1.slice();
+  const b = railsAgainst(r0, r1, o.stitch.reverseRails) ? r1.slice() : r1.slice().reverse();
   const closedRails = rails[0].closed && rails[1].closed;
   if (closedRails) {
     // ring between two closed rails: draw both with even-odd

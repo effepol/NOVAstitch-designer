@@ -511,12 +511,18 @@ export function sewLettering(letters: PlacedLetter[], nova: LetteringNova = {}, 
 /** The letters of a lettering's objects (embroidery fonts: text.letter), in order; null: none. */
 export function lettersOf(objs: DesignObject[]): PlacedLetter[] | null {
   const out: PlacedLetter[] = [];
+  // a letter is one also where its colours are sewn with those of the others (sameColours.ts, rev 2782)
+  const known = new Map<number, PlacedLetter>();
   for (const o of objs) {
     const n = o.text?.letter;
     if (n === undefined) return null;
-    const last = out[out.length - 1];
-    if (last && last.letter === n) last.objs.push(o);
-    else out.push({ letter: n, char: o.text?.glyph ?? "", objs: [o] });
+    const mine = known.get(n);
+    if (mine) mine.objs.push(o);
+    else {
+      const l: PlacedLetter = { letter: n, char: o.text?.glyph ?? "", objs: [o] };
+      known.set(n, l);
+      out.push(l);
+    }
   }
   return out.length ? out : null;
 }
@@ -649,7 +655,8 @@ export function keepBase(group: string, letters: PlacedLetter[]): void {
 /** The lettering's letters as the layout made them, if they still are the ones in the document. */
 export function baseLetters(group: string, objs: DesignObject[]): PlacedLetter[] | null {
   const base = bases.get(group);
-  const now = lettersOf(objs);
+  // a word may be sewn from its last letter (recipe/joined.ts)
+  const now = lettersOf(objs)?.sort((a, b) => a.letter - b.letter);
   if (!base || !now || base.length !== now.length) return null;
   return base.every((l, i) => l.letter === now[i].letter && l.char === now[i].char) ? base : null;
 }

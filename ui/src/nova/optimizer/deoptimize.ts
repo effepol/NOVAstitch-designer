@@ -16,8 +16,10 @@
 //   piece still in the design (itself or a visit of it; the optimizer's passages and sparse copies are not pieces).
 // - Rev 2264 (Signor Poletti): De-ottimizza keeps the objects added after «Ottimizza disegno», after the design before,
 //   in their order; the confirmation does not count them as lost.
+// - Rev 2651: the design before comes back where the design is now (doveSta.ts).
 
 import type { DesignObject, StitchDocument } from "../../types";
+import { whereTheyAre } from "./doveSta";
 import { ALGORITHM_A, isPassage, optimizationsOf, paramsOf, type Optimization } from "./doc";
 import { withGroupRecords } from "./ricetta";
 
@@ -59,7 +61,9 @@ function beforeKept(x: Optimization, doc: StitchDocument): DesignObject[] {
     had.add(m && ids.has(m[1]) ? m[1] : id);
   }
   for (const o of doc.objects) if (!madeByOptimizer(o.id)) has.add(visitOf(o) ?? o.id);
-  return before.filter((o) => !had.has(o.id) || has.has(o.id));
+  const pieceOf = new Map<string, DesignObject>();
+  for (const o of doc.objects) if (!madeByOptimizer(o.id) && !pieceOf.has(visitOf(o) ?? o.id)) pieceOf.set(visitOf(o) ?? o.id, o);
+  return whereTheyAre(before.filter((o) => !had.has(o.id) || has.has(o.id)), pieceOf);
 }
 
 /** `after` (strada A's design of `before`) with its entry: the design before whole, every earlier entry out. */

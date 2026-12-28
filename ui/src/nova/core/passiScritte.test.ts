@@ -356,9 +356,10 @@ const shape = (objs: DesignObject[]) =>
   // out without the passes, and never in the design
   // the author's letters (module 0, B152, authorLetters.ts authorsLetters): the letters as the font has them, before any
   // pass, are the very thing asked for; they are given to the path optimizer, which weighs them
+  // a font's picture in the font window (module q, rev 2632, fontPictures.ts): «Anna» as the font has it, never in the design
   check(
-    callers.join() === "lib/text.ts,lib/textLayout.ts,nova/core/writing.ts,nova/font-creator/authorLetters.ts",
-    `p.2 layoutText is called only by layoutLettering, for the shapes shown while writing, and for the author's letters (${callers.join(", ")})`,
+    callers.join() === "lib/text.ts,lib/textLayout.ts,nova/core/writing.ts,nova/font-creator/authorLetters.ts,nova/font-creator/fontPictures.ts",
+    `p.2 layoutText is called only by layoutLettering, for the shapes shown while writing, for the author's letters and for a font's picture (${callers.join(", ")})`,
   );
   check(
     !/\b(commit|liveUpdate|setDoc|checkpoint)\(|\bset(State)?\(\{/.test(src("nova/core/writing.ts")),
@@ -377,8 +378,10 @@ const shape = (objs: DesignObject[]) =>
     ops.indexOf("export async function createLettering"),
   );
   check(
-    edit.indexOf("generateText(spec, before)") > 0 &&
-      edit.indexOf("generateText(spec, before)") <
+    // quickText (module q, B124): generateText with the letters as the font sews them, their passes included
+    edit.indexOf("quickText(spec, before)") > 0 &&
+      /function quickText\([^]*?return generateText\(quick, before\);/.test(ops) &&
+      edit.indexOf("quickText(spec, before)") <
         edit.indexOf("s.commit(apply)") &&
       (edit.match(/s\.commit\(/g) ?? []).length === 1,
     "p.3 an edit: generated (passes included) before its one commit",

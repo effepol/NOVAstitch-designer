@@ -1,12 +1,10 @@
-//! `novastitch` command line (NOVAstitch Designer; Filum's `filum` command, renamed): batch conversion, stats, auto-digitizing and
-//! order optimisation using the same engine as the editor.
+//! `novastitch` command line (NOVAstitch Designer; Filum's `filum` command, renamed): batch conversion and stats
+//! using the same engine as the editor. NOVAstitch (module 0, contract rev 2782): no `optimize`, it was Filum's, not the editor's.
 //!
 //! ```text
 //! novastitch convert design.svg design.pes        # Ink/Stitch SVG → PES
 //! novastitch convert logo.dst logo.svg        # machine file → Ink/Stitch SVG (projects: .filum and .nsd are written only by the editor)
 //! novastitch info design.svg                       # stitch count, colours, time, thread
-//! novastitch digitize photo.png out.dst --colors 6 --width 90
-//! novastitch optimize in.svg out.svg               # fewer colour changes & jumps
 //! novastitch mcp                                  # the assistant's server, started by an assistant app
 //! novastitch font crea --sorgente font.ttf --uscita cartella   # an embroidery font (module k's Font Creator, with Node)
 //! ```
@@ -17,7 +15,7 @@ use std::process::ExitCode;
 
 mod font_crea;
 
-use filum_core::{io, optimize, Document, Engine};
+use filum_core::{io, Document, Engine};
 
 // NOVAstitch module p (05/12): `novastitch mcp`, the server an assistant app starts
 mod mcp;
@@ -64,10 +62,6 @@ fn refuse_project(path: &str) -> Result<(), String> {
     }
 }
 
-fn flag(args: &[String], name: &str) -> Option<String> {
-    args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).cloned()
-}
-
 fn info(doc: &Document, engine: &mut Engine) -> Result<(), String> {
     let plan = engine.plan(doc);
     let m = &doc.machine;
@@ -96,7 +90,7 @@ fn info(doc: &Document, engine: &mut Engine) -> Result<(), String> {
 fn run(args: Vec<String>) -> Result<(), String> {
     let mut engine = Engine::new();
     // before anything is read: a refused command writes no file
-    if let (Some("convert" | "optimize" | "digitize"), Some(out)) = (args.first().map(String::as_str), args.get(2)) {
+    if let (Some("convert"), Some(out)) = (args.first().map(String::as_str), args.get(2)) {
         refuse_project(out)?;
     }
     match args.first().map(String::as_str) {
@@ -107,33 +101,6 @@ fn run(args: Vec<String>) -> Result<(), String> {
         }
         Some("info") if args.len() >= 2 => {
             let doc = load_into(&mut engine, &args[1])?;
-            info(&doc, &mut engine)?;
-        }
-        Some("optimize") if args.len() >= 3 => {
-            let mut doc = load_into(&mut engine, &args[1])?;
-            let r = optimize::optimize_order(&doc, &mut engine);
-            optimize::apply_order(&mut doc, &r.order);
-            out!(
-                "colour changes {} → {}, travel {:.0} → {:.0} mm",
-                r.color_changes_before, r.color_changes_after, r.travel_before_mm, r.travel_after_mm
-            );
-            save(&doc, &mut engine, &args[2])?;
-        }
-        Some("digitize") if args.len() >= 3 => {
-            let bytes = std::fs::read(&args[1]).map_err(|e| e.to_string())?;
-            let mut opts = filum_core::digitize::DigitizeOptions::default();
-            if let Some(c) = flag(&args, "--colors") {
-                opts.colors = c.parse().map_err(|_| "--colors expects a number")?;
-            }
-            if let Some(w) = flag(&args, "--width") {
-                opts.width_mm = w.parse().map_err(|_| "--width expects mm")?;
-            }
-            let r = filum_core::digitize::digitize_image(&bytes, &opts)?;
-            let mut doc = Document { name: "Digitized".into(), threads: r.threads, objects: r.objects, ..Document::default() };
-            let b = doc.bounds();
-            doc.hoop.width = (b.max_x + 10.0).ceil().max(50.0);
-            doc.hoop.height = (b.max_y + 10.0).ceil().max(50.0);
-            save(&doc, &mut engine, &args[2])?;
             info(&doc, &mut engine)?;
         }
         Some("mcp") => mcp::run()?,
@@ -150,7 +117,7 @@ fn run(args: Vec<String>) -> Result<(), String> {
         }
         _ => {
             eprintln!(
-                "novastitch {} (NOVAstitch Designer)\n\nUSAGE:\n  novastitch convert <in> <out>\n  novastitch info <file>\n  novastitch optimize <in> <out>\n  novastitch digitize <image> <out> [--colors N] [--width MM]\n  novastitch formats\n  novastitch mcp          the assistant's server (see COMMAND-LINE.md)\n  {}",
+                "novastitch {} (NOVAstitch Designer)\n\nUSAGE:\n  novastitch convert <in> <out>\n  novastitch info <file>\n  novastitch formats\n  novastitch mcp          the assistant's server (see COMMAND-LINE.md)\n  {}",
                 env!("CARGO_PKG_VERSION"),
                 font_crea::USAGE
             );
