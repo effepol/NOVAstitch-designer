@@ -17,7 +17,7 @@
 // la.11 a letter of more than one colour is sewn as before, and never measured (B155).
 // la.12 the author's letters say how to be undone (nova.letterPiece): the path optimizer finds the ones of before (B156).
 // la.13 the thread to a dot or an accent longer than the machine sews straight is cut, there and back (board B232, a rule of
-//      the human decision-maker): learning_curve «ù», noble «i»; a shorter one stays (allegria20 «i»); with the machine
+//      the human decision-maker): learning_curve «ù», auberge_marif «i», 40 mm; a shorter one stays (at 20 mm); with the machine
 //      set to sew farther, none is cut; no other letter changes.
 // la.6 the same letter elsewhere: the same choice, not measured again; no letter of the six words worse than before.
 
@@ -200,15 +200,15 @@ const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSp
   }
 
   // --- la.13
-  for (const [font, word, cuts] of [["learning_curve", "ù", 2], ["noble", "i", 1], ["allegria20", "i", 0], ["learning_curve", "a", 0]] as const) {
-    const cutIn = async () => (await generateText(specOf(font, word))).filter((o) => o.trimAfter).length;
+  for (const [font, word, cuts, size] of [["learning_curve", "ù", 2, 20], ["auberge_marif", "i", 2, 40], ["auberge_marif", "i", 0, 20], ["allegria20", "i", 0, 20], ["learning_curve", "a", 0, 20]] as const) {
+    const cutIn = async () => (await generateText(specOf(font, word, undefined, size))).filter((o) => o.trimAfter).length;
     useStore.setState({ doc: docOf([]) });
     const now = await cutIn();
-    check(now === cuts, `la.13 ${font} «${word}»: ${cuts} cuts to the dot or the accent and back (${now})`);
+    check(now === cuts, `la.13 ${font} «${word}», ${size} mm: ${cuts} cuts to the dot or the accent and back (${now})`);
     const far = docOf([]);
     useStore.setState({ doc: { ...far, machine: { ...far.machine, sewThrough: 50 } } as StitchDocument });
     const none = await cutIn();
-    check(none === 0, `la.13 ${font} «${word}», a machine that sews farther: no cut (${none})`);
+    check(none === 0, `la.13 ${font} «${word}», ${size} mm, a machine that sews farther: no cut (${none})`);
   }
   useStore.setState({ doc: docOf([]) });
 
