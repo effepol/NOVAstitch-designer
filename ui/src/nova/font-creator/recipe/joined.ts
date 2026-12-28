@@ -243,29 +243,6 @@ export async function joinedPass(spec: TextSpec, laid: DesignObject[], objs: Des
   const nova = (objs[0]?.text?.nova ?? spec.nova ?? {}) as LetteringNova;
   const before = ctx.before as DesignObject[] | undefined;
   if (!places || !letters || now?.length !== letters.length || (nova.ends ?? "font") !== "font" || nova.link || ownedElsewhere(spec, ctx.doc as StitchDocument | undefined) || before?.some((o) => o.locked)) return objs;
-  return cutOver(doc, await metLetters({ spec, objs, ctx, places, letters, now, nova }, doc, plan, run), plan, (l) => places.get(l.letter)?.word);
-}
-
-/** Where the thread from a letter to the next is still in sight for longer than the design sews straight, it is cut (human
- *  decision-maker, rev 2896): the way between them may be shorter, and go on in sight along the next letter's underlay. */
-async function cutOver(doc: StitchDocument, objs: DesignObject[], plan: Planner, wordOf: (l: PlacedLetter) => number | undefined): Promise<DesignObject[]> {
-  const letters = lettersOf(objs);
-  if (!letters) return objs;
-  const out = letters.map((l) => l.objs);
-  for (let a = 0, b = 0; a < letters.length; a = b) {
-    for (b = a + 1; b < letters.length && wordOf(letters[b]) === wordOf(letters[a]); ) b++;
-    const was = await measure(doc, out.slice(a, b), plan);
-    for (const [k, j] of was.joints.entries())
-      if (j.far) {
-        const { link: _, ...last } = out[a + k].at(-1)!;
-        out[a + k] = [...out[a + k].slice(0, -1), { ...last, trimAfter: true } as DesignObject];
-      }
-  }
-  return out.flat();
-}
-
-/** The letters of a lettering, met where it is better. */
-async function metLetters({ spec, objs, ctx, places, letters, now, nova }: Pick<Asked, "spec" | "objs" | "ctx" | "places" | "letters" | "now" | "nova">, doc: StitchDocument, plan: Planner, run: JoinRunner): Promise<DesignObject[]> {
   const shapes = new Map<string, JoinShape>();
   const row: JoinAsk[] = [];
   /** The font asks for a trim after the letter, whatever comes next. */

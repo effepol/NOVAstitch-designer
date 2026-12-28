@@ -33,8 +33,6 @@ export type Planner = (doc: StitchDocument) => Promise<PlanData>;
 interface Joint {
   cut: boolean;
   way: number;
-  /** The thread between the two letters is in sight for longer than the design sews straight. */
-  far?: boolean;
 }
 export interface Measure {
   trims: number;
@@ -96,7 +94,6 @@ export async function measure(doc: StitchDocument, letters: DesignObject[][], pl
     const m = measurePlan(objects, p, { ...limits, drawn: drawnLines(word) });
     const n = netSide(m);
     const joints: Joint[] = letters.slice(1).map(() => ({ cut: false, way: 0 }));
-    const letterAt = (i: number) => objects[p.objects[i]].text!.letter!;
     let last = -1;
     let cut = false;
     for (let i = 0; i < p.flags.length; i++) {
@@ -111,7 +108,6 @@ export async function measure(doc: StitchDocument, letters: DesignObject[][], pl
       last = i;
       cut = false;
     }
-    for (const s of m.longStretches) if (letterAt(s.to) === letterAt(s.from) + 1) joints[letterAt(s.from)].far = true;
     return { trims: n.trims, jumps: n.jumps, sight: n.sight, far: m.longStretches.length, longest: m.longestSight, over: n.piecesLen + n.overOk + (n.fillPiecesLen ?? 0), pieces: n.pieces, piecesLen: n.piecesLen, fillPieces: n.fillPieces ?? 0, fillPiecesLen: n.fillPiecesLen ?? 0, joints };
   })();
   known.set(key, answer);
