@@ -10,6 +10,7 @@ import type { EngineCentre } from "./postman";
 import { optimizeDesignA, PROGRESS_SPAN, type DesignA, type ObjectTrims, type StradaAParams, type VisitStarts } from "./stradaA";
 import { buried, buriedByColour, measurePlan, unsewn } from "./planMeasure";
 import { netSide, neverWorse, wholeSide, type NetSide, type NetVerdict } from "./maiPeggio";
+import { cutStretches, type Sewn } from "./tratti";
 import { contradiction, inOrder } from "./vincoli";
 import { countedOdd } from "./contaColonne";
 import { drawnLines, filledLetterings, lostLines, machineOf, noLetterPiece, overMaxOf } from "./doc";
@@ -110,8 +111,10 @@ function answer(eng: StradaAEngine, data: { doc: StitchDocument; params?: Strada
   // the net judges with the design's own limit (thresholds.overMax), the one the route was made with (rev 1987, 1989)
   const limits = { overMax: data.params?.over ?? overMaxOf(data.doc), sewThrough: data.params?.sewThrough ?? machineOf(data.doc).sewThrough, drawn: drawnLines(data.doc) };
   const measuredWhole = (d: StitchDocument, plan: PlanData) => measurePlan(d.objects, plan, limits);
-  const measured = (d: StitchDocument, plan: PlanData) => wholeSide(measuredWhole(d, plan));
-  const before = measured(data.doc, pb);
+  // the stretches over the limit are asked one by one: only those of the design in front of the user stay (board B244)
+  const mb = measuredWhole(data.doc, pb), drawnLong = mb.longStretches, before = wholeSide(mb, drawnLong);
+  const measured = (d: StitchDocument, plan: PlanData) => wholeSide(measuredWhole(d, plan), drawnLong);
+  const sew = (doc: StitchDocument): Sewn => { const plan = planWith(eng, doc); return { doc, plan, m: measuredWhole(doc, plan) }; };
   let routeMs = 0;
   /** A letter's filling taken for its font's travel runs, against the design in front of the user: the letters made again
    *  from their font may have lost it before the route starts. And a column with a stretch sewn twice, or missing (rev
@@ -144,15 +147,16 @@ function answer(eng: StradaAEngine, data: { doc: StitchDocument; params?: Strada
     const was = data.doc.objects.some(asWas) ? new Map(data.doc.objects.filter(asWas).map((o) => [o.id, o])) : null;
     const back = (d: StitchDocument): StitchDocument => (was ? { ...d, objects: d.objects.map((o) => was.get(o.id) ?? o) } : d);
     // every group's record names its objects in the result (pieceIds, linkIds): found by m's tools, kept on saving
-    const a = { ...a0, doc: back(withoutLetterPieces(withGroupRecords(a0.doc))) };
-    const pa = planWith(eng, a.doc), ps = src === data.doc ? pb : planWith(eng, src);
+    const way = sew(back(withoutLetterPieces(withGroupRecords(a0.doc)))), cut = cutStretches(way, drawnLong, sew);
+    const a = { ...a0, doc: cut === way ? way.doc : withGroupRecords(cut.doc) };
+    const pa = cut.plan, ps = src === data.doc ? pb : planWith(eng, src);
     const lost = unsewn({ objects: src.objects, plan: ps }, { objects: a.doc.objects, plan: pa }, undefined, limits.drawn);
     // Contract rev 2186: a column buried under a fill of its thread drawn before it and sewn after it is a red too.
     const under = buried(src.objects, { objects: a.doc.objects, plan: pa });
     // board B82: and an object sewn under another colour that was drawn under it
     const other = buriedByColour(src.objects, { objects: a.doc.objects, plan: pa });
     const reds = [...lost.filter((x) => x.missing).map((x) => x.name), ...gone(a.doc, pa), ...[...under, ...other].filter((x) => x.red).map((x) => `${x.name} (sepolta)`)];
-    return { letters, clean, moved, src, ps, a, pa, routed: measured(a.doc, pa), lost, reds };
+    return { letters, clean, moved, src, ps, a, pa, routed: wholeSide(cut.m, drawnLong), lost, reds };
   };
   // module 0's proposal (#623): a lettering with a filled letter is held from the start, not looked for: its filling is
   // thousands of lines, a search of minutes for next to nothing. The rest of the design goes on as always
@@ -163,9 +167,8 @@ function answer(eng: StradaAEngine, data: { doc: StitchDocument; params?: Strada
   // ask, applied when the route is no better (never the order drawn)
   let from = data.doc, planFrom = pb, fair = before;
   if (moved) {
-    from = clean ? { ...data.doc, objects: inOrder(data.doc.objects) } : all.src;
-    planFrom = clean ? planWith(eng, from) : all.ps;
-    fair = measured(from, planFrom);
+    const inRule = cutStretches(sew(clean ? { ...data.doc, objects: inOrder(data.doc.objects) } : all.src), drawnLong, sew);
+    (from = inRule.doc), (planFrom = inRule.plan), (fair = wholeSide(inRule.m, drawnLong));
   }
   type Best = { kind: "from" | "letters" | "route"; doc: StitchDocument; plan: PlanData; side: NetSide; run: typeof all };
   let best: Best = { kind: "from", doc: from, plan: planFrom, side: fair, run: all };
@@ -209,23 +212,19 @@ function answer(eng: StradaAEngine, data: { doc: StitchDocument; params?: Strada
   // the passages of the route that led to it and without. The best whole design wins, with no trim more
   const withAuthors = (start: Best): Best => {
     let top = start;
-    let longest: number | undefined; // its longest stretch in sight, asked only when there is a letter to try
     for (const one of lettersToTry(start.doc, data.authors)) {
       if (filled.has(one.group)) continue;
       for (const alone of [false, true]) {
         const doc = withAuthorLetter(top.doc, { ...one, objs: asSaved(one.objs) }, alone), run = top.run;
         if (inOrder(doc.objects) !== doc.objects) continue;
-        const plan = planWith(eng, doc), whole = measuredWhole(doc, plan), side = wholeSide(whole), sewn = { objects: doc.objects, plan };
+        const plan = planWith(eng, doc), side = measured(doc, plan), sewn = { objects: doc.objects, plan };
         // rev 2601: never one trim more for it (the net alone would give trims for less thread over the sewing)
         if (side.trims > top.side.trims) continue;
-        // rev 2568: nor, for a trim less, a stretch in sight over the design's «sew straight up to» longer than there was
-        longest ??= measuredWhole(top.doc, top.plan).longestSight;
-        if (whole.longestSight > Math.max(limits.sewThrough, longest) + 0.01) continue;
         const reds = [
           ...unsewn({ objects: run.src.objects, plan: run.ps }, sewn, undefined, limits.drawn).filter((x) => x.missing),
           ...[...buried(run.src.objects, sewn), ...buriedByColour(run.src.objects, sewn)].filter((x) => x.red),
         ].map((x) => x.name).concat(gone(doc, plan));
-        if (neverWorse(top.side, side, reds).keep === "after") (top = { kind: "route", doc, plan, side, run }), (longest = whole.longestSight);
+        if (neverWorse(top.side, side, reds).keep === "after") top = { kind: "route", doc, plan, side, run };
       }
     }
     return top;

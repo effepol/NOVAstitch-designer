@@ -7,11 +7,22 @@
 // - n.6 the message's changes: every measure that changes, in the order of importance, lengths to the tenth;
 // - n.7 rev 2198: the travel with the thread cut, last: it decides when all the others are equal (less: after stays;
 //   more: before stays, by it; within 0.1 mm: parity), never before them (less of it with more in sight: before stays);
-//   absent on one side (numbers written before rev 2198): 0.
+//   absent on one side (numbers written before rev 2198): 0;
+// - n.8 rev 2893–2894: no new stretch in sight over the limit, whatever else gets better;
+// - n.9 and the program cuts it there, with the rest of the route kept.
 
 import { check, done } from "../core/testkit";
 import { netChanges, neverWorse, wholeSide, type NetSide } from "./maiPeggio";
-import type { PlanMeasure } from "./planMeasure";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { initSync } from "../../wasm/pkg/filum_wasm";
+import { emptyDoc } from "../../store";
+import type { StitchDocument } from "../../types";
+import { optimizerEngine } from "./optimizerEngine";
+import { measurePlan, type PlanMeasure } from "./planMeasure";
+import { planWith, stradaAAnswer } from "./stradaAEngine";
+
+initSync({ module: readFileSync(path.join(process.cwd(), "src", "wasm", "pkg", "filum_wasm_bg.wasm")) });
 
 const side = (o: Partial<NetSide> = {}): NetSide => ({ pieces: 0, piecesLen: 0, trims: 3, jumps: 0, sight: 5, overOk: 1, ...o });
 
@@ -52,15 +63,21 @@ const side = (o: Partial<NetSide> = {}): NetSide => ({ pieces: 0, piecesLen: 0, 
     `n.7 the travel with the thread cut, last (${a.by} ${b.by} ${c.why} ${d.by} ${e.why} ${JSON.stringify(ch)})`);
 }
 {
-  // the human decision-maker's rule (rev 2893): over «Cucitura dritta fino a» the thread is cut, no exception
-  const none = side({ trims: 9, sight: 40 }), had4 = side({ trims: 9, sight: 40, tooLong: 4 });
-  const after = (tooLong?: number) => side({ trims: 1, sight: 4, ...(tooLong ? { tooLong } : {}) });
-  const never = [neverWorse(none, after(3.27)), neverWorse(had4, after(8)), neverWorse(had4, after(4.1))], kept = [neverWorse(none, after()), neverWorse(had4, after(4)), neverWorse(had4, after(3.5)), neverWorse(had4, after())];
+  // the human decision-maker's rule (rev 2893–2894): over «Cucitura dritta fino a» the thread is cut, no exception; the
+  // stretches are asked one by one: only the user's own stay, where they were drawn
+  const long = (length: number, x: number) => ({ length, points: [[x, 0], [x, length]] as [number, number][], from: 0, to: 1 });
+  const of = (...longStretches: ReturnType<typeof long>[]) => ({ ...wholeSide({ pieces: [], jumps: [], longStretches } as unknown as PlanMeasure, [long(8, 0)]), trims: 1, sight: 4 });
+  const from = side({ trims: 9, sight: 40 });
+  const never = [of(long(3.27, 20)), of(long(7, 20)), of(long(8, 0), long(4, 20))].map((a) => neverWorse(from, a)), kept = [of(), of(long(8, 0))].map((a) => neverWorse(from, a));
   check(never.every((v) => v.keep === "before" && v.by === "tooLong") && kept.every((v) => v.keep === "after"),
-    `n.8 a passage over the limit and longer than the longest there was: never, not even for eight trims less (${never.map((v) => v.keep)} / ${kept.map((v) => v.keep)})`);
+    `n.8 a new stretch over the limit: never, not for eight trims less nor with a longer one drawn elsewhere (${never.map((v) => v.keep)} / ${kept.map((v) => v.keep)})`);
 }
 {
-  const of = (longestSight: number, fillMax?: number) => wholeSide({ pieces: [], jumps: [], longestSight, fillMax } as unknown as PlanMeasure).tooLong;
-  check(of(2.99, 3) === undefined && of(3.27, 3) === 3.27 && of(3.27, 4) === undefined && of(9) === undefined, `n.9 the limit is the design's own «Cucitura dritta fino a» (${of(2.99, 3)} ${of(3.27, 3)} ${of(3.27, 4)} ${of(9)})`);
+  // … and the thread is cut there, the rest of the route kept: three lines of single stitches 3 mm apart, sewn before in
+  // one go with 33 mm in sight between the first and the second
+  const line = (x: number) => ({ id: `l${x}`, name: `${x}`, thread: "k", visible: true, locked: false, trimAfter: false, stopAfter: false, stitch: { type: "manual" }, paths: [{ closed: false, nodes: Array.from({ length: 13 }, (_, k) => ({ p: [x, 35 + 2.5 * k] })) }] });
+  const doc = { ...emptyDoc(), threads: [{ id: "k", name: "", color: "#000000", brand: "", code: "" }], objects: [47, 50, 53].map(line) } as unknown as StitchDocument;
+  const r = stradaAAnswer(optimizerEngine(), { doc }), m = measurePlan(r.doc.objects, planWith(optimizerEngine(), r.doc), { sewThrough: 3 });
+  check(r.report.verdict.keep === "after" && m.trims < r.report.before.trims && !m.longStretches.length && m.longestSight <= 3.01, `n.9 a route with a stretch over 3 mm: cut there (trims ${r.report.before.trims} → ${m.trims}, the longest in sight ${m.longestSight.toFixed(2)} mm)`);
 }
 done("r mai peggio");
