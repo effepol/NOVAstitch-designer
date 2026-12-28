@@ -47,6 +47,8 @@ export interface ExitReport {
   stopped: boolean;
 }
 
+/** controllo.py's PICCOLO and GRANDE: mm of capital. */
+const SMALL = 7, LARGE = 75;
 const level = (mm: number): ExitLevel | null => (mm >= OLTRE ? "defect" : mm >= VISTA ? "warning" : null);
 const comma = (v: string) => (getLanguage() === "it" ? v.replace(".", ",") : v);
 const n1 = (v: number) => comma(v.toFixed(1));
@@ -148,7 +150,8 @@ async function letterRows(f: FontProject, ch: string, objs: DesignObject[], mm: 
     const [v, at] = sticksOutAt(O, rr);
     if (v >= SPORGE) row(v >= OLTRE ? "defect" : "warning", "k.exitCheck.sticksOut", { v: n1(v) }, at);
   }
-  if (!empty.length && O.every((o) => o.stitch.type === "satin" || o.stitch.type === "running"))
+  // not in the fonts under 7 mm of capital nor in those that must cut: there the narrow satin is sparse on purpose (V107)
+  if (!empty.length && !cut && guideValue(f.guides, "capHeight") >= SMALL && O.every((o) => o.stitch.type === "satin" || o.stitch.type === "running"))
     for (const [i, k] of bare(O, rr)) row("defect", "k.exitCheck.bare", { n: i + 1, p: Math.round(k * 100) }, middle(O[i]));
   return out;
 }
@@ -197,7 +200,16 @@ async function rowRows(f: FontProject, w: string, objs: DesignObject[], mm: numb
   };
   if (O.some((o) => o.stitch.type === "satin")) {
     const v = inSight(O, rr, s.copy);
-    if (v.mm === Infinity) push("unseen", "k.exitCheck.row.sightUnseen", {}, null, null);
+    if (v.mm === Infinity) {
+      // it does not read all together: in halves, down to the letter alone (V107)
+      const cuts = O.flatMap((o, i) => (i && placeOf(o) !== placeOf(O[i - 1]) ? [i] : []));
+      if (cuts.length) {
+        const m = cuts.reduce((a, b) => (Math.abs(b - O.length / 2) < Math.abs(a - O.length / 2) ? b : a));
+        const all = [...(await rowRows(f, w, O.slice(0, m), mm, engine)), ...(await rowRows(f, w, O.slice(m), mm, engine))];
+        return all.filter((r, i) => all.findIndex((x) => x.text === r.text) === i);
+      }
+      push("unseen", "k.exitCheck.row.sightUnseen", {}, null, null);
+    }
     const x = v.pieces.filter((p) => p[0] > OLTRE).sort((a, b) => b[0] - a[0]);
     if (x.length) push("defect", "k.exitCheck.row.sight", { v: x.slice(0, 4).map((p) => n1(p[0])).join(", ") }, near(x[0][3]), x[0][3]);
   }
@@ -224,7 +236,9 @@ export async function exitCheck(f: FontProject, engine: FontEngine, step: (done:
     layoutLettering({ ...DEFAULT_TEXT, content, size: mm, align: "left", font: "nsd:uscita", group: "g", anchor: [0, 0], thread: "filo", borderThread: "filo" } as TextSpec, font);
   const cut = notOptimized(f);
   const has = new Set(done);
-  const rows = ROWS.map((w) => [...w].filter((c) => has.has(c) || c === " ").join("").trim()).filter((w) => [...w].length > 1);
+  // the rows: not in the fonts that must cut, nor under 7 mm of capital, nor from 75 mm up (initials, used one at a time: V107)
+  const rowsToo = !cut && cap >= SMALL && cap * min_scale < LARGE;
+  const rows = rowsToo ? ROWS.map((w) => [...w].filter((c) => has.has(c) || c === " ").join("").trim()).filter((w) => [...w].length > 1) : [];
   const total = done.length * sizes.length + rows.length * sizes.length;
   const out: ExitRow[] = [];
   const bad = new Set<string>();

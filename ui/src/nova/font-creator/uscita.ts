@@ -19,6 +19,11 @@ export type Rec = [Cmd, number, number];
 export const VISTA = 0.3, SPORGE = 0.5, TOCCA = 0.05, NUDA = 0.12, OLTRE = 3.0;
 const PX0 = 40; // image points per mm
 
+/** Python's round: halves to the even. */
+const halfEven = (v: number) => {
+  const r = Math.round(v);
+  return Math.abs(v % 1) === 0.5 && r % 2 ? r - 1 : r;
+};
 const dist = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const same = (a: Vec2, b: Vec2) => a[0] === b[0] && a[1] === b[1];
 
@@ -261,7 +266,9 @@ export function inSight(O: DesignObject[], rr: Rec[], copy: Rec[]): SightResult 
   let mx = -Infinity, my = -Infinity, x0 = Infinity, y0 = Infinity;
   for (const [x, y] of sta) (mx = Math.max(mx, x)), (my = Math.max(my, y)), (x0 = Math.min(x0, x)), (y0 = Math.min(y0, y));
   (x0 -= 1), (y0 -= 1);
-  const PX = Math.min(PX0, 9000 / (mx - x0 + 1)); // a long row: a less dense image
+  // a long row or a huge letter: a less dense image, and the filter in proportion (V107)
+  const PX = Math.min(PX0, 9000 / (mx - x0 + 1), 5000 / Math.sqrt((mx - x0 + 1) * (my - y0 + 1)));
+  const fz = Math.max(3, Math.floor(halfEven((9 * PX) / 40) / 2) * 2 + 1);
   const im = new Img(Math.trunc((mx - x0 + 1) * PX), Math.trunc((my - y0 + 1) * PX));
   const q = (p: Vec2): Vec2 => [(p[0] - x0) * PX, (p[1] - y0) * PX];
   // each stitch's piece: the copy's stitches within 0.02 mm (a grid of 0.02 mm cells)
@@ -313,6 +320,28 @@ export function inSight(O: DesignObject[], rr: Rec[], copy: Rec[]): SightResult 
     const via = di[i] === null || di[i] !== di[i - 1] || O[di[i]!].stitch.type === "running";
     S.push([a, b, via ? 1 : 0, di[i]]);
   });
+  // stitches not recognised that go back and forth in the same place: satin, not a passage (V107)
+  for (let z = 0; z < S.length; ) {
+    let y = z;
+    while (y < S.length && S[y][2] && (S[y][3] === null || O[S[y][3]!].stitch.type !== "running")) y++;
+    if (y - z >= 3) {
+      let lx = Infinity, ly = Infinity, hx = -Infinity, hy = -Infinity, L = 0;
+      for (let w = z; w < y; w++) {
+        for (const p of [S[w][0], S[w][1]]) (lx = Math.min(lx, p[0])), (ly = Math.min(ly, p[1])), (hx = Math.max(hx, p[0])), (hy = Math.max(hy, p[1]));
+        L += dist(S[w][0], S[w][1]);
+      }
+      let o: number | null = null;
+      for (const w of [...Array.from({ length: z + 1 }, (_, i) => z - i), ...Array.from({ length: S.length - y }, (_, i) => y + i)]) {
+        const k = S[w][3];
+        if (k !== null && O[k].stitch.type === "satin") {
+          o = k;
+          break;
+        }
+      }
+      if (o !== null && L > Math.min(4, 0.6 * (y - z)) * Math.hypot(hx - lx, hy - ly)) for (let w = z; w < y; w++) (S[w][2] = 0), (S[w][3] = o);
+    }
+    z = Math.max(y, z + 1);
+  }
   const straight = (i: number, j: number) => {
     if (!(i >= 0 && i < S.length && j >= 0 && j < S.length) || !same(S[i][1], S[j][0])) return false;
     const [a, b] = S[i], c = S[j][1], u = [b[0] - a[0], b[1] - a[1]], v = [c[0] - b[0], c[1] - b[1]];
@@ -385,7 +414,7 @@ export function inSight(O: DesignObject[], rr: Rec[], copy: Rec[]): SightResult 
     }
   }
   // inside the column the splinters between a stitch and the next on the edge do not count: only where at least half the thread shows
-  const inside = opened(im, 200, 9);
+  const inside = opened(im, 200, fz);
   const top = new Uint8Array(im.data.length);
   for (let i = 0; i < top.length; i++) top[i] = im.data[i] === 255 || inside[i] ? 1 : 0;
   const area = (px: number) => px / PX ** 2 / 0.4;
