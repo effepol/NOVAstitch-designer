@@ -135,15 +135,16 @@ export async function withinReach(objs: DesignObject[], doc: StitchDocument, pla
     if (l !== undefined && free(l)) letters.set(l, [...(letters.get(l) ?? []), i]);
   });
   if (!letters.size) return objs;
-  const sign = new Map<DesignObject, number>();
+  // by id: a piece cut or sewn on is a new object
+  const sign = new Map<string, number>();
   for (const [, at] of letters) {
     if (at.length < 2 || !hasSign(objs[at[0]].text!.glyph ?? "")) continue;
     const signs = signsOf(at.map((i) => objs[i]));
-    if (signs.some(Boolean)) at.forEach((i, k) => sign.set(objs[i], signs[k]));
+    if (signs.some(Boolean)) at.forEach((i, k) => sign.set(objs[i].id, signs[k]));
   }
   let out = objs, seen = await within(out, doc, plan, (l) => letters.has(l), across);
   // sewn on first, all of them: where that lies on the cloth for more than the limit, it is cut again below
-  const sew = new Set(seen.ways.filter((w) => w.kind === "trim" && out[w.from].text!.letter === out[w.to].text!.letter && sign.has(out[w.from]) && sign.get(out[w.from]) !== sign.get(out[w.to]) && !out[w.from].stopAfter && out[w.from].thread === out[w.to].thread).map((w) => w.from));
+  const sew = new Set(seen.ways.filter((w) => w.kind === "trim" && out[w.from].text!.letter === out[w.to].text!.letter && sign.has(out[w.from].id) && sign.get(out[w.from].id) !== sign.get(out[w.to].id) && !out[w.from].stopAfter && out[w.from].thread === out[w.to].thread).map((w) => w.from));
   if (sew.size) {
     // the way to a sign may go through a piece already sewn, and lie in sight there: where that is new, the font's cut stays
     const inPiece = (l: number) => seen.long.reduce((n, w) => (w.letter === l && w.from === w.to ? n + w.mm : n), 0);
@@ -175,6 +176,14 @@ export async function withinReach(objs: DesignObject[], doc: StitchDocument, pla
         const [first, last] = [seen.ways.find((w) => w.from === a), seen.ways.find((w) => w.to === b)];
         // the letter begins with a run: it goes, and the thread is cut where the letter before ends
         const enters = b > a + 1 && out[a]?.text?.letter !== letter;
+        // but not where it goes through the body to the dot: a dot is sewn from its body (human decision-maker, rev 2798),
+        // so the run stays and the thread is cut right where it goes too far
+        if (enters && sign.get(out[b].id)) {
+          const on = isLetterLink(out[from]) ? b : to, way = seen.ways.find((w) => w.from === from);
+          if (way && !tried.has(`${out[from].id} ${out[on].id}`)) (far = Infinity), cuts.set(letter, { a: from, b: on });
+          a = b;
+          continue;
+        }
         // only where thread lies in sight between them: a way under the sewing, or two pieces that touch, shorten nothing
         const open = b > a + 1 || !!first?.visible || (!!first && tooFar(first.start, first.end, limitOf(doc)));
         // already cut there, with a run left in sight on one side of the cut: the run goes
