@@ -48,6 +48,7 @@ import { differingSettings, EditTargets, settingLabel, useEditTargets } from "./
 import { panelRange } from "../nova/core/stitchLimits";
 import { stitchFieldsFor, stitchTypeOf, useStitchTypes, type FieldsPlace, type StitchSectionProps } from "../nova/core/stitchTypes";
 import { objectName } from "../lib/objectName"; // NOVAstitch (module m, B11): an object with no name shows its type and number (lib/objectName.ts)
+import { userCount } from "../nova/satin-tools/userCount"; // NOVAstitch (module m, B117 point 2)
 
 /** An object's small picture (its shape in its colour). NOVAstitch (02/12): exported for module b's Sequence panel. */
 export function Thumb({ o, color }: { o: DesignObject; color: string }) {
@@ -1054,7 +1055,7 @@ function MultiProperties({ objects }: { objects: DesignObject[] }) {
   return (
     <div className="props">
       <div className="props-head">
-        <span className="grow">{t("filum.pannelli.objects_objects", { objects: objects.length })}</span>
+        <span className="grow">{((n) => (n === 1 ? tn("filum.barre.n_objects", 1) : t("filum.pannelli.objects_objects", { objects: n })))(userCount(useStore.getState().doc, ids)) /* NOVAstitch (module m, B117.2): one group is one */}</span>
         {/* NOVAstitch (module m, rev 2351): the types translated (w) */}
         <span className="stat">{types.map((type) => (TYPE_KEY[type] ? t(TYPE_KEY[type]) : type)).join(" · ")}</span>
       </div>

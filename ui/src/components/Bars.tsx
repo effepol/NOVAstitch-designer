@@ -22,9 +22,10 @@ import type { Fabric, StitchType, Tool } from "../types";
 import { isReplaced, railCorner, railTools, useRegistry, type DrawingToolEntry } from "../nova/core/registry";
 import { Fragment } from "react";
 import { Num } from "./ui";
-import { t } from "../nova/i18n/filum";
+import { t, tn } from "../nova/i18n/filum";
 import { TopBarButtons } from "../nova/satin-tools/TopBarButtons"; // NOVAstitch (module m, rev 2344)
 import { objectName } from "../lib/objectName"; // NOVAstitch (module m, B11): an object with no name shows its type and number (lib/objectName.ts)
+import { userCount, oneGroup } from "../nova/satin-tools/userCount"; // NOVAstitch (module m, B117 point 2)
 
 /** NOVAstitch: the value a hoop picker shows: a module's hoop ("user:<id>", nova.hoopRef), a preset index, or -1 (custom). */
 export function hoopValue(hoop: DocHoop, ref: { id: string } | null | undefined): string {
@@ -171,12 +172,25 @@ function ContextRow() {
   if (textGroup) return <TextBar group={textGroup} />;
   const sel = doc.objects.filter((o) => selection.includes(o.id));
   if (!sel.length) return <div className="contextbar">{t("filum.barre.select_an_object_to_edit")}</div>;
+  // NOVAstitch (module m, B117 point 2, rev 2860): one «Dividi e dirigi» group is one object: its name and thread, as
+  // for one object; no type buttons (they would turn its pieces into something else; its settings are in the panel)
+  const group = oneGroup(doc, selection);
+  const groupRec = group ? doc.nova?.splitGroups?.find((g) => g.id === group) : undefined;
+  if (groupRec)
+    return (
+      <div className="contextbar">
+        <span className="obj-name">
+          <span className="swatch" style={{ background: doc.threads.find((x) => x.id === groupRec.source.thread)?.color }} />
+          <span>{groupRec.source.name || objectName(groupRec.source, doc.objects)}</span>
+        </span>
+      </div>
+    );
   if (sel.length > 1)
     return (
       <div className="contextbar">
         <span className="obj-name">
           <Layers3 size={14} />
-          <span>{t("filum.barre.sel_objects_selected", { sel: sel.length })}</span>
+          <span>{((n) => (n === 1 ? tn("filum.messaggi.n_objects_selected", 1) : t("filum.barre.sel_objects_selected", { sel: n })))(userCount(doc, selection)) /* NOVAstitch (module m, B117.2) */}</span>
         </span>
         <div className="vsep" />
         {/* NOVAstitch (module m, rev 2338): align, distribute, mirror and the registered shape buttons are in the fixed

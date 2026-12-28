@@ -11,6 +11,7 @@ import { useStore } from "../store";
 import type { ElementInfo, ObjectInfo } from "../types";
 import { Section } from "./ui";
 import "../output.css";
+import { userCount } from "../nova/satin-tools/userCount"; // NOVAstitch (module m, B117 point 2)
 
 const KIND: Record<string, string> = {
   fill: "Fill",
@@ -129,7 +130,7 @@ function Panel({ ids }: { ids: string[] }) {
         <>
           <dl className="ei-grid">
             <dt>{ids.length ? t("filum.pannelli.selected_objects") : t("filum.pannelli.objects_2")}</dt>
-            <dd>{th.objects}</dd>
+            <dd>{ids.length ? userCount(useStore.getState().doc, ids) : userCount(useStore.getState().doc) /* NOVAstitch (module m, B117.2) */}</dd>
             <dt>{t("filum.pannelli.dimensions")}</dt>
             <dd>
               {t("filum.pannelli.n_n2_mm", { n: mm(th.width), n2: mm(th.height) })}</dd>
