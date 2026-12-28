@@ -2929,7 +2929,8 @@ fn ring_from(geo: &SatinGeometry, c: &[(Point, Along)], p: &SatinParams, fabric:
 /// row of cover, at the point of it nearest the exit: the last stitch goes back along
 /// that row, not across the column; the next link is a step away (up to ~0.2 mm, where
 /// the last row falls short of the head). A festone or a bisatin, whose last stitch is
-/// no row: at the exit itself.
+/// no row: at the exit itself. Board B247: the whole row, from edge to edge, also where it is split
+/// (a wide column, a variety): the last stitch alone is a piece of it.
 pub(crate) fn end_on_last_row(run: &mut Run, e: Point, p: &SatinParams) {
     // the exit a column with E pushed as its last stitch: off again
     if run.len() > 2 && run.last().is_some_and(|q| q.0.dist(e) < 1e-9) {
@@ -2943,13 +2944,30 @@ pub(crate) fn end_on_last_row(run: &mut Run, e: Point, p: &SatinParams) {
         }
         return;
     }
-    let (a, b) = (run[n - 2].0, run[n - 1].0);
+    let (a, b) = (last_row_start(run), run[n - 1].0);
     let ab = b - a;
     let t = if ab.dot(ab) > 1e-12 { ((e - a).dot(ab) / ab.dot(ab)).clamp(0.0, 1.0) } else { 1.0 };
     let q = a + ab * t;
     if q.dist(b) > 0.05 {
-        push(run, q, 0);
+        push_split(run, q, p);
     }
+}
+
+/// NOVAstitch (module 0, board B247): where the last row of a cover begins: back from its last point over the stitches
+/// that go straight on, as the pieces of a split row do; the row before comes the other way.
+fn last_row_start(run: &Run) -> Point {
+    let n = run.len();
+    let b = run[n - 1].0;
+    let mut k = n - 2;
+    while k > 0 && run[k - 1].1 == 0 {
+        let q = run[k - 1].0;
+        let on = (run[k].0 - q).dot(b - run[k].0) > 0.0 && run[k..n - 1].iter().all(|m| crate::geom::seg_dist(m.0, q, b) < 0.02);
+        if !on {
+            break;
+        }
+        k -= 1;
+    }
+    run[k].0
 }
 
 /// NOVAstitch (module 0, contract rev 2331 point 1): the user's S and E on a head of a plain satin
