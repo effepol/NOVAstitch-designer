@@ -8,7 +8,7 @@
 // and «Avanti». Every command of the panel before the steps is in one of them.
 // The row of steps and «Esci» are in the red bar of the mode (RedBar.tsx, k-11).
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import "./texts";
 import { t, useLanguage } from "../core/i18n";
 import { useStore } from "../../store";
@@ -19,6 +19,7 @@ import { cellFrame } from "./cell";
 import { BASE_GUIDES, FIXED_GUIDES, GUIDE_IDS, guideLabel, guideText as guideTextOf, guideValue, resetGuide, setCapHeight, setGuide, type GuideId } from "./guides";
 import { PX, r3 } from "./glyphs";
 import { glyphOf, LETTER_SIDES, newFont, type FontProject, type GlyphEntry, type GlyphStatus } from "./model";
+import { notOptimized } from "./noOptimize"; // NOVAstitch (module q, data, Architect, B132)
 import { pointSet } from "./recipe/hand";
 import { kerningRows } from "../../lib/letteringTools";
 import { SPACING_SAMPLE, TRY_SAMPLE, pairDistance, pairsOf, setLines, setPairDistance, shapesOf } from "./spacing";
@@ -154,6 +155,7 @@ const LICENCES = ["SIL Open Font License v1.1", "CC0 1.0", "CC BY 4.0", "CC BY-S
 
 function Info({ f }: { f: FontProject }) {
   const info = f.info;
+  const noOptimize = useMemo(() => notOptimized(f), [f.glyphs, f.noOptimize]);
   const put = (patch: Record<string, unknown>) => changeFont((x) => ({ ...x, info: { ...x.info, ...patch } }));
   const str = (k: string) => String(info[k] ?? "");
   const input = (k: string, required = false) => (
@@ -201,6 +203,14 @@ function Info({ f }: { f: FontProject }) {
           }
         />
       </Field>
+      {/* NOVAstitch (module q, data, Architect, B132, B133) */}
+      <div style={{ margin: "10px 0" }} data-nova-anchor="k.noOptimize">
+        <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <Toggle on={noOptimize} onChange={(v) => changeFont((x) => ({ ...x, noOptimize: v }))} />
+          <span>{t("k.info.noOptimize")}</span>
+        </label>
+        <p className="hint">{t("k.info.noOptimizeHint")}</p>
+      </div>
       <details>
         <summary>
           <b>{t("k.info.advanced")}</b>

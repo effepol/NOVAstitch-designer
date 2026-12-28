@@ -1031,7 +1031,8 @@ mod tests {
                             last.drain(..last.len() - 8);
                             let (_, longest, _, q) = sewn(&[last]);
                             n += 1;
-                            if q.dist(e) > 0.06 || longest > max + 0.5 {
+                            // up to 0.3 mm: on the last row's needle (board B216, contract rev 2812)
+                            if q.dist(e) > 0.3 + 1e-6 || longest > max + 0.5 {
                                 bad.push(format!("{wide} wide, at most {max}, {l} long, slant {slant}, bisatin {bisatin}, {s:?} → {e:?}: {:.1} mm from E, longest {longest:.1}", q.dist(e)));
                             }
                         }
@@ -1058,7 +1059,8 @@ mod tests {
                     let st = StitchParams::Satin(SatinParams { reverse_rails: crate::model::RailReverse::None, ..SatinParams::default() });
                     let paths = vec![SubPath::polyline(&r1, false), SubPath::polyline(&r2, false)];
                     let (_, _, _, q) = sewn(&generate(&obj(paths, st, Some([s.x, s.y]), Some([e.x, e.y])), &f));
-                    if q.dist(e) > 0.06 {
+                    // up to 0.3 mm: on the last row's needle (board B216, contract rev 2812)
+                    if q.dist(e) > 0.3 + 1e-6 {
                         bad.push(format!("{l} long, {w0}–{w1} wide, {s:?} → {e:?}: {:.1} mm from E", q.dist(e)));
                     }
                 }

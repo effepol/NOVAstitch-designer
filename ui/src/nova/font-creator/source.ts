@@ -10,6 +10,7 @@ import { forgetFont, HIGH_KEY, lowercaseNote, packInkFolder } from "../../lib/fo
 import { fontListChanged, registerFontSource, type PackedInkFont, type SourceFont } from "../core/fontSources";
 import { appEngine } from "./engine";
 import { FONT_DIR, fontFolders, sewnFiles, type FontStore } from "./folder";
+import { notOptimized } from "./noOptimize";
 import { readWork } from "./workFile";
 
 /** The prefix of the user's fonts' keys. */
@@ -62,6 +63,8 @@ export async function loadUserFont(store: FontStore, folder: string): Promise<Pa
   if (font) {
     for (const f of await sewnFiles(font, await appEngine())) files.push({ path: `${folder}/${f.name}`, text: async () => dec.decode(f.bytes) });
     const { root: _r, ...pack } = await packInkFolder(files);
+    // «Don't optimize» (module q, B132): Ink/Stitch's fields have no name for it
+    if (notOptimized(font)) Object.assign(pack.font as object, { noOptimize: true });
     return pack as PackedInkFont;
   }
   for (const name of ["font.json", "ltr.svg", "rtl.svg"]) {

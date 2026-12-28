@@ -14,14 +14,6 @@ export const StitchRunning = icon("stitch-running", [["path",{"d":"M3.01 17.97C3
 export const StitchSatin = icon("stitch-satin", [["path",{"d":"M7 3 17 6 7 9 17 12 7 15 17 18 7 21"}]]);
 /** tatami fill */
 export const StitchFill = icon("stitch-fill", [["rect",{"x":"3","y":"3","width":"18","height":"18","rx":"2"}],["path",{"d":"M6 12.34 12.34 6"}],["path",{"d":"M6 18 10.95 13.05"}],["path",{"d":"M13.05 10.95 18 6"}],["path",{"d":"M11.66 18 18 11.66"}]]);
-/** contour fill */
-export const StitchContour = icon("stitch-contour", [["rect",{"x":"3","y":"3","width":"18","height":"18","rx":"5"}],["rect",{"x":"7.5","y":"7.5","width":"9","height":"9","rx":"2"}],["path",{"d":"M12 12h.01"}]]);
-/** spiral fill */
-export const StitchSpiral = icon("stitch-spiral", [["path",{"d":"M13 12a2 2 0 0 0-4 0a4 4 0 0 0 8 0a6 6 0 0 0-12 0a8 8 0 0 0 16 0"}]]);
-/** circular fill */
-export const StitchRadial = icon("stitch-radial", [["circle",{"cx":"12","cy":"12","r":"10"}],["path",{"d":"M12 16L12 22"}],["path",{"d":"M8.54 14L3.34 17"}],["path",{"d":"M8.54 10L3.34 7"}],["path",{"d":"M12 8L12 2"}],["path",{"d":"M15.46 10L20.66 7"}],["path",{"d":"M15.46 14L20.66 17"}]]);
-/** meander fill */
-export const StitchMeander = icon("stitch-meander", [["path",{"d":"M3 18V8a3 3 0 0 1 6 0v8a3 3 0 0 0 6 0V8a3 3 0 0 1 6 0v10"}]]);
 /** cross stitch */
 export const StitchCross = icon("stitch-cross", [["path",{"d":"M4 4l6 6M10 4l-6 6"}],["path",{"d":"M14 4l6 6M20 4l-6 6"}],["path",{"d":"M4 14l6 6M10 14l-6 6"}],["path",{"d":"M14 14l6 6M20 14l-6 6"}]]);
 /** appliqué: a fabric patch stitched down */
@@ -50,8 +42,6 @@ export const Hoop = icon("hoop", [["rect",{"x":"2","y":"4","width":"20","height"
 export const Fabric = icon("fabric", [["path",{"d":"M3 9h3"}],["path",{"d":"M12 9h9"}],["path",{"d":"M3 15h9"}],["path",{"d":"M18 15h3"}],["path",{"d":"M9 3v9"}],["path",{"d":"M9 18v3"}],["path",{"d":"M15 3v3"}],["path",{"d":"M15 12v9"}]]);
 /** thread spool */
 export const Spool = icon("spool", [["path",{"d":"M6 3h12"}],["path",{"d":"M6 21h12"}],["path",{"d":"M8 3v18"}],["path",{"d":"M16 3v18"}],["path",{"d":"M8 10l8-3"}],["path",{"d":"M8 15l8-3"}],["path",{"d":"M8 20l8-3"}]]);
-/** digitize a picture */
-export const Digitize = icon("digitize", [["path",{"d":"M3 7V5a2 2 0 0 1 2-2h2"}],["path",{"d":"M17 3h2a2 2 0 0 1 2 2v2"}],["path",{"d":"M21 17v2a2 2 0 0 1-2 2h-2"}],["path",{"d":"M7 21H5a2 2 0 0 1-2-2v-2"}],["circle",{"cx":"9","cy":"9","r":"1.5"}],["path",{"d":"M7 17l2.5-4 2.5 4 2.5-4 2.5 4"}]]);
 /** cutwork: cut at the needle angles */
 export const Cutwork = icon("cutwork", [["circle",{"cx":"12","cy":"12","r":"9"}],["path",{"d":"M12 7v10"}],["path",{"d":"M7 12h10"}],["path",{"d":"M8.5 8.5l7 7"}],["path",{"d":"M15.5 8.5l-7 7"}]]);
 /** colour change */
@@ -60,6 +50,8 @@ export const ColorChange = icon("color-change", [["path",{"d":"M3 4h8"}],["path"
 export const GradientTool = icon("gradient-tool", [["rect",{"x":"3","y":"3","width":"18","height":"18","rx":"2"}],["path",{"d":"M9.5 14.5l5-5"}],["circle",{"cx":"8","cy":"16","r":"1.5"}],["circle",{"cx":"16","cy":"8","r":"1.5"}]]);
 /** sew order */
 export const SewOrder = icon("sew-order", [["circle",{"cx":"4.5","cy":"18","r":"1.5"}],["circle",{"cx":"12","cy":"18","r":"1.5"}],["circle",{"cx":"19.5","cy":"18","r":"1.5"}],["path",{"d":"M4.8 14C5.2 9.5 10.8 9.5 11.2 14"}],["path",{"d":"M12.8 14C13.2 9.5 18.8 9.5 19.2 14"}],["path",{"d":"M17 12.6l2.2 1.4 1.2-2.3"}]]);
+/** «Non ottimizzare» (module m, B96, icon B approved 27/12): the sewing order in a no-entry circle */
+export const NoOptimize = icon("no-optimize", [["circle",{"cx":"7.12","cy":"15.1","r":"0.98"}],["circle",{"cx":"12","cy":"15.1","r":"0.98"}],["circle",{"cx":"16.88","cy":"15.1","r":"0.98"}],["path",{"d":"M7.32 12.5C7.58 9.57 11.22 9.57 11.48 12.5"}],["path",{"d":"M12.52 12.5C12.78 9.57 16.42 9.57 16.68 12.5"}],["path",{"d":"M15.25 11.59l1.43 .91.78-1.49"}],["circle",{"cx":"12","cy":"12","r":"10"}],["path",{"d":"M4.9 4.9 19.1 19.1"}]]);
 /** row spacing */
 export const RowSpacing = icon("row-spacing", [["path",{"d":"M11 5h10"}],["path",{"d":"M11 12h10"}],["path",{"d":"M11 19h10"}],["path",{"d":"M5 5v14"}],["path",{"d":"M3 7l2-2 2 2"}],["path",{"d":"M3 17l2 2 2-2"}]]);
 /** stitch length */

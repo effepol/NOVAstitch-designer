@@ -36,6 +36,7 @@ import { FontPicture } from "../nova/font-creator/FontPicture"; // NOVAstitch (m
 import { t as nova } from "../nova/core/i18n"; // NOVAstitch
 import "../nova/font-creator/texts"; // NOVAstitch
 import { TrimOverRow } from "../nova/core/TrimOverRow"; // NOVAstitch
+import { fontNote } from "../nova/core/fontNote"; // NOVAstitch (module q, data, Architect, B139)
 import { useStore } from "../store";
 import type { FillParams } from "../types";
 import { Dialog, Num, Row, Section, Slider, Toggle } from "./ui";
@@ -422,7 +423,8 @@ export function TextProperties({ group }: { group: string }) {
             )}
           </Row>
           <Row label={t("filum.pannelli.trims")} title={t("filum.pannelli.trim_the_thread_after_every")}>
-            <div className="seg">
+            {/* NOVAstitch (module q, data, Architect, B139): the four choices inside the panel */}
+            <div className="seg seg-full seg-tight">
               {(
                 [
                   ["never", t("filum.pannelli.never")],
@@ -438,7 +440,7 @@ export function TextProperties({ group }: { group: string }) {
             </div>
           </Row>
           <p className={`hint ${outOfRange ? "warn" : ""}`}>
-            {t("filum.pannelli.pre_digitized_ink_stitch_embroidery")}
+            {fontNote(spec.font) ?? t("filum.pannelli.pre_digitized_ink_stitch_embroidery")}
             {range &&
               (range[1] > range[0]
                 ? t("filum.pannelli.designed_for_range", { from: range[0].toFixed(0), to: range[1].toFixed(0) }) + (outOfRange ? t("filum.pannelli.outside_this_range_stitches_get") : ".")

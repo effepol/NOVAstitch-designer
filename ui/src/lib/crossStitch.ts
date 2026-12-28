@@ -1,13 +1,9 @@
-// Cross stitch (Ink/Stitch extensions/cross_stitch_assistant.py): pictures
-// become a grid of cells, one thread colour each — the digitizer's colour
-// stage decides the colours (palette, thread chart, background, left-out
-// areas), `cellsFromRegions` lays them on the grid; fill shapes are snapped
-// to the grid (pixelated) and get cross stitch settings. Cells of one colour
-// are traced into outlines with holes, so every colour is one fill object
-// whose crosses land exactly on the grid.
+// Cross stitch (Ink/Stitch extensions/cross_stitch_assistant.py): fill shapes
+// are snapped to the grid (pixelated) and get cross stitch settings. The cells
+// of a shape are traced into outlines with holes, so its crosses land exactly
+// on the grid.
 
-import type { CrossKind, DesignObject, FillParams, SubPath, Thread, Vec2 } from "../types";
-import { defaultFill } from "./geometry";
+import type { FillParams, SubPath, Vec2 } from "../types";
 
 export interface CrossGrid {
   /** Cell size (mm). */
@@ -18,75 +14,6 @@ export interface CrossGrid {
   y0: number;
   cols: number;
   rows: number;
-}
-
-/** Each cell's colour index (-1: empty), row by row. */
-export type Cells = Int32Array;
-
-/** What the digitizer's colour stage made of a picture (DigitizePreview). */
-export interface ColourRegions {
-  regionWidth: number;
-  regionHeight: number;
-  /** Region id per pixel. */
-  regions: Uint32Array;
-  /** Per region: colour index (≥ `colours`: transparent / gradient). */
-  regionLabel: Uint8Array;
-  /** Per region: 0 = stitched, else why not (background, left-out colour, edit, mask). */
-  regionReason: Uint8Array;
-  /** Number of colours. */
-  colours: number;
-  /** Size of the picture (mm). */
-  widthMm: number;
-  heightMm: number;
-}
-
-/**
- * The picture's colours on a grid of cells: a cell gets a cross when at
- * least `coverage` of it is stitched, in the colour most of it has. Every
- * decision of the colour stage carries over — palette and thread chart,
- * background, left-out colours, clicked areas and object masks.
- */
-export function cellsFromRegions(p: ColourRegions, grid: CrossGrid, coverage: number): Cells {
-  const cells = new Int32Array(grid.cols * grid.rows).fill(-1);
-  const W = p.regionWidth;
-  const H = p.regionHeight;
-  if (!W || !H || !p.widthMm || !p.heightMm) return cells;
-  const kx = W / p.widthMm;
-  const ky = H / p.heightMm;
-  const count = new Float64Array(Math.max(1, p.colours));
-  for (let r = 0; r < grid.rows; r++)
-    for (let c = 0; c < grid.cols; c++) {
-      const x0 = (grid.x0 + c * grid.sx) * kx;
-      const x1 = (grid.x0 + (c + 1) * grid.sx) * kx;
-      const y0 = (grid.y0 + r * grid.sy) * ky;
-      const y1 = (grid.y0 + (r + 1) * grid.sy) * ky;
-      // pixels whose centre lies in the cell (at least the one under its centre)
-      let px0 = Math.max(0, Math.ceil(x0 - 0.5));
-      let px1 = Math.min(W - 1, Math.ceil(x1 - 0.5) - 1);
-      let py0 = Math.max(0, Math.ceil(y0 - 0.5));
-      let py1 = Math.min(H - 1, Math.ceil(y1 - 0.5) - 1);
-      if (px1 < px0) px0 = px1 = Math.min(W - 1, Math.max(0, Math.floor((x0 + x1) / 2)));
-      if (py1 < py0) py0 = py1 = Math.min(H - 1, Math.max(0, Math.floor((y0 + y1) / 2)));
-      // the whole cell counts, also where it reaches past the picture
-      const total = Math.max((px1 - px0 + 1) * (py1 - py0 + 1), (x1 - x0) * (y1 - y0));
-      count.fill(0);
-      for (let y = py0; y <= py1; y++)
-        for (let x = px0; x <= px1; x++) {
-          const reg = p.regions[y * W + x];
-          if (p.regionReason[reg] !== 0) continue;
-          const lab = p.regionLabel[reg];
-          if (lab < p.colours) count[lab]++;
-        }
-      let best = -1;
-      let n = 0;
-      let stitched = 0;
-      for (let k = 0; k < p.colours; k++) {
-        stitched += count[k];
-        if (count[k] > n) [best, n] = [k, count[k]];
-      }
-      if (best >= 0 && stitched >= coverage * total - 1e-9) cells[r * grid.cols + c] = best;
-    }
-  return cells;
 }
 
 /**
@@ -195,72 +122,4 @@ export function pixelate(shapes: { rings: Vec2[][] }[], grid: CrossGrid, coverag
       }
   });
   return cellsOf.map((set) => traceCells(grid, (c, r) => set.has(r * grid.cols + c)));
-}
-
-/** New objects from cells: one cross-stitch fill per colour (`colours` of them). */
-export function cellsToObjects(grid: CrossGrid, cells: Cells, colours: number, threadFor: (k: number) => string, base: FillParams, nameOf: (k: number) => string, makeId: () => string): DesignObject[] {
-  const out: DesignObject[] = [];
-  for (let k = 0; k < colours; k++) {
-    const rings = traceCells(grid, (c, r) => cells[r * grid.cols + c] === k);
-    if (!rings.length) continue;
-    out.push({
-      id: makeId(),
-      name: nameOf(k),
-      thread: threadFor(k),
-      visible: true,
-      locked: false,
-      paths: ringsToPaths(rings),
-      stitch: { type: "fill", ...base },
-      trimAfter: false,
-      stopAfter: false,
-    });
-  }
-  return out;
-}
-
-// ---- the digitizer's cross stitch output ----------------------------------
-
-/** Cross stitch settings of the digitizer. */
-export interface CrossSettings {
-  /** Cell size (mm); \`cellY\` when the cells are not square. */
-  cell: number;
-  cellY: number;
-  square: boolean;
-  kind: CrossKind;
-  /** Share of a cell that must be stitched to get a cross. */
-  coverage: number;
-  /** Show the canvas grid on the cells after adding. */
-  grid: boolean;
-}
-
-export const CROSS_DEFAULTS: CrossSettings = { cell: 2.5, cellY: 2.5, square: true, kind: "cross", coverage: 0.5, grid: true };
-
-/** A thread colour of the colour stage. */
-export interface CrossColour {
-  hex: string;
-  name: string;
-  code: string;
-}
-
-/**
- * The picture as cross stitch: one thread and one cross-stitch fill per
- * colour that has cells, on a grid whose corner is the picture's (0, 0).
- */
-export function crossStitchDesign(
-  p: ColourRegions & { colors: CrossColour[] },
-  s: CrossSettings,
-  brand: string,
-  name: string,
-  makeId: () => string,
-): { threads: Thread[]; objects: DesignObject[]; cols: number; rows: number; crosses: number } {
-  const sy = s.square ? s.cell : s.cellY;
-  const grid = gridOver(0, 0, p.widthMm, p.heightMm, s.cell, sy);
-  const cells = cellsFromRegions(p, grid, s.coverage);
-  const base: FillParams = { ...defaultFill(), ...crossParams(s.cell, sy, s.kind, s.coverage) };
-  const threads: Thread[] = p.colors.map((c, k) => ({ id: `x${k}`, name: c.name || c.hex.toUpperCase(), color: c.hex, brand: c.code ? brand : "", code: c.code }));
-  const objects = cellsToObjects(grid, cells, p.colors.length, (k) => threads[k].id, base, (k) => `${name} · ${threads[k].name}`, makeId);
-  const used = new Set(objects.map((o) => o.thread));
-  let crosses = 0;
-  for (const v of cells) if (v >= 0) crosses++;
-  return { threads: threads.filter((t) => used.has(t.id)), objects, cols: grid.cols, rows: grid.rows, crosses };
 }

@@ -472,7 +472,7 @@ async function layoutEdit(group: string, edit: Edit, again: boolean, jumped: () 
 }
 
 /**
- * Add a lettering object (e.g. recognised text from the digitizer): `anchor`
+ * Add a lettering object (e.g. text of an imported file): `anchor`
  * is the centre of the baseline, `size` the cap height (mm).
  */
 export async function createLettering(content: string, anchor: Vec2, size: number, thread: string, font?: string): Promise<DesignObject[]> {

@@ -135,8 +135,8 @@ jobs:
           cp target/release/novastitch.exe "src-tauri/binaries/novastitch-$triple.exe"
           ls -l src-tauri/binaries
 
-      # builds the interface (tauri.conf.json beforeBuildCommand: npm --prefix ui run build,
-      # which also downloads the digitizer's models), the app and its installers, and
+      # builds the interface (tauri.conf.json beforeBuildCommand: npm --prefix ui run build),
+      # the app and its installers, and
       # attaches them to the release (created on the first job that finishes)
       - name: Installers and pre-release
         id: tauri

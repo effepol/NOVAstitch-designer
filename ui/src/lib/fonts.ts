@@ -23,6 +23,7 @@ import { mapGeometry, markerPaths } from "./textLayout";
 import { fontNameFromFiles, letterOfFile, withDefaultVariant, wrapGlyphLayer } from "./letteringTools";
 import type { FontPoint, RouteStep } from "../nova/font-creator/recipe/types";
 import type { DesignObject, StitchDocument, Vec2 } from "../types";
+import { bundledNoOptimize } from "../nova/font-creator/bundledNoOptimize"; // NOVAstitch (module q, data, Architect, B128)
 
 export type FontKind = "embroidery" | "outline";
 
@@ -570,6 +571,9 @@ export interface EmbroideryFont {
   final?: string;
   /** From one letter to the next of a word, where the letter itself says nothing (SPEC §6.7); absent: the program decides. */
   link?: "trim" | "jump" | "join";
+  // NOVAstitch (module q, data, Architect, B128)
+  /** A lettering in this font starts on «Don't optimize»: the font says so, or, for a bundled one, the program's list. */
+  noOptimize?: true;
   /** Glyph names of a variant (the default variant's when it is missing). */
   namesOf(variant?: string): Set<string>;
   /** A glyph of the default variant, or of `variant` (falling back to the default, like Ink/Stitch). */
@@ -778,6 +782,8 @@ async function loadEmbroidery(key: string): Promise<EmbroideryFont> {
     // Ink/Stitch's default: on (fonts packed before the flag was kept: on too)
     autoSatin: meta.auto_satin !== false,
     scaleCrossStitch: meta.scale_cross_stitch_pattern === true,
+    // NOVAstitch (module q, data, Architect, B128)
+    ...(bundledNoOptimize(key) || (meta as { noOptimize?: unknown }).noOptimize === true ? { noOptimize: true as const } : {}),
     high: highLetters((meta as unknown as Record<string, unknown>)[HIGH_KEY]),
     final: finalLetters((meta as unknown as Record<string, unknown>)[HIGH_KEY]),
     lowercase: lowercaseNote((meta as unknown as Record<string, unknown>)[HIGH_KEY]),

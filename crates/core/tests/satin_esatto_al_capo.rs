@@ -81,3 +81,28 @@ fn e_a_rounding_off_the_last_row_adds_no_stitch() {
     assert_eq!(off.len(), whole.len(), "tail {:?}", &off[off.len() - 3..]);
     assert!(off.last().unwrap().0.dist(pt(4.8006, 0.0)) < 1e-9, "E exact: {:?}", off.last());
 }
+
+/// NOVAstitch (module 0, board B216, contract rev 2812, human decision-maker): E up to 0.3 mm from a needle of the
+/// last row: the column ends on that needle, with no short stitch to E. Farther away E is exact.
+#[test]
+fn e_near_a_needle_of_the_last_row_ends_on_it() {
+    let plain = sewn(&column(None, None));
+    let (a, b) = (plain[plain.len() - 2].0, plain[plain.len() - 1].0);
+    let short = |r: &[(Point, u8)]| r.windows(2).filter(|w| w[1].1 == 0 && w[0].0.dist(w[1].0) < 0.5).count();
+    let inside = if b.y > 0.0 { -1.0 } else { 1.0 };
+    for (needle, d) in [(b, 0.1), (b, 0.29), (a, 0.1), (a, 0.29)] {
+        let side = if needle.dist(b) < 1e-9 { inside } else { -inside };
+        let e = pt(needle.x, needle.y + side * d);
+        let r = sewn(&column(None, Some([e.x, e.y])));
+        assert!(r.last().unwrap().0.dist(needle) < 1e-6, "E {d} from {needle:?}: ends at {:?}", r.last().unwrap().0);
+        assert_eq!(short(&r), short(&plain), "E {d} from {needle:?}: a short stitch");
+    }
+    let e = [b.x, b.y + inside * 0.32];
+    let r = sewn(&column(None, Some(e)));
+    assert!(r.last().unwrap().0.dist(pt(e[0], e[1])) < 1e-6, "E 0.32 away is exact");
+    // E in the middle of the head, a little past the last row: exact, in one stitch from the row's end
+    let e = [20.0, 0.0];
+    let r = sewn(&column(None, Some(e)));
+    assert!(r.last().unwrap().0.dist(pt(e[0], e[1])) < 1e-6);
+    assert_eq!(short(&r), short(&plain), "E in the middle of the head: a short stitch before it");
+}

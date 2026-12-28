@@ -100,6 +100,8 @@
   "k.info.originalUrl": "Original font (web address)",
   "k.info.keywords": "Keywords",
   "k.info.keywordsHint": "Separated by commas: they help find the font.",
+  "k.info.noOptimize": "Don't optimize",
+  "k.info.noOptimizeHint": "The letters are sewn as you drew them, trims included",
   "k.info.advanced": "Advanced",
   "k.adv.leading": "Line spacing",
   "k.adv.leadingHint": "The distance from one line to the next in a lettering of several lines.",
