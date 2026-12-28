@@ -68,7 +68,7 @@ export async function authorsPass(spec: TextSpec, objects: DesignObject[], ctx: 
   // up to there. In every letter (rev 2893): only a lettering the user locked, or retouched, stays as it is
   if (ctx.before?.some((o) => o.locked) || ownedElsewhere(spec, design)) return met;
   try {
-    return await withinReach(met, doc, planner ?? (await appEngine()).plan, () => true);
+    return await withinReach(met, doc, planner ?? (await appEngine()).plan, () => true, !((spec.nova ?? {}) as LetteringNova).link);
   } catch (e) {
     console.warn("nova: the thread inside the letters could not be looked at; it stays", e);
     return met;

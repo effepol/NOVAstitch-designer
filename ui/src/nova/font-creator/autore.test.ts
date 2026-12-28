@@ -319,6 +319,10 @@ const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSp
       const run = { ...stem, id: "x-ltr1", trimAfter: false, link: "join", stitch: { ...stem.stitch, type: "running" }, start: undefined, end: undefined, paths: [{ closed: false, nodes: [{ p: [0, -8] }, { p: [0, -13] }] }] } as unknown as DesignObject;
       const got = await withinReach([stem, run, dot], docOf([]), plan, () => true);
       check(got.length === 2 && got[0].trimAfter === true && !(await lettersTooFar(got, docOf([]), plan)).size, `la.14 a run in sight to the dot, ${trimAfter ? "after a cut" : "sewn on"}: only the cut stays (${got.length} pieces)`);
+      // the letter begins with the run (found by module q in a font with recipes): the letter before is cut
+      const [before, second] = [stem, dot].map((o, k) => ({ ...o, text: { ...o.text!, letter: k + 1 } })) as DesignObject[];
+      const two = await withinReach([before, { ...run, text: second.text }, second], docOf([]), plan, () => true);
+      check(two.length === 2 && two[0].trimAfter === true, `la.14 the run begins the letter, ${trimAfter ? "after a cut" : "sewn on"}: the letter before is cut (${two.length} pieces)`);
     }
   }
 
