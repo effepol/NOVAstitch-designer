@@ -101,9 +101,10 @@ export function cutLong(start: Sewn, t: EntryTools): Sewn {
     while (k < objs.length && isPassage(objs[k])) k++;
     const from = before(objs, k), a = objs[from], b = objs[k];
     if (!both(a, b)) break;
+    // no `ties` is a lock at both ends (the engine's default, board B177): the cut adds a lock, it takes none away
     const one = t.sew({ ...now.doc, objects: [
-      ...objs.slice(0, from), { ...a, link: undefined, trimAfter: true, ties: a.ties === "start" || a.ties === "both" ? "both" : "end" },
-      { ...b, ties: b.ties === "end" || b.ties === "both" ? "both" : "start" }, ...objs.slice(k + 1)] });
+      ...objs.slice(0, from), { ...a, link: undefined, trimAfter: true, ties: a.ties === "end" || a.ties === "none" ? "end" : "both" },
+      { ...b, ties: b.ties === "start" || b.ties === "none" ? "start" : "both" }, ...objs.slice(k + 1)] });
     if (one.m.longestBare >= now.m.longestBare - TOL) break;
     now = one;
   }

@@ -28,8 +28,8 @@ const slant = sew(doc(2.5)), near = enteredNear(slant, tools);
 check(slant.m.longestBare > 3 && near.m.longestBare <= 3 && near.m.trims === slant.m.trims && near.doc.objects.length === 3,
   `en.1 entered from its near side (${said(slant)} -> ${said(near)})`);
 const far = sew(doc(4)), tried = enteredNear(far, tools), cut = cutLong(tried, tools);
-check(tried.m.longestBare > 3 && cut.m.longestBare <= 3 && cut.m.trims === far.m.trims + 1 && cut.doc.objects.filter((o) => o.trimAfter).length === 1,
-  `en.2 too far: one trim (${said(far)} -> ${said(cut)})`);
+check(tried.m.longestBare > 3 && cut.m.longestBare <= 3 && cut.m.trims === far.m.trims + 1 && cut.doc.objects.filter((o) => o.trimAfter).length === 1 && cut.doc.objects.every((o) => o.ties === "both"),
+  `en.2 too far: one trim, both pieces locked at both ends (${said(far)} -> ${said(cut)})`);
 const plain = sew(doc(4, false));
 check(cutLong(enteredNear(plain, tools), tools) === plain, "en.3 without letters nothing changes");
 done("entrate");
