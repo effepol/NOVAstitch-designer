@@ -24,6 +24,7 @@ import { lineStatus, placeEnd, planSplit, regionsOf, snapToOutline, type Line, t
 import { generatedLines } from "./corners";
 import { busySplits, splitBusy, startSplit } from "./splitRun";
 import "./texts";
+import { nearestMark } from "../../canvas/handles";
 
 /**
  * Colours of the preview: rail 1 blue, rail 2 orange, rungs grey; cut lines bright green, direction
@@ -267,6 +268,15 @@ const resetSplit = () => {
 
 /** Where the group starts and ends: its own points, else the program's (cached: the preview asks at every frame). */
 let endsCache: { doc: unknown; g: SplitGroup; ends: { start: Vec2; end: Vec2 } } | null = null;
+/** B125: the group's start (a dot, 5 px) or end (a square, 4.5 px) a pointer at `p` takes. */
+function endAt(g: SplitGroup, p: Vec2, scale: number, press: boolean): "start" | "end" | null {
+  const ends = groupEnds(g);
+  const size = { start: 5, end: 4.5 } as const;
+  return nearestMark(["start", "end"] as const, (w) => `${g.id}:${w}`, (w) => Math.max(0, Math.hypot(ends[w][0] - p[0], ends[w][1] - p[1]) * scale - size[w]), p, scale, press);
+}
+/** The pointer is over one of the group's two marks (the cursor says it). */
+let overEnd = false;
+
 function groupEnds(g: SplitGroup): { start: Vec2; end: Vec2 } {
   const doc = useStore.getState().doc;
   if (endsCache && endsCache.doc === doc && endsCache.g === g) return endsCache.ends;
@@ -460,10 +470,11 @@ function splitPointer(e: ToolPointerEvent): void {
   const g = editing ? currentGroup() : null;
   const cutting = tool === "split";
   // the group's start and end: dragged anywhere in the shape; order, ways and links follow
+  // NOVAstitch (module m, B125, rev 2885): the mark and 22 px around it, the nearest; on one another, the second press the other
+  if (cutting && g && e.kind === "move" && !movingEnd) overEnd = !!endAt(g, e.p, e.scale, false);
   if (cutting && g && e.kind === "down") {
-    const grab = 8 / e.scale;
-    const ends = groupEnds(g);
-    for (const which of ["start", "end"] as const) if (!movingEnd && Math.hypot(ends[which][0] - e.p[0], ends[which][1] - e.p[1]) <= grab) movingEnd = { which, at: e.p };
+    const which = endAt(g, e.p, e.scale, true);
+    if (which) movingEnd = { which, at: e.p };
     if (movingEnd) return;
   }
   if (movingEnd) {
@@ -1073,6 +1084,10 @@ export function registerSatinTools(): () => void {
       onKey: splitKey,
       deleteKey: true,
       drawPreview: splitPreview,
+      // B125: the cursor changes over the group's start and end
+      get cursor() {
+        return overEnd || movingEnd ? "grab" : "crosshair";
+      },
       onActivate: () => {
         resetSplit();
         tool = "split";

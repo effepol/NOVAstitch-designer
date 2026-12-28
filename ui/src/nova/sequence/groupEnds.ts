@@ -9,7 +9,7 @@ import type { PlanData, StitchDocument, Vec2 } from "../../types";
 import { planOf, useStore } from "../../store";
 import { registerCanvasLayer, redrawCanvas, type LayerDragEvent } from "../core/registry";
 import { runCommand } from "../core/commands";
-import { handleHit } from "../../canvas/handles";
+import { nearestMark, pinGap } from "../../canvas/handles";
 import { branchOf, stillDoc, type Branch } from "./branch";
 import { drawMarks, startEndMarksOf, type Mark } from "./overlay";
 import { snapPoint } from "./snap";
@@ -55,11 +55,12 @@ const current = () => {
   return { s, doc, b, plan: b ? (planOf.get(doc) ?? stale()) : null };
 };
 
-function pinAt(p: Vec2, scale: number): { b: Branch; m: Mark } | null {
+function pinAt(p: Vec2, scale: number, press = false): { b: Branch; m: Mark } | null {
   const { doc, b, plan } = current();
   if (!b) return null;
-  for (const m of groupPins(doc, plan, b)) if (handleHit({ kind: m.kind, objId: m.objId, p: m.p } as never, p, scale)) return { b, m };
-  return null;
+  // NOVAstitch (module m, B125, rev 2885): the whole drop and 22 px around it, the nearest; overlapping, the second press the other
+  const m = nearestMark(groupPins(doc, plan, b), (x) => `${b.g.id}:${x.kind}`, (x) => pinGap(x.p, p, scale), p, scale, press);
+  return m ? { b, m } : null;
 }
 
 /** Module m makes the group again with these ends (one command, one undo step); the new group stays selected. */
@@ -79,7 +80,7 @@ let lastClick: { group: string; which: "start" | "end"; at: number } | null = nu
  * A single click leaves the group selected (it does not go to Filum, which would open the cut lines).
  */
 export function clickGroupEnd(p: Vec2, scale: number, now: number = Date.now()): void {
-  const hit = pinAt(p, scale);
+  const hit = pinAt(p, scale, true);
   if (!hit) {
     lastClick = null;
     return;
@@ -95,7 +96,7 @@ export function clickGroupEnd(p: Vec2, scale: number, now: number = Date.now()):
 /** A drag step on a pin (exported for the tests); true when the drag is the pin's. */
 export function dragGroupEnd(e: Pick<LayerDragEvent, "kind" | "p"> & { info: { scale: number } }): boolean {
   if (e.kind === "start") {
-    const hit = pinAt(e.p, e.info.scale);
+    const hit = pinAt(e.p, e.info.scale, true);
     moving = hit ? { group: hit.b.g.id, which: hit.m.kind, p: hit.m.p } : null;
     return !!moving;
   }
