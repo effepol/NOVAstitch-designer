@@ -184,15 +184,20 @@ const admittedOk = (n: Measure, jumps: number, spare = 0) =>
 const partsOf = (d: StitchDocument) => {
   const cols = alone(d).filter((o) => o.stitch.type === "satin");
   const ring = (o: DesignObject) => [...o.paths[0].nodes.map((x) => x.p), ...[...o.paths[1].nodes].reverse().map((x) => x.p)] as [number, number][];
-  const near = (a: [number, number][], b: [number, number][], w: number) => {
-    const seg = (q: [number, number], r: [number, number][]) => Math.min(...r.map((p, i) => segDist(q, [...p, ...r[(i + 1) % r.length]])));
-    return a.some((q) => seg(q, b) <= w) || b.some((q) => seg(q, a) <= w);
+  // the same answer as every point against every side, sooner: a point within w of a side (the first found is enough),
+  // and two outlines whose boxes, w larger, do not meet are not near (P17: the test's own time)
+  const within = (q: [number, number], r: [number, number][], w: number) => {
+    for (let i = 0; i < r.length; i++) if (segDist(q, [...r[i], ...r[(i + 1) % r.length]]) <= w) return true;
+    return false;
   };
+  const near = (a: [number, number][], b: [number, number][], w: number) => a.some((q) => within(q, b, w)) || b.some((q) => within(q, a, w));
   const w = TOUCH;
   const rings = cols.map(ring);
+  const box = rings.map((r) => [Math.min(...r.map((p) => p[0])), Math.min(...r.map((p) => p[1])), Math.max(...r.map((p) => p[0])), Math.max(...r.map((p) => p[1]))]);
+  const apart = (i: number, j: number) => box[i][0] > box[j][2] + w || box[j][0] > box[i][2] + w || box[i][1] > box[j][3] + w || box[j][1] > box[i][3] + w;
   const up = cols.map((_, i) => i);
   const top = (i: number): number => (up[i] === i ? i : (up[i] = top(up[i])));
-  for (let i = 0; i < rings.length; i++) for (let j = i + 1; j < rings.length; j++) if (near(rings[i], rings[j], w)) up[top(i)] = top(j);
+  for (let i = 0; i < rings.length; i++) for (let j = i + 1; j < rings.length; j++) if (top(i) !== top(j) && !apart(i, j) && near(rings[i], rings[j], w)) up[top(i)] = top(j);
   return { cols, rings, top };
 };
 const spareTrims = (d: StitchDocument): number => {
