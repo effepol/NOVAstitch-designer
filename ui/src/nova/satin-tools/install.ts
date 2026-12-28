@@ -12,7 +12,7 @@ import { registerEditPass, registerImportStep, registerObjectDoubleClick, regist
 import { useStore } from "../../store";
 import { t } from "../core/i18n";
 import { registerSatinToolCommands } from "./commands";
-import { registerSatinTools } from "./tools";
+import { changeGroup, registerSatinTools } from "./tools";
 import { registerCornerTool } from "./cornerTool";
 import { registerFormeUi } from "./formeUi";
 import { SplitIcon } from "./icons";
@@ -20,7 +20,8 @@ import { editLines, SplitPanel } from "./SplitPanel";
 import { followHandEdits, newFirstUnderlay, refreshAutoEnds, remadeOldGroups, splitGroupOf } from "./group";
 import { separateParts } from "./parts";
 import { brotherWatch, optimizerCommits } from "./fratelloWatch";
-import { justMadeGroup, setSplitTransport, workerTransport } from "./splitRun";
+import { setGroupEndsRunner } from "../sequence/groupEnds";
+import { justMadeGroup, setBrotherFirst, setSplitTransport, workerTransport } from "./splitRun";
 import type { StitchDocument } from "../../types";
 import "./texts";
 import { registerSnapButtons } from "./zonaAlta";
@@ -74,6 +75,10 @@ export function installSatinTools(): () => void {
     brotherWatch(),
     // B40: «Dividi e dirigi»'s Enter in a worker, in the app (Vite); in Node (the tests) on the main thread, at once
     typeof import.meta.env !== "undefined" ? setSplitTransport(workerTransport()) : () => {},
+    // B123.2 (rev 2879): a group's S and E moved on the design or in the sequence panel, made again in the worker as well
+    typeof import.meta.env !== "undefined" ? (setGroupEndsRunner((e) => changeGroup(e.group, { start: e.start, end: e.end }, true)), () => setGroupEndsRunner(null)) : () => {},
+    // and its brother's route asked before it goes on the design: one number of stitches, the final one
+    typeof import.meta.env !== "undefined" ? setBrotherFirst(true) : () => {},
   ];
   return () => offs.forEach((off) => off());
 }

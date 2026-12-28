@@ -13,6 +13,7 @@ import { handleHit } from "../../canvas/handles";
 import { branchOf, stillDoc, type Branch } from "./branch";
 import { drawMarks, startEndMarksOf, type Mark } from "./overlay";
 import { snapPoint } from "./snap";
+import { splitBusy } from "../satin-tools/splitRun"; // module m, B123.2
 
 /** The group the selection is (part of), when it is one group only. */
 export function selectedBranch(doc: StitchDocument, selection: string[]): Branch | null {
@@ -31,7 +32,7 @@ export function groupPins(doc: StitchDocument, plan: Pick<PlanData, "coords" | "
 }
 
 /** A pin being dragged: which, of which group, where it is now (snapped). */
-let moving: { group: string; which: "start" | "end"; p: Vec2 } | null = null;
+let moving: { group: string; which: "start" | "end"; p: Vec2; from: Vec2 } | null = null;
 
 /** The group whose pin is being dragged (the «Start and end» layer leaves it to the handles). */
 export const movingGroup = (): string | null => moving?.group ?? null;
@@ -58,16 +59,29 @@ const current = () => {
 function pinAt(p: Vec2, scale: number): { b: Branch; m: Mark } | null {
   const { doc, b, plan } = current();
   if (!b) return null;
-  for (const m of groupPins(doc, plan, b)) if (handleHit({ kind: m.kind, objId: m.objId, p: m.p } as never, p, scale)) return { b, m };
+  // B123.2: a pin let go while its group is made again is taken where it is drawn
+  const w = waiting(b);
+  for (const m0 of groupPins(doc, plan, b)) {
+    const m = w && w.which === m0.kind ? { ...m0, p: w.p } : m0;
+    if (handleHit({ kind: m.kind, objId: m.objId, p: m.p } as never, p, scale)) return { b, m };
+  }
   return null;
 }
 
+type Ends = { group: string; start: Vec2 | null; end: Vec2 | null };
 /** Module m makes the group again with these ends (one command, one undo step); the new group stays selected. */
-function setEnds(ends: { group: string; start: Vec2 | null; end: Vec2 | null }): void {
+function setEndsHere(ends: Ends): void {
   runCommand("m.split.setEnds", ends);
   const g = useStore.getState().doc.nova?.splitGroups?.find((x) => x.id === ends.group);
   if (g) useStore.getState().select([...g.pieceIds, ...g.linkIds]);
 }
+// NOVAstitch (module m, B123 point 2, rev 2879): in the app module m makes the group again off the main thread (its
+// install sets it); here, in the tests and wherever m sets nothing, as before
+let endsRunner: (ends: Ends) => void = setEndsHere;
+export function setGroupEndsRunner(run: ((ends: Ends) => void) | null): void {
+  endsRunner = run ?? setEndsHere;
+}
+export const setEnds = (ends: Ends): void => endsRunner(ends);
 
 /** Two clicks on the same pin within this time (ms) are a double click. */
 const DOUBLE_MS = 500;
@@ -92,11 +106,22 @@ export function clickGroupEnd(p: Vec2, scale: number, now: number = Date.now()):
   redrawCanvas();
 }
 
+/** A pin let go, while its group is being made again: drawn there meanwhile. */
+let letGo: { group: string; which: "start" | "end"; p: Vec2 } | null = null;
+const waiting = (b: Branch): typeof letGo => {
+  // until the work is over (a second move while it works waits, and keeps it on: the last place is shown)
+  if (letGo && !splitBusy(b.g.source.id)) letGo = null;
+  return letGo && letGo.group === b.g.id ? letGo : null;
+};
+
+/** Within 2 screen pixels of where the pin was taken: let go in the same place. */
+export const still = (from: Vec2, p: Vec2, scale: number): boolean => Math.hypot(p[0] - from[0], p[1] - from[1]) <= 2 / scale;
+
 /** A drag step on a pin (exported for the tests); true when the drag is the pin's. */
 export function dragGroupEnd(e: Pick<LayerDragEvent, "kind" | "p"> & { info: { scale: number } }): boolean {
   if (e.kind === "start") {
     const hit = pinAt(e.p, e.info.scale);
-    moving = hit ? { group: hit.b.g.id, which: hit.m.kind, p: hit.m.p } : null;
+    moving = hit ? { group: hit.b.g.id, which: hit.m.kind, p: hit.m.p, from: hit.m.p } : null;
     return !!moving;
   }
   const { b } = current();
@@ -106,9 +131,15 @@ export function dragGroupEnd(e: Pick<LayerDragEvent, "kind" | "p"> & { info: { s
   }
   moving = { ...moving, p: snapGroupEnd(b, e.p) };
   if (e.kind === "end") {
-    const which = moving.which;
+    const { which, from } = moving;
     moving = null;
-    setEnds(movedEnds(b, which, e.p));
+    // NOVAstitch (module m, B117 point 3, rev 2860): the pin let go where it was taken: nothing is made again (an
+    // automatic S stays automatic, no stitch changes)
+    if (!still(from, e.p, e.info.scale)) {
+      // B123.2: while module m makes the group again, the pin stays where it was let go
+      letGo = { group: b.g.id, which, p: snapGroupEnd(b, e.p) };
+      setEnds(movedEnds(b, which, e.p));
+    }
   }
   redrawCanvas();
   return true;
@@ -123,7 +154,8 @@ export function registerGroupEnds(): () => void {
     draw: (ctx, info) => {
       const { doc, b, plan } = current();
       if (!b) return;
-      const pins = groupPins(doc, plan, b).map((m) => (moving && moving.group === b.g.id && moving.which === m.kind ? { ...m, p: moving.p, auto: false } : m));
+      const w = waiting(b);
+      const pins = groupPins(doc, plan, b).map((m) => (moving && moving.group === b.g.id && moving.which === m.kind ? { ...m, p: moving.p, auto: false } : w && w.which === m.kind ? { ...m, p: w.p, auto: false } : m));
       drawMarks(ctx, pins, info.scale);
     },
     hit: (p, info) => !!pinAt(p, info.scale),
