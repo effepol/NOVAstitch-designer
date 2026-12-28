@@ -5,6 +5,7 @@
 
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { isPassage } from "./doc";
+import { heldByOptimize } from "../core/noOptimize"; // module m, B96: locked or «Non ottimizzare»
 
 /** The author's letters of a design: by group, then by number (text.letter). */
 export type AuthorLetters = Map<string, Map<number, DesignObject[]>>;
@@ -25,7 +26,7 @@ export function lettersToTry(doc: StitchDocument, authors: AuthorLetters | undef
     const objs = authors?.get(text.group)?.get(text.letter);
     if (!objs?.length || byHand(text)) continue;
     const now = doc.objects.filter(ofLetter(text.group, text.letter));
-    if (now.some((o) => o.locked || o.visible === false) || new Set([...now, ...objs].map((o) => o.thread)).size > 1) continue;
+    if (now.some((o) => heldByOptimize(o) || o.visible === false) || new Set([...now, ...objs].map((o) => o.thread)).size > 1) continue;
     out.push({ group: text.group, letter: text.letter, objs });
   }
   return out;
@@ -58,7 +59,7 @@ export function withoutFontEnds(doc: StitchDocument, authors: AuthorLetters | un
   const given = new Map([...(authors?.values() ?? [])].flatMap((g) => [...g.values()].flat()).map((o) => [o.id, o]));
   let any = false;
   const objects = doc.objects.map((o) => {
-    const by = o.text && !byHand(o.text) && !o.locked ? given.get(o.id) : undefined;
+    const by = o.text && !byHand(o.text) && !heldByOptimize(o) ? given.get(o.id) : undefined;
     const satin = o.stitch.type === "satin";
     const s = satin && same(o.start, by?.start), e = satin && same(o.end, by?.end);
     const t = !!o.trimAfter && !!by?.trimAfter && !trimsAsked(o.text!);

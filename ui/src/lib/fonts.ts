@@ -10,6 +10,7 @@
 //    border or outline.
 
 import { t } from "../nova/i18n/filum";
+import type { FontJoins } from "../nova/font-creator/recipe/joins"; // NOVAstitch (module q, data, Architect, rev 2773)
 import opentype from "opentype.js";
 import { buildFont, fontMetrics, variantId, VARIANTS, type PackedFont } from "./inkFontPack.mjs";
 import { engine } from "../engine/client";
@@ -35,6 +36,8 @@ export interface FontEntry {
   download?: string;
   installed?: boolean;
   description?: string;
+  /** NOVAstitch (module q, data, Architect, B166): what its lower-case keys give, when it is not lower case. */
+  lowercase?: LowercaseNote;
   preview?: string; // image url
   keywords?: string[];
   license?: string;
@@ -207,7 +210,7 @@ export async function importedFonts(): Promise<FontEntry[]> {
   try {
     const outline: FontEntry[] = (await idbAll()).map((f) => ({ key: `file:${f.name}`, name: f.name.replace(/\.(ttf|otf)$/i, ""), kind: "outline", source: "imported" }));
     const packs = await inkPacks();
-    return [...fromSources, ...outline, ...packs.map(([id, p]) => ({ key: `inkfont:${id}`, name: p.font.name, kind: "embroidery" as const, source: "imported" as const, description: typeof p.info?.description === "string" ? p.info.description : undefined, size: p.font.size, minScale: p.font.min_scale, maxScale: p.font.max_scale, glyphs: p.font.chunks.reduce((n, c) => n + c.glyphs.length, 0), direction: p.font.text_direction }))];
+    return [...fromSources, ...outline, ...packs.map(([id, p]) => ({ key: `inkfont:${id}`, name: p.font.name, kind: "embroidery" as const, source: "imported" as const, description: typeof p.info?.description === "string" ? p.info.description : undefined, lowercase: lowercaseNote((p.font as unknown as Record<string, unknown>)[HIGH_KEY]), size: p.font.size, minScale: p.font.min_scale, maxScale: p.font.max_scale, glyphs: p.font.chunks.reduce((n, c) => n + c.glyphs.length, 0), direction: p.font.text_direction }))];
   } catch {
     return fromSources;
   }
@@ -221,7 +224,7 @@ async function sourceFonts(): Promise<FontEntry[]> {
       for (const f of await src.list()) {
         const key = src.bare ? f.key : `${src.id}:${f.key}`;
         fontNames.set(key, f.name);
-        out.push({ key, name: f.name, kind: "embroidery", source: "imported", description: f.description, preview: f.preview, size: f.size, minScale: f.minScale, maxScale: f.maxScale, glyphs: f.glyphs, direction: f.direction });
+        out.push({ key, name: f.name, kind: "embroidery", source: "imported", description: f.description, lowercase: f.lowercase, preview: f.preview, size: f.size, minScale: f.minScale, maxScale: f.maxScale, glyphs: f.glyphs, direction: f.direction });
       }
     } catch (e) {
       console.error(`nova: font source "${src.id}" failed`, e);
@@ -489,6 +492,8 @@ export interface EmbroideryGlyph {
   today?: DesignObject[];
   /** From a font file: its objects' ids are the font's, for the points set by hand (LetterPoint.object). */
   fromFile?: true;
+  /** The font's routes worked out beforehand, all its letters' (recipe/joins.ts). */
+  joins?: FontJoins;
 }
 
 // NOVAstitch (module q, data, Architect, B99)
@@ -505,6 +510,15 @@ export function highLetters(v: unknown): HighLetters | undefined {
   if (!Array.isArray(highExit) || typeof highSuffix !== "string" || highSuffix.length < 2 || !highSuffix.startsWith(".")) return undefined;
   const after = new Set(highExit.filter((c): c is string => typeof c === "string" && !!c).map((c) => c.normalize("NFC")));
   return after.size ? { after, suffix: highSuffix } : undefined;
+}
+// NOVAstitch (module q, data, Architect, B166)
+/** What the lower-case keys of a font give when it is not lower case (a second shape, the letter with a dot), by language. */
+export type LowercaseNote = Readonly<Partial<Record<string, string>>>;
+/** As a font says it, beside the letters above; undefined: nothing. */
+export function lowercaseNote(v: unknown): LowercaseNote | undefined {
+  const n = v && typeof v === "object" ? (v as { lowercase?: unknown }).lowercase : undefined;
+  const said = n && typeof n === "object" ? Object.entries(n).flatMap(([l, x]) => (typeof x === "string" && x.trim() ? [[l, x.trim()]] : [])) : [];
+  return said.length ? Object.fromEntries(said) : undefined;
 }
 /** The end of the names of the letters drawn to end a word («a.fine», after a high end «a.alto.fine»; module q, rev 2635), said beside. */
 export function finalLetters(v: unknown): string | undefined {
@@ -525,6 +539,8 @@ export interface EmbroideryFont {
   adv: Record<string, number>; // mm, by glyph name
   kerning: Record<string, number>; // mm, "a b" or legacy "ab"
   letterCase: string;
+  /** NOVAstitch (module q, data, Architect, B166): see lowercaseNote. */
+  lowercase?: LowercaseNote;
   defaultGlyph: string;
   direction: "ltr" | "rtl";
   /** Thread colours used by the font, in order of first use. */
@@ -770,6 +786,7 @@ async function loadEmbroidery(key: string): Promise<EmbroideryFont> {
     ...(bundledNoOptimize(key) || (meta as { noOptimize?: unknown }).noOptimize === true ? { noOptimize: true as const } : {}),
     high: highLetters((meta as unknown as Record<string, unknown>)[HIGH_KEY]),
     final: finalLetters((meta as unknown as Record<string, unknown>)[HIGH_KEY]),
+    lowercase: lowercaseNote((meta as unknown as Record<string, unknown>)[HIGH_KEY]),
     namesOf: (v) => nameSets.get(variantOf(v)) ?? new Set(),
     glyph,
   };

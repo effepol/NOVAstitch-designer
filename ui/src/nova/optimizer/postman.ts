@@ -1170,8 +1170,8 @@ function objectsOf<T extends DesignObject>(
       if (userCut(s)) (endsThread(), (cut = true), (userCutOpen = true));
     } else {
       // before any visit: the route's own first object (its thread; a passage of the document's first satin could be
-      // another colour's), a column if there is one
-      const first = t.steps.find((x): x is Visit => x.type === "visit") ?? t.steps.find((x): x is FillStep => x.type === "fill");
+      // another colour's), a column if there is one, else a fill, else a line (a design may have nothing but lines)
+      const first = t.steps.find((x) => x.type === "visit") ?? t.steps.find((x) => x.type === "fill") ?? t.steps.find((x) => x.type === "line");
       const like = lastText ?? (first ? doc.objects[first.k] : doc.objects.find((o) => o.stitch.type === "satin")!);
       const nodes = line(s);
       out.push({
@@ -1185,8 +1185,10 @@ function objectsOf<T extends DesignObject>(
         paths: [{ closed: false, nodes: nodes.map((p) => ({ p })) }],
         // rev 2435: its first node as S: without it the engine starts an open line at the end nearest to the needle
         // (assemble.rs `near`) and sews the passage backwards where that is its last node (the N of MILAN). Rev 2439: not
-        // on a passage shorter than the design's shortest stitch: the engine sews one point of it, and an S only moves it
-        start: plen(nodes) < (doc.machine?.minStitch ?? 0) ? undefined : ([nodes[0][0], nodes[0][1]] as Vec2),
+        // on a passage shorter than the design's shortest stitch: the engine sews one point of it, and an S only moves it.
+        // Rev 2849: after another passage the thread is already there: with its S, else the end it starts from is left to a
+        // rounding (`near` is read to half a mm) and its point comes and goes when the design is moved
+        start: prev?.type !== "passage" && plen(nodes) < (doc.machine?.minStitch ?? 0) ? undefined : ([nodes[0][0], nodes[0][1]] as Vec2),
         end: undefined,
         // a passage is no column's end: no tie, trim or stop of the column it is copied from (0: forceLock made a
         // tie in the middle of the route)

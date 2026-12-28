@@ -2,6 +2,7 @@
 // from its whole sides: given the stretches, it sewed the whole column once for each. The stretches are a font's recipe's,
 // or a route's of before whose record is gone (its objects copied into another design).
 
+import { heldByOptimize } from "../core/noOptimize";
 import type { DesignObject, StitchDocument } from "../../types";
 import { wholeColumn } from "../font-creator/recipe/divided";
 
@@ -11,7 +12,7 @@ const key = (o: DesignObject) => `${o.text?.group}/${o.text?.letter}/${o.visitOf
  *  can't be put together (a stretch changed, given a start or an end by hand, or missing) stays as it is, locked: `still` names its stretches. */
 export function columnsWhole(doc: StitchDocument): { doc: StitchDocument; still: ReadonlySet<string> } {
   const by = new Map<string, DesignObject[]>(), still = new Set<string>();
-  for (const o of doc.objects) if (o.span && o.visitOf && !o.locked && o.visible !== false) by.set(key(o), [...(by.get(key(o)) ?? []), o]);
+  for (const o of doc.objects) if (o.span && o.visitOf && !heldByOptimize(o) && o.visible !== false) by.set(key(o), [...(by.get(key(o)) ?? []), o]);
   if (!by.size) return { doc, still };
   const put = new Map<string, DesignObject | null>();
   for (const own of by.values()) {

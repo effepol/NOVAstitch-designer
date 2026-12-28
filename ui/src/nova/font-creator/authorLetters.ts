@@ -9,7 +9,7 @@
 //   the rules «near» and «far», a lettering module r orders, one with a locked object.
 // - Only when a lettering is laid out (typed or changed): a design opened keeps the objects it was saved with.
 
-import { lettersAsBefore, type TextPassContext } from "../core/textPasses";
+import { lettersAsBefore, lettersNotJoined, type TextPassContext } from "../core/textPasses";
 import { loadFont } from "../../lib/fonts";
 import type { TextSpec } from "../../lib/text";
 import { layoutText, type LetterPlace } from "../../lib/textLayout";
@@ -19,7 +19,9 @@ import { appEngine } from "./engine";
 import { isLetterLink, letteringPass, lettersOf, moved, ownedElsewhere, travelRuns, type LetteringNova, type PlacedLetter } from "./lettering";
 import { comesBack } from "../core/lineEnds";
 import { realEndsOf } from "./rtl";
+import { joinedPass } from "./recipe/joined";
 import { marked } from "./recipe/letters";
+import { withoutRecipe } from "./recipe/without";
 import { measure, measuredPass, type Measure, type Planner } from "./recipe/measured";
 
 /** Less than this is the same thread (mm). */
@@ -47,8 +49,21 @@ function atOrigin(objs: DesignObject[], [x, y]: Vec2): DesignObject[] {
  *  not the threads chosen: the same lettering whatever its palette. */
 export const manyColours = (objs: readonly DesignObject[]): boolean => new Set(objs.map((o) => o.text?.colorIndex ?? o.thread)).size > 1;
 
-/** The lettering as the program makes it: a font with recipes by them (measuredPass), any other as said above. */
+/** The lettering as the program makes it: its letters as below, then each word where they meet best (recipe/joined.ts, module
+ *  q, B124). What can't be worked out or measured leaves them as they are. */
 export async function authorsPass(spec: TextSpec, objects: DesignObject[], ctx: TextPassContext, planner?: Planner): Promise<DesignObject[]> {
+  const objs = await lettersPass(spec, objects, ctx, planner);
+  if (lettersAsBefore.has(spec) || lettersNotJoined.has(spec)) return objs;
+  try {
+    return await joinedPass(spec, objects, objs, ctx, (ctx.doc as StitchDocument | undefined) ?? useStore.getState().doc, planner ?? (await appEngine()).plan);
+  } catch (e) {
+    console.warn("nova: where the letters meet could not be worked out; they are sewn as they were", e);
+    return objs;
+  }
+}
+
+/** The letters of the lettering: a font with recipes by them (measuredPass), any other as said above. */
+async function lettersPass(spec: TextSpec, objects: DesignObject[], ctx: TextPassContext, planner?: Planner): Promise<DesignObject[]> {
   if ([...(ctx.letters?.values() ?? [])].some((p) => p.glyph.route)) return measuredPass(spec, objects, ctx, planner);
   const before = ctx.before as DesignObject[] | undefined;
   const design = ctx.doc as StitchDocument | undefined;
@@ -125,7 +140,9 @@ function samePaths(a: DesignObject, b: DesignObject): boolean {
  * the id it had; the font's travel runs that were left out come back, with new ids; the runs added in the letter are gone.
  * A letter that can't be told (a piece reshaped, deleted or added) is not in the answer; null: not an embroidery font's.
  */
-export async function authorsLetters(doc: StitchDocument, group: string): Promise<Map<number, DesignObject[]> | null> {
+export async function authorsLetters(design: StitchDocument, group: string): Promise<Map<number, DesignObject[]> | null> {
+  // NOVAstitch (module q, data, Architect, B137): a letter sewn in stretches of its columns is the font's letter whole
+  const doc = withoutRecipe(design);
   const now = lettersOf(doc.objects.filter((o) => o.text?.group === group));
   if (!now) return null;
   const { letter: _l, glyph: _g, role: _r, colorIndex: _c, ...spec } = now[0].objs[0].text!;

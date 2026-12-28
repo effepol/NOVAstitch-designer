@@ -2889,6 +2889,24 @@ kbd {
   max-height: 56px;
   object-fit: contain;
 }
+/* NOVAstitch (module q, B166): what a font's lower-case keys give */
+.nova-lowercase,
+.font-card .nova-lowercase {
+  display: block;
+  font-size: var(--fs-xs);
+  color: var(--text);
+}
+.nova-lowercase i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--warning);
+}
+.props .nova-lowercase {
+  margin: var(--sp-1) 0 var(--sp-2);
+}
 /* NOVAstitch (module q, rev 2632): a font's picture, sewn */
 .font-preview .nova-font-picture {
   display: flex;
