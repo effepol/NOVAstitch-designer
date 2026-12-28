@@ -12,7 +12,7 @@ import { machineOf } from "../../optimizer/doc";
 import { letterEnds, lettersOf, refOf, sewLetter, withoutTravel, type LetteringNova, type PlacedLetter } from "../lettering";
 import { distToRails, endsOf } from "../rtl";
 import { fontEnds } from "./letters";
-import { measure, tooFar, type Planner } from "./measured";
+import { measure, type Planner } from "./measured";
 
 const seen = (objs: DesignObject[]) => objs.filter((o) => o.visible !== false);
 
@@ -72,8 +72,9 @@ export async function fromBodyPass(spec: TextSpec, objects: DesignObject[], objs
       return { ...end, trimAfter, ...(link ? { link } : {}), text } as DesignObject;
     });
     const those = word.flatMap((w, k) => (w === word[i] ? [k] : []));
+    // rev 2893: no stretch in sight longer than the machine sews straight, not even where the word had a longer one already
     const [was, is] = await Promise.all([now[i], other].map((x) => measure(doc, those.map((k) => (k === i ? x : now[k])), plan)));
-    if (is.trims > was.trims || is.jumps > was.jumps || is.pieces > was.pieces || is.fillPieces > was.fillPieces || tooFar(is, was, sewThrough)) continue;
+    if (is.trims > was.trims || is.jumps > was.jumps || is.pieces > was.pieces || is.fillPieces > was.fillPieces || is.longest > sewThrough + 1e-6) continue;
     now[i] = other;
     changed = true;
   }
