@@ -33,7 +33,7 @@ import { joiner, joinRunner, type JoinAnswer, type JoinAsk, type JoinRequest } f
 import { joinsKey, packJoins, readJoins } from "./joins";
 import { shapeOf } from "./joinsKit";
 import { stepsOfRoute } from "./columns";
-import { betterWords, measure, tooFar, type Planner } from "./measured";
+import { allowed, betterWords, measure, type Planner } from "./measured";
 import { bodyOf, lettersBare } from "./joined";
 import type { RouteStep } from "./types";
 
@@ -122,8 +122,9 @@ const L = () => [satin("stem", 1, -15, 1, 0, 2), satin("foot", 1, -1, 7, -1, 2)]
     });
     check(all, "q.251 as many rows more, at the same cuts, on the pieces sewn after");
   }
-  // --- q.252: no passage in sight longer than the machine sews through, unless there was one
-  same("q.252 too far", [tooFar({ longest: 3.8 }, { longest: 0.7 }, 3), tooFar({ longest: 2.9 }, { longest: 0.7 }, 3), tooFar({ longest: 3.8 }, { longest: 3.8 }, 3)], [true, false, false]);
+  // --- q.252 (human decision-maker, rev 2896, 2898): first the stretches over the machine's limit; to have fewer, a trim more is right
+  const with3 = (far: number, trims: number) => ({ far, trims, jumps: 0, sight: 5, pieces: 0, piecesLen: 0, fillPieces: 0, fillPiecesLen: 0 });
+  same("q.252 the limit first, then the trims", [allowed(with3(1, 1), with3(0, 3)), allowed(with3(0, 3), with3(1, 1)), allowed(with3(0, 3), with3(0, 1))], [false, true, false]);
 
   // --- the font: H and L, that whole pieces sew from one end only
   const f = newFont();

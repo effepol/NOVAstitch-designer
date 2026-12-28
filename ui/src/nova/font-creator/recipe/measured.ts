@@ -13,9 +13,10 @@ import type { TextPassContext } from "../../core/textPasses";
 import type { TextSpec } from "../../../lib/text";
 import { useStore } from "../../../store";
 import { FLAG, type DesignObject, type PlanData, type StitchDocument } from "../../../types";
-import { drawnLines, machineOf, overMaxOf } from "../../optimizer/doc";
+import { drawnLines, overMaxOf } from "../../optimizer/doc";
 import { netSide } from "../../optimizer/maiPeggio";
 import { measurePlan } from "../../optimizer/planMeasure";
+import { limitOf } from "../../core/trattoScoperto";
 import { appEngine } from "../engine";
 import type { LetterPlace } from "../../../lib/textLayout";
 import { fontLinked, letteringPass, lettersOf, ownedElsewhere, type LetteringNova, type PlacedLetter } from "../lettering";
@@ -38,6 +39,8 @@ export interface Measure {
   jumps: number;
   sight: number;
   // NOVAstitch (module 0, B152)
+  /** The stretches in sight over the design's «Cucitura dritta fino a» (core/trattoScoperto.ts). */
+  far: number;
   /** The longest stretch in sight, and all the thread over the sewing, allowed or not (mm). */
   longest: number;
   over: number;
@@ -80,7 +83,7 @@ export async function measure(doc: StitchDocument, letters: DesignObject[][], pl
   const objects = alone(letters);
   // only what the engine and the measure read: renaming the design changes nothing
   const word: StitchDocument = { version: doc.version, name: "", threads: doc.threads, hoop: doc.hoop, fabric: doc.fabric, machine: doc.machine, options: doc.options, objects };
-  const limits = { overMax: overMaxOf(doc), sewThrough: machineOf(doc).sewThrough };
+  const limits = { overMax: overMaxOf(doc), sewThrough: limitOf(doc) };
   const key = await fingerprint(JSON.stringify([word, limits]));
   const have = known.get(key);
   if (have) return have;
@@ -105,7 +108,7 @@ export async function measure(doc: StitchDocument, letters: DesignObject[][], pl
       last = i;
       cut = false;
     }
-    return { trims: n.trims, jumps: n.jumps, sight: n.sight, longest: m.longestSight, over: n.piecesLen + n.overOk + (n.fillPiecesLen ?? 0), pieces: n.pieces, piecesLen: n.piecesLen, fillPieces: n.fillPieces ?? 0, fillPiecesLen: n.fillPiecesLen ?? 0, joints };
+    return { trims: n.trims, jumps: n.jumps, sight: n.sight, far: m.longStretches.length, longest: m.longestSight, over: n.piecesLen + n.overOk + (n.fillPiecesLen ?? 0), pieces: n.pieces, piecesLen: n.piecesLen, fillPieces: n.fillPieces ?? 0, fillPiecesLen: n.fillPiecesLen ?? 0, joints };
   })();
   known.set(key, answer);
   // a failure is not an answer
@@ -113,19 +116,17 @@ export async function measure(doc: StitchDocument, letters: DesignObject[][], pl
   return answer;
 }
 
-/** A passage in sight longer than the machine sews through, and than any there was: never (board B135). */
-export const tooFar = (now: Pick<Measure, "longest">, was: Pick<Measure, "longest">, sewThrough: number): boolean => now.longest > Math.max(sewThrough, was.longest) + SAME;
-
-/** The rules (B64, B67): `now` with recipes, `was` without. `dots`: the thread to the dots and the accents and back, that does
- *  not count against a trim saved (rev 2798). */
+/** The rules. First (human decision-maker, rev 2896, 2898): no stretch over «Cucitura dritta fino a» more than `was`
+ *  has, and to have fewer a trim more is right. Then (B64, B67) `now` with recipes, `was` without. `dots`: the thread to the dots
+ *  and the accents and back, that does not count against a trim saved (rev 2798). */
 export const allowed = (now: Omit<Measure, "joints" | "longest" | "over">, was: Omit<Measure, "joints" | "longest" | "over">, dots = 0): boolean =>
-  now.trims <= was.trims &&
+  now.far <= was.far &&
   now.jumps <= was.jumps &&
   now.pieces <= was.pieces &&
   now.piecesLen <= was.piecesLen + SAME &&
   now.fillPieces <= was.fillPieces &&
   now.fillPiecesLen <= was.fillPiecesLen + SAME &&
-  now.sight <= was.sight + (was.trims > now.trims ? (was.trims - now.trims) * MORE_THREAD + dots : 0) + SAME;
+  (now.far < was.far || (now.trims <= was.trims && now.sight <= was.sight + (was.trims > now.trims ? (was.trims - now.trims) * MORE_THREAD + dots : 0) + SAME));
 
 /**
  * Which recipes stay (`use`, changed in place): `plain` and `recipe` are the letters sewn without and with, `word` each
@@ -176,11 +177,12 @@ export async function keepGood(doc: StitchDocument, plain: DesignObject[][], rec
   }
 }
 
-/** Is `today` better than `now`? Fewer trims; with as many, less thread in sight, no jump more and no more thread over the
+/** Is `today` better than `now`? Fewer stretches over the limit; then fewer trims; with as many, less thread in sight, no jump more and no more thread over the
  *  sewing (B76, B85). */
-export const better = (today: Pick<Measure, "trims" | "jumps" | "sight" | "piecesLen" | "fillPiecesLen">, now: typeof today): boolean =>
-  today.trims < now.trims ||
-  (today.trims === now.trims && today.jumps <= now.jumps && today.piecesLen <= now.piecesLen + SAME && today.fillPiecesLen <= now.fillPiecesLen + SAME && today.sight < now.sight - SAME);
+export const better = (today: Pick<Measure, "far" | "trims" | "jumps" | "sight" | "piecesLen" | "fillPiecesLen">, now: typeof today): boolean =>
+  today.far < now.far ||
+  (today.far === now.far && today.trims < now.trims) ||
+  (today.far === now.far && today.trims === now.trims && today.jumps <= now.jumps && today.piecesLen <= now.piecesLen + SAME && today.fillPiecesLen <= now.fillPiecesLen + SAME && today.sight < now.sight - SAME);
 
 /** Nothing could be `better`: one trim, at its end, and no thread in sight. */
 export const perfect = (m: Pick<Measure, "trims" | "jumps" | "sight">): boolean => m.trims <= 1 && m.jumps === 0 && m.sight <= SAME;
@@ -201,13 +203,13 @@ async function betterToday(doc: StitchDocument, now: DesignObject[][], today: De
 /** `now`, with the words the engine finds better in `other`: never a trim, a jump or a thread more, as for the recipes
  *  (allowed); and never at the cost of the way from one word to the next. `order`: the letters of `other` as they are sewn;
  *  `dots`: for each, the thread to its dot and back. The answer is in sewing order. */
-export async function betterWords(doc: StitchDocument, now: DesignObject[][], other: DesignObject[][], word: number[], plan: Planner, order: number[] = word.map((_, i) => i), dots: number[] = [], sewThrough = Infinity): Promise<DesignObject[][]> {
+export async function betterWords(doc: StitchDocument, now: DesignObject[][], other: DesignObject[][], word: number[], plan: Planner, order: number[] = word.map((_, i) => i), dots: number[] = []): Promise<DesignObject[][]> {
   const words = [...new Set(word)].map((w) => word.flatMap((x, i) => (x === w ? [i] : [])));
   const sewn = [...new Set(word)].map((w) => order.filter((i) => word[i] === w));
   const take = await Promise.all(
     words.map(async (letters, k) => {
       const [was, is] = await Promise.all([measure(doc, letters.map((i) => now[i]), plan), measure(doc, sewn[k].map((i) => other[i]), plan)]);
-      return !tooFar(is, was, sewThrough) && allowed(is, was, letters.reduce((mm, i) => mm + (dots[i] ?? 0), 0)) && better(is, was);
+      return allowed(is, was, letters.reduce((mm, i) => mm + (dots[i] ?? 0), 0)) && better(is, was);
     }),
   );
   // a word is only ever given back, so it ends

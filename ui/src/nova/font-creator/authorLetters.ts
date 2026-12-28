@@ -28,12 +28,12 @@ import { measure, measuredPass, type Measure, type Planner } from "./recipe/meas
 /** Less than this is the same thread (mm). */
 const SAME = 0.01;
 
-/** Nothing worse in `now` than in `was`. */
-export const noWorse = (now: Omit<Measure, "joints">, was: Omit<Measure, "joints">): boolean =>
-  now.trims <= was.trims &&
+/** Nothing worse in `now` than in `was`. First the thread in sight over the design's limit (human decision-maker, rev 2898): to
+ *  have less of it, a trim more is right; then the trims and the rest. */
+export const noWorse = (now: Omit<Measure, "joints" | "longest">, was: Omit<Measure, "joints" | "longest">): boolean =>
+  now.far <= was.far &&
+  (now.far < was.far || (now.trims <= was.trims && now.sight <= was.sight + SAME)) &&
   now.jumps <= was.jumps &&
-  now.sight <= was.sight + SAME &&
-  now.longest <= was.longest + SAME &&
   now.over <= was.over + SAME &&
   now.pieces <= was.pieces &&
   now.piecesLen <= was.piecesLen + SAME &&
