@@ -597,13 +597,14 @@ export function measurePlan(
       // rev 2545: only the shapes whose box meets the stretch's can hold a point of it (a hair wider: a point's rounding),
       // apart by what they say of it: sewn after (covered), sewn before and to be over, another colour's fill before
       const x0 = Math.min(a[0], p[0]) - 1e-6, x1 = Math.max(a[0], p[0]) + 1e-6, y0 = Math.min(a[1], p[1]) - 1e-6, y1 = Math.max(a[1], p[1]) + 1e-6;
-      const after: Shape[] = [], under: Shape[] = [], fills: Shape[] = [];
+      const after: Shape[] = [], under: Shape[] = [], fills: Shape[] = [], sewnLines: Shape[] = [], th = objects[plan.objects[i]]?.thread;
       let ownLine: Shape | undefined;
       for (const s of shapes) {
         if (!(s.box[0] <= x1 && s.box[2] >= x0 && s.box[1] <= y1 && s.box[3] >= y0)) continue;
         if (s.line && s.k === alongK) ownLine = s;
         const l = last.get(s.k);
         if (l === undefined) continue;
+        if (l < i && s.line && s.th === th) sewnLines.push(s);
         if (l > i) after.push(s);
         else if (l < i && overShape(s, i)) under.push(s);
         else if (l < i && fillShape(s, i)) fills.push(s);
@@ -643,7 +644,9 @@ export function measurePlan(
         const q1f: Vec2 = [a[0] + ((p[0] - a[0]) * (m + 1)) / N, a[1] + ((p[1] - a[1]) * (m + 1)) / N];
         // a line sewn later hides the thread that runs along it, not the one that crosses it or ends on it
         const near = after.find((s) => s.test(q)), bare = !near || (!!near.line && !after.some((s) => s.test(q) && (!s.line || alongIt(s, q))));
-        if (bare && !ownLine?.test(q)) {
+        // rev 2588: exactly along a line of its thread already sewn, it is that line sewn twice
+        const again = bare && sewnLines.some((s) => s.test(q) && alongIt(s, q));
+        if (bare && !again && !ownLine?.test(q)) {
           ways.add(q0f, q1f, overHere || inLine || tie ? 0 : L / N, lastI, i);
         } else closeWay();
         if (seen && !overHere && fills.some((s) => s.test(q))) {
