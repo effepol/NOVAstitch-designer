@@ -57,7 +57,8 @@ for (const [name, make, parts] of cases) {
   // each part underlay sewn just before the first satin after it, in its own part
   for (const id of ids.slice(1)) {
     const k = objs.findIndex((o) => o.id === id);
-    check(objs[k - 1]?.link === "jump", `${name}: ${id} right after a jump`);
+    // B127 (rev 2905, the human decision-maker's rule rev 2896): up to «Cucitura dritta fino a» (3 mm here) a jump, beyond it a trim
+    check(objs[k - 1]?.link === "jump" || objs[k - 1]?.trimAfter === true, `${name}: ${id} right after a jump or a trim`);
   }
   const gg = groupGraph(d, g.id);
   check(gg?.underlay?.id === ids[0], `${name}: groupGraph: underlay = the first`);
@@ -129,3 +130,20 @@ const [stem, dot] = g.contourUnderlayIds!;
 }
 
 done("sottopunto-elenco");
+
+// B127 (rev 2905; the human decision-maker's rule, rev 2896): a jump to a part standing apart, up to «Cucitura dritta fino
+// a» a jump, beyond it the thread cut; the length as core/trattoScoperto measures it
+{
+  const jumpIn = (gap: number, limit?: number) => {
+    const doc = docWith("cotton", shape([rect(0, 0, 2, 2), rect(0, 2 + gap, 2, 2)]));
+    const d = planSplit(limit === undefined ? doc : { ...doc, machine: { ...doc.machine, sewThrough: limit } as never }, { id: "s", cuts: [], directions: [] })!.doc;
+    const objs = d.objects.filter((o) => o.group === rec(d).id);
+    const k = objs.findIndex((o) => o.link === "jump" || o.trimAfter);
+    const a = objs[k], b = objs[k + 1];
+    return { link: a?.link ?? null, trim: a?.trimAfter === true, from: a, to: b };
+  };
+  const far = jumpIn(4);
+  check(far.trim && far.link === null, `«:» with its parts 4 mm apart: the thread cut (${JSON.stringify([far.link, far.trim])})`);
+  const near = jumpIn(4, 10);
+  check(near.link === "jump" && !near.trim, `…with «Cucitura dritta fino a» 10 mm: a jump, not cut (${JSON.stringify([near.link, near.trim])})`);
+}

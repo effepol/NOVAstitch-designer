@@ -608,7 +608,8 @@ export function groupGraph(doc: StitchDocument, groupId: string): GroupGraph | n
   objects.forEach((o, k) => {
     if (o.stitch.type === "satin") steps.push({ kind: "satin", id: o.id, reverse: !!(o.stitch as SatinParams).reverse });
     else steps.push({ kind: "run", path: o.paths[0]?.nodes.map((n) => n.p) ?? [] });
-    if (o.link === "jump" && k < objects.length - 1) steps.push({ kind: "jump", to: endsOf(objects[k + 1])[0] });
+    // (B127: a jump beyond «Cucitura dritta fino a» is a trim, the thread cut: the same step)
+    if ((o.link === "jump" || o.trimAfter) && k < objects.length - 1) steps.push({ kind: "jump", to: endsOf(objects[k + 1])[0] });
   });
   // the contour underlays of the parts standing apart (rev 2187-2188): each with the part it is in, found from the
   // shape (the part of the source holding its path), as the index in graph.parts
