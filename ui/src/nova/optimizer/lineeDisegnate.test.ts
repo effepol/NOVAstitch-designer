@@ -10,6 +10,8 @@
 // - ld.12 the rows of a held filled lettering cover, but no way goes along them;
 // - ld.13 a held filled lettering keeps its own length for a trim;
 // - ld.14 a lettering with a line the machine stops after (an appliqué) stays as it is;
+// - ld.15 the rows of a letter's grid end under its border, as a travel run does: drawn all the same (rev 2896: not a
+//   stretch in sight to cut); the short run under the border is not;
 // - ld.5 the links and the contour underlay of m's groups, and the passages, are no drawn lines.
 
 import { check, done } from "../core/testkit";
@@ -141,5 +143,12 @@ same(docOf(five().map((o, i) => ({ ...o, group: i < 3 ? "in" : "out" })), { grou
     const doc = docOf([...(name.startsWith("with") ? word.map((o) => (/-ltr\d+$/.test(o.id) ? { ...o, locked: false } : o)) : word), ...more]), r = stradaAAnswer(eng, { doc }), was = stitches(doc), now = stitches(r.report.verdict.keep === "before" ? doc : r.doc);
     check(was.length > 100 && was.join() === now.join() && (!more.length || r.report.verdict.keep === "after"), `ld.10 a locked lettering ${name}: the same stitches, ${was.length} and ${now.length} (${r.report.verdict.keep})`);
   }
+}
+{
+  const lettered = (o: DesignObject) => ({ ...o, text: { letter: 1, glyph: "O", group: "w" } }) as unknown as DesignObject;
+  const rows = Array.from({ length: 9 }, (_, i) => run(`row${i}`, [[0, 4 + 4 * i], [40, 4 + 4 * i]]));
+  const frame = [satin("left", 0, 0, 0, 40, 3), satin("top", 0, 40, 40, 40, 3), satin("right", 40, 40, 40, 0, 3), satin("bottom", 40, 0, 0, 0, 3)];
+  const drawn = drawnLines(docOf([...rows, run("under", [[0, 10], [0, 30]]), ...frame].map(lettered)));
+  check(rows.every((o) => drawn.has(o.id)) && !drawn.has("under"), `ld.15 a letter's grid: ${[...drawn].filter((id) => id.startsWith("row")).length} rows of 9 drawn, the run under the border not`);
 }
 done("lineeDisegnate");
