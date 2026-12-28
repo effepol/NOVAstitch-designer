@@ -6,6 +6,9 @@ import { useCounting } from "../nova/core/writing";
 import { useEffect, useState } from "react";
 import { useStore } from "../store";
 import { t, tn } from "../nova/i18n/filum";
+import { userCount } from "../nova/satin-tools/userCount"; // NOVAstitch (module m, B117 point 2)
+/** NOVAstitch (module m, B117.2): «1 oggetto selezionato · » for one (Filum's own words), «N selezionati · » for more. */
+const selectedLabel = (n: number) => (n === 1 ? `${tn("filum.messaggi.n_objects_selected", 1)} · ` : t("filum.barre.n_selected", { n }));
 
 /** One hint: its keys (mouse: LMB, RMB, MMB, Wheel, Drag) and what it does. */
 type Hint = [string[], string];
@@ -303,8 +306,9 @@ export function StatusHints() {
         ))}
       </div>
       <span className="sh-info">
-        {n ? t("filum.barre.n_selected", { n }) : ""}
-        {tn("filum.barre.n_objects", s.doc.objects.length)}
+        {/* NOVAstitch (module m, B117 point 2, rev 2860): counted as the user sees them (a group, a lettering: one) */}
+        {n ? selectedLabel(userCount(s.doc, s.selection)) : ""}
+        {tn("filum.barre.n_objects", userCount(s.doc))}
         {counting ? t("filum.barre.computing") : ""}
       </span>
     </div>

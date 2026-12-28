@@ -638,7 +638,7 @@ export function RowStylePicker({ objects, kind }: { objects: DesignObject[]; kin
   const fromColours = flow && objects.every((o) => flowSource(o) === "colours");
   const across = objects[0]?.stitch.type === "fill" && !!objects[0].stitch.flowAcross;
   const flowHint = !flow
-    ? "Needs a colour gradient, or a fill made by the auto-digitizer with the Flow fill (it carries the picture's direction field)"
+    ? "Needs a colour gradient, or a fill that carries a direction field"
     : fromColours
       ? kind === "radial" || kind === "reflected"
         ? "Rows follow the colour bands: rings around a radial gradient"

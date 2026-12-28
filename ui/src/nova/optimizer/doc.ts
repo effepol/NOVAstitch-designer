@@ -48,6 +48,7 @@ import { t } from "./texts";
 import { FLAT, fillRings, flattenSubPath } from "./outline";
 import { append } from "./lists";
 import { derivedName } from "../../lib/objectName"; // NOVAstitch (module m, B14): a name made from an object with no name stays none (rev 2385)
+import { heldByOptimize } from "../core/noOptimize"; // module m, B96: locked or «Non ottimizzare»
 
 // --- the record in the design (nsd.schema.json, nova.optimizations; agreed with module a) ---------------
 
@@ -314,11 +315,11 @@ export function pieceOfObject(o: DesignObject, manual: boolean): Piece {
     if (!rails) return fixedLine();
     const satin: Piece = { ...common, kind: "satin", rails };
     // satin over 3D foam (module j) and locked objects: as drawn, its place and its stitches included
-    return (st as { foam?: unknown }).foam || o.locked
+    return (st as { foam?: unknown }).foam || heldByOptimize(o)
       ? pinned(satin, o)
       : satin;
   }
-  if (o.locked) return fixedLine();
+  if (heldByOptimize(o)) return fixedLine();
   if (st.type === "running") {
     if (o.paths.length !== 1 || o.paths[0].closed || pts(o, 0).length < 2)
       return fixedLine();

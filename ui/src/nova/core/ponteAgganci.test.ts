@@ -50,7 +50,7 @@ const tw = read(".github/workflows/test.yml");
 const ct = tw.indexOf("      - name: Desktop part compiles (src-tauri)");
 const cstep = ct < 0 ? "" : tw.slice(ct, tw.indexOf("\n\n", ct));
 check(ct > 0 && /cargo check --locked -p novastitch-designer/.test(cstep) && /libwebkit2gtk-4\.1-dev/.test(cstep), "4 test.yml: cargo check of the desktop part, with WebKit");
-check(/if: steps\.scope\.outputs\.wiki_only != 'true'/.test(cstep), "skipped only for a wiki-only change");
+check(/\n  desktop:\n    needs: scope\n    if: needs\.scope\.outputs\.wiki_only != 'true'\n/.test(tw.slice(0, ct)), "skipped only for a wiki-only change");
 check(/^on:\n  pull_request:\n/m.test(tw), "the checks run on every pull request, whatever its base");
 
 done("ponteAgganci");

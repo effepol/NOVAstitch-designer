@@ -27,12 +27,17 @@ import { MACHINE_EXT } from "../lib/actions";
 import { members, sizeForFont, startSize, type TextSpec, type TextStyle } from "../lib/text";
 import { lockedToast, selectedTextGroup, textLocked, updateText, textSpec, emptyWriting, endWriting } from "../lib/textOps";
 import { onDownloadsChange } from "../lib/downloadStore";
+import { LowercaseNote, LowercaseOf } from "../nova/font-creator/LowercaseNote"; // NOVAstitch (module q, data, Architect, B166)
 import { onFontListChange } from "../nova/core/fontSources";
 // NOVAstitch: a module's section in the lettering's properties (nova/core/slots.ts)
 import { NovaSlot } from "../nova/core/Slot";
 import { LetterGapRow } from "../nova/core/LetterGapRow"; // NOVAstitch
 import { LetteringVariety } from "../nova/varieties/LetteringVariety"; // NOVAstitch
+import { FontPicture } from "../nova/font-creator/FontPicture"; // NOVAstitch (module q, rev 2632)
+import { t as nova } from "../nova/core/i18n"; // NOVAstitch
+import "../nova/font-creator/texts"; // NOVAstitch
 import { TrimOverRow } from "../nova/core/TrimOverRow"; // NOVAstitch
+import { fontNote } from "../nova/core/fontNote"; // NOVAstitch (module q, data, Architect, B139)
 import { useStore } from "../store";
 import type { FillParams } from "../types";
 import { Dialog, Num, Row, Section, Slider, Toggle } from "./ui";
@@ -284,6 +289,7 @@ export function TextProperties({ group }: { group: string }) {
             setDraft(textSpec(group) && !draft.trim() ? textSpec(group)!.content : spec.content);
           }}
         />
+        <LowercaseOf font={spec.font} />
         <Row label={t("filum.pannelli.font")}>
           <FontButton spec={spec} />
         </Row>
@@ -418,7 +424,8 @@ export function TextProperties({ group }: { group: string }) {
             )}
           </Row>
           <Row label={t("filum.pannelli.trims")} title={t("filum.pannelli.trim_the_thread_after_every")}>
-            <div className="seg">
+            {/* NOVAstitch (module q, data, Architect, B139): the four choices inside the panel */}
+            <div className="seg seg-full seg-tight">
               {(
                 [
                   ["never", t("filum.pannelli.never")],
@@ -434,7 +441,7 @@ export function TextProperties({ group }: { group: string }) {
             </div>
           </Row>
           <p className={`hint ${outOfRange ? "warn" : ""}`}>
-            {t("filum.pannelli.pre_digitized_ink_stitch_embroidery")}
+            {fontNote(spec.font) ?? t("filum.pannelli.pre_digitized_ink_stitch_embroidery")}
             {range &&
               (range[1] > range[0]
                 ? t("filum.pannelli.designed_for_range", { from: range[0].toFixed(0), to: range[1].toFixed(0) }) + (outOfRange ? t("filum.pannelli.outside_this_range_stitches_get") : ".")
@@ -608,13 +615,19 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
   const group = selectedTextGroup();
   const spec = useTextSpec(group);
   const current = spec?.font;
-  const sample = (spec?.content.split("\n")[0] || "Filum").slice(0, 16);
-  const [tab, setTab] = useState<Tab>(current && fontKind(current) === "embroidery" ? "embroidery" : "outline");
+  const sample = (spec?.content.split("\n")[0] || "Anna").slice(0, 16); // NOVAstitch (module q): was «Filum»
   const [query, setQuery] = useState("");
   const [library, setLibrary] = useState<FontEntry[]>([]);
   const [imported, setImported] = useState<FontEntry[]>([]);
   const [system, setSystem] = useState<FontEntry[] | null>(null);
   const [tag, setTag] = useState<string | null>(null);
+  // NOVAstitch (module q, data, Architect; decision of the human decision-maker, rev 2632): whose fonts are shown; until one is chosen, the
+  // person's own where there is one
+  const [picked, setTab] = useState<Tab | null>(null);
+  const tab: Tab = picked ?? (imported.some((f) => f.kind === "embroidery") || (current && fontKind(current) === "embroidery") ? "embroidery" : "outline");
+  const [chosen, setWhose] = useState<"mine" | "included" | "all" | null>(null);
+  const mine = imported.filter((f) => f.kind === tab).length;
+  const whose = chosen ?? (mine ? "mine" : "all");
   useEffect(() => {
     importedFonts().then(setImported);
     const load = () =>
@@ -642,9 +655,9 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
   }, [library]);
   const list = useMemo(() => {
     // installed Ink/Stitch fonts (imported, copies, made from letters) first among the embroidery fonts
-    const installed = imported.filter((f) => f.kind === "embroidery");
-    let all = tab === "embroidery" ? [...installed, ...library] : tab === "outline" ? [...BUNDLED_OUTLINE, ...imported.filter((f) => f.kind === "outline")] : system ?? [];
-    if (tab === "embroidery" && tag) all = all.filter((f) => f.keywords?.includes(tag));
+    const [own, included] = [whose === "included" ? [] : imported.filter((f) => f.kind === tab), whose === "mine" ? [] : tab === "embroidery" ? library : BUNDLED_OUTLINE];
+    let all = tab === "embroidery" ? [...own, ...included] : tab === "outline" ? [...included, ...own] : system ?? [];
+    if (tab === "embroidery" && whose !== "mine" && tag) all = all.filter((f) => f.keywords?.includes(tag));
     const q = query.trim().toLowerCase();
     return q
       ? all.filter(
@@ -655,7 +668,7 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
             f.original?.toLowerCase().includes(q),
         )
       : all;
-  }, [tab, library, imported, system, query, tag]);
+  }, [tab, library, imported, system, query, tag, whose]);
 
   const choose = async (key: string) => {
     const entry = library.find((f) => f.key === key);
@@ -776,18 +789,28 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
             {t("filum.pannelli.system_fonts")}
           </button>
         </div>
+        {/* NOVAstitch (module q, data, Architect, rev 2632) */}
+        {tab !== "system" && (
+          <div className="seg" data-nova="fontsOf">
+            {(["mine", "included", "all"] as const).map((w) => (
+              <button key={w} className={whose === w ? "on" : ""} onClick={() => setWhose(w)}>
+                {nova(`k.window.${w}`, { n: mine })}
+              </button>
+            ))}
+          </div>
+        )}
         <label className="ctx-field" style={{ flex: 1 }}>
           <Search size={13} />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("filum.pannelli.search_fonts")} style={{ width: "100%", textAlign: "left" }} />
         </label>
       </div>
-      <p className="hint" style={{ padding: "6px 2px" }}>
+      <p className="hint" style={{ padding: "6px 2px" }} hidden={tab === "embroidery" && whose === "mine"}>
         {tab === "embroidery" &&
           t("filum.pannelli.the_ink_stitch_community_collection")}
         {tab === "outline" && t("filum.pannelli.regular_fonts_stitched_as_fill")}
         {tab === "system" && (systemFontsSupported() ? t("filum.pannelli.fonts_installed_on_this_computer") : t("filum.pannelli.this_browser_can_t_list"))}
       </p>
-      {tab === "embroidery" && tags.length > 0 && (
+      {tab === "embroidery" && whose !== "mine" && tags.length > 0 && (
         <div className="font-tags">
           {tags.map((t) => (
             <button key={t} className={`chip ${tag === t ? "on" : ""}`} onClick={() => setTag(tag === t ? null : t)}>
@@ -796,7 +819,7 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
           ))}
         </div>
       )}
-      <div className="font-grid">
+      <div className="font-grid" style={tab === "embroidery" && whose === "mine" ? { marginTop: "var(--sp-3)" } : undefined}>
         {list.map((f) => (
           <button
             key={f.key}
@@ -817,7 +840,7 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
               ) : f.kind === "embroidery" && f.preview ? (
                 <img src={f.preview} alt="" loading="lazy" />
               ) : f.kind === "embroidery" ? (
-                <span style={{ fontSize: "var(--fs-md)", color: "var(--muted)" }}>{t("filum.pannelli.installed_font")}</span>
+                <FontPicture font={f.key} without={t("filum.pannelli.installed_font")} />
               ) : f.source === "system" ? (
                 <span style={{ fontFamily: `"${f.description}", sans-serif`, fontSize: 24 }}>{sample}</span>
               ) : (
@@ -825,6 +848,7 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
               )}
             </div>
             <b>{f.name}</b>
+            <LowercaseNote note={f.lowercase} />
             {f.description && f.source !== "system" && <span className="font-desc">{descShown(f.description)}</span>}
             {f.kind === "embroidery" && !!f.size && (
               <span className="font-meta">

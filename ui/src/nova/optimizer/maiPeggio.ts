@@ -7,6 +7,8 @@
 // 2. trims; 3. jumps without a trim; 4. straight stitch in sight; 5. (rev 2093) sewn sparse over columns already sewn;
 // 6. over the sewing allowed; 7. (rev 2198) the travel with the thread cut, from each trim or colour change to the
 //    first point sewn after it: last, it decides only when all the others are equal.
+// And before them (board B193, rev 2459): a passage in sight longer than «Cucitura dritta fino a», where there was none, is
+// never kept for less thread in sight in all: only for a trim less.
 // The first measure that differs decides; lengths are equal within 0.1 mm (the step b's metro writes them with). All
 // equal: before is kept (no change, no Undo step). Yellows are left out.
 
@@ -35,6 +37,8 @@ export interface NetSide {
   /** Rev 2198: the travel with the thread cut (mm), from each trim or colour change to the first point sewn after it
    *  (the metro's afterTrim); absent: 0 (numbers written before rev 2198). */
   cutTravel?: number;
+  /** The longest passage in sight (mm), when it is over the design's machine.sewThrough; absent: none is, or not asked. */
+  tooLong?: number;
 }
 
 /** The measures in the order of importance; `len`: compared within TOL, written in mm. */
@@ -76,6 +80,13 @@ export function netSide(m: PlanMeasure): NetSide {
   };
 }
 
+/** A passage longer than the limit by less than this is not (mm). */
+const LONG_TOL = 0.01;
+/** The net's numbers of a whole design, its longest passage in sight with them. */
+export function wholeSide(m: PlanMeasure): NetSide {
+  return { ...netSide(m), ...(m.longestSight > (m.fillMax ?? Infinity) + LONG_TOL ? { tooLong: m.longestSight } : {}) };
+}
+
 /** The value as compared and written: counts as they are, lengths to the tenth of a millimetre. */
 export const netValue = (s: NetSide, key: keyof NetSide): number => {
   const v = s[key] ?? 0;
@@ -102,6 +113,7 @@ const differs = (a: number, b: number, len: boolean) => (len ? Math.abs(a - b) >
 /** Before or after (see the head of this file). */
 export function neverWorse(before: NetSide, after: NetSide, reds: readonly string[] = []): NetVerdict {
   if (reds.length) return { keep: "before", why: "red", reds: [...reds] };
+  if (after.tooLong && !before.tooLong && after.trims >= before.trims) return { keep: "before", why: "worse", by: "tooLong", reds: [] };
   for (const { key, len } of NET_KEYS) {
     const b = before[key] ?? 0, a = after[key] ?? 0;
     if (!differs(b, a, len)) continue;

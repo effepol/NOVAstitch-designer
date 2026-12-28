@@ -187,12 +187,15 @@ const isPassage = (o: DesignObject) => /-rp\d+$/.test(o.id) && o.stitch.type ===
 
 /**
  * Strada A on the group `ids` of `doc` (its columns; one thread), at most `passes` visits per column. The best route
- * found, at zero or not (`zero`, rev 2226); null only when `ids` are not all in `doc`.
+ * found, at zero or not (`zero`, rev 2226); null only when `ids` are not all in `doc`, or one is a stretch
+ * of a column.
  */
 export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: StradaAEngine, p: GroupRouteParams = {}): GroupRouteResult | null {
   const t0 = Date.now();
   const pieces = ids.map((id) => doc.objects.find((o) => o.id === id)).filter((o): o is DesignObject => !!o);
   if (!pieces.length || pieces.length !== ids.length) return null;
+  // a stretch of a column is no piece: the group is made from its columns (rev 2809)
+  if (pieces.some((o) => o.span)) return null;
   const fixed = p.fixed ?? [];
   // the fixed objects stay as they are, sewn first: none of them is a connection to make again (the group's record
   // names the contour underlay among its links)

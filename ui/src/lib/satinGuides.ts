@@ -3,7 +3,7 @@
 // They live on the satin's stitch params (apart from its nodes, so editing
 // the outline keeps them) and work on centre-line and two-rail satins alike.
 // Shared: the canvas tool, the Properties panel and anything that generates
-// satins (lettering, the auto-digitizer, shape conversions) use these helpers.
+// satins (lettering, shape conversions) use these helpers.
 
 import { useStore } from "../store";
 import type { DesignObject, SatinParams, StitchDocument, SubPath, Vec2 } from "../types";

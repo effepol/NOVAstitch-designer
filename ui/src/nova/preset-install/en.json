@@ -23,7 +23,7 @@
   "q.i.name.none": "The name is missing",
   "q.i.name.two": "Two of the chosen presets are called “{name}”",
   "q.i.twice": "It has the same identifier as another in the list",
-  "q.i.unused": "This version does not use it yet",
+  "q.i.unused": "The program does not use this kind of preset",
   "q.i.problems": "Cannot be read:",
   "q.i.all": "All",
   "q.i.none": "None",

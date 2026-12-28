@@ -1,0 +1,46 @@
+# NOVAstitch (module 0, B223, contract rev 2830): what each job of test.yml starts from: Node, Rust with its cache, the
+# JavaScript dependencies and, unless told otherwise, the engine built to WebAssembly.
+name: Engine and dependencies
+description: Node, Rust, npm ci and the engine to WebAssembly
+inputs:
+  wasm:
+    description: "false: without the JavaScript dependencies and the engine to WebAssembly"
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+        cache: npm
+        cache-dependency-path: |
+          package-lock.json
+          ui/package-lock.json
+
+    - name: Rust (stable, with the WebAssembly target)
+      shell: bash
+      run: |
+        rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
+        rustup default stable
+
+    # one cache for each job: they build different things
+    - uses: Swatinem/rust-cache@v2
+
+    # the version must match wasm-bindgen in Cargo.lock
+    - name: wasm-bindgen-cli
+      if: inputs.wasm == 'true'
+      uses: taiki-e/install-action@v2
+      with:
+        tool: wasm-bindgen-cli@0.2.130
+
+    - name: JavaScript dependencies
+      if: inputs.wasm == 'true'
+      shell: bash
+      run: |
+        npm ci
+        npm --prefix ui ci
+
+    - name: Engine to WebAssembly
+      if: inputs.wasm == 'true'
+      shell: bash
+      run: npm run wasm

@@ -3,11 +3,14 @@
 // editable (content, font, size, spacing, arc, style) after it is placed.
 // The layout itself (Ink/Stitch's rules) is in textLayout.ts.
 
+import { sameColours } from "../nova/font-creator/sameColours"; // NOVAstitch
 import { loadFont, type LoadedFont } from "./fonts";
 import { clampToFont, layoutText, type LetterPlace } from "./textLayout";
 // NOVAstitch: the modules' lettering passes (module k: the lettering «a rami»)
-import { lettersAsBefore, runTextPasses } from "../nova/core/textPasses";
+import { lettersAsBefore, lettersNotJoined, runTextPasses } from "../nova/core/textPasses";
 import { layoutSpec, withOwnTrim } from "../nova/core/trimOver"; // NOVAstitch
+import { asSaved } from "../nova/optimizer/comeSalvato"; // NOVAstitch
+import { letteringNoOptimize } from "../nova/core/noOptimize"; // NOVAstitch (module m, B100)
 export { clampToFont, fontSizeRange, sizeForFont } from "./textLayout";
 import type { DesignObject, FillParams, Vec2 } from "../types";
 
@@ -148,7 +151,14 @@ export async function generateText(spec: TextSpec, before?: readonly DesignObjec
 export async function layoutLettering(spec: TextSpec, font: LoadedFont, before?: readonly DesignObject[]): Promise<DesignObject[]> {
   const plain = layoutSpec(spec);
   if (lettersAsBefore.has(spec)) lettersAsBefore.add(plain);
-  return withOwnTrim(await layoutLetters(plain, font, before), spec);
+  if (lettersNotJoined.has(spec)) lettersNotJoined.add(plain); // NOVAstitch (module q, data, Architect, B124)
+  const letters = await layoutLetters(plain, font, before);
+  // NOVAstitch (module q, data, Architect, rev 2782, 2795)
+  const coloured = withOwnTrim(font.kind === "embroidery" && font.sameColours ? sameColours(letters) : letters, spec);
+  // NOVAstitch (module m, B100): «Non ottimizzare» as the font says, or as the person chose (after q's)
+  // NOVAstitch (module q, data, Architect, rev 2808): last, with the decimals its file keeps, that it is sewn the same when
+  // it is opened again
+  return asSaved(letteringNoOptimize(coloured, font, before));
 }
 
 async function layoutLetters(spec: TextSpec, font: LoadedFont, before?: readonly DesignObject[]): Promise<DesignObject[]> {

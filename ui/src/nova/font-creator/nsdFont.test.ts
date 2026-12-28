@@ -3,6 +3,7 @@
 //         every time; a letter without a recipe keeps its runs
 //   q.131 read back: the lettering has the same columns in the same places as from the font's folder; right to left too
 //   q.132 a recipe that is not the letter's, or can't be read, is ignored; a damaged or newer file is said, never a crash
+//   q.201 a recipe that divides a column is read with its stretches; with a wrong one the letter has no recipe (B112)
 //   q.133 a word the recipes cut more often than the font of today is sewn as today, and only that word; «Ottimizza»
 //         starts from the same clean letters
 //   q.134 installed: new, the same, another version, the same name, a font of one's own; nothing without a choice; the
@@ -136,6 +137,18 @@ const ofLetter = (objs: DesignObject[], n: number) => objs.filter((o) => o.text?
     ["the start by hand taken away", (d: typeof doc) => d.font.glyphs.forEach((x: { start?: unknown }) => delete x.start)],
     ["steps that are not points", (d: typeof doc) => d.font.glyphs.forEach((x: { route?: { steps: { start: unknown }[] } }) => x.route && (x.route.steps[0].start = "no"))],
   ] as const) same(`q.132 ${what}: no recipe, and the letter is there`, [await routed(change(fn)), columns(await lay(letteringFont(readFontFile(change(fn)), ID), "H")).length], [false, 3]);
+  // --- q.201: the first piece of the H in two, one stretch after the other
+  type Steps = { object: string; start: Vec2; end: Vec2; span?: { from: Vec2; to: Vec2 } }[];
+  const divide = (joint: (m: Vec2) => Vec2) =>
+    change((d) => {
+      const g = d.font.glyphs.find((x: { name: string }) => x.name === "H");
+      const [one, ...rest] = g.route.steps as Steps;
+      const m: Vec2 = [(one.start[0] + one.end[0]) / 2, (one.start[1] + one.end[1]) / 2];
+      g.route.steps = [{ ...one, end: m, span: { from: one.start, to: m } }, { object: one.object, start: m, end: one.end, span: { from: joint(m), to: one.end } }, ...rest];
+    });
+  const spans = async (bytes: Uint8Array) => (await letteringFont(readFontFile(bytes), ID).glyph("H"))!.route?.map((s) => !!s.span);
+  same("q.201 the stretches are read", await spans(divide((m) => m)), [true, true, false, false]);
+  same("q.201 with a hole at the joint: no recipe", (await spans(divide(([x, y]) => [x, y + 1]))) ?? null, null);
   const why = (bytes: Uint8Array) => { try { readFontFile(bytes); return "read"; } catch (e) { return (e as Error).message; } };
   same("q.132 newer versions", [why(change((d) => (d.version = 2))), why(change((d) => (d.nova.schemaVersion = 99)))], ["newer", "newer"]);
   same("q.132 damaged ones, saying where", [

@@ -11,7 +11,7 @@ fn the_command_is_novastitch_and_its_help_says_so() {
     // NOVAstitch (contract rev 2208): the version is the build's name, the one in Cargo.toml
     let first = format!("novastitch {} (NOVAstitch Designer)", env!("CARGO_PKG_VERSION"));
     assert!(help.starts_with(&first), "the help names the command and its version: {help}");
-    for cmd in ["convert <in> <out>", "info <file>", "optimize <in> <out>", "digitize <image> <out>", "formats", "mcp"] {
+    for cmd in ["convert <in> <out>", "info <file>", "formats", "mcp"] {
         assert!(help.contains(&format!("novastitch {cmd}")), "the help shows `novastitch {cmd}`: {help}");
     }
     assert!(!help.contains("filum "), "no `filum` command in the help: {help}");

@@ -255,11 +255,24 @@ fn jef_rgb(c: [u8; 3]) -> [u8; 3] {
 
 #[test]
 fn roundtrip_pes() {
-    let back = check_roundtrip(Format::Pes, &WriteOptions::default());
+    // PES 1, chosen by hand: Brother table colours only
+    let back = check_roundtrip(Format::Pes, &WriteOptions { pes_version: PesVersion::V1, ..Default::default() });
     let rgbs: Vec<[u8; 3]> = back.threads.iter().map(|t| t.rgb).collect();
     assert_eq!(rgbs, vec![pec_rgb(RED), pec_rgb(GREEN), pec_rgb(BLUE)]);
     assert_eq!(back.threads[0].brand, "Brother");
     assert!(!back.threads[0].name.is_empty());
+}
+
+#[test]
+fn pes_default_is_v6_with_the_design_colours() {
+    // NOVAstitch P10: PES 6 is the default; same stitches and changes as PES 1, the design's colours
+    assert_eq!(WriteOptions::default().pes_version, PesVersion::V6);
+    let back = check_roundtrip(Format::Pes, &WriteOptions::default());
+    let rgbs: Vec<[u8; 3]> = back.threads.iter().map(|t| t.rgb).collect();
+    assert_eq!(rgbs, vec![RED, GREEN, BLUE]);
+    let v1 = check_roundtrip(Format::Pes, &WriteOptions { pes_version: PesVersion::V1, ..Default::default() });
+    let pen = |p: &Pattern| p.stitches.iter().map(|s| ((s.x * 10.0).round() as i32, (s.y * 10.0).round() as i32, s.flags)).collect::<Vec<_>>();
+    assert_eq!(pen(&back), pen(&v1));
 }
 
 #[test]
@@ -551,6 +564,20 @@ fn stop_roundtrips_where_the_format_can_express_it() {
             .count();
         assert_eq!(changes, 2, "{f:?}");
     }
+    // NOVAstitch P7: VP3 and SEW have no stop: it becomes a colour change to a
+    // colour that looks the same (blue one step apart), never silently lost.
+    for f in [Format::Vp3, Format::Sew] {
+        let back = read(&write(&p, f).unwrap(), f).unwrap();
+        let changes = back.stitches.iter().filter(|s| s.flags & cmd::COLOR_CHANGE != 0).count();
+        assert_eq!(changes, 2, "{f:?}");
+        let mc = machine_colors(&p, f, &WriteOptions::default());
+        assert_eq!(mc.len(), 3, "{f:?}");
+        if f == Format::Vp3 {
+            let (a, b) = (back.threads[0].rgb, back.threads[1].rgb);
+            assert!(a != b && a[0] == b[0] && a[1] == b[1] && (a[2] as i32 - b[2] as i32).abs() == 1, "{a:?} {b:?}");
+            assert_eq!(back.threads[2].rgb, BLUE);
+        }
+    }
 }
 
 #[test]
@@ -629,7 +656,7 @@ fn different_spools_never_share_a_brother_slot() {
 #[test]
 fn machine_colours_per_format() {
     let p = two_block_pattern(spool([184, 82, 28], "Rust", "1621", "Madeira"), spool([31, 42, 86], "Navy", "1967", "Madeira"));
-    let pes = machine_colors(&p, Format::Pes, &WriteOptions::default());
+    let pes = machine_colors(&p, Format::Pes, &WriteOptions { pes_version: PesVersion::V1, ..Default::default() });
     assert!(pes.iter().all(|c| c.shown.is_some() && !c.exact && c.slot.unwrap() < 62));
     let pes6 = machine_colors(&p, Format::Pes, &WriteOptions { pes_version: PesVersion::V6, ..Default::default() });
     assert!(pes6.iter().all(|c| c.exact));
@@ -800,4 +827,55 @@ fn new_extensions_and_aliases() {
     assert_eq!(format_from_extension("json"), None, "json is the Filum project");
     assert_eq!(Format::Json.extension(), "json");
     assert_eq!(detect(b"#PHB0003", Some("x.dst")), Some(Format::Phb));
+}
+
+#[test]
+fn vp3_colour_starts_at_its_first_stitch() {
+    // NOVAstitch P9: the move to the next colour is the block start, not a long stitch.
+    // The second colour starts on the x axis (y = 0) to cover pyembroidery's reader.
+    let p = Pattern {
+        stitches: vec![
+            s(0.0, 0.0, 0),
+            s(2.0, 1.0, 0),
+            s(2.0, 1.0, cmd::TRIM),
+            s(2.0, 1.0, cmd::COLOR_CHANGE),
+            s(60.0, 0.0, 0),
+            s(62.0, 0.0, 0),
+            s(62.0, 0.0, cmd::TRIM),
+            s(62.0, 0.0, cmd::COLOR_CHANGE),
+            s(30.0, 40.0, 0),
+            s(31.0, 41.0, 0),
+            s(31.0, 41.0, cmd::END),
+        ],
+        threads: vec![Thread::from_rgb(RED), Thread::from_rgb(BLUE), Thread::from_rgb([0, 128, 0])],
+        name: String::new(),
+    };
+    let bytes = write(&p, Format::Vp3).unwrap();
+    // 0x80 is never a stitch delta (-127..=127): `80 01` is only the long-form move
+    assert!(!bytes.windows(2).any(|w| w == [0x80, 0x01]), "a long-form stitch is still written");
+    let back = read(&bytes, Format::Vp3).unwrap();
+    let mut pos: Option<(f64, f64)> = None;
+    let mut real = Vec::new();
+    for st in &back.stitches {
+        if st.flags & (cmd::JUMP | cmd::TRIM | cmd::COLOR_CHANGE) != 0 {
+            pos = None;
+            if st.flags & cmd::JUMP != 0 {
+                pos = Some((st.x, st.y));
+            }
+            continue;
+        }
+        if st.flags & cmd::END != 0 {
+            continue;
+        }
+        if let Some((x, y)) = pos {
+            let d = ((st.x - x).powi(2) + (st.y - y).powi(2)).sqrt();
+            assert!(d < 12.0, "a {d:.1} mm stitch at ({}, {})", st.x, st.y);
+        }
+        pos = Some((st.x, st.y));
+        real.push(((st.x * 10.0).round() as i32, (st.y * 10.0).round() as i32));
+    }
+    for want in [(600, 0), (620, 0), (300, 400), (310, 410)] {
+        assert!(real.contains(&want), "{want:?} missing in {real:?}");
+    }
+    assert_eq!(back.threads.len(), 3);
 }

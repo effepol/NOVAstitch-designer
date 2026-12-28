@@ -44,7 +44,7 @@ function kWith(underlay: "perPart" | "first" | undefined): StitchDocument {
 }
 
 const IT = JSON.parse(readFileSync(path.join(process.cwd(), "src", "nova", "satin-tools", "it.json"), "utf8")) as Record<string, string>;
-check(IT["m.split.underlayFirst"] === "Questo gruppo chiede prima tutti i sottopunti: arriverà in una prossima versione", "the notice, word for word");
+check(IT["m.split.underlayFirst"] === "Questo gruppo chiede prima tutti i sottopunti: si cuce pezzo per pezzo", "the notice, word for word");
 
 const off = installSatinTools();
 

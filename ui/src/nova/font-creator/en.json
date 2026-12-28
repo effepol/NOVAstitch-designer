@@ -88,6 +88,8 @@
   "k.cell.digitizeReference": "The dashed outline is only a reference: it is not sewn or exported. Digitize it with satin columns (serifs apart from the stem, in another direction) and set the start and the end.",
   "k.info.name": "Font name",
   "k.info.description": "Description",
+  "k.info.lowercase": "Lowercase (optional)",
+  "k.info.lowercaseHint": "Only if the lowercase keys give something else. Example: Lowercase: the letter with a dot.",
   "k.info.author": "Author (optional)",
   "k.info.authorHint": "Who made the font's embroidery: a person, a company or a group. Whoever installs the .nsd file sees it.",
   "k.info.license": "Licence (required)",
@@ -98,6 +100,8 @@
   "k.info.originalUrl": "Original font (web address)",
   "k.info.keywords": "Keywords",
   "k.info.keywordsHint": "Separated by commas: they help find the font.",
+  "k.info.noOptimize": "Don't optimize",
+  "k.info.noOptimizeHint": "The letters are sewn as you drew them, trims included",
   "k.info.advanced": "Advanced",
   "k.adv.leading": "Line spacing",
   "k.adv.leadingHint": "The distance from one line to the next in a lettering of several lines.",
@@ -336,5 +340,8 @@
   "k.other.newName": "Name of the copy",
   "k.other.copy": "Copy and open",
   "k.other.copied": "Font copied into FONT/{name} and opened. The original folder did not change.",
-  "k.crea.cutAlready": "the cut offered from {from} to {to} is already in the specifications and is not enough: a different cut is needed, chosen by hand"
+  "k.crea.cutAlready": "the cut offered from {from} to {to} is already in the specifications and is not enough: a different cut is needed, chosen by hand",
+  "k.window.mine": "Mine ({n})",
+  "k.window.included": "Included",
+  "k.window.all": "All"
 }
