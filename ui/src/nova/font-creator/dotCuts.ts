@@ -19,8 +19,8 @@ const STEP = 0.4;
 /** A sign is at most this much of the biggest part, and this much of its height may lie beside it. */
 const SMALL = 0.7;
 const BESIDE = 0.5;
-/** Lengths equal within this (mm). */
-const SAME = 0.05;
+/** The rounding of a length, no tolerance of its own (mm). */
+const ROUNDING = 1e-6;
 
 /** «i», «à.fine», «?»: letters with a dot or an accent, by the glyph's name or the character. */
 export function hasSign(name: string): boolean {
@@ -97,7 +97,7 @@ export async function cutToSigns(objs: DesignObject[], doc: StitchDocument, plan
   for (const l of p.links ?? []) {
     const [a, b] = [sign.get(l.from), sign.get(l.to)];
     if (a === undefined || b === undefined || a === b || objs[l.from].text!.letter !== objs[l.to].text!.letter) continue;
-    if (l.visible && (l.kind === "sew" || l.kind === "jump") && Math.hypot(l.end[0] - l.start[0], l.end[1] - l.start[1]) > sewThrough + SAME) cut.add(l.from);
+    if (l.visible && (l.kind === "sew" || l.kind === "jump") && Math.hypot(l.end[0] - l.start[0], l.end[1] - l.start[1]) > sewThrough + ROUNDING) cut.add(l.from);
   }
   return cut.size ? objs.map((o, i) => (cut.has(i) ? linked([o], "trim")[0] : o)) : objs;
 }
