@@ -10,6 +10,7 @@
 //   absent on one side (numbers written before rev 2198): 0;
 // - n.8 rev 2893–2894: no new stretch in sight over the limit, whatever else gets better;
 // - n.9 rev 2465, 2896: two passages in a row are one stretch, cut there, with the rest kept;
+// - n.11 board B245.4: a jump without a trim counts as the thread it leaves;
 // - n.10 rev 2588, 2090: a way along a line of the same thread is not thread in sight.
 
 import { check, done } from "../core/testkit";
@@ -84,6 +85,9 @@ const side = (o: Partial<NetSide> = {}): NetSide => ({ pieces: 0, piecesLen: 0, 
   const now = cutStretches(was, [], sew), kept = now.doc.objects.map((o) => o.id).join();
   check(was.m.longStretches.length === 1 && was.m.longestSight > 4.9 && now.m.trims === was.m.trims + 1 && !now.m.longStretches.length && kept === "a,b,b-rp3,c",
     `n.9 two passages in a row are one stretch: cut there, the others stay (${was.m.longestSight.toFixed(2)} → ${now.m.longestSight.toFixed(2)} mm, trims ${was.m.trims} → ${now.m.trims}, ${kept})`);
+  // board B245.4: a jump the program left without a trim is thread on the cloth too, one stretch with the passage before it
+  const hop = (last: string) => sew(design(line("a", "running", [10, 10], [10, 30]), { ...line("a-rp1", "running", [10, 30], [12, 30]), link: last } as never, line("b", "running", [14, 30], [14, 10]))).m;
+  check(hop("jump").longStretches.length === 1 && Math.abs(hop("jump").longestSight - 4) < 0.15 && hop("jump").trims === 1, `n.11 a passage and a jump without a trim, 2 mm each: one stretch of 4 (${hop("jump").longestSight.toFixed(2)} mm)`);
   // rev 2588, 2090: a way exactly along a line of the same thread is not thread in sight, however long
   const way = sew(design(line("d", "manual", ...Array.from({ length: 9 }, (_, k): [number, number] => [10, 30 - 2.5 * k])), { ...line("d-rp1", "running", [12, 10], [12, 30]), along: { line: "e", from: [12, 10], to: [12, 30] } } as never, line("e", "manual", ...Array.from({ length: 9 }, (_, k): [number, number] => [12, 30 - 2.5 * k]))));
   check(!way.m.longStretches.length && way.m.longestSight < 2.1, `n.10 20 mm along a line of single stitches: not in sight (${way.m.longestSight.toFixed(2)} mm)`);

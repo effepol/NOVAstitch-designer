@@ -565,16 +565,15 @@ export function measurePlan(
       else if (isEmpty(lastI)) { out.emptyWithThread += L; out.emptyPassages += L; out.emptyLast += L; }
     }
     // a jump without a trim that the program wrote between two pieces (`link`): thread left on the cloth, border to border
-    // like any stretch (board B245.4). One made by a person's «Salto minimo» is theirs
-    if (lastI !== null && pend?.jump && !pend.trim && !pend.other && objects[plan.objects[lastI]]?.link === "jump") {
-      closeWay();
+    // like any stretch, and one with the passages before and after it (board B245.4). One made by a person's «Salto minimo» is theirs
+    const left = lastI !== null && !!pend?.jump && !pend.trim && !pend.other && objects[plan.objects[lastI]]?.link === "jump";
+    if (left && lastI !== null) {
       const a: Vec2 = [X(lastI), Y(lastI)], L = d2(a, p), N = Math.max(1, Math.ceil(L / PIECE_STEP));
       for (let m = 0; m < N; m++) {
         const at = (t: number): Vec2 => [a[0] + (p[0] - a[0]) * t, a[1] + (p[1] - a[1]) * t], q = at((m + 0.5) / N), on = shapes.filter((s) => !s.line && s.test(q));
         if (on.some((s) => (last.get(s.k) ?? -1) > i)) closeWay();
         else ways.add(at(m / N), at((m + 1) / N), on.length ? 0 : L / N, lastI, i);
       }
-      closeWay();
     }
     if (lastI === null || pend?.trim || pend?.other) {
       if (open) out.runs++;
@@ -632,7 +631,7 @@ export function measurePlan(
       // the continuous pieces over what is already sewn, tried every PIECE_STEP mm along the stretch
       const segNo = out.segments.length - 1;
       if (lastSegEnd !== lastI) { closePiece(); closeFill(); }
-      const N = Math.max(1, Math.ceil(L / PIECE_STEP)), inLine = withinLine(lastI, i);
+      const N = Math.max(1, Math.ceil(L / PIECE_STEP)), inLine = withinLine(lastI, i), tie = !!(plan.flags[i] & FLAG.TIE); // a tie goes back and forth on the thread itself
       const [ux, uy] = L > 1e-9 ? [((p[0] - a[0]) / L) * ALONG_STEP, ((p[1] - a[1]) / L) * ALONG_STEP] : [0, 0];
       const alongIt = (s: Shape, q: Vec2) => s.test([q[0] + ux, q[1] + uy]) || s.test([q[0] - ux, q[1] - uy]);
       for (let m = 0; m < N; m++) {
@@ -645,7 +644,7 @@ export function measurePlan(
         // a line sewn later hides the thread that runs along it, not the one that crosses it or ends on it
         const near = after.find((s) => s.test(q)), bare = !near || (!!near.line && !after.some((s) => s.test(q) && (!s.line || alongIt(s, q))));
         if (bare && !ownLine?.test(q)) {
-          ways.add(q0f, q1f, overHere || inLine ? 0 : L / N, lastI, i);
+          ways.add(q0f, q1f, overHere || inLine || tie ? 0 : L / N, lastI, i);
         } else closeWay();
         if (seen && !overHere && fills.some((s) => s.test(q))) {
           if (!fcur) fcur = { length: 0, parts: [], seg: -1 };
@@ -668,7 +667,7 @@ export function measurePlan(
         cur.seg = segNo;
       }
       lastSegEnd = i;
-    } else closeWay();
+    } else if (!left) closeWay();
     pend = null;
     lastI = i;
   }
