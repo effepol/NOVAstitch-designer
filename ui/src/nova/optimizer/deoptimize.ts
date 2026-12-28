@@ -21,6 +21,7 @@
 import type { DesignObject, StitchDocument } from "../../types";
 import { whereTheyAre } from "./doveSta";
 import { ALGORITHM_A, isPassage, optimizationsOf, paramsOf, type Optimization } from "./doc";
+import { withGroupRecords } from "./ricetta";
 
 type Visit = DesignObject & { visitOf?: string; span?: unknown };
 const visitOf = (o: DesignObject) => (o as Visit).visitOf;
@@ -47,12 +48,21 @@ const leftovers = (doc: StitchDocument): boolean => {
 const live = (x: Optimization, ids: ReadonlySet<string>) =>
   Array.isArray(x.objectIds) && x.objectIds.some((id) => ids.has(id) && !madeByOptimizer(id));
 
+/** The same points, all as far from where they were. */
+const onlyMoved = (was: DesignObject, now: DesignObject): boolean => {
+  const a = was.paths.flatMap((p) => p.nodes.map((n) => n.p)), b = now.paths.flatMap((p) => p.nodes.map((n) => n.p));
+  return a.length === b.length && a.every((p, i) => Math.hypot(b[i][0] - p[0] - b[0][0] + a[0][0], b[i][1] - p[1] - b[0][1] + a[0][1]) < 0.01);
+};
+
 /** The design before of an entry without the objects the user deleted since (rev 2259): an object of the design before
  *  goes when the entry had a piece of it (itself, or a visit «<id>-vN») and none is in the design any more (itself, or
  *  an object with visitOf it); one the entry had no piece of stays. */
 function beforeKept(x: Optimization, doc: StitchDocument): DesignObject[] {
   const before = x.before?.objects ?? [];
-  const ids = new Set(before.map((o) => o.id));
+  // the design before may have visits of its own (a «Dividi e dirigi» group as the brother made it): they count by their
+  // column too, a visit's number is not the same after Ottimizza (board B240: a piece of the group was lost)
+  const column = (o: DesignObject) => visitOf(o) ?? o.id;
+  const ids = new Set(before.map(column));
   const had = new Set<string>(), has = new Set<string>();
   for (const id of x.objectIds) {
     if (madeByOptimizer(id)) continue;
@@ -62,7 +72,13 @@ function beforeKept(x: Optimization, doc: StitchDocument): DesignObject[] {
   for (const o of doc.objects) if (!madeByOptimizer(o.id)) has.add(visitOf(o) ?? o.id);
   const pieceOf = new Map<string, DesignObject>();
   for (const o of doc.objects) if (!madeByOptimizer(o.id) && !pieceOf.has(visitOf(o) ?? o.id)) pieceOf.set(visitOf(o) ?? o.id, o);
-  return whereTheyAre(before.filter((o) => !had.has(o.id) || has.has(o.id)), pieceOf);
+  const kept = before.filter((o) => !had.has(column(o)) || has.has(column(o)));
+  // where a visit is now: its column's piece, only when it is the same one moved (the column made again may run the other way)
+  for (const o of kept) {
+    const now = visitOf(o) && !pieceOf.has(o.id) ? pieceOf.get(column(o)) : undefined;
+    if (now && onlyMoved(o, now)) pieceOf.set(o.id, now);
+  }
+  return whereTheyAre(kept, pieceOf);
 }
 
 /** `after` (strada A's design of `before`) with its entry: the design before whole, every earlier entry out. */
@@ -130,7 +146,10 @@ export function deoptimizeDesign(doc: StitchDocument): StitchDocument {
   const ids = new Set(doc.objects.map((o) => o.id));
   const optimizations = optimizationsOf(doc).filter((y) => y !== x && (y.algorithm !== ALGORITHM_A || live(y, ids)));
   const nova = { ...doc.nova, optimizations } as StitchDocument["nova"];
-  if (can.kind === "whole") return { ...doc, objects: [...beforeKept(x!, doc), ...addedSince(x!, doc)], nova };
+  // the groups' records (nova.splitGroups) were written anew by «Ottimizza» with its own objects' ids (visits,
+  // passages; withGroupRecords): made again on the objects put back, else the group reads as broken and a change of
+  // its overlap makes it fall apart into its pieces (module m, list 0.7 item 9)
+  if (can.kind === "whole") return withGroupRecords({ ...doc, objects: [...beforeKept(x!, doc), ...addedSince(x!, doc)], nova });
   // the columns put back together: the first visit of each, as the column, where it is; the other visits and the
   // passages out; everything else as it is
   const seen = new Set<string>();
@@ -147,5 +166,5 @@ export function deoptimizeDesign(doc: StitchDocument): StitchDocument {
     const { visitOf: _v, span: _s, ...column } = o as Visit;
     objects.push({ ...column, id: of } as DesignObject);
   }
-  return { ...doc, objects, nova };
+  return withGroupRecords({ ...doc, objects, nova });
 }

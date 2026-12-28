@@ -44,7 +44,8 @@ import { clonesOf, unlinkClone } from "../lib/clones";
 import { applyPatterns, patternPair } from "../lib/stitchPatterns";
 import { TartanSection } from "./TartanPanel";
 import { ElementInfoSection } from "./ElementInfo";
-import { differingSettings, EditTargets, settingLabel, useEditTargets } from "./editTargets";
+import { differingSettings, EditTargets, useEditTargets } from "./editTargets";
+import { settingNames } from "../nova/satin-tools/settingNames";
 import { panelRange } from "../nova/core/stitchLimits";
 import { stitchFieldsFor, stitchTypeOf, useStitchTypes, type FieldsPlace, type StitchSectionProps } from "../nova/core/stitchTypes";
 import { objectName } from "../lib/objectName"; // NOVAstitch (module m, B11): an object with no name shows its type and number (lib/objectName.ts)
@@ -1150,13 +1151,14 @@ function MultiStitchOptions({ objects }: { objects: DesignObject[] }) {
         // alone: no sentence (its pieces are the program's); «reverse» is the program's word, never in this text
         const units = userCount(useStore.getState().doc, objs.map((o) => o.id));
         const allUnits = userCount(useStore.getState().doc, objects.map((o) => o.id));
-        const differ = differingSettings(objs).filter((k) => k !== "reverse");
+        const names = settingNames(differingSettings(objs).filter((k) => k !== "reverse"));
         return (
           <Section key={type} title={t("filum.pannelli.stitch_options_type", { type: TYPE_KEY[type] ? t(TYPE_KEY[type]) : type }) + (groups.size > 1 || units !== allUnits ? ` (${units})` : "")}>
             {!(objs.length > 1 && units === 1) && (
               <p className="hint" style={{ margin: "2px 0 6px" }}>
                 {units > 1 ? t("filum.pannelli.changes_apply_to_all_length", { length: units }) : t("filum.pannelli.changes_apply_to_this_one")}
-                {differ.length > 0 && (differ.length > 5 ? t("filum.pannelli.they_differ_in_more", { list: differ.slice(0, 5).map(settingLabel).join(", "), more: differ.length - 5 }) : t("filum.pannelli.they_differ_in", { list: differ.slice(0, 5).map(settingLabel).join(", ") }))}
+                {/* NOVAstitch (module m, B123 point 3): the panel's names, each once */}
+                {names.length > 0 && (names.length > 5 ? t("filum.pannelli.they_differ_in_more", { list: names.slice(0, 5).join(", "), more: names.length - 5 }) : t("filum.pannelli.they_differ_in", { list: names.join(", ") }))}
               </p>
             )}
             <EditTargets.Provider value={objs.map((o) => o.id)}>

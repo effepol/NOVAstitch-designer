@@ -16,7 +16,8 @@ import { centre } from "./postman";
 import { stradaA, asLine, isManualLine, linePoints, ROUNDS_BASE, TRIES_BASE, CANDIDATES_BASE } from "./stradaA";
 import { measurePlan } from "./planMeasure";
 import { netSide, neverWorse, type NetSide } from "./maiPeggio";
-import { drawnLines, machineOf, overMaxOf } from "./doc";
+import { drawnLines, overMaxOf } from "./doc";
+import { limitOf } from "../core/trattoScoperto";
 import { planWith, type StradaAEngine } from "./stradaAEngine";
 import { groupMeasure, judged, zeroAlong, type GroupMeasure } from "./gruppo";
 import type { AlongRule } from "./nelVerso";
@@ -107,10 +108,10 @@ export function wholePieces(doc: StitchDocument, ids: readonly string[], eng: St
   const r = stradaA(columns, {
     whole: true, start: p.start, end: p.end, lines: lines.map(asLine),
     rounds: p.rounds ?? ROUNDS_BASE, tries: p.tries ?? TRIES_BASE, candidates: p.candidates ?? CANDIDATES_BASE,
-    over: overMaxOf(doc), sewThrough: machineOf(doc).sewThrough, ...(p.along ? { along: p.along } : {}),
+    over: overMaxOf(doc), sewThrough: limitOf(doc), ...(p.along ? { along: p.along } : {}),
   });
   if (!r) return null;
-  const limits = { overMax: overMaxOf(doc), sewThrough: machineOf(doc).sewThrough, drawn: drawnLines(doc) };
+  const limits = { overMax: overMaxOf(doc), sewThrough: limitOf(doc), drawn: drawnLines(doc) };
   const measureOf = (objs: DesignObject[]): NetSide => p.along ? groupMeasure(doc, objs, eng, { along: p.along }) : netSide(measurePlan(objs, planWith(eng, { ...doc, objects: objs }), limits));
   // the group as drawn, measured only when a candidate keeps to the rule of zero (the metro is slow on a group whose
   // pieces the engine joins with long stretches in sight: 2.9 s on a tribal of 19 pieces)

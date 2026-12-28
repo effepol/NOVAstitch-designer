@@ -22,6 +22,7 @@
 //
 // Pure functions; the edit pass and the panels call them.
 
+import { limitOf, tooFar } from "../core/trattoScoperto";
 import { placesMapped } from "../../lib/geometry";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import type { TextNova, TextSpec } from "../../lib/text";
@@ -30,7 +31,6 @@ import { satinRails } from "../../lib/multicolorSatin";
 import { satinRailsOnce } from "../core/railsOnce";
 import { autoEnds } from "../satin-tools/split";
 import type { LetterPlace } from "../../lib/textLayout";
-import { thresholdsOf } from "../optimizer/graph";
 import { marked } from "./recipe/letters";
 import { fontEnds } from "./recipe/letters";
 import { endsOf, glyphEnds, sewGlyph, type EndsOf } from "./rtl";
@@ -429,6 +429,19 @@ function linesInSatins(objs: DesignObject[]): { travel: { id: string; in: string
   return area || inSight > most ? { travel: [], filled: true } : { travel: out, filled: false };
 }
 
+/** The letter's pieces, sewn in an order that is not the font's, with their ties left to the program (boards B179, B180): the
+ *  font allows them only where its own order starts and ends the letter, and the thread could start or be cut elsewhere with
+ *  none. Also where the font says «no ties» on the whole letter (human decision-maker, rev 2895). `own`: only where this order
+ *  starts, ends or cuts the thread; elsewhere, as at a jump, what the font says. */
+export function tiesFree(objs: readonly DesignObject[], own = false): DesignObject[] {
+  return objs.map((o, k) => {
+    if (!o.ties) return o;
+    const start = !own || o.ties === "both" || o.ties === "start" || !k || !!objs[k - 1].trimAfter;
+    const end = !own || o.ties === "both" || o.ties === "end" || k === objs.length - 1 || !!o.trimAfter;
+    return { ...o, ties: start && end ? "both" : start ? "start" : end ? "end" : "none" };
+  });
+}
+
 export function sewLetter(objs: DesignObject[], S: Vec2, E: Vec2, endsBy: EndsOf = endsOf): DesignObject[] {
   const base = glyphEnds(objs, endsBy);
   if (!base) return objs.map((o) => ({ ...o }));
@@ -478,7 +491,7 @@ export function linked(objs: DesignObject[], link: LetterLink | undefined): Desi
 export function fontLinked(objs: DesignObject[], { link, follows }: Pick<PlacedLetter, "link" | "follows">, next: DesignObject[] | undefined, doc: StitchDocument | undefined): DesignObject[] {
   if (link === "join") {
     const [a, b] = [glyphEnds(objs)?.end, next && glyphEnds(next)?.start];
-    if (!a || !b || Math.hypot(b[0] - a[0], b[1] - a[1]) > thresholdsOf({ sewThrough: doc?.machine?.sewThrough }).sewThrough) return objs;
+    if (!a || !b || tooFar(a, b, limitOf(doc))) return objs;
   }
   const last = objs.filter((o) => o.visible !== false).at(-1);
   return link && follows && last && !last.trimAfter && !last.link ? linked(objs, link) : objs;
@@ -502,7 +515,7 @@ export function sewLettering(letters: PlacedLetter[], nova: LetteringNova = {}, 
     const e = letterEnds(letters, i, nova, endsBy);
     // NOVAstitch (module q, data, Architect): a letter with a recipe in its font (.nsd) is sewn by it
     const objs = recipes?.[i] ?? (e ? sewLetter(l.objs, e.start, e.end, endsBy) : l.objs.map((o) => ({ ...o })));
-    return i < lastSewn ? linked(objs, nova.link) : objs;
+    return tiesFree(i < lastSewn ? linked(objs, nova.link) : objs, true);
   });
 }
 
