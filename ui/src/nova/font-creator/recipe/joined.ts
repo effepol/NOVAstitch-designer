@@ -11,7 +11,7 @@ import type { TextSpec } from "../../../lib/text";
 import type { LetterPlace } from "../../../lib/textLayout";
 import type { EmbroideryGlyph } from "../../../lib/fonts";
 import { FLAG, type DesignObject, type StitchDocument, type Vec2 } from "../../../types";
-import { machineOf } from "../../optimizer/doc";
+import { isOver, limitOf } from "../../core/trattoScoperto";
 import { groupParts } from "../../optimizer/gruppo";
 import { gapOf, sidesOf, type Sides } from "../../optimizer/giunte";
 import { tellUnread } from "../../optimizer/tableLog";
@@ -24,7 +24,7 @@ import { piecesOf } from "./hand";
 import { placed, runJoin, type JoinAsk, type JoinRunner, type JoinShape, type Place } from "./joinRun";
 import { tableOf, type FontJoins } from "./joins";
 import { recipesOf } from "./letters";
-import { betterWords, measure, tooFar, perfect, type Planner } from "./measured";
+import { betterWords, measure, perfect, type Planner } from "./measured";
 import { hiddenWay } from "./recipes";
 import type { RouteStep } from "./types";
 
@@ -121,13 +121,15 @@ export async function lettersBare(doc: StitchDocument, whole: PlacedLetter[], se
   return new Set(whole.flatMap((l, i) => (divided[i] && l.objs.some((o) => missing.has(o.id)) ? [i] : [])));
 }
 
-/** The needle may fall a little beyond the point asked for (pull compensation): a passage planned at the machine's own limit
- *  could be trimmed (mm; measured, B137). */
-const SPARE = 0.25;
+/** The passages between letters are planned twice: up to so much less than the limit (mm), and up to it. The needle may fall beyond the
+ *  point asked for (pull compensation), and a passage planned at the limit be cut where a shorter one would be sewn. Only what is
+ *  tried: which of the two is sewn the measure says, and where the thread is cut the engine. */
+const AIMS = [0.25, 0];
+/** The way to a dot is reckoned longer than it is sewn: so much past the limit it is tried without a trim (mm). As above: where
+ *  the measure then finds a stretch over the limit, the letter is sewn again with the trim (Asked.apart). */
+const TRY_DOT = 0.2;
 /** One stitch longer than this from letter to letter goes by the edge it crosses: the needle adds to it, and the machine would trim (mm). */
 const ONE_STITCH = 2.6;
-/** The way to a dot is seen a little longer than it is sewn: up to so much past the machine's limit it is not cut (mm; module r). */
-const DOT_SPARE = 0.2;
 /** A thread that is cut is sewn at least so far, in the letter as its font has it (mm). */
 const TIED = 1.5;
 
@@ -214,7 +216,7 @@ function withDots(route: DividedRoute, steps: RouteStep[], size: number, sewn: n
     // a word may begin in the sign, or end there: then there is one way only
     const begins = i === 1 && !route.steps[0].hop;
     const home = begins || i === last ? -1 : route.steps.findIndex((s, k) => k > i && s.object !== object);
-    if (hop.mm * size <= sewn + DOT_SPARE) dots += (home < 0 ? 1 : 2) * hop.mm * size;
+    if (!isOver(hop.mm * size, sewn)) dots += (home < 0 ? 1 : 2) * hop.mm * size;
     else {
       if (!cut.has(i)) cut.set(i, begins ? "back" : "in");
       if (home > 0) cut.set(home, "back");
@@ -286,7 +288,15 @@ export async function joinedPass(spec: TextSpec, laid: DesignObject[], objs: Des
     if (mine.some((i) => row[i].divide) && perfect(await measure(doc, mine.map((i) => now[i]), plan))) for (const i of mine) row[i].divide = false;
   }
   if (!row.some((l) => l.divide)) return objs;
-  const asked: Asked = { spec, letters, now, places, nova, ctx, objs, shapes, later: new Set(), apart: new Set() };
+  const [near, full] = await Promise.all(AIMS.map((less) => meeting({ spec, letters, now, places, nova, ctx, objs, shapes, later: new Set(), apart: new Set(), less }, row.map((l) => ({ ...l })), doc, plan, run)));
+  if (near === full || JSON.stringify(near) === JSON.stringify(full)) return near;
+  const [a, b] = [near, full].map((x) => lettersOf(x)!);
+  // both in the order they are sewn, the words in the same one
+  return (await betterWords(doc, a.map((l) => l.objs), b.map((l) => l.objs), a.map((l) => places.get(l.letter)!.word), plan)).flat();
+}
+
+/** The words that meet better, planned one way (AIMS). */
+async function meeting(asked: Asked, row: JoinAsk[], doc: StitchDocument, plan: Planner, run: JoinRunner): Promise<DesignObject[]> {
   // a word left as it was for one of its letters: that letter as the font sews it, and the others meet all the same
   for (let again = 0; ; again++) {
     const { objs: done, keep, over, far } = await joinedWords(asked, row, doc, plan, run);
@@ -314,15 +324,17 @@ interface Asked {
   later: Set<number>;
   /** The letters whose dot or accent has a trim before it, however near it is planned. */
   apart: Set<number>;
+  /** How much less than the limit the passages are planned (AIMS). */
+  less: number;
 }
 
 /** The words that meet better. `keep`: the letters for which a word was left as it was: a part without stitches, thread over
  *  the sewing longer than allowed (`over`), or a passage longer than the machine sews through (`far`). */
-async function joinedWords({ spec, letters, now, places, nova, ctx, objs, shapes, later, apart }: Asked, row: JoinAsk[], doc: StitchDocument, plan: Planner, run: JoinRunner): Promise<{ objs: DesignObject[]; keep: Set<number>; over: Set<number>; far: Set<number> }> {
+async function joinedWords({ spec, letters, now, places, nova, ctx, objs, shapes, later, apart, less }: Asked, row: JoinAsk[], doc: StitchDocument, plan: Planner, run: JoinRunner): Promise<{ objs: DesignObject[]; keep: Set<number>; over: Set<number>; far: Set<number> }> {
   const same = { objs, keep: new Set<number>(), over: new Set<number>(), far: new Set<number>() };
   if (!row.some((l) => l.divide)) return same;
-  const { sewThrough } = machineOf(doc);
-  const { order, routes } = await run(row, shapes, sewThrough - SPARE);
+  const limit = limitOf(doc);
+  const { order, routes } = await run(row, shapes, limit - less);
   // from here on the letters as they are sewn: a word may start from its last
   const sewing = <T>(list: readonly T[]): T[] => order.map((i) => list[i]);
   const [mine, asks] = [sewing(letters), sewing(row)];
@@ -331,7 +343,7 @@ async function joinedWords({ spec, letters, now, places, nova, ctx, objs, shapes
     const route = met.routes[i];
     const steps = route && stepsOfRoute(route, shapeOf(places.get(l.letter)!.glyph).pieces, later.has(order[i]));
     const [a, b, c, d] = asks[i].place;
-    return steps ? withDots(route, steps, Math.sqrt(Math.abs(a * d - b * c)), apart.has(order[i]) ? 0 : sewThrough) : null;
+    return steps ? withDots(route, steps, Math.sqrt(Math.abs(a * d - b * c)), apart.has(order[i]) ? 0 : limit + TRY_DOT) : null;
   });
   if (!found.some(Boolean)) return same;
   const clean = mine.map((l): PlacedLetter => {
@@ -356,15 +368,20 @@ async function joinedWords({ spec, letters, now, places, nova, ctx, objs, shapes
     other[i] = sewn[k].objs;
     dots[i] = found[k]!.dots;
   });
-  const better = await betterWords(doc, now, other, row.map((l) => l.word), plan, order, dots, sewThrough);
+  const better = await betterWords(doc, now, other, row.map((l) => l.word), plan, order, dots);
   const taken = new Set(better);
   const { over, far } = same;
   await Promise.all(
     other.map(async (o, i) => {
-      if (o === now[i] || taken.has(o)) return;
+      if (o === now[i]) return;
+      // taken, but over the limit as the word was: once more, cut there (rev 2898)
+      if (taken.has(o)) {
+        if (!apart.has(i) && (await measure(doc, [o], plan)).far) far.add(i);
+        return;
+      }
       const [was, is] = await Promise.all([measure(doc, [now[i]], plan), measure(doc, [o], plan)]);
       if (is.pieces > was.pieces) over.add(i);
-      if (tooFar(is, was, sewThrough)) far.add(i);
+      if (is.far) far.add(i);
     }),
   );
   return { objs: better.flat(), keep: new Set([...keep, ...over, ...far]), over, far };
