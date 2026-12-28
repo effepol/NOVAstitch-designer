@@ -288,12 +288,12 @@ const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSp
         // the cuts to a dot or an accent and back are asked (la.13)
         const cuts = sewn.slice(0, -1).filter((o) => o.trimAfter).length;
         // a thread over 3 mm in sight in the program's way: the font's is taken whatever else it costs, or it is cut (board B249)
+        letters++;
         const reach = (o: DesignObject[]) => lettersTooFar(o, docOf([]), plan, 3);
         if ((await reach(letteringPass(spec, one).objs)).size) {
           if ((await reach(sewn)).size) worse++;
           continue;
         }
-        letters++;
         if (b.trims > a.trims + cuts || b.jumps > a.jumps || b.sight > a.sight + 0.02 || b.longest > a.longest + 0.02 || b.over > a.over + 0.02) worse++;
       }
     }
