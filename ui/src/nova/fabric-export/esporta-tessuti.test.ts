@@ -1,0 +1,77 @@
+// Module m, B106–B109, B116: «Esporta per tessuti», the rules of the human decision-maker (kept, rule 2 of rev 2824):
+// fe.1 the open design never changes; fe.2 box off: the preset and the saving only, order and passages as in the open
+// design (Ottimizza not run); box on: Ottimizza on every fabric; fe.3 a value changed by hand in an object stays;
+// fe.4 «Interrompi» keeps the files already written; fe.5 the names `<design>-<fabric>.<ext>`, every format.
+
+import { check, done } from "../core/testkit";
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import type { StitchDocument } from "../../types";
+import { loadPresets } from "../presets/preset";
+import { runFabricExport, plannedFiles, filesThere, type FabricExportIo } from "./run";
+import lettere from "../satin-tools/fratello-lettere.json";
+
+const dir = path.join(process.cwd(), "src", "nova", "presets", "fabric");
+const { presets } = loadPresets(Object.fromEntries(readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => [`./fabric/${f}`, readFileSync(path.join(dir, f), "utf8")])));
+const k = (lettere as unknown as Record<string, StitchDocument>)["07-lettera-k"];
+// one satin of the «k» with its pull compensation (a value the presets set) changed by hand (nova.edited)
+const first = k.objects.find((o) => o.stitch.type === "satin")!.id;
+const hand = { ...k, name: "Logo Hotel", objects: k.objects.map((o) => (o.id === first ? { ...o, stitch: { ...o.stitch, pullComp: 0.77 }, nova: { ...o.nova, edited: ["stitch.pullComp"] } } : o)) } as StitchDocument;
+const pull = (d: StitchDocument, id: string) => (d.objects.find((o) => o.id === id)!.stitch as { pullComp: number }).pullComp;
+const frozen = JSON.stringify(hand);
+
+const io = (log: string[], stopAfter?: { n: number; ctl: AbortController }): FabricExportIo => {
+  const written = new Map<string, StitchDocument>();
+  const base: FabricExportIo = {
+    presets: () => presets,
+    // a stand-in for strada A: the order turned round, so that it shows when it runs
+    optimize: async (d) => (log.push("optimize"), { ...d, objects: [...d.objects].reverse() }),
+    bytes: async (d) => new TextEncoder().encode(JSON.stringify(d)),
+    count: async (d) => ({ stitches: d.objects.length * 100, trims: 1 }),
+    write: async (p, b) => {
+      written.set(p, JSON.parse(new TextDecoder().decode(b)));
+      log.push(`write ${p}`);
+      if (stopAfter && written.size >= stopAfter.n) stopAfter.ctl.abort();
+    },
+    exists: async (p) => p.endsWith("logo-hotel-cotone.dst"),
+    lang: () => "it",
+  };
+  return Object.assign(base, { written });
+};
+
+void (async () => {
+  const choice = { fabrics: ["cotone", "spugna", "pique"], formats: ["dst", "pes"], optimize: false, folder: "/tmp/ricami" };
+  // fe.5
+  const names = plannedFiles(hand.name, choice, io([])).map((f) => f.file);
+  check(names.join(" ") === "logo-hotel-cotone.dst logo-hotel-cotone.pes logo-hotel-spugna.dst logo-hotel-spugna.pes logo-hotel-pique-polo.dst logo-hotel-pique-polo.pes", `fe.5 the names: ${names.join(" ")}`);
+  check((await filesThere(hand.name, choice, io([]))).join() === "logo-hotel-cotone.dst", "fe.5 a file already there is found (one question for all)");
+
+  // fe.2 box off
+  const log: string[] = [];
+  const off = io(log) as FabricExportIo & { written: Map<string, StitchDocument> };
+  const r = await runFabricExport(hand, choice, off, new AbortController().signal);
+  check(!r.stopped && r.rows.length === 3 && r.rows.every((x) => x.files.length === 2 && !x.error), `fe.2 box off: 3 fabrics, 2 files each (${r.rows.map((x) => x.files.length).join(",")})`);
+  check(!log.includes("optimize"), "fe.2 box off: Ottimizza not run");
+  const cotone = off.written.get("/tmp/ricami/logo-hotel-cotone.dst")!;
+  check(cotone.objects.map((o) => o.id).join() === hand.objects.map((o) => o.id).join(), "fe.2 box off: the order and passages as in the open design");
+  check(cotone.nova?.fabricPreset?.id === "cotone" && off.written.get("/tmp/ricami/logo-hotel-spugna.pes")!.nova?.fabricPreset?.id === "spugna", "fe.2 every file with its own fabric's preset");
+  // fe.3
+  const spugna = off.written.get("/tmp/ricami/logo-hotel-spugna.dst")!;
+  check(pull(spugna, first) === 0.77, `fe.3 the pull compensation changed by hand stays (${pull(spugna, first)})`);
+  // fe.1
+  check(JSON.stringify(hand) === frozen, "fe.1 the open design has not changed");
+
+  // box on
+  const log2: string[] = [];
+  const on = io(log2) as FabricExportIo & { written: Map<string, StitchDocument> };
+  await runFabricExport(hand, { ...choice, optimize: true }, on, new AbortController().signal);
+  check(log2.filter((x) => x === "optimize").length === 3, "fe.2 box on: Ottimizza on every fabric");
+  check(JSON.stringify(hand) === frozen, "fe.1 the open design has not changed (box on)");
+
+  // fe.4
+  const ctl = new AbortController();
+  const log3: string[] = [];
+  const s = await runFabricExport(hand, choice, io(log3, { n: 2, ctl }), ctl.signal);
+  check(s.stopped && s.rows.length === 1 && s.rows[0].files.length === 2 && log3.filter((x) => x.startsWith("write")).length === 2, `fe.4 «Interrompi» after the first fabric: its 2 files kept, no more (${s.rows.length} rows)`);
+  done("Esporta per tessuti (B116)");
+})();
