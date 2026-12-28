@@ -59,7 +59,7 @@ const json = (x: unknown) => JSON.stringify(x);
 const measured = (objs: DesignObject[]) => {
   const d = docOf(objs);
   const m = measurePlan(objs, planOf(d), { overMax: 1, sewThrough: 3, drawn: drawnLines(d) });
-  return { trims: m.trims, jumps: m.jumps.length, sight: m.sight, longest: m.longestSight, over: m.over };
+  return { trims: m.trims, jumps: m.jumps.length, sight: m.sight, longest: m.longestSight, over: m.over, far: m.longStretches.reduce((mm, x) => mm + x.length, 0) };
 };
 const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSpec => ({ ...DEFAULT_TEXT, group: "g", content, font: `emb:${font}`, size: size || 20, anchor: [0, 0], thread: "t1", ...(nova ? { nova } : {}) }) as unknown as TextSpec;
 
@@ -115,8 +115,7 @@ const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSp
     ["allegria20", "CASA 35", 6, 0, 0.5],
     ["inkstitch_masego", "TEF 57", 5, 0, 71],
     ["inkstitch_masego", "Jofft", 4, 2, 33.7],
-    // (2 more since board B232: the thread to the accent of «à» and back is over 3 mm, and is cut)
-    ["learning_curve", "Città", 3, 0, 18.5],
+    ["learning_curve", "Città", 1, 0, 18.5],
     ["learning_curve", "È là", 2, 0, 9.6],
   ];
   const { loadFont } = await import("../../lib/fonts");
@@ -291,15 +290,9 @@ const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSp
         const [a, b] = [measured(letteringPass(spec, one).objs), measured(sewn)];
         // the cuts to a dot or an accent and back are asked (la.13)
         const cuts = sewn.slice(0, -1).filter((o) => o.trimAfter).length;
-        // a thread over 3 mm in sight in the program's way: the font's is taken whatever else it costs, or it is cut (board B249)
         letters++;
-        const reach = (o: DesignObject[]) => lettersTooFar(o, docOf([]), plan);
-        if ((await reach(letteringPass(spec, one).objs)).size) {
-          // still too far: a line the font itself draws, where no cut helps
-          if ((await reach(sewn)).size && b.sight > a.sight + 0.02) worse++;
-          continue;
-        }
-        if (b.trims > a.trims + cuts || b.jumps > a.jumps || b.sight > a.sight + 0.02 || b.longest > a.longest + 0.02 || b.over > a.over + 0.02) worse++;
+        // less thread over the limit (mm) comes first, a trim more or not (rev 2898); jumps and thread over the sewing never grow
+        if (b.far > a.far + 0.02 || b.jumps > a.jumps || b.over > a.over + 0.02 || (b.far > a.far - 0.02 && (b.trims > a.trims + cuts || b.sight > a.sight + 0.02 || b.longest > a.longest + 0.02))) worse++;
       }
     }
     check(!worse && letters > 20, `la.6 none of the ${letters} letters of the six words worse than before (${worse})`);
