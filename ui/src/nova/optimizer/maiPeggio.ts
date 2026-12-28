@@ -7,8 +7,8 @@
 // 2. trims; 3. jumps without a trim; 4. straight stitch in sight; 5. (rev 2093) sewn sparse over columns already sewn;
 // 6. over the sewing allowed; 7. (rev 2198) the travel with the thread cut, from each trim or colour change to the
 //    first point sewn after it: last, it decides only when all the others are equal.
-// And before them (board B193, rev 2459): a passage in sight longer than «Cucitura dritta fino a», where there was none, is
-// never kept for less thread in sight in all: only for a trim less.
+// And before them (human decision-maker, rev 2893, boards B135, B193, B243): beyond «Cucitura dritta fino a» the thread is
+// cut. A passage in sight longer than that, and than the longest there was, is never kept, whatever else gets better.
 // The first measure that differs decides; lengths are equal within 0.1 mm (the step b's metro writes them with). All
 // equal: before is kept (no change, no Undo step). Yellows are left out.
 
@@ -113,7 +113,7 @@ const differs = (a: number, b: number, len: boolean) => (len ? Math.abs(a - b) >
 /** Before or after (see the head of this file). */
 export function neverWorse(before: NetSide, after: NetSide, reds: readonly string[] = []): NetVerdict {
   if (reds.length) return { keep: "before", why: "red", reds: [...reds] };
-  if (after.tooLong && !before.tooLong && after.trims >= before.trims) return { keep: "before", why: "worse", by: "tooLong", reds: [] };
+  if (after.tooLong && after.tooLong > (before.tooLong ?? 0) + LONG_TOL) return { keep: "before", why: "worse", by: "tooLong", reds: [] };
   for (const { key, len } of NET_KEYS) {
     const b = before[key] ?? 0, a = after[key] ?? 0;
     if (!differs(b, a, len)) continue;

@@ -52,10 +52,12 @@ const side = (o: Partial<NetSide> = {}): NetSide => ({ pieces: 0, piecesLen: 0, 
     `n.7 the travel with the thread cut, last (${a.by} ${b.by} ${c.why} ${d.by} ${e.why} ${JSON.stringify(ch)})`);
 }
 {
-  const longer = { trims: 1, sight: 4, tooLong: 3.27 };
-  const a = neverWorse(side({ trims: 1 }), side(longer)), b = neverWorse(side({ trims: 2 }), side(longer));
-  const c = neverWorse(side({ trims: 1, tooLong: 3.1 }), side(longer)), d = neverWorse(side({ trims: 1, tooLong: 3.1 }), side({ trims: 1, sight: 4 }));
-  check(a.keep === "before" && a.by === "tooLong" && b.keep === "after" && c.keep === "after" && d.keep === "after", `n.8 a passage over the limit where there was none: only for a trim less (${a.by} ${b.by} ${c.by} ${d.by})`);
+  // the human decision-maker's rule (rev 2893): over «Cucitura dritta fino a» the thread is cut, no exception
+  const none = side({ trims: 9, sight: 40 }), had4 = side({ trims: 9, sight: 40, tooLong: 4 });
+  const after = (tooLong?: number) => side({ trims: 1, sight: 4, ...(tooLong ? { tooLong } : {}) });
+  const never = [neverWorse(none, after(3.27)), neverWorse(had4, after(8)), neverWorse(had4, after(4.1))], kept = [neverWorse(none, after()), neverWorse(had4, after(4)), neverWorse(had4, after(3.5)), neverWorse(had4, after())];
+  check(never.every((v) => v.keep === "before" && v.by === "tooLong") && kept.every((v) => v.keep === "after"),
+    `n.8 a passage over the limit and longer than the longest there was: never, not even for eight trims less (${never.map((v) => v.keep)} / ${kept.map((v) => v.keep)})`);
 }
 {
   const of = (longestSight: number, fillMax?: number) => wholeSide({ pieces: [], jumps: [], longestSight, fillMax } as unknown as PlanMeasure).tooLong;
