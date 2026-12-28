@@ -18,7 +18,7 @@ import { measurePlan } from "../../optimizer/planMeasure";
 import { planWith, type StradaAEngine } from "../../optimizer/stradaAEngine";
 import { layoutText, type LetterPlace } from "../../../lib/textLayout";
 import type { TextSpec } from "../../../lib/text";
-import type { DesignObject, PlanData, StitchDocument, Vec2 } from "../../../types";
+import { FLAG, type DesignObject, type PlanData, type StitchDocument, type Vec2 } from "../../../types";
 import { satin } from "../fontkit";
 import { endsOf } from "../rtl";
 import { allowed, forgetMeasures, measuredCount, measuredPass } from "./measured";
@@ -208,6 +208,14 @@ const near = (what: string, d: number | string) => check(typeof d === "number" &
   same("q.94 256 words: none breaks the rules", worse, []);
   check(all.length > 50, `q.94 …where every recipe always would, in ${all.length}`);
   check(used > 50, `q.94 …with recipes in use in ${used}`);
+
+  // board B177 (human decision-maker, rev 2865): after a trim the thread always starts with its tie-in, also into a recipe's run
+  {
+    const runFirst: RouteStep[] = [{ object: "l", start: [0.8, 0], end: [0.8, -10], via: [[0.8, -5], [0.8, 0]] }, ...routeH.slice(1)];
+    const { flags } = planWith(engine, docOf(await lay(font({ H: { route: runFirst } }), { letterSpacing: 10 })));
+    const starts = [...flags].flatMap((f, i) => (f & FLAG.TRIM ? [flags.findIndex((x, k) => k > i && !(x & (FLAG.TRIM | FLAG.JUMP)))] : [])).filter((k) => k > 0 && !(flags[k] & FLAG.END));
+    same("q.94 after every trim a tie-in", [starts.length > 0, starts.filter((k) => ![0, 1, 2, 3].some((n) => flags[k + n] & FLAG.TIE))], [true, []]);
+  }
 
   // words of one letter, near: only the way between them can go wrong
   const nearWords = { ...wide, space: 0.1 };

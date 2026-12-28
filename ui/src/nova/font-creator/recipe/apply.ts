@@ -58,7 +58,7 @@ export function applyRecipe(
         stitch,
         trimAfter: false,
         stopAfter: false,
-        ties: "none",
+        // its ties are left to the program: none where the thread goes on, a tie-in where it was cut before the run (B177)
         link: "join",
         ...(o.text ? { text: o.text } : {}),
       } as DesignObject;
