@@ -9,6 +9,7 @@ import "./texts";
 import { registerCanvasLayer, registerMenuItem, registerPanel, registerRailCorner } from "../core/registry";
 import { FontCreatorPanel } from "./FontCreatorPanel";
 import { cellLayer } from "./layer";
+import { exitLayer } from "./UscitaSezione";
 import { registerIssueCheck } from "../core/issueChecks";
 import { cellIssues, enterFontCreator, followDesign, fontStore, FONT_PANEL, loadTappe, session, setBenchRender, setModeBarRender } from "./session";
 import { RedBar } from "./RedBar";
@@ -42,6 +43,8 @@ export function install(): () => void {
     // order 10, so Studio Assistito (order 0) takes the bottom place and this goes up one
     registerRailCorner({ id: "k.fontCreator", module: "k", label: "k.panel.title", icon: Type, order: 10, run: () => enterFontCreator(), active: () => session().mode }),
     registerCanvasLayer({ id: "k.cell", module: "k", ...cellLayer }),
+    // NOVAstitch (module p, P19–P22): the red circle of the exit check on the open letter
+    registerCanvasLayer({ id: "p.exit", module: "p", ...exitLayer }),
     registerIssueCheck({ id: "k.cell", module: "k", check: (doc) => cellIssues(doc) }),
     followDesign(),
     // the fonts saved in FONT, in the lettering (k.25)
