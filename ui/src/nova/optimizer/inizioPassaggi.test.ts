@@ -7,7 +7,10 @@
 // - ip.2 in the plan every passage begins at its first node's side and ends at its last node's (the case: after column A
 //   the line's first node is farther from the needle than its last one);
 // - ip.3 the case does what it says: without the S the engine does sew that passage backwards;
-// - ip.4 a passage shorter than machine.minStitch has no S, one just as long or longer has it;
+// Rev 2849 (the human decision-maker): on it too when it follows another passage: the thread is already on its first node;
+// without its S the engine picks its end from the needle rounded to half a mm, and its stitch comes and goes as the design moves.
+// - ip.4 after a visit a passage shorter than machine.minStitch has no S, one just as long or longer has it; after another
+//   passage it has it, however short;
 // - ip.5 the passage after one of no length that went (rev 2278) keeps its S, however short;
 // - ip.6 (rev 2539) a hidden passage of two nodes between two visits of one column, longer than one stitch, keeps to its
 //   line from its first stitch on (before, straight from the column's edge to its last node); one of a stitch or less, one
@@ -62,8 +65,11 @@ const second = (l: number, first: Vec2[]) => {
 };
 const long: Vec2[] = [exit, [26, 1.5], [22, 5]];
 const short = second(MIN - 0.01, long), enough = second(MIN + 0.01, long);
-check(short.n === 2 && !short.o.start && enough.n === 2 && !!enough.o.start && near(enough.o.start, enough.o.paths[0].nodes[0].p) < 1e-9,
-  `ip.4 no S under ${MIN} mm (${MIN - 0.01}: ${short.o.start ?? "none"}; ${MIN + 0.01}: ${enough.o.start?.join(";")})`);
+// after the visit: `line` leaves out the first node, what is left is as long as its last stretch
+const after = (l: number) => (asStretches(d0, { steps: [t.steps[0], { type: "passage", line: [exit, [22, 5], [22, 5 + l]], why: "sight", items: [1] }, t.steps[2]] } as unknown as Translation) as DesignObject[]).find((o) => /-rp\d+$/.test(o.id))!;
+const none = after(MIN - 0.01), given = after(MIN + 0.01), onFirst = (o: DesignObject) => !!o.start && near(o.start, o.paths[0].nodes[0].p) < 1e-9;
+check(!none.start && onFirst(given) && short.n === 2 && onFirst(short.o) && enough.n === 2 && onFirst(enough.o),
+  `ip.4 under ${MIN} mm no S after a visit (${none.start?.join(";") ?? "none"}; longer ${given.start?.join(";")}), S after a passage (${short.o.start?.join(";")}; longer ${enough.o.start?.join(";")})`);
 const kept = second(MIN / 2, [exit, [22, 2.5]]); // under one stitch: of no length once written
 check(kept.n === 1 && !!kept.o.start && near(kept.o.start, kept.o.paths[0].nodes[0].p) < 1e-9, `ip.5 S kept after a passage of no length that went (${kept.n} passage, S ${kept.o.start?.join(";")})`);
 const STEP = passageLength(d0.objects);

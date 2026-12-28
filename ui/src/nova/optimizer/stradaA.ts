@@ -307,7 +307,7 @@ interface Item {
   e: Edge; from: number; to: number; line: Vec2[];
   /** Rev 2443: on the first piece of a column sewn whole between two trims: the rail point it begins at (set by cutsOf). */
   whole?: Vec2;
-  kind: string; hidden?: boolean; exit?: Vec2; key?: string; vis?: number; w: number; sid?: number; col?: string; cov?: number[][] | null;
+  kind: string; hidden?: boolean; exit?: Vec2; key?: string; vis?: number; shown?: number; w: number; sid?: number; col?: string; cov?: number[][] | null;
   /** Rev 2093: the pieces of this move sewn sparse over a column already sewn, in the move's order: the column and the
    *  two points on the line the judge read (the exit and entry rails in place of its ends), set by the judge. */
   sparse?: { col: string; a: Vec2; b: Vec2; run?: SparseRun }[];
@@ -1715,9 +1715,9 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
    * limit; or as many, and as many or more moves under) is not judged to the end: null. A walk that can be better is
    * judged in full, as before.
    */
-  const judge = (route: Item[], bound?: { long: number; under: number; order?: number; vis?: number }): { vis: number; long: Set<string>; under: Set<string>; lostEntry: Set<string>; sparse: Set<string>; order: number; orderKeys: Set<string> } | null => {
-    for (const e of route) if (e.kind !== "satin") { delete e.exit; delete e.sparse; delete e.sparseLen; delete e.straightIn; e.vis = 0; }
-    let visSum = 0;
+  const judge = (route: Item[], bound?: { long: number; under: number; order?: number; vis?: number }): { vis: number; long: Set<string>; under: Set<string>; lostEntry: Set<string>; sparse: Set<string>; order: number; orderKeys: Set<string>; shown: number } | null => {
+    for (const e of route) if (e.kind !== "satin") { delete e.exit; delete e.sparse; delete e.sparseLen; delete e.straightIn; e.vis = 0; e.shown = 0; }
+    let visSum = 0, shownSum = 0;
     // rev 2122: where the visit before a move ends (its line's end, the centre: the engine's last point), when the move
     // leaves from the rail (exit)
     const exitFrom = new Map<Item, Vec2>();
@@ -1954,7 +1954,12 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         const c = overKind(g, t, sewnAt, jfCol) ? overCol(g, t, sewnAt) : null;
         if (c !== null) buf.push({ col: c, len, e, l: lr, s0 });
         else close();
-        if (c === null && e.kind !== "trim" && !g.some((x) => x.i >= 0) && !(later.length && laterAt(pointAt(lr, s0 + len / 2)))) { e.vis! += len; visSum += len; }
+        // board B226: `shown` counts the thread over a piece already sewn too, as the metro does; `vis`, which leads the
+        // search, only the thread between the pieces
+        if (e.kind !== "trim" && (c !== null || !g.some((x) => x.i >= 0)) && !(later.length && laterAt(pointAt(lr, s0 + len / 2)))) {
+          e.shown! += len; shownSum += len;
+          if (c === null) { e.vis! += len; visSum += len; }
+        }
         s0 += len;
         if (g.length && g.every((x) => x.i === -2)) { fpiece += len; if (e.key) fkeys.add(e.key); }
         else fclose();
@@ -1970,7 +1975,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       if (z && p.fillTail!(e.col!, s, z) > OVER + 1e-9) { long.add(n.key); if (beaten()) throw STOP; }
     });
     } catch (x) { if (x === STOP) return null; throw x; }
-    return { vis: visSum, long, under, lostEntry, sparse, order, orderKeys };
+    return { vis: visSum, long, under, lostEntry, sparse, order, orderKeys, shown: shownSum };
   };
 
   // --- one round: the postman's walk with the moves priced, the best Euler walk -----------------------
@@ -2295,7 +2300,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     });
     return sum;
   };
-  type Walk = { cut: number; route: Item[]; vis: number; long: Set<string>; under: Set<string>; sparse: Set<string>; order: number; orderKeys: Set<string>; start: number; extra: number };
+  type Walk = { cut: number; route: Item[]; vis: number; long: Set<string>; under: Set<string>; sparse: Set<string>; order: number; orderKeys: Set<string>; start: number; extra: number; shown: number };
   type Bound = { long: number; under: number; order: number; vis: number } | undefined;
   /** The walks on one graph: euler (drawn) and ordered (built from its end with the order in mind), judged. */
   const walker = (used: Edge[], Eend: number) => {
@@ -2666,10 +2671,13 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     timing.turnsJudged = (timing.turnsJudged ?? 0) + judged;
     return best;
   };
+  // board B226: of every round, the walk with the least thread in sight as the metro counts it (`shown`), when it is not
+  // the round's own. They never lead the search: more ways to check on the real plan, at the end
+  const aside: ReturnType<typeof roundOf>[] = [];
   const walks = (used: Edge[], S0: number, E0: number, late0: ReadonlySet<string>) => {
     let S = S0, Eend = E0;
     const { euler, ordered, itemOf } = walker(used, Eend);
-    let best: Walk | null = null, bestTry = 0;
+    let best: Walk | null = null, bestTry = 0, least: Walk | null = null;
     // rev 2186: the order rule before all
     // rev 2221: the visits beyond `passes` right after it (0 for every walk without the limit)
     const worse = (a: Walk, b: Walk) => a.order > b.order || (a.order === b.order && (a.extra > b.extra || (a.extra === b.extra && (a.long.size > b.long.size || (a.long.size === b.long.size && (a.vis > b.vis + 0.01 || (a.vis > b.vis - 0.01 && (a.under.size > b.under.size || (a.under.size === b.under.size && a.cut > b.cut + 0.05)))))))));
@@ -2692,6 +2700,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         if (jr && worse(r, jr)) r = jr;
       }
       if (r) seeParts(r);
+      if (r && (!least || worse({ ...least, vis: least.shown }, { ...r, vis: r.shown }))) least = r;
       if (r && (!best || worse(best, r))) (best = r), (bestTry = k + 1);
       if (best && !best.order && !best.extra && !best.long.size && !best.under.size) break;
     }
@@ -2722,6 +2731,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     // rev 2443: the parts of the walk between its trims, moved and turned by themselves
     // (the rounds' prices are learnt from the walk before it, `fed`: the parts put together come out the same again and
     // again, and the rounds would repeat)
+    // (its own copy: a round marks its pieces with their kind)
+    if (least && least !== best) aside.push(roundOf({ ...least, route: least.route.map((e) => ({ ...e })) }, S0, E0, 0));
     const turned = turns(best!, late0), fed = roundOf(best!, S, Eend, bestTry);
     return turned === best ? { ...fed, fed, walk: turned } : { ...roundOf(turned, turned.start, turned.route[turned.route.length - 1].to, bestTry), fed, walk: turned };
   };
@@ -2756,7 +2767,9 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     const onVis = by("covered").reduce((t, e) => t + Math.min((e.e as Conn).on?.vis ?? 0, e.w), 0);
     if (onVis > 0) (tot.sightLen += onVis), (tot.coveredLen -= onVis);
     const empty = tot.sightLen + tot.sparseLen + tot.overOkLen + tot.coveredLen + tot.hidden + sum(by("trim"));
-    return { route, late, long: [...long], sparse: [...sparse], orderKeys: [...orderKeys], tot: { ...tot, empty }, S, E: Eend, bestTry };
+    // `shown`: the thread in sight of `tot`, with the thread over the pieces already sewn
+    const shown = tot.sightLen + route.reduce((t, e) => t + (e.kind === "satin" || e.kind === "trim" || e.kind === "same" || e.kind === "sparse" ? 0 : (e.shown ?? 0) - (e.vis ?? 0)), 0);
+    return { route, late, long: [...long], sparse: [...sparse], orderKeys: [...orderKeys], tot: { ...tot, empty }, shown, S, E: Eend, bestTry };
   };
 
   // --- rounds: the late moves priced again as in sight, solved again; the best by the criterion kept ----
@@ -2828,7 +2841,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   timing.rounds = rounds;
   timing.solve = Date.now() - t2;
   timing.total = Date.now() - t0;
-  const pack = (b: Round): StradaACandidate => {
+  const pack = (b: Pick<Round, "route" | "tot" | "S" | "E">): StradaACandidate => {
     const cut = longWays(b.route);
     // the moves that leave a fill: their start moved onto the fill's outline (the fill's E with it)
     const leave = new Map<number, Vec2[]>();
@@ -2932,12 +2945,19 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     return { route: { S, E, route: out, tot: b.tot }, tot: b.tot, moves, corners };
   };
   // the best walks of the rounds, different, best first: for the check on the real plan (optimizeDesignA)
-  const sig = (r: Round) => r.route.map((e) => (e.kind === "satin" ? `s${e.sid}${e.hidden ? "h" : ""}` : e.key)).join(" ");
+  const sig = (r: Pick<Round, "route">) => r.route.map((e) => (e.kind === "satin" ? `s${e.sid}${e.hidden ? "h" : ""}` : e.key)).join(" ");
   // rev 2186: a walk against the order rule is not accepted; none without: no route (the objects stay as drawn)
   const ranked = [best!, ...all.filter((r) => r !== best).sort((a, b) => (better(a, b) ? -1 : better(b, a) ? 1 : 0))].filter((r) => !r.tot.order);
   if (!ranked.length) { timing.orderRefused = 1; return null; }
   const seenSig = new Set<string>(), candidates: StradaACandidate[] = [];
-  for (const r of ranked) { if (candidates.length >= (p.candidates ?? 1)) break; const k = sig(r); if (seenSig.has(k)) continue; seenSig.add(k); candidates.push(pack(r)); }
+  const add = (rs: readonly Pick<Round, "route" | "tot" | "S" | "E">[], n: number) => { for (const r of rs) { if (candidates.length >= n) break; const k = sig(r); if (seenSig.has(k)) continue; seenSig.add(k); candidates.push(pack(r)); } };
+  add(ranked, p.candidates ?? 1);
+  // board B226: and as many again, by the thread in sight as the metro counts it. The ones above are always checked too
+  if ((p.candidates ?? 1) > 1) {
+    const by = (r: Pick<Round, "tot" | "shown">) => [r.tot.extra ?? 0, r.tot.overNo, r.tot.trims, r.tot.jumps, r.shown, r.tot.sparseLen, r.tot.empty];
+    const first = (x: number[], y: number[]) => x.reduce((d, v, i) => d || (Math.abs(v - y[i]) > 1e-9 ? v - y[i] : 0), 0);
+    add([...all, ...aside].filter((r) => !r.tot.order).sort((a, b) => first(by(a), by(b))), candidates.length + p.candidates!);
+  }
   return { ...candidates[0], timing, nodes: N, candidates, roundsLog };
 }
 
