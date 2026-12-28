@@ -22,7 +22,7 @@
 //
 // Pure functions; the edit pass and the panels call them.
 
-import { objectBoundsCached, placesMapped } from "../../lib/geometry";
+import { placesMapped } from "../../lib/geometry";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import type { TextNova, TextSpec } from "../../lib/text";
 import { flattenSubPath } from "../../lib/bezier";
@@ -33,7 +33,7 @@ import type { LetterPlace } from "../../lib/textLayout";
 import { thresholdsOf } from "../optimizer/graph";
 import { marked } from "./recipe/letters";
 import { fontEnds } from "./recipe/letters";
-import { distToRails, endsOf, glyphEnds, sewGlyph, type EndsOf } from "./rtl";
+import { endsOf, glyphEnds, sewGlyph, type EndsOf } from "./rtl";
 
 /** The rule for a letter's start and end. */
 export type EndsRule = "font" | "near" | "far";
@@ -429,6 +429,7 @@ function linesInSatins(objs: DesignObject[]): { travel: { id: string; in: string
   return area || inSight > most ? { travel: [], filled: true } : { travel: out, filled: false };
 }
 
+/** `bodyFirst` (rtl.ts): the letter's sign, the dot of an i or an accent, is reached from its body. */
 export function sewLetter(objs: DesignObject[], S: Vec2, E: Vec2, endsBy: EndsOf = endsOf, bodyFirst = false): DesignObject[] {
   const base = glyphEnds(objs, endsBy);
   if (!base) return objs.map((o) => ({ ...o }));
@@ -495,36 +496,13 @@ const asDrawn = (letters: PlacedLetter[], i: number, nova: LetteringNova, at: Le
       at && !letters[i].inOrder ? marked(letters[i].objs, letters[i], at) : letters[i].objs.map((o) => ({ ...o }))
     : null;
 
-// NOVAstitch (module q, data, Architect, B173)
-/** Would the thread go straight from the letter before to the sign (the dot of an i, an accent) of a letter whose body is not
- *  sewn yet? Only where the machine sews that far: farther the thread is cut, and nothing shows. */
-function toSign(before: DesignObject[], letter: DesignObject[]): boolean {
-  const last = sewnOf(before).at(-1);
-  const satins = sewnOf(letter).filter((o) => o.stitch.type === "satin");
-  if (!last || last.trimAfter || satins.length < 2) return false;
-  const [a, b] = [endsOf(last)?.[1], endsOf(sewnOf(letter)[0])?.[0]];
-  if (!a || !b) return false;
-  // what counts is the thread out of the letter before: over its sewing it does not show
-  const bare = sewnOf(before).reduce((m, o) => {
-    const r = o.stitch.type === "satin" ? satinRails(o) : null;
-    return r ? Math.min(m, distToRails(r, b)) : m;
-  }, len(sub(b, a)));
-  if (bare > thresholdsOf({}).sewThrough + 0.3) return false;
-  const boxes = satins.map((o) => objectBoundsCached(o)!);
-  // the first column stands apart above all the others
-  return boxes.slice(1).every((x) => x.y > boxes[0].y + boxes[0].h);
-}
-
 /** The whole lettering sewn letter by letter, by its choices: each letter's objects in their order. */
 export function sewLettering(letters: PlacedLetter[], nova: LetteringNova = {}, recipes?: readonly (DesignObject[] | null)[], endsBy: EndsOf = endsOf): DesignObject[][] {
   const lastSewn = letters.map((l) => sewnOf(l.objs).length > 0).lastIndexOf(true);
-  let before: DesignObject[] | null = null;
   return letters.map((l, i) => {
     const e = letterEnds(letters, i, nova, endsBy);
     // NOVAstitch (module q, data, Architect): a letter with a recipe in its font (.nsd) is sewn by it
-    let objs = recipes?.[i] ?? (e ? sewLetter(l.objs, e.start, e.end, endsBy) : l.objs.map((o) => ({ ...o })));
-    if (!recipes?.[i] && e && before && toSign(before, objs)) objs = sewLetter(l.objs, e.start, e.end, endsBy, true);
-    before = objs;
+    const objs = recipes?.[i] ?? (e ? sewLetter(l.objs, e.start, e.end, endsBy) : l.objs.map((o) => ({ ...o })));
     return i < lastSewn ? linked(objs, nova.link) : objs;
   });
 }

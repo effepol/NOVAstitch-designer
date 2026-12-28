@@ -24,6 +24,7 @@ import { check, done } from "../core/testkit";
 import type { DesignObject, Vec2 } from "../../types";
 import { fillRect, satin } from "./fontkit";
 import { letteringDoc } from "./letteringFixture";
+import { fromBody, toSign } from "./recipe/fromBody";
 import { glyphEnds } from "./rtl";
 import type { TextSpec } from "../../lib/text";
 import { baseLetters, isLetterLink, letterMarkers, setLetterEnds, snapToLetter, splitLettering, carryManual, continuous, letteringPass, lettersOf, letterEnds, pointOf, refOf, resetManual, ruleEnds, sewCount, sewLetter, sewLettering, setManual, type LetteringNova, type PlacedLetter } from "./lettering";
@@ -232,11 +233,14 @@ check(letterMarkers(fx.doc.objects)?.length === 4 && fx.doc.objects.some(isLette
 // B173 (rev 2798, human decision-maker): the thread never goes to the dot of an i before its stem
 {
   const i = [satin("stem", 0, 4, 0, 10, 1.6), satin("dot", 0, 0.4, 0, 2.6, 1.6)].map((o, k) => (k ? o : { ...o, trimAfter: true }));
-  const r: PlacedLetter = { letter: 0, char: "l", objs: at([satin("r", 0, 10, 0, 3.4, 1.6)], -2.6, "r") };
-  const [, sewn] = sewLettering([r, { letter: 1, char: "i", objs: at(i, 0, "i") }]);
-  const dot = sewn.findIndex((o) => o.id.includes("dot") && o.stitch.type === "satin");
-  const first = sewn[0].paths[0].nodes[0].p;
-  check(dot > 0 && first[1] >= 4 && !sewn[dot].trimAfter, `B173 from the letter before into the stem, then the dot (${sewn.map((o) => o.id).join(" ")}; ${first})`);
+  const r = at([satin("r", 0, 10, 0, 3.4, 1.6)], -2.6, "r");
+  // as the thread takes it: into the dot from below, the side near the letter before
+  const dotFirst = [satin("dot", 0, 2.6, 0, 0.4, 1.6), i[0]];
+  check(toSign(r, dotFirst, 3.3) && !toSign(r, i, 3.3), "B173 from the letter before straight to the dot: seen");
+  const l: PlacedLetter = { letter: 1, char: "i", objs: i };
+  const sewn = fromBody(l, letterEnds([l], 0)!)!;
+  const dot = sewn.findIndex((o) => o.id === "dot");
+  check(dot > 0 && sewn[0].paths[0].nodes[0].p[1] >= 4 && !sewn[dot].trimAfter && !!sewn[dot].nova?.letterPiece, `B173 into the stem, then the dot (${sewn.map((o) => o.id).join(" ")})`);
 }
 
 done("the lettering «a rami»: the letter's sewing (k.41–k.48, k.57, k.58)");
