@@ -67,7 +67,7 @@ const side = (o: Partial<NetSide> = {}): NetSide => ({ pieces: 0, piecesLen: 0, 
 {
   // the human decision-maker's rule (rev 2893–2894): over «Cucitura dritta fino a» the thread is cut, no exception; the
   // stretches are asked one by one: only the user's own stay, where they were drawn
-  const long = (length: number, x: number) => ({ length, points: [[x, 0], [x, length]] as [number, number][], from: 0, to: 1 });
+  const long = (length: number, x: number) => ({ length, points: [[x, 0], [x, length]] as [number, number][], from: 0, to: 1, over: true });
   const of = (...longStretches: ReturnType<typeof long>[]) => ({ ...wholeSide({ pieces: [], jumps: [], longStretches } as unknown as PlanMeasure, [long(8, 0)]), trims: 1, sight: 4 });
   const from = side({ trims: 9, sight: 40 });
   const never = [of(long(3.27, 20)), of(long(7, 20)), of(long(8, 0), long(4, 20))].map((a) => neverWorse(from, a)), kept = [of(), of(long(8, 0))].map((a) => neverWorse(from, a));

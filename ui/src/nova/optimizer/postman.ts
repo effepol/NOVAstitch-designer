@@ -24,7 +24,8 @@ import { append, maxOf, minOf } from "./lists";
 import { t as text } from "./texts";
 import { derivedName } from "../../lib/objectName"; // NOVAstitch (module m, B14): a name made from an object with no name stays none (rev 2385)
 import { comesBack } from "../core/lineEnds";
-import { machineOf, noLetterPiece } from "./doc";
+import { noLetterPiece } from "./doc";
+import { limitOf, tooFar } from "../core/trattoScoperto";
 
 // Where an object is locked, with one more lock: absent it is locked at both ends (assemble.rs, `Ties` default), not at none
 const startTied = (t: DesignObject["ties"]) => (t ?? "both") === "both" || t === "start";
@@ -1237,13 +1238,13 @@ function objectsOf<T extends DesignObject>(
   for (let i = out.length - 2; i >= 1; i--) {
     const a = out[i - 1], w = out[i], b = out[i + 1];
     if (!isPass(w) || w.along || w.ties !== "none" || a.stitch.type !== "fill" || b.stitch.type !== "fill") continue;
-    const n = w.paths[0].nodes.map((x) => x.p as Vec2), most = machineOf(doc).sewThrough + 1e-6;
+    const n = w.paths[0].nodes.map((x) => x.p as Vec2), most = limitOf(doc);
     if (n.length !== 2 || !same(a.end as Vec2 | undefined, n[0]) || !same(b.start as Vec2 | undefined, n[1])) continue;
     // rev 2465 (board B67): the entries lie a little inside: where that alone makes the stitch too long, S and then E on the borders
     let [e, st] = n as [Vec2, Vec2];
-    if (d(e, st) > most) st = onBorder(b as DesignObject, e);
-    if (d(e, st) > most) e = onBorder(a as DesignObject, st);
-    if (d(e, st) <= most) { out[i - 1] = { ...a, end: e, link: undefined }; out[i + 1] = { ...b, start: st }; out.splice(i, 1); }
+    if (tooFar(e, st, most)) st = onBorder(b as DesignObject, e);
+    if (tooFar(e, st, most)) e = onBorder(a as DesignObject, st);
+    if (!tooFar(e, st, most)) { out[i - 1] = { ...a, end: e, link: undefined }; out[i + 1] = { ...b, start: st }; out.splice(i, 1); }
   }
   for (let i = out.length - 2; i >= 0; i--) {
     const a = out[i], b = out[i + 1];

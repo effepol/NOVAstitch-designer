@@ -10,7 +10,8 @@
 
 import type { DesignObject, PlanData, StitchDocument, Vec2 } from "../../types";
 import { better, measurePlan, type PlanMeasure } from "./planMeasure";
-import { machineOf, passage } from "./doc";
+import { passage } from "./doc";
+import { limitOf } from "../core/trattoScoperto";
 import { fillRings } from "./outline";
 import { drawnRing } from "./postman";
 
@@ -364,7 +365,7 @@ export function optimizeOnEngine(
     const p = plan(d);
     return { plan: p, m: measurePlan(d.objects, p) };
   };
-  const sewThrough = machineOf(doc).sewThrough;
+  const sewThrough = limitOf(doc);
   const start = judge(doc);
   let cur = { doc, ...start };
   const steps: EngineStep[] = [];
@@ -393,7 +394,7 @@ export function optimizeOnEngine(
       const b = e.first.get(ti);
       if (!a || !b) continue;
       const way = routeUnder(cur.doc.objects, fi, a, b, {
-        maxFabric: opts.maxFabric ?? Math.min(2.6, sewThrough - 0.4),
+        maxFabric: opts.maxFabric ?? 2.6,
         free: opts.free,
       });
       if (!way) {

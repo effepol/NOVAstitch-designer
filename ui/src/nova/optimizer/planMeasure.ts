@@ -31,6 +31,7 @@ import { FLAG, type DesignObject, type PlanData, type Vec2 } from "../../types";
 import { append, maxOf, minOf } from "./lists";
 import { fillBand, fillRings } from "./outline";
 import { drawnRing } from "./postman";
+import { isOver, SEW_STRAIGHT, stretchCounter, type Stretch } from "../core/trattoScoperto";
 
 export interface PlanMeasure {
   trims: number;
@@ -51,7 +52,9 @@ export interface PlanMeasure {
   longestSight: number;
   /** Those over `fillMax` («Cucitura dritta fino a»): the points they pass by and the plan's points they go from and to
    *  (boards B243, B244). */
-  longStretches: { length: number; points: Vec2[]; from: number; to: number }[];
+  longStretches: Stretch[];
+  /** Every one of them, in sewing order. */
+  stretches: Stretch[];
   /** The stretches, for the pictures. */
   segments: { a: Vec2; b: Vec2; sight: boolean; over: boolean }[];
   /**
@@ -114,7 +117,6 @@ const OVER_PIECE = 1.0;
  *  definition for the metro here and r's judge (stradaA.ts imports it); the engine does not read it. */
 export const VISIT_JOIN_OVER_SEWN = 3;
 /** Rev 2066 B: «Cucitura dritta fino a» when the design has none (mm, the machine's default). */
-const SEW_THROUGH = 3;
 const CMD = FLAG.COMMANDS;
 /** The satin test's grid (module s, step A): cells of G mm; a triangle over more than WIDE cells is tried apart. */
 /** Rev 2031 (with b's metro): a shape's box is this much wider than its widest test (mm). */
@@ -361,7 +363,7 @@ export function measurePlan(
   const travelObject = movesThread(limits.drawn);
   const OVER_MAX = limits.overMax ?? OVER_PIECE;
   const JOIN_MAX = Math.max(OVER_MAX, limits.visitJoin ?? VISIT_JOIN_OVER_SEWN);
-  const FILL_MAX = limits.sewThrough ?? SEW_THROUGH;
+  const FILL_MAX = limits.sewThrough ?? SEW_STRAIGHT;
   const n = plan.flags.length;
   const X = (i: number) => plan.coords[2 * i];
   const Y = (i: number) => plan.coords[2 * i + 1];
@@ -473,6 +475,7 @@ export function measurePlan(
     runs: 0,
     longestSight: 0,
     longStretches: [],
+    stretches: [],
     segments: [],
     pieces: [],
     overMax: OVER_MAX,
@@ -507,7 +510,7 @@ export function measurePlan(
   const closeFill = () => {
     if (fcur) {
       out.fillPieces.push({ length: fcur.length, parts: fcur.parts });
-      if (fcur.length > FILL_MAX + 1e-9) out.fillNotAllowed += fcur.length;
+      if (isOver(fcur.length, FILL_MAX)) out.fillNotAllowed += fcur.length;
     }
     fcur = null;
   };
@@ -526,13 +529,7 @@ export function measurePlan(
     const o = objects[plan.objects[from]], q = o?.stitch.type === "running" && plan.objects[i] !== plan.objects[from] ? o.paths[0]?.nodes : undefined;
     return !!q?.length && [q[0], q[q.length - 1]].some((n) => d2(n.p as Vec2, [X(i), Y(i)]) < 0.01);
   };
-  let way: PlanMeasure["longStretches"][number] | null = null;
-  /** A stretch over the limit by less than this is not (mm). */
-  const LONG_TOL = 0.01;
-  const closeWay = () => {
-    if (way && way.length > FILL_MAX + LONG_TOL) out.longStretches.push(way);
-    way = null;
-  };
+  const ways = stretchCounter(FILL_MAX, PIECE_STEP), closeWay = ways.end;
   let lastI: number | null = null;
   let pend: { trim?: boolean; jump?: boolean; other?: boolean; cc?: boolean } | null = null;
   let open = false;
@@ -636,12 +633,7 @@ export function measurePlan(
         // a line sewn later hides the thread that runs along it, not the one that crosses it or ends on it
         const near = after.find((s) => s.test(q)), bare = !near || (!!near.line && !after.some((s) => s.test(q) && (!s.line || alongIt(s, q))));
         if (bare && !ownLine?.test(q)) {
-          way ??= { length: 0, points: [q0f], from: lastI, to: i };
-          if (!overHere && !inLine) way.length += L / N;
-          if (way.to === i && way.points.length > 1) way.points[way.points.length - 1] = q1f;
-          else way.points.push(q1f);
-          way.to = i;
-          out.longestSight = Math.max(out.longestSight, way.length);
+          ways.add(q0f, q1f, overHere || inLine ? 0 : L / N, lastI, i);
         } else closeWay();
         if (seen && !overHere && fills.some((s) => s.test(q))) {
           if (!fcur) fcur = { length: 0, parts: [], seg: -1 };
@@ -678,6 +670,9 @@ export function measurePlan(
     if (notAllowed.has(k)) out.overNotAllowed += onL[k];
     else out.overAllowed += onL[k];
   });
+  out.stretches = ways.list;
+  out.longStretches = ways.list.filter((s) => s.over);
+  out.longestSight = ways.longest();
   return out;
 }
 
@@ -706,11 +701,11 @@ export function comparePlans(a: PlanMeasure, b: PlanMeasure): number {
 export const better = (
   a: PlanMeasure,
   b: PlanMeasure,
-  sewThrough = 3,
+  sewThrough = SEW_STRAIGHT,
 ): boolean =>
   comparePlans(a, b) < 0 &&
   a.over <= b.over + 0.05 &&
-  a.longestSight <= Math.max(sewThrough, b.longestSight) + 0.05;
+  !isOver(a.longestSight, sewThrough);
 
 /** Rounded as the bench reports it. */
 export const benchNumbers = (m: PlanMeasure) => ({

@@ -1,14 +1,15 @@
 // Module r (boards B243, B244; human decision-maker, rev 2893–2894): beyond «Cucitura dritta fino a» the thread is cut.
-// Stretch by stretch: no stretch in sight that «Optimise» puts in is longer than the limit, whatever stretches the design
-// already had elsewhere; the only ones left are the user's own, where the user drew them. A longer one is cut where it
-// leaves the least: the passages between two pieces go and the first piece is trimmed.
+// Stretch by stretch: no stretch in sight in the design «Optimise» gives back is longer than the limit; the only ones left
+// are the user's own, where the user drew them (a font's or a program's are cut too, boards B245, B250). A longer one is cut
+// where it leaves the least: the passages between two pieces go and the first piece is trimmed.
+// What a stretch is, and whether it is over: core/trattoScoperto.ts.
 
 import type { DesignObject, PlanData, StitchDocument, Vec2 } from "../../types";
 import { heldByOptimize } from "../core/noOptimize";
-import { isPassage } from "./doc";
-import type { PlanMeasure } from "./planMeasure";
+import { drawnLines, isPassage, overMaxOf } from "./doc";
+import { limitOf, type Stretch } from "../core/trattoScoperto";
+import { measurePlan, type PlanMeasure } from "./planMeasure";
 
-type Stretch = PlanMeasure["longStretches"][number];
 /** A point of a stretch is on another within this (mm). */
 const SAME = 0.1;
 
@@ -21,6 +22,17 @@ const toLine = (q: Vec2, line: readonly Vec2[]): number => {
   }
   return best;
 };
+/** The stretches in sight of a design sewn by this plan, in sewing order, each with its length and whether it is cut. */
+export const stretchesOf = (doc: StitchDocument, plan: PlanData): Stretch[] =>
+  measurePlan(doc.objects, plan, { overMax: overMaxOf(doc), sewThrough: limitOf(doc), drawn: drawnLines(doc) }).stretches;
+
+/** The stretches over the limit the user drew: not a passage's, nor between two pieces of a lettering. */
+export const drawnByHand = ({ doc, plan, m }: Sewn): Stretch[] =>
+  m.longStretches.filter((s) => {
+    const a = doc.objects[plan.objects[s.from]], b = doc.objects[plan.objects[s.to]];
+    return !isPassage(a) && !isPassage(b) && (a === b || !(a.text && b.text));
+  });
+
 /** Whether the stretch lies whole on one the drawn design has. */
 const drawnToo = (s: Stretch, drawn: readonly Stretch[]): boolean =>
   drawn.some((d) => s.length <= d.length + SAME && s.points.every((q, k) => toLine(q, d.points) <= SAME && (!k || toLine([(q[0] + s.points[k - 1][0]) / 2, (q[1] + s.points[k - 1][1]) / 2], d.points) <= SAME)));
