@@ -42,8 +42,6 @@
   /* cut: stitching that is removed (hidden stitching, fabric pulled in) */
   --cut: #d64020;
   --cut-text: #b0390a;
-  /* the digitizer's erase mask */
-  --erase: #7a5cc9;
   /* paper: specimens drawn black on white (font previews) */
   --paper: #ffffff;
   --paper-text: #222222;
@@ -94,7 +92,6 @@
   --info-text: #93c5fd;
   --cut: #e8590c;
   --cut-text: #fb923c;
-  --erase: #a58bf0;
   --paper: #1d1d1d;
   --paper-text: #e6e6e6;
   --hoop: #4caf7d;
@@ -2516,140 +2513,10 @@ kbd {
   border: 0;
 }
 
-/* ---------------- digitize dialog ---------------- */
 .dialog.xwide {
   width: min(1180px, calc(100vw - 32px));
 }
-.dz {
-  display: grid;
-  grid-template-columns: 340px minmax(0, 1fr);
-  gap: var(--sp-4);
-  height: min(680px, calc(100vh - 200px));
-}
 /* settings: a tab rail, the tab's groups (scrolling), reset buttons */
-.dz-side {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  background: var(--bg-2);
-  overflow: hidden;
-}
-.dz-steps {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: var(--sp-0-5);
-  padding: var(--sp-1);
-  border-bottom: 1px solid var(--border);
-  background: var(--bg);
-}
-.dz-steps button {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--sp-0-5);
-  padding: var(--sp-1-5) 0 var(--sp-1);
-  border: 0;
-  border-radius: var(--r-md);
-  background: none;
-  color: var(--muted);
-  font-size: var(--fs-xs);
-}
-.dz-steps button:hover {
-  color: var(--text);
-  background: color-mix(in srgb, var(--text) 6%, transparent);
-}
-.dz-steps button.on {
-  color: var(--text);
-  background: var(--bg-3);
-  box-shadow: var(--shadow-sm), inset 0 0 0 1px var(--border);
-  font-weight: var(--fw-semibold);
-}
-.dz-steps button.on svg {
-  color: var(--select);
-}
-.dz-steps i {
-  position: absolute;
-  top: 4px;
-  right: calc(50% - 16px);
-  font-style: normal;
-}
-.dz-steps i.dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--select);
-}
-.dz-steps i.count {
-  min-width: 14px;
-  height: 14px;
-  padding: 0 var(--sp-1);
-  border-radius: var(--r-md);
-  background: var(--accent);
-  color: var(--accent-fg);
-  font-size: var(--fs-3xs);
-  font-weight: var(--fw-bold);
-  line-height: 14px;
-  text-align: center;
-  right: calc(50% - 20px);
-  top: 2px;
-}
-.dz-pane {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: var(--sp-1) var(--sp-3) var(--sp-2);
-  background: var(--bg-3);
-}
-.dz-side-foot {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-1-5);
-  padding: var(--sp-1) var(--sp-2);
-  border-top: 1px solid var(--border);
-  background: var(--bg);
-}
-.dz-group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
-  padding: var(--sp-2-5) 0 var(--sp-2-5);
-}
-.dz-group + .dz-group {
-  border-top: 1px solid var(--border);
-}
-.dz-group header {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-1-5);
-  min-height: 20px;
-}
-.dz-group h4 {
-  flex: 1;
-  margin: 0;
-  font-size: var(--fs-xs);
-  font-weight: var(--fw-semibold);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.dz-hint {
-  margin: 0;
-  font-size: var(--fs-sm);
-  line-height: 1.4;
-  color: var(--muted);
-}
-.dz-pane > .dz-hint {
-  padding-top: var(--sp-2-5);
-}
-.dz-hint.warn {
-  color: var(--accent-text);
-}
-.dz-hint .badge {
-  margin-right: var(--sp-1);
-}
 .badge.warn {
   background: color-mix(in srgb, var(--accent) 14%, transparent);
   color: var(--accent-text);
@@ -2660,56 +2527,6 @@ kbd {
   gap: var(--sp-1-5);
   min-width: 0;
 }
-.dz-head-actions {
-  display: flex;
-  gap: var(--sp-0-5);
-}
-.dz-presets {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--sp-1);
-}
-.dz-presets button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--sp-1);
-  padding: var(--sp-2) var(--sp-0-5) var(--sp-1-5);
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  background: var(--bg-2);
-  color: var(--muted);
-  font-size: var(--fs-sm);
-}
-.dz-presets button span {
-  color: var(--text);
-}
-.dz-presets button:hover {
-  border-color: var(--border-strong);
-  color: var(--text);
-}
-.dz-presets button.on {
-  border-color: var(--select);
-  background: color-mix(in srgb, var(--select) 12%, var(--bg-3));
-  color: var(--select);
-}
-.dz-presets button.on span {
-  font-weight: var(--fw-semibold);
-}
-.dz-size {
-  display: grid;
-  grid-template-columns: 1fr 1fr auto;
-  gap: var(--sp-1-5);
-  align-items: center;
-}
-.dz-size label {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-1);
-  min-width: 0;
-  font-size: var(--fs-sm);
-  color: var(--muted);
-}
 .seg.seg-full {
   display: flex;
   width: 100%;
@@ -2717,80 +2534,14 @@ kbd {
 .seg.seg-full button {
   flex: 1;
 }
+/* NOVAstitch (module q, B139): four words in a narrow panel */
+.seg.seg-tight button {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 var(--sp-0-5);
+}
 .seg.disabled {
   opacity: 0.45;
-}
-.dz-methods {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: var(--sp-1);
-  margin-bottom: var(--sp-1);
-}
-.dz-methods button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--sp-1);
-  height: 46px;
-  padding: 0 var(--sp-0-5);
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  background: var(--bg-2);
-  font-size: var(--fs-sm);
-}
-.dz-methods button:hover {
-  border-color: var(--border-strong);
-}
-.dz-methods button.on {
-  border-color: var(--select);
-  background: color-mix(in srgb, var(--select) 14%, var(--bg-3));
-  font-weight: var(--fw-semibold);
-}
-.dz-mask-actions {
-  display: grid;
-  grid-template-columns: repeat(5, auto);
-  gap: var(--sp-1);
-}
-.dz-mask-actions .btn {
-  justify-content: center;
-  padding: 0 var(--sp-1-5);
-}
-.dz-mask-actions .btn.keep:not(:disabled) {
-  color: var(--success-text);
-}
-.dz-mask-actions .btn.remove:not(:disabled) {
-  color: var(--danger-text);
-}
-.dz-mask-actions .btn.erase:not(:disabled) {
-  color: var(--erase);
-}
-.dz-mask-actions .btn.separate:not(:disabled) {
-  color: var(--warning-text);
-}
-.dz-cover {
-  position: relative;
-  display: block;
-  height: 14px;
-  border-radius: var(--r-xs);
-  background: color-mix(in srgb, var(--text) 7%, transparent);
-  overflow: hidden;
-}
-.dz-cover i {
-  position: absolute;
-  inset: 0 auto 0 0;
-  background: color-mix(in srgb, var(--select) 28%, transparent);
-}
-.dz-cover b {
-  position: relative;
-  display: block;
-  padding-right: var(--sp-1);
-  font-size: var(--fs-2xs);
-  font-weight: var(--fw-medium);
-  line-height: 14px;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  color: var(--muted);
 }
 .chip {
   height: 24px;
@@ -2807,117 +2558,6 @@ kbd {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-fg);
-}
-.dz-colours {
-  display: grid;
-  gap: var(--sp-0-5);
-  margin-top: var(--sp-1-5);
-}
-.dz-colour {
-  display: grid;
-  grid-template-columns: 26px minmax(0, 1fr) 46px auto auto 16px;
-  align-items: center;
-  gap: var(--sp-1-5);
-  height: 26px;
-  padding: 0 var(--sp-1);
-  border-radius: var(--r-sm);
-}
-.dz-colour:hover {
-  background: var(--bg-2);
-}
-.dz-colour.off .dz-cname,
-.dz-colour.off input {
-  opacity: 0.4;
-}
-.dz-colour.off .dz-cname {
-  text-decoration: line-through;
-}
-.dz-colour input[type="color"] {
-  width: 24px;
-  height: 20px;
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: var(--r-sm);
-  background: none;
-}
-.dz-cname {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--fs-sm);
-}
-.dz-colour .mini {
-  display: grid;
-  place-items: center;
-  width: 18px;
-  height: 20px;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  padding: 0;
-}
-.dz-colour .mini:hover {
-  color: var(--text);
-}
-.dz-main {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  gap: var(--sp-2);
-  min-width: 0;
-  min-height: 0;
-}
-.dz-tabs {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-}
-.dz-box {
-  position: relative;
-  display: grid;
-  place-items: center;
-  min-height: 0;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  background: var(--canvas);
-}
-.dz-box.checker {
-  background-color: var(--bg-3);
-  background-image: linear-gradient(45deg, var(--bg-2) 25%, transparent 25%), linear-gradient(-45deg, var(--bg-2) 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, var(--bg-2) 75%), linear-gradient(-45deg, transparent 75%, var(--bg-2) 75%);
-  background-size: 16px 16px;
-  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
-}
-.dz-box canvas,
-.dz-box img {
-  display: block;
-}
-.dz-empty {
-  display: grid;
-  justify-items: center;
-  gap: var(--sp-1-5);
-  padding: 40px;
-  border: 2px dashed var(--border-strong);
-  border-radius: var(--r-lg);
-  background: none;
-  color: var(--muted);
-}
-.dz-empty b {
-  color: var(--text);
-  font-size: var(--fs-lg);
-}
-.dz-empty:hover {
-  border-color: var(--accent);
-}
-.dz-stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-1) var(--sp-4);
-  min-height: 20px;
-  font-size: var(--fs-md);
-}
-.dz-stats .warn {
-  color: var(--accent-text);
 }
 
 /* viewport layers: background (2D) · stitches (WebGL2) · overlays + input (2D) */
@@ -4365,68 +4005,6 @@ kbd {
   }
 }
 
-/* digitizer recognition */
-.dz-ai {
-  display: flex;
-  gap: var(--sp-1);
-  flex-wrap: wrap;
-  margin-bottom: var(--sp-1-5);
-}
-.dz-masks {
-  display: flex;
-  gap: var(--sp-1);
-  flex-wrap: wrap;
-  margin: var(--sp-1) 0;
-}
-.dz-masks .chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-1);
-  padding-right: var(--sp-0-5);
-}
-.dz-masks .chip.keep {
-  border-color: var(--success);
-  color: var(--success-text);
-}
-.dz-masks .chip.remove {
-  border-color: var(--danger);
-  color: var(--danger-text);
-}
-.dz-masks .chip.separate {
-  border-color: var(--warning);
-  color: var(--warning-text);
-}
-.dz-masks .chip.erase {
-  border-color: var(--erase);
-  color: var(--erase);
-}
-.dz-text {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-0-5);
-  margin-top: var(--sp-1);
-}
-.dz-textline {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-1-5);
-  font-size: var(--fs-sm);
-}
-.dz-textline span {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.dz-textline i {
-  font-style: normal;
-  font-size: var(--fs-xs);
-}
-.dz-colours {
-  margin-top: 0;
-}
-
 /* ---------------- thread chart selector ---------------- */
 .chart-select {
   display: inline-flex;
@@ -4672,135 +4250,6 @@ kbd {
   background: color-mix(in srgb, var(--select) 12%, transparent);
   color: var(--text);
   font-weight: var(--fw-semibold);
-}
-.dz-pane .badge {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-1);
-}
-
-/* ---------------- digitizer region editor ---------------- */
-.region-editor {
-  position: relative;
-}
-.region-editor canvas {
-  display: block;
-}
-.region-tip {
-  position: absolute;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-0-5);
-  max-width: 230px;
-  padding: var(--sp-1-5) var(--sp-2);
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  background: color-mix(in srgb, var(--bg-3) 94%, transparent);
-  box-shadow: var(--shadow);
-  font-size: var(--fs-sm);
-  pointer-events: none;
-  backdrop-filter: blur(4px);
-}
-.rt-head {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-1-5);
-  min-width: 0;
-}
-.rt-head i {
-  flex: none;
-  width: 12px;
-  height: 12px;
-  border-radius: var(--r-xs);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 25%, transparent);
-}
-.rt-head i.none {
-  background: repeating-conic-gradient(var(--bg-2) 0 25%, var(--bg-3) 0 50%) 0 0 / 6px 6px;
-}
-.rt-head b {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.rt-state {
-  flex: none;
-  margin-left: auto;
-  padding: 0 var(--sp-1-5);
-  border-radius: var(--r-md);
-  font-size: var(--fs-xs);
-  font-weight: var(--fw-semibold);
-  line-height: 16px;
-  white-space: nowrap;
-}
-.rt-state.on {
-  color: var(--success-text);
-  background: color-mix(in srgb, var(--success) 14%, transparent);
-}
-.rt-state.off {
-  color: var(--danger-text);
-  background: color-mix(in srgb, var(--danger) 13%, transparent);
-}
-.dz-legend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-1) var(--sp-3-5);
-  font-size: var(--fs-sm);
-}
-.dz-legend span {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-1);
-}
-.dz-legend i {
-  display: inline-block;
-  width: 14px;
-  height: 14px;
-  border-radius: var(--r-xs);
-}
-.dz-legend i.hatch {
-  border: 1px solid rgba(214, 48, 64, 0.6);
-  background: repeating-linear-gradient(135deg, rgba(214, 48, 64, 0.85) 0 1.5px, transparent 1.5px 5px);
-}
-.dz-legend i.keep,
-.dz-legend i.drop {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  box-shadow: 0 0 0 1.5px var(--on-solid), 0 0 0 2.5px color-mix(in srgb, var(--text) 20%, transparent);
-}
-.dz-legend i.keep {
-  background: var(--success);
-}
-.dz-legend i.drop {
-  background: var(--danger);
-}
-.dz-notice {
-  height: 20px;
-  padding: 0 var(--sp-2);
-  border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent);
-  border-radius: var(--r-lg);
-  background: color-mix(in srgb, var(--danger) 9%, transparent);
-  color: var(--danger-text);
-  font-size: var(--fs-sm);
-}
-.dz-notice:hover {
-  background: color-mix(in srgb, var(--danger) 16%, transparent);
-}
-.dz-removed {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1-5);
-  margin-top: var(--sp-0-5);
-  padding: var(--sp-2) var(--sp-2);
-  border-radius: var(--r-md);
-  background: var(--bg-2);
-  font-size: var(--fs-sm);
-}
-.dz-cover i.all {
-  background: repeating-linear-gradient(135deg, rgba(214, 48, 64, 0.5) 0 1.5px, transparent 1.5px 4px);
 }
 
 /* ---------------- My threads ---------------- */
@@ -5603,7 +5052,7 @@ kbd {
   --border: #484848;
   --border-strong: #5c5c5c;
 }
-/* drop a picture on the canvas: reference or auto-digitize */
+/* drop a picture on the canvas: a reference picture */
 .drop-choice {
   position: absolute;
   inset: 0;
@@ -5834,117 +5283,7 @@ kbd {
   backdrop-filter: none;
 }
 
-/* digitizer: what each colour becomes */
-.dz-role {
-  display: inline-flex;
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  overflow: hidden;
-}
-.dz-role button {
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border: 0;
-  background: none;
-  color: var(--faint);
-  padding: 0;
-}
-.dz-role button + button {
-  border-left: 1px solid var(--border);
-}
-.dz-role button:hover {
-  color: var(--text);
-  background: var(--bg-2);
-}
-.dz-role button.on {
-  background: var(--accent);
-  color: var(--accent-fg);
-}
-.dz-role button:disabled {
-  opacity: 0.35;
-}
 /* the sew order: the result's threads, first sewn first */
-.dz-order {
-  display: grid;
-  gap: var(--sp-0-5);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.dz-order li {
-  display: grid;
-  grid-template-columns: 16px 16px minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: var(--sp-1-5);
-  height: 26px;
-  padding: 0 var(--sp-1);
-  border-radius: var(--r-sm);
-}
-.dz-order li:hover {
-  background: var(--bg-2);
-}
-.dz-order-n {
-  color: var(--faint);
-  font: var(--fs-xs) var(--mono);
-  text-align: right;
-}
-.dz-order-sw {
-  width: 14px;
-  height: 14px;
-  border-radius: var(--r-sm);
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
-}
-.dz-order .mini:disabled {
-  opacity: 0.3;
-}
-.dz-auto {
-  margin-left: var(--sp-1);
-  padding: 0 var(--sp-1);
-  border-radius: var(--r-sm);
-  background: color-mix(in srgb, var(--select) 14%, transparent);
-  color: var(--select);
-  font-size: var(--fs-2xs);
-  font-weight: var(--fw-semibold);
-}
-.dz-pick {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-2);
-  margin-bottom: var(--sp-1-5);
-}
-.dz-pick-label {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-1);
-  color: var(--muted);
-  font-size: var(--fs-sm);
-}
-.dz-pick .seg button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-1);
-  font-size: var(--fs-sm);
-}
-.dz-pickbar {
-  position: absolute;
-  top: 8px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 5;
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  padding: var(--sp-1) var(--sp-1-5) var(--sp-1) var(--sp-2-5);
-  border-radius: var(--r-full);
-  background: var(--bg-3);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow);
-  font-size: var(--fs-sm);
-  white-space: nowrap;
-}
 
 /* contextual shortcut hints */
 .status-hints {
@@ -6140,20 +5479,6 @@ kbd {
   border: 1px solid var(--border);
   border-radius: var(--r-sm);
   background: none;
-}
-.st-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
-  font-size: var(--fs-md);
-}
-.st-list li {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
 }
 
 /* Preferences ▸ Downloads: optional packs with their licences */
@@ -6560,34 +5885,6 @@ kbd {
   gap: var(--sp-1);
 }
 
-/* digitizer: extra line sources */
-.dz-sources {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--sp-1);
-}
-.dz-sources button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--sp-1);
-  padding: var(--sp-2) var(--sp-1) var(--sp-1-5);
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  background: var(--bg-3);
-  color: var(--muted);
-  font-size: var(--fs-sm);
-}
-.dz-sources button:hover {
-  border-color: var(--border-strong);
-  color: var(--text);
-}
-.dz-sources button.on {
-  border-color: var(--select);
-  box-shadow: 0 0 0 2px var(--accent-soft);
-  color: var(--select);
-  font-weight: var(--fw-semibold);
-}
 .grad-rows {
   display: flex;
   align-items: center;
@@ -7434,12 +6731,10 @@ tr.on .cal-letter {
    No warning, error or destructive button is told by its colour alone: an
    alert icon (the text's own colour) comes before its words. */
 .hint.warn::before,
-.dz-hint.warn::before,
 .badge.warn::before,
 .font-meta.warn::before,
 .tm-report.warn::before,
 .mine-report.warn::before,
-.dz-stats .warn::before,
 .btn.danger::before {
   content: "";
   display: inline-block;

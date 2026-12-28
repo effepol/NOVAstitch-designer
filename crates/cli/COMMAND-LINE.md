@@ -1,6 +1,6 @@
 # Command line
 
-NOVAstitch Designer includes a small command-line tool, `novastitch`, that uses the same stitch engine as the editor (Filum's `filum` command, renamed). It's handy for converting a folder of files, checking designs in a script, or digitizing in bulk.
+NOVAstitch Designer includes a small command-line tool, `novastitch`, that uses the same stitch engine as the editor (Filum's `filum` command, renamed). It's handy for converting a folder of files or checking designs in a script.
 
 ## Install
 
@@ -29,7 +29,6 @@ The `novastitch` of the `cli-v…` releases is built this way.
 ```text
 novastitch convert <in> <out>
 novastitch info <file>
-novastitch digitize <image> <out> [--colors N] [--width MM]
 novastitch formats
 novastitch mcp
 novastitch font crea --sorgente <font.ttf|font.otf|folder of .svg> [--specifiche <file.json>] --uscita <folder> [--rigoroso] [--json] [--lingua it|en]
@@ -70,25 +69,6 @@ Run time    15m 06s @ 800 spm
 The thread names here are Brother's: by default a PES file stores its colours as entries of Brother's thread table, which every Brother machine reads (see *PES version* in [Export and print](Export-and-Print.md)).
 
 > **Where did my colours go?** Some formats, such as DST, store only the stitches and the colour changes, not the thread colours. `info` on a DST file shows placeholder colours. Use PES, JEF, VP3 or a `.nsd` project to keep the real threads.
-
-### digitize
-
-Auto-digitizes a picture with the default settings:
-
-```text
-$ novastitch digitize cactus.png cactus.pes --colors 6 --width 80
-Design      Digitized
-Objects     11
-Size        60.4 × 68.6 mm
-Stitches    10439
-Colours     7 (6 changes)
-…
-```
-
-- `--colors N` sets the number of thread colours to reduce the picture to.
-- `--width MM` sets the width of the result in millimetres.
-
-The hoop is sized to fit the design. For presets, line art, AI helpers or cross stitch, use the digitizer in the editor ([Auto-digitize](Auto-Digitize.md)).
 
 ### mcp
 

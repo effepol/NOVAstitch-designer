@@ -99,7 +99,7 @@ import { computeIssues } from "../lib/issues";
 import { issuesShown } from "../lib/panelActions";
 import { displayPlan } from "../lib/threads";
 import { cornerWidgets, radiusFromWidget, roundCorners, shapeToolPath, type CornerStyle } from "../lib/shapeOps";
-import { openDroppedFile, openDroppedFiles } from "../lib/actions";
+import { openDroppedFiles } from "../lib/actions";
 import { flatten as flattenSub, normAngle } from "../lib/geometry";
 import { pruneGroups } from "../lib/layerRows";
 import { freshCopies } from "../lib/copies";
@@ -2736,20 +2736,19 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
     }
   };
 
-  const [dropping, setDropping] = useState<null | "reference" | "digitize" | "none">(null);
+  const [dropping, setDropping] = useState<null | "reference" | "none">(null);
   const isImageDrag = (e: React.DragEvent) => [...e.dataTransfer.items].some((i) => i.kind === "file" && i.type.startsWith("image/"));
   const onDrop = async (e: React.DragEvent) => {
     e.preventDefault();
     setDropping(null);
     await openDroppedFiles([...(e.dataTransfer.files ?? [])]);
   };
-  const dropAs = async (as: "reference" | "digitize", e: React.DragEvent) => {
+  const dropAs = async (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
     setDropping(null);
     const f = [...e.dataTransfer.files].find((x) => x.type.startsWith("image/")) ?? e.dataTransfer.files?.[0];
     if (!f) return;
-    if (as === "digitize") return openDroppedFile(f);
     // centred where the picture was dropped
     await addReference(f.name, new Uint8Array(await f.arrayBuffer()), toMm(e));
   };
@@ -2889,7 +2888,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
                 e.stopPropagation();
                 if (dropping !== id) setDropping(id);
               }}
-              onDrop={(e) => dropAs(id, e)}
+              onDrop={(e) => dropAs(e)}
             >
               {icon}
               <b>{title}</b>

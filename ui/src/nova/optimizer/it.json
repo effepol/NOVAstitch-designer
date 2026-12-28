@@ -39,6 +39,7 @@
   "r.net.name.trims": "i rasafili",
   "r.net.name.jumps": "i salti senza rasafilo",
   "r.net.name.sight": "il filo in vista",
+  "r.net.name.tooLong": "il passaggio in vista più lungo, oltre {m} mm",
   "r.net.name.sparse": "il rado sopra le colonne",
   "r.net.name.overOk": "il filo sopra il cucito ammesso",
   "r.net.name.cutTravel": "il viaggio a filo tagliato",

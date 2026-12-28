@@ -3,7 +3,7 @@
 //! The embroidery engine behind Filum: a document model, stitch
 //! generators ported from [Ink/Stitch](https://github.com/inkstitch/inkstitch)
 //! plus new ones, stitch-plan assembly, ordering optimisation, Ink/Stitch SVG
-//! interop, raster auto-digitizing and machine file formats.
+//! interop and machine file formats.
 //!
 //! Licensed GPL-3.0-or-later (it contains ports of Ink/Stitch algorithms).
 
@@ -15,7 +15,6 @@ pub mod locks;
 pub mod clip;
 pub mod density;
 pub mod convert;
-#[cfg(feature = "digitize")] pub mod digitize;
 pub mod geom;
 pub mod info;
 pub mod io;
