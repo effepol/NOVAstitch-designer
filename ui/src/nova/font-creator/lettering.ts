@@ -616,7 +616,7 @@ export function letteringPass(spec: TextSpec, objs: DesignObject[], before?: Des
 
 /** A link added inside a letter when it was sewn (it has no S/E of its own): k's -ltrN/-rtlN, and the
  *  runs module r's path optimizer adds (-rpN, agreed with r on 07/12). */
-export const isLetterLink = (o: DesignObject): boolean => /-(ltr|rtl|rp)\d+$/.test(o.id);
+export const isLetterLink = (o: DesignObject): boolean => o.stitch.type === "running" && /-(ltr|rtl|rp)\d+$/.test(o.id);
 
 const lineOfLetter = (objs: DesignObject[]) => sewnOf(objs).filter((o) => !isLetterLink(o));
 
