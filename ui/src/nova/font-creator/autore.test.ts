@@ -245,14 +245,14 @@ const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSp
     let plans = 0;
     forgetMeasures();
     const got = await authorsPass(spec, objs, {}, async (d) => { plans++; return planOf(d); });
-    const today = await cutToo(letteringPass(spec, objs).objs);
+    const today = letteringPass(spec, objs).objs;
     const of = (l: DesignObject[], n: number) => json(l.filter((o) => o.text?.letter === n));
     check(plans > 0 && of(got, 1) !== of(today, 1), "la.11 a letter of one colour: the author's");
     check(of(got, 2) === of(today, 2), "la.11 the same letter with two colours of its font: as before");
     plans = 0;
     const all = objs.filter((o) => o.text?.letter === 2);
     const alone = await authorsPass({ ...spec, content: "H" }, all, {}, async (d) => { plans++; return planOf(d); });
-    check(json(alone) === json(await cutToo(letteringPass({ ...spec, content: "H" }, all).objs)), "la.11 …and alone too");
+    check(!plans && json(alone) === json(letteringPass({ ...spec, content: "H" }, all).objs), "la.11 …and nothing is measured for it");
   }
 
   // --- la.12

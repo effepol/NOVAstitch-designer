@@ -65,10 +65,12 @@ export async function authorsPass(spec: TextSpec, objects: DesignObject[], ctx: 
       console.warn("nova: where the letters meet could not be worked out; they are sewn as they were", e);
     }
   // module 0 (B249–B253): no thread in sight in a letter longer than the design sews straight, and the dots and accents sewn
-  // up to there. In every letter (rev 2893): only a lettering the user locked, or retouched, stays as it is
+  // up to there. As they are: a letter of more colours, sewn as its font has it (human decision-maker, rev 2443, 2602, 2907),
+  // and a lettering the user locked or retouched
   if (ctx.before?.some((o) => o.locked) || ownedElsewhere(spec, design)) return met;
   try {
-    return await withinReach(met, doc, planner ?? (await appEngine()).plan, () => true, !((spec.nova ?? {}) as LetteringNova).link);
+    const colours = new Set((lettersOf(met) ?? []).filter((l) => manyColours(l.objs)).map((l) => l.letter));
+    return await withinReach(met, doc, planner ?? (await appEngine()).plan, (l) => !colours.has(l), !((spec.nova ?? {}) as LetteringNova).link);
   } catch (e) {
     console.warn("nova: the thread inside the letters could not be looked at; it stays", e);
     return met;

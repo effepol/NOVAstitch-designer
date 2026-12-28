@@ -8,6 +8,7 @@
 
 import { insideRings } from "../optimizer/cover";
 import { stretchesOf } from "../optimizer/tratti";
+import { limitOf, tooFar } from "../core/trattoScoperto";
 import { outlineOf, type Outline } from "../core/letterGap";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { isLetterLink, linked } from "./lettering";
@@ -144,8 +145,18 @@ export async function withinReach(objs: DesignObject[], doc: StitchDocument, pla
   // sewn on first, all of them: where that lies on the cloth for more than the limit, it is cut again below
   const sew = new Set(seen.ways.filter((w) => w.kind === "trim" && out[w.from].text!.letter === out[w.to].text!.letter && sign.has(out[w.from]) && sign.get(out[w.from]) !== sign.get(out[w.to]) && !out[w.from].stopAfter && out[w.from].thread === out[w.to].thread).map((w) => w.from));
   if (sew.size) {
-    out = out.map((o, i) => (sew.has(i) ? linked([o], "join")[0] : o));
+    // the way to a sign may go through a piece already sewn, and lie in sight there: where that is new, the font's cut stays
+    const inPiece = (l: number) => seen.long.reduce((n, w) => (w.letter === l && w.from === w.to ? n + w.mm : n), 0);
+    const had = new Map([...sew].map((i) => [objs[i].text!.letter!, 0]));
+    for (const l of had.keys()) had.set(l, inPiece(l));
+    const sewOn = (only: (l: number) => boolean) => objs.map((o, i) => (sew.has(i) && only(o.text!.letter!) ? linked([o], "join")[0] : o));
+    out = sewOn(() => true);
     seen = await within(out, doc, plan, (l) => letters.has(l), across);
+    const kept = new Set([...had].filter(([l, mm]) => inPiece(l) > mm + SEEN).map(([l]) => l));
+    if (kept.size) {
+      out = sewOn((l) => !kept.has(l));
+      seen = await within(out, doc, plan, (l) => letters.has(l), across);
+    }
   }
   // each cut may turn the pieces around it (the engine ends them towards what comes next): looked at again until none is left.
   // A cut that leaves as much thread too far as before is not kept, and the next place is tried (as optimizer/tratti.ts does)
@@ -165,7 +176,7 @@ export async function withinReach(objs: DesignObject[], doc: StitchDocument, pla
         // the letter begins with a run: it goes, and the thread is cut where the letter before ends
         const enters = b > a + 1 && out[a]?.text?.letter !== letter;
         // only where thread lies in sight between them: a way under the sewing, or two pieces that touch, shorten nothing
-        const open = b > a + 1 || !!first?.visible;
+        const open = b > a + 1 || !!first?.visible || (!!first && tooFar(first.start, first.end, limitOf(doc)));
         // already cut there, with a run left in sight on one side of the cut: the run goes
         const whole = first?.kind !== "trim" && last?.kind !== "trim";
         const start = enters ? seen.ways.find((w) => w.from === a + 1)?.start : first?.start;
