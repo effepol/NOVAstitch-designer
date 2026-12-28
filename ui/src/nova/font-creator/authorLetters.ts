@@ -18,6 +18,8 @@ import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { appEngine } from "./engine";
 import { isLetterLink, letteringPass, lettersOf, moved, ownedElsewhere, travelRuns, type LetteringNova, type PlacedLetter } from "./lettering";
 import { comesBack } from "../core/lineEnds";
+import { machineOf } from "../optimizer/doc";
+import { cutToSigns } from "./dotCuts";
 import { realEndsOf } from "./rtl";
 import { joinedPass } from "./recipe/joined";
 import { marked } from "./recipe/letters";
@@ -53,12 +55,24 @@ export const manyColours = (objs: readonly DesignObject[]): boolean => new Set(o
  *  q, B124). What can't be worked out or measured leaves them as they are. */
 export async function authorsPass(spec: TextSpec, objects: DesignObject[], ctx: TextPassContext, planner?: Planner): Promise<DesignObject[]> {
   const objs = await lettersPass(spec, objects, ctx, planner);
-  if (lettersAsBefore.has(spec) || lettersNotJoined.has(spec)) return objs;
+  if (lettersAsBefore.has(spec)) return objs;
+  const design = ctx.doc as StitchDocument | undefined;
+  const doc = design ?? useStore.getState().doc;
+  let met = objs;
+  if (!lettersNotJoined.has(spec))
+    try {
+      met = await joinedPass(spec, objects, objs, ctx, doc, planner ?? (await appEngine()).plan);
+    } catch (e) {
+      console.warn("nova: where the letters meet could not be worked out; they are sewn as they were", e);
+    }
+  // module 0 (B228, B232): the thread too long to a dot or an accent is cut; not in a letter with its ends by hand
+  const nova = (spec.nova ?? {}) as LetteringNova;
+  if ((nova.ends ?? "font") !== "font" || ctx.before?.some((o) => o.locked) || ownedElsewhere(spec, design)) return met;
   try {
-    return await joinedPass(spec, objects, objs, ctx, (ctx.doc as StitchDocument | undefined) ?? useStore.getState().doc, planner ?? (await appEngine()).plan);
+    return await cutToSigns(met, doc, planner ?? (await appEngine()).plan, machineOf(doc).sewThrough, (l) => !nova.manual?.[l]);
   } catch (e) {
-    console.warn("nova: where the letters meet could not be worked out; they are sewn as they were", e);
-    return objs;
+    console.warn("nova: the thread to the dots and accents could not be looked at; it stays", e);
+    return met;
   }
 }
 

@@ -16,6 +16,9 @@
 //      starts, ends and links taken for the person's; what the person had set stays.
 // la.11 a letter of more than one colour is sewn as before, and never measured (B155).
 // la.12 the author's letters say how to be undone (nova.letterPiece): the path optimizer finds the ones of before (B156).
+// la.13 the thread to a dot or an accent longer than the machine sews straight is cut, there and back (board B232, a rule of
+//      the human decision-maker): learning_curve «ù», noble «i»; a shorter one stays (allegria20 «i»); with the machine
+//      set to sew farther, none is cut; no other letter changes.
 // la.6 the same letter elsewhere: the same choice, not measured again; no letter of the six words worse than before.
 
 import { check, done } from "../core/testkit";
@@ -108,7 +111,8 @@ const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSp
     ["allegria20", "CASA 35", 6, 0, 0.5],
     ["inkstitch_masego", "TEF 57", 5, 0, 71],
     ["inkstitch_masego", "Jofft", 4, 2, 33.7],
-    ["learning_curve", "Città", 1, 0, 18.5],
+    // (2 more since board B232: the thread to the accent of «à» and back is over 3 mm, and is cut)
+    ["learning_curve", "Città", 3, 0, 18.5],
     ["learning_curve", "È là", 2, 0, 9.6],
   ];
   const { loadFont } = await import("../../lib/fonts");
@@ -195,6 +199,19 @@ const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSp
     check(!!got && !got.has(1) && got.has(2), "la.9 a piece reshaped: that letter left out, the other told");
   }
 
+  // --- la.13
+  for (const [font, word, cuts] of [["learning_curve", "ù", 2], ["noble", "i", 1], ["allegria20", "i", 0], ["learning_curve", "a", 0]] as const) {
+    const cutIn = async () => (await generateText(specOf(font, word))).filter((o) => o.trimAfter).length;
+    useStore.setState({ doc: docOf([]) });
+    const now = await cutIn();
+    check(now === cuts, `la.13 ${font} «${word}»: ${cuts} cuts to the dot or the accent and back (${now})`);
+    const far = docOf([]);
+    useStore.setState({ doc: { ...far, machine: { ...far.machine, sewThrough: 50 } } as StitchDocument });
+    const none = await cutIn();
+    check(none === 0, `la.13 ${font} «${word}», a machine that sews farther: no cut (${none})`);
+  }
+  useStore.setState({ doc: docOf([]) });
+
   // --- la.10
   for (const [font, word] of [["allegria20", "Hotel"], ["learning_curve", "Città"]] as const) {
     const spec = specOf(font, word, undefined, 20);
@@ -263,9 +280,12 @@ const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSp
       const spec = specOf(font, word);
       for (const l of lettersOf(await laid(spec))!) {
         const one = l.objs.map((o) => ({ ...o, text: { ...o.text!, letter: 1 } })) as DesignObject[];
-        const [a, b] = [measured(letteringPass(spec, one).objs), measured(await authorsPass(spec, one, {}, plan))];
+        const sewn = await authorsPass(spec, one, {}, plan);
+        const [a, b] = [measured(letteringPass(spec, one).objs), measured(sewn)];
+        // the cuts to a dot or an accent and back are asked (la.13)
+        const cuts = sewn.slice(0, -1).filter((o) => o.trimAfter).length;
         letters++;
-        if (b.trims > a.trims || b.jumps > a.jumps || b.sight > a.sight + 0.02 || b.longest > a.longest + 0.02 || b.over > a.over + 0.02) worse++;
+        if (b.trims > a.trims + cuts || b.jumps > a.jumps || b.sight > a.sight + 0.02 || b.longest > a.longest + 0.02 || b.over > a.over + 0.02) worse++;
       }
     }
     check(!worse && letters > 20, `la.6 none of the ${letters} letters of the six words worse than before (${worse})`);
