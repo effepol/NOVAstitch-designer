@@ -429,6 +429,20 @@ function linesInSatins(objs: DesignObject[]): { travel: { id: string; in: string
   return area || inSight > most ? { travel: [], filled: true } : { travel: out, filled: false };
 }
 
+/** The letter's pieces, sewn in an order that is not the font's, with their ties left to the program (boards B179, B180): the
+ *  font allows them only where its own order starts and ends the letter, and the thread could start or be cut elsewhere with
+ *  none. `own`: only where this order starts, ends or cuts the thread; elsewhere, as at a jump, what the font says. A letter
+ *  the font wants with no ties at all keeps none. */
+export function tiesFree(objs: readonly DesignObject[], own = false): DesignObject[] {
+  if (!objs.some((o) => o.ties !== "none")) return [...objs];
+  return objs.map((o, k) => {
+    if (!o.ties) return o;
+    const start = !own || o.ties === "both" || o.ties === "start" || !k || !!objs[k - 1].trimAfter;
+    const end = !own || o.ties === "both" || o.ties === "end" || k === objs.length - 1 || !!o.trimAfter;
+    return { ...o, ties: start && end ? "both" : start ? "start" : end ? "end" : "none" };
+  });
+}
+
 export function sewLetter(objs: DesignObject[], S: Vec2, E: Vec2, endsBy: EndsOf = endsOf): DesignObject[] {
   const base = glyphEnds(objs, endsBy);
   if (!base) return objs.map((o) => ({ ...o }));
@@ -445,7 +459,7 @@ export function sewLetter(objs: DesignObject[], S: Vec2, E: Vec2, endsBy: EndsOf
   let plan = sewnCache.get(key);
   if (!plan) {
     sewings++;
-    const out = sewGlyph(withoutTravel(objs), S, E, "ltr", endsBy);
+    const out = tiesFree(sewGlyph(withoutTravel(objs), S, E, "ltr", endsBy), true);
     // each object kept with the glyph object it comes from (its id and name follow that one's)
     plan = out.map((o) => {
       const from = objs.findIndex((x) => o.id === x.id || o.id.startsWith(`${x.id}-`));

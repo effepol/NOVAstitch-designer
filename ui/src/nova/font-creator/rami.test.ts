@@ -64,6 +64,9 @@ const lastEnd = (o: DesignObject) => o.end ?? (o.stitch.type === "satin" ? null 
 const S2: Vec2 = [0, 0];
 const E2: Vec2 = [6, 10];
 const h2 = sewLetter(H(), S2, E2);
+// B180: the font allows the ties only on its own first and last piece; sewn to the end of its bar, the H ends on a piece with none
+const tied = sewLetter(H().map((o, i, all) => ({ ...o, ties: i === 0 ? "start" : i === all.length - 1 ? "end" : "none" })), [0, 0], [6, 5]).map((o) => o.ties ?? "both");
+check(["start", "both"].includes(tied[0]) && ["end", "both"].includes(tied.at(-1)!), `B180 a letter sewn from other points may be tied where it starts and where it ends: ${tied}`);
 const sOf = glyphEnds(h2);
 check(near(sOf?.start, S2, 0.9) && near(sOf?.end, E2, 0.9), `k.42 S and E changed: the letter starts at S and ends at E (${sOf?.start} → ${sOf?.end}; ${firstEnd(h2[0])} ${lastEnd(h2[h2.length - 1])})`);
 
