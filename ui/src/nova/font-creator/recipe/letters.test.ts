@@ -215,6 +215,13 @@ const near = (what: string, d: number | string) => check(typeof d === "number" &
     const { flags } = planWith(engine, docOf(await lay(font({ H: { route: runFirst } }), { letterSpacing: 10 })));
     const starts = [...flags].flatMap((f, i) => (f & FLAG.TRIM ? [flags.findIndex((x, k) => k > i && !(x & (FLAG.TRIM | FLAG.JUMP)))] : [])).filter((k) => k > 0 && !(flags[k] & FLAG.END));
     same("q.94 after every trim a tie-in", [starts.length > 0, starts.filter((k) => ![0, 1, 2, 3].some((n) => flags[k + n] & FLAG.TIE))], [true, []]);
+    // the font allows the ties only on its own first and last column, and the recipe sews them the other way round
+    const [l, r, b] = H();
+    const objects = [{ ...l, ties: "start" }, { ...r, ties: "none" }, { ...b, ties: "end" }] as DesignObject[];
+    const turned: RouteStep[] = [{ object: "b", start: [6.8, -5], end: [0.8, -5] }, { object: "l", start: [0.8, 0], end: [0.8, -10] }, { object: "r", start: [6.8, -10], end: [6.8, 0] }];
+    const p = planWith(engine, docOf(await lay(font({ H: { objects, route: turned } }), { letterSpacing: 10 }))).flags;
+    const cuts = [...p].flatMap((f, k) => (f & FLAG.TRIM ? [k] : []));
+    same("q.94 the first stitches and every trim have their ties, whatever columns the font allows them on", [cuts.length > 1, [0, 1, 2, 3, 4].some((k) => p[k] & FLAG.TIE), cuts.filter((k) => ![1, 2, 3].some((n) => p[k - n] & FLAG.TIE))], [true, true, []]);
   }
 
   // words of one letter, near: only the way between them can go wrong
