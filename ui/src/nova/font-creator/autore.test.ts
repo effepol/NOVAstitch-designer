@@ -52,7 +52,7 @@ const json = (x: unknown) => JSON.stringify(x);
 const measured = (objs: DesignObject[]) => {
   const d = docOf(objs);
   const m = measurePlan(objs, planOf(d), { overMax: 1, sewThrough: 3, drawn: drawnLines(d) });
-  return { trims: m.trims, jumps: m.jumps.length, sight: m.sight, longest: m.longestSight, over: m.over };
+  return { trims: m.trims, jumps: m.jumps.length, sight: m.sight, longest: m.longestSight, over: m.over, far: m.longStretches.length };
 };
 const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSpec => ({ ...DEFAULT_TEXT, group: "g", content, font: `emb:${font}`, size: size || 20, anchor: [0, 0], thread: "t1", ...(nova ? { nova } : {}) }) as unknown as TextSpec;
 
@@ -108,7 +108,8 @@ const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSp
     ["allegria20", "CASA 35", 6, 0, 0.5],
     ["inkstitch_masego", "TEF 57", 5, 0, 71],
     ["inkstitch_masego", "Jofft", 4, 2, 33.7],
-    ["learning_curve", "Città", 1, 0, 18.5],
+    // (1 more: the ways to the dot of «i» and back were over 3 mm in sight, and are cut: human decision-maker, rev 2896, 2898)
+    ["learning_curve", "Città", 2, 0, 18.5],
     ["learning_curve", "È là", 2, 0, 9.6],
   ];
   const { loadFont } = await import("../../lib/fonts");
@@ -265,7 +266,8 @@ const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSp
         const one = l.objs.map((o) => ({ ...o, text: { ...o.text!, letter: 1 } })) as DesignObject[];
         const [a, b] = [measured(letteringPass(spec, one).objs), measured(await authorsPass(spec, one, {}, plan))];
         letters++;
-        if (b.trims > a.trims || b.jumps > a.jumps || b.sight > a.sight + 0.02 || b.longest > a.longest + 0.02 || b.over > a.over + 0.02) worse++;
+        // less thread over the limit comes first, a trim more or not (rev 2898); jumps and thread over the sewing never grow
+        if (b.far > a.far || b.jumps > a.jumps || b.over > a.over + 0.02 || (b.far === a.far && (b.trims > a.trims || b.sight > a.sight + 0.02 || b.longest > a.longest + 0.02))) worse++;
       }
     }
     check(!worse && letters > 20, `la.6 none of the ${letters} letters of the six words worse than before (${worse})`);
