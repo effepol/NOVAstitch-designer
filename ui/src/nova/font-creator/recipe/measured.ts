@@ -13,6 +13,7 @@ import type { TextPassContext } from "../../core/textPasses";
 import type { TextSpec } from "../../../lib/text";
 import { useStore } from "../../../store";
 import { FLAG, type DesignObject, type PlanData, type StitchDocument } from "../../../types";
+import { asSaved } from "../../optimizer/comeSalvato";
 import { drawnLines, overMaxOf } from "../../optimizer/doc";
 import { netSide } from "../../optimizer/maiPeggio";
 import { measurePlan } from "../../optimizer/planMeasure";
@@ -65,8 +66,10 @@ export const forgetMeasures = () => known.clear();
  *  and texts that do not depend on the rest of the lettering. */
 function alone(letters: DesignObject[][]): DesignObject[] {
   let n = 0;
+  // with the decimals the file keeps, as the lettering is sewn (lib/text.ts): on a column as long as a whole number of rows, a
+  // millionth of a millimetre is a row more, and the thread leaves from the other side (board B198)
   return letters.flatMap((objs, letter) =>
-    objs.map((o) => {
+    asSaved(objs).map((o) => {
       const { nova: _n, group: _g, ...rest } = o;
       void _n, void _g;
       return { ...rest, id: `w${n++}`, name: "", text: { group: "word", letter, glyph: "" } } as unknown as DesignObject;
