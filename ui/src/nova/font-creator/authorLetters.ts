@@ -28,11 +28,10 @@ import { measure, measuredPass, type Measure, type Planner } from "./recipe/meas
 const SAME = 0.01;
 
 /** Nothing worse in `now` than in `was`. */
-export const noWorse = (now: Omit<Measure, "joints">, was: Omit<Measure, "joints">): boolean =>
-  now.trims <= was.trims &&
+export const noWorse = (now: Omit<Measure, "joints" | "longest">, was: Omit<Measure, "joints" | "longest">): boolean =>
+  now.far <= was.far &&
+  (now.far < was.far || (now.trims <= was.trims && now.sight <= was.sight + SAME)) &&
   now.jumps <= was.jumps &&
-  now.sight <= was.sight + SAME &&
-  now.longest <= was.longest + SAME &&
   now.over <= was.over + SAME &&
   now.pieces <= was.pieces &&
   now.piecesLen <= was.piecesLen + SAME &&
