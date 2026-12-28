@@ -10,9 +10,10 @@ import { isLetterLink, letterEnds, linked, pointOf, sewLetter, type LetteringNov
 
 const pieceOf = (o: DesignObject): LetterPiece | undefined => o.nova?.letterPiece;
 
-/** A run between the pieces: by its id, or, in a copied lettering (new ids), as recipe/apply.ts makes it. */
+/** A run between the pieces: by its id, or, in a copied lettering (new ids), as recipe/apply.ts makes it: its ties left
+ *  to the program, or none in a design saved before (B177). */
 const isRun = (o: DesignObject): boolean =>
-  !pieceOf(o) && (isLetterLink(o) || (o.stitch.type === "running" && o.link === "join" && o.ties === "none" && o.paths.length === 1 && !o.paths[0].closed));
+  !pieceOf(o) && (isLetterLink(o) || (o.stitch.type === "running" && o.link === "join" && (o.ties ?? "none") === "none" && o.paths.length === 1 && !o.paths[0].closed));
 
 /** The letter's pieces in the font's order, as the font has them; null: it can't be told, the letter stays as it is. */
 function clean(objs: DesignObject[]): PlacedLetter | null {
