@@ -181,7 +181,7 @@ const near = (what: string, d: number | string) => check(typeof d === "number" &
     d: { objects: [satin("d", 0.8, -2, 0.8, 0, 1.6)], route: [{ object: "d", start: [0.8, 0], end: [0.8, -2] }] },
   };
   const wide = { adv: { a: 1.2, b: 1.2, c: 1.2, d: 1.2 } };
-  const m = (trims: number, jumps: number, sight: number, piecesLen: number, pieces = 1, fillPieces = 0, fillPiecesLen = 0) => ({ trims, jumps, sight, pieces, piecesLen, fillPieces, fillPiecesLen });
+  const m = (trims: number, jumps: number, sight: number, piecesLen: number, pieces = 1, fillPieces = 0, fillPiecesLen = 0) => ({ far: 0, trims, jumps, sight, pieces, piecesLen, fillPieces, fillPiecesLen });
   const was = m(3, 1, 10, 2);
   for (const [what, now, yes] of [
     ["the same", was, true], ["a trim more, all else better", m(4, 0, 0, 0), false], ["a jump more", m(2, 2, 10, 2), false], ["over the sewing more", m(2, 1, 10, 2.1), false], ["two pieces over the sewing for one, shorter in all", m(2, 1, 10, 1.9, 2), false], ["shorter over the sewing, a piece over another colour", m(2, 1, 10, 0, 0, 1, 1.5), false],
@@ -190,8 +190,9 @@ const near = (what: string, d: number | string) => check(typeof d === "number" &
   // the words judged here on their own plan, not by the pass's numbers
   const judge = (objs: DesignObject[]) => {
     const p = planWith(engine, { ...useStore.getState().doc, objects: objs });
-    const n = netSide(measurePlan(objs, p, { overMax: 1, sewThrough: 3 }));
-    return m(n.trims, n.jumps, n.sight, n.piecesLen, n.pieces, n.fillPieces, n.fillPiecesLen);
+    const all = measurePlan(objs, p, { overMax: 1, sewThrough: 3 });
+    const n = netSide(all);
+    return { ...m(n.trims, n.jumps, n.sight, n.piecesLen, n.pieces, n.fillPieces, n.fillPiecesLen), far: all.longStretches.length };
   };
   const words = [..."abcd"].flatMap((x) => [..."abcd"].flatMap((y) => [..."abcd"].flatMap((z) => [..."abcd"].map((w) => x + y + z + w))));
   const worse: string[] = [];

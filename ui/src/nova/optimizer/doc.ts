@@ -47,6 +47,7 @@ import {
 import { t } from "./texts";
 import { FLAT, fillRings, flattenSubPath } from "./outline";
 import { append } from "./lists";
+import { isOver, limitOf, tooFar } from "../core/trattoScoperto";
 import { derivedName } from "../../lib/objectName"; // NOVAstitch (module m, B14): a name made from an object with no name stays none (rev 2385)
 import { heldByOptimize } from "../core/noOptimize"; // module m, B96: locked or «Non ottimizzare»
 
@@ -109,10 +110,10 @@ export function overMaxOf(doc: StitchDocument): number {
 /** The machine's two thresholds of a design (Machine section). */
 export function machineOf(doc: StitchDocument): Required<Machine> {
   const m = doc.machine as unknown as
-    | { sewThrough?: number; trimDistance?: number }
+    | { trimDistance?: number }
     | undefined;
   return thresholdsOf({
-    sewThrough: m?.sewThrough,
+    sewThrough: limitOf(doc),
     trimDistance: m?.trimDistance,
   });
 }
@@ -544,13 +545,13 @@ function gap(
   const d = dist(from, to);
   if (prev && (prev.trimAfter || prev.stopAfter))
     return { kind: "jump", from, to, trim: true };
-  if (d <= model.sewThrough + 1e-9)
+  if (!isOver(d, model.sewThrough))
     return { kind: "run", path: [from, to], sight: 0 };
   return {
     kind: "jump",
     from,
     to,
-    trim: d > (prev?.minJump ?? model.sewThrough) + 1e-9,
+    trim: isOver(d, prev?.minJump ?? model.sewThrough),
   };
 }
 
@@ -606,7 +607,7 @@ function inside(rings: Vec2[][], q: Vec2): Vec2 {
 
 /** Whether a run needs an object of its own (not a straight one the machine sews by itself). */
 const needsObject = (model: Model, path: Vec2[]) =>
-  !(path.length === 2 && dist(path[0], path[1]) <= model.sewThrough + 1e-9);
+  !(path.length === 2 && !tooFar(path[0], path[1], model.sewThrough));
 
 /** The objects of the route, in order: the pieces with their starts and ends, and the passages. */
 export function routeObjects(
