@@ -26,6 +26,11 @@ import { derivedName } from "../../lib/objectName"; // NOVAstitch (module m, B14
 import { comesBack } from "../core/lineEnds";
 import { machineOf, noLetterPiece } from "./doc";
 
+// Where an object is locked, with one more lock: absent it is locked at both ends (assemble.rs, `Ties` default), not at none
+const startTied = (t: DesignObject["ties"]) => (t ?? "both") === "both" || t === "start";
+const tiedAtStart = (t: DesignObject["ties"]) => ((t ?? "both") === "both" || t === "end" ? "both" : "start") as DesignObject["ties"];
+const tiedAtEnd = (t: DesignObject["ties"]) => (startTied(t) ? "both" : "end") as DesignObject["ties"];
+
 const d = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const plen = (pl: Vec2[]) =>
   pl.slice(1).reduce((s, p, i) => s + d(p, pl[i]), 0);
@@ -185,8 +190,8 @@ function railsRead(o: DesignObject, curved: boolean): [Vec2[], Vec2[]] | null {
     }),
   );
   if (r.length < 2) return null;
-  const [a, b] = r, how = (o.stitch as { reverseRails?: string }).reverseRails ?? "automatic";
-  return [a, (how === "automatic" ? railsAgainst(a, b) : how === "first" || how === "second") ? [...b].reverse() : b];
+  const [a, b] = r;
+  return [a, railsAgainst(a, b, (o.stitch as { reverseRails?: string }).reverseRails) ? [...b].reverse() : b];
 }
 
 const K = 24;
@@ -1019,7 +1024,7 @@ function objectsOf<T extends DesignObject>(
     const k = out.length - 1;
     if (k < 0) return;
     const o = out[k];
-    out[k] = { ...o, link: undefined, ties: o.ties === "start" || o.ties === "both" ? "both" : "end" };
+    out[k] = { ...o, link: undefined, ties: tiedAtEnd(o.ties) };
   };
   for (const s of t.steps) {
     if (userCutOpen && s.type === "passage") {
@@ -1034,7 +1039,7 @@ function objectsOf<T extends DesignObject>(
       const k = out.length - 1;
       if (k >= 0) {
         const o = out[k];
-        out[k] = { ...o, link: undefined, trimAfter: true, ties: o.ties === "start" || o.ties === "both" ? "both" : "end" };
+        out[k] = { ...o, link: undefined, trimAfter: true, ties: tiedAtEnd(o.ties) };
       }
       cut = true;
       prev = s;
@@ -1053,7 +1058,7 @@ function objectsOf<T extends DesignObject>(
         // leaving the head to the engine (where the thread arrives); the S kept because the head is then in the file,
         // whatever the needle's place (after a trim, a colour change, a plan made again)
         out.push({ ...o, start: s.start, end: undefined, link: "join" });
-        if (cut) { const k = out.length - 1; const v = out[k]; out[k] = { ...v, ties: v.ties === "end" || v.ties === "both" ? "both" : "start" }; }
+        if (cut) { const k = out.length - 1; const v = out[k]; out[k] = { ...v, ties: tiedAtStart(v.ties) }; }
         cut = false;
         userCutOpen = false;
         if (userCut(s)) (endsThread(), (cut = true), (userCutOpen = true));
@@ -1066,7 +1071,7 @@ function objectsOf<T extends DesignObject>(
         const ends = (ps: typeof o.paths) => [ps[0].nodes[0].p, ps[ps.length - 1].nodes[ps[ps.length - 1].nodes.length - 1].p] as [Vec2, Vec2];
         const [a, b] = ends(o.paths), paths = d(b, s.start) < d(a, s.start) ? [...o.paths].reverse().map((q) => ({ ...q, nodes: turned(q.nodes) })) : o.paths;
         const [S0, E0] = ends(paths);
-        out.push({ ...o, paths, start: S0, end: E0, link: "join", ...(cut ? { ties: o.ties === "end" || o.ties === "both" ? "both" : "start" } : {}) });
+        out.push({ ...o, paths, start: S0, end: E0, link: "join", ...(cut ? { ties: tiedAtStart(o.ties) } : {}) });
         cut = false;
         userCutOpen = false;
         if (userCut(s)) (endsThread(), (cut = true), (userCutOpen = true));
@@ -1097,7 +1102,7 @@ function objectsOf<T extends DesignObject>(
       if (cut) {
         const k = out.length - 1;
         const v = out[k];
-        out[k] = { ...v, ties: v.ties === "end" || v.ties === "both" ? "both" : "start" };
+        out[k] = { ...v, ties: tiedAtStart(v.ties) };
       }
       cut = false;
       userCutOpen = false;
@@ -1137,7 +1142,7 @@ function objectsOf<T extends DesignObject>(
       if (cut) {
         const k = out.length - 1;
         const v = out[k];
-        out[k] = { ...v, ties: v.ties === "end" || v.ties === "both" ? "both" : "start" };
+        out[k] = { ...v, ties: tiedAtStart(v.ties) };
       }
       cut = false;
       userCutOpen = false;
@@ -1163,7 +1168,7 @@ function objectsOf<T extends DesignObject>(
       if (cut) {
         const k = out.length - 1;
         const v = out[k];
-        out[k] = { ...v, ties: v.ties === "end" || v.ties === "both" ? "both" : "start" };
+        out[k] = { ...v, ties: tiedAtStart(v.ties) };
       }
       cut = false;
       userCutOpen = false;
@@ -1185,8 +1190,10 @@ function objectsOf<T extends DesignObject>(
         paths: [{ closed: false, nodes: nodes.map((p) => ({ p })) }],
         // rev 2435: its first node as S: without it the engine starts an open line at the end nearest to the needle
         // (assemble.rs `near`) and sews the passage backwards where that is its last node (the N of MILAN). Rev 2439: not
-        // on a passage shorter than the design's shortest stitch: the engine sews one point of it, and an S only moves it
-        start: plen(nodes) < (doc.machine?.minStitch ?? 0) ? undefined : ([nodes[0][0], nodes[0][1]] as Vec2),
+        // on a passage shorter than the design's shortest stitch: the engine sews one point of it, and an S only moves it.
+        // Rev 2849: after another passage the thread is already there: with its S, else the end it starts from is left to a
+        // rounding (`near` is read to half a mm) and its point comes and goes when the design is moved
+        start: prev?.type !== "passage" && plen(nodes) < (doc.machine?.minStitch ?? 0) ? undefined : ([nodes[0][0], nodes[0][1]] as Vec2),
         end: undefined,
         // a passage is no column's end: no tie, trim or stop of the column it is copied from (0: forceLock made a
         // tie in the middle of the route)
@@ -1243,18 +1250,21 @@ function objectsOf<T extends DesignObject>(
     if (!isPass(a) || !isPass(b)) continue;
     const an = a.paths[0].nodes, bn = b.paths[0].nodes;
     if (!an.every((n) => d(n.p as Vec2, an[0].p as Vec2) < 1e-9) || d(bn[0].p as Vec2, an[0].p as Vec2) >= 1e-9) continue;
-    const tieStart = a.ties === "start" || a.ties === "both";
+    const tieStart = startTied(a.ties);
     out.splice(i, 1);
     // rev 2278 point 2: the passage that went was the engine's hook (assemble.rs linked_ends: a visit ends towards the
     // nearest end of the next object). Without it the visit would end towards the far end of the next passage, which
     // the engine then sews backwards (+1 stitch, 0.57 mm back over the row). The next passage starts where it is written:
     // its first node as S, however short it is (rev 2439), which linked_ends takes as the visit's exit (a passage is no
     // satin: no S/E on visits, rev 2275).
-    out[i] = { ...b, start: [bn[0].p[0], bn[0].p[1]] as Vec2, ...(tieStart ? { ties: b.ties === "end" || b.ties === "both" ? "both" : "start" } : {}) };
+    out[i] = { ...b, start: [bn[0].p[0], bn[0].p[1]] as Vec2, ...(tieStart ? { ties: tiedAtStart(b.ties) } : {}) };
   }
   if (out.length) {
+    // a way begins and ends the thread, whatever column comes first and last: both locked, as after r's own trims (a font
+    // says «no lock» for the columns that were neither first nor last in its own order)
     const last = out[out.length - 1];
-    out[out.length - 1] = { ...last, link: undefined };
+    out[out.length - 1] = { ...last, link: undefined, ...(last.ties ? { ties: tiedAtEnd(last.ties) } : {}) };
+    if (out[0].ties) out[0] = { ...out[0], ties: tiedAtStart(out[0].ties) };
   }
   return out;
 }

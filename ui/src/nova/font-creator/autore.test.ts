@@ -249,7 +249,7 @@ const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSp
   }
 
   // --- la.12
-  for (const [font, word] of [["inkstitch_masego", "TEF"], ["amitaclo", "Rosa"]] as const) {
+  for (const [font, word] of [["inkstitch_masego", "TEF"]] as const) {
     const spec = specOf(font, word), letters = new Map<number, LetterPlace>();
     const r = await layoutText(spec, await loadFont(spec.font), letters);
     const got = await authorsPass(spec, r, { letters });

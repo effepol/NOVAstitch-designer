@@ -28,7 +28,11 @@ export function applyRecipe(
   idOf: (object: string) => string = (id) => id,
   place: (p: Vec2) => Vec2 = (p) => p,
 ): DesignObject[] | null {
-  const pieces = new Map(objects.map((o) => [o.id, o]));
+  // a font allows the ties only where its own order starts and ends the letter: in the recipe's order those places are
+  // elsewhere, and the thread could start or end with none (B177). Left to the program; a letter with none at all keeps none
+  const free = objects.some((o) => o.ties !== "none");
+  const own = (o: DesignObject): DesignObject => (free && o.ties ? { ...o, ties: "both" } : o);
+  const pieces = new Map(objects.map((o) => [o.id, own(o)]));
   const by = stepsByObject(steps);
   if (!by) return null;
   const size = steps.some((s) => s.span) ? sizeOf(place) : 1;
@@ -58,7 +62,7 @@ export function applyRecipe(
         stitch,
         trimAfter: false,
         stopAfter: false,
-        ties: "none",
+        // its ties are left to the program: none where the thread goes on, a tie-in where it was cut before the run (B177)
         link: "join",
         ...(o.text ? { text: o.text } : {}),
       } as DesignObject;

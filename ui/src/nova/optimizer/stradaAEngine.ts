@@ -13,7 +13,7 @@ import { netSide, neverWorse, wholeSide, type NetSide, type NetVerdict } from ".
 import { contradiction, inOrder } from "./vincoli";
 import { countedOdd } from "./contaColonne";
 import { drawnLines, filledLetterings, lostLines, machineOf, noLetterPiece, overMaxOf } from "./doc";
-import { lettersToTry, withAuthorLetter, withoutFontEnds, type AuthorLetters } from "./lettereAutore";
+import { lettersToTry, withAuthorLetter, withAuthorLetters, withoutFontEnds, type AuthorLetters } from "./lettereAutore";
 import { withRecordA } from "./deoptimize";
 import { atRest } from "../core/trimOver";
 import { techReportOf } from "./techReportOf";
@@ -120,14 +120,15 @@ function answer(eng: StradaAEngine, data: { doc: StitchDocument; params?: Strada
     ...lostLines(data.doc.objects, d.objects).map((o) => o.name ?? o.id),
     ...countedOdd({ objects: data.doc.objects, plan: pb }, { objects: d.objects, plan }).map((x) => x.name),
   ];
-  /** The route on the design, with these letterings held as they are, and the design it started from. `written`: from the
-   *  letterings as their recipe wrote them, not from the font's letters. */
-  const solve = (held: ReadonlySet<string>, params: StradaAParams, written = false) => {
+  /** The route on the design, with these letterings held as they are, and the design it started from. `second`: from the
+   *  letters as their font's author made them (board B227); no such letter, from the letterings as their recipe wrote them. */
+  const solve = (held: ReadonlySet<string>, params: StradaAParams, second = false) => {
     // rev 2251 (strada R): the groups made by the «fratello minore» go in as their columns, made again from the recipe;
     // the net still compares with the design as it is, the check of the sewing with those columns (per group, not by id)
     // Rev 2523 (board B104, with module q): letters sewn by their font's recipe go in as the font alone sews them.
     // No recipe: the same doc, nothing changes
-    const given = withStays(heldAs(data.doc, held)), letters = written ? given : withoutRecipe(given), clean = letters !== given;
+    const given = withStays(heldAs(data.doc, held)), plain = withoutRecipe(given);
+    const letters = second ? (withAuthorLetters(given, plain, data.authors) ?? given) : plain, clean = letters !== given;
     // (a group's recipe first: its passes are not a letter's stretches)
     const { doc: drawn, still } = columnsWhole(fromRecipe(letters));
     // the user's order rules (nova.order, rev 1904; board B81): two against each other, strada A does not start; an order
@@ -187,17 +188,18 @@ function answer(eng: StradaAEngine, data: { doc: StitchDocument; params?: Strada
     if (better(rest.routed, rest.reds)) best = routeOf(rest);
   }
   if (clean) {
-    // rev 2565 (board B122): and the route from the lettering in front of the user, all its pieces free
-    const drawn = others ? solve(full, quiet, true) : undefined;
-    const written = !!drawn && better(drawn.routed, drawn.reds);
-    if (drawn && written) best = routeOf(drawn);
+    // board B227: and the route from the letters as their font's author made them; the font can't give any, from the lettering
+    // in front of the user, all its pieces free (rev 2565, board B122)
+    const other = others ? solve(full, quiet, true) : undefined;
+    const second = !!other && better(other.routed, other.reds);
+    if (other && second) best = routeOf(other);
     const held = new Set(full);
     for (const g of new Set(data.doc.objects.flatMap((o) => (o.nova?.letterPiece && o.text?.group ? [o.text.group] : [])))) {
       if (held.has(g)) continue;
       const more = new Set([...held, g]);
       // nothing left to the route: the design as drawn, already there
       if (data.doc.objects.every((o) => o.visible === false || more.has(o.text?.group ?? ""))) continue;
-      const one = solve(more, quiet, written);
+      const one = solve(more, quiet, second);
       if (!better(one.routed, one.reds)) continue;
       best = routeOf(one);
       held.add(g);

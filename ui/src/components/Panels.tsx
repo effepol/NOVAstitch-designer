@@ -42,6 +42,7 @@ import { tabsInMore } from "../nova/core/tabsOverflow";
 import { t as coreT, useLanguage } from "../nova/core/i18n";
 import { closePanel, openPanelIds, useOpenPanels } from "../nova/core/openPanels";
 import { t } from "../nova/i18n/filum";
+import { userCount } from "../nova/satin-tools/userCount"; // NOVAstitch (module m, B117 point 2)
 
 /* ---------------- layout ---------------- */
 
@@ -386,7 +387,7 @@ const TYPE_ICONS: Record<string, LucideIcon> = { running: StitchRunning, manual:
 function Inspector({ mainRef, stacked }: { mainRef: MainRef; stacked?: boolean }) {
   const tab = useStore((s) => s.inspectorTab);
   const set = useStore((s) => s.set);
-  const nSel = useStore((s) => s.selection.length);
+  const nSel = useStore((s) => userCount(s.doc, s.selection)); // NOVAstitch (module m, B117 point 2): a group is one
   const stitchType = useStore((s) => (s.selection.length ? s.doc.objects.find((o) => o.id === s.selection[0])?.stitch.type : undefined));
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
