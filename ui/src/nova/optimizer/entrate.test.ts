@@ -10,7 +10,8 @@ import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { emptyDoc } from "../../store";
 import { defaultStitch } from "../../lib/geometry";
 import { planOf } from "../font-creator/fontkit";
-import { cutLong, enteredNear, type EntryTools, type Sewn } from "./entrate";
+import { enteredNear, type EntryTools } from "./entrate";
+import { cutStretches, type Sewn } from "./tratti";
 import { measurePlan } from "./planMeasure";
 
 const K = { id: "k", name: "Nero", color: "#000000", brand: "", code: "" };
@@ -21,15 +22,15 @@ const column = (id: string, x: number, y0: number, y1: number, letter: number): 
 const doc = (gap: number, text = true): StitchDocument => ({ ...emptyDoc(), threads: [K],
   objects: [column("a", 0, 0, 6, 0), column("b", 3 + gap, 0, 12, 1)].map((o) => (text ? o : { ...o, text: undefined })) });
 const sew = (d: StitchDocument): Sewn => { const plan = planOf(d); return { doc: d, plan, m: measurePlan(d.objects, plan, { overMax: 1, sewThrough: 3 }) }; };
-const tools: EntryTools = { sew, sewThrough: 3, fine: (a, b) => a.m.trims <= b.m.trims && a.m.jumps.length <= b.m.jumps.length };
-const said = (s: Sewn) => `${s.m.trims} trims, ${s.m.longestBare.toFixed(2)} mm`;
+const tools: EntryTools = { sew, limit: 3, fine: (a, b) => a.m.trims <= b.m.trims && a.m.jumps.length <= b.m.jumps.length };
+const said = (s: Sewn) => `${s.m.trims} trims, ${s.m.longestSight.toFixed(2)} mm`;
 
 const slant = sew(doc(2.5)), near = enteredNear(slant, tools);
-check(slant.m.longestBare > 3 && near.m.longestBare <= 3 && near.m.trims === slant.m.trims && near.doc.objects.length === 3,
+check(slant.m.longestSight > 3 && near.m.longestSight <= 3 && near.m.trims === slant.m.trims && near.doc.objects.length === 3,
   `en.1 entered from its near side (${said(slant)} -> ${said(near)})`);
-const far = sew(doc(4)), tried = enteredNear(far, tools), cut = cutLong(tried, tools);
-check(tried.m.longestBare > 3 && cut.m.longestBare <= 3 && cut.m.trims === far.m.trims + 1 && cut.doc.objects.filter((o) => o.trimAfter).length === 1 && cut.doc.objects.every((o) => o.ties === "both"),
+const far = sew(doc(4)), tried = enteredNear(far, tools), cut = cutStretches(tried, [], sew);
+check(tried.m.longestSight > 3 && cut.m.longestSight <= 3 && cut.m.trims === far.m.trims + 1 && cut.doc.objects.filter((o) => o.trimAfter).length === 1 && cut.doc.objects.every((o) => o.ties === "both"),
   `en.2 too far: one trim, both pieces locked at both ends (${said(far)} -> ${said(cut)})`);
 const plain = sew(doc(4, false));
-check(cutLong(enteredNear(plain, tools), tools) === plain, "en.3 without letters nothing changes");
+check(enteredNear(plain, tools) === plain, "en.3 without letters nothing changes");
 done("entrate");

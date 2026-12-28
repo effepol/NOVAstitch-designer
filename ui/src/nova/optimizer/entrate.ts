@@ -1,26 +1,25 @@
 // Module r, board B216 (rev 2813, human decision-maker: in a lettering no passage in sight is longer than 3 mm). The route
 // measures the way between two letters where they are nearest; the engine begins the next column at the first point of its
 // underlay, which can be on its far side: with slanted rows a way of 2.5 mm was sewn as one of 4. So, on the design as
-// chosen, a passage enters the column from its near side and goes to that point under it. What is still too long is cut.
+// chosen, a passage enters the column from its near side and goes to that point under it. What is still too long is cut (tratti.ts).
 // Designs without letters: nothing changes.
 
 import type { DesignObject, PlanData, StitchDocument, Vec2 } from "../../types";
 import { FLAG } from "../../types";
 import { heldByOptimize } from "../core/noOptimize";
 import { isPassage } from "./doc";
-import type { PlanMeasure } from "./planMeasure";
 import { passageStitch, rails } from "./postman";
+import { tooFar } from "../core/trattoScoperto";
+import type { Sewn } from "./tratti";
 
 const INSIDE = 0.3; // mm: how far inside the column's side the passage begins, under its rows
 const LESS = 0.1; // mm in sight: a passage that spares no more than this is not worth its two stitches
 const SAME = 0.05; // mm: two stitches as long, on one line (the plan is rounded)
-const TOL = 0.01; // mm, as the net's (maiPeggio.ts)
 
-export interface Sewn { doc: StitchDocument; plan: PlanData; m: PlanMeasure }
 export interface EntryTools {
   sew: (doc: StitchDocument) => Sewn;
   /** The design's «sew straight up to» (mm). */
-  sewThrough: number;
+  limit: number;
   /** Whether the new one is no worse than the old for the net, thread in sight aside. */
   fine: (now: Sewn, was: Sewn) => boolean;
 }
@@ -77,36 +76,14 @@ export function enteredNear(start: Sewn, t: EntryTools): Sewn {
     const at = between(now.plan, from);
     if (!at) continue;
     const [p, q] = at.map((i) => point(now.plan, i)), near = nearSide(o, p);
-    if (!near || (d(p, q) <= t.sewThrough && d(p, q) - d(p, near) < LESS)) continue;
+    if (!near || (!tooFar(p, q, t.limit) && d(p, q) - d(p, near) < LESS)) continue;
     const next = 1 + Math.max(0, ...objs.map((x) => +(/-rp(\d+)$/.exec(x.id)?.[1] ?? 0)));
     const passage = {
       ...(o.name ? { name: o.name } : {}), id: `${o.id.replace(/-(v|rp)\d+$/, "")}-rp${next}`, thread: o.thread, text: o.text, visible: true, locked: false,
       paths: [{ closed: false, nodes: [{ p: near }, { p: q }] }], stitch: passageStitch(objs), start: near, link: "join", ties: "none", trimAfter: false,
     } as DesignObject;
     const i = now.plan.objects[at[1]], one = t.sew({ ...now.doc, objects: [...objs.slice(0, i), passage, ...objs.slice(i)] });
-    if (one.m.sight < now.m.sight - LESS && one.m.longestSight <= Math.max(now.m.longestSight, t.sewThrough) + TOL && t.fine(one, now)) (now = one), k++;
-  }
-  return now;
-}
-
-/** Each stretch in sight between two letters still longer than the limit becomes a trim. */
-export function cutLong(start: Sewn, t: EntryTools): Sewn {
-  let now = start;
-  // a tenth of a mm over is not seen (rev 2761)
-  while (now.m.longestBare > t.sewThrough + LESS && now.m.bareAt !== undefined) {
-    const objs = now.doc.objects;
-    let at = now.m.bareAt;
-    while (midWay(now.plan, at) && !isPassage(objs[now.plan.objects[at]])) at++;
-    let k = now.plan.objects[at];
-    while (k < objs.length && isPassage(objs[k])) k++;
-    const from = before(objs, k), a = objs[from], b = objs[k];
-    if (!both(a, b)) break;
-    // no `ties` is a lock at both ends (the engine's default, board B177): the cut adds a lock, it takes none away
-    const one = t.sew({ ...now.doc, objects: [
-      ...objs.slice(0, from), { ...a, link: undefined, trimAfter: true, ties: a.ties === "end" || a.ties === "none" ? "end" : "both" },
-      { ...b, ties: b.ties === "start" || b.ties === "none" ? "start" : "both" }, ...objs.slice(k + 1)] });
-    if (one.m.longestBare >= now.m.longestBare - TOL) break;
-    now = one;
+    if (one.m.sight < now.m.sight - LESS && one.m.longStretches.length <= now.m.longStretches.length && t.fine(one, now)) (now = one), k++;
   }
   return now;
 }
