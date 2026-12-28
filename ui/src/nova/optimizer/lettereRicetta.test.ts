@@ -18,6 +18,8 @@
 // - lr.11 «Ottimizza» on a lettering it has optimized already, with its font's letters at hand, never sews it twice (rev
 //   2809: AGS Garamond's «HOTEL» went from 2697 points to 3801).
 
+// - lr.12 a lettering the user holds (locked, «Non ottimizzare») is not made again from its font's letters.
+
 import { check, done } from "../core/testkit";
 import { readFileSync } from "node:fs";
 import { loadFont, type EmbroideryFont, type EmbroideryGlyph } from "../../lib/fonts";
@@ -168,7 +170,7 @@ const text = (x: unknown) => JSON.stringify(x, round);
     check(written(d) > 0 && neverWorse(clean, drawn).keep === "after", `lr.8 the route from the lettering drawn is better here (${text(drawn)}; from the clean letters ${text(clean)})`);
     check(neverWorse(got, drawn).keep === "before" && a.report.verdict.keep === "after", `lr.8 and it is the one given, or a better one (${text(got)})`);
   }
-{
+  {
     const cut = { ...font(true), key: "emb:cut", glyph: async (name: string) => (name === "H" ? { name, colors: [0, 0, 0], minX: 0, objects: H(), width: 7.6, route: cutH } : null) } as unknown as EmbroideryFont;
     const d = await lay(true, "H", cut), halves = d.objects.filter((o) => o.span);
     const { doc: whole, still } = columnsWhole(d), columns = whole.objects.filter((o) => o.stitch.type === "satin");
@@ -203,6 +205,19 @@ const text = (x: unknown) => JSON.stringify(x, round);
     const sewn = (x: StitchDocument) => [...planWith(eng, x).flags].filter((q) => !(q & 31)).length;
     const once = again(d), twice = again(once);
     check(once.objects.some((o) => o.span) && sewn(twice) < sewn(once) * 1.05, `lr.11 optimized twice: ${sewn(d)} points, ${sewn(once)}, ${sewn(twice)}`);
+  }
+  // lr.12: a lettering with its recipe, locked or «Non ottimizzare»: the same stitches, alone and next to another object
+  // (its columns sewn in stretches too: they are not put together)
+  const cutFont = { ...font(true), key: "emb:cut", glyph: async (name: string) => (name === "H" ? { name, colors: [0, 0, 0], minX: 0, objects: H(), width: 7.6, route: cutH } : null) } as unknown as EmbroideryFont;
+  for (const how of [{ locked: true }, { nova: { noOptimize: true } }] as Partial<DesignObject>[]) for (const d of [await lay(true, "HH"), await lay(true, "HH", cutFont)]) {
+    const hold = (o: DesignObject) => ({ ...o, ...how, nova: { ...o.nova, ...how.nova } }) as DesignObject;
+    const apart = H().map((o) => ({ ...o, id: `z${o.id}`, thread: "t1", paths: o.paths.map((p) => ({ ...p, nodes: p.nodes.map((n) => ({ ...n, p: [n.p[0], n.p[1] + 30] as [number, number] })) })) }));
+    for (const more of [[], apart]) {
+      const doc = { ...d, objects: [...d.objects.map(hold), ...more] }, r = stradaAAnswer(eng, { doc }) as unknown as { doc: StitchDocument; report: StradaAReport }, out = r.report.verdict.keep === "after" ? r.doc : doc;
+      const of = (x: StitchDocument) => { const p = planWith(eng, x), at: string[] = []; p.flags.forEach((f, i) => { if (!(f & 31) && x.objects[p.objects[i]]?.text) at.push(`${p.coords[2 * i]} ${p.coords[2 * i + 1]}`); }); return at; };
+      const [was, now] = [of(doc), of(out)];
+      check(was.length > 50 && was.join() === now.join() && written(out) === written(doc), `lr.12 ${text(how)}${d.objects.some((o) => o.span) ? " in stretches" : ""}${more.length ? " next to another object" : ""}: ${was.length} points, then ${now.length}`);
+    }
   }
   done("lettereRicetta");
 })();
