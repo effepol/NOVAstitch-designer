@@ -18,7 +18,6 @@ import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { appEngine } from "./engine";
 import { isLetterLink, letteringPass, lettersOf, moved, ownedElsewhere, travelRuns, type LetteringNova, type PlacedLetter } from "./lettering";
 import { comesBack } from "../core/lineEnds";
-import { machineOf } from "../optimizer/doc";
 import { lettersTooFar, withinReach } from "./dotCuts";
 import { realEndsOf } from "./rtl";
 import { joinedPass } from "./recipe/joined";
@@ -71,7 +70,7 @@ export async function authorsPass(spec: TextSpec, objects: DesignObject[], ctx: 
   if ((nova.ends ?? "font") !== "font" || ctx.before?.some((o) => o.locked) || ownedElsewhere(spec, design)) return met;
   try {
     const colours = new Set((lettersOf(met) ?? []).filter((l) => manyColours(l.objs)).map((l) => l.letter));
-    return await withinReach(met, doc, planner ?? (await appEngine()).plan, machineOf(doc).sewThrough, (l) => !nova.manual?.[l] && !colours.has(l));
+    return await withinReach(met, doc, planner ?? (await appEngine()).plan, (l) => !nova.manual?.[l] && !colours.has(l));
   } catch (e) {
     console.warn("nova: the thread inside the letters could not be looked at; it stays", e);
     return met;
@@ -104,14 +103,13 @@ async function lettersPass(spec: TextSpec, objects: DesignObject[], ctx: TextPas
   try {
     const plan = planner ?? (await appEngine()).plan;
     // module 0 (B228 point 4, B249): the font's way where the program's leaves a thread too long in sight and the font's does not
-    const reach = machineOf(doc).sewThrough;
-    const far = await lettersTooFar(today.flat(), doc, plan, reach);
+    const far = await lettersTooFar(today.flat(), doc, plan);
     const kept = new Set<number>();
     const chosen = await Promise.all(
       letters.map(async (l, i) => {
         if (!ask[i]) return today[i];
         const at = l.objs.flatMap((o) => o.paths.flatMap((sp) => sp.nodes))[0]?.p ?? [0, 0];
-        if (far.has(l.letter) && !same(author[i], today[i]) && !(await lettersTooFar(author[i], doc, plan, reach)).size) {
+        if (far.has(l.letter) && !same(author[i], today[i]) && !(await lettersTooFar(author[i], doc, plan)).size) {
           kept.add(i);
           return told(author[i], l, ctx.letters?.get(l.letter));
         }
