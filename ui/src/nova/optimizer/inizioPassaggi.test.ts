@@ -67,9 +67,9 @@ const long: Vec2[] = [exit, [26, 1.5], [22, 5]];
 const short = second(MIN - 0.01, long), enough = second(MIN + 0.01, long);
 // after the visit: `line` leaves out the first node, what is left is as long as its last stretch
 const after = (l: number) => (asStretches(d0, { steps: [t.steps[0], { type: "passage", line: [exit, [22, 5], [22, 5 + l]], why: "sight", items: [1] }, t.steps[2]] } as unknown as Translation) as DesignObject[]).find((o) => /-rp\d+$/.test(o.id))!;
-const bare = after(MIN - 0.01), given = after(MIN + 0.01), onFirst = (o: DesignObject) => !!o.start && near(o.start, o.paths[0].nodes[0].p) < 1e-9;
-check(!bare.start && onFirst(given) && short.n === 2 && onFirst(short.o) && enough.n === 2 && onFirst(enough.o),
-  `ip.4 under ${MIN} mm no S after a visit (${bare.start?.join(";") ?? "none"}; longer ${given.start?.join(";")}), S after a passage (${short.o.start?.join(";")}; longer ${enough.o.start?.join(";")})`);
+const none = after(MIN - 0.01), given = after(MIN + 0.01), onFirst = (o: DesignObject) => !!o.start && near(o.start, o.paths[0].nodes[0].p) < 1e-9;
+check(!none.start && onFirst(given) && short.n === 2 && onFirst(short.o) && enough.n === 2 && onFirst(enough.o),
+  `ip.4 under ${MIN} mm no S after a visit (${none.start?.join(";") ?? "none"}; longer ${given.start?.join(";")}), S after a passage (${short.o.start?.join(";")}; longer ${enough.o.start?.join(";")})`);
 const kept = second(MIN / 2, [exit, [22, 2.5]]); // under one stitch: of no length once written
 check(kept.n === 1 && !!kept.o.start && near(kept.o.start, kept.o.paths[0].nodes[0].p) < 1e-9, `ip.5 S kept after a passage of no length that went (${kept.n} passage, S ${kept.o.start?.join(";")})`);
 const STEP = passageLength(d0.objects);
