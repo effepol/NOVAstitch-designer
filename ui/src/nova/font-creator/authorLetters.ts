@@ -109,12 +109,16 @@ async function lettersPass(spec: TextSpec, objects: DesignObject[], ctx: TextPas
       letters.map(async (l, i) => {
         if (!ask[i]) return today[i];
         const at = l.objs.flatMap((o) => o.paths.flatMap((sp) => sp.nodes))[0]?.p ?? [0, 0];
-        if (far.has(l.letter) && !same(author[i], today[i]) && !(await lettersTooFar(author[i], doc, plan)).size) {
-          kept.add(i);
-          return told(author[i], l, ctx.letters?.get(l.letter));
-        }
         const alone = (objs: DesignObject[]) => measure(doc, [atOrigin(objs, at)], plan);
         const was = await alone(today[i]);
+        if (far.has(l.letter) && !same(author[i], today[i]) && !(await lettersTooFar(author[i], doc, plan)).size) {
+          const now = await alone(author[i]);
+          // never for more thread over the sewing (rev 1978)
+          if (now.pieces <= was.pieces && now.piecesLen <= was.piecesLen + SAME) {
+            kept.add(i);
+            return told(author[i], l, ctx.letters?.get(l.letter));
+          }
+        }
         for (const way of ways) if (!same(way[i], today[i]) && noWorse(await alone(way[i]), was)) return told(way[i], l, ctx.letters?.get(l.letter));
         return today[i];
       }),

@@ -7,10 +7,12 @@
 // - What a stretch in sight is, how long, and whether it is over: core/trattoScoperto.ts, as for «Optimise design».
 
 import { insideRings } from "../optimizer/cover";
+import { drawnLines, overMaxOf } from "../optimizer/doc";
+import { measurePlan } from "../optimizer/planMeasure";
 import { stretchesOf } from "../optimizer/tratti";
 import { limitOf, tooFar } from "../core/trattoScoperto";
 import { outlineOf, type Outline } from "../core/letterGap";
-import type { DesignObject, StitchDocument, Vec2 } from "../../types";
+import { FLAG, type DesignObject, type PlanData, type StitchDocument, type Vec2 } from "../../types";
 import { isLetterLink, linked } from "./lettering";
 import type { Planner } from "./recipe/measured";
 
@@ -82,6 +84,8 @@ export function signsOf(objs: DesignObject[]): number[] {
 
 /** A point is on the straight way between two pieces within this (mm): the needle's rounding. */
 const ON_WAY = 0.1;
+/** A part of a stitch lies on its stitch: within the plan's rounding (mm). */
+const ON_PART = 0.005;
 const offLine = (q: Vec2, a: Vec2, b: Vec2): number => {
   const [dx, dy] = [b[0] - a[0], b[1] - a[1]], l = dx * dx + dy * dy;
   const t = l ? Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / l)) : 0;
@@ -116,7 +120,24 @@ async function within(objs: DesignObject[], doc: StitchDocument, plan: Planner, 
     const letter = s.over ? one(from, to) : undefined;
     return letter === undefined ? [] : [{ letter, from, to, mm: s.length }];
   });
-  return { far: far.filter(between), ways, long: far };
+  return { far: far.filter(between), ways, long: far, plan: p };
+}
+
+/** By letter, the thread in the pieces over the sewing longer than the design allows (mm; optimizer/planMeasure.ts). */
+function overSewn(objs: DesignObject[], doc: StitchDocument, p: PlanData): Map<number, number> {
+  const max = overMaxOf(doc), out = new Map<number, number>();
+  const at = (i: number): Vec2 => [p.coords[2 * i], p.coords[2 * i + 1]];
+  for (const piece of measurePlan(objs, p, { overMax: max, sewThrough: limitOf(doc), drawn: drawnLines({ ...doc, objects: objs }) }).pieces) {
+    if (piece.length <= max) continue;
+    const [a, b] = piece.parts[0];
+    for (let i = 1; i < p.flags.length; i++) {
+      if (p.flags[i] & FLAG.COMMANDS || offLine(a, at(i - 1), at(i)) > ON_PART || offLine(b, at(i - 1), at(i)) > ON_PART) continue;
+      const l = objs[p.objects[i]]?.text?.letter;
+      if (l !== undefined) out.set(l, (out.get(l) ?? 0) + piece.length);
+      break;
+    }
+  }
+  return out;
 }
 
 /** The letters with a thread in sight between two of their pieces longer than the design sews straight. */
@@ -146,17 +167,32 @@ export async function withinReach(objs: DesignObject[], doc: StitchDocument, pla
   // sewn on first, all of them: where that lies on the cloth for more than the limit, it is cut again below
   const sew = new Set(seen.ways.filter((w) => w.kind === "trim" && out[w.from].text!.letter === out[w.to].text!.letter && sign.has(out[w.from].id) && sign.get(out[w.from].id) !== sign.get(out[w.to].id) && !out[w.from].stopAfter && out[w.from].thread === out[w.to].thread).map((w) => w.from));
   if (sew.size) {
-    // the way to a sign may go through a piece already sewn, and lie in sight there: where that is new, the font's cut stays
-    const inPiece = (l: number) => seen.long.reduce((n, w) => (w.letter === l && w.from === w.to ? n + w.mm : n), 0);
-    const had = new Map([...sew].map((i) => [objs[i].text!.letter!, 0]));
-    for (const l of had.keys()) had.set(l, inPiece(l));
-    const sewOn = (only: (l: number) => boolean) => objs.map((o, i) => (sew.has(i) && only(o.text!.letter!) ? linked([o], "join")[0] : o));
-    out = sewOn(() => true);
-    seen = await within(out, doc, plan, (l) => letters.has(l), across);
-    const kept = new Set([...had].filter(([l, mm]) => inPiece(l) > mm + SEEN).map(([l]) => l));
-    if (kept.size) {
-      out = sewOn((l) => !kept.has(l));
+    // but the font's cut stays where the way to a sign would lie over the sewing for more than the design allows (1 mm: human
+    // decision-maker, rev 1978, 2908), or in sight through a piece already sewn: all the cuts of a letter tried together,
+    // then one by one
+    const bad = () => {
+      const over = overSewn(out, doc, seen.plan);
+      return (l: number) => (over.get(l) ?? 0) + seen.long.reduce((n, w) => (w.letter === l && w.from === w.to ? n + w.mm : n), 0);
+    };
+    const was = bad(), of = new Map<number, number[]>();
+    for (const i of sew) of.set(objs[i].text!.letter!, [...(of.get(objs[i].text!.letter!) ?? []), i]);
+    const had = new Map([...of.keys()].map((l) => [l, was(l)]));
+    const good = new Set<number>();
+    const sewOn = async (which: Set<number>) => {
+      out = objs.map((o, i) => (which.has(i) ? linked([o], "join")[0] : o));
       seen = await within(out, doc, plan, (l) => letters.has(l), across);
+      return bad();
+    };
+    const all = await sewOn(sew);
+    const left = [...of].filter(([l, at]) => all(l) > had.get(l)! + SEEN || (at.forEach((i) => good.add(i)), false));
+    if (left.length) {
+      for (let k = 0; k < Math.max(...left.map(([, at]) => at.length)); k++) {
+        const now = left.flatMap(([l, at]) => (at.length > 1 && k < at.length ? [[l, at[k]]] : []));
+        if (!now.length) break;
+        const one = await sewOn(new Set([...good, ...now.map(([, i]) => i)]));
+        for (const [l, i] of now) if (one(l) <= had.get(l)! + SEEN) good.add(i);
+      }
+      await sewOn(good);
     }
   }
   // each cut may turn the pieces around it (the engine ends them towards what comes next): looked at again until none is left.

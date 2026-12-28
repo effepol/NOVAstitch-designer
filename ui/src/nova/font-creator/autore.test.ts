@@ -313,6 +313,13 @@ const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSp
       const cuts = got.slice(0, -1).filter((o) => o.trimAfter).length;
       check(cuts === cut && !(await lettersTooFar(got, docOf([]), plan)).size, `la.14 a dot ${gap} mm above its stem, ${json(link)} in the font: ${cut ? "cut" : "sewn on"} (${cuts})`);
     }
+    // the stem sewn down to its foot, the dot 2 mm above it: sewn on, the thread would lie over the stem for its whole length
+    {
+      const [stem, dot] = i(2, { trimAfter: true });
+      const down = [{ ...stem, start: [0, -8], end: [0, 0] }, dot] as DesignObject[];
+      const got = await withinReach(down.map((o, k) => (k ? o : { ...o, trimAfter: true })), docOf([]), plan, () => true);
+      check(got[0].trimAfter === true, "la.14 a dot reached only over the stem already sewn: the font's cut stays (rev 1978)");
+    }
     // a run left from the body to the dot, after a cut or without one: it goes, and the thread is cut once
     for (const trimAfter of [true, false]) {
       const [stem, dot] = i(5, trimAfter ? { trimAfter } : { link: "join" });
