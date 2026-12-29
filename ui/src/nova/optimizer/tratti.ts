@@ -81,6 +81,8 @@ export function cutPieces(start: Sewn, overMax: number, sew: (doc: StitchDocumen
     for (const p of left) {
       if (p.from === undefined || p.to === undefined) continue;
       let from = now.plan.objects[p.from], to = now.plan.objects[p.to];
+      // a long way to the next piece is sewn in more stitches, the first of them the object's it leaves
+      if (from === to && now.plan.objects[p.to + 1] !== to && to < objs.length - 1) to++;
       while (from > 0 && isPassage(objs[from])) from--;
       while (to < objs.length - 1 && isPassage(objs[to])) to++;
       const way = `${objs[from].id} ${objs[to].id}`;
