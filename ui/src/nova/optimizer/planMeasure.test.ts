@@ -134,6 +134,16 @@ const sat = (id: string, visitOf?: string) => ({ id, name: id, thread: "t", stit
   check([whole, across, free].every((x) => long(x) > 1), `r.2971 beyond the half, across the rows, or not tied: as before (${[whole, across, free].map((x) => long(x).toFixed(2)).join(", ")})`);
 }
 
+// r.2985 (module q): a column that begins in a point, its corner written once, as underlay: its first triangle covers too
+{
+  const col = (p: [number, number]) => ({ ...sat("A"), paths: [[p, [0, 6]], [p, [6, 6]]].map((l) => ({ closed: false, nodes: l.map((q) => ({ p: q })) })) }) as unknown as DesignObject;
+  // thread along the cloth, then the column over it: its corner (3, 0), the first top stitch to (4.5, 3), back to (1.5, 3), then the rows
+  const rows = Array.from({ length: 30 }, (_, i): [number, number, number, number] => [i % 2 ? 4.5 : 1.5, 3 + i * 0.1, 1, 0]);
+  const of = (corner: [number, number]) => measurePlan([run("B-rp1"), col(corner)], planOfPts([[3, 1, 0, 0], [3, 3, 0, 0], [3, 3.5, 0, 0], [3, 3, 1, FLAG.UNDERLAY], [3, 0, 1, FLAG.UNDERLAY], [4.5, 3, 1, 0], ...rows]), { overMax: 1, sewThrough: 3 }).sight;
+  const own = of([3, 0]), other = of([3, -2]);
+  check(own < 0.3 && other > own + 1, `r.2985 the thread under the first triangle is covered (in sight ${own.toFixed(2)}), not when the point is no corner (${other.toFixed(2)})`);
+}
+
 // r.2980 (the human decision-maker): the tie a cut leaves over the column already sewn is told apart from the column's own closing
 {
   const rows = Array.from({ length: 42 }, (_, i): [number, number, number, number] => [i % 2 ? 6 : 0, i * 0.1, 0, 0]); // ends at (6, 4.1)
