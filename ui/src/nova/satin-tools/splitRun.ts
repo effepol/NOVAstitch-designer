@@ -8,7 +8,7 @@
 import type { DesignObject, NovaMode, SplitGroup, StitchDocument } from "../../types";
 import { useStore } from "../../store";
 import { t } from "../core/i18n";
-import { runCommand } from "../core/commands";
+import { runFromPanel } from "../core/commands";
 import { beginWork } from "../core/pendingWork";
 import { redrawCanvas } from "../core/registry";
 import { objectName } from "../../lib/objectName";
@@ -323,9 +323,9 @@ export function startSplit(params: SplitParams, mode: NovaMode, hooks: SplitHook
     const fresh = prev === before && !!a.info.record;
     madeNow = fresh ? a.info.record! : null;
     try {
-      if (edit?.change) runCommand("overlap" in edit.change ? "m.split.setOverlap" : "m.split.setEnds", { group: edit.group, ...edit.change, planned: { before, patch: a.patch, ...(brother ? { brother } : {}) } });
-      else if (edit) runCommand<PlannedEdit>("m.split.edit", { group: edit.group, cuts: params.cuts, rungs: params.directions, ...(params.laps ? { laps: params.laps } : {}), planned: { before, patch: a.patch } });
-      else runCommand<SplitParams & PlannedSplit>("m.split.apply", { ...params, planned: { before, patch: a.patch } });
+      if (edit?.change) runFromPanel("overlap" in edit.change ? "m.split.setOverlap" : "m.split.setEnds", { group: edit.group, ...edit.change, planned: { before, patch: a.patch, ...(brother ? { brother } : {}) } });
+      else if (edit) runFromPanel<PlannedEdit>("m.split.edit", { group: edit.group, cuts: params.cuts, rungs: params.directions, ...(params.laps ? { laps: params.laps } : {}), planned: { before, patch: a.patch } });
+      else runFromPanel<SplitParams & PlannedSplit>("m.split.apply", { ...params, planned: { before, patch: a.patch } });
     } finally {
       madeNow = null;
     }

@@ -115,7 +115,9 @@ void (async () => {
   // c.4
   reset();
   answer = "cancelled";
-  s().commit((d) => ({ ...d, objects: [...d.objects].reverse() }));
+  // B137 (rev 2935): the window no longer changes the order of an optimized design; one changed by a version before,
+  // saved and opened again
+  s().setDoc(structuredClone({ ...s().doc, objects: [...s().doc.objects].reverse() }));
   await deoptimizeFor(s().doc)!.run();
   check(confirms[0]?.[1].editedSince === true, `c.4 changed since: the confirmation says what is lost (${JSON.stringify(confirms)})`);
 

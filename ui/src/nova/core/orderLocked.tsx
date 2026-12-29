@@ -22,7 +22,7 @@ export function setOrderLockedOpener(o: Opener | null): void {
 export function OrderLockedWindow({ canDeoptimize, onAnswer }: { canDeoptimize: boolean; onAnswer: (deoptimize: boolean) => void }) {
   return (
     <Dialog
-      title={t("core.anyway.title")}
+      title={t("core.sequence.locked.title")}
       nova="core"
       onClose={() => onAnswer(false)}
       footer={

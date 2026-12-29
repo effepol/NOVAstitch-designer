@@ -177,7 +177,24 @@ const L = () => [satin("stem", 1, -15, 1, 0, 2), satin("foot", 1, -1, 7, -1, 2)]
   same("q.236 the letters of a word are all there, whatever end it is sewn from", [...new Set(back.map((o) => o.text?.letter))].sort(), [1, 2]);
 
   // --- q.235
-  const stays = async (what: string, content: string, p: object) => same(`q.235 ${what}`, await lay(content, true, p), await lay(content, false, p));
+  // beside the same font without its letters' routes, not the first lettering shown while one writes: that one leaves the thread
+  // over the sewing to the better one (B203)
+  const noRoutes = async (content: string, p: object) => {
+    const was = font.glyph;
+    font.glyph = async (...a) => {
+      const g = await was.apply(font, a);
+      if (!g) return g;
+      const { joins: _j, ...rest } = g;
+      void _j;
+      return rest;
+    };
+    try {
+      return await lay(content, true, p);
+    } finally {
+      font.glyph = was;
+    }
+  };
+  const stays = async (what: string, content: string, p: object) => same(`q.235 ${what}`, await lay(content, true, p), await noRoutes(content, p));
   await stays("the rule «near»", "HLH", { nova: { ends: "near" } });
   await stays("a trim chosen between the letters", "HLH", { nova: { link: "trim" } });
   await stays("a sheet with every letter", "HL".repeat(21), {});

@@ -77,8 +77,9 @@ export async function authorsPass(spec: TextSpec, objects: DesignObject[], ctx: 
       console.warn("nova: the way to the dots could not be worked out; they are sewn as they were", e);
     }
   try {
+    const nova = (spec.nova ?? {}) as LetteringNova;
     const colours = new Set((lettersOf(met) ?? []).filter((l) => manyColours(l.objs)).map((l) => l.letter));
-    return await withinReach(met, doc, planner ?? (await appEngine()).plan, (l) => !colours.has(l), !((spec.nova ?? {}) as LetteringNova).link);
+    return await withinReach(met, doc, planner ?? (await appEngine()).plan, (l) => !colours.has(l), !nova.link, (l) => (nova.ends ?? "font") === "font" && !nova.manual?.[l] && !ctx.letters?.get(l)?.glyph.end, !lettersNotJoined.has(spec));
   } catch (e) {
     console.warn("nova: the thread inside the letters could not be looked at; it stays", e);
     return met;

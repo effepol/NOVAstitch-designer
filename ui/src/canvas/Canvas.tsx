@@ -1,4 +1,5 @@
 // NOVAstitch (module q, data, Architect, B69): the shapes of a lettering being edited
+import { changesHeld, copiesOf } from "../nova/core/optimizedLock";
 import { currentDrafts } from "../nova/core/writing";
 import { docWithShapes, writingGroups, planWithoutDrafts, selectionWithShapes } from "../nova/core/writingView";
 import { finishFirst, mustWait, stuck } from "../nova/core/pendingWork";
@@ -1068,7 +1069,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
   };
 
   /** Copies of objects beside the originals (in their groups; whole groups, letterings and gradients new). */
-  const cloneObjects = (objs: DesignObject[]) => freshCopies(useStore.getState().doc, objs, { inPlace: true });
+  const cloneObjects = (objs: DesignObject[]) => freshCopies(useStore.getState().doc, copiesOf(useStore.getState().doc, objs), { inPlace: true }); // NOVAstitch (B140)
 
   /** A live corner widget of a selected shape near `p` (node tool). */
   const cornerWidgetHit = (p: Vec2, tol: number) => {
@@ -2506,7 +2507,8 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
     const cp = liveCheckpoint();
     if (cp && s.doc !== cp) {
       const next = runEditPasses(cp, s.doc);
-      if (next !== s.doc) s.set({ doc: next });
+      // NOVAstitch (B137): a pass does not change what Ottimizza holds
+      if (next !== s.doc && !changesHeld(s.doc, next)) s.set({ doc: next });
     }
     // a click or a drag that changed nothing: no undo step, the redo steps stay
     s.dropCheckpoint();
