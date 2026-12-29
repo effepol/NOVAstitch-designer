@@ -100,9 +100,16 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 /**
  * The copyright lines of a licence text (an OFL.txt, a LICENSE written here): the lines before the OFL's
  * notice or the licence itself that name a copyright. Empty: none.
+ * NOVAstitch (module q, data, Architect, B209): with the OFL's notice below them, the lines after the first one too: a
+ * notice may go on to the next line («with Reserved Font Name …») or name who else worked on the font.
  */
 export function copyrightLines(text: string): string[] {
   const lines = text.replace(/\r\n?/g, "\n").split("\n");
   const stop = lines.findIndex((l) => /^This Font Software is licensed|^-{10,}|^SIL OPEN FONT LICENSE/i.test(l.trim()));
-  return (stop < 0 ? lines : lines.slice(0, stop)).map((l) => l.trim()).filter((l) => /copyright|\(c\)|©/i.test(l));
+  const names = (l: string) => /copyright|\(c\)|©/i.test(l);
+  if (stop < 0) return lines.map((l) => l.trim()).filter(names);
+  const head = lines.slice(0, stop).map((l) => l.trim());
+  const first = head.findIndex(names);
+  // «Original font: …» is written again from the font's own data
+  return first < 0 ? [] : head.slice(first).filter((l) => l && !/^Original font: /.test(l));
 }

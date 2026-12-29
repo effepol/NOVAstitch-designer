@@ -235,7 +235,8 @@ export async function availableFonts(lists: FontLists = programLists): Promise<A
   return [
     ...emb.map((f) => (f.source === "download" ? row(f, "download", !!f.installed) : row(f, "bundled"))),
     ...BUNDLED_OUTLINE.map((f) => row(f, "bundled")),
-    ...mine.map((f) => row(f, "user")),
+    // NOVAstitch (module q, data, Architect, B205): the font files that come with the program are its own
+    ...mine.map((f) => row(f, f.source === "bundled" ? "bundled" : "user")),
   ];
 }
 
