@@ -19,7 +19,7 @@ import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { appEngine } from "./engine";
 import { isLetterLink, letteringPass, lettersOf, moved, ownedElsewhere, travelRuns, type LetteringNova, type PlacedLetter } from "./lettering";
 import { comesBack } from "../core/lineEnds";
-import { lettersTooFar, withinReach } from "./dotCuts";
+import { hasSign, lettersTooFar, withinReach } from "./dotCuts";
 import { realEndsOf } from "./rtl";
 import { joinedPass } from "./recipe/joined";
 import { marked } from "./recipe/letters";
@@ -126,6 +126,12 @@ async function lettersPass(spec: TextSpec, objects: DesignObject[], ctx: TextPas
             kept.add(i);
             return told(author[i], l, ctx.letters?.get(l.letter));
           }
+        }
+        // module q (B201, rev 1978, 2923): a letter with an accent or a dot that no way of the program sews without a piece too
+        // long over the sewing: as the font has it, when that has none. Its thread to the sign is sewn or cut after (dotCuts.ts)
+        if (was.pieces && hasSign(l.objs[0].text?.glyph ?? "") && !(await alone(author[i])).pieces) {
+          kept.add(i);
+          return told(author[i], l, ctx.letters?.get(l.letter));
         }
         for (const way of ways) if (!same(way[i], today[i]) && noWorse(await alone(way[i]), was)) return told(way[i], l, ctx.letters?.get(l.letter));
         return today[i];
