@@ -187,6 +187,7 @@
   "k.exitCheck.sightUnseen": "«{ch}» a {mm} mm: filo in vista non misurato, da guardare",
   "k.exitCheck.sight": "«{ch}» a {mm} mm: filo in vista {v} mm",
   "k.exitCheck.sightPiece": "«{ch}» a {mm} mm: filo in vista {v} mm, un pezzo da solo di {p} mm",
+  "k.exitCheck.sticksOutUnseen": "«{ch}» a {mm} mm: i punti che sporgono non si sono potuti misurare, da guardare",
   "k.exitCheck.hole": "«{ch}» a {mm} mm: filo nel buco della lettera {v} mm",
   "k.exitCheck.sticksOut": "«{ch}» a {mm} mm: un punto sporge di {v} mm dal raso",
   "k.exitCheck.bare": "«{ch}» a {mm} mm: il pezzo {n} non si cuce per il {p}%",

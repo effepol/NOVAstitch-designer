@@ -187,6 +187,7 @@
   "k.exitCheck.sightUnseen": "«{ch}» at {mm} mm: thread on top not measured, to be looked at",
   "k.exitCheck.sight": "«{ch}» at {mm} mm: thread on top {v} mm",
   "k.exitCheck.sightPiece": "«{ch}» at {mm} mm: thread on top {v} mm, one piece alone {p} mm",
+  "k.exitCheck.sticksOutUnseen": "«{ch}» at {mm} mm: the stitches that stick out could not be measured, to be looked at",
   "k.exitCheck.hole": "«{ch}» at {mm} mm: thread over the hole of the letter {v} mm",
   "k.exitCheck.sticksOut": "«{ch}» at {mm} mm: a stitch sticks out {v} mm from the satin",
   "k.exitCheck.bare": "«{ch}» at {mm} mm: piece {n} is not sewn for {p}%",

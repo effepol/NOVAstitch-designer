@@ -148,7 +148,9 @@ async function letterRows(f: FontProject, ch: string, objs: DesignObject[], mm: 
   }
   if (empty.length < O.length) {
     const [v, at] = sticksOutAt(O, rr);
-    if (v >= SPORGE) row(v >= OLTRE ? "defect" : "warning", "k.exitCheck.sticksOut", { v: n1(v) }, at);
+    // no satin stitch read as one: not measured, never «all right»
+    if (Number.isNaN(v)) row("unseen", "k.exitCheck.sticksOutUnseen", {}, null);
+    else if (v >= SPORGE) row(v >= OLTRE ? "defect" : "warning", "k.exitCheck.sticksOut", { v: n1(v) }, at);
   }
   // not under 7 mm of capital nor in the shirt fonts: there the narrow satin is sparse on purpose (V107). controllo.py knows
   // those by name, from its list; here a font marked «Don't optimize» stands for them
