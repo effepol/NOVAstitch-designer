@@ -5,7 +5,7 @@
 // Marked data-nova="m".
 
 import { useMemo } from "react";
-import { runCommand } from "../core/commands";
+import { runFromPanel } from "../core/commands";
 import { t, useLanguage } from "../core/i18n";
 import { useStore } from "../../store";
 import type { StitchDocument } from "../../types";
@@ -23,7 +23,7 @@ export function chooseCorner(id: string, style: CornerStyle, corner: number | nu
 
 /** «Rendi modificabile» on satin `id`: every corner with a type (or corner `corner`) becomes "free". */
 export function freeCorner(id: string, corner: number | null = null): void {
-  runCommand("m.corners.free", corner === null ? { id } : { id, corner });
+  runFromPanel("m.corners.free", corner === null ? { id } : { id, corner });
 }
 
 /** What the buttons show for satin `id` (exported for the tests): the type lit, «Rendi modificabile» on or off. */

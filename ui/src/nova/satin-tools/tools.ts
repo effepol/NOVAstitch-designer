@@ -15,7 +15,7 @@ import { guideAcross, guideHit, guidesOf, isSatin, setGuides, type Guide } from 
 import { unitIds } from "../../canvas/transform";
 import { groupOffers, groupPlan, onGroupPreviewCarried, seedGroupOffers, splitGroupOf, splitGroupState, type GroupChange } from "./group";
 import { onCanvasRedraw, redrawCanvas, registerCanvasLayer, registerDrawingTool, type LayerInfo, type ToolKey, type ToolPointerEvent } from "../core/registry";
-import { runCommand } from "../core/commands";
+import { runFromPanel } from "../core/commands";
 import { currentMode } from "../core/mode";
 import { t } from "../core/i18n";
 import { draftStep, emptyDraft, previewOf, type TwoRailDraft } from "./twoRails";
@@ -60,7 +60,7 @@ const toast = (key: string, kind: "info" | "error" = "info") => useStore.getStat
 /** Run a command and select what it added. */
 function runAndSelect(id: string, params: unknown): void {
   const before = new Set(useStore.getState().doc.objects.map((o) => o.id));
-  runCommand(id, params);
+  runFromPanel(id, params);
   const added = useStore.getState().doc.objects.filter((o) => !before.has(o.id)).map((o) => o.id);
   if (added.length) useStore.getState().select(added);
 }
@@ -230,7 +230,7 @@ function syncGroup(): SplitGroup | null {
   let g = currentGroup();
   if (g && g.id !== editing && splitGroupState(useStore.getState().doc, g).state !== "ok") {
     // a piece or a link deleted or reshaped by hand: the group becomes plain satins
-    runCommand("m.split.unlink", { group: g.id });
+    runFromPanel("m.split.unlink", { group: g.id });
     toast("m.split.unlinked");
     g = null;
   }
@@ -302,7 +302,7 @@ function commitGroup(): void {
   const g = currentGroup();
   if (!g) return;
   if (splitGroupState(useStore.getState().doc, g).state !== "ok") {
-    runCommand("m.split.unlink", { group: g.id });
+    runFromPanel("m.split.unlink", { group: g.id });
     toast("m.split.unlinked");
     resetSplit();
     return;
@@ -343,7 +343,7 @@ export function changeGroup(group: string, change: GroupChange, selectGroup = fa
   const g = useStore.getState().doc.nova?.splitGroups?.find((x) => x.id === group);
   if (!g) return;
   if (splitGroupState(useStore.getState().doc, g).state !== "ok") {
-    runCommand("m.split.unlink", { group });
+    runFromPanel("m.split.unlink", { group });
     toast("m.split.unlinked");
     return;
   }

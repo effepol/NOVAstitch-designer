@@ -81,6 +81,16 @@ export function runCommand<P>(id: string, params: P): void {
   step(cmd, params, undefined);
 }
 
+/** NOVAstitch (module m, B137, 0 on #710): runCommand from a panel, a menu, a tool of the canvas — whoever has no
+ *  one to tell: a refusal for what Ottimizza holds ends here, its notice already on its way; any other error goes on. */
+export function runFromPanel<P>(id: string, params: P): void {
+  try {
+    runCommand(id, params);
+  } catch (e) {
+    if (!(e instanceof CommandError && e.code === "optimized")) throw e;
+  }
+}
+
 /** NOVAstitch (module q, data, Architect, B71): what is being written, finished; an error when it can't be, so whoever asked knows. */
 export async function finishOrRefuse(): Promise<void> {
   if (!(await finishFirst())) throw new CommandError("not_ready", t("core.work.refused"));

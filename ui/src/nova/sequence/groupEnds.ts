@@ -8,7 +8,7 @@
 import type { PlanData, StitchDocument, Vec2 } from "../../types";
 import { planOf, useStore } from "../../store";
 import { registerCanvasLayer, redrawCanvas, type LayerDragEvent } from "../core/registry";
-import { runCommand } from "../core/commands";
+import { runFromPanel } from "../core/commands";
 import { boundsMid, nearestMark, pinGap, pinReach } from "../../canvas/handles";
 import { branchOf, stillDoc, type Branch } from "./branch";
 import { drawMarks, startEndMarksOf, type Mark } from "./overlay";
@@ -73,7 +73,7 @@ function pinAt(p: Vec2, scale: number, press = false): { b: Branch; m: Mark } | 
 type Ends = { group: string; start: Vec2 | null; end: Vec2 | null };
 /** Module m makes the group again with these ends (one command, one undo step); the new group stays selected. */
 function setEndsHere(ends: Ends): void {
-  runCommand("m.split.setEnds", ends);
+  runFromPanel("m.split.setEnds", ends);
   const g = useStore.getState().doc.nova?.splitGroups?.find((x) => x.id === ends.group);
   if (g) useStore.getState().select([...g.pieceIds, ...g.linkIds]);
 }

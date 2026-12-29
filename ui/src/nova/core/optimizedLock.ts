@@ -70,10 +70,15 @@ const sameValue = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === J
 
 /** Whether `after` changes something Ottimizza holds in `before`: a held object taken out, or changed in anything but
  *  `visible` and `locked`; the order of the held objects; or an object that was already there put between two of them
- *  (rev 2231). New objects, wherever they go, do not count (rev 2264). A change of the record itself
- *  (nova.optimizations: Ottimizza, De-ottimizza, another design opened) is not an edit and is never refused. */
+ *  (rev 2231); the colour or the weight of a thread they are sewn with, or that thread taken out. New objects, wherever
+ *  they go, do not count (rev 2264). A change of the record itself (a new nova.optimizations: Ottimizza, De-ottimizza,
+ *  another design opened) is not an edit and is never refused — so any edit that writes a new nova.optimizations passes
+ *  whatever else it changes. On 29/12 only r's commands do: Ottimizza, De-ottimizza and r.afterEdit (which marks an
+ *  entry «following», or optimizes it again): whoever adds another must check it here. The design's own
+ *  settings (straight sewing up to, trims, options, hoop) change the stitches without touching an object: not held
+ *  here, asked of the Architect (0 on #710). */
 export function changesHeld(before: StitchDocument, after: StitchDocument): boolean {
-  if (after === before || after.objects === before.objects) return false;
+  if (after === before || (after.objects === before.objects && after.threads === before.threads)) return false;
   const opt = (d: StitchDocument) => (d.nova as { optimizations?: unknown } | undefined)?.optimizations;
   if (opt(after) !== opt(before)) return false;
   const held = optimizedHeld(before);
@@ -87,6 +92,16 @@ export function changesHeld(before: StitchDocument, after: StitchDocument): bool
     const a = o as unknown as Record<string, unknown>, b = n as unknown as Record<string, unknown>;
     for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) if (!FREE_FIELDS.has(k) && !sameValue(a[k], b[k])) return true;
   }
+  // the threads they are sewn with (0 on #710): the colour and the weight, which changes the stitches; a thread taken
+  // out. Its name, brand and code are free, and so are the threads no held object uses
+  const used = new Set(before.objects.filter((o) => held.has(o.id)).map((o) => o.thread));
+  const threadsNow = new Map(after.threads.map((t) => [t.id, t]));
+  if (after.threads !== before.threads)
+    for (const t of before.threads) {
+      if (!used.has(t.id)) continue;
+      const n = threadsNow.get(t.id);
+      if (!n || n.color.toLowerCase() !== t.color.toLowerCase() || n.weight !== t.weight) return true;
+    }
   // the order: the held ones as they were; the objects already there between them, the same ones
   const had = new Set(before.objects.map((o) => o.id));
   const order = (d: StitchDocument) => d.objects.map((o) => o.id).filter((id) => had.has(id));

@@ -1,6 +1,6 @@
 // B137 (rev 2935; the human decision-maker's rule of 10/12, rev 2034): an optimized design is locked whole. One rule,
 // in the store and in the commands, whoever asks (canvas, keys, panels, menus, commands, Assisted mode, bridge).
-//   ob.1 moved with the arrows, deleted, a value changed, a command (0.transform): not done, the notice with
+//   ob.1 moved with the arrows, deleted, a value changed, the colour or weight of its thread, a command (0.transform): not done, the notice with
 //        «De-ottimizza» and «Chiudi»; no undo step; the command gives «optimized» to whoever asked
 //   ob.2 still allowed: select, show and hide, Undo, a new object (free: it moves), a copy (born free: it moves)
 //   ob.3 after «De-ottimizza» (the record changes) everything is free again; each object's own padlock as it was
@@ -54,6 +54,17 @@ void (async () => {
   check(st().doc.objects.length === 3, "ob.1 «Elimina»: nothing deleted");
   st().updateObject("A", { thread: "k2" });
   check(st().doc === opt, "ob.1 a value changed in a panel: not done");
+  const thread = (patch: object, id = "k1") => st().commit((d) => ({ ...d, threads: d.threads.map((x) => (x.id === id ? { ...x, ...patch } : x)) }));
+  thread({ color: "#00aa00" });
+  thread({ weight: 60 });
+  check(st().doc === opt, "ob.1 the colour or the weight of its thread: not done (0 on #710)");
+  thread({ name: "Rosso vivo" });
+  check(st().doc.threads[0].name === "Rosso vivo", "ob.1 …its thread's name: free");
+  st().undo();
+  st().commit((d) => ({ ...d, threads: [...d.threads, { id: "k2", name: "Blu", color: "#0000cc", brand: "", code: "" }] }));
+  thread({ color: "#0000ff" }, "k2");
+  check(st().doc.threads.find((x) => x.id === "k2")?.color === "#0000ff", "ob.1 …a thread no held object uses: free");
+  open(opt, ["A", "B"]);
   let err: unknown = null;
   try {
     runCommand("0.transform", { ids: ["A"], move: [5, 5] });
