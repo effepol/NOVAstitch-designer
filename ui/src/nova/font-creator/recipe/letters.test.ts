@@ -21,7 +21,7 @@ import type { TextSpec } from "../../../lib/text";
 import { FLAG, type DesignObject, type PlanData, type StitchDocument, type Vec2 } from "../../../types";
 import { satin } from "../fontkit";
 import { endsOf } from "../rtl";
-import { allowed, forgetMeasures, measuredCount, measuredPass } from "./measured";
+import { allowed, better, forgetMeasures, measuredCount, measuredPass } from "./measured";
 import type { RouteStep } from "./types";
 import { withoutRecipe } from "./without";
 
@@ -187,6 +187,13 @@ const near = (what: string, d: number | string) => check(typeof d === "number" &
     ["the same", was, true], ["a trim more, all else better", m(4, 0, 0, 0), false], ["a jump more", m(2, 2, 10, 2), false], ["as many pieces over the sewing, longer in all (rev 2988)", m(2, 1, 10, 2.1), true], ["two pieces over the sewing for one, shorter in all", m(2, 1, 10, 1.9, 2), false], ["shorter over the sewing, a piece over another colour", m(2, 1, 10, 0, 0, 1, 1.5), false],
     ["0.1 mm more in sight and no trim less", m(3, 1, 10.1, 2), false], ["3 mm more for a trim less", m(2, 1, 13, 2), true], ["3.1 mm more for a trim less", m(2, 1, 13.1, 2), false], ["6 mm more for two trims less (B135: 3 for each)", m(1, 1, 16, 2), true], ["6.1 mm more for two trims less", m(1, 1, 16.1, 2), false],
   ] as const) same(`q.94 ${what}`, allowed(now, was), yes);
+  // between a word as chosen and as the font sews it today the trims come before the pieces over the sewing: the pieces are cut
+  // after, where it can be done, and with the pieces first a word had five trims for two (human decision-maker, rev 2990)
+  for (const [what, today, now, yes] of [
+    ["a trim fewer, two pieces more over the sewing", m(2, 0, 10, 4, 2), m(3, 0, 10, 0, 0), true],
+    ["two pieces fewer over the sewing, a trim more", m(3, 0, 10, 0, 0), m(2, 0, 10, 4, 2), false],
+    ["as many trims, less thread in sight, a piece more over the sewing", m(2, 0, 5, 2, 1), m(2, 0, 10, 0, 0), false],
+  ] as const) same(`q.94 ${what}`, better(today, now), yes);
   // the words judged here on their own plan, not by the pass's numbers
   const judge = (objs: DesignObject[]) => {
     const p = planWith(engine, { ...useStore.getState().doc, objects: objs });
