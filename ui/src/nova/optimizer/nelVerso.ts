@@ -15,7 +15,7 @@ import type { PlanMeasure } from "./planMeasure";
 import type { NetSide } from "./maiPeggio";
 
 export interface AlongRule { angle: number; length: number }
-/** Rev 2222 (Signor Poletti): ±20°, 5 mm a passage. */
+/** Rev 2222 (the human decision-maker): ±20°, 5 mm a passage. */
 export const ALONG: AlongRule = { angle: 20, length: 5 };
 const REACH = 0.3, EDGE = 0.2, STEP = 0.01, CELL = 1;
 
@@ -98,7 +98,7 @@ export interface OverAlong {
   /** The passages along. */
   overAlongPieces: number;
   /** Rev 2226: each passage over the sewing not along (across the satin under it, or longer than the rule), its
-   *  length (mm, tried every 0.01 mm), longest first; the Signor Poletti fixes the longest allowed from these. */
+   *  length (mm, tried every 0.01 mm), longest first; the the human decision-maker fixes the longest allowed from these. */
   across: number[];
   /** The rest of the over (mm): not allowed in the rule of zero with P. */
   other: number;

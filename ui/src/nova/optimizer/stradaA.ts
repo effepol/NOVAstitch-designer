@@ -16,7 +16,7 @@
 //    matching as NetworkX), two of them left open: the start and the end;
 // 2. Euler walks from either end, the choices shuffled with a fixed seed; the walk with the fewest «late» moves
 //    is kept: a covered move whose cover is sewn before it, or a continuous piece over columns already sewn
-//    (outline and 0.2 mm, «trifilo») longer than OVER (Signor Poletti: piece by piece, each within 1 mm);
+//    (outline and 0.2 mm, «trifilo») longer than OVER (the human decision-maker: piece by piece, each within 1 mm);
 // 3. the late moves priced again as in sight, and solved again (rounds), the best by the criterion kept.
 // The route comes out in the study's format (Route), and postman.ts makes it visits and passages.
 
@@ -77,7 +77,7 @@ export interface StradaAParams {
    *  Absent: the design's nova.optimizer.hiddenAlongOtherLines, else true. false: along those lines only up to
    *  sewThrough, as any move. */
   alongOtherLines?: boolean;
-  /** Rev 2093, 2113 (Signor Poletti, with 0's engine): a piece of a move running ALONG a column of this thread already sewn, at least
+  /** Rev 2093, 2113 (the human decision-maker, with 0's engine): a piece of a move running ALONG a column of this thread already sewn, at least
    *  SPARSE_MIN long, is sewn as a sparse satin over the column (a copy «<column>-rzN» with span.sparse), priced between
    *  covered and in sight. Default true; false: those pieces as before (over the sewing, within OVER). */
   sparse?: boolean;
@@ -148,13 +148,13 @@ export interface StradaAParams {
    */
   passes?: number;
   /**
-   * Contract rev 2222 (Signor Poletti, strada P, m's «fratello minore» only): a run over a column of ours already sewn
+   * Contract rev 2222 (the human decision-maker, strada P, m's «fratello minore» only): a run over a column of ours already sewn
    * is allowed when it goes along the column's stitches (the rung between its rails there, within ±angle°) and is at
    * most `length` mm; the candidates on the real plan judged the same way (nelVerso.ts). Absent: as «Ottimizza disegno».
    */
   along?: { angle: number; length: number };
   /**
-   * Contract rev 2224 (Signor Poletti, the spare trim, m's «fratello minore» only): the part of the group each column
+   * Contract rev 2224 (the human decision-maker, the spare trim, m's «fratello minore» only): the part of the group each column
    * is in (columns whose outlines touch, gruppo.ts groupParts). Between two parts a move is a spare trim, at any
    * distance: cheaper than thread in sight, not counted among the trims; on the real plan the same. Absent: as «Ottimizza disegno».
    */
@@ -177,7 +177,7 @@ export interface StradaAParams {
    */
   fills?: readonly DesignObject[];
   /**
-   * Contract rev 2186 (Signor Poletti): the place of each object in the design (its index), for the order rule: a
+   * Contract rev 2186 (the human decision-maker): the place of each object in the design (its index), for the order rule: a
    * stretch of a column (a visit) lying on a fill of its thread drawn before the column is sewn after that fill.
    * Absent: no such rule (the tests that give none).
    */
@@ -261,7 +261,7 @@ const SWAPPED = 3;
 const REPAIR_BASE = 400; // walks judged at most per round by the repair (a number, never a time: rev 1995)
 /**
  * Under a fill sewn after it, a passage counts as covered only at least this far inside the fill's outline (mm).
- * Signor Poletti, rev 1951 (the contract's «margine nei riempimenti», preset 1 mm). The base: the design's fillMargin
+ * the human decision-maker, rev 1951 (the contract's «margine nei riempimenti», preset 1 mm). The base: the design's fillMargin
  * comes as `fillMargin` (rev 1987).
  */
 const FILL_MARGIN_BASE = 1;
@@ -349,7 +349,7 @@ const SPARSE_IN = 0.45;
 /** Rev 2093/2325 (0's engine, satin.rs SPARSE_MIN_WIDTH, a copy): a column narrower than this (mm, its mean width) is
  *  sewn sparse along its centre (with one row across it, rev 2325). */
 const SPARSE_MIN_WIDTH = 1;
-/** Rev 2122 (Signor Poletti, strada B), rev 2323/2325: the sparse satin as 0's engine sews it over column c, for the
+/** Rev 2122 (the human decision-maker, strada B), rev 2323/2325: the sparse satin as 0's engine sews it over column c, for the
  *  stretch the judge read from a to z (quota along the column, its start head 0; never nearer a head than SPARSE_IN):
  *  - rows across the column every SPARSE_ROW from the start head, from a's side to z's, every row from the rail nearest a
  *    to the other (rev 2120);
@@ -415,7 +415,7 @@ function rungAt(c: Sat, q: Vec2): Vec2 | null {
 }
 /** Rev 2090: an open line's points this near its ends (mm, along it) are not «over another object» (prova 1a). */
 const LINE_END = 0.5;
-/** Rule rev 2059 (Signor Poletti): «on the line» of a running or triple stitch, the machine's resolution (mm), as the metro. */
+/** Rule rev 2059 (the human decision-maker): «on the line» of a running or triple stitch, the machine's resolution (mm), as the metro. */
 const LINE_COVER = 0.1;
 /** From q to the border of a fill (0 inside): what «Cucitura dritta fino a» counts (rev 2440, 2465). */
 const toBorder = (q: Vec2, rings: Vec2[][]) => (insideRings(q, rings) ? 0 : ringNear(q, rings).d);
@@ -975,7 +975,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     const bb = all.reduce<[number, number, number, number]>((b, q) => [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[0]), Math.max(b[3], q[1])], [Infinity, Infinity, -Infinity, -Infinity]);
     sat.push({ id: f.id, x: [], y: [], poly: f.rings[0], bb, segs: [f.sid], rings: f.rings });
   }
-  // Contract rev 2186 (Signor Poletti, case 19): the order rule. For each piece of a column, the thread's fills drawn
+  // Contract rev 2186 (the human decision-maker, case 19): the order rule. For each piece of a column, the thread's fills drawn
   // before the column that it lies on (its centre or its rails inside the fill's outline, beyond the thread's thickness
   // FILO from its edge, sampled every 0.25 mm): the piece is sewn after them (the judge counts every one sewn before)
   const below = new Map<number, number[]>();
@@ -1400,11 +1400,11 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       if (best) baseConns.push({ u: f.h, v: H.h, w: best.w, key: `l${f.h}-l${H.h}`, pl: [best.a, best.b], cov: best.w < 1e-6 ? null : covers(best.a, best.b), inner: best.inner });
     }
   }
-  // rev 2090–2092 (Signor Poletti, prove 1b and 2b): along a running or triple line sewn after, a move may follow the
+  // rev 2090–2092 (the human decision-maker, prove 1b and 2b): along a running or triple line sewn after, a move may follow the
   // line (covered, rule rev 2059), not only go straight from node to node: from each node up to TRIM from the line
   // (straight to its nearest point), along the line, to another such node. Case A, an option (alongLines, on by
   // default): longer than «Cucitura dritta fino a»; off, up to it as any move.
-  // Rev 2169 (Signor Poletti, case 20): the thread's fills are such nodes too, entered FILL_SE inside where the line
+  // Rev 2169 (the human decision-maker, case 20): the thread's fills are such nodes too, entered FILL_SE inside where the line
   // comes nearest (up to TRIM); and the thread's own open lines in this route are such lines, covering the move only
   // if the route sews the line after it (its piece, as a column sewn after: else the move is late, priced as one).
   // The line stays sewn whole: the move only runs hidden under it
@@ -1791,12 +1791,12 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     const sewnAt = new Map<number, number>([[ALWAYS, Infinity]]);
     route.forEach((e, t) => { if (e.kind === "satin") { const n = left.get(e.sid!)!; left.set(e.sid!, n - 1); e.hidden = n > 1; if (!e.hidden) sewnAt.set(e.sid!, t); } });
     const under = new Set<string>(), long = new Set<string>(), lostEntry = new Set<string>(), sparse = new Set<string>();
-    // rev 2202 (Signor Poletti): a way along the thread's own line is in the line's holes (Object.along), sewn before the
+    // rev 2202 (the human decision-maker): a way along the thread's own line is in the line's holes (Object.along), sewn before the
     // line or after it: never under
     // rev 2222 (strada P): a part over a piece sewn before is not under when the move goes along that piece's rung there
     const partOk = (c: number[], t: number) => c.some((sid) => (sewnAt.get(sid) ?? -1) > t) || (!!p.along && c.some((sid) => alongPart.get(c)?.has(sid) && (sewnAt.get(sid) ?? -1) <= t));
     route.forEach((e, t) => { if (e.kind !== "satin" && e.cov && !(e.e as Conn).on && !e.cov.every((c) => partOk(c, t))) under.add(e.key!); });
-    // over columns already sewn, piece by piece (Signor Poletti, after rev 1927): every continuous piece within OVER,
+    // over columns already sewn, piece by piece (the human decision-maker, after rev 1927): every continuous piece within OVER,
     // closed at the first point not over a sewn column; a piece longer than that makes every move in it late. The
     // short pieces at the two ends of a move (the thread's thickness around the column it leaves or meets) are pieces
     // of their own, within the limit
@@ -1852,7 +1852,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     if (beaten()) return null;
     // the piece closed: the runs on one column of ours at least SPARSE_MIN long are sewn sparse over it (rev 2093); the
     // rest, between them, straight: every continuous straight piece within OVER, else every move in it late
-    // rev 2113 (Signor Poletti, strada a): a run over a column goes sparse only if it runs ALONG it: the stretch along the
+    // rev 2113 (the human decision-maker, strada a): a run over a column goes sparse only if it runs ALONG it: the stretch along the
     // column's direction (its nearest rail side) at least SPARSE_MIN and at least half the run; across it stays straight
     const alongCol = (b: typeof buf, i: number, j: number, L: number) => {
       const a = pointAt(b[i].l, b[i].s0), z = pointAt(b[j - 1].l, b[j - 1].s0 + b[j - 1].len), dir = colDir(sat[b[i].col], [(a[0] + z[0]) / 2, (a[1] + z[1]) / 2]);
@@ -1931,7 +1931,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     const fclose = () => { if (isOver(fpiece, TRIM)) { for (const k of fkeys) long.add(k); if (beaten()) throw STOP; } fpiece = 0; fkeys = new Set(); };
     try {
     route.forEach((e, t) => {
-      // rev 2071 (Signor Poletti, with 0): every visit ends on its last cover stitch: the move leaves from the rail nearest
+      // rev 2071 (the human decision-maker, with 0): every visit ends on its last cover stitch: the move leaves from the rail nearest
       // it (rev 2016)
       // a ring's hub passed by: in at one vertex, out at another, the way between along its line (covered)
       if (e.kind !== "satin" && ringOfHub.has(e.from)) { const pv = route[t - 1]; if (pv && pv.kind !== "satin" && pv.to === e.from && d2(pv.line[pv.line.length - 1], e.line[0]) > 1e-9) { fclose(); cclose(); } }
@@ -2861,7 +2861,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   // rev 2093: the length sewn sparse after the length in sight (its price is between covered and in sight)
   const key = (r: Round) => [r.tot.order ?? 0, r.tot.extra ?? 0, r.tot.overNo, r.tot.trims, r.tot.jumps, r.tot.sightLen, r.tot.sparseLen, r.tot.empty];
   const better = (a: Round, b: Round) => { const x = key(a), y = key(b); for (let i = 0; i < x.length; i++) if (Math.abs(x[i] - y[i]) > 1e-9) return x[i] < y[i]; return false; };
-  // each round priced only by the previous round's own judgement (Signor Poletti, after rev 1928: a move over the
+  // each round priced only by the previous round's own judgement (the human decision-maker, after rev 1928: a move over the
   // sewing in one walk is not penalized in the walks after); a pricing seen before ends the rounds (they would repeat)
   // a pricing seen before is solved again all the same (the walks are drawn anew); the rounds end after STALL rounds
   // with no better walk
@@ -3178,7 +3178,7 @@ export function optimizeDesignA(
   // rev 1999: «Cucitura dritta fino a» of the design (machine.sewThrough; none: 3 mm, the machine's default)
   opts = { ...opts, over: opts.over ?? overMaxOf(doc), fillMargin: opts.fillMargin ?? paramsOf(doc).fillMargin, sewThrough: opts.sewThrough ?? limitOf(doc) };
   const limits = { overMax: opts.over, sewThrough: opts.sewThrough, drawn: drawnLines(doc) };
-  // m's corner contacts (08/12, Signor Poletti): a way through only where the measure on the real plan gives the
+  // m's corner contacts (08/12, the human decision-maker): a way through only where the measure on the real plan gives the
   // passage covered. Without the engine's plan, never; with it, the route is made, planned and measured, the corners
   // in sight forbidden and the route made again (a few times at most)
   const banned = new Set<string>();
@@ -3482,12 +3482,12 @@ function designOnce(
     // column or a fill) stays where it is, sewn after that object
     const RUNS = opts.runs ?? doc.nova?.optimizer?.optimizeRuns ?? true;
     // rev 2091–2092: case A, the move hidden along a line sewn after beyond «Cucitura dritta» (option, on by default)
-    // rev 2095–2096 (Signor Poletti): two options; the second (other colours) only with the first (the same colour) on
+    // rev 2095–2096 (the human decision-maker): two options; the second (other colours) only with the first (the same colour) on
     const nopt = doc.nova?.optimizer as { hiddenAlongLines?: boolean; hiddenAlongOtherLines?: boolean } | undefined;
     const ALONG = opts.alongLines ?? nopt?.hiddenAlongLines ?? true;
     const ALONG_OTHER = ALONG && (opts.alongOtherLines ?? nopt?.hiddenAlongOtherLines ?? true);
     const outlines = mine.flatMap((o) => (o.stitch.type === "satin" ? (() => { const ring = drawnRing(o); return ring ? [{ id: o.id, rings: [ring] }] : []; })() : o.stitch.type === "fill" ? [{ id: o.id, rings: fillRings(o.paths) }] : []));
-    // rev 2090 (Signor Poletti, prova 1a): a point on another object's border (within FILO) is not inside it, and an
+    // rev 2090 (the human decision-maker, prova 1a): a point on another object's border (within FILO) is not inside it, and an
     // open line's points within LINE_END of its ends do not count (a triple starting on a column's end touches it, it
     // is not sewn over it)
     const overOther = (o: DesignObject) => o.paths.some((path) => {
@@ -3546,7 +3546,7 @@ function designOnce(
     // (not of a letter that is locked whole: no piece of it is in the route, and a filling's map takes seconds)
     const free = lettered.filter((o) => !shut.has(o.id)), maps = free.length ? lettersMaps(free) ?? [] : [];
     const travel = new Set(maps.flatMap((m) => m.travel.map((t) => t.id)).filter((id) => !locked.has(id)));
-    // rev 2061 (Signor Poletti; the intent of rev 1867, 1981): the fixed objects stay in their place in the thread's
+    // rev 2061 (the human decision-maker; the intent of rev 1867, 1981): the fixed objects stay in their place in the thread's
     // order and the route is broken there: the route of the objects before it, the fixed object, the route of those
     // after it (before, all the fixed ones went first in their thread). Segments: [fixed…, then a route of satins and
     // fills]; m's contour underlay stays first (m's contract)
@@ -3658,7 +3658,7 @@ function designOnce(
     const list = parts.flatMap((q) => [...q.fixed, ...objectsOf(q, q.pick)]);
     return { ...doc, objects: asSaved(intoParts(withHidden(steer && steered ? steered(list, routed) : list)), (o) => heldByOptimize(o) || shut.has(o.id)) };
   };
-  // the check on the real plan (after rev 1928, the go of Signor Poletti: «verificata sul piano vero»): each thread's
+  // the check on the real plan (after rev 1928, the go of the human decision-maker: «verificata sul piano vero»): each thread's
   // candidates planned by the engine and measured with b's metro, the rest of the design as chosen so far; the best by
   // pieces over the sewing beyond thresholds.overMax (the design's, rev 1989), then trims, then in sight, then over
   // rev 2209: «links», the candidates made into visits and passages (each once, kept: the same objects as before, made

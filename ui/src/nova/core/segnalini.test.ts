@@ -1,5 +1,5 @@
 // Start / end pins (S, E) on the canvas (module 0, from the trials of build 1,
-// Signor Poletti 25/11): the area that takes the mouse was a circle of 8 px
+// the human decision-maker 25/11): the area that takes the mouse was a circle of 8 px
 // around the pin's tip, while the pin is drawn as a drop above it (its letter
 // about 12 px above the tip), so a click on the letter missed. Now a circle
 // of 11 px around the pin's head takes it too; the pin is drawn as before.

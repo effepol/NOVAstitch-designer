@@ -1,4 +1,4 @@
-// Module d — the «Manual» drawing tool (Signor Poletti, 02/12): tests d.m1–d.m5,
+// Module d — the «Manual» drawing tool (the human decision-maker, 02/12): tests d.m1–d.m5,
 // driving the registered tool as the canvas does (pointer and keys through
 // module 0's registry) and exporting the design with Filum's engine.
 

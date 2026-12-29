@@ -1,4 +1,4 @@
-// A new design asked by the assistant (Signor Poletti, 05/12): first the program's usual confirmation
+// A new design asked by the assistant (the human decision-maker, 05/12): first the program's usual confirmation
 // when there are unsaved changes, then 0.doc.new as one undo step (Ctrl Z brings the design before back).
 // The new design is not the old file: its link to the file goes (filePath, and module a's source through
 // doc.loaded), so a Save asks for a name and can never write the new design over the old file.

@@ -770,7 +770,7 @@ input[type="range"]:focus-visible {
   background: var(--border);
   margin: var(--sp-1-5) 0;
 }
-/* NOVAstitch (Signor Poletti, 06/12): the corner at the foot of the tool rail (registerRailCorner), on the bottom bar
+/* NOVAstitch (the human decision-maker, 06/12): the corner at the foot of the tool rail (registerRailCorner), on the bottom bar
    after the empty space; without room it follows the tools (the rail scrolls), never over them */
 .toolrail .rail-corner {
   display: flex;
@@ -780,7 +780,7 @@ input[type="range"]:focus-visible {
   margin-top: auto;
   padding-top: var(--sp-3);
 }
-/* NOVAstitch (Signor Poletti, contract rev 1894): a corner button's icon in the theme's text colour (light grey on the
+/* NOVAstitch (the human decision-maker, contract rev 1894): a corner button's icon in the theme's text colour (light grey on the
    dark theme); open (its mode on), the icon takes the accent chosen in the theme (red by default) on a soft accent */
 .toolrail .rail-corner .icon-btn {
   color: var(--text);

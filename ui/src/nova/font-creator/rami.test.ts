@@ -1,5 +1,5 @@
 // Module k (Font Creator): the lettering «a rami», the letter's sewing (lettering.ts; plan approved by
-// Signor Poletti 06/12 01:21, with the Architect's three points).
+// the human decision-maker 06/12 01:21, with the Architect's three points).
 // k.41 a letter already sewn in one go from the font's S to the font's E keeps the font's order
 // k.42 a letter of satin columns not in one go: sewn as a group of module m, one S, one E, no jump,
 //      the links hidden (running stitches inside the satins), the thread never cut inside the letter

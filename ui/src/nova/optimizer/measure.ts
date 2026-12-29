@@ -3,7 +3,7 @@
 // the plan of the engine come in phase 2 (prima/dopo in the summary).
 //
 // - trims: the trims of the route, plus every jump longer than the trim threshold left without a trim
-//   (Signor Poletti, 07/12: a long jump without a trim is a missing trim, and counts as one);
+//   (the human decision-maker, 07/12: a long jump without a trim is a missing trim, and counts as one);
 // - jumps: the jumps without a trim;
 // - sight: mm of the optimizer's runs not covered by a piece sewn after them (stretches up to
 //   VISIBLE_STRETCH do not count);

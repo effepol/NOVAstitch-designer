@@ -1,4 +1,4 @@
-// The Help menu (Signor Poletti, 04/12, 07:33): «Manuale (PDF)» opens the manual in the program's
+// The Help menu (the human decision-maker, 04/12, 07:33): «Manuale (PDF)» opens the manual in the program's
 // language in the PDF reader, from the installer's resources; «Wiki di NOVAstitch» opens the wiki on
 // GitHub; «Documentazione di Ink/Stitch» is gone (eccezioni-i3.json, «tolte»).
 

@@ -1,4 +1,4 @@
-// Letterings as named commands (module 0 for module p, Signor Poletti 06/12): 0.text.add makes a new
+// Letterings as named commands (module 0 for module p, the human decision-maker 06/12): 0.text.add makes a new
 // lettering, 0.text.set changes the text, font, height and spacings of one. One undo step each, the same
 // lettering the panel makes (generateText, the text passes included). Laying letters out takes time (the
 // font loads, the engine works), so these commands prepare their objects first and are run with

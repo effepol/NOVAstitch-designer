@@ -410,7 +410,7 @@ export function ToolRail() {
       <button className="icon-btn" title={t("filum.barre.thread_colours")} onClick={() => setDialog("threads")}>
         <Spool size={17} />
       </button>
-      {/* NOVAstitch (Signor Poletti, 06/12): the corner at the foot of the rail, on the bottom bar, for buttons that open
+      {/* NOVAstitch (the human decision-maker, 06/12): the corner at the foot of the rail, on the bottom bar, for buttons that open
           a mode or a panel (nova/core/registry registerRailCorner); nothing registered, nothing here */}
       {corner.length > 0 && (
         <div className="rail-corner" data-nova="core">

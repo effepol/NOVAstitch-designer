@@ -1,4 +1,4 @@
-// Font sources (module 0; Signor Poletti, 03/12, for module k's Font Creator): a module registers a
+// Font sources (module 0; the human decision-maker, 03/12, for module k's Font Creator): a module registers a
 // source of embroidery fonts (the user's FONT folder in the app's config folder, in Ink/Stitch's
 // folder format). Its fonts are listed in the lettering's font window with the bundled and downloaded
 // ones, keyed "<source id>:<font key>" (the key the documents keep), and loaded like Filum's installed

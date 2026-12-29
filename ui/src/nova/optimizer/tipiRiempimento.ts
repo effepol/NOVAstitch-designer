@@ -1,4 +1,4 @@
-// Rev 2294, 2371 (Signor Poletti, B5), 2372 (B6), B12: the fills «Ottimizza disegno» (strada A) sews in its route.
+// Rev 2294, 2371 (the human decision-maker, B5), 2372 (B6), B12: the fills «Ottimizza disegno» (strada A) sews in its route.
 // One definition (rev 2275): only tatami and its varieties enter the route, because only their rows are planned toward
 // the E the route gives (the engine's top_start / finish_at, module 0); every other fill stays as drawn, like a locked
 // object: its place, its S and E, its stitches.

@@ -20,7 +20,7 @@ const groupsOf = (doc: StitchDocument): SplitGroup[] => doc.nova?.splitGroups ??
 export const underlayOf = (g: SplitGroup): GroupUnderlay | undefined => (g as SplitGroup & { underlay?: GroupUnderlay }).underlay;
 
 /**
- * The groups that ask for all their underlays first (Signor Poletti, 06/12, «RD8, seguito»): not
+ * The groups that ask for all their underlays first (the human decision-maker, 06/12, «RD8, seguito»): not
  * sewn so yet, they are sewn piece by piece and the user is told once. Those not in `told`, which
  * gets them.
  */
@@ -54,7 +54,7 @@ function commonSettings(doc: StitchDocument, g: SplitGroup): SatinParams | null 
 }
 
 /**
- * The group's thread, taken from its pieces like the settings (Signor Poletti,
+ * The group's thread, taken from its pieces like the settings (the human decision-maker,
  * 04/12): the one most pieces have; on a tie, the first piece sewn's.
  */
 export function groupThread(doc: StitchDocument, g: SplitGroup): DesignObject["thread"] {
@@ -79,7 +79,7 @@ function withSource(doc: StitchDocument, g: SplitGroup): StitchDocument | null {
 }
 
 /**
- * A group made before the rails rule (Signor Poletti, 02/12): it has no overlap
+ * A group made before the rails rule (the human decision-maker, 02/12): it has no overlap
  * of its own. It opens as it is; its first change makes it again with the rule
  * (and the fabric's overlap), and the user is told once.
  */
@@ -188,7 +188,7 @@ const optimizedGroup = (doc: StitchDocument, g: SplitGroup): boolean => {
 
 /**
  * The groups whose start or end the program chose, made again where their
- * neighbours in the sewing order changed (Signor Poletti, 02/12, point 10):
+ * neighbours in the sewing order changed (the human decision-maker, 02/12, point 10):
  * order, ways and links (the satins stay as they are cut). Groups with the
  * user's start and end are left alone; a group from an older version made
  * again here takes the rails rule. Called inside module b's reorder and after
@@ -272,7 +272,7 @@ export function unlinkGroup(doc: StitchDocument, p: { group: string }): StitchDo
  * a link deleted by hand: it unlinks), else "ok"; `pieceEdited`: a single piece's
  * settings differ from the others' (lost at the next change: the panel says so).
  * A piece or a link changed by hand unlinks the group when it happens (followHandEdits);
- * nothing the program works out again ever breaks it (Signor Poletti, 04/12).
+ * nothing the program works out again ever breaks it (the human decision-maker, 04/12).
  */
 export function splitGroupState(doc: StitchDocument, g: SplitGroup): { state: "ok" | "broken" | "gone"; pieceEdited: boolean } {
   const byId = new Map(doc.objects.map((o) => [o.id, o]));

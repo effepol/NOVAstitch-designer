@@ -1,4 +1,4 @@
-// Module p: the window's side of the bridge (Signor Poletti, 05/12). Each request of `novastitch mcp`
+// Module p: the window's side of the bridge (the human decision-maker, 05/12). Each request of `novastitch mcp`
 // arrives here (window.ts hears it from the desktop app) and gets one reply:
 //   1. the assistant is switched off            → refused, «switch_off»
 //   2. first request since the start or since the switch was turned on: the program asks the user

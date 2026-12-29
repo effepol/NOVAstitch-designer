@@ -1,5 +1,5 @@
 // Module k (Font Creator): a lettering follows the design's thresholds of connections, not the font's
-// «Minimum jump» (Signor Poletti, 07/12). Saving a font writes minJump 3 on every glyph object
+// «Minimum jump» (the human decision-maker, 07/12). Saving a font writes minJump 3 on every glyph object
 // (protect.ts, as Ink/Stitch's own fonts); the lettering «a rami» pass leaves it in the font.
 // k.68 the letters of a lettering carry no minJump of the font (the other protections stay); one set on
 //      the whole lettering by hand stays when it is laid out again (module 0's carryOver); the lettering

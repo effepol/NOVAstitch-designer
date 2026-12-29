@@ -292,7 +292,7 @@ export const HANDLE_HIT_PX = 8;
 
 /** NOVAstitch: the start / end pin's head (its letter) sits this far above its tip (px; interactive.ts pin: 1.55 × 8). */
 export const PIN_HEAD_PX = 8 * 1.55;
-/** NOVAstitch: the head takes the mouse within this radius (px), as well as the tip (Signor Poletti, 25/11;
+/** NOVAstitch: the head takes the mouse within this radius (px), as well as the tip (the human decision-maker, 25/11;
  *  14 px since 03/12, corrections of build 0.3.0-2, point 6). */
 export const PIN_HIT_PX = 14;
 /** NOVAstitch: the start / end pin's tip takes the mouse within this radius (px; 03/12, point 6). The other handles keep HANDLE_HIT_PX. */

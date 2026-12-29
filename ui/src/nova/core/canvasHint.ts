@@ -1,4 +1,4 @@
-// The canvas label (module 0, Signor Poletti 25/11): the hint or value Filum
+// The canvas label (module 0, the human decision-maker 25/11): the hint or value Filum
 // draws next to the cursor (Canvas.tsx penHint, iRef.current.tooltip, the
 // satin's width) covered the aiming point under module c's cross. It is drawn
 // at the bottom of the canvas, centred (at the top when the cursor is there),

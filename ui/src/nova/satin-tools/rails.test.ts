@@ -1,4 +1,4 @@
-// Module m, part 3 — the rails rule (Signor Poletti, 02/12): a cut across a
+// Module m, part 3 — the rails rule (the human decision-maker, 02/12): a cut across a
 // piece is an end, the outline between the ends its rails, a cut along a
 // piece's flank (within 30° of the outline either side) part of a rail. Tests:
 // the letters of the Architect's drawings (k, b, a, t) without fans; the overlap

@@ -1,5 +1,5 @@
 // Module r (optimizer): the order of the units, their starts and ends, and the connections between
-// them, by the criterion (Signor Poletti, 07/12): fewer (1) trims, (2) jumps, (3) millimetres of straight
+// them, by the criterion (the human decision-maker, 07/12): fewer (1) trims, (2) jumps, (3) millimetres of straight
 // stitch in sight, (4) millimetres of travel, in this order: never one more trim to save jumps, never
 // one more jump to save stitches in sight.
 //

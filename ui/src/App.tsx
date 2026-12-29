@@ -224,7 +224,7 @@ function ViewModes() {
 
 function EmptyHint() {
   const n = useStore((s) => s.doc.objects.length);
-  // NOVAstitch: the welcome page only in Assisted mode; in Studio the empty canvas stays empty (Signor Poletti, 01/12)
+  // NOVAstitch: the welcome page only in Assisted mode; in Studio the empty canvas stays empty (the human decision-maker, 01/12)
   if (!welcomePageShown(n)) return null;
   return (
     <div className="empty-hint">

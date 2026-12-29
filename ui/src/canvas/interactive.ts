@@ -566,7 +566,7 @@ export function paintInteractive(c: Ctx, o: { selected: DesignObject[]; overlay:
     ctx.restore();
   }
 
-  // value read-out / hint: NOVAstitch (Signor Poletti, 25/11) at the bottom of the canvas, centred,
+  // value read-out / hint: NOVAstitch (the human decision-maker, 25/11) at the bottom of the canvas, centred,
   // away from the cursor and its cross (nova/core/canvasHint.ts)
   if (ov.tooltip) {
     const { p, text } = ov.tooltip;

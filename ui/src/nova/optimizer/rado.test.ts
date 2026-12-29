@@ -4,7 +4,7 @@
 // need no copy any more with that engine: the search finds a way with no move over the sewing beyond the limit. Both kept
 // as rz.9.
 // - rz.1 at least one «-rzN», each with span.sparse true and no underlay;
-// - rz.2 rev 2113, 2117, 2122 (Signor Poletti): each runs ALONG its column: the stretch along the column's direction at
+// - rz.2 rev 2113, 2117, 2122 (the human decision-maker): each runs ALONG its column: the stretch along the column's direction at
 //   least SPARSE_MIN (1 mm), a row (0.9 mm) and half the copy's span; its stitches (0's engine, rev 2120: 0.45 mm inside
 //   along the column) at least 0.4 mm from both heads (measured square to the head, a slanted head gives a little less);
 // - rz.3 rev 2116: the same trims as with the sparse satin off (the moves it forbids stay as before);

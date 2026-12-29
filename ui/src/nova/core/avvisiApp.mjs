@@ -1,4 +1,4 @@
-// Module 0 — «Optimize design» in the real window (Chromium, Playwright; Signor Poletti, rev 1971, 2031/2034):
+// Module 0 — «Optimize design» in the real window (Chromium, Playwright; the human decision-maker, rev 1971, 2031/2034):
 // the confirmation (band «Changes the whole design», the time it can take; Cancel leaves everything as it was), then
 // «Optimizing…» over the design while r's worker computes. Meanwhile nothing changes the
 // design: keys (Delete, Ctrl+Z, Ctrl+A, Ctrl+D, Ctrl+V, arrows), the menus, the canvas, the wheel. Stop ends

@@ -1,4 +1,4 @@
-// Module k (Font Creator) without its window: «novastitch font crea» for module t (Signor Poletti,
+// Module k (Font Creator) without its window: «novastitch font crea» for module t (the human decision-maker,
 // contract «Modulo t: font, varietà e carving come contenuti»; plan approved by the Architect, 06/12).
 //
 // A source (TTF/OTF, or SVG outlines) and a file of specifications become a font folder in today's

@@ -5,7 +5,7 @@
 // Contract «l — Scheda di lavoro (PDF)»:
 //   rows     one per colour block, in sewing order (a thread used twice = two rows)
 //   metres   from the engine's PlanStats (crates/core/src/plan.rs, formula of
-//            Signor Poletti), the same numbers as every other view (l.7)
+//            the human decision-maker), the same numbers as every other view (l.7)
 //   needle   by thread weight (Punch pp. 60–71, Madeira table): 40 → 65/9–75/11,
 //            60 → 65/9, 30 → 75/11, 12 → 100/16; the job's needle = the one of
 //            the heaviest thread (lowest weight number); metallic: «special needle»

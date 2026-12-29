@@ -1,4 +1,4 @@
-// Filum's actions as named commands (module 0 for module p, Signor Poletti, 05/12): what the assistant's
+// Filum's actions as named commands (module 0 for module p, the human decision-maker, 05/12): what the assistant's
 // bridge asks of the open design. Each one is one undo step (runCommand → store.commit once) and does
 // the same change as the panel or the tool it stands for, through the same functions:
 //   0.shape.add          the shape tool and the pen (canvas/Canvas.tsx)

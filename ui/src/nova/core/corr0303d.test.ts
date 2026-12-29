@@ -1,4 +1,4 @@
-// Corrections of build 0.3.0-3, fourth part (Signor Poletti, 04/12): item 6 (text limits), the
+// Corrections of build 0.3.0-3, fourth part (the human decision-maker, 04/12): item 6 (text limits), the
 // causes reported and approved, and the names («Scritte», «Punto dritto» — never «filza» —,
 // «Riordina i colori»).
 

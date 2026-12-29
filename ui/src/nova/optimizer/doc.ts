@@ -15,7 +15,7 @@
 // Back into the design (applyRoute):
 // - The pieces in the route's order, each with its start and end (satins also with their direction).
 // - Every run the route makes is a real running-stitch object «-rpN» after the piece before it, sewn
-//   in stitches of at most 2.5 mm (Signor Poletti on #318), except a straight one no longer than «Sew
+//   in stitches of at most 2.5 mm (the human decision-maker on #318), except a straight one no longer than «Sew
 //   straight up to»: the machine sews that straight by itself.
 // - Jumps and trims are the machine's: nothing is set on the objects (the user's choices stay).
 // - The objects outside the scope do not move. The objects in scope take the place of the first one.
@@ -79,7 +79,7 @@ export interface Optimization {
 export const ALGORITHM = "r/1";
 /** The algorithm of «Ottimizza disegno» on strada A (rev 1947; its record with the design before: rev 2031). */
 export const ALGORITHM_A = "r/A";
-/** The longest stitch of a passage the optimizer adds (mm; Signor Poletti on #318). */
+/** The longest stitch of a passage the optimizer adds (mm; the human decision-maker on #318). */
 export const PASSAGE_STITCH_MAX = 2.5;
 
 type NovaWithR = NonNullable<StitchDocument["nova"]> & {
