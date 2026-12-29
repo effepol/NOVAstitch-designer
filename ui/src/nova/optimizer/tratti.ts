@@ -8,6 +8,8 @@ import type { DesignObject, PlanData, StitchDocument, Vec2 } from "../../types";
 import { heldByOptimize } from "../core/noOptimize";
 import { drawnLines, isPassage, overMaxOf } from "./doc";
 import { limitOf, type Stretch } from "../core/trattoScoperto";
+import { netSide } from "./maiPeggio";
+import { ACROSS_MAX, overAlong } from "./nelVerso";
 import { measurePlan, type PlanMeasure } from "./planMeasure";
 
 /** A point of a stretch is on another within this (mm). */
@@ -64,6 +66,52 @@ export function cutStretches(start: Sewn, drawn: readonly Stretch[], sew: (doc: 
     (now = best), (left = bestLeft);
   }
   return now;
+}
+
+/**
+ * Board B278 (human decision-maker, rev 2969): where the best way has a piece over the sewing longer than the design allows
+ * (thresholds.overMax), it is cut there alone and the rest stays. Not where the cut's tie falls on a column already sewn
+ * (rev 2980), nor where it puts a stretch over the limit: such a piece stays, and the net compares it as always. A piece the
+ * human decision-maker allows is not cut: the join of two visits of a column (rev 2368, the piece's own `max`), and within a
+ * divided group along the stitches under it (rev 2222) or across them where the other way is a trim, as here (rev 2226–2227).
+ */
+export function cutPieces(start: Sewn, overMax: number, sew: (doc: StitchDocument) => Sewn): Sewn {
+  const long = (x: Sewn) => x.m.pieces.filter((p) => p.length > Math.max(overMax, p.max ?? 0) + 1e-9 && !inGroup(x, p));
+  const been = new Set<string>();
+  let now = start;
+  for (;;) {
+    const objs = now.doc.objects, left = long(now);
+    let next: Sewn | null = null;
+    for (const p of left) {
+      if (p.from === undefined || p.to === undefined) continue;
+      let from = now.plan.objects[p.from], to = now.plan.objects[p.to];
+      // a long way to the next piece is sewn in more stitches, the first of them the object's it leaves
+      if (from === to && now.plan.objects[p.to + 1] !== to && to < objs.length - 1) to++;
+      while (from > 0 && isPassage(objs[from])) from--;
+      while (to < objs.length - 1 && isPassage(objs[to])) to++;
+      const way = `${objs[from].id} ${objs[to].id}`;
+      if (from === to || been.has(way)) continue;
+      been.add(way);
+      for (let a = from, b = from + 1; b <= to; b++) {
+        if (isPassage(objs[b])) continue;
+        const one = sew({ ...now.doc, objects: [...objs.slice(0, a), ...cutBetween(objs[a], objs[b]), ...objs.slice(b + 1)] });
+        a = b;
+        if (long(one).length >= left.length || one.m.tiesOver > now.m.tiesOver + SAME || one.m.longStretches.length > now.m.longStretches.length) continue;
+        if (!next || one.m.trims < next.m.trims || (one.m.trims === next.m.trims && one.m.sight < next.m.sight)) next = one;
+      }
+      if (next) break;
+    }
+    if (!next) return now;
+    now = next;
+  }
+}
+
+/** A piece over the sewing between two pieces of the same divided group, as the group's own rules allow it. */
+function inGroup({ doc, plan, m }: Sewn, p: PlanMeasure["pieces"][number]): boolean {
+  if (p.from === undefined || p.to === undefined) return false;
+  const ends = [p.from, p.to].map((i) => doc.objects[plan.objects[i]]?.id);
+  if (!(doc.nova?.splitGroups ?? []).some((g) => ends.every((id) => g.pieceIds.includes(id) || g.linkIds.includes(id)))) return false;
+  return overAlong(doc.objects, plan, { ...m, pieces: [p] }, netSide(m)).across.every((l) => l <= ACROSS_MAX + 1e-9);
 }
 
 /** Two pieces with a trim in between, tied off on both sides of it (no `ties` is both ends already, board B177). A locked piece stays as it is. */
