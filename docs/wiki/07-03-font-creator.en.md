@@ -184,6 +184,39 @@ The space a letter takes in the line is made by its **margins**, the two red lin
 
 Some pairs of letters look better closer than usual (AV, To, Ta…). In the **Sample text** you write a text; the program sets it with the letters already done and shows its pairs. Pick a pair and move it closer or farther, with the slider or with the field in millimetres; **Normal distance** puts it back. The pairs already adjusted stay listed below.
 
+### Bring letters closer
+
+**Bring closer** works out each letter's width and the pairs for the whole font: between two neighbouring letters at most a tenth of the capital height is left.
+
+- The pairs you set by hand stay where they are. To redo those too, tick **Also redo the pairs set by hand**, with their number.
+- At the end the panel says how many widths it changed and how many pairs it wrote. Some pairs are left wide on purpose, because closer there would be too little white: the panel lists them.
+- In a joined script it moves only capitals and digits: the lower-case letters stay as they are.
+- **Undo** puts everything back as it was.
+
+Bring closer does not start in these cases, and the panel says why:
+- the «H» or the «n» is not done yet;
+- it is a medallion font: each letter sits in its medallion;
+- the font is marked **Don't optimise**;
+- the font is 75 mm and over: between one letter and the next there is a trim anyway;
+- all the letters have the same width (a fixed-pitch font).
+
+### Slant the font
+
+**Slant the font** makes a new font, with the letters slanted and the same column width. The font you have open does not change.
+
+1. Save the font first: opening the slanted one, unsaved changes would be lost.
+2. **Name** holds the font's name followed by «Italic»: you can change it. If FONT already has a font with that name, the program tells you.
+3. In **Degrees** choose the slant, from 5 to 20. It starts at 12.
+4. Press **Make the slanted font**.
+
+The program slants the letters, sews each one to check it, then redoes the spacing by itself, as with **Bring closer**. The new font is saved in FONT and opened; the upright one stays as it was. Below is the list of letters to look at, and a click opens one. The reasons are:
+- width changed;
+- two columns apart;
+- part of the shape without thread;
+- letter not checked, because the engine could not sew it.
+
+If the font has serifs, always look at «S», «R» and «a». Where the serif is in the same column as the curve, these letters break, and the check does not always see it. Right-to-left letters are slanted the same way, but the check does not sew them: look at them by hand.
+
 ### Trying it
 
 **Try it** sets a free text as the **Lettering** tool will set it, with the letters punched so far, and shows it with its shapes: satin columns, fills, lines.
@@ -213,6 +246,20 @@ The **Test sheet** lines up all the letters done so far, to sew on a test fabric
 | A start or an end set by hand on a run between two pieces | The program cannot keep that point. The warning says: «the start set by hand is on a run between two pieces, not on a column: it can't be kept. Put it on a column, or let the program choose.» The same for the end |
 | A letter equal to another | Perhaps it ended up in the wrong cell |
 | Empty cells | Some required letters are missing (the signs are not) |
+
+#### As the machine sews it
+
+In the same window, the part **Stitching — as the machine sews it** sews each letter as the program sews it, at the font's smallest size and its largest, and a few rows of letters. It starts by itself when you open the checks; **Stop** stops and keeps what it has already looked at.
+
+Each line has a mark: **Defect**, **Warning** or **Not looked at**. Thread in sight from 0.3 mm is a warning, from 3 mm a defect. A click on a line opens the letter, with the point in a red circle. The lines say, for example:
+- more trims or jumps than are needed;
+- a useless trim between columns that touch;
+- pieces without stitches, or a piece not sewn for a part;
+- thread in sight, also in the letter's hole;
+- a stitch sticking out of the satin;
+- in a row, a mark taken before the body of the letter without a trim.
+
+At the end it says how many letters pass. Some things are not looked at, and the window says so: thread in sight in letters all in running stitch, where the thread is the letter; stitches sticking out in letters with a fill; rows of letters in fonts with capitals under 7 mm or from 75 mm up.
 
 ### Saving
 

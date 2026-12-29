@@ -184,6 +184,39 @@ Lo spazio che una lettera occupa nella riga lo fanno i suoi **margini**, le due 
 
 Certe coppie di lettere stanno meglio più vicine del normale (AV, To, Ta…). Nel **Testo di prova** scrivi un testo; il programma lo compone con le lettere già fatte e mostra le sue coppie. Scegli una coppia e spostala più vicina o più lontana, con il cursore o con il campo in millimetri; **Distanza normale** la riporta com'era. Le coppie già regolate restano elencate sotto.
 
+### Avvicina le lettere
+
+**Avvicina** calcola la larghezza di ogni lettera e le coppie per tutto il font: fra due lettere vicine resta al massimo un decimo dell'altezza della maiuscola.
+
+- Le coppie che hai messo a mano restano al loro posto. Per rifare anche quelle, spunta **Rifai anche le coppie messe a mano**, con il loro numero.
+- Alla fine il pannello dice quante larghezze ha cambiato e quante coppie ha scritto. Alcune coppie restano larghe apposta, perché stringendole resterebbe troppo poco bianco: il pannello le elenca.
+- In un corsivo legato muove solo maiuscole e cifre: le minuscole restano come sono.
+- **Annulla** rimette tutto com'era prima.
+
+Avvicina non parte in questi casi, e il pannello dice perché:
+- manca la «H» o la «n» già fatta;
+- è un font medaglione: ogni lettera sta nel suo medaglione;
+- il font è segnato **Non ottimizzare**;
+- il font è da 75 mm in su: fra una lettera e l'altra c'è comunque il taglio;
+- tutte le lettere hanno la stessa larghezza (font a passo fisso).
+
+### Inclina il font
+
+**Inclina il font** fa un font nuovo, con le lettere inclinate e lo stesso spessore delle colonne. Il font che hai aperto non cambia.
+
+1. Prima salva il font: aprendo quello inclinato, le modifiche non salvate andrebbero perse.
+2. In **Nome** c'è il nome del font seguito da «Inclinato»: puoi cambiarlo. Se in FONT c'è già un font con quel nome, il programma te lo dice.
+3. In **Gradi** scegli l'inclinazione, da 5 a 20. All'inizio è 12.
+4. Premi **Fai il font inclinato**.
+
+Il programma inclina le lettere, cuce ognuna per controllarla e poi rifà le distanze da solo, come con **Avvicina**. Il font nuovo è salvato in FONT e aperto; quello dritto resta com'era. Sotto c'è l'elenco delle lettere da guardare, e un clic ne apre una. I motivi sono:
+- spessore cambiato;
+- due colonne staccate;
+- una parte della sagoma senza filo;
+- lettera non controllata, perché il motore non l'ha potuta cucire.
+
+Se il font ha le grazie, guarda sempre «S», «R» e «a». Dove la grazia sta nella stessa colonna della curva, queste lettere si rompono, e il controllo non sempre lo vede. Le lettere da destra a sinistra sono inclinate allo stesso modo, ma il controllo non le cuce: guardale a mano.
+
 ### La prova
 
 **Prova** compone un testo libero come lo comporrà lo strumento **Scritte**, con le lettere digitalizzate finora, e lo mostra con le sue forme: colonne satin, riempimenti, linee.
@@ -213,6 +246,20 @@ Il **Foglio di prova** mette in fila tutte le lettere già fatte, da cucire su u
 | L'inizio o la fine messi a mano su un passaggio tra due pezzi | Il programma non può tenere quel punto. L'avviso dice: «l'inizio messo a mano è su un passaggio tra due pezzi, non su una colonna: non si può tenere. Mettilo su una colonna, o lascia scegliere al programma.» Lo stesso per la fine |
 | Una lettera uguale a un'altra | Forse è finita nella casella sbagliata |
 | Caselle vuote | Mancano delle lettere obbligatorie (i segni no) |
+
+#### Come esce dalla macchina
+
+Nella stessa finestra, la parte **Cucitura — come esce dalla macchina** cuce ogni lettera come la cuce il programma, alla grandezza più piccola del font e alla più grande, e qualche fila di lettere. Parte da sola quando apri i controlli; **Ferma** si ferma e tiene quello che ha già guardato.
+
+Ogni riga ha un segno: **Difetto**, **Avviso** o **Non guardato**. Il filo in vista da 0,3 mm è un avviso, da 3 mm un difetto. Un clic su una riga apre la lettera, con il punto in un cerchio rosso. Le righe dicono, per esempio:
+- rasafili o salti più di quanti ne bastano;
+- un taglio inutile fra colonne che si toccano;
+- pezzi senza punti, o un pezzo che non si cuce per una parte;
+- filo in vista, anche nel buco della lettera;
+- un punto che sporge dal raso;
+- in una fila, un segno preso prima del corpo della lettera senza taglio.
+
+Alla fine c'è quante lettere passano. Alcune cose non si guardano, e la finestra lo dice: il filo in vista nelle lettere tutte a punto dritto, dove il filo è la lettera; i punti che sporgono nelle lettere con un riempimento; le file di lettere nei font con le maiuscole sotto i 7 mm o da 75 mm in su.
 
 ### Salvare
 
