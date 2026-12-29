@@ -64,7 +64,7 @@ check(!autoPairs(moved).has(k0) && handPairs(moved).includes(k0), `av.2 «${a0}$
 // --- av.3
 check(closeUpRefusal(g) === null, "av.3 this font can be brought closer");
 check(closeUpRefusal({ ...g, noOptimize: true }) === "noOptimize", "av.3 «Don't optimize»: left as it is");
-check(closeUpRefusal(g, "app.novastitch.font.nova-medaglione-tondo") === "medallion" && closeUpRefusal(g, "app.novastitch.font.nova-cortile") === null, "av.3 a medallion, known by its id: left as it is; another id: brought closer");
+check(closeUpRefusal(g, "app.novastitch.font.nova-medaglione-tondo") === "medallion" && closeUpRefusal(g, "app.novastitch.font.prova") === null, "av.3 a medallion, known by its id: left as it is; another id: brought closer");
 check(closeUpRefusal({ ...g, guides: setCapHeight(g.guides, 80), info: { ...g.info, min_scale: 1 } }) === "large", "av.3 letters from 80 mm at the smallest size: left as they are");
 
 done("Avvicina le lettere");
