@@ -109,7 +109,13 @@ export function brotherDoc(doc: StitchDocument, groupId: string, eng: StradaAEng
   if (cut && net) {
     const plain = groupPlan(doc, g, { net: false });
     const rec = plain?.doc.nova?.splitGroups?.find((x) => x.id === g.id);
-    return plain && rec ? brotherDoc(withGroup(doc, rec, objectsOf(plain.doc, rec)), groupId, eng, search, false) : null;
+    // the net changes the links only: the same columns and contour underlays, in the same order, keep today's ids
+    const unders = (x: SplitGroup) => x.contourUnderlayIds ?? (x.contourUnderlayId ? [x.contourUnderlayId] : []);
+    if (!plain || !rec || rec.pieceIds.length !== g.pieceIds.length || unders(rec).length !== unders(g).length) return null;
+    const ids = new Map([...rec.pieceIds.map((id, k) => [id, g.pieceIds[k]] as const), ...unders(rec).map((id, k) => [id, unders(g)[k]] as const)]);
+    const objects = objectsOf(plain.doc, rec).map((o) => (ids.has(o.id) ? { ...o, id: ids.get(o.id)! } : o));
+    const same = { ...rec, pieceIds: g.pieceIds, ...(g.contourUnderlayIds ? { contourUnderlayIds: g.contourUnderlayIds } : {}), ...(g.contourUnderlayId ? { contourUnderlayId: g.contourUnderlayId } : {}) };
+    return brotherDoc(withGroup(doc, same, objects), groupId, eng, search, false);
   }
   // a shape of more parts (the tribals, the dot of the «i»): groupRoute's spare trims between parts apart (rev 2224);
   // the contour underlays: the first part's sewn first, the others each before its part (rev 2229)

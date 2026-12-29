@@ -7,7 +7,7 @@
 import { check, done } from "../core/testkit";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { initSync, StitchEngine } from "../../wasm/pkg/filum_wasm";
+import { initSync } from "../../wasm/pkg/filum_wasm";
 import { emptyDoc } from "../../store";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { planSplit, setFlankRule, type Line, type SplitPlan } from "./split";
@@ -17,7 +17,7 @@ import { brotherDoc } from "./fratello";
 import { optimizerEngine } from "../optimizer/optimizerEngine";
 
 initSync({ module: readFileSync(path.join(process.cwd(), "src", "wasm", "pkg", "filum_wasm_bg.wasm")) });
-const engine = new StitchEngine();
+const engine = optimizerEngine();
 type Plan = { coords: Float32Array; flags: Uint8Array; objects: Uint32Array };
 const THREADS = [{ id: "T1", name: "Nero", color: "#060606", brand: "", code: "" }];
 const docOf = (o: DesignObject): StitchDocument => ({ ...emptyDoc(), threads: THREADS, objects: [o] });
