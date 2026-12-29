@@ -244,6 +244,13 @@ export async function exitCheck(f: FontProject, engine: FontEngine, step: (done:
   const rows = rowsToo ? ROWS.map((w) => [...w].filter((c) => has.has(c) || c === " ").join("").trim()).filter((w) => [...w].length > 1) : [];
   const total = done.length * sizes.length + rows.length * sizes.length;
   const out: ExitRow[] = [];
+  // what is skipped is said, never left as «all right» (0 on #677)
+  const unseen = (key: string, v: Record<string, string | number> = {}) => out.push({ level: "unseen", ch: null, mm: 0, text: t(key, v), at: null });
+  if (cap < SMALL) unseen("k.exitCheck.skip.bareSmall", { mm: size(cap) });
+  else if (cut) unseen("k.exitCheck.skip.bareCut");
+  const filled = done.filter((ch) => glyphOf(f, ch).objects.some((o) => o.stitch.type !== "satin" && o.stitch.type !== "running"));
+  if (!(cap < SMALL) && !cut && filled.length) unseen("k.exitCheck.skip.bareFill", { list: filled.join(" ") });
+  if (!rowsToo) unseen(cap < SMALL ? "k.exitCheck.skip.rowsSmall" : "k.exitCheck.skip.rowsLarge", { mm: size(cap < SMALL ? cap : cap * min_scale) });
   const bad = new Set<string>();
   let n = 0, stopped = false;
   work: for (const mm of sizes) {
