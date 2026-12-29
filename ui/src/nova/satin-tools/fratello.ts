@@ -106,7 +106,9 @@ export function brotherDoc(doc: StitchDocument, groupId: string, eng: StradaAEng
   const today = objectsOf(doc, g);
   const under = new Set(g.contourUnderlayIds ?? []);
   const underlays = today.filter((o) => under.has(o.id));
-  const pieces = today.filter((o) => o.stitch.type === "satin");
+  // NOVAstitch (module m, B170): today's trims after a piece are split.ts's net for a run too long on the cloth; the route
+  // sews its own way between the pieces, so it starts from the pieces without them (today, with them, is what it must beat)
+  const pieces = today.filter((o) => o.stitch.type === "satin").map((o) => (o.trimAfter ? { ...o, trimAfter: false } : o));
   if (pieces.length < 2 || today.some((o) => o.locked || o.visible === false)) return null;
   const rest = today.filter((o) => !under.has(o.id));
   // where today's route starts (the end of the contour underlay, else its first link) and ends (E: its last link)
@@ -124,7 +126,7 @@ export function brotherDoc(doc: StitchDocument, groupId: string, eng: StradaAEng
   }));
   const start = fixed.length ? lastPoint(fixed[fixed.length - 1]) : first.stitch.type !== "satin" ? (first.paths[0].nodes[0].p as Vec2) : undefined;
   const end = last.stitch.type !== "satin" ? lastPoint(last) : (g.end ?? undefined);
-  const alone: StitchDocument = { ...doc, objects: today };
+  const alone: StitchDocument = { ...doc, objects: today.map((o) => pieces.find((x) => x.id === o.id) ?? o) };
   // strada A limited to the group (module r's groupRoute, rev 2222–2224): at most 2 visits a column, entry and exit
   // where they suit, over the sewing up to the limit only (`along: null`, rev 3025), a spare trim only between parts apart. Taken at zero, or
   // (rev 2226) not at zero but better than today's in every number; else today's stays
