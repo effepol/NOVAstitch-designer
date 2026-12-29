@@ -25,6 +25,8 @@
 //      set to sew farther, none is cut; no other letter changes.
 // la.15 (module q, rev 1978, 2931) from a letter to the next, no thread over the sewing for more than 1 mm, and no trim for it: the
 //      last column ends on the side of the next letter; where the font or the user chose its end, it is cut.
+// la.16 (module q, rev 2908, 2931) «:», a letter of two parts that touch nowhere, jumped or cut by its font: sewn on up to 3 mm, cut
+//      beyond, never jumped.
 // la.6 the same letter elsewhere: the same choice, not measured again; no letter of the six words worse than before.
 
 import { check, done } from "../core/testkit";
@@ -43,7 +45,7 @@ import { lettersTooFar, withinReach } from "./dotCuts";
 import { planOf, satin, wireAppEngine } from "./fontkit";
 import { install } from "./install";
 import { warmBases } from "./letteringBase";
-import { letteringPass, lettersOf } from "./lettering";
+import { letteringPass, lettersOf, linked } from "./lettering";
 import { withoutRecipe } from "./recipe/without";
 import { forgetMeasures, measuredCount, measuredPass } from "./recipe/measured";
 import { layoutText, type LetterPlace } from "../../lib/textLayout";
@@ -122,7 +124,8 @@ const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSp
     ["allegria20", "Hotel", 5, 0, 0.5],
     ["allegria20", "CASA 35", 6, 0, 0.5],
     ["inkstitch_masego", "TEF 57", 5, 0, 71],
-    ["inkstitch_masego", "Jofft", 4, 2, 33.7],
+    // module q (B204): 4 trims and 2 jumps, of 5.6 and 6.9 mm, before: a part apart is sewn on or cut, never jumped (rev 2908, 2931)
+    ["inkstitch_masego", "Jofft", 5, 0, 36.2],
     ["learning_curve", "Città", 1, 0, 18.5],
     ["learning_curve", "È là", 2, 0, 9.6],
   ];
@@ -166,6 +169,15 @@ const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSp
     check(overOne(two).length > 0 && !overOne(freeEnd).length && n(freeEnd) === 0, `la.15 to the next letter: ${overOne(two).join(" ")} mm over the sewing, none after, ${n(freeEnd)} trims more`);
     check(!overOne(chosen).length && n(chosen) === 1, `la.15 the end chosen by the font or the user: cut (${n(chosen)} trim more)`);
   }
+
+  // --- la.16
+  for (const [gap, trims] of [[2, 0], [5, 1]])
+    for (const link of ["jump", "trim"] as const) {
+      const dot = (id: string, y: number) => ({ ...satin(id, 0, y, 0, y + 2, 2), text: { group: "g", letter: 0, glyph: ":" } }) as unknown as DesignObject;
+      const colon = [...linked([dot("a", 0)], link), dot("b", 2 + gap)], one = measured([dot("a", 0)]).trims;
+      const out = await withinReach(colon, docOf(colon), plan, () => true), m = measured(out);
+      check(m.trims - one === trims && m.jumps === 0, `la.16 «:», ${gap} mm between its dots, a ${link} in the font: ${m.trims - one} trims, ${m.jumps} jumps`);
+    }
 
   // --- la.4
   /** The letters of a choice not made: only the rule on the thread in sight touches them (board B253: no letter is left out). */
