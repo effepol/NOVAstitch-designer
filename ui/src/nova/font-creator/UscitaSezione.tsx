@@ -118,7 +118,8 @@ export function ExitSection({ f }: { f: FontProject }) {
               ))}
             </div>
           ) : (
-            <p className="hint">{t("k.exitCheck.none")}</p>
+            // only a check gone to the end says there is nothing: stopped, it was looked at only so far
+            !report.stopped && <p className="hint">{t("k.exitCheck.none")}</p>
           )}
           {!report.stopped && report.rows.length > 0 && <p>{t("k.exitCheck.clean", { n: report.clean, all: report.letters })}</p>}
           {fills.length > 0 && <p className="hint">{t("k.exitCheck.notLooked", { list: fills.join(" ") })}</p>}
