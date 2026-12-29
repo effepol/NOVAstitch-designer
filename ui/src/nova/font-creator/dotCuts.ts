@@ -153,6 +153,9 @@ function overSewn(asLaid: DesignObject[], doc: StitchDocument, p: PlanData): { o
   });
 }
 
+/** The ties over a column already sewn (mm). */
+const tiesOver = (asLaid: DesignObject[], doc: StitchDocument, p: PlanData): number => measurePlan(asSaved(asLaid), p, { overMax: overMaxOf(doc), sewThrough: limitOf(doc) }).tiesOver;
+
 /** A column, ending where the thread to `next` lies less over it: at the point of its last stitch nearest there,
  *  or at its nearest point of all. */
 function endsToward(o: DesignObject, next: DesignObject): DesignObject[] {
@@ -274,6 +277,9 @@ export async function withinReach(objs: DesignObject[], doc: StitchDocument, pla
           for (const objs of cutting ? [...sides, cut] : sides) {
             const now = await within(objs, doc, plan, (k) => letters.has(k), across), its = overSewn(objs, doc, now.plan), left = its.reduce((n, x) => n + x.mm, 0);
             if (objs === cut ? left >= all - SEEN : left > all - mm + SEEN || now.far.length > seen.far.length) continue;
+            // nor a cut whose tie falls on the column already sewn: a trim more, and the thread is still there (human
+            // decision-maker, rev 2980). Beyond the limit in sight it is cut all the same, below
+            if (objs === cut && tiesOver(objs, doc, now.plan) > tiesOver(out, doc, seen.plan) + SEEN) continue;
             // a side the engine cuts for is worth a cut, no better; of two ways the one with fewer trims, then less thread in sight (rev 2908)
             if (!cutting && trimsOf(now.plan) > trimsOf(seen.plan)) continue;
             const fewer = best ? trimsOf(now.plan) - trimsOf(best.seen.plan) : -1;

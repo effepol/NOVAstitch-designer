@@ -72,6 +72,9 @@ export interface PlanMeasure {
    */
   overAllowed: number;
   overNotAllowed: number;
+  /** Rev 2980 (the human decision-maker): the stitches of ties over a column already sewn (mm), a column's own closing aside: what
+   *  a cut leaves there when the next piece starts over it. */
+  tiesOver: number;
   /** The limit the pieces were judged with (mm): the design's thresholds.overMax, 1 when it has none (rev 1987, 1989). */
   overMax: number;
   /** Rev 2066 B: the continuous pieces in sight over the fill of another colour sewn before (tried as `pieces`). */
@@ -484,6 +487,7 @@ export function measurePlan(
     fillNotAllowed: 0,
     overAllowed: 0,
     overNotAllowed: 0,
+    tiesOver: 0,
     emptyWithThread: 0,
     emptyPassages: 0,
     emptyLast: 0,
@@ -540,6 +544,7 @@ export function measurePlan(
     return segD(q, a, b) <= JOIN_TOL && d2(a, q) <= d2(a, b) / 2 + JOIN_TOL;
   };
   const ways = stretchCounter(FILL_MAX, PIECE_STEP), closeWay = ways.end;
+  let closed = -1; // the object that closes a column on its last half stitch
   let lastI: number | null = null;
   let pend: { trim?: boolean; jump?: boolean; other?: boolean; cc?: boolean } | null = null;
   let open = false;
@@ -627,6 +632,7 @@ export function measurePlan(
       const tie = !!(plan.flags[i] & FLAG.TIE), locks = tie && plan.objects[lastI] === plan.objects[i];
       // (over another column than its own it still is)
       const half = afUnder && plan.objects[lastI] === af!.k && lastHalf(lastI, i);
+      if (half) closed = plan.objects[i];
       const overAt = (q: Vec2, t: number) => others.some((s) => s.test(q)) || (afUnder && !half && af!.test(q) && !underBit(af!, a, p, t, L));
       for (let t = 0.1; t < 1; t += 0.2) {
         const q: Vec2 = [a[0] + (p[0] - a[0]) * t, a[1] + (p[1] - a[1]) * t];
@@ -634,7 +640,10 @@ export function measurePlan(
         // rev 2202: in the holes of its own line (Object.along), whenever the line is sewn
         if (ownLine?.test(q)) continue;
         vis += L / 5;
-        if (!locks && overAt(q, t)) on += L / 5;
+        if (locks ? plan.objects[i] !== closed && overAt(q, t) : overAt(q, t)) {
+          if (locks) out.tiesOver += L / 5;
+          else on += L / 5;
+        }
       }
       out.sight += vis;
       // rev 1939: only the stretches with both ends in the underlay

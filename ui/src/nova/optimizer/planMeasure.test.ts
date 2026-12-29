@@ -134,4 +134,12 @@ const sat = (id: string, visitOf?: string) => ({ id, name: id, thread: "t", stit
   check([whole, across, free].every((x) => long(x) > 1), `r.2971 beyond the half, across the rows, or not tied: as before (${[whole, across, free].map((x) => long(x).toFixed(2)).join(", ")})`);
 }
 
+// r.2980 (the human decision-maker): the tie a cut leaves over the column already sewn is told apart from the column's own closing
+{
+  const rows = Array.from({ length: 42 }, (_, i): [number, number, number, number] => [i % 2 ? 6 : 0, i * 0.1, 0, 0]); // ends at (6, 4.1)
+  const of = (q: [number, number, number, number][]) => measurePlan([sat("A"), run("B-rp1")], planOfPts([...rows, ...q]), { overMax: 1, sewThrough: 3 }).tiesOver;
+  const starts = of([[6, 4.1, 0, FLAG.TRIM], [4, 2, 1, 0], [3, 2, 1, FLAG.TIE], [4, 2, 1, FLAG.TIE], [8, 2, 1, 0]]), closes = of([[3, 4.05, 1, 0], [5, 4.08, 1, FLAG.TIE], [3, 4.05, 1, FLAG.TIE]]);
+  check(Math.abs(starts - 2) < 0.05 && closes === 0, `r.2980 a tie of the next piece over the column ${starts.toFixed(2)} mm, the column's own closing ${closes.toFixed(2)}`);
+}
+
 done("r empty travel");
