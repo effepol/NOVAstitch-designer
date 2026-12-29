@@ -81,9 +81,10 @@ export async function authorsPass(spec: TextSpec, objects: DesignObject[], ctx: 
     const nova = (spec.nova ?? {}) as LetteringNova;
     const colours = new Set((lettersOf(met) ?? []).filter((l) => manyColours(l.objs)).map((l) => l.letter));
     const plan = planner ?? (await appEngine()).plan;
-    const reached = await withinReach(met, doc, plan, (l) => !colours.has(l), !nova.link, (l) => (nova.ends ?? "font") === "font" && !nova.manual?.[l] && !ctx.letters?.get(l)?.glyph.end, !lettersNotJoined.has(spec));
+    const endFree = (l: number) => (nova.ends ?? "font") === "font" && !nova.manual?.[l] && !ctx.letters?.get(l)?.glyph.end;
+    const reached = await withinReach(met, doc, plan, (l) => !colours.has(l), !nova.link, endFree, !lettersNotJoined.has(spec));
     // NOVAstitch (module q, 29/12, Architect, B213): the far dots and accents of a joined script at the end of their word
-    return lettersNotJoined.has(spec) ? reached : await signsLast(spec, reached, ctx, doc, plan, colours);
+    return lettersNotJoined.has(spec) ? reached : await signsLast(spec, reached, ctx, doc, plan, colours, endFree);
   } catch (e) {
     console.warn("nova: the thread inside the letters could not be looked at; it stays", e);
     return met;

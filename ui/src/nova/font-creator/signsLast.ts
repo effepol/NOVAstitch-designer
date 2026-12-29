@@ -42,7 +42,7 @@ export function cutsOf(p: PlanData): Set<number> {
 
 /** The word's signs far from their letter (the thread is `cut` before and after them), each with its pieces, and the rest of
  *  it; null: none. */
-export function farSigns(word: readonly DesignObject[], cut: ReadonlySet<number>): { rest: DesignObject[]; signs: DesignObject[][] } | null {
+export function farSigns(word: readonly DesignObject[], cut: ReadonlySet<number>, endFree: (letter: number) => boolean = () => true): { rest: DesignObject[]; signs: DesignObject[][] } | null {
   const own = new Map<number, DesignObject[]>();
   for (const o of word) own.set(o.text!.letter!, [...(own.get(o.text!.letter!) ?? []), o]);
   const sign = new Set<DesignObject>();
@@ -57,9 +57,9 @@ export function farSigns(word: readonly DesignObject[], cut: ReadonlySet<number>
     if (sign.has(word[i]) && rest.length && cut.has(i - 1) && (last || cut.has(end - 1))) {
       // a run the program sewed towards the sign goes with the cut it led to
       while (rest.length > 1 && isLetterLink(rest[rest.length - 1])) rest.pop();
-      const { end: _e, ...before } = linked([rest[rest.length - 1]], "join")[0];
-      void _e;
-      rest[rest.length - 1] = before as DesignObject;
+      const { end, ...before } = linked([rest[rest.length - 1]], "join")[0];
+      // it no longer goes to the sign: its end is the engine's to choose, but for the one the font or the user chose
+      rest[rest.length - 1] = { ...before, ...(end && !endFree(before.text!.letter!) ? { end } : {}) } as DesignObject;
       signs.push(part);
       moved ||= !last;
     } else rest.push(...part);
@@ -70,8 +70,9 @@ export function farSigns(word: readonly DesignObject[], cut: ReadonlySet<number>
 
 const better = (now: Measure, was: Measure) => now.trims < was.trims && now.far <= was.far && now.jumps <= was.jumps && now.pieces <= was.pieces && now.fillPieces <= was.fillPieces;
 
-/** The lettering `objs`, as it would be sewn, with the far signs of each word at its end; `objs` itself where there is nothing to move. */
-export async function signsLast(spec: TextSpec, objs: DesignObject[], ctx: TextPassContext, doc: StitchDocument, plan: Planner, asItIs: ReadonlySet<number>): Promise<DesignObject[]> {
+/** The lettering `objs`, as it would be sewn, with the far signs of each word at its end; `objs` itself where there is nothing to move.
+ *  `endFree`: the letters whose end nobody chose, the font or the user (withinReach). */
+export async function signsLast(spec: TextSpec, objs: DesignObject[], ctx: TextPassContext, doc: StitchDocument, plan: Planner, asItIs: ReadonlySet<number>, endFree: (letter: number) => boolean): Promise<DesignObject[]> {
   const nova = (spec.nova ?? {}) as LetteringNova;
   if (nova.link || (nova.ends ?? "font") !== "font" || !ctx.letters || objs.some((o) => o.text?.letter === undefined || o.stopAfter || o.locked)) return objs;
   const words: { word: number; objs: DesignObject[] }[] = [];
@@ -81,13 +82,13 @@ export async function signsLast(spec: TextSpec, objs: DesignObject[], ctx: TextP
     else words.push({ word, objs: [o] });
   }
   const free = (l: number) => !asItIs.has(l) && !nova.manual?.[l] && ctx.letters!.get(l)?.link === "join";
-  const reach = (its: DesignObject[]) => withinReach(its, doc, plan, (l) => !asItIs.has(l), true, () => true);
+  const reach = (its: DesignObject[]) => withinReach(its, doc, plan, (l) => !asItIs.has(l), true, endFree);
   let any = false;
   const out = await Promise.all(
     words.map(async ({ objs: was }) => {
       if (!was.every((o) => free(o.text!.letter!)) || !was.some((o) => isLetter(o.text!.glyph ?? ""))) return was;
       if (!joinedWord(was)) return was;
-      const far = farSigns(was, cutsOf(await plan({ ...doc, objects: asSaved(was) } as StitchDocument)));
+      const far = farSigns(was, cutsOf(await plan({ ...doc, objects: asSaved(was) } as StitchDocument)), endFree);
       if (!far) return was;
       const before = await measure(doc, [was], plan);
       let best: { objs: DesignObject[]; m: Measure } | null = null;

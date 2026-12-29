@@ -201,10 +201,13 @@ const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSp
         return one.map((o, piece) => ({ ...o, text, trimAfter: dotted && !piece && gap > 3, nova: { letterPiece: { piece } } }) as unknown as DesignObject);
       });
     const ctx = (link?: string) => ({ letters: new Map([1, 2, 3, 4].map((l) => [l, { word: 1, link }])) }) as unknown as TextPassContext;
-    const last = (objs: DesignObject[], link?: string, nova?: object) => signsLast({ ...specOf("x", "inin"), ...(nova ? { nova } : {}) } as TextSpec, objs, ctx(link), docOf([]), plan, new Set());
+    const last = (objs: DesignObject[], link?: string, nova?: object, endFree: (l: number) => boolean = () => true) => signsLast({ ...specOf("x", "inin"), ...(nova ? { nova } : {}) } as TextSpec, objs, ctx(link), docOf([]), plan, new Set(), endFree);
     const ids = (objs: DesignObject[]) => objs.map((o) => o.id).join(" ");
     const far = word(8, 5), got = await last(far, "join"), [was, now] = [measured(far), measured(got)];
     check(/^s1 s2 s3 s4 (d1 d3|d3 d1)$/.test(ids(got)) && now.trims < was.trims && now.far <= was.far, `la.17 far dots at the end of the word: ${ids(got)}, trims ${was.trims} → ${now.trims}`);
+    const ended = far.map((o) => (o.id === "s1" || o.id === "s3" ? { ...o, end: [o.id === "s1" ? 4 : 14, 0] as Vec2 } : o)), kept = await last(ended, "join", undefined, (l) => l !== 1);
+    const endOf = (id: string) => json(kept.find((o) => o.id === id)?.end);
+    check(ids(kept) !== ids(far) && endOf("s1") === "[4,0]" && endOf("s3") !== "[14,0]", `la.17 a letter whose end the font or the user chose keeps it (${endOf("s1")}, ${endOf("s3")})`);
     const block = word(8, 3.5);
     check((await last(block, "join")) === block, "la.17 letters that do not touch: as they were, though the font sews one on to the other");
     const near = word(1.5);
