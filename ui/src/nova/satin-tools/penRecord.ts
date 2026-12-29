@@ -24,7 +24,9 @@ export interface PenRecord {
   shape: string;
 }
 
-const r3 = (x: number) => Math.round(x * 1000) / 1000;
+// to the micron, after the 6 decimals a saved file keeps (nova/format, tidyNumber): rounded twice the same way, so a
+// column saved and opened again keeps its print (0's numbers: 5, 14, 33 lines in 150 changed without it)
+const r3 = (x: number) => Math.round(Number(x.toFixed(6)) * 1000) / 1000;
 
 /** A short print of the paths (FNV-1a of their points to the micron): the same paths give the same print. */
 export function shapeOf(paths: readonly SubPath[]): string {

@@ -90,6 +90,16 @@ check(c.rungs.length === 3 && round.rungs.length === 5 && sharp.rungs.length >= 
   const sh = r && penShapeOf(r);
   const same = !!sh && JSON.stringify(sh.line.nodes) === JSON.stringify(S.line.nodes) && JSON.stringify(sh.widths) === JSON.stringify(S.widths) && sh.start === S.start && sh.end === S.end;
   check(same && !penChanged(c2, r!), "pe.6 saved and opened again: the same line, widths and ends; not changed by another tool");
+  // a line whose print, rounded once by the file and once by the print, fell the other way (before the fix: changed)
+  const L: PenShape = {
+    line: { closed: false, nodes: [{ p: [1.8151268664817914, 5.674489918944654] }, { p: [8.576033851400034, 0.8018809607261238] }, { p: [16.606653461980937, 4.049471027240842] }] },
+    widths: [1.729777418416821, 2.369071331512682, 3.981868733643493],
+    start: "round",
+    end: "flat",
+  };
+  const lo = penPaths(L)!;
+  const l2 = readProject("l.nsd", nsdBytes({ ...emptyDoc(), objects: [withPenRecord({ id: "l", name: "l", paths: lo.paths, stitch: { ...defaultStitch("satin"), width: lo.width } } as never, L)] })).doc.objects[0];
+  check(!penChanged(l2, penRecordOf(l2)!), "pe.6 a line the file rounds near a micron's half: not changed after saving");
   check(
     JSON.stringify(c2.nova?.ext?.["org.example.other"]) === JSON.stringify({ a: [1, 2] }) && o2.nova?.ext?.["org.example.other"] === "x" && Object.keys(c2.nova!.ext!).sort().join() === ["org.example.other", PEN_KEY].sort().join(),
     "pe.6 an unknown key in nova.ext comes out as it went in",

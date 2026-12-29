@@ -66,7 +66,8 @@ export function penHitTest(d: PenDraft, p: Vec2, tol: number): PenHover {
       if (h) consider({ kind: "handle", index: i, part }, h, tol);
     }
     const at = d.nodes[i].p;
-    if (i === 0 && n >= 2) consider({ kind: "close" }, at, tol * 1.3);
+    // NOVAstitch (module m, B138): the pen closes no line, its first node is a node like the others
+    if (i === 0 && n >= 2 && d.kind !== "pen") consider({ kind: "close" }, at, tol * 1.3);
     else if (i === n - 1) consider({ kind: "last" }, at, tol * 1.3);
     else consider({ kind: "anchor", index: i }, at, tol * 1.3);
   }

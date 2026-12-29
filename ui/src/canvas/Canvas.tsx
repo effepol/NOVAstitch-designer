@@ -1264,6 +1264,14 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
         }
         break;
       case "last":
+        // NOVAstitch (module m, B138): the pen's last node is chosen first (its width, its corner); a click on it
+        // chosen finishes, as a node just placed is chosen
+        if (d.kind === "pen" && penSession().node !== n - 1) {
+          setPenSession({ node: n - 1 });
+          dragRef.current = { kind: "pen-anchor", idx: n - 1, orig: { ...d.nodes[n - 1] }, start: p, moved: false };
+          draw();
+          return;
+        }
         dragRef.current = { kind: "pen-last", moved: false, keepIn: d.nodes[n - 1].i };
         return;
       case "anchor":
@@ -1295,6 +1303,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
     if (s.tool === "curve") addCurvePoint(d, q);
     else addPoint(d, q);
     d.cursor = null;
+    if (d.kind === "pen") setPenSession({ node: d.nodes.length - 1 }); // NOVAstitch (module m, B138): the node just placed is chosen
     dragRef.current = { kind: "pen-new", idx: d.nodes.length - 1, moved: false, last: p };
     draw();
   };
@@ -1390,6 +1399,8 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
           finishPen(false);
         } else if (e.key === "Backspace" || e.key === "Delete") {
           e.preventDefault();
+          // NOVAstitch (module m, B138): the pen's session forgets the node gone (its sharp corner, the node chosen)
+          if (pd.kind === "pen" && pd.nodes.length) penNodesShifted(pd.nodes.length - 1, -1);
           removeLast(pd);
           if (!pd.nodes.length) penRef.current = null;
           draw();
@@ -1887,6 +1898,8 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
           if (hover.kind === "none" && hasWidths(pd)) text = t("filum.barre.satin_width_scroll", { mm: decimal(pd.width), text });
           if (hover.kind === "anchor" && hasWidths(pd)) text = t("filum.barre.point_width_scroll", { mm: decimal(pd.widths[hover.index]), text });
           if (hover.kind === "close" && !canClose(pd)) text = hints.none;
+          // NOVAstitch (module m, B138): the pen's last node not chosen: a click chooses it, as any node
+          if (hover.kind === "last" && pd.kind === "pen" && penSession().node !== pd.nodes.length - 1) text = t("filum.barre.point_width_scroll", { mm: decimal(pd.widths[pd.nodes.length - 1]), text: hints.anchor });
           penHint(text, pd.cursor ?? p);
           if (c) c.style.cursor = hover.kind === "handle" || hover.kind === "anchor" ? "move" : hover.kind === "segment" ? "copy" : hover.kind === "close" || hover.kind === "last" ? "pointer" : "";
         } else {
