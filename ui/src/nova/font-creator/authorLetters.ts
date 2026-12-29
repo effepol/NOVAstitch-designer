@@ -9,6 +9,7 @@
 //   the rules «near» and «far», a lettering module r orders, one with a locked object.
 // - Only when a lettering is laid out (typed or changed): a design opened keeps the objects it was saved with.
 
+import { fromBodyPass } from "./recipe/fromBody";
 import { lettersAsBefore, lettersNotJoined, type TextPassContext } from "../core/textPasses";
 import { loadFont } from "../../lib/fonts";
 import type { TextSpec } from "../../lib/text";
@@ -68,6 +69,13 @@ export async function authorsPass(spec: TextSpec, objects: DesignObject[], ctx: 
   // up to there. As they are: a letter of more colours, sewn as its font has it (human decision-maker, rev 2443, 2602, 2907),
   // and a lettering the user locked or retouched
   if (ctx.before?.some((o) => o.locked) || ownedElsewhere(spec, design)) return met;
+  // module q (B173–B192): the dots and accents from the letter's body, before the limit above has the last word
+  if (!lettersNotJoined.has(spec))
+    try {
+      met = await fromBodyPass(spec, objects, met, ctx, doc, planner ?? (await appEngine()).plan, (l) => manyColours(l.objs));
+    } catch (e) {
+      console.warn("nova: the way to the dots could not be worked out; they are sewn as they were", e);
+    }
   try {
     const colours = new Set((lettersOf(met) ?? []).filter((l) => manyColours(l.objs)).map((l) => l.letter));
     return await withinReach(met, doc, planner ?? (await appEngine()).plan, (l) => !colours.has(l), !((spec.nova ?? {}) as LetteringNova).link);
