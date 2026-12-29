@@ -45,7 +45,7 @@ const isNode = (n: unknown): n is PathNode => {
 
 /** The pen's record on the object, or null (none, or not one the pen could open). */
 export function penRecordOf(o: DesignObject): PenRecord | null {
-  const r = ((o.nova as { ext?: Record<string, unknown> } | undefined)?.ext?.[PEN_KEY] ?? null) as PenRecord | null;
+  const r = (o.nova?.ext?.[PEN_KEY] ?? null) as PenRecord | null;
   if (!r || typeof r !== "object" || o.stitch.type !== "satin") return null;
   const caps = ["round", "flat"];
   if (!Array.isArray(r.line) || r.line.length < 2 || !r.line.every(isNode)) return null;
@@ -61,8 +61,7 @@ export const penChanged = (o: DesignObject, r: PenRecord): boolean => shapeOf(o.
 /** `o` with the pen's record (`paths` the ones on the object now). */
 export function withPenRecord(o: DesignObject, shape: PenShape): DesignObject {
   const rec: PenRecord = { line: shape.line.nodes, widths: shape.widths, start: shape.start, end: shape.end, sharp: shape.sharp ?? [], shape: shapeOf(o.paths) };
-  const nova = (o.nova ?? {}) as { ext?: Record<string, unknown> };
-  return { ...o, nova: { ...o.nova, ext: { ...nova.ext, [PEN_KEY]: rec } } as DesignObject["nova"] };
+  return { ...o, nova: { ...o.nova, ext: { ...o.nova?.ext, [PEN_KEY]: rec } } };
 }
 
 /** The record moved with its object (lib/geometry.ts transformObject; `before` the object, `after` it moved): every
@@ -73,8 +72,7 @@ export function movedPenRecord(before: DesignObject, after: DesignObject, map: (
   if (!r) return after;
   const line = r.line.map((n) => ({ p: map(n.p), ...(n.i ? { i: map(n.i) } : {}), ...(n.o ? { o: map(n.o) } : {}) }));
   const shape = shapeOf(before.paths) === r.shape ? shapeOf(after.paths) : r.shape;
-  const nova = after.nova as { ext: Record<string, unknown> };
-  return { ...after, nova: { ...after.nova, ext: { ...nova.ext, [PEN_KEY]: { ...r, line, widths: r.widths.map((w) => w * k), shape } } } as DesignObject["nova"] };
+  return { ...after, nova: { ...after.nova, ext: { ...after.nova?.ext, [PEN_KEY]: { ...r, line, widths: r.widths.map((w) => w * k), shape } } } };
 }
 
 /** The pen's shape kept on the object (to open it again). */

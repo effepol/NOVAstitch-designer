@@ -760,6 +760,9 @@ export interface NovaObject {
   letterPiece?: LetterPiece;
   /** «Non ottimizzare» (module m, B96; SPEC §8): Ottimizza leaves the object as it is; written only when true. */
   noOptimize?: true;
+  /** Other programs' data for this object, under namespaced keys (NSD standard, SPEC §9), e.g.
+   *  "app.novastitch.designer.pen" (module m, B145): a key not known is kept as it is. */
+  ext?: Record<string, unknown>;
 }
 
 /** What the recipe changed on a piece of a letter, to sew the letter without it, also without the font: no places,

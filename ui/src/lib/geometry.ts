@@ -426,7 +426,7 @@ export function transformObject(o: DesignObject, m: Mat, rotationDeg = 0): Desig
     stitch = { ...stitch, width: Math.max(0.3, +(stitch.width * scale).toFixed(2)) };
   let out: DesignObject = { ...o, paths: transformPaths(o.paths, m), stitch };
   // NOVAstitch (module m, B138): the pen's line goes with its column, so it opens again with the pen
-  if (o.nova && (o.nova as { ext?: Record<string, unknown> }).ext?.[PEN_KEY]) out = movedPenRecord(o, out, (p) => applyMat(m, p), scale);
+  if (o.nova?.ext?.[PEN_KEY]) out = movedPenRecord(o, out, (p) => applyMat(m, p), scale);
   if (o.patterns?.length) out.patterns = o.patterns.map((p) => ({ ...p, paths: transformPaths(p.paths, m) }));
   // a linked clone keeps following its original, through the new transform
   if (o.clone) out.clone = { ...o.clone, m: mulMat(m, o.clone.m), rot: o.clone.rot + rotationDeg };

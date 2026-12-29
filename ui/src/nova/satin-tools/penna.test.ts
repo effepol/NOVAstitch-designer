@@ -10,6 +10,10 @@ import { penColumn, penPaths, type PenShape } from "./pen";
 import { shapeProblems } from "../../lib/shapeCheck";
 import { defaultStitch } from "../../lib/geometry";
 import { t } from "../core/i18n";
+import { emptyDoc } from "../font-creator/recipe/emptyDoc";
+import { readProject } from "../format/read";
+import { nsdBytes } from "../format/serialize";
+import { penChanged, penRecordOf, penShapeOf, PEN_KEY, withPenRecord } from "./penRecord";
 
 const line = (pts: Vec2[]): SubPath => ({ closed: false, nodes: pts.map((p) => ({ p })) });
 const gap = (c: { rails: [Vec2[], Vec2[]] }, x: number) => {
@@ -73,5 +77,23 @@ const offRungs = [straight, { ...straight, start: "round" as const, end: "round"
 });
 check(offRungs.every((n) => n === 0), `pe.5 the program's check: no rung off a rail (${offRungs.join(", ")})`);
 check(c.rungs.length === 3 && round.rungs.length === 5 && sharp.rungs.length >= 2, `pe.5 a rung at each node, two more on round ends (${c.rungs.length}, ${round.rungs.length}, ${sharp.rungs.length})`);
+// pe.6 (B145): saved in nova.ext and opened again, the same line, widths and ends; another program's key in nova.ext
+// (here on the pen's column and on another object) comes out as it went in
+{
+  const out = penPaths(S)!;
+  const col = withPenRecord({ id: "pen", name: "Penna", paths: out.paths, stitch: { ...defaultStitch("satin"), width: out.width }, nova: { ext: { "org.example.other": { a: [1, 2] } } } } as never, S);
+  const other = { id: "o", name: "o", paths: [line([[0, 0], [5, 0]])], stitch: defaultStitch("running"), nova: { ext: { "org.example.other": "x" } } } as never;
+  const doc = { ...emptyDoc(), objects: [col, other] };
+  const back = readProject("penna.nsd", nsdBytes(doc)).doc;
+  const [c2, o2] = back.objects;
+  const r = penRecordOf(c2);
+  const sh = r && penShapeOf(r);
+  const same = !!sh && JSON.stringify(sh.line.nodes) === JSON.stringify(S.line.nodes) && JSON.stringify(sh.widths) === JSON.stringify(S.widths) && sh.start === S.start && sh.end === S.end;
+  check(same && !penChanged(c2, r!), "pe.6 saved and opened again: the same line, widths and ends; not changed by another tool");
+  check(
+    JSON.stringify(c2.nova?.ext?.["org.example.other"]) === JSON.stringify({ a: [1, 2] }) && o2.nova?.ext?.["org.example.other"] === "x" && Object.keys(c2.nova!.ext!).sort().join() === ["org.example.other", PEN_KEY].sort().join(),
+    "pe.6 an unknown key in nova.ext comes out as it went in",
+  );
+}
 check(penColumn({ ...straight, widths: [2, 0, 2] }) === null && penColumn({ ...straight, widths: [2, 2] }) === null, "pe.0 a width not above zero, or not one per node: no column");
 done("La penna: la colonna (B115)");
