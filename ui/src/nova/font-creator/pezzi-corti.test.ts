@@ -6,6 +6,8 @@
 //        its name and where; a hidden one, a «no stitches» one, or one as long as the minimum stitch: nothing;
 //        its size as sewn (module m's review): a centre-line satin 0.2 mm long and 2 mm wide is no short piece;
 //        a letter's last link is no short piece, its first one is.
+//   pc.4 (module q, human decision-maker, rev 1978, 2798, 2923) an «è» its font begins from the accent: the thread to the accent
+//        and back leaves the body at its nearest edge, not over the arc from the crossbar.
 
 import { check, done } from "../core/testkit";
 import { setLanguage, t } from "../core/i18n";
@@ -65,5 +67,20 @@ check(shortPieceIssues(doc(0.01, [obj("tiny", [[8.27, 11.12], [8.26, 11.15]])]))
   check(shortPieceIssues(doc(0.3, letter)).length === 0, "pc.3 a letter's last link: no short piece");
   const first = { ...letter[letter.length - 1], id: "x-ltr1", link: "join" } as DesignObject;
   check(shortPieceIssues(doc(0.3, [first, ...letter.slice(0, -1)])).map((i) => i.objId).join() === "x-ltr1", "pc.3 a letter's first link (joined to its column): a short piece");
+}
+
+// ---- pc.4
+{
+  const up = satin("accent", 3, -5, 6, -2, 1.2), bar = satin("bar", 0.5, 5, 9.5, 5, 1.6), arc = satin("arc", 0, 0, 1, 0, 2);
+  // the arc: from the bar's right end over the top, down the left side and to the bottom
+  const ring = (r: number): Vec2[] => Array.from({ length: 28 }, (_, k): Vec2 => [5 + r * Math.cos((-k * Math.PI) / 18), 5 + r * Math.sin((-k * Math.PI) / 18)]);
+  arc.paths = [5.5, 3.5].map((r) => ({ closed: false, nodes: ring(r).map((p) => ({ p })) }));
+  const out = sewGlyph([up, bar, arc], [3, -5], [5, 9.5], "ltr");
+  const ends = (o: DesignObject) => [o.start ?? o.paths[0].nodes[0].p, o.end ?? o.paths[0].nodes.at(-1)!.p];
+  const k = out.findIndex((o) => o.id === "accent"), last = Math.max(...out.map((o, i) => (o.id === "arc" ? i : -1)));
+  check(k >= 0 && k < last, `pc.4 the accent is sewn before the arc that covers its thread (${out.map((o) => o.id).join(" ")})`);
+  const jumps = out.flatMap((o, i) => (o.link === "jump" ? [[ends(o)[1], ends(out[i + 1])[0]]] : []));
+  const low = Math.max(...jumps.flat().map((p) => p[1]));
+  check(jumps.length > 0 && low < 2, `pc.4 the thread to the accent does not go down to the bar (${jumps.length} jumps, lowest at ${low.toFixed(2)})`);
 }
 done("pezzi-corti");

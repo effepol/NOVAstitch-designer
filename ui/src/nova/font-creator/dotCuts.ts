@@ -163,6 +163,12 @@ export async function withinReach(objs: DesignObject[], doc: StitchDocument, pla
     const signs = signsOf(at.map((i) => objs[i]));
     if (signs.some(Boolean)) at.forEach((i, k) => sign.set(objs[i].id, signs[k]));
   }
+  // module q (B201, rev 2923): never a thread that jumps to a sign or back: sewn as below, or cut
+  if (sign.size)
+    objs = objs.map((o, i) => {
+      const next = objs[i + 1];
+      return o.link === "jump" && next?.text?.letter === o.text?.letter && sign.has(o.id) && sign.get(o.id) !== sign.get(next.id) ? linked([o], "trim")[0] : o;
+    });
   let out = objs, seen = await within(out, doc, plan, (l) => letters.has(l), across);
   // sewn on first, all of them: where that lies on the cloth for more than the limit, it is cut again below
   const sew = new Set(seen.ways.filter((w) => w.kind === "trim" && out[w.from].text!.letter === out[w.to].text!.letter && sign.has(out[w.from].id) && sign.get(out[w.from].id) !== sign.get(out[w.to].id) && !out[w.from].stopAfter && out[w.from].thread === out[w.to].thread).map((w) => w.from));
@@ -193,6 +199,21 @@ export async function withinReach(objs: DesignObject[], doc: StitchDocument, pla
         for (const [l, i] of now) if (one(l) <= had.get(l)! + SEEN) good.add(i);
       }
       await sewOn(good);
+    }
+  }
+  // module q (B201, rev 1978, 2923): in these letters no way between two pieces is left over the sewing for more than the design
+  // allows: where no order avoids it (the «ù», from its stem to its bowl), it is cut where that takes it away
+  for (const [l, at] of sign.size ? letters : []) {
+    if (!sign.has(objs[at[0]].id)) continue;
+    let had = overSewn(out, doc, seen.plan).get(l) ?? 0;
+    for (let a = 0; had > 0 && a < out.length; a++) {
+      if (out[a].text?.letter !== l || isLetterLink(out[a]) || out[a].trimAfter || out[a].stopAfter) continue;
+      let b = a + 1;
+      while (b < out.length && isLetterLink(out[b])) b++;
+      if (out[b]?.text?.letter !== l) continue;
+      const cut = out.flatMap((o, i) => (i === a ? linked([o], "trim") : i > a && i < b ? [] : [o]));
+      const now = await within(cut, doc, plan, (k) => letters.has(k), across), left = overSewn(cut, doc, now.plan).get(l) ?? 0;
+      if (left < had - SEEN) (out = cut), (seen = now), (had = left);
     }
   }
   // each cut may turn the pieces around it (the engine ends them towards what comes next): looked at again until none is left.
