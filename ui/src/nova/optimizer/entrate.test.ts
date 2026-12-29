@@ -17,6 +17,7 @@ import { defaultStitch } from "../../lib/geometry";
 import { planOf } from "../font-creator/fontkit";
 import { enteredNear, type EntryTools } from "./entrate";
 import { cutPieces, cutStretches, type Sewn } from "./tratti";
+import { netSide } from "./maiPeggio";
 import { measurePlan } from "./planMeasure";
 
 const K = { id: "k", name: "Nero", color: "#000000", brand: "", code: "" };
@@ -54,6 +55,7 @@ const nearer = (d: StitchDocument, w: number): StitchDocument => ({ ...d, object
 const own = sew(nearer(visits, 2.4)), other = sew(nearer(joined, 2.4));
 check(longest(own) > 1 && longest(own) <= 3 && cutPieces(own, 1, sew) === own && cutPieces(other, 1, sew).m.trims === other.m.trims + 1,
   `en.6 the join of two visits of a column, ${longest(own).toFixed(2)} mm: not cut (rev 2368); between two columns: cut`);
+check(netSide(own.m).pieces === 0 && netSide(other.m).pieces === 1, "en.6 nor does it count against a way in the choice (rev 2992); between two columns it does");
 const group = (d: StitchDocument): StitchDocument => ({ ...d, nova: { schemaVersion: 1, splitGroups: [{ id: "G", pieceIds: ["a", "b"], linkIds: [], source: d.objects[0] }] } as unknown as StitchDocument["nova"] });
 const inside = sew(group(nearer(joined, 2))), apart = sew(nearer(joined, 2));
 check(longest(inside) > 1 && longest(inside) <= 2.5 && cutPieces(inside, 1, sew) === inside && cutPieces(apart, 1, sew).m.trims === apart.m.trims + 1,
