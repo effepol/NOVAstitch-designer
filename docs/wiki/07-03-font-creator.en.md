@@ -77,7 +77,7 @@ Here the font gets its name, its licence and its height.
 - **The licence** tells whoever receives the font what they may do with it. Without a licence the font is not saved. The field offers the licences most used for fonts (SIL Open Font License, CC0, CC BY, CC BY-SA, public domain), but you can write another one.
 - **I am not the author of the outlines**: turn it on when the letters trace a font made by someone else. A font made from someone else's TTF inherits its licence: write that one, and the name of the original font, which becomes required. The program also saves the original font in the licence file.
 - **The description** and **the keywords**, separated by commas, help find the font in the **Fonts** window, which searches them.
-- **Don't optimize**: «The letters are sewn as you drew them, trims included». It turns on by itself when at least one letter in three is filled; you can turn it on and off, and the choice is saved with the font. On, there is a trim after every letter, and a lettering made with the font is born **Don't optimise** ([8.4](08-04-organize.en.md#the-lock-with-three-states)). Off, no trim is written after the letters: the lettering and Optimise decide.
+- **Don't optimise**: «The letters are sewn as you drew them, trims included». It turns on by itself when at least one letter in three is filled; you can turn it on and off, and the choice is saved with the font. On, there is a trim after every letter, and a lettering made with the font is born **Don't optimise** ([8.4](08-04-organize.en.md#the-lock-with-three-states)). Off, no trim is written after the letters: the lettering and Optimise decide.
 
 Under **Advanced** are the measures that matter when the font is used:
 
@@ -166,6 +166,22 @@ In the box of the open letter:
 - **Trim between pieces**: the program puts no trims in letters. If a letter is made of separate pieces (the «i» with its dot), it says so and offers a trim after each piece but the last.
 - **Start of the letter** and **End of the letter**: a point set on the letter counts as **Set by me** and stays. With **Automatic** the program picks the point nearest to the letters beside, without leaving thread in sight. It counts for the files to share. **Set by me** can be chosen only when the letter has the point: you set it from the **Sequence** panel.
 - **Version**, if the font has the right-to-left version (step 5): it switches between the two versions of the same letter.
+
+### Join guides
+
+They are for joined scripts. In the open letter, if it is a lowercase letter, there is the **Join guides** part. The switch puts the guides in the font or takes them out. The guides say where the stroke of the letter before arrives and where the one to the next letter leaves. They are the same for the whole font and change no stitch.
+
+- **Arrives** and **Leaves**: two blue marks on the margin lines, with three numbers each. **Height** and **Thickness** are in parts of the x-height, from the baseline; **Angle** is in degrees, positive when the stroke rises to the right. A mark can also be dragged up and down in the cell, and it changes for every lowercase letter.
+- **High join**: a third mark, with **Add the high join**. The letters ending high leave from there, and after them the letter takes its «.alto» form. The panel says which letters end high, if the font says so.
+- **Brush script**: the arriving stroke changes with the letter. The **Arrives** mark is only an indication, and **Check the font** looks at the leaving stroke only.
+- **Neighbours**: one letter **before** and one **after**, in transparency, at their distance.
+- **Show the marks**: turns the marks in the cell on and off.
+
+Under the marks the panel writes where the open letter's stroke arrives and leaves, with thickness and degrees, next to those of the mark. In the cell the real stroke is grey; it turns orange when it makes an elbow, that is when its degrees and the mark's differ by 5° or more.
+
+**Check the font** reports the letter whose stroke arrives or leaves outside the mark's band, that is its height plus or minus half the thickness: «the stroke leaves at … of the x-height; the join mark is at … ± …». The angle is not checked: you only see it from the orange elbow.
+
+If the guides written in the font can't be read, the panel says so; turning them on again puts the starting ones in their place.
 
 **Close the letter**, at the bottom of the box, closes it: what you did stays in the font and the canvas is empty again. Your design stays aside until **Exit**.
 

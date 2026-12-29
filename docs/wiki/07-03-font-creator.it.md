@@ -167,6 +167,22 @@ Nel riquadro della lettera aperta:
 - **Inizio della lettera** e **Fine della lettera**: un punto messo sulla lettera vale come **Messo da me** e resta. Con **Automatico** il programma sceglie il punto più vicino alle lettere accanto, senza lasciare filo in vista. Conta per i file da condividere. **Messo da me** si sceglie solo quando sulla lettera c'è il punto: lo metti dal pannello **Sequenza**.
 - **Versione**, se il font ha la versione destra→sinistra (tappa 5): passa da una versione all'altra della stessa lettera.
 
+### Le guide dell'attacco
+
+Servono ai corsivi continui. Nella lettera aperta, se è una minuscola, c'è la parte **Guide dell'attacco**. L'interruttore mette le guide nel font o le toglie. Le guide dicono dove arriva il tratto della lettera prima e dove parte quello per la lettera dopo. Sono uguali per tutto il font e non cambiano nessun punto.
+
+- **Arriva** e **Parte**: due segni blu sulle linee dei margini, con tre numeri ciascuno. **Altezza** e **Spessore** sono in parti dell'altezza delle minuscole, dalla riga di base; **Inclinazione** è in gradi, positiva se il tratto sale verso destra. Un segno si sposta anche trascinandolo su e giù nella casella, e cambia per tutte le minuscole.
+- **Attacco alto**: un terzo segno, con **Aggiungi l'attacco alto**. Le lettere che escono in alto partono da lì, e dopo di loro la lettera ha la sua forma «.alto». Il pannello dice quali lettere escono in alto, se il font lo dice.
+- **Corsivo a pennello**: il tratto che arriva cambia con la lettera. Il segno **Arriva** è solo un'indicazione, e **Controlla il font** guarda solo chi parte.
+- **Vicine**: una lettera **prima** e una **dopo**, in trasparenza, alla loro distanza.
+- **Mostra i segni**: accende e spegne i segni nella casella.
+
+Sotto i segni il pannello scrive dove arriva e dove parte il tratto della lettera aperta, con spessore e gradi, accanto a quelli del segno. Nella casella il tratto vero è grigio; diventa arancio quando fa un gomito, cioè quando i suoi gradi e quelli del segno differiscono di 5° o più.
+
+**Controlla il font** segnala la lettera il cui tratto arriva o parte fuori dalla fascia del segno, cioè dalla sua altezza più o meno metà dello spessore: «il tratto parte a … dell'altezza delle minuscole, il segno dell'attacco è a … ± …». L'inclinazione non si controlla: si vede solo dal gomito arancio.
+
+Se le guide scritte nel font non si leggono, il pannello lo dice; riaccenderle mette quelle di partenza.
+
 **Chiudi la lettera**, in fondo al riquadro, la chiude: quello che hai fatto resta nel font e la tela torna vuota. Il tuo disegno resta da parte fino a **Esci**.
 
 ![La tappa 3 nella finestra: la barra rossa, il pannello, la cassa e la riga di prova](images/07-03-lettere.it.png)
