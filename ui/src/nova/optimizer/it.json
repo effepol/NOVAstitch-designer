@@ -14,7 +14,7 @@
   "r.set.overMax": "Pezzi sopra il cucito ammessi fino a",
   "r.set.overMax.title": "Un tratto di punto dritto può passare sopra una parte già cucita al massimo per questa lunghezza, tutto di fila",
   "r.set.visitStep": "Distanza fra i punti di sosta",
-  "r.set.visitStep.title": "Ogni quanti millimetri, lungo una colonna, Ottimizza può fermarsi, andare a cucire altro e tornare. 1 mm per lettere e scritte; circa 3 mm per forme grandi e lunghe.",
+  "r.set.visitStep.title": "Ogni quanti millimetri, lungo una colonna, Ottimizza può fermarsi, andare a cucire altro e tornare. La base è 1 mm. Su forme grandi e lunghe prova circa 3 mm: di solito meno filo in vista e meno tempo. Nelle scritte cambia poco.",
   "r.unit.mm": "mm",
   "r.net.applied": "Ottimizza disegno: {changes}.",
   "r.net.kept.worse": "Ottimizza disegno: lasciato com'è, perché peggiorerebbe {what}. Con l'ottimizzato: {changes}.",
