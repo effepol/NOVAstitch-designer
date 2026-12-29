@@ -112,4 +112,16 @@ const sat = (id: string, visitOf?: string) => ({ id, name: id, thread: "t", stit
   check(six.fillNotAllowed === 0 && netSide(six).fillPieces === 0, `r.2066.B with the design's 6 mm: allowed (${six.fillNotAllowed})`);
 }
 
+// r.2965 (the human decision-maker): the stitches of a tie are not thread over the sewing, the thread that arrives there is
+{
+  // a column 6 mm wide, already sewn; a second one's line comes in over it (0.8 mm, with the width of the thread) and is tied there, 0.7 mm back and forth
+  const rows = Array.from({ length: 41 }, (_, i): [number, number, number, number] => [i % 2 ? 6 : 0, i * 0.1, 0, 0]);
+  const line = (tie: number, back = 0.7): [number, number, number, number][] => [[8, 2, 1, 0], [5.4, 2, 1, 0], [5.4 - back, 2, 1, tie], [5.4, 2, 1, tie], [5.4 - back, 2, 1, tie]];
+  const of = (q: [number, number, number, number][]) => measurePlan([sat("A"), run("B-rp1")], planOfPts([...rows, [8, 4, 0, FLAG.TRIM], ...q]), { overMax: 1, sewThrough: 3 });
+  const long = (x: ReturnType<typeof of>) => Math.max(0, ...x.pieces.map((p) => p.length));
+  const tied = of(line(FLAG.TIE)), loose = of(line(0));
+  check(Math.abs(long(tied) - 0.8) < 0.05 && netSide(tied).pieces === 0, `r.2965 a tie over the sewing: only the 0.8 mm that arrive (${long(tied).toFixed(2)})`);
+  check(long(loose) > 2 && netSide(loose).pieces === 1, `r.2965 the same stitches, not a tie: thread over the sewing (${long(loose).toFixed(2)})`);
+}
+
 done("r empty travel");

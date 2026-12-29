@@ -612,6 +612,9 @@ export function measurePlan(
       // the column just finished last: it asks for the length of its piece too
       const af = justFinished(i), afUnder = !!af && under.includes(af);
       const others = afUnder ? under.filter((s) => s !== af) : under;
+      // rev 2965 (the human decision-maker): the stitches of a tie, back and forth where the thread is, are not thread over the
+      // sewing; the thread that arrives there from another object is
+      const tie = !!(plan.flags[i] & FLAG.TIE), locks = tie && plan.objects[lastI] === plan.objects[i];
       const overAt = (q: Vec2, t: number) => others.some((s) => s.test(q)) || (afUnder && af!.test(q) && !underBit(af!, a, p, t, L));
       for (let t = 0.1; t < 1; t += 0.2) {
         const q: Vec2 = [a[0] + (p[0] - a[0]) * t, a[1] + (p[1] - a[1]) * t];
@@ -619,7 +622,7 @@ export function measurePlan(
         // rev 2202: in the holes of its own line (Object.along), whenever the line is sewn
         if (ownLine?.test(q)) continue;
         vis += L / 5;
-        if (overAt(q, t)) on += L / 5;
+        if (!locks && overAt(q, t)) on += L / 5;
       }
       out.sight += vis;
       // rev 1939: only the stretches with both ends in the underlay
@@ -632,7 +635,7 @@ export function measurePlan(
       // the continuous pieces over what is already sewn, tried every PIECE_STEP mm along the stretch
       const segNo = out.segments.length - 1;
       if (lastSegEnd !== lastI) { closePiece(); closeFill(); }
-      const N = Math.max(1, Math.ceil(L / PIECE_STEP)), inLine = withinLine(lastI, i), tie = !!(plan.flags[i] & FLAG.TIE); // a tie goes back and forth on the thread itself
+      const N = Math.max(1, Math.ceil(L / PIECE_STEP)), inLine = withinLine(lastI, i);
       const [ux, uy] = L > 1e-9 ? [((p[0] - a[0]) / L) * ALONG_STEP, ((p[1] - a[1]) / L) * ALONG_STEP] : [0, 0];
       const alongIt = (s: Shape, q: Vec2) => s.test([q[0] + ux, q[1] + uy]) || s.test([q[0] - ux, q[1] - uy]);
       for (let m = 0; m < N; m++) {
@@ -660,6 +663,7 @@ export function measurePlan(
           closePiece();
           continue;
         }
+        if (locks) continue; // (the piece stays open: what arrives and what leaves are one)
         const q0: Vec2 = [a[0] + ((p[0] - a[0]) * m) / N, a[1] + ((p[1] - a[1]) * m) / N];
         const q1: Vec2 = [a[0] + ((p[0] - a[0]) * (m + 1)) / N, a[1] + ((p[1] - a[1]) * (m + 1)) / N];
         if (!cur) cur = { length: 0, parts: [], partSegs: [], seg: -1, segs: new Set() };
