@@ -656,7 +656,8 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
       .map(([k]) => k);
   }, [library]);
   // NOVAstitch (module q, data, Architect, B213; human decision-maker, rev 2947): the groups the fonts shown are in, with how many; an
-  // empty one is hidden. A font that says none is only among «All». Without groups, the keywords as before
+  // empty one is hidden. A font that says none is only among «All». The keywords of the
+  // Ink/Stitch collection stay below: one filter at a time
   const [grouped, setGroup] = useState<FontGroup | null>(null);
   const shown = useMemo(
     () => [...(whose === "included" ? [] : imported.filter((f) => f.kind === "embroidery" && f.source !== "bundled")), ...(whose === "mine" ? [] : [...imported.filter((f) => f.kind === "embroidery" && f.source === "bundled"), ...library])],
@@ -673,7 +674,7 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
     ];
     let all = tab === "embroidery" ? [...own, ...included] : tab === "outline" ? [...included, ...own] : system ?? [];
     if (tab === "embroidery" && inGroup) all = all.filter((f) => f.groups?.includes(inGroup));
-    if (tab === "embroidery" && whose !== "mine" && !groups.length && tag) all = all.filter((f) => f.keywords?.includes(tag));
+    if (tab === "embroidery" && whose !== "mine" && tag) all = all.filter((f) => f.keywords?.includes(tag));
     const q = query.trim().toLowerCase();
     return q
       ? all.filter(
@@ -684,7 +685,7 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
             f.original?.toLowerCase().includes(q),
         )
       : all;
-  }, [tab, library, imported, system, query, tag, whose, inGroup, groups]);
+  }, [tab, library, imported, system, query, tag, whose, inGroup]);
 
   const choose = async (key: string) => {
     const entry = library.find((f) => f.key === key);
@@ -829,16 +830,16 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
       {tab === "embroidery" && groups.length > 0 && (
         <div className="font-tags" data-nova="fontGroups">
           {[{ g: null, n: shown.length }, ...groups].map(({ g, n }) => (
-            <button key={g ?? "all"} className={`chip ${inGroup === g ? "on" : ""}`} aria-pressed={inGroup === g} onClick={() => setGroup(g)}>
+            <button key={g ?? "all"} className={`chip ${inGroup === g ? "on" : ""}`} aria-pressed={inGroup === g} onClick={() => (setGroup(g), setTag(null))}>
               {nova(`k.group.${g ?? "all"}`)} {n}
             </button>
           ))}
         </div>
       )}
-      {tab === "embroidery" && whose !== "mine" && !groups.length && tags.length > 0 && (
+      {tab === "embroidery" && whose !== "mine" && tags.length > 0 && (
         <div className="font-tags">
           {tags.map((t) => (
-            <button key={t} className={`chip ${tag === t ? "on" : ""}`} onClick={() => setTag(tag === t ? null : t)}>
+            <button key={t} className={`chip ${tag === t ? "on" : ""}`} onClick={() => (setTag(tag === t ? null : t), setGroup(null))}>
               {t}
             </button>
           ))}

@@ -513,10 +513,6 @@ export function highLetters(v: unknown): HighLetters | undefined {
   const after = new Set(highExit.filter((c): c is string => typeof c === "string" && !!c).map((c) => c.normalize("NFC")));
   return after.size ? { after, suffix: highSuffix } : undefined;
 }
-// NOVAstitch (module q, data, Architect, B166)
-/** What the lower-case keys of a font give when it is not lower case (a second shape, the letter with a dot), by language. */
-export type LowercaseNote = Readonly<Partial<Record<string, string>>>;
-/** As a font says it, beside the letters above; undefined: nothing. */
 // NOVAstitch (module q, data, Architect, B213; human decision-maker, rev 2817 and 2947): the groups of the font window, in their order
 /** The groups a font may be in, one or more: `groups` in its HIGH_KEY extension. */
 export const FONT_GROUPS = ["block", "serif", "script", "sport", "gothic", "fancy", "small", "running", "initials"] as const;
@@ -528,6 +524,10 @@ export function fontGroups(v: unknown): FontGroup[] | undefined {
   return out.length ? out : undefined;
 }
 
+// NOVAstitch (module q, data, Architect, B166)
+/** What the lower-case keys of a font give when it is not lower case (a second shape, the letter with a dot), by language. */
+export type LowercaseNote = Readonly<Partial<Record<string, string>>>;
+/** As a font says it, beside the letters above; undefined: nothing. */
 export function lowercaseNote(v: unknown): LowercaseNote | undefined {
   const n = v && typeof v === "object" ? (v as { lowercase?: unknown }).lowercase : undefined;
   const said = n && typeof n === "object" ? Object.entries(n).flatMap(([l, x]) => (typeof x === "string" && x.trim() ? [[l, x.trim()]] : [])) : [];
