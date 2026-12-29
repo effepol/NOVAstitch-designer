@@ -280,6 +280,15 @@ const pointAt = (pl: Vec2[], s: number): Vec2 => {
   return pl[pl.length - 1];
 };
 
+/** A walk's pieces, each its own copy. A sparse stretch over more than one move names its first move (SparseRun): in the
+ *  copy it names the copy, or whoever writes the route would not find it and leave the stretch out (board B262). */
+export function copyRoute<T extends Pick<Item, "sparse">>(route: readonly T[]): T[] {
+  const out = route.map((e) => ({ ...e })), own = new Map<unknown, T>(route.map((e, i) => [e, out[i]])), runs = new Map<SparseRun, SparseRun>();
+  const runOf = (r: SparseRun) => runs.get(r) ?? runs.set(r, { ...r, first: (own.get(r.first) ?? r.first) as Item }).get(r)!;
+  for (const e of out) if (e.sparse) e.sparse = e.sparse.map((x) => (x.run ? { ...x, run: runOf(x.run) } : x));
+  return out;
+}
+
 interface Node { p: Vec2; junction?: boolean }
 /** A piece to sew: a stretch of a column, or (`fill`) a whole fill, a loop on its own node (the fill's «hub»). */
 interface Seg {
@@ -2812,7 +2821,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     // (the rounds' prices are learnt from the walk before it, `fed`: the parts put together come out the same again and
     // again, and the rounds would repeat)
     // (its own copy: a round marks its pieces with their kind)
-    if (least && least !== best) aside.push(roundOf({ ...least, route: least.route.map((e) => ({ ...e })) }, S0, E0, 0));
+    if (least && least !== best) aside.push(roundOf({ ...least, route: copyRoute(least.route) }, S0, E0, 0));
     const turned = turns(best!, late0), fed = roundOf(best!, S, Eend, bestTry);
     return turned === best ? { ...fed, fed, walk: turned } : { ...roundOf(turned, turned.start, turned.route[turned.route.length - 1].to, bestTry), fed, walk: turned };
   };
