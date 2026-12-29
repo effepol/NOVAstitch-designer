@@ -8,6 +8,8 @@ import { useStore } from "../../store";
 import type { StitchDocument } from "../../types";
 import { emit } from "./events";
 import { withRunning } from "./running";
+import { changesHeld } from "./optimizedLock";
+import { refuseReorder } from "./orderLocked";
 
 export interface Command<P = unknown, R = unknown> {
   /** "<module>.<name>", e.g. "b.reorder". */
@@ -106,6 +108,9 @@ export async function runCommandAsync<P, R = unknown>(id: string, params: P, opt
 function step<P, R>(cmd: Command<P, R>, params: P, prepared: unknown): void {
   const store = useStore.getState();
   const next = cmd.apply(store.doc, params, prepared);
+  // NOVAstitch (module m, B137): what Ottimizza holds is not changed — the caller (menu, panel, Assisted mode, bridge)
+  // gets «optimized», the user the Sequence's notice
+  if (changesHeld(store.doc, next)) throw refuseReorder();
   if (next !== store.doc) withRunning({ id: cmd.id, system: !!cmd.system }, () => store.commit(() => next));
   emit("command.executed", { id: cmd.id, params });
 }

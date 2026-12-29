@@ -1,0 +1,101 @@
+// B137 (rev 2935; the human decision-maker's rule of 10/12, rev 2034): an optimized design is locked whole. One rule,
+// in the store and in the commands, whoever asks (canvas, keys, panels, menus, commands, Assisted mode, bridge).
+//   ob.1 moved with the arrows, deleted, a value changed, a command (0.transform): not done, the notice with
+//        «De-ottimizza» and «Chiudi»; no undo step; the command gives «optimized» to whoever asked
+//   ob.2 still allowed: select, show and hide, Undo, a new object (free: it moves), a copy (born free: it moves)
+//   ob.3 after «De-ottimizza» (the record changes) everything is free again; each object's own padlock as it was
+//   ob.4 «Esporta per tessuti» works on a copy: applyPreset on it is not stopped (0 on #685)
+import { check, done } from "./testkit";
+import type { DesignObject, StitchDocument } from "../../types";
+import { emptyDoc, useStore } from "../../store";
+import { satin } from "../font-creator/fontkit";
+import { nudge } from "../../lib/actions";
+import { CommandError, runCommand } from "./commands";
+import { registerSequenceCommands } from "../sequence/commands";
+import { installFilumCommands } from "./filumCommands";
+import { setOrderLockedOpener } from "./orderLocked";
+import { editable, optimizedHeld } from "./optimizedLock";
+import { setLanguage } from "./i18n";
+import fs from "node:fs";
+import path from "node:path";
+import { applyPreset } from "../presets/apply";
+import { loadPresets } from "../presets/preset";
+
+setLanguage("it");
+registerSequenceCommands();
+installFilumCommands();
+let notices = 0;
+setOrderLockedOpener(async () => {
+  notices++;
+  return false;
+});
+const tick = () => new Promise((r) => setTimeout(r, 0));
+const st = () => useStore.getState();
+const T = { id: "k1", name: "Rosso", color: "#cc0000", brand: "", code: "" };
+const objects: DesignObject[] = [satin("A", 0, 0, 10, 0, 2), satin("B", 10, 0, 10, 10, 2), { ...satin("C", 0, 0, 0, 10, 2), locked: true }].map((o) => ({ ...o, thread: "k1" }));
+const opt = {
+  ...emptyDoc(),
+  threads: [T],
+  objects,
+  nova: { ...(emptyDoc().nova ?? { schemaVersion: 1 }), optimizations: [{ id: "r-1", level: "design", objectIds: ["A", "B", "C"], algorithm: "r/A", params: {}, status: "optimized" }] },
+} as unknown as StitchDocument;
+const open = (d: StitchDocument, sel: string[]) => useStore.setState({ doc: d, selection: sel, past: [], future: [] });
+
+void (async () => {
+  check([...optimizedHeld(opt)].sort().join() === "A,B,C", "ob.0 the pieces of a live entry are held");
+
+  // ob.1
+  open(opt, ["A", "B"]);
+  nudge(5, 0);
+  await tick();
+  check(st().doc === opt && st().past.length === 0 && notices === 1, `ob.1 the arrows: not moved, no undo step, the notice (${notices})`);
+  st().deleteSelection();
+  await tick();
+  check(st().doc.objects.length === 3, "ob.1 «Elimina»: nothing deleted");
+  st().updateObject("A", { thread: "k2" });
+  check(st().doc === opt, "ob.1 a value changed in a panel: not done");
+  let err: unknown = null;
+  try {
+    runCommand("0.transform", { ids: ["A"], move: [5, 5] });
+  } catch (e) {
+    err = e;
+  }
+  check(err instanceof CommandError && err.code === "optimized" && st().doc === opt, "ob.1 0.transform: «optimized» for whoever asked, nothing changed");
+
+  // ob.2
+  runCommand("b.setVisible", { ids: ["B"], visible: false });
+  check(st().doc.objects.find((o) => o.id === "B")!.visible === false, "ob.2 hide: allowed");
+  st().undo();
+  check(st().doc === opt, "ob.2 Undo: allowed");
+  st().addObjects([{ ...satin("N", 30, 0, 40, 0, 2), thread: "k1" }]);
+  open(st().doc, ["N"]);
+  const xN = () => st().doc.objects.find((o) => o.id === "N")!.paths[0].nodes[0].p[0];
+  const x0 = xN();
+  nudge(5, 0);
+  check(Math.abs(xN() - x0 - 5) < 1e-9, `ob.2 a new object: it moves (${x0} → ${xN()})`);
+  open(opt, ["A"]);
+  st().duplicateSelection();
+  const copy = st().doc.objects.find((o) => !["A", "B", "C"].includes(o.id));
+  check(!!copy && editable(st().doc, copy), "ob.2 a copy: born free");
+  const before = JSON.stringify(st().doc.objects.find((o) => o.id === copy?.id)?.paths);
+  nudge(3, 0);
+  check(JSON.stringify(st().doc.objects.find((o) => o.id === copy?.id)?.paths) !== before, "ob.2 the copy moves");
+
+  // ob.3
+  const de = { ...opt, nova: { ...opt.nova, optimizations: [] } } as unknown as StitchDocument;
+  open(opt, ["A"]);
+  st().setDoc(de);
+  check(!!st().doc.nova && !(st().doc.nova as { optimizations?: unknown[] }).optimizations?.length, "ob.3 «De-ottimizza» (the record changes): done");
+  open(st().doc, ["A", "C"]);
+  nudge(5, 0);
+  const a = st().doc.objects.find((o) => o.id === "A")!, c = st().doc.objects.find((o) => o.id === "C")!;
+  check(a !== objects[0] && c.locked === true && JSON.stringify(c.paths) === JSON.stringify(objects[2].paths), "ob.3 free again; the padlock of each object as it was");
+
+  // ob.4
+  const dir = path.join(process.cwd(), "src", "nova", "presets", "fabric");
+  const { presets } = loadPresets(Object.fromEntries(fs.readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => [`./fabric/${f}`, fs.readFileSync(path.join(dir, f), "utf8")])));
+  const spugna = presets.find((p) => p.id === "spugna")!;
+  const out = applyPreset(opt, spugna).doc;
+  check(JSON.stringify(out.objects.map((o) => o.stitch)) !== JSON.stringify(opt.objects.map((o) => o.stitch)), "ob.4 applyPreset on a copy of an optimized design: the values change");
+  done("Un disegno ottimizzato è tutto bloccato (B137)");
+})();

@@ -1,4 +1,5 @@
 // NOVAstitch (module q, data, Architect, B69): the shapes of a lettering being edited
+import { changesHeld } from "../nova/core/optimizedLock";
 import { currentDrafts } from "../nova/core/writing";
 import { docWithShapes, writingGroups, planWithoutDrafts, selectionWithShapes } from "../nova/core/writingView";
 import { finishFirst, mustWait, stuck } from "../nova/core/pendingWork";
@@ -2506,7 +2507,8 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
     const cp = liveCheckpoint();
     if (cp && s.doc !== cp) {
       const next = runEditPasses(cp, s.doc);
-      if (next !== s.doc) s.set({ doc: next });
+      // NOVAstitch (B137): a pass does not change what Ottimizza holds
+      if (next !== s.doc && !changesHeld(s.doc, next)) s.set({ doc: next });
     }
     // a click or a drag that changed nothing: no undo step, the redo steps stay
     s.dropCheckpoint();
