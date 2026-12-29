@@ -6,7 +6,7 @@
 //   registerIssueCheck  module e's warnings in Filum's Issues list
 //   registerSlot        the preset card under the fabric picker, the summary at export (#60)
 
-import { runCommand } from "../core/commands";
+import { runFromPanel } from "../core/commands";
 import { registerFabricChooser } from "../core/fabricChoice";
 import { registerIssueCheck } from "../core/issueChecks";
 import { registerObjectDefaults } from "../core/objectDefaults";
@@ -45,7 +45,7 @@ export function install(files: Record<string, string> = shippedFiles()): () => v
       choose(fabric) {
         const p = presetList().find((x) => x.base === fabric);
         if (!p) return false;
-        runCommand("e.preset.apply", { presetId: p.id });
+        runFromPanel("e.preset.apply", { presetId: p.id });
         return true;
       },
     }),

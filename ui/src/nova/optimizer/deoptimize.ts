@@ -16,10 +16,10 @@
 //   piece still in the design (itself or a visit of it; the optimizer's passages and sparse copies are not pieces).
 // - Rev 2264 (the human decision-maker): De-ottimizza keeps the objects added after «Ottimizza disegno», after the design before,
 //   in their order; the confirmation does not count them as lost.
-// - Rev 2651: the design before comes back where the design is now (doveSta.ts).
+// - B137 (rev 2935): an optimized design is locked whole, so the design before comes back where it was; files saved
+//   before 0.8 with an optimized design moved do not count (B139.2): the code of rev 2651 (doveSta.ts) is gone.
 
 import type { DesignObject, StitchDocument } from "../../types";
-import { whereTheyAre } from "./doveSta";
 import { ALGORITHM_A, isPassage, optimizationsOf, paramsOf, type Optimization } from "./doc";
 import { withGroupRecords } from "./ricetta";
 
@@ -48,12 +48,6 @@ const leftovers = (doc: StitchDocument): boolean => {
 const live = (x: Optimization, ids: ReadonlySet<string>) =>
   Array.isArray(x.objectIds) && x.objectIds.some((id) => ids.has(id) && !madeByOptimizer(id));
 
-/** The same points, all as far from where they were. */
-const onlyMoved = (was: DesignObject, now: DesignObject): boolean => {
-  const a = was.paths.flatMap((p) => p.nodes.map((n) => n.p)), b = now.paths.flatMap((p) => p.nodes.map((n) => n.p));
-  return a.length === b.length && a.every((p, i) => Math.hypot(b[i][0] - p[0] - b[0][0] + a[0][0], b[i][1] - p[1] - b[0][1] + a[0][1]) < 0.01);
-};
-
 /** The design before of an entry without the objects the user deleted since (rev 2259): an object of the design before
  *  goes when the entry had a piece of it (itself, or a visit «<id>-vN») and none is in the design any more (itself, or
  *  an object with visitOf it); one the entry had no piece of stays. */
@@ -70,15 +64,7 @@ function beforeKept(x: Optimization, doc: StitchDocument): DesignObject[] {
     had.add(m && ids.has(m[1]) ? m[1] : id);
   }
   for (const o of doc.objects) if (!madeByOptimizer(o.id)) has.add(visitOf(o) ?? o.id);
-  const pieceOf = new Map<string, DesignObject>();
-  for (const o of doc.objects) if (!madeByOptimizer(o.id) && !pieceOf.has(visitOf(o) ?? o.id)) pieceOf.set(visitOf(o) ?? o.id, o);
-  const kept = before.filter((o) => !had.has(column(o)) || has.has(column(o)));
-  // where a visit is now: its column's piece, only when it is the same one moved (the column made again may run the other way)
-  for (const o of kept) {
-    const now = visitOf(o) && !pieceOf.has(o.id) ? pieceOf.get(column(o)) : undefined;
-    if (now && onlyMoved(o, now)) pieceOf.set(o.id, now);
-  }
-  return whereTheyAre(kept, pieceOf);
+  return before.filter((o) => !had.has(column(o)) || has.has(column(o)));
 }
 
 /** `after` (strada A's design of `before`) with its entry: the design before whole, every earlier entry out. */

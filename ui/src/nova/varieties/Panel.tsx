@@ -5,7 +5,7 @@
 // satin over foam (n.11).
 
 import { Num, Row, Toggle } from "../../components/ui";
-import { runCommand } from "../core/commands";
+import { runFromPanel } from "../core/commands";
 import { t } from "../core/i18n";
 import type { StitchSectionProps } from "../core/stitchTypes";
 import { VarietyChoice } from "../variety-window/Choice";
@@ -38,7 +38,7 @@ export function VarietyFields({ o, targets, lettering }: StitchSectionProps & { 
     );
   const kind = kindOf(st);
   if (!kind) return null;
-  const set = (patch: Patch) => runCommand(SET_COMMAND, { ids: targets, patch });
+  const set = (patch: Patch) => runFromPanel(SET_COMMAND, { ids: targets, patch });
   const s = st as unknown as Record<string, unknown>;
   const [lk, ok] = RANGE_KEYS[kind];
   const lengths = (s[lk] as [number, number] | undefined) ?? RANDOM_LENGTHS;
