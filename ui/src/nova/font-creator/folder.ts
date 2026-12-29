@@ -179,12 +179,12 @@ export async function fontFiles(f: FontProject, engine: FontEngine, rtl0: Varian
 export type SaveResult = { ok: true; dir: string; files: string[] } | { ok: false; message: string };
 
 /** Save the font in FONT/<its name>. Refused, with nothing written, without a licence (k.5). `from`: the folder
- *  it was opened from, whose LICENSE goes with it under a new name too. */
+ *  it was opened from, whose LICENSE goes with it under a new name too, also in the place of another font. */
 export async function saveFont(f: FontProject, store: FontStore, engine: FontEngine, rtl: VariantGlyph[] | null = null, from: string | null = null): Promise<SaveResult> {
   const problem = saveProblem(f);
   if (problem) return { ok: false, message: problem };
   const dir = `${FONT_DIR}/${folderName(String(f.info.name))}`;
-  const files = await fontFiles(f, engine, rtl, undefined, await keptLicence(store, [dir, from]));
+  const files = await fontFiles(f, engine, rtl, undefined, await keptLicence(store, [from, dir]));
   await store.mkdir(dir);
   // NOVAstitch (module q, data, Architect): the letters as drawn, first (workFile.ts): never in the zip
   await writeWork(f, store, dir, files);

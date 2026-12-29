@@ -71,6 +71,13 @@ const withGlyph = (f: FontProject, ch: string, objects: DesignObject[]): FontPro
   check(zip.ok && dec.decode(zip.bytes).includes("One-line version by B Laboratories"), "q.262 …and in the zip");
   await store.write(at, Uint8Array.from([...three.replace("(c)", "©")].map((c) => c.charCodeAt(0))));
   check((await savedLicence(store, dir, again)) === three.replace("(c)", "©"), "q.262 one of an older text file: its «©» read");
+  const s4 = memStore();
+  await saveFont(again, s4, wasmEngine);
+  await saveFont({ ...again, info: { ...again.info, name: "B" } }, s4, wasmEngine);
+  await s4.write(at, new TextEncoder().encode(three));
+  await s4.write(`${FONT_DIR}/B/LICENSE`, new TextEncoder().encode("Copyright 2001 B\n"));
+  await saveFont({ ...again, info: { ...again.info, name: "B" } }, s4, wasmEngine, null, dir);
+  check(now(s4, `${FONT_DIR}/B`) === three, "q.262 saved in the place of another font: its own LICENSE, not that one's");
   // the program's own, untouched, follows the licence chosen
   const s3 = memStore();
   await saveFont(f, s3, wasmEngine);
