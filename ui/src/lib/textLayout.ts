@@ -17,6 +17,7 @@
 // by colour sort index. Along a path every letter is placed whole and turned
 // (TextAlongPath).
 
+import { movedPenRecord, PEN_KEY } from "../nova/satin-tools/penRecord"; // NOVAstitch (module m, B145)
 import { evenLetters, gapsOf, letterGapOf, meanGap, outlineOf, outlineOfPaths, signName, type GapLetter, type Outline } from "../nova/core/letterGap"; // NOVAstitch
 import { defaultFill, defaultRunning, defaultSatin, fillMethodDefaults, flatten, placesMapped, transformFlow, uid, type Mat as Affine } from "./geometry";
 import { autoSatin } from "./autoSatin";
@@ -188,7 +189,9 @@ export function mapGeometry(o: DesignObject, f: Mat, turn?: number | null): Desi
   if (o.patterns?.length) out.patterns = o.patterns.map((p) => ({ ...p, paths: mapNodes(p.paths, f) }));
   if (o.start) out.start = pt(o.start);
   if (o.end) out.end = pt(o.end);
-  return placesMapped(out, o, pt); // NOVAstitch (module q, data, Architect, B112): a visit's stretch goes with its column
+  // NOVAstitch (module m, B145): the pen's record (nova.ext) goes with its column, in a letter's cell and in a lettering
+  const kept = o.nova?.ext?.[PEN_KEY] ? movedPenRecord(o, out, pt, scale) : out;
+  return placesMapped(kept, o, pt); // NOVAstitch (module q, data, Architect, B112): a visit's stretch goes with its column
 }
 
 /** Which letter, word and line (all counted through the whole text) a piece belongs to. */

@@ -13,6 +13,7 @@ import { useStore } from "../../store";
 import { t } from "../core/i18n";
 import { registerSatinToolCommands } from "./commands";
 import { changeGroup, registerSatinTools } from "./tools";
+import { registerPen } from "./penDraw";
 import { registerCornerTool } from "./cornerTool";
 import { registerFormeUi } from "./formeUi";
 import { SplitIcon } from "./icons";
@@ -32,6 +33,8 @@ export function installSatinTools(): () => void {
   const offs = [
     registerSatinToolCommands(),
     registerSatinTools(),
+    // B138: the pen, right after Satin (its double-click after «Dividi e dirigi»'s: a piece of a group opens the group)
+    registerPen(),
     // «Angoli» (rev 2267): one corner at a time, a click turns its style
     registerCornerTool(),
     // operazioni fra forme (rev 2268, 2276): the selection bar's buttons, A and B on the canvas, Filum's booleans
