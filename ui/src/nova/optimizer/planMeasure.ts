@@ -624,8 +624,10 @@ export function measurePlan(
       const others = afUnder ? under.filter((s) => s !== af) : under;
       // rev 2965 (the human decision-maker): the stitches of a tie, back and forth where the thread is, are not thread over the
       // sewing; the thread that arrives there from another object is
-      const tie = !!(plan.flags[i] & FLAG.TIE), locks = (tie && plan.objects[lastI] === plan.objects[i]) || lastHalf(lastI, i);
-      const overAt = (q: Vec2, t: number) => others.some((s) => s.test(q)) || (afUnder && af!.test(q) && !underBit(af!, a, p, t, L));
+      const tie = !!(plan.flags[i] & FLAG.TIE), locks = tie && plan.objects[lastI] === plan.objects[i];
+      // (over another column than its own it still is)
+      const half = afUnder && plan.objects[lastI] === af!.k && lastHalf(lastI, i);
+      const overAt = (q: Vec2, t: number) => others.some((s) => s.test(q)) || (afUnder && !half && af!.test(q) && !underBit(af!, a, p, t, L));
       for (let t = 0.1; t < 1; t += 0.2) {
         const q: Vec2 = [a[0] + (p[0] - a[0]) * t, a[1] + (p[1] - a[1]) * t];
         if (after.some((s) => s.test(q))) continue;
