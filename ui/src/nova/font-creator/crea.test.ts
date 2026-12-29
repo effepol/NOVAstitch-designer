@@ -25,7 +25,9 @@ import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import opentype from "opentype.js";
 import { setLanguage, t } from "../core/i18n";
-import { planSplit } from "../satin-tools/split";
+import { jumpsForFont, planSplit } from "../satin-tools/split";
+import { emptyDoc } from "./recipe/emptyDoc";
+import type { StitchDocument } from "../../types";
 import { memStore, wasmEngine } from "./fontkit";
 import { readFont } from "./folder";
 import { OFL_1_1, OFL_NOTICE } from "./ofl";
@@ -123,6 +125,14 @@ const FULL = {
   // «Cucitura dritta fino a»), sewn at any: the letter keeps its jumps and no trim, so at 8 mm (1.6 mm) it is sewn (rule 2)
   const iObjs = full.font.glyphs.i.objects;
   check(iObjs.filter((x) => x.link === "jump").length === 2 && !iObjs.some((x) => x.trimAfter), `k.49 the «i» of a font made at 20 mm: two jumps and no trim, for any size it is sewn at (${iObjs.filter((x) => x.link === "jump").length} jumps, ${iObjs.filter((x) => x.trimAfter).length} trims)`);
+  // a trim put by hand on a joined piece of the group («Rasafilo dopo»): the font keeps it (0's finding on #702)
+  {
+    const gid = "gHand";
+    const piece = (id: string, link?: "join" | "jump", trim = false) => ({ ...iObjs[0], id, group: gid, link, trimAfter: trim }) as (typeof iObjs)[number];
+    const doc = { ...emptyDoc(), nova: { splitGroups: [{ id: gid }] }, objects: [piece("a", "join", true), piece("b", undefined, true), piece("c")] } as unknown as StitchDocument;
+    const out = jumpsForFont(doc).map((o) => [o.link ?? null, !!o.trimAfter]);
+    check(JSON.stringify(out) === JSON.stringify([["join", true], ["jump", false], [null, false]]), `k.49 a trim by hand on a joined piece stays in the font, the rule's one a jump (${JSON.stringify(out)})`);
+  }
   const satins = (c: string) => full.font.glyphs[c].objects.filter((o) => o.stitch.type === "satin").length;
   check(satins("I") === 1 && satins("L") === 2 && satins("H") === 3 && satins("O") >= 4 && satins("i") >= 2 && full.font.glyphs.i.objects.filter((x) => x.link === "jump").length === 2, `k.49 columns: I 1, L 2, H 3, O 4 (one more where E parts a column, as in Dividi e dirigi), i (the dot apart: two jumps, there and back, as module m sews it) (${["I", "L", "H", "O", "i"].map((c) => `${c} ${satins(c)}`).join(", ")})`);
 
