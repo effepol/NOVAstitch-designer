@@ -701,14 +701,18 @@ export async function inclineFont(name: string, deg: number): Promise<void> {
   try {
     if ((await fontFolders(store)).includes(folderName(nm))) return message("error", t("k.incline.exists", { name: nm }));
     const { font: slanted, report } = inclinaFont(state.font, deg, nm);
-    const refusal = closeUpRefusal(slanted);
+    // a medallion is known only by the upright font's id (V110): the slanted one keeps its distances too
+    const dir = state.dir;
+    const id = dir ? ((await fontIdentity(store, dir))?.id ?? null) : null;
+    const refusal = closeUpRefusal(slanted, id);
     let font = refusal ? slanted : closeUpFont(slanted, false).font;
     const engine = await appEngine();
     await sewnCheck(font, engine, report);
     const at = (c: string) => (CHARS.indexOf(c) < 0 ? CHARS.length : CHARS.indexOf(c));
     report.look.sort((a, b) => at(a.ch) - at(b.ch));
     const tappa = state.tappa;
-    const r = await saveFont(font, store, engine);
+    // the same letters: the upright font's LICENSE goes with them (#716)
+    const r = await saveFont(font, store, engine, null, dir);
     if (!r.ok) return message("error", r.message);
     font = (await openFont(store, r.dir, engine)).font;
     startFont(font, r.dir);

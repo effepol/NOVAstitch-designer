@@ -6,7 +6,8 @@
 // in.4 each letter sewn by the engine: the share of its shape without thread
 // in.5 «Fai il font inclinato»: a new font in FONT, opened, the upright one's folder untouched, the list and the red box
 //      of the serifs; a name already in FONT is refused; unsaved changes are not lost; a letter the engine cannot sew stays
-//      in the list, «not checked»
+//      in the list, «not checked»; the upright font's own LICENSE goes with the slanted one (#716); a medallion, known by
+//      the upright font's id (V110), keeps its distances when slanted
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -19,7 +20,9 @@ import { bareShare, sewnCheck } from "./inclinaCover";
 import type { FontEngine } from "./engine";
 import { memStore, satin, wasmEngine, wireAppEngine } from "./fontkit";
 import { emptyGlyph, newFont, type FontProject } from "./model";
-import { changeFont, goTappa, inclineFont, saveCurrent, session, setFontStore, startFont } from "./session";
+import { changeFont, goTappa, inclineFont, openSaved, saveCurrent, session, setFontStore, startFont } from "./session";
+import { MEDALLION_ID } from "./spacing";
+import { WORK_FILE } from "./workFile";
 import { FontCreatorPanel } from "./FontCreatorPanel";
 
 (async () => {
@@ -86,7 +89,8 @@ import { FontCreatorPanel } from "./FontCreatorPanel";
   const font: FontProject = {
     ...newFont(),
     info: { ...newFont().info, name: "NOVA Prova", font_license: "OFL-1.1" } as FontProject["info"],
-    glyphs: Object.fromEntries(P.letters.map((l) => [l.name, { ...emptyGlyph(), status: "done", objects: l.objects }])),
+    // an «H» too (the «I» again): without «H» or «n» «Avvicina» does not start, and the medallion would not be seen
+    glyphs: Object.fromEntries([...P.letters, { ...P.letters[0], name: "H" }].map((l) => [l.name, { ...emptyGlyph(), status: "done", objects: l.objects }])),
   };
   startFont(font, null);
   await saveCurrent();
@@ -97,15 +101,29 @@ import { FontCreatorPanel } from "./FontCreatorPanel";
   await inclineFont("Prova Inclinato", 12);
   check(session().dir === upright && session().message?.kind === "error", `in.5 with unsaved changes it does not start: «${session().message?.text}»`);
   await saveCurrent();
+  const own = new TextEncoder().encode("Licenza scritta a mano, per la prova.\n");
+  await store.write(`${upright}/LICENSE`, own);
   const was2 = files();
   goTappa("spacing");
   await inclineFont("Prova Inclinato", 12);
   const s = session();
-  check(s.dir !== upright && s.dir?.endsWith("Prova Inclinato") === true && String(s.font.info.name) === "Prova Inclinato" && !s.dirty, `in.5 the new font saved in FONT and opened (${s.dir})`);
+  check(s.dir !== upright && s.dir?.endsWith("Prova Inclinato") === true && String(s.font.info.name) === "Prova Inclinato" && !s.dirty && s.inclined?.refusal === null, `in.5 the new font saved in FONT and opened (${s.dir}), its distances made again (${s.inclined?.refusal})`);
   check(files() === was2 && was.length > 0, "in.5 the upright font's folder untouched");
   const html = renderToStaticMarkup(createElement(FontCreatorPanel));
   check(s.inclined?.report.look.map((r) => r.ch).join() === "S" && /Da guardare/.test(html) && /Se il font ha le grazie/.test(html), `in.5 the list (${s.inclined?.report.look.map((r) => r.ch).join(" ")}) and the red box of the serifs, in the panel`);
+  const lic = store.files.get(`${s.dir}/LICENSE`);
+  check(!!lic && new TextDecoder().decode(lic) === new TextDecoder().decode(own), `in.5 the upright font's own LICENSE goes with the slanted one: «${lic && new TextDecoder().decode(lic).trim()}»`);
   await inclineFont("Prova Inclinato", 12);
   check(session().message?.kind === "error" && /c'è già/.test(session().message?.text ?? ""), `in.5 a name already in FONT: «${session().message?.text}»`);
+  // a medallion: its id in the upright font's work file
+  const wf = `${upright}/${WORK_FILE}`;
+  const work = JSON.parse(new TextDecoder().decode(store.files.get(wf)!));
+  work.font.id = `${MEDALLION_ID}prova`;
+  await store.write(wf, new TextEncoder().encode(JSON.stringify(work)));
+  await openSaved(upright.slice("FONT/".length));
+  goTappa("spacing");
+  await inclineFont("Prova Medaglione Inclinato", 12);
+  const m = session();
+  check(m.inclined?.refusal === "medallion" && m.dir?.endsWith("Prova Medaglione Inclinato") === true, `in.5 a medallion slanted keeps its distances: ${m.inclined?.refusal} (${m.message?.text ?? m.dir})`);
   done("inclina");
 })();
