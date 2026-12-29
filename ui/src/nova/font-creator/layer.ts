@@ -13,6 +13,8 @@ import { guideLabel } from "./guides";
 import { inkBounds, marginsOf, r3 } from "./glyphs";
 import { glyphOf } from "./model";
 import { changeFont, session } from "./session";
+import { dragMark, drawJoins, markAt } from "./joinGuidesDraw"; // NOVAstitch (module m, B114, B158–B160)
+import type { JoinSide } from "./joinGuides";
 
 const css = (name: string, fallback: string) => (globalThis.document ? getComputedStyle(document.documentElement).getPropertyValue(name).trim() : "") || fallback;
 
@@ -78,6 +80,8 @@ export function drawCell(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
     }
     ctx.setLineDash([]);
   }
+  // NOVAstitch (module m, B114, B158–B160): the join guides and the neighbours
+  drawJoins(ctx, info, f.threads[0]?.color ?? accent);
   // the cell's label: its character, top right (not part of the glyph)
   ctx.fillStyle = info.dark ? "rgba(255,255,255,0.25)" : "rgba(0,0,0,0.22)";
   ctx.font = `bold ${Math.min(8, c.h / 5)}px sans-serif`;
@@ -88,6 +92,7 @@ export function drawCell(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
 }
 
 let dragging: "left" | "right" | null = null;
+let draggingMark: JoinSide | "highArrive" | null = null;
 
 const near = (p: [number, number], tol: number): "left" | "right" | null => {
   const m = marginLines();
@@ -101,13 +106,21 @@ export const cellLayer: Omit<CanvasLayerEntry, "id" | "module"> = {
   z: "over",
   draw: drawCell,
   visible: () => session().editing !== null,
-  hit: (p, info) => near(p, info.tol) !== null,
+  hit: (p, info) => markAt(p, info.tol) !== null || near(p, info.tol) !== null,
   onDrag: (e) => {
     const s = session();
     if (!s.editing) return false;
     if (e.kind === "start") {
-      dragging = near(e.p, e.info.tol);
-      return dragging !== null;
+      // a join mark first: it sits on the margin line
+      draggingMark = markAt(e.p, e.info.tol);
+      dragging = draggingMark ? null : near(e.p, e.info.tol);
+      return draggingMark !== null || dragging !== null;
+    }
+    if (draggingMark) {
+      dragMark(draggingMark, e.p);
+      if (e.kind === "end") draggingMark = null;
+      redrawCanvas();
+      return true;
     }
     if (!dragging) return false;
     const b = inkBounds(useStore.getState().doc.objects);
