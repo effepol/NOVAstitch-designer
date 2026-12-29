@@ -31,10 +31,14 @@ import { fontSaved } from "./source";
 import { openProgress } from "../core/progress";
 import { fontFile } from "./nsdFont";
 import { fontIdentity } from "./workFile";
+import { CHARS } from "./charset";
+import { inclinaFont, type InclinaReport } from "./inclina";
+import { sewnCheck } from "./inclinaCover";
+import { closeUpFont, closeUpRefusal } from "./spacing";
 import { recipesInWorker, type RecipeRunner } from "./recipe/client";
 import { keptFrom, type FontRecipes, type Kept } from "./recipe/fontRecipes";
 import { recipeInput } from "./recipe/input";
-import { copyFontFolder, FONT_DIR, fontFolders, fontZip, keptLicence, licenseText, openFontFolder, openFont, pickFontFolder, saveFont, saveProblem, tauriFontStore, type FontStore, type PickedFolder } from "./folder";
+import { copyFontFolder, FONT_DIR, folderName, fontFolders, fontZip, keptLicence, licenseText, openFontFolder, openFont, pickFontFolder, saveFont, saveProblem, tauriFontStore, type FontStore, type PickedFolder } from "./folder";
 
 /** An exported font: how many letters have their way, and the ones to look at. */
 export interface Exported {
@@ -82,6 +86,8 @@ export interface Session {
   /** «Apri font da un'altra cartella…»: FONT has a folder by that name; the folder waits for a new one. */
   /** What the last export made (module q, B71): shown while the font is still the one exported. */
   exported?: Exported | null;
+  /** NOVAstitch (module p, P30): what «Inclina» made: shown while the font open is the slanted one. */
+  inclined?: { dir: string; name: string; upright: string; report: InclinaReport; refusal: string | null } | null;
   copying?: { picked: PickedFolder; name: string; suggested: string } | null;
 }
 
@@ -672,6 +678,49 @@ async function copyAndOpen(store: FontStore, picked: PickedFolder, name: string)
     void savedFonts();
   } catch (e) {
     message("error", String((e as Error)?.message ?? e));
+  }
+}
+
+// --- «Inclina il font» (module p, P21, P29, P30) ------------------------------------------------------------------
+
+/**
+ * A new font, the letters slanted by `deg` degrees (inclina.ts), saved in FONT as `name` and opened; the font open is
+ * not changed. The distances are made again with «Avvicina»'s rule; then each letter is sewn by the engine, and those
+ * with more than 1 in 100 of their shape without thread go in the list too, and those it could not sew. Only the
+ * left-to-right letters are sewn: the right-to-left ones are slanted the same way, not checked (the panel says so).
+ */
+export async function inclineFont(name: string, deg: number): Promise<void> {
+  writeBack();
+  const store = storeOf();
+  if (!store) return message("error", t("k.desktopOnly"));
+  const nm = name.trim();
+  if (!nm) return;
+  if (state.dirty) return message("error", t("k.incline.saveFirst"));
+  const upright = String(state.font.info.name || "");
+  set({ busy: true, message: null, inclined: null });
+  try {
+    if ((await fontFolders(store)).includes(folderName(nm))) return message("error", t("k.incline.exists", { name: nm }));
+    const { font: slanted, report } = inclinaFont(state.font, deg, nm);
+    // a medallion is known only by the upright font's id (V110): the slanted one keeps its distances too
+    const dir = state.dir;
+    const id = dir ? ((await fontIdentity(store, dir))?.id ?? null) : null;
+    const refusal = closeUpRefusal(slanted, id);
+    let font = refusal ? slanted : closeUpFont(slanted, false).font;
+    const engine = await appEngine();
+    await sewnCheck(font, engine, report);
+    const at = (c: string) => (CHARS.indexOf(c) < 0 ? CHARS.length : CHARS.indexOf(c));
+    report.look.sort((a, b) => at(a.ch) - at(b.ch));
+    const tappa = state.tappa;
+    // the same letters: the upright font's LICENSE goes with them (#716)
+    const r = await saveFont(font, store, engine, null, dir);
+    if (!r.ok) return message("error", r.message);
+    font = (await openFont(store, r.dir, engine)).font;
+    startFont(font, r.dir);
+    set({ tappa, busy: false, inclined: { dir: r.dir, name: nm, upright, report, refusal } });
+    fontSaved(r.dir.slice(FONT_DIR.length + 1));
+    void savedFonts();
+  } catch (e) {
+    message("error", t("k.saveFailed", { why: String((e as Error)?.message ?? e) }));
   }
 }
 

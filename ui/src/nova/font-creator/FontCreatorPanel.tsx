@@ -25,7 +25,7 @@ import { kerningRows } from "../../lib/letteringTools";
 import { SPACING_SAMPLE, TRY_SAMPLE, closeUpFont, closeUpRefusal, handPairs, pairDistance, pairsOf, setLines, setPairDistance, shapesOf, type CloseUpReport } from "./spacing";
 import { inkBounds } from "./glyphs";
 import { accentOf, APPLY_GROUPS, pieceEnds, type ApplyGroup } from "./tools";
-import { applyAll, composeAccentCell, createRtl, exportSheet, trimOpenCell } from "./session";
+import { applyAll, composeAccentCell, createRtl, exportSheet, inclineFont, trimOpenCell } from "./session";
 import { testSheet } from "./sheet";
 import { nextTappa, prevTappa, tappaNumber, type Tappa } from "./steps";
 import { openHelp } from "./help";
@@ -34,6 +34,7 @@ import { fontIssues, scaleLimits, type FontIssue } from "./checks";
 import { ExitSection } from "./UscitaSezione"; // NOVAstitch (module p, P19–P22)
 import { assignOutline, goToIssue, loadFontChars, loadOutlines, OUTLINE_EXTENSIONS, type PendingFont } from "./session";
 import { fontIdentity } from "./workFile";
+import { inclinaName, type LookAt } from "./inclina";
 import { changeFont, fontStore, closeCell, copyAs, enterFontCreator, exportNsd, exportZip, goTappa, session, openCell, openFolder, openFromFolder, openSaved, refreshCell, saveCurrent, savedFonts, setFreeEnds, setStatus, startFont, useSession } from "./session";
 
 const BOX: CSSProperties = { padding: 12, boxSizing: "border-box" };
@@ -440,6 +441,70 @@ function CloseUp({ f, onPair }: { f: FontProject; onPair: (p: [string, string]) 
   );
 }
 
+/** NOVAstitch (module p, P30): «Inclina il font»: a new font, slanted; the list of letters to look at after it. */
+function Incline({ f }: { f: FontProject }) {
+  const s = useSession();
+  const [name, setName] = useState(() => inclinaName(String(f.info.name || ""), t("k.incline.word")));
+  const [deg, setDeg] = useState(12);
+  const done = s.inclined && s.inclined.dir === s.dir ? s.inclined : null;
+  const what = (w: LookAt) => (w.kind === "thickness" ? t("k.incline.thickness", { mm: w.mm.toFixed(2).replace(".", t("k.incline.comma")) }) : w.kind === "apart" ? t("k.incline.apart") : w.kind === "unchecked" ? t("k.incline.unchecked") : t("k.incline.bare", { p: Math.round(w.share * 100) }));
+  return (
+    <div data-nova-anchor="p.incline" style={{ border: "1px solid var(--border, #ccc)", borderRadius: 4, padding: 8, margin: "8px 0" }}>
+      <p>
+        <b>{t("k.incline.title")}</b>
+      </p>
+      <p className="hint">{t("k.incline.what")}</p>
+      <label style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 4 }}>
+        {t("k.incline.name")}
+        <input className="input" style={{ flex: 1 }} value={name} onChange={(e) => setName(e.target.value)} />
+      </label>
+      <label style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 4 }}>
+        {t("k.incline.degrees")}
+        <Num value={deg} min={5} max={20} step={1} digits={0} onChange={(v) => setDeg(Math.min(20, Math.max(5, Math.round(v))))} />
+        <span className="hint">{t("k.incline.range")}</span>
+      </label>
+      <div style={{ ...BAR, marginTop: 6 }}>
+        <button className="btn sm primary" disabled={s.busy || !name.trim()} onClick={() => void inclineFont(name, deg)}>
+          {t("k.incline.run")}
+        </button>
+        {s.busy && <span className="hint">{t("k.incline.busy")}</span>}
+      </div>
+      <p className="hint">{t("k.incline.after")}</p>
+      {done && (
+        <div style={{ marginTop: 8 }}>
+          <p>{t("k.incline.done", { name: done.name, n: done.report.letters, upright: done.upright })}</p>
+          {done.refusal && <p className="hint">{t("k.incline.notSpaced", { why: t(`k.closeUp.refused.${done.refusal}`) })}</p>}
+          {f.rtl && <p className="hint">{t("k.incline.rtl")}</p>}
+          <p>
+            <b>{done.report.look.length ? t("k.incline.look") : t("k.incline.none")}</b>
+          </p>
+          {done.report.look.map((r) => (
+            <div key={r.ch} style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 2 }}>
+              <button className="btn sm ghost" onClick={() => openCell(r.ch)}>
+                {r.ch}
+              </button>
+              <span>{r.what.map(what).join(" · ")}</span>
+            </div>
+          ))}
+          <div style={{ border: "2px solid #c62828", borderRadius: 4, padding: 8, marginTop: 8 }}>
+            <p>
+              <b>{t("k.incline.serif.title")}</b>
+            </p>
+            <p className="hint">{t("k.incline.serif.why")}</p>
+            <div style={{ display: "flex", gap: 4 }}>
+              {["S", "R", "a"].filter((c) => glyphOf(f, c).objects.length).map((c) => (
+                <button key={c} className="btn sm ghost" onClick={() => openCell(c)}>
+                  {c}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** «Spaziatura»: a sample text, its pairs moved closer or farther (kerning). */
 function Spacing({ f }: { f: FontProject }) {
   const [text, setText] = useState(SPACING_SAMPLE);
@@ -452,6 +517,7 @@ function Spacing({ f }: { f: FontProject }) {
   return (
     <div data-nova-anchor="k.spacing">
       <p className="hint">{t("k.spacing.marginsHint")}</p>
+      <Incline f={f} />
       <CloseUp f={f} onPair={setPair} />
       <Field label={t("k.spacing.text")}>
         <input style={{ width: "100%" }} value={text} onChange={(e) => setText(e.target.value)} />

@@ -13,6 +13,7 @@ import type {
   FlowField,
 } from "../types";
 import { INK_FILL_METHODS, INK_RUNNING, INK_SATIN, INK_TATAMI } from "./inkDefaults";
+import { movedPenRecord, PEN_KEY } from "../nova/satin-tools/penRecord";
 
 // NOVAstitch (module p's report, 06/12): time, a counter of the session and 4 random characters — the counter
 // keeps every id of a session different (many objects in one millisecond, e.g. Split and direct's pieces), the
@@ -423,7 +424,9 @@ export function transformObject(o: DesignObject, m: Mat, rotationDeg = 0): Desig
     stitch = { ...stitch, guides: stitch.guides.map(([a, b]) => [applyMat(m, a), applyMat(m, b)] as [Vec2, Vec2]) };
   if (stitch.type === "satin" && (o.paths.length === 1 || stitch.multi) && Math.abs(scale - 1) > 1e-6)
     stitch = { ...stitch, width: Math.max(0.3, +(stitch.width * scale).toFixed(2)) };
-  const out: DesignObject = { ...o, paths: transformPaths(o.paths, m), stitch };
+  let out: DesignObject = { ...o, paths: transformPaths(o.paths, m), stitch };
+  // NOVAstitch (module m, B138): the pen's line goes with its column, so it opens again with the pen
+  if (o.nova?.ext?.[PEN_KEY]) out = movedPenRecord(o, out, (p) => applyMat(m, p), scale);
   if (o.patterns?.length) out.patterns = o.patterns.map((p) => ({ ...p, paths: transformPaths(p.paths, m) }));
   // a linked clone keeps following its original, through the new transform
   if (o.clone) out.clone = { ...o.clone, m: mulMat(m, o.clone.m), rot: o.clone.rot + rotationDeg };
